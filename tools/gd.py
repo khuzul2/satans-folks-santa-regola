@@ -50,6 +50,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from ctypes import wintypes
@@ -339,21 +340,32 @@ def scan_log(text: str, patterns: list[str], require_test_done: bool, required: 
 
 def run_process(tag: str, argv: list[str], timeout: float, patterns: list[str] | None = None,
                 require_test_done: bool = False, required: list[str] | None = None,
-                quiet: bool = False, silent: bool = False) -> Result:
+                quiet: bool = False, silent: bool = False, abort: threading.Event | None = None) -> Result:
     res = Result(tag)
     res.log = log_path(tag)
     t0 = time.time()
     with open(res.log, "wb") as lf:
         lf.write(f"[gd] cmd: {subprocess.list2cmdline(argv)}\n".encode("utf-8", "replace"))      # first line of every log: how it was started
         lf.flush()
-        proc = subprocess.Popen(argv, stdout=lf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                                cwd=str(ROOT), creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
+        try:
+            proc = subprocess.Popen(argv, stdout=lf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                    cwd=str(ROOT), creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
+        except OSError as e:   # e.g. a command line over Windows' 32,767 characters: say so now, and stop the other workers
+            res.fail(f"could not start the process (command line of {len(subprocess.list2cmdline(argv))} characters): {e}")
+            lf.write(f"[gd] {res.reasons[-1]}\n".encode("utf-8", "replace"))
+            print(f"[gd] {tag}: {res.reasons[-1]}", flush=True)
+            if abort is not None:
+                abort.set()
+            return res
         pats = patterns if patterns is not None else FAIL_PATTERNS
         aborted_at: float | None = None
         try:
             while proc.poll() is None:
                 time.sleep(0.5)
                 elapsed = time.time() - t0
+                if abort is not None and abort.is_set():
+                    res.fail("stopped: another worker could not start")
+                    break
                 if elapsed > timeout:
                     res.fail(f"TIMEOUT after {timeout:.0f}s, process tree killed")
                     break
@@ -545,22 +557,37 @@ def balance(files: list[str], jobs: int) -> list[list[str]]:
     return [b for b in bins if b]
 
 
+def shard_files(files: list[str], shard: str) -> list[str]:
+    """The files of part `k/n` (1-based): the same split on every machine, weighed by file size only, so that the parts together are the whole suite."""
+    m = re.fullmatch(r"(\d+)/(\d+)", shard)
+    if m is None or not 1 <= int(m.group(1)) <= int(m.group(2)):
+        sys.exit(f"[gd] --shard wants k/n with 1 <= k <= n, not {shard!r}")
+    parts: list[list[str]] = [[] for _ in range(int(m.group(2)))]
+    load = [0] * len(parts)
+    size = {f: len((ROOT / f[6:]).read_bytes().replace(b"\r\n", b"\n")) for f in files}      # the same with either line ending
+    for f in sorted(files, key=lambda x: (-size[x], x)):
+        i = load.index(min(load))
+        parts[i].append(f)
+        load[i] += size[f] + 2000
+    return sorted(parts[int(m.group(1)) - 1])
+
+
 RAN_LINE = re.compile(r"^\[TEST\] (?:pass|fail) (res://\S+?)::(\w+)")
 HAVE_LINE = re.compile(r"^\[TEST\] have (res://\S+?)::(\w+)")   # worker 0's own listing of the suite (run_tests.gd --lint)
 
 
-def tests_not_run(files: list[str], filt: str, outputs: list[str]) -> list[str]:
+def tests_not_run(files: list[str], filt: str, outputs: list[str], elsewhere: frozenset[str] = frozenset()) -> list[str]:
     """`file::method` entries that exist (parsed here, plus what the engine listed) and match the filter, but have
-    no pass/fail line in any worker's output."""
+    no pass/fail line in any worker's output. `elsewhere`: files that another part of the suite (--shard) runs."""
     expected = {(f, n) for f in files for n in discover_test_methods(f)}
     ran: set[tuple[str, str]] = set()
     for text in outputs:
         for ln in text.splitlines():
             ln = re.sub(r"\x1b\[[0-9;]*m", "", ln)
             have, done = HAVE_LINE.match(ln), RAN_LINE.match(ln)
-            if have:
+            if have and have.group(1) not in elsewhere:
                 expected.add((have.group(1), have.group(2)))
-            elif done:
+            if done:
                 ran.add((done.group(1), done.group(2)))
     return sorted(f"{f}::{n}" for f, n in expected - ran if not filt or filt in f or filt in n)
 
@@ -568,27 +595,36 @@ def tests_not_run(files: list[str], filt: str, outputs: list[str]) -> list[str]:
 def cmd_test(a: argparse.Namespace, quiet: bool = False, suite: str | None = None) -> Result:
     suite = suite or a.suite
     jobs = getattr(a, "jobs", 0) or default_jobs()
+    shard = getattr(a, "shard", "") or ""
     base_user = [f"--suite={suite}"]
     if getattr(a, "filter", None):
         base_user.append(f"--filter={a.filter}")
     scene = "res://tests/framework/run_tests.tscn"
     timeout = a.timeout or 1800      # per worker: the whole suite takes 10 to 30 minutes; 180 s cut off 5 of 6 workers
-    if jobs <= 1:
+    if jobs <= 1 and not shard:
         return run_process(f"test-{suite}", godot_argv(True, TEST_QUIT_FRAMES, scene, base_user, fixed_fps=True), timeout,
                            require_test_done=True, quiet=quiet)
     files = discover_test_files(suite)
+    elsewhere: frozenset[str] = frozenset()
+    if shard:
+        whole, files = files, shard_files(files, shard)
+        elsewhere = frozenset(whole) - frozenset(files)
     groups = balance(files, jobs)
-    if len(groups) <= 1:
+    if len(groups) <= 1 and not shard:
         return run_process(f"test-{suite}", godot_argv(True, TEST_QUIT_FRAMES, scene, base_user, fixed_fps=True), timeout,
                            require_test_done=True, quiet=quiet)
     t0 = time.time()
     results: list[Result] = []
+    abort = threading.Event()   # set by a worker that cannot start: the others stop instead of running on for nothing
     with ThreadPoolExecutor(max_workers=len(groups)) as pool:
         futs = []
         for i, g in enumerate(groups):
-            user = base_user + ["--files=" + ",".join(g)] + (["--lint"] if i == 0 else [])
+            # the list goes in a file: the whole suite does not fit on a Windows command line
+            listing = log_path(f"test-{suite}-w{i}-files").with_suffix(".txt")
+            listing.write_text("\n".join(g) + "\n", encoding="utf-8")
+            user = base_user + ["--files=@" + listing.as_posix()] + (["--lint"] if i == 0 and shard.split("/")[0] in ("", "1") else [])
             futs.append(pool.submit(run_process, f"test-{suite}-w{i}", godot_argv(True, TEST_QUIT_FRAMES, scene, user, fixed_fps=True),
-                                    timeout, None, True, None, True, True))
+                                    timeout, None, True, None, True, True, abort))
         results = [f.result() for f in futs]
     merged = Result(f"test-{suite}")
     merged.seconds = time.time() - t0
@@ -611,7 +647,8 @@ def cmd_test(a: argparse.Namespace, quiet: bool = False, suite: str | None = Non
             tm = TEST_LINE.match(ln)
             if tm:
                 per_file[tm.group(2)] = int(tm.group(3))
-    missing = tests_not_run(files, getattr(a, "filter", "") or "", [r.text for r in results])
+    # after a worker that never started, a list of every test not run would only bury the reason
+    missing = [] if abort.is_set() else tests_not_run(files, getattr(a, "filter", "") or "", [r.text for r in results], elsewhere)
     if missing:
         merged.exit_code = 1
         merged.fail(f"{len(missing)} test(s) did NOT RUN: " + ", ".join(missing))
@@ -619,7 +656,7 @@ def cmd_test(a: argparse.Namespace, quiet: bool = False, suite: str | None = Non
         total += len(missing)
         failed += len(missing)
     merged.text = "\n".join(lines) + f"\n[TEST] done total={total} failed={failed}\n"
-    if not a.filter and not merged.reasons:
+    if not a.filter and not shard and not merged.reasons:
         try:
             TIMES_FILE.write_text(json.dumps(per_file))
         except OSError:
@@ -724,7 +761,7 @@ def cmd_check(a: argparse.Namespace) -> int:
         if ok:   # each rule must still catch its deliberately broken sample (tests/fixtures/validate/content)
             ok = step("content fixtures", run_process("check-content-fx", godot_argv(True, 20000, "res://tools/validate/content.tscn", ["--fixtures"]),
                                                       a.timeout or 180, required=["[CONTENT] fixtures done"], quiet=True))
-    if ok:   # unit + integration in ONE worker pool (suite "all"), so the fast unit files fill gaps between slow ones
+    if ok and not a.no_tests:   # unit + integration in ONE worker pool (suite "all"), so the fast unit files fill gaps between slow ones
         a.filter = ""
         ok = step("test unit+integration", cmd_test(a, quiet=True, suite="all"))
     lock_test = ROOT / "tools/validate/test_locks.py"
@@ -804,12 +841,14 @@ def main() -> int:
     t.add_argument("suite", choices=["unit", "integration", "sim", "all"])
     t.add_argument("--filter", default="")
     t.add_argument("--jobs", type=int, default=0, help="worker Godot processes (default CPU cores/2, max 6; 1 = single process)")
+    t.add_argument("--shard", default="", help="k/n: only part k of n of the suite's files (the parts run on different machines)")
     c = sub.add_parser("capture")
     c.add_argument("name")
     c.add_argument("--out", default="")
     c.add_argument("--visible", action="store_true", help="show the capture window (default: off-screen, unfocusable)")
     ck = sub.add_parser("check")
     ck.add_argument("--jobs", type=int, default=0)
+    ck.add_argument("--no-tests", action="store_true", help="every step but the tests (they run apart, in parts)")
     tl = sub.add_parser("tool")
     tl.add_argument("scene")
     p = sub.add_parser("play")

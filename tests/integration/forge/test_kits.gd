@@ -6,7 +6,8 @@ extends TestCase
 const STREET: String = "res://scenes/arenas/test_street.tscn"
 const TOL: float = 0.011
 const MAX_MATERIALS: int = 30
-const TREES: Array[String] = ["pine-1", "pine-2", "pine-3", "pine-4", "pine-5", "dead-tree-1", "dead-tree-2", "dead-tree-3", "dead-tree-4", "dead-tree-5"]
+const TREES: Array[String] = ["pine-1", "pine-2", "pine-3", "pine-4", "pine-5", "dead-tree-1", "dead-tree-2", "dead-tree-3", "dead-tree-4", "dead-tree-5",
+		"pine-tall-1", "pine-tall-2", "pine-tall-3"]
 const RANGES: Array[Array] = [[0.0, 25.0], [25.0, 60.0], [60.0, 110.0], [110.0, 0.0]]
 const LEVEL_NODES: Array[String] = ["Lod0", "Lod1", "Lod2", "Billboard"]
 const LOD_NODES: Array[String] = ["Lod0", "Lod1", "Lod2"]
