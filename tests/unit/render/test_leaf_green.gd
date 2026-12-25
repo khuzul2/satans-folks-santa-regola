@@ -204,6 +204,49 @@ func test_the_shade_of_the_near_spruces_is_green_by_day_and_dark_by_night() -> v
 	LeafGreen.apply(0.0, t)
 
 
+## VIS-31: the glow does not dim by itself, so it takes the weather's light: a crown keeps its brightness beside the
+## scene, in the sun and in the shade, as under a clear sky.
+func test_the_glow_follows_the_weathers_light() -> void:
+	const SHEEN: float = 0.0095     # linear light of the needles that the albedo does not make: the sheen, and the red
+	const SHOWN: float = 0.55       # about how the shown brightness goes with the linear light this low
+	var t: LeafGreenTuning = _t()
+	var path: String = DIR + "mat_pine.tres"
+	var pine: BaseMaterial3D = load(path) as BaseMaterial3D
+	var mean: float = _texel("mat_pine").y
+	var day_c: Color = t.day_colors[path]
+	var under_c: Color = t.glow_albedo[path]
+	var glow_c: Color = t.shade_glow[path]
+	var was: float = day_c.srgb_to_linear().g * mean
+	var under: float = under_c.srgb_to_linear().g * mean
+	var glow: float = glow_c.srgb_to_linear().g * mean
+	var ctrl: WorldEnvironmentController = (load("res://scenes/world/environment.tscn") as PackedScene).instantiate() as WorldEnvironmentController
+	ctrl.follow_clock = false
+	(Engine.get_main_loop() as SceneTree).root.add_child(ctrl)
+	var clear: Vector2 = Vector2.ZERO               # sun and ambient energy
+	var clear_ratio: Dictionary[float, float] = {}
+	for weather: int in [Enums.Weather.CLEAR, Enums.Weather.RAIN, Enums.Weather.FOG, Enums.Weather.STORM, Enums.Weather.DRIZZLE]:
+		ctrl.force_state(weather, 1)
+		ctrl.apply_hour(12.0)
+		if weather == Enums.Weather.CLEAR:
+			clear = Vector2(ctrl.last.sun_energy, ctrl.last.ambient_energy)
+		var sun: float = ctrl.last.sun_energy / clear.x
+		var ambient: float = ctrl.last.ambient_energy / clear.y
+		var energy: float = pine.emission_energy_multiplier
+		assert_almost(energy, lerpf(ambient, sun, t.glow_sun_share), 0.001, "weather %d" % weather)
+		# green light on a crown under a clear noon: the shade has the ambient alone (0.13), a sunlit side sun too (0.39)
+		for level: float in [0.13, 0.39]:
+			var sunny: float = (level - 0.13) / level
+			var k: float = lerpf(ambient, sun, sunny)
+			var now: float = under * level * k + glow * energy + SHEEN * ambient
+			var ratio: float = pow(now / (was * level * k + SHEEN * ambient), SHOWN)
+			if weather == Enums.Weather.CLEAR:
+				clear_ratio[level] = ratio
+			assert_almost(ratio / clear_ratio[level], 1.0, 0.05, "weather %d, light %.2f" % [weather, level])
+	ctrl.free()
+	assert_eq(pine.emission, Color.BLACK, "given back with the controller")
+	assert_almost(pine.emission_energy_multiplier, 1.0, 0.0001, "given back with the controller")
+
+
 func _shown(path: String) -> Color:
 	var mat: Material = load(path) as Material
 	if mat is BaseMaterial3D:

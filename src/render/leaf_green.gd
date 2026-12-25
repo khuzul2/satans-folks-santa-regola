@@ -51,6 +51,10 @@ static func apply(w: float, t: LeafGreenTuning) -> void:
 		var glow: Color = authored_glow if share <= 0.0 else authored_glow.lerp(full, share)
 		if shaded.emission != glow:
 			shaded.emission = glow
+		# the glow is its own light, so it goes down (and up) with the weather's; the albedo beneath takes that by itself
+		var energy: float = 1.0 if share <= 0.0 else _light_now(t)
+		if shaded.emission_energy_multiplier != energy:
+			shaded.emission_energy_multiplier = energy
 	for path: String in t.matte_materials:
 		var held: Material = _mats[path]
 		var std: BaseMaterial3D = held as BaseMaterial3D
@@ -60,6 +64,20 @@ static func apply(w: float, t: LeafGreenTuning) -> void:
 		var spec: float = authored_spec if w <= 0.0 else lerpf(authored_spec, t.day_specular, w)
 		if std.metallic_specular != spec:
 			std.metallic_specular = spec
+
+
+## The light the weather and the Shadow grade leave on a crown, 1 under a clear sky: the running controller's factors on
+## sun and ambient, mixed by glow_sun_share. 1 without a controller.
+static func _light_now(t: LeafGreenTuning) -> float:
+	var env: WorldEnvironmentController = WorldEnvironmentController.current()
+	if env == null:
+		return 1.0
+	var layer: LightKey = env._current_weather_layer()
+	var grade: LightKey = env._current_grade()
+	var hour: float = env.hour()
+	var sun: float = layer.sun_energy_mul * grade.sun_energy_mul
+	var ambient: float = layer.ambient_mul * grade.ambient_mul * env.drizzle_ambient_mul(hour) * env.rain_ambient_mul(hour)
+	return lerpf(ambient, sun, t.glow_sun_share)
 
 
 ## The authored colour of a material, also while the green is on it. Whoever copies a colour from a vegetation material

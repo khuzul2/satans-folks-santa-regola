@@ -392,7 +392,14 @@ func test_a_wound_stays_on_its_cloth_through_a_walk() -> void:
 
 ## P3-59: the search drops far bones and patches unlooked at. It must find what a walk over every triangle finds.
 func test_the_skin_search_finds_what_a_search_of_every_triangle_finds() -> void:
-	var body: Node3D = _walker()
+	# walking, and going down dead; a man, and the sister's long habit, whose skirt several bones pull
+	for id: String in ["en_villager", "en_sister"]:
+		for clip: StringName in [&"Walk", &"Death01"]:
+			_search_matches(id, clip)
+
+
+func _search_matches(id: String, clip: StringName) -> void:
+	var body: Node3D = _body(id, clip)
 	var mi: MeshInstance3D = body.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	var skel: Skeleton3D = mi.get_node(mi.skeleton) as Skeleton3D
 	var player: AnimationPlayer = body.get_child(body.get_child_count() - 1) as AnimationPlayer
@@ -400,26 +407,45 @@ func test_the_skin_search_finds_what_a_search_of_every_triangle_finds() -> void:
 	var grouped: int = 0
 	for members: PackedInt32Array in map.group_patches:
 		grouped += members.size()
-	assert_eq(grouped, map.patch_bind.size(), "every patch is in one bone's group")
-	var aims: Array[Vector3] = [Vector3(0.0, 1.3, 0.25), Vector3(0.1, 0.75, 0.2), Vector3(0.45, 1.35, 0.1), Vector3(-0.1, 0.2, 0.15),
-			Vector3(0.0, 1.7, 0.2), Vector3(0.0, 1.1, -0.3), Vector3(0.9, 1.5, 0.9)]
-	var found: int = 0
-	for part: float in [0.0, 0.3, 0.7]:
+	assert_eq(grouped, map.patch_bind.size(), "%s: every patch is in one bone's group" % id)
+	# chest, skirt, arm, ankle, head, back: the nearest vertex at rest, wherever the pose has taken it
+	var spots: Array[Vector3] = [Vector3(0.0, 1.3, 0.2), Vector3(0.1, 0.55, 0.2), Vector3(0.45, 1.35, 0.1), Vector3(-0.1, 0.15, 0.15),
+			Vector3(0.0, 1.65, 0.2), Vector3(0.0, 1.0, -0.3)]
+	var picks: PackedInt32Array = PackedInt32Array()
+	for spot: Vector3 in spots:
+		picks.append(_nearest(map.vertices, spot))
+	for part: float in [0.3, 0.7, 1.0]:
 		player.seek(player.current_animation_length * part, true)
 		skel.force_update_all_bone_transforms()
 		var posed: Array[Transform3D] = _fx._posed(mi.skin, skel)
 		var now: PackedVector3Array = _skinned(mi, skel)
-		for aim: Vector3 in aims:
-			var along: Vector3 = Vector3(0.2, -0.1, -signf(aim.z)).normalized()
+		_assert_pull_within_bound(map, posed, now, "%s %s %.1f" % [id, clip, part])
+		for k: int in range(picks.size()):
+			var off: Vector3 = Vector3(0.02, 0.07, -0.07 if spots[k].z < 0.0 else 0.07)
+			var aim: Vector3 = now[picks[k]] + off
+			var along: Vector3 = -off.normalized()
 			var every: Variant = _every_triangle(map.indices, now, aim, along)
 			var met: BloodFx.SkinHit = _fx._onto_skin(map, posed, aim, along)
-			assert_eq(met != null, every != null, "%s at %.1f: skin in reach" % [aim, part])
+			var what: String = "%s %s %.1f, spot %d" % [id, clip, part, k]
+			assert_true(every != null and met != null, what + ": skin in reach")
 			if met != null and every != null:
 				var point: Vector3 = every
-				assert_true(met.point.distance_to(point) < 0.001, "%s at %.1f: %s, not %s" % [aim, part, met.point, point])
-				found += 1
-	assert_true(found >= 12, "the aims are near the body (%d)" % found)
+				assert_true(met.point.distance_to(point) < 0.001, "%s: %s, not %s" % [what, met.point, point])
 	body.free()
+
+
+## The search drops patches unlooked at on the word that no skin stands further than PULL_MOST_M from where its strongest
+## bone alone would carry it.
+func _assert_pull_within_bound(map: SegmentMap, posed: Array[Transform3D], now: PackedVector3Array, what: String) -> void:
+	var n: int = map.stride
+	var most: float = 0.0
+	for i: int in range(map.vertex_count):
+		var top: int = i * n
+		for j: int in range(i * n + 1, i * n + n):
+			if map.weights[j] > map.weights[top]:
+				top = j
+		most = maxf(most, now[i].distance_to(posed[map.bones[top]] * map.vertices[i]))
+	assert_true(most < BloodFx.PULL_MOST_M, "%s: a vertex is %.3f m off its strongest bone" % [what, most])
 
 
 ## Prints what binding a first wound costs on this machine (five bodies in one frame, P3-59). No limit is asserted: a
@@ -453,18 +479,24 @@ func test_five_first_wounds_bind_in_one_update() -> void:
 		body.free()
 
 
-## A villager in mid-walk; its AnimationPlayer is its last child.
+## A villager in mid-walk.
 func _walker() -> Node3D:
-	var body: Node3D = (load("res://assets/forged/characters/en_villager/en_villager.glb") as PackedScene).instantiate() as Node3D
+	var body: Node3D = _body("en_villager", &"Walk")
+	(body.get_child(body.get_child_count() - 1) as AnimationPlayer).seek(0.4, true)
+	return body
+
+
+## A forged body with its skin, playing `clip`; its AnimationPlayer is its last child.
+func _body(id: String, clip: StringName) -> Node3D:
+	var body: Node3D = (load("res://assets/forged/characters/%s/%s.glb" % [id, id]) as PackedScene).instantiate() as Node3D
 	_root.add_child(body)
 	var mi: MeshInstance3D = body.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-	mi.material_override = load("res://assets/forged/materials/characters/mat_en_villager_skin.tres") as Material
+	mi.material_override = load("res://assets/forged/materials/characters/mat_%s_skin.tres" % id) as Material
 	var player: AnimationPlayer = AnimationPlayer.new()
 	body.add_child(player)
 	player.root_node = player.get_path_to(body)
 	player.add_animation_library(&"", load(ActorAnimator.LIBRARY_PATH) as AnimationLibrary)
-	player.play(&"Walk")
-	player.seek(0.4, true)
+	player.play(clip)
 	return body
 
 

@@ -24,6 +24,9 @@ const PATH: String = "res://content/light/leaf_green_tuning.tres"
 ## so that a sunlit crown keeps its brightness and green). Both only for materials that are also in day_colors.
 @export var shade_glow: Dictionary = {}
 @export var glow_albedo: Dictionary = {}
+## The glow follows the weather's light: this share of the sun's factor, the rest the ambient's. A crown is partly in the
+## sun and partly in the shade, and at 0.4 both keep their brightness beside the scene in rain, fog and storm.
+@export var glow_sun_share: float = 0.4
 ## Hours: the glow is gone by glow_evening_gone. It does not dim with the sun, and the evening's exposure would blow it up.
 @export var glow_evening_from: float = 16.5
 @export var glow_evening_gone: float = 18.0

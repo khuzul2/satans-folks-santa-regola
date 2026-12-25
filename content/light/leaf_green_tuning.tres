@@ -23,6 +23,7 @@ shade_glow = {
 glow_albedo = {
 "res://assets/forged/materials/mat_pine.tres": Color(0.169, 0.59, 0.591, 1)
 }
+glow_sun_share = 0.4
 glow_evening_from = 16.5
 glow_evening_gone = 18.0
 dusk_from = 18.0
