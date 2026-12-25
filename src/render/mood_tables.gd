@@ -102,11 +102,16 @@ func table(k: int) -> PackedInt32Array:
 	return _raw.slice(k * bytes, (k + 1) * bytes).to_int32_array()
 
 
+## Unpacks the indoor set of `size`, if it is not. Main thread only: the workers read fine_packed and nothing else here.
+func unpack_inside() -> void:
+	if _raw_inside.is_empty() and not inside_packed.is_empty():
+		_raw_inside = inside_packed.decompress(size * size * size * 4 * count, FileAccess.COMPRESSION_ZSTD)
+
+
 ## Table `k` as it is indoors.
 func inside_table(k: int) -> PackedInt32Array:
 	var bytes: int = size * size * size * 4
-	if _raw_inside.is_empty():
-		_raw_inside = inside_packed.decompress(bytes * count, FileAccess.COMPRESSION_ZSTD)
+	unpack_inside()
 	return _raw_inside.slice(k * bytes, (k + 1) * bytes).to_int32_array()
 
 

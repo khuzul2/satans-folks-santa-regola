@@ -460,3 +460,28 @@ func test_only_the_blends_in_use_are_kept() -> void:
 	for key: int in made:
 		assert_true(absi(key / 100 - noon) <= MoodGrade.INSIDE_KEEP, "key %d" % key)
 	MoodGrade.finish_jobs()
+
+
+## MOOD-18: the fine texture's unpacking and slicing are a worker's: a call of warm() only starts the job, a later one
+## uploads.
+func test_warming_never_makes_the_fine_texture_at_once() -> void:
+	var t: MoodTuning = _t().duplicate() as MoodTuning     # its own cache: nothing made yet
+	MoodGrade.finish_jobs()
+	var key: int = MoodGrade.step_of(12.0, t) * 100 + MoodGrade.INSIDE_STEPS
+	MoodGrade.warm(12.0, t)
+	var made: Dictionary = MoodGrade._indoor[t.get_instance_id()]
+	assert_true(made.is_empty(), "no texture from the first call")
+	assert_eq(MoodGrade.jobs_under_way(), 1, "but its job")
+	var until: int = Time.get_ticks_msec() + 20000
+	while not made.has(key) and Time.get_ticks_msec() < until:
+		assert_true(MoodGrade.jobs_under_way() <= 1, "one job at a time")
+		OS.delay_msec(2)
+		MoodGrade.warm(12.0, t)
+	assert_true(made.has(key), "made later")
+	if made.has(key):
+		var tex: ImageTexture3D = made[key]
+		assert_eq(tex.get_width(), MoodGrade.indoor_size())
+		assert_eq(tex.get_depth(), MoodGrade.indoor_size())
+	MoodGrade.warm(12.0, t)
+	MoodGrade.finish_jobs()
+	assert_eq(MoodGrade.jobs_under_way(), 0)
