@@ -23,27 +23,42 @@ min_range = 0.0
 max_range = 1.5
 reach_m = 1.5
 arc_deg = 100.0
-weight = 3.0
+weight = 2.0
 start_cue = &"swing_sword_light"
 hit_cue = &"hit_flesh_blade"
 
 [sub_resource type="Resource" id="Atk1"]
 script = ExtResource("atk")
 id = &"overhead"
-clip = &"Sword_Attack"
+clip = &"Watchman_Overhead"
 weapon_move = &"mv_sword_heavy"
 kind = 1
-windup_s = 0.85
+windup_s = 0.9
 recover_floor_s = 0.6
 min_range = 0.0
 max_range = 1.5
 reach_m = 1.5
-arc_deg = 90.0
+arc_deg = 60.0
 weight = 1.0
 start_cue = &"swing_sword_heavy"
 hit_cue = &"hit_flesh_blade"
-clip_hit_start_s = 0.32
-clip_hit_end_s = 0.62
+
+[sub_resource type="Resource" id="AtkThrust"]
+script = ExtResource("atk")
+id = &"thrust"
+clip = &"Watchman_Thrust"
+weapon_move = &"mv_sword_light_3"
+kind = 0
+windup_s = 0.7
+recover_floor_s = 0.55
+min_range = 0.8
+max_range = 1.9
+reach_m = 1.8
+arc_deg = 45.0
+weight = 1.5
+start_cue = &"swing_sword_light"
+hit_cue = &"hit_flesh_blade"
+motion_tags = Array[StringName]([&"thrust"])
 
 [sub_resource type="Resource" id="Atk2"]
 script = ExtResource("atk")
@@ -73,7 +88,7 @@ manners = Array[ExtResource("fm")]([ExtResource("m_stalker"), ExtResource("m_due
 brain = 1
 models = Array[PackedScene]([ExtResource("m0")])
 clips = Dictionary[StringName, StringName]({&"idle": &"Idle", &"walk": &"Watchman_Walk_Rec", &"run": &"Watchman_Run_Rec", &"stagger": &"Hit_Chest", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"cower": &"Cower", &"block": &"Guard_Block", &"flinch": &"Hit_Chest", &"death": &"Death01"})
-attacks = Array[ExtResource("atk")]([SubResource("Atk0"), SubResource("Atk1")])
+attacks = Array[ExtResource("atk")]([SubResource("Atk0"), SubResource("Atk1"), SubResource("AtkThrust")])
 unarmed_attack = SubResource("Atk2")
 clip_library = "res://assets/forged/characters/clips/watchman_clips.res"
 walk_speed = 1.4
