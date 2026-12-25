@@ -238,7 +238,7 @@ func test_the_button_goes_from_custom_to_a_preset() -> void:
 	menu.free()
 
 
-## With the exact cuts there is one row more, Reduced gore, after the volume sliders (P3-61 trial); without them it is not there.
+## With the exact cuts the Gameplay page has one row more, Gore (P3-61 trial); this page is the same either way.
 func test_up_and_down_walk_every_row_in_order() -> void:
 	var was: bool = ExactCuts.enabled
 	for exact: bool in [false, true]:
@@ -251,15 +251,25 @@ func test_up_and_down_walk_every_row_in_order() -> void:
 			seen.append(at)
 			if at == menu.back_button:
 				break
-		var more: int = 1 if exact else 0
-		assert_eq(seen.size(), 14 + more, "5 sliders, the toggles, gamma and contrast, the preset, 4 film sliders, Back; exact %s" % exact)
-		assert_eq(seen.slice(8 + more, 13 + more), [menu.film_button, menu.strength_slider, menu.size_slider, menu.corners_slider,
+		assert_eq(seen.size(), 12, "4 sliders, Gameplay, gamma and contrast, the preset, 4 film sliders, Back; exact %s" % exact)
+		assert_eq(seen.slice(6, 11), [menu.film_button, menu.strength_slider, menu.size_slider, menu.corners_slider,
 				menu.edges_slider])
-		assert_eq(seen[5], menu.sfx_slider)
-		assert_eq(seen[7 + more], menu.picture_button)
+		assert_eq(seen[3], menu.sfx_slider)
+		assert_eq(seen[4], menu.gameplay_button)
+		assert_eq(seen[5], menu.picture_button)
+		var rows: Array[Control] = []
+		var row: Control = menu.gameplay_back_button
+		for i: int in range(20):
+			row = row.get_node(row.focus_neighbor_bottom) as Control
+			rows.append(row)
+			if row == menu.gameplay_back_button:
+				break
+		var more: int = 1 if exact else 0
+		assert_eq(rows.size(), 4 + more, "sensitivity, invert, gore, test doors, Back; exact %s" % exact)
+		assert_eq(rows[0], menu.sensitivity_slider)
 		if exact:
-			var gore: Button = seen[6] as Button
-			assert_true(gore != null and gore.toggle_mode and gore.text.begins_with(menu.tr(&"UI_REDUCED_GORE")), "the reduced gore row")
+			var gore: Button = rows[2] as Button
+			assert_true(gore != null and gore == menu.gore_button and gore.text.begins_with(menu.tr(&"UI_GORE")), "the gore row")
 		assert_eq(menu.back_button.get_node(menu.back_button.focus_neighbor_top), menu.edges_slider)
 		menu.free()
 	ExactCuts.enabled = was

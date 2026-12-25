@@ -482,8 +482,8 @@ func _gore_entry() -> bool:
 	var menu: PauseMenu = PauseMenu.new()
 	_root.add_child(menu)
 	var found: bool = false
-	for node: Node in menu.settings_list.find_children("*", "Button", true, false):
-		found = found or (node as Button).text.begins_with(tr(&"UI_REDUCED_GORE"))
+	for node: Node in menu.gameplay_page.find_children("*", "Button", true, false):
+		found = found or (node as Button).text.begins_with(tr(&"UI_GORE"))
 	menu.free()
 	return found
 
@@ -493,7 +493,7 @@ func test_the_switch_off_keeps_the_game_as_it_was() -> void:
 		ExactCuts.enabled = on
 		await _setup(AXE)
 		assert_eq(_axe_heads() > 0, on, "the hand axe's own head, switch %s" % on)
-		assert_eq(_gore_entry(), on, "reduced gore in the pause menu, switch %s" % on)
+		assert_eq(_gore_entry(), on, "the gore row in the pause menu, switch %s" % on)
 		var a: CombatActor = await _foe(&"en_brigand", 2.0, [])
 		a._on_severed(DismemberRules.HAND_R)
 		assert_eq(a.arms_lost, 1 if on else 0, "a severed hand, switch %s" % on)
