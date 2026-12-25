@@ -267,6 +267,7 @@ func _strike(n3: Node3D) -> void:
 		var state: DefenderState = target.call(&"defender_state")
 		var result: HitResult = CombatRules.resolve(info, state, rules)
 		target.call(&"apply_hit", info, result)
+	player.blood_on.struck(target, PlayerBlood.kind_of(w.tags), true)
 	var dism: Dismemberment = target.get_node_or_null("Dismemberment") as Dismemberment
 	var severed: bool = false
 	if kind != KIND_CRUSH and dism != null and in_ire:

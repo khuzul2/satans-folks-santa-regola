@@ -140,6 +140,12 @@ func _exit_tree() -> void:
 		Bus.bandage_progress.disconnect(_on_bandage)
 
 
+## A loaded game: the wounds of the file are shown, without a flash and without telling anybody else.
+func show_loaded() -> void:
+	if Game.state.player.wound_points > 0:
+		_apply_tier(Game.tier_of(Game.state.player.wound_points), false)
+
+
 ## The flash's own layer. A canvas layer does not hide with its parent's, so it follows the HUD's visibility by hand.
 func _build_flash() -> void:
 	_flash_layer = CanvasLayer.new()

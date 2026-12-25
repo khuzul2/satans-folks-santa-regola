@@ -392,7 +392,7 @@ func test_the_mob_breaks_when_few_of_all_its_villagers_still_fight() -> void:
 	var mob: Array[CombatActor] = _villagers(d)
 	c.zealot.die(null)
 	await frames(180)
-	while c.share_fighting() > 0.3 + 1.0 / mob.size():
+	while c.share_fighting() > Difficulty.now().mob_break_share + 1.0 / mob.size():
 		for a: CombatActor in mob:
 			if is_instance_valid(a) and a.is_alive() and not a.brain.fled:
 				a.die(null)
@@ -417,7 +417,7 @@ func test_the_mob_breaks_when_few_of_all_its_villagers_still_fight() -> void:
 func test_on_hard_nobody_runs_at_the_zealots_fall() -> void:
 	var d: WaveDirector = await _mob(81, Difficulty.Level.HARD)
 	var mob: Array[CombatActor] = _villagers(d)
-	assert_eq(mob[0].health_max, mob[0].actor_def.health, "a crowd is not made tougher")
+	assert_almost(mob[0].health_max, (d.controller as MobController).tuning.mob_villager_health, 0.001, "a crowd is not made tougher")
 	(d.controller as MobController).zealot.die(null)
 	await frames(200)
 	assert_eq(_running(mob), 0)

@@ -19,7 +19,7 @@ func falter(seconds: float) -> void:
 	if fled or state == S.DEAD:
 		return
 	falter_left_s = seconds
-	if not is_attacking():
+	if not is_attacking() or state == S.FEINT:      # a blow broken off does not come after all
 		_release_token()
 
 
@@ -256,7 +256,7 @@ func _after_recover() -> void:
 		_enter(S.RETREAT)
 		return
 	var chance: float = _combo_chance()
-	if t != null and not _combo_done and chance > 0.0 and attack != null and not actor.disarmed \
+	if t != null and not _combo_done and chance > 0.0 and falter_left_s <= 0.0 and attack != null and not actor.disarmed \
 			and _dist() <= attack.max_range + 0.4 and _rng.randf() < chance:
 		_combo_done = true
 		cooldown_s = 0.0

@@ -20,6 +20,7 @@ const RULES_PATH: String = "res://content/rules/combat.tres"
 const DETECTION_PATH: String = "res://content/rules/detection.tres"
 const PAIN_COOLDOWN_S: float = 0.7
 const CORPSE_LIMIT: int = 8
+const KEPT_CORPSE_GROUP: StringName = &"kept_corpse"    # evidence nobody has seen: the limit passes it over
 const MIN_FLINCH_DAMAGE: float = 1.0
 const LOCOMOTION_LOGICAL: Array[StringName] = [&"idle", &"walk", &"run", &"flee", &"block", &"cower", &"kneel", &"strafe_l", &"strafe_r", &"walk_back"]    # long crossfades into these (fade_locomotion_s)
 const REACTION_LOGICAL: Array[StringName] = [&"stagger", &"stagger_head", &"knockdown"]    # the poise breaks (fade_poise_break_s)
@@ -40,6 +41,10 @@ static var _corpses: Array[CombatActor] = []
 @export var archetype: ArchetypeDef
 @export var variant: int = -1
 @export var start_aware: bool = false
+
+var fixed_id: StringName = &""         # M3-06: a named person (amb_07, npc_baker) keeps this id; set before it enters the tree
+var civil: bool = false                # M3-06: lives in the village: not in the HOSTILE group; set before it enters the tree
+var brain_maker: Callable = Callable() # M3-06: () -> Brain instead of the archetype's own brain; set before it enters the tree
 
 var actor_id: StringName = &""
 var weapon_def: WeaponDef
@@ -84,6 +89,7 @@ var last_info: HitInfo
 var last_result: HitResult
 var exact_blow: BladePlane.Blow = null      # trial "exact cuts": the drawn blade's plane, set by PlayerCombat for this one blow
 var staged: bool = false               # LOOK-8: held by a reveal (AmbushReveal): no perception, no brain; blows land as ever
+var seated: bool = false                # M3-09: on a seat (the inn bench): not moved, not dropped by gravity; whoever seats it places it
 var holds_place: bool = false           # LOOK-5: stands where it was put (a mourner): neighbours closer than the usual room do not push it
 var dormant: bool = false              # LOOK-11: built ahead and out of the world (EnemySpawner.prepare): no id, no groups, no brain until `wake`
 var _ahead_of: int = 0                 # ...how many variants it drew one of while it was built: the draw is given back, and made again by `wake`
@@ -211,6 +217,10 @@ func _build_gear() -> void:
 
 
 func _take_id() -> void:
+	if fixed_id != &"":
+		actor_id = fixed_id
+		name = String(fixed_id)
+		return                                          # whether this person lives is the save's word, not ours
 	_serial += 1
 	actor_id = StringName("%s#%d" % [actor_def.id, _serial])
 	name = String(actor_id).replace("#", "_")
@@ -220,11 +230,12 @@ func _take_id() -> void:
 ## Everything that others can know this body by: its groups, its senses and brain, the signals it listens to.
 func _join() -> void:
 	add_to_group(GroupNames.ACTOR)
-	add_to_group(GroupNames.HOSTILE)
+	if not civil:
+		add_to_group(GroupNames.HOSTILE)
 	add_to_group(&"combat_actor")
 	perception = Perception.new(self, detection, archetype.perception_beast, archetype.sight_cone_deg, archetype.eye_height)
 	manner = FightRing.of(self).deal(self)
-	brain = _make_brain()
+	brain = brain_maker.call() if brain_maker.is_valid() else _make_brain()
 	brain.setup(self)
 	Bus.actor_died.connect(_on_actor_died)
 	bind_dismemberment(get_node_or_null("Dismemberment") as Dismemberment)
@@ -815,6 +826,9 @@ func _carry_on(delta: float) -> void:
 
 
 func _integrate(delta: float) -> void:
+	if seated:
+		velocity = Vector3.ZERO
+		return
 	var horizontal: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 	if body == Body.LIVE:
 		var steered: Vector3 = _steer_around(_wish, horizontal, delta) + (Vector3.ZERO if holds_place else _separation())
@@ -1480,7 +1494,7 @@ func die(info: HitInfo, result: HitResult = null) -> void:
 		Audio.play_cue(archetype.cue_death, global_position + Vector3.UP * 0.8)
 	Audio.play_cue(&"body_fall", global_position)
 	var killer: StringName = info.attacker_id if info != null else KILLER_FIRE
-	Game.kill_npc(actor_id, killer, 0)                  # books the death and emits Bus.actor_died (architecture.md 5.2)
+	Game.kill_npc(actor_id, killer, WitnessService.count_kill(self, killer))                  # books the death and emits Bus.actor_died (architecture.md 5.2)
 	died.emit(self, info)
 	if archetype.ragdoll and skeleton != null:
 		if model_root != null:
@@ -1741,10 +1755,30 @@ func _keep_pose() -> void:
 
 func _register_corpse() -> void:
 	_corpses.append(self)
-	while _corpses.size() > CORPSE_LIMIT:
-		var old: CombatActor = _corpses.pop_front()
-		if is_instance_valid(old):
-			old.queue_free()
+	var loose: Array[CombatActor] = []
+	for c: CombatActor in _corpses:
+		if is_instance_valid(c) and not c.is_in_group(KEPT_CORPSE_GROUP):
+			loose.append(c)
+	for i: int in range(loose.size() - CORPSE_LIMIT):
+		_corpses.erase(loose[i])
+		loose[i].queue_free()
+
+
+## A corpse laid out again in a rebuilt valley: dead already, so nothing is booked, and no blood or cry.
+func lie_dead() -> void:
+	body = Body.DEAD
+	health = 0.0
+	blocking = false
+	set_eyes_open(false)
+	brain.on_death()
+	ActorZones.set_enabled(zones, false)
+	collision_layer = 0
+	play(&"death", 1.0, true)
+	if animator != null:
+		animator.tick(animator.length_of(clip_of(&"death")))     # the fade over
+		animator.tree.advance(0.0)                              # the clip begun...
+		animator.tree.advance(animator.length_of(clip_of(&"death")))   # ...and at its end
+	_register_corpse()
 
 
 func _tick_corpse(delta: float) -> void:
