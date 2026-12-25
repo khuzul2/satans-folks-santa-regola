@@ -1,7 +1,7 @@
 extends TestCase
 ## MOOD-6: the turf's road (ground_road.png) and the mud's road (road_mud.png) are one layout: the same widths on every
 ## texel, the turf's edge at most its shift further out. Outside the named areas the mud keeps the imported control map,
-## and by day the road from the gate to the crossroads has no break.
+## and by day the road from the gate past the crossroads to the forest road has no break.
 
 const MUD_PATH: String = "res://assets/forged/world/road_mud.png"
 const SPLAT_PY: String = "res://content_src/world/splat.py"
@@ -32,10 +32,10 @@ func test_turf_and_mud_read_one_layout() -> void:
 	assert_eq(outside, 0, "texels outside the areas that differ from the imported ground control")
 
 
-func test_the_road_from_the_gate_to_the_crossroads_is_unbroken_by_day() -> void:
+func test_the_road_from_the_gate_to_the_forest_road_is_unbroken_by_day() -> void:
 	var mud: Image = _image(MUD_PATH)
 	var breaks: Array[int] = []
-	for z: int in range(114, 198):
+	for z: int in range(114, 246):
 		var found: bool = false
 		for x: int in range(-7, 10):
 			var c: Color = mud.get_pixel(x + 512, z + 512)

@@ -178,13 +178,14 @@ DAY_TRUE_ROAD = {
     "forest_road": (-10.0, 10.0, 245.0, 345.0),
 }
 DAY_BLEND_M = 2.5
-# MOOD-6: the road between the gate and the crossroads, which the imported ground_ctl.png loses
+# MOOD-6, VIS-38: the road from the gate past the crossroads to the forest road, which the imported ground_ctl.png loses
 # almost wholly: by day it is closed again as a narrow track along the south road's line. x from, x to, z from, z to, half width (m); nothing
 # that is already road is narrowed or widened.
 # To take this road out alone: empty the dictionary, run this script, then adapt tests/unit/render/test_sward_ground.gd
 # and test_road_mud.gd and art-direction.md (the "Mud is the normal ground" point).
 DAY_CLOSED_ROAD = {
     "gate_to_crossroads": (-6.0, 8.0, 138.0, 198.0, 1.125),
+    "crossroads_to_forest_road": (-10.0, 5.0, 196.0, 245.0, 1.125),
 }
 # added to the true road distance, so the turf rules made for the imported data break the rim up where it looks right
 DAY_EDGE_SHIFT_M = 0.55
