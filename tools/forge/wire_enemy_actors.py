@@ -135,6 +135,8 @@ def wire_recorded() -> None:
     """The recorded walks and runs (tools/forge/mocap) replace the keyframed walk and run, after the steps above."""
     moves = json.load(open(ROOT / "content_src" / "characters" / "mocap" / "recorded_moves.json", encoding="utf-8"))
     for spec in moves["bodies"].values():
+        if "waits" in spec:
+            continue
         p = ACT / f"{spec['archetype']}.tres"
         t = p.read_text(encoding="utf-8")
         for logical in ("walk", "run"):

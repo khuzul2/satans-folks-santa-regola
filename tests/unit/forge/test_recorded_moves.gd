@@ -61,7 +61,10 @@ func test_archetypes_use_the_recorded_clips() -> void:
 			var move: Dictionary = spec[kind]
 			var clip: StringName = StringName(str(move["clip"]))
 			var speed: float = move["speed"]
-			assert_eq(arch.clips[StringName(kind)], clip, "%s: the archetype's %s" % [id, kind])
+			if spec.has("waits"):
+				assert_true(arch.clips[StringName(kind)] != clip, "%s waits, so its %s stays keyframed" % [id, kind])
+			else:
+				assert_eq(arch.clips[StringName(kind)], clip, "%s: the archetype's %s" % [id, kind])
 			assert_almost(speed, arch.walk_speed if kind == "walk" else arch.run_speed, 0.001, "%s: %s clip baked for another speed; run the converter again" % [id, kind])
 			assert_true(lib.has_animation(clip), "%s: %s in %s" % [id, clip, arch.clip_library])
 			if not lib.has_animation(clip):

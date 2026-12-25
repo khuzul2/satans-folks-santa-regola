@@ -1,5 +1,5 @@
 {
- "comment": "Recorded walks and runs (tools/forge/mocap/convert.py, fields: build.py). speed = world m/s of the archetype at playback rate 1.",
+ "comment": "Recorded walks and runs (tools/forge/mocap/convert.py, fields: build.py). speed = world m/s of the archetype at playback rate 1. waits = why the archetype still uses its keyframed clips.",
  "bodies": {
   "villager": {
     "archetype": "arch_villager",
@@ -75,6 +75,7 @@
   },
   "thrall": {
     "archetype": "arch_thrall",
+    "waits": "the dress does not follow the thighs: bare legs come through it at a natural stride; repair the model first",
     "set": "thrall",
     "body": "en_thrall",
     "hands": "Thrall_Walk",
