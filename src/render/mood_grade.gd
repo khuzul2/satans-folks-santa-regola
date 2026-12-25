@@ -251,6 +251,8 @@ static func _baked(t: MoodTuning) -> MoodTables:
 	# the file is held even when it does not fit `t`: a stale bake must not be read again at every call
 	if _kept.is_empty() and ResourceLoader.exists(MoodTables.PATH):
 		var file: MoodTables = load(MoodTables.PATH) as MoodTables
+		if file == null:
+			return null
 		file.unpack_inside()      # at loading, when the environment first asks, not at a door
 		_kept.append(file)
 	return MoodTables.matching(t)
