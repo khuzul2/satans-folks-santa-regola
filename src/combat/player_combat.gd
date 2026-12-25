@@ -6,6 +6,8 @@ extends RefCounted
 ## One attack, in time:  press -> WINDUP (at least MoveDef.windup_s) -> [HOLD at the cocked pose while attack stays held,
 ## up to heavy_hold_s after the press, then the HEAVY move's windup -> CHARGE at its top while attack stays held: the
 ## strength grows until heavy_full_s after the press, the release strikes] -> ACTIVE (the blade is swept every tick) -> RECOVER.
+## While attack is held the weapon is DRAWN going into the heavy's draw-back from the first tick. Until heavy_hold_s the move is
+## still the light one (its rules and its hit path); a release before that eases the drawn weapon into the light's swing.
 ## A press in the second half of RECOVER chains into the next light move; dodge and block cancel any recover.
 ## Blows go: sweep -> HitInfo -> CombatRules.resolve -> receiver.apply_hit, then hit-stop, camera kick, recoil, sound cue.
 
@@ -81,6 +83,14 @@ var _hit_blend_from: Transform3D = Transform3D.IDENTITY     # P3-V: the same for
 var _hit_last: Transform3D = Transform3D.IDENTITY           # ... and where the hit path was last tick
 var _hit_reader: MovePose = null                            # the hit path of the move in progress
 var _blend_t: float = 1.0
+var _hit_blend_t: float = 1.0          # the hit path's own blend: what is only drawn never moves it
+var _undecided: bool = false           # a light move whose press is still held: a click or a heavy, not known yet
+var _go_at: float = 0.0                # a light let go becomes active no sooner than this long after the press
+var _ease_len: float = 0.0             # > 0: the drawn weapon eases from the draw-back into the light swing over this long
+var _drew_back: bool = false           # the heavy's draw-back has been drawn under this light move
+var _back: MoveDef = null              # the heavy that the held press draws back for
+var _back_pose: MovePose = null
+var _tug: float = 0.0                  # 0..1: the small further pull as the charge becomes full (drawn only)
 var _prev_frame: Transform3D = Transform3D.IDENTITY
 var _first_active_tick: bool = false
 var _from_rest: bool = false           # this strike was let go from a held pose (HOLD, CHARGE): the blade was not moving yet
@@ -119,6 +129,7 @@ func has_weapon() -> bool:
 func set_loadout(list: Array[WeaponDef], start: int = 0) -> void:
 	weapons = list
 	if weapons.is_empty():
+		player.attack_wanted = false
 		cancel()                      # a blow that runs ends as any other does: the move, the off hand's dip and the rest are taken off
 		weapon = null
 		slot = -1
@@ -140,6 +151,7 @@ func equip_slot(index: int) -> void:
 		return
 	if phase != Phase.NONE:
 		return                        # no switching in the middle of a swing
+	player.attack_wanted = false
 	slot = index
 	weapon = weapons[index]
 	_elbow_last.fill(Vector3.ZERO)
@@ -280,10 +292,11 @@ func begin(cmd: PlayerCommand) -> void:
 		riposte_left = 0.0                     # a riposte is the first move of the chain, struck at once
 	elif chain_index >= 0 and chain_index < 2 and _since_end <= feel.chain_reset_s:
 		next = chain_index + 1
-	_start_move(next, cmd.move)
+	_start_move(next, cmd.move, cmd.is_held(InputActions.ATTACK))
 
 
-func _start_move(index: int, move_axis: Vector2) -> void:
+## `held`: attack is still down, so this light move may yet become the heavy.
+func _start_move(index: int, move_axis: Vector2, held: bool = false) -> void:
 	if move != null:
 		late_head.land()
 	var from_pose: Transform3D = rig.final_pose if rig != null else Transform3D.IDENTITY
@@ -301,10 +314,13 @@ func _start_move(index: int, move_axis: Vector2) -> void:
 	_hit_targets.clear()
 	_fodder_hits = 0
 	_single_hits = 0
-	_blend_from = from_pose
-	_hit_blend_from = _hit_last
-	_elbow_from = _elbow_last
-	_blend_t = 0.0
+	_begin_blend(from_pose)
+	player.attack_wanted = false
+	_undecided = held and move.kind == Enums.MoveKind.LIGHT and weapon.move_ids.size() > 3
+	_back = move_of(weapon, 3) if _undecided else null
+	_back_pose = MovePose.new(_back) if _undecided else null
+	_go_at = 0.0
+	_drew_back = false
 	charge = 1.0
 	_charging = false
 	phase = Phase.WINDUP
@@ -312,29 +328,56 @@ func _start_move(index: int, move_axis: Vector2) -> void:
 	player.spend_stamina(move.stamina)
 	_prev_frame = rig.hit_frame() if rig != null else Transform3D.IDENTITY
 	move_started.emit(move.id)
-	_push_cue(CombatCues.swing(weapon, move.kind == Enums.MoveKind.HEAVY))
+	if not _undecided:
+		_push_cue(CombatCues.swing(weapon, move.kind == Enums.MoveKind.HEAVY))
 	Audio.combat_ping()
 
 
+## A blend starts, of the drawn weapon (from `from_pose`) and of the hit path (from where it was last tick).
+func _begin_blend(from_pose: Transform3D) -> void:
+	_blend_from = from_pose
+	_hit_blend_from = _hit_last
+	_elbow_from = _elbow_last
+	_blend_t = 0.0
+	_hit_blend_t = 0.0
+	_ease_len = 0.0
+
+
+## The press was let go before heavy_hold_s: the light blow. What has been drawn of the draw-back eases into its swing.
+func _commit_light(delta: float) -> void:
+	_undecided = false
+	_go_at = move.windup_s
+	if _press_age > feel.light_ease_s + 0.001:             # a press of a few ticks is active at the windup's end, as ever
+		_go_at = maxf(move.windup_s, _press_age + feel.light_ease_s)
+	if _drew_back:
+		_blend_from = rig.final_pose
+		_elbow_from = _elbow_last
+		_blend_t = 0.0
+		_ease_len = maxf(_go_at - _press_age, 0.0) + delta      # it ends on the tick the blow becomes active
+	_push_cue(CombatCues.swing(weapon, false))
+
+
 func _escalate_to_heavy(move_axis: Vector2) -> void:
-	var from_pose: Transform3D = rig.final_pose
 	var paid: float = move.stamina
+	var drawn_dir: Dir = dir
+	_undecided = false
+	_go_at = 0.0
 	move = move_of(weapon, 3)
 	_move_idx = 3
 	pose = MovePose.new(move)
 	_hit_reader = MovePose.of_hit(move)
 	dir = direction_of(move_axis)
-	t_move = 0.0
-	_blend_from = from_pose
-	_hit_blend_from = _hit_last
-	_elbow_from = _elbow_last
-	_blend_t = 0.0
+	t_move = minf(_press_age, move.windup_s)          # the time already spent drawing back counts
+	if dir != drawn_dir:
+		_begin_blend(rig.final_pose)                  # the draw-back turns to another side
+	else:
+		_hit_blend_from = _hit_last                   # the drawn weapon goes on as it is
+		_hit_blend_t = 0.0
 	charge = 0.0
 	_charging = true
 	_charge_clock = 0.0
 	player.spend_stamina(maxf(move.stamina - paid, 0.0))
 	move_started.emit(move.id)
-	_push_cue(CombatCues.swing(weapon, true))
 	if profile.windup_kick_heavy != Vector3.ZERO:
 		kick.impulse(profile.windup_kick_heavy, 1.0)
 
@@ -361,6 +404,7 @@ func _tick_charge(attack_held: bool) -> void:
 		kick.impulse(feel.charge_full_kick, 1.0)          # the one sign that it is full
 	if not attack_held:
 		_charging = false
+		_push_cue(CombatCues.swing(weapon, true))          # the release that strikes
 
 
 ## An attack cut short from outside (stagger, down, a state change): back to the guard.
@@ -377,6 +421,8 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 		_chain_queued += 1
 	var attack_held: bool = cmd.is_held(InputActions.ATTACK)
 	_guard_kept = _guard_kept and cmd.is_held(InputActions.BLOCK)
+	if _undecided and not attack_held:
+		_commit_light(delta)
 	if _charging:
 		_tick_charge(attack_held)
 	if _charging:                                       # still held: a dodge or a block drops the charge
@@ -407,26 +453,28 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 	match phase:
 		Phase.WINDUP:
 			t_move += dt
-			if move.kind == Enums.MoveKind.LIGHT and attack_held and _press_age >= feel.heavy_hold_s:
+			if _undecided and _press_age >= feel.heavy_hold_s:
 				_escalate_to_heavy(cmd.move)
 			elif t_move >= move.windup_s:
 				t_move = move.windup_s
-				if attack_held and move.kind == Enums.MoveKind.LIGHT:
+				if _undecided or _press_age < _go_at - 0.001:
 					phase = Phase.HOLD
 				elif _charging:
 					phase = Phase.CHARGE
 					_prev_local = rig.global_transform.affine_inverse() * _prev_frame
 				else:
 					_enter_active()
+					_from_rest = _drew_back
 		Phase.HOLD:
 			_hold_age += delta
 			t_move = move.windup_s
-			if not attack_held:
+			if _undecided:
+				if _press_age >= feel.heavy_hold_s:
+					_escalate_to_heavy(cmd.move)
+					phase = Phase.WINDUP
+			elif _press_age >= _go_at - 0.001:
 				_enter_active()
 				_from_rest = true
-			elif _press_age >= feel.heavy_hold_s:
-				_escalate_to_heavy(cmd.move)
-				phase = Phase.WINDUP
 		Phase.CHARGE:
 			t_move = move.windup_s
 			_prev_frame = rig.global_transform * _prev_local
@@ -436,6 +484,7 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 		Phase.ACTIVE:
 			t_move += dt
 			_blend_t = 1.0
+			_hit_blend_t = 1.0
 			if t_move >= move.windup_s + move.active_s:
 				t_move = move.windup_s + move.active_s
 				phase = Phase.RECOVER
@@ -450,7 +499,7 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 				_press_age = 0.0
 				_hold_age = 0.0
 				_riposte_blow = false                       # the bonus is for the first blow only, not the chain
-				_start_move(chain_index + 1, cmd.move)
+				_start_move(chain_index + 1, cmd.move, attack_held)
 			elif t_move >= pose.duration():
 				_finish(true)
 				_apply_pose(delta, cmd)
@@ -510,6 +559,9 @@ func _finish(natural: bool) -> void:
 			return
 	phase = Phase.NONE
 	_charging = false
+	_undecided = false
+	_tug = 0.0
+	_ease_len = 0.0
 	_chain_queued = 0
 	_riposte_blow = false
 	_blend_len = feel.return_idle_s
@@ -518,10 +570,7 @@ func _finish(natural: bool) -> void:
 	_reset_swing_rig()
 	head_reach.reset()
 	if not natural:
-		_blend_from = rig.final_pose
-		_hit_blend_from = _hit_last
-		_elbow_from = _elbow_last
-		_blend_t = 0.0
+		_begin_blend(rig.final_pose)
 	move = null
 	pose = null
 
@@ -591,10 +640,7 @@ func end_scripted_pose() -> void:
 		return
 	scripted_pose_on = false
 	if rig != null:
-		_blend_from = rig.final_pose
-		_hit_blend_from = _hit_last
-		_elbow_from = _elbow_last
-		_blend_t = 0.0
+		_begin_blend(rig.final_pose)
 		_blend_len = feel.return_idle_s
 
 
@@ -621,32 +667,46 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 			_blend_t = minf(_blend_t + delta / maxf(_blend_len, 0.01), 1.0)
 			var way: Transform3D = _blend_from.interpolate_with(target, smoothstep(0.0, 1.0, _blend_t))
 			target = rig.keep_off_eye(way, _blend_from, target) if rig.turns_from_walls() else way
-			hit = _hit_blend_from.interpolate_with(hit, smoothstep(0.0, 1.0, _blend_t))
+		if _hit_blend_t < 1.0:
+			_hit_blend_t = minf(_hit_blend_t + delta / maxf(_blend_len, 0.01), 1.0)
+			hit = _hit_blend_from.interpolate_with(hit, smoothstep(0.0, 1.0, _hit_blend_t))
 	else:
 		if _blend_t <= 0.0:
 			_arm_from = _arm_last           # P3-V: a blend starts: the arm as it was drawn last tick
-		_blend_t = minf(_blend_t + delta / maxf(_bump_len if _bump_len > 0.0 else feel.blend_s, 0.01), 1.0)
-		if _blend_t >= 1.0:
+		var blend_len: float = _bump_len if _bump_len > 0.0 else feel.blend_s
+		_blend_t = minf(_blend_t + delta / maxf(_ease_len if _ease_len > 0.0 else blend_len, 0.01), 1.0)
+		_hit_blend_t = minf(_hit_blend_t + delta / maxf(blend_len, 0.01), 1.0)
+		if _hit_blend_t >= 1.0:
 			_bump_len = 0.0
 		var u: float = t_move / pose.duration()
-		var track: SwingTrack = SwingTrack.find(move.id, SwingTrack.DIRECTIONS[_direction_index()])
+		# what is drawn: the move's own swing, or, while attack is held under a light move, the heavy's draw-back
+		var drawn_move: MoveDef = move
+		var drawn_pose: MovePose = pose
+		var drawn_u: float = u
+		if _undecided:
+			drawn_move = _back
+			drawn_pose = _back_pose
+			drawn_u = minf(_press_age, _back.windup_s) / _back_pose.duration()
+			_drew_back = _drew_back or _press_age > 0.0
+		var track: SwingTrack = SwingTrack.find(drawn_move.id, SwingTrack.DIRECTIONS[_direction_index()])
 		var turned_track: bool = false
 		if track == null and dir != Dir.FORWARD:
-			track = SwingTrack.find(move.id, "forward")
+			track = SwingTrack.find(drawn_move.id, "forward")
 			turned_track = track != null                  # no keys of its own for this direction: the forward keys, turned like the path
-		target = _level_attack(_directed(pose.sample(u)))
+		target = _level_attack(_directed(drawn_pose.sample(drawn_u), drawn_move))
 		hit = _level_attack(_directed(_hit_reader.sample(u)))
 		own_hit = true
 		rig.move_pole = Vector3.ZERO          # a drawn track below says where the elbows point
 		rig.move_pole_off = Vector3.ZERO
 		if _blend_t < 1.0:
 			target = _blend_from.interpolate_with(target, smoothstep(0.0, 1.0, _blend_t))
-			hit = _hit_blend_from.interpolate_with(hit, smoothstep(0.0, 1.0, _blend_t))
+		if _hit_blend_t < 1.0:
+			hit = _hit_blend_from.interpolate_with(hit, smoothstep(0.0, 1.0, _hit_blend_t))
 		if track != null:
-			var key: SwingTrack.Sample = track.sample(u)
-			var drawn: Transform3D = _level_attack(_directed(key.frame) if turned_track else key.frame)
+			var key: SwingTrack.Sample = track.sample(drawn_u)
+			var drawn: Transform3D = _level_attack(_directed(key.frame, drawn_move) if turned_track else key.frame)
 			# a blow begun from the carried pose is on its track already: a blend would only hold it back and then hurry it
-			var from_start: bool = _blend_from.origin.distance_to(track.frames[0].origin) < BLEND_SKIP_M \
+			var from_start: bool = _ease_len <= 0.0 and _blend_from.origin.distance_to(track.frames[0].origin) < BLEND_SKIP_M \
 					and _blend_from.basis.get_rotation_quaternion().angle_to(track.frames[0].basis.get_rotation_quaternion()) < deg_to_rad(BLEND_SKIP_DEG)
 			var pole: Vector3 = key.pole
 			var shoulder: Vector3 = key.shoulder_offset
@@ -673,6 +733,11 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 	if _charging:                              # the drawn weapon trembles, more as the charge grows; the hit path is left alone
 		_charge_clock += delta
 		target.origin += Vector3(sin(_charge_clock * 31.0), cos(_charge_clock * 27.0), 0.0) * feel.charge_tremble_m * charge
+	# ... and as it becomes full it is pulled a little further back, the sign that it is ready; the strike takes it from there
+	var full: bool = _charging and charge >= 1.0
+	_tug = 0.0 if phase == Phase.ACTIVE else move_toward(_tug, 1.0 if full else 0.0, delta / maxf(feel.charge_tug_s, 0.001))    # the strike is the track's own
+	if _tug > 0.0:
+		target.origin += feel.charge_tug * smoothstep(0.0, 1.0, _tug)
 	_hit_last = hit
 	_blend_elbow()
 	var local_v: Vector3 = player.global_transform.basis.inverse() * player.velocity
@@ -734,7 +799,7 @@ func _hit_pose_at(at: float) -> Transform3D:
 
 
 ## The move turned about the view axis for the direction the player pushed (swing follows the movement keys).
-func _directed(tf: Transform3D) -> Transform3D:
+func _directed(tf: Transform3D, of: MoveDef = null) -> Transform3D:
 	var angle_deg: float = 0.0
 	# Worked out for the authored (left-hand) side and reflected afterwards, so the physical right takes the "left" roll.
 	match dir:
@@ -747,8 +812,9 @@ func _directed(tf: Transform3D) -> Transform3D:
 		_:
 			return tf
 	var pivot: Vector3 = mirror_x(move_start_pose(weapon)).origin
-	if move != null and move.direction_pivot != Vector3.ZERO:    # P3-V: a path that starts in the carried pose still turns about where it was authored round
-		pivot = move.direction_pivot
+	var own: MoveDef = of if of != null else move
+	if own != null and own.direction_pivot != Vector3.ZERO:      # P3-V: a path that starts in the carried pose still turns about where it was authored round
+		pivot = own.direction_pivot
 	var rot: Basis = Basis(Vector3.BACK, deg_to_rad(angle_deg))
 	var turned: Transform3D = Transform3D(rot, pivot - rot * pivot)
 	return turned * tf
@@ -1060,10 +1126,7 @@ func _hit_solid(sc: WeaponSweep.SolidContact, direction: Vector3) -> void:
 	contact_pose.origin += rig.global_transform.basis.inverse() * sc.normal * depth                                                      # what of the blade is in the wall is brought out of it
 	rig.push_out(sc.normal * depth)                                                               # ...and this very tick: the weapon is not drawn inside it
 	rig.pull_on_hit(feel.wall_pull_on_hit)                                  # the recovery starts already drawn in: no tick of it inside the wall
-	_blend_from = contact_pose
-	_hit_blend_from = _hit_last
-	_elbow_from = _elbow_last
-	_blend_t = 0.0
+	_begin_blend(contact_pose)
 	_bump_len = feel.wall_bounce_s
 	phase = Phase.RECOVER
 	_recover_t = struck_with.recover_s * feel.wall_back_frac
@@ -1265,10 +1328,7 @@ func set_guard(on: bool) -> void:
 		return
 	guarding = on
 	if rig != null and rig.has_weapon() and phase == Phase.NONE:
-		_blend_from = rig.final_pose
-		_hit_blend_from = _hit_last
-		_elbow_from = _elbow_last
-		_blend_t = 0.0
+		_begin_blend(rig.final_pose)
 		_blend_len = (maxf(feel.guard_raise_s, feel.guard_from_swing_s) if rig != null and (rig.drawn_keys or (_left_drawn and _since_end <= 0.0)) else feel.guard_raise_s) if on else feel.return_idle_s
 
 

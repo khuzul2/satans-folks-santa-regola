@@ -316,7 +316,7 @@ How everything that moves should move: the twelve principles of animation (Thoma
 
 | Principle | Rule |
 |---|---|
-| Anticipation | **Player:** a light attack reaches its active window ≤ 250 ms after input, blend included ✓; a heavy ≤ 400 ms after its hold ✓. Anticipation lives in the heavy's hold, the guard pose and a pull-back inside the windup, never in a longer windup. **Enemies:** windup ≥ 0.5 s (ambush fodder ≥ 0.45 s) ✓, with a start cue or a tell ✓, and the weapon hand moving ≥ 25 cm during it ✓ |
+| Anticipation | **Player:** a light attack reaches its active window ≤ 250 ms after input, blend included ✓; a heavy ≤ 400 ms after its hold ✓. Anticipation lives in the heavy's hold (the weapon drawn back from the press), the guard pose and a pull-back inside the windup, never in a longer windup. **Enemies:** windup ≥ 0.5 s (ambush fodder ≥ 0.45 s) ✓, with a start cue or a tell ✓, and the weapon hand moving ≥ 25 cm during it ✓ |
 | Slow in and slow out | Timing curves run from 0 to 1 and never go backwards; no flat stretch over 60 ms outside a tagged hold ✓. Player strikes leave the windup fast and ease into the recovery; enemies ease into the top of the windup (the readable hold) and strike fast. Every blend of a visible pose eases (spring or smoothstep), never linear |
 | Timing | One source: `MoveDef` and `AttackDef` drive both the rules and the look. The weapon tip is fastest inside the active window ✓. Heavier weapons take longer; hit-stop, camera kick and recoil scale with damage |
 | Arcs | A swing's tip path bows ≥ 15 % of its chord ✓. Thrusts (knife stab, pitchfork) are straight on purpose and tagged `thrust` |
