@@ -162,12 +162,6 @@ var _parted: bool = false                # the trunk is in two already
 static var _prepared: Dictionary[Mesh, ArrayMesh] = {}
 
 
-static var _lap: int = 0
-static func lap(stage: String) -> void:
-	record("~" + stage, Time.get_ticks_usec() - _lap)
-	_lap = Time.get_ticks_usec()
-
-
 static func record(stage: String, usec: int) -> void:
 	if not stats.has(stage):
 		stats[stage] = PackedInt32Array()
@@ -951,7 +945,6 @@ func _apply(job: Job, at_once: bool = false) -> void:
 				"stray": result.stray})
 		_fall_back(job)
 		return
-	ExactBody.lap("a0")
 	var skin_material: Material = wounds.material()
 	var cut_material: Material = ExactWounds.cap_material(0)
 	var piece: Node3D
@@ -978,9 +971,7 @@ func _apply(job: Job, at_once: bool = false) -> void:
 	_seep(job)
 	_fork_wounds(piece, cut_material)
 	_hand_over_torch(job, piece)
-	ExactBody.lap("a_seep")
 	var mesh: ArrayMesh = MeshSlicer.build(result.keep, skin_material, cut_material)
-	ExactBody.lap("a_build")
 	var kept: Dictionary = result.keep[0]
 	var kept_bones: PackedInt32Array = kept["b"]        # a parted torso moves bones of the kept half
 	result.keep_source.bones = kept_bones
@@ -991,16 +982,12 @@ func _apply(job: Job, at_once: bool = false) -> void:
 		result.keep_map.bones = kept_bones
 		result.keep_map.indices = result.keep_source.indices
 	MeshSlicer.remember(mesh, result.keep_source)
-	ExactBody.lap("a_remember")
 	_body.material_override = null
 	_body.mesh = mesh
 	for s: int in range(mesh.get_surface_count()):
 		_body.set_surface_override_material(s, skin_material if s == 0 else cut_material)
-	ExactBody.lap("a_setmesh")
 	_cutter.rebind_cut(result.keep_map)
-	ExactBody.lap("a_rebind")
 	_gore(job, piece)
-	ExactBody.lap("a_gore")
 	if job.burst != null:
 		_burst_head(job)
 		if at_once:

@@ -45,10 +45,8 @@ static func _fmt(v: Variant) -> String:
 
 
 func _emit(level: String, system: StringName, event: StringName, fields: Dictionary) -> void:
-	var t0: int = Time.get_ticks_usec()
 	last_line = format_line(system, event, fields, level)
 	if level == "ERROR":
 		printerr(last_line)
 	else:
 		print(last_line)
-	ExactBody.record("LOG", Time.get_ticks_usec() - t0)
