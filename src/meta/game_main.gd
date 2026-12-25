@@ -4,11 +4,14 @@ extends Node3D
 ## 18:30 facing north, the HUD, the pause menu and the opening director. The Clock is held with the
 ## reason `loading` until the ground around the player exists, so no time passes while it streams in.
 ## `Systems` is the slot for services that arrive later (weather, ...).
+## When a run ends (Game.end_run, outside the yard) RunCurtain shows the fall and the quiet screen; "The next evening"
+## loads this scene again, and the next run begins as at a program start (game-design.md 11).
 
 signal ready_to_play
 signal yard_entered
 signal valley_entered
 signal new_valley_prepared              # "New valley" in a game that is not the running scene (tests)
+signal next_evening_prepared            # the same for "The next evening"
 
 const DEFAULT_SEED: int = 1
 const SEED_ARG: String = "--seed="
@@ -46,7 +49,12 @@ var is_ready_to_play: bool = false
 var in_yard: bool = false
 var yard: CombatArena
 var yard_controller: YardController
+var curtain: RunCurtain                  # not null: the run has ended
+## The next run of a game whose file does not hold the end of the last one (it saves nothing, or the write failed):
+## carried in memory across the reload of the scene.
+static var _heir: GameState = null
 var _field: HeightField
+var _leaving: bool = false
 var _switching: bool = false
 var _prewarmed: bool = false
 var _stash_position: Vector3 = Vector3.ZERO
@@ -66,6 +74,8 @@ func _ready() -> void:
 	Settings.load_settings()
 	PauseMenu.apply_volume()
 	_open_save()
+	_take_heir()
+	Bus.run_ended.connect(_on_run_ended)
 	PauseMenu.apply_window_mode(get_window())
 	Clock.hold(LOADING, true)
 	_field = HeightField.shared()
@@ -108,11 +118,73 @@ func _on_new_valley() -> void:
 	if saves == null or in_yard or _switching:
 		return
 	saves.leave_for_new_valley()
+	_reload(new_valley_prepared)
+
+
+## Loads the game scene again. What lives outside the scene is put to rest first.
+func _reload(prepared_signal: Signal) -> void:
 	ProjectilePool.reset()
+	DismemberGuard.clear()
+	BloodFx.smear_pending = 0
+	CombatActor.reset_serial()
+	Audio.set_combat(false)
+	Bus.player_wounded.emit(0, Enums.WoundTier.UNHURT)        # the heartbeat stops and the next wound is a first one again
+	var coord: Node = get_tree().get_first_node_in_group(AttackCoordinator.GROUP)
+	if coord != null:
+		coord.queue_free()
+	get_tree().paused = false
+	if saves != null:
+		saves.close()                    # this scene's last write: nothing of it reaches the file after this
+		saves = null
+	Game.new_game(_seed_from_args())     # as at a program start: the HUD of the new scene is ready before its GameMain is
 	if get_tree().current_scene == self:
 		get_tree().reload_current_scene()
 	else:
-		new_valley_prepared.emit()
+		prepared_signal.emit()
+
+
+# --- the end of a run --------------------------------------------------------------------------------------------------
+
+## A fall in the yard is the yard's own (YardController), and a run ends only once.
+func _on_run_ended(_cause: Enums.RunEnd) -> void:
+	if yard != null or curtain != null:
+		return
+	if saves != null:
+		Game.state.run.flags[NextRun.RUN_OVER] = 1       # SaveService writes it at once; this covers a write it held back
+	if player != null:
+		player.wounds.dead = true                        # a Surrender too: this body takes no more, and ends no second time
+		player.feed(PlayerCommand.new())
+	opening.halted = true
+	pause_menu.close()
+	pause_menu.run_over = true
+	pause_menu.yard_button.disabled = true
+	curtain = RunCurtain.new()
+	curtain.name = "RunCurtain"
+	curtain.main = self
+	add_child(curtain)
+
+
+## The button "The next evening". With a save the next run is read from the file, exactly as at a program start; a game
+## killed before the new run is written reads the same ended run again, so the run is counted once.
+## M3-14 (scars, the Fate Roll) belongs in NextRun.make, which both ways go through.
+func next_evening() -> void:
+	if curtain == null or _leaving:
+		return
+	_leaving = true
+	var on_disk: bool = saves != null and Saves.save_leaving()
+	if not on_disk:
+		Game.state.run.flags[NextRun.RUN_OVER] = 1       # Game.end_run has counted this death
+		_heir = NextRun.make(Game.state, Clock.tuning.start_hour)
+	_reload(next_evening_prepared)
+
+
+func _take_heir() -> void:
+	if _heir == null:
+		return
+	SaveSession.enter(_heir)
+	_heir = null
+	if saves != null:
+		saves.resumed = false
 
 
 func _start_saving() -> void:
@@ -141,9 +213,9 @@ func _on_write_failed() -> void:
 	add_child(note)
 
 
-## The player is dead: nothing leads away from it but the next run.
+## The run is over: nothing leads away from it but the next run.
 func _run_over() -> bool:
-	return Game.state.run.flags.has(NextRun.RUN_OVER) or (player != null and player.wounds.dead)
+	return curtain != null or Game.state.run.flags.has(NextRun.RUN_OVER) or (player != null and player.wounds.dead)
 
 
 ## Ground height at (x, z); the streamed terrain follows the same height field.

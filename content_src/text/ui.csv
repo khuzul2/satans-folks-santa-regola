@@ -137,3 +137,5 @@ UI_SAVE_BEGIN,Begin a new valley
 UI_SAVE_NEWER,A newer version of the game saved this valley. Its files are left as they are.
 UI_SAVE_UNSAVED,Play without saving
 UI_SAVE_FAILED,The valley could not be saved. Is the disk full?
+UI_NEXT_EVENING_LINE,Someone of your blood will come up the south road.
+UI_NEXT_EVENING,The next evening
