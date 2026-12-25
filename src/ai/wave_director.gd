@@ -1081,7 +1081,7 @@ static func has_clearance(space: PhysicsDirectSpaceState3D, p: Vector3, radius_m
 func _lit(p: Vector3) -> bool:
 	for node: Node in arena.get_tree().get_nodes_in_group(&"lamp"):
 		var l: OmniLight3D = node as OmniLight3D
-		if l != null and l.is_visible_in_tree() and l.global_position.distance_to(p) < l.omni_range + LAMP_MARGIN_M:
+		if l != null and l.is_visible_in_tree() and FlameMotion.home_of(l).distance_to(p) < l.omni_range + LAMP_MARGIN_M:
 			return true
 	return false
 

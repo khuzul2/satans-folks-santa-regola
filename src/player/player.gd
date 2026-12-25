@@ -26,6 +26,7 @@ var lantern: PlayerLantern
 var combat: PlayerCombat
 var ranged: PlayerRanged
 var bandage_wanted: bool = false      # the bandage key was pressed and not yet answered; kept while the key is down (StateFree)
+var attack_wanted: bool = false       # the same for attack: a press not yet served starts when the player is free, while the button is still down
 var off_hand: OffHand
 var wounds: PlayerWounds
 var ire: PlayerIre
@@ -163,6 +164,11 @@ func _physics_process(delta: float) -> void:
 		bandage_wanted = true
 	elif not cmd.is_held(InputActions.BANDAGE):
 		bandage_wanted = false
+	if state_id == PlayerFsm.Id.DIALOGUE or state_id == PlayerFsm.Id.RITUAL or state_id == PlayerFsm.Id.INTERACT \
+			or not cmd.is_held(InputActions.ATTACK):
+		attack_wanted = false
+	elif cmd.is_pressed(InputActions.ATTACK):
+		attack_wanted = true
 	var may_switch: bool = not ranged.locks_switch()       # the crossbow is winding: no switching (PlayerRanged)
 	if cmd.slot > 0 and may_switch:
 		combat.switch_to(cmd.slot)

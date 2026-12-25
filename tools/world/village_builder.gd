@@ -514,6 +514,18 @@ func door(door_id: StringName, pos: Vector3, yaw_deg: float, rounded: bool, lock
 	return node
 
 
+## MOOD-16: the space inside the walls (`box` round `centre`), for the inside colours (InsideColours). It takes no number
+## from the other nodes' names: they stay as they were.
+func inside(centre: Vector3, box: Vector3) -> void:
+	var volume: InsideVolume = InsideVolume.new()
+	volume.size = box
+	volume.position = centre
+	var have: int = root.find_children("InsideVolume*", "", false, false).size()
+	volume.name = "InsideVolume" if have == 0 else "InsideVolume%d" % (have + 1)
+	root.add_child(volume)
+	volume.owner = root
+
+
 ## Plain grouping node (a named empty), for tidiness of the source scene.
 func group(label: String) -> Node3D:
 	var node: Node3D = Node3D.new()

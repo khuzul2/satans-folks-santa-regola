@@ -144,7 +144,8 @@ func test_lamps() -> void:
 	assert_almost(l_light.light_color.r, 0xD9 / 255.0, 0.01, "tallow amber")
 	assert_almost(l_light.light_color.g, 0x8A / 255.0, 0.01, "tallow amber")
 	assert_true((torch.get_node("Light") as HeldFlame).flicker_depth > 0.0, "torch flickers")
-	assert_almost((lantern.get_node("Light") as HeldFlame).flicker_depth, 0.0, 0.0001, "lantern is steady")
+	# MOOD-17: the lantern moves too, but little: depth 0 keeps it the calm flame behind panes (FlameMotion.Kind.LANTERN)
+	assert_almost((lantern.get_node("Light") as HeldFlame).flicker_depth, 0.0, 0.0001, "lantern is the calm kind")
 
 
 func test_flicker_stays_in_its_band() -> void:

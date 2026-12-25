@@ -28,7 +28,7 @@ func physics_update(delta: float, cmd: PlayerCommand) -> int:
 	if buffer.has(InputActions.SHOVE) and player.stamina.can_spend():
 		buffer.consume(InputActions.SHOVE)
 		return PlayerFsm.Id.SHOVE
-	if buffer.has(InputActions.ATTACK) and player.combat.can_start():
+	if (buffer.has(InputActions.ATTACK) or player.attack_wanted) and player.combat.can_start():
 		buffer.consume(InputActions.ATTACK)
 		return PlayerFsm.Id.ATTACK       # from the guard: a riposte inside the window after a parry, else a light blow
 	var t: PlayerTuning = player.tuning

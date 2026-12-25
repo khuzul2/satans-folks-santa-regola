@@ -71,7 +71,7 @@ static func make_fallen(parent: Node, mesh: Node3D, light: HeldFlame, burn_s: fl
 	shape.position = shaft.position * size
 	src.free()
 	d.add_child(shape)
-	var light_at: Vector3 = at.affine_inverse() * light.global_position
+	var light_at: Vector3 = at.affine_inverse() * FlameMotion.home_of(light)
 	for n: Node in mesh.find_children("*", "CPUParticles3D", true, false):
 		(n as CPUParticles3D).preprocess = (n as CPUParticles3D).lifetime       # the flame goes on, it is not lit anew
 	mesh.get_parent().remove_child(mesh)
