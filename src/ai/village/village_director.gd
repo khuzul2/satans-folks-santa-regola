@@ -3,12 +3,15 @@ extends Node3D
 ## The people of the village and their day (M3-06, M3-09; studio/village/plan.md). A node of the valley, made by GameMain and freed with it.
 ## Where everybody is at any hour is the pure rule (ScheduleRules) over the schedules, the places and the baked routes; this gives a body to
 ## those who are out of doors and near enough, walks it where the rule says, and takes it in and out through its door.
+## The calm ones farther off are light (VillageLight): moved along their way here, their own tick asleep.
 ## Who has no body: the dead, those indoors, those too far away, those at a burial (BurialDirector has its own mourners).
 
 const GROUP: StringName = &"village_director"
 const ROUTES_PATH: String = "res://content/world/village_routes.res"
 const PLACE_PREFIX: String = "plc_"
 const BODY_LIMIT: int = 24                  # architecture.md 7: full actors, everybody's
+const ALL_BODIES: int = 96                  # ...and bodies, the light ones with them (plan-66: 66 souls)
+const IDLE_EVERY: int = 6                   # the day of who has no body, or a light one, is read every sixth tick, in turns
 const FULL_M: float = 40.0                  # nearer: animated every tick
 const REDUCED_TICKS: int = 4                # farther: every fourth (15 Hz)
 const BODY_M: float = 120.0                 # out of doors and this near: a body
@@ -113,6 +116,19 @@ class Person:
 	var leaf_s: float = 0.0                 # how long a door leaf has held them up
 	var seat: int = -1                      # the seat in hand, from the moment of stepping over the bench until standing again
 	var sat_s: float = 0.0                  # how far down: 0 standing behind the bench, SIT_DOWN_S seated
+	var light: bool = false                 # VillageLight has the body; walked_m is then where on the way it is
+	var aside: Vector3 = Vector3.ZERO       # ...and how far off the way it has stepped for somebody
+	var full_until: int = 0                 # tick
+	var near: bool = false
+	var aimed: bool = false
+	var door_near: bool = false
+	var slow_reason: bool = false
+	var bound: bool = false                 # full because what they are doing needs it, whatever the limit
+	var hidden: bool = false
+	var move_s: float = 0.0
+	var read_tick: int = 0                  # when `slot` was read
+	var pose_s: float = 0.0
+	var sense_s: float = 0.0
 
 
 static var _current: VillageDirector = null
@@ -121,6 +137,9 @@ static var _current: VillageDirector = null
 var places_override: Dictionary[StringName, PlaceDef] = {}
 var routes: Resource = null
 var player: Node3D = null
+var body_limit: int = ALL_BODIES            # bodies of all actors together
+var full_limit: int = BODY_LIMIT            # ...of which this many may be full (a blow or a door makes anybody full)
+var levels: VillageLight
 
 var last_usec: int = 0
 var max_usec: int = 0
@@ -170,10 +189,14 @@ func _exit_tree() -> void:
 		_current = null
 	if Bus.actor_died.is_connected(_on_actor_died):
 		Bus.actor_died.disconnect(_on_actor_died)
+	if Bus.noise_made.is_connected(_on_noise):
+		Bus.noise_made.disconnect(_on_noise)
 
 
 func _ready() -> void:
 	Bus.actor_died.connect(_on_actor_died)
+	Bus.noise_made.connect(_on_noise)
+	levels = VillageLight.new(self)
 	_opener = Node3D.new()
 	_opener.name = "DoorOpener"
 	add_child(_opener)
@@ -247,6 +270,12 @@ func home_of(id: StringName) -> PlaceDef:
 ## The door with this `door_id`, or null.
 func door_of(door_id: StringName) -> Door:
 	return _doors.get(door_id)
+
+
+## True while the body is moved by the director and its own tick sleeps.
+func is_light(id: StringName) -> bool:
+	var p: Person = _person(id)
+	return p != null and p.light and is_instance_valid(p.body)
 
 
 ## True while this person is going in or out of a house.
@@ -489,10 +518,12 @@ func _physics_process(delta: float) -> void:
 		if left == null or not _player_holds(id, left):
 			_to_shut.erase(id)
 			_close_behind(id, left)
-	for p: Person in _people:
-		if not p.dead:
+	for i: int in range(_people.size()):
+		var p: Person = _people[i]
+		if not p.dead and (_resync or p.slot == null or (p.body != null and not p.light) or (_tick_n + i) % IDLE_EVERY == 0):
 			_read_rule(p, now_s)
 	_reserve_mourners()
+	levels.begin_tick(delta, _tick_n, _people)
 	for i: int in range(_people.size()):
 		_drive(_people[i], delta, i)
 	_build_step()
@@ -502,6 +533,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _read_rule(p: Person, now_s: float) -> void:
+	p.read_tick = _tick_n
 	if Game.state.run.flags.get(p.flag, 0) == 1:
 		p.slot = PlaceSlot.new()
 		p.slot.from_place = p.home
@@ -686,6 +718,7 @@ func _standing_indoors(p: Person) -> bool:
 func _drive(p: Person, delta: float, index: int) -> void:
 	if p.body != null and not is_instance_valid(p.body):
 		p.body = null                           # the corpse limit, or somebody else's clearing
+		p.light = false
 		p.phase = Phase.OUT
 		if _making == p:
 			_making = null
@@ -699,11 +732,17 @@ func _drive(p: Person, delta: float, index: int) -> void:
 		if p.body == null:
 			return
 	if p.body == null:
-		_maybe_make(p)
+		if _resync or (_tick_n + index) % IDLE_EVERY == 0:
+			_maybe_make(p)
 		return
-	_animate(p, delta, index)
+	if p.light and player != null and _flat(player.global_position, p.body.global_position) > DROP_M:
+		_drop(p)
+		return
 	if p.body.health < p.body.health_max:
 		Game.npc(p.id).health = p.body.health   # a wound is kept while they have no body
+	if levels.step(p, index):
+		return
+	_animate(p, delta, index)
 	if p.brain.provoked or (p.brain.mood != null and p.brain.routine_paused):
 		_unseat(p)
 		_break_off(p)
@@ -741,7 +780,7 @@ func _maybe_make(p: Person) -> void:
 		return
 	if not through_door and not _resync and p.placed and not unseen(at):
 		return                                  # never appears in view; behind a shut door it may
-	if _bodies() >= BODY_LIMIT:
+	if _bodies() >= body_limit:
 		return
 	var a: CombatActor = _new_body(p)
 	var brain: VillagerBrain = VillagerBrain.new()
@@ -777,6 +816,7 @@ func _build_step() -> void:
 	if Game.npc(p.id).health > 0.0:
 		a.health = minf(a.health, Game.npc(p.id).health)
 	p.brain.act_stagger_s = p.stagger_s
+	p.full_until = _tick_n + 60
 	p.placed = true
 	p.walked_m = _due_m(p) if walking else p.in_m
 	if through_door:
@@ -804,6 +844,7 @@ func _bodies() -> int:
 
 
 func _drop(p: Person) -> void:
+	p.light = false
 	p.seat = -1
 	if p.phase != Phase.OUT and p.door != &"":
 		_use_door(p.door, -1)
@@ -900,6 +941,11 @@ func _route(p: Person, delta: float) -> void:
 	brain.passing = false
 	brain.goal_speed = p.speed * (CATCH_UP_MAX if flat.distance_to(Vector2(spot.x, spot.z)) > 2.0 else 1.0)
 	brain.face_yaw = _face(p, place, a.global_position)
+	brain.acts = _acts(p, place, walking)
+
+
+## The clips of what one does at this place now; none on the way.
+func _acts(p: Person, place: PlaceDef, walking: bool) -> Array[StringName]:
 	var activity: StringName = p.slot.activity
 	if activity == &"watch" and _night():
 		activity = &"watch_night"
@@ -909,7 +955,7 @@ func _route(p: Person, delta: float) -> void:
 		acts.assign(listed)
 		if activity == &"talk" and String(place.id).ends_with("b"):
 			acts.reverse()                  # one listens while the other talks
-	brain.acts = acts
+	return acts
 
 
 func _night() -> bool:
@@ -1391,7 +1437,15 @@ func _person(id: StringName) -> Person:
 	return _by_id.get(id)
 
 
+func _on_noise(at: Vector3, radius: float, _source_id: StringName) -> void:
+	levels.heard(at, radius, _people)
+
+
 func _on_actor_died(actor_id: StringName, _killer: StringName, _witnesses: int) -> void:
+	for n: Node in get_tree().get_nodes_in_group(&"combat_actor"):
+		if (n as CombatActor).actor_id == actor_id:
+			levels.died((n as CombatActor).global_position, _people)
+			break
 	var p: Person = _person(actor_id)
 	if p == null or p.dead:
 		return

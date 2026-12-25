@@ -91,6 +91,7 @@ var exact_blow: BladePlane.Blow = null      # trial "exact cuts": the drawn blad
 var staged: bool = false               # LOOK-8: held by a reveal (AmbushReveal): no perception, no brain; blows land as ever
 var seated: bool = false                # M3-09: on a seat (the inn bench): not moved, not dropped by gravity; whoever seats it places it
 var holds_place: bool = false           # LOOK-5: stands where it was put (a mourner): neighbours closer than the usual room do not push it
+var light_wake: Callable = Callable()  # plan-66 A: set while the village moves this body itself with its tick asleep; wakes it
 var dormant: bool = false              # LOOK-11: built ahead and out of the world (EnemySpawner.prepare): no id, no groups, no brain until `wake`
 var _ahead_of: int = 0                 # ...how many variants it drew one of while it was built: the draw is given back, and made again by `wake`
 var _built: int = 0                    # ...and how many of its BUILD_STEPS are done
@@ -595,7 +596,13 @@ func is_child() -> bool:
 
 
 ## A shove (HitInfo kind SHOVE): the body is pushed `metres` along `dir`; a long shove or a slowed leg puts it on the ground.
+func _stir() -> void:
+	if light_wake.is_valid():
+		light_wake.call()
+
+
 func apply_knockback(dir: Vector3, metres: float) -> void:
+	_stir()
 	if body == Body.DEAD or body == Body.RISING or body == Body.DOWNED or archetype.immortal:
 		return
 	var flat: Vector3 = Vector3(dir.x, 0.0, dir.z).normalized()
@@ -608,6 +615,7 @@ func apply_knockback(dir: Vector3, metres: float) -> void:
 
 ## A cut that bleeds (MeleeProfile.bleeds): `dps` for `seconds`; a new cut restarts the clock.
 func apply_bleed(dps: float, seconds: float) -> void:
+	_stir()
 	if body == Body.DEAD or archetype == null or archetype.immortal or dps <= 0.0:
 		return
 	_bleed_dps = dps
@@ -624,6 +632,7 @@ func _tick_bleed(delta: float) -> void:
 
 ## Standing in fire (FireArea): `damage` per second for `dt`; no hit zones, no poise.
 func apply_fire(damage: float, dt: float) -> void:
+	_stir()
 	if body == Body.DEAD or archetype.immortal:
 		return
 	_burned = true
@@ -1191,6 +1200,7 @@ func is_warded() -> bool:
 
 
 func apply_hit(info: HitInfo, result: HitResult) -> void:
+	_stir()
 	ended_by_head_blow = false
 	if body == Body.DEAD:
 		return
@@ -1410,6 +1420,7 @@ func _on_severed(segment: int) -> void:
 # --- reactions of the body -------------------------------------------------------------------------------------
 
 func apply_stagger(seconds: float, head: bool = false) -> void:
+	_stir()
 	if body == Body.DEAD or body == Body.KNOCKDOWN or body == Body.RISING or body == Body.DOWNED:
 		return
 	body = Body.STAGGER
@@ -1422,6 +1433,7 @@ func apply_stagger(seconds: float, head: bool = false) -> void:
 
 
 func knock_down(push_dir: Vector3) -> void:
+	_stir()
 	if body == Body.DEAD or body == Body.RISING or body == Body.DOWNED:
 		return
 	body = Body.KNOCKDOWN
@@ -1484,6 +1496,7 @@ func _shield_break() -> void:
 
 ## `info` is the killing blow; null for a death with no blow (fire): the killer is then `&"fire"`. `result` says what part a blow hit.
 func die(info: HitInfo, result: HitResult = null) -> void:
+	_stir()
 	if body == Body.DEAD:
 		return
 	if archetype.immortal:
