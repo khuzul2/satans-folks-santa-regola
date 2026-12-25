@@ -324,6 +324,31 @@ func test_a_set_clock_moves_nobody_in_view() -> void:
 	assert_true(wrong.is_empty(), str(wrong))
 
 
+func test_the_mourners_of_a_burial_are_not_also_about_the_village() -> void:
+	Game.kill_npc(&"en_villager#700", &"player", 0)     # BurialRules books only these ids so far
+	Game.state.time.day += 1
+	_make_village(8.0)
+	var church: Node3D = Node3D.new()
+	_stage.add_child(church)
+	church.position = Vector3(0.0, 0.0, -38.0)
+	var burial: BurialDirector = BurialDirector.new()
+	burial.ground_from_field = false
+	church.add_child(burial)
+	burial.refresh(false)
+	await _settle()
+	assert_true(burial.active)
+	var about: int = 0
+	var away: int = 0
+	for id: StringName in _director.people():
+		var villager: bool = String(id).begins_with("amb_") and Content.actor(id).combat_profile == &"en_villager"
+		if villager:
+			about += 1 if _director.body_of(id) != null else 0
+			away += 1 if _director.is_indoors(id) else 0
+	assert_true(about <= 14 - burial.mourners.size(), "%d about, %d mourn" % [about, burial.mourners.size()])
+	assert_true(away >= burial.mourners.size(), "%d away" % away)
+	BurialRules.forced = -1
+
+
 func test_a_villager_struck_runs_and_the_seam_holds_the_body() -> void:
 	_make_village(10.0)
 	await _settle()
