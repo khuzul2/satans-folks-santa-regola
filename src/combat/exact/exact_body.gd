@@ -358,7 +358,7 @@ func _brief(planner: ExactBody) -> void:
 	planner._snap_slicing = _job != null
 
 
-## Books a club's blow: everything that walks the mesh is done on a worker, and the wound by the next tick and the dent when ready (`_move_crushes`).
+## Books a club's blow: everything that walks the mesh is done on a worker, and the wound and then the dent are shown when ready (`_move_crushes`).
 func _book_crush(crush: Crush) -> void:
 	crush.planner = _planner()
 	_crushes.append(crush)
@@ -401,14 +401,14 @@ func _work(crush: Crush) -> void:
 	crush.segment = found.segment
 
 
-## Moves the oldest club blows on: each wound is shown by the tick after its blow (waiting out the rest of its task if need
-## be), its dent when that is ready. A blow waiting behind does not wait for a dent: it is waited for instead.
+## Moves the oldest club blows on: each wound is shown when it is ready (waited out only after `wound_wait_ticks`: the wait
+## was a stutter of up to 10 ms), its dent when that is ready. A blow waiting behind does not wait for a dent: it is waited for instead.
 func _move_crushes() -> void:
 	while not _crushes.is_empty():
 		var crush: Crush = _crushes[0]
 		var age: int = Engine.get_physics_frames() - crush.frame
 		var steady: int = ExactCuts.tuning().steady_ticks
-		var due: bool = WorkerThreadPool.is_task_completed(crush.task) or (not crush.shown and age > 0) or _crushes.size() > 1
+		var due: bool = WorkerThreadPool.is_task_completed(crush.task) or (not crush.shown and age >= ExactCuts.tuning().wound_wait_ticks) or _crushes.size() > 1
 		if steady > 0:
 			due = age >= (steady if crush.shown else 1) or _crushes.size() > 1
 		if not due:

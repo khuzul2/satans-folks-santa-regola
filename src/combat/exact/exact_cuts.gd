@@ -137,6 +137,7 @@ static var _tuning: ExactCuts = null
 @export var feed_grow_s: float = 20.0
 
 @export var gash_damage_full: float = 42.0      # damage at which a gash is longest and deepest
+@export var wound_wait_ticks: int = 6           # a club's wound not ready this many ticks after the blow (0.1 s, inside the hit-stop) is waited for
 @export var wait_ticks_max: int = 8             # a slice not ready this many ticks after the blow is given up (joint cut)
 # 0 in play: a slice, a dent and a break show as soon as the worker has them, so when depends on how fast the machine is. For a
 # fight that must run the same every time (DuelBot): they show this many ticks after the blow, waited for if need be.
