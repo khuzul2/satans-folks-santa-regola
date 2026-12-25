@@ -61,3 +61,9 @@ jobs:
           echo "[REPEAT] $bad of 3 runs failed"
           grep -hE "^\[WAVE\]|TEST\] fail|^    assert" captures/logs/test-*.log | cut -c1-480 || true
           [ $bad = 0 ]
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: logs-go-${{ matrix.go }}
+          path: captures/logs/test-*.log
+          retention-days: 3
