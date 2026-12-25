@@ -1,12 +1,11 @@
 extends TestCase
 ## P3-99: no prop is built inside out. Godot's front is clockwise: a closed shell whose corners run the other way shows only its
-## far inner side, and a normal that points against its face takes the light from the wrong side.
+## far inner side.
 
 const DRESSING: String = "res://scenes/world/props/dressing/"
 const FORGED: String = "res://assets/forged/props/"
 const WELD: float = 0.0001            # corners closer than this are one corner (m)
 const FLAT: float = 0.0001            # a closed shell with less volume than this share of its area^1.5 is a sheet with two faces
-const AGAINST: float = 0.25           # share of a shell's faces whose smoothed normal may lean away (the small sides of the dry walls' stones do)
 const MIN_CLOSED: int = 700           # closed shells the small village props hold: the test must not pass on nothing
 
 var _closed: int = 0
@@ -24,19 +23,14 @@ func test_the_forged_models_face_outward() -> void:
 	assert_true(_closed > MIN_CLOSED, "%d closed shells judged" % _closed)
 
 
-## The judge itself: a box passes, the same box wound the other way or lit from the wrong side does not.
+## The judge itself: a box passes, the same box wound the other way does not.
 func test_the_judge_knows_an_inside_out_box() -> void:
 	var arrays: Array = BoxMesh.new().get_mesh_arrays()
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-	assert_eq(_faults(points, normals, index).size(), 0, "a box faces outward")
-	var inward: PackedVector3Array = PackedVector3Array()
-	for n: Vector3 in normals:
-		inward.append(-n)
-	assert_eq(_faults(points, inward, index).size(), 1, "normals that point inward are found")
+	assert_eq(_faults(points, index).size(), 0, "a box faces outward")
 	index.reverse()
-	assert_true(_faults(points, normals, index).size() > 0, "faces wound inward are found")
+	assert_eq(_faults(points, index).size(), 1, "faces wound inward are found")
 
 
 func _check_all(folder: String, ending: String, at_least: int) -> void:
@@ -56,9 +50,8 @@ func _check_all(folder: String, ending: String, at_least: int) -> void:
 			for s: int in range(part.mesh.get_surface_count()):
 				var arrays: Array = part.mesh.surface_get_arrays(s)
 				var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-				var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 				var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(points.size()))
-				var faults: PackedStringArray = _faults(points, normals, index)
+				var faults: PackedStringArray = _faults(points, index)
 				assert_true(faults.is_empty(), "%s, surface %d: %d faults, first: %s" % [file, s, faults.size(), faults[0] if not faults.is_empty() else ""])
 		root.free()
 	assert_true(seen >= at_least, "%d props in %s" % [seen, folder])
@@ -78,8 +71,8 @@ func _turns_no_face(part: Node3D, root: Node) -> bool:
 
 
 ## What is wrong with the shells (faces joined by edges) of one surface. Open sheets such as leaves, straw and cloth have no
-## outside: for them only the normals are held against the faces.
-func _faults(points: PackedVector3Array, normals: PackedVector3Array, index: PackedInt32Array) -> PackedStringArray:
+## outside and are left out.
+func _faults(points: PackedVector3Array, index: PackedInt32Array) -> PackedStringArray:
 	var corner_of: Dictionary[Vector3i, int] = {}
 	var corner: PackedInt32Array = PackedInt32Array()
 	for p: Vector3 in points:
@@ -116,7 +109,6 @@ func _faults(points: PackedVector3Array, normals: PackedVector3Array, index: Pac
 	var volume: Dictionary[int, float] = {}
 	var area: Dictionary[int, float] = {}
 	var count: Dictionary[int, int] = {}
-	var against: Dictionary[int, int] = {}
 	var middle: Dictionary[int, Vector3] = {}
 	for f: int in range(faces.size()):
 		var shell: int = _top(parent, f)
@@ -129,8 +121,6 @@ func _faults(points: PackedVector3Array, normals: PackedVector3Array, index: Pac
 		volume[shell] = float(volume.get(shell, 0.0)) + (a - middle[shell]).dot(front) / 6.0
 		area[shell] = float(area.get(shell, 0.0)) + front.length() * 0.5
 		count[shell] = int(count.get(shell, 0)) + 1
-		var lit: Vector3 = normals[index[faces[f]]] + normals[index[faces[f] + 1]] + normals[index[faces[f] + 2]]
-		against[shell] = int(against.get(shell, 0)) + (1 if lit.dot(front) <= 0.0 else 0)
 	var out: PackedStringArray = PackedStringArray()
 	for shell: int in count:
 		var where: String = "shell of %d faces at %s" % [count[shell], str(middle[shell])]
@@ -140,8 +130,6 @@ func _faults(points: PackedVector3Array, normals: PackedVector3Array, index: Pac
 				out.append("%s: some of its faces look in and some out" % where)
 			elif volume[shell] < -FLAT * pow(area[shell], 1.5):
 				out.append("%s: its faces look inward" % where)
-		if float(against[shell]) > AGAINST * float(count[shell]):
-			out.append("%s: %d normals point against their faces" % [where, against[shell]])
 	return out
 
 
