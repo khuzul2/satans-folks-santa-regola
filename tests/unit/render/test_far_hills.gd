@@ -28,14 +28,32 @@ func test_counts_and_triangles_stay_within_the_budget() -> void:
 	var t: FarLandTuning = _tuning()
 	var slice: int = _all(FarForest.slice_cells(HeightField.shared(), t)).size()
 	var ring: int = _all(FarForest.ring_cells(BackdropGround.load_near(), t)).size()
+	var south: int = _all(FarForest.south_cells(HeightField.shared(), t)).size()
 	var card: Mesh = FarForest.card_mesh()
 	var verts: PackedVector3Array = card.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	assert_eq(verts.size(), 3, "one triangle per tree")
-	var tris: int = (slice + ring) * (verts.size() / 3)
-	print("[FARHILLS] slice=%d ring=%d tris=%d" % [slice, ring, tris])
+	var tris: int = (slice + ring + south) * (verts.size() / 3)
+	print("[FARHILLS] slice=%d ring=%d south=%d tris=%d" % [slice, ring, south, tris])
 	assert_true(slice > 1000 and ring > 4000, "a forest, got %d and %d" % [slice, ring])
-	assert_true(slice + ring <= FarForest.BUDGET_INSTANCES, "instances %d" % (slice + ring))
+	assert_true(slice + ring + south <= FarForest.BUDGET_INSTANCES, "instances %d" % (slice + ring + south))
 	assert_true(tris <= FarForest.BUDGET_TRIANGLES, "triangles %d" % tris)
+
+
+## P3-86: behind the arrival the floor beyond the road's end and both walls are wooded; the road itself stays open.
+func test_trees_close_the_south_end_behind_the_arrival() -> void:
+	var t: FarLandTuning = _tuning()
+	var ahead: int = 0
+	var west: int = 0
+	var east: int = 0
+	var on_road: int = 0
+	for xf: Transform3D in _all(FarForest.south_cells(HeightField.shared(), t)):
+		var at: Vector2 = Vector2(xf.origin.x, xf.origin.z)
+		ahead += 1 if absf(at.x) < 10.0 and at.y >= t.south_from_z - t.south_ragged_m else 0
+		west += 1 if at.x < -40.0 else 0
+		east += 1 if at.x > 40.0 else 0
+		on_road += 1 if absf(at.x) < t.south_walls_x - t.south_ragged_m and at.y < t.south_from_z - t.south_ragged_m else 0
+	assert_true(ahead > 10 and west > 40 and east > 40, "ahead %d, west %d, east %d" % [ahead, west, east])
+	assert_eq(on_road, 0, "trees on the last stretch of the road")
 
 
 func test_no_tree_in_the_village_on_the_road_or_above_the_tree_line() -> void:
@@ -48,7 +66,7 @@ func test_no_tree_in_the_village_on_the_road_or_above_the_tree_line() -> void:
 		var at: Vector2 = Vector2(xf.origin.x, xf.origin.z)
 		if at.length() < t.village_radius or t.village_rect.has_point(at):
 			bad += 1
-		if absf(at.x) < t.road_clear and at.y > t.road_clear_from_z:
+		if absf(at.x) < t.road_clear and at.y > t.road_clear_from_z and at.y < t.road_clear_to_z:
 			bad += 1
 		if xf.origin.y > t.tree_line + t.tree_line_jitter:
 			bad += 1
@@ -160,3 +178,63 @@ func test_the_stand_in_ground_is_not_part_of_the_forest_the_indoor_cull_hides() 
 	assert_true(poi.get_node_or_null("FarTerrain") is FarTerrain, "stand-in ground beside it")
 	assert_false(poi is FarForest, "the root is not the forest")
 	poi.free()
+
+
+## VIS-16: no far hill is paler than the sky behind it, whatever the fog's own colour; and the fog written is that one.
+func test_the_far_fog_shader_caps_its_colour_under_the_sky() -> void:
+	var code: String = FileAccess.get_file_as_string("res://shaders/far_fog.gdshaderinc")
+	assert_true(code.contains("vec3 fog = far_fog_color * min(1.0, far_sky_gain * dot(sky, luma) / max(over, 0.00001));"), "the cap")
+	assert_true(code.contains("return ((1.0 - mist) * amount * fog + mist * far_mist_color - engine * far_fog_color) * keep;"), "used")
+
+
+func test_the_stand_in_ground_follows_the_streamer_each_frame() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var streamer: WorldStreamer = WorldStreamer.new()
+	streamer.chunk_dir = "res://no_chunks_here/"     # it streams nothing
+	tree.root.add_child(streamer)
+	var stand_in: FarTerrain = FarTerrain.new()
+	tree.root.add_child(stand_in)
+	var key: Vector2i = TerrainConsts.slice_chunks()[0]
+	var path: NodePath = NodePath(TerrainConsts.chunk_name(key.x, key.y))
+	for held: bool in [true, false]:
+		if held:
+			streamer._loaded[key] = null
+		else:
+			streamer._loaded.erase(key)
+		stand_in._process(0.0)
+		var node: MeshInstance3D = stand_in.get_node_or_null(path) as MeshInstance3D
+		assert_not_null(node, "built by sync")
+		if node != null:
+			assert_eq(node.visible, not held, "held %s" % held)
+	stand_in.free()
+	streamer.free()
+
+
+## VIS-16: the stand-in draws the road from the splat's unbroken track, not from the road maps alone.
+func test_the_far_road_is_taken_from_the_whole_track() -> void:
+	var code: String = (load("res://shaders/far_terrain.gdshader") as Shader).code
+	assert_true(code.contains("road_k = max(road_k, smoothstep(0.35, 0.75, sw.r)"))
+	var splat: Image = (load("res://assets/forged/world/splat.png") as Texture2D).get_image()
+	var holes: int = 0
+	var roads: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content_src/world/roads.json"))
+	for road: Variant in JsonUtil.get_array(roads, "roads"):
+		var row: Dictionary = road
+		if JsonUtil.get_string(row, "id") != "south_road":
+			continue
+		var points: Array = JsonUtil.get_array(row, "points")
+		for i: int in range(points.size() - 1):
+			var a: Array = points[i]
+			var b: Array = points[i + 1]
+			var from: Vector2 = Vector2(JsonUtil.to_float(a[0]), JsonUtil.to_float(a[1]))
+			var to: Vector2 = Vector2(JsonUtil.to_float(b[0]), JsonUtil.to_float(b[1]))
+			for step_i: int in range(int(from.distance_to(to))):
+				var at: Vector2 = from.move_toward(to, float(step_i))
+				if at.y >= 469.0:      # the road's first point lies in the bare arrival yard's edge (P3-86)
+					continue
+				# the drawn line is a spline through the points: look for the track beside the straight run too
+				var best: float = 0.0
+				for side: int in range(-4, 5):
+					best = maxf(best, splat.get_pixel(int(at.x) + side + 512, int(at.y) + 512).r)
+				if best < 0.75:
+					holes += 1
+	assert_eq(holes, 0, "the track has no gap along the south road")

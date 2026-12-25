@@ -35,6 +35,7 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import forge_common as fc  # noqa: E402
 import garment_kit as gk  # noqa: E402
+import gown_moves as gm  # noqa: E402
 import face_forms as ff  # noqa: E402
 import ambush_forms as af  # noqa: E402
 import enemy_forms as ef  # noqa: E402
@@ -500,18 +501,8 @@ def build_extras(kit: gk.Kit, fr: Frame, rec: dict, dm: dict) -> dict:
 
     def skirt_weights(z_top: float, z_hem: float):
         def fn(p: Vector, k: int, i: int) -> dict:
-            t = gk.clamp01((z_top - p.z) / max(0.05, (z_top - min(z_hem, 0.55))))
-            side = gk.clamp01(0.5 + p.x / float(tn.get("stride_width_m", 0.10)))
-            pull = min(0.95, t * float(tn.get("stride_pull", 0.80)))      # a gown to the ankles needs more, or the knee comes through in a stride
-            wl = pull * side
-            wr = pull * (1.0 - side)
-            if "stride_heel_m" in tn:                          # a runner's heel lifts the back of a long gown: it follows the shin, the front hangs from the knee
-                _cx, cy, _ax, _ay = kit.section(max(p.z, crotch))
-                back = 0.5 + 0.5 * (p.y - cy) / max(1e-6, math.hypot(p.x, p.y - cy))
-                calf = gk.clamp01((fr.z_knee + 0.15 - p.z) / float(tn["stride_heel_m"])) * (0.4 + 0.6 * back)
-            else:
-                calf = 0.45 if p.z < fr.z_knee else 0.0
-            return {"pelvis": 1.0 - wl - wr, "thigh_l": wl * (1.0 - calf), "calf_l": wl * calf, "thigh_r": wr * (1.0 - calf), "calf_r": wr * calf}
+            _cx, cy, _ax, _ay = kit.section(max(p.z, crotch))
+            return gm.weights(tuple(p), cy, z_top, z_hem, fr.z_knee, tn)
         return fn
 
     # ---- skirt (tunic skirt, kirtle skirt, gambeson skirt)
@@ -544,7 +535,8 @@ def build_extras(kit: gk.Kit, fr: Frame, rec: dict, dm: dict) -> dict:
     kit.loft(skirt_rings, 2, lambda k, i: skirt_col if k < rings_n else skirt_col, lambda k, i: 0.18 + 0.55 * (k / rings_n) ** 2,
              "skirt", weights=skirt_weights(z_top, hem), uv_z=(hem - 0.1, z_top))
     kit.gown = {"rings": skirt_rings, "weights": skirt_weights(z_top, hem), "top": z_top}
-    if "stride_heel_m" in tn:                                  # a runner leans: the seat under the gown is drawn in, or it comes through at the back
+    seat_in = bool(tn.get("seat_in", "stride_heel_m" in tn))
+    if seat_in:                                                # a runner leans: the seat under the gown is drawn in, or it comes through at the back
         seat = [(v, kit.section(v.co.z)[1]) for v in kit.body_verts if crotch - 0.04 < v.co.z < belt - 0.03 and abs(v.co.x) < 0.25]
         for v, cy in seat:
             if v.co.y > cy:
@@ -560,7 +552,7 @@ def build_extras(kit: gk.Kit, fr: Frame, rec: dict, dm: dict) -> dict:
     belt_rings = [kit.ellipse_ring(bz0, cx, cy, ax + 0.012, ay + 0.012, nb), kit.ellipse_ring(bz0 - 0.004, cx, cy, ax + 0.034, ay + 0.034, nb),
                   kit.ellipse_ring(bz1 + 0.004, cx, cy, ax + 0.034, ay + 0.034, nb), kit.ellipse_ring(bz1, cx, cy, ax + 0.012, ay + 0.012, nb)]
     # on a gown the belt moves with the gown's top, or it comes through the cloth when a runner leans
-    kit.loft(belt_rings, 2, col["belt"], 0.35, "belt", weights=(lambda _p, _k, _i: {"pelvis": 1.0}) if "stride_heel_m" in tn else None)
+    kit.loft(belt_rings, 2, col["belt"], 0.35, "belt", weights=(lambda _p, _k, _i: {"pelvis": 1.0}) if seat_in else None)
     kit.gown["belt"] = belt_rings[1:3]
     # buckle: a small bright-ish box at the front
     kit.box(Vector((cx, cy - ay - 0.040, belt)), Vector((0.035, 0.012, 0.042)), Matrix.Identity(3), 2, col.get("buckle", col["belt"]), 0.5)
@@ -1124,6 +1116,10 @@ def run(rec: dict) -> int:
         notes["pieces"] = piece_notes
     if rec.get("blunt_fingers") == "welded":
         blunt_fingers(bm, arm, gi, fr, True)     # after the clothes: hoods and hair are cast on the mesh, and a new one moves their rims
+    if rec["tunic"].get("thigh_in"):             # after the clothes, which are measured on the legs as they were
+        skin = [v for v in kit.body_verts if v.is_valid]
+        for v, co in zip(skin, gm.drawn_in([tuple(v.co) for v in skin], crotch, float(rec["tunic"]["hem_z"]), float(rec["tunic"]["thigh_in"]))):
+            v.co = co
     report_extra = build_segments(body, bm, fr, rec)
     bm.free()
     make_material(body, cid, bool(rec.get("eyes")) or bool(rec.get("flame")))

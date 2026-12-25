@@ -68,6 +68,8 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	if _nofilm:
+		film_off()
 	_field = HeightField.load_default()
 	_data = JSON.parse_string(FileAccess.get_file_as_string(_cams))
 	var root_dict: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(POIS))
@@ -133,8 +135,12 @@ func _ui(on: bool) -> void:
 	for n: Node in _main.find_children("*", "CanvasLayer", true, false):
 		if not n.is_in_group(FILM_GROUP):
 			(n as CanvasLayer).visible = on
-		elif _nofilm:
-			(n as CanvasLayer).visible = false
+
+
+## The film pass shows itself again every frame, so hiding it does nothing: it is turned off through the setting. A tool
+## run never writes the player's settings file (Settings.save_settings).
+static func film_off() -> void:
+	Settings.film_grain = 0
 
 
 func _open_doors(eye: Vector3) -> void:

@@ -30,6 +30,7 @@ var _rain_t: float = 0.0
 var _rested_t: float = 0.0
 var _base_energy: float = 3.0
 var _picker: Callable = Callable()
+var _flame_at: Vector3 = Vector3.ZERO       # where the flame is on the body (local), before the lift
 
 
 ## Builds the node from the forged scene of the light. `picker`: func(actor: Node, light: DroppedLight) -> void.
@@ -83,6 +84,7 @@ static func make_fallen(parent: Node, mesh: Node3D, light: HeldFlame, burn_s: fl
 	light.visible = true                      # an ambush reveal may have had it out
 	d._mesh = mesh
 	d.flame = light
+	d._flame_at = light_at
 	d.lit = light.lit
 	parent.add_child(d)
 	d.global_transform = at
@@ -115,6 +117,7 @@ func _build() -> void:
 	light.shadow_enabled = true
 	add_child(light)
 	flame = light
+	_flame_at = light.position
 	_dress(mesh)
 	flame.lit = lit
 	interactable = Interactable.new()
@@ -175,6 +178,7 @@ func extinguish(reason: StringName) -> void:
 func _physics_process(delta: float) -> void:
 	if not lit:
 		return
+	_lift_light()
 	if burn_left_s >= 0.0:
 		burn_left_s = maxf(burn_left_s - delta, 0.0)
 		if burn_left_s <= 0.0:
@@ -196,6 +200,21 @@ func _physics_process(delta: float) -> void:
 		if _rested_t > 0.25:
 			fire_started = true
 			_light_fire()
+
+
+## P3-66: the light stays at the flame, but never lower than dropped_light_lift_m over what lies under it: a few centimetres
+## from the soil and the grass it burned them out to a pale blue-white spot. In the air it is where the flame is.
+func _lift_light() -> void:
+	var at: Vector3 = global_transform * _flame_at
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			at + Vector3.UP * 0.5, at + Vector3.DOWN * tuning.dropped_light_lift_m, Layers.WORLD)
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty():
+		var floor_at: Vector3 = hit["position"]
+		at.y = maxf(at.y, floor_at.y + tuning.dropped_light_lift_m)
+	var local: Vector3 = global_transform.affine_inverse() * at
+	if not flame.home_position().is_equal_approx(local):    # written only when it moved: the flame's own travel goes on
+		flame.position = local
 
 
 func _in_water() -> bool:

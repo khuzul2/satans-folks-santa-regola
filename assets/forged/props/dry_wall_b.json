@@ -4,22 +4,22 @@
     "max": [
       1.0,
       1.2287,
-      0.4078
+      0.401
     ],
     "min": [
       -1.0,
       -0.2,
-      -0.4142
+      -0.4085
     ],
     "size": [
       2.0,
       1.4287,
-      0.822
+      0.8095
     ]
   },
   "budget_triangles": 1150,
   "builder": "dry_wall",
-  "bytes": 63776,
+  "bytes": 65156,
   "file": "assets/forged/props/dry_wall_b.glb",
   "id": "dry_wall_b",
   "kind": "made",

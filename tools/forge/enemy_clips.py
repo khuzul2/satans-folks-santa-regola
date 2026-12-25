@@ -35,7 +35,7 @@ def import_armature() -> bpy.types.Object:
     fc.reset_scene()
     src = next(fc.LIB_DIR.glob("quaternius-universal-base-characters/models/*/quaternius-universal-base-characters/*superhero-male-full-body_rigged.glb"))
     tmp = fc._tmp_dir / "body.glb"
-    shutil.copyfile("\\\\?\\" + os.path.normpath(str(src)), tmp)
+    shutil.copyfile(("\\\\?\\" if os.name == "nt" else "") + os.path.normpath(str(src)), tmp)     # long paths on Windows
     bpy.ops.import_scene.gltf(filepath=str(tmp))
     arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
     for o in list(bpy.data.objects):
