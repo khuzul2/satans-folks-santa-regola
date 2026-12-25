@@ -6,9 +6,9 @@
 script = ExtResource("1")
 id = &"hard"
 stamina_cost_mult = 1.0
-cooldown_mult = 0.5
+cooldown_mult = 0.7
 windup_mult = 0.88
-melee_tokens = 3
+melee_tokens = 2
 fodder_tokens = 6
 ranged_tokens = 1
 blow_gap_s = 0.12
@@ -20,4 +20,4 @@ pressure_window_mult = 0.6
 wave_wound_cap = 8
 manners_boldness = 1.0
 mob_runner_frac = 0.0
-mob_break_share = 0.15
+mob_break_share = 0.2

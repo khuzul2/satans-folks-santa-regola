@@ -178,6 +178,7 @@ const PATH: String = "res://content/rules/ambush_tuning.tres"
 @export var mob_falter_s: float = 2.5                 # the zealot downed: the mob wavers this long, no new blow
 @export var mob_rage_cooldown_mult: float = 0.7       # ...and those who stay wait this share of their time between blows from then on
 @export var mob_zealot_share_less: float = 0.1        # while the zealot lives the mob holds on: the breaking share (DifficultyDef) is this much lower
+@export var mob_villager_health: float = 36.0          # a villager of the crowd falls sooner than one alone: the mob is dangerous by its number
 @export var mob_flee_health_frac: float = 0.3         # one villager runs below this share of health...
 @export var mob_running_max: int = 2                  # ...but only while fewer than this many are running
 @export var sister_lullaby_every_s: float = 7.0       # the lullaby while the sisters live

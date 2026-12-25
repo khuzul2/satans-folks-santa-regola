@@ -35,6 +35,8 @@ func _on_spawn(a: CombatActor) -> void:
 	a.archetype = own
 	a.brain.arch = own
 	a.apply_difficulty_health()                  # fodder now: the level does not make it tougher
+	a.health_max = minf(a.health_max, tuning.mob_villager_health)
+	a.health = a.health_max
 	var b: HumanoidBrain = a.brain as HumanoidBrain
 	if b == null:
 		return
