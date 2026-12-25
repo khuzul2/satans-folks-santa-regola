@@ -3,7 +3,7 @@ extends RefCounted
 ## content_src/world/village_places.json resolved against the instanced world: every position is given relative to a
 ## POI or to a door, never in world coordinates.
 ##
-## Passage: {"poi" | "door", "from": [x, z], "to": [x, z]}.
+## Passage: {"poi" | "door", "from": [x, z], "to": [x, z]}: a line through a gap (NavStitch.passage).
 ## Entry: {"id", "poi" | "door", "at": [x, z], "face": [x, z], "indoors", "island", "room_for", "owner", "trespass": [from, to]}
 ## With "poi", x and z are in the POI's own frame (turned by its yaw). With "door", x is along the shut leaf from the
 ## middle of the doorway and z is outwards from the house (negative: inside). "face" is the point looked at, in the

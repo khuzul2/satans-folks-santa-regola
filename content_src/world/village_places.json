@@ -1,5 +1,5 @@
 {
- "_comment": "Places of the village for schedules (tools/world/export_places), relative to a POI or a door; format: tools/world/village_places_source.gd. passages: gaps a body fits through but the navigation bake closes (crossed by a NavigationLink3D).",
+ "_comment": "Places of the village for schedules (tools/world/export_places), relative to a POI or a door; format: tools/world/village_places_source.gd. passages: gaps a body fits through but the navigation bake closes (a narrow strip of mesh is put through).",
  "places": [
   {"id": "plc_home_house_1", "door": "door_house_1_front", "at": [0.0, -0.9], "face": [0.0, 0.0], "indoors": true, "room_for": 4, "owner": "", "trespass": [0, 24]},
   {"id": "plc_home_house_2", "door": "door_house_2_front", "at": [0.0, -0.9], "face": [0.0, 0.0], "indoors": true, "room_for": 4, "owner": "", "trespass": [0, 24]},
@@ -55,7 +55,7 @@
   {"id": "plc_watch_inn", "door": "door_inn_front", "at": [-2.2, 1.6], "face": [-2.2, 6.0], "room_for": 2}
  ],
  "passages": [
-  {"poi": "poi_church", "from": [1.5, 13.1], "to": [1.5, 10.9]},
-  {"poi": "poi_church", "from": [-1.5, 13.1], "to": [-1.5, 10.9]}
+  {"poi": "poi_church", "from": [1.5, 14.0], "to": [1.5, 10.0]},
+  {"poi": "poi_church", "from": [-1.5, 14.0], "to": [-1.5, 10.0]}
  ]
 }

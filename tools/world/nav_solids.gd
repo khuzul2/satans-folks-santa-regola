@@ -15,12 +15,18 @@ const THIN: float = 0.15            # a shape this thin is a plank floor
 const BURIED: float = 0.5           # a face this far under the ground is not a floor on it
 const HEAD_ROOM: float = 1.8        # anything with its underside below this over the ground blocks the way
 const FOOTPRINT_GROW: float = 0.13  # about half a voxel: a thin wall still marks its cells
+## Trunks and rocks get more: a walker cuts a corner by up to its 0.5 m corner distance (CombatActor), and on a round
+## solid in the open that left it pushing against the rock, its path turning left and right of it (P3-103).
+const ROUND_GROW: float = 0.3
 const CIRCLE_SIDES: int = 10
+const CIRCLE_SIDES_SMALL: int = 6   # a trunk: fewer corners, far fewer polygons in the woods
+const WIDE_ROUND_M: float = 0.8
 
 ## One entry per shape: {box: AABB (world), faces: PackedVector3Array (world), hull: PackedVector3Array, from: float, height: float}
 var entries: Array[Dictionary] = []
 var shape_count: int = 0
 var obstruction_count: int = 0
+var walls: Array[AABB] = []        # the boxes of the concave shapes: the houses' walls
 var _field: HeightField
 
 
@@ -56,10 +62,11 @@ func _add(shape: Shape3D, xf: Transform3D) -> void:
 			points.append(xf * v)
 	elif shape is CylinderShape3D:
 		var cyl: CylinderShape3D = shape as CylinderShape3D
-		for k: int in range(CIRCLE_SIDES):
-			var a: float = TAU * float(k) / float(CIRCLE_SIDES)
+		var sides: int = CIRCLE_SIDES if cyl.radius >= WIDE_ROUND_M else CIRCLE_SIDES_SMALL
+		for k: int in range(sides):
+			var a: float = TAU * float(k) / float(sides)
 			# circumscribed polygon, so that the whole round is inside it
-			var r: float = cyl.radius / cos(PI / float(CIRCLE_SIDES))
+			var r: float = cyl.radius / cos(PI / float(sides))
 			points.append(xf * Vector3(cos(a) * r, -cyl.height * 0.5, sin(a) * r))
 			points.append(xf * Vector3(cos(a) * r, cyl.height * 0.5, sin(a) * r))
 	else:
@@ -73,13 +80,15 @@ func _add(shape: Shape3D, xf: Transform3D) -> void:
 	var box: AABB = AABB(all[0], Vector3.ZERO)
 	for v: Vector3 in all:
 		box = box.expand(v)
-	var entry: Dictionary = {"box": box.grow(FOOTPRINT_GROW), "faces": faces, "hull": PackedVector3Array(), "from": 0.0, "height": 0.0}
+	if shape is ConcavePolygonShape3D:
+		walls.append(box)
+	var entry: Dictionary = {"box": box.grow(ROUND_GROW), "faces": faces, "hull": PackedVector3Array(), "from": 0.0, "height": 0.0}
 	if not points.is_empty():
-		_obstruction(entry, points, box)
+		_obstruction(entry, points, box, ROUND_GROW if shape is CylinderShape3D else FOOTPRINT_GROW)
 	entries.append(entry)
 
 
-func _obstruction(entry: Dictionary, points: PackedVector3Array, box: AABB) -> void:
+func _obstruction(entry: Dictionary, points: PackedVector3Array, box: AABB, grow: float) -> void:
 	var flat: PackedVector2Array = PackedVector2Array()
 	for v: Vector3 in points:
 		flat.append(Vector2(v.x, v.z))
@@ -98,7 +107,7 @@ func _obstruction(entry: Dictionary, points: PackedVector3Array, box: AABB) -> v
 		hi = maxf(hi, h)
 	if box.size.y <= THIN or box.end.y - hi <= FLUSH_TOP:
 		return
-	var grown: Array[PackedVector2Array] = Geometry2D.offset_polygon(hull, FOOTPRINT_GROW)
+	var grown: Array[PackedVector2Array] = Geometry2D.offset_polygon(hull, grow)
 	if grown.is_empty():
 		return
 	var out: PackedVector3Array = PackedVector3Array()

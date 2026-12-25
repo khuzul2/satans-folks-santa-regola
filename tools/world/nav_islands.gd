@@ -1,11 +1,14 @@
 class_name NavIslands
 extends RefCounted
-## P3-103: walkable islands of the baked chunk meshes (roofs, table tops, the floors of shut houses) are taken out
-## again. Polygons are joined inside a chunk by shared edges and across chunk edges by overlapping border edges.
-## Kept: every component of at least KEEP_AREA_M2 (open country, cut off only by slopes) and every component that
-## holds one of `keep_points` (a house people walk about in: the inn).
+## P3-103: walkable islands of the baked chunk meshes that nobody can stand on are taken out again: roofs and table
+## tops (high over the terrain), the floors of shut houses (inside the walls' box) and pockets too small to matter
+## (inside a trunk or a boulder). Polygons are joined inside a chunk by shared edges and across chunk edges by
+## overlapping border edges. The largest component always stays, and so does every one that holds one of
+## `keep_points` (the inn, the churchyard behind its gate); open country cut off by slopes stays too.
 
-const KEEP_AREA_M2: float = 600.0
+const POCKET_M2: float = 40.0
+const HIGH_M: float = 0.7          # mean height over the terrain from which an island is on something
+const INDOOR_SHARE: float = 0.5    # of its area inside a house's walls: it is the floor of that house
 const EDGE_EPS: float = 0.05
 const BORDER_RISE_M: float = 1.0
 const KEEP_POINT_M: float = 0.6
@@ -29,7 +32,8 @@ func _join(a: int, b: int) -> void:
 
 
 ## `meshes` maps chunk index (Vector2i) to its NavigationMesh in chunk-local coordinates; they are changed in place.
-func prune(meshes: Dictionary[Vector2i, NavigationMesh], keep_points: Array[Vector3]) -> void:
+func prune(meshes: Dictionary[Vector2i, NavigationMesh], keep_points: Array[Vector3], walls: Array[AABB],
+		field: HeightField) -> void:
 	var polys: Array[PackedVector3Array] = []      # world vertices
 	var owner: Array[Vector2i] = []
 	var borders: Dictionary = {}                   # [axis, line] -> Array of [from, to, y, poly]
@@ -86,12 +90,14 @@ func prune(meshes: Dictionary[Vector2i, NavigationMesh], keep_points: Array[Vect
 				var fy: float = f[2]
 				if minf(e1, f1) - maxf(e0, f0) > EDGE_EPS and absf(ey - fy) < BORDER_RISE_M:
 					_join(pi_e, pi_f)
-	_drop(meshes, polys, owner, keep_points)
+	_drop(meshes, polys, keep_points, walls, field)
 
 
-func _drop(meshes: Dictionary[Vector2i, NavigationMesh], polys: Array[PackedVector3Array], owner: Array[Vector2i],
-		keep_points: Array[Vector3]) -> void:
+func _drop(meshes: Dictionary[Vector2i, NavigationMesh], polys: Array[PackedVector3Array], keep_points: Array[Vector3],
+		walls: Array[AABB], field: HeightField) -> void:
 	var area: Dictionary[int, float] = {}
+	var indoor: Dictionary[int, float] = {}
+	var rise: Dictionary[int, float] = {}
 	for i: int in range(polys.size()):
 		var world: PackedVector3Array = polys[i]
 		var sum: float = 0.0
@@ -100,10 +106,25 @@ func _drop(meshes: Dictionary[Vector2i, NavigationMesh], polys: Array[PackedVect
 		var root: int = _find(i)
 		var before: float = area.get(root, 0.0)
 		area[root] = before + sum
+		var centre: Vector3 = Vector3.ZERO
+		for v: Vector3 in world:
+			centre += v / float(world.size())
+		var over: float = rise.get(root, 0.0)
+		rise[root] = over + sum * (centre.y - field.height_at(centre.x, centre.z))
+		for box: AABB in walls:
+			if box.has_point(centre):
+				var inside: float = indoor.get(root, 0.0)
+				indoor[root] = inside + sum
+				break
 	var keep: Dictionary[int, bool] = {}
+	var main: int = -1
 	for root: int in area:
-		if area[root] >= KEEP_AREA_M2:
+		if main < 0 or area[root] > area[main]:
+			main = root
+		var within: float = indoor.get(root, 0.0)
+		if area[root] >= POCKET_M2 and rise[root] / area[root] < HIGH_M and within < area[root] * INDOOR_SHARE:
 			keep[root] = true
+	keep[main] = true
 	for point: Vector3 in keep_points:
 		var found: bool = false
 		for i: int in range(polys.size()):
@@ -118,8 +139,6 @@ func _drop(meshes: Dictionary[Vector2i, NavigationMesh], polys: Array[PackedVect
 		else:
 			dropped += 1
 			dropped_area += area[root]
-			if area[root] > 20.0:
-				print("[BAKE] nav island dropped: %.0f m2 at (%.1f, %.1f) y=%.1f" % [area[root], polys[root][0].x, polys[root][0].z, polys[root][0].y])
 	var cursor: int = 0
 	for key: Vector2i in meshes:
 		var mesh: NavigationMesh = meshes[key]

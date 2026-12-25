@@ -6,6 +6,7 @@ extends RefCounted
 const BODY_RADIUS: float = 0.32      # half the width of the bodies that walk the village (en_villager, en_watchman)
 const BODY_BOTTOM: float = 0.15      # the capsule's lowest point over the ground
 const BODY_TOP: float = 1.2
+const STEP_UP_M: float = 0.35
 const ON_MESH_M: float = 0.2
 const ARRIVE_M: float = 0.4
 
@@ -48,6 +49,13 @@ func floor_at(x: float, z: float) -> Vector3:
 	return point
 
 
+## Where the feet are at a point of a route: on a floor or door step a little over the terrain, else on the terrain.
+func footing(x: float, z: float) -> Vector3:
+	var floor_point: Vector3 = floor_at(x, z)
+	var at: Vector3 = ground(x, z)
+	return floor_point if floor_point.y - at.y <= STEP_UP_M else at
+
+
 ## The name of a solid a standing body at `at` (feet) would be inside, or "".
 func solid_at(at: Vector3) -> String:
 	var capsule: CapsuleShape3D = CapsuleShape3D.new()
@@ -80,9 +88,22 @@ func on_mesh(at: Vector3) -> bool:
 	return Vector2(near.x - at.x, near.z - at.z).length() <= ON_MESH_M and absf(near.y - at.y) < 1.2
 
 
+## The path with no limit on the polygons searched: the default (4096, also the NavigationAgent3D's) ends a long search
+## part way in the woods.
+static func whole_path(on_map: RID, from: Vector3, to: Vector3) -> PackedVector3Array:
+	var query: NavigationPathQueryParameters3D = NavigationPathQueryParameters3D.new()
+	query.map = on_map
+	query.start_position = from
+	query.target_position = to
+	query.path_search_max_polygons = 0
+	var result: NavigationPathQueryResult3D = NavigationPathQueryResult3D.new()
+	NavigationServer3D.query_path(query, result)
+	return result.path
+
+
 ## The mesh path from `from` to `to`, empty when it does not get there.
 func path(from: Vector3, to: Vector3) -> PackedVector3Array:
-	var points: PackedVector3Array = NavigationServer3D.map_get_path(map, from, to, true)
+	var points: PackedVector3Array = whole_path(map, from, to)
 	if points.size() < 2:
 		return PackedVector3Array()
 	var last: Vector3 = points[points.size() - 1]

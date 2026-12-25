@@ -32,7 +32,3 @@ shape = ExtResource("4")
 
 [node name="Nav" type="NavigationRegion3D" parent="."]
 navigation_mesh = ExtResource("5")
-
-[node name="Passage0" type="NavigationLink3D" parent="."]
-start_position = Vector3(1.5, 1.2818023, 39.1)
-end_position = Vector3(1.5, 1.2823143, 36.9)

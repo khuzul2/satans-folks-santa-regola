@@ -63,7 +63,7 @@ func _place(entry: Dictionary, world: Node3D, doors: Dictionary[StringName, Vill
 	place.indoors = JsonUtil.get_bool(entry, "indoors")
 	var island: bool = JsonUtil.get_bool(entry, "island")
 	var door_id: StringName = StringName(JsonUtil.get_string(entry, "door"))
-	place.position = probe.floor_at(flat.x, flat.z) if place.indoors or island else probe.ground(flat.x, flat.z)
+	place.position = probe.floor_at(flat.x, flat.z) if place.indoors or island else probe.footing(flat.x, flat.z)
 	place.facing = snappedf(atan2(-(look.x - flat.x), -(look.z - flat.z)), 0.0001)
 	place.chunk = Vector2i(floori((flat.x + TerrainConsts.WORLD_HALF) / TerrainConsts.CHUNK_SIZE),
 			floori((flat.z + TerrainConsts.WORLD_HALF) / TerrainConsts.CHUNK_SIZE))
@@ -83,7 +83,7 @@ func _place(entry: Dictionary, world: Node3D, doors: Dictionary[StringName, Vill
 		var door: VillagePlacesSource.Door3 = doors[door_id]
 		place.door_id = door_id
 		var front: Vector3 = door.at(0.0, VillagePlacesSource.DOOR_STEP_M)
-		place.outside = probe.ground(front.x, front.z)
+		place.outside = probe.footing(front.x, front.z)
 		var back: Vector3 = door.at(0.0, -VillagePlacesSource.DOOR_STEP_M)
 		var behind: Vector3 = probe.floor_at(back.x, back.z)
 		var through: String = probe.solid_between(place.outside, behind)
