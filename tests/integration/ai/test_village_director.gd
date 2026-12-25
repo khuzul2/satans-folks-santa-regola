@@ -349,6 +349,42 @@ func test_the_mourners_of_a_burial_are_not_also_about_the_village() -> void:
 	BurialRules.forced = -1
 
 
+func test_a_shut_door_on_the_way_is_opened_and_shut_behind() -> void:
+	_make_village(10.6)                              # half the village is walking
+	await _settle()
+	var walker: StringName = &""
+	for id: StringName in _director.people():
+		var slot: PlaceSlot = _director.slot_of(id)
+		if slot.from_place != slot.to_place and _director.body_of(id) != null and slot.progress < 0.4 and _director.body_of(id).velocity.length() > 0.8:
+			walker = id
+			break
+	assert_ne(walker, &"")
+	var body: CombatActor = _director.body_of(walker)
+	var dir: Vector3 = Vector3(body.velocity.x, 0.0, body.velocity.z).normalized()
+	var side: Vector3 = Vector3(-dir.z, 0.0, dir.x)
+	var door: Door = (load(VillageFixture.DOOR_SCENE) as PackedScene).instantiate() as Door
+	door.door_id = &"door_test_way"
+	door.position = body.global_position + dir * 3.0 - side * 0.51
+	door.rotation.y = atan2(-side.z, side.x)
+	_stage.add_child(door)
+	_director._doors_sought = false
+	var opened: bool = false
+	var crossed_shut: bool = false
+	var last: Vector3 = body.global_position
+	var tip: Vector3 = door.global_position + side * 1.02
+	for i: int in range(360):
+		await _tree.physics_frame
+		opened = opened or door.is_open()
+		if Geometry2D.segment_intersects_segment(Vector2(last.x, last.z), Vector2(body.global_position.x, body.global_position.z),
+				Vector2(tip.x, tip.z), Vector2(door.position.x, door.position.z)) != null:
+			crossed_shut = crossed_shut or not door.is_open()
+		last = body.global_position
+	assert_true(opened, "%s opened it" % walker)
+	assert_false(crossed_shut, "never through the shut leaf")
+	assert_true((body.global_position - door.position).dot(dir) > 0.5, "%s went on" % walker)
+	assert_false(door.is_open(), "shut behind")
+
+
 func test_a_villager_struck_runs_and_the_seam_holds_the_body() -> void:
 	_make_village(10.0)
 	await _settle()
