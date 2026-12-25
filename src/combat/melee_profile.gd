@@ -35,6 +35,8 @@ const DIR: String = "res://content/weapons/"
 @export var lunge_m: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])   # per move: ground the body covers forward during the active part
 @export var lunge_wall_clear_m: float = 1.6   # no lunge when a wall or door is nearer than this ahead (the body would carry the blade into it)
 @export var windup_kick_heavy: Vector3 = Vector3.ZERO    # camera pitch, yaw, roll (deg) as a heavy blow is drawn back
+@export var charge_pose: PackedFloat32Array = PackedFloat32Array()   # x, y, z, pitch, yaw, roll (camera space): where a held attack draws the weapon to; empty = the heavy's own draw-back. For a long shaft, whose draw-back ends over the enemy
+@export var charge_drive_s: float = 0.0     # ... and from there the let-go weapon is driven onto its swing over this long before the blow is active
 @export_group("Hands")
 @export var chain_open: PackedFloat32Array = PackedFloat32Array([0.45, 0.45, 0.45, 0.45])    # per move: share of recover after which the next blow may start
 @export var cancel_open: PackedFloat32Array = PackedFloat32Array([0.3, 0.3, 0.3, 0.3])       # per move: share of recover after which a block or dodge cancels it

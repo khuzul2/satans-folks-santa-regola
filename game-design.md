@@ -222,7 +222,7 @@ A light attack connects within 250 ms of input ◆. Every hit has a hit-stop, a 
 | Action | Stamina (max 100) | Notes |
 |---|---:|---|
 | Light attack | 8–14 | Three-hit chain; direction follows movement keys |
-| Heavy attack | 20–30 | Held past 0.18 s the weapon is drawn back and charges, full at 0.5 s from the press; it strikes only at the release, however long it is held (human, 2026-12-24). Damage and stagger go from the light blow's to the heavy's with the charge; only a full charge breaks shields, knocks down, cleaves, lunges and counts as a heavy blow (§8.8). Stamina is paid once and does not come back while held; block or dodge drops the charge; reach up |
+| Heavy attack | 20–30 | The held weapon is drawn back from the press and, held past 0.18 s, charges, full at 0.5 s from the press; it strikes only at the release, however long it is held (human, 2026-12-24). Damage and stagger go from the light blow's to the heavy's with the charge; only a full charge breaks shields, knocks down, cleaves, lunges and counts as a heavy blow (§8.8). Stamina is paid once and does not come back while held; block or dodge drops the charge; reach up |
 | Block | 0 to hold | Cuts a hit's severity by 1 and drains stamina instead |
 | Parry | 5 | Block pressed ≤ 180 ms before impact: attacker staggered 1.2 s, riposte ×1.5 |
 | Shove or kick | 12 | Knocks back; into a wall it stuns, at an edge or stair it knocks down |
@@ -293,7 +293,7 @@ Weapons never degrade or break, and steel needs no upkeep (C16). There is no gun
 | `shd_buckler` | Wooden buckler | 1 | – | – | – | Parry-bash | Houses |
 | `shd_heater` | Heater shield | 3 | – | – | – | Blocks bolts | Barracks |
 
-**Weapon feel** (P3-N; the damage values above are unchanged): the knife is the quickest (0.2 s a blow, near-zero hit-stop, small tight cuts), the sword flows (diagonal cuts and a thrust, a 3-frame stop), the handaxe chops short and overhand and bites (a 5-frame stop, the blade dragged free, a slow recovery), the club sweeps wide and slams (a long recovery, the heaviest camera shake), the pitchfork jabs in a two-handed rhythm and pushes the target back. Arcs, tempo and stops live in `tools/player/build_combat_content.gd`.
+**Weapon feel** (P3-N; the damage values above are unchanged): the knife is the quickest (0.2 s a blow, near-zero hit-stop, small tight cuts), the sword flows (diagonal cuts and a thrust, a 3-frame stop), the handaxe chops short and overhand and bites (a 5-frame stop, the blade dragged free, a slow recovery), the club sweeps wide and slams (a long recovery, the heaviest camera shake), the pitchfork jabs in a two-handed rhythm: every hit staggers, the tines stick for a moment and push the target back a little, so that the next jab still reaches; held, it is drawn back beside the shoulder and driven forward on release. Arcs, tempo and stops live in `tools/player/build_combat_content.gd`.
 
 **Shields** ◆ have a guard value (buckler 60, heater 120) that regenerates out of combat. At 0 the shield is knocked aside for 8 s. Enemy shields shatter instead. Arrows, bolts and knives stick where they hit and can be pulled out again (70% survive).
 
