@@ -11,9 +11,7 @@ extends Node
 const SRC_DIR: String = "res://content_src/buildings/"
 const LAMP_WARM: Color = Color(1.0, 0.68, 0.34)
 const FORGE_FIRE: Color = Color(1.0, 0.42, 0.14)
-## The bell tower's roof: "a" is low, of stone slabs, "b" a shingled spire. One stays when the owner has chosen.
-const TOWER_ROOF: String = "a"
-const TOWER_MODEL: String = "res://assets/forged/props/bell_tower_%s"
+const TOWER_MODEL: String = "res://assets/forged/props/bell_tower"
 const TOWER_BEAM: Vector3 = Vector3(3.3, 0.2, 0.2)
 ## The opening behind the kit's round door frame, and the thickness of the walls round the bell (forge_bell_tower.py).
 const TOWER_DOOR_HALF: float = 0.65
@@ -405,11 +403,10 @@ func _church(b: VillageBuilder, y: VillageBuilder) -> void:
 ## storey and the lamps where the model's markers say. `at` is the centre of its 4 x 4 m footprint.
 ## The door and the lamps keep the running numbers they had when the tower was built from kit pieces: rules and tests know their names.
 func _tower(b: VillageBuilder, at: Vector3) -> void:
-	var model: String = TOWER_MODEL % TOWER_ROOF
-	var made: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(model + ".json"))
+	var made: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(TOWER_MODEL + ".json"))
 	b.box(Vector3(4.5, 0.5, 4.5), Vector3(at.x, -0.15, at.z), "mat_church_stone")
 	b.extra = true
-	b.scene(model + ".glb", at)
+	b.scene(TOWER_MODEL + ".glb", at)
 	_tower_solid(b, at, JsonUtil.get_dict(made, "params"))
 	var door_at: Vector3 = at + Vector3(JsonUtil.get_float(JsonUtil.get_dict(made, "params"), "door"), 0.0, 2.0)
 	b.mod("mk/door-frame-round-wood-dark", door_at)

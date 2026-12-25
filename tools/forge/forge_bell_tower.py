@@ -1,9 +1,9 @@
-"""The church's bell tower: a plain Romanesque campanile of a poor mountain village, one rough shaft with an open bell storey and two roofs to choose from.
+"""The church's bell tower: a plain Romanesque campanile of a poor mountain village, one rough shaft with an open bell storey under a steep shingled spire.
 
     python tools/gd.py forge tools/forge/forge_bell_tower.py content_src/models/bell_tower.json
     python tools/import/prop_materials.py
 
-Writes assets/forged/props/bell_tower_a.glb and _b.glb with their .json. Deterministic; built with the mesh helpers of forge_mood.py.
+Writes assets/forged/props/bell_tower.glb and .json. Deterministic; built with the mesh helpers of forge_mood.py.
 Origin: the tower's axis at the ground; the front (Godot +Z) holds the doorway of the kit's round door. The shaft is hollow: its walls have an outer and
 an inner face with closed reveals between them; in every slit window a pane in the shape of the slit lies deep in the wall, behind iron bars and before a
 board. So no ray passes but through the doorway and the bell arches, and no light shows beside a pane.

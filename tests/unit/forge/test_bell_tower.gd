@@ -1,10 +1,10 @@
 extends TestCase
-## The church's bell tower (tools/forge/forge_bell_tower.py), both roofs: a village campanile and no fort, within the budget of the kit
+## The church's bell tower (tools/forge/forge_bell_tower.py): a village campanile and no fort, within the budget of the kit
 ## tower it replaces, without a gap at slits, walls and door from either side, and with its bell in sight through every pair of arches.
 
 const MODEL: String = "res://assets/forged/props/%s"
 const RECIPE: String = "res://content_src/models/bell_tower.json"
-const IDS: Array[String] = ["bell_tower_a", "bell_tower_b"]
+const IDS: Array[String] = ["bell_tower"]
 const DOOR: String = "res://scenes/world/props/village_door_round.tscn"
 const HINGE: float = -0.56
 ## Triangles of the tower of kit pieces, its lantern and bell included, and of the kit pieces the new one still uses.
@@ -106,7 +106,7 @@ func test_it_is_a_village_bell_tower_within_the_old_budget() -> void:
 
 
 ## Forging again must give the committed files: they are the ones of the committed recipe.
-func test_the_models_belong_to_their_recipes() -> void:
+func test_the_model_belongs_to_its_recipe() -> void:
 	var recipe: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(RECIPE))
 	var seen: int = 0
 	for entry: Variant in JsonUtil.get_array(recipe, "items"):

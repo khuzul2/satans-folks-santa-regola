@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://dpfghm8ialyrp"
-path="res://.godot/imported/bell_tower_b.glb-109a2d09f0ba58f54ac17350e0327cac.scn"
+path="res://.godot/imported/bell_tower.glb-109a2d09f0ba58f54ac17350e0327cac.scn"
 
 [deps]
 
-source_file="res://assets/forged/props/bell_tower_b.glb"
-dest_files=["res://.godot/imported/bell_tower_b.glb-109a2d09f0ba58f54ac17350e0327cac.scn"]
+source_file="res://assets/forged/props/bell_tower.glb"
+dest_files=["res://.godot/imported/bell_tower.glb-109a2d09f0ba58f54ac17350e0327cac.scn"]
 
 [params]
 
