@@ -317,7 +317,23 @@ Health, armour, severity and all other numbers in this table are ◆. Armour is 
 | `en_plague` | Plague abomination | cave unsealed | 110 | 0 | 2 | Slow, relentless. Contact adds 1 wound point and infects you: +1 point every 120 s, never past 6, until true healing. Fire ×3 |
 | `en_demon` | Lesser demon | botch, or 5 | 160 | 0.2 | 2 | Erratic blinks, sulphur trail. Hurt fully only by silver |
 
-At most 2 melee and 1 ranged attacker may strike at once ◆; the rest circle and threaten. Ambush fodder has its own pool of 4 more melee tokens (§8.8).
+**Who may strike** ◆. Only a few may strike at once; the rest circle and threaten. The numbers depend on the difficulty (§8.9): 2 melee and 1 ranged on Easy and Medium, 3 melee and 1 ranged on Hard; ambush fodder has its own pool of 4 (Hard 6, §8.8). The one who struck last yields its turn, and two blows never land closer together than the level's gap.
+
+**Surround** ◆. The bodies that wait share a ring round the player: each has a bearing of its own, spread evenly, the ring turns slowly and changes its way now and then, and with four or more about every third waits on a wider second ring. They keep their faces to the player and step sideways or backward, with the clips for it, at about 55% of run speed to the side and 45% backward.
+
+**Manners** ◆. Each body of a fight is dealt one way of fighting from a shuffled bag of its kind (`content/actors/manners/`). A manner changes pace and choice, never health or damage; the chances of its tricks are scaled by the difficulty.
+
+| Manner | What it does | Dealt to |
+|---|---|---|
+| Bruiser | Favours the heavy blow (weight ×3), stands closer, attacks sooner (cooldown ×0.75), stays open longer (×1.35) | villagers, brigands, penitents, cross-bearer |
+| Stalker | Waits behind the player (145° off the facing), circles faster, one blow and back out of reach | brigands, watchmen, penitents, sisters |
+| Duellist | Waits farther out, strikes while the player recovers from a swing (90%), chains more, seldom starts | brigands, watchmen, zealot |
+| Rusher | Waits 2 m farther out, runs in from 4 to 7 m and strikes at the end of the run, open long after (×1.6) | villagers, brigands, penitents |
+| Feinter | Breaks a windup off and strikes for real from the side (60%), or holds it up to 0.35 s longer (40%) | villagers, brigands, watchmen, sisters |
+| Waverer | Strikes while the player looks elsewhere, steps back when stared at | villagers |
+| Horde | The fodder's own: some hang back 4 s, come from behind, come in pairs, or run in early or late | straw men, struck, revived, thralls |
+
+The elite Struck and Revived, shades, demons and wolves have no manner.
 
 **Ambush enemies** ◆ (§8.8). Fodder: `en_straw_man` 30, `en_penitent` 35, `en_revived` 40, `en_struck` 30, `en_shade` 25, `en_thrall` 35 health, armour 0, severity 1. Elites: `en_cross_bearer` 120 health, armour 0.1, severity 2; `en_sister` 90, armour 0, severity 2; `en_brigand` 60, armour 0.1, severity 1, flees at 50% like `en_villager`.
 
@@ -379,13 +395,18 @@ Nights bring **ambushes**: packs that come out of the dark and the mist for a sh
 |---|---|---|---|---|---:|---|
 | `wave_straw` | The Straw Men | 10–13 `en_straw_man`, in three bursts | Crows burst from a field and flee; then straw men stand where there were none | Fields, the herbalist's garden, the woods by Questema's hut | 2 | They move only while unseen and freeze in the player's view. One held still for a moment that is let go (the player looks away) within 8 m springs at the player, and the blow it sprang for stings for 2 wound points (P3-Q). A held flame at under a metre sets one alight: it burns down in about 2.6 s and runs at the holder meanwhile (P3-N), and the field takes fire. A severed piece keeps crawling |
 | `wave_penitents` | The Penitents | 6–10 `en_penitent`, 1 `en_cross_bearer` | Whips and a chanted Miserere; a line of candles in the trees. They flail themselves, then notice the player and turn on them, screaming "Sinner!", "Repent!" | Roads to the church, the crossroads, village lanes | 3 | Below half health they hit harder and faster. More of them and wider notice with higher total sin and after a Cede. A raised relic makes the weak ones kneel 5 s; kill the cross-bearer and all kneel 10 s |
-| `wave_mob` | The Mob | 8–12 villagers (`en_villager`), 1 zealot | The church bell rung out of hours; the player's name shouted; torches gathering in the square | Inside the village | 1 | Caused, not rolled: Status below 0, an exposed trait, or evidence found against the player. Every kill is murder. Downing the zealot breaks the mob. Indoors, they search for 60 s. An awakened quiet cultist can hide the player; with the Lord's pact the watch disperses them |
+| `wave_mob` | The Mob | 8–12 villagers (`en_villager`), 1 zealot | The church bell rung out of hours; the player's name shouted; torches gathering in the square | Inside the village | 1 | Caused, not rolled: Status below 0, an exposed trait, or evidence found against the player. Every kill is murder. The zealot urges from behind; his fall shakes the mob but does not end it (rules below). Indoors, they search for 60 s. An awakened quiet cultist can hide the player; with the Lord's pact the watch disperses them |
 | `wave_revived` | The Revived | 6–10 `en_revived` | The church bell tolls on its own; spades and breaking earth | Rise in the graveyard and walk toward the player | 2 | Rise again unless beheaded, burned, salted (salt is sold by the baker) or killed by a strong melee blow to the head (a heavy blow, a riposte, or one whose own damage, before Ire and the head multiplier, is 27 or more; in Ire or not; an edged one takes the head off). Sink into the earth at dawn. One that reaches its family's house stops at the door, and that house's mood darkens the next day |
 | `wave_struck` | The Struck | 8–14 `en_struck`; after the cave is unsealed, 1–2 `en_plague` lead | Moaning in the mist; low fog rolls in; lost names muttered | North woods, the cave path, hollows; from Shadow 4 also the burned house and marked houses | 3 | Near blind: they hunt by sound, and a crouched, still player is passed by. A crossbow crank or a bell draws them all. Two that grab hold the player until a shove. Fire ×3 and spreads from one to the next. Infection (as `en_plague`) only on a grab. Reading a name from the T1 page aloud makes the nearest one stop and weep for 10 s |
 | `wave_red_eyes` | Red Eyes in the Night | 6–10 `en_shade`, 1 `en_demon` | Pairs of red eyes at 20–40 m, more every few seconds; a lantern flame gutters blue; sulphur haze | At 3, where the player performed a ritual or a murder; at 5, anywhere unlit | 3 | Never enter a lamp's light or 4 m around a held flame; they strike from the dark side. A light turned on a pair makes it blink elsewhere. Size grows with total sin. A Cede during the wave freezes them for 3 s |
 | `wave_sisters` | The Three Sisters | 3 `en_sister`, 4–6 `en_thrall` | Three lights in a triangle around the player; a lullaby in three voices | The crossroads, the crypt door, the herbalist's shed: where the three-hooked sign is | 4 | The sisters can be killed only in the order they appeared; a blow out of order does nothing and the lullaby rises. Thralls fight until the last sister dies, then fall as if asleep. Nothing about the cult is explained (§12) |
 | `wave_brigands` | The Brigands | 4–6 `en_brigand` | Torches moving between trees; a hunting horn; a felled tree across the road | The south road, the crossroads, roads between places | 1 | Men of a rival village (§3). Avarice buys them off, Pride cows them, and they flee at half strength |
 
+- **The Mob's rules** ◆ (human, 2026-12-25: one killed zealot must not end it).
+  - The zealot keeps the others between himself and the player, about 5.5 m off, and fights only when the player is within 2.5 m or half the villagers are down or have run.
+  - When he falls the villagers waver for 2.5 s and begin no blow. Then a quarter of those still standing run, the hurt first (none on Hard), and the rest come on angrier (cooldown ×0.7).
+  - A villager flees when badly hurt (30% health), with no more than 2 hurt runners at once.
+  - The mob breaks only after its last burst has come, when 30% or fewer of all its villagers still fight (Hard 15%); 10 points lower while the zealot lives.
 - **The Struck** (human, 2026-12-19) are the plague sick who were already in the woods, or crawled out through a fissure, when the cave was sealed. Thirty years on they live in the northern mist and moan the names struck from the register (T1). They are not the abominations, which are what changed inside the cave.
 - **Red Eyes in the Night** appear before Shadow 5 only where the player sinned, so §10's "lesser demons roam" at 5 still holds.
 - **Not murder** (human, 2026-12-19): the Struck, the Revived, the Straw Men, shades, Penitents (pilgrims from outside the valley), the Sisters' thralls, and Brigands. Killing a Penitent, thrall or Brigand in front of a villager still costs Standing as violence seen (§6). The Mob is villagers: every kill is murder.
@@ -394,10 +415,37 @@ Nights bring **ambushes**: packs that come out of the dark and the mist for a sh
 **Hordes in combat** ◆ (human, 2026-12-19: start here, adjust after playtests)
 
 - Two tiers. *Fodder* (`en_straw_man`, `en_penitent`, `en_revived`, `en_struck`, `en_shade`, `en_thrall`) has 25–40 health, severity 1 and slow, readable wind-ups, and dies to one light chain. *Elites* keep the numbers of their table row.
-- Fodder takes its melee tokens from a **separate pool of 4**; elites and humans keep the 2 melee and 1 ranged of §8.6. Fodder strikes mostly from the flanks and behind.
+- Fodder takes its melee tokens from a **separate pool of 4** (Hard 6); elites and humans keep the melee and ranged tokens of §8.6. Fodder strikes mostly from the flanks and behind.
 - Light chains hit up to 2 fodder in their arc, the longsword 3. A shove knocks fodder down in a line.
 - **Standoff** (P3-Q): no enemy stands nearer than the touch of the capsules, and while it swings no part of its mesh comes within 0.45 m of the player's camera (it is carried back out along the line between them); the arm of a Revived never fills the screen. Its blow still lands from where it is held.
-- At most 16 wave actors at once. A wave is tuned so that a medium player ends it with 3–5 wound points and a skilled one with 0–2, never past *Grievous* from one wave.
+- At most 16 wave actors at once. A wave is tuned so that a medium player ends it with 3–5 wound points and a skilled one with 0–2, never past *Grievous* from one wave (Medium; Hard may reach it, §8.9).
+
+### 8.9 Difficulty (human, 2026-12-25)
+
+In the Settings, under Gameplay; Medium is the default. It can be changed at any time. The owner's definitions:
+
+- **Easy:** "today's difficulty but with double the stamina, you can just enjoy brawls without thinking much".
+- **Medium:** "a tad harder enemies, with today's stamina bar".
+- **Hard:** "way harder but still feasible, in this mode avoiding combat and being super tactical is very important".
+
+| ◆ (`content/rules/difficulty_*.tres`) | Easy | Medium | Hard |
+|---|---:|---:|---:|
+| Stamina cost | ×0.5 | ×1 | ×1 |
+| Enemy cooldown between blows | ×1 | ×0.8 | ×0.5 |
+| Enemy windup | ×1 | ×1 | ×0.88 (never under the readable floor) |
+| Melee, fodder, ranged tokens | 2, 4, 1 | 2, 4, 1 | 3, 6, 1 |
+| Smallest gap between two blows | 0.45 s | 0.3 s | 0.12 s |
+| Enemy block chance | ×1 | ×1.15 | ×1.4 |
+| Chance of a chained blow | +0 | +0.1 | +0.3 |
+| Enemy health (not fodder) | ×1 | ×1 | ×1.2 |
+| Severity of a heavy blow | +0 | +0 | +1 |
+| Time after a fodder wound in which the next fodder blow cannot wound | ×1 | ×1 | ×0.6 |
+| Wound points from which a wave blow no longer wounds | 6 | 6 | 8 |
+| Boldness of manners (§8.6) | 0.35 | 0.7 | 1.0 |
+| Mob: share that runs at the zealot's fall | 25% | 25% | 0% |
+| Mob: share still fighting at which it breaks | 30% | 30% | 15% |
+
+Easy has today's numbers for the enemies; the surround, the manners and the Mob's rules apply on every level.
 
 ## 9. Alchemy and rituals
 
@@ -612,6 +660,7 @@ Beginning one sets Shadow 6. This is possible only between 20:00 and 04:00 ◆. 
 - **Damnation is always readable** ◆. The mirror shows each sin as 0–6 cuts on your reflection. The journal's first page shows the Shadow as one to six black suns, your Status in one sentence, and the deeds that raised the Shadow. Every rise is announced by one bell stroke and a woodcut sun.
 - **Woodcut micro-indicators** fade in only when relevant: wound tier when hurt, stamina when below 100%, parry spark, Cede prompt, suspicion eye when someone is noticing you. Nothing is on screen while walking unhurt.
 - **No** minimap, quest markers, damage numbers or health bar. The journal states the next lead in plain words.
+- **Difficulty** (in the Gameplay settings): Easy, Medium or Hard (§8.9), with one line under it saying what it does.
 - **Display** (in the Settings): Windowed, Windowed full screen or Full screen.
 - **Accessibility** ◆: remappable input, hold or toggle for every hold, subtitles with speaker and direction, text size, reduced tunnel vision and shake, resistance check as a single timed press, colour-independent indicators.
 - **Gore levels** ◆: Normal, High, Extreme (in the Gameplay settings): looks only, the rules are the same. Normal is the lowest, there is no reduced gore (human, 2026-12-25).

@@ -367,14 +367,14 @@ func test_the_zealots_fall_shakes_the_mob_but_does_not_break_it() -> void:
 	await frames(2)
 	assert_true(d.subtitle_log.has(&"SUB_MOB_FALTERS"))
 	assert_eq(_running(mob), 0, "nobody runs at once")
+	var before: Dictionary[int, int] = {}
+	for a: CombatActor in mob:
+		before[a.get_instance_id()] = a.attacks_started
+	await frames(100)                                   # 1.7 s of the 2.5 s of wavering
 	var started: int = 0
 	for a: CombatActor in mob:
-		if not a.brain.is_attacking():
-			started -= a.attacks_started
-	await frames(100)                                   # 1.7 s of the 2.5 s of wavering
-	for a: CombatActor in mob:
-		if is_instance_valid(a) and not a.brain.is_attacking():
-			started += a.attacks_started
+		if is_instance_valid(a):
+			started += a.attacks_started - before[a.get_instance_id()]
 	assert_true(started <= 0, "no new blow while they waver (%d)" % started)
 	await frames(90)
 	var ran: int = _running(mob)
