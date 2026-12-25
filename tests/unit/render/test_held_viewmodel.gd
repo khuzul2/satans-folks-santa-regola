@@ -103,7 +103,8 @@ func test_the_flame_stands_on_the_torch_head() -> void:
 	assert_true(at.x >= head.position.x and at.x <= head.end.x and at.z >= head.position.z and at.z <= head.end.z
 			and at.y >= head.position.y and at.y <= head.end.y, "emitter %s in head %s" % [str(at), str(head)])
 	var quad: QuadMesh = flame.mesh as QuadMesh
-	var image: Image = ((quad.material as ShaderMaterial).get_shader_parameter(&"texture_albedo") as Texture2D).get_image()
+	var texture: Texture2D = (quad.material as ShaderMaterial).get_shader_parameter(&"texture_albedo")
+	var image: Image = texture.get_image()
 	if image.is_compressed():
 		image.decompress()
 	var lowest: int = 0
