@@ -9,6 +9,7 @@ turn: the limbs follow by two-bone inverse kinematics in every frame, so a foot 
 tip runs the arc that was drawn. Space: the skeleton's, metres; x to the body's own left, y up, z forward. Channels of a key (what a key leaves
 out keeps the value of the key before it; every one starts at the guard):
   rh  wrist of the weapon hand            rd  direction of the weapon, grip to tip       re  where the elbow points
+  roll  degrees the weapon is turned about its own length: a blade meets with its edge, so a blow with a sword sets it (see edge_off_deg)
   lh  wrist of the other hand             le  its elbow                                   lw  0 free .. 1 on the shaft     lg  metres up the shaft
   chest, hips, head  [bend forward, lean left, turn left] in degrees on top of the guard's
   pel  the pelvis' offset from the guard  lf, rf  [x, y, z, turn left, heel up] of a foot, offsets from the guard (degrees for the last two)
@@ -88,6 +89,7 @@ class Body:
         self.sk = Skeleton(str(dump / f"{name}.json"))
         data = json.load(open(dump / f"{name}.json", encoding="utf-8"))
         self.shaft = unit(np.array(data["place"]["y"]))
+        self.edge = unit(np.array(data["place"]["x"]))
         self.grip = np.array(data["place"]["at"])
         self.tip = np.array(data["tip"])
         self.clips = data["clips"]
@@ -109,7 +111,7 @@ class Body:
 
     def _guard(self) -> dict:
         z3, z5 = np.zeros(3), np.zeros(5)
-        return {"rh": self.at("hand_r"), "rd": unit(self.R[self.sk.index["hand_r"]] @ self.shaft), "re": self._pole("upperarm_r", "lowerarm_r", "hand_r"),
+        return {"rh": self.at("hand_r"), "roll": np.zeros(1), "rd": unit(self.R[self.sk.index["hand_r"]] @ self.shaft), "re": self._pole("upperarm_r", "lowerarm_r", "hand_r"),
                 "lh": self.at("hand_l"), "le": self._pole("upperarm_l", "lowerarm_l", "hand_l"), "lw": np.zeros(1), "lg": np.array([0.35]),
                 "chest": z3, "hips": z3, "head": z3, "pel": z3, "lf": z5, "rf": z5}
 
@@ -147,7 +149,7 @@ class Body:
             was = np.clip((self.at(f"hand_{side}")[1] - self.at(clav)[1]) / 0.5, 0.0, 1.0)
             place(clav, up @ rot("Z", -s * CLAVICLE_RAISE * (high - was)) @ self.R[ix[clav]])
         self._limb("r", c["rh"], c["re"], R, P, done, worst)
-        self._hand_r(c["rd"], R, P, worst)
+        self._hand_r(c["rd"], float(c["roll"][0]), R, P, worst)
         on = float(c["lw"][0])
         self._limb("l", c["lh"], c["le"], R, P, done, worst)
         hand = ix["hand_l"]
@@ -246,9 +248,12 @@ class Body:
         R[hand] = R[fore] @ self.R[fore].T @ self.R[hand]
         done[[up, fore, hand]] = True
 
-    def _hand_r(self, way: np.ndarray, R, P, worst: dict) -> None:
+    def _hand_r(self, way: np.ndarray, roll: float, R, P, worst: dict) -> None:
         hand = self.sk.index["hand_r"]
-        self._turn_hand("r", quat.between(R[hand] @ self.shaft, way), R, P, worst)
+        aim = quat.between(R[hand] @ self.shaft, way)
+        if roll != 0.0:
+            aim = quat.angle_axis(way, np.array(np.radians(roll))) @ aim
+        self._turn_hand("r", aim, R, P, worst)
 
     def _turn_hand(self, side: str, by: np.ndarray, R, P, worst: dict) -> None:
         """Turns the hand by `by`; the part of it that is a turn about the forearm is shared with the forearm."""
@@ -306,6 +311,21 @@ class Body:
             clip["rot"][bone] = q[:1].tolist() if np.abs(q - q[0]).max() < 2e-5 else q.tolist()
         return clip, self.report(local, pelvis, at, hit, worst)
 
+    def _edge(self, at: np.ndarray, r: np.ndarray, window: np.ndarray) -> tuple[float, float]:
+        """How far the edge stands off the way the blade goes over the hit window (90 is the flat), and the roll that would set it right."""
+        blade = at + r @ (self.grip + self.shaft * 0.6)
+        off, total, lean = 0.0, 0.0, 0j
+        for i in np.flatnonzero(window):
+            way = blade[min(i + 1, len(blade) - 1)] - blade[i - 1]
+            along, edge = r[i] @ self.shaft, r[i] @ self.edge
+            way = way - along * (way @ along)
+            size = float(np.linalg.norm(way))
+            angle = np.arctan2(np.cross(edge, way) @ along, edge @ way)
+            off += np.degrees(np.arccos(np.clip(abs(np.cos(angle)), 0, 1))) * size
+            lean += size * np.exp(2j * angle)                # the blade has two edges: half a turn is no difference
+            total += size
+        return off / max(total, 1e-9), float(np.degrees(np.angle(lean)) / 2)
+
     def report(self, local, pelvis, at, hit, worst) -> dict:
         r, p = self.sk.fk(local, self.sk.to_root(pelvis))
         ix = self.sk.index
@@ -313,13 +333,14 @@ class Body:
         tip = p[:, hand] + r[:, hand] @ self.tip
         speed = np.linalg.norm(np.diff(tip, axis=0), axis=1) * HZ
         window = (at >= hit[0]) & (at <= hit[1])
+        off, fix = self._edge(p[:, hand], r[:, hand], window)
         # nearest the held weapon comes to the middle of its own head, and how much each foot slides while it should stand
         seg = np.linspace(0, 1, 12)[None, :, None]
         points = p[:, hand][:, None] * (1 - seg) + tip[:, None] * seg
         clear = np.linalg.norm(points - (head + np.array([0, 0.1, 0.03]))[:, None], axis=2).min()
         peak = int(speed.argmax())
         eyes = min(np.linalg.norm(p[:, ix[b]] - np.array([0, 1.6, 1.4]), axis=1).min() for b in ("hand_r", "hand_l", "lowerarm_r", "lowerarm_l", "Head", "middle_01_r"))
-        return {"hit": hit, "tip_peak_mps": round(float(speed.max()), 1), "tip_peak_s": round(float(at[peak + 1]), 3), "tip_forward_m": round(float(tip[window, 2].max()), 2),
+        return {"hit": hit, "edge_off_deg": round(off, 1), "edge_roll_to_add": round(fix, 1), "tip_peak_mps": round(float(speed.max()), 1), "tip_peak_s": round(float(at[peak + 1]), 3), "tip_forward_m": round(float(tip[window, 2].max()), 2),
                 "tip_height_m": [round(float(tip[window, 1].min()), 2), round(float(tip[window, 1].max()), 2)],
                 "tip_side_m": [round(float(tip[window, 0].min()), 2), round(float(tip[window, 0].max()), 2)], "own_head_clear_m": round(float(clear), 2),
                 "joints_to_eye_at_1_4_m": round(float(eyes), 2), **{k: round(float(v), 2) for k, v in sorted(worst.items())}}
@@ -396,6 +417,16 @@ def brigand_lunge(b: Body) -> list:
         (1.45, None)]
 
 
+def with_edge(recipe, roll: float):
+    """The same blow for a body with a sword: the blade is rolled while the hand goes back, so that it lands with the edge and not the flat."""
+    def keys(b: Body) -> list:
+        out = recipe(b)
+        for i, share in ((1, 0.5), (2, 1.0), (len(out) - 2, 0.5)):
+            out[i][1]["roll"] = roll * share
+        return out
+    return keys
+
+
 def zealot_overhead(b: Body) -> list:
     """The club goes straight up at arm's length behind the head, the torch sinks aside; then it falls like a mallet."""
     return [
@@ -416,8 +447,8 @@ def zealot_backhand(b: Body) -> list:
     """The club is laid back over the LEFT shoulder, the elbow at the player, then cut flat across to the right at chest height."""
     return [
         (0.0, None),
-        (0.22, dict(rh=[-0.12, 1.16, 0.30], rd=[0.20, 0.55, 0.81], re=[-0.8, -0.5, 0.2], lh=[0.42, 0.98, 0.14], chest=[2, 0, 24], hips=[0, 0, 8], pel=[0.01, -0.02, 0])),
-        (0.42, dict(rh=[0.15, 1.40, 0.30], rd=[0.72, 0.50, -0.48], re=[-0.5, -0.2, 0.8], chest=[4, 4, 50], hips=[0, 0, 20], head=[2, 0, 4], pel=[0.05, -0.06, -0.03], lh=[0.50, 0.98, 0.02],
+        (0.22, dict(rh=[-0.12, 1.16, 0.30], rd=[0.20, 0.55, 0.81], re=[-0.8, -0.5, 0.2], lh=[0.44, 0.88, -0.10], chest=[2, 0, 24], hips=[0, 0, 8], pel=[0.01, -0.02, 0])),
+        (0.42, dict(rh=[0.15, 1.40, 0.30], rd=[0.72, 0.50, -0.48], re=[-0.5, -0.2, 0.8], chest=[4, 4, 50], hips=[0, 0, 20], head=[2, 0, 4], pel=[0.05, -0.06, -0.03], lh=[0.46, 0.84, -0.24],
                     rf=[0, 0, 0, 0, 14])),
         (0.50, dict(rh=[0.16, 1.40, 0.29], rd=[0.72, 0.48, -0.51], chest=[4, 4, 52])),
         (0.59, dict(rh=[0.08, 1.33, 0.46], rd=[0.96, 0.22, 0.12], re=[-0.8, -0.3, 0.4], chest=[6, 2, 28], hips=[0, 0, 8], pel=[0.02, -0.07, 0.06], rf=[-0.03, 0.03, 0.20, 0, 4])),
@@ -466,9 +497,9 @@ def watchman_thrust(b: Body) -> list:
 SETS: dict = {
     "villager": [("Villager_Sweep", "villager", villager_sweep), ("Villager_Chop", "villager", villager_chop)],
     "brigand": [("Brigand_Backhand", "brigand", brigand_backhand), ("Brigand_Lunge", "brigand", brigand_lunge),
-                ("Brigand_Elite_Backhand", "elite_brigand", brigand_backhand), ("Brigand_Elite_Lunge", "elite_brigand", brigand_lunge)],
+                ("Brigand_Elite_Backhand", "elite_brigand", with_edge(brigand_backhand, -65.0)), ("Brigand_Elite_Lunge", "elite_brigand", with_edge(brigand_lunge, -50.0))],
     "zealot": [("Zealot_Overhead", "zealot", zealot_overhead), ("Zealot_Backhand", "zealot", zealot_backhand)],
-    "watchman": [("Watchman_Overhead", "watchman", watchman_overhead), ("Watchman_Thrust", "watchman", watchman_thrust)],
+    "watchman": [("Watchman_Overhead", "watchman", watchman_overhead), ("Watchman_Thrust", "watchman", with_edge(watchman_thrust, -48.0))],
 }
 
 
