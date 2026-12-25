@@ -141,3 +141,27 @@ func test_village_trees_match_the_pine_style() -> void:
 		assert_true(species.has(tree_name), "authored species %s is in the recipe" % tree_name)
 		kinds[tree_name.split("-")[0]] = true
 	assert_true(kinds.has("pine") and kinds.has("gnarled") and kinds.has("pollard"), "pines, gnarled trees and pollards are planted")
+
+
+## P3-104: the flat mud discs read as black blots by day. The ground draws its own mud outdoors, so none lies there;
+## the taproom's two spills stay, for no ground shader draws on its floor.
+func test_no_mud_disc_lies_outdoors() -> void:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(DressingField.DATA_PATH))
+	var data: Dictionary = parsed
+	var meshes: Array = JsonUtil.get_array(data, "meshes")
+	var indoors: int = 0
+	var outdoors: Array[String] = []
+	for g: Variant in JsonUtil.get_array(data, "groups"):
+		var group: Dictionary = g
+		var poi: String = JsonUtil.get_string(group, "poi")
+		for it: Variant in JsonUtil.get_array(group, "items"):
+			var a: Array = it
+			var mesh_entry: Dictionary = meshes[roundi(JsonUtil.to_float(a[0]))]
+			if not JsonUtil.get_string(mesh_entry, "path").ends_with("puddle_mud.tscn"):
+				continue
+			if poi == "poi_inn" and roundi(JsonUtil.to_float(a[6])) & DressingField.FLAG_INDOOR != 0:
+				indoors += 1
+			else:
+				outdoors.append("%s %s,%s" % [poi, a[1], a[2]])
+	assert_eq(outdoors, [] as Array[String], "mud discs outdoors")
+	assert_eq(indoors, 2, "the taproom's spills")
