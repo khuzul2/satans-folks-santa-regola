@@ -21,7 +21,7 @@ extends Resource
 @export var south_step: float = 4.0                  # hash grid spacing, metres
 @export var south_from_z: float = 492.0              # across the whole floor from here on ...
 @export var south_walls_x: float = 28.0              # ... and on the walls, this far from the road's end line ...
-@export var south_walls_from_z: float = 450.0        # ... from here on
+@export var south_walls_from_z: float = 474.0            # ... from here on: behind the last real trees, or a card would cover their trunks
 @export var south_ragged_m: float = 6.0              # both edges wander by this much
 @export var south_grow_begin: float = 10.0           # they sink away for a camera this close (no flat card in the face)
 @export var south_grow_end: float = 22.0
