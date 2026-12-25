@@ -313,6 +313,30 @@ func test_fresh_blood_on_cloth_by_day_stays_in_the_red_window() -> void:
 	assert_true(skin.contains("albedo *= mix(1.0, wet_albedo, wet * (1.0 - red_here));"), "rain does not darken it out")
 
 
+## The raw stump's glint was many times the red under it (rough 0.24, specular 0.16). Now its sheen is that of soaked cloth:
+## looked at straight along the lamp, the white of the glint stays under the red of the blood itself.
+func test_a_stump_cap_does_not_glint_pale() -> void:
+	for path: String in ["res://shaders/master_skin.gdshader", "res://shaders/exact_skin.gdshader"]:
+		var code: String = FileAccess.get_file_as_string(path)
+		assert_true(code.contains("rough = max(rough, blood_soak_roughness_wet);"), path)
+		assert_true(code.contains("spec = min(spec, blood_soak_specular_wet);"), path)
+	var rough: float = _inc_float("blood_soak_roughness_wet")
+	var spec: float = _inc_float("blood_soak_specular_wet")
+	# woodcut_light head-on (n = l = v): D = 1 / (PI a^2), G = 1, F = 0.08 spec, over 4; the red is albedo / PI
+	var a: float = rough * rough
+	var glint: float = 0.08 * spec / (4.0 * PI * a * a)
+	var red: float = _inc_color("blood_wet_color").srgb_to_linear().r * 0.72 * 0.45 / PI
+	assert_true(glint < red, "glint %.4f, red %.4f" % [glint, red])
+
+
+## A uniform float's default in the blood include.
+func _inc_float(uniform_name: String) -> float:
+	var code: String = FileAccess.get_file_as_string("res://shaders/inc/blood.gdshaderinc")
+	var found: RegExMatch = RegEx.create_from_string("uniform float %s\\b[^=;]*=\\s*([0-9.]+)" % uniform_name).search(code)
+	assert_true(found != null, uniform_name)
+	return found.get_string(1).to_float() if found != null else 0.0
+
+
 ## A linear albedo under `light` as a display colour.
 func _lit(albedo: Color, light: float) -> Color:
 	return Color(albedo.r * light, albedo.g * light, albedo.b * light).linear_to_srgb()
