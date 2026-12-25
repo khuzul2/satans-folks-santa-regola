@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/forged/props/market_cross.glb" id="1_mesh"]
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_0"]
+points = PackedVector3Array(1.41, -0.12, 0.95, 0.326, -0.12, 1.669, -0.95, -0.12, 1.41, -1.669, -0.12, 0.326, -1.41, -0.12, -0.95, -0.326, -0.12, -1.669, 0.95, -0.12, -1.41, 1.669, -0.12, -0.326, 1.41, 0.21, 0.95, 0.326, 0.21, 1.669, -0.95, 0.21, 1.41, -1.669, 0.21, 0.326, -1.41, 0.21, -0.95, -0.326, 0.21, -1.669, 0.95, 0.21, -1.41, 1.669, 0.21, -0.326)
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_1"]
+points = PackedVector3Array(1.004, 0.1, 0.676, 0.232, 0.1, 1.188, -0.676, 0.1, 1.004, -1.188, 0.1, 0.232, -1.004, 0.1, -0.676, -0.232, 0.1, -1.188, 0.676, 0.1, -1.004, 1.188, 0.1, -0.232, 1.004, 0.46, 0.676, 0.232, 0.46, 1.188, -0.676, 0.46, 1.004, -1.188, 0.46, 0.232, -1.004, 0.46, -0.676, -0.232, 0.46, -1.188, 0.676, 0.46, -1.004, 1.188, 0.46, -0.232)
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_2"]
+points = PackedVector3Array(0.713, 0.4, 0.48, 0.165, 0.4, 0.844, -0.48, 0.4, 0.713, -0.844, 0.4, 0.165, -0.713, 0.4, -0.48, -0.165, 0.4, -0.844, 0.48, 0.4, -0.713, 0.844, 0.4, -0.165, 0.713, 0.71, 0.48, 0.165, 0.71, 0.844, -0.48, 0.71, 0.713, -0.844, 0.71, 0.165, -0.713, 0.71, -0.48, -0.165, 0.71, -0.844, 0.48, 0.71, -0.713, 0.844, 0.71, -0.165)
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_3"]
+points = PackedVector3Array(-0.408, 0.7, -0.408, -0.408, 0.7, 0.408, -0.408, 1.1, -0.408, -0.408, 1.1, 0.408, 0.408, 0.7, -0.408, 0.408, 0.7, 0.408, 0.408, 1.1, -0.408, 0.408, 1.1, 0.408)
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_4"]
+points = PackedVector3Array(0.239, 1, 0.161, 0.055, 1, 0.282, -0.161, 1, 0.239, -0.282, 1, 0.055, -0.239, 1, -0.161, -0.055, 1, -0.282, 0.161, 1, -0.239, 0.282, 1, -0.055, 0.239, 4.5, 0.161, 0.055, 4.5, 0.282, -0.161, 4.5, 0.239, -0.282, 4.5, 0.055, -0.239, 4.5, -0.161, -0.055, 4.5, -0.282, 0.161, 4.5, -0.239, 0.282, 4.5, -0.055)
+
+[node name="MarketCross" type="StaticBody3D"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" parent="." instance=ExtResource("1_mesh")]
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("Hull_0")
+
+[node name="Shape2" type="CollisionShape3D" parent="."]
+shape = SubResource("Hull_1")
+
+[node name="Shape3" type="CollisionShape3D" parent="."]
+shape = SubResource("Hull_2")
+
+[node name="Shape4" type="CollisionShape3D" parent="."]
+shape = SubResource("Hull_3")
+
+[node name="Shape5" type="CollisionShape3D" parent="."]
+shape = SubResource("Hull_4")

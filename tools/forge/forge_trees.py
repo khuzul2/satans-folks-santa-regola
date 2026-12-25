@@ -203,7 +203,13 @@ def main() -> None:
         import_glb(src)
         entry["lod_tris"]["lod0"] = tris(meshes())
         for lvl, ratio in enumerate(recipe["lod_ratios"], start=1):
-            entry["lod_tris"]["lod%d" % lvl] = make_lod(src, ratio, os.path.join(out_dir, "%s_lod%d.glb" % (tree["id"], lvl)))
+            out = os.path.join(out_dir, "%s_lod%d.glb" % (tree["id"], lvl))
+            if tree.get("own_lods"):                             # forged with its levels: only counted
+                clear()
+                import_glb(out)
+                entry["lod_tris"]["lod%d" % lvl] = tris(meshes())
+            else:
+                entry["lod_tris"]["lod%d" % lvl] = make_lod(src, ratio, out)
         info = render_views(tree, recipe, raw)
         make_card(tree, info, recipe, os.path.join(out_dir, "%s_bb.glb" % tree["id"]))
         entry.update(info)

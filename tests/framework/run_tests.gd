@@ -3,6 +3,8 @@ extends Node
 ## User args: --suite=unit|integration|sim|all  --filter=substring (matches file path or method name).
 ## Worker args (set by gd.py when it splits a suite over several Godot processes):
 ##   --files=res://a.gd,res://b.gd::test_x  run exactly these files (or one method, `file::method`) instead of discovering them
+##   --files=@<path>                the same, with the list read from a text file (commas or line ends between entries);
+##                                  gd.py uses this, because a long list does not fit on a Windows command line
 ##   --lint                         with --files: also walk the suite tree, report the naming failures and, after the
 ##                                  tests, list every test method found (`[TEST] have`), which gd.py checks all ran
 
@@ -67,7 +69,7 @@ func _run() -> void:
 	var tree: Array[String] = files.duplicate()
 	if explicit != "":
 		files.clear()
-		for f: String in explicit.split(",", false):
+		for f: String in _listed(explicit):
 			files.append(f)
 	for entry: String in files:
 		var cut: int = entry.find("::")
@@ -79,6 +81,18 @@ func _run() -> void:
 		_list_tests(tree)
 	print("[TEST] done total=%d failed=%d" % [_total, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
+
+
+## The entries of a `--files` value: the list itself, or `@<path>` of a file that holds it.
+func _listed(value: String) -> PackedStringArray:
+	if value.begins_with("@"):
+		var path: String = value.substr(1)
+		var file: FileAccess = FileAccess.open(path, FileAccess.READ)
+		if file == null:
+			_record_fail("[TEST] fail runner::files cannot read the list of tests '%s'" % path)
+			return PackedStringArray()
+		value = file.get_as_text().replace("\r", "").replace("\n", ",")
+	return value.split(",", false)
 
 
 func _list_tests(files: Array[String]) -> void:

@@ -34,7 +34,7 @@ uniform float cobble_single_patch = 0.45;                         // the score's
 uniform float cobble_single_rand : hint_range(0.0, 1.0) = 0.3;    // ... each stone's own luck in the score
 uniform float cobble_far_show = 0.045;                            // far off, where a stone is under a few pixels: the mean of all
 uniform sampler2D cobble_stones : filter_nearest, repeat_enable;  // content_src/world/stone_map.py: tiles with tex_cobble
-uniform vec2 cobble_cross = vec2(-4.2, -3.0);                     // the market cross (world x, z); the well stands at the origin
+uniform vec2 cobble_cross = vec2(-5.8, -1.4);                     // the market cross (world x, z); the well stands at the origin
 uniform vec4 inn_yard = vec4(12.2, 96.8, 4.5, 8.0);              // world x, z of the inn's cobbled yard, its core and outer radius (m)
 uniform vec2 inn_mud_bare = vec2(0.58, 0.68);                    // share of bare path from which the yard's ground is churned mud
 uniform vec3 inn_door = vec3(14.6, 95.0, 5.0);                    // world x, z of the inn's door and how far the mud before it reaches (m) *
@@ -93,7 +93,14 @@ vec4 mud_road(vec2 xz, vec4 ctl, float day_k) {
 	float line_m = ctl.r * 8.0 - 3.0;
 	float line_c = abs(line_m + half_w) + (nz_value(xz * 0.45 + 5.0) - 0.5) * 0.14
 			+ (nz_value(xz * 3.3 + 37.0) - 0.5) * 0.24 + (nz_value(xz * 9.0 + 19.0) - 0.5) * 0.1;    // ragged sides
-	float day_rut = exp(-sq((line_c - max(0.38 * half_w, cart_half_day)) / (0.11 + 0.05 * half_w)))
+	// the lane to the church door is a bier's way, no cart road: its tracks wander and break off, or they lay in the yard as ruled ditches
+	float whole = 1.0;
+	if (abs(xz.x) < 3.0 && xz.y > -40.0 && xz.y < -20.0) {
+		float lane = (1.0 - smoothstep(2.2, 3.0, abs(xz.x))) * smoothstep(0.0, 1.5, min(xz.y + 40.0, -20.0 - xz.y));    // no step at its ends
+		line_c += (nz_value(xz * vec2(0.3, 0.42) + 13.0) - 0.5) * 0.9 * lane;
+		whole = mix(1.0, smoothstep(0.45, 0.68, nz_value(xz * vec2(0.8, 0.5) + 83.0)), lane);
+	}
+	float day_rut = whole * exp(-sq((line_c - max(0.38 * half_w, cart_half_day)) / (0.11 + 0.05 * half_w)))
 			* (1.0 - smoothstep(-0.2, 0.4, line_m)) * step(0.01, ctl.g) * (0.75 + 0.5 * nz_value(xz * 0.6));
 	day_rut *= 1.0 - road_cliff_near(xz, 0.7, 1.1);    // the track squeezed into the map's cliff drew a pale line
 	// P3-82: the road map's carried-on way ends square at road_way_end.y. Cut off there it showed as an arc across the

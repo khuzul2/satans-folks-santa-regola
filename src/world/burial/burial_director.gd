@@ -13,7 +13,7 @@ const KIT: String = "res://assets/library/kenney-graveyard-kit/models/props/kenn
 const STAND_IN_GRAVE: String = "coffin"
 const STAND_IN_CROSS: String = "gravestone-cross"
 const MOUND: String = "res://scenes/world/props/dressing/grave_mound.tscn"
-## The low earth mounds under the crosses that bring none; grave_mound.tscn stands in until they are on main.
+## The low earth mounds under the crosses that bring none; grave_mound.tscn stands in where they are missing.
 const BARE_MOUNDS: Array[String] = ["res://assets/forged/props/grave_mound_a.glb", "res://assets/forged/props/grave_mound_b.glb"]
 const CROSS_LETTERS: String = "abcdef"
 const HEAD_OF_GRAVE: Vector2 = Vector2(0.0, -1.85)   # the foot of the cross; the grave runs from it to +Z
@@ -21,6 +21,9 @@ const BARE_CROSSES: String = "cdf"                  # these models bring no moun
 const HEAP_AT: Vector3 = Vector3(1.4, 0.3, 0.0)     # from the middle of the pit
 const HEAP_SIZE: Vector3 = Vector3(1.4, 0.6, 3.2)
 const DRESSING: String = "res://content_src/world/out/dressing.json"
+## The old graves, built into the yard: author_village.gd lays them by the same list.
+const GRAVES: String = "res://content_src/world/graves.json"
+const OLD_GRAVE: Rect2 = Rect2(-0.55, -0.2, 1.1, 2.4)    # cross and mound, from the foot of the cross; the grave runs to its +Z
 ## The stone cross on its round base (churchyard x, z), which is part of the built yard and not of the dressing.
 const COLUMN: Rect2 = Rect2(-7.7, 5.3, 1.4, 1.4)
 const FAR_M: float = 45.0              # beyond this nothing is noticed
@@ -100,9 +103,10 @@ func grave() -> Vector2:
 	return BurialRules.PLOTS[mini(plot, BurialRules.PLOTS.size() - 1)]
 
 
-## Everything in the churchyard nobody may stand on: the solid dressing and the grave mounds there, and the stone column.
+## Everything in the churchyard nobody may stand on: the old graves, the solid dressing and the stone column.
 static func props() -> Array[Rect2]:
 	var out: Array[Rect2] = [COLUMN]
+	out.append_array(old_graves())
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(DRESSING))
 	if not parsed is Dictionary:
 		return out
@@ -132,6 +136,24 @@ static func props() -> Array[Rect2]:
 			var yaw: float = deg_to_rad(JsonUtil.to_float(row[4]))
 			var span: Vector2 = Vector2(absf(cos(yaw)) * size.x + absf(sin(yaw)) * size.y, absf(sin(yaw)) * size.x + absf(cos(yaw)) * size.y)
 			out.append(Rect2(at - span * 0.5, span))
+	return out
+
+
+## The ground under each old grave on the west side, where the burials are, squared to the axes.
+static func old_graves() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(GRAVES))
+	if not parsed is Dictionary:
+		push_error("BurialDirector: cannot read %s" % GRAVES)
+		return out
+	var data: Dictionary = parsed
+	for entry: Variant in JsonUtil.get_array(data, "graves"):
+		var g: Dictionary = entry
+		var foot: Vector2 = Vector2(JsonUtil.get_float(g, "x"), JsonUtil.get_float(g, "z"))
+		if foot.x >= 0.0:
+			continue
+		var turned: Transform2D = Transform2D(-deg_to_rad(JsonUtil.get_float(g, "yaw")), foot)       # yaw turns +Z toward +X
+		out.append(turned * OLD_GRAVE)
 	return out
 
 
