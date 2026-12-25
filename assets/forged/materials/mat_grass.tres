@@ -7,7 +7,7 @@
 resource_name = "mat_grass"
 shader = ExtResource("1_shader")
 shader_parameter/tex_hatch = ExtResource("2_hatch")
-shader_parameter/hatch_strength = 0.0
+shader_parameter/hatch_shade = 0.0
 shader_parameter/tint = Color(0.2400, 0.2900, 0.1700, 1)
 shader_parameter/saturation = 1.0
 shader_parameter/roughness = 0.95

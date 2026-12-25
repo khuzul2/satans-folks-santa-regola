@@ -93,7 +93,7 @@ FOLIAGE_MATS = {
     "mat_leaf_ruins":   dict(src="Leaf_Texture",       tint=(0.40, 0.48, 0.34)),
 }
 FLAT = {  # no texture: flat colour (small things where a tiling set would only add noise)
-    "mat_grass":    dict(color=(0.24, 0.29, 0.17), rough=0.95, lines=0.0),
+    "mat_grass":    dict(color=(0.24, 0.29, 0.17), rough=0.95, shade=0.0),
     "mat_moss":     dict(color=(0.19, 0.25, 0.14), rough=1.0),
     "mat_mushroom": dict(color=(0.42, 0.34, 0.28), rough=0.9),
     "mat_hay":      dict(color=(0.38, 0.29, 0.15), rough=1.0),
@@ -102,7 +102,7 @@ FLAT = {  # no texture: flat colour (small things where a tiling set would only 
     "mat_clay":     dict(color=(0.36, 0.26, 0.17), rough=0.9),
     "mat_black":    dict(color=(0.04, 0.04, 0.045), rough=0.8),
     "mat_brass":    dict(color=(0.42, 0.34, 0.18), rough=0.5, metallic=0.6),
-    "mat_glass":    dict(color=(0.04, 0.06, 0.08), rough=0.08, lines=0.0),
+    "mat_glass":    dict(color=(0.04, 0.06, 0.08), rough=0.08, shade=0.0),
     "mat_ember":    dict(color=(0.30, 0.09, 0.02), rough=0.6, emission=(0.6, 0.18, 0.03), emission_energy=1.0),
     "mat_wax":      dict(color=(0.5, 0.45, 0.3), rough=0.7),
 }
@@ -184,8 +184,8 @@ def flat_tres(name: str, d: dict) -> str:
               "shader_parameter/macro_variation = 0.1"]
     if "metallic" in d:
         params.append("shader_parameter/metallic = %.2f" % d["metallic"])
-    if "lines" in d:      # VIS-8: woodcut strength; 0 = no hatching (grass, glass)
-        params.append("shader_parameter/hatch_strength = %s" % d["lines"])
+    if "shade" in d:      # VIS-8: woodcut strokes in shade; 0 = none (grass, glass)
+        params.append("shader_parameter/hatch_shade = %s" % d["shade"])
     if "emission" in d:
         params.append("shader_parameter/emission_color = " + col(d["emission"]))
         params.append("shader_parameter/emission_energy = %.2f" % d["emission_energy"])

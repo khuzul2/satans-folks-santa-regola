@@ -80,15 +80,14 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(n_world, 0.0)).xyz);
 	// hatch: card-anchored plane sample
 	v_hatch = vec4(0.0);
-	v_hatch_plain = 1.0;      // the far pines keep their approved green (VIS-8)
 	float fade = 1.0 - smoothstep(150.0, 400.0, length(VERTEX)); // impostors are far: the mips already grey the strokes
 	if (hatch_strength > 0.001 && fade > 0.01) {
 		vec3 p = vec3(UV * card_size, 0.0);
-		v_hatch = woodcut_sample(p, dFdx(p), dFdy(p), vec3(0.0, 0.0, 1.0), 0.0) * fade;
+		v_hatch = woodcut_sample(p, dFdx(p), dFdy(p), vec3(0.0, 0.0, 1.0)) * fade;
 	}
 }
 
 void light() {
 	woodcut_light(NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, SPECULAR_AMOUNT,
-			LIGHT_IS_DIRECTIONAL, v_hatch, v_hatch_plain, 1.0, DIFFUSE_LIGHT, SPECULAR_LIGHT);
+			LIGHT_IS_DIRECTIONAL, v_hatch, DIFFUSE_LIGHT, SPECULAR_LIGHT);
 }

@@ -1,6 +1,7 @@
 {
  "views": [
   {"name": "square", "pos": [0, 1.7, 14], "look": [-1, 1.4, -20]},
+  {"name": "north_faces", "pos": [1.0, 1.7, -13.0], "look": [0.5, 1.6, 20.0]},
   {"name": "yard", "pos": [0.6, 1.7, -24.6], "look": [-6.6, 3.6, -44.0]},
   {"name": "road", "pos": [0, 1.7, 330], "look": [0, 1.5, 300]},
   {"name": "villager", "pos": [0, 1.7, 14], "look": [0, 1.35, 12.0], "people": [["en_villager", 0.0, 12.0]]},
@@ -19,6 +20,7 @@
  ],
  "shots": [
   ["square", "noon"], ["square", "rain"], ["square", "moon"],
+  ["north_faces", "noon"], ["north_faces", "rain"],
   ["yard", "noon"], ["yard", "moon"],
   ["road", "noon"], ["road", "lantern"],
   ["villager", "noon"], ["brigand", "noon"],

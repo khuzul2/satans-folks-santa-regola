@@ -284,6 +284,10 @@ g_time_of_day={
 "type": "float",
 "value": 12.0
 }
+g_sun_dir={
+"type": "vec3",
+"value": Vector3(0, 1, 0)
+}
 g_wind={
 "type": "vec3",
 "value": Vector3(1, 0, 0)

@@ -98,7 +98,6 @@ group_uniforms;
 // metres of surface per unit of UV, by segment, on the forged bodies: scales the rain patches to one size on torso and limbs
 const float FILM_M_PER_UV[13] = { 1.1, 1.15, 2.15, 1.9, 1.0, 0.65, 1.9, 0.87, 0.6, 2.45, 2.65, 2.45, 2.7 };
 const float FILM_PATCHES_PER_M = 14.0;
-const int HEAD_SEGMENT = 1;
 
 varying float v_wear;
 varying float v_cap;
@@ -234,8 +233,6 @@ void fragment() {
 	vec3 P = v_obj_pos;
 	vec3 dPx = dFdx(P);
 	vec3 dPy = dFdy(P);
-	vec2 uv_dx = dFdx(UV);
-	vec2 uv_dy = dFdy(UV);
 	vec3 w3 = woodcut_weights(normalize(v_obj_n), 4.0);
 
 	vec3 painted = texture(albedo_tex, UV).rgb;
@@ -335,8 +332,7 @@ void fragment() {
 	rough *= mix(1.0 - 0.3 * wet, wet_film_roughness, film);
 
 	// crevice ink: AO map, up close only (woodcut)
-	float held = float(vm_params.x > 0.0);      // the player's own arms keep the woodcut from before VIS-8
-	float ink = woodcut_ink(held) * (1.0 - smoothstep(0.2, 0.75, ao_v)) * fade * (1.0 - red_here);
+	float ink = ink_crevice * (1.0 - smoothstep(0.2, 0.75, ao_v)) * fade * (1.0 - red_here);
 	albedo = mix(albedo, ink_color, clamp(ink * 1.6, 0.0, 1.0));
 
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
@@ -351,21 +347,9 @@ void fragment() {
 	AO = mix(1.0, ao_v, ao_strength);
 	AO_LIGHT_AFFECT = 0.6;
 
-	// Bodies keep the faint strokes from before VIS-8 (plain): they are placed by the skinned VERTEX, so strong lines would
-	// swim over a moving figure, and the forged UVs are far too stretched to carry them instead. No lines on blood, nor on
-	// a face or an eye: on the head only what the mask calls cloth takes them; a head without a mask takes none. The
-	// player's own arms are as they were.
 	v_hatch = vec4(0.0);
-	v_hatch_plain = 1.0;
-	float lines = fade;
-	if (held <= 0.0) {
-		lines *= 1.0 - blood_cov;
-		if (part == HEAD_SEGMENT) {
-			lines *= smoothstep(0.02, 0.12, textureGrad(mask_tex, UV, uv_dx, uv_dy).r);
-		}
-	}
-	if (hatch_strength > 0.001 && lines > 0.01) {
-		v_hatch = woodcut_sample(P, dPx, dPy, w3, 0.0) * lines;
+	if (hatch_strength > 0.001 && fade > 0.01) {
+		v_hatch = woodcut_sample(P, dPx, dPy, w3) * fade;
 	}
 }
 
@@ -380,7 +364,7 @@ void light() {
 		light_color = mix(light_color, vec3(luma3(light_color)), v_day_figure * skin_day_lamp_grey) * v_blood_lamp;
 	}
 	woodcut_light(NORMAL, LIGHT, VIEW, light_color, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, light_spec * SPECULAR_AMOUNT,
-			LIGHT_IS_DIRECTIONAL, v_hatch, v_hatch_plain, 1.0, DIFFUSE_LIGHT, SPECULAR_LIGHT);
+			LIGHT_IS_DIRECTIONAL, v_hatch, DIFFUSE_LIGHT, SPECULAR_LIGHT);
 	// skin: wrap the light round the terminator, tinted by blood under the skin (not on metal)
 	float ndl = dot(NORMAL, LIGHT);
 	float wrap = max((ndl + sss_wrap) / (1.0 + sss_wrap), 0.0) - max(ndl, 0.0);

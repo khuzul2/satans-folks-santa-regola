@@ -282,8 +282,7 @@
         "porosity": 0.0,
         "wear_amount": 0.0,
         "hatch_scale": 0.3,
-        "blood_mask_scale": 0.0,
-        "hatch_strength": 0.0
+        "blood_mask_scale": 0.0
       }
     },
     "no_blood_tails": [

@@ -389,7 +389,9 @@ func _write_lights(hour_value: float, eff: LightKey) -> void:
 			tuning.moon_max_elevation_deg, tuning.moon_min_elevation_deg)
 	last_sun_elevation_deg = s.y
 	last_moon_elevation_deg = m.y
-	_aim(sun, LightBlend.direction(s.x, s.y))
+	var towards_sun: Vector3 = LightBlend.direction(s.x, s.y)
+	_aim(sun, towards_sun)
+	RenderingServer.global_shader_parameter_set(&"g_sun_dir", towards_sun)      # VIS-8: where the woodcut's shade strokes lie
 	_aim(moon, LightBlend.direction(m.x, m.y))
 	sun.light_color = eff.sun_color
 	sun.light_energy = eff.sun_energy

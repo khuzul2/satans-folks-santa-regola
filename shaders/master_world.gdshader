@@ -9,6 +9,7 @@ render_mode cull_back, depth_draw_opaque;
 #include "res://shaders/inc/mud_tone.gdshaderinc"
 #include "res://shaders/inc/sward_ground.gdshaderinc"
 #include "res://shaders/inc/woodcut.gdshaderinc"
+#include "res://shaders/inc/woodcut_shade.gdshaderinc"
 #include "res://shaders/inc/blood.gdshaderinc"
 #include "res://shaders/inc/viewmodel.gdshaderinc"
 #include "res://shaders/far_fog.gdshaderinc"
@@ -396,7 +397,7 @@ void fragment() {
 	float cart_fray = 0.0;        // the same by day, frayed so none of its pieces ends in a round smear
 	float road_w = 0.0;           // PM1-R5-R: 0..1 how much this pixel is gravel track (wet gravel darkens and glosses a little, never glares)
 	float cobble_w = 0.0;   // terrain: share of this ground that is cobble
-	float turf_w = 0.0;     // ... and grass or forest floor: no woodcut lines on it (VIS-8)
+	float turf_w = 0.0;     // ... and grass or forest floor: no woodcut strokes on it (VIS-8)
 	float rock_w = 0.0;     // ... and rock
 	float yard_k = 0.0;     // 0..1 inside the inn's yard
 	float stone_ao = 1.0;   // the paving's own occlusion: low in its joints
@@ -793,10 +794,7 @@ void fragment() {
 	}
 
 	// crevice ink: AO map, up close only
-	float held = float(vm_params.x > 0.0);      // what the player holds keeps the woodcut from before VIS-8
-	// turf keeps the ink it had before VIS-8, its strength and its reach: the approved grass does not change
-	float turf_ink = woodcut_ink(1.0) * (1.0 - smoothstep(WOODCUT_PLAIN_FADE.x, WOODCUT_PLAIN_FADE.y, dist));
-	float ink = mix(woodcut_ink(held) * fade, turf_ink, turf_w) * (1.0 - smoothstep(0.2, 0.75, ao_v));
+	float ink = ink_crevice * (1.0 - smoothstep(0.2, 0.75, ao_v)) * fade;
 	albedo = mix(albedo, ink_color, clamp(ink * 1.6, 0.0, 1.0));
 
 	// wetness: darker, glossier, flatter; puddles on up-facing ground
@@ -968,6 +966,12 @@ void fragment() {
 		albedo = mix(turf.rgb, albedo, mire);
 		sward_under = turf.a * (1.0 - mire);
 	}
+	// VIS-8: open strokes in the shade, by day. None on what the player holds, standing water, turf, blood or anything
+	// that glows by itself
+	if (hatch_shade > 0.0 && day_k > 0.0 && vm_params.x <= 0.0 && dot(emission_color, emission_color) * emission_energy <= 0.0) {
+		float open_ground = (1.0 - puddle) * (1.0 - turf_w) * (1.0 - sward_under) * (1.0 - blood_cov);
+		albedo *= woodcut_shade(P, dPx, dPy, Ng, normalize(v_world_n), ao_v, dist, PROJECTION_MATRIX[1][1], day_k * open_ground);
+	}
 	ALBEDO = albedo;
 	// P3-84: by day the wet mud glittered white on its banks. Its shine stays, broad: a floor, and more where the
 	// normal turns quickly from pixel to pixel. Water keeps its own.
@@ -1086,20 +1090,10 @@ void fragment() {
 		AO *= ambient_share;
 	}
 
-	// hatch sample for light(): world/object anchored, faded with distance. No lines on standing water, turf, blood
-	// or anything that glows by itself (VIS-8)
+	// hatch sample for light(): world/object anchored, faded with distance
 	v_hatch = vec4(0.0);
-	v_hatch_plain = held;
-	// what the player holds is as it was, blood and all
-	float lines = fade;
-	if (held <= 0.0) {
-		lines *= (1.0 - puddle) * (1.0 - turf_w) * (1.0 - blood_cov);
-		if (dot(emission_color, emission_color) * emission_energy > 0.0) {
-			lines = 0.0;
-		}
-	}
-	if (hatch_strength > 0.001 && lines > 0.01) {
-		v_hatch = woodcut_sample(P, dPx, dPy, w3, held > 0.0 ? 0.0 : woodcut_level(dist, PROJECTION_MATRIX[1][1])) * lines;
+	if (hatch_strength > 0.001 && fade > 0.01) {
+		v_hatch = woodcut_sample(P, dPx, dPy, w3) * fade;
 	}
 }
 
@@ -1110,7 +1104,7 @@ void light() {
 	vec3 diffused = vec3(0.0);
 	vec3 mirrored = vec3(0.0);
 	woodcut_light(NORMAL, LIGHT, VIEW, lamp, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, SPECULAR_AMOUNT * (1.0 - v_held_blood),
-			LIGHT_IS_DIRECTIONAL, v_hatch, v_hatch_plain, ambient_share, diffused, mirrored);
+			LIGHT_IS_DIRECTIONAL, v_hatch, diffused, mirrored);
 	DIFFUSE_LIGHT += diffused * (LIGHT_IS_DIRECTIONAL ? 1.0 : v_lamp_diffuse);
 	SPECULAR_LIGHT += mirrored * v_gloss;
 }

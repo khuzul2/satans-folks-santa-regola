@@ -112,10 +112,9 @@ void fragment() {
 	AO = dot(sw.rgb + vec3(0.0, sw.a, 0.0), ao_mean);
 	AO_LIGHT_AFFECT = 0.6;
 	v_hatch = vec4(0.0);
-	v_hatch_plain = 0.0;
 }
 
 void light() {
 	woodcut_light(NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, SPECULAR_AMOUNT,
-			LIGHT_IS_DIRECTIONAL, v_hatch, v_hatch_plain, 1.0, DIFFUSE_LIGHT, SPECULAR_LIGHT);
+			LIGHT_IS_DIRECTIONAL, v_hatch, DIFFUSE_LIGHT, SPECULAR_LIGHT);
 }
