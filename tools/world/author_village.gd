@@ -442,6 +442,7 @@ func _church(b: VillageBuilder, y: VillageBuilder) -> void:
 		for iz: int in range(7):
 			b.mod("mk/floor-uneven-brick", Vector3(-3.0 + 2.0 * ix, 0.12, z0 - 1.0 - 2.0 * iz))
 	# Nave walls: ruins stone, 4 m high.
+	b.inside(Vector3(0.0, 3.0, (z0 + nave_end) * 0.5), Vector3(7.5, 6.0, z0 - nave_end - 0.5))
 	_church_bays_side(b, 4.0, 90.0, z0, nave_end)
 	_church_bays_side(b, -4.0, 270.0, z0, nave_end)
 	# East wall behind the altar, with one arch window.
@@ -490,6 +491,10 @@ func _tower(b: VillageBuilder, at: Vector3) -> void:
 	b.extra = true
 	b.scene(TOWER_MODEL + ".glb", at)
 	_tower_solid(b, at, JsonUtil.get_dict(made, "params"))
+	var made_of: Dictionary = JsonUtil.get_dict(made, "params")
+	var room: float = (JsonUtil.get_float(made_of, "half") - JsonUtil.get_float(made_of, "wall")) * 2.0
+	var high_up: float = JsonUtil.get_float(made_of, "floor")
+	b.inside(at + Vector3(0.0, high_up * 0.5, 0.0), Vector3(room, high_up, room))      # up to the bell's floor
 	var door_at: Vector3 = at + Vector3(JsonUtil.get_float(JsonUtil.get_dict(made, "params"), "door"), 0.0, 2.0)
 	b.mod("mk/door-frame-round-wood-dark", door_at)
 	b.box(TOWER_BEAM, at + _tower_marker(made, "beam"), "mat_timber", 0.0, false)
@@ -679,6 +684,7 @@ func _smith(b: VillageBuilder, y: VillageBuilder) -> void:
 	for ix: int in range(3):
 		for iz: int in range(3):
 			b.mod("mk/floor-brick", Vector3(-2.0 + 2.0 * ix, 0.12, z0 - 1.0 - 2.0 * iz))
+	b.inside(Vector3(0.0, 1.55, z0 - depth * 0.5), Vector3(5.7, 3.1, depth - 0.3))
 	# Brick back and side walls; the front stays open between two heavy posts.
 	for i: int in range(3):
 		b.mod("mk/wall-uneven-brick-straight", Vector3(-2.0 + 2.0 * i, 0.0, zb), 180.0)

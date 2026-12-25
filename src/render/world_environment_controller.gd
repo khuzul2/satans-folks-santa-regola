@@ -47,6 +47,7 @@ const SUN_ANGLE_DEG: float = 0.3
 
 var tuning: LightTuning
 var mood: MoodTuning
+var inside_weight: float = 0.0           # MOOD-16: 0 outside, 1 indoors (InsideColours)
 var leaf: LeafGreenTuning
 var grass: GrassField = null
 var environment: Environment
@@ -128,6 +129,10 @@ func _ready() -> void:
 	var living: LivingFlames = LivingFlames.new()
 	living.name = "LivingFlames"
 	add_child(living)
+	var inside: InsideColours = InsideColours.new()
+	inside.name = "InsideColours"
+	inside.controller = self
+	add_child(inside)
 	var haze: FarHaze = FarHaze.new()
 	haze.name = "FarHaze"
 	haze.controller = self
@@ -277,6 +282,13 @@ func apply_hour(hour: float, delta: float = 0.0) -> void:
 			moonlit_weight(), tuning, load(FarHaze.TUNING_PATH) as FarLandTuning)
 	_write_sky_water()
 	_apply_flash(delta)
+
+
+## The camera went in or out: only the grade changes.
+func set_inside_weight(weight: float) -> void:
+	inside_weight = weight
+	if mood.strength > 0.0 and _overrides.is_empty():
+		environment.adjustment_color_correction = MoodGrade.texture_for(_hour, mood, weight)
 
 
 func hour() -> float:
@@ -499,7 +511,7 @@ func _write_environment(eff: LightKey) -> void:
 	# Black and white except blood and fire (MOOD-1). No other saturation is applied on top: one grade only.
 	env.adjustment_enabled = mood.strength > 0.0
 	env.adjustment_saturation = 1.0
-	env.adjustment_color_correction = MoodGrade.texture_for(_hour, mood) if mood.strength > 0.0 else null
+	env.adjustment_color_correction = MoodGrade.texture_for(_hour, mood, inside_weight) if mood.strength > 0.0 else null
 	env.fog_enabled = fog_on
 	var fog_c: Color = eff.fog_color
 	var fog_e: float = eff.fog_energy
