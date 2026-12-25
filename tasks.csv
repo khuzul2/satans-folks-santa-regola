@@ -265,3 +265,4 @@ P3-115,"Village leftovers: door_square_row_3_front stands open at 23:30; at 14:0
 P3-116,"Only five villager bodies for 24 people, so near-clones stand side by side; no children. New faces and clothes with M3-07, pictures to the owner first",todo,,,,2026-12-25
 P3-117,"The villagers' field work happens on bare spots by the houses: there are no ploughed plots yet",todo,,,,2026-12-25
 P3-118,"Two copies of the game running at once share one save file; a kept (old) valley can't be opened from the menu; the save's rename over an open file was not tried on a real Windows PC",todo,,,,2026-12-25
+P3-135,"Enemies fight from a stance: recorded guard and steps, blows with the whole body, reeling when struck, waiting bodies close the ring; the innkeeper no longer bars the bench",done,,fights,P3-134,2026-12-25

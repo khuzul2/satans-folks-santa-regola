@@ -30,6 +30,9 @@ func _driven_back(a: CombatActor, metres: float) -> float:
 	info.direction = Vector3.FORWARD
 	a.last_info = info
 	a.last_hit_age_s = 0.0
+	a.global_position = Vector3(0.0, 0.05, -1.1)
+	await frames(2)
+	a.last_hit_age_s = 0.0
 	var from: Vector3 = a.global_position
 	a.apply_stagger(0.6)
 	a.apply_knockback(info.direction, metres)
@@ -101,8 +104,11 @@ func test_a_blow_throws_it_to_the_side_it_pushes_and_drives_it_back() -> void:
 	await frames(90)
 	_still(a)
 	_with_clips(a, {&"stagger_l": &"Brigand_Block", &"stagger_r": &"Brigand_Backhand"})
+	player.combat.equip_slot(1)                       # the sword: it is not driven further than that weapon reaches
 	for side: float in [1.0, -1.0]:
 		await frames(60)
+		a.global_position = Vector3(0.0, 0.05, -1.1)
+		await frames(2)
 		var info: HitInfo = hit_info(4.0, 0.0, Enums.BodyPart.TORSO)
 		info.direction = (a.global_transform.basis.x * side + a.global_transform.basis.z * 0.5).normalized()
 		a.last_info = info
