@@ -108,7 +108,20 @@ func _only_arms(a: CombatActor) -> void:
 			z.collision_layer = 0
 
 
+## Both ways of taking an arm off: at the joint (the switch off) and along the drawn blade (exact cuts).
 func test_sword_in_ire_severs_a_villager_arm_through_the_real_swing() -> void:
+	var was: bool = ExactCuts.enabled
+	var was_wait: int = ExactCuts.tuning().wait_ticks_max
+	ExactCuts.tuning().wait_ticks_max = 100000           # a slow runner must not fall back to the joint cut
+	for exact: bool in [false, true]:
+		ExactCuts.enabled = exact
+		await _arm_comes_off(exact)
+		after_each()
+	ExactCuts.enabled = was
+	ExactCuts.tuning().wait_ticks_max = was_wait
+
+
+func _arm_comes_off(exact: bool) -> void:
 	await _setup()
 	for v: int in [0, 4]:
 		var a: CombatActor = YardFights.spawn_one(_arena, YardFights.VILLAGER, _p.global_position + Vector3(0.0, 0.0, -1.0),
@@ -134,10 +147,17 @@ func test_sword_in_ire_severs_a_villager_arm_through_the_real_swing() -> void:
 			swings += 1
 			if not Soul.is_in_ire():
 				_cede()
-		assert_true(d.severed_mask != 0, "an arm came off after %d swings (body %d)" % [swings, v])
-		assert_true(_limbs() >= 1, "a SeveredLimb exists")
+		assert_true(d.severed_mask != 0, "an arm came off after %d swings (body %d, exact %s)" % [swings, v, exact])
+		var body: ExactBody = a.get_node_or_null(ExactBody.NAME) as ExactBody
+		if body != null:
+			body.flush()                                 # the exact piece is made on a worker
+		assert_true(_limbs() >= 1, "a SeveredLimb lies in the yard (exact %s)" % exact)
 		assert_true(a.disarmed or a.arms_lost > 0, "the actor lost the arm: arms_lost %d disarmed %s" % [a.arms_lost, str(a.disarmed)])
-		print("[GORE] body %d mask %x swings %d disarmed %s" % [v, d.severed_mask, swings, str(a.disarmed)])
+		if exact:
+			assert_eq(d.exact_mask, d.severed_mask, "cut along the blade, nothing hidden at a joint")
+		else:
+			assert_true(body == null and d.exact_mask == 0 and d.physical_mask() == d.severed_mask, "cut at the joint")
+		print("[GORE] exact %s body %d mask %x swings %d disarmed %s" % [exact, v, d.severed_mask, swings, str(a.disarmed)])
 		a.queue_free()
 		DismemberGuard.clear()
 		_step(5)

@@ -37,6 +37,9 @@ uniform vec2 blood_held_field_blade = vec2(0.33, 0.73);
 uniform vec2 blood_held_edge_x = vec2(0.05, 0.17);                        // m from the haft: the bias rises between the two
 uniform float blood_held_edge_bias = 0.07;
 uniform float blood_held_poll_bias = 0.05;
+// The hand axe (its own material): 1 = the stain gathers from the ground edge (blood_held_edge_x) toward the eye in a ragged
+// front with short fingers, instead of the bands across the head that read as painted stripes on so wide a plate.
+uniform float blood_held_from_edge : hint_range(0.0, 1.0) = 0.0;
 // Skin and cloth (blood_apply_splats): soaked fabric, not paint on top. The colour is the pigment, but never lighter than
 // the surface under it seen through the blood (surface x filter + floor, linear), so a stain darkens black wool as well as linen.
 // share of the surface a full stain replaces. On a pale body (the Revived) the 3% left of it turned the night's red brown
@@ -75,6 +78,15 @@ float blood_apply(vec3 p, float mask, float amount, float dry, float zone, float
 		float poll = (1.0 - smoothstep(0.035, 0.06, p.x)) * smoothstep(0.007, 0.014, abs(p.z));
 		float field = mix(patches, runs_h, 0.55) + edge * blood_held_edge_bias - poll * blood_held_poll_bias;
 		vec2 range = head ? blood_held_field_head : blood_held_field_blade;
+		if (head && blood_held_from_edge > 0.5) {
+			// toward the edge more: broad blots, a front of uneven depth, and a run or two that reach on toward the eye
+			float blots = nz_fbm2(vec2(q.y * 30.0 + patches * 2.0, q.x * 26.0 + q.z * 20.0) + 2.3);
+			float wander = nz_fbm2(vec2(q.y * 27.0 + blots * 1.7, q.x * 19.0) + 7.7) - 0.5;
+			float run = smoothstep(0.62, 0.80, nz_value(vec2(q.y * 41.0 + wander * 2.0, 3.7)));
+			float reach_x = p.x + wander * 0.075 + run * 0.05;
+			field = blots * 0.45 + smoothstep(0.06, 0.19, reach_x) * 0.55;
+			range = vec2(0.2, 0.82);
+		}
 		float u = smoothstep(range.x, range.y, field);          // about evenly spread over 0..1, so 1 - u < cover is that share
 		float cover = blood_held_reach * max(min(0.8 * (amount - 0.075), 0.42 + 0.45 * (amount - 0.6)), 0.0);
 		float ragged = clamp(1.0 - zone + (speck - 0.5) * 0.9 * step(zone, 0.99), 0.0, 1.0);   // a torn end, not a soft one
@@ -199,7 +211,7 @@ float blood_zone_k(vec3 p, float amount, vec2 zone, float edge_noise) {
 	if (zone.y <= 0.0001) {
 		return 1.0;
 	}
-	float t = (zone.x - p.y) / zone.y;                          // 0 at the tip, 1 at the far end
+	float t = (zone.x - p.y) / mod(zone.y, 10.0);            // (10 added: master_world's blunt flag)                          // 0 at the tip, 1 at the far end
 	float reach = mix(0.3, 0.5, clamp(amount / 0.6, 0.0, 1.0));   // the tip and edge take it first
 	return 1.0 - smoothstep(reach - 0.12, reach, t + (edge_noise - 0.5) * 0.12);
 }

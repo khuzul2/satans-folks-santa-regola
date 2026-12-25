@@ -211,6 +211,7 @@ The GDD forbids photo noise on low-poly meshes, and every tiling material in the
 ### 4.5 Free assets from the web
 
 - **Prefer the library**, then CC0 or public domain from the web. **CC BY (4.0 or 3.0) is allowed when it is clearly better** than what the library or a forge script gives (the human's rule, 2026-12-21; the first was the first-person arms). Never NC, ND or SA, never "free", "royalty-free" or a site's own "standard" licence. The two OFL fonts in §12 stay allowed.
+- **One exception, the human's (2026-12-24): the CMU Graphics Lab Motion Capture Database** (mocap.cs.cmu.edu), which is neither CC0 nor CC BY, may be used for recorded movement. Its acknowledgement goes word for word into `CREDITS.md` and the game's credits. It covers this database only; no other source with its own terms.
 - A CC BY asset ships with its credit line (title, author, link, licence, link to the licence, "modified") in `CREDITS.md`, which the build copies next to the game, and in the game's credits.
 - **Sketchfab** is the first place to look for models: `python tools/sketchfab.py search` in the library repo lists only CC0 and CC BY models, with faces, clips and likes, and needs no login. `download` uses the human's API token from the `SKETCHFAB_API_TOKEN` environment variable. Until that token is set, an agent asks the human to download the model and gives the link. Either way, name the model, its author, licence and size to the human before it is downloaded.
 - Open the asset's **own page** and read the licence there. Packs and search pages mix licences. If the page is unclear, or the uploader plainly does not own the thing (film, game or TV sounds), leave it.
@@ -438,7 +439,8 @@ Fog is also a tool: beyond the visibility range in §2.2 nothing needs detail. T
 ## 10. Blood, fire and fog
 
 - **Blood** stays on steel, clothes and cobbles until rain or washing removes it. GPU particle burst, then decals from the `kenney-splat-pack` shapes, repainted. Wet red for 120 s, then dried dark red; erased by rain outdoors. On characters and weapons it is the `blood_amount` parameter. On a held blade or head the stain lies in runs and patches with steel between them and takes the place of the steel colour where it lies (no white sheen): fresh is a dark wet red, dried a maroon to brown-black, and both must stay red through the grade, never grey, black, copper or bright paint (`blood_held_*` in `shaders/inc/blood.gdshaderinc`).
-- **Standard combat** maims: sprays, stains, stagger, torn cloth. **Ire** severs: limbs become physics bodies, stumps spray for 3 s. Children never sever, spray or leave close-up decals.
+- **Wounds show the weapon that made them.** Sword: a long open cut. Knife, thrown knife and thrust: a short slit. Hand axe: a wedge. Pitchfork: one ragged hole for each tine that lands. Arrow and bolt: a small ring round the shaft. Club: never a cut, but a bruise or a crushed, soaked place, on a killing blow a caved-in crown or a broken limb; its blood flies in coarse clots.
+- **Standard combat** maims: sprays, stains, stagger, torn cloth; a killing cut can take a limb or the head. **Ire** severs at will: limbs become physics bodies, stumps spray for 3 s. Children never sever, spray or leave close-up decals.
 - **Fire:** `kenney-particle-pack` flames recoloured to amber, plus a light with noise flicker. Burning ground darkens and steams in rain.
 - **Smoke, dust, breath in cold air:** `kenney-smoke-particles`, low opacity.
 - **Fog:** Godot volumetric fog, with fog volumes in hollows, the cave mouth and the crypts.

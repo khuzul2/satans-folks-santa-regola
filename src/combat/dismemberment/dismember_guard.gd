@@ -5,12 +5,17 @@ extends RefCounted
 ## - can_sever(): false unless the hit carries Ire and the actor is an ADULT or a hostile NOT_HUMAN. Children are never cut.
 ## - apply_mask(): the ONLY place in the game that writes `severed_mask` on a body (a test scans the sources for it).
 ## - the cap: at most `DismemberTuning.max_limbs` (24) live severed limbs in the world; the oldest retire first.
-## - reduced_gore: the accessibility option "reduced gore" (game-design.md 12). `Settings` has no such key yet: whoever
-##   owns Settings sets `DismemberGuard.reduced_gore` from it. When on, no spray, no pools and no gore sounds; limbs still part.
+## - reduced_gore: the accessibility option "reduced gore" (game-design.md 12). `Settings.reduced_gore` is saved and sets it
+##   (at load and from the pause menu). When on, no spray, no pools and no gore sounds; limbs still part.
 
 const TUNING_PATH: String = "res://content/rules/dismember.tres"
 
-static var reduced_gore: bool = false
+static var reduced_gore: bool = false:
+	set(value):
+		if value == reduced_gore:
+			return
+		reduced_gore = value
+		ExactWounds.gore_changed()                  # exact cuts: faces and wounds already there change too
 static var _live: Array[SeveredLimb] = []
 static var _tuning: DismemberTuning = null
 
@@ -29,6 +34,16 @@ static func can_sever(actor: ActorDef, hit: HitInfo) -> bool:
 
 static func can_sever_kind(age: Enums.AgeGroup, faction: Enums.Faction, hit: HitInfo) -> bool:
 	if hit == null or not hit.is_ire:
+		return false
+	return DismemberRules.actor_allows(age, faction)
+
+
+## Trial "exact cuts" only: the player's own edged killing blow may sever outside Ire. Same actors as ever (children
+## never). Nothing else is loosened.
+static func can_sever_trial(age: Enums.AgeGroup, faction: Enums.Faction, hit: HitInfo, killed: bool) -> bool:
+	if not ExactCuts.enabled or hit == null or not killed or hit.attacker_id != &"player":
+		return false
+	if not DismemberRules.is_edged(hit.tags) or not DismemberRules.is_melee(hit.kind):
 		return false
 	return DismemberRules.actor_allows(age, faction)
 

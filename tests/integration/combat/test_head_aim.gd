@@ -6,7 +6,7 @@ extends AiTestBase
 ## per blow ([HEADAIM]) and the table ([HEADSUM]).
 
 const WEAPONS: Dictionary[String, int] = {"knife": 0, "pitchfork": 1, "club": 2, "handaxe": 3, "sword": 4}
-const POSES: Dictionary[String, StringName] = {"upright": &"Revived_Idle", "stooped": &"Revived_Walk"}
+const POSES: Dictionary[String, StringName] = {"upright": &"Revived_Idle", "stooped": &"Revived_Walk_Rec"}
 const POSE_AT_S: Dictionary[String, float] = {"upright": 0.3, "stooped": 0.5}
 const AIMS: Dictionary[String, String] = {"head": "Head", "chest": "spine_03"}
 const MOVES: Array[int] = [0, 3]                       # the first light move, the heavy
@@ -131,7 +131,7 @@ func _weapon(name: String) -> void:
 	var offsets: Array[float] = [0.0]
 	var poses: Array[String] = ["upright"]
 	if full:
-		dists = [0.9, 1.2, 1.5]
+		dists = [0.9, 1.2, 1.5, 1.7, 1.9, 2.1]
 		offsets = [0.0, 0.3]
 		poses = ["upright", "stooped"]
 	var runs: Array[Array] = []               # by pass: the blows in the same order, each in a world of the same seed
@@ -195,8 +195,9 @@ func _weapon(name: String) -> void:
 			travels.append(roundi(cm))
 		elif landed:
 			row["never"] += 1
-		if landed and waited != 0:
-			wrong.append("%s: hit %d ticks after the first touch" % [line, waited])
+		# at the first touch, or (P3-83) with a head blow that waited, when the path gets to the head
+		if landed and waited != 0 and not (part_on == Enums.BodyPart.HEAD and waited > 0 and waited <= gap):
+			wrong.append("%s: hit %d ticks after the first touch, the head %d" % [line, waited, gap])
 		if aim == "head" and landed and gap >= 0:
 			head_blows += 1
 			if part_on != Enums.BodyPart.HEAD:

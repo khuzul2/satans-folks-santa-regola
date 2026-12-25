@@ -600,6 +600,9 @@ func _dress(node: Node) -> void:
 				var key: String = src.resource_name if src != null else ""
 				if MATERIALS.has(key):
 					mi.set_surface_override_material(s, _kit(MATERIALS[key]))
+				# trial "exact cuts": the hand axe's wide head has its own dark steel, a bright ground edge and its own blood
+				if ExactCuts.enabled and key == "mat_held_blade" and weapon != null and weapon.id == &"wpn_handaxe":
+					mi.set_surface_override_material(s, _kit("held/mat_held_axe.tres"))
 	for c: Node in node.get_children():
 		_dress(c)
 

@@ -19,6 +19,11 @@ Coverage by source:
                existing file), page, author, license (Creative Commons Attribution 4.0; NC, ND and SA are rejected), credit_line (names the
                author and the page), date_read, purpose. The repository's CREDITS.md must exist and name the author and the page.
                Optional: pack and library_commit (the private asset library pack it came from), modified (what was changed).
+  mocap        clips baked from recorded motion. "files" (list), script (existing file), recipe, and "recordings": every one
+               {page, author, license, credit_line} of either Creative Commons Attribution 4.0 (as web_cc_by), or the CMU
+               Motion Capture Database, which is neither CC0 nor CC BY and is allowed by the owner's exception for this
+               source alone: page mocap.cs.cmu.edu, license "CMU", credit_line its acknowledgement word for word.
+               CREDITS.md must give the page and author (CC BY) or the page and acknowledgement (CMU).
   tripo_paid   "files" (list). Needs source_image, source_origin, settings, route (studio_mcp|api), task_id,
                date, cost_credits, blend (the reworked .blend, existing file), purpose.
 Other checks: size per file and in total, forged reports (assets/forged/**/*.json: triangles against
@@ -39,7 +44,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-SOURCES = ("library", "made", "web_cc0", "web_cc_by", "ofl_font", "tripo_paid")
+SOURCES = ("library", "made", "web_cc0", "web_cc_by", "ofl_font", "tripo_paid", "mocap")
 MAX_FILE_BYTES = 10 * 1024 * 1024
 MAX_TOTAL_BYTES = 1500 * 1024 * 1024
 MAX_ASSET_TRIANGLES = 100_000          # sanity cap for one forged asset; the scene budget is 2.0 M (AD 9)
@@ -55,11 +60,15 @@ REQUIRED = {
     "ofl_font": ("page", "author", "license", "ofl_path", "date_read", "downloads", "purpose"),
     "tripo_paid": ("source_image", "source_origin", "settings", "route", "task_id", "date", "cost_credits",
                    "blend", "files", "purpose"),
+    "mocap": ("script", "recipe", "files", "recordings", "purpose"),
 }
 CC0_OK = re.compile(r"\bCC0\b|public\s+domain|creative\s+commons\s+zero|publicdomain/zero", re.I)
 CC_RESTRICTED = re.compile(r"\bCC[\s-]*BY\b|attribution|non[\s-]?commercial|no[\s-]?derivatives|share[\s-]?alike", re.I)
 CC_BY_OK = re.compile(r"\bCC[\s-]*BY[\s-]*4\.0\b|creative\s+commons\s+attribution(?:\s+4\.0)?\s+international|creative\s+commons\s+attribution\s+4\.0", re.I)
 CC_BY_BAD = re.compile(r"non[\s-]?commercial|no[\s-]?derivativ|share[\s-]?alike|\bBY[\s-]*(NC|ND|SA)\b", re.I)
+CMU_PAGE = re.compile(r"^https?://mocap\.cs\.cmu\.edu/?$")
+CMU_CREDIT = ("The data used in this project was obtained from mocap.cs.cmu.edu. "
+              "The database was created with funding from NSF EIA-0196217.")
 OFL_OK = re.compile(r"open\s+font\s+licen[sc]e", re.I)
 
 
@@ -213,6 +222,14 @@ def check_entry(root: Path, fname: str, e: dict, covered: dict[str, str], rep: R
                 rep.fail("missing_field", f"{where} downloads item needs url, path, sha256")
                 continue
             cover(str(d["path"]), str(d["sha256"]))
+    elif src == "mocap":
+        script = e.get("script")
+        if script and not (root / str(script)).is_file():
+            rep.fail("manifest_file_missing", f"{where} refers to {script} which does not exist")
+        for r in e.get("recordings") or []:
+            check_recording(root, where, r, rep)
+        for p in e.get("files") or []:
+            cover(str(p))
     elif src == "tripo_paid":
         if e.get("route") not in (None, "studio_mcp", "api"):
             rep.fail("bad_route", f"{where} route={e.get('route')!r} (studio_mcp or api)")
@@ -221,6 +238,29 @@ def check_entry(root: Path, fname: str, e: dict, covered: dict[str, str], rep: R
             rep.fail("manifest_file_missing", f"{where} blend {blend} does not exist")
         for p in e.get("files") or []:
             cover(str(p))
+
+
+def check_recording(root: Path, where: str, r: object, rep: Report) -> None:
+    """One source of recorded motion behind a `mocap` entry: CC BY 4.0, or the CMU database (the one exception)."""
+    fields = ("page", "author", "license", "credit_line")
+    if not isinstance(r, dict) or not all(r.get(f) for f in fields):
+        rep.fail("missing_field", f"{where} recordings item needs {', '.join(fields)}")
+        return
+    page, author, lic, credit = (str(r[f]) for f in fields)
+    credits = root / "CREDITS.md"
+    text = credits.read_text(encoding="utf-8", errors="replace") if credits.is_file() else ""
+    if lic == "CMU":
+        if not CMU_PAGE.match(page) or credit != CMU_CREDIT:
+            rep.fail("licence_not_mocap", f"{where} license 'CMU' is only for mocap.cs.cmu.edu with its acknowledgement")
+        needed = (page, CMU_CREDIT)
+    else:
+        if not CC_BY_OK.search(lic) or CC_BY_BAD.search(lic):
+            rep.fail("licence_not_mocap", f"{where} license={lic!r} is neither CC BY 4.0 nor the CMU database")
+        if author not in credit or page not in credit:
+            rep.fail("credit_line", f"{where} credit_line must name the author and give the page")
+        needed = (author, page)
+    if any(n not in text for n in needed):
+        rep.fail("credits_missing", f"{where} CREDITS.md does not credit {page}")
 
 
 def check_reports(root: Path, rep: Report) -> None:

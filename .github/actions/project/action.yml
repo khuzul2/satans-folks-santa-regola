@@ -1,0 +1,23 @@
+name: project
+description: The large files and the import from the cache (left there by the prepare job), and Godot
+inputs:
+  lfs: {description: cache key, required: true}
+  imported: {description: cache key, required: true}
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache/restore@v6
+      with:
+        path: .git/lfs/objects
+        key: ${{ inputs.lfs }}
+        fail-on-cache-miss: true
+    - shell: bash
+      run: git lfs checkout && git lfs fsck --objects
+    - uses: actions/cache/restore@v6
+      with:
+        path: .godot
+        key: ${{ inputs.imported }}
+        fail-on-cache-miss: true
+    - uses: ./.github/actions/godot
+    - shell: bash
+      run: python tools/gd.py --timeout 1500 import
