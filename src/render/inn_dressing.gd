@@ -192,12 +192,15 @@ static func triangles_of(mesh: Mesh) -> int:
 	return total
 
 
-## The shell's triangles in four meshes: the rest, the fireplace, the ceiling over the room with the fire, the rented room. Each part
-## holds only the vertices it uses. `fire` is the fire's box in the shell's frame. tools/world/build_inn.gd saves them.
+## The shell's triangles in meshes: the rest, the fireplace, the ceiling over the room with the fire, then one for every room
+## with a window (DayWindowRoom.all(), in that order). Each part holds only the vertices it uses. `fire` is the fire's box in the shell's frame. tools/world/build_inn.gd saves them.
 static func split_shell(mesh: ArrayMesh, fire: AABB) -> Array[ArrayMesh]:
 	var place: AABB = fireplace_of(fire)
 	var ceiling: Vector2 = Vector2(fire.position.y, fire.position.y) + CEILING_ABOVE_FIRE
-	var meshes: Array[ArrayMesh] = [ArrayMesh.new(), ArrayMesh.new(), ArrayMesh.new(), ArrayMesh.new()]
+	var rooms: Array[DayWindowRoom] = DayWindowRoom.all()
+	var meshes: Array[ArrayMesh] = []
+	for i: int in range(3 + rooms.size()):
+		meshes.append(ArrayMesh.new())
 	for surface: int in range(mesh.get_surface_count()):
 		var material: Material = mesh.surface_get_material(surface)
 		var arrays: Array = mesh.surface_get_arrays(surface)
@@ -210,7 +213,9 @@ static func split_shell(mesh: ArrayMesh, fire: AABB) -> Array[ArrayMesh]:
 			for i: int in range(points.size()):
 				indices.append(i)
 		var file: String = material.resource_path.get_file().get_basename() if material != null else ""
-		var parts: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+		var parts: Array[PackedInt32Array] = []
+		for i: int in range(meshes.size()):
+			parts.append(PackedInt32Array())
 		for i: int in range(0, indices.size(), 3):
 			var mid: Vector3 = (points[indices[i]] + points[indices[i + 1]] + points[indices[i + 2]]) / 3.0
 			var down: float = (normals[indices[i]].y + normals[indices[i + 1]].y + normals[indices[i + 2]].y) / 3.0
@@ -219,37 +224,45 @@ static func split_shell(mesh: ArrayMesh, fire: AABB) -> Array[ArrayMesh]:
 				part = 1
 			elif down < -0.7 and mid.y > ceiling.x and mid.y < ceiling.y:
 				part = 2
-			elif _faces_room(points[indices[i]], points[indices[i + 1]], points[indices[i + 2]],
-					(normals[indices[i]] + normals[indices[i + 1]] + normals[indices[i + 2]]).normalized()):
-				part = 3
+			else:
+				var out: Vector3 = (normals[indices[i]] + normals[indices[i + 1]] + normals[indices[i + 2]]).normalized()
+				for room: int in range(rooms.size()):
+					if _faces_room(points[indices[i]], points[indices[i + 1]], points[indices[i + 2]], out, rooms[room]):
+						part = 3 + room
+						break
 			for k: int in range(3):
 				parts[part].append(indices[i + k])
-		for part: int in range(4):
+		for part: int in range(meshes.size()):
 			_add_part(meshes[part], arrays, parts[part], material)
 	return meshes
 
 
-static func _faces_room(a: Vector3, b: Vector3, c: Vector3, out: Vector3) -> bool:
-	var near: AABB = ROOM_BOX.grow(ROOM_REACH_M)
+static func _faces_room(a: Vector3, b: Vector3, c: Vector3, out: Vector3, room: DayWindowRoom) -> bool:
+	var near: AABB = room.box.grow(ROOM_REACH_M)
 	if minf(a.y, minf(b.y, c.y)) < ROOM_FOOT or not (near.has_point(a) and near.has_point(b) and near.has_point(c)):
 		return false
-	return ROOM_BOX.has_point((a + b + c) / 3.0 + out * ROOM_FACING_M)
+	return room.holds((a + b + c) / 3.0 + out * ROOM_FACING_M)
 
 
-## The inn's own chest, washstand and mirror that lie wholly in the rented room go on its layer. Its door gets a layer
-## of its own: it keeps the corridor's lamps, and `hearth` leaves it out.
+## The inn's own things that lie wholly in a room with a window go on its layer. A door among them gets a layer of its
+## own: it keeps the corridor's lamps, and `hearth` leaves it out. The hearth leaves the rented room out too (build_inn).
 static func _put_in_room(inn: Node3D, hearth: Light3D) -> void:
 	if inn == null or not inn.is_inside_tree():
 		return
-	var room: AABB = ROOM_BOX.grow(ROOM_REACH_M)
-	for n: Node in inn.find_children("*", "GeometryInstance3D", true, false):
-		var g: GeometryInstance3D = n as GeometryInstance3D
-		if g.layers == 1 and room.encloses(inn.global_transform.affine_inverse() * (g.global_transform * g.get_aabb())):
+	for room: DayWindowRoom in DayWindowRoom.all():
+		var reach: AABB = room.box.grow(ROOM_REACH_M)
+		for n: Node in inn.find_children("*", "GeometryInstance3D", true, false):
+			var g: GeometryInstance3D = n as GeometryInstance3D
+			if g.layers != 1 or g.get_parent() is DayWindow:
+				continue
+			var box: AABB = inn.global_transform.affine_inverse() * (g.global_transform * g.get_aabb())
+			if not reach.encloses(box) or not room.holds(box.get_center(), ROOM_REACH_M):
+				continue
 			if _on_a_door(g, inn):
 				g.layers = RoomFlames.DOOR_LAYER
 				hearth.light_cull_mask &= ~RoomFlames.DOOR_LAYER
 			else:
-				g.layers = RoomFlames.ROOM_LAYER
+				g.layers = room.layer
 
 
 static func _on_a_door(node: Node, inn: Node3D) -> bool:

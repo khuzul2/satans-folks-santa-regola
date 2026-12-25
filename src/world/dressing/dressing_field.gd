@@ -26,7 +26,7 @@ var _meshes: Array[Dictionary] = []
 var _built: bool = false
 
 
-## A cell's list of one mesh is split: what stands in the inn's rented room is drawn apart, on that room's render layer
+## A cell's list of one mesh is split: what stands in an inn room with a window of its own is drawn apart, on that room's render layer
 ## (VIS-24, InnDressing). Its key in the cell is the mesh number plus this.
 const APART: int = 100000
 
@@ -56,6 +56,7 @@ func build() -> void:
 	var origin: Vector3 = global_position if is_inside_tree() else position
 	# cell -> mesh index -> Array[Transform3D]; solid colliders per cell
 	var cells: Dictionary = {}
+	var rooms: Array[DayWindowRoom] = DayWindowRoom.all()
 	var solids: Dictionary = {}
 	for g: Variant in JsonUtil.get_array(data, "groups"):
 		var group: Dictionary = _dict(g)
@@ -100,8 +101,11 @@ func build() -> void:
 				cells[ck] = {}
 			var per: Dictionary = cells[ck]
 			var key: int = mi
-			if flags & FLAG_INDOOR != 0 and poi_id == "poi_inn" and InnDressing.ROOM_BOX.has_point(Vector3(lx, ly, lz)):
-				key += APART
+			if flags & FLAG_INDOOR != 0 and poi_id == "poi_inn":
+				for room: int in range(rooms.size()):
+					if rooms[room].holds(Vector3(lx, ly, lz)):
+						key += APART * (room + 1)
+						break
 			if not per.has(key):
 				per[key] = []
 			var list: Array = per[key]
@@ -210,7 +214,7 @@ func _build_cell(ck: Vector2i, per: Dictionary, solid_list: Array) -> void:
 			inst.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 			inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if listed >= APART:
-				inst.layers = RoomFlames.ROOM_LAYER
+				inst.layers = DayWindowRoom.all()[listed / APART - 1].layer
 			holder.add_child(inst)
 			multimesh_total += 1
 	if solid_list.is_empty():

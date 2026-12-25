@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="DayWindowRoom" format=3]
+
+[ext_resource type="Script" path="res://src/render/day_window_room.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+node_name = &"DayWindowCorridor"
+part = &"CorridorRoom"
+layer = 16384
+box = AABB(-3.95, 2.9, -7.95, 7.9, 3.2, 1.9)
+zones = Array[AABB]([AABB(-6, 2, -8, 10, 4.1, 8), AABB(-6, 0, -8, 3.5, 2, 7)])
+light_from = Vector3(4.7, 5.15, -7)
+light_to = Vector3(-0.5, 3.6, -6.8)
+light_scale = 0.6
+dim = 0.5
+shaft_from = Vector3(1, 4.75, -7.75)
+shaft_to = Vector3(0.5, 3.35, -6.5)
+dust_at = Vector3(0.75, 4.05, -7.1)
+other_lamps = PackedStringArray("RoomBed", "RoomBench", "StairFoot", "TableA", "TableB", "Hearth")
+doorway = Vector3(-4, 3, -7)
+doorway_reach_m = 1.5
