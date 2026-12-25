@@ -83,15 +83,9 @@ func _uv(p: Vector3, n: Vector3) -> Vector2:
 	return Vector2(p.x, p.y)
 
 
-## A flat triangle of a round body (cyl, blob). Its corners run clockwise seen from outside, which is Godot's front, and its
-## normal points out of that front.
-func _face(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
-	_tri_n(st, a, b, c, (c - a).cross(b - a).normalized())
-
-
-## A flat triangle of a box or a sheet, its corners clockwise seen from outside. Its normal points in, away from its front.
+## A flat triangle. Its corners run clockwise seen from outside, which is Godot's front, and its normal points out of that front.
 func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
-	var n: Vector3 = (b - a).cross(c - a).normalized()
+	var n: Vector3 = (c - a).cross(b - a).normalized()
 	for p: Vector3 in [a, b, c]:
 		st.set_normal(n)
 		st.set_uv(_uv(p, n))
@@ -149,11 +143,9 @@ func cyl(mat: String, c: Vector3, r0: float, r1: float, h: float, rot: Vector3 =
 	for i: int in range(sides):
 		var k: int = (i + 1) % sides
 		if h < 0.0:
-			_face(st, ring0[i], ring1[i], ring1[k])
-			_face(st, ring0[i], ring1[k], ring0[k])
+			_quad(st, ring0[i], ring1[i], ring1[k], ring0[k])
 		else:
-			_face(st, ring0[i], ring0[k], ring1[k])
-			_face(st, ring0[i], ring1[k], ring1[i])
+			_quad(st, ring0[i], ring0[k], ring1[k], ring1[i])
 	if caps:
 		var top: Vector3 = c + b * Vector3(0.0, h, 0.0)
 		var bot: Vector3 = c
@@ -190,12 +182,12 @@ func blob(mat: String, c: Vector3, r: Vector3, rot: Vector3 = Vector3.ZERO, rows
 			var b0: Vector3 = l1[j]
 			var b1: Vector3 = l1[k]
 			if i == 0:
-				_face(st, a0, b0, b1)
+				_tri(st, a0, b0, b1)
 			elif i == rows - 1:
-				_face(st, a0, b0, a1)
+				_tri(st, a0, b0, a1)
 			else:
-				_face(st, a0, b1, a1)
-				_face(st, a0, b0, b1)
+				_tri(st, a0, b1, a1)
+				_tri(st, a0, b0, b1)
 
 
 static func _spow(v: float, e: float) -> float:
