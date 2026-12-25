@@ -75,8 +75,7 @@ func test_the_puddle_mirror_is_off_by_default_and_scales_every_change() -> void:
 	var setting: Dictionary = ProjectSettings.get_setting("shader_globals/g_puddle_mirror")
 	assert_almost(JsonUtil.get_float(setting, "value", -1.0), 0.0, 0.0001)
 	var code: String = (load("res://shaders/master_world.gdshader") as Shader).code
-	for part: String in ["global uniform float g_puddle_mirror", "float mirror = puddle * g_puddle_mirror;",
-			"SPECULAR = mix(SPECULAR, mix(puddle_mirror_night, puddle_mirror_day, day_k), mirror);",
-			"smoothstep(puddle_mirror_from.x, puddle_mirror_from.y, puddle) * g_puddle_mirror);",
-			"EMISSION -= sky_water * puddle_sky_cut * day_k * g_puddle_mirror;"]:
+	for part: String in ["global uniform float g_puddle_mirror",
+			"float mirror = g_puddle_mirror * (1.0 - day_k);", "SPECULAR = mix(SPECULAR, puddle_mirror_night, puddle * mirror);",
+			"smoothstep(puddle_mirror_from.x, puddle_mirror_from.y, puddle) * mirror);"]:
 		assert_true(code.contains(part), part)

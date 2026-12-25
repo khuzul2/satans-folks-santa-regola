@@ -87,11 +87,9 @@ uniform float puddle_ripple : hint_range(0.0, 1.0) = 0.35;     // how much the r
 uniform float puddle_ripple_scale = 1.7;                        // ripples per metre
 uniform vec2 puddle_ripple_drift = vec2(0.05, 0.02);           // noise cycles per second, as water.gdshader drifts
 // With screen-space reflections on (g_puddle_mirror), a puddle is a real mirror; at 0 nothing below changes.
-uniform float puddle_mirror_night : hint_range(0.0, 1.0) = 0.6;   // SPECULAR of standing water by night
-uniform float puddle_mirror_day : hint_range(0.0, 1.0) = 0.35;    // ... and by day
+uniform float puddle_mirror_night : hint_range(0.0, 1.0) = 0.6;   // SPECULAR of standing water by night. By day the painted sky stays: the real one glared white in every puddle
 uniform float puddle_mirror_roughness : hint_range(0.0, 1.0) = 0.03;
 uniform vec2 puddle_mirror_from = vec2(0.3, 0.8);                  // share of puddle where the mirror's roughness starts and is whole
-uniform float puddle_sky_cut : hint_range(0.0, 1.0) = 0.75;        // share of the painted sky taken back by day: the real one is reflected
 group_uniforms;
 // The houses' age: damp, runs, soot over the openings, moss, thatch. Needs albedo_tex and noise (above).
 #include "res://shaders/inc/house_age.gdshaderinc"
@@ -1049,7 +1047,6 @@ void fragment() {
 		line *= up * puddle_amount * wet_gate * (1.0 - paved);
 		sky_puddle = sky_col * (puddle * mirror_k * ripple_k + line * puddle_line);
 	}
-	vec3 sky_water = sky_puddle;   // the puddles' part alone, before the wet stones' and the clods' sheen
 	// wet paving by day: the stones' tops catch a little sky, the joints stay darkest
 	if (cobble_w * day_k * wet > 0.0) {
 		sky_puddle += sky_col * (paving_sheen * cobble_w * day_k * wet * smoothstep(0.5, 0.85, stone_ao) * (0.35 + graze) * (1.0 - puddle));
@@ -1080,11 +1077,10 @@ void fragment() {
 	EMISSION = emission_color * emission_energy + sheen + sky_puddle + vm_env + far_em + albedo * ao_v * house_fill;
 	METALLIC = metal;
 	SPECULAR = specular * spec_k * blood_spec * (1.0 - 0.55 * puddle) * (1.0 - mix(0.5, wet_spec_cut, day_k) * max(wet, max(mire * 0.7 * mire_act, pool))) * (1.0 - 0.4 * road_w * (1.0 - puddle));   // wet ground reflects the sky: keep it from reading as frost
-	// real reflections: standing water turns into a mirror, and by day gives up most of the sky painted into it
-	float mirror = puddle * g_puddle_mirror;
-	SPECULAR = mix(SPECULAR, mix(puddle_mirror_night, puddle_mirror_day, day_k), mirror);
-	ROUGHNESS = mix(ROUGHNESS, puddle_mirror_roughness, smoothstep(puddle_mirror_from.x, puddle_mirror_from.y, puddle) * g_puddle_mirror);
-	EMISSION -= sky_water * puddle_sky_cut * day_k * g_puddle_mirror;
+	// real reflections: as the day goes, standing water turns into a mirror of the lit windows and lanterns
+	float mirror = g_puddle_mirror * (1.0 - day_k);
+	SPECULAR = mix(SPECULAR, puddle_mirror_night, puddle * mirror);
+	ROUGHNESS = mix(ROUGHNESS, puddle_mirror_roughness, smoothstep(puddle_mirror_from.x, puddle_mirror_from.y, puddle) * mirror);
 	v_gloss = 1.0;
 	if (yard_k > 0.0 && day_k < 1.0) {
 		// the inn's lamp on its yard: gone from the dry stones, and broken into pieces on the wet ones. light() draws the
