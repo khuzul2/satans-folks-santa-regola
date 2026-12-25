@@ -171,6 +171,7 @@ static func record(stage: String, usec: int) -> void:
 class Landing extends RefCounted:
 	var src: MeshSlicer.Source
 	var posed: PackedVector3Array
+	var seen: Array[Transform3D] = []   # the pose `posed` was skinned in
 	var to_skel: Transform3D
 	var found: Anchor
 	var blow: BladePlane.Blow
@@ -543,6 +544,7 @@ func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
 		var landing: Landing = Landing.new()
 		landing.src = src
 		landing.posed = posed
+		landing.seen = pose
 		landing.to_skel = to_skel
 		landing.found = found
 		landing.blow = blow
@@ -808,7 +810,8 @@ func _physics_process(delta: float) -> void:
 	for landing: Landing in _fork_blows:
 		landing.ticks += 1
 		if landing.ticks == 1:           # the body as it is drawn with the blow (the animation has run since it was counted)
-			landing.posed = MeshSlicer.skin(landing.src, _seen_pose())
+			landing.seen = _seen_pose()
+			landing.posed = MeshSlicer.skin(landing.src, landing.seen)
 	_land_forks(false)
 	_move_crushes()
 	_bleed_on(delta)

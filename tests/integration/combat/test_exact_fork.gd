@@ -72,6 +72,7 @@ func _one_blow(id: StringName, c: Vector3) -> void:
 	var src: MeshSlicer.Source = null
 	var posed: PackedVector3Array = PackedVector3Array()
 	var counted: bool = false
+	var landing: ExactBody.Landing = null
 	for i: int in range(120):
 		_step(1)
 		var drawn: Array[PackedVector3Array] = BladePlane.tine_paths()
@@ -87,12 +88,20 @@ func _one_blow(id: StringName, c: Vector3) -> void:
 			var world: Transform3D = a.skeleton.global_transform
 			for v: int in range(posed.size()):
 				posed[v] = world * posed[v]
+			if not e._fork_blows.is_empty():
+				landing = e._fork_blows[0]
 		if counted and _exact(a)._fork_blows.is_empty():
 			break
 	if not counted:
 		a.free()
 		return
 	_count("blows")
+	# the holes are laid on the body as it is drawn with the blow, a tick after it is counted (a flinch moves it 0.1 m in
+	# that tick): the same pose here, taken from the blow once it has landed; the search on it is still this test's own
+	if landing != null:
+		posed = MeshSlicer.skin(src, landing.seen)
+		for v: int in range(posed.size()):
+			posed[v] = a.skeleton.global_transform * posed[v]
 	var exact: ExactBody = _exact(a)
 	exact.flush()
 	var holes: PackedVector3Array = PackedVector3Array()

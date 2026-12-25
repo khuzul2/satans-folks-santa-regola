@@ -172,6 +172,13 @@ func _swing(pose_name: String, bone: String, dist: float, offset: float) -> Dict
 
 
 func _weapon(name: String) -> void:
+	var exact: bool = ExactCuts.enabled
+	ExactCuts.enabled = false                 # with exact cuts these bodies wear an exact wound instead of the ordinary mark
+	await _all_poses(name)
+	ExactCuts.enabled = exact
+
+
+func _all_poses(name: String) -> void:
 	await make_world(91)
 	player.combat.equip_slot(WEAPONS[name])
 	await frames(30)
