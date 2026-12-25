@@ -14,7 +14,7 @@ const SENS_MIN: float = 0.25
 const SENS_MAX: float = 3.0
 const FOV_MIN: float = 60.0
 const FOV_MAX: float = 100.0
-const GORE_KEYS: Array[StringName] = [&"UI_GORE_REDUCED", &"UI_GORE_NORMAL", &"UI_GORE_HIGH", &"UI_GORE_EXTREME"]
+const GORE_KEYS: Array[StringName] = [&"UI_GORE_NORMAL", &"UI_GORE_HIGH", &"UI_GORE_EXTREME"]
 const FILM_KEYS: Array[StringName] = [&"UI_OFF", &"UI_FILM_FINE", &"UI_FILM_STRONG", &"UI_FILM_CUSTOM"]
 const PERCENT_STEP: float = 5.0
 const SIZE_STEP: float = 0.1
@@ -565,25 +565,14 @@ func _preview_sfx() -> void:
 	sfx_preview.play()
 
 
-## Reduced, Normal, High, Extreme, round again. Reduced is its own setting with the level on Normal.
+## Normal, High, Extreme, round again.
 func _on_gore() -> void:
-	var next: int = (_gore_index() + 1) % GORE_KEYS.size()
-	if next == 0:
-		Settings.reduced_gore = true
-		Settings.gore_level = DismemberGuard.Gore.NORMAL
-	else:
-		Settings.gore_level = next - 1
-		Settings.reduced_gore = false
+	Settings.gore_level = (Settings.gore_level + 1) % GORE_KEYS.size()
 	gore_button.text = _gore_text()
 
 
-## Where the gore row stands in GORE_KEYS.
-func _gore_index() -> int:
-	return 0 if Settings.reduced_gore else Settings.gore_level + 1
-
-
 func _gore_text() -> String:
-	return "%s:  %s" % [tr(&"UI_GORE"), tr(GORE_KEYS[_gore_index()])]
+	return "%s:  %s" % [tr(&"UI_GORE"), tr(GORE_KEYS[Settings.gore_level])]
 
 
 ## Off, Fine, Strong, round again (MOOD-4). From Custom the round starts again at Off.
