@@ -202,6 +202,8 @@ func _bind_body() -> void:
 		cutter.bind_auto()                              # the body may have just been swapped (variants): bind to the one worn
 	if ExactCuts.enabled and ExactCuts.tuning().actor_ids.has(actor_def.id) and actor_def.age_group == Enums.AgeGroup.ADULT:
 		ExactBody.prewarm(cutter)                       # trial "exact cuts": read the mesh now, not on the first hit
+	RagdollTuning.load_default()                        # read (once) at the first body, not in the tick of the first death
+	HitReactionRules.load_default()
 	if actor_def.weapon_id != &"" and Content.has_def(actor_def.weapon_id):
 		weapon_def = Content.weapon(actor_def.weapon_id)
 
@@ -1295,12 +1297,19 @@ func _is_leg(part: Enums.BodyPart) -> bool:
 func _exact_hit(info: HitInfo, result: HitResult) -> bool:
 	var blow: BladePlane.Blow = exact_blow
 	exact_blow = null
-	if blow == null or info.attacker_id != &"player" or not ExactCuts.enabled or is_child() or actor_def.age_group != Enums.AgeGroup.ADULT:
-		return false
-	if not ExactCuts.tuning().actor_ids.has(actor_def.id):
+	if blow == null or info.attacker_id != &"player" or not _cuts_exactly():
 		return false
 	var body_cuts: ExactBody = ExactBody.of(self)
 	return body_cuts != null and body_cuts.on_hit(blow, info, result)
+
+
+func _cuts_exactly() -> bool:
+	return ExactCuts.enabled and not is_child() and actor_def.age_group == Enums.AgeGroup.ADULT and ExactCuts.tuning().actor_ids.has(actor_def.id)
+
+
+## Makes what the first exact wound needs before a blow lands; true when there was something to make.
+func ready_exact() -> bool:
+	return _cuts_exactly() and not has_node(NodePath(String(ExactBody.NAME))) and ExactBody.of(self) != null
 
 
 ## Trial "exact cuts": a club's or a fork's blow that was taken to leave its own wound found no place for it: the usual blood.

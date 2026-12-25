@@ -60,8 +60,8 @@ var _buckle: float = 0.0
 var _buckle_v: float = 0.0
 var _buckle_to: float = 0.0
 var _drive_left_s: float = 0.0
-var _peak_sig: Vector3 = Vector3.ZERO
-var _peak_per_drive: float = -1.0           # peak of the spring's reply to a unit drive of `_drive_s`, measured once per tuning
+static var _peak_sig: Vector3 = Vector3.ZERO
+static var _peak_per_drive: float = -1.0    # peak of the spring's reply to a unit drive of `_drive_s`, measured once per tuning (0.8 ms)
 
 
 static func rules() -> MotionRules:
@@ -101,6 +101,7 @@ func _init(parent: Node, root: Node, library: AnimationLibrary, clips: Array[Str
 			_clips.append(c)
 	_build_graph()
 	_build_lean()
+	_drive_of(1.0)                              # (measured here, not in the tick of the first hit)
 	tree.active = true
 
 
