@@ -1,0 +1,342 @@
+[
+ {
+  "name": "square_firewood__noon",
+  "hour": 12,
+  "lantern": false,
+  "fov": 70,
+  "agl": 1.7,
+  "position": [
+   3.48,
+   1.7,
+   -12.38
+  ],
+  "look_at": [
+   6.3,
+   0.45,
+   -11.35
+  ],
+  "weather": "clear",
+  "frames": 20
+ },
+ {
+  "name": "square_firewood__lantern",
+  "hour": 23,
+  "lantern": true,
+  "fov": 70,
+  "agl": 1.7,
+  "position": [
+   3.48,
+   1.7,
+   -12.38
+  ],
+  "look_at": [
+   6.3,
+   0.45,
+   -11.35
+  ],
+  "weather": "clear",
+  "frames": 20
+ },
+ {
+  "name": "square_trough__noon",
+  "hour": 12,
+  "lantern": false,
+  "fov": 70,
+  "agl": 1.7,
+  "position": [
+   12.5,
+   1.7,
+   12.4
+  ],
+  "look_at": [
+   14.0,
+   0.5,
+   15.0
+  ],
+  "weather": "clear",
+  "frames": 20
+ },
+ {
+  "name": "smithy_coal__noon",
+  "hour": 12,
+  "lantern": false,
+  "fov": 70,
+  "agl": 1.7,
+  "position": [
+   51.2,
+   1.7,
+   19.97
+  ],
+  "look_at": [
+   52.21,
+   0.15,
+   22.14
+  ],
+  "weather": "clear",
+  "frames": 20
+ },
+ {
+  "name": "smithy_coal__lantern",
+  "hour": 23,
+  "lantern": true,
+  "fov": 70,
+  "agl": 1.7,
+  "position": [
+   51.2,
+   1.7,
+   19.97
+  ],
+  "look_at": [
+   52.21,
+   0.15,
+   22.14
+  ],
+  "weather": "clear",
+  "frames": 20
+ },
+ {
+  "name": "smithy_yard__noon",
+  "hour": 12,
+  "lantern": false,
+  "fov": 70,
+  "agl": 1.7,
+  "position": [
+   43.11,
+   1.7,
+   19.94
+  ],
+  "look_at": [
+   43.32,
+   0.4,
+   15.94
+  ],
+  "weather": "clear",
+  "frames": 20
+ },
+ {
+  "name": "smithy_sign__noon",
+  "hour": 12,
+  "lantern": false,
+  "fov": 70,
+  "agl": 1.7,
+  "position": [
+   44.89,
+   1.7,
+   22.12
+  ],
+  "look_at": [
+   47.18,
+   2.4,
+   18.84
+  ],
+  "weather": "clear",
+  "frames": 20
+ },
+ {
+  "name": "house_garden__noon",
+  "hour": 12,
+  "lantern": false,
+  "fov": 70,
+  "agl": 1.7,
+  "position": [
+   79.68,
+   1.7,
+   60.84
+  ],
+  "look_at": [
+   78.52,
+   0.2,
+   57.64
+  ],
+  "weather": "clear",
+  "frames": 20
+ },
+ {
+  "name": "house_garden__lantern",
+  "hour": 23,
+  "lantern": true,
+  "fov": 70,
+  "agl": 1.7,
+  "position": [
+   79.68,
+   1.7,
+   60.84
+  ],
+  "look_at": [
+   78.52,
+   0.2,
+   57.64
+  ],
+  "weather": "clear",
+  "frames": 20
+ },
+ {
+  "name": "house_cabbage__noon",
+  "hour": 12,
+  "lantern": false,
+  "fov": 70,
+  "agl": 1.7,
+  "position": [
+   78.45,
+   1.7,
+   60.28
+  ],
+  "look_at": [
+   76.13,
+   0.2,
+   63.04
+  ],
+  "weather": "clear",
+  "frames": 20
+ },
+ {
+  "name": "house_laundry__noon",
+  "hour": 12,
+  "lantern": false,
+  "fov": 70,
+  "agl": 1.7,
+  "position": [
+   78.76,
+   1.7,
+   59.05
+  ],
+  "look_at": [
+   78.76,
+   1.2,
+   63.45
+  ],
+  "weather": "clear",
+  "frames": 20
+ },
+ {
+  "name": "house_woodshed__noon",
+  "hour": 12,
+  "lantern": false,
+  "fov": 70,
+  "agl": 1.7,
+  "position": [
+   63.01,
+   1.7,
+   -17.61
+  ],
+  "look_at": [
+   65.96,
+   0.8,
+   -18.13
+  ],
+  "weather": "clear",
+  "frames": 20
+ },
+ {
+  "name": "inn_cart__noon",
+  "hour": 12,
+  "lantern": false,
+  "fov": 70,
+  "agl": 1.7,
+  "position": [
+   16.51,
+   1.7,
+   79.71
+  ],
+  "look_at": [
+   14.51,
+   0.5,
+   83.18
+  ],
+  "weather": "clear",
+  "frames": 20
+ },
+ {
+  "name": "wood_log__noon",
+  "hour": 12,
+  "lantern": false,
+  "fov": 70,
+  "agl": 1.7,
+  "position": [
+   54.34,
+   1.7,
+   -72.61
+  ],
+  "look_at": [
+   54.12,
+   0.35,
+   -76.0
+  ],
+  "weather": "clear",
+  "frames": 20
+ },
+ {
+  "name": "wood_log__lantern",
+  "hour": 23,
+  "lantern": true,
+  "fov": 70,
+  "agl": 1.7,
+  "position": [
+   54.34,
+   1.7,
+   -72.61
+  ],
+  "look_at": [
+   54.12,
+   0.35,
+   -76.0
+  ],
+  "weather": "clear",
+  "frames": 20
+ },
+ {
+  "name": "church_pollard__noon",
+  "hour": 12,
+  "lantern": false,
+  "fov": 70,
+  "agl": 1.7,
+  "position": [
+   -20.42,
+   1.7,
+   -34.71
+  ],
+  "look_at": [
+   -15.8,
+   1.9,
+   -32.8
+  ],
+  "weather": "clear",
+  "frames": 20
+ },
+ {
+  "name": "square_wide__noon",
+  "hour": 12,
+  "fov": 70,
+  "agl": 1.7,
+  "position": [
+   0.0,
+   1.7,
+   14.0
+  ],
+  "look_at": [
+   -1.0,
+   0.2,
+   -12.0
+  ],
+  "weather": "clear",
+  "frames": 20
+ },
+ {
+  "name": "square_wide__night",
+  "hour": 23,
+  "fov": 70,
+  "agl": 1.7,
+  "position": [
+   0.0,
+   1.7,
+   14.0
+  ],
+  "look_at": [
+   -1.0,
+   0.2,
+   -12.0
+  ],
+  "weather": "clear",
+  "frames": 20
+ }
+]
