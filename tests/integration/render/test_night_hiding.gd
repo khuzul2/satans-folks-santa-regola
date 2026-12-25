@@ -83,7 +83,9 @@ const SEEN: Dictionary = {
 	"room_door": [13.100, 0.000, 45.000],
 	"loft": [13.100, 0.000, 45.000],
 	"corridor": [13.100, 0.000, 45.000],
-	"church_nave": [13.100, 4.878, 45.000],
+	# The observer stands before the great doors, shut for good. He saw 4.878 through the 2 cm slit between the leaves until MOOD-9
+	# put a solid box into the arch (arch_solid, VillageBuilder.arch_wall).
+	"church_nave": [13.100, 0.000, 45.000],
 }
 
 var _tree: SceneTree

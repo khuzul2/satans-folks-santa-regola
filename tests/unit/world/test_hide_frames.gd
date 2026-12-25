@@ -168,7 +168,9 @@ func test_a_new_run_does_not_inherit_the_hides() -> void:
 	assert_eq(frames.shown(), 6)
 	Game.new_game(1)                                          # the square stands, the run is another
 	Clock.set_hour(NOON)
-	Soul.debug_set_shadow(2)                                  # before the square's next look
+	for i: int in range(2):                                   # by deeds, as in play, before the square's next look
+		Soul.commit_deed(&"deed_murder", Vector3.ZERO, 1, StringName("victim_%d" % i))
+	assert_eq(Soul.shadow(), 2, "two murders seen raise the level")
 	assert_eq(Game.state.run.flags[HideFrames.FLAG], 3, "the new run remembers its own hides")
 	frames.step()
 	assert_eq(frames.shown(), 3)

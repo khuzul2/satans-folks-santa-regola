@@ -271,7 +271,7 @@ func _pines_in(shape: Shape3D, at: Transform3D, feet: Dictionary[Vector2i, Packe
 	q.collision_mask = Layers.WORLD
 	var out: PackedVector3Array = PackedVector3Array()
 	for hit: Dictionary in _prover.world.get_world_3d().direct_space_state.intersect_shape(q, 64):
-		var body: CollisionObject3D = hit["collider"] as CollisionObject3D
+		var body: CollisionObject3D = hit["collider"]
 		if body == null or body.name != &"Trunks":
 			continue
 		var index: int = hit["shape"]

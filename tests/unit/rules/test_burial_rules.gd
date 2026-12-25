@@ -136,6 +136,26 @@ func test_nobody_stands_on_a_prop_of_the_churchyard() -> void:
 				assert_false(r.has_point(m.spot), "seed %d plot %d stands on a prop at %s" % [seed_value, index, m.spot])
 
 
+## The graves the builder lays (graves.json) are among the props: the foot of each cross and the middle and end of its mound.
+func test_the_old_graves_are_read_from_the_builders_list() -> void:
+	var props: Array[Rect2] = BurialDirector.props()
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content_src/world/graves.json"))
+	var west: int = 0
+	for entry: Variant in JsonUtil.get_array(data, "graves"):
+		var g: Dictionary = entry
+		var foot: Vector2 = Vector2(JsonUtil.get_float(g, "x"), JsonUtil.get_float(g, "z"))
+		if foot.x >= 0.0:
+			continue
+		west += 1
+		var yaw: float = deg_to_rad(JsonUtil.get_float(g, "yaw"))
+		for along: float in [0.0, 1.15, 2.1]:
+			var p: Vector2 = foot + Vector2(sin(yaw), cos(yaw)) * along
+			assert_true(props.any(func(r: Rect2) -> bool: return r.has_point(p)), "the grave at %s is kept free at %s" % [foot, p])
+	assert_true(west >= 5, "old graves on the burials' side (%d)" % west)
+	assert_eq(BurialDirector.old_graves().size(), west)
+	assert_false(props.any(func(r: Rect2) -> bool: return r.has_point(BurialRules.PLOTS[0])), "the first plot itself is free")
+
+
 func test_the_plots_never_change_and_the_heap_spares_the_older_graves() -> void:
 	var d: Dictionary[StringName, int] = _deaths(1, BurialRules.Kind.OTHER)
 	BurialRules.record(d, 2, BurialRules.Kind.OTHER)

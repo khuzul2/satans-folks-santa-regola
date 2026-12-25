@@ -3,6 +3,8 @@ extends TestCase
 ## the ground control map separates road from off-road; the fog is depth fog with a clear mid range.
 
 const MASTER: String = "res://shaders/master_world.gdshader"
+const HIDE: String = "mat_hide"             # the raw hides in the square keep their red at every Shadow level: a shader of their own
+const HIDE_SHADER: String = "res://shaders/raw_hide.gdshader"
 const CUTOUT: Array[String] = ["mat_pine", "mat_leaves", "mat_leaves_tree", "mat_leaves_twist", "mat_flowers", "mat_vine",
 		"mat_ivy_ruins", "mat_leaf_ruins", "mat_billboard_tree", "mat_billboard_tall", "mat_billboard_dead", "mat_needles_tall"]
 
@@ -27,7 +29,7 @@ func test_kit_materials_use_the_master_shader() -> void:
 		assert_true(mat is ShaderMaterial, base + " is a ShaderMaterial")
 		if mat is ShaderMaterial:
 			var sm: ShaderMaterial = mat
-			assert_eq(sm.shader.resource_path, MASTER, base + " uses the master shader")
+			assert_eq(sm.shader.resource_path, HIDE_SHADER if base == HIDE else MASTER, base + " uses its shader")
 	assert_true(seen >= 35, "all kit materials found")
 
 

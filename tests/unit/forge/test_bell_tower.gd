@@ -209,7 +209,8 @@ func test_no_open_back_is_seen_from_the_ground() -> void:
 						continue
 					var front: Dictionary = seen.intersect_segment(eye, end)
 					var at: Vector3 = first["position"]
-					if front.is_empty() or at.distance_to(front["position"] as Vector3) > 0.03:
+					var front_at: Vector3 = front.get("position", Vector3.INF)
+					if front.is_empty() or at.distance_to(front_at) > 0.03:
 						wrong += 1
 						spot = at
 			assert_eq(wrong, 0, "%s from %s: %d rays meet a back first, one at %s" % [id, eye.snappedf(0.1), wrong, spot])
