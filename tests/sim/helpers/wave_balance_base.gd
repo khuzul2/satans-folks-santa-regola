@@ -15,6 +15,7 @@ func balance(type_id: StringName, lantern: bool, min_s: float, max_s: float, slo
 	bot.wave_type = type_id
 	bot.torch = lantern
 	bot.wave_timeout_s = 150.0
+	bot.trace_s = OS.get_environment("WAVE_TRACE").to_float()      # seconds between two lines about the crowd; unset = none
 	await bot.setup(_root)
 	var results: Array[DuelBot.WaveResult] = []
 	for i: int in range(seeds):
