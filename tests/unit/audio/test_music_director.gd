@@ -457,6 +457,42 @@ func test_silence_when_bleeding_out_and_for_a_child() -> void:
 	assert_true(_heard(&"crypt", &"20_crypt"), "until the next bell")
 
 
+func test_a_sin_is_heard_while_bleeding_out() -> void:
+	_d.crypt(true)
+	_run(7.0)
+	_w.bleeding = true
+	_run(3.0)
+	Bus.sin_ceded.emit(Enums.Sin.IRE, 1, false)
+	_run(3.0)
+	assert_eq(_d.score_of(&"sin").voices[0].id, &"06_sin_ire")
+	assert_true(_heard(&"sin", &"06_sin_ire"), "ceded while bleeding")
+	assert_false(_heard(&"crypt", &"20_crypt"))
+	assert_eq(_bed(&"03_shadow_layer1"), MusicRules.SILENT_DB)
+	assert_false(_d.song(), "nothing else starts")
+	assert_false(_d.overlay(&"12_grey_wolf_hit"))
+	_run(LENGTH_S)
+	assert_false(_d.has_score(&"sin"))
+	assert_false(_heard(&"crypt", &"20_crypt"), "the silence is back after it")
+	assert_eq(_bed(&"03_shadow_layer1"), MusicRules.SILENT_DB)
+
+
+func test_bleeding_does_not_cut_a_sin_but_a_child_does() -> void:
+	Bus.sin_ceded.emit(Enums.Sin.IRE, 1, false)
+	_run(2.0)
+	_w.bleeding = true
+	_run(3.0)
+	assert_true(_heard(&"sin", &"06_sin_ire"), "begun before the bleeding")
+	Soul.effect_ended.emit(CedeRules.IRE_SURGE)
+	_run(1.0)
+	assert_true(_heard(&"sin", &"06_sin_ire"), "its collapse too")
+	_d.triggers._child_dead = true
+	_run(3.0)
+	assert_false(_heard(&"sin", &"06_sin_ire"), "a child's death silences it")
+	Bus.sin_ceded.emit(Enums.Sin.IRE, 2, false)
+	_run(1.0)
+	assert_false(_d.has_score(&"sin"), "and none starts")
+
+
 func test_pause_brings_the_theme_and_resume_returns() -> void:
 	_d.crypt(true)
 	_d.play(&"road", [&"27_song"], MusicRules.Priority.ENDING)

@@ -2,6 +2,8 @@ extends AiTestBase
 ## P3-V: the drawn swings changed nothing of what a blow strikes. A still villager, three distances by three offsets to the side, every move of every
 ## melee weapon in every direction: whether it lands, and the damage, are what main 9b19044 gave (hit_path_main.json, recorded there by this test).
 ## Since then 13 rows of the knife have been recorded again, on purpose: CombatFeel.hit_shift_m carries its blows further (P3-Y).
+## And 3 of the 720 blows (P3-113, two of the knife, one of the club): at the hip the blade gets into torso and leg within the same 3 cm, and the engine's
+## listing had decided for the torso; now the zone the blade is deeper in counts, the leg.
 ## The player is stepped by hand while no frame passes, so the villager stands perfectly still and every run is the same.
 
 const TABLE: String = "res://tests/integration/combat/hit_path_main.json"

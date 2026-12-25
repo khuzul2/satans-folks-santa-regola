@@ -37,12 +37,14 @@ func test_outside_the_named_areas_the_road_map_is_the_imported_ground_control() 
 	var areas: Array[Rect2] = []
 	for line: String in ['"gate_junction": (-7.0, 10.0, 100.0, 111.0),', '"square_way": (-5.0, 5.0, 12.0, 27.0),',
 			'"forest_road": (-10.0, 10.0, 245.0, 345.0),', "DAY_BLEND_M = 2.5",
-			'"gate_to_crossroads": (-6.0, 8.0, 138.0, 198.0, 1.125),']:
+			'"gate_to_crossroads": (-6.0, 8.0, 138.0, 198.0, 1.125),',
+			'"crossroads_to_forest_road": (-10.0, 5.0, 196.0, 245.0, 1.125),']:
 		assert_true(splat.contains(line), "splat.py: %s" % line)
 	areas.append(Rect2(-7.0, 100.0, 17.0, 11.0).grow(2.5))
 	areas.append(Rect2(-5.0, 12.0, 10.0, 15.0).grow(2.5))
 	areas.append(Rect2(-10.0, 245.0, 20.0, 100.0).grow(2.5))
 	areas.append(Rect2(-6.0, 138.0, 14.0, 60.0).grow(2.5))     # MOOD-6: the closed track
+	areas.append(Rect2(-10.0, 196.0, 15.0, 49.0).grow(2.5))    # VIS-38: the same, past the crossroads
 	var ctl: Image = (load("res://assets/forged/world/ground_ctl.png") as Texture2D).get_image()
 	var day: Image = (load(GrassField.ROAD_PATH) as Texture2D).get_image()
 	assert_eq(day.get_size(), ctl.get_size(), "one size")
