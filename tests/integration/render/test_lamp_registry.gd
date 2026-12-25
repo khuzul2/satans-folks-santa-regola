@@ -114,3 +114,14 @@ func test_faint_and_hidden_lamps_take_no_shadow() -> void:
 	assert_false(_lamps[1].shadow_enabled, "hidden")
 	assert_true(_lamps[2].shadow_enabled and _lamps[5].shadow_enabled, "the next burning ones")
 
+
+func test_a_lamp_far_off_takes_no_slot() -> void:
+	var limit: float = _lamps[0].omni_range + _registry.tuning.lamp_shadow_far_m
+	_camera.position = Vector3(-(limit + 2.0), 2.5, 0.0)    # even the nearest lamp is past its range + the far value
+	assert_eq(_registry.wanted_lamps().size(), 0)
+	_camera.position = Vector3(-(limit - 1.0), 2.5, 0.0)    # only lamp 0 is inside it
+	var wanted: Array[Light3D] = _registry.wanted_lamps()
+	assert_eq(wanted.size(), 1)
+	assert_true(wanted.has(_lamps[0]))
+	_lamps[1].omni_range = 20.0                             # a longer reach counts from farther off
+	assert_eq(_registry.wanted_lamps().size(), 2)
