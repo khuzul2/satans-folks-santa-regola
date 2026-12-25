@@ -7,7 +7,8 @@ on:
     inputs:
       suite: {description: "unit, integration, sim or all", required: true, default: sim}
       filter: {description: "part of a file's or a test's name", required: true}
-      commit: {description: "another commit to test (default: the branch)", required: false, default: ""}
+      commit: {description: "another commit to test, its full 40-digit hash (default: the branch)", required: false, default: ""}
+      machines: {description: "one entry per machine; each runs the test three times", required: false, default: "[1, 2, 3, 4]"}
 
 permissions:
   contents: read
@@ -28,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        go: [1, 2, 3, 4, 5, 6, 7, 8]
+        go: ${{ fromJSON(inputs.machines) }}
     steps:
       - run: git config --system core.longpaths true
       - uses: actions/checkout@v7
