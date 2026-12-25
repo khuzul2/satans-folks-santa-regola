@@ -169,7 +169,14 @@ func test_the_place_for_burials_is_empty() -> void:
 	await _setup_world(1)
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GRAVES_PATH))
 	var free: Array = JsonUtil.get_array(data, "kept_free")
-	assert_eq(free.size(), 1, "one place")
+	for pit: Vector2 in BurialRules.PLOTS:
+		for corner: Vector2 in [Vector2(-0.5, -1.1), Vector2(0.5, -1.1), Vector2(-0.5, 1.1), Vector2(2.25, 1.8)]:
+			var kept: bool = false
+			for entry: Variant in free:
+				var a: Array = entry
+				kept = kept or Rect2(JsonUtil.to_float(a[0]), JsonUtil.to_float(a[1]), JsonUtil.to_float(a[2]) - JsonUtil.to_float(a[0]),
+						JsonUtil.to_float(a[3]) - JsonUtil.to_float(a[1])).has_point(pit + corner)
+			assert_true(kept, "the burial plot at %s is kept free at %s" % [pit, corner])
 	var things: Array[Vector4] = []                 # x, z, length towards +Z, yaw
 	for key: String in ["graves", "plots"]:
 		for entry: Variant in JsonUtil.get_array(data, key):
@@ -231,3 +238,27 @@ func test_nobody_walks_into_the_nave() -> void:
 				var from: Vector3 = at + way[0] + Vector3.UP * (_field.height_at((at + way[0]).x, (at + way[0]).z) + up)
 				var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from + way[1] - way[0], Layers.WORLD)
 				assert_false(_tree.root.world_3d.direct_space_state.intersect_ray(query).is_empty(), "a way into the nave from %s" % from)
+
+
+## Whoever comes to one of the three burials stands on free ground, and no old cross or mound reaches into the pit, its rim or its heap.
+func test_the_three_burials_have_room_among_the_crosses() -> void:
+	await _setup_world(1)
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GRAVES_PATH))
+	var old: PackedVector2Array = PackedVector2Array()
+	for entry: Variant in JsonUtil.get_array(data, "graves"):
+		var g: Dictionary = entry
+		var yaw: float = deg_to_rad(JsonUtil.get_float(g, "yaw"))
+		for step: float in [0.0, 0.7, 1.4, 2.1]:
+			old.append(Vector2(JsonUtil.get_float(g, "x"), JsonUtil.get_float(g, "z")) + Vector2(sin(yaw), cos(yaw)) * step)
+	var props: Array[Rect2] = BurialDirector.props()
+	for index: int in range(BurialRules.PLOTS.size()):
+		var pit: Vector2 = BurialRules.PLOTS[index]
+		for part: Rect2 in [Rect2(-BurialRules.GRAVE_HALF, BurialRules.GRAVE_HALF * 2.0), BurialRules.RIM, BurialRules.HEAP, BurialRules.OLD_GRAVE]:
+			for p: Vector2 in old:
+				assert_false(Rect2(pit + part.position, part.size).grow(0.35).has_point(p), "an old grave at %s reaches into plot %d" % [p, index])
+		for day: int in range(2, 14):
+			for m: BurialRules.Mourner in BurialRules.plan(7, day, BurialRules.Kind.VILLAGER, index, props):
+				for p: Vector2 in old:
+					assert_true(p.distance_to(m.spot) > 0.55, "plot %d, day %d: a mourner at %s stands on the grave at %s" % [index, day, m.spot, p])
+				var hits: Array[Dictionary] = _touches(m.spot.x + YARD.x, m.spot.y + YARD.z, 0.3, FEET, HEAD).filter(_is_not_ground)
+				assert_true(hits.is_empty(), "plot %d, day %d: a mourner at %s stands in %s" % [index, day, m.spot, _names(hits)])

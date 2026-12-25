@@ -7,7 +7,7 @@
 script = ExtResource("1")
 id = &"cue_bell_shadow"
 streams = Array[AudioStream]([ExtResource("2")])
-bus = &"Drone"
+bus = &"World"
 volume_db = -6.0
 max_distance = 0.0
 pitch_variation = 0.0

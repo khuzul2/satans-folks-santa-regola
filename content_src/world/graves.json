@@ -1,5 +1,5 @@
 {
- "_comment": "The churchyard, in the frame of poi_church (door side +Z). graves: a cross of tools/forge/forge_mood.py or an old stone of the graveyard kit, its grave runs to +Z. plots: free places [x, z, yaw] for later graves (LOOK-5), Marker3D grave_plot_N in the scene. kept_free: rectangles [x0, z0, x1, z1] without any grave, plot or dressing (the people of a burial stand there). Read by tools/world/author_village.gd and author_dressing.py.",
+ "_comment": "The churchyard, in the frame of poi_church (door side +Z). graves: a cross of tools/forge/forge_mood.py or an old stone of the graveyard kit, its grave runs to +Z. plots: free places [x, z, yaw] for later graves (LOOK-5), Marker3D grave_plot_N in the scene. kept_free: rectangles [x0, z0, x1, z1] without any grave, plot or dressing (the three burial plots of BurialRules lie there, with the people round them). Read by tools/world/author_village.gd and author_dressing.py.",
  "graves": [
   {"piece": "gravestone-broken", "x": -3.87, "z": 9.36, "yaw": 10.4, "scale": 1.08},
   {"piece": "grave_cross_d", "x": -6.01, "z": 8.89, "yaw": -16.9, "scale": 1.04},
@@ -32,7 +32,8 @@
   {"piece": "grave_cross_e", "x": -11.4, "z": -8.4, "yaw": -12.6, "scale": 1.05}
  ],
  "kept_free": [
-  [-12.5, 0.5, -7.5, 5.5]
+  [-12.5, 0.0, -7.9, 6.0],
+  [-7.9, 0.0, -4.4, 5.1]
  ],
  "plots": [
   [-8.28, 9.3, -5.5],
@@ -41,7 +42,6 @@
   [-11.04, 6.84, -6.4],
   [3.57, 5.0, -6.6],
   [7.73, 4.79, -7.6],
-  [-4.95, 2.43, 2.0],
   [6.38, -2.69, -2.4],
   [8.3, -2.35, -5.1],
   [7.75, -5.39, 5.3],

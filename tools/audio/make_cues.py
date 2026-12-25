@@ -45,7 +45,7 @@ CUES: dict[str, tuple[list[str], str, float, float, float]] = {
     # --- bells: heard over the whole valley, through the Bells bus (delay + reverb)
     "cue_bell_full": (one(SYN + "bell_full.ogg"), "Bells", -4.0, 450.0, 0.0),
     "cue_bell_midnight": (one(SYN + "bell_midnight.ogg"), "Bells", -4.0, 450.0, 0.0),
-    "cue_bell_shadow": (one(SYN + "bell_midnight.ogg"), "Drone", -6.0, 0.0, 0.0),
+    "cue_bell_shadow": (one(SYN + "bell_midnight.ogg"), "World", -6.0, 0.0, 0.0),
     # --- footsteps
     "cue_step_mud": (lib("step_mud", 3), "World", 0.0, 22.0, 0.06),
     "cue_step_water": (lib("step_mud", 3), "World", 3.0, 22.0, 0.12),

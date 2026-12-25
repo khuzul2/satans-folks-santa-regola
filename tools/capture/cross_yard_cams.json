@@ -22,10 +22,13 @@
   {"name": "row_east", "pos": [6.0, 1.7, 6.0], "look": [18.0, 2.2, 3.0]},
   {"name": "baker", "pos": [-21.0, 1.7, 9.0], "look": [-28.0, 2.0, 20.0]},
   {"name": "far", "pos": [1.5, 1.7, 60.0], "look": [0.0, 3.0, 0.0]},
+  {"name": "burial", "pos": [-3.4, 1.7, -31.4], "look": [-11.2, 0.7, -35.2]},
   {"name": "yard_lane", "pos": [-14.2, 1.7, -41.6], "look": [-6.0, 1.6, -33.0]}
  ],
  "conditions": [
   {"name": "noon", "hour": 12.0},
+  {"name": "burial_noon", "hour": 12.0, "burial": true},
+  {"name": "burial_dawn", "hour": 7.0, "burial": true},
   {"name": "rain", "hour": 12.0, "weather": "rain", "wetness": 1.0},
   {"name": "night_dark", "hour": 23.0},
   {"name": "night_moon", "hour": 23.0, "moon": true},
