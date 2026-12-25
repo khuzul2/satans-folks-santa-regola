@@ -6,6 +6,7 @@ extends RefCounted
 ## holds the grade of (i + 0.5) / size (the end entries lean to 0 and 1: within 2 of 255 at both ends).
 ## Day and night differ (tint and grey gain): the two ends and the night_steps - 1 tables between them are baked
 ## (content/light/mood_tables.res), all textures are made at loading, and the controller swaps between them.
+## Fully indoors the table is finer (InsideColourTuning.table_size, MOOD-18); the door's blends are not.
 ## A table knows only the colour: it cannot tell blood from red paint, or a flame from amber cloth.
 
 static var _cache: Dictionary = {}       # tuning instance id -> {step: ImageTexture3D}
@@ -17,7 +18,9 @@ const INSIDE_STEPS: int = 8              # MOOD-16: blend steps from outside (0)
 const INSIDE_KEEP: int = 2
 static var _indoor: Dictionary = {}      # tuning instance id -> {step * 100 + blend: ImageTexture3D}
 static var _jobs: Dictionary = {}        # tuning instance id -> {the same keys: [task id, result holder] of a blend under way}
-static var _kept: Array[MoodTables] = []  # the baked set, held so that it is unpacked once
+static var _kept: Array[MoodTables] = []  # the baked set, held so that it is read and unpacked once
+static var _fine: Dictionary = {}       # tuning instance id -> [day, night] of the fine indoor tables, only without a bake
+static var _indoor_rules: InsideColourTuning
 
 
 ## 0 by day, 1 in the night, smooth over dusk and dawn.
@@ -153,11 +156,20 @@ static func sample(table: PackedInt32Array, size: int, c: Color) -> Color:
 
 
 static func texture_from_table(table: PackedInt32Array, size: int) -> ImageTexture3D:
+	return _texture_from_slices(_slices_of(table, size), size)
+
+
+## The table's slices along blue, ready to upload. Touches nothing shared: warm() runs it on a worker.
+static func _slices_of(table: PackedInt32Array, size: int) -> Array[Image]:
 	var bytes: PackedByteArray = table.to_byte_array()
 	var slices: Array[Image] = []
 	var slice_bytes: int = size * size * 4
 	for z: int in range(size):
 		slices.append(Image.create_from_data(size, size, false, Image.FORMAT_RGBA8, bytes.slice(z * slice_bytes, (z + 1) * slice_bytes)))
+	return slices
+
+
+static func _texture_from_slices(slices: Array[Image], size: int) -> ImageTexture3D:
 	var tex: ImageTexture3D = ImageTexture3D.new()
 	tex.create(Image.FORMAT_RGBA8, size, size, size, false, slices)
 	return tex
@@ -167,7 +179,7 @@ static func texture_from_table(table: PackedInt32Array, size: int) -> ImageTextu
 static func day_night(t: MoodTuning) -> Array[PackedInt32Array]:
 	var id: int = t.get_instance_id()
 	if not _tables.has(id):
-		var baked: MoodTables = MoodTables.matching(t)
+		var baked: MoodTables = _baked(t)
 		var ends: Array[PackedInt32Array] = []
 		if baked != null:
 			ends = [baked.table(0), baked.table(baked.count - 1)]
@@ -187,7 +199,7 @@ static func _textures(t: MoodTuning) -> Dictionary:
 	var made: Dictionary = _cache.get_or_add(id, {})
 	if made.is_empty():
 		var steps: int = maxi(t.night_steps, 1)
-		var baked: MoodTables = MoodTables.matching(t)
+		var baked: MoodTables = _baked(t)
 		var ends: Array[PackedInt32Array] = day_night(t)
 		for k: int in range(steps + 1):
 			var table: PackedInt32Array
@@ -210,7 +222,10 @@ static func texture_step(k: int, t: MoodTuning) -> ImageTexture3D:
 	return tex
 
 
-## The table for `hour`, `inside` 0 outside to 1 indoors.
+## The table for `hour`, `inside` 0 outside to 1 indoors. The step from the last blend to the full, finer table is larger
+## than the other steps of the door. Over all colours (port of the rules, random samples) it moves a channel by up to about
+## 39 of 255 by day and 27 at night, 99 % under 18 and 12 (the other steps: up to 25 and 13). In dim warm colours, where the
+## 40 table was wrong, it moves up to about 20, the other steps under 4. Not judged in motion.
 static func texture_for(hour: float, t: MoodTuning, inside: float = 0.0) -> ImageTexture3D:
 	var k: int = step_of(hour, t)
 	var j: int = roundi(clampf(inside, 0.0, 1.0) * float(INSIDE_STEPS))
@@ -219,7 +234,7 @@ static func texture_for(hour: float, t: MoodTuning, inside: float = 0.0) -> Imag
 	var made: Dictionary = _indoor.get_or_add(t.get_instance_id(), {})
 	var key: int = k * 100 + j
 	if not made.has(key) and j == INSIDE_STEPS:
-		made[key] = texture_from_table(table_at(k, t, true), t.table_size)
+		made[key] = _full_texture(k, t)
 	if made.has(key):
 		var ready_one: ImageTexture3D = made[key]
 		return ready_one
@@ -231,19 +246,56 @@ static func step_of(hour: float, t: MoodTuning) -> int:
 	return roundi(night_weight(hour, t) * float(maxi(t.night_steps, 1)))
 
 
-## Step `k`'s table, outside or indoors.
+## The baked set that fits `t`, held from the first use on; null without one.
+static func _baked(t: MoodTuning) -> MoodTables:
+	# the file is held even when it does not fit `t`: a stale bake must not be read again at every call
+	if _kept.is_empty() and ResourceLoader.exists(MoodTables.PATH):
+		var file: MoodTables = load(MoodTables.PATH) as MoodTables
+		if file == null:
+			return null
+		file.unpack_inside()      # at loading, when the environment first asks, not at a door
+		_kept.append(file)
+	return MoodTables.matching(t)
+
+
+## Entries a side of the fully indoor tables.
+static func indoor_size() -> int:
+	if _indoor_rules == null:
+		_indoor_rules = load(InsideColourTuning.PATH) as InsideColourTuning
+	return _indoor_rules.table_size
+
+
+## Step `k`'s fully indoor table, indoor_size() entries a side. Without a fitting bake the two ends are built here, once.
+static func full_inside_table(k: int, t: MoodTuning) -> PackedInt32Array:
+	var baked: MoodTables = _baked(t)
+	if baked != null and baked.has_inside():
+		return baked.fine_inside_table(k)
+	var id: int = t.get_instance_id()
+	if not _fine.has(id):
+		push_warning("MoodGrade: no baked indoor tables fit, building them now (run bake_mood_tables)")
+		var n: int = indoor_size()      # also loads the rules
+		_fine[id] = build_inside_tables(t, _indoor_rules, n)
+		_held.append(t)
+	var ends: Array[PackedInt32Array] = _fine[id]
+	return blend_table(ends[0], ends[1], k * 256 / maxi(t.night_steps, 1))
+
+
+static func _full_texture(k: int, t: MoodTuning) -> ImageTexture3D:
+	return texture_from_table(full_inside_table(k, t), indoor_size())
+
+
+## Step `k`'s table of t.table_size, outside or indoors (indoors: what the door's blends are made of).
 static func table_at(k: int, t: MoodTuning, inside: bool) -> PackedInt32Array:
-	var baked: MoodTables = MoodTables.matching(t)
+	var baked: MoodTables = _baked(t)
 	if baked != null and (not inside or baked.has_inside()):
-		if not _kept.has(baked):
-			_kept.append(baked)
 		return baked.inside_table(k) if inside else baked.table(k)
 	var ends: Array[PackedInt32Array] = inside_day_night(t) if inside else day_night(t)
 	return blend_table(ends[0], ends[1], k * 256 / maxi(t.night_steps, 1))
 
 
-## Readies, off the main thread, the blends for the hour shown and its neighbours, so no door costs a frame. One
-## texture at most is made per call.
+## Readies, off the main thread, the indoor textures for the hour shown and its neighbours, so no door, dusk or dawn costs a
+## frame: a worker makes the blend or unpacks the fine table into its slices, the main thread only uploads. One texture at
+## most is made per call. Without a fitting bake the fine table is made here (texture_for's way).
 static func warm(hour: float, t: MoodTuning) -> void:
 	var made: Dictionary = _indoor.get_or_add(t.get_instance_id(), {})
 	var jobs: Dictionary = _jobs.get_or_add(t.get_instance_id(), {})
@@ -257,15 +309,27 @@ static func warm(hour: float, t: MoodTuning) -> void:
 		if WorkerThreadPool.is_task_completed(task):
 			WorkerThreadPool.wait_for_task_completion(task)
 			var holder: Array = job[1]
-			var blended: PackedInt32Array = holder[0]
-			made[key] = texture_from_table(blended, t.table_size)
 			jobs.erase(key)
+			if made.has(key):
+				return           # texture_for() could not wait and made it
+			if key % 100 == INSIDE_STEPS:
+				var slices: Array[Image] = holder[0]
+				made[key] = _texture_from_slices(slices, slices.size())
+			else:
+				var blended: PackedInt32Array = holder[0]
+				made[key] = texture_from_table(blended, t.table_size)
 			return
 	if not jobs.is_empty():
 		return
 	for k: int in [now, mini(now + 1, t.night_steps), maxi(now - 1, 0)]:
 		if not made.has(k * 100 + INSIDE_STEPS):
-			made[k * 100 + INSIDE_STEPS] = texture_from_table(table_at(k, t, true), t.table_size)
+			var baked: MoodTables = _baked(t)
+			if baked == null or not baked.has_inside():
+				made[k * 100 + INSIDE_STEPS] = _full_texture(k, t)
+				return
+			var holder: Array = [null]
+			var task: int = WorkerThreadPool.add_task(func() -> void: holder[0] = _slices_of(baked.fine_inside_table(k), baked.fine_size))
+			jobs[k * 100 + INSIDE_STEPS] = [task, holder]
 			return
 		for j: int in range(1, INSIDE_STEPS):
 			var key: int = k * 100 + j
@@ -298,23 +362,22 @@ static func jobs_under_way() -> int:
 	return n
 
 
-## The two indoor end tables, day and night.
+## The two indoor end tables of t.table_size, day and night.
 static func inside_day_night(t: MoodTuning) -> Array[PackedInt32Array]:
 	var id: int = -t.get_instance_id()
 	if not _tables.has(id):
-		var baked: MoodTables = MoodTables.matching(t)
+		var baked: MoodTables = _baked(t)
 		var ends: Array[PackedInt32Array] = []
 		if baked != null and baked.has_inside():
 			ends = [baked.inside_table(0), baked.inside_table(baked.count - 1)]
 		else:
-			ends = build_inside_tables(t, load(InsideColourTuning.PATH) as InsideColourTuning)
+			ends = build_inside_tables(t, load(InsideColourTuning.PATH) as InsideColourTuning, t.table_size)
 		_tables[id] = ends
 	var found: Array[PackedInt32Array] = _tables[id]
 	return found
 
 
-static func build_inside_tables(t: MoodTuning, it: InsideColourTuning) -> Array[PackedInt32Array]:
-	var n: int = t.table_size
+static func build_inside_tables(t: MoodTuning, it: InsideColourTuning, n: int) -> Array[PackedInt32Array]:
 	var day: PackedInt32Array = PackedInt32Array()
 	var night: PackedInt32Array = PackedInt32Array()
 	day.resize(n * n * n)
