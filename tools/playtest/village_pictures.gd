@@ -17,7 +17,7 @@ const DOOR_WAIT_TICKS: int = 5400
 
 ## name, hour, `at` (place id) + `eye` offset [x, z], `to` (place id) + `look` offset [x, y, z], `lead` game seconds.
 const SHOTS: Array[Dictionary] = [
-	{"name": "0600_well", "hour": 6.0, "at": &"plc_well", "eye": [4.5, 4.5], "to": &"plc_well", "look": [0.0, 1.0, -1.0]},
+	{"name": "0700_well", "hour": 7.1, "at": &"plc_well", "eye": [4.5, 4.5], "to": &"plc_well", "look": [0.0, 1.0, -1.0]},
 	{"name": "0830_square", "hour": 8.5, "at": &"plc_well", "eye": [11.0, 6.0], "to": &"plc_well", "look": [-3.0, 1.1, -2.0]},
 	{"name": "0930_market", "hour": 9.5, "at": &"plc_well", "eye": [0.5, 3.0], "to": &"plc_market_1", "look": [4.0, 1.1, 1.0]},
 	{"name": "1215_inn", "hour": 12.6, "at": &"plc_inn_common", "eye": [-2.3, 1.9], "to": &"plc_inn_common", "look": [1.0, 0.9, -0.3]},
