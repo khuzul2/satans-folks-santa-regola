@@ -16,6 +16,15 @@ static var reduced_gore: bool = false:
 			return
 		reduced_gore = value
 		ExactWounds.gore_changed()                  # exact cuts: faces and wounds already there change too
+## How bloody the fights are (game-design.md 12): `Settings.gore_level` is saved and sets it. Looks only: damage, what a blow
+## may sever, the dice and every other rule are the same at each level. Reduced gore, when on, goes before it.
+enum Gore { NORMAL, HIGH, EXTREME }
+static var gore_level: Gore = Gore.NORMAL:
+	set(value):
+		if value == gore_level:
+			return
+		gore_level = value
+		ExactWounds.gore_changed()
 static var _live: Array[SeveredLimb] = []
 static var _tuning: DismemberTuning = null
 
