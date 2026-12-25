@@ -20,11 +20,13 @@ const CATCH_UP_PER_M: float = 0.25          # extra speed for every metre behind
 const CARROT_M: float = 0.7
 const AT_M: float = 0.35
 const DOOR_PAST_M: float = 1.5              # how far past the door plane one stands before it is shut
+const IN_M: float = 0.25
 const DOOR_CLEAR_M: float = 1.75            # out of the reach of the swinging leaf, from the hinge
 const DOOR_PATIENCE_S: float = 20.0
 const JUST_LEFT_M: float = 5.0
 const SPOT_R_MIN: float = 0.75
 const SPOT_R_MAX: float = 1.6
+const DOOR_LEAD_S: float = 4.0              # somebody indoors gets up this long before the hour, so as to be on the way at it
 const JUMP_HOURS: float = 0.1               # the clock moved more than this in one tick: set, not passed
 const MOURNERS: int = 9
 const SPEED_SPREAD: float = 0.06
@@ -102,6 +104,7 @@ var _people: Array[Person] = []
 var _by_id: Dictionary[StringName, Person] = {}
 var _doors: Dictionary[StringName, Door] = {}
 var _door_users: Dictionary[StringName, int] = {}
+var _doors_sought: bool = false
 var _making: Person = null
 var _last_hours: float = -1.0
 var _resync: bool = true
@@ -137,6 +140,7 @@ func _ready() -> void:
 	Bus.actor_died.connect(_on_actor_died)
 	_load_places()
 	_load_roster()
+	_prewarm()
 
 
 # --- the interface (M3-05) -----------------------------------------------------------------------------------------
@@ -199,8 +203,15 @@ func home_of(id: StringName) -> PlaceDef:
 	return _places.get(p.home) if p != null else null
 
 
-func door_of(id: StringName) -> Door:
-	return _doors.get(id)
+## The door with this `door_id`, or null.
+func door_of(door_id: StringName) -> Door:
+	return _doors.get(door_id)
+
+
+## True while this person is going in or out of a house.
+func at_door(id: StringName) -> bool:
+	var p: Person = _person(id)
+	return p != null and p.phase != Phase.OUT
 
 
 # --- loading ---------------------------------------------------------------------------------------------------------
@@ -275,13 +286,42 @@ func _body_of_def(def: ActorDef) -> int:
 	return absi(String(def.id).hash()) % YardFights.VILLAGER_BODIES.size()
 
 
+## The doors of the valley, looked for once: the places' scenes stay loaded as long as the valley.
 func _find_doors() -> void:
+	_doors_sought = true
 	_doors.clear()
 	var root: Node = get_parent()
 	for n: Node in root.find_children("*", "AnimatableBody3D", true, false):
 		var door: Door = n as Door
 		if door != null:
 			_doors[door.door_id] = door
+
+
+## What the first body of each kind costs (its clips are made then: some 40 ms) is paid while the valley loads.
+func _prewarm() -> void:
+	for watch: bool in [false, true]:
+		for p: Person in _people:
+			if p.watch == watch and not p.dead:
+				var a: CombatActor = _new_body(p)
+				a.finish_build()
+				remove_child(a)
+				a.queue_free()
+				break
+
+
+## A body for this person, out of the world until `wake`.
+func _new_body(p: Person) -> CombatActor:
+	var a: CombatActor = p.def.scene.instantiate() as CombatActor
+	a.fixed_id = p.id
+	a.civil = true
+	a.actor_def = p.def
+	a.archetype = p.arch
+	a.variant = 0
+	a.dormant = true
+	a.visible = false
+	a.process_mode = Node.PROCESS_MODE_DISABLED
+	add_child(a)
+	return a
 
 
 # --- the tick ----------------------------------------------------------------------------------------------------------
@@ -291,7 +331,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var t0: int = Time.get_ticks_usec()
 	_tick_n += 1
-	if _doors.is_empty() or _tick_n % 600 == 0:
+	if not _doors_sought:
 		_find_doors()
 	var hours: float = Clock.absolute_hours()
 	if _last_hours < 0.0 or hours < _last_hours - 0.001 or hours - _last_hours > JUMP_HOURS:
@@ -320,6 +360,11 @@ func _read_rule(p: Person, now_s: float) -> void:
 		p.slot.activity = ScheduleRules.ACTIVITY_STAY_HOME
 	else:
 		p.slot = ScheduleRules.slot_at(p.day, now_s, Clock.tuning.cycle_real_s)
+		if _standing_indoors(p):
+			var soon: PlaceSlot = ScheduleRules.slot_at(p.day, now_s + DOOR_LEAD_S, Clock.tuning.cycle_real_s)
+			if soon.from_place != soon.to_place:
+				soon.progress = 0.0
+				p.slot = soon
 	var walking: bool = p.slot.from_place != p.slot.to_place
 	var key: StringName = StringName("%s>%s" % [p.slot.from_place, p.slot.to_place])
 	if walking:
@@ -419,6 +464,8 @@ func _drive(p: Person, delta: float, index: int) -> void:
 	_lantern(p)
 	if not p.placed:
 		_snap(p)
+		if p.body == null:
+			return
 	match p.phase:
 		Phase.OUT:
 			_route(p, delta)
@@ -444,27 +491,23 @@ func _maybe_make(p: Person) -> void:
 		return                                  # never appears in view; behind a shut door it may
 	if _bodies() >= BODY_LIMIT:
 		return
-	var a: CombatActor = p.def.scene.instantiate() as CombatActor
-	a.fixed_id = p.id
-	a.civil = true
-	a.actor_def = p.def
-	a.archetype = p.arch
-	a.variant = 0
+	var a: CombatActor = _new_body(p)
 	var brain: VillagerBrain = VillagerBrain.new()
 	a.brain_maker = func() -> Brain: return brain
-	a.dormant = true
-	a.visible = false
-	a.process_mode = Node.PROCESS_MODE_DISABLED
-	add_child(a)
 	p.body = a
 	p.brain = brain
 	p.phase = Phase.OUT
 	_making = p
 
 
-## One part of the body in hand a tick; then it comes into the world.
+## One part of the body in hand a tick, so that no frame is long; then it comes into the world. After a jump of the clock or a load
+## (behind a fade) a whole body a tick, so that the village is there when it lifts.
 func _build_step() -> void:
-	if _making == null or _making.body.build_step():
+	if _making == null:
+		return
+	if not _making.placed:
+		_making.body.finish_build()
+	elif _making.body.build_step():
 		return
 	var p: Person = _making
 	_making = null
@@ -712,16 +755,20 @@ func _door_phase(p: Person, delta: float) -> void:
 				_leave_door(p, door)
 		Phase.ENTER_OPEN:
 			brain.goal = Vector3.INF
+			if door != null and door.is_blocked():
+				brain.goal = a.global_position + _flat_dir(p.inside, a.global_position) * 0.5      # out of the leaf's way
 			_face_to(brain, a, p.inside)
 			_open(door, a)
 			if door == null or door.state() == Enums.DoorState.BROKEN or (door.is_open() and door.is_settled()) or hopeless:
 				_begin(p, Phase.ENTER_STEP)
 		Phase.ENTER_STEP:
 			brain.goal = p.inside
-			if _flat(a.global_position, p.inside) < AT_M or hopeless:
+			if _flat(a.global_position, p.inside) < IN_M or hopeless:
 				_begin(p, Phase.ENTER_SHUT)
 		Phase.ENTER_SHUT:
 			brain.goal = Vector3.INF
+			if door != null and door.is_blocked():
+				brain.goal = a.global_position + _flat_dir(door.global_position, a.global_position) * 0.5
 			if door != null and _door_users.get(p.door, 0) <= 1:
 				_shut(door)
 			var shut: bool = door == null or door.state() == Enums.DoorState.BROKEN or _door_users.get(p.door, 0) > 1 \
@@ -746,11 +793,19 @@ func _face_to(brain: VillagerBrain, a: CombatActor, point: Vector3) -> void:
 	brain.face_yaw = atan2(-d.x, -d.z)
 
 
+## Level, from `from` away through `to`.
+func _flat_dir(from: Vector3, to: Vector3) -> Vector3:
+	var d: Vector3 = to - from
+	d.y = 0.0
+	return d.normalized()
+
+
 func _flat(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
-## A shut door across the way (the inn's): open it, wait, go through, shut it behind.
+## A shut door across the way (the inn's): open it, wait, go through, shut it behind. A locked house is nobody's way: the baked routes
+## never lead through one.
 func _gate(p: Person) -> void:
 	var a: CombatActor = p.body
 	if p.gate != &"":
@@ -770,7 +825,7 @@ func _gate(p: Person) -> void:
 		var door: Door = _doors[id]
 		if absf(door.global_position.x - from.x) > 3.0 or absf(door.global_position.z - from.y) > 3.0 or absf(door.global_position.y - a.global_position.y) > 1.5:
 			continue
-		if door.state() != Enums.DoorState.CLOSED and door.state() != Enums.DoorState.LOCKED:
+		if door.locked or (door.state() != Enums.DoorState.CLOSED and door.state() != Enums.DoorState.LOCKED):
 			continue
 		var tip: Vector3 = door.global_transform * Vector3(_width(door), 0.0, 0.0)
 		var hit: Variant = Geometry2D.segment_intersects_segment(from, from + ahead + ahead.normalized() * a.capsule_radius,
