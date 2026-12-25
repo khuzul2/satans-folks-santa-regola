@@ -31,11 +31,85 @@ func tick(delta: float) -> void:
 	falter_left_s = maxf(falter_left_s - delta, 0.0)
 	if hold_back_m > 0.0 and state != S.IDLE and _dist() <= hold_engage_m:
 		hold_back_m = 0.0
+	if manner != null and state != S.DEAD:
+		_tick_manner(delta)
 	super.tick(delta)
 
 
+# --- manners ----------------------------------------------------------------------------------------------------
+
+const PUNISH_FROM: Array[int] = [S.APPROACH, S.CIRCLE, S.BLOCK]
+const SHY_GAP_S: float = 2.5
+const SHY_BACK_S: float = 0.7
+
+var _eager: bool = true
+var _eager_left_s: float = 0.0
+var _player_recovering: bool = false
+var _shy_left_s: float = 0.0
+var _backing_s: float = 1.0
+
+
+func _tick_manner(delta: float) -> void:
+	_eager_left_s -= delta
+	_shy_left_s -= delta
+	if _eager_left_s <= 0.0:
+		_eager_left_s = arch.token_retry_s
+		_eager = manner.eagerness >= 1.0 or _rng.randf() < lerpf(1.0, manner.eagerness, Difficulty.now().manners_boldness)
+	var p: Player = _target() as Player
+	var recovering: bool = p != null and p.combat != null and p.combat.phase == PlayerCombat.Phase.RECOVER
+	if recovering and not _player_recovering:
+		_try_punish()
+	_player_recovering = recovering
+	if manner.waver and state == S.CIRCLE and _shy_left_s <= 0.0 and _dist() < manner.shy_m and _off_the_players_eye_deg() < manner.watched_deg:
+		_shy_left_s = SHY_GAP_S
+		_backing_s = SHY_BACK_S
+		_enter(S.RETREAT)
+
+
+## The player has just swung and is open: a duellist answers at once.
+func _try_punish() -> void:
+	if manner.punish_chance <= 0.0 or hold_back_m > 0.0 or falter_left_s > 0.0 or actor.disarmed or not PUNISH_FROM.has(int(state)):
+		return
+	var blow: AttackDef = _quickest_attack()
+	if blow == null or _dist() > actor.engage_range_m(blow) + manner.punish_extra_m or not _bold(manner.punish_chance):
+		return
+	if not has_token:
+		if not _coordinator.request(actor, _token_kind()):
+			return
+		has_token = true
+	punishes += 1
+	cooldown_s = 0.0
+	attack = blow
+	_rushing = _dist() > actor.engage_range_m(blow)      # too far to reach: it steps in as it raises the blow
+	_enter(S.WINDUP)
+
+
+func _quickest_attack() -> AttackDef:
+	var best: AttackDef = null
+	for a: AttackDef in arch.attacks:
+		if a.kind == Enums.MoveKind.LIGHT and (best == null or a.windup_s < best.windup_s):
+			best = a
+	return best
+
+
+## How far off the player's line of sight this body stands, in degrees.
+func _off_the_players_eye_deg() -> float:
+	var t: Node3D = _target()
+	if t == null:
+		return 180.0
+	var to: Vector3 = actor.global_position - t.global_position
+	to.y = 0.0
+	var fwd: Vector3 = -t.global_transform.basis.z
+	fwd.y = 0.0
+	return rad_to_deg(fwd.angle_to(to))
+
+
 func _try_token() -> bool:
-	return false if hold_back_m > 0.0 or falter_left_s > 0.0 else super._try_token()
+	if hold_back_m > 0.0 or falter_left_s > 0.0:
+		return false
+	if manner != null and not _eager and not (manner.waver and _off_the_players_eye_deg() > manner.away_deg):
+		return false
+	return super._try_token()
 
 
 func _cooldown_mult() -> float:
@@ -169,11 +243,18 @@ func _enter(next: S) -> void:
 
 
 func _combo_chance() -> float:
-	return arch.combo_chance + Difficulty.now().combo_add
+	return arch.combo_chance + Difficulty.now().combo_add + (manner.combo_add if manner != null else 0.0)
 
 
 func _after_recover() -> void:
 	var t: Node3D = _target()
+	if manner != null and _bold(manner.leave_chance):
+		_combo_done = false
+		_backing_s = manner.step_back_s
+		_release_token()
+		cooldown_s = (arch.attack_cooldown_s + _rng.randf() * arch.cooldown_jitter_s) * _cooldown_mult()
+		_enter(S.RETREAT)
+		return
 	var chance: float = _combo_chance()
 	if t != null and not _combo_done and chance > 0.0 and attack != null and not actor.disarmed \
 			and _dist() <= attack.max_range + 0.4 and _rng.randf() < chance:
@@ -185,3 +266,18 @@ func _after_recover() -> void:
 			return
 	_combo_done = false
 	super._after_recover()
+
+
+## Back out of reach, the face to the player all the way.
+func _tick_retreat(delta: float) -> void:
+	var t: Node3D = _target()
+	if t == null:
+		_enter(S.IDLE)
+		return
+	var away: Vector3 = actor.global_position - t.global_position
+	away.y = 0.0
+	actor.wish(actor.steer_clear(away), arch.run_speed * 0.8)
+	actor.turn_toward(t.global_position, delta)
+	actor.play_locomotion()
+	if state_time >= _backing_s or _dist() > _ring_radius() + 1.0:
+		_enter(S.CIRCLE)

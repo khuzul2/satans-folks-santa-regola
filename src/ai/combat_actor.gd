@@ -21,7 +21,7 @@ const DETECTION_PATH: String = "res://content/rules/detection.tres"
 const PAIN_COOLDOWN_S: float = 0.7
 const CORPSE_LIMIT: int = 8
 const MIN_FLINCH_DAMAGE: float = 1.0
-const LOCOMOTION_LOGICAL: Array[StringName] = [&"idle", &"walk", &"run", &"flee", &"block", &"cower", &"kneel"]    # long crossfades into these (fade_locomotion_s)
+const LOCOMOTION_LOGICAL: Array[StringName] = [&"idle", &"walk", &"run", &"flee", &"block", &"cower", &"kneel", &"strafe_l", &"strafe_r", &"walk_back"]    # long crossfades into these (fade_locomotion_s)
 const REACTION_LOGICAL: Array[StringName] = [&"stagger", &"stagger_head", &"knockdown"]    # the poise breaks (fade_poise_break_s)
 const KILLER_FIRE: StringName = &"fire"
 const RISE_DEPTH_M: float = 1.5            # a body coming up out of the ground starts this far under it
@@ -68,6 +68,8 @@ var skeleton: Skeleton3D
 var zones: Array[HitZone] = []
 var animator: ActorAnimator
 var brain: Brain
+var manner: FightManner            # the way of fighting this body was dealt (FightRing), or null
+var pair_key: int = 0              # bodies of one number come side by side
 var perception: Perception
 var rules: CombatTuning
 var detection: DetectionTuning
@@ -221,6 +223,7 @@ func _join() -> void:
 	add_to_group(GroupNames.HOSTILE)
 	add_to_group(&"combat_actor")
 	perception = Perception.new(self, detection, archetype.perception_beast, archetype.sight_cone_deg, archetype.eye_height)
+	manner = FightRing.of(self).deal(self)
 	brain = _make_brain()
 	brain.setup(self)
 	Bus.actor_died.connect(_on_actor_died)
@@ -1085,9 +1088,44 @@ func play(logical: StringName, time_scale: float = 1.0, restart: bool = false) -
 	animator.play(clip, time_scale, restart)
 
 
-## Idle, walk or run by the speed the body actually has.
+const SIDE_FROM_DEG: float = 55.0       # moving this far off the way it faces, it steps sideways...
+const SIDE_TO_DEG: float = 45.0         # ...until it is within this again
+const BACK_FROM_DEG: float = 135.0      # ...and beyond this it walks backwards
+const BACK_TO_DEG: float = 125.0
+const GAIT_RATE_MIN: float = 0.75
+const GAIT_RATE_MAX: float = 1.3
+
+var _gait: StringName = &""             # the side or back step in use, or "" (forward)
+
+
+## "strafe_l", "strafe_r", "walk_back" or "" for `off_deg`, the angle of the movement off the facing (positive: to the actor's own right),
+## with `now` the one in use: each holds a little beyond where it began, so that it does not flicker.
+static func gait_for(off_deg: float, now: StringName) -> StringName:
+	var a: float = absf(off_deg)
+	if a > (BACK_TO_DEG if now == &"walk_back" else BACK_FROM_DEG):
+		return &"walk_back"
+	if a > (SIDE_TO_DEG if now != &"" else SIDE_FROM_DEG):
+		return &"strafe_r" if off_deg > 0.0 else &"strafe_l"
+	return &""
+
+
+## m/s of the logical step `gait` at playback rate 1; 0 when the body has no clip for it.
+func _gait_speed(gait: StringName) -> float:
+	if gait == &"" or not archetype.clips.has(gait):
+		return 0.0
+	return archetype.gait_speeds.get(gait, archetype.gait_speeds.get(archetype.clips[gait], 0.0))
+
+
+## Idle, walk or run by the speed the body actually has; a side or back step when it moves so against the way it faces.
 func play_locomotion() -> void:
 	var s: float = horizontal_speed()
+	if s >= 0.25:
+		var local: Vector3 = global_transform.basis.inverse() * Vector3(velocity.x, 0.0, velocity.z)
+		_gait = gait_for(rad_to_deg(atan2(local.x, -local.z)), _gait)
+		var at_rate_1: float = _gait_speed(_gait)
+		if at_rate_1 > 0.0:
+			play(_gait, clampf(s / at_rate_1, GAIT_RATE_MIN, GAIT_RATE_MAX))
+			return
 	if s < 0.25:
 		play(&"idle")
 	elif s < (archetype.walk_speed + archetype.run_speed) * 0.55:

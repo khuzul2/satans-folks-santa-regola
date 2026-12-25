@@ -4,6 +4,12 @@
 [ext_resource type="Script" path="res://src/ai/attack_def.gd" id="atk"]
 [ext_resource type="Resource" path="res://content/actors/grips/grip_torch_l.tres" id="grip"]
 [ext_resource type="Resource" path="res://content/actors/grips/grip_club_brigand_r.tres" id="club"]
+[ext_resource type="Script" path="res://src/ai/fight_manner.gd" id="fm"]
+[ext_resource type="Resource" path="res://content/actors/manners/bruiser.tres" id="m_bruiser"]
+[ext_resource type="Resource" path="res://content/actors/manners/stalker.tres" id="m_stalker"]
+[ext_resource type="Resource" path="res://content/actors/manners/duellist.tres" id="m_duellist"]
+[ext_resource type="Resource" path="res://content/actors/manners/rusher.tres" id="m_rusher"]
+[ext_resource type="Resource" path="res://content/actors/manners/feinter.tres" id="m_feinter"]
 
 [sub_resource type="Resource" id="Atk0"]
 script = ExtResource("atk")
@@ -62,12 +68,49 @@ melee_token = true
 hit_cue = &"hit_flesh_blunt"
 start_cue = &"swing_club_heavy"
 
+[sub_resource type="Resource" id="Atk3"]
+script = ExtResource("atk")
+id = &"jab"
+clip = &"Brigand_Thrust"
+weapon_move = &"mv_club_light_1"
+kind = 0
+windup_s = 0.6
+recover_floor_s = 0.5
+clip_hit_start_s = 0.39
+clip_hit_end_s = 0.56
+min_range = 0.9
+max_range = 1.8
+reach_m = 1.8
+arc_deg = 50
+weight = 2.0
+start_cue = &"swing_club_light"
+hit_cue = &"hit_flesh_blunt"
+
+[sub_resource type="Resource" id="Atk5"]
+script = ExtResource("atk")
+id = &"bash"
+clip = &"Brigand_Bash"
+weapon_move = &"mv_club_light_1"
+kind = 0
+windup_s = 0.55
+recover_floor_s = 0.5
+clip_hit_start_s = 0.37
+clip_hit_end_s = 0.56
+min_range = 0.0
+max_range = 1.3
+reach_m = 1.3
+arc_deg = 80
+weight = 1.0
+start_cue = &"swing_club_light"
+hit_cue = &"hit_flesh_blunt"
+
 [resource]
 script = ExtResource("arch")
 id = &"arch_brigand"
+manners = Array[ExtResource("fm")]([ExtResource("m_bruiser"), ExtResource("m_stalker"), ExtResource("m_duellist"), ExtResource("m_rusher"), ExtResource("m_feinter")])
 brain = 5
 clips = Dictionary[StringName, StringName]({&"idle": &"Brigand_Idle", &"walk": &"Brigand_Walk_Rec", &"run": &"Brigand_Run_Rec", &"stagger": &"Brigand_Hit", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"cower": &"Cower", &"block": &"Brigand_Block", &"flinch": &"Brigand_Hit", &"death": &"Brigand_Death"})
-attacks = Array[ExtResource("atk")]([SubResource("Atk0"), SubResource("Atk1")])
+attacks = Array[ExtResource("atk")]([SubResource("Atk0"), SubResource("Atk1"), SubResource("Atk3"), SubResource("Atk5")])
 unarmed_attack = SubResource("Atk2")
 walk_speed = 1.4
 run_speed = 3.5

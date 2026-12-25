@@ -2,6 +2,10 @@
 
 [ext_resource type="Script" path="res://src/ai/archetype_def.gd" id="arch"]
 [ext_resource type="Script" path="res://src/ai/attack_def.gd" id="atk"]
+[ext_resource type="Script" path="res://src/ai/fight_manner.gd" id="fm"]
+[ext_resource type="Resource" path="res://content/actors/manners/bruiser.tres" id="m_bruiser"]
+[ext_resource type="Resource" path="res://content/actors/manners/stalker.tres" id="m_stalker"]
+[ext_resource type="Resource" path="res://content/actors/manners/rusher.tres" id="m_rusher"]
 
 [sub_resource type="Resource" id="Atk0"]
 script = ExtResource("atk")
@@ -46,6 +50,7 @@ hit_cue = &"hit_flesh_blunt"
 [resource]
 script = ExtResource("arch")
 id = &"arch_penitent"
+manners = Array[ExtResource("fm")]([ExtResource("m_bruiser"), ExtResource("m_stalker"), ExtResource("m_rusher")])
 brain = 7
 clips = Dictionary[StringName, StringName]({&"idle": &"Penitent_Idle", &"walk": &"Penitent_Walk_Rec", &"run": &"Penitent_Run_Rec", &"stagger": &"Penitent_Hit", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"cower": &"Cower", &"flinch": &"Penitent_Hit", &"death": &"Penitent_Death", &"flee": &"Jog_Fwd", &"flail": &"TreeChopping", &"kneel": &"Kneel_Pray", &"block": &"Guard_Block"})
 attacks = Array[ExtResource("atk")]([SubResource("Atk0"), SubResource("Atk1")])

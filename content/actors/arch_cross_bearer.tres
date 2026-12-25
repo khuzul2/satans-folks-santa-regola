@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://src/ai/archetype_def.gd" id="arch"]
 [ext_resource type="Script" path="res://src/ai/attack_def.gd" id="atk"]
+[ext_resource type="Script" path="res://src/ai/fight_manner.gd" id="fm"]
+[ext_resource type="Resource" path="res://content/actors/manners/bruiser.tres" id="m_bruiser"]
 
 [sub_resource type="Resource" id="Atk0"]
 script = ExtResource("atk")
@@ -43,12 +45,33 @@ weight = 1.0
 start_cue = &"swing_club_heavy"
 hit_cue = &"hit_flesh_blunt"
 
+[sub_resource type="Resource" id="Atk2"]
+script = ExtResource("atk")
+id = &"cross_thrust"
+clip = &"Cross_Attack"
+kind = 0
+windup_s = 0.9
+recover_floor_s = 0.5
+clip_hit_start_s = 0.64
+clip_hit_end_s = 0.95
+min_range = 0.8
+max_range = 1.9
+reach_m = 1.9
+arc_deg = 70
+damage = 16.0
+stagger = 50.0
+severity = 1
+weight = 2.0
+start_cue = &"swing_club_light"
+hit_cue = &"hit_flesh_blunt"
+
 [resource]
 script = ExtResource("arch")
 id = &"arch_cross_bearer"
+manners = Array[ExtResource("fm")]([ExtResource("m_bruiser")])
 brain = 7
 clips = Dictionary[StringName, StringName]({&"idle": &"Cross_Idle", &"walk": &"Cross_Walk_Rec", &"run": &"Cross_Run_Rec", &"stagger": &"Cross_Hit", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"cower": &"Cower", &"flinch": &"Cross_Hit", &"death": &"Cross_Death", &"flee": &"Jog_Fwd", &"flail": &"TreeChopping", &"kneel": &"Kneel_Pray", &"block": &"Guard_Block"})
-attacks = Array[ExtResource("atk")]([SubResource("Atk0"), SubResource("Atk1")])
+attacks = Array[ExtResource("atk")]([SubResource("Atk0"), SubResource("Atk1"), SubResource("Atk2")])
 walk_speed = 1.2
 run_speed = 2.9
 flee_speed = 4.0

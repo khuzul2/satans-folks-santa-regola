@@ -52,6 +52,7 @@ static func of(node: Node) -> AttackCoordinator:
 	var c: AttackCoordinator = AttackCoordinator.new()
 	c.name = "AttackCoordinator"
 	c.use_difficulty = true
+	c.process_physics_priority = -10       # before the bodies, whenever it was made
 	tree.root.add_child(c)
 	return c
 

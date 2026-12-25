@@ -64,6 +64,7 @@ start_cue = &"swing_club_light"
 [resource]
 script = ExtResource("arch")
 id = &"arch_elite_revived"
+blow_keep_m = 1.3
 brain = 1
 clips = Dictionary[StringName, StringName]({&"rise": &"Rise_From_Grave", &"idle": &"Revived_Idle", &"walk": &"Revived_Elite_Walk_Rec", &"run": &"Revived_Elite_Run_Rec", &"stagger": &"Revived_Hit", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"cower": &"Cower", &"block": &"Sword_Block", &"flinch": &"Revived_Hit", &"death": &"Revived_Death"})
 attacks = Array[ExtResource("atk")]([SubResource("Atk0"), SubResource("Atk1")])

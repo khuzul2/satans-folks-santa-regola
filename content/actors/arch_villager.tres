@@ -4,6 +4,11 @@
 [ext_resource type="Script" path="res://src/ai/attack_def.gd" id="atk"]
 [ext_resource type="PackedScene" path="res://assets/forged/characters/en_villager/en_villager.glb" id="m0"]
 [ext_resource type="PackedScene" path="res://assets/forged/characters/en_villager_f/en_villager_f.glb" id="m1"]
+[ext_resource type="Script" path="res://src/ai/fight_manner.gd" id="fm"]
+[ext_resource type="Resource" path="res://content/actors/manners/bruiser.tres" id="m_bruiser"]
+[ext_resource type="Resource" path="res://content/actors/manners/rusher.tres" id="m_rusher"]
+[ext_resource type="Resource" path="res://content/actors/manners/feinter.tres" id="m_feinter"]
+[ext_resource type="Resource" path="res://content/actors/manners/waverer.tres" id="m_waverer"]
 
 [sub_resource type="Resource" id="Atk0"]
 script = ExtResource("atk")
@@ -44,13 +49,52 @@ melee_token = true
 hit_cue = &"hit_flesh_blunt"
 start_cue = &"swing_knife_light"
 
+[sub_resource type="Resource" id="Atk2"]
+script = ExtResource("atk")
+id = &"sweep"
+clip = &"Sword_Attack"
+weapon_move = &"mv_pitchfork_light_1"
+kind = 1
+windup_s = 0.8
+recover_floor_s = 0.7
+clip_hit_start_s = 0.33
+clip_hit_end_s = 0.6
+min_range = 0.6
+max_range = 1.8
+reach_m = 2.0
+arc_deg = 120
+weight = 0.6
+start_cue = &"swing_pole_light"
+hit_cue = &"hit_flesh_blade"
+
+[sub_resource type="Resource" id="Atk3"]
+script = ExtResource("atk")
+id = &"shove"
+clip = &"Melee_Hook"
+kind = 0
+windup_s = 0.55
+recover_floor_s = 0.5
+clip_hit_start_s = 0.19
+clip_hit_end_s = 0.34
+min_range = 0.0
+max_range = 1.2
+reach_m = 1.1
+arc_deg = 90
+damage = 4.0
+stagger = 35.0
+severity = 1
+weight = 0.7
+start_cue = &"swing_knife_light"
+hit_cue = &"hit_flesh_blunt"
+
 [resource]
 script = ExtResource("arch")
 id = &"arch_villager"
+manners = Array[ExtResource("fm")]([ExtResource("m_bruiser"), ExtResource("m_rusher"), ExtResource("m_feinter"), ExtResource("m_waverer")])
 brain = 1
 models = Array[PackedScene]([ExtResource("m0"), ExtResource("m1")])
 clips = Dictionary[StringName, StringName]({&"idle": &"Idle", &"walk": &"Villager_Walk_Rec", &"run": &"Villager_Run_Rec", &"stagger": &"Hit_Chest", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"cower": &"Cower", &"block": &"Guard_Block", &"flinch": &"Hit_Chest", &"death": &"Death01", &"flee": &"Jog_Fwd"})
-attacks = Array[ExtResource("atk")]([SubResource("Atk0")])
+attacks = Array[ExtResource("atk")]([SubResource("Atk0"), SubResource("Atk2"), SubResource("Atk3")])
 unarmed_attack = SubResource("Atk1")
 clip_library = "res://assets/forged/characters/clips/villager_clips.res"
 walk_speed = 1.3

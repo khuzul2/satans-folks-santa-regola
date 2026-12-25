@@ -9,6 +9,7 @@ var _flank_sign: float = 1.0
 var _flank_deg: float = 120.0
 var _lurch_roll_left_s: float = 1.0
 var _lurch_left_s: float = 0.0
+var _hang_left_s: float = 0.0        # a manner's hanging back before the first rush
 
 
 func setup(a: CombatActor) -> void:
@@ -16,6 +17,20 @@ func setup(a: CombatActor) -> void:
 	_flank_sign = 1.0 if _rng.randf() < 0.5 else -1.0
 	_flank_deg = lerpf(arch.flank_min_deg, arch.flank_max_deg, _rng.randf())
 	_lurch_roll_left_s = arch.lurch_every_s * _rng.randf()
+	if manner != null:
+		if manner.flank_deg > 0.0:
+			_flank_deg = manner.flank_deg
+		_hang_left_s = manner.hang_s * Difficulty.now().manners_boldness
+
+
+func tick(delta: float) -> void:
+	if state == S.CIRCLE or state == S.APPROACH:
+		_hang_left_s = maxf(_hang_left_s - delta, 0.0)
+	super.tick(delta)
+
+
+func _try_token() -> bool:
+	return false if _hang_left_s > 0.0 else super._try_token()
 
 
 func _token_kind() -> AttackCoordinator.Kind:
@@ -33,7 +48,7 @@ func is_lurching() -> bool:
 
 func _speed() -> float:
 	var base: float = arch.run_speed
-	if arch.sprint_m > 0.0 and _dist() <= arch.sprint_m:
+	if arch.sprint_m > 0.0 and _dist() <= arch.sprint_m * (manner.sprint_mult if manner != null else 1.0):
 		base = arch.sprint_speed
 	return base * (arch.lurch_speed_mult if _lurch_left_s > 0.0 else 1.0)
 
@@ -92,12 +107,10 @@ func _tick_windup(delta: float) -> void:
 		_enter(S.ACTIVE)
 
 
-## Shuffle round the player toward the flank or the back instead of strafing back and forth.
+## Waiting, it takes its place in the ring like everybody else; one that comes from behind keeps to its angle.
 func _circle_move(delta: float, t: Node3D) -> void:
 	_update_lurch(delta)
-	_bend(t, arch.circle_speed * (arch.lurch_speed_mult if _lurch_left_s > 0.0 else 1.0), 0.0)
-	actor.turn_toward(t.global_position, delta, 0.8)
-	actor.play_locomotion()
+	super._circle_move(delta, t)
 
 
 ## One step of the curved walk: toward the player (`inward` 1) or holding the ring (`inward` 0), sliding round toward the

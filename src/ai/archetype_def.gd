@@ -12,6 +12,8 @@ enum BrainKind { DUMMY, HUMANOID, WOLF, FODDER, SHADE, BRIGAND, STRAW, PENITENT 
 @export var clips: Dictionary[StringName, StringName] = {}   # logical name -> clip of the library
 @export var clip_library: String = ""                # res:// path of this creature's own clip set (tools/import/enemy_clip_libraries.gd); its clips are added to the humanoid library for this actor
 @export var attacks: Array[AttackDef] = []
+@export var manners: Array[FightManner] = []     # ways of fighting (8.6): each body of a fight is dealt one; empty = none
+@export var gait_speeds: Dictionary[StringName, float] = {}   # logical clip name (or clip name) -> m/s at playback rate 1, for the side and back steps
 @export var hand_bone: StringName = &"hand_r"
 @export var hand_offset: Vector3 = Vector3.ZERO
 @export var hand_rotation_deg: Vector3 = Vector3(0.0, 0.0, 0.0)
