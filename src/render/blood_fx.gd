@@ -1209,31 +1209,27 @@ func _posed(skin: Skin, skel: Skeleton3D) -> Array[Transform3D]:
 
 
 ## The point of the drawn skin a wound at `at` (mesh space) belongs on: back along the blow (`along`, mesh space) from `at` to the skin, or
-## the closest skin when there is none that way. Null when no skin is within ONTO_SKIN_M. A bone's patches, then patches, then triangles,
-## are ruled out by where one bone carries them and how far the other bones can pull them from there in this pose; the few left are posed
-## in full. No bone pulls skin further than PULL_MOST_M, so far patches are dropped before their pull is worked out.
+## the closest skin when there is none that way. Null when no skin is within ONTO_SKIN_M. Whole patches, then triangles, are ruled out by
+## where one bone carries them and how far the other bones can pull them from there in this pose; the few left are posed in full.
 func _onto_skin(map: SegmentMap, posed: Array[Transform3D], at: Vector3, along: Vector3) -> SkinHit:
 	map.build_patches()
 	var order: Array[Vector3] = []                            # (how near the patch can be, patch, how far the other bones can pull)
-	for g: int in range(map.group_bind.size()):
-		var own: Transform3D = posed[map.group_bind[g]]
-		if (own * map.group_centre[g]).distance_to(at) - map.group_radius[g] >= ONTO_SKIN_M + PULL_MOST_M * map.group_loose[g]:
+	for p: int in range(map.patch_bind.size()):
+		var own: Transform3D = posed[map.patch_bind[p]]
+		var centre: Vector3 = map.patch_centre[p]
+		var there: Vector3 = own * centre
+		var lower: float = there.distance_to(at) - map.patch_radius[p]
+		if lower > ONTO_SKIN_M + PULL_MOST_M:
 			continue
-		for p: int in map.group_patches[g]:
-			var centre: Vector3 = map.patch_centre[p]
-			var there: Vector3 = own * centre
-			var lower: float = there.distance_to(at) - map.patch_radius[p]
-			if lower >= ONTO_SKIN_M + PULL_MOST_M * map.patch_loose[p]:
-				continue
-			var pull: float = 0.0
-			for other: int in map.patch_others[p]:
-				var with: Transform3D = posed[other]
-				var turned: float = sqrt((with.basis.x - own.basis.x).length_squared() + (with.basis.y - own.basis.y).length_squared()
-						+ (with.basis.z - own.basis.z).length_squared())
-				pull = maxf(pull, (with * centre).distance_to(there) + turned * map.patch_radius[p])
-			lower -= pull * map.patch_loose[p]
-			if lower < ONTO_SKIN_M:
-				order.append(Vector3(lower, p, pull))
+		var pull: float = 0.0
+		for other: int in map.patch_others[p]:
+			var with: Transform3D = posed[other]
+			var turned: float = sqrt((with.basis.x - own.basis.x).length_squared() + (with.basis.y - own.basis.y).length_squared()
+					+ (with.basis.z - own.basis.z).length_squared())
+			pull = maxf(pull, (with * centre).distance_to(there) + turned * map.patch_radius[p])
+		lower -= pull * map.patch_loose[p]
+		if lower < ONTO_SKIN_M:
+			order.append(Vector3(lower, p, pull))
 	order.sort()
 	var way: Vector3 = -along.normalized()
 	var placed: Dictionary[int, Vector3] = {}                 # vertices posed so far

@@ -29,13 +29,6 @@ var patch_radius: PackedFloat32Array = PackedFloat32Array()
 var patch_others: Array[PackedInt32Array] = []             # the other bones that move corners of the patch
 var patch_loose: PackedFloat32Array = PackedFloat32Array()    # the greatest share those have on a corner of it
 var patch_share: Array[PackedFloat32Array] = []            # ... and per triangle
-## The patches by the bone they go with, each with a ball round all of its patches, so that a blow passes over the far
-## limbs without looking at their patches.
-var group_bind: PackedInt32Array = PackedInt32Array()
-var group_patches: Array[PackedInt32Array] = []
-var group_centre: PackedVector3Array = PackedVector3Array()   # mesh space, at rest
-var group_radius: PackedFloat32Array = PackedFloat32Array()
-var group_loose: PackedFloat32Array = PackedFloat32Array()    # the greatest patch_loose among them
 var patch_mid: Array[PackedVector3Array] = []              # per triangle of a patch: its middle at rest ...
 var patch_reach: Array[PackedFloat32Array] = []            # ... and how far its corners stand from it
 
@@ -220,30 +213,6 @@ func build_patches() -> void:
 		patch_others.append(others)
 		patch_loose.append(loosest)
 		patch_share.append(shares)
-	_build_groups()
-
-
-func _build_groups() -> void:
-	var found: Dictionary[int, PackedInt32Array] = {}
-	for p: int in range(patch_bind.size()):
-		var of_bind: PackedInt32Array = found.get(patch_bind[p], PackedInt32Array())
-		of_bind.append(p)
-		found[patch_bind[p]] = of_bind
-	for bind: int in found:
-		var members: PackedInt32Array = found[bind]
-		var box: AABB = AABB(patch_centre[members[0]], Vector3.ZERO)
-		for p: int in members:
-			box = box.expand(patch_centre[p])
-		var radius: float = 0.0
-		var loose: float = 0.0
-		for p: int in members:
-			radius = maxf(radius, box.get_center().distance_to(patch_centre[p]) + patch_radius[p])
-			loose = maxf(loose, patch_loose[p])
-		group_bind.append(bind)
-		group_patches.append(members)
-		group_centre.append(box.get_center())
-		group_radius.append(radius)
-		group_loose.append(loose)
 
 
 ## True when the mesh has at least two segments (a child recipe keeps every face in segment 0).
