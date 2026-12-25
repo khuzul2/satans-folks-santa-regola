@@ -203,7 +203,9 @@ func test_the_new_rows_sit_under_volume_in_the_focus_chain() -> void:
 	var menu: PauseMenu = _menu()
 	assert_eq(menu.volume_slider.get_node(menu.volume_slider.focus_neighbor_bottom), menu.music_slider)
 	assert_eq(menu.music_slider.get_node(menu.music_slider.focus_neighbor_bottom), menu.sfx_slider)
-	assert_eq(menu.sfx_slider.get_node(menu.sfx_slider.focus_neighbor_bottom), menu.picture_button)
+	var doors: Button = menu.sfx_slider.get_node(menu.sfx_slider.focus_neighbor_bottom) as Button
+	assert_true(doors.text.begins_with(tr("UI_TEST_DOORS")), "the test switch for doors follows the volumes")
+	assert_eq(doors.get_node(doors.focus_neighbor_bottom), menu.picture_button)
 	assert_eq((menu.music_slider.get_parent().get_child(0) as Label).text, "Music volume")
 	assert_eq((menu.sfx_slider.get_parent().get_child(0) as Label).text, "Effects volume")
 	menu.free()
