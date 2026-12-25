@@ -11,6 +11,9 @@ const DEED_BODY: StringName = &"deed_body_found"
 const FEAR_FLAG: StringName = &"village_fear"
 const LOCKED_FLAG: String = "locked_by_day:"
 const HIDING_FLAG: String = "village_hiding:"      # marks the stay-home flags that are ours, so that a load can clear them
+## Marks a home this has unlocked for the day, to be locked at dusk. Kept among the doors: they outlive a run, as the door's state does.
+const UNLOCKED_MARK: String = "unlocked_by_day:"
+const HOME_PREFIX: String = "plc_home_"
 const ATTACH_S: float = 0.25
 const EYE_M: float = 1.6
 const BODY_M: float = 0.3
@@ -41,6 +44,8 @@ var _intrusion_s: float = 0.0                        # how long somebody has wal
 var _attach_s: float = 0.0
 var _find_s: float = 0.0
 var _doors_s: float = 0.0
+var _laid_out: bool = false
+var _door_cache: Dictionary[StringName, Door] = {}
 
 
 static func make(world: Node) -> VillageWatch:
@@ -100,6 +105,9 @@ func _exit_tree() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if not _laid_out:
+		_laid_out = true
+		lay_out_bodies()
 	_attach_s -= delta
 	if _attach_s <= 0.0:
 		_attach_s = ATTACH_S
@@ -118,6 +126,7 @@ func _physics_process(delta: float) -> void:
 	if _find_s <= 0.0:
 		_find_s = tuning.find_every_s
 		_look_for_bodies()
+		_cool_the_absent()
 		_pass_on()
 		_wake_the_sleepers()
 	_clear_bodies(delta)
@@ -157,7 +166,8 @@ func persons() -> Array[Person]:
 	var seen: Dictionary[StringName, bool] = {}
 	for n: Node in get_tree().get_nodes_in_group(&"combat_actor"):
 		var a: CombatActor = n as CombatActor
-		if not a.is_alive() or a.dormant or not (a.civil or (a.staged and a.actor_def.id == &"en_villager")):
+		if not a.is_alive() or a.dormant or not (a.civil or a.is_in_group(BurialDirector.MOURNER_GROUP)
+				or (a.staged and a.actor_def.id == &"en_villager")):
 			continue
 		var p: Person = Person.new()
 		p.id = a.actor_id
@@ -264,6 +274,7 @@ func _on_actor_died(actor_id: StringName, killer_id: StringName, witnesses: int)
 	if body == null:
 		return
 	moods.erase(actor_id)
+	body.add_to_group(CombatActor.KEPT_CORPSE_GROUP)        # not taken by the corpse limit before somebody has seen it
 	var e: Evidence = Evidence.new()
 	e.kind = Enums.EvidenceKind.BODY
 	e.position = body.global_position
@@ -295,6 +306,47 @@ func unfound() -> Array[Evidence]:
 	return out
 
 
+## The bodies nobody has found lie where they fell when the valley is built again (a load, back from the yard): the same
+## person, dead already, nothing booked anew.
+func lay_out_bodies() -> void:
+	for e: Evidence in unfound():
+		if not VillageRules.of_the_village(e.subject_id) or Game.npc(e.subject_id).alive or _corpse(e.subject_id) != null:
+			continue
+		var at: Vector3 = e.position + Vector3.UP * 0.05
+		var director: VillageDirector = VillageDirector.current()
+		var body: CombatActor = director.remake_body(e.subject_id, at) if director != null else null
+		if body == null:
+			body = _stand_in(e.subject_id, at)
+		if body == null:
+			continue
+		body.add_to_group(CombatActor.KEPT_CORPSE_GROUP)
+		body.lie_dead()
+
+
+## A body for somebody who is not of the director's roster (a mourner).
+func _stand_in(id: StringName, at: Vector3) -> CombatActor:
+	var base: StringName = StringName(String(id).get_slice("#", 0))
+	if not Content.has_def(base):
+		return null
+	var def: ActorDef = Content.actor(base).duplicate() as ActorDef
+	def.weapon_id = &""
+	var a: CombatActor = def.scene.instantiate() as CombatActor
+	a.fixed_id = id
+	a.civil = true
+	a.actor_def = def
+	get_parent().add_child(a)
+	a.global_position = at
+	return a
+
+
+## Suspicion fades for who has no body as it does for who has.
+func _cool_the_absent() -> void:
+	for id: StringName in Game.state.npcs:
+		var npc: NpcState = Game.state.npcs[id]
+		if npc.suspicion > 0.0 and mood_of(id) == null:
+			npc.suspicion = DetectionRules.suspicion_after_decay(npc.suspicion, tuning.find_every_s, false, detection)
+
+
 ## Whoever's way passes within sight of a body finds it.
 func _look_for_bodies() -> void:
 	var bodies: Array[Evidence] = unfound()
@@ -303,6 +355,8 @@ func _look_for_bodies() -> void:
 	var night: bool = Clock.phase() == Enums.Phase.NIGHT or Clock.phase() == Enums.Phase.DUSK
 	var people: Array[Person] = persons()
 	for e: Evidence in bodies:
+		if _corpse(e.subject_id) == null:
+			continue                                 # nothing lies there to be seen
 		var reach: float = minf(DetectionRules.sight_range(night, LightProbeSampler.sample(e.position, self), false, detection), tuning.find_max_m)
 		var finder: Person = null
 		var best: float = reach
@@ -347,7 +401,7 @@ func find(e: Evidence, finder: Person, people: Array[Person]) -> void:
 	_remember(only, StringName(VillageRules.FACT_BODY + String(e.subject_id)))
 	Log.info(&"ai", &"body_found", {"body": e.subject_id, "finder": finder.id, "hour": Clock.now_hours()})
 	var m: VillageMood = mood_of(finder.id)
-	if m == null:
+	if m == null or _corpse(e.subject_id) == null:       # nobody runs to, or gathers round, where nothing lies
 		_gone[e.subject_id] = 0.0
 		return
 	m.found(e.position)
@@ -480,27 +534,97 @@ func _wake_the_sleepers() -> void:
 
 # --- doors -------------------------------------------------------------------------------------------------------
 
-## Status -1 and lower: the houses are locked by day (not the inn, not a door that stands open or is broken).
+## Status -1 and lower: the houses are locked by day (not the inn, not a door that stands open or is broken). At 0 and
+## better the homes people live in are unlocked by day, and locked again at dusk. Special buildings stay as they are.
 func keep_doors() -> void:
-	var lock: bool = VillageRules.locks_by_day(Soul.status(), Clock.phase())
-	var flags: Dictionary[StringName, int] = Game.state.run.flags
+	var homes: Dictionary[StringName, bool] = _homes()
 	for res: Resource in Content.all_of(PlaceDef):
 		var id: StringName = (res as PlaceDef).door_id
-		if id == &"" or tuning.never_locked.any(func(part: String) -> bool: return String(id).contains(part)):
-			continue
-		var key: StringName = StringName(LOCKED_FLAG + String(id))
-		var state: int = Game.state.world.doors.get(id, Enums.DoorState.CLOSED)
-		if lock and state == Enums.DoorState.CLOSED:
-			flags[key] = 1
+		if id != &"":
+			_keep(id, homes.has(id))
+
+
+## The same for one door, at once (the director has just locked it behind somebody).
+func keep_door(id: StringName) -> void:
+	_keep(id, _homes().has(id))
+
+
+func _keep(id: StringName, home: bool) -> void:
+	if tuning.never_locked.any(func(part: String) -> bool: return String(id).contains(part)):
+		return
+	var lock: bool = VillageRules.locks_by_day(Soul.status(), Clock.phase())
+	var flags: Dictionary[StringName, int] = Game.state.run.flags
+	var doors: Dictionary[StringName, int] = Game.state.world.doors
+	var key: StringName = StringName(LOCKED_FLAG + String(id))
+	var mark: StringName = StringName(UNLOCKED_MARK + String(id))
+	var state: int = doors.get(id, Enums.DoorState.CLOSED)
+	if lock:
+		if state == Enums.DoorState.CLOSED:
+			if doors.has(mark):
+				doors.erase(mark)                   # it is only as it was before the day
+			else:
+				flags[key] = 1
 			_set_door(id, Enums.DoorState.LOCKED)
-		elif not lock and flags.has(key):
+	elif home and VillageRules.unlocks_by_day(Soul.status(), Clock.phase()) and _may_unlock(id):
+		if flags.has(key):
+			flags.erase(key)                        # unlocked before the village locked it
 			if state == Enums.DoorState.LOCKED:
 				_set_door(id, Enums.DoorState.CLOSED)
-			flags.erase(key)
+		elif state == Enums.DoorState.LOCKED:
+			doors[mark] = 1
+			_set_door(id, Enums.DoorState.CLOSED)
+	elif doors.has(mark):
+		var director: VillageDirector = VillageDirector.current()
+		if state == Enums.DoorState.OPEN or (director != null and director.player_in_house(id)):
+			return                                  # locked once it is shut, and never on the player inside
+		if state == Enums.DoorState.CLOSED:
+			_set_door(id, Enums.DoorState.LOCKED)
+		doors.erase(mark)
+	elif flags.has(key):
+		if state == Enums.DoorState.LOCKED:
+			_set_door(id, Enums.DoorState.CLOSED)
+		flags.erase(key)
+
+
+## The front doors of the homes somebody still lives in.
+func _homes() -> Dictionary[StringName, bool]:
+	var out: Dictionary[StringName, bool] = {}
+	var director: VillageDirector = VillageDirector.current()
+	if director != null:
+		for id: StringName in director.people():
+			var home: PlaceDef = director.home_of(id)
+			if home != null and home.indoors and home.door_id != &"":
+				out[home.door_id] = true
+		return out
+	for res: Resource in Content.all_of(PlaceDef):
+		var place: PlaceDef = res as PlaceDef
+		if String(place.id).begins_with(HOME_PREFIX) and place.indoors and place.door_id != &"":
+			out[place.door_id] = true
+	return out
+
+
+## An ordinary house door: nothing special, no key, no strong lock.
+func _may_unlock(id: StringName) -> bool:
+	if tuning.never_unlocked.any(func(part: String) -> bool: return String(id).contains(part)):
+		return false
+	var door: Door = _door(id)
+	return door != null and door.locked and door.key_id == &"" and door.strength == LockRules.Strength.SIMPLE
+
+
+## The director's door, else one found once in the tree (a search of the whole valley is a quarter of a second).
+func _door(id: StringName) -> Door:
+	var director: VillageDirector = VillageDirector.current()
+	if director != null and director.door_of(id) != null:
+		return director.door_of(id)
+	if not _door_cache.has(id) or not is_instance_valid(_door_cache[id]):
+		_door_cache.clear()
+		for n: Node in get_tree().root.find_children("*", "Door", true, false):
+			_door_cache[(n as Door).door_id] = n as Door
+	return _door_cache.get(id)
 
 
 func _set_door(id: StringName, state: Enums.DoorState) -> void:
 	Game.state.world.doors[id] = state
-	for n: Node in get_tree().root.find_children("*", "Door", true, false):
-		if (n as Door).door_id == id:
-			(n as Door).set_state(state)
+	var door: Door = _door(id)
+	if door != null:
+		door.set_state(state)

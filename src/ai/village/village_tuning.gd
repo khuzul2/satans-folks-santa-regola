@@ -81,5 +81,6 @@ const PATH: String = "res://content/rules/village.tres"
 @export_group("Status")
 @export var doors_every_s: float = 0.0
 @export var never_locked: Array[String] = []   # parts of door ids that stay open whatever the Status (the inn)
+@export var never_unlocked: Array[String] = [] # parts of door ids of special buildings, not unlocked by day
 @export var trespass_m: float = 0.0            # this near a place with trespass hours is in it
 @export var wake_s: float = 0.0                # walking about in a house at night wakes those who sleep there after this

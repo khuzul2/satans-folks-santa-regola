@@ -240,7 +240,8 @@ func _try_token() -> bool:
 
 func _choose_attack(distance: float) -> AttackDef:
 	var pool: Array[AttackDef] = []
-	if actor.disarmed and arch.unarmed_attack != null:
+	# somebody of the village with nothing in hand does not strike with a weapon that is not there
+	if (actor.disarmed or (actor.civil and actor.weapon_def == null)) and arch.unarmed_attack != null:
 		pool.append(arch.unarmed_attack)
 	else:
 		pool.append_array(arch.attacks)

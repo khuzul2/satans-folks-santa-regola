@@ -32,6 +32,8 @@ var _quiet: Dictionary[int, float] = {}   # reaction -> seconds in which it is n
 var _gesture_s: float = 0.0
 var _calm: Brain = null                   # the person's own brain, while they fight
 var _unseen_s: float = 0.0
+var _body_at: Vector3 = Vector3.ZERO     # the body this one found
+var _guard_left_s: float = 0.0           # a watchman stands by it this long
 
 
 func _init(who: CombatActor, by: VillageWatch) -> void:
@@ -44,6 +46,7 @@ func _init(who: CombatActor, by: VillageWatch) -> void:
 	_church = def.faction == Enums.Faction.CHURCH
 	var p: Perception = who.perception
 	p.suspicion = Game.npc(who.actor_id).suspicion
+	p.heard_at = who.global_position + who.forward()      # nothing heard yet: not the world's origin
 	p.quiet_noise_m = watch.tuning.quiet_noise_m
 	p.light_source = LightProbeSampler.sample.bind(watch)
 	p.guilt_source = _judge
@@ -123,6 +126,8 @@ func begin(next: VillageRules.Reaction) -> void:
 	history.append(int(next))
 	time_s = 0.0
 	arrived_s = -1.0
+	_guard_left_s = 0.0
+	finding_left_s = 0.0
 	_gesture_s = 0.0
 	_pause(true)
 	match next:
@@ -131,7 +136,7 @@ func begin(next: VillageRules.Reaction) -> void:
 			Audio.play_cue(CUE_CRY, actor.global_position + Vector3.UP * 1.4)
 		R.CALL_WATCH:
 			var w: CombatActor = watch.nearest_watch(actor)
-			if w == null:
+			if w == null and not is_watch:
 				reaction = R.FLEE
 				point = _refuge()
 			Audio.play_cue(CUE_CRY, actor.global_position + Vector3.UP * 1.4)
@@ -151,6 +156,7 @@ func end(quiet_s: float = 0.0) -> void:
 	reaction = R.NONE
 	finding_left_s = 0.0
 	gather_left_s = 0.0
+	_guard_left_s = 0.0
 	_pause(false)
 	if actor.brain != null and actor.brain.has_method(&"resume_routine"):
 		actor.brain.call(&"resume_routine")
@@ -175,12 +181,18 @@ func heard(at: Vector3) -> void:
 	p.heard_recently_s = 0.0
 
 
-## The finder: hands up and a shout, then off for the watch.
+## The finder: hands up and a shout, then off for the watch, or away from it where no watchman is. A watchman shouts and stands by it.
 func found(body_at: Vector3) -> void:
 	if busy():
 		return
 	begin(R.CALL_WATCH)
-	point = body_at
+	_body_at = body_at
+	point = _away_from_body(body_at) if reaction == R.FLEE else body_at
+	if is_watch:
+		_guard_left_s = watch.tuning.gather_s
+		var other: CombatActor = watch.nearest_watch(actor)
+		if other != null and watch.mood_of(other.actor_id) != null:
+			watch.mood_of(other.actor_id).heard(body_at)
 	finding_left_s = watch.tuning.find_shout_s
 	Audio.play_cue(CUE_CRY, actor.global_position + Vector3.UP * 1.4)
 
@@ -266,8 +278,25 @@ func _away_from_killer(refuge: Vector3) -> Vector3:
 	return actor.global_position + away.normalized() * watch.tuning.fear_keep_m
 
 
+## Their refuge, if it lies well away from the body; else straight away from it.
+func _away_from_body(body_at: Vector3) -> Vector3:
+	var refuge: Vector3 = _refuge()
+	var far: float = Vector2(refuge.x - body_at.x, refuge.z - body_at.z).length()
+	var here: float = Vector2(actor.global_position.x - body_at.x, actor.global_position.z - body_at.z).length()
+	if far > maxf(watch.tuning.fear_keep_m, here):
+		return refuge
+	var away: Vector3 = actor.global_position - body_at
+	away.y = 0.0
+	if away.length() < 0.1:
+		away = -actor.forward()
+	return actor.global_position + away.normalized() * watch.tuning.fear_keep_m
+
+
 func _tick_flee(delta: float) -> void:
 	var t: VillageTuning = watch.tuning
+	if finding_left_s > 0.0:
+		_shout(delta)
+		return
 	if arrived_s < 0.0:
 		if _walk_to(point, t.arrive_m, actor.archetype.run_speed, delta):
 			arrived_s = 0.0
@@ -285,9 +314,13 @@ func _tick_flee(delta: float) -> void:
 func _tick_call(delta: float) -> void:
 	var t: VillageTuning = watch.tuning
 	if finding_left_s > 0.0:
-		finding_left_s -= delta
-		actor.turn_toward(point, delta)
-		actor.play(GESTURE_SHOUT)
+		_shout(delta)
+		return
+	if _guard_left_s > 0.0:
+		_guard_left_s -= delta
+		_walk_to(point, t.gather_stop_m, actor.archetype.walk_speed, delta)
+		if _guard_left_s <= 0.0:
+			end(t.stare_again_s)
 		return
 	var w: CombatActor = watch.nearest_watch(actor)
 	if w == null or time_s >= t.flee_max_s:
@@ -296,6 +329,12 @@ func _tick_call(delta: float) -> void:
 	if _walk_to(w.global_position, t.order_stop_m, actor.archetype.run_speed, delta):
 		watch.called(self, w)
 		end(t.stare_again_s)
+
+
+func _shout(delta: float) -> void:
+	finding_left_s -= delta
+	actor.turn_toward(_body_at, delta)
+	actor.play(GESTURE_SHOUT)
 
 
 func _tick_order(delta: float, player: Node3D) -> void:

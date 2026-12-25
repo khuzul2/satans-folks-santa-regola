@@ -20,6 +20,7 @@ const RULES_PATH: String = "res://content/rules/combat.tres"
 const DETECTION_PATH: String = "res://content/rules/detection.tres"
 const PAIN_COOLDOWN_S: float = 0.7
 const CORPSE_LIMIT: int = 8
+const KEPT_CORPSE_GROUP: StringName = &"kept_corpse"    # evidence nobody has seen: the limit passes it over
 const MIN_FLINCH_DAMAGE: float = 1.0
 const LOCOMOTION_LOGICAL: Array[StringName] = [&"idle", &"walk", &"run", &"flee", &"block", &"cower", &"kneel"]    # long crossfades into these (fade_locomotion_s)
 const REACTION_LOGICAL: Array[StringName] = [&"stagger", &"stagger_head", &"knockdown"]    # the poise breaks (fade_poise_break_s)
@@ -1708,10 +1709,30 @@ func _keep_pose() -> void:
 
 func _register_corpse() -> void:
 	_corpses.append(self)
-	while _corpses.size() > CORPSE_LIMIT:
-		var old: CombatActor = _corpses.pop_front()
-		if is_instance_valid(old):
-			old.queue_free()
+	var loose: Array[CombatActor] = []
+	for c: CombatActor in _corpses:
+		if is_instance_valid(c) and not c.is_in_group(KEPT_CORPSE_GROUP):
+			loose.append(c)
+	for i: int in range(loose.size() - CORPSE_LIMIT):
+		_corpses.erase(loose[i])
+		loose[i].queue_free()
+
+
+## A corpse laid out again in a rebuilt valley: dead already, so nothing is booked, and no blood or cry.
+func lie_dead() -> void:
+	body = Body.DEAD
+	health = 0.0
+	blocking = false
+	set_eyes_open(false)
+	brain.on_death()
+	ActorZones.set_enabled(zones, false)
+	collision_layer = 0
+	play(&"death", 1.0, true)
+	if animator != null:
+		animator.tick(animator.length_of(clip_of(&"death")))     # the fade over
+		animator.tree.advance(0.0)                              # the clip begun...
+		animator.tree.advance(animator.length_of(clip_of(&"death")))   # ...and at its end
+	_register_corpse()
 
 
 func _tick_corpse(delta: float) -> void:
