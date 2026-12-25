@@ -13,6 +13,7 @@ const TILES: String = "mat_slate_roof"
 const INN: String = "res://scenes/world/poi/poi_inn_shell.res"
 const KIT_ROOF: String = "res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_roof-round-tiles-6x10_unrigged.glb"
 const MATERIALS: String = "res://assets/forged/materials/"
+const PANE: String = "res://scenes/world/buildings/window_glow.tres"
 const STOREY: float = 3.0
 const WALL_TOP: float = 3.12
 ## Where the fringe may end above the floor: loose straws hang 0.25 m below the eave.
@@ -86,14 +87,16 @@ func test_the_drooping_corners_stay_clear_of_upper_panes() -> void:
 		var panes: int = 0
 		for child: Node in scene.get_children():
 			var pane: MeshInstance3D = child as MeshInstance3D
-			if pane == null or not pane.mesh is QuadMesh or pane.position.y < STOREY:
+			if pane == null or pane.position.y < STOREY or pane.material_override == null \
+					or pane.material_override.resource_path != PANE:
 				continue
 			panes += 1
-			var half: float = (pane.mesh as QuadMesh).size.x * 0.5
+			var glass: AABB = pane.mesh.get_aabb()          # in the shape of the window's glass, from the foot of its wall
+			var to_pane: Transform3D = pane.transform.affine_inverse()
 			var lowest: float = INF
 			for p: Vector3 in straw:
-				var off: Vector3 = p - pane.position
-				if absf(off.dot(pane.basis.x)) < half and off.dot(pane.basis.z) > 0.0:
+				var off: Vector3 = to_pane * p - glass.get_center()
+				if absf(off.x) < glass.size.x * 0.5 and off.z > 0.0:
 					lowest = minf(lowest, p.y)
 			assert_true(lowest > STOREY + STRAW_CLEAR, "%s: no straw hangs in front of the pane at %s (%.2f)" % [id, pane.position, lowest])
 		assert_true(panes > 0, "%s has lit upper windows" % id)

@@ -13,6 +13,10 @@ uniform float speed_decay : hint_range(0.1, 4.0) = 0.45;  // how fast the streak
 uniform float size_skew : hint_range(1.0, 8.0) = 5.0;     // higher = more tiny ones
 uniform float dark : hint_range(0.0, 1.0) = 0.0;          // reduced gore: darker, less glint
 uniform float glint : hint_range(0.0, 1.0) = 0.35;
+// exact cuts: dark red through and through. Against the pale sky the glint, the mirrored sky and the sky showing through a
+// soft or fading drop made them white and grey, so these have no sheen, a hard edge, and shrink away instead of fading.
+uniform bool matte = false;
+uniform vec3 matte_color : source_color = vec3(0.21, 0.002, 0.016);
 
 varying float v_phase;
 varying vec3 v_side;
@@ -25,6 +29,9 @@ void vertex() {
 	float sc = length(MODEL_MATRIX[0].xyz);
 	float h = fract(sin(float(INSTANCE_ID) * 12.9898 + 4.1414) * 43758.5453);
 	sc *= mix(0.1, 1.0, pow(h, size_skew));
+	if (matte) {
+		sc *= 1.0 - smoothstep(0.72, 1.0, v_phase);
+	}
 	vec3 axis = normalize(MODEL_MATRIX[1].xyz);
 	vec3 to_cam = normalize(CAMERA_POSITION_WORLD - center);
 	vec3 side = cross(axis, to_cam);
@@ -47,13 +54,19 @@ void fragment() {
 	float tail = p.y < 0.0 ? 1.0 + p.y * 0.3 : 1.0;
 	float d = length(vec2(p.x / max(tail, 0.3), p.y));
 	float a = 1.0 - smoothstep(0.7, 1.0, d);
-	a *= 1.0 - smoothstep(0.72, 1.0, v_phase);
+	if (!matte) {
+		a *= 1.0 - smoothstep(0.72, 1.0, v_phase);
+	}
 	// thinner at the edge of the bead, deeper in the body: a droplet, not an eye
 	ALBEDO = body_color * mix(1.0, 0.7, smoothstep(0.4, 1.0, d)) * mix(1.0, 0.55, dark);
 	ALPHA = clamp(a * 0.92, 0.0, 1.0);
-	ROUGHNESS = 0.1;
+	if (matte) {
+		ALBEDO = matte_color * mix(1.0, 0.55, dark);
+		ALPHA = smoothstep(0.35, 0.55, a);
+	}
+	ROUGHNESS = matte ? 1.0 : 0.1;
 	METALLIC = 0.0;
-	SPECULAR = glint * mix(1.0, 0.35, dark);
+	SPECULAR = matte ? 0.0 : glint * mix(1.0, 0.35, dark);
 	float nz = sqrt(max(1.0 - min(d * d, 0.95) * 0.8, 0.05));
 	NORMAL = normalize(v_side * p.x * 0.8 + v_axis * p.y * 0.8 + v_face * nz);
 }

@@ -142,7 +142,9 @@ func update(delta: float) -> void:
 		var omni: OmniLight3D = lamp as OmniLight3D
 		if omni != null:
 			# Two paraboloid passes instead of six cube faces: the scene is drawn 3x less often per lamp at night.
-			omni.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID if tuning.lamp_shadow_dual else OmniLight3D.SHADOW_CUBE
+			# A lamp that shines at thin floors from close by asks for the cube: the paraboloids let light through them.
+			var dual: bool = tuning.lamp_shadow_dual
+			omni.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID if dual else OmniLight3D.SHADOW_CUBE
 		lamp.shadow_enabled = true
 		_holders[lamp] = true
 

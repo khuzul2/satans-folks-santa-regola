@@ -31,6 +31,12 @@ static func surface_point(zone: HitZone, from: Vector3) -> Vector3:
 	return on + out.limit_length(_radius(zone))
 
 
+## How far `point` is from `zone`'s skin (metres); inside it, less than zero.
+static func off_skin(zone: HitZone, point: Vector3) -> float:
+	var line: PackedVector3Array = _axis(zone)
+	return point.distance_to(Geometry3D.get_closest_point_to_segment(point, line[0], line[1])) - _radius(zone)
+
+
 ## The middle line of a zone's shape, world: a capsule's (the actors' zones, the training post's) or a ball's one point.
 static func _axis(zone: HitZone) -> PackedVector3Array:
 	var shape: CollisionShape3D = zone.get_child(0) as CollisionShape3D

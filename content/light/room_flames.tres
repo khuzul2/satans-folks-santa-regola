@@ -22,6 +22,10 @@ faint = Dictionary[String, float]({
 "poi_inn/StairTop": 0.1,
 "poi_church/nave_light": 0.12
 })
+day = Dictionary[String, float]({
+"poi_inn/RoomBed": 0.07,
+"poi_inn/RoomBench": 0.07
+})
 flame_cards = Dictionary[String, Vector3]({
 "poi_inn/RoomBed": Vector3(0.42, 3.93, -5.4)
 })
