@@ -19,6 +19,7 @@ const CEILING_FILL: StringName = &"ceiling_fill"
 const FIREPLACE_LAYER: int = 1 << 9
 const CEILING_LAYER: int = 1 << 8
 const DOOR_LAYER: int = 1 << 7        # that room's door, seen from both sides: the corridor's lamps reach it, the hearth does not
+const LOFT_LAYER: int = 1 << 13       # the inn's loft, lit by day by its own window (P3-105); every lamp reaches it
 const ROOM_LAYER: int = 1 << 6        # the inn's rented room: its walls, floor and things. The hearth lamp leaves it
                                       # out (VIS-24); by day the window's light falls on it alone (MOOD-12)
 
@@ -186,8 +187,9 @@ func _adopt(light: OmniLight3D) -> void:
 func _add_stub(f: Flame, place: Node3D, at: Vector3) -> void:
 	f.stub = CandleStub.make(at, tuning.stub_scale)
 	var candle: MeshInstance3D = f.stub.get_child(0) as MeshInstance3D
-	if InnDressing.ROOM_BOX.has_point(at):
-		candle.layers = ROOM_LAYER      # before it stands under any lamp (DayWindow.find_people)
+	for room: DayWindowRoom in DayWindowRoom.all():
+		if room.holds(at):
+			candle.layers = room.layer      # before it stands under any lamp (DayWindow.find_people)
 	var wick: Vector3 = CandleStub.WICK * tuning.stub_scale
 	var cut: Array[ArrayMesh] = LivingFlames.wax_meshes(f.stub, PackedVector3Array([wick]), _living.wax_radius_m, _living.wax_fade_m)
 	if cut[0] != null:

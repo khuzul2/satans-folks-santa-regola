@@ -1,6 +1,7 @@
 class_name DayWindowTuning
 extends Resource
-## MOOD-12: one room lit by one small window by day (content/light/day_window.tres, DayWindow).
+## MOOD-12: a room lit by one small window by day (content/light/day_window.tres, DayWindow). What all such rooms share;
+## what is one room's own is in its DayWindowRoom.
 
 const PATH: String = "res://content/light/day_window.tres"
 
@@ -16,12 +17,11 @@ const PATH: String = "res://content/light/day_window.tres"
 @export var light_softness: float = 1.4       # spot angle attenuation: the cone has no rim
 @export var light_falloff: float = 0.5
 ## The door lies outside the window's cone, and the room's lamps are a faint point by day: a weak grey fill from inside
-## keeps its outline findable. Shadowless, on the room's layer only; positions are from the inn's origin.
-@export var door_fill_from: Vector3 = Vector3(1.56, 4.6, -4.6)
-@export var door_fill_at: Vector3 = Vector3(1.56, 3.9, -6.0)
+## keeps its outline findable. Shadowless, on the door's layer only; where it hangs is the room's (DayWindowRoom).
 @export var door_fill_energy: float = 0.25
 @export var door_fill_range_m: float = 2.4
 @export var door_fill_angle_deg: float = 30.0
 @export var shaft_alpha: float = 0.025
 @export var dust_alpha: float = 0.13
+@export var switch_s: float = 0.8             # the soft change from one room's window to another's, by where the eye is
 @export var scan_s: float = 0.4               # how often the people in the room are looked for
