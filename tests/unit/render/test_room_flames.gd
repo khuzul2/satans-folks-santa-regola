@@ -299,7 +299,8 @@ func test_the_rented_rooms_dressing_is_out_of_the_hearths_reach() -> void:
 	var drawn: Dictionary[int, int] = {}      # P3-105: instances by render layer
 	for n: Node in field.find_children("*", "MultiMeshInstance3D", true, false):
 		var inst: MultiMeshInstance3D = n as MultiMeshInstance3D
-		drawn[inst.layers] = drawn.get(inst.layers, 0) + inst.multimesh.instance_count
+		var before: int = drawn.get(inst.layers, 0)
+		drawn[inst.layers] = before + inst.multimesh.instance_count
 		if inst.layers == RoomFlames.ROOM_LAYER:
 			apart += inst.multimesh.instance_count
 		elif inst.layers != RoomFlames.LOFT_LAYER and inst.layers != RoomFlames.CORRIDOR_LAYER:     # P3-105: rooms with a window
