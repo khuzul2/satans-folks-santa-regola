@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""VIS-1: the iron slots of the forged props wear the shared world iron, not the raw material inside their .glb.
+"""VIS-1: the iron slots of the forged props wear the shared world iron, not the raw material inside their .glb; MOOD-7: the slots
+of the mood pieces (tools/forge/forge_mood.py) wear their world materials.
 
 Sets the external-material remap in assets/forged/props/<id>.glb.import (the mechanism of tools/import/held_materials.py), so it
 lives in the import settings: neither tools/forge/forge_props.py nor tools/forge/make_held_scenes.py rewrites it. Run it after
@@ -19,6 +20,15 @@ IRON = "res://assets/forged/materials/mat_iron.tres"
 # glTF material names of the recipes that are iron objects. held_rust on a prop is the worn part of an iron one (brazier feet,
 # chain links, pillory padlock): mat_rust reads bright orange there.
 IRON_SLOTS = ("held_iron", "held_rust")
+MATS = "res://assets/forged/materials/%s.tres"
+SLOTS = {**{s: IRON for s in IRON_SLOTS}, "mood_thatch": MATS % "mat_thatch", "mood_timber": MATS % "mat_timber",
+         "mood_stone": MATS % "mat_church_stone", "mood_soil": MATS % "mat_ground_mud", "mood_pit": MATS % "mat_grave_pit", "mood_hide": MATS % "mat_hide",
+         "mood_rubble": MATS % "mat_ruin_stone", "mood_slab": MATS % "mat_slate_roof", "mood_iron": IRON,
+         "mood_glow": "res://scenes/world/buildings/window_glow.tres",
+         "mood_belfry": "res://scenes/world/buildings/belfry_glow.tres"}
+
+# Heaps and mounds of earth: the mud that no rain stands on (on an up-facing side of a prop, mat_ground_mud laid its puddle).
+GRAVE_EARTH = ("open_grave", "grave_mound_", "grave_cross_")
 
 
 def load_remap():
@@ -39,13 +49,18 @@ def main() -> int:
     remap_text = load_remap()
     found = changed = 0
     for glb in sorted(PROPS.glob("*.glb")):
-        slots = [s for s in IRON_SLOTS if s in glb_material_names(glb)]
+        slots = [s for s in SLOTS if s in glb_material_names(glb)]
         if not slots:
             continue
         found += 1
         imp = glb.with_name(glb.name + ".import")
         old = imp.read_text(encoding="utf-8")
-        new = remap_text(old, {s: IRON for s in slots})
+        wanted = {s: SLOTS[s] for s in slots}
+        if "mood_soil" in wanted and glb.stem.startswith(GRAVE_EARTH):
+            wanted["mood_soil"] = MATS % "mat_grave_soil"
+        if "mood_stone" in wanted and glb.stem.startswith("dry_wall_"):     # field stone, not the church's dressed stone
+            wanted["mood_stone"] = MATS % "mat_rock"
+        new = remap_text(old, wanted)
         # remap_text takes a path that is already there as done: one slot mapped must not hide a second one that is missing
         missing = [s for s in slots if '"%s"' % s not in new]
         if missing:
@@ -54,7 +69,7 @@ def main() -> int:
             changed += 1
             if not check:
                 imp.write_text(new, encoding="utf-8", newline="\n")
-    print("prop_materials: %d props with iron, %d %s" % (found, changed, "would change" if check else "written"))
+    print("prop_materials: %d props with shared slots, %d %s" % (found, changed, "would change" if check else "written"))
     return 1 if (check and changed) else 0
 
 

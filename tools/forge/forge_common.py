@@ -63,6 +63,7 @@ FLAT = {
     "skin": ("#8C7566", 0.75, 0.0, None, False),
     "bandage": ("#A8A08E", 0.95, 0.0, None, True),
     "stain": ("#3D1412", 0.9, 0.0, None, False),
+    "water": ("#1D2021", 0.3, 0.0, None, False),    # still water in a basin: dark grey, only blood may read red
 }
 
 _tmp_dir = Path(tempfile.mkdtemp(prefix="forge_held_"))

@@ -52,13 +52,12 @@ func test_bleed_out_in_45_seconds() -> void:
 	assert_almost(WoundTrack.bleed_out_left(60.0, t), 0.0)
 
 
-func test_bandage_only_when_grievous_with_a_charge_once_a_night() -> void:
-	assert_true(WoundTrack.can_bandage(7, true, false, t))
-	assert_true(WoundTrack.can_bandage(8, true, false, t))
-	assert_false(WoundTrack.can_bandage(6, true, false, t), "Major: no")
-	assert_false(WoundTrack.can_bandage(9, true, false, t), "dead")
-	assert_false(WoundTrack.can_bandage(8, false, false, t), "one charge")
-	assert_false(WoundTrack.can_bandage(8, true, true, t), "not twice in one night")
+func test_bandage_binds_any_wound_while_one_is_left() -> void:
+	for points: int in range(1, 9):
+		assert_true(WoundTrack.can_bandage(points, true, t), "%d points" % points)
+		assert_false(WoundTrack.can_bandage(points, false, t), "none left, %d points" % points)
+	assert_false(WoundTrack.can_bandage(0, true, t), "unhurt")
+	assert_false(WoundTrack.can_bandage(9, true, t), "dead")
 
 
 func test_bandage_result_and_duration() -> void:

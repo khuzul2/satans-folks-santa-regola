@@ -106,6 +106,42 @@
       "length": 3.0,
       "loop": true
     },
+    "Mourn": {
+      "bones_keyed": 65,
+      "key_times": [
+        0,
+        1.5,
+        3,
+        4.5,
+        6
+      ],
+      "length": 6.0,
+      "loop": true
+    },
+    "Mourn_B": {
+      "bones_keyed": 65,
+      "key_times": [
+        0,
+        1.75,
+        3.5,
+        5.25,
+        7
+      ],
+      "length": 7.0,
+      "loop": true
+    },
+    "Mourn_C": {
+      "bones_keyed": 65,
+      "key_times": [
+        0,
+        1.25,
+        2.5,
+        3.75,
+        5
+      ],
+      "length": 5.0,
+      "loop": true
+    },
     "Pole_Thrust": {
       "bones_keyed": 65,
       "key_times": [

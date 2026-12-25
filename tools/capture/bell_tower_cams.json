@@ -1,0 +1,18 @@
+{
+ "_comment": "Views of tools/capture/house_capture.gd --cams=bell_tower_cams.json: the church's bell tower. Same keys as house_cams.json.",
+ "views": [
+  {"name": "gate", "pos": [0.6, 1.7, -24.6], "look": [-5.0, 9.4, -41.0], "fov": 75},
+  {"name": "square", "pos": [2.5, 1.7, 4.0], "look": [-6.0, 7.5, -41.0]},
+  {"name": "far60", "pos": [2.2, 1.7, 15.0], "look": [-6.0, 8.0, -41.0]},
+  {"name": "road", "pos": [1.5, 1.7, 74.0], "look": [-4.0, 7.0, -41.0]},
+  {"name": "belfry", "pos": [-2.2, 15.2, -30.5], "look": [-6.0, 16.6, -40.0]}
+ ],
+ "conditions": [
+  {"name": "noon", "hour": 12.0},
+  {"name": "rain", "hour": 12.0, "weather": "rain", "wetness": 1.0},
+  {"name": "moon", "hour": 23.0, "moon": true},
+  {"name": "night", "hour": 23.0},
+  {"name": "night_fog", "hour": 23.0, "weather": "fog"},
+  {"name": "night_rain", "hour": 23.0, "weather": "rain", "wetness": 1.0}
+ ]
+}

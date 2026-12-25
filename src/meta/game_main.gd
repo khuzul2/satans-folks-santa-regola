@@ -52,6 +52,10 @@ var _run_snapshot: Dictionary = {}       # the valley's run state while the yard
 
 
 func _ready() -> void:
+	if "--exact-perf" in OS.get_cmdline_user_args():     # trial "exact cuts": the frame-time run has its own scene
+		ExactCuts.enabled = true
+		get_tree().change_scene_to_file.call_deferred("res://tools/capture/exact_perf.tscn")
+		return
 	_configure_window()
 	Game.new_game(_seed_from_args())
 	Settings.load_settings()
@@ -76,6 +80,11 @@ func _begin() -> void:
 		smoke.name = "YardSmoke"
 		add_child(smoke)
 		smoke.run(self)
+	elif ExactCuts.enabled and ExactYard.ARG in OS.get_cmdline_user_args():
+		var exact: ExactYard = ExactYard.new()      # trial "exact cuts": straight to a brigand in the yard
+		exact.name = "ExactYard"
+		add_child(exact)
+		exact.run(self)
 
 
 ## Waits for the ground, lets the body land and gives the player the world.
@@ -88,6 +97,8 @@ func _settle() -> void:
 	if not _prewarmed:
 		_prewarmed = true
 		await DreamWorld.prewarm(self)             # the Dream's meshes and shaders, before the first minute is played
+		await MicletDirector.prewarm(self)         # and the grey wolf's, so its first coming costs nothing
+		await PaleDetail.prewarm(self)             # and the pale detail of the night's enemies, which else stalls the first one seen
 	Clock.hold(LOADING, false)
 	player.input.capture_mouse(true)
 	is_ready_to_play = true
@@ -140,6 +151,7 @@ func _build_player(back: bool = false) -> void:
 	Game.state.player.position = player.global_position
 	streamer.set_target(player)
 	PauseMenu.apply_fov(get_tree())
+	MicletDirector.make(world, player, opening)          # MOOD-14: the grey wolf of the night (game-design.md 8.7)
 
 
 ## The bed of the inn (poi_inn, M1-09) is the opening bed; the temporary spot near the inn is the

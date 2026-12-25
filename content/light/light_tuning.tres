@@ -4,3 +4,5 @@
 
 [resource]
 script = ExtResource("1")
+rain_day_ambient_mul = 1.35
+drizzle_day_ambient_mul = 1.15

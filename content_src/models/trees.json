@@ -88,6 +88,24 @@
     0.09097746759653091,
     0.07725780457258224
    ]
+  },
+  "Needles_Tall": {
+   "type": "foliage",
+   "image": "assets/forged/textures/tex_pine_needles/albedo.png",
+   "tint": [
+    0.55,
+    0.62,
+    0.52
+   ]
+  },
+  "Bark_Tall": {
+   "type": "foliage",
+   "image": "assets/forged/textures/tex_pine_bark/albedo.png",
+   "tint": [
+    0.4,
+    0.33,
+    0.27
+   ]
   }
  },
  "trees": [
@@ -152,22 +170,25 @@
    "cell_b": 19
   },
   {
-   "id": "tall-pine-1",
-   "src": "assets/forged/nature/tall-pine-1.glb",
+   "id": "pine-tall-1",
+   "src": "assets/forged/nature/pine-tall-1.glb",
    "cell_a": 20,
-   "cell_b": 21
+   "cell_b": 21,
+   "own_lods": true
   },
   {
-   "id": "tall-pine-2",
-   "src": "assets/forged/nature/tall-pine-2.glb",
+   "id": "pine-tall-2",
+   "src": "assets/forged/nature/pine-tall-2.glb",
    "cell_a": 22,
-   "cell_b": 23
+   "cell_b": 23,
+   "own_lods": true
   },
   {
-   "id": "tall-pine-3",
-   "src": "assets/forged/nature/tall-pine-3.glb",
+   "id": "pine-tall-3",
+   "src": "assets/forged/nature/pine-tall-3.glb",
    "cell_a": 24,
-   "cell_b": 25
+   "cell_b": 25,
+   "own_lods": true
   }
  ]
 }

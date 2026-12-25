@@ -19,7 +19,8 @@ const POI_TABLE: Dictionary[StringName, Vector2] = {
 	&"poi_madman": Vector2(-332.0, -306.0), &"poi_arrival": Vector2(0.0, 470.0),
 }
 const SIN_NAMES: Array[String] = ["ire", "lust", "avarice", "pride"]
-const WEATHER_NAMES: Array[String] = ["clear", "fog", "rain", "storm"]
+const WEATHER_NAMES: Array[String] = ["clear", "fog", "rain", "storm", "drizzle"]
+const MOON_NAMES: Array[String] = ["auto", "off", "on"]
 const HELP: Array[String] = [
 	"shadow N            set the Shadow level (1-5)",
 	"time H              set the hour, e.g. time 23.5",
@@ -27,13 +28,17 @@ const HELP: Array[String] = [
 	"sin <ire|lust|avarice|pride> N   set a Sin (0-6)",
 	"spawn ID N          spawn N actors (needs a spawner in the scene)",
 	"tp <poi_id | x z>   teleport the player",
-	"weather <clear|fog|rain|storm>",
+	"weather <clear|fog|rain|storm|drizzle>",
+	"moon <on|off|auto>  moonlit nights: pin them on or off, or by the calendar",
+	"burial <now|off|auto>  the churchyard burial: at once, never, or by the morning after a death",
 	"kill [npc_id]       kill the player, or the named NPC",
 	"seed N              reseed the random streams",
 	"state               print the current state",
 	"dream               enter the Dream World for testing",
 	"dream_skip          leave it again",
 	"dream_look <mirror|smoke>   which look the next Dream has",
+	"music               what plays, the layers, missing files",
+	"music play <id> | music stop",
 	"quit                quit the game",
 	"help",
 ]
@@ -82,12 +87,18 @@ func run(cmd: String) -> Array[String]:
 			return _tp(args)
 		"weather":
 			return _weather(args)
+		"burial":
+			return _burial(args)
+		"moon":
+			return _moon(args)
 		"kill":
 			return _kill(args)
 		"seed":
 			return _seed(args)
 		"state":
 			return state_lines()
+		"music":
+			return _music(args)
 		"dream":
 			return _dream(true)
 		"dream_skip":
@@ -206,6 +217,22 @@ func _tp(args: PackedStringArray) -> Array[String]:
 	return ["tp to (%.1f, %.1f, %.1f)" % [target.x, target.y, target.z]]
 
 
+func _music(args: PackedStringArray) -> Array[String]:
+	if args.is_empty():
+		return Audio.music.report()
+	if args[0] == "stop":
+		Audio.music.stop_all()
+		return ["music: stopped"]
+	if args[0] == "play" and args.size() == 2:
+		var id: StringName = StringName(args[1])
+		if not Audio.music.library.ids().has(id):
+			return _fail("no track '%s'" % id)
+		if not Audio.music.debug_play(id):
+			return _fail("'%s' cannot play (no file, or silenced)" % id)
+		return ["music: playing %s" % id]
+	return _fail("usage: music [play <id> | stop]")
+
+
 func _dream(enter: bool) -> Array[String]:
 	if tree == null:
 		return _fail("no tree")
@@ -218,9 +245,28 @@ func _dream(enter: bool) -> Array[String]:
 func _weather(args: PackedStringArray) -> Array[String]:
 	var idx: int = WEATHER_NAMES.find(args[0].to_lower()) if not args.is_empty() else -1
 	if idx < 0:
-		return _fail("usage: weather <clear|fog|rain|storm>")
+		return _fail("usage: weather <clear|fog|rain|storm|drizzle>")
 	Clock.debug_set_weather(idx as Enums.Weather)
 	return ["weather = %s" % WEATHER_NAMES[idx]]
+
+
+func _moon(args: PackedStringArray) -> Array[String]:
+	var idx: int = MOON_NAMES.find(args[0].to_lower()) if not args.is_empty() else -1
+	if idx < 0:
+		return _fail("usage: moon <on|off|auto>")
+	MoonRules.forced = idx - 1
+	return ["moon = %s" % MOON_NAMES[idx]]
+
+
+func _burial(args: PackedStringArray) -> Array[String]:
+	var idx: int = ["auto", "off", "now"].find(args[0].to_lower()) if not args.is_empty() else -1
+	if idx < 0:
+		return _fail("usage: burial <now|off|auto>")
+	BurialRules.forced = idx - 1
+	var director: BurialDirector = tree.get_first_node_in_group(BurialDirector.GROUP) as BurialDirector if tree != null else null
+	if director != null:
+		director.refresh(false)
+	return ["burial = %s" % args[0].to_lower()]
 
 
 func _kill(args: PackedStringArray) -> Array[String]:

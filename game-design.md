@@ -13,6 +13,7 @@ What the game is and how every system behaves. Sibling docs: [art-direction.md](
 - §18 lists the questions only the human can answer. Each has a default, so none of them blocks work.
 - §19 records the human's decisions of 2026-12-18 that bring in the tabletop campaign's lore. They are locked; their numbers carry ◆ like any other.
 - §20 records the human's decisions of 2026-12-19 on night ambushes (§8.8). Locked the same way.
+- §21 records the human's decisions of 2026-12-23 on music. Locked the same way.
 
 ---
 
@@ -54,7 +55,7 @@ One cycle is 1,200 real seconds. The clock maps in-game hours to real time piece
 - **All durations in this document are world seconds** ◆, unless they say "hours". Dialogue does not stretch them.
 - **Sleeping is not a game mechanic** (human, 2026-12-17). Nothing speeds up, skips or waits out time: every night lasts its full 450 s and has to be lived through. The one sleep in the game is the scripted one that opens the Dream on the first evening (§16). Beds are furniture.
 - **The inn room is a refuge, not a hiding place** ◆. It is for healing, brewing, washing and storing things. From Shadow 3, spending more than 120 s of one night in it risks one break-in: 15% at Shadow 3, 30% at 4, 50% at 5, plus 25% with a *Major* wound.
-- **Weather** ◆: clear, fog, rain, storm, each lasting 4–10 real minutes, chosen by a seeded generator. Rain washes exterior blood and scent trails away and cuts the range of torches and lanterns to 70%.
+- **Weather** ◆: overcast (no clear sky), fog, drizzle, rain and storm, each spell lasting 4–10 real minutes, chosen by a seeded generator, day and night alike: overcast 25%, fog 30%, drizzle 27%, rain 10%, storm 8% (working values, not yet confirmed). Rain and storm wash exterior blood and scent trails away, put out lights lying in the open and cut the range of torches and lanterns to 70%. A light drizzle wets the ground and washes nothing: blood, trails and lights are as on an overcast day.
 
 ## 3. World
 
@@ -175,7 +176,7 @@ Deeds that change only Standing. They count when someone sees them, or when evid
 | `deed_body_found` | Body found, killer unknown. Village fear rises | −0.1 | Once per body |
 | `deed_plague_burned` ◆ | Seen burning a house marked by the plague (below) | +0.25 | Once per house |
 
-- **Blood** stays on skin, clothes and steel until washed at the inn basin or the well, or by rain (60 s ◆).
+- **Blood** stays on skin, clothes and steel until washed at the inn basin or the well, or by rain or storm (60 s ◆), never by drizzle.
 - **Scapegoat** ◆: the first time Status reaches −2 through *villagers*, they do not kill you. They drag you to the pillory on the square for 60 s. The village jeers and throws mud, and you can only look around. Standing resets to −1.0 and you gain one random trait you lack. This happens once per run and is not the Inquisition's capture. It never happens after the murder of a child: then the village hunts you to the death. (The GDD names "Scapegoat punishments" without defining them: Q3.)
 - **Framing** ◆ (human, 2026-12-18: anyone can be framed). Plant something damning (a bloody rag, stolen goods, ritual leftovers) in another person's home or chest: hold 3 s, unseen. The next three times evidence would point to you, it points to them instead, and the Standing loss of each of those deeds is refunded. On the third, the village drags them to the pillory and the Inquisition (or, before Shadow 4, the watch) takes them away for good, like Fate Roll scar 2. A frame is found out if anyone sees the planting: then it counts as `deed_theft` and the frame is void. Children and the player's own Obsessed cannot be framed. `deed_framed` is in §10. The hunter is the natural target: he lives outside, sets traps and comes home bloody, so a frame on him needs only two pieces of evidence ◆.
 - **Arson of a plague house** ◆: burning a house marked by the plague (§10) with fire oil, seen, earns Standing +0.25 (`deed_plague_burned`), once per house, even with people inside. Anyone inside counts as murder for the Shadow, seen or not.
@@ -221,7 +222,7 @@ A light attack connects within 250 ms of input ◆. Every hit has a hit-stop, a 
 | Action | Stamina (max 100) | Notes |
 |---|---:|---|
 | Light attack | 8–14 | Three-hit chain; direction follows movement keys |
-| Heavy attack | 20–30 | Hold 0.35 s; reach and stagger up |
+| Heavy attack | 20–30 | Held past 0.18 s the weapon is drawn back and charges, full at 0.5 s from the press; it strikes only at the release, however long it is held (human, 2026-12-24). Damage and stagger go from the light blow's to the heavy's with the charge; only a full charge breaks shields, knocks down, cleaves, lunges and counts as a heavy blow (§8.8). Stamina is paid once and does not come back while held; block or dodge drops the charge; reach up |
 | Block | 0 to hold | Cuts a hit's severity by 1 and drains stamina instead |
 | Parry | 5 | Block pressed ≤ 180 ms before impact: attacker staggered 1.2 s, riposte ×1.5 |
 | Shove or kick | 12 | Knocks back; into a wall it stuns, at an edge or stair it knocks down |
@@ -231,7 +232,7 @@ A light attack connects within 250 ms of input ◆. Every hit has a hit-stop, a 
 
 Stamina regenerates 22 per second after 0.8 s. At 0 you are winded for 1.5 s.
 
-**Targeted strikes** depend on the body part hit: *head* stuns or kills, *arm* disarms after enough damage, *leg* slows and then knocks down, *shield* breaks under heavy weapons. Outside *Ire*, strikes maim but do not sever. During *Ire*, they sever.
+**Targeted strikes** depend on the body part hit: *head* stuns or kills, *arm* disarms after enough damage, *leg* slows and then knocks down, *shield* breaks under heavy weapons. Outside *Ire*, a strike severs a limb or the head only when it kills, and only with the arming sword or the hand axe. During *Ire*, strikes sever at the threshold below, and only then can a body be cut in two.
 
 **Shared numbers** ◆, so that every system computes a hit the same way:
 
@@ -241,7 +242,7 @@ Stamina regenerates 22 per second after 0.8 s. At 0 you are winded for 1.5 s.
 | Backstab | From behind, on a target that is not alerted: knife ×2.0, other melee ×1.5, during Avarice ×3.0 |
 | Head hit | Damage ×2 and a 1.2 s stun |
 | Arm, leg | Damage is also summed per limb: 30 on an arm disarms; 30 on a leg slows, 60 knocks down |
-| Severing | Only during Ire: limb total ≥ 40, or ≥ 20 with the falchion |
+| Severing | On a killing cut of the arming sword or hand axe; else only during Ire: limb total ≥ 40, or ≥ 20 with the falchion |
 | Stagger | Light 25, heavy 60, shove 40, bolt 100; ×1.5 for club and hammer. Poise is 100 (bear, Miclet, Inquisitor 250) and refills at 30 per second. At 0 the target staggers for 1.2 s |
 | A natural or NPC attack on another NPC | Severity × 18 damage |
 | The player blocks | Costs severity × 12 stamina, or severity × 20 guard with a shield |
@@ -263,8 +264,8 @@ There is no health bar and no healing potion. The player has wound points from 0
 | 9 | Dead | |
 
 - Incoming hits add their severity: 1 (claw, club), 2 (blade, bite while prone), 3 (bolt, heavy, Miclet). A hit that starts below Grievous cannot take you past 8, so Grievous is always a moment and never a surprise death.
-- **Emergency Bandage:** possible only when Grievous. 10 uninterrupted seconds, walking allowed at 1 m/s ◆. Sets wound points to 6 (Major). Interruption by a hit loses the progress, not the bandage.
-- **Limit:** one charge. It refills only through true healing, and never twice in one night.
+- **Emergency Bandage:** binds any wound. A lighter one takes 4 s and cures one point. A Grievous one takes 10 s and sets wound points to 6 (Major). Walking allowed at 1 m/s ◆. A hit or letting go loses the progress, not the bandage.
+- **Limit:** up to three bandages, and a new game starts with three. True healing brings them back to three.
 - **True healing:** only at the inn room (◆ 30 s, free, down to 2 points) or from the herbalist (◆ 15 s, 6 pennies, to Unhurt). The inn room needs hot water: the innkeeper leaves one kettle there every evening, enough for one treatment per night.
 
 ### 8.4 Off-hand tension
@@ -330,6 +331,12 @@ At most 2 melee and 1 ranged attacker may strike at once ◆; the rest circle an
 | 4–5 | Actively hunts the player every night outside the village; inside it from Shadow 5 ◆ |
 | 6 | Wards no longer hold him |
 
+- **Never fully lit** (owner, MOOD-14): the Baron himself is never shown fully lit before he fights. Until then he is a shape against the mist, a part, a sign.
+- **The grey wolf at Shadow 1–2** ◆ (MOOD-14, the part that is built):
+  - Only at night (20:00–04:00) in clear or rainy weather, in the south-east woods and along the track to the manor, never near the village core, indoors, during a night ambush or any other fight, in a talk or in the Dream. Never during the opening: the earliest is the first night after the opening sequence is finished. At most once per run at Shadow 1, on a seeded night (about one night in three can be it, so it is not simply the first night out); at Shadow 2 each night allows one or two. It counts only when the player has looked at it. Which nights, hours and places are seeded from the run.
+  - It waits, all night if need be, for a player who is out on those ways with a clear line roughly ahead: under the trees there is none. Then one howl comes from far off past the place (if nobody looks at it, at most one more howl that night for the same sighting), a low bank of pale mist gathers there, and the wolf forms in it 42–45 m off; nothing pops into view.
+  - It is a wolf that looks wrong (owner, MOOD-14: "Still your lone grey wolf on four legs, but hunched, with a ragged mane and forelegs far too long. You doubt what you saw."): gaunt, humped, the head carried low, torn ears laid sideways, long claws on forelegs far too long, thin hind legs, a stump of a tail; about 2.3 m to the top of the mane. A dark shape side on against the mist. After a moment it turns its head: for less than a second two tiny eyes catch the light, faint, pale and without colour, and are dark again. It makes no other sound.
+  - It stands its whole look for a player who stands still. It goes when approached: when the player is within 37.5 m, or has walked 4 m toward it, raises a lantern, fires a shot, or has watched it for 7–11 s. It turns away over about a second, head first, then shoulders, then hips, its feet stepping, and sinks into the mist (an ambush or a fight breaking out sends it off the same way, faster), and the bank thins after it. A player who keeps coming has it gone into the mist by 36 m, in a fifth of a second. It is never closer than 35 m, has no body to hit, leaves no corpse, and counts for nothing (no combat, wave, deed or witness). It leaves prints that are not paws, a long hand with claw marks and a small three-clawed hind foot: dark hollows with a thin broken light on one side, some too large and too far apart.
 - **Ground** ◆: at Shadow 2–3 he keeps to the south-eastern woods and the village edge on that side. Later the whole valley.
 - **Wards:** carrying garlic (passive) or holding a relic in the off-hand keeps him at stalking behaviour at Shadow 3–5. A relic also costs the bearer: from total sin 6 it burns, draining 2 stamina per second ◆.
 - **Killing him:** ordinary damage never takes him below 30% health ◆: there he breaks off, sinks into the earth and returns the next night at full health. **Only silver or fire kills him for good**, anywhere. His pact stays on the altar beneath his crypt either way (§3).
@@ -366,12 +373,14 @@ Nights bring **ambushes**: packs that come out of the dark and the mist for a sh
 
 **The tell** ◆ lasts 20–60 s in three steps: faint, clear, close. The first meeting with a wave type always gets the full 60 s and a smaller wave. During the tell the player can prepare, strike first and choose the ground, or reach safety: then the wave dissolves and its slot is spent. Every sound in a tell has a visual twin and a subtitle (§14).
 
+**The reveal** (human, 2026-12-23) ◆. The first time in a run that the player meets a wave type, and again the first time its leader appears if he was not the one shown, the tell waits before the thick mist closes: the dark closes in round the player for about 3 s (and lifts again after, as the mist closes), a shaft of cold moonlight comes up 8.5–10.5 m ahead and one of the wave stands in it, half turned away, for 2–4 s. It is the leader when the wave has one, else one of the fodder, and always one of the planned number. The player keeps control and may strike first; a blow on it or coming within 6 m ends the reveal at once. Then the mist closes and the wave comes. With no clear, unlit spot in sight there is no reveal that time, and the type stays unmet. Red Eyes in the Night never has it.
+
 | ID | Wave | Enemies ◆ | Tell | Where | From Shadow | Perk |
 |---|---|---|---|---|---:|---|
 | `wave_straw` | The Straw Men | 10–13 `en_straw_man`, in three bursts | Crows burst from a field and flee; then straw men stand where there were none | Fields, the herbalist's garden, the woods by Questema's hut | 2 | They move only while unseen and freeze in the player's view. One held still for a moment that is let go (the player looks away) within 8 m springs at the player, and the blow it sprang for stings for 2 wound points (P3-Q). A held flame at under a metre sets one alight: it burns down in about 2.6 s and runs at the holder meanwhile (P3-N), and the field takes fire. A severed piece keeps crawling |
 | `wave_penitents` | The Penitents | 6–10 `en_penitent`, 1 `en_cross_bearer` | Whips and a chanted Miserere; a line of candles in the trees. They flail themselves, then notice the player and turn on them, screaming "Sinner!", "Repent!" | Roads to the church, the crossroads, village lanes | 3 | Below half health they hit harder and faster. More of them and wider notice with higher total sin and after a Cede. A raised relic makes the weak ones kneel 5 s; kill the cross-bearer and all kneel 10 s |
 | `wave_mob` | The Mob | 8–12 villagers (`en_villager`), 1 zealot | The church bell rung out of hours; the player's name shouted; torches gathering in the square | Inside the village | 1 | Caused, not rolled: Status below 0, an exposed trait, or evidence found against the player. Every kill is murder. Downing the zealot breaks the mob. Indoors, they search for 60 s. An awakened quiet cultist can hide the player; with the Lord's pact the watch disperses them |
-| `wave_revived` | The Revived | 6–10 `en_revived` | The church bell tolls on its own; spades and breaking earth | Rise in the graveyard and walk toward the player | 2 | Rise again unless beheaded, burned or salted (salt is sold by the baker). Sink into the earth at dawn. One that reaches its family's house stops at the door, and that house's mood darkens the next day |
+| `wave_revived` | The Revived | 6–10 `en_revived` | The church bell tolls on its own; spades and breaking earth | Rise in the graveyard and walk toward the player | 2 | Rise again unless beheaded, burned, salted (salt is sold by the baker) or killed by a strong melee blow to the head (a heavy blow, a riposte, or one whose own damage, before Ire and the head multiplier, is 27 or more; in Ire or not; an edged one takes the head off). Sink into the earth at dawn. One that reaches its family's house stops at the door, and that house's mood darkens the next day |
 | `wave_struck` | The Struck | 8–14 `en_struck`; after the cave is unsealed, 1–2 `en_plague` lead | Moaning in the mist; low fog rolls in; lost names muttered | North woods, the cave path, hollows; from Shadow 4 also the burned house and marked houses | 3 | Near blind: they hunt by sound, and a crouched, still player is passed by. A crossbow crank or a bell draws them all. Two that grab hold the player until a shove. Fire ×3 and spreads from one to the next. Infection (as `en_plague`) only on a grab. Reading a name from the T1 page aloud makes the nearest one stop and weep for 10 s |
 | `wave_red_eyes` | Red Eyes in the Night | 6–10 `en_shade`, 1 `en_demon` | Pairs of red eyes at 20–40 m, more every few seconds; a lantern flame gutters blue; sulphur haze | At 3, where the player performed a ritual or a murder; at 5, anywhere unlit | 3 | Never enter a lamp's light or 4 m around a held flame; they strike from the dark side. A light turned on a pair makes it blink elsewhere. Size grows with total sin. A Cede during the wave freezes them for 3 s |
 | `wave_sisters` | The Three Sisters | 3 `en_sister`, 4–6 `en_thrall` | Three lights in a triangle around the player; a lullaby in three voices | The crossroads, the crypt door, the herbalist's shed: where the three-hooked sign is | 4 | The sisters can be killed only in the order they appeared; a blow out of order does nothing and the lullaby rises. Thralls fight until the last sister dies, then fall as if asleep. Nothing about the cult is explained (§12) |
@@ -540,7 +549,7 @@ The investigation spine. A Truth is first **found**, then **spoken** to an elder
 | T4 | The Count: how many went in | Madman | Tally scratched on his hut walls |
 | T5 | The Baron's Letters: the priest knew of the pact | Hunter, who kept one | Desk in Miclet's library |
 | T6 | The Unfinished Circle: one offering was missing | Miclet, by bargain | Crypt floor |
-| T7 | The Voices: something still answers | Priest, by confession | Listen at the cave mouth at night for 20 s, sealed or open |
+| T7 | The Voices: something still answers | Priest, by confession | Listen at the cave mouth at night for 20 s, sealed or open: the voices hum the Valley Tune (§21) |
 
 ### 12.2 Cast
 
@@ -653,7 +662,7 @@ A player who stays quiet keeps Shadow 1 or 2 and never meets Miclet's ambush, th
 | C3 | Sin maximum is 6 | Exceeding 6 surrenders | Counter stops at 6; the next Cede is Surrender |
 | C4 | The Inquisitor arrives at Shadow ≥ 4 (§6) | He is a Shadow ≥ 5 boss (§7) | Arrives and interrogates at 4, hunts at 5 |
 | C5 | Shields have durability | No breakage, no repair chores | Guard value that regenerates (§8.5) |
-| C6 | Bandage once per night | Only once before real treatment | Both: one charge, refilled by treatment, never twice a night |
+| C6 | Bandage once per night | Only once before real treatment | The human's ruling of 2026-12-24, which replaces the old one: three bandages for any wound, refilled by treatment |
 | C7 | Shadow rises only by player action; quiet play is valid | "Shadow 6 culminates in a choice" | Investigation deeds also raise it. The choice opens Shadow 6 instead of closing it, so Miclet can still rise there with his wards broken (§10, §13) |
 | C8 | The slice shows Miclet at Shadow 2–3 | The slice is one day long | Slice-only thresholds (§16) |
 | C9 | Characters 1.5k–4k triangles | The library's best bodies have about 14k | Reduced by script, proven at 3.7k (art-direction.md §5). Only Baron Miclet may have 6k |
@@ -733,3 +742,14 @@ The human reviewed a proposal that maps the tabletop campaign *Satan's Folks* on
 | N8 | Penitents, thralls and Brigands are not murder | §8.8 |
 | N9 | The slice gets the Brigands and the Mob, and the red eyes as a tell only | §16 |
 | N10 | The roll table is tuned after playing | §8.8 |
+
+## 21. Music decisions (human, 2026-12-23)
+
+The human composes the music.
+
+| # | Decision | Where |
+|---|---|---|
+| S1 | The main theme, the **Valley Tune**, is the song the plague victims sang in the cave after the village sealed them in | §12, T7 in §12.1 |
+| S2 | The music files are private. They never enter this public repository, only the finished build | art-direction.md §11 |
+| S3 | The style is a **dark ambient and dungeon synth hybrid**, generated with Suno v6.1-wild, with room to experiment | art-direction.md §11 |
+| S4 | The human's song *Santa Regola I* is the main theme and menu music, so it is the Valley Tune of S1 | §12 |

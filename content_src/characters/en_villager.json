@@ -3,8 +3,11 @@
   "role": "M2 enemy body: grim male villager. Belted tunic with a ragged skirt, rolled cuffs, leg wraps, turnshoes, felt cap over cropped hair, pouch.",
   "body": "male",
   "seed": 3,
-  "target_triangles": 2150,
+  "target_triangles": 1611,
+  "blunt_fingers": "welded",
+  "under_skirt_pays": true,
   "style": "tunic",
+  "day_tones": {"tunic": 1.2, "sleeve": 1.2, "cap": 1.4, "shirt": 1.2, "hair": 1.7, "cuff": 2.2, "brow": 0.04},
   "colours": {
     "skin": "#6C5A4E",
     "tunic": "#43372A",
@@ -55,7 +58,7 @@
     "mouth_skew": 0.1
   },
   "texture": {
-    "patches": 3,
+    "patches": 3, "patch_spots": [[838, 949], [929, 325], [990, 808], [870, 153]],
     "stains": 0.6,
     "soot": 0.25,
     "sweat": 0.5
@@ -102,6 +105,8 @@
   },
   "dress": {
     "tri_budget": 3950,
+    "head_target_triangles": 1920,
+    "wide_lane": true,
     "head": {
       "type": "hair"
     },
@@ -121,14 +126,17 @@
       "cuff_len_m": 0.155,
       "cuff_back_m": 0.035,
       "cuff_roll_m": -0.014,
-      "hem_z": 0.55
+      "hem_z": 0.55,
+      "stride_pull": 2.0,
+      "stride_width_m": 0.16
     },
     "colours": {
       "tunic": "#4E4536",
       "sleeve": "#4A4133",
       "hood": "#3A3228",
       "hose": "#2E2A24",
-      "cuff": "#1D1A17"
+      "cuff": "#1D1A17",
+      "cape": "#2F2A24"
     },
     "add": [
       {
@@ -160,7 +168,27 @@
       {
         "type": "oversleeve",
         "key": "sleeve",
-        "above_m": 0.13
+        "above_m": 0.13,
+        "cols": 8
+      },
+      {
+        "type": "cloak",
+        "key": "cape",
+        "centre_deg": 90,
+        "span_deg": 176,
+        "cols": 8,
+        "rows": 4,
+        "clear_m": 0.022,
+        "off_top": 0.015,
+        "off_hem": 0.16,
+        "rx": 0.94,
+        "ry": 1.12,
+        "top_drop": 0.05,
+        "rag": 0.05,
+        "tilt": 0.05,
+        "sway": 0.03,
+        "swing": 0.8,
+        "hem_z": 0.3
       }
     ]
   }

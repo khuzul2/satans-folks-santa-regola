@@ -6,6 +6,7 @@ const DT: float = 1.0 / 60.0
 const YARD: String = "res://scenes/arenas/interact_yard.tscn"
 const PLAYER: String = "res://scenes/player/player.tscn"
 const KEY: StringName = &"key_yard_strong"
+const BUILDINGS: String = "res://scenes/world/buildings/"
 
 var _root: Node
 var _yard: Node3D
@@ -59,6 +60,7 @@ func _teardown() -> void:
 
 
 func after_each() -> void:
+	Settings.test_doors_unlocked = false
 	_teardown()
 
 
@@ -328,3 +330,123 @@ func test_door_and_container_state_survive_save() -> void:
 	_aim_at(Vector3(-0.5, 1.6, -0.4))
 	await _frames(3)
 	assert_eq(_last_prompt(), &"PROMPT_DOOR_CLOSE", "close prompt on an open door")
+
+
+func test_test_switch_is_off_at_every_start_and_in_the_menu() -> void:
+	assert_false(Settings.test_doors_unlocked, "off by default")
+	for section: String in Settings.SAVED:
+		var keys: Array = Settings.SAVED[section]
+		assert_false(keys.has("test_doors_unlocked"), "never written to the settings file")
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var menu: PauseMenu = PauseMenu.new()
+	tree.root.add_child(menu)
+	var label: String = tr(&"UI_TEST_DOORS")
+	assert_eq(label, "Test: all doors unlocked")
+	var found: Button = null
+	for n: Node in menu.settings_list.get_children():
+		if n is Button and (n as Button).text.begins_with(label):
+			found = n as Button
+	assert_true(found != null, "the switch is on the settings page")
+	if found != null:
+		assert_false(found.button_pressed, "shown off")
+		found.button_pressed = true
+		assert_true(Settings.test_doors_unlocked, "switched on from the menu")
+		found.button_pressed = false
+		assert_false(Settings.test_doors_unlocked, "and off")
+	menu.free()
+
+
+func test_test_switch_opens_locked_doors_and_leaves_the_rest() -> void:
+	await _setup(Vector3(-3.0, 0.02, -4.5))
+	var simple: Door = _door("DoorB")
+	var strong: Door = _door("DoorC")
+	_aim_at(Vector3(-3.0, 1.6, -6.0))
+	await _frames(3)
+	assert_eq(_last_prompt(), &"PROMPT_PICK", "locked while off")
+	Settings.test_doors_unlocked = true
+	await _frames(2)
+	assert_eq(_last_prompt(), &"PROMPT_DOOR_OPEN", "the focused prompt changed")
+	assert_eq(simple.state(), Enums.DoorState.LOCKED, "the switch leaves the saved state")
+	assert_eq(strong.state(), Enums.DoorState.LOCKED, "the switch leaves the saved state")
+	_press_interact()
+	await _frames(2)
+	_release()
+	assert_eq(simple.state(), Enums.DoorState.OPEN, "one press opens")
+	Settings.test_doors_unlocked = false
+	assert_eq(simple.state(), Enums.DoorState.OPEN, "an opened door stays open")
+	assert_eq(strong.state(), Enums.DoorState.LOCKED, "an unopened one is locked")
+	assert_almost(strong.interactable.hold_time, 12.0, 0.0001, "and has to be picked")
+	simple.set_state(Enums.DoorState.LOCKED)
+	await _frames(60)
+	assert_eq(_last_prompt(), &"PROMPT_PICK", "pick prompt again")
+	var secs: float = await _hold_until_done(simple.interactable, 8.0)
+	assert_almost(secs, 6.0, DT + 0.0001, "picked in %.3f s" % secs)
+
+
+func test_test_switch_reaches_later_doors_and_no_container() -> void:
+	Settings.test_doors_unlocked = true
+	await _setup(Vector3(-3.0, 0.02, -3.0))
+	assert_eq(_door("DoorB").interactable.prompt_key, &"PROMPT_DOOR_OPEN", "a door that loads afterwards")
+	assert_almost(_door("DoorB").interactable.hold_time, 0.0, 0.0001)
+	var chest: LootContainer = _container("Chest")
+	_aim_at(Vector3(-4.5, 0.3, -3.0))
+	await _frames(3)
+	assert_true(chest.is_locked(), "chest still locked")
+	assert_eq(_last_prompt(), &"PROMPT_PICK", "chest still has to be picked")
+	assert_almost(chest.interactable.hold_time, 6.0, 0.0001)
+
+
+## Every locked door of the village, by player input from the street side (+Z: all the fronts face that way). The pick
+## times are cut short here; the yard tests hold the real 6 s and 12 s.
+func test_every_locked_building_door_can_be_picked_from_outside() -> void:
+	_tree = Engine.get_main_loop() as SceneTree
+	Game.new_game(1)
+	var quick: InteractTuning = (load("res://content/rules/interact_tuning.tres") as InteractTuning).duplicate() as InteractTuning
+	quick.pick_simple_s = 0.3
+	quick.pick_strong_s = 0.6
+	var picked: int = 0
+	for file: String in ResourceLoader.list_directory(BUILDINGS):
+		if not file.ends_with(".tscn"):
+			continue
+		var building: Node3D = (load(BUILDINGS + file) as PackedScene).instantiate() as Node3D
+		var locked_doors: Array[Door] = []
+		for n: Node in building.find_children("*", "AnimatableBody3D", true, false):
+			var d: Door = n as Door
+			if d != null and d.locked:
+				d.tuning = quick
+				locked_doors.append(d)
+		if locked_doors.is_empty():
+			building.free()
+			continue
+		_root = Node.new()
+		_tree.root.add_child(_root)
+		_root.add_child(building)
+		var street: StaticBody3D = StaticBody3D.new()
+		var slab: CollisionShape3D = CollisionShape3D.new()
+		var box: BoxShape3D = BoxShape3D.new()
+		box.size = Vector3(80.0, 1.0, 80.0)
+		slab.shape = box
+		street.add_child(slab)
+		street.position.y = -0.5
+		_root.add_child(street)
+		for d: Door in locked_doors:
+			_p = (load(PLAYER) as PackedScene).instantiate() as Player
+			_root.add_child(_p)
+			if _interactor() == null:
+				_p.add_child(PlayerInteractor.new())
+			_p.global_position = d.to_global(Vector3(0.55, 0.15, 1.4))
+			_p.feed(PlayerCommand.new())
+			await _frames(20)
+			_aim_at(d.to_global(Vector3(0.55, 1.2, 0.0)))
+			await _frames(3)
+			assert_true(d.to_local(_p.global_position).z > 0.5, "%s: the player is outside" % d.door_id)
+			assert_eq(_interactor().focused(), d.interactable, "%s: in reach from outside" % d.door_id)
+			var want: float = quick.pick_strong_s if d.strength == LockRules.Strength.STRONG else quick.pick_simple_s
+			var secs: float = await _hold_until_done(d.interactable, 2.0)
+			assert_almost(secs, want, DT + 0.0001, "%s: picked in %.3f s" % [d.door_id, secs])
+			assert_eq(d.state(), Enums.DoorState.OPEN, "%s: open" % d.door_id)
+			picked += 1
+			_p.free()
+		_root.free()
+		_root = null
+	assert_true(picked >= 18, "locked building doors found: %d" % picked)

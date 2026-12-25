@@ -75,15 +75,6 @@
    "worst_rot": 1509.16,
    "tracks": 56
   },
-  "en_brigand:idle->ragdoll": {
-   "reason": "ragdoll joint rotation of the physical bodies as they take over: tried fade_ragdoll_s 0.4 (code is 0.15), 9 of 12 archetypes still pop, so it is joint tuning in ActorRagdoll, not the crossfade; owner AN-15",
-   "track": "rd_lowerarm_l",
-   "kind": "speed",
-   "worst": 5.87,
-   "worst_speed": 5.87,
-   "worst_rot": 1589.67,
-   "tracks": 2
-  },
   "en_cross_bearer:attack_cross_down->flinch": {
    "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
    "track": "014_index_04_leaf_l",
@@ -164,15 +155,6 @@
    "worst_speed": 15.12,
    "worst_rot": 1509.16,
    "tracks": 56
-  },
-  "en_cross_bearer:idle->ragdoll": {
-   "reason": "ragdoll joint rotation of the physical bodies as they take over: tried fade_ragdoll_s 0.4 (code is 0.15), 9 of 12 archetypes still pop, so it is joint tuning in ActorRagdoll, not the crossfade; owner AN-15",
-   "track": "rd_lowerarm_l",
-   "kind": "rot",
-   "worst": 1734.39,
-   "worst_speed": 0.0,
-   "worst_rot": 1734.39,
-   "tracks": 1
   },
   "en_demon:attack_rake->flinch": {
    "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
@@ -363,15 +345,6 @@
    "worst_rot": 1509.16,
    "tracks": 56
   },
-  "en_elite_brigand:idle->ragdoll": {
-   "reason": "ragdoll joint rotation of the physical bodies as they take over: tried fade_ragdoll_s 0.4 (code is 0.15), 9 of 12 archetypes still pop, so it is joint tuning in ActorRagdoll, not the crossfade; owner AN-15",
-   "track": "rd_lowerarm_l",
-   "kind": "speed",
-   "worst": 5.87,
-   "worst_speed": 5.87,
-   "worst_rot": 1589.67,
-   "tracks": 2
-  },
   "en_elite_proto:attack_overhead->flinch": {
    "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
    "track": "036_index_02_r",
@@ -488,15 +461,6 @@
    "worst_speed": 14.97,
    "worst_rot": 1509.16,
    "tracks": 56
-  },
-  "en_elite_proto:idle->ragdoll": {
-   "reason": "ragdoll joint rotation of the physical bodies as they take over: tried fade_ragdoll_s 0.4 (code is 0.15), 9 of 12 archetypes still pop, so it is joint tuning in ActorRagdoll, not the crossfade; owner AN-15",
-   "track": "rd_upperarm_r",
-   "kind": "rot",
-   "worst": 1964.25,
-   "worst_speed": 0.0,
-   "worst_rot": 1964.25,
-   "tracks": 1
   },
   "en_elite_proto:idle->run": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -696,15 +660,6 @@
    "worst_rot": 1509.16,
    "tracks": 56
   },
-  "en_elite_struck:idle->ragdoll": {
-   "reason": "ragdoll joint rotation of the physical bodies as they take over: tried fade_ragdoll_s 0.4 (code is 0.15), 9 of 12 archetypes still pop, so it is joint tuning in ActorRagdoll, not the crossfade; owner AN-15",
-   "track": "rd_lowerarm_r",
-   "kind": "speed",
-   "worst": 5.52,
-   "worst_speed": 5.52,
-   "worst_rot": 0.0,
-   "tracks": 1
-  },
   "en_fodder_proto:attack_rake->flinch": {
    "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "050_ring_04_leaf_r",
@@ -749,15 +704,6 @@
    "worst_speed": 15.42,
    "worst_rot": 1509.16,
    "tracks": 56
-  },
-  "en_fodder_proto:idle->ragdoll": {
-   "reason": "ragdoll joint rotation of the physical bodies as they take over: tried fade_ragdoll_s 0.4 (code is 0.15), 9 of 12 archetypes still pop, so it is joint tuning in ActorRagdoll, not the crossfade; owner AN-15",
-   "track": "rd_upperarm_r",
-   "kind": "rot",
-   "worst": 2643.25,
-   "worst_speed": 0.0,
-   "worst_rot": 2643.25,
-   "tracks": 2
   },
   "en_penitent:attack_club_down->flinch": {
    "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
@@ -839,15 +785,6 @@
    "worst_speed": 14.98,
    "worst_rot": 1509.16,
    "tracks": 56
-  },
-  "en_penitent:idle->ragdoll": {
-   "reason": "ragdoll joint rotation of the physical bodies as they take over: tried fade_ragdoll_s 0.4 (code is 0.15), 9 of 12 archetypes still pop, so it is joint tuning in ActorRagdoll, not the crossfade; owner AN-15",
-   "track": "rd_upperarm_l",
-   "kind": "rot",
-   "worst": 2868.82,
-   "worst_speed": 0.0,
-   "worst_rot": 2868.82,
-   "tracks": 4
   },
   "en_revived:attack_rake->flinch": {
    "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
@@ -1047,15 +984,6 @@
    "worst_rot": 1507.61,
    "tracks": 55
   },
-  "en_sister:idle->ragdoll": {
-   "reason": "ragdoll joint rotation of the physical bodies as they take over: tried fade_ragdoll_s 0.4 (code is 0.15), 9 of 12 archetypes still pop, so it is joint tuning in ActorRagdoll, not the crossfade; owner AN-15",
-   "track": "rd_upperarm_l",
-   "kind": "rot",
-   "worst": 2302.35,
-   "worst_speed": 0.0,
-   "worst_rot": 2302.35,
-   "tracks": 2
-  },
   "en_straw_man:attack_rake->flinch": {
    "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "050_ring_04_leaf_r",
@@ -1200,15 +1128,6 @@
    "worst_rot": 1509.16,
    "tracks": 56
   },
-  "en_thrall:idle->ragdoll": {
-   "reason": "ragdoll joint rotation of the physical bodies as they take over: tried fade_ragdoll_s 0.4 (code is 0.15), 9 of 12 archetypes still pop, so it is joint tuning in ActorRagdoll, not the crossfade; owner AN-15",
-   "track": "rd_lowerarm_r",
-   "kind": "rot",
-   "worst": 2458.78,
-   "worst_speed": 4.85,
-   "worst_rot": 2458.78,
-   "tracks": 2
-  },
   "en_villager:attack_punch->flinch": {
    "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
    "track": "050_ring_04_leaf_r",
@@ -1289,15 +1208,6 @@
    "worst_speed": 14.97,
    "worst_rot": 1509.16,
    "tracks": 56
-  },
-  "en_villager:idle->ragdoll": {
-   "reason": "ragdoll joint rotation of the physical bodies as they take over: tried fade_ragdoll_s 0.4 (code is 0.15), 9 of 12 archetypes still pop, so it is joint tuning in ActorRagdoll, not the crossfade; owner AN-15",
-   "track": "rd_upperarm_r",
-   "kind": "rot",
-   "worst": 1964.25,
-   "worst_speed": 0.0,
-   "worst_rot": 1964.25,
-   "tracks": 1
   },
   "en_villager:idle->run": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -1451,15 +1361,6 @@
    "worst_speed": 14.97,
    "worst_rot": 1509.16,
    "tracks": 56
-  },
-  "en_watchman:idle->ragdoll": {
-   "reason": "ragdoll joint rotation of the physical bodies as they take over: tried fade_ragdoll_s 0.4 (code is 0.15), 9 of 12 archetypes still pop, so it is joint tuning in ActorRagdoll, not the crossfade; owner AN-15",
-   "track": "rd_upperarm_r",
-   "kind": "rot",
-   "worst": 1964.25,
-   "worst_speed": 0.0,
-   "worst_rot": 1964.25,
-   "tracks": 1
   },
   "en_watchman:idle->run": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -1649,15 +1550,6 @@
    "worst_speed": 14.97,
    "worst_rot": 1509.16,
    "tracks": 56
-  },
-  "en_zealot:idle->ragdoll": {
-   "reason": "ragdoll joint rotation of the physical bodies as they take over: tried fade_ragdoll_s 0.4 (code is 0.15), 9 of 12 archetypes still pop, so it is joint tuning in ActorRagdoll, not the crossfade; owner AN-15",
-   "track": "rd_upperarm_r",
-   "kind": "rot",
-   "worst": 1964.25,
-   "worst_speed": 0.0,
-   "worst_rot": 1964.25,
-   "tracks": 1
   },
   "en_zealot:idle->run": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -1865,15 +1757,6 @@
    "worst_speed": 20.4,
    "worst_rot": 2580.55,
    "tracks": 9
-  },
-  "player:wpn_throwing_knife:throw": {
-   "reason": "P3-U authored grips: swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
-   "track": "arm_r_lower",
-   "kind": "rot",
-   "worst": 9726.48,
-   "worst_speed": 21.45,
-   "worst_rot": 9726.48,
-   "tracks": 4
   }
  },
  "motion_camera": {

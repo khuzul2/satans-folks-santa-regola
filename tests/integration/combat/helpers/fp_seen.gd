@@ -6,6 +6,11 @@ const ASPECT: float = 16.0 / 9.0
 
 
 static func count(p: Player, side: StringName) -> int:
+	return depths(p, side).size()
+
+
+## The depth the view-model projection gives each skin vertex of the arm that is seen: the smaller, the bigger it is drawn.
+static func depths(p: Player, side: StringName) -> PackedFloat32Array:
 	var arms: FpArms = p.combat.rig.arms
 	var sk: Skeleton3D = arms.skeleton
 	var arrays: Array = arms.mesh.mesh.surface_get_arrays(0)
@@ -26,7 +31,7 @@ static func count(p: Player, side: StringName) -> int:
 	var feel: CombatFeel = p.combat.rig.feel
 	var tw: float = tan(deg_to_rad(p.camera.fov * 0.5))
 	var f: float = maxf(tw / tan(deg_to_rad(feel.vm_fov_deg * 0.5)), 1.0)
-	var out: int = 0
+	var out: PackedFloat32Array = PackedFloat32Array()
 	for vi: int in range(verts.size()):
 		var pos: Vector3 = Vector3.ZERO
 		var own: float = 0.0
@@ -48,5 +53,5 @@ static func count(p: Player, side: StringName) -> int:
 			continue
 		var k2: float = f * feel.vm_scale / (depth * tw)
 		if absf(at.x * k2 / ASPECT) <= 1.0 and absf(at.y * k2) <= 1.0:
-			out += 1
+			out.append(depth)
 	return out

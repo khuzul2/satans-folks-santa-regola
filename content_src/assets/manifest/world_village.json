@@ -27,7 +27,7 @@
    "recipe": {
     "shader": "scenes/world/buildings/glow.gdshader",
     "energy_window": 3.2,
-    "energy_forge": 14.0
+    "energy_forge": 2.4
    },
    "purpose": "Lit window panes and forge glow: dark by day, amber from dusk (reads g_time_of_day).",
    "files": [

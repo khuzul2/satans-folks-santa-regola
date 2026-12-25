@@ -22,6 +22,7 @@ extends Resource
 @export var wind_drift_per_hour: float = 0.6         # radians of wind direction swing per in-game hour
 @export var volumetric_length: float = 96.0
 @export var volumetric_ambient_inject: float = 0.5
+@export var water_sky_noon: float = 0.47            # MOOD-6: linear luminance of the upper sky at a rainy noon: water mirrors it in full
 @export var fog_sky_affect: float = 0.25            # the sky keeps its own gradient; only the far hills sink into the fog
 @export var fog_begin_frac: float = 0.04             # depth fog starts at this share of the visibility key ...
 @export var fog_end_mult: float = 2.2                # ... and is complete at visibility * this (the key is where it is about half)
@@ -85,4 +86,17 @@ extends Resource
 @export var night_fog_end_m: float = 72.0
 @export var night_fog_curve: float = 1.0
 @export var night_fog_max: float = 0.92
-@export var night_glow_weather: PackedFloat32Array = PackedFloat32Array([1.0, 0.0, 0.7, 0.4])    # clear, fog, rain, storm
+@export var night_glow_weather: PackedFloat32Array = PackedFloat32Array([1.0, 0.0, 0.7, 0.4, 1.0])    # by Enums.Weather: clear, fog, rain, storm, drizzle
+# LOOK-7: clouds by day instead of the plain gradient (shaders/valley_sky.gdshader); none at night.
+@export var cloud_day_in_from: float = 6.5           # the clouds grow from their dawn share to the full between these hours ...
+@export var cloud_day_in_to: float = 8.5
+@export var cloud_day_out_from: float = 16.5         # ... and fall to the dusk share between these
+@export var cloud_day_out_to: float = 18.5
+@export var cloud_twilight: float = 0.45             # their share at dawn and dusk
+@export var cloud_scale: float = 1.9                 # noise cells across the dome: larger makes smaller clouds
+@export var cloud_depth: float = 1.0                # brightness of a cloud over a gap, as a share of the sky
+@export var cloud_mean: float = 0.35                  # the pattern's mean: keeps the sky's average as it was
+@export var cloud_step_h: float = 0.05               # the clouds move in steps of this many game hours ...
+@export var cloud_cells_per_hour: float = 0.35       # ... this far per game hour
+@export var rain_day_ambient_mul: float = 1.0      # LOOK-2: ambient light of a rainy day against the rain layer; never at night
+@export var drizzle_day_ambient_mul: float = 1.0   # MOOD-6: ambient light of a drizzly day against the overcast layer; never at night

@@ -28,6 +28,7 @@ func test_the_same_seed_makes_the_same_wave() -> void:
 
 func test_a_wave_tells_then_comes_in_bursts_and_ends() -> void:
 	await make_world(33)
+	AmbushReveal.mark_all_seen()                  # LOOK-8: the wave itself, not its first-meeting reveal (test_ambush_reveal)
 	player.global_position = (arena.get_node("PlayerSpawn") as Marker3D).global_position
 	var weather_before: Enums.Weather = Game.state.time.weather
 	var d: WaveDirector = WaveDirector.start(arena, player, 0.25)

@@ -21,6 +21,7 @@ extends Node3D
 const RECIPE_PATH: String = "res://content_src/world/vegetation.json"
 const DATA_PATH: String = "res://content_src/world/out/vegetation.json"
 const LEVEL_NODES: Array[String] = ["Lod0", "Lod1", "Lod2", "Billboard"]
+const MISTED_FROM_M: float = 150.0   # single-level species drawn this far or further: the gnarled trees and pollards
 const FLOATS_PER_INSTANCE: int = 12
 const TRUNK_HEIGHT: float = 4.0
 ## Coarse cell size in metres for tree levels 2 and 3 (LEVEL_NODES) and for single-level species.
@@ -38,6 +39,7 @@ var tree_total: int = 0
 var billboard_end: float = 270.0
 ## Recipe lod_ranges.scale shortens every tree level's begin/end together (R2-V performance pass).
 var lod_scale: float = 1.0
+var _lean_of: PackedFloat32Array = PackedFloat32Array()
 var _recipe: Dictionary = {}
 var _shape_cache: Dictionary = {}
 var _positions: Dictionary = {}  # species -> PackedVector3Array of world positions
@@ -125,18 +127,21 @@ func _load_species(species_name: String, info: Dictionary) -> void:
 			if info.has("collision_height"):
 				height = JsonUtil.get_float(info, "collision_height", height)
 				shape_offset.y = box.position.y + height * 0.5
+			var visible_end: float = JsonUtil.get_float(info, "visible_end", 60.0)
+			# a tree of one level that is drawn far off stands in the foot mist like the others (LOOK-1)
 			levels.append({
-				"mesh": mi2.mesh,
+				"mesh": FarHaze.misted_mesh(mi2.mesh) if visible_end >= MISTED_FROM_M else mi2.mesh,
 				"xform": _relative_transform(mi2, mesh_root),
 				"begin": 0.0,
 				"begin_margin": 0.0,
-				"end": JsonUtil.get_float(info, "visible_end", 60.0),
+				"end": visible_end,
 				"end_margin": 4.0,
 				"shadows": kind == "rock" and JsonUtil.get_bool(info, "shadow", true),
 				"slot": 0,
 			})
 		mesh_root.free()
-	species[species_name] = {"kind": kind, "levels": levels, "radius": radius, "height": height, "offset": shape_offset}
+	species[species_name] = {"kind": kind, "levels": levels, "radius": radius, "height": height, "offset": shape_offset,
+			"lean": JsonUtil.get_float(info, "lean_deg")}
 
 
 static func _first_mesh(node: Node) -> MeshInstance3D:
@@ -162,6 +167,27 @@ static func _relative_transform(node: Node3D, root: Node3D) -> Transform3D:
 	return t
 
 
+## Recipe species key `lean_deg`: how far a tree of it leans at most. Which way and how far comes from its place, so the data
+## file needs no more numbers and trunk, picture card and collider lean alike.
+static func lean_at(at: Vector3, most_deg: float) -> Basis:
+	if most_deg <= 0.0:
+		return Basis.IDENTITY
+	var mixed: int = posmod(roundi(at.x * 100.0) * 7919 + roundi(at.z * 100.0) * 104729, 1000003)
+	var way: float = TAU * float(mixed % 997) / 997.0
+	return Basis(Vector3(cos(way), 0.0, sin(way)), deg_to_rad(most_deg) * sqrt(float(mixed % 89) / 88.0))
+
+
+## The most a tree leans, for each species of the data file.
+func _leans(names: Array) -> PackedFloat32Array:
+	if _lean_of.size() != names.size():
+		_lean_of.clear()
+		for species_name: Variant in names:
+			var info: Dictionary = species.get(str(species_name), {})
+			var most: float = info.get("lean", 0.0)
+			_lean_of.append(most)
+	return _lean_of
+
+
 func _build_cell(entry: Variant, names: Array, origin: Vector3) -> void:
 	var cell: Dictionary = entry
 	var key: Vector2i = Vector2i(JsonUtil.get_int(cell, "cx"), JsonUtil.get_int(cell, "cz"))
@@ -171,13 +197,14 @@ func _build_cell(entry: Variant, names: Array, origin: Vector3) -> void:
 	cells[key] = node
 	var data: Array = JsonUtil.get_array(cell, "d")
 	var per_species: Dictionary = {}
+	var leans: PackedFloat32Array = _leans(names)
 	var i: int = 0
 	while i + 5 < data.size():
 		var sid: int = JsonUtil.to_int(data[i])
 		var list: Array = per_species.get(sid, [])
-		list.append(Transform3D(
-				Basis(Vector3.UP, JsonUtil.to_float(data[i + 4])).scaled(Vector3.ONE * JsonUtil.to_float(data[i + 5])),
-				Vector3(JsonUtil.to_float(data[i + 1]), JsonUtil.to_float(data[i + 2]), JsonUtil.to_float(data[i + 3])) - origin))
+		var at: Vector3 = Vector3(JsonUtil.to_float(data[i + 1]), JsonUtil.to_float(data[i + 2]), JsonUtil.to_float(data[i + 3]))
+		list.append(Transform3D(lean_at(at, leans[sid]) * Basis(Vector3.UP, JsonUtil.to_float(data[i + 4])).scaled(Vector3.ONE * JsonUtil.to_float(data[i + 5])),
+				at - origin))
 		per_species[sid] = list
 		i += 6
 	var body: StaticBody3D = null
@@ -299,6 +326,13 @@ func _add_level_multimesh(node: Node3D, node_name: String, level: Dictionary, pl
 	mmi.visibility_range_end_margin = level["end_margin"]
 	var shadows: bool = level["shadows"]
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# The far trees of the slice stand in the foot mist (LOOK-1). The billboard level only: a nearer level may use the same
+	# picture, and it keeps its own material.
+	var slot: int = level.get("slot", -1)
+	if slot == LEVEL_NODES.find("Billboard") and mm.mesh.get_surface_count() == 1:
+		var own: Material = mm.mesh.surface_get_material(0)
+		if own != null and own.resource_path in [FarHaze.BILLBOARD_MATERIAL, FarHaze.BILLBOARD_TALL_MATERIAL, FarHaze.BILLBOARD_DEAD_MATERIAL]:
+			mmi.material_override = FarHaze.billboard_material(own.resource_path)
 	node.add_child(mmi)
 	multimesh_total += 1
 
@@ -321,6 +355,7 @@ func _add_colliders(body: StaticBody3D, species_name: String, info: Dictionary, 
 			_shape_cache[shape_key] = shape
 		var col: CollisionShape3D = CollisionShape3D.new()
 		col.shape = shape
+		col.basis = xf.basis.orthonormalized()
 		col.position = xf.origin + xf.basis * offset
 		var tallest: float = collider_max_height.get(species_name, 0.0)
 		collider_max_height[species_name] = maxf(tallest, shape.height)

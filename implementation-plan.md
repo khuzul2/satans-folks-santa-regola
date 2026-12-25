@@ -165,7 +165,7 @@ Runs beside M1 in `scenes/arenas/combat_arena.tscn`, a grey-box yard with a wall
 | M2-06 | COMBAT | Bow, crossbow with four-stage crank, throwing knives, retrievable projectiles | M2-03, M2-07, M2-17 | Bolts stick to bones and can be pulled out; crank resumes |
 | M2-07 | AI | Combat dummy, then `en_villager`, `en_watchman` and `en_wolf` with attack tokens | M0-06, M2-03, M2-16 | 3 wolves flank; never more than 2 melee attackers |
 | M2-08 | COMBAT | Hit zones, stagger, knock-down, disarm, shield break, ragdoll death | M2-04, M2-07 | One integration test per state |
-| M2-09 | COMBAT | Wounds, bleeding, Emergency Bandage, bleed-out | M2-01 | Every row of GD §8.3 tested, including both bandage limits |
+| M2-09 | COMBAT | Wounds, bleeding, Emergency Bandage, bleed-out | M2-01 | Every row of GD §8.3 tested, including the three-bandage limit |
 | M2-10 | COMBAT | Off-hand: lantern, torch, ward, shield; dropping and picking up light; fire spread | M2-01, M1-02, M1-19 | Two-handed weapon drops the burning light; it can be picked up |
 | M2-11 | RENDER | Blood: particles, decals, drying, washing off by rain, `blood_amount` on skin, clothes, weapons | M0-10, M1-18 | Budget of AD §9 holds with 200 decals; rain clears the yard but not the inside |
 | M2-12 | COMBAT | Cede to Ire: surge, executions (3), dismemberment, `DismemberGuard`, aftermath | M1-06, M2-08, M2-11, M3-03 | Severs only under Ire and only adults; 24-limb limit |
@@ -197,7 +197,7 @@ Runs beside M1 in `scenes/arenas/combat_arena.tscn`, a grey-box yard with a wall
 | M3-13 | SYSTEMS | Saving, loading, crash safety, versions. **May start right after M0-05** | M0-05 | Killing the process 50 times at random loses at most 60 s, never a file, and never undoes a death |
 | M3-14 | SYSTEMS | Permadeath, Fate Roll, scars, Legacy Hollow, next run as the heir (GD §11) | M3-13, M3-03, M3-21 | `bot_legacy` passes; the next run is framed as the dead one's child |
 | M3-15 | FORGE | Baron Miclet: 3 alternatives, then the chosen one; his grey-wolf form with a man's eyes (GD §8.7) | M1-06 | **TG6** passed; 6,000 triangles; the wolf reads as wrong at 35 m in fog |
-| M3-16 | AI | `MicletDirector` for Shadow 1–5 (the wolf sighting at 1, watching as the wolf at 2), wards, sink into the earth, silver and fire | M3-15, M3-05, M2-10 | One test per row of GD §8.7 |
+| M3-16 | AI | `MicletDirector` for Shadow 1–5 (the wolf sighting at 1, watching as the wolf at 2), wards, sink into the earth, silver and fire. Done in MOOD-14: the director, the wolf sighting at Shadow 1 and 2 (seeded, saved, leaves when approached, not an enemy), its tests; still open: Shadow 3 to 5, wards, earth sinking, silver and fire; the haunting is blocked in a talk (`Bus.dialogue_started`/`dialogue_ended`), but no dialogue system emits them yet: check it when one does | M3-15, M3-05, M2-10 | One test per row of GD §8.7 |
 | M3-17 | UI | Journal, map, mirror, basin, inventory | M3-10 | Next lead is always readable in one sentence |
 | M3-18 | SYSTEMS | Status effects on prices, doors, greetings; scapegoating | M3-03, M3-06 | All rows of GD §6 tested |
 | M3-19 | AUDIO | Barks, Shadow drone layers 1–3, Miclet cues, Dream sound | M3-01, M1-14, M1-20 | **TG5** second part |
@@ -262,7 +262,7 @@ Runs beside M1 in `scenes/arenas/combat_arena.tscn`, a grey-box yard with a wall
 | M5-23 | AI | Schedules and brains of Timonio (bells, church, rectory), Brucius (barracks, rounds with the watch) and Sven (inn yard, leaves at Sext, back at dawn, offscreen in between) | M5-11, M3-06 | Each is where the pure rule says, at 20 random times; Sven's absence holds letters as GD §10 says |
 | M5-25 | FORGE | Ambush enemies: Straw Men, penitents and the cross-bearer, the Revived, the Struck, shades, the Three Sisters and their thralls, brigands (GD §8.8) | M1-06, M4-08 | **TG6** for each; each reads as wrong at 20 m in fog |
 | M5-26 | WORLD | The old graveyard (`poi_graveyard`) and the ambush region map of the whole valley | M5-01, M5-02 | Every point of the map belongs to one region; the graveyard lies outside consecrated ground |
-| M5-27 | AI | The Straw Men and the Revived | M5-25, M5-26 | Straw Men never move in view; the Revived rise again unless beheaded, burned or salted, and sink at dawn |
+| M5-27 | AI | The Straw Men and the Revived | M5-25, M5-26 | Straw Men never move in view; the Revived rise again unless beheaded, burned, salted or killed by a strong melee blow to the head, and sink at dawn |
 | M5-28 | AI | The Penitents | M5-25, M5-15 | Pain makes them stronger below half health; a relic kneels the weak ones; the cross-bearer's death kneels all |
 | M5-29 | AI | The Struck, and their leak into the village from Shadow 4 | M5-25, M5-07, M5-22 | Crouched and still, a player is passed by 10 Struck 9 times in 10; fire spreads between them |
 | M5-30 | AI | Red Eyes in the Night and the Three Sisters | M5-13, M5-25 | No shade enters a lamp's light; the sisters die only in order |

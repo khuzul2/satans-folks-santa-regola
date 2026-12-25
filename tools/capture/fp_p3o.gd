@@ -171,7 +171,7 @@ func _run_shots() -> void:
 			_step(1, PlayerCommand.make(Vector2.ZERO, ATTACK, ATTACK))
 			var done: int = 1
 			for f: int in [10, 18, 26, 34, 42]:
-				_step(f - done, PlayerCommand.make(Vector2.ZERO, ATTACK))
+				_step(f - done, PlayerCommand.make(Vector2.ZERO, ATTACK) if f <= 34 else PlayerCommand.new())   # let go after the full charge
 				done = f
 				await _shoot("%s_heavy_%d" % [w, f])
 			_step(200)

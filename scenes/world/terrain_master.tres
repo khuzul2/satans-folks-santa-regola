@@ -17,13 +17,16 @@
 [ext_resource type="Texture2D" path="res://assets/forged/textures/tex_mud/roughness.png" id="15_pnuko"]
 [ext_resource type="Texture2D" path="res://assets/forged/textures/tex_rock/albedo.png" id="16_kpflt"]
 [ext_resource type="Texture2D" path="res://assets/forged/world/ground_ctl.png" id="20_ctl"]
+[ext_resource type="Texture2D" path="res://assets/forged/world/road_mud.png" id="21_mud"]
+[ext_resource type="Texture2D" path="res://assets/forged/world/cobble_stones.png" id="22_stones"]
+[ext_resource type="Texture2D" path="res://assets/forged/world/inn_stones.png" id="23_inn"]
 [ext_resource type="Texture2D" path="res://assets/forged/textures/tex_rock/ao.png" id="17_ob3uy"]
 [ext_resource type="Texture2D" path="res://assets/forged/textures/tex_rock/normal.png" id="18_c64dn"]
 [ext_resource type="Texture2D" path="res://assets/forged/textures/tex_rock/roughness.png" id="19_xom4u"]
 
 [resource]
 resource_name = "terrain_master"
-render_priority = 0
+render_priority = 1
 shader = ExtResource("1_lpgp1")
 shader_parameter/tex_hatch = ExtResource("11_120u0")
 shader_parameter/hatch_strength = null
@@ -63,6 +66,9 @@ shader_parameter/splat_tile = null
 shader_parameter/layer_gain = Vector4(1, 1, 1.45, 0.42)
 shader_parameter/use_ctl = true
 shader_parameter/ground_ctl = ExtResource("20_ctl")
+shader_parameter/road_mud = ExtResource("21_mud")
+shader_parameter/cobble_stones = ExtResource("22_stones")
+shader_parameter/inn_bake = ExtResource("23_inn")
 shader_parameter/splat_warp = null
 shader_parameter/splat_height_contrast = null
 shader_parameter/tex_mud_albedo = ExtResource("12_42c2l")

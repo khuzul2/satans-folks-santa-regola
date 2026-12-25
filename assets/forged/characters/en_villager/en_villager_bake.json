@@ -1,21 +1,40 @@
 {
-  "cloth_median_saturation": 0.1777,
-  "cloth_median_value": 0.2053,
+  "cloth_median_saturation": 0.1761,
+  "cloth_median_value": 0.1969,
   "files": [
     "en_villager_albedo.png",
     "en_villager_rough.png",
-    "en_villager_normal.png"
+    "en_villager_normal.png",
+    "en_villager_mask.png"
   ],
-  "fill_ratio": 0.7012,
-  "filled_texels": 735255,
+  "fill_ratio": 0.7149,
+  "filled_texels": 749634,
   "head": "hair",
   "id": "en_villager",
   "mean_albedo_srgb": [
-    0.2331,
-    0.1993,
-    0.1683
+    0.2202,
+    0.1909,
+    0.1628
   ],
   "paint": {},
+  "patch_spots": [
+    [
+      838,
+      949
+    ],
+    [
+      929,
+      325
+    ],
+    [
+      990,
+      808
+    ],
+    [
+      870,
+      153
+    ]
+  ],
   "patches": 3,
   "seed": 4187,
   "size": 1024,
@@ -24,7 +43,7 @@
     0.1022,
     0.0762
   ],
-  "skin_ratio": 0.2087,
+  "skin_ratio": 0.1656,
   "source": "COLOR_0 + UV0 + UV2 + rest positions of en_villager.glb",
   "style": "tunic"
 }

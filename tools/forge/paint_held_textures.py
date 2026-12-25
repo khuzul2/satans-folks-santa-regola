@@ -3,10 +3,11 @@
 
 A haft is seen from 40 cm, so the world sets do not serve: tex_planks wraps its plank seams round a shaft as rings, tex_cloth is a grey weave.
   tex_ash       Poly Haven rough_wood (CC0, already in assets/library): one continuous board, no seams. A light paint filter, the board's large stains
-                evened out, graded to aged grey-brown ash. The grain runs along V, which object-space triplanar lays along a shaft standing on Y.
+                evened out, graded to aged grey ash. The grain runs along V, which object-space triplanar lays along a shaft standing on Y.
   tex_ash_long  the same, transposed (grain along U): for pieces that lie along Z (the crossbow's stock, a bolt).
   tex_darkwood  the same board as a dark, dirty branch: the grain flows round painted knots, dirt sits in patches and along the grain (club, buckler).
-  tex_leather   made here from noise: worn brown hide with creases, darkened by grease and paler where it is rubbed.
+  tex_leather   made here from noise: worn dark hide with creases, darkened by grease and paler where it is rubbed.
+P3-X3: hardly any colour of their own (saturation under 15 %, art-direction.md 2.1): only the light of a flame colours what the hands hold.
 Deterministic (fixed seed, no clock), 512 x 512, all tile. Writes albedo, normal (OpenGL), roughness and ao, and assets/forged/textures/held_report.json.
 Usage: python tools/forge/paint_held_textures.py
 """
@@ -24,13 +25,13 @@ import paint_textures as pt
 OUT = Path(pt.OUT)
 SIZE = 512
 SEED = 20261222
-ASH_SRGB = np.array([0.335, 0.278, 0.21])        # aged grey-brown ash, mean colour
+ASH_SRGB = np.array([0.300, 0.285, 0.265])       # aged grey ash, mean colour
 ASH_CONTRAST = 0.85                            # share of the board's own light and dark that is kept
-DARKWOOD_SRGB = np.array([0.215, 0.158, 0.105])  # dirty old oak, mean colour
+DARKWOOD_SRGB = np.array([0.175, 0.165, 0.152])  # dirty old oak, mean colour
 KNOTS = 9
-LEATHER_SRGB = np.array([0.27, 0.178, 0.075])     # worn brown hide, mean colour
-LEATHER_RUBBED = np.array([0.36, 0.25, 0.125])
-LEATHER_GREASE = np.array([0.15, 0.095, 0.045])
+LEATHER_SRGB = np.array([0.200, 0.189, 0.176])    # worn dark hide, mean colour
+LEATHER_RUBBED = np.array([0.280, 0.264, 0.246])
+LEATHER_GREASE = np.array([0.110, 0.103, 0.096])
 
 
 def noise(rng: np.random.Generator, cells_y: int, cells_x: int) -> np.ndarray:
@@ -138,7 +139,7 @@ def darkwood() -> dict[str, np.ndarray]:
     col = (grey + (DARKWOOD_SRGB - grey) * (1.0 + 0.8 * hue)) * rel[..., None]
     col = col * (1.0 - 0.45 * knot * (0.55 + 0.45 * ring))[..., None]
     col = col * (1.0 - 0.55 * crack)[..., None]
-    col = col + (np.array([0.095, 0.078, 0.058]) - col) * (0.62 * dirt)[..., None]
+    col = col + (np.array([0.084, 0.080, 0.074]) - col) * (0.62 * dirt)[..., None]
     height = 0.8 * (rel - 1.0) - 1.6 * crack + knot * (0.5 + 0.5 * ring)
     return {"albedo": to8(col), "normal": to8(normal_of(height, 1.1) * 0.5 + 0.5),
             "roughness": to8(0.86 + 0.10 * dirt - 0.06 * knot), "ao": to8(1.0 - 0.55 * crack - 0.25 * knot * ring)}

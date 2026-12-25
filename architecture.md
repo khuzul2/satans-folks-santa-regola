@@ -108,7 +108,7 @@ Ten autoloads, loaded in this order. Nothing else may be global.
 | # | Autoload | Responsibility |
 |---|---|---|
 | 1 | `Log` | Structured log lines `[SYSTEM] event key=value`, parsed by tests |
-| 2 | `Settings` | Video, audio, input, accessibility; `user://settings.cfg` |
+| 2 | `Settings` | Video (with gamma, contrast and the film texture: preset and Custom sliders), audio (master, music and effects volume: the `Master`, `Music` and `Sfx` buses; `Drone` sends to `Music`, `Ambience`, `World`, `Voice`, `UI`, `Bells` and `Combat` send to `Sfx`, and combat ducks only those child buses), input, accessibility; `user://settings.cfg` |
 | 3 | `Bus` | Signals only, no state |
 | 4 | `Rng` | `stream(name: StringName) -> RandomNumberGenerator`, seeded from `hash([valley_seed, run_number, name])`. Stream states are saved, so a restart does not repeat the same luck |
 | 5 | `Content` | Loads and indexes all `content/` resources by id; fails loudly on duplicates or missing ids |
@@ -217,7 +217,7 @@ Order is fixed: the integer values end up in saves and in shader parameters. Add
 ```gdscript
 enum Phase { DAWN, DAY, DUSK, NIGHT }
 enum Bell { PRIME, MASS, SEXT, VESPERS, COMPLINE, MIDNIGHT }
-enum Weather { CLEAR, FOG, RAIN, STORM }
+enum Weather { CLEAR, FOG, RAIN, STORM, DRIZZLE }
 enum Sin { IRE, LUST, AVARICE, PRIDE }
 enum WoundTier { UNHURT, GLANCING, MINOR, MAJOR, GRIEVOUS, DEAD }
 enum AgeGroup { ADULT, CHILD, NOT_HUMAN }
@@ -346,7 +346,7 @@ The state classes (`GameState` and its parts) are contracts too: §9.
 | Input action | Keyboard and mouse | Gamepad |
 |---|---|---|
 | `move_*`, `look_*` | WASD, mouse | Left and right stick |
-| `attack` (hold = heavy), `block` (tap = parry, aim with ranged weapons) | Left, right button | RT, LT |
+| `attack` (hold = heavy charged, release strikes), `block` (tap = parry, aim with ranged weapons) | Left, right button | RT, LT |
 | `shove`, `dodge`, `jump_mantle` | F, Alt, Space | RS click, B, A |
 | `sprint`, `crouch` | Shift, Ctrl | LS click, RB |
 | `interact`, `cede` | E, Q | X, Y |
@@ -362,6 +362,21 @@ The state classes (`GameState` and its parts) are contracts too: §9.
 | 5 | `debris` | Ragdolls, limbs, dropped things |
 | 6 | `door` | Doors, which block sight and movement |
 | 7 | `water` | Water volumes |
+
+Visual (render) layers. A lamp's `light_cull_mask` leaves a layer out; everything not listed is on layer 1.
+
+| Render layer (bit) | Constant | Holds |
+|---:|---|---|
+| 1 (0) | | The world |
+| 8 (7) | `RoomFlames.DOOR_LAYER` | The rented room's door: the corridor's and the room's lamps light it, the hearth does not, and `DayWindow`'s weak fill lights it alone by day |
+| 7 (6) | `RoomFlames.ROOM_LAYER` | The inn's rented room: its shell faces, props and dressing; the hearth lamp leaves it out, and by day the window's spot (`DayWindow`) lights it alone |
+| 9 (8) | `RoomFlames.CEILING_LAYER` | The ceiling over the inn's fire |
+| 10 (9) | `RoomFlames.FIREPLACE_LAYER` | The inn's fireplace, coals and logs |
+| 12 (11) | `FpArms.LAYER_MASK` | First-person arms and the held lantern |
+| 13 (12) | `FpRig.WEAPON_LAYER` | First-person weapon |
+| 17 (16) | `PlayerLantern.PANE_LAYER` | The held lantern's horn panes |
+| 19 (18) | `DreamWorld.WATER_LAYER` | The Dream's water |
+| 20 (19) | `DreamWorld.RENDER_LAYER` | The rest of the Dream; other lamps leave it out |
 
 Groups (`GroupNames`): `player`, `actor`, `hostile`, `lamp`, `interactable`, `noise_alarm`, `consecrated`.
 
@@ -410,10 +425,11 @@ class_name MoveDef extends Resource
 
 **Drawn path and hit path (P3-V).** What the player sees and what hits are two things.
 
-- The HIT path is `hit_path`, `hit_rotation`, `hit_timing` (falling back to the grip ones). The sweep, reach and damage follow only it, and `tests/integration/combat/test_hit_path_main.gd` holds 720 blows to recorded values.
+- The HIT path is `hit_path`, `hit_rotation`, `hit_timing` (falling back to the grip ones), carried past the arm's reach clamp by `CombatFeel.hit_shift_m` where a move has an entry (the knife). The sweep, reach and damage follow only it, and `tests/integration/combat/test_hit_path_main.gd` holds 720 blows to recorded values.
 - The DRAWN path of a melee move is the authored track in `assets/forged/fp_arms/fp_arms_swings.json` (`SwingTrack`, one per move and direction: weapon frame, elbow pole and shoulder offset over the move's time), read once with the player. A move without a track is drawn on `grip_path`. A blend into a track moves the arm (wrist place, elbow, shoulder, wrist angles) and the weapon follows the hand (`FpRig.blend_arm`).
 - The two are checked against each other: a blow that lands is seen over the body (`tools/validate/contact_check.gd`). `tools/validate/track_lint.tscn` and `contact_check.tscn` judge a swings file before it goes in.
 - `WeaponDef.idle_pose` is the drawn carried pose; `hit_idle` is where the hit path rests between swings (empty: `idle_pose`); `hit_wrist` is where the arm's reach is measured for the hit path (grip frame; zero: the drawn hand's).
+- The ranged weapons' arms (crossbow raise, shot and crank, bow raise, knife throw) are authored tracks too (`RangedArms`, `assets/forged/fp_arms/fp_arms_ranged.json`), drawn only: a shot leaves from the written frame (`FpRig.shot_point`), drawn back from walls as the carried weapon is, and never starts beyond something solid.
 - `WeaponDef.grip` (per hand: pose, slide, roll, shifts, axis; see `GripSpec`) places the hands on weapons without an authored carried arm (`fp_arms_carried.json`).
 
 - First person: the grip follows the path; two-bone IK places the hands; procedural sway, bob and recoil are added last. `tools/capture/filmstrip.tscn` renders 12 frames of any move, so an agent can tune by looking.
@@ -433,7 +449,15 @@ Verified in a prototype. Each character is one mesh with one surface:
 - `UV2.y` from 0.0 to 0.9 is the wear and blood mask. `UV2.y = 1.0 + (partner + 0.5) / 16` marks a **stump cap** that belongs to this segment and faces segment `partner`.
 - Instance uniforms: `severed_mask: int`, `keep_only: int`. In `vertex()`: a vertex of a hidden segment collapses to the origin. A cap collapses unless its partner is hidden.
 - Severing sets the bits of the cut segment and all its children, then spawns `SeveredLimb`: a pooled `RigidBody3D` with the same mesh, the pose baked at the moment of the cut, and `keep_only` set to those bits. At most 24 limbs; the oldest fade out.
-- `DismemberGuard.can_sever(actor: ActorDef, hit: HitInfo) -> bool` returns false unless `hit.is_ire` is set and the actor is an `ADULT` or a hostile `NOT_HUMAN`. Children are never cut, whatever happens. It is the only caller allowed to set `severed_mask`, and a test checks that.
+- `DismemberGuard` alone decides what may be cut off, only from an `ADULT` or a hostile `NOT_HUMAN`: `can_sever(actor: ActorDef, hit: HitInfo) -> bool` when `hit.is_ire` is set, `can_sever_trial(...)` when an edged melee blow of the player kills and exact cuts are on (below). A torso is parted only in Ire. Children are never cut, whatever happens. It is the only one allowed to set `severed_mask`, and a test checks that.
+
+**Exact cuts** (`src/combat/exact/`, switch `ExactCuts.enabled`, numbers in `ExactCuts` and `ExactWoundClass`): the player's blows on the adult human enemies in `ExactCuts.actor_ids` leave a wound where the drawn weapon met the drawn skin.
+
+- `PlayerCombat` records the blade as it is seen (`_note_drawn_blade`) and hands it over with the contact (`_exact_blow`). `WeaponSweep.Contact.aimed` is true only when the counted contact was moved from what the weapon met first to the head looked at; the wound then lies at `Contact.point`.
+- `ExactBody`, a child node made on the first hit, finds the places on the posed mesh and gives the body `exact_skin.gdshader`. That shader is a copy of `master_skin.gdshader` plus the wounds: **a change to one goes into the other.** It must not write `DEPTH` (that doubled the frame time).
+- Wounds are kept in the rest pose (`CUSTOM0`), so they move with the skin. At most six per body; the oldest goes.
+- Slicing a mesh, a club's wound and its dent run on `WorkerThreadPool` with plain data only: no node, no `RenderingServer`. A dent that takes longer than `dent_late_s` is not shown; a broken limb always is.
+- A broken limb is handed to the fall through the actor's meta `ExactBody.BROKEN_META`.
 
 ### 6.5 Animation
 
@@ -442,7 +466,13 @@ Verified in a prototype. Each character is one mesh with one surface:
 - **Hit reactions are additive and directional:** a flinch is an additive upper-body layer plus a spring lean of spine and pelvis away from `HitInfo.direction`, scaled by weight and body part, so an attack in progress keeps playing under it. Full-body clips (stagger, knockdown) only for poise breaks.
 - **Crossfades per transition**, not one fixed time: into the additive flinch ≈ 0.05 s, into a full-body stagger or knock-down (poise break) ≈ 0.25 s, into idle, walk, run and the stances (block, cower, kneel) ≈ 0.30 s, the rest 0.15 s; numbers in `motion_rules.tres` (AN-5 measured the longer two against the no-pop test; they change the look only, the brain keeps the timing). One-shots start at a random phase offset and ±8 % speed in crowds.
 - Foot IK runs within 15 m only. Hand IK runs when a two-handed weapon or lantern is held.
-- Death is a 0.15 s blend from animation to ragdoll.
+- **Death into a ragdoll** (`ActorRagdoll`, numbers in `content/rules/ragdoll.tres`, class `RagdollTuning`). The killing blow is seen first: the animation and an exaggerated hit reaction run on for 0.05 to 0.12 s (per kind of blow), then the physical bodies take over from the pose that is seen, each with the speed its bone had over the last two ticks (the level part at `walk_share` of it). A body killed in the air goes on falling meanwhile and keeps its fall speed. No blend of two poses.
+  - Joints are made on the `PhysicsServer3D` from the **rest** pose (`PhysicalBone3D`'s own take the pose at death as zero). Godot with Jolt leaves 6DOF linear axes free unless locked, and turns a body in [-upper, -lower] about a frame axis. Knees are hinges; elbows, shoulders, hips, spine and neck are limited 6DOF joints.
+  - Parts that are not neighbours collide with each other (one physics layer per ragdoll, layers 9 to 24, so two corpses do not push each other).
+  - One fall per kind of blow and body part (`RagdollFall`: club head, body and leg, cut, thrust, missile, none): push along the line from attacker to victim (turned by the swing's side), turning, knees, muscle strength. Seeded variation from the Rng stream `ai_ragdoll`.
+  - No leaning back over planted knees: spine and hips extend only a few degrees, and a fall can drive hips and knees into their bend for a moment (both legs or only the one on the side he goes down on), pull the hips back, and push a sunken body over a second time. Arms (and, where set, legs) get extra gravity for the first 0.3 s so that they sink at once and do not stay raised.
+  - Bodies with a skirt to the ankles (`RagdollTuning.long_skirt_models`) keep their legs nearly straight and are always pushed over: cloth weighted to the legs cannot sag, and folded legs carried it up into a dome over the body.
+  - Muscles (joint motors) give way in under a second; damping rises from 1.6 s and a body that barely moves is put to sleep at 5 s; neither happens while the body is still falling. A part that the animation left behind a wall does not touch the world until it is back.
 - **Motion checks** (art-direction.md §5.6) run in `python tools/gd.py check`: `tools/validate/content_check.gd` lints every `MoveDef` and `AttackDef` (windup limits, timing curve shape, tip arc, peak tip speed in the active window, chain continuity, start cue); `tests/integration/player/test_motion_no_pops.gd` samples every player and NPC transition at 60 Hz; `test_motion_camera_budget.gd` checks camera rotation limits and settings scaling; `test_motion_crowd_desync.gd` checks phase offsets.
 
 ## 7. AI and simulation
@@ -467,6 +497,8 @@ Promotion and demotion must be invisible: they happen outside view or beyond fog
 
 **Miclet** is driven by `MicletDirector`, not by a normal brain: it picks one behaviour per night from Shadow, wards, weather and the player's blood trail, and owns spawn and vanish rules (never in view, never within 20 m unseen without a sound cue first).
 
+**Built so far (MOOD-14, the first slice of M3-16):** Shadow 1 and 2 only. `MicletDirector` is a child of the streamed world (`GameMain`), looks for a place from a 4 Hz timer and runs each physics tick only while a wolf stands. The wolf is `GreyWolf` (`src/fauna/`): a mesh and clips (`cr_mist_beast`, forged by `tools/forge/forge_mist_beast.py`) whose scene, clip and bone names, scale and eye place are values of `MicletTuning`, with no `CombatActor`, collision or group, so nothing counts it; `MistBank` (`src/fauna/`) is the only other thing a sighting adds, and frees itself. Rules are pure in `MicletRules`, numbers in `content/rules/miclet_tuning.tres`, world queries in `MicletGround` (trunks, rocks and ground by rays; pines, saplings and bushes, which have no colliders, from the vegetation data). Nights and places are seeded from valley seed, run, day and slot with its own generators, so no saved random stream is touched. Nothing is built at run time on the main thread: the mist and print textures are painted offline (`tools/forge/paint_haunt.gd`), the one wolf body is made with the director and stood again each time, and `MicletDirector.prewarm` draws them once during loading. The look for a place is spread over physics ticks and stops each tick after `search_budget_ms`; the list of places off the ways is made a piece per tick (`tools/capture/wolf_cost.tscn` measures both). It takes the game's `OpeningDirector` and remembers the finished opening in `MicletState.opening_over`.
+
 **Ambushes** are driven by `NightDirector`, a service like `MicletDirector`. It rolls the night's count at Vespers and picks the wave type when a slot opens, all through the pure `AmbushRules` and `ambush_tuning.tres` (game-design.md §8.8). It owns the tell, the spawn (never in view, never in a lamp's light, never on consecrated ground) and the dissolve when the player reaches safety, and shares one threat clock with `MicletDirector` so their gaps hold.
 
 **Witnesses:** `WitnessService.count(position: Vector3, kind: Enums.WitnessKind) -> int` is the only source of the `witnesses` number passed to `commit_deed`.
@@ -479,7 +511,9 @@ Promotion and demotion must be invisible: they happen outside view or beyond fog
 
 The map is 16 × 16 chunks of 64 m: `scenes/world/chunks/c_{ix}_{iz}.tscn`, where `ix = floor((x + 512) / 64)` and `iz = floor((z + 512) / 64)`. A chunk holds its terrain mesh, collision, navigation, vegetation, and instances of POI scenes.
 
-**Chunk scenes are build output.** `build_terrain.tscn` writes them from data, so nothing placed by hand can get lost: places from `content_src/world/places/<poi>.json` (position, yaw, scene), vegetation from `content_src/world/vegetation.json` and a seed. Meshes, shapes and navigation are saved as binary `.res`.
+**Village houses are build output too.** `tools/world/author_village.tscn` (specs, `VillageHouses`) writes `content_src/buildings/*.tscn`, `tools/world/bake_buildings.tscn` merges each into `scenes/world/buildings/`. `VillageHouses.THATCHED` lists the thatched houses and how each roof is turned; a thatched roof brings one convex collider, above head height, and generated levels of detail. Names of lamps and pieces carry a running number that tests and rules know: a piece added to a house is placed with `VillageBuilder.extra` on, a piece taken away is replaced by `skip()`. The age values of the shared materials are written by `tools/forge/build_kit_materials.py` and `build_inn_materials.py`; a material the inn shares sets `age_box_at`, which only an object within 5 cm of the inn's own place matches.
+
+**Chunk scenes are build output.** `build_terrain.tscn` writes them from data, so nothing placed by hand can get lost: places from `content_src/world/places/<poi>.json` (position, yaw, scene), vegetation from `content_src/world/vegetation.json` and a seed. The recipe's `swap` turns one tree species into another inside a rectangle after the scatter: place, turning and count stay, and the rectangle lies on the 32 m grid of the coarse cells, so no MultiMesh is added. Its `vary_m` then gives near neighbours of one model turnings and sizes that differ (`VegetationScatter._vary`); a species' `lean_deg` leans each tree by its place (`VegetationField.lean_at`), picture card and collider with it, so the data file keeps its six numbers per plant. The recipe's `move` puts one named thing at another place after the scatter and changes nothing else; an entry that does not name exactly one thing is an error. The trunk collider of a forged tree fits the bark between 0.5 and 2.2 m, off centre where the trunk bends. The navigation mesh knows the ground, not trunks or rocks: bodies slide and step round them (`test_tall_wood.gd` leads their bodies through the wood with its own path follower). `NavigationAgent3D` measures `path_desired_distance` in space, so a body can circle under a corner of the mesh that lies 0.5 m above the real ground. Forged trees go through the same levels and atlas as the library ones (`build_trees.py --only=<prefix>` leaves the other cells of the atlas as they are), but bring their own levels, because Decimate tears alpha-cut bough cards; `mat_billboard_tall` keeps the day's green off their trunks, and `shaders/needles.gdshader` keeps the cover of their needles in the mip levels and a little light on the underside of the crowns. Meshes, shapes and navigation are saved as binary `.res`.
 
 Vegetation uses one `MultiMeshInstance3D` per 16 m cell, species and detail level, switched by `visibility_range`, because a MultiMesh has a single detail level for all its instances.
 
@@ -500,7 +534,9 @@ The world is thus generated from code plus data. Hand placement happens only ins
 
 `WorldEnvironmentController` (`src/render/`) is the only writer of the environment, sun, moon and the global shader parameters. It blends `LightKey` resources for each phase, adds a Shadow grade and a weather layer.
 
-Rendering: volumetric fog (grid 160 × 160 × 64, temporal), SSAO, SSIL on high settings, shadow atlas 4096, FSR 2 available, **no baked lightmaps** because the sun moves, SDFGI off by default. Interiors use a reflection probe each and hand-placed low fill lights.
+The `Clock` draws each spell from the seeded `weather` stream as one draw of 100: its remainder by 4 is the even draw over clear, fog, rain and storm that came first, and `Clock.weather_table()` says what each of those places has become under the five shares (`ClockTuning.share_*`, working values 25/30/10/8/27; 25/25/25/25/0 gives the first rotation back), so washing rain falls less on average than before drizzle, and the same seed always gives the same weather. A single seed may still be washed at another time than before: dawn fog and the spells after it shift. The mud of the square and the lanes and the water standing in it are worked out in `shaders/inc/puddle.gdshaderinc`, which the ground (`master_world`) and the rain rings (`rain_splash_draw`) share, so a ring lands on water. Streaks are drawn by `rain_streak.gdshader`, never thinner than `rain_min_px` on screen; with `quality_high` off they are cut to `rain_low_quality_share`. `WeatherSystem` keeps two levels: **wetness** (`g_wetness`, how wet surfaces look: rain and storm raise it to 1, drizzle to `drizzle_wetness`) and **washing water** (raised by rain and storm only; blood reads it). `is_raining()` means washing rain: drizzle is not.
+
+Rendering: volumetric fog (grid 160 × 160 × 64, temporal), SSAO, SSIL on high settings, shadow atlas 4096, FSR 2 available, **no baked lightmaps** because the sun moves, SDFGI off by default. Interiors use a reflection probe each and hand-placed low fill lights. The inn's rented room is lit by day by its window (`DayWindow`): a shadowless spot on the room's layer, a shaft, dust, and a weak grey `DoorFill` on the door's layer alone.
 
 `LampRegistry` allows 4 shadow-casting lamps: the burning ones nearest the camera (a faint point or a lamp that is off takes none), with 0.5 s cross-fades.
 
@@ -521,10 +557,10 @@ GameState
                          truths_found, truths_spoken, formula_halves, flags, village_fear, scapegoated,
                          temptation_ready_at, temptations_today, effects [{id, ends_at}], ending
   player: PlayerState    position, yaw, wound_points, bleed_out_left_s, infected, bandage_charge,
-                         bandage_used_tonight, stamina, items, equipped, coatings, pennies, blood, rent_paid_until
+                         stamina, items, equipped, coatings, pennies, blood, rent_paid_until
   time: TimeState        day, hour, weather, weather_until, held_by
   npcs: Dictionary[StringName, NpcState]    disposition, obsessed_stage, alive, died_day, suspicion, knows, inventory
-  miclet: MicletState    present, woken, dead, truce_until, murder_due, driven_off_until, garlic_left
+  miclet: MicletState    present, woken, dead, truce_until, murder_due, driven_off_until, garlic_left, first_seen_run, night_key, night_count, opening_over
   church: ChurchState    letter_written, letter_stolen, arrival_day, pairs_alive, inquisitor_dead
   world: WorldState      doors, containers, evidence, dropped_lights, stuck_projectiles, seal_chains_left
   dialogue: DialogueState  npc_id, node_id (empty when not talking)
@@ -569,8 +605,10 @@ Rules:
 ## 11. Shaders
 
 - `shaders/inc/woodcut.gdshaderinc`: hatching, crevice ink, distance fade.
-- `master_world.gdshader` (with a four-layer splat mode for terrain) and `master_skin.gdshader`: §3 of art-direction.md. Opaque only.
+- `master_world.gdshader` (with a four-layer splat mode for terrain) and `master_skin.gdshader`: §3 of art-direction.md. Opaque only. `scenes/world/terrain_master.tres` is the terrain's alone: ground that is no terrain (the earth over the crypt stair hole) wears `crypt_earth.tres`, a copy the church author and `make_world_material.gd` write from it, and what the game sets on the ground at run time goes to every material in `GroundMaterials.all()` (P3-97, `test_ground_materials`). The terrain is drawn after the other opaque things (`render_priority` 1), and nothing else may wear its material.
+- `inc/house_age.gdshaderinc`: age of the village houses, switched on per material (`age_amount`). `bake_buildings.gd` writes into UV2 of every house vertex which opening is near and how far it is; a mesh without UV2 never ages. On thatch it goes by the texture row, which the `.glb` turns round: v runs down the slope (1 at the eave, about -3 at the ridge, cut ends 4 to 5, loose wisps 8 to 9). Places listed in its `WORN` get `mat_plaster_worn`, `mat_timber_worn` and `mat_planks_worn` in place of the plain ones (one for one, no extra surface); `age_worn` adds the daytime wear (`age_worn_plaster()`); gable pieces carry their own mark, `AGE_GABLE` with the metres above their foot, so that streaks start under the cross beam. The marks of these houses carry a minus sign in x: like the inn they age by day only and `house_age()` leaves them untouched from 20:30 to 4:48, so their night is the one from before (`tools/world/house_night_guard.py` compares the pictures, 3 % per area). The inn, built by its own script, uses the box `age_box` around its rooms instead: outside it ages, inside nothing changes. Its roof goes through `tools/world/worn_tiles.gd` (`WornTiles.worn()`), which moves the lower edge of the kit's tile sheet column by column and adds six loose tiles; the sheet above the eave stays closed. `house_age()` gives back how much of the surface colour the day sky lights in the shade (0 at night); `master_world` adds that to `EMISSION`. `gloss` tells it how much of the light's mirror a dirty lane keeps.
 - `water.gdshader`, `flame.gdshader`, `blood_decal.gdshader`, `billboard_tree.gdshader`.
+- `src/fauna/grey_wolf_body.gdshader` (MOOD-14): the grey wolf of the haunting. One unlit near-black that no lamp, moon or fog models, forming and going by discarding film-sized grain that changes 24 times a second; neither master shader can do either without giving every other surface the branch, and a see-through material shows the far legs through the flank.
 - Textures are assigned by import, never at run time. Flat-coloured library models get their material by name through `content_src/materials/remap.json` (for example, in `quaternius-modular-ruins`: `Main` → ruin stone, `Wood` → timber, `Metal` → iron).
 - At game start a warm-up scene draws every material once behind the title screen to avoid shader hitches.
 

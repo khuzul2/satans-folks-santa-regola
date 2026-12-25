@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="HeadReachTuning" format=3]
+
+[ext_resource type="Script" path="res://src/combat/head_reach_tuning.gd" id="1_hreach"]
+
+[resource]
+script = ExtResource("1_hreach")
+turns = Dictionary[StringName, PackedVector3Array]({
+&"wpn_club": PackedVector3Array(0, 4, 0, 0, 8, 0, 0, 10, 0),
+&"wpn_knife": PackedVector3Array(0, 4, 0, 0, 8, 0, 6, 0, 0, 6, 4, 0, 0, 12, 0, 6, 8, 0, 6, 12, 0, 0, 16, 0, 6, 16, 0, 6, 20, 0.05)
+})
+ramp_from_windup = Dictionary[StringName, float]({
+&"wpn_club": 1.0
+})
+ramp_active_by = Dictionary[StringName, float]({
+&"wpn_knife": 0.0
+})
+slack_m = Dictionary[StringName, float]({
+&"wpn_knife": 0.03
+})

@@ -1115,9 +1115,12 @@
       "id": "kit-shared-materials",
       "source": "made",
       "script": "tools/forge/build_kit_materials.py",
-      "purpose": "M0-13 shared kit materials and the foliage alpha textures extracted once (desaturated 0.55) from the quaternius-stylized-nature, medieval-village and modular-ruins packs (CC0); PM1-R2-I adds the inn-only variants mat_inn_* (aged wood, iron, straw, wool, sack) derived from them by tools/forge/build_inn_materials.py (same textures, only tint and grime parameters differ)",
+      "purpose": "M0-13 shared kit materials and the foliage alpha textures extracted once (desaturated 0.55) from the quaternius-stylized-nature, medieval-village and modular-ruins packs (CC0); PM1-R2-I adds the inn-only variants mat_inn_* (aged wood, iron, straw, wool, sack) derived from them by tools/forge/build_inn_materials.py (same textures, only tint and grime parameters differ); MOOD-7 adds the hand-written mat_thatch (tex_thatch) for the thatched roofs, MOOD-8 mat_hide (tex_hide) for the raw hides, MOOD-9 adds the hand-written mat_grave_pit (mat_ground_mud, nearly black) for the open grave, and mat_grave_soil (mat_ground_mud without puddles) for heaps and mounds; the four patterns take every material but *tall.tres, which are own work (mat-tall-pines)",
       "outputs": [
-        "assets/forged/materials/*.tres",
+        "assets/forged/materials/*[!l].tres",
+        "assets/forged/materials/*[!l]l.tres",
+        "assets/forged/materials/*[!a]ll.tres",
+        "assets/forged/materials/*[!t]all.tres",
         "assets/forged/textures/foliage/*.png",
         "assets/forged/materials/report.json"
       ],
@@ -1129,9 +1132,10 @@
       "source": "made",
       "script": "tools/forge/build_trees.py",
       "recipe": "content_src/models/trees.json",
-      "purpose": "pine-1..5, dead-tree-1..5: Blender decimate LOD1/LOD2, crossed-card billboards and atlas",
+      "purpose": "pine-1..5 and dead-tree-1..5: Blender decimate LOD1/LOD2, crossed-card billboards; the atlas and the report also hold the cells of the forged tall pines (tall-pines, own work)",
       "outputs": [
-        "assets/forged/nature/*.glb",
+        "assets/forged/nature/pine-?_*.glb",
+        "assets/forged/nature/dead-tree-?_*.glb",
         "assets/forged/textures/billboards/tree_atlas.png",
         "assets/forged/nature/report.json"
       ],
@@ -1203,10 +1207,11 @@
       "source": "made",
       "purpose": "Ground-cover card atlas (PM1-R3-F): six alpha-cut cells, clover and plantain rosettes, broadleaf weed, moss tuft, dry grass, stones and twigs; 0.4 m cards, scale in metres set by tuning.cover_card_m",
       "script": "tools/forge/forge_groundcover.py",
-      "recipe": "python tools/forge/forge_groundcover.py (procedural PIL drawing, seeds 7000..7005, 3x supersampled, alpha cut at 0.5, colour bleed; no source image)",
+      "recipe": "python tools/forge/forge_groundcover.py (procedural PIL drawing, seeds 7000..7005 and 7200 (sward_tufts), 3x supersampled, alpha cut at 0.5, colour bleed; no source image)",
       "files": [
         "assets/forged/groundcover/cover_atlas.png",
         "assets/forged/groundcover/cover_sward.png",
+        "assets/forged/groundcover/sward_tufts.png",
         "assets/forged/groundcover/cover_atlas_report.json"
       ],
       "source_material": "procedural, drawn by script",
@@ -1339,7 +1344,8 @@
         "assets/forged/characters/en_struck/en_struck_rough.png",
         "assets/forged/characters/en_struck/en_struck_normal.png",
         "assets/forged/characters/en_struck/en_struck_bake.json",
-        "assets/forged/materials/characters/mat_en_struck_skin.tres"
+        "assets/forged/materials/characters/mat_en_struck_skin.tres",
+        "assets/forged/characters/en_struck/en_struck_mask.png"
       ]
     },
     {
@@ -1370,7 +1376,8 @@
         "assets/forged/characters/en_shade/en_shade_normal.png",
         "assets/forged/characters/en_shade/en_shade_bake.json",
         "assets/forged/materials/characters/mat_en_shade_skin.tres",
-        "assets/forged/materials/characters/mat_en_shade_eyes.tres"
+        "assets/forged/materials/characters/mat_en_shade_eyes.tres",
+        "assets/forged/characters/en_shade/en_shade_mask.png"
       ]
     },
     {
@@ -1401,7 +1408,8 @@
         "assets/forged/characters/en_demon/en_demon_normal.png",
         "assets/forged/characters/en_demon/en_demon_bake.json",
         "assets/forged/materials/characters/mat_en_demon_skin.tres",
-        "assets/forged/materials/characters/mat_en_demon_eyes.tres"
+        "assets/forged/materials/characters/mat_en_demon_eyes.tres",
+        "assets/forged/characters/en_demon/en_demon_mask.png"
       ]
     },
     {
@@ -1432,7 +1440,8 @@
         "assets/forged/characters/en_brigand/en_brigand_normal.png",
         "assets/forged/characters/en_brigand/en_brigand_bake.json",
         "assets/forged/materials/characters/mat_en_brigand_skin.tres",
-        "assets/forged/materials/characters/mat_en_brigand_eyes.tres"
+        "assets/forged/materials/characters/mat_en_brigand_eyes.tres",
+        "assets/forged/characters/en_brigand/en_brigand_mask.png"
       ]
     },
     {
@@ -1462,7 +1471,8 @@
         "assets/forged/characters/en_revived/en_revived_rough.png",
         "assets/forged/characters/en_revived/en_revived_normal.png",
         "assets/forged/characters/en_revived/en_revived_bake.json",
-        "assets/forged/materials/characters/mat_en_revived_skin.tres"
+        "assets/forged/materials/characters/mat_en_revived_skin.tres",
+        "assets/forged/characters/en_revived/en_revived_mask.png"
       ]
     },
     {
@@ -1514,7 +1524,8 @@
         "assets/forged/characters/en_villager/en_villager_rough.png",
         "assets/forged/characters/en_villager/en_villager_normal.png",
         "assets/forged/characters/en_villager/en_villager_bake.json",
-        "assets/forged/materials/characters/mat_en_villager_skin.tres"
+        "assets/forged/materials/characters/mat_en_villager_skin.tres",
+        "assets/forged/characters/en_villager/en_villager_mask.png"
       ]
     },
     {
@@ -1530,7 +1541,8 @@
         "assets/forged/characters/en_villager_f/en_villager_f_rough.png",
         "assets/forged/characters/en_villager_f/en_villager_f_normal.png",
         "assets/forged/characters/en_villager_f/en_villager_f_bake.json",
-        "assets/forged/materials/characters/mat_en_villager_f_skin.tres"
+        "assets/forged/materials/characters/mat_en_villager_f_skin.tres",
+        "assets/forged/characters/en_villager_f/en_villager_f_mask.png"
       ]
     },
     {
@@ -1546,7 +1558,8 @@
         "assets/forged/characters/en_watchman/en_watchman_rough.png",
         "assets/forged/characters/en_watchman/en_watchman_normal.png",
         "assets/forged/characters/en_watchman/en_watchman_bake.json",
-        "assets/forged/materials/characters/mat_en_watchman_skin.tres"
+        "assets/forged/materials/characters/mat_en_watchman_skin.tres",
+        "assets/forged/characters/en_watchman/en_watchman_mask.png"
       ]
     },
     {
@@ -1641,7 +1654,8 @@
         "assets/forged/characters/en_villager_b/en_villager_b_rough.png",
         "assets/forged/characters/en_villager_b/en_villager_b_normal.png",
         "assets/forged/characters/en_villager_b/en_villager_b_bake.json",
-        "assets/forged/materials/characters/mat_en_villager_b_skin.tres"
+        "assets/forged/materials/characters/mat_en_villager_b_skin.tres",
+        "assets/forged/characters/en_villager_b/en_villager_b_mask.png"
       ]
     },
     {
@@ -1657,7 +1671,8 @@
         "assets/forged/characters/en_villager_c/en_villager_c_rough.png",
         "assets/forged/characters/en_villager_c/en_villager_c_normal.png",
         "assets/forged/characters/en_villager_c/en_villager_c_bake.json",
-        "assets/forged/materials/characters/mat_en_villager_c_skin.tres"
+        "assets/forged/materials/characters/mat_en_villager_c_skin.tres",
+        "assets/forged/characters/en_villager_c/en_villager_c_mask.png"
       ]
     },
     {
@@ -1673,7 +1688,8 @@
         "assets/forged/characters/en_villager_f_b/en_villager_f_b_rough.png",
         "assets/forged/characters/en_villager_f_b/en_villager_f_b_normal.png",
         "assets/forged/characters/en_villager_f_b/en_villager_f_b_bake.json",
-        "assets/forged/materials/characters/mat_en_villager_f_b_skin.tres"
+        "assets/forged/materials/characters/mat_en_villager_f_b_skin.tres",
+        "assets/forged/characters/en_villager_f_b/en_villager_f_b_mask.png"
       ]
     },
     {
@@ -1713,7 +1729,8 @@
         "assets/forged/characters/en_struck_b/en_struck_b_normal.png",
         "assets/forged/characters/en_struck_b/en_struck_b_rough.png",
         "content_src/characters/en_struck_b.json",
-        "assets/forged/materials/characters/mat_en_struck_b_skin.tres"
+        "assets/forged/materials/characters/mat_en_struck_b_skin.tres",
+        "assets/forged/characters/en_struck_b/en_struck_b_mask.png"
       ]
     },
     {
@@ -1732,7 +1749,8 @@
         "assets/forged/characters/en_struck_c/en_struck_c_normal.png",
         "assets/forged/characters/en_struck_c/en_struck_c_rough.png",
         "content_src/characters/en_struck_c.json",
-        "assets/forged/materials/characters/mat_en_struck_c_skin.tres"
+        "assets/forged/materials/characters/mat_en_struck_c_skin.tres",
+        "assets/forged/characters/en_struck_c/en_struck_c_mask.png"
       ]
     },
     {
@@ -1751,7 +1769,8 @@
         "assets/forged/characters/en_elite_struck/en_elite_struck_normal.png",
         "assets/forged/characters/en_elite_struck/en_elite_struck_rough.png",
         "content_src/characters/en_elite_struck.json",
-        "assets/forged/materials/characters/mat_en_elite_struck_skin.tres"
+        "assets/forged/materials/characters/mat_en_elite_struck_skin.tres",
+        "assets/forged/characters/en_elite_struck/en_elite_struck_mask.png"
       ]
     },
     {
@@ -1771,7 +1790,8 @@
         "assets/forged/characters/en_shade_b/en_shade_b_rough.png",
         "content_src/characters/en_shade_b.json",
         "assets/forged/materials/characters/mat_en_shade_b_eyes.tres",
-        "assets/forged/materials/characters/mat_en_shade_b_skin.tres"
+        "assets/forged/materials/characters/mat_en_shade_b_skin.tres",
+        "assets/forged/characters/en_shade_b/en_shade_b_mask.png"
       ]
     },
     {
@@ -1791,7 +1811,8 @@
         "assets/forged/characters/en_demon_b/en_demon_b_rough.png",
         "content_src/characters/en_demon_b.json",
         "assets/forged/materials/characters/mat_en_demon_b_eyes.tres",
-        "assets/forged/materials/characters/mat_en_demon_b_skin.tres"
+        "assets/forged/materials/characters/mat_en_demon_b_skin.tres",
+        "assets/forged/characters/en_demon_b/en_demon_b_mask.png"
       ]
     },
     {
@@ -1810,7 +1831,8 @@
         "assets/forged/characters/en_brigand_b/en_brigand_b_normal.png",
         "assets/forged/characters/en_brigand_b/en_brigand_b_rough.png",
         "content_src/characters/en_brigand_b.json",
-        "assets/forged/materials/characters/mat_en_brigand_b_skin.tres"
+        "assets/forged/materials/characters/mat_en_brigand_b_skin.tres",
+        "assets/forged/characters/en_brigand_b/en_brigand_b_mask.png"
       ]
     },
     {
@@ -1829,7 +1851,8 @@
         "assets/forged/characters/en_brigand_c/en_brigand_c_normal.png",
         "assets/forged/characters/en_brigand_c/en_brigand_c_rough.png",
         "content_src/characters/en_brigand_c.json",
-        "assets/forged/materials/characters/mat_en_brigand_c_skin.tres"
+        "assets/forged/materials/characters/mat_en_brigand_c_skin.tres",
+        "assets/forged/characters/en_brigand_c/en_brigand_c_mask.png"
       ]
     },
     {
@@ -1848,7 +1871,8 @@
         "assets/forged/characters/en_elite_brigand/en_elite_brigand_normal.png",
         "assets/forged/characters/en_elite_brigand/en_elite_brigand_rough.png",
         "content_src/characters/en_elite_brigand.json",
-        "assets/forged/materials/characters/mat_en_elite_brigand_skin.tres"
+        "assets/forged/materials/characters/mat_en_elite_brigand_skin.tres",
+        "assets/forged/characters/en_elite_brigand/en_elite_brigand_mask.png"
       ]
     },
     {
@@ -1867,7 +1891,8 @@
         "assets/forged/characters/en_revived_b/en_revived_b_normal.png",
         "assets/forged/characters/en_revived_b/en_revived_b_rough.png",
         "content_src/characters/en_revived_b.json",
-        "assets/forged/materials/characters/mat_en_revived_b_skin.tres"
+        "assets/forged/materials/characters/mat_en_revived_b_skin.tres",
+        "assets/forged/characters/en_revived_b/en_revived_b_mask.png"
       ]
     },
     {
@@ -1886,7 +1911,8 @@
         "assets/forged/characters/en_revived_c/en_revived_c_normal.png",
         "assets/forged/characters/en_revived_c/en_revived_c_rough.png",
         "content_src/characters/en_revived_c.json",
-        "assets/forged/materials/characters/mat_en_revived_c_skin.tres"
+        "assets/forged/materials/characters/mat_en_revived_c_skin.tres",
+        "assets/forged/characters/en_revived_c/en_revived_c_mask.png"
       ]
     },
     {
@@ -1905,7 +1931,8 @@
         "assets/forged/characters/en_elite_revived/en_elite_revived_normal.png",
         "assets/forged/characters/en_elite_revived/en_elite_revived_rough.png",
         "content_src/characters/en_elite_revived.json",
-        "assets/forged/materials/characters/mat_en_elite_revived_skin.tres"
+        "assets/forged/materials/characters/mat_en_elite_revived_skin.tres",
+        "assets/forged/characters/en_elite_revived/en_elite_revived_mask.png"
       ]
     },
     {
@@ -1924,7 +1951,8 @@
         "assets/forged/characters/en_straw_man/en_straw_man_normal.png",
         "assets/forged/characters/en_straw_man/en_straw_man_rough.png",
         "content_src/characters/en_straw_man.json",
-        "assets/forged/materials/characters/mat_en_straw_man_skin.tres"
+        "assets/forged/materials/characters/mat_en_straw_man_skin.tres",
+        "assets/forged/characters/en_straw_man/en_straw_man_mask.png"
       ]
     },
     {
@@ -1943,7 +1971,8 @@
         "assets/forged/characters/en_penitent/en_penitent_normal.png",
         "assets/forged/characters/en_penitent/en_penitent_rough.png",
         "content_src/characters/en_penitent.json",
-        "assets/forged/materials/characters/mat_en_penitent_skin.tres"
+        "assets/forged/materials/characters/mat_en_penitent_skin.tres",
+        "assets/forged/characters/en_penitent/en_penitent_mask.png"
       ]
     },
     {
@@ -1962,7 +1991,8 @@
         "assets/forged/characters/en_cross_bearer/en_cross_bearer_normal.png",
         "assets/forged/characters/en_cross_bearer/en_cross_bearer_rough.png",
         "content_src/characters/en_cross_bearer.json",
-        "assets/forged/materials/characters/mat_en_cross_bearer_skin.tres"
+        "assets/forged/materials/characters/mat_en_cross_bearer_skin.tres",
+        "assets/forged/characters/en_cross_bearer/en_cross_bearer_mask.png"
       ]
     },
     {
@@ -1981,7 +2011,8 @@
         "assets/forged/characters/en_sister/en_sister_normal.png",
         "assets/forged/characters/en_sister/en_sister_rough.png",
         "content_src/characters/en_sister.json",
-        "assets/forged/materials/characters/mat_en_sister_skin.tres"
+        "assets/forged/materials/characters/mat_en_sister_skin.tres",
+        "assets/forged/characters/en_sister/en_sister_mask.png"
       ]
     },
     {
@@ -2000,7 +2031,8 @@
         "assets/forged/characters/en_thrall/en_thrall_normal.png",
         "assets/forged/characters/en_thrall/en_thrall_rough.png",
         "content_src/characters/en_thrall.json",
-        "assets/forged/materials/characters/mat_en_thrall_skin.tres"
+        "assets/forged/materials/characters/mat_en_thrall_skin.tres",
+        "assets/forged/characters/en_thrall/en_thrall_mask.png"
       ]
     },
     {
@@ -2141,6 +2173,234 @@
         "assets/forged/characters/clips/thrall_clips.glb",
         "assets/forged/characters/clips/thrall_clips.json",
         "assets/forged/characters/clips/thrall_clips.res"
+      ]
+    },
+    {
+      "id": "tex_thatch",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "MOOD-7 painted thatch: courses of dark, wet straw for the low roofs of the poor houses (albedo, OpenGL normal, roughness, ao)",
+      "script": "tools/forge/paint_mood_textures.py",
+      "recipe": "python tools/forge/paint_mood_textures.py thatch",
+      "source_material": "painted by formula (straws, courses and stains from seeded noise, no source image)",
+      "files": [
+        "assets/forged/textures/tex_thatch/albedo.png",
+        "assets/forged/textures/tex_thatch/normal.png",
+        "assets/forged/textures/tex_thatch/roughness.png",
+        "assets/forged/textures/tex_thatch/ao.png"
+      ]
+    },
+    {
+      "id": "thatch_roofs",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "MOOD-7 hipped thatched roofs of the village's poor houses, one per house size (span x length in metres; _high for two storeys) and the straw collar of a chimney, with a wandering eave, frayed straw and a sagging ridge",
+      "script": "tools/forge/forge_mood.py",
+      "recipe": "python tools/gd.py forge tools/forge/forge_mood.py content_src/models/mood.json thatch_; python tools/import/prop_materials.py; python tools/gd.py import",
+      "source_material": "built from formulas and seeded noise (content_src/models/mood.json), no source mesh",
+      "files": [
+        "assets/forged/props/thatch_roof_4x4.glb",
+        "assets/forged/props/thatch_roof_4x4.json",
+        "assets/forged/props/thatch_roof_4x6.glb",
+        "assets/forged/props/thatch_roof_4x6.json",
+        "assets/forged/props/thatch_roof_4x8.glb",
+        "assets/forged/props/thatch_roof_4x8.json",
+        "assets/forged/props/thatch_roof_6x6.glb",
+        "assets/forged/props/thatch_roof_6x6.json",
+        "assets/forged/props/thatch_collar.glb",
+        "assets/forged/props/thatch_collar.json",
+        "assets/forged/props/thatch_roof_6x6_high.glb",
+        "assets/forged/props/thatch_roof_6x6_high.json",
+        "assets/forged/props/thatch_roof_6x8_high.glb",
+        "assets/forged/props/thatch_roof_6x8_high.json",
+        "assets/forged/props/thatch_roof_6x8.glb",
+        "assets/forged/props/thatch_roof_6x8.json",
+        "assets/forged/props/thatch_roof_6x10.glb",
+        "assets/forged/props/thatch_roof_6x10.json",
+        "assets/forged/props/thatch_roof_8x8.glb",
+        "assets/forged/props/thatch_roof_8x8.json"
+      ]
+    },
+    {
+      "id": "tex_hide",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "MOOD-8 painted raw hide, one whole skin (not tiling): membrane, fat, veins, folds to the feet, dried rim (albedo, OpenGL normal, roughness, ao)",
+      "script": "tools/forge/paint_mood_textures.py",
+      "recipe": "python tools/forge/paint_mood_textures.py hide",
+      "source_material": "painted by formula from the outline in tools/forge/hide_shape.py and seeded noise, no source image",
+      "files": [
+        "assets/forged/textures/tex_hide/albedo.png",
+        "assets/forged/textures/tex_hide/normal.png",
+        "assets/forged/textures/tex_hide/roughness.png",
+        "assets/forged/textures/tex_hide/ao.png"
+      ]
+    },
+    {
+      "id": "market_cross",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "MOOD-8 worn stone cross on three rings of steps for the square",
+      "script": "tools/forge/forge_mood.py",
+      "recipe": "python tools/gd.py forge tools/forge/forge_mood.py content_src/models/mood.json market_cross; python tools/gd.py import",
+      "source_material": "built from formulas and seeded noise (content_src/models/mood.json), no source mesh",
+      "files": [
+        "assets/forged/props/market_cross.glb",
+        "assets/forged/props/market_cross.json"
+      ]
+    },
+    {
+      "id": "hide_frames",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "MOOD-8 raw hides stretched on crossed poles",
+      "script": "tools/forge/forge_mood.py",
+      "recipe": "python tools/gd.py forge tools/forge/forge_mood.py content_src/models/mood.json hide_; python tools/gd.py import",
+      "source_material": "built from formulas and seeded noise (content_src/models/mood.json), no source mesh",
+      "files": [
+        "assets/forged/props/hide_frame_a.glb",
+        "assets/forged/props/hide_frame_a.json",
+        "assets/forged/props/hide_frame_b.glb",
+        "assets/forged/props/hide_frame_b.json",
+        "assets/forged/props/hide_frame_c.glb",
+        "assets/forged/props/hide_frame_c.json"
+      ]
+    },
+    {
+      "id": "tex_haunt",
+      "source": "made",
+      "purpose": "The grey wolf's haunting (MOOD-14): three ragged mist drifts (mist_0..2) and four prints of its hand and hind foot (print_0..3), each with its roughness (_orm) and normal (_n) map",
+      "script": "tools/forge/paint_haunt.gd",
+      "recipe": "python tools/gd.py tool res://tools/forge/paint_haunt.tscn (seeded FastNoiseLite only)",
+      "files": [
+        "assets/forged/textures/haunt/mist_0.png",
+        "assets/forged/textures/haunt/mist_1.png",
+        "assets/forged/textures/haunt/mist_2.png",
+        "assets/forged/textures/haunt/print_0.png",
+        "assets/forged/textures/haunt/print_0_orm.png",
+        "assets/forged/textures/haunt/print_0_n.png",
+        "assets/forged/textures/haunt/print_1.png",
+        "assets/forged/textures/haunt/print_1_orm.png",
+        "assets/forged/textures/haunt/print_1_n.png",
+        "assets/forged/textures/haunt/print_2.png",
+        "assets/forged/textures/haunt/print_2_orm.png",
+        "assets/forged/textures/haunt/print_2_n.png",
+        "assets/forged/textures/haunt/print_3.png",
+        "assets/forged/textures/haunt/print_3_orm.png",
+        "assets/forged/textures/haunt/print_3_n.png"
+      ]
+    },
+    {
+      "id": "cr_mist_beast",
+      "source": "made",
+      "purpose": "The grey wolf's haunting (MOOD-14): the body of the wolf that looks wrong, its skeleton, the clips Stand and Step and the eye points",
+      "script": "tools/forge/forge_mist_beast.py",
+      "recipe": "content_src/models/creatures/cr_mist_beast.json"
+    },
+    {
+      "id": "grave_crosses",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "MOOD-9 six poor wooden crosses for the churchyard, an open grave that lies on the ground (rim, pit, spoil heap, spade), two old mounds and the sealed stone over the crypt stair",
+      "script": "tools/forge/forge_mood.py",
+      "recipe": "python tools/gd.py forge tools/forge/forge_mood.py content_src/models/graves.json; python tools/import/prop_materials.py; python tools/gd.py import",
+      "source_material": "built from formulas and seeded noise (content_src/models/graves.json), no source mesh",
+      "files": [
+        "assets/forged/props/grave_cross_a.glb",
+        "assets/forged/props/grave_cross_a.json",
+        "assets/forged/props/grave_cross_b.glb",
+        "assets/forged/props/grave_cross_b.json",
+        "assets/forged/props/grave_cross_c.glb",
+        "assets/forged/props/grave_cross_c.json",
+        "assets/forged/props/grave_cross_d.glb",
+        "assets/forged/props/grave_cross_d.json",
+        "assets/forged/props/grave_cross_e.glb",
+        "assets/forged/props/grave_cross_e.json",
+        "assets/forged/props/grave_cross_f.glb",
+        "assets/forged/props/grave_cross_f.json",
+        "assets/forged/props/open_grave.glb",
+        "assets/forged/props/open_grave.json",
+        "assets/forged/props/grave_mound_a.glb",
+        "assets/forged/props/grave_mound_a.json",
+        "assets/forged/props/grave_mound_b.glb",
+        "assets/forged/props/grave_mound_b.json",
+        "assets/forged/props/crypt_seal.glb",
+        "assets/forged/props/crypt_seal.json"
+      ]
+    },
+    {
+      "id": "tall-pines",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "MOOD-10 three tall pines with bare trunks, dead stubs and a thin crown, with their own two lower levels and their far cards (build_trees.py renders the cards from these models)",
+      "script": "tools/forge/forge_mood.py",
+      "recipe": "python tools/gd.py forge tools/forge/forge_mood.py content_src/models/mood.json pine-tall; python tools/forge/build_trees.py --only=pine-tall; python tools/gd.py import; python tools/gd.py tool res://tools/import/build_tree_scenes.tscn",
+      "source_material": "built from formulas and seeded noise (content_src/models/mood.json), no source mesh",
+      "files": [
+        "assets/forged/nature/pine-tall-1.glb",
+        "assets/forged/nature/pine-tall-1.json",
+        "assets/forged/nature/pine-tall-1_bb.glb",
+        "assets/forged/nature/pine-tall-1_lod1.glb",
+        "assets/forged/nature/pine-tall-1_lod1.json",
+        "assets/forged/nature/pine-tall-1_lod2.glb",
+        "assets/forged/nature/pine-tall-1_lod2.json",
+        "assets/forged/nature/pine-tall-2.glb",
+        "assets/forged/nature/pine-tall-2.json",
+        "assets/forged/nature/pine-tall-2_bb.glb",
+        "assets/forged/nature/pine-tall-2_lod1.glb",
+        "assets/forged/nature/pine-tall-2_lod1.json",
+        "assets/forged/nature/pine-tall-2_lod2.glb",
+        "assets/forged/nature/pine-tall-2_lod2.json",
+        "assets/forged/nature/pine-tall-3.glb",
+        "assets/forged/nature/pine-tall-3.json",
+        "assets/forged/nature/pine-tall-3_bb.glb",
+        "assets/forged/nature/pine-tall-3_lod1.glb",
+        "assets/forged/nature/pine-tall-3_lod1.json",
+        "assets/forged/nature/pine-tall-3_lod2.glb",
+        "assets/forged/nature/pine-tall-3_lod2.json"
+      ]
+    },
+    {
+      "id": "mat-tall-pines",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "MOOD-10 materials of the tall pines: bark, needles, far cards",
+      "script": "tools/forge/paint_mood_textures.py",
+      "recipe": "written by hand; pictures: python tools/forge/paint_mood_textures.py pine_bark needles, and the cells of the tall pines in tree_atlas.png (tools/forge/build_trees.py --only=pine-tall)",
+      "source_material": "numbers over this project's own textures",
+      "files": [
+        "assets/forged/materials/mat_bark_tall.tres",
+        "assets/forged/materials/mat_billboard_tall.tres",
+        "assets/forged/materials/mat_needles_tall.tres"
+      ]
+    },
+    {
+      "id": "tex_pine_bark",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "MOOD-10 bark of the tall pines and the picture of their boughs",
+      "script": "tools/forge/paint_mood_textures.py",
+      "recipe": "python tools/forge/paint_mood_textures.py pine_bark needles",
+      "source_material": "painted by formulas and seeded noise, no source picture",
+      "files": [
+        "assets/forged/textures/tex_pine_bark/albedo.png",
+        "assets/forged/textures/tex_pine_bark/normal.png",
+        "assets/forged/textures/tex_pine_bark/roughness.png",
+        "assets/forged/textures/tex_pine_bark/ao.png",
+        "assets/forged/textures/tex_pine_needles/albedo.png"
+      ]
+    },
+    {
+      "id": "bell_tower",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "The church's bell tower, a plain Romanesque campanile with an open bell storey under a shingled spire",
+      "script": "tools/forge/forge_bell_tower.py",
+      "recipe": "python tools/gd.py forge tools/forge/forge_bell_tower.py content_src/models/bell_tower.json; python tools/import/prop_materials.py; python tools/gd.py import",
+      "source_material": "built from formulas and seeded noise (content_src/models/bell_tower.json), no source mesh",
+      "files": [
+        "assets/forged/props/bell_tower.glb",
+        "assets/forged/props/bell_tower.json"
       ]
     }
   ]

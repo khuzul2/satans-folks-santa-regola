@@ -49,7 +49,7 @@ func _set_wound(points: int, bandages: int, line: String) -> void:
 
 ## Every line the bandage row can say, the longest durations included (a mark can stretch the hold to a fraction).
 func _lines() -> Array[String]:
-	return ["", tr(&"BANDAGE_NONE"), tr(&"BANDAGE_TONIGHT"), tr(&"WOUND_BIND") % ["H", "5.2"],
+	return ["", tr(&"BANDAGE_NONE"), tr(&"WOUND_BIND") % ["H", "5.2"],
 			tr(&"WOUND_BIND_GRIEVOUS") % ["Space", "13"]]
 
 
@@ -139,7 +139,7 @@ func test_cede_is_the_only_red_plate() -> void:
 	var box: StyleBoxFlat = cede.plate.get_theme_stylebox(&"panel") as StyleBoxFlat
 	assert_true(_is_red(box.bg_color), "a red plate")
 	assert_almost(box.bg_color.a, 1.0, 0.001, "solid")
-	for plate: HoldPlate in [(_hud.get_node("BandagePrompt") as BandagePrompt).plate, (_hud.get_node("IreVignette") as IreVignette).plate]:
+	for plate: HoldPlate in [(_hud.get_node("IreVignette") as IreVignette).plate]:
 		var other: StyleBoxFlat = plate.get_theme_stylebox(&"panel") as StyleBoxFlat
 		assert_false(_is_red(other.bg_color) or _is_red(other.border_color), "no other red plate")
 
@@ -214,17 +214,14 @@ func test_hold_plates_are_centred_at_both_sizes() -> void:
 		var hud: CanvasLayer = (load(HUD) as PackedScene).instantiate() as CanvasLayer
 		view.add_child(hud)
 		await _frames(2)
-		var bind: HoldPlate = (hud.get_node("BandagePrompt") as BandagePrompt).plate
 		var ire: HoldPlate = (hud.get_node("IreVignette") as IreVignette).plate
-		Bus.bandage_progress.emit(0.5)
 		ire.visible = true
-		for plate: HoldPlate in [bind, ire]:
+		for plate: HoldPlate in [ire]:
 			for line: String in ["", "a much longer line than the plate had before", "short"]:
 				if line != "":
 					plate.set_line(line)
 				await _frames(3)
 				var r: Rect2 = plate.get_global_rect()
 				assert_almost(r.get_center().x, screen.x * 0.5, 1.0, "centred, '%s', %d px: %s" % [plate.label.text, int(screen.y), str(r)])
-		Bus.bandage_progress.emit(0.0)
 		view.queue_free()
 		await _frames(2)

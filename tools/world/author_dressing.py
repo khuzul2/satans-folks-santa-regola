@@ -12,15 +12,29 @@ import json
 import math
 import os
 import random
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, HERE)
 import glb_bbox  # noqa: E402
+import ivy  # noqa: E402
 
 OUT = os.path.join(ROOT, "content_src", "world", "out", "dressing.json")
 INDOOR, SOLID, FLOAT = 1, 2, 4
+
+
+def _thatched() -> dict:
+    """The houses under thatch -> the width of their front in metres, read from the scripts that build them."""
+    with open(os.path.join(HERE, "village_houses.gd"), encoding="utf-8") as f:
+        table = f.read().split("const THATCHED", 1)[1].split("\n}", 1)[0]
+    with open(os.path.join(HERE, "author_village.gd"), encoding="utf-8") as f:
+        wide = {m[0]: int(m[1]) for m in re.findall(r'make\("(\w+)", (\d+),', f.read())}
+    return {poi: wide[poi] for poi in re.findall(r'"(poi_\w+)"', table)}
+
+
+THATCHED = _thatched()
 
 # ---------------------------------------------------------------------------------------------------- catalogue
 # key -> dict(end, shadow, solid, box (solid collider size, unscaled), r (spacing radius), flat)
@@ -87,7 +101,37 @@ CLS = {
     "dr/dirt_path": dict(TINY, end=40, flat=True), "dr/dirt_path_long": dict(TINY, end=40, flat=True),
     "dr/bean_poles": dict(SMALL, end=50, r=0.0), "dr/cabbage_rows": dict(SMALL, end=44, r=0.0),
     "dr/woodshed": dict(MID, end=80, solid=True, box=(2.9, 1.8, 1.3), r=1.2),
+    # LOOK-3 and LOOK-7: branch fences, dry stone wall, sheds and fallen trunks (tools/forge/forge_village.py)
+    "forged/wattle_fence_a": dict(SMALL, end=80, solid=True, box=(2.0, 1.15, 0.14), r=0.0),
+    "forged/wattle_fence_b": dict(SMALL, end=80, solid=True, box=(2.0, 1.05, 0.14), r=0.0),
+    "forged/wattle_fence_broken": dict(SMALL, end=80, solid=True, box=(2.0, 0.95, 0.14), r=0.0),
+    "forged/wattle_fence_end": dict(SMALL, end=80, solid=True, box=(2.0, 1.05, 0.14), r=0.0),
+    "forged/dry_wall_a": dict(MID, end=95, solid=True, box=(2.0, 1.1, 0.6), r=0.0),
+    "forged/dry_wall_b": dict(MID, end=95, solid=True, box=(2.0, 1.0, 0.6), r=0.0),
+    "forged/dry_wall_broken": dict(MID, end=95, solid=True, box=(2.0, 0.8, 0.6), r=0.0),
+    "forged/dry_wall_end": dict(MID, end=95, solid=True, box=(2.0, 1.0, 0.6), r=0.0),
+    "forged/shed_lean": dict(BIG, solid=True, box=(3.7, 2.2, 2.0), r=1.9),
+    "forged/shed_byre": dict(BIG, solid=True, box=(4.5, 2.4, 2.7), r=2.4),
+    # a fourth number in a box is where its middle lies along the model's X
+    "forged/fallen_trunk_a": dict(BIG, end=110, solid=True, box=(9.8, 0.7, 0.6, -0.5), r=0.0),
+    # trunk b rises from its root end: solid as far as it is below the chest, one walks under the rest
+    "forged/fallen_trunk_b": dict(BIG, end=110, solid=True, box=(4.9, 1.3, 0.5, -1.65), r=0.0),
 }
+# The village's fences and walls are written as "dr/hurdle" and "dr/low_wall" below; each 2 m piece becomes one of these,
+# picked by its place in the world, so that the same model rarely stands twice in a row.
+FENCE_LOOKS = {
+    "dr/hurdle": (("forged/wattle_fence_a", 0.45), ("forged/wattle_fence_b", 0.35), ("forged/wattle_fence_broken", 0.12), ("forged/wattle_fence_end", 0.08)),
+    "dr/low_wall": (("forged/dry_wall_a", 0.46), ("forged/dry_wall_b", 0.42), ("forged/dry_wall_broken", 0.12)),
+}
+
+
+def fence_look(key, wx, wz):
+    u = hash01(int(round(wx * 10.0)), int(round(wz * 10.0)), 77)
+    for look, share in FENCE_LOOKS[key]:
+        if u < share:
+            return look
+        u -= share
+    return FENCE_LOOKS[key][0][0]
 FLATS = {k for k, v in CLS.items() if v.get("flat")}
 meshes = []
 mesh_index = {}
@@ -97,8 +141,10 @@ def mesh_path(key):
     alias, piece = key.split("/", 1)
     if alias == "dr":
         return "res://scenes/world/props/dressing/%s.tscn" % piece
-    if alias == "forged":
+    if alias == "forged" and not piece.startswith(("wattle_", "dry_wall_", "shed_", "fallen_trunk_")):
         return "res://scenes/props/forged/%s.tscn" % piece
+    if alias == "forged":
+        return "res://assets/forged/props/%s.glb" % piece
     p = glb_bbox.path_of(key)
     if not p:
         raise SystemExit("missing mesh " + key)
@@ -258,7 +304,7 @@ import array as _array
 _HF = _array.array("f")
 _HF.frombytes(open(os.path.join(ROOT, "content_src/world/out/height.r32"), "rb").read())
 RELIEF_KEYS = {"dr/hurdle": 0.45, "dr/low_wall": 0.45, "dr/garden_bed": 0.4, "dr/cabbage_rows": 0.4, "dr/bean_poles": 0.5,
-               "dr/hen_coop": 0.4, "dr/woodshed": 0.4, "dr/midden": 0.5}
+               "dr/hen_coop": 0.4, "dr/woodshed": 0.4, "dr/midden": 0.5, "forged/shed_lean": 0.5, "forged/shed_byre": 0.5}
 
 
 def ground_h(x, z):
@@ -305,8 +351,23 @@ def too_steep(key, wx, wz):
     return max(hs) - min(hs) > lim
 
 
+# The ground's own shader draws mud and pools here: the old flat discs lay over them as soft black blots that belonged to nothing (P3-87).
+POOLS_IN_GROUND = ("poi_square", "poi_church")
+
+CHURCHYARD = (-14.6, -55.4, 14.6, -25.6)      # world x0, z0, x1, z1 inside the churchyard wall
+
+
+def in_churchyard(wx, wz):
+    return CHURCHYARD[0] <= wx <= CHURCHYARD[2] and CHURCHYARD[1] <= wz <= CHURCHYARD[3]
+
+
 def add(poi, key, x, z, yaw=0.0, s=1.0, y=0.0, flags=0, pitch=0.0, roll=0.0, check=True, radius=None, road_extra=0.0, own_foot=False, **kw):
     """Adds one item at local (x, z) of `poi` ("" = world). Returns True if placed."""
+    if key == "dr/puddle_mud" and poi in POOLS_IN_GROUND:
+        return False
+    is_fence = key in FENCE_KEYS
+    if is_fence:
+        key = fence_look(key, *((x, z) if poi == "" else to_world(poi, x, z)))
     c = CLS.get(key, SMALL)
     s = s * SCALE_MUL.get(key, 1.0)
     r = c.get("r", 0.0) * s if radius is None else radius
@@ -314,7 +375,10 @@ def add(poi, key, x, z, yaw=0.0, s=1.0, y=0.0, flags=0, pitch=0.0, roll=0.0, che
         wx, wz = x, z
     else:
         wx, wz = to_world(poi, x, z)
-    if key in FENCE_KEYS and not (flags & INDOOR):
+    if is_fence and poi.startswith("poi_square_row_") and in_churchyard(wx, wz):      # no house yard's fence runs among the graves
+        stats["rejected"] += 1
+        return False
+    if is_fence and not (flags & INDOOR):
         # PM1-R3-W: a fence panel is pitched to follow the slope under it (stepped down a terrace riser), never dropped
         py = (POIS[poi].get("yaw", 0.0) if poi else 0.0) + yaw
         fr, fy = fence_fit(wx, wz, py)
@@ -322,6 +386,9 @@ def add(poi, key, x, z, yaw=0.0, s=1.0, y=0.0, flags=0, pitch=0.0, roll=0.0, che
             stats["rejected"] += 1
             return False
         roll, y = fr, y + fy
+    elif key.startswith("forged/fallen_trunk_"):
+        roll, fy = fence_fit(wx, wz, (POIS[poi].get("yaw", 0.0) if poi else 0.0) + yaw, 3.4)      # it lies along the slope
+        y += fy
     elif not (flags & INDOOR) and too_steep(key, wx, wz):
         stats["rejected"] += 1
         return False
@@ -529,12 +596,20 @@ def dress_house(poi, idx):
         add(poi, r.choice(WEEDS), door_x + 2.6 * side + r.uniform(-0.5, 0.5), fz + 0.5 + r.random() * 0.2, r.uniform(0, 360), r.uniform(0.4, 0.65), own_foot=True, ignore_nogo=True)
     add(poi, "dr/puddle_mud", door_x + r.uniform(-0.8, 0.8) + 1.4 * side, fz + 3.0 + r.random(), r.uniform(0, 360), r.uniform(0.7, 1.2), own_foot=True, ignore_nogo=True)
     # --- vines up the walls
+    half = THATCHED.get(poi, 0) / 2.0    # low thatch has no verge for a vine to follow: flat ones on the wall itself, under the eave
     if r.random() < 0.7:
         vine = r.choice(["mk/prop-vine1", "mk/prop-vine2", "mk/prop-vine4"])
-        add(poi, vine, -side * (hw * 0.4), fz + 0.06, 0.0, 1.0, y=2.8, flags=FLOAT, own_foot=True, ignore_nogo=True, check=False)
+        x = -side * (hw * 0.4)
+        if half:
+            x = max(-half + 0.85, min(half - 0.95, x + cx)) - cx
+        add(poi, vine, x, fz + 0.06, 0.0, 1.0, y=2.8, flags=FLOAT, own_foot=True, ignore_nogo=True, check=False)
     if r.random() < 0.5:
         vine = r.choice(["mk/prop-vine5", "mk/prop-vine6"])
-        add(poi, vine, side * (hw + 0.05), fz - d * 0.5, -90.0 * side, 1.0, y=2.6, flags=FLOAT, check=False)   # PM1-R5-F: the ivy hung inside the wall
+        if half:
+            flat = "mk/prop-vine1" if vine == "mk/prop-vine5" else "mk/prop-vine2"
+            _add(poi, flat, side * (half + 0.06), fz - d * 0.5, 90.0 * side, 1.0, y=2.5, flags=FLOAT, check=False)
+        else:
+            add(poi, vine, side * (hw + 0.05), fz - d * 0.5, -90.0 * side, 1.0, y=2.6, flags=FLOAT, check=False)   # PM1-R5-F: the ivy hung inside the wall
 
 
 # ---------------------------------------------------------------------------------------------------- the square
@@ -588,6 +663,11 @@ def dress_square():
     add(poi, "dr/puddle_mud", 0.0, 2.55, 0.0, 1.8, check=False)
     add(poi, "dr/puddle_mud", -2.0, -1.8, 70.0, 1.3, check=False)
     add(poi, "dr/straw_patch", 2.2, 1.9, 10.0, 1.3, check=False)
+    # under the hides (HIDES in author_village.gd): trodden mud, and a bucket where the first skin is scraped
+    rh = random.Random(8)
+    for x, z in ((-6.4, -7.4), (11.9, -7.2), (-12.9, -1.5), (4.3, -11.3), (13.7, -2.6), (-7.4, -14.7), (-13.7, -5.7)):
+        add(poi, "dr/puddle_mud", x + rh.uniform(-0.3, 0.3), z + 0.5, rh.uniform(0, 360), rh.uniform(0.8, 1.15), check=False)
+    add(poi, "fp/bucket-wooden-1", -5.3, -8.2, 70, 1.0, check=False)
     # benches, troughs, barrels pairs and hurdles on the rim, tied to the houses around it
     rim = [(-14.5, 12.0, 100), (14.0, 15.0, 260), (-17.5, -3.0, 90), (17.0, 3.5, 270), (-2.0, -18.2, 0), (3.5, 20.0, 180)]
     for k, (x, z, yaw) in enumerate(rim):
@@ -623,27 +703,29 @@ def dress_square():
 def dress_church():
     poi = "poi_church"
     r = random.Random(11)
-    # graves: a mound before each stone, the stones as VillageBuilder.hash01 places them
-    for row in range(5):
+    # graves (content_src/world/graves.json, shared with author_village.gd): weeds, puddles between the rows
+    for row in range(5):        # the draws of the former stone rows: trees, straw and weeds below stay as they were approved
         for col in range(9):
-            sx = -11.0 + 2.6 * col + 0.5 * hash01(row, col, 1)
-            sz = 10.0 - 2.4 * row + 0.5 * hash01(row, col, 2)
-            if abs(sx) < 2.2 or hash01(row, col, 3) < 0.35 or (-9.0 < sx < 9.0 and sz < 0.0):
-                continue
-            add(poi, "dr/grave_mound", sx, sz - 1.0, 180.0 + (hash01(row, col, 5) - 0.5) * 24.0, 1.0, check=False)
-            if r.random() < 0.4:
-                add(poi, r.choice(["dr/nettles", "sn/flower-3-group", "sn/plant-1"]), sx + 0.5, sz - 0.3, r.uniform(0, 360), r.uniform(0.4, 0.7), check=False)
-    for row in range(4):
-        for col in range(3):
-            tx = (-11.5 + 1.8 * col) if row % 2 == 0 else (10.0 - 1.8 * col)
-            tz = -3.0 - 4.0 * row
-            add(poi, "dr/grave_mound", tx, tz - 1.0, 180.0, 1.0, check=False)
+            sx, sz = -11.0 + 2.6 * col + 0.5 * hash01(row, col, 1), 10.0 - 2.4 * row + 0.5 * hash01(row, col, 2)
+            if not (abs(sx) < 2.2 or hash01(row, col, 3) < 0.35 or (-9.0 < sx < 9.0 and sz < 0.0)) and r.random() < 0.4:
+                r.choice((0, 1, 2)), r.uniform(0, 1), r.uniform(0, 1)
+    rg = random.Random(39)
+    yard = json.load(open(os.path.join(ROOT, "content_src/world/graves.json")))
+    for g in yard["graves"]:
+        if rg.random() < 0.35:
+            add(poi, rg.choice(["dr/nettles", "sn/plant-1", "dr/nettles"]), g["x"] + rg.choice([-0.55, 0.55]), g["z"] - 0.2, rg.uniform(0, 360), rg.uniform(0.4, 0.7), check=False)
+    for x, z, sc in ((-4.6, 3.6, 1.7), (-9.6, 7.9, 1.3), (-3.2, 8.2, 1.2), (4.2, 1.4, 1.6), (7.6, 3.7, 1.3), (10.4, 5.8, 1.5), (4.6, 5.9, 1.1), (9.0, -3.9, 1.6),
+                     (6.3, -6.6, 1.2), (-6.6, -1.6, 1.5), (0.9, 6.6, 1.2), (-0.8, 2.6, 1.0), (6.0, 10.9, 1.3)):
+        add(poi, "dr/puddle_mud", x, z, rg.uniform(0, 360), sc, check=False)
     # the low stone wall behind and beside the fence, and lime trees
     for k in range(12):
         add(poi, "dr/low_wall", -14.8, 11.0 - 2.0 * k - 1.0, 90.0, 1.0, check=False)
         add(poi, "dr/low_wall", 14.8, 11.0 - 2.0 * k - 1.0, 90.0, 1.0, check=False)
-    for k in range(-3, 4):
-        add(poi, "dr/low_wall", k * 2.0, -10.5, 0.0, 1.0, check=False)
+    for k in range(15):                      # behind the nave, from one side wall to the other (LOOK-3)
+        add(poi, "dr/low_wall", -14.0 + 2.0 * k, -17.2, 0.0, 1.0, check=False)
+    for k in range(2):
+        add(poi, "dr/low_wall", -14.8, -14.0 - 2.0 * k, 90.0, 1.0, check=False)
+        add(poi, "dr/low_wall", 14.8, -14.0 - 2.0 * k, 90.0, 1.0, check=False)
     # old trees at the churchyard: a gnarled yew-like pair west, a lime (pollard) and a snag east, a grove of pines behind
     tree(poi, "gnarled", -16.8, 9.0, r, scale=0.52, check=False); tree(poi, "pollard", -15.8, 5.2, r, check=False)
     tree(poi, "gnarled", 16.5, 7.0, r, scale=0.46, check=False); tree(poi, "snag", 17.5, 3.5, r, check=False)
@@ -655,8 +737,9 @@ def dress_church():
         add(poi, "mk/prop-vine6", 4.35, z, 90.0, 1.0, y=3.4, flags=FLOAT, check=False)
         if z < -4.0:   # the first bay of the north wall is where the tower meets the nave: ivy there hangs inside the tower
             add(poi, "mk/prop-vine5", -4.35, z - 1.5, 270.0, 1.0, y=3.3, flags=FLOAT, check=False)
-    add(poi, "mk/prop-vine9", -6.0, -5.4, 180.0, 1.2, y=3.2, flags=FLOAT, check=False)
-    add(poi, "mk/prop-vine6", -8.45, -3.4, 270.0, 1.2, y=4.4, flags=FLOAT, check=False)
+    # the bell tower has no ledge for a vine that bends over one: flat ones, on the stone itself
+    add(poi, "mk/prop-vine1", -6.0, -5.08, 180.0, 1.2, y=3.2, flags=FLOAT, check=False)
+    add(poi, "mk/prop-vine2", -8.12, -3.4, 270.0, 1.2, y=4.4, flags=FLOAT, check=False)
     # straw, mud, rubble, candles (offerings) at the doors
     for k in range(7):
         add(poi, "dr/straw_patch", r.uniform(-10, 10), r.uniform(-8, 11), r.uniform(0, 360), r.uniform(1.0, 1.6))
@@ -920,7 +1003,7 @@ def road_features():
     # milestones every ~90 m on the east edge, a wayside cart, woodpile and fallen logs
     for z, off in [(458.0, 4.4), (372.0, -4.6), (288.0, 4.4), (216.0, -4.6), (150.0, 4.4)]:
         add_world("dr/milestone", z, off, 90.0 if off > 0 else 270.0)
-    add_world("dr/cart_broken", 396.0, -8.2, 285.0)
+    add_world("dr/cart_broken", 396.5, -9.0, 285.0)      # between the tall pines, no trunk in it
     add_world("dr/straw_heap", 392.0, -6.6, 10.0, 1.3)
     add_world("dr/firewood_stack_big", 322.0, 6.6, 270.0)
     add_world("dr/log_pile", 318.0, 9.0, 90.0)
@@ -935,7 +1018,7 @@ def road_features():
         z = 124.0
         while z < 158.0:
             ox = side * 7.2
-            add("", "mk/prop-wooden-fence-single", road_x_at(z) + ox, z + 1.0, 90.0, 1.0, road_extra=0.2)
+            add("", "dr/hurdle", road_x_at(z) + ox, z + 1.0, 90.0, 1.0, road_extra=0.2)      # LOOK-7: a dark branch fence before the field
             z += 2.06
     for z in (130.0, 142.0):
         add("", "dr/hurdle", road_x_at(z) + 12.0, z, 90.0, 1.0)
@@ -999,6 +1082,38 @@ def lanes_between_plots():
             add("", "fp/barrel", x, z, 0.0); add("", "dr/sacks", x + 1.4, z + 0.3, r.uniform(0, 360)); add("", "dr/wheelbarrow", x - 1.6, z, r.uniform(0, 360))
 
 
+# LOOK-3: low sheds and branch fences between the row houses and the lanes, so that the square closes in. (x, z, yaw, model);
+# a shed's open side looks along its local +z. None may lie on an enemy's way out of the square (test_village_closing.gd).
+SQUARE_SHEDS = [(-17.0, 5.5, 108.0, "forged/shed_byre"), (-33.5, -5.0, 85.0, "forged/shed_lean"), (-22.6, -15.0, 53.0, "forged/shed_lean"),
+                (22.5, -10.5, -65.0, "forged/shed_byre")]
+# from (x, z) to (x, z), in the gaps between a shed and the next yard or lane
+SQUARE_FENCES = [(-24.4, -12.0, -28.6, -10.6), (24.0, -9.8, 30.0, -9.6)]
+
+
+def close_the_square():
+    for x, z, yaw, key in SQUARE_SHEDS:
+        if not add("", key, x, z, yaw):
+            print("no room for", key, x, z)
+    r = random.Random(43)
+    for x0, z0, x1, z1 in SQUARE_FENCES:
+        fence_line("", x0, z0, x1, z1, r)
+
+
+# LOOK-7: fallen trunks and roots that frame the ways into the wood at night: (x, z, model). The way to the cave has no
+# road and winds up a steep slope: past the old graveyard at (-20, -150), then over the shoulder at z -350.
+TRUNKS = [(-20.0, -78.0, "a"), (-23.0, -97.0, "b"), (-5.0, -136.0, "a"), (-14.0, -146.0, "b"), (-27.0, -158.0, "a"), (-34.0, -346.0, "a"),
+          (-10.0, -372.0, "b"), (5.0, -389.0, "a"), (57.0, 214.5, "a"), (109.5, 220.6, "b"), (156.5, 235.0, "a")]
+
+
+def fallen_trunks():
+    r = random.Random(47)
+    for x, z, kind in TRUNKS:
+        # a trunk comes to rest across the slope: the turn with the least roll, one of its two ends at random
+        yaw = min(range(0, 180, 5), key=lambda a: abs(fence_fit(x, z, a, 3.4)[0])) + r.choice([0.0, 180.0]) + r.uniform(-4.0, 4.0)
+        if not add("", "forged/fallen_trunk_" + kind, x, z, yaw, r.uniform(0.92, 1.08)):
+            print("no room for a trunk", x, z)
+
+
 YARDS = {"poi_smith": (-8.5, -8.5, 8.5, 9.0), "poi_herbalist": (-9.5, -14.0, 9.5, 7.5), "poi_church": (-14.8, -16.5, 14.8, 13.5),
          "poi_inn": (-7.0, -9.0, 5.0, 4.5)}
 
@@ -1021,6 +1136,42 @@ def write_footprints():
                {"x": POIS["poi_gate"]["x"], "z": POIS["poi_gate"]["z"], "r": 8.0}]
     with open(os.path.join(ROOT, "content_src", "world", "out", "footprints.json"), "w") as fh:
         json.dump({"_comment": "Generated by tools/world/author_dressing.py", "rects": rects, "circles": circles}, fh, separators=(",", ":"))
+
+
+KEPT_FREE_MARGIN = 0.9                      # metres: half a mound or puddle
+YARD_INSIDE = (-13.3, -10.2, 13.3, 12.3)    # inside the iron fence, in the frame of poi_church
+
+
+def drop_solids_among_the_graves():
+    """The garden fences of the neighbouring plots end at the churchyard: no hurdle runs over the graves (MOOD-9)."""
+    x0, z0, x1, z1 = YARD_INSIDE
+    for poi, items in groups.items():
+        if poi == "poi_church":
+            continue
+        keep = []
+        for it in items:
+            wx, wz = (it[1], it[2]) if poi == "" else to_world(poi, it[1], it[2])
+            lx, lz = to_local("poi_church", wx, wz)
+            if x0 < lx < x1 and z0 < lz < z1 and meshes[it[0]]["solid"]:
+                stats["added"] -= 1
+                continue
+            keep.append(it)
+        groups[poi] = keep
+
+
+def clear_the_burial_place():
+    """Nothing lies on the place of graves.json where the people of a burial stand, or reaches into it."""
+    free = json.load(open(os.path.join(ROOT, "content_src/world/graves.json")))["kept_free"]
+    for poi, items in groups.items():
+        keep = []
+        for it in items:
+            wx, wz = (it[1], it[2]) if poi == "" else to_world(poi, it[1], it[2])
+            lx, lz = to_local("poi_church", wx, wz)
+            if it[3] < 2.0 and any(x0 - KEPT_FREE_MARGIN < lx < x1 + KEPT_FREE_MARGIN and z0 - KEPT_FREE_MARGIN < lz < z1 + KEPT_FREE_MARGIN for x0, z0, x1, z1 in free):
+                stats["added"] -= 1
+                continue
+            keep.append(it)
+        groups[poi] = keep
 
 
 def drop_solids_on_roads():
@@ -1053,7 +1204,12 @@ def main():
     lane_clutter()
     road_features()
     lanes_between_plots()
+    close_the_square()
+    fallen_trunks()
     drop_solids_on_roads()
+    drop_solids_among_the_graves()
+    clear_the_burial_place()
+    stats["added"] -= ivy.keep_off_openings(groups, meshes, lambda poi, x, z: ground_h(*to_world(poi, x, z)) - ground_h(*to_world(poi, 0.0, 0.0)))
     data = {"_comment": "Generated by tools/world/author_dressing.py. See src/world/dressing/dressing_field.gd for the layout.",
             "meshes": meshes,
             "groups": [{"poi": poi, "items": items} for poi, items in groups.items()]}

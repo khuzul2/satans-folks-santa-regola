@@ -197,7 +197,9 @@ def hair(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
 
 
 def beard(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
-    """A matted beard from ear to ear, in clumps, with the mouth left open. len_m: how far it hangs below the chin."""
+    """A matted beard from ear to ear, in clumps, with the mouth left open. len_m: how far it hangs below the chin.
+    ragged (VIS-29): deeper, uneven clumps, full on the chin, and never carried far off the face by the cloth under it
+    (as smooth sheets it read as two tusks and a loose slab over a bare chin)."""
     sk = Skull(P, zn, head_top)
     n = 2 * int(it.get("clumps", 6)) + 1
     ln = float(it.get("len_m", 0.05))
@@ -207,6 +209,7 @@ def beard(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
     chin = mouth - 0.040 - float(jaw[2])
     full = float(it.get("volume_m", 0.012))
     fork = float(it.get("fork_m", 0.0))
+    ragged = bool(it.get("ragged", False))
     before = set(P.kit.bm.verts)
     over = BVHTree.FromBMesh(P.kit.bm) if it.get("over", False) else None  # it lies on the cloth round the neck
     rings = []
@@ -219,19 +222,28 @@ def beard(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
             tip = i % 2 == 1
             j = _h(i, P.seed + 5.0)
             top = (mouth - 0.010) + 0.024 * _sm(0.16, 0.42, a) + 0.040 * _sm(0.5, 1.0, a)
-            low = chin - ln * (1.0 - a) ** 0.7 * (0.75 + 0.5 * j) * (1.0 if tip else 0.62) + 0.050 * _sm(0.45, 1.0, a) + fork * _sm(0.2, 0.0, a)
+            low = chin - ln * (1.0 - a) ** 0.7 * ((0.40 + 1.2 * j) if ragged else (0.75 + 0.5 * j)) * (1.0 if tip else (0.30 if ragged else 0.62)) + 0.050 * _sm(0.45, 1.0, a) + fork * _sm(0.2, 0.0, a)
             z = top + (low - top) * (k / 4) ** 0.9
             zs = max(z, chin + 0.006)
             r = sk.radius(deg, zs) + (0.0015 if k == 0 else full * (0.6 + 0.6 * math.sin(math.pi * k / 4)) + (0.007 if tip else -0.002))
             if z < chin:
                 r *= 1.0 - 0.9 * (chin - z)
+            if ragged and k:
+                r += (0.004 if tip else -0.003) + 0.006 * (_h(i + 13 * k, P.seed + 2.0) - 0.5)
+                if a < 0.45 and k < 3:                                     # over the chin, which stands before the head's round
+                    r += 0.005
+                z += 0.010 * (_h(i + 29 * k, P.seed + 3.0) - 0.5)
             p = sk.at(deg * (1.0 - 0.30 * _sm(chin, chin - 0.08, z)), z, r)
             p.x += float(jaw[0]) * (1.0 - a)
-            if over is not None and k >= 2:
-                on = over.ray_cast(p + Vector((0.0, -0.25, 0.0)), Vector((0.0, 1.0, 0.0)), 0.25 + 0.03)
-                if on[0] is not None:
-                    p.y = min(p.y, on[0].y - float(it.get("over_m", 0.010)))
+            own = p.y
+            if over is not None and k >= 2 and a < 0.62:                   # not the ends at the ears: they stay on the cheek
+                for dx in (-0.014, 0.0, 0.014):                            # a fold may stand between two points of the beard
+                    on = over.ray_cast(p + Vector((dx, -0.25, 0.0)), Vector((0.0, 1.0, 0.0)), 0.25 + 0.03)
+                    if on[0] is not None:
+                        p.y = min(p.y, on[0].y - float(it.get("over_m", 0.010)))
                 p.y = min(p.y, rings[-1][i].y + 0.004)                     # and hangs straight down from its foremost place
+                if ragged:
+                    p.y = max(p.y, own - 0.016)                            # but stays on the chin: no sheet out to the folds
             ring.append(p)
         rings.append(ring)
     P.kit.loft(rings, 1, col, lambda k, i: 0.15 + 0.25 * k / 4, "panel", weights=None, wrap=False)
@@ -241,6 +253,9 @@ def beard(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
         q.y += 0.030
         q.z += 0.020
         q.x *= 0.85
+        if over is not None and q.z < chin:                                # a long beard before the neck: its underside goes up to the throat
+            q.y += 0.030
+            q.z = max(q.z, chin - 0.004)
         back.append(q)
     P.kit.loft([rings[4], back], 1, col, 0.45, "panel", weights=None, wrap=False)
     _follow_head(P, before, zn)
@@ -433,7 +448,7 @@ def felt_hat(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
     top = head_top + crown
     rows = [(top + 0.003, None, 0.0), (top, 0.42, 0.0), (top - 0.022, 0.82, 0.0), ((top + sit) * 0.5 + 0.004, 1.0, 0.004), (sit + 0.006, 1.0, 0.002),
             (sit + 0.004, 1.0, brim * 0.50), (sit + turn * 0.92, 1.0, brim - 0.012), (sit + turn, 1.0, brim * 0.96), (sit + turn * 0.35, 1.0, brim), (sit - 0.010, 1.0, brim * 0.62),
-            (sit - 0.008, 1.0, -0.016)]                                    # down the crown, up the inside of the brim, over its edge and back under it
+            (sit - 0.004, 1.0, -room - 0.012)]                                    # down the crown, up the inside of the brim, over its edge and back under it
     rings = []
     for k, (z, f, out) in enumerate(rows):
         ring = []
@@ -452,7 +467,15 @@ def felt_hat(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
             p.z += tilt * (p.y - sk.cy) * -0.6 + tilt * p.x
             ring.append(p)
         rings.append(ring)
-    P.kit.loft(rings, 1, col, lambda k, i: 0.6 if k in (1, 6, 7) else 0.2, "panel", weights=lambda p, k, i: {"Head": 1.0}, wrap=True)
+    for v in P.hair_verts:                                                 # no lock of the forehead comes out through the underside of the brim
+        if v.is_valid and v.co.y < sk.cy and abs(v.co.x) < 0.055 and v.co.z > sit - 0.020:
+            d = Vector((v.co.x, v.co.y - sk.cy, 0.0))
+            deg = math.degrees(math.atan2(d.x, -d.y))
+            far = max(sk.radius(deg, sit), 0.082) - 0.002
+            if d.length > far:
+                d *= far / d.length
+            v.co = Vector((d.x, sk.cy + d.y, max(v.co.z, sit + 0.016)))
+    P.kit.loft(rings, 1, col, lambda k, i: 0.6 if k in (1, 6, 7) else 0.2, "panel", weights=lambda p, k, i: {"Head": 1.0}, wrap=True, mirror=True)
 
 
 def oversleeve(P, it: dict, col: tuple, fr) -> None:
@@ -466,7 +489,8 @@ def oversleeve(P, it: dict, col: tuple, fr) -> None:
     az, ay = fr.arm_axis
     for s in (1.0, -1.0):
         rings = []
-        for k, t in enumerate((0.0, 0.35, 0.72, 1.0, 0.60)):
+        t_el = (fr.x_elbow - x0) / (x1 - x0)
+        for k, t in enumerate((0.0, t_el, 0.5 * (t_el + 1.0), 1.0, 0.60)):
             ring = []
             for i in range(n):
                 a = 2.0 * math.pi * i / n
@@ -482,12 +506,18 @@ def oversleeve(P, it: dict, col: tuple, fr) -> None:
                     p.z -= hang * t * (0.5 - 0.5 * math.sin(a))              # the cloth hangs away from the arm below, and lies on it above
                 ring.append(p)
             rings.append(ring)
-        if s < 0.0:
-            rings = [list(reversed(r)) for r in rings]
-        faces = P.kit.loft(rings, 4 if s > 0 else 7, col, lambda k, i: 0.65 if k >= 3 else 0.2, "panel", weights=None, wrap=True)
-        P.bm.normal_update()
-        mid = Vector((s * (x0 + x1) * 0.5, ay, az))
-        good = [f for f in faces[:n] if f.is_valid]
-        if sum((f.calc_center_median() - Vector((f.calc_center_median().x, mid.y, mid.z))).dot(f.normal) for f in good) < 0.0:
-            for f in faces:
-                f.normal_flip()
+        plug = []                                                            # at the elbow each half closes on to the arm: a cut there leaves a sleeve with a flat end, not an empty tube
+        for i, p in enumerate(rings[1]):
+            o = Vector((p.x, ay, az))
+            d = (p - o).normalized()
+            hit = tree.ray_cast(o + d * 0.25, -d, 0.25)
+            plug.append(o + d * (((hit[0] - o).length if hit[0] is not None else 0.045) - 0.004))
+        for part, first, seg in ((rings[:2] + [plug], 0, 3 if s > 0 else 6), ([plug] + rings[1:], 1, 4 if s > 0 else 7)):
+            if s < 0.0:
+                part = [list(reversed(r)) for r in part]
+            faces = P.kit.loft(part, seg, col, lambda k, i, f=first: 0.65 if f and k >= 3 else 0.2, "panel", weights=None, wrap=True)
+            P.bm.normal_update()
+            wall = [f for f in faces[first * n:(first + 1) * n] if f.is_valid]
+            if sum((f.calc_center_median() - Vector((f.calc_center_median().x, ay, az))).dot(f.normal) for f in wall) < 0.0:
+                for f in faces:
+                    f.normal_flip()

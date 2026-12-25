@@ -24,7 +24,7 @@ func before_each() -> void:
 		var d: Array = JsonUtil.get_array(cell, "d")
 		var i: int = 0
 		while i + 5 < d.size():
-			_items.append({"name": str(names[JsonUtil.to_int(d[i])]), "x": JsonUtil.to_float(d[i + 1]), "z": JsonUtil.to_float(d[i + 3]),
+			_items.append({"name": str(names[JsonUtil.to_int(d[i])]), "x": JsonUtil.to_float(d[i + 1]), "y": JsonUtil.to_float(d[i + 2]), "z": JsonUtil.to_float(d[i + 3]),
 					"cx": JsonUtil.get_int(cell, "cx"), "cz": JsonUtil.get_int(cell, "cz")})
 			i += 6
 
@@ -41,6 +41,183 @@ func test_data_file_is_what_the_recipe_produces() -> void:
 	var fresh: String = JSON.stringify(_scatter.to_dictionary())
 	var stored: String = FileAccess.get_file_as_string(VegetationScatter.OUT_PATH)
 	assert_true(fresh == stored, "re-running the scatter with the same seed reproduces content_src/world/out/vegetation.json")
+
+
+func test_what_is_set_down_lies_lower() -> void:
+	var entries: Array = JsonUtil.get_array(_scatter.recipe, "set_down")
+	assert_true(entries.size() > 0, "the recipe sets something down")
+	for entry: Variant in entries:
+		var a: Array = entry
+		var x: float = JsonUtil.to_float(a[1])
+		var z: float = JsonUtil.to_float(a[2])
+		var found: int = 0
+		for item: Dictionary in _items:
+			if item["name"] == str(a[0]) and absf(JsonUtil.get_float(item, "x") - x) < 0.05 and absf(JsonUtil.get_float(item, "z") - z) < 0.05:
+				found += 1
+				assert_almost(JsonUtil.get_float(item, "y"), _field.height_at(x, z) - JsonUtil.to_float(a[3]), 0.01, "%s let into the slope" % a[0])
+		assert_eq(found, 1, "one %s stands at %.2f, %.2f" % [a[0], x, z])
+
+
+## The committed data: what the recipe moves stands at its new place on the ground, and no more at the old one.
+func test_what_is_moved_stands_at_its_new_place() -> void:
+	for entry: Variant in JsonUtil.get_array(_scatter.recipe, "move"):
+		var a: Array = entry
+		var old: Vector2 = Vector2(JsonUtil.to_float(a[1]), JsonUtil.to_float(a[2]))
+		var goal: Vector2 = Vector2(JsonUtil.to_float(a[3]), JsonUtil.to_float(a[4]))
+		var there: int = 0
+		var left: int = 0
+		for item: Dictionary in _items:
+			if item["name"] != str(a[0]):
+				continue
+			var at: Vector2 = Vector2(JsonUtil.get_float(item, "x"), JsonUtil.get_float(item, "z"))
+			left += 1 if at.distance_to(old) < 0.05 else 0
+			if at.distance_to(goal) < 0.05:
+				there += 1
+				assert_almost(JsonUtil.get_float(item, "y"), _field.height_at(goal.x, goal.y), 0.01, "%s stands on the ground" % a[0])
+		assert_eq(there, 1, "one %s at %s" % [a[0], goal])
+		assert_eq(left, 0, "no %s at %s any more" % [a[0], old])
+
+
+func test_a_move_takes_one_thing_and_leaves_the_rest() -> void:
+	var rock: int = _scatter.species_names.find("rock-medium-3")
+	var other: int = _scatter.species_names.find("rock-medium-1")
+	var place: Array[Vector3] = [Vector3(6.14, 1.0, 402.5), Vector3(6.14, 1.0, 402.5), Vector3(9.0, 1.0, 402.5), Vector3(20.0, 2.0, 310.0)]
+	_scatter.out_species = PackedInt32Array([other, rock, rock, rock])
+	_scatter.out_pos = PackedVector3Array(place)
+	_scatter.out_yaw = PackedFloat32Array([0.5, 1.0, 1.5, 2.0])
+	_scatter.out_scale = PackedFloat32Array([0.9, 1.3, 1.1, 1.7])
+	_scatter.recipe["move"] = [["rock-medium-3", 6.14, 402.5, 7.7, 401.28]]
+	assert_eq(_scatter._move(), 1, "one moved")
+	var now: Vector3 = _scatter.out_pos[1]
+	assert_almost(now.x, 7.7, 0.001, "x")
+	assert_almost(now.z, 401.28, 0.001, "z")
+	assert_almost(now.y, _field.height_at(7.7, 401.28), 0.002, "on the ground of the new place")
+	for i: int in [0, 2, 3]:
+		assert_eq(_scatter.out_pos[i], place[i], "thing %d stays" % i)
+	assert_eq(_scatter.out_species, PackedInt32Array([other, rock, rock, rock]), "species")
+	assert_eq(_scatter.out_yaw, PackedFloat32Array([0.5, 1.0, 1.5, 2.0]), "turning")
+	assert_eq(_scatter.out_scale, PackedFloat32Array([0.9, 1.3, 1.1, 1.7]), "size")
+
+
+## Writes three ERROR lines to the log, as it should.
+func test_a_move_of_nothing_is_an_error_and_moves_nothing() -> void:
+	var rock: int = _scatter.species_names.find("rock-medium-3")
+	var place: Array[Vector3] = [Vector3(6.14, 1.0, 402.5), Vector3(9.0, 1.0, 300.0), Vector3(9.0, 1.0, 300.0)]
+	_scatter.out_species = PackedInt32Array([rock, rock, rock])
+	_scatter.out_pos = PackedVector3Array(place)
+	_scatter.out_yaw = PackedFloat32Array([1.0, 1.0, 1.0])
+	_scatter.out_scale = PackedFloat32Array([1.3, 1.3, 1.3])
+	_scatter.recipe["move"] = [["rock-medium-3", 6.3, 402.5, 7.7, 401.28],      # nothing there
+			["rock-medium-1", 6.14, 402.5, 7.7, 401.28],                        # another kind there
+			["rock-medium-3", 9.0, 300.0, 7.7, 401.28]]                         # two there
+	assert_eq(_scatter._move(), 0, "nothing moved")
+	assert_eq(_scatter.out_pos, PackedVector3Array(place), "all stay")
+
+
+## The arrival road's wood (MOOD-10), against the same wood without the swap.
+func test_firs_become_tall_pines_only_where_the_recipe_says() -> void:
+	var swaps: Array = JsonUtil.get_array(_scatter.recipe, "swap")
+	assert_eq(swaps.size(), 1, "one area")
+	_scatter.recipe["swap"] = []
+	_scatter.scatter()
+	var species: PackedInt32Array = _scatter.out_species.duplicate()
+	var pos: PackedVector3Array = _scatter.out_pos.duplicate()
+	var yaw: PackedFloat32Array = _scatter.out_yaw.duplicate()
+	var size: PackedFloat32Array = _scatter.out_scale.duplicate()
+	var groups_before: Vector2i = _groups()
+	_scatter.recipe["swap"] = swaps
+	_scatter._swap()
+	assert_eq(_scatter.out_pos, pos, "places and count")
+	var swap: Dictionary = swaps[0]
+	var r: Array = JsonUtil.get_array(swap, "rect")
+	for v: Variant in r:
+		assert_almost(fposmod(JsonUtil.to_float(v), VegetationField.COARSE_SIZE), 0.0, 0.001, "the area lies on the grid of the coarse cells")
+	var rect: Rect2 = Rect2(JsonUtil.to_float(r[0]), JsonUtil.to_float(r[1]), JsonUtil.to_float(r[2]), JsonUtil.to_float(r[3]))
+	var pairs: Dictionary = JsonUtil.get_dict(swap, "species")
+	var kept_species: String = JsonUtil.get_string(JsonUtil.get_dict(swap, "keep"), "species")
+	var tall: int = 0
+	var kept: int = 0
+	var wrong: int = 0
+	for i: int in range(species.size()):
+		var was: String = _scatter.species_names[species[i]]
+		var now: String = _scatter.species_names[_scatter.out_species[i]]
+		var inside: bool = rect.has_point(Vector2(pos[i].x, pos[i].z))
+		if not inside or not pairs.has(was):
+			wrong += 1 if now != was or _scatter.out_scale[i] != size[i] or _scatter.out_yaw[i] != yaw[i] else 0
+		elif now == was:
+			kept += 1
+			wrong += 1 if was != kept_species or _scatter.out_scale[i] >= size[i] or _scatter.out_yaw[i] != yaw[i] else 0
+		else:
+			tall += 1
+			wrong += 1 if now != str(pairs[was]) else 0
+	assert_eq(wrong, 0, "only the named firs in the area change")
+	assert_true(tall > 300, "%d tall pines" % tall)
+	assert_true(kept > 0, "%d low firs stay" % kept)
+	var groups: Vector2i = _groups()
+	assert_true(groups.x <= groups_before.x and groups.y <= groups_before.y, "no multimesh more than with the firs %s %s" % [groups, groups_before])
+
+
+## MultiMeshes the wood needs: species and cell, for the 16 m and the 32 m cells.
+func _groups() -> Vector2i:
+	var fine: Dictionary = {}
+	var coarse: Dictionary = {}
+	for i: int in range(_scatter.out_species.size()):
+		var p: Vector3 = _scatter.out_pos[i]
+		fine[Vector3i(_scatter.out_species[i], floori(p.x / _scatter.cell_size), floori(p.z / _scatter.cell_size))] = true
+		coarse[Vector3i(_scatter.out_species[i], floori(p.x / VegetationField.COARSE_SIZE), floori(p.z / VegetationField.COARSE_SIZE))] = true
+	return Vector2i(fine.size(), coarse.size())
+
+
+func test_a_swap_keeps_place_and_turning() -> void:
+	var fir: int = _scatter.species_names.find("pine-1")
+	var tall: int = _scatter.species_names.find("pine-tall-2")
+	var other: int = _scatter.species_names.find("fern-1")
+	var place: Array[Vector3] = [Vector3(10.0, 1.0, 300.0), Vector3(10.0, 1.0, 100.0), Vector3(12.0, 1.0, 300.0), Vector3(20.0, 2.0, 310.0)]
+	_scatter.out_species = PackedInt32Array([fir, fir, other, fir])
+	_scatter.out_pos = PackedVector3Array(place)
+	_scatter.out_yaw = PackedFloat32Array([0.5, 1.0, 1.5, 2.0])
+	_scatter.out_scale = PackedFloat32Array([0.9, 1.0, 1.1, 1.7])
+	var swap: Dictionary = JsonUtil.get_array(_scatter.recipe, "swap")[0]
+	swap["vary_m"] = 0.0                             # the swap alone; how neighbours are varied is the next test's
+	_scatter._swap()
+	assert_eq(_scatter.out_species, PackedInt32Array([tall, fir, other, tall]), "only the firs in the area")
+	assert_eq(_scatter.out_pos, PackedVector3Array(place), "places")
+	assert_eq(_scatter.out_yaw, PackedFloat32Array([0.5, 1.0, 1.5, 2.0]), "turning")
+	assert_almost(_scatter.out_scale[0], 0.76, 0.001, "the smallest fir is the smallest pine")
+	assert_almost(_scatter.out_scale[3], 1.14, 0.001, "the biggest the biggest")
+	assert_almost(_scatter.out_scale[1], 1.0, 0.001, "a fir outside keeps its size")
+
+
+## The same fork must not be recognised twice in one view: near neighbours of one model stand turned or sized apart.
+func test_neighbours_of_one_model_do_not_look_alike() -> void:
+	_scatter.scatter()
+	var pairs: int = 0
+	var alike: int = 0
+	for i: int in range(_scatter.out_species.size()):
+		if not _scatter.species_names[_scatter.out_species[i]].begins_with("pine-tall"):
+			continue
+		for j: int in range(i):
+			if _scatter.out_species[j] == _scatter.out_species[i] and _scatter.out_pos[i].distance_to(_scatter.out_pos[j]) < 8.0:
+				pairs += 1
+				var turn: float = absf(angle_difference(_scatter.out_yaw[i], _scatter.out_yaw[j]))
+				if turn < deg_to_rad(30.0) and absf(_scatter.out_scale[i] - _scatter.out_scale[j]) < 0.08:
+					alike += 1
+	assert_true(pairs > 50, "pairs of one model within 8 m (%d)" % pairs)
+	assert_true(float(alike) <= float(pairs) * 0.02, "%d of %d pairs look alike" % [alike, pairs])
+
+
+func test_the_tall_pines_keep_their_budget_and_a_narrow_trunk() -> void:
+	var report: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/forged/nature/report.json"))
+	for i: int in range(1, 4):
+		var id: String = "pine-tall-%d" % i
+		var tris: Dictionary = JsonUtil.get_dict(JsonUtil.get_dict(report, id), "lod_tris")
+		assert_true(JsonUtil.get_int(tris, "lod0") <= 1600, id)
+		assert_true(JsonUtil.get_int(tris, "lod1") <= 880, id)
+		assert_true(JsonUtil.get_int(tris, "lod2") <= 450, id)
+		var root: Node = (load("res://scenes/props/nature/%s.tscn" % id) as PackedScene).instantiate()
+		var shape: CylinderShape3D = (root.get_node("Trunk/Shape") as CollisionShape3D).shape as CylinderShape3D
+		assert_true(shape.radius > 0.2 and shape.radius < 0.45, "%s: a walker is stopped at the trunk, not at its foot (%.2f m)" % [id, shape.radius])
+		root.free()
 
 
 func test_scatter_is_deterministic() -> void:

@@ -5,7 +5,6 @@ extends TestCase
 
 const DT: float = 1.0 / 60.0
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
-const BOW_RAISE_TIP_M: float = 0.067      # P3-Z
 const MAX_TIP_M: float = 0.065    # P3-U: the pad point is on the finger's centre line: a fist round a 2.6 cm club has them 5.5 to 6 cm from the axis (authored, see fp_arms_poses.json)
 const HANDLE_HALF_M: float = 0.05
 const MELEE: Array[StringName] = [&"wpn_knife", &"wpn_pitchfork", &"wpn_club", &"wpn_handaxe", &"wpn_sword"]
@@ -85,11 +84,6 @@ func _sample(tag: String) -> void:
 			_no_handle = "%s, hand %s at %s" % [_p.combat.weapon.id, s, tag]
 		var axis: Vector3 = held.basis.y.normalized()
 		gap = maxf(gap, _tip_gap(s, held.origin, axis))
-	# P3-Z (pending): the bow hand's fingers open past the bound while the bow is being raised or lowered (the finger bones pass between two authored states); held to what
-	# it measures so that it cannot get worse
-	if _p.combat.weapon.id == &"wpn_bow" and rig.bow_raised > 0.001 and rig.bow_raised < 0.999:
-		assert_true(gap < BOW_RAISE_TIP_M, "wpn_bow raise: fingertips %.4f m from the handle at %s (P3-Z ceiling %.3f)" % [gap, tag, BOW_RAISE_TIP_M])
-		return
 	if gap > _worst:
 		_worst = gap
 		var al: FpArms.ArmSide = arms.sides[FpRig.OFF_HAND]
@@ -129,8 +123,8 @@ func test_every_move_holds_the_handle() -> void:
 		await _run(40, "light", atk)
 		await _frames(30)
 		await _run(70, "heavy", atk)
-		await _run(1, "release", NONE)
-		await _frames(60)
+		await _run(40, "release", NONE)
+		await _frames(30)
 		await _run(40, "guard", blk)
 		await _frames(40)
 		_p.feed(PlayerCommand.make(Vector2.ZERO, blk, blk))

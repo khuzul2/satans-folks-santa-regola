@@ -1,0 +1,39 @@
+{
+  "ad_row": "mood plan",
+  "bounds": {
+    "max": [
+      1.0316,
+      1.2768,
+      0.4037
+    ],
+    "min": [
+      -1.0,
+      -0.2,
+      -0.4028
+    ],
+    "size": [
+      2.0316,
+      1.4768,
+      0.8065
+    ]
+  },
+  "budget_triangles": 1150,
+  "builder": "dry_wall",
+  "bytes": 70888,
+  "file": "assets/forged/props/dry_wall_a.glb",
+  "id": "dry_wall_a",
+  "kind": "made",
+  "length_m": 2.0316,
+  "markers": {},
+  "materials": [
+    "mood_soil",
+    "mood_stone"
+  ],
+  "origin": "ground, middle of the 2 m piece",
+  "params": {
+    "height": 1.05,
+    "seed": 41
+  },
+  "triangles": 1018,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

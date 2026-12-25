@@ -3,8 +3,11 @@
   "role": "Female villager variant: dark woad kirtle, undyed coif tied under the chin, no apron, short ragged hem, patched sleeves.",
   "body": "female",
   "seed": 31,
-  "target_triangles": 2050,
+  "target_triangles": 1823,
+  "blunt_fingers": "welded",
+  "under_skirt_pays": true,
   "style": "kirtle",
+  "day_tones": {"tunic": 1.38, "sleeve": 1.67, "skirt": 1.38, "hose": 2.9, "wrap": 1.8, "apron": 1.4, "wimple": 1.8, "coif": 1.8, "cuff": 2.2},
   "colours": {
     "skin": "#6C5A4E",
     "tunic": "#2F3A40",
@@ -58,7 +61,7 @@
     "grin": 1.0
   },
   "texture": {
-    "patches": 3,
+    "patches": 3, "patch_spots": [[579, 137], [882, 520], [804, 922]],
     "stains": 0.7,
     "soot": 0.2,
     "sweat": 0.4
@@ -92,6 +95,8 @@
   },
   "dress": {
     "tri_budget": 3950,
+    "head_target_triangles": 1944,
+    "wide_lane": true,
     "head": {
       "type": "hair"
     },
@@ -106,17 +111,26 @@
       "hang": true,
       "skirt_cols": 28,
       "skirt_rings": 4,
-      "skirt_folds": 7,
-      "skirt_flare_m": 0.05,
+      "skirt_folds": 8,
+      "skirt_flare_m": 0.085,
       "cuff_len_m": 0.155,
       "cuff_back_m": 0.035,
       "cuff_roll_m": -0.014,
-      "hem_z": 0.45
+      "skirt_fold_m": 0.022,
+      "skirt_ragged_m": 0.035,
+      "skirt_base_m": 0.066,
+      "skirt_top_m": 0.032,
+      "stride_pull": 2.0,
+      "stride_width_m": 0.12,
+      "stride_heel_m": 0.3,
+      "hem_z": 0.08
     },
     "colours": {
-      "tunic": "#4A4438",
-      "sleeve": "#453F34",
-      "coif": "#8A8270",
+      "tunic": "#666560",
+      "sleeve": "#5F5F5B",
+      "hose": "#6A6965",
+      "wrap": "#6A6965",
+      "coif": "#968E7C",
       "shirt": "#6A6250",
       "cuff": "#1E1B18"
     },
@@ -134,7 +148,8 @@
       {
         "type": "oversleeve",
         "key": "sleeve",
-        "above_m": 0.13
+        "above_m": 0.13,
+        "cols": 8
       }
     ]
   }

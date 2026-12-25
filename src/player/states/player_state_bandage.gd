@@ -1,8 +1,8 @@
 class_name StateBandage
 extends PlayerStateBase
-## The bandage (game-design.md 8.3, P2-C): any wound, one charge each (a Grievous one is the emergency bandage: 10 s, once a night,
+## The bandage (game-design.md 8.3, P2-C): any wound, one bandage each, three carried (a Grievous one is the emergency bandage: 10 s,
 ## down to Major). Hold the key (4 s on a lighter wound, x Soul bandage_time), walking at 1 m/s. Releasing the key, attacking or
-## blocking cancels it; a blow loses the progress, not the charge. Done: one wound point is cured, the bleeding stops, one charge spent. Progress goes out on Bus.bandage_progress every frame (0 on cancel).
+## blocking cancels it; a blow loses the progress, not the bandage. Done: one wound point is cured, the bleeding stops, one bandage spent. Progress goes out on Bus.bandage_progress every frame (0 on cancel).
 ## Entering without the right to bandage leaves again on the first frame (the transition table is still total).
 
 

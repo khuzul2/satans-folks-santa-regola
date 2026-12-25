@@ -198,7 +198,9 @@ func _heavy(key: String) -> void:
 	_begin()
 	rig.step(_press())
 	var hold: PlayerCommand = rig.cmd(MotionPlayerRig.ATTACK)
-	rig.until(func() -> bool: return player.combat.move != null and player.combat.move.kind == Enums.MoveKind.HEAVY and player.combat.phase == PlayerCombat.Phase.ACTIVE, 200, hold)
+	rig.until(func() -> bool: return player.combat.phase == PlayerCombat.Phase.CHARGE and player.combat.charge >= 1.0, 200, hold)
+	rig.steps(30, hold)                      # held at the top: the tremble
+	rig.until(func() -> bool: return player.combat.phase == PlayerCombat.Phase.ACTIVE, 30, rig.cmd([] as Array[StringName]))
 	rig.until(_free, 240)
 	_end(key)
 
@@ -445,11 +447,14 @@ var _drive_clip: StringName = &""
 
 
 func _actor_ids() -> Array[StringName]:
-	var ids: Array[StringName] = []
+	var names: PackedStringArray = PackedStringArray()
 	for f: String in DirAccess.get_files_at("res://content/actors"):
 		if f.begins_with("en_") and f.ends_with(".tres"):
-			ids.append(StringName(f.get_basename()))
-	ids.sort()
+			names.append(f.get_basename())
+	names.sort()          # as text: StringNames sort by address, which changes with the order the scripts load in, and each death is seeded
+	var ids: Array[StringName] = []
+	for n: String in names:
+		ids.append(StringName(n))
 	return ids
 
 
@@ -617,11 +622,27 @@ func _ragdoll_sample(use_bodies: bool) -> void:
 		return
 	for pb: PhysicalBone3D in _actor.ragdoll.bones:
 		var label: String = pb.get(&"bone_name")
-		_det.sample("rd_" + label, pb.global_transform * pb.body_offset.affine_inverse())
+		# while the hit reaction still plays the bodies are not simulated and do not move: what is seen is the skeleton, modifiers and all
+		var seen: Transform3D = _seen_pose[label] if _actor.ragdoll.handing_over() and _seen_pose.has(label) else pb.global_transform * pb.body_offset.affine_inverse()
+		_det.sample("rd_" + label, seen)
 	_npc_frames += 1
 
 
-func _npc_ragdoll(id: StringName) -> void:
+var _seen_pose: Dictionary[String, Transform3D] = {}       # the ragdoll's bones as last drawn
+
+
+func _watch_skeleton() -> void:
+	var sk: Skeleton3D = _actor.skeleton
+	_seen_pose.clear()
+	sk.skeleton_updated.connect(func() -> void:
+		for entry: ActorRagdoll.Spec in ActorRagdoll.plan():
+			var i: int = sk.find_bone(entry.bone)
+			if i >= 0:
+				_seen_pose[entry.bone] = sk.global_transform * sk.get_bone_global_pose(i))
+
+
+## `pop_frame` >= 0: on that frame after the death the left upper arm is thrown 0.2 m aside, once (test_seeded_ragdoll_pop_is_caught).
+func _npc_ragdoll(id: StringName, pop_frame: int = -1) -> void:
 	if not await _spawn_npc(id):
 		return
 	if not _actor.archetype.ragdoll:
@@ -632,8 +653,15 @@ func _npc_ragdoll(id: StringName) -> void:
 	for i: int in range(LEAD_FRAMES):
 		_actor.animator.tick(DT)
 		_actor.animator.tree.advance(DT)
+		for grip: ActorGrip in [_actor.torch_grip, _actor.weapon_grip]:
+			if grip != null:
+				grip.apply(DT)              # as the skeleton does every frame in the game: the arm raised with a torch is what is seen
 		_ragdoll_sample(false)
+	_actor.animator.tree.advance(0.0)       # the clip's pose back on the bones: the skeleton raises the arm again itself
+	if _actor.animator.lean != null:
+		_actor.animator.lean.apply_lean()
 	_actor.set_physics_process(false)
+	_watch_skeleton()
 	_actor.die(hit_info(60.0, 0.0, Enums.BodyPart.TORSO))
 	if _actor.ragdoll == null:                  # the Revived go down and get up again: no ragdoll
 		_actor.queue_free()
@@ -646,12 +674,60 @@ func _npc_ragdoll(id: StringName) -> void:
 	var head_before: Vector3 = head_body.global_position if head_body != null else Vector3.ZERO
 	for i: int in range(40):
 		await tree.physics_frame
+		if i == pop_frame:
+			_throw_arm()
 		_ragdoll_sample(true)
 	if head_body != null:
 		var moved: float = head_body.global_position.distance_to(head_before)
 		assert_true(moved > 0.1, "%s: the ragdoll really moved in the samples (head moved %.3f m)" % [id, moved])
 	_npc_end("%s:idle->ragdoll" % String(id))
 	_actor.queue_free()
+
+
+## The pop itself: the skeleton's pose while the hit reaction still plays, the physical body once it has taken over.
+func _throw_arm() -> void:
+	var aside: Vector3 = Vector3(0.2, 0.0, 0.0)
+	if _actor.ragdoll.handing_over():
+		var moved: Transform3D = _seen_pose["upperarm_l"]
+		moved.origin += aside
+		_seen_pose["upperarm_l"] = moved
+		return
+	var pb: PhysicalBone3D = _actor.ragdoll.body_of(&"upperarm_l")
+	var there: Transform3D = pb.global_transform
+	there.origin += aside
+	PhysicsServer3D.body_set_state(pb.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, there)
+
+
+## The ragdoll track is not blind: the same death is clean as it is, and fails with one thrown arm, both before and after the bodies take over.
+func test_seeded_ragdoll_pop_is_caught() -> void:
+	await make_world()
+	var found: Array[int] = []
+	for pop_frame: int in [-1, 2, 24]:
+		await _npc_ragdoll(&"en_brigand", pop_frame)
+		var pops: Array[MotionPopDetector.Pop] = cases["en_brigand:idle->ragdoll"]
+		var on_arm: int = 0
+		for p: MotionPopDetector.Pop in pops:
+			if p.track.begins_with("rd_upperarm_l"):
+				on_arm += 1
+		found.append(on_arm)
+		cases.clear()
+		await frames(2)
+	print("[MOTION] seeded ragdoll pop: clean %d, thrown in the hand-over %d, thrown after it %d" % [found[0], found[1], found[2]])
+	assert_eq(found[0], 0, "clean without the throw")
+	assert_true(found[1] > 0, "a jump during the hand-over is caught")
+	assert_true(found[2] > 0, "a jump of a physical body is caught")
+
+
+## The death whose folding knee the motor once beat into the ground (rd_calf_l 5 m/s against a limit of 4.5): the villager with the draws
+## of the fourth death.
+func test_a_folding_leg_does_not_slam_its_knee() -> void:
+	await make_world()
+	var rng: RandomNumberGenerator = Rng.stream(&"ai_ragdoll")
+	for i: int in range(3 * (RagdollTuning.load_default().joints.size() + 4)):
+		rng.randf_range(-1.0, 1.0)
+	await _npc_ragdoll(&"en_villager")
+	var pops: Array[MotionPopDetector.Pop] = cases["en_villager:idle->ragdoll"]
+	assert_eq(pops.size(), 0, "no pop: %s" % ("" if pops.is_empty() else pops[0].describe()))
 
 
 const NPC_SLICES: int = 4

@@ -1,0 +1,124 @@
+# The full check (tools/gd.py) on GitHub's own machines, split over several of them. Windows, because gd.py and the game run there.
+# No graphics card: pictures, films and frame rates are still made on a PC. Nothing here needs a secret.
+name: check
+
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths-ignore: ["**.md", "tasks.csv", "studio/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GODOT_SHA512: 41645a908eb3181d6f2d1201ed7b6d6f095f6a23aaed8903d5d255277cc8d142814f3e6817f865b3cac142c39b8aff99280091d3bbdaa301517730b3ba0522b9
+
+jobs:
+  # Fetches the large files and imports the project once, and leaves both in the cache: GitHub gives 10 GiB of large-file downloads a month.
+  prepare:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    outputs:
+      lfs: ${{ steps.keys.outputs.lfs }}
+      imported: ${{ steps.keys.outputs.imported }}
+    steps:
+      - run: git config --system core.longpaths true      # some asset paths pass 260 characters here
+      - uses: actions/checkout@v7
+      - id: keys
+        run: |
+          echo "lfs=lfs-$(git lfs ls-files -l | cut -d' ' -f1 | sort | sha256sum | cut -c1-20)" >> "$GITHUB_OUTPUT"
+          echo "imported=imported-$(git ls-files -s -- '*.import' '*.glb' '*.png' '*.jpg' '*.exr' '*.ogg' '*.wav' '*.mp3' '*.csv' ':!tasks.csv' '*.gdshader' project.godot | sha256sum | cut -c1-20)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: .git/lfs/objects
+          key: ${{ steps.keys.outputs.lfs }}
+          restore-keys: lfs-
+      - run: git lfs pull
+      - run: git lfs fsck --objects
+      - id: imported
+        uses: actions/cache@v6
+        with:
+          path: .godot
+          key: ${{ steps.keys.outputs.imported }}
+          restore-keys: imported-
+      - uses: ./.github/actions/godot
+      - run: python tools/gd.py --timeout 4500 import
+
+  steps:
+    needs: prepare
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - run: git config --system core.longpaths true      # some asset paths pass 260 characters here
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/project
+        with:
+          lfs: ${{ needs.prepare.outputs.lfs }}
+          imported: ${{ needs.prepare.outputs.imported }}
+      - run: python tools/gd.py --timeout 1800 check --no-tests
+      - uses: ./.github/actions/logs
+        if: failure()
+        with:
+          name: steps
+
+  tests:
+    needs: prepare
+    runs-on: windows-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - run: git config --system core.longpaths true      # some asset paths pass 260 characters here
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/project
+        with:
+          lfs: ${{ needs.prepare.outputs.lfs }}
+          imported: ${{ needs.prepare.outputs.imported }}
+      - run: python tools/gd.py --timeout 6000 test all --jobs 3 --shard ${{ matrix.part }}/8
+      - uses: ./.github/actions/logs
+        if: failure()
+        with:
+          name: tests-${{ matrix.part }}
+
+  fights:
+    needs: prepare
+    runs-on: windows-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - run: git config --system core.longpaths true      # some asset paths pass 260 characters here
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/project
+        with:
+          lfs: ${{ needs.prepare.outputs.lfs }}
+          imported: ${{ needs.prepare.outputs.imported }}
+      - run: python tools/gd.py --timeout 6000 test sim --jobs 3 --shard ${{ matrix.part }}/3
+      - uses: ./.github/actions/logs
+        if: failure()
+        with:
+          name: fights-${{ matrix.part }}
+
+  # One line to look at: green only when every part ran and passed.
+  result:
+    if: always()
+    needs: [prepare, steps, tests, fights]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "prepare=${{ needs.prepare.result }} steps=${{ needs.steps.result }} tests=${{ needs.tests.result }} fights=${{ needs.fights.result }}"
+          [ "${{ needs.prepare.result }} ${{ needs.steps.result }} ${{ needs.tests.result }} ${{ needs.fights.result }}" = "success success success success" ]

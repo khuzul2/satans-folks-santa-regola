@@ -93,6 +93,21 @@ func test_night_and_early_dawn_in_fog_keep_the_air_and_halos() -> void:
 	ctrl.free()
 
 
+## VIS-24: clear weather's pale morning starts at 3:00; fog weather's far fog stays the key's own, dimmed, until 4:00.
+func test_no_pale_far_fog_before_fog_weathers_own_dawn() -> void:
+	var ctrl: WorldEnvironmentController = _make(Enums.Weather.FOG)
+	for h: float in [3.1, 3.5, 3.9]:
+		ctrl.apply_hour(h, 0.0)
+		var dim: float = lerpf(1.0, ctrl.tuning.fog_predawn_light_mul, WorldEnvironmentController.fog_predawn_weight(h, ctrl.tuning))
+		var want: Color = ctrl.last.fog_color.srgb_to_linear() * (ctrl.last.fog_energy * dim)
+		var got: Color = _fog_light(ctrl.environment)
+		for channel: int in range(3):
+			var got_c: float = got[channel]
+			var want_c: float = want[channel]
+			assert_almost(got_c, want_c, 0.0001, "fog %.1f: fog light" % h)
+	ctrl.free()
+
+
 func test_at_four_the_halos_stay_and_far_fog_is_dim() -> void:
 	var ctrl: WorldEnvironmentController = _make(Enums.Weather.FOG)
 	ctrl.apply_hour(4.0, 0.0)

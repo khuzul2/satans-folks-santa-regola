@@ -4,7 +4,8 @@
   "files": [
     "en_shade_albedo.png",
     "en_shade_rough.png",
-    "en_shade_normal.png"
+    "en_shade_normal.png",
+    "en_shade_mask.png"
   ],
   "fill_ratio": 0.703,
   "filled_texels": 737153,

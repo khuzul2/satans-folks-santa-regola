@@ -1,0 +1,40 @@
+{
+  "ad_row": "mood plan",
+  "bounds": {
+    "max": [
+      0.5011,
+      0.2596,
+      1.0901
+    ],
+    "min": [
+      -0.4948,
+      -0.06,
+      -1.0859
+    ],
+    "size": [
+      0.9959,
+      0.3196,
+      2.176
+    ]
+  },
+  "budget_triangles": 400,
+  "builder": "grave_mound",
+  "bytes": 7060,
+  "file": "assets/forged/props/grave_mound_a.glb",
+  "id": "grave_mound_a",
+  "kind": "made",
+  "length_m": 2.1761,
+  "markers": {},
+  "materials": [
+    "mood_soil"
+  ],
+  "origin": "ground, middle of the footprint",
+  "params": {
+    "height": 0.24,
+    "length": 2.15,
+    "seed": 61,
+    "width": 0.95
+  },
+  "triangles": 192,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

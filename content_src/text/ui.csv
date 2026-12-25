@@ -7,13 +7,28 @@ UI_QUIT,Quit
 UI_BACK,Back
 UI_ON,On
 UI_OFF,Off
+UI_PICTURE,Gamma and contrast
+UI_PICTURE_NIGHT,Night
+UI_PICTURE_DAY,Day
+UI_GAMMA,Gamma
+UI_CONTRAST,Contrast
+UI_PICTURE_RESET,Reset to default
 UI_FILM_GRAIN,Film grain
 UI_FILM_FINE,Fine
 UI_FILM_STRONG,Strong
+UI_FILM_CUSTOM,Custom
+UI_FILM_HEADING,Film
+UI_FILM_STRENGTH,Grain strength
+UI_FILM_SIZE,Grain size
+UI_FILM_CORNERS,Dark corners
+UI_FILM_EDGES,Soft edges
 UI_SENSITIVITY,Mouse sensitivity
 UI_INVERT_Y,Invert look Y
 UI_FOV,Field of view
 UI_VOLUME,Volume
+UI_VOLUME_MUSIC,Music volume
+UI_VOLUME_SFX,Effects volume
+UI_REDUCED_GORE,Reduced gore
 UI_CONTINUE_HINT,Press to go on
 DREAM_PLACEHOLDER_1,The dark is warm. Someone is counting you.
 DREAM_PLACEHOLDER_2,Satan does not raise his voice. He has never needed to.
@@ -58,7 +73,7 @@ YARD_ARMED,Taken up.
 YARD_WINDING,The crossbow is winding.
 UI_CONTROLS,Controls
 CTRL_STRIKE,Strike
-CTRL_HEAVY,Heavy blow (hold)
+CTRL_HEAVY,"Heavy blow (hold, release)"
 CTRL_BLOCK,Block (just in time: parry)
 CTRL_SHOVE,Shove
 CTRL_DODGE,Dodge
@@ -83,7 +98,6 @@ CRANK_WINDING,Winding the crossbow
 BANDAGE_BINDING,Binding the wound
 BANDAGE_NONE,No bandages left.
 BANDAGE_UNHURT,Nothing to bind.
-BANDAGE_TONIGHT,Bound deep once tonight already.
 BANDAGES_LEFT,Bandages
 IRE_ACTIVE,Ire
 WOUND_UNHURT,Unhurt
@@ -103,3 +117,6 @@ WOUND_FX_MAJOR,"Slower, weaker. You leave blood."
 WOUND_FX_GRIEVOUS,"No running. Bleeding out: %d s"
 WOUND_BIND,"Hold [%s] %s s: bind the wound"
 WOUND_BIND_GRIEVOUS,"Hold [%s] %s s: you stop bleeding out and the wound becomes Major"
+UI_TEST_DOORS,Test: all doors unlocked
+RING_PICKING,Picking the lock
+RING_SECONDS,%d s

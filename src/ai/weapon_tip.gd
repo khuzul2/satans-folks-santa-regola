@@ -23,9 +23,7 @@ static func of(arch: ArchetypeDef) -> Vector3:
 			var corner: Vector3 = box.get_endpoint(i)
 			if corner.length() > best.length():
 				best = corner
-		var mount: Transform3D = Transform3D(Basis.from_euler(Vector3(deg_to_rad(arch.hand_rotation_deg.x),
-				deg_to_rad(arch.hand_rotation_deg.y), deg_to_rad(arch.hand_rotation_deg.z))), arch.hand_offset)
-		offset = mount * best
+		offset = ActorGrip.weapon_place_in_clip(arch) * best
 		node.free()
 	_cache[arch.id] = offset
 	return offset

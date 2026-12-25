@@ -22,6 +22,7 @@ var _cam: Camera3D
 var _env: WorldEnvironmentController
 var _weather: WeatherSystem
 var _data: Dictionary = {}
+var _cams: String = CAMS
 var _count: int = 0
 
 
@@ -41,7 +42,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	_data = JSON.parse_string(FileAccess.get_file_as_string(CAMS))
+	_data = JSON.parse_string(FileAccess.get_file_as_string(_cams))
 	_main = (load(MAIN) as PackedScene).instantiate() as GameMain
 	add_child(_main)
 	while not _main.is_ready_to_play:
@@ -85,7 +86,7 @@ func _wanted(label: String) -> bool:
 
 
 func _weather_id(name: String) -> int:
-	var table: Dictionary = {"fog": Enums.Weather.FOG, "rain": Enums.Weather.RAIN, "storm": Enums.Weather.STORM}
+	var table: Dictionary = {"fog": Enums.Weather.FOG, "rain": Enums.Weather.RAIN, "storm": Enums.Weather.STORM, "drizzle": Enums.Weather.DRIZZLE}
 	return JsonUtil.to_int(table.get(name, Enums.Weather.CLEAR))
 
 
@@ -94,6 +95,7 @@ func _place(view: Dictionary, cond: Dictionary) -> void:
 	var hour: float = JsonUtil.get_float(cond, "hour", 12.0)
 	var wid: int = _weather_id(JsonUtil.get_string(cond, "weather", "clear"))
 	Clock.set_hour(hour)
+	MoonRules.forced = 1 if JsonUtil.get_bool(cond, "moon", false) else 0   # the pictures never depend on the calendar
 	_weather.set("_wetness", 0.0)
 	Clock.debug_set_weather(wid)
 	_env.force_state(wid, 0)
@@ -108,6 +110,7 @@ func _place(view: Dictionary, cond: Dictionary) -> void:
 		eye.y = gy + JsonUtil.get_float(view, "agl", 1.7)
 		target.y = gy + target.y
 	await _teleport(eye)
+	await _burial(cond, eye, target)
 	_cam.fov = JsonUtil.get_float(view, "fov", 70.0)
 	_cam.global_position = eye
 	_cam.look_at(target, Vector3.UP)
@@ -121,6 +124,32 @@ func _place(view: Dictionary, cond: Dictionary) -> void:
 	for gn: Node in _main.find_children("*", "GrassField", true, false):
 		(gn as GrassField).update_cells(Vector2(eye.x, eye.z), true)
 	await _frames(30)
+	print("[MOOD] tris %s__%s %d" % [JsonUtil.get_string(view, "name"), JsonUtil.get_string(cond, "name"),
+			int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))])   # shadow passes included
+
+
+## LOOK-5: the burial of a condition, set at once. Without "wait_s" the player stands well back, so that no head is turned.
+func _burial(cond: Dictionary, eye: Vector3, target: Vector3) -> void:
+	var director: BurialDirector = get_tree().get_first_node_in_group(BurialDirector.GROUP) as BurialDirector
+	if director == null:
+		return
+	var on: bool = JsonUtil.get_bool(cond, "burial", false)
+	Game.state.valley.burial_days.clear()
+	if JsonUtil.get_bool(cond, "grave_after", false):       # the morning after a burial: one grave filled, its cross up
+		Game.state.valley.burial_days[StringName(str(Clock.day() - 2))] = 1
+	BurialRules.forced = 0
+	director.refresh(false)
+	if not on:
+		if JsonUtil.get_bool(cond, "grave_after", false):     # nobody there, the player and their arms neither
+			_main.player.global_position += Vector3(eye.x - target.x, 0.0, eye.z - target.z).normalized() * 9.0
+		return
+	BurialRules.forced = 1
+	director.refresh(false)
+	if not cond.has("wait_s"):
+		var back: Vector3 = Vector3(eye.x - target.x, 0.0, eye.z - target.z).normalized() * 9.0
+		_main.player.global_position += back
+	for i: int in range(int(JsonUtil.get_float(cond, "wait_s", 1.0) * 60.0)):
+		await get_tree().physics_frame
 
 
 func _teleport(eye: Vector3) -> void:
@@ -187,7 +216,9 @@ func _people(spot: Dictionary) -> Array[CombatActor]:
 		var a: CombatActor = Content.actor(id).scene.instantiate() as CombatActor
 		if id == &"en_villager":
 			a.archetype = villager
-			a.variant = i
+			a.variant = JsonUtil.to_int(row[3]) if row.size() > 3 else i
+		elif row.size() > 3:
+			a.variant = JsonUtil.to_int(row[3])
 		a.position = Vector3(x, _main.ground_y(x, z) + 0.05, z)
 		_main.world.add_child(a)
 		var d: Vector3 = _cam.global_position - a.global_position

@@ -12,6 +12,7 @@ extends Node
 ## the cut), sprays the stump (BloodFx.spray), pools blood, and plays hit_bone and blood_splat.
 
 signal severed(segment: int)
+signal cutting                              # just before the pose of a cut is read: whoever poses bones after the animation writes them now
 signal killed_by_sever
 
 ## The actor's definition: age group and faction decide whether it can be cut (children never). If empty the parent's
@@ -22,6 +23,8 @@ signal killed_by_sever
 
 var tuning: DismemberTuning
 var severed_mask: int = 0
+var exact_mask: int = 0        # of severed_mask: segments cut exactly (ExactBody): the mesh itself is cut, nothing is hidden for them
+var mesh_cut: bool = false      # the body's mesh was cut exactly (it has cut faces of its own)
 var dead_by_sever: bool = false
 var limbs_made: int = 0
 
@@ -77,6 +80,19 @@ func is_bound() -> bool:
 	return _bound
 
 
+## The body mesh was cut exactly: take the new one's map (made with the cut; read from the mesh when not).
+func rebind_cut(map: SegmentMap = null) -> void:
+	mesh_cut = true
+	_map = map if map != null else SegmentMap.of_own(_body.mesh, _body.skin)
+	_body.mesh.set_meta(SegmentMap.OWN, _map)         # BloodFx asks for it at the next ordinary blow
+
+
+## An exact cut that was booked and will never be applied (the actor leaves the tree): its segments are hidden at the joint.
+func drop_exact(bits: int) -> void:
+	exact_mask &= ~bits
+	DismemberGuard.apply_mask(_body, physical_mask())
+
+
 func segment_map() -> SegmentMap:
 	return _map
 
@@ -126,14 +142,16 @@ func sever(segment: int, info: HitInfo = null, damage: float = 40.0) -> bool:
 		return false
 	if (_map.present_mask & DismemberRules.bit(segment)) == 0:
 		return false
-	var new_bits: int = DismemberRules.chain_mask(segment) & _map.present_mask & ~severed_mask
+	var new_bits: int = DismemberRules.chain_mask(segment) & _map.present_mask & ~physical_mask()
 	if (new_bits & DismemberRules.bit(segment)) == 0:
 		return false   # this segment is gone already
 	var parent_seg: int = DismemberRules.PARENT[segment]
 	var rng: RandomNumberGenerator = Rng.stream(tuning.rng_stream)
+	cutting.emit()
 	var pose: Array[Transform3D] = _bind_matrices()
 	severed_mask |= new_bits
-	DismemberGuard.apply_mask(_body, severed_mask)
+	exact_mask &= ~new_bits
+	DismemberGuard.apply_mask(_body, physical_mask())
 	var dir: Vector3 = hit.direction
 	if dir.length() < 0.001:
 		dir = (_segment_world_centre(segment) - _segment_world_centre(parent_seg)).normalized()
@@ -144,6 +162,70 @@ func sever(segment: int, info: HitInfo = null, damage: float = 40.0) -> bool:
 		dead_by_sever = true
 		killed_by_sever.emit()
 	return true
+
+
+# ------------------------------------------------------------------------------------------------ exact cuts (trial)
+## Books an exact cut of `segment` (the mesh is cut by ExactBody): the same gate, bits, signals and consequences as a cut
+## at the joint, without hiding anything. Returns the bits newly gone, 0 when refused.
+func mark_exact(segment: int, info: HitInfo, killed: bool) -> int:
+	if not _bound or not DismemberRules.can_cut(segment):
+		return 0
+	if not DismemberGuard.can_sever_kind(_age(), _faction(), info) and not DismemberGuard.can_sever_trial(_age(), _faction(), info, killed):
+		return 0
+	if (_map.present_mask & DismemberRules.bit(segment)) == 0 or (severed_mask & DismemberRules.bit(segment)) != 0:
+		return 0
+	var new_bits: int = DismemberRules.chain_mask(segment) & _map.present_mask & ~severed_mask
+	cutting.emit()                                        # before the caller reads the pose of the cut
+	severed_mask |= new_bits
+	exact_mask |= new_bits
+	severed.emit(segment)
+	if DismemberRules.kills(segment) and not dead_by_sever:
+		dead_by_sever = true
+		killed_by_sever.emit()
+	return new_bits
+
+
+## The fallback of a failed exact cut: the booked segment comes off at its joint after all.
+func sever_at_joint(segment: int, bits: int, direction: Vector3, damage: float, bone_rung: bool = false) -> void:
+	var rng: RandomNumberGenerator = Rng.stream(tuning.rng_stream)
+	var pose: Array[Transform3D] = _bind_matrices()
+	exact_mask &= ~bits
+	DismemberGuard.apply_mask(_body, physical_mask())
+	var dir: Vector3 = direction
+	var parent_seg: int = DismemberRules.PARENT[segment]
+	if dir.length() < 0.001:
+		dir = (_segment_world_centre(segment) - _segment_world_centre(parent_seg)).normalized()
+	var limb: SeveredLimb = _spawn_limb(segment, bits, pose, dir, damage, rng)
+	_gore(segment, parent_seg, limb, pose, bone_rung)
+
+
+## The segments that are hidden on the body mesh (cut at a joint).
+func physical_mask() -> int:
+	return severed_mask & ~exact_mask
+
+
+func skeleton() -> Skeleton3D:
+	return _skeleton
+
+
+func body_mesh() -> MeshInstance3D:
+	return _body
+
+
+func definition() -> ActorDef:
+	return _def()
+
+
+func limb_parent() -> Node:
+	return _limb_parent()
+
+
+## A posed copy of the body's skeleton carrying `mesh` (null: the body's own mesh).
+func copy_rig(mesh: Mesh = null) -> Skeleton3D:
+	var rig: Skeleton3D = _copy_skeleton()
+	if mesh != null:
+		(rig.get_child(0) as MeshInstance3D).mesh = mesh
+	return rig
 
 
 func _age() -> Enums.AgeGroup:
@@ -277,7 +359,15 @@ func _copy_skeleton() -> Skeleton3D:
 	mi.skeleton = NodePath("..")
 	mi.material_override = _body.material_override
 	if _body.material_override == null:
-		mi.material_override = _body.get_active_material(0)
+		if mesh_cut:                                      # a body cut exactly: its old cut faces stay with it
+			mi.set_surface_override_material(0, _body.get_active_material(0))
+			var unseen: StandardMaterial3D = StandardMaterial3D.new()
+			unseen.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			unseen.albedo_color = Color(0.0, 0.0, 0.0, 0.0)
+			for s: int in range(1, _body.mesh.get_surface_count()):
+				mi.set_surface_override_material(s, unseen)
+		else:
+			mi.material_override = _body.get_active_material(0)
 	mi.cast_shadow = _body.cast_shadow
 	mi.custom_aabb = AABB(Vector3(-2.5, -1.0, -2.5), Vector3(5.0, 3.5, 5.0))
 	rig.add_child(mi)
@@ -300,12 +390,13 @@ func _limb_parent() -> Node:
 
 
 # ------------------------------------------------------------------------------------------------ gore
-func _gore(segment: int, parent_seg: int, limb: SeveredLimb, pose: Array[Transform3D]) -> void:
+func _gore(segment: int, parent_seg: int, limb: SeveredLimb, pose: Array[Transform3D], bone_rung: bool = false) -> void:
 	if DismemberGuard.reduced_gore:
 		return
 	var world_pos: Vector3 = _stump_world(segment, parent_seg, pose)
 	if not _mute_cues:
-		Audio.play_cue(&"hit_bone", world_pos)
+		if not bone_rung:
+			Audio.play_cue(&"hit_bone", world_pos)
 		Audio.play_cue(&"blood_splat", world_pos)
 	# the stump on the body: a bone attachment on the parent segment follows the (falling) body
 	var pb: int = _map.main_bind[parent_seg] if parent_seg >= 0 else -1

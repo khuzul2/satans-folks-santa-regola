@@ -49,7 +49,7 @@ static func with_preset(base: BloodTuning, preset: Preset) -> BloodTuning:
 @export var wet_s: float = 120.0                     # glossy and red for this long
 @export var dry_s: float = 60.0                      # then dries to dark matte over this long
 @export var wash_full_rain_s: float = 40.0           # seconds of full rain until an exposed decal is gone
-@export var rain_gate_low: float = 0.35              # g_wetness below this washes nothing (damp ground)
+@export var rain_gate_low: float = 0.35              # washing water below this washes nothing (damp ground)
 @export var rain_gate_high: float = 0.9              # and at or above this washes at the full rate
 @export var shelter_ray_m: float = 14.0              # the upward ray that decides "under a roof"
 @export var decal_lift_m: float = 0.012              # quad offset along the normal against z-fighting
@@ -60,6 +60,12 @@ static func with_preset(base: BloodTuning, preset: Preset) -> BloodTuning:
 # ---- hit effect (severity 0..1 scales the counts)
 @export var spurt_scale_min: float = 0.012          # droplets are tiny: most are a fraction of this (blood_drop.gdshader size skew)
 @export var spurt_scale_max: float = 0.022
+@export var spurt_size_skew: float = 5.0              # blood_drop.gdshader: higher = more of the drops are a tenth of spurt_scale
+@export var spurt_glint: float = 0.35                 # blood_drop.gdshader: how much of the light a drop mirrors (a mirrored sky turns it grey)
+@export var body_drop_rays_mult: float = 2.0           # droplets traced to the ground for a blow on a skinned body, times droplet_rays
+@export var light_burst_severity_max: float = 0.5     # a light blow that does not kill throws at most as much as this severity
+@export var burst_out_frac: float = 0.6               # a burst leaves along the swing, over the skin, and this much out of it
+@export var burst_up_frac: float = 0.25               # ... and this much up
 @export var spurt_count_min: int = 12
 @export var spurt_count_max: int = 64
 @export var spurt_speed_min: float = 2.0
@@ -111,6 +117,7 @@ static func with_preset(base: BloodTuning, preset: Preset) -> BloodTuning:
 @export var splat_tall_mesh_m: float = 1.0              # a mesh at least this tall is a whole body (head, hood and hair are part of it)
 @export var splat_head_zone: float = 0.82               # wounds above this fraction of a body mesh's height are on the head
 @export var splat_head_radius_m: float = 0.03           # a head wound is at most this big: a patch on the hood, not a soak
+@export var splat_head_heavy_radius_m: float = 0.06     # ... and this big for a heavy blow or a killing one
 @export var splat_reach_m: float = 0.05                 # a mesh takes a splat when the point is within this of its bounds
 @export var splat_merge_m: float = 0.05                # a new wound this close to an old one feeds it instead of taking a slot
 @export var splat_run_s: float = 25.0                  # the run-down keeps lengthening for this long

@@ -1,6 +1,6 @@
 extends TestCase
 ## M2-03 and M2-04: the player's melee in the combat arena, driven by scripted commands: a blow connects within 250 ms
-## of the press, a chain of three, a heavy on hold, the swing follows the movement keys, stamina and Soul are paid.
+## of the press, a chain of three, a heavy on hold and release, the swing follows the movement keys, stamina and Soul are paid.
 
 const DT: float = 1.0 / 60.0
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
@@ -102,15 +102,15 @@ func test_heavy_on_hold_and_stamina() -> void:
 	var heavy_cost: float = (Content.get_def(&"mv_club_heavy") as MoveDef).stamina
 	var held: Array[StringName] = [InputActions.ATTACK]
 	_p.feed(PlayerCommand.make(Vector2.ZERO, held, held))
-	await _frames(12)
+	await _frames(6)
 	assert_almost(_p.stamina.value, s0 - light_cost, 0.5, "light cost is paid at the press")
-	await _frames(25)   # past 0.35 s from the press
-	await _frames(12)
-	assert_eq(_p.combat.move.id, &"mv_club_heavy", "held 0.35 s makes the heavy")
+	await _frames(40)   # past 0.5 s from the press: full charge
+	assert_eq(_p.combat.move.id, &"mv_club_heavy", "held makes the heavy")
 	assert_true(_p.stamina.value < s0 - heavy_cost + 1.0, "heavy cost on top: %.1f" % _p.stamina.value)
 	await _frames(60)
 	_p.feed(PlayerCommand.make(Vector2.ZERO))
-	assert_true(_post.hit_count > 0, "the heavy lands")
+	await _wait_for_hit(60)
+	assert_true(_post.hit_count > 0, "the released heavy lands")
 	assert_eq(_post.last_info.move_id, &"mv_club_heavy")
 	assert_almost(_post.last_info.damage, 36.0, 0.001, "heavy damage of the club")
 	assert_almost(_post.last_info.stagger, 90.0 * MeleeProfile.for_weapon(&"wpn_club").stagger_mult, 0.001, "club heavy stagger (90, the club profile's poise multiplier on it)")
