@@ -387,6 +387,79 @@ static func _burns(c: Candle) -> bool:
 	return c.lamp == null or not is_instance_valid(c.lamp) or c.lamp.is_visible_in_tree()
 
 
+## Draws the flames' materials once in a tiny off-screen viewport while the game loads, so that the first candle seen,
+## the first forge and the first torch lit compile nothing: the candle card (RoomFlames' too), the wax glow, the forge's
+## sparks and the torch's flame.
+static func prewarm(host: Node) -> void:
+	if host == null or not host.is_inside_tree():
+		return
+	var root: Viewport = host.get_tree().root
+	var port: SubViewport = SubViewport.new()
+	port.own_world_3d = true
+	port.size = Vector2i(96, 64)
+	port.msaa_3d = root.msaa_3d
+	port.use_taa = root.use_taa
+	port.screen_space_aa = root.screen_space_aa
+	port.use_hdr_2d = root.use_hdr_2d
+	port.scaling_3d_mode = root.scaling_3d_mode
+	port.scaling_3d_scale = root.scaling_3d_scale
+	port.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	host.add_child(port)
+	var cam: Camera3D = Camera3D.new()
+	cam.position = Vector3(0.0, 0.0, 1.5)
+	port.add_child(cam)
+	cam.current = true
+	for node: GeometryInstance3D in warm_nodes(load(LivingFlameTuning.PATH) as LivingFlameTuning):
+		port.add_child(node)
+	for i: int in range(4):
+		await host.get_tree().process_frame
+	port.queue_free()
+
+
+## One of each thing the flames draw, at the origin.
+static func warm_nodes(t: LivingFlameTuning) -> Array[GeometryInstance3D]:
+	var card: MeshInstance3D = MeshInstance3D.new()
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = t.candle_size
+	card.mesh = quad
+	var flame: ShaderMaterial = ShaderMaterial.new()
+	flame.shader = load(CANDLE_SHADER) as Shader
+	card.material_override = flame
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-0.1, 0.0, 0.0), Vector3(0.0, 0.1, 0.0), Vector3(0.1, 0.0, 0.0)])
+	arrays[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.BACK, Vector3.BACK, Vector3.BACK])
+	var triangle: ArrayMesh = ArrayMesh.new()
+	triangle.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var wax: MeshInstance3D = MeshInstance3D.new()
+	wax.mesh = triangle
+	var glow: ShaderMaterial = ShaderMaterial.new()
+	glow.shader = load(WAX_SHADER) as Shader
+	wax.material_override = glow
+	var sparks: CPUParticles3D = CPUParticles3D.new()
+	sparks.mesh = _spark_mesh(t)
+	var torch: Node = (load(PlayerLantern.TORCH_SCENE) as PackedScene).instantiate()
+	var tongues: CPUParticles3D = torch.get_node("Mesh/Flame") as CPUParticles3D
+	tongues.get_parent().remove_child(tongues)
+	tongues.owner = null
+	tongues.position = Vector3.ZERO
+	torch.free()
+	for particles: CPUParticles3D in [sparks, tongues]:
+		particles.preprocess = particles.lifetime      # there on the first frame
+	return [card, wax, sparks, tongues]
+
+
+static func _spark_mesh(t: LivingFlameTuning) -> QuadMesh:
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = Vector2.ONE * t.spark_size_m
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.albedo_color = t.spark_color
+	quad.material = mat
+	return quad
+
+
 func _add_sparks(light: OmniLight3D) -> void:
 	var p: CPUParticles3D = CPUParticles3D.new()
 	p.name = "ForgeSparks"
@@ -401,14 +474,7 @@ func _add_sparks(light: OmniLight3D) -> void:
 	p.gravity = Vector3(0.0, -tuning.spark_fall, 0.0)
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	p.emission_box_extents = tuning.spark_bed_m
-	var quad: QuadMesh = QuadMesh.new()
-	quad.size = Vector2.ONE * tuning.spark_size_m
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	mat.albedo_color = tuning.spark_color
-	quad.material = mat
-	p.mesh = quad
+	p.mesh = _spark_mesh(tuning)
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.visibility_range_end = tuning.candle_seen_m
 	p.position = light.position + tuning.spark_offset

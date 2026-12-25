@@ -41,6 +41,39 @@ func _materials(node: GeometryInstance3D) -> Array[Material]:
 	return out
 
 
+## The rig marks what enters under the camera: the torch's flame gets the same projection as its torch.
+func test_the_rig_marks_the_torch_flame() -> void:
+	var root: Window = (Engine.get_main_loop() as SceneTree).root
+	var camera: Camera3D = Camera3D.new()
+	root.add_child(camera)
+	var rig: FpRig = FpRig.new()
+	camera.add_child(rig)
+	rig.setup(null, load(PlayerLantern.TUNING_PATH) as PlayerTuning)
+	var held: PlayerLantern = PlayerLantern.new()
+	camera.add_child(held)
+	held.setup(null, true, PlayerLantern.KIND_TORCH)
+	var flame: CPUParticles3D = held.find_child("Flame", true, false) as CPUParticles3D
+	assert_not_null(flame, "the torch has its flame")
+	var marked: Variant = flame.get_instance_shader_parameter(&"vm_params")
+	assert_eq(marked, rig.viewmodel_params, "vm_params on the flame")
+	assert_true(rig.viewmodel_params.x > 0.0, "the projection is on")
+	root.remove_child(camera)
+	camera.free()
+
+
+## Loading draws one of each flame material, the torch's among them.
+func test_the_flames_are_warmed() -> void:
+	var nodes: Array[GeometryInstance3D] = LivingFlames.warm_nodes(load(LivingFlameTuning.PATH) as LivingFlameTuning)
+	var shaders: PackedStringArray = PackedStringArray()
+	for node: GeometryInstance3D in nodes:
+		for material: Material in _materials(node):
+			var shaded: ShaderMaterial = material as ShaderMaterial
+			shaders.append("standard" if shaded == null else shaded.shader.resource_path.get_file())
+		node.free()
+	for name_in: String in ["candle_flame.gdshader", "candle_wax_glow.gdshader", "held_flame_card.gdshader", "standard"]:
+		assert_true(shaders.has(name_in), "%s in %s" % [name_in, str(shaders)])
+
+
 ## With one projection for both, the flame sits on the head if it does so in the torch's own frame: its emitter inside the
 ## head, and the lowest it is seen at birth no higher than the head's top.
 func test_the_flame_stands_on_the_torch_head() -> void:
