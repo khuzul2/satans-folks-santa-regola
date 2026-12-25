@@ -76,7 +76,7 @@ const STYLES: Dictionary = {
 			{"cock": [-0.16, -0.40, -0.06, -30.0, 0.0, 6.0], "mid": [-0.12, -0.34, -0.40, -74.0, 0.0, 0.0], "end": [-0.10, -0.30, -0.62, -88.0, 0.0, 0.0]},
 		],
 		"kick": [[0.5, -0.1, -0.1], [0.5, 0.2, 0.2], [0.9, 0.0, 0.0], [1.8, 0.0, 0.0]],
-		"profile": {"torso": 1.0, "arm": 0.9, "leg": 0.9, "stagger": 0.8, "stagger_time": 1.0, "kb_light": 0.65, "kb_heavy": 1.7, "feel": 1.6,
+		"profile": {"torso": 1.0, "arm": 0.9, "leg": 0.9, "stagger": 0.8, "stagger_time": 1.0, "kb_light": 0.35, "kb_heavy": 1.7, "feel": 1.6,
 			"chain": [0.25, 0.25, 0.3, 0.5], "cancel": [0.3, 0.3, 0.35, 0.4],
 			"hit_stop_mult": 1.3, "shake": 1.1, "drag_s": 0.08, "drag_rate": 0.3, "flinch": [0.28, 0.7], "lunge": [0.0, 0.0, 0.0, 0.4],
 			"charge_pose": [0.42, -0.50, 0.10, -62.0, 10.0, 28.0], "charge_drive": 0.1, "windup_kick": [0.8, 0.0, -0.6], "hit_cue": "hit_pole"},
