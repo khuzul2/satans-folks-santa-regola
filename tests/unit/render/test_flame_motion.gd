@@ -337,14 +337,15 @@ func test_the_lit_queries_use_the_resting_place() -> void:
 
 
 ## The height of each candle's modelled wick, in the order of the tuning's wicks. The inn's candelabra are the same model
-## three times (middle, left, right). Two of the church's candles have a long wick (2.6 cm, the others 1.8 cm).
+## three times (middle, left, right). Two of the church's candles are scaled up: a 2.6 cm wick, turned, its box 1.7 cm wide.
 var _wick_heights: Dictionary[String, PackedFloat32Array] = {
 	"res://scenes/world/poi/poi_inn.tscn": [0.0148, 0.0124, 0.0119, 0.0148, 0.0124, 0.0119, 0.0148, 0.0124, 0.0119],
 	"res://scenes/world/buildings/poi_church.tscn": [0.0182, 0.0256, 0.0182, 0.0183, 0.0182, 0.0256, 0.0183],
 }
 
 
-## The wicks of the models: the small upright parts of the built meshes round `at` (a few millimetres wide, 1 to 3 cm tall).
+## The wicks of the models: the small upright parts of the built meshes round `at` (upright: 1 to 3 cm tall, its box at most
+## 0.7 as wide as tall; the wax and the holders are squat or far bigger).
 func _wick_boxes(place: Node3D, at: Vector3) -> Array[AABB]:
 	var around: AABB = AABB(at, Vector3.ZERO).grow(0.04)
 	var parent: Dictionary[Vector3i, Vector3i] = {}
@@ -386,7 +387,7 @@ func _wick_boxes(place: Node3D, at: Vector3) -> Array[AABB]:
 		parts[root] = parts[root].expand(point) if parts.has(root) else AABB(point, Vector3.ZERO)
 	var wicks: Array[AABB] = []
 	for part: AABB in parts.values():
-		if part.size.x <= 0.012 and part.size.z <= 0.012 and part.size.y >= 0.008 and part.size.y <= 0.03:
+		if part.size.y >= 0.008 and part.size.y <= 0.03 and maxf(part.size.x, part.size.z) <= part.size.y * 0.7:
 			wicks.append(part)
 	return wicks
 
@@ -411,9 +412,10 @@ func test_every_flame_stands_on_its_wick() -> void:
 			var found: String = "none"
 			var good: bool = false
 			for part: AABB in _wick_boxes(place, wicks[i]):
-				var off: float = foot.distance_to(foot.clamp(part.position, part.end))
+				var centre: Vector3 = part.get_center()
+				var off: float = Vector2(foot.x - centre.x, foot.z - centre.z).length()      # from the wick's axis
 				found = "%f m off, %f m tall, top at %f" % [off, part.size.y, part.end.y]
-				good = good or (off <= 0.005 and absf(part.size.y - _wick_heights[path][i]) <= 0.002
+				good = good or (off <= 0.005 and foot.y >= part.position.y and foot.y <= part.end.y and absf(part.size.y - _wick_heights[path][i]) <= 0.002
 						and absf(part.end.y - wicks[i].y) <= 0.002)
 			assert_true(good, "%s candle %d %s: wick %s" % [path.get_file(), i, str(wicks[i]), found])
 		var started: int = Time.get_ticks_usec()
