@@ -75,7 +75,6 @@
   },
   "thrall": {
     "archetype": "arch_thrall",
-    "waits": "the dress does not follow the thighs: bare legs come through it at a natural stride; repair the model first",
     "set": "thrall",
     "body": "en_thrall",
     "hands": "Thrall_Walk",

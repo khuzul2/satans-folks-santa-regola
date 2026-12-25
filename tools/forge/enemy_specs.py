@@ -483,7 +483,9 @@ DRESS = {
     "en_cross_bearer": {"texture": _POOR, "add": [_hair(bald_m=0.045, side_m=-0.085, back_m=-0.10, volume_m=0.005, clumps=10, rows=4)]},
     "en_penitent": {"texture": _POOR, "head": {"type": "hair"}, "add": [_hair(side_m=-0.10, back_m=-0.10, volume_m=0.006, clumps=8, rows=4),
                                               {"type": "beard", "key": "hair", "len_m": 0.13, "volume_m": 0.010, "clumps": 5}]},
-    "en_thrall": {"lined": ["hair"], "texture": {**_POOR, "speck": 6}, "tunic": {"skirt_cols": 28, "skirt_rings": 4},
+    "en_thrall": {"lined": ["hair"], "texture": {**_POOR, "speck": 6},
+                  # the nightshirt follows the thighs and, at the back, the shins: his legs came through it at a natural stride
+                  "tunic": {"skirt_cols": 28, "skirt_rings": 4, "stride_pull": 2.4, "stride_width_m": 0.09, "stride_heel_m": 0.18},
                   "add": [_hair(bald_m=0.055, side_m=-0.13, back_m=-0.125, temple_m=0.010, volume_m=0.007, rag_m=0.040, tuck=1.0, nape_m=0.026, clumps=9, rows=4)]},
     "en_revived": {"texture": {"coarse": 0.8}, "add": [_hair(side_m=-0.11, back_m=-0.10, volume_m=0.007, rag_m=0.035, clumps=9, rows=4)]},
     "en_elite_revived": {"texture": {"coarse": 0.6}, "colours": {"hose": "#1E1B22"}, "add": [_hair(bald_m=0.040, side_m=-0.14, back_m=-0.12, volume_m=0.007, rag_m=0.035, clumps=9, rows=4)]},
