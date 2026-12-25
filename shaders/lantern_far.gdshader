@@ -26,7 +26,7 @@ void fragment() {
 	float disc = r < 0.55 ? mix(1.0, 0.8, r / 0.55) : mix(0.8, 0.0, clamp((r - 0.55) / 0.45, 0.0, 1.0));
 	float depth_fog = fog_density * pow(smoothstep(fog_begin, fog_end, dist), fog_curve);
 	float air = exp(-air_density * min(dist, air_length));
-	float thick = 1.0 - smoothstep(1.2, 3.0, fog_begin);    // only fog weather starts its fog this near
+	float thick = 1.0 - smoothstep(1.2, 3.0, fog_begin);    // fog so near is fog weather; a clear dawn, rain at dusk and combat mist dim it a little too
 	ALBEDO = color * glow * mix(1.0, fog_share, thick) * level * (1.0 - depth_fog) * air;
 	ALPHA = disc * smoothstep(fade_m.x, fade_m.y, dist);
 }

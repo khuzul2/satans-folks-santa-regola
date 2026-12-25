@@ -169,6 +169,7 @@ shader_parameter/emission_color = null
 shader_parameter/emission_energy = null
 shader_parameter/normal_scale = null
 shader_parameter/ao_strength = null
+shader_parameter/ambient_share = null
 shader_parameter/uv_scale = null
 shader_parameter/uv_offset = null
 shader_parameter/macro_variation = null

@@ -9,11 +9,14 @@ render_mode cull_disabled, depth_draw_opaque, diffuse_burley, specular_schlick_g
 uniform sampler2D atlas : source_color, filter_linear_mipmap_anisotropic;
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float specular_share : hint_range(0.0, 1.0) = 0.5;
+uniform float bark_stays : hint_range(0.0, 1.0) = 0.0;     // 1: `tint` colours the leaves alone (tall pines show their trunk)
 uniform float alpha_cut = 0.5;
 uniform float surface_roughness = 1.0;
 
 void fragment() {
-	vec4 t = texture(atlas, UV) * tint;
+	vec4 own = texture(atlas, UV);
+	float bark = bark_stays * smoothstep(0.0, 0.12, (own.r - own.g) / max(own.r, 0.001));   // bark is brown in the atlas, leaves green
+	vec4 t = own * mix(tint, vec4(1.0), bark);
 	vec3 albedo = t.rgb;
 	float mist = far_mist_amount(length(VERTEX), (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
 	EMISSION = far_mist_over(length(VERTEX), mist, albedo);

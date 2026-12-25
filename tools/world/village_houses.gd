@@ -172,7 +172,6 @@ static func lit_share(s: Spec) -> float:
 static func _window(b: VillageBuilder, s: Spec, kind: String, pos: Vector3, yaw: float, side: int, i: int, st: int) -> void:
 	var glass: String = "window-wide-flat1"
 	var shutter: String = "window-shutters-wide-flat"
-	var pane: Vector2 = Vector2(1.5, 1.3)
 	match kind:
 		"wr":
 			glass = "window-wide-round1"
@@ -180,7 +179,6 @@ static func _window(b: VillageBuilder, s: Spec, kind: String, pos: Vector3, yaw:
 		"tr":
 			glass = "window-thin-round1"
 			shutter = "window-shutters-thin-round"
-			pane = Vector2(0.82, 1.55)
 	b.mod("mk/" + glass, pos, yaw)
 	var shut: String = s.shutters
 	if shut == "mix":
@@ -190,8 +188,7 @@ static func _window(b: VillageBuilder, s: Spec, kind: String, pos: Vector3, yaw:
 		if VillageBuilder.has_module(key):
 			b.mod(key, pos, yaw)
 	if VillageBuilder.hash01(s.seed, side, i, st + 53) < lit_share(s) and shut != "closed":
-		var out: Vector3 = Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(0.0, 1.75, 0.2)
-		b.glow(pane, pos + out, yaw, "window_glow")
+		b.window_pane("mk/" + glass, pos, yaw, VillageBuilder.material(VillageBuilder.BUILDING_MATERIAL_DIR + "window_glow.tres"))
 
 
 static func _corners(b: VillageBuilder, s: Spec, style: String, y: float) -> void:

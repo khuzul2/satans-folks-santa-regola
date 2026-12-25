@@ -16,3 +16,4 @@ shape = SubResource("Panel")
 visible = false
 
 [node name="Leaf" parent="." instance=ExtResource("2_leaf")]
+transform = Transform3D(1.012, 0, 0, 0, 1.02, 0, 0, 0, 1, 0.0405, -0.025, 0)

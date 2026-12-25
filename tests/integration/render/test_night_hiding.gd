@@ -17,7 +17,8 @@ const SPOTS: Dictionary = {
 	"road_200": ["", 0.0, 1.0, 200.0],
 	"square_centre": ["", 0.0, 1.0, 0.0],
 	"square_south": ["", 0.0, 1.0, 14.0],
-	"square_west": ["", -4.0, 1.0, -3.0],
+	"square_west": ["", -4.0, 1.0, -3.0],           # until MOOD-8 the old cross stood here and hid it
+	"behind_cross": ["", -5.6, 1.0, -1.4],
 	"square_far": ["", 9.0, 1.0, 10.0],
 	"tap_floor": ["poi_inn", 0.0, 1.0, -3.0],
 	"tap_dark_corner": ["poi_inn", -5.0, 1.0, -5.5],
@@ -43,6 +44,7 @@ const COVERED_CLEAR: Dictionary = {
 	"square_far": "door_lamp_56 street_lamp_16 window_spill_52",
 	"square_south": "street_lamp_10 street_lamp_16 window_spill_52 window_spill_99",
 	"square_west": "street_lamp_10 street_lamp_22",
+	"behind_cross": "street_lamp_10 street_lamp_22",
 	"tap_dark_corner": "Hearth LanternPole Loft StairFoot StairTop TableA TableB",
 	"tap_floor": "Hearth LanternPole Loft RoomBed RoomBench StairFoot TableA TableB",
 }
@@ -60,6 +62,7 @@ const COVERED_RAIN: Dictionary = {
 	"square_far": "door_lamp_56 street_lamp_16 window_spill_52",
 	"square_south": "street_lamp_10 street_lamp_16",
 	"square_west": "street_lamp_22",
+	"behind_cross": "",
 	"tap_dark_corner": "LanternPole StairFoot TableA",
 	"tap_floor": "Hearth LanternPole StairFoot TableA TableB",
 }
@@ -70,7 +73,8 @@ const SEEN: Dictionary = {
 	"road_200": [13.100, 4.878, 45.000],
 	"square_centre": [13.100, 4.878, 45.000],
 	"square_south": [13.100, 4.878, 45.000],
-	"square_west": [13.100, 0.000, 45.000],
+	"square_west": [13.100, 4.878, 45.000],
+	"behind_cross": [13.100, 0.000, 45.000],
 	"square_far": [13.100, 4.878, 45.000],
 	"tap_floor": [13.100, 0.000, 45.000],
 	"tap_dark_corner": [13.100, 4.878, 45.000],
@@ -79,7 +83,9 @@ const SEEN: Dictionary = {
 	"room_door": [13.100, 0.000, 45.000],
 	"loft": [13.100, 0.000, 45.000],
 	"corridor": [13.100, 0.000, 45.000],
-	"church_nave": [13.100, 4.878, 45.000],
+	# The observer stands before the great doors, shut for good. He saw 4.878 through the 2 cm slit between the leaves until MOOD-9
+	# put a solid box into the arch (arch_solid, VillageBuilder.arch_wall).
+	"church_nave": [13.100, 0.000, 45.000],
 }
 
 var _tree: SceneTree

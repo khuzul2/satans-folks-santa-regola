@@ -14,7 +14,7 @@ const LEDGE: float = 0.06              # what a foot does not notice
 const PROP: float = 0.3                # higher than this it is a wall or a stone, not the floor
 const FENCE_Z: float = -26.0           # the iron fence stands on a foot of its own, 0.2 m high
 const FENCE_HALF: float = 0.45
-## The people of a burial stand here (world metres; BURIAL_PLACE in tools/world/author_village.gd and author_dressing.py).
+## The people of a burial stand here (world metres; kept_free in content_src/world/graves.json).
 const BURIAL: Rect2 = Rect2(-12.5, -37.5, 5.0, 5.0)
 const YARD_ORIGIN: Vector2 = Vector2(0.0, -38.0)
 const BODY: float = 0.35
