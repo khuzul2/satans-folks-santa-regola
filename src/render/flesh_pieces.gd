@@ -141,8 +141,8 @@ func _throw(at: Vector3, along: Vector3, count: Vector2i, bones: bool, scalp: bo
 		elif roll < 0.76:
 			shape = Shape.STRIP
 		# some go on with the blow, most come off the wound to the sides and back, where they are seen
-		var v: Vector3 = way * _dice.randf_range(-0.9, 1.6) + side * _dice.randf_range(-1.4, 1.4) + Vector3.UP * _dice.randf_range(0.2, 1.9)
-		_start(shape, at + Vector3(_dice.randf_range(-0.04, 0.04), _dice.randf_range(-0.04, 0.04), _dice.randf_range(-0.04, 0.04)), v)
+		var v: Vector3 = way * _dice.randf_range(-1.5, 0.9) + side * _dice.randf_range(-1.4, 1.4) + Vector3.UP * _dice.randf_range(0.2, 1.9)
+		_start(shape, at - way * 0.06 + Vector3(_dice.randf_range(-0.04, 0.04), _dice.randf_range(-0.04, 0.04), _dice.randf_range(-0.04, 0.04)), v)
 	thrown += n
 
 

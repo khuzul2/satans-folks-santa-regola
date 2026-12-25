@@ -542,7 +542,7 @@ func _drip_process() -> ParticleProcessMaterial:
 func _jet_process() -> ParticleProcessMaterial:
 	var m: ParticleProcessMaterial = ParticleProcessMaterial.new()
 	m.direction = Vector3.UP
-	m.spread = tuning.jet_spread_deg
+	m.spread = tuning.jet_spread_deg * _built.drops     # (four times the drops in one line read as a red rod)
 	m.initial_velocity_min = tuning.jet_speed_min * _built.jet
 	m.initial_velocity_max = tuning.jet_speed_max * _built.jet
 	m.gravity = Vector3(0.0, -tuning.particle_gravity * 0.7, 0.0)

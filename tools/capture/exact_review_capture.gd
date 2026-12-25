@@ -249,7 +249,7 @@ func _gore_levels() -> void:
 		["sword", "en_villager", "chest", Enums.BodyPart.TORSO, false, 1.1, false],
 		["club", "en_villager", "head", Enums.BodyPart.HEAD, true, 1.0, true],
 		["axe", "en_brigand", "arm", Enums.BodyPart.ARM_R, true, 1.05, true],
-		["fork", "en_villager", "chest", Enums.BodyPart.TORSO, true, 1.5, false]]
+		["fork", "en_villager", "chest", Enums.BodyPart.TORSO, true, 1.55, false]]
 	var only: PackedStringArray = arg("blows", "sword,club,axe,fork").split(",")
 	for n: int in range(cases.size()):
 		var c: Array = cases[n]
@@ -261,7 +261,10 @@ func _gore_levels() -> void:
 		_p.set_look(0.0, -0.1)
 		_equip(name_)
 		var away: float = c[5]
-		var foe: CombatActor = await _foe(StringName(str(c[1])), here + Vector3(0.0, 0.0, -away))
+		var foe: CombatActor = YardFights.spawn_one(_arena, StringName(str(c[1])), here + Vector3(0.0, 0.0, -away), here, 0)
+		await _frames(20)
+		foe.set_physics_process(false)                  # (he faces where the blow comes from)
+		await _frames(2)
 		await _only(foe, [c[3]] as Array[Enums.BodyPart])
 		var kill: bool = c[6]
 		foe.health = 1.0 if kill else 10000.0
