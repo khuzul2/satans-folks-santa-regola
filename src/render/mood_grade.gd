@@ -424,4 +424,11 @@ static func _inside_night(c: Color, outside: Color, t: MoodTuning, it: InsideCol
 	# amber that is amber already (the taproom's lit wall, the lantern's pool) is left alone; a red hearth is not
 	var right: float = fire_mask(c, t) * hue_mask(hue, it.night_hues.x - 2.0, it.night_hues.y + 1.0, 4.0) \
 			* (1.0 - smoothstep(it.night_keep_saturation.x, it.night_keep_saturation.y, c.s))
-	return amber.lerp(outside, maxf(maxf(red_mask(c, t), right), maxf(moon, bright)))
+	# fire's own light keeps at least the colour it has outdoors: from this much under the amber's saturation up to it,
+	# the outdoor colour takes over (nothing paler than that is touched), never more than 2 % brighter than the amber
+	var want_sat: float = _over(v, it.night_values, it.night_saturations)
+	var fiery: Color = amber.lerp(outside, smoothstep(want_sat - it.night_fire_ramp, want_sat, outside.s))
+	var most: float = _lum(amber) * 1.02
+	if _lum(fiery) > most:
+		fiery = _at_level(fiery, most)
+	return fiery.lerp(outside, maxf(maxf(red_mask(c, t), right), maxf(moon, bright)))

@@ -157,6 +157,28 @@ func test_by_day_the_brightness_is_the_outdoor_one() -> void:
 				assert_almost(got, want, 0.005, "%s" % c.to_html(false))
 
 
+## Pixels of the taproom's fire as the outdoor grade shows them (glow, flame tips, lintel, floor by the hearth): the first
+## indoor night turned their deep orange (saturation 0.9 to 1.0) into amber of 0.7, and the fire read grey beige.
+func test_by_night_the_fire_keeps_its_colour() -> void:
+	for hex: String in ["5f2502", "652800", "6b2b00", "481e05", "763304", "592d03", "5f2f05", "79460c"]:
+		var c: Color = Color(hex)
+		var out: Color = _in(c, true)
+		var was: Color = MoodGrade.grade(c, 1.0, _t())
+		assert_true(out.s >= was.s - 0.01, "%s keeps its saturation: %.2f of %.2f" % [hex, out.s, was.s])
+		assert_true(out.get_luminance() <= was.get_luminance() * 1.01 and out.get_luminance() >= was.get_luminance() * 0.96,
+				"%s: %.3f of %.3f" % [hex, out.get_luminance(), was.get_luminance()])
+
+
+func test_by_night_no_step_between_amber_and_the_fire() -> void:
+	for v: float in [0.22, 0.45]:
+		var last: Color = _in(Color.from_hsv(24.0 / 360.0, 0.50, v), true)
+		for i: int in range(1, 201):
+			var out: Color = _in(Color.from_hsv(24.0 / 360.0, 0.50 + float(i) * 0.0025, v), true)
+			var step: float = maxf(absf(out.r - last.r), maxf(absf(out.g - last.g), absf(out.b - last.b)))
+			assert_true(step < 6.0 / 255.0, "value %.2f, saturation %.3f: a step of %.1f in 255" % [v, 0.5 + float(i) * 0.0025, step * 255.0])
+			last = out
+
+
 ## The approved night, as it was before the day's colours were corrected.
 func test_the_night_indoors_is_as_approved() -> void:
 	for row: Array in [[Color(0.45, 0.32, 0.22), Color8(105, 75, 50)],
