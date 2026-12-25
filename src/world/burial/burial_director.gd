@@ -6,6 +6,7 @@ extends Node3D
 ## they flee as villagers do. With the player near they turn their heads, one after another.
 
 const GROUP: StringName = &"burial_director"
+const MOURNER_GROUP: StringName = &"burial_mourner"
 const BODIES: Array[String] = YardFights.VILLAGER_BODIES
 const OPEN_GRAVE: String = "res://assets/forged/props/open_grave.glb"
 const CROSS: String = "res://assets/forged/props/grave_cross_%s.glb"
@@ -249,6 +250,7 @@ func _mourner(m: BurialRules.Mourner) -> CombatActor:
 	a.rotation.y = atan2(-to.x, -to.z) - global_rotation.y
 	a.staged = true
 	a.holds_place = true
+	a.add_to_group(MOURNER_GROUP)            # still a person who sees, once they have fled
 	for z: HitZone in a.zones:
 		(z.get_parent() as ZoneMount).sync_zone()
 	a.play(&"mourn", 1.0, true)

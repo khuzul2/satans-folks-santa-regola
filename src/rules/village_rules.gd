@@ -3,7 +3,7 @@ extends RefCounted
 ## What a person of the village does with what they see (M3-05, game-design.md 6, 7, 8.6). Pure.
 
 enum Cause { NOISE, SIGHT, STRUCK, KILLING }
-enum Reaction { NONE, LISTEN, STARE, AVOID, FLEE, CALL_WATCH, ORDER, FOLLOW, FIGHT }
+enum Reaction { NONE, LISTEN, STARE, AVOID, FLEE, CALL_WATCH, FOLLOW, ORDER, FIGHT }   # in order of gravity
 
 const WATCH_PROFILE: StringName = &"en_watchman"
 const FACT_MURDER: String = "murder:"
@@ -60,6 +60,11 @@ static func resists(flags: int, waited_s: float, distance: float, tuning: Villag
 ## The reaction that may take over from the one that runs: only a graver one.
 static func takes_over(running: Reaction, next: Reaction) -> bool:
 	return next > running
+
+
+## A village home is left unlocked by day while Standing is 0 or better.
+static func unlocks_by_day(status: int, phase: Enums.Phase) -> bool:
+	return status >= 0 and (phase == Enums.Phase.DAY or phase == Enums.Phase.DAWN)
 
 
 ## A door of the village is locked by day (game-design.md 6, Status -1 and lower).

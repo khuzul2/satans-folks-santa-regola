@@ -63,5 +63,6 @@ bloodless = Array[String](["en_straw_man", "en_dummy", "en_shade"])
 wash_hold_s = 3.0
 doors_every_s = 4.0
 never_locked = Array[String](["inn"])
+never_unlocked = Array[String](["rectory", "church", "crypt", "manor", "barracks", "inn"])
 trespass_m = 3.0
 wake_s = 2.0
