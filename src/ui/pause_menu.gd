@@ -24,6 +24,8 @@ const DIM_MAIN: float = 0.62                 # how dark the game is behind the m
 const DIM_SETTINGS: float = 0.05             # nearly clear: the settings show their effect on it
 const SCREEN_MARGIN: float = 24.0            # kept free above and below the panel, design pixels
 const PICTURE_STEP: float = 0.05
+const VOLUME_STEP: float = 0.05
+const SFX_PREVIEW_CUE: StringName = &"cue_block"    # heard once when the effects volume is set
 const PREVIEW_SIZE: Vector2 = Vector2(640.0, 360.0)
 const PREVIEW_NIGHT: String = "res://assets/ui/preview/night.png"
 const PREVIEW_DAY: String = "res://assets/ui/preview/day.png"
@@ -47,6 +49,13 @@ var strength_slider: HSlider
 var size_slider: HSlider
 var corners_slider: HSlider
 var edges_slider: HSlider
+var volume_slider: HSlider
+var music_slider: HSlider
+var sfx_slider: HSlider
+## Plays the effects preview: a child of the menu, so it sounds while the tree is paused.
+var sfx_preview: AudioStreamPlayer
+var sfx_previews: int = 0            # times the preview was asked for (tests)
+var _sfx_dragging: bool = false
 var film_tuning: MoodTuning
 var display: DisplayAdjust
 var picture_page: VBoxContainer
@@ -118,7 +127,14 @@ func _ready() -> void:
 	_slider(&"UI_SENSITIVITY", SENS_MIN, SENS_MAX, 0.05, Settings.mouse_sensitivity, _on_sensitivity)
 	_toggle(&"UI_INVERT_Y", Settings.invert_y, _on_invert)
 	_slider(&"UI_FOV", FOV_MIN, FOV_MAX, 1.0, Settings.fov, _on_fov)
-	_slider(&"UI_VOLUME", 0.0, 1.0, 0.05, Settings.master_volume, _on_volume)
+	volume_slider = _slider(&"UI_VOLUME", 0.0, 1.0, VOLUME_STEP, Settings.master_volume, _on_volume)
+	music_slider = _slider(&"UI_VOLUME_MUSIC", 0.0, 1.0, VOLUME_STEP, Settings.music_volume, _on_music_volume)
+	sfx_slider = _slider(&"UI_VOLUME_SFX", 0.0, 1.0, VOLUME_STEP, Settings.sfx_volume, _on_sfx_volume)
+	sfx_slider.drag_started.connect(_on_sfx_drag_started)
+	sfx_slider.drag_ended.connect(_on_sfx_drag_ended)
+	sfx_preview = AudioStreamPlayer.new()
+	add_child(sfx_preview)
+	_toggle(&"UI_TEST_DOORS", Settings.test_doors_unlocked, _on_test_doors)
 	picture_button = _button(settings_list, &"UI_PICTURE", _show_picture)
 	_film_group()
 	back_button = _button(settings_page, &"UI_BACK", _show_main)
@@ -192,6 +208,7 @@ func _show_main() -> void:
 
 
 func _show_settings() -> void:
+	_sfx_dragging = false
 	main_page.visible = false
 	settings_page.visible = true
 	dim.color.a = DIM_SETTINGS
@@ -415,7 +432,7 @@ func _button(parent: Control, key: StringName, action: Callable) -> Button:
 	return b
 
 
-func _slider(key: StringName, lo: float, hi: float, step: float, value: float, on_change: Callable) -> void:
+func _slider(key: StringName, lo: float, hi: float, step: float, value: float, on_change: Callable) -> HSlider:
 	var row: VBoxContainer = VBoxContainer.new()
 	var label: Label = Label.new()
 	label.text = tr(key)
@@ -429,6 +446,7 @@ func _slider(key: StringName, lo: float, hi: float, step: float, value: float, o
 	s.value_changed.connect(on_change)
 	row.add_child(s)
 	settings_list.add_child(row)
+	return s
 
 
 func _toggle(key: StringName, value: bool, on_change: Callable) -> void:
@@ -454,6 +472,10 @@ func _on_invert(v: bool) -> void:
 	Settings.invert_y = v
 
 
+func _on_test_doors(v: bool) -> void:
+	Settings.test_doors_unlocked = v
+
+
 func _on_fov(v: float) -> void:
 	Settings.fov = v
 	apply_fov(get_tree())
@@ -462,6 +484,41 @@ func _on_fov(v: float) -> void:
 func _on_volume(v: float) -> void:
 	Settings.master_volume = v
 	apply_volume()
+
+
+func _on_music_volume(v: float) -> void:
+	Settings.music_volume = v
+	apply_volume()
+
+
+## A key press (or the wheel) is heard at once; a drag only when it is let go.
+func _on_sfx_volume(v: float) -> void:
+	Settings.sfx_volume = v
+	apply_volume()
+	if not _sfx_dragging:
+		_preview_sfx()
+
+
+func _on_sfx_drag_started() -> void:
+	_sfx_dragging = true
+
+
+func _on_sfx_drag_ended(value_changed: bool) -> void:
+	_sfx_dragging = false
+	if value_changed:
+		_preview_sfx()
+
+
+## One short combat sound, flat, on its own effect bus. The first variant: the preview draws no random numbers.
+func _preview_sfx() -> void:
+	var cue: AudioCue = Content.get_def(SFX_PREVIEW_CUE) as AudioCue
+	if cue == null or cue.streams.is_empty():
+		return
+	sfx_previews += 1
+	sfx_preview.stream = cue.streams[0]
+	sfx_preview.bus = cue.bus
+	sfx_preview.volume_db = cue.volume_db
+	sfx_preview.play()
 
 
 ## Off, Fine, Strong, round again (MOOD-4). From Custom the round starts again at Off.
@@ -482,7 +539,19 @@ static func apply_fov(tree: SceneTree) -> void:
 		p.camera.fov = Settings.fov
 
 
+## Master, then the two buses every other one sends to (default_bus_layout.tres). CombatAudio ducks the buses under
+## them, so its offsets and these never write over each other.
 static func apply_volume() -> void:
-	var idx: int = AudioServer.get_bus_index(&"Master")
-	if idx >= 0:
-		AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(Settings.master_volume, 0.0001)))
+	_set_bus_volume(&"Master", Settings.master_volume)
+	_set_bus_volume(&"Music", Settings.music_volume)
+	_set_bus_volume(&"Sfx", Settings.sfx_volume)
+
+
+## At 0 Music and Sfx are muted as well. Master is never muted or unmuted here: the capture tools mute it themselves.
+static func _set_bus_volume(bus_name: StringName, volume: float) -> void:
+	var idx: int = AudioServer.get_bus_index(bus_name)
+	if idx < 0:
+		return
+	AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(volume, 0.0001)))
+	if bus_name != &"Master":
+		AudioServer.set_bus_mute(idx, volume <= 0.0)

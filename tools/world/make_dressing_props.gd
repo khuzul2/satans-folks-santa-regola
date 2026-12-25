@@ -151,8 +151,9 @@ func cyl(mat: String, c: Vector3, r0: float, r1: float, h: float, rot: Vector3 =
 
 
 ## Lumpy ellipsoid blob centred at `c` with radii `r`.
-func blob(mat: String, c: Vector3, r: Vector3, rot: Vector3 = Vector3.ZERO, rows: int = 4, sides: int = 7, lump: float = 0.15, seed_v: int = 0) -> void:
+func blob(mat: String, c: Vector3, r: Vector3, rot: Vector3 = Vector3.ZERO, rows: int = 4, sides: int = 7, lump: float = 0.15, seed_v: int = 0, turned_out: bool = false) -> void:
 	var st: SurfaceTool = _st(mat)
+	var first: int = _tris
 	var b: Basis = _basis(rot)
 	var grid: Array = []
 	for i: int in range(rows + 1):
@@ -181,6 +182,26 @@ func blob(mat: String, c: Vector3, r: Vector3, rot: Vector3 = Vector3.ZERO, rows
 				_tri(st, a0, a1, b0)
 			else:
 				_quad(st, a0, a1, b1, b0)
+	if turned_out:
+		_turn_faces(st, _tris - first)
+
+
+## blob()'s faces are wound inward (Godot's front is clockwise): from outside only their far inner side shows. This turns the
+## last `count` triangles of `st` to face out, keeping their normals.
+func _turn_faces(st: SurfaceTool, count: int) -> void:
+	var mesh: ArrayMesh = st.commit()
+	var arrays: Array = mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	st.clear()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var turn_from: int = points.size() - count * 3
+	for t: int in range(0, points.size(), 3):
+		for k: int in ([0, 2, 1] if t >= turn_from else [0, 1, 2]):
+			st.set_normal(normals[t + k])
+			st.set_uv(uvs[t + k])
+			st.add_vertex(points[t + k])
 
 
 static func _spow(v: float, e: float) -> float:
@@ -917,8 +938,8 @@ func _stile() -> void:
 
 
 func _grave_mound() -> void:
-	blob("mat_ground_mud", Vector3(0.0, 0.0, 0.0), Vector3(0.55, 0.16, 1.1), Vector3.ZERO, 3, 9, 0.12, 241)
-	blob("mat_moss", Vector3(0.0, 0.1, 0.1), Vector3(0.35, 0.07, 0.8), Vector3.ZERO, 2, 8, 0.2, 242)
+	blob("mat_grave_soil", Vector3(0.0, 0.0, 0.0), Vector3(0.55, 0.16, 1.1), Vector3.ZERO, 3, 9, 0.12, 241, true)
+	blob("mat_moss", Vector3(0.0, 0.1, 0.1), Vector3(0.35, 0.07, 0.8), Vector3.ZERO, 2, 8, 0.2, 242, true)
 
 
 func _low_wall() -> void:

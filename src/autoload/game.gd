@@ -108,6 +108,8 @@ func kill_npc(id: StringName, killer_id: StringName, witnesses: int) -> void:
 	n.alive = false
 	n.died_day = Clock.day()
 	state.valley.dead_npcs[id] = n.died_day
+	if killer_id == &"player":                           # LOOK-5: a burial the next morning
+		BurialRules.record(state.valley.burial_days, n.died_day, BurialRules.kind_of(id))
 	Bus.actor_died.emit(id, killer_id, witnesses)
 
 

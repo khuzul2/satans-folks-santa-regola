@@ -19,7 +19,7 @@ const SHADER: String = "res://shaders/ire_red.gdshader"
 const FLASH_S: float = 0.45
 const BEAT_HZ: float = 1.5
 const PLATE_EDGE: Color = Color(0.82, 0.76, 0.62, 1.0)      # bone: red on a plate is the Cede prompt's alone
-const PLATE_EXTRA_PER_HEIGHT: float = 0.0
+const PLATE_EXTRA_PER_HEIGHT: float = 0.08
 
 var active: bool = false
 var red: ColorRect                      # the "seeing red" pass
