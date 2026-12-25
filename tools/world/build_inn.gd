@@ -261,36 +261,36 @@ func _shell_part(root: Node, mesh: Mesh, part_name: StringName, layer: int) -> v
 	_node(root, root, part, String(part_name))
 
 
-## MOOD-12 (trial): the rented room (x 0..4, z -6..0, upstairs) is lit by day by its one window, in the east wall at z -3.
-## The two front windows are boarded from inside; the boards show from the room only, so the house looks the same outside.
-func _day_window(root: Node) -> void:
+## MOOD-12: a room lit by day by one window (DayWindowRoom: the rented room, the loft). Its other windows are boarded
+## from inside; the boards show from the room only, so the house looks the same outside.
+func _day_window(root: Node, room: DayWindowRoom) -> void:
 	var holder: DayWindow = DayWindow.new()
-	_node(root, root, holder, "DayWindow")
-	# the light comes in from just outside the east window, broad and soft, and falls on the wall opposite
+	holder.room = room
+	_node(root, root, holder, String(room.node_name))
+	# the light comes in from just outside the open window, broad and soft, and falls across the room
 	var patch: SpotLight3D = SpotLight3D.new()
-	patch.position = Vector3(4.7, UY + 2.1, -3.0)
-	patch.transform = patch.transform.looking_at(Vector3(0.1, UY + 0.9, -3.3), Vector3.UP)
-	patch.light_cull_mask = RoomFlames.ROOM_LAYER      # no shadow, so it must not reach any other room
+	patch.position = room.light_from
+	patch.transform = patch.transform.looking_at(room.light_to, Vector3.UP)
+	patch.light_cull_mask = room.layer      # no shadow, so it must not reach any other room
 	patch.light_specular = 0.2
 	patch.shadow_enabled = false
 	_node(holder, root, patch, "Patch")
-	var shaft: MeshInstance3D = _shaft(Vector3(3.75, UY + 1.75, -3.0), Vector3(1.5, UY + 0.5, -3.15))
+	var shaft: MeshInstance3D = _shaft(room.shaft_from, room.shaft_to)
 	_node(holder, root, shaft, "Shaft")
 	var dust: GPUParticles3D = _dust_motes()
-	dust.position = Vector3(2.75, UY + 1.15, -3.05)
+	dust.position = room.dust_at
 	_node(holder, root, dust, "Dust")
-	# the two front windows are boarded from inside: one opening, and the house looks the same from the street
-	for x: float in [1.0, 3.0]:
+	for at: Vector4 in room.boards:
 		var board: QuadMesh = QuadMesh.new()
 		board.size = Vector2(1.3, 1.4)
 		board.material = _m("mat_inn_wood_aged")
 		var shutter: MeshInstance3D = MeshInstance3D.new()
 		shutter.mesh = board
-		shutter.position = Vector3(x, UY + 1.72, -0.24)
-		shutter.rotation_degrees.y = 180.0
+		shutter.position = Vector3(at.x, at.y, at.z)
+		shutter.rotation_degrees.y = at.w
 		shutter.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
-		shutter.layers = RoomFlames.ROOM_LAYER
-		_node(holder, root, shutter, "Shutter%d" % int(x))
+		shutter.layers = room.layer
+		_node(holder, root, shutter, "Shutter%d" % absi(int(at.x)))
 
 
 ## The light's shaft in the dusty air: two crossed planes from the window towards the floor, added on top, faint at
@@ -489,7 +489,11 @@ func _build_inn() -> bool:
 	var shell: Resource = _save(parts[0], "poi_inn_shell.res")
 	var fireplace: Resource = _save(parts[1], "poi_inn_fireplace.res")
 	var ceiling: Resource = _save(parts[2], "poi_inn_ceiling.res")
-	var rented: Resource = _save(parts[3], "poi_inn_room.res")
+	var rooms: Array[DayWindowRoom] = DayWindowRoom.all()
+	var room_meshes: Array[Resource] = []
+	for i: int in range(rooms.size()):
+		var file: String = "poi_inn_room.res" if i == 0 else "poi_inn_room%d.res" % i
+		room_meshes.append(_save(parts[3 + i], file))
 	var faces_shape: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
 	faces_shape.set_faces(_faces)
 	var faces_res: Resource = _save(faces_shape, "poi_inn_faces.res")
@@ -504,7 +508,8 @@ func _build_inn() -> bool:
 	_node(root, root, shell_node, "Shell")
 	_shell_part(root, fireplace as Mesh, InnDressing.FIREPLACE_NAME, RoomFlames.FIREPLACE_LAYER)
 	_shell_part(root, ceiling as Mesh, InnDressing.CEILING_NAME, RoomFlames.CEILING_LAYER)
-	_shell_part(root, rented as Mesh, InnDressing.ROOM_NAME, RoomFlames.ROOM_LAYER)
+	for i: int in range(rooms.size()):
+		_shell_part(root, room_meshes[i] as Mesh, rooms[i].part, rooms[i].layer)
 	var body: StaticBody3D = StaticBody3D.new()
 	body.collision_layer = Layers.WORLD
 	body.collision_mask = 0
@@ -526,7 +531,8 @@ func _build_inn() -> bool:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_node(root, root, mi, String(key))
 	_inn_nodes(root)
-	_day_window(root)
+	for room: DayWindowRoom in DayWindowRoom.all():
+		_day_window(root, room)
 	var packed: PackedScene = PackedScene.new()
 	var err: int = packed.pack(root)
 	if err != OK:

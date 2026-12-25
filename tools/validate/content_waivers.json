@@ -48,15 +48,6 @@
    "worst_rot": 0.0,
    "tracks": 2
   },
-  "en_brigand:attack_punch->stagger": {
-   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 5.54,
-   "worst_speed": 5.54,
-   "worst_rot": 0.0,
-   "tracks": 2
-  },
   "en_brigand:idle->attack_overhead": {
    "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "042_middle_04_leaf_r",
@@ -282,15 +273,6 @@
    "worst_rot": 0.0,
    "tracks": 2
   },
-  "en_elite_brigand:attack_punch->stagger": {
-   "reason": "poise-break crossfade into stagger: with fades twice as long the pop disappears or most tracks stop popping (AN-5 re-audit), so the hand-over is velocity-bound; owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 6.51,
-   "worst_speed": 7.39,
-   "worst_rot": 0.0,
-   "tracks": 30
-  },
   "en_elite_brigand:attack_slash->flinch": {
    "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "018_middle_04_leaf_l",
@@ -310,11 +292,11 @@
    "tracks": 23
   },
   "en_elite_brigand:attack_slash->stagger": {
-   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
-   "track": "018_middle_04_leaf_l",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13 (measured again 2026-12-25: the test now stops the attack when the stagger begins, as the brain does)",
+   "track": "013_index_03_l",
    "kind": "speed",
-   "worst": 12.93,
-   "worst_speed": 12.93,
+   "worst": 17.05,
+   "worst_speed": 17.05,
    "worst_rot": 0.0,
    "tracks": 23
   },
@@ -382,15 +364,6 @@
    "tracks": 21
   },
   "en_elite_proto:attack_punch->idle": {
-   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 8.17,
-   "worst_speed": 10.14,
-   "worst_rot": 0.0,
-   "tracks": 22
-  },
-  "en_elite_proto:attack_punch->stagger": {
    "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
    "track": "034_hand_r",
    "kind": "speed",
@@ -507,15 +480,6 @@
    "worst_rot": 0.0,
    "tracks": 22
   },
-  "en_elite_revived:attack_overhead->stagger": {
-   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
-   "track": "042_middle_04_leaf_r",
-   "kind": "speed",
-   "worst": 12.06,
-   "worst_speed": 12.06,
-   "worst_rot": 0.0,
-   "tracks": 22
-  },
   "en_elite_revived:attack_punch->flinch": {
    "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
    "track": "042_middle_04_leaf_r",
@@ -526,15 +490,6 @@
    "tracks": 21
   },
   "en_elite_revived:attack_punch->idle": {
-   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 8.17,
-   "worst_speed": 10.14,
-   "worst_rot": 0.0,
-   "tracks": 22
-  },
-  "en_elite_revived:attack_punch->stagger": {
    "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
    "track": "034_hand_r",
    "kind": "speed",
@@ -626,15 +581,6 @@
   },
   "en_elite_struck:attack_punch->idle": {
    "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
-   "track": "010_hand_l",
-   "kind": "speed",
-   "worst": 5.85,
-   "worst_speed": 7.06,
-   "worst_rot": 0.0,
-   "tracks": 40
-  },
-  "en_elite_struck:attack_punch->stagger": {
-   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "010_hand_l",
    "kind": "speed",
    "worst": 5.85,
@@ -795,15 +741,6 @@
    "worst_rot": 0.0,
    "tracks": 22
   },
-  "en_revived:attack_rake->stagger": {
-   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
-   "track": "042_middle_04_leaf_r",
-   "kind": "speed",
-   "worst": 11.37,
-   "worst_speed": 11.37,
-   "worst_rot": 0.0,
-   "tracks": 22
-  },
   "en_revived:idle->attack_rake": {
    "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
    "track": "042_middle_04_leaf_r",
@@ -866,15 +803,6 @@
    "worst_speed": 20.55,
    "worst_rot": 2133.79,
    "tracks": 13
-  },
-  "en_shade:idle->stagger": {
-   "reason": "poise-break crossfade into stagger: with fades twice as long the pop disappears or most tracks stop popping (AN-5 re-audit), so the hand-over is velocity-bound; owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 7.28,
-   "worst_speed": 7.28,
-   "worst_rot": 0.0,
-   "tracks": 19
   },
   "en_shade:run->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -948,15 +876,6 @@
    "worst_rot": 3983.43,
    "tracks": 54
   },
-  "en_sister:attack_rend->stagger": {
-   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 34.08,
-   "worst_speed": 38.15,
-   "worst_rot": 3182.27,
-   "tracks": 52
-  },
   "en_sister:idle->attack_claw": {
    "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "050_ring_04_leaf_r",
@@ -1003,13 +922,13 @@
    "tracks": 40
   },
   "en_straw_man:attack_rake->stagger": {
-   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13 (measured again 2026-12-25: the test now stops the attack when the stagger begins, as the brain does)",
    "track": "050_ring_04_leaf_r",
    "kind": "speed",
    "worst": 17.75,
    "worst_speed": 17.75,
    "worst_rot": 1736.73,
-   "tracks": 40
+   "tracks": 43
   },
   "en_straw_man:idle->attack_rake": {
    "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
@@ -1173,15 +1092,6 @@
    "worst_rot": 0.0,
    "tracks": 22
   },
-  "en_villager:attack_thrust->stagger": {
-   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 6.02,
-   "worst_speed": 7.58,
-   "worst_rot": 0.0,
-   "tracks": 21
-  },
   "en_villager:idle->attack_punch": {
    "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
    "track": "050_ring_04_leaf_r",
@@ -1209,15 +1119,6 @@
    "worst_rot": 1509.16,
    "tracks": 56
   },
-  "en_watchman:attack_overhead->stagger": {
-   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
-   "track": "036_index_02_r",
-   "kind": "speed",
-   "worst": 35.51,
-   "worst_speed": 35.51,
-   "worst_rot": 2772.99,
-   "tracks": 51
-  },
   "en_watchman:attack_punch->flinch": {
    "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
    "track": "050_ring_04_leaf_r",
@@ -1228,15 +1129,6 @@
    "tracks": 21
   },
   "en_watchman:attack_punch->idle": {
-   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 8.17,
-   "worst_speed": 10.14,
-   "worst_rot": 0.0,
-   "tracks": 22
-  },
-  "en_watchman:attack_punch->stagger": {
    "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
    "track": "034_hand_r",
    "kind": "speed",
@@ -1335,15 +1227,6 @@
    "worst_rot": 2149.08,
    "tracks": 7
   },
-  "en_zealot:attack_overhead->stagger": {
-   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
-   "track": "036_index_02_r",
-   "kind": "speed",
-   "worst": 35.51,
-   "worst_speed": 35.51,
-   "worst_rot": 2772.99,
-   "tracks": 51
-  },
   "en_zealot:attack_punch->flinch": {
    "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
    "track": "050_ring_04_leaf_r",
@@ -1354,15 +1237,6 @@
    "tracks": 21
   },
   "en_zealot:attack_punch->idle": {
-   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 8.17,
-   "worst_speed": 10.14,
-   "worst_rot": 0.0,
-   "tracks": 22
-  },
-  "en_zealot:attack_punch->stagger": {
    "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
    "track": "034_hand_r",
    "kind": "speed",
@@ -1584,7 +1458,7 @@
    "kind": "speed",
    "worst": 20.59,
    "worst_speed": 20.59,
-   "worst_rot": 0.00,
+   "worst_rot": 0.0,
    "tracks": 3
   },
   "player:wpn_sword:recover->dodge": {
