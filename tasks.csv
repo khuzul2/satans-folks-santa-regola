@@ -238,3 +238,6 @@ P3-103,"The navigation ground is baked from the terrain alone, so walkers know n
 P3-98,"Heavy blow charges while attack is held (drawn back at 0.18 s, full at 0.5 s) and strikes on the release; only a full charge counts as a heavy blow (human, 2026-12-24)",done,studio-dev-gameplay,merged,,2026-12-24
 P3-100,"Ring round the key for timed actions (human's choice A, 2026-12-24): picking locks, bandaging, winding the crossbow; not Cede, bow or heavy blow",done,studio-dev-systems,merged,,2026-12-24
 P3-102,"Test switch in the settings page: all doors unlocked, off at every start",done,studio-dev-systems,merged,,2026-12-24
+M3-05,"Perception of the village: light sampling, guilt of people who are not hostile, witnesses, bodies found, reactions (studio/village/plan.md part C)",doing,studio-dev-gameplay,task/M3-05-notice,,2026-12-25
+M3-06,"Schedules in the world: roster, routines, doors, levels of simulation; with the daily life of M3-09 (studio/village/plan.md part B)",doing,studio-dev-gameplay,task/M3-06-schedules,P3-103,2026-12-25
+M3-13,"Saving, loading, crash safety, versions (studio/village/plan.md part D)",doing,studio-dev-systems,task/M3-13-saving,,2026-12-25

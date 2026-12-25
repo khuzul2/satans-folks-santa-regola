@@ -41,6 +41,10 @@ static var _corpses: Array[CombatActor] = []
 @export var variant: int = -1
 @export var start_aware: bool = false
 
+var fixed_id: StringName = &""         # M3-06: a named person (amb_07, npc_baker) keeps this id; set before it enters the tree
+var civil: bool = false                # M3-06: lives in the village: not in the HOSTILE group; set before it enters the tree
+var brain_maker: Callable = Callable() # M3-06: () -> Brain instead of the archetype's own brain; set before it enters the tree
+
 var actor_id: StringName = &""
 var weapon_def: WeaponDef
 var health: float = 100.0
@@ -198,6 +202,10 @@ func _build_gear() -> void:
 
 
 func _take_id() -> void:
+	if fixed_id != &"":
+		actor_id = fixed_id
+		name = String(fixed_id)
+		return                                          # whether this person lives is the save's word, not ours
 	_serial += 1
 	actor_id = StringName("%s#%d" % [actor_def.id, _serial])
 	name = String(actor_id).replace("#", "_")
@@ -207,10 +215,11 @@ func _take_id() -> void:
 ## Everything that others can know this body by: its groups, its senses and brain, the signals it listens to.
 func _join() -> void:
 	add_to_group(GroupNames.ACTOR)
-	add_to_group(GroupNames.HOSTILE)
+	if not civil:
+		add_to_group(GroupNames.HOSTILE)
 	add_to_group(&"combat_actor")
 	perception = Perception.new(self, detection, archetype.perception_beast, archetype.sight_cone_deg, archetype.eye_height)
-	brain = _make_brain()
+	brain = brain_maker.call() if brain_maker.is_valid() else _make_brain()
 	brain.setup(self)
 	Bus.actor_died.connect(_on_actor_died)
 	bind_dismemberment(get_node_or_null("Dismemberment") as Dismemberment)
@@ -1400,7 +1409,7 @@ func die(info: HitInfo, result: HitResult = null) -> void:
 		Audio.play_cue(archetype.cue_death, global_position + Vector3.UP * 0.8)
 	Audio.play_cue(&"body_fall", global_position)
 	var killer: StringName = info.attacker_id if info != null else KILLER_FIRE
-	Game.kill_npc(actor_id, killer, 0)                  # books the death and emits Bus.actor_died (architecture.md 5.2)
+	Game.kill_npc(actor_id, killer, WitnessService.count_kill(self, killer))                  # books the death and emits Bus.actor_died (architecture.md 5.2)
 	died.emit(self, info)
 	if archetype.ragdoll and skeleton != null:
 		if model_root != null:
