@@ -334,11 +334,13 @@ func _drive() -> void:
 		_swing_tick += 1
 	var start: int = Time.get_ticks_usec()
 	var had_hit: bool = _hit_part >= 0
+	ExactBody.lap("x")
 	_p.stamina.winded_left = 0.0
 	_p.feed(PlayerCommand.make(Vector2.ZERO, held, pressed))
 	_p._physics_process(1.0 / float(Engine.physics_ticks_per_second))
 	if not had_hit and _hit_part >= 0:
 		_hit_us = start
+		pass
 		ExactBody.record("blow", Time.get_ticks_usec() - start)      # the player's tick in which the club lands
 
 
@@ -439,7 +441,7 @@ func _print_frame(number: int, frame_ms: float) -> void:
 		_pipelines[kind] = made
 	var last: Mark = _marks[1]
 	if number > 0 and (frame_ms > 4.0 or not did.is_empty()):
-		print("[TRACE] frame %2d %6.1f ms: %d ticks %5.1f, idle %4.1f, render %4.1f, gpu %4.1f | %s" % [number, frame_ms, last.ticks,
+		if number <= 3: print("[TRACE] frame %2d %6.1f ms: %d ticks %5.1f, idle %4.1f, render %4.1f, gpu %4.1f | %s" % [number, frame_ms, last.ticks,
 				float(last.physics_us) / 1000.0, float(last.idle_us) / 1000.0,
 				RenderingServer.viewport_get_measured_render_time_cpu(_rid) + RenderingServer.get_frame_setup_time_cpu(),
 				RenderingServer.viewport_get_measured_render_time_gpu(_rid), ", ".join(did)])

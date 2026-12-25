@@ -1169,7 +1169,9 @@ func apply_hit(info: HitInfo, result: HitResult) -> void:
 	poise = CombatRules.poise_after(poise, info.stagger)
 	if result.part_disabled and _is_leg(result.part):
 		slowed = true
+	ExactBody.lap("hit_a")
 	var exact: bool = _exact_hit(info, result)
+	ExactBody.lap("hit_exact")
 	_blood(info, result, exact)
 	Bus.actor_damaged.emit(actor_id, result)
 	Log.info(&"combat", &"actor_hit", {"actor": actor_id, "move": info.move_id, "part": Enums.BodyPart.keys()[result.part],
@@ -1179,6 +1181,7 @@ func apply_hit(info: HitInfo, result: HitResult) -> void:
 		_forward_dismemberment(info, result)
 	if result.wants_sever:
 		_on_sever(result.part)
+	ExactBody.lap("hit_dismember")
 	if result.killed:
 		die(info, result)
 		damaged.emit(info, result)
@@ -1193,10 +1196,13 @@ func apply_hit(info: HitInfo, result: HitResult) -> void:
 			disarm(info.direction)
 		Enums.Reaction.GUARD_BREAK:
 			_shield_break()
+	ExactBody.lap("stagger")
 	if result.damage_dealt >= MIN_FLINCH_DAMAGE:
 		_react_to_blow(info, result)
 	if body == Body.LIVE and result.damage_dealt >= MIN_FLINCH_DAMAGE:
+		ExactBody.lap("react")
 		_pain_cue()
+		ExactBody.lap("pain")
 		brain.on_flinch(info, result)
 	damaged.emit(info, result)
 
@@ -1436,21 +1442,26 @@ func die(info: HitInfo, result: HitResult = null) -> void:
 	blocking = false
 	health = 0.0
 	set_eyes_open(false)
+	ExactBody.lap("die_a")
 	brain.on_death()
 	ActorZones.set_enabled(zones, false)
 	collision_layer = 0
 	if archetype.cue_death != &"":
 		Audio.play_cue(archetype.cue_death, global_position + Vector3.UP * 0.8)
 	Audio.play_cue(&"body_fall", global_position)
+	ExactBody.lap("die_cues")
 	var killer: StringName = info.attacker_id if info != null else KILLER_FIRE
 	Game.kill_npc(actor_id, killer, 0)                  # books the death and emits Bus.actor_died (architecture.md 5.2)
+	ExactBody.lap("die_book")
 	died.emit(self, info)
+	ExactBody.lap("die_emit")
 	if archetype.ragdoll and skeleton != null:
 		if model_root != null:
 			model_root.position.y = _rest_y             # one that was sinking: the physics bones start on the ground, not under it
 		_start_ragdoll(info)
 	else:
 		play(&"death", 1.0, not was_downed)
+	ExactBody.lap("rag_build")
 	BloodFx.pool(global_position + Vector3.UP * 0.1, 0.5, actor_def.age_group == Enums.AgeGroup.CHILD)
 	_register_corpse()
 
@@ -1656,6 +1667,7 @@ func _start_ragdoll(info: HitInfo) -> void:
 	if ExactCuts.enabled:                               # trial "exact cuts"
 		ragdoll.breaks = _broken_limbs()                # a broken limb hangs and bends at its break
 		ragdoll.on_simulating = _join_pile.bind(ragdoll)    # bodies rest on one another
+	ExactBody.lap("rag_blow")
 	ragdoll.start(skeleton, blow, history, wait, _hand_to_ragdoll)
 
 

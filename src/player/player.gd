@@ -175,13 +175,16 @@ func _physics_process(delta: float) -> void:
 	if cmd.cycle != 0 and may_switch:
 		combat.cycle(cmd.cycle)
 	_let_overlapped_step_out()
+	ExactBody.lap("p_before")
 	var next_id: int = _states[state_id].physics_update(delta, cmd)
+	ExactBody.lap("p_state")
 	if next_id != PlayerFsm.NO_CHANGE:
 		request_state(next_id)
 	if state_id != PlayerFsm.Id.ATTACK:
 		combat.idle_tick(delta, cmd)
 	combat.tick_camera(delta)
 	_sync_state()
+	ExactBody.lap("p_after")
 
 
 ## P3-W: an enemy that is already inside the player (put down there, up out of the ground, got up) is not solid until it has stepped out:

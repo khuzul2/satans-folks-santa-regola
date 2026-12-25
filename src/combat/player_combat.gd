@@ -981,6 +981,7 @@ func _exact_blow(c: WeaponSweep.Contact) -> BladePlane.Blow:
 # --- sweeping and hits -----------------------------------------------------------------------------------------
 
 func _sweep() -> void:
+	ExactBody.lap("pose")
 	var now: Transform3D = rig.hit_frame()
 	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
 	var exclude: Array[RID] = [player.get_rid()]
@@ -1230,6 +1231,7 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 	var melee_mult: float = Soul.modifier(&"melee_damage")
 	if in_ire:
 		melee_mult /= maxf(Soul.soul_tuning.ire_melee_mult, 0.001)
+	ExactBody.lap("sweep")
 	var info: HitInfo = HitBuilder.build(weapon, move, melee_mult)
 	if move.kind == Enums.MoveKind.HEAVY:
 		info = HitBuilder.charged(info, HitBuilder.build(weapon, move_of(weapon, 0), melee_mult), charge)
@@ -1254,7 +1256,9 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 	if ExactCuts.enabled and result.outcome == Enums.HitOutcome.HIT and recv is CombatActor \
 			and ExactCuts.tuning().class_for(weapon.id, weapon.tags) != null:
 		(recv as CombatActor).exact_blow = _exact_blow(c)
+	ExactBody.lap("resolve+blow")
 	recv.call(&"apply_hit", info, result)
+	ExactBody.lap("apply_rest")
 	if recv is CombatActor:
 		(recv as CombatActor).exact_blow = null          # trial "exact cuts": good for this one blow only
 	if warded:
@@ -1311,9 +1315,12 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 				cutting.bone_heard()
 			if not result.killed:
 				_react(recv, direction, heavy, result)
+	ExactBody.lap("cues")
 	Audio.combat_ping()
 	_bleed(c, direction, result, recv, surface)
+	ExactBody.lap("stain")
 	Bus.noise_made.emit(c.point, feel.hit_noise_radius, &"player")
+	ExactBody.lap("noise")
 	player.hit_landed.emit(info, result, c.point)
 	hit_landed.emit(info, result, c.point)
 
