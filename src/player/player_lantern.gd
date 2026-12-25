@@ -50,6 +50,7 @@ var _t: float = 1.0                  # 0 lowered and dark, 1 raised and burning
 var range_scale: float = 1.0         # the reach of the light, as a share of its own: a thick mist (AmbushMist) shortens it
 var _base_range: float = 9.0
 var _tuning: PlayerTuning
+var _mood: MoodTuning
 var _home: Basis = Basis.IDENTITY           # the authored carried turn of the lantern (P3-V)
 var _pivot_y: float = BAIL_TOP              # the bar in the fist, above the origin: the lantern swings about it
 var _raised: Vector3 = Vector3.ZERO
@@ -67,6 +68,7 @@ func setup(player: Player, start_lit: bool, light_kind: StringName = KIND_LANTER
 	_player = player
 	kind = light_kind
 	_tuning = player.tuning if player != null and player.tuning != null else load(TUNING_PATH) as PlayerTuning
+	_mood = load(MoodTuning.PATH) as MoodTuning
 	var torch: bool = kind == KIND_TORCH
 	_raised = _tuning.torch_raised_pos if torch else _tuning.lantern_raised_pos
 	_lowered = _tuning.torch_lowered_pos if torch else _tuning.lantern_lowered_pos
@@ -218,6 +220,12 @@ func toggle() -> void:
 	set_lit(not lit)
 
 
+## P3-60: the share of its night light the lantern gives at `hour`: `day_share` by day, 1 in the night and indoors (`inside` 0-1),
+## blending over dusk and dawn as the night grade does.
+static func day_factor(hour: float, inside: float, day_share: float, mood: MoodTuning) -> float:
+	return lerpf(day_share, 1.0, maxf(MoodGrade.night_weight(hour, mood), clampf(inside, 0.0, 1.0)))
+
+
 ## Current lit range in metres (authored range x the weather's lamp multiplier).
 func current_range() -> float:
 	return flame.omni_range if flame != null else 0.0
@@ -294,7 +302,11 @@ func _apply() -> void:
 	var on: bool = _t > 0.001
 	if flame.lit != on:
 		flame.lit = on
-	flame.share = smoothstep(0.0, 1.0, _t) if on else 0.0
+	var day: float = 1.0
+	if kind == KIND_LANTERN:
+		var env: WorldEnvironmentController = WorldEnvironmentController.current()
+		day = day_factor(Clock.now_hours(), env.inside_weight if env != null else 0.0, _tuning.lantern_day_share, _mood)
+	flame.share = smoothstep(0.0, 1.0, _t) * day if on else 0.0
 	flame.light_energy = flame.base_energy * flame.share * flame.motion      # MOOD-17: HeldFlame keeps it moving
 	fill.visible = on
 	fill.light_color = flame.light_color.lerp(FILL_NEUTRAL, FILL_NEUTRAL_MIX)       # P3-O: the arms read as grey wool and dark leather, not as amber-painted: the fill is a warmer white than the flame

@@ -1,7 +1,8 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/world/props/door.tscn" id="1_door"]
 [ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_door-4-round_unrigged.glb" id="2_leaf"]
+[ext_resource type="ArrayMesh" path="res://scenes/world/props/village_door_round_leaf.res" id="3_mesh"]
 
 [sub_resource type="BoxShape3D" id="Panel"]
 size = Vector3(1.1, 2.36, 0.12)
@@ -17,3 +18,9 @@ visible = false
 
 [node name="Leaf" parent="." instance=ExtResource("2_leaf")]
 transform = Transform3D(1.012, 0, 0, 0, 1.02, 0, 0, 0, 1, 0.0405, -0.025, 0)
+
+; The kit's leaf with its crack at 2.29 m closed (tools/world/repair_door_leaf.gd).
+[node name="Door_4_Round" parent="Leaf" index="0"]
+mesh = ExtResource("3_mesh")
+
+[editable path="Leaf"]

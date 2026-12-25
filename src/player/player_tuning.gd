@@ -102,6 +102,7 @@ extends Resource
 @export var lantern_pendulum_damping: float = 0.16  # damping ratio
 @export var lantern_pendulum_gain: float = 0.35     # radians per second of swing per m/s^2 of body acceleration
 @export var lantern_energy: float = 6.0          # the held light must read on a dark road; the forged scene's 1.0 is for display
+@export var lantern_day_share: float = 0.2       # P3-60: the held lantern's light by day, as a share of the night's: a face at arm's length is not washed out
 @export var hand_fill_energy: float = 1.1        # the flame as the arms see it: capped, so that a hand a few centimetres from it does not blow out
 @export var lantern_range: float = 10.0          # m; useful reach on the road at 20:00 is about 8 m
 @export var lantern_scale: float = 0.72          # viewmodel size against the forged mesh (0.33 m)
@@ -129,6 +130,7 @@ extends Resource
 @export var drop_speed: float = 1.8
 @export var dropped_light_scale: float = 1.0
 @export var dropped_energy_mult: float = 0.7
+@export var dropped_light_lift_m: float = 0.35      # P3-66: a lying flame lights from at least this high over the ground, or what is under it burns out pale
 @export var rain_out_s: float = 6.0               # a light lying in the open in rain goes out after this long
 @export var storm_out_s: float = 2.5
 @export var trample_min_speed: float = 3.6        # a body running over a dropped light puts it out
