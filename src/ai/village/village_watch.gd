@@ -37,6 +37,7 @@ var _booked: Dictionary[String, int] = {}             # deed and subject -> the 
 var _gone: Dictionary[StringName, float] = {}         # found bodies still lying -> seconds left
 var _hiding: Dictionary[StringName, float] = {}       # fled indoors -> seconds of staying in left, once they are in
 var _on_the_way: Dictionary[StringName, float] = {}   # ...and seconds since they set out
+var _intrusion_s: float = 0.0                        # how long somebody has walked about in a house where people sleep
 var _attach_s: float = 0.0
 var _find_s: float = 0.0
 var _doors_s: float = 0.0
@@ -118,6 +119,7 @@ func _physics_process(delta: float) -> void:
 		_find_s = tuning.find_every_s
 		_look_for_bodies()
 		_pass_on()
+		_wake_the_sleepers()
 	_clear_bodies(delta)
 	for id: StringName in _hiding.keys():
 		_on_the_way[id] += delta
@@ -435,6 +437,44 @@ func _all_told() -> void:
 			for w: Person in people:
 				if w.id != p.id and _is_watch(w.id):
 					VillageRules.tell(Game.npc(p.id).knows, Game.npc(w.id).knows, fact)
+
+
+# --- a house broken into ----------------------------------------------------------------------------------------
+
+## Those asleep in a house have no body to see with, but they hear somebody walking about in it: after `wake_s` (not for one who
+## creeps) there is a cry, the trespass is booked and the nearest watchman comes to the door.
+func _wake_the_sleepers() -> void:
+	var director: VillageDirector = VillageDirector.current()
+	var player: Player = get_tree().get_first_node_in_group(GroupNames.PLAYER) as Player
+	var night: bool = Clock.phase() == Enums.Phase.NIGHT or Clock.phase() == Enums.Phase.DUSK
+	var place: StringName = VillageGuilt.trespassed(player.global_position, tuning) if player != null and night and not player.crouched else &""
+	var sleeper: StringName = &""
+	if place != &"" and director != null:
+		for id: StringName in director.people():
+			var home: PlaceDef = director.home_of(id)
+			if home != null and home.id == place and director.is_asleep(id):
+				sleeper = id
+				break
+	if sleeper == &"":
+		_intrusion_s = 0.0
+		return
+	_intrusion_s += tuning.find_every_s
+	var key: String = "wake:%s" % place
+	if _intrusion_s < tuning.wake_s or (_booked.has(key) and _booked[key] == Clock.day()):
+		return
+	_booked[key] = Clock.day()
+	var house: PlaceDef = Content.get_def(place) as PlaceDef
+	Audio.play_cue(VillageMood.CUE_CRY, house.position + Vector3.UP * 1.4)
+	_book_once_an_hour(DEED_TRESPASS, place)
+	var nearest: VillageMood = null
+	for id: StringName in moods:
+		var m: VillageMood = moods[id]
+		if m.is_watch and is_instance_valid(m.actor) and m.actor.is_alive() and (nearest == null \
+				or m.actor.global_position.distance_squared_to(house.outside) < nearest.actor.global_position.distance_squared_to(house.outside)):
+			nearest = m
+	if nearest != null and nearest.actor.global_position.distance_to(house.outside) <= tuning.gather_from_m:
+		nearest.gather(house.outside, tuning.gather_s)
+	Log.info(&"ai", &"sleepers_woken", {"place": place, "who": sleeper})
 
 
 # --- doors -------------------------------------------------------------------------------------------------------

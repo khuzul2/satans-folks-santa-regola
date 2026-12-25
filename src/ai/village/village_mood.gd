@@ -253,7 +253,9 @@ func _tick_call(delta: float) -> void:
 func _tick_order(delta: float, player: Node3D) -> void:
 	var t: VillageTuning = watch.tuning
 	if player == null or _distance(player) > t.lose_m or time_s >= t.order_max_s:
-		end(t.order_again_s)
+		# what cannot be put right on the spot (blood, a mark) is given up for longer: else the order begins again at once, for ever
+		var can_end: int = DetectionRules.G_DRAWN_WEAPON_NIGHT | DetectionRules.G_TRESPASSING
+		end(t.order_again_s if (flags & can_end) != 0 else t.follow_again_s)
 		return
 	var guilty: bool = (flags & (DetectionRules.G_DRAWN_WEAPON_NIGHT | DetectionRules.G_TRESPASSING | DetectionRules.G_BLOODY \
 			| DetectionRules.G_TRAIT_EXPOSED | DetectionRules.G_CURFEW_OUTDOORS | DetectionRules.G_HUNTED)) != 0

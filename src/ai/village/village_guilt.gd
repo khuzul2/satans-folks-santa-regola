@@ -3,6 +3,7 @@ extends RefCounted
 ## Reads the facts of game-design.md 7's guilt table from the world for one observer who is not hostile; DetectionRules decides.
 
 const HOOD: String = "hood"
+const DOOR_SHARE: float = 0.6          # of the way from in front of a door to the middle of the room: from here on one is inside
 
 static var _places: Array[PlaceDef] = []     # those with trespass hours; read again when the content changes
 static var _content_count: int = -1
@@ -75,9 +76,18 @@ static func trespassed(position: Vector3, village: VillageTuning) -> StringName:
 			continue
 		var on: bool = hour >= p.trespass_from and hour < p.trespass_to if p.trespass_from <= p.trespass_to \
 				else hour >= p.trespass_from or hour < p.trespass_to
-		if on and Vector2(position.x - p.position.x, position.z - p.position.z).length() <= village.trespass_m:
+		if on and Vector2(position.x - p.position.x, position.z - p.position.z).length() <= village.trespass_m and _past_the_door(position, p):
 			return p.id
 	return &""
+
+
+## A house is entered, not passed by: the doorstep and the lane are within reach of its middle and are nobody's trespass.
+static func _past_the_door(position: Vector3, place: PlaceDef) -> bool:
+	if not place.indoors:
+		return true
+	var inward: Vector2 = Vector2(place.position.x - place.outside.x, place.position.z - place.outside.z)
+	var from_front: Vector2 = Vector2(position.x - place.outside.x, position.z - place.outside.z)
+	return from_front.dot(inward.normalized()) >= inward.length() * DOOR_SHARE
 
 
 static func _consecrated(player: Player) -> bool:

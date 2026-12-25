@@ -53,3 +53,4 @@ wash_hold_s = 3.0
 doors_every_s = 4.0
 never_locked = Array[String](["inn"])
 trespass_m = 3.0
+wake_s = 2.0

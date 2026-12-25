@@ -328,3 +328,18 @@ func test_a_death_is_answered_only_by_who_saw_or_heard_it() -> void:
 	await frames(10)
 	assert_true((near.brain as VillagerBrain).provoked, "heard it, and runs")
 	assert_false((shut.brain as VillagerBrain).provoked, "neither saw nor heard")
+
+
+func test_a_doorstep_is_not_inside_the_house() -> void:
+	await _village(11.0)
+	var place: PlaceDef = PlaceDef.new()
+	place.id = &"plc_test_home"
+	place.indoors = true
+	place.outside = Vector3(0.0, 0.0, -10.0)
+	place.position = Vector3(0.0, 0.0, -12.0)
+	place.trespass_from = 0.0
+	place.trespass_to = 24.0
+	_define(place, place.id)
+	assert_eq(VillageGuilt.trespassed(place.outside, watch.tuning), &"", "in front of the door")
+	assert_eq(VillageGuilt.trespassed(Vector3(0.0, 0.0, -8.0), watch.tuning), &"", "passing by")
+	assert_eq(VillageGuilt.trespassed(place.position, watch.tuning), &"plc_test_home", "in the room")
