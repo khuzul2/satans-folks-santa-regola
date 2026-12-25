@@ -19,6 +19,8 @@ const GORE_KEYS: Array[StringName] = [&"UI_GORE_NORMAL", &"UI_GORE_HIGH", &"UI_G
 const DIFFICULTY_KEYS: Array[StringName] = [&"UI_DIFFICULTY_EASY", &"UI_DIFFICULTY_MEDIUM", &"UI_DIFFICULTY_HARD"]
 const DIFFICULTY_NOTE_KEYS: Array[StringName] = [&"UI_DIFFICULTY_EASY_NOTE", &"UI_DIFFICULTY_MEDIUM_NOTE", &"UI_DIFFICULTY_HARD_NOTE"]
 const DIFFICULTY_NOTE_SIZE: int = 16
+const GRAPHICS_KEYS: Array[StringName] = [&"UI_GRAPHICS_LOW", &"UI_GRAPHICS_HIGH", &"UI_GRAPHICS_CINEMATIC"]
+const GRAPHICS_NOTE_KEYS: Array[StringName] = [&"UI_GRAPHICS_LOW_NOTE", &"UI_GRAPHICS_HIGH_NOTE", &"UI_GRAPHICS_CINEMATIC_NOTE"]
 const FILM_KEYS: Array[StringName] = [&"UI_OFF", &"UI_FILM_FINE", &"UI_FILM_STRONG", &"UI_FILM_CUSTOM"]
 const WINDOW_KEYS: Array[StringName] = [&"UI_WINDOW_WINDOWED", &"UI_WINDOW_BORDERLESS", &"UI_WINDOW_FULL"]
 const PERCENT_STEP: float = 5.0
@@ -53,6 +55,8 @@ var new_valley_no: Button
 var _new_valley_offered: bool = false      # only a game that saves can keep the valley it leaves
 var film_button: Button
 var window_button: Button
+var graphics_button: Button
+var graphics_note: Label
 var panel: PanelContainer
 var dim: ColorRect
 var settings_scroll: ScrollContainer
@@ -149,6 +153,12 @@ func _ready() -> void:
 	window_button = _button(settings_list, &"UI_WINDOW_MODE", _on_window_mode)
 	window_button.text = _window_text()
 	get_viewport().size_changed.connect(_on_screen_resized)
+	graphics_button = _button(settings_list, &"UI_GRAPHICS", _on_graphics)
+	graphics_note = Label.new()
+	graphics_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	graphics_note.add_theme_font_size_override(&"font_size", DIFFICULTY_NOTE_SIZE)
+	settings_list.add_child(graphics_note)
+	_refresh_graphics()
 	_slider(settings_list, &"UI_FOV", FOV_MIN, FOV_MAX, 1.0, Settings.fov, _on_fov)
 	volume_slider = _slider(settings_list, &"UI_VOLUME", 0.0, 1.0, VOLUME_STEP, Settings.master_volume, _on_volume)
 	music_slider = _slider(settings_list, &"UI_VOLUME_MUSIC", 0.0, 1.0, VOLUME_STEP, Settings.music_volume, _on_music_volume)
@@ -246,6 +256,7 @@ func _show_settings() -> void:
 	main_page.visible = false
 	settings_page.visible = true
 	dim.color.a = DIM_SETTINGS
+	_refresh_graphics()
 	_refresh_film()
 	_fit_settings()
 	settings_scroll.scroll_vertical = 0
@@ -661,6 +672,17 @@ func _on_window_mode() -> void:
 
 func _window_text() -> String:
 	return "%s:  %s" % [tr(&"UI_WINDOW_MODE"), tr(WINDOW_KEYS[clampi(Settings.window_mode, 0, WINDOW_KEYS.size() - 1)])]
+
+
+## Low, High, Cinematic, round again. GraphicsQuality hears the setting change and applies it.
+func _on_graphics() -> void:
+	Settings.graphics_level = (Settings.graphics_level + 1) % GRAPHICS_KEYS.size()
+	_refresh_graphics()
+
+
+func _refresh_graphics() -> void:
+	graphics_button.text = "%s:  %s" % [tr(&"UI_GRAPHICS"), tr(GRAPHICS_KEYS[Settings.graphics_level])]
+	graphics_note.text = tr(GRAPHICS_NOTE_KEYS[Settings.graphics_level])
 
 
 ## Off, Fine, Strong, round again (MOOD-4). From Custom the round starts again at Off.

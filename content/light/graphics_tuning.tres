@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="GraphicsTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/render/graphics_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+scaling_3d_mode = PackedInt32Array(2, 2, 2)
+scaling_3d_scale = PackedFloat32Array(0.59, 0.77, 1)
+fsr_sharpness = PackedFloat32Array(0.2, 0.2, 0.2)
+use_taa = Array[bool]([false, false, false])
+msaa_3d = PackedInt32Array(0, 0, 0)
+screen_space_aa = PackedInt32Array(0, 0, 0)
+texture_mipmap_bias = PackedFloat32Array(0, 0, 0)
+ssil = Array[bool]([false, true, true])
+directional_shadow_size = PackedInt32Array(2048, 4096, 4096)
+directional_shadow_16_bits = true
+positional_shadow_size = PackedInt32Array(2048, 4096, 4096)
+directional_shadow_filter = PackedInt32Array(1, 2, 3)
+positional_shadow_filter = PackedInt32Array(1, 2, 3)
+fog_volume_size = PackedInt32Array(96, 160, 192)
+fog_volume_depth = PackedInt32Array(64, 64, 96)

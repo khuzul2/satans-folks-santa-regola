@@ -38,8 +38,12 @@ const SUN_ANGLE_DEG: float = 0.3
 @export var moon: DirectionalLight3D
 ## Volumetric fog on/off (captures with --fog=0).
 @export var fog_on: bool = true
-## SSIL is a high-quality setting (architecture.md 8.3).
-@export var quality_high: bool = true
+## SSIL is a high-quality setting (architecture.md 8.3). Set from the Graphics level; a change shows at once.
+@export var quality_high: bool = true:
+	set(value):
+		quality_high = value
+		if environment != null:
+			environment.ssil_enabled = value
 ## false: the node does not follow the Clock itself (tests and tools call apply_hour()).
 @export var follow_clock: bool = true
 ## The ground cover (GrassField) is added when a world is present. Captures can switch it off (--grass=0).
@@ -107,6 +111,7 @@ func _ready() -> void:
 		_weather_layers.append(load(path) as LightKey)
 	for path: String in GRADE_PATHS:
 		_grades.append(load(path) as LightKey)
+	quality_high = GraphicsQuality.tuning().ssil[Settings.graphics_level]
 	_build_environment()
 	if follow_clock:
 		Bus.weather_changed.connect(_on_weather_changed)

@@ -82,12 +82,7 @@ static func prewarm(host: Node) -> void:
 	var port: SubViewport = SubViewport.new()
 	port.own_world_3d = true
 	port.size = Vector2i(96, 64)
-	port.msaa_3d = root.msaa_3d
-	port.use_taa = root.use_taa
-	port.screen_space_aa = root.screen_space_aa
-	port.use_hdr_2d = root.use_hdr_2d
-	port.scaling_3d_mode = root.scaling_3d_mode
-	port.scaling_3d_scale = root.scaling_3d_scale
+	GraphicsQuality.match_view(port, root)
 	port.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	host.add_child(port)
 	var cam: Camera3D = Camera3D.new()

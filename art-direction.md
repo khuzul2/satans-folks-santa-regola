@@ -425,6 +425,8 @@ Source sizes vary wildly, so scale per row is fixed here. **Only the forge appli
 
 **Target ◆:** 60 FPS (16.6 ms) at 1920 × 1080 on an RTX 2060 class PC (question Q6). The development machine is an RTX 4070 Laptop, which is faster, so a build passes there only at **8.5 ms or less of GPU time** ◆. That ratio is an assumption until someone measures on real target hardware.
 
+The player picks a Graphics level: Low (FSR 2 from 59 %, no SSIL, smaller shadows and coarser fog), High (the default, FSR 2 from 77 %) or Cinematic (full resolution, finer shadows and fog). Tools and tests run on High.
+
 | Resource | Limit in any frame |
 |---|---|
 | Triangles after LOD | 2.0 million |
