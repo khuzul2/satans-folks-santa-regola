@@ -647,12 +647,30 @@ func go_to(point: Vector3, speed: float) -> void:
 	if nav != null and _nav_has_map():
 		nav.target_position = point
 		if not nav.is_navigation_finished():
-			dest = nav.get_next_path_position()
+			dest = _next_corner()
 	elif archetype.feeler_steering:
 		var way: Vector3 = _feel_way(dest - global_position)
 		wish(way, speed)
 		return
 	wish(dest - global_position, speed)
+
+
+## P3-101: the corner to walk to. The baked ground lies up to a metre off the true one between its samples (BakeNav), and the agent counts a
+## corner as reached by its distance in space: a body on the ground never came near enough to one above it and circled below. So a corner is
+## reached by its distance over the ground, as long as it is on this floor (NAV_CORNER_RISE_M, less than a storey).
+const NAV_CORNER_RISE_M: float = 1.25
+
+func _next_corner() -> Vector3:
+	var next: Vector3 = nav.get_next_path_position()
+	var path: PackedVector3Array = nav.get_current_navigation_path()
+	var i: int = nav.get_current_navigation_path_index()
+	while i < path.size() - 1:
+		var d: Vector3 = path[i] - global_position
+		if absf(d.y) > NAV_CORNER_RISE_M or Vector2(d.x, d.z).length() >= nav.path_desired_distance:
+			break
+		i += 1
+		next = path[i]
+	return next
 
 
 ## The heading to walk for `want` when the archetype feels its way (see go_to); `want` itself otherwise.

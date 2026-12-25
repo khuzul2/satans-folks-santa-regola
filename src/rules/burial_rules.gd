@@ -27,7 +27,7 @@ const POSE_MEN: StringName = &"Mourn_C"
 ## They are filled in this order, so that the spoil heap (+X side) never lies on an older grave, and no grave ever moves. The rim
 ## stays inside the west fence and covers no more than 0.35 m of the mound before it. When all three are filled, burials end.
 const PLOTS: Array[Vector2] = [Vector2(-11.4, 3.0), Vector2(-9.7, 3.0), Vector2(-8.0, 3.0)]
-const TOWER: Rect2 = Rect2(-10.0, -9.0, 4.0, 9.0)         # the church tower, south of the plots
+const TOWER: Rect2 = Rect2(-8.25, -5.25, 4.5, 5.25)       # the bell tower's plinth, and the ground before its door up to z 0
 const GRAVE_HALF: Vector2 = Vector2(0.5, 1.1)             # the pit
 const HEAP: Rect2 = Rect2(0.5, -1.8, 1.75, 3.6)           # the spoil heap and spade, from the pit's middle: nobody stands there
 const OLD_GRAVE: Rect2 = Rect2(-0.55, -2.05, 1.1, 3.2)    # an older grave's cross and mound, from its plot's middle

@@ -215,11 +215,11 @@ static func texture_for(hour: float, t: MoodTuning, inside: float = 0.0) -> Imag
 		return texture_step(k, t)
 	var made: Dictionary = _indoor.get_or_add(t.get_instance_id(), {})
 	var key: int = k * 100 + j
-	if made.has(key):
-		return made[key]
-	if j == INSIDE_STEPS:
+	if not made.has(key) and j == INSIDE_STEPS:
 		made[key] = texture_from_table(table_at(k, t, true), t.table_size)
-		return made[key]
+	if made.has(key):
+		var ready_one: ImageTexture3D = made[key]
+		return ready_one
 	# not blended yet: the nearer end for now, never a stall
 	return texture_for(hour, t, 1.0) if j * 2 >= INSIDE_STEPS else texture_step(k, t)
 

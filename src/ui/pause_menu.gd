@@ -134,6 +134,7 @@ func _ready() -> void:
 	sfx_slider.drag_ended.connect(_on_sfx_drag_ended)
 	sfx_preview = AudioStreamPlayer.new()
 	add_child(sfx_preview)
+	_toggle(&"UI_TEST_DOORS", Settings.test_doors_unlocked, _on_test_doors)
 	picture_button = _button(settings_list, &"UI_PICTURE", _show_picture)
 	_film_group()
 	back_button = _button(settings_page, &"UI_BACK", _show_main)
@@ -469,6 +470,10 @@ func _on_sensitivity(v: float) -> void:
 
 func _on_invert(v: bool) -> void:
 	Settings.invert_y = v
+
+
+func _on_test_doors(v: bool) -> void:
+	Settings.test_doors_unlocked = v
 
 
 func _on_fov(v: float) -> void:

@@ -442,8 +442,93 @@ func scatter() -> int:
 		for gx: int in range(gx0, gx1):
 			for gz: int in range(gz0, gz1):
 				_candidate(zone, zi, gx, gz, step, area_per_item)
+	_swap()
 	_set_down()
 	return out_species.size()
+
+
+## Recipe key `swap`: [{rect: [x, z, width, depth], species: {from: to}, keep, vary_m}]. In that rectangle every tree of one species becomes the other
+## (MOOD-10: firs become tall bare pines): place and turning stay, the size goes to the same share of the new species' range.
+## The rectangle lies on the 32 m grid of VegetationField's coarse cells, so that no cell holds both and none is added.
+## `keep` {species, one_in, scale}: one in so many of that species stays, as low undergrowth that still hides a man.
+func _swap() -> void:
+	for entry: Variant in JsonUtil.get_array(recipe, "swap"):
+		var swap: Dictionary = entry
+		var r: Array = JsonUtil.get_array(swap, "rect")
+		var rect: Rect2 = Rect2(JsonUtil.to_float(r[0]), JsonUtil.to_float(r[1]), JsonUtil.to_float(r[2]), JsonUtil.to_float(r[3]))
+		var pairs: Dictionary = JsonUtil.get_dict(swap, "species")
+		var keep: Dictionary = JsonUtil.get_dict(swap, "keep")
+		var keep_id: int = species_names.find(JsonUtil.get_string(keep, "species"))
+		for from: Variant in pairs.keys():
+			var old_id: int = species_names.find(str(from))
+			var new_id: int = species_names.find(str(pairs[from]))
+			var was: Array = JsonUtil.get_array(JsonUtil.get_dict(species_info, species_names[old_id]), "scale")
+			var now: Array = JsonUtil.get_array(JsonUtil.get_dict(species_info, species_names[new_id]), "scale")
+			for i: int in range(out_species.size()):
+				if out_species[i] != old_id or not rect.has_point(Vector2(out_pos[i].x, out_pos[i].z)):
+					continue
+				if old_id == keep_id and _stays(out_pos[i], JsonUtil.get_int(keep, "one_in", 1)):
+					out_scale[i] = snappedf(out_scale[i] * JsonUtil.get_float(keep, "scale", 1.0), 0.01)
+					continue
+				var share: float = clampf(inverse_lerp(JsonUtil.to_float(was[0]), JsonUtil.to_float(was[1]), out_scale[i]), 0.0, 1.0)
+				out_species[i] = new_id
+				out_scale[i] = snappedf(lerpf(JsonUtil.to_float(now[0]), JsonUtil.to_float(now[1]), share), 0.01)
+		_vary(rect, pairs.values(), JsonUtil.get_float(swap, "vary_m"))
+
+
+const TURNS: int = 24                      # sides tried for each tree
+const SIZES: int = 7                       # sizes tried for each tree
+const SIDE_SHARPNESS: float = 4.0          # power of the cosine: only turnings close to each other count as the same side
+const SIZE_ALIKE: float = 0.1              # scales closer than this count as alike
+const CLEARLY_LESS: float = 0.0001         # below this two choices are equal and the first stays, on every machine
+const YAW_STEP: float = 0.001              # the file holds radians and scales rounded so
+const SCALE_STEP: float = 0.01
+
+
+## Swap key `vary_m`: no two trees of one model within that distance show the same side or the same size. Tree by tree, each takes
+## the turning and the size (in its species' range) furthest from those already standing near it, the nearest counting most.
+func _vary(rect: Rect2, models: Array, reach: float) -> void:
+	if reach <= 0.0:
+		return
+	var done: Dictionary[int, PackedInt32Array] = {}
+	for i: int in range(out_species.size()):
+		var id: int = out_species[i]
+		if not models.has(species_names[id]) or not rect.has_point(Vector2(out_pos[i].x, out_pos[i].z)):
+			continue
+		var near: PackedInt32Array = PackedInt32Array()
+		var before: PackedInt32Array = done.get(id, PackedInt32Array())
+		for j: int in before:
+			if out_pos[i].distance_to(out_pos[j]) < reach:
+				near.append(j)
+		before.append(i)
+		done[id] = before
+		if near.is_empty():
+			continue
+		var span: Array = JsonUtil.get_array(JsonUtil.get_dict(species_info, species_names[id]), "scale")
+		var own_yaw: float = out_yaw[i]
+		var least: float = INF
+		for k: int in range(TURNS):
+			var yaw: float = fposmod(own_yaw + TAU * float(k) / float(TURNS), TAU)
+			var alike: float = 0.0
+			for j: int in near:
+				alike += pow(maxf(0.0, cos(yaw - out_yaw[j])), SIDE_SHARPNESS) * (1.0 - out_pos[i].distance_to(out_pos[j]) / reach)
+			if alike < least - CLEARLY_LESS:
+				least = alike
+				out_yaw[i] = snappedf(yaw, YAW_STEP)
+		least = INF
+		for k: int in range(SIZES):
+			var size: float = lerpf(JsonUtil.to_float(span[0]), JsonUtil.to_float(span[1]), float(k) / float(SIZES - 1))
+			var alike: float = 0.0
+			for j: int in near:
+				alike += maxf(0.0, 1.0 - absf(size - out_scale[j]) / SIZE_ALIKE) * (1.0 - out_pos[i].distance_to(out_pos[j]) / reach)
+			if alike < least - CLEARLY_LESS:
+				least = alike
+				out_scale[i] = snappedf(size, SCALE_STEP)
+
+
+## The same trees stay in every run: the choice comes from the place, to the centimetre.
+static func _stays(at: Vector3, one_in: int) -> bool:
+	return posmod(roundi(at.x * 100.0) * 7919 + roundi(at.z * 100.0) * 104729, 10007) % maxi(one_in, 1) == 0
 
 
 ## Recipe key `set_down`: [species, x, z, metres]. Things stand upright with their middle on the ground, so on a steep slope the

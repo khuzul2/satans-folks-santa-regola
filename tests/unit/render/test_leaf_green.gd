@@ -2,13 +2,15 @@ extends TestCase
 ## VIS-27: a slight touch of green in the vegetation by day; nothing else takes it, night is as authored.
 
 const DIR: String = "res://assets/forged/materials/"
-const VEGETATION_MATERIALS: Array[String] = ["mat_pine", "mat_billboard_tree", "mat_leaves", "mat_leaves_tree", "mat_moss"]
+const VEGETATION_MATERIALS: Array[String] = ["mat_pine", "mat_needles_tall", "mat_billboard_tree", "mat_billboard_tall", "mat_leaves", "mat_leaves_tree", "mat_moss"]
 const VEGETATION_SHADERS: PackedStringArray = ["bush.gdshader", "far_tree.gdshader", "fern.gdshader", "grass.gdshader",
 		"grass_cover.gdshader", "grass_fern.gdshader", "weed.gdshader"]
 ## Engine materials with a leaf texture (or none): its path, to judge the colour the albedo makes of it.
 const TEXTURES: Dictionary = {
+	"mat_needles_tall": "res://assets/forged/textures/tex_pine_needles/albedo.png",
 	"mat_pine": "res://assets/forged/textures/foliage/Leaves_Pine.png",
 	"mat_billboard_tree": "res://assets/forged/textures/billboards/tree_atlas.png",
+	"mat_billboard_tall": "res://assets/forged/textures/billboards/tree_atlas.png",
 	"mat_leaves": "res://assets/forged/textures/foliage/Leaves.png",
 	"mat_leaves_tree": "res://assets/forged/textures/foliage/Leaves_NormalTree.png",
 }
@@ -16,6 +18,11 @@ const TEXTURES: Dictionary = {
 
 func _t() -> LeafGreenTuning:
 	return load(LeafGreenTuning.PATH) as LeafGreenTuning
+
+
+## The atlas cells of the tall pines' cards. The others there belong to other materials, and their bark keeps its own colour.
+const TALL_CELLS: Vector2i = Vector2i(20, 26)
+const CELL_PX: Vector2i = Vector2i(256, 512)
 
 
 ## Mean linear colour of the leaf texels (white for a material without texture).
@@ -30,6 +37,10 @@ func _texel(name: String) -> Vector3:
 	for y: int in range(0, img.get_height(), 4):
 		for x: int in range(0, img.get_width(), 4):
 			var c: Color = img.get_pixel(x, y)
+			if name == "mat_billboard_tall":
+				var cell: int = y / CELL_PX.y * 8 + x / CELL_PX.x
+				if cell < TALL_CELLS.x or cell >= TALL_CELLS.y or c.r > c.g:
+					continue
 			if c.a > 0.5:
 				var lin: Color = c.srgb_to_linear()
 				sum += Vector3(lin.r, lin.g, lin.b)
@@ -164,6 +175,80 @@ func _shown(path: String) -> Color:
 	if mat is BaseMaterial3D:
 		return (mat as BaseMaterial3D).albedo_color
 	return (mat as ShaderMaterial).get_shader_parameter(&"tint")
+
+
+## A tall pine is mostly trunk: from afar the trunk stays grey, and only the leaves of its card take the green.
+func test_the_trunks_of_the_tall_pines_take_no_green() -> void:
+	for i: int in range(1, 4):
+		var tree: String = "pine-tall-%d" % i
+		assert_eq(BuildTreeScenes.billboard_material(tree), BuildTreeScenes.BILLBOARD_TALL, tree)
+		assert_true(FileAccess.get_file_as_string("res://scenes/props/nature/%s.tscn" % tree).contains(BuildTreeScenes.BILLBOARD_TALL), tree)
+	assert_eq(FarHaze.billboard_material(BuildTreeScenes.BILLBOARD_TALL).get_shader_parameter(&"bark_stays"), 1.0)
+	assert_eq(FarHaze.billboard_material(BuildTreeScenes.BILLBOARD_LIVE).get_shader_parameter(&"bark_stays"), 0.0, "the firs' cards are as they were")
+	# the shader tells bark from leaf by red over green in the atlas: the lower half of a card is trunk alone, the top is mostly leaf
+	var img: Image = (load(TEXTURES["mat_billboard_tall"]) as Texture2D).get_image()
+	img.decompress()
+	for cell: int in range(TALL_CELLS.x, TALL_CELLS.y):
+		var at: Vector2i = Vector2i(cell % 8 * 256, cell / 8 * 512)
+		var bark: Vector2i = Vector2i.ZERO
+		var leaf: Vector2i = Vector2i.ZERO
+		for y: int in range(0, 512, 2):
+			for x: int in range(0, 256, 2):
+				var c: Color = img.get_pixel(at.x + x, at.y + y)
+				if c.a < 0.5:
+					continue
+				var brown: int = 1 if c.r > c.g else 0
+				if y > 300:
+					bark += Vector2i(brown, 1)
+				elif y < 170:
+					leaf += Vector2i(1 - brown, 1)
+		assert_true(bark.y > 100 and bark.x >= bark.y * 0.97, "cell %d: trunk %s" % [cell, bark])
+		assert_true(leaf.y > 100 and leaf.x >= leaf.y * 0.6, "cell %d: leaves %s" % [cell, leaf])
+
+
+## A bough keeps its cover from 5 m to where the far card takes over (77 m, the sixth mip level at 1080 lines): in the picture's own mip
+## levels no level in use is thinner than the first, none more than a quarter thicker. Without the shader's gain the last is a little thin.
+func test_the_needles_keep_their_cover_in_the_mip_levels() -> void:
+	const LAST_LEVEL: int = 6
+	var mat: ShaderMaterial = load(DIR + "mat_needles_tall.tres") as ShaderMaterial
+	var cut: float = _default_of(mat, "alpha_cut")
+	var gain: float = _default_of(mat, "mip_gain")
+	assert_true(cut > 0.0 and gain > 0.0, "the shader's own numbers (%f, %f)" % [cut, gain])
+	var img: Image = (load(TEXTURES["mat_needles_tall"]) as Texture2D).get_image()
+	assert_true(img.get_mipmap_count() >= LAST_LEVEL, "imported with mipmaps")
+	img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	var with_gain: PackedFloat32Array = _cover(img, LAST_LEVEL, cut, gain)
+	var plain: PackedFloat32Array = _cover(img, LAST_LEVEL, cut, 0.0)
+	for level: int in range(1, LAST_LEVEL + 1):
+		var share: float = with_gain[level] / with_gain[0]
+		assert_true(share >= 1.0 and share <= 1.25, "level %d covers %.2f of the first" % [level, share])
+		var bare: float = plain[level] / plain[0]
+		assert_true(bare > 0.85 and bare <= 1.25, "level %d covers %.2f of the first without the gain" % [level, bare])
+		assert_true(with_gain[level] >= plain[level], "level %d: the gain takes nothing away" % level)
+
+
+## Share of the texels of each mip level that pass the alpha cut.
+func _cover(img: Image, last: int, cut: float, gain: float) -> PackedFloat32Array:
+	var data: PackedByteArray = img.get_data()
+	var out: PackedFloat32Array = PackedFloat32Array()
+	for level: int in range(last + 1):
+		var from: int = img.get_mipmap_offset(level) if level > 0 else 0
+		var texels: int = (img.get_width() >> level) * (img.get_height() >> level)
+		var n: int = 0
+		for k: int in range(texels):
+			n += 1 if float(data[from + k * 4 + 3]) / 255.0 * (1.0 + float(level) * gain) >= cut else 0
+		out.append(float(n) / float(texels))
+	return out
+
+
+## A uniform's value: the material's own, else the default in the shader's text (without a renderer the server knows none).
+func _default_of(mat: ShaderMaterial, uniform_name: String) -> float:
+	var own: Variant = mat.get_shader_parameter(uniform_name)
+	if own is float:
+		return own
+	var found: RegExMatch = RegEx.create_from_string("uniform float %s\\b[^=;]*=\\s*([0-9.]+)" % uniform_name).search(mat.shader.code)
+	return found.get_string(1).to_float() if found != null else 0.0
 
 
 ## Cloth, skin, ground, stone, timber, weapons: no other shader can take the green, and no actor uses a leaf material.
