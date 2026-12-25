@@ -206,6 +206,14 @@ def main() -> int:
         res, out = run_suite(gd, extra_have=ghost)
         check("a test only the engine lists must run too", not res.ok and ghost in out, out)
 
+        files = gd.discover_test_files("unit")
+        parts = [gd.shard_files(files, f"{k}/2") for k in (1, 2)]
+        check("--shard: the parts together are the suite, nothing twice", sorted(parts[0] + parts[1]) == sorted(files) and all(parts), str(parts))
+        missing = gd.tests_not_run(parts[0], "", ["\n".join(f"[TEST] have {t}" for t in REAL)], frozenset(parts[1]))
+        check("--shard: a part asks for its own tests only", missing and all(m.split("::")[0] in parts[0] for m in missing), str(missing))
+        check("--shard: a test only the engine lists must still run", ghost in gd.tests_not_run(
+            parts[0], "", [f"[TEST] have {ghost}"], frozenset(set(parts[1]) - {FAST})), "")
+
         long_list(gd, root)
         worker_cannot_start(gd, root)
     print(f"[GDTESTS] done failed={bad}")
