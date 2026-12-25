@@ -5,9 +5,11 @@ extends CPUParticles3D
 ## player's hand and the dropped torch carry it along. It burns while that light is lit and visible, and goes out with it.
 
 var _light: HeldFlame
+var _home_direction: Vector3 = Vector3.UP
 
 
 func _ready() -> void:
+	_home_direction = direction
 	set_process(true)
 
 
@@ -15,6 +17,8 @@ func _process(_delta: float) -> void:
 	if _light == null or not is_instance_valid(_light):
 		_light = _find_light()
 	emitting = _light == null or (_light.lit and _light.is_visible_in_tree())
+	if _light != null:     # MOOD-17: the flames lean as their light moves
+		direction = (_home_direction + Vector3(_light.drawn.lean.x, 0.0, _light.drawn.lean.y)).normalized()
 
 
 func _find_light() -> HeldFlame:

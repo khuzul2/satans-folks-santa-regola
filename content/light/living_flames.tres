@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="LivingFlameTuning" format=3]
+
+[ext_resource type="Script" path="res://src/render/living_flame_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+lamps = Dictionary[String, int]({
+"street_lamp": 4,
+"door_lamp": 4,
+"porch_lamp": 4,
+"gantry_lamp": 4,
+"tower_lantern": 4,
+"dormer_lamp": 4,
+"belfry_lamp": 4,
+"LanternPole": 4,
+"GateLantern": 4,
+"forge_fire": 2,
+"forge_fill": 4,
+"Candle": 0
+})
+candles = Dictionary[String, PackedVector3Array]({
+"res://scenes/world/buildings/poi_church.tscn": PackedVector3Array(-0.7, 1.39, -13.6, -0.906, 1.469, -13.842, -0.976, 1.262, -13.504, -0.646, 1.483, -13.981, -0.497, 1.39, -13.781, -0.369, 1.469, -13.424, -0.705, 1.265, -13.328),
+"res://scenes/world/poi/poi_crossroads.tscn": PackedVector3Array(3.9, 0.162, -1.8),
+"res://scenes/world/poi/poi_inn.tscn": PackedVector3Array(-1.698, 1.328, -3.299, -1.87, 1.21, -3.299, -1.527, 1.209, -3.298, 1.202, 1.328, -5.399, 1.03, 1.21, -5.399, 1.373, 1.209, -5.398, -2.198, 4.458, -5.499, -2.37, 4.34, -5.499, -2.027, 4.339, -5.498)
+})
+candle_lamp = Dictionary[String, String]({
+"res://scenes/world/buildings/poi_church.tscn": "altar_light*",
+"res://scenes/world/poi/poi_crossroads.tscn": "Candle"
+})
+wax_radius_m = 0.085
+wax_fade_m = 0.038
+wax_strength = 0.16
+wax_color = Color(1, 0.66, 0.34, 1)
+candle_light_places = PackedStringArray("res://scenes/world/buildings/poi_church.tscn", "res://scenes/world/poi/poi_inn.tscn")
+group_m = 0.7
+group_light_energy = 0.12
+group_light_range_m = 1.2
+group_light_attenuation = 0.6
+group_light_specular = 0.2
+group_light_height_m = 0.06
+group_light_color = Color(1, 0.64, 0.3, 1)
+group_lights = 3
+group_near_m = 10.0
+group_fade_s = 0.6

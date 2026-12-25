@@ -113,7 +113,10 @@ func test_the_light_sits_in_the_flame() -> void:
 		var a: CombatActor = _body(BODIES[k], VARIANTS[k])
 		await _show(a, a.clip_of(&"walk"), 0.4)
 		var flame: Node3D = a.skeleton.get_node("TorchMount").find_children("*", "CPUParticles3D", true, false)[0] as Node3D
-		assert_true(a.torch_light.global_position.distance_to(flame.global_position) < 0.02, "%s: light and flame" % BODIES[k])
+		# The owner wants fire that dances: the light wanders with its flame, never further than the torch's own travel.
+		var travel: float = (FlameMotion.SHAPE[FlameMotion.Kind.TORCH] as PackedFloat32Array)[7]
+		var gap: float = a.torch_light.global_position.distance_to(flame.global_position)
+		assert_true(gap < 0.02 + travel, "%s: light and flame, %.3f m" % [BODIES[k], gap])
 		a.queue_free()
 		await tree.process_frame
 

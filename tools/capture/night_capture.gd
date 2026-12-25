@@ -3,6 +3,7 @@ extends Node
 ## lantern is in the picture), the same before and after a lamp or night change.
 ##   python tools/gd.py capture night_capture --out DIR [--only=a,b] [--size=2560x1440] [--gpu]
 ## --raw: without the black-and-white grade, to read the colours the grade is given.
+## --nofilm: without the film pass (its grain moves), to compare two builds' pictures. A view with "open" hides the doors within 6 m.
 ## Strips: --hours=18.9,19.1 takes each shot once per hour; --frames=8 --every=9 takes that many pictures that many frames apart.
 ## tools/capture/night_cams.json: `views` (pos, look as [x, height above ground, z], in the frame of `poi` if it has one, `people`
 ## as [actor id, x, z] in the same frame, `prompt` to keep the interface), `conditions` (hour, weather, wetness, lantern) and
@@ -26,6 +27,7 @@ var _only: PackedStringArray = PackedStringArray()
 var _size: Vector2i = Vector2i(1600, 900)
 var _gpu: bool = false
 var _raw: bool = false
+var _nofilm: bool = false
 var _hours: PackedStringArray = PackedStringArray()
 var _strip: int = 1
 var _every: int = 9
@@ -57,6 +59,8 @@ func _ready() -> void:
 			_every = a.substr(8).to_int()
 		elif a == "--raw":
 			_raw = true
+		elif a == "--nofilm":
+			_nofilm = true
 		elif a == "--gpu":
 			_gpu = true
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -129,6 +133,15 @@ func _ui(on: bool) -> void:
 	for n: Node in _main.find_children("*", "CanvasLayer", true, false):
 		if not n.is_in_group(FILM_GROUP):
 			(n as CanvasLayer).visible = on
+		elif _nofilm:
+			(n as CanvasLayer).visible = false
+
+
+func _open_doors(eye: Vector3) -> void:
+	for n: Node in _main.find_children("*", "AnimatableBody3D", true, false):
+		var door: Door = n as Door
+		if door != null and door.global_position.distance_to(eye) < 6.0:
+			door.visible = false
 
 
 func _weather_id(name: String) -> int:
@@ -181,6 +194,8 @@ func _shot(label: String, view: Dictionary, cond: Dictionary) -> void:
 	await _frames(SETTLE_FRAMES)
 	var actors: Array[CombatActor] = await _people(view, eye)
 	_blood(view)
+	if view.has("open"):
+		_open_doors(eye)
 	_env.snap()
 	_weather.snap()
 	if OS.get_cmdline_user_args().has("--nodrops"):   # the ground without the falling rain (to judge the ground, or a mark in front of it)

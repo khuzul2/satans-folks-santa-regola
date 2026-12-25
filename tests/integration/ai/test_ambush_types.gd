@@ -212,7 +212,7 @@ func test_the_tell_of_red_eyes_shows_more_pairs_and_the_flame_gutters_blue() -> 
 	await make_world(54)
 	_lantern_on()
 	var flame: HeldFlame = player.lantern.flame
-	var before: Color = flame.light_color
+	var before: Color = flame.base_color
 	var d: WaveDirector = _start(WaveDirector.TYPE_RED_EYES, 0.5)
 	var seen: Array[int] = []
 	while d.phase == WaveDirector.Phase.TELL:
@@ -230,7 +230,9 @@ func test_the_tell_of_red_eyes_shows_more_pairs_and_the_flame_gutters_blue() -> 
 		if is_instance_valid(a):
 			a.die(null)
 	await frames(3)
-	assert_eq(flame.light_color, before, "the flame is itself again")
+	assert_eq(flame.base_color, before, "the flame is itself again")
+	assert_almost(flame.override_color.a, 0.0, 0.0001, "nothing holds it")
+	assert_true(flame.light_color.is_equal_approx(flame.own_color()), "and burns in its own colour")
 
 
 func test_shades_never_enter_a_lamps_light() -> void:

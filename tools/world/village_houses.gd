@@ -8,6 +8,7 @@ extends RefCounted
 
 const LIT_BONUS: float = 0.3
 const ROOF_FOOT: float = 0.596     # origin of the roof pieces above the wall top
+const WALL_IN: float = 0.3          # both walls' inner faces together lie this much inside the grid lines
 const STACK_IN_END: float = 1.3    # a chimney through thatch: this far inside the end wall, or inside the long wall
 const STACK_IN_SIDE: float = 1.7
 const STACK_OVER: float = 0.5      # its mouth above the ridge
@@ -78,6 +79,7 @@ static func build(b: VillageBuilder, s: Spec) -> float:
 			# The tiled house had `chimney` pieces here; the stack counts as one. Where the wall side alone uses them all this is
 			# skip(-1): the stack takes no number of its own, so that everything after it keeps its name.
 			b.skip(s.chimney - outside - 1)
+	b.inside(Vector3(0.0, top * 0.5, z0 - s.d * 0.5), Vector3(s.w - WALL_IN, top, s.d - WALL_IN))
 	return ridge
 
 

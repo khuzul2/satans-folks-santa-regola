@@ -986,6 +986,11 @@ func _inn_nodes(root: Node3D) -> void:
 	pole_light.name = "LanternPole"
 	var far: LanternFar = _lantern_far(root, pole_light.position, Vector2(0.75, 0.9), 6.5, Vector2(26.0, 50.0))
 
+	var indoors: InsideVolume = InsideVolume.new()      # MOOD-16: inside the walls, both floors and the stair
+	indoors.size = Vector3(9.7, 6.0, 7.7)
+	indoors.position = Vector3(-1.0, 3.0, -4.0)
+	_node(root, root, indoors, "InsideVolume")
+
 	var zone: IndoorZone = IndoorZone.new()
 	var box: BoxShape3D = BoxShape3D.new()
 	box.size = Vector3(9.4, 6.4, 7.4)

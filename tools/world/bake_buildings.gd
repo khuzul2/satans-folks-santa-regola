@@ -28,6 +28,7 @@ const KEEP_META: StringName = &"keep"
 const NO_SHADOW_PREFIX: String = "no_shadow:"
 const LANTERN_PIECES: PackedStringArray = ["_lantern-wall_"]
 const LANTERN_META: StringName = &"lantern"      # ... and the pieces built by a tool say so themselves
+const CANDLE_PIECES: PackedStringArray = ["_candles-1_", "_candles-2_"]     # MOOD-17: their modelled flames give way to moving cards
 ## MOOD-7: every vertex of a house carries a mark in UV2 that shaders/inc/house_age.gdshaderinc reads (its first lines give the code).
 const UNAGED: PackedStringArray = ["poi_square", "poi_church"]
 ## The better houses wear differently: the bake swaps these materials for their `_worn` kin there (the inn has its own),
@@ -305,6 +306,20 @@ static func _pad_white(group: MeshGroup, count: int = -1) -> void:
 		group.colors.append(Color.WHITE)
 
 
+## MOOD-17: a candle model's modelled flame (its "Light" material, mapped to mat_ember) is left out of the bake: a moving
+## flame card stands on the wick there (LivingFlameTuning.candles).
+static func _is_static_flame(node: Node, root: Node, mat: Material) -> bool:
+	if mat.resource_path.get_file() != "mat_ember.tres":
+		return false
+	var at: Node = node
+	while at != null and at != root:
+		for piece: String in CANDLE_PIECES:
+			if at.scene_file_path.contains(piece):
+				return true
+		at = at.get_parent()
+	return false
+
+
 static func _is_lantern(node: Node) -> bool:
 	if node.has_meta(LANTERN_META):
 		return true
@@ -465,7 +480,7 @@ func _gather(node: Node, root: Node3D, merge: Merge, no_shadow: bool = false, pi
 		piece = _piece_of(node, root)
 	var mesh_node: MeshInstance3D = node as MeshInstance3D
 	if mesh_node != null and mesh_node.mesh != null:
-		_add_mesh(mesh_node, _relative(mesh_node, root), merge, no_shadow or _is_lantern(node), piece)
+		_add_mesh(mesh_node, _relative(mesh_node, root), merge, no_shadow or _is_lantern(node), piece, root)
 	var shape_node: CollisionShape3D = node as CollisionShape3D
 	if shape_node != null and shape_node.shape != null and not shape_node.disabled:
 		var body: StaticBody3D = shape_node.get_parent() as StaticBody3D
@@ -475,7 +490,7 @@ func _gather(node: Node, root: Node3D, merge: Merge, no_shadow: bool = false, pi
 		_gather(child, root, merge, no_shadow or _is_lantern(node), piece)
 
 
-func _add_mesh(mesh_node: MeshInstance3D, xf: Transform3D, merge: Merge, no_shadow: bool, piece: Piece) -> void:
+func _add_mesh(mesh_node: MeshInstance3D, xf: Transform3D, merge: Merge, no_shadow: bool, piece: Piece, root: Node = null) -> void:
 	var mesh: Mesh = mesh_node.mesh
 	var normal_basis: Basis = xf.basis.inverse().transposed()
 	var flip: bool = xf.basis.determinant() < 0.0
@@ -491,6 +506,8 @@ func _add_mesh(mesh_node: MeshInstance3D, xf: Transform3D, merge: Merge, no_shad
 		if mat == null:
 			push_warning("BakeBuildings: surface without material in %s" % mesh_node.name)
 			mat = VillageBuilder.material("mat_plaster")
+		if _is_static_flame(mesh_node, root, mat):
+			continue
 		if merge.worn and WORN_KIN.has(mat.resource_path.get_file().get_basename()):
 			mat = VillageBuilder.material(mat.resource_path.get_file().get_basename() + "_worn")
 		var key: String = mat.resource_path if mat.resource_path != "" else str(mat.get_instance_id())
