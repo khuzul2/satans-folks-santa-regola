@@ -44,6 +44,32 @@
    "files": [
     "assets/fx/c.bin"
    ]
+  },
+  {
+   "id": "fx-mocap",
+   "source": "mocap",
+   "script": "tools/s.py",
+   "recipe": {
+    "k": 1
+   },
+   "purpose": "fixture",
+   "files": [
+    "assets/fx/d.bin"
+   ],
+   "recordings": [
+    {
+     "page": "https://example.org/motion",
+     "author": "Fixture Mover",
+     "license": "CC BY 4.0",
+     "credit_line": "Motion by Fixture Mover, https://example.org/motion, CC BY 4.0"
+    },
+    {
+     "page": "http://mocap.cs.cmu.edu",
+     "author": "CMU Graphics Lab",
+     "license": "CMU",
+     "credit_line": "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
+    }
+   ]
   }
  ]
 }

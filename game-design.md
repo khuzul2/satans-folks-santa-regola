@@ -613,6 +613,7 @@ Beginning one sets Shadow 6. This is possible only between 20:00 and 04:00 ◆. 
 - **Woodcut micro-indicators** fade in only when relevant: wound tier when hurt, stamina when below 100%, parry spark, Cede prompt, suspicion eye when someone is noticing you. Nothing is on screen while walking unhurt.
 - **No** minimap, quest markers, damage numbers or health bar. The journal states the next lead in plain words.
 - **Accessibility** ◆: remappable input, hold or toggle for every hold, subtitles with speaker and direction, text size, reduced gore, reduced tunnel vision and shake, resistance check as a single timed press, colour-independent indicators.
+- **Gore levels** ◆: Normal, High, Extreme (in the Gameplay settings, beside Reduced): looks only, the rules are the same.
 
 ## 15. Economy ◆
 

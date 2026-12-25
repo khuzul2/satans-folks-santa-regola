@@ -6,7 +6,7 @@ extends Node
 ## blows); then severing cuts (the frame spike of each); then full heavy club blows to the head and body of fresh brigands
 ## and villagers through the player's own commands, with 8 wounded brigands behind (frame spike, blow to wound, blow to
 ## dent, dents dropped for coming later than dent_late_s). After --limit=240 seconds it writes what it has and quits. Prints a table of whole-frame, CPU and GPU milliseconds (median / p95 / max) and writes JSON.
-## Args: --size=2560x1440  --frames=300 (measured per case)  --warmup=60  --cuts=6  --club=6 (club blows, 0 = none)  --limit=240  --only=16 (just the cases of that many)  --out=<file.json>
+## Args: --size=2560x1440  --frames=300 (measured per case)  --warmup=60  --cuts=6  --club=6 (club blows, 0 = none)  --limit=240  --gore=normal|high|extreme  --only=16 (just the cases of that many)  --out=<file.json>
 ## CPU is the render thread's work of each frame only (the viewport's render time plus the frame setup time): the engine's
 ## process and physics monitors are worst values refreshed about once a second, so game logic is not in it. GPU is the
 ## viewport's render time.
@@ -70,6 +70,8 @@ func _ready() -> void:
 				_club = maxi(pair[1].to_int(), 0)
 			"only":
 				_only = pair[1].to_int()
+			"gore":
+				DismemberGuard.gore_level = maxi(["normal", "high", "extreme"].find(pair[1]), 0) as DismemberGuard.Gore
 			"limit":
 				_limit_s = maxf(pair[1].to_float(), 1.0)
 			"out":

@@ -343,10 +343,10 @@ func test_test_switch_is_off_at_every_start_and_in_the_menu() -> void:
 	var label: String = tr(&"UI_TEST_DOORS")
 	assert_eq(label, "Test: all doors unlocked")
 	var found: Button = null
-	for n: Node in menu.settings_list.get_children():
+	for n: Node in menu.gameplay_page.get_children():
 		if n is Button and (n as Button).text.begins_with(label):
 			found = n as Button
-	assert_true(found != null, "the switch is on the settings page")
+	assert_true(found != null, "the switch is on the Gameplay settings page")
 	if found != null:
 		assert_false(found.button_pressed, "shown off")
 		found.button_pressed = true
