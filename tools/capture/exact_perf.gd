@@ -9,6 +9,7 @@ extends Node
 ## --exact=0: the club blows with the exact cuts off.
 ## --trace prints, for each of the 30 frames from a club blow on, the whole frame, the scripts of its physics ticks and of
 ## its idle step (first node to last), the render thread and the GPU, and what the exact cuts did in it (ExactBody.record).
+## On Windows send the output to NUL and read godot.log: one print() to a redirected file takes 3 to 17 ms and spoils the numbers.
 ## Args: --size=2560x1440  --frames=300 (measured per case)  --warmup=60  --cuts=6  --club=6 (club blows, 0 = none)  --limit=240  --gore=normal|high|extreme  --only=16 (just the cases of that many)  --out=<file.json>
 ## CPU is the render thread's work of each frame only (the viewport's render time plus the frame setup time): the engine's
 ## process and physics monitors are worst values refreshed about once a second, so game logic is not in it. GPU is the
