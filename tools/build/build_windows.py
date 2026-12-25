@@ -8,7 +8,7 @@
 4. Optionally runs the build for a few seconds and fails on SCRIPT ERROR or push_error lines.
    --yard SECONDS runs the build with the user arg `--yard`: it enters the combat yard from the valley, starts the mixed brawl, swings a
    bot for 20 s, returns to the valley and quits by itself (src/meta/yard_smoke.gd); the log must hold `[YARD] smoke_ok` and no errors.
-Needs the Godot 4.7 export templates installed. The engine path is the one tools/gd.py uses.
+Needs the Godot 4.8 export templates installed. The engine path is the one tools/gd.py uses.
 """
 from __future__ import annotations
 

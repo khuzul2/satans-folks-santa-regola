@@ -12,8 +12,8 @@ These were tested, not assumed. They explain several rules below.
 
 | Finding | Consequence |
 |---|---|
-| Godot `4.7.stable.official.5b4e0cb0f`, Blender `5.3.0`, Python 3.14, ffmpeg 9, git-lfs 3.7.1 are installed | Versions are pinned to these |
-| **`godot` on the path is a wrapper script** that prefers a copy on Google Drive. Stopping the wrapper after a timeout leaves the real Godot running (tested) | Start `%USERPROFILE%\bin\godot47\Godot_v4.7-stable_win64_console.exe` directly, or the path in `GODOT_BIN`, and kill the whole process tree |
+| Godot `4.8.stable.official.6b1d9928d`, Blender `5.3.0`, Python 3.14, ffmpeg 9, git-lfs 3.7.1 are installed | Versions are pinned to these |
+| **`godot` on the path is a wrapper script** that prefers a copy on Google Drive. Stopping the wrapper after a timeout leaves the real Godot running (tested) | Start `%USERPROFILE%\bin\godot48\Godot_v4.8-stable_win64_console.exe` directly, or the path in `GODOT_BIN`, and kill the whole process tree |
 | Blender 5.1 and 5.3 are both installed, neither is on the path | Use `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`, or `BLENDER_BIN` |
 | Blender's glTF export flips V in every UV channel: 0.2 arrives as 0.8 | The forge writes `1 − value` into `UV2.y` (§6.4) |
 | `core.autocrlf` is on for the whole machine; `git worktree add` in a repository without a commit gives an empty folder | `.gitattributes` forces LF; the first commit comes before any worktree |
@@ -33,7 +33,7 @@ These were tested, not assumed. They explain several rules below.
 
 | Part | Choice |
 |---|---|
-| Engine | Godot 4.7 stable, Forward+, Vulkan, Jolt Physics, AgX tonemapper |
+| Engine | Godot 4.8 stable, Forward+, Vulkan, Jolt Physics, AgX tonemapper |
 | Language | Strictly typed GDScript. Rust (gdext) only after profiling proves a CPU bottleneck and the human agrees |
 | 3D processing | Blender 5.3, headless, deterministic Python scripts in `tools/forge/` |
 | Interactive 3D | Blender MCP and Tripo3D, both optional (§13.2). No task may depend on them without a fallback |

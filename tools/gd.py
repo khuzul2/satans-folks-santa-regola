@@ -59,7 +59,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LOG_DIR = ROOT / "captures" / "logs"
-GODOT_DEFAULT = Path(os.environ.get("USERPROFILE", "")) / "bin" / "godot47" / "Godot_v4.7-stable_win64_console.exe"
+GODOT_DEFAULT = Path(os.environ.get("USERPROFILE", "")) / "bin" / "godot48" / "Godot_v4.8-stable_win64_console.exe"
 BLENDER_DEFAULT = Path(r"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe")
 LOCK_DIR = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "satans-folks" / "locks"
 BLENDER_SLOTS = ["blender-0", "blender-1", "blender-2"]
