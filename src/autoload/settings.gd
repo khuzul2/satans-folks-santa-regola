@@ -21,7 +21,7 @@ const SAVED: Dictionary = {
 	"input": ["mouse_sensitivity", "invert_y"],
 	"video": ["fov", "gamma", "contrast", "film_grain", "film_base", "film_strength", "film_size_px", "film_corners", "film_edges"],
 	"audio": ["master_volume", "music_volume", "sfx_volume"],
-	"access": ["subtitles", "head_bob", "reduced_gore"],
+	"access": ["subtitles", "head_bob", "gore_level"],
 }
 ## With a preset these follow from `film_grain`: they are the player's own choice only while Custom.
 const FILM_CUSTOM_ONLY: Array[String] = ["film_base", "film_strength", "film_size_px", "film_corners", "film_edges"]
@@ -43,11 +43,12 @@ var film_size_px: float = FILM_SIZE_MIN
 var film_corners: float = 1.0    # dark corners, share of Strong
 var film_edges: float = 1.0      # soft edges, share of Strong
 var film_base: int = FILM_STRONG # the preset Custom started from: it gives the faint glow, which has no slider
-# game-design.md 12: no spray, no pools, no gore sounds. Handed to DismemberGuard, which does the work, on every change.
-var reduced_gore: bool = false:
+# How bloody, a DismemberGuard.Gore: 0 Normal, 1 High, 2 Extreme. Looks only. Handed to DismemberGuard on every change.
+# There is nothing below Normal: an older file's "reduced_gore" is not read and goes with the next save.
+var gore_level: int = 0:
 	set(value):
-		reduced_gore = value
-		DismemberGuard.reduced_gore = value
+		gore_level = clampi(value, 0, DismemberGuard.Gore.EXTREME)
+		DismemberGuard.gore_level = gore_level as DismemberGuard.Gore
 
 ## The human tester's switch: every locked Door behaves as if the key were carried. Not in SAVED: every start has it off.
 var test_doors_unlocked: bool = false:
@@ -95,8 +96,8 @@ func load_settings(path: String = PATH) -> bool:
 	contrast = clampf(_number(cfg, "contrast", contrast), CONTRAST_MIN, CONTRAST_MAX)
 	subtitles = _b(cfg.get_value("access", "subtitles", subtitles), subtitles)
 	head_bob = clampi(JsonUtil.to_int(cfg.get_value("access", "head_bob", head_bob)), 0, 2)
-	if ExactCuts.enabled and takes_gore_from(path):     # "reduced gore" comes with the exact cuts for now
-		reduced_gore = _b(cfg.get_value("access", "reduced_gore", false), false)
+	if ExactCuts.enabled and takes_gore_from(path):     # the gore choices come with the exact cuts for now
+		gore_level = roundi(clampf(_number(cfg, "gore_level", 0.0, "access"), 0.0, DismemberGuard.Gore.EXTREME))
 	_load_film(cfg)
 	if path == file_path:
 		_saved = _state()

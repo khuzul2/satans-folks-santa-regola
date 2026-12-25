@@ -3,12 +3,12 @@ extends AiTestBase
 ## shows a speck or nothing), for a head, a torso and an arm hit of each melee weapon, on an upright and on a stooped Revived.
 
 const WEAPONS: Dictionary[String, int] = {"knife": 0, "pitchfork": 1, "club": 2, "handaxe": 3, "sword": 4}
-const POSES: Dictionary[String, StringName] = {"upright": &"Revived_Idle", "stooped": &"Revived_Walk"}
+const POSES: Dictionary[String, StringName] = {"upright": &"Revived_Idle", "stooped": &"Revived_Walk_Rec"}
 ## what is aimed at -> the zone's bones it may be aimed by
 const AIMS: Dictionary[int, Array] = {Enums.BodyPart.HEAD: ["Head"], Enums.BodyPart.TORSO: ["spine_03", "spine_01", "pelvis"],
 	Enums.BodyPart.ARM_L: ["upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r"]}
-const DISTANCES: Array[float] = [1.0, 1.3, 1.6, 0.8]
-const OFFSETS: Array[float] = [0.0, 0.3, -0.3, 0.5, -0.5]
+const DISTANCES: Array[float] = [1.0, 1.3, 1.6, 0.8, 1.15, 1.45, 0.65]
+const OFFSETS: Array[float] = [0.0, 0.3, -0.3, 0.5, -0.5, 0.15, -0.15, 0.7, -0.7]    # a stooped one's arms catch most sword blows at the chest
 const SEEN_AT: float = 0.5
 const BURST_OFF_M: float = 0.08        # the burst node stands 2 cm off the skin; a flinch may have moved it since
 const NEAR_M: float = 0.3

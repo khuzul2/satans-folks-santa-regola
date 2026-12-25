@@ -10,6 +10,7 @@ const CAP_SHADER_PATH: String = "res://shaders/exact_cap.gdshader"
 const INSIDE_SHADER_PATH: String = "res://shaders/exact_inside.gdshader"
 const MAX_WOUNDS: int = 6
 const MAX_POINTS: int = 8
+const MAX_BLOTS: int = 6                      # patches of spatter a gore level lays on the body
 const RUNS: int = 3
 const RUN_TAU_S: float = 7.0                  # a run has 94% of its length after 20 s
 const STAB_RUN_TAU_S: float = 2.0
@@ -17,7 +18,6 @@ const RUN_BASE_M: float = 0.07
 const RUN_DEPTH_M: float = 0.20               # added at depth 1
 const RUN_SHARES: PackedFloat32Array = [1.0, 0.62, 0.38]   # length of the three runs of a gash
 const STAB_LENGTH_M: float = 0.012            # a gash of a single point is widened to this long
-const HALF_WIDTH_MAX_M: float = 0.022
 const SAME_SIZE: float = 1.25                 # wounds within this factor of the smallest count as equally small
 const CRUSH_RUN: float = 0.6                  # x the length of the runs of a split crush: it wells down the face
 const SOAK_MAX: float = 1.8                 # the shader reads kind x 2 + soak scale back apart below 2
@@ -46,6 +46,9 @@ var _wounds: Array[ExactWound] = []
 var _seeds: PackedFloat32Array = PackedFloat32Array()
 var _added: int = 0
 var merges: int = 0                           # gashes folded into one (read by tests)
+var _blots: PackedVector4Array = PackedVector4Array()       # rest centre, radius
+var _blot_runs: PackedVector4Array = PackedVector4Array()   # rest way of its runs, their length
+var _blot_sides: PackedVector4Array = PackedVector4Array()  # rest way out of the body there, share of the radius that is solid
 var _shown: Array[Shown] = []                 # beside _wounds: what of each is computed once
 var _geometry_dirty: bool = true
 var _bind_cache: Dictionary[int, Basis] = {}
@@ -156,6 +159,9 @@ func fork(skeleton: Skeleton3D, body: MeshInstance3D, holder: Node) -> ExactWoun
 		out._shown.append(Shown.new(w))
 	out._seeds = _seeds.duplicate()
 	out._added = _added
+	out._blots = _blots.duplicate()
+	out._blot_runs = _blot_runs.duplicate()
+	out._blot_sides = _blot_sides.duplicate()
 	out.setup(skeleton, body)
 	out.open_inside()                                 # only a slice makes a piece
 	var ticker: Ticker = Ticker.new()
@@ -174,6 +180,56 @@ class Ticker extends Node:
 
 func count() -> int:
 	return _wounds.size()
+
+
+## Spatter and runs on the body round `centre` (rest space, as a wound's points): drops out to `radius`, solid within
+## `core` of it, runs going `run_m` along `down`, on the side that faces `side`. One close to another only grows it; beyond
+## MAX_BLOTS the smallest makes room.
+func add_blot(centre: Vector3, radius: float, side: Vector3, down: Vector3, run_m: float, core: float) -> void:
+	if radius <= 0.0:
+		return
+	var sphere: Vector4 = Vector4(centre.x, centre.y, centre.z, radius)
+	var run: Vector4 = Vector4(down.x, down.y, down.z, run_m)
+	var out: Vector4 = Vector4(side.x, side.y, side.z, core)
+	for i: int in range(_blots.size()):
+		var at: Vector3 = Vector3(_blots[i].x, _blots[i].y, _blots[i].z)
+		if at.distance_to(centre) < 0.08 and Vector3(_blot_sides[i].x, _blot_sides[i].y, _blot_sides[i].z).dot(side) > 0.5:
+			_blots[i].w = maxf(_blots[i].w, radius)
+			_blot_runs[i].w = maxf(_blot_runs[i].w, run_m)
+			_blot_sides[i].w = maxf(_blot_sides[i].w, core)
+			_push_blots()
+			return
+	if _blots.size() >= MAX_BLOTS:
+		var least: int = 0
+		for i: int in range(1, _blots.size()):
+			if _blots[i].w < _blots[least].w:
+				least = i
+		_blots.remove_at(least)
+		_blot_runs.remove_at(least)
+		_blot_sides.remove_at(least)
+	_blots.append(sphere)
+	_blot_runs.append(run)
+	_blot_sides.append(out)
+	_push_blots()
+
+
+func blots() -> int:
+	return _blots.size()
+
+
+func _push_blots() -> void:
+	if _material == null or _blots.is_empty():
+		return
+	var spheres: PackedVector4Array = _blots.duplicate()
+	var runs: PackedVector4Array = _blot_runs.duplicate()
+	var sides: PackedVector4Array = _blot_sides.duplicate()
+	spheres.resize(MAX_BLOTS)
+	runs.resize(MAX_BLOTS)
+	sides.resize(MAX_BLOTS)
+	_material.set_shader_parameter(&"ew_blot_count", 0 if DismemberGuard.reduced_gore else _blots.size())
+	_material.set_shader_parameter(&"ew_blot", spheres)
+	_material.set_shader_parameter(&"ew_blot_run", runs)
+	_material.set_shader_parameter(&"ew_blot_side", sides)
 
 
 ## Oldest first.
@@ -285,7 +341,7 @@ func _merged(old: ExactWound, new_: ExactWound) -> ExactWound:
 			> new_.points[0].distance_to(new_.points[new_.points.size() - 1]) else new_
 	var out: ExactWound = _fitted(long_one)
 	out.depth = minf(maxf(old.depth, new_.depth) + tuning.merge_depth_add, 1.0)
-	out.half_width_m = minf(maxf(old.half_width_m, new_.half_width_m) * tuning.merge_width, HALF_WIDTH_MAX_M)
+	out.half_width_m = minf(maxf(old.half_width_m, new_.half_width_m) * tuning.merge_width, GoreTuning.current().half_width_max_m)
 	out.age_s = 0.0
 	return out
 
@@ -488,6 +544,7 @@ func _push() -> void:
 			var tau: float = STAB_RUN_TAU_S if w.kind == ExactWound.Kind.STAB or split else RUN_TAU_S   # a hole or a split wells up at once
 			var max_len: float = (RUN_BASE_M + RUN_DEPTH_M * w.depth) * (1.0 - exp(-w.age_s / tau)) * share * w.soak_scale
 			max_len += _trickle(w) * share * w.soak_scale
+			max_len *= GoreTuning.current().run_length
 			if w.kind == ExactWound.Kind.CRUSH:
 				max_len *= CRUSH_RUN if w.mark else 0.0    # only a split wells; a bruise does not run
 			if shown.starts.is_empty() or down.dot(shown.starts_down) < REST_COS:
@@ -498,7 +555,7 @@ func _push() -> void:
 				var q: Vector3 = shown.starts[j]
 				_u_run[k * RUNS + j] = Vector4(q.x, q.y, q.z, len)
 				longest = maxf(longest, len + q.distance_to(shown.centre))
-		var radius: float = maxf(shown.reach, longest + 0.02)
+		var radius: float = maxf(shown.reach, longest + 0.02) + GoreTuning.current().soak_reach_m
 		_u_sphere[k] = Vector4(shown.centre.x, shown.centre.y, shown.centre.z, radius)
 		var dry: float = _dryness(w, tuning)
 		_pushed_dry[k] = dry
@@ -514,6 +571,9 @@ func _push() -> void:
 	_material.set_shader_parameter(&"ew_down", _u_down)
 	_material.set_shader_parameter(&"ew_run", _u_run)
 	_material.set_shader_parameter(&"ew_reduced", reduced)
+	_material.set_shader_parameter(&"ew_soak_gain", GoreTuning.current().soak)
+	_material.set_shader_parameter(&"ew_crush_gain", GoreTuning.current().crush_sheet)
+	_push_blots()
 
 
 func _push_geometry() -> void:

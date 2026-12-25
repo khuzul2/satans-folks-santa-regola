@@ -122,7 +122,8 @@ func test_every_value_in_the_file_is_saved_on_close_when_changed() -> void:
 			if was is bool:
 				s.set(key, was == false)
 			elif was is int:
-				s.set(key, JsonUtil.to_int(was) - 1)
+				var step: int = -1 if JsonUtil.to_int(was) > 0 else 1      # (0 is the least of all of them)
+				s.set(key, JsonUtil.to_int(was) + step)
 			else:
 				s.set(key, _number(was) + 0.25)
 			_remove(TMP)

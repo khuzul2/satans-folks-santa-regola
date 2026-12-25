@@ -1209,42 +1209,6 @@
    "worst_rot": 1509.16,
    "tracks": 56
   },
-  "en_villager:idle->run": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "061_calf_r",
-   "kind": "speed",
-   "worst": 5.88,
-   "worst_speed": 5.88,
-   "worst_rot": 0.0,
-   "tracks": 2
-  },
-  "en_villager:run->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "061_calf_r",
-   "kind": "speed",
-   "worst": 5.88,
-   "worst_speed": 5.88,
-   "worst_rot": 0.0,
-   "tracks": 2
-  },
-  "en_villager:run->walk": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "061_calf_r",
-   "kind": "speed",
-   "worst": 5.88,
-   "worst_speed": 5.88,
-   "worst_rot": 0.0,
-   "tracks": 2
-  },
-  "en_villager:walk->run": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "061_calf_r",
-   "kind": "speed",
-   "worst": 5.88,
-   "worst_speed": 5.88,
-   "worst_rot": 0.0,
-   "tracks": 2
-  },
   "en_watchman:attack_overhead->flinch": {
    "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
    "track": "036_index_02_r",
@@ -1361,42 +1325,6 @@
    "worst_speed": 14.97,
    "worst_rot": 1509.16,
    "tracks": 56
-  },
-  "en_watchman:idle->run": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "061_calf_r",
-   "kind": "speed",
-   "worst": 5.88,
-   "worst_speed": 5.88,
-   "worst_rot": 0.0,
-   "tracks": 2
-  },
-  "en_watchman:run->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "061_calf_r",
-   "kind": "speed",
-   "worst": 5.88,
-   "worst_speed": 5.88,
-   "worst_rot": 0.0,
-   "tracks": 2
-  },
-  "en_watchman:run->walk": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "061_calf_r",
-   "kind": "speed",
-   "worst": 5.88,
-   "worst_speed": 5.88,
-   "worst_rot": 0.0,
-   "tracks": 2
-  },
-  "en_watchman:walk->run": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "061_calf_r",
-   "kind": "speed",
-   "worst": 5.88,
-   "worst_speed": 5.88,
-   "worst_rot": 0.0,
-   "tracks": 2
   },
   "en_wolf_timber:idle->run": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -1550,42 +1478,6 @@
    "worst_speed": 14.97,
    "worst_rot": 1509.16,
    "tracks": 56
-  },
-  "en_zealot:idle->run": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "061_calf_r",
-   "kind": "speed",
-   "worst": 5.88,
-   "worst_speed": 5.88,
-   "worst_rot": 0.0,
-   "tracks": 2
-  },
-  "en_zealot:run->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "061_calf_r",
-   "kind": "speed",
-   "worst": 5.88,
-   "worst_speed": 5.88,
-   "worst_rot": 0.0,
-   "tracks": 2
-  },
-  "en_zealot:run->walk": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "061_calf_r",
-   "kind": "speed",
-   "worst": 5.88,
-   "worst_speed": 5.88,
-   "worst_rot": 0.0,
-   "tracks": 2
-  },
-  "en_zealot:walk->run": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "061_calf_r",
-   "kind": "speed",
-   "worst": 5.88,
-   "worst_speed": 5.88,
-   "worst_rot": 0.0,
-   "tracks": 2
   },
   "player:body:crouch": {
    "reason": "player body or render-rate pop (locomotion, hit reaction, defence or hand blend); owner AN-12",

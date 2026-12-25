@@ -5,8 +5,8 @@ extends RefCounted
 ## - can_sever(): false unless the hit carries Ire and the actor is an ADULT or a hostile NOT_HUMAN. Children are never cut.
 ## - apply_mask(): the ONLY place in the game that writes `severed_mask` on a body (a test scans the sources for it).
 ## - the cap: at most `DismemberTuning.max_limbs` (24) live severed limbs in the world; the oldest retire first.
-## - reduced_gore: the accessibility option "reduced gore" (game-design.md 12). `Settings.reduced_gore` is saved and sets it
-##   (at load and from the pause menu). When on, no spray, no pools and no gore sounds; limbs still part.
+## - reduced_gore: no option of the game any more (human, 2026-12-25) and nothing in the game sets it; effects and tests
+##   still know it. When on, no spray, no pools and no gore sounds; limbs still part.
 
 const TUNING_PATH: String = "res://content/rules/dismember.tres"
 
@@ -16,6 +16,15 @@ static var reduced_gore: bool = false:
 			return
 		reduced_gore = value
 		ExactWounds.gore_changed()                  # exact cuts: faces and wounds already there change too
+## How bloody the fights are (game-design.md 12): `Settings.gore_level` is saved and sets it. Looks only: damage, what a blow
+## may sever, the dice and every other rule are the same at each level. Reduced gore, when on, goes before it.
+enum Gore { NORMAL, HIGH, EXTREME }
+static var gore_level: Gore = Gore.NORMAL:
+	set(value):
+		if value == gore_level:
+			return
+		gore_level = value
+		ExactWounds.gore_changed()
 static var _live: Array[SeveredLimb] = []
 static var _tuning: DismemberTuning = null
 
