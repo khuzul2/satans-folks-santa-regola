@@ -10,7 +10,7 @@ extends RefCounted
 ## same frame. "island": an indoor floor people walk about on (the inn); it is kept in the navigation mesh.
 
 const PATH: String = "res://content_src/world/village_places.json"
-const DOOR_STEP_M: float = 1.0      # how far in front of and behind the leaf one stands
+const DOOR_STEP_M: float = 1.45     # how far in front of and behind the leaf one stands
 
 
 class Door3:

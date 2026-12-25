@@ -13,5 +13,5 @@ trespass_from = 0.0
 trespass_to = 24.0
 indoors = true
 door_id = &"door_herbalist_front"
-outside = Vector3(-76.90919, -3.1554997, 53.44965)
+outside = Vector3(-76.54057, -3.1554997, 53.191544)
 room_for = 2

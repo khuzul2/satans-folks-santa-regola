@@ -123,7 +123,7 @@ func _way_out(place: PlaceDef, doors: Dictionary[StringName, VillagePlacesSource
 
 
 func _route(a: PlaceDef, b: PlaceDef, doors: Dictionary[StringName, VillagePlacesSource.Door3], probe: NavProbe) -> PackedVector3Array:
-	if a.door_id != &"" and a.door_id == b.door_id:    # under one roof: no need to step outside
+	if a.door_id != &"" and a.door_id == b.door_id and a.indoors == b.indoors:    # under one roof: no need to step outside
 		if a.indoors and b.indoors:
 			return PackedVector3Array([a.position, b.position])
 		var across: PackedVector3Array = probe.path(a.position, b.position)

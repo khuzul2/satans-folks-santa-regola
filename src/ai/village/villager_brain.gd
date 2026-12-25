@@ -17,6 +17,7 @@ var goal: Vector3 = Vector3.INF             # INF = stand where you are
 var goal_speed: float = 0.0
 var face_yaw: float = 0.0
 var passing: bool = false                   # the goal is a point on a way: walk on, do not stop short of it
+var direct: bool = false                    # through a door: straight there, however far (a house floor has no navigation mesh)
 var acts: Array[StringName] = []            # logical clips of the activity, in turn
 var act_stagger_s: float = 0.0              # so that two people never move in step
 
@@ -92,7 +93,7 @@ func _routine(delta: float) -> void:
 		var d: float = to.length()
 		if d > ARRIVE_M or (passing and d > 0.01):
 			var speed: float = goal_speed if passing else minf(goal_speed, maxf(d * 2.5, 0.4))
-			if d > OFF_ROUTE_M:
+			if d > OFF_ROUTE_M and not direct:
 				actor.go_to(goal, speed)
 				actor.turn_toward(actor.global_position + actor.velocity, delta)
 			else:
