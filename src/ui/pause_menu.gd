@@ -269,9 +269,11 @@ func _fit_settings() -> void:
 	settings_scroll.custom_minimum_size.y = clampf(settings_list.get_combined_minimum_size().y, 0.0, maxf(room, 0.0))
 
 
+## The panel's container keeps the taller size of the larger screen until it is laid out again: Back would be off the screen.
 func _on_screen_resized() -> void:
 	if settings_page.visible:
 		_fit_settings()
+		(panel.get_parent() as Control).set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 ## Up and down walk the page in its order, also to rows scrolled out of view.
