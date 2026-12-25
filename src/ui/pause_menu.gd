@@ -516,6 +516,9 @@ func _preview_sfx() -> void:
 	sfx_preview.bus = cue.bus
 	sfx_preview.volume_db = cue.volume_db
 	sfx_preview.play()
+
+
+func _on_reduced_gore(v: bool) -> void:
 	Settings.reduced_gore = v
 
 
