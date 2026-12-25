@@ -309,8 +309,7 @@ func _p2a() -> void:
 			return PlayerCommand.make(Vector2.ZERO, ATTACK, ATTACK)
 		return PlayerCommand.new()
 	await _strip("p2a_crank_progress", crank_cmd, [20, 60, 100, 140, 170], ["fp", "side"])
-	var rh: RangedHud = hud.get_node("RangedHud") as RangedHud
-	print("[SHOTS] crank phase=%d progress=%.2f loaded=%s hud_crank=%s" % [_player.ranged.phase, _player.ranged.crank_progress(), str(_player.ranged.loaded), str(rh.is_crank_showing())])
+	print("[SHOTS] crank phase=%d progress=%.2f loaded=%s ring=%s" % [_player.ranged.phase, _player.ranged.crank_progress(), str(_player.ranged.loaded), str((hud.get_node("ActionRing") as ActionRing).is_showing())])
 	_step(40)
 	for entry: Array in [["bow", 5], ["crossbow", 6], ["knife", 7]]:
 		var label: String = entry[0]

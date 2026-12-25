@@ -36,6 +36,15 @@ func is_holding() -> bool:
 	return _held != null
 
 
+## The thing being held on, or null; and for how long it has been held.
+func held() -> Interactable:
+	return _held if is_instance_valid(_held) else null
+
+
+func held_s() -> float:
+	return _elapsed
+
+
 ## Cancels a hold in progress (called on a hit).
 func interrupt() -> void:
 	if _held != null:
