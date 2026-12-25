@@ -2,6 +2,8 @@ extends Node
 ## Autoload Settings (architecture.md 5). Stub: a few keys in user://settings.cfg.
 ## Fuller video/audio/input pages arrive with the UI tasks.
 
+signal test_doors_changed
+
 const PATH: String = "user://settings.cfg"
 const TOOL_SCENES: Array[String] = ["res://tests/", "res://tools/", "res://captures/"]   # tests, captures, checks, throwaway scenes
 const FILM_STRONG: int = MoodTuning.STRONG_PRESET
@@ -18,7 +20,7 @@ const CONTRAST_MAX: float = 1.5
 const SAVED: Dictionary = {
 	"input": ["mouse_sensitivity", "invert_y"],
 	"video": ["fov", "gamma", "contrast", "film_grain", "film_base", "film_strength", "film_size_px", "film_corners", "film_edges"],
-	"audio": ["master_volume"],
+	"audio": ["master_volume", "music_volume", "sfx_volume"],
 	"access": ["subtitles", "head_bob"],
 }
 ## With a preset these follow from `film_grain`: they are the player's own choice only while Custom.
@@ -28,6 +30,8 @@ var mouse_sensitivity: float = 1.0
 var invert_y: bool = false
 var fov: float = 75.0
 var master_volume: float = 1.0
+var music_volume: float = 1.0    # the Music bus: the tracks and the Shadow layers (Drone)
+var sfx_volume: float = 1.0      # the Sfx bus: every other sound
 var gamma: float = 1.0           # DisplayAdjust: 1 leaves the picture as made
 var contrast: float = 1.0
 var subtitles: bool = true
@@ -39,6 +43,13 @@ var film_size_px: float = FILM_SIZE_MIN
 var film_corners: float = 1.0    # dark corners, share of Strong
 var film_edges: float = 1.0      # soft edges, share of Strong
 var film_base: int = FILM_STRONG # the preset Custom started from: it gives the faint glow, which has no slider
+
+## The human tester's switch: every locked Door behaves as if the key were carried. Not in SAVED: every start has it off.
+var test_doors_unlocked: bool = false:
+	set(v):
+		if v != test_doors_unlocked:
+			test_doors_unlocked = v
+			test_doors_changed.emit()
 
 ## True under the test runner, the capture and check tools and background bot runs: PATH is the player's own file and
 ## they never write it. A file of their own, given by path, is written as usual.
@@ -73,6 +84,8 @@ func load_settings(path: String = PATH) -> bool:
 	invert_y = _b(cfg.get_value("input", "invert_y", invert_y), invert_y)
 	fov = JsonUtil.to_float(cfg.get_value("video", "fov", fov))
 	master_volume = JsonUtil.to_float(cfg.get_value("audio", "master_volume", master_volume))
+	music_volume = clampf(_number(cfg, "music_volume", music_volume, "audio"), 0.0, 1.0)
+	sfx_volume = clampf(_number(cfg, "sfx_volume", sfx_volume, "audio"), 0.0, 1.0)
 	gamma = clampf(_number(cfg, "gamma", gamma), GAMMA_MIN, GAMMA_MAX)
 	contrast = clampf(_number(cfg, "contrast", contrast), CONTRAST_MIN, CONTRAST_MAX)
 	subtitles = _b(cfg.get_value("access", "subtitles", subtitles), subtitles)
@@ -129,8 +142,8 @@ func _load_film(cfg: ConfigFile) -> void:
 	film_edges = clampf(_number(cfg, "film_edges", film_edges), 0.0, 1.0)
 
 
-func _number(cfg: ConfigFile, key: String, def: float) -> float:
-	var v: Variant = cfg.get_value("video", key, def)
+func _number(cfg: ConfigFile, key: String, def: float, section: String = "video") -> float:
+	var v: Variant = cfg.get_value(section, key, def)
 	if v is float or v is int:
 		var f: float = JsonUtil.to_float(v)
 		if is_finite(f):

@@ -36,6 +36,7 @@ class OnionSample extends RefCounted:
 const PHASE_COLOURS: Dictionary = {
 	PlayerCombat.Phase.WINDUP: Color(0.34, 0.71, 0.91),
 	PlayerCombat.Phase.HOLD: Color(0.34, 0.71, 0.91),
+	PlayerCombat.Phase.CHARGE: Color(0.34, 0.71, 0.91),
 	PlayerCombat.Phase.ACTIVE: Color(1.0, 0.62, 0.05),
 	PlayerCombat.Phase.RECOVER: Color(0.96, 0.62, 0.98),
 }
@@ -189,9 +190,9 @@ func _step(with_cmd: bool) -> void:
 			cmd = PlayerCommand.make(_cmd_dir, [InputActions.ATTACK] as Array[StringName], [InputActions.ATTACK] as Array[StringName])
 			_pressed_in_recover = false
 		elif mode == "heavy":
-			if combat.move != null and combat.move.kind == Enums.MoveKind.LIGHT:
+			if combat.move != null and (combat.move.kind == Enums.MoveKind.LIGHT or combat.charge < 1.0):
 				cmd = PlayerCommand.make(_cmd_dir, [InputActions.ATTACK] as Array[StringName])
-			# released once the heavy is under way
+			# released once the heavy is charged to the full
 		elif mode == "chain" or (_target() > 0 and combat._move_idx < _target()):
 			if combat.phase == PlayerCombat.Phase.RECOVER and not _pressed_in_recover:
 				cmd = PlayerCommand.make(_cmd_dir, [InputActions.ATTACK] as Array[StringName], [InputActions.ATTACK] as Array[StringName])
@@ -237,7 +238,7 @@ func _expected_steps() -> int:
 			total += last.recover_s * 0.4 + 0.1
 		"heavy":
 			var h: MoveDef = combat.move_of(w, 3)
-			total = 0.4 + h.windup_s + h.active_s + h.recover_s
+			total = maxf(combat.feel.heavy_full_s, combat.feel.heavy_hold_s + h.windup_s) + h.active_s + h.recover_s
 		_:
 			var index: int = {"light_1": 0, "light_2": 1, "light_3": 2}.get(mode, 0)
 			var mv: MoveDef = combat.move_of(w, index)
@@ -637,7 +638,7 @@ func _blow_report(label: String, list: Array[OnionSample], lead: int, from_rest:
 	var last_active: int = -1
 	for i: int in range(lead, n):
 		var ph: int = list[i].phase
-		if ph == PlayerCombat.Phase.HOLD:
+		if ph == PlayerCombat.Phase.HOLD or ph == PlayerCombat.Phase.CHARGE:
 			ph = PlayerCombat.Phase.WINDUP
 		counts[ph] += 1
 		if ph == PlayerCombat.Phase.ACTIVE:

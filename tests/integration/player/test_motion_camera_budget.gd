@@ -128,7 +128,7 @@ func test_kick_of_every_move_and_blow_within_budget() -> void:
 	# the guard and the ranged weapons: read from the tuning
 	var ranged: RangedTuning = load("res://content/rules/ranged.tres") as RangedTuning
 	var fixed: Dictionary[String, Vector3] = {
-		"block": feel.block_kick, "parry": feel.parry_kick, "bow": ranged.kick_bow, "crossbow": ranged.kick_crossbow, "throw": ranged.kick_throw,
+		"block": feel.block_kick, "parry": feel.parry_kick, "charge_full": feel.charge_full_kick, "bow": ranged.kick_bow, "crossbow": ranged.kick_crossbow, "throw": ranged.kick_throw,
 		"stab": ranged.kick_stab, "arrow_hit": ranged.hit_kick,
 	}
 	for src: String in fixed:

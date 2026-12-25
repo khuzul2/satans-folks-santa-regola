@@ -19,6 +19,25 @@ static func build(weapon: WeaponDef, move: MoveDef, melee_mult: float, attacker_
 	return h
 
 
+## P3-98: how strong a held heavy is `press_age` seconds after the press: 0 at `hold_s`, 1 from `full_s` on.
+static func charge_at(press_age: float, hold_s: float, full_s: float) -> float:
+	if press_age >= full_s - 0.0001:          # ticks of 1/60 s add up a hair short
+		return 1.0
+	return clampf((press_age - hold_s) / maxf(full_s - hold_s, 0.001), 0.0, 1.0)
+
+
+## The blow of a heavy let go at `charge`: the full heavy itself at 1; below that, damage and stagger on the way from the light
+## blow to the heavy one, and kind and severity of the light (no guard break, no heavy's end of a Revived).
+static func charged(heavy: HitInfo, light: HitInfo, charge: float) -> HitInfo:
+	if charge >= 1.0:
+		return heavy
+	heavy.damage = lerpf(light.damage, heavy.damage, maxf(charge, 0.0))
+	heavy.stagger = lerpf(light.stagger, heavy.stagger, maxf(charge, 0.0))
+	heavy.kind = light.kind
+	heavy.severity = light.severity
+	return heavy
+
+
 ## The weapon's light or heavy value: heavy and execution moves take the heavy one.
 static func base_damage(weapon: WeaponDef, move: MoveDef) -> float:
 	if move.kind == Enums.MoveKind.HEAVY or move.kind == Enums.MoveKind.EXECUTION:

@@ -79,6 +79,7 @@ var attacks_started: int = 0
 var last_info: HitInfo
 var last_result: HitResult
 var staged: bool = false               # LOOK-8: held by a reveal (AmbushReveal): no perception, no brain; blows land as ever
+var holds_place: bool = false           # LOOK-5: stands where it was put (a mourner): neighbours closer than the usual room do not push it
 var dormant: bool = false              # LOOK-11: built ahead and out of the world (EnemySpawner.prepare): no id, no groups, no brain until `wake`
 var _ahead_of: int = 0                 # ...how many variants it drew one of while it was built: the draw is given back, and made again by `wake`
 var _built: int = 0                    # ...and how many of its BUILD_STEPS are done
@@ -646,12 +647,30 @@ func go_to(point: Vector3, speed: float) -> void:
 	if nav != null and _nav_has_map():
 		nav.target_position = point
 		if not nav.is_navigation_finished():
-			dest = nav.get_next_path_position()
+			dest = _next_corner()
 	elif archetype.feeler_steering:
 		var way: Vector3 = _feel_way(dest - global_position)
 		wish(way, speed)
 		return
 	wish(dest - global_position, speed)
+
+
+## P3-101: the corner to walk to. The baked ground lies up to a metre off the true one between its samples (BakeNav), and the agent counts a
+## corner as reached by its distance in space: a body on the ground never came near enough to one above it and circled below. So a corner is
+## reached by its distance over the ground, as long as it is on this floor (NAV_CORNER_RISE_M, less than a storey).
+const NAV_CORNER_RISE_M: float = 1.25
+
+func _next_corner() -> Vector3:
+	var next: Vector3 = nav.get_next_path_position()
+	var path: PackedVector3Array = nav.get_current_navigation_path()
+	var i: int = nav.get_current_navigation_path_index()
+	while i < path.size() - 1:
+		var d: Vector3 = path[i] - global_position
+		if absf(d.y) > NAV_CORNER_RISE_M or Vector2(d.x, d.z).length() >= nav.path_desired_distance:
+			break
+		i += 1
+		next = path[i]
+	return next
 
 
 ## The heading to walk for `want` when the archetype feels its way (see go_to); `want` itself otherwise.
@@ -783,7 +802,7 @@ func _carry_on(delta: float) -> void:
 func _integrate(delta: float) -> void:
 	var horizontal: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 	if body == Body.LIVE:
-		var steered: Vector3 = _steer_around(_wish, horizontal, delta) + _separation()
+		var steered: Vector3 = _steer_around(_wish, horizontal, delta) + (Vector3.ZERO if holds_place else _separation())
 		if brain != null and not staged:
 			steered = brain.filter_wish(steered, delta)      # last word: a shade is never walked into the light by a crowd
 		horizontal = horizontal.move_toward(steered, archetype.accel * delta)

@@ -108,7 +108,7 @@ Ten autoloads, loaded in this order. Nothing else may be global.
 | # | Autoload | Responsibility |
 |---|---|---|
 | 1 | `Log` | Structured log lines `[SYSTEM] event key=value`, parsed by tests |
-| 2 | `Settings` | Video (with gamma, contrast and the film texture: preset and Custom sliders), audio, input, accessibility; `user://settings.cfg` |
+| 2 | `Settings` | Video (with gamma, contrast and the film texture: preset and Custom sliders), audio (master, music and effects volume: the `Master`, `Music` and `Sfx` buses; `Drone` sends to `Music`, `Ambience`, `World`, `Voice`, `UI`, `Bells` and `Combat` send to `Sfx`, and combat ducks only those child buses), input, accessibility; `user://settings.cfg` |
 | 3 | `Bus` | Signals only, no state |
 | 4 | `Rng` | `stream(name: StringName) -> RandomNumberGenerator`, seeded from `hash([valley_seed, run_number, name])`. Stream states are saved, so a restart does not repeat the same luck |
 | 5 | `Content` | Loads and indexes all `content/` resources by id; fails loudly on duplicates or missing ids |
@@ -346,7 +346,7 @@ The state classes (`GameState` and its parts) are contracts too: §9.
 | Input action | Keyboard and mouse | Gamepad |
 |---|---|---|
 | `move_*`, `look_*` | WASD, mouse | Left and right stick |
-| `attack` (hold = heavy), `block` (tap = parry, aim with ranged weapons) | Left, right button | RT, LT |
+| `attack` (hold = heavy charged, release strikes), `block` (tap = parry, aim with ranged weapons) | Left, right button | RT, LT |
 | `shove`, `dodge`, `jump_mantle` | F, Alt, Space | RS click, B, A |
 | `sprint`, `crouch` | Shift, Ctrl | LS click, RB |
 | `interact`, `cede` | E, Q | X, Y |

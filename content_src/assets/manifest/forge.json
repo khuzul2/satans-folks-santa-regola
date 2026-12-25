@@ -1115,7 +1115,7 @@
       "id": "kit-shared-materials",
       "source": "made",
       "script": "tools/forge/build_kit_materials.py",
-      "purpose": "M0-13 shared kit materials and the foliage alpha textures extracted once (desaturated 0.55) from the quaternius-stylized-nature, medieval-village and modular-ruins packs (CC0); PM1-R2-I adds the inn-only variants mat_inn_* (aged wood, iron, straw, wool, sack) derived from them by tools/forge/build_inn_materials.py (same textures, only tint and grime parameters differ); MOOD-7 adds the hand-written mat_thatch (tex_thatch) for the thatched roofs; MOOD-9 adds the hand-written mat_grave_pit (mat_ground_mud, nearly black) for the open grave",
+      "purpose": "M0-13 shared kit materials and the foliage alpha textures extracted once (desaturated 0.55) from the quaternius-stylized-nature, medieval-village and modular-ruins packs (CC0); PM1-R2-I adds the inn-only variants mat_inn_* (aged wood, iron, straw, wool, sack) derived from them by tools/forge/build_inn_materials.py (same textures, only tint and grime parameters differ); MOOD-7 adds the hand-written mat_thatch (tex_thatch) for the thatched roofs; MOOD-9 adds the hand-written mat_grave_pit (mat_ground_mud, nearly black) for the open grave, and mat_grave_soil (mat_ground_mud without puddles) for heaps and mounds",
       "outputs": [
         "assets/forged/materials/*.tres",
         "assets/forged/textures/foliage/*.png",
