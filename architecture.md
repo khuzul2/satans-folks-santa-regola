@@ -287,6 +287,7 @@ var reaction: Enums.Reaction
 var stagger_s: float
 var damage_dealt: float
 var severity: int             # after blocking; 0 = no wound
+var points_max: int           # the wound points this blow may take the target to at most (a wave's cap); -1 = no limit
 var stamina_cost: float       # paid by a blocking defender
 var guard_damage: float
 var part: Enums.BodyPart

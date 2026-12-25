@@ -65,6 +65,7 @@ static func _press(target: Node, result: HitResult) -> void:
 	if SimTicks.passed(landed, tuning.pressure_window_s * level.pressure_window_mult) \
 			and Game.state.player.wound_points < cap:
 		_last_fodder_landed[id] = now
+		result.points_max = cap            # a heavy blow stops at the cap too
 		return
 	result.severity = 0
 	result.killed = false
