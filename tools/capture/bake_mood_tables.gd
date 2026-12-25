@@ -8,5 +8,9 @@ func _ready() -> void:
 	var started: int = Time.get_ticks_msec()
 	var baked: MoodTables = MoodTables.bake(t)
 	var err: Error = ResourceSaver.save(baked, MoodTables.PATH)
-	print("[BAKE] tables=%d size=%d packed_bytes=%d ms=%d err=%d" % [baked.count, baked.size, baked.packed.size(), Time.get_ticks_msec() - started, err])
+	var fine_bytes: int = 0
+	for step: PackedByteArray in baked.fine_packed:
+		fine_bytes += step.size()
+	print("[BAKE] tables=%d size=%d packed_bytes=%d fine_size=%d fine_packed_bytes=%d ms=%d err=%d" % [baked.count, baked.size,
+			baked.packed.size() + baked.inside_packed.size(), baked.fine_size, fine_bytes, Time.get_ticks_msec() - started, err])
 	get_tree().quit(0 if err == OK else 1)
