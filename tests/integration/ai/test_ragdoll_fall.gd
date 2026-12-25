@@ -241,24 +241,40 @@ func _pelvis_seen(a: CombatActor) -> Vector3:
 	return pb.global_transform * pb.body_offset.affine_inverse().origin
 
 
-## The walk goes on into the fall at `walk_share` of its speed, without a jump in the tick the bodies take over. The push of the blow is
-## taken away here, so that what moves the body is what it brought with it.
-func test_a_walking_body_carries_its_speed_into_the_fall() -> void:
+## Walks straight at the player at its walking pace (its own brain runs at a man that far off, then guards and strikes).
+class WalkBrain extends Brain:
+	func tick(delta: float) -> void:
+		var to: Vector3 = actor.target().global_position - actor.global_position
+		actor.turn_toward(actor.target().global_position, delta, 1.0)
+		actor.wish(to, arch.walk_speed)
+		actor.play_locomotion()
+
+
+const WALK_PHASES: int = 8              # deaths, evenly spread over the walk clip
+const EACH_DEATH_MPS: float = 0.4       # one death may be this far off: hips and limbs speed up and slow down within a step
+
+
+## Kills a walking brigand when its walk clip is `phase` (0..1) through, and returns [speed taken over, speed wanted] along its way.
+## The walk is settled: the crossfade into it is over and the body goes at its walking pace.
+func _die_walking(phase: float) -> Vector2:
 	await make_world(6)
 	var a: CombatActor = spawn(&"en_brigand", Vector3(0.0, 0.05, -9.0), true)
-	var moving: int = await wait_for(func() -> bool: return a.horizontal_speed() > 1.0, 600)
-	assert_true(moving >= 0, "it comes")
+	a.brain = WalkBrain.new()
+	a.brain.setup(a)
+	var walk: StringName = a.clip_of(&"walk")
+	var length: float = a.animator.length_of(walk)
+	var settled_s: float = ActorAnimator.rules().fade_locomotion_s + 0.2
+	var walked: Array[int] = [0]
+	var due: int = await wait_for(func() -> bool:
+		walked[0] = walked[0] + 1 if a.animator.current == walk and a.horizontal_speed() > a.archetype.walk_speed * 0.95 else 0
+		if float(walked[0]) * DT < settled_s:
+			return false
+		return fposmod(a.animator.playhead() / length - phase, 1.0) * length < 1.5 * DT, 600)
+	assert_true(due >= 0, "phase %.3f: it walks up to that point of its clip" % phase)
 	var heading: Vector3 = a.velocity.normalized()
 	var pace: float = a.horizontal_speed()
 	var was: Vector3 = a.global_position
 	var tuning: RagdollTuning = RagdollTuning.load_default()
-	var still: RagdollFall = tuning.fall_of(RagdollTuning.NONE)
-	var kept: Array[float] = [still.push_ns, still.tip_rad_s, still.head_snap_rad_s, still.side_rad_s, still.knee_ns]
-	still.push_ns = 0.0
-	still.tip_rad_s = 0.0
-	still.head_snap_rad_s = 0.0
-	still.side_rad_s = 0.0
-	still.knee_ns = 0.0
 	a.health = 0.0
 	a.die(null)
 	var seen: Vector3 = _pelvis_seen(a)
@@ -271,15 +287,37 @@ func test_a_walking_body_carries_its_speed_into_the_fall() -> void:
 		seen = now
 		if taken_over < 0.0 and not a.ragdoll.handing_over():
 			taken_over = _speed(a).dot(heading)
+	var wanted: float = pace * tuning.walk_share
+	print("[FALL] phase %.3f: walking %.2f m/s, taken over %.2f (wanted %.2f), fastest pelvis %.2f, stepped %.3f m" % [phase, pace,
+			taken_over, wanted, fastest, (a.global_position - was).dot(heading)])
+	assert_true(absf(taken_over - wanted) < EACH_DEATH_MPS, "phase %.3f: it goes on at %.2f m/s, not about %.2f" % [phase, taken_over, wanted])
+	assert_true(fastest < pace * 1.3, "phase %.3f: no lurch at the hand-over (%.2f m/s, walking %.2f)" % [phase, fastest, pace])
+	assert_true((a.global_position - was).dot(heading) > 0.05, "phase %.3f: the step is finished" % phase)
+	return Vector2(taken_over, wanted)
+
+
+## The walk goes on into the fall at `walk_share` of its speed, without a jump in the tick the bodies take over. The push of the blow is
+## taken away here, so that what moves the body is what it brought with it. A single moment of a step is faster or slower than the walk, so
+## the speed is asked of the mean over deaths spread across the whole clip.
+func test_a_walking_body_carries_its_speed_into_the_fall() -> void:
+	var still: RagdollFall = RagdollTuning.load_default().fall_of(RagdollTuning.NONE)
+	var kept: Array[float] = [still.push_ns, still.tip_rad_s, still.head_snap_rad_s, still.side_rad_s, still.knee_ns]
+	still.push_ns = 0.0
+	still.tip_rad_s = 0.0
+	still.head_snap_rad_s = 0.0
+	still.side_rad_s = 0.0
+	still.knee_ns = 0.0
+	var sum: Vector2 = Vector2.ZERO
+	for i: int in range(WALK_PHASES):
+		sum += await _die_walking(float(i) / float(WALK_PHASES))
 	still.push_ns = kept[0]
 	still.tip_rad_s = kept[1]
 	still.head_snap_rad_s = kept[2]
 	still.side_rad_s = kept[3]
 	still.knee_ns = kept[4]
-	var wanted: float = pace * tuning.walk_share
-	assert_true(absf(taken_over - wanted) < 0.1, "it goes on at %.2f m/s, not %.2f (walking %.2f)" % [taken_over, wanted, pace])
-	assert_true(fastest < pace * 1.3, "no lurch at the hand-over (%.2f m/s, walking %.2f)" % [fastest, pace])
-	assert_true((a.global_position - was).dot(heading) > 0.05, "the step is finished")
+	var mean: Vector2 = sum / float(WALK_PHASES)
+	print("[FALL] mean over %d phases: taken over %.3f m/s, wanted %.3f" % [WALK_PHASES, mean.x, mean.y])
+	assert_true(absf(mean.x - mean.y) < 0.1, "it goes on at %.2f m/s on average, not %.2f" % [mean.x, mean.y])
 
 
 ## Killed in the air, a body goes on down as fast as it was going, and the settling damping does not catch it while it still falls.

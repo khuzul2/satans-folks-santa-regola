@@ -4,7 +4,7 @@ extends AiTestBase
 ## no faster and keeps the wrist in range, and the turn is gone again after the swing. A chest aim takes no turn at all.
 
 const WEAPONS: Dictionary[String, int] = {"knife": 0, "club": 2}
-const POSES: Dictionary[String, StringName] = {"upright": &"Revived_Idle", "stooped": &"Revived_Walk"}
+const POSES: Dictionary[String, StringName] = {"upright": &"Revived_Idle", "stooped": &"Revived_Walk_Rec"}
 const POSE_AT_S: Dictionary[String, float] = {"upright": 0.3, "stooped": 0.5}
 const NEAR_MARGIN_M: float = 0.03
 const SPEED_SHARE: float = 1.25          # the fastest tick of the drawn tip against the swing as written ...
@@ -15,7 +15,7 @@ const CASES: Array[Array] = [
 	["knife", 3, "upright", 1.5, 0.0],
 	["knife", 3, "stooped", 1.5, 0.3],
 	["club", 0, "upright", 1.2, 0.3],
-	["club", 3, "stooped", 1.5, 0.3],
+	["club", 3, "stooped", 1.6, 0.3],
 ]
 
 var _part: int = -1

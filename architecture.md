@@ -473,6 +473,7 @@ Verified in a prototype. Each character is one mesh with one surface:
   - No leaning back over planted knees: spine and hips extend only a few degrees, and a fall can drive hips and knees into their bend for a moment (both legs or only the one on the side he goes down on), pull the hips back, and push a sunken body over a second time. Arms (and, where set, legs) get extra gravity for the first 0.3 s so that they sink at once and do not stay raised.
   - Bodies with a skirt to the ankles (`RagdollTuning.long_skirt_models`) keep their legs nearly straight and are always pushed over: cloth weighted to the legs cannot sag, and folded legs carried it up into a dome over the body.
   - Muscles (joint motors) give way in under a second; damping rises from 1.6 s and a body that barely moves is put to sleep at 5 s; neither happens while the body is still falling. A part that the animation left behind a wall does not touch the world until it is back.
+- **Recorded walks and runs** (14 human-shaped bodies): `tools/forge/mocap/convert.py` retargets takes of 100STYLE and the CMU database by the recipes in `content_src/characters/mocap/recorded_moves.json`, blends in the body's keyframed posture, evens the pelvis' pace (walks within 20% of their speed) and plants the feet; `tools/import/enemy_clip_libraries.gd` merges the result into `<set>_clips.res`. Each clip is baked so that at playback rate 1 the body moves at the archetype's `walk_speed` or `run_speed` (armature scale included): change a speed and the clips must be baked again. `tests/unit/forge/test_recorded_moves.gd` holds the planted foot, the walking pelvis' pace and the loop seam. The keyframed clips stay in the libraries. A recipe with `waits` is baked but not in use: the Thrall, until its dress follows the thighs.
 - **Motion checks** (art-direction.md §5.6) run in `python tools/gd.py check`: `tools/validate/content_check.gd` lints every `MoveDef` and `AttackDef` (windup limits, timing curve shape, tip arc, peak tip speed in the active window, chain continuity, start cue); `tests/integration/player/test_motion_no_pops.gd` samples every player and NPC transition at 60 Hz; `test_motion_camera_budget.gd` checks camera rotation limits and settings scaling; `test_motion_crowd_desync.gd` checks phase offsets.
 
 ## 7. AI and simulation
@@ -715,9 +716,10 @@ Every entry in a manifest has a `source`:
 | `web_cc0` (CC0 or public domain) | Page address, author, licence wording, date read, SHA-256 of the file |
 | `web_cc_by` (CC BY 4.0 or 3.0; never NC, ND or SA) | Page address, author, licence wording, credit line, date read, purpose; the asset is in the library as a CC BY pack |
 | `ofl_font` | Page address, path of its `OFL.txt` |
+| `mocap` (clips baked from recorded motion) | Script, recipe, files, and every recording's page, author, licence and credit line: CC BY 4.0, or the CMU Motion Capture Database (the one exception, art-direction.md §4.5) |
 | `tripo_paid` | Source picture and where it came from, settings, route (`studio_mcp` or `api`), task ID, date, cost in credits, `.blend` after rework |
 
-`tools/validate/assets.py` fails on a missing field, on any other source, and on a licence text that is not CC0 or public domain (or CC BY for `web_cc_by`). The credits screen is built from these files, and so is the asset part of the store's question about AI-made content (M7-07).
+`tools/validate/assets.py` fails on a missing field, on any other source, and on a licence text that is not CC0 or public domain (or CC BY for `web_cc_by`; CC BY 4.0 or the CMU database for `mocap`). The credits screen is built from these files, and so is the asset part of the store's question about AI-made content (M7-07).
 
 `content_src/models/` holds `.blend` files and contains a `.gdignore`, so that Godot does not try to import them.
 
