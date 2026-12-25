@@ -52,6 +52,10 @@ var _flame_shader: Shader
 var _ember_shader: Shader
 
 
+func _init() -> void:
+	process_priority = FlameMotion.ORDER_FIRE
+
+
 func _ready() -> void:
 	if tuning == null:
 		tuning = load(WorldEnvironmentController.TUNING_PATH) as LightTuning

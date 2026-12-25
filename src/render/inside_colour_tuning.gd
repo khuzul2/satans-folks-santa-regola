@@ -39,6 +39,7 @@ const PATH: String = "res://content/light/inside_colours.tres"
 @export var flame_hue_to: float = 55.0
 @export var flame_saturation: Vector2 = Vector2(0.45, 0.70)
 @export var cold_saturation: Vector2 = Vector2(0.03, 0.10)
+@export var night_fire_ramp: float = 0.20                     # fire keeps its outdoor colour: the ramp under the amber's saturation
 @export var night_level: float = 0.98                         # of the outside night's brightness: never brighter
 @export var moon_hues: Vector2 = Vector2(150.0, 260.0)        # cold light from outside ...
 @export var moon_values: Vector2 = Vector2(0.24, 0.40)        # ... stays cold from here up

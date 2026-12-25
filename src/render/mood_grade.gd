@@ -12,6 +12,9 @@ static var _cache: Dictionary = {}       # tuning instance id -> {step: ImageTex
 static var _tables: Dictionary = {}      # tuning instance id -> [PackedInt32Array day, PackedInt32Array night], RGBA8
 static var _held: Array[MoodTuning] = []  # kept alive, so a tuning is built once however often its scene is reloaded
 const INSIDE_STEPS: int = 8              # MOOD-16: blend steps from outside (0) to indoors
+## Indoor blends are kept this many day-night steps either side of the hour's: one more than is readied, so that a clock
+## going back and forth over a step's edge builds nothing again.
+const INSIDE_KEEP: int = 2
 static var _indoor: Dictionary = {}      # tuning instance id -> {step * 100 + blend: ImageTexture3D}
 static var _jobs: Dictionary = {}        # tuning instance id -> {the same keys: [task id, result holder] of a blend under way}
 static var _kept: Array[MoodTables] = []  # the baked set, held so that it is unpacked once
@@ -244,6 +247,10 @@ static func table_at(k: int, t: MoodTuning, inside: bool) -> PackedInt32Array:
 static func warm(hour: float, t: MoodTuning) -> void:
 	var made: Dictionary = _indoor.get_or_add(t.get_instance_id(), {})
 	var jobs: Dictionary = _jobs.get_or_add(t.get_instance_id(), {})
+	var now: int = step_of(hour, t)
+	for key: int in made.keys():
+		if absi(key / 100 - now) > INSIDE_KEEP:
+			made.erase(key)      # the environment keeps the one it still shows
 	for key: int in jobs.keys():
 		var job: Array = jobs[key]
 		var task: int = job[0]
@@ -256,7 +263,6 @@ static func warm(hour: float, t: MoodTuning) -> void:
 			return
 	if not jobs.is_empty():
 		return
-	var now: int = step_of(hour, t)
 	for k: int in [now, mini(now + 1, t.night_steps), maxi(now - 1, 0)]:
 		if not made.has(k * 100 + INSIDE_STEPS):
 			made[k * 100 + INSIDE_STEPS] = texture_from_table(table_at(k, t, true), t.table_size)
@@ -418,4 +424,11 @@ static func _inside_night(c: Color, outside: Color, t: MoodTuning, it: InsideCol
 	# amber that is amber already (the taproom's lit wall, the lantern's pool) is left alone; a red hearth is not
 	var right: float = fire_mask(c, t) * hue_mask(hue, it.night_hues.x - 2.0, it.night_hues.y + 1.0, 4.0) \
 			* (1.0 - smoothstep(it.night_keep_saturation.x, it.night_keep_saturation.y, c.s))
-	return amber.lerp(outside, maxf(maxf(red_mask(c, t), right), maxf(moon, bright)))
+	# fire's own light keeps at least the colour it has outdoors: from this much under the amber's saturation up to it,
+	# the outdoor colour takes over (nothing paler than that is touched), never more than 2 % brighter than the amber
+	var want_sat: float = _over(v, it.night_values, it.night_saturations)
+	var fiery: Color = amber.lerp(outside, smoothstep(want_sat - it.night_fire_ramp, want_sat, outside.s))
+	var most: float = _lum(amber) * 1.02
+	if _lum(fiery) > most:
+		fiery = _at_level(fiery, most)
+	return fiery.lerp(outside, maxf(maxf(red_mask(c, t), right), maxf(moon, bright)))

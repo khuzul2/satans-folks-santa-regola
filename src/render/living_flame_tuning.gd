@@ -17,6 +17,9 @@ const PATH: String = "res://content/light/living_flames.tres"
 ## none beyond `move_far_m`, blended between.
 @export var move_near_m: float = 8.0
 @export var move_far_m: float = 13.0
+## How often a shadow lamp's PLACE is updated, in Hz (0: every frame). Energy and colour keep every frame. The cheaper
+## setting if the moving shadows cost too much.
+@export var shadow_move_hz: float = 0.0
 @export var forge_lamp: String = "forge_fire"   # where the smithy's sparks rise from, near it
 @export var spark_offset: Vector3 = Vector3(0.0, -0.95, -0.3)
 @export var sparks: int = 5

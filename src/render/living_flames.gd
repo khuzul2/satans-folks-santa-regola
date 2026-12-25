@@ -27,6 +27,7 @@ class Lamp:
 	var sample: FlameMotion.Sample = FlameMotion.Sample.new()
 	var glass: StandardMaterial3D       # its own glass, if it has one (the inn, the gate)
 	var glass_color: Color = Color.WHITE
+	var slot: int = -1
 
 class Candle:
 	var card: MeshInstance3D
@@ -41,6 +42,11 @@ var _candles: Array[Candle] = []
 var _sparks: Array[CPUParticles3D] = []
 var _candle_material: ShaderMaterial
 var _time_s: float = 0.0
+var _glass_material: ShaderMaterial      # held: the lantern panes of every baked place share it
+
+
+func _init() -> void:
+	process_priority = FlameMotion.ORDER_FLAMES
 
 
 func _enter_tree() -> void:
@@ -226,11 +232,12 @@ func _glass_glows(l: Lamp, flame: float) -> void:
 
 
 func _write_lantern_glass(flames: PackedVector4Array) -> void:
-	var material: ShaderMaterial = load(LANTERN_GLASS) as ShaderMaterial
-	material.set_shader_parameter(&"flame_count", flames.size())
+	if _glass_material == null:
+		_glass_material = load(LANTERN_GLASS) as ShaderMaterial
+	_glass_material.set_shader_parameter(&"flame_count", flames.size())
 	if not flames.is_empty():
 		flames.resize(LANTERN_GLASS_FLAMES)
-		material.set_shader_parameter(&"flames", flames)
+		_glass_material.set_shader_parameter(&"flames", flames)
 
 
 ## How much a lamp at `at` moves its light for an eye at `eye`: all near, nothing far, blended between.
@@ -275,8 +282,10 @@ func update(t: float) -> void:
 		if camera != null:
 			share = move_share(l.light.global_position, camera.global_position, tuning.move_near_m, tuning.move_far_m)
 		var to: Vector3 = l.home + s.offset * share
-		if not l.light.position.is_equal_approx(to):
+		var slot: int = FlameMotion.move_slot(l.light, t, l.seed_value, tuning.shadow_move_hz)
+		if (slot < 0 or slot != l.slot) and not l.light.position.is_equal_approx(to):
 			l.light.position = to      # written only when it moves: a still lamp keeps its cached shadow
+		l.slot = slot
 	_write_lantern_glass(glass)
 	for i: int in range(_candles.size() - 1, -1, -1):
 		var c: Candle = _candles[i]
@@ -295,6 +304,7 @@ func update(t: float) -> void:
 
 func _give_back(l: Lamp) -> void:
 	l.resting = true
+	l.slot = -1
 	l.light.light_energy = l.base
 	l.written = l.base
 	l.light.light_color = l.color

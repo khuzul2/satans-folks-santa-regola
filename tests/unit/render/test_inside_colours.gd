@@ -157,13 +157,35 @@ func test_by_day_the_brightness_is_the_outdoor_one() -> void:
 				assert_almost(got, want, 0.005, "%s" % c.to_html(false))
 
 
+## Pixels of the taproom's fire as the outdoor grade shows them (glow, flame tips, lintel, floor by the hearth): the first
+## indoor night turned their deep orange (saturation 0.9 to 1.0) into amber of 0.7, and the fire read grey beige.
+func test_by_night_the_fire_keeps_its_colour() -> void:
+	for hex: String in ["5f2502", "652800", "6b2b00", "481e05", "763304", "592d03", "5f2f05", "79460c"]:
+		var c: Color = Color(hex)
+		var out: Color = _in(c, true)
+		var was: Color = MoodGrade.grade(c, 1.0, _t())
+		assert_true(out.s >= was.s - 0.01, "%s keeps its saturation: %.2f of %.2f" % [hex, out.s, was.s])
+		assert_true(out.get_luminance() <= was.get_luminance() * 1.01 and out.get_luminance() >= was.get_luminance() * 0.96,
+				"%s: %.3f of %.3f" % [hex, out.get_luminance(), was.get_luminance()])
+
+
+func test_by_night_no_step_between_amber_and_the_fire() -> void:
+	for v: float in [0.22, 0.45]:
+		var last: Color = _in(Color.from_hsv(24.0 / 360.0, 0.50, v), true)
+		for i: int in range(1, 201):
+			var out: Color = _in(Color.from_hsv(24.0 / 360.0, 0.50 + float(i) * 0.0025, v), true)
+			var step: float = maxf(absf(out.r - last.r), maxf(absf(out.g - last.g), absf(out.b - last.b)))
+			assert_true(step < 6.0 / 255.0, "value %.2f, saturation %.3f: a step of %.1f in 255" % [v, 0.5 + float(i) * 0.0025, step * 255.0])
+			last = out
+
+
 ## The approved night, as it was before the day's colours were corrected.
 func test_the_night_indoors_is_as_approved() -> void:
 	for row: Array in [[Color(0.45, 0.32, 0.22), Color8(105, 75, 50)],
 			[Color(0.42, 0.38, 0.33), Color8(112, 76, 34)],
-			[Color(0.62, 0.45, 0.36), Color8(144, 90, 47)],
+			[Color(0.62, 0.45, 0.36), Color8(142, 90, 48)],
 			[Color(0.14, 0.13, 0.12), Color8(47, 33, 17)],
-			[Color(0.55, 0.52, 0.48), Color8(150, 102, 49)],
+			[Color(0.55, 0.52, 0.48), Color8(149, 102, 51)],
 			[Color(0.55, 0.45, 0.25), Color8(138, 100, 47)]]:
 		var c: Color = row[0]
 		var want: Color = row[1]
@@ -271,8 +293,36 @@ func test_the_baked_indoor_tables_are_the_indoor_grade() -> void:
 
 
 func test_every_building_you_can_enter_has_its_volume() -> void:
-	for path: String in ["res://scenes/world/poi/poi_inn.tscn", "res://scenes/world/buildings/poi_church.tscn",
-			"res://scenes/world/buildings/poi_smith.tscn", "res://scenes/world/buildings/poi_house_5.tscn"]:
+	# every place of the content that is built and has walls to go in: what is none of these kinds is open ground
+	var open_air: PackedStringArray = ["square", "gate", "crossroads", "arrival", "vegetation", "dressing"]
+	var root: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PlaceLoader.POIS_PATH))
+	var checked: int = 0
+	for entry: Variant in JsonUtil.get_array(root, "pois"):
+		var poi: Dictionary = entry
+		var id: String = JsonUtil.get_string(poi, "id")
+		var path: String = PlaceLoader.POI_SCENE_DIR + id + ".tscn"
+		if open_air.has(JsonUtil.get_string(poi, "type")) or not ResourceLoader.exists(path):
+			continue
 		var place: Node = (load(path) as PackedScene).instantiate()
 		assert_true(place.find_children("*", "InsideVolume", true, false).size() > 0, path)
 		place.free()
+		checked += 1
+	assert_true(checked >= 20, "places checked: %d" % checked)
+
+
+## Indoor blends stay only round the hour's step, and a step back and forth keeps them.
+func test_only_the_blends_in_use_are_kept() -> void:
+	var t: MoodTuning = (load(MoodTuning.PATH) as MoodTuning)
+	MoodGrade.finish_jobs()      # none left over from another test may land in between
+	var made: Dictionary = MoodGrade._indoor.get_or_add(t.get_instance_id(), {})
+	var noon: int = MoodGrade.step_of(12.0, t)
+	var late: int = MoodGrade.step_of(23.0, t)
+	var near_one: ImageTexture3D = MoodGrade.texture_for(12.0, t, 1.0)
+	MoodGrade.texture_for(23.0, t, 1.0)
+	MoodGrade.warm(12.0, t)
+	assert_false(made.has(late * 100 + MoodGrade.INSIDE_STEPS), "a far step is let go")
+	assert_true(MoodGrade.texture_for(12.0, t, 1.0) == near_one, "the hour's own stays")
+	assert_true(late - noon > MoodGrade.INSIDE_KEEP, "the two hours are far apart")
+	for key: int in made:
+		assert_true(absi(key / 100 - noon) <= MoodGrade.INSIDE_KEEP, "key %d" % key)
+	MoodGrade.finish_jobs()

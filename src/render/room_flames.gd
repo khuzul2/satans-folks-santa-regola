@@ -36,6 +36,7 @@ class Flame:
 	var color: Color = Color.WHITE    # as authored
 	var night_color: Color = Color.WHITE
 	var sample: FlameMotion.Sample = FlameMotion.Sample.new()
+	var slot: int = -1
 
 var tuning: RoomFlameTuning
 var _living: LivingFlameTuning = load(LivingFlameTuning.PATH) as LivingFlameTuning
@@ -106,8 +107,10 @@ func _move(f: Flame, s: FlameMotion.Sample) -> void:
 	if camera != null and f.light.is_visible_in_tree() and f.light.light_energy > tuning.rule_energy:
 		share = LivingFlames.move_share(f.light.global_position, camera.global_position, _living.move_near_m, _living.move_far_m)
 	var to: Vector3 = f.home + s.offset * share
-	if not f.light.position.is_equal_approx(to):
+	var slot: int = FlameMotion.move_slot(f.light, _time_s, f.seed_value, _living.shadow_move_hz) if share > 0.0 else -1
+	if (slot < 0 or slot != f.slot) and not f.light.position.is_equal_approx(to):
 		f.light.position = to
+	f.slot = slot
 
 
 func _write_fills(f: Flame, night: float, own: float) -> void:
@@ -187,6 +190,10 @@ func _make_card(place: Node3D, at: Vector3, phase: float) -> MeshInstance3D:
 	place.add_child(card)
 	card.set_instance_shader_parameter(&"flame_phase", phase)
 	return card
+
+
+func _init() -> void:
+	process_priority = FlameMotion.ORDER_FLAMES
 
 
 func _process(delta: float) -> void:
