@@ -19,6 +19,7 @@ func falter(seconds: float) -> void:
 	if fled or state == S.DEAD:
 		return
 	falter_left_s = seconds
+	_feint_next = false                             # a blow under way is struck, not begun anew
 	if not is_attacking() or state == S.FEINT:      # a blow broken off does not come after all
 		_release_token()
 
