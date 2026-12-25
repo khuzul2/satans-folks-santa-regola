@@ -39,8 +39,8 @@ const WOUND_AGE_UNIFORM: StringName = &"wound_age"
 const MAX_SPLATS: int = 4
 const NEAR_M: float = 0.15                      # vertices skinned in full when a wound is bound to the skin
 const ONTO_SKIN_M: float = 0.2                  # a wound this close to the skin is moved onto it (a hit zone's sphere stands off the drawn body)
+const PULL_MOST_M: float = 0.6                  # no skin stands further than this from where its strongest bone alone would carry it
 const ONTO_DETOUR_M: float = 0.08               # ... back along the blow, unless that goes this much further than the closest skin
-const PATCH_SLACK_M: float = 0.05               # a patch is posed by one bone; blended skin and a triangle's face reach past it
 const RNG_STREAM: StringName = &"blood_fx"
 const GRAVITY: Vector3 = Vector3(0.0, -9.8, 0.0)
 
@@ -1277,24 +1277,37 @@ func _posed(skin: Skin, skel: Skeleton3D) -> Array[Transform3D]:
 
 
 ## The point of the drawn skin a wound at `at` (mesh space) belongs on: back along the blow (`along`, mesh space) from `at` to the skin, or
-## the closest skin when there is none that way. Null when no skin is within ONTO_SKIN_M. Nothing is posed for the search: each patch round
-## `at` is searched at rest, with `at` taken back through its bone, and only the triangle found is posed.
+## the closest skin when there is none that way. Null when no skin is within ONTO_SKIN_M. Whole patches, then triangles, are ruled out by
+## where one bone carries them and how far the other bones can pull them from there in this pose; the few left are posed in full.
 func _onto_skin(map: SegmentMap, posed: Array[Transform3D], at: Vector3, along: Vector3) -> SkinHit:
 	map.build_patches()
-	var order: Array[Vector2] = []                            # (how near the patch can be, patch)
+	var order: Array[Vector3] = []                            # (how near the patch can be, patch, how far the other bones can pull)
 	for p: int in range(map.patch_bind.size()):
-		var lower: float = (posed[map.patch_bind[p]] * map.patch_centre[p]).distance_to(at) - map.patch_radius[p] - PATCH_SLACK_M
+		var own: Transform3D = posed[map.patch_bind[p]]
+		var centre: Vector3 = map.patch_centre[p]
+		var there: Vector3 = own * centre
+		var lower: float = there.distance_to(at) - map.patch_radius[p]
+		if lower > ONTO_SKIN_M + PULL_MOST_M:
+			continue
+		var pull: float = 0.0
+		for other: int in map.patch_others[p]:
+			var with: Transform3D = posed[other]
+			var turned: float = sqrt((with.basis.x - own.basis.x).length_squared() + (with.basis.y - own.basis.y).length_squared()
+					+ (with.basis.z - own.basis.z).length_squared())
+			pull = maxf(pull, (with * centre).distance_to(there) + turned * map.patch_radius[p])
+		lower -= pull * map.patch_loose[p]
 		if lower < ONTO_SKIN_M:
-			order.append(Vector2(maxf(lower, 0.0), p))
+			order.append(Vector3(lower, p, pull))
 	order.sort()
 	var way: Vector3 = -along.normalized()
+	var placed: Dictionary[int, Vector3] = {}                 # vertices posed so far
 	var closest_t: int = -1
 	var closest_q: Vector3 = Vector3.ZERO
 	var closest_d: float = ONTO_SKIN_M
 	var struck_t: int = -1
 	var struck_q: Vector3 = Vector3.ZERO
 	var struck_d: float = ONTO_SKIN_M
-	for entry: Vector2 in order:
+	for entry: Vector3 in order:
 		if entry.x > minf(closest_d + ONTO_DETOUR_M, ONTO_SKIN_M):
 			break
 		var p: int = int(entry.y)
@@ -1304,64 +1317,71 @@ func _onto_skin(map: SegmentMap, posed: Array[Transform3D], at: Vector3, along: 
 		var tris: PackedInt32Array = map.patch_tris[p]
 		var mids: PackedVector3Array = map.patch_mid[p]
 		var reaches: PackedFloat32Array = map.patch_reach[p]
+		var shares: PackedFloat32Array = map.patch_share[p]
 		for k: int in range(tris.size()):
-			var r: float = reaches[k]
+			var r: float = reaches[k] + shares[k] * entry.z
 			var off: Vector3 = mids[k] - from
 			var far: float = off.length_squared()
 			var ahead: float = off.dot(back)
 			var may_be_closest: bool = far < (closest_d + r) * (closest_d + r)
-			var may_be_struck: bool = back != Vector3.ZERO and far - ahead * ahead <= r * r and ahead > -r and ahead < struck_d + r
+			var may_be_struck: bool = back != Vector3.ZERO and far - ahead * ahead <= r * r and ahead > -r \
+					and ahead < minf(struck_d, closest_d + ONTO_DETOUR_M) + r
 			if not may_be_closest and not may_be_struck:
 				continue
 			var t: int = tris[k]
-			var a: Vector3 = map.vertices[map.indices[t]]
-			var b: Vector3 = map.vertices[map.indices[t + 1]]
-			var c: Vector3 = map.vertices[map.indices[t + 2]]
+			var a: Vector3 = _placed(map, posed, placed, map.indices[t])
+			var b: Vector3 = _placed(map, posed, placed, map.indices[t + 1])
+			var c: Vector3 = _placed(map, posed, placed, map.indices[t + 2])
 			if may_be_closest:
-				var q: Vector3 = _closest_on_triangle(from, a, b, c)
-				var d: float = from.distance_to(q)
+				var q: Vector3 = _closest_on_triangle(at, a, b, c)
+				var d: float = at.distance_to(q)
 				if d < closest_d:
 					closest_d = d
 					closest_q = q
 					closest_t = t
 			if may_be_struck:
-				var met: Variant = Geometry3D.ray_intersects_triangle(from, back, a, b, c)
+				var met: Variant = Geometry3D.ray_intersects_triangle(at, way, a, b, c)
 				if met == null:
-					met = Geometry3D.ray_intersects_triangle(from, back, a, c, b)
+					met = Geometry3D.ray_intersects_triangle(at, way, a, c, b)
 				if met != null:
 					var point: Vector3 = met
-					var dist: float = from.distance_to(point)
+					var dist: float = at.distance_to(point)
 					if dist < struck_d:
 						struck_d = dist
 						struck_q = point
 						struck_t = t
 	if struck_t >= 0 and struck_d <= closest_d + ONTO_DETOUR_M:
-		return _posed_hit(map, posed, struck_t, struck_q)
-	return _posed_hit(map, posed, closest_t, closest_q) if closest_t >= 0 else null
+		return _skin_hit(map, placed, struck_t, struck_q)
+	return _skin_hit(map, placed, closest_t, closest_q) if closest_t >= 0 else null
 
 
-## The point `q` of the triangle at `t` (at rest) where the skin has it now.
-func _posed_hit(map: SegmentMap, posed: Array[Transform3D], t: int, q: Vector3) -> SkinHit:
+## Vertex `i` as the skin has it now (mesh space), kept in `placed`.
+func _placed(map: SegmentMap, posed: Array[Transform3D], placed: Dictionary[int, Vector3], i: int) -> Vector3:
+	if placed.has(i):
+		return placed[i]
 	var n: int = map.stride
-	var rest: PackedVector3Array = PackedVector3Array()
-	var now: PackedVector3Array = PackedVector3Array()
-	for k: int in range(3):
-		var i: int = map.indices[t + k]
-		var sum: Vector3 = Vector3.ZERO
-		var total: float = 0.0
-		for j: int in range(i * n, i * n + n):
-			var w: float = map.weights[j]
-			if w > 0.001:
-				sum += (posed[map.bones[j]] * map.vertices[i]) * w
-				total += w
-		rest.append(map.vertices[i])
-		now.append(sum / maxf(total, 0.001))
-	var share: Vector3 = Geometry3D.get_triangle_barycentric_coords(q, rest[0], rest[1], rest[2])
-	if not share.is_finite():
-		share = Vector3(1.0, 0.0, 0.0)
-	var point: Vector3 = now[0] * share.x + now[1] * share.y + now[2] * share.z
-	var nearest: int = 0 if share.x >= share.y and share.x >= share.z else (1 if share.y >= share.z else 2)
-	return SkinHit.new(point, (now[2] - now[0]).cross(now[1] - now[0]), map.indices[t + nearest])
+	var v: Vector3 = map.vertices[i]
+	var sum: Vector3 = Vector3.ZERO
+	var total: float = 0.0
+	for j: int in range(i * n, i * n + n):
+		var w: float = map.weights[j]
+		if w > 0.001:
+			sum += (posed[map.bones[j]] * v) * w
+			total += w
+	placed[i] = sum / maxf(total, 0.001)
+	return placed[i]
+
+
+## The point `q` of the posed triangle at `t`, with the triangle's outward way and its corner nearest to `q`.
+func _skin_hit(map: SegmentMap, placed: Dictionary[int, Vector3], t: int, q: Vector3) -> SkinHit:
+	var a: Vector3 = placed[map.indices[t]]
+	var b: Vector3 = placed[map.indices[t + 1]]
+	var c: Vector3 = placed[map.indices[t + 2]]
+	var nearest: int = 0
+	for k: int in range(1, 3):
+		if placed[map.indices[t + k]].distance_squared_to(q) < placed[map.indices[t + nearest]].distance_squared_to(q):
+			nearest = k
+	return SkinHit.new(q, (c - a).cross(b - a), map.indices[t + nearest])
 
 
 func _closest_on_triangle(p: Vector3, a: Vector3, b: Vector3, c: Vector3) -> Vector3:
