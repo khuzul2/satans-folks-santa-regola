@@ -407,7 +407,7 @@ Nights bring **ambushes**: packs that come out of the dark and the mist for a sh
   - When he falls the villagers waver for 2.5 s and begin no blow. Then a quarter of those still standing run, the hurt first (none on Hard), and the rest come on angrier (cooldown ×0.7).
   - A villager flees when badly hurt (30% health), with no more than 2 hurt runners at once.
   - The mob breaks only after its last burst has come, when 40% or fewer of all its villagers still fight (Hard 20%); 10 points lower while the zealot lives.
-  - A villager of the Mob has at most 36 health: the crowd is dangerous by its number.
+  - A villager of the Mob has at most 28 health: the crowd is dangerous by its number.
 - **The Struck** (human, 2026-12-19) are the plague sick who were already in the woods, or crawled out through a fissure, when the cave was sealed. Thirty years on they live in the northern mist and moan the names struck from the register (T1). They are not the abominations, which are what changed inside the cave.
 - **Red Eyes in the Night** appear before Shadow 5 only where the player sinned, so §10's "lesser demons roam" at 5 still holds.
 - **Not murder** (human, 2026-12-19): the Struck, the Revived, the Straw Men, shades, Penitents (pilgrims from outside the valley), the Sisters' thralls, and Brigands. Killing a Penitent, thrall or Brigand in front of a villager still costs Standing as violence seen (§6). The Mob is villagers: every kill is murder.

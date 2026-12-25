@@ -254,6 +254,6 @@ VIS-39,"Blood too bright in some light: the only case found by the numbers is th
 P3-130,"Difficulty Easy, Medium or Hard in the Settings: enemy pace, tokens, gap between blows, health and the player's stamina cost (game-design.md 8.9; human, 2026-12-25)",done,studio-dev-gameplay,fights,,2026-12-25
 P3-131,"The Mob is too easy: the zealot urges from behind, his fall shakes the mob, which breaks only when few still fight (game-design.md 8.8)",done,studio-dev-gameplay,fights,P3-130,2026-12-25
 P3-132,"Fights are repetitive: manners of fighting, a ring round the player, side and back steps, a cross-bearer thrust (game-design.md 8.6)",done,studio-dev-gameplay,fights,P3-130,2026-12-25
-P3-133,"The bot with the club clears the Mob wave: 40% break share, villagers of 36 health, the club test uses charged blows (6 of 6 won, mean 106 s on Easy)",done,,fights,P3-131,2026-12-25
+P3-133,"The bot with the club clears the Mob wave: 40% break share, villagers of 28 health, the club test uses charged blows (6 of 6 won, mean 115 s)",done,,fights,P3-131,2026-12-25
 P3-134,"The Penitents wave with the club after the manners and the surround: 6 of 6 won again, mean 65 s",done,,fights,P3-132,2026-12-25
 P3-114,"Church nave: window light by day (rest of P3-105). Its panes are black from inside by day and dark at night (glass_back in VillageBuilder.arch_pane), and nobody can enter it yet: give it cold daylight before its door opens, likely 2 to 3 spots; pictures for the owner first",todo,,,,2026-12-25
