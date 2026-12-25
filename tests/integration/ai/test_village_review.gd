@@ -63,7 +63,7 @@ func _village(hour: float, watched: bool = false) -> void:
 func _sent_home() -> StringName:
 	for id: StringName in director.people():
 		var home: PlaceDef = director.home_of(id)
-		if home == null or director.body_of(id) == null or director.at_door(id):
+		if home == null or home.door_id == &"" or director.body_of(id) == null or director.at_door(id):   # (some sleep out of the village)
 			continue
 		Game.set_flag(ScheduleRules.stay_home_flag(id))
 		await frames(2)
@@ -143,7 +143,7 @@ func test_nobody_appears_in_front_of_a_player_in_their_house() -> void:
 	await _village(11.0)
 	var p: VillageDirector.Person = null
 	for q: VillageDirector.Person in director._people:
-		if q.body == null and places.has(q.home) and places[q.home].indoors:
+		if q.body == null and places.has(q.home) and places[q.home].indoors and places[q.home].door_id != &"":
 			p = q
 			break
 	if p == null:

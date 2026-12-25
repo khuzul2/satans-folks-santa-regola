@@ -6,65 +6,52 @@
 
 [sub_resource type="Resource" id="e1"]
 script = ExtResource("2")
-from_hour = 8.0
-activity = &"draw"
-place_id = &"plc_well"
+from_hour = 6.7
+activity = &"work"
+place_id = &"plc_inn_trough"
+leaves = true
 
 [sub_resource type="Resource" id="e2"]
 script = ExtResource("2")
-from_hour = 9.0
-activity = &"market"
-place_id = &"plc_market_3"
+from_hour = 9.2
+activity = &"work"
+place_id = &"plc_line_house_3"
+leaves = true
 
 [sub_resource type="Resource" id="e3"]
 script = ExtResource("2")
-from_hour = 10.5
-activity = &"talk"
-place_id = &"plc_talk_4a"
-leaves = true
+from_hour = 12.84
+activity = &"eat"
+place_id = &"plc_home_house_3"
 
 [sub_resource type="Resource" id="e4"]
 script = ExtResource("2")
-from_hour = 12.0
-activity = &"eat"
-place_id = &"plc_home_square_row_1"
+from_hour = 13.9
+activity = &"work"
+place_id = &"plc_inn_trough"
 leaves = true
 
 [sub_resource type="Resource" id="e5"]
 script = ExtResource("2")
-from_hour = 13.25
-activity = &"talk"
-place_id = &"plc_talk_6a"
+from_hour = 16.08
+activity = &"work"
+place_id = &"plc_line_house_3"
 leaves = true
 
 [sub_resource type="Resource" id="e6"]
 script = ExtResource("2")
-from_hour = 16.0
-activity = &"talk"
-place_id = &"plc_talk_1a"
+from_hour = 18.25
+activity = &"rest"
+place_id = &"plc_home_house_3"
 leaves = true
 
 [sub_resource type="Resource" id="e7"]
 script = ExtResource("2")
-from_hour = 18.0
-activity = &"drink"
-place_id = &"plc_inn_common"
-leaves = true
-
-[sub_resource type="Resource" id="e8"]
-script = ExtResource("2")
-from_hour = 22.0
-activity = &"rest"
-place_id = &"plc_home_square_row_1"
-leaves = true
-
-[sub_resource type="Resource" id="e9"]
-script = ExtResource("2")
-from_hour = 23.5
+from_hour = 22.34
 activity = &"sleep"
-place_id = &"plc_home_square_row_1"
+place_id = &"plc_home_house_3"
 
 [resource]
 script = ExtResource("1")
 id = &"sch_amb_11"
-entries = Array[ExtResource("3")]([SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9")])
+entries = Array[ExtResource("3")]([SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7")])

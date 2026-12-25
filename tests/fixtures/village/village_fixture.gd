@@ -59,7 +59,31 @@ static func places() -> Dictionary[StringName, PlaceDef]:
 		p.door_id = StringName("door_fixture_%s" % String(id).trim_prefix("plc_home_"))
 		p.room_for = HOME_ROOM
 		out[id] = p
+	_add_the_rest(out)
 	return out
+
+
+## Every other exported place a schedule may name (the 66 souls' work spots), stood in round the well: the houses all face it, so
+## a straight stand-in way from a house passes by its door. A place out of the village stays where it really is, without a door.
+static func _add_the_rest(out: Dictionary[StringName, PlaceDef]) -> void:
+	var round_well: int = 0
+	for res: Resource in Content.all_of(PlaceDef):
+		var real: PlaceDef = res as PlaceDef
+		if not String(real.id).begins_with("plc_") or out.has(real.id):
+			continue
+		var p: PlaceDef = PlaceDef.new()
+		p.id = real.id
+		p.facing = real.facing
+		p.indoors = real.indoors
+		p.room_for = real.room_for
+		if real.indoors:
+			p.position = Vector3(real.position.x, 0.0, real.position.z)
+		else:
+			var a: float = float(round_well) * 2.4                  # a sunflower's spread: no two near each other
+			p.position = Vector3(sin(a), 0.0, cos(a)) * (3.0 + 1.0 * sqrt(float(round_well)))
+			round_well += 1
+		p.outside = p.position
+		out[p.id] = p
 
 
 ## The village is wider than the combat arena and has no navigation mesh there, so people walk straight: the arena's walls, ramps
@@ -75,7 +99,7 @@ static func doors(parent: Node3D, list: Dictionary[StringName, PlaceDef]) -> Dic
 	var packed: PackedScene = load(DOOR_SCENE) as PackedScene
 	for id: StringName in list:
 		var p: PlaceDef = list[id]
-		if not p.indoors:
+		if not p.indoors or p.door_id == &"":
 			continue
 		var inward: Vector3 = (p.position - p.outside).normalized()
 		var side: Vector3 = Vector3(-inward.z, 0.0, inward.x)

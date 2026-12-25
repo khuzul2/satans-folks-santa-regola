@@ -98,7 +98,7 @@ func _wrong() -> Array[String]:
 		var slot: PlaceSlot = _director.slot_of(id)
 		var indoors: bool = slot.from_place == slot.to_place and _places[slot.to_place].indoors
 		if _director.body_of(id) == null:
-			if not indoors:
+			if not indoors and _flat(_director.rule_position(id), _eye.global_position) < VillageDirector.BODY_M:      # beyond: none
 				out.append("%s no body %s>%s %.2f" % [id, slot.from_place, slot.to_place, slot.progress])
 		elif _gap(id) > NEAR_M:
 			out.append("%s %.1f m off, %s>%s %.2f door %s" % [id, _gap(id), slot.from_place, slot.to_place, slot.progress, _director.at_door(id)])
@@ -107,6 +107,10 @@ func _wrong() -> Array[String]:
 
 func test_a_whole_day_everybody_where_the_rule_says() -> void:
 	_make_village(5.0)
+	var far: Camera3D = Camera3D.new()                 # looks on from far off: with 66, some would else wait unseen for their body
+	_eye.add_child(far)
+	far.position = Vector3(0.0, 0.0, 400.0)
+	far.make_current()
 	await _settle()
 	Engine.time_scale = FAST
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -161,7 +165,7 @@ func _own_doors(id: StringName) -> Array[StringName]:
 	var out: Array[StringName] = []
 	var slot: PlaceSlot = _director.slot_of(id)
 	for place_id: StringName in [slot.from_place, slot.to_place]:
-		if _places[place_id].indoors:
+		if _places[place_id].indoors and _places[place_id].door_id != &"":
 			out.append(_places[place_id].door_id)
 	return out
 
@@ -181,12 +185,13 @@ func _watch_doors(seconds: float) -> Dictionary:
 				if had.get(id, false):
 					var slot: PlaceSlot = _director.slot_of(id)
 					var place: PlaceDef = _places[slot.to_place]
-					if place.indoors:
+					if place.door_id != &"" and place.indoors:    # (out of the village there is no door)
 						var door: Door = _doors[place.door_id]
 						gone_behind += 1
 						var others: bool = false
 						for o: StringName in _director.people():
-							others = others or (o != id and _director.at_door(o) and _director.slot_of(o).to_place == place.id)
+							var os: PlaceSlot = _director.slot_of(o)          # a household shares its door: in or out
+							others = others or (o != id and _director.at_door(o) and (os.to_place == place.id or os.from_place == place.id))
 						if not others and (door.is_open() or not door.is_settled()):
 							bad.append("%s gone with %s open at %.2f" % [id, place.door_id, Clock.now_hours()])
 				had[id] = false
@@ -219,7 +224,8 @@ func test_at_vespers_they_go_in_and_in_the_morning_out_by_their_doors() -> void:
 	assert_true(behind >= 10, "went in: %d" % behind)
 	for id: StringName in _director.people():
 		var slot: PlaceSlot = _director.slot_of(id)
-		if slot.from_place == slot.to_place and _places[slot.to_place].indoors and not _director.at_door(id):
+		if slot.from_place == slot.to_place and _places[slot.to_place].indoors and _places[slot.to_place].door_id != &"" \
+				and not _director.at_door(id):
 			assert_true(_director.is_indoors(id), "%s is in (%s)" % [id, slot.to_place])
 			var others: bool = false
 			for o: StringName in _director.people():
@@ -312,10 +318,12 @@ func test_a_set_clock_moves_nobody_in_view() -> void:
 	await _frames(20)
 	for id: StringName in before:
 		var body: CombatActor = _director.body_of(id)
-		if body != null and _flat(before[id], _eye.global_position) > VillageDirector.NEVER_UNSEEN_M:
+		var off_m: float = _flat(before[id], _eye.global_position)
+		if body != null and off_m > VillageDirector.NEVER_UNSEEN_M and off_m < VillageDirector.FOG_M:
 			assert_true(_flat(body.global_position, before[id]) < 1.5, "%s walks, it does not jump" % id)
 	var camera: Camera3D = Camera3D.new()                 # looking at the sky: now nothing is seen
 	_eye.add_child(camera)
+	camera.position = Vector3(0.0, 0.0, 400.0)           # ...from far off: those next to the eye would have to walk
 	camera.rotation.x = PI * 0.5
 	camera.make_current()
 	Clock.set_hour(19.0)
@@ -344,7 +352,7 @@ func test_the_mourners_of_a_burial_are_not_also_about_the_village() -> void:
 		if villager:
 			about += 1 if _director.body_of(id) != null else 0
 			away += 1 if _director.is_indoors(id) else 0
-	assert_true(about <= 14 - burial.mourners.size(), "%d about, %d mourn" % [about, burial.mourners.size()])
+	assert_true(about <= 47 - burial.mourners.size(), "%d about, %d mourn" % [about, burial.mourners.size()])
 	assert_true(away >= burial.mourners.size(), "%d away" % away)
 	BurialRules.forced = -1
 
@@ -355,7 +363,8 @@ func test_a_shut_door_on_the_way_is_opened_and_shut_behind() -> void:
 	var walker: StringName = &""
 	for id: StringName in _director.people():
 		var slot: PlaceSlot = _director.slot_of(id)
-		if slot.from_place != slot.to_place and _director.body_of(id) != null and slot.progress < 0.4 and _director.body_of(id).velocity.length() > 0.8:
+		if slot.from_place != slot.to_place and _director.body_of(id) != null and slot.progress < 0.4 and _director.body_of(id).velocity.length() > 0.8 \
+				and _flat(_director.body_of(id).global_position, _places[slot.to_place].outside) > 12.0:   # (the door goes 3 m ahead)
 			walker = id
 			break
 	assert_ne(walker, &"")
