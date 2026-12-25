@@ -191,7 +191,10 @@
     },
     "tunic": {
       "skirt_cols": 28,
-      "skirt_rings": 4
+      "skirt_rings": 4,
+      "stride_pull": 2.4,
+      "stride_width_m": 0.09,
+      "stride_heel_m": 0.18
     },
     "add": [
       {

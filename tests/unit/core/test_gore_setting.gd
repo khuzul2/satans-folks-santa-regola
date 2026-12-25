@@ -1,12 +1,11 @@
 extends TestCase
-## The gore choices, Reduced, Normal, High and Extreme (game-design.md 12): the settings file, the pause menu and
+## The gore levels, Normal, High and Extreme (game-design.md 12): the settings file, the pause menu and
 ## DismemberGuard.
 ## It comes with the exact cuts (ExactCuts.enabled), so these run with the switch on.
 ## Files go to their own path and the menu is never closed, so user://settings.cfg is not written.
 
-const TMP: String = "user://test_reduced_gore.cfg"
+const TMP: String = "user://test_gore.cfg"
 
-var _was_setting: bool = false
 var _was_gore: bool = false
 var _was_enabled: bool = false
 var _was_level: int = 0
@@ -14,18 +13,16 @@ var _was_guard_level: DismemberGuard.Gore = DismemberGuard.Gore.NORMAL
 
 
 func before_each() -> void:
-	_was_setting = Settings.reduced_gore
 	_was_gore = DismemberGuard.reduced_gore
 	_was_enabled = ExactCuts.enabled
 	_was_level = Settings.gore_level
 	_was_guard_level = DismemberGuard.gore_level
 	ExactCuts.enabled = true
-	Settings.reduced_gore = false
+	DismemberGuard.reduced_gore = false
 	Settings.gore_level = 0
 
 
 func after_each() -> void:
-	Settings.reduced_gore = _was_setting
 	DismemberGuard.reduced_gore = _was_gore
 	Settings.gore_level = _was_level
 	DismemberGuard.gore_level = _was_guard_level
@@ -63,21 +60,11 @@ func _menu() -> PauseMenu:
 	return menu
 
 
-func test_it_is_off_for_a_new_player() -> void:
+func test_a_new_player_has_normal() -> void:
 	var s: Node = _fresh()
-	var on: bool = s.get("reduced_gore")
-	assert_false(on)
+	assert_eq(s.get("gore_level"), 0)
+	assert_false("reduced_gore" in s, "there is nothing below Normal")
 	s.free()
-
-
-func test_it_saves_and_loads_and_sets_the_guard() -> void:
-	Settings.reduced_gore = true
-	assert_true(Settings.save_settings(TMP))
-	Settings.reduced_gore = false
-	assert_false(DismemberGuard.reduced_gore)
-	assert_true(Settings.load_settings(TMP))
-	assert_true(Settings.reduced_gore)
-	assert_true(DismemberGuard.reduced_gore, "loading applies it")
 
 
 func test_a_tool_run_does_not_take_the_players_choice() -> void:
@@ -86,14 +73,14 @@ func test_a_tool_run_does_not_take_the_players_choice() -> void:
 	assert_true(Settings.takes_gore_from(TMP), "a file given by path")
 
 
-func test_an_old_file_without_the_key_loads_as_off() -> void:
+func test_an_old_file_without_the_key_loads_as_normal() -> void:
 	var cfg: ConfigFile = ConfigFile.new()
 	cfg.set_value("access", "head_bob", Settings.head_bob)
 	cfg.save(TMP)
-	Settings.reduced_gore = true
+	Settings.gore_level = 2
 	assert_true(Settings.load_settings(TMP))
-	assert_false(Settings.reduced_gore)
-	assert_false(DismemberGuard.reduced_gore)
+	assert_eq(Settings.gore_level, 0)
+	assert_eq(int(DismemberGuard.gore_level), 0)
 
 
 func test_the_menu_row_applies_at_once_with_the_menu_open() -> void:
@@ -102,18 +89,16 @@ func test_the_menu_row_applies_at_once_with_the_menu_open() -> void:
 	assert_not_null(b)
 	assert_eq(b, menu.gore_button)
 	assert_eq(b.text, _row(&"UI_GORE_NORMAL"))
-	var round: Array = [[&"UI_GORE_HIGH", false, DismemberGuard.Gore.HIGH], [&"UI_GORE_EXTREME", false, DismemberGuard.Gore.EXTREME],
-			[&"UI_GORE_REDUCED", true, DismemberGuard.Gore.NORMAL], [&"UI_GORE_NORMAL", false, DismemberGuard.Gore.NORMAL]]
+	var round: Array = [[&"UI_GORE_HIGH", DismemberGuard.Gore.HIGH], [&"UI_GORE_EXTREME", DismemberGuard.Gore.EXTREME],
+			[&"UI_GORE_NORMAL", DismemberGuard.Gore.NORMAL]]
 	for want: Array in round:
 		b.pressed.emit()
 		var key: StringName = want[0]
-		var reduced: bool = want[1]
-		var level: int = want[2]
+		var level: int = want[1]
 		assert_true(_tree().paused, "the menu is still open")
 		assert_eq(b.text, _row(key))
-		assert_eq(Settings.reduced_gore, reduced, "%s" % key)
 		assert_eq(Settings.gore_level, level, "%s" % key)
-		assert_eq(DismemberGuard.reduced_gore, reduced, "%s" % key)
+		assert_false(DismemberGuard.reduced_gore, "%s" % key)
 		assert_eq(int(DismemberGuard.gore_level), level, "%s" % key)
 	assert_eq(b.focus_mode, Control.FOCUS_ALL)
 	assert_ne(b.focus_neighbor_bottom, NodePath(), "in the focus chain")
@@ -154,14 +139,19 @@ func test_a_tool_run_stays_on_normal_whatever_the_players_file_says() -> void:
 	s.free()
 
 
-func test_a_file_with_reduced_gore_shows_reduced() -> void:
+func test_a_file_with_reduced_gore_becomes_normal() -> void:
 	var cfg: ConfigFile = ConfigFile.new()
 	cfg.set_value("access", "reduced_gore", true)
 	cfg.save(TMP)
 	assert_true(Settings.load_settings(TMP))
+	assert_false(DismemberGuard.reduced_gore)
 	var menu: PauseMenu = _menu()
-	assert_eq(menu.gore_button.text, _row(&"UI_GORE_REDUCED"))
+	assert_eq(menu.gore_button.text, _row(&"UI_GORE_NORMAL"))
 	menu.free()
+	assert_true(Settings.save_settings(TMP))
+	cfg = ConfigFile.new()
+	cfg.load(TMP)
+	assert_false(cfg.has_section_key("access", "reduced_gore"), "the next save drops it")
 
 
 func test_focus_reaches_every_row_of_the_gameplay_page() -> void:
