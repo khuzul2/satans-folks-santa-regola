@@ -25,6 +25,8 @@ var base_color: Color = Color.WHITE
 var _time: float = 0.0
 var _phase: float = 0.0
 var _far_m: float = 0.0
+var _shadow_hz: float = 0.0
+var _slot: int = -1
 var _home: Vector3 = Vector3.ZERO
 var _put: Vector3 = Vector3.INF
 
@@ -32,7 +34,9 @@ var _put: Vector3 = Vector3.INF
 func _ready() -> void:
 	_phase = float(absi(hash(String(name) + str(get_path()))) % 6283) / 10.0
 	base_color = light_color
-	_far_m = (load(LivingFlameTuning.PATH) as LivingFlameTuning).flame_far_m
+	var flames: LivingFlameTuning = load(LivingFlameTuning.PATH) as LivingFlameTuning
+	_far_m = flames.flame_far_m
+	_shadow_hz = flames.shadow_move_hz
 	motion = 1.0 - flicker_depth * 0.5      # a torch burns at this share on average
 	light_energy = base_energy * motion if lit else 0.0
 
@@ -63,9 +67,12 @@ func _process(delta: float) -> void:
 	FlameMotion.sample(_time, _phase, FlameMotion.Kind.TORCH if flicker_depth > 0.0 else FlameMotion.Kind.LANTERN, drawn)
 	motion = flicker_of(drawn, flicker_depth)
 	var to: Vector3 = _home + drawn.offset
-	if not position.is_equal_approx(to):
-		position = to
-	_put = to
+	var slot: int = FlameMotion.move_slot(self, _time, _phase, _shadow_hz)
+	if slot < 0 or slot != _slot:
+		if not position.is_equal_approx(to):
+			position = to
+		_put = to
+	_slot = slot
 	light_energy = base_energy * share * motion
 	light_color = own_color()
 
@@ -75,6 +82,7 @@ func _stand() -> void:
 	if not position.is_equal_approx(_home):
 		position = _home
 	_put = _home
+	_slot = -1
 	FlameMotion.rest(drawn)
 
 

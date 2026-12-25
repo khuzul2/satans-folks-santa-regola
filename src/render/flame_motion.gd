@@ -52,6 +52,20 @@ static func home_of(light: Node3D) -> Vector3:
 	return parent.global_transform * local if parent != null else local
 
 
+## Frame order (process_priority). NightLights (0) writes a lamp's share of the evening; a flame's writer must come after it,
+## or the frame it writes in shows the lamp without its flame. The hearth (InnDressing) hands its factor to RoomFlames.
+const ORDER_FIRE: int = 1
+const ORDER_FLAMES: int = 2
+
+
+## The time slot in which a shadow lamp's place was last due, when its moves are held to `hz` (a moving lamp's shadow is
+## drawn anew). -1: write every frame (no limit, or no shadow). The seed staggers the lamps over the frames.
+static func move_slot(light: Light3D, t: float, seed_value: float, hz: float) -> int:
+	if hz <= 0.0 or not light.shadow_enabled:
+		return -1
+	return floori(t * hz + fposmod(seed_value, 1.0))
+
+
 ## True when the current camera is farther than `far_m` from `node`: its flame may rest. No camera: nothing is far.
 static func unseen(node: Node3D, far_m: float) -> bool:
 	if not node.is_inside_tree():

@@ -231,6 +231,111 @@ func test_the_flame_does_not_touch_the_burn_time() -> void:
 	dropped.free()
 
 
+## NightLights writes a lamp's share of the evening four times a second on the ramp. With both nodes in the tree as in the
+## slice (the flames before the places), every frame still shows the lamp with its flame on it: no blink at dusk.
+func test_no_blink_while_night_lights_ramp() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var flames: LivingFlames = LivingFlames.new()
+	tree.root.add_child(flames)
+	var camera: Camera3D = Camera3D.new()
+	tree.root.add_child(camera)
+	camera.make_current()
+	var place: Node3D = Node3D.new()
+	var lamp: OmniLight3D = OmniLight3D.new()
+	lamp.name = "street_lamp_4"
+	lamp.light_energy = 4.0
+	lamp.position = Vector3(0.0, 2.0, -3.0)
+	place.add_child(lamp)
+	var night: NightLights = NightLights.new()
+	night.lights = [lamp] as Array[Light3D]
+	night.hour_override = 18.5
+	place.add_child(night)
+	tree.root.add_child(place)
+	flames._adopt(lamp)
+	var rule: float = (load(RoomFlameTuning.PATH) as RoomFlameTuning).rule_energy
+	await tree.process_frame
+	var writes: int = 0
+	var level: float = night.level
+	for i: int in range(60):
+		night.hour_override = 18.5 + float(i) * 0.05
+		if i % 2 == 0:
+			night._left = 0.0      # as its quarter second: some frames it writes, some it does not
+		await tree.process_frame      # one frame: every _process in the engine's own order, the write frame included
+		if not is_equal_approx(night.level, level):
+			writes += 1
+			level = night.level
+		var seed_value: float = LivingFlames._lamp_seed(lamp, LivingFlames.label_of(lamp))
+		var s: FlameMotion.Sample = FlameMotion.sample(flames._time_s, seed_value, FlameMotion.Kind.LANTERN)
+		var want: float = FlameMotion.lamp_energy(4.0 * night.level, s.energy, rule)
+		assert_almost(lamp.light_energy, want, 0.001, "frame %d at level %f" % [i, night.level])
+	assert_true(writes > 4, "the ramp was run: %d writes" % writes)
+	for writer: Node in [RoomFlames.new(), LivingFlames.new()]:
+		assert_true(writer.process_priority > night.process_priority, "a flame writes after the clock")
+		writer.free()
+	for node: Node in [flames, place, camera]:
+		tree.root.remove_child(node)
+		node.free()
+
+
+## A shadow lamp's moves can be held to a rate (off by default); its energy still changes every frame.
+func test_a_shadow_lamp_can_move_less_often() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	assert_eq(_tuning().shadow_move_hz, 0.0, "off by default")
+	var flames: LivingFlames = LivingFlames.new()
+	flames.tuning = _tuning().duplicate() as LivingFlameTuning
+	tree.root.add_child(flames)
+	var camera: Camera3D = Camera3D.new()
+	tree.root.add_child(camera)
+	camera.make_current()
+	var lamp: OmniLight3D = OmniLight3D.new()
+	lamp.name = "street_lamp_5"
+	lamp.light_energy = 5.0
+	lamp.position = Vector3(0.0, 2.0, -3.0)
+	lamp.shadow_enabled = true
+	tree.root.add_child(lamp)
+	flames._adopt(lamp)
+	for hz: float in [0.0, 10.0]:
+		flames.tuning.shadow_move_hz = hz
+		var moves: int = 0
+		var changes: int = 0
+		for i: int in range(60):
+			var at: Vector3 = lamp.position
+			var was: float = lamp.light_energy
+			flames.update(20.0 + float(i) / 60.0)
+			moves += int(not lamp.position.is_equal_approx(at))
+			changes += int(not is_equal_approx(lamp.light_energy, was))
+		assert_true(changes > 50, "energy every frame at %f Hz: %d" % [hz, changes])
+		assert_true(moves > 30 if hz == 0.0 else moves <= 11, "%d moves at %f Hz" % [moves, hz])
+	for node: Node in [flames, lamp, camera]:
+		tree.root.remove_child(node)
+		node.free()
+
+
+## The rules that ask whether a spot is lit use the lamp's resting place, not where its flame has it this frame.
+func test_the_lit_queries_use_the_resting_place() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var arena: Node3D = Node3D.new()
+	tree.root.add_child(arena)
+	var lamp: OmniLight3D = OmniLight3D.new()
+	lamp.omni_range = 4.0
+	lamp.light_energy = 2.0
+	lamp.add_to_group(GroupNames.LAMP)
+	arena.add_child(lamp)
+	lamp.set_meta(FlameMotion.HOME, Vector3.ZERO)
+	lamp.position = Vector3(0.05, 0.0, 0.0)      # the flame has it a little nearer
+	var margin: float = 1.0
+	assert_false(AmbushLight.lamp_lit(tree, Vector3(4.0 + margin + 0.02, 0.0, 0.0), margin), "ambush: outside")
+	assert_true(AmbushLight.lamp_lit(tree, Vector3(4.0 + margin - 0.02, 0.0, 0.0), margin), "ambush: inside")
+	var director: WaveDirector = WaveDirector.new()
+	director.arena = arena
+	var edge: float = 4.0 + WaveDirector.LAMP_MARGIN_M
+	assert_false(director._lit(Vector3(edge + 0.02, 0.0, 0.0)), "wave: outside")
+	assert_true(director._lit(Vector3(edge - 0.02, 0.0, 0.0)), "wave: inside")
+	director.free()
+	tree.root.remove_child(arena)
+	arena.free()
+
+
 ## The altar's modelled flames are not in the baked church (bake_buildings): only the moving cards burn there.
 func test_no_static_flame_under_the_altar_candles() -> void:
 	var t: LivingFlameTuning = _tuning()

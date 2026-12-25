@@ -271,8 +271,36 @@ func test_the_baked_indoor_tables_are_the_indoor_grade() -> void:
 
 
 func test_every_building_you_can_enter_has_its_volume() -> void:
-	for path: String in ["res://scenes/world/poi/poi_inn.tscn", "res://scenes/world/buildings/poi_church.tscn",
-			"res://scenes/world/buildings/poi_smith.tscn", "res://scenes/world/buildings/poi_house_5.tscn"]:
+	# every place of the content that is built and has walls to go in: what is none of these kinds is open ground
+	var open_air: PackedStringArray = ["square", "gate", "crossroads", "arrival", "vegetation", "dressing"]
+	var root: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PlaceLoader.POIS_PATH))
+	var checked: int = 0
+	for entry: Variant in JsonUtil.get_array(root, "pois"):
+		var poi: Dictionary = entry
+		var id: String = JsonUtil.get_string(poi, "id")
+		var path: String = PlaceLoader.POI_SCENE_DIR + id + ".tscn"
+		if open_air.has(JsonUtil.get_string(poi, "type")) or not ResourceLoader.exists(path):
+			continue
 		var place: Node = (load(path) as PackedScene).instantiate()
 		assert_true(place.find_children("*", "InsideVolume", true, false).size() > 0, path)
 		place.free()
+		checked += 1
+	assert_true(checked >= 20, "places checked: %d" % checked)
+
+
+## Indoor blends stay only round the hour's step, and a step back and forth keeps them.
+func test_only_the_blends_in_use_are_kept() -> void:
+	var t: MoodTuning = (load(MoodTuning.PATH) as MoodTuning)
+	MoodGrade.finish_jobs()      # none left over from another test may land in between
+	var made: Dictionary = MoodGrade._indoor.get_or_add(t.get_instance_id(), {})
+	var noon: int = MoodGrade.step_of(12.0, t)
+	var late: int = MoodGrade.step_of(23.0, t)
+	var near_one: ImageTexture3D = MoodGrade.texture_for(12.0, t, 1.0)
+	MoodGrade.texture_for(23.0, t, 1.0)
+	MoodGrade.warm(12.0, t)
+	assert_false(made.has(late * 100 + MoodGrade.INSIDE_STEPS), "a far step is let go")
+	assert_true(MoodGrade.texture_for(12.0, t, 1.0) == near_one, "the hour's own stays")
+	assert_true(late - noon > MoodGrade.INSIDE_KEEP, "the two hours are far apart")
+	for key: int in made:
+		assert_true(absi(key / 100 - noon) <= MoodGrade.INSIDE_KEEP, "key %d" % key)
+	MoodGrade.finish_jobs()
