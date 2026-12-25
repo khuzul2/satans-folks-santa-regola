@@ -5,7 +5,8 @@ extends Node3D
 ## with dust hangs in it. No probe, no global light in real time and no shadow map. All of it follows the sky (hour and
 ## weather) and is gone when the night's one flame takes over (MOOD-3), over the hours RoomFlameTuning gives. By night
 ## nothing differs from a room without a window. tools/world/build_inn.gd makes the children and the room's shell mesh.
-## Of several windows only the one of the room the eye is in is lit (P3-105), with a soft change.
+## The rented room's window is lit all day; the others only while the eye is upstairs or at the stair (P3-105), coming
+## and going softly, so that their spots cost nothing elsewhere.
 
 const SHAFT_SHADER: String = "res://shaders/window_shaft.gdshader"
 const WORLD_SHADER: String = "res://shaders/master_world.gdshader"
@@ -14,7 +15,6 @@ const JUMP_M: float = 1.5       # an eye that moved this far in one frame was pu
 @export var room: DayWindowRoom
 
 var lit: float = 0.0            # 0..1: how much of its light the window gives, by where the eye stands
-var _wanted: float = 0.0
 var _last_eye: Vector3 = Vector3(INF, INF, INF)
 var tuning: DayWindowTuning
 var _flame_tuning: RoomFlameTuning
@@ -39,8 +39,7 @@ func _ready() -> void:
 	_curve = load(NightLights.CURVE_PATH) as NightLightsCurve
 	if room == null:     # a scene built before the rooms were data holds the rented room's window only
 		room = load(DayWindowRoom.PATHS[0]) as DayWindowRoom
-	lit = 1.0 if room.lit_at_first else 0.0
-	_wanted = lit
+	lit = 1.0 if room.always_lit else 0.0
 	_patch = get_node("Patch") as SpotLight3D
 	_shaft = get_node("Shaft") as MeshInstance3D
 	_dust = get_node("Dust") as GPUParticles3D
@@ -122,20 +121,12 @@ func _process(delta: float) -> void:
 	update(controller.hour(), sky_of(controller.last), controller.weather_mix(tuning.weather_share))
 
 
-## The window follows the eye at `eye` (from the inn's origin): lit in its own room's zones, out in another room's,
-## as it was anywhere else.
+## The window follows the eye at `eye` (from the inn's origin).
 func stand(eye: Vector3, delta: float) -> void:
-	if room.stands_in(eye):
-		_wanted = 1.0
-	else:
-		for other: Node in get_parent().get_children():
-			var window: DayWindow = other as DayWindow
-			if window != null and window != self and window.room.stands_in(eye):
-				_wanted = 0.0
-				break
+	var wanted: float = 1.0 if room.always_lit or room.stands_in(eye) else 0.0
 	var jumped: bool = eye.distance_to(_last_eye) > JUMP_M
 	_last_eye = eye
-	lit = _wanted if jumped else move_toward(lit, _wanted, delta / maxf(tuning.switch_s, 0.001))
+	lit = wanted if jumped else move_toward(lit, wanted, delta / maxf(tuning.switch_s, 0.001))
 
 
 ## People standing in the room take the window's light too; those who have left it give the layer back. Only who came
@@ -176,10 +167,12 @@ func update(hour: float, sky: float, weather: float = 1.0) -> void:
 	if not is_equal_approx(share, _share):
 		_share = share
 		var door: Vector4 = _doorway()
+		var beyond: float = lerpf(1.0, kept, day * room.doorway_dim)
 		for m: ShaderMaterial in _materials.values():
 			m.set_shader_parameter(&"ambient_share", share)
 			if room.doorway_reach_m > 0.0:
 				m.set_shader_parameter(&"ambient_door", door)
+				m.set_shader_parameter(&"ambient_door_share", beyond)
 	_patch.light_energy = tuning.light_energy * room.light_scale * bright * day * lit
 	_patch.visible = _patch.light_energy > 0.01
 	# whatever the weather: the way out has to be found

@@ -23,5 +23,5 @@ const PATH: String = "res://content/light/day_window.tres"
 @export var door_fill_angle_deg: float = 30.0
 @export var shaft_alpha: float = 0.025
 @export var dust_alpha: float = 0.13
-@export var switch_s: float = 0.8             # the soft change from one room's window to another's, by where the eye is
+@export var switch_s: float = 0.8             # how softly a window comes and goes with the eye going up or down the stair
 @export var scan_s: float = 0.4               # how often the people in the room are looked for

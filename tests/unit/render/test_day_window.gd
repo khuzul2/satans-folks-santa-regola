@@ -189,7 +189,7 @@ func test_the_rented_room_is_as_approved() -> void:
 	assert_eq(r.boards, PackedVector4Array([Vector4(1.0, 4.72, -0.24, 180.0), Vector4(3.0, 4.72, -0.24, 180.0)]))
 	assert_eq(r.other_lamps, PackedStringArray(["Loft", "Corridor", "StairTop", "StairFoot", "TableA", "TableB"]))
 	assert_almost(r.doorway_reach_m, 0.0, 0.0, "its ambient light is as it was")
-	assert_true(r.door_fill and r.lit_at_first)
+	assert_true(r.door_fill and r.always_lit, "lit wherever the eye is, as on main")
 	assert_eq(r.door_fill_from, Vector3(1.56, 4.6, -4.6))
 	assert_eq(r.door_fill_at, Vector3(1.56, 3.9, -6.0))
 	var t: DayWindowTuning = load(DayWindowTuning.PATH) as DayWindowTuning
@@ -229,35 +229,59 @@ func test_the_loft_is_lit_by_day_and_not_by_night() -> void:
 	_done(place)
 
 
-func test_one_window_at_a_time_and_softly() -> void:
+func test_the_rented_room_is_always_lit_and_the_loft_from_the_stair_up() -> void:
 	var place: Node3D = _made()
 	var rented: DayWindow = place.get_node("DayWindow") as DayWindow
 	var loft: DayWindow = _loft(place)
-	assert_almost(rented.lit, 1.0, 0.0, "as before until the eye is somewhere")
-	assert_almost(loft.lit, 0.0, 0.0)
-	var in_loft: Vector3 = Vector3(-1.0, 4.6, -5.5)
-	var in_corridor: Vector3 = Vector3(-1.0, 4.6, -6.5)
-	var in_room: Vector3 = Vector3(2.0, 4.6, -2.0)
-	for window: DayWindow in [rented, loft]:
-		window.stand(in_corridor, 0.0)
-	assert_almost(loft.lit, 1.0, 0.0, "put there: at once; the loft is seen from the corridor")
-	assert_almost(rented.lit, 0.0, 0.0)
-	for window: DayWindow in [rented, loft]:
-		window.stand(in_loft, 0.0)
-	for window: DayWindow in [rented, loft]:
-		window.stand(Vector3(0.3, 4.6, -5.5), 0.2)     # a step (under the jump) into the rented room's box
-	assert_true(rented.lit > 0.0 and rented.lit < 1.0 and loft.lit > 0.0 and loft.lit < 1.0, "a soft change")
-	for window: DayWindow in [rented, loft]:
-		window.stand(in_room, 0.0)
-		window.stand(Vector3(0.0, 1.6, -3.0), 0.0)
-	assert_almost(rented.lit, 1.0, 0.0, "kept when the eye is in neither")
-	assert_almost(loft.lit, 0.0, 0.0)
+	var both: Array[DayWindow] = [rented, loft]
+	assert_almost(rented.lit, 1.0, 0.0)
+	assert_almost(loft.lit, 0.0, 0.0, "off until the eye comes near")
+	for window: DayWindow in both:
+		window.stand(Vector3(0.0, 1.66, -3.0), 0.0)
+	assert_almost(loft.lit, 0.0, 0.0, "off in the taproom")
+	assert_almost(rented.lit, 1.0, 0.0)
+	for window: DayWindow in both:
+		window.stand(Vector3(-1.9, 1.66, -2.6), 0.0)
+		window.stand(Vector3(-3.0, 1.66, -2.6), 0.2)     # a step to the foot of the stair
+	assert_true(loft.lit > 0.0 and loft.lit < 1.0, "coming softly, before the stair shows it")
+	for window: DayWindow in both:
+		window.stand(Vector3(1.5, 4.6, -6.6), 0.0)     # in the corridor before the rented room's door
+		window.update(12.0, NOON_SKY)
+		assert_almost(window.lit, 1.0, 0.0, "upstairs")
+		assert_true((window.get_node("Patch") as SpotLight3D).visible, "%s: opened from the corridor, the room behind is lit" % window.name)
+	_done(place)
+
+
+## The new shader values change nothing anywhere else: their defaults are off, and only the rooms' own copies of the
+## materials carry them.
+func test_the_doorway_ramp_is_off_by_default_and_stays_in_its_rooms() -> void:
+	var code: String = (load("res://shaders/master_world.gdshader") as Shader).code
+	assert_true(code.contains("uniform float ambient_share : hint_range(0.0, 1.0) = 1.0;"))
+	assert_true(code.contains("uniform vec4 ambient_door = vec4(0.0);"))
+	assert_true(code.contains("uniform float ambient_door_share : hint_range(0.0, 1.0) = 1.0;"))
+	assert_true(code.contains("if (ambient_share < 1.0) {") and code.contains("if (ambient_door.w > 0.0) {"), "both guards")
+	var place: Node3D = _made()
+	var loft: DayWindow = _loft(place)
+	loft.update(12.0, NOON_SKY)
+	for part: String in ["Shell", "Fireplace", "Ceiling", "Room"]:
+		var mesh: MeshInstance3D = place.get_node(part) as MeshInstance3D
+		for surface: int in range(mesh.mesh.get_surface_count()):
+			var shared: ShaderMaterial = mesh.mesh.surface_get_material(surface) as ShaderMaterial
+			if shared == null:
+				continue
+			assert_null(shared.get_shader_parameter(&"ambient_door"), "%s: the shared material is untouched" % part)
+			assert_null(shared.get_shader_parameter(&"ambient_share"), part)
+			var own: ShaderMaterial = mesh.get_surface_override_material(surface) as ShaderMaterial
+			if part != "Room":
+				assert_null(own, "%s has no copy of its own" % part)
+			elif own != null:
+				assert_null(own.get_shader_parameter(&"ambient_door"), "the rented room has no ramp")
 	_done(place)
 
 
 func test_the_boards_show_from_inside_only_and_add_nothing_solid() -> void:
 	var place: Node3D = _made()
-	for path: String in ["DayWindow", "DayWindowLoft"]:
+	for path: String in ["DayWindow", "DayWindowLoft", "DayWindowCorridor"]:
 		var window: DayWindow = place.get_node(path) as DayWindow
 		var boards: int = 0
 		for n: Node in window.get_children():
@@ -267,7 +291,7 @@ func test_the_boards_show_from_inside_only_and_add_nothing_solid() -> void:
 			boards += 1
 			assert_true(board.transform.basis.z.z < -0.99, "%s %s faces into the room: unseen from the street" % [path, n.name])
 			assert_eq(board.layers, window.room.layer)
-		assert_eq(boards, 2, path)
+		assert_eq(boards, 0 if path == "DayWindowCorridor" else 2, path)
 		assert_eq(window.find_children("*", "CollisionObject3D", true, false).size(), 0, "walking and navigation as before")
 		assert_eq(window.find_children("*", "CollisionShape3D", true, false).size(), 0)
 	_done(place)
@@ -282,3 +306,37 @@ func test_the_shell_split_keeps_every_triangle_and_every_room_apart() -> void:
 	var loft: DayWindowRoom = rooms[1]
 	assert_false(loft.holds(Vector3(-5.0, 4.0, -5.0)), "the stairwell is not the loft's")
 	assert_true(loft.holds(Vector3(-5.0, 4.0, -2.0)) and loft.holds(Vector3(-2.0, 4.0, -5.0)))
+
+
+func test_the_corridor_is_softer_and_meets_its_neighbours() -> void:
+	var place: Node3D = _made()
+	var loft: DayWindow = _loft(place)
+	var corridor: DayWindow = place.get_node("DayWindowCorridor") as DayWindow
+	corridor.adopt()
+	var rented: DayWindow = place.get_node("DayWindow") as DayWindow
+	var all: Array[DayWindow] = [rented, loft, corridor]
+	for window: DayWindow in all:
+		window.stand(Vector3(-1.0, 4.6, -6.5), 0.0)
+		window.update(12.0, NOON_SKY)
+		assert_true((window.get_node("Patch") as SpotLight3D).visible, "upstairs all three windows: %s" % window.name)
+	var patch: SpotLight3D = corridor.get_node("Patch") as SpotLight3D
+	assert_eq(patch.light_cull_mask, RoomFlames.CORRIDOR_LAYER)
+	assert_true(patch.light_energy < (loft.get_node("Patch") as SpotLight3D).light_energy, "softer")
+	var walls: ShaderMaterial = (place.get_node("CorridorRoom") as MeshInstance3D).get_surface_override_material(0) as ShaderMaterial
+	var floor_of_loft: ShaderMaterial = (place.get_node("LoftRoom") as MeshInstance3D).get_surface_override_material(0) as ShaderMaterial
+	var here: float = walls.get_shader_parameter(&"ambient_share")
+	var beyond: float = floor_of_loft.get_shader_parameter(&"ambient_door_share")
+	var loft_share: float = floor_of_loft.get_shader_parameter(&"ambient_share")
+	assert_almost(beyond, here, 0.001, "the loft's doorway has the corridor's ambient light: no edge")
+	assert_true(here > loft_share, "the corridor keeps more of it")
+	var at_stair: float = walls.get_shader_parameter(&"ambient_door_share")
+	assert_almost(at_stair, 1.0, 0.0001, "whole where the stairwell, which has no window, begins")
+	for window: DayWindow in all:
+		window.stand(Vector3(0.0, 1.66, -3.0), 0.0)
+		window.update(12.0, NOON_SKY)
+	assert_false((corridor.get_node("Patch") as SpotLight3D).visible, "off in the taproom")
+	assert_true((rented.get_node("Patch") as SpotLight3D).visible, "the rented room as ever")
+	for window: DayWindow in all:
+		window.update(23.0, 0.06)
+		assert_false((window.get_node("Patch") as SpotLight3D).visible, "gone at night")
+	_done(place)

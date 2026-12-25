@@ -47,7 +47,8 @@ uniform float emission_energy : hint_range(0.0, 16.0) = 1.0;
 uniform float normal_scale : hint_range(0.0, 2.0) = 1.0;
 uniform float ao_strength : hint_range(0.0, 1.0) = 1.0;
 uniform float ambient_share : hint_range(0.0, 1.0) = 1.0;  // a room with one window keeps this share of the sky's ambient light (MOOD-12)
-uniform vec4 ambient_door = vec4(0.0);   // its open doorway (world x, y, z) and the reach over which the ambient light sinks from whole; w 0: none
+uniform vec4 ambient_door = vec4(0.0);   // its open doorway (world x, y, z) and the reach over which the ambient light goes from the share there to the room's; w 0: none
+uniform float ambient_door_share : hint_range(0.0, 1.0) = 1.0;  // the share at that doorway: what lies beyond has
 uniform vec3 uv_scale = vec3(1.0, 1.0, 1.0);
 uniform vec3 uv_offset = vec3(0.0);
 uniform float macro_variation : hint_range(0.0, 1.0) = 0.2; // slow brightness drift that hides tiling
@@ -1080,7 +1081,7 @@ void fragment() {
 	if (ambient_share < 1.0) {      // less ambient only: the lamps' light keeps the same occlusion as before
 		float share = ambient_share;
 		if (ambient_door.w > 0.0) {
-			share = mix(1.0, share, smoothstep(0.0, ambient_door.w, distance(v_world_pos.xz, ambient_door.xz)));
+			share = mix(ambient_door_share, share, smoothstep(0.0, ambient_door.w, distance(v_world_pos.xz, ambient_door.xz)));
 		}
 		AO_LIGHT_AFFECT = 0.6 * (1.0 - AO) / max(1.0 - AO * share, 0.0001);
 		AO *= share;

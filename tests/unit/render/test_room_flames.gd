@@ -186,6 +186,7 @@ func test_fireplace_and_ceiling_fills() -> void:
 		var rented: MeshInstance3D = shell.get_parent().get_node("Room") as MeshInstance3D
 		var split: int = InnDressing.triangles_of(shell.mesh) + InnDressing.triangles_of(stone.mesh) + InnDressing.triangles_of(top.mesh) + InnDressing.triangles_of(rented.mesh)
 		split += InnDressing.triangles_of((shell.get_parent().get_node("LoftRoom") as MeshInstance3D).mesh)     # P3-105
+		split += InnDressing.triangles_of((shell.get_parent().get_node("CorridorRoom") as MeshInstance3D).mesh)
 		assert_eq(_loose_vertices(rented.mesh), 0, "the room keeps only the vertices it draws")
 		assert_eq(rented.layers, RoomFlames.ROOM_LAYER)
 		assert_eq(hearth.light_cull_mask & RoomFlames.ROOM_LAYER, 0, "the hearth leaves the rented room out")
@@ -299,7 +300,7 @@ func test_the_rented_rooms_dressing_is_out_of_the_hearths_reach() -> void:
 		var inst: MultiMeshInstance3D = n as MultiMeshInstance3D
 		if inst.layers == RoomFlames.ROOM_LAYER:
 			apart += inst.multimesh.instance_count
-		elif inst.layers != RoomFlames.LOFT_LAYER:     # P3-105: the loft's dressing has its window's layer
+		elif inst.layers != RoomFlames.LOFT_LAYER and inst.layers != RoomFlames.CORRIDOR_LAYER:     # P3-105: rooms with a window
 			assert_eq(inst.layers, 1, "everything else as before")
 	assert_true(apart >= 20, "the mattress, the straw and the small things: %d" % apart)
 	field.free()

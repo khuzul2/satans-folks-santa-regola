@@ -4,15 +4,16 @@ extends Resource
 ## layer, its box, where the eye stands for it, its window, shaft, dust and boards. Positions are from the inn's origin.
 ## A further room is a further file in PATHS; tools/world/build_inn.gd splits the shell and builds its DayWindow from it.
 
-const PATHS: PackedStringArray = ["res://content/light/day_room_rented.tres", "res://content/light/day_room_loft.tres"]
+const PATHS: PackedStringArray = ["res://content/light/day_room_rented.tres", "res://content/light/day_room_loft.tres",
+		"res://content/light/day_room_corridor.tres"]
 
 @export var node_name: StringName = &"DayWindow"
 @export var part: StringName = &"Room"          # the shell mesh that holds the room's faces
 @export var layer: int = 0                      # one of RoomFlames' room layers
 @export var box: AABB                           # its faces, things and people
 @export var holes: Array[AABB] = []             # parts of the box that are not this room's
-@export var zones: Array[AABB] = []             # the window is lit while the eye is in one of these
-@export var lit_at_first: bool = false          # before the eye has been in any room's zone
+@export var zones: Array[AABB] = []             # where the eye stands for the window to be lit: upstairs, and the foot of the stair
+@export var always_lit: bool = false            # the approved rented room: lit by day wherever the eye is
 
 @export_group("Window")
 @export var light_from: Vector3                 # just outside the open window ...
@@ -26,10 +27,11 @@ const PATHS: PackedStringArray = ["res://content/light/day_room_rented.tres", "r
 @export var other_lamps: PackedStringArray = PackedStringArray()   # lamps of other places that skip the room by day
 
 @export_group("Door")
-## An open doorway: the room's ambient light is whole there and sinks over `doorway_reach_m` into the room, so that from
+## An open doorway: the room's ambient light there is that of what lies beyond, and sinks over `doorway_reach_m` into the room, so that from
 ## next door there is no edge at the threshold. 0: none.
 @export var doorway: Vector3
 @export var doorway_reach_m: float = 0.0
+@export var doorway_dim: float = 0.0            # `dim` of what lies beyond, so that both sides meet at the same ambient light
 @export var door_fill: bool = false             # a weak grey light on a closed door (DayWindowTuning.door_fill_*)
 @export var door_fill_from: Vector3
 @export var door_fill_at: Vector3

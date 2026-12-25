@@ -19,6 +19,7 @@ const CEILING_FILL: StringName = &"ceiling_fill"
 const FIREPLACE_LAYER: int = 1 << 9
 const CEILING_LAYER: int = 1 << 8
 const DOOR_LAYER: int = 1 << 7        # that room's door, seen from both sides: the corridor's lamps reach it, the hearth does not
+const CORRIDOR_LAYER: int = 1 << 14   # the inn's upstairs corridor, with windows of its own (P3-105)
 const LOFT_LAYER: int = 1 << 13       # the inn's loft, lit by day by its own window (P3-105); every lamp reaches it
 const ROOM_LAYER: int = 1 << 6        # the inn's rented room: its walls, floor and things. The hearth lamp leaves it
                                       # out (VIS-24); by day the window's light falls on it alone (MOOD-12)

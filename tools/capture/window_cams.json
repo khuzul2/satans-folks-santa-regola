@@ -3,6 +3,9 @@
   {"name": "loft_door", "poi": "poi_inn", "pos": [-0.9, 4.62, -5.7], "look": [-4.6, 3.6, -2.2], "fov": 80},
   {"name": "loft_window", "poi": "poi_inn", "pos": [-1.0, 4.62, -1.4], "look": [-5.9, 4.4, -3.2], "fov": 75},
   {"name": "loft_from_corridor", "poi": "poi_inn", "pos": [-2.4, 4.62, -7.4], "look": [-0.7, 3.7, -4.6], "fov": 75},
+  {"name": "corridor_west", "poi": "poi_inn", "pos": [3.5, 4.62, -7.0], "look": [-4.0, 3.9, -6.9], "fov": 75},
+  {"name": "corridor_east", "poi": "poi_inn", "pos": [-3.5, 4.62, -7.0], "look": [4.0, 4.2, -7.1], "fov": 75},
+  {"name": "corridor_doors", "poi": "poi_inn", "pos": [-2.8, 4.62, -7.6], "look": [0.8, 3.8, -5.8], "fov": 80},
   {"name": "rented", "poi": "poi_inn", "pos": [0.6, 4.6, -0.8], "look": [2.75, 3.4, -4.6], "fov": 80}
  ],
  "conditions": [
@@ -15,6 +18,9 @@
   ["loft_door", "noon"], ["loft_door", "storm"], ["loft_door", "dusk"], ["loft_door", "night"],
   ["loft_window", "noon"], ["loft_window", "storm"], ["loft_window", "dusk"], ["loft_window", "night"],
   ["loft_from_corridor", "noon"], ["loft_from_corridor", "storm"], ["loft_from_corridor", "dusk"], ["loft_from_corridor", "night"],
+  ["corridor_west", "noon"], ["corridor_west", "storm"], ["corridor_west", "dusk"], ["corridor_west", "night"],
+  ["corridor_east", "noon"], ["corridor_east", "storm"], ["corridor_east", "dusk"], ["corridor_east", "night"],
+  ["corridor_doors", "noon"], ["corridor_doors", "storm"], ["corridor_doors", "dusk"], ["corridor_doors", "night"],
   ["rented", "noon"]
  ]
 }
