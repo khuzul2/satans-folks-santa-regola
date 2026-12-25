@@ -156,11 +156,20 @@ static func sample(table: PackedInt32Array, size: int, c: Color) -> Color:
 
 
 static func texture_from_table(table: PackedInt32Array, size: int) -> ImageTexture3D:
+	return _texture_from_slices(_slices_of(table, size), size)
+
+
+## The table's slices along blue, ready to upload. Touches nothing shared: warm() runs it on a worker.
+static func _slices_of(table: PackedInt32Array, size: int) -> Array[Image]:
 	var bytes: PackedByteArray = table.to_byte_array()
 	var slices: Array[Image] = []
 	var slice_bytes: int = size * size * 4
 	for z: int in range(size):
 		slices.append(Image.create_from_data(size, size, false, Image.FORMAT_RGBA8, bytes.slice(z * slice_bytes, (z + 1) * slice_bytes)))
+	return slices
+
+
+static func _texture_from_slices(slices: Array[Image], size: int) -> ImageTexture3D:
 	var tex: ImageTexture3D = ImageTexture3D.new()
 	tex.create(Image.FORMAT_RGBA8, size, size, size, false, slices)
 	return tex
@@ -241,7 +250,9 @@ static func step_of(hour: float, t: MoodTuning) -> int:
 static func _baked(t: MoodTuning) -> MoodTables:
 	# the file is held even when it does not fit `t`: a stale bake must not be read again at every call
 	if _kept.is_empty() and ResourceLoader.exists(MoodTables.PATH):
-		_kept.append(load(MoodTables.PATH) as MoodTables)
+		var file: MoodTables = load(MoodTables.PATH) as MoodTables
+		file.unpack_inside()      # at loading, when the environment first asks, not at a door
+		_kept.append(file)
 	return MoodTables.matching(t)
 
 
@@ -280,8 +291,9 @@ static func table_at(k: int, t: MoodTuning, inside: bool) -> PackedInt32Array:
 	return blend_table(ends[0], ends[1], k * 256 / maxi(t.night_steps, 1))
 
 
-## Readies, off the main thread, the blends for the hour shown and its neighbours, so no door costs a frame. One
-## texture at most is made per call.
+## Readies, off the main thread, the indoor textures for the hour shown and its neighbours, so no door, dusk or dawn costs a
+## frame: a worker makes the blend or unpacks the fine table into its slices, the main thread only uploads. One texture at
+## most is made per call. Without a fitting bake the fine table is made here (texture_for's way).
 static func warm(hour: float, t: MoodTuning) -> void:
 	var made: Dictionary = _indoor.get_or_add(t.get_instance_id(), {})
 	var jobs: Dictionary = _jobs.get_or_add(t.get_instance_id(), {})
@@ -295,15 +307,27 @@ static func warm(hour: float, t: MoodTuning) -> void:
 		if WorkerThreadPool.is_task_completed(task):
 			WorkerThreadPool.wait_for_task_completion(task)
 			var holder: Array = job[1]
-			var blended: PackedInt32Array = holder[0]
-			made[key] = texture_from_table(blended, t.table_size)
 			jobs.erase(key)
+			if made.has(key):
+				return           # texture_for() could not wait and made it
+			if key % 100 == INSIDE_STEPS:
+				var slices: Array[Image] = holder[0]
+				made[key] = _texture_from_slices(slices, slices.size())
+			else:
+				var blended: PackedInt32Array = holder[0]
+				made[key] = texture_from_table(blended, t.table_size)
 			return
 	if not jobs.is_empty():
 		return
 	for k: int in [now, mini(now + 1, t.night_steps), maxi(now - 1, 0)]:
 		if not made.has(k * 100 + INSIDE_STEPS):
-			made[k * 100 + INSIDE_STEPS] = _full_texture(k, t)
+			var baked: MoodTables = _baked(t)
+			if baked == null or not baked.has_inside():
+				made[k * 100 + INSIDE_STEPS] = _full_texture(k, t)
+				return
+			var holder: Array = [null]
+			var task: int = WorkerThreadPool.add_task(func() -> void: holder[0] = _slices_of(baked.fine_inside_table(k), baked.fine_size))
+			jobs[k * 100 + INSIDE_STEPS] = [task, holder]
 			return
 		for j: int in range(1, INSIDE_STEPS):
 			var key: int = k * 100 + j
