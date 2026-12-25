@@ -16,6 +16,7 @@ const FOV_MIN: float = 60.0
 const FOV_MAX: float = 100.0
 const GORE_KEYS: Array[StringName] = [&"UI_GORE_NORMAL", &"UI_GORE_HIGH", &"UI_GORE_EXTREME"]
 const FILM_KEYS: Array[StringName] = [&"UI_OFF", &"UI_FILM_FINE", &"UI_FILM_STRONG", &"UI_FILM_CUSTOM"]
+const WINDOW_KEYS: Array[StringName] = [&"UI_WINDOW_WINDOWED", &"UI_WINDOW_BORDERLESS", &"UI_WINDOW_FULL"]
 const PERCENT_STEP: float = 5.0
 const SIZE_STEP: float = 0.1
 const FILM_NAME_WIDTH: float = 230.0
@@ -42,6 +43,7 @@ var yard_button: Button
 var valley_button: Button
 var fights_button: Button
 var film_button: Button
+var window_button: Button
 var panel: PanelContainer
 var dim: ColorRect
 var settings_scroll: ScrollContainer
@@ -130,6 +132,9 @@ func _ready() -> void:
 	settings_list.add_theme_constant_override(&"separation", 12)
 	settings_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	settings_scroll.add_child(settings_list)
+	window_button = _button(settings_list, &"UI_WINDOW_MODE", _on_window_mode)
+	window_button.text = _window_text()
+	get_viewport().size_changed.connect(_on_screen_resized)
 	_slider(settings_list, &"UI_FOV", FOV_MIN, FOV_MAX, 1.0, Settings.fov, _on_fov)
 	volume_slider = _slider(settings_list, &"UI_VOLUME", 0.0, 1.0, VOLUME_STEP, Settings.master_volume, _on_volume)
 	music_slider = _slider(settings_list, &"UI_VOLUME_MUSIC", 0.0, 1.0, VOLUME_STEP, Settings.music_volume, _on_music_volume)
@@ -262,6 +267,13 @@ func _fit_settings() -> void:
 	settings_scroll.custom_minimum_size.y = 0.0
 	var room: float = get_viewport().get_visible_rect().size.y - panel.get_combined_minimum_size().y - 2.0 * SCREEN_MARGIN
 	settings_scroll.custom_minimum_size.y = clampf(settings_list.get_combined_minimum_size().y, 0.0, maxf(room, 0.0))
+
+
+## The panel's container keeps the taller size of the larger screen until it is laid out again: Back would be off the screen.
+func _on_screen_resized() -> void:
+	if settings_page.visible:
+		_fit_settings()
+		(panel.get_parent() as Control).set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 ## Up and down walk the page in its order, also to rows scrolled out of view.
@@ -575,6 +587,17 @@ func _gore_text() -> String:
 	return "%s:  %s" % [tr(&"UI_GORE"), tr(GORE_KEYS[Settings.gore_level])]
 
 
+## Windowed, Windowed full screen, Full screen, round again.
+func _on_window_mode() -> void:
+	Settings.window_mode = (Settings.window_mode + 1) % WINDOW_KEYS.size()
+	apply_window_mode(get_window())
+	window_button.text = _window_text()
+
+
+func _window_text() -> String:
+	return "%s:  %s" % [tr(&"UI_WINDOW_MODE"), tr(WINDOW_KEYS[clampi(Settings.window_mode, 0, WINDOW_KEYS.size() - 1)])]
+
+
 ## Off, Fine, Strong, round again (MOOD-4). From Custom the round starts again at Off.
 func _on_film_grain() -> void:
 	var at: int = Settings.film_grain
@@ -591,6 +614,48 @@ static func apply_fov(tree: SceneTree) -> void:
 	var p: Player = tree.get_first_node_in_group(GroupNames.PLAYER) as Player
 	if p != null and p.camera != null:
 		p.camera.fov = Settings.fov
+
+
+static func window_mode_of(setting: int) -> Window.Mode:
+	match setting:
+		1:
+			return Window.MODE_FULLSCREEN
+		2:
+			return Window.MODE_EXCLUSIVE_FULLSCREEN
+	return Window.MODE_WINDOWED
+
+
+## Captures, tests and background bots keep the window they were given.
+static func may_change_window(headless: bool, tool_run: bool, background: bool) -> bool:
+	return not (headless or tool_run or background)
+
+
+## The project's window, made to fit the screen with its frame and centred there, so the title bar can be reached.
+## `before` and `after` are the frame's widths left/top and right/bottom.
+static func windowed_rect(usable: Rect2i, wanted: Vector2i, before: Vector2i, after: Vector2i) -> Rect2i:
+	var frame: Vector2i = before + after
+	var size: Vector2i = wanted.min(usable.size - frame)
+	return Rect2i(usable.position + (usable.size - size - frame) / 2 + before, size)
+
+
+## Settings.window_mode to the window. A mode it already has is left alone (so is a maximized window when Windowed).
+static func apply_window_mode(window: Window) -> void:
+	if not may_change_window(DisplayServer.get_name() == "headless", Settings.tool_run, BackgroundMode.active()):
+		return
+	var mode: Window.Mode = window_mode_of(Settings.window_mode)
+	if window.mode == mode or (mode == Window.MODE_WINDOWED and window.mode == Window.MODE_MAXIMIZED):
+		return
+	window.mode = mode
+	if mode != Window.MODE_WINDOWED:
+		return
+	var wanted: Vector2i = Vector2i(JsonUtil.to_int(ProjectSettings.get_setting("display/window/size/window_width_override")),
+			JsonUtil.to_int(ProjectSettings.get_setting("display/window/size/window_height_override")))
+	var before: Vector2i = window.position - window.get_position_with_decorations()
+	var after: Vector2i = window.get_size_with_decorations() - window.size - before
+	var rect: Rect2i = windowed_rect(DisplayServer.screen_get_usable_rect(window.current_screen), wanted,
+			before.max(Vector2i.ZERO), after.max(Vector2i.ZERO))
+	window.size = rect.size
+	window.position = rect.position
 
 
 ## Master, then the two buses every other one sends to (default_bus_layout.tres). CombatAudio ducks the buses under
