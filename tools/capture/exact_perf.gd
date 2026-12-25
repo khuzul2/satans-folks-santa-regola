@@ -6,6 +6,9 @@ extends Node
 ## blows); then severing cuts (the frame spike of each); then full heavy club blows to the head and body of fresh brigands
 ## and villagers through the player's own commands, with 8 wounded brigands behind (frame spike, blow to wound, blow to
 ## dent, dents dropped for coming later than dent_late_s). After --limit=240 seconds it writes what it has and quits. Prints a table of whole-frame, CPU and GPU milliseconds (median / p95 / max) and writes JSON.
+## --exact=0: the club blows with the exact cuts off.
+## --trace prints, for each of the 30 frames from a club blow on, the whole frame, the scripts of its physics ticks and of
+## its idle step (first node to last), the render thread and the GPU, and what the exact cuts did in it (ExactBody.record).
 ## Args: --size=2560x1440  --frames=300 (measured per case)  --warmup=60  --cuts=6  --club=6 (club blows, 0 = none)  --limit=240  --gore=normal|high|extreme  --only=16 (just the cases of that many)  --out=<file.json>
 ## CPU is the render thread's work of each frame only (the viewport's render time plus the frame setup time): the engine's
 ## process and physics monitors are worst values refreshed about once a second, so game logic is not in it. GPU is the
@@ -14,6 +17,9 @@ extends Node
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
 const BRIGAND: StringName = &"en_brigand"
 const WOUNDS: int = 6
+const PIPELINES: Dictionary[Performance.Monitor, String] = {Performance.PIPELINE_COMPILATIONS_CANVAS: "canvas",
+		Performance.PIPELINE_COMPILATIONS_MESH: "mesh", Performance.PIPELINE_COMPILATIONS_SURFACE: "surface",
+		Performance.PIPELINE_COMPILATIONS_DRAW: "draw", Performance.PIPELINE_COMPILATIONS_SPECIALIZATION: "special"}
 const CLUB_SLOT: int = 2
 const HOLD_TICKS: int = 40               # attack held this long: past feel.heavy_full_s, so the release is a full heavy
 const APART_S: float = 0.7
@@ -49,10 +55,38 @@ var _victim: CombatActor = null
 var _hit_us: int = 0                     # the start of the physics tick in which the blow landed; 0: not yet
 var _hit_part: int = -1
 var _crush: ExactBody.Crush = null
+var _trace: bool = false
+var _marks: Array[Mark] = []
+var _seen_stats: Dictionary[String, int] = {}
+var _pipelines: Dictionary[Performance.Monitor, int] = {Performance.PIPELINE_COMPILATIONS_CANVAS: 0,
+		Performance.PIPELINE_COMPILATIONS_MESH: 0, Performance.PIPELINE_COMPILATIONS_SURFACE: 0,
+		Performance.PIPELINE_COMPILATIONS_DRAW: 0, Performance.PIPELINE_COMPILATIONS_SPECIALIZATION: 0}
+var _exact: bool = true
+
+
+## Two of these, run before and after every other node, take the time of the scripts between them.
+class Mark extends Node:
+	var first: Mark = null               # null: this is the first
+	var at_us: int = 0
+	var physics_us: int = 0              # since they were last read
+	var idle_us: int = 0
+	var ticks: int = 0
+
+	func _physics_process(_delta: float) -> void:
+		at_us = Time.get_ticks_usec()
+		if first != null:
+			physics_us += at_us - first.at_us
+			ticks += 1
+
+	func _process(_delta: float) -> void:
+		at_us = Time.get_ticks_usec()
+		if first != null:
+			idle_us += at_us - first.at_us
 
 
 func _ready() -> void:
 	for raw: String in OS.get_cmdline_user_args():
+		_trace = _trace or raw == "--trace"
 		var pair: PackedStringArray = raw.trim_prefix("--").split("=")
 		if pair.size() < 2:
 			continue
@@ -68,6 +102,8 @@ func _ready() -> void:
 				_cuts = maxi(pair[1].to_int(), 0)
 			"club":
 				_club = maxi(pair[1].to_int(), 0)
+			"exact":
+				_exact = pair[1] != "0"
 			"only":
 				_only = pair[1].to_int()
 			"gore":
@@ -111,6 +147,14 @@ func _run() -> void:
 	BloodFx.ensure(_arena)
 	_rid = get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(_rid, true)
+	if _trace:
+		for i: int in range(2):
+			var mark: Mark = Mark.new()
+			mark.first = _marks[0] if i == 1 else null
+			mark.process_priority = -100000 if i == 0 else 100000
+			mark.process_physics_priority = mark.process_priority
+			add_child(mark)
+			_marks.append(mark)
 	await _wait(30)
 	for count: int in [1, 8]:
 		for mode: int in ([0, 1, 2] if count == 1 else [0, 1, 2, 3]):
@@ -236,7 +280,7 @@ func _severing() -> Dictionary:
 func _clubbing() -> void:
 	if _club == 0 or _done:
 		return
-	ExactCuts.enabled = true
+	ExactCuts.enabled = _exact
 	YardFights.clear(_arena)
 	DismemberGuard.clear()
 	await _wait(5)
@@ -249,7 +293,8 @@ func _clubbing() -> void:
 		await get_tree().physics_frame
 	for foe: CombatActor in crowd:
 		foe.set_physics_process(false)
-		_wound_up(ExactBody.of(foe).wounds, (foe.get_node("Dismemberment") as Dismemberment).body_mesh())
+		if _exact:
+			_wound_up(ExactBody.of(foe).wounds, (foe.get_node("Dismemberment") as Dismemberment).body_mesh())
 	_p.global_position = _spawn
 	_p.combat.cancel()
 	_p.combat.equip_slot(CLUB_SLOT)
@@ -344,6 +389,8 @@ func _club_blow(index: int, last_blow_ms: int) -> Dictionary:
 		var frame_ms: float = float(now - last) / 1000.0
 		last = now
 		if _hit_us == 0:
+			if _trace:
+				_print_frame(0, 0.0)                # (read and thrown away)
 			if now - asked_us > 5000000:
 				break                               # it missed
 			continue
@@ -351,6 +398,8 @@ func _club_blow(index: int, last_blow_ms: int) -> Dictionary:
 		if frames < 30:
 			worst = maxf(worst, frame_ms)
 			frames += 1
+			if _trace:
+				_print_frame(frames, frame_ms)
 		var exact: ExactBody = _victim.get_node_or_null(ExactBody.NAME) as ExactBody
 		var booked: bool = _crush != null and exact != null and exact._crushes.has(_crush)
 		if wound_ms < 0.0 and _crush != null and (_crush.shown or not booked):
@@ -368,6 +417,32 @@ func _club_blow(index: int, last_blow_ms: int) -> Dictionary:
 			"hit": Enums.BodyPart.keys()[_hit_part] if _hit_part >= 0 else "MISS", "calm_frame_ms": _stats(calm[0])["median"],
 			"worst_frame_ms": snappedf(worst, 0.01), "wound_ms": snappedf(wound_ms, 0.1), "dent_ms": snappedf(dent_ms, 0.1),
 			"dent_dropped": dropped, "full_heavy": _p.combat.charge >= 1.0}
+
+
+func _print_frame(number: int, frame_ms: float) -> void:
+	var did: PackedStringArray = PackedStringArray()
+	for stage: String in ExactBody.stats:
+		var list: PackedInt32Array = ExactBody.stats[stage]
+		var from: int = _seen_stats[stage] if _seen_stats.has(stage) else 0
+		if from > list.size():                            # (the list was begun anew)
+			from = 0
+		for i: int in range(from, list.size()):
+			did.append("%s %.1f" % [stage, float(list[i]) / 1000.0])
+		_seen_stats[stage] = list.size()
+	for kind: Performance.Monitor in PIPELINES:
+		var made: int = roundi(Performance.get_monitor(kind))
+		if made > _pipelines[kind]:
+			did.append("%d pipelines (%s)" % [made - _pipelines[kind], PIPELINES[kind]])
+		_pipelines[kind] = made
+	var last: Mark = _marks[1]
+	if number > 0 and (frame_ms > 4.0 or not did.is_empty()):
+		print("[TRACE] frame %2d %6.1f ms: %d ticks %5.1f, idle %4.1f, render %4.1f, gpu %4.1f | %s" % [number, frame_ms, last.ticks,
+				float(last.physics_us) / 1000.0, float(last.idle_us) / 1000.0,
+				RenderingServer.viewport_get_measured_render_time_cpu(_rid) + RenderingServer.get_frame_setup_time_cpu(),
+				RenderingServer.viewport_get_measured_render_time_gpu(_rid), ", ".join(did)])
+	last.ticks = 0
+	last.physics_us = 0
+	last.idle_us = 0
 
 
 static func _club_line(b: Dictionary) -> String:

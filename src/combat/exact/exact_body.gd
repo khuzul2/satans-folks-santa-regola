@@ -422,8 +422,10 @@ func _move_crushes() -> void:
 ## The oldest club blow's wound and blood, on the main thread; then its dent is set going.
 func _show_wound() -> void:
 	var crush: Crush = _crushes[0]
-	WorkerThreadPool.wait_for_task_completion(crush.task)
 	var start: int = Time.get_ticks_usec()
+	WorkerThreadPool.wait_for_task_completion(crush.task)
+	record("crush_wait", Time.get_ticks_usec() - start)
+	start = Time.get_ticks_usec()
 	var made: ExactWound = crush.made
 	last_posed = crush.planner.last_posed
 	under_gear += crush.planner.under_gear
@@ -462,7 +464,9 @@ func _show_wound() -> void:
 ## The oldest club blow's dent and break. A dent that comes too long after the blow is not shown (a break still is).
 func _show_dent() -> void:
 	var crush: Crush = _crushes[0]
+	var start: int = Time.get_ticks_usec()
 	WorkerThreadPool.wait_for_task_completion(crush.task)
+	record("dent_wait", Time.get_ticks_usec() - start)
 	record("dent_work", crush.usec)
 	if crush.smash != null and _job == null:
 		var late_s: float = float(Time.get_ticks_msec() - crush.struck_ms) * 0.001
