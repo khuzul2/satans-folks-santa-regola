@@ -200,6 +200,7 @@ func test_the_side_and_back_steps_are_chosen_by_the_way_it_moves() -> void:
 
 
 func test_from_beyond_every_reach_each_blow_is_picked_and_not_only_the_longest() -> void:
+	await make_world(41)
 	for id: StringName in [&"en_villager", &"en_brigand"] as Array[StringName]:
 		var a: CombatActor = spawn(id, Vector3(0.0, 0.0, -6.0))
 		await frames(3)
