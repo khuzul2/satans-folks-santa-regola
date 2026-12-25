@@ -3,6 +3,7 @@ extends CaptureRunner
 ## --part=strips: three deaths, side view and player's eyes at 0..2 s. --part=club | marks: wounds by day.
 ## --part=fork (headless is enough): 120 natural pitchfork blows, writes fork.json.
 ## --part=rules (headless): what a killing club blow can sever.
+## --part=gore --gore=normal|high|extreme: the same four blows, each just after, in flight and 2 s later.
 ## godot <project> res://tools/capture/exact_review_capture.tscn -- --part=club --out=<dir> --size=640x360
 @warning_ignore_start("unsafe_cast", "unsafe_method_access", "unsafe_call_argument", "unsafe_property_access")
 
@@ -210,6 +211,7 @@ func _from(at: Vector3, look: Vector3, fov: float, path: String) -> void:
 
 func _run_shots() -> void:
 	ExactCuts.enabled = true
+	DismemberGuard.gore_level = maxi(["normal", "high", "extreme"].find(arg("gore", "normal")), 0) as DismemberGuard.Gore
 	ExactCuts.tuning().wait_ticks_max = 100000
 	ExactCuts.tuning().dent_late_s = 1000.0          # a software renderer is slow: the dent still counts
 	match arg("part", "club"):
@@ -231,6 +233,88 @@ func _run_shots() -> void:
 			await _heads()
 		"arms":
 			await _arms()
+		"gore":
+			await _gore_levels()
+
+
+## The player's arms and weapon out of the picture: what a blow left is looked at.
+func _hands(shown: bool) -> void:
+	for node: Node in _p.find_children("*", "GeometryInstance3D", true, false):
+		(node as GeometryInstance3D).visible = shown
+
+
+func _gore_levels() -> void:
+	_light()
+	var cases: Array[Array] = [
+		["sword", "en_villager", "chest", Enums.BodyPart.TORSO, false, 1.1, false],
+		["club", "en_villager", "head", Enums.BodyPart.HEAD, true, 1.0, true],
+		["axe", "en_brigand", "arm", Enums.BodyPart.ARM_R, true, 1.05, true],
+		["fork", "en_villager", "chest", Enums.BodyPart.TORSO, true, 1.5, false]]
+	var only: PackedStringArray = arg("blows", "sword,club,axe,fork").split(",")
+	for n: int in range(cases.size()):
+		var c: Array = cases[n]
+		var name_: String = c[0]
+		if not only.has(name_):
+			continue
+		var here: Vector3 = _spawn + Vector3(4.5 * float(n) - 7.0, 0.0, 0.0)
+		_p.global_position = here
+		_p.set_look(0.0, -0.1)
+		_equip(name_)
+		var away: float = c[5]
+		var foe: CombatActor = await _foe(StringName(str(c[1])), here + Vector3(0.0, 0.0, -away))
+		await _only(foe, [c[3]] as Array[Enums.BodyPart])
+		var kill: bool = c[6]
+		foe.health = 1.0 if kill else 10000.0
+		var where: String = c[2]
+		_aim(_target(foe, where))
+		var look: Vector3 = _target(foe, where)
+		var heavy: bool = c[4]
+		if not await _attack(foe, heavy):
+			print("[CAPTURE] FAIL miss ", name_)
+			continue
+		_step(1)
+		viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS     # (drops in the air only move while drawn)
+		await _frames(3)
+		await _gore_still(here, look + Vector3(0.0, -0.1, 0.0), name_ + "_1")
+		viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		await _frames(11)
+		await _gore_still(here, look + Vector3(0.0, -0.3, 0.0), name_ + "_2")
+		if name_ == "club":
+			await _gore_still(here, foe.skeleton.global_transform * foe.skeleton.get_bone_global_pose(
+					foe.skeleton.find_bone("neck_01")).origin, name_ + "_5", 24.0)
+		await _frames(120)
+		for node: Node in BloodFx.instance().find_children("*", "GPUParticles3D", true, false):
+			(node as GPUParticles3D).visible = false                   # (they are long gone by now)
+		await _gore_still(here, Vector3(here.x, here.y + 0.25, here.z - away), name_ + "_3")
+		var close: Vector3 = look
+		var e: ExactBody = foe.get_node_or_null(ExactBody.NAME) as ExactBody
+		if not kill and e != null and not e.last_posed.is_empty():
+			close = foe.skeleton.global_transform * e.last_posed[floori(float(e.last_posed.size()) / 2.0)]
+		if kill:                                      # the ground before the fallen
+			close = Vector3(here.x, here.y, here.z - away + 0.35)
+		await _gore_still(here, close, name_ + "_4", 24.0 if not kill else 40.0)
+		var pieces: FleshPieces = FleshPieces.instance()
+		if pieces != null and pieces.alive() > 0:                     # one that lies, close
+			var near: Vector3 = Vector3.INF
+			var want: Vector3 = Vector3(here.x, here.y, here.z - away + 0.6)
+			for node: Node in pieces.get_children():
+				var piece: MeshInstance3D = node as MeshInstance3D
+				if piece.visible and piece.global_position.distance_squared_to(want) < near.distance_squared_to(want):
+					near = piece.global_position
+			await _gore_still(here, near, name_ + "_6", 18.0)
+		for node: Node in BloodFx.instance().find_children("*", "GPUParticles3D", true, false):
+			(node as GPUParticles3D).visible = true
+		print("[CAPTURE] %s %s pieces=%d decals=%d" % [name_, _hit, 0 if pieces == null else pieces.thrown, BloodFx.instance().decal_count()])
+
+
+## The game held, seen from where the blow was struck, without the weapon.
+func _gore_still(here: Vector3, look: Vector3, path: String, fov: float = 62.0) -> void:
+	get_tree().paused = true
+	_hands(false)
+	var from: Vector3 = Vector3(here.x + 0.25, here.y + 1.65, here.z + 0.1)
+	await _from(from, look, fov, path)
+	_hands(true)
+	get_tree().paused = false
 
 
 func _strips() -> void:

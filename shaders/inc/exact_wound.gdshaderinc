@@ -32,6 +32,7 @@ uniform vec3 ew_flesh_color : source_color = vec3(0.21, 0.008, 0.028);
 uniform vec3 ew_fat_color : source_color = vec3(0.42, 0.31, 0.30);
 uniform vec3 ew_bone_color : source_color = vec3(0.46, 0.42, 0.37);
 uniform float ew_run_width_m = 0.0042;
+uniform float ew_soak_gain = 1.0;   // the soaked margin, wider at a gore level (GoreTuning.soak)
 
 struct EwOut {
 	vec3 albedo;
@@ -188,9 +189,9 @@ void ew_apply(vec3 p, float aa, vec4 view_t, bool on_gear, float bare, inout EwO
 		// soaked margin: thin, irregular, spreading a little in the first seconds
 		float grow = 0.55 + 0.45 * clamp(age / 8.0, 0.0, 1.0);
 		float blot = nz_fbm2(vec2(s * 75.0 + seed, side * r * 90.0 + seed * 3.0));
-		float soak_w = (0.007 + 0.022 * depth) * grow * (0.15 + 1.9 * blot * blot) * soak_k * (kind == EW_CRUSH ? 0.0 : 1.0);
+		float soak_w = (0.007 + 0.022 * depth) * grow * (0.15 + 1.9 * blot * blot) * soak_k * ew_soak_gain * (kind == EW_CRUSH ? 0.0 : 1.0);
 		if (kind == EW_STAB) {
-			soak_w = (mark ? 0.014 + 0.012 * depth : 0.022 + 0.020 * depth) * grow * (0.6 + 0.8 * blot) * soak_k;   // the cloth round a hole drinks it
+			soak_w = (mark ? 0.014 + 0.012 * depth : 0.022 + 0.020 * depth) * grow * (0.6 + 0.8 * blot) * soak_k * ew_soak_gain;   // the cloth round a hole drinks it
 			if (mark) {
 				// downward and in blots, never an even rim round the hole (that looked like a red-lidded eye)
 				float low = dot(lat_dir, ew_down[k].xyz) * ew_down[k].w;

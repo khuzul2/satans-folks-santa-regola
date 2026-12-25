@@ -17,7 +17,6 @@ const RUN_BASE_M: float = 0.07
 const RUN_DEPTH_M: float = 0.20               # added at depth 1
 const RUN_SHARES: PackedFloat32Array = [1.0, 0.62, 0.38]   # length of the three runs of a gash
 const STAB_LENGTH_M: float = 0.012            # a gash of a single point is widened to this long
-const HALF_WIDTH_MAX_M: float = 0.022
 const SAME_SIZE: float = 1.25                 # wounds within this factor of the smallest count as equally small
 const CRUSH_RUN: float = 0.6                  # x the length of the runs of a split crush: it wells down the face
 const SOAK_MAX: float = 1.8                 # the shader reads kind x 2 + soak scale back apart below 2
@@ -285,7 +284,7 @@ func _merged(old: ExactWound, new_: ExactWound) -> ExactWound:
 			> new_.points[0].distance_to(new_.points[new_.points.size() - 1]) else new_
 	var out: ExactWound = _fitted(long_one)
 	out.depth = minf(maxf(old.depth, new_.depth) + tuning.merge_depth_add, 1.0)
-	out.half_width_m = minf(maxf(old.half_width_m, new_.half_width_m) * tuning.merge_width, HALF_WIDTH_MAX_M)
+	out.half_width_m = minf(maxf(old.half_width_m, new_.half_width_m) * tuning.merge_width, GoreTuning.current().half_width_max_m)
 	out.age_s = 0.0
 	return out
 
@@ -488,6 +487,7 @@ func _push() -> void:
 			var tau: float = STAB_RUN_TAU_S if w.kind == ExactWound.Kind.STAB or split else RUN_TAU_S   # a hole or a split wells up at once
 			var max_len: float = (RUN_BASE_M + RUN_DEPTH_M * w.depth) * (1.0 - exp(-w.age_s / tau)) * share * w.soak_scale
 			max_len += _trickle(w) * share * w.soak_scale
+			max_len *= GoreTuning.current().run_length
 			if w.kind == ExactWound.Kind.CRUSH:
 				max_len *= CRUSH_RUN if w.mark else 0.0    # only a split wells; a bruise does not run
 			if shown.starts.is_empty() or down.dot(shown.starts_down) < REST_COS:
@@ -498,7 +498,7 @@ func _push() -> void:
 				var q: Vector3 = shown.starts[j]
 				_u_run[k * RUNS + j] = Vector4(q.x, q.y, q.z, len)
 				longest = maxf(longest, len + q.distance_to(shown.centre))
-		var radius: float = maxf(shown.reach, longest + 0.02)
+		var radius: float = maxf(shown.reach, longest + 0.02) + GoreTuning.current().soak_reach_m
 		_u_sphere[k] = Vector4(shown.centre.x, shown.centre.y, shown.centre.z, radius)
 		var dry: float = _dryness(w, tuning)
 		_pushed_dry[k] = dry
@@ -514,6 +514,7 @@ func _push() -> void:
 	_material.set_shader_parameter(&"ew_down", _u_down)
 	_material.set_shader_parameter(&"ew_run", _u_run)
 	_material.set_shader_parameter(&"ew_reduced", reduced)
+	_material.set_shader_parameter(&"ew_soak_gain", GoreTuning.current().soak)
 
 
 func _push_geometry() -> void:

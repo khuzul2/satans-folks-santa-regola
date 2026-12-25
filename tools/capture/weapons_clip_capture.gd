@@ -19,6 +19,7 @@ const HOLD_EVERY: int = 6               # a still look renders every sixth tick 
 
 func _run_shots() -> void:
 	ExactCuts.enabled = true
+	DismemberGuard.gore_level = maxi(["normal", "high", "extreme"].find(arg("gore", "normal")), 0) as DismemberGuard.Gore
 	ExactCuts.tuning().wait_ticks_max = 100000
 	ExactCuts.tuning().dent_late_s = 1000.0          # a software renderer is slow: the dent still counts
 	_stills = arg("stills", "") != ""
