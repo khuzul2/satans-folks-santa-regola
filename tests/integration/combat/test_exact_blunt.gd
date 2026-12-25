@@ -463,15 +463,21 @@ func test_a_killing_blow_breaks_the_limb_it_lands_on() -> void:
 	assert_true(most > ExactCuts.tuning().dent_limb_max_m * 2.0, "the skin past the break: %.3f m" % most)
 
 
+## Told by their mesh: while one is still flying the engine gives the next another name.
+func _clots() -> Array[Node]:
+	return _tree.root.find_children("*", "MeshInstance3D", true, false).filter(func(n: Node) -> bool:
+		return (n as MeshInstance3D).mesh == BloodFx._clot_mesh())
+
+
 func test_a_club_blow_throws_clots_and_wears_its_own_look() -> void:
 	await _setup(CLUB)
 	var a: CombatActor = await _foe(&"en_villager", [Enums.BodyPart.TORSO])
-	var had: Array[Node] = _tree.root.find_children("*Clot*", "MeshInstance3D", true, false)   # of blows before, still flying
+	var had: Array[Node] = _clots()                 # of blows before, still flying
 	_strike(a, _on_segment(a, DismemberRules.TORSO), Enums.BodyPart.TORSO, true)
 	var e: ExactBody = ExactBody.of(a)
 	await _shown(e)
 	var flying: int = 0
-	for clot: Node in _tree.root.find_children("*Clot*", "MeshInstance3D", true, false):
+	for clot: Node in _clots():
 		flying += 0 if had.has(clot) else 1
 	assert_true(flying > 0, "clots fly")
 	var handed: Variant = e.wounds.material().get_shader_parameter(&"ew_style")
