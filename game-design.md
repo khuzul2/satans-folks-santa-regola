@@ -317,9 +317,9 @@ Health, armour, severity and all other numbers in this table are ◆. Armour is 
 | `en_plague` | Plague abomination | cave unsealed | 110 | 0 | 2 | Slow, relentless. Contact adds 1 wound point and infects you: +1 point every 120 s, never past 6, until true healing. Fire ×3 |
 | `en_demon` | Lesser demon | botch, or 5 | 160 | 0.2 | 2 | Erratic blinks, sulphur trail. Hurt fully only by silver |
 
-**Who may strike** ◆. Only a few may strike at once; the rest circle and threaten. The numbers depend on the difficulty (§8.9): 2 melee and 1 ranged on Easy and Medium, 3 melee and 1 ranged on Hard; ambush fodder has its own pool of 4 (Hard 6, §8.8). The one who struck last yields its turn, and two blows never land closer together than the level's gap.
+**Who may strike** ◆. Only a few may strike at once; the rest circle and threaten. The numbers depend on the difficulty (§8.9): 2 melee and 1 ranged on every level; ambush fodder has its own pool of 4 (Hard 6, §8.8). The one who struck last yields its turn, and two blows never land closer together than the level's gap.
 
-**Surround** ◆. The bodies that wait share a ring round the player: each has a bearing of its own, spread evenly, the ring turns slowly and changes its way now and then, and with four or more about every third waits on a wider second ring. They keep their faces to the player and step sideways or backward, with the clips for it, at about 55% of run speed to the side and 45% backward.
+**Surround** ◆. The bodies that wait share a ring round the player: each has a bearing of its own, spread evenly, the ring turns slowly and changes its way now and then, and with four or more about every third waits on a wider second ring. They keep their faces to the player and step sideways or backward, with the recorded clips for it and never faster than those carry them.
 
 **Manners** ◆. Each body of a fight is dealt one way of fighting from a shuffled bag of its kind (`content/actors/manners/`). A manner changes pace and choice, never health or damage; the chances of its tricks are scaled by the difficulty.
 

@@ -75,3 +75,16 @@ func test_saved_and_loaded_and_the_players_own_file_is_left_alone_by_tools() -> 
 	assert_eq(cfg.save(PATH), OK)
 	assert_true(Settings.load_settings(PATH))
 	assert_eq(Settings.difficulty, Difficulty.Level.HARD, "out of range is clamped")
+
+
+func test_somebody_who_no_longer_wants_to_strike_leaves_the_queue_at_once() -> void:
+	var c: AttackCoordinator = AttackCoordinator.new()
+	c.melee_max = 1
+	var bodies: Array[RefCounted] = [RefCounted.new(), RefCounted.new(), RefCounted.new()]
+	assert_true(c.request(bodies[0]))
+	assert_false(c.request(bodies[1]), "the only slot is taken")
+	c.release(bodies[0])
+	assert_false(c.request(bodies[2]), "the one before it in the queue comes first")
+	c.stop_waiting(bodies[1])
+	assert_true(c.request(bodies[2]), "nobody waits any more")
+	c.free()

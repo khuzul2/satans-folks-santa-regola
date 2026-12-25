@@ -139,6 +139,11 @@ func request(who: Object, kind: Kind = Kind.MELEE) -> bool:
 	return true
 
 
+## `who` does not want to strike now: it stands in nobody's way in the queue.
+func stop_waiting(who: Object) -> void:
+	_waiting.erase(who.get_instance_id())
+
+
 func release(who: Object) -> void:
 	var id: int = who.get_instance_id()
 	if _held.has(id):

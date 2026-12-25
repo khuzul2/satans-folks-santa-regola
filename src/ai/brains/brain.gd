@@ -589,7 +589,7 @@ func _tick_feint(delta: float) -> void:
 		return
 	var to: Vector3 = t.global_position - actor.global_position
 	to.y = 0.0
-	actor.wish(actor.steer_clear(Vector3(-to.z, 0.0, to.x) * _side), arch.circle_speed * 2.0)
+	actor.wish(actor.steer_clear(Vector3(-to.z, 0.0, to.x) * _side), actor.step_speed(&"strafe_l", arch.circle_speed * 2.0))
 	actor.turn_toward(t.global_position, delta)
 	actor.play_locomotion()
 	if state_time < manner.feint_step_s:

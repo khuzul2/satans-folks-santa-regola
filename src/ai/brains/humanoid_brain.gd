@@ -107,8 +107,10 @@ func _off_the_players_eye_deg() -> float:
 
 func _try_token() -> bool:
 	if hold_back_m > 0.0 or falter_left_s > 0.0:
+		_coordinator.stop_waiting(actor)
 		return false
 	if manner != null and not _eager and not (manner.waver and _off_the_players_eye_deg() > manner.away_deg):
+		_coordinator.stop_waiting(actor)
 		return false
 	return super._try_token()
 
@@ -277,7 +279,7 @@ func _tick_retreat(delta: float) -> void:
 		return
 	var away: Vector3 = actor.global_position - t.global_position
 	away.y = 0.0
-	actor.wish(actor.steer_clear(away), arch.run_speed * 0.8)
+	actor.wish(actor.steer_clear(away), actor.step_speed(&"walk_back", arch.run_speed * 0.8))
 	actor.turn_toward(t.global_position, delta)
 	actor.play_locomotion()
 	if state_time >= _backing_s or _dist() > _ring_radius() + 1.0:

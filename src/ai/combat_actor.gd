@@ -1130,6 +1130,12 @@ func _gait_speed(gait: StringName) -> float:
 	return archetype.gait_speeds.get(gait, archetype.gait_speeds.get(archetype.clips[gait], 0.0))
 
 
+## `speed`, held to what the clip of the side or back step can carry without the feet sliding; unchanged when the body has no such clip.
+func step_speed(gait: StringName, speed: float) -> float:
+	var own: float = _gait_speed(gait)
+	return minf(speed, own * GAIT_RATE_MAX) if own > 0.0 else speed
+
+
 ## Idle, walk or run by the speed the body actually has; a side or back step when it moves so against the way it faces.
 func play_locomotion() -> void:
 	var s: float = horizontal_speed()

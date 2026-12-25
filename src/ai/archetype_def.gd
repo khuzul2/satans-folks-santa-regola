@@ -146,7 +146,6 @@ enum BrainKind { DUMMY, HUMANOID, WOLF, FODDER, SHADE, BRIGAND, STRAW, PENITENT 
 @export var torch_range_m: float = 6.0
 @export var torch_energy: float = 1.6
 @export var torch_fallen_burn_s: float = 30.0                     # P3-46: a torch that fell with a cut hand burns this long on the ground
-@export var band_flank_deg: float = 110.0                       # brigands: the angle off the player's facing from which they like to strike
 @export_group("Waves of P3-F (8.8)")
 @export var seen_range_m: float = 40.0                          # straw men: seen when inside the player's view and this near
 @export var fire_touch_m: float = 1.1                           # straw men: a held flame this close ends one
