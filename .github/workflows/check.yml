@@ -31,6 +31,7 @@ jobs:
       lfs: ${{ steps.keys.outputs.lfs }}
       imported: ${{ steps.keys.outputs.imported }}
     steps:
+      - run: git config --system core.longpaths true      # some asset paths pass 260 characters here
       - uses: actions/checkout@v7
       - id: keys
         run: |
@@ -57,6 +58,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
+      - run: git config --system core.longpaths true      # some asset paths pass 260 characters here
       - uses: actions/checkout@v7
       - uses: ./.github/actions/project
         with:
@@ -77,6 +79,7 @@ jobs:
       matrix:
         part: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
+      - run: git config --system core.longpaths true      # some asset paths pass 260 characters here
       - uses: actions/checkout@v7
       - uses: ./.github/actions/project
         with:
@@ -97,6 +100,7 @@ jobs:
       matrix:
         part: [1, 2, 3]
     steps:
+      - run: git config --system core.longpaths true      # some asset paths pass 260 characters here
       - uses: actions/checkout@v7
       - uses: ./.github/actions/project
         with:
