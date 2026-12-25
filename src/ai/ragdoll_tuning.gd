@@ -56,6 +56,11 @@ static var _cached: RagdollTuning
 @export var skirt_topple_at_s: float = 0.15     # legs that barely fold leave it standing stooped: it is pushed over (RagdollFall.topple_ns)
 @export var skirt_topple_ns: float = 22.0
 
+@export_group("Broken limbs")            # a club's break: the joints next to it hold nothing
+@export var limp_back_deg: float = 10.0         # a knee or an elbow there gives this much the wrong way
+@export var limp_skirt_knee_flex_max_deg: float = 80.0     # ... and under a long skirt bends this far (a sound one: skirt_knee_flex_max_deg)
+@export var limp_gap_m: float = 0.01            # a part further from its joint than this is put back
+
 @export_group("Body")
 @export var linear_damp: float = 0.1
 @export var angular_damp: float = 1.2

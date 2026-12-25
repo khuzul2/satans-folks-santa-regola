@@ -1,0 +1,64 @@
+{
+  "role": "recorded_motion",
+  "entries": [
+    {
+      "id": "recorded_moves",
+      "source": "mocap",
+      "script": "tools/forge/mocap/convert.py",
+      "recipe": "content_src/characters/mocap/recorded_moves.json (three steps in the script's docstring: mocap_dump.tscn, convert.py, enemy_clip_libraries.tscn)",
+      "purpose": "Recorded walk and run of the 14 human-shaped enemy and villager bodies: the baked clips (json) and the libraries of the sets that hold nothing else (.res). The other sets' .res files (entries clips_*) also contain these clips",
+      "recordings": [
+        {
+          "page": "https://zenodo.org/records/8127870",
+          "author": "Ian Mason, Sebastian Starke, Taku Komura",
+          "license": "CC BY 4.0",
+          "credit_line": "\"100STYLE\" by Ian Mason, Sebastian Starke, Taku Komura, https://zenodo.org/records/8127870, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/, changed (retargeted, trimmed, retimed, blended)",
+          "takes": [
+            "BentForward_FW",
+            "BentKnees_FW",
+            "Drunk_FR",
+            "Heavyset_FW",
+            "LimpRight_FW",
+            "Proud_FW",
+            "Stiff_FW",
+            "Swat_FW",
+            "WildArms_FW"
+          ]
+        },
+        {
+          "page": "http://mocap.cs.cmu.edu",
+          "author": "Carnegie Mellon University Graphics Lab",
+          "license": "CMU",
+          "credit_line": "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.",
+          "takes": [
+            "07_01",
+            "07_04",
+            "09_01",
+            "09_05",
+            "09_08",
+            "16_35",
+            "35_17",
+            "91_26"
+          ],
+          "bvh_conversion": "https://github.com/una-dinosauria/cmu-mocap"
+        }
+      ],
+      "files": [
+        "assets/forged/characters/clips/brigand_recorded.json",
+        "assets/forged/characters/clips/cross_bearer_recorded.json",
+        "assets/forged/characters/clips/demon_recorded.json",
+        "assets/forged/characters/clips/penitent_recorded.json",
+        "assets/forged/characters/clips/revived_recorded.json",
+        "assets/forged/characters/clips/sister_recorded.json",
+        "assets/forged/characters/clips/struck_recorded.json",
+        "assets/forged/characters/clips/thrall_recorded.json",
+        "assets/forged/characters/clips/villager_recorded.json",
+        "assets/forged/characters/clips/watchman_recorded.json",
+        "assets/forged/characters/clips/zealot_recorded.json",
+        "assets/forged/characters/clips/villager_clips.res",
+        "assets/forged/characters/clips/watchman_clips.res",
+        "assets/forged/characters/clips/zealot_clips.res"
+      ]
+    }
+  ]
+}

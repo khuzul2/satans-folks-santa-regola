@@ -66,6 +66,7 @@ func _ready() -> void:
 	Settings.load_settings()
 	PauseMenu.apply_volume()
 	_open_save()
+	PauseMenu.apply_window_mode(get_window())
 	Clock.hold(LOADING, true)
 	_field = HeightField.shared()
 	_wire_menu()

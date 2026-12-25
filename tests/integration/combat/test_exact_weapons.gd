@@ -290,21 +290,52 @@ func test_the_sword_takes_an_arm_off_every_listed_body() -> void:
 		DismemberGuard.clear()
 
 
-## A fixed piece of work of the same kind as writing wounds (loops, vectors, packed arrays, uniforms), in microseconds: what
-## this machine makes of it now is the yardstick for the wounds' own time. Changing it changes WOUNDS_LIMIT.
-static func _yardstick(material: ShaderMaterial) -> int:
-	var start: int = Time.get_ticks_usec()
-	var out: PackedVector4Array = PackedVector4Array()
-	out.resize(64)
-	var at: Vector3 = Vector3(0.1, 0.9, 0.2)
-	for i: int in range(256):
-		var down: Vector3 = (Vector3.DOWN - at * at.dot(Vector3.DOWN)).normalized()
-		var length: float = (1.0 - exp(-float(i) * 0.01)) * smoothstep(0.15, 0.55, down.length())
-		at = (at + down * length * 0.01).normalized()
-		out[i % 64] = Vector4(at.x, at.y, at.z, length)
-	for i: int in range(8):
-		material.set_shader_parameter(&"yardstick", out)
-	return Time.get_ticks_usec() - start
+## A fixed piece of work of the same kind as writing wounds, over as much memory (16 bodies' wounds and materials, nine of
+## them a turn): what this machine makes of it now is the yardstick for the wounds' own time, in microseconds. A piece of work
+## that fitted the cache stood 1.6 x too well on a PC under load. Changing it changes WOUNDS_LIMIT.
+class Yard extends RefCounted:
+	const ROWS: Array[StringName] = [&"ew_run", &"ew_down", &"ew_info", &"ew_extra"]
+	var _wounds: Array[ExactWound] = []
+	var _materials: Array[ShaderMaterial] = []
+	var _at: int = 0
+
+	func _init() -> void:
+		for i: int in range(16):
+			var material: ShaderMaterial = ShaderMaterial.new()
+			material.shader = load(ExactWounds.SHADER_PATH) as Shader
+			_materials.append(material)
+			for k: int in range(6):
+				var w: ExactWound = ExactWound.new()
+				for j: int in range(8):
+					w.points.append(Vector3(0.01 * float(j), 1.0 + 0.1 * float(k), 0.12))
+					w.normals.append(Vector3(0.1 * float(k), 0.1, 1.0).normalized())
+				_wounds.append(w)
+
+	func turn() -> int:
+		var start: int = Time.get_ticks_usec()
+		for n: int in range(9):
+			_at = (_at + 1) % 16
+			var rows: Array[PackedVector4Array] = []
+			for r: int in range(4):
+				var row: PackedVector4Array = PackedVector4Array()
+				row.resize(18)
+				rows.append(row)
+			for k: int in range(6):
+				var w: ExactWound = _wounds[_at * 6 + k]
+				for j: int in range(3):
+					var normal: Vector3 = w.normals[j]
+					var flat: Vector3 = Vector3.DOWN - normal * Vector3.DOWN.dot(normal)
+					var share: float = smoothstep(0.15, 0.55, flat.length())
+					var length: float = (0.05 + 0.2 * w.depth) * (1.0 - exp(-float(j + k) * 0.1)) * share * w.soak_scale
+					var from: Vector3 = w.points[j]
+					rows[0][k * 3 + j] = Vector4(from.x, from.y, from.z, length)
+					rows[1][k * 3 + j] = Vector4(flat.x, flat.y, flat.z, share)
+				rows[2][k] = Vector4(float(w.points.size()), w.half_width_m, w.depth, w.age_s)
+				rows[3][k] = Vector4(w.force, w.stretch, float(w.kind) * 2.0, float(w.shape))
+			_materials[_at].set_shader_parameter(&"wound_count", 6)
+			for r: int in range(4):
+				_materials[_at].set_shader_parameter(ROWS[r], rows[r])
+		return Time.get_ticks_usec() - start
 
 
 ## 16 wounded enemies: the wounds' own work per tick, against the yardstick timed right beside it. The same two seconds are
@@ -313,7 +344,7 @@ static func _yardstick(material: ShaderMaterial) -> int:
 ## (A cost paid only once, in the first pass, is not seen here.) The frame cost itself: tools/capture/exact_perf.tscn.
 const WOUNDS_TICKS: int = 120
 const WOUNDS_PASSES: int = 9
-const WOUNDS_LIMIT: float = 4.5                 # x the yardstick; 2.7 when set, 0.1 ms per tick in the cloud and 0.2 on the PC
+const WOUNDS_LIMIT: float = 2.4                 # x the yardstick; 1.4 when set, about 2.6 with the writing done twice
 
 func test_the_wounds_of_sixteen_cost_little_per_tick() -> void:
 	await _setup(SWORD)
@@ -331,7 +362,7 @@ func test_the_wounds_of_sixteen_cost_little_per_tick() -> void:
 		for w: ExactWound in e.wounds():
 			of_body.append(w.age_s)
 		ages.append(of_body)
-	var spare: ShaderMaterial = ShaderMaterial.new()
+	var yardstick: Yard = Yard.new()
 	var fastest: PackedInt64Array = PackedInt64Array()
 	var yard: PackedInt64Array = PackedInt64Array()
 	fastest.resize(WOUNDS_TICKS)
@@ -348,7 +379,7 @@ func test_the_wounds_of_sixteen_cost_little_per_tick() -> void:
 		var writes: int = 0
 		for k: int in range(WOUNDS_TICKS):
 			var before: int = _pushes(bodies)
-			yard[k] = mini(yard[k], _yardstick(spare))
+			yard[k] = mini(yard[k], yardstick.turn())
 			var start: int = Time.get_ticks_usec()
 			for e: ExactWounds in bodies:
 				e.tick(DT)
@@ -482,8 +513,8 @@ func _gore_entry() -> bool:
 	var menu: PauseMenu = PauseMenu.new()
 	_root.add_child(menu)
 	var found: bool = false
-	for node: Node in menu.settings_list.find_children("*", "Button", true, false):
-		found = found or (node as Button).text.begins_with(tr(&"UI_REDUCED_GORE"))
+	for node: Node in menu.gameplay_page.find_children("*", "Button", true, false):
+		found = found or (node as Button).text.begins_with(tr(&"UI_GORE"))
 	menu.free()
 	return found
 
@@ -493,7 +524,7 @@ func test_the_switch_off_keeps_the_game_as_it_was() -> void:
 		ExactCuts.enabled = on
 		await _setup(AXE)
 		assert_eq(_axe_heads() > 0, on, "the hand axe's own head, switch %s" % on)
-		assert_eq(_gore_entry(), on, "reduced gore in the pause menu, switch %s" % on)
+		assert_eq(_gore_entry(), on, "the gore row in the pause menu, switch %s" % on)
 		var a: CombatActor = await _foe(&"en_brigand", 2.0, [])
 		a._on_severed(DismemberRules.HAND_R)
 		assert_eq(a.arms_lost, 1 if on else 0, "a severed hand, switch %s" % on)

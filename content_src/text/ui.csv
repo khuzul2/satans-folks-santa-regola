@@ -25,10 +25,18 @@ UI_FILM_EDGES,Soft edges
 UI_SENSITIVITY,Mouse sensitivity
 UI_INVERT_Y,Invert look Y
 UI_FOV,Field of view
+UI_WINDOW_MODE,Display
+UI_WINDOW_WINDOWED,Windowed
+UI_WINDOW_BORDERLESS,Windowed full screen
+UI_WINDOW_FULL,Full screen
 UI_VOLUME,Volume
 UI_VOLUME_MUSIC,Music volume
 UI_VOLUME_SFX,Effects volume
-UI_REDUCED_GORE,Reduced gore
+UI_GAMEPLAY,Gameplay
+UI_GORE,Gore
+UI_GORE_NORMAL,Normal
+UI_GORE_HIGH,High
+UI_GORE_EXTREME,Extreme
 UI_CONTINUE_HINT,Press to go on
 DREAM_PLACEHOLDER_1,The dark is warm. Someone is counting you.
 DREAM_PLACEHOLDER_2,Satan does not raise his voice. He has never needed to.

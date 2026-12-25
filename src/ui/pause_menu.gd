@@ -15,7 +15,9 @@ const SENS_MIN: float = 0.25
 const SENS_MAX: float = 3.0
 const FOV_MIN: float = 60.0
 const FOV_MAX: float = 100.0
+const GORE_KEYS: Array[StringName] = [&"UI_GORE_NORMAL", &"UI_GORE_HIGH", &"UI_GORE_EXTREME"]
 const FILM_KEYS: Array[StringName] = [&"UI_OFF", &"UI_FILM_FINE", &"UI_FILM_STRONG", &"UI_FILM_CUSTOM"]
+const WINDOW_KEYS: Array[StringName] = [&"UI_WINDOW_WINDOWED", &"UI_WINDOW_BORDERLESS", &"UI_WINDOW_FULL"]
 const PERCENT_STEP: float = 5.0
 const SIZE_STEP: float = 0.1
 const FILM_NAME_WIDTH: float = 230.0
@@ -47,6 +49,7 @@ var new_valley_yes: Button
 var new_valley_no: Button
 var _new_valley_offered: bool = false      # only a game that saves can keep the valley it leaves
 var film_button: Button
+var window_button: Button
 var panel: PanelContainer
 var dim: ColorRect
 var settings_scroll: ScrollContainer
@@ -68,6 +71,11 @@ var picture_page: VBoxContainer
 var picture_button: Button
 var picture_back_button: Button
 var picture_reset_button: Button
+var gameplay_page: VBoxContainer
+var gameplay_button: Button
+var gameplay_back_button: Button
+var sensitivity_slider: HSlider
+var gore_button: Button              # null without the exact cuts
 var gamma_slider: HSlider
 var contrast_slider: HSlider
 var preview_material: ShaderMaterial
@@ -131,25 +139,25 @@ func _ready() -> void:
 	settings_list.add_theme_constant_override(&"separation", 12)
 	settings_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	settings_scroll.add_child(settings_list)
-	_slider(&"UI_SENSITIVITY", SENS_MIN, SENS_MAX, 0.05, Settings.mouse_sensitivity, _on_sensitivity)
-	_toggle(&"UI_INVERT_Y", Settings.invert_y, _on_invert)
-	_slider(&"UI_FOV", FOV_MIN, FOV_MAX, 1.0, Settings.fov, _on_fov)
-	volume_slider = _slider(&"UI_VOLUME", 0.0, 1.0, VOLUME_STEP, Settings.master_volume, _on_volume)
-	music_slider = _slider(&"UI_VOLUME_MUSIC", 0.0, 1.0, VOLUME_STEP, Settings.music_volume, _on_music_volume)
-	sfx_slider = _slider(&"UI_VOLUME_SFX", 0.0, 1.0, VOLUME_STEP, Settings.sfx_volume, _on_sfx_volume)
+	window_button = _button(settings_list, &"UI_WINDOW_MODE", _on_window_mode)
+	window_button.text = _window_text()
+	get_viewport().size_changed.connect(_on_screen_resized)
+	_slider(settings_list, &"UI_FOV", FOV_MIN, FOV_MAX, 1.0, Settings.fov, _on_fov)
+	volume_slider = _slider(settings_list, &"UI_VOLUME", 0.0, 1.0, VOLUME_STEP, Settings.master_volume, _on_volume)
+	music_slider = _slider(settings_list, &"UI_VOLUME_MUSIC", 0.0, 1.0, VOLUME_STEP, Settings.music_volume, _on_music_volume)
+	sfx_slider = _slider(settings_list, &"UI_VOLUME_SFX", 0.0, 1.0, VOLUME_STEP, Settings.sfx_volume, _on_sfx_volume)
 	sfx_slider.drag_started.connect(_on_sfx_drag_started)
 	sfx_slider.drag_ended.connect(_on_sfx_drag_ended)
 	sfx_preview = AudioStreamPlayer.new()
 	add_child(sfx_preview)
-	if ExactCuts.enabled:
-		_toggle(&"UI_REDUCED_GORE", Settings.reduced_gore, _on_reduced_gore)
-	_toggle(&"UI_TEST_DOORS", Settings.test_doors_unlocked, _on_test_doors)
+	gameplay_button = _button(settings_list, &"UI_GAMEPLAY", _show_gameplay)
 	picture_button = _button(settings_list, &"UI_PICTURE", _show_picture)
 	_film_group()
 	back_button = _button(settings_page, &"UI_BACK", _show_main)
 	_chain_focus(settings_page)
 	_picture_page(box)
 	_new_valley_page(box)
+	_gameplay_page(box)
 
 
 func is_open() -> bool:
@@ -190,6 +198,7 @@ func close() -> void:
 	Settings.save_settings()
 	picture_page.visible = false
 	new_valley_page.visible = false
+	gameplay_page.visible = false
 	get_tree().paused = false
 	Input.mouse_mode = previous_mouse_mode
 	closed.emit()
@@ -205,6 +214,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_show_main()
 	elif picture_page.visible:
 		_leave_picture()
+	elif gameplay_page.visible:
+		_leave_gameplay()
 	elif settings_page.visible:
 		_show_main()
 	else:
@@ -212,9 +223,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _show_main() -> void:
-	if settings_page.visible or picture_page.visible:
+	if settings_page.visible or picture_page.visible or gameplay_page.visible:
 		Settings.save_settings()
 	picture_page.visible = false
+	gameplay_page.visible = false
 	settings_page.visible = false
 	new_valley_page.visible = false
 	main_page.visible = true
@@ -249,11 +261,32 @@ func _leave_picture() -> void:
 	picture_button.grab_focus()
 
 
+func _show_gameplay() -> void:
+	settings_page.visible = false
+	gameplay_page.visible = true
+	sensitivity_slider.grab_focus()
+
+
+func _leave_gameplay() -> void:
+	Settings.save_settings()
+	gameplay_page.visible = false
+	settings_page.visible = true
+	_fit_settings()
+	gameplay_button.grab_focus()
+
+
 ## The list is as tall as its rows, or as the screen lets it be: then it scrolls, and Back stays in view.
 func _fit_settings() -> void:
 	settings_scroll.custom_minimum_size.y = 0.0
 	var room: float = get_viewport().get_visible_rect().size.y - panel.get_combined_minimum_size().y - 2.0 * SCREEN_MARGIN
 	settings_scroll.custom_minimum_size.y = clampf(settings_list.get_combined_minimum_size().y, 0.0, maxf(room, 0.0))
+
+
+## The panel's container keeps the taller size of the larger screen until it is laid out again: Back would be off the screen.
+func _on_screen_resized() -> void:
+	if settings_page.visible:
+		_fit_settings()
+		(panel.get_parent() as Control).set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 ## Up and down walk the page in its order, also to rows scrolled out of view.
@@ -306,6 +339,27 @@ func _picture_page(parent: Control) -> void:
 	picture_back_button = _button(picture_page, &"UI_BACK", _leave_picture)
 	_refresh_picture()
 	_chain_focus(picture_page)
+
+
+## Mouse, gore and the test switch.
+func _gameplay_page(parent: Control) -> void:
+	gameplay_page = VBoxContainer.new()
+	gameplay_page.add_theme_constant_override(&"separation", 12)
+	gameplay_page.visible = false
+	parent.add_child(gameplay_page)
+	var heading: Label = Label.new()
+	heading.text = tr(&"UI_GAMEPLAY")
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	gameplay_page.add_child(heading)
+	sensitivity_slider = _slider(gameplay_page, &"UI_SENSITIVITY", SENS_MIN, SENS_MAX, 0.05, Settings.mouse_sensitivity,
+			_on_sensitivity)
+	_toggle(gameplay_page, &"UI_INVERT_Y", Settings.invert_y, _on_invert)
+	if ExactCuts.enabled:     # the gore choices come with the exact cuts for now
+		gore_button = _button(gameplay_page, &"UI_GORE", _on_gore)
+		gore_button.text = _gore_text()
+	_toggle(gameplay_page, &"UI_TEST_DOORS", Settings.test_doors_unlocked, _on_test_doors)
+	gameplay_back_button = _button(gameplay_page, &"UI_BACK", _leave_gameplay)
+	_chain_focus(gameplay_page)
 
 
 func _preview(parent: Control, key: StringName, path: String) -> TextureRect:
@@ -475,7 +529,7 @@ func _button(parent: Control, key: StringName, action: Callable) -> Button:
 	return b
 
 
-func _slider(key: StringName, lo: float, hi: float, step: float, value: float, on_change: Callable) -> HSlider:
+func _slider(parent: Control, key: StringName, lo: float, hi: float, step: float, value: float, on_change: Callable) -> HSlider:
 	var row: VBoxContainer = VBoxContainer.new()
 	var label: Label = Label.new()
 	label.text = tr(key)
@@ -488,11 +542,11 @@ func _slider(key: StringName, lo: float, hi: float, step: float, value: float, o
 	s.custom_minimum_size = Vector2(420.0, 28.0)
 	s.value_changed.connect(on_change)
 	row.add_child(s)
-	settings_list.add_child(row)
+	parent.add_child(row)
 	return s
 
 
-func _toggle(key: StringName, value: bool, on_change: Callable) -> void:
+func _toggle(parent: Control, key: StringName, value: bool, on_change: Callable) -> void:
 	var c: Button = Button.new()
 	c.toggle_mode = true
 	c.button_pressed = value
@@ -500,7 +554,7 @@ func _toggle(key: StringName, value: bool, on_change: Callable) -> void:
 	c.toggled.connect(func(on: bool) -> void:
 		c.text = _toggle_text(key, on)
 		on_change.call(on))
-	settings_list.add_child(c)
+	parent.add_child(c)
 
 
 func _toggle_text(key: StringName, on: bool) -> String:
@@ -564,8 +618,25 @@ func _preview_sfx() -> void:
 	sfx_preview.play()
 
 
-func _on_reduced_gore(v: bool) -> void:
-	Settings.reduced_gore = v
+## Normal, High, Extreme, round again.
+func _on_gore() -> void:
+	Settings.gore_level = (Settings.gore_level + 1) % GORE_KEYS.size()
+	gore_button.text = _gore_text()
+
+
+func _gore_text() -> String:
+	return "%s:  %s" % [tr(&"UI_GORE"), tr(GORE_KEYS[Settings.gore_level])]
+
+
+## Windowed, Windowed full screen, Full screen, round again.
+func _on_window_mode() -> void:
+	Settings.window_mode = (Settings.window_mode + 1) % WINDOW_KEYS.size()
+	apply_window_mode(get_window())
+	window_button.text = _window_text()
+
+
+func _window_text() -> String:
+	return "%s:  %s" % [tr(&"UI_WINDOW_MODE"), tr(WINDOW_KEYS[clampi(Settings.window_mode, 0, WINDOW_KEYS.size() - 1)])]
 
 
 ## Off, Fine, Strong, round again (MOOD-4). From Custom the round starts again at Off.
@@ -584,6 +655,48 @@ static func apply_fov(tree: SceneTree) -> void:
 	var p: Player = tree.get_first_node_in_group(GroupNames.PLAYER) as Player
 	if p != null and p.camera != null:
 		p.camera.fov = Settings.fov
+
+
+static func window_mode_of(setting: int) -> Window.Mode:
+	match setting:
+		1:
+			return Window.MODE_FULLSCREEN
+		2:
+			return Window.MODE_EXCLUSIVE_FULLSCREEN
+	return Window.MODE_WINDOWED
+
+
+## Captures, tests and background bots keep the window they were given.
+static func may_change_window(headless: bool, tool_run: bool, background: bool) -> bool:
+	return not (headless or tool_run or background)
+
+
+## The project's window, made to fit the screen with its frame and centred there, so the title bar can be reached.
+## `before` and `after` are the frame's widths left/top and right/bottom.
+static func windowed_rect(usable: Rect2i, wanted: Vector2i, before: Vector2i, after: Vector2i) -> Rect2i:
+	var frame: Vector2i = before + after
+	var size: Vector2i = wanted.min(usable.size - frame)
+	return Rect2i(usable.position + (usable.size - size - frame) / 2 + before, size)
+
+
+## Settings.window_mode to the window. A mode it already has is left alone (so is a maximized window when Windowed).
+static func apply_window_mode(window: Window) -> void:
+	if not may_change_window(DisplayServer.get_name() == "headless", Settings.tool_run, BackgroundMode.active()):
+		return
+	var mode: Window.Mode = window_mode_of(Settings.window_mode)
+	if window.mode == mode or (mode == Window.MODE_WINDOWED and window.mode == Window.MODE_MAXIMIZED):
+		return
+	window.mode = mode
+	if mode != Window.MODE_WINDOWED:
+		return
+	var wanted: Vector2i = Vector2i(JsonUtil.to_int(ProjectSettings.get_setting("display/window/size/window_width_override")),
+			JsonUtil.to_int(ProjectSettings.get_setting("display/window/size/window_height_override")))
+	var before: Vector2i = window.position - window.get_position_with_decorations()
+	var after: Vector2i = window.get_size_with_decorations() - window.size - before
+	var rect: Rect2i = windowed_rect(DisplayServer.screen_get_usable_rect(window.current_screen), wanted,
+			before.max(Vector2i.ZERO), after.max(Vector2i.ZERO))
+	window.size = rect.size
+	window.position = rect.position
 
 
 ## Master, then the two buses every other one sends to (default_bus_layout.tres). CombatAudio ducks the buses under

@@ -14,6 +14,22 @@ Everything in this game is CC0, public domain, or made for the game, with the ex
 
 "First Person arms" by DJMaesen (https://sketchfab.com/3d-models/first-person-arms-e3c42c05b22944e5839deb8e003f0987), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
 
+### 100STYLE (recorded walks and runs of people and man-shaped creatures)
+
+- Title: "100STYLE"
+- Authors: Ian Mason, Sebastian Starke, Taku Komura
+- Source: https://zenodo.org/records/8127870
+- Licence: Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
+- Changes: the recordings were changed for this game: retargeted to the game's skeletons, trimmed to loops, retimed and blended with the game's own poses. The results are in `assets/forged/characters/clips/`. The original files are not part of this repository.
+
+"100STYLE" by Ian Mason, Sebastian Starke, Taku Komura (https://zenodo.org/records/8127870), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), changed (retargeted, trimmed, retimed, blended).
+
+### CMU Graphics Lab Motion Capture Database (recorded walks and runs)
+
+The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+
+Source: http://mocap.cs.cmu.edu (BVH conversion: https://github.com/una-dinosauria/cmu-mocap). Used by the owner's exception to the CC0 / CC BY asset rule, for this database only.
+
 ### Fonts (SIL Open Font License 1.1)
 
 - UnifrakturCook by Peter Wiegel, via Google Fonts (titles). Licence text: `assets/ui/fonts/unifrakturcook/OFL.txt`.

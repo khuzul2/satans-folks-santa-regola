@@ -6,7 +6,7 @@ extends AiTestBase
 ## per blow ([HEADAIM]) and the table ([HEADSUM]).
 
 const WEAPONS: Dictionary[String, int] = {"knife": 0, "pitchfork": 1, "club": 2, "handaxe": 3, "sword": 4}
-const POSES: Dictionary[String, StringName] = {"upright": &"Revived_Idle", "stooped": &"Revived_Walk"}
+const POSES: Dictionary[String, StringName] = {"upright": &"Revived_Idle", "stooped": &"Revived_Walk_Rec"}
 const POSE_AT_S: Dictionary[String, float] = {"upright": 0.3, "stooped": 0.5}
 const AIMS: Dictionary[String, String] = {"head": "Head", "chest": "spine_03"}
 const MOVES: Array[int] = [0, 3]                       # the first light move, the heavy
