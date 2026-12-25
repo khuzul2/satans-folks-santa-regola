@@ -2,7 +2,7 @@
 
   python tools/capture/hatch_metrics.py mean BEFORE_DIR AFTER_DIR
       mean brightness of every picture both folders hold, and the change in percent (limit: 5).
-  python tools/capture/hatch_metrics.py crawl DIR [DIR ...]
+  python tools/capture/hatch_metrics.py crawl [--box=x0,y0,x1,y1] DIR [DIR ...]      (--box: shares of the picture)
       for each numbered strip (<shot>_f00.png ...) of a sideways move: the share of each picture that the next one does not
       explain by sliding. Each block of 32 px is matched at its best sideways and vertical shift (to a fraction of a
       pixel); what is left is the number, in grey levels. Run it on the folder before and after: lines that crawl or
@@ -23,8 +23,15 @@ REACH_Y = 4
 PAIRS = 6
 
 
+BOX = None
+
+
 def grey(path):
-    return np.asarray(Image.open(path).convert("L"), dtype=np.float32)
+    a = np.asarray(Image.open(path).convert("L"), dtype=np.float32)
+    if BOX is None:
+        return a
+    h, w = a.shape
+    return a[int(BOX[1] * h):int(BOX[3] * h), int(BOX[0] * w):int(BOX[2] * w)]
 
 
 def blocks(a):
@@ -88,6 +95,9 @@ if __name__ == "__main__":
         means(sys.argv[2], sys.argv[3])
     elif len(sys.argv) >= 3 and sys.argv[1] == "crawl":
         for d in sys.argv[2:]:
-            crawl(d)
+            if d.startswith("--box="):
+                BOX = [float(v) for v in d[6:].split(",")]
+            else:
+                crawl(d)
     else:
         sys.exit(__doc__)

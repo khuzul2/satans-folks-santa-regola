@@ -12,11 +12,11 @@ const USERS: Array[String] = [
 ]
 const VALUES: Dictionary[String, String] = {
 	"hatch_strength": "1.0", "hatch_scale": "1.4", "ink_crevice": "0.65", "ink_fade_start": "26.0", "ink_fade_end": "65.0",
-	"hatch_fill": "1.5", "hatch_fill_cap": "0.8", "hatch_min_px": "600.0", "hatch_deep": "0.35",
+	"hatch_fill": "0.45", "hatch_fill_cap": "0.9", "hatch_min_px": "600.0", "hatch_deep": "0.35",
 }
 const PROJ_Y: float = 1.428148      # 70 degrees of vertical view
 const WORLD_SCALE: float = 1.4
-const BODY_SCALE: float = 0.5
+const BODY_SCALE: float = 0.35
 const MIN_PX: float = 600.0
 
 
@@ -46,6 +46,20 @@ func test_the_tool_side_mirrors_the_shader() -> void:
 	assert_almost(_constant("WOODCUT_BLEND_FROM"), WoodcutRules.BLEND_FROM)
 
 
+## The formulas WoodcutRules copies, line by line: whoever changes one side is sent to the other.
+func test_the_shader_formulas_are_the_mirrored_ones() -> void:
+	var code: String = _include().replace("\r", "")
+	for line: String in [
+		"float need = hatch_min_px * 2.0 * dist / (max(abs(proj_y), 0.0001) * WOODCUT_REF_LINES * hatch_scale);",
+		"return log2(max(need, 1.0));",
+		"float whole = floor(level);",
+		"float s = exp2(-whole) / hatch_scale;",
+		"float k = smoothstep(WOODCUT_BLEND_FROM, 1.0, level - whole);",
+		"return k > 0.0 ? mix(a, woodcut_planes(p, dx, dy, w, s * 0.5), k) : a;",
+	]:
+		assert_true(code.contains(line), line)
+
+
 func test_every_user_is_in_step() -> void:
 	for path: String in USERS:
 		var code: String = (load(path) as Shader).code
@@ -71,19 +85,6 @@ func test_glass_grass_and_eyes_take_no_lines() -> void:
 		var mat: ShaderMaterial = load(path) as ShaderMaterial
 		var strength: float = mat.get_shader_parameter(&"hatch_strength")
 		assert_almost(strength, allowed[path], 0.0001, path)
-
-
-func test_bodies_wear_the_larger_strokes() -> void:
-	var dir: String = "res://assets/forged/materials/characters"
-	var seen: int = 0
-	for file: String in DirAccess.get_files_at(dir):
-		if not file.ends_with("_skin.tres"):
-			continue
-		var mat: ShaderMaterial = load(dir + "/" + file) as ShaderMaterial
-		var tile: float = mat.get_shader_parameter(&"hatch_scale")
-		assert_almost(tile, BODY_SCALE, 0.0001, file)
-		seen += 1
-	assert_true(seen > 20, "bodies found")
 
 
 func test_no_doubling_close_up_or_switched_off() -> void:

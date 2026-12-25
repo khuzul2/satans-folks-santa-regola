@@ -65,6 +65,6 @@ void fragment() {
 
 void light() {
 	vec3 lamp = LIGHT_IS_DIRECTIONAL ? LIGHT_COLOR : mix(LIGHT_COLOR, vec3(dot(LIGHT_COLOR, LUMA)), lamp_neutral) * lamp_share;
-	woodcut_light(NORMAL, LIGHT, VIEW, lamp, ATTENUATION, ALBEDO, ROUGHNESS, 0.0, SPECULAR_AMOUNT, LIGHT_IS_DIRECTIONAL, v_hatch, v_hatch_plain,
+	woodcut_light(NORMAL, LIGHT, VIEW, lamp, ATTENUATION, ALBEDO, ROUGHNESS, 0.0, SPECULAR_AMOUNT, LIGHT_IS_DIRECTIONAL, v_hatch, v_hatch_plain, 1.0,
 			DIFFUSE_LIGHT, SPECULAR_LIGHT);
 }

@@ -103,15 +103,15 @@ One shader family, `res://shaders/master_world.gdshader`, covers every world sur
 | Base | albedo, normal, ORM textures (or flat colour plus triplanar set), `tint`, `saturation` (default 0.55), `value_gain` |
 | Triplanar | `use_triplanar`, metres per tile, blend sharpness. For flat-coloured packs with no textures. **World space for fixed things, object space for anything that moves** (weapons, doors, animals), or the texture slides over it |
 | Terrain | `splat_map` and 4 texture sets (mud, forest floor, rock, cobble), height-blended |
-| Woodcut | `hatch_strength` 1.0, `hatch_scale` 1.4 (bodies 0.5, creatures 0.3), `hatch_min_px` 600, `hatch_deep` 0.35, `ink_crevice` 0.65, `ink_fade_start` 26 m, `ink_fade_end` 65 m, `hatch_fill` 1.5, `hatch_fill_cap` 0.8 |
+| Woodcut | `hatch_strength` 1.0, `hatch_scale` 1.4 (bodies 0.35, creatures 0.3), `hatch_min_px` 600, `hatch_deep` 0.35, `ink_crevice` 0.65, `ink_fade_start` 26 m, `ink_fade_end` 65 m, `hatch_fill` 0.45, `hatch_fill_cap` 0.9 |
 | Wetness | global `g_wetness` 0–1, per-material `porosity`: darkens albedo, lowers roughness, flattens normals, puddles in low-slope areas |
 | Grime | world-height mud line, soot mask |
 | Blood (skin shader) | instance uniforms `blood_amount`, `blood_dry`, mask in UV2.y |
 | Dismemberment (skin shader) | instance uniforms `severed_mask`, `keep_only`; segment id in UV2.x (architecture.md §6.4) |
 
 - **Hatching** is computed in shadow: a tiled stroke texture (`tex_hatch`, drawn by `paint_textures.py`), oriented along the surface, shown where direct light is below 0.35, never on faces that are fully lit.
-- **Medium strength** (VIS-8, the owner's choice). Lines can be seen on shaded walls, timber, stone and cloth. A tile of strokes is never smaller on screen than `hatch_min_px` allows (600 pixels of a 900 line picture, two thirds of the screen's height; the same at every resolution): it doubles with distance and the two sizes fade into each other. The size follows the distance only, so turning changes nothing. Full shadow stays open line work (`hatch_deep`).
-- **No lines** on grass and forest floor, standing water, blood, window panes and dark glass, anything that glows, eyes and faces (on a head only cloth is hatched), the far pine cards. What the player holds keeps the faint woodcut from before VIS-8.
+- **Medium strength** (VIS-8, the owner's choice). Lines can be seen on shaded walls, timber and stone, as open line work: in clear daylight shade a full stroke takes 55 to 75 % of the light, never all of it. A tile of strokes keeps a size on screen: between about 390 and 600 pixels of a 900 line picture once it is farther than a few metres (the same at every resolution); it doubles with distance and the two sizes fade into each other. The size follows the distance only, so turning changes nothing. Full shadow stays open line work (`hatch_deep`).
+- **No lines** on grass and forest floor, standing water, blood, window panes and dark glass, anything that glows, eyes and faces (on a head only cloth is hatched), the far pine cards. What the player holds keeps the faint woodcut from before VIS-8, and so do the strokes on people and animals (they would swim on moving bodies); their crevice ink is the new one. Moonlight alone draws no visible lines: it is about a fiftieth of the night's ambient light.
 - **Texture filtering** is linear with anisotropy; this is not a pixel-art game.
 - Global shader parameters (`g_wetness`, `g_shadow_level`, `g_time_of_day`, `g_sky_water`, `g_wind`) are written only by `WorldEnvironmentController`.
 

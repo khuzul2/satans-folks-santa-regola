@@ -6,7 +6,8 @@
   {"name": "villager", "pos": [0, 1.7, 14], "look": [0, 1.35, 12.0], "people": [["en_villager", 0.0, 12.0]]},
   {"name": "brigand", "pos": [0, 1.7, 14], "look": [0, 1.35, 12.0], "people": [["en_brigand", 0.0, 12.0]]},
   {"name": "tap", "poi": "poi_inn", "pos": [-3.0, 1.66, -0.9], "look": [2.0, 1.0, -5.5]},
-  {"name": "wall_move", "pos": [0, 1.7, 2], "look": [-12, 2.0, -10], "move": [2.0, -0.8]},
+  {"name": "wall_move", "pos": [0, 1.7, 2], "look": [-12, 2.0, -10], "move": [1.5, -1.5]},
+  {"name": "walker", "pos": [0, 1.7, 14], "look": [0, 1.1, 11.5], "people": [["en_villager", -0.8, 11.5]], "walk": [1.6, 0.0]},
   {"name": "blood", "pos": [0, 1.7, 14], "look": [0, 0.4, 11.5], "people": [["en_villager", 0.6, 11.5]], "blood": [-0.4, 11.5]}
  ],
  "conditions": [
@@ -23,6 +24,6 @@
   ["villager", "noon"], ["brigand", "noon"],
   ["tap", "inn"],
   ["blood", "noon"], ["blood", "lantern"],
-  ["wall_move", "noon"], ["wall_move", "lantern"]
+  ["wall_move", "noon"], ["wall_move", "lantern"], ["walker", "noon"]
  ]
 }

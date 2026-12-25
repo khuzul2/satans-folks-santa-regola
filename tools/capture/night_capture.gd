@@ -6,7 +6,8 @@ extends Node
 ## Strips: --hours=18.9,19.1 takes each shot once per hour; --frames=8 --every=9 takes that many pictures that many frames apart.
 ## tools/capture/night_cams.json: `views` (pos, look as [x, height above ground, z], in the frame of `poi` if it has one, `people`
 ## as [actor id, x, z] in the same frame, `prompt` to keep the interface, `move` as [x, z] metres the eye and its aim slide
-## over the pictures of --frames: use --every=1 --fixed-fps=30, tools/capture/hatch_metrics.py reads them), `conditions` (hour, weather, wetness, lantern) and
+## over the pictures of --frames: use --every=1 --fixed-fps=30, tools/capture/hatch_metrics.py reads them; `walk` as [x, z]
+## metres the people walk over the same pictures), `conditions` (hour, weather, wetness, lantern) and
 ## `shots` as [view, condition]. --gpu: no pictures, the median GPU time of each shot over GPU_ROUNDS rounds.
 
 const MAIN: String = "res://scenes/main.tscn"
@@ -203,6 +204,9 @@ func _shot(label: String, view: Dictionary, cond: Dictionary) -> void:
 			if view.has("move"):
 				_slide(view, eye, target, float(i) / float(maxi(_strip - 1, 1)))
 				await _frames(_every)
+			elif view.has("walk"):
+				_walk(view, actors, i)
+				await _frames(_every)
 			elif i > 0:
 				await _frames(_every)
 			await RenderingServer.frame_post_draw
@@ -226,6 +230,27 @@ func _slide(view: Dictionary, eye: Vector3, target: Vector3, t: float) -> void:
 	_main.player.global_position = at - Vector3(0.0, EYE_HEIGHT, 0.0)
 	_main.player.rotation.y = atan2(-d.x, -d.z)
 	_main.player.head.rotation.x = atan2(d.y, Vector2(d.x, d.z).length())
+
+
+## `walk` in a view: picture `i` of the strip, a thirtieth of a second apart: the frozen people take the pose of their walk
+## clip at that time and a step of the way.
+func _walk(view: Dictionary, actors: Array[CombatActor], i: int) -> void:
+	var move: Array = JsonUtil.get_array(view, "walk")
+	var step: Vector3 = Vector3(JsonUtil.to_float(move[0]), 0.0, JsonUtil.to_float(move[1])) / float(maxi(_strip - 1, 1))
+	for a: CombatActor in actors:
+		var tree: AnimationTree = a.animator.tree
+		var player: AnimationPlayer = a.get_node_or_null(^"CaptureWalk") as AnimationPlayer
+		if player == null:
+			tree.active = false
+			player = AnimationPlayer.new()
+			player.name = "CaptureWalk"
+			a.add_child(player)
+			player.add_animation_library(&"", tree.get_animation_library(&""))
+			player.root_node = player.get_path_to(tree.get_node(tree.root_node))
+			var clip: StringName = a.archetype.clips.get(&"walk", &"walk")
+			player.play(clip)
+		a.global_position += step
+		player.seek(fmod(float(i) / 30.0, player.current_animation_length), true)
 
 
 ## `blood` in a view: [x, z] of a half-dried pool with a few splashes round it, in the view's frame.

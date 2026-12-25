@@ -17,10 +17,10 @@ uniform float ink_fade_start = 26.0;
 uniform float ink_fade_end = 65.0;
 uniform vec3 ink_color : source_color = vec3(0.0145, 0.0134, 0.0153); // palette Ink #0E0D0F
 uniform vec3 hatch_ambient : source_color = vec3(0.43, 0.48, 0.55); // hue of the light that fills sun/moon shadows (fog blue)
-uniform float hatch_fill : hint_range(0.0, 2.0) = 1.5; // share of sun/moon light that the sky fill in shadows amounts to
-uniform float hatch_fill_cap = 0.8; // the strokes engrave sky-fill light, never more than this: a noon sun must not black out every shaded wall
+uniform float hatch_fill : hint_range(0.0, 2.0) = 0.45; // share of sun light a full stroke takes back: 55 to 75 % of the ambient in clear shade, never all of it
+uniform float hatch_fill_cap = 0.9; // sun light counted up to this much: a noon sun must not black out every shaded wall
 uniform float hatch_light_ref = 2.5; // light energy that counts as "full" light for the shadow test
-uniform float hatch_min_px = 600.0;  // smallest size of a tex_hatch tile on screen, in pixels of a 900 line picture (half of it at the end of a blend); 0 = off
+uniform float hatch_min_px = 600.0;  // smallest size of a tex_hatch tile on screen, in pixels of a 900 line picture (about two thirds of it at the worst point of a blend); 0 = off
 uniform float hatch_deep : hint_range(0.0, 1.0) = 0.35; // weight of the two densest layers: low = full shadow stays open line work, not solid ink
 group_uniforms;
 
@@ -30,6 +30,7 @@ const float WOODCUT_BLEND_FROM = 0.6;        // share of a doubling after which 
 // the look before VIS-8, for plain surfaces
 const float WOODCUT_PLAIN_STRENGTH = 0.5;
 const float WOODCUT_PLAIN_INK = 0.4;
+const vec2 WOODCUT_PLAIN_FADE = vec2(14.0, 42.0);   // metres the ink reached
 const float WOODCUT_PLAIN_FILL = 0.7;
 const float WOODCUT_PLAIN_FILL_CAP = 0.3;
 
@@ -99,9 +100,10 @@ float woodcut_stroke(vec4 h, float need, float deep) {
 // The whole per-light shading with hatching. Replaces Godot's default light model (Lambert + GGX).
 // n, l, v: view-space normal, light and view vectors. lc: LIGHT_COLOR. att: ATTENUATION.
 // Hatching engraves shadow: where this light is weak (shadowed, grazing, far) the strokes subtract part of what
-// the light would have given. hatch, plain: v_hatch and v_hatch_plain of this pixel.
+// the light would have given. hatch, plain: v_hatch and v_hatch_plain of this pixel. sky_share: the share of the sky's
+// ambient light this surface keeps (rooms), so that sun strokes never take more than there is.
 void woodcut_light(vec3 n, vec3 l, vec3 v, vec3 lc, float att, vec3 albedo, float rough, float metal, float spec_amount,
-		bool directional, vec4 hatch, float plain, inout vec3 diffuse_light, inout vec3 specular_light) {
+		bool directional, vec4 hatch, float plain, float sky_share, inout vec3 diffuse_light, inout vec3 specular_light) {
 	float ndl = clamp(dot(n, l), 0.0, 1.0);
 	vec3 lit = lc * att * ndl;
 	diffuse_light += lit * (1.0 - metal) / PI;
@@ -132,7 +134,7 @@ void woodcut_light(vec3 n, vec3 l, vec3 v, vec3 lc, float att, vec3 albedo, floa
 			// that stands in for it (hatch_fill).
 			float ll = min(dot(lc, vec3(0.2126, 0.7152, 0.0722)), mix(hatch_fill_cap, WOODCUT_PLAIN_FILL_CAP, plain));
 			vec3 sky = hatch_ambient * (ll / max(dot(hatch_ambient, vec3(0.2126, 0.7152, 0.0722)), 0.0001));
-			diffuse_light -= sky * (amount * mix(hatch_fill, WOODCUT_PLAIN_FILL, plain) / PI);
+			diffuse_light -= sky * (amount * mix(hatch_fill * sky_share, WOODCUT_PLAIN_FILL, plain) / PI);
 		} else {
 			// Local light: the strokes thin out its own weak light (never below zero, hue kept).
 			diffuse_light -= lit * (min(amount * 2.5, 1.0) / PI);

@@ -791,7 +791,9 @@ void fragment() {
 
 	// crevice ink: AO map, up close only
 	float held = float(vm_params.x > 0.0);      // what the player holds keeps the woodcut from before VIS-8
-	float ink = mix(woodcut_ink(held), woodcut_ink(1.0), turf_w) * (1.0 - smoothstep(0.2, 0.75, ao_v)) * fade;
+	// turf keeps the ink it had before VIS-8, its strength and its reach: the approved grass does not change
+	float turf_ink = woodcut_ink(1.0) * (1.0 - smoothstep(WOODCUT_PLAIN_FADE.x, WOODCUT_PLAIN_FADE.y, dist));
+	float ink = mix(woodcut_ink(held) * fade, turf_ink, turf_w) * (1.0 - smoothstep(0.2, 0.75, ao_v));
 	albedo = mix(albedo, ink_color, clamp(ink * 1.6, 0.0, 1.0));
 
 	// wetness: darker, glossier, flatter; puddles on up-facing ground
@@ -1054,9 +1056,13 @@ void fragment() {
 	// or anything that glows by itself (VIS-8)
 	v_hatch = vec4(0.0);
 	v_hatch_plain = held;
-	float lines = fade * (1.0 - puddle) * (1.0 - turf_w) * (1.0 - blood_cov);
-	if (dot(emission_color, emission_color) * emission_energy > 0.0) {
-		lines = 0.0;
+	// what the player holds is as it was, blood and all
+	float lines = fade;
+	if (held <= 0.0) {
+		lines *= (1.0 - puddle) * (1.0 - turf_w) * (1.0 - blood_cov);
+		if (dot(emission_color, emission_color) * emission_energy > 0.0) {
+			lines = 0.0;
+		}
 	}
 	if (hatch_strength > 0.001 && lines > 0.01) {
 		v_hatch = woodcut_sample(P, dPx, dPy, w3, held > 0.0 ? 0.0 : woodcut_level(dist, PROJECTION_MATRIX[1][1])) * lines;
@@ -1070,7 +1076,7 @@ void light() {
 	vec3 diffused = vec3(0.0);
 	vec3 mirrored = vec3(0.0);
 	woodcut_light(NORMAL, LIGHT, VIEW, lamp, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, SPECULAR_AMOUNT * (1.0 - v_held_blood),
-			LIGHT_IS_DIRECTIONAL, v_hatch, v_hatch_plain, diffused, mirrored);
+			LIGHT_IS_DIRECTIONAL, v_hatch, v_hatch_plain, ambient_share, diffused, mirrored);
 	DIFFUSE_LIGHT += diffused * (LIGHT_IS_DIRECTIONAL ? 1.0 : v_lamp_diffuse);
 	SPECULAR_LIGHT += mirrored * v_gloss;
 }
