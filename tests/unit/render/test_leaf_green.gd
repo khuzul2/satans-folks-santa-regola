@@ -106,9 +106,10 @@ func test_materials_are_as_authored_by_night() -> void:
 	var authored: Dictionary = {}
 	for path: String in t.day_colors:
 		authored[path] = LeafGreen.authored(load(path) as Material)
+	LeafGreen.weight(12.0, 0.0, t)
 	LeafGreen.apply(1.0, t)
 	for path: String in t.day_colors:
-		var day: Color = t.day_colors[path]
+		var day: Color = t.glow_albedo[path] if t.glow_albedo.has(path) else t.day_colors[path]
 		assert_eq(_shown(path), day, path + " takes the day colour")
 	LeafGreen.apply(0.0, t)
 	for path: String in t.day_colors:
@@ -168,6 +169,82 @@ func test_a_tree_rebuild_keeps_the_dead_cards_grey() -> void:
 	assert_eq(dead.albedo_color, live.albedo_color)
 	assert_eq(dead.transparency, live.transparency)
 	assert_eq(dead.texture_filter, live.texture_filter)
+
+
+## VIS-31: the shade of the near spruces gives out a little green by day, and the albedo beneath is lowered to match.
+func test_the_shade_of_the_near_spruces_is_green_by_day_and_dark_by_night() -> void:
+	const SUNLIT: float = 0.39      # green light on a crown at noon, linear: sun and ambient; the shade has the ambient alone
+	const SHADED: float = 0.13
+	var t: LeafGreenTuning = _t()
+	assert_eq(t.shade_glow.keys(), t.glow_albedo.keys())
+	for path: String in t.shade_glow:
+		var mat: BaseMaterial3D = load(path) as BaseMaterial3D
+		assert_true(mat.emission_enabled, path)
+		assert_eq(mat.emission_operator, BaseMaterial3D.EMISSION_OP_MULTIPLY, path + ": added, the texture would glow by night")
+		assert_eq(mat.emission_texture, mat.albedo_texture, path)
+		var glow: Color = t.shade_glow[path]
+		var under: Color = t.glow_albedo[path]
+		var day: Color = t.day_colors[path]
+		assert_true(glow.r == 0.0 and glow.b == 0.0, path + " gives out green alone")
+		var was: float = day.srgb_to_linear().g
+		var now_g: float = under.srgb_to_linear().g
+		var e: float = glow.srgb_to_linear().g
+		assert_almost((now_g * SUNLIT + e) / (was * SUNLIT), 1.0, 0.05, path + ": a sunlit crown as before")
+		assert_true((now_g * SHADED + e) / (was * SHADED) > 1.4, path + ": the shade gains")
+		LeafGreen.apply(LeafGreen.weight(12.0, 0.0, t), t)
+		assert_eq(mat.emission, glow, path + " by day")
+		assert_eq(mat.albedo_color, under, path + " by day")
+		LeafGreen.apply(LeafGreen.weight(18.0, 0.0, t), t)
+		assert_eq(mat.emission, Color.BLACK, path + " in the evening")
+		assert_eq(mat.albedo_color, day, path + " in the evening takes the plain day colour")
+		for h: float in [19.25, 23.0, 3.0, 5.5]:
+			LeafGreen.apply(LeafGreen.weight(h, 0.0, t), t)
+			assert_eq(mat.emission, Color.BLACK, "%s gives nothing at %.1f" % [path, h])
+	LeafGreen.apply(LeafGreen.weight(12.0, 0.0, t), t)
+	LeafGreen.apply(0.0, t)
+
+
+## VIS-31: the glow does not dim by itself, so it takes the weather's light: a crown keeps its brightness beside the
+## scene, in the sun and in the shade, as under a clear sky.
+func test_the_glow_follows_the_weathers_light() -> void:
+	const SHEEN: float = 0.0095     # linear light of the needles that the albedo does not make: the sheen, and the red
+	const SHOWN: float = 0.55       # about how the shown brightness goes with the linear light this low
+	var t: LeafGreenTuning = _t()
+	var path: String = DIR + "mat_pine.tres"
+	var pine: BaseMaterial3D = load(path) as BaseMaterial3D
+	var mean: float = _texel("mat_pine").y
+	var day_c: Color = t.day_colors[path]
+	var under_c: Color = t.glow_albedo[path]
+	var glow_c: Color = t.shade_glow[path]
+	var was: float = day_c.srgb_to_linear().g * mean
+	var under: float = under_c.srgb_to_linear().g * mean
+	var glow: float = glow_c.srgb_to_linear().g * mean
+	var ctrl: WorldEnvironmentController = (load("res://scenes/world/environment.tscn") as PackedScene).instantiate() as WorldEnvironmentController
+	ctrl.follow_clock = false
+	(Engine.get_main_loop() as SceneTree).root.add_child(ctrl)
+	var clear: Vector2 = Vector2.ZERO               # sun and ambient energy
+	var clear_ratio: Dictionary[float, float] = {}
+	for weather: int in [Enums.Weather.CLEAR, Enums.Weather.RAIN, Enums.Weather.FOG, Enums.Weather.STORM, Enums.Weather.DRIZZLE]:
+		ctrl.force_state(weather, 1)
+		ctrl.apply_hour(12.0)
+		if weather == Enums.Weather.CLEAR:
+			clear = Vector2(ctrl.last.sun_energy, ctrl.last.ambient_energy)
+		var sun: float = ctrl.last.sun_energy / clear.x
+		var ambient: float = ctrl.last.ambient_energy / clear.y
+		var energy: float = pine.emission_energy_multiplier
+		assert_almost(energy, lerpf(ambient, sun, t.glow_sun_share), 0.001, "weather %d" % weather)
+		# green light on a crown under a clear noon: the shade has the ambient alone (0.13), a sunlit side sun too (0.39)
+		for level: float in [0.13, 0.39]:
+			var sunny: float = (level - 0.13) / level
+			var k: float = lerpf(ambient, sun, sunny)
+			var now: float = under * level * k + glow * energy + SHEEN * ambient
+			var ratio: float = pow(now / (was * level * k + SHEEN * ambient), SHOWN)
+			if weather == Enums.Weather.CLEAR:
+				clear_ratio[level] = ratio
+			assert_almost(ratio / clear_ratio[level], 1.0, 0.05, "weather %d, light %.2f" % [weather, level])
+	ctrl.free()
+	assert_eq(pine.emission, Color.BLACK, "given back with the controller")
+	assert_almost(pine.emission_energy_multiplier, 1.0, 0.0001, "given back with the controller")
 
 
 func _shown(path: String) -> Color:
