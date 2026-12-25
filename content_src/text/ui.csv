@@ -30,7 +30,6 @@ UI_VOLUME_MUSIC,Music volume
 UI_VOLUME_SFX,Effects volume
 UI_GAMEPLAY,Gameplay
 UI_GORE,Gore
-UI_GORE_REDUCED,Reduced
 UI_GORE_NORMAL,Normal
 UI_GORE_HIGH,High
 UI_GORE_EXTREME,Extreme
