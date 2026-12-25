@@ -8,6 +8,8 @@ aiming and pressing interact. Full description in the header of each script.
 |---|---|
 | `duel_bot.tscn` | M2-07 duel bot: a scripted player fights seeded duels in the combat arena (`--archetype=dummy, villager, watchman, wolf or all --count=20 --seed=1 --enemies=1 --weapon=5 --sidestep=0.5 --out=<abs json>`); `[DUEL]` lines and a summary per archetype. The same `DuelBot` class runs in `tests/sim/test_duel_bot.gd` |
 | `duel_bot.tscn -- --wave` | M2-18 night-ambush bot: fights seeded `WaveDirector` waves in the yard (`--weapons=1,2,3,4,5 --count=10 --seed=1 --shove=0.5 --block=0.4 --kite=0 --speed=4 --trace=<s> --out=<abs json>`); one `[WAVE]` line per wave (outcome, wounds, blows landed, peak fodder and elite attackers, kills, errors) and a summary per weapon. `--speed` raises the physics rate with the time scale, so the sim stays at 1/60 s steps. Sim test: `tests/sim/test_wave_bot.gd` |
+| `village_day.tscn` | M3-09 probe: a part of the village day in the real world, headless (`--from=H --to=H --out=<abs json>`); `village_day.sh <out>` runs the whole day, two processes at a time, `village_day_sum.py <out>` sums it |
+| `village_pictures.tscn` | M3-09 pictures of the village day from eye height (`--out=<abs dir> --shots=a,b`), rendered; `--film` writes the four film shots as frames for ffmpeg (`--seconds`, `--frames` to test) |
 | `pm1_walk.tscn` | PM1 "First Night Walk" end to end: road at 18:30, inn, bed, the Dream, wake at 05:00, village loop, the rest of the cycle (bells, night, storm, rain, lantern), the `dream` console command |
 
 ```powershell

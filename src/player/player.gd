@@ -29,6 +29,7 @@ var bandage_wanted: bool = false      # the bandage key was pressed and not yet 
 var attack_wanted: bool = false       # the same for attack: a press not yet served starts when the player is free, while the button is still down
 var off_hand: OffHand
 var wounds: PlayerWounds
+var blood_on: PlayerBlood
 var ire: PlayerIre
 var execution: PlayerExecution
 var trail: BloodTrail
@@ -92,6 +93,7 @@ func _ready() -> void:
 	combat = PlayerCombat.new(self)
 	ranged = PlayerRanged.new(self)
 	combat.ranged = ranged
+	blood_on = PlayerBlood.new(self)
 	execution = PlayerExecution.new(self, wounds)
 	_states[PlayerFsm.Id.FREE] = StateFree.new(self)
 	_states[PlayerFsm.Id.ATTACK] = StateAttack.new(self)
@@ -146,6 +148,7 @@ func _physics_process(delta: float) -> void:
 			off_hand.cycle()
 	off_hand.tick(delta)
 	wounds.tick(delta)
+	blood_on.tick(delta)
 	if state_id != PlayerFsm.Id.DOWN:
 		ire.tick(delta, cmd.is_held(InputActions.CEDE))
 		execution.tick()

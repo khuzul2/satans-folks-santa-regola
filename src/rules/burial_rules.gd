@@ -66,9 +66,20 @@ class Mourner:
 
 static func kind_of(actor_id: StringName) -> Kind:
 	var base: StringName = StringName(String(actor_id).get_slice("#", 0))
-	if base == VILLAGER_ID:
-		return Kind.VILLAGER
+	if base == VILLAGER_ID or String(base).begins_with("amb_") or String(base).begins_with("npc_"):
+		return _kind_of_person(base)
 	return Kind.OTHER if OTHER_IDS.has(base) else Kind.NONE
+
+
+## A named person of the village (M3-05): the watch counts as the other kind; who is not of village or church (the Baron) gets no
+## burial here. Without a definition of their own they are villagers.
+static func _kind_of_person(id: StringName) -> Kind:
+	if not Content.has_def(id):
+		return Kind.VILLAGER
+	var def: ActorDef = Content.actor(id)
+	if def.faction != Enums.Faction.VILLAGE and def.faction != Enums.Faction.CHURCH:
+		return Kind.NONE
+	return Kind.OTHER if def.combat_profile == &"en_watchman" else Kind.VILLAGER
 
 
 ## Books a death the player caused. `deaths` maps the day (as text) to the highest Kind that died on it.

@@ -8,6 +8,7 @@ signal closed
 signal yard_requested
 signal valley_requested
 signal fights_requested
+signal new_valley_requested
 
 const LAYER_MENU: int = 120
 const SENS_MIN: float = 0.25
@@ -42,6 +43,11 @@ var back_button: Button
 var yard_button: Button
 var valley_button: Button
 var fights_button: Button
+var new_valley_button: Button
+var new_valley_page: VBoxContainer
+var new_valley_yes: Button
+var new_valley_no: Button
+var _new_valley_offered: bool = false      # only a game that saves can keep the valley it leaves
 var film_button: Button
 var window_button: Button
 var panel: PanelContainer
@@ -117,6 +123,7 @@ func _ready() -> void:
 	fights_button = _button(main_page, &"UI_CHOOSE_FIGHT", _request.bind(fights_requested))
 	yard_button = _button(main_page, &"UI_YARD", _request.bind(yard_requested))
 	valley_button = _button(main_page, &"UI_YARD_BACK", _request.bind(valley_requested))
+	new_valley_button = _button(main_page, &"UI_NEW_VALLEY", _ask_new_valley)
 	set_in_yard(false)
 	_button(main_page, &"UI_SETTINGS", _show_settings)
 	_button(main_page, &"UI_QUIT", _quit)
@@ -149,6 +156,7 @@ func _ready() -> void:
 	back_button = _button(settings_page, &"UI_BACK", _show_main)
 	_chain_focus(settings_page)
 	_picture_page(box)
+	_new_valley_page(box)
 	_gameplay_page(box)
 
 
@@ -161,6 +169,7 @@ func set_in_yard(in_yard: bool) -> void:
 	yard_button.visible = not in_yard
 	fights_button.visible = in_yard
 	valley_button.visible = in_yard
+	new_valley_button.visible = _new_valley_offered and not in_yard
 
 
 ## Closes the menu, then tells the game what was asked for.
@@ -188,6 +197,7 @@ func close() -> void:
 	root.visible = false
 	Settings.save_settings()
 	picture_page.visible = false
+	new_valley_page.visible = false
 	gameplay_page.visible = false
 	get_tree().paused = false
 	Input.mouse_mode = previous_mouse_mode
@@ -200,6 +210,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	if not _open:
 		open()
+	elif new_valley_page.visible:
+		_show_main()
 	elif picture_page.visible:
 		_leave_picture()
 	elif gameplay_page.visible:
@@ -216,6 +228,7 @@ func _show_main() -> void:
 	picture_page.visible = false
 	gameplay_page.visible = false
 	settings_page.visible = false
+	new_valley_page.visible = false
 	main_page.visible = true
 	dim.color.a = DIM_MAIN
 	resume_button.grab_focus()
@@ -474,8 +487,36 @@ func _on_edges(v: float) -> void:
 	_refresh_film()
 
 
+## GameMain says whether this game saves its valley.
+func offer_new_valley(offered: bool) -> void:
+	_new_valley_offered = offered
+	new_valley_button.visible = offered and not fights_button.visible
+
+
+## Asked first; the answer that changes nothing has the focus.
+func _new_valley_page(parent: Control) -> void:
+	new_valley_page = VBoxContainer.new()
+	new_valley_page.add_theme_constant_override(&"separation", 12)
+	new_valley_page.visible = false
+	parent.add_child(new_valley_page)
+	var question: Label = Label.new()
+	question.text = tr(&"UI_NEW_VALLEY_ASK")
+	question.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	new_valley_page.add_child(question)
+	new_valley_no = _button(new_valley_page, &"UI_NEW_VALLEY_NO", _show_main)
+	new_valley_yes = _button(new_valley_page, &"UI_NEW_VALLEY_YES", _request.bind(new_valley_requested))
+	_chain_focus(new_valley_page)
+
+
+func _ask_new_valley() -> void:
+	main_page.visible = false
+	new_valley_page.visible = true
+	new_valley_no.grab_focus()
+
+
 func _quit() -> void:
 	Settings.save_settings()
+	Saves.save_leaving()
 	get_tree().quit()
 
 

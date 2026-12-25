@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PlaceDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/place_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"plc_home_herbalist"
+chunk = Vector2i(6, 8)
+position = Vector3(-78.465576, -3.0254993, 54.539448)
+facing = -0.9599000000000001
+owner_id = &"npc_herbalist"
+trespass_from = 0.0
+trespass_to = 24.0
+indoors = true
+door_id = &"door_herbalist_front"
+outside = Vector3(-76.54057, -3.1554997, 53.191544)
+room_for = 2
