@@ -82,11 +82,13 @@ func test_a_bright_warm_wall_is_amber_too() -> void:
 
 func test_by_day_things_keep_a_muted_colour() -> void:
 	var shade: Color = _in(Color(0.14, 0.13, 0.12), false)
-	assert_true(shade.h * 360.0 > 105.0 and shade.h * 360.0 < 160.0 and shade.s > 0.25, "cold green shadows: %s" % shade.to_html(false))
+	# the first day values (shadows 105-160 at 0.25 and more, straw 42-68) read much too green over the things' own colours;
+	# the tint is now weak and cold, and warm things are held in the amber band
+	assert_true(shade.h * 360.0 > 130.0 and shade.h * 360.0 < 175.0 and shade.s > 0.10 and shade.s < 0.30, "cool shadows: %s" % shade.to_html(false))
 	var wool: Color = _in(Color(0.42, 0.38, 0.33), false)
 	assert_true(wool.s > 0.11 and wool.s < 0.30, "wool is muted, not grey: %.2f" % wool.s)
 	var straw: Color = _in(Color(0.55, 0.45, 0.25), false)
-	assert_true(straw.h * 360.0 > 42.0 and straw.h * 360.0 < 68.0 and straw.s > 0.25, "straw: %s" % straw.to_html(false))
+	assert_true(straw.h * 360.0 > 30.0 and straw.h * 360.0 < 45.0 and straw.s > 0.25 and straw.s < 0.55, "straw: %s" % straw.to_html(false))
 	var window: Color = _in(Color(0.80, 0.83, 0.86), false)
 	assert_true(window.s < 0.17 and window.b >= window.r, "the window's light stays pale and cold")
 	for c: Color in [Color(0.42, 0.38, 0.33), Color(0.55, 0.45, 0.25), Color(0.14, 0.13, 0.12), Color(0.62, 0.45, 0.36)]:
@@ -103,6 +105,71 @@ func test_blood_is_as_red_indoors_and_brick_turns_no_red() -> void:
 		for night: bool in [false, true]:
 			var out: Color = _in(c, night)
 			assert_true(out.h * 360.0 > 22.0 and out.h * 360.0 < 160.0, "brick and beam are no red: %s" % out.to_html(false))
+
+
+func test_by_day_warm_things_are_held_amber_and_capped() -> void:
+	var lit: Array[Color] = [Color.from_hsv(15.0 / 360.0, 0.80, 0.40), Color.from_hsv(16.0 / 360.0, 0.80, 0.45),
+			Color.from_hsv(18.0 / 360.0, 0.80, 0.30), Color.from_hsv(24.0 / 360.0, 0.65, 0.60)]
+	for c: Color in lit:
+		var out: Color = _in(c, false)
+		assert_true(out.h * 360.0 > 25.0 and out.h * 360.0 < 36.0, "%s is not reddish: hue %.1f" % [c.to_html(false), out.h * 360.0])
+		assert_true(out.s <= 0.56, "%s: saturation %.2f" % [c.to_html(false), out.s])
+	for c: Color in [Color(0.62, 0.45, 0.36), Color(0.80, 0.56, 0.42)]:
+		var skin: Color = _in(c, false)
+		assert_true(skin.h * 360.0 > 25.0 and skin.h * 360.0 < 36.0 and skin.s < 0.50, "skin is not orange: %s" % skin.to_html(false))
+
+
+func test_by_day_flames_stay_as_they_are() -> void:
+	for c: Color in [Color.from_hsv(32.0 / 360.0, 0.85, 0.97), Color.from_hsv(18.0 / 360.0, 0.85, 0.92)]:
+		var out: Color = _in(c, false)
+		var was: Color = MoodGrade.grade(c, 0.0, _t())
+		assert_true(absf(out.r - was.r) < 0.01 and absf(out.g - was.g) < 0.01 and absf(out.b - was.b) < 0.01,
+				"%s as outside: %s / %s" % [c.to_html(false), out.to_html(false), was.to_html(false)])
+
+
+func test_by_day_blood_is_untouched_and_red_under_fire_light() -> void:
+	for c: Color in [Color("8e0f14"), Color("3d1412"), Color(0.56, 0.04, 0.025)]:
+		var out: Color = _in(c, false)
+		var was: Color = MoodGrade.grade(c, 0.0, _t())
+		assert_true(absf(out.r - was.r) < 0.01 and absf(out.g - was.g) < 0.01 and absf(out.b - was.b) < 0.01,
+				"%s as outside: %s / %s" % [c.to_html(false), out.to_html(false), was.to_html(false)])
+	var dried: Color = _in(Color(0.24, 0.047, 0.021), false)
+	assert_true(dried.h * 360.0 < 5.0 and dried.s > 0.85, "dried blood by the fire reads red: %s" % dried.to_html(false))
+
+
+func test_by_day_the_warm_ramp_has_no_step() -> void:
+	for v: float in [0.20, 0.45]:
+		var last: Color = _in(Color.from_hsv(10.0 / 360.0, 0.80, v), false)
+		for i: int in range(1, 241):
+			var out: Color = _in(Color.from_hsv((10.0 + float(i) * 0.25) / 360.0, 0.80, v), false)
+			var step: float = maxf(absf(out.r - last.r), maxf(absf(out.g - last.g), absf(out.b - last.b)))
+			assert_true(step < 5.0 / 255.0, "value %.2f, hue %.2f: a step of %.1f in 255" % [v, 10.0 + float(i) * 0.25, step * 255.0])
+			last = out
+
+
+func test_by_day_the_brightness_is_the_outdoor_one() -> void:
+	for h: int in range(0, 360, 15):
+		for s: float in [0.0, 0.4, 0.8, 1.0]:
+			for v: float in [0.1, 0.45, 0.75, 1.0]:
+				var c: Color = Color.from_hsv(float(h) / 360.0, s, v)
+				var got: float = _in(c, false).get_luminance()
+				var want: float = MoodGrade.grade(c, 0.0, _t()).get_luminance()
+				assert_almost(got, want, 0.005, "%s" % c.to_html(false))
+
+
+## The approved night, as it was before the day's colours were corrected.
+func test_the_night_indoors_is_as_approved() -> void:
+	for row: Array in [[Color(0.45, 0.32, 0.22), Color8(105, 75, 50)],
+			[Color(0.42, 0.38, 0.33), Color8(112, 76, 34)],
+			[Color(0.62, 0.45, 0.36), Color8(144, 90, 47)],
+			[Color(0.14, 0.13, 0.12), Color8(47, 33, 17)],
+			[Color(0.55, 0.52, 0.48), Color8(150, 102, 49)],
+			[Color(0.55, 0.45, 0.25), Color8(138, 100, 47)]]:
+		var c: Color = row[0]
+		var want: Color = row[1]
+		var out: Color = _in(c, true)
+		assert_true(absf(out.r - want.r) < 0.006 and absf(out.g - want.g) < 0.006 and absf(out.b - want.b) < 0.006,
+				"%s: %s, was %s" % [c.to_html(false), out.to_html(false), want.to_html(false)])
 
 
 ## Weight 0 is main's picture: these are the outdoor grade's own values for four colours, day and night, as main has them.

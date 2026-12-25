@@ -362,14 +362,43 @@ static func _inside_day(c: Color, outside: Color, t: MoodTuning, it: InsideColou
 	var hue: float = _over(v, it.day_values, it.day_hues)
 	var tint: Color = Color.from_hsv(hue / 360.0, sat, 1.0)
 	var level: float = _lum(outside)
-	var toned: Color = _at_level(tint, level)
+	var toned: Color = _full_level(tint, level)
 	var own: float = lerpf(it.day_own.x, it.day_own.y, smoothstep(it.day_values.x, it.day_values.y, v)) \
 			* (1.0 - smoothstep(it.day_own_fade.x, it.day_own_fade.y, v))
-	var mean: float = _lum(c)
+	var src: Color = _warm_held(c, t, it)
+	var mean: float = _lum(src)
 	var kept: float = level / maxf(mean, 0.0001) * own
-	toned = Color(clampf(toned.r + (c.r - mean) * kept, 0.0, 1.0), clampf(toned.g + (c.g - mean) * kept, 0.0, 1.0),
-			clampf(toned.b + (c.b - mean) * kept, 0.0, 1.0))
-	return _at_level(toned, level).lerp(outside, maxf(red_mask(c, t), fire_mask(c, t)))
+	toned = Color(clampf(toned.r + (src.r - mean) * kept, 0.0, 1.0), clampf(toned.g + (src.g - mean) * kept, 0.0, 1.0),
+			clampf(toned.b + (src.b - mean) * kept, 0.0, 1.0))
+	# told apart: blood by its hue (under the warm ramp), a flame by its brightness, hue and saturation together; every
+	# other fire-coloured thing is a lit surface and is held like the rest
+	var flame: float = hue_mask(c.h * 360.0, it.day_warm_in.y, it.flame_hue_to, 6.0) \
+			* smoothstep(it.flame_saturation.x, it.flame_saturation.y, c.s) * smoothstep(it.day_flame_value.x, it.day_flame_value.y, c.v)
+	var lit: Color = _full_level(toned, level).lerp(_warm_held(outside, t, it), fire_mask(c, t))
+	return lit.lerp(outside, maxf(red_mask(c, t), flame))
+
+
+## By day a warm colour's hue is held in the amber band and its saturation capped, at its own luminance. Blood's hues are
+## under the ramp and are not touched.
+static func _warm_held(c: Color, t: MoodTuning, it: InsideColourTuning) -> Color:
+	var hue: float = c.h * 360.0
+	if hue >= 180.0:
+		return c
+	var w: float = smoothstep(it.day_warm_in.x, it.day_warm_in.y, hue) \
+			* (1.0 - smoothstep(it.day_warm_out.x, it.day_warm_out.y, hue)) * (1.0 - red_mask(c, t))
+	if w <= 0.0:
+		return c
+	var warm: Color = Color.from_hsv(clampf(hue, it.day_warm_hold.x, it.day_warm_hold.y) / 360.0, minf(c.s, it.day_warm_sat_cap), 1.0)
+	return c.lerp(_full_level(warm, _lum(c)), w)
+
+
+## `c` at luminance `level`; where a channel clips first, the rest is made up toward white.
+static func _full_level(c: Color, level: float) -> Color:
+	var scaled: Color = _at_level(c, level)
+	var have: float = _lum(scaled)
+	if level - have <= 0.000001:
+		return scaled
+	return scaled.lerp(Color.WHITE, minf((level - have) / maxf(1.0 - have, 0.000001), 1.0))
 
 
 static func _inside_night(c: Color, outside: Color, t: MoodTuning, it: InsideColourTuning) -> Color:

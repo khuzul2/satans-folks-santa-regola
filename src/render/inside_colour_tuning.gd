@@ -14,10 +14,17 @@ const PATH: String = "res://content/light/inside_colours.tres"
 @export_group("Day")
 ## Three points over the picture's value: the shadows, the middle tones, the window's own light.
 @export var day_values: Vector3 = Vector3(0.05, 0.32, 0.75)
-@export var day_hues: Vector3 = Vector3(135.0, 85.0, 190.0)
-@export var day_saturations: Vector3 = Vector3(0.40, 0.18, 0.10)
-@export var day_own: Vector2 = Vector2(0.12, 0.45)   # share of a thing's own colour kept in the shadows and in the middle tones
-@export var day_own_fade: Vector2 = Vector2(0.45, 0.80)   # ... and lost again towards the light at the window
+@export var day_hues: Vector3 = Vector3(165.0, 150.0, 205.0)
+@export var day_saturations: Vector3 = Vector3(0.24, 0.05, 0.07)
+@export var day_own: Vector2 = Vector2(0.35, 0.80)   # share of a thing's own colour kept in the shadows and in the middle tones
+@export var day_own_fade: Vector2 = Vector2(0.55, 0.90)   # ... and lost again towards the light at the window
+## Warm colours by day (straw, wood, skin, what the fire reaches): hue held, saturation capped. The ramp starts above
+## blood's hues (MoodTuning.red_hue_to and its soft edge end at 10), so blood stays the only red.
+@export var day_warm_in: Vector2 = Vector2(10.0, 15.0)
+@export var day_warm_out: Vector2 = Vector2(55.0, 70.0)  # above the first of these the hold fades out: olive and green are left alone
+@export var day_warm_hold: Vector2 = Vector2(26.0, 35.0)
+@export var day_warm_sat_cap: float = 0.55
+@export var day_flame_value: Vector2 = Vector2(0.70, 0.90)   # warm, saturated and this bright is a flame, not a lit surface
 
 @export_group("Night")
 @export var night_hues: Vector2 = Vector2(27.0, 35.0)        # warm sources are held to these; the rest takes their middle
