@@ -4,7 +4,7 @@ extends Node
 ## bone, the guard the blows start from and end in (first frame of the fighting stance, or of the idle clip where a body has none), and the clips it has now, sampled at 60 Hz to compare with.
 ## Run: godot --headless --path . res://tools/import/blow_dump.tscn -- --out=<folder outside the repository>
 
-const ARCHETYPES: PackedStringArray = ["villager", "brigand", "elite_brigand", "zealot", "watchman", "penitent"]
+const ARCHETYPES: PackedStringArray = ["villager", "brigand", "elite_brigand", "zealot", "watchman", "penitent", "revived", "struck", "thrall", "sister", "cross_bearer", "demon"]
 
 
 func _ready() -> void:

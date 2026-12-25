@@ -5,7 +5,21 @@
    "Brigand_Guard": {"archetype": "brigand", "hands": "Brigand_Idle", "take": "13_17", "start": 1419, "frames": 168, "gain": 0.6, "crouch": 0.03, "face": 0, "upright": 0.25, "rate": 0.95,
     "rh": [-0.30, 1.24, 0.22], "rd": [0.10, 0.88, 0.47], "re": [-0.75, -0.6, -0.3], "lh": [0.26, 1.14, 0.44], "le": [0.7, -0.7, 0.0]},
    "Brigand_Guard_B": {"archetype": "brigand", "hands": "Brigand_Idle", "take": "13_18", "start": 270, "frames": 162, "gain": 0.5, "crouch": 0.0, "face": 0, "upright": 0.25, "rate": 0.9,
-    "rh": [-0.36, 1.02, 0.12], "rd": [0.0, 0.30, 0.95], "re": [-0.8, -0.3, -0.6], "lh": [0.28, 1.18, 0.40], "le": [0.7, -0.7, 0.0]}
+    "rh": [-0.36, 1.02, 0.12], "rd": [0.0, 0.30, 0.95], "re": [-0.8, -0.3, -0.6], "lh": [0.28, 1.18, 0.40], "le": [0.7, -0.7, 0.0]},
+   "Brigand_Elite_Guard": {"archetype": "elite_brigand", "hands": "Brigand_Idle", "take": "13_18", "start": 270, "frames": 162, "gain": 0.55, "crouch": 0.05, "face": 0, "upright": 0.2, "rate": 0.9,
+    "rh": [-0.34, 1.08, 0.12], "rd": [0.10, 0.42, 0.90], "re": [-0.8, -0.4, -0.5], "lh": [0.20, 1.22, 0.44], "le": [0.8, -0.6, 0.0]}
+  },
+  "zealot": {
+   "Zealot_Guard": {"archetype": "zealot", "hands": "Idle", "take": "13_18", "start": 270, "frames": 162, "gain": 0.65, "crouch": 0.02, "face": 0, "upright": 0.35, "rate": 1.05,
+    "rh": [-0.36, 1.38, 0.06], "rd": [-0.22, 0.86, -0.46], "re": [-0.8, -0.4, -0.4], "lh": [0.32, 1.24, 0.42], "le": [0.7, -0.7, 0.0]}
+  },
+  "watchman": {
+   "Watchman_Guard": {"archetype": "watchman", "hands": "Idle", "take": "13_17", "start": 1419, "frames": 168, "gain": 0.5, "crouch": 0.03, "face": 0, "upright": 0.35, "rate": 0.85,
+    "rh": [-0.10, 1.04, 0.32], "rd": [0.06, 0.62, 0.78], "re": [-0.8, -0.6, -0.1], "lh": [0.06, 0.98, 0.30], "le": [0.8, -0.6, 0.0], "lw": 1.0, "lg": -0.09}
+  },
+  "villager": {
+   "Villager_Guard": {"archetype": "villager", "hands": "Idle", "take": "13_17", "start": 1419, "frames": 168, "gain": 0.5, "crouch": 0.0, "face": 0, "upright": 0.5, "rate": 0.8,
+    "rh": [-0.26, 1.00, 0.00], "rd": [0.22, 0.20, 0.95], "re": [-0.7, -0.2, -0.8], "lh": [0.10, 1.05, 0.36], "le": [0.8, -0.6, 0.0], "lw": 1.0, "lg": 0.40}
   }
  }
 }

@@ -141,5 +141,5 @@ feeler_steering = true
 flee_min_s = 3.0
 flee_cower_s = 2.5
 step_in_m = 0.55
-leave_chance_add = 0.35
+leave_chance_add = 0.25
 stagger_step_m = 0.3
