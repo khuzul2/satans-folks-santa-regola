@@ -290,7 +290,31 @@ func test_the_sword_takes_an_arm_off_every_listed_body() -> void:
 		DismemberGuard.clear()
 
 
-## 16 wounded enemies: the wounds' own work per tick (budget 0.3 ms on the build machine; twice that fails here).
+## A fixed piece of work of the same kind as writing wounds (loops, vectors, packed arrays, uniforms), in microseconds: what
+## this machine makes of it now is the yardstick for the wounds' own time. Changing it changes WOUNDS_LIMIT.
+static func _yardstick(material: ShaderMaterial) -> int:
+	var start: int = Time.get_ticks_usec()
+	var out: PackedVector4Array = PackedVector4Array()
+	out.resize(64)
+	var at: Vector3 = Vector3(0.1, 0.9, 0.2)
+	for i: int in range(256):
+		var down: Vector3 = (Vector3.DOWN - at * at.dot(Vector3.DOWN)).normalized()
+		var length: float = (1.0 - exp(-float(i) * 0.01)) * smoothstep(0.15, 0.55, down.length())
+		at = (at + down * length * 0.01).normalized()
+		out[i % 64] = Vector4(at.x, at.y, at.z, length)
+	for i: int in range(8):
+		material.set_shader_parameter(&"yardstick", out)
+	return Time.get_ticks_usec() - start
+
+
+## 16 wounded enemies: the wounds' own work per tick, against the yardstick timed right beside it. The same two seconds are
+## played WOUNDS_PASSES times and each tick counts with its fastest pass: other programs on the machine only ever add time,
+## and not to the same tick every pass; a slow core or a low clock slows both alike. A slowdown of the code is in every pass.
+## (A cost paid only once, in the first pass, is not seen here.) The frame cost itself: tools/capture/exact_perf.tscn.
+const WOUNDS_TICKS: int = 120
+const WOUNDS_PASSES: int = 9
+const WOUNDS_LIMIT: float = 4.5                 # x the yardstick; 2.7 when set, 0.1 ms per tick in the cloud and 0.2 on the PC
+
 func test_the_wounds_of_sixteen_cost_little_per_tick() -> void:
 	await _setup(SWORD)
 	var bodies: Array[ExactWounds] = []
@@ -299,28 +323,60 @@ func test_the_wounds_of_sixteen_cost_little_per_tick() -> void:
 		var a: CombatActor = await _foe(ids[i % ids.size()], 1.5 + 0.3 * float(i), [])
 		ExactCutProbe.six(a)
 		bodies.append(_exact(a).wounds)
-	ExactWounds.tick_usec = 0
-	var pushes: int = 0
+	var phases: PackedFloat32Array = PackedFloat32Array()
+	var ages: Array[PackedFloat32Array] = []
 	for e: ExactWounds in bodies:
-		pushes -= e.pushes
+		phases.append(e._since_push)
+		var of_body: PackedFloat32Array = PackedFloat32Array()
+		for w: ExactWound in e.wounds():
+			of_body.append(w.age_s)
+		ages.append(of_body)
+	var spare: ShaderMaterial = ShaderMaterial.new()
+	var fastest: PackedInt64Array = PackedInt64Array()
+	var yard: PackedInt64Array = PackedInt64Array()
+	fastest.resize(WOUNDS_TICKS)
+	yard.resize(WOUNDS_TICKS)
+	fastest.fill(1 << 40)
+	yard.fill(1 << 40)
+	var first_writes: int = 0
 	var worst: int = 0
-	for k: int in range(120):
-		var before: int = 0
-		for e: ExactWounds in bodies:
-			before += e.pushes
-		for e: ExactWounds in bodies:
-			e.tick(DT)
-		var after: int = 0
-		for e: ExactWounds in bodies:
-			after += e.pushes
-		worst = maxi(worst, after - before)
-	for e: ExactWounds in bodies:
-		pushes += e.pushes
-	var per_tick_ms: float = float(ExactWounds.tick_usec) / 120.0 / 1000.0
-	print("[EXACT] 16 wounded: %.3f ms per tick, %d writes, most in one tick %d" % [per_tick_ms, pushes, worst])
-	assert_true(pushes > 0, "the runs were written")
+	for turn: int in range(WOUNDS_PASSES):
+		for i: int in range(bodies.size()):
+			bodies[i]._since_push = phases[i]
+			for k: int in range(ages[i].size()):
+				bodies[i].wounds()[k].age_s = ages[i][k]
+		var writes: int = 0
+		for k: int in range(WOUNDS_TICKS):
+			var before: int = _pushes(bodies)
+			yard[k] = mini(yard[k], _yardstick(spare))
+			var start: int = Time.get_ticks_usec()
+			for e: ExactWounds in bodies:
+				e.tick(DT)
+			fastest[k] = mini(fastest[k], Time.get_ticks_usec() - start)
+			var wrote: int = _pushes(bodies) - before
+			worst = maxi(worst, wrote)
+			writes += wrote
+		if turn == 0:
+			first_writes = writes
+		assert_eq(writes, first_writes, "every pass does the same work")
+	var wounds_ms: float = 0.0
+	var yard_ms: float = 0.0
+	for k: int in range(WOUNDS_TICKS):
+		wounds_ms += float(fastest[k]) / 1000.0 / float(WOUNDS_TICKS)
+		yard_ms += float(yard[k]) / 1000.0 / float(WOUNDS_TICKS)
+	var ratio: float = wounds_ms / maxf(yard_ms, 0.000001)
+	print("[EXACT] 16 wounded: %.3f ms per tick, yardstick %.3f ms, ratio %.2f, %d writes, most in one tick %d" % [wounds_ms,
+			yard_ms, ratio, first_writes, worst])
+	assert_true(first_writes > 0, "the runs were written")
 	assert_true(worst <= 8, "the bodies do not all write in the same tick: %d" % worst)
-	assert_true(per_tick_ms < 0.6, "%.3f ms per tick" % per_tick_ms)
+	assert_true(ratio < WOUNDS_LIMIT, "%.2f x the yardstick (%.3f ms per tick)" % [ratio, wounds_ms])
+
+
+static func _pushes(bodies: Array[ExactWounds]) -> int:
+	var out: int = 0
+	for e: ExactWounds in bodies:
+		out += e.pushes
+	return out
 
 
 ## What a fight with the weapon books and draws from its dice.
