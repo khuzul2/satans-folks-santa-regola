@@ -28,6 +28,7 @@ var wake_yaw: float = 0.0
 var ground_y: Callable = Callable()
 var dream_node: Node = null          # the Dream scene or the placeholder while it is up
 var used_placeholder: bool = false
+var halted: bool = false             # the run has ended: nothing more of the opening happens
 ## Which Dream scene to try first; tests point it at a missing path to exercise the placeholder.
 var dream_scene_path: String = DREAM_SCENE_PATH
 
@@ -39,7 +40,7 @@ func _enter_tree() -> void:
 ## Called by the bed (SleepSpot.slept). Ignored outside ARRIVAL: beds are the only way to sleep, and the
 ## opening happens once.
 func begin_sleep() -> void:
-	if stage != Stage.ARRIVAL:
+	if stage != Stage.ARRIVAL or halted:
 		return
 	_run()
 
@@ -48,14 +49,20 @@ func _run() -> void:
 	_set_stage(Stage.FALLING_ASLEEP)
 	player.feed(PlayerCommand.new())                  # no walking while the screen goes dark
 	await fade.fade_to(1.0, fade_out_s)
+	if halted:
+		return
 	Clock.hold(HOLD_REASON, true)
 	_set_stage(Stage.DREAM)
 	await _play_dream()
+	if halted:
+		return
 	Clock.hold(HOLD_REASON, false)
 	Clock.wake_to_dawn()
 	_place_player()
 	_set_stage(Stage.WAKING)
 	await fade.fade_to(0.0, fade_in_s)
+	if halted:
+		return
 	player.scripted = false
 	_set_stage(Stage.DONE)
 

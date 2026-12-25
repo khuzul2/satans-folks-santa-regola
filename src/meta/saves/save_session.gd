@@ -90,11 +90,16 @@ func _adopt(state: GameState) -> void:
 	if over:
 		state = NextRun.make(state, Clock.tuning.start_hour)
 		Log.info(&"saves", &"next_run", {"run": state.valley.run_number, "day": state.time.day})
+	enter(state)
+	resumed = not over
+
+
+## Makes `state` the running game.
+static func enter(state: GameState) -> void:
 	Game.state = state
 	Game.state.time.held_by = &""                       # whoever held the clock is gone
 	Rng.restore_states()
 	Clock.set_hour(Game.state.time.hour)                # the clock reads the loaded day and hour
-	resumed = not over
 
 
 ## Before the valley is built: the opening's stage, and where the player stands.

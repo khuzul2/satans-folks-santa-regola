@@ -89,6 +89,8 @@ var day_preview: TextureRect
 var grey_bands: HBoxContainer
 ## True while the game swaps between the valley and the yard: the menu stays shut.
 var blocked: bool = false
+## The run has ended: the screen that follows has the only buttons there are.
+var run_over: bool = false
 var _open: bool = false
 var previous_mouse_mode: Input.MouseMode = Input.MOUSE_MODE_CAPTURED
 
@@ -184,7 +186,7 @@ func _request(sig: Signal) -> void:
 
 
 func open() -> void:
-	if _open or blocked:
+	if _open or blocked or run_over:
 		return
 	_open = true
 	root.visible = true
