@@ -94,7 +94,7 @@ static func _extreme() -> GoreTuning:
 	out.drop_size = 1.45
 	out.drop_speed = 1.35
 	out.decal_size = 1.7
-	out.decal_ring = 4.0
+	out.decal_ring = 2.5
 	out.jet = 1.35
 	out.spray_time = 2.0
 	out.pool = 1.8
