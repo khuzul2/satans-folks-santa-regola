@@ -3,7 +3,7 @@ extends RefCounted
 ## Pure music decisions (no nodes, no sound): priorities, the Shadow layers, which take, which evening.
 
 ## Higher wins. One score plays at a time; the Shadow bed lies under all of them. SILENCE (a child's death,
-## bleeding out) is a state above every score, never a score itself.
+## bleeding out) is a state above every score, never a score itself; only a ceded sin's piece is heard while bleeding out.
 enum Priority { NONE, CUE, PLACE, STINGER, RITUAL, FIGHT, ENDING, SIN, DEBUG }
 
 const SHADOW_STEMS: Array[StringName] = [&"03_shadow_layer1", &"03_shadow_layer2", &"03_shadow_layer3",

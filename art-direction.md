@@ -446,7 +446,7 @@ Fog is also a tool: beyond the visibility range in §2.2 nothing needs detail. T
 
 ## 11. Sound
 
-**Silence is the default.** Wind, crows, the distant hammer, the bell. Music is rare. It comes from the Shadow (its layers replace the synthesised drone), a ceded sin, the larger fights (night ambushes; never wolves, a bear or one watchman, the daytime woods or the pillory), songs heard in the world, and a few set moments (the south road, the Dream, dusk and dawn, the village square, the sun going black, death and the endings). One piece plays at a time and every change fades. Bleeding out and a child's death silence it.
+**Silence is the default.** Wind, crows, the distant hammer, the bell. Music is rare. It comes from the Shadow (its layers replace the synthesised drone), a ceded sin, the larger fights (night ambushes; never wolves, a bear or one watchman, the daytime woods or the pillory), songs heard in the world, and a few set moments (the south road, the Dream, dusk and dawn, the village square, the sun going black, death and the endings). One piece plays at a time and every change fades. Bleeding out and a child's death silence it, but a ceded sin's piece is still heard while bleeding out.
 
 **Music style** (human, 2026-12-23): a dark ambient and dungeon synth hybrid. Muffled, grainy and cavernous, never clean or orchestral.
 
