@@ -295,6 +295,8 @@ var wave_tell_scale: float = 0.1           # the bot plays the tell at a tenth o
 var wave_timeout_s: float = 150.0
 var wave_type: StringName = WaveDirector.TYPE_STRUCK   # P2-D: which night ambush the bot fights
 var lights_out: bool = false               # the arena torches are put out first (the shades keep out of every light, so the bot fights them in the dark)
+var charge_ticks: int = 0                  # > 0: every blow in a wave is held this long before it is let go (the charged blow); 0 = taps
+var _charge_until: int = 0
 var trace_s: float = 0.0                   # > 0: a line about the crowd every so many seconds
 var _shove_cooldown: int = 0
 var _last_probe: Vector3 = Vector3.ZERO
@@ -310,6 +312,7 @@ var _stuck_frames: int = 0
 func run_wave(slot: int, seed_value: int) -> WaveResult:
 	var res: WaveResult = WaveResult.new()
 	res.seed_value = seed_value
+	_charge_until = 0
 	weapon_slot = slot
 	Rng.configure(seed_value, 1)
 	_rng = Rng.stream(&"duel_bot")
@@ -522,7 +525,10 @@ func _drive_wave(director: WaveDirector, frame: int) -> void:
 	elif dist <= reach + 0.2 and not player.combat.is_busy() and not player.combat.is_shoving() and _tap_cooldown <= 0 and frame >= _side_until - 20:
 		pressed = [InputActions.ATTACK] as Array[StringName]
 		_tap_cooldown = 4
+		_charge_until = frame + charge_ticks
 	held.append_array(pressed)
+	if pressed.is_empty() and frame < _charge_until:
+		held.append(InputActions.ATTACK)
 	if dist > reach * 3.0:
 		held.append(InputActions.SPRINT)
 	if frame < _block_until and pressed.is_empty() and not player.combat.is_busy():
