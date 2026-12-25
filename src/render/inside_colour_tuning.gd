@@ -56,7 +56,7 @@ const PATH: String = "res://content/light/inside_colours.tres"
 @export var moon_values: Vector2 = Vector2(0.24, 0.40)        # ... stays cold from here up
 ## The shadows: what the flame hardly reaches tends toward this cool colour, at the same brightness.
 @export var shadow_hue: float = 215.0
-@export var shadow_saturation: float = 0.45
+@export var shadow_saturation: float = 0.28
 @export var shadow_values: Vector2 = Vector2(0.04, 0.42)      # of the picture: wholly up to the first, gone at the second
 ## A red-to-yellow colour saturated past this ramp is the glow beside coals and flames and stays warm; paler is a surface.
 @export var shadow_fire_saturation: Vector2 = Vector2(0.62, 0.78)
