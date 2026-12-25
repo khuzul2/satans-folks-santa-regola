@@ -19,7 +19,7 @@ Usage:
   python tools/gd.py capture <name> [--out DIR] [--visible] [extra args]
                                                      res://tools/capture/<name>.tscn in an off-screen, unfocusable window (--visible shows it) under the `capture` lock;
                                                      user args after `--`: --out=<abs DIR> and the extra args
-  python tools/gd.py check                           import, parse every .gd, content validation (if tools/validate/content.tscn),
+  python tools/gd.py check                           recipe writer test, import, parse every .gd, content validation (if tools/validate/content.tscn),
                                                      unit+integration tests, tools/validate/assets.py (if present); prints total time
   python tools/gd.py tool <scene> [extra args]      headless builder scene, e.g. res://tools/world/build_terrain.tscn
   python tools/gd.py play [scene] [--build] [--background]  window for a human, no limit; --build imports first; --background = off-screen bot run
@@ -749,6 +749,12 @@ def cmd_check(a: argparse.Namespace) -> int:
                                                                 patterns=["Traceback (most recent call last)", "[GDTESTS] fail"],
                                                                 required=["[GDTESTS] done failed=0"], quiet=True)):
         print("[gd] check FAILED: gd self-test")
+        return 1
+    recipes = ROOT / "tools/validate/test_recipes.py"    # no Godot, about a second: the recipe writer must yield what is in the repository
+    if recipes.exists() and not step("recipes", run_process("check-recipes", [sys.executable, "-I", str(recipes)], a.timeout or 180,
+                                                           patterns=["Traceback (most recent call last)", "[RECIPES] fail"],
+                                                           required=["[RECIPES] done failed=0"], quiet=True)):
+        print("[gd] check FAILED: recipes")
         return 1
     ok = step("import", cmd_import(a, quiet=True))
     if ok:
