@@ -54,6 +54,8 @@ class Job extends RefCounted:
 	var task: int = -1
 	var ticks: int = 0
 	var bone_rung: bool = false          # the blow has sounded the bone already
+	var killed: bool = false
+	var burst: Crush = null              # gore Extreme: the head the club takes apart, nothing is made of it
 
 	func run() -> void:
 		result = MeshSlicer.slice_squaring(src, cut)
@@ -77,6 +79,7 @@ class Crush extends RefCounted:
 	var by: ExactWound = null            # where the body is pushed in (the wound, or the gear over the place)
 	var segment: int = -1
 	var smash: Smash = null
+	var burst: bool = false              # gore Extreme: a killing heavy blow to the head of one who dies of it
 	var shown: bool = false              # the wound is: `task` is now the dent's
 	var frame: int = 0                   # the physics frame it was struck on
 	var struck_ms: int = 0               # ... and the clock then
@@ -141,6 +144,8 @@ var booked_cut: bool = false             # the last blow booked an exact cut (el
 var drips: int = 0                       # drops that fell off this body (read by tests)
 var pools_fed: bool = false
 var _drip_left: float = 0.5
+var _struck_along: Vector3 = Vector3.FORWARD   # from the striker's eyes to the last wound (world), for the spatter
+var _more_drip_left: float = 0.3       # the drops a gore level adds, with dice of their own
 var _dead_s: float = 0.0
 
 var _actor: Node3D
@@ -227,6 +232,11 @@ static func _warm_pipelines(cutter: Dismemberment, mesh: ArrayMesh) -> void:
 		speck.material_override = material
 		speck.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		holder.add_child(speck)
+	if GoreTuning.current().pieces_kill.y > 0:
+		var piece: MeshInstance3D = MeshInstance3D.new()
+		piece.mesh = FleshPieces.mesh_of(FleshPieces.Shape.LUMP)
+		piece.material_override = FleshPieces.material()
+		holder.add_child(piece)
 	var actor: Node = cutter.get_parent()
 	actor.add_child(holder)
 	if holder.is_inside_tree():
@@ -255,6 +265,7 @@ func _land(landing: Landing) -> void:
 		if _actor is CombatActor:          # no place for the holes: the usual blood, as for a club
 			(_actor as CombatActor).blood_without_wound(landing.info, landing.result)
 		return
+	_gorier(made)
 	wounds.add(made)
 	last_wound = made
 	landing.blow.struck_at = _skeleton.global_transform * last_posed[floori(float(last_posed.size()) / 2.0)]
@@ -275,7 +286,7 @@ func pending() -> bool:
 
 ## A cut that takes the head is on its way.
 func taking_head() -> bool:
-	return _job != null and _job.segment == DismemberRules.HEAD
+	return _job != null and _job.segment == DismemberRules.HEAD and _job.burst == null
 
 
 ## The blow that takes the head has sounded the bone itself: the cut's gore leaves it out.
@@ -416,14 +427,22 @@ func _show_wound() -> void:
 	if crush.planner.under_gear > 0:
 		moved_m = crush.planner.moved_m
 	_spots = crush.planner._spots
-	if made != null:
+	if made != null and crush.burst and _start_burst(crush):
+		crush.blow.struck_at = _skeleton.global_transform * last_posed[0]
+		_bleed(crush.info, crush.result, crush.blow, made, crush.again)
+		last_wound = made
+		crush.by = null                              # (no dent: the head goes)
+	elif made != null:
+		_gorier(made)
 		wounds.add(made)
 		last_wound = made
 		crush.blow.struck_at = _skeleton.global_transform * last_posed[0]
 		_bleed(crush.info, crush.result, crush.blow, made, crush.again)
 	elif crush.struck_gear != null and not DismemberGuard.reduced_gore:
 		# (a pauldron takes no wound: it is beaten in and smeared, never the round stain)
-		wounds.add(ExactSmashLook.on_gear(crush.struck_gear))
+		var beaten: ExactWound = ExactSmashLook.on_gear(crush.struck_gear)
+		_gorier(beaten)
+		wounds.add(beaten)
 		crush.blow.struck_at = _skeleton.global_transform * last_posed[0]
 		_bleed(crush.info, crush.result, crush.blow, crush.struck_gear, false)
 	elif _actor is CombatActor:
@@ -518,6 +537,9 @@ func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
 		crush.result = result
 		crush.frame = Engine.get_physics_frames()
 		crush.struck_ms = Time.get_ticks_msec()
+		var struck_foe: CombatActor = _actor as CombatActor
+		crush.burst = GoreTuning.current().head_burst and result.part == Enums.BodyPart.HEAD and info.kind == Enums.MoveKind.HEAVY \
+				and result.killed and (struck_foe == null or struck_foe.dies_of(info, result.part))   # asked now: die() comes after this
 		if not aimed:
 			crush.found = _anchor(blow, struck)
 			if crush.found == null:
@@ -591,6 +613,7 @@ func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
 			_slit(made, src, posed, to_skel, blow)
 		if made.kind == ExactWound.Kind.CRUSH:
 			again = _crush(made, src, posed, to_skel, blow, info, result)
+		_gorier(made)
 		wounds.add(made)
 		last_wound = made
 		var middle: int = 0 if made.kind == ExactWound.Kind.CRUSH else floori(float(last_posed.size()) / 2.0)
@@ -792,6 +815,7 @@ func _start_cut(plane: Plane, segment: int, contact: Vector3, info: HitInfo, res
 	job.torso = torso
 	job.direction = info.direction
 	job.damage = result.damage_dealt
+	job.killed = result.killed
 	job.src = MeshSlicer.read(_body.mesh as ArrayMesh)
 	job.cut = plan_cut(_skeleton, _pose(), plane, segment, contact, _cutter.severed_mask & ~_cutter.exact_mask)
 	job.cut.gone = gone
@@ -865,7 +889,12 @@ func flush() -> void:
 
 
 func _fall_back(job: Job) -> void:
-	if job.torso:
+	if job.burst != null:                                 # the dented skull of the other levels
+		var crush: Crush = job.burst
+		_gorier(crush.made)
+		wounds.add(crush.made)
+		_smash(crush.made, crush.info, crush.result, DismemberRules.HEAD, crush.to_skel)
+	elif job.torso:
 		_parted = false                                   # the gash stays
 	else:
 		_cutter.sever_at_joint(job.segment, job.bits, job.direction, job.damage, job.bone_rung)
@@ -882,7 +911,7 @@ func _exit_tree() -> void:
 		var job: Job = _job
 		_job = null
 		_late.append(job)
-		if not job.torso:
+		if not job.torso and job.burst == null:
 			_cutter.drop_exact(job.bits)
 	for late: Job in _late:
 		WorkerThreadPool.wait_for_task_completion(late.task)
@@ -914,7 +943,7 @@ func _apply(job: Job) -> void:
 		piece = ExactPiece.make_torso(_cutter, result, skin_material, cut_material, ragdoll, push)
 		if actor != null:
 			actor.disarm(job.direction)
-	else:
+	elif job.burst == null:
 		piece = ExactPiece.make_limb(_cutter, result, job.cut.pose, job.segment, job.bits, skin_material, cut_material,
 				job.direction, job.damage)
 	last_piece = piece
@@ -939,6 +968,8 @@ func _apply(job: Job) -> void:
 		_body.set_surface_override_material(s, skin_material if s == 0 else cut_material)
 	_cutter.rebind_cut(result.keep_map)
 	_gore(job, piece)
+	if job.burst != null:
+		_burst_head(job)
 
 
 ## `push` with whatever of it (seen from above) points at the eyes taken out, and `away` of it added the other way: what is
@@ -984,6 +1015,7 @@ func _bleed_on(delta: float) -> void:
 	if actor == null:
 		return
 	if not actor.is_dead():
+		_drip_more(delta)
 		_drip_left -= delta
 		if _drip_left > 0.0:
 			return
@@ -1076,7 +1108,10 @@ func _gore(job: Job, piece: Node3D) -> void:
 		Audio.play_cue(&"hit_bone", world)
 	Audio.play_cue(&"blood_splat", world)
 	BloodFx.pool(world, tuning.pool_body_radius_m)
+	_spatter_stump(job.segment)
 	var limb: SeveredLimb = piece as SeveredLimb
+	if not job.killed and job.burst == null:
+		FleshPieces.burst(world, job.direction, GoreTuning.current().pieces_kill, false)
 	if limb != null:
 		var back: Vector3 = -(_skeleton.global_transform.basis * (_skeleton.get_bone_global_pose(bone).basis * out)).normalized()
 		BloodFx.spray(limb, limb.to_local(world), limb.global_transform.basis.inverse() * back, tuning.spray_limb_s)
@@ -1084,7 +1119,159 @@ func _gore(job: Job, piece: Node3D) -> void:
 			BloodFx.pool(l.global_position + Vector3.UP * 0.3, tuning.pool_limb_radius_m))
 
 
+## The drops a gore level adds to those of a standing wounded man.
+func _drip_more(delta: float) -> void:
+	var rate: float = GoreTuning.current().drips
+	if rate <= 1.0:
+		return
+	_more_drip_left -= delta
+	if _more_drip_left > 0.0:
+		return
+	var tuning: ExactCuts = ExactCuts.tuning()
+	_more_drip_left = tuning.drip_every_s.x / (rate - 1.0)
+	var from: Vector3 = wounds.lowest_blood(tuning.trickle_from_depth, tuning.drip_for_s)
+	if from != Vector3.INF:
+		BloodFx.drip(from, true)
+
+
+## Spatter and runs on the man himself, at a gore level: round the wound just made, down his front from a broken head,
+## and over most of it after a kill.
+func _spatter(wound: ExactWound, result: HitResult) -> void:
+	var gore: GoreTuning = GoreTuning.current()
+	if gore.spatter_m <= 0.0 or wound == null or wound.points.is_empty():
+		return
+	var at: Vector3 = wound.points[floori(float(wound.points.size()) / 2.0)]
+	var down: Vector3 = wounds.rest_gravity(wound.bone)
+	var side: Vector3 = wound.normals[floori(float(wound.normals.size()) / 2.0)]
+	side = side - down * side.dot(down)
+	side = side.normalized() if side.length() > 0.1 else wound.normals[0]
+	var head: bool = result.part == Enums.BodyPart.HEAD
+	wounds.add_blot(at, gore.spatter_m * (0.7 if head else 1.0), side, down, gore.spatter_run_m, 0.34)
+	if head:                                           # it sheets on down the neck and the chest
+		var neck: Vector3 = _rest_joint("neck_01")
+		if neck != Vector3.INF:
+			var front: Vector3 = _rest_side(_struck_along, "spine_03", down)
+			wounds.add_blot(neck + front * 0.11 + down * 0.07, gore.spatter_m * 1.1, front, down, gore.spatter_run_m * 1.3, 0.55)
+	if result.killed and gore.drench_m > 0.0:
+		var chest: Vector3 = _rest_joint("spine_03")
+		if chest != Vector3.INF:
+			var before: Vector3 = _rest_side(_struck_along, "spine_03", down)
+			wounds.add_blot(chest + before * 0.12, gore.drench_m, before, down, gore.spatter_run_m, 0.34)
+
+
+## A part cut off soaks what is left of it and the side under it.
+func _spatter_stump(segment: int) -> void:
+	var gore: GoreTuning = GoreTuning.current()
+	if gore.spatter_m <= 0.0 or DismemberGuard.reduced_gore or wounds == null:
+		return
+	var arm: bool = segment in [DismemberRules.ARM_UP_L, DismemberRules.ARM_LO_L, DismemberRules.ARM_UP_R, DismemberRules.ARM_LO_R]
+	if not arm:
+		return
+	var letter: String = "l" if segment in [DismemberRules.ARM_UP_L, DismemberRules.ARM_LO_L] else "r"
+	var chest: Vector3 = _rest_joint("spine_03")
+	var shoulder: Vector3 = _rest_joint("upperarm_" + letter)
+	var elbow: Vector3 = _rest_joint("lowerarm_" + letter)
+	var bone: int = _skeleton.find_bone("spine_03")
+	if chest == Vector3.INF or shoulder == Vector3.INF or elbow == Vector3.INF or bone < 0:
+		return
+	var down: Vector3 = wounds.rest_gravity(bone)
+	var side: Vector3 = _rest_side(_struck_along, "spine_03", down)
+	var sleeve: Vector3 = shoulder.lerp(elbow, 0.75)
+	wounds.add_blot(sleeve + side * 0.04, gore.spatter_m, side, (elbow - shoulder).normalized() * -1.0, 0.16, 0.6)
+	var flank: Vector3 = chest.lerp(shoulder, 0.75) + down * 0.14
+	wounds.add_blot(flank + side * 0.08, gore.spatter_m * 1.25, side, down, gore.spatter_run_m * 1.3, 0.55)
+
+
+## The side of the body a blow flying along `direction` (world) came from, as a level way in rest space.
+func _rest_side(direction: Vector3, bone_name: String, down: Vector3) -> Vector3:
+	var bone: int = _skeleton.find_bone(bone_name)
+	if bone < 0:
+		return Vector3.BACK
+	var posed: Vector3 = _skeleton.global_transform.basis.inverse() * -direction
+	var side: Vector3 = _rest_frame(bone).inverse() * (_skeleton.get_bone_global_pose(bone).basis.orthonormalized().inverse() * posed)
+	side = side - down * side.dot(down)
+	return side.normalized() if side.length() > 0.1 else Vector3.BACK
+
+
+## Where a bone's joint is in the rest space of the mesh; INF without that bone.
+func _rest_joint(bone_name: String) -> Vector3:
+	var bone: int = _skeleton.find_bone(bone_name)
+	if bone < 0:
+		return Vector3.INF
+	return _bind_of(bone).affine_inverse().origin
+
+
+func _rest_frame(bone: int) -> Basis:
+	return _bind_of(bone).basis.orthonormalized()
+
+
+func _bind_of(bone: int) -> Transform3D:
+	var skin: Skin = _body.skin
+	if skin != null:
+		var bone_name: StringName = _skeleton.get_bone_name(bone)
+		for i: int in range(skin.get_bind_count()):
+			if skin.get_bind_name(i) == bone_name or (skin.get_bind_name(i) == &"" and skin.get_bind_bone(i) == bone):
+				return skin.get_bind_pose(i)
+	return _skeleton.get_bone_global_rest(bone).affine_inverse()
+
+
+## A gore level makes the wound wider than it was worked out (its length is set where it is made, its soak by the shader).
+func _gorier(made: ExactWound) -> void:
+	var gore: GoreTuning = GoreTuning.current()
+	made.half_width_m *= gore.crush_width if made.kind == ExactWound.Kind.CRUSH else gore.wound_width
+
+
+## Takes the head off a body that died of the blow, to throw it away in pieces: the mesh is cut at the neck as for a
+## beheading, but nothing is marked severed, so no rule sees anything. False when it has no head to lose.
+func _start_burst(crush: Crush) -> bool:
+	if _job != null or (_cutter.severed_mask & DismemberRules.bit(DismemberRules.HEAD)) != 0 \
+			or (_segment_map().present_mask & DismemberRules.bit(DismemberRules.HEAD)) == 0:
+		return false
+	var neck: PackedVector3Array = bone_line(_skeleton, DismemberRules.HEAD)
+	if neck.is_empty():
+		return false
+	var up: Vector3 = (neck[1] - neck[0]).normalized()
+	var axis: Vector3 = up.cross(crush.to_skel.basis * crush.info.direction)
+	var normal: Vector3 = up.rotated(axis.normalized(), 0.4) if axis.length() > 0.01 else up     # torn off aslant
+	var contact: Vector3 = neck[0].lerp(neck[1], 0.3)
+	var job: Job = Job.new()
+	job.segment = DismemberRules.HEAD
+	job.burst = crush
+	job.killed = true
+	job.direction = crush.info.direction
+	job.damage = crush.result.damage_dealt
+	job.src = MeshSlicer.read(_body.mesh as ArrayMesh)
+	job.cut = plan_cut(_skeleton, _pose(), Plane(normal, contact), DismemberRules.HEAD, contact,
+			_cutter.severed_mask & ~_cutter.exact_mask)
+	job.cut.gone = _cutter.severed_mask
+	for s: int in range(DismemberRules.SEGMENTS):
+		if (_cutter.severed_mask >> s) & 1 == 1:
+			job.cut.region[s] = 0
+	job.cut.map = _cutter.segment_map()
+	job.task = WorkerThreadPool.add_task(job.run, true, "exact head burst")
+	_job = job
+	return true
+
+
+## Where the head was: flesh, bone and hair, and a great spray.
+func _burst_head(job: Job) -> void:
+	var bone: int = _skeleton.find_bone("Head")
+	var at: Vector3 = _skeleton.global_transform * (_skeleton.get_bone_global_pose(bone).origin + Vector3.UP * 0.07)
+	var gore: GoreTuning = GoreTuning.current()
+	FleshPieces.burst(at, job.direction, gore.pieces_kill, true, true)
+	FleshPieces.burst(at, job.direction, gore.pieces_heavy, true)
+	BloodFx.clots(at, Vector3.UP, 1.5)
+	BloodFx.spawn_hit(at, job.direction + Vector3.UP * 0.6, 1.0, BloodFx.Kind.SLASH, false, false, job.direction + Vector3.UP * 0.4)
+
+
 func _bleed(info: HitInfo, result: HitResult, blow: BladePlane.Blow, wound: ExactWound, again: bool) -> void:
+	var gore: GoreTuning = GoreTuning.current()
+	var heavy: bool = info.kind == Enums.MoveKind.HEAVY
+	var count: Vector2i = gore.pieces_kill if result.killed else (gore.pieces_heavy if heavy else gore.pieces_light)
+	FleshPieces.burst(blow.struck_at, info.direction, count, heavy or wound.kind == ExactWound.Kind.CRUSH, false,
+			not heavy and not result.killed)
+	_struck_along = blow.struck_at - blow.eye     # (a swing's own way is across him or down: not the side it faces)
+	_spatter(wound, result)
 	var severity: float = clampf(result.damage_dealt / 16.0, 0.2, 1.0) * blow.wound.blood
 	if wound.kind == ExactWound.Kind.CRUSH:
 		# clots thrown out all round from the hit: few at first, many off a spot already broken
@@ -1228,7 +1415,7 @@ func _points(src: MeshSlicer.Source, posed: PackedVector3Array, wound_class: Exa
 		wound.mark = true
 		wound.on_gear = true
 		wound.depth = 1.0 if heavy else wound.depth
-		wound.stretch = tuning.tine_stretch.y if heavy else tuning.tine_stretch.x
+		wound.stretch = (tuning.tine_stretch.y if heavy else tuning.tine_stretch.x) * GoreTuning.current().wound_length
 		var drawn: PackedVector3Array = blow.drawn[blow.drawn.size() - 1]
 		var pull: Vector3 = (to_skel.basis * (drawn[0] - drawn[1])).normalized() + Vector3.DOWN * 0.5
 		wound.way = _rest_dir(src, posed, middle.tri, pull)
@@ -1547,7 +1734,7 @@ func _slit(made: ExactWound, src: MeshSlicer.Source, posed: PackedVector3Array, 
 	if across == Vector3.ZERO:
 		return
 	var at: Vector3 = made.points[0]
-	var half: float = blow.wound.slit_m * 0.5
+	var half: float = blow.wound.slit_m * 0.5 * GoreTuning.current().wound_length
 	made.kind = ExactWound.Kind.GASH
 	made.shape = ExactWound.Shape.SLIT
 	made.points = PackedVector3Array([at - across * half, at, at + across * half])
@@ -1572,7 +1759,8 @@ func _wedge(made: ExactWound, straighten: bool) -> void:
 	var centre: Vector3 = made.points[mid]
 	var normal: Vector3 = made.normals[mid]
 	# one straight line through its middle, as long as the edge that bit
-	var half: float = clampf(from.distance_to(to), sizes.length_m.x, sizes.length_m.y) * 0.5
+	var k: float = GoreTuning.current().wound_length
+	var half: float = clampf(from.distance_to(to), sizes.length_m.x * k, sizes.length_m.y * k) * 0.5
 	var along: Vector3 = (to - from).normalized()
 	along = (along - normal * along.dot(normal)).normalized()
 	made.points = PackedVector3Array([centre - along * half, centre, centre + along * half])
@@ -1677,6 +1865,9 @@ func _plan_smash(body: MeshSlicer.Source, made: ExactWound, info: HitInfo, resul
 	if limb:
 		dent.depth = minf(dent.depth, tuning.dent_limb_max_m)
 	ExactSmashLook.dent_skull(made, dent)
+	var gore: GoreTuning = GoreTuning.current()
+	dent.depth *= gore.dent_depth
+	dent.radius *= gore.dent_radius
 	var out: Smash = Smash.new()
 	out.src = ExactDent.dented(body, dent)
 	# (the limb's threshold: the blow that disarms or brings down, or any on a limb past it)
@@ -2051,6 +2242,7 @@ func _gash(src: MeshSlicer.Source, posed: PackedVector3Array, plane: Plane, stru
 	var length: float = sizes.length_m.y if result.killed else lerpf(sizes.length_m.x, sizes.length_m.y, weight)
 	if head:
 		length *= tuning.head_length
+	length *= GoreTuning.current().wound_length
 	var allowed: int = 0
 	for s: int in struck:
 		allowed |= 1 << s
