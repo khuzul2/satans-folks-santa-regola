@@ -1,6 +1,6 @@
 extends TestCase
 ## MOOD-16: the colour rules inside a building. Outside nothing changes; the doorway has no flip; by night what the flame
-## reaches is amber and by day things keep a muted colour; blood stays red; no brighter than outdoors.
+## reaches is amber and the shadows tend toward blue, and by day things keep a muted colour; blood stays red; no brighter than outdoors.
 
 
 func _t() -> MoodTuning:
@@ -56,7 +56,7 @@ func test_the_outside_table_is_untouched() -> void:
 func test_by_night_the_room_is_amber() -> void:
 	var surfaces: Dictionary = {
 		"wool": Color(0.42, 0.38, 0.33), "wood": Color(0.45, 0.32, 0.22), "skin": Color(0.62, 0.45, 0.36), "plaster": Color(0.55, 0.52, 0.48),
-		"shadow": Color(0.14, 0.13, 0.12), "far wall under the sky": Color(0.12, 0.14, 0.15), "red hearth wall": Color(0.17, 0.06, 0.032),
+		"red hearth wall": Color(0.17, 0.06, 0.032),
 	}
 	for name: String in surfaces:
 		var c: Color = surfaces[name]
@@ -65,6 +65,67 @@ func test_by_night_the_room_is_amber() -> void:
 		assert_true(out.s > 0.45 and out.s < 0.80, "%s: saturation %.2f" % [name, out.s])
 		var was: float = MoodGrade.grade(c, 1.0, _t()).get_luminance()
 		assert_true(out.get_luminance() <= was * 1.01 and out.get_luminance() >= was * 0.93, "%s is no brighter: %.3f of %.3f" % [name, out.get_luminance(), was])
+	# half in the shadow range: between amber and blue, a grey
+	for c: Color in [Color(0.14, 0.13, 0.12), Color(0.12, 0.14, 0.15)]:
+		var out: Color = _in(c, true)
+		assert_true(out.b >= out.r - 0.012 and out.s < 0.12, "%s is amber no more: %s" % [c.to_html(false), out.to_html(false)])
+		var was: float = MoodGrade.grade(c, 1.0, _t()).get_luminance()
+		assert_true(out.get_luminance() <= was * 1.01 and out.get_luminance() >= was * 0.93, "%s is no brighter: %.3f of %.3f" % [c.to_html(false), out.get_luminance(), was])
+
+
+## Today's night without the cool shadows: their range lies below every picture.
+func _without_shadows(c: Color) -> Color:
+	var it: InsideColourTuning = _it().duplicate() as InsideColourTuning
+	it.shadow_values = Vector2(-2.0, -1.0)
+	return MoodGrade.grade_inside(c, 1.0, _t(), it)
+
+
+func test_by_night_deep_shadows_are_blue() -> void:
+	# plaster, wood, wool, skin, and the same in the fire's colour up to saturation 0.6
+	for c: Color in [Color(0.55, 0.52, 0.48), Color(0.45, 0.32, 0.22), Color(0.42, 0.38, 0.33), Color(0.62, 0.45, 0.36),
+			Color.from_hsv(28.0 / 360.0, 0.60, 0.5), Color.from_hsv(16.0 / 360.0, 0.35, 0.5)]:
+		var dim: Color = Color.from_hsv(c.h, c.s, 0.03)
+		var out: Color = _in(dim, true)
+		assert_true(MoodGrade.grade(dim, 1.0, _t()).v <= _it().shadow_values.x, "%s is a deep shadow" % dim.to_html(false))
+		assert_true(out.h * 360.0 > 200.0 and out.h * 360.0 < 230.0 and out.s > 0.15 and out.s < 0.30, "%s is blue: %s" % [dim.to_html(false), out.to_html(false)])
+		assert_almost(out.get_luminance(), _without_shadows(dim).get_luminance(), 0.001, "at the same brightness")
+
+
+func test_by_night_the_glow_beside_coals_stays_warm_in_the_dark() -> void:
+	for c: Color in [Color.from_hsv(24.0 / 360.0, 0.80, 0.12), Color.from_hsv(30.0 / 360.0, 0.90, 0.15), Color.from_hsv(10.0 / 360.0, 0.90, 0.10)]:
+		var out: Color = _in(c, true)
+		var was: Color = _without_shadows(c)
+		assert_true(out.is_equal_approx(was), "%s as before: %s / %s" % [c.to_html(false), out.to_html(false), was.to_html(false)])
+
+
+func test_by_night_what_the_fire_lights_is_as_before() -> void:
+	var checked: int = 0
+	for h: int in range(0, 360, 15):
+		for s: float in [0.0, 0.3, 0.6, 1.0]:
+			for v: float in [0.45, 0.60, 0.75, 1.0]:
+				var c: Color = Color.from_hsv(float(h) / 360.0, s, v)
+				if MoodGrade.grade(c, 1.0, _t()).v < _it().shadow_values.y:
+					continue      # a deep colour that the grade itself shows dark
+				var out: Color = _in(c, true)
+				var was: Color = _without_shadows(c)
+				assert_true(out.is_equal_approx(was), "%s: %s, was %s" % [c.to_html(false), out.to_html(false), was.to_html(false)])
+				checked += 1
+	assert_true(checked > 250, "colours checked: %d" % checked)
+
+
+## From dark to bright: the change from blue to amber has no step and goes through grey, never magenta or green.
+func test_by_night_from_shadow_to_light_has_no_step_and_no_third_colour() -> void:
+	for base: Color in [Color(0.55, 0.52, 0.48), Color(0.45, 0.32, 0.22), Color(0.42, 0.38, 0.33), Color(0.62, 0.45, 0.36)]:
+		var last: Color = Color.BLACK
+		for i: int in range(201):
+			var out: Color = _in(Color.from_hsv(base.h, base.s, float(i) * 0.003), true)
+			var hue: float = out.h * 360.0
+			assert_true(out.s <= 0.12 or i == 0 or not ((hue > 70.0 and hue < 170.0) or hue > 260.0),
+					"%s at value %.3f: %s" % [base.to_html(false), float(i) * 0.003, out.to_html(false)])
+			if i > 0:
+				var step: float = maxf(absf(out.r - last.r), maxf(absf(out.g - last.g), absf(out.b - last.b)))
+				assert_true(step < 6.0 / 255.0, "%s at value %.3f: a step of %.1f in 255" % [base.to_html(false), float(i) * 0.003, step * 255.0])
+			last = out
 
 
 func test_moonlight_and_the_lantern_keep_their_colour() -> void:
@@ -104,7 +165,8 @@ func test_blood_is_as_red_indoors_and_brick_turns_no_red() -> void:
 	for c: Color in [Color.from_hsv(21.0 / 360.0, 0.96, 0.11), Color.from_hsv(22.0 / 360.0, 1.0, 0.17), Color.from_hsv(28.0 / 360.0, 0.58, 0.14)]:
 		for night: bool in [false, true]:
 			var out: Color = _in(c, night)
-			assert_true(out.h * 360.0 > 22.0 and out.h * 360.0 < 160.0, "brick and beam are no red: %s" % out.to_html(false))
+			var cool_end: float = 230.0 if night else 160.0      # by night a shadowed beam tends toward blue
+			assert_true(out.h * 360.0 > 22.0 and out.h * 360.0 < cool_end, "brick and beam are no red: %s" % out.to_html(false))
 
 
 func test_by_day_warm_things_are_held_amber_and_capped() -> void:
@@ -210,12 +272,12 @@ func test_by_night_no_step_between_amber_and_the_fire() -> void:
 			last = out
 
 
-## The approved night, as it was before the day's colours were corrected.
+## The approved night, as it was before the day's colours were corrected; the shadows since tend toward blue, up to a value of 0.42.
 func test_the_night_indoors_is_as_approved() -> void:
-	for row: Array in [[Color(0.45, 0.32, 0.22), Color8(105, 75, 50)],
-			[Color(0.42, 0.38, 0.33), Color8(112, 76, 34)],
+	for row: Array in [[Color(0.45, 0.32, 0.22), Color8(103, 76, 54)],
+			[Color(0.42, 0.38, 0.33), Color8(105, 77, 43)],
 			[Color(0.62, 0.45, 0.36), Color8(142, 90, 48)],
-			[Color(0.14, 0.13, 0.12), Color8(47, 33, 17)],
+			[Color(0.14, 0.13, 0.12), Color8(34, 34, 36)],
 			[Color(0.55, 0.52, 0.48), Color8(149, 102, 51)],
 			[Color(0.55, 0.45, 0.25), Color8(138, 100, 47)]]:
 		var c: Color = row[0]

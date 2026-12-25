@@ -1,7 +1,8 @@
 class_name InsideColourTuning
 extends Resource
 ## MOOD-16: the colour rules inside a building (content/light/inside_colours.tres). By day the window's light stays cold
-## and things keep a muted colour of their own; by night all the flame reaches is amber. Outside is MoodGrade's.
+## and things keep a muted colour of their own; by night all the flame reaches is amber and the shadows tend toward blue.
+## Outside is MoodGrade's.
 ## Hues in degrees, saturations of the final sRGB picture.
 
 const PATH: String = "res://content/light/inside_colours.tres"
@@ -53,3 +54,9 @@ const PATH: String = "res://content/light/inside_colours.tres"
 @export var night_level: float = 0.98                         # of the outside night's brightness: never brighter
 @export var moon_hues: Vector2 = Vector2(150.0, 260.0)        # cold light from outside ...
 @export var moon_values: Vector2 = Vector2(0.24, 0.40)        # ... stays cold from here up
+## The shadows: what the flame hardly reaches tends toward this cool colour, at the same brightness.
+@export var shadow_hue: float = 215.0
+@export var shadow_saturation: float = 0.28
+@export var shadow_values: Vector2 = Vector2(0.04, 0.42)      # of the picture: wholly up to the first, gone at the second
+## A red-to-yellow colour saturated past this ramp is the glow beside coals and flames and stays warm; paler is a surface.
+@export var shadow_fire_saturation: Vector2 = Vector2(0.62, 0.78)
