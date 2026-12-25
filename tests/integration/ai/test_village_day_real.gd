@@ -94,3 +94,17 @@ func test_the_night_is_the_watch_s() -> void:
 		elif _slice.director.body_of(id) != null:
 			watch += 1
 	assert_eq(watch, 2, "two on duty")
+
+
+func test_some_guests_sit_on_the_inn_benches_in_the_evening() -> void:
+	await _village(19.0)
+	await _set_hour(19.0)
+	Engine.time_scale = 2.0
+	await _ticks(WATCH_TICKS * 2)
+	Engine.time_scale = 1.0
+	var seated: int = 0
+	for id: StringName in _slice.director.people():
+		var body: CombatActor = _slice.director.body_of(id)
+		if body != null and body.seated:
+			seated += 1
+	assert_true(seated >= 2, "%d seated" % seated)

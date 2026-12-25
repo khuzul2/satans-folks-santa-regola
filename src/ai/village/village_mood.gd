@@ -84,7 +84,14 @@ func tick(delta: float) -> bool:
 	var next: VillageRules.Reaction = VillageRules.decide(cause, p.suspicion, sees, is_watch, flags, Soul.status(), _after_dusk(), watch.detection)
 	if next == R.LISTEN and p.heard_recently_s > 0.5:
 		next = R.NONE
-	if next != R.NONE and finding_left_s <= 0.0 and VillageRules.takes_over(reaction, next) and not _quiet.has(next):
+	var fear: VillageRules.Reaction = R.NONE
+	if player != null and remembers() and (sees or _close_by(player)):
+		fear = VillageRules.remembered(is_watch, _distance(player), Soul.status(), _after_dusk(), watch.tuning)
+	if fear != R.NONE and fear >= next:
+		p.alert_to(player.global_position)
+		next = fear
+	# who remembers a killing is not put off by having just minded something: only a graver thing keeps them
+	if next != R.NONE and finding_left_s <= 0.0 and VillageRules.takes_over(reaction, next) and (next == fear or not _quiet.has(next)):
 		begin(next)
 	if reaction == R.NONE:
 		return false
@@ -94,6 +101,8 @@ func tick(delta: float) -> bool:
 	if actor.body != CombatActor.Body.LIVE:
 		return true
 	match reaction:
+		R.AVOID:
+			_tick_avoid(delta, player)
 		R.LISTEN:
 			_tick_listen(delta)
 		R.STARE:
@@ -118,13 +127,15 @@ func begin(next: VillageRules.Reaction) -> void:
 	_pause(true)
 	match next:
 		R.FLEE:
-			point = _refuge()
+			point = _away_from_killer(_refuge())
 			Audio.play_cue(CUE_CRY, actor.global_position + Vector3.UP * 1.4)
 		R.CALL_WATCH:
 			var w: CombatActor = watch.nearest_watch(actor)
 			if w == null:
 				reaction = R.FLEE
 				point = _refuge()
+			Audio.play_cue(CUE_CRY, actor.global_position + Vector3.UP * 1.4)
+		R.AVOID:
 			Audio.play_cue(CUE_CRY, actor.global_position + Vector3.UP * 1.4)
 		R.ORDER:
 			Audio.play_cue(CUE_ORDER, actor.global_position + Vector3.UP * 1.6)
@@ -218,6 +229,43 @@ func _tick_stare(delta: float, player: Node3D) -> void:
 		actor.play(&"idle")
 
 
+## Saw the player kill (kept in NpcState.knows: it outlives the body and is saved).
+func remembers() -> bool:
+	return Game.npc(actor.actor_id).knows.has(VillageRules.SAW_KILLING)
+
+
+## Near enough to notice whichever way one faces, with a clear line (witness rules).
+func _close_by(player: Node3D) -> bool:
+	return _distance(player) <= watch.tuning.all_round_m and watch.witness.clear_line(actor.global_position + Vector3.UP * WitnessService.EYE_M,
+			player.global_position + Vector3.UP * WitnessService.CHEST_M)
+
+
+func _tick_avoid(delta: float, player: Node3D) -> void:
+	var t: VillageTuning = watch.tuning
+	if player == null or _distance(player) > t.fear_sight_m or (not actor.perception.sees_target and time_s >= t.stare_max_s):
+		end()
+		return
+	if actor.perception.sees_target:
+		time_s = 0.0
+	if _distance(player) < t.fear_keep_m:
+		var away: Vector3 = actor.global_position - player.global_position
+		away.y = 0.0
+		_walk_to(actor.global_position + away.normalized() * 3.0, t.arrive_m, actor.archetype.walk_speed, delta)
+	else:
+		actor.turn_toward(player.global_position, delta)
+		actor.play(&"idle")
+
+
+## Somebody who remembers does not run to a refuge that the killer stands by: straight away from them instead.
+func _away_from_killer(refuge: Vector3) -> Vector3:
+	var player: Node3D = actor.target()
+	if player == null or not remembers() or refuge.distance_to(player.global_position) > watch.tuning.fear_near_m:
+		return refuge
+	var away: Vector3 = actor.global_position - player.global_position
+	away.y = 0.0
+	return actor.global_position + away.normalized() * watch.tuning.fear_keep_m
+
+
 func _tick_flee(delta: float) -> void:
 	var t: VillageTuning = watch.tuning
 	if arrived_s < 0.0:
@@ -259,11 +307,12 @@ func _tick_order(delta: float, player: Node3D) -> void:
 		return
 	var guilty: bool = (flags & (DetectionRules.G_DRAWN_WEAPON_NIGHT | DetectionRules.G_TRESPASSING | DetectionRules.G_BLOODY \
 			| DetectionRules.G_TRAIT_EXPOSED | DetectionRules.G_CURFEW_OUTDOORS | DetectionRules.G_HUNTED)) != 0
-	if actor.perception.sees_target and not guilty and time_s > 1.0:
+	var murderer: bool = remembers()
+	if actor.perception.sees_target and not guilty and not murderer and time_s > 1.0:
 		actor.perception.suspicion = 0.0                # put right: nothing is left to mind
 		end()
 		return
-	if actor.perception.sees_target and VillageRules.resists(flags, time_s, _distance(player), t):
+	if actor.perception.sees_target and VillageRules.resists(flags, time_s, _distance(player), t, murderer):
 		begin(R.FIGHT)
 		return
 	if _walk_to(player.global_position, t.order_stop_m, actor.archetype.run_speed, delta):

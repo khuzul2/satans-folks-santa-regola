@@ -176,6 +176,8 @@ func _headway(id: StringName, t: Track, a: CombatActor, dt: float) -> void:
 
 
 func _solids(id: StringName, t: Track, a: CombatActor, dt: float) -> void:
+	if a.seated:
+		return                                  # on a bench, on purpose
 	var at: Vector3 = a.global_position
 	var space: PhysicsDirectSpaceState3D = _space()
 	var capsule: CapsuleShape3D = CapsuleShape3D.new()

@@ -13,7 +13,7 @@ leaves = true
 
 [sub_resource type="Resource" id="e2"]
 script = ExtResource("2")
-from_hour = 8.5
+from_hour = 7.75
 activity = &"talk"
 place_id = &"plc_talk_2b"
 leaves = true
