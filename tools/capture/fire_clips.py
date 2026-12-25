@@ -18,6 +18,7 @@ HERE = Path(__file__).resolve().parent
 TOOL_FILES = ("fire_clip_capture.gd", "fire_clip_capture.tscn", "fire_clips.json")
 SCENE = "res://tools/capture/fire_clip_capture.tscn"
 DONE = "[CAPTURE] done"
+RAW = "frames.rgb"         # every frame of a clip, RGB8, one after the other (about 1.7 GB at 1080p, gone after the encode)
 QUIT_FRAMES = 30000      # a safety net only: the capture quits by itself
 # Film grain dithers the dark gradients; aq-mode 3 gives the dark flats their bits; the rate cap keeps a clip under 12 MB.
 ENCODE = ["-c:v", "libx264", "-preset", "slow", "-crf", "18", "-maxrate", "9M", "-bufsize", "18M", "-tune", "film",
@@ -44,6 +45,7 @@ def godot(tree: Path, a: argparse.Namespace, args: list[str]) -> tuple[bool, str
 def clear_frames(folder: Path) -> None:
     for png in folder.glob("f[0-9][0-9][0-9][0-9].png"):
         png.unlink()
+    (folder / RAW).unlink(missing_ok=True)
 
 
 def film(tree: Path, side: str, name: str, a: argparse.Namespace, frames: Path, mp4: Path) -> bool:
@@ -51,6 +53,8 @@ def film(tree: Path, side: str, name: str, a: argparse.Namespace, frames: Path, 
     clear_frames(frames)
     window = ["--position", "-20000,-20000"] if sys.platform == "win32" else []      # never a window in anyone's way
     user = [f"--out={frames}", f"--only={name}", f"--size={a.size}", f"--fps={a.fps}", "--flame-live"]
+    if not a.keep_frames:
+        user.append("--raw")
     if a.seconds:
         user.append(f"--seconds={a.seconds}")
     ok, text = godot(tree, a, [*window, "--resolution", a.size, "--fixed-fps", str(a.fps), "--disable-vsync",
@@ -61,7 +65,9 @@ def film(tree: Path, side: str, name: str, a: argparse.Namespace, frames: Path, 
             clear_frames(frames)      # a failed clip leaves no frames on the disk either
         print(f"[fire_clips] {name} ({side}): the capture failed, see {name}__{side}.log")
         return False
-    ffmpeg(["-framerate", str(a.fps), "-i", str(frames / "f%04d.png"), "-vf", TO_YUV, *ENCODE, str(mp4)])
+    source = (["-framerate", str(a.fps), "-i", str(frames / "f%04d.png")] if a.keep_frames else
+              ["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", a.size, "-framerate", str(a.fps), "-i", str(frames / RAW)])
+    ffmpeg([*source, "-vf", TO_YUV, *ENCODE, str(mp4)])
     if not a.keep_frames:
         clear_frames(frames)      # before the next capture: the disk is small
     print(f"[fire_clips] {mp4.name}: {mp4.stat().st_size / 1e6:.1f} MB")

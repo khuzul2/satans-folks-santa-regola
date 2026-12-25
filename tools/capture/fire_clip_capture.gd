@@ -19,11 +19,13 @@ const STREAM_FRAMES: int = 600
 const EYE_HEIGHT: float = 1.6
 const PRE_WALK_S: float = 1.5         # a walk is under way when the clip starts
 const HOLD: StringName = &"fire_clip_capture"
+const RAW: String = "frames.rgb"      # fire_clips.py reads it
 const FILM_GROUP: StringName = &"film_pass"
 
 var _out: String = ""
 var _only: PackedStringArray = PackedStringArray()
 var _stills: bool = false
+var _raw: bool = false
 var _seconds: float = 0.0
 var _size: Vector2i = Vector2i(1920, 1080)
 var _fps: int = 30
@@ -46,6 +48,8 @@ func _ready() -> void:
 			_fps = a.substr(6).to_int()
 		elif a == "--stills":
 			_stills = true
+		elif a == "--raw":
+			_raw = true
 		elif a.begins_with("--seconds="):
 			_seconds = a.substr(10).to_float()
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -122,12 +126,21 @@ func _film(view: Dictionary) -> void:
 	var count: int = roundi(seconds * _fps)
 	if view.has("pos_to"):
 		await _set_off(eye, eye_to, look, JsonUtil.get_float(view, "speed", 1.1))
+	# raw pixels in one file: packing each frame as a picture took seconds a frame, and only the film is kept
+	var film: FileAccess = FileAccess.open("%s/%s" % [_out, RAW], FileAccess.WRITE) if _raw else null
 	for i: int in range(count):
 		# the bodies only breathe: their animator runs, their mind and legs do not
 		for a: CombatActor in _actors:
 			a.animator.tick(1.0 / float(_fps))
 		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png("%s/f%04d.png" % [_out, i])
+		var image: Image = get_viewport().get_texture().get_image()
+		if film == null:
+			image.save_png("%s/f%04d.png" % [_out, i])
+			continue
+		image.convert(Image.FORMAT_RGB8)
+		film.store_buffer(image.get_data())
+	if film != null:
+		film.close()
 	print("[SHOT] %s frames=%d" % [clip, count])
 
 
