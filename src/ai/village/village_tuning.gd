@@ -39,6 +39,23 @@ const PATH: String = "res://content/rules/village.tres"
 @export var follow_stop_m: float = 0.0
 @export var fight_max_s: float = 0.0           # without a sight of the player
 
+@export_group("Who saw a killing")
+@export var fear_sight_m: float = 0.0          # seen again this near, somebody who saw the player kill minds it
+@export var fear_near_m: float = 0.0           # ...this near they cry out and run; a watchman orders from fear_sight_m
+@export var fear_keep_m: float = 0.0           # between the two they back away until this far
+
+@export_group("Doors")
+@export var wide_door: StringName = &""        # opened outwards by the village, and this far, to lie back along the wall
+@export var wide_door_deg: float = 0.0
+
+@export_group("Seats at the inn")
+@export var seat_place: StringName = &""       # guests here may sit
+@export var seat_door: StringName = &""        # the seats are measured from this door's hinge, in the building's own axes
+@export var seats: PackedVector3Array = PackedVector3Array()   # where the body's origin is when it sits; it faces the building's -Z
+@export var seat_back_m: float = 0.0           # one steps over the bench from this far behind the seat
+@export var seat_from_hour: float = 0.0
+@export var seat_acts: Array[StringName] = []  # who is there for this sits, the first in line first
+
 @export_group("Consequences")
 @export var violence_settle_s: float = 0.0     # a victim still alive then was not murdered: violence is booked
 @export var find_every_s: float = 0.0

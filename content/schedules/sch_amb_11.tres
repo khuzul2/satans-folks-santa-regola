@@ -6,10 +6,9 @@
 
 [sub_resource type="Resource" id="e1"]
 script = ExtResource("2")
-from_hour = 7.75
+from_hour = 8.0
 activity = &"draw"
 place_id = &"plc_well"
-leaves = true
 
 [sub_resource type="Resource" id="e2"]
 script = ExtResource("2")

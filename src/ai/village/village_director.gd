@@ -25,6 +25,9 @@ const DOOR_PAST_M: float = 1.5              # how far past the door plane one st
 const IN_M: float = 0.25
 const DOOR_CLEAR_M: float = 1.75            # out of the reach of the swinging leaf, from the hinge
 const DOOR_PATIENCE_S: float = 20.0
+const LEAF_CLEAR_M: float = 0.32            # a body keeps its middle this far off a door leaf
+const LEAF_STEP_M: float = 0.8              # how far ahead one looks for a leaf on the move
+const LEAF_PAST_M: float = 0.3              # beyond the leaf's end (and its clearance) on the way round it
 const JUST_LEFT_M: float = 5.0
 const SPOT_R_MIN: float = 0.75
 const SPOT_R_MAX: float = 1.6
@@ -41,6 +44,10 @@ const SPOT_PER_RING: int = 16
 const NEIGHBOUR_M: float = 4.5              # who stands this near at some hour should not wear the same body
 const NEIGHBOUR_STEP_H: float = 0.25
 const START_SPREAD_S: float = 4.0
+const DOOR_IN_M: float = 0.6                # this far past the front wall one is inside...
+const ROOM_M: float = 4.5                   # ...and this near the common room's middle, in it
+const SIT_DOWN_S: float = 1.3                # the length of Sitting_Enter
+const STAND_UP_S: float = 1.0                # ...and of Sitting_Exit
 
 enum Phase { OUT, EXIT_OPEN, EXIT_STEP, ENTER_OPEN, ENTER_STEP, ENTER_SHUT }
 
@@ -63,6 +70,7 @@ const ACT_CLIPS: Dictionary[StringName, StringName] = {
 	&"act_talk": &"Idle_Talking", &"act_arms": &"Idle_FoldArms", &"act_harvest": &"Farm_Harvest", &"act_plant": &"Farm_PlantSeed",
 	&"act_water": &"Farm_Watering", &"act_fix": &"Fixing_Kneeling", &"act_pray": &"Kneel_Pray", &"act_reach": &"Interact",
 	&"act_pick": &"PickUp_Table", &"act_lantern": &"Idle_Lantern",
+	&"act_sit_down": &"Sitting_Enter", &"act_sit": &"Sitting_Idle", &"act_sit_talk": &"Sitting_Talking", &"act_sit_up": &"Sitting_Exit",
 }
 
 
@@ -97,6 +105,9 @@ class Person:
 	var placed: bool = false                # false: the body is to be set where the rule says
 	var stagger_s: float = 0.0
 	var frozen_s: float = 0.0               # animation time not yet given to a far body
+	var leaf_s: float = 0.0                 # how long a door leaf has held them up
+	var seat: int = -1                      # the seat in hand, from the moment of stepping over the bench until standing again
+	var sat_s: float = 0.0                  # how far down: 0 standing behind the bench, SIT_DOWN_S seated
 
 
 static var _current: VillageDirector = null
@@ -118,15 +129,16 @@ var _by_id: Dictionary[StringName, Person] = {}
 var _doors: Dictionary[StringName, Door] = {}
 var _door_users: Dictionary[StringName, int] = {}
 var _doors_sought: bool = false
+var _house_doors: Dictionary[StringName, bool] = {}
 var _making: Person = null
 var _door_outside: Dictionary[StringName, Vector3] = {}   # a spot on the street side of a door, from its places
-var _house_doors: Dictionary[StringName, bool] = {}
 var _spot_cache: Dictionary[StringName, PackedVector3Array] = {}
 var _opener: Node3D = null                              # stands outside a door so that the leaf swings into the house
 var _last_hours: float = -1.0
 var _resync: bool = true
 var _tick_n: int = 0
 var _burial_order: Array[Person] = []
+var _village: VillageTuning = load(VillageTuning.PATH) as VillageTuning
 
 
 static func current() -> VillageDirector:
@@ -203,6 +215,8 @@ func rule_position(id: StringName) -> Vector3:
 	var place: PlaceDef = _places.get(p.slot.to_place)
 	if place == null:
 		return Vector3.ZERO
+	if _wants_seat(p):
+		return _seat_at(p.spot, false)
 	return place.position if place.indoors else _spot(p, place)
 
 
@@ -387,6 +401,8 @@ func _find_doors() -> void:
 		var door: Door = n as Door
 		if door != null:
 			_doors[door.door_id] = door
+			if door.door_id == _village.wide_door:
+				door.open_deg = _village.wide_door_deg
 
 
 ## What the first body of each kind costs (its clips are made then: some 40 ms) is paid while the valley loads.
@@ -515,7 +531,7 @@ func _due_m(p: Person) -> float:
 func _set_down_at(p: Person) -> Vector3:
 	if p.slot.from_place != p.slot.to_place:
 		return ScheduleRules.point_along(p.way, _due_m(p))
-	return rule_position(p.id)
+	return _seat_at(p.spot, true) if _wants_seat(p) else rule_position(p.id)     # never set down inside a bench
 
 
 func _length(way: PackedVector3Array) -> float:
@@ -645,6 +661,7 @@ func _drive(p: Person, delta: float, index: int) -> void:
 		return
 	_animate(p, delta, index)
 	if p.brain.provoked or (p.brain.mood != null and p.brain.routine_paused):
+		_unseat(p)
 		p.brain.goal = Vector3.INF
 		return
 	_lantern(p)
@@ -655,6 +672,8 @@ func _drive(p: Person, delta: float, index: int) -> void:
 	match p.phase:
 		Phase.OUT:
 			_route(p, delta)
+			if p.body != null:
+				_mind_leaves(p, delta)
 		_:
 			_door_phase(p, delta)
 
@@ -736,6 +755,7 @@ func _bodies() -> int:
 
 
 func _drop(p: Person) -> void:
+	p.seat = -1
 	if p.phase != Phase.OUT and p.door != &"":
 		_use_door(p.door, -1)
 	p.phase = Phase.OUT
@@ -753,6 +773,7 @@ func _snap(p: Person) -> void:
 	if not unseen(p.body.global_position):
 		p.placed = true                         # in view: it walks there instead
 		return
+	_unseat(p)
 	if _standing_indoors(p):
 		_drop(p)
 		p.placed = true
@@ -782,6 +803,8 @@ func _route(p: Person, delta: float) -> void:
 		return
 	if place == null:
 		brain.goal = Vector3.INF
+		return
+	if _sit(p, delta):
 		return
 	var due_m: float = _due_m(p)
 	brain.direct = false
@@ -866,6 +889,81 @@ func _animate(p: Person, delta: float, index: int) -> void:
 		p.frozen_s = 0.0
 
 
+# --- the benches ---------------------------------------------------------------------------------------------------
+
+## The seat this person has now, or would take: -1 for none. The first in line at the inn's common room sit, the rest stand.
+func seat_of(id: StringName) -> int:
+	var p: Person = _person(id)
+	return p.seat if p != null else -1
+
+
+func _wants_seat(p: Person) -> bool:
+	return p.slot.from_place == p.slot.to_place and p.slot.to_place == _village.seat_place and p.spot < _village.seats.size() \
+			and _village.seat_acts.has(p.slot.activity) and Clock.now_hours() >= _village.seat_from_hour \
+			and _doors.has(_village.seat_door)
+
+
+## Where one sits (`back` false) or stands behind the bench before and after, and the way one faces.
+func _seat_at(seat: int, back: bool) -> Vector3:
+	var door: Door = _doors[_village.seat_door]
+	var house: Node3D = door.get_parent() as Node3D
+	var offset: Vector3 = _village.seats[seat] + Vector3(0.0, 0.0, _village.seat_back_m if back else 0.0)
+	var at: Vector3 = house.global_transform * (door.position + offset)
+	at.y = _places[_village.seat_place].position.y
+	return at
+
+
+func _in_the_room(p: Person) -> bool:
+	var house: Node3D = _doors[_village.seat_door].get_parent() as Node3D
+	return house.to_local(p.body.global_position).z < -DOOR_IN_M and _flat(p.body.global_position, _places[_village.seat_place].position) < ROOM_M
+
+
+## True while the bench has this person: walking to it, stepping over, sitting, or getting up.
+func _sit(p: Person, delta: float) -> bool:
+	var wants: bool = _wants_seat(p)
+	if p.seat < 0 and not (wants and _in_the_room(p)):
+		return false                            # still on the way: a bench is walked to from inside the room only
+	var a: CombatActor = p.body
+	var brain: VillagerBrain = p.brain
+	var seat: int = p.seat if p.seat >= 0 else p.spot
+	var behind: Vector3 = _seat_at(seat, true)
+	brain.passing = false
+	brain.direct = false
+	brain.goal_speed = p.speed
+	brain.face_yaw = (_doors[_village.seat_door].get_parent() as Node3D).global_rotation.y
+	if p.seat < 0:
+		brain.goal = behind
+		brain.acts = []
+		if _flat(a.global_position, behind) < AT_M:
+			p.seat = seat
+			p.sat_s = 0.0
+			a.seated = true
+		return true
+	brain.goal = Vector3.INF
+	brain.act_stagger_s = 0.0
+	a.rotation.y = rotate_toward(a.rotation.y, brain.face_yaw, delta * 6.0)
+	p.sat_s = clampf(p.sat_s + (delta if wants else -delta * SIT_DOWN_S / STAND_UP_S), 0.0, SIT_DOWN_S)
+	a.global_position = behind.lerp(_seat_at(seat, false), smoothstep(0.0, 1.0, p.sat_s / SIT_DOWN_S))
+	var acts: Array[StringName] = [&"act_sit_down" if wants else &"act_sit_up"]
+	if p.sat_s >= SIT_DOWN_S:
+		acts.assign([&"act_sit", &"act_sit_talk"] if seat % 2 == 0 else [&"act_sit_talk", &"act_sit"])
+	brain.acts = acts
+	if p.sat_s <= 0.0 and not wants:
+		p.seat = -1
+		a.seated = false
+	return true
+
+
+## At once, for a fright or a blow.
+func _unseat(p: Person) -> void:
+	if p.seat < 0:
+		return
+	if p.body != null and is_instance_valid(p.body) and not p.body.is_dead():
+		p.body.global_position = _seat_at(p.seat, true)
+		p.body.seated = false
+	p.seat = -1
+
+
 # --- doors -----------------------------------------------------------------------------------------------------------
 
 func _begin(p: Person, phase: Phase) -> void:
@@ -896,12 +994,16 @@ func _inside_of(place: PlaceDef) -> Vector3:
 	return at
 
 
-## A door swings away from whoever opens it; a house door opens inwards for those who live there, whichever side they stand on,
-## so that no leaf stands in the street. The inn's, which people walk through both ways, keeps swinging away.
+## A door swings away from whoever opens it; a house door opens inwards for those who live there, whichever side they stand on, so
+## that no leaf stands in the street. The inn's, which people walk through both ways, the village swings outwards and right back to
+## the wall: at a right angle, out or in, it stood across their way.
 func _open(door: Door, a: CombatActor) -> void:
 	if door != null and (door.state() == Enums.DoorState.CLOSED or door.state() == Enums.DoorState.LOCKED):
 		var by: Node3D = a
-		if _house_doors.has(door.door_id):
+		if door.door_id == _village.wide_door and _door_outside.has(door.door_id):
+			_opener.global_position = door.global_position * 2.0 - _door_outside[door.door_id]     # from within: it swings out
+			by = _opener
+		elif _house_doors.has(door.door_id):
 			_opener.global_position = _door_outside[door.door_id]
 			by = _opener
 		door.interactable.interacted.emit(by)
@@ -1039,6 +1141,55 @@ func _gate(p: Person) -> void:
 			p.gate = id
 			p.brain.goal = Vector3.INF
 			return
+
+
+## Nobody walks through a swinging door leaf: who is in its sweep steps out of it and who would walk into it waits. A wait longer than DOOR_PATIENCE_S is given up (somebody holds the door).
+func _mind_leaves(p: Person, delta: float) -> void:
+	var a: CombatActor = p.body
+	var held: bool = false
+	for id: StringName in _doors:
+		var door: Door = _doors[id]
+		if door.state() == Enums.DoorState.BROKEN or door.is_settled() or p.leaf_s > DOOR_PATIENCE_S:
+			continue
+		var at: Vector3 = a.global_position
+		var hinge: Vector3 = door.global_position
+		if absf(hinge.y - at.y) > 1.5 or _flat(at, hinge) > 4.0:
+			continue
+		var reach: float = _width(door) + LEAF_CLEAR_M
+		var now_dir: Vector3 = door.leaf_dir()
+		var goal: Vector3 = p.brain.goal
+		var to_dir: Vector3 = door.leaf_dir(true)
+		if _in_sweep(at, hinge, reach, now_dir, to_dir):
+			_step_to(p, hinge + _flat_dir(hinge, at) * (reach + LEAF_PAST_M))
+			held = true
+		elif goal != Vector3.INF:
+			var step: Vector3 = goal - at
+			step.y = 0.0
+			step = step.limit_length(LEAF_STEP_M)
+			if _in_sweep(at + step, hinge, reach, now_dir, to_dir) or _in_sweep(at + step * 0.5, hinge, reach, now_dir, to_dir):
+				p.brain.goal = Vector3.INF
+				held = true
+	p.leaf_s = p.leaf_s + delta if held else 0.0
+
+
+## Within the quarter circle a leaf sweeps between `from_dir` and `to_dir`.
+func _in_sweep(at: Vector3, hinge: Vector3, reach: float, from_dir: Vector3, to_dir: Vector3) -> bool:
+	var d: Vector3 = at - hinge
+	d.y = 0.0
+	if d.length() > reach or d.length() < 0.01:
+		return false
+	var whole: float = from_dir.signed_angle_to(to_dir, Vector3.UP)
+	var here: float = from_dir.signed_angle_to(d, Vector3.UP)
+	var margin: float = asin(clampf(LEAF_CLEAR_M / d.length(), 0.0, 1.0))
+	return here * signf(whole) > -margin and here * signf(whole) < absf(whole) + margin
+
+
+func _step_to(p: Person, to: Vector3) -> void:
+	p.brain.goal = to
+	p.brain.passing = true                  # or it stops short of the spot, still on the wrong side of the leaf
+	p.brain.direct = true
+	p.brain.goal_speed = p.speed
+	p.brain.acts = []
 
 
 func _width(door: Door) -> float:

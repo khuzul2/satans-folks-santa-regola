@@ -343,3 +343,60 @@ func test_a_doorstep_is_not_inside_the_house() -> void:
 	assert_eq(VillageGuilt.trespassed(place.outside, watch.tuning), &"", "in front of the door")
 	assert_eq(VillageGuilt.trespassed(Vector3(0.0, 0.0, -8.0), watch.tuning), &"", "passing by")
 	assert_eq(VillageGuilt.trespassed(place.position, watch.tuning), &"plc_test_home", "in the room")
+
+
+func test_what_to_do_on_seeing_the_killer_again() -> void:
+	var t: VillageTuning = load(VillageTuning.PATH) as VillageTuning
+	assert_true(t.fear_near_m < t.fear_keep_m and t.fear_keep_m < t.fear_sight_m)
+	assert_eq(VillageRules.remembered(false, t.fear_sight_m + 1.0, 0, false, t), R.NONE)
+	assert_eq(VillageRules.remembered(false, t.fear_sight_m - 1.0, 0, false, t), R.AVOID)
+	assert_eq(VillageRules.remembered(false, t.fear_near_m - 1.0, 0, false, t), R.FLEE)
+	assert_eq(VillageRules.remembered(true, t.fear_sight_m - 1.0, -1, false, t), R.ORDER)
+	assert_eq(VillageRules.remembered(true, t.fear_sight_m - 1.0, -2, true, t), R.FIGHT)
+
+
+## The body goes (streaming), the day turns, the game is saved and loaded: who saw the killing is still afraid.
+func test_who_saw_the_killing_is_still_afraid_the_next_day_after_a_save() -> void:
+	await _village(11.0)
+	var victim: CombatActor = await _person(&"amb_01", Vector3(0.0, 0.0, -1.5), Vector3(0.0, 0.0, -9.0))
+	var seer: CombatActor = await _person(&"amb_02", Vector3(5.0, 0.0, -3.0), Vector3(0.0, 0.0, -1.5))
+	victim.die(hit_info(500.0, 0.0, Enums.BodyPart.TORSO))
+	await frames(5)
+	assert_true(Game.npc(&"amb_02").knows.has(VillageRules.SAW_KILLING))
+	seer.queue_free()
+	victim.queue_free()
+	await frames(5)
+	var saved: String = JSON.stringify(Game.state.to_dict())
+	Game.new_game(1)
+	assert_false(Game.npc(&"amb_02").knows.has(VillageRules.SAW_KILLING))
+	var data: Dictionary = JSON.parse_string(saved)
+	Game.state = GameState.from_dict(data)
+	Game.state.time.day += 1
+	Clock.set_hour(11.0)
+	var again: CombatActor = await _person(&"amb_02", Vector3(5.0, 0.0, -11.0), player.global_position)
+	await _sec(1.0)
+	assert_true(_mood(again).history.has(int(R.AVOID)), "keeps away: %s" % [_mood(again).history])
+	assert_false(_mood(again).history.has(int(R.FLEE)))
+	player.global_position = again.global_position + Vector3(0.0, 0.05, 5.0)
+	_face(again, player.global_position)
+	await _sec(1.0)
+	assert_eq(_mood(again).reaction, R.FLEE, "%s" % [_mood(again).history])
+	# having only just fled is no reason to walk calmly past
+	_mood(again).end(watch.tuning.stare_again_s)
+	_face(again, player.global_position)
+	await _sec(1.0)
+	assert_eq(_mood(again).reaction, R.FLEE, "%s" % [_mood(again).history])
+	var other: CombatActor = await _person(&"amb_03", Vector3(-5.0, 0.0, -11.0), player.global_position)
+	await _sec(1.0)
+	assert_eq(_mood(other).history.size(), 0, "who saw nothing goes on with the day")
+
+
+func test_a_watchman_who_saw_it_challenges_and_then_attacks() -> void:
+	await _village(11.0)
+	player.invulnerable_left = 1000.0
+	Game.npc(&"amb_15").knows.append(VillageRules.SAW_KILLING)
+	var w: CombatActor = await _person(&"amb_15", Vector3(5.0, 0.0, -11.0), player.global_position, true)
+	await _sec(1.0)
+	assert_eq(_mood(w).reaction, R.ORDER, "%s" % [_mood(w).history])
+	var fights: int = await wait_for(func() -> bool: return _mood(w).is_fighting(), 1200)
+	assert_true(fights >= 0, "stands his ground and the watch attacks: %s" % [_mood(w).history])

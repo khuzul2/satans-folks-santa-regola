@@ -275,6 +275,7 @@ func _on_actor_died(actor_id: StringName, killer_id: StringName, witnesses: int)
 	if killer_id == &"player":
 		var seers: Array[StringName] = witness.last_seers.duplicate()
 		_remember(seers, StringName(VillageRules.FACT_MURDER + String(actor_id)))
+		_remember(seers, VillageRules.SAW_KILLING)
 		_alarm(seers, e.position, actor_id)
 
 

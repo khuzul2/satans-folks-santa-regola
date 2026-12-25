@@ -3,12 +3,13 @@ extends RefCounted
 ## What a person of the village does with what they see (M3-05, game-design.md 6, 7, 8.6). Pure.
 
 enum Cause { NOISE, SIGHT, STRUCK, KILLING }
-enum Reaction { NONE, LISTEN, STARE, FLEE, CALL_WATCH, ORDER, FOLLOW, FIGHT }
+enum Reaction { NONE, LISTEN, STARE, AVOID, FLEE, CALL_WATCH, ORDER, FOLLOW, FIGHT }
 
 const WATCH_PROFILE: StringName = &"en_watchman"
 const FACT_MURDER: String = "murder:"
 const FACT_VIOLENCE: String = "violence:"
 const FACT_BODY: String = "body:"
+const SAW_KILLING: StringName = &"saw_killing"   # in NpcState.knows: saw the player kill. Never passed on, never forgotten
 const TOLD: String = "told:"           # before a fact: this one has passed it on
 
 
@@ -37,8 +38,21 @@ static func decide(cause: Cause, suspicion: float, sees: bool, watch: bool, flag
 	return Reaction.NONE
 
 
+## What somebody who saw the player kill does on seeing them again, `distance` metres off (game-design.md 7: 100 acts by role,
+## 8.6 the watch hunts who is caught red-handed). The watch orders them to stand (and fights if they stay), attacking outright where
+## Status already says so; others keep their distance, and cry out and run when the killer is near.
+static func remembered(watch: bool, distance: float, status: int, after_dusk: bool, tuning: VillageTuning) -> Reaction:
+	if distance > tuning.fear_sight_m:
+		return Reaction.NONE
+	if watch:
+		return Reaction.FIGHT if status <= -2 and after_dusk else Reaction.ORDER
+	return Reaction.FLEE if distance <= tuning.fear_near_m else Reaction.AVOID
+
+
 ## Whether the watchman's order is being defied: what can be put right has not been, in `near` metres, past the grace.
-static func resists(flags: int, waited_s: float, distance: float, tuning: VillageTuning) -> bool:
+static func resists(flags: int, waited_s: float, distance: float, tuning: VillageTuning, murderer: bool = false) -> bool:
+	if murderer:
+		return waited_s >= tuning.order_grace_s and distance <= tuning.order_reach_m
 	var can_end: int = DetectionRules.G_DRAWN_WEAPON_NIGHT | DetectionRules.G_TRESPASSING
 	return (flags & can_end) != 0 and waited_s >= tuning.order_grace_s and distance <= tuning.order_reach_m
 
