@@ -414,7 +414,8 @@ static func _at_level(c: Color, level: float) -> Color:
 
 
 ## The indoor grade of one display colour; `night` 0 or 1 for the two end tables. Blood is graded as outside, and the
-## brightness is the outside grade's: only the colour differs.
+## brightness is the outside grade's: only the colour differs. By night the shadows tend toward a cool blue, and what the
+## fire lights stays amber.
 static func grade_inside(c: Color, night: float, t: MoodTuning, it: InsideColourTuning) -> Color:
 	var outside: Color = grade(c, night, t)
 	var day: Color = _inside_day(c, grade(c, 0.0, t), t, it)
@@ -499,4 +500,12 @@ static func _inside_night(c: Color, outside: Color, t: MoodTuning, it: InsideCol
 	var most: float = _lum(amber) * 1.02
 	if _lum(fiery) > most:
 		fiery = _at_level(fiery, most)
-	return fiery.lerp(outside, maxf(maxf(red_mask(c, t), right), maxf(moon, bright)))
+	var lit: Color = fiery.lerp(outside, maxf(maxf(red_mask(c, t), right), maxf(moon, bright)))
+	# what the flame hardly reaches turns cool at the same brightness; a plain mix, so the way from amber goes through grey.
+	# Blood, cold light and the deep orange glow right beside coals and flames are left as they are
+	var glow: float = hue_mask(hue, t.red_hue_from, t.fire_hue_to, t.hue_soft_deg) \
+			* smoothstep(it.shadow_fire_saturation.x, it.shadow_fire_saturation.y, c.s)
+	var shade: float = (1.0 - smoothstep(it.shadow_values.x, it.shadow_values.y, v)) \
+			* (1.0 - red_mask(c, t)) * (1.0 - glow) * (1.0 - moon)
+	var cool: Color = _at_level(Color.from_hsv(it.shadow_hue / 360.0, it.shadow_saturation, 1.0), _lum(lit))
+	return lit.lerp(cool, shade)
