@@ -33,7 +33,7 @@ func test_both_skin_shaders_carry_the_same_block_and_uniforms() -> void:
 		for part: String in ["uniform float skin_sheen : hint_range(0.0, 1.0) = 1.0;", "uniform vec2 sheen_fade_m = vec2(4.0, 7.0);",
 				"uniform float skin_spec : hint_range(0.0, 1.0) = 0.3;", "uniform float eye_rough : hint_range(0.0, 1.0) = 0.12;",
 				"uniform float eye_spec : hint_range(0.0, 1.0) = 0.6;", "uniform float eye_albedo : hint_range(0.0, 1.0) = 0.7;",
-				"uniform float skin_grime : hint_range(0.0, 1.0) = 0.65;"]:
+				"uniform float skin_grime : hint_range(0.0, 1.0) = 0.55;"]:
 			assert_true(code.contains(part), "%s: %s" % [path, part])
 
 
