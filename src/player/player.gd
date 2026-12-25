@@ -156,7 +156,8 @@ func _physics_process(delta: float) -> void:
 				input.buffer.consume(PlayerExecution.ACTION)      # a plain refused press is not kept; only a busy moment (a shove, a swing) carries it
 	invulnerable_left = maxf(invulnerable_left - delta, 0.0)
 	var wounds: int = Game.state.player.wound_points
-	stamina.tick(delta, Soul.modifier(&"stamina_regen") * PlayerRules.regen_factor(tuning, wounds),
+	var held_back: float = 0.0 if combat.is_charging() else 1.0      # P3-98: no breath comes back while a charge is held
+	stamina.tick(delta, held_back * Soul.modifier(&"stamina_regen") * PlayerRules.regen_factor(tuning, wounds),
 		PlayerRules.max_stamina_factor(tuning, wounds))
 	if cmd.is_pressed(InputActions.BANDAGE) and state_id != PlayerFsm.Id.BANDAGE:
 		bandage_wanted = true

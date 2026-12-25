@@ -4,7 +4,8 @@ extends RefCounted
 ## the first-person rig. Player and StateAttack call it; nothing here reads `Input`.
 ##
 ## One attack, in time:  press -> WINDUP (at least MoveDef.windup_s) -> [HOLD at the cocked pose while attack stays held,
-## up to heavy_hold_s after the press, then the HEAVY move] -> ACTIVE (the blade is swept every physics tick) -> RECOVER.
+## up to heavy_hold_s after the press, then the HEAVY move's windup -> CHARGE at its top while attack stays held: the
+## strength grows until heavy_full_s after the press, the release strikes] -> ACTIVE (the blade is swept every tick) -> RECOVER.
 ## A press in the second half of RECOVER chains into the next light move; dodge and block cancel any recover.
 ## Blows go: sweep -> HitInfo -> CombatRules.resolve -> receiver.apply_hit, then hit-stop, camera kick, recoil, sound cue.
 
@@ -13,7 +14,7 @@ signal move_started(move_id: StringName)
 signal weapon_changed(weapon: WeaponDef)
 signal solid_struck(collider: Object, point: Vector3, surface: StringName)     # the blade met a wall, a door, a prop: the swing stopped (P2-B)
 
-enum Phase { NONE, WINDUP, HOLD, ACTIVE, RECOVER }
+enum Phase { NONE, WINDUP, HOLD, ACTIVE, RECOVER, CHARGE }
 enum Dir { FORWARD, RIGHT, LEFT, BACK }
 
 ## Cue ids come from CombatCues (the real ids of content/audio/COMBAT_CUES.md) and go to Audio.play_cue.
@@ -83,6 +84,11 @@ var _blend_t: float = 1.0
 var _prev_frame: Transform3D = Transform3D.IDENTITY
 var _first_active_tick: bool = false
 var _wants_heavy: bool = false
+var charge: float = 1.0                # P3-98: the strength of the heavy in progress, 0 = the light blow's values, 1 = the full heavy
+var _charging: bool = false            # the heavy is drawn back and attack is still held
+var _charge_clock: float = 0.0         # runs the tremble
+var _guard_kept: bool = false          # block was already down at the press (a blow from the guard): only a new press drops the charge
+var _prev_local: Transform3D = Transform3D.IDENTITY    # _prev_frame as the rig sees it, so that a long charge leaves no old world pose behind
 var _kick_written: bool = false
 var _moves_by_id: Dictionary[StringName, MoveDef] = {}
 var _idle_cache: Dictionary[StringName, Transform3D] = {}
@@ -264,6 +270,7 @@ func begin(cmd: PlayerCommand) -> void:
 	_press_age = 0.0
 	_hold_age = 0.0
 	_wants_heavy = false
+	_guard_kept = cmd.is_held(InputActions.BLOCK)
 	var next: int = 0
 	_riposte_blow = riposte_left > 0.0
 	if _riposte_blow:
@@ -295,6 +302,8 @@ func _start_move(index: int, move_axis: Vector2) -> void:
 	_hit_blend_from = _hit_last
 	_elbow_from = _elbow_last
 	_blend_t = 0.0
+	charge = 1.0
+	_charging = false
 	phase = Phase.WINDUP
 	head_reach.reset()
 	player.spend_stamina(move.stamina)
@@ -317,6 +326,9 @@ func _escalate_to_heavy(move_axis: Vector2) -> void:
 	_hit_blend_from = _hit_last
 	_elbow_from = _elbow_last
 	_blend_t = 0.0
+	charge = 0.0
+	_charging = true
+	_charge_clock = 0.0
 	player.spend_stamina(maxf(move.stamina - paid, 0.0))
 	move_started.emit(move.id)
 	_push_cue(CombatCues.swing(weapon, true))
@@ -326,6 +338,26 @@ func _escalate_to_heavy(move_axis: Vector2) -> void:
 
 func is_busy() -> bool:
 	return phase != Phase.NONE
+
+
+## A heavy is being drawn back or held at the top: stamina does not come back.
+func is_charging() -> bool:
+	return _charging
+
+
+## A heavy charged to the full: only that one knocks down, cleaves and lunges as a heavy.
+func _full_heavy() -> bool:
+	return move != null and move.kind == Enums.MoveKind.HEAVY and charge >= 1.0
+
+
+## One tick of the charge: the strength grows while attack is held and stays as it is at the release.
+func _tick_charge(attack_held: bool) -> void:
+	var before: float = charge
+	charge = HitBuilder.charge_at(_press_age, feel.heavy_hold_s, feel.heavy_full_s)
+	if charge >= 1.0 and before < 1.0:
+		kick.impulse(feel.charge_full_kick, 1.0)          # the one sign that it is full
+	if not attack_held:
+		_charging = false
 
 
 ## An attack cut short from outside (stagger, down, a state change): back to the guard.
@@ -341,6 +373,17 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 	if cmd.is_pressed(InputActions.ATTACK) and _chain_queued < CHAIN_QUEUE_MAX and move != null and not move.next_moves.is_empty():
 		_chain_queued += 1
 	var attack_held: bool = cmd.is_held(InputActions.ATTACK)
+	_guard_kept = _guard_kept and cmd.is_held(InputActions.BLOCK)
+	if _charging:
+		_tick_charge(attack_held)
+	if _charging:                                       # still held: a dodge or a block drops the charge
+		if buffer.has(InputActions.DODGE) and player.stamina.can_spend():
+			buffer.consume(InputActions.DODGE)
+			_finish(false)
+			return PlayerFsm.Id.DODGE
+		if cmd.is_held(InputActions.BLOCK) and not _guard_kept:
+			_finish(false)
+			return PlayerFsm.Id.BLOCK
 	# Cancels: dodge from anywhere in a recover, block from a recover.
 	if phase == Phase.RECOVER and _recover_t >= move.recover_s * profile.cancel_open_for(_move_idx):
 		if buffer.has(InputActions.DODGE) and player.stamina.can_spend():
@@ -361,14 +404,17 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 	match phase:
 		Phase.WINDUP:
 			t_move += dt
-			if t_move >= move.windup_s:
+			if move.kind == Enums.MoveKind.LIGHT and attack_held and _press_age >= feel.heavy_hold_s:
+				_escalate_to_heavy(cmd.move)
+			elif t_move >= move.windup_s:
 				t_move = move.windup_s
-				if attack_held and move.kind == Enums.MoveKind.LIGHT and _press_age < feel.heavy_hold_s:
+				if attack_held and move.kind == Enums.MoveKind.LIGHT:
 					phase = Phase.HOLD
+				elif _charging:
+					phase = Phase.CHARGE
+					_prev_local = rig.global_transform.affine_inverse() * _prev_frame
 				else:
 					_enter_active()
-			elif move.kind == Enums.MoveKind.LIGHT and attack_held and _press_age >= feel.heavy_hold_s:
-				_escalate_to_heavy(cmd.move)
 		Phase.HOLD:
 			_hold_age += delta
 			t_move = move.windup_s
@@ -377,6 +423,11 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 			elif _press_age >= feel.heavy_hold_s:
 				_escalate_to_heavy(cmd.move)
 				phase = Phase.WINDUP
+		Phase.CHARGE:
+			t_move = move.windup_s
+			_prev_frame = rig.global_transform * _prev_local
+			if not _charging:
+				_enter_active()
 		Phase.ACTIVE:
 			t_move += dt
 			_blend_t = 1.0
@@ -417,7 +468,7 @@ const LUNGE_RECOVER_FRAC: float = 0.4
 func lunge_speed() -> float:
 	if (phase != Phase.ACTIVE and phase != Phase.RECOVER) or move == null or hit_stop_left > 0.0 or hits_this_move > 0 or late_head.waiting():
 		return 0.0
-	var m: float = profile.lunge_for(_move_idx)
+	var m: float = profile.lunge_for(0 if move.kind == Enums.MoveKind.HEAVY and charge < 1.0 else _move_idx)
 	if m <= 0.0:
 		return 0.0
 	var eye: Vector3 = player.camera.global_position
@@ -450,6 +501,7 @@ func _finish(natural: bool) -> void:
 		if move == null:                    # the blow was parried: the stagger has ended the move already
 			return
 	phase = Phase.NONE
+	_charging = false
 	_chain_queued = 0
 	_riposte_blow = false
 	_blend_len = feel.return_idle_s
@@ -610,6 +662,9 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 			rig.drawn_keys = true
 	if not own_hit:
 		hit = target
+	if _charging:                              # the drawn weapon trembles, more as the charge grows; the hit path is left alone
+		_charge_clock += delta
+		target.origin += Vector3(sin(_charge_clock * 31.0), cos(_charge_clock * 27.0), 0.0) * feel.charge_tremble_m * charge
 	_hit_last = hit
 	_blend_elbow()
 	var local_v: Vector3 = player.global_transform.basis.inverse() * player.velocity
@@ -944,6 +999,8 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 	if in_ire:
 		melee_mult /= maxf(Soul.soul_tuning.ire_melee_mult, 0.001)
 	var info: HitInfo = HitBuilder.build(weapon, move, melee_mult)
+	if move.kind == Enums.MoveKind.HEAVY:
+		info = HitBuilder.charged(info, HitBuilder.build(weapon, move_of(weapon, 0), melee_mult), charge)
 	info.part = part
 	HitBuilder.apply_profile(info, profile)
 	info.is_ire = in_ire
@@ -958,7 +1015,7 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 	var state: DefenderState = recv.call(&"defender_state")
 	var result: HitResult = CombatRules.resolve(info, state, rules)
 	var struck_with: MoveDef = move                  # a parry staggers the player at once, which ends the move
-	var heavy: bool = struck_with.kind == Enums.MoveKind.HEAVY
+	var heavy: bool = _full_heavy()
 	var weight: float = blow_weight(result.damage_dealt)
 	if result.outcome == Enums.HitOutcome.HIT and result.stagger_s > 0.0:
 		result.stagger_s *= clampf(weight * profile.stagger_time_mult, 0.8, feel.stagger_time_max_mult)   # before the blow lands: the target takes it
@@ -1035,7 +1092,7 @@ func _react(recv: Node, direction: Vector3, heavy: bool, result: HitResult) -> v
 func _fodder_cap() -> int:
 	if _ambush == null or weapon == null or move == null:
 		return 1
-	var heavy: bool = move.kind == Enums.MoveKind.HEAVY
+	var heavy: bool = _full_heavy()
 	var own: int = profile.cleave_heavy if heavy else profile.cleave_light
 	return own if own >= 0 else _ambush.cleave_for(weapon.id, heavy)
 

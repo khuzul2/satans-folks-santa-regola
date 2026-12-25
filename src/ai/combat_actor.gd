@@ -61,6 +61,7 @@ var disarmed: bool = false
 var last_hit_age_s: float = 99.0
 var hits_taken: int = 0
 var ragdoll: ActorRagdoll
+var _poses: ActorRagdoll.Recorder             # the last two ticks (see _keep_pose)
 var skeleton: Skeleton3D
 var zones: Array[HitZone] = []
 var animator: ActorAnimator
@@ -78,6 +79,7 @@ var attacks_started: int = 0
 var last_info: HitInfo
 var last_result: HitResult
 var staged: bool = false               # LOOK-8: held by a reveal (AmbushReveal): no perception, no brain; blows land as ever
+var holds_place: bool = false           # LOOK-5: stands where it was put (a mourner): neighbours closer than the usual room do not push it
 var dormant: bool = false              # LOOK-11: built ahead and out of the world (EnemySpawner.prepare): no id, no groups, no brain until `wake`
 var _ahead_of: int = 0                 # ...how many variants it drew one of while it was built: the draw is given back, and made again by `wake`
 var _built: int = 0                    # ...and how many of its BUILD_STEPS are done
@@ -645,12 +647,30 @@ func go_to(point: Vector3, speed: float) -> void:
 	if nav != null and _nav_has_map():
 		nav.target_position = point
 		if not nav.is_navigation_finished():
-			dest = nav.get_next_path_position()
+			dest = _next_corner()
 	elif archetype.feeler_steering:
 		var way: Vector3 = _feel_way(dest - global_position)
 		wish(way, speed)
 		return
 	wish(dest - global_position, speed)
+
+
+## P3-101: the corner to walk to. The baked ground lies up to a metre off the true one between its samples (BakeNav), and the agent counts a
+## corner as reached by its distance in space: a body on the ground never came near enough to one above it and circled below. So a corner is
+## reached by its distance over the ground, as long as it is on this floor (NAV_CORNER_RISE_M, less than a storey).
+const NAV_CORNER_RISE_M: float = 1.25
+
+func _next_corner() -> Vector3:
+	var next: Vector3 = nav.get_next_path_position()
+	var path: PackedVector3Array = nav.get_current_navigation_path()
+	var i: int = nav.get_current_navigation_path_index()
+	while i < path.size() - 1:
+		var d: Vector3 = path[i] - global_position
+		if absf(d.y) > NAV_CORNER_RISE_M or Vector2(d.x, d.z).length() >= nav.path_desired_distance:
+			break
+		i += 1
+		next = path[i]
+	return next
 
 
 ## The heading to walk for `want` when the archetype feels its way (see go_to); `want` itself otherwise.
@@ -726,10 +746,13 @@ func facing_error_deg(point: Vector3) -> float:
 
 func _physics_process(delta: float) -> void:
 	if body == Body.DEAD:
-		if animator != null and ragdoll == null:
+		if animator != null and (ragdoll == null or ragdoll.handing_over()):
 			animator.tick(delta)          # a death clip: the crossfade into it is advanced here, or the body keeps the pose it died in
+		if ragdoll != null and ragdoll.handing_over():
+			_carry_on(delta)          # the step he was taking, or the drop he was in, goes on into the fall
 		_clear_fallen(delta)
-		_tick_corpse(delta)
+		if ragdoll == null or not ragdoll.handing_over():
+			_tick_corpse(delta)
 		if model_root != null and ragdoll == null:
 			model_root.position.y = move_toward(model_root.position.y, _rest_y, space.corpse_surface_mps * delta)    # burned while it sank: up out of the earth again
 		return
@@ -749,6 +772,7 @@ func _physics_process(delta: float) -> void:
 		body_left_s -= delta
 		if body_left_s <= 0.0:
 			_body_free()
+	_keep_pose()
 	_wish = Vector3.ZERO
 	if animator != null:
 		animator.tick(delta)
@@ -763,10 +787,22 @@ func _physics_process(delta: float) -> void:
 	_tick_rise()
 
 
+## The root of a body killed a moment ago, until the bodies take over: the level speed it had, and in the air the fall it was in.
+func _carry_on(delta: float) -> void:
+	if is_on_floor():
+		move_and_collide(Vector3(velocity.x, 0.0, velocity.z) * delta)
+		return
+	velocity.y = maxf(velocity.y - archetype.gravity * delta, -archetype.max_speed_mps)
+	var hit: KinematicCollision3D = move_and_collide(velocity * delta)
+	if hit != null:
+		velocity.y = 0.0
+		move_and_collide(hit.get_remainder().slide(hit.get_normal()))
+
+
 func _integrate(delta: float) -> void:
 	var horizontal: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 	if body == Body.LIVE:
-		var steered: Vector3 = _steer_around(_wish, horizontal, delta) + _separation()
+		var steered: Vector3 = _steer_around(_wish, horizontal, delta) + (Vector3.ZERO if holds_place else _separation())
 		if brain != null and not staged:
 			steered = brain.filter_wish(steered, delta)      # last word: a shade is never walked into the light by a crowd
 		horizontal = horizontal.move_toward(steered, archetype.accel * delta)
@@ -928,7 +964,7 @@ func _clear_fallen(delta: float) -> void:
 	if _fallen_mps <= 0.0:
 		return
 	var dir: Vector3 = away.normalized() if away.length() > 0.001 else -p.global_transform.basis.z
-	if ragdoll == null:
+	if ragdoll == null or ragdoll.handing_over():       # the root still carries the body
 		if _floor_ahead(dir, _fallen_mps * delta):
 			move_and_collide(dir * _fallen_mps * delta)
 		else:
@@ -1354,8 +1390,8 @@ func die(info: HitInfo, result: HitResult = null) -> void:
 		return
 	var was_downed: bool = body == Body.DOWNED      # it lies already, in the death clip: that is not played again from standing
 	body = Body.DEAD
-	if torch_grip != null:
-		torch_grip.holding = false
+	if torch_grip != null and not (archetype.ragdoll and skeleton != null):
+		torch_grip.holding = false                 # a ragdoll takes the arm at the hand-over (_hand_to_ragdoll), as it is seen until then
 	blocking = false
 	health = 0.0
 	set_eyes_open(false)
@@ -1537,19 +1573,56 @@ func _get_up_again() -> void:
 
 func _start_ragdoll(info: HitInfo) -> void:
 	ragdoll = ActorRagdoll.new()
-	var push: Vector3 = Vector3.UP
-	if info != null and info.direction.length() > 0.01:
-		push = info.direction.normalized() * 6.0 + Vector3.UP * 1.5
-	elif target() != null:                         # no blow (fire, bleeding): it goes over backwards, not onto the player
-		var off: Vector3 = global_position - target().global_position
-		push = Vector3(off.x, 0.0, off.z).normalized() * 4.0 + Vector3.UP * 1.5
-	var fade: float = ActorAnimator.rules().fade_ragdoll_s
-	if animator != null and fade > 0.0:
-		ragdoll.start(skeleton, push, "spine_03", fade, animator.stop)       # the animation runs on while the bodies take over
+	var tun: RagdollTuning = RagdollTuning.load_default()
+	var part: Enums.BodyPart = Enums.BodyPart.TORSO
+	if info != null:
+		part = info.part
+	var kind: StringName = tun.kind_of(info, part)
+	var from: Vector3 = global_position              # no line to an attacker: the blow's own direction leads
+	var t: Node3D = target()
+	if t != null and (info == null or info.attacker_id == &"player"):
+		from = t.global_position
+	var blow: RagdollBlow = RagdollBlow.make(info, kind, part, from, global_position, forward())
+	var wait: float = -1.0
+	if animator == null:
+		wait = 0.0
+	elif kind == RagdollTuning.NONE:
+		wait = ActorAnimator.rules().fade_ragdoll_s
 	else:
-		if animator != null:
-			animator.stop()
-		ragdoll.start(skeleton, push)
+		_react_to_killing_blow(info, blow, tun.fall_of(kind))
+	var history: Array[ActorRagdoll.Sample] = []
+	if _poses != null:
+		history = _poses.history()
+	ragdoll.start(skeleton, blow, history, wait, _hand_to_ragdoll)
+
+
+## The hit reaction of a living body, larger: it is what shows the blow before the body falls.
+func _react_to_killing_blow(info: HitInfo, blow: RagdollBlow, how: RagdollFall) -> void:
+	var hr: HitReactionRules = HitReactionRules.load_default()
+	var strength: float = hr.strength_of(info.damage, info.stagger, info.kind)
+	animator.hit(forward() if how.lean_forward else blow.flat, strength * how.lean_mult, blow.part, true)
+
+
+## The bodies take over: the lean that is seen is written onto the bones they start from, and the animation stops.
+func _hand_to_ragdoll() -> void:
+	if torch_grip != null and is_instance_valid(torch_grip):
+		torch_grip.hand_over()                    # an arm raised with a torch falls from where it is, not from where the clip had it
+	if animator == null:
+		return
+	if animator.lean != null:
+		animator.lean.apply_lean()
+		animator.lean.lean_vec = Vector3.ZERO
+		animator.lean.buckle = 0.0
+	animator.stop()
+
+
+## The last two poses of a body that would fall as a ragdoll: its motion goes on into the fall.
+func _keep_pose() -> void:
+	if not archetype.ragdoll or skeleton == null:
+		return
+	if _poses == null:
+		_poses = ActorRagdoll.Recorder.new(skeleton)
+	_poses.record()
 
 
 func _register_corpse() -> void:

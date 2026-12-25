@@ -6,7 +6,10 @@ extends Resource
 const BOW_HAND_BACK_S: float = 0.12       # P3-V: the string hand from a full draw back to the nock
 
 @export_group("Attack")
-@export var heavy_hold_s: float = 0.35            # attack held this long (from the press) makes the heavy
+@export var heavy_hold_s: float = 0.18            # attack held this long (from the press) draws the weapon back for the heavy
+@export var heavy_full_s: float = 0.5             # ... and from this long after the press the charge is full; the release strikes
+@export var charge_tremble_m: float = 0.003       # the drawn weapon trembles this far at full charge
+@export var charge_full_kick: Vector3 = Vector3(1.2, 0.0, 0.0)   # camera pitch, yaw, roll (deg) as the charge becomes full
 @export var chain_open_frac: float = 0.45         # share of recover after which the next light may start
 @export var chain_reset_s: float = 0.45           # the chain starts over this long after a move ends
 @export var blend_s: float = 0.09                 # the weapon eases from the pose it is in into a new move

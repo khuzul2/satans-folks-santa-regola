@@ -14,6 +14,7 @@ const FLAME_SHADER: String = "res://shaders/flame.gdshader"
 const FIREPLACE_FILL: StringName = &"fireplace_fill"
 const CEILING_FILL: StringName = &"ceiling_fill"
 const FIREPLACE_LAYER: int = 1 << 9
+const ROOM_LAYER: int = 1 << 6        # the inn's rented room: its walls, floor and things. The hearth lamp leaves it out
 const CEILING_LAYER: int = 1 << 8
 
 class Flame:
@@ -92,6 +93,7 @@ func _write_fills(f: Flame, night: float, own: float) -> void:
 		f.light.light_cull_mask |= FIREPLACE_LAYER | CEILING_LAYER
 	for fill: OmniLight3D in [fire, ceiling]:
 		fill.light_color = f.color
+		fill.omni_range = (f.light as OmniLight3D).omni_range    # rain shortens the lamp: its fills with it, and back
 		fill.light_energy = f.base * own * (lerpf(1.0, tuning.fireplace_night, night) if fill == fire else 1.0 - night)
 		fill.visible = apart and f.light.visible and fill.light_energy > 0.0
 

@@ -30,12 +30,15 @@ const HELP: Array[String] = [
 	"tp <poi_id | x z>   teleport the player",
 	"weather <clear|fog|rain|storm|drizzle>",
 	"moon <on|off|auto>  moonlit nights: pin them on or off, or by the calendar",
+	"burial <now|off|auto>  the churchyard burial: at once, never, or by the morning after a death",
 	"kill [npc_id]       kill the player, or the named NPC",
 	"seed N              reseed the random streams",
 	"state               print the current state",
 	"dream               enter the Dream World for testing",
 	"dream_skip          leave it again",
 	"dream_look <mirror|smoke>   which look the next Dream has",
+	"music               what plays, the layers, missing files",
+	"music play <id> | music stop",
 	"quit                quit the game",
 	"help",
 ]
@@ -84,6 +87,8 @@ func run(cmd: String) -> Array[String]:
 			return _tp(args)
 		"weather":
 			return _weather(args)
+		"burial":
+			return _burial(args)
 		"moon":
 			return _moon(args)
 		"kill":
@@ -92,6 +97,8 @@ func run(cmd: String) -> Array[String]:
 			return _seed(args)
 		"state":
 			return state_lines()
+		"music":
+			return _music(args)
 		"dream":
 			return _dream(true)
 		"dream_skip":
@@ -210,6 +217,22 @@ func _tp(args: PackedStringArray) -> Array[String]:
 	return ["tp to (%.1f, %.1f, %.1f)" % [target.x, target.y, target.z]]
 
 
+func _music(args: PackedStringArray) -> Array[String]:
+	if args.is_empty():
+		return Audio.music.report()
+	if args[0] == "stop":
+		Audio.music.stop_all()
+		return ["music: stopped"]
+	if args[0] == "play" and args.size() == 2:
+		var id: StringName = StringName(args[1])
+		if not Audio.music.library.ids().has(id):
+			return _fail("no track '%s'" % id)
+		if not Audio.music.debug_play(id):
+			return _fail("'%s' cannot play (no file, or silenced)" % id)
+		return ["music: playing %s" % id]
+	return _fail("usage: music [play <id> | stop]")
+
+
 func _dream(enter: bool) -> Array[String]:
 	if tree == null:
 		return _fail("no tree")
@@ -233,6 +256,17 @@ func _moon(args: PackedStringArray) -> Array[String]:
 		return _fail("usage: moon <on|off|auto>")
 	MoonRules.forced = idx - 1
 	return ["moon = %s" % MOON_NAMES[idx]]
+
+
+func _burial(args: PackedStringArray) -> Array[String]:
+	var idx: int = ["auto", "off", "now"].find(args[0].to_lower()) if not args.is_empty() else -1
+	if idx < 0:
+		return _fail("usage: burial <now|off|auto>")
+	BurialRules.forced = idx - 1
+	var director: BurialDirector = tree.get_first_node_in_group(BurialDirector.GROUP) as BurialDirector if tree != null else null
+	if director != null:
+		director.refresh(false)
+	return ["burial = %s" % args[0].to_lower()]
 
 
 func _kill(args: PackedStringArray) -> Array[String]:

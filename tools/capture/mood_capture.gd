@@ -110,6 +110,7 @@ func _place(view: Dictionary, cond: Dictionary) -> void:
 		eye.y = gy + JsonUtil.get_float(view, "agl", 1.7)
 		target.y = gy + target.y
 	await _teleport(eye)
+	await _burial(cond, eye, target)
 	_cam.fov = JsonUtil.get_float(view, "fov", 70.0)
 	_cam.global_position = eye
 	_cam.look_at(target, Vector3.UP)
@@ -123,6 +124,32 @@ func _place(view: Dictionary, cond: Dictionary) -> void:
 	for gn: Node in _main.find_children("*", "GrassField", true, false):
 		(gn as GrassField).update_cells(Vector2(eye.x, eye.z), true)
 	await _frames(30)
+	print("[MOOD] tris %s__%s %d" % [JsonUtil.get_string(view, "name"), JsonUtil.get_string(cond, "name"),
+			int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))])   # shadow passes included
+
+
+## LOOK-5: the burial of a condition, set at once. Without "wait_s" the player stands well back, so that no head is turned.
+func _burial(cond: Dictionary, eye: Vector3, target: Vector3) -> void:
+	var director: BurialDirector = get_tree().get_first_node_in_group(BurialDirector.GROUP) as BurialDirector
+	if director == null:
+		return
+	var on: bool = JsonUtil.get_bool(cond, "burial", false)
+	Game.state.valley.burial_days.clear()
+	if JsonUtil.get_bool(cond, "grave_after", false):       # the morning after a burial: one grave filled, its cross up
+		Game.state.valley.burial_days[StringName(str(Clock.day() - 2))] = 1
+	BurialRules.forced = 0
+	director.refresh(false)
+	if not on:
+		if JsonUtil.get_bool(cond, "grave_after", false):     # nobody there, the player and their arms neither
+			_main.player.global_position += Vector3(eye.x - target.x, 0.0, eye.z - target.z).normalized() * 9.0
+		return
+	BurialRules.forced = 1
+	director.refresh(false)
+	if not cond.has("wait_s"):
+		var back: Vector3 = Vector3(eye.x - target.x, 0.0, eye.z - target.z).normalized() * 9.0
+		_main.player.global_position += back
+	for i: int in range(int(JsonUtil.get_float(cond, "wait_s", 1.0) * 60.0)):
+		await get_tree().physics_frame
 
 
 func _teleport(eye: Vector3) -> void:

@@ -26,6 +26,11 @@ var _meshes: Array[Dictionary] = []
 var _built: bool = false
 
 
+## A cell's list of one mesh is split: what stands in the inn's rented room is drawn apart, on that room's render layer
+## (VIS-24, InnDressing). Its key in the cell is the mesh number plus this.
+const APART: int = 100000
+
+
 func _ready() -> void:
 	build()
 	var cull: IndoorCull = IndoorCull.new()
@@ -94,9 +99,12 @@ func build() -> void:
 			if not cells.has(ck):
 				cells[ck] = {}
 			var per: Dictionary = cells[ck]
-			if not per.has(mi):
-				per[mi] = []
-			var list: Array = per[mi]
+			var key: int = mi
+			if flags & FLAG_INDOOR != 0 and poi_id == "poi_inn" and InnDressing.ROOM_BOX.has_point(Vector3(lx, ly, lz)):
+				key += APART
+			if not per.has(key):
+				per[key] = []
+			var list: Array = per[key]
 			list.append(xf)
 			instance_total += 1
 			var mesh_info: Dictionary = _meshes[mi]
@@ -144,11 +152,12 @@ func _load_mesh(info: Dictionary) -> Dictionary:
 		box = b if first else box.merge(b)
 		first = false
 	var sb: Array = JsonUtil.get_array(info, "solid_box")
-	if sb.size() == 3:
+	if sb.size() >= 3:
 		var sx: float = JsonUtil.to_float(sb[0])
 		var sy: float = JsonUtil.to_float(sb[1])
 		var sz: float = JsonUtil.to_float(sb[2])
-		box = AABB(Vector3(-sx * 0.5, 0.0, -sz * 0.5), Vector3(sx, sy, sz))
+		var at_x: float = JsonUtil.to_float(sb[3]) if sb.size() > 3 else 0.0   # where its middle lies along the model's X
+		box = AABB(Vector3(at_x - sx * 0.5, 0.0, -sz * 0.5), Vector3(sx, sy, sz))
 	out["box"] = box
 	root.free()
 	return out
@@ -178,8 +187,8 @@ func _build_cell(ck: Vector2i, per: Dictionary, solid_list: Array) -> void:
 	holder.name = "Cell_%d_%d" % [ck.x, ck.y]
 	add_child(holder)
 	for key: Variant in per.keys():
-		var mi: int = key
-		var info: Dictionary = _meshes[mi]
+		var listed: int = key
+		var info: Dictionary = _meshes[listed % APART]
 		var xfs: Array = per[key]
 		var parts: Array = info["parts"]
 		var range_end: float = info["end"]
@@ -200,6 +209,8 @@ func _build_cell(ck: Vector2i, per: Dictionary, solid_list: Array) -> void:
 			inst.visibility_range_end_margin = 4.0
 			inst.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 			inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if listed >= APART:
+				inst.layers = RoomFlames.ROOM_LAYER
 			holder.add_child(inst)
 			multimesh_total += 1
 	if solid_list.is_empty():
