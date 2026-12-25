@@ -108,15 +108,28 @@ func test_blood_is_as_red_indoors_and_brick_turns_no_red() -> void:
 
 
 func test_by_day_warm_things_are_held_amber_and_capped() -> void:
-	var lit: Array[Color] = [Color.from_hsv(15.0 / 360.0, 0.80, 0.40), Color.from_hsv(16.0 / 360.0, 0.80, 0.45),
-			Color.from_hsv(18.0 / 360.0, 0.80, 0.30), Color.from_hsv(24.0 / 360.0, 0.65, 0.60)]
-	for c: Color in lit:
+	# things the window lights; the deep orange of fire's own light is no longer held (next test)
+	for c: Color in [Color(0.45, 0.32, 0.22), Color.from_hsv(18.0 / 360.0, 0.55, 0.45), Color(0.62, 0.45, 0.36), Color(0.80, 0.56, 0.42)]:
 		var out: Color = _in(c, false)
 		assert_true(out.h * 360.0 > 25.0 and out.h * 360.0 < 36.0, "%s is not reddish: hue %.1f" % [c.to_html(false), out.h * 360.0])
-		assert_true(out.s <= 0.56, "%s: saturation %.2f" % [c.to_html(false), out.s])
-	for c: Color in [Color(0.62, 0.45, 0.36), Color(0.80, 0.56, 0.42)]:
-		var skin: Color = _in(c, false)
-		assert_true(skin.h * 360.0 > 25.0 and skin.h * 360.0 < 36.0 and skin.s < 0.50, "skin is not orange: %s" % skin.to_html(false))
+		assert_true(out.s < 0.56, "%s: saturation %.2f" % [c.to_html(false), out.s])
+
+
+func test_by_day_a_coal_lit_wall_keeps_its_orange() -> void:
+	for c: Color in [Color.from_hsv(17.0 / 360.0, 0.82, 0.38), Color.from_hsv(16.0 / 360.0, 0.80, 0.45), Color("d99550")]:
+		var out: Color = _in(c, false)
+		var was: Color = MoodGrade.grade(c, 0.0, _t())
+		assert_true(absf(out.r - was.r) < 0.01 and absf(out.g - was.g) < 0.01 and absf(out.b - was.b) < 0.01,
+				"%s as outside: %s / %s" % [c.to_html(false), out.to_html(false), was.to_html(false)])
+
+
+func test_by_day_sunlit_straw_and_skin_stay_held() -> void:
+	for c: Color in [Color(0.55, 0.45, 0.25), Color(0.80, 0.56, 0.42)]:
+		var out: Color = _in(c, false)
+		var was: Color = MoodGrade.grade(c, 0.0, _t())
+		assert_true(out.s <= was.s + 0.02 and out.h * 360.0 < 39.0, "%s held: %s / %s" % [c.to_html(false), out.to_html(false), was.to_html(false)])
+	var skin: Color = _in(Color(0.80, 0.56, 0.42), false)
+	assert_true(skin.h * 360.0 > 25.0, "sunlit skin is not reddish: %s" % skin.to_html(false))
 
 
 func test_by_day_flames_stay_as_they_are() -> void:
@@ -137,13 +150,14 @@ func test_by_day_blood_is_untouched_and_red_under_fire_light() -> void:
 	assert_true(dried.h * 360.0 < 5.0 and dried.s > 0.85, "dried blood by the fire reads red: %s" % dried.to_html(false))
 
 
+# 6 of 255: the outdoor fire colour now taken over begins inside the outdoor grade's own fire edge (hue 10 to 14)
 func test_by_day_the_warm_ramp_has_no_step() -> void:
 	for v: float in [0.20, 0.45]:
 		var last: Color = _in(Color.from_hsv(10.0 / 360.0, 0.80, v), false)
 		for i: int in range(1, 241):
 			var out: Color = _in(Color.from_hsv((10.0 + float(i) * 0.25) / 360.0, 0.80, v), false)
 			var step: float = maxf(absf(out.r - last.r), maxf(absf(out.g - last.g), absf(out.b - last.b)))
-			assert_true(step < 5.0 / 255.0, "value %.2f, hue %.2f: a step of %.1f in 255" % [v, 10.0 + float(i) * 0.25, step * 255.0])
+			assert_true(step < 6.0 / 255.0, "value %.2f, hue %.2f: a step of %.1f in 255" % [v, 10.0 + float(i) * 0.25, step * 255.0])
 			last = out
 
 
