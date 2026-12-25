@@ -13,6 +13,25 @@ const PATH: String = "res://content/light/living_flames.tres"
 @export var candle_size: Vector2 = Vector2(0.03, 0.075)
 @export var candle_intensity: float = 1.1
 @export var candle_seen_m: float = 25.0         # beyond this a candle's card is not drawn
+## The wax under each flame glows: the candle's triangles within `wax_radius_m` of its wick, fading over `wax_fade_m`.
+@export var wax_radius_m: float = 0.085
+@export var wax_fade_m: float = 0.038
+@export var wax_strength: float = 0.16
+@export var wax_color: Color = Color(1.0, 0.66, 0.34, 1.0)
+## One small shadowless light per group of candles in these places, for the holder, the table and the nearest wall. It is
+## look only: not a `lamp`, no rule reads it. Wicks nearer than `group_m` to a group's first are one group.
+@export var candle_light_places: PackedStringArray = PackedStringArray()
+@export var group_m: float = 0.7
+@export var group_light_energy: float = 0.12
+@export var group_light_range_m: float = 1.2
+@export var group_light_attenuation: float = 0.6
+@export var group_light_specular: float = 0.2
+@export var group_light_height_m: float = 0.06      # above the wicks' middle
+@export var group_light_color: Color = Color(1.0, 0.64, 0.3, 1.0)
+## Only the nearest `group_lights` groups within `group_near_m` of the eye have theirs, faded over `group_fade_s`.
+@export var group_lights: int = 3
+@export var group_near_m: float = 10.0
+@export var group_fade_s: float = 0.6
 ## Only lamps near the eye move their light (a moving lamp's shadow is drawn anew every frame): full within `move_near_m`,
 ## none beyond `move_far_m`, blended between.
 @export var move_near_m: float = 8.0

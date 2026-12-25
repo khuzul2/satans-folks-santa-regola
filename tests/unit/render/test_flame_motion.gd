@@ -336,6 +336,115 @@ func test_the_lit_queries_use_the_resting_place() -> void:
 	arena.free()
 
 
+## The wicks of the models: the small upright parts of the built meshes round `at` (a few millimetres wide, 1 to 2 cm tall).
+func _wick_boxes(place: Node3D, at: Vector3) -> Array[AABB]:
+	var around: AABB = AABB(at, Vector3.ZERO).grow(0.04)
+	var parent: Dictionary[Vector3i, Vector3i] = {}
+	for node: Node in place.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node as MeshInstance3D
+		if mi.mesh == null or mi.mesh is QuadMesh:
+			continue
+		var frame: Transform3D = Transform3D.IDENTITY
+		var up: Node = mi
+		while up != place:
+			var spatial: Node3D = up as Node3D
+			if spatial != null:
+				frame = spatial.transform * frame
+			up = up.get_parent()
+		for surface: int in range(mi.mesh.get_surface_count()):
+			var arrays: Array = mi.mesh.surface_get_arrays(surface)
+			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var index: PackedInt32Array = PackedInt32Array()
+			if arrays[Mesh.ARRAY_INDEX] != null:
+				index = arrays[Mesh.ARRAY_INDEX]
+			var count: int = verts.size() if index.is_empty() else index.size()
+			for t: int in range(0, count - 2, 3):
+				var keys: Array[Vector3i] = []
+				for corner: int in range(3):
+					var v: Vector3 = frame * verts[t + corner if index.is_empty() else index[t + corner]]
+					if around.has_point(v):
+						keys.append(Vector3i((v * 10000.0).round()))
+				if keys.size() < 3:
+					continue
+				for key: Vector3i in keys:
+					if not parent.has(key):
+						parent[key] = key
+				for key: Vector3i in keys.slice(1):
+					parent[_root_of(parent, key)] = _root_of(parent, keys[0])
+	var parts: Dictionary[Vector3i, AABB] = {}
+	for key: Vector3i in parent:
+		var root: Vector3i = _root_of(parent, key)
+		var point: Vector3 = Vector3(key) / 10000.0
+		parts[root] = parts[root].expand(point) if parts.has(root) else AABB(point, Vector3.ZERO)
+	var wicks: Array[AABB] = []
+	for part: AABB in parts.values():
+		if part.size.x <= 0.012 and part.size.z <= 0.012 and part.size.y >= 0.008 and part.size.y <= 0.025:
+			wicks.append(part)
+	return wicks
+
+
+func _root_of(parent: Dictionary[Vector3i, Vector3i], key: Vector3i) -> Vector3i:
+	while parent[key] != key:
+		parent[key] = parent[parent[key]]
+		key = parent[key]
+	return key
+
+
+## Every flame's foot stands on its candle's modelled wick (the crossroads candle is a plain cylinder without one).
+func test_every_flame_stands_on_its_wick() -> void:
+	var t: LivingFlameTuning = _tuning()
+	for path: String in ["res://scenes/world/poi/poi_inn.tscn", "res://scenes/world/buildings/poi_church.tscn"]:
+		var place: Node3D = (load(path) as PackedScene).instantiate() as Node3D
+		for wick: Vector3 in t.candles[path]:
+			var foot: Vector3 = wick - Vector3(0.0, LivingFlames.WICK_SINK_M, 0.0)
+			var nearest: float = INF
+			for part: AABB in _wick_boxes(place, wick):
+				nearest = minf(nearest, foot.distance_to(foot.clamp(part.position, part.end)))
+			assert_true(nearest <= 0.005, "%s %s: %f m from a wick" % [path.get_file(), str(wick), nearest])
+		for wax: ArrayMesh in LivingFlames.wax_meshes(place, t.candles[path], t.wax_radius_m, t.wax_fade_m):
+			assert_true(wax != null, "%s: wax to glow under every flame" % path.get_file())
+		place.free()
+
+
+## The candles' own light is look only, fades, goes to the nearest groups and goes out with the candles.
+func test_the_candle_lights_are_look_only() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var t: LivingFlameTuning = _tuning()
+	assert_true(t.group_light_range_m >= 1.0 and t.group_light_range_m <= 1.5 and t.group_lights <= 3, "small and few")
+	var flames: LivingFlames = LivingFlames.new()
+	tree.root.add_child(flames)
+	var camera: Camera3D = Camera3D.new()
+	tree.root.add_child(camera)
+	camera.make_current()
+	var path: String = "res://scenes/world/poi/poi_inn.tscn"
+	var place: Node3D = (load(path) as PackedScene).instantiate() as Node3D
+	tree.root.add_child(place)
+	flames._place_candles(place)
+	camera.global_position = Vector3(-1.7, 1.7, -2.0)
+	var lights: Array[Node] = place.find_children("CandleGlow*", "OmniLight3D", true, false)
+	assert_eq(lights.size(), 3, "one for each candelabrum")
+	var first: OmniLight3D = lights[0] as OmniLight3D
+	assert_false(first.is_in_group(GroupNames.LAMP), "not a lamp")
+	assert_false(first.shadow_enabled)
+	var last: float = 0.0
+	for i: int in range(90):
+		flames.update(float(i) / 60.0)
+		assert_true(absf(first.light_energy - last) <= t.group_light_energy * 0.08, "it fades, never pops")
+		last = first.light_energy
+	assert_true(last > t.group_light_energy * 0.5, "it is on near the eye: %f" % last)
+	for node: Node in tree.get_nodes_in_group(GroupNames.LAMP):
+		assert_false(String(node.name).begins_with("CandleGlow"), "the rules' lamps hold no candle glow")
+	camera.global_position = Vector3(0.0, 1.7, 60.0)
+	for i: int in range(90, 180):
+		flames.update(float(i) / 60.0)
+	assert_false(first.visible, "far: none")
+	tree.root.remove_child(flames)
+	flames.free()
+	for node: Node in [place, camera]:
+		tree.root.remove_child(node)
+		node.free()
+
+
 ## The altar's modelled flames are not in the baked church (bake_buildings): only the moving cards burn there.
 func test_no_static_flame_under_the_altar_candles() -> void:
 	var t: LivingFlameTuning = _tuning()

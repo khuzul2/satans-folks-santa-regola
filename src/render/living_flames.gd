@@ -13,6 +13,8 @@ const LANTERN_GLASS: String = "res://scenes/world/buildings/iron_lantern_glow.tr
 const LANTERN_GLASS_FLAMES: int = 32     # the shader's array length
 ## The inn's and the gate's lantern is a node of its own beside `Lamps`: its glass is a standard material.
 const GLASS_NODE: String = "LanternGlass"
+const WAX_SHADER: String = "res://shaders/candle_wax_glow.gdshader"
+const WICK_STEM_M: float = 0.006         # triangles wholly this near the wick's axis are the wick itself, not wax
 const WICK_SINK_M: float = 0.008         # the card's foot starts a little under the wick's top
 
 class Lamp:
@@ -33,7 +35,14 @@ class Candle:
 	var card: MeshInstance3D
 	var seed_value: float = 0.0
 	var lamp: Light3D
+	var wax: MeshInstance3D
 	var sample: FlameMotion.Sample = FlameMotion.Sample.new()
+
+class Group:
+	var light: OmniLight3D
+	var candles: Array[Candle] = []
+	var weight: float = 0.0
+	var distance: float = INF
 
 var tuning: LivingFlameTuning
 var _rules: RoomFlameTuning
@@ -41,6 +50,9 @@ var _lamps: Array[Lamp] = []
 var _candles: Array[Candle] = []
 var _sparks: Array[CPUParticles3D] = []
 var _candle_material: ShaderMaterial
+var _wax_material: ShaderMaterial
+var _groups: Array[Group] = []
+var _groups_t: float = -1.0
 var _time_s: float = 0.0
 var _glass_material: ShaderMaterial      # held: the lantern panes of every baked place share it
 
@@ -71,6 +83,12 @@ func _exit_tree() -> void:
 	for c: Candle in _candles:
 		if is_instance_valid(c.card):
 			c.card.queue_free()
+		if is_instance_valid(c.wax):
+			c.wax.queue_free()
+	for g: Group in _groups:
+		if is_instance_valid(g.light):
+			g.light.queue_free()
+	_groups.clear()
 	for p: CPUParticles3D in _sparks:
 		if is_instance_valid(p):
 			p.queue_free()
@@ -149,6 +167,8 @@ func _place_candles(place: Node3D) -> void:
 	if tuning.candle_lamp.has(place.scene_file_path):
 		lamp = place.find_child(tuning.candle_lamp[place.scene_file_path], true, false) as Light3D
 	var wicks: PackedVector3Array = tuning.candles[place.scene_file_path]
+	var wax: Array[ArrayMesh] = wax_meshes(place, wicks, tuning.wax_radius_m, tuning.wax_fade_m)      # before any card stands
+	var made: Array[Candle] = []
 	for i: int in range(wicks.size()):
 		var candle: Candle = Candle.new()
 		candle.lamp = lamp
@@ -158,7 +178,14 @@ func _place_candles(place: Node3D) -> void:
 		candle.card = _make_card(candle.seed_value)
 		candle.card.position = wicks[i] + Vector3(0.0, tuning.candle_size.y * 0.5 - WICK_SINK_M, 0.0)
 		place.add_child(candle.card)
+		if wax[i] != null:
+			candle.wax = _make_wax(wax[i])
+			candle.wax.position = wicks[i]
+			place.add_child(candle.wax)
 		_candles.append(candle)
+		made.append(candle)
+	if tuning.candle_light_places.has(place.scene_file_path):
+		_add_group_lights(place, wicks, made)
 
 
 func _make_card(seed_value: float) -> MeshInstance3D:
@@ -177,6 +204,167 @@ func _make_card(seed_value: float) -> MeshInstance3D:
 	card.visibility_range_end = tuning.candle_seen_m
 	card.set_instance_shader_parameter(&"flame_phase", fposmod(seed_value * 0.137, 1.0))
 	return card
+
+
+## For each wick the triangles of the place's own meshes round it: all corners within `radius_m` of its axis, reaching to
+## within `depth_m` below its top. In the wick's frame; null where there is nothing (no candle modelled there).
+static func wax_meshes(place: Node3D, wicks: PackedVector3Array, radius_m: float, depth_m: float) -> Array[ArrayMesh]:
+	var points: Array[PackedVector3Array] = []
+	var normals: Array[PackedVector3Array] = []
+	var box: AABB = AABB(wicks[0], Vector3.ZERO)
+	for w: Vector3 in wicks:
+		points.append(PackedVector3Array())
+		normals.append(PackedVector3Array())
+		box = box.expand(w)
+	box = box.grow(maxf(radius_m, 0.5))      # a tall side's lower corner lies well under the wick
+	for node: Node in place.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node as MeshInstance3D
+		if mi.mesh == null or mi.mesh is QuadMesh:
+			continue
+		var frame: Transform3D = Transform3D.IDENTITY
+		var up: Node = mi
+		while up != place:
+			var spatial: Node3D = up as Node3D
+			if spatial != null:
+				frame = spatial.transform * frame
+			up = up.get_parent()
+		if not (frame * mi.mesh.get_aabb()).intersects(box):
+			continue
+		for surface: int in range(mi.mesh.get_surface_count()):
+			_cut_wax(mi.mesh.surface_get_arrays(surface), frame, box, wicks, radius_m, depth_m, points, normals)
+	var out: Array[ArrayMesh] = []
+	for i: int in range(wicks.size()):
+		if points[i].is_empty():
+			out.append(null)
+			continue
+		var arrays: Array = []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = points[i]
+		arrays[Mesh.ARRAY_NORMAL] = normals[i]
+		var mesh: ArrayMesh = ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		out.append(mesh)
+	return out
+
+
+static func _cut_wax(arrays: Array, frame: Transform3D, box: AABB, wicks: PackedVector3Array, radius_m: float,
+		depth_m: float, points: Array[PackedVector3Array], normals: Array[PackedVector3Array]) -> void:
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var norms: PackedVector3Array = PackedVector3Array()
+	if arrays[Mesh.ARRAY_NORMAL] != null:
+		norms = arrays[Mesh.ARRAY_NORMAL]
+	var index: PackedInt32Array = PackedInt32Array()
+	if arrays[Mesh.ARRAY_INDEX] != null:
+		index = arrays[Mesh.ARRAY_INDEX]
+	var count: int = verts.size() if index.is_empty() else index.size()
+	for t: int in range(0, count - 2, 3):
+		var ia: int = t if index.is_empty() else index[t]
+		var a: Vector3 = frame * verts[ia]
+		if not box.has_point(a):
+			continue
+		var ib: int = t + 1 if index.is_empty() else index[t + 1]
+		var ic: int = t + 2 if index.is_empty() else index[t + 2]
+		var b: Vector3 = frame * verts[ib]
+		var c: Vector3 = frame * verts[ic]
+		for i: int in range(wicks.size()):
+			var w: Vector3 = wicks[i]
+			if absf(a.x - w.x) > radius_m or absf(a.z - w.z) > radius_m:
+				continue      # most triangles are nowhere near a candle
+			var ra: float = Vector2(a.x - w.x, a.z - w.z).length()
+			var rb: float = Vector2(b.x - w.x, b.z - w.z).length()
+			var rc: float = Vector2(c.x - w.x, c.z - w.z).length()
+			var top: float = maxf(a.y, maxf(b.y, c.y))
+			var far: float = maxf(ra, maxf(rb, rc))
+			if far > radius_m or far <= WICK_STEM_M or top < w.y - depth_m or top > w.y + depth_m:
+				continue
+			points[i].append_array(PackedVector3Array([a - w, b - w, c - w]))
+			for corner: int in [ia, ib, ic]:
+				var n: Vector3 = frame.basis * norms[corner] if corner < norms.size() else Vector3.UP
+				normals[i].append(n.normalized())
+
+
+func _make_wax(mesh: ArrayMesh) -> MeshInstance3D:
+	if _wax_material == null:
+		_wax_material = ShaderMaterial.new()
+		_wax_material.shader = load(WAX_SHADER) as Shader
+		_wax_material.set_shader_parameter(&"glow_color", tuning.wax_color)
+		_wax_material.set_shader_parameter(&"strength", tuning.wax_strength)
+		_wax_material.set_shader_parameter(&"fade_m", tuning.wax_fade_m)
+	var wax: MeshInstance3D = MeshInstance3D.new()
+	wax.name = "CandleWaxGlow%d" % _candles.size()
+	wax.mesh = mesh
+	wax.material_override = _wax_material
+	wax.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	wax.visibility_range_end = tuning.candle_seen_m
+	return wax
+
+
+func _add_group_lights(place: Node3D, wicks: PackedVector3Array, made: Array[Candle]) -> void:
+	var firsts: PackedVector3Array = PackedVector3Array()
+	var members: Array[Array] = []
+	for i: int in range(wicks.size()):
+		var at: int = -1
+		for k: int in range(firsts.size()):
+			if firsts[k].distance_to(wicks[i]) < tuning.group_m:
+				at = k
+				break
+		if at < 0:
+			at = firsts.size()
+			firsts.append(wicks[i])
+			members.append([])
+		members[at].append(i)
+	for list: Array in members:
+		var group: Group = Group.new()
+		var middle: Vector3 = Vector3.ZERO
+		for i: int in list:
+			group.candles.append(made[i])
+			middle += wicks[i] / float(list.size())
+		var light: OmniLight3D = OmniLight3D.new()
+		light.name = "CandleGlow%d" % _groups.size()
+		light.position = middle + Vector3(0.0, tuning.group_light_height_m, 0.0)
+		light.light_color = tuning.group_light_color
+		light.light_energy = 0.0
+		light.light_specular = tuning.group_light_specular
+		light.omni_range = tuning.group_light_range_m
+		light.omni_attenuation = tuning.group_light_attenuation
+		light.shadow_enabled = false
+		light.light_volumetric_fog_energy = 0.0      # no haze round it
+		light.visible = false
+		place.add_child(light)
+		group.light = light
+		_groups.append(group)
+
+
+## The nearest groups' lights come up and the others go down, both over `group_fade_s`; a group whose candles are out is
+## dark at once, with its flames.
+func _update_groups(t: float, camera: Camera3D) -> void:
+	var dt: float = 0.0 if _groups_t < 0.0 else clampf(t - _groups_t, 0.0, 0.1)
+	_groups_t = t
+	var near: Array[Group] = []
+	for i: int in range(_groups.size() - 1, -1, -1):
+		var g: Group = _groups[i]
+		if not is_instance_valid(g.light):
+			_groups.remove_at(i)
+			continue
+		g.distance = g.light.global_position.distance_to(camera.global_position) if camera != null else INF
+		if g.distance <= tuning.group_near_m and _burns(g.candles[0]):
+			near.append(g)
+	near.sort_custom(func(a: Group, b: Group) -> bool: return a.distance < b.distance)
+	for g: Group in _groups:
+		var rank: int = near.find(g)
+		var want: float = 1.0 if rank >= 0 and rank < tuning.group_lights else 0.0
+		g.weight = move_toward(g.weight, want, dt / maxf(tuning.group_fade_s, 0.001))
+		if not _burns(g.candles[0]):
+			g.weight = 0.0
+		var flame: float = 0.0
+		for c: Candle in g.candles:
+			flame += c.sample.energy / float(g.candles.size())
+		g.light.visible = g.weight > 0.0
+		g.light.light_energy = tuning.group_light_energy * g.weight * flame
+
+
+static func _burns(c: Candle) -> bool:
+	return c.lamp == null or not is_instance_valid(c.lamp) or c.lamp.is_visible_in_tree()
 
 
 func _add_sparks(light: OmniLight3D) -> void:
@@ -292,14 +480,19 @@ func update(t: float) -> void:
 		if not is_instance_valid(c.card):
 			_candles.remove_at(i)
 			continue
-		var burns: bool = c.lamp == null or not is_instance_valid(c.lamp) or c.lamp.is_visible_in_tree()
+		var burns: bool = _burns(c)
 		if c.card.visible != burns:
 			c.card.visible = burns
+			if is_instance_valid(c.wax):
+				c.wax.visible = burns
 		if not burns or FlameMotion.unseen(c.card, tuning.candle_seen_m):
 			continue
 		var s: FlameMotion.Sample = FlameMotion.sample(t, c.seed_value, FlameMotion.Kind.CANDLE, c.sample)
 		c.card.set_instance_shader_parameter(&"flame_lean", s.lean)
 		c.card.set_instance_shader_parameter(&"flame_stretch", s.height)
+		if is_instance_valid(c.wax):
+			c.wax.set_instance_shader_parameter(&"flame_energy", s.energy)
+	_update_groups(t, camera)
 
 
 func _give_back(l: Lamp) -> void:
