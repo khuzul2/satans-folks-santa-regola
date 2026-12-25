@@ -28,6 +28,11 @@ instance uniform vec4 wound_b = vec4(0.0);
 instance uniform vec4 wound_c = vec4(0.0);
 instance uniform vec4 wound_d = vec4(0.0);
 instance uniform vec4 wound_age = vec4(0.0);
+instance uniform vec4 settle_plane = vec4(0.0, 1.0, 0.0, 0.0);   // the ground: unit normal, dot(normal, a point of it)
+instance uniform vec4 settle_hip = vec4(0.0);                    // the hips; w: how far it has settled, 0..1
+instance uniform vec4 settle_leg = vec4(0.0);                    // unit, hips to feet along the ground; w: untouched below this height
+instance uniform vec4 settle_shape = vec4(0.24, -0.1, 0.2, 0.2); // cap height; ramp from, to (m past the hips); widening
+#include "res://shaders/inc/skirt_settle.gdshaderinc"
 
 group_uniforms base;
 uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -177,6 +182,9 @@ void vertex() {
 	//[/exact]
 	v_obj_pos = VERTEX;
 	v_obj_n = NORMAL;
+	if (settle_hip.w > 0.0 && !hide) {
+		skirt_settle(MODEL_MATRIX, seg, VERTEX, NORMAL, TANGENT, BINORMAL);   // a dead woman's skirt sags (P3-71)
+	}
 	v_world_n = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	if (vm_params.x > 0.0) {
 		PROJECTION_MATRIX = viewmodel_projection(PROJECTION_MATRIX, MODELVIEW_MATRIX, VERTEX, vm_params);
