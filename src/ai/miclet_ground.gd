@@ -13,6 +13,8 @@ const BODY_HEIGHTS: Array[float] = [1.5, 0.9]                    # hump and bell
 ## large fern hides a wolf, a small one does not.
 const COVER: Dictionary[String, Vector2] = {"pine": Vector2(0.6, 20.0), "sapling": Vector2(2.4, 7.3), "bush": Vector2(0.8, 1.58),
 		"gnarled": Vector2(0.9, 16.0), "fern": Vector2(0.45, 0.84), "plant-1": Vector2(0.35, 1.0)}
+## No crown a wolf could hide behind: the tall pines (MOOD-10) are bare trunks, and those the rays meet by themselves.
+const BARE_TRUNKS: String = "pine-tall"
 const FLOATS_PER_PLANT: int = 6                                   # species, x, y, z, yaw, scale
 const BEHIND_LIFT_M: float = 0.5
 
@@ -70,6 +72,8 @@ func _parse_cover() -> void:
 		var d: Array = JsonUtil.get_array(cell, "d")
 		for i: int in range(0, d.size() - FLOATS_PER_PLANT + 1, FLOATS_PER_PLANT):
 			var species_name: String = str(names[JsonUtil.to_int(d[i])])
+			if species_name.begins_with(BARE_TRUNKS):
+				continue
 			for prefix: String in COVER:
 				if species_name.begins_with(prefix):
 					var size: Vector2 = COVER[prefix]

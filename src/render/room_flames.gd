@@ -14,14 +14,17 @@ const FLAME_SHADER: String = "res://shaders/flame.gdshader"
 const FIREPLACE_FILL: StringName = &"fireplace_fill"
 const CEILING_FILL: StringName = &"ceiling_fill"
 const FIREPLACE_LAYER: int = 1 << 9
-const ROOM_LAYER: int = 1 << 6        # the inn's rented room: its walls, floor and things. The hearth lamp leaves it out
 const CEILING_LAYER: int = 1 << 8
+const DOOR_LAYER: int = 1 << 7        # that room's door, seen from both sides: the corridor's lamps reach it, the hearth does not
+const ROOM_LAYER: int = 1 << 6        # the inn's rented room: its walls, floor and things. The hearth lamp leaves it
+                                      # out (VIS-24); by day the window's light falls on it alone (MOOD-12)
 
 class Flame:
 	var light: Light3D
 	var night_energy: float = 0.0
 	var is_main: bool = false
 	var base: float = 0.0
+	var day_energy: float = -1.0    # -1: by day the base
 	var written: float = -1.0
 	var phase: float = 0.0
 	var card: MeshInstance3D
@@ -55,6 +58,11 @@ static func key_of(light: Node) -> String:
 	if cut > 0 and lamp.substr(cut + 1).is_valid_int():
 		lamp = lamp.substr(0, cut)
 	return "%s/%s" % [place.scene_file_path.get_file().get_basename(), lamp]
+
+
+## The night's share in the room with one window: its lamps come up at dusk, before the village's (MOOD-12).
+static func window_night(hour: float, night: float, t: RoomFlameTuning) -> float:
+	return maxf(night, smoothstep(t.window_dusk_from, t.window_dusk_full, hour))
 
 
 ## The energy a lamp burns at `night` (0 day .. 1 night) when it was given `base`. Whether it counts for a rule does not change.
@@ -131,6 +139,7 @@ func _adopt(light: OmniLight3D) -> void:
 	flame.night_color = tuning.color.get(key, light.light_color)
 	flame.is_main = is_main
 	flame.night_energy = tuning.main[key] if is_main else tuning.faint[key]
+	flame.day_energy = tuning.day.get(key, -1.0)
 	flame.phase = float(absi(key.hash()) % 1000) / 1000.0 * TAU
 	if tuning.flame_cards.has(key):
 		flame.card = _make_card(light.owner as Node3D, tuning.flame_cards[key], flame.phase / TAU)
@@ -174,6 +183,10 @@ func update(hour: float) -> void:
 		if not is_equal_approx(f.light.light_energy, f.written):
 			f.base = f.light.light_energy      # the scene or NightLights set it: that is the new base
 		var e: float = energy_at(f.base, f.night_energy, night, tuning)
+		var k: float = night
+		if f.day_energy >= 0.0:
+			k = window_night(hour, night, tuning)
+			e = lerpf(energy_at(f.base, f.day_energy, 1.0, tuning), energy_at(f.base, f.night_energy, 1.0, tuning), k)
 		var own: float = f.light.get_meta(FLICKER, 1.0)     # by day the lamp flickers as its own fire does
 		var slow: float = 1.0
 		if f.is_main:
@@ -181,7 +194,8 @@ func update(hour: float) -> void:
 			slow = 1.0 + tuning.flicker_amount * (0.65 * sin(w + f.phase) + 0.35 * sin(2.0 * w * 1.07 + f.phase * 2.3))
 		e *= lerpf(own, slow, night)
 		var lamp: OmniLight3D = f.light as OmniLight3D
-		lamp.light_color = f.color.lerp(f.night_color, night)
+		var by_day: Color = tuning.day_color if f.day_energy >= 0.0 else f.color
+		lamp.light_color = by_day.lerp(f.night_color, k)
 		f.light.light_energy = e
 		f.written = f.light.light_energy
 		_write_fills(f, night, own)

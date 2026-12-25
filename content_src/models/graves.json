@@ -9,6 +9,7 @@
     {"id": "grave_cross_f", "builder": "grave_cross", "params": {"height": 1.45, "seed": 36, "kind": "broken", "mound": false}, "budget_triangles": 700},
     {"id": "open_grave", "builder": "open_grave", "params": {"width": 1.0, "length": 2.2, "clods": 46, "seed": 41}, "budget_triangles": 1400},
     {"id": "grave_mound_a", "builder": "grave_mound", "params": {"width": 0.95, "length": 2.15, "height": 0.24, "seed": 61}, "budget_triangles": 400},
-    {"id": "grave_mound_b", "builder": "grave_mound", "params": {"width": 0.85, "length": 1.95, "height": 0.14, "seed": 64}, "budget_triangles": 400}
+    {"id": "grave_mound_b", "builder": "grave_mound", "params": {"width": 0.85, "length": 1.95, "height": 0.14, "seed": 64}, "budget_triangles": 400},
+    {"id": "crypt_seal", "builder": "crypt_seal", "params": {"width": 1.9, "length": 2.9, "seed": 71}, "budget_triangles": 2600}
   ]
 }

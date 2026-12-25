@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="HideFramesTuning" format=3]
+
+[ext_resource type="Script" path="res://src/world/hide_frames_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+at_zero = 2
+per_level = 1
+most = 7
+check_s = 1.0
+near_m = 14.0
+far_m = 90.0
+margin_m = 1.6

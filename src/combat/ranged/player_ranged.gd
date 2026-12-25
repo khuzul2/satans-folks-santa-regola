@@ -580,7 +580,16 @@ func _stab_hit() -> void:
 		info.from_behind = behind
 	var state: DefenderState = recv.call(&"defender_state")
 	var result: HitResult = CombatRules.resolve(info, state, Projectile.combat_rules())
+	var blow: BladePlane.Blow = null
+	if ExactCuts.enabled and result.outcome == Enums.HitOutcome.HIT and recv is CombatActor:
+		var wound_class: ExactWoundClass = ExactCuts.tuning().class_for(weapon.id, info.tags)
+		if wound_class != null:
+			var eye: Vector3 = player.camera.global_position
+			blow = BladePlane.point(eye, info.point - eye, info.point, wound_class)
+			(recv as CombatActor).exact_blow = blow
 	recv.call(&"apply_hit", info, result)
+	if recv is CombatActor:
+		(recv as CombatActor).exact_blow = null
 	last_stab_hit = result.outcome == Enums.HitOutcome.HIT
 	match result.outcome:
 		Enums.HitOutcome.PARRIED:
@@ -598,7 +607,8 @@ func _stab_hit() -> void:
 			if zone.surface == &"flesh" or zone.surface == &"bone":
 				var child: bool = recv.has_method(&"is_child") and recv.call(&"is_child") == true
 				var severity: float = clampf(result.damage_dealt / feel.blood_damage_full, feel.blood_severity_min, 1.0)
-				BloodFx.spawn_hit(info.point, fwd, severity, BloodFx.Kind.PIERCE, child)
+				if blow == null or blow.struck_at == Vector3.ZERO:
+					BloodFx.spawn_hit(info.point, fwd, severity, BloodFx.Kind.PIERCE, child)
 				var held: Node = stab_vis if (stab_vis != null and stab_vis.visible) else player.combat.rig.model
 				if held != null and not child:
 					BloodFx.stain(held, severity * feel.blood_stain_mult)
