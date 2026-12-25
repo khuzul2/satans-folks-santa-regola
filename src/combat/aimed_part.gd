@@ -37,6 +37,13 @@ static func off_skin(zone: HitZone, point: Vector3) -> float:
 	return point.distance_to(Geometry3D.get_closest_point_to_segment(point, line[0], line[1])) - _radius(zone)
 
 
+## How far the line `from`-`to` stays off `zone`'s skin (metres); less than zero when it goes into it.
+static func line_off_skin(zone: HitZone, from: Vector3, to: Vector3) -> float:
+	var line: PackedVector3Array = _axis(zone)
+	var near: PackedVector3Array = Geometry3D.get_closest_points_between_segments(from, to, line[0], line[1])
+	return near[0].distance_to(near[1]) - _radius(zone)
+
+
 ## The middle line of a zone's shape, world: a capsule's (the actors' zones, the training post's) or a ball's one point.
 static func _axis(zone: HitZone) -> PackedVector3Array:
 	var shape: CollisionShape3D = zone.get_child(0) as CollisionShape3D

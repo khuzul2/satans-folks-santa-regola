@@ -1350,8 +1350,7 @@ func _shove_hit() -> void:
 	q.collide_with_areas = true
 	q.collide_with_bodies = false
 	var seen: Dictionary[int, bool] = {}
-	for hit_dict: Dictionary in space.intersect_shape(q, 8):
-		var collider: Object = hit_dict["collider"]
+	for collider: Object in HitOrder.nearest_first(space.intersect_shape(q, HitOrder.QUERY_MAX), q.transform.origin, q.transform.origin):
 		var zone: HitZone = collider as HitZone
 		if zone == null:
 			continue
@@ -1377,8 +1376,8 @@ func _shove_line(fwd: Vector3, seen: Dictionary[int, bool]) -> void:
 	q.collision_mask = Layers.HURTBOX
 	q.collide_with_areas = true
 	q.collide_with_bodies = false
-	for hit_dict: Dictionary in space.intersect_shape(q, 96):
-		var collider: Object = hit_dict["collider"]
+	var ahead: Vector3 = fwd * _ambush.shove_line_m * 0.5
+	for collider: Object in HitOrder.nearest_first(space.intersect_shape(q, HitOrder.QUERY_MAX), mid - ahead, mid + ahead):
 		var zone: HitZone = collider as HitZone
 		if zone == null:
 			continue
