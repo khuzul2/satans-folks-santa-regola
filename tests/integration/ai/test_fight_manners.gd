@@ -197,3 +197,16 @@ func test_the_side_and_back_steps_are_chosen_by_the_way_it_moves() -> void:
 	a.velocity = Vector3(1.2, 0.0, 0.0)
 	a.play_locomotion()
 	assert_eq(a.animator.current, a.clip_of(&"walk"), "no clip for the right step: the walk, as before")
+
+
+func test_from_beyond_every_reach_each_blow_is_picked_and_not_only_the_longest() -> void:
+	for id: StringName in [&"en_villager", &"en_brigand"] as Array[StringName]:
+		var a: CombatActor = spawn(id, Vector3(0.0, 0.0, -6.0))
+		await frames(3)
+		var seen: Dictionary[StringName, int] = {}
+		for i: int in range(200):
+			var blow: StringName = a.brain._choose_attack(3.0).id
+			seen[blow] = seen.get(blow, 0) + 1
+		assert_eq(seen.size(), a.archetype.attacks.size(), "%s picks among all its blows: %s" % [id, str(seen)])
+		for blow: StringName in seen:
+			assert_true(seen[blow] <= 110, "%s: no blow is over half of them: %s" % [id, str(seen)])

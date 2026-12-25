@@ -275,6 +275,10 @@ func _choose_attack(distance: float) -> AttackDef:
 		if distance >= a.min_range and distance <= a.max_range + 0.8:
 			fits.append(a)
 			total += _weight_of(a)
+	if fits.is_empty() and not pool.is_empty() and pool.all(func(a: AttackDef) -> bool: return distance > a.max_range):
+		fits = pool                        # still out of reach of every blow: it walks in to the one it picks, not always the longest
+		for a: AttackDef in fits:
+			total += _weight_of(a)
 	if fits.is_empty():
 		var best: AttackDef = null
 		for a: AttackDef in pool:
