@@ -112,16 +112,16 @@ void ew_spatter(vec3 p, float aa, float dry, inout EwOut o) {
 		drops = max(drops, ew_drops(p - vec3(0.21), 0.046, much * 0.45, aa));
 		// runs: lanes across, each its own length and width, a bead at the end
 		float run = 0.0;
-		float lane = t / 0.026 + (nz_value(vec2(al * 22.0, seed)) - 0.5) * 0.7;
+		float lane = t / 0.031 + (nz_value(vec2(al * 17.0, seed)) - 0.5) * 1.3 + (nz_value(vec2(t * 19.0, seed + 8.0)) - 0.5) * 1.6;
 		float id = floor(lane);
 		float h = nz_value(vec2(id * 3.7 + seed, 1.5));
 		float h2 = fract(h * 23.9);
 		float run_len = len * (0.2 + 0.8 * h2);
-		if (al > 0.0 && al < run_len + 0.01 && h > 0.42 && abs(t) < reach * 0.75) {
+		if (al > 0.0 && al < run_len + 0.01 && h > 0.5 && abs(t) < reach * 0.75) {
 			float wd = (0.13 + 0.17 * fract(h * 57.0)) * (1.0 - 0.45 * al / run_len);
 			float off = abs(fract(lane) - 0.5);
 			run = (1.0 - smoothstep(wd - 0.05, wd + 0.05, off)) * (1.0 - smoothstep(run_len - 0.006, run_len, al));
-			run = max(run, 1.0 - smoothstep(0.0055, 0.0075, length(vec2((fract(lane) - 0.5) * 0.026, al - run_len))));
+			run = max(run, 1.0 - smoothstep(0.0055, 0.0075, length(vec2((fract(lane) - 0.5) * 0.031, al - run_len))));
 		}
 		float cov = max(max(patch_k, drops), run) * gate;
 		if (cov <= 0.001) {

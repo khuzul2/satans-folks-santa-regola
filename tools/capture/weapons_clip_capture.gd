@@ -60,6 +60,12 @@ func _run_shots() -> void:
 				await _axe()
 			10:
 				await _bow()
+			11:
+				await _gore_blow(11, "club", &"en_villager", 0, CLUB_SLOT, 1.05, "head")
+			12:
+				await _gore_blow(12, "sword", &"en_brigand", 0, SWORD_SLOT, 1.15, "arm")
+			13:
+				await _gore_blow(13, "pitchfork", &"en_villager", 0, FORK_SLOT, 1.45, "spine_02")
 
 
 # ------------------------------------------------------------------------------------------ the parts of a segment
@@ -328,6 +334,37 @@ func _look_at_place(at: Vector3, away: float, fov: float, from_side: Vector3 = V
 	var hidden: Array[Node] = _hide_hands()
 	await _walk_to_wound(at, from_side.normalized(), away, fov, false)
 	await _hold(at, CORPSE_TICKS)
+	_fov_to = 0.0
+	_fov = 0.0
+	_show(hidden)
+
+
+## One killing blow at the gore level asked for, for comparing the levels: the blow, the fall, a close look. Short.
+func _gore_blow(number: int, weapon: String, id: StringName, variant: int, slot: int, distance: float, where: String) -> void:
+	if BloodFx.instance() != null:
+		BloodFx.instance().free()                  # (nothing left of the blow before)
+	BloodFx.ensure(world_root)
+	var name_: String = "%s - %s" % [arg("gore", "normal").to_upper(), weapon]
+	var foe: CombatActor = await _open_segment(number, name_, id, variant, slot, distance)
+	var layers: Dictionary[HitZone, int] = {}
+	_ready_to_strike(foe, layers, where, distance)
+	foe.health = 1.0
+	_rec()
+	await _play(10)
+	await _strong(foe, weapon, 6)
+	await _watch_fall(foe, 58)
+	var at: Vector3 = _lying(foe, "spine_02")
+	var exact: ExactBody = foe.get_node_or_null(ExactBody.NAME) as ExactBody
+	if slot == SWORD_SLOT and exact != null and exact.last_piece != null and is_instance_valid(exact.last_piece):
+		at = at.lerp(exact.last_piece.global_position, 0.3)
+	await _short_look(at, 1.15, 42.0)
+
+
+## As _look_at_place, held shorter.
+func _short_look(at: Vector3, away: float, fov: float) -> void:
+	var hidden: Array[Node] = _hide_hands()
+	await _walk_to_wound(at, Vector3.ZERO, away, fov, false)
+	await _hold(at, 36)
 	_fov_to = 0.0
 	_fov = 0.0
 	_show(hidden)

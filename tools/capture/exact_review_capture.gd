@@ -249,7 +249,7 @@ func _gore_levels() -> void:
 		["sword", "en_villager", "chest", Enums.BodyPart.TORSO, false, 1.1, false],
 		["club", "en_villager", "head", Enums.BodyPart.HEAD, true, 1.0, true],
 		["axe", "en_brigand", "arm", Enums.BodyPart.ARM_R, true, 1.05, true],
-		["fork", "en_villager", "belly", Enums.BodyPart.TORSO, true, 1.45, false]]
+		["fork", "en_watchman", "belly", Enums.BodyPart.TORSO, false, 1.85, false]]
 	var only: PackedStringArray = arg("blows", "sword,club,axe,fork").split(",")
 	for n: int in range(cases.size()):
 		var c: Array = cases[n]
@@ -279,6 +279,13 @@ func _gore_levels() -> void:
 		_aim(_target(foe, where))
 		var look: Vector3 = _target(foe, where)
 		var heavy: bool = c[4]
+		if name_ == "fork":                             # (both hands on the haft: the lantern is away, so the same light is set)
+			var lamp: OmniLight3D = OmniLight3D.new()
+			lamp.light_color = Color(1.0, 0.66, 0.36)
+			lamp.light_energy = 2.4
+			lamp.omni_range = 4.0
+			world_root.add_child(lamp)
+			lamp.global_position = here + Vector3(-0.3, 1.1, -0.45)
 		if not await _attack(foe, heavy):
 			print("[CAPTURE] FAIL miss ", name_)
 			continue
@@ -314,7 +321,13 @@ func _gore_levels() -> void:
 			await _gore_still(here, near, name_ + "_6", 18.0)
 		for node: Node in BloodFx.instance().find_children("*", "GPUParticles3D", true, false):
 			(node as GPUParticles3D).visible = true
-		print("[CAPTURE] %s %s pieces=%d decals=%d" % [name_, _hit, 0 if pieces == null else pieces.thrown, BloodFx.instance().decal_count()])
+		var hurt: String = ""
+		if e != null and e.wounds != null:
+			for w: ExactWound in e.wounds.wounds():
+				hurt += " kind %d at %s" % [w.kind, w.points]
+			hurt += " blots %d" % e.wounds.blots()
+		print("[CAPTURE] %s %s pieces=%d decals=%d%s" % [name_, _hit, 0 if pieces == null else pieces.thrown,
+				BloodFx.instance().decal_count(), hurt])
 
 
 ## The game held, seen from where the blow was struck, without the weapon.

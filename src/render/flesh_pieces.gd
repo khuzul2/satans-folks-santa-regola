@@ -19,6 +19,7 @@ const SLIDE: float = 0.5
 const BOUNCES: int = 2
 const SHADOW_FROM_M: float = 0.03
 const OVER_DECALS_M: float = 0.028           # it lies on the blood, not in it (BloodTuning.decal_lift_m, a pool's lift)
+const POOLS: int = 24
 const LIE_LIFT: float = 0.2                  # x its size: half its thickness
 const BIG_LUMP_M: Vector2 = Vector2(0.075, 0.11)
 const KIND_MEAT: float = 0.0
@@ -44,6 +45,8 @@ var _bounced: PackedInt32Array = PackedInt32Array()
 var _flying: PackedInt32Array = PackedInt32Array()
 var _lying: PackedInt32Array = PackedInt32Array()         # in the order they came to rest
 var _next: int = 0
+var _pools: Array[Vector4] = []                          # pools seen: their middle, and w their radius
+var _pool_tops: PackedFloat32Array = PackedFloat32Array()   # ... and how high above the ground each rides
 var _clock: float = 0.0
 var _query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
 
@@ -71,6 +74,31 @@ static func prepare(blood: BloodFx) -> FleshPieces:
 		blood.add_child(speck)
 		speck.global_transform = Transform3D(Basis.from_scale(Vector3.ONE * 0.001), view.global_position - view.global_basis.z)
 		speck.get_tree().create_timer(0.5).timeout.connect(speck.queue_free)
+	return out
+
+
+## A pool of blood spreads here, riding `lift` above the ground (it clears the bumps): the pieces lie on it, not under it.
+func float_on(at: Vector3, radius: float, lift: float) -> void:
+	_pools.append(Vector4(at.x, at.y, at.z, radius))
+	_pool_tops.append(lift)
+	if _pools.size() > POOLS:
+		_pools.remove_at(0)
+		_pool_tops.remove_at(0)
+	for i: int in _lying:
+		var piece: MeshInstance3D = _nodes[i]
+		var p: Vector3 = piece.global_position
+		var up: float = _on_pool(p, _size[i])
+		if up > p.y:
+			piece.global_position = Vector3(p.x, up, p.z)
+
+
+## The height a piece of `size` lies at over the pools round `p`; -INF with none.
+func _on_pool(p: Vector3, size: float) -> float:
+	var out: float = -INF
+	for k: int in range(_pools.size()):
+		var pool: Vector4 = _pools[k]
+		if Vector2(p.x - pool.x, p.z - pool.z).length() <= pool.w and absf(p.y - pool.y) < 0.3:
+			out = maxf(out, pool.y + _pool_tops[k] + size * LIE_LIFT + 0.006)
 	return out
 
 
@@ -269,7 +297,9 @@ func _lay(i: int, at: Vector3, n: Vector3) -> void:
 	x = x - n * x.dot(n)
 	x = x.normalized() if x.length() > 0.001 else n.cross(Vector3.FORWARD).normalized()
 	var basis: Basis = Basis(x, n, x.cross(n))
-	_nodes[i].global_transform = Transform3D(basis.scaled(Vector3.ONE * _size[i]), at + n * (_size[i] * LIE_LIFT + OVER_DECALS_M))
+	var rest: Vector3 = at + n * (_size[i] * LIE_LIFT + OVER_DECALS_M)
+	rest.y = maxf(rest.y, _on_pool(rest, _size[i]))
+	_nodes[i].global_transform = Transform3D(basis.scaled(Vector3.ONE * _size[i]), rest)
 	BloodFx.spot(at, n, _size[i] * 1.7, Vector3.ZERO)
 
 

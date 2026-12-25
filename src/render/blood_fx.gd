@@ -735,6 +735,7 @@ func place_pool(at: Vector3, radius: float) -> void:
 	var nrm: Vector3 = hit_n.normalized()
 	var lift: float = tuning.decal_lift_m + _pool_bump_lift(space, hit_pos, nrm, bx, by, full * 0.5 * tuning.pool_rim_probe)
 	_growing.append({"i": i, "at": hit_pos, "n": nrm, "x": bx, "y": by, "size": full, "t": 0.0, "lift": lift})
+	_float_pieces(hit_pos, full * 0.5, lift)
 
 
 ## Full diameter of a pool asked for with `radius`: never smaller than pool_size_min_m, never larger than the max radius.
@@ -870,6 +871,13 @@ func place_feed_pool(at: Vector3, radius: float, grow_s: float) -> void:
 	var lift: float = tuning.decal_lift_m + _pool_bump_lift(space, hit_pos, nrm, bx, by, full * 0.5 * tuning.pool_rim_probe)
 	_growing.append({"i": i, "at": hit_pos, "n": nrm, "x": bx, "y": by, "size": full, "t": 0.0, "lift": lift,
 			"grow_s": grow_s / GoreTuning.current().pool_speed, "stretch": stretch})
+	_float_pieces(hit_pos, full * 0.5 * stretch, lift)
+
+
+func _float_pieces(at: Vector3, radius: float, lift: float) -> void:
+	var pieces: FleshPieces = get_node_or_null(FleshPieces.NAME) as FleshPieces
+	if pieces != null:
+		pieces.float_on(at, radius, lift)
 
 
 # ------------------------------------------------------------------------------------------------ time

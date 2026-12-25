@@ -144,6 +144,7 @@ var booked_cut: bool = false             # the last blow booked an exact cut (el
 var drips: int = 0                       # drops that fell off this body (read by tests)
 var pools_fed: bool = false
 var _drip_left: float = 0.5
+var _struck_along: Vector3 = Vector3.FORWARD   # from the striker's eyes to the last wound (world), for the spatter
 var _more_drip_left: float = 0.3       # the drops a gore level adds, with dice of their own
 var _dead_s: float = 0.0
 
@@ -1107,7 +1108,7 @@ func _gore(job: Job, piece: Node3D) -> void:
 		Audio.play_cue(&"hit_bone", world)
 	Audio.play_cue(&"blood_splat", world)
 	BloodFx.pool(world, tuning.pool_body_radius_m)
-	_spatter_stump(job.segment, job.direction)
+	_spatter_stump(job.segment)
 	var limb: SeveredLimb = piece as SeveredLimb
 	if not job.killed and job.burst == null:
 		FleshPieces.burst(world, job.direction, GoreTuning.current().pieces_kill, false)
@@ -1137,7 +1138,7 @@ func _drip_more(delta: float) -> void:
 ## and over most of it after a kill.
 func _spatter(wound: ExactWound, result: HitResult) -> void:
 	var gore: GoreTuning = GoreTuning.current()
-	if gore.spatter_m <= 0.0 or wound == null or wound.points.is_empty() or wound.on_gear and wound.kind == ExactWound.Kind.CRUSH:
+	if gore.spatter_m <= 0.0 or wound == null or wound.points.is_empty():
 		return
 	var at: Vector3 = wound.points[floori(float(wound.points.size()) / 2.0)]
 	var down: Vector3 = wounds.rest_gravity(wound.bone)
@@ -1149,15 +1150,17 @@ func _spatter(wound: ExactWound, result: HitResult) -> void:
 	if head:                                           # it sheets on down the neck and the chest
 		var neck: Vector3 = _rest_joint("neck_01")
 		if neck != Vector3.INF:
-			wounds.add_blot(neck + side * 0.1 + down * 0.05, gore.spatter_m, side, down, gore.spatter_run_m, 0.5)
+			var front: Vector3 = _rest_side(_struck_along, "spine_03", down)
+			wounds.add_blot(neck + front * 0.11 + down * 0.07, gore.spatter_m * 1.1, front, down, gore.spatter_run_m * 1.3, 0.55)
 	if result.killed and gore.drench_m > 0.0:
 		var chest: Vector3 = _rest_joint("spine_03")
 		if chest != Vector3.INF:
-			wounds.add_blot(chest + side * 0.11, gore.drench_m, side, down, gore.spatter_run_m, 0.34)
+			var before: Vector3 = _rest_side(_struck_along, "spine_03", down)
+			wounds.add_blot(chest + before * 0.12, gore.drench_m, before, down, gore.spatter_run_m, 0.34)
 
 
 ## A part cut off soaks what is left of it and the side under it.
-func _spatter_stump(segment: int, direction: Vector3) -> void:
+func _spatter_stump(segment: int) -> void:
 	var gore: GoreTuning = GoreTuning.current()
 	if gore.spatter_m <= 0.0 or DismemberGuard.reduced_gore or wounds == null:
 		return
@@ -1172,15 +1175,22 @@ func _spatter_stump(segment: int, direction: Vector3) -> void:
 	if chest == Vector3.INF or shoulder == Vector3.INF or elbow == Vector3.INF or bone < 0:
 		return
 	var down: Vector3 = wounds.rest_gravity(bone)
-	var facing: Vector3 = _skeleton.global_transform.basis.inverse() * -direction     # the side the blow came from
-	var bind: Basis = _rest_frame(bone)
-	var side: Vector3 = bind.inverse() * (_skeleton.get_bone_global_pose(bone).basis.inverse() * facing)
-	side = side - down * side.dot(down)
-	side = side.normalized() if side.length() > 0.1 else Vector3.BACK
+	var side: Vector3 = _rest_side(_struck_along, "spine_03", down)
 	var sleeve: Vector3 = shoulder.lerp(elbow, 0.75)
 	wounds.add_blot(sleeve + side * 0.04, gore.spatter_m, side, (elbow - shoulder).normalized() * -1.0, 0.16, 0.6)
 	var flank: Vector3 = chest.lerp(shoulder, 0.75) + down * 0.14
 	wounds.add_blot(flank + side * 0.08, gore.spatter_m * 1.25, side, down, gore.spatter_run_m * 1.3, 0.55)
+
+
+## The side of the body a blow flying along `direction` (world) came from, as a level way in rest space.
+func _rest_side(direction: Vector3, bone_name: String, down: Vector3) -> Vector3:
+	var bone: int = _skeleton.find_bone(bone_name)
+	if bone < 0:
+		return Vector3.BACK
+	var posed: Vector3 = _skeleton.global_transform.basis.inverse() * -direction
+	var side: Vector3 = _rest_frame(bone).inverse() * (_skeleton.get_bone_global_pose(bone).basis.orthonormalized().inverse() * posed)
+	side = side - down * side.dot(down)
+	return side.normalized() if side.length() > 0.1 else Vector3.BACK
 
 
 ## Where a bone's joint is in the rest space of the mesh; INF without that bone.
@@ -1260,6 +1270,7 @@ func _bleed(info: HitInfo, result: HitResult, blow: BladePlane.Blow, wound: Exac
 	var count: Vector2i = gore.pieces_kill if result.killed else (gore.pieces_heavy if heavy else gore.pieces_light)
 	FleshPieces.burst(blow.struck_at, info.direction, count, heavy or wound.kind == ExactWound.Kind.CRUSH, false,
 			not heavy and not result.killed)
+	_struck_along = blow.struck_at - blow.eye     # (a swing's own way is across him or down: not the side it faces)
 	_spatter(wound, result)
 	var severity: float = clampf(result.damage_dealt / 16.0, 0.2, 1.0) * blow.wound.blood
 	if wound.kind == ExactWound.Kind.CRUSH:

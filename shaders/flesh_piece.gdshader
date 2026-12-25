@@ -8,7 +8,7 @@ render_mode cull_back, depth_draw_opaque;
 
 uniform vec3 muscle_color : source_color = vec3(0.17, 0.028, 0.040);
 uniform vec3 fat_color : source_color = vec3(0.37, 0.28, 0.29);
-uniform vec3 skin_color : source_color = vec3(0.33, 0.24, 0.23);
+uniform vec3 skin_color : source_color = vec3(0.34, 0.21, 0.21);
 uniform vec3 bone_color : source_color = vec3(0.60, 0.55, 0.49);
 uniform vec3 hair_color : source_color = vec3(0.045, 0.028, 0.018);
 
