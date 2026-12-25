@@ -406,7 +406,8 @@ Nights bring **ambushes**: packs that come out of the dark and the mist for a sh
   - The zealot keeps the others between himself and the player, about 5.5 m off, and fights only when the player is within 2.5 m or half the villagers are down or have run.
   - When he falls the villagers waver for 2.5 s and begin no blow. Then a quarter of those still standing run, the hurt first (none on Hard), and the rest come on angrier (cooldown ×0.7).
   - A villager flees when badly hurt (30% health), with no more than 2 hurt runners at once.
-  - The mob breaks only after its last burst has come, when 30% or fewer of all its villagers still fight (Hard 15%); 10 points lower while the zealot lives.
+  - The mob breaks only after its last burst has come, when 40% or fewer of all its villagers still fight (Hard 20%); 10 points lower while the zealot lives.
+  - A villager of the Mob has at most 36 health: the crowd is dangerous by its number.
 - **The Struck** (human, 2026-12-19) are the plague sick who were already in the woods, or crawled out through a fissure, when the cave was sealed. Thirty years on they live in the northern mist and moan the names struck from the register (T1). They are not the abominations, which are what changed inside the cave.
 - **Red Eyes in the Night** appear before Shadow 5 only where the player sinned, so §10's "lesser demons roam" at 5 still holds.
 - **Not murder** (human, 2026-12-19): the Struck, the Revived, the Straw Men, shades, Penitents (pilgrims from outside the valley), the Sisters' thralls, and Brigands. Killing a Penitent, thrall or Brigand in front of a villager still costs Standing as violence seen (§6). The Mob is villagers: every kill is murder.
@@ -431,9 +432,9 @@ In the Settings, under Gameplay; Medium is the default. It can be changed at any
 | ◆ (`content/rules/difficulty_*.tres`) | Easy | Medium | Hard |
 |---|---:|---:|---:|
 | Stamina cost | ×0.5 | ×1 | ×1 |
-| Enemy cooldown between blows | ×1 | ×0.8 | ×0.5 |
+| Enemy cooldown between blows | ×1 | ×0.8 | ×0.7 |
 | Enemy windup | ×1 | ×1 | ×0.88 (never under the readable floor) |
-| Melee, fodder, ranged tokens | 2, 4, 1 | 2, 4, 1 | 3, 6, 1 |
+| Melee, fodder, ranged tokens | 2, 4, 1 | 2, 4, 1 | 2, 6, 1 |
 | Smallest gap between two blows | 0.45 s | 0.3 s | 0.12 s |
 | Enemy block chance | ×1 | ×1.15 | ×1.4 |
 | Chance of a chained blow | +0 | +0.1 | +0.3 |
@@ -443,7 +444,7 @@ In the Settings, under Gameplay; Medium is the default. It can be changed at any
 | Wound points from which a wave blow no longer wounds | 6 | 6 | 8 |
 | Boldness of manners (§8.6) | 0.35 | 0.7 | 1.0 |
 | Mob: share that runs at the zealot's fall | 25% | 25% | 0% |
-| Mob: share still fighting at which it breaks | 30% | 30% | 15% |
+| Mob: share still fighting at which it breaks | 40% | 40% | 20% |
 
 Easy has today's numbers for the enemies; the surround, the manners and the Mob's rules apply on every level.
 

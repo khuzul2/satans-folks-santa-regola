@@ -6,6 +6,8 @@ extends DuelTestBase
 const SEEDS: int = 2
 const SWORD: int = 5
 
+var charge_ticks: int = 0      # > 0: the bot holds each blow this long
+
 
 ## `mean_wounds_min`/`max` (P3-Q, game-design.md 8.8: a medium player ends a wave with 3 to 5 wound points): bounds on the mean of the wounds at the end
 ## over `seeds` waves; -1 = not checked.
@@ -14,6 +16,7 @@ func balance(type_id: StringName, lantern: bool, min_s: float, max_s: float, slo
 	var bot: DuelBot = make_bot()
 	bot.wave_type = type_id
 	bot.torch = lantern
+	bot.charge_ticks = charge_ticks
 	bot.wave_timeout_s = limit_s          # a wave not decided by then is a stall
 	bot.trace_s = OS.get_environment("WAVE_TRACE").to_float()      # seconds between two lines about the crowd; unset = none
 	await bot.setup(_root)

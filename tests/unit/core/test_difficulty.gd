@@ -46,7 +46,7 @@ func test_a_change_of_the_setting_applies_at_once_to_a_coordinator() -> void:
 	Settings.difficulty = Difficulty.Level.MEDIUM
 	assert_eq([c.capacity(AttackCoordinator.Kind.MELEE), c.capacity(AttackCoordinator.Kind.FODDER), c.capacity(AttackCoordinator.Kind.RANGED)], [2, 4, 1])
 	Settings.difficulty = Difficulty.Level.HARD
-	assert_eq([c.capacity(AttackCoordinator.Kind.MELEE), c.capacity(AttackCoordinator.Kind.FODDER), c.capacity(AttackCoordinator.Kind.RANGED)], [3, 6, 1])
+	assert_eq([c.capacity(AttackCoordinator.Kind.MELEE), c.capacity(AttackCoordinator.Kind.FODDER), c.capacity(AttackCoordinator.Kind.RANGED)], [2, 6, 1])
 	c.free()
 
 
