@@ -32,6 +32,12 @@ uniform vec3 ew_flesh_color : source_color = vec3(0.21, 0.008, 0.028);
 uniform vec3 ew_fat_color : source_color = vec3(0.42, 0.31, 0.30);
 uniform vec3 ew_bone_color : source_color = vec3(0.46, 0.42, 0.37);
 uniform float ew_run_width_m = 0.0042;
+uniform float ew_soak_gain = 1.0;   // the soaked margin, wider at a gore level (GoreTuning.soak)
+uniform float ew_crush_gain = 1.0;  // the matted crown and the sheet down a caved-in skull (GoreTuning.crush_sheet)
+uniform int ew_blot_count = 0;      // spatter a gore level lays on the struck man (ExactWounds.add_blot); 0 at Normal
+uniform vec4 ew_blot[6];       // xyz centre, w radius
+uniform vec4 ew_blot_run[6];   // xyz the way its runs go (down, rest), w their length
+uniform vec4 ew_blot_side[6];  // xyz out of the body there, w share of the radius that is solid
 
 struct EwOut {
 	vec3 albedo;
@@ -45,6 +51,13 @@ struct EwOut {
 
 // Whether any wound can paint this rest position: the test ew_apply makes first, asked before the costly view frame.
 bool ew_near(vec3 p) {
+	for (int k = 0; k < min(ew_blot_count, 6); k++) {
+		vec3 bd = p - ew_blot[k].xyz;
+		float far = ew_blot[k].w + ew_blot_run[k].w + 0.04;
+		if (dot(bd, bd) <= far * far) {
+			return true;
+		}
+	}
 	for (int k = 0; k < min(wound_count, EW_MAX); k++) {
 		vec3 sd = p - ew_sphere[k].xyz;
 		if (dot(sd, sd) <= ew_sphere[k].w * ew_sphere[k].w) {
@@ -54,10 +67,83 @@ bool ew_near(vec3 p) {
 	return false;
 }
 
+// Drops in a jittered grid of `cell` metres: the share of cells that hold one is `much`.
+float ew_drops(vec3 p, float cell, float much, float aa) {
+	vec3 q = p / cell;
+	vec3 at = floor(q);
+	float own = nz_value(vec2(at.x * 7.13 + at.z * 3.77, at.y * 5.31 - at.z * 1.91) + 0.5);
+	float pick = fract(own * 13.7 + fract(dot(at, vec3(0.1031, 0.1137, 0.0973))) * 7.0);
+	if (pick > much) {
+		return 0.0;
+	}
+	vec3 jit = vec3(fract(pick * 37.1), fract(pick * 91.7), fract(pick * 53.3));
+	float r = 0.2 + 0.42 * fract(own * 71.3);
+	float d = length(fract(q) - (0.3 + 0.4 * jit));
+	float soft = aa / cell + 0.04;
+	return 1.0 - smoothstep(r - soft, r + soft, d);
+}
+
+// Spatter, a soaked patch and runs round each blot.
+void ew_spatter(vec3 p, float aa, float dry, inout EwOut o) {
+	for (int k = 0; k < min(ew_blot_count, 6); k++) {
+		vec3 c = ew_blot[k].xyz;
+		float reach = ew_blot[k].w;
+		float len = ew_blot_run[k].w;
+		vec3 down = ew_blot_run[k].xyz;
+		vec3 n = ew_blot_side[k].xyz;
+		vec3 d = p - c;
+		float al = dot(d, down);
+		float gate = smoothstep(-0.14, -0.09, dot(d, n));
+		if (gate <= 0.0 || length(d - down * clamp(al, 0.0, len)) > reach + 0.04) {
+			continue;
+		}
+		float seed = fract(c.x * 17.3 + c.y * 9.1 + c.z * 4.7) * 31.0;
+		float t = dot(d, normalize(cross(n, down) + vec3(1e-5, 0.0, 0.0)));
+		float n1 = nz_fbm2(vec2(t * 31.0 + seed, al * 19.0 + dot(d, n) * 23.0));
+		float n2 = nz_fbm2(vec2(t * 90.0 - seed, al * 70.0));
+		float far = length(d) / reach;
+		// the soaked middle, ragged, sagging downward
+		float core = ew_blot_side[k].w * reach;
+		float sag = length(d - down * clamp(al, 0.0, core * 0.7));
+		float patch_k = 1.0 - smoothstep(0.85, 1.0, sag / core + (n1 - 0.5) * 2.2 + (n2 - 0.5) * 0.7);
+		// thrown drops, thick near the middle and thinning out
+		float much = clamp(1.05 - far, 0.0, 1.0);
+		float drops = max(ew_drops(p, 0.024, much * 0.8, aa), ew_drops(p + vec3(0.37), 0.009, much * 0.9, aa));
+		drops = max(drops, ew_drops(p - vec3(0.21), 0.046, much * 0.45, aa));
+		// runs: lanes across, each its own length and width, a bead at the end
+		float run = 0.0;
+		float lane = t / 0.031 + (nz_value(vec2(al * 17.0, seed)) - 0.5) * 1.3 + (nz_value(vec2(t * 19.0, seed + 8.0)) - 0.5) * 1.6;
+		float id = floor(lane);
+		float h = nz_value(vec2(id * 3.7 + seed, 1.5));
+		float h2 = fract(h * 23.9);
+		float run_len = len * (0.2 + 0.8 * h2);
+		if (al > 0.0 && al < run_len + 0.01 && h > 0.5 && abs(t) < reach * 0.75) {
+			float wd = (0.13 + 0.17 * fract(h * 57.0)) * (1.0 - 0.45 * al / run_len);
+			float off = abs(fract(lane) - 0.5);
+			run = (1.0 - smoothstep(wd - 0.05, wd + 0.05, off)) * (1.0 - smoothstep(run_len - 0.006, run_len, al));
+			run = max(run, 1.0 - smoothstep(0.0055, 0.0075, length(vec2((fract(lane) - 0.5) * 0.031, al - run_len))));
+		}
+		float cov = max(max(patch_k, drops), run) * gate;
+		if (cov <= 0.001) {
+			continue;
+		}
+		vec3 col = mix(vec3(0.050, 0.0012, 0.006), vec3(0.150, 0.003, 0.014), smoothstep(0.3, 0.7, n2));
+		col = mix(col, col * 0.4, dry);
+		o.albedo = mix(o.albedo, col, cov * 0.95);
+		o.rough = mix(o.rough, mix(0.45, 0.88, dry), cov);
+		o.spec = mix(o.spec, 0.06 * (1.0 - dry), cov);
+		o.cover = max(o.cover, cov);
+		o.blunt = max(o.blunt, cov);
+	}
+}
+
 // Paint the wounds over `o`. p: rest position of this fragment; aa: metres per pixel; view_t: the view ray in rest space,
 // pointing to the eye, split into its part along the skin (xyz) and along the normal (w).
 // bare: 0-1, painted skin under this fragment (a club tears cloth and bruises skin).
 void ew_apply(vec3 p, float aa, vec4 view_t, bool on_gear, float bare, inout EwOut o) {
+	if (ew_blot_count > 0) {
+		ew_spatter(p, aa, wound_count > 0 ? clamp(ew_info[0].w, 0.0, 1.0) : 0.0, o);
+	}
 	for (int k = 0; k < min(wound_count, EW_MAX); k++) {
 		vec3 sd = p - ew_sphere[k].xyz;
 		if (dot(sd, sd) > ew_sphere[k].w * ew_sphere[k].w) {
@@ -188,9 +274,9 @@ void ew_apply(vec3 p, float aa, vec4 view_t, bool on_gear, float bare, inout EwO
 		// soaked margin: thin, irregular, spreading a little in the first seconds
 		float grow = 0.55 + 0.45 * clamp(age / 8.0, 0.0, 1.0);
 		float blot = nz_fbm2(vec2(s * 75.0 + seed, side * r * 90.0 + seed * 3.0));
-		float soak_w = (0.007 + 0.022 * depth) * grow * (0.15 + 1.9 * blot * blot) * soak_k * (kind == EW_CRUSH ? 0.0 : 1.0);
+		float soak_w = (0.007 + 0.022 * depth) * grow * (0.15 + 1.9 * blot * blot) * soak_k * ew_soak_gain * (kind == EW_CRUSH ? 0.0 : 1.0);
 		if (kind == EW_STAB) {
-			soak_w = (mark ? 0.014 + 0.012 * depth : 0.022 + 0.020 * depth) * grow * (0.6 + 0.8 * blot) * soak_k;   // the cloth round a hole drinks it
+			soak_w = (mark ? 0.014 + 0.012 * depth : 0.022 + 0.020 * depth) * grow * (0.6 + 0.8 * blot) * soak_k * ew_soak_gain;   // the cloth round a hole drinks it
 			if (mark) {
 				// downward and in blots, never an even rim round the hole (that looked like a red-lidded eye)
 				float low = dot(lat_dir, ew_down[k].xyz) * ew_down[k].w;
@@ -314,11 +400,11 @@ void ew_apply(vec3 p, float aa, vec4 view_t, bool on_gear, float bare, inout EwO
 			float t = along / (reach * 1.85);
 			float lt = dot(pw - c, normalize(cross(nm, to_eye)));
 			float streak = nz_value(vec2(lt * 230.0 + seed, along * 13.0));
-			float width = mix(0.036, 0.017, t) * (0.6 + 0.8 * nz_value(vec2(lt * 80.0, seed)));
+			float width = mix(0.036, 0.017, t) * (0.6 + 0.8 * nz_value(vec2(lt * 80.0, seed))) * ew_crush_gain;
 			float sheet = 1.0 - smoothstep(width * 0.8, width + aa, length(pw - c - to_eye * along));
 			sheet *= mix(1.0, smoothstep(0.34, 0.52, streak), smoothstep(0.62, 0.9, t));
 			// ragged and streaked at its edge, so that it is blood in hair and not a painted cap
-			float crown = 1.0 - smoothstep(0.040, 0.078, length(pw - c) + (streak - 0.5) * 0.030);
+			float crown = 1.0 - smoothstep(0.040, 0.078, (length(pw - c) + (streak - 0.5) * 0.030) / ew_crush_gain);
 			float wet = max(sheet, crown);
 			if (wet > 0.001) {
 				float clot = nz_value(vec2(lt * 120.0 - seed, along * 70.0));

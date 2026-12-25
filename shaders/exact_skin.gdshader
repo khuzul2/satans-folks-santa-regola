@@ -368,7 +368,7 @@ void fragment() {
 	vec3 dr1 = vec3(0.0);
 	vec3 dr2 = vec3(0.0);
 	bool ew_here = false;
-	if (wound_count > 0) {   // a uniform branch, so the screen derivatives stay well defined
+	if (wound_count > 0 || ew_blot_count > 0) {   // a uniform branch, so the screen derivatives stay well defined
 		dv1 = dFdx(VERTEX);
 		dv2 = dFdy(VERTEX);
 		dr1 = dFdx(v_rest);
