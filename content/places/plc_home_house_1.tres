@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PlaceDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/place_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"plc_home_house_1"
+chunk = Vector2i(7, 7)
+position = Vector3(-62.135693, 4.073508, -60.262447)
+facing = -2.1817
+trespass_from = 0.0
+trespass_to = 24.0
+indoors = true
+door_id = &"door_house_1_front"
+outside = Vector3(-60.579304, 3.9435072, -59.17265)
+room_for = 4
