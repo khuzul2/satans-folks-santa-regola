@@ -24,6 +24,8 @@ func after_each() -> void:
 
 func _yard(slot: int) -> void:
 	await _setup(slot)
+	if BloodFx.instance() != null:
+		BloodFx.instance().free()                     # (one left by an earlier test, with its pieces)
 	BloodFx.ensure(_arena)
 
 
