@@ -1,0 +1,426 @@
+class_name VillageWatch
+extends Node3D
+## The village as one that notices (M3-05, M3-18): gives every person their VillageMood, keeps the bodies as evidence until
+## somebody comes upon them (at the latest at Prime), books the deeds nobody else books, passes on what was seen, and locks
+## doors by day when the Status is low. Made with the valley and freed with it; it owns the WitnessService.
+
+const DEED_VIOLENCE: StringName = &"deed_violence"
+const DEED_TRESPASS: StringName = &"deed_trespass"
+const DEED_BLOODY: StringName = &"deed_seen_bloody"
+const DEED_BODY: StringName = &"deed_body_found"
+const FEAR_FLAG: StringName = &"village_fear"
+const LOCKED_FLAG: String = "locked_by_day:"
+const ATTACH_S: float = 0.25
+const EYE_M: float = 1.6
+const BODY_M: float = 0.3
+
+
+## Somebody who lives, in the body or not.
+class Person:
+	var id: StringName
+	var position: Vector3
+	var body: CombatActor = null
+	var indoors: bool = false
+	var asleep: bool = false
+
+
+var tuning: VillageTuning
+var detection: DetectionTuning
+var witness: WitnessService
+var moods: Dictionary[StringName, VillageMood] = {}
+
+var _violence: Dictionary[StringName, float] = {}     # victim -> seconds until it is booked
+var _violence_at: Dictionary[StringName, Vector3] = {}
+var _violence_seen: Dictionary[StringName, int] = {}
+var _booked: Dictionary[String, int] = {}             # deed and subject -> the in-game hour it was last tried
+var _gone: Dictionary[StringName, float] = {}         # found bodies still lying -> seconds left
+var _attach_s: float = 0.0
+var _find_s: float = 0.0
+var _doors_s: float = 0.0
+
+
+static func make(world: Node) -> VillageWatch:
+	var v: VillageWatch = VillageWatch.new()
+	v.name = "VillageWatch"
+	world.add_child(v)
+	return v
+
+
+func _init() -> void:
+	tuning = load(VillageTuning.PATH) as VillageTuning
+	detection = load(CombatActor.DETECTION_PATH) as DetectionTuning
+
+
+func _ready() -> void:
+	witness = WitnessService.new()
+	witness.name = "WitnessService"
+	witness.watch = self
+	add_child(witness)
+	Bus.actor_died.connect(_on_actor_died)
+	Bus.bell_rang.connect(_on_bell)
+
+
+func _exit_tree() -> void:
+	if Bus.actor_died.is_connected(_on_actor_died):
+		Bus.actor_died.disconnect(_on_actor_died)
+	if Bus.bell_rang.is_connected(_on_bell):
+		Bus.bell_rang.disconnect(_on_bell)
+
+
+func _physics_process(delta: float) -> void:
+	_attach_s -= delta
+	if _attach_s <= 0.0:
+		_attach_s = ATTACH_S
+		attach_all()
+	for id: StringName in moods.keys():
+		var m: VillageMood = moods[id]
+		if not is_instance_valid(m.actor) or not m.actor.is_alive():
+			moods.erase(id)
+		elif m.is_fighting():
+			m.tick_fight(delta)
+	for id: StringName in _violence.keys():
+		_violence[id] -= delta
+		if _violence[id] <= 0.0:
+			_book_violence(id)
+	_find_s -= delta
+	if _find_s <= 0.0:
+		_find_s = tuning.find_every_s
+		_look_for_bodies()
+		_pass_on()
+	_clear_bodies(delta)
+	_doors_s -= delta
+	if _doors_s <= 0.0:
+		_doors_s = tuning.doors_every_s
+		keep_doors()
+
+
+## Every body of the village whose brain takes a mood gets one.
+func attach_all() -> void:
+	for n: Node in get_tree().get_nodes_in_group(&"combat_actor"):
+		var a: CombatActor = n as CombatActor
+		if not a.civil or not a.is_alive() or a.brain == null or not (&"mood" in a.brain) or a.brain.get(&"mood") != null:
+			continue
+		var m: VillageMood = moods[a.actor_id] if moods.has(a.actor_id) and moods[a.actor_id].actor == a else VillageMood.new(a, self)
+		moods[a.actor_id] = m
+		a.brain.set(&"mood", m)
+
+
+func mood_of(id: StringName) -> VillageMood:
+	return moods[id] if moods.has(id) and is_instance_valid(moods[id].actor) else null
+
+
+# --- who is there ----------------------------------------------------------------------------------------------
+
+## Everybody of the village who lives: with a body, and as far as the director knows of them, without.
+func persons() -> Array[Person]:
+	var out: Array[Person] = []
+	var seen: Dictionary[StringName, bool] = {}
+	for n: Node in get_tree().get_nodes_in_group(&"combat_actor"):
+		var a: CombatActor = n as CombatActor
+		if not a.is_alive() or a.dormant or not (a.civil or (a.staged and a.actor_def.id == &"en_villager")):
+			continue
+		var p: Person = Person.new()
+		p.id = a.actor_id
+		p.position = a.global_position
+		p.body = a
+		out.append(p)
+		seen[a.actor_id] = true
+	var director: VillageDirector = VillageDirector.current()
+	if director != null:
+		for id: StringName in director.people():
+			if seen.has(id) or not Game.npc(id).alive:
+				continue
+			var p: Person = Person.new()
+			p.id = id
+			p.position = director.position_of(id)
+			p.indoors = director.is_indoors(id)
+			p.asleep = director.is_asleep(id)
+			out.append(p)
+	return out
+
+
+func nearest_watch(from: CombatActor) -> CombatActor:
+	var best: CombatActor = null
+	for id: StringName in moods:
+		var m: VillageMood = moods[id]
+		if not m.is_watch or not is_instance_valid(m.actor) or m.actor == from or not m.actor.is_alive():
+			continue
+		if best == null or from.global_position.distance_squared_to(m.actor.global_position) < from.global_position.distance_squared_to(best.global_position):
+			best = m.actor
+	return best
+
+
+# --- deeds -----------------------------------------------------------------------------------------------------
+
+## Somebody looks at the player and minds what they see (suspicion from 40).
+func noticed(flags: int) -> void:
+	var phase: Enums.Phase = Clock.phase()
+	if (flags & DetectionRules.G_BLOODY) != 0 and (phase == Enums.Phase.DAY or phase == Enums.Phase.DAWN):
+		_book_once_an_hour(DEED_BLOODY, &"")
+	if (flags & DetectionRules.G_TRESPASSING) != 0:
+		var player: Node3D = get_tree().get_first_node_in_group(GroupNames.PLAYER) as Node3D
+		var place: StringName = VillageGuilt.trespassed(player.global_position, tuning) if player != null else &""
+		if place != &"":
+			_book_once_an_hour(DEED_TRESPASS, place)
+
+
+func _book_once_an_hour(deed: StringName, subject: StringName) -> void:
+	var key: String = "%s:%s" % [deed, subject]
+	var hour: int = floori(Clock.absolute_hours())
+	if _booked.has(key) and _booked[key] == hour:
+		return
+	_booked[key] = hour
+	var player: Node3D = get_tree().get_first_node_in_group(GroupNames.PLAYER) as Node3D
+	Soul.commit_deed(deed, player.global_position if player != null else Vector3.ZERO, 1, subject)
+
+
+## The player struck one of the village. Booked once they are left alone and live; a death is booked as murder instead.
+func violence(victim: CombatActor) -> void:
+	var id: StringName = victim.actor_id
+	var first: bool = not _violence.has(id)
+	_violence[id] = tuning.violence_settle_s
+	_violence_at[id] = victim.global_position
+	var seers: Array[StringName] = witness.witnesses(victim.global_position, Enums.WitnessKind.SIGHT, id)
+	_violence_seen[id] = maxi(_violence_seen.get(id, 0), seers.size() + 1)      # the one struck saw it
+	if first:
+		_remember(seers, StringName(VillageRules.FACT_VIOLENCE + String(id)))
+	_alarm(seers, victim.global_position, id)
+
+
+func _book_violence(id: StringName) -> void:
+	_violence.erase(id)
+	if Game.npc(id).alive:
+		Soul.commit_deed(DEED_VIOLENCE, _violence_at[id], _violence_seen[id], id)
+	_violence_at.erase(id)
+	_violence_seen.erase(id)
+
+
+func _remember(who: Array[StringName], fact: StringName) -> void:
+	for id: StringName in who:
+		var npc: NpcState = Game.npc(id)
+		if not npc.knows.has(fact):
+			npc.knows.append(fact)
+
+
+func _alarm(seers: Array[StringName], at: Vector3, victim: StringName) -> void:
+	for id: StringName in witness.witnesses(at, Enums.WitnessKind.SOUND, victim):
+		var m: VillageMood = mood_of(id)
+		if m != null and not seers.has(id):
+			m.heard(at)
+	for id: StringName in seers:
+		var m: VillageMood = mood_of(id)
+		if m != null:
+			m.saw_crime()
+
+
+# --- bodies ----------------------------------------------------------------------------------------------------
+
+func _on_actor_died(actor_id: StringName, killer_id: StringName, witnesses: int) -> void:
+	if not VillageRules.of_the_village(actor_id):
+		return
+	_violence.erase(actor_id)
+	var body: CombatActor = _corpse(actor_id)
+	if body == null:
+		return
+	moods.erase(actor_id)
+	var e: Evidence = Evidence.new()
+	e.kind = Enums.EvidenceKind.BODY
+	e.position = body.global_position
+	e.subject_id = actor_id
+	e.created_at = Clock.absolute_hours()
+	e.points_to_player = 1.0 if killer_id == &"player" and witnesses > 0 else 0.0
+	e.exterior = not (killer_id == &"player" and IndoorZone.player_is_indoors())
+	Game.add_evidence(e)
+	if killer_id == &"player":
+		var seers: Array[StringName] = witness.last_seers.duplicate()
+		_remember(seers, StringName(VillageRules.FACT_MURDER + String(actor_id)))
+		_alarm(seers, e.position, actor_id)
+
+
+func _corpse(id: StringName) -> CombatActor:
+	for n: Node in get_tree().get_nodes_in_group(&"combat_actor"):
+		var a: CombatActor = n as CombatActor
+		if a.actor_id == id and a.is_dead() and not a.is_queued_for_deletion():
+			return a
+	return null
+
+
+func unfound() -> Array[Evidence]:
+	var out: Array[Evidence] = []
+	for e: Evidence in Game.state.world.evidence:
+		if e.kind == Enums.EvidenceKind.BODY and not e.found:
+			out.append(e)
+	return out
+
+
+## Whoever's way passes within sight of a body finds it.
+func _look_for_bodies() -> void:
+	var bodies: Array[Evidence] = unfound()
+	if bodies.is_empty():
+		return
+	var night: bool = Clock.phase() == Enums.Phase.NIGHT or Clock.phase() == Enums.Phase.DUSK
+	var people: Array[Person] = persons()
+	for e: Evidence in bodies:
+		var reach: float = minf(DetectionRules.sight_range(night, LightProbeSampler.sample(e.position, self), false, detection), tuning.find_max_m)
+		var finder: Person = null
+		var best: float = reach
+		for p: Person in people:
+			var d: float = p.position.distance_to(e.position)
+			if d > best or p.asleep or (p.indoors and e.exterior):
+				continue
+			var m: VillageMood = mood_of(p.id)
+			if (m != null and m.busy()) or not witness.clear_line(p.position + Vector3.UP * EYE_M, e.position + Vector3.UP * BODY_M):
+				continue
+			finder = p
+			best = d
+		if finder != null:
+			find(e, finder, people)
+
+
+func _on_bell(bell: Enums.Bell) -> void:
+	if bell != Enums.Bell.PRIME:
+		return
+	var people: Array[Person] = persons()
+	for e: Evidence in unfound():
+		var finder: Person = null
+		var best: float = INF
+		for p: Person in people:
+			var d: float = p.position.distance_to(e.position)
+			if _is_watch(p.id):
+				d -= 10000.0                     # the watch on its morning round, if one lives
+			if d < best:
+				finder = p
+				best = d
+		if finder != null:
+			find(e, finder, people)
+	_all_told()
+
+
+func find(e: Evidence, finder: Person, people: Array[Person]) -> void:
+	e.found = true
+	Game.state.run.flags[FEAR_FLAG] = fear() + tuning.fear_per_body
+	if VillageRules.body_found_books(e.points_to_player):
+		Soul.commit_deed(DEED_BODY, e.position, 1, e.subject_id)
+	var only: Array[StringName] = [finder.id]
+	_remember(only, StringName(VillageRules.FACT_BODY + String(e.subject_id)))
+	Log.info(&"ai", &"body_found", {"body": e.subject_id, "finder": finder.id, "hour": Clock.now_hours()})
+	var m: VillageMood = mood_of(finder.id)
+	if m == null:
+		_gone[e.subject_id] = 0.0
+		return
+	m.found(e.position)
+	_gone[e.subject_id] = tuning.gather_s
+	var near: Array[Person] = []
+	for p: Person in people:
+		if p.id != finder.id and p.body != null and not p.asleep and p.position.distance_to(e.position) <= tuning.gather_from_m and mood_of(p.id) != null:
+			near.append(p)
+	near.sort_custom(func(a: Person, b: Person) -> bool:
+		return a.position.distance_squared_to(e.position) < b.position.distance_squared_to(e.position))
+	var count: int = mini(near.size(), Rng.stream(&"ai_village").randi_range(tuning.gather_min, tuning.gather_max))
+	for i: int in range(count):
+		mood_of(near[i].id).gather(e.position, tuning.gather_s)
+
+
+func fear() -> int:
+	return Game.state.run.flags[FEAR_FLAG] if Game.state.run.flags.has(FEAR_FLAG) else 0
+
+
+## A found body is taken away once its time is up and nobody is looking. One freed already (corpse limit, a rebuilt valley) is gone.
+func _clear_bodies(delta: float) -> void:
+	for id: StringName in _gone.keys():
+		_gone[id] -= delta
+		if _gone[id] > 0.0:
+			continue
+		var body: CombatActor = _corpse(id)
+		if body != null and _seen_by_player(body.global_position):
+			continue
+		if body != null:
+			body.queue_free()
+		_gone.erase(id)
+
+
+func _seen_by_player(at: Vector3) -> bool:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null:
+		return false
+	var to: Vector3 = at - cam.global_position
+	return to.length() < 40.0 and not cam.is_position_behind(at) and get_viewport().get_visible_rect().has_point(cam.unproject_position(at))
+
+
+# --- telling -----------------------------------------------------------------------------------------------------
+
+func _is_watch(id: StringName) -> bool:
+	var m: VillageMood = mood_of(id)
+	if m != null:
+		return m.is_watch
+	return Content.has_def(id) and Content.actor(id).combat_profile == VillageRules.WATCH_PROFILE
+
+
+## Who knows something tells the first watchman or person met.
+func _pass_on() -> void:
+	var people: Array[Person] = persons()
+	for p: Person in people:
+		var untold: Array[StringName] = VillageRules.untold(Game.npc(p.id).knows)
+		if untold.is_empty() or p.asleep:
+			continue
+		var hearer: Person = null
+		for q: Person in people:
+			if q.id == p.id or q.asleep or q.position.distance_to(p.position) > tuning.tell_m:
+				continue
+			if hearer == null or (_is_watch(q.id) and not _is_watch(hearer.id)):
+				hearer = q
+		if hearer != null:
+			for fact: StringName in untold:
+				VillageRules.tell(Game.npc(p.id).knows, Game.npc(hearer.id).knows, fact)
+
+
+## A fleeing person who got to their refuge: a watchman there hears it (the telling does it), nobody else is needed.
+func arrived_fleeing(_mood: VillageMood) -> void:
+	_pass_on()
+
+
+## Somebody has run to a watchman: he hears what they know and goes to see.
+func called(who: VillageMood, w: CombatActor) -> void:
+	for fact: StringName in VillageRules.untold(Game.npc(who.actor.actor_id).knows):
+		VillageRules.tell(Game.npc(who.actor.actor_id).knows, Game.npc(w.actor_id).knows, fact)
+	var m: VillageMood = mood_of(w.actor_id)
+	if m != null:
+		m.heard(who.actor.perception.last_known if who.actor.perception.has_last_known else who.actor.global_position)
+
+
+## At Prime everyone has told: every watchman knows.
+func _all_told() -> void:
+	var people: Array[Person] = persons()
+	for p: Person in people:
+		for fact: StringName in VillageRules.untold(Game.npc(p.id).knows):
+			for w: Person in people:
+				if w.id != p.id and _is_watch(w.id):
+					VillageRules.tell(Game.npc(p.id).knows, Game.npc(w.id).knows, fact)
+
+
+# --- doors -------------------------------------------------------------------------------------------------------
+
+## Status -1 and lower: the houses are locked by day (not the inn, not a door that stands open or is broken).
+func keep_doors() -> void:
+	var lock: bool = VillageRules.locks_by_day(Soul.status(), Clock.phase())
+	var flags: Dictionary[StringName, int] = Game.state.run.flags
+	for res: Resource in Content.all_of(PlaceDef):
+		var id: StringName = (res as PlaceDef).door_id
+		if id == &"" or tuning.never_locked.any(func(part: String) -> bool: return String(id).contains(part)):
+			continue
+		var key: StringName = StringName(LOCKED_FLAG + String(id))
+		var state: int = Game.state.world.doors.get(id, Enums.DoorState.CLOSED)
+		if lock and state == Enums.DoorState.CLOSED:
+			flags[key] = 1
+			_set_door(id, Enums.DoorState.LOCKED)
+		elif not lock and flags.has(key):
+			if state == Enums.DoorState.LOCKED:
+				_set_door(id, Enums.DoorState.CLOSED)
+			flags.erase(key)
+
+
+func _set_door(id: StringName, state: Enums.DoorState) -> void:
+	Game.state.world.doors[id] = state
+	for n: Node in get_tree().root.find_children("*", "Door", true, false):
+		if (n as Door).door_id == id:
+			(n as Door).set_state(state)
