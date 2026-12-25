@@ -134,6 +134,8 @@ func _ready() -> void:
 	sfx_slider.drag_ended.connect(_on_sfx_drag_ended)
 	sfx_preview = AudioStreamPlayer.new()
 	add_child(sfx_preview)
+	if ExactCuts.enabled:
+		_toggle(&"UI_REDUCED_GORE", Settings.reduced_gore, _on_reduced_gore)
 	_toggle(&"UI_TEST_DOORS", Settings.test_doors_unlocked, _on_test_doors)
 	picture_button = _button(settings_list, &"UI_PICTURE", _show_picture)
 	_film_group()
@@ -519,6 +521,10 @@ func _preview_sfx() -> void:
 	sfx_preview.bus = cue.bus
 	sfx_preview.volume_db = cue.volume_db
 	sfx_preview.play()
+
+
+func _on_reduced_gore(v: bool) -> void:
+	Settings.reduced_gore = v
 
 
 ## Off, Fine, Strong, round again (MOOD-4). From Custom the round starts again at Off.

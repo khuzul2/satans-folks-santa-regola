@@ -38,6 +38,16 @@ class Sculpt:
         for f in faces:
             f[self.lay] = idx
         bmesh.ops.recalc_face_normals(self.bm, faces=faces)
+        # Blender guesses the outside from one far face and gets a thin blade wrong: a closed shell must hold a positive volume
+        inside = set(faces)
+        if all(sum(g in inside for g in e.link_faces) == 2 for f in faces for e in f.edges):
+            o = faces[0].verts[0].co.copy()
+            volume = 0.0
+            for f in faces:
+                vs = [v.co - o for v in f.verts]
+                volume += sum(vs[0].dot(vs[i].cross(vs[i + 1])) for i in range(1, len(vs) - 1))
+            if volume < 0.0:
+                bmesh.ops.reverse_faces(self.bm, faces=faces)
 
     # ------------------------------------------------------------------ primitives
     def loft(self, cls: str, rings: list, m: Matrix | None = None, cap0: bool = True, cap1: bool = True) -> None:

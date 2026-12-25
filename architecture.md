@@ -449,7 +449,15 @@ Verified in a prototype. Each character is one mesh with one surface:
 - `UV2.y` from 0.0 to 0.9 is the wear and blood mask. `UV2.y = 1.0 + (partner + 0.5) / 16` marks a **stump cap** that belongs to this segment and faces segment `partner`.
 - Instance uniforms: `severed_mask: int`, `keep_only: int`. In `vertex()`: a vertex of a hidden segment collapses to the origin. A cap collapses unless its partner is hidden.
 - Severing sets the bits of the cut segment and all its children, then spawns `SeveredLimb`: a pooled `RigidBody3D` with the same mesh, the pose baked at the moment of the cut, and `keep_only` set to those bits. At most 24 limbs; the oldest fade out.
-- `DismemberGuard.can_sever(actor: ActorDef, hit: HitInfo) -> bool` returns false unless `hit.is_ire` is set and the actor is an `ADULT` or a hostile `NOT_HUMAN`. Children are never cut, whatever happens. It is the only caller allowed to set `severed_mask`, and a test checks that.
+- `DismemberGuard` alone decides what may be cut off, only from an `ADULT` or a hostile `NOT_HUMAN`: `can_sever(actor: ActorDef, hit: HitInfo) -> bool` when `hit.is_ire` is set, `can_sever_trial(...)` when an edged melee blow of the player kills and exact cuts are on (below). A torso is parted only in Ire. Children are never cut, whatever happens. It is the only one allowed to set `severed_mask`, and a test checks that.
+
+**Exact cuts** (`src/combat/exact/`, switch `ExactCuts.enabled`, numbers in `ExactCuts` and `ExactWoundClass`): the player's blows on the adult human enemies in `ExactCuts.actor_ids` leave a wound where the drawn weapon met the drawn skin.
+
+- `PlayerCombat` records the blade as it is seen (`_note_drawn_blade`) and hands it over with the contact (`_exact_blow`). `WeaponSweep.Contact.aimed` is true only when the counted contact was moved from what the weapon met first to the head looked at; the wound then lies at `Contact.point`.
+- `ExactBody`, a child node made on the first hit, finds the places on the posed mesh and gives the body `exact_skin.gdshader`. That shader is a copy of `master_skin.gdshader` plus the wounds: **a change to one goes into the other.** It must not write `DEPTH` (that doubled the frame time).
+- Wounds are kept in the rest pose (`CUSTOM0`), so they move with the skin. At most six per body; the oldest goes.
+- Slicing a mesh, a club's wound and its dent run on `WorkerThreadPool` with plain data only: no node, no `RenderingServer`. A dent that takes longer than `dent_late_s` is not shown; a broken limb always is.
+- A broken limb is handed to the fall through the actor's meta `ExactBody.BROKEN_META`.
 
 ### 6.5 Animation
 
