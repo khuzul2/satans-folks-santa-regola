@@ -131,8 +131,25 @@ def fix_scales() -> None:
         p.write_text(t, encoding="utf-8", newline="\n")
 
 
+def wire_recorded() -> None:
+    """The recorded walks and runs (tools/forge/mocap) replace the keyframed walk and run, after the steps above."""
+    moves = json.load(open(ROOT / "content_src" / "characters" / "mocap" / "recorded_moves.json", encoding="utf-8"))
+    for spec in moves["bodies"].values():
+        p = ACT / f"{spec['archetype']}.tres"
+        t = p.read_text(encoding="utf-8")
+        for logical in ("walk", "run"):
+            t = re.sub(rf'&"{logical}": &"\w+"', f'&"{logical}": &"{spec[logical]["clip"]}"', t)
+        library = f'clip_library = "{CH}clips/{spec["set"]}_clips.res"'
+        if re.search(r"^clip_library = ", t, flags=re.M):
+            t = re.sub(r"^clip_library = .*$", library, t, flags=re.M)
+        else:
+            t = re.sub(r"^(walk_speed = )", lambda m: library + "\n" + m.group(1), t, flags=re.M)
+        p.write_text(t, encoding="utf-8", newline="\n")
+
+
 if __name__ == "__main__":
     wire_existing()
     make_new()
     fix_scales()
+    wire_recorded()
     print("wired")

@@ -2034,11 +2034,11 @@
     {
       "id": "clips_struck",
       "source": "made",
-      "source_licence": "CC0",
+      "source_licence": "CC0 (keyframed clips); CC BY 4.0 and CMU (recorded walk and run, see recorded_moves)",
       "script": "tools/forge/enemy_clips.py",
       "purpose": "P3-E keyframed clip set of the struck enemy (idle, walk, attacks, hit, death) on the villager skeleton",
       "recipe": "python tools/gd.py forge tools/forge/enemy_clips.py struck; python tools/gd.py import; python tools/gd.py tool res://tools/import/enemy_clip_libraries.tscn",
-      "source_material": "poses authored in tools/forge/enemy_poses.py (plain formulas, no mocap, no download)",
+      "source_material": "poses authored in tools/forge/enemy_poses.py (plain formulas), plus the recorded walks and runs of struck_recorded.json (manifest entry recorded_moves)",
       "files": [
         "assets/forged/characters/clips/struck_clips.glb",
         "assets/forged/characters/clips/struck_clips.json",
@@ -2062,11 +2062,11 @@
     {
       "id": "clips_demon",
       "source": "made",
-      "source_licence": "CC0",
+      "source_licence": "CC0 (keyframed clips); CC BY 4.0 and CMU (recorded walk and run, see recorded_moves)",
       "script": "tools/forge/enemy_clips.py",
       "purpose": "P3-E keyframed clip set of the demon enemy (idle, walk, attacks, hit, death) on the villager skeleton",
       "recipe": "python tools/gd.py forge tools/forge/enemy_clips.py demon; python tools/gd.py import; python tools/gd.py tool res://tools/import/enemy_clip_libraries.tscn",
-      "source_material": "poses authored in tools/forge/enemy_poses.py (plain formulas, no mocap, no download)",
+      "source_material": "poses authored in tools/forge/enemy_poses.py (plain formulas), plus the recorded walks and runs of demon_recorded.json (manifest entry recorded_moves)",
       "files": [
         "assets/forged/characters/clips/demon_clips.glb",
         "assets/forged/characters/clips/demon_clips.json",
@@ -2076,11 +2076,11 @@
     {
       "id": "clips_brigand",
       "source": "made",
-      "source_licence": "CC0",
+      "source_licence": "CC0 (keyframed clips); CC BY 4.0 and CMU (recorded walk and run, see recorded_moves)",
       "script": "tools/forge/enemy_clips.py",
       "purpose": "P3-E keyframed clip set of the brigand enemy (idle, walk, attacks, hit, death) on the villager skeleton",
       "recipe": "python tools/gd.py forge tools/forge/enemy_clips.py brigand; python tools/gd.py import; python tools/gd.py tool res://tools/import/enemy_clip_libraries.tscn",
-      "source_material": "poses authored in tools/forge/enemy_poses.py (plain formulas, no mocap, no download)",
+      "source_material": "poses authored in tools/forge/enemy_poses.py (plain formulas), plus the recorded walks and runs of brigand_recorded.json (manifest entry recorded_moves)",
       "files": [
         "assets/forged/characters/clips/brigand_clips.glb",
         "assets/forged/characters/clips/brigand_clips.json",
@@ -2090,11 +2090,11 @@
     {
       "id": "clips_revived",
       "source": "made",
-      "source_licence": "CC0",
+      "source_licence": "CC0 (keyframed clips); CC BY 4.0 and CMU (recorded walk and run, see recorded_moves)",
       "script": "tools/forge/enemy_clips.py",
       "purpose": "P3-E keyframed clip set of the revived enemy (idle, walk, attacks, hit, death) on the villager skeleton",
       "recipe": "python tools/gd.py forge tools/forge/enemy_clips.py revived; python tools/gd.py import; python tools/gd.py tool res://tools/import/enemy_clip_libraries.tscn",
-      "source_material": "poses authored in tools/forge/enemy_poses.py (plain formulas, no mocap, no download)",
+      "source_material": "poses authored in tools/forge/enemy_poses.py (plain formulas), plus the recorded walks and runs of revived_recorded.json (manifest entry recorded_moves)",
       "files": [
         "assets/forged/characters/clips/revived_clips.glb",
         "assets/forged/characters/clips/revived_clips.json",
@@ -2118,11 +2118,11 @@
     {
       "id": "clips_penitent",
       "source": "made",
-      "source_licence": "CC0",
+      "source_licence": "CC0 (keyframed clips); CC BY 4.0 and CMU (recorded walk and run, see recorded_moves)",
       "script": "tools/forge/enemy_clips.py",
       "purpose": "P3-E keyframed clip set of the penitent enemy (idle, walk, attacks, hit, death) on the villager skeleton",
       "recipe": "python tools/gd.py forge tools/forge/enemy_clips.py penitent; python tools/gd.py import; python tools/gd.py tool res://tools/import/enemy_clip_libraries.tscn",
-      "source_material": "poses authored in tools/forge/enemy_poses.py (plain formulas, no mocap, no download)",
+      "source_material": "poses authored in tools/forge/enemy_poses.py (plain formulas), plus the recorded walks and runs of penitent_recorded.json (manifest entry recorded_moves)",
       "files": [
         "assets/forged/characters/clips/penitent_clips.glb",
         "assets/forged/characters/clips/penitent_clips.json",
@@ -2132,11 +2132,11 @@
     {
       "id": "clips_cross_bearer",
       "source": "made",
-      "source_licence": "CC0",
+      "source_licence": "CC0 (keyframed clips); CC BY 4.0 and CMU (recorded walk and run, see recorded_moves)",
       "script": "tools/forge/enemy_clips.py",
       "purpose": "P3-E keyframed clip set of the cross bearer enemy (idle, walk, attacks, hit, death) on the villager skeleton",
       "recipe": "python tools/gd.py forge tools/forge/enemy_clips.py cross_bearer; python tools/gd.py import; python tools/gd.py tool res://tools/import/enemy_clip_libraries.tscn",
-      "source_material": "poses authored in tools/forge/enemy_poses.py (plain formulas, no mocap, no download)",
+      "source_material": "poses authored in tools/forge/enemy_poses.py (plain formulas), plus the recorded walks and runs of cross_bearer_recorded.json (manifest entry recorded_moves)",
       "files": [
         "assets/forged/characters/clips/cross_bearer_clips.glb",
         "assets/forged/characters/clips/cross_bearer_clips.json",
@@ -2146,11 +2146,11 @@
     {
       "id": "clips_sister",
       "source": "made",
-      "source_licence": "CC0",
+      "source_licence": "CC0 (keyframed clips); CC BY 4.0 and CMU (recorded walk and run, see recorded_moves)",
       "script": "tools/forge/enemy_clips.py",
       "purpose": "P3-E keyframed clip set of the sister enemy (idle, walk, attacks, hit, death) on the villager skeleton",
       "recipe": "python tools/gd.py forge tools/forge/enemy_clips.py sister; python tools/gd.py import; python tools/gd.py tool res://tools/import/enemy_clip_libraries.tscn",
-      "source_material": "poses authored in tools/forge/enemy_poses.py (plain formulas, no mocap, no download)",
+      "source_material": "poses authored in tools/forge/enemy_poses.py (plain formulas), plus the recorded walks and runs of sister_recorded.json (manifest entry recorded_moves)",
       "files": [
         "assets/forged/characters/clips/sister_clips.glb",
         "assets/forged/characters/clips/sister_clips.json",
@@ -2160,11 +2160,11 @@
     {
       "id": "clips_thrall",
       "source": "made",
-      "source_licence": "CC0",
+      "source_licence": "CC0 (keyframed clips); CC BY 4.0 and CMU (recorded walk and run, see recorded_moves)",
       "script": "tools/forge/enemy_clips.py",
       "purpose": "P3-E keyframed clip set of the thrall enemy (idle, walk, attacks, hit, death) on the villager skeleton",
       "recipe": "python tools/gd.py forge tools/forge/enemy_clips.py thrall; python tools/gd.py import; python tools/gd.py tool res://tools/import/enemy_clip_libraries.tscn",
-      "source_material": "poses authored in tools/forge/enemy_poses.py (plain formulas, no mocap, no download)",
+      "source_material": "poses authored in tools/forge/enemy_poses.py (plain formulas), plus the recorded walks and runs of thrall_recorded.json (manifest entry recorded_moves)",
       "files": [
         "assets/forged/characters/clips/thrall_clips.glb",
         "assets/forged/characters/clips/thrall_clips.json",

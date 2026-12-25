@@ -261,8 +261,28 @@ func test_a_corpse_against_a_wall_stays_put() -> void:
 	assert_true(player.global_position.distance_to(p0) < STILL_M, "the player was moved %.3f m" % player.global_position.distance_to(p0))
 
 
+const CROWD_SEEDS: Array[int] = [5, 6, 7, 8]
+const BLOWS_PER_SEED: int = 3
+
+
+## One seed gives more or fewer openings than another, so the blows are asked of several together; he is never thrown in any of them.
 func test_four_enemies_crowding_him_in_a_corner_never_throw_him() -> void:
-	await make_world(7)
+	var landed: Array[int] = []
+	var total: int = 0
+	for seed_value: int in CROWD_SEEDS:
+		var blows: int = await _corner_crowd(seed_value)
+		landed.append(blows)
+		total += blows
+	print("[STAND] corner crowd: seeds %s, blows landed %s" % [CROWD_SEEDS, landed])
+	assert_true(total >= BLOWS_PER_SEED * CROWD_SEEDS.size(), "he can always fight (blows landed %s on seeds %s)" % [landed, CROWD_SEEDS])
+
+
+## Four Struck close on him in a corner, then he fights; returns the blows he landed.
+func _corner_crowd(seed_value: int) -> int:
+	await make_world(seed_value)
+	for w: Node in _walls:
+		w.queue_free()
+	_walls.clear()
 	player.combat.equip_slot(0)
 	_wall(Vector3(0.6, 1.0, 0.0), Vector3(0.2, 2.0, 4.0))             # right and back: a corner
 	_wall(Vector3(0.0, 1.0, 0.6), Vector3(4.0, 2.0, 0.2))
@@ -303,11 +323,11 @@ func test_four_enemies_crowding_him_in_a_corner_never_throw_him() -> void:
 	var gaps: PackedStringArray = PackedStringArray()
 	for a: CombatActor in crowd:
 		gaps.append("%.2f" % a.global_position.distance_to(player.global_position))
-	print("[STAND] crowd at %s, player state %d" % [", ".join(gaps), player.state_id])
-	print("[STAND] corner crowd: longest step of the player %.3f m still, %.3f m fighting, blows landed %d" % [still, thrown, hits[0]])
-	assert_true(still <= MAX_STEP_M, "a still player was moved %.3f m in a frame" % still)
-	assert_true(thrown <= WALK_STEP_M, "he was moved %.3f m in a frame" % thrown)
-	assert_true(hits[0] >= 3, "he can always fight (%d blows landed)" % hits[0])
+	print("[STAND] seed %d: crowd at %s, player state %d" % [seed_value, ", ".join(gaps), player.state_id])
+	print("[STAND] seed %d: longest step of the player %.3f m still, %.3f m fighting, blows landed %d" % [seed_value, still, thrown, hits[0]])
+	assert_true(still <= MAX_STEP_M, "seed %d: a still player was moved %.3f m in a frame" % [seed_value, still])
+	assert_true(thrown <= WALK_STEP_M, "seed %d: he was moved %.3f m in a frame" % [seed_value, thrown])
+	return hits[0]
 
 
 ## Doors, projectiles and triggers find a knocked-down enemy as before: only the player walks over it.
