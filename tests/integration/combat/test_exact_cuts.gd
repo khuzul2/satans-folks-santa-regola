@@ -275,9 +275,9 @@ func test_no_mesh_is_read_back_at_a_blow() -> void:
 	await _setup()
 	var a: CombatActor = await _brigand(1000.0, [Enums.BodyPart.ARM_L])
 	var warm: Node = a.get_node_or_null(ExactBody.WARM_NAME)
-	assert_not_null(warm, "the three shaders are drawn once at spawn")
+	assert_not_null(warm, "the shaders and a clot are drawn once at spawn")
 	if warm != null:
-		assert_eq(warm.get_child_count(), 3)
+		assert_eq(warm.get_child_count(), 4)
 	var had: int = MeshSlicer.readbacks
 	var e: ExactBody = ExactBody.of(a)
 	var parts: Cue = _blow_at_arm(a)
