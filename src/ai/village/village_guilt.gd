@@ -4,6 +4,9 @@ extends RefCounted
 
 const HOOD: String = "hood"
 
+static var _places: Array[PlaceDef] = []     # those with trespass hours; read again when the content changes
+static var _content_count: int = -1
+
 
 ## The DetectionRules.G_* flags true now. `church`: the observer is of the church or the Inquisition.
 static func flags(player: Player, distance: float, light: float, church: bool, detection: DetectionTuning, village: VillageTuning) -> int:
@@ -37,8 +40,7 @@ static func flags(player: Player, distance: float, light: float, church: bool, d
 
 
 ## Vector3(guilt, zeal, cone) for Perception.guilt_source.
-static func judge(player: Player, distance: float, light: float, church: bool, detection: DetectionTuning, village: VillageTuning) -> Vector3:
-	var f: int = flags(player, distance, light, church, detection, village)
+static func judge(f: int, distance: float, light: float, detection: DetectionTuning) -> Vector3:
 	var sin: int = Soul.total_sin()
 	var applies: bool = (f & (DetectionRules.G_CHURCH_PRESENT | DetectionRules.G_CONSECRATED)) != 0
 	return Vector3(DetectionRules.guilt(f, sin, detection),
@@ -62,9 +64,14 @@ static func exposed_marks(distance: float, light: float, detection: DetectionTun
 ## The id of the place the player has no business in at this hour, or &"".
 static func trespassed(position: Vector3, village: VillageTuning) -> StringName:
 	var hour: float = Clock.now_hours()
-	for res: Resource in Content.all_of(PlaceDef):
-		var p: PlaceDef = res as PlaceDef
-		if p.trespass_from < 0.0 or absf(position.y - p.position.y) > 2.5:
+	if Content.count() != _content_count:
+		_content_count = Content.count()
+		_places.clear()
+		for res: Resource in Content.all_of(PlaceDef):
+			if (res as PlaceDef).trespass_from >= 0.0:
+				_places.append(res as PlaceDef)
+	for p: PlaceDef in _places:
+		if absf(position.y - p.position.y) > 2.5:
 			continue
 		var on: bool = hour >= p.trespass_from and hour < p.trespass_to if p.trespass_from <= p.trespass_to \
 				else hour >= p.trespass_from or hour < p.trespass_to

@@ -26,6 +26,7 @@ const PATH: String = "res://content/rules/village.tres"
 @export var lose_m: float = 0.0                # the player is gone
 @export var flee_max_s: float = 0.0
 @export var hide_s: float = 0.0                # at their own door, or by the watch
+@export var hide_give_up_s: float = 0.0        # a way home that takes longer is given up
 @export var arrive_m: float = 0.0
 @export var order_stop_m: float = 0.0
 @export var order_max_s: float = 0.0

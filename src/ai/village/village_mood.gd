@@ -6,8 +6,10 @@ extends RefCounted
 ## VillageWatch ticks `tick_fight` until it is over.
 
 const R = VillageRules.Reaction
-const GESTURE_ORDER: StringName = &"Idle_No"
-const GESTURE_SHOUT: StringName = &"Idle_Rail_Call"
+const GESTURE_ORDER: StringName = &"gesture_order"
+const GESTURE_SHOUT: StringName = &"gesture_shout"
+## The clips the gestures need, added to the archetype of everybody of the village.
+const CLIPS: Dictionary[StringName, StringName] = {GESTURE_ORDER: &"Idle_No", GESTURE_SHOUT: &"Idle_Rail_Call"}
 const GESTURE_HIDE: StringName = &"cower"
 const CUE_ORDER: StringName = &"shout_stop"
 const CUE_CRY: StringName = &"villager_flee"
@@ -62,8 +64,8 @@ func _judge(target: Node3D) -> Vector3:
 		return Vector3(0.0, 1.0, watch.detection.sight_cone_deg)
 	var light: float = DetectionRules.player_light(LightProbeSampler.sample(player.global_position, watch), player.carries_lit_light(), watch.detection)
 	var d: float = actor.global_position.distance_to(player.global_position)
-	var out: Vector3 = VillageGuilt.judge(player, d, light, _church, watch.detection, watch.tuning)
 	flags = VillageGuilt.flags(player, d, light, _church, watch.detection, watch.tuning)
+	var out: Vector3 = VillageGuilt.judge(flags, d, light, watch.detection)
 	if is_fighting():
 		out.x = watch.detection.guilt_high
 	return out
@@ -225,7 +227,10 @@ func _tick_flee(delta: float) -> void:
 	else:
 		arrived_s += delta
 		actor.play(GESTURE_HIDE)
-	if arrived_s >= t.hide_s or time_s >= t.flee_max_s + t.hide_s or (arrived_s < 0.0 and time_s >= t.flee_max_s):
+	# at their own door they go in (the director walks them through it) and stay there a while
+	if (arrived_s >= 0.0 or time_s >= t.flee_max_s) and watch.hide_at_home(actor.actor_id):
+		end(t.stare_again_s)
+	elif arrived_s >= t.hide_s or (arrived_s < 0.0 and time_s >= t.flee_max_s):
 		end(t.stare_again_s)
 
 
@@ -290,6 +295,10 @@ func _walk_to(to: Vector3, near: float, speed: float, delta: float) -> bool:
 
 ## Their own door, else the watch, else where they were first met.
 func _refuge() -> Vector3:
+	var director: VillageDirector = VillageDirector.current()
+	var own: PlaceDef = director.home_of(actor.actor_id) if director != null else null
+	if own != null:
+		return own.outside if own.indoors else own.position
 	var def: ActorDef = Content.actor(actor.actor_id) if Content.has_def(actor.actor_id) else null
 	if def != null and def.schedule_id != &"" and Content.has_def(def.schedule_id):
 		var home: StringName = ScheduleRules.home_place(Content.get_def(def.schedule_id) as ScheduleDef)

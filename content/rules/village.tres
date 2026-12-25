@@ -20,6 +20,7 @@ listen_s = 4.0
 lose_m = 30.0
 flee_max_s = 25.0
 hide_s = 20.0
+hide_give_up_s = 180.0
 arrive_m = 1.2
 order_stop_m = 2.5
 order_max_s = 30.0

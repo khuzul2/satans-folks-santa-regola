@@ -10,6 +10,7 @@ const DEED_BLOODY: StringName = &"deed_seen_bloody"
 const DEED_BODY: StringName = &"deed_body_found"
 const FEAR_FLAG: StringName = &"village_fear"
 const LOCKED_FLAG: String = "locked_by_day:"
+const HIDING_FLAG: String = "village_hiding:"      # marks the stay-home flags that are ours, so that a load can clear them
 const ATTACH_S: float = 0.25
 const EYE_M: float = 1.6
 const BODY_M: float = 0.3
@@ -34,6 +35,8 @@ var _violence_at: Dictionary[StringName, Vector3] = {}
 var _violence_seen: Dictionary[StringName, int] = {}
 var _booked: Dictionary[String, int] = {}             # deed and subject -> the in-game hour it was last tried
 var _gone: Dictionary[StringName, float] = {}         # found bodies still lying -> seconds left
+var _hiding: Dictionary[StringName, float] = {}       # fled indoors -> seconds of staying in left, once they are in
+var _on_the_way: Dictionary[StringName, float] = {}   # ...and seconds since they set out
 var _attach_s: float = 0.0
 var _find_s: float = 0.0
 var _doors_s: float = 0.0
@@ -58,6 +61,31 @@ func _ready() -> void:
 	add_child(witness)
 	Bus.actor_died.connect(_on_actor_died)
 	Bus.bell_rang.connect(_on_bell)
+	for key: StringName in Game.state.run.flags.keys():    # saved in the middle of a fright: it is over
+		if String(key).begins_with(HIDING_FLAG):
+			_come_out(StringName(String(key).trim_prefix(HIDING_FLAG)))
+
+
+## Somebody who has fled goes indoors and stays there for a while: the director walks them through their door, as for anybody who
+## keeps to the house. False where they have no house of their own to go to (no director, no schedule, or story keeps them in).
+func hide_at_home(id: StringName) -> bool:
+	if VillageDirector.current() == null or not VillageDirector.current().people().has(id):
+		return false
+	var flag: StringName = ScheduleRules.stay_home_flag(id)
+	if Game.state.run.flags.has(flag) and not _hiding.has(id):
+		return false
+	Game.set_flag(flag)
+	Game.set_flag(StringName(HIDING_FLAG + String(id)))
+	_hiding[id] = tuning.hide_s
+	_on_the_way[id] = 0.0
+	return true
+
+
+func _come_out(id: StringName) -> void:
+	Game.set_flag(ScheduleRules.stay_home_flag(id), false)
+	Game.set_flag(StringName(HIDING_FLAG + String(id)), false)
+	_hiding.erase(id)
+	_on_the_way.erase(id)
 
 
 func _exit_tree() -> void:
@@ -88,6 +116,13 @@ func _physics_process(delta: float) -> void:
 		_look_for_bodies()
 		_pass_on()
 	_clear_bodies(delta)
+	for id: StringName in _hiding.keys():
+		_on_the_way[id] += delta
+		var director: VillageDirector = VillageDirector.current()
+		if director == null or director.is_indoors(id):
+			_hiding[id] -= delta
+		if _hiding[id] <= 0.0 or _on_the_way[id] >= tuning.hide_give_up_s:
+			_come_out(id)
 	_doors_s -= delta
 	if _doors_s <= 0.0:
 		_doors_s = tuning.doors_every_s

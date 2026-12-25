@@ -65,3 +65,11 @@ SUB_SISTERS_OPEN,[a lullaby in three voices]
 SUB_SISTERS_CLOSE,[three lights in a triangle]
 SUB_LULLABY_RISES,[the lullaby rises]
 SUB_THRALLS_SLEEP,[the last sister falls; the thralls sink to sleep]
+AMB_VILLAGER_NAME,Villager
+AMB_WATCHMAN_NAME,Watchman
+NPC_INNKEEPER_NAME,Innkeeper
+NPC_BAKER_NAME,Baker
+NPC_BLACKSMITH_NAME,Blacksmith
+NPC_HERBALIST_NAME,Herbalist
+NPC_HOUSEKEEPER_NAME,Housekeeper
+NPC_PRIEST_NAME,Priest
