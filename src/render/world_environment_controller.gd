@@ -44,6 +44,13 @@ const SUN_ANGLE_DEG: float = 0.3
 		quality_high = value
 		if environment != null:
 			environment.ssil_enabled = value
+## Screen-space reflections: the ray's steps, 0 off. Set from the Graphics level like quality_high.
+var ssr_steps: int = 0:
+	set(value):
+		ssr_steps = value
+		_write_ssr()
+## The g_puddle_mirror written last (global shader parameters cannot be read at run time): 1 while SSR is shown.
+var puddle_mirror: float = 0.0
 ## false: the node does not follow the Clock itself (tests and tools call apply_hour()).
 @export var follow_clock: bool = true
 ## The ground cover (GrassField) is added when a world is present. Captures can switch it off (--grass=0).
@@ -96,6 +103,7 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	if _current == self:
 		_current = null
+		RenderingServer.global_shader_parameter_set(&"g_puddle_mirror", 0.0)
 		if leaf != null:
 			LeafGreen.apply(0.0, leaf)   # the materials are shared resources: give them back as authored
 
@@ -112,6 +120,7 @@ func _ready() -> void:
 	for path: String in GRADE_PATHS:
 		_grades.append(load(path) as LightKey)
 	quality_high = GraphicsQuality.tuning().ssil[Settings.graphics_level]
+	ssr_steps = GraphicsQuality.tuning().ssr_steps[Settings.graphics_level]
 	_build_environment()
 	if follow_clock:
 		Bus.weather_changed.connect(_on_weather_changed)
@@ -148,6 +157,9 @@ func _ready() -> void:
 		film.controller = self
 		film.tuning = mood
 		add_child(film)
+		var focus: FocusBlur = FocusBlur.new()
+		focus.controller = self
+		add_child(focus)
 
 
 ## The ground-cover field (PM1-L5) lives with the controller: every world that has light has grass. Only where there
@@ -195,12 +207,33 @@ func override_depth() -> int:
 func _apply_override_state() -> void:
 	if _overrides.is_empty():
 		world_environment.environment = environment
+		_write_puddle_mirror()
 		return
 	world_environment.environment = _overrides[_overrides.size() - 1]
+	_write_puddle_mirror()
 	sun.visible = false
 	sun.shadow_enabled = false
 	moon.visible = false
 	moon.shadow_enabled = false
+
+
+## SSR on the world's environment, and with it the puddles' real mirror.
+func _write_ssr() -> void:
+	if environment == null:
+		return
+	environment.ssr_enabled = ssr_steps > 0
+	if ssr_steps > 0:
+		environment.ssr_max_steps = ssr_steps
+		environment.ssr_fade_in = tuning.ssr_fade_in
+		environment.ssr_fade_out = tuning.ssr_fade_out
+		environment.ssr_depth_tolerance = tuning.ssr_depth_tolerance
+	_write_puddle_mirror()
+
+
+## master_world mirrors in its puddles only while the environment shown has SSR (an override, the Dream, has none).
+func _write_puddle_mirror() -> void:
+	puddle_mirror = 1.0 if ssr_steps > 0 and _overrides.is_empty() else 0.0
+	RenderingServer.global_shader_parameter_set(&"g_puddle_mirror", puddle_mirror)
 
 
 ## Wetness of surfaces 0-1, called by the weather system (M1-15).
@@ -658,6 +691,7 @@ func _build_environment() -> void:
 	environment.ssil_radius = tuning.ssil_radius
 	environment.ssil_intensity = tuning.ssil_intensity
 	environment.sdfgi_enabled = false
+	_write_ssr()
 	world_environment.environment = environment
 	for light: DirectionalLight3D in [sun, moon]:
 		light.light_angular_distance = SUN_ANGLE_DEG if light == sun else 0.5

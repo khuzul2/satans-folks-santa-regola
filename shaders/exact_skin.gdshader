@@ -97,6 +97,24 @@ uniform float day_skin_top : hint_range(0.1, 1.0) = 0.62;       // lifted skin s
 uniform float day_blotch : hint_range(0.0, 1.0) = 0.7;          // share of the large blotches taken out of the wool
 group_uniforms;
 
+// Skin up close, the living only (day_warmth above 0; head and hands): pores and oily patches on bare skin, and wet eyes (the
+// head's part without any class in the mask). skin_sheen scales all of it; 0 leaves the surface as it was.
+group_uniforms sheen;
+uniform float skin_sheen : hint_range(0.0, 1.0) = 1.0;
+uniform vec2 sheen_fade_m = vec2(4.0, 7.0);                        // metres: whole up to the first, gone from the second
+uniform float pore_per_m = 420.0;
+uniform float pore_contrast : hint_range(0.0, 1.0) = 0.28;         // albedo from the darkest pore to the lightest
+uniform float oil_per_m = 28.0;                                    // patches of oil on brow, nose and cheeks
+uniform float skin_rough : hint_range(0.0, 1.0) = 0.62;            // roughness of dry skin ...
+uniform float skin_oil_gloss : hint_range(0.0, 1.0) = 0.22;        // ... less this where oil lies
+uniform float skin_pore_rough : hint_range(0.0, 1.0) = 0.25;       // ... and broken up by the pores
+uniform vec2 skin_rough_range = vec2(0.3, 0.8);
+uniform float skin_spec : hint_range(0.0, 1.0) = 0.5;
+uniform float eye_rough : hint_range(0.0, 1.0) = 0.12;
+uniform float eye_spec : hint_range(0.0, 1.0) = 0.9;
+uniform float eye_albedo : hint_range(0.0, 1.0) = 0.7;             // albedo factor: a wet eye is darker than its paint
+group_uniforms;
+
 // metres of surface per unit of UV, by segment, on the forged bodies: scales the rain patches to one size on torso and limbs
 const float FILM_M_PER_UV[13] = { 1.1, 1.15, 2.15, 1.9, 1.0, 0.65, 1.9, 0.87, 0.6, 2.45, 2.65, 2.45, 2.7 };
 const float FILM_PATCHES_PER_M = 14.0;
@@ -417,6 +435,27 @@ void fragment() {
 		NORMAL = normalize(abs(det_n) * NORMAL - sg);
 	}
 	//[/exact]
+	// skin sheen and wet eyes: the living, up close; the dead, monsters, caps and the player's arms keep their surface
+	float face_near = float(vm_params.x <= 0.0 && v_cap < 0.5 && day_warmth > 0.0 && (part == 1 || part == 5 || part == 8))
+			* (1.0 - smoothstep(sheen_fade_m.x, sheen_fade_m.y, dist)) * skin_sheen;
+	//[exact]
+	face_near *= 1.0 - ew.cover;    // a wound keeps its own surface
+	//[/exact]
+	if (face_near > 0.0) {
+		vec4 kind = texture(mask_tex, UV);
+		float flesh = smoothstep(0.4, 0.8, kind.g) * face_near * (1.0 - blood_cov);
+		vec2 m = UV * FILM_M_PER_UV[clamp(part, 0, 12)];
+		float pores = nz_fbm2(m * pore_per_m);
+		float oil = nz_fbm2(m * oil_per_m + 3.7);
+		albedo *= mix(1.0, 1.0 + pore_contrast * (pores - 0.5), flesh);
+		rough = mix(rough, clamp(skin_rough - skin_oil_gloss * oil + skin_pore_rough * (pores - 0.5), skin_rough_range.x, skin_rough_range.y), flesh);
+		spec = mix(spec, skin_spec, flesh);
+		float eye = float(part == 1) * (1.0 - smoothstep(0.02, 0.1, max(kind.r, max(kind.g, kind.b)))) * face_near;
+		rough = mix(rough, eye_rough, eye);
+		spec = mix(spec, eye_spec, eye);
+		albedo *= mix(1.0, eye_albedo, eye);
+	}
+
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
 	//[exact]
 	//[master] NORMAL_MAP_DEPTH = normal_scale;

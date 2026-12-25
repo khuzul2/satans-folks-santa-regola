@@ -68,3 +68,15 @@ func test_terrain_master_has_splat_and_four_sets() -> void:
 	for layer: String in ["mud", "forest_floor", "rock", "cobble"]:
 		for key: String in ["albedo", "normal", "roughness", "ao"]:
 			assert_not_null(mat.get_shader_parameter(StringName("tex_%s_%s" % [layer, key])), layer + " " + key)
+
+
+## Puddles mirror only through g_puddle_mirror, which is 0 unless reflections are on: every change is scaled by it.
+func test_the_puddle_mirror_is_off_by_default_and_scales_every_change() -> void:
+	var setting: Dictionary = ProjectSettings.get_setting("shader_globals/g_puddle_mirror")
+	assert_almost(JsonUtil.get_float(setting, "value", -1.0), 0.0, 0.0001)
+	var code: String = (load("res://shaders/master_world.gdshader") as Shader).code
+	for part: String in ["global uniform float g_puddle_mirror", "float mirror = puddle * g_puddle_mirror;",
+			"SPECULAR = mix(SPECULAR, mix(puddle_mirror_night, puddle_mirror_day, day_k), mirror);",
+			"smoothstep(puddle_mirror_from.x, puddle_mirror_from.y, puddle) * g_puddle_mirror);",
+			"EMISSION -= sky_water * puddle_sky_cut * day_k * g_puddle_mirror;"]:
+		assert_true(code.contains(part), part)

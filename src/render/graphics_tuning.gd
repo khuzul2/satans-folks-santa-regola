@@ -16,6 +16,7 @@ const PATH: String = "res://content/light/graphics_tuning.tres"
 
 @export_group("Effects")
 @export var ssil: Array[bool] = []                         # WorldEnvironmentController.quality_high
+@export var ssr_steps: PackedInt32Array                    # screen-space reflections, 0 off (WorldEnvironmentController.ssr_steps)
 @export var directional_shadow_size: PackedInt32Array
 @export var directional_shadow_16_bits: bool = true
 @export var positional_shadow_size: PackedInt32Array
@@ -23,3 +24,4 @@ const PATH: String = "res://content/light/graphics_tuning.tres"
 @export var positional_shadow_filter: PackedInt32Array
 @export var fog_volume_size: PackedInt32Array
 @export var fog_volume_depth: PackedInt32Array
+@export var focus_blur: Array[bool] = []                   # the close-moment focus (FocusBlur)

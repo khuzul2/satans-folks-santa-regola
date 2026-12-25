@@ -181,6 +181,7 @@ func test_the_button_goes_round_and_applies_at_once() -> void:
 		_matches(_tree().root, level)
 		assert_eq(controller.quality_high, GraphicsQuality.tuning().ssil[level], "quality %d" % level)
 		assert_eq(controller.environment.ssil_enabled, GraphicsQuality.tuning().ssil[level], "ssil %d" % level)
+		_reflects(controller, level)
 	menu.free()
 	env.free()
 	quality.free()
@@ -194,4 +195,44 @@ func test_a_new_environment_starts_on_the_players_level() -> void:
 	controller.grass_on = false
 	_tree().root.add_child(env)
 	assert_false(controller.environment.ssil_enabled)
+	_reflects(controller, 0)
+	env.free()
+	for level: int in [1, 2]:
+		Settings.graphics_level = level
+		var other: Node = (load(ENVIRONMENT_SCENE) as PackedScene).instantiate()
+		var its: WorldEnvironmentController = other as WorldEnvironmentController
+		its.follow_clock = false
+		its.grass_on = false
+		_tree().root.add_child(other)
+		_reflects(its, level)
+		other.free()
+
+
+## Low has no screen-space reflections; High and Cinematic have them, with more steps, and the puddles mirror only then.
+func _reflects(controller: WorldEnvironmentController, level: int) -> void:
+	var steps: int = [0, 48, 96][level]
+	var env: Environment = controller.environment
+	assert_eq(GraphicsQuality.tuning().ssr_steps[level], steps, "tuning %d" % level)
+	assert_eq(env.ssr_enabled, steps > 0, "ssr %d" % level)
+	assert_almost(controller.puddle_mirror, 1.0 if steps > 0 else 0.0, 0.0001, "puddle mirror %d" % level)
+	if steps > 0:
+		assert_eq(env.ssr_max_steps, steps, "steps %d" % level)
+		assert_almost(env.ssr_fade_in, controller.tuning.ssr_fade_in, 0.0001)
+		assert_almost(env.ssr_fade_out, controller.tuning.ssr_fade_out, 0.0001)
+		assert_almost(env.ssr_depth_tolerance, controller.tuning.ssr_depth_tolerance, 0.0001)
+
+
+func test_the_dream_has_no_reflections_and_the_puddles_know_it() -> void:
+	var env: Node = (load(ENVIRONMENT_SCENE) as PackedScene).instantiate()
+	var controller: WorldEnvironmentController = env as WorldEnvironmentController
+	controller.follow_clock = false
+	controller.grass_on = false
+	_tree().root.add_child(env)
+	for kind: DreamLook.Kind in [DreamLook.Kind.MIRROR, DreamLook.Kind.SMOKE]:
+		var dream: Environment = DreamLook.environment(kind)
+		assert_false(dream.ssr_enabled, "the Dream's own environment")
+		controller.push_override(dream)
+		assert_almost(controller.puddle_mirror, 0.0, 0.0001, "while the Dream is shown")
+		controller.pop_override()
+		assert_almost(controller.puddle_mirror, 1.0, 0.0001, "back in the valley")
 	env.free()

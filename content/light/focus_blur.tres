@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="FocusBlurTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/render/focus_blur_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+amount = 0.1
+transition_m = 2.5
+ease_in_s = 0.6
+ease_out_s = 0.4
+ease_danger_s = 0.15
+pull_in_mps = 4.0
+state_delay_s = 0.3
+state_focus_m = 2.2
+person_range_m = 2.4
+person_keep_range_m = 2.7
+person_view_deg = 12.0
+person_keep_view_deg = 17.0
+person_dwell_s = 0.6
+person_margin_m = 0.8
+head_above_eye_m = 0.15
+danger_scan_s = 0.1
+person_scan_s = 0.2

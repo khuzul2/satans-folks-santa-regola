@@ -43,12 +43,13 @@ const STRONG_PRESET: int = 2                       # the preset the Custom slide
 @export var grain_amplitude: PackedFloat32Array = PackedFloat32Array([0.0, 0.014, 0.030])
 @export var corner_dark: PackedFloat32Array = PackedFloat32Array([0.0, 0.28, 0.50])
 @export var edge_soft_px: PackedFloat32Array = PackedFloat32Array([0.0, 1.0, 2.0])      # at 720 lines
-@export var glow: PackedFloat32Array = PackedFloat32Array([0.0, 0.05, 0.12])
+@export var glow: PackedFloat32Array = PackedFloat32Array([0.0, 0.3, 0.8])      # share of the halo screened on
 @export var grain_size_px: float = 1.5             # at 1080 lines
 @export var grain_fps: float = 24.0
 @export var grain_floor: float = 0.3               # grain in black and white, as a share of the mid-grey grain
 @export var corner_start: float = 0.35             # share of the way from the centre to a corner
-@export var glow_threshold: float = 0.55
+@export_range(0.0, 1.0) var glow_lo: float = 0.3  # a blurred area dimmer than this gives no halo ...
+@export_range(0.0, 1.0) var glow_hi: float = 0.8  # ... and from here up all of itself
 @export var film_layer: int = 4                    # under the Dream (5), the wound flash (6) and the interface (10)
 
 

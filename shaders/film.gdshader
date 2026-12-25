@@ -1,5 +1,6 @@
 // Film texture (MOOD-4, FilmPass): one pass over the finished 3D picture, under the interface. Soft edges (four taps that
-// spread towards the corners), a faint glow round the brightest areas (mips 3 and 5), dark corners, and grey grain that is
+// spread towards the corners), a wide glow round the bright areas (mips 2 to 6,
+// added after the grade: a warm glow added before it came out red at night), dark corners, and grey grain that is
 // strongest in the mid greys. grain_frame steps at the film's own rate; every amount of 0 leaves the picture alone.
 shader_type canvas_item;
 render_mode unshaded;
@@ -13,8 +14,10 @@ uniform int grain_frame = 0;
 uniform float corner = 0.0;
 uniform float corner_start = 0.35;
 uniform float soft_px = 0.0;                  // at 720 lines
-uniform float glow = 0.0;
-uniform float glow_threshold = 0.55;
+uniform float glow = 0.0;                                  // share of the halo screened onto the picture
+uniform float glow_lo : hint_range(0.0, 1.0) = 0.3;        // a blurred area dimmer than this gives no halo ...
+uniform float glow_hi : hint_range(0.0, 1.0) = 0.8;        // ... and from here up all of itself
+uniform float glow_spread : hint_range(0.25, 2.0) = 0.75;  // the taps' distance, in texels of their mip
 
 // Value noise, -1..1, with one random value per grain cell, read from the tiling texture FilmPass makes: the sampler's
 // bilinear filter at smoothstepped coordinates is the interpolation. Each grain picture is another stretch of it.
@@ -45,13 +48,18 @@ void fragment() {
 		col = textureLod(screen_tex, SCREEN_UV, 0.0).rgb;
 	}
 	if (glow > 0.0) {
-		vec2 g = px * 12.0;
-		vec3 wide = textureLod(screen_tex, SCREEN_UV + vec2(g.x, g.y * 0.5), 3.0).rgb
-				+ textureLod(screen_tex, SCREEN_UV - vec2(g.x, g.y * 0.5), 3.0).rgb
-				+ textureLod(screen_tex, SCREEN_UV + vec2(-g.x * 0.5, g.y), 5.0).rgb
-				+ textureLod(screen_tex, SCREEN_UV - vec2(-g.x * 0.5, g.y), 5.0).rgb;
-		wide *= 0.25;
-		col += max(wide - glow_threshold, vec3(0.0)) / (1.0 - glow_threshold) * glow * (1.0 - col);
+		vec3 halo = vec3(0.0);
+		for (int mip = 2; mip <= 6; mip++) {
+			float lod = float(mip);
+			vec2 g = px * exp2(lod) * glow_spread;
+			vec3 ring = textureLod(screen_tex, SCREEN_UV + vec2(g.x, g.y * 0.5), lod).rgb
+					+ textureLod(screen_tex, SCREEN_UV - vec2(g.x, g.y * 0.5), lod).rgb
+					+ textureLod(screen_tex, SCREEN_UV + vec2(-g.x * 0.5, g.y), lod).rgb
+					+ textureLod(screen_tex, SCREEN_UV - vec2(-g.x * 0.5, g.y), lod).rgb;
+			ring *= 0.25;
+			halo += ring * smoothstep(glow_lo, glow_hi, max(ring.r, max(ring.g, ring.b)));
+		}
+		col += halo * 0.2 * glow * (1.0 - col);    // the mean of the five mips
 	}
 	col *= 1.0 - corner * edge;
 	if (grain_amp > 0.0) {

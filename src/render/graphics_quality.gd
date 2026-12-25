@@ -19,6 +19,7 @@ func apply() -> void:
 	var controller: WorldEnvironmentController = WorldEnvironmentController.current()
 	if controller != null:
 		controller.quality_high = t.ssil[level]
+		controller.ssr_steps = t.ssr_steps[level]
 
 
 static func tuning() -> GraphicsTuning:

@@ -27,13 +27,17 @@ func test_the_setting_turns_it_off_fine_and_strong() -> void:
 	assert_true(film.visible, "strong")
 	assert_almost(_param(film, &"grain_amp"), 0.030, 0.0001)
 	assert_almost(_param(film, &"corner"), 0.50, 0.0001)
-	assert_almost(_param(film, &"glow"), 0.12, 0.0001)
+	assert_almost(_param(film, &"glow"), 0.8, 0.0001)
+	assert_almost(_param(film, &"glow_lo"), 0.3, 0.0001)
+	assert_almost(_param(film, &"glow_hi"), 0.8, 0.0001)
 	assert_almost(_param(film, &"soft_px"), 2.0, 0.0001)
 	Settings.film_grain = 1
 	film.advance(0.0, false)
 	assert_almost(_param(film, &"grain_amp"), 0.014, 0.0001)
 	assert_almost(_param(film, &"corner"), 0.28, 0.0001)
+	assert_almost(_param(film, &"glow"), 0.3, 0.0001)
 	Settings.film_grain = 0
+	assert_almost(Settings.film_values(film.tuning).glow, 0.0, 0.0001, "Off has no glow")
 	film.advance(0.0, false)
 	assert_false(film.visible, "off: the pass is not drawn, so it reads no screen")
 	Settings.film_grain = was
@@ -68,6 +72,15 @@ func test_grain_speed_does_not_depend_on_the_frame_rate_and_stops_when_paused() 
 	assert_eq(fast.grain_frame(), 24, "paused: it stands still")
 	slow.free()
 	fast.free()
+
+
+## The halo is added after the grade, over five mips, each weighted by its own brightness.
+func test_the_glow_is_a_wide_halo_with_a_soft_start() -> void:
+	var code: String = FileAccess.get_file_as_string(FilmPass.SHADER)
+	for part: String in ["uniform float glow_lo", "uniform float glow_hi", "uniform float glow_spread",
+			"for (int mip = 2; mip <= 6; mip++)", "smoothstep(glow_lo, glow_hi,", "* glow * (1.0 - col)"]:
+		assert_true(code.contains(part), part)
+	assert_false(code.contains("glow_threshold"))
 
 
 func test_no_film_over_the_dream() -> void:
