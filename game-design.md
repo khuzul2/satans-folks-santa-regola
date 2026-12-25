@@ -293,7 +293,7 @@ Weapons never degrade or break, and steel needs no upkeep (C16). There is no gun
 | `shd_buckler` | Wooden buckler | 1 | – | – | – | Parry-bash | Houses |
 | `shd_heater` | Heater shield | 3 | – | – | – | Blocks bolts | Barracks |
 
-**Weapon feel** (P3-N; the damage values above are unchanged): the knife is the quickest (0.2 s a blow, near-zero hit-stop, small tight cuts), the sword flows (diagonal cuts and a thrust, a 3-frame stop), the handaxe chops short and overhand and bites (a 5-frame stop, the blade dragged free, a slow recovery), the club sweeps wide and slams (a long recovery, the heaviest camera shake), the pitchfork jabs in a two-handed rhythm and pushes the target back. Arcs, tempo and stops live in `tools/player/build_combat_content.gd`.
+**Weapon feel** (P3-N; the damage values above are unchanged): the knife is the quickest (0.2 s a blow, near-zero hit-stop, small tight cuts), the sword flows (diagonal cuts and a thrust, a 3-frame stop), the handaxe chops short and overhand and bites (a 5-frame stop, the blade dragged free, a slow recovery), the club sweeps wide and slams (a long recovery, the heaviest camera shake), the pitchfork jabs in a two-handed rhythm: every hit staggers, the tines stick for a moment and push the target back a little, so that the next jab still reaches; held, it is drawn back beside the shoulder and driven forward on release. Arcs, tempo and stops live in `tools/player/build_combat_content.gd`.
 
 **Shields** ◆ have a guard value (buckler 60, heater 120) that regenerates out of combat. At 0 the shield is knocked aside for 8 s. Enemy shields shatter instead. Arrows, bolts and knives stick where they hit and can be pulled out again (70% survive).
 

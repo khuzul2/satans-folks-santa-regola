@@ -90,7 +90,6 @@ var _ease_len: float = 0.0             # > 0: the drawn weapon eases from the dr
 var _drew_back: bool = false           # the heavy's draw-back has been drawn under this light move
 var _back: MoveDef = null              # the heavy that the held press draws back for
 var _back_pose: MovePose = null
-var _driven: bool = false              # that easing gathers speed into the blow, for the drive from the held pose
 var _draw_from: Transform3D = Transform3D.IDENTITY   # where the drawn weapon was at the press (MeleeProfile.charge_pose)
 var _tug: float = 0.0                  # 0..1: the small further pull as the charge becomes full (drawn only)
 var _prev_frame: Transform3D = Transform3D.IDENTITY
@@ -303,7 +302,6 @@ func _start_move(index: int, move_axis: Vector2, held: bool = false) -> void:
 		late_head.land()
 	var from_pose: Transform3D = rig.final_pose if rig != null else Transform3D.IDENTITY
 	_draw_from = from_pose
-	_driven = false
 	_blend_len = feel.return_idle_s
 	move = move_of(weapon, index)
 	pose = MovePose.new(move)
@@ -345,7 +343,6 @@ func _begin_blend(from_pose: Transform3D) -> void:
 	_blend_t = 0.0
 	_hit_blend_t = 0.0
 	_ease_len = 0.0
-	_driven = false
 
 
 ## The press was let go before heavy_hold_s: the light blow. What has been drawn of the draw-back eases into its swing.
@@ -422,7 +419,6 @@ func _drive_from_charge_pose() -> void:
 	_blend_from = rig.final_pose
 	_elbow_from = _elbow_last
 	_blend_t = 0.0
-	_driven = true
 	_tug = 0.0                                              # it is in the pose the drive starts from
 	_ease_len = _go_at - _press_age + 1.0 / float(Engine.physics_ticks_per_second)      # it ends on the tick the blow becomes active
 
@@ -591,7 +587,6 @@ func _finish(natural: bool) -> void:
 	_undecided = false
 	_tug = 0.0
 	_ease_len = 0.0
-	_driven = false
 	_chain_queued = 0
 	_riposte_blow = false
 	_blend_len = feel.return_idle_s
@@ -730,7 +725,7 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 		rig.move_pole_off = Vector3.ZERO
 		if _has_charge_pose() and (_undecided or _charging):      # the weapon's own held pose, straight from where it was
 			var way_back: float = 1.0 - clampf(_press_age / maxf(drawn_move.windup_s, 0.01), 0.0, 1.0)
-			target = _draw_from.interpolate_with(_level_attack(PlayerRanged.transform_of(profile.charge_pose)), 1.0 - way_back * way_back)
+			target = _draw_from.interpolate_with(_level_attack(PlayerRanged.transform_of(profile.charge_pose)), 1.0 - pow(way_back, 1.8))
 			if track != null:                     # the elbows and the shoulder go as the draw-back's own, so the arms are where the blow takes them up
 				var arm_key: SwingTrack.Sample = track.sample(drawn_u)
 				rig.move_pole = head_reach.turned(arm_key.pole)
@@ -812,9 +807,9 @@ func _blend_elbow() -> void:
 	_elbow_last = now
 
 
-## How far the blend in progress has come, 0..1: eased at both ends, or gathering speed for a drive.
+## How far the blend in progress has come, 0..1, eased at both ends.
 func _blend_w() -> float:
-	return _blend_t * _blend_t if _driven else smoothstep(0.0, 1.0, _blend_t)
+	return smoothstep(0.0, 1.0, _blend_t)
 
 
 func _direction_index() -> int:
