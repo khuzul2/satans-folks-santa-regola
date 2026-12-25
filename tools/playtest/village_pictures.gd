@@ -2,7 +2,7 @@ extends Node
 ## Pictures and film frames of the village day, from eye height in the real world. Rendered (not headless), e.g.
 ##   VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --rendering-driver vulkan --audio-driver Dummy
 ##     --resolution 1280x720 --fixed-fps 30 --path . res://tools/playtest/village_pictures.tscn -- --out=<abs dir>
-## `--shots=a,b` picks shots. `--film` writes the four shots of the film as numbered frames (30 a second, the clock at real
+## `--shots=a,b` picks shots. `--film` writes the shots of the film as numbered frames (30 a second, the clock at real
 ## speed): `--seconds=6` each, `--frames=N` to stop each after N frames (a test). Then:
 ##   ffmpeg -framerate 30 -i <dir>/film_%05d.png -c:v libx264 -pix_fmt yuv420p village_day.mp4
 ## The world is simulated with rendering off; while the clock is set the camera looks at the sky, so everybody is set down
@@ -29,10 +29,11 @@ const SHOTS: Array[Dictionary] = [
 	{"name": "2130_inn", "hour": 21.5, "at": &"plc_inn_common", "eye": [-2.3, 1.9], "to": &"plc_inn_common", "look": [1.0, 0.9, -0.3]},
 	{"name": "2330_square", "hour": 23.6, "at": &"plc_watch_square", "eye": [3.5, 5.5], "to": &"plc_watch_square", "look": [-0.5, 1.1, -0.5]},
 ]
-## The film: the hour, the camera's way from `eye` to `eye2` while it looks at `to`.
+## The film: the hour, the camera's way from `eye` to `eye2` while it looks at `to`; `best` moves it like a picture's eye.
 const FILM: Array[Dictionary] = [
-	{"name": "well", "hour": 6.0, "at": &"plc_well", "eye": [5.5, 4.0], "eye2": [3.5, 5.5], "to": &"plc_well", "look": [0.0, 1.0, -1.0]},
-	{"name": "market", "hour": 9.4, "at": &"plc_well", "eye": [2.0, 3.0], "eye2": [-2.0, 3.0], "to": &"plc_market_1", "look": [4.0, 1.1, 0.0]},
+	{"name": "well", "hour": 8.5, "at": &"plc_well", "eye": [9.5, 5.0], "eye2": [7.5, 4.5], "to": &"plc_well", "look": [0.0, 1.0, -1.0]},
+	{"name": "market", "hour": 9.5, "at": &"plc_well", "eye": [0.5, 3.0], "eye2": [0.0, 3.4], "to": &"plc_market_1", "look": [4.0, 1.1, 1.0], "best": true},
+	{"name": "inn", "hour": 21.5, "at": &"plc_inn_common", "eye": [-2.3, 1.9], "eye2": [-2.0, 1.7], "to": &"plc_inn_common", "look": [1.0, 0.9, -0.3], "best": true},
 	{"name": "vespers", "hour": 18.1, "at": &"plc_well", "eye": [10.0, 8.0], "eye2": [8.0, 9.0], "to": &"plc_well", "look": [-3.0, 1.0, -3.0]},
 	{"name": "watch", "hour": 23.6, "at": &"plc_watch_square", "eye": [4.5, 5.5], "eye2": [2.5, 5.5], "to": &"plc_watch_square", "look": [-0.5, 1.1, -0.5]},
 ]
@@ -269,6 +270,10 @@ func _film(shot: Dictionary) -> void:
 	var to: Vector3 = _shot_point(shot, "at", "eye2")
 	var target: Vector3 = _target(shot)
 	await _go_to(shot, from, SIM_LEAD_S)
+	if shot.get("best", false):
+		var best: Vector3 = _best_eye(from, target)
+		to += best - from
+		from = best
 	var count: int = int(_arg("seconds", "6").to_float() * FILM_FPS)
 	count = mini(count, _arg("frames", str(count)).to_int())
 	_aim(from, target)
