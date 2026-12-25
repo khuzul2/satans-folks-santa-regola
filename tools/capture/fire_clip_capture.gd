@@ -2,7 +2,9 @@ extends Node
 ## One clip of MOOD-17 "living fire" as numbered PNG frames of the REAL game through the player's own camera, at a fixed
 ## frame step, so that the clip is smooth however slowly the frames are saved. Views in fire_clips.json; fire_clips.py
 ## runs one view at a time and encodes the frames. Needs nothing MOOD-17 added: it also films a tree without it.
-##   python tools/gd.py capture fire_clip_capture --out DIR --fixed-fps=30 --only=candle --flame-live
+##   godot --path . --fixed-fps 30 res://tools/capture/fire_clip_capture.tscn -- --out=DIR --only=candle --flame-live
+## --size=WxH (1920x1080) and --fps=N (30, the same number as --fixed-fps) for a smaller first look. With --fixed-fps a
+## frame is a frame however long it takes to draw, so a slow (software) renderer gives the same clip.
 ## --flame-live wakes the flames, which rest in every other capture. --stills: one picture of every view named by --only
 ## (comma separated; all without it), to check the cameras. --seconds=N shortens or lengthens a clip.
 ## A view with pos_to is walked there by the game's own player, head motion and all.
@@ -10,8 +12,6 @@ extends Node
 const MAIN: String = "res://scenes/main.tscn"
 const CLIPS: String = "res://tools/capture/fire_clips.json"
 const POIS: String = "res://content_src/world/pois.json"
-const SIZE: Vector2i = Vector2i(1920, 1080)
-const FPS: int = 30
 const SETTLE_FRAMES: int = 60
 const WARM_UP_FRAMES: int = 150       # embers, smoke and torch particles are in full swing after it
 const ACTOR_FRAMES: int = 40
@@ -25,6 +25,8 @@ var _out: String = ""
 var _only: PackedStringArray = PackedStringArray()
 var _stills: bool = false
 var _seconds: float = 0.0
+var _size: Vector2i = Vector2i(1920, 1080)
+var _fps: int = 30
 var _actors: Array[CombatActor] = []
 var _main: GameMain
 var _field: HeightField
@@ -37,6 +39,11 @@ func _ready() -> void:
 			_out = a.substr(6)
 		elif a.begins_with("--only="):
 			_only = a.substr(7).split(",", false)
+		elif a.begins_with("--size="):
+			var wh: PackedStringArray = a.substr(7).split("x", false)
+			_size = Vector2i(wh[0].to_int(), wh[1].to_int())
+		elif a.begins_with("--fps="):
+			_fps = a.substr(6).to_int()
 		elif a == "--stills":
 			_stills = true
 		elif a.begins_with("--seconds="):
@@ -65,8 +72,8 @@ func _run() -> void:
 	add_child(_main)
 	while not _main.is_ready_to_play:
 		await get_tree().process_frame
-	get_window().size = SIZE
-	get_window().content_scale_size = SIZE
+	get_window().size = _size
+	get_window().content_scale_size = _size
 	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
 	Clock.hold(HOLD, true)
 	for view: Dictionary in views:
@@ -105,23 +112,23 @@ func _film(view: Dictionary) -> void:
 		(gn as GrassField).update_cells(Vector2(eye.x, eye.z), true)
 	await _aim(eye, look)
 	await _frames(WARM_UP_FRAMES)
-	var name: String = JsonUtil.get_string(view, "name")
+	var clip: String = JsonUtil.get_string(view, "name")
 	if _stills:
 		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_out, name])
-		print("[SHOT] %s" % name)
+		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_out, clip])
+		print("[SHOT] %s" % clip)
 		return
 	var seconds: float = _seconds if _seconds > 0.0 else JsonUtil.get_float(view, "seconds", 9.0)
-	var count: int = roundi(seconds * FPS)
+	var count: int = roundi(seconds * _fps)
 	if view.has("pos_to"):
 		await _set_off(eye, eye_to, look, JsonUtil.get_float(view, "speed", 1.1))
 	for i: int in range(count):
 		# the bodies only breathe: their animator runs, their mind and legs do not
 		for a: CombatActor in _actors:
-			a.animator.tick(1.0 / FPS)
+			a.animator.tick(1.0 / float(_fps))
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/f%04d.png" % [_out, i])
-	print("[SHOT] %s frames=%d" % [name, count])
+	print("[SHOT] %s frames=%d" % [clip, count])
 
 
 ## The player walks from `eye` toward `to` at `speed` on its own legs (bob, lantern swing), looking along `look - eye` as
@@ -136,7 +143,7 @@ func _set_off(eye: Vector3, to: Vector3, look: Vector3, speed: float) -> void:
 	var move: Vector2 = Vector2(way.dot(right), way.dot(forward)) * (speed / player.tuning.walk_speed)
 	player.set_physics_process(true)
 	player.feed(PlayerCommand.make(move))
-	await _frames(roundi(PRE_WALK_S * FPS))
+	await _frames(roundi(PRE_WALK_S * _fps))
 
 
 ## "lantern", "torch" (in the off hand) or "none".
