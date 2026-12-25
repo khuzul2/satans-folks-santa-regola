@@ -160,3 +160,61 @@ func test_the_stand_in_ground_is_not_part_of_the_forest_the_indoor_cull_hides() 
 	assert_true(poi.get_node_or_null("FarTerrain") is FarTerrain, "stand-in ground beside it")
 	assert_false(poi is FarForest, "the root is not the forest")
 	poi.free()
+
+
+## VIS-16: no far hill is paler than the sky behind it, whatever the fog's own colour; and the fog written is that one.
+func test_the_far_fog_shader_caps_its_colour_under_the_sky() -> void:
+	var code: String = FileAccess.get_file_as_string("res://shaders/far_fog.gdshaderinc")
+	assert_true(code.contains("vec3 fog = far_fog_color * min(1.0, far_sky_gain * dot(sky, luma) / max(over, 0.00001));"), "the cap")
+	assert_true(code.contains("return ((1.0 - mist) * amount * fog + mist * far_mist_color - engine * far_fog_color) * keep;"), "used")
+
+
+func test_the_stand_in_ground_follows_the_streamer_each_frame() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var streamer: WorldStreamer = WorldStreamer.new()
+	streamer.chunk_dir = "res://no_chunks_here/"     # it streams nothing
+	tree.root.add_child(streamer)
+	var stand_in: FarTerrain = FarTerrain.new()
+	tree.root.add_child(stand_in)
+	var key: Vector2i = TerrainConsts.slice_chunks()[0]
+	var path: NodePath = NodePath(TerrainConsts.chunk_name(key.x, key.y))
+	for held: bool in [true, false]:
+		if held:
+			streamer._loaded[key] = null
+		else:
+			streamer._loaded.erase(key)
+		stand_in._process(0.0)
+		var node: MeshInstance3D = stand_in.get_node_or_null(path) as MeshInstance3D
+		assert_not_null(node, "built by sync")
+		if node != null:
+			assert_eq(node.visible, not held, "held %s" % held)
+	stand_in.free()
+	streamer.free()
+
+
+## VIS-16: the stand-in draws the road from the splat's unbroken track, not from the road maps alone.
+func test_the_far_road_is_taken_from_the_whole_track() -> void:
+	var code: String = (load("res://shaders/far_terrain.gdshader") as Shader).code
+	assert_true(code.contains("road_k = max(road_k, smoothstep(0.35, 0.75, sw.r)"))
+	var splat: Image = (load("res://assets/forged/world/splat.png") as Texture2D).get_image()
+	var holes: int = 0
+	var roads: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content_src/world/roads.json"))
+	for road: Variant in JsonUtil.get_array(roads, "roads"):
+		var row: Dictionary = road
+		if JsonUtil.get_string(row, "id") != "south_road":
+			continue
+		var points: Array = JsonUtil.get_array(row, "points")
+		for i: int in range(points.size() - 1):
+			var a: Array = points[i]
+			var b: Array = points[i + 1]
+			var from: Vector2 = Vector2(JsonUtil.to_float(a[0]), JsonUtil.to_float(a[1]))
+			var to: Vector2 = Vector2(JsonUtil.to_float(b[0]), JsonUtil.to_float(b[1]))
+			for step_i: int in range(int(from.distance_to(to))):
+				var at: Vector2 = from.move_toward(to, float(step_i))
+				# the drawn line is a spline through the points: look for the track beside the straight run too
+				var best: float = 0.0
+				for side: int in range(-4, 5):
+					best = maxf(best, splat.get_pixel(int(at.x) + side + 512, int(at.y) + 512).r)
+				if best < 0.75:
+					holes += 1
+	assert_eq(holes, 0, "the track has no gap along the south road")

@@ -66,6 +66,9 @@ void fragment() {
 	float day_k = mud_day_k(g_time_of_day);
 	vec4 ctl = road_texel(uv, day_k);
 	float road_k = (1.0 - smoothstep(-0.45, 0.55, ctl.r * 8.0 - 3.0)) * step(0.01, ctl.g);
+	// VIS-16: the road maps break up along stretches of the road (and a track 1 m wide falls between far pixels), so the
+	// stand-in also takes the splat's own track, whole and unbroken, where the control map knows a road nearby
+	road_k = max(road_k, smoothstep(0.35, 0.75, sw.r) * (1.0 - smoothstep(2.0, 3.5, ctl.r * 8.0 - 3.0)));
 	float meadow = clamp(ctl.b + (nz_fbm2(xz * 0.045) - 0.5) * 0.5, 0.0, 1.0);
 	sw = mix(sw, vec4(1.0, 0.0, 0.0, 0.0), road_k);
 	float steep = 1.0 - smoothstep(0.62, 0.82, Ng.y);
