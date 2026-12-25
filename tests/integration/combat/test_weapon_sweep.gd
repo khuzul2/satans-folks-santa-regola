@@ -61,6 +61,70 @@ func test_sweep_cannot_skip_a_thin_plate() -> void:
 	plate.queue_free()
 
 
+## A body of overlapping zones (the head sits in the top of the torso) made in the order `parts`, struck by one query.
+func _parts_met(parts: Array[Enums.BodyPart]) -> Array:
+	_tree = Engine.get_main_loop() as SceneTree
+	_root = Node3D.new()
+	_tree.root.add_child(_root)
+	var post: TrainingPost = TrainingPost.new()
+	post.collision_layer = 0
+	for part: Enums.BodyPart in parts:
+		var zone: HitZone = HitZone.new()
+		zone.part = part
+		var col: CollisionShape3D = CollisionShape3D.new()
+		var cap: CapsuleShape3D = CapsuleShape3D.new()
+		var high: Dictionary[Enums.BodyPart, float] = {Enums.BodyPart.HEAD: 1.62, Enums.BodyPart.TORSO: 1.25, Enums.BodyPart.ARM_L: 1.3, Enums.BodyPart.ARM_R: 1.3}
+		cap.radius = 0.2 if part == Enums.BodyPart.TORSO else (0.12 if part == Enums.BodyPart.HEAD else 0.06)
+		cap.height = 0.7 if part != Enums.BodyPart.HEAD else 0.26
+		col.shape = cap
+		zone.add_child(col)
+		post.add_child(zone)
+		var side: float = -0.24 if part == Enums.BodyPart.ARM_L else (0.24 if part == Enums.BodyPart.ARM_R else 0.0)
+		zone.position = Vector3(side, high[part], 0.0)
+	_root.add_child(post)
+	await _frames(3)
+	var feel: CombatFeel = load("res://content/moves/combat_feel.tres") as CombatFeel
+	var sweep: WeaponSweep = WeaponSweep.for_bounds(AABB(Vector3(-0.03, 0.0, -0.03), Vector3(0.06, 0.9, 0.06)), feel)
+	var space: PhysicsDirectSpaceState3D = (_root as Node3D).get_world_3d().direct_space_state
+	# the blade lies across the neck, all at once in head, torso and both arms
+	var at: Transform3D = Transform3D(Basis(Vector3.BACK, deg_to_rad(90.0)), Vector3(0.45, 1.52, 0.1))
+	var out: Array = []
+	for c: WeaponSweep.Contact in sweep.cast(space, at, at, [], Layers.HURTBOX, true):
+		out.append([c.zone.part, c.point.snappedf(0.001)])
+	_root.free()
+	_root = null
+	return out
+
+
+## P3-113: which part a blow counts on must not hang on the order in which the engine lists the zones.
+func test_the_same_zones_are_met_in_the_same_order_however_they_are_listed() -> void:
+	var parts: Array[Enums.BodyPart] = [Enums.BodyPart.HEAD, Enums.BodyPart.TORSO, Enums.BodyPart.ARM_L, Enums.BodyPart.ARM_R]
+	var one: Array = await _parts_met(parts)
+	parts.reverse()
+	var other: Array = await _parts_met(parts)
+	assert_true(one.size() >= 3, "the blade is in several zones at once (%s)" % [one])
+	assert_eq(one, other, "same parts, same order, same points")
+
+
+func test_what_a_query_found_is_sorted_by_depth_not_by_its_listing() -> void:
+	_tree = Engine.get_main_loop() as SceneTree
+	_root = Node3D.new()
+	_tree.root.add_child(_root)
+	var found: Array[Dictionary] = []
+	for x: float in [0.5, 0.1, 0.3, 0.2]:
+		var post: TrainingPost = _plate(Vector3(x, 1.0, 0.0), Vector3(0.1, 0.1, 0.1))
+		found.append({"collider": post.get_child(post.get_child_count() - 1)})
+	var there: Array[Object] = HitOrder.nearest_first(found, Vector3.ZERO, Vector3(0.0, 2.0, 0.0))
+	found.reverse()
+	assert_eq(HitOrder.nearest_first(found, Vector3.ZERO, Vector3(0.0, 2.0, 0.0)), there, "the listing's order does not count")
+	var last: float = -INF
+	for obj: Object in there:
+		var off: float = HitOrder.off_line(obj, Vector3.ZERO, Vector3(0.0, 2.0, 0.0))
+		assert_true(off >= last, "nearest first")
+		last = off
+	assert_eq(there.size(), 4)
+
+
 func _swing_once(post_free: bool) -> Dictionary:
 	_tree = Engine.get_main_loop() as SceneTree
 	Game.new_game(1)

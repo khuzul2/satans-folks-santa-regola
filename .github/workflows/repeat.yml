@@ -8,7 +8,9 @@ on:
       suite: {description: "unit, integration, sim or all", required: true, default: sim}
       filter: {description: "part of a file's or a test's name", required: true}
       commit: {description: "another commit to test, its full 40-digit hash (default: the branch)", required: false, default: ""}
-      machines: {description: "one entry per machine; each runs the test three times", required: false, default: "[1, 2, 3, 4]"}
+      machines: {description: "one entry per machine; see times", required: false, default: "[1, 2, 3, 4]"}
+      times: {description: "how often each machine runs the test", required: false, default: "3"}
+      trace: {description: "wave fights: a line about the crowd every so many seconds (0 = none)", required: false, default: "0"}
 
 permissions:
   contents: read
@@ -21,11 +23,15 @@ env:
   GODOT_SHA512: 41645a908eb3181d6f2d1201ed7b6d6f095f6a23aaed8903d5d255277cc8d142814f3e6817f865b3cac142c39b8aff99280091d3bbdaa301517730b3ba0522b9
   SUITE: ${{ inputs.suite }}
   FILTER: ${{ inputs.filter }}
+  WAVE_TRACE: ${{ inputs.trace }}
+  TIMES: ${{ inputs.times }}
 
 jobs:
   go:
     runs-on: windows-latest
     timeout-minutes: 60
+    env:
+      MACHINE: ${{ matrix.go }}
     strategy:
       fail-fast: false
       matrix:
@@ -55,7 +61,13 @@ jobs:
       - run: python tools/gd.py --timeout 1500 import
       - run: |
           bad=0
-          for i in 1 2 3; do python tools/gd.py --timeout 900 test "$SUITE" --jobs 1 --filter "$FILTER" || bad=$((bad + 1)); done
-          echo "[REPEAT] $bad of 3 runs failed"
-          grep -hE "^\[WAVE\]|TEST\] fail|^    assert" captures/logs/test-*.log | cut -c1-200 || true
+          for i in $(seq "$TIMES"); do python tools/gd.py --timeout 2400 test "$SUITE" --jobs 1 --filter "$FILTER" || bad=$((bad + 1)); done
+          echo "[REPEAT] $bad of $TIMES runs failed"
+          grep -hE "^\[WAVE\]|TEST\] fail|^    assert" captures/logs/test-*.log | cut -c1-480 || true
           [ $bad = 0 ]
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: logs-go-${{ matrix.go }}
+          path: captures/logs/test-*.log
+          retention-days: 3
