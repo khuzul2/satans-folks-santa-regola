@@ -53,6 +53,8 @@ func _enter_tree() -> void:
 	if tuning == null:
 		tuning = load(RoomFlameTuning.PATH) as RoomFlameTuning
 	_curve = load(NightLights.CURVE_PATH) as NightLightsCurve
+	if not tuning.stubs.is_empty():
+		CandleStub.mesh()      # the model is loaded and cut here, not in the frame the inn first streams in
 	get_tree().node_added.connect(_on_node_added)
 	for n: Node in get_tree().root.find_children("*", "OmniLight3D", true, false):
 		_on_node_added(n)

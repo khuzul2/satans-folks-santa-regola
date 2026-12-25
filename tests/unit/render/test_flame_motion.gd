@@ -460,6 +460,32 @@ func test_every_room_flame_stands_on_a_candle() -> void:
 	flames.free()
 
 
+## The holder candle's wax glows only with its flame, and the candle goes with its place.
+func test_the_holder_candle_glows_only_when_lit() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var flames: RoomFlames = RoomFlames.new()
+	tree.root.add_child(flames)
+	var place: Node3D = (load("res://scenes/world/poi/poi_inn.tscn") as PackedScene).instantiate() as Node3D
+	tree.root.add_child(place)
+	var bed: OmniLight3D = place.find_child("RoomBed*", true, false) as OmniLight3D
+	flames._adopt(bed)
+	var stub: Node3D = place.find_child("CandleStub", false, false) as Node3D
+	var glow: MeshInstance3D = stub.find_child("StubWaxGlow", false, false) as MeshInstance3D
+	flames.update(12.0)
+	assert_false(glow.visible, "by day")
+	flames.update(23.0)
+	assert_true(glow.visible, "at night, with the flame")
+	bed.visible = false
+	flames.update(23.0)
+	assert_false(glow.visible, "snuffed")
+	tree.root.remove_child(place)
+	place.free()
+	assert_false(is_instance_valid(stub), "gone with its place")
+	flames.update(23.0)
+	tree.root.remove_child(flames)
+	flames.free()
+
+
 ## The stored wax is what the places would give now (run tools/world/bake_candle_wax.tscn after a rebuild).
 func test_the_stored_wax_matches_the_places() -> void:
 	var t: LivingFlameTuning = _tuning()
