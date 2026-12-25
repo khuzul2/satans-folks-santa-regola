@@ -1,6 +1,6 @@
 class_name HoldPlate
 extends PanelContainer
-## The plate with a line of text and a thin bar under it: the Cede hold bar's look, shared by the bandage hold and the Ire timer
+## The plate with a line of text and a thin bar under it: the Cede hold bar's look, once shared by the bandage hold, now the Ire timer
 ## (P2-C). Ink plate, red or bone edge, a 6 px bar. It only draws; whoever owns it sets the line and the ratio.
 
 const FONT_PER_HEIGHT: float = 0.0245

@@ -141,9 +141,9 @@ func _run_shots() -> void:
 					if melee:
 						_step(70)
 						_step(1, PlayerCommand.make(Vector2.ZERO, atk, atk))
-						_step(22, PlayerCommand.make(Vector2.ZERO, atk))
-						took = _until_phase(PlayerCombat.Phase.ACTIVE, 90, PlayerCommand.make(Vector2.ZERO, atk))
-						_step(3, PlayerCommand.make(Vector2.ZERO, atk))
+						_step(32, PlayerCommand.make(Vector2.ZERO, atk))     # charged to the full, then let go
+						took = _until_phase(PlayerCombat.Phase.ACTIVE, 90)
+						_step(3)
 			var img: Image = await _shoot("%s_%s" % [wid, _state])
 			img.resize(tile_w, tile_h, Image.INTERPOLATE_LANCZOS)
 			if took:
