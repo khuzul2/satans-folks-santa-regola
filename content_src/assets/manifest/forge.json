@@ -2389,6 +2389,19 @@
         "assets/forged/textures/tex_pine_bark/ao.png",
         "assets/forged/textures/tex_pine_needles/albedo.png"
       ]
+    },
+    {
+      "id": "bell_tower",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "The church's bell tower, a plain Romanesque campanile with an open bell storey under a shingled spire",
+      "script": "tools/forge/forge_bell_tower.py",
+      "recipe": "python tools/gd.py forge tools/forge/forge_bell_tower.py content_src/models/bell_tower.json; python tools/import/prop_materials.py; python tools/gd.py import",
+      "source_material": "built from formulas and seeded noise (content_src/models/bell_tower.json), no source mesh",
+      "files": [
+        "assets/forged/props/bell_tower.glb",
+        "assets/forged/props/bell_tower.json"
+      ]
     }
   ]
 }
