@@ -564,6 +564,7 @@ func _move() -> int:
 
 const OUTLINE_SECTORS: int = 12            # sides of a rock at which its foot is looked at
 const OUTLINE_LOW: float = 0.25            # its foot: the outermost corner per side in the lowest share of its height
+const LIFTED_FOOT_M: float = 0.3           # a foot that curves up (p.y > 0) is brought down to the ground too where the slope falls this much under it; on flat ground it stays as it is
 const DEEPEST_SHARE: float = 0.6           # no rock is let in deeper than this share of its height
 
 var _outlines: Dictionary = {}             # species name -> {foot: PackedVector3Array, height: float}
@@ -593,7 +594,8 @@ func rock_drop(species: String, at: Vector3, yaw: float, scale_value: float) -> 
 	var drop: float = 0.0
 	for corner: Vector3 in foot:
 		var p: Vector3 = turn * (corner * scale_value)
-		drop = maxf(drop, middle - field.height_at(at.x + p.x, at.z + p.z) + minf(p.y, 0.0))
+		var fall: float = middle - field.height_at(at.x + p.x, at.z + p.z)
+		drop = maxf(drop, fall + (p.y * clampf(fall / LIFTED_FOOT_M, 0.0, 1.0) if p.y > 0.0 else p.y))
 	return minf(drop, DEEPEST_SHARE * height * scale_value)
 
 
