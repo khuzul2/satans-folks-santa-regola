@@ -992,7 +992,7 @@ def road_features():
     # milestones every ~90 m on the east edge, a wayside cart, woodpile and fallen logs
     for z, off in [(458.0, 4.4), (372.0, -4.6), (288.0, 4.4), (216.0, -4.6), (150.0, 4.4)]:
         add_world("dr/milestone", z, off, 90.0 if off > 0 else 270.0)
-    add_world("dr/cart_broken", 396.0, -8.2, 285.0)
+    add_world("dr/cart_broken", 396.5, -9.0, 285.0)      # between the tall pines, no trunk in it
     add_world("dr/straw_heap", 392.0, -6.6, 10.0, 1.3)
     add_world("dr/firewood_stack_big", 322.0, 6.6, 270.0)
     add_world("dr/log_pile", 318.0, 9.0, 90.0)

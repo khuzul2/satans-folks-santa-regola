@@ -494,6 +494,8 @@
         "Bark_NormalTree": "mat_bark",
         "Bark_TwistedTree": "mat_bark",
         "Bark_DeadTree": "mat_bark_dead",
+        "Bark_Tall": "mat_bark_tall",
+        "Needles_Tall": "mat_needles_tall",
         "Leaves_Pine": "mat_pine",
         "Leaves": "mat_leaves",
         "Leaves_NormalTree": "mat_leaves_tree",

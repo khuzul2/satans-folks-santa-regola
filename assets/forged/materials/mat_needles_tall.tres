@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://shaders/needles.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_pine_needles/albedo.png" id="2_albedo"]
+
+[resource]
+resource_name = "mat_needles_tall"
+shader = ExtResource("1_shader")
+shader_parameter/albedo_tex = ExtResource("2_albedo")
+shader_parameter/tint = Color(0.5500, 0.6200, 0.5200, 1)

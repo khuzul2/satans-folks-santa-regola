@@ -148,6 +148,32 @@ func test_the_plants_are_read_off_the_main_thread() -> void:
 	assert_true(g._cover.size() > 100, "%d cells with plants" % g._cover.size())
 
 
+## A tall pine is a bare trunk with its own body: it is not read as a fir's wide crown. The low firs between them still are.
+func test_tall_pines_are_trunks_not_crowns() -> void:
+	var g: MicletGround = MicletGround.new()
+	g.read_cover()
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(VegetationField.DATA_PATH))
+	var names: Array = JsonUtil.get_array(data, "species")
+	var seen: Dictionary[bool, int] = {true: 0, false: 0}
+	var wrong: int = 0
+	for entry: Variant in JsonUtil.get_array(data, "cells"):
+		var cell: Dictionary = entry
+		var d: Array = JsonUtil.get_array(cell, "d")
+		for i: int in range(0, d.size() - MicletGround.FLOATS_PER_PLANT + 1, MicletGround.FLOATS_PER_PLANT):
+			var species_name: String = str(names[JsonUtil.to_int(d[i])])
+			if not species_name.begins_with("pine"):
+				continue
+			var tall: bool = species_name.begins_with("pine-tall")
+			var at: Vector2 = Vector2(JsonUtil.to_float(d[i + 1]), JsonUtil.to_float(d[i + 3]))
+			var held: bool = false
+			for c: Vector4 in g._cover.get(Vector2i(floori(at.x / MicletGround.CELL_M), floori(at.y / MicletGround.CELL_M)), PackedVector4Array()):
+				held = held or Vector2(c.x, c.y).distance_to(at) < 0.005
+			seen[tall] += 1
+			wrong += 1 if held == tall else 0
+	assert_true(seen[true] > 300 and seen[false] > 300, "tall pines and firs in the data %s" % seen)
+	assert_eq(wrong, 0, "firs hide a wolf, tall pines do not")
+
+
 func test_the_main_scene_has_it_and_nothing_comes_during_the_opening() -> void:
 	var at: Node3D = _space()
 	var main: GameMain = (load(MAIN) as PackedScene).instantiate() as GameMain

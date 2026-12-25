@@ -6,13 +6,15 @@
 script = ExtResource("1")
 leaf_hue = Vector3(0.03, 1, 0.14)
 day_colors = {
+"res://assets/forged/materials/mat_billboard_tall.tres": Color(0.6, 1.1, 0.74, 1),
 "res://assets/forged/materials/mat_billboard_tree.tres": Color(0.706, 1.374, 0.891, 1),
 "res://assets/forged/materials/mat_leaves.tres": Color(0.348, 0.707, 0.438, 1),
 "res://assets/forged/materials/mat_leaves_tree.tres": Color(0.318, 0.632, 0.518, 1),
 "res://assets/forged/materials/mat_moss.tres": Color(0.082, 0.266, 0.101, 1),
+"res://assets/forged/materials/mat_needles_tall.tres": Color(0.77, 1.12, 0.92, 1),
 "res://assets/forged/materials/mat_pine.tres": Color(0.169, 0.721, 0.591, 1)
 }
-matte_materials = PackedStringArray("res://assets/forged/materials/mat_billboard_tree.tres", "res://assets/forged/materials/mat_leaves.tres", "res://assets/forged/materials/mat_leaves_tree.tres", "res://assets/forged/materials/mat_pine.tres")
+matte_materials = PackedStringArray("res://assets/forged/materials/mat_billboard_tall.tres", "res://assets/forged/materials/mat_billboard_tree.tres", "res://assets/forged/materials/mat_leaves.tres", "res://assets/forged/materials/mat_leaves_tree.tres", "res://assets/forged/materials/mat_pine.tres")
 wet_fade = 0.0
 day_specular = 0.38
 dusk_from = 18.0
