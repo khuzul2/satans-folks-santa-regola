@@ -11,6 +11,10 @@ Recipe fields (all lengths and speeds in the skeleton's own units unless said ot
   vmin, tmin, tmax  loop search: slowest allowed speed, shortest and longest loop in seconds
   smooth          optional: keys each way over which the upper body is averaged (a glitch in the recording)
   smooth_toes     optional: the same for the toes (a toe that flicks faster than a crossfade can carry)
+
+Moves: `walk`, `run` and, where a body has them, `strafe_l`, `strafe_r` (to its own left, +X, and right, -X) and `walk_back`.
+The last three face +Z like the others and travel sideways or backwards; their `speed` is the clip's own, not an archetype's.
+They are made like a walk, with the travel along +Z (the body turned away from it), and bake() turns them at the end.
 """
 import numpy as np
 
@@ -22,6 +26,26 @@ DRIVEN = frozenset(CMU_MAP)                       # the bones a recording drives
 LEG = ("thigh", "calf", "foot", "ball")
 ARM = ("clavicle", "upperarm", "lowerarm", "hand")
 SWING = 0.195                      # most a pelvis may run ahead of or behind the travel speed, as a share of it
+# Way each move travels, as atan2(x, z) from the facing, in degrees; walk and run (not listed) travel straight ahead.
+TRAVEL = {"strafe_l": 90.0, "strafe_r": -90.0, "walk_back": 180.0}
+MOST_YAW = np.radians(30)          # most the pelvis is turned to square the chest to the facing
+
+
+def turn_pelvis(sk, local: np.ndarray, angle: float) -> np.ndarray:
+    """A copy of `local` with the pelvis, and all it carries, turned by `angle` (radians) round the world's up axis."""
+    root = sk.rest_local[0]
+    out = local.copy()
+    out[:, 1] = root.T @ quat.axis_rotation("Y", np.array(angle)) @ root @ local[:, 1]
+    return out
+
+
+def _square_chest(sk, local: np.ndarray, pelvis: np.ndarray, facing: float) -> float:
+    """The turn (radians, capped) that brings the chest's mean heading over the loop onto `facing`."""
+    chest = sk.index["spine_03"]
+    rot, _ = sk.fk(local, sk.to_root(pelvis))
+    ahead = (rot[:-1, chest] @ sk.rest_rot[chest].T @ np.array([0, 0, 1.0])).mean(0)
+    off = facing - np.arctan2(ahead[0], ahead[2])
+    return float(np.clip(np.arctan2(np.sin(off), np.cos(off)), -MOST_YAW, MOST_YAW))
 
 
 def _runs(mask: np.ndarray) -> list[tuple[int, int]]:
@@ -178,11 +202,12 @@ def _leg_ik(sk, hybrid, hips_y, rot, pos, ankles):
         hybrid[:, f] = np.swapaxes(gk, -1, -2) @ rot[:, f]
 
 
-def make_move(sk, libs, today: dict, recipe: dict, walk: bool) -> dict:
+def make_move(sk, libs, today: dict, recipe: dict, kind: str) -> dict:
     """The loop at 60 fps as recorded (local, pelvis), plus `rate`: the playback rate that gives `speed` in the world,
-    and each foot's contact mask."""
+    and each foot's contact mask. A move of TRAVEL still travels +Z here; `turn` is what bake() has to turn it by."""
+    angle = None if kind not in TRAVEL else float(np.radians(TRAVEL[kind]))
     local, pelvis = retarget(sk, libs, recipe["library"], recipe["take"])
-    local, p, natural, best = cut_loop(sk, local, pelvis, recipe["tmin"], recipe["tmax"], recipe["vmin"])
+    local, p, natural, best = cut_loop(sk, local, pelvis, recipe["tmin"], recipe["tmax"], recipe["vmin"], angle)
     period = len(local) - 1
     stride = recipe["stride"]
     speed = natural * stride                                    # skeleton units per second at rate 1 of the 60 fps loop
@@ -191,7 +216,13 @@ def make_move(sk, libs, today: dict, recipe: dict, walk: bool) -> dict:
     hybrid = local.copy()
     if recipe["pose"]:
         pose_local, _ = sk.pose_of(today[recipe["pose"]])
+        if angle is not None:          # the pose faces +Z; the body here faces away from the travel, or the blend would turn it into it
+            pose_local = turn_pelvis(sk, pose_local, -angle)
         hybrid = _blend_posture(sk, local, pose_local, recipe["mix"], recipe["arms"], recipe["gain"], recipe["again"])
+    yaw = 0.0
+    if angle is not None:              # before the legs are solved: the feet keep their recorded places
+        yaw = _square_chest(sk, hybrid, p, -angle)
+        hybrid = turn_pelvis(sk, hybrid, yaw)
     ankles, contacts = _plant(sk, pos, stride, speed)
     lowest = min(pos[:, sk.index["ball_" + x], 1].min() for x in "lr")
     drop = recipe["drop"] + lowest - sk.rest_pos[sk.index["ball_l"], 1]
@@ -206,7 +237,7 @@ def make_move(sk, libs, today: dict, recipe: dict, walk: bool) -> dict:
         return local_, hips
 
     # before the legs are solved, so that the planted feet keep their places
-    steadied_local, steadied = stand(_steady(p, _strides(sk, pos), speed, walk))
+    steadied_local, steadied = stand(_steady(p, _strides(sk, pos), speed, kind == "walk"))
     as_taken_local, as_taken = stand(p)    # only for where the loop starts: the take's own timing of the steps
     return {"local": steadied_local, "pelvis": steadied, "as_taken": (as_taken_local, as_taken), "rate": rate, "contacts": contacts,
-            "natural": natural * sk.scale, "start": int(best[1]), "error": float(best[0])}
+            "natural": natural * sk.scale, "start": int(best[1]), "error": float(best[0]), "turn": angle, "yaw": float(np.degrees(yaw))}

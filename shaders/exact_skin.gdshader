@@ -321,6 +321,9 @@ void fragment() {
 		float cap_spec_k = 1.0;
 		blood_cov = blood_apply(P, 0.5, max(blood_amount, 0.45), blood_dry, 1.0, 0.0, albedo, rough, cap_spec_k);
 		spec *= cap_spec_k;
+		// a raw stump takes the soft sheen of the blood on cloth: glossier, it glinted white, brighter than a lamp-lit wall
+		rough = max(rough, blood_soak_roughness_wet);
+		spec = min(spec, blood_soak_specular_wet);
 	} else if (blood_amount > 0.003) {
 		//[exact]
 		//[master] blood_cov = blood_apply_splats(P, blood_amount, blood_dry, wound_a, wound_b, wound_c, wound_d, wound_age,
