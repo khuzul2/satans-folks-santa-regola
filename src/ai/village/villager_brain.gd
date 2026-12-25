@@ -8,6 +8,7 @@ const ARRIVE_M: float = 0.2                 # a standing spot is reached
 const OFF_ROUTE_M: float = 2.5              # further from the way than this (after a flight, a shove): by the navigation mesh
 const CALM_AFTER_S: float = 40.0            # struck: the routine comes back this long after, with the player this far off
 const CALM_FAR_M: float = 18.0
+const HOLD_M: float = 0.9                   # this near the standing spot neighbours no longer push: the spots are apart enough
 
 var mood: RefCounted = null                 # M3-05: `tick(delta) -> bool`, true while a reaction owns the body; null = none
 var routine_paused: bool = false            # set by whoever takes the body; `resume_routine` gives it back
@@ -65,8 +66,10 @@ func tick(delta: float) -> void:
 	if state == S.DEAD:
 		return
 	if mood != null and mood.call(&"tick", delta) == true:
+		actor.holds_place = false
 		return
 	if provoked:
+		actor.holds_place = false
 		super.tick(delta)
 		_calm_s += delta
 		if _calm_s >= CALM_AFTER_S and _dist() > CALM_FAR_M and state != S.FLEE and state != S.DISABLED:
@@ -87,6 +90,8 @@ func _provoke() -> void:
 
 
 func _routine(delta: float) -> void:
+	var at: Vector3 = actor.global_position
+	actor.holds_place = not passing and (goal == Vector3.INF or Vector2(goal.x - at.x, goal.z - at.z).length() < HOLD_M)
 	if goal != Vector3.INF:
 		var to: Vector3 = goal - actor.global_position
 		to.y = 0.0

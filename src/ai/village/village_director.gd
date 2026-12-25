@@ -18,6 +18,8 @@ const NEVER_UNSEEN_M: float = 6.0
 const CATCH_UP_MAX: float = 1.4             # the walk clip's limit
 const CATCH_UP_PER_M: float = 0.25          # extra speed for every metre behind
 const CARROT_M: float = 0.7
+const CARROT_NEAR_DOOR_M: float = 0.25      # by an open leaf the way is followed closely: no cutting the corner through it
+const BY_DOOR_M: float = 2.4
 const AT_M: float = 0.35
 const DOOR_PAST_M: float = 1.5              # how far past the door plane one stands before it is shut
 const IN_M: float = 0.25
@@ -32,10 +34,10 @@ const MOURNERS: int = 9
 const SPEED_SPREAD: float = 0.06
 const VERTEX_M: float = 0.3                 # a route's point this near a place's `outside` is that point
 const SPOT_CLEAR_R: float = 0.36
-const SPOT_GAP_M: float = 0.8               # between two who stand at one place
+const SPOT_GAP_M: float = 0.9               # between two who stand at one place
 const SPOT_FLOOR_M: float = 0.4
-const SPOT_RINGS: Array[float] = [1.0, 0.65, 1.4, 1.8, 2.2]
-const SPOT_PER_RING: int = 8
+const SPOT_RINGS: Array[float] = [1.0, 0.65, 1.4, 1.8, 2.2, 2.6, 3.0, 0.0]
+const SPOT_PER_RING: int = 16
 const NEIGHBOUR_M: float = 4.5              # who stands this near at some hour should not wear the same body
 const NEIGHBOUR_STEP_H: float = 0.25
 const START_SPREAD_S: float = 4.0
@@ -581,6 +583,9 @@ func _spots(place: PlaceDef) -> PackedVector3Array:
 			var crowded: bool = false
 			for other: Vector3 in out:
 				crowded = crowded or _flat(other, at) < SPOT_GAP_M
+			for id: StringName in _spot_cache:           # ...nor on another place's spot (the inn's floor holds two places)
+				for other: Vector3 in _spot_cache[id]:
+					crowded = crowded or _flat(other, at) < SPOT_GAP_M
 			if not crowded:
 				out.append(at)
 	if out.is_empty():
@@ -782,7 +787,8 @@ func _route(p: Person, delta: float) -> void:
 	var flat: Vector2 = Vector2(a.global_position.x, a.global_position.z)
 	if p.walked_m < p.in_m - 0.01:
 		var carrot: Vector3 = ScheduleRules.point_along(p.way, p.walked_m)
-		while p.walked_m < due_m and flat.distance_to(Vector2(carrot.x, carrot.z)) < CARROT_M:
+		var lead: float = CARROT_NEAR_DOOR_M if _by_open_door(a) else CARROT_M
+		while p.walked_m < due_m and flat.distance_to(Vector2(carrot.x, carrot.z)) < lead:
 			p.walked_m = minf(p.walked_m + 0.25, due_m)
 			carrot = ScheduleRules.point_along(p.way, p.walked_m)
 		var behind: float = due_m - p.walked_m
@@ -790,7 +796,7 @@ func _route(p: Person, delta: float) -> void:
 		brain.passing = true
 		brain.goal_speed = p.speed * clampf(1.0 + behind * CATCH_UP_PER_M, 1.0, CATCH_UP_MAX)
 		brain.acts = []
-		if walking or flat.distance_to(Vector2(carrot.x, carrot.z)) >= CARROT_M:
+		if walking or flat.distance_to(Vector2(carrot.x, carrot.z)) >= lead:
 			if p.walked_m >= due_m and flat.distance_to(Vector2(carrot.x, carrot.z)) < AT_M:
 				brain.goal = Vector3.INF
 			_gate(p)
@@ -991,6 +997,14 @@ func _flat_dir(from: Vector3, to: Vector3) -> Vector3:
 
 func _flat(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+func _by_open_door(a: CombatActor) -> bool:
+	for id: StringName in _doors:
+		var door: Door = _doors[id]
+		if door.is_open() and _flat(a.global_position, door.global_position) < BY_DOOR_M:
+			return true
+	return false
 
 
 ## A shut door across the way (the inn's): open it, wait, go through, shut it behind. A locked house is nobody's way: the baked routes
