@@ -22,7 +22,7 @@ const SAVED: Dictionary = {
 	"input": ["mouse_sensitivity", "invert_y"],
 	"video": ["window_mode", "fov", "gamma", "contrast", "film_grain", "film_base", "film_strength", "film_size_px", "film_corners", "film_edges"],
 	"audio": ["master_volume", "music_volume", "sfx_volume"],
-	"access": ["subtitles", "head_bob", "reduced_gore", "gore_level"],
+	"access": ["subtitles", "head_bob", "gore_level"],
 }
 ## With a preset these follow from `film_grain`: they are the player's own choice only while Custom.
 const FILM_CUSTOM_ONLY: Array[String] = ["film_base", "film_strength", "film_size_px", "film_corners", "film_edges"]
@@ -45,12 +45,8 @@ var film_size_px: float = FILM_SIZE_MIN
 var film_corners: float = 1.0    # dark corners, share of Strong
 var film_edges: float = 1.0      # soft edges, share of Strong
 var film_base: int = FILM_STRONG # the preset Custom started from: it gives the faint glow, which has no slider
-# game-design.md 12: no spray, no pools, no gore sounds. Handed to DismemberGuard, which does the work, on every change.
-var reduced_gore: bool = false:
-	set(value):
-		reduced_gore = value
-		DismemberGuard.reduced_gore = value
-# How bloody, a DismemberGuard.Gore: 0 Normal, 1 High, 2 Extreme. Looks only; reduced gore goes before it.
+# How bloody, a DismemberGuard.Gore: 0 Normal, 1 High, 2 Extreme. Looks only. Handed to DismemberGuard on every change.
+# There is nothing below Normal: an older file's "reduced_gore" is not read and goes with the next save.
 var gore_level: int = 0:
 	set(value):
 		gore_level = clampi(value, 0, DismemberGuard.Gore.EXTREME)
@@ -104,7 +100,6 @@ func load_settings(path: String = PATH) -> bool:
 	subtitles = _b(cfg.get_value("access", "subtitles", subtitles), subtitles)
 	head_bob = clampi(JsonUtil.to_int(cfg.get_value("access", "head_bob", head_bob)), 0, 2)
 	if ExactCuts.enabled and takes_gore_from(path):     # the gore choices come with the exact cuts for now
-		reduced_gore = _b(cfg.get_value("access", "reduced_gore", false), false)
 		gore_level = roundi(clampf(_number(cfg, "gore_level", 0.0, "access"), 0.0, DismemberGuard.Gore.EXTREME))
 	_load_film(cfg)
 	if path == file_path:
