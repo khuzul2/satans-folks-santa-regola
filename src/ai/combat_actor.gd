@@ -1219,7 +1219,7 @@ func _exact_hit(info: HitInfo, result: HitResult) -> bool:
 	return body_cuts != null and body_cuts.on_hit(blow, info, result)
 
 
-## Trial "exact cuts": a club's blow that was taken to leave its own wound found no place for it: the usual blood.
+## Trial "exact cuts": a club's or a fork's blow that was taken to leave its own wound found no place for it: the usual blood.
 func blood_without_wound(info: HitInfo, result: HitResult) -> void:
 	_blood(info, result)
 
@@ -1302,7 +1302,8 @@ func _on_severed(segment: int) -> void:
 		if legs_lost >= 2:
 			die(last_info)
 			return
-		knock_down(last_info.direction if last_info != null else Vector3.ZERO)
+		if not (ExactCuts.enabled and health <= 0.0):    # the blow that cut it kills: it falls dead, not down first
+			knock_down(last_info.direction if last_info != null else Vector3.ZERO)
 	elif arm:
 		_arms_cut[right] = true
 		arms_lost = _arms_cut.size() if ExactCuts.enabled else arms_lost + 1

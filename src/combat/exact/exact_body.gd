@@ -53,6 +53,7 @@ class Job extends RefCounted:
 	var damage: float = 0.0
 	var task: int = -1
 	var ticks: int = 0
+	var bone_rung: bool = false          # the blow has sounded the bone already
 
 	func run() -> void:
 		result = MeshSlicer.slice_squaring(src, cut)
@@ -250,6 +251,8 @@ func _land(landing: Landing) -> void:
 			landing.info, landing.result)
 	_head_axis = PackedVector3Array()
 	if made == null:
+		if _actor is CombatActor:          # no place for the holes: the usual blood, as for a club
+			(_actor as CombatActor).blood_without_wound(landing.info, landing.result)
 		return
 	wounds.add(made)
 	last_wound = made
@@ -267,6 +270,17 @@ func _land_forks(all: bool) -> void:
 
 func pending() -> bool:
 	return _job != null or not _crushes.is_empty()
+
+
+## A cut that takes the head is on its way.
+func taking_head() -> bool:
+	return _job != null and _job.segment == DismemberRules.HEAD
+
+
+## The blow that takes the head has sounded the bone itself: the cut's gore leaves it out.
+func bone_heard() -> void:
+	if _job != null:
+		_job.bone_rung = true
 
 
 # --- the body as this ExactBody sees it: the nodes' own, or a planner's copy
@@ -851,7 +865,7 @@ func _fall_back(job: Job) -> void:
 	if job.torso:
 		_parted = false                                   # the gash stays
 	else:
-		_cutter.sever_at_joint(job.segment, job.bits, job.direction, job.damage)
+		_cutter.sever_at_joint(job.segment, job.bits, job.direction, job.damage, job.bone_rung)
 
 
 func _exit_tree() -> void:
@@ -1054,7 +1068,8 @@ func _gore(job: Job, piece: Node3D) -> void:
 	BloodFx.spray(att, local, out, tuning.spray_body_s)
 	get_tree().create_timer(tuning.spray_body_s + 1.0).timeout.connect(att.queue_free)
 	var world: Vector3 = _skeleton.global_transform * (_skeleton.get_bone_global_pose(bone) * local)
-	Audio.play_cue(&"hit_bone", world)
+	if not job.bone_rung:
+		Audio.play_cue(&"hit_bone", world)
 	Audio.play_cue(&"blood_splat", world)
 	BloodFx.pool(world, tuning.pool_body_radius_m)
 	var limb: SeveredLimb = piece as SeveredLimb

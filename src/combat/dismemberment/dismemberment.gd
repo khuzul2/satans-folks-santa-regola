@@ -185,7 +185,7 @@ func mark_exact(segment: int, info: HitInfo, killed: bool) -> int:
 
 
 ## The fallback of a failed exact cut: the booked segment comes off at its joint after all.
-func sever_at_joint(segment: int, bits: int, direction: Vector3, damage: float) -> void:
+func sever_at_joint(segment: int, bits: int, direction: Vector3, damage: float, bone_rung: bool = false) -> void:
 	var rng: RandomNumberGenerator = Rng.stream(tuning.rng_stream)
 	var pose: Array[Transform3D] = _bind_matrices()
 	exact_mask &= ~bits
@@ -195,7 +195,7 @@ func sever_at_joint(segment: int, bits: int, direction: Vector3, damage: float) 
 	if dir.length() < 0.001:
 		dir = (_segment_world_centre(segment) - _segment_world_centre(parent_seg)).normalized()
 	var limb: SeveredLimb = _spawn_limb(segment, bits, pose, dir, damage, rng)
-	_gore(segment, parent_seg, limb, pose)
+	_gore(segment, parent_seg, limb, pose, bone_rung)
 
 
 ## The segments that are hidden on the body mesh (cut at a joint).
@@ -389,12 +389,13 @@ func _limb_parent() -> Node:
 
 
 # ------------------------------------------------------------------------------------------------ gore
-func _gore(segment: int, parent_seg: int, limb: SeveredLimb, pose: Array[Transform3D]) -> void:
+func _gore(segment: int, parent_seg: int, limb: SeveredLimb, pose: Array[Transform3D], bone_rung: bool = false) -> void:
 	if DismemberGuard.reduced_gore:
 		return
 	var world_pos: Vector3 = _stump_world(segment, parent_seg, pose)
 	if not _mute_cues:
-		Audio.play_cue(&"hit_bone", world_pos)
+		if not bone_rung:
+			Audio.play_cue(&"hit_bone", world_pos)
 		Audio.play_cue(&"blood_splat", world_pos)
 	# the stump on the body: a bone attachment on the parent segment follows the (falling) body
 	var pb: int = _map.main_bind[parent_seg] if parent_seg >= 0 else -1

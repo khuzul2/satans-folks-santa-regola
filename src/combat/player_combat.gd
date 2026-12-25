@@ -1048,8 +1048,16 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 			if weight >= feel.heavy_layer_weight and fleshy:
 				bone_rang = bone_rang or (weapon.tags & Enums.TAG_BLUNT) != 0
 				_push_cue(&"hit_bone" if (weapon.tags & Enums.TAG_BLUNT) != 0 else &"hit_flesh_blunt", c.point)
-			if not bone_rang and recv is CombatActor and (recv as CombatActor).ended_by_head_blow and not (recv as CombatActor).is_beheaded():
-				_push_cue(&"hit_bone", c.point)               # the skull that ends a Revived is heard (a head cut off rings by itself)
+			# the skull that ends a Revived is heard: a head hidden at the joint rings by itself (Dismemberment), one cut exactly
+			# comes off some ticks later, so the blow rings it and the cut keeps quiet about bone: one crack, with the blow
+			var cutting: ExactBody = recv.get_node_or_null(ExactBody.NAME) as ExactBody if ExactCuts.enabled else null
+			var head_taken: bool = cutting != null and cutting.taking_head()
+			if not bone_rang and recv is CombatActor and (recv as CombatActor).ended_by_head_blow \
+					and (head_taken or not (recv as CombatActor).is_beheaded()):
+				_push_cue(&"hit_bone", c.point)
+				bone_rang = true
+			if bone_rang and head_taken:
+				cutting.bone_heard()
 			if not result.killed:
 				_react(recv, direction, heavy, result)
 	Audio.combat_ping()
