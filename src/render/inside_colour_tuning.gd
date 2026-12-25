@@ -28,7 +28,7 @@ const PATH: String = "res://content/light/inside_colours.tres"
 ## A fire colour this saturated after the outside grade is fire's own light and keeps the outside colour (ramp from, to) ...
 @export var day_fire_saturation: Vector2 = Vector2(0.50, 0.70)
 ## Its own fade-in over hue: on the fire colour's edge alone (hue 10 to 14) the takeover stepped more than the outdoor grade.
-@export var day_fire_hue_in: Vector2 = Vector2(12.0, 16.0)
+@export var day_fire_hue_in: Vector2 = Vector2(12.0, 18.0)
 @export var day_fire_hue_fade: Vector2 = Vector2(40.0, 55.0)  # ... unless it is this yellow
 
 @export_group("Night")

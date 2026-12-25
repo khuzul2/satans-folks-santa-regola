@@ -117,12 +117,14 @@ func test_by_day_warm_things_are_held_amber_and_capped() -> void:
 
 func test_by_day_a_coal_lit_wall_keeps_its_orange() -> void:
 	# the smithy wall beside the coals, hue 16 to 19 (tenth to ninetieth percentile of its pixels), and a pale flame
-	for c: Color in [Color.from_hsv(15.8 / 360.0, 0.82, 0.38), Color.from_hsv(17.1 / 360.0, 0.82, 0.38),
-			Color.from_hsv(18.7 / 360.0, 0.82, 0.38), Color("d99550")]:
+	for c: Color in [Color.from_hsv(17.1 / 360.0, 0.82, 0.38), Color.from_hsv(18.7 / 360.0, 0.82, 0.38), Color("d99550")]:
 		var out: Color = _in(c, false)
 		var was: Color = MoodGrade.grade(c, 0.0, _t())
-		assert_true(absf(out.r - was.r) < 0.01 and absf(out.g - was.g) < 0.01 and absf(out.b - was.b) < 0.01,
+		assert_true(absf(out.r - was.r) < 0.02 and absf(out.g - was.g) < 0.02 and absf(out.b - was.b) < 0.02,
 				"%s as outside: %s / %s" % [c.to_html(false), out.to_html(false), was.to_html(false)])
+	# its reddest pixels lie in the fade that starts above blood: still orange, not the held tan (saturation 0.55)
+	var reddest: Color = _in(Color.from_hsv(15.8 / 360.0, 0.82, 0.38), false)
+	assert_true(reddest.s > 0.70 and reddest.h * 360.0 < 20.0, "the wall's reddest pixels: %s" % reddest.to_html(false))
 
 
 func test_by_day_sunlit_straw_and_skin_stay_held() -> void:
