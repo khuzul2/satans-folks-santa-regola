@@ -258,7 +258,7 @@ class Tower:
                     u += run
             for mid in (-c, c):
                 rings = []
-                for rr, out in ((r - 0.012, half - 0.03), (r - 0.012, half + 0.035), (r + 0.155, half + 0.035), (r + 0.155, half - 0.04)):
+                for rr, out in ((r + 0.02, half - 0.03), (r - 0.012, half - 0.03), (r - 0.012, half + 0.035), (r + 0.155, half + 0.035), (r + 0.155, half - 0.04)):
                     rings.append([self.m.vert(self.at(side, a, out, b)) for a, b in _arc(mid, rr, spring)])
                 self.m.rings(rings, "stone", closed=False)
                 self.m.face([ring[0] for ring in rings], "stone")
@@ -329,7 +329,7 @@ class Tower:
                         (lo[0], foot - 0.02, z - tilt), (lo[1], foot - 0.02, z + tilt))]
                     self.m.face(v[:4] if hi[1] - hi[0] > 0.001 else v[:3], "slab")      # at a hip only a corner is left of it
                     self.m.face([v[4], v[5], v[1], v[0]], "slab")                # the cut foot, and the two flanks
-                    if row == 0:                                                 # over the eave its underside is seen from the ground
+                    if row == 0 or a < -8.0 or b > 8.0:                          # over the eave and past a hip its underside is seen from the ground
                         self.m.face([v[5], v[4], v[3], v[2]] if hi[1] - hi[0] > 0.001 else [v[5], v[4], v[3]], "slab")
                     self.m.face([v[4], v[0], v[3]], "slab")
                     self.m.face([v[1], v[5], v[2]], "slab")
