@@ -306,3 +306,25 @@ func test_who_sees_the_killing_knows_it_and_tells_the_watch() -> void:
 	var w: CombatActor = await _person(&"amb_15", seer.global_position + Vector3(1.5, 0.0, 0.0), seer.global_position, true)
 	await _sec(2.0)
 	assert_true(Game.npc(w.actor_id).knows.has(&"murder:amb_01"), "told: %s" % [Game.npc(w.actor_id).knows])
+
+
+func test_a_death_is_answered_only_by_who_saw_or_heard_it() -> void:
+	await _village(11.0)
+	var spot: Vector3 = Vector3(0.0, 0.0, 6.0)
+	var victim: CombatActor = await _person(&"amb_01", spot, spot + Vector3(0.0, 0.0, 9.0))
+	var near: CombatActor = await _person(&"amb_02", spot + Vector3(-5.0, 0.0, 0.0), spot + Vector3(-20.0, 0.0, 0.0))   # back turned, in the open
+	var shut: CombatActor = await _person(&"amb_03", spot + Vector3(0.0, 0.0, -13.0), spot + Vector3(0.0, 0.0, -30.0))   # behind a wall, 13 m
+	var wall: StaticBody3D = StaticBody3D.new()
+	wall.collision_layer = Layers.WORLD
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(8.0, 5.0, 0.3)
+	shape.shape = box
+	wall.add_child(shape)
+	arena.add_child(wall)
+	wall.global_position = spot + Vector3(0.0, 2.5, -6.0)
+	await frames(3)
+	victim.die(null)                                           # fire: nobody's hand
+	await frames(10)
+	assert_true((near.brain as VillagerBrain).provoked, "heard it, and runs")
+	assert_false((shut.brain as VillagerBrain).provoked, "neither saw nor heard")

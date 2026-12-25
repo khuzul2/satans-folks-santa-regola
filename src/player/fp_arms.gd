@@ -145,6 +145,14 @@ func show_hour(hour: float) -> void:
 	(mesh.get_surface_override_material(SURFACE) as ShaderMaterial).set_shader_parameter(&"albedo_tex", _albedos[step])
 
 
+## Blood on the hands and sleeves (PlayerBlood): `amount` 0..1 of the skin shader's cover, `dry` 0 fresh to 1 dried.
+func show_blood(amount: float, dry: float) -> void:
+	if mesh == null:
+		return
+	mesh.set_instance_shader_parameter(BloodFx.STAIN_UNIFORM_AMOUNT, amount)
+	mesh.set_instance_shader_parameter(BloodFx.STAIN_UNIFORM_DRY, dry)
+
+
 ## Puts the shoulders at feel.shoulder_mid (camera space, this node's parent space).
 func place() -> void:
 	var rot: Basis = Basis(Vector3.UP, PI)
