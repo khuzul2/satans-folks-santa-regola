@@ -10,6 +10,7 @@ lamps = Dictionary[String, int]({
 "porch_lamp": 4,
 "gantry_lamp": 4,
 "tower_lantern": 4,
+"dormer_lamp": 4,
 "belfry_lamp": 4,
 "LanternPole": 4,
 "GateLantern": 4,

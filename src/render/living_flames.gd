@@ -6,7 +6,8 @@ extends Node
 
 const CANDLE_SHADER: String = "res://shaders/candle_flame.gdshader"
 ## Window panes and forge coals move in their shader (glow.gdshader): held still with everything else for captures.
-const GLOW_MATERIALS: Array[String] = ["res://scenes/world/buildings/window_glow.tres", "res://scenes/world/buildings/forge_glow.tres"]
+const GLOW_MATERIALS: Array[String] = ["res://scenes/world/buildings/window_glow.tres", "res://scenes/world/buildings/forge_glow.tres",
+		"res://scenes/world/buildings/belfry_glow.tres"]
 const WICK_SINK_M: float = 0.008         # the card's foot starts a little under the wick's top
 
 class Lamp:

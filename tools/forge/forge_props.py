@@ -44,7 +44,7 @@ def build_washbasin(p: dict) -> tuple[fc.Builder, dict]:
     zr = h
     b.lathe("pewter", [(0.0, zr - 0.13), (r * 0.5, zr - 0.115), (r * 0.8, zr - 0.07), (r, zr - 0.012), (r * 1.04, zr),
                        (r * 0.96, zr), (r * 0.76, zr - 0.06), (r * 0.46, zr - 0.1), (0.0, zr - 0.11)], segments=10)
-    b.cylinder("stain", r * 0.86, r * 0.86, 0.004, (0, 0, zr - 0.04), segments=10)    # grey water, a thin disc
+    b.cylinder("water", r * 0.86, r * 0.86, 0.004, (0, 0, zr - 0.04), segments=10)    # grey water, a thin disc
     b.box("pewter", (0.05, 0.03, 0.12), (r + 0.02, 0, zr - 0.02), (0, 0.5, 0))         # lug for a towel
     return b, {}
 

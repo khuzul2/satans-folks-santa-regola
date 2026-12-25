@@ -26,7 +26,8 @@ const KEEP_META: StringName = &"keep"
 ## Kit lanterns: their meshes are merged into "Glow", which casts no shadow. A lamp hangs inside each of them, and with a
 ## shadow the lantern's own cage, cap and floor block its light. Posts, arms and walls keep casting.
 const NO_SHADOW_PREFIX: String = "no_shadow:"
-const LANTERN_PIECES: PackedStringArray = ["_lantern-wall_", "_lantern-candle_"]
+const LANTERN_PIECES: PackedStringArray = ["_lantern-wall_"]
+const LANTERN_META: StringName = &"lantern"      # ... and the pieces built by a tool say so themselves
 const CANDLE_PIECES: PackedStringArray = ["_candles-1_", "_candles-2_"]     # MOOD-17: their modelled flames give way to moving cards
 ## MOOD-7: every vertex of a house carries a mark in UV2 that shaders/inc/house_age.gdshaderinc reads (its first lines give the code).
 const UNAGED: PackedStringArray = ["poi_square", "poi_church"]
@@ -320,6 +321,8 @@ static func _is_static_flame(node: Node, root: Node, mat: Material) -> bool:
 
 
 static func _is_lantern(node: Node) -> bool:
+	if node.has_meta(LANTERN_META):
+		return true
 	for piece: String in LANTERN_PIECES:
 		if node.scene_file_path.contains(piece):
 			return true

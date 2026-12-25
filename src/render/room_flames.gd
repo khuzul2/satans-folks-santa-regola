@@ -17,14 +17,17 @@ const HEARTH_LAMP: String = "poi_inn/Hearth"
 const FIREPLACE_FILL: StringName = &"fireplace_fill"
 const CEILING_FILL: StringName = &"ceiling_fill"
 const FIREPLACE_LAYER: int = 1 << 9
-const ROOM_LAYER: int = 1 << 6        # the inn's rented room: its walls, floor and things. The hearth lamp leaves it out
 const CEILING_LAYER: int = 1 << 8
+const DOOR_LAYER: int = 1 << 7        # that room's door, seen from both sides: the corridor's lamps reach it, the hearth does not
+const ROOM_LAYER: int = 1 << 6        # the inn's rented room: its walls, floor and things. The hearth lamp leaves it
+                                      # out (VIS-24); by day the window's light falls on it alone (MOOD-12)
 
 class Flame:
 	var light: Light3D
 	var night_energy: float = 0.0
 	var is_main: bool = false
 	var base: float = 0.0
+	var day_energy: float = -1.0    # -1: by day the base
 	var written: float = -1.0
 	var seed_value: float = 0.0
 	var kind: FlameMotion.Kind = FlameMotion.Kind.CANDLE
@@ -62,6 +65,11 @@ static func key_of(light: Node) -> String:
 	if cut > 0 and lamp.substr(cut + 1).is_valid_int():
 		lamp = lamp.substr(0, cut)
 	return "%s/%s" % [place.scene_file_path.get_file().get_basename(), lamp]
+
+
+## The night's share in the room with one window: its lamps come up at dusk, before the village's (MOOD-12).
+static func window_night(hour: float, night: float, t: RoomFlameTuning) -> float:
+	return maxf(night, smoothstep(t.window_dusk_from, t.window_dusk_full, hour))
 
 
 ## The energy a lamp burns at `night` (0 day .. 1 night) when it was given `base`. Whether it counts for a rule does not change.
@@ -156,6 +164,7 @@ func _adopt(light: OmniLight3D) -> void:
 	flame.kind = FlameMotion.Kind.HEARTH if key == HEARTH_LAMP else FlameMotion.Kind.CANDLE
 	flame.home = light.position
 	light.set_meta(FlameMotion.HOME, flame.home)
+	flame.day_energy = tuning.day.get(key, -1.0)
 	if tuning.flame_cards.has(key):
 		flame.card = _make_card(light.owner as Node3D, tuning.flame_cards[key], fposmod(flame.seed_value * 0.137, 1.0))
 	_flames.append(flame)
@@ -196,12 +205,16 @@ func update(hour: float) -> void:
 		if not is_equal_approx(f.light.light_energy, f.written):
 			f.base = f.light.light_energy      # the scene or NightLights set it: that is the new base
 		var e: float = energy_at(f.base, f.night_energy, night, tuning)
+		var k: float = night
+		if f.day_energy >= 0.0:
+			k = window_night(hour, night, tuning)
+			e = lerpf(energy_at(f.base, f.day_energy, 1.0, tuning), energy_at(f.base, f.night_energy, 1.0, tuning), k)
 		var own: float = f.light.get_meta(FLICKER, 1.0)     # by day the lamp flickers as its own fire does
 		var s: FlameMotion.Sample = null
 		var slow: float = 1.0
 		# a lamp that is out, hidden or far from the eye rests: its night value is written, its flame is not asked
 		var resting: bool = e <= tuning.rule_energy or not f.light.is_visible_in_tree() \
-				or FlameMotion.unseen(f.light, _living.flame_far_m)
+				or (f.day_energy >= 0.0 and k <= 0.0) or FlameMotion.unseen(f.light, _living.flame_far_m)
 		if f.is_main:
 			if resting:
 				s = f.sample
@@ -211,17 +224,18 @@ func update(hour: float) -> void:
 			else:
 				s = FlameMotion.sample(_time_s, f.seed_value, f.kind, f.sample)
 			slow = 1.0 + clampf(s.energy - 1.0, -tuning.flicker_amount, tuning.flicker_amount)
-		var factor: float = lerpf(own, slow, night)
+		var factor: float = lerpf(own, slow, k)      # a room with a window takes to its own flame as its lamps come up
 		e = FlameMotion.lamp_energy(e, factor, tuning.rule_energy)
 		var lamp: OmniLight3D = f.light as OmniLight3D
-		lamp.light_color = FlameMotion.tint(f.color.lerp(f.night_color, night), factor)
+		var by_day: Color = tuning.day_color if f.day_energy >= 0.0 else f.color
+		lamp.light_color = FlameMotion.tint(by_day.lerp(f.night_color, k), factor)
 		f.light.light_energy = e
 		if s != null:
 			_move(f, s)
 		f.written = f.light.light_energy
 		_write_fills(f, night, own)
 		if f.card != null and is_instance_valid(f.card):
-			f.card.visible = night > 0.5 and f.light.is_visible_in_tree()
+			f.card.visible = k > 0.5 and f.light.is_visible_in_tree()
 			if s != null:
 				f.card.set_instance_shader_parameter(&"flame_lean", s.lean)
 				f.card.set_instance_shader_parameter(&"flame_stretch", s.height)

@@ -43,6 +43,7 @@ uniform vec3 emission_color : source_color = vec3(0.0);    // embers, lit wax: w
 uniform float emission_energy : hint_range(0.0, 16.0) = 1.0;
 uniform float normal_scale : hint_range(0.0, 2.0) = 1.0;
 uniform float ao_strength : hint_range(0.0, 1.0) = 1.0;
+uniform float ambient_share : hint_range(0.0, 1.0) = 1.0;  // a room with one window keeps this share of the sky's ambient light (MOOD-12)
 uniform vec3 uv_scale = vec3(1.0, 1.0, 1.0);
 uniform vec3 uv_offset = vec3(0.0);
 uniform float macro_variation : hint_range(0.0, 1.0) = 0.2; // slow brightness drift that hides tiling
@@ -1041,6 +1042,10 @@ void fragment() {
 	SPECULAR *= 1.0 - trunk_mist;
 	AO = mix(1.0, ao_v, ao_strength);
 	AO_LIGHT_AFFECT = 0.6;
+	if (ambient_share < 1.0) {      // less ambient only: the lamps' light keeps the same occlusion as before
+		AO_LIGHT_AFFECT = 0.6 * (1.0 - AO) / max(1.0 - AO * ambient_share, 0.0001);
+		AO *= ambient_share;
+	}
 
 	// hatch sample for light(): world/object anchored, faded with distance
 	v_hatch = vec4(0.0);

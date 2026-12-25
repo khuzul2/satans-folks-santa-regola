@@ -122,6 +122,33 @@
    "spacing": 1.8,
    "footprint": 0.8
   },
+  "pine-tall-1": {
+   "kind": "tree",
+   "scene": "res://scenes/props/nature/pine-tall-1.tscn",
+   "scale": [
+    0.76,
+    1.14
+   ],
+   "lean_deg": 3.5
+  },
+  "pine-tall-2": {
+   "kind": "tree",
+   "scene": "res://scenes/props/nature/pine-tall-2.tscn",
+   "scale": [
+    0.76,
+    1.14
+   ],
+   "lean_deg": 3.5
+  },
+  "pine-tall-3": {
+   "kind": "tree",
+   "scene": "res://scenes/props/nature/pine-tall-3.tscn",
+   "scale": [
+    0.76,
+    1.14
+   ],
+   "lean_deg": 3.5
+  },
   "dead-tree-5": {
    "kind": "tree",
    "scene": "res://scenes/props/nature/dead-tree-5.tscn",
@@ -1026,6 +1053,14 @@
     "fallen-log-1": 0.15,
     "mushroom-common": 0.1
    }
+  }
+ ],
+ "swap": [
+  {
+   "rect": [-64, 224, 128, 256],
+   "species": {"pine-3": "pine-tall-1", "pine-1": "pine-tall-2", "pine-5": "pine-tall-3", "pine-2": "pine-tall-1", "pine-4": "pine-tall-3"},
+   "keep": {"species": "pine-2", "one_in": 4, "scale": 0.62},
+   "vary_m": 30
   }
  ],
  "set_down": [["rock-medium-1", 28.74, -86.35, 1.9]],

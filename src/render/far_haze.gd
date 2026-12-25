@@ -11,6 +11,8 @@ const TREE_ATLAS: String = "res://assets/forged/textures/billboards/tree_atlas.p
 const BILLBOARD_SHADER: String = "res://shaders/far_billboard.gdshader"
 const BILLBOARD_MATERIAL: String = "res://assets/forged/materials/mat_billboard_tree.tres"
 const BILLBOARD_DEAD_MATERIAL: String = "res://assets/forged/materials/mat_billboard_dead.tres"
+## Tall bare pines (MOOD-10): the live cards, but the day's green leaves their trunks grey.
+const BILLBOARD_TALL_MATERIAL: String = "res://assets/forged/materials/mat_billboard_tall.tres"
 const MASTER_SHADER: String = "res://shaders/master_world.gdshader"
 const BACKDROP_MESHES: Array[String] = [
 	"res://scenes/world/chunks/backdrop_near.res",
@@ -45,7 +47,7 @@ static func tree_material(grows: bool) -> ShaderMaterial:
 
 
 ## What the slice's own trees wear as billboards (VegetationField): the plain billboard material's picture with the foot
-## mist. `path` is mat_billboard_tree or mat_billboard_dead.
+## mist. `path` is mat_billboard_tree, mat_billboard_tall or mat_billboard_dead.
 static func billboard_material(path: String = BILLBOARD_MATERIAL) -> ShaderMaterial:
 	if not _billboards.has(path):
 		var mat: ShaderMaterial = ShaderMaterial.new()
@@ -54,6 +56,7 @@ static func billboard_material(path: String = BILLBOARD_MATERIAL) -> ShaderMater
 		mat.set_shader_parameter(&"atlas", plain.albedo_texture)
 		mat.set_shader_parameter(&"alpha_cut", plain.alpha_scissor_threshold)
 		mat.set_shader_parameter(&"surface_roughness", plain.roughness)
+		mat.set_shader_parameter(&"bark_stays", 1.0 if path == BILLBOARD_TALL_MATERIAL else 0.0)
 		_billboards[path] = mat
 		_copy_billboard_colour(path)
 	var found: ShaderMaterial = _billboards[path]
@@ -134,6 +137,7 @@ func _ready() -> void:
 	_materials.append(tree_material(false))
 	_materials.append(stand_in_material())
 	billboard_material()
+	billboard_material(BILLBOARD_TALL_MATERIAL)
 	billboard_material(BILLBOARD_DEAD_MATERIAL)
 
 

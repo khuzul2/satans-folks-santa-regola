@@ -7,6 +7,11 @@ const PATH: String = "res://content/light/room_flames.tres"
 
 @export var main: Dictionary[String, float] = {}     # the room's one flame: its night energy, with a slow flicker
 @export var faint: Dictionary[String, float] = {}    # the others: a faint point. Never at or under `rule_energy`
+## MOOD-12: lamps that are a faint point by day too, in a room whose one window lights it (never at or under `rule_energy`).
+@export var day: Dictionary[String, float] = {}
+@export var window_dusk_from: float = 18.0    # the hours over which those rooms go over to their night lamps
+@export var window_dusk_full: float = 19.0
+@export var day_color: Color = Color(0.75, 0.77, 0.8)   # ... and grey: that faint an amber reads red, which only blood may
 ## At night the fireplace's shadowless fill burns this share of the hearth's own energy: without shadows it would be
 ## brighter than the fireplace is by day.
 @export var fireplace_night: float = 0.75

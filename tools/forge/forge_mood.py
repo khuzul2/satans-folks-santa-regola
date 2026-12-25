@@ -43,12 +43,15 @@ class Mesh:
     def __init__(self) -> None:
         self.v: list[tuple[float, float, float]] = []
         self.f: list[tuple[list[int], str, list | None]] = []
+        self.light: dict[int, Vector] = {}                              # face -> the normal all its corners take
 
     def vert(self, p) -> int:
         self.v.append((float(p[0]), float(p[1]), float(p[2])))
         return len(self.v) - 1
 
-    def face(self, ids: list[int], slot: str, uv: list | None = None) -> None:
+    def face(self, ids: list[int], slot: str, uv: list | None = None, light: Vector | None = None) -> None:
+        if light is not None:
+            self.light[len(self.f)] = light
         self.f.append((list(ids), slot, uv))
 
     def rings(self, rings: list[list[int]], slot: str, closed: bool = True, cap: bool = False, uvs: list | None = None) -> None:
@@ -141,6 +144,12 @@ class Mesh:
                 co = me.vertices[me.loops[li].vertex_index].co
                 uv.data[li].uv = puv[k] if puv else (co[a] / TILE[slot], co[b] / TILE[slot])
         me.set_sharp_from_angle(angle=math.radians(sharp_deg))
+        if self.light:
+            normals = [Vector(c.vector) for c in me.corner_normals]
+            for i, n in self.light.items():
+                for li in me.polygons[i].loop_indices:
+                    normals[li] = n
+            me.normals_split_custom_set(normals)
         obj = bpy.data.objects.new(name, me)
         bpy.context.scene.collection.objects.link(obj)
         return obj
@@ -155,7 +164,7 @@ def slot_material(slot: str) -> bpy.types.Material:
     b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
     b.inputs["Base Color"].default_value = (*[fc._srgb_to_linear(c) for c in fc._hex(SLOTS[slot])], 1.0)
     b.inputs["Roughness"].default_value = 0.95
-    m.use_backface_culling = slot not in ("hide", "thatch", "Leaves_Pine")
+    m.use_backface_culling = slot not in ("hide", "thatch", "Needles_Tall")
     return m
 
 
@@ -496,7 +505,8 @@ def build_hide_frame(p: dict) -> tuple[Mesh, dict]:
         back.append(rear)
         flat.append(uvs + uvs[:1])
     m.rings(front, "hide", uvs=flat)
-    m.rings([list(reversed(r)) for r in back], "hide", uvs=[list(reversed(f)) for f in flat])
+    hind = (0, 2, 4)                                                                # the side towards the poles needs fewer folds
+    m.rings([list(reversed(back[k])) for k in hind], "hide", uvs=[list(reversed(flat[k])) for k in hind])
     m.rings([back[0], front[0]], "hide", uvs=[flat[0], flat[0]])
     for i in range(n // 2):                                                          # close along the spine: point i faces its mirror
         j, i2, j2 = (n - i) % n, i + 1, n - i - 1
@@ -666,188 +676,141 @@ def build_open_grave(p: dict) -> tuple[Mesh, dict]:
 
 # ------------------------------------------------------------------------------------------- church tower, forest, cave
 
-def build_tower_cap(p: dict) -> tuple[Mesh, dict]:
-    """Corbels, worn battlements and a low lead roof for a square bell tower, `size` metres wide. Origin: middle of the tower at the top of the belfry walls."""
-    m = Mesh()
-    rng = random.Random(p["seed"])
-    h = p["size"] / 2 + 0.16
-    corbels, stones = round(p["size"] * 1.17), round(p["size"] * 0.67)
-    merlons = p["merlons"]                                                                      # per side, between the corner blocks
-    gap = (2 * h - 0.9) / (merlons + 1)
-    for side in range(4):
-        rot = Matrix.Rotation(math.pi / 2 * side, 3, "Z")
-        yaw = math.pi / 2 * side
-        for i in range(corbels):                                                                # corbels under the ledge
-            q = rot @ Vector((-h + 0.3 + i * (2 * h - 0.6) / (corbels - 1), -h - 0.08, 0.0))
-            m.block((0.26, 0.34, 0.30), q, "stone", rng, 0.015, 0.05, yaw, cuts=1)
-        for i in range(stones):                                                                 # ledge and parapet in uneven stones
-            x = -h - 0.2 + (i + 0.5) * (2 * h + 0.4) / stones
-            m.block(((2 * h + 0.4) / stones + 0.02, 0.52, 0.26), rot @ Vector((x, -h - 0.02, 0.26 + rng.uniform(-0.02, 0.02))), "stone", rng, 0.022, 0.045, yaw, cuts=1)
-            m.block(((2 * h + 0.1) / stones + 0.02, 0.40, 0.62), rot @ Vector((x * 0.97, -h - 0.03 + rng.uniform(-0.02, 0.02), 0.70)), "stone", rng, 0.026, 0.04, yaw, cuts=1)
-        for i in range(merlons):
-            x = -h + 0.45 + gap * (i + 1) + rng.uniform(-0.06, 0.06)
-            if [side, i] in p["fallen"]:                                                        # the stump of a merlon that fell
-                m.block((0.62, 0.38, 0.24), rot @ Vector((x + 0.08, -h - 0.03, 1.09)), "stone", rng, 0.07, 0.05, yaw)
-                continue
-            tall = rng.uniform(0.66, 0.86)
-            m.block((rng.uniform(0.84, 1.00), 0.42, tall), rot @ Vector((x, -h - 0.03, 1.00 + tall / 2)), "stone", rng, 0.034, 0.05, yaw, taper=0.95)
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            tall = rng.uniform(1.30, 1.46)
-            m.block((0.86, 0.86, tall), (sx * (h - 0.06), sy * (h - 0.06), 0.46 + tall / 2), "stone", rng, 0.036, 0.06, 0.0, taper=0.95)
-    a = [m.vert((sx * h, sy * h, 0.62)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-    top = m.vert((0, 0, 1.30))
-    for i in range(4):
-        m.face([a[i], a[(i + 1) % 4], top], "stone")
-    return m, {}
-
-
-def build_quoins(p: dict) -> tuple[Mesh, dict]:
-    """Corner stones of a tower, long and short in turn, some proud and some worn back. Origin: the corner at the ground; the walls run to -X and +Y
-    (Godot -X and -Z)."""
-    m = Mesh()
-    rng = random.Random(p["seed"])
-    z, i = -0.1, 0
-    while z < p["height"] - 0.05:
-        tall = min(rng.uniform(0.52, 0.92), p["height"] - z)
-        if p["height"] - z - tall < 0.4:
-            tall = p["height"] - z
-        long, short, proud = rng.uniform(0.86, 1.15), rng.uniform(0.50, 0.66), 0.27 + rng.uniform(-0.03, 0.04)
-        wide, deep = (long, short) if i % 2 == 0 else (short, long)
-        m.block((wide, deep, tall + 0.02), (proud - wide / 2, -proud + deep / 2, z + tall / 2), "stone", rng, 0.028, 0.045, rng.uniform(-0.02, 0.02), cuts=1)
-        z += tall
-        i += 1
-    return m, {}
-
-
-def build_buttress(p: dict) -> tuple[Mesh, dict]:
-    """Stepped buttress for a tower corner: stands with its back at the origin and leans out to -Y (Godot +Z)."""
-    m = Mesh()
-    rng = random.Random(p["seed"])
-    z = -0.2
-    for k, (deep, wide, h) in enumerate(((1.05, 1.0, p["height"] * 0.40), (0.78, 0.86, p["height"] * 0.34), (0.50, 0.74, p["height"] * 0.26))):
-        cuts = [0.0]                                                                            # uneven courses, now and then of two stones
-        while cuts[-1] < h - 0.45:
-            cuts.append(min(cuts[-1] + rng.uniform(0.34, 0.66), h))
-        cuts[-1] = h
-        for low, high in zip(cuts, cuts[1:]):
-            y, zz, tall = 0.15 - deep / 2, z + (low + high) / 2, high - low + 0.03
-            split = rng.uniform(0.36, 0.64) * wide if rng.random() < 0.45 else 0.0
-            for x0, x1 in (((-wide / 2, split - wide / 2), (split - wide / 2, wide / 2)) if split else ((-wide / 2, wide / 2),)):
-                grow = rng.uniform(-0.03, 0.03)
-                m.block((x1 - x0 + 0.02 + grow, deep + 0.3 + grow, tall), ((x0 + x1) / 2, y, zz), "stone", rng, 0.024, 0.03, 0.0, cuts=1)
-        z += h
-        i0 = len(m.v)                                                                           # sloping weathering stone on every step
-        for x in (-wide / 2 - 0.04, wide / 2 + 0.04):
-            for y, zz in ((-deep - 0.06, -0.06), (-deep - 0.06, 0.04), (0.12, 0.44), (0.12, -0.06)):
-                m.vert((x, y, z + zz))
-        for ids in ((0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)):
-            m.face([i0 + i for i in ids], "stone")
-    return m, {}
-
-
 def build_tall_pine(p: dict) -> tuple[Mesh, dict]:
-    """A straight bare trunk with dead stubs and a thin, ragged crown in the top third."""
+    """An old, starved pine: a bent bare trunk with dead snags and, in the top quarter to third, thin drooping boughs with sky between them.
+    `level` 0 to 2 builds the same boughs with fewer faces: Decimate would tear the alpha-cut cards."""
     m = Mesh()
     rng = random.Random(p["seed"])
-    h, r0 = p["height"], p["radius"]
-    lean = Vector((rng.uniform(-0.03, 0.03), rng.uniform(-0.03, 0.03), 0))
+    h, r0, level = p["height"], p["radius"], p.get("level", 0)
+    lean, turn, bend = p.get("lean", 0.02), rng.uniform(0, math.tau), p.get("bend", 0.2)
+    ph = [rng.uniform(0, math.tau) for _ in range(4)]
+
+    def sway(z: float) -> Vector:
+        return Vector((math.sin(z * 0.42 + ph[0]) + 0.45 * math.sin(z * 1.05 + ph[1]), math.sin(z * 0.37 + ph[2]) + 0.45 * math.sin(z * 0.93 + ph[3]), 0))
 
     def axis(z: float) -> Vector:
-        w = 0.10 * math.sin(z * 0.33 + p["seed"]) * min(z / 4, 1.0)
-        return Vector((lean.x * z + w, lean.y * z + w * 0.6, z))
+        k = max(z, 0.0)
+        return Vector((math.cos(turn) * lean * k, math.sin(turn) * lean * k, z)) + (sway(k) - sway(0.0)) * bend * min(k / 5.0, 1.0)
 
-    sides, rings, uvs = 9, [], []
-    zs = [-0.5, 0.0, 0.35, 1.0, 2.5, 4.5, 7.0, 9.5, 12.0, 14.5, h * 0.93, h]
-    zs = sorted({z for z in zs if z <= h})
-    for z in zs:
+    def girth(z: float) -> float:
         t = max(z, 0) / h
-        r = r0 * (1 - 0.80 * t) + r0 * 0.75 * math.exp(-max(z + 0.1, 0) / 0.33)
-        c = axis(z)
-        ring = []
-        for i in range(sides):
-            a = math.tau * i / sides
-            flare = 1.0 + 0.35 * max(0.0, math.cos(a * 3 + p["seed"])) * math.exp(-max(z, 0) / 0.4)
-            rr = r * flare * (1 + 0.07 * noise.noise(Vector((i * 3.1, z * 0.8, p["seed"]))))
-            ring.append(m.vert(c + Vector((math.cos(a) * rr, math.sin(a) * rr, 0))))
-        rings.append(ring)
-        uvs.append([(i / sides * 2, z / 1.6) for i in range(sides + 1)])
-    m.rings(rings, "Bark_NormalTree", uvs=uvs)
+        knot = 1.0 + 0.10 * noise.noise(Vector((z * 0.9, p["seed"], 0.0))) + 0.05 * noise.noise(Vector((z * 2.7, p["seed"], 9.0)))
+        return r0 * (1 - p.get("taper", 0.85) * t ** 1.15) * knot + r0 * 0.75 * math.exp(-max(z + 0.1, 0) / 0.33)
+
+    sides = (10, 7, 5)[level]
+    every = (1.15, 1.9, 3.2)[level]
+
+    def stem(at, radius, z0: float, z1: float, foot: bool, jagged: bool) -> None:
+        zs = ([-0.5, 0.0, 0.35, 0.9] if level < 2 else [-0.5, 0.6]) if foot else [z0]
+        n = max(2, round((z1 - zs[-1]) / every))
+        zs += [zs[-1] + (z1 - zs[-1]) * (i + 1) / n for i in range(n)]
+        rings, uvs = [], []
+        for k, z in enumerate(zs):
+            c, r, ring = at(z), radius(z), []
+            for i in range(sides):
+                a = math.tau * i / sides
+                flare = 1.0 + 0.35 * max(0.0, math.cos(a * 3 + p["seed"])) * math.exp(-max(z, 0) / 0.4) if foot else 1.0
+                rr = r * flare * (1 + 0.09 * noise.noise(Vector((math.cos(a) * 1.3, math.sin(a) * 1.3, z * 0.5 + p["seed"]))))
+                q = c + Vector((math.cos(a) * rr, math.sin(a) * rr, 0))
+                if jagged and k == len(zs) - 1:                                                 # snapped: long splinters on one side
+                    q.z += r0 * (2.6 * max(0.0, math.cos(a - turn)) ** 2 + 0.5 * (i % 2))
+                ring.append(m.vert(q))
+            rings.append(ring)
+            twist = 0.05 * z
+            uvs.append([(i / sides + twist + p["seed"] * 0.37, z / 3.0) for i in range(sides + 1)])
+        m.rings(rings, "Bark_Tall", uvs=uvs)
+        m.face(rings[-1], "Bark_Tall", [(0.1 + 0.02 * i, 0.1) for i in range(sides)])
+
+    broken = p.get("top") == "broken"
+    stem(axis, girth, 0.0, h * (0.90 if broken else 1.0), True, broken)
+    leaders = [(axis, girth, h * p["crown"], h * (0.93 if broken else 1.0), 1.0)]
+    if p.get("top") == "fork":                                                                  # a second leader, weaker, pulls away and up again
+        zf = h * p["fork"]
+        away = Vector((math.cos(turn + 2.0), math.sin(turn + 2.0), 0))
+        end = h * 0.95
+
+        def side_axis(z: float) -> Vector:
+            t = max(0.0, (z - zf) / (end - zf))
+            return axis(z) + away * (1.35 * (1 - (1 - t) ** 2.6))
+
+        def side_girth(z: float) -> float:
+            return girth(zf) * 0.66 * (1 - 0.80 * max(0.0, (z - zf) / (end - zf)))
+
+        stem(side_axis, side_girth, zf - 0.15, end, False, False)
+        leaders.append((side_axis, side_girth, h * (p["crown"] + 0.05), end, 0.75))
     crown = h * p["crown"]
-    for k in range(p["stubs"]):                                                                 # dead stubs and twigs below the crown
-        z = rng.uniform(h * 0.22, crown)
+    for k in range(p["stubs"]):                                                                 # dead snags, uneven, more of them toward the crown
+        z = h * 0.16 + (crown - h * 0.16) * rng.random() ** 0.7
         a = rng.uniform(0, math.tau)
-        ln = rng.uniform(0.25, 0.7) + 0.9 * (z / crown) ** 3 * rng.random()
-        c = axis(z)
-        r = r0 * (1 - 0.8 * z / h)
-        d = Vector((math.cos(a), math.sin(a), rng.uniform(-0.35, 0.25)))
-        m.pole(c + d * r * 0.5, c + d * (r + ln), 0.035, 0.010, "Bark_NormalTree", rng, 3, 2, 0.05)
-    n = p["branches"]
-    for k in range(n):                                                                          # crown: drooping sprays, bent once, wide gaps between
-        t = (k + rng.random()) / n
-        z = crown + (h - crown) * t
-        a = k * 2.399 + rng.uniform(-0.4, 0.4)
-        ln = p["spread"] * (1.0 - 0.72 * t) * rng.uniform(0.55, 1.1)
-        out, side = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
-        c = axis(z)
-        up = 0.30 * t - 0.10
-        mid = c + out * ln * 0.5 + Vector((0, 0, ln * up))
-        end = c + out * ln + Vector((0, 0, ln * (up - 0.42)))
-        roll = side * math.cos(0.5) + Vector((0, 0, math.sin(rng.uniform(-0.7, 0.7))))
-        w = ln * 0.46
-        rows = [(c, 0.02), (mid, 0.5), (end, 1.0)]
-        ids = [[m.vert(q - roll * w * 0.9), m.vert(q), m.vert(q + roll * w * 0.9)] for q, _ in rows]
-        for j in range(2):
-            v0, v1 = rows[j][1], rows[j + 1][1]
-            m.face([ids[j][0], ids[j][1], ids[j + 1][1], ids[j + 1][0]], "Leaves_Pine", [(0.1, v0), (0.5, v0), (0.5, v1), (0.1, v1)])
-            m.face([ids[j][1], ids[j][2], ids[j + 1][2], ids[j + 1][1]], "Leaves_Pine", [(0.5, v0), (0.9, v0), (0.9, v1), (0.5, v1)])
-        if k % 2 == 0:
-            m.pole(c, mid, 0.03, 0.012, "Bark_NormalTree", rng, 3, 1, 0.0)
+        ln = rng.choice((0.12, 0.2, 0.3, 0.45, 0.7, 1.1)) * rng.uniform(0.7, 1.3) * (0.7 + 0.5 * z / crown)
+        thick, down = 0.018 + 0.022 * rng.random(), rng.uniform(-0.55, 0.15)
+        seed = rng.random()
+        if level == 2 and ln < 0.3:
+            continue
+        c, r = axis(z), girth(z)
+        d = Vector((math.cos(a), math.sin(a), down))
+        m.pole(c + d * r * 0.6, c + d * (r + ln), thick, 0.007, "Bark_Tall", random.Random(seed), 3, 2 if level == 0 and ln > 0.4 else 1, 0.06 * ln)
+
+    strips = ((0.0, 0.25), (0.25, 0.5))
+    for at, radius, z0, z1, share in leaders:
+        n = round(p["branches"] * share)
+        for k in range(n):
+            t = min(0.985, max(0.0, (k + rng.uniform(-0.6, 0.6)) / n))
+            z = z0 + (z1 - z0) * t
+            a = k * 2.399 + rng.uniform(-0.8, 0.8)
+            profile = 0.62 + 0.75 * t if t < 0.4 else 0.92 * (1 - ((t - 0.4) / 0.6) ** 1.6) + 0.14
+            ln = max(0.35, p["spread"] * profile * rng.choice((0.42, 0.62, 0.8, 1.0, 1.18)) * rng.uniform(0.85, 1.1))
+            rise, droop, curl = rng.uniform(-0.05, 0.22) + 0.30 * t, rng.uniform(0.45, 0.95), rng.uniform(-0.22, 0.22)
+            dead, strip, tilt, flip = rng.random() < (0.30 if t < 0.2 else 0.08), strips[rng.random() < 0.5], rng.uniform(-0.35, 0.35), rng.random() < 0.5
+            width, hang = ln * rng.uniform(0.17, 0.23) + 0.07, ln * rng.uniform(0.18, 0.30) + 0.12
+            out, side = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
+            root = at(z)
+
+            def bough(s: float) -> Vector:
+                return root + out * ln * s * (1 - 0.12 * s) + side * curl * ln * s * s + Vector((0, 0, ln * (rise * s - droop * s * s)))
+
+            if dead:
+                strip = (0.75, 1.0)
+                if rng.random() < 0.5:
+                    ln *= 0.6                                                                   # broken off
+            parts = (3, 2, 1)[level]
+            if level == 2:                                                                      # one flat card has to stand for the bow
+                pts = [(root, 0.0), (bough(1.0) + Vector((0, 0, 0.10 * ln)), 1.0)]
+            else:
+                pts = [(bough(i / parts), i / parts) for i in range(parts + 1)]
+            wide = side * math.cos(tilt) + Vector((0, 0, math.sin(tilt)))
+            light = (out * 0.75 + Vector((0, 0, 0.85))).normalized()                            # lit as part of a loose crown, not as a flat plate
+            fold = Vector((0, 0, -0.35 * width))
+            rows = []
+            for q, _ in pts:
+                row = [q - wide * width + fold, q + wide * width + fold]
+                rows.append([m.vert(row[0]), m.vert(q), m.vert(row[1])] if level == 0 else [m.vert(row[0]), m.vert(row[1])])
+            us = [strip[0] + (strip[1] - strip[0]) * i / (len(rows[0]) - 1) for i in range(len(rows[0]))]
+            for j in range(parts):
+                v0, v1 = 1.0 - pts[j][1], 1.0 - pts[j + 1][1]                                   # image rows run down, the root is at the top
+                for i in range(len(us) - 1):
+                    m.face([rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]], "Needles_Tall",
+                           [(us[i], v0), (us[i + 1], v0), (us[i + 1], v1), (us[i], v1)], light)
+            if dead:
+                continue
+            low = [m.vert(q + Vector((0, 0, -hang)) + side * (0.10 * hang if flip else -0.10 * hang)) for q, _ in pts]
+            top = [m.vert(q) for q, _ in pts]
+            for j in range(parts):                                                              # the twigs that hang under it
+                v0, v1 = 1.0 - pts[j][1], 1.0 - pts[j + 1][1]
+                m.face([top[j], low[j], low[j + 1], top[j + 1]], "Needles_Tall", [(0.507, v0), (0.75, v0), (0.75, v1), (0.507, v1)], light)
     return m, {}
 
 
-def build_roots(p: dict) -> tuple[Mesh, dict]:
-    """A curtain of roots over a cave mouth. Origin: middle of the upper lip; roots hang down along -Z, thin toward the middle."""
-    m = Mesh()
-    rng = random.Random(p["seed"])
-    hw, drop = p["width"] / 2, p["drop"]
-    for k in range(p["count"]):
-        u = (k + rng.random()) / p["count"] * 2 - 1
-        x, y = u * hw, rng.uniform(-0.25, 0.30)
-        ln = drop * (0.28 + 0.72 * abs(u) ** 1.4) * rng.uniform(0.6, 1.12)
-        r = rng.uniform(0.02, 0.05) + 0.075 * (rng.random() ** 4)
-        pts = [Vector((x + rng.uniform(-0.35, 0.35), y + rng.uniform(0.35, 0.8), rng.uniform(0.2, 0.55))), Vector((x, y - 0.05, 0.12))]
-        steps = 4 if r < 0.06 else 6
-        for i in range(1, steps + 1):
-            z = -ln * i / steps
-            pts.append(Vector((x + 0.24 * fbm(z * 0.8 + k, p["seed"]), y + 0.18 * fbm(z * 0.8, k + 5.0), z)))
-        rings = []
-        sides = 4 if r < 0.06 else 6
-        for i, q in enumerate(pts):
-            rr = r * (1.25 - 1.1 * (i / (len(pts) - 1)) ** 1.3)
-            d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
-            e = Vector((0, 0, -1)).rotation_difference(d)
-            rings.append([m.vert(q + e @ Vector((math.cos(math.tau * j / sides) * rr, math.sin(math.tau * j / sides) * rr, 0))) for j in range(sides)])
-        m.rings(rings, "Bark_NormalTree", cap=True)
-        if r > 0.045 and ln > 0.8:                                                                # side rootlets
-            for _ in range(2):
-                q = pts[rng.randrange(2, len(pts) - 1)]
-                e = q + Vector((rng.uniform(-0.45, 0.45), rng.uniform(-0.2, 0.1), -rng.uniform(0.2, 0.6)))
-                m.pole(q, e, r * 0.45, 0.006, "Bark_NormalTree", rng, 3, 2, 0.06)
-    return m, {}
-
-
-SLOTS["Bark_NormalTree"] = "#3A342D"                 # the tree pipeline and the import remap know these two names
-SLOTS["Leaves_Pine"] = "#2B3328"
-TILE["Bark_NormalTree"] = 0.8
-TILE["Leaves_Pine"] = 1.0
+SLOTS["Bark_Tall"] = "#4A4138"                       # the tree pipeline and the import remap know these names
+SLOTS["Needles_Tall"] = "#3A4034"
+TILE["Bark_Tall"] = 1.0
+TILE["Needles_Tall"] = 1.0
 SLOTS["pit"] = "#050404"
 TILE["pit"] = 1.0
 BUILDERS = {"thatch": build_thatch, "thatch_collar": build_thatch_collar, "market_cross": build_market_cross, "hide_frame": build_hide_frame, "grave_cross": build_grave_cross,
-            "open_grave": build_open_grave, "grave_mound": build_grave_mound, "crypt_seal": build_crypt_seal, "tower_cap": build_tower_cap, "buttress": build_buttress, "quoins": build_quoins, "tall_pine": build_tall_pine, "roots": build_roots}
+            "open_grave": build_open_grave, "grave_mound": build_grave_mound, "crypt_seal": build_crypt_seal, "tall_pine": build_tall_pine}
 ORIGINS = {"thatch": "wall top + 0.596, middle of the house",
-           "thatch_collar": "middle of the chimney, on the slope", "tower_cap": "top of the belfry walls, middle of the tower",
-           "roots": "middle of the upper lip of the cave mouth"}
+           "thatch_collar": "middle of the chimney, on the slope"}
 
 
 def build(rec: dict) -> dict:

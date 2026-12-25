@@ -187,7 +187,10 @@ func test_fireplace_and_ceiling_fills() -> void:
 		assert_eq(_loose_vertices(rented.mesh), 0, "the room keeps only the vertices it draws")
 		assert_eq(rented.layers, RoomFlames.ROOM_LAYER)
 		assert_eq(hearth.light_cull_mask & RoomFlames.ROOM_LAYER, 0, "the hearth leaves the rented room out")
-		for stays: String in ["Chest", "Washbasin", "RoomDoor"]:
+		for leaf: Node in place.find_child("RoomDoor", true, false).find_children("*", "GeometryInstance3D", true, false):
+			assert_eq((leaf as GeometryInstance3D).layers, RoomFlames.DOOR_LAYER, "the room's door has a layer of its own")
+		assert_eq(hearth.light_cull_mask & RoomFlames.DOOR_LAYER, 0, "the hearth leaves it out")
+		for stays: String in ["Chest", "Washbasin"]:
 			var thing: Node = place.find_child(stays, true, false)
 			assert_not_null(thing, stays)
 			for g: Node in thing.find_children("*", "GeometryInstance3D", true, false):
