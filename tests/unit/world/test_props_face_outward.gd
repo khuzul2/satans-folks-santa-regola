@@ -127,11 +127,11 @@ func _faults(points: PackedVector3Array, normals: PackedVector3Array, index: Pac
 		if not middle.has(shell):
 			middle[shell] = a
 		var front: Vector3 = (c - a).cross(b - a)
-		volume[shell] = float(volume.get(shell, 0.0)) + (a - middle[shell]).dot(front) / 6.0
-		area[shell] = float(area.get(shell, 0.0)) + front.length() * 0.5
-		count[shell] = int(count.get(shell, 0)) + 1
+		volume[shell] = JsonUtil.to_float(volume.get(shell, 0.0)) + (a - middle[shell]).dot(front) / 6.0
+		area[shell] = JsonUtil.to_float(area.get(shell, 0.0)) + front.length() * 0.5
+		count[shell] = JsonUtil.to_int(count.get(shell, 0)) + 1
 		var lit: Vector3 = normals[index[faces[f]]] + normals[index[faces[f] + 1]] + normals[index[faces[f] + 2]]
-		against[shell] = int(against.get(shell, 0)) + (1 if lit.dot(front) <= 0.0 else 0)
+		against[shell] = JsonUtil.to_int(against.get(shell, 0)) + (1 if lit.dot(front) <= 0.0 else 0)
 	var out: PackedStringArray = PackedStringArray()
 	for shell: int in count:
 		var where: String = "shell of %d faces at %s" % [count[shell], str(middle[shell])]
