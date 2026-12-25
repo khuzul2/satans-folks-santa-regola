@@ -44,6 +44,7 @@ class Group:
 	var weight: float = 0.0
 	var distance: float = INF
 
+static var _warmed: Array[Material] = []      # held: a shader nobody holds is freed, and compiled again on its next use
 var tuning: LivingFlameTuning
 var _rules: RoomFlameTuning
 var _lamps: Array[Lamp] = []
@@ -411,9 +412,17 @@ static func prewarm(host: Node) -> void:
 	cam.current = true
 	for node: GeometryInstance3D in warm_nodes(load(LivingFlameTuning.PATH) as LivingFlameTuning):
 		port.add_child(node)
+		_keep(node)
 	for i: int in range(4):
 		await host.get_tree().process_frame
 	port.queue_free()
+
+
+static func _keep(node: GeometryInstance3D) -> void:
+	var particles: CPUParticles3D = node as CPUParticles3D
+	var material: Material = node.material_override if particles == null else particles.mesh.surface_get_material(0)
+	if material != null:
+		_warmed.append(material)
 
 
 ## One of each thing the flames draw, at the origin.

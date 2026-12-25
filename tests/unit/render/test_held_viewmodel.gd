@@ -69,6 +69,8 @@ func test_the_flames_are_warmed() -> void:
 		for material: Material in _materials(node):
 			var shaded: ShaderMaterial = material as ShaderMaterial
 			shaders.append("standard" if shaded == null else shaded.shader.resource_path.get_file())
+		LivingFlames._keep(node)
+		assert_true(LivingFlames._warmed.has(_materials(node)[0]), "held after loading, so it is not compiled again")
 		node.free()
 	for name_in: String in ["candle_flame.gdshader", "candle_wax_glow.gdshader", "held_flame_card.gdshader", "standard"]:
 		assert_true(shaders.has(name_in), "%s in %s" % [name_in, str(shaders)])
