@@ -228,13 +228,13 @@ func test_the_side_and_back_steps_are_chosen_by_the_way_it_moves() -> void:
 	var a: CombatActor = spawn(&"en_brigand", Vector3(0.0, 0.05, -8.0))
 	var fake: ArchetypeDef = a.archetype.duplicate() as ArchetypeDef
 	fake.clips = a.archetype.clips.duplicate()
-	fake.clips[&"strafe_l"] = &"Brigand_Block"
+	fake.clips[&"strafe_l"] = &"Brigand_Parry"
 	fake.gait_speeds = {&"strafe_l": 1.0}
 	a.archetype = fake
 	a.rotation.y = 0.0
 	a.velocity = Vector3(-1.2, 0.0, 0.0)                        # to its own left
 	a.play_locomotion()
-	assert_eq(a.animator.current, &"Brigand_Block", "the side step")
+	assert_eq(a.animator.current, &"Brigand_Parry", "the side step")
 	a.velocity = Vector3(1.2, 0.0, 0.0)
 	a.play_locomotion()
 	assert_eq(a.animator.current, a.clip_of(&"walk"), "no clip for the right step: the walk, as before")
@@ -252,3 +252,66 @@ func test_from_beyond_every_reach_each_blow_is_picked_and_not_only_the_longest()
 		assert_eq(seen.size(), a.archetype.attacks.size(), "%s picks among all its blows: %s" % [id, str(seen)])
 		for blow: StringName in seen:
 			assert_true(seen[blow] <= 110, "%s: no blow is over half of them: %s" % [id, str(seen)])
+
+
+func test_a_waiting_body_keeps_its_ring_while_nobody_joins_or_leaves() -> void:
+	await make_world(91)
+	var bodies: Array[CombatActor] = []
+	for i: int in range(6):
+		var a: CombatActor = spawn(&"en_brigand", Vector3(-5.0 + 2.0 * float(i), 0.05, -12.0))
+		a.staged = true
+		bodies.append(a)
+	var ring: FightRing = FightRing.of(player)
+	var was: Array[bool] = []
+	var changes: int = 0
+	for f: int in range(600):
+		for i: int in range(6):                      # they shift about their bearings; the first one crosses bearing 0
+			ring.seat(bodies[i], fposmod(0.05 + TAU * float(i) / 6.0 + 0.2 * sin(float(f) * 0.05 + float(i)), TAU))
+		for i: int in range(6):
+			var wide: bool = ring.wide_m(bodies[i]) > 0.0
+			if f == 0:
+				was.append(wide)
+			elif was[i] != wide:
+				was[i] = wide
+				changes += 1
+		await frames(1)
+	print("[AI] ring: %d wide of %d, %d changes in 10 s" % [was.count(true), ring.seated(), changes])
+	assert_eq(changes, 0, "nobody hops between the rings")
+	assert_eq(was.count(true), 2, "a third waits farther out")
+
+
+func test_a_body_whose_way_round_is_shut_waits_where_it_got_to() -> void:
+	await make_world(92)
+	for side: float in [1.0, -1.0]:                   # a wall out to each side of the player: no way round behind him
+		var wall: StaticBody3D = StaticBody3D.new()
+		var shape: CollisionShape3D = CollisionShape3D.new()
+		var box: BoxShape3D = BoxShape3D.new()
+		box.size = Vector3(8.0, 3.0, 0.3)
+		shape.shape = box
+		wall.add_child(shape)
+		wall.collision_layer = Layers.WORLD
+		root.add_child(wall)
+		wall.global_position = Vector3(side * 4.7, 1.5, -0.8)
+	var a: CombatActor = spawn(&"en_brigand", Vector3(0.0, 0.05, -2.6), true)
+	var stalker: FightManner = FightManner.new()
+	stalker.flank_deg = 145.0                          # its place is behind the player
+	a.manner = stalker
+	a.brain.manner = stalker
+	var arch: ArchetypeDef = a.archetype.duplicate() as ArchetypeDef
+	arch.guard_range_m = 6.0
+	a.archetype = arch
+	a.brain.arch = arch
+	var hurried: int = 0
+	var longest: int = 0
+	var guarded: bool = false
+	for f: int in range(60 * 10):
+		a.brain.cooldown_s = 10.0                      # it asks for no token: it only waits
+		await frames(1)
+		var hurry: bool = a.brain.state == Brain.S.CIRCLE and a.brain._hurrying
+		hurried = hurried + 1 if hurry else 0
+		longest = maxi(longest, hurried)
+		guarded = guarded or a.brain.state == Brain.S.BLOCK
+	print("[AI] shut in: longest burst %.2f s, guard raised %s, ends at %s" % [float(longest) / 60.0, guarded, a.global_position])
+	assert_true(longest > 30, "it tried (%d frames)" % longest)
+	assert_true(longest <= 60 * 4, "and gave up (%.2f s)" % (float(longest) / 60.0))
+	assert_true(guarded, "and raises its guard again")

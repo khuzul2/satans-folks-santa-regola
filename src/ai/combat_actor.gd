@@ -1001,7 +1001,7 @@ func _keep_standoff(delta: float) -> void:
 	var need: float = floor_m - d if d < floor_m - space.standoff_slack_m else 0.0
 	if skeleton != null and _swinging() and d < floor_m + STANDOFF_LIMB_REACH_M and p.camera != null:
 		var short: float = archetype.camera_clear_m - camera_gap_m(p.camera.global_position)
-		var back: float = minf(short / maxf(_gap_flat, MIN_GAP_FLAT), maxf(space.step_back_limit_m(), archetype.blow_keep_m) - d)      # never out of a sword's reach
+		var back: float = minf(short / maxf(_gap_flat, MIN_GAP_FLAT), maxf(space.step_back_limit_m(), archetype.blow_keep_m) - d)      # by the shortest blade's reach, or out to a long body's blow_keep_m (a knife still finds it there)
 		need = maxf(need, back)                        # stepping back clears a hand level with the camera, hardly one above it
 	if need <= 0.0:
 		_push_mps = 0.0
@@ -1167,8 +1167,8 @@ static func gait_for(off_deg: float, now: StringName) -> StringName:
 
 ## m/s of the logical step `gait` at playback rate 1; 0 when the body has no clip for it.
 func _gait_speed(gait: StringName) -> float:
-	if gait == &"" or not archetype.clips.has(gait):
-		return 0.0
+	if gait == &"" or not archetype.clips.has(gait) or (gait == &"advance" and _empty_handed()):
+		return 0.0                  # the step forward of a stance holds a weapon: with none in hand it walks
 	return archetype.gait_speeds.get(gait, archetype.gait_speeds.get(archetype.clips[gait], 0.0))
 
 
@@ -1185,9 +1185,14 @@ func is_fighting() -> bool:
 	return distance_to_target() <= archetype.guard_from_m
 
 
-## The logical clip of standing still: `guard` in a fight, else `idle`.
+## Nothing in hand (knocked out of it, or never held): the stance would close the hands round nothing.
+func _empty_handed() -> bool:
+	return disarmed or weapon_def == null
+
+
+## The logical clip of standing still: `guard` in a fight with a weapon in hand, else `idle`.
 func standing_clip() -> StringName:
-	return &"guard" if archetype.clips.has(&"guard") and is_fighting() else &"idle"
+	return &"guard" if archetype.clips.has(&"guard") and is_fighting() and not _empty_handed() else &"idle"
 
 
 ## Idle, walk or run by the speed the body actually has; a side or back step when it moves so against the way it faces.
@@ -1495,7 +1500,7 @@ func _reel_room_m() -> float:
 	return clampf(p.combat.weapon.reach + space.step_back_past_reach_m - distance_to_target(), 0.0, archetype.stagger_step_m)
 
 
-## The flat way of the blow that has just landed, or zero (a parry, a broken block budget: no blow of this moment).
+## The flat way of the blow that has just landed (a broken block budget comes with one), or zero when none has (a parry).
 func _fresh_blow_way() -> Vector3:
 	if last_info == null or last_hit_age_s > FRESH_BLOW_S:
 		return Vector3.ZERO

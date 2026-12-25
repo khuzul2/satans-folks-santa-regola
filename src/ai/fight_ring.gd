@@ -28,6 +28,7 @@ class Seat:
 	var place: float = 0.0            # the bearing it is to wait at
 	var placed: bool = false
 	var wide: bool = false
+	var stuck_until: float = 0.0      # until then its place stays where it got to: the way to another is shut
 	var pair: int = 0                 # 0 = alone
 	var phase: float = 0.0
 
@@ -91,6 +92,16 @@ func seat(a: CombatActor, at: float) -> float:
 	s.seen_s = _clock
 	var period: float = WEAVE_S + fposmod(s.phase * 1.7, WEAVE_SPREAD_S)
 	return s.place + sin(_clock * TAU / period + s.phase) * WEAVE_RAD
+
+
+## `a` cannot get to its place: the bearing `at` it has reached is its place for `for_s` seconds, and the others fill round it.
+func settle(a: CombatActor, at: float, for_s: float) -> void:
+	var s: Seat = _seats.get(a.get_instance_id())
+	if s == null:
+		return
+	s.place = at
+	s.stuck_until = _clock + for_s
+	_arrange()
 
 
 ## The middle of the widest arc round the player that no other fighting body stands in: where one that steps out should drift.
@@ -193,10 +204,10 @@ static func _places(fixed: Array[float], n: int) -> Array[float]:
 
 
 ## The way from `from` to `to`, longer when its short way passes before the player's eyes.
-func _way(from: float, to: float) -> float:
+func _way(from: float, to: float, eyes: float) -> float:
 	var turn: float = angle_difference(from, to)
-	var eye: float = angle_difference(from, front())
-	var crosses: bool = absf(eye) > FRONT_RAD and absf(angle_difference(to, front())) > FRONT_RAD \
+	var eye: float = angle_difference(from, eyes)
+	var crosses: bool = absf(eye) > FRONT_RAD and absf(angle_difference(to, eyes)) > FRONT_RAD \
 			and signf(eye) == signf(turn) and absf(eye) < absf(turn)
 	return absf(turn) + (FRONT_COST_RAD if crosses else 0.0)
 
@@ -208,9 +219,13 @@ func _arrange() -> void:
 	var units: Array[Array] = []           # [bearing, seats]
 	var by_pair: Dictionary[int, int] = {}
 	var waiting: Dictionary = {}
+	var shut_in: Array[float] = []         # places of those that cannot get on: they stand there like fighting bodies
 	for id: int in _seats:
 		var s: Seat = _seats[id]
 		waiting[id] = true
+		if s.stuck_until > _clock:
+			shut_in.append(fposmod(s.place, TAU))
+			continue
 		if s.pair != 0 and by_pair.has(s.pair):
 			var mates: Array = units[by_pair[s.pair]][1]
 			mates.append(s)
@@ -219,10 +234,12 @@ func _arrange() -> void:
 			by_pair[s.pair] = units.size()
 		units.append([fposmod(s.at, TAU), [s]])
 	if units.is_empty():
+		_deal_wide()
 		return
 	units.sort_custom(func(l: Array, r: Array) -> bool: return l[0] < r[0])
 	var n: int = units.size()
 	var fixed: Array[float] = _around(waiting)
+	fixed.append_array(shut_in)
 	fixed.sort()
 	var places: Array[float] = []
 	if fixed.is_empty():                   # everybody waits: spread evenly round from where they stand
@@ -237,11 +254,12 @@ func _arrange() -> void:
 		places = _places(fixed, n)
 	var turn: int = 0
 	var shortest: float = INF
+	var eyes: float = front()
 	for r: int in range(n):
 		var cost: float = 0.0
 		for i: int in range(n):
 			var from: float = units[i][0]
-			var way: float = _way(from, places[(i + r) % n])
+			var way: float = _way(from, places[(i + r) % n], eyes)
 			cost += way * way
 		if cost < shortest:
 			shortest = cost
@@ -263,14 +281,58 @@ func _arrange() -> void:
 			held.append(s.place)
 			all_placed = all_placed and s.placed
 			swaps = swaps or (s.placed and absf(angle_difference(s.place, place)) > SWAP_RAD)
-			s.wide = n >= WIDE_FROM and i % 3 == 2
 	held.append_array(fixed)
 	offered.append_array(fixed)
 	if all_placed and swaps and _largest_gap(offered) > _largest_gap(held) - SWAP_GAIN_RAD:
+		_deal_wide()
 		return
 	for i: int in range(seats.size()):
 		seats[i].place = targets[i]
 		seats[i].placed = true
+	_deal_wide()
+
+
+## About a third of the places lie on the wider ring. A body keeps its ring: only when the number of waiting bodies asks for one
+## more or one fewer out there does one change, the one that leaves the wide ones best spread round. Pair mates share a ring.
+func _deal_wide() -> void:
+	var units: Array[Array] = []           # [bearing, seats]
+	var by_pair: Dictionary[int, int] = {}
+	for id: int in _seats:
+		var s: Seat = _seats[id]
+		if s.pair != 0 and by_pair.has(s.pair):
+			var mates: Array = units[by_pair[s.pair]][1]
+			mates.append(s)
+			continue
+		if s.pair != 0:
+			by_pair[s.pair] = units.size()
+		units.append([fposmod(s.place, TAU), [s]])
+	units.sort_custom(func(l: Array, r: Array) -> bool: return l[0] < r[0])
+	var n: int = units.size()
+	var wide: Array[bool] = []
+	for unit: Array in units:
+		var mates: Array = unit[1]
+		wide.append(mates.any(func(s: Seat) -> bool: return s.wide))
+	@warning_ignore("integer_division")
+	var want: int = n / 3 if n >= WIDE_FROM else 0
+	while wide.count(true) != want:
+		var add: bool = wide.count(true) < want
+		var pick: int = -1
+		var best: int = -1
+		for i: int in range(n):
+			if wide[i] == add:
+				continue
+			var near: int = n                  # places round to the nearest other wide one
+			for j: int in range(n):
+				if j != i and wide[j]:
+					near = mini(near, mini(absi(i - j), n - absi(i - j)))
+			var score: int = near if add else n - near
+			if score > best:
+				best = score
+				pick = i
+		wide[pick] = add
+	for i: int in range(n):
+		for s: Seat in units[i][1]:
+			s.wide = wide[i]
 
 
 ## The manner of a body that joins the fight (null: its archetype has none). A new fight, with nobody of the last one left, starts anew.

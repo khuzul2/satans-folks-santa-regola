@@ -106,4 +106,4 @@ pale_offset = Vector3(0, 0, 0)
 pale_radius_m = 0.22
 pale_body_dim = 0.55
 stagger_step_m = 0.15
-blow_keep_m = 1.56
+blow_keep_m = 1.51

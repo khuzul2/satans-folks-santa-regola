@@ -23,6 +23,9 @@ const ATTACK_STATES: Array[int] = [S.WINDUP, S.ACTIVE]
 const MIN_RING_M: float = 1.6
 const HURRY_FROM_RAD: float = 0.7             # a waiting body this far from its place moves to it in a burst...
 const HURRY_MULT: float = 1.6                 # ...this much faster than it circles
+const HURRY_STALL_S: float = 1.5              # a burst that gets no nearer for this long has its way shut...
+const HURRY_GAIN_RAD: float = 0.1             # ...nearer meaning by this much...
+const HURRY_RETRY_S: float = 5.0              # ...and it waits where it got to this long before it tries again
 const CROSS_FRONT_RAD: float = 0.8            # and, passing before the player's eyes on the way, goes this much...
 const CROSS_WIDE_M: float = 1.2               # ...farther out
 const FEINT_AT: float = 0.75                 # a feint is broken off this far into the raise, before its top
@@ -64,6 +67,10 @@ var _ring: FightRing
 var _side: float = 1.0                 # which way round it prefers
 var _rushing: bool = false
 var _hurrying: bool = false            # it is on its way round to a place far from where it is
+var _hurry_best: float = INF           # the nearest this burst has come to its place (rad)
+var _hurry_stall_s: float = 0.0
+var _stuck_left_s: float = 0.0         # while this runs it waits at _stuck_at
+var _stuck_at: float = 0.0
 var _feint_next: bool = false          # this windup is a feint
 var _feinted: bool = false             # the last one was: the next is meant
 var _step_left_m: float = 0.0          # how much of step_in_m this blow may still cover (0: it does not step)
@@ -145,6 +152,7 @@ func tick(delta: float) -> void:
 	state_time += delta
 	cooldown_s -= delta
 	_block_cool_s -= delta
+	_stuck_left_s -= delta
 	block_budget = minf(block_budget + arch.block_budget_regen_per_s * delta, arch.block_budget)
 	if state == S.DEAD:
 		return
@@ -189,6 +197,9 @@ func _enter(next: S) -> void:
 	state = next
 	state_time = 0.0
 	history.append(int(next))
+	if next != S.CIRCLE:
+		_hurry_best = INF
+		_hurry_stall_s = 0.0
 	if history.size() > 64:
 		history.remove_at(0)
 	match next:
@@ -351,7 +362,7 @@ func _begin_windup() -> void:
 		if not _feint_next and _bold(manner.delay_chance):
 			_hold_longer(_rng.randf() * manner.delay_max_s)
 	_feinted = false
-	_step_left_m = 0.0 if _rushing or _feint_next or attack.lunge_speed > 0.0 or not _steps_in() else arch.step_in_m
+	_step_left_m = 0.0 if _feint_next else _blow_step()
 	_keep_blow_gap()
 	struck = false
 	actor.attacks_started += 1
@@ -361,6 +372,11 @@ func _begin_windup() -> void:
 		Audio.play_cue(attack.start_cue, actor.global_position + Vector3.UP)
 	elif arch.cue_attack != &"":
 		Audio.play_cue(arch.cue_attack, actor.global_position + Vector3.UP)
+
+
+## How far this blow may step in (0: it does not step).
+func _blow_step() -> float:
+	return 0.0 if _rushing or attack.lunge_speed > 0.0 or not _steps_in() else arch.step_in_m
 
 
 ## The windup at the difficulty's pace, never made shorter than the shortest readable telegraph (art-direction.md 5.6).
@@ -532,7 +548,24 @@ func _circle_move(delta: float, t: Node3D) -> void:
 	radius += _ring.sway(actor) * (manner.sway_m if manner != null else FightManner.DEFAULT_SWAY_M)
 	var speed: float = arch.circle_speed * (manner.ring_speed_mult if manner != null else 1.0)
 	var now: float = atan2(rel.x, rel.z)
-	_hurrying = absf(angle_difference(now, bearing)) > HURRY_FROM_RAD
+	if _stuck_left_s > 0.0 and manner != null and manner.flank_deg > 0.0:
+		bearing = _stuck_at
+	var off: float = absf(angle_difference(now, bearing))
+	_hurrying = _stuck_left_s <= 0.0 and off > HURRY_FROM_RAD
+	if not _hurrying:
+		_hurry_best = INF
+		_hurry_stall_s = 0.0
+	elif off < _hurry_best - HURRY_GAIN_RAD:
+		_hurry_best = off
+		_hurry_stall_s = 0.0
+	else:
+		_hurry_stall_s += delta
+		if _hurry_stall_s >= HURRY_STALL_S:       # a wall or a crowd is in the way: it takes what it can reach
+			_stuck_left_s = HURRY_RETRY_S
+			_stuck_at = now
+			_ring.settle(actor, now, HURRY_RETRY_S)
+			bearing = now
+			_hurrying = false
 	if _hurrying:
 		speed = actor.step_speed(&"strafe_l", speed * HURRY_MULT)
 		if absf(angle_difference(now, _ring.front())) < CROSS_FRONT_RAD:

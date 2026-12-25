@@ -87,11 +87,11 @@ func test_a_fighting_body_walks_forward_in_its_advance_clip() -> void:
 	var a: CombatActor = spawn(&"en_brigand", Vector3(0.0, 0.05, -4.0), true)
 	await frames(60)
 	_still(a)
-	_with_clips(a, {&"advance": &"Brigand_Block"})
+	_with_clips(a, {&"advance": &"Brigand_Parry"})
 	a.archetype.gait_speeds = {&"advance": 1.2}
 	a.velocity = a.forward() * 1.5
 	a.play_locomotion()
-	assert_eq(a.animator.current, &"Brigand_Block", "the advance, not the walk")
+	assert_eq(a.animator.current, &"Brigand_Parry", "the advance, not the walk")
 	assert_true(absf(a.animator.speed - 1.25) < 0.01, "at the pace of the feet (%.2f)" % a.animator.speed)
 	a.velocity = a.forward() * 3.4
 	a.play_locomotion()
@@ -103,8 +103,8 @@ func test_a_blow_throws_it_to_the_side_it_pushes_and_drives_it_back() -> void:
 	var a: CombatActor = spawn(&"en_brigand", Vector3(0.0, 0.05, -4.0), true)
 	await frames(90)
 	_still(a)
-	_with_clips(a, {&"stagger_l": &"Brigand_Block", &"stagger_r": &"Brigand_Backhand"})
-	player.combat.equip_slot(1)                       # the sword: it is not driven further than that weapon reaches
+	_with_clips(a, {&"stagger_l": &"Brigand_Parry", &"stagger_r": &"Brigand_Backhand"})
+	player.combat.equip_slot(1)                       # the pitchfork: it is not driven further than that weapon reaches
 	for side: float in [1.0, -1.0]:
 		await frames(60)
 		a.global_position = Vector3(0.0, 0.05, -1.1)
@@ -115,7 +115,7 @@ func test_a_blow_throws_it_to_the_side_it_pushes_and_drives_it_back() -> void:
 		a.last_hit_age_s = 0.0
 		var from: Vector3 = a.global_position
 		a.apply_stagger(0.6, side > 0.0)
-		assert_eq(a.animator.current, &"Brigand_Backhand" if side > 0.0 else &"Brigand_Block", "thrown to its own %s" % ("right" if side > 0.0 else "left"))
+		assert_eq(a.animator.current, &"Brigand_Backhand" if side > 0.0 else &"Brigand_Parry", "thrown to its own %s" % ("right" if side > 0.0 else "left"))
 		var rate: float = clampf(a.animator.length_of(a.animator.current) / 0.6, 0.8, 1.5)
 		assert_true(absf(a.animator.speed - rate) < 0.01, "stretched over the stagger (%.2f)" % a.animator.speed)
 		await frames(24)
@@ -179,3 +179,75 @@ func test_the_windup_starts_from_beyond_the_engage_range() -> void:
 	assert_true(a.distance_to_target() < from - 0.2, "having stepped in to %.2f m" % a.distance_to_target())
 	await frames(2)
 	assert_eq(a.attacks_landed, 1, "and the blow lands")
+
+
+func test_a_stagger_never_takes_it_out_of_a_knifes_reach() -> void:
+	await make_world(57)
+	var a: CombatActor = spawn(&"en_villager", Vector3(0.0, 0.05, -4.0), true)
+	await frames(60)
+	_still(a)
+	player.combat.equip_slot(0)
+	await frames(30)
+	var reach: float = player.combat.weapon.reach
+	assert_true(reach < 1.0, "the knife (%.2f m)" % reach)
+	var most: float = reach + a.space.step_back_past_reach_m
+	a.global_position = Vector3(0.0, 0.05, -(most - 0.2))
+	a.velocity = Vector3.ZERO
+	for i: int in range(3):
+		await frames(2)
+		var info: HitInfo = hit_info(1.0, 0.0, Enums.BodyPart.TORSO)
+		info.direction = Vector3.FORWARD
+		a.last_info = info
+		a.last_hit_age_s = 0.0
+		a.apply_stagger(0.4)
+		await frames(40)
+		assert_true(a.distance_to_target() <= most + 0.02, "after blow %d at %.2f m, knife and step %.2f" % [i + 1, a.distance_to_target(), most])
+
+
+func test_a_reel_stops_at_a_ledge() -> void:
+	await make_world(58)
+	var block: StaticBody3D = StaticBody3D.new()
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(2.0, 2.0, 2.0)
+	shape.shape = box
+	block.add_child(shape)
+	block.collision_layer = Layers.WORLD
+	root.add_child(block)
+	block.global_position = Vector3(6.0, 1.0, 0.0)
+	var a: CombatActor = spawn(&"en_brigand", Vector3(6.0, 2.05, -0.5), false)
+	_still(a)
+	await frames(20)
+	assert_true(a.is_on_floor() and a.global_position.y > 1.9, "it stands on the block")
+	a.apply_stagger(0.6)
+	a._reel_m = 1.5                                 # a step that would carry it well over the edge at z = -1
+	a._reel_dir = Vector3.FORWARD
+	a._reel_t = 0.0
+	await frames(40)
+	assert_true(a.global_position.y > 1.9 and a.global_position.z > -1.0, "it stays on the block (%s)" % a.global_position)
+
+
+func test_with_nothing_in_hand_it_drops_the_stance() -> void:
+	await make_world(59)
+	var a: CombatActor = spawn(&"en_brigand", Vector3(0.0, 0.05, -3.0), true)
+	await frames(30)
+	_still(a)
+	assert_eq(a.standing_clip(), &"guard")
+	a.disarm(Vector3.FORWARD)
+	assert_eq(a.standing_clip(), &"idle")
+	a.velocity = a.forward() * 1.5
+	a.play_locomotion()
+	assert_eq(a.animator.current, a.clip_of(&"walk"), "and walks, with no advance")
+
+
+func test_a_feint_that_must_be_struck_steps_in() -> void:
+	await make_world(60)
+	var a: CombatActor = spawn(&"en_brigand", Vector3(0.0, 0.05, -5.0), true)
+	a.manner = null
+	a.brain.manner = null
+	assert_true(await wait_for(func() -> bool: return a.brain.state == Brain.S.WINDUP, 60 * 15) >= 0, "it winds up")
+	var brain: HumanoidBrain = a.brain as HumanoidBrain
+	brain._feint_next = true
+	brain._step_left_m = 0.0                         # as a windup meant as a feint begins
+	brain.falter(2.0)
+	assert_true(brain._step_left_m > 0.0, "the real blow has its step")

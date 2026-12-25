@@ -32,8 +32,8 @@ OUT = ROOT / "assets" / "forged" / "characters" / "clips"
 STANCES = ROOT / "content_src" / "characters" / "mocap" / "stances.json"
 HZ = 60
 SOFT = 3                   # frames each way over which a track is softened: no limb starts or stops within one frame
-HIT_BEFORE_S = 0.07        # the hit window: from this long before the tip's fastest moment...
-HIT_AFTER_S = 0.09         # ...to this long after it
+HIT_BEFORE_S = 0.11        # the hit window: from this long before the tip's fastest moment...
+HIT_AFTER_S = 0.07         # ...to this long after it
 ELBOW_SOFT = 4             # the same for the turns of the arm's joints
 STRIKES_UNDER_M = 1.7      # a blow can only land where the tip is lower than this
 LONGEST = 0.9985           # a limb is never stretched past this share of its length
@@ -451,10 +451,10 @@ def brigand_lunge(b: Body) -> list:
         (0.46, dict(rh=[-0.42, 0.90, -0.28], rd=[0.10, 0.10, 0.99], chest=[14, -3, -40], hips=[0, 0, -20], head=[-4, 0, 6], pel=[-0.02, -0.19, -0.13], lh=[0.32, 1.20, 0.46],
                     lf=[0, 0, 0, 0, 16])),
         (0.55, dict(rh=[-0.42, 0.90, -0.30], rd=[0.10, 0.10, 0.99], chest=[14, -3, -42])),
-        (0.65, dict(rh=[-0.30, 0.96, 0.16], rd=[0.08, 0.10, 0.99], re=[-0.6, -0.5, -0.6], chest=[14, 0, -6], hips=[0, 0, 0], pel=[0, -0.17, 0.12], lf=[0, 0.07, 0.24, 0, 0], rf=[0, 0, 0, 0, 14])),
-        (0.74, dict(rh=[-0.10, 1.06, 0.80], rd=[0.04, 0.10, 0.99], chest=[18, 2, 36], hips=[0, 0, 14], head=[-6, 0, 0], pel=[0.02, -0.21, 0.32], lf=[0, 0, 0.44, 0, 0], rf=[0, 0, 0.02, 0, 34],
+        (0.65, dict(rh=[-0.30, 0.96, 0.10], rd=[0.08, 0.10, 0.99], re=[-0.6, -0.5, -0.6], chest=[14, 0, -6], hips=[0, 0, 0], pel=[0, -0.17, 0.12], lf=[0, 0.07, 0.24, 0, 0], rf=[0, 0, 0, 0, 14])),
+        (0.74, dict(rh=[-0.10, 1.06, 0.86], rd=[0.04, 0.10, 0.99], chest=[18, 2, 36], hips=[0, 0, 14], head=[-6, 0, 0], pel=[0.02, -0.21, 0.32], lf=[0, 0, 0.44, 0, 0], rf=[0, 0, 0.02, 0, 34],
                     lh=[0.44, 1.18, 0.32])),
-        (0.82, dict(rh=[-0.08, 1.07, 0.87], chest=[19, 2, 42], pel=[0.02, -0.22, 0.35])),
+        (0.82, dict(rh=[-0.08, 1.07, 0.93], chest=[19, 2, 42], pel=[0.02, -0.22, 0.35])),
         (0.94, dict(rh=[-0.12, 1.05, 0.76], chest=[18, 2, 34], pel=[0.02, -0.20, 0.32])),
         (1.18, dict(rh=[-0.28, 1.04, 0.28], rd=[-0.05, 0.30, 0.95], chest=[7, 0, 6], hips=[0, 0, 3], head=[0, 0, 0], pel=[0, -0.08, 0.10], lf=[0, 0.05, 0.16, 0, 4], rf=[0, 0, 0, 0, 10],
                     lh=[0.42, 1.24, 0.40])),
@@ -549,6 +549,21 @@ def jolt(side: float, deep: float = 1.0, loose: float = 1.0):
     return keys
 
 
+def parry(both: bool, deep: float = 1.0):
+    """The weapon snaps up aslant before the face, the knees give and the weight goes to the rear leg; the pose is then held, breathing out a little.
+    `both` keeps the left hand on the grip. No blow, so it has no hit window that counts, and it ends in the held pose, not in the stance."""
+    def keys(b: Body) -> list:
+        k = deep
+        off = {} if both else dict(lh=b.guard["lh"] + np.array([0.06, -0.04, -0.10]))
+        return [
+            (0.0, None),
+            (0.07, dict(rh=[-0.27, 1.26, 0.36], rd=[0.30, 0.86, 0.42], re=[-0.8, -0.6, 0.0], chest=[2, 0, -4], pel=[0, -0.06 * k, -0.05 * k], **off)),
+            (0.15, dict(rh=[-0.25, 1.36, 0.43], rd=[0.66, 0.72, 0.20], chest=[7 * k, 4, 10], head=[4, -3, -4], hips=[0, 0, 4], pel=[0, -0.14 * k, -0.12 * k], lf=[0, 0, 0, 0, 8])),
+            (0.30, dict(rh=[-0.25, 1.34, 0.40], rd=[0.68, 0.70, 0.20], chest=[9 * k, 4, 10], pel=[0, -0.15 * k, -0.13 * k])),
+            (0.90, dict(rh=[-0.26, 1.31, 0.39], rd=[0.64, 0.73, 0.24], chest=[8 * k, 3, 8], pel=[0, -0.12 * k, -0.10 * k]))]
+    return keys
+
+
 def with_edge(recipe, roll: float):
     """The same blow for a body with a sword: the blade is rolled while the hand goes back, so that it lands with the edge and not the flat."""
     def keys(b: Body) -> list:
@@ -634,8 +649,8 @@ def villager_thrust(b: Body) -> list:
         (0.46, dict(rh=[-0.38, 1.04, -0.34], rd=[0.20, 0.10, 0.97], chest=[7, -3, -30], hips=[0, 0, -16], head=[-2, 0, 6], pel=[-0.01, -0.12, -0.17], lf=[0, 0, 0, 0, 16])),
         (0.54, dict(rh=[-0.38, 1.04, -0.36], chest=[7, -3, -31], pel=[-0.01, -0.12, -0.18])),
         (0.64, dict(rh=[-0.28, 1.06, 0.04], rd=[0.14, 0.12, 0.98], re=[-0.7, -0.4, -0.6], chest=[10, 0, -4], hips=[0, 0, 0], pel=[0, -0.12, 0.08], lf=[0, 0.07, 0.24, 0, 0], rf=[0, 0, 0, 0, 14])),
-        (0.73, dict(rh=[-0.12, 1.14, 0.50], rd=[0.07, 0.12, 0.99], lg=0.24, chest=[16, 2, 26], hips=[0, 0, 12], head=[-6, 0, 0], pel=[0.02, -0.16, 0.26], lf=[0, 0, 0.40, 0, 0], rf=[0, 0, 0.02, 0, 32])),
-        (0.82, dict(rh=[-0.10, 1.15, 0.55], chest=[17, 2, 30], pel=[0.02, -0.17, 0.28])),
+        (0.73, dict(rh=[-0.12, 1.14, 0.58], rd=[0.07, 0.12, 0.99], lg=0.24, chest=[16, 2, 26], hips=[0, 0, 12], head=[-6, 0, 0], pel=[0.02, -0.16, 0.26], lf=[0, 0, 0.40, 0, 0], rf=[0, 0, 0.02, 0, 32])),
+        (0.82, dict(rh=[-0.10, 1.15, 0.63], chest=[17, 2, 30], pel=[0.02, -0.17, 0.28])),
         (0.94, dict(rh=[-0.13, 1.12, 0.44], chest=[15, 2, 24], pel=[0.02, -0.15, 0.25])),
         (1.18, dict(rh=[-0.26, 1.02, 0.02], rd=[0.18, 0.18, 0.96], lg=0.36, chest=[5, 0, 4], hips=[0, 0, 2], head=[0, 0, 0], pel=[0, -0.05, 0.08], lf=[0, 0.05, 0.16, 0, 4], rf=[0, 0, 0, 0, 8])),
         (1.45, None)]
@@ -678,15 +693,16 @@ SETS: dict = {
     "villager": [("Villager_Stab", "villager", villager_thrust), ("Villager_Sweep", "villager", villager_sweep), ("Villager_Chop", "villager", villager_chop),
                  ("Villager_Reel_L", "villager", reel(1.0, 1.1, 0.4)), ("Villager_Reel_R", "villager", reel(-1.0, 1.1, 0.4))],
     "brigand": [("Brigand_Slash", "brigand", brigand_slash), ("Brigand_Smash", "brigand", brigand_overhead),
-                ("Brigand_Reel_L", "brigand", reel(1.0)), ("Brigand_Reel_R", "brigand", reel(-1.0)),
+                ("Brigand_Reel_L", "brigand", reel(1.0)), ("Brigand_Reel_R", "brigand", reel(-1.0)), ("Brigand_Parry", "brigand", parry(False)),
                 ("Brigand_Backhand", "brigand", brigand_backhand), ("Brigand_Lunge", "brigand", brigand_lunge),
                 ("Brigand_Elite_Slash", "elite_brigand", with_edge(brigand_slash, 51.0)), ("Brigand_Elite_Smash", "elite_brigand", with_edge(brigand_overhead, 53.0)),
-                ("Brigand_Elite_Reel_L", "elite_brigand", reel(1.0, 0.75)), ("Brigand_Elite_Reel_R", "elite_brigand", reel(-1.0, 0.75)),
+                ("Brigand_Elite_Reel_L", "elite_brigand", reel(1.0, 0.75)), ("Brigand_Elite_Reel_R", "elite_brigand", reel(-1.0, 0.75)), ("Brigand_Elite_Parry", "elite_brigand", parry(False, 0.85)),
                 ("Brigand_Elite_Backhand", "elite_brigand", with_edge(brigand_backhand, -97.0)), ("Brigand_Elite_Lunge", "elite_brigand", with_edge(brigand_lunge, -93.0))],
     "zealot": [("Zealot_Slash", "zealot", zealot_slash), ("Zealot_Overhead", "zealot", zealot_overhead), ("Zealot_Backhand", "zealot", zealot_backhand),
-               ("Zealot_Reel_L", "zealot", reel(1.0)), ("Zealot_Reel_R", "zealot", reel(-1.0))],
-    "watchman": [("Watchman_Slash", "watchman", with_edge(watchman_slash, -90.0)), ("Watchman_Overhead", "watchman", with_edge(watchman_overhead, -42.0)), ("Watchman_Thrust", "watchman", with_edge(watchman_thrust, -48.0)),
-                 ("Watchman_Reel_L", "watchman", reel(1.0, 0.85, 0.7)), ("Watchman_Reel_R", "watchman", reel(-1.0, 0.85, 0.7))],
+               ("Zealot_Reel_L", "zealot", reel(1.0)), ("Zealot_Reel_R", "zealot", reel(-1.0)), ("Zealot_Parry", "zealot", parry(False))],
+    "watchman": [("Watchman_Slash", "watchman", with_edge(watchman_slash, -90.0)), ("Watchman_Overhead", "watchman", with_edge(watchman_overhead, -42.0)), ("Watchman_Thrust", "watchman", with_edge(watchman_thrust, -13.0)),
+                 ("Watchman_Reel_L", "watchman", reel(1.0, 0.85, 0.7)), ("Watchman_Reel_R", "watchman", reel(-1.0, 0.85, 0.7)),
+                 ("Watchman_Parry", "watchman", parry(True))],
     "penitent": [("Penitent_Reel_L", "penitent", jolt(1.0, 1.0, 1.0)), ("Penitent_Reel_R", "penitent", jolt(-1.0, 1.0, 1.0))],
     "revived": [("Revived_Reel_L", "revived", jolt(1.0, 0.9, 1.0)), ("Revived_Reel_R", "revived", jolt(-1.0, 0.9, 1.0))],
     "struck": [("Struck_Reel_L", "struck", jolt(1.0, 1.1, 1.0)), ("Struck_Reel_R", "struck", jolt(-1.0, 1.1, 1.0))],
