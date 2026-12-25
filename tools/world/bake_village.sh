@@ -2,7 +2,7 @@
 # P3-103: navigation mesh with the solids, then the places, then the routes. Run from anywhere in the repository after
 # the world changes. GODOT points at the console build (default: the cloud container's).
 set -u
-GODOT="${GODOT:-/opt/godot/Godot_v4.8-stable_linux.x86_64}"
+GODOT="${GODOT:-/opt/godot/Godot_v4.7-stable_linux.x86_64}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 LOG="$(mktemp)"
 trap 'rm -f "$LOG"' EXIT

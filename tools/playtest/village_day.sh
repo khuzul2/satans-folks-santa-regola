@@ -1,6 +1,6 @@
 #!/bin/sh
 # The whole village day (05:00 to 05:00) in parts, two Godot processes at a time: village_day.sh <out dir> [extra args].
-GODOT="${GODOT:-/opt/godot/Godot_v4.8-stable_linux.x86_64}"
+GODOT="${GODOT:-/opt/godot/Godot_v4.7-stable_linux.x86_64}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${1:?out dir}"
 shift
