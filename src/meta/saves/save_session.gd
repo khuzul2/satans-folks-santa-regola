@@ -6,10 +6,12 @@ extends RefCounted
 const SAVE_DIR_ARG: String = "--save-dir="
 const NEW_VALLEY_ARG: String = "--new-valley"
 ## With one of these the command line asks for something else than the player's own game.
-const FOREIGN_ARGS: Array[String] = ["--seed=", "--yard", "--cmd="]
+const FOREIGN_ARGS: Array[String] = ["--seed=", "--yard", "--cmd=", "--exact-yard", "--exact-perf", "--quit-after-s="]
 ## RunState flags (the state classes are contracts and hold no field for these).
 const STAGE: StringName = &"save_opening_stage"
 const PITCH: StringName = &"save_view_pitch_udeg"
+const TORCH_BURN: StringName = &"save_torch_burn_ms"
+const TORCH_OUT: StringName = &"save_torch_out"
 const OFF_HAND_SLOT: StringName = &"offhand"
 const WEAPON_SLOT: StringName = &"weapon"
 const MICRO: float = 1000000.0
@@ -21,6 +23,7 @@ var store: SaveStore
 var slot: StringName = &""
 var resumed: bool = false                      # Game.state came from a file: the player stands where they were
 var unreadable: Array[String] = []             # nothing of the valley can be read: saving waits for the player's word
+var newer: bool = false                        # a newer game wrote the valley: its files stay as they are, nothing is saved
 var _bed_position: Vector3 = Vector3.ZERO
 var _bed_yaw: float = 0.0
 
@@ -69,10 +72,13 @@ func open(valley_seed: int, new_valley: bool) -> void:
 		SaveStore.Status.UNREADABLE:
 			unreadable = read.unreadable
 			Log.error(&"saves", &"valley_unreadable", {"slot": slot})
+		SaveStore.Status.NEWER:
+			newer = true
+			Log.error(&"saves", &"valley_from_newer_game", {"slot": slot})
 		_:
 			if new_seed != Game.state.valley.world_seed:
 				Game.new_game(new_seed)
-	if unreadable.is_empty():
+	if unreadable.is_empty() and not newer:
 		store.set_current(slot, Game.state.valley.world_seed)
 	Log.info(&"saves", &"opened", {"slot": slot, "status": read.status, "run": Game.state.valley.run_number, "day": Game.state.time.day,
 			"source": read.source.get_file()})
@@ -109,8 +115,7 @@ func look_pitch() -> float:
 ## After the ground is there: what is in the hands and on the ground, the sky, the HUD. Then saving starts.
 func start() -> void:
 	if resumed:
-		_restore_hands()
-		_restore_lights()
+		restore_hands(main.player)
 		ProjectilePool.restore_saved(main.world)
 		Bus.weather_changed.emit(Game.state.time.weather)
 		var hud: Node = main.get_node_or_null(^"Hud")
@@ -118,7 +123,7 @@ func start() -> void:
 			for n: Node in hud.find_children("*", "Control", true, false):
 				if n is WoundIndicator:
 					(n as WoundIndicator).show_loaded()
-	if unreadable.is_empty():
+	if unreadable.is_empty() and not newer:
 		_start_saving()
 
 
@@ -154,6 +159,49 @@ func close() -> void:
 
 # --- the scene -------------------------------------------------------------------------------------------------------
 
+## What the hands hold and which lights lie on the ground, into Game.state (saving, and the valley while the yard is open).
+static func capture_hands(p: Player) -> void:
+	var equipped: Dictionary[StringName, StringName] = Game.state.player.equipped
+	equipped.erase(WEAPON_SLOT)                    # head, hands and feet are not the scene's to say
+	if p.combat.weapon != null:
+		equipped[WEAPON_SLOT] = p.combat.weapon.id
+	equipped[OFF_HAND_SLOT] = StringName(str(int(p.off_hand.kind)))
+	var flags: Dictionary[StringName, int] = Game.state.run.flags
+	flags.erase(TORCH_BURN)
+	flags.erase(TORCH_OUT)
+	if p.off_hand.kind == OffHand.Kind.TORCH:
+		flags[TORCH_BURN] = roundi(p.off_hand.torch.burn_left_s * 1000.0)
+		if not p.off_hand.torch.lit:
+			flags[TORCH_OUT] = 1
+	var lights: Array[Dictionary] = []
+	for d: DroppedLight in p.off_hand.dropped:
+		if is_instance_valid(d) and d.is_inside_tree():
+			lights.append({"item_id": String(d.kind), "position": JsonUtil.from_vec3(d.global_position), "lit": d.lit,
+					"burn_left_s": d.burn_left_s})
+	Game.state.world.dropped_lights = lights
+
+
+## Gives a freshly built player what `capture_hands` wrote. The lights are laid first and straight on the ground, so that a
+## two-handed weapon neither loses them nor drops a fresh lantern in their place.
+static func restore_hands(p: Player) -> void:
+	for rec: Dictionary in Game.state.world.dropped_lights:
+		var torch: bool = str(rec.get("item_id", "")) == String(PlayerLantern.KIND_TORCH)
+		p.off_hand.lay(OffHand.Kind.TORCH if torch else OffHand.Kind.LANTERN, JsonUtil.get_bool(rec, "lit", true),
+				JsonUtil.get_float(rec, "burn_left_s", -1.0), JsonUtil.get_vec3(rec, "position"))
+	var equipped: Dictionary[StringName, StringName] = Game.state.player.equipped
+	if equipped.has(OFF_HAND_SLOT):
+		var kind: OffHand.Kind = String(equipped[OFF_HAND_SLOT]).to_int() as OffHand.Kind
+		p.off_hand.grant(kind)
+		p.off_hand.select(kind)
+		var flags: Dictionary[StringName, int] = Game.state.run.flags
+		if kind == OffHand.Kind.TORCH and flags.has(TORCH_BURN):
+			p.off_hand.torch.burn_left_s = float(flags[TORCH_BURN]) / 1000.0
+			p.off_hand.torch.set_lit(not flags.has(TORCH_OUT))
+	if equipped.has(WEAPON_SLOT) and Content.has_def(equipped[WEAPON_SLOT]):
+		var list: Array[WeaponDef] = [Content.weapon(equipped[WEAPON_SLOT])]
+		p.combat.set_loadout(list)
+
+
 func on_stage(stage: OpeningDirector.Stage) -> void:
 	if stage == OpeningDirector.Stage.FALLING_ASLEEP and main.player != null:
 		_bed_position = main.player.global_position
@@ -170,16 +218,7 @@ func prepare() -> void:
 	state.position = p.global_position
 	state.yaw = p.rotation.y
 	Game.state.run.flags[PITCH] = roundi(rad_to_deg(p.head.rotation.x) * MICRO)
-	state.equipped.clear()
-	if p.combat.weapon != null:
-		state.equipped[WEAPON_SLOT] = p.combat.weapon.id
-	state.equipped[OFF_HAND_SLOT] = StringName(str(int(p.off_hand.kind)))
-	var lights: Array[Dictionary] = []
-	for d: DroppedLight in p.off_hand.dropped:
-		if is_instance_valid(d) and d.is_inside_tree():
-			lights.append({"item_id": String(d.kind), "position": JsonUtil.from_vec3(d.global_position), "lit": d.lit,
-					"burn_left_s": d.burn_left_s})
-	Game.state.world.dropped_lights = lights
+	capture_hands(p)
 
 
 ## The Dream lies far from the valley: a file written while it is up holds the bed.
@@ -188,38 +227,6 @@ func gather(d: Dictionary) -> void:
 		var player: Dictionary = d["player"]
 		player["position"] = JsonUtil.from_vec3(_bed_position)
 		player["yaw"] = _bed_yaw
-
-
-func _restore_hands() -> void:
-	var p: Player = main.player
-	var equipped: Dictionary[StringName, StringName] = Game.state.player.equipped
-	if equipped.has(WEAPON_SLOT) and Content.has_def(equipped[WEAPON_SLOT]):
-		var list: Array[WeaponDef] = [Content.weapon(equipped[WEAPON_SLOT])]
-		p.combat.set_loadout(list)
-	if equipped.has(OFF_HAND_SLOT):
-		var kind: OffHand.Kind = String(equipped[OFF_HAND_SLOT]).to_int() as OffHand.Kind
-		if kind != OffHand.Kind.NONE and kind != p.off_hand.kind:
-			p.off_hand.grant(kind)
-			p.off_hand.select(kind)
-
-
-func _restore_lights() -> void:
-	var p: Player = main.player
-	for rec: Dictionary in Game.state.world.dropped_lights.duplicate():
-		var torch: bool = str(rec.get("item_id", "")) == String(PlayerLantern.KIND_TORCH)
-		var kind: OffHand.Kind = OffHand.Kind.TORCH if torch else OffHand.Kind.LANTERN
-		var before: OffHand.Kind = p.off_hand.kind
-		p.off_hand.grant(kind)
-		if not p.off_hand.select(kind):
-			continue                                    # a two-handed weapon: the light was dropped by drawing it
-		var held: PlayerLantern = p.off_hand.held_light()
-		held.set_lit(JsonUtil.get_bool(rec, "lit", true))
-		held.burn_left_s = JsonUtil.get_float(rec, "burn_left_s", -1.0)
-		var d: DroppedLight = p.off_hand.drop_light()
-		d.global_position = JsonUtil.get_vec3(rec, "position")
-		d.linear_velocity = Vector3.ZERO
-		if before != kind:
-			p.off_hand.select(before)
 
 
 func _flag(id: StringName) -> int:

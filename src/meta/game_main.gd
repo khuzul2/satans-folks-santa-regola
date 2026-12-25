@@ -116,18 +116,34 @@ func _on_new_valley() -> void:
 
 
 func _start_saving() -> void:
+	Saves.service.write_failed.connect(_on_write_failed, CONNECT_DEFERRED)
 	saves.start()
-	pause_menu.offer_new_valley(true)
-	if saves.unreadable.is_empty():
+	pause_menu.offer_new_valley(not saves.newer)
+	if saves.unreadable.is_empty() and not saves.newer:
 		return
 	pause_menu.blocked = true
 	save_notice = SaveNotice.new()
 	save_notice.name = "SaveNotice"
+	if saves.newer:
+		save_notice.kind = SaveNotice.Kind.NEWER
 	add_child(save_notice)
 	save_notice.accepted.connect(func() -> void:
-		saves.accept_unreadable()
+		if not saves.newer:
+			saves.accept_unreadable()
 		pause_menu.blocked = false
 		player.input.capture_mouse(true))
+
+
+func _on_write_failed() -> void:
+	var note: SaveNotice = SaveNotice.new()
+	note.name = "SaveFailed"
+	note.kind = SaveNotice.Kind.WRITE_FAILED
+	add_child(note)
+
+
+## The player is dead: nothing leads away from it but the next run.
+func _run_over() -> bool:
+	return Game.state.run.flags.has(NextRun.RUN_OVER) or (player != null and player.wounds.dead)
 
 
 ## Ground height at (x, z); the streamed terrain follows the same height field.
@@ -248,6 +264,7 @@ func _wire_menu() -> void:
 	if hud != null:
 		pause_menu.opened.connect(func() -> void: hud.visible = false)
 		pause_menu.closed.connect(func() -> void: hud.visible = true)
+	pause_menu.opened.connect(func() -> void: pause_menu.yard_button.disabled = _run_over())
 	pause_menu.yard_requested.connect(enter_yard)
 	pause_menu.valley_requested.connect(leave_yard)
 	pause_menu.fights_requested.connect(_open_fights)
@@ -303,13 +320,18 @@ func _configure_window() -> void:
 
 ## Pause menu "The combat yard": the valley is put away (its place is kept), the yard takes its place at night.
 func enter_yard() -> void:
-	if in_yard or _switching or not is_ready_to_play:
+	if in_yard or _switching or not is_ready_to_play or _run_over():
 		return
 	if opening.stage != OpeningDirector.Stage.ARRIVAL and opening.stage != OpeningDirector.Stage.DONE:
 		return
 	_switching = true
 	pause_menu.blocked = true
 	await fade.fade_to(1.0, SWITCH_FADE_S)
+	if _run_over():                          # killed while the picture faded
+		await fade.fade_to(0.0, SWITCH_FADE_S)
+		pause_menu.blocked = false
+		_switching = false
+		return
 	_stash_valley()
 	Saves.save_now()                         # the valley as it is left; nothing from the yard is written
 	Saves.service.suspended = true
@@ -338,6 +360,8 @@ func leave_yard() -> void:
 	Clock.hold(LOADING, true)
 	_build_valley(true)
 	await _settle()
+	SaveSession.restore_hands(player)
+	ProjectilePool.restore_saved(world)
 	Clock.set_hour(_stash_hour)
 	in_yard = false
 	pause_menu.set_in_yard(false)
@@ -380,6 +404,7 @@ func _stash_valley() -> void:
 	_stash_position = player.global_position
 	_stash_yaw = player.rotation.y
 	_stash_hour = Game.state.time.hour
+	SaveSession.capture_hands(player)
 
 
 ## The yard shares Game.state with the valley, so the run is put away when the yard opens and put back when it closes.
@@ -417,6 +442,9 @@ func _restore_run() -> void:
 func _free_valley() -> void:
 	is_ready_to_play = false
 	var doomed: Array[Node] = [world, player]
+	for d: DroppedLight in player.off_hand.dropped:       # they lie beside the player, not under the world
+		if is_instance_valid(d):
+			doomed.append(d)
 	if sleep_spot != null and is_instance_valid(sleep_spot) and not world.is_ancestor_of(sleep_spot):
 		doomed.append(sleep_spot)
 	for n: Node in doomed:

@@ -26,6 +26,11 @@ static func make(old: GameState, start_hour: float) -> GameState:
 			out.npcs[id] = NpcState.from_dict(old.npcs[id].to_dict())
 	var world: WorldState = WorldState.from_dict(old.world.to_dict())
 	out.world.doors = world.doors
+	for key: StringName in old.run.flags:                # locked by day for the old run's Standing: the new one starts clean
+		var door: StringName = StringName(String(key).trim_prefix(VillageWatch.LOCKED_FLAG))
+		if String(key).begins_with(VillageWatch.LOCKED_FLAG) and out.world.doors.get(door, -1) == Enums.DoorState.LOCKED:
+			out.world.doors[door] = Enums.DoorState.CLOSED
+	out.player.rent_paid_until += out.time.day           # as many nights paid ahead as in a first run
 	out.world.containers = world.containers
 	out.world.seal_chains_left = world.seal_chains_left
 	out.world.next_evidence_id = world.next_evidence_id

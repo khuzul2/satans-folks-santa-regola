@@ -16,6 +16,9 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	SaveStore.disk_room_bytes = -1
+	for d: String in DirAccess.get_directories_at(_dir):
+		DirAccess.remove_absolute(_dir.path_join(d))
 	for f: String in DirAccess.get_files_at(_dir):
 		DirAccess.remove_absolute(_dir.path_join(f))
 	DirAccess.remove_absolute(_dir)
@@ -136,9 +139,7 @@ func test_a_good_main_wins_over_a_stale_tmp() -> void:
 func test_nothing_readable_touches_nothing_until_told() -> void:
 	var file: String = _store.path(SLOT)
 	_put(file, "{}")
-	var newer: GameState = GameState.from_json(_golden())
-	newer.version = GameState.CURRENT_VERSION + 1
-	_put(file + SaveStore.BAK, newer.to_json())
+	_put(file + SaveStore.BAK, _state(2).left(200))
 	var read: SaveStore.Result = _store.read(SLOT)
 	assert_eq(read.status, SaveStore.Status.UNREADABLE)
 	assert_true(FileAccess.file_exists(file) and FileAccess.file_exists(file + SaveStore.BAK), "left where they are")
@@ -196,6 +197,96 @@ func test_the_run_after_a_death() -> void:
 	assert_eq(NextRun.make(old, 18.5).valley.deaths, 3)
 
 
+func _newer(day: int) -> String:
+	var s: GameState = GameState.from_json(_state(day))
+	s.version = GameState.CURRENT_VERSION + 1
+	return s.to_json()
+
+
+func _day_in(file: String) -> int:
+	var d: Dictionary = SaveStore.parse(FileAccess.get_file_as_string(file))
+	return JsonUtil.get_int(JsonUtil.get_dict(d, "time"), "day", -1)
+
+
+func test_a_full_disk_fails_the_write_and_costs_nothing() -> void:
+	var file: String = _store.path(SLOT)
+	assert_eq(SaveStore.write_atomic(file, _state(1)), OK)
+	assert_eq(SaveStore.write_atomic(file, _state(2)), OK)
+	SaveStore.disk_room_bytes = 200
+	for i: int in 3:
+		assert_ne(SaveStore.write_atomic(file, _state(3 + i)), OK, "cut short")
+	assert_eq(_day_in(file), 2, "the file")
+	assert_eq(_day_in(file + SaveStore.BAK), 1, "and the one before")
+	assert_false(FileAccess.file_exists(file + SaveStore.TMP))
+	SaveStore.disk_room_bytes = -1
+	assert_eq(SaveStore.write_atomic(file, _state(6)), OK)
+	assert_eq(_day_in(file), 6)
+
+
+func test_an_unreadable_main_never_becomes_the_bak() -> void:
+	var file: String = _store.path(SLOT)
+	_put(file + SaveStore.BAK, _state(4))
+	_put(file, _state(5).left(300))
+	assert_eq(SaveStore.write_atomic(file, _state(6)), OK)
+	assert_eq(_day_in(file + SaveStore.BAK), 4)
+	assert_eq(FileAccess.get_file_as_string(file + ".broken1"), _state(5).left(300), "kept aside")
+
+
+func test_a_tmp_that_could_not_be_put_in_place_is_never_truncated() -> void:
+	var file: String = _store.path(SLOT)
+	DirAccess.make_dir_recursive_absolute(file)                    # nothing can be renamed onto it
+	assert_ne(SaveStore.write_atomic(file, _state(2)), OK)
+	assert_eq(_day_in(file + SaveStore.TMP), 2)
+	assert_ne(SaveStore.write_atomic(file, _state(3)), OK)
+	assert_eq(_day_in(file + SaveStore.TMP), 2, "the only copy of that state is not opened for writing")
+	DirAccess.remove_absolute(file)
+	assert_eq(SaveStore.write_atomic(file, _state(3)), OK)
+	assert_eq(_day_in(file), 3)
+	assert_eq(_day_in(file + SaveStore.BAK), 2, "it was put in place first")
+
+
+func test_a_complete_newer_tmp_wins_over_the_main_file() -> void:
+	var file: String = _store.path(SLOT)
+	_put(file, _state(3))
+	_put(file + SaveStore.TMP, _state(4))
+	var read: SaveStore.Result = _store.read(SLOT)
+	assert_eq(_day(read), 4, "a death in .tmp stays a death")
+	assert_eq(_day_in(file), 4)
+	assert_eq(_day_in(file + SaveStore.BAK), 3)
+	_put(file + SaveStore.TMP, _state(9))
+	OS.delay_msec(1100)                                            # file times count in seconds
+	_put(file, _state(10))
+	assert_eq(_day(_store.read(SLOT)), 10, "an older .tmp does not")
+
+
+func test_a_newer_games_save_is_not_touched() -> void:
+	var file: String = _store.path(SLOT)
+	_put(file, _newer(8))
+	_put(file + SaveStore.BAK, _state(7))
+	var read: SaveStore.Result = _store.read(SLOT)
+	assert_eq(read.status, SaveStore.Status.NEWER)
+	assert_true(read.data.is_empty() and read.kept.is_empty())
+	assert_ne(SaveStore.write_atomic(file, _state(1)), OK, "not written over either")
+	assert_eq(FileAccess.get_file_as_string(file), _newer(8))
+	assert_eq(FileAccess.get_file_as_string(file + SaveStore.BAK), _state(7))
+	assert_eq(DirAccess.get_files_at(_dir).size(), 2)
+
+
+func test_the_next_run_forgets_locks_for_standing_and_pays_ahead() -> void:
+	var old: GameState = GameState.from_json(_golden())
+	old.run.flags[NextRun.RUN_OVER] = 1
+	old.world.doors[&"door_a"] = Enums.DoorState.LOCKED
+	old.run.flags[StringName(VillageWatch.LOCKED_FLAG + "door_a")] = 1
+	old.world.doors[&"door_b"] = Enums.DoorState.LOCKED           # locked anyway
+	old.world.doors[&"door_c"] = Enums.DoorState.BROKEN
+	old.run.flags[StringName(VillageWatch.LOCKED_FLAG + "door_c")] = 1
+	var next: GameState = NextRun.make(old, 18.5)
+	assert_eq(next.world.doors[&"door_a"], int(Enums.DoorState.CLOSED))
+	assert_eq(next.world.doors[&"door_b"], int(Enums.DoorState.LOCKED))
+	assert_eq(next.world.doors[&"door_c"], int(Enums.DoorState.BROKEN))
+	assert_eq(next.player.rent_paid_until, next.time.day + PlayerState.new().rent_paid_until)
+
+
 func test_which_starts_save() -> void:
 	var game: PackedStringArray = []
 	var none: PackedStringArray = []
@@ -203,7 +294,8 @@ func test_which_starts_save() -> void:
 	assert_eq(SaveSession.directory_for("", none, game, false, false), "", "main.tscn under a test or a tool")
 	assert_eq(SaveSession.directory_for("", none, game, true, true), "", "headless")
 	assert_eq(SaveSession.directory_for("", ["--seed=4"], game, true, false), "")
-	assert_eq(SaveSession.directory_for("", ["--yard"], game, true, false), "")
+	for arg: String in ["--yard", "--exact-yard", "--exact-perf", "--quit-after-s=5"]:
+		assert_eq(SaveSession.directory_for("", [arg], game, true, false), "", arg)
 	assert_eq(SaveSession.directory_for("", ["--cmd=time 12"], game, true, false), "")
 	assert_eq(SaveSession.directory_for("", [BackgroundMode.ARG], game, true, false), "", "bots and smoke runs")
 	assert_eq(SaveSession.directory_for("", none, ["res://tools/playtest/pm1_walk.tscn"], true, false), "")

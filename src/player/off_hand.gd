@@ -298,6 +298,21 @@ func drop_light() -> DroppedLight:
 	return d
 
 
+## Puts a light on the ground at `at` without it passing through the hand (a loaded save): it is no longer carried.
+func lay(k: Kind, lit: bool, burn_left_s: float, at: Vector3) -> DroppedLight:
+	var light_kind: StringName = PlayerLantern.KIND_TORCH if k == Kind.TORCH else PlayerLantern.KIND_LANTERN
+	var d: DroppedLight = DroppedLight.make(light_kind, lit, burn_left_s, _tuning, _on_picked)
+	player.get_parent().add_child(d)
+	d.global_position = at
+	dropped.append(d)
+	owned.erase(k)
+	if kind == k:
+		kind = Kind.NONE
+		_apply_visibility()
+		changed.emit(kind)
+	return d
+
+
 ## Interactable callback: takes a dropped light back into the hand (a two-hander forbids it). Whatever was in the hand is stowed.
 func _on_picked(actor: Node, d: DroppedLight) -> void:
 	if actor == player:
