@@ -17,6 +17,8 @@ const TOWER_BEAM: Vector3 = Vector3(3.3, 0.2, 0.2)
 const TOWER_DOOR_HALF: float = 0.65
 const TOWER_DOOR_TOP: float = 2.4
 const TOWER_BELL_WALL: float = 0.42
+## At full size the kit's frame leaves a sliver of 6 by 15 mm open beside the leaf, where the arch begins.
+const TOWER_FRAME_SCALE: float = 0.99
 ## The high lantern's arm runs out from the corner, between the front and the side towards the nave.
 const TOWER_CORNER_YAW: float = 45.0
 ## Running numbers of the kit pieces the tower no longer has: before the door, from there to the bell's lamp, from its lantern to the high one.
@@ -496,7 +498,7 @@ func _tower(b: VillageBuilder, at: Vector3) -> void:
 	var high_up: float = JsonUtil.get_float(made_of, "floor")
 	b.inside(at + Vector3(0.0, high_up * 0.5, 0.0), Vector3(room, high_up, room))      # up to the bell's floor
 	var door_at: Vector3 = at + Vector3(JsonUtil.get_float(JsonUtil.get_dict(made, "params"), "door"), 0.0, 2.0)
-	b.mod("mk/door-frame-round-wood-dark", door_at)
+	b.mod("mk/door-frame-round-wood-dark", door_at, 0.0, TOWER_FRAME_SCALE)
 	b.box(TOWER_BEAM, at + _tower_marker(made, "beam"), "mat_timber", 0.0, false)
 	var bell: Node3D = b.mod("mv/bell", at + _tower_marker(made, "bell"), 0.0, 1.3)
 	b.root.set_editable_instance(bell, true)      # or the bake would find the kit's bright brass again

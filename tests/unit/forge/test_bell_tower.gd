@@ -21,6 +21,7 @@ const SLOPES: Array[float] = [0.0, 1.0, -1.0]
 const BEFORE: float = 0.7
 const AFTER: float = 0.6
 const BELL_SCALE: float = 1.3
+const FRAME_SCALE: float = 0.99           # as tools/world/author_village.gd sets the door frame
 
 
 func _report(id: String) -> Dictionary:
@@ -145,7 +146,8 @@ func test_no_gap_in_walls_slits_and_door() -> void:
 		var params: Dictionary = JsonUtil.get_dict(_report(id), "params")
 		var door: float = JsonUtil.get_float(params, "door")
 		var faces: PackedVector3Array = _faces(MODEL % id + ".glb")
-		faces.append_array(_faces(VillageBuilder.module_path("mk/door-frame-round-wood-dark"), Vector3(door, 0.0, HALF)))
+		for p: Vector3 in _faces(VillageBuilder.module_path("mk/door-frame-round-wood-dark")):
+			faces.append(p * FRAME_SCALE + Vector3(door, 0.0, HALF))
 		faces.append_array(_faces(DOOR, Vector3(door + HINGE, 0.0, HALF)))
 		for inside: bool in [false, true]:
 			var where: String = "from inside" if inside else "from outside"

@@ -443,6 +443,7 @@ func scatter() -> int:
 			for gz: int in range(gz0, gz1):
 				_candidate(zone, zi, gx, gz, step, area_per_item)
 	_swap()
+	_move()
 	_set_down()
 	return out_species.size()
 
@@ -529,6 +530,35 @@ func _vary(rect: Rect2, models: Array, reach: float) -> void:
 ## The same trees stay in every run: the choice comes from the place, to the centimetre.
 static func _stays(at: Vector3, one_in: int) -> bool:
 	return posmod(roundi(at.x * 100.0) * 7919 + roundi(at.z * 100.0) * 104729, 10007) % maxi(one_in, 1) == 0
+
+
+const SAME_PLACE_M: float = 0.05           # the recipe names a thing by its place, to this distance
+
+
+## Recipe key `move`: [species, from x, from z, to x, to z]. One thing goes to another place and stands on the ground there; its
+## turning and size stay, and so does everything else, because the scatter is already done and no random number is drawn.
+## An entry that does not name exactly one thing moves nothing and is an error. Returns the number of things moved.
+func _move() -> int:
+	var moved: int = 0
+	for entry: Variant in JsonUtil.get_array(recipe, "move"):
+		var a: Array = entry
+		if a.size() != 5:
+			push_error("VegetationScatter: move needs [species, from x, from z, to x, to z]: %s" % str(a))
+			continue
+		var species: int = species_names.find(str(a[0]))
+		var place: Vector2 = Vector2(JsonUtil.to_float(a[1]), JsonUtil.to_float(a[2]))
+		var found: PackedInt32Array = PackedInt32Array()
+		for i: int in range(out_species.size()):
+			if out_species[i] == species and place.distance_to(Vector2(out_pos[i].x, out_pos[i].z)) < SAME_PLACE_M:
+				found.append(i)
+		if found.size() != 1:
+			push_error("VegetationScatter: move names %d of %s at %.2f, %.2f, not one" % [found.size(), str(a[0]), place.x, place.y])
+			continue
+		var x: float = JsonUtil.to_float(a[3])
+		var z: float = JsonUtil.to_float(a[4])
+		out_pos[found[0]] = Vector3(snappedf(x, 0.01), snappedf(field.height_at(x, z), 0.001), snappedf(z, 0.01))
+		moved += 1
+	return moved
 
 
 ## Recipe key `set_down`: [species, x, z, metres]. Things stand upright with their middle on the ground, so on a steep slope the

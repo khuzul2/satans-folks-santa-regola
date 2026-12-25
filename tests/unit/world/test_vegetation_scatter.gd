@@ -58,6 +58,62 @@ func test_what_is_set_down_lies_lower() -> void:
 		assert_eq(found, 1, "one %s stands at %.2f, %.2f" % [a[0], x, z])
 
 
+## The committed data: what the recipe moves stands at its new place on the ground, and no more at the old one.
+func test_what_is_moved_stands_at_its_new_place() -> void:
+	for entry: Variant in JsonUtil.get_array(_scatter.recipe, "move"):
+		var a: Array = entry
+		var old: Vector2 = Vector2(JsonUtil.to_float(a[1]), JsonUtil.to_float(a[2]))
+		var goal: Vector2 = Vector2(JsonUtil.to_float(a[3]), JsonUtil.to_float(a[4]))
+		var there: int = 0
+		var left: int = 0
+		for item: Dictionary in _items:
+			if item["name"] != str(a[0]):
+				continue
+			var at: Vector2 = Vector2(JsonUtil.get_float(item, "x"), JsonUtil.get_float(item, "z"))
+			left += 1 if at.distance_to(old) < 0.05 else 0
+			if at.distance_to(goal) < 0.05:
+				there += 1
+				assert_almost(JsonUtil.get_float(item, "y"), _field.height_at(goal.x, goal.y), 0.01, "%s stands on the ground" % a[0])
+		assert_eq(there, 1, "one %s at %s" % [a[0], goal])
+		assert_eq(left, 0, "no %s at %s any more" % [a[0], old])
+
+
+func test_a_move_takes_one_thing_and_leaves_the_rest() -> void:
+	var rock: int = _scatter.species_names.find("rock-medium-3")
+	var other: int = _scatter.species_names.find("rock-medium-1")
+	var place: Array[Vector3] = [Vector3(6.14, 1.0, 402.5), Vector3(6.14, 1.0, 402.5), Vector3(9.0, 1.0, 402.5), Vector3(20.0, 2.0, 310.0)]
+	_scatter.out_species = PackedInt32Array([other, rock, rock, rock])
+	_scatter.out_pos = PackedVector3Array(place)
+	_scatter.out_yaw = PackedFloat32Array([0.5, 1.0, 1.5, 2.0])
+	_scatter.out_scale = PackedFloat32Array([0.9, 1.3, 1.1, 1.7])
+	_scatter.recipe["move"] = [["rock-medium-3", 6.14, 402.5, 7.7, 401.28]]
+	assert_eq(_scatter._move(), 1, "one moved")
+	var now: Vector3 = _scatter.out_pos[1]
+	assert_almost(now.x, 7.7, 0.001, "x")
+	assert_almost(now.z, 401.28, 0.001, "z")
+	assert_almost(now.y, _field.height_at(7.7, 401.28), 0.002, "on the ground of the new place")
+	for i: int in [0, 2, 3]:
+		assert_eq(_scatter.out_pos[i], place[i], "thing %d stays" % i)
+	assert_eq(_scatter.out_species, PackedInt32Array([other, rock, rock, rock]), "species")
+	assert_eq(_scatter.out_yaw, PackedFloat32Array([0.5, 1.0, 1.5, 2.0]), "turning")
+	assert_eq(_scatter.out_scale, PackedFloat32Array([0.9, 1.3, 1.1, 1.7]), "size")
+
+
+## Writes three ERROR lines to the log, as it should.
+func test_a_move_of_nothing_is_an_error_and_moves_nothing() -> void:
+	var rock: int = _scatter.species_names.find("rock-medium-3")
+	var place: Array[Vector3] = [Vector3(6.14, 1.0, 402.5), Vector3(9.0, 1.0, 300.0), Vector3(9.0, 1.0, 300.0)]
+	_scatter.out_species = PackedInt32Array([rock, rock, rock])
+	_scatter.out_pos = PackedVector3Array(place)
+	_scatter.out_yaw = PackedFloat32Array([1.0, 1.0, 1.0])
+	_scatter.out_scale = PackedFloat32Array([1.3, 1.3, 1.3])
+	_scatter.recipe["move"] = [["rock-medium-3", 6.3, 402.5, 7.7, 401.28],      # nothing there
+			["rock-medium-1", 6.14, 402.5, 7.7, 401.28],                        # another kind there
+			["rock-medium-3", 9.0, 300.0, 7.7, 401.28]]                         # two there
+	assert_eq(_scatter._move(), 0, "nothing moved")
+	assert_eq(_scatter.out_pos, PackedVector3Array(place), "all stay")
+
+
 ## The arrival road's wood (MOOD-10), against the same wood without the swap.
 func test_firs_become_tall_pines_only_where_the_recipe_says() -> void:
 	var swaps: Array = JsonUtil.get_array(_scatter.recipe, "swap")
