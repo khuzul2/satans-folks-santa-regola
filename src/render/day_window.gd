@@ -50,7 +50,8 @@ func _ready() -> void:
 	_shaft_material.shader = load(SHAFT_SHADER) as Shader
 	_shaft.material_override = _shaft_material
 	_patch.spot_range = tuning.light_range_m
-	_patch.spot_angle = tuning.light_angle_deg
+	_patch.spot_angle = room.light_angle_deg if room.light_angle_deg > 0.0 else tuning.light_angle_deg
+	_patch.transform = Transform3D(Basis.IDENTITY, room.light_from).looking_at(room.light_to, Vector3.UP)
 	_patch.spot_angle_attenuation = tuning.light_softness
 	_patch.spot_attenuation = tuning.light_falloff
 	_patch.light_color = tuning.light_color

@@ -19,6 +19,7 @@ const PATHS: PackedStringArray = ["res://content/light/day_room_rented.tres", "r
 @export var light_from: Vector3                 # just outside the open window ...
 @export var light_to: Vector3                   # ... towards where its light falls
 @export var light_scale: float = 1.0            # of DayWindowTuning.light_energy
+@export var light_angle_deg: float = 0.0        # a wider or narrower cone than DayWindowTuning's; 0: that one
 @export var dim: float = 1.0                    # how much of the tuning's loss of ambient light the room takes (1: all)
 @export var shaft_from: Vector3
 @export var shaft_to: Vector3

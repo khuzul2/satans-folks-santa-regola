@@ -296,14 +296,38 @@ func test_the_rented_rooms_dressing_is_out_of_the_hearths_reach() -> void:
 	var field: DressingField = DressingField.new()
 	field.build()
 	var apart: int = 0
+	var drawn: Dictionary[int, int] = {}      # P3-105: instances by render layer
 	for n: Node in field.find_children("*", "MultiMeshInstance3D", true, false):
 		var inst: MultiMeshInstance3D = n as MultiMeshInstance3D
+		drawn[inst.layers] = drawn.get(inst.layers, 0) + inst.multimesh.instance_count
 		if inst.layers == RoomFlames.ROOM_LAYER:
 			apart += inst.multimesh.instance_count
 		elif inst.layers != RoomFlames.LOFT_LAYER and inst.layers != RoomFlames.CORRIDOR_LAYER:     # P3-105: rooms with a window
 			assert_eq(inst.layers, 1, "everything else as before")
 	assert_true(apart >= 20, "the mattress, the straw and the small things: %d" % apart)
+	# the loft's and the corridor's things, as the dressing data places them, are on their rooms' layers
+	for room: DayWindowRoom in DayWindowRoom.all():
+		var placed: int = _dressing_in(room)
+		var found: int = drawn.get(room.layer, 0)
+		assert_true(found >= placed and (placed > 0 or found == 0), "%s: %d placed, %d drawn on its layer" % [room.part, placed, found])
+		if room.part == &"LoftRoom":
+			assert_true(placed > 0, "the loft has things")
 	field.free()
+
+
+static func _dressing_in(room: DayWindowRoom) -> int:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DressingField.DATA_PATH))
+	var count: int = 0
+	for g: Variant in JsonUtil.get_array(data, "groups"):
+		var group: Dictionary = g
+		if JsonUtil.get_string(group, "poi") != "poi_inn":
+			continue
+		for it: Variant in JsonUtil.get_array(group, "items"):
+			var a: Array = it
+			var at: Vector3 = Vector3(JsonUtil.to_float(a[1]), JsonUtil.to_float(a[3]), JsonUtil.to_float(a[2]))
+			if roundi(JsonUtil.to_float(a[6])) & DressingField.FLAG_INDOOR != 0 and room.holds(at):
+				count += 1
+	return count
 
 
 static func _loose_vertices(mesh: Mesh) -> int:

@@ -182,6 +182,7 @@ func test_the_rented_room_is_as_approved() -> void:
 	assert_eq(r.light_from, Vector3(4.7, 5.1, -3.0))
 	assert_eq(r.light_to, Vector3(0.1, 3.9, -3.3))
 	assert_almost(r.light_scale, 1.0, 0.0)
+	assert_almost(r.light_angle_deg, 0.0, 0.0, "the tuning's cone")
 	assert_almost(r.dim, 1.0, 0.0)
 	assert_eq(r.shaft_from, Vector3(3.75, 4.75, -3.0))
 	assert_eq(r.shaft_to, Vector3(1.5, 3.5, -3.15))
@@ -339,4 +340,27 @@ func test_the_corridor_is_softer_and_meets_its_neighbours() -> void:
 	for window: DayWindow in all:
 		window.update(23.0, 0.06)
 		assert_false((window.get_node("Patch") as SpotLight3D).visible, "gone at night")
+	_done(place)
+
+
+func test_a_person_walking_between_the_rooms_takes_each_window_with_them() -> void:
+	var place: Node3D = _made()
+	var all: Array[DayWindow] = [place.get_node("DayWindow") as DayWindow, _loft(place), place.get_node("DayWindowCorridor") as DayWindow]
+	var actor: Node3D = Node3D.new()
+	var body: MeshInstance3D = MeshInstance3D.new()
+	actor.add_child(body)
+	actor.add_to_group(GroupNames.ACTOR)
+	(Engine.get_main_loop() as SceneTree).root.add_child(actor)
+	var walk: Array = [
+		[Vector3(-2.0, 4.0, -2.0), RoomFlames.LOFT_LAYER], [Vector3(-1.0, 4.0, -7.0), RoomFlames.CORRIDOR_LAYER],
+		[Vector3(2.0, 4.0, -3.0), RoomFlames.ROOM_LAYER], [Vector3(0.0, 1.0, -3.0), 0],
+	]
+	for step: Array in walk:
+		var at: Vector3 = step[0]
+		var layer: int = step[1]
+		actor.global_position = place.global_transform * at - Vector3(0.0, 1.0, 0.0)
+		for window: DayWindow in all:
+			window.find_people()
+		assert_eq(body.layers, 1 | layer, "at %s: that room's light and no other" % at)
+	actor.free()
 	_done(place)
