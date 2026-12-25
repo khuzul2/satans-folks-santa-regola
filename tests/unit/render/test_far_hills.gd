@@ -28,14 +28,32 @@ func test_counts_and_triangles_stay_within_the_budget() -> void:
 	var t: FarLandTuning = _tuning()
 	var slice: int = _all(FarForest.slice_cells(HeightField.shared(), t)).size()
 	var ring: int = _all(FarForest.ring_cells(BackdropGround.load_near(), t)).size()
+	var south: int = _all(FarForest.south_cells(HeightField.shared(), t)).size()
 	var card: Mesh = FarForest.card_mesh()
 	var verts: PackedVector3Array = card.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	assert_eq(verts.size(), 3, "one triangle per tree")
-	var tris: int = (slice + ring) * (verts.size() / 3)
-	print("[FARHILLS] slice=%d ring=%d tris=%d" % [slice, ring, tris])
+	var tris: int = (slice + ring + south) * (verts.size() / 3)
+	print("[FARHILLS] slice=%d ring=%d south=%d tris=%d" % [slice, ring, south, tris])
 	assert_true(slice > 1000 and ring > 4000, "a forest, got %d and %d" % [slice, ring])
-	assert_true(slice + ring <= FarForest.BUDGET_INSTANCES, "instances %d" % (slice + ring))
+	assert_true(slice + ring + south <= FarForest.BUDGET_INSTANCES, "instances %d" % (slice + ring + south))
 	assert_true(tris <= FarForest.BUDGET_TRIANGLES, "triangles %d" % tris)
+
+
+## P3-86: behind the arrival the floor beyond the road's end and both walls are wooded; the road itself stays open.
+func test_trees_close_the_south_end_behind_the_arrival() -> void:
+	var t: FarLandTuning = _tuning()
+	var ahead: int = 0
+	var west: int = 0
+	var east: int = 0
+	var on_road: int = 0
+	for xf: Transform3D in _all(FarForest.south_cells(HeightField.shared(), t)):
+		var at: Vector2 = Vector2(xf.origin.x, xf.origin.z)
+		ahead += 1 if absf(at.x) < 10.0 and at.y >= t.south_from_z - t.south_ragged_m else 0
+		west += 1 if at.x < -40.0 else 0
+		east += 1 if at.x > 40.0 else 0
+		on_road += 1 if absf(at.x) < t.south_walls_x - t.south_ragged_m and at.y < t.south_from_z - t.south_ragged_m else 0
+	assert_true(ahead > 10 and west > 40 and east > 40, "ahead %d, west %d, east %d" % [ahead, west, east])
+	assert_eq(on_road, 0, "trees on the last stretch of the road")
 
 
 func test_no_tree_in_the_village_on_the_road_or_above_the_tree_line() -> void:
@@ -48,7 +66,7 @@ func test_no_tree_in_the_village_on_the_road_or_above_the_tree_line() -> void:
 		var at: Vector2 = Vector2(xf.origin.x, xf.origin.z)
 		if at.length() < t.village_radius or t.village_rect.has_point(at):
 			bad += 1
-		if absf(at.x) < t.road_clear and at.y > t.road_clear_from_z:
+		if absf(at.x) < t.road_clear and at.y > t.road_clear_from_z and at.y < t.road_clear_to_z:
 			bad += 1
 		if xf.origin.y > t.tree_line + t.tree_line_jitter:
 			bad += 1

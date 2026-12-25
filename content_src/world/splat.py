@@ -14,11 +14,12 @@ The game's maps are in assets/forged/world, and the two that are sources there w
                     A  forest share 0..1 (dark needle floor under the pines)
   splat.png       the ground weights the game draws with, an earlier bake of the land than out/splat.png, which only
                   tints the far chunk meshes (tools/world/build_terrain.gd). Never copy the one over the other.
+                  This script makes one change to it: the arrival's yard is forest floor (arrival_yard, P3-86).
 This script builds the day's two road maps from ground_ctl.png and writes them there when a pixel differs:
 ground_road.png (the turf's) and road_mud.png (the mud's). A plain run gives exactly the committed maps.
 
 Run:  python content_src/world/splat.py          (then python tools/gd.py import)
-      python content_src/world/splat.py --check  (writes nothing; fails if a committed road map is out of date)
+      python content_src/world/splat.py --check  (writes nothing; fails if a committed map is out of date)
 """
 import json
 import math
@@ -282,6 +283,42 @@ def write_preview(px, path):
     Image.fromarray(img.astype(np.uint8)).save(path)
 
 
+# P3-86: the game's splat.png (an earlier bake) holds the arrival's mud yard and, along its south side, a crescent of bare
+# rock. Seen back from the road they were a flat pale oval where the road stops, so both are forest floor again; the road
+# keeps its mud (it comes from the road maps, and the splat under its line stays).
+ARRIVAL_X, ARRIVAL_Z = 0.0, 470.0
+ARRIVAL_CLEAR_M, ARRIVAL_FADE_M = 20.5, 2.5
+ARRIVAL_ROAD_KEEP_M = 3.0
+
+
+def arrival_yard(px):
+    """splat.png's pixels with the arrival's yard turned to forest floor; the same pixels when it already is."""
+    size = px.shape[0]
+    zz, xx = np.mgrid[0:size, 0:size].astype(np.float64) - size / 2 + 0.5
+    share = 1.0 - np.clip((np.hypot(xx - ARRIVAL_X, zz - ARRIVAL_Z) - ARRIVAL_CLEAR_M) / ARRIVAL_FADE_M, 0.0, 1.0)
+    on_road = (zz <= ARRIVAL_Z) & (south_road_distance(xx, zz) < ARRIVAL_ROAD_KEEP_M)
+    share = np.where(on_road, 0.0, share)
+    # raised to the share, the other weights in proportion: a second run finds the share reached and changes nothing
+    forest = np.maximum(px[..., 1], np.floor(255.0 * share + 0.5))
+    keep = (255.0 - forest) / np.maximum(255.0 - px[..., 1], 1.0)
+    out = np.floor(px * keep[..., None] + 0.5).astype(np.int32)
+    out[..., 1] = 255 - out[..., 0] - out[..., 2] - out[..., 3]
+    out = np.where((forest > px[..., 1])[..., None], out, px.astype(np.int32))
+    return out.astype(np.uint8)
+
+
+def clear_arrival(check_only=False):
+    """Applies arrival_yard to the game's splat.png. Returns True when it differed."""
+    path = GAME_MAPS / "splat.png"
+    px = np.asarray(Image.open(path).convert("RGBA"))
+    out = arrival_yard(px.astype(np.float64))
+    if np.array_equal(out, px):
+        return False
+    if not check_only:
+        Image.fromarray(out, "RGBA").save(path)
+    return True
+
+
 def road_maps(check_only=False):
     """Builds ground_road.png and road_mud.png from the approved ground_ctl.png. A file whose pixels are already right is
     left alone, so a run makes no new bytes. Returns the names of the maps that differed."""
@@ -302,7 +339,10 @@ def main():
     if "--check" in sys.argv[1:]:
         stale = road_maps(check_only=True)
         print("road maps out of date:", ", ".join(stale) or "none")
-        sys.exit(1 if stale else 0)
+        yard = clear_arrival(check_only=True)
+        print("arrival yard in splat.png:", "still painted" if yard else "clear")
+        sys.exit(1 if stale or yard else 0)
+    print("arrival yard cleared:", clear_arrival())
     print("road maps rebuilt:", ", ".join(road_maps()) or "none")
     hb.OUT.mkdir(exist_ok=True)
     res = hb.generate()

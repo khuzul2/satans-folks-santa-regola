@@ -11,8 +11,20 @@ extends Resource
 @export var village_rect: Rect2 = Rect2(-100.0, -75.0, 205.0, 200.0)   # the village shelf stays bare of them
 @export var road_clear: float = 12.0                 # half width kept free along the south road
 @export var road_clear_from_z: float = 100.0
+@export var road_clear_to_z: float = 476.0           # past the road's end the trees close over its line
 @export var grow_begin: float = 125.0                # a slice tree rises from the ground between these camera
 @export var grow_end: float = 165.0                  # distances (the near forest covers what is closer)
+
+@export_group("Trees behind the arrival")
+# P3-86: looking back from the arrival road the south end of the valley was bare. The near forest ends with the road and
+# the slice's far trees only rise 125 m away, so these cards stand full size from near by. No collision.
+@export var south_step: float = 4.0                  # hash grid spacing, metres
+@export var south_from_z: float = 492.0              # across the whole floor from here on ...
+@export var south_walls_x: float = 28.0              # ... and on the walls, this far from the road's end line ...
+@export var south_walls_from_z: float = 450.0        # ... from here on
+@export var south_ragged_m: float = 6.0              # both edges wander by this much
+@export var south_grow_begin: float = 10.0           # they sink away for a camera this close (no flat card in the face)
+@export var south_grow_end: float = 22.0
 
 @export_group("Trees on the backdrop")
 @export var ring_reach: float = 420.0                # metres beyond the slice that carry trees
