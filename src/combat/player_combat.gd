@@ -90,6 +90,8 @@ var _ease_len: float = 0.0             # > 0: the drawn weapon eases from the dr
 var _drew_back: bool = false           # the heavy's draw-back has been drawn under this light move
 var _back: MoveDef = null              # the heavy that the held press draws back for
 var _back_pose: MovePose = null
+var _driven: bool = false              # that easing gathers speed into the blow, for the drive from the held pose
+var _draw_from: Transform3D = Transform3D.IDENTITY   # where the drawn weapon was at the press (MeleeProfile.charge_pose)
 var _tug: float = 0.0                  # 0..1: the small further pull as the charge becomes full (drawn only)
 var _prev_frame: Transform3D = Transform3D.IDENTITY
 var _first_active_tick: bool = false
@@ -300,6 +302,8 @@ func _start_move(index: int, move_axis: Vector2, held: bool = false) -> void:
 	if move != null:
 		late_head.land()
 	var from_pose: Transform3D = rig.final_pose if rig != null else Transform3D.IDENTITY
+	_draw_from = from_pose
+	_driven = false
 	_blend_len = feel.return_idle_s
 	move = move_of(weapon, index)
 	pose = MovePose.new(move)
@@ -341,6 +345,7 @@ func _begin_blend(from_pose: Transform3D) -> void:
 	_blend_t = 0.0
 	_hit_blend_t = 0.0
 	_ease_len = 0.0
+	_driven = false
 
 
 ## The press was let go before heavy_hold_s: the light blow. What has been drawn of the draw-back eases into its swing.
@@ -404,7 +409,26 @@ func _tick_charge(attack_held: bool) -> void:
 		kick.impulse(feel.charge_full_kick, 1.0)          # the one sign that it is full
 	if not attack_held:
 		_charging = false
+		_drive_from_charge_pose()
 		_push_cue(CombatCues.swing(weapon, true))          # the release that strikes
+
+
+## The weapon has a held pose of its own (MeleeProfile.charge_pose): let go, it is driven from there onto its swing, and the blow is
+## active when it gets there.
+func _drive_from_charge_pose() -> void:
+	if not _has_charge_pose():
+		return
+	_go_at = maxf(move.windup_s, _press_age + profile.charge_drive_s)
+	_blend_from = rig.final_pose
+	_elbow_from = _elbow_last
+	_blend_t = 0.0
+	_driven = true
+	_tug = 0.0                                              # it is in the pose the drive starts from
+	_ease_len = _go_at - _press_age + 1.0 / float(Engine.physics_ticks_per_second)      # it ends on the tick the blow becomes active
+
+
+func _has_charge_pose() -> bool:
+	return profile.charge_pose.size() == 6
 
 
 ## An attack cut short from outside (stagger, down, a state change): back to the guard.
@@ -457,8 +481,9 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 				_escalate_to_heavy(cmd.move)
 			elif t_move >= move.windup_s:
 				t_move = move.windup_s
-				if _undecided or _press_age < _go_at - 0.001:
+				if _undecided or (not _charging and _press_age < _go_at - 0.001):
 					phase = Phase.HOLD
+					_prev_local = rig.global_transform.affine_inverse() * _prev_frame
 				elif _charging:
 					phase = Phase.CHARGE
 					_prev_local = rig.global_transform.affine_inverse() * _prev_frame
@@ -468,6 +493,8 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 		Phase.HOLD:
 			_hold_age += delta
 			t_move = move.windup_s
+			if move.kind == Enums.MoveKind.HEAVY:
+				_prev_frame = rig.global_transform * _prev_local
 			if _undecided:
 				if _press_age >= feel.heavy_hold_s:
 					_escalate_to_heavy(cmd.move)
@@ -478,7 +505,9 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 		Phase.CHARGE:
 			t_move = move.windup_s
 			_prev_frame = rig.global_transform * _prev_local
-			if not _charging:
+			if not _charging and _press_age < _go_at - 0.001:
+				phase = Phase.HOLD
+			elif not _charging:
 				_enter_active()
 				_from_rest = true
 		Phase.ACTIVE:
@@ -562,6 +591,7 @@ func _finish(natural: bool) -> void:
 	_undecided = false
 	_tug = 0.0
 	_ease_len = 0.0
+	_driven = false
 	_chain_queued = 0
 	_riposte_blow = false
 	_blend_len = feel.return_idle_s
@@ -698,8 +728,19 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 		own_hit = true
 		rig.move_pole = Vector3.ZERO          # a drawn track below says where the elbows point
 		rig.move_pole_off = Vector3.ZERO
-		if _blend_t < 1.0:
-			target = _blend_from.interpolate_with(target, smoothstep(0.0, 1.0, _blend_t))
+		if _has_charge_pose() and (_undecided or _charging):      # the weapon's own held pose, straight from where it was
+			var way_back: float = 1.0 - clampf(_press_age / maxf(drawn_move.windup_s, 0.01), 0.0, 1.0)
+			target = _draw_from.interpolate_with(_level_attack(PlayerRanged.transform_of(profile.charge_pose)), 1.0 - way_back * way_back)
+			if track != null:                     # the elbows and the shoulder go as the draw-back's own, so the arms are where the blow takes them up
+				var arm_key: SwingTrack.Sample = track.sample(drawn_u)
+				rig.move_pole = head_reach.turned(arm_key.pole)
+				rig.move_shoulder = head_reach.turned_shoulder(arm_key.shoulder_offset, rig._shoulder_cam(rig.main_hand()), feel.shoulder_mid)
+				if arm_key.pole_off != Vector3.ZERO:
+					rig.move_pole_off = head_reach.turned(arm_key.pole_off)
+				rig.drawn_keys = true
+			track = null
+		elif _blend_t < 1.0:
+			target = _blend_from.interpolate_with(target, _blend_w())
 		if _hit_blend_t < 1.0:
 			hit = _hit_blend_from.interpolate_with(hit, smoothstep(0.0, 1.0, _hit_blend_t))
 		if track != null:
@@ -713,7 +754,7 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 			if from_start:
 				_elbow_from.fill(Vector3.ZERO)
 			elif _blend_t < 1.0:
-				var w: float = smoothstep(0.0, 1.0, _blend_t)
+				var w: float = _blend_w()
 				if _arm_from != null and rig.arm_state() != null:
 					var arm: FpRig.ArmBlend = rig.blend_arm(_arm_from, drawn, pole, shoulder, w)
 					drawn = arm.frame
@@ -762,13 +803,18 @@ func _blend_elbow() -> void:
 		if now[k] == Vector3.ZERO:
 			now[k] = rig.rest_pole(k == 1)
 	if _blend_t < 1.0 and _elbow_from[0] != Vector3.ZERO:
-		var w: float = smoothstep(0.0, 1.0, _blend_t)
+		var w: float = _blend_w()
 		for k: int in range(3):
 			now[k] = _elbow_from[k].lerp(now[k], w)
 		rig.move_pole = now[0]
 		rig.move_pole_off = now[1]
 		rig.move_shoulder = now[2]
 	_elbow_last = now
+
+
+## How far the blend in progress has come, 0..1: eased at both ends, or gathering speed for a drive.
+func _blend_w() -> float:
+	return _blend_t * _blend_t if _driven else smoothstep(0.0, 1.0, _blend_t)
 
 
 func _direction_index() -> int:

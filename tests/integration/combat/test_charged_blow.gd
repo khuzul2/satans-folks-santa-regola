@@ -84,7 +84,9 @@ func test_held_never_strikes_and_the_release_does_at_full() -> void:
 		assert_almost(player.combat.charge, 1.0, 0.0001)
 		assert_almost(player.stamina.value, stamina, 0.001, "%s: no stamina back while held" % heavy.id)
 		await _release()
-		assert_eq(player.combat.phase, PlayerCombat.Phase.ACTIVE, "%s: the release strikes" % heavy.id)
+		# the next tick, or (the pitchfork) as soon as it is driven from its held pose onto the swing
+		var drive_ticks: int = ceili(player.combat.profile.charge_drive_s / DT - 0.001)
+		assert_true(await wait_for(func() -> bool: return player.combat.phase == PlayerCombat.Phase.ACTIVE, drive_ticks + 1) >= 0, "%s: the release strikes" % heavy.id)
 		assert_true(await _until_hit(), "%s: and lands" % heavy.id)
 		var old: HitInfo = HitBuilder.build(player.combat.weapon, heavy, 1.0)     # what the heavy was before the charge
 		assert_eq(_post.last_info.kind, Enums.MoveKind.HEAVY, String(heavy.id))
