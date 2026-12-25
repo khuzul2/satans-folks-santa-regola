@@ -1,0 +1,28 @@
+{
+ "views": [
+  {"name": "square", "pos": [0, 1.7, 14], "look": [-1, 1.4, -20]},
+  {"name": "yard", "pos": [0.6, 1.7, -24.6], "look": [-6.6, 3.6, -44.0]},
+  {"name": "road", "pos": [0, 1.7, 330], "look": [0, 1.5, 300]},
+  {"name": "villager", "pos": [0, 1.7, 14], "look": [0, 1.35, 12.0], "people": [["en_villager", 0.0, 12.0]]},
+  {"name": "brigand", "pos": [0, 1.7, 14], "look": [0, 1.35, 12.0], "people": [["en_brigand", 0.0, 12.0]]},
+  {"name": "tap", "poi": "poi_inn", "pos": [-3.0, 1.66, -0.9], "look": [2.0, 1.0, -5.5]},
+  {"name": "wall_move", "pos": [0, 1.7, 2], "look": [-12, 2.0, -10], "move": [2.0, -0.8]},
+  {"name": "blood", "pos": [0, 1.7, 14], "look": [0, 0.4, 11.5], "people": [["en_villager", 0.6, 11.5]], "blood": [-0.4, 11.5]}
+ ],
+ "conditions": [
+  {"name": "noon", "hour": 12.0, "moon": false},
+  {"name": "rain", "hour": 12.0, "weather": "rain", "wetness": 1.0, "moon": false},
+  {"name": "moon", "hour": 23.0, "moon": true},
+  {"name": "lantern", "hour": 23.0, "lantern": true, "moon": false},
+  {"name": "inn", "hour": 21.0, "moon": false}
+ ],
+ "shots": [
+  ["square", "noon"], ["square", "rain"], ["square", "moon"],
+  ["yard", "noon"], ["yard", "moon"],
+  ["road", "noon"], ["road", "lantern"],
+  ["villager", "noon"], ["brigand", "noon"],
+  ["tap", "inn"],
+  ["blood", "noon"], ["blood", "lantern"],
+  ["wall_move", "noon"], ["wall_move", "lantern"]
+ ]
+}

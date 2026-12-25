@@ -10,6 +10,7 @@ shader_parameter/tex_hatch = ExtResource("2")
 shader_parameter/tint = Color(0.0549, 0.0510, 0.0588, 1)
 shader_parameter/blood_mask_scale = 0.0
 shader_parameter/hatch_scale = 0.3
+shader_parameter/hatch_strength = 0.0
 shader_parameter/porosity = 0.0
 shader_parameter/roughness = 0.3
 shader_parameter/saturation = 1.0

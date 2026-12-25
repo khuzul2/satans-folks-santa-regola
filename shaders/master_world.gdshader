@@ -393,6 +393,7 @@ void fragment() {
 	float cart_fray = 0.0;        // the same by day, frayed so none of its pieces ends in a round smear
 	float road_w = 0.0;           // PM1-R5-R: 0..1 how much this pixel is gravel track (wet gravel darkens and glosses a little, never glares)
 	float cobble_w = 0.0;   // terrain: share of this ground that is cobble
+	float turf_w = 0.0;     // ... and grass or forest floor: no woodcut lines on it (VIS-8)
 	float rock_w = 0.0;     // ... and rock
 	float yard_k = 0.0;     // 0..1 inside the inn's yard
 	float stone_ao = 1.0;   // the paving's own occlusion: low in its joints
@@ -530,6 +531,7 @@ void fragment() {
 		cobble_w = bw.a;
 		rock_w = bw.b;
 		earth_mud = bw.r;
+		turf_w = bw.g;
 		if (use_ctl) {
 			c0.rgb = retint(c0.rgb, road_color, layer_ref.x, 0.85);
 			vec3 ground = mix(scree_color, grass_color, meadow);
@@ -788,7 +790,8 @@ void fragment() {
 	}
 
 	// crevice ink: AO map, up close only
-	float ink = ink_crevice * (1.0 - smoothstep(0.2, 0.75, ao_v)) * fade;
+	float held = float(vm_params.x > 0.0);      // what the player holds keeps the woodcut from before VIS-8
+	float ink = mix(woodcut_ink(held), woodcut_ink(1.0), turf_w) * (1.0 - smoothstep(0.2, 0.75, ao_v)) * fade;
 	albedo = mix(albedo, ink_color, clamp(ink * 1.6, 0.0, 1.0));
 
 	// wetness: darker, glossier, flatter; puddles on up-facing ground
@@ -1047,10 +1050,16 @@ void fragment() {
 		AO *= ambient_share;
 	}
 
-	// hatch sample for light(): world/object anchored, faded with distance
+	// hatch sample for light(): world/object anchored, faded with distance. No lines on standing water, turf, blood
+	// or anything that glows by itself (VIS-8)
 	v_hatch = vec4(0.0);
-	if (hatch_strength > 0.001 && fade > 0.01) {
-		v_hatch = woodcut_sample(P, dPx, dPy, w3) * fade;
+	v_hatch_plain = held;
+	float lines = fade * (1.0 - puddle) * (1.0 - turf_w) * (1.0 - blood_cov);
+	if (dot(emission_color, emission_color) * emission_energy > 0.0) {
+		lines = 0.0;
+	}
+	if (hatch_strength > 0.001 && lines > 0.01) {
+		v_hatch = woodcut_sample(P, dPx, dPy, w3, held > 0.0 ? 0.0 : woodcut_level(dist, PROJECTION_MATRIX[1][1])) * lines;
 	}
 }
 
@@ -1061,7 +1070,7 @@ void light() {
 	vec3 diffused = vec3(0.0);
 	vec3 mirrored = vec3(0.0);
 	woodcut_light(NORMAL, LIGHT, VIEW, lamp, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, SPECULAR_AMOUNT * (1.0 - v_held_blood),
-			LIGHT_IS_DIRECTIONAL, v_hatch, diffused, mirrored);
+			LIGHT_IS_DIRECTIONAL, v_hatch, v_hatch_plain, diffused, mirrored);
 	DIFFUSE_LIGHT += diffused * (LIGHT_IS_DIRECTIONAL ? 1.0 : v_lamp_diffuse);
 	SPECULAR_LIGHT += mirrored * v_gloss;
 }

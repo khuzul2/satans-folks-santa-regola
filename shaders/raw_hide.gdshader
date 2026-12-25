@@ -56,13 +56,15 @@ void fragment() {
 	AO = ao;
 	AO_LIGHT_AFFECT = 0.6;
 	v_hatch = vec4(0.0);
+	v_hatch_plain = 0.0;
 	if (hatch_strength > 0.001 && fade > 0.01) {
-		v_hatch = woodcut_sample(v_world_pos, dx, dy, woodcut_weights(normalize(v_world_n), 4.0)) * fade;
+		v_hatch = woodcut_sample(v_world_pos, dx, dy, woodcut_weights(normalize(v_world_n), 4.0),
+				woodcut_level(length(VERTEX), PROJECTION_MATRIX[1][1])) * fade;
 	}
 }
 
 void light() {
 	vec3 lamp = LIGHT_IS_DIRECTIONAL ? LIGHT_COLOR : mix(LIGHT_COLOR, vec3(dot(LIGHT_COLOR, LUMA)), lamp_neutral) * lamp_share;
-	woodcut_light(NORMAL, LIGHT, VIEW, lamp, ATTENUATION, ALBEDO, ROUGHNESS, 0.0, SPECULAR_AMOUNT, LIGHT_IS_DIRECTIONAL, v_hatch,
+	woodcut_light(NORMAL, LIGHT, VIEW, lamp, ATTENUATION, ALBEDO, ROUGHNESS, 0.0, SPECULAR_AMOUNT, LIGHT_IS_DIRECTIONAL, v_hatch, v_hatch_plain,
 			DIFFUSE_LIGHT, SPECULAR_LIGHT);
 }

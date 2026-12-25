@@ -5,7 +5,8 @@ extends Node
 ## --raw: without the black-and-white grade, to read the colours the grade is given.
 ## Strips: --hours=18.9,19.1 takes each shot once per hour; --frames=8 --every=9 takes that many pictures that many frames apart.
 ## tools/capture/night_cams.json: `views` (pos, look as [x, height above ground, z], in the frame of `poi` if it has one, `people`
-## as [actor id, x, z] in the same frame, `prompt` to keep the interface), `conditions` (hour, weather, wetness, lantern) and
+## as [actor id, x, z] in the same frame, `prompt` to keep the interface, `move` as [x, z] metres the eye and its aim slide
+## over the pictures of --frames: use --every=1 --fixed-fps=30, tools/capture/hatch_metrics.py reads them), `conditions` (hour, weather, wetness, lantern) and
 ## `shots` as [view, condition]. --gpu: no pictures, the median GPU time of each shot over GPU_ROUNDS rounds.
 
 const MAIN: String = "res://scenes/main.tscn"
@@ -165,6 +166,7 @@ func _aim(eye: Vector3, target: Vector3) -> void:
 
 func _shot(label: String, view: Dictionary, cond: Dictionary) -> void:
 	var wid: int = _weather_id(JsonUtil.get_string(cond, "weather", "clear"))
+	MoonRules.forced = (1 if JsonUtil.get_bool(cond, "moon", false) else 0) if cond.has("moon") else -1
 	Clock.set_hour(JsonUtil.get_float(cond, "hour", 23.0))
 	_weather.set("_wetness", 0.0)
 	_weather.set("_wash", 0.0)      # a rain shot before must not wash this one (absent before MOOD-6: ignored)
@@ -198,7 +200,10 @@ func _shot(label: String, view: Dictionary, cond: Dictionary) -> void:
 		await _measure(label)
 	else:
 		for i: int in range(_strip):
-			if i > 0:
+			if view.has("move"):
+				_slide(view, eye, target, float(i) / float(maxi(_strip - 1, 1)))
+				await _frames(_every)
+			elif i > 0:
 				await _frames(_every)
 			await RenderingServer.frame_post_draw
 			var file: String = label if _strip == 1 else "%s_f%02d" % [label, i]
@@ -210,6 +215,17 @@ func _shot(label: String, view: Dictionary, cond: Dictionary) -> void:
 		BloodFx.ensure(_main.world).rain_override = -1.0
 	for a: CombatActor in actors:
 		a.free()
+
+
+## `move` in a view: the eye and its aim slide together, `t` 0..1 of the way.
+func _slide(view: Dictionary, eye: Vector3, target: Vector3, t: float) -> void:
+	var move: Array = JsonUtil.get_array(view, "move")
+	var by: Vector3 = Vector3(JsonUtil.to_float(move[0]), 0.0, JsonUtil.to_float(move[1])) * t
+	var at: Vector3 = eye + by
+	var d: Vector3 = target + by - at
+	_main.player.global_position = at - Vector3(0.0, EYE_HEIGHT, 0.0)
+	_main.player.rotation.y = atan2(-d.x, -d.z)
+	_main.player.head.rotation.x = atan2(d.y, Vector2(d.x, d.z).length())
 
 
 ## `blood` in a view: [x, z] of a half-dried pool with a few splashes round it, in the view's frame.

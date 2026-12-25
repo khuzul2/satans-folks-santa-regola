@@ -45,7 +45,7 @@
       "wear_amount": 0.7,
       "ao_strength": 1.0,
       "normal_scale": 0.5,
-      "hatch_scale": 0.35
+      "hatch_scale": 0.5
     },
     "day_groups": [
       {
@@ -282,7 +282,8 @@
         "porosity": 0.0,
         "wear_amount": 0.0,
         "hatch_scale": 0.3,
-        "blood_mask_scale": 0.0
+        "blood_mask_scale": 0.0,
+        "hatch_strength": 0.0
       }
     },
     "no_blood_tails": [
