@@ -34,6 +34,7 @@ const STAIN_UNIFORM_AMOUNT: StringName = &"blood_amount"
 const STAIN_UNIFORM_DRY: StringName = &"blood_dry"
 const WOUND_UNIFORMS: Array[StringName] = [&"wound_a", &"wound_b", &"wound_c", &"wound_d"]
 const ZONE_UNIFORM: StringName = &"blood_zone"
+const BLUNT_FLAG: float = 10.0                   # added to the zone's length: blood on wood too (master_world)
 const WOUND_AGE_UNIFORM: StringName = &"wound_age"
 const MAX_SPLATS: int = 4
 const NEAR_M: float = 0.15                      # vertices skinned in full when a wound is bound to the skin
@@ -136,6 +137,98 @@ static func burst_point(target: Node, world_pos: Vector3, along: Vector3) -> Pac
 	return fx.skin_burst(target, world_pos, along) if fx != null and target != null else PackedVector3Array()
 
 
+## A club's blow (trial "exact cuts"): short, coarse, slow drops and clots thrown out all round the hit, none along a line.
+## severity 0..1 and above (a spot already broken). Nothing under reduced gore.
+static func clots(at: Vector3, normal: Vector3, severity: float) -> void:
+	var fx: BloodFx = _auto()
+	if fx != null and not DismemberGuard.reduced_gore:
+		fx.throw_clots(at, normal, severity)
+
+
+func throw_clots(at: Vector3, normal: Vector3, severity: float) -> void:
+	var n: Vector3 = normal.normalized() if normal.length() > 0.001 else Vector3.UP
+	var sev: float = clampf(severity, 0.0, 1.0)
+	_fire_burst(at, n, sev * 0.3, Vector3(0.5, 0.7, 1.0), Kind.BLUNT)
+	var count: int = roundi(3.0 + 11.0 * severity)
+	for i: int in range(count):
+		# all round the hit, mostly back off the body
+		var dir: Vector3 = _cone(n, PI * 0.75)
+		_clot(at + dir * 0.03, dir * _rng.randf_range(0.6, 2.2), sev)
+
+
+## One clot flies (seen: a short coarse drop) and leaves its spot where it lands.
+func _clot(from: Vector3, velocity: Vector3, sev: float) -> void:
+	var drop: MeshInstance3D = MeshInstance3D.new()
+	drop.name = "Clot"
+	drop.mesh = _clot_mesh()
+	drop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	drop.scale = Vector3.ONE * _rng.randf_range(0.6, 1.5)
+	add_child(drop)
+	drop.global_position = from
+	var flight: float = _rng.randf_range(0.25, 0.45)
+	var tween: Tween = drop.create_tween()
+	tween.tween_method(func(t: float) -> void:
+		drop.global_position = from + velocity * t + 0.5 * GRAVITY * t * t, 0.0, flight, flight)
+	tween.tween_callback(drop.queue_free)
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var p: Vector3 = from
+	var v: Vector3 = velocity
+	var t: float = 0.0
+	for i: int in range(tuning.trace_steps):
+		var dt: float = tuning.trace_dt
+		var next: Vector3 = p + v * dt + 0.5 * GRAVITY * dt * dt
+		var res: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(p, next, tuning.world_mask))
+		if not res.is_empty():
+			var hit_pos: Vector3 = res["position"]
+			var hit_n: Vector3 = res["normal"]
+			_pending.append({"t": t + dt * 0.5, "pos": hit_pos, "normal": hit_n,
+					"size": lerpf(tuning.decal_size_min_m, tuning.decal_size_max_m, sev * _rng.randf() * 0.5), "vel": v})
+			return
+		v += GRAVITY * dt
+		p = next
+		t += dt
+
+
+static var _clot_shape: SphereMesh = null
+
+
+static func _clot_mesh() -> SphereMesh:
+	if _clot_shape == null:
+		_clot_shape = SphereMesh.new()
+		_clot_shape.radius = 0.0055
+		_clot_shape.height = 0.009
+		_clot_shape.radial_segments = 5
+		_clot_shape.rings = 2
+		var mat: StandardMaterial3D = StandardMaterial3D.new()
+		# the sky's sheen on a dark ball read as a grey pebble in the graded picture: a red that stays red, and no sheen
+		mat.albedo_color = Color(0.36, 0.008, 0.035)
+		mat.roughness = 0.8
+		mat.metallic_specular = 0.05
+		_clot_shape.material = mat
+	return _clot_shape
+
+
+const HAIR_FLAG: float = 10.0                    # added once more: hair clings to it as well (a blow to the head)
+
+static var _held: WeakRef = null                  # the weapon in the player's hands that last took blood
+static var smear_pending: int = 0                 # 0 none, 1 blood on the wood, 2 and hair: waits for a held stain
+
+
+## A club crushed flesh (exact-cuts trial): the wooden head of the weapon that struck is smeared too (master_world's
+## blood_blunt), where an edge would only bloody metal; off a head it carries hair as well. The blow is worked out a few
+## ticks after the weapon was stained, so the weapon stained last takes it now; with none yet, the next one does.
+static func smear_held(hair: bool) -> void:
+	var level: int = 2 if hair else 1
+	var target: Node = null
+	if _held != null and _held.get_ref() != null:
+		target = _held.get_ref()
+	var fx: BloodFx = _auto()
+	if fx != null and target != null:
+		fx._smear(target, level)
+	else:
+		smear_pending = maxi(smear_pending, level)
+
+
 ## Adds `amount` (0..1) of fresh blood to every mesh under `target` whose material has the blood uniforms (master_skin,
 ## master_world). Fresh blood dries over time like the decals.
 static func stain(target: Node, amount: float) -> void:
@@ -166,6 +259,21 @@ static func pool(at: Vector3, radius: float = 0.6, child: bool = false) -> void:
 	var fx: BloodFx = _auto()
 	if fx != null:
 		fx.place_pool(at, radius)
+
+
+## One drop falls from `at`: seen on the way down, and a small spot where it lands. Nothing under reduced gore.
+static func drip(at: Vector3) -> void:
+	var fx: BloodFx = _auto()
+	if fx != null and not DismemberGuard.reduced_gore:
+		fx.fall_drop(at)
+
+
+## A pool that goes on growing for `grow_s` under something that keeps bleeding; on sloped ground it creeps downhill.
+## Nothing under reduced gore. One decal of the same ring as every other.
+static func feed_pool(at: Vector3, radius: float, grow_s: float) -> void:
+	var fx: BloodFx = _auto()
+	if fx != null and not DismemberGuard.reduced_gore:
+		fx.place_feed_pool(at, radius, grow_s)
 
 
 ## A stump (or any wound) that sprays for `seconds`. local_pos and local_dir are in `attach`'s frame.
@@ -433,6 +541,8 @@ func _fire_burst(at: Vector3, n: Vector3, sev: float, mult: Vector3, kind: Kind 
 	root.global_transform = Transform3D(Basis(side, up, -fwd), at + n * 0.02)
 	_drop_mat.set_shader_parameter(&"dark", 1.0 if reduced else 0.0)
 	_jet_mat.set_shader_parameter(&"dark", 1.0 if reduced else 0.0)
+	_drop_mat.set_shader_parameter(&"matte", ExactCuts.enabled)
+	_jet_mat.set_shader_parameter(&"matte", ExactCuts.enabled)
 	var spurt: GPUParticles3D = root.get_node("Spurt") as GPUParticles3D
 	var mist: GPUParticles3D = root.get_node("Mist") as GPUParticles3D
 	var drip: GPUParticles3D = root.get_node("Drip") as GPUParticles3D
@@ -494,6 +604,9 @@ func place_decal(at: Vector3, normal: Vector3, size: float, age_s: float = 0.0, 
 	_head = (_head + 1) % tuning.max_decals
 	_filled = mini(_filled + 1, tuning.max_decals)
 	_mm.visible_instance_count = _filled
+	for g: int in range(_growing.size() - 1, -1, -1):    # a pool that was still spreading here is gone: its slot is reused
+		if ExactCuts.enabled and _growing[g]["i"] == i:
+			_growing.remove_at(g)
 	var wall: bool = absf(n.y) < 0.5
 	var y_axis: Vector3
 	var x_axis: Vector3
@@ -623,8 +736,71 @@ func rain_level() -> float:
 	return smoothstep(tuning.rain_gate_low, tuning.rain_gate_high, wet)
 
 
+# ------------------------------------------------------------------------------------------------ drips and fed pools
+const DRIPPERS: int = 6                    # falling drops in the air at once
+const DROP_SIZE_M: float = 0.05
+const SLOPE_STRETCH: float = 2.4           # a fed pool on a slope is this much longer per unit of sine
+const SLOPE_MIN: float = 0.03              # flatter ground than this: a round pool
+
+var drops_fallen: int = 0                  # tests
+var _drippers: Array[GPUParticles3D] = []
+var _dripper_next: int = 0
+
+
+func fall_drop(at: Vector3) -> void:
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var res: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * 4.0, tuning.world_mask))
+	if res.is_empty():
+		return
+	var hit_pos: Vector3 = res["position"]
+	var hit_n: Vector3 = res["normal"]
+	if _drippers.size() < DRIPPERS:
+		var mesh: QuadMesh = QuadMesh.new()
+		mesh.size = Vector2.ONE
+		mesh.material = _drop_mat
+		var made: GPUParticles3D = _particles("Dripper", 1, tuning.drip_life_s, _drip_process(), mesh)
+		made.explosiveness = 1.0
+		add_child(made)
+		_drippers.append(made)
+	var node: GPUParticles3D = _drippers[_dripper_next % _drippers.size()]
+	_dripper_next += 1
+	node.global_position = at
+	node.restart()
+	drops_fallen += 1
+	var fall_s: float = sqrt(2.0 * maxf(at.y - hit_pos.y, 0.0) / absf(GRAVITY.y))
+	_pending.append({"t": fall_s, "pos": hit_pos, "normal": hit_n, "size": DROP_SIZE_M * _rng.randf_range(0.7, 1.3),
+			"vel": Vector3.ZERO})
+
+
+func place_feed_pool(at: Vector3, radius: float, grow_s: float) -> void:
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var res: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.3, at + Vector3.DOWN * 3.0,
+			tuning.world_mask))
+	if res.is_empty():
+		return
+	var hit_pos: Vector3 = res["position"]
+	var hit_n: Vector3 = res["normal"]
+	var nrm: Vector3 = hit_n.normalized()
+	var full: float = pool_full_size(radius)
+	var i: int = place_decal(hit_pos, nrm, full * 0.12, 0.0, Vector3.ZERO, 0.27 + _rng.randf() * 0.2)
+	var now: Transform3D = _mm.get_instance_transform(i)
+	var bx: Vector3 = now.basis.x.normalized()
+	var downhill: Vector3 = Vector3.DOWN - nrm * Vector3.DOWN.dot(nrm)
+	var slope: float = downhill.length()
+	var stretch: float = 1.0
+	if slope > SLOPE_MIN:
+		bx = downhill / slope
+		stretch = 1.0 + slope * SLOPE_STRETCH
+	var by: Vector3 = nrm.cross(bx).normalized()
+	var lift: float = tuning.decal_lift_m + _pool_bump_lift(space, hit_pos, nrm, bx, by, full * 0.5 * tuning.pool_rim_probe)
+	_growing.append({"i": i, "at": hit_pos, "n": nrm, "x": bx, "y": by, "size": full, "t": 0.0, "lift": lift,
+			"grow_s": grow_s, "stretch": stretch})
+
+
 # ------------------------------------------------------------------------------------------------ time
 func _process(delta: float) -> void:
+	if ExactCuts.enabled and DismemberGuard.reduced_gore:
+		_stop_under_reduced_gore()
 	_advance_flight(delta)
 	_advance_pools(delta)
 	_advance_sprays(delta)
@@ -647,6 +823,12 @@ func simulate(seconds: float) -> void:
 		left -= dt
 
 
+## Reduced gore switched on in play: fed pools stop where they are and stump sprays end, at once.
+func _stop_under_reduced_gore() -> void:
+	_growing = _growing.filter(func(g: Dictionary) -> bool: return not g.has("grow_s"))     # "grow_s": a fed pool
+	_sprays.clear()
+
+
 func _advance_pools(delta: float) -> void:
 	if _growing.is_empty():
 		return
@@ -655,7 +837,8 @@ func _advance_pools(delta: float) -> void:
 		var t0: float = g["t"]
 		var t: float = t0 + delta
 		g["t"] = t
-		var k: float = clampf(t / maxf(tuning.pool_grow_s, 0.1), 0.0, 1.0)
+		var grow_s: float = g.get("grow_s", tuning.pool_grow_s)
+		var k: float = clampf(t / maxf(grow_s, 0.1), 0.0, 1.0)
 		var eased: float = 1.0 - pow(1.0 - k, 2.0)      # fast at first, then slowing: blood spreading
 		var full: float = g["size"]
 		var size: float = full * lerpf(0.12, 1.0, eased)
@@ -665,8 +848,13 @@ func _advance_pools(delta: float) -> void:
 		var by: Vector3 = g["y"]
 		var at: Vector3 = g["at"]
 		var lift: float = g.get("lift", tuning.decal_lift_m)
-		_mm.set_instance_transform(i, Transform3D(Basis(bx * size, by * size, nrm), at + nrm * lift))
-		_extent[i] = Vector2(size, size)
+		# a fed pool on a slope lengthens: its upper edge stays, the rest creeps down
+		var stretch: float = g.get("stretch", 1.0)
+		var long: float = size * lerpf(1.0, stretch, eased)
+		_mm.set_instance_transform(i, Transform3D(Basis(bx * long, by * size, nrm), at + bx * (long - size) * 0.5 + nrm * lift))
+		_extent[i] = Vector2(long, size)
+		if stretch > 1.0:
+			_pos[i] = at + bx * (long - size) * 0.5      # its middle went down with it
 		if k < 1.0:
 			keep.append(g)
 	_growing = keep
@@ -764,6 +952,35 @@ func _advance_sprays(delta: float) -> void:
 func stain_target(target: Node, amount: float) -> void:
 	for mi: MeshInstance3D in _bloody_meshes(target):
 		_stain_mesh(mi, amount)
+	if _is_held(target):
+		_held = weakref(target)
+		if smear_pending > 0:
+			_smear(target, smear_pending)
+			smear_pending = 0
+
+
+## Flags the stained held pieces under `target` (their zone's length carries the flags; blood_zone_k takes it mod 10).
+func _smear(target: Node, level: int) -> void:
+	for mi: MeshInstance3D in _bloody_meshes(target):
+		var zone: Variant = mi.get_instance_shader_parameter(ZONE_UNIFORM)
+		if typeof(zone) != TYPE_VECTOR2:
+			continue
+		var at: Vector2 = zone
+		if at.y <= 0.0:
+			continue
+		var length: float = fmod(at.y, BLUNT_FLAG)
+		var had: int = floori(at.y / BLUNT_FLAG)
+		var flags: float = BLUNT_FLAG + (HAIR_FLAG if level > 1 or had > 1 else 0.0)
+		mi.set_instance_shader_parameter(ZONE_UNIFORM, Vector2(at.x, length + flags))
+
+
+static func _is_held(target: Node) -> bool:
+	var node: Node = target
+	while node != null:
+		if node is FpRig:
+			return true
+		node = node.get_parent()
+	return false
 
 
 func skin_burst(target: Node, world_pos: Vector3, along: Vector3) -> PackedVector3Array:
@@ -1190,7 +1407,12 @@ func _stain_mesh(mi: MeshInstance3D, amount: float) -> void:
 	mi.set_instance_shader_parameter(STAIN_UNIFORM_AMOUNT, total)
 	if _has_zone_uniform(mi):
 		var box: AABB = mi.get_aabb()
-		mi.set_instance_shader_parameter(ZONE_UNIFORM, Vector2(box.end.y, box.size.y))
+		var was: Variant = mi.get_instance_shader_parameter(ZONE_UNIFORM)
+		var flagged: float = 0.0
+		if typeof(was) == TYPE_VECTOR2:
+			var at: Vector2 = was
+			flagged = floorf(at.y / BLUNT_FLAG) * BLUNT_FLAG
+		mi.set_instance_shader_parameter(ZONE_UNIFORM, Vector2(box.end.y, box.size.y + flagged))
 		rec["zone"] = true
 	var new_age: float = rec["age"]
 	mi.set_instance_shader_parameter(STAIN_UNIFORM_DRY, _dry_of(new_age))

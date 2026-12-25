@@ -50,6 +50,7 @@ func land(met: WeaponSweep.Contact = null) -> void:
 	if contact == null or not is_instance_valid(struck) or not is_instance_valid(contact.zone):
 		return
 	contact.point = AimedPart.surface_point(contact.zone, contact.frame * _combat.rig.sweep.centre)
+	contact.aimed = true               # exact cuts: the wound goes onto the head, wherever the drawn weapon is now
 	_combat._hit(contact, direction)
 
 

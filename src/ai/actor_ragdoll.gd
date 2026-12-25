@@ -62,6 +62,16 @@ class Joint:
 	var child: PhysicalBone3D
 	var anchor: Vector3                    # the joint in the parent body's frame
 	var fold: float = 0.0                  # rad/s it is turned into its bend with while the fall folds the legs (0: not)
+	var limp: bool = false                 # of a broken limb: it holds nothing and is not folded
+
+
+## The part past a broken limb's break (trial "exact cuts"). It is drawn turned about the break as the STRUCK bone lies, so
+## where it lies in its own body's space changes as the loose joint between them moves: its capsule is laid again.
+class Hung:
+	var limb: ExactBrokenLimb
+	var struck: PhysicalBone3D
+	var body: PhysicalBone3D
+	var tail: Vector3               # the far end, in the hanging bone's space
 
 
 ## Runs under the simulator: waits out the hand-over, starts the bodies, gives the push in slices, lets the muscles give way and the body
@@ -81,6 +91,7 @@ class Driver extends Node:
 const SELF_BIT_FIRST: int = 8          # physics layers 9 to 24: a body's parts collide with each other, never with another body's
 const SELF_BITS: int = 16
 const HZ: float = 60.0
+const LAY_AGAIN_M: float = 0.012        # a hanging part's capsule is laid again when an end of it has moved this far
 const WALL_UP: float = 0.6              # a surface whose normal rises less than this is a wall
 
 static var _next_bit: int = 0
@@ -93,6 +104,8 @@ var simulating: bool = false            # false while the hit reaction still pla
 var joints: Array[Joint] = []
 var blow: RagdollBlow
 var fall: RagdollFall
+var breaks: Array[ExactBrokenLimb] = []  # limbs broken before death (trial "exact cuts"); set before `start`
+var on_simulating: Callable               # called when the bodies and joints are live (trial "exact cuts"); set before `start`
 var variation: PackedFloat32Array = PackedFloat32Array()   # the seeded draws of this death
 var tuning: RagdollTuning
 
@@ -114,6 +127,10 @@ var _rest_t: float = 0.0                # the clock of settling and sleeping: it
 var _damped: float = 0.0                # how far the settling damping has been turned up (0..1)
 var _wait_s: float = 0.0
 var _on_release: Callable
+var _topple_share: float = 1.0          # of the going-over: less for what is left of a body cut in two
+var _piece_push: Vector3 = Vector3.ZERO  # a cut-off upper half: its whole push (see `start_piece`)
+var _piece: bool = false
+var _hung: Array[Hung] = []
 
 
 static func plan() -> Array[Spec]:
@@ -174,14 +191,39 @@ func start(skeleton: Skeleton3D, killing: RagdollBlow, history: Array[Sample] = 
 	var rng: RandomNumberGenerator = Rng.stream(&"ai_ragdoll")
 	for i: int in range(tuning.joints.size() + 4):
 		variation.append(rng.randf_range(-1.0, 1.0))
+	_build(PackedStringArray())
+	_wait_s = fall.handover_s if handover_s < 0.0 else handover_s
+	if _wait_s <= 0.0:
+		_release()
+
+
+## The upper half of a parted body (ExactPiece): the bones named in `only` (none named: all), limp at once, `push` (N s)
+## to the chest and a quarter of it to each other part. No fall of its own, and nothing is drawn from the seeded stream.
+func start_piece(skeleton: Skeleton3D, push: Vector3, only: PackedStringArray) -> void:
+	if active:
+		return
+	_skeleton = skeleton
+	_piece = true
+	_piece_push = push
+	tuning = RagdollTuning.load_default()
+	fall = tuning.fall_of(RagdollTuning.NONE)
+	blow = RagdollBlow.make(null, RagdollTuning.NONE, Enums.BodyPart.TORSO, Vector3.ZERO, Vector3.ZERO, Vector3.BACK)
+	variation.resize(tuning.joints.size() + 4)
+	variation.fill(0.0)
+	_build(only)
+	_release()
+
+
+## One body for each bone of the plan (only those in `only`, when any are named), and the driver.
+func _build(only: PackedStringArray) -> void:
 	simulator = PhysicalBoneSimulator3D.new()
 	simulator.name = "Ragdoll"
-	skeleton.add_child(simulator)
+	_skeleton.add_child(simulator)
 	var self_layer: int = 1 << (SELF_BIT_FIRST + _next_bit)
 	_next_bit = (_next_bit + 1) % SELF_BITS
 	for entry: Spec in plan():
-		var idx: int = skeleton.find_bone(entry.bone)
-		if idx < 0:
+		var idx: int = _skeleton.find_bone(entry.bone)
+		if idx < 0 or (not only.is_empty() and not only.has(entry.bone)):
 			continue
 		var pb: PhysicalBone3D = PhysicalBone3D.new()
 		pb.name = "Physical Bone %s" % entry.bone
@@ -196,9 +238,9 @@ func start(skeleton: Skeleton3D, killing: RagdollBlow, history: Array[Sample] = 
 		var length: float = 0.0
 		var axis: Vector3 = Vector3.UP
 		if entry.child != "":
-			var child: int = skeleton.find_bone(entry.child)
+			var child: int = _skeleton.find_bone(entry.child)
 			if child >= 0:
-				var offset: Vector3 = (skeleton.get_bone_global_rest(idx).affine_inverse() * skeleton.get_bone_global_rest(child)).origin
+				var offset: Vector3 = (_skeleton.get_bone_global_rest(idx).affine_inverse() * _skeleton.get_bone_global_rest(child)).origin
 				length = offset.length()
 				if length > 0.001:
 					axis = offset / length
@@ -218,9 +260,6 @@ func start(skeleton: Skeleton3D, killing: RagdollBlow, history: Array[Sample] = 
 	_driver.rag = self
 	_driver.process_physics_priority = -1    # before the actor's tick: in the tick the bodies take over, the root has stopped carrying them
 	simulator.add_child(_driver)
-	_wait_s = fall.handover_s if handover_s < 0.0 else handover_s
-	if _wait_s <= 0.0:
-		_release()
 
 
 ## True while the animation still moves the body (the hit reaction on the killing blow).
@@ -260,6 +299,8 @@ func _tick(delta: float) -> bool:
 		_motor(j, maxf(torque, fall.fold_nm) if folding else torque)
 	_go_over(t)
 	_sink_arms(t, delta)
+	for hung: Hung in _hung:
+		_lay(hung)
 	for i: int in range(_apart.size() - 1, -1, -1):
 		var a: PhysicalBone3D = _apart[i][0]
 		var b: PhysicalBone3D = _apart[i][1]
@@ -344,12 +385,166 @@ func _release() -> void:
 		_on_release.call()
 	simulator.physical_bones_start_simulation()
 	_make_joints()
+	_apply_breaks()
 	_self_exceptions()
 	_find_through_walls()
-	_carry_motion(now)
-	_plan_push()
-	_start_arms()
-	_weigh_legs()
+	if _piece:
+		for pb: PhysicalBone3D in bones:
+			var label: String = pb.get(&"bone_name")
+			pb.apply_central_impulse(_piece_push if label == "spine_03" else _piece_push * 0.25)
+	else:
+		_carry_motion(now)
+		_plan_push()
+		_start_arms()
+		_weigh_legs()
+	if on_simulating.is_valid():
+		on_simulating.call()
+
+
+## A break that is shown after the death (a club's blow is worked out off the main thread).
+func add_break(limb: ExactBrokenLimb) -> void:
+	breaks.append(limb)
+	if simulating:
+		var one: Array[ExactBrokenLimb] = [limb]
+		_apply_breaks(one)
+		for j: Joint in joints:
+			if j.limp:
+				j.fold = 0.0
+
+
+## A limb broken before death hangs: the joints of the struck bone and of the next one hold nothing, and the bodies collide
+## where the limb is drawn (ExactBrokenLimb turns it after the simulation): the struck bone's in two pieces that meet at the
+## break, the next one turned about it.
+func _apply_breaks(limbs: Array[ExactBrokenLimb] = breaks) -> void:
+	for limb: ExactBrokenLimb in limbs:
+		var bone: StringName = StringName(_skeleton.get_bone_name(limb.bone))
+		var next: StringName = StringName(_skeleton.get_bone_name(limb.child))
+		for j: Joint in joints:
+			if j.spec.bone == bone or j.spec.bone == next:
+				j.limp = true
+				j.strength = j.spec.slack_nm
+				_motor(j, j.strength)
+		var struck: PhysicalBone3D = body_of(bone)
+		if struck == null:
+			continue
+		var world: Transform3D = _skeleton.global_transform
+		var at: Vector3 = struck.body_offset.affine_inverse() * limb.point
+		var end: Vector3 = struck.body_offset.affine_inverse() * ((world * _skeleton.get_bone_global_pose(limb.bone)).affine_inverse()
+				* (world * _skeleton.get_bone_global_pose(limb.child)).origin)
+		var shape: CollisionShape3D = struck.get_child(0) as CollisionShape3D
+		var radius: float = (shape.shape as CapsuleShape3D).radius
+		var turned: Basis = struck.body_offset.basis.inverse() * limb.turn * struck.body_offset.basis
+		var tip: Vector3 = at + turned * (end - at)
+		_set_capsule(shape, Vector3.ZERO, at, radius)
+		var beyond: CollisionShape3D = CollisionShape3D.new()
+		beyond.shape = CapsuleShape3D.new()
+		struck.add_child(beyond)
+		_set_capsule(beyond, at, tip, radius)
+		var hanging: PhysicalBone3D = body_of(next)
+		if hanging == null:
+			continue
+		var own: CollisionShape3D = hanging.get_child(0) as CollisionShape3D
+		var hung: Hung = Hung.new()
+		hung.limb = limb
+		hung.struck = struck
+		hung.body = hanging
+		hung.tail = hanging.body_offset * (own.transform.origin * 2.0)
+		_hung.append(hung)
+		_lay(hung)
+
+
+## Puts the hanging part's capsule where the skin past the break is drawn. Written only when it has moved, so that a body
+## at rest is left asleep.
+func _lay(hung: Hung) -> void:
+	var body: PhysicalBone3D = hung.body
+	var bone: Transform3D = body.global_transform * body.body_offset.affine_inverse()
+	var about: Transform3D = hung.limb.moved(hung.struck.global_transform * hung.struck.body_offset.affine_inverse())
+	var into: Transform3D = body.global_transform.affine_inverse() * about
+	var from: Vector3 = into * bone.origin
+	var to: Vector3 = into * (bone * hung.tail)
+	if body.has_meta(&"capsule_to"):
+		var had_from: Vector3 = body.get_meta(&"capsule_from")
+		var had_to: Vector3 = body.get_meta(&"capsule_to")
+		if from.distance_to(had_from) < LAY_AGAIN_M and to.distance_to(had_to) < LAY_AGAIN_M:
+			return
+	body.set_meta(&"capsule_from", from)
+	body.set_meta(&"capsule_to", to)
+	var own: CollisionShape3D = body.get_child(0) as CollisionShape3D
+	_set_capsule(own, from, to, (own.shape as CapsuleShape3D).radius)
+
+
+## A capsule of `radius` whose axis runs from `from` to `to` (body space).
+static func _set_capsule(shape: CollisionShape3D, from: Vector3, to: Vector3, radius: float) -> void:
+	var cap: CapsuleShape3D = shape.shape as CapsuleShape3D
+	var along: Vector3 = to - from
+	var length: float = along.length()
+	cap.radius = radius
+	cap.height = maxf(length + radius * 2.0, radius * 2.0 + 0.001)
+	var axis: Vector3 = along / length if length > 0.001 else Vector3.UP
+	var rot: Basis = Basis(Quaternion(Vector3.UP, axis)) if axis.distance_to(Vector3.UP) > 0.001 else Basis.IDENTITY
+	shape.transform = Transform3D(rot, (from + to) * 0.5)
+
+
+## Takes the bones not named in `keep` out of the fall (the half of a parted body that went away), with their joints. A body
+## still handing over lets go now, so that both halves fall from the same moment.
+func trim(keep: PackedStringArray) -> void:
+	if not active:
+		return
+	if not simulating:
+		_release()
+	var before: float = 0.0
+	var after: float = 0.0
+	for i: int in range(bones.size() - 1, -1, -1):
+		var pb: PhysicalBone3D = bones[i]
+		var label: String = pb.get(&"bone_name")
+		before += pb.mass
+		if keep.has(label):
+			after += pb.mass
+			continue
+		for k: int in range(joints.size() - 1, -1, -1):
+			if joints[k].parent == pb or joints[k].child == pb:
+				PhysicsServer3D.free_rid(joints[k].rid)
+				joints.remove_at(k)
+		for k: int in range(_apart.size() - 1, -1, -1):
+			if _apart[k].has(pb):
+				_apart.remove_at(k)
+		_through.erase(pb)
+		for k: int in range(_hung.size() - 1, -1, -1):
+			if _hung[k].body == pb or _hung[k].struck == pb:
+				_hung.remove_at(k)
+		_pushes.erase(pb)
+		_offsets.erase(pb)
+		_by.erase(StringName(label))
+		bones.remove_at(i)
+		pb.collision_layer = 0
+		pb.collision_mask = 0
+		pb.queue_free()
+	_topple_share *= after / maxf(before, 0.001)
+	_pushes.clear()                                     # the blade passed through: what stays is not shoved, it gives way
+
+
+## The pose the bodies hold, written onto `rig` (a copy of this skeleton standing where it stands). Before the bodies take
+## over there is nothing to write: the skeleton's own bones say it.
+func write_pose(rig: Skeleton3D) -> void:
+	if not simulating:
+		return
+	for entry: Spec in plan():                      # parents come before their children
+		var pb: PhysicalBone3D = body_of(StringName(entry.bone))
+		var at: int = rig.find_bone(entry.bone)
+		if pb != null and at >= 0:
+			rig.set_bone_global_pose(at, rig.global_transform.affine_inverse() * pb.global_transform * pb.body_offset.affine_inverse())
+
+
+## The bodies of `half` (made from a copy of this skeleton) go on with the speed of these.
+func hand_on_speed(half: ActorRagdoll) -> void:
+	if not simulating:
+		return
+	for pb: PhysicalBone3D in half.bones:
+		var label: String = pb.get(&"bone_name")
+		var from: PhysicalBone3D = body_of(StringName(label))
+		if from != null:
+			pb.linear_velocity += from.linear_velocity
+			pb.angular_velocity += from.angular_velocity
 
 
 ## Each body starts with the speed its bone had over the last two poses, the walk included.
@@ -480,6 +675,8 @@ func _fold_legs() -> void:
 	for j: Joint in joints:
 		var label: String = j.spec.bone
 		var rate: float = fall.knee_fold_rad_s if label.begins_with("calf") else (fall.hip_fold_rad_s if label.begins_with("thigh") else 0.0)
+		if j.limp:
+			rate = 0.0
 		if fall.fold_one_leg and not label.ends_with("_r" if _side_way > 0.0 else "_l"):
 			rate = 0.0
 		if rate != 0.0:
@@ -528,8 +725,10 @@ func _go_over(t: float) -> void:
 		return
 	var share: float = minf((t - _topple_at_s) / maxf(fall.topple_s, 1.0 / HZ), 1.0)
 	var chest: PhysicalBone3D = body_of(&"spine_03")
+	if chest == null:                                # cut in two: the highest part left is pushed over
+		chest = body_of(&"spine_01") if body_of(&"spine_01") != null else body_of(&"pelvis")
 	if chest != null:
-		chest.apply_impulse(_topple * (share - _toppled), Vector3.ZERO)
+		chest.apply_impulse(_topple * _topple_share * (share - _toppled), Vector3.ZERO)
 	_toppled = share
 
 
@@ -552,9 +751,20 @@ func _free_joints() -> void:
 static func gap(a: PhysicalBone3D, b: PhysicalBone3D) -> float:
 	var sa: CollisionShape3D = a.get_child(0) as CollisionShape3D
 	var sb: CollisionShape3D = b.get_child(0) as CollisionShape3D
-	var seg: PackedVector3Array = Geometry3D.get_closest_points_between_segments(a.global_position, a.global_transform * (sa.transform.origin * 2.0),
-			b.global_position, b.global_transform * (sb.transform.origin * 2.0))
+	var x: PackedVector3Array = _capsule_ends(a)
+	var y: PackedVector3Array = _capsule_ends(b)
+	var seg: PackedVector3Array = Geometry3D.get_closest_points_between_segments(x[0], x[1], y[0], y[1])
 	return seg[0].distance_to(seg[1]) - (sa.shape as CapsuleShape3D).radius - (sb.shape as CapsuleShape3D).radius
+
+
+## The ends of a part's (first) capsule axis, in the world.
+static func _capsule_ends(pb: PhysicalBone3D) -> PackedVector3Array:
+	var from: Vector3 = Vector3.ZERO
+	var to: Vector3 = (pb.get_child(0) as CollisionShape3D).transform.origin * 2.0
+	if pb.has_meta(&"capsule_from"):      # the next part of a broken limb does not start at its body's origin (_apply_breaks)
+		from = pb.get_meta(&"capsule_from")
+		to = pb.get_meta(&"capsule_to")
+	return PackedVector3Array([pb.global_transform * from, pb.global_transform * to])
 
 
 ## Neighbours never collide; parts that start inside each other only after they have come apart (no kick, no jitter).

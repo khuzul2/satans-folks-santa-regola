@@ -56,6 +56,7 @@ var guard_broken_left_s: float = 0.0
 var slowed: bool = false
 var legs_lost: int = 0               # severed legs: the body never runs again, whatever it recovers from
 var arms_lost: int = 0
+var _arms_cut: Dictionary[bool, bool] = {}   # by side: a hand, then the arm above it, is one arm
 var _legs_cut: Dictionary[bool, bool] = {}
 var disarmed: bool = false
 var last_hit_age_s: float = 99.0
@@ -78,6 +79,7 @@ var attacks_landed: int = 0
 var attacks_started: int = 0
 var last_info: HitInfo
 var last_result: HitResult
+var exact_blow: BladePlane.Blow = null      # trial "exact cuts": the drawn blade's plane, set by PlayerCombat for this one blow
 var staged: bool = false               # LOOK-8: held by a reveal (AmbushReveal): no perception, no brain; blows land as ever
 var holds_place: bool = false           # LOOK-5: stands where it was put (a mourner): neighbours closer than the usual room do not push it
 var dormant: bool = false              # LOOK-11: built ahead and out of the world (EnemySpawner.prepare): no id, no groups, no brain until `wake`
@@ -183,6 +185,8 @@ func _bind_body() -> void:
 	var cutter: Dismemberment = get_node_or_null("Dismemberment") as Dismemberment
 	if cutter != null and skeleton != null:
 		cutter.bind_auto()                              # the body may have just been swapped (variants): bind to the one worn
+	if ExactCuts.enabled and ExactCuts.tuning().actor_ids.has(actor_def.id) and actor_def.age_group == Enums.AgeGroup.ADULT:
+		ExactBody.prewarm(cutter)                       # trial "exact cuts": read the mesh now, not on the first hit
 	if actor_def.weapon_id != &"" and Content.has_def(actor_def.weapon_id):
 		weapon_def = Content.weapon(actor_def.weapon_id)
 
@@ -1163,11 +1167,14 @@ func apply_hit(info: HitInfo, result: HitResult) -> void:
 	poise = CombatRules.poise_after(poise, info.stagger)
 	if result.part_disabled and _is_leg(result.part):
 		slowed = true
-	_blood(info, result)
+	var exact: bool = _exact_hit(info, result)
+	_blood(info, result, exact)
 	Bus.actor_damaged.emit(actor_id, result)
 	Log.info(&"combat", &"actor_hit", {"actor": actor_id, "move": info.move_id, "part": Enums.BodyPart.keys()[result.part],
 			"damage": result.damage_dealt, "health": maxf(health, 0.0), "reaction": Enums.Reaction.keys()[result.reaction]})
-	_forward_dismemberment(info, result)
+	var cut_exactly: bool = exact and (get_node(ExactBody.NAME) as ExactBody).booked_cut
+	if not cut_exactly:                              # an exact cut takes the place of the joint cut; else that rule still holds
+		_forward_dismemberment(info, result)
 	if result.wants_sever:
 		_on_sever(result.part)
 	if result.killed:
@@ -1217,7 +1224,25 @@ func _is_leg(part: Enums.BodyPart) -> bool:
 	return part == Enums.BodyPart.LEG_L or part == Enums.BodyPart.LEG_R
 
 
-func _blood(info: HitInfo, result: HitResult) -> void:
+## Trial "exact cuts": the player's blow on an adult human enemy: its wound lies where it struck, and the sword's cut follows
+## the drawn blade. False: today's way.
+func _exact_hit(info: HitInfo, result: HitResult) -> bool:
+	var blow: BladePlane.Blow = exact_blow
+	exact_blow = null
+	if blow == null or info.attacker_id != &"player" or not ExactCuts.enabled or is_child() or actor_def.age_group != Enums.AgeGroup.ADULT:
+		return false
+	if not ExactCuts.tuning().actor_ids.has(actor_def.id):
+		return false
+	var body_cuts: ExactBody = ExactBody.of(self)
+	return body_cuts != null and body_cuts.on_hit(blow, info, result)
+
+
+## Trial "exact cuts": a club's or a fork's blow that was taken to leave its own wound found no place for it: the usual blood.
+func blood_without_wound(info: HitInfo, result: HitResult) -> void:
+	_blood(info, result)
+
+
+func _blood(info: HitInfo, result: HitResult, exact: bool = false) -> void:
 	var kind: BloodFx.Kind = BloodFx.Kind.SLASH
 	if (info.tags & Enums.TAG_BLUNT) != 0:
 		kind = BloodFx.Kind.BLUNT
@@ -1227,6 +1252,8 @@ func _blood(info: HitInfo, result: HitResult) -> void:
 	var normal: Vector3 = info.direction + Vector3.UP * 0.25
 	var sev: float = clampf(result.damage_dealt / maxf(actor_def.health * 0.5, 1.0), 0.2, 1.0)
 	var child: bool = actor_def.age_group == Enums.AgeGroup.CHILD
+	if exact:
+		return                                       # ExactBody bursts at the true skin point and draws the wound itself
 	var light: bool = info.kind == Enums.MoveKind.LIGHT and not result.killed
 	var skin: PackedVector3Array = PackedVector3Array() if child else BloodFx.burst_point(model_root, at, info.direction)
 	BloodFx.spawn_hit(at if skin.is_empty() else skin[0], normal if skin.is_empty() else skin[1], sev, kind, child, light, normal)   # what lands on the ground still flies as the blow went
@@ -1280,8 +1307,12 @@ func _on_severed(segment: int) -> void:
 			z.collision_layer = 0
 	var leg: bool = segment == DismemberRules.LEG_UP_L or segment == DismemberRules.LEG_UP_R \
 			or segment == DismemberRules.LEG_LO_L or segment == DismemberRules.LEG_LO_R
-	var arm: bool = segment == DismemberRules.ARM_UP_L or segment == DismemberRules.ARM_UP_R \
-			or segment == DismemberRules.ARM_LO_L or segment == DismemberRules.ARM_LO_R
+	var right: bool = segment == DismemberRules.ARM_UP_R or segment == DismemberRules.ARM_LO_R or segment == DismemberRules.HAND_R
+	var arm: bool = right or segment == DismemberRules.ARM_UP_L or segment == DismemberRules.ARM_LO_L \
+			or segment == DismemberRules.HAND_L
+	if not ExactCuts.enabled:                            # (a severed hand counting as an arm comes with the exact cuts)
+		right = segment == DismemberRules.ARM_UP_R or segment == DismemberRules.ARM_LO_R
+		arm = arm and segment != DismemberRules.HAND_L and segment != DismemberRules.HAND_R
 	if leg:
 		var left: bool = segment == DismemberRules.LEG_UP_L or segment == DismemberRules.LEG_LO_L
 		if not _legs_cut.has(left):                      # the lower leg after the upper one is the same leg
@@ -1291,10 +1322,11 @@ func _on_severed(segment: int) -> void:
 		if legs_lost >= 2:
 			die(last_info)
 			return
-		knock_down(last_info.direction if last_info != null else Vector3.ZERO)
+		if not (ExactCuts.enabled and health <= 0.0):    # the blow that cut it kills: it falls dead, not down first
+			knock_down(last_info.direction if last_info != null else Vector3.ZERO)
 	elif arm:
-		arms_lost += 1
-		var right: bool = segment == DismemberRules.ARM_UP_R or segment == DismemberRules.ARM_LO_R
+		_arms_cut[right] = true
+		arms_lost = _arms_cut.size() if ExactCuts.enabled else arms_lost + 1
 		if right == String(archetype.hand_bone).ends_with("_r"):
 			disarm(last_info.direction if last_info != null else Vector3.ZERO)
 	reacted.emit(&"sever")
@@ -1414,6 +1446,19 @@ func die(info: HitInfo, result: HitResult = null) -> void:
 	_register_corpse()
 
 
+## True when a killing blow `info` on `part` really ends it: not one that only goes down (the Revived) or cannot die.
+## Asked before `die`, in the posture the blow found.
+func dies_of(info: HitInfo, part: Enums.BodyPart) -> bool:
+	if archetype.immortal:
+		return false
+	return not archetype.revives or is_final_head_blow(info, part, body, strong_blow_damage()) or not _wants_to_get_up(info)
+
+
+## The damage from which any melee blow counts as strong (is_strong_blow).
+func strong_blow_damage() -> float:
+	return _ambush_tuning().revive_head_blow_damage
+
+
 # --- the Revived (8.8): up out of the ground, down, up again unless beheaded, burned or head-struck ------------------
 
 ## Comes up out of the ground over `seconds` (after `delay_s` under it): the earth bursts, the model climbs from `rise_depth_m` under the
@@ -1531,7 +1576,13 @@ func is_burned() -> bool:
 static func is_final_head_blow(info: HitInfo, part: Enums.BodyPart, posture: Body, min_damage: float) -> bool:
 	if info == null or part != Enums.BodyPart.HEAD or (posture != Body.LIVE and posture != Body.STAGGER and posture != Body.KNOCKDOWN):
 		return false
-	return DismemberRules.is_melee(info.kind) and (info.kind == Enums.MoveKind.HEAVY or info.kind == Enums.MoveKind.RIPOSTE or info.damage >= min_damage)
+	return is_strong_blow(info, min_damage)
+
+
+## A strong melee blow: heavy, a riposte, or `min_damage` and more.
+static func is_strong_blow(info: HitInfo, min_damage: float) -> bool:
+	return info != null and DismemberRules.is_melee(info.kind) \
+			and (info.kind == Enums.MoveKind.HEAVY or info.kind == Enums.MoveKind.RIPOSTE or info.damage >= min_damage)
 
 
 func _wants_to_get_up(info: HitInfo) -> bool:
@@ -1593,7 +1644,24 @@ func _start_ragdoll(info: HitInfo) -> void:
 	var history: Array[ActorRagdoll.Sample] = []
 	if _poses != null:
 		history = _poses.history()
+	if ExactCuts.enabled:                               # trial "exact cuts"
+		ragdoll.breaks = _broken_limbs()                # a broken limb hangs and bends at its break
+		ragdoll.on_simulating = _join_pile.bind(ragdoll)    # bodies rest on one another
 	ragdoll.start(skeleton, blow, history, wait, _hand_to_ragdoll)
+
+
+## The limbs a club has broken (ExactBody), as the fall needs them.
+func _broken_limbs() -> Array[ExactBrokenLimb]:
+	var out: Array[ExactBrokenLimb] = []
+	var held: Dictionary = get_meta(ExactBody.BROKEN_META, {})
+	for limb: ExactBrokenLimb in held.values():
+		if is_instance_valid(limb):
+			out.append(limb)
+	return out
+
+
+func _join_pile(rag: ActorRagdoll) -> void:
+	ExactPile.of(self).add_ragdoll(rag)
 
 
 ## The hit reaction of a living body, larger: it is what shows the blow before the body falls.

@@ -433,7 +433,8 @@ Fog is also a tool: beyond the visibility range in §2.2 nothing needs detail. T
 ## 10. Blood, fire and fog
 
 - **Blood** stays on steel, clothes and cobbles until rain or washing removes it. GPU particle burst, then decals from the `kenney-splat-pack` shapes, repainted. Wet red for 120 s, then dried dark red; erased by rain outdoors. On characters and weapons it is the `blood_amount` parameter. On a held blade or head the stain lies in runs and patches with steel between them and takes the place of the steel colour where it lies (no white sheen): fresh is a dark wet red, dried a maroon to brown-black, and both must stay red through the grade, never grey, black, copper or bright paint (`blood_held_*` in `shaders/inc/blood.gdshaderinc`).
-- **Standard combat** maims: sprays, stains, stagger, torn cloth. **Ire** severs: limbs become physics bodies, stumps spray for 3 s. Children never sever, spray or leave close-up decals.
+- **Wounds show the weapon that made them.** Sword: a long open cut. Knife, thrown knife and thrust: a short slit. Hand axe: a wedge. Pitchfork: one ragged hole for each tine that lands. Arrow and bolt: a small ring round the shaft. Club: never a cut, but a bruise or a crushed, soaked place, on a killing blow a caved-in crown or a broken limb; its blood flies in coarse clots.
+- **Standard combat** maims: sprays, stains, stagger, torn cloth; a killing cut can take a limb or the head. **Ire** severs at will: limbs become physics bodies, stumps spray for 3 s. Children never sever, spray or leave close-up decals.
 - **Fire:** `kenney-particle-pack` flames recoloured to amber, plus a light with noise flicker. Burning ground darkens and steams in rain.
 - **Smoke, dust, breath in cold air:** `kenney-smoke-particles`, low opacity.
 - **Fog:** Godot volumetric fog, with fog volumes in hollows, the cave mouth and the crypts.

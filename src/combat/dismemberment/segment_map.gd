@@ -30,15 +30,36 @@ var patch_mid: Array[PackedVector3Array] = []              # per triangle of a p
 var patch_reach: Array[PackedFloat32Array] = []            # ... and how far its corners stand from it
 
 const PATCH_M: float = 0.1
+const OWN: StringName = &"segment_map"        # meta of a mesh cut for one body: its map, so that it is neither read back nor cached
 
 
 static func for_mesh(mesh: Mesh, skin: Skin) -> SegmentMap:
+	if mesh.has_meta(OWN):
+		var own: SegmentMap = mesh.get_meta(OWN)
+		return own
 	var key: int = mesh.get_instance_id()
 	if _cache.has(key) and _cache[key] != null:
 		return _cache[key]
 	var map: SegmentMap = SegmentMap.new()
 	map._read(mesh, skin)
 	_cache[key] = map
+	return map
+
+
+## The map of a mesh that is one body's alone (cut exactly): not cached, so it goes with that body.
+static func of_own(mesh: Mesh, skin: Skin) -> SegmentMap:
+	var map: SegmentMap = SegmentMap.new()
+	map._read(mesh, skin)
+	return map
+
+
+## The map of arrays already on the CPU (a half made by MeshSlicer), with the binds of `like`. Safe on a worker thread.
+static func of_arrays(verts: PackedVector3Array, normals: PackedVector3Array, uv2: PackedVector2Array, ids: PackedInt32Array,
+		shares: PackedFloat32Array, like: SegmentMap) -> SegmentMap:
+	var map: SegmentMap = SegmentMap.new()
+	map.bind_names = like.bind_names
+	map.binds = like.binds
+	map._read_arrays(verts, normals, uv2, ids, shares)
 	return map
 
 
@@ -51,22 +72,33 @@ static func key_of(segment: int, partner: int) -> int:
 
 
 func _read(mesh: Mesh, skin: Skin) -> void:
-	var arrays: Array = mesh.surface_get_arrays(0)
-	vertices = arrays[Mesh.ARRAY_VERTEX]
-	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-	var uv2: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
-	vertex_count = vertices.size()
-	if arrays[Mesh.ARRAY_INDEX] != null:
-		indices = arrays[Mesh.ARRAY_INDEX]
-	if arrays[Mesh.ARRAY_BONES] != null and arrays[Mesh.ARRAY_WEIGHTS] != null:
-		bones = arrays[Mesh.ARRAY_BONES]
-		weights = arrays[Mesh.ARRAY_WEIGHTS]
-		if vertex_count > 0:
-			stride = maxi(bones.size() / vertex_count, 1)
 	if skin != null:
 		for i: int in range(skin.get_bind_count()):
 			bind_names.append(String(skin.get_bind_name(i)))
 			binds.append(skin.get_bind_pose(i))
+	MeshSlicer.readbacks += 1
+	var arrays: Array = mesh.surface_get_arrays(0)
+	if arrays[Mesh.ARRAY_INDEX] != null:
+		indices = arrays[Mesh.ARRAY_INDEX]
+	var ids: PackedInt32Array = PackedInt32Array()
+	var shares: PackedFloat32Array = PackedFloat32Array()
+	if arrays[Mesh.ARRAY_BONES] != null and arrays[Mesh.ARRAY_WEIGHTS] != null:
+		ids = arrays[Mesh.ARRAY_BONES]
+		shares = arrays[Mesh.ARRAY_WEIGHTS]
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var uv2: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	_read_arrays(verts, normals, uv2, ids, shares)
+
+
+func _read_arrays(verts: PackedVector3Array, normals: PackedVector3Array, uv2: PackedVector2Array, ids: PackedInt32Array,
+		shares: PackedFloat32Array) -> void:
+	vertices = verts
+	vertex_count = vertices.size()
+	bones = ids
+	weights = shares
+	if vertex_count > 0 and not bones.is_empty():
+		stride = maxi(floori(float(bones.size()) / float(vertex_count)), 1)
 	seg_of.resize(vertex_count)
 	var sum_w: Array[Dictionary] = []
 	var sum_p: PackedVector3Array = PackedVector3Array()

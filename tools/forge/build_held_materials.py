@@ -27,6 +27,10 @@ MATS = {
     # blackened forged iron: furniture of the weapons (guards, sockets, nails, tines): darker and rougher than the blade
     "forged": ("tex_iron", {"tint": "Color(0.11, 0.105, 0.10, 1)", "saturation": 0.4, "metallic": 0.7, "specular": 0.6, "roughness": 1.0, "roughness_min": 0.48, "vm_env_gain": 0.20,
                             "normal_scale": 0.8, "grime_amount": 0.7, "rough_floor": 0.0, "tile_metres": 0.35}),
+    # the hand axe's head: a wide flat plate. In the blade steel it took the studio reflection over all of it and read as a pale
+    # card; dark forged cheeks, with the ground edge alone bright, and blood that gathers from that edge (blood.gdshaderinc)
+    "axe": ("tex_iron", {"tint": "Color(0.13, 0.13, 0.14, 1)", "saturation": 0.3, "metallic": 0.7, "specular": 0.6, "roughness": 1.0, "roughness_min": 0.45, "vm_env_gain": 0.14,
+                         "normal_scale": 0.9, "grime_amount": 0.7, "rough_floor": 0.0, "tile_metres": 0.16, "honed_from_x": 0.163, "blood_held_from_edge": 1.0}),
     # the pitchfork's iron with its edges rubbed bare: the fork is carried with the lantern lowered, and only light edges show its outline at night
     "fork": ("tex_worn_pitchfork", {"tint": "Color(1.0, 1.0, 1.0, 1)", "saturation": 0.4, "metallic": 0.7, "specular": 0.6, "roughness": 1.0, "roughness_min": 0.48, "vm_env_gain": 0.20,
                                     "normal_scale": 0.8, "grime_amount": 0.35, "rough_floor": 0.0}),

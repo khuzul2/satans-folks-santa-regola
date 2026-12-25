@@ -32,11 +32,13 @@ varying vec3 v_world_n;
 void vertex() {
 	int seg = clamp(int(floor(UV2.x * 16.0)), 0, 15);
 	bool cap = UV2.y > 0.95;
+	// the cut face of an exact cut (MeshSlicer.build marks it by COLOR.a): its UV2 is not a segment
+	bool exact_cap = COLOR.a > 0.1 && COLOR.a < 0.4;
 	bool gone = ((severed_mask >> seg) & 1) == 1 || (keep_only != 0 && ((keep_only >> seg) & 1) == 0);
-	v_part = (!cap && ((segments >> seg) & 1) == 1) ? 1.0 : 0.0;
+	v_part = (!cap && !exact_cap && ((segments >> seg) & 1) == 1) ? 1.0 : 0.0;
 	v_local = (bone_inv * vec4(VERTEX, 1.0)).xyz;
 	v_world_n = normalize(mat3(MODEL_MATRIX) * NORMAL);
-	if (gone || cap) {
+	if (!exact_cap && (gone || cap)) {
 		VERTEX = vec3(0.0);
 	}
 }
