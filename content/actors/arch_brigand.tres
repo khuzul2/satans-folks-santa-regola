@@ -25,7 +25,7 @@ min_range = 0.0
 max_range = 1.5
 reach_m = 1.5
 arc_deg = 100.0
-weight = 3.0
+weight = 2.0
 start_cue = &"swing_club_light"
 hit_cue = &"hit_flesh_blunt"
 
@@ -46,6 +46,39 @@ arc_deg = 90.0
 weight = 1.0
 start_cue = &"swing_club_heavy"
 hit_cue = &"hit_flesh_blunt"
+
+[sub_resource type="Resource" id="AtkBackhand"]
+script = ExtResource("atk")
+id = &"backhand"
+clip = &"Brigand_Backhand"
+weapon_move = &"mv_club_light_2"
+kind = 0
+windup_s = 0.72
+recover_floor_s = 0.5
+min_range = 0.0
+max_range = 1.5
+reach_m = 1.5
+arc_deg = 120.0
+weight = 1.5
+start_cue = &"swing_club_light"
+hit_cue = &"hit_flesh_blunt"
+
+[sub_resource type="Resource" id="AtkLunge"]
+script = ExtResource("atk")
+id = &"lunge"
+clip = &"Brigand_Lunge"
+weapon_move = &"mv_club_light_3"
+kind = 0
+windup_s = 0.8
+recover_floor_s = 0.6
+min_range = 0.9
+max_range = 1.9
+reach_m = 1.8
+arc_deg = 45.0
+weight = 1.2
+start_cue = &"swing_club_heavy"
+hit_cue = &"hit_flesh_blunt"
+motion_tags = Array[StringName]([&"thrust"])
 
 [sub_resource type="Resource" id="Atk2"]
 script = ExtResource("atk")
@@ -74,7 +107,7 @@ id = &"arch_brigand"
 manners = Array[ExtResource("fm")]([ExtResource("m_bruiser"), ExtResource("m_stalker"), ExtResource("m_duellist"), ExtResource("m_rusher"), ExtResource("m_feinter")])
 brain = 5
 clips = Dictionary[StringName, StringName]({&"idle": &"Brigand_Idle", &"walk": &"Brigand_Walk_Rec", &"run": &"Brigand_Run_Rec", &"stagger": &"Brigand_Hit", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"cower": &"Cower", &"block": &"Brigand_Block", &"flinch": &"Brigand_Hit", &"death": &"Brigand_Death"})
-attacks = Array[ExtResource("atk")]([SubResource("Atk0"), SubResource("Atk1")])
+attacks = Array[ExtResource("atk")]([SubResource("Atk0"), SubResource("Atk1"), SubResource("AtkBackhand"), SubResource("AtkLunge")])
 unarmed_attack = SubResource("Atk2")
 walk_speed = 1.4
 run_speed = 3.5

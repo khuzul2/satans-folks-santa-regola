@@ -3,7 +3,7 @@ extends TestCase
 ## end in the body's guard, and each archetype has kinds of blows that differ: no clip twice, no blow over half of the choices.
 
 const DIR: String = "res://assets/forged/characters/clips/"
-const ARCHETYPES: Dictionary[String, int] = {"villager": 3}      # archetype -> least number of blows
+const ARCHETYPES: Dictionary[String, int] = {"villager": 3, "brigand": 4, "elite_brigand": 4}      # archetype -> least number of blows
 const GUARD_DEG: float = 0.5
 const GUARD_M: float = 0.002
 

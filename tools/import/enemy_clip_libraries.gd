@@ -57,6 +57,10 @@ func _blows_only() -> void:
 		var set_name: String = f.trim_suffix("_blows.json")
 		var path: String = DIR + set_name + "_clips.res"
 		var lib: AnimationLibrary = load(path) as AnimationLibrary
+		if lib == null:
+			push_error("no library " + path)
+			failed += 1
+			continue
 		var before: int = lib.get_animation_list().size()
 		_add_blows(lib, set_name)
 		var err: Error = ResourceSaver.save(lib, path)

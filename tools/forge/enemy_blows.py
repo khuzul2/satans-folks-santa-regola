@@ -29,9 +29,11 @@ from skeleton import Skeleton  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "assets" / "forged" / "characters" / "clips"
 HZ = 60
-HIT_BEFORE_S = 0.06        # the hit window: from this long before the tip's fastest moment...
+HIT_BEFORE_S = 0.07        # the hit window: from this long before the tip's fastest moment...
 HIT_AFTER_S = 0.09         # ...to this long after it
 LONGEST = 0.9985           # a limb is never stretched past this share of its length
+ARM_FREE = 0.86            # an arm follows its hand exactly up to this share of its length, and softly up to...
+ARM_LONGEST = 0.975        # ...this one, however far off the key asks for the hand
 FOREARM_TWIST = 0.5        # the share of a turn of the hand about the forearm that the forearm takes
 CLAVICLE_RAISE = 24.0      # degrees the shoulder goes up with a hand held half a metre above it
 FIST_L = {"index_01": (51.3, -20.1, -24.4), "index_02": (83, 0, 0), "index_03": (37, 0, 0), "middle_01": (74.7, -101.8, -100.8), "middle_02": (48, 0, 0),
@@ -216,7 +218,13 @@ class Body:
         way = target - start
         far = np.linalg.norm(way)
         worst[label] = max(worst.get(label, 0.0), far / (la + lb))
-        d = np.clip(far, abs(la - lb) + 0.02, (la + lb) * LONGEST)
+        share = far / (la + lb)
+        if label.startswith("arm"):                  # an arm nears its full length softly: the elbow never snaps straight
+            free = max(ARM_FREE, np.linalg.norm(self.P[c] - self.P[a]) / (la + lb))
+            soft = ARM_LONGEST - free
+            if share > free and soft > 0.0:
+                share = free + soft * (1.0 - np.exp(-(share - free) / soft))
+        d = np.clip(share * (la + lb), abs(la - lb) + 0.02, (la + lb) * LONGEST)
         along = unit(way)
         off = pole - along * (pole @ along)
         off = unit(off)
@@ -343,8 +351,8 @@ def villager_chop(b: Body) -> list:
         (0.22, dict(rh=[-0.34, 1.20, 0.22], rd=[-0.18, 0.35, 0.92], re=[-0.8, -0.5, -0.2], lh=[0.16, 1.15, 0.34], le=[0.8, -0.5, 0.0], lw=0.7, lg=-0.28,
                     chest=[-2, 0, -8], pel=[0, 0.0, -0.02])),
         (0.40, dict(rh=[-0.24, 1.62, 0.16], rd=[-0.10, 0.92, 0.38], re=[-0.95, 0.0, 0.2], lw=1, lg=-0.26, le=[0.95, 0.0, 0.2], chest=[-9, 0, -8], head=[-4, 0, 2], pel=[0, 0.01, -0.05])),
-        (0.58, dict(lg=-0.18, rh=[-0.13, 1.80, 0.04], rd=[0.0, 0.90, -0.44], chest=[-15, 0, -6], head=[-6, 0, 2], pel=[0, 0.02, -0.08], lf=[0, 0, 0.0, 0, 14], rf=[0, 0, 0, 0, 10])),
-        (0.68, dict(rh=[-0.13, 1.81, 0.03], rd=[0.0, 0.88, -0.48], chest=[-16, 0, -6])),
+        (0.58, dict(lg=-0.18, rh=[-0.13, 1.76, 0.05], rd=[0.0, 0.97, -0.24], chest=[-15, 0, -6], head=[-6, 0, 2], pel=[0, 0.02, -0.08], lf=[0, 0, 0.0, 0, 14], rf=[0, 0, 0, 0, 10])),
+        (0.68, dict(rh=[-0.13, 1.77, 0.04], rd=[0.0, 0.96, -0.28], chest=[-16, 0, -6])),
         (0.77, dict(rh=[-0.15, 1.70, 0.28], rd=[0.0, 0.92, 0.38], chest=[4, 0, -2], head=[-4, 0, 0], pel=[0, -0.07, 0.0], lf=[0.02, 0.05, 0.14, 0, 0], rf=[0, 0, 0, 0, 14])),
         (0.85, dict(lg=-0.26, rh=[-0.17, 1.26, 0.48], rd=[0.0, 0.16, 0.99], re=[-0.9, -0.3, -0.2], le=[0.95, -0.1, 0.1], chest=[24, 0, 2], head=[-2, 0, 0], pel=[0, -0.17, 0.06], lf=[0.02, 0, 0.26, 0, 0],
                     rf=[0, 0, 0, 0, 26])),
@@ -354,8 +362,113 @@ def villager_chop(b: Body) -> list:
         (1.55, None)]
 
 
+def brigand_backhand(b: Body) -> list:
+    """The weapon sinks across the belly to the left hip, the shoulders wound after it, then rips up and out to the right."""
+    return [
+        (0.0, None),
+        (0.24, dict(rh=[0.03, 0.96, 0.36], rd=[0.62, -0.10, 0.78], re=[-0.7, -0.6, 0.3], lh=[0.45, 1.30, 0.38], chest=[7, 0, 34], hips=[0, 0, 10], pel=[0.02, -0.05, 0.0])),
+        (0.44, dict(rh=[0.24, 0.90, 0.32], rd=[0.86, -0.38, -0.34], re=[-0.5, -0.4, 0.7], lh=[0.52, 1.34, 0.22], chest=[14, 5, 66], hips=[0, 0, 24], head=[2, 0, 4],
+                    pel=[0.05, -0.12, -0.02], rf=[0, 0, 0, 0, 14])),
+        (0.52, dict(rh=[0.25, 0.90, 0.31], rd=[0.85, -0.38, -0.37], chest=[14, 5, 68])),
+        (0.61, dict(rh=[0.13, 0.98, 0.47], rd=[0.94, -0.26, 0.22], re=[-0.8, -0.5, 0.3], chest=[11, 2, 40], hips=[0, 0, 10], pel=[0.01, -0.10, 0.06], rf=[-0.04, 0.03, 0.16, 0, 6])),
+        (0.69, dict(rh=[-0.20, 1.14, 0.58], rd=[-0.10, 0.10, 0.99], re=[-0.8, -0.6, 0.0], chest=[7, 0, 4], hips=[0, 0, 0], pel=[-0.03, -0.07, 0.10], rf=[-0.06, 0, 0.24, 0, 0])),
+        (0.77, dict(rh=[-0.48, 1.26, 0.38], rd=[-0.80, 0.26, 0.54], chest=[3, -2, -26], hips=[0, 0, -8])),
+        (0.88, dict(rh=[-0.58, 1.30, 0.22], rd=[-0.90, 0.40, 0.10], chest=[2, -3, -36], lh=[0.44, 1.28, 0.34])),
+        (1.06, dict(rh=[-0.45, 1.20, 0.18], rd=[-0.50, 0.45, 0.74], chest=[1, 0, -14], hips=[0, 0, -3], pel=[-0.01, -0.03, 0.04], rf=[-0.03, 0.02, 0.10, 0, 6])),
+        (1.30, None)]
+
+
+def brigand_lunge(b: Body) -> list:
+    """He sinks on the back leg, the weapon drawn low behind the hip with its point at the player, then a long step carries it in."""
+    return [
+        (0.0, None),
+        (0.24, dict(rh=[-0.38, 0.96, -0.04], rd=[-0.06, 0.06, 1.0], re=[-0.5, 0.1, -0.9], lh=[0.38, 1.22, 0.46], chest=[8, 0, -18], hips=[0, 0, -8], pel=[0, -0.10, -0.06])),
+        (0.46, dict(rh=[-0.42, 0.90, -0.28], rd=[0.10, 0.10, 0.99], chest=[14, -3, -40], hips=[0, 0, -20], head=[-4, 0, 6], pel=[-0.02, -0.19, -0.13], lh=[0.32, 1.20, 0.46],
+                    lf=[0, 0, 0, 0, 16])),
+        (0.55, dict(rh=[-0.42, 0.90, -0.30], rd=[0.10, 0.10, 0.99], chest=[14, -3, -42])),
+        (0.65, dict(rh=[-0.30, 0.96, 0.16], rd=[0.08, 0.10, 0.99], re=[-0.6, -0.5, -0.6], chest=[14, 0, -6], hips=[0, 0, 0], pel=[0, -0.17, 0.12], lf=[0, 0.07, 0.24, 0, 0], rf=[0, 0, 0, 0, 14])),
+        (0.74, dict(rh=[-0.10, 1.06, 0.80], rd=[0.04, 0.10, 0.99], chest=[18, 2, 36], hips=[0, 0, 14], head=[-6, 0, 0], pel=[0.02, -0.21, 0.32], lf=[0, 0, 0.44, 0, 0], rf=[0, 0, 0.02, 0, 34],
+                    lh=[0.44, 1.18, 0.32])),
+        (0.82, dict(rh=[-0.08, 1.07, 0.87], chest=[19, 2, 42], pel=[0.02, -0.22, 0.35])),
+        (0.94, dict(rh=[-0.12, 1.05, 0.76], chest=[18, 2, 34], pel=[0.02, -0.20, 0.32])),
+        (1.18, dict(rh=[-0.28, 1.04, 0.28], rd=[-0.05, 0.30, 0.95], chest=[7, 0, 6], hips=[0, 0, 3], head=[0, 0, 0], pel=[0, -0.08, 0.10], lf=[0, 0.05, 0.16, 0, 4], rf=[0, 0, 0, 0, 10],
+                    lh=[0.42, 1.24, 0.40])),
+        (1.45, None)]
+
+
+def zealot_overhead(b: Body) -> list:
+    """The club goes straight up at arm's length behind the head, the torch sinks aside; then it falls like a mallet."""
+    return [
+        (0.0, None),
+        (0.24, dict(rh=[-0.42, 1.24, 0.10], rd=[-0.30, 0.50, 0.81], re=[-0.8, -0.5, -0.2], lh=[0.42, 1.00, 0.18], chest=[-2, 0, -12], pel=[0, 0, -0.02])),
+        (0.44, dict(rh=[-0.32, 1.66, 0.10], rd=[-0.16, 0.98, 0.0], re=[-0.95, 0.1, 0.2], chest=[-8, 3, -20], head=[-4, 0, 6], pel=[-0.01, 0.0, -0.06], lh=[0.50, 1.00, 0.20])),
+        (0.60, dict(rh=[-0.24, 1.88, -0.02], rd=[-0.06, 0.66, -0.75], chest=[-14, 5, -26], head=[-6, 0, 8], pel=[-0.01, 0.01, -0.09], lf=[0, 0, 0, 0, 16])),
+        (0.70, dict(rh=[-0.24, 1.88, -0.03], rd=[-0.06, 0.62, -0.78], chest=[-15, 5, -27])),
+        (0.79, dict(rh=[-0.26, 1.72, 0.30], rd=[-0.05, 0.92, 0.38], chest=[4, 2, -6], head=[-4, 0, 2], pel=[0, -0.08, 0.02], lf=[0, 0.05, 0.16, 0, 0])),
+        (0.87, dict(rh=[-0.22, 1.24, 0.58], rd=[0.0, 0.18, 0.98], re=[-0.9, -0.4, -0.1], chest=[22, 0, 14], head=[-6, 0, 0], pel=[0, -0.17, 0.08], lf=[0, 0, 0.28, 0, 0], rf=[0, 0, 0, 0, 24])),
+        (0.95, dict(rh=[-0.16, 0.92, 0.52], rd=[0.04, -0.34, 0.94], chest=[31, 0, 20], pel=[0, -0.21, 0.10])),
+        (1.05, dict(rh=[-0.15, 0.89, 0.51], rd=[0.04, -0.38, 0.92])),
+        (1.30, dict(rh=[-0.28, 0.92, 0.14], rd=[0.0, -0.14, 0.99], chest=[11, 0, 6], head=[0, 0, 0], pel=[0, -0.07, 0.04], lf=[0, 0.02, 0.12, 0, 0], rf=[0, 0, 0, 0, 8], lh=[0.42, 0.96, 0.12])),
+        (1.60, None)]
+
+
+def zealot_backhand(b: Body) -> list:
+    """The club is laid back over the LEFT shoulder, the elbow at the player, then cut flat across to the right at chest height."""
+    return [
+        (0.0, None),
+        (0.22, dict(rh=[-0.12, 1.16, 0.30], rd=[0.20, 0.55, 0.81], re=[-0.8, -0.5, 0.2], lh=[0.42, 0.98, 0.14], chest=[2, 0, 24], hips=[0, 0, 8], pel=[0.01, -0.02, 0])),
+        (0.42, dict(rh=[0.15, 1.40, 0.30], rd=[0.72, 0.50, -0.48], re=[-0.5, -0.2, 0.8], chest=[4, 4, 50], hips=[0, 0, 20], head=[2, 0, 4], pel=[0.05, -0.06, -0.03], lh=[0.50, 0.98, 0.02],
+                    rf=[0, 0, 0, 0, 14])),
+        (0.50, dict(rh=[0.16, 1.40, 0.29], rd=[0.72, 0.48, -0.51], chest=[4, 4, 52])),
+        (0.59, dict(rh=[0.08, 1.33, 0.46], rd=[0.96, 0.22, 0.12], re=[-0.8, -0.3, 0.4], chest=[6, 2, 28], hips=[0, 0, 8], pel=[0.02, -0.07, 0.06], rf=[-0.03, 0.03, 0.20, 0, 4])),
+        (0.67, dict(rh=[-0.22, 1.24, 0.56], rd=[-0.06, 0.0, 1.0], re=[-0.8, -0.6, 0.0], chest=[8, 0, -8], hips=[0, 0, -2], pel=[-0.02, -0.07, 0.10], rf=[-0.04, 0, 0.32, 0, 0])),
+        (0.75, dict(rh=[-0.50, 1.18, 0.34], rd=[-0.84, -0.06, 0.54], chest=[7, 0, -38], hips=[0, 0, -12])),
+        (0.86, dict(rh=[-0.58, 1.14, 0.14], rd=[-0.96, -0.10, 0.18], chest=[6, 0, -48], head=[0, 0, -2])),
+        (1.05, dict(rh=[-0.44, 1.02, 0.02], rd=[-0.45, -0.06, 0.89], chest=[3, 0, -20], hips=[0, 0, -5], head=[0, 0, 0], pel=[-0.01, -0.03, 0.05], rf=[-0.02, 0.03, 0.14, 0, 6])),
+        (1.35, None)]
+
+
+def watchman_overhead(b: Body) -> list:
+    """Both hands on the hilt, the sword raised high over the head with the point behind; the whole body steps into the cut."""
+    return [
+        (0.0, None),
+        (0.24, dict(rh=[-0.24, 1.20, 0.26], rd=[-0.12, 0.62, 0.77], re=[-0.8, -0.5, 0.0], lh=[0.06, 1.12, 0.30], le=[0.8, -0.5, 0.1], lw=0.5, lg=-0.09, chest=[-1, 0, -6], pel=[0, 0, -0.02])),
+        (0.44, dict(rh=[-0.13, 1.62, 0.22], rd=[-0.05, 0.99, 0.05], re=[-0.95, 0.0, 0.25], le=[0.95, 0.0, 0.25], lw=1, chest=[-8, 0, -6], head=[-4, 0, 1], pel=[0, 0.01, -0.05])),
+        (0.60, dict(rh=[-0.08, 1.74, 0.08], rd=[0.0, 0.68, -0.73], chest=[-14, 0, -4], head=[-6, 0, 1], pel=[0, 0.02, -0.08], lf=[0, 0, 0, 0, 18])),
+        (0.70, dict(rh=[-0.08, 1.75, 0.07], rd=[0.0, 0.64, -0.77], chest=[-15, 0, -4])),
+        (0.79, dict(rh=[-0.11, 1.68, 0.26], rd=[0.0, 0.99, 0.10], chest=[4, 0, -2], head=[-4, 0, 0], pel=[0, -0.07, 0.02], lf=[0, 0.05, 0.16, 0, 0])),
+        (0.87, dict(rh=[-0.12, 1.26, 0.56], rd=[0.0, 0.16, 0.99], re=[-0.95, -0.2, 0.1], le=[0.95, -0.2, 0.1], chest=[22, 0, 2], head=[-6, 0, 0], pel=[0, -0.16, 0.09], lf=[0, 0, 0.32, 0, 0],
+                    rf=[0, 0, 0, 0, 26])),
+        (0.95, dict(rh=[-0.10, 0.94, 0.50], rd=[0.02, -0.38, 0.92], chest=[31, 0, 4], pel=[0, -0.20, 0.11])),
+        (1.05, dict(rh=[-0.10, 0.91, 0.49], rd=[0.02, -0.43, 0.90])),
+        (1.30, dict(rh=[-0.24, 0.93, 0.14], rd=[-0.05, -0.20, 0.98], lw=0, chest=[11, 0, 2], head=[0, 0, 0], pel=[0, -0.06, 0.05], lf=[0, 0.02, 0.14, 0, 0], rf=[0, 0, 0, 0, 8])),
+        (1.60, None)]
+
+
+def watchman_thrust(b: Body) -> list:
+    """The sword drawn back level beside the right ear, its point at the player's face, the free hand held out before him; then one long thrust."""
+    return [
+        (0.0, None),
+        (0.22, dict(rh=[-0.40, 1.20, 0.02], rd=[-0.05, 0.20, 0.98], re=[-0.8, -0.3, -0.5], lh=[0.26, 1.16, 0.34], le=[0.7, -0.7, 0.0], chest=[2, 0, -20], hips=[0, 0, -10], pel=[0, -0.03, -0.04])),
+        (0.42, dict(rh=[-0.34, 1.50, -0.12], rd=[0.10, -0.06, 0.99], re=[-0.8, 0.2, -0.6], lh=[0.16, 1.26, 0.48], le=[0.6, -0.8, 0.1], chest=[3, -3, -46], hips=[0, 0, -24], head=[0, 0, 4], pel=[-0.02, -0.08, -0.10],
+                    lf=[0, 0, 0, 0, 16])),
+        (0.51, dict(rh=[-0.34, 1.50, -0.14], rd=[0.10, -0.06, 0.99], chest=[3, -3, -48])),
+        (0.60, dict(lh=[0.24, 1.20, 0.40], rh=[-0.28, 1.44, 0.26], rd=[0.09, -0.08, 0.99], re=[-0.8, -0.2, -0.3], chest=[7, 0, -10], hips=[0, 0, -4], pel=[0, -0.10, 0.08], lf=[0, 0.06, 0.24, 0, 0], rf=[0, 0, 0, 0, 12])),
+        (0.69, dict(rh=[-0.08, 1.33, 0.78], rd=[0.05, -0.10, 0.99], chest=[12, 2, 34], hips=[0, 0, 12], head=[-4, 0, 0], pel=[0.01, -0.14, 0.24], lf=[0, 0, 0.42, 0, 0], rf=[0, 0, 0, 0, 30],
+                    lh=[0.36, 1.08, 0.26], le=[0.7, -0.7, -0.2])),
+        (0.77, dict(rh=[-0.06, 1.32, 0.85], chest=[13, 2, 40], pel=[0.01, -0.15, 0.27])),
+        (0.88, dict(rh=[-0.10, 1.28, 0.74], chest=[12, 2, 32], pel=[0.01, -0.14, 0.24])),
+        (1.12, dict(rh=[-0.30, 1.04, 0.16], rd=[-0.05, -0.02, 1.0], chest=[5, 0, 6], hips=[0, 0, 2], head=[0, 0, 0], pel=[0, -0.05, 0.08], lf=[0, 0.04, 0.16, 0, 4], rf=[0, 0, 0, 0, 8],
+                    lh=[0.36, 0.95, 0.02])),
+        (1.42, None)]
+
+
 SETS: dict = {
     "villager": [("Villager_Sweep", "villager", villager_sweep), ("Villager_Chop", "villager", villager_chop)],
+    "brigand": [("Brigand_Backhand", "brigand", brigand_backhand), ("Brigand_Lunge", "brigand", brigand_lunge),
+                ("Brigand_Elite_Backhand", "elite_brigand", brigand_backhand), ("Brigand_Elite_Lunge", "elite_brigand", brigand_lunge)],
+    "zealot": [("Zealot_Overhead", "zealot", zealot_overhead), ("Zealot_Backhand", "zealot", zealot_backhand)],
+    "watchman": [("Watchman_Overhead", "watchman", watchman_overhead), ("Watchman_Thrust", "watchman", watchman_thrust)],
 }
 
 
