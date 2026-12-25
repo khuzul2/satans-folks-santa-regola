@@ -21,7 +21,8 @@ const PATH: String = "res://content/light/room_flames.tres"
 @export var rule_energy: float = 0.05
 @export var faint_min_energy: float = 0.06
 ## The most a main flame's energy leaves its night value by (FlameMotion, MOOD-17).
-@export var flicker_amount: float = 0.15
+@export var flicker_amount: float = 0.4
+@export var fill_flicker_amount: float = 0.16  # the shadowless fills keep the shallow flicker: they light the whole room
 ## Small flame cards where a main flame has no fire of its own: "<place scene>/<lamp name>" -> position in the place's frame.
 @export var flame_cards: Dictionary[String, Vector3] = {}
 @export var flame_card_size: Vector2 = Vector2(0.035, 0.09)

@@ -16,18 +16,18 @@ class Sample:
 ## Per kind: [swing of the energy, dip in a draught, slow rate Hz, quick rate Hz, lean, lean in a draught, swing of the
 ## height, travel of the light in metres, tremble of the tip]. Both rates stay under three flashes a second.
 static var SHAPE: Dictionary[int, PackedFloat32Array] = {
-	Kind.CANDLE: PackedFloat32Array([0.05, 0.08, 0.7, 2.2, 0.05, 0.22, 0.07, 0.006, 0.035]),
-	Kind.HEARTH: PackedFloat32Array([0.10, 0.12, 0.9, 2.4, 0.09, 0.18, 0.16, 0.030, 0.0]),
-	Kind.FORGE: PackedFloat32Array([0.09, 0.10, 0.8, 2.2, 0.07, 0.14, 0.14, 0.025, 0.0]),
-	Kind.TORCH: PackedFloat32Array([0.13, 0.18, 1.1, 2.4, 0.12, 0.30, 0.18, 0.012, 0.0]),
-	Kind.LANTERN: PackedFloat32Array([0.03, 0.03, 0.6, 1.6, 0.02, 0.05, 0.04, 0.004, 0.0]),
+	Kind.CANDLE: PackedFloat32Array([0.16, 0.20, 1.1, 2.8, 0.16, 0.40, 0.18, 0.016, 0.06]),
+	Kind.HEARTH: PackedFloat32Array([0.22, 0.16, 1.1, 2.8, 0.16, 0.26, 0.26, 0.050, 0.0]),
+	Kind.FORGE: PackedFloat32Array([0.18, 0.14, 1.0, 2.6, 0.12, 0.20, 0.22, 0.040, 0.0]),
+	Kind.TORCH: PackedFloat32Array([0.22, 0.22, 1.3, 2.8, 0.18, 0.36, 0.26, 0.020, 0.0]),
+	Kind.LANTERN: PackedFloat32Array([0.10, 0.06, 0.9, 2.4, 0.06, 0.10, 0.10, 0.006, 0.0]),
 }
 const DRAUGHT_WINDOW_S: float = 7.0      # at most one draught in each window
 const DRAUGHT_CHANCE: float = 0.45
 const DRAUGHT_MIN_S: float = 1.4
 const DRAUGHT_MAX_S: float = 2.8
 const DRAUGHT_ATTACK: float = 0.3        # share of the draught that bends; the rest recovers
-const QUICK_SHARE: float = 0.35          # of the swing, from the quick noise
+const QUICK_SHARE: float = 0.5          # of the swing, from the quick noise
 const TREMBLE_HZ: float = 7.0
 const FROZEN_TIME: float = 10.0          # the shaders' time in a capture, so that pictures compare
 

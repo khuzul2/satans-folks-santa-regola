@@ -123,7 +123,7 @@ func _write_fills(f: Flame, night: float, own: float) -> void:
 	for fill: OmniLight3D in [fire, ceiling]:
 		fill.light_color = f.color
 		fill.omni_range = (f.light as OmniLight3D).omni_range    # rain shortens the lamp: its fills with it, and back
-		fill.light_energy = f.base * own * (lerpf(1.0, tuning.fireplace_night, night) if fill == fire else 1.0 - night)
+		fill.light_energy = f.base * clampf(own, 1.0 - tuning.fill_flicker_amount, 1.0 + tuning.fill_flicker_amount) * (lerpf(1.0, tuning.fireplace_night, night) if fill == fire else 1.0 - night)
 		fill.visible = apart and f.light.visible and fill.light_energy > 0.0
 
 

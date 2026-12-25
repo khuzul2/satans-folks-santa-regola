@@ -8,6 +8,11 @@ const CANDLE_SHADER: String = "res://shaders/candle_flame.gdshader"
 ## Window panes and forge coals move in their shader (glow.gdshader): held still with everything else for captures.
 const GLOW_MATERIALS: Array[String] = ["res://scenes/world/buildings/window_glow.tres", "res://scenes/world/buildings/forge_glow.tres",
 		"res://scenes/world/buildings/belfry_glow.tres"]
+## The glass of the lanterns in baked places moves with their lamps through this material (iron_lantern.gdshader).
+const LANTERN_GLASS: String = "res://scenes/world/buildings/iron_lantern_glow.tres"
+const LANTERN_GLASS_FLAMES: int = 32     # the shader's array length
+## The inn's and the gate's lantern is a node of its own beside `Lamps`: its glass is a standard material.
+const GLASS_NODE: String = "LanternGlass"
 const WICK_SINK_M: float = 0.008         # the card's foot starts a little under the wick's top
 
 class Lamp:
@@ -20,6 +25,8 @@ class Lamp:
 	var home: Vector3 = Vector3.ZERO
 	var resting: bool = false
 	var sample: FlameMotion.Sample = FlameMotion.Sample.new()
+	var glass: StandardMaterial3D       # its own glass, if it has one (the inn, the gate)
+	var glass_color: Color = Color.WHITE
 
 class Candle:
 	var card: MeshInstance3D
@@ -54,6 +61,7 @@ func _exit_tree() -> void:
 			l.light.light_color = l.color
 			l.light.position = l.home
 			l.light.remove_meta(FlameMotion.HOME)
+		_glass_glows(l, 1.0)
 	for c: Candle in _candles:
 		if is_instance_valid(c.card):
 			c.card.queue_free()
@@ -61,6 +69,7 @@ func _exit_tree() -> void:
 		if is_instance_valid(p):
 			p.queue_free()
 	_lamps.clear()
+	_write_lantern_glass(PackedVector4Array())
 	_candles.clear()
 	_sparks.clear()
 
@@ -105,6 +114,7 @@ func _adopt(light: OmniLight3D) -> void:
 	lamp.color = light.light_color
 	lamp.home = light.position
 	light.set_meta(FlameMotion.HOME, lamp.home)
+	_find_glass(lamp)
 	_lamps.append(lamp)
 	if label == tuning.forge_lamp and tuning.sparks > 0 and not FlameMotion.frozen():
 		_add_sparks(light)
@@ -192,6 +202,37 @@ func _add_sparks(light: OmniLight3D) -> void:
 	_sparks.append(p)
 
 
+func _find_glass(l: Lamp) -> void:
+	var lamps: Node = l.light.get_parent()
+	if l.kind != FlameMotion.Kind.LANTERN or lamps == null or lamps.name != &"Lamps" or lamps.get_parent() == null:
+		return
+	var node: MeshInstance3D = lamps.get_parent().get_node_or_null(GLASS_NODE) as MeshInstance3D
+	if node == null or node.mesh == null or node.mesh.get_surface_count() == 0:
+		return
+	l.glass = node.mesh.surface_get_material(0) as StandardMaterial3D
+	if l.glass != null:
+		l.glass_color = l.glass.emission
+
+
+## NightLights owns the glass's emission energy; the flame has its colour, scaled in linear light.
+func _glass_glows(l: Lamp, flame: float) -> void:
+	if l.glass == null:
+		return
+	var color: Color = l.glass_color
+	if not is_equal_approx(flame, 1.0):
+		color = (l.glass_color.srgb_to_linear() * flame).linear_to_srgb()
+		color.a = l.glass_color.a
+	l.glass.emission = color
+
+
+func _write_lantern_glass(flames: PackedVector4Array) -> void:
+	var material: ShaderMaterial = load(LANTERN_GLASS) as ShaderMaterial
+	material.set_shader_parameter(&"flame_count", flames.size())
+	if not flames.is_empty():
+		flames.resize(LANTERN_GLASS_FLAMES)
+		material.set_shader_parameter(&"flames", flames)
+
+
 ## How much a lamp at `at` moves its light for an eye at `eye`: all near, nothing far, blended between.
 static func move_share(at: Vector3, eye: Vector3, near_m: float, far_m: float) -> float:
 	return 1.0 - smoothstep(near_m, far_m, at.distance_to(eye))
@@ -206,6 +247,7 @@ func _process(delta: float) -> void:
 ## (by day), hidden or far from the eye rests: it is put back once and then left alone.
 func update(t: float) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	var glass: PackedVector4Array = PackedVector4Array()
 	for i: int in range(_lamps.size() - 1, -1, -1):
 		var l: Lamp = _lamps[i]
 		if not is_instance_valid(l.light) or l.light.has_meta(RoomFlames.OWNED):
@@ -224,12 +266,18 @@ func update(t: float) -> void:
 		l.light.light_energy = FlameMotion.lamp_energy(l.base, s.energy, _rules.rule_energy)
 		l.written = l.light.light_energy
 		l.light.light_color = FlameMotion.tint(l.color, s.energy)
+		var flame: float = l.written / l.base
+		_glass_glows(l, flame)
+		if l.kind == FlameMotion.Kind.LANTERN and l.glass == null and glass.size() < LANTERN_GLASS_FLAMES:
+			var at: Vector3 = FlameMotion.home_of(l.light)
+			glass.append(Vector4(at.x, at.y, at.z, flame))
 		var share: float = 0.0
 		if camera != null:
 			share = move_share(l.light.global_position, camera.global_position, tuning.move_near_m, tuning.move_far_m)
 		var to: Vector3 = l.home + s.offset * share
 		if not l.light.position.is_equal_approx(to):
 			l.light.position = to      # written only when it moves: a still lamp keeps its cached shadow
+	_write_lantern_glass(glass)
 	for i: int in range(_candles.size() - 1, -1, -1):
 		var c: Candle = _candles[i]
 		if not is_instance_valid(c.card):
@@ -251,3 +299,4 @@ func _give_back(l: Lamp) -> void:
 	l.written = l.base
 	l.light.light_color = l.color
 	l.light.position = l.home
+	_glass_glows(l, 1.0)
