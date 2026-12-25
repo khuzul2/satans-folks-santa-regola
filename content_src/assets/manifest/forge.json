@@ -2078,6 +2078,18 @@
       ]
     },
     {
+      "id": "enemy_blows",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/enemy_blows.py",
+      "purpose": "Authored blows of the human enemies beside their other clips: sweep and chop of the villager",
+      "recipe": "godot --headless --path . res://tools/import/blow_dump.tscn -- --out=<dump>; python3 tools/forge/enemy_blows.py <dump>; godot --headless --path . res://tools/import/enemy_clip_libraries.tscn -- --blows",
+      "source_material": "key lists in tools/forge/enemy_blows.py (hands, weapon and feet; the limbs by inverse kinematics). The .res of each set (entries clips_* and recorded_moves) contain them",
+      "files": [
+        "assets/forged/characters/clips/villager_blows.json"
+      ]
+    },
+    {
       "id": "clips_brigand",
       "source": "made",
       "source_licence": "CC0 (keyframed clips); CC BY 4.0 and CMU (recorded walk and run, see recorded_moves)",
