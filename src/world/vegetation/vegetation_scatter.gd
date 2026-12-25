@@ -444,6 +444,7 @@ func scatter() -> int:
 				_candidate(zone, zi, gx, gz, step, area_per_item)
 	_swap()
 	_move()
+	_set_down_rocks()
 	_set_down()
 	return out_species.size()
 
@@ -561,8 +562,81 @@ func _move() -> int:
 	return moved
 
 
-## Recipe key `set_down`: [species, x, z, metres]. Things stand upright with their middle on the ground, so on a steep slope the
-## downhill side of a big rock hangs in the air; where one sees that, it is let into the slope.
+const OUTLINE_SECTORS: int = 12            # sides of a rock at which its foot is looked at
+const OUTLINE_LOW: float = 0.25            # its foot: the outermost corner per side in the lowest share of its height
+const DEEPEST_SHARE: float = 0.6           # no rock is let in deeper than this share of its height
+
+var _outlines: Dictionary = {}             # species name -> {foot: PackedVector3Array, height: float}
+
+
+## Things stand upright with their middle on the ground, so on a slope the downhill side of a big rock hangs in the air
+## (P3-89). Every species with `let_into_slope` is let into the slope by the drop of the ground over its own footprint; x, z and turning stay.
+func _set_down_rocks() -> void:
+	for i: int in range(out_species.size()):
+		var info: Dictionary = JsonUtil.get_dict(species_info, species_names[out_species[i]])
+		if not JsonUtil.get_bool(info, "let_into_slope", false):    # kind "rock" also means stumps and twisted trees
+			continue
+		var drop: float = rock_drop(species_names[out_species[i]], out_pos[i], out_yaw[i], out_scale[i])
+		out_pos[i] = Vector3(out_pos[i].x, snappedf(out_pos[i].y - drop, 0.001), out_pos[i].z)
+
+
+## How far a rock at `at` must go down so that the ground under no side of its foot lies lower than under its middle
+## would allow: a corner that reaches below the rock's origin counts as that much already in the ground.
+func rock_drop(species: String, at: Vector3, yaw: float, scale_value: float) -> float:
+	var outline: Dictionary = rock_outline(species)
+	if outline.is_empty():
+		return 0.0
+	var foot: PackedVector3Array = outline["foot"]
+	var height: float = outline["height"]
+	var turn: Basis = Basis(Vector3.UP, yaw)
+	var middle: float = field.height_at(at.x, at.z)
+	var drop: float = 0.0
+	for corner: Vector3 in foot:
+		var p: Vector3 = turn * (corner * scale_value)
+		drop = maxf(drop, middle - field.height_at(at.x + p.x, at.z + p.z) + minf(p.y, 0.0))
+	return minf(drop, DEEPEST_SHARE * height * scale_value)
+
+
+## The foot of a rock species' mesh at scale 1, in the rock's own frame: per side the outermost corner near the bottom.
+func rock_outline(species: String) -> Dictionary:
+	if _outlines.has(species):
+		var cached: Dictionary = _outlines[species]
+		return cached
+	var found: Dictionary = {}
+	var path: String = JsonUtil.get_string(JsonUtil.get_dict(species_info, species), "mesh")
+	var packed: PackedScene = load(path) as PackedScene
+	if packed == null:
+		push_error("VegetationScatter: cannot load the mesh of %s" % species)
+	else:
+		var root: Node3D = packed.instantiate() as Node3D
+		var mi: MeshInstance3D = root.find_children("*", "MeshInstance3D", true, false)[0]
+		var xform: Transform3D = mi.transform
+		var holder: Node3D = mi.get_parent() as Node3D
+		while holder != null and holder != root:
+			xform = holder.transform * xform
+			holder = holder.get_parent() as Node3D
+		var verts: PackedVector3Array = PackedVector3Array()
+		for surface: int in range(mi.mesh.get_surface_count()):
+			var own: PackedVector3Array = mi.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+			verts.append_array(xform * own)
+		root.free()
+		var box: AABB = AABB(verts[0], Vector3.ZERO)
+		for v: Vector3 in verts:
+			box = box.expand(v)
+		var outer: Dictionary[int, Vector3] = {}
+		for v: Vector3 in verts:
+			if v.y > box.position.y + OUTLINE_LOW * box.size.y:
+				continue
+			var side: int = posmod(floori(atan2(v.z, v.x) / TAU * OUTLINE_SECTORS), OUTLINE_SECTORS)
+			if not outer.has(side) or Vector2(v.x, v.z).length_squared() > Vector2(outer[side].x, outer[side].z).length_squared():
+				outer[side] = v
+		found = {"foot": PackedVector3Array(outer.values()), "height": box.size.y}
+	_outlines[species] = found
+	return found
+
+
+## Recipe key `set_down`: [species, x, z, metres]. One thing goes this much further into the ground, on top of what the
+## rule for rocks gave it: for a place where one still sees it hang.
 func _set_down() -> void:
 	for entry: Variant in JsonUtil.get_array(recipe, "set_down"):
 		var a: Array = entry

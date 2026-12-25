@@ -42,6 +42,7 @@ func build() -> void:
 	var origin: Vector3 = global_position if is_inside_tree() else position
 	_add_cells("Far", slice_cells(field, tuning), card, FarHaze.tree_material(true), tuning.slice_cell, origin, tuning)
 	_add_cells("Ridge", ring_cells(BackdropGround.load_near(), tuning), card, FarHaze.tree_material(false), 0.0, origin, tuning)
+	_add_cells("South", south_cells(field, tuning), card, FarHaze.south_tree_material(), 0.0, origin, tuning)
 
 
 ## One triangle cut from the near forest's pine billboard (the quad in the XY plane): a pine fits inside it, at half a
@@ -148,6 +149,23 @@ static func _ring_column(gx: int, area: Rect2, ground: BackdropGround, t: FarLan
 	return cells
 
 
+## Trees that close the south end behind the arrival (P3-86): across the floor beyond the road's end and up both walls
+## of the last stretch of the valley. Seen from the arrival road, where they are too near for the slice's far trees.
+static func south_cells(field: HeightField, t: FarLandTuning) -> Dictionary:
+	var cells: Dictionary = {}
+	var rect: Rect2 = RECTS[1]
+	for gx: int in range(floori(rect.position.x / t.south_step), ceili(rect.end.x / t.south_step)):
+		for gz: int in range(floori(t.south_walls_from_z / t.south_step), ceili(rect.end.y / t.south_step)):
+			var at: Vector2 = Vector2(float(gx) + _hash01(gx, gz, 12), float(gz) + _hash01(gx, gz, 13)) * t.south_step
+			var ragged: float = (_hash01(gx, gz, 14) - 0.5) * 2.0 * t.south_ragged_m
+			if not rect.has_point(at) or at.y < t.south_walls_from_z:
+				continue
+			if at.y < t.south_from_z + ragged and absf(at.x) < t.south_walls_x + ragged:
+				continue
+			_add_tree(cells, t.slice_cell, gx, gz, at, field.height_at(at.x, at.y))
+	return cells
+
+
 ## Runs `column` (gx -> cells) for every gx in [first, last) on the worker threads and joins the results in gx order,
 ## so the placement is the same as on one thread. Returns when all are done: nothing appears late.
 static func _by_columns(first: int, last: int, column: Callable) -> Dictionary:
@@ -189,7 +207,7 @@ static func slice_distance(at: Vector2) -> float:
 static func _free_ground(at: Vector2, t: FarLandTuning) -> bool:
 	if at.length() < t.village_radius or t.village_rect.has_point(at):
 		return false
-	return absf(at.x) >= t.road_clear or at.y <= t.road_clear_from_z
+	return absf(at.x) >= t.road_clear or at.y <= t.road_clear_from_z or at.y >= t.road_clear_to_z
 
 
 static func _noise() -> FastNoiseLite:

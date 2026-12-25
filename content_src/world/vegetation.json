@@ -161,6 +161,7 @@
   },
   "rock-medium-1": {
    "kind": "rock",
+   "let_into_slope": true,
    "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_rock-medium-1_unrigged.glb",
    "scale": [
     0.9,
@@ -174,6 +175,7 @@
   },
   "rock-medium-2": {
    "kind": "rock",
+   "let_into_slope": true,
    "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_rock-medium-2_unrigged.glb",
    "scale": [
     0.9,
@@ -187,6 +189,7 @@
   },
   "rock-medium-3": {
    "kind": "rock",
+   "let_into_slope": true,
    "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_rock-medium-3_unrigged.glb",
    "scale": [
     0.9,
@@ -1067,6 +1070,6 @@
   ["pine-tall-2", -25.63, 354.27, -25.1, 356.4],
   ["pine-tall-1", -20.92, 353.79, -20.3, 352.05],
   ["pine-tall-2", 39.37, 354.21, 38.9, 352.15]],
- "set_down": [["rock-medium-1", 28.74, -86.35, 1.9]],
+ "set_down": [],
  "authored": "res://content_src/world/out/village_trees.json"
 }
