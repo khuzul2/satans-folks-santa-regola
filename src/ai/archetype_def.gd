@@ -103,6 +103,11 @@ enum BrainKind { DUMMY, HUMANOID, WOLF, FODDER, SHADE, BRIGAND, STRAW, PENITENT 
 @export var block_budget_regen_per_s: float = 0.5     # blocked-blow budget regained per second
 @export var flee_safe_m: float = 10.0                 # a fleeing body that is this far away (after flee_min_s) cowers
 @export var flee_max_s: float = 14.0                  # ...and always after this long
+@export_group("Stance (bodies whose clips name `guard`)")
+@export var guard_from_m: float = 7.0                  # a fighting body this near the target stands and walks in its stance
+@export var step_in_m: float = 0.0                     # a windup may begin this much beyond the engage range and steps in as it strikes
+@export var leave_chance_add: float = 0.0              # added to its manner's leave_chance: steps back out after a blow
+@export var stagger_step_m: float = 0.0                # a staggering blow with no knock-back drives it back this far
 @export_group("Strike aim")
 @export_range(0.0, 1.0) var strike_torso_frac: float = 0.7   # share of enemy blows that go to the torso
 @export_range(0.0, 1.0) var strike_arm_frac: float = 0.1     # ...to the arm; legs the same, the rest to the head

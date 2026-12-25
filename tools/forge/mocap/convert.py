@@ -33,7 +33,7 @@ from sources import FPS, Libraries                             # noqa: E402
 REPO = Path(__file__).resolve().parents[3]
 RECIPES = REPO / "content_src" / "characters" / "mocap" / "recorded_moves.json"
 OUT = REPO / "assets" / "forged" / "characters" / "clips"
-MOVES = ("walk", "run", *TRAVEL)
+MOVES = ("walk", "run", "advance", *TRAVEL)
 
 
 def resample(q: np.ndarray, at: np.ndarray) -> np.ndarray:

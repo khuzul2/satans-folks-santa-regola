@@ -22,11 +22,18 @@ const PAIN_COOLDOWN_S: float = 0.7
 const CORPSE_LIMIT: int = 8
 const KEPT_CORPSE_GROUP: StringName = &"kept_corpse"    # evidence nobody has seen: the limit passes it over
 const MIN_FLINCH_DAMAGE: float = 1.0
-const LOCOMOTION_LOGICAL: Array[StringName] = [&"idle", &"walk", &"run", &"flee", &"block", &"cower", &"kneel", &"strafe_l", &"strafe_r", &"walk_back"]    # long crossfades into these (fade_locomotion_s)
-const REACTION_LOGICAL: Array[StringName] = [&"stagger", &"stagger_head", &"knockdown"]    # the poise breaks (fade_poise_break_s)
+const LOCOMOTION_LOGICAL: Array[StringName] = [&"idle", &"walk", &"run", &"flee", &"block", &"cower", &"kneel", &"strafe_l", &"strafe_r", &"walk_back", &"guard", &"advance"]    # long crossfades into these (fade_locomotion_s)
+const REACTION_LOGICAL: Array[StringName] = [&"stagger", &"stagger_head", &"stagger_l", &"stagger_r", &"knockdown"]    # the poise breaks (fade_poise_break_s)
 const KILLER_FIRE: StringName = &"fire"
 const RISE_DEPTH_M: float = 1.5            # a body coming up out of the ground starts this far under it
 const HEAD_BONE: StringName = &"Head"
+const PHASED_LOGICAL: Array[StringName] = [&"guard", &"advance"]    # loops that start at a place of the body's own
+const STAGGER_SIDE_MIN: float = 0.15       # a blow with less than this share of its way to a side throws the body to neither
+const STAGGER_RATE_MIN: float = 0.8
+const STAGGER_RATE_MAX: float = 1.5
+const STAGGER_STEP_S: float = 0.3          # the step back of a stagger (stagger_step_m) is covered in this, easing out
+const REEL_UNDER_M: float = 0.36          # a knock-back up to this ends in centimetres on the ground: the stagger's step carries the body
+const FRESH_BLOW_S: float = 0.05           # a stagger this soon after a hit is that blow's
 
 static var _serial: int = 0
 
@@ -97,6 +104,8 @@ var _built: int = 0                    # ...and how many of its BUILD_STEPS are 
 const BUILD_STEPS: int = 5
 
 var _wish: Vector3 = Vector3.ZERO
+var _reel_dir: Vector3 = Vector3.ZERO      # the step back of a stagger: its way, and how much of STAGGER_STEP_S has gone (-1: none)
+var _reel_t: float = -1.0
 var _target: Node3D
 var _pain_left_s: float = 0.0
 var _rng: RandomNumberGenerator
@@ -239,6 +248,7 @@ func _join() -> void:
 	manner = FightRing.of(self).deal(self)
 	brain = brain_maker.call() if brain_maker.is_valid() else _make_brain()
 	brain.setup(self)
+	_set_loop_phases()
 	Bus.actor_died.connect(_on_actor_died)
 	bind_dismemberment(get_node_or_null("Dismemberment") as Dismemberment)
 	if start_aware:
@@ -261,6 +271,16 @@ func wake() -> void:
 	if torch_light != null:
 		torch_light._ready()                             # the flame's flicker phase comes from the body's name
 	_join()
+
+
+## The stance loops of this body start at a point of its own (by its id, no random draw).
+func _set_loop_phases() -> void:
+	if animator == null:
+		return
+	var at: float = fposmod(float(_serial) * 0.618034 if fixed_id == &"" else float(String(fixed_id).hash() % 1000) * 0.001, 1.0)
+	for logical: StringName in PHASED_LOGICAL:
+		if archetype.clips.has(logical):
+			animator.start_s[archetype.clips[logical]] = at * animator.length_of(archetype.clips[logical])
 
 
 var space: ActorSpaceTuning
@@ -604,6 +624,8 @@ func apply_knockback(dir: Vector3, metres: float) -> void:
 		knock_down(flat)
 	else:
 		apply_stagger(rules.stagger_duration_s * 0.5)
+	if metres > REEL_UNDER_M:
+		_reel_t = -1.0                                    # the knock-back moves it: no step of the stagger's on top
 
 
 ## A cut that bleeds (MeleeProfile.bleeds): `dps` for `seconds`; a new cut restarts the clock.
@@ -839,6 +861,8 @@ func _integrate(delta: float) -> void:
 		horizontal = horizontal.move_toward(steered, archetype.accel * delta)
 	else:
 		horizontal = horizontal.move_toward(Vector3.ZERO, archetype.accel * 0.6 * delta)
+	if _reel_t >= 0.0:
+		horizontal = _reel(delta)
 	horizontal = horizontal.limit_length(archetype.max_speed_mps)
 	horizontal = _stop_short(horizontal, delta)
 	velocity.x = horizontal.x
@@ -854,6 +878,21 @@ func _integrate(delta: float) -> void:
 		velocity = Vector3.ZERO
 	elif is_on_floor():
 		_last_floor = global_position
+
+
+## The velocity of this tick of a stagger's step back (quadratic ease-out); walls stop it in move_and_slide, a ledge here.
+func _reel(delta: float) -> Vector3:
+	if body != Body.STAGGER or delta <= 0.0:
+		_reel_t = -1.0
+		return Vector3.ZERO
+	var from: float = _reel_t / STAGGER_STEP_S
+	var to: float = minf((_reel_t + delta) / STAGGER_STEP_S, 1.0)
+	_reel_t = -1.0 if to >= 1.0 else _reel_t + delta
+	var step: float = archetype.stagger_step_m * ((1.0 - from) * (1.0 - from) - (1.0 - to) * (1.0 - to))
+	if is_on_floor() and not _floor_ahead(_reel_dir, step):
+		_reel_t = -1.0
+		return Vector3.ZERO
+	return _reel_dir * (step / delta)
 
 
 ## `horizontal` without the part that would carry this body inside its standoff from the player: a lunge or a crowd ends there, it does not go in
@@ -1138,6 +1177,18 @@ func step_speed(gait: StringName, speed: float) -> float:
 	return minf(speed, own * GAIT_RATE_MAX) if own > 0.0 else speed
 
 
+## Alerted to a target near enough, and not running from it: the body stands and walks in its stance (if it has the clips).
+func is_fighting() -> bool:
+	if brain == null or brain.fled or brain.state in [Brain.S.IDLE, Brain.S.FLEE, Brain.S.COWER, Brain.S.DEAD]:
+		return false
+	return distance_to_target() <= archetype.guard_from_m
+
+
+## The logical clip of standing still: `guard` in a fight, else `idle`.
+func standing_clip() -> StringName:
+	return &"guard" if archetype.clips.has(&"guard") and is_fighting() else &"idle"
+
+
 ## Idle, walk or run by the speed the body actually has; a side or back step when it moves so against the way it faces.
 func play_locomotion() -> void:
 	var s: float = horizontal_speed()
@@ -1149,7 +1200,9 @@ func play_locomotion() -> void:
 			play(_gait, clampf(s / at_rate_1, GAIT_RATE_MIN, GAIT_RATE_MAX))
 			return
 	if s < 0.25:
-		play(&"idle")
+		play(standing_clip())
+	elif s < (archetype.walk_speed + archetype.run_speed) * 0.55 and _gait_speed(&"advance") > 0.0 and is_fighting():
+		play(&"advance", clampf(s / _gait_speed(&"advance"), GAIT_RATE_MIN, GAIT_RATE_MAX))
 	elif s < (archetype.walk_speed + archetype.run_speed) * 0.55:
 		play(&"walk", clampf(s / maxf(archetype.walk_speed, 0.1), 0.7, 1.4))
 	else:
@@ -1416,15 +1469,34 @@ func apply_stagger(seconds: float, head: bool = false) -> void:
 	body_left_s = maxf(body_left_s, seconds)
 	blocking = false
 	brain.on_disabled()
+	var blow: Vector3 = _fresh_blow_way()
 	if animator != null:
-		animator.play_then(clip_of(&"stagger_head" if head and archetype.clips.has(&"stagger_head") else &"stagger"), clip_of(&"idle"))
+		var logical: StringName = &"stagger_head" if head and archetype.clips.has(&"stagger_head") else &"stagger"
+		var rate: float = 1.0
+		var side: float = (global_transform.basis.inverse() * blow).x
+		var thrown: StringName = &"stagger_r" if side > 0.0 else &"stagger_l"
+		if absf(side) >= STAGGER_SIDE_MIN and archetype.clips.has(thrown):
+			logical = thrown
+			rate = clampf(animator.length_of(archetype.clips[thrown]) / maxf(body_left_s, 0.01), STAGGER_RATE_MIN, STAGGER_RATE_MAX)
+		animator.play_then(clip_of(logical), clip_of(standing_clip()), rate)
+	if archetype.stagger_step_m > 0.0 and blow != Vector3.ZERO:
+		_reel_dir = blow
+		_reel_t = 0.0
 	reacted.emit(&"stagger")
+
+
+## The flat way of the blow that has just landed, or zero (a parry, a broken block budget: no blow of this moment).
+func _fresh_blow_way() -> Vector3:
+	if last_info == null or last_hit_age_s > FRESH_BLOW_S:
+		return Vector3.ZERO
+	return Vector3(last_info.direction.x, 0.0, last_info.direction.z).normalized()
 
 
 func knock_down(push_dir: Vector3) -> void:
 	if body == Body.DEAD or body == Body.RISING or body == Body.DOWNED:
 		return
 	body = Body.KNOCKDOWN
+	_reel_t = -1.0
 	body_left_s = archetype.knockdown_s
 	blocking = false
 	if legs_lost == 0 and part_damage.get(Enums.BodyPart.LEG_L, 0.0) + part_damage.get(Enums.BodyPart.LEG_R, 0.0) < rules.leg_knockdown_damage:

@@ -42,6 +42,7 @@ func tick(delta: float) -> void:
 const PUNISH_FROM: Array[int] = [S.APPROACH, S.CIRCLE, S.BLOCK]
 const SHY_GAP_S: float = 2.5
 const SHY_BACK_S: float = 0.7
+const LEAVE_MIN_S: float = 0.5          # the shortest step back of a body with leave_chance_add
 
 var _eager: bool = true
 var _eager_left_s: float = 0.0
@@ -251,9 +252,12 @@ func _combo_chance() -> float:
 
 func _after_recover() -> void:
 	var t: Node3D = _target()
-	if manner != null and _bold(manner.leave_chance):
+	var extra: float = arch.leave_chance_add if arch.clips.has(&"guard") and hold_back_m <= 0.0 and falter_left_s <= 0.0 else 0.0
+	if _bold((manner.leave_chance if manner != null else 0.0) + extra):
 		_combo_done = false
-		_backing_s = manner.step_back_s
+		_backing_s = manner.step_back_s if manner != null else 0.0
+		if extra > 0.0:
+			_backing_s = maxf(_backing_s, LEAVE_MIN_S)
 		_release_token()
 		cooldown_s = (arch.attack_cooldown_s + _rng.randf() * arch.cooldown_jitter_s) * _cooldown_mult()
 		_enter(S.RETREAT)

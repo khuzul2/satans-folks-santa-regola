@@ -23,6 +23,8 @@ const ATTACK_STATES: Array[int] = [S.WINDUP, S.ACTIVE]
 const MIN_RING_M: float = 1.6
 const FEINT_AT: float = 0.75                 # a feint is broken off this far into the raise, before its top
 const BLOW_WAIT_MAX_S: float = 0.45          # a windup held longer than this to keep the gap is not begun yet
+const STEP_BRAKE_MPS2: float = 30.0          # the run into a step-in is braked this hard, then the step takes over
+const STEP_FOLLOW_S: float = 0.08            # in the hit window what is left of a step is closed over about this
 
 var actor: CombatActor
 var arch: ArchetypeDef
@@ -59,6 +61,7 @@ var _side: float = 1.0                 # which way round it prefers
 var _rushing: bool = false
 var _feint_next: bool = false          # this windup is a feint
 var _feinted: bool = false             # the last one was: the next is meant
+var _step_left_m: float = 0.0          # how much of step_in_m this blow may still cover (0: it does not step)
 
 
 func setup(a: CombatActor) -> void:
@@ -343,6 +346,7 @@ func _begin_windup() -> void:
 		if not _feint_next and _bold(manner.delay_chance):
 			_hold_longer(_rng.randf() * manner.delay_max_s)
 	_feinted = false
+	_step_left_m = 0.0 if _rushing or _feint_next or attack.lunge_speed > 0.0 or not _steps_in() else arch.step_in_m
 	_keep_blow_gap()
 	struck = false
 	actor.attacks_started += 1
@@ -433,7 +437,7 @@ func _tick_alert(delta: float) -> void:
 	var t: Node3D = _target()
 	if t != null:
 		actor.turn_toward(t.global_position, delta)
-	actor.play(&"idle")
+	actor.play(actor.standing_clip())
 	_alert_left_s -= delta
 	if _alert_left_s <= 0.0:
 		_enter(S.APPROACH)
@@ -456,6 +460,8 @@ func _tick_approach(delta: float) -> void:
 			reach_to = actor.engage_range_m(attack)
 		if _rushing:
 			reach_to += manner.rush_start_m
+		elif _steps_in():
+			reach_to += arch.step_in_m
 		if d <= reach_to and actor.facing_error_deg(t.global_position) < 40.0 and _strike_slot_free():
 			_enter(S.WINDUP)
 			return
@@ -552,6 +558,7 @@ func _tick_windup(delta: float) -> void:
 	if t != null:
 		actor.turn_toward(t.global_position, delta, 0.6)
 	_carry_rush(t)
+	_step_into(t, delta)
 	if _try_feint():
 		return
 	_drive_windup_clip(delta)
@@ -563,6 +570,40 @@ func _tick_windup(delta: float) -> void:
 func _drive_windup_clip(delta: float) -> void:
 	if plan.profile != null and actor.animator != null and state_time < plan.windup:
 		actor.play(attack.clip, plan.profile.speed_at(state_time, delta))
+
+
+func _steps_in() -> bool:
+	return arch.step_in_m > 0.0 and arch.clips.has(&"guard")
+
+
+## The step into a blow begun from outside its engage range: slow at first, fastest late in the windup, at the target's place by the
+## strike; in the hit window straight ahead. It ends where the blow would be begun today, and never inside the standoff.
+func _step_into(t: Node3D, delta: float) -> void:
+	var p: Player = t as Player
+	if _step_left_m <= 0.0 or p == null or delta <= 0.0:
+		return
+	var to: Vector3 = p.global_position - actor.global_position
+	to.y = 0.0
+	var stop: float = maxf(minf(actor.engage_range_m(attack), actor.blow_reach_m(attack)), maxf(actor.keep_distance_m(p.tuning.radius), arch.blow_keep_m))
+	var need: float = minf(to.length() - stop, _step_left_m)
+	if need <= 0.0:
+		return
+	var dir: Vector3 = actor.forward()
+	var speed: float = need / maxf(STEP_FOLLOW_S, delta)
+	if state == S.WINDUP:
+		dir = to.normalized()
+		var span: float = maxf(plan.windup, delta)
+		var from: float = _step_curve((state_time - delta) / span)
+		speed = need * (_step_curve(state_time / span) - from) / maxf(1.0 - from, 0.001) / delta
+	speed = minf(speed, arch.run_speed) * (arch.slowed_speed_mult if actor.slowed else 1.0)
+	speed = maxf(speed, minf(actor.velocity.dot(dir) - STEP_BRAKE_MPS2 * delta, need / delta))
+	_step_left_m -= speed * delta
+	actor.lunge(dir, speed)
+
+
+static func _step_curve(share: float) -> float:
+	var u: float = clampf(share, 0.0, 1.0)
+	return smoothstep(0.0, 1.0, u * u)
 
 
 ## A rusher's windup is begun on the run and slows as it nears.
@@ -602,7 +643,8 @@ func _tick_feint(delta: float) -> void:
 	_enter(S.WINDUP if has_token and _dist() <= actor.engage_range_m(attack) + 0.4 else S.APPROACH)
 
 
-func _tick_active(_delta: float) -> void:
+func _tick_active(delta: float) -> void:
+	_step_into(_target(), delta)
 	if attack.lunge_speed > 0.0:
 		actor.lunge(actor.forward(), attack.lunge_speed)
 	elif _rushing and _dist() > attack.reach_m * 0.8:

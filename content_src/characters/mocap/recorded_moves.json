@@ -41,9 +41,10 @@
     "hands": "Brigand_Walk",
     "walk": {"clip": "Brigand_Walk_Rec", "library": "100style", "take": "Swat_FW", "speed": 1.4, "pose": "Brigand_Walk", "mix": 0.7, "arms": 1.0, "drop": 0.0, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 0.9, "tmin": 1.4, "tmax": 4.0},
     "run": {"clip": "Brigand_Run_Rec", "library": "cmu", "take": "35_17", "speed": 3.5, "pose": "Brigand_Run", "mix": 0.6, "arms": 1.0, "drop": 0.0, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 2.0, "tmin": 0.55, "tmax": 2.2},
-    "strafe_l": {"clip": "Brigand_StrafeL_Rec", "library": "100style", "take": "Swat_SR", "speed": 1.6, "pose": "Brigand_Walk", "mix": 0.7, "arms": 1.0, "drop": 0.0, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 1.1, "tmin": 0.9, "tmax": 2.5},
-    "strafe_r": {"clip": "Brigand_StrafeR_Rec", "library": "100style", "take": "Swat_SR", "speed": 1.6, "pose": "Brigand_Walk", "mix": 0.7, "arms": 1.0, "drop": 0.0, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 0.95, "tmin": 0.9, "tmax": 2.5},
-    "walk_back": {"clip": "Brigand_Back_Rec", "library": "100style", "take": "Swat_BR", "speed": 1.75, "pose": "Brigand_Walk", "mix": 0.7, "arms": 1.0, "drop": 0.0, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 1.1, "tmin": 0.9, "tmax": 2.5}
+    "strafe_l": {"clip": "Brigand_StrafeL_Rec", "library": "100style", "take": "Swat_SR", "speed": 1.6, "pose": "Brigand_Guard", "mix": 0.85, "arms": 1.0, "drop": 0.04, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 1.1, "tmin": 0.9, "tmax": 2.5, "stance": true},
+    "strafe_r": {"clip": "Brigand_StrafeR_Rec", "library": "100style", "take": "Swat_SR", "speed": 1.6, "pose": "Brigand_Guard", "mix": 0.85, "arms": 1.0, "drop": 0.04, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 0.95, "tmin": 0.9, "tmax": 2.5, "stance": true},
+    "walk_back": {"clip": "Brigand_Back_Rec", "library": "100style", "take": "Swat_BR", "speed": 1.75, "pose": "Brigand_Guard", "mix": 0.85, "arms": 1.0, "drop": 0.04, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 1.1, "tmin": 0.9, "tmax": 2.5, "stance": true},
+    "advance": {"clip": "Brigand_Advance_Rec", "library": "100style", "take": "Swat_FW", "speed": 1.4, "pose": "Brigand_Guard", "mix": 0.85, "arms": 1.0, "drop": 0.04, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 0.9, "tmin": 1.4, "tmax": 4.0, "stance": true}
   },
   "elite_brigand": {
     "archetype": "arch_elite_brigand",
