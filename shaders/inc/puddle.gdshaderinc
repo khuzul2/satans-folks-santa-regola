@@ -96,8 +96,9 @@ vec4 mud_road(vec2 xz, vec4 ctl, float day_k) {
 	// the lane to the church door is a bier's way, no cart road: its tracks wander and break off, or they lay in the yard as ruled ditches
 	float whole = 1.0;
 	if (abs(xz.x) < 3.0 && xz.y > -40.0 && xz.y < -20.0) {
-		line_c += (nz_value(xz * vec2(0.3, 0.42) + 13.0) - 0.5) * 0.9;
-		whole = smoothstep(0.45, 0.68, nz_value(xz * vec2(0.8, 0.5) + 83.0));
+		float lane = (1.0 - smoothstep(2.2, 3.0, abs(xz.x))) * smoothstep(0.0, 1.5, min(xz.y + 40.0, -20.0 - xz.y));    // no step at its ends
+		line_c += (nz_value(xz * vec2(0.3, 0.42) + 13.0) - 0.5) * 0.9 * lane;
+		whole = mix(1.0, smoothstep(0.45, 0.68, nz_value(xz * vec2(0.8, 0.5) + 83.0)), lane);
 	}
 	float day_rut = whole * exp(-sq((line_c - max(0.38 * half_w, cart_half_day)) / (0.11 + 0.05 * half_w)))
 			* (1.0 - smoothstep(-0.2, 0.4, line_m)) * step(0.01, ctl.g) * (0.75 + 0.5 * nz_value(xz * 0.6));

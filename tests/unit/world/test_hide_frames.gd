@@ -159,6 +159,21 @@ func test_a_loaded_game_shows_the_same_hides() -> void:
 	assert_eq(_square().shown(), 6, "saved after the night: the new hides")
 
 
+func test_a_new_run_does_not_inherit_the_hides() -> void:
+	Game.new_game(1)
+	Clock.set_hour(MIDNIGHT)
+	var frames: HideFrames = _square()
+	Soul.debug_set_shadow(4)
+	frames.step()
+	assert_eq(frames.shown(), 6)
+	Game.new_game(1)                                          # the square stands, the run is another
+	Clock.set_hour(NOON)
+	Soul.debug_set_shadow(2)                                  # before the square's next look
+	assert_eq(Game.state.run.flags[HideFrames.FLAG], 3, "the new run remembers its own hides")
+	frames.step()
+	assert_eq(frames.shown(), 3)
+
+
 func test_a_hidden_frame_is_not_solid() -> void:
 	Game.new_game(1)
 	var frames: HideFrames = _square()

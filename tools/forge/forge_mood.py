@@ -676,24 +676,6 @@ def build_open_grave(p: dict) -> tuple[Mesh, dict]:
 
 # ------------------------------------------------------------------------------------------- church tower, forest, cave
 
-def build_quoins(p: dict) -> tuple[Mesh, dict]:
-    """Corner stones of a tower, long and short in turn, some proud and some worn back. Origin: the corner at the ground; the walls run to -X and +Y
-    (Godot -X and -Z)."""
-    m = Mesh()
-    rng = random.Random(p["seed"])
-    z, i = -0.1, 0
-    while z < p["height"] - 0.05:
-        tall = min(rng.uniform(0.52, 0.92), p["height"] - z)
-        if p["height"] - z - tall < 0.4:
-            tall = p["height"] - z
-        long, short, proud = rng.uniform(0.86, 1.15), rng.uniform(0.50, 0.66), 0.27 + rng.uniform(-0.03, 0.04)
-        wide, deep = (long, short) if i % 2 == 0 else (short, long)
-        m.block((wide, deep, tall + 0.02), (proud - wide / 2, -proud + deep / 2, z + tall / 2), "stone", rng, 0.028, 0.045, rng.uniform(-0.02, 0.02), cuts=1)
-        z += tall
-        i += 1
-    return m, {}
-
-
 def build_tall_pine(p: dict) -> tuple[Mesh, dict]:
     """An old, starved pine: a bent bare trunk with dead snags and, in the top quarter to third, thin drooping boughs with sky between them.
     `level` 0 to 2 builds the same boughs with fewer faces: Decimate would tear the alpha-cut cards."""
@@ -826,7 +808,7 @@ TILE["Needles_Tall"] = 1.0
 SLOTS["pit"] = "#050404"
 TILE["pit"] = 1.0
 BUILDERS = {"thatch": build_thatch, "thatch_collar": build_thatch_collar, "market_cross": build_market_cross, "hide_frame": build_hide_frame, "grave_cross": build_grave_cross,
-            "open_grave": build_open_grave, "grave_mound": build_grave_mound, "crypt_seal": build_crypt_seal, "quoins": build_quoins, "tall_pine": build_tall_pine}
+            "open_grave": build_open_grave, "grave_mound": build_grave_mound, "crypt_seal": build_crypt_seal, "tall_pine": build_tall_pine}
 ORIGINS = {"thatch": "wall top + 0.596, middle of the house",
            "thatch_collar": "middle of the chimney, on the slope"}
 

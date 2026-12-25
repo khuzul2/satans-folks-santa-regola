@@ -1137,12 +1137,12 @@ def write_footprints():
 
 
 KEPT_FREE_MARGIN = 0.9                      # metres: half a mound or puddle
-CHURCHYARD = (-13.3, -10.2, 13.3, 12.3)     # inside the iron fence, in the frame of poi_church
+YARD_INSIDE = (-13.3, -10.2, 13.3, 12.3)    # inside the iron fence, in the frame of poi_church
 
 
 def drop_solids_among_the_graves():
     """The garden fences of the neighbouring plots end at the churchyard: no hurdle runs over the graves (MOOD-9)."""
-    x0, z0, x1, z1 = CHURCHYARD
+    x0, z0, x1, z1 = YARD_INSIDE
     for poi, items in groups.items():
         if poi == "poi_church":
             continue

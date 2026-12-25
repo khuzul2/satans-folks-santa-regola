@@ -12,6 +12,7 @@ var tuning: HideFramesTuning
 var _frames: Array[Node3D] = []
 var _shown: int = -1
 var _left: float = 0.0
+var _run: RunState                # whose hides hang
 
 
 func _ready() -> void:
@@ -38,6 +39,7 @@ func shown() -> int:
 ## Shows what the run says, at once (a loaded game, a new world).
 func refresh() -> void:
 	var run: RunState = Game.state.run
+	_run = run
 	var count: int = tuning.count_for(run.shadow_start)
 	if run.flags.has(FLAG):
 		count = run.flags[FLAG]
@@ -47,9 +49,9 @@ func refresh() -> void:
 ## One look: puts up what is due where nobody sees it.
 func step() -> void:
 	var run: RunState = Game.state.run
-	if run.flags.has(FLAG) and run.flags[FLAG] != _shown:       # another run was loaded
+	if run != _run or (run.flags.has(FLAG) and run.flags[FLAG] != _shown):       # another run was loaded
 		refresh()
-	var due: int = tuning.count_for(Soul.shadow())
+	var due: int = mini(tuning.count_for(Soul.shadow()), _frames.size())
 	var hour: Enums.Phase = Clock.phase()
 	# dawn too: whoever sleeps the night through wakes at first light, and the skins hang
 	if due <= _shown or (hour != Enums.Phase.NIGHT and hour != Enums.Phase.DAWN):
@@ -86,4 +88,6 @@ func _in_sight(at: Vector3) -> bool:
 
 ## From now on the run remembers what hangs: the Shadow level alone no longer tells it.
 func _on_shadow_changed(_old_level: int, _new_level: int) -> void:
+	if Game.state.run != _run:
+		refresh()
 	Game.state.run.flags[FLAG] = _shown
