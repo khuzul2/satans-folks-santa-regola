@@ -1,10 +1,135 @@
 class_name VillagerBrain
 extends HumanoidBrain
-## A person of the village (M3-06, studio/village/plan.md): the day's routine while calm. The seam for reactions (M3-05) is `mood`.
+## A person of the village (M3-06, studio/village/plan.md): the day's routine while calm. The VillageDirector gives the order (where to
+## walk, how fast, what to do there); this carries it out. Struck, the villager runs and the watchman fights as any HumanoidBrain.
+## The seam for reactions (M3-05) is `mood`.
+
+const ARRIVE_M: float = 0.2                 # a standing spot is reached
+const OFF_ROUTE_M: float = 2.5              # further from the way than this (after a flight, a shove): by the navigation mesh
+const CALM_AFTER_S: float = 40.0            # struck: the routine comes back this long after, with the player this far off
+const CALM_FAR_M: float = 18.0
 
 var mood: RefCounted = null                 # M3-05: `tick(delta) -> bool`, true while a reaction owns the body; null = none
 var routine_paused: bool = false            # set by whoever takes the body; `resume_routine` gives it back
 
+# The order of the VillageDirector for this tick.
+var goal: Vector3 = Vector3.INF             # INF = stand where you are
+var goal_speed: float = 0.0
+var face_yaw: float = 0.0
+var passing: bool = false                   # the goal is a point on a way: walk on, do not stop short of it
+var acts: Array[StringName] = []            # logical clips of the activity, in turn
+var act_stagger_s: float = 0.0              # so that two people never move in step
+
+var provoked: bool = false
+var _calm_s: float = 0.0
+var _act_i: int = 0
+var _act_left_s: float = -1.0
+var _act_key: StringName = &""
+
 
 func resume_routine() -> void:
 	routine_paused = false
+	if provoked and state != S.DEAD:
+		provoked = false
+		fled = false
+		_enter(S.IDLE)
+
+
+func on_flinch(info: HitInfo, result: HitResult) -> void:
+	_provoke()
+	super.on_flinch(info, result)
+	if arch.flee_health_frac > 0.0:
+		panic()                              # a villager does not stand and fight with bare hands
+
+
+func on_blocked(info: HitInfo, result: HitResult) -> void:
+	_provoke()
+	super.on_blocked(info, result)
+
+
+func on_ally_died(ally: CombatActor) -> void:
+	super.on_ally_died(ally)
+	if state == S.FLEE or (state == S.DISABLED and fled):
+		_provoke()
+
+
+func on_recovered() -> void:
+	if provoked:
+		super.on_recovered()
+	elif state != S.DEAD:
+		_enter(S.IDLE)
+
+
+func tick(delta: float) -> void:
+	if state == S.DEAD:
+		return
+	if mood != null and mood.call(&"tick", delta) == true:
+		return
+	if provoked:
+		super.tick(delta)
+		_calm_s += delta
+		if _calm_s >= CALM_AFTER_S and _dist() > CALM_FAR_M and state != S.FLEE and state != S.DISABLED:
+			resume_routine()
+		return
+	if actor.body != CombatActor.Body.LIVE:
+		return
+	state_time += delta
+	if routine_paused:
+		actor.play_locomotion()
+		return
+	_routine(delta)
+
+
+func _provoke() -> void:
+	provoked = true
+	_calm_s = 0.0
+
+
+func _routine(delta: float) -> void:
+	if goal != Vector3.INF:
+		var to: Vector3 = goal - actor.global_position
+		to.y = 0.0
+		var d: float = to.length()
+		if d > ARRIVE_M or (passing and d > 0.01):
+			var speed: float = goal_speed if passing else minf(goal_speed, maxf(d * 2.5, 0.4))
+			if d > OFF_ROUTE_M:
+				actor.go_to(goal, speed)
+				actor.turn_toward(actor.global_position + actor.velocity, delta)
+			else:
+				actor.wish(to, speed)
+				actor.turn_toward(goal, delta)
+			actor.play_locomotion()
+			return
+	if absf(angle_difference(actor.rotation.y, face_yaw)) > 0.05:
+		actor.rotation.y = rotate_toward(actor.rotation.y, face_yaw, deg_to_rad(arch.turn_rate_deg) * 0.5 * delta)
+	if actor.horizontal_speed() > 0.25:
+		actor.play_locomotion()
+		return
+	_activity(delta)
+
+
+## The clips of the activity in turn; one that does not loop is followed by a moment's standing.
+func _activity(delta: float) -> void:
+	if acts.is_empty():
+		actor.play(&"idle")
+		return
+	if acts[0] != _act_key:
+		_act_key = acts[0]
+		_act_i = 0
+		_act_left_s = -1.0
+		act_stagger_s = fmod(act_stagger_s, 3.0)
+	if act_stagger_s > 0.0:
+		act_stagger_s -= delta
+		actor.play(&"idle")
+		return
+	_act_left_s -= delta
+	var clip: StringName = actor.clip_of(acts[_act_i % acts.size()])
+	if _act_left_s <= 0.0:
+		_act_i += 1
+		clip = actor.clip_of(acts[_act_i % acts.size()])
+		var length: float = actor.animator.length_of(clip) if actor.animator != null and clip != &"" else 3.0
+		var loops: bool = actor.animator != null and actor.animator.animation_of(clip) != null and actor.animator.animation_of(clip).loop_mode != Animation.LOOP_NONE
+		_act_left_s = length * (3.0 if loops else 1.0)
+		actor.play(acts[_act_i % acts.size()], 1.0, true)
+		return
+	actor.play(acts[_act_i % acts.size()])

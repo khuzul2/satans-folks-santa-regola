@@ -9,6 +9,7 @@ const ACTIVITY_WALK: StringName = &"walk"
 const ACTIVITY_STAY_HOME: StringName = &"stay_home"
 const ACTIVITY_SLEEP: StringName = &"sleep"
 const STAY_HOME_FLAG_PREFIX: String = "stay_home_"
+const EARLY_SHARE: float = 0.2             # of the cycle: how far before the leg before it a departure still counts as too early
 
 
 ## The flag that keeps this NPC at home, e.g. &"stay_home_npc_baker".
@@ -86,9 +87,11 @@ static func legs(schedule: ScheduleDef, places: Dictionary[StringName, Vector3],
 	if n > 1:
 		for i: int in range(n):
 			var prev: Leg = out[(i - 1 + n) % n]
-			var early_s: float = fposmod(prev.depart_s + prev.travel_s - out[i].depart_s, clock.cycle_real_s)
-			if early_s > 0.0 and early_s < clock.cycle_real_s * 0.5:
-				out[i].depart_s = fposmod(out[i].depart_s + early_s, clock.cycle_real_s)
+			# The gap since the leg before set out; a little below zero = this one would set out even before it.
+			var back_s: float = clock.cycle_real_s * EARLY_SHARE
+			var gap_s: float = fposmod(out[i].depart_s - prev.depart_s + back_s, clock.cycle_real_s) - back_s
+			if gap_s < prev.travel_s:
+				out[i].depart_s = fposmod(prev.depart_s + prev.travel_s, clock.cycle_real_s)
 	return out
 
 
