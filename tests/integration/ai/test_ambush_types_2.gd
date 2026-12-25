@@ -306,35 +306,132 @@ func test_the_penitents_scream_when_they_notice() -> void:
 
 # --- the Mob ---------------------------------------------------------------------------------------------------------------
 
-func test_downing_the_zealot_breaks_the_mob() -> void:
-	await make_world(81)
+func _mob(seed_value: int, level: int = Difficulty.Level.MEDIUM) -> WaveDirector:
+	Settings.difficulty = level
+	await make_world(seed_value)
+	AmbushReveal.mark_all_seen()
 	var d: WaveDirector = _start(WaveDirector.TYPE_MOB, 0.05)
 	d.tuning.alive_max = 30
 	d.type.alive_max = 30
 	await wait_for(func() -> bool: return d.phase == WaveDirector.Phase.FIGHT, 60 * 75)      # P3-Q: the straw wave comes in over about a minute
-	var zealot: CombatActor = null
+	return d
+
+
+func _villagers(d: WaveDirector) -> Array[CombatActor]:
+	var out: Array[CombatActor] = []
 	for a: CombatActor in d.actors:
-		if a.actor_def.id == &"en_zealot":
-			zealot = a
-	assert_not_null(zealot)
-	assert_true(zealot.torch_light != null, "a torch in his hand")
-	assert_false((zealot.brain as HumanoidBrain).fled)
-	var mob: Array[CombatActor] = []
-	for a: CombatActor in d.actors:
-		if a != zealot:
-			mob.append(a)
-	assert_true(mob.size() >= 8, "a mob of %d" % mob.size())
-	zealot.die(null)
-	await frames(5)
-	var ran: int = 0
+		if is_instance_valid(a) and a != (d.controller as MobController).zealot:
+			out.append(a)
+	return out
+
+
+func _running(mob: Array[CombatActor]) -> int:
+	var n: int = 0
 	for a: CombatActor in mob:
 		if not is_instance_valid(a) or a.brain.fled:     # one that was far off is already gone into the dark
-			ran += 1
-	assert_eq(ran, mob.size(), "the whole mob runs")
+			n += 1
+	return n
+
+
+func test_the_zealot_urges_the_mob_on_from_behind_until_the_player_is_on_him() -> void:
+	var d: WaveDirector = await _mob(81)
+	var zealot: CombatActor = (d.controller as MobController).zealot
+	assert_not_null(zealot)
+	assert_true(zealot.torch_light != null, "a torch in his hand")
+	assert_eq(zealot.health_max, 80.0)
+	var brain: HumanoidBrain = zealot.brain as HumanoidBrain
+	assert_true(brain.is_holding_back(), "he hangs back")
+	var nearest: float = INF
+	var attacks: int = zealot.attacks_started
+	for i: int in range(60 * 8):
+		await frames(1)
+		if i > 60 * 4 and brain.is_holding_back():
+			nearest = minf(nearest, zealot.distance_to_target())
+		if Game.state.player.wound_points >= 4:
+			Game.set_wounds(0, 0.0)
+	print("[AI] mob: the zealot keeps %.1f m at the nearest" % nearest)
+	assert_true(nearest > 3.5, "behind the crowd (%.2f m)" % nearest)
+	assert_eq(zealot.attacks_started, attacks, "and strikes nobody from there")
+	player.global_position = zealot.global_position + Vector3(0.0, 0.05, 1.6)
+	await frames(30)
+	assert_false(brain.is_holding_back(), "the player on him: he fights")
+
+
+func test_the_zealots_fall_shakes_the_mob_but_does_not_break_it() -> void:
+	var d: WaveDirector = await _mob(81)
+	var c: MobController = d.controller as MobController
+	var mob: Array[CombatActor] = _villagers(d)
+	assert_true(mob.size() >= 8, "a mob of %d" % mob.size())
+	await frames(120)
+	c.zealot.die(null)
+	await frames(2)
+	assert_true(d.subtitle_log.has(&"SUB_MOB_FALTERS"))
+	assert_eq(_running(mob), 0, "nobody runs at once")
+	var started: int = 0
+	for a: CombatActor in mob:
+		if not a.brain.is_attacking():
+			started -= a.attacks_started
+	await frames(100)                                   # 1.7 s of the 2.5 s of wavering
+	for a: CombatActor in mob:
+		if is_instance_valid(a) and not a.brain.is_attacking():
+			started += a.attacks_started
+	assert_true(started <= 0, "no new blow while they waver (%d)" % started)
+	await frames(90)
+	var ran: int = _running(mob)
+	assert_eq(ran, roundi(mob.size() * 0.25), "a quarter runs (%d of %d)" % [ran, mob.size()])
+	assert_false(c.broken)
+	assert_false(d.subtitle_log.has(&"SUB_MOB_BREAKS"))
+	for a: CombatActor in mob:
+		if is_instance_valid(a) and not a.brain.fled:
+			assert_almost((a.brain as HumanoidBrain).rage_cooldown_mult, 0.7, 0.001, "the rest come on angrier")
+
+
+func test_the_mob_breaks_when_few_of_all_its_villagers_still_fight() -> void:
+	var d: WaveDirector = await _mob(81)
+	var c: MobController = d.controller as MobController
+	var mob: Array[CombatActor] = _villagers(d)
+	c.zealot.die(null)
+	await frames(180)
+	while c.share_fighting() > 0.3 + 1.0 / mob.size():
+		for a: CombatActor in mob:
+			if is_instance_valid(a) and a.is_alive() and not a.brain.fled:
+				a.die(null)
+				break
+		await frames(2)
+	await frames(40)
+	assert_false(c.broken, "still %.2f of them fight" % c.share_fighting())
+	for a: CombatActor in mob:
+		if is_instance_valid(a) and a.is_alive() and not a.brain.fled:
+			a.die(null)
+			break
+	await frames(40)
+	assert_true(c.broken, "it breaks at %.2f" % c.share_fighting())
 	assert_true(d.subtitle_log.has(&"SUB_MOB_BREAKS"))
+	assert_eq(_running(mob.filter(func(a: CombatActor) -> bool: return is_instance_valid(a) and a.is_alive())),
+			mob.filter(func(a: CombatActor) -> bool: return is_instance_valid(a) and a.is_alive()).size(), "all who live run")
 	var over: bool = await wait_for(func() -> bool: return d.is_done(), 60 * 40) >= 0
 	assert_true(over, "the wave is over though they live")
 	assert_eq(d.alive_count(), 0, "none left standing in the yard")
+
+
+func test_on_hard_nobody_runs_at_the_zealots_fall() -> void:
+	var d: WaveDirector = await _mob(81, Difficulty.Level.HARD)
+	var mob: Array[CombatActor] = _villagers(d)
+	assert_eq(mob[0].health_max, mob[0].actor_def.health, "a crowd is not made tougher")
+	(d.controller as MobController).zealot.die(null)
+	await frames(200)
+	assert_eq(_running(mob), 0)
+	Settings.difficulty = Difficulty.Level.MEDIUM
+
+
+func test_no_more_than_two_hurt_villagers_run_at_a_time() -> void:
+	var d: WaveDirector = await _mob(81)
+	var mob: Array[CombatActor] = _villagers(d)
+	for i: int in range(5):
+		var h: HitInfo = hit_info(mob[i].health_max * 0.8, 5.0, Enums.BodyPart.TORSO)
+		blow(mob[i], h)
+	await frames(5)
+	assert_eq(_running(mob), 2)
 
 
 # --- the Three Sisters -----------------------------------------------------------------------------------------------------

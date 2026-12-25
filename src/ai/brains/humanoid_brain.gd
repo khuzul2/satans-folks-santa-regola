@@ -5,6 +5,62 @@ extends Brain
 ## the line, blocks more often and parries when the guard goes up just before a blow (CombatRules decides by block age).
 
 
+# --- the Mob (MobController sets these) -------------------------------------------------------------------------
+
+var hold_back_m: float = 0.0          # urges the others on from this far and takes no part, until the player is at hold_engage_m
+var hold_engage_m: float = 2.5
+var hold_bearing: float = 0.0         # where round the player it wants to stand: behind the others
+var falter_left_s: float = 0.0        # its leader has fallen: it steps back and begins no blow
+var rage_cooldown_mult: float = 1.0   # ...and then comes on angrier
+var may_flee: Callable = Callable()   # () -> bool: false keeps a hurt or disarmed one in the fight
+
+
+func falter(seconds: float) -> void:
+	if fled or state == S.DEAD:
+		return
+	falter_left_s = seconds
+	if not is_attacking():
+		_release_token()
+
+
+func is_holding_back() -> bool:
+	return hold_back_m > 0.0
+
+
+func tick(delta: float) -> void:
+	falter_left_s = maxf(falter_left_s - delta, 0.0)
+	if hold_back_m > 0.0 and state != S.IDLE and _dist() <= hold_engage_m:
+		hold_back_m = 0.0
+	super.tick(delta)
+
+
+func _try_token() -> bool:
+	return false if hold_back_m > 0.0 or falter_left_s > 0.0 else super._try_token()
+
+
+func _cooldown_mult() -> float:
+	return super._cooldown_mult() * rage_cooldown_mult
+
+
+## Faltering or holding back: the walk of this tick is taken here.
+func _stays_out(delta: float) -> bool:
+	var t: Node3D = _target()
+	if t == null:
+		return false
+	if falter_left_s > 0.0:
+		var away: Vector3 = actor.global_position - t.global_position
+		if _dist() < arch.circle_radius + 2.0:
+			actor.wish(actor.steer_clear(away), arch.walk_speed)
+		actor.turn_toward(t.global_position, delta)
+		actor.play_locomotion()
+		return true
+	if hold_back_m > 0.0:
+		var far: bool = _dist() > hold_back_m + 3.0
+		_move_on_ring(delta, t, hold_bearing, hold_back_m, arch.run_speed if far else arch.circle_speed * 1.4)
+		return true
+	return false
+
+
 func on_flinch(_info: HitInfo, _result: HitResult) -> void:
 	_check_morale()
 
@@ -22,14 +78,18 @@ func panic() -> void:
 
 
 func on_disarmed() -> void:
-	if arch.flee_on_disarm:
+	if arch.flee_on_disarm and _allowed_to_flee():
 		_flee()
+
+
+func _allowed_to_flee() -> bool:
+	return not may_flee.is_valid() or may_flee.call() == true
 
 
 func _check_morale() -> void:
 	if arch.flee_health_frac <= 0.0 or fled or state == S.DEAD:
 		return
-	if actor.health <= actor.health_max * arch.flee_health_frac:
+	if actor.health <= actor.health_max * arch.flee_health_frac and _allowed_to_flee():
 		_flee()
 
 
@@ -65,13 +125,13 @@ func _ring_m() -> float:
 
 
 func _tick_circle(delta: float) -> void:
-	if _try_guard(delta):
+	if _try_guard(delta) or _stays_out(delta):
 		return
 	super._tick_circle(delta)
 
 
 func _tick_approach(delta: float) -> void:
-	if _try_guard(delta):
+	if _try_guard(delta) or _stays_out(delta):
 		return
 	super._tick_approach(delta)
 

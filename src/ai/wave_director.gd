@@ -421,6 +421,11 @@ func _tick_stages(delta: float) -> void:
 		_begin_bursts()
 
 
+## Bodies of begun bursts that are not yet built.
+func queued_bodies() -> int:
+	return _queue.size()
+
+
 ## Bursts that have begun (the music brings its drums with the second).
 func bursts_in() -> int:
 	return _next_burst

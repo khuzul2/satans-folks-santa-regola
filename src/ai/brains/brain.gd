@@ -465,6 +465,21 @@ func _circle_move(delta: float, t: Node3D) -> void:
 	actor.play_locomotion()
 
 
+## One step round the target toward `bearing` (atan2(x, z) from it) at `radius`, facing it: along the circle, never across it.
+func _move_on_ring(delta: float, t: Node3D, bearing: float, radius: float, speed: float) -> void:
+	var rel: Vector3 = actor.global_position - t.global_position
+	rel.y = 0.0
+	var r: float = rel.length()
+	if r >= 0.3:
+		var diff: float = angle_difference(atan2(rel.x, rel.z), bearing)
+		var dir: Vector3 = Vector3(rel.z, 0.0, -rel.x) / r * clampf(diff * r * 1.5, -1.0, 1.0) + rel / r * clampf((radius - r) * 1.5, -1.0, 1.0)
+		var push: float = dir.length()
+		if push > 0.08:
+			actor.wish(actor.steer_clear(dir), speed * clampf(push, 0.35, 1.0))
+	actor.turn_toward(t.global_position, delta)
+	actor.play_locomotion()
+
+
 ## Distance the circle holds from the target.
 func _ring_m() -> float:
 	return arch.circle_radius

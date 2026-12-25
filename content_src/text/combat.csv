@@ -60,7 +60,8 @@ SUB_REPENT,Repent!
 SUB_CROSS_FALLS,[the cross falls; the penitents kneel]
 SUB_MOB_OPEN,[the church bell rung out of hours]
 SUB_MOB_CLOSE,"[your name, shouted; torches gathering]"
-SUB_MOB_BREAKS,[the zealot is down; the mob breaks]
+SUB_MOB_FALTERS,[the zealot is down; the mob wavers]
+SUB_MOB_BREAKS,[too few are left; the mob breaks]
 SUB_SISTERS_OPEN,[a lullaby in three voices]
 SUB_SISTERS_CLOSE,[three lights in a triangle]
 SUB_LULLABY_RISES,[the lullaby rises]
