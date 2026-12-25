@@ -131,7 +131,9 @@ func test_nobody_stands_on_a_prop_of_the_churchyard() -> void:
 	assert_true(props.size() > 1, "the dressing's mounds and solid props are read")
 	for seed_value: int in range(SEEDS):
 		var index: int = seed_value % BurialRules.PLOTS.size()
-		for m: BurialRules.Mourner in BurialRules.plan(seed_value, 2, BurialRules.Kind.VILLAGER, index, props):
+		var mourners: Array[BurialRules.Mourner] = BurialRules.plan(seed_value, 2, BurialRules.Kind.VILLAGER, index, props)
+		assert_true(mourners.size() >= 7, "seed %d plot %d: room for %d mourners only" % [seed_value, index, mourners.size()])
+		for m: BurialRules.Mourner in mourners:
 			for r: Rect2 in props:
 				assert_false(r.has_point(m.spot), "seed %d plot %d stands on a prop at %s" % [seed_value, index, m.spot])
 
