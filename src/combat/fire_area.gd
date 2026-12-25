@@ -18,6 +18,10 @@ var age_s: float = 0.0
 var source: Node3D
 var _light: OmniLight3D
 var _spread_done: bool = false
+var _flame_seed: float = -1.0
+var _look: LivingFlameTuning = load(LivingFlameTuning.PATH) as LivingFlameTuning
+var _flame: FlameMotion.Sample = FlameMotion.Sample.new()
+const LIGHT_HOME: Vector3 = Vector3(0.0, 0.3, 0.0)
 
 
 ## Lights a fire at `at` (world). `from`: the flammable node it burns, if any. Returns null at the fire cap.
@@ -54,10 +58,10 @@ func _ready() -> void:
 	shape.shape = sphere
 	add_child(shape)
 	_light = OmniLight3D.new()
-	_light.light_color = Color(1.0, 0.55, 0.18)
-	_light.omni_range = 5.0
-	_light.light_energy = 3.0
-	_light.position = Vector3(0.0, 0.3, 0.0)
+	_light.light_color = _look.oil_fire_color
+	_light.omni_range = _look.oil_fire_range_m
+	_light.light_energy = _look.oil_fire_energy
+	_light.position = LIGHT_HOME
 	add_child(_light)
 	add_child(_flames())
 
@@ -89,7 +93,7 @@ func _flames() -> CPUParticles3D:
 
 func _physics_process(delta: float) -> void:
 	age_s += delta
-	_light.light_energy = 3.0 * (0.75 + 0.25 * sin(age_s * 31.0) * sin(age_s * 17.0 + 1.0)) * clampf((tuning.fire_burn_s - age_s) / 1.5, 0.0, 1.0)
+	_move_light()
 	var burning: Dictionary[int, bool] = {}                  # a 13-zone body is hurt once per tick, not once per zone
 	var per_s: float = CombatRules.fire_damage(1.0, false, rules)
 	for zone_area: Area3D in get_overlapping_areas():
@@ -106,6 +110,17 @@ func _physics_process(delta: float) -> void:
 		_spread()
 	if age_s >= tuning.fire_burn_s:
 		queue_free()
+
+
+## MOOD-17: the shared flame motion, as an open torch burns (1 - depth .. 1 of the energy). Look only.
+func _move_light() -> void:
+	if _flame_seed < 0.0:
+		_flame_seed = FlameMotion.seed_of(str(global_position.snapped(Vector3.ONE * 0.1)))
+	FlameMotion.sample(age_s, _flame_seed, FlameMotion.Kind.TORCH, _flame)
+	var factor: float = HeldFlame.flicker_of(_flame, _look.oil_fire_depth)
+	_light.light_energy = _look.oil_fire_energy * factor * clampf((tuning.fire_burn_s - age_s) / 1.5, 0.0, 1.0)
+	_light.light_color = FlameMotion.tint(_look.oil_fire_color, factor / (1.0 - _look.oil_fire_depth * 0.5))
+	_light.position = LIGHT_HOME + _flame.offset
 
 
 func _spread() -> void:

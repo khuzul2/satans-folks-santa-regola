@@ -60,6 +60,7 @@ func _ready() -> void:
 	Game.new_game(_seed_from_args())
 	Settings.load_settings()
 	PauseMenu.apply_volume()
+	PauseMenu.apply_window_mode(get_window())
 	Clock.hold(LOADING, true)
 	_field = HeightField.shared()
 	_wire_menu()
@@ -99,6 +100,7 @@ func _settle() -> void:
 		await DreamWorld.prewarm(self)             # the Dream's meshes and shaders, before the first minute is played
 		await MicletDirector.prewarm(self)         # and the grey wolf's, so its first coming costs nothing
 		await PaleDetail.prewarm(self)             # and the pale detail of the night's enemies, which else stalls the first one seen
+		await LivingFlames.prewarm(self)           # and the flames: candles, wax, forge sparks, the torch
 	Clock.hold(LOADING, false)
 	player.input.capture_mouse(true)
 	is_ready_to_play = true

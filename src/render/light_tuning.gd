@@ -61,8 +61,7 @@ extends Resource
 
 
 # Set dressing the RENDER role fixes at run time on generated meshes (InnDressing).
-@export var hearth_flicker_amount: float = 0.16       # share of the hearth light that flickers
-@export var hearth_flicker_hz: float = 7.0
+@export var hearth_flicker_amount: float = 0.4        # the most the hearth light leaves its value by (FlameMotion)
 @export var hearth_flame_intensity: float = 1.7
 @export var hearth_embers: int = 14
 @export var hearth_glow_alpha: float = 0.32            # soft additive glow over the flames

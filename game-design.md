@@ -612,8 +612,9 @@ Beginning one sets Shadow 6. This is possible only between 20:00 and 04:00 ◆. 
 - **Damnation is always readable** ◆. The mirror shows each sin as 0–6 cuts on your reflection. The journal's first page shows the Shadow as one to six black suns, your Status in one sentence, and the deeds that raised the Shadow. Every rise is announced by one bell stroke and a woodcut sun.
 - **Woodcut micro-indicators** fade in only when relevant: wound tier when hurt, stamina when below 100%, parry spark, Cede prompt, suspicion eye when someone is noticing you. Nothing is on screen while walking unhurt.
 - **No** minimap, quest markers, damage numbers or health bar. The journal states the next lead in plain words.
-- **Accessibility** ◆: remappable input, hold or toggle for every hold, subtitles with speaker and direction, text size, reduced gore, reduced tunnel vision and shake, resistance check as a single timed press, colour-independent indicators.
-- **Gore levels** ◆: Normal, High, Extreme (in the Gameplay settings, beside Reduced): looks only, the rules are the same.
+- **Display** (in the Settings): Windowed, Windowed full screen or Full screen.
+- **Accessibility** ◆: remappable input, hold or toggle for every hold, subtitles with speaker and direction, text size, reduced tunnel vision and shake, resistance check as a single timed press, colour-independent indicators.
+- **Gore levels** ◆: Normal, High, Extreme (in the Gameplay settings): looks only, the rules are the same. Normal is the lowest, there is no reduced gore (human, 2026-12-25).
 
 ## 15. Economy ◆
 

@@ -1,32 +1,33 @@
 [gd_scene format=4]
 
-[ext_resource type="Material" path="res://assets/forged/materials/mat_church_stone.tres" id="1_ylbqb"]
-[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_wall-uneven-brick-straight_unrigged.glb" id="2_4vkyd"]
-[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_wall-uneven-brick-door-flat_unrigged.glb" id="3_p5e6v"]
-[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_door-frame-flat-wood-dark_unrigged.glb" id="4_owrxg"]
-[ext_resource type="PackedScene" path="res://scenes/world/props/village_door_flat.tscn" id="5_yto3t"]
-[ext_resource type="Script" path="res://src/world/door.gd" id="6_rupf7"]
-[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_wall-uneven-brick-window-wide-flat_unrigged.glb" id="7_3p638"]
-[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_window-wide-flat1_unrigged.glb" id="8_luhxa"]
-[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_window-shutters-wide-flat-open_unrigged.glb" id="9_87a5i"]
-[ext_resource type="Material" path="res://scenes/world/buildings/window_glow.tres" id="10_oq5pq"]
-[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_wall-uneven-brick-window-wide-round_unrigged.glb" id="11_2pa4w"]
-[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_window-wide-round1_unrigged.glb" id="12_pax5t"]
-[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_window-shutters-wide-round-open_unrigged.glb" id="13_oyhpy"]
-[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_floor-wood-dark_unrigged.glb" id="14_2m32a"]
-[ext_resource type="PackedScene" path="res://assets/forged/props/thatch_roof_4x8.glb" id="15_r62n1"]
-[ext_resource type="PackedScene" path="res://assets/library/quaternius-fantasy-props-megakit/models/props/quaternius-fantasy-props-megakit/lowpoly_prop_quaternius-fantasy-props-megakit_farm-crate-apple_unrigged.glb" id="16_nruq4"]
-[ext_resource type="PackedScene" path="res://assets/library/quaternius-fantasy-props-megakit/models/props/quaternius-fantasy-props-megakit/lowpoly_prop_quaternius-fantasy-props-megakit_crate-wooden_unrigged.glb" id="17_hx58g"]
-[ext_resource type="PackedScene" path="res://assets/library/quaternius-fantasy-props-megakit/models/props/quaternius-fantasy-props-megakit/lowpoly_prop_quaternius-fantasy-props-megakit_lantern-wall_unrigged.glb" id="18_jsjw7"]
-[ext_resource type="Material" path="res://assets/forged/materials/mat_timber.tres" id="19_gkb8n"]
+[ext_resource type="Material" path="res://assets/forged/materials/mat_church_stone.tres" id="1_4vkyd"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_wall-uneven-brick-straight_unrigged.glb" id="2_p5e6v"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_wall-uneven-brick-door-flat_unrigged.glb" id="3_owrxg"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_door-frame-flat-wood-dark_unrigged.glb" id="4_yto3t"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/village_door_flat.tscn" id="5_rupf7"]
+[ext_resource type="Script" path="res://src/world/door.gd" id="6_3p638"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_wall-uneven-brick-window-wide-flat_unrigged.glb" id="7_luhxa"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_window-wide-flat1_unrigged.glb" id="8_87a5i"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_window-shutters-wide-flat-open_unrigged.glb" id="9_oq5pq"]
+[ext_resource type="Material" path="res://scenes/world/buildings/window_glow.tres" id="10_2pa4w"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_wall-uneven-brick-window-wide-round_unrigged.glb" id="11_pax5t"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_window-wide-round1_unrigged.glb" id="12_oyhpy"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_window-shutters-wide-round-open_unrigged.glb" id="13_2m32a"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_floor-wood-dark_unrigged.glb" id="14_r62n1"]
+[ext_resource type="PackedScene" path="res://assets/forged/props/thatch_roof_4x8.glb" id="15_nruq4"]
+[ext_resource type="Script" path="res://src/render/inside_volume.gd" id="16_hx58g"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-fantasy-props-megakit/models/props/quaternius-fantasy-props-megakit/lowpoly_prop_quaternius-fantasy-props-megakit_farm-crate-apple_unrigged.glb" id="17_jsjw7"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-fantasy-props-megakit/models/props/quaternius-fantasy-props-megakit/lowpoly_prop_quaternius-fantasy-props-megakit_crate-wooden_unrigged.glb" id="18_gkb8n"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-fantasy-props-megakit/models/props/quaternius-fantasy-props-megakit/lowpoly_prop_quaternius-fantasy-props-megakit_lantern-wall_unrigged.glb" id="19_k26re"]
+[ext_resource type="Material" path="res://assets/forged/materials/mat_timber.tres" id="20_rphm0"]
 
-[sub_resource type="BoxMesh" id="BoxMesh_k26re"]
+[sub_resource type="BoxMesh" id="BoxMesh_qf1ba"]
 size = Vector3(4.5, 0.5, 8.5)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_rphm0"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_52j6y"]
 size = Vector3(4.5, 0.5, 8.5)
 
-[sub_resource type="ArrayMesh" id="ArrayMesh_qf1ba"]
+[sub_resource type="ArrayMesh" id="ArrayMesh_u7405"]
 _surfaces = [{
 "aabb": AABB(-0.5054722, 1.0971394, 0.0138878245, 1.0109425, 1.2582169, 1e-05),
 "attribute_data": PackedByteArray("gACAPp5UnT4AAAAAAAAAAAD9fz4DVH43gACAPp5UnT4qGYA3nDycPgAAAAAAAAAAwP4/P5+Gnz4B//8+A1R+N8D/Pz8DVH43wP4/P5+Gnz4B//8+nW6ePgH//z4DVH43AP5/P6KeoD7A/z8/A1R+NwAAgD8DVH43AP5/P6KeoD7A/j8/n4afPsD/Pz8DVH43Af//Pp1unj4A/X8+A1R+NwH//z4DVH43Af//Pp1unj6AAIA+nlSdPgD9fz4DVH43Af//PgAAgD+AAIA+r7MuPwH//z6vZy4/Af//PgAAgD8A/X8+AACAP4AAgD6vsy4/wP4/P60cLj8B//8+r2cuPwH//z6dbp4+wP4/P60cLj8B//8+nW6ePsD+Pz+fhp8+gACAPq+zLj8AAAAAr/4uPyoZgDecPJw+gACAPq+zLj8qGYA3nDycPoAAgD6eVJ0+Af//Pq9nLj+AAIA+nlSdPgH//z6dbp4+Af//Pq9nLj+AAIA+r7MuP4AAgD6eVJ0+AP1/PgAAgD8AAAAAr/4uP4AAgD6vsy4/AP1/PgAAgD8AAAAAAACAPwAAAACv/i4/AACAPwAAgD/A/j8/rRwuPwH/fz+v0S0/AACAPwAAgD/A/z8/AACAP8D+Pz+tHC4/Af9/P6/RLT/A/j8/n4afPgD+fz+inqA+Af9/P6/RLT/A/j8/rRwuP8D+Pz+fhp8+wP8/PwAAgD8B//8+r2cuP8D+Pz+tHC4/wP8/PwAAgD8B//8+AACAPwH//z6vZy4/"),
@@ -39,7 +40,7 @@ _surfaces = [{
 "vertex_data": PackedByteArray("L2aBviL/+z/qimM8oGYBvyi+FkAii2M8NGiBvti9FkDKimM8L2aBviL/+z/qimM8nWUBvzZX/D86i2M8oGYBvyi+FkAii2M86GOBPlpO+z86imM8AAARt9i9FkByimM87mWBPti9FkAaimM86GOBPlpO+z86imM8AAARt26m+z+SimM8AAARt9i9FkByimM8emQBP0b2+j/iiWM87mWBPti9FkAaimM8gGYBP9i9FkDCiWM8emQBP0b2+j/iiWM86GOBPlpO+z86imM87mWBPti9FkAaimM8AAARt26m+z+SimM8NGiBvti9FkDKimM8AAARt9i9FkByimM8AAARt26m+z+SimM8L2aBviL/+z/qimM8NGiBvti9FkDKimM8AAARtxBvjD/KimM8L2aBvkSUvz8Ki2M8AAARtxTEvz+yimM8AAARtxBvjD/KimM8NGiBvhBvjD8ii2M8L2aBvkSUvz8Ki2M86GOBPkTzvz9aimM8AAARtxTEvz+yimM8AAARt26m+z+SimM86GOBPkTzvz9aimM8AAARt26m+z+SimM86GOBPlpO+z86imM8L2aBvkSUvz8Ki2M8oGYBvxVlvz9ai2M8nWUBvzZX/D86i2M8L2aBvkSUvz8Ki2M8nWUBvzZX/D86i2M8L2aBviL/+z/qimM8AAARtxTEvz+yimM8L2aBviL/+z/qimM8AAARt26m+z+SimM8AAARtxTEvz+yimM8L2aBvkSUvz8Ki2M8L2aBviL/+z/qimM8NGiBvhBvjD8ii2M8oGYBvxVlvz9ai2M8L2aBvkSUvz8Ki2M8NGiBvhBvjD8ii2M8oGYBvxBvjD96i2M8oGYBvxVlvz9ai2M8gGYBPxBvjD8aimM86GOBPkTzvz9aimM8fmUBP3IiwD8CimM8gGYBPxBvjD8aimM87mWBPhBvjD9yimM86GOBPkTzvz9aimM8fmUBP3IiwD8CimM86GOBPlpO+z86imM8emQBP0b2+j/iiWM8fmUBP3IiwD8CimM86GOBPkTzvz9aimM86GOBPlpO+z86imM87mWBPhBvjD9yimM8AAARtxTEvz+yimM86GOBPkTzvz9aimM87mWBPhBvjD9yimM8AAARtxBvjD/KimM8AAARtxTEvz+yimM8/3//f/7//7//f/9//v//v/9//3/+//+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f/7//7//f/9//v//v/9//3/+//+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f/7//7//f/9//v//v/9//3/+//+//3//f////7//f/9/////v/9//3////+//3//f/7//7//f/9//v//v/9//3/+//+//3//f/7//7//f/9//v//v/9//3/+//+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+/")
 }]
 
-[sub_resource type="ArrayMesh" id="ArrayMesh_52j6y"]
+[sub_resource type="ArrayMesh" id="ArrayMesh_hqfx2"]
 _surfaces = [{
 "aabb": AABB(-0.5445478, 1.0647619, 0.013887914, 1.0858648, 1.5544922, 1e-05),
 "attribute_data": PackedByteArray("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"),
@@ -52,205 +53,210 @@ _surfaces = [{
 "vertex_data": PackedByteArray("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aEaFPs0Gsz++imM8qpIKP80Gsz++imM8wJMKPx5KiD/Ai2M8Sh+Fvs0Gsz++imM8gXcKvx5KiD/Ai2M8gXcKv80Gsz++imM8Sh+Fvs0Gsz++imM8Sh+Fvh5KiD/eimM8gXcKvx5KiD/Ai2M8/3//f/7//7//f/9//v//v/9//3/+//+//3//f/7//7//f/9//v//v/9//3/+//+//3//f////7//f/9/////v/9//3////+//3//f/7//7//f/9//v//v/9//3/+//+//3//f/7//7//f/9//v//v/9//3/+//+//3//f/7//7//f/9//v//v/9//3/+//+//3//f////7//f/9/////v/9//3////+//3//f/7//7//f/9//v//v/9//3/+//+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f/7//7//f/9//v//v/9//3/+//+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f/7//7//f/9//v//v/9//3/+//+//3//f////7//f/9/////v/9//3////+//3//f/7//7//f/9//v//v/9//3/+//+//3//f////7//f/9/////v/9//3////+//3//f/7//7//f/9//v//v/9//3/+//+//3//f////7//f/9/////v/9//3////+//3//f/7//7//f/9//v//v/9//3/+//+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f/7//7//f/9//v//v/9//3/+//+//3//f////7//f/9/////v/9//3////+//3//f/7//7//f/9//v//v/9//3/+//+//3//f////7//f/9/////v/9//3////+//3//f/7//7//f/9//v//v/9//3/+//+//3//f////7//f/9/////v/9//3////+//3//f/7//7//f/9//v//v/9//3/+//+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f/7//7//f/9//v//v/9//3/+//+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f/7//7//f/9//v//v/9//3/+//+//3//f/7//7//f/9//v//v/9//3/+//+//3//f/7//7//f/9//v//v/9//3/+//+//3//f/7//7//f/9//v//v/9//3/+//+//3//f/7//7//f/9//v//v/9//3/+//+//3//f/7//7//f/9//v//v/9//3/+//+//3//f/7//7//f/9//v//v/9//3/+//+//3//f/7//7//f/9//v//v/9//3/+//+//3//f/7//7//f/9//v//v/9//3/+//+//3//f/7//7//f/9//v//v/9//3/+//+//3//f/7//7//f/9//v//v/9//3/+//+//3//f/7//7//f/9//v//v/9//3/+//+//3//f/7//7//f/9//v//v/9//3/+//+//3//f/7//7//f/9//v//v/9//3/+//+//3//f/7//7//f/9//v//v/9//3/+//+//3//f/7//7//f/9//v//v/9//3/+//+//3//f/7//7//f/9//v//v/9//3/+//+//3//f/7//7//f/9//v//v/9//3/+//+//3//f/7//7//f/9//v//v/9//3/+//+//3//f////7//f/9/////v/9//3////+//3//f/7//7//f/9//v//v/9//3/+//+//3//f/7//7//f/9//v//v/9//3/+//+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+/")
 }]
 
-[sub_resource type="BoxMesh" id="BoxMesh_u7405"]
-size = Vector3(0.42, 3.06, 0.42)
-
-[sub_resource type="BoxMesh" id="BoxMesh_hqfx2"]
-size = Vector3(0.42, 3.06, 0.42)
-
 [sub_resource type="BoxMesh" id="BoxMesh_8j1rr"]
 size = Vector3(0.42, 3.06, 0.42)
 
 [sub_resource type="BoxMesh" id="BoxMesh_3wwgf"]
 size = Vector3(0.42, 3.06, 0.42)
 
-[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_l3hyh"]
-points = PackedVector3Array(-2.6, -0.9, -4.6, 2.6, -0.9, -4.6, 2.6, -0.9, 4.6, -2.6, -0.9, 4.6, 0, 2.95, -3.2, 0, 2.95, 3.2)
+[sub_resource type="BoxMesh" id="BoxMesh_l3hyh"]
+size = Vector3(0.42, 3.06, 0.42)
 
 [sub_resource type="BoxMesh" id="BoxMesh_8yho5"]
+size = Vector3(0.42, 3.06, 0.42)
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_wc8pf"]
+points = PackedVector3Array(-2.6, -0.9, -4.6, 2.6, -0.9, -4.6, 2.6, -0.9, 4.6, -2.6, -0.9, 4.6, 0, 2.95, -3.2, 0, 2.95, 3.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_hqotq"]
 size = Vector3(0.17, 0.62, 0.09)
 
-[node name="poi_house_7" type="Node3D" unique_id=829797691]
+[node name="poi_house_7" type="Node3D" unique_id=113306776]
 
-[node name="box_1" type="StaticBody3D" parent="." unique_id=1736433555]
+[node name="box_1" type="StaticBody3D" parent="." unique_id=1658528593]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, -4.95)
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="box_1" unique_id=1014483281]
-material_override = ExtResource("1_ylbqb")
-mesh = SubResource("BoxMesh_k26re")
+[node name="Mesh" type="MeshInstance3D" parent="box_1" unique_id=1566482505]
+material_override = ExtResource("1_4vkyd")
+mesh = SubResource("BoxMesh_qf1ba")
 
-[node name="Shape" type="CollisionShape3D" parent="box_1" unique_id=1197061878]
-shape = SubResource("BoxShape3D_rphm0")
+[node name="Shape" type="CollisionShape3D" parent="box_1" unique_id=687604091]
+shape = SubResource("BoxShape3D_52j6y")
 
-[node name="mk_wall-uneven-brick-straight_2" type="Node3D" parent="." unique_id=5279433 instance=ExtResource("2_4vkyd")]
+[node name="mk_wall-uneven-brick-straight_2" type="Node3D" parent="." unique_id=1685930094 instance=ExtResource("2_p5e6v")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, -1)
 
-[node name="mk_wall-uneven-brick-door-flat_3" type="Node3D" parent="." unique_id=613273426 instance=ExtResource("3_p5e6v")]
+[node name="mk_wall-uneven-brick-door-flat_3" type="Node3D" parent="." unique_id=1093318455 instance=ExtResource("3_owrxg")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, -1)
 
-[node name="mk_door-frame-flat-wood-dark_4" type="Node3D" parent="." unique_id=1932571007 instance=ExtResource("4_owrxg")]
+[node name="mk_door-frame-flat-wood-dark_4" type="Node3D" parent="." unique_id=312643850 instance=ExtResource("4_yto3t")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, -1)
 
-[node name="door_house_7_front_5" type="AnimatableBody3D" parent="." unique_id=613154446 node_paths=PackedStringArray("interactable") instance=ExtResource("5_yto3t")]
+[node name="door_house_7_front_5" type="AnimatableBody3D" parent="." unique_id=1691832167 node_paths=PackedStringArray("interactable") instance=ExtResource("5_rupf7")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.44, 0, -1)
 collision_layer = 32
 collision_mask = 0
-script = ExtResource("6_rupf7")
+script = ExtResource("6_3p638")
 door_id = &"door_house_7_front"
 locked = true
 interactable = NodePath("Interactable")
 
-[node name="mk_wall-uneven-brick-straight_6" type="Node3D" parent="." unique_id=1879468159 instance=ExtResource("2_4vkyd")]
+[node name="mk_wall-uneven-brick-straight_6" type="Node3D" parent="." unique_id=1695162360 instance=ExtResource("2_p5e6v")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2, 0, -2)
 
-[node name="mk_wall-uneven-brick-window-wide-flat_7" type="Node3D" parent="." unique_id=2026605144 instance=ExtResource("7_3p638")]
+[node name="mk_wall-uneven-brick-window-wide-flat_7" type="Node3D" parent="." unique_id=1659730278 instance=ExtResource("7_luhxa")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2, 0, -4)
 
-[node name="mk_window-wide-flat1_8" type="Node3D" parent="." unique_id=815087560 instance=ExtResource("8_luhxa")]
+[node name="mk_window-wide-flat1_8" type="Node3D" parent="." unique_id=237499241 instance=ExtResource("8_87a5i")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2, 0, -4)
 
-[node name="mk_window-shutters-wide-flat-open_9" type="Node3D" parent="." unique_id=1370192663 instance=ExtResource("9_87a5i")]
+[node name="mk_window-shutters-wide-flat-open_9" type="Node3D" parent="." unique_id=752856701 instance=ExtResource("9_oq5pq")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2, 0, -4)
 
-[node name="glow_10" type="MeshInstance3D" parent="." unique_id=1885140174]
+[node name="glow_10" type="MeshInstance3D" parent="." unique_id=533290519]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2, 0, -4)
-material_override = ExtResource("10_oq5pq")
+material_override = ExtResource("10_2pa4w")
 cast_shadow = 0
-mesh = SubResource("ArrayMesh_qf1ba")
+mesh = SubResource("ArrayMesh_u7405")
 
-[node name="mk_wall-uneven-brick-straight_11" type="Node3D" parent="." unique_id=1726990375 instance=ExtResource("2_4vkyd")]
+[node name="mk_wall-uneven-brick-straight_11" type="Node3D" parent="." unique_id=815750738 instance=ExtResource("2_p5e6v")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2, 0, -6)
 
-[node name="mk_wall-uneven-brick-window-wide-round_12" type="Node3D" parent="." unique_id=1573707533 instance=ExtResource("11_2pa4w")]
+[node name="mk_wall-uneven-brick-window-wide-round_12" type="Node3D" parent="." unique_id=978794935 instance=ExtResource("11_pax5t")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2, 0, -8)
 
-[node name="mk_window-wide-round1_13" type="Node3D" parent="." unique_id=107583313 instance=ExtResource("12_pax5t")]
+[node name="mk_window-wide-round1_13" type="Node3D" parent="." unique_id=1190206231 instance=ExtResource("12_oyhpy")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2, 0, -8)
 
-[node name="mk_window-shutters-wide-round-open_14" type="Node3D" parent="." unique_id=458550459 instance=ExtResource("13_oyhpy")]
+[node name="mk_window-shutters-wide-round-open_14" type="Node3D" parent="." unique_id=395730265 instance=ExtResource("13_2m32a")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2, 0, -8)
 
-[node name="glow_15" type="MeshInstance3D" parent="." unique_id=1799090032]
+[node name="glow_15" type="MeshInstance3D" parent="." unique_id=826505514]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2, 0, -8)
-material_override = ExtResource("10_oq5pq")
+material_override = ExtResource("10_2pa4w")
 cast_shadow = 0
-mesh = SubResource("ArrayMesh_52j6y")
+mesh = SubResource("ArrayMesh_hqfx2")
 
-[node name="mk_wall-uneven-brick-straight_16" type="Node3D" parent="." unique_id=315720826 instance=ExtResource("2_4vkyd")]
+[node name="mk_wall-uneven-brick-straight_16" type="Node3D" parent="." unique_id=666743073 instance=ExtResource("2_p5e6v")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 1, 0, -9)
 
-[node name="mk_wall-uneven-brick-straight_17" type="Node3D" parent="." unique_id=2110031056 instance=ExtResource("2_4vkyd")]
+[node name="mk_wall-uneven-brick-straight_17" type="Node3D" parent="." unique_id=320536223 instance=ExtResource("2_p5e6v")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -1, 0, -9)
 
-[node name="mk_wall-uneven-brick-window-wide-flat_18" type="Node3D" parent="." unique_id=362790212 instance=ExtResource("7_3p638")]
+[node name="mk_wall-uneven-brick-window-wide-flat_18" type="Node3D" parent="." unique_id=1716061528 instance=ExtResource("7_luhxa")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -2, 0, -8)
 
-[node name="mk_window-wide-flat1_19" type="Node3D" parent="." unique_id=1371845275 instance=ExtResource("8_luhxa")]
+[node name="mk_window-wide-flat1_19" type="Node3D" parent="." unique_id=84844945 instance=ExtResource("8_87a5i")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -2, 0, -8)
 
-[node name="mk_window-shutters-wide-flat-open_20" type="Node3D" parent="." unique_id=1972186857 instance=ExtResource("9_87a5i")]
+[node name="mk_window-shutters-wide-flat-open_20" type="Node3D" parent="." unique_id=962457348 instance=ExtResource("9_oq5pq")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -2, 0, -8)
 
-[node name="mk_wall-uneven-brick-straight_21" type="Node3D" parent="." unique_id=982798942 instance=ExtResource("2_4vkyd")]
+[node name="mk_wall-uneven-brick-straight_21" type="Node3D" parent="." unique_id=1597075066 instance=ExtResource("2_p5e6v")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -2, 0, -6)
 
-[node name="mk_wall-uneven-brick-straight_22" type="Node3D" parent="." unique_id=328024930 instance=ExtResource("2_4vkyd")]
+[node name="mk_wall-uneven-brick-straight_22" type="Node3D" parent="." unique_id=50163791 instance=ExtResource("2_p5e6v")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -2, 0, -4)
 
-[node name="mk_wall-uneven-brick-straight_23" type="Node3D" parent="." unique_id=150595985 instance=ExtResource("2_4vkyd")]
+[node name="mk_wall-uneven-brick-straight_23" type="Node3D" parent="." unique_id=1224478423 instance=ExtResource("2_p5e6v")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -2, 0, -2)
 
-[node name="box_24" type="StaticBody3D" parent="." unique_id=1244259542]
+[node name="box_24" type="StaticBody3D" parent="." unique_id=1819177705]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.53, -1)
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="box_24" unique_id=2125367440]
-material_override = ExtResource("1_ylbqb")
-mesh = SubResource("BoxMesh_u7405")
+[node name="Mesh" type="MeshInstance3D" parent="box_24" unique_id=408021203]
+material_override = ExtResource("1_4vkyd")
+mesh = SubResource("BoxMesh_8j1rr")
 
-[node name="box_25" type="StaticBody3D" parent="." unique_id=698186133]
+[node name="box_25" type="StaticBody3D" parent="." unique_id=1022446315]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.53, -1)
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="box_25" unique_id=1634119858]
-material_override = ExtResource("1_ylbqb")
-mesh = SubResource("BoxMesh_hqfx2")
+[node name="Mesh" type="MeshInstance3D" parent="box_25" unique_id=2069911865]
+material_override = ExtResource("1_4vkyd")
+mesh = SubResource("BoxMesh_3wwgf")
 
-[node name="box_26" type="StaticBody3D" parent="." unique_id=873512629]
+[node name="box_26" type="StaticBody3D" parent="." unique_id=1544902975]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.53, -9)
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="box_26" unique_id=978623523]
-material_override = ExtResource("1_ylbqb")
-mesh = SubResource("BoxMesh_8j1rr")
+[node name="Mesh" type="MeshInstance3D" parent="box_26" unique_id=1328524562]
+material_override = ExtResource("1_4vkyd")
+mesh = SubResource("BoxMesh_l3hyh")
 
-[node name="box_27" type="StaticBody3D" parent="." unique_id=1374123296]
+[node name="box_27" type="StaticBody3D" parent="." unique_id=39557837]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.53, -9)
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="box_27" unique_id=1508253170]
-material_override = ExtResource("1_ylbqb")
-mesh = SubResource("BoxMesh_3wwgf")
+[node name="Mesh" type="MeshInstance3D" parent="box_27" unique_id=2135303705]
+material_override = ExtResource("1_4vkyd")
+mesh = SubResource("BoxMesh_8yho5")
 
-[node name="mk_floor-wood-dark_28" type="Node3D" parent="." unique_id=449670833 instance=ExtResource("14_2m32a")]
+[node name="mk_floor-wood-dark_28" type="Node3D" parent="." unique_id=1777083776 instance=ExtResource("14_r62n1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0.12, -2)
 
-[node name="mk_floor-wood-dark_29" type="Node3D" parent="." unique_id=732162559 instance=ExtResource("14_2m32a")]
+[node name="mk_floor-wood-dark_29" type="Node3D" parent="." unique_id=714827138 instance=ExtResource("14_r62n1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0.12, -4)
 
-[node name="mk_floor-wood-dark_30" type="Node3D" parent="." unique_id=1350964094 instance=ExtResource("14_2m32a")]
+[node name="mk_floor-wood-dark_30" type="Node3D" parent="." unique_id=1566412413 instance=ExtResource("14_r62n1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0.12, -6)
 
-[node name="mk_floor-wood-dark_31" type="Node3D" parent="." unique_id=1116345770 instance=ExtResource("14_2m32a")]
+[node name="mk_floor-wood-dark_31" type="Node3D" parent="." unique_id=1855032176 instance=ExtResource("14_r62n1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0.12, -8)
 
-[node name="mk_floor-wood-dark_32" type="Node3D" parent="." unique_id=260619440 instance=ExtResource("14_2m32a")]
+[node name="mk_floor-wood-dark_32" type="Node3D" parent="." unique_id=1608825471 instance=ExtResource("14_r62n1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0.12, -2)
 
-[node name="mk_floor-wood-dark_33" type="Node3D" parent="." unique_id=261720780 instance=ExtResource("14_2m32a")]
+[node name="mk_floor-wood-dark_33" type="Node3D" parent="." unique_id=990490461 instance=ExtResource("14_r62n1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0.12, -4)
 
-[node name="mk_floor-wood-dark_34" type="Node3D" parent="." unique_id=313060181 instance=ExtResource("14_2m32a")]
+[node name="mk_floor-wood-dark_34" type="Node3D" parent="." unique_id=1456239989 instance=ExtResource("14_r62n1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0.12, -6)
 
-[node name="mk_floor-wood-dark_35" type="Node3D" parent="." unique_id=21779750 instance=ExtResource("14_2m32a")]
+[node name="mk_floor-wood-dark_35" type="Node3D" parent="." unique_id=1802219309 instance=ExtResource("14_r62n1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0.12, -8)
 
-[node name="thatch_36" type="StaticBody3D" parent="." unique_id=1357880242]
+[node name="thatch_36" type="StaticBody3D" parent="." unique_id=973944216]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.596, -5)
 collision_mask = 0
 
-[node name="Roof" type="Node3D" parent="thatch_36" unique_id=1897269573 instance=ExtResource("15_r62n1")]
+[node name="Roof" type="Node3D" parent="thatch_36" unique_id=1017849178 instance=ExtResource("15_nruq4")]
 
-[node name="Shape" type="CollisionShape3D" parent="thatch_36" unique_id=2111500207]
-shape = SubResource("ConvexPolygonShape3D_l3hyh")
+[node name="Shape" type="CollisionShape3D" parent="thatch_36" unique_id=1922087911]
+shape = SubResource("ConvexPolygonShape3D_wc8pf")
 
-[node name="window_spill_39" type="OmniLight3D" parent="." unique_id=1526288252 groups=["lamp"]]
+[node name="window_spill_39" type="OmniLight3D" parent="." unique_id=1951881787 groups=["lamp"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0.8)
 light_color = Color(1, 0.58, 0.26, 1)
 light_energy = 2.4
 omni_range = 9.0
 omni_attenuation = 1.4
 
-[node name="fp_farm-crate-apple_40" type="Node3D" parent="." unique_id=2117400356 instance=ExtResource("16_nruq4")]
+[node name="InsideVolume" type="Node3D" parent="." unique_id=830938708]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -5)
+script = ExtResource("16_hx58g")
+size = Vector3(3.7, 3, 7.7)
+
+[node name="fp_farm-crate-apple_40" type="Node3D" parent="." unique_id=285210918 instance=ExtResource("17_jsjw7")]
 transform = Transform3D(1.1817694, 0, 0.20837782, 0, 1.2, 0, -0.20837782, 0, 1.1817694, -2.7, 0, -0.4)
 
-[node name="fp_crate-wooden_41" type="Node3D" parent="." unique_id=748119722 instance=ExtResource("17_hx58g")]
+[node name="fp_crate-wooden_41" type="Node3D" parent="." unique_id=757421320 instance=ExtResource("18_gkb8n")]
 transform = Transform3D(0.6128356, 0, 0.5142301, 0, 0.8, 0, -0.5142301, 0, 0.6128356, -3.6, 0, -0.6)
 
-[node name="fp_lantern-wall_42" type="Node3D" parent="." unique_id=2068943412 instance=ExtResource("18_jsjw7")]
+[node name="fp_lantern-wall_42" type="Node3D" parent="." unique_id=2089896528 instance=ExtResource("19_k26re")]
 transform = Transform3D(0.3232819, 0, -0.44495937, 0, 0.55, 0, 0.44495937, 0, 0.3232819, 1.98, 1.2, -0.685)
 
-[node name="extra_box_1" type="StaticBody3D" parent="." unique_id=966349803]
+[node name="extra_box_1" type="StaticBody3D" parent="." unique_id=1218202570]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.98, 1.68, -0.755)
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="extra_box_1" unique_id=1605158805]
-material_override = ExtResource("19_gkb8n")
-mesh = SubResource("BoxMesh_8yho5")
+[node name="Mesh" type="MeshInstance3D" parent="extra_box_1" unique_id=93672339]
+material_override = ExtResource("20_rphm0")
+mesh = SubResource("BoxMesh_hqotq")
 
-[node name="door_lamp_43" type="OmniLight3D" parent="." unique_id=142593750 groups=["lamp"]]
+[node name="door_lamp_43" type="OmniLight3D" parent="." unique_id=479821616 groups=["lamp"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 2.2, -0.5)
 light_color = Color(1, 0.68, 0.34, 1)
 light_energy = 2.5

@@ -1,0 +1,12 @@
+{
+ "_comment": "Views of fire_clip_capture.gd (MOOD-17). pos, pos_to and look are [x, metres above the ground, z]; with `poi` in the frame of that place. light: lantern, torch or none. pos_to: the eye glides there during the clip, facing as at the start.",
+ "clips": [
+  {"name": "taproom", "poi": "poi_inn", "hour": 21.0, "pos": [-3.0, 1.66, -0.9], "look": [2.0, 1.0, -5.5], "people": [["en_villager", 1.5, -3.6], ["en_villager", 0.9, -4.4]]},
+  {"name": "candle", "poi": "poi_inn", "hour": 22.0, "pos": [-1.675, 1.45, -2.7], "look": [-1.675, 1.3, -3.29], "fov": 40},
+  {"name": "rented_room", "poi": "poi_inn", "hour": 23.0, "pos": [0.6, 4.6, -0.8], "look": [2.75, 3.4, -4.6], "fov": 80},
+  {"name": "smithy", "poi": "poi_smith", "hour": 22.0, "pos": [-0.7, 1.6, -2.6], "look": [-1.6, 0.85, -5.6], "fov": 65},
+  {"name": "iron_lantern", "poi": "poi_inn", "hour": 23.0, "pos": [3.2, 1.7, 6.8], "look": [1.15, 3.3, 3.4], "fov": 55},
+  {"name": "walk_lantern", "poi": "poi_inn", "hour": 23.0, "light": "lantern", "pos": [-5.0, 1.66, 1.9], "pos_to": [0.0, 1.66, 1.9], "look": [-3.0, 1.45, 0.7]},
+  {"name": "torch_in_hand", "poi": "poi_inn", "hour": 23.0, "light": "torch", "pos": [-5.0, 1.66, 1.9], "pos_to": [-2.0, 1.66, 1.9], "look": [-3.0, 1.45, 0.7]}
+ ]
+}
