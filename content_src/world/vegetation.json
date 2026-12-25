@@ -1063,6 +1063,7 @@
    "vary_m": 30
   }
  ],
+ "move": [["rock-medium-3", 6.14, 402.5, 8.34, 400.5]],
  "set_down": [["rock-medium-1", 28.74, -86.35, 1.9]],
  "authored": "res://content_src/world/out/village_trees.json"
 }
