@@ -19,7 +19,7 @@
   },
   "budget_triangles": 12000,
   "builder": "bell_tower",
-  "bytes": 528180,
+  "bytes": 546612,
   "file": "assets/forged/props/bell_tower.glb",
   "id": "bell_tower",
   "kind": "made",
@@ -107,6 +107,6 @@
     "top": 18.0,
     "wall": 0.2
   },
-  "triangles": 9029,
+  "triangles": 9344,
   "units": "metres, Y up, forward -Z (Godot)"
 }
