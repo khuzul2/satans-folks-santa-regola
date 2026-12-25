@@ -1254,9 +1254,11 @@ func _blood(info: HitInfo, result: HitResult, exact: bool = false) -> void:
 	var child: bool = actor_def.age_group == Enums.AgeGroup.CHILD
 	if exact:
 		return                                       # ExactBody bursts at the true skin point and draws the wound itself
-	BloodFx.spawn_hit(at, normal, sev, kind, child)
+	var light: bool = info.kind == Enums.MoveKind.LIGHT and not result.killed
+	var skin: PackedVector3Array = PackedVector3Array() if child else BloodFx.burst_point(model_root, at, info.direction)
+	BloodFx.spawn_hit(at if skin.is_empty() else skin[0], normal if skin.is_empty() else skin[1], sev, kind, child, light, normal)   # what lands on the ground still flies as the blow went
 	if not child:
-		BloodFx.stain_at(model_root, at, sev)       # GD 12.3: no blood close-ups on a child
+		BloodFx.stain_at(model_root, at, sev, info.direction, info.kind == Enums.MoveKind.HEAVY or result.killed)       # GD 12.3: none on a child
 
 
 func _pain_cue() -> void:

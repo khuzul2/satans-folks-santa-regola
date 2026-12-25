@@ -121,6 +121,9 @@ const BOW_HAND_BACK_S: float = 0.12       # P3-V: the string hand from a full dr
 ## A blow aimed at a head that first meets another part of that body counts on the head, if the blade touches the head in that swing
 ## (PlayerCombat._aimed_contact). Off: the first contact decides.
 @export var head_aim_on: bool = true
+## P3-83: such a blow is dealt when the hit path gets to the head, unless the drawn weapon's middle line would go deeper than this into the body
+## on the way (0: always at once). Points inside the head are not counted.
+@export var head_wait_depth_m: float = 0.10
 @export var reach_margin: float = 0.985           # most of the straight arm length the wrist may use
 @export var pole_left: Vector3 = Vector3(-0.30, -0.92, 0.25)    # elbow points there (camera space)
 @export var pole_right: Vector3 = Vector3(0.30, -0.92, 0.25)

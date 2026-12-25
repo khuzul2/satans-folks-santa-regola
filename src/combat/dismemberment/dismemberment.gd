@@ -84,6 +84,7 @@ func is_bound() -> bool:
 func rebind_cut(map: SegmentMap = null) -> void:
 	mesh_cut = true
 	_map = map if map != null else SegmentMap.of_own(_body.mesh, _body.skin)
+	_body.mesh.set_meta(SegmentMap.OWN, _map)         # BloodFx asks for it at the next ordinary blow
 
 
 ## An exact cut that was booked and will never be applied (the actor leaves the tree): its segments are hidden at the joint.

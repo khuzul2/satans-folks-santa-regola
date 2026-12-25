@@ -4,3 +4,4 @@
 
 [resource]
 script = ExtResource("1_a4o3b")
+head_wait_depth_m = 0.1

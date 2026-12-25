@@ -931,6 +931,7 @@ func _apply(job: Job) -> void:
 		result.keep_source.caps["b"] = kept_cap["b"]
 	if result.keep_map != null:
 		result.keep_map.bones = kept_bones
+		result.keep_map.indices = result.keep_source.indices
 	MeshSlicer.remember(mesh, result.keep_source)
 	_body.material_override = null
 	_body.mesh = mesh
@@ -1803,7 +1804,9 @@ func _wear(src: MeshSlicer.Source, map: SegmentMap = null) -> void:
 		_body.set_surface_override_material(s, skin_material if s == 0 else cut_material)
 	var was_cut: bool = _cutter.mesh_cut
 	var old: SegmentMap = _cutter.segment_map()
-	_cutter.rebind_cut(map if map != null else SegmentMap.of_arrays(src.verts, src.normals, src.uv2, src.bones, src.weights, old))
+	var own: SegmentMap = map if map != null else SegmentMap.of_arrays(src.verts, src.normals, src.uv2, src.bones, src.weights, old)
+	own.indices = src.indices
+	_cutter.rebind_cut(own)
 	_cutter.mesh_cut = was_cut
 
 
