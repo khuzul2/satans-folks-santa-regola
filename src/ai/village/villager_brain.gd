@@ -56,7 +56,15 @@ func on_blocked(info: HitInfo, result: HitResult) -> void:
 	super.on_blocked(info, result)
 
 
+## A death is answered only by who saw or heard it (the witness rules); of the player's, VillageWatch tells them itself.
 func on_ally_died(ally: CombatActor) -> void:
+	var witness: WitnessService = WitnessService.current()
+	if actor.civil and witness != null:
+		if mood != null and ally.last_info != null and ally.last_info.attacker_id == &"player":
+			return
+		if not witness.witnesses(ally.global_position, Enums.WitnessKind.SIGHT, ally.actor_id).has(actor.actor_id) \
+				and not witness.witnesses(ally.global_position, Enums.WitnessKind.SOUND, ally.actor_id).has(actor.actor_id):
+			return
 	super.on_ally_died(ally)
 	if state == S.FLEE or (state == S.DISABLED and fled):
 		_provoke()

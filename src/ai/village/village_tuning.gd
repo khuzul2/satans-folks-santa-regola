@@ -52,7 +52,17 @@ const PATH: String = "res://content/rules/village.tres"
 @export var tell_m: float = 0.0
 @export var fear_per_body: int = 0
 
+@export_group("Blood on the player")
+@export var blood_cut: float = 0.0             # added by one cut that draws blood; 1 is all there can be
+@export var blood_pierce: float = 0.0
+@export var blood_blunt: float = 0.0
+@export var blood_kill_mult: float = 0.0       # a killing blow adds this many times as much
+@export var blood_arms_max: float = 0.0        # the arms' cover when it is 1
+@export var bloodless: Array[String] = []      # actor definitions with no blood to give (the straw man)
+@export var wash_hold_s: float = 0.0           # held at the well or the basin
+
 @export_group("Status")
 @export var doors_every_s: float = 0.0
 @export var never_locked: Array[String] = []   # parts of door ids that stay open whatever the Status (the inn)
 @export var trespass_m: float = 0.0            # this near a place with trespass hours is in it
+@export var wake_s: float = 0.0                # walking about in a house at night wakes those who sleep there after this

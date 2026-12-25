@@ -4,8 +4,8 @@
 
 [resource]
 script = ExtResource("1")
-id = &"npc_priest"
-name_key = &"npc_priest"
+id = &"npc_fix_baker"
+name_key = &"npc_fix_baker"
 age_group = 0
-can_lust = false
-faction = 1
+can_lust = true
+faction = 0
