@@ -336,7 +336,15 @@ func test_the_lit_queries_use_the_resting_place() -> void:
 	arena.free()
 
 
-## The wicks of the models: the small upright parts of the built meshes round `at` (a few millimetres wide, 1 to 2 cm tall).
+## The height of each candle's modelled wick, in the order of the tuning's wicks. The inn's candelabra are the same model
+## three times (middle, left, right). Two of the church's candles have a long wick (2.6 cm, the others 1.8 cm).
+var _wick_heights: Dictionary[String, PackedFloat32Array] = {
+	"res://scenes/world/poi/poi_inn.tscn": [0.0148, 0.0124, 0.0119, 0.0148, 0.0124, 0.0119, 0.0148, 0.0124, 0.0119],
+	"res://scenes/world/buildings/poi_church.tscn": [0.0182, 0.0256, 0.0182, 0.0183, 0.0182, 0.0256, 0.0183],
+}
+
+
+## The wicks of the models: the small upright parts of the built meshes round `at` (a few millimetres wide, 1 to 3 cm tall).
 func _wick_boxes(place: Node3D, at: Vector3) -> Array[AABB]:
 	var around: AABB = AABB(at, Vector3.ZERO).grow(0.04)
 	var parent: Dictionary[Vector3i, Vector3i] = {}
@@ -378,7 +386,7 @@ func _wick_boxes(place: Node3D, at: Vector3) -> Array[AABB]:
 		parts[root] = parts[root].expand(point) if parts.has(root) else AABB(point, Vector3.ZERO)
 	var wicks: Array[AABB] = []
 	for part: AABB in parts.values():
-		if part.size.x <= 0.012 and part.size.z <= 0.012 and part.size.y >= 0.008 and part.size.y <= 0.025:
+		if part.size.x <= 0.012 and part.size.z <= 0.012 and part.size.y >= 0.008 and part.size.y <= 0.03:
 			wicks.append(part)
 	return wicks
 
@@ -390,20 +398,53 @@ func _root_of(parent: Dictionary[Vector3i, Vector3i], key: Vector3i) -> Vector3i
 	return key
 
 
-## Every flame's foot stands on its candle's modelled wick (the crossroads candle is a plain cylinder without one).
+## Every flame's foot stands on its candle's modelled wick (the crossroads candle is a plain cylinder without one): the wick
+## of that candle's own height, its top where the tuning has it.
 func test_every_flame_stands_on_its_wick() -> void:
 	var t: LivingFlameTuning = _tuning()
-	for path: String in ["res://scenes/world/poi/poi_inn.tscn", "res://scenes/world/buildings/poi_church.tscn"]:
+	for path: String in _wick_heights:
 		var place: Node3D = (load(path) as PackedScene).instantiate() as Node3D
-		for wick: Vector3 in t.candles[path]:
-			var foot: Vector3 = wick - Vector3(0.0, LivingFlames.WICK_SINK_M, 0.0)
-			var nearest: float = INF
-			for part: AABB in _wick_boxes(place, wick):
-				nearest = minf(nearest, foot.distance_to(foot.clamp(part.position, part.end)))
-			assert_true(nearest <= 0.005, "%s %s: %f m from a wick" % [path.get_file(), str(wick), nearest])
-		for wax: ArrayMesh in LivingFlames.wax_meshes(place, t.candles[path], t.wax_radius_m, t.wax_fade_m):
+		var wicks: PackedVector3Array = t.candles[path]
+		assert_eq(wicks.size(), _wick_heights[path].size(), path)
+		for i: int in range(wicks.size()):
+			var foot: Vector3 = wicks[i] - Vector3(0.0, LivingFlames.WICK_SINK_M, 0.0)
+			var found: String = "none"
+			var good: bool = false
+			for part: AABB in _wick_boxes(place, wicks[i]):
+				var off: float = foot.distance_to(foot.clamp(part.position, part.end))
+				found = "%f m off, %f m tall, top at %f" % [off, part.size.y, part.end.y]
+				good = good or (off <= 0.005 and absf(part.size.y - _wick_heights[path][i]) <= 0.002
+						and absf(part.end.y - wicks[i].y) <= 0.002)
+			assert_true(good, "%s candle %d %s: wick %s" % [path.get_file(), i, str(wicks[i]), found])
+		var started: int = Time.get_ticks_usec()
+		var cut: Array[ArrayMesh] = LivingFlames.wax_meshes(place, wicks, t.wax_radius_m, t.wax_fade_m)
+		print("[test] candle wax cut at run time, %s: %.1f ms" % [path.get_file(), float(Time.get_ticks_usec() - started) / 1000.0])
+		for wax: ArrayMesh in cut:
 			assert_true(wax != null, "%s: wax to glow under every flame" % path.get_file())
 		place.free()
+
+
+## The stored wax is what the places would give now (run tools/world/bake_candle_wax.tscn after a rebuild).
+func test_the_stored_wax_matches_the_places() -> void:
+	var t: LivingFlameTuning = _tuning()
+	assert_true(ResourceLoader.exists(CandleWaxPieces.PATH), "candle_wax.res is built")
+	if not ResourceLoader.exists(CandleWaxPieces.PATH):
+		return
+	var started: int = Time.get_ticks_usec()
+	var stored: CandleWaxPieces = load(CandleWaxPieces.PATH) as CandleWaxPieces
+	print("[test] stored candle wax loaded: %.1f ms" % [float(Time.get_ticks_usec() - started) / 1000.0])
+	for path: String in t.candles:
+		var kept: Array[ArrayMesh] = stored.matching(path, t.candles[path], t.wax_radius_m, t.wax_fade_m)
+		assert_eq(kept.size(), t.candles[path].size(), "%s: stored for these wicks" % path)
+		var place: Node3D = (load(path) as PackedScene).instantiate() as Node3D
+		var fresh: Array[ArrayMesh] = LivingFlames.wax_meshes(place, t.candles[path], t.wax_radius_m, t.wax_fade_m)
+		for i: int in range(mini(kept.size(), fresh.size())):
+			assert_eq(_vertex_count(kept[i]), _vertex_count(fresh[i]), "%s candle %d" % [path, i])
+		place.free()
+
+
+func _vertex_count(mesh: ArrayMesh) -> int:
+	return 0 if mesh == null else mesh.surface_get_array_len(0)
 
 
 ## The candles' own light is look only, fades, goes to the nearest groups and goes out with the candles.
@@ -434,8 +475,35 @@ func test_the_candle_lights_are_look_only() -> void:
 	assert_true(last > t.group_light_energy * 0.5, "it is on near the eye: %f" % last)
 	for node: Node in tree.get_nodes_in_group(GroupNames.LAMP):
 		assert_false(String(node.name).begins_with("CandleGlow"), "the rules' lamps hold no candle glow")
+	# a fourth group, the church's altar, beyond the three: dark; then brought nearest, it takes the farthest one's place
+	var church: Node3D = (load("res://scenes/world/buildings/poi_church.tscn") as PackedScene).instantiate() as Node3D
+	tree.root.add_child(church)
+	var altar: Light3D = church.find_child("altar_light*", true, false) as Light3D
+	altar.visible = true      # whatever hour the clock shows
+	flames._place_candles(church)
+	var fourth: OmniLight3D = church.find_children("CandleGlow*", "OmniLight3D", true, false)[0] as OmniLight3D
+	lights.append(fourth)
+	church.position += camera.global_position + Vector3(0.0, 0.0, 8.0) - fourth.global_position
+	assert_eq(_run_lights(flames, lights, 90, 90), 3, "three lit")
+	assert_false(fourth.visible, "the fourth is the farthest")
+	church.position += camera.global_position + Vector3(0.0, 0.0, 0.5) - fourth.global_position
+	var far_one: OmniLight3D = lights[0] as OmniLight3D
+	for i: int in range(3):
+		var other: OmniLight3D = lights[i] as OmniLight3D
+		if other.global_position.distance_to(camera.global_position) > far_one.global_position.distance_to(camera.global_position):
+			far_one = other
+	assert_eq(_run_lights(flames, lights, 180, 90), 3)
+	assert_true(fourth.visible, "the nearest has its light")
+	assert_false(far_one.visible, "the farthest gave its up")
+	altar.visible = false      # the altar's candles go out
+	flames.update(270.0 / 60.0)
+	assert_false(fourth.visible, "out with its candles, at once")
+	assert_eq(_run_lights(flames, lights, 271, 90), 3)
+	assert_true(far_one.visible, "the free light goes back")
+	tree.root.remove_child(church)
+	church.free()
 	camera.global_position = Vector3(0.0, 1.7, 60.0)
-	for i: int in range(90, 180):
+	for i: int in range(361, 460):
 		flames.update(float(i) / 60.0)
 	assert_false(first.visible, "far: none")
 	tree.root.remove_child(flames)
@@ -443,6 +511,18 @@ func test_the_candle_lights_are_look_only() -> void:
 	for node: Node in [place, camera]:
 		tree.root.remove_child(node)
 		node.free()
+
+
+## Runs `frames` frames from frame `from`, holding at most three lights lit in every one; returns how many are lit at the end.
+func _run_lights(flames: LivingFlames, lights: Array[Node], from: int, frames: int) -> int:
+	var count: int = 0
+	for i: int in range(from, from + frames):
+		flames.update(float(i) / 60.0)
+		count = 0
+		for node: Node in lights:
+			count += int((node as OmniLight3D).visible)
+		assert_true(count <= 3, "frame %d: %d lit" % [i, count])
+	return count
 
 
 ## The altar's modelled flames are not in the baked church (bake_buildings): only the moving cards burn there.

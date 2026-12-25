@@ -167,7 +167,7 @@ func _place_candles(place: Node3D) -> void:
 	if tuning.candle_lamp.has(place.scene_file_path):
 		lamp = place.find_child(tuning.candle_lamp[place.scene_file_path], true, false) as Light3D
 	var wicks: PackedVector3Array = tuning.candles[place.scene_file_path]
-	var wax: Array[ArrayMesh] = wax_meshes(place, wicks, tuning.wax_radius_m, tuning.wax_fade_m)      # before any card stands
+	var wax: Array[ArrayMesh] = _wax_for(place, wicks)      # before any card stands
 	var made: Array[Candle] = []
 	for i: int in range(wicks.size()):
 		var candle: Candle = Candle.new()
@@ -204,6 +204,16 @@ func _make_card(seed_value: float) -> MeshInstance3D:
 	card.visibility_range_end = tuning.candle_seen_m
 	card.set_instance_shader_parameter(&"flame_phase", fposmod(seed_value * 0.137, 1.0))
 	return card
+
+
+## The wax cut when the places were built; without it (or with other wicks) it is cut now, at a cost of a long frame.
+func _wax_for(place: Node3D, wicks: PackedVector3Array) -> Array[ArrayMesh]:
+	if ResourceLoader.exists(CandleWaxPieces.PATH):
+		var stored: CandleWaxPieces = load(CandleWaxPieces.PATH) as CandleWaxPieces
+		var found: Array[ArrayMesh] = stored.matching(place.scene_file_path, wicks, tuning.wax_radius_m, tuning.wax_fade_m)
+		if found.size() == wicks.size():
+			return found
+	return wax_meshes(place, wicks, tuning.wax_radius_m, tuning.wax_fade_m)
 
 
 ## For each wick the triangles of the place's own meshes round it: all corners within `radius_m` of its axis, reaching to
@@ -350,12 +360,22 @@ func _update_groups(t: float, camera: Camera3D) -> void:
 		if g.distance <= tuning.group_near_m and _burns(g.candles[0]):
 			near.append(g)
 	near.sort_custom(func(a: Group, b: Group) -> bool: return a.distance < b.distance)
+	var wanted: Array[Group] = near.slice(0, tuning.group_lights)
+	var step: float = dt / maxf(tuning.group_fade_s, 0.001)
+	var lit: int = 0
 	for g: Group in _groups:
-		var rank: int = near.find(g)
-		var want: float = 1.0 if rank >= 0 and rank < tuning.group_lights else 0.0
-		g.weight = move_toward(g.weight, want, dt / maxf(tuning.group_fade_s, 0.001))
 		if not _burns(g.candles[0]):
 			g.weight = 0.0
+		elif not wanted.has(g):
+			g.weight = move_toward(g.weight, 0.0, step)
+		lit += int(g.weight > 0.0)
+	for g: Group in wanted:      # nearest first; one comes up only when a light is free, so there are never more
+		if g.weight > 0.0:
+			g.weight = move_toward(g.weight, 1.0, step)
+		elif lit < tuning.group_lights and step > 0.0:
+			g.weight = minf(step, 1.0)
+			lit += 1
+	for g: Group in _groups:
 		var flame: float = 0.0
 		for c: Candle in g.candles:
 			flame += c.sample.energy / float(g.candles.size())
