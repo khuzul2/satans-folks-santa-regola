@@ -84,6 +84,7 @@ var _pending: Array[Dictionary] = []     # droplets in flight: {t, pos, normal, 
 var _sprays: Array[Dictionary] = []
 var _growing: Array[Dictionary] = []     # pools still spreading: {i, at, n, x, y, size, t}
 var _pools: PackedVector4Array = PackedVector4Array()   # the last pools laid: middle, radius that is blood all over once spread
+var _pool_slots: PackedInt32Array = PackedInt32Array()  # ... and their decals
 var _stained: Dictionary = {}            # instance_id -> {node: MeshInstance3D, amount, age}
 var _followed: Dictionary = {}           # skeleton instance_id -> {skel: Skeleton3D, meshes: Array[int]} with wounds to move
 var _shader_ok: Dictionary = {}          # Shader instance_id -> bool: does it declare blood_amount
@@ -676,7 +677,10 @@ func _cone(axis: Vector3, angle: float) -> Vector3:
 func place_decal(at: Vector3, normal: Vector3, size: float, age_s: float = 0.0, flight: Vector3 = Vector3.ZERO, variant: float = -1.0) -> int:
 	var n: Vector3 = normal.normalized()
 	var i: int = _head
-	_head = (_head + 1) % _ring
+	if _filled == _ring and GoreTuning.current().decal_ring > 1.0:
+		while _pool_slots.has(i):                         # the many drops of a gore level never wipe out the last pools
+			i = (i + 1) % _ring
+	_head = (i + 1) % _ring
 	_filled = mini(_filled + 1, _ring)
 	_mm.visible_instance_count = _filled
 	for g: int in range(_growing.size() - 1, -1, -1):    # a pool that was still spreading here is gone: its slot is reused
@@ -735,7 +739,7 @@ func place_pool(at: Vector3, radius: float) -> void:
 	var by: Vector3 = transform_now.basis.y.normalized()
 	var nrm: Vector3 = hit_n.normalized()
 	var lift: float = tuning.decal_lift_m + _pool_bump_lift(space, hit_pos, nrm, bx, by, full * 0.5 * tuning.pool_rim_probe)
-	_note_pool(hit_pos, full)
+	_note_pool(hit_pos, full, i)
 	_growing.append({"i": i, "at": hit_pos, "n": nrm, "x": bx, "y": by, "size": full, "t": 0.0, "lift": lift})
 	_float_pieces(hit_pos, full * 0.5, lift)
 
@@ -817,7 +821,8 @@ func rain_level() -> float:
 # ------------------------------------------------------------------------------------------------ drips and fed pools
 const POOLS_KEPT: int = 16
 const POOL_SOLID: float = 0.26             # x a pool's full size: blood all over within this of its middle
-const STUMP_EXTRA: float = 0.5             # a stump sprays again and again over the same ground: half of what a level adds
+const SPLASHES_LOOKED_AT: int = 48
+const STUMP_EXTRA: float = 0.25            # a stump sprays again and again over the same ground: a quarter of what a level adds
 const DRIPPERS: int = 6                    # falling drops in the air at once
 const DROP_SIZE_M: float = 0.05
 const SLOPE_STRETCH: float = 2.4           # a fed pool on a slope is this much longer per unit of sine
@@ -874,7 +879,7 @@ func place_feed_pool(at: Vector3, radius: float, grow_s: float) -> void:
 		stretch = 1.0 + slope * SLOPE_STRETCH
 	var by: Vector3 = nrm.cross(bx).normalized()
 	var lift: float = tuning.decal_lift_m + _pool_bump_lift(space, hit_pos, nrm, bx, by, full * 0.5 * tuning.pool_rim_probe)
-	_note_pool(hit_pos, full)
+	_note_pool(hit_pos, full, i)
 	_growing.append({"i": i, "at": hit_pos, "n": nrm, "x": bx, "y": by, "size": full, "t": 0.0, "lift": lift,
 			"grow_s": grow_s / GoreTuning.current().pool_speed, "stretch": stretch})
 	_float_pieces(hit_pos, full * 0.5 * stretch, lift)
@@ -974,23 +979,34 @@ func _land(p: Dictionary) -> void:
 	var size: float = p["size"]
 	var vel: Vector3 = p.get("vel", Vector3.ZERO)
 	var extra: bool = p.get("extra", false)
-	if extra and _in_pool(at, size):          # blood on blood: not seen, and each layer is drawn over the whole of it
-		return
+	if GoreTuning.current().decal_ring > 1.0 and (_in_pool(at, size) or _on_splash(at, size)):
+		return                                 # blood on blood: not seen, and each layer costs as much to draw
 	_dice = _extra if extra else _rng
 	place_decal(at, n, size, 0.0, vel)
 	_dice = _rng
 
 
-func _note_pool(at: Vector3, full: float) -> void:
+func _note_pool(at: Vector3, full: float, slot: int) -> void:
+	_pool_slots.append(slot)
 	_pools.append(Vector4(at.x, at.y, at.z, full * POOL_SOLID))
 	if _pools.size() > POOLS_KEPT:
 		_pools.remove_at(0)
+		_pool_slots.remove_at(0)
 
 
 ## Whether a splash of `size` at `at` lies wholly in one of the last pools.
 func _in_pool(at: Vector3, size: float) -> bool:
 	for pool: Vector4 in _pools:
 		if absf(at.y - pool.y) < 0.06 and Vector2(at.x - pool.x, at.z - pool.z).length() < pool.w - size * 0.3:
+			return true
+	return false
+
+
+## Whether a splash of `size` at `at` lies on the middle of one of the last few that is as large.
+func _on_splash(at: Vector3, size: float) -> bool:
+	for back: int in range(1, mini(_filled, SPLASHES_LOOKED_AT) + 1):
+		var i: int = posmod(_head - back, _ring)
+		if _active[i] == 1 and _extent[i].y >= size and _pos[i].distance_squared_to(at) < _extent[i].y * _extent[i].y * 0.03:
 			return true
 	return false
 
@@ -1025,6 +1041,7 @@ func clear_decals() -> void:
 	_pending.clear()
 	_growing.clear()
 	_pools.clear()
+	_pool_slots.clear()
 
 
 # ------------------------------------------------------------------------------------------------ sprays
