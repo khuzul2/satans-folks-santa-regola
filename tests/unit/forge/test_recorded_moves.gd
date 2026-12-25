@@ -195,7 +195,8 @@ func test_a_walking_pelvis_keeps_an_even_pace() -> void:
 		var spec: Dictionary = recipes[id]
 		var arch: ArchetypeDef = _archetype(spec)
 		var lib: AnimationLibrary = load(arch.clip_library) as AnimationLibrary
-		var walk: Animation = lib.get_animation(arch.clips[&"walk"])
+		var move: Dictionary = spec["walk"]
+		var walk: Animation = lib.get_animation(StringName(str(move["clip"])))      # the baked clip, in use or waiting
 		for path: String in _bodies(spec, arch):
 			var range_of: Vector2 = _pelvis_speed(path, walk, arch.walk_speed)
 			print("[SWING] %s %s %.2f..%.2f m/s at %.2f" % [id, path.get_file(), range_of.x * arch.walk_speed, range_of.y * arch.walk_speed, arch.walk_speed])
@@ -209,7 +210,8 @@ func test_planted_feet_stay_put_at_walk_speed() -> void:
 		var spec: Dictionary = recipes[id]
 		var arch: ArchetypeDef = _archetype(spec)
 		var lib: AnimationLibrary = load(arch.clip_library) as AnimationLibrary
-		var walk: Animation = lib.get_animation(arch.clips[&"walk"])
+		var move: Dictionary = spec["walk"]
+		var walk: Animation = lib.get_animation(StringName(str(move["clip"])))      # the baked clip, in use or waiting
 		for path: String in _bodies(spec, arch):
 			var share: Vector2 = _slide(path, walk, arch.walk_speed) / arch.walk_speed
 			print("[SLIDE] %s %s planted %.1f%% quieter foot %.1f%%" % [id, path.get_file(), share.x * 100.0, share.y * 100.0])
