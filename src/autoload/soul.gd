@@ -77,7 +77,7 @@ func _run() -> RunState:
 		_blockers.clear()
 		_pending.clear()
 		_check.clear()
-		_last_tier = Enums.WoundTier.UNHURT
+		_last_tier = Game.tier_of(Game.state.player.wound_points)      # a loaded save: wounds it already has are no new wound
 		_offered = false
 	return _run_ref
 

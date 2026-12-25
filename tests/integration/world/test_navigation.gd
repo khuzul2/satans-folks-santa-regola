@@ -1,6 +1,11 @@
 extends TestCase
 ## M1-16: every point of interest inside the built area is reachable on the navigation meshes from
 ## the arrival point (0, 470). Uses the static slice world: all 48 chunk regions are present.
+## P3-103: the ground knows houses, so a POI whose centre lies inside one (or in the church, or in the well) is asked for
+## at the point in front of its door instead (the `outside` of an exported place). With the solids in, the ground has
+## three times the polygons, so the paths are searched without the default limit of 4096 (NavProbe.whole_path).
+const PLACE_FOR_POI: Dictionary[String, StringName] = {"poi_church": &"plc_church_door", "poi_square": &"plc_well",
+		"poi_smith": &"plc_forge_work"}
 
 const POIS_PATH: String = "res://content_src/world/pois.json"
 
@@ -18,6 +23,7 @@ func _setup_world() -> void:
 	_world = packed.instantiate() as Node3D
 	tree.root.add_child(_world)
 	_map = tree.root.world_3d.navigation_map
+	NavigationServer3D.map_set_use_async_iterations(_map, false)     # ready when asked, however fast the frames run
 	# The server builds the map asynchronously and merges region edges in later iterations. Wait on server
 	# state, never on a frame count (frames are not wall-clock under --fixed-fps): force a synchronisation each
 	# frame until every POI of the built area has a probe path ending at it. The tests below still assert every
@@ -32,13 +38,12 @@ func _setup_world() -> void:
 func _probe_ready() -> bool:
 	var start: Vector3 = _ground(0.0, 470.0)
 	for entry: Dictionary in _pois():
-		var x: float = entry["x"]
-		var z: float = entry["z"]
-		var path: PackedVector3Array = NavigationServer3D.map_get_path(_map, start, _ground(x, z), true)
+		var goal: Vector3 = _goal(entry)
+		var path: PackedVector3Array = NavProbe.whole_path(_map, start, goal)
 		if path.size() < 2:
 			return false
 		var last: Vector3 = path[path.size() - 1]
-		if Vector2(last.x, last.z).distance_to(Vector2(x, z)) >= 1.5:
+		if Vector2(last.x, last.z).distance_to(Vector2(goal.x, goal.z)) >= 1.5:
 			return false
 	return true
 
@@ -67,6 +72,17 @@ func _pois() -> Array[Dictionary]:
 	return out
 
 
+## Where a POI is asked for: its centre, or the point in front of its door.
+func _goal(entry: Dictionary) -> Vector3:
+	var id: String = entry["id"]
+	var place_id: StringName = PLACE_FOR_POI.get(id, StringName("plc_home_" + id.trim_prefix("poi_")))
+	if Content.has_def(place_id):
+		return Content.place(place_id).outside
+	var x: float = entry["x"]
+	var z: float = entry["z"]
+	return _ground(x, z)
+
+
 func _ground(x: float, z: float) -> Vector3:
 	return Vector3(x, _field.height_at(x, z), z)
 
@@ -90,10 +106,10 @@ func test_path_from_arrival_to_every_poi() -> void:
 	assert_true(Vector2(first.x, first.z).distance_to(Vector2(start.x, start.z)) < 2.0, "arrival is on the navmesh")
 	for entry: Dictionary in pois:
 		var poi_id: String = entry["id"]
-		var x: float = entry["x"]
-		var z: float = entry["z"]
-		var goal: Vector3 = _ground(x, z)
-		var path: PackedVector3Array = NavigationServer3D.map_get_path(_map, start, goal, true)
+		var goal: Vector3 = _goal(entry)
+		var x: float = goal.x
+		var z: float = goal.z
+		var path: PackedVector3Array = NavProbe.whole_path(_map, start, goal)
 		assert_true(path.size() >= 2, "%s: a path exists" % poi_id)
 		if path.size() < 2:
 			continue

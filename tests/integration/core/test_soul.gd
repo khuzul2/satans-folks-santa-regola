@@ -20,7 +20,7 @@ func before_each() -> void:
 	Clock.hold(&"test", false)
 	Clock.set_dialogue(false)
 	Clock.set_hour(10.0)
-	if not Content.has_def(&"npc_baker"):
+	if not Content.has_def(&"npc_fix_baker"):       # own ids: the real people of content/actors never stand in for them
 		Content.load_dir(FIXTURES, false)
 	_ceded.clear()
 	_brink.clear()
@@ -206,28 +206,28 @@ func test_gd4_brink_not_announced_twice() -> void:
 # --- GD 4: Lust, Avarice, Pride ---
 
 func test_gd4_lust_adult_flagged_forces_one_confession_and_obsesses() -> void:
-	assert_eq(Soul.can_cede(Enums.Sin.LUST, _ctx(Enums.CedeSituation.DIALOGUE, &"npc_stranger")), Enums.CedeRefusal.TARGET_FORBIDDEN)
-	assert_eq(Soul.can_cede(Enums.Sin.LUST, _ctx(Enums.CedeSituation.DIALOGUE, &"amb_girl")), Enums.CedeRefusal.TARGET_FORBIDDEN, "never a child")
+	assert_eq(Soul.can_cede(Enums.Sin.LUST, _ctx(Enums.CedeSituation.DIALOGUE, &"npc_fix_stranger")), Enums.CedeRefusal.TARGET_FORBIDDEN)
+	assert_eq(Soul.can_cede(Enums.Sin.LUST, _ctx(Enums.CedeSituation.DIALOGUE, &"amb_fix_girl")), Enums.CedeRefusal.TARGET_FORBIDDEN, "never a child")
 	assert_eq(Soul.can_cede(Enums.Sin.LUST, _ctx(Enums.CedeSituation.DIALOGUE)), Enums.CedeRefusal.NO_USE)
-	assert_eq(Soul.can_cede(Enums.Sin.LUST, _ctx(Enums.CedeSituation.COMBAT, &"npc_baker")), Enums.CedeRefusal.NO_USE)
-	var r: CedeResult = Soul.cede(Enums.Sin.LUST, _ctx(Enums.CedeSituation.DIALOGUE, &"npc_baker"))
+	assert_eq(Soul.can_cede(Enums.Sin.LUST, _ctx(Enums.CedeSituation.COMBAT, &"npc_fix_baker")), Enums.CedeRefusal.NO_USE)
+	var r: CedeResult = Soul.cede(Enums.Sin.LUST, _ctx(Enums.CedeSituation.DIALOGUE, &"npc_fix_baker"))
 	assert_true(r.ok)
 	assert_eq(r.effect_id, &"lust_force")
 	assert_true(Soul.is_effect_active(&"lust_force"))
-	assert_eq(Game.npc(&"npc_baker").obsessed_stage, 1)
+	assert_eq(Game.npc(&"npc_fix_baker").obsessed_stage, 1)
 	assert_true(Soul.consume_effect(&"lust_force"), "the confession is used")
 	assert_false(Soul.is_effect_active(&"lust_force"))
 	assert_false(Soul.consume_effect(&"lust_force"))
 
 
 func test_gd4_obsessed_gossip_follow_door_then_stays() -> void:
-	Soul.cede(Enums.Sin.LUST, _ctx(Enums.CedeSituation.DIALOGUE, &"npc_baker"))
-	assert_eq(Soul.obsession_event(&"npc_baker"), 1)
+	Soul.cede(Enums.Sin.LUST, _ctx(Enums.CedeSituation.DIALOGUE, &"npc_fix_baker"))
+	assert_eq(Soul.obsession_event(&"npc_fix_baker"), 1)
 	assert_eq(Game.state.run.standing_hundredths, -25, "the first gossip costs Standing 0.25")
-	assert_eq(Soul.obsession_event(&"npc_baker"), 2, "follows by day")
-	assert_eq(Soul.obsession_event(&"npc_baker"), 3, "comes to the door")
-	assert_eq(Game.npc(&"npc_baker").obsessed_stage, 3)
-	assert_eq(Soul.obsession_event(&"npc_stranger"), 0, "not Obsessed")
+	assert_eq(Soul.obsession_event(&"npc_fix_baker"), 2, "follows by day")
+	assert_eq(Soul.obsession_event(&"npc_fix_baker"), 3, "comes to the door")
+	assert_eq(Game.npc(&"npc_fix_baker").obsessed_stage, 3)
+	assert_eq(Soul.obsession_event(&"npc_fix_stranger"), 0, "not Obsessed")
 	assert_eq(Game.state.run.standing_hundredths, -25, "gossip is booked once")
 
 
@@ -245,7 +245,7 @@ func test_gd4_avarice_20s_locks_open_half_price() -> void:
 
 
 func test_gd4_avarice_victim_discovers_it_at_the_next_prime_sext_or_vespers() -> void:
-	Soul.cede(Enums.Sin.AVARICE, _ctx(Enums.CedeSituation.EXPLORE, &"npc_baker"))
+	Soul.cede(Enums.Sin.AVARICE, _ctx(Enums.CedeSituation.EXPLORE, &"npc_fix_baker"))
 	Bus.bell_rang.emit(Enums.Bell.MASS)
 	assert_eq(Game.state.run.standing_hundredths, 0, "Mass is not a discovery bell")
 	Bus.bell_rang.emit(Enums.Bell.SEXT)
@@ -256,7 +256,7 @@ func test_gd4_avarice_victim_discovers_it_at_the_next_prime_sext_or_vespers() ->
 
 
 func test_gd4_pride_dialogue_one_intimidation_and_the_church_notices_120s() -> void:
-	var r: CedeResult = Soul.cede(Enums.Sin.PRIDE, _ctx(Enums.CedeSituation.DIALOGUE, &"npc_baker"))
+	var r: CedeResult = Soul.cede(Enums.Sin.PRIDE, _ctx(Enums.CedeSituation.DIALOGUE, &"npc_fix_baker"))
 	assert_eq(r.effect_id, &"pride_intimidation")
 	assert_true(Soul.is_effect_active(&"pride_intimidation"))
 	assert_almost(Soul.modifier(&"detection"), 2.0)
@@ -350,33 +350,50 @@ func test_gd5_random_mark_lacking_then_deepening_then_nothing() -> void:
 # --- GD 4 and 10: murder ---
 
 func test_gd4_gd10_unseen_murder_2_points_ire_plus_1_once_per_cycle() -> void:
-	Game.kill_npc(&"npc_widow", &"player", 0)
+	Game.kill_npc(&"npc_fix_widow", &"player", 0)
 	assert_eq(Game.state.run.shadow_points, 2)
 	assert_eq(Soul.sin_value(Enums.Sin.IRE), 1)
-	Game.kill_npc(&"npc_stranger", &"player", 0)
+	Game.kill_npc(&"npc_fix_stranger", &"player", 0)
 	assert_eq(Game.state.run.shadow_points, 4)
 	assert_eq(Soul.sin_value(Enums.Sin.IRE), 1, "at most once per cycle")
 	Game.state.time.day += 1
-	Game.kill_npc(&"npc_baker", &"player", 0)
+	Game.kill_npc(&"npc_fix_baker", &"player", 0)
 	assert_eq(Soul.sin_value(Enums.Sin.IRE), 2, "the next cycle stains again")
 
 
 func test_gd10_seen_murder_5_points_and_standing_minus_1() -> void:
-	Game.kill_npc(&"npc_widow", &"player", 3)
+	Game.kill_npc(&"npc_fix_widow", &"player", 3)
 	assert_eq(Game.state.run.shadow_points, 5)
 	assert_eq(Game.state.run.standing_hundredths, -100)
 	assert_eq(Soul.status(), -1)
 
 
 func test_gd10_key_cast_murder_8_points() -> void:
-	Game.kill_npc(&"npc_priest", &"player", 0)
+	var cast: Array[StringName] = Soul.soul_tuning.key_cast.duplicate()
+	Soul.soul_tuning.key_cast.append(&"npc_fix_priest")          # the key cast is a list of ids: the fixture joins it for this test
+	Game.kill_npc(&"npc_fix_priest", &"player", 0)
+	Soul.soul_tuning.key_cast = cast
 	assert_eq(Game.state.run.shadow_points, 8)
 	assert_true(_deeds.has("deed_murder_key"))
 	assert_false(_deeds.has("deed_murder"), "booked once, as the most specific deed")
 
 
+func test_gd10_the_real_people_of_the_village_book_their_murder() -> void:
+	assert_true(Content.has_def(&"amb_01") and Content.has_def(&"npc_baker"), "content/actors")
+	Game.kill_npc(&"amb_01", &"player", 0)
+	assert_eq(_deeds, ["deed_murder"] as Array[String])
+	_deeds.clear()
+	for res: Resource in Content.all_of(ActorDef):
+		var id: StringName = (res as ActorDef).id
+		if not String(id).begins_with("npc_") or String(id).begins_with("npc_fix_"):
+			continue
+		_deeds.clear()
+		Game.kill_npc(id, &"player", 0)
+		assert_eq(_deeds, ["deed_murder_key"] as Array[String], String(id))
+
+
 func test_gd4_gd10_child_murder_12_points_ire_plus_2_standing_to_minus_2() -> void:
-	Game.kill_npc(&"amb_girl", &"player", 1)
+	Game.kill_npc(&"amb_fix_girl", &"player", 1)
 	assert_eq(Game.state.run.shadow_points, 12)
 	assert_eq(Soul.sin_value(Enums.Sin.IRE), 2)
 	assert_eq(Soul.status(), -2)
@@ -385,7 +402,7 @@ func test_gd4_gd10_child_murder_12_points_ire_plus_2_standing_to_minus_2() -> vo
 
 func test_gd4_a_deed_brings_ire_to_6_never_past() -> void:
 	Soul.debug_set_sin(Enums.Sin.IRE, 5)
-	Game.kill_npc(&"amb_girl", &"player", 0)
+	Game.kill_npc(&"amb_fix_girl", &"player", 0)
 	assert_eq(Soul.sin_value(Enums.Sin.IRE), 6)
 	assert_eq(_brink, [int(Enums.Sin.IRE)] as Array[int])
 	assert_eq(Game.state.valley.ended_by, -1, "only ceding makes you Surrender")
@@ -394,7 +411,7 @@ func test_gd4_a_deed_brings_ire_to_6_never_past() -> void:
 func test_gd10_beasts_soldiers_and_others_kills_are_not_murder() -> void:
 	Game.kill_npc(&"en_wolf#3", &"player", 5)
 	Game.kill_npc(&"en_soldier", &"player", 5)
-	Game.kill_npc(&"npc_baker", &"npc_stranger", 5)
+	Game.kill_npc(&"npc_fix_baker", &"npc_fix_stranger", 5)
 	assert_eq(Game.state.run.shadow_points, 0)
 	assert_eq(Soul.sin_value(Enums.Sin.IRE), 0)
 
@@ -612,7 +629,7 @@ func test_gd4_temptation_waits_for_dialogue_bandaging_or_ritual() -> void:
 	Soul.debug_set_shadow(3)
 	assert_false(Soul.begin_temptation(Enums.Sin.IRE, _ctx(Enums.CedeSituation.DIALOGUE)))
 	assert_false(Soul.temptation_active())
-	Bus.dialogue_ended.emit(&"npc_baker")
+	Bus.dialogue_ended.emit(&"npc_fix_baker")
 	assert_true(Soul.temptation_active(), "it began when the dialogue ended")
 	Soul.resolve_temptation(true)
 	_wait(241.0)
