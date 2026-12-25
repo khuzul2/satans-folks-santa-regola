@@ -13,5 +13,5 @@ trespass_from = 0.0
 trespass_to = 24.0
 indoors = true
 door_id = &"door_housekeeper_front"
-outside = Vector3(-53.661396, 0.35798526, -18.930294)
+outside = Vector3(-53.238537, 0.35798526, -18.776384)
 room_for = 2

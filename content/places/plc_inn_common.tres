@@ -10,5 +10,5 @@ position = Vector3(17.99337, -7.754712, 90.047455)
 facing = -0.8727
 owner_id = &"npc_innkeeper"
 door_id = &"door_inn_front"
-outside = Vector3(16.591164, -7.8247094, 91.87674)
+outside = Vector3(16.246445, -7.8247094, 92.166)
 room_for = 8

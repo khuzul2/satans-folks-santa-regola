@@ -32,9 +32,15 @@ func _village(hour: float) -> void:
 func test_the_day_goes_on_for_an_innocent_and_a_struck_person_goes_indoors() -> void:
 	await _village(11.0)
 	player.global_position = Vector3(0.0, 0.05, -60.0)
-	var got: int = await wait_for(func() -> bool: return director.body_of(&"amb_01") != null and watch.mood_of(&"amb_01") != null, 600)
-	assert_true(got >= 0, "amb_01 has a body and a mood")
-	var a: CombatActor = director.body_of(&"amb_01")
+	var who: StringName = &""          # whoever has the first house in this valley: the seed shares out the days
+	for id: StringName in director.people():
+		var home: PlaceDef = director.home_of(id)
+		if home != null and home.id == &"plc_home_house_1":
+			who = id
+			break
+	var got: int = await wait_for(func() -> bool: return director.body_of(who) != null and watch.mood_of(who) != null, 600)
+	assert_true(got >= 0, "%s has a body and a mood" % who)
+	var a: CombatActor = director.body_of(who)
 	if a == null:
 		return
 	player.global_position = a.global_position + Vector3(0.0, 0.05, 1.5)
@@ -43,14 +49,14 @@ func test_the_day_goes_on_for_an_innocent_and_a_struck_person_goes_indoors() -> 
 	var info: HitInfo = hit_info(5.0, 0.0, Enums.BodyPart.TORSO)
 	blow(a, info)
 	await frames(30)
-	assert_true(watch.mood_of(&"amb_01").history.has(int(VillageRules.Reaction.FLEE)), "%s" % [watch.mood_of(&"amb_01").history])
+	assert_true(watch.mood_of(who).history.has(int(VillageRules.Reaction.FLEE)), "%s" % [watch.mood_of(who).history])
 	player.global_position = Vector3(0.0, 0.05, -60.0)
-	var flag: StringName = ScheduleRules.stay_home_flag(&"amb_01")
+	var flag: StringName = ScheduleRules.stay_home_flag(who)
 	got = await wait_for(func() -> bool: return Game.flag(flag), 60 * 45)
 	assert_true(got >= 0, "keeps to the house after the flight")
-	got = await wait_for(func() -> bool: return director.is_indoors(&"amb_01"), 60 * 120)
-	var b: CombatActor = director.body_of(&"amb_01")
-	assert_true(got >= 0, "went in; at %s home %s provoked %s mood %s" % [director.position_of(&"amb_01"), director.home_of(&"amb_01").outside,
-			(b.brain as VillagerBrain).provoked if b != null else false, watch.mood_of(&"amb_01").history if watch.mood_of(&"amb_01") != null else []])
+	got = await wait_for(func() -> bool: return director.is_indoors(who), 60 * 120)
+	var b: CombatActor = director.body_of(who)
+	assert_true(got >= 0, "went in; at %s home %s provoked %s mood %s" % [director.position_of(who), director.home_of(who).outside,
+			(b.brain as VillagerBrain).provoked if b != null else false, watch.mood_of(who).history if watch.mood_of(who) != null else []])
 	got = await wait_for(func() -> bool: return not Game.flag(flag), 60 * 30)
 	assert_true(got >= 0, "and the fright passes")
