@@ -351,7 +351,9 @@ def too_steep(key, wx, wz):
     return max(hs) - min(hs) > lim
 
 
-# The ground's own shader draws mud and pools here: the old flat discs lay over them as soft black blots that belonged to nothing (P3-87).
+# The ground's own shader draws the mud outdoors: the old flat discs lay over it as soft black blots that belonged to nothing (P3-87, P3-104).
+# Indoors it draws none, so the taproom's spills stay. In the square and the churchyard the discs take no place either; elsewhere
+# they still keep their place free, so nothing else moves into it.
 POOLS_IN_GROUND = ("poi_square", "poi_church")
 
 CHURCHYARD = (-14.6, -55.4, 14.6, -25.6)      # world x0, z0, x1, z1 inside the churchyard wall
@@ -417,9 +419,11 @@ def add(poi, key, x, z, yaw=0.0, s=1.0, y=0.0, flags=0, pitch=0.0, roll=0.0, che
     item = [mi(key), round(x, 2), round(z, 2), round(y, 3), round(yaw, 1), round(s, 3), flags]
     if pitch or roll:
         item += [round(pitch, 1), round(roll, 1)]
-    groups.setdefault(poi, []).append(item)
     if r > 0.25 and not (flags & INDOOR):
         placed.setdefault("world", []).append((wx, wz, r))
+    if key == "dr/puddle_mud" and not (flags & INDOOR):
+        return False
+    groups.setdefault(poi, []).append(item)
     stats["added"] += 1
     return True
 

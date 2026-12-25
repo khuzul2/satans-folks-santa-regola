@@ -10,11 +10,11 @@ const SWORD: int = 5
 ## `mean_wounds_min`/`max` (P3-Q, game-design.md 8.8: a medium player ends a wave with 3 to 5 wound points): bounds on the mean of the wounds at the end
 ## over `seeds` waves; -1 = not checked.
 func balance(type_id: StringName, lantern: bool, min_s: float, max_s: float, slot: int = SWORD, seeds: int = SEEDS,
-		mean_wounds_min: float = -1.0, mean_wounds_max: float = -1.0) -> Array[DuelBot.WaveResult]:
+		mean_wounds_min: float = -1.0, mean_wounds_max: float = -1.0, limit_s: float = 150.0) -> Array[DuelBot.WaveResult]:
 	var bot: DuelBot = make_bot()
 	bot.wave_type = type_id
 	bot.torch = lantern
-	bot.wave_timeout_s = 150.0
+	bot.wave_timeout_s = limit_s          # a wave not decided by then is a stall
 	bot.trace_s = OS.get_environment("WAVE_TRACE").to_float()      # seconds between two lines about the crowd; unset = none
 	await bot.setup(_root)
 	var results: Array[DuelBot.WaveResult] = []
