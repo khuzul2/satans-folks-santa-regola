@@ -22,9 +22,9 @@ BRIGAND = [
         "mask": None, "flame": None,          # P3-M: the torch is the mounted one (CombatActor: stick, flame particles, OmniLight), not a baked orange blob
         "colours": {"wood": "#3E2E1C", "leather": "#3A2A1B", "cloak": "#232C38", "hatc": "#2A2A2E", "shieldw": "#4A3A26", "shieldr": "#5A5E62"},
         "pieces": [
-            {"type": "cloak", "key": "cape", "hem_z": 0.50, "span_deg": 250, "off_top": 0.035, "off_hem": 0.14, "rag": 0.07, "size": "l", "seed": 3},
-            {"type": "hat", "key": "hatc", "brim_m": 0.17, "crown_m": 0.07, "size": "m"},
-            {"type": "scarf", "key": "scarf", "size": "m"},
+            {"type": "cloak", "key": "cloak", "hem_z": 0.50, "span_deg": 250, "off_top": 0.035, "off_hem": 0.14, "rag": 0.07, "size": "l", "seed": 3},
+            {"type": "hat", "key": "hatc", "brim_m": 0.16, "tilt_back_deg": 22, "crown_m": 0.07, "size": "m"},
+            {"type": "scarf", "key": "scarf", "ragged": True, "size": "m"},
             {"type": "shield", "key": "shieldw", "rim_key": "shieldr", "side": "l", "r_m": 0.21, "size": "m"},
             {"type": "pauldron", "key": "leather", "side": "r", "r": [0.14, 0.12, 0.065], "size": "s"},
             {"type": "band", "key": "belt", "z": 1.30, "tilt_m": 0.30, "w": 0.06, "size": "s"},
@@ -33,7 +33,8 @@ BRIGAND = [
     ("en_brigand_b", "en_brigand", {
         "role": "P3-E night-ambush body: a Brigand, the iron-capped axeman. Rust-red wool sleeves, kettle helm, scavenged breastplate, one huge iron pauldron and a small leather one, a beard, an axe strapped across the back.",
         "seed": 74, "flame": None, "mask": None,
-        "colours": {"sleeve": "#6A3A2A", "shirt": "#5C4A38", "tunic": "#2A2622", "hose": "#3A3A32", "iron": "#5A5D60", "iron_dark": "#3A3C3F", "wood": "#4A3622", "hair": "#2B2520"},
+        "head_target_triangles": None, "day_tones": {"scarf": 1.6, "hair": 1.27},
+        "colours": {"scarf": "#A8905A", "sleeve": "#6A3A2A", "shirt": "#5C4A38", "tunic": "#2A2622", "hose": "#3A3A32", "iron": "#5A5D60", "iron_dark": "#3A3C3F", "wood": "#4A3622", "hair": "#2B2520"},
         "head": {"type": "hair", "beard": True},
         "pieces": [
             {"type": "helm", "key": "iron", "brim_m": 0.035, "crown_m": 0.05, "above_eyes_m": 0.032, "nasal": False, "size": "m"},
@@ -260,9 +261,13 @@ REVIVED = [
 ]
 
 # ---------------------------------------------------------------------------------------------------- new night enemies for P3-F
+# they start from a villager's recipe but not from what was tuned for that villager's own build and bake (a None deletes the key)
+_UNTUNED = {"day_tones": None, "blunt_fingers": None, "under_skirt_pays": None}
+_NO_SPOTS = {"patch_spots": None}
+
 NEW = [
     ("en_straw_man", "en_villager", {
-        "lined": ["sack"],
+        "lined": ["sack"], **_UNTUNED,
         "role": "P3-E new night enemy: a straw man. A scarecrow of straw and sackcloth on a crude cross frame, a stuffed sack for a head with stitched dark eyes, straw sprouting from the neck, wrists, hem and ankles.",
         "seed": 83, "target_triangles": 1500,
         "colours": {"skin": "#A3904F", "tunic": "#6B5A3C", "shirt": "#6B5A3C", "sleeve": "#6B5A3C", "cuff": "#A3904F", "hose": "#A3904F", "wrap": "#8A7840", "shoes": "#8A7840", "hair": "#A3904F",
@@ -271,7 +276,7 @@ NEW = [
         "tunic": {"hem_z": 0.66, "skirt_ragged_m": 0.12, "offset_m": 0.02},
         "legs": {"shoe_top_z": 0.004, "wrap_top_z": 0.0, "toe_m": 0.0},
         "slim": {"torso_x": 0.86, "torso_y": 0.9, "arm": 0.7},
-        "texture": {"patches": 4, "stains": 0.8, "soot": 0.2, "sweat": 0.1},
+        "texture": {"patches": 4, "stains": 0.8, "soot": 0.2, "sweat": 0.1, **_NO_SPOTS},
         "paint": {"dirt": {"colour": "#3A2C1A", "amount": 0.35, "up_to_z": 0.8},
                   "grey": True, "lid": "#808080", "stalks": 0.015, "repaint": {"straw": "#C4C4C4", **dict.fromkeys(("skin", "cuff", "hose", "hair"), "#A8A8A8")}},      # VIS-23: straw without yellow, told by light stalks and dark gaps
         "pieces": [
@@ -291,7 +296,7 @@ NEW = [
     }),
     ("en_penitent", "en_villager", {
         "role": "P3-E new night enemy: a penitent, a hooded flagellant. Bare back and chest scored with lash marks, a rough grey hair-shirt cowl, a rope belt over a torn skirt, bare feet, a scourge of knotted cords in the right hand.",
-        "seed": 85, "target_triangles": 2000,
+        "seed": 85, "target_triangles": 2000, **_UNTUNED, "texture": _NO_SPOTS,
         "colours": {"skin": "#8A6E62", "tunic": "#8A6E62", "shirt": "#8A6E62", "sleeve": "#8A6E62", "cuff": "#8A6E62", "hose": "#3E382F", "wrap": "#3E382F", "shoes": "#8A6E62", "hair": "#2A221C", "belt": "#3A2C1A",
                     "buckle": "#3A2C1A", "pouch": "#3A2C1A", "cap": "#4A4338", "hairshirt": "#4A4338", "rope": "#6A5A3C", "cord": "#4A4C4E", "handle": "#2E2218", "iron": "#4E5052"},
         "head": {"type": "hair"}, "belt": {"pouch": False, "scabbard": False},
@@ -324,7 +329,7 @@ NEW = [
     }),
     ("en_sister", "en_villager_f", {
         "role": "P3-E new night enemy: one of the three Sisters. A tall pale woman, a head taller than a man, long dark dress to the ground, a long black veil over the face and shoulders, long white hands, a sign of three iron hooks on her chest.",
-        "seed": 89, "armature_scale": 1.17, "target_triangles": 1600,
+        "seed": 89, "armature_scale": 1.17, "target_triangles": 1600, **_UNTUNED, "texture": _NO_SPOTS,
         "colours": {"skin": "#B7B3B2", "tunic": "#16131A", "shirt": "#16131A", "sleeve": "#1A171E", "cuff": "#B7B3B2", "hose": "#16131A", "wrap": "#16131A", "shoes": "#16131A", "hair": "#15121A",
                     "belt": "#16131A", "buckle": "#16131A", "wimple": "#16131A", "apron": "#16131A", "veil": "#141119", "iron": "#7A6C48"},
         "head": {"type": "hair"}, "apron": None,
@@ -340,7 +345,7 @@ NEW = [
     }),
     ("en_thrall", "en_villager", {
         "role": "P3-E new night enemy: a thrall, an entranced villager. A long pale nightshirt, bare feet, ashen skin, head hanging, wrists bound with a grey cord whose ends hang down.",
-        "seed": 91,
+        "seed": 91, "target_triangles": 2150, **_UNTUNED, "texture": _NO_SPOTS,
         "colours": {"skin": dim("#A59C96", 0.56), "tunic": dim("#8E897C", 0.55), "shirt": dim("#8E897C", 0.55), "sleeve": dim("#8E897C", 0.55), "cuff": dim("#8E897C", 0.55), "hose": dim("#A59C96", 0.56),
                     "wrap": dim("#A59C96", 0.56), "shoes": dim("#A59C96", 0.56), "hair": "#2A241E", "cord": "#6E6A62"},
         "head": {"type": "hair"}, "belt": {"pouch": False, "scabbard": False},
@@ -362,7 +367,7 @@ NEW = [
 
 SPECS = STRUCK + SHADE + DEMON + BRIGAND + REVIVED + NEW
 
-# master_skin parameters and glowing slots (eyes, flames) per body; "like" starts from another body's parameters
+# master_skin parameters and glowing slots (eyes, flames) per body; "like" starts from another body's parameters, "params" lie over them (a None deletes one)
 _LIKE = {"en_struck_b": "en_struck", "en_struck_c": "en_struck", "en_elite_struck": "en_struck", "en_shade_b": "en_shade", "en_demon_b": "en_demon",
          "en_brigand_b": "en_brigand", "en_brigand_c": "en_brigand", "en_elite_brigand": "en_brigand", "en_revived_b": "en_revived", "en_revived_c": "en_revived",
          "en_elite_revived": "en_revived", "en_straw_man": "en_villager", "en_penitent": "en_villager", "en_cross_bearer": "en_villager", "en_sister": "en_villager_f",
@@ -370,8 +375,12 @@ _LIKE = {"en_struck_b": "en_struck", "en_struck_c": "en_struck", "en_elite_struc
 MATERIALS = {k: {"like": v} for k, v in _LIKE.items()}
 MATERIALS["en_demon_b"]["eyes"] = {"colour": "#FF7A10", "energy": 4.0}
 MATERIALS["en_shade_b"]["eyes"] = {"colour": "#FF2A14", "energy": 5.0}
-MATERIALS["en_straw_man"]["params"] = {"wear_amount": 0.6, "sss_strength": 0.0}
-MATERIALS["en_sister"]["params"] = {"wear_amount": 0.2, "sss_strength": 0.05}
+MATERIALS["en_straw_man"]["params"] = {"wear_amount": 0.6, "sss_strength": 0.0, "day_cloth_gain": None}
+MATERIALS["en_sister"]["params"] = {"wear_amount": 0.2, "sss_strength": 0.05, "day_warmth": 0.25, "day_cloth_gain": 0.65, "day_skin_gain": 1.0}
+# VIS-29: how bright the cloth is by day, where a body differs from the one it is "like"
+for _cid, _gain in {"en_penitent": 0.6, "en_brigand_b": 0.75, "en_struck_b": 0.6, "en_elite_struck": 0.55, "en_revived_b": 0.42, "en_revived_c": 0.48,
+                    "en_elite_revived": 0.3}.items():
+    MATERIALS[_cid].setdefault("params", {})["day_cloth_gain"] = _gain
 
 # ---------------------------------------------------------------------------------------------------- faces: one clear deformity each (face_forms.py)
 # Every human has something wrong with the face, seen up close and not from across the square. "freak" and "gaze" are replaced as a whole, never merged.
@@ -453,12 +462,12 @@ DRESS = {
                             {"type": "caped_hood", "key": "hood", "down": True, "roll": False}, {"type": "neck_folds", "key": "hood"}, _SLEEVES, _cloak(hem_z=0.30, off_top=0.015)]},
     "en_villager_b": {**_face(1792), "head": {"type": "hair", "beard": True}, "texture": _POOR, "tunic": {**_HANG, **_WIDE, **_GOWN, "hem_z": 0.13},
                       "colours": {"tunic": "#57503F", "sleeve": "#544C3C", "hose": "#4C4537", "hood": "#40352A", "apron": "#33261B", "cuff": "#1E1B18", "hair": "#6E6A62"},
-                      "add": [{"type": "caped_hood", "key": "hood"}, {"type": "beard", "key": "hair", "len_m": 0.022, "volume_m": 0.012, "clumps": 8}, _SLEEVES]},
+                      "add": [{"type": "caped_hood", "key": "hood"}, {"type": "beard", "key": "hair", "len_m": 0.045, "volume_m": 0.012, "clumps": 10, "ragged": True}, _SLEEVES]},
     "en_villager_c": {**_face(2150), "lined": ["hair"], "drop": ["collar"], "texture": _POOR, "tunic": {**_HANG, **_WIDE, **_GOWN, "hem_z": 0.10, "skirt_top_m": 0.018, "belt_tight_m": 0.012},
                       "colours": {"tunic": "#676660", "sleeve": "#666560", "hose": "#6A6965", "wrap": "#6A6965", "cape": "#37312A", "hair": "#7C7870", "cuff": "#1C1A18", "felt": "#5A544A", "hood": "#383229"},
                       "add": [_hair(cheek=True, bald_m=0.070, side_m=-0.115, back_m=-0.15, temple_m=0.0, fringe_m=0.085, volume_m=0.010, wave_m=0.010, rag_m=0.036, clumps=8, rows=3),
                               {"type": "felt_hat", "key": "felt", "brow_m": 0.054, "cols": 12}, {"type": "caped_hood", "key": "hood", "down": True, "roll": False, "fall_m": 0.15}, {"type": "neck_folds", "key": "hood", "cols": 12},
-                              {"type": "beard", "key": "hair", "len_m": 0.075, "volume_m": 0.015, "clumps": 6, "over": True}, _SLEEVES, _cloak(hem_z=0.22, cols=10, clear_m=0.028)]},
+                              {"type": "beard", "key": "hair", "len_m": 0.06, "volume_m": 0.015, "clumps": 8, "over": True, "ragged": True}, _SLEEVES, _cloak(hem_z=0.22, cols=10, clear_m=0.028)]},
     "en_villager_f": {**_face(1680), "head": {"type": "hair"}, "texture": _POOR, "tunic": {**_HANG, **_WIDE, **_GOWN, "hem_z": 0.07},
                       "colours": {"tunic": "#4A4034", "sleeve": "#463C31", "wimple": "#857C69", "cuff": "#6A6250"},
                       "lined": ["wimple"], "add": [{"type": "caped_hood", "key": "wimple", "loose_m": 0.014, "peak_m": 0.008, "fall_m": 0.12, "brow_m": 0.050, "throat": True}, _SLEEVES]},
