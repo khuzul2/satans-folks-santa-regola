@@ -42,14 +42,36 @@ const FORGE_BRACE_RUN: float = 0.95
 const FORGE_BRACE_DROP: float = 0.7
 const FORGE_LANTERN_ENERGY: float = 3.7
 const FORGE_LANTERN_RANGE: float = 14.0
+
+## Where the market cross stands: at least 3.6 m stay free between its steps and whatever is next to it, on every side.
+const MARKET_CROSS: Vector3 = Vector3(-5.8, 0.0, -1.4)
+const MARKET_CROSS_SCALE: float = 0.93
+## Hides beside the stalls: kind, place, yaw, scale. The first two hang from the start.
+const HIDES: Array[Array] = [
+	["hide_frame_a", Vector3(-6.4, 0.0, -7.4), 28.0, 1.0],
+	["hide_frame_c", Vector3(11.9, 0.0, -7.2), -22.0, 1.0],
+	["hide_frame_b", Vector3(-12.9, 0.0, -1.5), 74.0, 1.05],
+	["hide_frame_a", Vector3(4.3, 0.0, -11.3), 9.0, 0.94],
+	["hide_frame_b", Vector3(13.7, 0.0, -2.6), -58.0, 1.0],
+	["hide_frame_c", Vector3(-7.4, 0.0, -14.7), 31.0, 0.9],
+	["hide_frame_a", Vector3(-13.7, 0.0, -5.7), 52.0, 1.06],
+]
+const GRAVES: String = "res://content_src/world/graves.json"
+const OWN_MOUND: Array[String] = ["grave_cross_a", "grave_cross_b", "grave_cross_e"]
 ## Over the hole of the crypt stair: the quads of the terrain that touch it are missing from x 7 to 11, z 7 to 13 in the frame of the yard.
 ## It ends right behind the hole in the south: there the ground falls away and more would stand out as a ledge.
 ## Whoever builds the crypt stair takes this cover away (P3-90).
 const CRYPT_AT: Vector3 = Vector3(9.0, 0.0, 9.885)
 const CRYPT_COVER: Vector3 = Vector3(4.5, 0.4, 6.27)
-## The people of a burial stand here (x, z, in the frame of the yard): no stone of the old rows.
-const BURIAL_PLACE: Rect2 = Rect2(-12.5, 0.5, 5.0, 5.0)
-const STONE_REACH: float = 0.3
+const GRAVE_CROSS_SOLID: Vector3 = Vector3(0.5, 0.95, 0.22)
+## Running numbers of the pieces whose names saves, rules and tests know.
+const FIRST_SQUARE_LANTERN: int = 5
+const ALTAR_LIGHT: int = 68
+const FIRST_TOWER_PIECE: int = 73
+const PORCH_LAMP: int = 189
+const FIRST_YARD_LANTERN: int = 112
+## The posts' iron lantern is smaller than the inn's, which guides from the road: about the size of the kit's candle lantern it took the place of.
+const POST_LANTERN_SCALE: float = 0.75
 
 var _only: String = ""
 var _failed: bool = false
@@ -97,6 +119,10 @@ func _author_all() -> bool:
 				_herbalist(b, p)
 		ok = _write(b, id) and ok
 		ok = _write(p, part_id) and ok
+		if id == "poi_square":
+			var h: VillageBuilder = VillageBuilder.new("poi_square__hides")
+			_hides(h)
+			ok = _write(h, "poi_square__hides") and ok
 	for spec: VillageHouses.Spec in _house_specs():
 		if _wanted(spec.poi):
 			var hb: VillageBuilder = VillageBuilder.new(spec.poi)
@@ -279,16 +305,14 @@ func _lantern_post(b: VillageBuilder, x: float, z: float, yaw: float) -> void:
 	b.lamp(glass, LAMP_WARM, 5.0, 18.0, "street_lamp")
 
 
-## A timber arm of `length` out of the middle of a post, its top at `top`.y, turned by `yaw` (0 = towards +X), and an iron candle
+## A timber arm of `length` out of the middle of a post, its top at `top`.y, turned by `yaw` (0 = towards +X), and an iron
 ## lantern hanging under its end. Returns where the light belongs, in the glass.
 func _arm_lantern(b: VillageBuilder, top: Vector3, yaw: float, length: float, solid: bool = false) -> Vector3:
 	var out: Vector3 = Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3.RIGHT
 	b.box(Vector3(length, 0.1, 0.1), top + out * (length * 0.5) - Vector3(0.0, 0.05, 0.0), "mat_timber", yaw, solid)
 	var at: Vector3 = top + out * (length - 0.05)
-	b.mod("gy/lantern-candle", Vector3(at.x, top.y - 0.63, at.z), 0.0, 1.5)
 	var glass: Vector3 = Vector3(at.x, top.y - 0.43, at.z)
-	b.glow(Vector2(0.28, 0.34), glass, 0.0, "window_glow")
-	b.glow(Vector2(0.28, 0.34), glass, 90.0, "window_glow")
+	b.iron_lantern(Vector3(at.x, top.y - 0.47, at.z), top.y - 0.08, yaw, POST_LANTERN_SCALE)
 	return glass - Vector3(0.0, 0.02, 0.0)
 
 
@@ -313,10 +337,11 @@ func _square(b: VillageBuilder, m: VillageBuilder) -> void:
 	m.mod("fp/barrel-apples", Vector3(12.2, 0.0, 5.0), 0.0)
 	m.mod("gy/hay-bale", Vector3(12.4, 0.0, 9.2), 40.0, 1.6)
 	m.mod("gy/hay-bale", Vector3(13.2, 0.0, 8.4), 70.0, 1.6)
-	# The market cross: a stone column on two steps, the square's second landmark.
-	b.box(Vector3(2.4, 0.2, 2.4), Vector3(-4.2, 0.1, -3.0), "mat_church_stone")
-	b.box(Vector3(1.6, 0.2, 1.6), Vector3(-4.2, 0.3, -3.0), "mat_church_stone")
-	b.mod("gy/cross-column", Vector3(-4.2, 0.4, -3.0), 0.0, 2.6)
+	# The market cross on its worn steps (MOOD-8), the square's second landmark.
+	b.extra = true
+	b.forged("market_cross", MARKET_CROSS, 24.0, MARKET_CROSS_SCALE)
+	b.extra = false
+	b.number(FIRST_SQUARE_LANTERN)
 	# Enclosure (PM1-F2): the row houses poi_square_row_1..5 close the ring at ~18 m; stalls, carts and crates fill the
 	# gaps beside the lane mouths so that the open cobble reads as a 36 m room, not a car park.
 	m.mod("mv/market-stand-1", Vector3(-15.5, 0.0, -9.5), 55.0, 2.2)
@@ -341,6 +366,59 @@ func _square(b: VillageBuilder, m: VillageBuilder) -> void:
 
 # ----------------------------------------------------------------------------------------------- church
 
+## Raw hides on their frames beside the stalls (MOOD-8), in the order in which they appear. HideFrames shows as many as the Shadow asks for.
+func _hides(b: VillageBuilder) -> void:
+	var frames: HideFrames = HideFrames.new()
+	frames.name = "HideFrames"
+	b.root.add_child(frames)
+	frames.owner = b.root
+	for i: int in range(HIDES.size()):
+		var row: Array = HIDES[i]
+		var kind: String = row[0]
+		var frame: Node3D = (load(VillageBuilder.FORGED_PROPS + kind + ".tscn") as PackedScene).instantiate() as Node3D
+		frame.name = "hide_%d" % (i + 1)
+		var yaw: float = row[2]
+		var scl: float = row[3]
+		frame.position = row[1]
+		frame.rotation_degrees.y = yaw
+		frame.scale = Vector3.ONE * scl
+		frames.add_child(frame)
+		frame.owner = b.root
+
+
+## A church window in the kit's arch wall: a splayed stone frame, two lights under a forked mullion, iron bars, and the pane behind them.
+func _church_window(b: VillageBuilder, pos: Vector3, yaw: float) -> void:
+	var inner: PackedVector2Array = VillageBuilder.arch_profile(1.15, 0.85, 2.0, 3.45)
+	b.arch_wall(inner, 0.12, pos, yaw, "mat_church_stone")
+	b.arch_pane(inner, pos, yaw, VillageBuilder.material(VillageBuilder.BUILDING_MATERIAL_DIR + "window_glow.tres"))
+	_window_bar(b, pos, yaw, Vector2(0.0, 0.8), Vector2(0.0, 2.36), 0.12, "mat_church_stone")
+	for side: float in [-1.0, 1.0]:
+		_window_bar(b, pos, yaw, Vector2(0.0, 2.3), Vector2(side * 0.24, 2.84), 0.10, "mat_church_stone")
+		_window_bar(b, pos, yaw, Vector2(side * 0.22, 2.80), Vector2(side * 0.62, 3.20), 0.10, "mat_church_stone")
+		_window_bar(b, pos, yaw, Vector2(side * 0.58, 0.82), Vector2(side * 0.58, 2.9), 0.026, "mat_iron")
+	for up: float in [1.28, 1.72, 2.16]:
+		_window_bar(b, pos, yaw, Vector2(-1.17, up), Vector2(1.17, up), 0.03, "mat_iron")
+
+
+## A straight bar in the plane of a window, from `from` to `to` (x, height), before its pane.
+func _window_bar(b: VillageBuilder, pos: Vector3, yaw: float, from: Vector2, to: Vector2, thick: float, mat_name: String) -> void:
+	var mid: Vector2 = (from + to) * 0.5
+	var at: Vector3 = pos + Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(mid.x, mid.y, VillageBuilder.ARCH_BACK + thick * 0.5)
+	b.extra = true
+	var bar: StaticBody3D = b.box(Vector3(from.distance_to(to), thick, thick), at, mat_name, yaw, false)
+	bar.rotation.z = (to - from).angle()
+	b.extra = false
+
+
+## The great doors, shut for good: the leaves stand behind a splayed stone frame that laps over their edges, boards behind them.
+func _great_doors(b: VillageBuilder, pos: Vector3) -> void:
+	b.arch_wall(VillageBuilder.arch_profile(1.04, 0.08, 1.9, 3.42), 0.14, pos, 0.0, "mat_church_stone")
+	b.mod("ru/doors-gothic-arch", pos + Vector3(0.0, 0.0, VillageBuilder.ARCH_BACK - 0.075), 0.0, 1.1)
+	b.extra = true
+	b.box(Vector3(2.7, 3.6, 0.06), pos + Vector3(0.0, 1.8, VillageBuilder.ARCH_BACK - 0.19), "mat_timber", 0.0, false)
+	b.extra = false
+
+
 func _church_bays_side(b: VillageBuilder, x: float, yaw: float, z_from: float, z_to: float) -> void:
 	# Along a long wall: one plain bay, then gothic arch windows 4 m wide, a buttress column between.
 	var z: float = z_from
@@ -349,9 +427,7 @@ func _church_bays_side(b: VillageBuilder, x: float, yaw: float, z_from: float, z
 	z -= 2.0
 	while z - 4.0 >= z_to - 0.01:
 		b.mod("ru/wall-arch-gothic", Vector3(x, 0.0, z - 2.0), yaw)
-		var inward: float = -1.0 if x > 0.0 else 1.0
-		var pane: Vector3 = Vector3(x + inward * 0.12, 1.3, z - 2.0)
-		b.glow(Vector2(2.1, 2.3), pane, yaw, "window_glow")
+		_church_window(b, Vector3(x, 0.0, z - 2.0), yaw)
 		z -= 4.0
 		b.box(Vector3(0.5, 4.0, 0.5), Vector3(x + (0.22 if x > 0.0 else -0.22), 2.0, z), "mat_ruin_stone")
 
@@ -374,26 +450,33 @@ func _church(b: VillageBuilder, y: VillageBuilder) -> void:
 	b.mod("ru/wall", Vector3(-3.0, 0.0, nave_end), 180.0)
 	b.mod("ru/wall", Vector3(-3.0, 2.0, nave_end), 180.0)
 	b.mod("ru/wall-arch-gothic", Vector3(0.0, 0.0, nave_end), 180.0)
-	b.glow(Vector2(2.1, 2.3), Vector3(0.0, 1.3, nave_end + 0.12), 180.0, "window_glow")
+	_church_window(b, Vector3(0.0, 0.0, nave_end), 180.0)
 	# West front with the great doors, closed.
 	b.mod("ru/wall", Vector3(3.0, 0.0, z0), 0.0)
 	b.mod("ru/wall", Vector3(3.0, 2.0, z0), 0.0)
 	b.mod("ru/wall", Vector3(-3.0, 0.0, z0), 0.0)
 	b.mod("ru/wall", Vector3(-3.0, 2.0, z0), 0.0)
 	b.mod("ru/wall-arch-gothic", Vector3(0.0, 0.0, z0), 0.0)
-	b.mod("ru/doors-gothic-arch", Vector3(0.0, 0.0, z0), 0.0)
+	_great_doors(b, Vector3(0.0, 0.0, z0))
 	b.box(Vector3(4.4, 0.16, 1.6), Vector3(0.0, 0.0, z0 + 0.55), "mat_church_stone")
 	# Altar and candles inside, seen through the windows.
 	b.mod("gy/altar-stone", Vector3(0.0, 0.1, nave_end + 1.4), 0.0, 2.0)
 	b.mod("ru/candles-1", Vector3(-0.7, 1.0, nave_end + 1.4), 0.0)
+	b.number(ALTAR_LIGHT)
 	b.lamp(Vector3(0.0, 2.2, nave_end + 2.5), LAMP_WARM, 3.5, 14.0, "altar_light")
 	b.lamp(Vector3(0.0, 2.6, -6.0), LAMP_WARM, 3.0, 14.0, "nave_light")
-	# Roof and gables.
+	# Roof and gables. A last course of stone closes the walls up to the tiles: the nave's light showed under the eaves.
+	b.extra = true
+	for side: float in [-1.0, 1.0]:
+		b.box(Vector3(0.24, 0.66, z0 - nave_end), Vector3(side * 3.87, 4.29, (z0 + nave_end) * 0.5), "mat_church_stone", 0.0, false)
+	b.extra = false
 	b.mod("mk/roof-round-tiles-8x14", Vector3(0.0, 4.6, (z0 + nave_end) * 0.5), 0.0)
 	b.mod("mk/roof-front-brick8", Vector3(0.0, 4.1, z0), 0.0)
 	b.mod("mk/roof-front-brick8", Vector3(0.0, 4.1, nave_end), 180.0)
+	b.number(FIRST_TOWER_PIECE)
 	_tower(b, Vector3(-6.0, 0.0, z0 - 2.0))
 	_churchyard(y)
+	b.number(PORCH_LAMP)
 	b.lamp(Vector3(2.2, 3.2, 2.5), LAMP_WARM, 4.8, 16.0, "porch_lamp")
 	b.mod("fp/lantern-wall", Vector3(2.2, 2.2, z0 - 0.1), 0.0)
 
@@ -511,6 +594,19 @@ func _tower_lantern(b: VillageBuilder, mount: Vector3) -> void:
 	b.lamp(glass, LAMP_WARM, TOWER_LANTERN_ENERGY, TOWER_LANTERN_RANGE, "tower_lantern")
 
 
+## Old earth before the graves whose cross has none of its own; every fifth has long sunk back into the ground.
+func _mounds(b: VillageBuilder, graves: Array) -> void:
+	for i: int in range(graves.size()):
+		var grave: Dictionary = graves[i]
+		if OWN_MOUND.has(JsonUtil.get_string(grave, "piece")) or i % 5 == 3:
+			continue
+		var yaw: float = JsonUtil.get_float(grave, "yaw")
+		var along: Vector3 = Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(0.0, 0.0, 1.0)
+		var at: Vector3 = Vector3(JsonUtil.get_float(grave, "x"), 0.0, JsonUtil.get_float(grave, "z")) + along * 1.15
+		b.scene("res://assets/forged/props/grave_mound_%s.glb" % ("a" if VillageBuilder.hash01(i, 3, 5) < 0.5 else "b"), at,
+				yaw + (VillageBuilder.hash01(i, 7, 2) - 0.5) * 14.0 + (180.0 if VillageBuilder.hash01(i, 1, 9) < 0.5 else 0.0), 0.9 + 0.2 * VillageBuilder.hash01(i, 4, 4))
+
+
 func _churchyard(b: VillageBuilder) -> void:
 	# Iron fence round the yard, a gate in front of the great doors, a path of cobbles.
 	var x0: float = -13.0
@@ -530,34 +626,30 @@ func _churchyard(b: VillageBuilder) -> void:
 		b.mod("gy/iron-fence-border", Vector3(x0, 0.0, z), 90.0)
 		b.mod("gy/iron-fence-border", Vector3(x1, 0.0, z), 270.0)
 		z += 1.0
-	b.slab(Vector2(2.6, 12.0), 0.05, Vector3(0.0, 0.02, 6.0), "mat_ground_cobble")
-	# Gravestones in rows, leaving the path and the church free.
-	var stones: Array[String] = ["gravestone-bevel", "gravestone-broken", "gravestone-cross", "gravestone-cross-large",
-			"gravestone-decorative", "gravestone-roof", "gravestone-round", "gravestone-wide"]
-	for row: int in range(5):
-		for col: int in range(9):
-			var sx: float = -11.0 + 2.6 * col + 0.5 * VillageBuilder.hash01(row, col, 1)
-			var sz: float = 10.0 - 2.4 * row + 0.5 * VillageBuilder.hash01(row, col, 2)
-			if absf(sx) < 2.2:
-				continue
-			if VillageBuilder.hash01(row, col, 3) < 0.35:
-				continue
-			if sx > -9.0 and sx < 9.0 and sz < 0.0:
-				continue
-			var pick: int = int(VillageBuilder.hash01(row, col, 4) * stones.size())
-			var yaw: float = (VillageBuilder.hash01(row, col, 5) - 0.5) * 24.0 + 180.0
-			var stone: Node3D = b.mod("gy/" + stones[pick], Vector3(sx, 0.0, sz), yaw)
-			if BURIAL_PLACE.grow(STONE_REACH).has_point(Vector2(sx, sz)):
-				stone.free()               # after its number is given: the names of the other pieces and lamps stay
-	for row2: int in range(4):
-		for col2: int in range(3):
-			var tx: float = (-11.5 + 1.8 * col2) if row2 % 2 == 0 else (10.0 - 1.8 * col2)
-			var tz: float = -3.0 - 4.0 * row2
-			var pick2: int = int(VillageBuilder.hash01(row2, col2, 8) * stones.size())
-			b.mod("gy/" + stones[pick2], Vector3(tx, 0.0, tz), 180.0 + (VillageBuilder.hash01(row2, col2, 6) - 0.5) * 20.0)
-	b.mod("gy/cross-column", Vector3(-7.0, 0.0, 6.0), 0.0, 1.8)
+	# The ground is churned mud with sunken cobbles in it (MOOD-6), no clean slab to the great doors. Poor wooden crosses and a few
+	# old stones in broken rows; the free plots wait for later graves (LOOK-5).
+	var yard: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GRAVES))
+	for entry: Variant in JsonUtil.get_array(yard, "graves"):
+		var grave: Dictionary = entry
+		var piece: String = JsonUtil.get_string(grave, "piece")
+		var at: Vector3 = Vector3(JsonUtil.get_float(grave, "x"), 0.0, JsonUtil.get_float(grave, "z"))
+		var yaw: float = JsonUtil.get_float(grave, "yaw")
+		var scl: float = JsonUtil.get_float(grave, "scale", 1.0)
+		if piece.begins_with("grave_cross"):
+			b.model("res://assets/forged/props/%s.glb" % piece, at, yaw, GRAVE_CROSS_SOLID, scl)
+		else:
+			b.mod("gy/" + piece, at + Vector3(0.0, -0.06, 0.0), yaw, scl).rotation_degrees.z = yaw * 0.35      # sunk and leaning
+	_mounds(b, JsonUtil.get_array(yard, "graves"))
+	var count: int = 0
+	for entry: Variant in JsonUtil.get_array(yard, "plots"):
+		var plot: Array = entry
+		count += 1
+		b.marker("grave_plot_%d" % count, Vector3(JsonUtil.to_float(plot[0]), 0.0, JsonUtil.to_float(plot[1])), JsonUtil.to_float(plot[2]))
+	b.mod("gy/cross-column", Vector3(-7.0, -0.1, 6.0), 8.0, 1.8)
+	b.number(FIRST_YARD_LANTERN)
 	_lantern_post(b, -2.6, 10.8, 0.0)
 	_lantern_post(b, 2.6, 10.8, 180.0)
+	b.scene("res://assets/forged/props/crypt_seal.glb", CRYPT_AT, 5.0)
 	# The terrain is cut out here for the crypt stair that comes later (holes.json): until then flush earth covers it. Last, so that the
 	# numbered names of the lamps stay.
 	# It wears a copy of the ground's material: that goes by the place in the world, so mud, rain and puddles run on over the
@@ -588,6 +680,9 @@ func _smith(b: VillageBuilder, y: VillageBuilder) -> void:
 		b.mod("mk/wall-uneven-brick-straight", Vector3(-3.0, 0.0, zz), 270.0)
 		if i == 1:
 			b.mod("mk/window-wide-flat1", Vector3(3.0, 0.0, zz), 90.0)
+			b.extra = true          # the kit's glass has one side; in the open smithy one stands behind it
+			b.window_pane("mk/window-wide-flat1", Vector3(3.0, 0.0, zz), 270.0, VillageBuilder.material("mat_glass"))
+			b.extra = false
 	b.box(Vector3(0.5, 3.06, 0.5), Vector3(3.0, 1.53, zb), "mat_church_stone", 0.0, false)
 	b.box(Vector3(0.5, 3.06, 0.5), Vector3(-3.0, 1.53, zb), "mat_church_stone", 0.0, false)
 	for sx: float in [-3.0, 3.0]:

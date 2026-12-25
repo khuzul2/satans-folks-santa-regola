@@ -505,7 +505,8 @@ def build_hide_frame(p: dict) -> tuple[Mesh, dict]:
         back.append(rear)
         flat.append(uvs + uvs[:1])
     m.rings(front, "hide", uvs=flat)
-    m.rings([list(reversed(r)) for r in back], "hide", uvs=[list(reversed(f)) for f in flat])
+    hind = (0, 2, 4)                                                                # the side towards the poles needs fewer folds
+    m.rings([list(reversed(back[k])) for k in hind], "hide", uvs=[list(reversed(flat[k])) for k in hind])
     m.rings([back[0], front[0]], "hide", uvs=[flat[0], flat[0]])
     for i in range(n // 2):                                                          # close along the spine: point i faces its mirror
         j, i2, j2 = (n - i) % n, i + 1, n - i - 1
@@ -675,42 +676,6 @@ def build_open_grave(p: dict) -> tuple[Mesh, dict]:
 
 # ------------------------------------------------------------------------------------------- church tower, forest, cave
 
-def build_tower_cap(p: dict) -> tuple[Mesh, dict]:
-    """Corbels, worn battlements and a low lead roof for a square bell tower, `size` metres wide. Origin: middle of the tower at the top of the belfry walls."""
-    m = Mesh()
-    rng = random.Random(p["seed"])
-    h = p["size"] / 2 + 0.16
-    corbels, stones = round(p["size"] * 1.17), round(p["size"] * 0.67)
-    merlons = p["merlons"]                                                                      # per side, between the corner blocks
-    gap = (2 * h - 0.9) / (merlons + 1)
-    for side in range(4):
-        rot = Matrix.Rotation(math.pi / 2 * side, 3, "Z")
-        yaw = math.pi / 2 * side
-        for i in range(corbels):                                                                # corbels under the ledge
-            q = rot @ Vector((-h + 0.3 + i * (2 * h - 0.6) / (corbels - 1), -h - 0.08, 0.0))
-            m.block((0.26, 0.34, 0.30), q, "stone", rng, 0.015, 0.05, yaw, cuts=1)
-        for i in range(stones):                                                                 # ledge and parapet in uneven stones
-            x = -h - 0.2 + (i + 0.5) * (2 * h + 0.4) / stones
-            m.block(((2 * h + 0.4) / stones + 0.02, 0.52, 0.26), rot @ Vector((x, -h - 0.02, 0.26 + rng.uniform(-0.02, 0.02))), "stone", rng, 0.022, 0.045, yaw, cuts=1)
-            m.block(((2 * h + 0.1) / stones + 0.02, 0.40, 0.62), rot @ Vector((x * 0.97, -h - 0.03 + rng.uniform(-0.02, 0.02), 0.70)), "stone", rng, 0.026, 0.04, yaw, cuts=1)
-        for i in range(merlons):
-            x = -h + 0.45 + gap * (i + 1) + rng.uniform(-0.06, 0.06)
-            if [side, i] in p["fallen"]:                                                        # the stump of a merlon that fell
-                m.block((0.62, 0.38, 0.24), rot @ Vector((x + 0.08, -h - 0.03, 1.09)), "stone", rng, 0.07, 0.05, yaw)
-                continue
-            tall = rng.uniform(0.66, 0.86)
-            m.block((rng.uniform(0.84, 1.00), 0.42, tall), rot @ Vector((x, -h - 0.03, 1.00 + tall / 2)), "stone", rng, 0.034, 0.05, yaw, taper=0.95)
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            tall = rng.uniform(1.30, 1.46)
-            m.block((0.86, 0.86, tall), (sx * (h - 0.06), sy * (h - 0.06), 0.46 + tall / 2), "stone", rng, 0.036, 0.06, 0.0, taper=0.95)
-    a = [m.vert((sx * h, sy * h, 0.62)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-    top = m.vert((0, 0, 1.30))
-    for i in range(4):
-        m.face([a[i], a[(i + 1) % 4], top], "stone")
-    return m, {}
-
-
 def build_quoins(p: dict) -> tuple[Mesh, dict]:
     """Corner stones of a tower, long and short in turn, some proud and some worn back. Origin: the corner at the ground; the walls run to -X and +Y
     (Godot -X and -Z)."""
@@ -726,32 +691,6 @@ def build_quoins(p: dict) -> tuple[Mesh, dict]:
         m.block((wide, deep, tall + 0.02), (proud - wide / 2, -proud + deep / 2, z + tall / 2), "stone", rng, 0.028, 0.045, rng.uniform(-0.02, 0.02), cuts=1)
         z += tall
         i += 1
-    return m, {}
-
-
-def build_buttress(p: dict) -> tuple[Mesh, dict]:
-    """Stepped buttress for a tower corner: stands with its back at the origin and leans out to -Y (Godot +Z)."""
-    m = Mesh()
-    rng = random.Random(p["seed"])
-    z = -0.2
-    for k, (deep, wide, h) in enumerate(((1.05, 1.0, p["height"] * 0.40), (0.78, 0.86, p["height"] * 0.34), (0.50, 0.74, p["height"] * 0.26))):
-        cuts = [0.0]                                                                            # uneven courses, now and then of two stones
-        while cuts[-1] < h - 0.45:
-            cuts.append(min(cuts[-1] + rng.uniform(0.34, 0.66), h))
-        cuts[-1] = h
-        for low, high in zip(cuts, cuts[1:]):
-            y, zz, tall = 0.15 - deep / 2, z + (low + high) / 2, high - low + 0.03
-            split = rng.uniform(0.36, 0.64) * wide if rng.random() < 0.45 else 0.0
-            for x0, x1 in (((-wide / 2, split - wide / 2), (split - wide / 2, wide / 2)) if split else ((-wide / 2, wide / 2),)):
-                grow = rng.uniform(-0.03, 0.03)
-                m.block((x1 - x0 + 0.02 + grow, deep + 0.3 + grow, tall), ((x0 + x1) / 2, y, zz), "stone", rng, 0.024, 0.03, 0.0, cuts=1)
-        z += h
-        i0 = len(m.v)                                                                           # sloping weathering stone on every step
-        for x in (-wide / 2 - 0.04, wide / 2 + 0.04):
-            for y, zz in ((-deep - 0.06, -0.06), (-deep - 0.06, 0.04), (0.12, 0.44), (0.12, -0.06)):
-                m.vert((x, y, z + zz))
-        for ids in ((0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)):
-            m.face([i0 + i for i in ids], "stone")
     return m, {}
 
 
@@ -887,9 +826,9 @@ TILE["Needles_Tall"] = 1.0
 SLOTS["pit"] = "#050404"
 TILE["pit"] = 1.0
 BUILDERS = {"thatch": build_thatch, "thatch_collar": build_thatch_collar, "market_cross": build_market_cross, "hide_frame": build_hide_frame, "grave_cross": build_grave_cross,
-            "open_grave": build_open_grave, "grave_mound": build_grave_mound, "crypt_seal": build_crypt_seal, "tower_cap": build_tower_cap, "buttress": build_buttress, "quoins": build_quoins, "tall_pine": build_tall_pine}
+            "open_grave": build_open_grave, "grave_mound": build_grave_mound, "crypt_seal": build_crypt_seal, "quoins": build_quoins, "tall_pine": build_tall_pine}
 ORIGINS = {"thatch": "wall top + 0.596, middle of the house",
-           "thatch_collar": "middle of the chimney, on the slope", "tower_cap": "top of the belfry walls, middle of the tower"}
+           "thatch_collar": "middle of the chimney, on the slope"}
 
 
 def build(rec: dict) -> dict:

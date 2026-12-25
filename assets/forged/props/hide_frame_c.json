@@ -1,0 +1,47 @@
+{
+  "ad_row": "mood plan",
+  "bounds": {
+    "max": [
+      1.112,
+      2.7852,
+      0.3025
+    ],
+    "min": [
+      -1.1087,
+      -0.2098,
+      -0.9882
+    ],
+    "size": [
+      2.2207,
+      2.995,
+      1.2907
+    ]
+  },
+  "budget_triangles": 2200,
+  "builder": "hide_frame",
+  "bytes": 76328,
+  "file": "assets/forged/props/hide_frame_c.glb",
+  "id": "hide_frame_c",
+  "kind": "made",
+  "length_m": 2.995,
+  "markers": {},
+  "materials": [
+    "mood_hide",
+    "mood_timber"
+  ],
+  "origin": "ground, middle of the footprint",
+  "params": {
+    "height": 2.6,
+    "loose": [
+      [
+        "hind",
+        -1
+      ]
+    ],
+    "sag": 0.02,
+    "seed": 23,
+    "width": 2.1
+  },
+  "triangles": 1760,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

@@ -1,0 +1,26 @@
+[gd_resource type="ShaderMaterial" load_steps=7 format=3]
+
+[ext_resource type="Shader" path="res://shaders/raw_hide.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.png" id="2_hatch"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hide/albedo.png" id="3_albedo"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hide/roughness.png" id="4_roughness"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hide/normal.png" id="5_normal"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hide/ao.png" id="6_ao"]
+
+[resource]
+resource_name = "mat_hide"
+shader = ExtResource("1_shader")
+shader_parameter/tex_hatch = ExtResource("2_hatch")
+shader_parameter/albedo_tex = ExtResource("3_albedo")
+shader_parameter/roughness_tex = ExtResource("4_roughness")
+shader_parameter/normal_tex = ExtResource("5_normal")
+shader_parameter/ao_tex = ExtResource("6_ao")
+shader_parameter/tint = Color(1.0000, 0.9000, 1.0000, 1)
+shader_parameter/value_gain = 0.68
+shader_parameter/specular = 0.20
+shader_parameter/roughness_min = 0.24
+shader_parameter/normal_scale = 1.20
+shader_parameter/macro_variation = 0.10
+shader_parameter/porosity = 0.3
+shader_parameter/lamp_neutral = 0.85
+shader_parameter/lamp_share = 0.42

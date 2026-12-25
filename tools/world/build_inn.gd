@@ -850,6 +850,13 @@ func _iron_lantern(lamp_c: Vector3, hang_to: float) -> void:
 		link += 1
 
 
+## The iron lantern alone, for the places VillageBuilder authors: glass centred on the origin, chain up to `hang_to`.
+func iron_lantern_parts(hang_to: float) -> Dictionary[StringName, ArrayMesh]:
+	_special.clear()
+	_iron_lantern(Vector3.ZERO, hang_to)
+	return {&"LanternIron": _commit_special(&"LanternIron"), &"LanternGlass": _commit_special(&"LanternGlass")}
+
+
 ## The four panes, each with its own 0..1 UV, so that the flame's glow sits in the middle low down on every side.
 func _lantern_glass(center: Vector3) -> void:
 	var st: SurfaceTool = _special_for(&"LanternGlass", _lantern_material())
