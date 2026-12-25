@@ -10,3 +10,4 @@ sway_m = 0.55
 combo_add = 0.3
 eagerness = 0.25
 punish_chance = 0.9
+punish_extra_m = 1.8
