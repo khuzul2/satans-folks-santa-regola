@@ -63,6 +63,21 @@ def film(tree: Path, side: str, name: str, a: argparse.Namespace, frames: Path, 
     return True
 
 
+OLD_CLOCK = "Time.get_ticks_msec() * 0.001 * tuning.hearth_flicker_hz"
+STEPPED_CLOCK = "float(Engine.get_process_frames()) / {fps}.0 * tuning.hearth_flicker_hz"
+
+
+def step_old_clock(tree: Path, fps: int) -> tuple[Path, bytes] | None:
+    """A tree from before MOOD-17 flickers its hearth by the wall clock, which runs on while a frame is drawn and saved:
+    for the run it counts frames instead. Returns what to write back."""
+    script = tree / "src" / "render" / "inn_dressing.gd"
+    original = script.read_bytes()
+    if OLD_CLOCK.encode() not in original:
+        return None
+    script.write_bytes(original.replace(OLD_CLOCK.encode(), STEPPED_CLOCK.format(fps=fps).encode()))
+    return script, original
+
+
 def side_by_side(before: Path, after: Path, size: str, mp4: Path) -> None:
     width, height = (int(v) for v in size.split("x"))
     half = f"scale={width // 4 * 2}:{height // 4 * 2}:flags=lanczos"
