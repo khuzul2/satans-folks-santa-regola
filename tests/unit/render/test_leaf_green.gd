@@ -106,9 +106,10 @@ func test_materials_are_as_authored_by_night() -> void:
 	var authored: Dictionary = {}
 	for path: String in t.day_colors:
 		authored[path] = LeafGreen.authored(load(path) as Material)
+	LeafGreen.weight(12.0, 0.0, t)
 	LeafGreen.apply(1.0, t)
 	for path: String in t.day_colors:
-		var day: Color = t.day_colors[path]
+		var day: Color = t.glow_albedo[path] if t.glow_albedo.has(path) else t.day_colors[path]
 		assert_eq(_shown(path), day, path + " takes the day colour")
 	LeafGreen.apply(0.0, t)
 	for path: String in t.day_colors:
@@ -168,6 +169,39 @@ func test_a_tree_rebuild_keeps_the_dead_cards_grey() -> void:
 	assert_eq(dead.albedo_color, live.albedo_color)
 	assert_eq(dead.transparency, live.transparency)
 	assert_eq(dead.texture_filter, live.texture_filter)
+
+
+## VIS-31: the shade of the near spruces gives out a little green by day, and the albedo beneath is lowered to match.
+func test_the_shade_of_the_near_spruces_is_green_by_day_and_dark_by_night() -> void:
+	const SUNLIT: float = 0.39      # green light on a crown at noon, linear: sun and ambient; the shade has the ambient alone
+	const SHADED: float = 0.13
+	var t: LeafGreenTuning = _t()
+	assert_eq(t.shade_glow.keys(), t.glow_albedo.keys())
+	for path: String in t.shade_glow:
+		var mat: BaseMaterial3D = load(path) as BaseMaterial3D
+		assert_true(mat.emission_enabled, path)
+		assert_eq(mat.emission_operator, BaseMaterial3D.EMISSION_OP_MULTIPLY, path + ": added, the texture would glow by night")
+		assert_eq(mat.emission_texture, mat.albedo_texture, path)
+		var glow: Color = t.shade_glow[path]
+		var under: Color = t.glow_albedo[path]
+		var day: Color = t.day_colors[path]
+		assert_true(glow.r == 0.0 and glow.b == 0.0, path + " gives out green alone")
+		var was: float = day.srgb_to_linear().g
+		var now_g: float = under.srgb_to_linear().g
+		var e: float = glow.srgb_to_linear().g
+		assert_almost((now_g * SUNLIT + e) / (was * SUNLIT), 1.0, 0.05, path + ": a sunlit crown as before")
+		assert_true((now_g * SHADED + e) / (was * SHADED) > 1.4, path + ": the shade gains")
+		LeafGreen.apply(LeafGreen.weight(12.0, 0.0, t), t)
+		assert_eq(mat.emission, glow, path + " by day")
+		assert_eq(mat.albedo_color, under, path + " by day")
+		LeafGreen.apply(LeafGreen.weight(18.0, 0.0, t), t)
+		assert_eq(mat.emission, Color.BLACK, path + " in the evening")
+		assert_eq(mat.albedo_color, day, path + " in the evening takes the plain day colour")
+		for h: float in [19.25, 23.0, 3.0, 5.5]:
+			LeafGreen.apply(LeafGreen.weight(h, 0.0, t), t)
+			assert_eq(mat.emission, Color.BLACK, "%s gives nothing at %.1f" % [path, h])
+	LeafGreen.apply(LeafGreen.weight(12.0, 0.0, t), t)
+	LeafGreen.apply(0.0, t)
 
 
 func _shown(path: String) -> Color:

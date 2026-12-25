@@ -313,6 +313,30 @@ func test_fresh_blood_on_cloth_by_day_stays_in_the_red_window() -> void:
 	assert_true(skin.contains("albedo *= mix(1.0, wet_albedo, wet * (1.0 - red_here));"), "rain does not darken it out")
 
 
+## The raw stump's glint was many times the red under it (rough 0.24, specular 0.16). Now its sheen is that of soaked cloth:
+## looked at straight along the lamp, the white of the glint stays under the red of the blood itself.
+func test_a_stump_cap_does_not_glint_pale() -> void:
+	for path: String in ["res://shaders/master_skin.gdshader", "res://shaders/exact_skin.gdshader"]:
+		var code: String = FileAccess.get_file_as_string(path)
+		assert_true(code.contains("rough = max(rough, blood_soak_roughness_wet);"), path)
+		assert_true(code.contains("spec = min(spec, blood_soak_specular_wet);"), path)
+	var rough: float = _inc_float("blood_soak_roughness_wet")
+	var spec: float = _inc_float("blood_soak_specular_wet")
+	# woodcut_light head-on (n = l = v): D = 1 / (PI a^2), G = 1, F = 0.08 spec, over 4; the red is albedo / PI
+	var a: float = rough * rough
+	var glint: float = 0.08 * spec / (4.0 * PI * a * a)
+	var red: float = _inc_color("blood_wet_color").srgb_to_linear().r * 0.72 * 0.45 / PI
+	assert_true(glint < red, "glint %.4f, red %.4f" % [glint, red])
+
+
+## A uniform float's default in the blood include.
+func _inc_float(uniform_name: String) -> float:
+	var code: String = FileAccess.get_file_as_string("res://shaders/inc/blood.gdshaderinc")
+	var found: RegExMatch = RegEx.create_from_string("uniform float %s\\b[^=;]*=\\s*([0-9.]+)" % uniform_name).search(code)
+	assert_true(found != null, uniform_name)
+	return found.get_string(1).to_float() if found != null else 0.0
+
+
 ## A linear albedo under `light` as a display colour.
 func _lit(albedo: Color, light: float) -> Color:
 	return Color(albedo.r * light, albedo.g * light, albedo.b * light).linear_to_srgb()
@@ -364,6 +388,113 @@ func test_a_wound_stays_on_its_cloth_through_a_walk() -> void:
 	_fx._follow(skel.get_instance_id())
 	assert_false(_fx._followed.has(skel.get_instance_id()), "nothing left to move once washed")
 	body.free()
+
+
+## P3-59: the search drops far bones and patches unlooked at. It must find what a walk over every triangle finds.
+func test_the_skin_search_finds_what_a_search_of_every_triangle_finds() -> void:
+	var body: Node3D = _walker()
+	var mi: MeshInstance3D = body.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var skel: Skeleton3D = mi.get_node(mi.skeleton) as Skeleton3D
+	var player: AnimationPlayer = body.get_child(body.get_child_count() - 1) as AnimationPlayer
+	var map: SegmentMap = SegmentMap.for_mesh(mi.mesh, mi.skin)
+	var grouped: int = 0
+	for members: PackedInt32Array in map.group_patches:
+		grouped += members.size()
+	assert_eq(grouped, map.patch_bind.size(), "every patch is in one bone's group")
+	var aims: Array[Vector3] = [Vector3(0.0, 1.3, 0.25), Vector3(0.1, 0.75, 0.2), Vector3(0.45, 1.35, 0.1), Vector3(-0.1, 0.2, 0.15),
+			Vector3(0.0, 1.7, 0.2), Vector3(0.0, 1.1, -0.3), Vector3(0.9, 1.5, 0.9)]
+	var found: int = 0
+	for part: float in [0.0, 0.3, 0.7]:
+		player.seek(player.current_animation_length * part, true)
+		skel.force_update_all_bone_transforms()
+		var posed: Array[Transform3D] = _fx._posed(mi.skin, skel)
+		var now: PackedVector3Array = _skinned(mi, skel)
+		for aim: Vector3 in aims:
+			var along: Vector3 = Vector3(0.2, -0.1, -signf(aim.z)).normalized()
+			var every: Variant = _every_triangle(map.indices, now, aim, along)
+			var met: BloodFx.SkinHit = _fx._onto_skin(map, posed, aim, along)
+			assert_eq(met != null, every != null, "%s at %.1f: skin in reach" % [aim, part])
+			if met != null and every != null:
+				var point: Vector3 = every
+				assert_true(met.point.distance_to(point) < 0.001, "%s at %.1f: %s, not %s" % [aim, part, met.point, point])
+				found += 1
+	assert_true(found >= 12, "the aims are near the body (%d)" % found)
+	body.free()
+
+
+## Prints what binding a first wound costs on this machine (five bodies in one frame, P3-59). No limit is asserted: a
+## time says more about the machine than about the code.
+func test_five_first_wounds_bind_in_one_update() -> void:
+	var bodies: Array[Node3D] = []
+	for i: int in range(5):
+		var body: Node3D = _walker()
+		body.position.x = float(i) * 3.0
+		bodies.append(body)
+	var skels: Array[Skeleton3D] = []
+	for body: Node3D in bodies:
+		var mi: MeshInstance3D = body.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+		var skel: Skeleton3D = mi.get_node(mi.skeleton) as Skeleton3D
+		skel.force_update_all_bone_transforms()
+		SegmentMap.for_mesh(mi.mesh, mi.skin)             # read at spawn in the game
+		BloodFx.stain_at(body, mi.global_transform * Vector3(0.0, 1.3, 0.2), 0.6, Vector3(0.0, 0.0, -1.0))
+		skels.append(skel)
+	var start: int = Time.get_ticks_usec()
+	for skel: Skeleton3D in skels:
+		_fx._follow(skel.get_instance_id())
+	var spent: int = Time.get_ticks_usec() - start
+	print("[BLOOD] five first wounds bound in %.2f ms (%.2f ms each)" % [spent / 1000.0, spent / 5000.0])
+	for body: Node3D in bodies:
+		var mi: MeshInstance3D = body.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+		var entry: Dictionary = _fx._stained[mi.get_instance_id()]
+		var splats: Array = entry["splats"]
+		var wound: Dictionary = splats[0]
+		assert_true(wound.has("bones"), "bound in the first update")
+		BloodFx.wash(body, 5.0)
+		body.free()
+
+
+## A villager in mid-walk; its AnimationPlayer is its last child.
+func _walker() -> Node3D:
+	var body: Node3D = (load("res://assets/forged/characters/en_villager/en_villager.glb") as PackedScene).instantiate() as Node3D
+	_root.add_child(body)
+	var mi: MeshInstance3D = body.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	mi.material_override = load("res://assets/forged/materials/characters/mat_en_villager_skin.tres") as Material
+	var player: AnimationPlayer = AnimationPlayer.new()
+	body.add_child(player)
+	player.root_node = player.get_path_to(body)
+	player.add_animation_library(&"", load(ActorAnimator.LIBRARY_PATH) as AnimationLibrary)
+	player.play(&"Walk")
+	player.seek(0.4, true)
+	return body
+
+
+## BloodFx's rule over every triangle of the posed body: back along the blow to the skin, unless that goes ONTO_DETOUR_M
+## further than the closest skin. The point, or null when none is within ONTO_SKIN_M.
+func _every_triangle(indices: PackedInt32Array, now: PackedVector3Array, at: Vector3, along: Vector3) -> Variant:
+	var way: Vector3 = -along.normalized()
+	var closest: Variant = null
+	var struck: Variant = null
+	var closest_d: float = BloodFx.ONTO_SKIN_M
+	var struck_d: float = BloodFx.ONTO_SKIN_M
+	for t: int in range(0, indices.size() - 2, 3):
+		var a: Vector3 = now[indices[t]]
+		var b: Vector3 = now[indices[t + 1]]
+		var c: Vector3 = now[indices[t + 2]]
+		var q: Vector3 = _fx._closest_on_triangle(at, a, b, c)
+		if at.distance_to(q) < closest_d:
+			closest_d = at.distance_to(q)
+			closest = q
+		var met: Variant = Geometry3D.ray_intersects_triangle(at, way, a, b, c)
+		if met == null:
+			met = Geometry3D.ray_intersects_triangle(at, way, a, c, b)
+		if met != null:
+			var point: Vector3 = met
+			if at.distance_to(point) < struck_d:
+				struck_d = at.distance_to(point)
+				struck = point
+	if struck != null and struck_d <= closest_d + BloodFx.ONTO_DETOUR_M:
+		return struck
+	return closest
 
 
 ## The same through the real signal and frames, and a second hit while the body leans from the first (the lean is a
