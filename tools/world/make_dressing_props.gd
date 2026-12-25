@@ -768,16 +768,20 @@ func _drying_rack() -> void:
 
 # ------------------------------------------------------------------------------------------------ signs
 func _sign_inn() -> void:
-	# bracket out of the wall (+Z is out), board hanging on two chains, a tankard in iron on the board
+	# bracket out of the wall (+Z is out), a dark weathered board on two chains with iron bands, a tankard in iron on both faces
 	box("mat_iron", Vector3(0.0, 0.0, 0.5), Vector3(0.05, 0.05, 1.0))
 	box("mat_iron", Vector3(0.0, -0.3, 0.3), Vector3(0.04, 0.04, 0.7), Vector3(-25.0, 0.0, 0.0))
 	box("mat_iron", Vector3(0.0, 0.0, 0.0), Vector3(0.12, 0.3, 0.05))
 	for z: float in [0.3, 0.85]:
 		box("mat_iron", Vector3(0.0, -0.18, z), Vector3(0.015, 0.36, 0.015))
-	box("mat_planks", Vector3(0.0, -0.62, 0.575), Vector3(0.06, 0.55, 0.8))
-	cyl("mat_iron", Vector3(0.05, -0.74, 0.575), 0.1, 0.1, 0.22, Vector3(0.0, 0.0, 90.0), 8, true)
-	cyl("mat_iron", Vector3(0.07, -0.74, 0.575), 0.1, 0.1, 0.22, Vector3(0.0, 0.0, -90.0), 8, true)
-	box("mat_iron", Vector3(0.07, -0.74, 0.7), Vector3(0.025, 0.14, 0.04))
+	box("mat_inn_wood_aged", Vector3(0.0, -0.62, 0.575), Vector3(0.06, 0.55, 0.8))   # P3-84: not a pale box at night
+	for y: float in [-0.385, -0.855]:
+		box("mat_iron", Vector3(0.0, y, 0.575), Vector3(0.075, 0.045, 0.82))
+	for x: float in [-1.0, 1.0]:
+		box("mat_iron", Vector3(x * 0.04, -0.64, 0.545), Vector3(0.025, 0.26, 0.2))     # a tankard: body, handle
+		box("mat_iron", Vector3(x * 0.04, -0.64, 0.72), Vector3(0.025, 0.14, 0.035))
+		for y: float in [-0.585, -0.695]:
+			box("mat_iron", Vector3(x * 0.04, y, 0.68), Vector3(0.025, 0.03, 0.08))
 
 
 func _sign_smith() -> void:
