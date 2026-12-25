@@ -40,7 +40,20 @@ func test_data_file_is_what_the_recipe_produces() -> void:
 	assert_eq(count, JsonUtil.get_int(_data, "count"), "instance count of the committed data")
 	var fresh: String = JSON.stringify(_scatter.to_dictionary())
 	var stored: String = FileAccess.get_file_as_string(VegetationScatter.OUT_PATH)
-	assert_true(fresh == stored, "re-running the scatter with the same seed reproduces content_src/world/out/vegetation.json")
+	assert_true(fresh == stored, "re-running the scatter with the same seed reproduces content_src/world/out/vegetation.json; %s" % _first_difference(fresh, stored))
+
+
+## Where two recipe files part, for the log of a machine nobody can look at.
+func _first_difference(fresh: String, stored: String) -> String:
+	var new_parts: PackedStringArray = fresh.split(",")
+	var old_parts: PackedStringArray = stored.split(",")
+	if new_parts.size() != old_parts.size():
+		return "%d values, stored %d" % [new_parts.size(), old_parts.size()]
+	var found: PackedStringArray = PackedStringArray()
+	for i: int in range(new_parts.size()):
+		if new_parts[i] != old_parts[i]:
+			found.append("%d: %s, stored %s" % [i, new_parts[i], old_parts[i]])
+	return "%d values differ: %s" % [found.size(), " | ".join(found.slice(0, 40))]
 
 
 func test_what_is_set_down_lies_lower() -> void:
