@@ -8,5 +8,5 @@ runs:
         mkdir -p "$RUNNER_TEMP/godot" && cd "$RUNNER_TEMP/godot"
         curl -sSfL --retry 4 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_win64.exe.zip
         echo "$GODOT_SHA512  godot.zip" | sha512sum -c -
-        unzip -q godot.zip && rm godot.zip
+        python -m zipfile -e godot.zip . && rm godot.zip
         echo "GODOT_BIN=$(cygpath -w "$PWD/Godot_v4.7-stable_win64_console.exe")" >> "$GITHUB_ENV"
