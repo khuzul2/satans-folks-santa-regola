@@ -207,12 +207,14 @@ func test_the_new_rows_sit_under_volume_in_the_focus_chain() -> void:
 		assert_eq(menu.volume_slider.get_node(menu.volume_slider.focus_neighbor_bottom), menu.music_slider)
 		assert_eq(menu.music_slider.get_node(menu.music_slider.focus_neighbor_bottom), menu.sfx_slider)
 		var under: Control = menu.sfx_slider.get_node(menu.sfx_slider.focus_neighbor_bottom) as Control
-		if exact:                                       # the Reduced gore row comes between the sliders and the picture
+		if exact:                                       # the Reduced gore row comes between the sliders and the test switch
 			var gore: Button = under as Button
-			assert_true(gore != null and gore != menu.picture_button and gore.toggle_mode, "the reduced gore row")
+			assert_true(gore != null and gore.toggle_mode and gore.text.begins_with(tr("UI_REDUCED_GORE")), "the reduced gore row")
 			assert_eq(gore.get_node(gore.focus_neighbor_top), menu.sfx_slider)
 			under = gore.get_node(gore.focus_neighbor_bottom) as Control
-		assert_eq(under, menu.picture_button, "exact %s" % exact)
+		var doors: Button = under as Button
+		assert_true(doors != null and doors.text.begins_with(tr("UI_TEST_DOORS")), "the test switch for doors comes next; exact %s" % exact)
+		assert_eq(doors.get_node(doors.focus_neighbor_bottom), menu.picture_button)
 		assert_eq((menu.music_slider.get_parent().get_child(0) as Label).text, "Music volume")
 		assert_eq((menu.sfx_slider.get_parent().get_child(0) as Label).text, "Effects volume")
 		menu.free()

@@ -64,7 +64,12 @@ func _exit_tree() -> void:
 
 
 func is_showing() -> bool:
-	return label.modulate.a > 0.01 and not label.text.is_empty()
+	return plate.visible and label.modulate.a > 0.01 and not label.text.is_empty()
+
+
+## The action ring takes the prompt's place while the key is held.
+func hold_back(on: bool) -> void:
+	plate.visible = not on
 
 
 func _on_focus_changed(prompt_key: StringName) -> void:

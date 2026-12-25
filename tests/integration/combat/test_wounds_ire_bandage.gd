@@ -111,13 +111,13 @@ func test_bandage_hold_cures_one_point_and_costs_one_bandage() -> void:
 	await _setup()
 	Game.state.player.bandage_charge = 3
 	_p.wounds._set_points(3)
-	var prompt: BandagePrompt = _hud.get_node("BandagePrompt") as BandagePrompt
+	var ring: ActionRing = _hud.get_node("ActionRing") as ActionRing
 	_hold(InputActions.BANDAGE, 2)
 	assert_eq(_p.state_id, PlayerFsm.Id.BANDAGE, "H starts a bandage on a Minor wound")
 	_hold(InputActions.BANDAGE, 60 * 2)
 	await _frames(3)
-	assert_true(prompt.is_showing(), "the hold bar shows")
-	assert_almost(prompt.ratio, 0.5, 0.1, "half way after 2 of 4 s: %.2f" % prompt.ratio)
+	assert_true(ring.is_showing(), "the ring shows")
+	assert_almost(ring.ratio, 0.5, 0.1, "half way after 2 of 4 s: %.2f" % ring.ratio)
 	assert_eq(_points(), 3, "not yet")
 	_hold(InputActions.BANDAGE, 60 * 2 + 10)
 	assert_eq(_points(), 2, "one wound point is cured")
@@ -125,7 +125,7 @@ func test_bandage_hold_cures_one_point_and_costs_one_bandage() -> void:
 	assert_eq(_p.state_id, PlayerFsm.Id.FREE)
 	assert_almost(Game.state.player.bleed_out_left_s, 0.0, 0.0001, "bleeding stopped")
 	await _frames(40)
-	assert_false(prompt.is_showing(), "the bar is gone")
+	assert_false(ring.is_showing(), "the ring is gone")
 
 
 func test_attacking_or_blocking_cancels_the_bandage_and_keeps_the_bandage() -> void:

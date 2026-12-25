@@ -252,11 +252,11 @@ func test_up_and_down_walk_every_row_in_order() -> void:
 			if at == menu.back_button:
 				break
 		var more: int = 1 if exact else 0
-		assert_eq(seen.size(), 13 + more, "5 sliders, the toggles, gamma and contrast, the preset, 4 film sliders, Back; exact %s" % exact)
-		assert_eq(seen.slice(7 + more, 12 + more), [menu.film_button, menu.strength_slider, menu.size_slider, menu.corners_slider,
+		assert_eq(seen.size(), 14 + more, "5 sliders, the toggles, gamma and contrast, the preset, 4 film sliders, Back; exact %s" % exact)
+		assert_eq(seen.slice(8 + more, 13 + more), [menu.film_button, menu.strength_slider, menu.size_slider, menu.corners_slider,
 				menu.edges_slider])
 		assert_eq(seen[5], menu.sfx_slider)
-		assert_eq(seen[6 + more], menu.picture_button)
+		assert_eq(seen[7 + more], menu.picture_button)
 		if exact:
 			var gore: Button = seen[6] as Button
 			assert_true(gore != null and gore.toggle_mode and gore.text.begins_with(menu.tr(&"UI_REDUCED_GORE")), "the reduced gore row")

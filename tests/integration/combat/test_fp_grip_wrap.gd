@@ -233,7 +233,7 @@ func test_the_grip_holds_through_a_swing() -> void:
 		await _setup(slot)
 		var worst: Array[String] = []
 		for f: int in range(110):
-			_p.feed(PlayerCommand.make(Vector2.ZERO, atk, atk if f < 2 or f > 40 else none))
+			_p.feed(PlayerCommand.make(Vector2.ZERO, atk if f < 70 else none, atk if f < 2 else none))
 			await _tree.physics_frame
 			if f % 6 == 0:
 				for pr: String in _problems(0.006):

@@ -136,6 +136,7 @@ func _ready() -> void:
 	add_child(sfx_preview)
 	if ExactCuts.enabled:
 		_toggle(&"UI_REDUCED_GORE", Settings.reduced_gore, _on_reduced_gore)
+	_toggle(&"UI_TEST_DOORS", Settings.test_doors_unlocked, _on_test_doors)
 	picture_button = _button(settings_list, &"UI_PICTURE", _show_picture)
 	_film_group()
 	back_button = _button(settings_page, &"UI_BACK", _show_main)
@@ -471,6 +472,10 @@ func _on_sensitivity(v: float) -> void:
 
 func _on_invert(v: bool) -> void:
 	Settings.invert_y = v
+
+
+func _on_test_doors(v: bool) -> void:
+	Settings.test_doors_unlocked = v
 
 
 func _on_fov(v: float) -> void:

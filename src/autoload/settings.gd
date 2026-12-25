@@ -2,6 +2,8 @@ extends Node
 ## Autoload Settings (architecture.md 5). Stub: a few keys in user://settings.cfg.
 ## Fuller video/audio/input pages arrive with the UI tasks.
 
+signal test_doors_changed
+
 const PATH: String = "user://settings.cfg"
 const TOOL_SCENES: Array[String] = ["res://tests/", "res://tools/", "res://captures/"]   # tests, captures, checks, throwaway scenes
 const FILM_STRONG: int = MoodTuning.STRONG_PRESET
@@ -46,6 +48,13 @@ var reduced_gore: bool = false:
 	set(value):
 		reduced_gore = value
 		DismemberGuard.reduced_gore = value
+
+## The human tester's switch: every locked Door behaves as if the key were carried. Not in SAVED: every start has it off.
+var test_doors_unlocked: bool = false:
+	set(v):
+		if v != test_doors_unlocked:
+			test_doors_unlocked = v
+			test_doors_changed.emit()
 
 ## True under the test runner, the capture and check tools and background bot runs: PATH is the player's own file and
 ## they never write it. A file of their own, given by path, is written as usual.
