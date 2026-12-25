@@ -62,7 +62,7 @@ func steps_for(from: Transform3D, to: Transform3D) -> int:
 
 
 ## Sweeps from frame `from` to frame `to` (weapon frames in world space). Returns the contacts, each collider once,
-## in the order the blade met them. `include_start`: also test the starting frame (first tick of a swing).
+## in the order the blade met them (within one sub-step: HitOrder). `include_start`: also test the starting frame (first tick of a swing).
 func cast(space: PhysicsDirectSpaceState3D, from: Transform3D, to: Transform3D, exclude: Array[RID], mask: int,
 		include_start: bool = false) -> Array[Contact]:
 	var out: Array[Contact] = []
@@ -83,14 +83,12 @@ func cast(space: PhysicsDirectSpaceState3D, from: Transform3D, to: Transform3D, 
 		var frame: Transform3D = Transform3D(Basis(q_from.slerp(q_to, t)), from.origin.lerp(to.origin, t))
 		var box_tf: Transform3D = frame * Transform3D(Basis.IDENTITY, centre)
 		params.transform = box_tf
-		var found: Array[Dictionary] = space.intersect_shape(params, 16)
+		var found: Array[Dictionary] = space.intersect_shape(params, HitOrder.QUERY_MAX)
 		if found.is_empty():
 			continue
-		var contacts: Array = space.collide_shape(params, 16)
-		for f: Dictionary in found:
-			var obj: Object = f["collider"]
-			if obj == null:
-				continue
+		var contacts: Array = space.collide_shape(params, HitOrder.QUERY_MAX)
+		var along: Vector3 = box_tf.basis.y * box.size.y * 0.5
+		for obj: Object in HitOrder.nearest_first(found, box_tf.origin - along, box_tf.origin + along):
 			var id: int = obj.get_instance_id()
 			if seen.has(id):
 				continue
@@ -100,10 +98,7 @@ func cast(space: PhysicsDirectSpaceState3D, from: Transform3D, to: Transform3D, 
 			c.zone = obj as HitZone
 			c.t = t
 			c.frame = frame
-			var pt: Vector3 = box_tf.origin
-			if contacts.size() >= 2:
-				pt = contacts[1]
-			c.point = pt
+			c.point = HitOrder.point_on(obj, contacts, box_tf.origin)
 			out.append(c)
 	return out
 

@@ -406,8 +406,11 @@ func _work(crush: Crush) -> void:
 func _move_crushes() -> void:
 	while not _crushes.is_empty():
 		var crush: Crush = _crushes[0]
-		var due: bool = WorkerThreadPool.is_task_completed(crush.task) \
-				or (not crush.shown and Engine.get_physics_frames() > crush.frame) or _crushes.size() > 1
+		var age: int = Engine.get_physics_frames() - crush.frame
+		var steady: int = ExactCuts.tuning().steady_ticks
+		var due: bool = WorkerThreadPool.is_task_completed(crush.task) or (not crush.shown and age > 0) or _crushes.size() > 1
+		if steady > 0:
+			due = age >= (steady if crush.shown else 1) or _crushes.size() > 1
 		if not due:
 			return
 		if crush.shown:
@@ -463,7 +466,7 @@ func _show_dent() -> void:
 	record("dent_work", crush.usec)
 	if crush.smash != null and _job == null:
 		var late_s: float = float(Time.get_ticks_msec() - crush.struck_ms) * 0.001
-		if late_s <= ExactCuts.tuning().dent_late_s:
+		if late_s <= ExactCuts.tuning().dent_late_s or ExactCuts.tuning().steady_ticks > 0:
 			_show_smash(crush.smash)
 		elif crush.smash.broke != null:
 			_add_break(crush.smash.broke)
@@ -848,7 +851,7 @@ func _physics_process(delta: float) -> void:
 	_job.ticks += 1
 	if finish():
 		return
-	if _job.ticks >= ExactCuts.tuning().wait_ticks_max:
+	if _job.ticks >= ExactCuts.tuning().wait_ticks_max and ExactCuts.tuning().steady_ticks <= 0:
 		# too late to be seen as the same blow: the limb comes off at its joint instead, and nothing waits
 		var job: Job = _job
 		_job = null
@@ -858,9 +861,13 @@ func _physics_process(delta: float) -> void:
 		_fall_back(job)
 
 
-## Applies the slice when it is ready; false while it is still being made (or there is none). Never waits.
+## Applies the slice when it is ready; false while it is still being made (or there is none). Never waits, unless the tuning
+## asks for steady ticks: then the slice is applied on its tick, neither sooner nor later.
 func finish() -> bool:
-	if _job == null or not WorkerThreadPool.is_task_completed(_job.task):
+	if _job == null:
+		return false
+	var steady: int = ExactCuts.tuning().steady_ticks
+	if _job.ticks < steady if steady > 0 else not WorkerThreadPool.is_task_completed(_job.task):
 		return false
 	flush()
 	return true
