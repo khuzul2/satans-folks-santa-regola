@@ -14,6 +14,8 @@ const PATH: String = "res://content/rules/actor_space.tres"
 @export var standoff_push_accel_mps2: float = 30.0
 @export_group("Step back from the camera")
 @export var player_melee_weapons: Array[StringName] = [&"wpn_knife", &"wpn_club", &"wpn_sword"]
+@export var limb_brake_s: float = 0.1             # beginning a blow, a body walks on no faster than would take its nearest limb to the clearance in this time...
+@export var limb_brake_mps2: float = 30.0         # ...and gives up the speed it has at this rate
 @export var step_back_past_reach_m: float = 0.25  # a swinging body steps back no further than the shortest of those reaches plus this
 @export_group("Fallen bodies")
 @export var fallen_margin_m: float = 0.12        # kept this far beyond the camera clearance, as the fall goes on after the look

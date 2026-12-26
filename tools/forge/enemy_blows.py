@@ -1014,7 +1014,7 @@ SETS: dict = {
         ("Villager_Sweep", "villager", villager_sweep, swing(0.54, 0.74, 1.38, [(0, Z, Z, Z), (0.46, [0, 0, -28], [0, -4, -56], [2, 0, 9]), (0.54, [0, 0, -31], [0, -4, -61], [2, 0, 10]), (0.80, Z, [8, 0, 0], Z), (0.95, Z, [9, 0, 0], Z), (1.38, Z, Z, Z)])),
         ("Villager_Chop", "villager", villager_chop, chop(0.68, 0.86, 1.55, [(0, Z, Z, Z), (0.58, [-3, 0, 0], [-12, 0, 0], [0, 0, 2]), (0.68, [-3, 0, 0], [-14, 0, 0], [0, 0, 2]), (0.90, [2, 0, 0], [0, 0, 0], [-5, 0, 0]), (1.55, Z, Z, Z)])),
         ("Villager_Reel_L", "villager", reel(1.0, 1.1), Loose(0.10, "r")), ("Villager_Reel_R", "villager", reel(-1.0, 1.1), Loose(0.10, "r")),
-        ("Villager_Punch", "villager", Calmed("Zombie_Scratch", (0.56, 0.71), keys=11))],
+        ("Villager_Punch", "villager", Calmed("Zombie_Scratch", (0.50, 0.66), keys=11))],
     "brigand": [
         ("Brigand_Slash", "brigand", brigand_slash, SLASH), ("Brigand_Smash", "brigand", brigand_overhead, SMASH),
         ("Brigand_Reel_L", "brigand", reel(1.0), Loose()), ("Brigand_Reel_R", "brigand", reel(-1.0), Loose()), ("Brigand_Parry", "brigand", parry(), guard_up()), ("Brigand_Parry_Hit", "brigand", jarred(), jolted()),
@@ -1049,16 +1049,16 @@ SETS: dict = {
     "struck": [("Struck_Reel_L", "struck", jolt(1.0, 1.1), Loose()), ("Struck_Reel_R", "struck", jolt(-1.0, 1.1), Loose()),
                ("Struck_Elite_Parry", "elite_struck", parry(0.6, 0.08), guard_up()), ("Struck_Elite_Parry_Hit", "elite_struck", jarred(0.6), jolted()),
         ("Struck_Rake", "struck", Calmed("Struck_Flail", (0.28, 0.58))), ("Struck_Elite_Chain", "elite_struck", Calmed("Struck_Chain", (0.63, 0.83))),
-        ("Struck_Elite_Slam", "elite_struck", Calmed("Struck_Slam", (0.90, 1.12), keys=8)), ("Struck_Elite_Bite", "elite_struck", Calmed("Struck_Bite", (0.39, 0.55)))],
+        ("Struck_Elite_Slam", "elite_struck", Calmed("Struck_Slam", (0.86, 1.10), keys=8)), ("Struck_Elite_Bite", "elite_struck", Calmed("Struck_Bite", (0.39, 0.55)))],
     "thrall": [("Thrall_Reel_L", "thrall", jolt(1.0, 0.7), Loose()), ("Thrall_Reel_R", "thrall", jolt(-1.0, 0.7), Loose()),
         ("Thrall_Grasp", "thrall", Calmed("Zombie_Scratch", (0.52, 0.72), keys=9))],
     "sister": [("Sister_Reel_L", "sister", jolt(1.0, 0.8), Loose()), ("Sister_Reel_R", "sister", jolt(-1.0, 0.8), Loose()),
-        ("Sister_Claw", "sister", Calmed("Zombie_Scratch", (0.51, 0.66), keys=9)), ("Sister_Rend", "sister", Calmed("Melee_Hook", (0.50, 0.66), slower=2.6, keys=10))],
+        ("Sister_Scratch", "sister", Calmed("Zombie_Scratch", (0.51, 0.66), keys=9)), ("Sister_Tear", "sister", Calmed("Melee_Hook", (0.50, 0.66), slower=2.6, keys=10))],
     "cross_bearer": [("Cross_Reel_L", "cross_bearer", jolt(1.0, 0.6)), ("Cross_Reel_R", "cross_bearer", jolt(-1.0, 0.6)),
         ("Cross_Swing", "cross_bearer", Calmed("Cross_Sweep", (0.33, 0.48))), ("Cross_Down", "cross_bearer", Calmed("Cross_Topple", (0.60, 0.75))),
         ("Cross_Thrust", "cross_bearer", Calmed("Cross_Attack", (0.64, 0.95)))],
     "demon": [("Demon_Reel_L", "demon", jolt(1.0, 0.4), Loose()), ("Demon_Reel_R", "demon", jolt(-1.0, 0.4), Loose()),
-        ("Demon_Rake", "demon", Calmed("Demon_Smash", (0.76, 1.01)))],
+        ("Demon_Rake", "demon", Calmed("Demon_Smash", (0.72, 0.98)))],
     "shared": [("Knocked_Down", "villager", Calmed("Hit_Knockback", keys=9))],          # goes into the shared library: every body falls by it
 }
 

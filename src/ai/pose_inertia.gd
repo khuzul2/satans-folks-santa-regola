@@ -83,6 +83,7 @@ var _pos_vel: Vector3
 var _pos_off: Vector3
 var _pos_off_v: Vector3
 var _settle_s: float = 0.3                              # how long the change takes...
+var _settle_next: float = 0.3                           # ...and the one asked for: the old one goes on its own way until the mix switches
 var _since_s: float = 0.0                               # ...and how long it has been on
 var _cut: bool = false                                  # the clip changed since the last update
 var _cut_next: bool = false                             # a change asked for since the last tick
@@ -193,7 +194,7 @@ func tick(delta: float) -> void:
 ## The clip changes now; the body is all the new clip's after `settle_s` seconds.
 func cut(settle_s: float) -> void:
 	if is_on():
-		_settle_s = maxf(settle_s, 0.02)
+		_settle_next = maxf(settle_s, 0.02)
 		_cut_next = true
 
 
@@ -312,6 +313,7 @@ func _inertialize(sk: Skeleton3D, delta: float) -> void:
 	if fresh:
 		_live = true
 		_since_s = 0.0
+		_settle_s = _settle_next
 	elif _live:
 		_since_s += delta
 	var s: float = minf(_since_s / _settle_s, 1.0)

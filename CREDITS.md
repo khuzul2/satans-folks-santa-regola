@@ -24,11 +24,31 @@ Everything in this game is CC0, public domain, or made for the game, with the ex
 
 "100STYLE" by Ian Mason, Sebastian Starke, Taku Komura (https://zenodo.org/records/8127870), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), changed (retargeted, trimmed, retimed, blended).
 
-### CMU Graphics Lab Motion Capture Database (recorded walks, runs and fighting stances)
+### CMU Graphics Lab Motion Capture Database (recorded walks, runs, fighting stances, a chop and a swing)
 
 The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 
 Source: http://mocap.cs.cmu.edu (BVH conversion: https://github.com/una-dinosauria/cmu-mocap). Used by the owner's exception to the CC0 / CC BY asset rule, for this database only.
+
+### Open Motion Project by ACCAD/The Ohio State University (recorded punches under the enemies' blows)
+
+- Title: "Open Motion Project", Male 2, martial arts
+- Author: ACCAD/The Ohio State University
+- Source: https://accad.osu.edu/research/motion-lab/mocap-system-and-data
+- Licence: Creative Commons Attribution 3.0 Unported (CC BY 3.0), https://creativecommons.org/licenses/by/3.0/
+- Changes: hips, chest, head and free arm of single punches were retimed, partly mirrored, scaled down and laid under keyed blows with weapons. The results are in `assets/forged/characters/clips/`. The original files are not part of this repository.
+
+"Open Motion Project" by ACCAD/The Ohio State University (https://accad.osu.edu/research/motion-lab/mocap-system-and-data), licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), changed (retimed, mirrored, scaled, blended).
+
+### Dataset for "Touché" (recorded sword parry under the enemies' parries)
+
+- Title: "Dataset for 'Touché: Data-Driven Interactive Sword Fighting in Virtual Reality'"
+- Authors: Javier Dehesa, Ninja Theory Ltd (University of Bath)
+- Source: https://doi.org/10.15125/BATH-00754
+- Licence: Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
+- Changes: hips, chest, head and free arm of one parry were retimed, scaled down and laid under keyed parries. The results are in `assets/forged/characters/clips/`. The original files are not part of this repository.
+
+"Dataset for 'Touché: Data-Driven Interactive Sword Fighting in Virtual Reality'" by Javier Dehesa, Ninja Theory Ltd (https://doi.org/10.15125/BATH-00754), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), changed (retimed, scaled, blended).
 
 ### Fonts (SIL Open Font License 1.1)
 

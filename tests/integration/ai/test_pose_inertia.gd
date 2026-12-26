@@ -49,6 +49,35 @@ func test_a_fade_cut_off_does_not_jump() -> void:
 	assert_true(worst < JUMP_DEG, "the arms turned at most %.1f degrees in a tick" % worst)
 
 
+## A change asked for in the middle of another one, with another length: the running one goes on its own way until the mix switches. (It took the new
+## length one tick early: the hips leapt 5 cm, and that false speed was carried into the blow.)
+func test_a_blow_that_begins_in_the_middle_of_a_change_is_smooth() -> void:
+	await make_world(63)
+	var a: CombatActor = await _fighter(&"en_elite_struck")
+	var sk: Skeleton3D = a.skeleton
+	var hips: int = sk.find_bone(&"pelvis")
+	a.animator.play(a.clip_of(&"walk"))
+	for i: int in range(14):
+		await _step(a)
+	a.animator.play(a.clip_of(&"run"))
+	for i: int in range(8):
+		await _step(a)
+	var at: Vector3 = sk.get_bone_pose_position(hips)
+	var v: Vector3 = Vector3.ZERO
+	var worst: float = 0.0
+	for i: int in range(20):
+		a.animator.tick(DT)
+		if i == 1:                                      # the brain strikes after the animator's tick, before the pose is written
+			a.animator.play(a.archetype.attacks[0].clip, 1.0, true)
+		await tree.process_frame
+		var now: Vector3 = sk.get_bone_pose_position(hips)
+		if i > 0:
+			worst = maxf(worst, ((now - at) / DT - v).length())
+		v = (now - at) / DT
+		at = now
+	assert_true(worst < 1.0, "the hips' speed changed by %.2f m/s in one tick" % worst)
+
+
 func test_the_offset_decays_to_the_clip_itself() -> void:
 	await make_world(62)
 	var a: CombatActor = await _fighter(&"en_brigand")

@@ -9,7 +9,7 @@
 [sub_resource type="Resource" id="Atk0"]
 script = ExtResource("atk")
 id = &"claw"
-clip = &"Sister_Claw"
+clip = &"Sister_Scratch"
 kind = 0
 windup_s = 0.6
 recover_floor_s = 0.5
@@ -27,7 +27,7 @@ hit_cue = &"hit_flesh_blunt"
 [sub_resource type="Resource" id="Atk1"]
 script = ExtResource("atk")
 id = &"rend"
-clip = &"Sister_Rend"
+clip = &"Sister_Tear"
 kind = 1
 windup_s = 0.55
 recover_floor_s = 0.7
