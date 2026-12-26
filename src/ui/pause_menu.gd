@@ -9,6 +9,7 @@ signal yard_requested
 signal valley_requested
 signal fights_requested
 signal new_valley_requested
+signal character_requested
 
 const LAYER_MENU: int = 120
 const SENS_MIN: float = 0.25
@@ -46,6 +47,7 @@ var settings_page: VBoxContainer
 var resume_button: Button
 var back_button: Button
 var yard_button: Button
+var character_button: Button
 var valley_button: Button
 var fights_button: Button
 var new_valley_button: Button
@@ -131,6 +133,7 @@ func _ready() -> void:
 	main_page.add_theme_constant_override(&"separation", 12)
 	box.add_child(main_page)
 	resume_button = _button(main_page, &"UI_RESUME", close)
+	character_button = _button(main_page, &"UI_CHARACTER", _request.bind(character_requested))
 	fights_button = _button(main_page, &"UI_CHOOSE_FIGHT", _request.bind(fights_requested))
 	yard_button = _button(main_page, &"UI_YARD", _request.bind(yard_requested))
 	valley_button = _button(main_page, &"UI_YARD_BACK", _request.bind(valley_requested))
@@ -184,6 +187,7 @@ func is_open() -> bool:
 ## The valley shows "The combat yard"; the yard shows "Choose a fight" and "Back to the valley".
 func set_in_yard(in_yard: bool) -> void:
 	yard_button.visible = not in_yard
+	character_button.visible = not in_yard
 	fights_button.visible = in_yard
 	valley_button.visible = in_yard
 	new_valley_button.visible = _new_valley_offered and not in_yard

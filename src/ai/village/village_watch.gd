@@ -381,6 +381,7 @@ func lay_out_bodies() -> void:
 			continue
 		body.add_to_group(CombatActor.KEPT_CORPSE_GROUP)
 		body.lie_dead()
+		get_tree().call_group(WeaponSpots.GROUP, &"offer_dead", body)
 
 
 ## A body for somebody who is not of the director's roster (a mourner).
