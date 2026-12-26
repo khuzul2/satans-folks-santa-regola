@@ -1,0 +1,47 @@
+{
+  "ad_row": "Candle holder",
+  "bounds": {
+    "max": [
+      0.0573,
+      0.0962,
+      0.0563
+    ],
+    "min": [
+      -0.0743,
+      -0.0632,
+      -0.0555
+    ],
+    "size": [
+      0.1316,
+      0.1594,
+      0.1118
+    ]
+  },
+  "budget_triangles": 4000,
+  "builder": "held_sculpt.candle_holder",
+  "bytes": 118572,
+  "file": "assets/forged/held/dream_candle_holder.glb",
+  "id": "dream_candle_holder",
+  "kind": "made",
+  "length_m": 0.1594,
+  "markers": {
+    "WaxSeat": [
+      0.0,
+      0.0808,
+      0.0
+    ],
+    "grip_main": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "materials": [
+    "held_forged",
+    "held_timber",
+    "held_wax"
+  ],
+  "source": "made: Blender script tools/forge/held_sculpt.py (CC0, no third-party geometry)",
+  "triangles": 3809,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

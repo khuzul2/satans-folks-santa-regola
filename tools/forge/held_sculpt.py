@@ -598,6 +598,113 @@ def build_torch(p: dict):
     return s, {"grip_main": V(0, 0, 0), "flame": V(0.0003, 0.4701, 0.0645)}
 
 
+def hammered(rng: random.Random, radius: float, cell: float, depth: float):
+    """Height of a face beaten over with a round hammer: shallow bowls about `cell` across that meet in low ridges. Returns f(x, z) in metres."""
+    at: list[tuple[float, float]] = []
+    for _ in range(4000):
+        x, z = rng.uniform(-radius, radius), rng.uniform(-radius, radius)
+        if all((x - a) ** 2 + (z - b) ** 2 > (0.72 * cell) ** 2 for a, b in at):
+            at.append((x, z))
+    return lambda x, z: depth * (min(((x - a) ** 2 + (z - b) ** 2) / (0.5 * cell) ** 2 for a, b in at) - 0.5)
+
+
+def curve(knots: list[tuple[float, ...]], t: float) -> tuple[float, ...]:
+    """A smooth line through the knots (Catmull-Rom) at 0..1 of its length in knots."""
+    x = t * (len(knots) - 1)
+    i = min(int(x), len(knots) - 2)
+    u = x - i
+    a, b, c, d = (knots[min(max(i + k, 0), len(knots) - 1)] for k in (-1, 0, 1, 2))
+    return tuple(0.5 * (2 * q + (r - p) * u + (2 * p - 5 * q + 4 * r - e) * u * u + (3 * q - p - 3 * r + e) * u ** 3) for p, q, r, e in zip(a, b, c, d))
+
+
+def build_candle_holder(p: dict):
+    """The candle holder of the dream village: a beaten iron pan with a pricket on a short wooden grip for the whole fist (19 mm half thick, as the torch's
+    hand pose wants it), old tallow set in the pan and one run of it over the rim. The candle itself is not here: it stands at the marker WaxSeat."""
+    s = Sculpt()
+    rng = random.Random(int(p.get("seed", 7)))
+    r_pan, floor, lift, thick = 0.0560, 0.0760, 0.0125, 0.0021
+    dent, back = hammered(rng, r_pan * 1.1, 0.0175, 0.00125), hammered(rng, r_pan * 1.1, 0.0185, 0.00085)
+    spill = 0.62                                        # where the rim is bent down a little and the tallow ran over (radians, 0 = +x)
+
+    def lip(a: float) -> float:
+        return math.exp(-((math.remainder(a - spill, math.tau)) / 0.30) ** 2)
+
+    def rim(a: float) -> float:
+        return 1.0 + 0.012 * math.sin(2 * a + 1.1) + 0.007 * math.sin(5 * a + 0.4) + 0.022 * lip(a)
+
+    def high(q: float, a: float) -> float:
+        """The upper face at the share q of the way out."""
+        t = min(1.0, max(0.0, (q - 0.52) / 0.48))
+        wave = 0.0007 * math.sin(3 * a + 0.7) + 0.0005 * math.sin(7 * a) - 0.0030 * lip(a)
+        return floor + lift * t * t * (3 - 2 * t) * 0.72 + lift * 0.28 * t * t + wave * t
+
+    n = 52
+    turn = [math.tau * k / n for k in range(n)]
+
+    def ring(q: float, drop: float, face, swell: float = 0.0) -> list[Vector]:
+        out = []
+        for a in turn:
+            r = r_pan * q * (1.0 + (rim(a) - 1.0) * q * q) + swell
+            x, z = r * math.cos(a), r * math.sin(a)
+            out.append(V(x, high(q, a) - drop + face(x, z) * min(1.0, 2.2 - 2.0 * q), z))
+        return out
+
+    rings = [ring(q, 0.0, dent) for q in (0.40, 0.50, 0.59, 0.67, 0.75, 0.83, 0.90, 0.96)]
+    rings += [ring(1.0, -0.0001, dent, -0.0004), ring(1.0, thick * 0.35, dent, 0.0005), ring(1.0, thick * 0.80, dent, 0.0003), ring(1.0, thick * 1.10, back, -0.0006)]
+    rings += [ring(q, thick * 1.05, back) for q in (0.93, 0.84, 0.74, 0.63, 0.50, 0.36, 0.20)]
+    s.loft("forged", rings, cap0=False, cap1=False)
+    # the tallow: a skin over the floor with the stump of older candles round the pricket, its edge ragged, a tongue of it at the bent rim
+    m = 40
+    pool = []
+    for q, h in ((0.0, 0.0), (0.26, 0.0001), (0.36, -0.0010), (0.56, -0.0018), (0.76, -0.0022), (0.90, -0.0029), (0.97, -0.0040), (1.0, -0.0056)):
+        if q == 0.0:
+            pool.append(V(0, floor + 0.0052, 0))
+            continue
+        row = []
+        for k in range(m):
+            a = math.tau * k / m
+            edge = 0.0365 + 0.0024 * math.sin(3 * a + 2.0) + 0.0016 * math.sin(5 * a + 0.5) + 0.0006 * math.sin(9 * a + 4.0) + 0.0150 * lip(a)
+            r = edge * q
+            lump = (0.0005 * math.sin(3 * a + 9 * q) + 0.0004 * math.sin(7 * a - 5 * q)) * min(1.0, max(0.0, 5.0 * q - 1.3))
+            x, z = r * math.cos(a), r * math.sin(a)
+            rise = max(0.0, high(min(1.0, r / r_pan), a) - floor)
+            row.append(V(x, floor + 0.0052 + h + lump + rise * (0.95 if q > 0.5 else 0.0), z))
+        pool.append(row)
+    s.loft("wax", list(reversed(pool)), cap0=False)
+    ca, sa = math.cos(spill), math.sin(spill)
+    over, y1 = r_pan * rim(spill), high(1.0, spill)
+    knots = [(0.70, 0.0000, 0.0105, 0.0009), (0.86, 0.0006, 0.0080, 0.0019), (0.975, 0.0010, 0.0060, 0.0022), (1.022, -0.0012, 0.0050, 0.0024), (1.026, -0.0060, 0.0042, 0.0023),
+             (0.998, -0.0115, 0.0034, 0.0021), (0.976, -0.0170, 0.0028, 0.0021), (0.970, -0.0205, 0.0032, 0.0028), (0.969, -0.0232, 0.0018, 0.0016)]
+    run = [curve(knots, k / 16.0) for k in range(17)]
+    s.sweep("wax", [V(over * q * ca, (high(q, spill) if q < 1.0 else y1) + d, over * q * sa) for q, d, _w, _h in run], [ell(w, h, 8) for _q, _d, w, h in run], hint=V(ca, 0.8, sa))
+    # the pricket: a square spike drawn to a point, standing through the tallow
+    base, top = floor + 0.0030, floor + 0.0052 + 0.0150
+    spike = lambda w, y, x=0.0: [V(x + w, y, w), V(x - w, y, w), V(x - w, y, -w), V(x + w, y, -w)]
+    s.loft("forged", [spike(0.0031, base), spike(0.0024, base + 0.006), spike(0.0014, top - 0.004, 0.0003), V(0.0005, top, 0.0002)], m=Matrix.Rotation(0.5, 4, "Y"))
+    # the tang under the pan, the ferrule and the grip, a little out of true as a whittled one is
+    s.lathe("forged", [(0.0118, 0.0595), (0.0086, 0.0615), (0.0070, 0.0650), (0.0078, 0.0690), (0.0125, 0.0722), (0.0190, 0.0742)], 10, close_ends=False, rot=0.2)
+    s.lathe("forged", [(0.0172, 0.0440), (0.0188, 0.0446), (0.0190, 0.0500), (0.0184, 0.0566), (0.0170, 0.0590), (0.0100, 0.0602)], 18, close_ends=False)
+    ys = [(-0.0600, 0.0125), (-0.0585, 0.0158), (-0.0545, 0.0184), (-0.0502, 0.0191), (-0.0488, 0.0179), (-0.0474, 0.0192), (-0.0300, 0.0193), (-0.0100, 0.0184),
+          (0.0080, 0.0183), (0.0290, 0.0187), (0.0334, 0.0186), (0.0348, 0.0174), (0.0362, 0.0184), (0.0460, 0.0174)]
+    body = []
+    for y, r in ys:
+        body.append([V(r * (1.0 + 0.018 * math.sin(2 * a + 14 * y) + 0.012 * math.sin(5 * a + 0.6)) * math.cos(a), y, r * 0.985 * (1.0 + 0.014 * math.sin(3 * a + 1.0 - 9 * y)) * math.sin(a))
+                     for a in (math.tau * k / 18 for k in range(18))])
+    s.loft("timber", body)
+    s.lathe("forged", [(0.0, -0.0632), (0.0040, -0.0628), (0.0052, -0.0612), (0.0082, -0.0608), (0.0085, -0.0594)], 9, close_ends=False, rot=0.4)       # the tang clenched over a washer
+    # a rat-tail hook drawn out from under the rim and curled in, to hang it from a nail
+    a0 = spill + math.pi * 0.83
+    c, d = math.cos(a0), math.sin(a0)
+    r0, y0 = r_pan * rim(a0), high(1.0, a0) - thick * 0.6
+    path = [(r0 - 0.0130, high(0.77, a0) - thick - 0.0008), (r0 - 0.0060, high(0.89, a0) - thick - 0.0004), (r0 + 0.0010, y0 - 0.0002)]
+    for k in range(15):
+        ang = 0.10 + 4.70 * k / 14
+        q = 0.0112 * (1.0 - 0.062 * ang) - 0.0014 * max(0.0, ang - 2.6)
+        path.append((r0 + 0.0068 + q * math.sin(ang), y0 + 0.0004 - 0.0112 + q * math.cos(ang)))
+    s.sweep("forged", [V(r * c, y, r * d) for r, y in path], [ell(0.0011 + 0.0004 * k / 17, 0.0056 * (1 - k / 17) ** 0.8 + 0.0013, 8) for k in range(18)], hint=V(-d, 0, c))
+    return s, {"grip_main": V(0, 0, 0), "WaxSeat": V(0, floor + 0.0048, 0)}
+
+
 BUILDERS = {"sword": build_sword, "knife": build_knife, "throwing_knife": build_throwing_knife, "handaxe": build_handaxe, "club": build_club,
             "pitchfork": build_pitchfork, "bow": build_bow, "crossbow": build_crossbow, "bolt": build_bolt, "hand_lantern": build_hand_lantern, "lantern_bail": build_lantern_bail,
-            "torch": build_torch}
+            "torch": build_torch, "candle_holder": build_candle_holder}
