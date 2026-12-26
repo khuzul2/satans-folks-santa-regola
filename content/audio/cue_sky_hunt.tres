@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AudioCue" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/contracts/audio_cue.gd" id="1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sky_hunt/sky_hunt_1.ogg" id="2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sky_hunt/sky_hunt_2.ogg" id="3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sky_hunt/sky_hunt_3.ogg" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"cue_sky_hunt"
+streams = Array[AudioStream]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
+bus = &"World"
+volume_db = -7.0
+max_distance = 600.0
+pitch_variation = 0.0
+subtitle_key = &"SUB_SKY_HUNT"

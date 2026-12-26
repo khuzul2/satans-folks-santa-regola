@@ -1,0 +1,62 @@
+{
+  "role": "audio",
+  "entries": [
+    {
+      "id": "sky_hunt_1",
+      "source": "made",
+      "script": "tools/audio/make_sky_hunt.py",
+      "recipe": {
+        "seed": 8701,
+        "seconds": 26.0,
+        "peak_ceiling_dbfs": -9.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "purpose": "The hunt in the sky: far-off hounds overhead (game-design.md 8.7). From CC0 dog recordings.",
+      "derived_from": [
+        "assets/library/freesound-fsd50k/43bf4b9c.ogg",
+        "assets/library/freesound-fsd50k/0e1c9cc5.ogg"
+      ],
+      "files": [
+        "assets/audio/sky_hunt/sky_hunt_1.ogg"
+      ]
+    },
+    {
+      "id": "sky_hunt_2",
+      "source": "made",
+      "script": "tools/audio/make_sky_hunt.py",
+      "recipe": {
+        "seed": 8702,
+        "seconds": 26.0,
+        "peak_ceiling_dbfs": -9.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "purpose": "The hunt in the sky: far-off hounds overhead (game-design.md 8.7). From CC0 dog recordings.",
+      "derived_from": [
+        "assets/library/freesound-fsd50k/43bf4b9c.ogg",
+        "assets/library/freesound-fsd50k/0e1c9cc5.ogg"
+      ],
+      "files": [
+        "assets/audio/sky_hunt/sky_hunt_2.ogg"
+      ]
+    },
+    {
+      "id": "sky_hunt_3",
+      "source": "made",
+      "script": "tools/audio/make_sky_hunt.py",
+      "recipe": {
+        "seed": 8703,
+        "seconds": 26.0,
+        "peak_ceiling_dbfs": -9.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "purpose": "The hunt in the sky: far-off hounds overhead (game-design.md 8.7). From CC0 dog recordings.",
+      "derived_from": [
+        "assets/library/freesound-fsd50k/43bf4b9c.ogg",
+        "assets/library/freesound-fsd50k/0e1c9cc5.ogg"
+      ],
+      "files": [
+        "assets/audio/sky_hunt/sky_hunt_3.ogg"
+      ]
+    }
+  ]
+}
