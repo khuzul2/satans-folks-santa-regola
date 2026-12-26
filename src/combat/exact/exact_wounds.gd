@@ -6,6 +6,8 @@ extends RefCounted
 ## The mesh must carry rest positions in CUSTOM0 (MeshSlicer.with_rest).
 
 const SHADER_PATH: String = "res://shaders/exact_skin.gdshader"
+const FILM_SKIN_PATH: String = "res://shaders/film_skin.gdshader"          # the trial villager with hair cards ...
+const FILM_SHADER_PATH: String = "res://shaders/film_exact_skin.gdshader"  # ... and its wounds
 const CAP_SHADER_PATH: String = "res://shaders/exact_cap.gdshader"
 const INSIDE_SHADER_PATH: String = "res://shaders/exact_inside.gdshader"
 const MAX_WOUNDS: int = 6
@@ -98,7 +100,8 @@ func setup(skeleton: Skeleton3D, body: MeshInstance3D) -> void:
 	_geometry_dirty = true
 	var source: ShaderMaterial = body.get_active_material(0) as ShaderMaterial
 	_material = ShaderMaterial.new()
-	_material.shader = load(SHADER_PATH) as Shader
+	var film: bool = source != null and source.shader != null and source.shader.resource_path == FILM_SKIN_PATH
+	_material.shader = load(FILM_SHADER_PATH if film else SHADER_PATH) as Shader
 	_material.resource_name = "skin"
 	if source != null and source.shader != null:
 		for entry: Dictionary in source.shader.get_shader_uniform_list():
