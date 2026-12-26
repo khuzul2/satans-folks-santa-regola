@@ -291,6 +291,9 @@ func violence(victim: CombatActor) -> void:
 func settle_now() -> void:
 	for id: StringName in _violence.keys():
 		_book_violence(id)
+	var director: VillageDirector = VillageDirector.current()
+	if director != null and director.flock != null:
+		director.flock.settle_now()
 
 
 func _book_violence(id: StringName) -> void:

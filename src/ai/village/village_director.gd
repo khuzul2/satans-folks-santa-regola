@@ -166,6 +166,7 @@ var body_limit: int = ALL_BODIES            # bodies of all actors together
 var full_limit: int = BODY_LIMIT            # ...of which this many may be full (a blow or a door makes anybody full)
 var levels: VillageLight
 var children: VillageChildren
+var flock: VillageFlock                     # the goats and sheep, or null (VillageFlockTuning.flock_present)
 
 var last_usec: int = 0
 var max_usec: int = 0
@@ -227,8 +228,13 @@ func _ready() -> void:
 	_opener = Node3D.new()
 	_opener.name = "DoorOpener"
 	add_child(_opener)
+	var flock_tuning: VillageFlockTuning = load(VillageFlockTuning.PATH) as VillageFlockTuning
+	if flock_tuning.flock_present:
+		flock = VillageFlock.new(self, flock_tuning)       # before the roster: it has a say in the herders' days
 	_load_places()
 	_load_roster()
+	if flock != null:
+		add_child(flock)
 	_prewarm()
 
 
@@ -377,7 +383,7 @@ func infant_home(id: StringName) -> PlaceDef:
 	return _places.get(infant.home) if infant != null else null
 
 
-## The hook for the flock (not here yet): the children who are out with it now, or on their way to or from the fields.
+## The hook for the flock (VillageFlock): the children who are out with it now, or on their way to or from the fields.
 func herders() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for p: Person in children.kids:
@@ -887,6 +893,10 @@ func _free_spot(p: Person) -> int:
 
 ## Where one of several stands at a place.
 func _spot(p: Person, place: PlaceDef) -> Vector3:
+	if flock != null and p.child:
+		var post: Vector3 = flock.post_of(p.id, place.id)
+		if post != Vector3.INF:
+			return post                                    # a herder moving round the flock
 	if p.with_parent and p.beside_place == place.id:
 		return children.beside(p, place)
 	if place.room_for <= 1:
@@ -987,6 +997,8 @@ func _fits_from(space: PhysicsDirectSpaceState3D, body: PhysicsShapeQueryParamet
 func _face(p: Person, place: PlaceDef, at: Vector3) -> float:
 	var name: String = String(place.id)
 	var other: Vector3 = place.position
+	if flock != null and p.child and flock.is_herding(p.id, place.id):
+		other = flock.anchor                                # their eyes on the flock
 	if name.begins_with("plc_talk_"):
 		var partner: StringName = StringName(name.left(-1) + ("b" if name.ends_with("a") else "a"))
 		if _places.has(partner):
@@ -1285,6 +1297,8 @@ func _route(p: Person, delta: float) -> void:
 ## The clips of what one does at this place now; none on the way.
 func _acts(p: Person, place: PlaceDef, walking: bool) -> Array[StringName]:
 	var activity: StringName = p.slot.activity
+	if flock != null and p.child and not walking and activity == flock.tuning.herd_activity and flock.is_herding(p.id, place.id):
+		return flock.herder_acts(p.id)
 	if activity == &"watch" and _night():
 		activity = &"watch_night"
 	var acts: Array[StringName] = []

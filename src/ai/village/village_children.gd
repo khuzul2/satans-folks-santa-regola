@@ -111,6 +111,8 @@ func refresh() -> void:
 		else:
 			p.speed = p.own_speed
 			p.day = _own_day(p)
+			if director.flock != null:
+				director.flock.lag(p)
 		if before.get(p.id, &"") != parent or home_before != p.home:
 			p.with_parent = false                      # others' deaths pass them by: their way goes on
 	_space()

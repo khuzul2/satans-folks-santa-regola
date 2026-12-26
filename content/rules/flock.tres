@@ -1,0 +1,107 @@
+[gd_resource type="Resource" script_class="VillageFlockTuning" format=3]
+
+[ext_resource type="Script" path="res://src/ai/village/village_flock_tuning.gd" id="1"]
+[ext_resource type="Script" path="res://src/ai/village/flock_species.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/props/creatures/en_dog.tscn" id="3"]
+
+[sub_resource type="Resource" id="goat"]
+script = ExtResource("2")
+id = &"goat"
+count = 4
+scene = ExtResource("3")
+scale = 0.9
+clips = Dictionary[StringName, StringName]({&"idle": &"Idle", &"graze": &"Eat", &"look": &"Idle_Look", &"lie": &"Idle", &"walk": &"Walk", &"run": &"Run", &"hit": &"Hit", &"death": &"Death"})
+walk_clip_mps = 0.9
+run_clip_mps = 3.2
+lie_sink_m = 0.22
+torso_radius = 0.22
+torso_length = 0.8
+torso_height = 0.4
+head_radius = 0.14
+head_height = 0.6
+head_forward = 0.45
+health = 40.0
+step_mps = 0.35
+walk_mps = 1.1
+run_mps = 3.2
+roam_m = 5.5
+climb = 0.6
+bunch = 0.0
+
+[sub_resource type="Resource" id="sheep"]
+script = ExtResource("2")
+id = &"sheep"
+count = 6
+scene = ExtResource("3")
+scale = 1.05
+clips = Dictionary[StringName, StringName]({&"idle": &"Idle", &"graze": &"Eat", &"look": &"Idle_Look", &"lie": &"Idle", &"walk": &"Walk", &"run": &"Run", &"hit": &"Hit", &"death": &"Death"})
+walk_clip_mps = 1.05
+run_clip_mps = 3.6
+lie_sink_m = 0.26
+torso_radius = 0.27
+torso_length = 0.9
+torso_height = 0.46
+head_radius = 0.15
+head_height = 0.7
+head_forward = 0.52
+health = 50.0
+step_mps = 0.3
+walk_mps = 1.0
+run_mps = 2.8
+roam_m = 3.2
+climb = 0.0
+bunch = 0.5
+
+[resource]
+script = ExtResource("1")
+flock_present = false
+species = Array[ExtResource("2")]([SubResource("goat"), SubResource("sheep")])
+place_prefix = "plc_flock_"
+fold_prefix = "plc_flock_fold_"
+herd_activity = &"herd"
+rear_lag_s = 5.0
+lead_gap_m = 1.2
+column_gap_m = 0.45
+column_side_m = 0.5
+night_from_hour = 19.5
+night_until_hour = 6.0
+fold_roam = 0.7
+rule_spread_m = 0.75
+body_m = 100.0
+drop_m = 115.0
+think_ticks = 6
+far_m = 35.0
+anim_near_ticks = 3
+anim_far_ticks = 6
+apart_m = 0.9
+player_apart_m = 1.0
+turn_rate_deg = 160.0
+graze_s = Vector2(5, 14)
+look_s = Vector2(2, 4)
+lie_s = Vector2(15, 40)
+step_m = 1.2
+lie_chance = 0.1
+look_chance = 0.2
+cell_m = 0.5
+cells_per_tick = 2
+clear_radius_m = 0.3
+roof_m = 3.2
+stuck_s = 2.0
+run_speed_mps = 4.0
+run_scare_m = 7.0
+noise_min_m = 9.0
+noise_scare_m = 10.0
+shot_scare_m = 22.0
+torch_scare_m = 5.0
+hostile_scare_m = 14.0
+flee_m = 9.0
+flee_s = 6.0
+halt_s = 4.0
+gather_s = 15.0
+leash_m = 14.0
+herd_ring_m = 3.5
+post_s = Vector2(8, 20)
+stray_m = 6.0
+rest_chance = 0.4
+rest_acts = Array[StringName]([&"act_fix"])
+stand_acts = Array[StringName]([&"idle", &"act_talk"])
