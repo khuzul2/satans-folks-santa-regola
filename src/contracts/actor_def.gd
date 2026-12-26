@@ -6,6 +6,8 @@ extends Resource
 @export var name_key: StringName
 @export var age_group: Enums.AgeGroup = Enums.AgeGroup.ADULT
 @export var can_lust: bool = false
+@export var age_years: int = 0
+@export var infant: bool = false                     # a child in arms or a cradle: no body and no brain of its own
 @export var faction: Enums.Faction = Enums.Faction.VILLAGE
 @export var scene: PackedScene
 @export var brain: StringName = &""
