@@ -30,7 +30,7 @@ var _size: Vector2i = Vector2i(1600, 900)
 var _gpu: bool = false
 var _raw: bool = false
 var _nofilm: bool = false
-var _people: String = ""
+var _glb: String = ""
 var _hours: PackedStringArray = PackedStringArray()
 var _strip: int = 1
 var _every: int = 9
@@ -63,7 +63,7 @@ func _ready() -> void:
 		elif a == "--raw":
 			_raw = true
 		elif a.begins_with("--people="):
-			_people = a.substr(9)
+			_glb = a.substr(9)
 		elif a == "--nofilm":
 			_nofilm = true
 		elif a.begins_with("--level="):
@@ -99,8 +99,8 @@ func _run() -> void:
 		_env.mood.red_deepen = 1.0
 	_weather = get_tree().get_first_node_in_group(WeatherSystem.GROUP) as WeatherSystem
 	_main.player.set_physics_process(false)       # the eye stays exactly where the shot puts it
-	if not _people.is_empty():
-		_dress(_people)
+	if not _glb.is_empty():
+		_dress(_glb)
 	if _gpu:
 		RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
