@@ -14,6 +14,7 @@ const PALM_SHARE: float = 0.85           # a held shaft lies this far from the w
 const PALM_UNDER_M: float = 0.03         # ...and this far under them (Body._palm_l in tools/forge/enemy_blows.py)
 const ON_M: float = 0.03                 # a palm this near the shaft holds it...
 const OFF_M: float = 0.07                # ...until it is this far off
+const GRIP_M: float = 0.4                # the hand holds within this of the stance's place: a palm beside the blade holds nothing
 const BUILD_M: float = 0.12              # a body of another build than the clips were made for (the village woman) is off by up to this in its stance
 const CHANGE_S: float = 0.4              # the arm goes over from the clip's to the shaft and back in this time
 const GRAB_S: float = 0.35               # a slide along the shaft that no change of clip gives a time
@@ -42,7 +43,8 @@ var _stance_at: Vector3                  # the palm in the frame of the right ha
 var _stance_turn: Quaternion             # ...and how the left hand is turned there
 var _steps: Array[Animation] = []        # the clips that hold as the stance does
 var _fist: Dictionary[int, Quaternion] = {}     # finger bone -> its turn in the stance
-var _on: bool = false                    # the clip holds...
+var _clip: Animation                     # the clip looked at last
+var _on: bool = false                    # it holds...
 var _held: bool = false                  # ...and the arm reaches it
 var _goal_at: Vector3
 var _goal_turn: Quaternion
@@ -119,11 +121,23 @@ static func _palm_of(sk: Skeleton3D) -> Vector3:
 
 
 func _onto_shaft(palm: Vector3) -> Vector3:
-	return _weapon.origin + _weapon.basis.y * (palm - _weapon.origin).dot(_weapon.basis.y)
+	return _weapon.origin + _weapon.basis.y * _place(palm)
 
 
 func _off_shaft(palm: Vector3) -> float:
 	return palm.distance_to(_onto_shaft(palm))
+
+
+## On the part of the shaft where the second hand belongs: on its own side of the right hand, no farther from the stance's place than GRIP_M.
+func _on_grip(palm: Vector3) -> bool:
+	var at: float = _place(palm)
+	var own: float = _place(_stance_at)
+	return at * own > 0.0 and absf(at - own) < GRIP_M
+
+
+## How far along the shaft, from the right hand.
+func _place(palm: Vector3) -> float:
+	return (palm - _weapon.origin).dot(_weapon.basis.y)
 
 
 func reset() -> void:
@@ -132,6 +146,7 @@ func reset() -> void:
 	_held = false
 	_over_s = CHANGE_S
 	_seen.clear()
+	_clip = null
 
 
 ## The clip has changed; the body is all the new one's after `settle_s`.
@@ -156,6 +171,9 @@ func look(sk: Skeleton3D, clip: Animation) -> void:
 	var l: Array[Transform3D] = _chain(sk, _l)
 	_bend = _off_line(l[1].origin, l[2].origin, l[3].origin)
 	var was: bool = _on
+	if clip != _clip:                        # (where no cut comes from PoseInertia, as in a crossfade once the fight is over, the hand still slides)
+		_clip = clip
+		cut(GRAB_S)
 	if _steps.has(clip):
 		_on = true
 		_goal_at = _stance_at
@@ -163,7 +181,7 @@ func look(sk: Skeleton3D, clip: Animation) -> void:
 	else:
 		var seen: Transform3D = _chain(sk, _r)[3].affine_inverse() * l[3]
 		var palm: Vector3 = seen * _palm
-		_on = _off_shaft(palm) < _build_m + (OFF_M if was else ON_M)
+		_on = _off_shaft(palm) < _build_m + (OFF_M if was else ON_M) and _on_grip(palm)
 		if _on:
 			_goal_at = _onto_shaft(palm)
 			_goal_turn = seen.basis.get_rotation_quaternion()
@@ -252,7 +270,7 @@ func _arm_to(l: Array[Transform3D], wrist: Vector3, shaft: Vector3) -> PackedVec
 	var shoulder: Vector3 = l[1].origin
 	var upper: float = (l[2].origin - shoulder).length()
 	var fore: float = (l[3].origin - l[2].origin).length()
-	var place: float = (_at - _weapon.origin).dot(_weapon.basis.y)                # along the shaft from the right hand, which the left one never runs into
+	var place: float = _place(_at)                # along the shaft from the right hand, which the left one never runs into
 	var slide: float = (_within(wrist, shaft, shoulder, (upper + fore) * REACH) - wrist).dot(shaft)
 	var room: float = maxf(absf(place) - APART_M, 0.0)
 	slide = _soft_min(slide, room, SOFT_APART_M) if place < 0.0 else -_soft_min(-slide, room, SOFT_APART_M)

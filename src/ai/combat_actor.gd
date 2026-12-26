@@ -873,7 +873,7 @@ func _physics_process(delta: float) -> void:
 		if animator.inertia != null and animator.inertia.fighting:
 			animator.inertia.tense = brain.state == Brain.S.WINDUP or brain.state == Brain.S.ACTIVE
 			if animator.inertia.second != null:
-				animator.inertia.second.free = disarmed or weapon_def == null or (body != Body.LIVE and body != Body.STAGGER)
+				animator.inertia.second.free = not _holds_with_both()
 		animator.tick(delta)
 	if torch_grip != null:
 		torch_grip.holding = not _torch_let_go and (body == Body.LIVE or body == Body.STAGGER)
@@ -884,6 +884,12 @@ func _physics_process(delta: float) -> void:
 	if body == Body.DOWNED or body == Body.KNOCKDOWN:
 		_clear_fallen(delta)
 	_tick_rise()
+
+
+## A weapon in the hand, both arms on the body, on its feet and not running away or cowering.
+func _holds_with_both() -> bool:
+	return not _empty_handed() and arms_lost == 0 and (body == Body.LIVE or body == Body.STAGGER) \
+			and brain.state != Brain.S.FLEE and brain.state != Brain.S.COWER
 
 
 ## Alerted and up to something, or in the middle of a blow: its body moves as a fighter's (PoseInertia). Calm and unaware bodies cost nothing.

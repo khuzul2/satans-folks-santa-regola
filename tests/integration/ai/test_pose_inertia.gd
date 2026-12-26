@@ -219,6 +219,49 @@ func test_the_second_hand_holds_on_through_steps_and_blows() -> void:
 			await frames(2)
 
 
+## A watchman who loses sight of the player in the middle of a sidestep: the layer fades out over a crossfade and the hand goes along, no leap to
+## the blade that the mixed pose passes.
+func test_the_second_hand_leaves_the_fight_without_a_leap() -> void:
+	await make_world(72)
+	var a: CombatActor = await _fighter(&"en_watchman")
+	var after: Array[StringName] = [&"guard", &"idle", &"walk"]
+	var worst: float = 0.0
+	for phase: int in range(12):
+		a.animator.set_fighting(true)
+		a.animator.play(a.clip_of(&"strafe_l"))
+		for i: int in range(46 + phase * 3):
+			await _step(a)
+		a.animator.set_fighting(false)
+		a.animator.play(a.clip_of(after[phase % 3]))
+		var at: Vector3 = _hand(a)
+		for i: int in range(30):
+			await _step(a)
+			worst = maxf(worst, _hand(a).distance_to(at))
+			at = _hand(a)
+	assert_true(worst < 0.12, "the hand leapt %.0f cm in one tick" % (worst * 100.0))
+
+
+## The body tells the hand when there is nothing to hold with both: disarmed, an arm lost, running away.
+func test_the_second_hand_is_free_when_the_body_says_so() -> void:
+	await make_world(73)
+	var a: CombatActor = spawn(&"en_watchman", Vector3(0.0, 0.05, -4.0))
+	await frames(3)
+	a.perception.alert_to(player.global_position)
+	await frames(10)
+	var hand: SecondHand = a.animator.inertia.second
+	assert_false(hand.free, "armed and in a fight it holds")
+	a.brain.state = Brain.S.FLEE
+	assert_false(a._holds_with_both(), "running away it does not")
+	a.brain.state = Brain.S.CIRCLE
+	a.arms_lost = 1
+	assert_false(a._holds_with_both(), "nor with one arm")
+	a.arms_lost = 0
+	assert_true(a._holds_with_both())
+	a.disarm(Vector3.FORWARD)
+	await frames(2)
+	assert_true(hand.free, "nor when the weapon is gone")
+
+
 ## A weapon knocked out of the hand: the left hand leaves it with the speed it has, and the arm is the clip's own again.
 func test_the_second_hand_lets_go() -> void:
 	await make_world(71)
