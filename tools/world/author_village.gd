@@ -440,6 +440,8 @@ func _church_bays_side(b: VillageBuilder, x: float, yaw: float, z_from: float, z
 			for along: float in [1.0, 3.0]:
 				for up: float in [0.0, 2.0]:
 					b.mod("ru/wall", Vector3(x, up, z - along), yaw)
+			# A body of stone inside the wall: the joints of the kit's plain wall let a thin ray through.
+			b.box(Vector3(0.13, 3.97, 4.0), Vector3(x - signf(x) * 0.115, 1.985, z - 2.0), "mat_church_stone")
 			b.extra = false
 			b.skip(2)
 		else:
