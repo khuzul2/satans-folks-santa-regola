@@ -620,6 +620,8 @@ Reaching any ending closes the valley and records it in the main menu ◆.
 
 **Opening.** Arrive at night on the south road, rent the room, sleep. In the Dream World, a flooded, inverted church, Satan seduces rather than commands, shows the valley's hidden sin and offers Cede to Sin. You wake at dawn on day 1, free to refuse everything.
 
+**What the Dream tells** (human, 2026-12-26: more lore, less riddling, and a way out). Satan greets you and names the way out. Seven places along the nave each speak a few plain sentences when used: a pew (the bishop the village killed, the church built over him), a made bed (the plague and the beds for the dead), an empty coffin (Baron Miclet's bargain, and the Lodron after him), the parish book (the Regola's vote to shut the living sick in the cave, and the name Santa Regola), a chained door (the cave), the font (the Council, the stranger's four days, the facade) and the altar (the offer and its price) ◆. The vote is told openly; the seven Truths (§12.1) are only raised as questions. **The altar wakes you:** the first use speaks the offer, the second ends the Dream, at any time and whatever was heard. Standing still brings a hint after 40 s and the end after 150 s ◆.
+
 ### 12.1 The seven Truths ◆
 
 The investigation spine. A Truth is first **found**, then **spoken** to an elder (priest, blacksmith, herbalist or innkeeper). Speaking it raises the Shadow, changes that elder and unlocks journal entries.

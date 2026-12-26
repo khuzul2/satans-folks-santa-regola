@@ -1,11 +1,13 @@
 extends Node
 ## M1-12: captures of the Dream World as the player sees it: the real game, the bed, the fade, the Dream.
 ## `python tools/gd.py capture dream_capture --out captures/d1/mirror --dream-look=mirror` (or `smoke`)
+## `--software` (a software renderer): nothing is drawn while loading or settling; the frame times mean nothing.
 
 const MAIN: String = "res://scenes/main.tscn"
 const SETTLE_FRAMES: int = 90
 
 var _out: String = ""
+var _software: bool = false
 var _main: GameMain
 var _dream: DreamWorld
 var _shots: int = 0
@@ -18,6 +20,8 @@ func _ready() -> void:
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			_out = a.substr(6)
+		if a == "--software":
+			_software = true
 	DirAccess.make_dir_recursive_absolute(_out)
 	_run.call_deferred()
 
@@ -32,6 +36,8 @@ func _process(_delta: float) -> void:
 
 
 func _run() -> void:
+	RenderingServer.render_loop_enabled = not _software
+	get_viewport().disable_3d = _software
 	_main = (load(MAIN) as PackedScene).instantiate() as GameMain
 	add_child(_main)
 	while not _main.is_ready_to_play:
@@ -47,9 +53,11 @@ func _run() -> void:
 		if _main.opening.dream_node is DreamWorld:
 			break
 	_dream = _main.opening.dream_node as DreamWorld
+	get_viewport().disable_3d = false
 	print("[CAPTURE] enter_hitch_ms=%.1f (worst frame from the bed to the Dream)" % _max_ms)
 	_frame_ms.clear()
 	_dream.idle_timeout_s = 100000.0
+	_dream.idle_hint_s = 100000.0
 	await _frames(SETTLE_FRAMES)
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--env-test="):
@@ -68,6 +76,21 @@ func _run() -> void:
 	await _shot("3_station_font")
 	await _stand(Vector3(0.0, 0.0, -31.0), 0.0, 0.0, Vector3(0.0, 0.7, -34.0))
 	await _shot("4_station_altar")
+	var n: int = 0
+	for spec: DreamPlaces.Spec in DreamPlaces.specs():
+		if spec.id in [&"BED", &"COFFIN", &"REGISTER", &"DOOR"]:
+			n += 1
+			var st: DreamStation = _dream.station(spec.id)
+			await _stand(spec.stand, 0.0, 0.0, spec.at)
+			_dream.speech.say(spec.id, st.line_keys())
+			await _frames(50)
+			await _shot("4%s_place_%s" % ["abcd"[n - 1], String(spec.id).to_lower()])
+			await _stand(Vector3(0.0, 0.0, spec.at.z + 2.0), 0.0, 0.0, spec.at)
+			await _shot("4%s_from_nave_%s" % ["abcd"[n - 1], String(spec.id).to_lower()])
+	_dream.station(&"ALTAR").interactable.trigger(_main.player)
+	await _stand(Vector3(0.0, 0.0, DreamWorld.TOWER_Z + 1.6), 0.0, 0.0, Vector3(0.0, 0.7, DreamWorld.TOWER_Z))
+	await _frames(30)
+	await _shot("4e_altar_wake_prompt")
 	await _stand(Vector3(0.0, 0.0, -12.0), 0.0, 0.95)
 	await _shot("5_looking_up")
 	await _stand(Vector3(1.5, 0.0, -10.0), 0.4, -0.75)
@@ -115,6 +138,8 @@ func _stand(at: Vector3, yaw: float, pitch: float, look_at: Vector3 = Vector3.IN
 
 func _frames(n: int) -> void:
 	for i: int in range(n):
+		if _software:
+			RenderingServer.render_loop_enabled = i >= n - 14
 		await get_tree().process_frame
 
 
