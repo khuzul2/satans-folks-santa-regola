@@ -3,7 +3,7 @@ extends RefCounted
 ## What a person of the village does with what they see (M3-05, game-design.md 6, 7, 8.6). Pure.
 
 enum Cause { NOISE, SIGHT, STRUCK, KILLING }
-enum Reaction { NONE, LISTEN, STARE, AVOID, FLEE, CALL_WATCH, FOLLOW, ORDER, FIGHT }   # in order of gravity
+enum Reaction { NONE, LISTEN, STARE, AVOID, FLEE, CALL_WATCH, FOLLOW, ORDER, MUSTER, FIGHT }   # in order of gravity
 
 const WATCH_PROFILE: StringName = &"en_watchman"
 const FACT_MURDER: String = "murder:"
@@ -127,4 +127,32 @@ static func untold(knows: Array[StringName]) -> Array[StringName]:
 		var s: String = String(f)
 		if (s.begins_with(FACT_MURDER) or s.begins_with(FACT_VIOLENCE) or s.begins_with(FACT_BODY)) and not knows.has(StringName(TOLD + s)):
 			out.append(f)
+	return out
+
+
+## The watch musters (P3-140): the dead that call it out now, or none. The player killed `muster_deaths` of the village within
+## `muster_window_h` in-game hours, each seen or known to a watchman. `died_h`: who the player killed and at which absolute hour;
+## `known`: those of them seen or known to a watchman; `counted`: those that have raised a muster already. The same dead do not
+## raise a second one, a further death does. `muster_deaths` 0 switches it off.
+static func muster_dead(died_h: Dictionary[StringName, float], known: Array[StringName], counted: Array[StringName], now_h: float,
+		tuning: VillageTuning) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if tuning.muster_deaths <= 0:
+		return out
+	var further: bool = false
+	for id: StringName in died_h:
+		if known.has(id) and now_h - died_h[id] <= tuning.muster_window_h:
+			out.append(id)
+			further = further or not counted.has(id)
+	if out.size() < tuning.muster_deaths or not further:
+		out.clear()
+	return out
+
+
+## Where `count` who wait stand round the player, as bearings (atan2(x, z) from them): spread over `arc` radians about the side
+## `side` they came from, so that the rest of the way round stays open.
+static func wait_bearings(count: int, side: float, arc: float) -> Array[float]:
+	var out: Array[float] = []
+	for i: int in range(count):
+		out.append(wrapf(side + arc * ((float(i) + 0.5) / float(count) - 0.5), -PI, PI))
 	return out

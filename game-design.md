@@ -319,6 +319,8 @@ Health, armour, severity and all other numbers in this table are ◆. Armour is 
 
 **Who may strike** ◆. Only a few may strike at once; the rest circle and threaten. The numbers depend on the difficulty (§8.9): 2 melee and 1 ranged on every level; ambush fodder has its own pool of 4 (Hard 6, §8.8). The one who struck last yields its turn, and two blows never land closer together than the level's gap.
 
+**The watch musters** ◆ (P3-140, 2026-12-26; `muster_*` in `content/rules/village.tres`). When the player has killed 3 people of the village within 2 in-game hours, each seen or known to a watchman, the church bell rings and every living watchman and the captain come; those off duty or asleep are woken and leave by their door, so they arrive later. Nobody who is away from the village comes, and nobody is spawned. They run to where the player was last seen or known to be and know only that place: who gets out of sight and stays away is searched for (30 s) and left. At most as many fight at once as the difficulty says (§8.9: 2, 3, 5); the others wait 6.5 m off on their own side, leaving the other half of the way round open, and one steps in when a place falls free. A waiting one who is struck fights back and another gives way. If nobody saw any of the killings (the watch only knows of bodies), they come and search but set upon nobody unprovoked. The same dead raise no second muster, a further death does. The state is not saved. `muster_deaths = 0` switches it off. Attack tokens are unchanged.
+
 **Surround** ◆. The bodies that wait share a ring round the player: their places fill the free arcs between the bodies that strike, come in or step out, so that no wide side stays open. They change places only when that closes the ring, go round the player's back rather than across his eyes, and each weaves about its place at a pace of its own; with four or more about every third waits on a wider second ring. They keep their faces to the player and step sideways or backward, with the recorded clips for it and never faster than those carry them.
 
 **In a fight** ◆. Within 7 m of the player an armed man (brigands, zealot, watchman, villager) stands and walks in a fighting stance of his own (clip `guard`; steps `advance`, `strafe_*`, `walk_back`). It begins a blow up to half a metre out of reach and steps into it, and more often than its manner alone says it steps back out afterwards. A staggering blow throws the body to the side the blow pushes to (`stagger_l`, `stagger_r`) and drives it back up to 0.35 m, never farther than the player's weapon reaches plus 0.25 m. Penitents, cross-bearers, sisters and the monsters have no stance: they keep a bearing of their own and only reel when struck. A man with nothing in his hand drops the stance.
@@ -437,6 +439,7 @@ In the Settings, under Gameplay; Medium is the default. It can be changed at any
 | Enemy cooldown between blows | ×1 | ×0.8 | ×0.7 |
 | Enemy windup | ×1 | ×1 | ×0.88 (never under the readable floor) |
 | Melee, fodder, ranged tokens | 2, 4, 1 | 2, 4, 1 | 2, 6, 1 |
+| Watch mustered: how many fight at once (§8.6) | 2 | 3 | 5 |
 | Smallest gap between two blows | 0.45 s | 0.3 s | 0.12 s |
 | Enemy block chance | ×1 | ×1.15 | ×1.4 |
 | Chance of a chained blow | +0 | +0.1 | +0.3 |

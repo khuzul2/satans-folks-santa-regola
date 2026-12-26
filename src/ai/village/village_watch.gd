@@ -31,6 +31,7 @@ class Person:
 var tuning: VillageTuning
 var detection: DetectionTuning
 var witness: WitnessService
+var muster: VillageMuster                              # P3-140: the watch called out after a massacre
 var moods: Dictionary[StringName, VillageMood] = {}
 
 var _violence: Dictionary[StringName, float] = {}     # victim -> seconds until it is booked
@@ -62,6 +63,7 @@ static func make(world: Node) -> VillageWatch:
 func _init() -> void:
 	tuning = load(VillageTuning.PATH) as VillageTuning
 	detection = load(CombatActor.DETECTION_PATH) as DetectionTuning
+	muster = VillageMuster.new(self)
 
 
 func _ready() -> void:
@@ -134,6 +136,8 @@ func _physics_process(delta: float) -> void:
 		_cool_the_absent()
 		_pass_on()
 		_wake_the_sleepers()
+		muster.check()
+	muster.tick(delta)
 	_clear_bodies(delta)
 	for id: StringName in _hiding.keys():
 		_on_the_way[id] += delta
@@ -333,6 +337,7 @@ func _on_actor_died(actor_id: StringName, killer_id: StringName, witnesses: int)
 		_remember(seers, StringName(VillageRules.FACT_MURDER + String(actor_id)))
 		_remember(seers, VillageRules.SAW_KILLING)
 		_alarm(seers, e.position, actor_id)
+		muster.died(actor_id, e.position, not seers.is_empty())
 
 
 func _corpse(id: StringName) -> CombatActor:
@@ -427,7 +432,7 @@ func _on_bell(bell: Enums.Bell) -> void:
 		var best: float = INF
 		for p: Person in people:
 			var d: float = p.position.distance_to(e.position)
-			if _is_watch(p.id):
+			if is_watchman(p.id):
 				d -= 10000.0                     # the watch on its morning round, if one lives
 			if d < best:
 				finder = p
@@ -492,7 +497,7 @@ func _seen_by_player(at: Vector3) -> bool:
 
 # --- telling -----------------------------------------------------------------------------------------------------
 
-func _is_watch(id: StringName) -> bool:
+func is_watchman(id: StringName) -> bool:
 	var m: VillageMood = mood_of(id)
 	if m != null:
 		return m.is_watch
@@ -510,7 +515,7 @@ func _pass_on() -> void:
 		for q: Person in people:
 			if q.id == p.id or q.asleep or q.position.distance_to(p.position) > tuning.tell_m:
 				continue
-			if hearer == null or (_is_watch(q.id) and not _is_watch(hearer.id)):
+			if hearer == null or (is_watchman(q.id) and not is_watchman(hearer.id)):
 				hearer = q
 		if hearer != null:
 			for fact: StringName in untold:
@@ -538,7 +543,7 @@ func _all_told() -> void:
 	for p: Person in people:
 		for fact: StringName in VillageRules.untold(Game.npc(p.id).knows):
 			for w: Person in people:
-				if w.id != p.id and _is_watch(w.id):
+				if w.id != p.id and is_watchman(w.id):
 					VillageRules.tell(Game.npc(p.id).knows, Game.npc(w.id).knows, fact)
 
 

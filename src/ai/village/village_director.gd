@@ -133,6 +133,7 @@ class Person:
 	var aimed: bool = false
 	var door_near: bool = false
 	var slow_reason: bool = false
+	var turned_out: bool = false            # called out by the muster (P3-140): leaves the house, and has a body however far
 	var bound: bool = false                 # full because what they are doing needs it, whatever the limit
 	var wishes: bool = false                # ...or full if the limit has room: they mind something
 	var free: bool = false                  # light and off their way: moved by their brain, not along it
@@ -271,6 +272,43 @@ func is_indoors(id: StringName) -> bool:
 
 func is_asleep(id: StringName) -> bool:
 	return is_indoors(id) and slot_of(id).activity == ScheduleRules.ACTIVITY_SLEEP
+
+
+## True while this person is in the village: they have a body, or their day has them somewhere in it (not out of it).
+func in_village(id: StringName) -> bool:
+	var p: Person = _person(id)
+	if p == null or p.dead or p.away:
+		return false
+	if body_of(id) != null:
+		return true
+	if p.slot == null:
+		return false
+	for place_id: StringName in [p.slot.from_place, p.slot.to_place]:      # without a body, on the road out of the village or in: not in it
+		var place: PlaceDef = _places.get(place_id)
+		if place == null or (place.indoors and not _has_door(place)):
+			return false
+	return true
+
+
+## Called out (P3-140): somebody indoors gets a body inside their door and walks out through it; somebody out of doors with no
+## body gets one however far they are. Never in view. They then stand until something else takes them.
+func turn_out(id: StringName) -> void:
+	var p: Person = _person(id)
+	if p != null and not p.dead:
+		p.turned_out = true
+
+
+## Back to their day: they walk to where it says, home and to bed if it says so.
+func let_go(id: StringName) -> void:
+	var p: Person = _person(id)
+	if p != null:
+		p.turned_out = false
+
+
+## True when this person stands out of doors in the body, at no door.
+func is_out(id: StringName) -> bool:
+	var p: Person = _person(id)
+	return p != null and not p.dead and body_of(id) != null and p.phase == Phase.OUT and p.broke_off == &""
 
 
 ## Where somebody lives, or null (M3-05: whither they flee).
@@ -863,7 +901,7 @@ func _drive(p: Person, delta: float, index: int) -> void:
 		if _resync or (_tick_n + index) % IDLE_EVERY == 0:
 			_maybe_make(p)
 		return
-	if p.light and player != null and _flat(player.global_position, p.body.global_position) > DROP_M:
+	if p.light and not p.turned_out and player != null and _flat(player.global_position, p.body.global_position) > DROP_M:
 		_drop(p)
 		return
 	if p.body.health < p.body.health_max:
@@ -895,16 +933,17 @@ func _maybe_make(p: Person) -> void:
 		return
 	var walking: bool = p.slot.from_place != p.slot.to_place
 	var from: PlaceDef = _places.get(p.slot.from_place)
-	var through_door: bool = walking and from != null and _has_door(from) and p.slot.progress * p.way_m < p.out_m + JUST_LEFT_M
-	if _standing_indoors(p) or (not walking and not _places.has(p.slot.to_place)):
+	var called_out: bool = _called_from_house(p)
+	var through_door: bool = called_out or (walking and from != null and _has_door(from) and p.slot.progress * p.way_m < p.out_m + JUST_LEFT_M)
+	if not called_out and (_standing_indoors(p) or (not walking and not _places.has(p.slot.to_place))):
 		p.placed = true
 		return
-	var at: Vector3 = _set_down_at(p, _due_m(p))
+	var at: Vector3 = Vector3.INF if through_door else _set_down_at(p, _due_m(p))
 	if through_door:
 		at = _inside_of(from)
 		if player_in_house(from.door_id) and not unseen(at):
 			return                              # they do not appear in front of who is in their house
-	if player != null and player.global_position.distance_to(at) > BODY_M:
+	if player != null and not p.turned_out and player.global_position.distance_to(at) > BODY_M:
 		return
 	if not through_door and not _resync and p.placed and not unseen(at):
 		return                                  # never appears in view; behind a shut door it may
@@ -917,6 +956,10 @@ func _maybe_make(p: Person) -> void:
 	p.brain = brain
 	p.phase = Phase.OUT
 	_making = p
+
+
+func _called_from_house(p: Person) -> bool:
+	return p.turned_out and _standing_indoors(p) and _has_door(_places[p.slot.to_place])
 
 
 ## One part of the body in hand a tick, so that no frame is long; then it comes into the world. After a jump of the clock or a load
@@ -933,18 +976,20 @@ func _build_step() -> void:
 	var a: CombatActor = p.body
 	var walking: bool = p.slot.from_place != p.slot.to_place
 	var from: PlaceDef = _places.get(p.slot.from_place)
-	var through_door: bool = walking and from != null and _has_door(from) and p.slot.progress * p.way_m < p.out_m + JUST_LEFT_M
-	if _standing_indoors(p) or (through_door and player_in_house(from.door_id) and not unseen(_inside_of(from))):
+	var called_out: bool = _called_from_house(p)
+	var through_door: bool = called_out or (walking and from != null and _has_door(from) and p.slot.progress * p.way_m < p.out_m + JUST_LEFT_M)
+	if (not called_out and _standing_indoors(p)) or (through_door and player_in_house(from.door_id) and not unseen(_inside_of(from))):
 		a.queue_free()
 		p.body = null
 		return
-	var walked: float = p.out_m if through_door else (_clear_m(p) if walking else p.in_m)
+	var walked: float = p.in_m if called_out else (p.out_m if through_door else (_clear_m(p) if walking else p.in_m))
 	a.global_position = (_inside_of(from) if through_door else _set_down_at(p, walked)) + Vector3.UP * 0.05
 	a.wake()
 	made_total += 1
 	if Game.npc(p.id).health > 0.0:
 		a.health = minf(a.health, Game.npc(p.id).health)
 	p.brain.act_stagger_s = p.stagger_s
+	p.brain.coming_out = called_out
 	p.full_until = _tick_n + 60
 	p.placed = true
 	p.walked_m = walked
@@ -1030,6 +1075,10 @@ func _snap(p: Person) -> void:
 func _route(p: Person, delta: float) -> void:
 	var a: CombatActor = p.body
 	var brain: VillagerBrain = p.brain
+	if p.turned_out:
+		brain.goal = Vector3.INF               # out and waiting to be told where (the muster takes them within the second)
+		brain.acts = []
+		return
 	var walking: bool = p.slot.from_place != p.slot.to_place
 	var place: PlaceDef = _places.get(p.slot.to_place)
 	if player != null and player.global_position.distance_to(a.global_position) > DROP_M:
@@ -1293,6 +1342,16 @@ func _door_phase(p: Person, delta: float) -> void:
 			_open(door, a)
 			if door == null or door.state() == Enums.DoorState.BROKEN or (door.is_open() and door.is_settled()) or hopeless:
 				_begin(p, Phase.EXIT_STEP)
+		Phase.EXIT_STEP when p.turned_out and p.slot.from_place == p.slot.to_place:
+			# called out of a house with no way to walk: to the spot before the door, and out of the leaf's reach
+			var home: PlaceDef = _places.get(p.slot.to_place)
+			var reached: bool = _flat(a.global_position, home.outside) < AT_M * 2.0
+			var clear: bool = door == null or _flat(a.global_position, door.global_position) > DOOR_CLEAR_M
+			brain.goal = home.outside if not reached or door == null else door.global_position + _flat_dir(door.global_position, home.outside) * (DOOR_CLEAR_M + 0.5)
+			brain.goal_speed = p.speed * CATCH_UP_MAX
+			if (clear and _flat(a.global_position, home.outside) < DOOR_CLEAR_M) or hopeless:
+				brain.goal = Vector3.INF
+				_leave_door(p, door)
 		Phase.EXIT_STEP:
 			var from: PlaceDef = _places.get(p.slot.from_place)
 			var outside: Vector3 = from.outside if from != null and from.indoors else ScheduleRules.point_along(p.way, 0.0)
@@ -1343,6 +1402,8 @@ func _door_phase(p: Person, delta: float) -> void:
 
 
 func _leave_door(p: Person, door: Door) -> void:
+	if p.brain != null:
+		p.brain.coming_out = false
 	_use_door(p.door, -1)
 	_close_behind(p.door, door)
 	p.phase = Phase.OUT
@@ -1413,6 +1474,7 @@ func _break_off(p: Person) -> void:
 	elif not waiting:
 		_leave_door(p, door)
 	p.broke_off = id if inside else &""
+	p.brain.coming_out = false
 	p.phase = Phase.OUT
 	p.door = &""
 

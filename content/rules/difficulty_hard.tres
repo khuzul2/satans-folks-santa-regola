@@ -11,6 +11,7 @@ windup_mult = 0.88
 melee_tokens = 2
 fodder_tokens = 6
 ranged_tokens = 1
+muster_at_once = 5
 blow_gap_s = 0.12
 block_mult = 1.4
 combo_add = 0.3

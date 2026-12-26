@@ -111,3 +111,45 @@ func test_only_so_many_stand_round_bodies() -> void:
 	assert_eq(VillageRules.gather_room(0, 4, _v), 4)
 	assert_eq(VillageRules.gather_room(_v.gather_total_max - 1, 4, _v), 1)
 	assert_eq(VillageRules.gather_room(_v.gather_total_max + 3, 4, _v), 0)
+
+
+# --- the watch musters (P3-140) ------------------------------------------------------------------------------------
+
+func _muster(died: Dictionary, known: Array, counted: Array, now_h: float, tuning: VillageTuning = null) -> Array[StringName]:
+	var died_h: Dictionary[StringName, float] = {}
+	died_h.assign(died)
+	var k: Array[StringName] = []
+	k.assign(known)
+	var c: Array[StringName] = []
+	c.assign(counted)
+	return VillageRules.muster_dead(died_h, k, c, now_h, tuning if tuning != null else _v)
+
+
+func test_three_dead_in_two_hours_call_out_the_watch() -> void:
+	var three: Dictionary = {&"a": 10.0, &"b": 10.5, &"c": 11.9}
+	assert_eq(_v.muster_deaths, 3)
+	assert_eq(_muster(three, [&"a", &"b", &"c"], [], 12.0).size(), 3, "on the edge of the window")
+	assert_eq(_muster(three, [&"a", &"b", &"c"], [], 12.1).size(), 0, "the first is too long ago")
+	assert_eq(_muster(three, [&"a", &"b"], [], 12.0).size(), 0, "one of them nobody saw or knows of")
+	assert_eq(_muster({&"a": 10.0, &"b": 10.5}, [&"a", &"b"], [], 11.0).size(), 0, "two")
+
+
+func test_the_same_dead_call_it_out_once() -> void:
+	var dead: Dictionary = {&"a": 10.0, &"b": 10.1, &"c": 10.2}
+	assert_eq(_muster(dead, [&"a", &"b", &"c"], [&"a", &"b", &"c"], 10.5).size(), 0)
+	dead[&"d"] = 10.4
+	assert_eq(_muster(dead, [&"a", &"b", &"c", &"d"], [&"a", &"b", &"c"], 10.5).size(), 4, "a further one")
+
+
+func test_no_number_no_muster() -> void:
+	var off: VillageTuning = _v.duplicate() as VillageTuning
+	off.muster_deaths = 0
+	assert_eq(_muster({&"a": 10.0, &"b": 10.1, &"c": 10.2}, [&"a", &"b", &"c"], [], 10.5, off).size(), 0)
+
+
+func test_those_who_wait_leave_the_rest_of_the_way_round_open() -> void:
+	for n: int in [1, 3, 8]:
+		var at: Array[float] = VillageRules.wait_bearings(n, 3.0, PI)
+		assert_eq(at.size(), n)
+		for b: float in at:
+			assert_true(absf(angle_difference(3.0, b)) <= PI * 0.5 + 0.001, "%d: %.2f is on their side" % [n, b])

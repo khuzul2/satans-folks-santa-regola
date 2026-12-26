@@ -10,6 +10,7 @@ extends Resource
 @export var melee_tokens: int = 2                # AttackCoordinator: how many may strike at once...
 @export var fodder_tokens: int = 4
 @export var ranged_tokens: int = 1
+@export var muster_at_once: int = 3             # the watch mustered (P3-140): how many of it fight at once; the others wait
 @export var blow_gap_s: float = 0.3              # least time between the hit windows of two different enemies
 @export var block_mult: float = 1.0              # on block_chance (capped at BLOCK_CAP)
 @export var combo_add: float = 0.0               # added to combo_chance

@@ -76,6 +76,21 @@ const PATH: String = "res://content/rules/village.tres"
 @export var call_quiet_s: float = 0.0          # after somebody has told the watch, nobody else runs for this long
 @export var gather_total_max: int = 0          # this many at most stand round bodies at once, however many lie
 
+@export_group("The watch musters (P3-140)")
+@export var muster_deaths: int = 0             # this many killed by the player, seen or known to the watch, call it out; 0 = never
+@export var muster_window_h: float = 0.0       # ...within this many in-game hours
+@export var muster_duty_s: float = 0.0         # who is on duty sets out after this
+@export var muster_rouse_s: float = 0.0        # ...who is off duty after this
+@export var muster_wake_s: float = 0.0         # ...and who sleeps after this, then leaves by their door
+@export var muster_wait_m: float = 0.0         # those out of the fight stand this far from the player
+@export var muster_keep_m: float = 0.0         # ...and step back when the player comes this near
+@export var muster_arc_deg: float = 0.0        # ...all within this arc on their own side, the rest is the way out
+@export var muster_engage_m: float = 0.0       # who steps into a free place in the fight is this near
+@export var muster_search_s: float = 0.0       # they search this long where the player was, then go back
+@export var muster_max_s: float = 0.0          # ...and go back after this long without a sight, wherever they are
+@export var muster_bell_strokes: int = 0       # the alarm: strokes of the church bell
+@export var muster_bell_gap_s: float = 0.0
+
 @export_group("Blood on the player")
 @export var blood_cut: float = 0.0             # added by one cut that draws blood; 1 is all there can be
 @export var blood_pierce: float = 0.0
