@@ -1,0 +1,39 @@
+{
+  "ad_row": "AD 7: the Dream",
+  "bounds": {
+    "max": [
+      0.4272,
+      0.9641,
+      0.4248
+    ],
+    "min": [
+      -0.4263,
+      0.3991,
+      -0.4247
+    ],
+    "size": [
+      0.8535,
+      0.565,
+      0.8495
+    ]
+  },
+  "budget_triangles": 3300,
+  "builder": "boss",
+  "bytes": 101652,
+  "file": "assets/forged/props/dream_boss.glb",
+  "id": "dream_boss",
+  "kind": "made",
+  "length_m": 0.8535,
+  "markers": {},
+  "materials": [
+    "dream_stone"
+  ],
+  "origin": "the water under the piece's axis: heights are those it hangs at",
+  "params": {
+    "seed": 19,
+    "triangles": 3200
+  },
+  "surface_against_normals": 0.0,
+  "triangles": 3200,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

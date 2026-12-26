@@ -1,0 +1,40 @@
+{
+  "ad_row": "AD 7: the Dream",
+  "bounds": {
+    "max": [
+      0.7805,
+      1.801,
+      0.7804
+    ],
+    "min": [
+      -0.7809,
+      -0.1009,
+      -0.7803
+    ],
+    "size": [
+      1.5614,
+      1.9019,
+      1.5607
+    ]
+  },
+  "budget_triangles": 14500,
+  "builder": "font",
+  "bytes": 372212,
+  "file": "assets/forged/props/dream_font.glb",
+  "id": "dream_font",
+  "kind": "made",
+  "length_m": 1.9018,
+  "markers": {},
+  "materials": [
+    "dream_stone"
+  ],
+  "origin": "the water under the piece's axis: heights are those it hangs at",
+  "params": {
+    "foot_triangles": 3200,
+    "seed": 73,
+    "triangles": 11200
+  },
+  "surface_against_normals": 0.0,
+  "triangles": 14220,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

@@ -1,0 +1,52 @@
+{
+  "ad_row": "AD 7: the Dream",
+  "bounds": {
+    "max": [
+      4.8552,
+      13.4593,
+      0.5182
+    ],
+    "min": [
+      -4.8581,
+      3.7432,
+      -0.5191
+    ],
+    "size": [
+      9.7133,
+      9.7161,
+      1.0373
+    ]
+  },
+  "budget_triangles": 24000,
+  "builder": "rose",
+  "bytes": 552760,
+  "file": "assets/forged/props/dream_rose.glb",
+  "id": "dream_rose",
+  "kind": "made",
+  "length_m": 9.7161,
+  "markers": {},
+  "materials": [
+    "dream_stone"
+  ],
+  "origin": "the water under the piece's axis: heights are those it hangs at",
+  "params": {
+    "holes": [
+      [
+        2.6,
+        6.35,
+        0.95
+      ],
+      [
+        -3.45,
+        10.6,
+        0.42
+      ]
+    ],
+    "rim_triangles": 7000,
+    "seed": 43,
+    "triangles": 16000
+  },
+  "surface_against_normals": 0.0,
+  "triangles": 23000,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

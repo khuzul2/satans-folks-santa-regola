@@ -1,0 +1,42 @@
+{
+  "ad_row": "AD 7: the Dream",
+  "bounds": {
+    "max": [
+      0.4908,
+      3.42,
+      3.2506
+    ],
+    "min": [
+      -0.4886,
+      -0.1014,
+      -3.25
+    ],
+    "size": [
+      0.9794,
+      3.5214,
+      6.5006
+    ]
+  },
+  "budget_triangles": 5400,
+  "builder": "arch",
+  "bytes": 160612,
+  "file": "assets/forged/props/dream_arch.glb",
+  "id": "dream_arch",
+  "kind": "made",
+  "length_m": 6.5006,
+  "markers": {},
+  "materials": [
+    "dream_ashlar",
+    "dream_stone"
+  ],
+  "origin": "the water under the piece's axis: heights are those it hangs at",
+  "params": {
+    "seed": 7,
+    "triangles": 2300,
+    "web": 1.95,
+    "web_triangles": 260
+  },
+  "surface_against_normals": 0.0,
+  "triangles": 4894,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

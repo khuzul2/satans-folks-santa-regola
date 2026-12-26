@@ -1,0 +1,39 @@
+{
+  "ad_row": "AD 7: the Dream",
+  "bounds": {
+    "max": [
+      1.0601,
+      17.0012,
+      1.061
+    ],
+    "min": [
+      -1.0601,
+      4.9488,
+      -1.0599
+    ],
+    "size": [
+      2.1202,
+      12.0524,
+      2.1209
+    ]
+  },
+  "budget_triangles": 3600,
+  "builder": "column",
+  "bytes": 109360,
+  "file": "assets/forged/props/dream_column.glb",
+  "id": "dream_column",
+  "kind": "made",
+  "length_m": 12.0523,
+  "markers": {},
+  "materials": [
+    "dream_stone"
+  ],
+  "origin": "the water under the piece's axis: heights are those it hangs at",
+  "params": {
+    "seed": 3,
+    "triangles": 3500
+  },
+  "surface_against_normals": 0.0,
+  "triangles": 3416,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

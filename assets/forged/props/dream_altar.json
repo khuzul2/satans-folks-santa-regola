@@ -1,0 +1,41 @@
+{
+  "ad_row": "AD 7: the Dream",
+  "bounds": {
+    "max": [
+      1.8106,
+      1.076,
+      0.9612
+    ],
+    "min": [
+      -1.8121,
+      -0.1011,
+      -0.9622
+    ],
+    "size": [
+      3.6227,
+      1.1771,
+      1.9234
+    ]
+  },
+  "budget_triangles": 13500,
+  "builder": "altar",
+  "bytes": 265060,
+  "file": "assets/forged/props/dream_altar.glb",
+  "id": "dream_altar",
+  "kind": "made",
+  "length_m": 3.6228,
+  "markers": {},
+  "materials": [
+    "dream_stone"
+  ],
+  "origin": "the water under the piece's axis: heights are those it hangs at",
+  "params": {
+    "seed": 71,
+    "slab_triangles": 2400,
+    "step_triangles": 1800,
+    "triangles": 9000
+  },
+  "surface_against_normals": 0.0,
+  "triangles": 11883,
+  "units": "metres, Y up, forward -Z (Godot)"
+}
