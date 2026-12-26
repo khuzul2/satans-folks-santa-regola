@@ -2424,6 +2424,27 @@
         "assets/forged/props/bell_tower.glb",
         "assets/forged/props/bell_tower.json"
       ]
+    },
+    {
+      "id": "named_stones",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "LORE-1 the five named stones of the valley (Zampa da Gal, Schena da Mul, Calcarot, Manarot, Pontirol): granite boulders that people take for devils turned to stone; the hand-written mat_stone_moss (tex_forest_floor) is the moss of their north side; the .json hold the convex pieces for the collision",
+      "script": "tools/forge/forge_named_stones.py",
+      "recipe": "python tools/gd.py forge tools/forge/forge_named_stones.py content_src/models/named_stones.json; python tools/import/prop_materials.py; python tools/gd.py import",
+      "source_material": "sculpted by formulas and seeded noise (tools/forge/rock_sdf.py, content_src/models/named_stones.json), no source mesh",
+      "files": [
+        "assets/forged/props/named_stones/stone_zampa_da_gal.glb",
+        "assets/forged/props/named_stones/stone_zampa_da_gal.json",
+        "assets/forged/props/named_stones/stone_schena_da_mul.glb",
+        "assets/forged/props/named_stones/stone_schena_da_mul.json",
+        "assets/forged/props/named_stones/stone_calcarot.glb",
+        "assets/forged/props/named_stones/stone_calcarot.json",
+        "assets/forged/props/named_stones/stone_manarot.glb",
+        "assets/forged/props/named_stones/stone_manarot.json",
+        "assets/forged/props/named_stones/stone_pontirol.glb",
+        "assets/forged/props/named_stones/stone_pontirol.json"
+      ]
     }
   ]
 }
