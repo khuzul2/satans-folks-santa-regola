@@ -1,10 +1,10 @@
 class_name BlowDump
 extends Node
 ## What tools/forge/enemy_blows.py needs to know of the game, per archetype: the rest skeleton of its body, where the weapon sits in the hand
-## bone, the guard the blows start from and end in (first frame of the idle clip), and the clips it has now, sampled at 60 Hz to compare with.
+## bone, the guard the blows start from and end in (first frame of the fighting stance, or of the idle clip where a body has none), and the clips it has now, sampled at 60 Hz to compare with.
 ## Run: godot --headless --path . res://tools/import/blow_dump.tscn -- --out=<folder outside the repository>
 
-const ARCHETYPES: PackedStringArray = ["villager", "brigand", "elite_brigand", "zealot", "watchman", "penitent"]
+const ARCHETYPES: PackedStringArray = ["villager", "brigand", "elite_brigand", "zealot", "watchman", "penitent", "revived", "struck", "thrall", "sister", "cross_bearer", "demon"]
 
 
 func _ready() -> void:
@@ -26,7 +26,8 @@ func _ready() -> void:
 		var place: Transform3D = ActorGrip.weapon_place_in_clip(arch)
 		data["place"] = {"x": _v(place.basis.x), "y": _v(place.basis.y), "z": _v(place.basis.z), "at": _v(place.origin)}
 		data["tip"] = _v(WeaponTip.of(arch))
-		var clips: Dictionary = {"guard": _sample(library.get_animation(arch.clips[&"idle"]))}
+		var clips: Dictionary = {"idle": _sample(library.get_animation(arch.clips[&"idle"]))}
+		clips["guard"] = _sample(library.get_animation(arch.clips[&"guard"])) if arch.clips.has(&"guard") else clips["idle"]
 		for atk: AttackDef in arch.attacks:
 			clips[String(atk.clip)] = _sample(library.get_animation(atk.clip))
 		data["clips"] = clips

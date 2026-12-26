@@ -1,6 +1,6 @@
 extends CaptureRunner
 ## A fight as it is played, filmed from the player's eyes or from above: how the enemies stand round the player and what they strike with (game-design.md 8.6).
-## `python tools/gd.py capture fight_film --out <dir> --size=640x360 --fixed-fps=60 --who=en_brigand,en_brigand,en_brigand,en_brigand --secs=14 --view=eye|top [--level=1] [--every=4]`
+## `python tools/gd.py capture fight_film --out <dir> --size=640x360 --fixed-fps=60 --who=en_brigand,en_brigand,en_brigand,en_brigand --secs=14 --view=eye|top|side [--level=1] [--every=4]`
 
 const DT: float = 1.0 / 60.0
 const ATTACK: Array[StringName] = [InputActions.ATTACK]
@@ -12,6 +12,9 @@ var _arena: CombatArena
 var _p: Player
 var _foes: Array[CombatActor] = []
 var _seen: Dictionary[String, int] = {}
+
+
+var _look: Vector3 = Vector3.ZERO
 
 
 func _build_scene() -> void:
@@ -44,7 +47,8 @@ func _run_shots() -> void:
 		var at: Vector3 = here + Vector3(0.0, 0.0, -6.0).rotated(Vector3.UP, deg_to_rad(-50.0 + 100.0 * float(i) / maxf(float(who.size() - 1), 1.0)))
 		_foes.append(EnemySpawner.spawn(_arena, StringName(who[i]), at, true, here))
 	var top: bool = arg("view", "eye") == "top"
-	if top:
+	var side: bool = arg("view", "eye") == "side"
+	if top or side:
 		camera.make_current()
 	var every: int = arg("every", "4").to_int()
 	var frame: int = 0
@@ -69,6 +73,10 @@ func _run_shots() -> void:
 				_seen[key] = _seen.get(key, 0) + 1
 		if top:
 			point_camera(_p.global_position + Vector3(0.0, 9.0, 3.5), _p.global_position, 55.0)
+		if side and foe != null:
+			_look = _look.lerp(foe.global_position, 0.05) if _look != Vector3.ZERO else foe.global_position
+			var way: Vector3 = (_look - _p.global_position) * Vector3(1.0, 0.0, 1.0)
+			point_camera(_look + way.normalized().rotated(Vector3.UP, deg_to_rad(110.0)) * 3.4 + Vector3(0.0, 1.5, 0.0), _look + Vector3(0.0, 0.95, 0.0), 50.0)
 		RenderingServer.render_loop_enabled = tick % every == 0
 		if tick % every == 0:
 			await RenderingServer.frame_post_draw

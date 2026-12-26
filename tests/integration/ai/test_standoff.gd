@@ -34,6 +34,8 @@ func _setup(dist: float, id: StringName = &"en_villager") -> void:
 	await frames(30)
 	_v = spawn(id, Vector3(0.0, 0.05, -dist))
 	_v.health = 9999.0
+	_v.archetype = _v.archetype.duplicate() as ArchetypeDef
+	_v.archetype.stagger_step_m = 0.0               # a hurt body's own step back is not what is measured here
 	_v.brain = DummyBrain.new()                     # still: whatever moves it now is not its own walking
 	_v.brain.setup(_v)
 	_hits = [0]

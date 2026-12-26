@@ -24,7 +24,7 @@ Everything in this game is CC0, public domain, or made for the game, with the ex
 
 "100STYLE" by Ian Mason, Sebastian Starke, Taku Komura (https://zenodo.org/records/8127870), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), changed (retargeted, trimmed, retimed, blended).
 
-### CMU Graphics Lab Motion Capture Database (recorded walks and runs)
+### CMU Graphics Lab Motion Capture Database (recorded walks, runs and fighting stances)
 
 The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 

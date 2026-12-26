@@ -26,7 +26,7 @@ func test_the_libraries_hold_the_blows_and_every_clip_of_the_other_sources() -> 
 	for set_name: String in sets:
 		var lib: AnimationLibrary = _library(set_name)
 		var wanted: int = 0
-		for source: String in ["_clips.json", "_recorded.json", "_blows.json"]:
+		for source: String in ["_clips.json", "_recorded.json", "_stance.json", "_blows.json"]:
 			if not FileAccess.file_exists(DIR + set_name + source):
 				continue
 			var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + set_name + source))
@@ -41,7 +41,7 @@ func test_a_blow_starts_and_ends_in_the_guard() -> void:
 	for id: String in ARCHETYPES:
 		var arch: ArchetypeDef = load("res://content/actors/arch_%s.tres" % id) as ArchetypeDef
 		var lib: AnimationLibrary = _library(arch.clip_library.get_file().trim_suffix("_clips.res"))
-		var idle: StringName = arch.clips[&"idle"]
+		var idle: StringName = arch.clips.get(&"guard", arch.clips[&"idle"])        # the fighting stance, for a body that has one
 		var shared: AnimationLibrary = load(ActorAnimator.LIBRARY_PATH) as AnimationLibrary
 		var guard: Animation = lib.get_animation(idle) if lib.has_animation(idle) else shared.get_animation(idle)
 		var blows: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + arch.clip_library.get_file().trim_suffix("_clips.res") + "_blows.json"))

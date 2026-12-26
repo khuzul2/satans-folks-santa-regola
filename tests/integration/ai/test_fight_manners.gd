@@ -3,6 +3,10 @@ extends AiTestBase
 ## difficulty sets the tokens, the gap between blows and the stamina.
 
 
+const RING_SEEDS: Array[int] = [32, 7, 58, 91]
+const RING_S: int = 13
+
+
 func after_each() -> void:
 	Settings.difficulty = Difficulty.Level.MEDIUM
 	super.after_each()
@@ -40,33 +44,52 @@ func test_bodies_of_one_kind_are_dealt_different_manners() -> void:
 	assert_eq(ids.size(), 5, "five brigands, five manners: %s" % str(ids.keys()))
 
 
+## The mean over several fights, so that one lucky or unlucky seed does not decide it.
 func test_waiting_bodies_encircle_the_player_and_keep_moving() -> void:
-	await make_world(32)
-	var list: Array[CombatActor] = _ring_of(5, &"en_brigand", 5.0)
 	var moving: int = 0
 	var waiting: int = 0
-	var worst_gap: float = 0.0
-	for f: int in range(60 * 14):
-		await frames(1)
-		_calm()
-		for a: CombatActor in list:
-			if a.brain.state == Brain.S.CIRCLE:
-				waiting += 1
-				moving += 1 if a.horizontal_speed() > 0.25 else 0
-		if f >= 60 * 6 and f % 30 == 0:
-			var angles: Array[float] = []
+	var gaps: float = 0.0
+	var samples: int = 0
+	var in_step: int = 0
+	var pairs: int = 0
+	for seed_value: int in RING_SEEDS:
+		await make_world(seed_value)
+		var list: Array[CombatActor] = _ring_of(5, &"en_brigand", 5.0)
+		var gap_sum: float = 0.0
+		var count: int = 0
+		for f: int in range(60 * RING_S):
+			await frames(1)
+			_calm()
+			var ways: Array[float] = []
 			for a: CombatActor in list:
-				var d: Vector3 = a.global_position - player.global_position
-				angles.append(fposmod(atan2(d.x, d.z), TAU))
-			angles.sort()
-			var gap: float = TAU - (angles[-1] - angles[0])
-			for i: int in range(1, angles.size()):
-				gap = maxf(gap, angles[i] - angles[i - 1])
-			worst_gap += rad_to_deg(gap)
-	var samples: int = (60 * 14 - 60 * 6) / 30
-	print("[AI] ring: mean largest gap %.0f deg, moving %.0f%% of the waiting time" % [worst_gap / samples, 100.0 * moving / maxi(waiting, 1)])
-	assert_true(worst_gap / samples < 130.0, "they come round the player (mean largest gap %.0f deg)" % (worst_gap / samples))
+				if a.brain.state == Brain.S.CIRCLE:
+					waiting += 1
+					if a.horizontal_speed() > 0.25:
+						moving += 1
+						var rel: Vector3 = a.global_position - player.global_position
+						ways.append(signf(rel.z * a.velocity.x - rel.x * a.velocity.z))
+			if ways.size() >= 3:                            # are they all going the same way round?
+				pairs += 1
+				in_step += 1 if ways.count(1.0) == ways.size() or ways.count(-1.0) == ways.size() else 0
+			if f >= 60 * 6 and f % 30 == 0:
+				var angles: Array[float] = []
+				for a: CombatActor in list:
+					var d: Vector3 = a.global_position - player.global_position
+					angles.append(fposmod(atan2(d.x, d.z), TAU))
+				angles.sort()
+				var gap: float = TAU - (angles[-1] - angles[0])
+				for i: int in range(1, angles.size()):
+					gap = maxf(gap, angles[i] - angles[i - 1])
+				gap_sum += rad_to_deg(gap)
+				count += 1
+		print("[AI] ring seed %d: mean largest gap %.0f deg" % [seed_value, gap_sum / count])
+		gaps += gap_sum
+		samples += count
+	var mean: float = gaps / samples
+	print("[AI] ring: mean largest gap %.0f deg, moving %.0f%% of the waiting time, all one way %.0f%% of it" % [mean, 100.0 * moving / maxi(waiting, 1), 100.0 * in_step / maxi(pairs, 1)])
+	assert_true(mean < 130.0, "they come round the player (mean largest gap %.0f deg)" % mean)
 	assert_true(moving > waiting * 0.8, "and do not stand in a row (%d of %d waiting ticks moving)" % [moving, waiting])
+	assert_true(in_step < pairs * 0.5, "nor all orbit one way (%d of %d ticks)" % [in_step, pairs])
 
 
 func test_a_feint_is_broken_off_and_does_not_strike() -> void:
@@ -91,6 +114,24 @@ func test_a_stalker_steps_back_after_its_blow_facing_the_player() -> void:
 		worst = maxf(worst, a.facing_error_deg(player.global_position))
 	assert_true(a.distance_to_target() > from + 0.6, "out of reach (%.2f to %.2f m)" % [from, a.distance_to_target()])
 	assert_true(worst < 40.0, "never turning its back (%.0f deg)" % worst)
+
+
+func test_a_rusher_is_braked_to_a_stand_where_a_blow_is_begun() -> void:
+	await make_world(40)
+	var a: CombatActor = spawn(&"en_brigand", Vector3(0.0, 0.05, -5.0), true)
+	_give(a, "rusher", &"rush_chance")
+	var nearest: float = INF
+	var reach: float = INF
+	for f: int in range(60 * 8):
+		await frames(1)
+		_calm()
+		if a.brain.rushes > 0 and a.brain.attack != null and a.brain.state in [Brain.S.WINDUP, Brain.S.ACTIVE]:
+			nearest = minf(nearest, a.distance_to_target())
+			reach = a.engage_range_m(a.brain.attack)
+		if a.brain.rushes > 0 and a.brain.state == Brain.S.RECOVER:
+			break
+	assert_true(a.brain.rushes > 0, "it rushes")
+	assert_true(nearest >= reach - 0.15, "and pulls up at %.2f m (a blow is begun at %.2f m)" % [nearest, reach])
 
 
 func test_a_duellist_strikes_while_the_player_recovers_from_a_swing() -> void:
@@ -187,13 +228,13 @@ func test_the_side_and_back_steps_are_chosen_by_the_way_it_moves() -> void:
 	var a: CombatActor = spawn(&"en_brigand", Vector3(0.0, 0.05, -8.0))
 	var fake: ArchetypeDef = a.archetype.duplicate() as ArchetypeDef
 	fake.clips = a.archetype.clips.duplicate()
-	fake.clips[&"strafe_l"] = &"Brigand_Block"
+	fake.clips[&"strafe_l"] = &"Brigand_Parry"
 	fake.gait_speeds = {&"strafe_l": 1.0}
 	a.archetype = fake
 	a.rotation.y = 0.0
 	a.velocity = Vector3(-1.2, 0.0, 0.0)                        # to its own left
 	a.play_locomotion()
-	assert_eq(a.animator.current, &"Brigand_Block", "the side step")
+	assert_eq(a.animator.current, &"Brigand_Parry", "the side step")
 	a.velocity = Vector3(1.2, 0.0, 0.0)
 	a.play_locomotion()
 	assert_eq(a.animator.current, a.clip_of(&"walk"), "no clip for the right step: the walk, as before")
@@ -211,3 +252,66 @@ func test_from_beyond_every_reach_each_blow_is_picked_and_not_only_the_longest()
 		assert_eq(seen.size(), a.archetype.attacks.size(), "%s picks among all its blows: %s" % [id, str(seen)])
 		for blow: StringName in seen:
 			assert_true(seen[blow] <= 110, "%s: no blow is over half of them: %s" % [id, str(seen)])
+
+
+func test_a_waiting_body_keeps_its_ring_while_nobody_joins_or_leaves() -> void:
+	await make_world(91)
+	var bodies: Array[CombatActor] = []
+	for i: int in range(6):
+		var a: CombatActor = spawn(&"en_brigand", Vector3(-5.0 + 2.0 * float(i), 0.05, -12.0))
+		a.staged = true
+		bodies.append(a)
+	var ring: FightRing = FightRing.of(player)
+	var was: Array[bool] = []
+	var changes: int = 0
+	for f: int in range(600):
+		for i: int in range(6):                      # they shift about their bearings; the first one crosses bearing 0
+			ring.seat(bodies[i], fposmod(0.05 + TAU * float(i) / 6.0 + 0.2 * sin(float(f) * 0.05 + float(i)), TAU))
+		for i: int in range(6):
+			var wide: bool = ring.wide_m(bodies[i]) > 0.0
+			if f == 0:
+				was.append(wide)
+			elif was[i] != wide:
+				was[i] = wide
+				changes += 1
+		await frames(1)
+	print("[AI] ring: %d wide of %d, %d changes in 10 s" % [was.count(true), ring.seated(), changes])
+	assert_eq(changes, 0, "nobody hops between the rings")
+	assert_eq(was.count(true), 2, "a third waits farther out")
+
+
+func test_a_body_whose_way_round_is_shut_waits_where_it_got_to() -> void:
+	await make_world(92)
+	for side: float in [1.0, -1.0]:                   # a wall out to each side of the player: no way round behind him
+		var wall: StaticBody3D = StaticBody3D.new()
+		var shape: CollisionShape3D = CollisionShape3D.new()
+		var box: BoxShape3D = BoxShape3D.new()
+		box.size = Vector3(8.0, 3.0, 0.3)
+		shape.shape = box
+		wall.add_child(shape)
+		wall.collision_layer = Layers.WORLD
+		root.add_child(wall)
+		wall.global_position = Vector3(side * 4.7, 1.5, -0.8)
+	var a: CombatActor = spawn(&"en_brigand", Vector3(0.0, 0.05, -2.6), true)
+	var stalker: FightManner = FightManner.new()
+	stalker.flank_deg = 145.0                          # its place is behind the player
+	a.manner = stalker
+	a.brain.manner = stalker
+	var arch: ArchetypeDef = a.archetype.duplicate() as ArchetypeDef
+	arch.guard_range_m = 6.0
+	a.archetype = arch
+	a.brain.arch = arch
+	var hurried: int = 0
+	var longest: int = 0
+	var guarded: bool = false
+	for f: int in range(60 * 10):
+		a.brain.cooldown_s = 10.0                      # it asks for no token: it only waits
+		await frames(1)
+		var hurry: bool = a.brain.state == Brain.S.CIRCLE and a.brain._hurrying
+		hurried = hurried + 1 if hurry else 0
+		longest = maxi(longest, hurried)
+		guarded = guarded or a.brain.state == Brain.S.BLOCK
+	print("[AI] shut in: longest burst %.2f s, guard raised %s, ends at %s" % [float(longest) / 60.0, guarded, a.global_position])
+	assert_true(longest > 30, "it tried (%d frames)" % longest)
+	assert_true(longest <= 60 * 4, "and gave up (%.2f s)" % (float(longest) / 60.0))
+	assert_true(guarded, "and raises its guard again")

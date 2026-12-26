@@ -8,9 +8,10 @@
     "hands": "Walk",
     "walk": {"clip": "Villager_Walk_Rec", "library": "cmu", "take": "07_04", "speed": 1.3, "pose": "Walk", "mix": 0.3, "arms": 1.0, "drop": 0.0, "stride": 1.0, "gain": 1.0, "again": 0.8, "vmin": 0.9, "tmin": 0.9, "tmax": 4.0},
     "run": {"clip": "Villager_Run_Rec", "library": "cmu", "take": "16_35", "speed": 3.4, "pose": null, "mix": 0.0, "arms": null, "drop": 0.0, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 2.0, "tmin": 0.55, "tmax": 2.2},
-    "strafe_l": {"clip": "Villager_StrafeL_Rec", "library": "100style", "take": "Swat_SR", "speed": 1.6, "pose": "Walk", "mix": 0.3, "arms": 1.0, "drop": 0.0, "stride": 1.0, "gain": 1.0, "again": 0.8, "vmin": 0.95, "tmin": 0.9, "tmax": 2.5},
-    "strafe_r": {"clip": "Villager_StrafeR_Rec", "library": "100style", "take": "Swat_SR", "speed": 1.6, "pose": "Walk", "mix": 0.3, "arms": 1.0, "drop": 0.0, "stride": 1.0, "gain": 1.0, "again": 0.8, "vmin": 0.95, "tmin": 0.9, "tmax": 2.5},
-    "walk_back": {"clip": "Villager_Back_Rec", "library": "100style", "take": "Heavyset_BR", "speed": 1.75, "pose": "Walk", "mix": 0.3, "arms": 1.0, "drop": 0.0, "stride": 1.0, "gain": 1.0, "again": 0.8, "vmin": 0.85, "tmin": 0.9, "tmax": 2.5}
+    "strafe_l": {"clip": "Villager_StrafeL_Rec", "library": "100style", "take": "Swat_SR", "speed": 1.6, "pose": "Villager_Guard", "mix": 0.85, "arms": 1.0, "drop": 0.03, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 0.95, "tmin": 0.9, "tmax": 2.5, "stance": true},
+    "strafe_r": {"clip": "Villager_StrafeR_Rec", "library": "100style", "take": "Swat_SR", "speed": 1.6, "pose": "Villager_Guard", "mix": 0.85, "arms": 1.0, "drop": 0.03, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 0.95, "tmin": 0.9, "tmax": 2.5, "stance": true},
+    "walk_back": {"clip": "Villager_Back_Rec", "library": "100style", "take": "Heavyset_BR", "speed": 1.75, "pose": "Villager_Guard", "mix": 0.85, "arms": 1.0, "drop": 0.03, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 0.85, "tmin": 0.9, "tmax": 2.5, "stance": true},
+    "advance": {"clip": "Villager_Advance_Rec", "library": "100style", "take": "Swat_FW", "speed": 1.4, "pose": "Villager_Guard", "mix": 0.85, "arms": 1.0, "drop": 0.03, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 0.9, "tmin": 1.4, "tmax": 4.0, "stance": true}
   },
   "watchman": {
     "archetype": "arch_watchman",
@@ -19,9 +20,10 @@
     "hands": "Walk",
     "walk": {"clip": "Watchman_Walk_Rec", "library": "100style", "take": "Proud_FW", "speed": 1.4, "pose": null, "mix": 0.0, "arms": null, "drop": 0.0, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 0.9, "tmin": 1.4, "tmax": 4.0},
     "run": {"clip": "Watchman_Run_Rec", "library": "cmu", "take": "35_17", "speed": 3.6, "pose": null, "mix": 0.0, "arms": null, "drop": 0.0, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 2.0, "tmin": 0.55, "tmax": 2.2, "smooth_toes": 1},
-    "strafe_l": {"clip": "Watchman_StrafeL_Rec", "library": "100style", "take": "Swat_SR", "speed": 1.6, "pose": "Walk", "mix": 0.3, "arms": 0.3, "drop": 0.0, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 0.95, "tmin": 0.9, "tmax": 2.5},
-    "strafe_r": {"clip": "Watchman_StrafeR_Rec", "library": "100style", "take": "Swat_SR", "speed": 1.6, "pose": "Walk", "mix": 0.3, "arms": 0.3, "drop": 0.0, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 0.95, "tmin": 0.9, "tmax": 2.5},
-    "walk_back": {"clip": "Watchman_Back_Rec", "library": "100style", "take": "Swat_BR", "speed": 1.75, "pose": "Walk", "mix": 0.3, "arms": 0.3, "drop": 0.0, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 1.1, "tmin": 0.9, "tmax": 2.5}
+    "strafe_l": {"clip": "Watchman_StrafeL_Rec", "library": "100style", "take": "Swat_SR", "speed": 1.6, "pose": "Watchman_Guard", "mix": 0.85, "arms": 0.3, "drop": 0.03, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 0.95, "tmin": 0.9, "tmax": 2.5, "stance": true},
+    "strafe_r": {"clip": "Watchman_StrafeR_Rec", "library": "100style", "take": "Swat_SR", "speed": 1.6, "pose": "Watchman_Guard", "mix": 0.85, "arms": 0.3, "drop": 0.03, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 0.95, "tmin": 0.9, "tmax": 2.5, "stance": true},
+    "walk_back": {"clip": "Watchman_Back_Rec", "library": "100style", "take": "Swat_BR", "speed": 1.75, "pose": "Watchman_Guard", "mix": 0.85, "arms": 0.3, "drop": 0.03, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 1.1, "tmin": 0.9, "tmax": 2.5, "stance": true},
+    "advance": {"clip": "Watchman_Advance_Rec", "library": "100style", "take": "Swat_FW", "speed": 1.4, "pose": "Watchman_Guard", "mix": 0.85, "arms": 1.0, "drop": 0.03, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 0.9, "tmin": 1.4, "tmax": 4.0, "stance": true}
   },
   "zealot": {
     "archetype": "arch_zealot",
@@ -30,9 +32,10 @@
     "hands": "Walk",
     "walk": {"clip": "Zealot_Walk_Rec", "library": "100style", "take": "Swat_FW", "speed": 1.4, "pose": "Walk", "mix": 0.5, "arms": 1.0, "drop": 0.0, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 0.9, "tmin": 1.4, "tmax": 4.0},
     "run": {"clip": "Zealot_Run_Rec", "library": "cmu", "take": "09_08", "speed": 3.5, "pose": null, "mix": 0.0, "arms": null, "drop": 0.0, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 2.0, "tmin": 0.55, "tmax": 2.2},
-    "strafe_l": {"clip": "Zealot_StrafeL_Rec", "library": "100style", "take": "Swat_SR", "speed": 1.6, "pose": "Walk", "mix": 0.5, "arms": 1.0, "drop": 0.0, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 1.1, "tmin": 0.9, "tmax": 2.5},
-    "strafe_r": {"clip": "Zealot_StrafeR_Rec", "library": "100style", "take": "Swat_SR", "speed": 1.6, "pose": "Walk", "mix": 0.5, "arms": 1.0, "drop": 0.0, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 0.95, "tmin": 0.9, "tmax": 2.5},
-    "walk_back": {"clip": "Zealot_Back_Rec", "library": "100style", "take": "Swat_BR", "speed": 1.75, "pose": "Walk", "mix": 0.5, "arms": 1.0, "drop": 0.0, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 1.1, "tmin": 0.9, "tmax": 2.5}
+    "strafe_l": {"clip": "Zealot_StrafeL_Rec", "library": "100style", "take": "Swat_SR", "speed": 1.6, "pose": "Zealot_Guard", "mix": 0.85, "arms": 1.0, "drop": 0.03, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 1.1, "tmin": 0.9, "tmax": 2.5, "stance": true},
+    "strafe_r": {"clip": "Zealot_StrafeR_Rec", "library": "100style", "take": "Swat_SR", "speed": 1.6, "pose": "Zealot_Guard", "mix": 0.85, "arms": 1.0, "drop": 0.03, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 0.95, "tmin": 0.9, "tmax": 2.5, "stance": true},
+    "walk_back": {"clip": "Zealot_Back_Rec", "library": "100style", "take": "Swat_BR", "speed": 1.75, "pose": "Zealot_Guard", "mix": 0.85, "arms": 1.0, "drop": 0.03, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 1.1, "tmin": 0.9, "tmax": 2.5, "stance": true},
+    "advance": {"clip": "Zealot_Advance_Rec", "library": "100style", "take": "Swat_FW", "speed": 1.4, "pose": "Zealot_Guard", "mix": 0.85, "arms": 1.0, "drop": 0.03, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 0.9, "tmin": 1.4, "tmax": 4.0, "stance": true}
   },
   "brigand": {
     "archetype": "arch_brigand",
@@ -41,9 +44,10 @@
     "hands": "Brigand_Walk",
     "walk": {"clip": "Brigand_Walk_Rec", "library": "100style", "take": "Swat_FW", "speed": 1.4, "pose": "Brigand_Walk", "mix": 0.7, "arms": 1.0, "drop": 0.0, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 0.9, "tmin": 1.4, "tmax": 4.0},
     "run": {"clip": "Brigand_Run_Rec", "library": "cmu", "take": "35_17", "speed": 3.5, "pose": "Brigand_Run", "mix": 0.6, "arms": 1.0, "drop": 0.0, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 2.0, "tmin": 0.55, "tmax": 2.2},
-    "strafe_l": {"clip": "Brigand_StrafeL_Rec", "library": "100style", "take": "Swat_SR", "speed": 1.6, "pose": "Brigand_Walk", "mix": 0.7, "arms": 1.0, "drop": 0.0, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 1.1, "tmin": 0.9, "tmax": 2.5},
-    "strafe_r": {"clip": "Brigand_StrafeR_Rec", "library": "100style", "take": "Swat_SR", "speed": 1.6, "pose": "Brigand_Walk", "mix": 0.7, "arms": 1.0, "drop": 0.0, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 0.95, "tmin": 0.9, "tmax": 2.5},
-    "walk_back": {"clip": "Brigand_Back_Rec", "library": "100style", "take": "Swat_BR", "speed": 1.75, "pose": "Brigand_Walk", "mix": 0.7, "arms": 1.0, "drop": 0.0, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 1.1, "tmin": 0.9, "tmax": 2.5}
+    "strafe_l": {"clip": "Brigand_StrafeL_Rec", "library": "100style", "take": "Swat_SR", "speed": 1.6, "pose": "Brigand_Guard", "mix": 0.85, "arms": 1.0, "drop": 0.04, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 1.1, "tmin": 0.9, "tmax": 2.5, "stance": true},
+    "strafe_r": {"clip": "Brigand_StrafeR_Rec", "library": "100style", "take": "Swat_SR", "speed": 1.6, "pose": "Brigand_Guard", "mix": 0.85, "arms": 1.0, "drop": 0.04, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 0.95, "tmin": 0.9, "tmax": 2.5, "stance": true},
+    "walk_back": {"clip": "Brigand_Back_Rec", "library": "100style", "take": "Swat_BR", "speed": 1.75, "pose": "Brigand_Guard", "mix": 0.85, "arms": 1.0, "drop": 0.04, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 1.1, "tmin": 0.9, "tmax": 2.5, "stance": true},
+    "advance": {"clip": "Brigand_Advance_Rec", "library": "100style", "take": "Swat_FW", "speed": 1.4, "pose": "Brigand_Guard", "mix": 0.85, "arms": 1.0, "drop": 0.04, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 0.9, "tmin": 1.4, "tmax": 4.0, "stance": true}
   },
   "elite_brigand": {
     "archetype": "arch_elite_brigand",
@@ -52,9 +56,10 @@
     "hands": "Brigand_Stride",
     "walk": {"clip": "Brigand_Elite_Walk_Rec", "library": "100style", "take": "Heavyset_FW", "speed": 1.4, "pose": "Brigand_Stride", "mix": 0.6, "arms": 1.0, "drop": 0.0, "stride": 1.1, "gain": 1.0, "again": 1.0, "vmin": 0.9, "tmin": 1.4, "tmax": 4.0},
     "run": {"clip": "Brigand_Elite_Run_Rec", "library": "cmu", "take": "16_35", "speed": 3.2, "pose": "Brigand_Run", "mix": 0.6, "arms": 1.0, "drop": 0.0, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 2.0, "tmin": 0.55, "tmax": 2.2},
-    "strafe_l": {"clip": "Brigand_Elite_StrafeL_Rec", "library": "100style", "take": "Swat_SR", "speed": 1.6, "pose": "Brigand_Stride", "mix": 0.6, "arms": 1.0, "drop": 0.0, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 1.1, "tmin": 0.9, "tmax": 2.5},
-    "strafe_r": {"clip": "Brigand_Elite_StrafeR_Rec", "library": "100style", "take": "Swat_SR", "speed": 1.6, "pose": "Brigand_Stride", "mix": 0.6, "arms": 1.0, "drop": 0.0, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 0.95, "tmin": 0.9, "tmax": 2.5},
-    "walk_back": {"clip": "Brigand_Elite_Back_Rec", "library": "100style", "take": "Heavyset_BR", "speed": 1.75, "pose": "Brigand_Stride", "mix": 0.6, "arms": 1.0, "drop": 0.0, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 0.85, "tmin": 0.9, "tmax": 2.5}
+    "strafe_l": {"clip": "Brigand_Elite_StrafeL_Rec", "library": "100style", "take": "Swat_SR", "speed": 1.6, "pose": "Brigand_Elite_Guard", "mix": 0.85, "arms": 1.0, "drop": 0.03, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 1.1, "tmin": 0.9, "tmax": 2.5, "stance": true},
+    "strafe_r": {"clip": "Brigand_Elite_StrafeR_Rec", "library": "100style", "take": "Swat_SR", "speed": 1.6, "pose": "Brigand_Elite_Guard", "mix": 0.85, "arms": 1.0, "drop": 0.03, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 0.95, "tmin": 0.9, "tmax": 2.5, "stance": true},
+    "walk_back": {"clip": "Brigand_Elite_Back_Rec", "library": "100style", "take": "Heavyset_BR", "speed": 1.75, "pose": "Brigand_Elite_Guard", "mix": 0.85, "arms": 1.0, "drop": 0.03, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 0.85, "tmin": 0.9, "tmax": 2.5, "stance": true},
+    "advance": {"clip": "Brigand_Elite_Advance_Rec", "library": "100style", "take": "Swat_FW", "speed": 1.4, "pose": "Brigand_Elite_Guard", "mix": 0.85, "arms": 1.0, "drop": 0.03, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 0.9, "tmin": 1.4, "tmax": 4.0, "stance": true}
   },
   "revived": {
     "archetype": "arch_revived",

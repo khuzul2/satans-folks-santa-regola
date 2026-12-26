@@ -19,6 +19,8 @@ func falter(seconds: float) -> void:
 	if fled or state == S.DEAD:
 		return
 	falter_left_s = seconds
+	if _feint_next and state == S.WINDUP:
+		_step_left_m = _blow_step()                 # the feint becomes a real blow: it must reach
 	_feint_next = false                             # a blow under way is struck, not begun anew
 	if not is_attacking() or state == S.FEINT:      # a blow broken off does not come after all
 		_release_token()
@@ -42,6 +44,8 @@ func tick(delta: float) -> void:
 const PUNISH_FROM: Array[int] = [S.APPROACH, S.CIRCLE, S.BLOCK]
 const SHY_GAP_S: float = 2.5
 const SHY_BACK_S: float = 0.7
+const LEAVE_MIN_S: float = 0.5          # the shortest step back of a body with leave_chance_add
+const RETREAT_DRIFT: float = 0.8        # sideways for each metre back, toward the open side of the ring
 
 var _eager: bool = true
 var _eager_left_s: float = 0.0
@@ -216,7 +220,8 @@ func _tick_approach(delta: float) -> void:
 ## Inside guard_range_m the guard goes up on its own now and then (against block_chance), before the player's swing lands;
 ## raised just before a blow it parries, held through a blow it blocks.
 func _try_guard(delta: float) -> bool:
-	if arch.guard_range_m <= 0.0 or actor.disarmed or _dist() > arch.guard_range_m:
+	# on its way round to a far place it does not stop to raise its guard (it still answers a swing)
+	if arch.guard_range_m <= 0.0 or actor.disarmed or _dist() > arch.guard_range_m or (state == S.CIRCLE and _hurrying):
 		return false
 	_guard_roll_left_s -= delta
 	if _guard_roll_left_s > 0.0:
@@ -251,9 +256,12 @@ func _combo_chance() -> float:
 
 func _after_recover() -> void:
 	var t: Node3D = _target()
-	if manner != null and _bold(manner.leave_chance):
+	var extra: float = arch.leave_chance_add if arch.clips.has(&"guard") and hold_back_m <= 0.0 and falter_left_s <= 0.0 else 0.0
+	if _bold((manner.leave_chance if manner != null else 0.0) + extra):
 		_combo_done = false
-		_backing_s = manner.step_back_s
+		_backing_s = manner.step_back_s if manner != null else 0.0
+		if extra > 0.0:
+			_backing_s = maxf(_backing_s, LEAVE_MIN_S)
 		_release_token()
 		cooldown_s = (arch.attack_cooldown_s + _rng.randf() * arch.cooldown_jitter_s) * _cooldown_mult()
 		_enter(S.RETREAT)
@@ -279,7 +287,11 @@ func _tick_retreat(delta: float) -> void:
 		return
 	var away: Vector3 = actor.global_position - t.global_position
 	away.y = 0.0
-	actor.wish(actor.steer_clear(away), actor.step_speed(&"walk_back", arch.run_speed * 0.8))
+	# back, and drifting round to where the ring is open
+	var bearing: float = atan2(away.x, away.z)
+	var round_to: float = clampf(angle_difference(bearing, _ring.open_bearing(actor, bearing)), -1.0, 1.0)
+	var dir: Vector3 = away.normalized() + Vector3(away.z, 0.0, -away.x).normalized() * round_to * RETREAT_DRIFT
+	actor.wish(actor.steer_clear(dir), actor.step_speed(&"walk_back", arch.run_speed * 0.8))
 	actor.turn_toward(t.global_position, delta)
 	actor.play_locomotion()
 	if state_time >= _backing_s or _dist() > _ring_radius() + 1.0:
