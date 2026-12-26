@@ -11,7 +11,7 @@ const SAMPLES: int = 48
 const APEX_SAMPLES: int = 64                   # samples of the clip from its start to the end of the hit window
 const FALLBACK_APEX_FRAC: float = 0.7           # apex when the hand cannot be measured (creatures without a hand bone)
 const CREEP_CLIP_S: float = 0.02                # clip seconds that still pass during the hold, at most: a moving hold, not a freeze...
-const CREEP_SPEED: float = 0.12                 # ...drifting at this clip speed
+const CREEP_SPEED: float = 0.12                 # ...drifting at this clip speed. ArchetypeDef.hold_drift asks for more of it: both grow alike
 const STRIKE_ACCEL_SHARE: float = 0.3           # the strike picks up speed over this share of its time, then keeps it into the hit window...
 const PICK_UP_MIN_S: float = 0.045               # ...and over no less than this
 const STRIKE_SHARE: float = 0.6                 # the strike is the last stretch whose hand speed reaches this share of the fastest
@@ -44,8 +44,9 @@ static func rules() -> MotionRules:
 	return _rules
 
 
-## The profile of a windup of `windup_s` seconds over a clip that hits at `hit_clip_s` and peaks at `apex_clip_s`.
-static func build(windup_s: float, hit_clip_s: float, apex_clip_s: float, r: MotionRules = null) -> WindupProfile:
+## The profile of a windup of `windup_s` seconds over a clip that hits at `hit_clip_s` and peaks at `apex_clip_s`. `drift`: the clip speed of the
+## hold (ArchetypeDef.hold_drift).
+static func build(windup_s: float, hit_clip_s: float, apex_clip_s: float, r: MotionRules = null, drift: float = CREEP_SPEED) -> WindupProfile:
 	var mr: MotionRules = r if r != null else rules()
 	var p: WindupProfile = WindupProfile.new()
 	p.wind_s = maxf(windup_s, 0.05)
@@ -53,8 +54,9 @@ static func build(windup_s: float, hit_clip_s: float, apex_clip_s: float, r: Mot
 	p.apex_s = clampf(apex_clip_s, p.hit_s * APEX_MIN_FRAC, maxf(p.hit_s - MIN_STRIKE_CLIP_S, p.hit_s * APEX_MIN_FRAC))
 	var span: float = maxf(p.hit_s - p.apex_s, 0.01)
 	p.hold_s = minf(maxf(mr.enemy_hold_min_s, mr.enemy_hold_share * p.wind_s), p.wind_s * HOLD_MAX_SHARE)
-	var budget: float = minf(CREEP_CLIP_S, CREEP_SPEED * p.hold_s)          # clip seconds that may pass during the hold
-	p.creep_s = minf(CREEP_SHARE * span, budget)
+	var more: float = drift / CREEP_SPEED
+	var budget: float = minf(CREEP_CLIP_S * more, drift * p.hold_s)          # clip seconds that may pass during the hold
+	p.creep_s = minf(CREEP_SHARE * more * span, budget)
 	var natural_s: float = span - p.creep_s * 0.5                           # ends at the clip's own speed...
 	p.strike_s = minf(natural_s, mr.enemy_strike_max_s)                     # ...or faster where that takes too long
 	p._pick_up(span, budget)

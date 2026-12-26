@@ -43,13 +43,18 @@ STRIKES_UNDER_M = 1.7      # a blow can only land where the tip is lower than th
 LONGEST = 0.9985           # a limb is never stretched past this share of its length
 ARM_FREE = 0.86            # an arm follows its hand exactly up to this share of its length, and softly up to...
 ARM_LONGEST = 0.975        # ...this one, however far off the key asks for the hand
+ARM_FOLDS = 0.44           # a folded arm resists from this share of its length on...
+ARM_FOLDS_BY = 0.10        # ...and gives this much more at most: flesh meets flesh at the elbow
 FOREARM_TWIST = 0.5        # the share of a turn of the hand about the forearm that the forearm takes
 CLAVICLE_RAISE = 24.0      # degrees the shoulder goes up with a hand held half a metre above it
 CLAVICLE_FORWARD = 22.0    # ...and forward with a hand reaching half a metre further out before the chest than in guard
+CREEP = 0.7                # how much of the last fifth of the way back is left for the hold
 WRIST_EASY = 50.0          # degrees a wrist bends without the elbow giving way for it...
 WRIST_MOST = 64.0          # ...and from here on the weapon gives way too, ...
 WRIST_GIVE = 12.0          # ...so that the wrist never bends more than this beyond it
-SWIVEL = np.arange(-75, 76, 15)      # degrees the elbow is tried to either side of where the keys want it
+SWIVEL = np.arange(-105, 106, 15)    # degrees the elbow is tried to either side of where the keys want it
+ELBOW_KEEPS_DEG = 90.0     # the further from there, the dearer: this far off costs as much as...
+ELBOW_EASY_M = 0.05        # ...an elbow that moves this far in a thirtieth of a second
 HIPS_LEAD_S = 0.05         # the hips turn this much before a blow's keys say, ...
 CHEST_LEAD_S = 0.02        # ...the chest this much (measured: hips 65 to 95 ms before the fastest hand, chest 25 to 65)
 SWING = {"l": (1.9, 0.5), "r": (1.6, 0.6), "rd": (1.7, 0.55)}      # an unsteered hand, the weapon hand, the weapon: swings per second, share of the loss that stops it dead
@@ -223,6 +228,7 @@ class Body:
             half = np.arctan2(np.linalg.norm(way[1:]), way[0]) * on                    # the share `on` of the turn, about its own axis
             way = np.concatenate([[np.cos(half)], unit(way[1:]) * np.sin(half)])
             self._turn_hand("l", quat.to_matrix(way), R, P, worst)
+        self.elbow = {side: up.T @ (P[ix[f"lowerarm_{side}"]] - P[ix[f"upperarm_{side}"]]) for side in "lr"}
         for side in ("l", "r"):
             f = c[f"{side}f"]
             foot, thigh, calf = ix[f"foot_{side}"], ix[f"thigh_{side}"], ix[f"calf_{side}"]
@@ -281,6 +287,8 @@ class Body:
             soft = ARM_LONGEST - free
             if share > free and soft > 0.0:
                 share = free + soft * (1.0 - np.exp(-(share - free) / soft))
+            elif share < ARM_FOLDS:
+                share = ARM_FOLDS - ARM_FOLDS_BY * np.tanh((ARM_FOLDS - share) / ARM_FOLDS_BY)
         d = np.clip(share * (la + lb), abs(la - lb) + 0.02, (la + lb) * LONGEST)
         along = unit(way)
         off = pole - along * (pole @ along)
@@ -349,6 +357,8 @@ class Body:
                     if k in ("rd", "re", "le"):
                         now[k] = unit(now[k])
             full.append((t, now))
+        if isinstance(under, Under) and not under.args[4]:
+            self._creep(full, under.args[1][1][0])
         t = np.array([f[0] for f in full])
         frames = int(round(t[-1] * HZ))
         at = np.arange(frames + 1) / HZ
@@ -364,7 +374,9 @@ class Body:
             track[k] = track[k] / np.linalg.norm(track[k], axis=1, keepdims=True)
         if under is not None:
             under.lay(self, track, at)
-        self._ease_wrist(track)
+        self._ease_elbow(track, "r")
+        if track["lw"].max() > 0.0:
+            self._ease_elbow(track, "l")
         worst: dict = {}
         self.twist = {}
         local, pelvis = [], []
@@ -391,28 +403,34 @@ class Body:
             clip["rot"][bone] = q[:1].tolist() if np.abs(q - q[0]).max() < 2e-5 else q.tolist()
         return clip, self.report(local, pelvis, at, hit, worst)
 
-    def _ease_wrist(self, track: dict) -> None:
-        """Swings the elbow of the weapon arm round the line from shoulder to hand where the weapon's direction would break the wrist: of all ways
-        through the blow the one that bends the wrist least and the elbow moves least on (shortest path over frames and tried places)."""
+    def _ease_elbow(self, track: dict, side: str) -> None:
+        """Swings the elbow of an arm that is led by its hand round the line from shoulder to hand, away from where the keys want it, so that the wrist is
+        not broken by the weapon's direction and the elbow does not leap where the hand passes close to the shoulder: of all ways through the blow the one
+        with the least bend and the least hurry (shortest path over frames and tried places)."""
         frames = np.arange(0, len(track["rh"]), 2)
+        pole, chest, shoulder = f"{side}e", self.sk.index["spine_03"], f"upperarm_{side}"
         cost = np.zeros((len(frames), len(SWIVEL)))
-        poles = np.zeros((len(frames), len(SWIVEL), 3))
+        places = np.zeros((len(frames), len(SWIVEL), 3))
+
+        def swung(c: dict, deg: float) -> np.ndarray:
+            _, P, turned = self._trunk(c)
+            joint = P[chest] + turned["spine_03"] @ (self.at(shoulder) - self.at("spine_03"))
+            return quat.angle_axis(unit(c["rh"] - joint), np.array(np.radians(deg))) @ c[pole]
+
         for n, i in enumerate(frames):
             c = {k: v[i] for k, v in track.items()}
-            _, P, turned = self._trunk(c)
-            joint = P[self.sk.index["spine_03"]] + turned["spine_03"] @ (self.at("upperarm_r") - self.at("spine_03"))
-            axis = unit(c["rh"] - joint)
             for k, deg in enumerate(SWIVEL):
-                poles[n, k] = quat.angle_axis(axis, np.array(np.radians(deg))) @ c["re"]
                 says: dict = {}
                 self.twist = {}
-                self.pose({**c, "re": poles[n, k], "lw": np.zeros(1)}, says)
-                cost[n, k] = max(0.0, says["asked_r"] - WRIST_EASY) ** 2 / 400 + (deg / 60) ** 2
-        step = (SWIVEL[:, None] - SWIVEL[None]) ** 2 / 15.0 ** 2 * 0.5
+                self.pose({**c, pole: swung(c, deg), "lw": c["lw"] if side == "l" else np.zeros(1)}, says)
+                bend = says["asked_r"] if side == "r" else says.get("wrist_l", 0.0)
+                cost[n, k] = max(0.0, bend - WRIST_EASY) ** 2 / 400 + (deg / ELBOW_KEEPS_DEG) ** 2
+                places[n, k] = self.elbow[side]
         best, came = cost[0] + (SWIVEL / 5.0) ** 2, []                  # both ends are the guard, with its own elbow
         cost[-1] += (SWIVEL / 5.0) ** 2
         for n in range(1, len(frames)):
-            way = best[:, None] + step
+            hurry = np.sum((places[n - 1][:, None] - places[n][None]) ** 2, axis=2) / ELBOW_EASY_M ** 2
+            way = best[:, None] + hurry
             came.append(way.argmin(0))
             best = way.min(0) + cost[n]
         k = int(best.argmin())
@@ -423,11 +441,9 @@ class Body:
         deg = np.interp(np.arange(len(track["rh"])), frames, SWIVEL[path[::-1]].astype(float))
         w = np.hanning(15)[1:-1]
         deg = np.convolve(np.pad(deg, 6), w / w.sum(), mode="valid")
-        for i in range(len(deg)):
-            c = {k: v[i] for k, v in track.items()}
-            _, P, turned = self._trunk(c)
-            joint = P[self.sk.index["spine_03"]] + turned["spine_03"] @ (self.at("upperarm_r") - self.at("spine_03"))
-            track["re"][i] = quat.angle_axis(unit(c["rh"] - joint), np.array(np.radians(deg[i]))) @ c["re"]
+        ends = np.clip(np.minimum(np.arange(len(deg)), np.arange(len(deg))[::-1]) / 8, 0, 1)
+        deg = deg * ends * ends * (3 - 2 * ends)
+        track[pole] = np.stack([swung({k: v[i] for k, v in track.items()}, deg[i]) for i in range(len(deg))])
 
     def _soften(self, local: np.ndarray) -> None:
         """Where the wrist passes close to the shoulder's line the elbow swings over within a frame or two; spread that over a few frames."""
@@ -442,6 +458,17 @@ class Body:
                 ends = np.clip(np.minimum(np.arange(len(q)), np.arange(len(q))[::-1]) / ELBOW_SOFT, 0, 1)[:, None]
                 q = q + (soft - q) * ends
                 local[:, i] = quat.to_matrix(q / np.linalg.norm(q, axis=1, keepdims=True))
+
+    @staticmethod
+    def _creep(full: list, hold: float) -> None:
+        """The key before the one at `hold` is left short of it, so that a drawn-back arm and body never stand still: they keep winding up, only slowly."""
+        h = min(range(len(full)), key=lambda i: abs(full[i][0] - hold))
+        if h < 2:
+            return
+        before, short, last = full[h - 2][1], full[h - 1][1], full[h][1]
+        for k in ("rh", "rd", "pel", "lf", "rf"):
+            value = short[k] * (1 - CREEP) + (before[k] + (last[k] - before[k]) * 0.8) * CREEP
+            short[k] = unit(value) if k == "rd" else value
 
     def _drag(self, local: np.ndarray, pelvis: np.ndarray) -> None:
         """The free hand is loose in its wrist: it follows the forearm a little late, and swings a little past it."""
@@ -538,10 +565,12 @@ class Under:
         f = who.frames(at, pchip)
         wrist, pole, length = who.free_arm(f)
         ix, rest = body.sk.index, body.sk.rest_offset
-        wrist = wrist * (np.linalg.norm(rest[ix["lowerarm_l"]]) + np.linalg.norm(rest[ix["hand_l"]])) / length
-        ends = np.clip((at if who.stays else np.minimum(at, at[-1] - at)) / 0.30, 0, 1)
+        size = (np.linalg.norm(rest[ix["lowerarm_l"]]) + np.linalg.norm(rest[ix["hand_l"]])) / length
+        wrist, was = wrist * size, who.free_arm(who.guard())[0] * size
+        since = at - who.marks[0][0]
+        ends = np.clip((since if who.stays else np.minimum(since, at[-1] - at)) / 0.30, 0, 1)
         on = (ends * ends * (3 - 2 * ends))[:, None] * self.arm
-        track["fh"] = (body.guard["fh"] + who.closed(wrist - wrist[:1], f)) * (1 - on) + wrist * on
+        track["fh"] = (body.guard["fh"] + who.closed(wrist - was, f)) * (1 - on) + wrist * on
         way = body.guard["fe"] * (1 - on) + pole * on
         track["fe"] = way / np.linalg.norm(way, axis=1, keepdims=True)
         track["fw"] = np.ones_like(track["fw"])
@@ -610,8 +639,8 @@ def villager_chop(b: Body) -> list:
     """Both hands swing the pole up until it stands over the head and leans back, then the whole body drops with it."""
     return [
         (0.0, None),
-        (0.22, dict(rh=[-0.30, 1.16, 0.08], rd=[0.04, 0.55, 0.83], re=[-0.8, -0.5, -0.4], le=[0.92, -0.35, 0.05], lg=0.30, pel=[0, 0.0, -0.04])),
-        (0.42, dict(rh=[-0.22, 1.50, 0.12], rd=[0.02, 0.98, 0.10], re=[-0.95, -0.2, 0.0], le=[0.95, -0.1, 0.1], lg=0.24, pel=[0, 0.01, -0.09])),
+        (0.22, dict(rh=[-0.27, 1.16, 0.30], rd=[0.04, 0.55, 0.83], re=[-0.8, -0.5, -0.4], le=[0.92, -0.35, 0.05], lg=0.30, pel=[0, 0.0, -0.04])),
+        (0.42, dict(rh=[-0.21, 1.50, 0.30], rd=[0.02, 0.98, 0.10], re=[-0.95, -0.2, 0.0], le=[0.95, -0.1, 0.1], lg=0.24, pel=[0, 0.01, -0.09])),
         (0.58, dict(rh=[-0.17, 1.66, 0.04], rd=[0.03, 0.93, -0.36], lg=0.20, pel=[0, 0.02, -0.13], lf=[0, 0.10, 0.0, 0, 14], rf=[0, 0, 0, 0, 10])),
         (0.68, dict(rh=[-0.17, 1.67, 0.03], rd=[0.03, 0.91, -0.40], lf=[0, 0.12, 0.04, 0, 10])),
         (0.77, dict(rh=[-0.17, 1.60, 0.34], rd=[0.02, 0.92, 0.38], re=[-0.8, -0.6, -0.1], le=[0.8, -0.6, -0.1], pel=[0, -0.07, 0.04], lf=[0.02, 0.06, 0.22, 0, 0], rf=[0, 0, 0, 0, 14])),
@@ -677,9 +706,9 @@ def brigand_overhead(b: Body) -> list:
         (0.0, None),
         (0.20, dict(rh=[-0.38, 1.46, 0.08], rd=[-0.10, 0.98, -0.10], re=[-0.9, -0.2, -0.2], pel=[-0.01, 0.0, -0.08])),
         (0.44, dict(rh=[-0.28, 1.80, -0.10], rd=[-0.05, 0.42, -0.90], re=[-0.95, 0.1, 0.1], pel=[-0.03, 0.02, -0.16],
-                    lf=[0, 0.10, -0.06, 0, 12])),
-        (0.58, dict(rh=[-0.27, 1.84, -0.14], rd=[-0.04, 0.32, -0.95], pel=[-0.03, 0.03, -0.18], lf=[0, 0.16, 0.0, 0, 8])),
-        (0.67, dict(rh=[-0.27, 1.74, 0.30], rd=[-0.05, 0.94, 0.30], re=[-0.8, -0.6, -0.1], pel=[0, -0.04, 0.05], lf=[0, 0.10, 0.22, 0, 0])),
+                    lf=[0, 0.0, 0.0, 0, 16])),
+        (0.58, dict(rh=[-0.27, 1.84, -0.14], rd=[-0.04, 0.32, -0.95], pel=[-0.03, 0.03, -0.18], lf=[0, 0.0, 0.0, 0, 26])),
+        (0.67, dict(rh=[-0.27, 1.74, 0.30], rd=[-0.05, 0.94, 0.30], re=[-0.8, -0.6, -0.1], pel=[0, -0.04, 0.05], lf=[0, 0.09, 0.20, 0, 0])),
         (0.75, dict(rh=[-0.20, 1.26, 0.92], rd=[0.0, 0.10, 0.99], re=[-0.8, -0.6, -0.1], pel=[0.02, -0.20, 0.24], lf=[0, 0, 0.36, 0, 0],
                     rf=[0, 0, 0.0, 0, 34])),
         (0.83, dict(rh=[-0.12, 0.84, 0.90], rd=[0.04, -0.46, 0.88], pel=[0.02, -0.27, 0.28])),
@@ -725,17 +754,41 @@ def jolt(side: float, deep: float = 1.0):
     return keys
 
 
-def parry(deep: float = 1.0):
-    """The weapon snaps up aslant before the face, the knees give and the weight goes to the rear leg; the pose is then held, breathing out a little.
-    No blow, so it has no hit window that counts, and it ends in the held pose, not in the stance."""
+def _covered(k: float, at: float) -> list:
+    """A parry that is held, from second `at` on: he does not freeze behind the blade but sinks and rises on his knees, shifts from the rear leg to the
+    front one and lets the point wander toward the player, ready to answer."""
+    return [
+        (at, dict(rh=[-0.24, 1.33, 0.43], rd=[0.66, 0.72, 0.21], pel=[0.01, -0.16 * k, -0.13 * k], lf=[0, 0, 0, 0, 8], rf=[0, 0, 0, 0, 0])),
+        (at + 0.24, dict(rh=[-0.27, 1.29, 0.41], rd=[0.58, 0.77, 0.27], pel=[-0.015, -0.11 * k, -0.09 * k], lf=[0, 0, 0, 0, 3])),
+        (at + 0.48, dict(rh=[-0.24, 1.27, 0.45], rd=[0.50, 0.78, 0.37], pel=[0.015, -0.14 * k, -0.04 * k], lf=[0, 0, 0, 0, 0], rf=[0, 0, 0, 0, 7])),
+        (at + 0.75, dict(rh=[-0.27, 1.24, 0.42], rd=[0.42, 0.80, 0.42], pel=[0.0, -0.09 * k, -0.05 * k], rf=[0, 0, 0, 0, 4]))]
+
+
+def parry(deep: float = 1.0, late: float = 0.0):
+    """The weapon snaps up aslant before the face, the knees give and the weight goes to the rear leg; the pose is then held, on living legs.
+    No blow, so it has no hit window that counts, and it ends in the held pose, not in the stance.
+    `late`: seconds more for a weapon that has to come up from beside the knee."""
     def keys(b: Body) -> list:
         k = deep
         return [
             (0.0, None),
-            (0.07, dict(rh=[-0.27, 1.26, 0.38], rd=[0.30, 0.86, 0.42], re=[-0.8, -0.6, 0.0], pel=[0, -0.06 * k, -0.05 * k])),
-            (0.16, dict(rh=[-0.22, 1.36, 0.47], rd=[0.68, 0.71, 0.18], pel=[0.01, -0.14 * k, -0.11 * k], lf=[0, 0, 0, 0, 8])),
-            (0.30, dict(rh=[-0.24, 1.33, 0.43], rd=[0.66, 0.72, 0.21], pel=[0.01, -0.16 * k, -0.13 * k])),
-            (0.90, dict(rh=[-0.26, 1.30, 0.40], rd=[0.62, 0.74, 0.25], pel=[0, -0.12 * k, -0.10 * k]))]
+            (0.08 + late * 0.6, dict(rh=[-0.27, 1.25, 0.38], rd=[0.30, 0.86, 0.42], re=[-0.8, -0.6, 0.0], pel=[0, -0.06 * k, -0.05 * k])),
+            (0.17 + late, dict(rh=[-0.22, 1.36, 0.47], rd=[0.68, 0.71, 0.18], pel=[0.01, -0.14 * k, -0.11 * k], lf=[0, 0, 0, 0, 8])),
+            *_covered(k, 0.30 + late)]
+    return keys
+
+
+def jarred(deep: float = 1.0):
+    """A blow lands on the raised weapon: it is knocked back at his face, he gives with the elbow and the knees, and shoves it out again.
+    From the held parry (jolted() begins there too) back into it."""
+    def keys(b: Body) -> list:
+        k = deep
+        return [
+            (0.0, dict(rh=[-0.24, 1.32, 0.43], rd=[0.64, 0.73, 0.23], re=[-0.8, -0.6, 0.0], pel=[0.01, -0.14 * k, -0.11 * k], lf=[0, 0, 0, 0, 6])),
+            (0.07, dict(rh=[-0.29, 1.27, 0.27], rd=[0.72, 0.68, -0.12], pel=[-0.01, -0.19 * k, -0.18 * k], lf=[0, 0, 0, 0, 14])),
+            (0.15, dict(rh=[-0.30, 1.25, 0.26], rd=[0.73, 0.67, -0.12], pel=[-0.015, -0.20 * k, -0.19 * k])),
+            (0.30, dict(rh=[-0.23, 1.32, 0.46], rd=[0.62, 0.74, 0.25], pel=[0.01, -0.15 * k, -0.09 * k], lf=[0, 0, 0, 0, 4])),
+            *_covered(k, 0.44)]
     return keys
 
 
@@ -784,8 +837,8 @@ def watchman_overhead(b: Body) -> list:
     """Both hands on the hilt, the sword raised high over the head with the point behind; the whole body steps into the cut."""
     return [
         (0.0, None),
-        (0.24, dict(rh=[-0.24, 1.20, 0.26], rd=[-0.12, 0.62, 0.77], re=[-0.8, -0.5, 0.0], le=[0.8, -0.5, 0.1], pel=[0, 0, -0.02])),
-        (0.44, dict(rh=[-0.13, 1.62, 0.22], rd=[-0.05, 0.99, 0.05], re=[-0.95, 0.0, 0.25], le=[0.95, 0.0, 0.25], pel=[0, 0.01, -0.05])),
+        (0.24, dict(rh=[-0.20, 1.20, 0.46], rd=[-0.12, 0.62, 0.77], re=[-0.8, -0.5, 0.0], le=[0.8, -0.5, 0.1], pel=[0, 0, -0.02])),
+        (0.44, dict(rh=[-0.13, 1.58, 0.44], rd=[-0.05, 0.99, 0.05], re=[-0.95, 0.0, 0.25], le=[0.95, 0.0, 0.25], pel=[0, 0.01, -0.05])),
         (0.60, dict(rh=[-0.08, 1.74, 0.08], rd=[0.0, 0.68, -0.73], pel=[0, 0.02, -0.08], lf=[0, 0, 0, 0, 18])),
         (0.70, dict(rh=[-0.08, 1.75, 0.07], rd=[0.0, 0.64, -0.77])),
         (0.79, dict(rh=[-0.11, 1.68, 0.32], rd=[0.0, 0.99, 0.10], re=[-0.8, -0.6, -0.1], le=[0.8, -0.6, -0.1], pel=[0, -0.07, 0.02], lf=[0, 0.05, 0.16, 0, 0])),
@@ -850,11 +903,11 @@ def watchman_slash(b: Body) -> list:
         (0.20, dict(rh=[-0.30, 1.24, 0.16], rd=[-0.10, 0.97, 0.10], re=[-0.8, -0.5, -0.3], le=[0.6, -0.8, 0.1], pel=[-0.02, -0.03, -0.05])),
         (0.38, dict(rh=[-0.36, 1.38, 0.02], rd=[-0.22, 0.82, -0.53], pel=[-0.04, -0.06, -0.10], lf=[0, 0, 0, 0, 16])),
         (0.46, dict(rh=[-0.36, 1.39, 0.01], rd=[-0.23, 0.79, -0.57])),
-        (0.55, dict(rh=[-0.28, 1.38, 0.30], rd=[-0.40, 0.86, 0.32], pel=[0, -0.07, 0.06], lf=[0, 0, 0, 0, 0], rf=[0.02, 0.08, 0.28, 10, 8])),
-        (0.63, dict(rh=[-0.04, 1.16, 0.52], rd=[-0.05, 0.08, 0.99], re=[-0.9, -0.4, 0.0], pel=[0.03, -0.11, 0.20], rf=[0.02, 0.01, 0.52, 14, 0])),
-        (0.71, dict(rh=[0.18, 0.92, 0.42], rd=[0.60, -0.48, 0.64], re=[-0.8, -0.5, 0.3], pel=[0.05, -0.14, 0.25], rf=[0.02, 0, 0.56, 14, 0], lf=[0, 0, 0, 0, 20])),
-        (0.82, dict(rh=[0.24, 0.84, 0.32], rd=[0.74, -0.62, 0.25], pel=[0.05, -0.15, 0.27])),
-        (1.02, dict(rh=[0.10, 0.92, 0.36], rd=[0.42, 0.10, 0.90], pel=[0.03, -0.08, 0.18])),
+        (0.55, dict(rh=[-0.26, 1.36, 0.40], rd=[-0.40, 0.86, 0.32], pel=[0, -0.07, 0.06], lf=[0, 0, 0, 0, 0], rf=[0.02, 0.08, 0.28, 10, 8])),
+        (0.63, dict(rh=[-0.06, 1.16, 0.66], rd=[-0.05, 0.08, 0.99], re=[-0.9, -0.4, 0.0], pel=[0.03, -0.11, 0.20], rf=[0.02, 0.01, 0.52, 14, 0])),
+        (0.71, dict(rh=[0.12, 0.92, 0.58], rd=[0.60, -0.48, 0.64], re=[-0.8, -0.5, 0.3], pel=[0.05, -0.14, 0.25], rf=[0.02, 0, 0.56, 14, 0], lf=[0, 0, 0, 0, 20])),
+        (0.82, dict(rh=[0.18, 0.84, 0.46], rd=[0.74, -0.62, 0.25], pel=[0.05, -0.15, 0.27])),
+        (1.02, dict(rh=[0.08, 0.92, 0.44], rd=[0.42, 0.10, 0.90], pel=[0.03, -0.08, 0.18])),
         (1.22, dict(rh=[-0.04, 1.02, 0.34], rd=[0.12, 0.55, 0.83], pel=[0.01, -0.03, 0.08], rf=[0, 0.05, 0.24, 6, 8], lf=[0, 0, 0, 0, 4])),
         (1.42, None)]
 
@@ -896,8 +949,14 @@ def balance(hold: float, hit: float, end: float, arm: float = 0.5) -> Under:
 
 
 def guard_up(arm: float | None = 0.4, gain: tuple = (0.7, 0.7, 0.8)) -> Under:
-    """The body behind a parry to the left, taken at three times the pace of the practice it was recorded in, and how it breathes while it is held."""
-    return Under("bath:04.0", [(0, 52), (0.17, 78), (0.9, 92)], line=26.0, gain=gain, more=[(0, Z, Z, Z), (0.16, Z, [2, 2, -6], Z), (0.9, Z, [2, 2, -4], Z)], arm=arm, stays=True)
+    """The body behind a parry to the left, taken at three times the pace of the practice it was recorded in, and how it works on while it is held."""
+    return Under("bath:04.0", [(0, 52), (0.17, 78), (1.05, 124)], line=26.0, gain=gain, more=[(0, Z, Z, Z), (0.16, Z, [2, 2, -6], Z), (1.05, Z, [2, 2, -4], Z)], arm=arm, stays=True)
+
+
+def jolted(arm: float | None = 0.4, gain: tuple = (0.7, 0.7, 0.8)) -> Under:
+    """The body behind that parry when the blow lands on it: chest and head are thrown back, then come forward again."""
+    return Under("bath:04.0", [(-0.30, 52), (0.0, 82), (1.19, 124)], line=26.0, gain=gain, arm=arm, stays=True,
+                 more=[(0, Z, [2, 2, -6], Z), (0.08, [-3, 0, -5], [-9, -3, -17], [-6, -3, -4]), (0.16, [-3, 0, -5], [-10, -3, -18], [1, -2, -3]), (0.32, [1, 0, 1], [5, 2, -2], Z), (0.60, Z, [2, 2, -5], Z), (1.19, Z, [2, 2, -4], Z)])
 
 
 SLASH = hook(0.46, 0.63, 1.45, [(0, Z, Z, Z), (0.36, [0, 0, -17], [-7, -7, -36], [2, 3, 6]), (0.46, [0, 0, -19], [-9, -8, -41], [2, 3, 7]), (0.68, Z, Z, Z), (1.45, Z, Z, Z)])
@@ -915,28 +974,31 @@ SETS: dict = {
         ("Villager_Reel_L", "villager", reel(1.0, 1.1), Loose(0.10, "r")), ("Villager_Reel_R", "villager", reel(-1.0, 1.1), Loose(0.10, "r"))],
     "brigand": [
         ("Brigand_Slash", "brigand", brigand_slash, SLASH), ("Brigand_Smash", "brigand", brigand_overhead, SMASH),
-        ("Brigand_Reel_L", "brigand", reel(1.0), Loose()), ("Brigand_Reel_R", "brigand", reel(-1.0), Loose()), ("Brigand_Parry", "brigand", parry(), guard_up()),
+        ("Brigand_Reel_L", "brigand", reel(1.0), Loose()), ("Brigand_Reel_R", "brigand", reel(-1.0), Loose()), ("Brigand_Parry", "brigand", parry(), guard_up()), ("Brigand_Parry_Hit", "brigand", jarred(), jolted()),
         ("Brigand_Backhand", "brigand", brigand_backhand, BACKHAND), ("Brigand_Lunge", "brigand", brigand_lunge, LUNGE),
-        ("Brigand_Elite_Slash", "elite_brigand", with_edge(brigand_slash, 2.0), SLASH), ("Brigand_Elite_Smash", "elite_brigand", with_edge(brigand_overhead, 41.0), SMASH),
+        ("Brigand_Elite_Slash", "elite_brigand", with_edge(brigand_slash, -14.0), SLASH), ("Brigand_Elite_Smash", "elite_brigand", with_edge(brigand_overhead, 23.0), SMASH),
         ("Brigand_Elite_Reel_L", "elite_brigand", reel(1.0, 0.75), Loose(0.07)), ("Brigand_Elite_Reel_R", "elite_brigand", reel(-1.0, 0.75), Loose(0.07)),
-        ("Brigand_Elite_Parry", "elite_brigand", parry(0.85), guard_up()),
-        ("Brigand_Elite_Backhand", "elite_brigand", with_edge(brigand_backhand, -97.0), BACKHAND), ("Brigand_Elite_Lunge", "elite_brigand", with_edge(brigand_lunge, -150.0), LUNGE)],
+        ("Brigand_Elite_Parry", "elite_brigand", parry(0.85), guard_up()), ("Brigand_Elite_Parry_Hit", "elite_brigand", jarred(0.85), jolted()),
+        ("Brigand_Elite_Backhand", "elite_brigand", with_edge(brigand_backhand, -111.0), BACKHAND), ("Brigand_Elite_Lunge", "elite_brigand", with_edge(brigand_lunge, 141.0), LUNGE)],
     "zealot": [
         ("Zealot_Slash", "zealot", zealot_slash, hook(0.50, 0.68, 1.42, [(0, Z, Z, Z), (0.42, [0, 0, -21], [2, -5, -42], [0, 0, 7]), (0.50, [0, 0, -23], [2, -5, -46], [0, 0, 7]), (0.74, Z, Z, Z), (1.42, Z, Z, Z)], arm=0.3)),
         ("Zealot_Overhead", "zealot", zealot_overhead, chop(0.70, 0.87, 1.60, [(0, Z, Z, Z), (0.60, [-3, 0, -5], [-10, 5, -14], [-2, 0, 5]), (0.70, [-3, 0, -6], [-12, 5, -16], [-2, 0, 6]), (0.92, Z, [0, 0, 8], [-5, 0, 0]), (1.60, Z, Z, Z)],
                                                              free=balance(0.70, 0.87, 1.60, 0.3))),
         ("Zealot_Backhand", "zealot", zealot_backhand, backfist(0.50, 0.67, 1.35, [(0, Z, Z, Z), (0.42, [0, 0, 18], [4, 4, 46], [2, 0, 4]), (0.50, [0, 0, 20], [4, 4, 51], [2, 0, 5]), (0.88, [0, 0, -13], [6, 0, -46], [0, 0, 0]), (1.35, Z, Z, Z)], arm=0.3)),
-        ("Zealot_Reel_L", "zealot", reel(1.0), Loose()), ("Zealot_Reel_R", "zealot", reel(-1.0), Loose()), ("Zealot_Parry", "zealot", parry(), guard_up(0.3))],
+        ("Zealot_Reel_L", "zealot", reel(1.0), Loose()), ("Zealot_Reel_R", "zealot", reel(-1.0), Loose()), ("Zealot_Parry", "zealot", parry(), guard_up(0.3)),
+        ("Zealot_Parry_Hit", "zealot", jarred(), jolted(0.3))],
     "watchman": [
-        ("Watchman_Slash", "watchman", with_edge(watchman_slash, -112.0), hook(0.46, 0.63, 1.42, [(0, Z, Z, Z), (0.38, [0, 0, -16], [-6, -5, -32], [0, 0, 7]), (0.46, [0, 0, -18], [-7, -5, -36], [0, 0, 8]), (0.69, Z, Z, Z), (1.42, Z, Z, Z)],
+        ("Watchman_Slash", "watchman", with_edge(watchman_slash, -95.0), hook(0.46, 0.63, 1.42, [(0, Z, Z, Z), (0.38, [0, 0, -16], [-6, -5, -32], [0, 0, 7]), (0.46, [0, 0, -18], [-7, -5, -36], [0, 0, 8]), (0.69, Z, Z, Z), (1.42, Z, Z, Z)],
                                                                                gain=(0.42, 0.44, 0.7), arm=None)),
-        ("Watchman_Overhead", "watchman", with_edge(watchman_overhead, -81.0), chop(0.70, 0.87, 1.60, [(0, Z, Z, Z), (0.60, [-3, 0, 0], [-10, 0, 0], [-3, 0, 0]), (0.70, [-3, 0, 0], [-12, 0, 0], [-3, 0, 0]), (0.92, Z, Z, [-4, 0, 0]), (1.60, Z, Z, Z)])),
-        ("Watchman_Thrust", "watchman", with_edge(watchman_thrust, 15.0), cross(0.51, 0.70, 1.42, [(0, Z, Z, Z), (0.42, [0, 0, -22], [2, -3, -41], [0, 0, 4]), (0.51, [0, 0, -24], [2, -3, -45], [0, 0, 5]), (0.74, Z, Z, [-3, 0, 0]), (1.42, Z, Z, Z)])),
+        ("Watchman_Overhead", "watchman", with_edge(watchman_overhead, -104.0), chop(0.70, 0.87, 1.60, [(0, Z, Z, Z), (0.60, [-3, 0, 0], [-10, 0, 0], [-3, 0, 0]), (0.70, [-3, 0, 0], [-12, 0, 0], [-3, 0, 0]), (0.92, Z, Z, [-4, 0, 0]), (1.60, Z, Z, Z)])),
+        ("Watchman_Thrust", "watchman", with_edge(watchman_thrust, 19.0), cross(0.51, 0.70, 1.42, [(0, Z, Z, Z), (0.42, [0, 0, -22], [2, -3, -41], [0, 0, 4]), (0.51, [0, 0, -24], [2, -3, -45], [0, 0, 5]), (0.74, Z, Z, [-3, 0, 0]), (1.42, Z, Z, Z)])),
         ("Watchman_Reel_L", "watchman", reel(1.0, 0.85), Loose(0.07, "r")), ("Watchman_Reel_R", "watchman", reel(-1.0, 0.85), Loose(0.07, "r")),
-        ("Watchman_Parry", "watchman", parry(), guard_up(None))],
+        ("Watchman_Parry", "watchman", parry(), guard_up(None)), ("Watchman_Parry_Hit", "watchman", jarred(), jolted(None))],
     "penitent": [("Penitent_Reel_L", "penitent", jolt(1.0, 1.0), Loose()), ("Penitent_Reel_R", "penitent", jolt(-1.0, 1.0), Loose())],
-    "revived": [("Revived_Reel_L", "revived", jolt(1.0, 0.9), Loose()), ("Revived_Reel_R", "revived", jolt(-1.0, 0.9), Loose())],
-    "struck": [("Struck_Reel_L", "struck", jolt(1.0, 1.1), Loose()), ("Struck_Reel_R", "struck", jolt(-1.0, 1.1), Loose())],
+    "revived": [("Revived_Reel_L", "revived", jolt(1.0, 0.9), Loose()), ("Revived_Reel_R", "revived", jolt(-1.0, 0.9), Loose()),
+                ("Revived_Elite_Parry", "elite_revived", parry(0.6), guard_up()), ("Revived_Elite_Parry_Hit", "elite_revived", jarred(0.6), jolted())],
+    "struck": [("Struck_Reel_L", "struck", jolt(1.0, 1.1), Loose()), ("Struck_Reel_R", "struck", jolt(-1.0, 1.1), Loose()),
+               ("Struck_Elite_Parry", "elite_struck", parry(0.6, 0.08), guard_up()), ("Struck_Elite_Parry_Hit", "elite_struck", jarred(0.6), jolted())],
     "thrall": [("Thrall_Reel_L", "thrall", jolt(1.0, 0.7), Loose()), ("Thrall_Reel_R", "thrall", jolt(-1.0, 0.7), Loose())],
     "sister": [("Sister_Reel_L", "sister", jolt(1.0, 0.8), Loose()), ("Sister_Reel_R", "sister", jolt(-1.0, 0.8), Loose())],
     "cross_bearer": [("Cross_Reel_L", "cross_bearer", jolt(1.0, 0.6)), ("Cross_Reel_R", "cross_bearer", jolt(-1.0, 0.6))],

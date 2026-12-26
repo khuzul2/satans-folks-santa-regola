@@ -577,7 +577,7 @@ func _npc_clips_of(id: StringName) -> void:
 			continue
 		var length: float = a.animator.length_of(atk.clip)
 		var plan: Brain.Plan = a.brain._plan(atk)
-		var prof: WindupProfile = WindupProfile.build(atk.windup_s, plan.hit_s, plan.apex_s)
+		var prof: WindupProfile = WindupProfile.build(atk.windup_s, plan.hit_s, plan.apex_s, null, a.archetype.hold_drift)
 		var speed: float = prof.speed_at(0.0, DT)
 		var frames_total: int = ceili((atk.windup_s + maxf(length - plan.hit_s, 0.0)) / DT)
 		var aid: String = String(atk.id)

@@ -274,7 +274,7 @@ func check_attack(arch: ArchetypeDef, atk: AttackDef) -> Array[Dictionary]:
 		_last_end = atk.clip_hit_end_s if atk.clip_hit_end_s > _last_hit else _last_hit + Brain.HIT_FALLBACK_WINDOW_S
 	# the windup is a profile (WindupProfile): ease into the apex, hold, strike fast, the blow lands at windup_s
 	if _last_hit > 0.0:
-		var prof: WindupProfile = WindupProfile.build(atk.windup_s, _last_hit, _last_apex, rules)
+		var prof: WindupProfile = WindupProfile.build(atk.windup_s, _last_hit, _last_apex, rules, arch.hold_drift)
 		out.append_array(check_profile(id, prof))
 		if _last_peak >= 0.0:
 			if _last_peak < _last_hit + rules.enemy_peak_eps_s or _last_peak > _last_end:

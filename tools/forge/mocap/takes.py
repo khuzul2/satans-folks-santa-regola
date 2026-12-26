@@ -152,7 +152,7 @@ def bend_lean_turn(m: np.ndarray) -> np.ndarray:
 class Fighter:
     """What the body of a recorded fighter does from one guard to the next, on the time of a blow.
 
-    `marks`: [(second of the blow, frame of the take)], rising; the first is his guard, the last one his guard again. `line`: degrees his opponent
+    `marks`: [(second of the blow, frame of the take)], rising; the first is his guard, the last one his guard again; a first mark before second 0 lets the clip begin in the middle of it. `line`: degrees his opponent
     stands to the left of the way he faces at the first frame of the take. `stays`: the last mark is no guard. All turns come out as changes from the first mark, against that line."""
 
     def __init__(self, folders: dict, take: str, marks: list, line: float = 0.0, mirror: bool = False, stays: bool = False):
@@ -174,10 +174,12 @@ class Fighter:
     def turns(self, joint: str, f: np.ndarray, gain: float = 1.0) -> np.ndarray:
         """[bend, lean, turn] of a joint against the first mark; what is left of it at the last one is let go on the way there."""
         r = self.take.r[joint]
-        first = self._at(r, f[:1])[0]
-        out = bend_lean_turn(self._ortho(self._at(r, f)) @ self._ortho(first[None])[0].T)
-        out -= out[:1]
+        out = bend_lean_turn(self._ortho(self._at(r, f)) @ self._ortho(self._at(r, self.guard()))[0].T)
         return self.closed(out, f) * gain
+
+    def guard(self) -> np.ndarray:
+        """The frame of the first mark: his guard, also where the clip begins later than that."""
+        return np.array([self.marks[0][1]], float)
 
     def closed(self, out: np.ndarray, f: np.ndarray) -> np.ndarray:
         if self.stays:
@@ -194,9 +196,9 @@ class Fighter:
     def free_arm(self, f: np.ndarray, side: str = "l") -> tuple[np.ndarray, np.ndarray, float]:
         """(wrist seen from the shoulder, way the elbow points, length of the arm), in the frame of the chest, which carries the shoulder as it was in guard."""
         p, r = self.take.p, self.take.r["chest"]
-        i0 = int(round(f[0]))
+        i0 = int(round(self.marks[0][1]))
         frame = girdle(p, i0)
-        turned = self._ortho(self._at(r, f)) @ self._ortho(self._at(r, f[:1]))[0].T
+        turned = self._ortho(self._at(r, f)) @ self._ortho(self._at(r, self.guard()))[0].T
         now = turned @ frame
         chest = self._at(p["chest"], f)
         home = chest + np.einsum("tij,j->ti", turned, p[f"shoulder_{side}"][i0] - p["chest"][i0])

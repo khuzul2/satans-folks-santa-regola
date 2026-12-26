@@ -354,7 +354,7 @@ func _plan(atk: AttackDef) -> Plan:
 func _begin_windup() -> void:
 	plan = _plan(attack)
 	plan.windup = _levelled_windup(plan.windup)
-	plan.profile = WindupProfile.build(plan.windup, plan.hit_s, plan.apex_s)      # after the subclass scaled windup (rage tempo)
+	plan.profile = WindupProfile.build(plan.windup, plan.hit_s, plan.apex_s, null, arch.hold_drift)      # after the subclass scaled windup (rage tempo)
 	_feint_next = false
 	if manner != null:
 		plan.recover *= manner.recover_mult

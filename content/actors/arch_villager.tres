@@ -90,6 +90,7 @@ gait_speeds = Dictionary[StringName, float]({&"advance": 1.4, &"strafe_l": 1.6, 
 attacks = Array[ExtResource("atk")]([SubResource("Atk0"), SubResource("AtkSweep"), SubResource("AtkChop")])
 unarmed_attack = SubResource("Atk1")
 clip_library = "res://assets/forged/characters/clips/villager_clips.res"
+hold_drift = 0.25
 walk_speed = 1.3
 run_speed = 3.4
 flee_speed = 4.6

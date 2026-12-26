@@ -24,6 +24,7 @@ var tree: AnimationTree
 var current: StringName = &""
 var speed: float = 1.0
 var lean: ActorHitLean
+var flows: bool = true                            # changes of clip in a fight are inertialized; false: crossfaded (clips that begin with a snap, which only a crossfade hides)
 var inertia: PoseInertia                          # fighting bodies: changes of clip and the loose arm (see PoseInertia)
 var start_s: Dictionary[StringName, float] = {}   # loop clip -> where it starts, so that two bodies are not in step ("no twins")
 
@@ -186,8 +187,8 @@ func _build_graph() -> void:
 
 
 func _build_inertia() -> void:
-	if _skeleton == null or _owner_node == null:
-		return
+	if _skeleton == null or _owner_node == null or _skeleton.find_bone(&"pelvis") < 0 or _skeleton.find_bone(&"upperarm_l") < 0:
+		return                                   # the body of a man; a beast keeps its crossfades (its paws hang on bones that are moved, not turned)
 	inertia = PoseInertia.new()
 	inertia.setup(_skeleton, tree, _owner_node)
 
@@ -265,7 +266,7 @@ func play(clip: StringName, time_scale: float = 1.0, restart: bool = false) -> v
 		_mix = 0.0
 		_fade_t = _fade_s
 	else:
-		if inertia != null and inertia.fighting:        # the new clip at the next tick; PoseInertia carries the body over to it
+		if inertia != null and inertia.fighting and flows:        # the new clip at the next tick; PoseInertia carries the body over to it
 			inertia.cut(fade * FightMotionTuning.load_default().halflife_per_fade)
 			fade = CUT_FADE_S
 		var low: int = 0 if _mix > 0.5 else 1             # the slot that weighs less now takes the new clip

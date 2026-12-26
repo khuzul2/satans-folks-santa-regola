@@ -448,6 +448,7 @@ func _build_animator() -> void:
 		if archetype.clips.has(logical):
 			reactions.append(archetype.clips[logical])
 	animator.set_roles(loco, reactions)
+	animator.flows = archetype.clips.has(&"stagger_l")          # a body with movements of its own for a fight
 	if animator.inertia != null:
 		animator.inertia.loose = archetype.loose_arm_l
 		var model: Node = get_node_or_null("Model")
@@ -1351,6 +1352,8 @@ func apply_hit(info: HitInfo, result: HitResult) -> void:
 			Audio.play_cue(&"hit_shield_wood" if guard > 0.0 else &"block", info.point if info.point != Vector3.ZERO else chest())
 			if brain != null:
 				brain.on_blocked(info, result)
+			if blocking and body == Body.LIVE and archetype.clips.has(&"block_hit"):      # it still stands: the raised weapon gives way and comes up again
+				play(&"block_hit", 1.0, true)
 			if result.guard_damage > 0.0:
 				guard = maxf(guard - result.guard_damage, 0.0)
 			if result.reaction == Enums.Reaction.GUARD_BREAK:

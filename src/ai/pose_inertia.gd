@@ -24,6 +24,9 @@ const TIGHT_DEG: float = 18.0           # more in a windup and a blow
 const BREATHE_DEG: float = 4.0          # the slow play of the fingers
 const BREATHE_HZ: float = 0.27
 const FINGER_RATE: float = 12.0         # how fast a finger goes to where it belongs
+const FINGER_START_S: float = 0.08       # ...and how soon after a change it is that fast...
+const FINGER_START: float = 0.3         # ...from this share of it on
+const FINGER_EASE_S: float = 0.35       # the fingers of a hand that holds something need this long to be all the new clip's
 ## Bodies whose wrist mesh lies off the bone: their hands are never turned.
 const WRIST_OFF: Array[StringName] = [&"en_demon", &"en_demon_b", &"en_shade", &"en_shade_b", &"en_struck_c", &"en_elite_struck"]
 
@@ -49,6 +52,7 @@ var _finger_names: PackedStringArray = PackedStringArray()
 var _finger_posed: PackedByteArray = PackedByteArray()  # 1: the clip _posed_in turns this finger bone
 var _posed_in: Animation
 var _squeeze: float = 0.0
+var _finger_ease_s: float = 0.0         # left of the last change of clip, for the fingers
 
 static var _posed: Dictionary[int, Dictionary] = {}     # clip -> the bones it turns
 
@@ -290,6 +294,7 @@ func _modify(sk: Skeleton3D, delta: float) -> void:
 	_weight = move_toward(_weight, 1.0 if fighting else 0.0, delta / t.fade_s)
 	if _weight > 0.0:
 		_layers(sk, t, delta)
+	if _weight > 0.0 or _finger_ease_s > 0.0:
 		_hands(sk, delta)
 
 
@@ -356,6 +361,7 @@ func _inertialize(sk: Skeleton3D, delta: float) -> void:
 		_cut = false
 		_cut_dest = true
 		_live = true
+		_finger_ease_s = FINGER_EASE_S
 	elif dest:
 		_cut_dest = false
 	elif _live and most < DONE_RAD * DONE_RAD:
@@ -432,10 +438,9 @@ func _layers(sk: Skeleton3D, t: FightMotionTuning, delta: float) -> void:
 	_spring_set = true
 
 
-## Fingers only (the wrists are not turned here): a finger that the clip does not pose goes to the relaxed hand.
+## Fingers only (the wrists are not turned here). In an empty hand a finger that the clip does not pose goes to the relaxed hand. In every hand the
+## fingers close and open over a moment when the clip changes: the mix switches at once, and a grip would snap shut within a tick.
 func _hands(sk: Skeleton3D, delta: float) -> void:
-	if loose <= 0.0 and not empty_r:
-		return
 	_squeeze = move_toward(_squeeze, 1.0 if tense else 0.0, delta / 0.2)
 	if clip != _posed_in or _finger_posed.size() != _fingers.size():
 		_posed_in = clip
@@ -443,19 +448,24 @@ func _hands(sk: Skeleton3D, delta: float) -> void:
 		_finger_posed.resize(_fingers.size())
 		for i: int in range(_fingers.size()):
 			_finger_posed[i] = 1 if posed.has(_finger_names[i]) else 0
+	var hurry: float = clampf((FINGER_EASE_S - _finger_ease_s) / FINGER_START_S, FINGER_START, 1.0)
+	_finger_ease_s = maxf(_finger_ease_s - delta, 0.0)
 	var w: float = smoothstep(0.0, 1.0, _weight)
-	var k: float = 1.0 - exp(-FINGER_RATE * delta)
+	var k: float = 1.0 - exp(-FINGER_RATE * hurry * delta)
+	var k_held: float = lerpf(1.0, k, _finger_ease_s / FINGER_EASE_S)        # a hand that holds something is where its clip wants it in the end
+	var n: int = _bones.size()
 	for i: int in range(_fingers.size()):
-		if (_finger_left[i] and loose <= 0.0) or (not _finger_left[i] and not empty_r):
+		var now: Quaternion = _under[n + i]
+		var empty: bool = loose > 0.0 if _finger_left[i] else empty_r
+		if not empty and _finger_ease_s <= 0.0:
+			_finger_seen[i] = now
 			continue
-		var bone: int = _fingers[i]
-		var now: Quaternion = sk.get_bone_pose_rotation(bone)
 		var to: Quaternion = now
-		if _finger_posed[i] == 0:
+		if empty and _finger_posed[i] == 0:
 			var deg: float = _relaxed_deg[i] + TIGHT_DEG * _squeeze + BREATHE_DEG * sin(_time * TAU * BREATHE_HZ + _phase[4] + float(i / 3))
-			to = sk.get_bone_rest(bone).basis.get_rotation_quaternion() * Quaternion(Vector3.RIGHT, deg_to_rad(deg))
-		_finger_seen[i] = _finger_seen[i].slerp(to, k)
-		sk.set_bone_pose_rotation(bone, now.slerp(_finger_seen[i], w))
+			to = now.slerp(sk.get_bone_rest(_fingers[i]).basis.get_rotation_quaternion() * Quaternion(Vector3.RIGHT, deg_to_rad(deg)), w)
+		_finger_seen[i] = _finger_seen[i].slerp(to, k if empty else k_held)
+		sk.set_bone_pose_rotation(_fingers[i], _finger_seen[i])
 
 
 static func _posed_by(anim: Animation) -> Dictionary:
