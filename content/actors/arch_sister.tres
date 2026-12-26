@@ -9,11 +9,9 @@
 [sub_resource type="Resource" id="Atk0"]
 script = ExtResource("atk")
 id = &"claw"
-clip = &"Zombie_Scratch"
+clip = &"Sister_Scratch"
 kind = 0
 windup_s = 0.6
-clip_hit_start_s = 0.51
-clip_hit_end_s = 0.66
 recover_floor_s = 0.5
 min_range = 0.0
 max_range = 1.5
@@ -29,11 +27,9 @@ hit_cue = &"hit_flesh_blunt"
 [sub_resource type="Resource" id="Atk1"]
 script = ExtResource("atk")
 id = &"rend"
-clip = &"Melee_Hook"
+clip = &"Sister_Tear"
 kind = 1
 windup_s = 0.55
-clip_hit_start_s = 0.19
-clip_hit_end_s = 0.34
 recover_floor_s = 0.7
 min_range = 0.0
 max_range = 1.5
@@ -49,9 +45,10 @@ hit_cue = &"hit_flesh_blunt"
 [resource]
 script = ExtResource("arch")
 id = &"arch_sister"
+loose_arm_l = 0.6
 manners = Array[ExtResource("fm")]([ExtResource("m_stalker"), ExtResource("m_feinter")])
 brain = 1
-clips = Dictionary[StringName, StringName]({&"idle": &"Sister_Idle", &"walk": &"Sister_Walk_Rec", &"run": &"Sister_Run_Rec", &"stagger": &"Sister_Reel_L", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"cower": &"Cower", &"flinch": &"Sister_Hit", &"death": &"Sister_Death", &"flee": &"Jog_Fwd", &"block": &"Guard_Block", &"strafe_l": &"Sister_StrafeL_Rec", &"strafe_r": &"Sister_StrafeR_Rec", &"walk_back": &"Sister_Back_Rec", &"stagger_l": &"Sister_Reel_L", &"stagger_r": &"Sister_Reel_R"})
+clips = Dictionary[StringName, StringName]({&"idle": &"Sister_Idle", &"walk": &"Sister_Walk_Rec", &"run": &"Sister_Run_Rec", &"stagger": &"Sister_Reel_L", &"stagger_head": &"Hit_Head", &"knockdown": &"Knocked_Down", &"cower": &"Cower", &"flinch": &"Sister_Hit", &"death": &"Sister_Death", &"flee": &"Jog_Fwd", &"block": &"Guard_Block", &"strafe_l": &"Sister_StrafeL_Rec", &"strafe_r": &"Sister_StrafeR_Rec", &"walk_back": &"Sister_Back_Rec", &"stagger_l": &"Sister_Reel_L", &"stagger_r": &"Sister_Reel_R"})
 gait_speeds = Dictionary[StringName, float]({&"strafe_l": 1.6, &"strafe_r": 1.6, &"walk_back": 1.75})
 attacks = Array[ExtResource("atk")]([SubResource("Atk0"), SubResource("Atk1")])
 walk_speed = 1.3

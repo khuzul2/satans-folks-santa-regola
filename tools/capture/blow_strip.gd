@@ -45,7 +45,7 @@ func _run_shots() -> void:
 		for row: int in range(list.size()):
 			var atk: AttackDef = list[row]
 			var plan: Brain.Plan = _actor.brain._plan(atk)
-			var prof: WindupProfile = WindupProfile.build(atk.windup_s, plan.hit_s, plan.apex_s)
+			var prof: WindupProfile = WindupProfile.build(atk.windup_s, plan.hit_s, plan.apex_s, null, _actor.archetype.hold_drift)
 			var up: float = prof.ease_s
 			var w: float = atk.windup_s
 			var times: Array[float] = [0.0, up * 0.5, up + prof.hold_s * 0.9, w - prof.strike_s * 0.35, w + plan.active * 0.4, w + plan.active, w + plan.active + plan.recover * 0.45]

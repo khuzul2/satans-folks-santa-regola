@@ -288,6 +288,20 @@ func test_no_mesh_is_read_back_at_a_blow() -> void:
 	assert_eq(MeshSlicer.readbacks, had, "no surface_get_arrays at the hit, the cut or after it")
 
 
+func test_the_prewarmed_skin_shader_stays_in_memory() -> void:
+	await _setup()
+	var a: CombatActor = await _brigand(1000.0, [Enums.BodyPart.ARM_L])
+	assert_not_null(a.get_node_or_null(ExactBody.WARM_NAME), "drawn once at spawn")
+	for i: int in range(120):
+		if a.get_node_or_null(ExactBody.WARM_NAME) == null:
+			break
+		await _tree.process_frame
+	assert_null(a.get_node_or_null(ExactBody.WARM_NAME), "the speck is gone")
+	assert_null(a.get_node_or_null(ExactBody.NAME), "never wounded")
+	assert_true(ResourceLoader.has_cached(ExactWounds.SHADER_PATH),
+			"held: a freed shader is compiled again at the first wound, and the picture stops")
+
+
 func test_a_slice_that_is_not_ready_is_not_waited_for() -> void:
 	await _setup()
 	ExactCuts.tuning().wait_ticks_max = 1

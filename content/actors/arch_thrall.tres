@@ -13,12 +13,10 @@
 [sub_resource type="Resource" id="Atk0"]
 script = ExtResource("atk")
 id = &"grasp"
-clip = &"Zombie_Scratch"
+clip = &"Thrall_Grasp"
 kind = 0
 windup_s = 0.55
 recover_floor_s = 0.45
-clip_hit_start_s = 0.52
-clip_hit_end_s = 0.72
 min_range = 0.0
 max_range = 1.4
 reach_m = 1.3
@@ -33,9 +31,10 @@ start_cue = &"ambush_moan"
 [resource]
 script = ExtResource("arch")
 id = &"arch_thrall"
+loose_arm_l = 0.6
 manners = Array[ExtResource("fm")]([ExtResource("m_horde_plain"), ExtResource("m_horde_hang"), ExtResource("m_horde_behind"), ExtResource("m_horde_pair"), ExtResource("m_horde_pair"), ExtResource("m_horde_early"), ExtResource("m_horde_late")])
 brain = 3
-clips = Dictionary[StringName, StringName]({&"idle": &"Thrall_Idle", &"walk": &"Thrall_Walk_Rec", &"run": &"Thrall_Run_Rec", &"stagger": &"Thrall_Reel_L", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"cower": &"Cower", &"flinch": &"Thrall_Hit", &"death": &"Thrall_Death", &"flee": &"Jog_Fwd", &"strafe_l": &"Thrall_StrafeL_Rec", &"strafe_r": &"Thrall_StrafeR_Rec", &"walk_back": &"Thrall_Back_Rec", &"stagger_l": &"Thrall_Reel_L", &"stagger_r": &"Thrall_Reel_R"})
+clips = Dictionary[StringName, StringName]({&"idle": &"Thrall_Idle", &"walk": &"Thrall_Walk_Rec", &"run": &"Thrall_Run_Rec", &"stagger": &"Thrall_Reel_L", &"stagger_head": &"Hit_Head", &"knockdown": &"Knocked_Down", &"cower": &"Cower", &"flinch": &"Thrall_Hit", &"death": &"Thrall_Death", &"flee": &"Jog_Fwd", &"strafe_l": &"Thrall_StrafeL_Rec", &"strafe_r": &"Thrall_StrafeR_Rec", &"walk_back": &"Thrall_Back_Rec", &"stagger_l": &"Thrall_Reel_L", &"stagger_r": &"Thrall_Reel_R"})
 gait_speeds = Dictionary[StringName, float]({&"strafe_l": 1.4, &"strafe_r": 1.4, &"walk_back": 1.5})
 attacks = Array[ExtResource("atk")]([SubResource("Atk0")])
 walk_speed = 1.1

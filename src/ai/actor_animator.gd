@@ -12,6 +12,7 @@ extends RefCounted
 const LIBRARY_PATH: String = "res://assets/forged/characters/humanoid_animations.res"
 const RULES_PATH: String = "res://content/moves/motion_rules.tres"
 const ADD_SUFFIX: String = "~add"
+const CUT_FADE_S: float = 0.0001             # an inertialized change: the mix is over in one tick, and waits for it
 const HZ: float = 60.0                      # sample rate of the generated flinch clip
 ## Bones the flinch layer leaves alone: the legs and the root keep walking, and spine and pelvis belong to the directional lean (a blow from the front must lean the body back, not double it over).
 const LOWER_BODY: PackedStringArray = ["spine", "thigh", "calf", "foot", "ball", "toe", "pelvis", "hips", "root", "leg"]
@@ -23,6 +24,8 @@ var tree: AnimationTree
 var current: StringName = &""
 var speed: float = 1.0
 var lean: ActorHitLean
+var flows: bool = true                            # changes of clip in a fight are inertialized; false: crossfaded (clips that begin with a snap, which only a crossfade hides)
+var inertia: PoseInertia                          # fighting bodies: changes of clip and the loose arm (see PoseInertia)
 var start_s: Dictionary[StringName, float] = {}   # loop clip -> where it starts, so that two bodies are not in step ("no twins")
 
 var _swap: Dictionary[StringName, StringName] = {}   # clip asked for -> the clip made from it that is played instead
@@ -101,6 +104,7 @@ func _init(parent: Node, root: Node, library: AnimationLibrary, clips: Array[Str
 		if _library.has_animation(c) and not _clips.has(c):
 			_clips.append(c)
 	_build_graph()
+	_build_inertia()
 	_build_lean()
 	_drive_of(1.0)                              # (measured here, not in the tick of the first hit)
 	tree.active = true
@@ -182,6 +186,19 @@ func _build_graph() -> void:
 	tree.set(&"parameters/add/add_amount", 0.0)
 
 
+func _build_inertia() -> void:
+	if _skeleton == null or _owner_node == null or _skeleton.find_bone(&"pelvis") < 0 or _skeleton.find_bone(&"upperarm_l") < 0:
+		return                                   # the body of a man; a beast keeps its crossfades (its paws hang on bones that are moved, not turned)
+	inertia = PoseInertia.new()
+	inertia.setup(_skeleton, tree, _owner_node)
+
+
+## In a fight a change of clip is inertialized instead of crossfaded, and the body is never quite still.
+func set_fighting(on: bool) -> void:
+	if inertia != null:
+		inertia.set_fighting(on)
+
+
 func _build_lean() -> void:
 	if _skeleton == null:
 		return
@@ -249,6 +266,10 @@ func play(clip: StringName, time_scale: float = 1.0, restart: bool = false) -> v
 		_mix = 0.0
 		_fade_t = _fade_s
 	else:
+		if inertia != null and inertia.fighting and flows:        # the new clip at the next tick; PoseInertia carries the body over to it
+			var t: FightMotionTuning = FightMotionTuning.load_default()
+			inertia.cut(fade * (t.settle_per_hit if _hit_clips.has(clip) else t.settle_per_fade))
+			fade = CUT_FADE_S
 		var low: int = 0 if _mix > 0.5 else 1             # the slot that weighs less now takes the new clip
 		if _fade_t >= _fade_s:                            # settled: the one that is not on screen
 			low = 1 - _target_slot
@@ -262,6 +283,8 @@ func play(clip: StringName, time_scale: float = 1.0, restart: bool = false) -> v
 			_mix = float(low)
 			_fade_t = 0.0
 	current = clip
+	if inertia != null:
+		inertia.clip = _library.get_animation(clip)
 
 
 ## The playing speed of the clip in `slot`; the other slot (the one fading out) keeps its own.
@@ -287,6 +310,10 @@ func play_then(clip: StringName, next: StringName, time_scale: float = 1.0) -> v
 
 
 func tick(delta: float) -> void:
+	if delta >= 1.0 and inertia != null:
+		inertia.reset()                          # a body laid out: no motion to carry over
+	elif inertia != null:
+		inertia.tick(delta)
 	for i: int in range(2):
 		_slot_time[i] += delta * _slot_scale[i]
 	_tick_fade(delta)
