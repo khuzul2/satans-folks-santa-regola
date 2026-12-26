@@ -16,6 +16,7 @@ var errors: Array[String] = []
 func _ready() -> void:
 	var world: Node3D = (load(TerrainConsts.SLICE_STATIC_PATH) as PackedScene).instantiate() as Node3D
 	add_child(world)
+	get_tree().call_group(NamedStones.GROUP, &"prepare_nav_bake")     # no route runs through a place of Pontirol
 	var probe: NavProbe = NavProbe.new(world, HeightField.shared())
 	await probe.settle(get_tree())
 	var places: Dictionary[StringName, PlaceDef] = load_places()

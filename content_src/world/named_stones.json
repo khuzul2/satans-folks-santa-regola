@@ -1,0 +1,15 @@
+{
+ "_comment": "The named stones (game-design.md 3): world x, z in metres and yaw in degrees. The rules a place keeps are in tools/world/stone_site.gd and tests/unit/world/test_named_stone_places.gd. way: the road a walker sees it from. Pontirol's places are numbered 0 to 3 (run flag pontirol_place). Schena da Mul stands where the south-east track leaves the crossroads: going south out of the village, left at the Mule's Back.",
+ "stones": [
+  {"id": "stone_zampa_da_gal", "name": "Zampa da Gal", "places": [{"x": 16, "z": 372, "yaw": 250, "way": "south_road"}]},
+  {"id": "stone_manarot", "name": "Manarot", "places": [{"x": -16, "z": 270, "yaw": 80, "way": "south_road"}]},
+  {"id": "stone_schena_da_mul", "name": "Schena da Mul", "places": [{"x": 15, "z": 191, "yaw": 20, "way": "south_road"}]},
+  {"id": "stone_calcarot", "name": "Calcarot", "places": [{"x": 184, "z": 202, "yaw": 160, "way": "track_se"}]},
+  {"id": "stone_pontirol", "name": "Pontirol", "places": [
+   {"x": -80, "z": -8, "yaw": 100, "way": "lane_house_7"},
+   {"x": 8, "z": 413, "yaw": 290, "way": "south_road"},
+   {"x": 12, "z": 120, "yaw": 200, "way": "south_road"},
+   {"x": 32, "z": -69, "yaw": 10, "way": ""}
+  ]}
+ ]
+}
