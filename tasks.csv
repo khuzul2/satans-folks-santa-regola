@@ -260,7 +260,7 @@ P3-131,"The Mob is too easy: the zealot urges from behind, his fall shakes the m
 P3-132,"Fights are repetitive: manners of fighting, a ring round the player, side and back steps, a cross-bearer thrust (game-design.md 8.6)",done,studio-dev-gameplay,fights,P3-130,2026-12-25
 P3-133,"The bot with the club clears the Mob wave: 40% break share, villagers of 28 health, the club test uses charged blows (6 of 6 won, mean 115 s)",done,,fights,P3-131,2026-12-25
 P3-134,"The Penitents wave with the club after the manners and the surround: 6 of 6 won again, mean 65 s",done,,fights,P3-132,2026-12-25
-P3-114,"Church nave: window light by day (rest of P3-105). Its panes are black from inside by day and dark at night (glass_back in VillageBuilder.arch_pane), and nobody can enter it yet: give it cold daylight before its door opens, likely 2 to 3 spots; pictures for the owner first",todo,,,,2026-12-25
+P3-114,"Church nave: window light by day (rest of P3-105). Its panes are clear since GLASS-1 and let the sun in, but there is no grey daylight inside, and nobody can enter it yet: give it cold daylight before its door opens, likely 2 to 3 spots; pictures for the owner first",todo,,,,2026-12-25
 P3-115,"Village leftovers: door_square_row_3_front stands open at 23:30; at 14:03 two people overlap for a moment outside the inn and one stands in the swinging leaf; a wound that a villager keeps never heals; a house whose people are all dead stays locked by day",todo,,,,2026-12-25
 P3-116,"Only five villager bodies for 24 people, so near-clones stand side by side; no children. New faces and clothes with M3-07, pictures to the owner first",todo,,,,2026-12-25
 P3-117,"The villagers' field work happens on bare spots by the houses: there are no ploughed plots yet",todo,,,,2026-12-25
@@ -290,3 +290,4 @@ LORE-10,"The stranger's four days: the Regola on the square on a character's fou
 LORE-11,"Truth 1: the minute of the vote on the back of the cut page, with the names; the stub shows the vote and a few hands (GD 12.1)",todo,,,"M3-01,M5-03",2026-12-26
 LORE-12,"Hints and tales in talk: the Council, two loyalties, Trento and Madruzzo, the Lodron, stolen yarn, the feud, Bragonego, the crossing, the smith and the preacher; the Penitents' calls; Satan's line about the church in the Dream (GD 12, 12.4)",todo,,,"M3-01,M4-03,M6-13",2026-12-26
 LORE-13,"Three small dark cows with pale muzzles, after goat and sheep (GD 3)",todo,,,M5-09,2026-12-26
+GLASS-1,"See-through windows: clear dirty glass within 8 m on houses, inn, smithy and church, fading to the old pane by 18 m; furnished rooms with their own light behind them",done,,,,2026-12-26

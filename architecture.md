@@ -370,6 +370,7 @@ Visual (render) layers. A lamp's `light_cull_mask` leaves a layer out; everythin
 |---:|---|---|
 | 1 (0) | | The world |
 | 8 (7) | `RoomFlames.DOOR_LAYER` | The rented room's door: the corridor's and the room's lamps light it, the hearth does not, and `DayWindow`'s weak fill lights it alone by day |
+| 6 (5) | `HouseRoom.RENDER_LAYER` | The "Room" mesh of every village house (inner wall faces and furniture, split off by `bake_buildings.gd`, drawn up to 18 m from the walls): the shadowless light of the room (`HouseRoom`, no lamp for stealth) lights it alone |
 | 7 (6) | `RoomFlames.ROOM_LAYER` | The inn's rented room: its shell faces, props and dressing; the hearth lamp leaves it out, and by day the window's spot (`DayWindow`) lights it alone |
 | 9 (8) | `RoomFlames.CEILING_LAYER` | The ceiling over the inn's fire |
 | 10 (9) | `RoomFlames.FIREPLACE_LAYER` | The inn's fireplace, coals and logs |
