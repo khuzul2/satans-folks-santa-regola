@@ -18,6 +18,7 @@ var _cells: Dictionary[Vector2i, float] = {}     # floor height, or INF: no stan
 var _left: int = 0
 var _until: Dictionary[Vector2i, int] = {}       # "no mesh here" is asked again after this tick: it may not have been loaded
 var _far: bool = false
+var _loaded: bool = false                        # the world around has been streamed in once
 var _ray: PhysicsRayQueryParameters3D
 var _shape: PhysicsShapeQueryParameters3D
 
@@ -79,6 +80,11 @@ func nearest(at: Vector3, reach: float) -> Vector3:
 
 
 func _ask(x: float, z: float) -> float:
+	if not _loaded:                             # asked while chunks still come in, a cell would be held blocked for good
+		var streamer: WorldStreamer = WorldStreamer.current()
+		if streamer != null and not streamer.is_settled():
+			return NAN
+		_loaded = true                          # once: chunks streamed later freeze nobody
 	var world: World3D = _host.get_world_3d()
 	var map: RID = world.navigation_map
 	if NavigationServer3D.map_get_iteration_id(map) == 0:
