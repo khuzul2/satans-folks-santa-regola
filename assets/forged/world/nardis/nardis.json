@@ -8517,11 +8517,11 @@
       "width_m": 0.9
     },
     {
-      "length_m": 103.4,
+      "length_m": 75.2,
       "mesh": "water_run",
-      "width_m": 1.8
+      "width_m": 2.1
     }
   ],
-  "water_triangles": 4482,
+  "water_triangles": 4306,
   "yaw_deg": 61.9
 }
