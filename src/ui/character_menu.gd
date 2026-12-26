@@ -9,7 +9,7 @@ signal closed
 const LAYER_PANEL: int = 115
 const DIM: Color = Color(0.0, 0.0, 0.0, 0.7)
 const TITLE_SIZE: int = 60
-const WIDTH: float = 560.0
+const WIDTH: float = 640.0
 const DROPS: int = 3
 const DROP_SIZE: float = 16.0
 const DROP_GAP: float = 40.0
