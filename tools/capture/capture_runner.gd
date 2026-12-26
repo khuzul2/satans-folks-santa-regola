@@ -3,7 +3,8 @@ extends Node
 ## Base of every capture scene (architecture.md 12.3). Renders into an own SubViewport of exact size, so the
 ## output does not depend on the desktop size. Subclasses override _build_scene() and _run_shots().
 ##
-## Common args (after `--`): --out=<dir> --size=WxH --frames-warmup=N --hour=H --env=0 --fog=0 --msaa=0
+## Common args (after `--`): --out=<dir> --size=WxH --frames-warmup=N --hour=H --env=0 --fog=0 --msaa=0 --measure=N
+## (--measure: frames timed per shot, default 8; 1 where no graphics card draws and the times mean nothing)
 ## Output: <out>/<shot>.png and <out>/report.json; the last line printed is "[CAPTURE] done shots=N".
 
 const MEASURE_FRAMES: int = 8
@@ -15,6 +16,7 @@ var out_dir: String = ""
 var capture_name: String = "capture"
 var size: Vector2i = Vector2i(1920, 1080)
 var warmup_frames: int = 12
+var measure_frames: int = MEASURE_FRAMES
 var hour: float = 12.0
 var use_env: bool = true
 var use_fog: bool = true
@@ -83,6 +85,7 @@ func _parse_args() -> void:
 	if parts.size() == 2 and parts[0].is_valid_int() and parts[1].is_valid_int():
 		size = Vector2i(parts[0].to_int(), parts[1].to_int())
 	warmup_frames = arg("frames-warmup", str(warmup_frames)).to_int()
+	measure_frames = maxi(arg("measure", str(measure_frames)).to_int(), 1)
 	hour = arg("hour", str(hour)).to_float()
 	use_env = arg("env", "1") != "0"
 	use_fog = arg("fog", "1") != "0"
@@ -228,13 +231,13 @@ func capture_image(shot_name: String, warmup: int = -1, save: bool = true) -> Im
 	var gpu_max: float = 0.0
 	var cpu_sum: float = 0.0
 	var t0: int = Time.get_ticks_usec()
-	for i: int in range(MEASURE_FRAMES):
+	for i: int in range(measure_frames):
 		await RenderingServer.frame_post_draw
 		var gpu: float = RenderingServer.viewport_get_measured_render_time_gpu(rid)
 		gpu_sum += gpu
 		gpu_max = maxf(gpu_max, gpu)
 		cpu_sum += RenderingServer.viewport_get_measured_render_time_cpu(rid)
-	var frame_ms: float = float(Time.get_ticks_usec() - t0) / 1000.0 / float(MEASURE_FRAMES)
+	var frame_ms: float = float(Time.get_ticks_usec() - t0) / 1000.0 / float(measure_frames)
 	var info_visible: int = RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE
 	var info_shadow: int = RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW
 	var draws_visible: int = RenderingServer.viewport_get_render_info(rid, info_visible, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
@@ -243,14 +246,14 @@ func capture_image(shot_name: String, warmup: int = -1, save: bool = true) -> Im
 	var prims_shadow: int = RenderingServer.viewport_get_render_info(rid, info_shadow, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
 	var objects: int = RenderingServer.viewport_get_render_info(rid, info_visible, RenderingServer.VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME)
 	var image: Image = viewport.get_texture().get_image()
-	var gpu_avg: float = gpu_sum / float(MEASURE_FRAMES)
+	var gpu_avg: float = gpu_sum / float(measure_frames)
 	var shot: Dictionary = {
 		"name": shot_name,
 		"file": "",
 		"hour": snappedf(hour, 0.01),
 		"gpu_ms": snappedf(gpu_avg, 0.001),
 		"gpu_ms_max": snappedf(gpu_max, 0.001),
-		"cpu_ms": snappedf(cpu_sum / float(MEASURE_FRAMES), 0.001),
+		"cpu_ms": snappedf(cpu_sum / float(measure_frames), 0.001),
 		"frame_ms": snappedf(frame_ms, 0.001),
 		"draw_calls": draws_visible + draws_shadow,
 		"draw_calls_visible": draws_visible,
