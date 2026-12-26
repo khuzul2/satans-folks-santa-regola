@@ -6,6 +6,8 @@ How a swarm of AI agents builds the game, in which order, and how each piece pro
 
 **2026-12-19, night ambushes:** the human approved GD §8.8 and §20. New tasks M2-18, M3-27 … M3-31, M5-25 … M5-30; wider *Task* or *Done when* text on M4-01, M4-04 and M7-01. The order of milestones does not change.
 
+**2026-12-26, Val Rendena lore:** the human approved GD §22 (the Regola's vote, the bed for the dead, the named stones, the bread, the Dance of Death, the stranger's four days, the Ancient Father, the Nardis Waterfall, autumn, the snow line, the Moresc Inn, Trento, Madruzzo and the Lodron, the Council, Vigilio). New tasks LORE-1 … LORE-13 in `tasks.csv`. LORE-1 to LORE-5 and LORE-8 can start now; the others wait for the dialogue runtime (M3-01) or for a place. M5-24, M6-01, M6-03 and M6-13 write their texts by GD §12 and §12.4. The order of milestones does not change.
+
 ---
 
 ## 1. Roadmap
@@ -359,6 +361,7 @@ Places are separate scenes, so M5-02 to M5-08 can run in parallel.
 | Inquisitor at the manor | GD §8.6 | M5-05, M5-12 |
 | Timonio, Brucius, Sven | GD §12.2 | M5-11, M5-23, M6-01 |
 | The heir, the Mitre epilogue | GD §11, §13 | M3-14, M6-08, M6-09 |
+| Val Rendena lore | GD §3, §6, §12.4, §22 | LORE-1 … LORE-13, M5-24, M6-01, M6-03, M6-13 |
 | Night ambushes | GD §8.8, §20 | M2-18, M3-27 … M3-31, M4-01, M4-04, M5-25 … M5-30, M7-01 |
 
 ## 14. First day
