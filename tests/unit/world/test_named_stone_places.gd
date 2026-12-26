@@ -48,6 +48,7 @@ func test_five_stones_and_four_places_for_pontirol() -> void:
 
 
 func test_every_place_keeps_clear() -> void:
+	assert_true(_rules().route_cells() > 100, "the stored routes are read")
 	for entry: Variant in NamedStones.load_data():
 		var stone: Dictionary = entry
 		for p: Variant in JsonUtil.get_array(stone, "places"):
@@ -88,8 +89,7 @@ func test_the_stones_by_the_ways_are_seen() -> void:
 		for from: String in [way, "south_road", "track_se", "track_west"]:
 			seen += _rules().viewpoints(from, at, SEEN_FROM_M, SEEN_TO_M).size()
 		assert_true(seen > 0, "%s is seen from no point of a way 40 to 60 m off" % at)
-		assert_true(_rules().open_from_way("track_se" if at.x > 10.0 and at.y > 180.0 and at.y < 230.0 else way, at),
-				"%s: the way to it is not open" % at)
+		assert_true(_rules().open_from_way(way, at), "%s: the way to it is not open" % at)
 
 
 func test_the_stones_are_spread() -> void:
@@ -99,7 +99,7 @@ func test_the_stones_are_spread() -> void:
 	assert_true(manarot.y >= 240.0 and manarot.y <= 300.0, "the second on the south road, z %.0f" % manarot.y)
 	var schena: Vector2 = _at(_places_of("stone_schena_da_mul")[0])
 	assert_true(schena.distance_to(CROSSROADS) <= 30.0, "the Mule's Back is %.0f m from the crossroads" % schena.distance_to(CROSSROADS))
-	assert_true(schena.x > 0.0, "going south, left at the Mule's Back is the south-east track")
+	assert_true(schena.x < 0.0, "coming up the south road, left at the Mule's Back is the west track")
 	var pontirol: Array[Dictionary] = _places_of("stone_pontirol")
 	for i: int in range(pontirol.size()):
 		for j: int in range(i + 1, pontirol.size()):

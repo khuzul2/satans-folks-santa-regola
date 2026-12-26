@@ -128,6 +128,11 @@ static func _json(path: String) -> Dictionary:
 	return out
 
 
+## How many stretches of the stored routes the rules read: none means the routes did not load.
+func route_cells() -> int:
+	return _routes.size()
+
+
 ## Metres from the point to the nearest road's or lane's edge.
 func road_margin(p: Vector2) -> float:
 	var near: Dictionary = scatter.nearest_road(p.x, p.y, 48.0)
