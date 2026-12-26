@@ -204,7 +204,7 @@ class Cliff:
         joint = np.maximum(joint_b * 1.3, joint_s) * (0.35 + 0.65 * step(-0.35, 0.25, fbm(s + 12, a / 17.0, y / 23.0)))
         rough = 1.5 * fbm(s + 13, a / 21.0, y / 26.0) + 0.28 * fbm(s + 14, a / 2.3, y / 3.4, octaves=2)
         wall = out_b + out_s - joint + rough
-        slope = 5.5 * fbm(s + 15, a / 34.0, y / 30.0) + 0.6 * out_b + 0.5 * out_s
+        slope = 3.4 * fbm(s + 15, a / 34.0, y / 30.0) + 1.15 * out_b + 1.0 * out_s - 0.7 * joint + 0.5 * fbm(s + 16, a / 5.0, y / 6.0, octaves=2)
         return (wall * (1.0 - wood) + slope * wood) * (1.0 - 0.88 * calm), joint * (1.0 - calm) * (1.0 - 0.5 * wood), mid
 
     def section(self, s: np.ndarray, y: np.ndarray) -> np.ndarray:
@@ -237,7 +237,7 @@ class Cliff:
         left, _ = self.line(self.lines[0], y)
         right, half = self.line(self.lines[1], y)
         width = np.maximum((right - left) * 0.5, 0.6)
-        gap = step(2.0, 9.0, right - left) * step(105.0, 111.0, y) * (1.0 - step(172.0, 179.0, y))
+        gap = step(2.0, 9.0, right - left) * step(94.0, 103.0, y) * (1.0 - step(172.0, 179.0, y))
         return 1.5 * gap * np.exp(-((s - (left + right) * 0.5) / (width * 0.62)) ** 2)
 
     # -- the whole sheet
@@ -325,6 +325,9 @@ class Cliff:
         front = np.zeros((n, ROWS))
         front[c["first"]:c["first"] + c["count"]] = 1.0
         calm = self.channel(s0, ys) * front
+        bed = self.p["run"]                                                     # the stream's bed below the pool is worn smooth, too
+        flow = c["out"][:, None] + c["no"][:, None] * off
+        calm = np.maximum(calm, np.exp(-((s0 - table(bed, flow)) / 4.5) ** 4) * step(bed[0][0] - 4.0, bed[0][0], flow) * front)
         det, joint, _ = self.detail(a, ys, calm, wood)
         det += (self.boss(s0, ys) - 1.1 * calm) * front
         # fallen blocks where the wall meets the ground
@@ -512,6 +515,13 @@ def paint(cliff: Cliff, s: np.ndarray, y: np.ndarray, out: np.ndarray, normal: n
         far = step(-0.35, 0.55, value(sd + 73, y / 17.0 + side + k, np.full(len(s), 3.3 * k)) + 0.35 * fbm(sd + 76, s / 2.4, y / 30.0))
         reach = half + (0.2 if strand else -0.1) + (5.4 if strand else 1.6) * far
         wet = np.maximum(wet, on * step(reach + 0.9, reach - 0.9, np.abs(s - mid)) * (0.55 + 0.45 * step(reach + 0.4, half, np.abs(s - mid))))
+    # the bay under the lip: black with water that spreads down the wall, in a widening apron between the pale dry buttresses
+    down = np.maximum(181.0 - y, 0.0)
+    left, right = -6.0 - np.minimum(0.62 * down, 19.0), 3.0 + np.minimum(0.52 * down, 16.0)
+    torn = 5.0 * fbm(sd + 77, s / 5.0, y / 26.0) + 1.6 * fbm(sd + 78, s / 1.6, y / 15.0)
+    apron = step(left - 1.2, left + 1.2, s + torn) * step(right + 1.2, right - 1.2, s + torn) * step(181.0, 176.0, y)
+    dry = step(0.10, 0.34, fbm(sd + 79, s / 6.5, y / 21.0))                                # slabs the water leaves out
+    wet = np.maximum(wet, apron * (1.0 - 0.95 * dry))
     seep = fbm(sd + 74, g["a"] / 3.1, y / 48.0, octaves=2) + 0.55 * fbm(sd + 75, g["a"] / 24.0, y / 30.0)
     stripes = step(0.30, 0.52, seep) * step(0.62, 0.40, np.abs(up)) * (1.0 - g["wood"])
     dark = np.maximum.reduce([wood, top, shade, wet * front, 0.92 * stripes])
@@ -575,8 +585,9 @@ def ribbon(cliff: Cliff, path: np.ndarray, lift: float, across: int, join: np.nd
 
 
 def water_object(name: str, r: dict, floor: float, mat: bpy.types.Material) -> bpy.types.Object:
+    """The sheet as a mesh; its front (and its normals) look away from the rock, the pool's look up."""
     n, m = r["s"].shape
-    obj = make_object(name, to_blender(r["s"], r["y"], r["out"], floor), grid_faces(n, m, flip=True))
+    obj = make_object(name, to_blender(r["s"], r["y"], r["out"], floor), grid_faces(n, m, flip=name == "water_pool"))
     mesh = obj.data
     mesh.materials.append(mat)
     uv = mesh.uv_layers.new(name="UVMap")
