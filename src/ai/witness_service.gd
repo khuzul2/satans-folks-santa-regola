@@ -35,8 +35,14 @@ func count(position: Vector3, kind: Enums.WitnessKind) -> int:
 	return witnesses(position, kind).size()
 
 
-## Who they are. `without`: the one it happens to.
+## Who they are. `without`: the one it happens to. Children under seven are not witnesses (ChildRules).
 func witnesses(position: Vector3, kind: Enums.WitnessKind, without: StringName = &"") -> Array[StringName]:
+	return noticers(position, kind, without).filter(func(id: StringName) -> bool:
+		return ChildRules.counts_as_witness(watch.def_of(id)))
+
+
+## Everybody who notices, the small children too: they are frightened by it.
+func noticers(position: Vector3, kind: Enums.WitnessKind, without: StringName = &"") -> Array[StringName]:
 	var out: Array[StringName] = []
 	if watch == null or not watch.is_inside_tree():
 		return out

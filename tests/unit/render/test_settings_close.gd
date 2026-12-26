@@ -131,7 +131,7 @@ func test_every_value_in_the_file_is_saved_on_close_when_changed() -> void:
 			assert_true(FileAccess.file_exists(TMP), "%s/%s" % [section, key])
 			s.set(key, was)
 			s.call("save_settings", TMP)
-	assert_eq(count, 20, "the keys of settings.cfg")
+	assert_eq(count, 21, "the keys of settings.cfg")
 	s.free()
 
 

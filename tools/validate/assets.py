@@ -16,11 +16,11 @@ Coverage by source:
   ofl_font     every "downloads" item as above. Needs page, author, license (SIL Open Font License),
                ofl_path (existing file), date_read, purpose.
   web_cc_by    "files" (list: the files made from the work, which is often a private library asset that is not committed). Needs script (an
-               existing file), page, author, license (Creative Commons Attribution 4.0; NC, ND and SA are rejected), credit_line (names the
+               existing file), page, author, license (Creative Commons Attribution 4.0 or 3.0; NC, ND and SA are rejected), credit_line (names the
                author and the page), date_read, purpose. The repository's CREDITS.md must exist and name the author and the page.
                Optional: pack and library_commit (the private asset library pack it came from), modified (what was changed).
   mocap        clips baked from recorded motion. "files" (list), script (existing file), recipe, and "recordings": every one
-               {page, author, license, credit_line} of either Creative Commons Attribution 4.0 (as web_cc_by), or the CMU
+               {page, author, license, credit_line} of either Creative Commons Attribution 4.0 or 3.0 (as web_cc_by), or the CMU
                Motion Capture Database, which is neither CC0 nor CC BY and is allowed by the owner's exception for this
                source alone: page mocap.cs.cmu.edu, license "CMU", credit_line its acknowledgement word for word.
                CREDITS.md must give the page and author (CC BY) or the page and acknowledgement (CMU).
@@ -64,7 +64,7 @@ REQUIRED = {
 }
 CC0_OK = re.compile(r"\bCC0\b|public\s+domain|creative\s+commons\s+zero|publicdomain/zero", re.I)
 CC_RESTRICTED = re.compile(r"\bCC[\s-]*BY\b|attribution|non[\s-]?commercial|no[\s-]?derivatives|share[\s-]?alike", re.I)
-CC_BY_OK = re.compile(r"\bCC[\s-]*BY[\s-]*4\.0\b|creative\s+commons\s+attribution(?:\s+4\.0)?\s+international|creative\s+commons\s+attribution\s+4\.0", re.I)
+CC_BY_OK = re.compile(r"\bCC[\s-]*BY[\s-]*[34]\.0\b|creative\s+commons\s+attribution(?:\s+4\.0)?\s+international|creative\s+commons\s+attribution\s+[34]\.0", re.I)      # art-direction.md 4.5
 CC_BY_BAD = re.compile(r"non[\s-]?commercial|no[\s-]?derivativ|share[\s-]?alike|\bBY[\s-]*(NC|ND|SA)\b", re.I)
 CMU_PAGE = re.compile(r"^https?://mocap\.cs\.cmu\.edu/?$")
 CMU_CREDIT = ("The data used in this project was obtained from mocap.cs.cmu.edu. "
@@ -189,7 +189,7 @@ def check_entry(root: Path, fname: str, e: dict, covered: dict[str, str], rep: R
     elif src == "web_cc_by":
         lic = str(e.get("license", ""))
         if lic and (not CC_BY_OK.search(lic) or CC_BY_BAD.search(lic)):
-            rep.fail("licence_not_cc_by", f"{where} license={lic!r} is not Creative Commons Attribution 4.0 (NC, ND and SA are not allowed)")
+            rep.fail("licence_not_cc_by", f"{where} license={lic!r} is not Creative Commons Attribution 4.0 or 3.0 (NC, ND and SA are not allowed)")
         script = e.get("script")
         if script and not (root / str(script)).is_file():
             rep.fail("manifest_file_missing", f"{where} refers to {script} which does not exist")
@@ -241,7 +241,7 @@ def check_entry(root: Path, fname: str, e: dict, covered: dict[str, str], rep: R
 
 
 def check_recording(root: Path, where: str, r: object, rep: Report) -> None:
-    """One source of recorded motion behind a `mocap` entry: CC BY 4.0, or the CMU database (the one exception)."""
+    """One source of recorded motion behind a `mocap` entry: CC BY 4.0 or 3.0, or the CMU database (the one exception)."""
     fields = ("page", "author", "license", "credit_line")
     if not isinstance(r, dict) or not all(r.get(f) for f in fields):
         rep.fail("missing_field", f"{where} recordings item needs {', '.join(fields)}")
@@ -255,7 +255,7 @@ def check_recording(root: Path, where: str, r: object, rep: Report) -> None:
         needed = (page, CMU_CREDIT)
     else:
         if not CC_BY_OK.search(lic) or CC_BY_BAD.search(lic):
-            rep.fail("licence_not_mocap", f"{where} license={lic!r} is neither CC BY 4.0 nor the CMU database")
+            rep.fail("licence_not_mocap", f"{where} license={lic!r} is neither CC BY 4.0 or 3.0 nor the CMU database")
         if author not in credit or page not in credit:
             rep.fail("credit_line", f"{where} credit_line must name the author and give the page")
         needed = (author, page)

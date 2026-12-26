@@ -8,6 +8,7 @@ signal graphics_changed
 const PATH: String = "user://settings.cfg"
 const TOOL_SCENES: Array[String] = ["res://tests/", "res://tools/", "res://captures/"]   # tests, captures, checks, throwaway scenes
 const WINDOW_FULL: int = 2                 # the last of window_mode
+const CHILDREN_LOCK: String = "sfsr/content/children_protected_locked"   # a store version sets it true
 const GRAPHICS_CINEMATIC: int = 2          # the last of graphics_level
 const FILM_STRONG: int = MoodTuning.STRONG_PRESET
 const FILM_CUSTOM: int = FILM_STRONG + 1
@@ -25,7 +26,7 @@ const SAVED: Dictionary = {
 	"video": ["window_mode", "graphics_level", "fov", "gamma", "contrast", "film_grain", "film_base", "film_strength", "film_size_px", "film_corners", "film_edges"],
 	"audio": ["master_volume", "music_volume", "sfx_volume"],
 	"access": ["subtitles", "head_bob", "gore_level"],
-	"gameplay": ["difficulty"],
+	"gameplay": ["difficulty", "children_can_be_harmed"],
 }
 ## With a preset these follow from `film_grain`: they are the player's own choice only while Custom.
 const FILM_CUSTOM_ONLY: Array[String] = ["film_base", "film_strength", "film_size_px", "film_corners", "film_edges"]
@@ -59,6 +60,9 @@ var gore_level: int = 0:
 var difficulty: int = 1:
 	set(value):
 		difficulty = clampi(value, 0, Difficulty.Level.HARD)
+
+# "Children can be harmed" (game-design.md 12.3): off by default. Read through `protects`, at every use.
+var children_can_be_harmed: bool = false
 
 # The picture against speed, 0 Low, 1 High, 2 Cinematic (GraphicsTuning). GraphicsQuality applies it on every change.
 var graphics_level: int = 1:
@@ -120,6 +124,7 @@ func load_settings(path: String = PATH) -> bool:
 	if takes_gore_from(path):     # a test or a capture runs on the difficulty it sets, not the player's
 		difficulty = roundi(clampf(_number(cfg, "difficulty", difficulty, "gameplay"), 0.0, Difficulty.Level.HARD))
 		graphics_level = roundi(clampf(_number(cfg, "graphics_level", graphics_level), 0.0, GRAPHICS_CINEMATIC))
+		children_can_be_harmed = _b(cfg.get_value("gameplay", "children_can_be_harmed", false), false)
 	_load_film(cfg)
 	if path == file_path:
 		_saved = _state()
@@ -129,6 +134,16 @@ func load_settings(path: String = PATH) -> bool:
 ## Tests and captures run with the gore on and their own difficulty and graphics, whatever the player has chosen in their own file.
 func takes_gore_from(path: String) -> bool:
 	return not (tool_run and path == PATH)
+
+
+## True when nothing may hurt this person now (ChildRules): a child while the setting is off or locked off, an infant always.
+func protects(def: ActorDef) -> bool:
+	return ChildRules.is_child(def) and ChildRules.protected(def, children_can_be_harmed, children_locked())
+
+
+func children_locked() -> bool:
+	var locked: Variant = ProjectSettings.get_setting(CHILDREN_LOCK, false)
+	return locked is bool and locked
 
 
 ## What FilmPass is to draw now.

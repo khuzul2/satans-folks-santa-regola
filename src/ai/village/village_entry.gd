@@ -4,4 +4,4 @@ extends ScheduleEntry
 ## without it, as in ScheduleEntry, it is the moment they have arrived.
 
 @export var leaves: bool = false
-@export var child_later: bool = false       # the day of somebody who will be a child (round two): stays theirs
+@export var younger: bool = false           # the day of one of the youngest grown of a house: dealt among those

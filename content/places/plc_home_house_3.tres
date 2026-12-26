@@ -13,4 +13,4 @@ trespass_to = 24.0
 indoors = true
 door_id = &"door_house_3_front"
 outside = Vector3(71.25048, -1.9264922, 50.36327)
-room_for = 4
+room_for = 6

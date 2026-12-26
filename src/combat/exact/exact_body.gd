@@ -160,6 +160,7 @@ var _parted: bool = false                # the trunk is in two already
 
 # what was read for each body mesh, held while the game runs: the data lives on these meshes and goes when they go
 static var _prepared: Dictionary[Mesh, ArrayMesh] = {}
+static var _warmed_shader: Shader      # held, or it goes with the speck and the first wound compiles it all again
 
 
 static func record(stage: String, usec: int) -> void:
@@ -225,7 +226,8 @@ static func _warm_pipelines(cutter: Dismemberment, mesh: ArrayMesh) -> void:
 	holder.scale = Vector3.ONE * 0.001
 	holder.position = Vector3(0.0, 1.0, 0.0)
 	var skin: ShaderMaterial = ShaderMaterial.new()
-	skin.shader = load(ExactWounds.SHADER_PATH) as Shader
+	_warmed_shader = load(ExactWounds.SHADER_PATH) as Shader
+	skin.shader = _warmed_shader
 	for material: ShaderMaterial in [skin, ExactWounds.cap_material(0), ExactWounds.inside_material()]:
 		var speck: MeshInstance3D = MeshInstance3D.new()
 		speck.mesh = mesh

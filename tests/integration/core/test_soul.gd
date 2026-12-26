@@ -15,7 +15,11 @@ var _temp_ended: Array[bool] = []
 var _deeds: Array[String] = []
 
 
+var _was_children: bool = false
+
+
 func before_each() -> void:
+	_was_children = Settings.children_can_be_harmed
 	Game.new_game(777)
 	Clock.hold(&"test", false)
 	Clock.set_dialogue(false)
@@ -43,6 +47,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	Settings.children_can_be_harmed = _was_children
 	Bus.sin_ceded.disconnect(_on_ceded)
 	Bus.brink_reached.disconnect(_on_brink)
 	Bus.mark_gained.disconnect(_on_mark)
@@ -393,6 +398,7 @@ func test_gd10_the_real_people_of_the_village_book_their_murder() -> void:
 
 
 func test_gd4_gd10_child_murder_12_points_ire_plus_2_standing_to_minus_2() -> void:
+	Settings.children_can_be_harmed = true
 	Game.kill_npc(&"amb_fix_girl", &"player", 1)
 	assert_eq(Game.state.run.shadow_points, 12)
 	assert_eq(Soul.sin_value(Enums.Sin.IRE), 2)
@@ -401,6 +407,7 @@ func test_gd4_gd10_child_murder_12_points_ire_plus_2_standing_to_minus_2() -> vo
 
 
 func test_gd4_a_deed_brings_ire_to_6_never_past() -> void:
+	Settings.children_can_be_harmed = true
 	Soul.debug_set_sin(Enums.Sin.IRE, 5)
 	Game.kill_npc(&"amb_fix_girl", &"player", 0)
 	assert_eq(Soul.sin_value(Enums.Sin.IRE), 6)

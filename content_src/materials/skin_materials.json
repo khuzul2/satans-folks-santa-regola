@@ -62,6 +62,11 @@
         "note": "VIS-29: straw and sacking stay grey, their cloth gets the weave. Shades and demons are left as they are",
         "ids": ["en_straw_man"],
         "params": {"day_cloth": 1.0, "day_cloth_gain": 1.0, "day_nap_rim": 0.8}
+      },
+      {
+        "note": "bodies with iron in their roughness map (tools/forge/iron_map.py), by day and by night",
+        "ids": ["en_brigand_b", "en_demon_b", "en_elite_brigand", "en_elite_revived", "en_elite_struck", "en_penitent", "en_sister"],
+        "params": {"iron_amount": 1.0}
       }
     ],
     "eyes": {

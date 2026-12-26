@@ -10,6 +10,7 @@ extends Node
 ##                             no fingers: the other bones are held as in the clip named by `hands` (of this set or the shared library).
 ##   <set>_stance.json         fighting stances of tools/forge/mocap/stance.py, in the same form
 ##   <set>_blows.json          authored blows of tools/forge/enemy_blows.py, added last: hit markers, a key every 1/60 s.
+##                             shared_blows.json goes into the shared humanoid library instead (AnimLibraryBuilder puts it there too).
 ## With `-- --blows` the present <set>_clips.res are loaded and only the clips of the <set>_blows.json files are put in: every other clip
 ## stays as it is. Without it the libraries are built anew from all three sources.
 ## Saves <set>_clips.res. An archetype names the .res in `clip_library`; ActorAnimator adds its clips to the shared humanoid library for
@@ -33,6 +34,7 @@ func _ready() -> void:
 	var failed: int = 0
 	for set_name: String in names:
 		failed += _build(set_name)
+	failed += _build_shared()
 	print("[ENEMYCLIPS] sets=", names.size(), " failed=", failed)
 	get_tree().quit(0 if failed == 0 else 1)
 
@@ -44,17 +46,25 @@ func _build(set_name: String) -> int:
 	for kind: String in ["_recorded.json", "_stance.json"]:
 		if FileAccess.file_exists(DIR + set_name + kind) and not _add_recorded(lib, set_name + kind):
 			return 1
-	_add_blows(lib, set_name)
+	add_blows(lib, set_name)
 	var path: String = DIR + set_name + "_clips.res"
 	var err: Error = ResourceSaver.save(lib, path)
 	print("[ENEMYCLIPS] ", set_name, " clips=", lib.get_animation_list().size(), " err=", err)
 	return 0 if err == OK else 1
 
 
+func _build_shared() -> int:
+	var lib: AnimationLibrary = load(SHARED) as AnimationLibrary
+	add_blows(lib, "shared")
+	var err: Error = ResourceSaver.save(lib, SHARED)
+	print("[ENEMYCLIPS] shared clips=", lib.get_animation_list().size(), " err=", err)
+	return 0 if err == OK else 1
+
+
 func _blows_only() -> void:
-	var failed: int = 0
+	var failed: int = _build_shared()
 	for f: String in DirAccess.get_files_at(DIR):
-		if not f.ends_with("_blows.json"):
+		if not f.ends_with("_blows.json") or f.begins_with("shared_"):
 			continue
 		var set_name: String = f.trim_suffix("_blows.json")
 		var path: String = DIR + set_name + "_clips.res"
@@ -64,14 +74,14 @@ func _blows_only() -> void:
 			failed += 1
 			continue
 		var before: int = lib.get_animation_list().size()
-		_add_blows(lib, set_name)
+		add_blows(lib, set_name)
 		var err: Error = ResourceSaver.save(lib, path)
 		failed += 0 if err == OK else 1
 		print("[ENEMYCLIPS] ", set_name, " clips ", before, " -> ", lib.get_animation_list().size(), " err=", err)
 	get_tree().quit(0 if failed == 0 else 1)
 
 
-func _add_blows(lib: AnimationLibrary, set_name: String) -> void:
+static func add_blows(lib: AnimationLibrary, set_name: String) -> void:
 	var path: String = DIR + set_name + "_blows.json"
 	if not FileAccess.file_exists(path):
 		return
@@ -111,6 +121,8 @@ static func blow_clip(cm: Dictionary, hz: float) -> Animation:
 			var y: float = q[2]
 			var z: float = q[3]
 			anim.rotation_track_insert_key(track, k / hz, Quaternion(x, y, z, w).normalized())
+	if not cm.has("hit"):
+		return anim                              # no blow
 	var hit: Array = cm["hit"]
 	var h0: float = hit[0]
 	var h1: float = hit[1]

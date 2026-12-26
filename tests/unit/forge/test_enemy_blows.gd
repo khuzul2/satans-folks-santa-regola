@@ -24,7 +24,8 @@ func test_the_libraries_hold_the_blows_and_every_clip_of_the_other_sources() -> 
 	var sets: PackedStringArray = _sets()
 	assert_true(sets.size() >= 1, "no authored blows")
 	for set_name: String in sets:
-		var lib: AnimationLibrary = _library(set_name)
+		var shared: bool = set_name == "shared"          # those clips go into the library of every body
+		var lib: AnimationLibrary = load(ActorAnimator.LIBRARY_PATH) as AnimationLibrary if shared else _library(set_name)
 		var wanted: int = 0
 		for source: String in ["_clips.json", "_recorded.json", "_stance.json", "_blows.json"]:
 			if not FileAccess.file_exists(DIR + set_name + source):
@@ -34,7 +35,8 @@ func test_the_libraries_hold_the_blows_and_every_clip_of_the_other_sources() -> 
 			for clip: String in clips:
 				wanted += 1
 				assert_true(lib.has_animation(clip), "%s is missing from the %s library" % [clip, set_name])
-		assert_eq(lib.get_animation_list().size(), wanted, "clips in the %s library" % set_name)
+		if not shared:
+			assert_eq(lib.get_animation_list().size(), wanted, "clips in the %s library" % set_name)
 
 
 func test_a_blow_starts_and_ends_in_the_guard() -> void:

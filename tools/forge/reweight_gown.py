@@ -8,7 +8,6 @@ Needs numpy and bpy (hair_forms lays the dress block over the recipe). Writes as
 from __future__ import annotations
 
 import json
-import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -21,35 +20,12 @@ import forge_common as fc  # noqa: E402
 import garment_kit as gk  # noqa: E402
 import gown_moves as gm  # noqa: E402
 import hair_forms as hf  # noqa: E402
+from glb_edit import Glb  # noqa: E402
 
 BONES = ("pelvis", "thigh_l", "calf_l", "thigh_r", "calf_r")
 SAME = 0.02             # a vertex is gown when its weights are those of the old recipe to this much
 MIDDLE_BAND_M = 0.03
 STRIP = 1.0 - gk.STRIP_V0 + 0.001       # glTF counts v from the top: the extras lie in the strip above this
-TYPES = {5121: np.uint8, 5123: np.uint16, 5126: np.float32}
-WIDTH = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
-
-
-class Glb:
-    def __init__(self, path: Path) -> None:
-        raw = path.read_bytes()
-        size = struct.unpack_from("<I", raw, 12)[0]
-        self.head = raw[:20 + size]
-        self.doc = json.loads(raw[20:20 + size])
-        self.data = bytearray(raw[20 + size:])      # with its own 8 byte chunk header
-
-    def view(self, accessor: int) -> np.ndarray:
-        a = self.doc["accessors"][accessor]
-        b = self.doc["bufferViews"][a["bufferView"]]
-        n = WIDTH[a["type"]]
-        if b.get("byteStride", 0) not in (0, n * TYPES[a["componentType"]]().itemsize):
-            raise RuntimeError("interleaved vertex data")
-        return np.frombuffer(self.data, TYPES[a["componentType"]], a["count"] * n, 8 + b.get("byteOffset", 0) + a.get("byteOffset", 0)).reshape(-1, n)
-
-    def save(self, path: Path) -> None:
-        text = json.dumps(self.doc, separators=(",", ":")).encode()
-        text += b" " * (-len(text) % 4)
-        path.write_bytes(self.head[:8] + struct.pack("<III", 20 + len(text) + len(self.data), len(text), 0x4E4F534A) + text + bytes(self.data))
 
 
 def gown_matrix(at: np.ndarray, middle: np.ndarray, top: float, knee: float, tn: dict) -> np.ndarray:

@@ -89,7 +89,7 @@
     "body": "en_struck",
     "hands": "Struck_Walk",
     "walk": {"clip": "Struck_Walk_Rec", "library": "cmu", "take": "91_26", "speed": 1.0, "pose": "Struck_Walk", "mix": 1.0, "arms": null, "drop": 0.066, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 0.9, "tmin": 1.4, "tmax": 4.0},
-    "run": {"clip": "Struck_Run_Rec", "library": "cmu", "take": "16_35", "speed": 3.0, "pose": "Struck_Run", "mix": 0.8, "arms": null, "drop": 0.05, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 2.0, "tmin": 0.55, "tmax": 2.2, "smooth": 3},
+    "run": {"clip": "Struck_Run_Rec", "library": "cmu", "take": "16_35", "speed": 3.0, "pose": "Struck_Run", "mix": 0.8, "arms": null, "drop": 0.05, "stride": 1.0, "gain": 1.0, "again": 0.8, "vmin": 2.0, "tmin": 0.55, "tmax": 2.2, "smooth": 3},
     "strafe_l": {"clip": "Struck_StrafeL_Rec", "library": "100style", "take": "Swat_SR", "speed": 1.4, "pose": "Struck_Walk", "mix": 1.0, "arms": null, "drop": 0.066, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 0.85, "tmin": 0.9, "tmax": 2.5},
     "strafe_r": {"clip": "Struck_StrafeR_Rec", "library": "100style", "take": "Swat_SR", "speed": 1.4, "pose": "Struck_Walk", "mix": 1.0, "arms": null, "drop": 0.066, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 0.95, "tmin": 0.9, "tmax": 2.5},
     "walk_back": {"clip": "Struck_Back_Rec", "library": "100style", "take": "Zombie_BR", "speed": 1.5, "pose": "Struck_Walk", "mix": 1.0, "arms": null, "drop": 0.066, "stride": 1.0, "gain": 1.0, "again": 1.0, "vmin": 1.1, "tmin": 0.9, "tmax": 2.5}

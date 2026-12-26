@@ -198,6 +198,12 @@ func persons() -> Array[Person]:
 	return out
 
 
+## Their definition: the body's where they have one.
+func def_of(id: StringName) -> ActorDef:
+	var mood: VillageMood = mood_of(id)
+	return mood.actor.actor_def if mood != null else ChildRules.def_of(id)
+
+
 func nearest_watch(from: CombatActor) -> CombatActor:
 	var best: CombatActor = null
 	for id: StringName in moods:
@@ -303,7 +309,11 @@ func _remember(who: Array[StringName], fact: StringName) -> void:
 
 
 func _alarm(seers: Array[StringName], at: Vector3, victim: StringName) -> void:
-	for id: StringName in witness.witnesses(at, Enums.WitnessKind.SOUND, victim):
+	for id: StringName in witness.noticers(at, Enums.WitnessKind.SIGHT, victim):
+		var small: VillageMood = mood_of(id)
+		if small != null and not seers.has(id) and small.actor.is_child():
+			small.saw_crime()
+	for id: StringName in witness.noticers(at, Enums.WitnessKind.SOUND, victim):
 		var m: VillageMood = mood_of(id)
 		if m != null and not seers.has(id):
 			m.heard(at)
@@ -412,7 +422,7 @@ func _look_for_bodies() -> void:
 		var best: float = reach
 		for p: Person in people:
 			var d: float = p.position.distance_to(e.position)
-			if d > best or p.asleep or (p.indoors and e.exterior):
+			if d > best or p.asleep or (p.indoors and e.exterior) or not ChildRules.counts_as_witness(def_of(p.id)):
 				continue
 			var m: VillageMood = mood_of(p.id)
 			if (m != null and m.busy()) or not witness.clear_line(p.position + Vector3.UP * EYE_M, e.position + Vector3.UP * BODY_M):
@@ -434,7 +444,7 @@ func _on_bell(bell: Enums.Bell) -> void:
 			var d: float = p.position.distance_to(e.position)
 			if is_watchman(p.id):
 				d -= 10000.0                     # the watch on its morning round, if one lives
-			if d < best:
+			if d < best and ChildRules.counts_as_witness(def_of(p.id)):
 				finder = p
 				best = d
 		if finder != null:
@@ -501,7 +511,7 @@ func is_watchman(id: StringName) -> bool:
 	var m: VillageMood = mood_of(id)
 	if m != null:
 		return m.is_watch
-	return Content.has_def(id) and Content.actor(id).combat_profile == VillageRules.WATCH_PROFILE
+	return Content.has_def(id) and not ChildRules.is_child(Content.actor(id)) and Content.actor(id).combat_profile == VillageRules.WATCH_PROFILE
 
 
 ## Who knows something tells the first watchman or person met.
@@ -513,7 +523,7 @@ func _pass_on() -> void:
 			continue
 		var hearer: Person = null
 		for q: Person in people:
-			if q.id == p.id or q.asleep or q.position.distance_to(p.position) > tuning.tell_m:
+			if q.id == p.id or q.asleep or q.position.distance_to(p.position) > tuning.tell_m or not ChildRules.counts_as_witness(def_of(q.id)):
 				continue
 			if hearer == null or (is_watchman(q.id) and not is_watchman(hearer.id)):
 				hearer = q
@@ -560,7 +570,7 @@ func _wake_the_sleepers() -> void:
 	if place != &"" and director != null:
 		for id: StringName in director.people():
 			var home: PlaceDef = director.home_of(id)
-			if home != null and home.id == place and director.is_asleep(id):
+			if home != null and home.id == place and director.is_asleep(id) and ChildRules.counts_as_witness(def_of(id)):
 				sleeper = id
 				break
 	if sleeper == &"":

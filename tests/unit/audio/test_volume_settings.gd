@@ -218,6 +218,8 @@ func test_the_new_rows_sit_under_volume_in_the_focus_chain() -> void:
 			assert_true(gore != null and gore == menu.gore_button and gore.text.begins_with(tr("UI_GORE")), "the gore row")
 			assert_eq(gore.get_node(gore.focus_neighbor_top), menu.difficulty_button)
 			under = gore.get_node(gore.focus_neighbor_bottom) as Control
+		assert_true((under as Button).text.begins_with(tr("UI_CHILDREN_HARM")), "the children switch; exact %s" % exact)
+		under = under.get_node(under.focus_neighbor_bottom) as Control
 		var doors: Button = under as Button
 		assert_true(doors != null and doors.text.begins_with(tr("UI_TEST_DOORS")), "the test switch for doors comes next; exact %s" % exact)
 		assert_eq(doors.get_node(doors.focus_neighbor_bottom), menu.gameplay_back_button)

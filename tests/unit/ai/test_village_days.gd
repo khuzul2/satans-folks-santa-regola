@@ -11,7 +11,8 @@ const PEOPLE_PATH: String = "res://content_src/village/people.json"
 var clock: ClockTuning = load("res://content/rules/clock.tres") as ClockTuning
 var places: Dictionary[StringName, PlaceDef]
 var at: Dictionary[StringName, Vector3] = {}
-var people: Array[ActorDef] = []
+var people: Array[ActorDef] = []          # the grown: the 66
+var kids: Array[ActorDef] = []            # the eighteen children, infants among them
 var days: Dictionary[StringName, Array] = {}
 var routes: Resource = null
 
@@ -21,12 +22,16 @@ func before_each() -> void:
 	routes = load(VillageRoutes.PATH)
 	at.clear()
 	people.clear()
+	kids.clear()
 	days.clear()
 	for id: StringName in places:
 		at[id] = places[id].outside if places[id].indoors else places[id].position
 	for res: Resource in Content.all_of(ActorDef):
 		var def: ActorDef = res as ActorDef
 		if (String(def.id).begins_with("amb_") or String(def.id).begins_with("npc_")) and def.schedule_id != &"":
+			if def.age_group == Enums.AgeGroup.CHILD:
+				kids.append(def)
+				continue
 			people.append(def)
 			var walk: float = (Content.get_def(&"arch_watchman" if def.combat_profile == &"en_watchman" else &"arch_villager") as ArchetypeDef).walk_speed
 			days[def.id] = ScheduleRules.legs(Content.schedule(def.schedule_id), at, walk * SPEED_SPREAD, clock, routes)
@@ -64,20 +69,21 @@ func test_households_fit_their_beds() -> void:
 		assert_true(JsonUtil.get_string(line, "kin") != "" and JsonUtil.get_string(line, "trade") != "", str(line))
 		kin[JsonUtil.get_string(line, "house")] = true
 	var beds: Dictionary[StringName, int] = {}
-	var children: int = 0
+	var younger: int = 0
 	for p: Variant in JsonUtil.get_array(doc, "people"):
 		var person: Dictionary = p
 		var id: StringName = StringName(JsonUtil.get_string(person, "id"))
 		var house: String = JsonUtil.get_string(person, "house")
 		assert_true(kin.has(house), "%s has the house %s" % [id, house])
-		children += 1 if JsonUtil.get_bool(person, "child_later") else 0
+		younger += 1 if JsonUtil.get_bool(person, "younger") else 0
+		assert_false(person.has("child_later"), String(id))
 		var home: StringName = ScheduleRules.home_place(Content.schedule(StringName("sch_%s" % id)))
 		beds[home] = beds.get(home, 0) + 1
 		if places.has(StringName("plc_home_%s" % house)):
 			assert_true(home == StringName("plc_home_%s" % house) or home == &"plc_home_smith" or id == &"npc_innkeeper", "%s sleeps at %s" % [id, home])
 	for home: StringName in beds:
 		assert_true(beds[home] <= places[home].room_for or String(home).begins_with("plc_away_"), "%d sleep in %s" % [beds[home], home])
-	assert_eq(children, 8)
+	assert_eq(younger, 8)
 
 
 func test_no_place_holds_more_than_it_has_room_for() -> void:
@@ -203,3 +209,47 @@ func test_baked_route_length_sets_the_walk() -> void:
 	var way: PackedVector3Array = PackedVector3Array([Vector3.ZERO, Vector3(0.0, 0.0, 6.0), Vector3(10.0, 0.0, 6.0)])
 	assert_eq(ScheduleRules.point_along(way, 8.0), Vector3(2.0, 0.0, 6.0))
 	assert_eq(ScheduleRules.point_along(way, 99.0), Vector3(10.0, 0.0, 6.0))
+
+
+## plan-children: the eighteen by house and age; children only, never anything for lust or loot; who is under three has no body.
+func test_the_children_of_the_households() -> void:
+	var want: Dictionary[String, Array] = {"house_1": [8, 14], "house_2": [11], "house_3": [0, 5], "house_5": [0, 4],
+			"house_6": [3, 7], "house_7": [6], "house_8": [9, 13], "square_row_1": [4, 10], "square_row_3": [0, 8],
+			"square_row_4": [15], "baker": [16]}
+	var got: Dictionary[String, Array] = {}
+	var infants: int = 0
+	for def: ActorDef in kids:
+		var home: StringName = ScheduleRules.home_place(Content.schedule(def.schedule_id))
+		var house: String = VillageChildren.house_of(home)
+		var ages: Array = got.get(house, [])
+		ages.append(def.age_years)
+		ages.sort()
+		got[house] = ages
+		infants += 1 if def.infant else 0
+		assert_false(def.can_lust, String(def.id))
+		assert_true(def.loot.is_empty(), String(def.id))
+		assert_eq(def.infant, def.age_years < 3, String(def.id))
+		assert_eq(def.name_key, &"AMB_INFANT_NAME" if def.infant else &"AMB_CHILD_NAME", String(def.id))
+	assert_eq(kids.size(), 18)
+	assert_eq(infants, 3)
+	assert_eq(got, want)
+	for home: StringName in places:
+		if not String(home).begins_with("plc_home_"):
+			continue
+		var sleep: int = 0
+		for def: ActorDef in people + kids:
+			sleep += 1 if ScheduleRules.home_place(Content.schedule(def.schedule_id)) == home else 0
+		assert_true(sleep <= places[home].room_for, "%d sleep in %s" % [sleep, home])
+
+
+## Every household with a child names kin that can take it in.
+func test_kin_households() -> void:
+	var tuning: VillageTuning = load(VillageTuning.PATH) as VillageTuning
+	assert_false(tuning.children_present, "no bodies yet: off")
+	var homes: Dictionary[String, bool] = {}
+	for def: ActorDef in people:
+		homes[VillageChildren.house_of(ScheduleRules.home_place(Content.schedule(def.schedule_id)))] = true
+	for def: ActorDef in kids:
+		var house: String = VillageChildren.house_of(ScheduleRules.home_place(Content.schedule(def.schedule_id)))
+		var kin: String = VillageChildren.kin_of(tuning, house)
+		assert_true(kin != "" and kin != house and homes.has(kin), "%s: kin of %s is '%s'" % [def.id, house, kin])

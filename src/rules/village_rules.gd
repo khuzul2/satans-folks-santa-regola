@@ -38,6 +38,12 @@ static func decide(cause: Cause, suspicion: float, sees: bool, watch: bool, flag
 	return Reaction.NONE
 
 
+## What a child does where a grown person would do `next` (plan-children.md): never anything beyond running away, so no
+## calling the watch, no order, no muster and no fight.
+static func for_child(next: Reaction) -> Reaction:
+	return mini(next, Reaction.FLEE) as Reaction
+
+
 ## What somebody who saw the player kill does on seeing them again, `distance` metres off (game-design.md 7: 100 acts by role,
 ## 8.6 the watch hunts who is caught red-handed). The watch orders them to stand (and fights if they stay), attacking outright where
 ## Status already says so; others keep their distance, and cry out and run when the killer is near.

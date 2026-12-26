@@ -40,6 +40,7 @@ UI_DIFFICULTY_HARD,Hard
 UI_DIFFICULTY_EASY_NOTE,"Twice the stamina: brawl without much thought."
 UI_DIFFICULTY_MEDIUM_NOTE,"Harder enemies, the usual stamina."
 UI_DIFFICULTY_HARD_NOTE,"Much harder. Avoid fights, or plan every one."
+UI_CHILDREN_HARM,Children can be harmed
 UI_GORE,Gore
 UI_GORE_NORMAL,Normal
 UI_GORE_HIGH,High

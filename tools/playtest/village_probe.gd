@@ -13,6 +13,13 @@ const TOGETHER_M: float = 0.5
 const TOGETHER_S: float = 1.5
 const CHEST_M: float = 0.8
 const MAX_LOG: int = 40
+const REACH_M: float = 6.0               # a little one out of doors is this near the parent, or this near their own door
+const DOOR_REACH_M: float = 6.0
+const ALONE_S: float = 3.0
+const VESPERS_H: float = 18.0
+const EVENING_H: float = 20.0
+const MORNING_H: float = 6.0               # they go to the first Mass with the house
+const UNDER: int = 13
 
 
 class Track:
@@ -22,6 +29,7 @@ class Track:
 	var anchor: Vector3 = Vector3.ZERO
 	var anchor_s: float = 0.0
 	var door_s: float = 0.0
+	var alone_s: float = 0.0
 	var inside_s: float = 0.0
 	var gap_n: int = 0
 	var gap_sum: float = 0.0
@@ -38,6 +46,10 @@ var game_s: float = 0.0
 var director_us: Array[int] = []
 var tick_us: Array[int] = []
 var most_bodies: int = 0
+var beside_max: float = 0.0                          # farthest a little one was from the parent they were with
+var beside_sum: float = 0.0
+var beside_n: int = 0
+var child_s: float = 0.0                             # child seconds out of doors
 var _pairs: Dictionary[String, float] = {}
 var _last_us: int = 0
 var _terrain: Array[RID] = []
@@ -124,6 +136,7 @@ func sample(dt: float) -> void:
 		names.append(id)
 		_gap(id, t, a)
 		_headway(id, t, a, dt)
+		_child(id, t, a, dt)
 		if (ticks + names.size()) % CHECK_EVERY == 0:
 			_solids(id, t, a, dt * CHECK_EVERY)
 			t.was_at = at
@@ -143,6 +156,43 @@ func _gap(id: StringName, t: Track, a: CombatActor) -> void:
 	if gap > t.gap_max:
 		t.gap_max = gap
 		t.gap_max_at = "%s %s>%s %.2f at %s" % [clock_text(), slot.from_place, slot.to_place, slot.progress, _v(a.global_position)]
+
+
+## Families (plan-children): little ones by their parent or their door, nobody under 13 out from Vespers, no child from 20:00.
+func _child(id: StringName, t: Track, a: CombatActor, dt: float) -> void:
+	var d: VillageDirector = slice.director
+	var p: VillageDirector.Person = d._by_id[id]
+	if not p.child:
+		return
+	child_s += dt
+	if d.at_door(id):
+		return
+	var h: float = Clock.now_hours()
+	if (h >= EVENING_H or h < MORNING_H) or (h >= VESPERS_H and p.age < UNDER):
+		t.alone_s += dt
+		if t.alone_s > ALONE_S:
+			note("child_out_late", "%s age %d at %s %s>%s" % [id, p.age, _v(a.global_position), p.slot.from_place, p.slot.to_place])
+			t.alone_s = -60.0
+		return
+	if p.age >= VillageChildren.LITTLE_UNDER:
+		return
+	var home: PlaceDef = d.home_of(id)
+	var parent: StringName = d.parent_of(id)
+	var near_door: bool = home != null and _flat(a.global_position, home.outside) < DOOR_REACH_M
+	var parent_out: bool = parent != &"" and d.body_of(parent) != null
+	var gap: float = _flat(a.global_position, d.position_of(parent)) if parent_out else INF
+	if p.with_parent and parent_out and p.slot.from_place == p.slot.to_place:
+		beside_max = maxf(beside_max, gap)
+		beside_sum += gap
+		beside_n += 1
+	if near_door or gap <= REACH_M:
+		t.alone_s = 0.0
+		return
+	t.alone_s += dt
+	if t.alone_s > ALONE_S:
+		note("little_alone", "%s %.1f m from %s at %s %s>%s with=%s" % [id, gap, parent, _v(a.global_position), p.slot.from_place,
+				p.slot.to_place, p.with_parent])
+		t.alone_s = -10.0
 
 
 func _headway(id: StringName, t: Track, a: CombatActor, dt: float) -> void:
@@ -241,7 +291,9 @@ func _together(names: Array[StringName], bodies: Array[CombatActor], dt: float) 
 			near[key] = _pairs.get(key, 0.0) + dt
 			if near[key] >= TOGETHER_S and near[key] - dt < TOGETHER_S:
 				var s: PlaceSlot = slice.director.slot_of(names[i])
-				note("two_in_one", "%s at %s (%s)" % [key, _v(bodies[i].global_position), s.to_place])
+				var other: PlaceSlot = slice.director.slot_of(names[k])
+				note("two_in_one", "%s at %s (%s>%s, %s>%s)" % [key, _v(bodies[i].global_position), s.from_place, s.to_place,
+						other.from_place, other.to_place])
 	_pairs = near
 
 
@@ -286,7 +338,8 @@ func report() -> Dictionary:
 	return {"ticks": ticks, "game_s": game_s, "gap_max": gap_max, "gap_mean": gap_sum / maxf(gap_n, 1.0), "worst": worst.slice(0, 8),
 			"issues": issues, "log": log_lines, "most_bodies": most_bodies,
 			"director_us_mean": _mean(director_us), "director_us_p99": _pct(director_us, 0.99), "director_us_max": _pct(director_us, 1.0),
-			"tick_us_mean": _mean(tick_us), "tick_us_p99": _pct(tick_us, 0.99)}
+			"tick_us_mean": _mean(tick_us), "tick_us_p99": _pct(tick_us, 0.99),
+			"child_s": child_s, "beside_max": beside_max, "beside_mean": beside_sum / maxf(beside_n, 1.0)}
 
 
 static func _mean(a: Array[int]) -> float:

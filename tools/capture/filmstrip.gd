@@ -218,7 +218,7 @@ func _setup_actor() -> void:
 			if hit_start > 0.0 and d.windup_s > 0.0 and arg("profile", "1") != "0":
 				var he: float = hit_end if hit_end > hit_start else hit_start + 0.15
 				var apex: float = WindupProfile.measure(actor.archetype.id, _anim_name, actor.skeleton, actor.archetype.hand_bone, WeaponTip.of(actor.archetype), clip_anim, hit_start, he).x
-				_profile = WindupProfile.build(d.windup_s, hit_start, apex)
+				_profile = WindupProfile.build(d.windup_s, hit_start, apex, null, actor.archetype.hold_drift)
 				print("[FILM] profile apex=%.2f ease=%.2f@%.1fx hold=%.2f strike=%.2f@%.1fx" % [apex, _profile.ease_s, _profile.ease_mean_speed(), _profile.hold_s, _profile.strike_s, _profile.strike_speed()])
 				_time_scale = 1.0
 			var window: float = (hit_end - hit_start) if hit_end > hit_start else d.active_min_s * _time_scale

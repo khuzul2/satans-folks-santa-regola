@@ -193,6 +193,9 @@ func cede(sin_id: Enums.Sin, context: CedeContext, forced: bool = false) -> Cede
 		if why != Enums.CedeRefusal.NONE:
 			r.refusal = why
 			return r
+	if sin_id == Enums.Sin.LUST and _lust_forbidden(context.target_id):     # not even a failed check names them
+		r.refusal = Enums.CedeRefusal.TARGET_FORBIDDEN
+		return r
 	if SinRules.is_surrender(level, sin_tuning):
 		r.ok = true
 		r.surrendered = true
@@ -226,7 +229,7 @@ func _apply_costs(sin_id: Enums.Sin, context: CedeContext, now: float) -> void:
 	var run: RunState = _run()
 	match sin_id:
 		Enums.Sin.LUST:
-			if context.target_id != &"":
+			if context.target_id != &"" and not _lust_forbidden(context.target_id):
 				var n: NpcState = Game.npc(context.target_id)
 				n.obsessed_stage = maxi(n.obsessed_stage, 1)
 		Enums.Sin.AVARICE:
@@ -457,11 +460,16 @@ func _mark_defs() -> Dictionary[StringName, MarkDef]:
 
 # --- Lust: the Obsessed ---
 
+## A named person who may not be the object of Lust (CedeRules.lust_target_allowed). Nobody named is not forbidden.
+func _lust_forbidden(npc_id: StringName) -> bool:
+	return npc_id != &"" and not CedeRules.lust_target_allowed(ChildRules.def_of(npc_id))
+
+
 ## One of an Obsessed person's three events (gossip, following by day, coming to the door) happens.
 ## Returns the stage it was (1, 2 or 3), 0 if the person is not Obsessed. Gossip books deed_gossip.
 func obsession_event(npc_id: StringName) -> int:
 	var n: NpcState = Game.npc(npc_id)
-	if n.obsessed_stage <= 0:
+	if n.obsessed_stage <= 0 or _lust_forbidden(npc_id):
 		return 0
 	var fired: int = n.obsessed_stage
 	if fired == 1:
@@ -478,6 +486,8 @@ func obsession_event(npc_id: StringName) -> int:
 func begin_temptation(sin_id: Enums.Sin, context: CedeContext) -> bool:
 	_run()
 	if not _check.is_empty() or context.situation == Enums.CedeSituation.DREAM:
+		return false
+	if sin_id == Enums.Sin.LUST and _lust_forbidden(context.target_id):
 		return false
 	var blocked: bool = context.situation == Enums.CedeSituation.DIALOGUE or not _blockers.is_empty()
 	if not _may_start(sin_id, blocked):

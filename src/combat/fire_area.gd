@@ -104,7 +104,10 @@ func _physics_process(delta: float) -> void:
 		if recv == null or not recv.has_method(&"apply_fire") or burning.has(recv.get_instance_id()):
 			continue
 		burning[recv.get_instance_id()] = true
-		recv.call(&"apply_fire", per_s, delta)             # damage per second, for `delta` seconds
+		if recv is CombatActor:                            # every fire is one the player's torch lit: a death in it is theirs
+			(recv as CombatActor).apply_fire(per_s, delta, &"player")
+		else:
+			recv.call(&"apply_fire", per_s, delta)         # damage per second, for `delta` seconds
 	if not _spread_done and age_s >= tuning.fire_spread_delay_s:
 		_spread_done = true
 		_spread()

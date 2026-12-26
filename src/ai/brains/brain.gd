@@ -213,7 +213,7 @@ func _enter(next: S) -> void:
 		S.WINDUP:
 			_begin_windup()
 		S.ACTIVE:
-			actor.play(attack.clip, 1.0)
+			actor.play(attack.clip, plan.profile.strike_speed() if plan.profile != null else 1.0)      # no step in the blow's speed
 		S.RECOVER:
 			_rushing = false
 			_release_token()
@@ -354,7 +354,7 @@ func _plan(atk: AttackDef) -> Plan:
 func _begin_windup() -> void:
 	plan = _plan(attack)
 	plan.windup = _levelled_windup(plan.windup)
-	plan.profile = WindupProfile.build(plan.windup, plan.hit_s, plan.apex_s)      # after the subclass scaled windup (rage tempo)
+	plan.profile = WindupProfile.build(plan.windup, plan.hit_s, plan.apex_s, null, arch.hold_drift)      # after the subclass scaled windup (rage tempo)
 	_feint_next = false
 	if manner != null:
 		plan.recover *= manner.recover_mult
@@ -616,6 +616,15 @@ func _drive_windup_clip(delta: float) -> void:
 		actor.play(attack.clip, plan.profile.speed_at(state_time, delta))
 
 
+## After the strike the clip comes back to its own speed, not in one tick.
+func _settle_clip_speed(delta: float) -> void:
+	if actor.animator != null and actor.animator.current == attack.clip:
+		actor.play(attack.clip, move_toward(actor.animator.speed, 1.0, CLIP_SLEW_PER_S * delta))
+
+
+const CLIP_SLEW_PER_S: float = 2.0      # clip speed per second
+
+
 func _steps_in() -> bool:
 	return arch.step_in_m > 0.0 and arch.clips.has(&"guard")
 
@@ -695,6 +704,7 @@ func _tick_feint(delta: float) -> void:
 
 func _tick_active(delta: float) -> void:
 	_step_into(_target(), delta)
+	_settle_clip_speed(delta)
 	if attack.lunge_speed > 0.0:
 		actor.lunge(actor.forward(), attack.lunge_speed)
 	elif _rushing:                             # carried on, but no nearer than a standing blow: there the run is stopped
@@ -712,6 +722,7 @@ func _on_struck() -> void:
 
 
 func _tick_recover(delta: float) -> void:
+	_settle_clip_speed(delta)
 	var t: Node3D = _target()
 	if t != null and state_time > 0.25:
 		actor.turn_toward(t.global_position, delta, 0.3)

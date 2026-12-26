@@ -30,11 +30,13 @@ from pathlib import Path
 import bpy  # first: it provides bmesh and mathutils when Blender runs as a Python module
 import bmesh
 import mathutils
+import numpy as np
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import forge_common as fc  # noqa: E402
 import garment_kit as gk  # noqa: E402
+import gear_moves as gv  # noqa: E402
 import gown_moves as gm  # noqa: E402
 import face_forms as ff  # noqa: E402
 import ambush_forms as af  # noqa: E402
@@ -555,14 +557,15 @@ def build_extras(kit: gk.Kit, fr: Frame, rec: dict, dm: dict) -> dict:
     kit.loft(belt_rings, 2, col["belt"], 0.35, "belt", weights=(lambda _p, _k, _i: {"pelvis": 1.0}) if seat_in else None)
     kit.gown["belt"] = belt_rings[1:3]
     # buckle: a small bright-ish box at the front
-    kit.box(Vector((cx, cy - ay - 0.040, belt)), Vector((0.035, 0.012, 0.042)), Matrix.Identity(3), 2, col.get("buckle", col["belt"]), 0.5)
+    kit.stiffen(kit.box(Vector((cx, cy - ay - 0.040, belt)), Vector((0.035, 0.012, 0.042)), Matrix.Identity(3), 2, col.get("buckle", col["belt"]), 0.5))
     if rec.get("belt", {}).get("pouch"):
-        kit.box(Vector((-(ax + 0.030), cy - 0.045, belt - 0.075)), Vector((0.05, 0.085, 0.10)), Matrix.Rotation(math.radians(-6), 3, "Y"), 2,
-                col.get("pouch", col["belt"]), 0.5)
+        kit.stiffen(kit.box(Vector((-(ax + 0.030), cy - 0.045, belt - 0.075)), Vector((0.05, 0.085, 0.10)), Matrix.Rotation(math.radians(-6), 3, "Y"), 2,
+                            col.get("pouch", col["belt"]), 0.5))
     if rec.get("belt", {}).get("scabbard"):
-        kit.box(Vector((ax + 0.055, cy + 0.03, belt - 0.30)), Vector((0.034, 0.030, 0.58)), Matrix.Rotation(math.radians(-14), 3, "X"), 2,
-                col.get("scabbard", col["belt"]), 0.45)
-        kit.box(Vector((ax + 0.055, cy + 0.075, belt - 0.02)), Vector((0.05, 0.05, 0.05)), Matrix.Identity(3), 2, col.get("scabbard", col["belt"]), 0.45)
+        sheath = kit.box(Vector((ax + 0.055, cy + 0.03, belt - 0.30)), Vector((0.034, 0.030, 0.58)), Matrix.Rotation(math.radians(-14), 3, "X"), 2,
+                         col.get("scabbard", col["belt"]), 0.45)
+        sheath += kit.box(Vector((ax + 0.055, cy + 0.075, belt - 0.02)), Vector((0.05, 0.05, 0.05)), Matrix.Identity(3), 2, col.get("scabbard", col["belt"]), 0.45)
+        kit.stiffen(sheath, only=gv.SCABBARD_BONES)
 
     # ---- apron (front panel over the skirt)
     ap = rec.get("apron")
@@ -900,6 +903,19 @@ def make_material(body: bpy.types.Object, mid: str, has_eyes: bool = False) -> N
     body.data.color_attributes.active_color = body.data.color_attributes["Col"]
 
 
+def later_shoulder(bm: bmesh.types.BMesh, arm: bpy.types.Object, gi: dict) -> None:
+    """The blend from the trunk to the upper arm starts at the joint (gear_moves.shoulder)."""
+    dv = bm.verts.layers.deform.active
+    at = np.array([tuple(v.co) for v in bm.verts])
+    for side, sign in (("l", 1.0), ("r", -1.0)):
+        slot = [gi["spine_03"], gi["clavicle_" + side], gi["upperarm_" + side]]
+        have = np.array([[v[dv].get(g, 0.0) for g in slot] for v in bm.verts])
+        new = gv.shoulder(have, at, np.array(arm.data.bones["upperarm_" + side].head_local), sign, 1.0)
+        for i in np.flatnonzero(np.abs(new - have).max(axis=1) > 1e-6):
+            for g, w in zip(slot, new[i]):
+                bm.verts[i][dv][g] = float(w)
+
+
 def limit_weights(body: bpy.types.Object) -> None:
     bpy.context.view_layer.objects.active = body
     body.select_set(True)
@@ -1100,6 +1116,8 @@ def run(rec: dict) -> int:
     af.dress_head_mask(bm, fr, rec, dm)
     fr.z_hip = min(v.co.z for v in bm.verts if abs(v.co.x) < 0.006 and 0.45 < v.co.z < 1.0) - 0.05   # the crotch moves with the padding
     bm.verts.ensure_lookup_table()
+    if gv.wants_shoulder(rec):                    # before the clothes, which copy their weights from the body
+        later_shoulder(bm, arm, gi)
     kit = gk.Kit(bm, fr, rec, gi, float(rec.get("seed", 1)))
     notes = build_extras(kit, fr, rec, dm)
     notes.update(deform_notes)

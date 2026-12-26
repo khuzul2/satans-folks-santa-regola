@@ -47,6 +47,9 @@ func resume_routine() -> void:
 
 
 func on_flinch(info: HitInfo, result: HitResult) -> void:
+	if actor.is_child():
+		_run_off()                               # never the fencing of HumanoidBrain
+		return
 	_provoke()
 	super.on_flinch(info, result)
 	if arch.flee_health_frac > 0.0:
@@ -54,6 +57,8 @@ func on_flinch(info: HitInfo, result: HitResult) -> void:
 
 
 func on_blocked(info: HitInfo, result: HitResult) -> void:
+	if actor.is_child():
+		return
 	_provoke()
 	super.on_blocked(info, result)
 
@@ -64,9 +69,12 @@ func on_ally_died(ally: CombatActor) -> void:
 	if actor.civil and witness != null:
 		if mood != null and ally.last_info != null and ally.last_info.attacker_id == &"player":
 			return
-		if not witness.witnesses(ally.global_position, Enums.WitnessKind.SIGHT, ally.actor_id).has(actor.actor_id) \
-				and not witness.witnesses(ally.global_position, Enums.WitnessKind.SOUND, ally.actor_id).has(actor.actor_id):
+		if not witness.noticers(ally.global_position, Enums.WitnessKind.SIGHT, ally.actor_id).has(actor.actor_id) \
+				and not witness.noticers(ally.global_position, Enums.WitnessKind.SOUND, ally.actor_id).has(actor.actor_id):
 			return
+	if actor.is_child():
+		_run_off()
+		return
 	super.on_ally_died(ally)
 	if state == S.FLEE or (state == S.DISABLED and fled):
 		_provoke()
@@ -136,6 +144,12 @@ func _gives_way() -> bool:
 		if (other.brain as VillagerBrain).squeezing() and other.global_position.distance_to(actor.global_position) < SQUEEZE_ALONE_M:
 			return true
 	return false
+
+
+## A child who is struck or sees one fall runs (VillageMood's flight).
+func _run_off() -> void:
+	if mood != null:
+		mood.call(&"begin", VillageRules.Reaction.FLEE)
 
 
 func _provoke() -> void:

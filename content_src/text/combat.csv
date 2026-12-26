@@ -67,6 +67,8 @@ SUB_SISTERS_CLOSE,[three lights in a triangle]
 SUB_LULLABY_RISES,[the lullaby rises]
 SUB_THRALLS_SLEEP,[the last sister falls; the thralls sink to sleep]
 AMB_VILLAGER_NAME,Villager
+AMB_CHILD_NAME,Child
+AMB_INFANT_NAME,Infant
 AMB_WATCHMAN_NAME,Watchman
 NPC_INNKEEPER_NAME,Innkeeper
 NPC_BAKER_NAME,Baker
