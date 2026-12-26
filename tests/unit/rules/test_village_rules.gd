@@ -78,3 +78,28 @@ func test_a_fact_is_passed_on_once() -> void:
 func test_only_an_unseen_killing_books_the_found_body() -> void:
 	assert_true(VillageRules.body_found_books(0.0))
 	assert_false(VillageRules.body_found_books(1.0))
+
+
+func test_in_a_crowd_only_a_few_run_to_the_watch() -> void:
+	assert_eq(VillageRules.in_a_crowd(R.CALL_WATCH, 0, INF, 10.0, _v), R.CALL_WATCH)
+	assert_eq(VillageRules.in_a_crowd(R.CALL_WATCH, _v.callers_max - 1, INF, 10.0, _v), R.CALL_WATCH)
+	assert_eq(VillageRules.in_a_crowd(R.CALL_WATCH, _v.callers_max, INF, _v.fear_keep_m - 1.0, _v), R.AVOID, "near: backs off")
+	assert_eq(VillageRules.in_a_crowd(R.CALL_WATCH, _v.callers_max, INF, _v.fear_keep_m + 1.0, _v), R.STARE, "farther: only looks")
+	assert_eq(VillageRules.in_a_crowd(R.CALL_WATCH, 0, _v.call_quiet_s - 1.0, 20.0, _v), R.STARE, "the watch has just been told")
+	assert_eq(VillageRules.in_a_crowd(R.CALL_WATCH, 0, _v.call_quiet_s, 20.0, _v), R.CALL_WATCH)
+	assert_eq(VillageRules.in_a_crowd(R.FLEE, 9, 0.0, 5.0, _v), R.FLEE, "flight is nobody else's business")
+
+
+func test_only_so_many_cry_out_at_once() -> void:
+	var cried: Array[float] = []
+	for i: int in range(_v.cries_max):
+		assert_true(VillageRules.may_cry(cried, 10.0, _v))
+		cried.append(10.0)
+	assert_false(VillageRules.may_cry(cried, 10.0 + _v.cries_window_s - 0.1, _v))
+	assert_true(VillageRules.may_cry(cried, 10.0 + _v.cries_window_s, _v))
+
+
+func test_only_so_many_stand_round_bodies() -> void:
+	assert_eq(VillageRules.gather_room(0, 4, _v), 4)
+	assert_eq(VillageRules.gather_room(_v.gather_total_max - 1, 4, _v), 1)
+	assert_eq(VillageRules.gather_room(_v.gather_total_max + 3, 4, _v), 0)

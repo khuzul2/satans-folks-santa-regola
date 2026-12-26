@@ -93,6 +93,8 @@ func tick(delta: float) -> bool:
 	if fear != R.NONE and fear >= next:
 		p.alert_to(player.global_position)
 		next = fear
+	if player != null and not is_watch:
+		next = watch.in_a_crowd(self, next, _distance(player))
 	# who remembers a killing is not put off by having just minded something: only a graver thing keeps them
 	if next != R.NONE and finding_left_s <= 0.0 and VillageRules.takes_over(reaction, next) and (next == fear or not _quiet.has(next)):
 		begin(next)
@@ -133,15 +135,16 @@ func begin(next: VillageRules.Reaction) -> void:
 	match next:
 		R.FLEE:
 			point = _away_from_killer(_refuge())
-			Audio.play_cue(CUE_CRY, actor.global_position + Vector3.UP * 1.4)
+			watch.cry(actor.global_position + Vector3.UP * 1.4)
 		R.CALL_WATCH:
 			var w: CombatActor = watch.nearest_watch(actor)
 			if w == null and not is_watch:
 				reaction = R.FLEE
 				point = _refuge()
-			Audio.play_cue(CUE_CRY, actor.global_position + Vector3.UP * 1.4)
+			watch.cry(actor.global_position + Vector3.UP * 1.4)
 		R.AVOID:
-			Audio.play_cue(CUE_CRY, actor.global_position + Vector3.UP * 1.4)
+			if remembers():                      # who only steps back from a sight does it without a word
+				watch.cry(actor.global_position + Vector3.UP * 1.4)
 		R.ORDER:
 			Audio.play_cue(CUE_ORDER, actor.global_position + Vector3.UP * 1.6)
 		R.FIGHT:
@@ -194,7 +197,6 @@ func found(body_at: Vector3) -> void:
 		if other != null and watch.mood_of(other.actor_id) != null:
 			watch.mood_of(other.actor_id).heard(body_at)
 	finding_left_s = watch.tuning.find_shout_s
-	Audio.play_cue(CUE_CRY, actor.global_position + Vector3.UP * 1.4)
 
 
 ## Comes to stand by a found body for a while.
