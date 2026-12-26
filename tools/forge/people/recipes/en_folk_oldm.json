@@ -137,16 +137,6 @@
     0,
     1
    ]
-  },
-  {
-   "kind": "hood",
-   "name": "hood",
-   "hem": 1.38,
-   "hem_back": 1.33,
-   "colour": [
-    "#3b372f",
-    "#4b463b"
-   ]
   }
  ],
  "belt": {

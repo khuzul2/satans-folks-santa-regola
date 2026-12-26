@@ -53,6 +53,28 @@ class Maker:
         bpy.context.view_layer.objects.active = o
         bpy.ops.object.modifier_apply(modifier="d")
 
+    @staticmethod
+    def unfold(o) -> None:
+        """Triangles that the reduction turned over (a dark notch in smooth cloth) are pulled flat between their neighbours."""
+        for _ in range(8):
+            n = np.empty(len(o.data.polygons) * 3)
+            o.data.polygons.foreach_get("normal", n)
+            n = n.reshape(-1, 3)
+            v, e = co(o), edges(o)
+            at = np.zeros_like(v)
+            for p in o.data.polygons:
+                for i in p.vertices:
+                    at[i] += n[p.index] * p.area
+            bad = np.zeros(len(v), bool)
+            for p in o.data.polygons:
+                around = sum(at[i] for i in p.vertices) - 3 * n[p.index] * p.area
+                if n[p.index] @ around < 0.25 * np.linalg.norm(around):
+                    bad[list(p.vertices)] = True
+            if not bad.any():
+                return
+            setco(o, np.where(bad[:, None], lap(v, e, 1, 0.8), v))
+            o.data.update()
+
     def copy(self, o, name):
         q = o.copy()
         q.data = o.data.copy()
@@ -112,6 +134,7 @@ class Maker:
         m = o.modifiers.new("s", "SUBSURF")
         m.levels = m.render_levels = 1
         self.decimate(lo, g.get("tris", TRIS[g["kind"]]) / sum(len(q) - 2 for q in f))
+        self.unfold(lo)
         self.put(n, lo, o, g.get("mat", "wool"), g.get("tint", (0, 0)))
 
     def off_the_arms(self, v, M):
@@ -199,6 +222,24 @@ class Maker:
             lo.vertex_groups.remove(lo.vertex_groups["_d"])
         self.put("body", lo, hi, "skin")
         self.fine = baked(hi)
+        if not self.rec.get("caps", True):                 # never cut (children): there is no body under the clothes at all
+            for o in (lo, hi):
+                self.bare(o)
+
+    def bare(self, o) -> None:
+        """Takes away every face of the body that the clothes cover; head, neck, hands and the hose below the hem stay."""
+        u = self.u
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        own = bm.verts.layers.float.get("own0")
+
+        def covered(v) -> bool:
+            x, z = abs(v.co.x), v.co.z
+            return z > self.hem + 0.13 * u and x < self.sleeve - 0.07 and (z < self.neck - 0.05 * u or abs(v[own]) > 0.125)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(covered(v) for v in f.verts)], context="FACES")
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+        bm.to_mesh(o.data)
+        bm.free()
 
     def lathe(self, side, z0, z1, nz, na, f):
         s = 1 if side == "l" else -1
@@ -413,38 +454,55 @@ class Maker:
             self.put("roll_" + side, lo, hi, g.get("mat", "wool"), g.get("tint", (0, 0)))
 
     def tuck(self) -> None:
-        """What lies below another layer stays below it: anything that comes through, or nearly, is pressed 3 mm under."""
+        """What lies below another layer stays below it: anything that comes through, or nearly, is pressed a few millimetres under.
+
+        From the outermost layer inwards, so that what one layer presses down still ends above the next. The cloth around gives way
+        with it: a pressed point alone would fold the triangles beside it."""
         worn = [g["name"] for g in self.rec["garments"]]
-        for k, name in enumerate(worn):
+        for k, name in reversed(list(enumerate(worn))):
             o = self.lo[name]
-            t, deep = tree(co(o), [q.vertices[:] for q in o.data.polygons]), 0.003 * self.u
+            coarse = tree(co(o), [q.vertices[:] for q in o.data.polygons])
+            deep = (0.006 if self.kind[name] in ("kerchief", "hood", "wrap") else 0.003) * self.u      # what lies loose on the shoulders needs more
+            h = self.hi[name]
+            fine = tree(co(h), [q.vertices[:] for q in h.data.polygons])      # or it darkens the baked shade of what covers it
             for n in worn[:k] + ["body"]:
                 if n == "body" and self.kind[name] not in ("kerchief", "hood"):
                     continue
-                for q in (self.lo[n], self.hi[n]):
+                more = 0.004 * self.u * sum(self.kind[x] in ("kerchief", "hood", "wrap") for x in worn[worn.index(n) + 1:k]) if n != "body" else 0.0
+                for q, T in ((self.lo[n], (coarse,)), (self.hi[n], (coarse, fine))):
                     v = co(q)
                     pick = np.arange(len(v))
                     if n == "body":
                         pick = np.nonzero(np.array([x.value for x in q.data.attributes["own2"].data]) > 1.50)[0]
-                    d = np.zeros_like(v)
-                    for i in pick:
-                        c, nn, _, far = t.find_nearest(Vector(v[i]), 0.03 * self.u)
-                        if c is None:
-                            continue
-                        s = (Vector(v[i]) - c).dot(nn)
-                        if s > -deep and abs(s) > far * 0.8:
-                            d[i] = np.array(nn) * (-deep - s)
-                    moved = int((np.linalg.norm(d, axis=1) > 0).sum())
-                    if moved:
-                        e = edges(q)
-                        soft = lap(d, e, 3)
-                        d = np.where(np.linalg.norm(d, axis=1)[:, None] > 0, d, soft)
-                        setco(q, v + d)
-                        print("tucked", n, "under", name, moved)
+                    m, way = np.zeros((len(v), 1)), np.zeros_like(v)
+                    for t in T:
+                        for i in pick:
+                            c, nn, _, far = t.find_nearest(Vector(v[i]), 0.03 * self.u)
+                            if c is None:
+                                continue
+                            s = (Vector(v[i]) - c).dot(nn)
+                            if s > -deep - more and abs(s) > far * 0.8 and s + deep + more > m[i, 0]:
+                                m[i, 0], way[i] = s + deep + more, -np.array(nn)
+                    if not m.any():
+                        continue
+                    e = edges(q)
+                    reach = float(np.median(np.linalg.norm(v[e[:, 0]] - v[e[:, 1]], axis=1)))
+                    rounds = int(np.clip((0.022 * self.u / reach) ** 2, 4, 60))
+                    must = m
+                    for _ in range(rounds):
+                        m = np.maximum(must, lap(m, e, 1))
+                    way = lap(way * np.maximum(must, 1e-9), e, rounds)
+                    way /= np.linalg.norm(way, axis=1)[:, None] + 1e-15
+                    if n == "body":
+                        keep = np.zeros((len(v), 1), bool)
+                        keep[pick] = True
+                        m = np.where(keep, m, 0)
+                    setco(q, v + way * m)
+                    print("tucked", n, "under", name, int((must > 0).sum()), "deepest %.1f mm" % (must.max() * 1000))
 
     def outward(self) -> None:
         for n, o in self.lo.items():
-            closed = n[:4] in ("belt", "tail", "wrap", "roll", "shoe") or o["mat"] == "metal"
+            closed = n[:4] in ("belt", "tail", "wrap", "roll", "shoe", "gear") or o["mat"] == "metal"
             for q in (o, self.hi[n]):
                 if closed:
                     bm = bmesh.new()
@@ -452,7 +510,7 @@ class Maker:
                     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
                     bm.to_mesh(q.data)
                     bm.free()
-            if n in ("body",):
+            if n == "body" or "bone" in o and not n.startswith("gear_strap"):
                 continue
             c0 = np.array([0.0, self.P.head["upperarm_l"][1], 0])
             for q in (o, self.hi[n]):
@@ -470,6 +528,7 @@ class Maker:
 
     def run(self) -> None:
         import extras
+        import gear
         self.body()
         for g in self.rec["garments"]:
             self.garment(g)
@@ -479,6 +538,8 @@ class Maker:
         self.belts()
         for e in self.rec.get("extras", []):
             getattr(extras, e["kind"])(self, e)
+        for e in self.rec.get("gear", []):
+            getattr(gear, e["kind"])(self, e)
         self.outward()
         self.tuck()
         print({n: sum(len(p.vertices) - 2 for p in o.data.polygons) for n, o in self.lo.items()})

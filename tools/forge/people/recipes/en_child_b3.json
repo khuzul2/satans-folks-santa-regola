@@ -1,0 +1,146 @@
+{
+ "caps": false,
+ "own": 1.0,
+ "atlas": 2048,
+ "sex": "male",
+ "ages": {
+  "child": 0.62,
+  "young": 0.38
+ },
+ "muscle": -0.2,
+ "weight": -0.4,
+ "height": 1.62,
+ "seed": 35,
+ "targets": {
+  "head/head-rectangular": 0.3,
+  "nose/nose-hump-incr": 0.3,
+  "nose/nose-volume-incr": 0.2,
+  "ears/*-ear-scale-incr": 0.3,
+  "asym/asym-nose-2-l": 0.6,
+  "asym/asym-eye-4-l": 0.6,
+  "eyes/*-eye-bag-incr": 0.4,
+  "mouth/mouth-angles-down": 0.2
+ },
+ "garments": [
+  {
+   "kind": "dress",
+   "name": "tunic",
+   "hem": 0.62,
+   "hem_ease": 0.09,
+   "ease": {
+    "hip": 0.06,
+    "waist": 0.05,
+    "chest": 0.035
+   },
+   "belt": 1.05,
+   "belt_ease": 0.012,
+   "sleeve": [
+    [
+     0.1,
+     0.10185
+    ],
+    [
+     0.2,
+     0.09312
+    ],
+    [
+     0.3,
+     0.08148
+    ],
+    [
+     0.46,
+     0.06596
+    ],
+    [
+     0.6,
+     0.05432
+    ],
+    [
+     0.72,
+     0.0485
+    ]
+   ],
+   "sleeve_end": 0.665,
+   "neck": 1.535,
+   "neck_front": 0.02,
+   "shrink": -0.06,
+   "colour": [
+    "#3e3a30",
+    "#514b3e"
+   ],
+   "tint": [
+    1,
+    0
+   ],
+   "patches": [
+    [
+     -0.12,
+     0.78,
+     -1,
+     0.045,
+     0.05,
+     0.12,
+     "#655a46"
+    ]
+   ]
+  },
+  {
+   "kind": "hood",
+   "name": "hood",
+   "hem": 1.37,
+   "hem_back": 1.31,
+   "colour": [
+    "#4f4636",
+    "#635844"
+   ],
+   "tint": [
+    0,
+    1
+   ]
+  }
+ ],
+ "belt": {
+  "kind": "leather",
+  "wide": 0.034,
+  "tail": 0.12,
+  "over": "tunic",
+  "colour": [
+   "#241a13",
+   "#3a2b1e"
+  ]
+ },
+ "legs": {
+  "wraps": true,
+  "colour": [
+   "#4a4336",
+   "#5d5444"
+  ]
+ },
+ "hose": "#322d25",
+ "hair": {
+  "style": "short",
+  "colour": "#33271c",
+  "grey": 0.0,
+  "length": 1.2
+ },
+ "skin": {
+  "age": 0.06,
+  "red": 1.35,
+  "beard": 0.0,
+  "dirt": 1.2
+ },
+ "brows": {
+  "amount": 180,
+  "thick": 0.8
+ },
+ "eyes": {
+  "iris": "#4a4238"
+ },
+ "extras": [
+  {
+   "kind": "pouch",
+   "at": 62,
+   "size": 0.8
+  }
+ ]
+}

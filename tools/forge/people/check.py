@@ -1,0 +1,169 @@
+"""Checks a finished body in clip poses, without Godot. Needs <work>/poses.json (clip_poses.tscn) and the person's work files.
+
+`python3 check.py <id> [light]`: per clip pose the share of leg vertices that can be seen through the skirt, with the bones alone and with
+the blend shapes.
+`python3 check.py <id> look <out.png> '<json shots>' [parts] [plain] [light] [columns]`: a fast look in Cycles. A shot is
+[clip, share of the clip, yaw_deg, view_height_m, centre_z_m, centre_x_m, elevation_rad], from yaw on optional; clip "" is the rest pose.
+`parts` colours the parts, `plain` leaves the blend shapes off.
+"""
+import json
+import math
+import sys
+import tempfile
+
+import bpy
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+import look
+from base import WORK, Person, recipe
+from poses import angles7, clip_poses, fk, glb, glb_path, pose_at, rbf, rest_heads, weights
+
+DIRS = [Vector((np.cos(a) * np.cos(e), np.sin(e), np.sin(a) * np.cos(e))) for a in np.arange(0, 2 * np.pi, np.pi / 6) for e in (.05, .4)]
+PART_COLOURS = [(.75, .7, .6), (.2, .5, .2), (.8, .1, .08), (.15, .25, .6), (.7, .6, .2), (.3, .1, .4), (.3, .1, .4), (.1, .6, .6),
+                (.6, .3, .1), (.5, .5, .5), (.9, .4, .7)]
+
+
+def skin_matrices(G: dict, M: dict) -> np.ndarray:
+    return np.einsum("vk,vkij->vij", G["w"], np.stack([M[b] for b in G["bones"]])[G["j"]])
+
+
+def skinned(T: np.ndarray, x: np.ndarray) -> np.ndarray:
+    return np.einsum("vij,vj->vi", T, np.c_[x, np.ones(len(x))])
+
+
+def part_of_triangles(pid: str, G: dict) -> np.ndarray:
+    """The part of each triangle (index into parts.json, -1 none), read from the id bake at its middle."""
+    idm = np.load(WORK / pid / "b_id.npy", mmap_mode="r")
+    S = idm.shape[0]
+    px = np.clip((G["uv"][G["f"]].mean(1) * S).astype(int), 0, S - 1)
+    return np.array([round(float(idm[S - 1 - y, x, 0]) * 64) for x, y in px]) - 1
+
+
+def seen(pid: str, light: bool) -> None:
+    Person(recipe(pid))                                     # a broken recipe stops here, not half way
+    G = glb(glb_path(pid, light))
+    names = list(G["shapes"])
+    print("vertices", len(G["v"]), "triangles", len(G["f"]), "shapes", names)
+    P, C = rbf(names)
+    head = rest_heads(G)
+    d = WORK / pid
+    cloth_z = np.load(d / "cloth.npz")
+    top, hem = float(cloth_z["belt"]), float(cloth_z["hem"])
+    parts = json.loads((d / "parts.json").read_text(encoding="utf-8"))["parts"]
+    pt = part_of_triangles(pid, G)
+    if pt.max() >= len(parts) or (pt >= 0).mean() < .7:
+        print("part ids look wrong", pt.max(), (pt >= 0).mean())
+    skin = [parts.index(n) for n in parts if n == "body" or n[:4] in ("shoe", "wrap")]
+    V, F, Y = G["v"], G["f"], G["v"][:, 1]
+    isleg = np.isin(pt, skin)
+    cloth = F[(~isleg) & (pt >= 0)]
+    lv = np.zeros(len(V), bool)
+    lv[F[isleg].ravel()] = True
+    legs = np.nonzero(lv & (Y < top) & (Y > hem + .28) & (abs(V[:, 0]) < .4))[0]
+    legs = np.random.default_rng(1).choice(legs, min(1200, len(legs)), replace=False)
+    for q in clip_poses():
+        M = fk(G, q["m"])
+        a = angles7(M, head)
+        w = weights(a, P, C)
+        T = skin_matrices(G, M)
+        res = []
+        for use in (0, 1):
+            y = skinned(T, V + (sum(k * G["shapes"][n] for k, n in zip(w, names)) if use else 0))
+            t = BVHTree.FromPolygons([tuple(p) for p in y], [tuple(f) for f in cloth])
+            n = 0
+            for i in legs:
+                p = Vector(y[i])
+                if any(t.ray_cast(p + r * .002, r, 3.0)[0] is None for r in DIRS):
+                    n += 1
+            res.append(round(100 * n / len(legs), 1))
+        on = {n: round(float(k), 2) for n, k in zip(names, w) if k > .01}
+        print(f"{q['clip']:22s}{q['t']:.2f}  {a.round().astype(int).tolist()}  w {on}  legs seen %: bones {res[0]} shapes {res[1]}")
+
+
+def material(pid: str) -> "bpy.types.Material":
+    stem = str(glb_path(pid))[:-4]
+    m = bpy.data.materials.new("t")
+    m.use_nodes = True
+    N = m.node_tree
+    b = N.nodes["Principled BSDF"]
+    b.inputs["Roughness"].default_value = .9
+    im = N.nodes.new("ShaderNodeTexImage")
+    im.image = bpy.data.images.load(stem + "_albedo.webp")
+    N.links.new(im.outputs[0], b.inputs["Base Color"])
+    N.links.new(im.outputs[1], b.inputs["Alpha"])
+    nm = N.nodes.new("ShaderNodeTexImage")
+    nm.image = bpy.data.images.load(stem + "_normal.webp")
+    nm.image.colorspace_settings.name = "Non-Color"
+    nn = N.nodes.new("ShaderNodeNormalMap")
+    N.links.new(nm.outputs[0], nn.inputs["Color"])
+    N.links.new(nn.outputs[0], b.inputs["Normal"])
+    return m
+
+
+def view(pid: str, out: str, shots: list, opt: list) -> None:
+    from PIL import Image
+    light = "light" in opt
+    cols = next((int(o) for o in opt if o.isdigit()), 4)
+    G = glb(glb_path(pid, light))
+    head, stature = rest_heads(G), Person(recipe(pid)).stature
+    poses = clip_poses()
+    F, V = G["f"], G["v"]
+    P, C = rbf(list(G["shapes"])) if G["shapes"] else (None, None)
+    files = []
+    tmp = tempfile.TemporaryDirectory(prefix="look_")
+    for k, s in enumerate(shots):
+        y = V.copy()
+        if s[0]:
+            M = fk(G, pose_at(poses, s[0], s[1])["m"])
+            x = V.copy()
+            if G["shapes"] and "plain" not in opt:
+                for a, n in zip(weights(angles7(M, head), P, C), G["shapes"]):
+                    x += a * G["shapes"][n]
+            y = skinned(skin_matrices(G, M), x)
+        y = np.c_[y[:, 0], -y[:, 2], y[:, 1]] * stature
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        me = bpy.data.meshes.new("b")
+        me.from_pydata(y.tolist(), [], F.tolist())
+        bpy.context.collection.objects.link(bpy.data.objects.new("b", me))
+        me.polygons.foreach_set("use_smooth", [True] * len(F))
+        uv = me.uv_layers.new(name="uv")
+        u = G["uv"][F.ravel()]
+        uv.data.foreach_set("uv", np.c_[u[:, 0], 1 - u[:, 1]].ravel())
+        if "parts" in opt:
+            pt = part_of_triangles(pid, G) + 1
+            for i, col in enumerate(PART_COLOURS):
+                m = bpy.data.materials.new(str(i))
+                m.use_nodes = True
+                b = m.node_tree.nodes["Principled BSDF"]
+                b.inputs["Base Color"].default_value = (*col, 1)
+                b.inputs["Roughness"].default_value = .9
+                me.materials.append(m)
+            me.polygons.foreach_set("material_index", np.where(pt > 0, (pt - 1) % len(PART_COLOURS), len(PART_COLOURS) - 1))
+        else:
+            me.materials.append(material(pid))
+        yaw = math.radians(s[2])
+        H = s[3] if len(s) > 3 else 1.8
+        cz = s[4] if len(s) > 4 else .8
+        cx = s[5] if len(s) > 5 else 0
+        dist = H / 2 / (18 / 28) * 1.23 * .82
+        el = math.radians(s[6]) if len(s) > 6 else .06
+        c0 = (y.min(0) + y.max(0)) / 2
+        at = (c0[0] * (H > 1) + cx, c0[1] * (H > 1), cz)
+        eye = (at[0] + dist * math.sin(yaw) * math.cos(el), at[1] - dist * math.cos(yaw) * math.cos(el), at[2] + dist * math.sin(el))
+        files += look.shots(f"{tmp.name}/{k}", [("a", eye, at, 28, (520, 640))], samples=8)
+    im = [Image.open(f).convert("RGB") for f in files]
+    w, h = im[0].size
+    sheet = Image.new("RGB", (w * min(cols, len(im)), h * ((len(im) + cols - 1) // cols)))
+    for i, a in enumerate(im):
+        sheet.paste(a, (i % cols * w, i // cols * h))
+    sheet.save(out)
+    tmp.cleanup()
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 4 and sys.argv[2] == "look":
+        view(sys.argv[1], sys.argv[3], json.loads(sys.argv[4]), sys.argv[5:])
+    else:
+        seen(sys.argv[1], "light" in sys.argv[2:])

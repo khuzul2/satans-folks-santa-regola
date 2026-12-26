@@ -121,14 +121,14 @@ def simulate(o, frames, *a, **k) -> None:
     print("sim", o.name, len(o.data.vertices), round(time.time() - t0, 1), "s", flush=True)
 
 
-def clothe(o, frames, shrink, bend=7, stiff=25, mass=0.35, pin="", dist=0.004, quality=6, selfc=True) -> None:
+def clothe(o, frames, shrink, bend=7, stiff=25, mass=0.35, pin="", dist=0.004, quality=6, selfc=True, air=2) -> None:
     m = o.modifiers.new("cloth", "CLOTH")
     s = m.settings
     s.quality, s.mass = quality, mass
     s.tension_stiffness = s.compression_stiffness = stiff
     s.shear_stiffness, s.bending_stiffness = 8, bend
     s.tension_damping = s.compression_damping = 8
-    s.air_damping, s.shrink_min = 2, shrink
+    s.air_damping, s.shrink_min = air, shrink
     if pin:
         s.vertex_group_mass = pin
     c = m.collision_settings
@@ -218,11 +218,13 @@ class Tailor:
         hem, belt = P.z(g["hem"]), P.z(g["belt"]) if g.get("belt") else None
         hz = P.z(0.88)
         R = []
+        rag = np.array(g.get("ragged", (0.012, 0.008, 0.006))) * u
+        low = hem - max(0.03, rag.sum() + 0.012)               # the tube ends below the deepest notch
         steps = max(3, int((hz - hem) / 0.11))
         for k in range(steps):
             t = k / steps
-            q = self.ring(max(hem - 0.03 + (hz - hem) * t, P.z(0.86)), (g["hem_ease"] * (1 - t) + e["hip"] * t) * u)
-            q[:, 2] = hem - 0.03 + (hz - hem + 0.03) * t
+            q = self.ring(max(low + (hz - hem) * t, P.z(0.86)), (g["hem_ease"] * (1 - t) + e["hip"] * t) * u)
+            q[:, 2] = low + (hz - low) * t
             R.append(q)
         for zc, ease in ((0.88, e["hip"]), (0.98, e["waist"]), (1.08, e["waist"]), (1.2, (e["waist"] + e["chest"]) / 2), (1.33, e["chest"]), (1.43, 0.02)):
             R.append(self.ring(P.z(zc), ease * u))
@@ -242,7 +244,7 @@ class Tailor:
             s = [np.stack([np.full(32, P.x(xc) * k), ay + r * u * np.cos(a), az + (0.115 - r) * 0.15 + r * u * np.sin(a)], 1) for xc, r in g["sleeve"]]
             parts.append(obj("s", *tube(s)))
         o = join_remesh(parts, g["name"], g.get("voxel", 0.0115))
-        wav = waves(self.rng, tuple(np.array(g.get("ragged", (0.012, 0.008, 0.006))) * u))
+        wav = waves(self.rng, tuple(rag))
         top, front = P.z(g.get("neck", 1.535)), g.get("neck_front", 0.0) * u
 
         def away(p):
@@ -342,6 +344,8 @@ class Tailor:
         for i, p in enumerate(init):
             if abs(p[2] - top) < 0.009 or (bib and p[2] > bib - 0.013 and abs(i % n - n // 2) > n // 2 - 5):
                 pin.add([i], 1.0, "REPLACE")
+            elif g.get("hold") and p[2] < top:              # leather keeps its hang instead of swinging to one side
+                pin.add([i], g["hold"], "REPLACE")
         if g.get("gather"):                       # drawn together at the band: the folds below come from this
             o.shape_key_add(name="Basis")
             key = o.shape_key_add(name="gather")
@@ -355,7 +359,7 @@ class Tailor:
             key.keyframe_insert("value", frame=1)
             key.value = 1
             key.keyframe_insert("value", frame=25)
-        simulate(o, g.get("frames", 50), g.get("shrink", 0.0), g.get("bend", 6 if g.get("gather") else 12), pin="pin", mass=0.4)
+        simulate(o, g.get("frames", 90 if bib else 60), g.get("shrink", 0.0), g.get("bend", 6 if g.get("gather") else 12), pin="pin", mass=0.4, air=6)      # (it would swing for long)
         flat = np.array([((i % n) - n // 2) / (n // 2) * half for i in range(len(init))])
         W = self.surfaces_weights(baked(o), 6, o, g["over"])
         init[:, 0] = flat
@@ -377,7 +381,7 @@ class Tailor:
         o = join_remesh([obj("g", *tube(rings))], g["name"], 0.0105, 4)
         hem, hb = P.z(g["hem"]), P.z(g.get("hem_back", g["hem"]))
         wav = waves(self.rng, tuple(np.array((0.010, 0.006)) * u), (5, 13))
-        top = P.z(1.56) + 0.205 * hs
+        top = P.z(1.56) + g.get("high", 0.205) * hs
 
         def away(p):
             k = 0.5 - 0.5 * p.y / max(1e-6, math.hypot(p.x, p.y))      # 1 in front
@@ -592,7 +596,7 @@ if __name__ == "__main__":
     if "look" in sys.argv:
         import look
         tone = {"dress": (.24, .21, .17), "apron": (.33, .30, .25), "hood": (.14, .12, .10), "wrap": (.15, .13, .12), "kerchief": (.38, .35, .3)}
-        for o in T.worn + [bpy.data.objects["body_worn"]]:
+        for o in T.worn + [bpy.data.objects["body_worn"]] * T.rec.get("caps", True):      # (of a child only the clothes are shown)
             m = bpy.data.materials.new("m")
             m.use_nodes = True
             kind = next((g["kind"] for g in T.rec["garments"] if g["name"] + "_worn" == o.name), "")

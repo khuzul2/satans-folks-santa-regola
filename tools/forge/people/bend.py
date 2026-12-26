@@ -15,6 +15,7 @@ from cloth import clothe, collider, relax
 
 SHAPES = json.loads((HERE / "recipes/leg_poses.json").read_text(encoding="utf-8"))
 MOVE, REST, AT_ONCE = 24, {"sit": 66, "kneel": 66, "half": 66, "stoop": 60, "guard": 60}, 4      # frames: the legs move, the cloth has come to rest
+SMALL = ("stand", "walk_l", "walk_r")                      # a tunic above the knee needs no shape for these
 COARSE = 0.42                                              # of the cloth's polygons: the light mesh it is read from is no finer
 
 
@@ -98,7 +99,7 @@ def run(rec: dict, name: str) -> None:
         collider(layers[-1].o, 0.004, 8)
         top = belt if g["kind"] == "apron" else P.z(1.25)
         q = Layer(C, g, v[:, 2] < top + 0.03, min(1.0, 5000 / len(v)))
-        q.fall(q.start[:, 2] > top - 0.012, bend=6, mass=0.3, quality=6)
+        q.fall(q.start[:, 2] > top - 0.012, bend=6, mass=0.3, quality=6, air=4)
         layers.append(q)
     for fr in range(1, REST.get(name, 48) + 1):
         bpy.context.scene.frame_set(fr)
@@ -115,9 +116,10 @@ if __name__ == "__main__":
         def one(n: str) -> int:
             with open(WORK / R["id"] / f"bend_{n}.log", "w") as log:
                 return subprocess.call([sys.executable, __file__, R["id"], "=", n], stdout=log, stderr=log)
-        names = sys.argv[2:] or list(SHAPES)
+        short = next(g for g in R["garments"] if g["kind"] == "dress")["hem"] > 0.5 and all(g["kind"] != "wrap" or g["hem_back"] > 0.8 for g in R["garments"])
+        names = sys.argv[2:] or [n for n in SHAPES if not (short and n in SMALL)]
         for old in (WORK / R["id"]).glob("bend_*.npz"):
-            if old.stem[5:] not in SHAPES:
+            if old.stem[5:] not in (SHAPES if sys.argv[2:] else names):
                 old.unlink()
         with ThreadPoolExecutor(AT_ONCE) as pool:
             bad = [n for n, r in zip(names, pool.map(one, names)) if r]

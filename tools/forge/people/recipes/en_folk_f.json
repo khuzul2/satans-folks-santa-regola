@@ -67,5 +67,10 @@
  "hair": {"style": "covered", "colour": "#3a2c20", "grey": 0.2, "length": 1.0},
  "skin": {"age": 0.6, "red": 1.15, "beard": 0.0},
  "brows": {"amount": 200, "thick": 0.8, "lift": 0.001},
- "eyes": {"iris": "#454a4d"}
+ "eyes": {"iris": "#454a4d"},
+ "dyes": {
+  "rust": {"cloth_a": [1.0, 0.78, 0.66]},
+  "slate": {"cloth_a": [0.8, 0.9, 1.0]},
+  "moss": {"cloth_a": [0.88, 0.94, 0.74]}
+ }
 }

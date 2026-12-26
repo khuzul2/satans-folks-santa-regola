@@ -1,0 +1,159 @@
+{
+ "caps": false,
+ "own": 1.0,
+ "atlas": 2048,
+ "sex": "female",
+ "ages": {
+  "child": 0.66,
+  "young": 0.34
+ },
+ "muscle": -0.1,
+ "weight": -0.2,
+ "height": 1.57,
+ "seed": 36,
+ "targets": {
+  "head/head-oval": 0.4,
+  "nose/nose-hump-incr": 0.15,
+  "asym/asym-brown-2-r": 0.6,
+  "asym/asym-mouth-2-r": 0.5,
+  "eyes/*-eye-bag-incr": 0.35,
+  "cheek/*-cheek-volume-decr": 0.2
+ },
+ "garments": [
+  {
+   "kind": "dress",
+   "name": "gown",
+   "hem": 0.11,
+   "hem_ease": 0.15,
+   "ease": {
+    "hip": 0.085,
+    "waist": 0.065,
+    "chest": 0.045
+   },
+   "belt": 1.06,
+   "belt_ease": 0.014,
+   "sleeve": [
+    [
+     0.1,
+     0.09974999999999999
+    ],
+    [
+     0.2,
+     0.0912
+    ],
+    [
+     0.3,
+     0.0798
+    ],
+    [
+     0.46,
+     0.0646
+    ],
+    [
+     0.6,
+     0.0532
+    ],
+    [
+     0.72,
+     0.0475
+    ]
+   ],
+   "sleeve_end": 0.69,
+   "neck": 1.535,
+   "neck_front": 0.02,
+   "neck_wide": 0.1,
+   "shrink": -0.06,
+   "colour": [
+    "#4a4038",
+    "#5d5247"
+   ],
+   "tint": [
+    1,
+    0
+   ],
+   "patches": [
+    [
+     0.15,
+     0.42,
+     -1,
+     0.045,
+     0.05,
+     -0.1,
+     "#6a5f4d"
+    ]
+   ]
+  },
+  {
+   "kind": "apron",
+   "name": "apron",
+   "over": "gown",
+   "top": 1.06,
+   "hem": 0.34,
+   "width": 0.56,
+   "gather": 0.8,
+   "bend": 8,
+   "mat": "linen",
+   "colour": [
+    "#776c57",
+    "#8b806a"
+   ],
+   "tint": [
+    0,
+    1
+   ]
+  },
+  {
+   "kind": "kerchief",
+   "name": "kerchief",
+   "face": [
+    0.08,
+    -0.03,
+    0.05
+   ],
+   "hem": 1.42,
+   "hem_back": 1.35,
+   "mat": "linen",
+   "colour": [
+    "#7d735f",
+    "#92886f"
+   ],
+   "tone": 1.4
+  }
+ ],
+ "belt": {
+  "kind": "cloth",
+  "wide": 0.028,
+  "over": [
+   "gown",
+   "apron"
+  ],
+  "colour": [
+   "#776c57",
+   "#8b806a"
+  ],
+  "sit": 0.6
+ },
+ "legs": {
+  "wraps": false
+ },
+ "hair": {
+  "style": "covered",
+  "colour": "#5a4430",
+  "grey": 0.0,
+  "length": 1.0
+ },
+ "skin": {
+  "age": 0.05,
+  "red": 1.25,
+  "beard": 0.0,
+  "dirt": 1.0,
+  "lips": "#7a4a40"
+ },
+ "brows": {
+  "amount": 150,
+  "thick": 0.65
+ },
+ "eyes": {
+  "iris": "#5f6769"
+ }
+}

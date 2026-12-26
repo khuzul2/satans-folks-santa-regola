@@ -1,0 +1,68 @@
+{
+ "sex": "female",
+ "ages": {
+  "baby": 1.0
+ },
+ "muscle": 0.0,
+ "weight": 0.15,
+ "own": 1.0,
+ "height": 0.7,
+ "seed": 41,
+ "atlas": 2048,
+ "caps": false,
+ "targets": {
+  "expression/units/caucasian/eye-left-closure": 1.0,
+  "expression/units/caucasian/eye-right-closure": 1.0
+ },
+ "swaddle": {
+  "length": 0.44,
+  "shoulders": 0.098,
+  "depth": 0.07,
+  "foot": 0.062
+ },
+ "garments": [
+  {
+   "kind": "kerchief",
+   "name": "cap",
+   "mat": "linen",
+   "colour": [
+    "#857b69",
+    "#9a917f"
+   ],
+   "tone": 1.4,
+   "wear": 0.6
+  },
+  {
+   "kind": "swaddle",
+   "name": "swaddle",
+   "mat": "linen",
+   "colour": [
+    "#776c57",
+    "#8f846e"
+   ],
+   "tone": 1.3,
+   "wear": 0.8
+  }
+ ],
+ "hair": {
+  "style": "none"
+ },
+ "skin": {
+  "age": 0.0,
+  "red": 1.0,
+  "beard": 0.0,
+  "dirt": 0.25,
+  "tone": [
+   "#8a6e60",
+   "#9b7e6e"
+  ],
+  "lips": "#85534a"
+ },
+ "brows": {
+  "amount": 26,
+  "thick": 0.35
+ },
+ "eyes": {
+  "iris": "#5a6068"
+ }
+}

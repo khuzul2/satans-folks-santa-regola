@@ -173,3 +173,31 @@ def herbs(M, e) -> None:
     both = merge(stems + leaves)
     h.put("herbs", both, both, "straw")
     h.put("cord", merge([pipe(cord[::2], .0022, 4), pipe(loop[::2], .0022, 4)]), merge([pipe(cord, .0022, 10), pipe(loop, .0022, 10)]), "rope")
+
+
+def sheath(M, e) -> None:
+    """A long knife in a leather sheath with an iron tip."""
+    s = e.get("size", 1.0)
+    h = Hook(M, e, 0.24 * s)
+    k = lambda t: 0.10 * t * t                             # it hangs a little to the back
+
+    def blade(n, m):
+        v = []
+        for t in np.linspace(0, 1, n):
+            w, d = (0.021 - 0.012 * t ** 2.2) * s, (0.0085 - 0.004 * t) * s
+            for a in np.linspace(0, 2 * np.pi, m, endpoint=False):
+                v.append((w * math.cos(a) + k(t) * s * .5, 0.012 + d * math.sin(a) * (1 + .25 * math.cos(a) ** 8), 0.012 - 0.235 * s * t))
+        return v, grid(n, m) + [tuple(range(m))[::-1], tuple((n - 1) * m + i for i in range(m))]
+
+    def round_(rows, m):
+        v = [(x + w * math.cos(a), 0.012 + d * math.sin(a), z) for z, x, w, d in rows for a in np.linspace(0, 2 * np.pi, m, endpoint=False)]
+        return v, grid(len(rows), m) + [tuple(range(m))[::-1], tuple((len(rows) - 1) * m + i for i in range(m))]
+    grip = lambda n, m: round_([(0.118 * s - 0.10 * s * t, -0.004 * t, (0.0125 + 0.0025 * math.cos(6.3 * t)) * s, (0.0095 + 0.0015 * math.cos(6.3 * t)) * s)
+                                for t in np.linspace(0, 1, n)], m)
+    end = [(0.128, 0, .010, .008), (0.126, 0, .0165, .012), (0.116, 0, .0165, .012), (0.114, 0, .010, .008)]
+    guard = [(0.020, 0, .017, .011), (0.019, 0, .024, .013), (0.011, 0, .024, .013), (0.010, 0, .017, .011)]
+    tip = [(-0.192, .036, .0150, .0082), (-0.193, .036, .0165, .0092), (-0.226, .050, .0110, .0072), (-0.236, .054, .004, .004)]
+    iron = lambda m: merge([round_([tuple(q * s for q in r) for r in rows], m) for rows in (end, guard, tip)])
+    h.put("sheath", blade(7, 10), blade(60, 60), "leather")
+    h.put("hilt", grip(5, 8), grip(40, 40), "wood")
+    h.put("fittings", iron(8), iron(40), "metal")

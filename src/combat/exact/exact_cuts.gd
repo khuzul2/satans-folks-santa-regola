@@ -48,6 +48,11 @@ static var _tuning: ExactCuts = null
 	&"en_villager_f_b": PackedInt32Array([108, 12]),
 	&"en_watchman": PackedInt32Array([108, 12]),
 	&"en_villager_film_light": PackedInt32Array([192, 50]),                     # belt and its hanging tail, on the light body that is cut
+	&"en_folk_f_light": PackedInt32Array([191]),                                # belt and what hangs from it
+	&"en_folk_watch_light": PackedInt32Array([191, 138, 50, 48, 20, 20]),       # belt and what hangs from it
+	&"en_folk_oldw_light": PackedInt32Array([192]),                             # belt and what hangs from it
+	&"en_folk_keeper_light": PackedInt32Array([192, 136, 74, 52, 50, 48, 44, 44, 44, 20, 20, 12]),# belt and what hangs from it
+	&"en_folk_priest_light": PackedInt32Array([191, 50]),                       # belt and what hangs from it
 }
 @export var gear_tiny_m: float = 0.07
 @export var gear_reach_m: float = 0.08          # a point struck gear this far off the flesh leaves no wound on what lies behind

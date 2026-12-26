@@ -1,0 +1,125 @@
+{
+ "caps": false,
+ "own": 1.0,
+ "atlas": 2048,
+ "sex": "male",
+ "ages": {
+  "baby": 0.42,
+  "child": 0.58
+ },
+ "muscle": 0.0,
+ "weight": 0.1,
+ "height": 1.05,
+ "seed": 31,
+ "targets": {
+  "ears/*-ear-wing-incr": 0.5,
+  "asym/asym-eye-2-l": 0.6,
+  "asym/asym-mouth-1-r": 0.4,
+  "eyes/*-eye-bag-incr": 0.35
+ },
+ "garments": [
+  {
+   "kind": "dress",
+   "name": "smock",
+   "hem": 0.34,
+   "hem_ease": 0.085,
+   "ease": {
+    "hip": 0.055,
+    "waist": 0.05,
+    "chest": 0.03
+   },
+   "belt": null,
+   "sleeve": [
+    [
+     0.1,
+     0.0966
+    ],
+    [
+     0.2,
+     0.08832000000000001
+    ],
+    [
+     0.3,
+     0.07728
+    ],
+    [
+     0.46,
+     0.06256
+    ],
+    [
+     0.6,
+     0.05152
+    ],
+    [
+     0.72,
+     0.046000000000000006
+    ]
+   ],
+   "sleeve_end": 0.68,
+   "neck": 1.53,
+   "neck_front": 0.03,
+   "neck_wide": 0.11,
+   "shrink": -0.05,
+   "colour": [
+    "#5f5747",
+    "#756b57"
+   ],
+   "tint": [
+    1,
+    0
+   ],
+   "patches": [
+    [
+     0.12,
+     0.62,
+     -1,
+     0.035,
+     0.04,
+     0.12,
+     "#4a4336"
+    ],
+    [
+     -0.1,
+     1.05,
+     1,
+     0.035,
+     0.03,
+     -0.1,
+     "#7d725c"
+    ]
+   ]
+  }
+ ],
+ "legs": {
+  "wraps": true,
+  "colour": [
+   "#4a4336",
+   "#5d5444"
+  ]
+ },
+ "hose": "#3b352b",
+ "hair": {
+  "style": "short",
+  "colour": "#5a4532",
+  "grey": 0.0,
+  "length": 1.35
+ },
+ "skin": {
+  "age": 0.0,
+  "red": 1.4,
+  "beard": 0.0,
+  "dirt": 1.4,
+  "tone": [
+   "#7b6051",
+   "#8b6f5e"
+  ],
+  "lips": "#7c4d43"
+ },
+ "brows": {
+  "amount": 110,
+  "thick": 0.6
+ },
+ "eyes": {
+  "iris": "#55606a"
+ }
+}

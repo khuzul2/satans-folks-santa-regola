@@ -1,12 +1,15 @@
 extends TestCase
-## The film bodies: people made in tools/forge/film/, so with no recipe in content_src/characters. The recipe bodies' tests
-## (test_faces, test_hair) skip them; this one holds them and their light siblings to the same contract as the game needs:
+## The film bodies: people made in tools/forge/film/ and tools/forge/people/, so with no recipe in content_src/characters (every
+## such folder is found by itself). The recipe bodies' tests (test_faces, test_hair) skip them; this one holds them and their light siblings to the same contract as the game needs:
 ## one surface on en_villager's skeleton, whole weights, the thirteen segments with their stump caps, a budget, eyes that
 ## stay in the head, a material and the gear list of the light body.
 
 const BODY_DIR: String = "res://assets/forged/characters/"
 const RECIPE_DIR: String = "res://content_src/characters/"
 const RIG: String = "en_villager"
+## Bodies with the library skeleton's bone lengths too. The others (tools/forge/people) keep its names, order and rest
+## rotations but have their own lengths.
+const LIBRARY_LENGTHS: Array[String] = ["en_villager_film"]
 const DETAILED_TRIANGLES: int = 65000
 const LIGHT_TRIANGLES: int = 16000
 const REST_M: float = 0.001                  # also the tolerance of a basis column
@@ -49,18 +52,24 @@ func _skeleton(body: MeshInstance3D) -> Skeleton3D:
 	return body.get_parent() as Skeleton3D
 
 
+func _near_basis(a: Basis, b: Basis) -> bool:
+	return a.x.distance_to(b.x) <= REST_M and a.y.distance_to(b.y) <= REST_M and a.z.distance_to(b.z) <= REST_M
+
+
 func _near_transform(a: Transform3D, b: Transform3D) -> bool:
-	return a.origin.distance_to(b.origin) <= REST_M and a.basis.x.distance_to(b.basis.x) <= REST_M \
-			and a.basis.y.distance_to(b.basis.y) <= REST_M and a.basis.z.distance_to(b.basis.z) <= REST_M
+	return a.origin.distance_to(b.origin) <= REST_M and _near_basis(a.basis, b.basis)
 
 
-func _check_rig(body: MeshInstance3D, rig: Skeleton3D, label: String) -> void:
+func _check_rig(body: MeshInstance3D, rig: Skeleton3D, lengths: bool, label: String) -> void:
 	var skel: Skeleton3D = _skeleton(body)
 	assert_eq(skel.get_bone_count(), rig.get_bone_count(), label + ": bone count")
 	assert_eq(skel.get_bone_count(), 65, label + ": 65 bones")
 	var off: PackedStringArray = PackedStringArray()
 	for i: int in range(mini(skel.get_bone_count(), rig.get_bone_count())):
-		if skel.get_bone_name(i) != rig.get_bone_name(i) or not _near_transform(skel.get_bone_rest(i), rig.get_bone_rest(i)):
+		var rest: Transform3D = skel.get_bone_rest(i)
+		var like: Transform3D = rig.get_bone_rest(i)
+		var same: bool = _near_transform(rest, like) if lengths else _near_basis(rest.basis, like.basis)
+		if skel.get_bone_name(i) != rig.get_bone_name(i) or not same:
 			off.append(skel.get_bone_name(i))
 	assert_eq(off.size(), 0, "%s: bones unlike %s's: %s" % [label, RIG, off])
 
@@ -129,8 +138,8 @@ func test_film_bodies_and_their_light_siblings() -> void:
 			continue
 		var detailed: MeshInstance3D = _body(BODY_DIR + id + "/" + id + ".glb")
 		var light: MeshInstance3D = _body(light_path)
-		_check_rig(detailed, rig, id)
-		_check_rig(light, rig, id + " light")
+		_check_rig(detailed, rig, LIBRARY_LENGTHS.has(id), id)
+		_check_rig(light, rig, LIBRARY_LENGTHS.has(id), id + " light")
 		_check_mesh(id, detailed, DETAILED_TRIANGLES, id)
 		_check_mesh(id, light, LIGHT_TRIANGLES, id + " light")
 		var skin: Skin = detailed.skin

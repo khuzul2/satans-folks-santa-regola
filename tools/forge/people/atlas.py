@@ -13,7 +13,7 @@ import bmesh
 from scipy.ndimage import distance_transform_edt
 
 TOP = 0.9
-DENSE = {"wool": 1.0, "linen": 1.0, "quilt": 1.0, "leather": 0.9, "rope": 1.0, "straw": 1.0, "metal": 1.0}
+DENSE = {"wool": 1.0, "linen": 1.0, "quilt": 1.0, "leather": 0.9, "rope": 1.0, "straw": 1.0, "metal": 1.0, "iron": 1.0, "wood": 0.8}
 
 
 def corner(o):

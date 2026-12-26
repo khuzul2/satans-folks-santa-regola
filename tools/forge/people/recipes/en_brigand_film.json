@@ -1,0 +1,196 @@
+{
+ "sex": "male",
+ "ages": {
+  "young": 0.6,
+  "old": 0.4
+ },
+ "muscle": 0.6,
+ "weight": 0.1,
+ "own": 1.0,
+ "height": 1.81,
+ "seed": 23,
+ "atlas": 4096,
+ "targets": {
+  "head/head-square": 0.3,
+  "head/head-age-incr": 0.45,
+  "chin/chin-prominent-incr": 0.35,
+  "chin/chin-width-incr": 0.3,
+  "nose/nose-hump-incr": 0.5,
+  "nose/nose-width2-incr": 0.5,
+  "asym/asym-nose-1-r": 1.0,
+  "asym/asym-jaw-1-l": 0.8,
+  "asym/asym-brown-1-l": 0.7,
+  "asym/asym-eye-3-l": 0.5,
+  "mouth/mouth-scale-horiz-incr": 0.6,
+  "mouth/mouth-angles-down": 0.25,
+  "cheek/*-cheek-bones-incr": 0.5,
+  "cheek/*-cheek-volume-decr": 0.5,
+  "eyes/*-eye-scale-decr": 0.35,
+  "eyes/*-eye-bag-incr": 0.7,
+  "eyebrows/eyebrows-trans-down": 0.8,
+  "eyebrows/eyebrows-trans-forward": 0.5,
+  "neck/neck-scale-horiz-incr": 0.4
+ },
+ "garments": [
+  {
+   "kind": "dress",
+   "name": "coat",
+   "hem": 0.6,
+   "hem_ease": 0.085,
+   "ease": {
+    "hip": 0.06,
+    "waist": 0.045,
+    "chest": 0.035
+   },
+   "belt": 1.05,
+   "belt_ease": 0.016,
+   "sleeve": [
+    [
+     0.1,
+     0.108
+    ],
+    [
+     0.2,
+     0.1
+    ],
+    [
+     0.3,
+     0.09
+    ],
+    [
+     0.46,
+     0.074
+    ],
+    [
+     0.6,
+     0.062
+    ],
+    [
+     0.72,
+     0.055
+    ]
+   ],
+   "sleeve_end": 0.7,
+   "neck": 1.545,
+   "neck_front": 0.03,
+   "neck_wide": 0.112,
+   "shrink": -0.03,
+   "bend": 14,
+   "quilt": 0.045,
+   "colour": [
+    "#4a3527",
+    "#5e4634"
+   ],
+   "wear": 1.5,
+   "patches": [
+    [
+     -0.13,
+     0.78,
+     -1,
+     0.045,
+     0.05,
+     -0.1,
+     "#2f2a22"
+    ],
+    [
+     0.1,
+     0.7,
+     1,
+     0.04,
+     0.05,
+     0.12,
+     "#57503f"
+    ]
+   ]
+  },
+  {
+   "kind": "hood",
+   "name": "hood",
+   "hem": 1.4,
+   "hem_back": 1.36,
+   "colour": [
+    "#33302a",
+    "#454036"
+   ]
+  }
+ ],
+ "belt": {
+  "kind": "leather",
+  "wide": 0.05,
+  "tail": 0.2,
+  "over": "coat",
+  "colour": [
+   "#1f1712",
+   "#32261c"
+  ]
+ },
+ "legs": {
+  "wraps": true,
+  "colour": [
+   "#3a362c",
+   "#4c4639"
+  ]
+ },
+ "hair": {
+  "style": "short",
+  "colour": "#241c15",
+  "grey": 0.05,
+  "length": 1.3
+ },
+ "beard": {
+  "length": 0.9,
+  "amount": 1.0,
+  "chin": 0.9
+ },
+ "skin": {
+  "age": 0.6,
+  "red": 1.2,
+  "beard": 0.9,
+  "hair": "#1f1812"
+ },
+ "brows": {
+  "amount": 320,
+  "thick": 1.4
+ },
+ "eyes": {
+  "iris": "#6d7678"
+ },
+ "extras": [
+  {
+   "kind": "pouch",
+   "at": -62
+  },
+  {
+   "kind": "sheath",
+   "at": 78
+  }
+ ],
+ "gear": [
+  {
+   "kind": "helm"
+  },
+  {
+   "kind": "torso"
+  },
+  {
+   "kind": "shoulder",
+   "side": "l",
+   "mat": "iron",
+   "lames": 3,
+   "size": 1.1,
+   "seed": 4
+  },
+  {
+   "kind": "shoulder",
+   "side": "r",
+   "mat": "leather",
+   "lames": 1,
+   "size": 0.95,
+   "seed": 9
+  },
+  {
+   "kind": "buckler",
+   "side": "l"
+  }
+ ]
+}

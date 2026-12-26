@@ -1,0 +1,33 @@
+# Film-quality villagers from a recipe
+
+Builds `assets/forged/characters/<id>/` (`<id>.glb`, `<id>_light.glb`, textures, `.import` files) and the materials
+`mat_<id>*_skin.tres`, without a graphics card: `pip install bpy==5.3.1 scipy pillow numpy`. The body is the MakeHuman base mesh with
+its targets and `game_engine` weights (CC0). Unpack https://github.com/makehumancommunity/mpfb2 and set `MPFB_DATA` to its
+`src/mpfb/data`; none of its code is used. Work files go to `/tmp/people` (`PEOPLE_WORK`).
+
+## Steps
+
+`python3 tools/forge/people/make.py <id> [id ...] [--from=<step>] [--jobs=N]` runs, each with its log in `<work>/<id>/<step>.log`:
+`cloth` (the clothes simulated), `bend` (long skirts in the leg poses of `recipes/leg_poses.json`), `geo`, `atlas`, `head` and `paint`
+(side by side), `export`.
+
+## A new person
+
+1. Write `recipes/<id>.json`: the body (sex, ages, height, targets), `garments`, `belt`, `hair`, `skin`, `brows`, `eyes`; optional
+   `dyes`, `material`, `light`, `caps`; `like` names a recipe it only differs from. What each key does: the docstrings of `base.py`,
+   `cloth.py`, `geo.py`, `head.py`, `paint.py` and `export.py`, and the existing recipes.
+2. `make.py <id>`, then check it (below).
+3. `python3 tools/forge/people/hookup.py <id>`: actor scene, asset manifest, `ExactCuts.gear_tris`. Then import in Godot and run
+   `tools/validate/assets.py` and `tests/unit/forge/test_film_bodies.gd`.
+
+The bodies of children have no cuts (`"caps": false`) and are never rendered unclothed.
+
+## Check
+
+The clip poses come from the game: `godot --headless --path . res://tools/forge/people/clip_poses.tscn` writes `<work>/poses.json`
+(moments: `recipes/clip_moments.json`). Then, from this folder:
+
+- `python3 check.py <id> [light]`: per pose the share of leg vertices seen through the skirt, with bones alone and with the shapes.
+- `python3 check.py <id> look out.png '[["Sitting_Idle", 0, 30]]' [parts] [plain] [light] [columns]`: a quick Cycles picture.
+- `python3 leg_poses.py` rewrites `recipes/leg_poses.json` after a clip it picks from has changed; then `bend` and `export` again.
+  `SkirtBendTuning` in the game holds the same angles.

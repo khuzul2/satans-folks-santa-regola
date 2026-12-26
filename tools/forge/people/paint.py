@@ -182,7 +182,7 @@ class Painter:
         # lips
         lip = np.exp(-((z - LIP_Z) / 0.0065) ** 2) * sm(0.027, 0.018, ax) * sm(-0.085, -0.098, y)
         t.mix(K["lips"], lip * 0.75)
-        t.h -= 0.00018 * lip * lines(x * 520 + 2 * value(Q, 90, 3), 0.4)
+        t.h -= 0.00018 * min(1.0, 0.1 + 1.5 * K["age"]) * lip * lines(x * 520 + 2 * value(Q, 90, 3), 0.4)      # (a child's lips are smooth)
         seam = np.exp(-((z - LIP_Z - 0.0012 * np.cos(x * 90)) / 0.0011) ** 2) * sm(0.029, 0.024, ax) * sm(-0.085, -0.098, y)
         t.mul(1 - 0.7 * seam)
         # stubble or the ground under a beard, and the scalp
@@ -392,6 +392,42 @@ class Painter:
         t.rough = (0.45 + 0.35 * rust).astype(np.float32)
         t.mask[:, 0], t.mask[:, 3] = 0.12, 0.5
         t.mul(0.5 + 0.5 * sm(0.1, 0.8, t.ao))
+
+    def iron(self, t, name) -> None:
+        """Plate: hammered, blackened with oil and soot, rust in the corners, bare where it rubs."""
+        g, Q = self.extra(name), t.Q
+        big, mid, fine = fbm(Q, 9, 3, 41), fbm(Q, 42, 3, 42), fbm(Q, 300, 2, 43)
+        t.col[:] = lerp(rgb("#1d1c1b"), rgb("#3b3936"), (0.55 * big + 0.45 * mid)[:, None])
+        a, b = cells(Q, np.full(3, 52.0), 44)
+        t.h += 0.00055 * np.minimum(a, 0.7) ** 2                                 # hammer marks: shallow bowls
+        rub = sm(0.52, 0.72, fbm(Q, [40, 40, 40], 4, 45)) * sm(0.55, 0.95, t.ao)
+        t.mix("#625f59", 0.55 * rub)
+        t.mix("#7a766e", 0.5 * lines(fbm(Q, [150, 60, 60], 2, 46) * 9, 0.04) * rub)
+        rust = np.clip(sm(0.50, 0.66, fbm(Q, 26, 4, 47)) + 1.2 * sm(0.75, 0.35, t.ao), 0, 1) * g.get("rust", 0.75)
+        t.mix("#3a2114", rust * (0.55 + 0.45 * mid))
+        t.mix("#5a3118", rust * sm(0.6, 0.8, fbm(Q, 190, 3, 48)) * 0.6)
+        pit = sm(0.66, 0.74, value(Q, 420, 49)) * rust
+        t.h -= 0.00030 * pit
+        t.mul(1 - 0.35 * pit)
+        t.rough = np.clip(0.50 - 0.12 * rub + 0.34 * rust + 0.10 * (fine - 0.5), 0.3, 0.95).astype(np.float32)
+        t.mask[:, 0], t.mask[:, 3] = 0.12, 0.5
+        t.mul(0.35 + 0.65 * sm(0.1, 0.8, t.ao))
+
+    def wood(self, t, name) -> None:
+        """Old split boards; the grain runs along the forearm on a shield, along the grip on a knife."""
+        g, Q = self.extra(name), t.Q
+        along = [9, 170, 90] if name == "gear_board" else [260, 260, 14]
+        c = g.get("colour", ["#33271a", "#5a4830"])
+        grain, broad = fbm(Q, along, 4, 51), fbm(Q, 14, 3, 52)
+        t.col[:] = lerp(rgb(c[0]), rgb(c[1]), (0.65 * grain + 0.35 * broad)[:, None])
+        split = sm(0.62, 0.72, fbm(Q, [along[0] * .6, along[1] * 2.2, along[2] * 2.2] if name == "gear_board" else along, 3, 53))
+        t.h += 0.0005 * (grain - 0.5) - 0.0007 * split
+        t.mul(1 - 0.5 * split)
+        t.mix("#6b6454", 0.35 * sm(0.5, 0.7, fbm(Q, 33, 3, 54)))                 # grey where the weather got at it
+        t.mix("#14100c", 0.6 * sm(0.55, 0.75, fbm(Q, 17, 4, 55)))
+        t.rough = (0.78 + 0.12 * grain).astype(np.float32)
+        t.mask[:, 2] = 0.95
+        t.mul(0.4 + 0.6 * sm(0.1, 0.8, t.ao))
 
     def run(self) -> None:
         import strips

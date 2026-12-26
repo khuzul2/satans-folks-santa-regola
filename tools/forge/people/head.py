@@ -381,10 +381,43 @@ class Head:
                     q = [q[0], q[2], q[3]] if k == 0 else q
                     F.append(tuple(q) if (V[q[1]] - V[q[0]]).cross(V[q[2]] - V[q[0]]).dot(N[q[-1]]) > 0 else tuple(q[::-1]))
 
+    def under_covers(self) -> None:
+        """No strand comes through a headcloth or a helmet: whatever would is laid just below it."""
+        names = [g["name"] for g in self.rec["garments"] if g["kind"] == "kerchief"] + [n for n in self.lo if n == "gear_helm"]
+        moved = 0
+        for t in (tree(co(self.lo[n]), [q.vertices[:] for q in self.lo[n].data.polygons]) for n in names):
+            for i, p in enumerate(self.V):
+                d = p - self.C
+                hit, _, _, far = t.ray_cast(self.C, d.normalized())
+                if hit is None or d.length < far - .009 * self.hs:
+                    continue
+                skin, _, _, r = self.skin.ray_cast(self.C, d.normalized())
+                low = r - .004 * self.hs if skin is not None else 0.0     # (into the scalp, where the cloth lies tight)
+                self.V[i] = self.C + d.normalized() * max(low, far - .011 * self.hs)
+                moved += 1
+            # a long flat strand between two such points can still cut through a round crown: it goes
+            keep = []
+            for f in self.F:
+                q = [self.V[i] for i in f]
+                mid = [sum(q, 0 * q[0]) / len(q)] + [(a + b) / 2 for a, b in zip(q, q[1:] + q[:1])]
+                for p in mid:
+                    d = p - self.C
+                    hit, _, _, far = t.ray_cast(self.C, d.normalized())
+                    if hit is not None and d.length > far - .005 * self.hs:
+                        break
+                else:
+                    keep.append(f)
+            print("strands cut", len(self.F) - len(keep))
+            self.F[:] = keep
+        if names:
+            print("laid under", names, moved)
+
     def run(self) -> None:
         count, last = {}, 0
         for n in ("hair", "beard", "brows", "lashes", "eyes"):
             getattr(self, n)()
+            if n == "hair":
+                self.under_covers()
             count[n] = sum(len(f) - 2 for f in self.F[last:])
             last = len(self.F)
         o = obj("head_extras", [v[:] for v in self.V], self.F)

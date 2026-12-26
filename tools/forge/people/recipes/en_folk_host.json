@@ -41,19 +41,19 @@
    "sleeve": [
     [
      0.1,
-     0.122
+     0.105
     ],
     [
      0.2,
-     0.118
+     0.1
     ],
     [
      0.3,
-     0.102
+     0.09
     ],
     [
      0.46,
-     0.08
+     0.076
     ],
     [
      0.6,
@@ -62,7 +62,7 @@
    ],
    "sleeve_end": 0.565,
    "neck": 1.535,
-   "neck_front": 0.04,
+   "neck_front": 0.05,
    "shrink": -0.07,
    "rolled": true,
    "colour": [
@@ -72,16 +72,17 @@
    "tint": [
     1,
     0
-   ]
+   ],
+   "neck_wide": 0.112
   },
   {
    "kind": "apron",
    "name": "apron",
    "over": "tunic",
    "top": 1.04,
-   "hem": 0.3,
-   "width": 0.8,
-   "gather": 0.9,
+   "hem": 0.36,
+   "width": 0.62,
+   "gather": 0.84,
    "bib": 1.38,
    "bib_width": 0.3,
    "mat": "linen",
@@ -93,7 +94,8 @@
     0,
     1
    ],
-   "wear": 1.4
+   "wear": 1.4,
+   "bend": 14
   }
  ],
  "belt": {

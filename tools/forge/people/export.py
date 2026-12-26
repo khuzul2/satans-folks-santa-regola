@@ -9,12 +9,14 @@ from base import *
 
 import bmesh
 
+from gear import BONE_SEGMENT
+
 sys.path.insert(0, str(HERE.parent))
 import forge_common as fc  # noqa: E402
 
 CUTS = ((0, 1), (0, 3), (0, 6), (3, 4), (4, 5), (6, 7), (7, 8), (0, 2), (2, 9), (2, 11), (9, 10), (11, 12))
 UPRIGHT = {(0, 1), (0, 2), (2, 9), (2, 11), (9, 10), (11, 12)}
-LIGHT = {"body": .22, "extras": .20, "dress": .26, "apron": .30, "hood": .24, "wrap": .28, "kerchief": .24, "wrap_l": .3, "wrap_r": .3, "shoe": .35, "belt": .4, "tail": .5}
+LIGHT = {"body": .22, "extras": .20, "dress": .26, "apron": .30, "hood": .24, "wrap": .28, "kerchief": .24, "wrap_l": .3, "wrap_r": .3, "shoe": .35, "belt": .4, "tail": .5, "gear": .5}
 STEM = "assets/forged/characters/{0}/{0}"
 
 
@@ -101,6 +103,8 @@ class Export:
             return 1 if p[2] > self.Z["neck"] - .02 else 0
         if k in ("tail", "belt"):
             return 2
+        if k == "gear":                       # a stiff piece goes where its bone goes
+            return BONE_SEGMENT[self.lo[n]["bone"]]
         s = self.segment(p)
         if k in ("hood", "wrap", "strap") and s not in (0, 2):
             return 0
