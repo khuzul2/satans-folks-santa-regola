@@ -68,6 +68,7 @@ func _open(shot: String) -> void:
 	RenderingServer.render_loop_enabled = false
 	for i: int in range(40):
 		await get_tree().physics_frame
+		_follow(shot)                                # near him already, or the first pictures show his light mesh (BodyDistance)
 
 
 func _film(shot: String) -> void:
@@ -146,7 +147,7 @@ func _stills() -> void:
 		fail("no face that moves on " + _who.name)
 		return
 	face._next_blink_s = 1000.0
-	for name_: String in ["rest", "fear", "pain", "scream", "blink"]:
+	for name_: String in arg("moves", "rest,fear,pain,scream,blink").split(","):
 		var move: int = FaceMoves.NAMES.find(StringName(name_))
 		face._left.fill(0.0)
 		for i: int in range(100):
