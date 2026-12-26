@@ -8,6 +8,7 @@ ire_melee_mult = 2.0
 ire_stagger_mult = 0.0
 ire_exhausted_regen_mult = 0.0
 ire_slow_regen_mult = 0.5
+ire_stamina_cost_mult = 0.25
 avarice_lockpick_mult = 0.0
 avarice_price_mult = 0.5
 pride_stagger_mult = 0.0

@@ -161,8 +161,9 @@ func _physics_process(delta: float) -> void:
 	invulnerable_left = maxf(invulnerable_left - delta, 0.0)
 	var wounds: int = Game.state.player.wound_points
 	var held_back: float = 0.0 if combat.is_charging() else 1.0      # P3-98: no breath comes back while a charge is held
-	stamina.tick(delta, held_back * Soul.modifier(&"stamina_regen") * PlayerRules.regen_factor(tuning, wounds),
-		PlayerRules.max_stamina_factor(tuning, wounds))
+	# Ire is only offered from wounds that cap the bar, so the cap waits until it ends: the rampage starts full.
+	var cap_factor: float = 1.0 if Soul.is_in_ire() else PlayerRules.max_stamina_factor(tuning, wounds)
+	stamina.tick(delta, held_back * Soul.modifier(&"stamina_regen") * PlayerRules.regen_factor(tuning, wounds), cap_factor)
 	if cmd.is_pressed(InputActions.BANDAGE) and state_id != PlayerFsm.Id.BANDAGE:
 		bandage_wanted = true
 	elif not cmd.is_held(InputActions.BANDAGE):
@@ -275,7 +276,17 @@ func is_sprinting() -> bool:
 # --- stamina -------------------------------------------------------------------------------------
 
 func spend_stamina(amount: float) -> void:
-	stamina.spend(amount * Difficulty.now().stamina_cost_mult)
+	stamina.spend(amount * stamina_cost_mult())
+	_sync_state()
+
+
+## What a point of stamina costs now: the difficulty level, and Ire.
+func stamina_cost_mult() -> float:
+	return Difficulty.now().stamina_cost_mult * Soul.modifier(&"stamina_cost")
+
+
+func refill_stamina() -> void:
+	stamina.refill()
 	_sync_state()
 
 
@@ -521,7 +532,8 @@ func defender_state() -> DefenderState:
 	d.is_player = true
 	d.wound_points = Game.state.player.wound_points
 	d.poise = wounds.poise if wounds != null else 100.0
-	d.stamina = stamina.value
+	# CombatRules sets this against the list price of a block, so it is given as what it buys today.
+	d.stamina = stamina.value / maxf(stamina_cost_mult(), 0.001)
 	d.blocking = state_id == PlayerFsm.Id.BLOCK
 	d.block_age_s = block.age_s if d.blocking else 99.0
 	d.parry_window_s = combat.parry_window() if combat != null else 0.18
