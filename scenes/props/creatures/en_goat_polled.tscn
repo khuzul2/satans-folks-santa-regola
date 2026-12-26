@@ -1,0 +1,18 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/forged/creatures/en_goat.glb" id="1_mesh"]
+
+[node name="en_goat_polled" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("1_mesh")]
+
+[node name="en_goat_lod0" parent="Model/Armature/Skeleton3D" index="0"]
+instance_shader_parameters/severed_mask = 8192
+
+[node name="en_goat_lod1" parent="Model/Armature/Skeleton3D" index="1"]
+instance_shader_parameters/severed_mask = 8192
+
+[node name="en_goat_lod2" parent="Model/Armature/Skeleton3D" index="2"]
+instance_shader_parameters/severed_mask = 8192
+
+[editable path="Model"]
