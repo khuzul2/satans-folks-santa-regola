@@ -440,13 +440,13 @@
       7.74
     ],
     "fine_vertices": 69620,
-    "sharp_edges": 4555,
+    "sharp_edges": 4574,
     "sky_seen": [
       0.22,
       0.985,
       1.0
     ],
-    "triangles": 23999
+    "triangles": 24000
   },
   "sound": [
     -229.43,
@@ -8483,7 +8483,7 @@
       1.1
     ]
   ],
-  "triangles": 23999,
+  "triangles": 24000,
   "units": "metres, Y up; the model's +Z looks at the village; positions, outline and trees in world coordinates",
   "water": [
     {
@@ -8517,9 +8517,9 @@
       "width_m": 0.9
     },
     {
-      "length_m": 103.9,
+      "length_m": 103.4,
       "mesh": "water_run",
-      "width_m": 2.0
+      "width_m": 1.8
     }
   ],
   "water_triangles": 4482,
