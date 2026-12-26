@@ -1,7 +1,7 @@
 extends TestCase
 ## M1-12: the Dream World. Sleeping loads the real Dream 300 m below the village, the player walks in it, the
-## three stations speak, the third ends it; idle and `dream_skip` end it too; the `dream` console command
-## enters it and leaves again. Waking is the opening's (tests/integration/meta/test_opening.gd).
+## seven places speak, the altar wakes the player; idle and `dream_skip` end it too; the `dream` console
+## command enters it and leaves again. Waking is the opening's (tests/integration/meta/test_opening.gd).
 
 const MAIN: String = "res://scenes/main.tscn"
 
@@ -47,18 +47,40 @@ func _sleep() -> DreamWorld:
 	return _main.opening.dream_node as DreamWorld
 
 
-## Stands the player 1.8 m in front of the station (toward +Z), looks at it and presses interact.
-func _use(dream: DreamWorld, station: DreamStation) -> void:
+## Stands the player at the place's walkable spot, looks at it and presses interact.
+func _use(dream: DreamWorld, id: StringName) -> void:
+	await _look_at_place(dream, id)
+	_main.player.feed(PlayerCommand.make(Vector2.ZERO, [], [InputActions.INTERACT]))
+	await _frames(4)
+
+
+func _spec(id: StringName) -> DreamPlaces.Spec:
+	for spec: DreamPlaces.Spec in DreamPlaces.specs():
+		if spec.id == id:
+			return spec
+	return null
+
+
+func _look_at_place(dream: DreamWorld, id: StringName) -> void:
 	var p: Player = _main.player
-	var target: Vector3 = station.global_position
+	var target: Vector3 = dream.station(id).global_position
 	p.velocity = Vector3.ZERO
-	p.global_position = Vector3(target.x, dream.global_position.y + 0.1, target.z + 1.8)
-	p.rotation.y = 0.0
+	p.global_position = dream.global_position + _spec(id).stand + Vector3(0.0, 0.05, 0.0)
 	await _frames(3)
 	var d: Vector3 = target - p.camera.global_position
+	p.rotation.y = atan2(-d.x, -d.z)
 	p.head.rotation.x = atan2(d.y, Vector2(d.x, d.z).length())
-	p.feed(PlayerCommand.make(Vector2.ZERO, [], [InputActions.INTERACT]))
-	await _frames(4)
+	await _frames(3)
+
+
+## Every text key the Dream's places and voice use.
+func _all_keys() -> Array[StringName]:
+	var keys: Array[StringName] = [&"DREAM_WAKE", &"DREAM_ALL_HEARD", &"DREAM_IDLE", &"PROMPT_DREAM_WAKE"]
+	keys.append_array(DreamSpeech.line_keys(&"ARRIVAL", DreamWorld.ARRIVAL_LINES))
+	for spec: DreamPlaces.Spec in DreamPlaces.specs():
+		keys.append(spec.prompt)
+		keys.append_array(DreamSpeech.line_keys(spec.id, spec.lines))
+	return keys
 
 
 func test_sleeping_loads_the_real_dream_and_puts_the_player_in_it() -> void:
@@ -70,7 +92,7 @@ func test_sleeping_loads_the_real_dream_and_puts_the_player_in_it() -> void:
 	assert_true(dream.global_position.y < -250.0)
 	assert_false(_main.player.scripted, "the player has the controls")
 	assert_true(Clock.is_held(), "clock held")
-	assert_eq(dream.station_count(), 3)
+	assert_eq(dream.station_count(), 7)
 	assert_eq(_count_world_environments(_main), 1, "the Dream brings no WorldEnvironment")
 	# PM1-F5: the village is not drawn under the Dream, and the Dream itself is a handful of surfaces
 	assert_true(dream.world_hidden())
@@ -97,47 +119,169 @@ func test_the_player_stands_on_the_water() -> void:
 	assert_true(_main.player.global_position.z < z0 - 1.0, "walked %s m" % (z0 - _main.player.global_position.z))
 
 
-func test_three_stations_end_the_dream_and_the_opening_wakes_the_player() -> void:
+func test_the_altar_twice_wakes_the_player_at_the_inn() -> void:
 	var dream: DreamWorld = await _sleep()
 	dream.outro_delay_s = 0.1
 	var done: Array[bool] = [false]
 	dream.finished.connect(func() -> void: done[0] = true)
 	var seen: Array[int] = []
 	dream.station_used.connect(func(i: int) -> void: seen.append(i))
-	for i: int in range(dream.stations.size()):
-		assert_false(dream.is_finished, "not finished before station %d" % i)
-		await _use(dream, dream.stations[i])
-		assert_eq(dream.used, i + 1, "station %d spoke" % i)
-	assert_eq(seen.size(), 3)
-	assert_true(dream.subtitle.text.length() > 10, "a line is shown")
-	assert_false(dream.subtitle.text.begins_with("DREAM_"), "the key is translated: %s" % dream.subtitle.text)
+	await _use(dream, &"ALTAR")
+	var altar: DreamStation = dream.station(&"ALTAR")
+	assert_eq(altar.interactable.prompt_key, &"PROMPT_DREAM_WAKE", "the altar now offers to wake")
+	assert_eq(dream.speech.speaking_id(), &"ALTAR")
+	assert_eq(dream.subtitle.text, tr(&"DREAM_ALTAR_1"))
+	await _frames(60)
+	await _use(dream, &"ALTAR")
+	assert_true(dream.waking)
+	assert_eq(dream.subtitle.text, tr(&"DREAM_WAKE"))
+	assert_eq(dream.used, 1, "the altar counts once")
+	assert_eq(seen.size(), 1, "station_used only on the first use")
 	await _frames(20)
-	assert_true(done[0], "finished was emitted after the third station")
+	assert_true(done[0], "finished, with nothing else heard")
 	await _frames(40)
 	_assert_woke_at_the_inn(dream)
 
 
-func test_a_used_station_does_nothing_twice() -> void:
+func test_a_double_press_on_the_altar_does_not_wake() -> void:
 	var dream: DreamWorld = await _sleep()
-	await _use(dream, dream.stations[0])
+	await _use(dream, &"ALTAR")
+	_main.player.feed(PlayerCommand.make(Vector2.ZERO, [], [InputActions.INTERACT]))
+	await _frames(4)
+	assert_false(dream.waking, "a second press at once is ignored")
+	assert_eq(dream.subtitle.text, tr(&"DREAM_ALTAR_1"), "and it does not skip the line")
+	await _frames(60)
+	await _use(dream, &"ALTAR")
+	assert_true(dream.waking)
+
+
+func test_hearing_every_place_does_not_end_the_dream() -> void:
+	var dream: DreamWorld = await _sleep()
+	var ids: Array[StringName] = [&"PEW", &"BED", &"FONT", &"COFFIN", &"REGISTER", &"DOOR", &"ALTAR"]
+	for i: int in range(ids.size()):
+		await _use(dream, ids[i])
+		assert_eq(dream.used, i + 1, "%s spoke" % ids[i])
+		assert_eq(dream.speech.speaking_id(), ids[i])
+	# run the altar's speech out
+	for n: int in range(_spec(&"ALTAR").lines):
+		dream.speech.advance()
+	await _frames(60)
+	assert_false(dream.is_finished, "every place heard does not end it")
+	assert_eq(dream.speech.speaking_id(), &"ALL_HEARD")
+	assert_eq(dream.subtitle.text, tr(&"DREAM_ALL_HEARD"))
+	# only once
+	dream.speech.advance()
+	await _frames(60)
+	await _use(dream, &"PEW")
+	for n: int in range(_spec(&"PEW").lines):
+		dream.speech.advance()
+	await _frames(60)
+	assert_false(dream.speech.is_speaking(), "ALL_HEARD is not said twice")
+
+
+func test_a_place_advances_and_can_be_heard_again() -> void:
+	var dream: DreamWorld = await _sleep()
+	var seen: Array[int] = []
+	dream.station_used.connect(func(i: int) -> void: seen.append(i))
+	await _use(dream, &"BED")
+	assert_eq(dream.subtitle.text, tr(&"DREAM_BED_1"))
+	for n: int in [2, 3]:
+		await _use(dream, &"BED")
+		assert_eq(dream.subtitle.text, tr(StringName("DREAM_BED_%d" % n)))
+	await _use(dream, &"BED")
+	await _frames(60)
+	assert_false(dream.speech.is_speaking(), "over after the last line")
+	await _use(dream, &"BED")
+	assert_eq(dream.subtitle.text, tr(&"DREAM_BED_1"), "heard again from the start")
 	assert_eq(dream.used, 1)
-	await _use(dream, dream.stations[0])
-	assert_eq(dream.used, 1)
+	assert_eq(seen.size(), 1)
 	assert_false(dream.is_finished)
 
 
-func test_standing_idle_ends_the_dream() -> void:
+func test_the_arrival_speech_starts_by_itself() -> void:
+	var dream: DreamWorld = await _sleep()
+	assert_false(dream.speech.is_speaking(), "not at once")
+	await _frames(150)
+	assert_eq(dream.speech.speaking_id(), &"ARRIVAL")
+	assert_eq(dream.subtitle.text, tr(&"DREAM_ARRIVAL_1"))
+
+
+func test_every_line_is_translated_and_fits_three_rows() -> void:
+	var dream: DreamWorld = await _sleep()
+	var font: Font = dream.subtitle.get_theme_font(&"font")
+	# the label's width and height in the 1920x1080 reference the UI is laid out in
+	var width: float = 1920.0 + dream.subtitle.offset_right - dream.subtitle.offset_left
+	var height: float = dream.subtitle.offset_bottom - dream.subtitle.offset_top
+	for key: StringName in _all_keys():
+		assert_ne(tr(key), String(key), "no text for %s" % key)
+		if String(key).begins_with("DREAM_"):
+			var size: Vector2 = font.get_multiline_string_size(tr(key), HORIZONTAL_ALIGNMENT_CENTER, width, DreamWorld.SUBTITLE_SIZE)
+			var rows: int = roundi(size.y / font.get_height(DreamWorld.SUBTITLE_SIZE))
+			assert_true(rows <= 3 and size.y <= height, "%s takes %d rows, %s px of %s" % [key, rows, size.y, height])
+	assert_eq(DreamPlaces.specs().size(), 7)
+
+
+func test_every_place_is_focused_from_a_walkable_spot() -> void:
+	var dream: DreamWorld = await _sleep()
+	var interactor: PlayerInteractor = _main.player.find_children("*", "PlayerInteractor", true, false)[0] as PlayerInteractor
+	for spec: DreamPlaces.Spec in DreamPlaces.specs():
+		await _look_at_place(dream, spec.id)
+		await _frames(10)
+		var at: Vector3 = _main.player.global_position - dream.global_position
+		assert_true(Vector2(at.x - spec.stand.x, at.z - spec.stand.z).length() < 0.1, "%s: the spot is free, stood at %s" % [spec.id, at])
+		assert_true(_main.player.is_on_floor(), "%s: on the floor" % spec.id)
+		assert_true(interactor.focused() == dream.station(spec.id).interactable, "%s is in focus" % spec.id)
+
+
+func test_the_places_cannot_be_walked_through() -> void:
+	var dream: DreamWorld = await _sleep()
+	var centres: Dictionary[StringName, Vector3] = {&"BED": DreamPlaces.BED_AT, &"COFFIN": DreamPlaces.COFFIN_AT,
+			&"REGISTER": DreamPlaces.BOOK_AT, &"DOOR": DreamPlaces.DOOR_AT}
+	for id: StringName in centres:
+		await _look_at_place(dream, id)
+		var centre: Vector3 = dream.global_position + centres[id]
+		var nearest: float = INF
+		for i: int in range(150):
+			_main.player.feed(PlayerCommand.make(Vector2(0.0, 1.0)))
+			await _tree.physics_frame
+			var p: Vector3 = _main.player.global_position
+			nearest = minf(nearest, Vector2(p.x - centre.x, p.z - centre.z).length())
+		_main.player.feed(PlayerCommand.new())
+		assert_true(nearest > 0.45, "%s stops the player, got to %s m from its middle" % [id, nearest])
+
+
+func test_idle_gives_a_hint_then_ends_the_dream() -> void:
 	var dream: DreamWorld = await _sleep()
 	var done: Array[bool] = [false]
 	dream.finished.connect(func() -> void: done[0] = true)
 	dream.idle_s = 0.0
-	dream.idle_timeout_s = 0.5
+	dream.idle_hint_s = 0.2
+	dream.idle_timeout_s = 0.8
 	await _frames(20)
-	assert_false(done[0], "0.33 s is not 0.5 s")
+	assert_eq(dream.speech.speaking_id(), &"IDLE", "the hint")
+	assert_eq(dream.subtitle.text, tr(&"DREAM_IDLE"))
+	await _frames(20)
+	assert_false(done[0])
+	dream.speech.advance()
 	await _frames(40)
-	assert_true(done[0], "idle for 0.5 s ends it")
+	assert_false(dream.speech.is_speaking(), "the hint is said once")
+	await _frames(40)
+	assert_true(done[0], "idle long enough ends it")
 	await _frames(40)
 	_assert_woke_at_the_inn(dream)
+
+
+func test_idle_does_not_run_while_speaking() -> void:
+	var dream: DreamWorld = await _sleep()
+	await _use(dream, &"COFFIN")
+	dream.idle_timeout_s = 0.3
+	await _frames(120)
+	assert_false(dream.is_finished, "no idle end while it speaks")
+	assert_almost(dream.idle_s, 0.0, 0.02)
+	for n: int in range(_spec(&"COFFIN").lines):
+		dream.speech.advance()
+	await _frames(100)
+	assert_true(dream == null or not is_instance_valid(dream) or dream.is_finished, "then it does")
 
 
 func test_walking_resets_the_idle_clock() -> void:

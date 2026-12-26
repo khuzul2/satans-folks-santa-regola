@@ -1,0 +1,32 @@
+{
+ "like": "en_folk_maid",
+ "face_of": "en_folk_maid",
+ "targets": {
+  "head/head-oval": 0.0,
+  "head/head-round": 0.4,
+  "nose/nose-point-up": 0.0,
+  "nose/nose-scale-horiz-incr": 0.0,
+  "nose/nose-width1-decr": 0.4,
+  "nose/nose-hump-incr": 0.35,
+  "nose/nose-scale-vert-incr": 0.35,
+  "asym/asym-eye-4-l": 0.0,
+  "asym/asym-eye-2-r": 0.7,
+  "asym/asym-mouth-1-r": 0.0,
+  "asym/asym-mouth-2-l": 0.7,
+  "eyes/*-eye-trans-out": 0.0,
+  "eyes/*-eye-scale-incr": 0.0,
+  "eyes/*-eye-trans-in": 0.25,
+  "cheek/*-cheek-volume-decr": 0.0,
+  "cheek/*-cheek-volume-incr": 0.25,
+  "mouth/mouth-scale-horiz-decr": 0.3
+ },
+ "hair": {
+  "braid_side": 0.6
+ },
+ "brows": {
+  "amount": 220,
+  "thick": 1.0,
+  "lift": -0.001
+ },
+ "seed": 71
+}
