@@ -23,6 +23,9 @@ const PENDING_DAY_FLAG: StringName = &"pontirol_pending_day"
 const MIDDLE_M: float = 1.4             # over the foot: the middle of the ball that holds a stone
 const BALL_EXTRA_M: float = 0.6         # the ball's radius: the foot's reach plus this
 const MIN_BALL_M: float = 2.6
+const CLEARING_HALF_M: float = 1.2      # beyond a crown's own reach, to each side of a sight line
+const PINE_SIGHT_M: float = 2.2         # a spruce's low boughs hide this much round it, times its scale
+const BARE_SIGHT_M: float = 0.7         # a bare or a tall trunk, times its scale
 const STAND_IN_SIDES: int = 6
 const STAND_IN_FOOT_M: float = 1.5      # radius; the stand-in is about 3 m wide and high, its foot under the ground
 const STAND_IN_TOP_M: float = 0.8
@@ -59,6 +62,41 @@ static func load_data() -> Array:
 		return []
 	var root: Dictionary = parsed
 	return JsonUtil.get_array(root, "stones")
+
+
+## The sight lines kept open through the forest: one per place with "cleared_from" in the data, as (stone x, z, eye x, z).
+static func load_clearings() -> Array[Vector4]:
+	var out: Array[Vector4] = []
+	for entry: Variant in load_data():
+		var stone: Dictionary = entry
+		for p: Variant in JsonUtil.get_array(stone, "places"):
+			var place: Dictionary = p
+			var from: Array = JsonUtil.get_array(place, "cleared_from")
+			if from.size() == 2:
+				out.append(Vector4(JsonUtil.get_float(place, "x"), JsonUtil.get_float(place, "z"),
+						JsonUtil.to_float(from[0]), JsonUtil.to_float(from[1])))
+	return out
+
+
+## How far round it a tree or rock of this species hides what stands behind; 0 for what hides nothing.
+static func screen_m(species: String, kind: String, footprint: float, scale_value: float) -> float:
+	if kind == "rock":
+		return footprint * scale_value
+	if kind != "tree":
+		return 0.0
+	var full: bool = species.begins_with("pine-") and not species.begins_with("pine-tall")
+	return (PINE_SIGHT_M if full else BARE_SIGHT_M) * scale_value
+
+
+## True when a tree or rock at `at` that hides `reach` metres round it stands in one of the sight lines: the
+## vegetation leaves it out (VegetationField), so that the stone is seen along its way.
+static func cleared(clearings: Array[Vector4], at: Vector2, reach: float) -> bool:
+	for line: Vector4 in clearings:
+		var stone: Vector2 = Vector2(line.x, line.y)
+		var eye: Vector2 = Vector2(line.z, line.w)
+		if at.distance_to(Geometry2D.get_closest_point_to_segment(at, stone, eye)) < reach + CLEARING_HALF_M:
+			return true
+	return false
 
 
 func _ready() -> void:

@@ -92,6 +92,15 @@ func test_the_stones_by_the_ways_are_seen() -> void:
 		assert_true(_rules().open_from_way(way, at), "%s: the way to it is not open" % at)
 
 
+func test_sight_lines_are_short_and_few() -> void:
+	var lines: Array[Vector4] = NamedStones.load_clearings()
+	assert_true(lines.size() <= 2, "the forest is opened only where nothing else would do")
+	for line: Vector4 in lines:
+		assert_true(Vector2(line.x, line.y).distance_to(Vector2(line.z, line.w)) <= SEEN_TO_M)
+	assert_true(NamedStones.cleared(lines, Vector2(lines[0].x, lines[0].y).lerp(Vector2(lines[0].z, lines[0].w), 0.5), 1.0))
+	assert_false(NamedStones.cleared(lines, Vector2(0.0, 0.0), 1.0), "the village keeps its trees")
+
+
 func test_the_stones_are_spread() -> void:
 	var zampa: Vector2 = _at(_places_of("stone_zampa_da_gal")[0])
 	var manarot: Vector2 = _at(_places_of("stone_manarot")[0])

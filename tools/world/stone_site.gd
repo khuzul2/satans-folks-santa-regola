@@ -20,17 +20,18 @@ const SLOPE_MAX_DEG: float = 20.0
 const EDGE_M: float = 6.0                # inside the walkable slice
 const EYE_M: float = 1.65
 const TOP_M: float = 1.6                 # the upper part of the stone, which a walker has to see
-const TRUNK_SIGHT_M: float = 0.7         # a trunk and its low boughs, times the tree's scale
+const SIDE_M: float = 1.0                # the stone is wanted whole: its middle and this far to each side
 const OPEN_WAY_M: float = 1.2            # from the way to the stone nothing stands this near the straight line
 
 var field: HeightField
+var clearings: Array[Vector4] = NamedStones.load_clearings()
 var scatter: VegetationScatter
 var _routes: Dictionary[Vector2i, PackedVector2Array] = {}   # cell -> ends of the route segments near it, in pairs
 var _places: Array[Vector2] = []
 var _fields: Array[Vector2] = []
 var _doors: Array[Vector2] = []
 var _built: Array[Dictionary] = []       # {c: Vector2, x: Vector2 (the local frame's x on the ground), z, lo, hi}
-var _trunks: Dictionary[Vector2i, PackedVector3Array] = {}    # cell -> x, z, scale
+var _screens: Dictionary[Vector2i, PackedVector3Array] = {}   # cell -> x, z, reach of what hides: crowns, trunks, rocks
 var _solids: Dictionary[Vector2i, PackedVector3Array] = {}    # cell -> x, z, reach: trunks, rocks and dressing
 const CELL: float = 16.0
 
@@ -102,8 +103,8 @@ func _read_plants() -> void:
 			var x: float = JsonUtil.to_float(d[i + 1])
 			var z: float = JsonUtil.to_float(d[i + 3])
 			_add(_solids, Vector3(x, z, JsonUtil.get_float(info, "footprint", 0.8) * scale))
-			if kind == "tree":
-				_add(_trunks, Vector3(x, z, scale))
+			var hides: float = NamedStones.screen_m(name, kind, JsonUtil.get_float(info, "footprint", 0.8), scale)
+			_add(_screens, Vector3(x, z, hides))
 
 
 func _read_dressing() -> void:
@@ -177,19 +178,31 @@ func steepest_deg(p: Vector2) -> float:
 	return worst
 
 
-## True when an eye at `from` (ground x, z) sees the upper part of a stone at `p`: no hill, house or trunk between.
+## True when an eye at `from` (ground x, z) sees the upper part of a stone at `p`: no hill, house, crown or rock between.
 func sees(from: Vector2, p: Vector2) -> bool:
-	var eye: Vector3 = Vector3(from.x, field.height_at(from.x, from.y) + EYE_M, from.y)
-	var top: Vector3 = Vector3(p.x, field.height_at(p.x, p.y) + TOP_M, p.y)
-	var steps: int = ceili(from.distance_to(p))
-	for i: int in range(1, steps):
-		var q: Vector3 = eye.lerp(top, float(i) / float(steps))
-		if field.height_at(q.x, q.z) > q.y or not scatter.footprint_clear(q.x, q.z, 0.0):
-			return false
-	for t: Vector3 in _near(_trunks, from, p):
-		if _to_segment(Vector2(t.x, t.y), from, p) < TRUNK_SIGHT_M * t.z and Vector2(t.x, t.y).distance_to(p) > RADIUS_M:
-			return false
-	return true
+	return blockers(from, p) == 0
+
+
+## How many crowns, trunks and rocks stand between an eye at `from` and the stone at `p` (the ones a clearing of
+## NamedStones takes away do not count); -1 when a hill or a house hides it.
+func blockers(from: Vector2, p: Vector2) -> int:
+	var side: Vector2 = (p - from).orthogonal().normalized() * SIDE_M
+	var near: PackedVector3Array = _near(_screens, from, p)
+	var found: Dictionary[Vector3, bool] = {}
+	for aim: Vector2 in [p, p + side, p - side]:
+		var eye: Vector3 = Vector3(from.x, field.height_at(from.x, from.y) + EYE_M, from.y)
+		var top: Vector3 = Vector3(aim.x, field.height_at(p.x, p.y) + TOP_M, aim.y)
+		var steps: int = ceili(from.distance_to(aim))
+		for i: int in range(1, steps):
+			var q: Vector3 = eye.lerp(top, float(i) / float(steps))
+			if field.height_at(q.x, q.z) > q.y or not scatter.footprint_clear(q.x, q.z, 0.0):
+				return -1
+		for t: Vector3 in near:
+			var at: Vector2 = Vector2(t.x, t.y)
+			if at.distance_to(p) > RADIUS_M and at.distance_to(from) > 1.0 and _to_segment(at, from, aim) < t.z \
+					and not NamedStones.cleared(clearings, at, t.z):
+				found[t] = true
+	return found.size()
 
 
 ## Points of the road `id` between `near` and `far` metres from `p` from which the stone is seen.
@@ -219,7 +232,7 @@ func open_from_way(id: String, p: Vector2) -> bool:
 					best = q
 	for s: Vector3 in _near(_solids, best, p):
 		var at: Vector2 = Vector2(s.x, s.y)
-		if _to_segment(at, best, p) < OPEN_WAY_M and at.distance_to(p) > RADIUS_M:
+		if _to_segment(at, best, p) < OPEN_WAY_M and at.distance_to(p) > RADIUS_M and not NamedStones.cleared(clearings, at, s.z):
 			return false
 	return true
 
