@@ -6,3 +6,4 @@ PROMPT_PICK,Pick the lock (hold)
 PROMPT_TAKE,Take
 PROMPT_WASH,Wash off the blood (hold)
 RING_WASHING,Washing
+SUB_SKY_HUNT,"[hounds, high overhead]"

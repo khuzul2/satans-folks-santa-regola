@@ -312,6 +312,7 @@ func _build_player(back: bool = false) -> void:
 	NamedStones.watch(player)                             # LORE-1: Pontirol may move and is remembered where seen
 	VillageWatch.make(world)                              # M3-05: who sees, what follows, the bodies nobody has found yet
 	AllSoulsCandles.make(world)                           # LORE-5: the candles for the dead on the graves
+	SkyHunt.make(world, player, opening)                 # the hunt in the sky (game-design.md 8.7)
 
 
 ## The bed of the inn (poi_inn, M1-09) is the opening bed; the temporary spot near the inn is the
