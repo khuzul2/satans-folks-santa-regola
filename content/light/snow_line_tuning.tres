@@ -4,3 +4,5 @@
 
 [resource]
 script = ExtResource("1")
+heights = PackedFloat32Array(440, 175, 92, 76, 62, 48)
+fade_m = 30.0

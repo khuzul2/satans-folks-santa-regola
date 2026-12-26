@@ -77,14 +77,14 @@ void fragment() {
 	// Snow settles on the gentle ground above the rock line and clings in streaks to steeper rock.
 	float snow = smoothstep(0.42, 0.56, vmask.g + (n_mid - 0.5) * 0.45 + (n_fine - 0.5) * 0.15 + (wn.y - 0.6) * 0.25);
 	col = mix(col, snow_col * (0.85 + 0.3 * n_fine), snow * (1.0 - forest));
-	// The snow line of the Shadow (LORE-4): all of it on open ground, on steep rock mostly the ledges, and on the
-	// forest a dusting of the crowns that leaves the dark between them.
+	// The snow line of the Shadow (LORE-4): all of it on open ground, on steep rock mostly the ledges, and in the
+	// forest white ground between the crowns, which stay mostly dark (the ridge trees stand against it).
 	float fallen = snow_cover(wpos, wn);
 	if (fallen > 0.0) {
 		float ledge = smoothstep(0.35, 0.85, sin(wpos.y * 0.33 + n_mid * 11.0 + n_big * 7.0) * 0.5 + 0.5 + (n_fine - 0.5) * 0.7);
 		float rocky = smoothstep(0.25, 0.75, steep);
 		float open_snow = fallen * mix(1.0, max(ledge, snow_limits.z * n_fine), rocky);
-		float dust = fallen * snow_limits.w * (0.3 + smoothstep(0.3, 0.8, crowns));
+		float dust = fallen * mix(1.0, 1.0 - snow_limits.w * 0.8, smoothstep(0.35, 0.75, crowns));
 		// By day the haze takes most of a far ridge: its snow is a little brighter there, so that it still reads.
 		float carry = 1.0 + far_day * 1.4 * smoothstep(400.0, 1400.0, length(VERTEX));
 		col = mix(col, snow_colour * carry * (0.88 + 0.22 * n_fine), mix(open_snow, dust, forest));

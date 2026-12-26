@@ -50,8 +50,8 @@ func test_six_heights_each_lower_and_the_last_above_the_treetops() -> void:
 	var t: SnowLineTuning = load(SnowLine.TUNING_PATH) as SnowLineTuning
 	assert_eq(t.heights.size(), 6)
 	for i: int in range(1, 6):
-		assert_true(t.heights[i] <= t.heights[i - 1] - 60.0, "level %d plainly lower" % (i + 1))
-	assert_true(t.heights[5] >= 60.0 and t.heights[5] <= 80.0, "just above the trees of the floor")
+		assert_true(t.heights[i] <= t.heights[i - 1] - 14.0, "level %d lower" % (i + 1))
+	assert_true(t.heights[5] >= 45.0 and t.heights[5] <= 60.0, "just above the roofs and the trees of the floor")
 	assert_true(t.lowest_m >= 40.0, "the ragged edge stays up")
 
 
@@ -147,7 +147,7 @@ func test_a_new_run_starts_at_its_own_level() -> void:
 	line.snap()
 	for y: float in SnowLine.shown():
 		assert_almost(y, _height(Soul.shadow()), 0.01)
-	assert_true(SnowLine.shown()[0] > _height(6) + 100.0, "back up in the new run")
+	assert_true(SnowLine.shown()[0] > _height(6) + 35.0, "back up in the new run")
 
 
 func test_no_wedge_changes_in_view() -> void:

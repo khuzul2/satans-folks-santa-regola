@@ -1,11 +1,12 @@
 // The snow line of the valley walls (game-design.md 3; src/world/snow_line.gd feeds it). The line is a world height
 // for each of 16 wedges round the valley, blended between neighbours. It wanders with noise, lies lower on north
-// faces and in gullies, breaks into patches at its edge and fades out toward the slice, which takes no snow.
+// faces and in gullies, breaks into patches at its edge and toward the slice, which takes no snow. A low line wanders
+// and feathers less than a high one (down to half), so that its levels stay apart on the low slopes the village sees.
 
 uniform float snow_on = 0.0;
 uniform float snow_sector[16];
 uniform vec4 snow_edge = vec4(30.0, 45.0, 18.0, 45.0);     // wander, gully depth, aspect, feather (metres)
-uniform vec4 snow_limits = vec4(40.0, 90.0, 0.45, 0.8);   // lowest y, fade toward the slice (m), rock share, tree dust
+uniform vec4 snow_limits = vec4(40.0, 30.0, 0.45, 0.8);   // lowest y, patches toward the slice (m), rock share, tree dust
 uniform vec3 snow_colour : source_color = vec3(0.585, 0.615, 0.66);
 
 float snow_hash(vec2 p) {
@@ -38,16 +39,20 @@ float snow_cover(vec3 wpos, vec3 n) {
 	float a = fract(atan(p.x, -p.y) / TAU) * 16.0;
 	int i = int(a) % 16;
 	float line = mix(snow_sector[i], snow_sector[(i + 1) % 16], fract(a));
-	line += (snow_noise(p * 0.0042) - 0.5) * 2.0 * snow_edge.x + (snow_noise(p * 0.017 + 9.0) - 0.5) * snow_edge.x * 0.7;
+	float span = clamp((line - 20.0) * 0.005, 0.5, 1.0);
 	// North faces (normal towards -z) hold it lower.
-	line += n.z * snow_edge.z;
+	line += ((snow_noise(p * 0.0042) - 0.5) * 2.0 * snow_edge.x + (snow_noise(p * 0.017 + 9.0) - 0.5) * snow_edge.x * 0.7
+			+ n.z * snow_edge.z) * span;
 	// Runnels down the fall of the slope: streaks that are narrow across and long in height.
 	float across = abs(n.x) > abs(n.z) ? p.y : p.x;
 	float gully = smoothstep(0.52, 0.8, snow_noise(vec2(across * 0.028 + snow_noise(vec2(wpos.y * 0.012, across * 0.008)) * 1.6, wpos.y * 0.0045)));
-	line -= gully * snow_edge.y;
-	line = max(line, snow_limits.x + (snow_noise(p * 0.02) - 0.5) * 14.0);
+	line -= gully * snow_edge.y * span;
+	float rag = snow_noise(p * 0.02) - 0.5;
+	line = max(line, snow_limits.x + rag * 24.0);
 	// Thin patches begin a little under the line; it is closed some way above.
-	float depth = clamp((wpos.y - line) / snow_edge.w * 0.75 + 0.25, 0.0, 1.0);
+	float depth = clamp((wpos.y - line) / (snow_edge.w * span) * 0.75 + 0.25, 0.0, 1.0);
+	// Toward the slice it thins into patches the same way.
+	depth = min(depth, snow_off_slice(p) * (1.0 + rag * 1.4) / snow_limits.y);
 	if (depth <= 0.0) {
 		return 0.0;
 	}
@@ -55,5 +60,5 @@ float snow_cover(vec3 wpos, vec3 n) {
 			+ snow_noise(p * 0.23 + wpos.y * 0.11) * 0.15;
 	float lies = smoothstep(-0.07, 0.07, depth * 1.3 - 0.1 - patchy);
 	// Thin where it has only just come.
-	return lies * mix(0.7, 1.0, smoothstep(0.2, 0.7, depth)) * smoothstep(0.0, snow_limits.y, snow_off_slice(p));
+	return lies * mix(0.7, 1.0, smoothstep(0.2, 0.7, depth));
 }
