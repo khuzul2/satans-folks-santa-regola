@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="FightMotionTuning" format=3]
+
+[ext_resource type="Script" path="res://src/ai/fight_motion_tuning.gd" id="1_fmot"]
+
+[resource]
+script = ExtResource("1_fmot")

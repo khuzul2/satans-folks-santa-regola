@@ -21,10 +21,12 @@ const BACKDROP_MESHES: Array[String] = [
 ]
 
 static var _trees: Dictionary = {}       # grows: bool -> ShaderMaterial
+static var _south: ShaderMaterial
 static var _stand_in: ShaderMaterial
 static var _billboards: Dictionary = {}  # the plain material's path -> ShaderMaterial
 static var _trunks: Dictionary = {}      # a master_world material -> its copy that takes the foot mist
 static var _meshes: Dictionary = {}      # a mesh -> its copy whose surfaces take the foot mist
+static var _followers: Array[ShaderMaterial] = []    # other far materials (the Nardis fall), fed like the rest
 
 var controller: WorldEnvironmentController
 var _tuning: FarLandTuning
@@ -46,6 +48,16 @@ static func tree_material(grows: bool) -> ShaderMaterial:
 	return found
 
 
+## The material of the trees behind the arrival (FarForest.south_cells): the far trees', full size but from very near.
+static func south_tree_material() -> ShaderMaterial:
+	if _south == null:
+		var t: FarLandTuning = load(TUNING_PATH) as FarLandTuning
+		_south = tree_material(false).duplicate() as ShaderMaterial
+		_south.set_shader_parameter(&"grow_from", t.south_grow_begin)
+		_south.set_shader_parameter(&"grow_to", t.south_grow_end)
+	return _south
+
+
 ## What the slice's own trees wear as billboards (VegetationField): the plain billboard material's picture with the foot
 ## mist. `path` is mat_billboard_tree, mat_billboard_tall or mat_billboard_dead.
 static func billboard_material(path: String = BILLBOARD_MATERIAL) -> ShaderMaterial:
@@ -61,6 +73,12 @@ static func billboard_material(path: String = BILLBOARD_MATERIAL) -> ShaderMater
 		_copy_billboard_colour(path)
 	var found: ShaderMaterial = _billboards[path]
 	return found
+
+
+## A far material that is made elsewhere takes the same fog and mist.
+static func follow(material: ShaderMaterial) -> void:
+	if not _followers.has(material):
+		_followers.append(material)
 
 
 ## `mesh` as it is drawn far off (VegetationField, the trees of one level): the same, with the foot mist on its bark and
@@ -135,6 +153,7 @@ func _ready() -> void:
 	_materials.append_array(GroundMaterials.all())
 	_materials.append(tree_material(true))
 	_materials.append(tree_material(false))
+	_materials.append(south_tree_material())
 	_materials.append(stand_in_material())
 	billboard_material()
 	billboard_material(BILLBOARD_TALL_MATERIAL)
@@ -175,6 +194,7 @@ func sync() -> void:
 		mist = mist + moon
 	var drift: float = sin(hour / 24.0 * TAU) * _tuning.mist_drift_m
 	var fed: Array[ShaderMaterial] = _materials.duplicate()
+	fed.append_array(_followers)
 	for copies: Dictionary in [_billboards, _trunks]:
 		for copy: ShaderMaterial in copies.values():
 			fed.append(copy)

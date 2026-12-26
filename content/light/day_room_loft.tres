@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="DayWindowRoom" format=3]
+
+[ext_resource type="Script" path="res://src/render/day_window_room.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+node_name = &"DayWindowLoft"
+part = &"LoftRoom"
+layer = 8192
+box = AABB(-5.95, 2.9, -5.95, 5.9, 3.2, 5.9)
+holes = Array[AABB]([AABB(-6.4, 2.0, -6.4, 2.4, 4.6, 2.4)])
+zones = Array[AABB]([AABB(-6, 2, -8, 10, 4.1, 8), AABB(-6, 0, -8, 3.5, 2, 7)])
+light_from = Vector3(-6.7, 5.1, -3)
+light_to = Vector3(-2, 3.2, -2.4)
+light_angle_deg = 46.0
+dim = 0.7
+shaft_from = Vector3(-5.75, 4.78, -3)
+shaft_to = Vector3(-3.4, 3.5, -2.85)
+dust_at = Vector3(-4.6, 4.15, -2.95)
+boards = PackedVector4Array(-5, 4.72, -0.24, 180, -1, 4.72, -0.24, 180)
+other_lamps = PackedStringArray("RoomBed", "RoomBench", "StairTop", "StairFoot", "TableA", "TableB", "Hearth")
+doorway = Vector3(-1, 3, -6)
+doorway_reach_m = 1.8
+doorway_dim = 0.5

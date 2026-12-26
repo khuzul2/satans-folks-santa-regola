@@ -14,6 +14,7 @@ extends AnimatableBody3D
 @export var tuning: InteractTuning
 @export var interactable: Interactable
 
+var open_deg: float = 0.0          # 0: the tuning's angle. Set wider where a leaf at right angles would stand across a way (M3-09)
 var _angle: float = 0.0
 var _target: float = 0.0
 var _base_yaw: float = 0.0
@@ -80,7 +81,7 @@ func set_state(s: Enums.DoorState) -> void:
 
 
 func _open_sign_angle() -> float:
-	return deg_to_rad(tuning.door_open_angle_deg)
+	return deg_to_rad(open_deg if open_deg > 0.0 else tuning.door_open_angle_deg)
 
 
 func _physics_process(delta: float) -> void:
@@ -120,6 +121,12 @@ func _swing_blocked(d_angle: float) -> bool:
 	return false
 
 
+## Level direction from the hinge along the leaf, now or (`at_target`) where it is swinging to (M3-09: people keep out of its way).
+func leaf_dir(at_target: bool = false) -> Vector3:
+	var x: Vector3 = global_transform.basis.x.rotated(Vector3.UP, (_target - _angle) if at_target else 0.0)
+	return Vector3(x.x, 0.0, x.z).normalized()
+
+
 ## True while the leaf is held by a body in its swing.
 func is_blocked() -> bool:
 	return _blocked
@@ -141,7 +148,7 @@ func _open_away_from(actor: Node) -> void:
 	var side: float = 1.0
 	if a != null and to_local(a.global_position).z < 0.0:
 		side = -1.0   # the actor is on the -Z side, so the panel swings toward +Z
-	_target = side * deg_to_rad(tuning.door_open_angle_deg)
+	_target = side * _open_sign_angle()
 	Game.state.world.doors[door_id] = Enums.DoorState.OPEN
 	_refresh()
 

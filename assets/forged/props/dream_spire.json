@@ -1,0 +1,42 @@
+{
+  "ad_row": "AD 7: the Dream",
+  "bounds": {
+    "max": [
+      2.4051,
+      17.0019,
+      2.406
+    ],
+    "min": [
+      -2.4039,
+      4.0195,
+      -2.3998
+    ],
+    "size": [
+      4.809,
+      12.9824,
+      4.8058
+    ]
+  },
+  "budget_triangles": 18800,
+  "builder": "spire",
+  "bytes": 587372,
+  "file": "assets/forged/props/dream_spire.glb",
+  "id": "dream_spire",
+  "kind": "made",
+  "length_m": 12.9824,
+  "markers": {},
+  "materials": [
+    "dream_stone"
+  ],
+  "origin": "the water under the piece's axis: heights are those it hangs at",
+  "params": {
+    "crocket_triangles": 54,
+    "finial_triangles": 2200,
+    "lost": 0.07,
+    "seed": 53,
+    "triangles": 8500
+  },
+  "surface_against_normals": 0.0,
+  "triangles": 15831,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

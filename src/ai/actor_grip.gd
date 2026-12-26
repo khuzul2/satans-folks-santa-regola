@@ -25,6 +25,7 @@ var _below: Dictionary[int, bool] = {}      # the forearm and every bone after i
 var _side: float = 1.0                      # 1 a left hand, -1 a right one
 var _bend: float = 0.0                      # radians the elbow is turned by now
 var _open: float = 0.0                      # ...and swung out, away from the face
+var _open_v: float = 0.0                    # ...radians per second
 var _twist: float = 0.0                     # ...and the palm turned
 var _wrist: Quaternion = Quaternion.IDENTITY
 var _hold: float = 1.0
@@ -38,6 +39,8 @@ var _fresh: bool = true
 const HOLD_FADE_S: float = 0.25
 const TWIST_FORE: float = 0.5
 const OPEN_STEPS: int = 8
+const OPEN_OMEGA: float = 30.0              # rad/s of the critically damped spring the swing out follows
+const OPEN_SIDE_KEEP: float = 0.15          # share of the forearm's length: nearer the turning point, the swing keeps its side
 const MIN_FLAT: float = 0.1                 # below this the shaft lies along the elbow's own axis and bending does nothing
 
 
@@ -234,7 +237,7 @@ func _raise(sk: Skeleton3D, delta: float) -> void:
 	_bend = bend if _fresh else move_toward(_bend, bend, step)
 	var turn: Quaternion = Quaternion(hinge, _bend * _hold)
 	var opened: float = _open_for(sk, fore.origin, fore.origin + turn * (hand_xf.origin - fore.origin), want, upper.y, to_skel * -stand.x * _side)
-	_open = opened if _fresh else move_toward(_open, opened, step)
+	_swing_open(opened, delta)
 	turn = Quaternion(upper.y, _open * _hold) * turn
 	var fore_now: Basis = Basis(turn) * fore_b
 	moved = Transform3D(Basis(turn), fore.origin - turn * fore.origin)
@@ -263,6 +266,21 @@ func _raise(sk: Skeleton3D, delta: float) -> void:
 	sk.set_bone_pose_rotation(_hand, (fore_now.inverse() * hand_now).get_rotation_quaternion())
 
 
+## The swing out follows `to` with a speed that has no step, and no faster than the arm turns.
+func _swing_open(to: float, delta: float) -> void:
+	if _fresh:
+		_open = to
+		_open_v = 0.0
+		return
+	var x: float = _open - to
+	var j: float = _open_v + x * OPEN_OMEGA
+	var decay: float = exp(-OPEN_OMEGA * delta)
+	var most: float = deg_to_rad(def.turn_rate_deg)
+	var next: float = to + (x + j * delta) * decay
+	_open_v = clampf((_open_v - j * OPEN_OMEGA * delta) * decay, -most, most)
+	_open = move_toward(_open, next, most * delta)
+
+
 ## `want` for a hand at `at`, turned away from the head where the flame would come nearer to it than face_clear_m.
 func _off_the_face(sk: Skeleton3D, at: Vector3, want: Vector3) -> Vector3:
 	if _head < 0:
@@ -281,7 +299,10 @@ func _open_for(sk: Skeleton3D, elbow: Vector3, at: Vector3, want: Vector3, along
 		return 0.0
 	var head: Vector3 = sk.get_bone_global_pose(_head).origin
 	var arm: Vector3 = at - elbow
-	var limit: float = deg_to_rad(def.open_max_deg) * (1.0 if along.cross(arm).dot(outward) > 0.0 else -1.0)
+	var side: float = along.cross(arm).dot(outward)
+	if absf(side) < OPEN_SIDE_KEEP * arm.length() and absf(_open) > 0.02:
+		side = _open                               # or the target would jump from one side to the other as the arm passes
+	var limit: float = deg_to_rad(def.open_max_deg) * (1.0 if side > 0.0 else -1.0)
 	var before: float = (at + want * def.flame_m).distance_to(head)
 	if before >= def.face_clear_m:
 		return 0.0

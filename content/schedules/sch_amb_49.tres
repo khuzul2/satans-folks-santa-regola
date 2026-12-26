@@ -1,0 +1,70 @@
+[gd_resource type="Resource" script_class="ScheduleDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/schedule_def.gd" id="1"]
+[ext_resource type="Script" path="res://src/ai/village/village_entry.gd" id="2"]
+[ext_resource type="Script" path="res://src/contracts/schedule_entry.gd" id="3"]
+
+[sub_resource type="Resource" id="e1"]
+script = ExtResource("2")
+from_hour = 5.68
+activity = &"garden"
+place_id = &"plc_hens_housekeeper"
+leaves = true
+
+[sub_resource type="Resource" id="e2"]
+script = ExtResource("2")
+from_hour = 7.81
+activity = &"pray"
+place_id = &"plc_mass_08"
+
+[sub_resource type="Resource" id="e3"]
+script = ExtResource("2")
+from_hour = 9.34
+activity = &"market"
+place_id = &"plc_buy_4"
+leaves = true
+
+[sub_resource type="Resource" id="e4"]
+script = ExtResource("2")
+from_hour = 10.74
+activity = &"garden"
+place_id = &"plc_hens_housekeeper"
+leaves = true
+
+[sub_resource type="Resource" id="e5"]
+script = ExtResource("2")
+from_hour = 12.55
+activity = &"eat"
+place_id = &"plc_home_housekeeper"
+
+[sub_resource type="Resource" id="e6"]
+script = ExtResource("2")
+from_hour = 13.51
+activity = &"garden"
+place_id = &"plc_hens_housekeeper"
+leaves = true
+
+[sub_resource type="Resource" id="e7"]
+script = ExtResource("2")
+from_hour = 15.9
+activity = &"work"
+place_id = &"plc_line_housekeeper"
+leaves = true
+
+[sub_resource type="Resource" id="e8"]
+script = ExtResource("2")
+from_hour = 17.93
+activity = &"rest"
+place_id = &"plc_home_housekeeper"
+leaves = true
+
+[sub_resource type="Resource" id="e9"]
+script = ExtResource("2")
+from_hour = 22.1
+activity = &"sleep"
+place_id = &"plc_home_housekeeper"
+
+[resource]
+script = ExtResource("1")
+id = &"sch_amb_49"
+entries = Array[ExtResource("3")]([SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9")])

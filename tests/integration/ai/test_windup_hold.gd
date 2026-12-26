@@ -8,6 +8,7 @@ func _windup_of(id: StringName, seed_value: int) -> void:
 	await make_world(seed_value)
 	var rules: MotionRules = load("res://content/moves/motion_rules.tres") as MotionRules
 	var a: CombatActor = spawn(id, Vector3(0.0, 0.05, -4.0), true)
+	a.brain.manner = null               # one plain windup: a manner may feint it away or hold its top longer (test_fight_manners)
 	var t_wind: int = await wait_for(func() -> bool: return a.brain.state == Brain.S.WINDUP, 60 * 10)
 	assert_true(t_wind >= 0, "%s winds up" % id)
 	var speeds: Array[float] = []

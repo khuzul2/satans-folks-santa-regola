@@ -6,11 +6,12 @@ Reads content_src/materials/skin_materials.json and the creature recipes in cont
   assets/forged/materials/characters/mat_<id>_skin.tres     (albedo_tex + roughness_tex baked by tools/forge/bake_body_albedo.py)
   assets/forged/materials/creatures/<cr_name>.tres          (tint = the recipe colour, fur / feather / horn / eye parameters)
 and sets _subresources in assets/forged/{characters/<id>/<id>,creatures/<id>}.glb.import so the .glb keeps its slot name
-(mat_<id>_plain, cr_*) and Godot swaps in the external material. Idempotent and deterministic; --check exits 1 when a file would change.
+(mat_<id>_plain, cr_*) and Godot swaps in the external material; the baked maps beside a body get mipmaps and BC7. Idempotent and deterministic; --check exits 1 when a file would change.
 """
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -77,6 +78,16 @@ def remap_text(old: str, mapping: dict[str, str]) -> str:
     return old.replace("_subresources={\n", "_subresources={\n%s,\n" % block, 1)
 
 
+def texture_text(old: str, kind: str) -> str:
+    """The import settings of a baked body map: mipmaps (the shader asks for them; without, cloth and mail shimmer from 5 m on) and BC7, as the
+    class mask has had, so painted faces stay free of blocks."""
+    for key, value in {"compress/mode": "2", "compress/high_quality": "true", "mipmaps/generate": "true", "detect_3d/compress_to": "0"}.items():
+        old, n = re.subn(r"^%s=.*$" % re.escape(key), "%s=%s" % (key, value), old, flags=re.M)
+        if n != 1:
+            raise RuntimeError("no %s in the import file of a %s map" % (key, kind))
+    return old
+
+
 def main() -> int:
     check = "--check" in sys.argv
     cfg = json.loads(SRC.read_text(encoding="utf-8"))
@@ -96,6 +107,9 @@ def main() -> int:
                "normal_tex": "res://assets/forged/characters/%s/%s_normal.png" % (cid, cid),
                "mask_tex": "res://assets/forged/characters/%s/%s_mask.png" % (cid, cid)}
         out[MAT_DIR / "characters" / ("mat_%s_skin.tres" % cid)] = tres("mat_%s_skin" % cid, shader, hatch, tex, params, None)
+        for kind in ("albedo", "rough", "normal"):
+            timp = CHARS / cid / ("%s_%s.png.import" % (cid, kind))
+            out[timp] = texture_text(timp.read_text(encoding="utf-8"), kind)
         imp = CHARS / cid / (cid + ".glb.import")
         mapping = {b["glb_material_template"].format(id=cid): rel}
         eye = b.get("eyes", {}).get(cid)

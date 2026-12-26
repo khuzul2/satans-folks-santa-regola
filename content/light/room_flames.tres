@@ -27,5 +27,8 @@ day = Dictionary[String, float]({
 "poi_inn/RoomBench": 0.07
 })
 flame_cards = Dictionary[String, Vector3]({
-"poi_inn/RoomBed": Vector3(0.42, 3.93, -5.4)
+"poi_inn/RoomBed": Vector3(0.419, 3.863, -5.4)
+})
+stubs = Dictionary[String, Vector3]({
+"poi_inn/RoomBed": Vector3(0.42, 3.711, -5.4)
 })

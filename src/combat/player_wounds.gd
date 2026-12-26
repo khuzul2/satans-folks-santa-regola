@@ -81,8 +81,8 @@ func in_combat() -> bool:
 # --- taking wounds ---------------------------------------------------------------------------------------------
 
 ## A blow of `severity` lands (after blocking). With `damage` >= 0 the blood bars decide how many points it is worth (WoundBlood);
-## without it the blow is worth `severity` whole points. Returns the new wound points.
-func hurt(severity: int, damage: float = -1.0) -> int:
+## without it the blow is worth `severity` whole points. `points_max` >= 0: it takes nobody past that many. Returns the new wound points.
+func hurt(severity: int, damage: float = -1.0, points_max: int = -1) -> int:
 	if dead:
 		return points()
 	note_combat()
@@ -92,9 +92,15 @@ func hurt(severity: int, damage: float = -1.0) -> int:
 		_end_bandage(false)
 	if damage < 0.0:
 		var after: int = WoundTrack.add_hit(points(), severity, rules)
+		if points_max >= 0:
+			after = mini(after, maxi(points_max, points()))
 		_set_points(after)
 		return after
 	var step: WoundBlood.Step = WoundBlood.drain(points(), blood, damage, tuning.blood_per_point, rules)
+	if points_max >= 0 and step.points > maxi(points_max, points()):
+		_set_points(maxi(points_max, points()))
+		blood = 1.0
+		return points()
 	_set_points(step.points)
 	blood = step.blood
 	return step.points
@@ -103,7 +109,7 @@ func hurt(severity: int, damage: float = -1.0) -> int:
 ## A blow of the world as the receiver gets it: `info.damage` scaled by what the block took away from `severity`.
 func hurt_by(info: HitInfo, result: HitResult) -> int:
 	var d: float = WoundBlood.blow_damage(info.damage, result.severity, clampi(info.severity, 1, 3), tuning.blood_per_point)
-	return hurt(result.severity, d)
+	return hurt(result.severity, d, result.points_max)
 
 
 ## Sets the points (clamped), emits Bus.player_wounded, starts or stops the bleed-out clock, and kills at the maximum.

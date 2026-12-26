@@ -5,6 +5,8 @@ extends Resource
 @export var id: StringName
 @export var name_key: StringName
 @export var age_group: Enums.AgeGroup = Enums.AgeGroup.ADULT
+@export var age_years: int = 0                       # 0 = unknown; when set, under 17 <=> age_group CHILD (ChildRules)
+@export var infant: bool = false                     # a CHILD in arms or a cradle: never harmed, whatever the setting
 @export var can_lust: bool = false
 @export var faction: Enums.Faction = Enums.Faction.VILLAGE
 @export var scene: PackedScene

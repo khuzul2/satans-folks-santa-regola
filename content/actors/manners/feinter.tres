@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="FightManner" format=3]
+
+[ext_resource type="Script" path="res://src/ai/fight_manner.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"manner_feinter"
+feint_chance = 0.6
+delay_chance = 0.4
+delay_max_s = 0.35

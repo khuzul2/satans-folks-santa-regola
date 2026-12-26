@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PlaceDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/place_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"plc_mass_14"
+chunk = Vector2i(8, 7)
+position = Vector3(0.85, 1.2823143, -31.5)
+facing = 0.0785
+outside = Vector3(0.85, 1.2823143, -31.5)

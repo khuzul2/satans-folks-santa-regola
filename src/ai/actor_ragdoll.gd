@@ -299,6 +299,8 @@ func _tick(delta: float) -> bool:
 		_motor(j, maxf(torque, fall.fold_nm) if folding else torque)
 	_go_over(t)
 	_sink_arms(t, delta)
+	if not _hung.is_empty():
+		_hold_together()
 	for hung: Hung in _hung:
 		_lay(hung)
 	for i: int in range(_apart.size() - 1, -1, -1):
@@ -424,6 +426,7 @@ func _apply_breaks(limbs: Array[ExactBrokenLimb] = breaks) -> void:
 				j.limp = true
 				j.strength = j.spec.slack_nm
 				_motor(j, j.strength)
+				_loosen(j)
 		var struck: PhysicalBone3D = body_of(bone)
 		if struck == null:
 			continue
@@ -451,6 +454,30 @@ func _apply_breaks(limbs: Array[ExactBrokenLimb] = breaks) -> void:
 		hung.tail = hanging.body_offset * (own.transform.origin * 2.0)
 		_hung.append(hung)
 		_lay(hung)
+
+
+## A knee or an elbow on a broken limb gives further than a sound one. What hangs past a break meets the ground beside its
+## own body, with a long lever: against a stiff joint that pulled the knee apart by up to 0.2 m.
+func _loosen(j: Joint) -> void:
+	if not j.spec.hinge:
+		return
+	var most: float = tuning.limp_skirt_knee_flex_max_deg if _skirted and String(j.spec.bone).begins_with("calf") else j.spec.flex_max_deg
+	PhysicsServer3D.hinge_joint_set_param(j.rid, PhysicsServer3D.HINGE_JOINT_LIMIT_LOWER, deg_to_rad(-most))
+	PhysicsServer3D.hinge_joint_set_param(j.rid, PhysicsServer3D.HINGE_JOINT_LIMIT_UPPER, deg_to_rad(tuning.limp_back_deg))
+
+
+## The engine's joint gives a little under that lever: a part of a broken limb that has left its place goes back to it.
+func _hold_together() -> void:
+	for j: Joint in joints:
+		if not j.limp:
+			continue
+		var away: Vector3 = j.parent.global_transform.orthonormalized() * j.anchor - j.child.global_position
+		var far: float = away.length()
+		if far <= tuning.limp_gap_m:
+			continue
+		var at: Transform3D = PhysicsServer3D.body_get_state(j.child.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM)
+		at.origin += away * (1.0 - tuning.limp_gap_m / far)
+		PhysicsServer3D.body_set_state(j.child.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, at)
 
 
 ## Puts the hanging part's capsule where the skin past the break is drawn. Written only when it has moved, so that a body

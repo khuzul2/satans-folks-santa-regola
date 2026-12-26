@@ -20,12 +20,21 @@ const RULES_PATH: String = "res://content/rules/combat.tres"
 const DETECTION_PATH: String = "res://content/rules/detection.tres"
 const PAIN_COOLDOWN_S: float = 0.7
 const CORPSE_LIMIT: int = 8
+const KEPT_CORPSE_GROUP: StringName = &"kept_corpse"    # evidence nobody has seen: the limit passes it over
 const MIN_FLINCH_DAMAGE: float = 1.0
-const LOCOMOTION_LOGICAL: Array[StringName] = [&"idle", &"walk", &"run", &"flee", &"block", &"cower", &"kneel"]    # long crossfades into these (fade_locomotion_s)
-const REACTION_LOGICAL: Array[StringName] = [&"stagger", &"stagger_head", &"knockdown"]    # the poise breaks (fade_poise_break_s)
+const LOCOMOTION_LOGICAL: Array[StringName] = [&"idle", &"walk", &"run", &"flee", &"block", &"cower", &"kneel", &"strafe_l", &"strafe_r", &"walk_back", &"guard", &"advance"]    # long crossfades into these (fade_locomotion_s)
+const STANCE_STEPS: Array[StringName] = [&"advance", &"strafe_l", &"strafe_r", &"walk_back", &"run"]    # steps in a fight: the hands hold as they do in the stance (SecondHand)
+const REACTION_LOGICAL: Array[StringName] = [&"stagger", &"stagger_head", &"stagger_l", &"stagger_r", &"knockdown"]    # the poise breaks (fade_poise_break_s)
 const KILLER_FIRE: StringName = &"fire"
 const RISE_DEPTH_M: float = 1.5            # a body coming up out of the ground starts this far under it
 const HEAD_BONE: StringName = &"Head"
+const PHASED_LOGICAL: Array[StringName] = [&"guard", &"advance"]    # loops that start at a place of the body's own
+const STAGGER_SIDE_MIN: float = 0.15       # a blow with less than this share of its way to a side throws the body to neither
+const STAGGER_RATE_MIN: float = 0.8
+const STAGGER_RATE_MAX: float = 1.5
+const STAGGER_STEP_S: float = 0.3          # the step back of a stagger (stagger_step_m) is covered in this, easing out
+const REEL_UNDER_M: float = 0.36          # a knock-back up to this ends in centimetres on the ground: the stagger's step carries the body
+const FRESH_BLOW_S: float = 0.05           # a stagger this soon after a hit is that blow's
 
 static var _serial: int = 0
 
@@ -41,9 +50,14 @@ static var _corpses: Array[CombatActor] = []
 @export var variant: int = -1
 @export var start_aware: bool = false
 
+var fixed_id: StringName = &""         # M3-06: a named person (amb_07, npc_baker) keeps this id; set before it enters the tree
+var civil: bool = false                # M3-06: lives in the village: not in the HOSTILE group; set before it enters the tree
+var brain_maker: Callable = Callable() # M3-06: () -> Brain instead of the archetype's own brain; set before it enters the tree
+
 var actor_id: StringName = &""
 var weapon_def: WeaponDef
 var health: float = 100.0
+var health_max: float = 100.0      # the ActorDef's, times the difficulty's health_mult (not for fodder), fixed at spawn
 var poise: float = 100.0
 var poise_max: float = 100.0
 var part_damage: Dictionary[Enums.BodyPart, float] = {}
@@ -67,6 +81,8 @@ var skeleton: Skeleton3D
 var zones: Array[HitZone] = []
 var animator: ActorAnimator
 var brain: Brain
+var manner: FightManner            # the way of fighting this body was dealt (FightRing), or null
+var pair_key: int = 0              # bodies of one number come side by side
 var perception: Perception
 var rules: CombatTuning
 var detection: DetectionTuning
@@ -81,13 +97,18 @@ var last_info: HitInfo
 var last_result: HitResult
 var exact_blow: BladePlane.Blow = null      # trial "exact cuts": the drawn blade's plane, set by PlayerCombat for this one blow
 var staged: bool = false               # LOOK-8: held by a reveal (AmbushReveal): no perception, no brain; blows land as ever
+var seated: bool = false                # M3-09: on a seat (the inn bench): not moved, not dropped by gravity; whoever seats it places it
 var holds_place: bool = false           # LOOK-5: stands where it was put (a mourner): neighbours closer than the usual room do not push it
+var light_wake: Callable = Callable()  # plan-66 A: set while the village moves this body itself with its tick asleep; wakes it
 var dormant: bool = false              # LOOK-11: built ahead and out of the world (EnemySpawner.prepare): no id, no groups, no brain until `wake`
 var _ahead_of: int = 0                 # ...how many variants it drew one of while it was built: the draw is given back, and made again by `wake`
 var _built: int = 0                    # ...and how many of its BUILD_STEPS are done
 const BUILD_STEPS: int = 5
 
 var _wish: Vector3 = Vector3.ZERO
+var _reel_dir: Vector3 = Vector3.ZERO      # the step back of a stagger: its way, and how much of STAGGER_STEP_S has gone (-1: none)
+var _reel_t: float = -1.0
+var _reel_m: float = 0.0
 var _target: Node3D
 var _pain_left_s: float = 0.0
 var _rng: RandomNumberGenerator
@@ -112,6 +133,7 @@ const TORCH_TOSS_MPS: float = 0.3           # ...a little up,
 const TORCH_SPIN_RAD: float = 3.0           # ...and turning, at most
 var bleed_left_s: float = 0.0               # P3-D: a knife cut bleeds (game-design.md 8.2: 3 damage per second for 5 s, a new cut restarts it)
 var _bleed_dps: float = 0.0
+var _bled_by: StringName = KILLER_FIRE         # who made the cut that bleeds: a death by it is theirs
 var _burned: bool = false                  # fire touched it: it does not get up again
 var _rise_total_s: float = 0.0
 var _rise_sinks: bool = false
@@ -133,7 +155,7 @@ func _ready() -> void:
 	rules = load(RULES_PATH) as CombatTuning
 	detection = load(DETECTION_PATH) as DetectionTuning
 	_rng = Rng.stream(&"ai_actor")
-	health = actor_def.health
+	apply_difficulty_health()
 	poise_max = actor_def.poise_max if actor_def.poise_max > 0.0 else rules.poise_default
 	poise = poise_max
 	guard = archetype.guard
@@ -146,6 +168,12 @@ func _ready() -> void:
 	if not dormant:
 		finish_build()
 		_join()
+
+
+## Full health again, scaled by the difficulty (game-design.md 8.9): at spawn, and once more when a body is made fodder after it.
+func apply_difficulty_health() -> void:
+	health_max = actor_def.health * (1.0 if is_fodder() else Difficulty.now().health_mult)
+	health = health_max
 
 
 ## LOOK-11: the body is put together in BUILD_STEPS parts, so that one built ahead costs no single long frame (a spawn does them all at once).
@@ -187,6 +215,8 @@ func _bind_body() -> void:
 		cutter.bind_auto()                              # the body may have just been swapped (variants): bind to the one worn
 	if ExactCuts.enabled and ExactCuts.tuning().actor_ids.has(actor_def.id) and actor_def.age_group == Enums.AgeGroup.ADULT:
 		ExactBody.prewarm(cutter)                       # trial "exact cuts": read the mesh now, not on the first hit
+	RagdollTuning.load_default()                        # read (once) at the first body, not in the tick of the first death
+	HitReactionRules.load_default()
 	if actor_def.weapon_id != &"" and Content.has_def(actor_def.weapon_id):
 		weapon_def = Content.weapon(actor_def.weapon_id)
 
@@ -199,9 +229,15 @@ func _build_gear() -> void:
 	if _eye_meshes.is_empty():
 		_mount_eyes()
 	PaleDetail.mount(self)
+	BodyDistance.mount(self, model_root)
+	SkirtBend.mount(self, model_root)
 
 
 func _take_id() -> void:
+	if fixed_id != &"":
+		actor_id = fixed_id
+		name = String(fixed_id)
+		return                                          # whether this person lives is the save's word, not ours
 	_serial += 1
 	actor_id = StringName("%s#%d" % [actor_def.id, _serial])
 	name = String(actor_id).replace("#", "_")
@@ -211,11 +247,14 @@ func _take_id() -> void:
 ## Everything that others can know this body by: its groups, its senses and brain, the signals it listens to.
 func _join() -> void:
 	add_to_group(GroupNames.ACTOR)
-	add_to_group(GroupNames.HOSTILE)
+	if not civil:
+		add_to_group(GroupNames.HOSTILE)
 	add_to_group(&"combat_actor")
 	perception = Perception.new(self, detection, archetype.perception_beast, archetype.sight_cone_deg, archetype.eye_height)
-	brain = _make_brain()
+	manner = FightRing.of(self).deal(self)
+	brain = brain_maker.call() if brain_maker.is_valid() else _make_brain()
 	brain.setup(self)
+	_set_loop_phases()
 	Bus.actor_died.connect(_on_actor_died)
 	bind_dismemberment(get_node_or_null("Dismemberment") as Dismemberment)
 	if start_aware:
@@ -229,6 +268,7 @@ func wake() -> void:
 	if _ahead_of > 0:
 		_rng.randi_range(0, _ahead_of - 1)
 	dormant = false
+	apply_difficulty_health()                            # the level may have changed since it was built
 	_take_id()
 	process_mode = Node.PROCESS_MODE_INHERIT             # its capsule and hit zones are back in the physics space
 	visible = true
@@ -239,8 +279,19 @@ func wake() -> void:
 	_join()
 
 
+## The stance loops of this body start at a point of its own (by its id, no random draw).
+func _set_loop_phases() -> void:
+	if animator == null:
+		return
+	var at: float = fposmod(float(_serial) * 0.618034 if fixed_id == &"" else float(String(fixed_id).hash() % 1000) * 0.001, 1.0)
+	for logical: StringName in PHASED_LOGICAL:
+		if archetype.clips.has(logical):
+			animator.start_s[archetype.clips[logical]] = at * animator.length_of(archetype.clips[logical])
+
+
 var space: ActorSpaceTuning
 var capsule_radius: float = 0.32           # of the scene's own capsule (archetype.body_radius is the AI's round number)
+var walk_rate_max: float = 1.4              # the walk clip is played at most this fast (a child's small steps come quicker)
 
 
 func _scene_capsule_radius() -> float:
@@ -402,6 +453,18 @@ func _build_animator() -> void:
 		if archetype.clips.has(logical):
 			reactions.append(archetype.clips[logical])
 	animator.set_roles(loco, reactions)
+	animator.flows = archetype.clips.has(&"stagger_l")          # a body with movements of its own for a fight
+	if animator.inertia != null:
+		animator.inertia.loose = archetype.loose_arm_l
+		var model: Node = get_node_or_null("Model")
+		animator.inertia.wrist_off = model != null and PoseInertia.WRIST_OFF.has(StringName(model.scene_file_path.get_file().get_basename()))
+		animator.inertia.empty_r = animator.inertia.wrist_off and archetype.weapon_grip == null
+		if archetype.clips.has(&"guard") and archetype.loose_arm_l <= 0.0:
+			var steps: Array[Animation] = []
+			for logical: StringName in STANCE_STEPS:
+				if archetype.clips.has(logical):
+					steps.append(animator.animation_of(archetype.clips[logical]))
+			animator.inertia.second = SecondHand.of(skeleton, animator.animation_of(archetype.clips[&"guard"]), ActorGrip.weapon_place_in_clip(archetype), steps)
 	if archetype.clips.has(&"death"):
 		var facing: Basis = (global_transform.basis.inverse() * skeleton.global_transform.basis).orthonormalized()
 		animator.lay_down(archetype.clips[&"death"], archetype.death_tip_deg, facing.inverse() * Vector3.FORWARD)
@@ -567,12 +630,25 @@ func is_down() -> bool:
 
 
 func is_child() -> bool:
-	return actor_def != null and actor_def.age_group == Enums.AgeGroup.CHILD
+	return ChildRules.is_child(actor_def)
+
+
+## Nothing takes health from this body, moves it by force or kills it, and no blood (the setting, ChildRules). Its hit zones
+## answer nobody (HitZone.receiver); the checks here catch whatever calls the body directly.
+func is_protected() -> bool:
+	return Settings.protects(actor_def)
+
+
+## The village may move a calm body with its own tick asleep (plan-66 A): whatever is done to it wakes it first.
+func _stir() -> void:
+	if light_wake.is_valid():
+		light_wake.call()
 
 
 ## A shove (HitInfo kind SHOVE): the body is pushed `metres` along `dir`; a long shove or a slowed leg puts it on the ground.
 func apply_knockback(dir: Vector3, metres: float) -> void:
-	if body == Body.DEAD or body == Body.RISING or body == Body.DOWNED or archetype.immortal:
+	_stir()
+	if body == Body.DEAD or body == Body.RISING or body == Body.DOWNED or archetype.immortal or is_protected():
 		return
 	var flat: Vector3 = Vector3(dir.x, 0.0, dir.z).normalized()
 	velocity += flat * metres * archetype.shove_speed_per_m
@@ -580,33 +656,41 @@ func apply_knockback(dir: Vector3, metres: float) -> void:
 		knock_down(flat)
 	else:
 		apply_stagger(rules.stagger_duration_s * 0.5)
+	if metres > REEL_UNDER_M:
+		_reel_t = -1.0                                    # the knock-back moves it: no step of the stagger's on top
 
 
 ## A cut that bleeds (MeleeProfile.bleeds): `dps` for `seconds`; a new cut restarts the clock.
 func apply_bleed(dps: float, seconds: float) -> void:
-	if body == Body.DEAD or archetype == null or archetype.immortal or dps <= 0.0:
+	_stir()
+	if body == Body.DEAD or archetype == null or archetype.immortal or dps <= 0.0 or is_protected():
 		return
 	_bleed_dps = dps
 	bleed_left_s = seconds
+	_bled_by = last_info.attacker_id if last_info != null else KILLER_FIRE
 
 
 func _tick_bleed(delta: float) -> void:
 	bleed_left_s = maxf(bleed_left_s - delta, 0.0)
+	if is_protected():
+		bleed_left_s = 0.0                                # switched off while it bled
+		return
 	health -= _bleed_dps * delta
 	if health <= 0.0 and body != Body.DEAD:
 		bleed_left_s = 0.0
-		die(null)
+		die(null, null, _bled_by)
 
 
-## Standing in fire (FireArea): `damage` per second for `dt`; no hit zones, no poise.
-func apply_fire(damage: float, dt: float) -> void:
-	if body == Body.DEAD or archetype.immortal:
+## Standing in fire (FireArea): `damage` per second for `dt`; no hit zones, no poise. `by`: who lit it (the player's torch).
+func apply_fire(damage: float, dt: float, by: StringName = KILLER_FIRE) -> void:
+	_stir()
+	if body == Body.DEAD or archetype.immortal or is_protected():
 		return
 	_burned = true
 	health -= damage * dt
 	_pain_cue()
 	if health <= 0.0:
-		die(null)
+		die(null, null, by)
 
 
 ## Alerted for good: knows where the player is.
@@ -645,11 +729,18 @@ func lunge(dir: Vector3, speed: float) -> void:
 	_wish = flat
 
 
+const REPATH_M: float = 0.1
+const REPATH_TICKS: int = 15           # ...and no longer than this: the mesh under it may have changed (streaming)
+var _repath_at: int = 0
+
 ## Toward a point, by the navigation mesh when the map has one, straight otherwise (with feelers when the archetype has them).
 func go_to(point: Vector3, speed: float) -> void:
 	var dest: Vector3 = point
 	if nav != null and _nav_has_map():
-		nav.target_position = point
+		# set anew, the path is searched anew (a millisecond in the village): a standing goal keeps its path a moment
+		if nav.target_position.distance_squared_to(point) > REPATH_M * REPATH_M or Engine.get_physics_frames() >= _repath_at:
+			nav.target_position = point
+			_repath_at = Engine.get_physics_frames() + REPATH_TICKS
 		if not nav.is_navigation_finished():
 			dest = _next_corner()
 	elif archetype.feeler_steering:
@@ -751,6 +842,7 @@ func facing_error_deg(point: Vector3) -> float:
 func _physics_process(delta: float) -> void:
 	if body == Body.DEAD:
 		if animator != null and (ragdoll == null or ragdoll.handing_over()):
+			animator.set_fighting(false)          # no breath and no sway in the dead
 			animator.tick(delta)          # a death clip: the crossfade into it is advanced here, or the body keeps the pose it died in
 		if ragdoll != null and ragdoll.handing_over():
 			_carry_on(delta)          # the step he was taking, or the drop he was in, goes on into the fall
@@ -779,6 +871,11 @@ func _physics_process(delta: float) -> void:
 	_keep_pose()
 	_wish = Vector3.ZERO
 	if animator != null:
+		animator.set_fighting(_in_fight())
+		if animator.inertia != null and animator.inertia.fighting:
+			animator.inertia.tense = brain.state == Brain.S.WINDUP or brain.state == Brain.S.ACTIVE
+			if animator.inertia.second != null:
+				animator.inertia.second.free = not _holds_with_both()
 		animator.tick(delta)
 	if torch_grip != null:
 		torch_grip.holding = not _torch_let_go and (body == Body.LIVE or body == Body.STAGGER)
@@ -789,6 +886,19 @@ func _physics_process(delta: float) -> void:
 	if body == Body.DOWNED or body == Body.KNOCKDOWN:
 		_clear_fallen(delta)
 	_tick_rise()
+
+
+## A weapon in the hand, both arms on the body, on its feet and not running away or cowering.
+func _holds_with_both() -> bool:
+	return not _empty_handed() and arms_lost == 0 and (body == Body.LIVE or body == Body.STAGGER) \
+			and brain.state != Brain.S.FLEE and brain.state != Brain.S.COWER
+
+
+## Alerted and up to something, or in the middle of a blow: its body moves as a fighter's (PoseInertia). Calm and unaware bodies cost nothing.
+func _in_fight() -> bool:
+	if brain == null or staged or body == Body.DOWNED or brain.state == Brain.S.IDLE or brain.state == Brain.S.DEAD:
+		return false
+	return perception.is_alerted() or brain.state == Brain.S.WINDUP or brain.state == Brain.S.ACTIVE or brain.state == Brain.S.RECOVER
 
 
 ## The root of a body killed a moment ago, until the bodies take over: the level speed it had, and in the air the fall it was in.
@@ -804,14 +914,23 @@ func _carry_on(delta: float) -> void:
 
 
 func _integrate(delta: float) -> void:
+	if seated:
+		velocity = Vector3.ZERO
+		return
 	var horizontal: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 	if body == Body.LIVE:
 		var steered: Vector3 = _steer_around(_wish, horizontal, delta) + (Vector3.ZERO if holds_place else _separation())
 		if brain != null and not staged:
 			steered = brain.filter_wish(steered, delta)      # last word: a shade is never walked into the light by a crowd
-		horizontal = horizontal.move_toward(steered, archetype.accel * delta)
+		var accel: float = archetype.accel
+		var easy: bool = brain != null and (brain.state == Brain.S.CIRCLE or brain.state == Brain.S.FEINT)
+		if easy and _in_fight():
+			accel = minf(accel, FightMotionTuning.load_default().walk_accel_mps2)
+		horizontal = horizontal.move_toward(steered, accel * delta)
 	else:
 		horizontal = horizontal.move_toward(Vector3.ZERO, archetype.accel * 0.6 * delta)
+	if _reel_t >= 0.0:
+		horizontal = _reel(delta)
 	horizontal = horizontal.limit_length(archetype.max_speed_mps)
 	horizontal = _stop_short(horizontal, delta)
 	velocity.x = horizontal.x
@@ -827,6 +946,21 @@ func _integrate(delta: float) -> void:
 		velocity = Vector3.ZERO
 	elif is_on_floor():
 		_last_floor = global_position
+
+
+## The velocity of this tick of a stagger's step back (quadratic ease-out); walls stop it in move_and_slide, a ledge here.
+func _reel(delta: float) -> Vector3:
+	if body != Body.STAGGER or delta <= 0.0:
+		_reel_t = -1.0
+		return Vector3.ZERO
+	var from: float = _reel_t / STAGGER_STEP_S
+	var to: float = minf((_reel_t + delta) / STAGGER_STEP_S, 1.0)
+	_reel_t = -1.0 if to >= 1.0 else _reel_t + delta
+	var step: float = _reel_m * ((1.0 - from) * (1.0 - from) - (1.0 - to) * (1.0 - to))
+	if is_on_floor() and not _floor_ahead(_reel_dir, step):
+		_reel_t = -1.0
+		return Vector3.ZERO
+	return _reel_dir * (step / delta)
 
 
 ## `horizontal` without the part that would carry this body inside its standoff from the player: a lunge or a crowd ends there, it does not go in
@@ -934,7 +1068,7 @@ func _keep_standoff(delta: float) -> void:
 	var need: float = floor_m - d if d < floor_m - space.standoff_slack_m else 0.0
 	if skeleton != null and _swinging() and d < floor_m + STANDOFF_LIMB_REACH_M and p.camera != null:
 		var short: float = archetype.camera_clear_m - camera_gap_m(p.camera.global_position)
-		var back: float = minf(short / maxf(_gap_flat, MIN_GAP_FLAT), maxf(space.step_back_limit_m(), archetype.blow_keep_m) - d)      # never out of a sword's reach
+		var back: float = minf(short / maxf(_gap_flat, MIN_GAP_FLAT), maxf(space.step_back_limit_m(), archetype.blow_keep_m) - d)      # by the shortest blade's reach, or out to a long body's blow_keep_m (a knife still finds it there)
 		need = maxf(need, back)                        # stepping back clears a hand level with the camera, hardly one above it
 	if need <= 0.0:
 		_push_mps = 0.0
@@ -1077,15 +1211,112 @@ func play(logical: StringName, time_scale: float = 1.0, restart: bool = false) -
 	animator.play(clip, time_scale, restart)
 
 
-## Idle, walk or run by the speed the body actually has.
+const SIDE_FROM_DEG: float = 55.0       # moving this far off the way it faces, it steps sideways...
+const SIDE_TO_DEG: float = 45.0         # ...until it is within this again
+const BACK_FROM_DEG: float = 135.0      # ...and beyond this it walks backwards
+const BACK_TO_DEG: float = 125.0
+const GAIT_RATE_MIN: float = 0.75
+const STOP_MPS: float = 0.15
+const START_MPS: float = 0.35
+const GAIT_RATE_MAX: float = 1.3
+
+var _gait: StringName = &""             # the side or back step in use, or "" (forward)
+var _loco_now: StringName = &""         # the moving clip in use...
+var _loco_since: int = 0                # ...and the physics tick it began
+var _still_ticks: int = 0               # ticks it has wanted to move and not yet got going
+
+
+## "strafe_l", "strafe_r", "walk_back" or "" for `off_deg`, the angle of the movement off the facing (positive: to the actor's own right),
+## with `now` the one in use: each holds a little beyond where it began, so that it does not flicker.
+static func gait_for(off_deg: float, now: StringName) -> StringName:
+	var a: float = absf(off_deg)
+	if a > (BACK_TO_DEG if now == &"walk_back" else BACK_FROM_DEG):
+		return &"walk_back"
+	if a > (SIDE_TO_DEG if now != &"" else SIDE_FROM_DEG):
+		return &"strafe_r" if off_deg > 0.0 else &"strafe_l"
+	return &""
+
+
+## m/s of the logical step `gait` at playback rate 1; 0 when the body has no clip for it.
+func _gait_speed(gait: StringName) -> float:
+	if gait == &"" or not archetype.clips.has(gait) or (gait == &"advance" and _empty_handed()):
+		return 0.0                  # the step forward of a stance holds a weapon: with none in hand it walks
+	return archetype.gait_speeds.get(gait, archetype.gait_speeds.get(archetype.clips[gait], 0.0))
+
+
+## `speed`, held to what the clip of the side or back step can carry without the feet sliding; unchanged when the body has no such clip.
+func step_speed(gait: StringName, speed: float) -> float:
+	var own: float = _gait_speed(gait)
+	return minf(speed, own * GAIT_RATE_MAX) if own > 0.0 else speed
+
+
+## Alerted to a target near enough, and not running from it: the body stands and walks in its stance (if it has the clips).
+func is_fighting() -> bool:
+	if brain == null or brain.fled or brain.state in [Brain.S.IDLE, Brain.S.FLEE, Brain.S.COWER, Brain.S.DEAD]:
+		return false
+	return distance_to_target() <= archetype.guard_from_m
+
+
+## Nothing in hand (knocked out of it, or never held): the stance would close the hands round nothing.
+func _empty_handed() -> bool:
+	return disarmed or weapon_def == null
+
+
+## The logical clip of standing still: `guard` in a fight with a weapon in hand, else `idle`.
+func standing_clip() -> StringName:
+	return &"guard" if archetype.clips.has(&"guard") and is_fighting() and not _empty_handed() else &"idle"
+
+
+## The clip of the moving gait `logical` carries `s` m/s without the feet sliding.
+func _carries(logical: StringName, s: float) -> bool:
+	if logical == &"walk":
+		return s >= archetype.walk_speed * 0.7 and s <= archetype.walk_speed * 1.4
+	if logical == &"run":
+		return s >= archetype.run_speed * 0.8 and s <= archetype.run_speed * 1.3
+	var own: float = _gait_speed(logical)
+	return s >= own * GAIT_RATE_MIN * 0.5 and s <= own * GAIT_RATE_MAX        # a step may creep a little
+
+
+## Idle, walk or run by the speed the body actually has; a side or back step when it moves so against the way it faces.
 func play_locomotion() -> void:
 	var s: float = horizontal_speed()
-	if s < 0.25:
-		play(&"idle")
-	elif s < (archetype.walk_speed + archetype.run_speed) * 0.55:
-		play(&"walk", clampf(s / maxf(archetype.walk_speed, 0.1), 0.7, 1.4))
+	# In a fight a body that creeps about the threshold does not flicker between standing and stepping.
+	var from_s: float = 0.25 if not is_fighting() else (STOP_MPS if _loco_now != &"" else START_MPS)
+	if s < from_s:
+		# Just setting off (out of a blow, or turning about): what runs goes on for a moment, not a stance for two ticks.
+		if is_fighting() and _wish.length_squared() > 0.25 and _still_ticks < roundi(FightMotionTuning.load_default().gait_dwell_s * float(Engine.physics_ticks_per_second)):
+			_still_ticks += 1
+			return
+		_loco_now = &""
+		play(standing_clip())
+		return
+	_still_ticks = 0
+	var local: Vector3 = global_transform.basis.inverse() * Vector3(velocity.x, 0.0, velocity.z)
+	_gait = gait_for(rad_to_deg(atan2(local.x, -local.z)), _gait)
+	var logical: StringName = _gait
+	if _gait_speed(logical) <= 0.0:
+		if s >= (archetype.walk_speed + archetype.run_speed) * 0.55:
+			logical = &"run"
+		elif _gait_speed(&"advance") > 0.0 and is_fighting():
+			logical = &"advance"
+		else:
+			logical = &"walk"
+	# A gait is kept for a moment, unless something else (a blow, an attack, standing) has played since.
+	var now: int = Engine.get_physics_frames()
+	if logical != _loco_now:
+		var held: bool = _loco_now != &"" and animator != null and animator.current == clip_of(_loco_now) and is_fighting() and _carries(_loco_now, s) \
+				and now - _loco_since < roundi(FightMotionTuning.load_default().gait_dwell_s * float(Engine.physics_ticks_per_second))
+		if held:
+			logical = _loco_now
+		else:
+			_loco_now = logical
+			_loco_since = now
+	if logical == &"walk":
+		play(logical, clampf(s / maxf(archetype.walk_speed, 0.1), 0.7, walk_rate_max))
+	elif logical == &"run":
+		play(logical, clampf(s / maxf(archetype.run_speed, 0.1), 0.8, 1.3))
 	else:
-		play(&"run", clampf(s / maxf(archetype.run_speed, 0.1), 0.8, 1.3))
+		play(logical, clampf(s / maxf(_gait_speed(logical), 0.1), GAIT_RATE_MIN, GAIT_RATE_MAX))
 
 
 # --- being hit: the receiver contract of combat ----------------------------------------------------------------
@@ -1095,7 +1326,7 @@ func defender_state() -> DefenderState:
 	d.is_player = false
 	d.age_group = actor_def.age_group
 	d.health = health
-	d.health_max = actor_def.health
+	d.health_max = health_max
 	d.armour = actor_def.armour
 	d.poise = poise
 	d.part_damage = part_damage.duplicate()
@@ -1123,8 +1354,9 @@ func is_warded() -> bool:
 
 
 func apply_hit(info: HitInfo, result: HitResult) -> void:
+	_stir()
 	ended_by_head_blow = false
-	if body == Body.DEAD:
+	if body == Body.DEAD or is_protected():
 		return
 	if hit_gate.is_valid():
 		var allowed: bool = hit_gate.call(info)
@@ -1152,6 +1384,8 @@ func apply_hit(info: HitInfo, result: HitResult) -> void:
 			Audio.play_cue(&"hit_shield_wood" if guard > 0.0 else &"block", info.point if info.point != Vector3.ZERO else chest())
 			if brain != null:
 				brain.on_blocked(info, result)
+			if blocking and body == Body.LIVE and archetype.clips.has(&"block_hit"):      # it still stands: the raised weapon gives way and comes up again
+				play(&"block_hit", 1.0, true)
 			if result.guard_damage > 0.0:
 				guard = maxf(guard - result.guard_damage, 0.0)
 			if result.reaction == Enums.Reaction.GUARD_BREAK:
@@ -1229,12 +1463,19 @@ func _is_leg(part: Enums.BodyPart) -> bool:
 func _exact_hit(info: HitInfo, result: HitResult) -> bool:
 	var blow: BladePlane.Blow = exact_blow
 	exact_blow = null
-	if blow == null or info.attacker_id != &"player" or not ExactCuts.enabled or is_child() or actor_def.age_group != Enums.AgeGroup.ADULT:
-		return false
-	if not ExactCuts.tuning().actor_ids.has(actor_def.id):
+	if blow == null or info.attacker_id != &"player" or not _cuts_exactly():
 		return false
 	var body_cuts: ExactBody = ExactBody.of(self)
 	return body_cuts != null and body_cuts.on_hit(blow, info, result)
+
+
+func _cuts_exactly() -> bool:
+	return ExactCuts.enabled and not is_child() and actor_def.age_group == Enums.AgeGroup.ADULT and ExactCuts.tuning().actor_ids.has(actor_def.id)
+
+
+## Makes what the first exact wound needs before a blow lands; true when there was something to make.
+func ready_exact() -> bool:
+	return _cuts_exactly() and not has_node(NodePath(String(ExactBody.NAME))) and ExactBody.of(self) != null
 
 
 ## Trial "exact cuts": a club's or a fork's blow that was taken to leave its own wound found no place for it: the usual blood.
@@ -1250,7 +1491,7 @@ func _blood(info: HitInfo, result: HitResult, exact: bool = false) -> void:
 		kind = BloodFx.Kind.PIERCE
 	var at: Vector3 = info.point if info.point != Vector3.ZERO else chest()
 	var normal: Vector3 = info.direction + Vector3.UP * 0.25
-	var sev: float = clampf(result.damage_dealt / maxf(actor_def.health * 0.5, 1.0), 0.2, 1.0)
+	var sev: float = clampf(result.damage_dealt / maxf(health_max * 0.5, 1.0), 0.2, 1.0)
 	var child: bool = actor_def.age_group == Enums.AgeGroup.CHILD
 	if exact:
 		return                                       # ExactBody bursts at the true skin point and draws the wound itself
@@ -1335,21 +1576,51 @@ func _on_severed(segment: int) -> void:
 # --- reactions of the body -------------------------------------------------------------------------------------
 
 func apply_stagger(seconds: float, head: bool = false) -> void:
-	if body == Body.DEAD or body == Body.KNOCKDOWN or body == Body.RISING or body == Body.DOWNED:
+	_stir()
+	if body == Body.DEAD or body == Body.KNOCKDOWN or body == Body.RISING or body == Body.DOWNED or is_protected():
 		return
 	body = Body.STAGGER
 	body_left_s = maxf(body_left_s, seconds)
 	blocking = false
 	brain.on_disabled()
+	var blow: Vector3 = _fresh_blow_way()
 	if animator != null:
-		animator.play_then(clip_of(&"stagger_head" if head and archetype.clips.has(&"stagger_head") else &"stagger"), clip_of(&"idle"))
+		var logical: StringName = &"stagger_head" if head and archetype.clips.has(&"stagger_head") else &"stagger"
+		var rate: float = 1.0
+		var side: float = (global_transform.basis.inverse() * blow).x
+		var thrown: StringName = &"stagger_r" if side > 0.0 else &"stagger_l"
+		if absf(side) >= STAGGER_SIDE_MIN and archetype.clips.has(thrown):
+			logical = thrown
+			rate = clampf(animator.length_of(archetype.clips[thrown]) / maxf(body_left_s, 0.01), STAGGER_RATE_MIN, STAGGER_RATE_MAX)
+		animator.play_then(clip_of(logical), clip_of(standing_clip()), rate)
+	_reel_m = _reel_room_m()
+	if _reel_m > 0.01 and blow != Vector3.ZERO:
+		_reel_dir = blow
+		_reel_t = 0.0
 	reacted.emit(&"stagger")
 
 
+## How far a stagger drives it back: stagger_step_m, but never out of the reach of the weapon that struck (the next blow of a knife must land too).
+func _reel_room_m() -> float:
+	var p: Player = target() as Player
+	if p == null or p.combat.weapon == null or p.combat.weapon.reach <= 0.0:
+		return archetype.stagger_step_m
+	return clampf(p.combat.weapon.reach + space.step_back_past_reach_m - distance_to_target(), 0.0, archetype.stagger_step_m)
+
+
+## The flat way of the blow that has just landed (a broken block budget comes with one), or zero when none has (a parry).
+func _fresh_blow_way() -> Vector3:
+	if last_info == null or last_hit_age_s > FRESH_BLOW_S:
+		return Vector3.ZERO
+	return Vector3(last_info.direction.x, 0.0, last_info.direction.z).normalized()
+
+
 func knock_down(push_dir: Vector3) -> void:
-	if body == Body.DEAD or body == Body.RISING or body == Body.DOWNED:
+	_stir()
+	if body == Body.DEAD or body == Body.RISING or body == Body.DOWNED or is_protected():
 		return
 	body = Body.KNOCKDOWN
+	_reel_t = -1.0
 	body_left_s = archetype.knockdown_s
 	blocking = false
 	if legs_lost == 0 and part_damage.get(Enums.BodyPart.LEG_L, 0.0) + part_damage.get(Enums.BodyPart.LEG_R, 0.0) < rules.leg_knockdown_damage:
@@ -1407,12 +1678,14 @@ func _shield_break() -> void:
 	Audio.play_cue(&"hit_shield_wood", chest())
 
 
-## `info` is the killing blow; null for a death with no blow (fire): the killer is then `&"fire"`. `result` says what part a blow hit.
-func die(info: HitInfo, result: HitResult = null) -> void:
-	if body == Body.DEAD:
+## `info` is the killing blow; null for a death with no blow (bleeding, fire): the killer is then `by`, who caused it, else
+## `&"fire"`. Witnesses are those who see the death. `result` says what part a blow hit.
+func die(info: HitInfo, result: HitResult = null, by: StringName = KILLER_FIRE) -> void:
+	_stir()
+	if body == Body.DEAD or is_protected():
 		return
 	if archetype.immortal:
-		health = actor_def.health
+		health = health_max
 		part_damage.clear()
 		return
 	if archetype.revives and result != null:
@@ -1433,8 +1706,8 @@ func die(info: HitInfo, result: HitResult = null) -> void:
 	if archetype.cue_death != &"":
 		Audio.play_cue(archetype.cue_death, global_position + Vector3.UP * 0.8)
 	Audio.play_cue(&"body_fall", global_position)
-	var killer: StringName = info.attacker_id if info != null else KILLER_FIRE
-	Game.kill_npc(actor_id, killer, 0)                  # books the death and emits Bus.actor_died (architecture.md 5.2)
+	var killer: StringName = info.attacker_id if info != null else by
+	Game.kill_npc(actor_id, killer, WitnessService.count_kill(self, killer))                  # books the death and emits Bus.actor_died (architecture.md 5.2)
 	died.emit(self, info)
 	if archetype.ragdoll and skeleton != null:
 		if model_root != null:
@@ -1442,6 +1715,7 @@ func die(info: HitInfo, result: HitResult = null) -> void:
 		_start_ragdoll(info)
 	else:
 		play(&"death", 1.0, not was_downed)
+	_settle_skirt(false)
 	BloodFx.pool(global_position + Vector3.UP * 0.1, 0.5, actor_def.age_group == Enums.AgeGroup.CHILD)
 	_register_corpse()
 
@@ -1617,7 +1891,7 @@ func _go_down() -> void:
 func _get_up_again() -> void:
 	if _tuning_ambush == null:
 		_tuning_ambush = AmbushTuning.load_default()
-	health = actor_def.health * _tuning_ambush.revive_health_frac
+	health = health_max * _tuning_ambush.revive_health_frac
 	part_damage.clear()
 	begin_rise(_tuning_ambush.rise_s, true)
 
@@ -1650,6 +1924,12 @@ func _start_ragdoll(info: HitInfo) -> void:
 	ragdoll.start(skeleton, blow, history, wait, _hand_to_ragdoll)
 
 
+## A dead body in a long skirt: the cloth sags (SkirtSettle). `at_once`: a corpse laid out again has settled long ago.
+func _settle_skirt(at_once: bool) -> void:
+	if skeleton != null and not has_node(NodePath(SkirtSettle.NODE_NAME)):
+		SkirtSettle.attach(self, skeleton, ragdoll, at_once)
+
+
 ## The limbs a club has broken (ExactBody), as the fall needs them.
 func _broken_limbs() -> Array[ExactBrokenLimb]:
 	var out: Array[ExactBrokenLimb] = []
@@ -1677,6 +1957,8 @@ func _hand_to_ragdoll() -> void:
 		torch_grip.hand_over()                    # an arm raised with a torch falls from where it is, not from where the clip had it
 	if animator == null:
 		return
+	if animator.inertia != null:
+		animator.inertia.stop()
 	if animator.lean != null:
 		animator.lean.apply_lean()
 		animator.lean.lean_vec = Vector3.ZERO
@@ -1695,10 +1977,31 @@ func _keep_pose() -> void:
 
 func _register_corpse() -> void:
 	_corpses.append(self)
-	while _corpses.size() > CORPSE_LIMIT:
-		var old: CombatActor = _corpses.pop_front()
-		if is_instance_valid(old):
-			old.queue_free()
+	var loose: Array[CombatActor] = []
+	for c: CombatActor in _corpses:
+		if is_instance_valid(c) and not c.is_in_group(KEPT_CORPSE_GROUP):
+			loose.append(c)
+	for i: int in range(loose.size() - CORPSE_LIMIT):
+		_corpses.erase(loose[i])
+		loose[i].queue_free()
+
+
+## A corpse laid out again in a rebuilt valley: dead already, so nothing is booked, and no blood or cry.
+func lie_dead() -> void:
+	body = Body.DEAD
+	health = 0.0
+	blocking = false
+	set_eyes_open(false)
+	brain.on_death()
+	ActorZones.set_enabled(zones, false)
+	collision_layer = 0
+	play(&"death", 1.0, true)
+	if animator != null:
+		animator.tick(animator.length_of(clip_of(&"death")))     # the fade over
+		animator.tree.advance(0.0)                              # the clip begun...
+		animator.tree.advance(animator.length_of(clip_of(&"death")))   # ...and at its end
+	_settle_skirt(true)
+	_register_corpse()
 
 
 func _tick_corpse(delta: float) -> void:

@@ -12,10 +12,14 @@ enum BrainKind { DUMMY, HUMANOID, WOLF, FODDER, SHADE, BRIGAND, STRAW, PENITENT 
 @export var clips: Dictionary[StringName, StringName] = {}   # logical name -> clip of the library
 @export var clip_library: String = ""                # res:// path of this creature's own clip set (tools/import/enemy_clip_libraries.gd); its clips are added to the humanoid library for this actor
 @export var attacks: Array[AttackDef] = []
+@export var manners: Array[FightManner] = []     # ways of fighting (8.6): each body of a fight is dealt one; empty = none
+@export var gait_speeds: Dictionary[StringName, float] = {}   # logical clip name (or clip name) -> m/s at playback rate 1, for the side and back steps
 @export var hand_bone: StringName = &"hand_r"
 @export var hand_offset: Vector3 = Vector3.ZERO
 @export var hand_rotation_deg: Vector3 = Vector3(0.0, 0.0, 0.0)
 @export var weapon_grip: HandGripDef                            # P3-50: the hand closed round the weapon; it then places the weapon too (its offset and rotation instead of the two above)
+@export_range(0.0, 1.0) var loose_arm_l: float = 0.0    # how freely the left arm swings in a fight (PoseInertia): 0 where it holds the weapon too
+@export_range(0.0, 0.4) var hold_drift: float = 0.12    # clip speed at which a windup drifts on while it is held (WindupProfile): more where the clips wind up to the very end (enemy_blows.py)
 # Movement
 @export var walk_speed: float = 1.4
 @export var run_speed: float = 3.6
@@ -101,6 +105,11 @@ enum BrainKind { DUMMY, HUMANOID, WOLF, FODDER, SHADE, BRIGAND, STRAW, PENITENT 
 @export var block_budget_regen_per_s: float = 0.5     # blocked-blow budget regained per second
 @export var flee_safe_m: float = 10.0                 # a fleeing body that is this far away (after flee_min_s) cowers
 @export var flee_max_s: float = 14.0                  # ...and always after this long
+@export_group("Stance (bodies whose clips name `guard`)")
+@export var guard_from_m: float = 7.0                  # a fighting body this near the target stands and walks in its stance
+@export var step_in_m: float = 0.0                     # a windup may begin this much beyond the engage range and steps in as it strikes
+@export var leave_chance_add: float = 0.0              # added to its manner's leave_chance: steps back out after a blow
+@export var stagger_step_m: float = 0.0                # a staggering blow with no knock-back drives it back this far
 @export_group("Strike aim")
 @export_range(0.0, 1.0) var strike_torso_frac: float = 0.7   # share of enemy blows that go to the torso
 @export_range(0.0, 1.0) var strike_arm_frac: float = 0.1     # ...to the arm; legs the same, the rest to the head
@@ -144,7 +153,6 @@ enum BrainKind { DUMMY, HUMANOID, WOLF, FODDER, SHADE, BRIGAND, STRAW, PENITENT 
 @export var torch_range_m: float = 6.0
 @export var torch_energy: float = 1.6
 @export var torch_fallen_burn_s: float = 30.0                     # P3-46: a torch that fell with a cut hand burns this long on the ground
-@export var band_flank_deg: float = 110.0                       # brigands: the angle off the player's facing from which they like to strike
 @export_group("Waves of P3-F (8.8)")
 @export var seen_range_m: float = 40.0                          # straw men: seen when inside the player's view and this near
 @export var fire_touch_m: float = 1.1                           # straw men: a held flame this close ends one

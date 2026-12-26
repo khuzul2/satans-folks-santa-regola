@@ -100,7 +100,7 @@ func play(key: StringName, ids: Array[StringName], priority: MusicRules.Priority
 		return false
 	var loops: bool = library.loops(ids[0])
 	var top: MusicScore = current()
-	if not loops and (is_silenced() or (top != null and top.priority > priority)):
+	if not loops and (_silences_priority(priority) or (top != null and top.priority > priority)):
 		return false
 	_retire(key, tuning.fade_s)
 	var score: MusicScore = _make(key, ids, priority, fade_in_s, fade_out_s)
@@ -329,6 +329,14 @@ func report() -> Array[String]:
 
 # --- inside --------------------------------------------------------------------------------------------
 
+## Whether a silence holds a score of this priority. A ceded sin's piece is heard through bleeding out (the sin is
+## offered while wounded), not through any other reason.
+func _silences_priority(priority: MusicRules.Priority) -> bool:
+	for reason: StringName in _silences:
+		if reason != &"bleeding" or priority != MusicRules.Priority.SIN:
+			return true
+	return false
+
 func _toggle(key: StringName, ids: Array[StringName], priority: MusicRules.Priority, on: bool) -> void:
 	if not on:
 		stop(key)
@@ -419,18 +427,17 @@ func _start(score: MusicScore) -> bool:
 
 func _arbitrate(paused: bool) -> void:
 	var winner: MusicScore = current()
-	var silenced: bool = is_silenced()
-	var give_way_s: float = tuning.fade_s
-	if silenced:
-		give_way_s = tuning.silence_fade_s
-	elif winner != null and winner.priority >= MusicRules.Priority.SIN:
-		give_way_s = tuning.sin_fade_s
+	var usual_s: float = tuning.fade_s
+	if winner != null and winner.priority >= MusicRules.Priority.SIN:
+		usual_s = tuning.sin_fade_s
 	var theme_on: bool = _theme_manual and not paused
 	for score: MusicScore in _scores:
 		if score.stopping:
 			for v: MusicVoice in score.voices:
 				v.set_gate(false, score.fade_out_s)
 			continue
+		var silenced: bool = _silences_priority(score.priority)
+		var give_way_s: float = tuning.silence_fade_s if silenced else usual_s
 		var on: bool = not silenced and not theme_on and (score == winner or score.priority == MusicRules.Priority.NONE)
 		if on:
 			if not score.started and (paused or not _start(score)):

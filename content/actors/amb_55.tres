@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ActorDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/actor_def.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/actors/en_watchman.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"amb_55"
+name_key = &"AMB_WATCHMAN_NAME"
+scene = ExtResource("2")
+brain = &"watchman"
+combat_profile = &"en_watchman"
+health = 60.0
+armour = 0.1
+severity = 1
+poise_max = 100.0
+weapon_id = &"wpn_sword"
+schedule_id = &"sch_amb_55"
+faction = 0

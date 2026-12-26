@@ -188,7 +188,7 @@ func _play_flat(cue: AudioCue, stream: AudioStream, extra_db: float) -> void:
 			oldest = pos
 			chosen = p
 	chosen.stop()
-	chosen.stream = stream
+	chosen.stream = ReadySounds.of(stream)
 	chosen.bus = cue.bus
 	chosen.volume_db = cue.volume_db + extra_db
 	var pv: float = cue.pitch_variation

@@ -430,15 +430,47 @@ func test_two_blows_before_the_first_is_shown_break_a_limb_once() -> void:
 	assert_eq(limbs, 1)
 
 
-func test_the_wound_shows_by_the_next_tick_and_a_late_dent_is_not_shown() -> void:
+## The game goes on while a worker works a wound out: it is waited for only after `wound_wait_ticks`.
+func test_a_wound_still_being_worked_out_holds_nothing_up() -> void:
+	await _setup(CLUB)
+	var was: int = ExactCuts.tuning().wound_wait_ticks
+	for most: int in [100000, 3]:
+		ExactCuts.tuning().wound_wait_ticks = most
+		var a: CombatActor = await _foe(&"en_villager", [Enums.BodyPart.TORSO])
+		var e: ExactBody = ExactBody.of(a)
+		_strike(a, _on_segment(a, DismemberRules.TORSO), Enums.BodyPart.TORSO, true)
+		var crush: ExactBody.Crush = e._crushes[0]
+		WorkerThreadPool.wait_for_task_completion(crush.task)
+		var hold: Array[bool] = [true]                          # a worker that is not done until it is told so (or 2 s have gone by)
+		crush.task = WorkerThreadPool.add_task(func() -> void:
+			var from: int = Time.get_ticks_msec()
+			while hold[0] and Time.get_ticks_msec() - from < 2000:
+				OS.delay_msec(1), true)
+		for i: int in range(3):
+			await _tree.physics_frame
+		assert_false(crush.shown, "not shown yet, and nothing waits (at most %d ticks)" % most)
+		if most > 3:
+			hold[0] = false
+			WorkerThreadPool.wait_for_task_completion(WorkerThreadPool.add_task(func() -> void: pass))
+			OS.delay_msec(20)
+		await _tree.physics_frame
+		await _tree.physics_frame
+		assert_eq(e.wounds.count(), 1, "there when it is done, or its ticks are up")
+		hold[0] = false
+		await _shown(e)
+		a.free()
+	ExactCuts.tuning().wound_wait_ticks = was
+
+
+func test_a_late_dent_is_not_shown() -> void:
 	await _setup(CLUB)
 	ExactCuts.tuning().dent_late_s = -1.0                       # every dent is late
 	var a: CombatActor = await _foe(&"en_villager", [Enums.BodyPart.TORSO])
 	var e: ExactBody = ExactBody.of(a)
 	_strike(a, _on_segment(a, DismemberRules.TORSO), Enums.BodyPart.TORSO, true)
-	await _tree.physics_frame
-	await _tree.physics_frame
-	assert_eq(e.wounds.count(), 1, "the wound is there a tick after the blow, whatever the dent takes")
+	for i: int in range(ExactCuts.tuning().wound_wait_ticks + 1):
+		await _tree.physics_frame
+	assert_eq(e.wounds.count(), 1, "the wound is there within its ticks, whatever the dent takes")
 	await _shown(e)
 	assert_false(e.pending())
 	assert_eq(e.dents, 0, "the late dent is left out")
@@ -522,3 +554,16 @@ func test_a_second_blow_on_the_spot_hits_harder() -> void:
 	_strike(a, at, Enums.BodyPart.TORSO, false)
 	await _shown(e)
 	assert_true(e.last_wound.force > first + ExactCuts.tuning().crush_again_force * 0.5, "%.2f after %.2f" % [e.last_wound.force, first])
+
+
+## The body a blow may meet is made ready while the club is drawn back: at the blow that is work in the tick that has the most to do.
+func test_a_foe_in_reach_is_ready_before_the_blow() -> void:
+	await _setup(CLUB)
+	var a: CombatActor = await _foe(&"en_villager", [Enums.BodyPart.TORSO])
+	assert_true(a.get_node_or_null(ExactBody.NAME) == null, "nothing is made for a foe nobody strikes at")
+	var attack: Array[StringName] = [InputActions.ATTACK]
+	_step(1, attack, attack)
+	_step(10, attack)
+	assert_eq(a.hits_taken, 0, "not struck yet")
+	assert_true(a.get_node_or_null(ExactBody.NAME) != null, "but ready")
+	assert_false(a.ready_exact(), "once")

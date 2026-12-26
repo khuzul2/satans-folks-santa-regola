@@ -13,6 +13,7 @@ const STALL_WINDOW_S: float = 1.0
 const STALL_MOVED_M: float = 0.4
 const STALL_MOST_S: float = 5.0
 const TALL: Array[String] = ["pine-tall-1", "pine-tall-2", "pine-tall-3"]
+const MAP_END_M: float = 3.0     # a lane's end may lie under a boulder (x 52, z 330): the path then ends beside the stone
 const BOULDER_LANE: int = 7
 const BOULDER: Vector2 = Vector2(34.11, 452.97)
 
@@ -67,7 +68,7 @@ func _nav_ready() -> void:
 		var ready: bool = true
 		for z: float in LANES_Z:
 			var way: PackedVector3Array = NavigationServer3D.map_get_path(map, _ground(-SIDE_X, z), _ground(SIDE_X, z), true)
-			ready = ready and not way.is_empty() and way[way.size() - 1].distance_to(_ground(SIDE_X, z)) < 2.0
+			ready = ready and not way.is_empty() and way[way.size() - 1].distance_to(_ground(SIDE_X, z)) < MAP_END_M
 		if ready:
 			return
 	assert_true(false, "the navigation map is ready")

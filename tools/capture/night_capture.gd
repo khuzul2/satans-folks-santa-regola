@@ -3,6 +3,9 @@ extends Node
 ## lantern is in the picture), the same before and after a lamp or night change.
 ##   python tools/gd.py capture night_capture --out DIR [--only=a,b] [--size=2560x1440] [--gpu]
 ## --raw: without the black-and-white grade, to read the colours the grade is given.
+## --nofilm: without the film pass (its grain moves), to compare two builds' pictures. A view with "open" hides the doors within 6 m.
+## --level=0|1|2: the Graphics level Low, High (as without it) or Cinematic.
+## --people=<glb>: every villager wears that body (its light sibling and distance as in the game), to measure what new bodies cost.
 ## Strips: --hours=18.9,19.1 takes each shot once per hour; --frames=8 --every=9 takes that many pictures that many frames apart.
 ## tools/capture/night_cams.json: `views` (pos, look as [x, height above ground, z], in the frame of `poi` if it has one, `people`
 ## as [actor id, x, z] in the same frame, `prompt` to keep the interface), `conditions` (hour, weather, wetness, lantern) and
@@ -26,6 +29,8 @@ var _only: PackedStringArray = PackedStringArray()
 var _size: Vector2i = Vector2i(1600, 900)
 var _gpu: bool = false
 var _raw: bool = false
+var _nofilm: bool = false
+var _glb: String = ""
 var _hours: PackedStringArray = PackedStringArray()
 var _strip: int = 1
 var _every: int = 9
@@ -57,6 +62,12 @@ func _ready() -> void:
 			_every = a.substr(8).to_int()
 		elif a == "--raw":
 			_raw = true
+		elif a.begins_with("--people="):
+			_glb = a.substr(9)
+		elif a == "--nofilm":
+			_nofilm = true
+		elif a.begins_with("--level="):
+			Settings.graphics_level = a.substr(8).to_int()
 		elif a == "--gpu":
 			_gpu = true
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -64,6 +75,8 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	if _nofilm:
+		film_off()
 	_field = HeightField.load_default()
 	_data = JSON.parse_string(FileAccess.get_file_as_string(_cams))
 	var root_dict: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(POIS))
@@ -107,6 +120,33 @@ func _run() -> void:
 	get_tree().quit()
 
 
+## Puts the body mesh of the glb at `path` on every villager.
+func _dress(path: String) -> void:
+	var root: Node = (load(path) as PackedScene).instantiate()
+	var from: MeshInstance3D = root.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var worn: int = 0
+	for node: Node in _main.find_children("*", "CharacterBody3D", true, false):
+		var actor: CombatActor = node as CombatActor
+		if actor == null or actor.archetype == null or not actor.archetype.id in [&"arch_villager", &"arch_watchman"] \
+				or actor.has_node(NodePath(BodyDistance.NODE_NAME)):
+			continue
+		for found: Node in actor.find_children("*", "MeshInstance3D", true, false):
+			var body: MeshInstance3D = found as MeshInstance3D
+			if body.skin == null:
+				continue
+			body.material_override = null
+			for s: int in range(body.mesh.get_surface_count()):
+				body.set_surface_override_material(s, null)
+			body.mesh = from.mesh
+			body.skin = from.skin
+			BodyDistance.mount(actor, body.get_parent())
+			SkirtBend.mount(actor, body.get_parent())
+			worn += 1
+			break
+	root.free()
+	print("[CAPTURE] %d villagers wear %s" % [worn, path])
+
+
 func _wanted(label: String) -> bool:
 	if _only.is_empty():
 		return true
@@ -129,6 +169,19 @@ func _ui(on: bool) -> void:
 	for n: Node in _main.find_children("*", "CanvasLayer", true, false):
 		if not n.is_in_group(FILM_GROUP):
 			(n as CanvasLayer).visible = on
+
+
+## The film pass shows itself again every frame, so hiding it does nothing: it is turned off through the setting. A tool
+## run never writes the player's settings file (Settings.save_settings).
+static func film_off() -> void:
+	Settings.film_grain = 0
+
+
+func _open_doors(eye: Vector3) -> void:
+	for n: Node in _main.find_children("*", "AnimatableBody3D", true, false):
+		var door: Door = n as Door
+		if door != null and door.global_position.distance_to(eye) < 6.0:
+			door.visible = false
 
 
 func _weather_id(name: String) -> int:
@@ -181,6 +234,8 @@ func _shot(label: String, view: Dictionary, cond: Dictionary) -> void:
 	await _frames(SETTLE_FRAMES)
 	var actors: Array[CombatActor] = await _people(view, eye)
 	_blood(view)
+	if view.has("open"):
+		_open_doors(eye)
 	_env.snap()
 	_weather.snap()
 	if OS.get_cmdline_user_args().has("--nodrops"):   # the ground without the falling rain (to judge the ground, or a mark in front of it)
@@ -194,6 +249,9 @@ func _shot(label: String, view: Dictionary, cond: Dictionary) -> void:
 		(gn as GrassField).update_cells(Vector2(eye.x, eye.z), true)
 	await _aim(eye, target)
 	await _frames(SETTLE_FRAMES)
+	if not _glb.is_empty():      # (now: the village makes its bodies when the hour is set)
+		_dress(_glb)
+		await _frames(SETTLE_FRAMES)
 	if _gpu:
 		await _measure(label)
 	else:

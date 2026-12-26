@@ -50,7 +50,10 @@ static func is_village(ix: int, iz: int) -> bool:
 	return ix >= 6 and ix <= 9 and iz >= 7 and iz <= 9
 
 
-## Sets the merge tolerance of the world's navigation map (call from the node that owns the world; idempotent).
+## Sets the merge tolerance of the world's navigation map (call from the node that owns the world; idempotent). The search
+## for edges that lie near each other is off: NavStitch makes the chunks meet vertex for vertex, and with the ground cut
+## round every trunk and wall (38,000 free edges) that search took 6.5 s at each change of the map instead of 0.1 s.
 static func tune_nav_map(world: World3D) -> void:
 	if world != null:
 		NavigationServer3D.map_set_merge_rasterizer_cell_scale(world.navigation_map, NAV_MERGE_CELL_SCALE)
+		NavigationServer3D.map_set_use_edge_connections(world.navigation_map, false)

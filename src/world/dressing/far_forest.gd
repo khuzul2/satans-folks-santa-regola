@@ -42,6 +42,7 @@ func build() -> void:
 	var origin: Vector3 = global_position if is_inside_tree() else position
 	_add_cells("Far", slice_cells(field, tuning), card, FarHaze.tree_material(true), tuning.slice_cell, origin, tuning)
 	_add_cells("Ridge", ring_cells(BackdropGround.load_near(), tuning), card, FarHaze.tree_material(false), 0.0, origin, tuning)
+	_add_cells("South", south_cells(field, tuning), card, FarHaze.south_tree_material(), 0.0, origin, tuning)
 
 
 ## One triangle cut from the near forest's pine billboard (the quad in the XY plane): a pine fits inside it, at half a
@@ -114,6 +115,7 @@ static func ring_cells(ground: BackdropGround, t: FarLandTuning) -> Dictionary:
 	ragged.seed = NOISE_SEED + 1
 	ragged.frequency = 0.02
 	var area: Rect2 = RECTS[0].merge(RECTS[1]).grow(t.ring_reach)
+	NardisFall.outline()                      # read before the worker threads ask for it
 	return _by_columns(floori(area.position.x / t.ring_step), ceili(area.end.x / t.ring_step),
 			_ring_column.bind(area, ground, t, noise, ragged))
 
@@ -145,6 +147,23 @@ static func _ring_column(gx: int, area: Rect2, ground: BackdropGround, t: FarLan
 		if more_m > 0.0 and more_m <= t.ring_reach and _free_ground(more, t) and not is_nan(there.x) and there.y >= max_y \
 				and there.x <= t.tree_line + t.tree_line_jitter * ragged.get_noise_2d(more.x, more.y):
 			_add_tree(cells, t.ring_cell, gx + SECOND_TREE, gz, more, there.x)
+	return cells
+
+
+## Trees that close the south end behind the arrival (P3-86): across the floor beyond the road's end and up both walls
+## of the last stretch of the valley. Seen from the arrival road, where they are too near for the slice's far trees.
+static func south_cells(field: HeightField, t: FarLandTuning) -> Dictionary:
+	var cells: Dictionary = {}
+	var rect: Rect2 = RECTS[1]
+	for gx: int in range(floori(rect.position.x / t.south_step), ceili(rect.end.x / t.south_step)):
+		for gz: int in range(floori(t.south_walls_from_z / t.south_step), ceili(rect.end.y / t.south_step)):
+			var at: Vector2 = Vector2(float(gx) + _hash01(gx, gz, 12), float(gz) + _hash01(gx, gz, 13)) * t.south_step
+			var ragged: float = (_hash01(gx, gz, 14) - 0.5) * 2.0 * t.south_ragged_m
+			if not rect.has_point(at) or at.y < t.south_walls_from_z:
+				continue
+			if at.y < t.south_from_z + ragged and absf(at.x) < t.south_walls_x + ragged:
+				continue
+			_add_tree(cells, t.slice_cell, gx, gz, at, field.height_at(at.x, at.y))
 	return cells
 
 
@@ -187,9 +206,11 @@ static func slice_distance(at: Vector2) -> float:
 
 
 static func _free_ground(at: Vector2, t: FarLandTuning) -> bool:
+	if Geometry2D.is_point_in_polygon(at, NardisFall.outline()):    # the Nardis cliff and the sight of its fall
+		return false
 	if at.length() < t.village_radius or t.village_rect.has_point(at):
 		return false
-	return absf(at.x) >= t.road_clear or at.y <= t.road_clear_from_z
+	return absf(at.x) >= t.road_clear or at.y <= t.road_clear_from_z or at.y >= t.road_clear_to_z
 
 
 static func _noise() -> FastNoiseLite:

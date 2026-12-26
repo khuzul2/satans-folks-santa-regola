@@ -1,0 +1,124 @@
+{
+ "views": [
+  {
+   "name": "row1_near",
+   "scene": "res://scenes/world/poi/poi_square_row_1.tscn",
+   "cam": [2.6, 1.7, 1.0],
+   "look": [1.4, 1.4, -3.0],
+   "fov": 60,
+   "hours": [12, 23]
+  },
+  {
+   "name": "row1_peek",
+   "scene": "res://scenes/world/poi/poi_square_row_1.tscn",
+   "cam": [1.9, 1.65, 0.0],
+   "look": [-0.4, 1.1, -6.0],
+   "fov": 60,
+   "hours": [12, 23]
+  },
+  {
+   "name": "row1_room",
+   "scene": "res://scenes/world/poi/poi_square_row_1.tscn",
+   "cam": [2.4, 1.7, -1.8],
+   "look": [-1.2, 1.0, -8.0],
+   "fov": 80,
+   "hours": [12, 23]
+  },
+  {
+   "name": "row1_front",
+   "scene": "res://scenes/world/poi/poi_square_row_1.tscn",
+   "cam": [3.0, 1.7, 9.0],
+   "look": [0, 2.6, -1],
+   "fov": 60,
+   "hours": [12, 23]
+  },
+  {
+   "name": "row1_far",
+   "scene": "res://scenes/world/poi/poi_square_row_1.tscn",
+   "cam": [6.0, 1.7, 24.0],
+   "look": [0, 2.6, -1],
+   "fov": 35,
+   "hours": [12, 23]
+  },
+  {
+   "name": "baker_peek",
+   "scene": "res://scenes/world/poi/poi_baker.tscn",
+   "cam": [-2.0, 1.7, 0.1],
+   "look": [0.6, 1.1, -6.0],
+   "fov": 60,
+   "hours": [12, 23]
+  },
+  {
+   "name": "baker_room",
+   "scene": "res://scenes/world/poi/poi_baker.tscn",
+   "cam": [2.4, 1.7, -1.8],
+   "look": [-1.2, 1.0, -6.0],
+   "fov": 80,
+   "hours": [12, 23]
+  },
+  {
+   "name": "church_near",
+   "scene": "res://scenes/world/poi/poi_church.tscn",
+   "cam": [6.8, 1.7, -9.6],
+   "look": [3.4, 1.8, -13.0],
+   "fov": 60,
+   "hours": [12, 23]
+  },
+  {
+   "name": "church_dance",
+   "scene": "res://scenes/world/poi/poi_church.tscn",
+   "cam": [11.0, 1.7, -5.0],
+   "look": [4.0, 2.0, -8.0],
+   "fov": 70,
+   "hours": [12]
+  },
+  {
+   "name": "church_nave",
+   "scene": "res://scenes/world/poi/poi_church.tscn",
+   "cam": [2.0, 1.7, -3.0],
+   "look": [0, 1.6, -16.0],
+   "fov": 75,
+   "hours": [12, 23]
+  },
+  {
+   "name": "smith_near",
+   "scene": "res://scenes/world/poi/poi_smith.tscn",
+   "cam": [5.0, 1.7, -3.0],
+   "look": [1.0, 1.3, -4.2],
+   "fov": 60,
+   "hours": [12, 23]
+  },
+  {
+   "name": "inn_near",
+   "scene": "res://scenes/world/poi/poi_inn.tscn",
+   "cam": [1.6, 1.7, 1.6],
+   "look": [1.0, 1.5, -3.0],
+   "fov": 60,
+   "hours": [12, 23]
+  },
+  {
+   "name": "inn_front",
+   "scene": "res://scenes/world/poi/poi_inn.tscn",
+   "cam": [2.0, 1.7, 9.0],
+   "look": [-0.5, 2.8, -1.0],
+   "fov": 60,
+   "hours": [12, 23]
+  },
+  {
+   "name": "house4_near",
+   "scene": "res://scenes/world/poi/poi_house_4.tscn",
+   "cam": [3.6, 1.7, -1.6],
+   "look": [0, 1.2, -3.4],
+   "fov": 60,
+   "hours": [12, 23]
+  },
+  {
+   "name": "rectory_near",
+   "scene": "res://scenes/world/poi/poi_rectory.tscn",
+   "cam": [2.4, 1.7, 1.2],
+   "look": [0.5, 1.3, -5.0],
+   "fov": 60,
+   "hours": [12, 23]
+  }
+ ]
+}

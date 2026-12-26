@@ -9,6 +9,12 @@ render_mode cull_front, depth_draw_opaque, specular_disabled, diffuse_lambert, s
 instance uniform int severed_mask : instance_index(3) = 0;
 instance uniform int keep_only : instance_index(4) = 0;
 
+instance uniform vec4 settle_plane : instance_index(10) = vec4(0.0, 1.0, 0.0, 0.0);   // the ground: unit normal, dot(normal, a point of it)
+instance uniform vec4 settle_hip : instance_index(11) = vec4(0.0);                    // the hips; w: how far it has settled, 0..1
+instance uniform vec4 settle_leg : instance_index(12) = vec4(0.0);                    // unit, hips to feet along the ground; w: untouched below this height
+instance uniform vec4 settle_shape : instance_index(13) = vec4(0.24, -0.1, 0.2, 0.2); // cap height; ramp from, to (m past the hips); widening
+#include "res://shaders/inc/skirt_settle.gdshaderinc"
+
 uniform vec3 inside_color : source_color = vec3(0.045, 0.012, 0.012);
 uniform float inside_depth_m = 0.02;
 
@@ -31,6 +37,11 @@ void vertex() {
 	}
 	if (hide) {
 		VERTEX = vec3(0.0);
+	}
+	if (settle_hip.w > 0.0 && !hide) {   // as exact_skin, so the inside stays behind the settled cloth
+		vec3 t = TANGENT;
+		vec3 b = BINORMAL;
+		skirt_settle(MODEL_MATRIX, seg, VERTEX, NORMAL, t, b);
 	}
 	// Sheets of the forged bodies lie back to back: the back face is put a little deeper along the eye's ray, so that it
 	// never fights a front one. Done here: a DEPTH write would cost early depth rejection.

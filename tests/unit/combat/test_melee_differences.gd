@@ -169,7 +169,8 @@ func test_tempo_and_hit_stop_of_each_weapon_are_unmistakable() -> void:
 			assert_true(gap >= 0.05 or absf(_stop(ids[i], 0) - _stop(ids[j], 0)) >= 0.03, "%s and %s differ in tempo (%.2f) or stop" % [ids[i], ids[j], gap])
 	assert_true(_cycle(&"wpn_club", 0) > _cycle(&"wpn_handaxe", 0) + 0.1, "the club's recovery is the longer")
 	var mp_fork: MeleeProfile = MeleeProfile.for_weapon(&"wpn_pitchfork")
-	assert_true(mp_fork.knockback_light_m >= 0.6, "the pitchfork pushes the body back")
+	assert_true(mp_fork.knockback_light_m >= 0.3, "the pitchfork pushes the body back")
+	assert_true(mp_fork.knockback_light_m <= 0.4, "but not out of reach of the next jab")
 	assert_true(MeleeProfile.for_weapon(&"wpn_club").shake_mult >= 2.0, "the club shakes the view most")
 	assert_true(MeleeProfile.for_weapon(&"wpn_handaxe").drag_s >= 0.25, "the axe is dragged free (the hook)")
 

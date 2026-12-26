@@ -18,7 +18,7 @@ signal effect_ended(effect_id: StringName)
 
 const STATS: Array[StringName] = [
 	&"melee_damage", &"stagger_taken", &"stamina_regen", &"sprint_speed", &"footstep_noise",
-	&"bleed_rate", &"bandage_time", &"lockpick_time", &"detection", &"price",
+	&"bleed_rate", &"bandage_time", &"lockpick_time", &"detection", &"price", &"stamina_cost",
 ]
 const SIN_TUNING_PATH: String = "res://content/rules/sin.tres"
 const SOUL_TUNING_PATH: String = "res://content/rules/soul.tres"
@@ -77,7 +77,7 @@ func _run() -> RunState:
 		_blockers.clear()
 		_pending.clear()
 		_check.clear()
-		_last_tier = Enums.WoundTier.UNHURT
+		_last_tier = Game.tier_of(Game.state.player.wound_points)      # a loaded save: wounds it already has are no new wound
 		_offered = false
 	return _run_ref
 
@@ -193,6 +193,9 @@ func cede(sin_id: Enums.Sin, context: CedeContext, forced: bool = false) -> Cede
 		if why != Enums.CedeRefusal.NONE:
 			r.refusal = why
 			return r
+	if sin_id == Enums.Sin.LUST and _lust_forbidden(context.target_id):     # not even a failed check names them
+		r.refusal = Enums.CedeRefusal.TARGET_FORBIDDEN
+		return r
 	if SinRules.is_surrender(level, sin_tuning):
 		r.ok = true
 		r.surrendered = true
@@ -226,7 +229,7 @@ func _apply_costs(sin_id: Enums.Sin, context: CedeContext, now: float) -> void:
 	var run: RunState = _run()
 	match sin_id:
 		Enums.Sin.LUST:
-			if context.target_id != &"":
+			if context.target_id != &"" and not _lust_forbidden(context.target_id):
 				var n: NpcState = Game.npc(context.target_id)
 				n.obsessed_stage = maxi(n.obsessed_stage, 1)
 		Enums.Sin.AVARICE:
@@ -457,11 +460,16 @@ func _mark_defs() -> Dictionary[StringName, MarkDef]:
 
 # --- Lust: the Obsessed ---
 
+## A named person who may not be the object of Lust (CedeRules.lust_target_allowed). Nobody named is not forbidden.
+func _lust_forbidden(npc_id: StringName) -> bool:
+	return npc_id != &"" and not CedeRules.lust_target_allowed(ChildRules.def_of(npc_id))
+
+
 ## One of an Obsessed person's three events (gossip, following by day, coming to the door) happens.
 ## Returns the stage it was (1, 2 or 3), 0 if the person is not Obsessed. Gossip books deed_gossip.
 func obsession_event(npc_id: StringName) -> int:
 	var n: NpcState = Game.npc(npc_id)
-	if n.obsessed_stage <= 0:
+	if n.obsessed_stage <= 0 or _lust_forbidden(npc_id):
 		return 0
 	var fired: int = n.obsessed_stage
 	if fired == 1:
@@ -478,6 +486,8 @@ func obsession_event(npc_id: StringName) -> int:
 func begin_temptation(sin_id: Enums.Sin, context: CedeContext) -> bool:
 	_run()
 	if not _check.is_empty() or context.situation == Enums.CedeSituation.DREAM:
+		return false
+	if sin_id == Enums.Sin.LUST and _lust_forbidden(context.target_id):
 		return false
 	var blocked: bool = context.situation == Enums.CedeSituation.DIALOGUE or not _blockers.is_empty()
 	if not _may_start(sin_id, blocked):
@@ -642,7 +652,7 @@ func modifier_on(stat: StringName, surface: Enums.Surface) -> float:
 	return out
 
 
-## A mark effect that is not one of the ten stats (&"night_sight", &"kick_knockdown", &"black_prints",
+## A mark effect that is not one of the eleven stats (&"night_sight", &"kick_knockdown", &"black_prints",
 ## &"prints_are_evidence", &"eyes_reflect_light"...). Product over marks; 1.0 when none names it.
 func mark_effect(key: StringName) -> float:
 	return MarkRules.product(_run().marks, _mark_defs(), key)

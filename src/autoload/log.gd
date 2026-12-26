@@ -47,6 +47,58 @@ static func _fmt(v: Variant) -> String:
 func _emit(level: String, system: StringName, event: StringName, fields: Dictionary) -> void:
 	last_line = format_line(system, event, fields, level)
 	if level == "ERROR":
+		flush()                               # in its place among the lines before it, and out at once
 		printerr(last_line)
-	else:
+	elif not aside:
 		print(last_line)
+	else:
+		_lock.lock()
+		_waiting.append(last_line)
+		_lock.unlock()
+
+
+# --- printed aside -----------------------------------------------------------------------------------------------
+# print() takes 3 to 17 ms on Windows when something (a launcher, a shell) sends the game's output to a file: with a line or two a
+# blow that was a stutter. In a game with a picture a worker prints the lines, in their order, once a frame.
+
+var aside: bool = false
+
+var _waiting: PackedStringArray = PackedStringArray()
+var _lock: Mutex = Mutex.new()
+var _task: int = -1
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	aside = DisplayServer.get_name() != "headless"
+
+
+func _process(_delta: float) -> void:
+	if _task >= 0:
+		if not WorkerThreadPool.is_task_completed(_task):
+			return
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+	if not _waiting.is_empty():               # (only this thread adds to it or starts the worker, unless a worker logs)
+		_task = WorkerThreadPool.add_task(_print_waiting, false, "log lines")
+
+
+func _exit_tree() -> void:
+	flush()
+
+
+## Prints what still waits, now.
+func flush() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+	_print_waiting()
+
+
+func _print_waiting() -> void:
+	_lock.lock()
+	var lines: PackedStringArray = _waiting
+	_waiting = PackedStringArray()
+	_lock.unlock()
+	for line: String in lines:
+		print(line)

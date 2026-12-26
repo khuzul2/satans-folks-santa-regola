@@ -13,7 +13,8 @@ const TILES: String = "mat_slate_roof"
 const INN: String = "res://scenes/world/poi/poi_inn_shell.res"
 const KIT_ROOF: String = "res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_roof-round-tiles-6x10_unrigged.glb"
 const MATERIALS: String = "res://assets/forged/materials/"
-const PANE: String = "res://scenes/world/buildings/window_glow.tres"
+const ROOM: String = "res://scenes/world/buildings/%s_room.res"
+const PANE: String = "res://scenes/world/buildings/clear_window_glow.tres"
 const STOREY: float = 3.0
 const WALL_TOP: float = 3.12
 ## Where the fringe may end above the floor: loose straws hang 0.25 m below the eave.
@@ -60,7 +61,9 @@ func test_each_roof_sits_on_its_walls() -> void:
 		if not parts.has(THATCH):
 			continue
 		var roof: AABB = _box(parts[THATCH])
-		var plaster: PackedVector3Array = parts["mat_plaster"]
+		var plaster: PackedVector3Array = parts.get("mat_plaster", PackedVector3Array())
+		# GLASS-1: the inner faces of the walls are baked into the room of the house.
+		plaster.append_array(_parts(ROOM % id)["mat_plaster"])
 		var walls: AABB = _box(plaster)
 		var wall_top: float = walls.end.y
 		assert_true(absf(wall_top - STOREY) < 0.35 or absf(wall_top - 2.0 * STOREY) < 0.35, "%s: a gable rises to %.2f m" % [id, wall_top])

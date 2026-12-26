@@ -1,12 +1,15 @@
 class_name LampRegistry
 extends Node
-## At most `lamp_max_shadows` (4, art-direction.md 9) lamps cast shadows: the burning ones nearest the camera.
+## At most GraphicsTuning.lamp_shadows lamps of the player's level (art-direction.md 9) cast shadows: the burning ones
+## nearest the camera.
+## A lamp farther off than its own range plus lamp_shadow_far_m takes no slot: nobody sees what it would cost.
 ## Lamps are Light3D nodes in group `lamp`; they register themselves by being in the group (a rescan
 ## every lamp_rescan_s) or through register(). The registry owns Light3D.shadow_enabled of every lamp.
 ##
 ## A lamp that loses its slot fades shadow_opacity 1 -> 0 over lamp_fade_s and only then gives the
 ## slot up; a lamp that wins one is switched on after a slot is free and fades 0 -> 1. So the number
-## of lamps with shadow_enabled never exceeds the limit, not even for a frame.
+## of lamps with shadow_enabled never exceeds the limit, not even for a frame; only after the level is lowered do the surplus
+## holders stay until they have faded out.
 
 const TUNING_PATH: String = "res://content/light/light_tuning.tres"
 
@@ -92,7 +95,11 @@ func shadow_lamps() -> Array[Light3D]:
 	return out
 
 
-## The lamps that should cast shadows: the nearest `max` to the camera, with hysteresis for holders.
+static func max_shadows() -> int:
+	return GraphicsQuality.tuning().lamp_shadows[Settings.graphics_level]
+
+
+## The lamps that should cast shadows: the nearest max_shadows() to the camera that are not too far, with hysteresis for holders.
 func wanted_lamps() -> Array[Light3D]:
 	var cam: Camera3D = camera_override
 	if cam == null and is_inside_tree():
@@ -104,6 +111,8 @@ func wanted_lamps() -> Array[Light3D]:
 				or lamp.light_energy < tuning.lamp_shadow_min_energy:
 			continue
 		var d: float = lamp.global_position.distance_to(from)
+		if cam != null and d > _reach(lamp) + tuning.lamp_shadow_far_m:
+			continue
 		if _holders.has(lamp):
 			d *= tuning.lamp_hysteresis
 		scored.append({"lamp": lamp, "d": d})
@@ -112,10 +121,18 @@ func wanted_lamps() -> Array[Light3D]:
 		var db: float = b["d"]
 		return da < db)
 	var out: Array[Light3D] = []
-	for i: int in range(mini(tuning.lamp_max_shadows, scored.size())):
+	for i: int in range(mini(max_shadows(), scored.size())):
 		var picked: Light3D = scored[i]["lamp"]
 		out.append(picked)
 	return out
+
+
+static func _reach(lamp: Light3D) -> float:
+	var omni: OmniLight3D = lamp as OmniLight3D
+	if omni != null:
+		return omni.omni_range
+	var spot: SpotLight3D = lamp as SpotLight3D
+	return spot.spot_range if spot != null else 0.0
 
 
 func update(delta: float) -> void:
@@ -133,10 +150,11 @@ func update(delta: float) -> void:
 				lamp.shadow_enabled = false
 				_holders.erase(lamp)
 	# 2. Newcomers take free slots only.
+	var most: int = max_shadows()
 	for lamp: Light3D in _wanted.keys():
 		if _holders.has(lamp):
 			continue
-		if _holders.size() >= tuning.lamp_max_shadows:
+		if _holders.size() >= most:
 			break
 		lamp.shadow_opacity = 0.0
 		var omni: OmniLight3D = lamp as OmniLight3D

@@ -39,7 +39,13 @@ const PATH: String = "res://content/audio/audio_tuning.tres"
 @export_group("Bells")
 @export var bell_strokes: Array[int] = [3, 5, 3, 7, 4, 1]       # by Enums.Bell: Prime Mass Sext Vespers Compline Midnight
 @export var stroke_interval_s: float = 3.5
-@export var bell_position: Vector3 = Vector3(0.0, 14.0, -38.0)    # church tower
+@export var bell_position: Vector3 = Vector3(-6.1, 17.1, -41.0)   # the bell in the church tower
+@export_subgroup("All Souls")
+@export var knell_hour: float = 9.25                 # after Mass (08:00 to 09:00), well before Sext
+@export var knell_latest_hour: float = 11.5          # a clock that leaves the window cuts the tolling off
+@export var knell_strokes: int = 9                   # single slow strokes, once
+@export var knell_interval_s: float = 6.0
+@export var knell_max_step_h: float = 0.1            # a longer step of the clock is a jump: it rings nothing
 
 @export_group("Footsteps")
 @export var step_db_crouch: float = -9.0

@@ -40,22 +40,56 @@ func test_data_file_is_what_the_recipe_produces() -> void:
 	assert_eq(count, JsonUtil.get_int(_data, "count"), "instance count of the committed data")
 	var fresh: String = JSON.stringify(_scatter.to_dictionary())
 	var stored: String = FileAccess.get_file_as_string(VegetationScatter.OUT_PATH)
-	assert_true(fresh == stored, "re-running the scatter with the same seed reproduces content_src/world/out/vegetation.json")
+	assert_true(fresh == stored, "re-running the scatter with the same seed reproduces content_src/world/out/vegetation.json; %s" % _first_difference(fresh, stored))
+
+
+## Where two recipe files part, for the log of a machine nobody can look at.
+func _first_difference(fresh: String, stored: String) -> String:
+	var new_parts: PackedStringArray = fresh.split(",")
+	var old_parts: PackedStringArray = stored.split(",")
+	if new_parts.size() != old_parts.size():
+		return "%d values, stored %d" % [new_parts.size(), old_parts.size()]
+	var found: PackedStringArray = PackedStringArray()
+	for i: int in range(new_parts.size()):
+		if new_parts[i] != old_parts[i]:
+			found.append("%d: %s, stored %s" % [i, new_parts[i], old_parts[i]])
+	return "%d values differ: %s" % [found.size(), " | ".join(found.slice(0, 40))]
 
 
 func test_what_is_set_down_lies_lower() -> void:
-	var entries: Array = JsonUtil.get_array(_scatter.recipe, "set_down")
-	assert_true(entries.size() > 0, "the recipe sets something down")
-	for entry: Variant in entries:
-		var a: Array = entry
-		var x: float = JsonUtil.to_float(a[1])
-		var z: float = JsonUtil.to_float(a[2])
-		var found: int = 0
-		for item: Dictionary in _items:
-			if item["name"] == str(a[0]) and absf(JsonUtil.get_float(item, "x") - x) < 0.05 and absf(JsonUtil.get_float(item, "z") - z) < 0.05:
-				found += 1
-				assert_almost(JsonUtil.get_float(item, "y"), _field.height_at(x, z) - JsonUtil.to_float(a[3]), 0.01, "%s let into the slope" % a[0])
-		assert_eq(found, 1, "one %s stands at %.2f, %.2f" % [a[0], x, z])
+	var rock: int = _scatter.species_names.find("rock-medium-1")
+	_scatter.out_species = PackedInt32Array([rock, rock])
+	_scatter.out_pos = PackedVector3Array([Vector3(28.74, 10.0, -86.35), Vector3(40.0, 10.0, -86.35)])
+	_scatter.recipe["set_down"] = [["rock-medium-1", 28.74, -86.35, 1.9]]
+	_scatter._set_down()
+	assert_almost(_scatter.out_pos[0].y, 8.1, 0.001, "the named one goes down")
+	assert_almost(_scatter.out_pos[1].y, 10.0, 0.001, "the other stays")
+
+
+## P3-89: a rock on a slope is let in by the drop of the ground over its own foot, never past 60 % of its height.
+func test_rocks_are_let_into_the_slope() -> void:
+	assert_true(_scatter.scatter() > 0, "scatter")
+	var rocks: int = 0
+	var lowered: int = 0
+	for i: int in range(_scatter.out_species.size()):
+		var species: String = _scatter.species_names[_scatter.out_species[i]]
+		if not species.begins_with("rock-"):
+			continue
+		rocks += 1
+		var p: Vector3 = _scatter.out_pos[i]
+		var down: float = _field.height_at(p.x, p.z) - p.y
+		var height: float = _scatter.rock_outline(species)["height"]
+		lowered += 1 if down > 0.01 else 0
+		assert_true(down > -0.01 and down <= VegetationScatter.DEEPEST_SHARE * height * _scatter.out_scale[i] + 0.01,
+				"%s at %.2f, %.2f: %.2f m down" % [species, p.x, p.z, down])
+		# every side of the foot reaches the ground, unless the rock is in as far as it may go
+		if down < VegetationScatter.DEEPEST_SHARE * height * _scatter.out_scale[i] - 0.01:
+			var foot: PackedVector3Array = _scatter.rock_outline(species)["foot"]
+			for corner: Vector3 in foot:
+				var at: Vector3 = Basis(Vector3.UP, _scatter.out_yaw[i]) * (corner * _scatter.out_scale[i])
+				var gap: float = p.y + at.y - _field.height_at(p.x + at.x, p.z + at.z)
+				assert_true(gap <= maxf(at.y, 0.0) + 0.01, "%s at %.2f, %.2f: a side hangs %.2f m" % [species, p.x, p.z, gap])
+	assert_true(rocks > 200 and lowered > 100, "%d rocks, %d let in" % [rocks, lowered])
 
 
 ## The committed data: what the recipe moves stands at its new place on the ground, and no more at the old one.
@@ -73,7 +107,12 @@ func test_what_is_moved_stands_at_its_new_place() -> void:
 			left += 1 if at.distance_to(old) < 0.05 else 0
 			if at.distance_to(goal) < 0.05:
 				there += 1
-				assert_almost(JsonUtil.get_float(item, "y"), _field.height_at(goal.x, goal.y), 0.01, "%s stands on the ground" % a[0])
+				var ground: float = _field.height_at(goal.x, goal.y)
+				var y: float = JsonUtil.get_float(item, "y")
+				if str(a[0]).begins_with("rock-"):    # a rock on a slope stands lower (P3-89)
+					assert_true(y <= ground + 0.01 and y > ground - 4.0, "%s stands on the ground" % a[0])
+				else:
+					assert_almost(y, ground, 0.01, "%s stands on the ground" % a[0])
 		assert_eq(there, 1, "one %s at %s" % [a[0], goal])
 		assert_eq(left, 0, "no %s at %s any more" % [a[0], old])
 

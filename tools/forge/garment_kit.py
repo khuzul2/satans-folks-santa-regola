@@ -13,7 +13,10 @@ import math
 from typing import Callable
 
 import bmesh
+import numpy as np
 from mathutils import Matrix, Vector, kdtree, noise
+
+import gear_moves as gv
 
 BODY_V = 0.78
 STRIP_V0 = 0.80
@@ -91,6 +94,24 @@ class Kit:
         for name, w in weights.items():
             if w > 1e-4:
                 nv[self.dv][self.gi[name]] = w / tot
+
+    def weights_of(self, v: bmesh.types.BMVert) -> dict[str, float]:
+        name = {i: n for n, i in self.gi.items()}
+        return {name[g]: w for g, w in v[self.dv].items() if w > 0.0}
+
+    def stiffen(self, verts: list, weights: dict[str, float] | None = None, only: tuple | None = None) -> None:
+        """One set of weights for a whole rigid piece (gear_moves.py): the given ones, or the mean of its vertices, of the bones in `only`."""
+        if weights is None:
+            rows = np.zeros((len(verts), max(self.gi.values()) + 1))
+            for i, v in enumerate(verts):
+                for g, w in v[self.dv].items():
+                    rows[i, g] = w
+            if only is not None:
+                rows *= np.isin(np.arange(rows.shape[1]), [self.gi[b] for b in only])
+            row = gv.mean_weights(rows)
+            weights = {n: float(row[i]) for n, i in self.gi.items() if row[i] > 0.0}
+        for v in verts:
+            self.set_weights(v, weights)
 
     # ------------------------------------------------------------------------------------ loft
     def loft(self, rings: list[list[Vector]], seg: int, colour: Callable | tuple, wear: Callable | float, lane: str,
@@ -177,7 +198,7 @@ class Kit:
         return ring
 
     # ------------------------------------------------------------------------------------ boxes
-    def box(self, centre: Vector, size: Vector, rot: Matrix, seg: int, colour: tuple, wear: float, lane: str = "belt") -> None:
+    def box(self, centre: Vector, size: Vector, rot: Matrix, seg: int, colour: tuple, wear: float, lane: str = "belt") -> list:
         bm = self.bm
         hx, hy, hz = size.x / 2, size.y / 2, size.z / 2
         pts = [Vector((sx * hx, sy * hy, sz * hz)) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]
@@ -201,3 +222,4 @@ class Kit:
                 lo[self.uv0].uv = (u0 + (u1 - u0) * 0.2 + 0.04 * uv[0], STRIP_V0 + 0.02 + 0.04 * uv[1])
             self.extra_tris += 2
         bmesh.ops.recalc_face_normals(bm, faces=[f for f in bm.faces if f[self.force] == seg + 1 and f.verts[0] in verts])
+        return verts

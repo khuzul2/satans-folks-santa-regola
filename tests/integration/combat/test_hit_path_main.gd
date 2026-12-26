@@ -4,6 +4,7 @@ extends AiTestBase
 ## Since then 13 rows of the knife have been recorded again, on purpose: CombatFeel.hit_shift_m carries its blows further (P3-Y).
 ## And 3 of the 720 blows (P3-113, two of the knife, one of the club): at the hip the blade gets into torso and leg within the same 3 cm, and the engine's
 ## listing had decided for the torso; now the zone the blade is deeper in counts, the leg.
+## And 2 of the pitchfork's full heavies at the end of its reach, on purpose: the thrust now lunges 0.4 m, like the club's and the hand axe's.
 ## The player is stepped by hand while no frame passes, so the villager stands perfectly still and every run is the same.
 
 const TABLE: String = "res://tests/integration/combat/hit_path_main.json"

@@ -298,6 +298,21 @@ func drop_light() -> DroppedLight:
 	return d
 
 
+## Puts a light on the ground at `at` without it passing through the hand (a loaded save): it is no longer carried.
+func lay(k: Kind, lit: bool, burn_left_s: float, at: Vector3) -> DroppedLight:
+	var light_kind: StringName = PlayerLantern.KIND_TORCH if k == Kind.TORCH else PlayerLantern.KIND_LANTERN
+	var d: DroppedLight = DroppedLight.make(light_kind, lit, burn_left_s, _tuning, _on_picked)
+	player.get_parent().add_child(d)
+	d.global_position = at
+	dropped.append(d)
+	owned.erase(k)
+	if kind == k:
+		kind = Kind.NONE
+		_apply_visibility()
+		changed.emit(kind)
+	return d
+
+
 ## Interactable callback: takes a dropped light back into the hand (a two-hander forbids it). Whatever was in the hand is stowed.
 func _on_picked(actor: Node, d: DroppedLight) -> void:
 	if actor == player:
@@ -307,6 +322,28 @@ func _on_picked(actor: Node, d: DroppedLight) -> void:
 func pick_up(d: DroppedLight) -> bool:
 	if is_two_handed_weapon() or not is_instance_valid(d):
 		return false
+	var k: Kind = _reclaim(d)
+	kind = k
+	_stashed = Kind.NONE
+	_apply_visibility()
+	light_picked_up.emit(held_light().kind)
+	changed.emit(kind)
+	return true
+
+
+## Every dropped light that is not in `keep` is carried again and goes from the ground (the lights left in the Dream). It
+## comes into an empty hand, or with the next bare or one-handed hand while a two-hander is drawn.
+func take_back(keep: Array[DroppedLight]) -> void:
+	for d: DroppedLight in dropped.duplicate():
+		if keep.has(d) or not is_instance_valid(d):
+			continue
+		var k: Kind = _reclaim(d)
+		if kind == Kind.NONE and not select(k):
+			_stashed = k
+
+
+## The light on the ground is the hand's again, lit and burnt down as it lay.
+func _reclaim(d: DroppedLight) -> Kind:
 	var k: Kind = Kind.TORCH if d.kind == PlayerLantern.KIND_TORCH else Kind.LANTERN
 	var light: PlayerLantern = player.lantern
 	if k == Kind.TORCH:
@@ -321,12 +358,7 @@ func pick_up(d: DroppedLight) -> bool:
 		owned.append(k)
 	dropped.erase(d)
 	d.queue_free()
-	kind = k
-	_stashed = Kind.NONE
-	_apply_visibility()
-	light_picked_up.emit(light.kind)
-	changed.emit(kind)
-	return true
+	return k
 
 
 # --- shield -------------------------------------------------------------------------------------------------------

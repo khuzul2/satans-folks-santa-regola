@@ -7,9 +7,12 @@ var _root: Node3D
 var _registry: LampRegistry
 var _camera: Camera3D
 var _lamps: Array[OmniLight3D] = []
+var _was_level: int = 1
 
 
 func before_each() -> void:
+	_was_level = Settings.graphics_level
+	Settings.graphics_level = 1
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	_root = Node3D.new()
 	tree.root.add_child(_root)
@@ -32,6 +35,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	Settings.graphics_level = _was_level
 	# Freed at once: lamps of this test must not stay in the `lamp` group for the next test.
 	_root.get_parent().remove_child(_root)
 	_root.free()
@@ -114,3 +118,37 @@ func test_faint_and_hidden_lamps_take_no_shadow() -> void:
 	assert_false(_lamps[1].shadow_enabled, "hidden")
 	assert_true(_lamps[2].shadow_enabled and _lamps[5].shadow_enabled, "the next burning ones")
 
+
+func test_a_lamp_far_off_takes_no_slot() -> void:
+	var limit: float = _lamps[0].omni_range + _registry.tuning.lamp_shadow_far_m
+	_camera.position = Vector3(-(limit + 2.0), 2.5, 0.0)    # even the nearest lamp is past its range + the far value
+	assert_eq(_registry.wanted_lamps().size(), 0)
+	_camera.position = Vector3(-(limit - 1.0), 2.5, 0.0)    # only lamp 0 is inside it
+	var wanted: Array[Light3D] = _registry.wanted_lamps()
+	assert_eq(wanted.size(), 1)
+	assert_true(wanted.has(_lamps[0]))
+	_lamps[1].omni_range = 20.0                             # a longer reach counts from farther off
+	assert_eq(_registry.wanted_lamps().size(), 2)
+
+
+func test_the_graphics_level_sets_the_number_while_the_game_runs() -> void:
+	_camera.position = Vector3(50.0, 1.7, 3.0)
+	for frame: int in range(120):
+		_registry.update(DT)
+	assert_eq(_count_shadows(), 4, "High")
+	Settings.graphics_level = 2
+	for frame: int in range(120):
+		_registry.update(DT)
+	assert_eq(_count_shadows(), 8, "Cinematic")
+	Settings.graphics_level = 0
+	for frame: int in range(15):
+		_registry.update(DT)
+	assert_eq(_count_shadows(), 8, "the surplus fades, it is not cut")
+	var fading: int = 0
+	for lamp: OmniLight3D in _lamps:
+		if lamp.shadow_enabled and lamp.shadow_opacity < 1.0:
+			fading += 1
+	assert_eq(fading, 4)
+	for frame: int in range(40):
+		_registry.update(DT)
+	assert_eq(_count_shadows(), 4, "Low")

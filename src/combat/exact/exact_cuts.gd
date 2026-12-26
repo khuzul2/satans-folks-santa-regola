@@ -47,6 +47,34 @@ static var _tuning: ExactCuts = null
 	&"en_villager_f": PackedInt32Array([108, 12]),
 	&"en_villager_f_b": PackedInt32Array([108, 12]),
 	&"en_watchman": PackedInt32Array([108, 12]),
+	&"en_villager_film_light": PackedInt32Array([192, 50]),                     # belt and its hanging tail, on the light body that is cut
+	&"en_folk_f_light": PackedInt32Array([191]),                                # belt and what hangs from it
+	&"en_folk_watch_light": PackedInt32Array([156, 110, 44, 40, 16]),           # belt and what hangs from it
+	&"en_folk_oldw_light": PackedInt32Array([192]),                             # belt and what hangs from it
+	&"en_folk_keeper_light": PackedInt32Array([192, 136, 74, 52, 50, 48, 44, 20, 12]), # belt and what hangs from it
+	&"en_folk_priest_light": PackedInt32Array([191, 50]),                       # belt and what hangs from it
+	&"en_folk_maid_light": PackedInt32Array([192, 50]),                         # belt and what hangs from it
+	&"en_folk_host_light": PackedInt32Array([192, 156]),                        # belt and what hangs from it
+	&"en_folk_herbs_light": PackedInt32Array([118, 114, 108, 68, 44, 40, 16, 2, 1]), # belt and what hangs from it
+	&"en_folk_lad_light": PackedInt32Array([144, 50]),                          # belt and what hangs from it
+	&"en_folk_oldm_light": PackedInt32Array([138, 48]),                         # belt and what hangs from it
+	&"en_folk_smith_light": PackedInt32Array([174, 44]),                        # belt and what hangs from it
+	&"en_folk_f_b_light": PackedInt32Array([191]),                              # belt and what hangs from it
+	&"en_folk_f_c_light": PackedInt32Array([191]),                              # belt and what hangs from it
+	&"en_folk_lad_b_light": PackedInt32Array([144, 50]),                        # belt and what hangs from it
+	&"en_folk_lad_c_light": PackedInt32Array([144, 50]),                        # belt and what hangs from it
+	&"en_folk_maid_b_light": PackedInt32Array([192, 50]),                       # belt and what hangs from it
+	&"en_folk_maid_c_light": PackedInt32Array([192, 50]),                       # belt and what hangs from it
+	&"en_brigand_film_light": PackedInt32Array([904, 306, 152, 142, 132, 104, 94, 50, 48, 42, 40, 36, 34, 33, 28, 24, 22, 20, 19, 18, 17, 12]), # belt and what hangs from it
+	&"en_child_b1_light": PackedInt32Array([]),                                 # belt and what hangs from it
+	&"en_child_g1_light": PackedInt32Array([]),                                 # belt and what hangs from it
+	&"en_child_b2_light": PackedInt32Array([146, 142, 50]),                     # belt and what hangs from it
+	&"en_child_g2_light": PackedInt32Array([192, 50]),                          # belt and what hangs from it
+	&"en_child_b3_light": PackedInt32Array([191, 130, 54, 50, 22, 20]),         # belt and what hangs from it
+	&"en_child_g3_light": PackedInt32Array([192]),                              # belt and what hangs from it
+	&"en_brigand_hat_light": PackedInt32Array([704, 152, 142, 134, 124, 114, 102, 94, 50, 46, 44, 42, 40, 36, 30, 28, 26, 20, 12]), # belt and what hangs from it
+	&"en_brigand_bow_light": PackedInt32Array([140, 138, 104, 86, 48, 44, 38, 36, 26, 24, 22, 18, 12]), # belt and what hangs from it
+	&"en_brigand_cap_light": PackedInt32Array([306, 142, 140, 110, 106, 102, 94, 60, 50, 40, 38, 36, 33, 32, 30, 28, 26, 24, 23, 22, 20, 19, 18, 17, 12, 8, 6]), # belt and what hangs from it
 }
 @export var gear_tiny_m: float = 0.07
 @export var gear_reach_m: float = 0.08          # a point struck gear this far off the flesh leaves no wound on what lies behind
@@ -137,6 +165,7 @@ static var _tuning: ExactCuts = null
 @export var feed_grow_s: float = 20.0
 
 @export var gash_damage_full: float = 42.0      # damage at which a gash is longest and deepest
+@export var wound_wait_ticks: int = 6           # a club's wound not ready this many ticks after the blow (0.1 s, inside the hit-stop) is waited for
 @export var wait_ticks_max: int = 8             # a slice not ready this many ticks after the blow is given up (joint cut)
 # 0 in play: a slice, a dent and a break show as soon as the worker has them, so when depends on how fast the machine is. For a
 # fight that must run the same every time (DuelBot): they show this many ticks after the blow, waited for if need be.

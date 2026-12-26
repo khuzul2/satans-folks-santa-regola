@@ -38,8 +38,19 @@ const SUN_ANGLE_DEG: float = 0.3
 @export var moon: DirectionalLight3D
 ## Volumetric fog on/off (captures with --fog=0).
 @export var fog_on: bool = true
-## SSIL is a high-quality setting (architecture.md 8.3).
-@export var quality_high: bool = true
+## SSIL is a high-quality setting (architecture.md 8.3). Set from the Graphics level; a change shows at once.
+@export var quality_high: bool = true:
+	set(value):
+		quality_high = value
+		if environment != null:
+			environment.ssil_enabled = value
+## Screen-space reflections: the ray's steps, 0 off. Set from the Graphics level like quality_high.
+var ssr_steps: int = 0:
+	set(value):
+		ssr_steps = value
+		_write_ssr()
+## The g_puddle_mirror written last (global shader parameters cannot be read at run time): 1 while SSR is shown.
+var puddle_mirror: float = 0.0
 ## false: the node does not follow the Clock itself (tests and tools call apply_hour()).
 @export var follow_clock: bool = true
 ## The ground cover (GrassField) is added when a world is present. Captures can switch it off (--grass=0).
@@ -47,6 +58,9 @@ const SUN_ANGLE_DEG: float = 0.3
 
 var tuning: LightTuning
 var mood: MoodTuning
+var autumn: AutumnTuning
+var frost: float = 0.0                    # LORE-5: the g_frost written last
+var inside_weight: float = 0.0           # MOOD-16: 0 outside, 1 indoors (InsideColours)
 var leaf: LeafGreenTuning
 var grass: GrassField = null
 var environment: Environment
@@ -91,6 +105,8 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	if _current == self:
 		_current = null
+		RenderingServer.global_shader_parameter_set(&"g_puddle_mirror", 0.0)
+		RenderingServer.global_shader_parameter_set(&"g_frost", 0.0)
 		if leaf != null:
 			LeafGreen.apply(0.0, leaf)   # the materials are shared resources: give them back as authored
 
@@ -99,6 +115,7 @@ func _ready() -> void:
 	tuning = load(TUNING_PATH) as LightTuning
 	mood = load(MoodTuning.PATH) as MoodTuning
 	leaf = load(LeafGreenTuning.PATH) as LeafGreenTuning
+	autumn = load(AutumnTuning.PATH) as AutumnTuning
 	for path: String in KEY_PATHS:
 		_keys.append(load(path) as LightKey)
 	LightBlend.sort_keys(_keys)
@@ -106,6 +123,8 @@ func _ready() -> void:
 		_weather_layers.append(load(path) as LightKey)
 	for path: String in GRADE_PATHS:
 		_grades.append(load(path) as LightKey)
+	quality_high = GraphicsQuality.tuning().ssil[Settings.graphics_level]
+	ssr_steps = GraphicsQuality.tuning().ssr_steps[Settings.graphics_level]
 	_build_environment()
 	if follow_clock:
 		Bus.weather_changed.connect(_on_weather_changed)
@@ -125,6 +144,13 @@ func _ready() -> void:
 	flames.name = "RoomFlames"
 	flames.controller = self
 	add_child(flames)
+	var living: LivingFlames = LivingFlames.new()
+	living.name = "LivingFlames"
+	add_child(living)
+	var inside: InsideColours = InsideColours.new()
+	inside.name = "InsideColours"
+	inside.controller = self
+	add_child(inside)
 	var haze: FarHaze = FarHaze.new()
 	haze.name = "FarHaze"
 	haze.controller = self
@@ -135,6 +161,9 @@ func _ready() -> void:
 		film.controller = self
 		film.tuning = mood
 		add_child(film)
+		var focus: FocusBlur = FocusBlur.new()
+		focus.controller = self
+		add_child(focus)
 
 
 ## The ground-cover field (PM1-L5) lives with the controller: every world that has light has grass. Only where there
@@ -182,12 +211,33 @@ func override_depth() -> int:
 func _apply_override_state() -> void:
 	if _overrides.is_empty():
 		world_environment.environment = environment
+		_write_puddle_mirror()
 		return
 	world_environment.environment = _overrides[_overrides.size() - 1]
+	_write_puddle_mirror()
 	sun.visible = false
 	sun.shadow_enabled = false
 	moon.visible = false
 	moon.shadow_enabled = false
+
+
+## SSR on the world's environment, and with it the puddles' real mirror.
+func _write_ssr() -> void:
+	if environment == null:
+		return
+	environment.ssr_enabled = ssr_steps > 0
+	if ssr_steps > 0:
+		environment.ssr_max_steps = ssr_steps
+		environment.ssr_fade_in = tuning.ssr_fade_in
+		environment.ssr_fade_out = tuning.ssr_fade_out
+		environment.ssr_depth_tolerance = tuning.ssr_depth_tolerance
+	_write_puddle_mirror()
+
+
+## master_world mirrors in its puddles only while the environment shown has SSR (an override, the Dream, has none).
+func _write_puddle_mirror() -> void:
+	puddle_mirror = 1.0 if ssr_steps > 0 and _overrides.is_empty() else 0.0
+	RenderingServer.global_shader_parameter_set(&"g_puddle_mirror", puddle_mirror)
 
 
 ## Wetness of surfaces 0-1, called by the weather system (M1-15).
@@ -274,6 +324,13 @@ func apply_hour(hour: float, delta: float = 0.0) -> void:
 			moonlit_weight(), tuning, load(FarHaze.TUNING_PATH) as FarLandTuning)
 	_write_sky_water()
 	_apply_flash(delta)
+
+
+## The camera went in or out: only the grade changes.
+func set_inside_weight(weight: float) -> void:
+	inside_weight = weight
+	if mood.strength > 0.0 and _overrides.is_empty():
+		environment.adjustment_color_correction = MoodGrade.texture_for(_hour, mood, weight)
 
 
 func hour() -> float:
@@ -496,7 +553,7 @@ func _write_environment(eff: LightKey) -> void:
 	# Black and white except blood and fire (MOOD-1). No other saturation is applied on top: one grade only.
 	env.adjustment_enabled = mood.strength > 0.0
 	env.adjustment_saturation = 1.0
-	env.adjustment_color_correction = MoodGrade.texture_for(_hour, mood) if mood.strength > 0.0 else null
+	env.adjustment_color_correction = MoodGrade.texture_for(_hour, mood, inside_weight) if mood.strength > 0.0 else null
 	env.fog_enabled = fog_on
 	var fog_c: Color = eff.fog_color
 	var fog_e: float = eff.fog_energy
@@ -605,6 +662,9 @@ func _write_globals(hour_value: float, layer: LightKey) -> void:
 	_wind = Vector3(cos(angle), 0.0, sin(angle)) * strength
 	RenderingServer.global_shader_parameter_set(&"g_wind", _wind)
 	LeafGreen.apply(LeafGreen.weight(hour_value, _wetness, leaf), leaf)
+	# LORE-5: white frost before a dry dawn; none while it rains or drizzles (by Enums.Weather) or the ground is wet
+	frost = AutumnFrost.amount(hour_value, _wetness, weather_mix(PackedFloat32Array([0.0, 0.0, 1.0, 1.0, 1.0])), autumn)
+	RenderingServer.global_shader_parameter_set(&"g_frost", frost)
 
 
 func _build_environment() -> void:
@@ -638,6 +698,7 @@ func _build_environment() -> void:
 	environment.ssil_radius = tuning.ssil_radius
 	environment.ssil_intensity = tuning.ssil_intensity
 	environment.sdfgi_enabled = false
+	_write_ssr()
 	world_environment.environment = environment
 	for light: DirectionalLight3D in [sun, moon]:
 		light.light_angular_distance = SUN_ANGLE_DEG if light == sun else 0.5

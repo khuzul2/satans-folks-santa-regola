@@ -104,6 +104,7 @@ static func prewarm(host: Node) -> void:
 	var port: SubViewport = SubViewport.new()
 	port.own_world_3d = true
 	port.size = Vector2i(96, 64)
+	GraphicsQuality.match_view(port, host.get_tree().root)
 	port.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	host.add_child(port)
 	var cam: Camera3D = Camera3D.new()
@@ -186,7 +187,7 @@ func _weather_ok() -> bool:
 
 
 func _try_appear(view: MicletView) -> void:
-	if view.blocked or _rest_s > 0.0 or not _weather_ok():
+	if view.blocked or _rest_s > 0.0 or not _weather_ok() or SkyHunt.is_passing_in(get_tree()):     # no howl over the hunt in the sky
 		_stop_search()
 		return
 	if opening != null and opening.stage == OpeningDirector.Stage.DONE:

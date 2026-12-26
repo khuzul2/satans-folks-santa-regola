@@ -281,9 +281,18 @@ def demon() -> list:
         k(0.80, 12, 40, 10, [0, -0.06, -0.12], (22, -2), (40, 20), 0, 40, (62, 40), (30, 40)),
         k(1.40, 12, 10, 8, [0, 0, -0.06])], hit=[0.48, 0.72]))
     out.append(seq("Demon_Hit", [k(0.0, 12, 10, 8, [0, 0, -0.06]), k(0.12, 4, 4, -6, [0, 0.04, -0.04], (8, 8), (24, 24), -10), k(0.60, 12, 10, 8, [0, 0, -0.06])]))
+    def fallen(t: float, pel: list, pelvis: float, pitch: float, head: float, a_l: tuple, a_r: tuple, l_l: tuple, l_r: tuple, turn: float = 0.0) -> dict:
+        """A key of the fall: arms (fwd, down, elbow) and legs (fwd, knee, out, toe) as angles in the room, the pelvis pitched forward."""
+        b = merge(arm("l", a_l[0], a_l[1], 0, a_l[2]), arm("r", a_r[0], a_r[1], 0, a_r[2]), leg("l", *l_l[:3], 0, l_l[3]), leg("r", *l_r[:3], 0, l_r[3]),
+                  torso(pitch, 0, turn, head, 0, turn * 2), {"pelvis": [pelvis, 0, 0]})
+        return {"t": t, "bones": b, "pelvis_offset": pel}
+    # to its knees, over them, flat on its chest: the pelvis heights hold the lowest skin of both demons on the floor (VIS-18)
     out.append(seq("Demon_Death", [
-        k(0.0, 12, 10, 8, [0, 0, -0.06]), k(0.5, 40, 30, -14, [0, 0.14, -0.14], (-4, 10), (36, 40), -14),
-        k(1.0, 20, 20, 6, [0, 0.0, -0.50], (-30, -20), (110, 100), 20), k(1.5, 50, 50, 36, [0, -0.18, -0.80], (-70, -66), (120, 130), 40), k(2.0, 70, 70, 60, [0, -0.40, -1.05], (-80, -80), (120, 130), 50)]))
+        k(0.0, 12, 10, 8, [0, 0, -0.06]), k(0.45, 40, 30, -14, [0, 0.14, -0.14], (-4, 10), (36, 40), -14),
+        fallen(0.95, [0, 0.0, -0.50], 6, 14, 26, (14, 70, 22), (6, 70, 26), (2, 84, 10, 48), (-4, 88, 10, 48)),
+        fallen(1.35, [0, -0.26, -0.55], 42, 24, 6, (62, 60, 14), (-24, 60, 14), (16, 68, 10, 50), (8, 64, 10, 50)),
+        fallen(1.70, [0, -0.44, -0.74], 84, 2, -4, (94, 20, -4), (-78, 40, -6), (6, -4, 10, 66), (16, 10, 18, 60), 16),
+        fallen(2.0, [0, -0.44, -0.75], 84, 2, 0, (92, 20, -4), (-80, 40, -6), (6, -4, 10, 66), (16, 10, 18, 60), 18)]))
     return out
 
 

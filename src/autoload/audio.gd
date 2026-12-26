@@ -87,3 +87,17 @@ func _on_node_added(node: Node) -> void:
 	var p: Player = node as Player
 	if p != null:
 		footsteps.connect_player(p)
+		if DisplayServer.get_name() != "headless":          # (nobody hears a headless run)
+			unpack_sounds()
+
+
+## The short sounds of the game are unpacked by a worker, so that a blow does not stop for them (ReadySounds).
+func unpack_sounds() -> void:
+	var cues: Array[AudioCue] = []
+	for cue: Resource in Content.all_of(AudioCue):
+		cues.append(cue as AudioCue)
+	ReadySounds.start(cues)
+
+
+func _exit_tree() -> void:
+	ReadySounds.finish(false)

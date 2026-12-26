@@ -421,6 +421,11 @@ func _tick_stages(delta: float) -> void:
 		_begin_bursts()
 
 
+## Bodies of begun bursts that are not yet built.
+func queued_bodies() -> int:
+	return _queue.size()
+
+
 ## Bursts that have begun (the music brings its drums with the second).
 func bursts_in() -> int:
 	return _next_burst
@@ -1076,7 +1081,7 @@ static func has_clearance(space: PhysicsDirectSpaceState3D, p: Vector3, radius_m
 func _lit(p: Vector3) -> bool:
 	for node: Node in arena.get_tree().get_nodes_in_group(&"lamp"):
 		var l: OmniLight3D = node as OmniLight3D
-		if l != null and l.is_visible_in_tree() and l.global_position.distance_to(p) < l.omni_range + LAMP_MARGIN_M:
+		if l != null and l.is_visible_in_tree() and FlameMotion.home_of(l).distance_to(p) < l.omni_range + LAMP_MARGIN_M:
 			return true
 	return false
 

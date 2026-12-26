@@ -102,6 +102,8 @@ func npc(id: StringName) -> NpcState:
 
 
 func kill_npc(id: StringName, killer_id: StringName, witnesses: int) -> void:
+	if Settings.protects(ChildRules.def_of(id)):
+		return                                       # whoever asks: a protected child does not die
 	var n: NpcState = npc(id)
 	if not n.alive:
 		return

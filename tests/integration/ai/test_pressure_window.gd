@@ -58,3 +58,14 @@ func test_no_gap_passes_while_time_stands_still() -> void:
 	Engine.time_scale = 1.0
 	assert_true(SimTicks.passed(mark, 0.05), "and it runs on afterwards")
 
+
+
+func test_a_heavy_blow_stops_at_the_wound_cap_of_a_wave() -> void:
+	await make_world()
+	var cap: int = AmbushTuning.load_default().wave_wound_cap
+	EnemyHit._last_fodder_landed[player.get_instance_id()] = SimTicks.now() - 100000
+	Game.state.player.wound_points = cap - 1
+	var info: HitInfo = hit_info(70.0, 0.0, Enums.BodyPart.TORSO)
+	info.severity = 3
+	EnemyHit.land(info, player, null, load(CombatActor.RULES_PATH) as CombatTuning, true)
+	assert_eq(Game.state.player.wound_points, cap, "one wave never takes the player to Grievous")

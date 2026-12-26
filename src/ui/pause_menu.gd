@@ -8,14 +8,22 @@ signal closed
 signal yard_requested
 signal valley_requested
 signal fights_requested
+signal new_valley_requested
+signal character_requested
 
 const LAYER_MENU: int = 120
 const SENS_MIN: float = 0.25
 const SENS_MAX: float = 3.0
 const FOV_MIN: float = 60.0
 const FOV_MAX: float = 100.0
-const GORE_KEYS: Array[StringName] = [&"UI_GORE_REDUCED", &"UI_GORE_NORMAL", &"UI_GORE_HIGH", &"UI_GORE_EXTREME"]
+const GORE_KEYS: Array[StringName] = [&"UI_GORE_NORMAL", &"UI_GORE_HIGH", &"UI_GORE_EXTREME"]
+const DIFFICULTY_KEYS: Array[StringName] = [&"UI_DIFFICULTY_EASY", &"UI_DIFFICULTY_MEDIUM", &"UI_DIFFICULTY_HARD"]
+const DIFFICULTY_NOTE_KEYS: Array[StringName] = [&"UI_DIFFICULTY_EASY_NOTE", &"UI_DIFFICULTY_MEDIUM_NOTE", &"UI_DIFFICULTY_HARD_NOTE"]
+const DIFFICULTY_NOTE_SIZE: int = 16
+const GRAPHICS_KEYS: Array[StringName] = [&"UI_GRAPHICS_LOW", &"UI_GRAPHICS_HIGH", &"UI_GRAPHICS_CINEMATIC"]
+const GRAPHICS_NOTE_KEYS: Array[StringName] = [&"UI_GRAPHICS_LOW_NOTE", &"UI_GRAPHICS_HIGH_NOTE", &"UI_GRAPHICS_CINEMATIC_NOTE"]
 const FILM_KEYS: Array[StringName] = [&"UI_OFF", &"UI_FILM_FINE", &"UI_FILM_STRONG", &"UI_FILM_CUSTOM"]
+const WINDOW_KEYS: Array[StringName] = [&"UI_WINDOW_WINDOWED", &"UI_WINDOW_BORDERLESS", &"UI_WINDOW_FULL"]
 const PERCENT_STEP: float = 5.0
 const SIZE_STEP: float = 0.1
 const FILM_NAME_WIDTH: float = 230.0
@@ -39,9 +47,18 @@ var settings_page: VBoxContainer
 var resume_button: Button
 var back_button: Button
 var yard_button: Button
+var character_button: Button
 var valley_button: Button
 var fights_button: Button
+var new_valley_button: Button
+var new_valley_page: VBoxContainer
+var new_valley_yes: Button
+var new_valley_no: Button
+var _new_valley_offered: bool = false      # only a game that saves can keep the valley it leaves
 var film_button: Button
+var window_button: Button
+var graphics_button: Button
+var graphics_note: Label
 var panel: PanelContainer
 var dim: ColorRect
 var settings_scroll: ScrollContainer
@@ -66,6 +83,8 @@ var picture_reset_button: Button
 var gameplay_page: VBoxContainer
 var gameplay_button: Button
 var gameplay_back_button: Button
+var difficulty_button: Button
+var difficulty_note: Label
 var sensitivity_slider: HSlider
 var gore_button: Button              # null without the exact cuts
 var gamma_slider: HSlider
@@ -76,6 +95,8 @@ var day_preview: TextureRect
 var grey_bands: HBoxContainer
 ## True while the game swaps between the valley and the yard: the menu stays shut.
 var blocked: bool = false
+## The run has ended: the screen that follows has the only buttons there are.
+var run_over: bool = false
 var _open: bool = false
 var previous_mouse_mode: Input.MouseMode = Input.MOUSE_MODE_CAPTURED
 
@@ -112,9 +133,11 @@ func _ready() -> void:
 	main_page.add_theme_constant_override(&"separation", 12)
 	box.add_child(main_page)
 	resume_button = _button(main_page, &"UI_RESUME", close)
+	character_button = _button(main_page, &"UI_CHARACTER", _request.bind(character_requested))
 	fights_button = _button(main_page, &"UI_CHOOSE_FIGHT", _request.bind(fights_requested))
 	yard_button = _button(main_page, &"UI_YARD", _request.bind(yard_requested))
 	valley_button = _button(main_page, &"UI_YARD_BACK", _request.bind(valley_requested))
+	new_valley_button = _button(main_page, &"UI_NEW_VALLEY", _ask_new_valley)
 	set_in_yard(false)
 	_button(main_page, &"UI_SETTINGS", _show_settings)
 	_button(main_page, &"UI_QUIT", _quit)
@@ -130,6 +153,15 @@ func _ready() -> void:
 	settings_list.add_theme_constant_override(&"separation", 12)
 	settings_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	settings_scroll.add_child(settings_list)
+	window_button = _button(settings_list, &"UI_WINDOW_MODE", _on_window_mode)
+	window_button.text = _window_text()
+	get_viewport().size_changed.connect(_on_screen_resized)
+	graphics_button = _button(settings_list, &"UI_GRAPHICS", _on_graphics)
+	graphics_note = Label.new()
+	graphics_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	graphics_note.add_theme_font_size_override(&"font_size", DIFFICULTY_NOTE_SIZE)
+	settings_list.add_child(graphics_note)
+	_refresh_graphics()
 	_slider(settings_list, &"UI_FOV", FOV_MIN, FOV_MAX, 1.0, Settings.fov, _on_fov)
 	volume_slider = _slider(settings_list, &"UI_VOLUME", 0.0, 1.0, VOLUME_STEP, Settings.master_volume, _on_volume)
 	music_slider = _slider(settings_list, &"UI_VOLUME_MUSIC", 0.0, 1.0, VOLUME_STEP, Settings.music_volume, _on_music_volume)
@@ -144,6 +176,7 @@ func _ready() -> void:
 	back_button = _button(settings_page, &"UI_BACK", _show_main)
 	_chain_focus(settings_page)
 	_picture_page(box)
+	_new_valley_page(box)
 	_gameplay_page(box)
 
 
@@ -154,8 +187,10 @@ func is_open() -> bool:
 ## The valley shows "The combat yard"; the yard shows "Choose a fight" and "Back to the valley".
 func set_in_yard(in_yard: bool) -> void:
 	yard_button.visible = not in_yard
+	character_button.visible = not in_yard
 	fights_button.visible = in_yard
 	valley_button.visible = in_yard
+	new_valley_button.visible = _new_valley_offered and not in_yard
 
 
 ## Closes the menu, then tells the game what was asked for.
@@ -165,7 +200,7 @@ func _request(sig: Signal) -> void:
 
 
 func open() -> void:
-	if _open or blocked:
+	if _open or blocked or run_over:
 		return
 	_open = true
 	root.visible = true
@@ -183,6 +218,7 @@ func close() -> void:
 	root.visible = false
 	Settings.save_settings()
 	picture_page.visible = false
+	new_valley_page.visible = false
 	gameplay_page.visible = false
 	get_tree().paused = false
 	Input.mouse_mode = previous_mouse_mode
@@ -195,6 +231,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	if not _open:
 		open()
+	elif new_valley_page.visible:
+		_show_main()
 	elif picture_page.visible:
 		_leave_picture()
 	elif gameplay_page.visible:
@@ -211,6 +249,7 @@ func _show_main() -> void:
 	picture_page.visible = false
 	gameplay_page.visible = false
 	settings_page.visible = false
+	new_valley_page.visible = false
 	main_page.visible = true
 	dim.color.a = DIM_MAIN
 	resume_button.grab_focus()
@@ -221,6 +260,7 @@ func _show_settings() -> void:
 	main_page.visible = false
 	settings_page.visible = true
 	dim.color.a = DIM_SETTINGS
+	_refresh_graphics()
 	_refresh_film()
 	_fit_settings()
 	settings_scroll.scroll_vertical = 0
@@ -262,6 +302,13 @@ func _fit_settings() -> void:
 	settings_scroll.custom_minimum_size.y = 0.0
 	var room: float = get_viewport().get_visible_rect().size.y - panel.get_combined_minimum_size().y - 2.0 * SCREEN_MARGIN
 	settings_scroll.custom_minimum_size.y = clampf(settings_list.get_combined_minimum_size().y, 0.0, maxf(room, 0.0))
+
+
+## The panel's container keeps the taller size of the larger screen until it is laid out again: Back would be off the screen.
+func _on_screen_resized() -> void:
+	if settings_page.visible:
+		_fit_settings()
+		(panel.get_parent() as Control).set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 ## Up and down walk the page in its order, also to rows scrolled out of view.
@@ -329,9 +376,17 @@ func _gameplay_page(parent: Control) -> void:
 	sensitivity_slider = _slider(gameplay_page, &"UI_SENSITIVITY", SENS_MIN, SENS_MAX, 0.05, Settings.mouse_sensitivity,
 			_on_sensitivity)
 	_toggle(gameplay_page, &"UI_INVERT_Y", Settings.invert_y, _on_invert)
+	difficulty_button = _button(gameplay_page, &"UI_DIFFICULTY", _on_difficulty)
+	difficulty_note = Label.new()
+	difficulty_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	difficulty_note.add_theme_font_size_override(&"font_size", DIFFICULTY_NOTE_SIZE)
+	gameplay_page.add_child(difficulty_note)
+	_refresh_difficulty()
 	if ExactCuts.enabled:     # the gore choices come with the exact cuts for now
 		gore_button = _button(gameplay_page, &"UI_GORE", _on_gore)
 		gore_button.text = _gore_text()
+	if not Settings.children_locked():
+		_toggle(gameplay_page, &"UI_CHILDREN_HARM", Settings.children_can_be_harmed, _on_children_harm)
 	_toggle(gameplay_page, &"UI_TEST_DOORS", Settings.test_doors_unlocked, _on_test_doors)
 	gameplay_back_button = _button(gameplay_page, &"UI_BACK", _leave_gameplay)
 	_chain_focus(gameplay_page)
@@ -462,8 +517,36 @@ func _on_edges(v: float) -> void:
 	_refresh_film()
 
 
+## GameMain says whether this game saves its valley.
+func offer_new_valley(offered: bool) -> void:
+	_new_valley_offered = offered
+	new_valley_button.visible = offered and not fights_button.visible
+
+
+## Asked first; the answer that changes nothing has the focus.
+func _new_valley_page(parent: Control) -> void:
+	new_valley_page = VBoxContainer.new()
+	new_valley_page.add_theme_constant_override(&"separation", 12)
+	new_valley_page.visible = false
+	parent.add_child(new_valley_page)
+	var question: Label = Label.new()
+	question.text = tr(&"UI_NEW_VALLEY_ASK")
+	question.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	new_valley_page.add_child(question)
+	new_valley_no = _button(new_valley_page, &"UI_NEW_VALLEY_NO", _show_main)
+	new_valley_yes = _button(new_valley_page, &"UI_NEW_VALLEY_YES", _request.bind(new_valley_requested))
+	_chain_focus(new_valley_page)
+
+
+func _ask_new_valley() -> void:
+	main_page.visible = false
+	new_valley_page.visible = true
+	new_valley_no.grab_focus()
+
+
 func _quit() -> void:
 	Settings.save_settings()
+	Saves.save_leaving()
 	get_tree().quit()
 
 
@@ -516,6 +599,10 @@ func _on_invert(v: bool) -> void:
 	Settings.invert_y = v
 
 
+func _on_children_harm(v: bool) -> void:
+	Settings.children_can_be_harmed = v
+
+
 func _on_test_doors(v: bool) -> void:
 	Settings.test_doors_unlocked = v
 
@@ -565,25 +652,47 @@ func _preview_sfx() -> void:
 	sfx_preview.play()
 
 
-## Reduced, Normal, High, Extreme, round again. Reduced is its own setting with the level on Normal.
+## Easy, Medium, Hard, round again (game-design.md 8.9).
+func _on_difficulty() -> void:
+	Settings.difficulty = (Settings.difficulty + 1) % DIFFICULTY_KEYS.size()
+	_refresh_difficulty()
+
+
+func _refresh_difficulty() -> void:
+	difficulty_button.text = "%s:  %s" % [tr(&"UI_DIFFICULTY"), tr(DIFFICULTY_KEYS[Settings.difficulty])]
+	difficulty_note.text = tr(DIFFICULTY_NOTE_KEYS[Settings.difficulty])
+
+
+## Normal, High, Extreme, round again.
 func _on_gore() -> void:
-	var next: int = (_gore_index() + 1) % GORE_KEYS.size()
-	if next == 0:
-		Settings.reduced_gore = true
-		Settings.gore_level = DismemberGuard.Gore.NORMAL
-	else:
-		Settings.gore_level = next - 1
-		Settings.reduced_gore = false
+	Settings.gore_level = (Settings.gore_level + 1) % GORE_KEYS.size()
 	gore_button.text = _gore_text()
 
 
-## Where the gore row stands in GORE_KEYS.
-func _gore_index() -> int:
-	return 0 if Settings.reduced_gore else Settings.gore_level + 1
-
-
 func _gore_text() -> String:
-	return "%s:  %s" % [tr(&"UI_GORE"), tr(GORE_KEYS[_gore_index()])]
+	return "%s:  %s" % [tr(&"UI_GORE"), tr(GORE_KEYS[Settings.gore_level])]
+
+
+## Windowed, Windowed full screen, Full screen, round again.
+func _on_window_mode() -> void:
+	Settings.window_mode = (Settings.window_mode + 1) % WINDOW_KEYS.size()
+	apply_window_mode(get_window())
+	window_button.text = _window_text()
+
+
+func _window_text() -> String:
+	return "%s:  %s" % [tr(&"UI_WINDOW_MODE"), tr(WINDOW_KEYS[clampi(Settings.window_mode, 0, WINDOW_KEYS.size() - 1)])]
+
+
+## Low, High, Cinematic, round again. GraphicsQuality hears the setting change and applies it.
+func _on_graphics() -> void:
+	Settings.graphics_level = (Settings.graphics_level + 1) % GRAPHICS_KEYS.size()
+	_refresh_graphics()
+
+
+func _refresh_graphics() -> void:
+	graphics_button.text = "%s:  %s" % [tr(&"UI_GRAPHICS"), tr(GRAPHICS_KEYS[Settings.graphics_level])]
+	graphics_note.text = tr(GRAPHICS_NOTE_KEYS[Settings.graphics_level])
 
 
 ## Off, Fine, Strong, round again (MOOD-4). From Custom the round starts again at Off.
@@ -602,6 +711,48 @@ static func apply_fov(tree: SceneTree) -> void:
 	var p: Player = tree.get_first_node_in_group(GroupNames.PLAYER) as Player
 	if p != null and p.camera != null:
 		p.camera.fov = Settings.fov
+
+
+static func window_mode_of(setting: int) -> Window.Mode:
+	match setting:
+		1:
+			return Window.MODE_FULLSCREEN
+		2:
+			return Window.MODE_EXCLUSIVE_FULLSCREEN
+	return Window.MODE_WINDOWED
+
+
+## Captures, tests and background bots keep the window they were given.
+static func may_change_window(headless: bool, tool_run: bool, background: bool) -> bool:
+	return not (headless or tool_run or background)
+
+
+## The project's window, made to fit the screen with its frame and centred there, so the title bar can be reached.
+## `before` and `after` are the frame's widths left/top and right/bottom.
+static func windowed_rect(usable: Rect2i, wanted: Vector2i, before: Vector2i, after: Vector2i) -> Rect2i:
+	var frame: Vector2i = before + after
+	var size: Vector2i = wanted.min(usable.size - frame)
+	return Rect2i(usable.position + (usable.size - size - frame) / 2 + before, size)
+
+
+## Settings.window_mode to the window. A mode it already has is left alone (so is a maximized window when Windowed).
+static func apply_window_mode(window: Window) -> void:
+	if not may_change_window(DisplayServer.get_name() == "headless", Settings.tool_run, BackgroundMode.active()):
+		return
+	var mode: Window.Mode = window_mode_of(Settings.window_mode)
+	if window.mode == mode or (mode == Window.MODE_WINDOWED and window.mode == Window.MODE_MAXIMIZED):
+		return
+	window.mode = mode
+	if mode != Window.MODE_WINDOWED:
+		return
+	var wanted: Vector2i = Vector2i(JsonUtil.to_int(ProjectSettings.get_setting("display/window/size/window_width_override")),
+			JsonUtil.to_int(ProjectSettings.get_setting("display/window/size/window_height_override")))
+	var before: Vector2i = window.position - window.get_position_with_decorations()
+	var after: Vector2i = window.get_size_with_decorations() - window.size - before
+	var rect: Rect2i = windowed_rect(DisplayServer.screen_get_usable_rect(window.current_screen), wanted,
+			before.max(Vector2i.ZERO), after.max(Vector2i.ZERO))
+	window.size = rect.size
+	window.position = rect.position
 
 
 ## Master, then the two buses every other one sends to (default_bus_layout.tres). CombatAudio ducks the buses under

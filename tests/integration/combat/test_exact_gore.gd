@@ -19,6 +19,7 @@ func after_each() -> void:
 	DismemberGuard.gore_level = DismemberGuard.Gore.NORMAL
 	DismemberGuard.reduced_gore = false
 	ExactCuts.tuning().wait_ticks_max = _was_wait
+	ExactCuts.tuning().steady_ticks = 0
 	super.after_each()
 
 
@@ -139,7 +140,10 @@ func test_pieces_only_from_the_players_blows_on_adults_at_extreme() -> void:
 		child.age_group = Enums.AgeGroup.CHILD
 		var grown: ActorDef = a.actor_def
 		a.actor_def = child
+		var was: bool = Settings.children_can_be_harmed
+		Settings.children_can_be_harmed = true              # off, the blow would not land at all
 		_hand_blow(a, &"player")
+		Settings.children_can_be_harmed = was
 		assert_eq(_thrown(), 0, "a child, level %d" % level)
 		a.actor_def = grown
 		_hand_blow(a, &"player")
@@ -236,6 +240,27 @@ func test_a_killing_club_blow_bursts_the_head_and_no_rule_sees_it() -> void:
 	assert_eq(d.limbs_made, 0, "no head flies")
 	assert_false(a.is_beheaded())
 	assert_true(_thrown() >= thrown + 14, "it flies apart: %d" % (_thrown() - thrown))
+
+
+## A measured fight must not depend on the machine (ExactCuts.steady_ticks): the head goes on its tick, not when the worker is done.
+func test_with_steady_ticks_the_head_bursts_on_its_tick() -> void:
+	ExactCuts.tuning().steady_ticks = 5
+	var a: CombatActor = await _club_kill()
+	var e: ExactBody = _exact(a)
+	var job: ExactBody.Job = e._job
+	WorkerThreadPool.wait_for_task_completion(job.task)      # long done: that must not show it sooner
+	job.task = WorkerThreadPool.add_task(func() -> void: pass)
+	for i: int in range(12):
+		await _tree.physics_frame
+		if e._job == null:
+			break
+		assert_true(job.ticks < 5, "not yet: %d" % job.ticks)
+	assert_true(e._job == null, "it has burst")
+	assert_eq(job.ticks, 5, "on the fifth tick")
+	assert_eq(e._burst_rest.size(), 2, "the clots and the spray each wait for a tick of their own")
+	for i: int in range(3):
+		await _tree.physics_frame
+	assert_true(e._burst_rest.is_empty(), "and have been thrown")
 
 
 func test_a_head_that_cannot_be_cut_is_dented_as_before() -> void:

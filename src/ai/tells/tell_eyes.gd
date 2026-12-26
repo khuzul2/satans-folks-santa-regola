@@ -11,7 +11,6 @@ const FAR_EYE_UNIT_M: float = 6.0          # a pair this far or nearer is life s
 const FAR_EYE_MAX_SCALE: float = 5.0       # ...up to this many times
 
 var pairs: Array[EyePair] = []
-var _flame_color: Color = Color.WHITE
 var _flame_depth: float = 0.0
 var _flame: HeldFlame
 var _shown: int = 0
@@ -28,11 +27,10 @@ func _begin() -> void:
 	var held: PlayerLantern = director.player.off_hand.held_light() if director.player.off_hand != null else null
 	if held != null and held.flame != null:
 		_flame = held.flame
-		_flame_color = _flame.light_color
 		_flame_depth = _flame.flicker_depth
+		_flame.override_color = FLAME_BLUE
 		_flame.light_color = FLAME_BLUE
 		_flame.flicker_depth = GUTTER_DEPTH
-		_flame.set_process(true)
 
 
 func _tick(delta: float, progress: float) -> void:
@@ -63,9 +61,9 @@ func _finish() -> void:
 func _cleanup() -> void:
 	_finish()
 	if _flame != null and is_instance_valid(_flame):
-		_flame.light_color = _flame_color
+		_flame.override_color = Color(0.0, 0.0, 0.0, 0.0)
 		_flame.flicker_depth = _flame_depth
-		_flame.set_process(_flame_depth > 0.0)
+		_flame.light_color = _flame.base_color
 		_flame = null
 
 

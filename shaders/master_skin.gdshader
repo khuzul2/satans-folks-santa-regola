@@ -6,7 +6,7 @@
 //   UV2.y 0.0..0.9 = wear and blood mask; UV2.y = 1.0 + (partner + 0.5) / 16 = a stump cap of this segment that faces
 //   segment `partner`.
 // Instance uniforms: severed_mask (bit n = segment n hidden), keep_only (0 = off; else only these bits stay), blood_amount,
-// blood_dry, wound_a..wound_d (xyz model position, w radius; BloodFx.stain_at) and wound_age (seconds, x..w). A hidden vertex collapses to the origin (degenerate triangles). A cap collapses unless its partner is hidden.
+// blood_dry, settle_* (inc/skirt_settle), wound_a..wound_d (xyz model position, w radius; BloodFx.stain_at) and wound_age (seconds, x..w). A hidden vertex collapses to the origin (degenerate triangles). A cap collapses unless its partner is hidden.
 shader_type spatial;
 render_mode cull_back, depth_draw_opaque;
 
@@ -26,6 +26,11 @@ instance uniform vec4 wound_b = vec4(0.0);
 instance uniform vec4 wound_c = vec4(0.0);
 instance uniform vec4 wound_d = vec4(0.0);
 instance uniform vec4 wound_age = vec4(0.0);
+instance uniform vec4 settle_plane = vec4(0.0, 1.0, 0.0, 0.0);   // the ground: unit normal, dot(normal, a point of it)
+instance uniform vec4 settle_hip = vec4(0.0);                    // the hips; w: how far it has settled, 0..1
+instance uniform vec4 settle_leg = vec4(0.0);                    // unit, hips to feet along the ground; w: untouched below this height
+instance uniform vec4 settle_shape = vec4(0.24, -0.1, 0.2, 0.2); // cap height; ramp from, to (m past the hips); widening
+#include "res://shaders/inc/skirt_settle.gdshaderinc"
 
 group_uniforms base;
 uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -37,6 +42,12 @@ uniform float saturation : hint_range(0.0, 1.5) = 0.6;
 uniform float value_gain : hint_range(0.0, 3.0) = 1.0;
 uniform float roughness : hint_range(0.0, 1.0) = 0.85;   // multiplies roughness_tex
 uniform float metallic : hint_range(0.0, 1.0) = 0.0;     // mail and plate: 1.0 on a material of their own
+// Iron in the body's own map (tools/forge/iron_map.py): roughness_tex.g, 1 on worn metal, less on rust. 0: the map is read as grey.
+uniform float iron_amount : hint_range(0.0, 1.0) = 0.0;
+uniform float iron_metallic : hint_range(0.0, 1.0) = 0.6;       // never whole: dull forged plate, dirt in its pores
+uniform float iron_specular : hint_range(0.0, 1.0) = 0.5;
+uniform float iron_tone : hint_range(0.0, 1.0) = 0.65;           // of its painted grey, so the sky on it does not make a plate paler than wool
+uniform float iron_wear_roughness : hint_range(0.0, 1.0) = 0.72;   // worn cloth goes dull, a rubbed plate only a little
 uniform float specular : hint_range(0.0, 1.0) = 0.4;
 uniform float normal_scale : hint_range(0.0, 2.0) = 1.0;
 uniform float ao_strength : hint_range(0.0, 1.0) = 1.0;
@@ -95,6 +106,28 @@ uniform float day_skin_top : hint_range(0.1, 1.0) = 0.62;       // lifted skin s
 uniform float day_blotch : hint_range(0.0, 1.0) = 0.7;          // share of the large blotches taken out of the wool
 group_uniforms;
 
+// Skin up close, the living only (day_warmth above 0; head and hands): pores and oily patches on bare skin, and wet eyes (the
+// head's part without any class in the mask). skin_sheen scales all of it; 0 leaves the surface as it was.
+group_uniforms sheen;
+uniform float skin_sheen : hint_range(0.0, 1.0) = 1.0;
+uniform vec2 sheen_fade_m = vec2(4.0, 7.0);                        // metres: whole up to the first, gone from the second
+uniform float pore_per_m = 420.0;
+uniform float pore_contrast : hint_range(0.0, 1.0) = 0.5;         // albedo from the darkest pore to the lightest
+uniform float oil_per_m = 28.0;                                    // patches of oil on brow, nose and cheeks
+uniform float skin_rough : hint_range(0.0, 1.0) = 0.7;            // roughness of dry skin ...
+uniform float skin_oil_gloss : hint_range(0.0, 1.0) = 0.15;        // ... less this where oil lies
+uniform float skin_pore_rough : hint_range(0.0, 1.0) = 0.25;       // ... and broken up by the pores
+uniform vec2 skin_rough_range = vec2(0.45, 0.9);
+uniform float skin_spec : hint_range(0.0, 1.0) = 0.3;
+uniform vec2 grime_per_m = vec2(20.0, 170.0);                      // soot and dirt on bare skin: soft smears of about 5 cm, broken up by specks ...
+uniform float skin_grime : hint_range(0.0, 1.0) = 0.55;            // ... that take this much of its light, most in the creases
+uniform vec2 skin_grime_from = vec2(0.3, 0.85);
+uniform float skin_grime_rough : hint_range(0.0, 1.0) = 0.85;
+uniform float eye_rough : hint_range(0.0, 1.0) = 0.12;
+uniform float eye_spec : hint_range(0.0, 1.0) = 0.6;
+uniform float eye_albedo : hint_range(0.0, 1.0) = 0.7;             // albedo factor: a wet eye is darker than its paint
+group_uniforms;
+
 // metres of surface per unit of UV, by segment, on the forged bodies: scales the rain patches to one size on torso and limbs
 const float FILM_M_PER_UV[13] = { 1.1, 1.15, 2.15, 1.9, 1.0, 0.65, 1.9, 0.87, 0.6, 2.45, 2.65, 2.45, 2.7 };
 const float FILM_PATCHES_PER_M = 14.0;
@@ -138,6 +171,9 @@ void vertex() {
 	v_wear = cap ? 0.0 : clamp(UV2.y / 0.9, 0.0, 1.0);
 	v_obj_pos = VERTEX;
 	v_obj_n = NORMAL;
+	if (settle_hip.w > 0.0 && !hide) {
+		skirt_settle(MODEL_MATRIX, seg, VERTEX, NORMAL, TANGENT, BINORMAL);   // a dead woman's skirt sags (P3-71)
+	}
 	v_world_n = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	if (vm_params.x > 0.0) {
 		PROJECTION_MATRIX = viewmodel_projection(PROJECTION_MATRIX, MODELVIEW_MATRIX, VERTEX, vm_params);
@@ -242,15 +278,18 @@ void fragment() {
 	}
 	float l = luma3(albedo);
 	albedo = mix(vec3(l), albedo, saturation) * value_gain;
-	float rough = clamp(texture(roughness_tex, UV).r * roughness, 0.04, 1.0);
+	vec2 surface = texture(roughness_tex, UV).rg;
+	float rough = clamp(surface.r * roughness, 0.04, 1.0);
+	float iron = surface.g * iron_amount;
 	float ao_v = texture(ao_tex, UV).r;
-	float spec = specular;
-	float metal = metallic;
+	float spec = mix(specular, iron_specular, iron);
+	float metal = max(metallic, iron_metallic * iron);
+	albedo *= mix(1.0, iron_tone, iron);
 
 	// wear: dirt and scuffing in the zones the forge painted (knees, elbows, hems, soles)
 	float wear = v_wear * wear_amount;
 	albedo = mix(albedo, wear_color * (0.7 + 0.6 * nz_value(P.xy * 31.0 + P.z * 17.0)), wear * 0.55);
-	rough = mix(rough, 0.95, wear);
+	rough = mix(rough, mix(0.95, iron_wear_roughness, iron), wear);
 	metal *= 1.0 - wear;
 
 	// bare skin by day (segments: 1 head, 5 and 8 hands); never the player's own
@@ -304,11 +343,16 @@ void fragment() {
 		float cap_spec_k = 1.0;
 		blood_cov = blood_apply(P, 0.5, max(blood_amount, 0.45), blood_dry, 1.0, 0.0, albedo, rough, cap_spec_k);
 		spec *= cap_spec_k;
+		// a raw stump takes the soft sheen of the blood on cloth: glossier, it glinted white, brighter than a lamp-lit wall
+		rough = max(rough, blood_soak_roughness_wet);
+		spec = min(spec, blood_soak_specular_wet);
 	} else if (blood_amount > 0.003) {
 		blood_cov = blood_apply_splats(P, blood_amount, blood_dry, wound_a, wound_b, wound_c, wound_d, wound_age,
 				day_blood, weave,
 				vec3(UV * FILM_M_PER_UV[clamp(part, 0, 12)], 1.0 - smoothstep(BLOTCH_NEAR_M, BLOTCH_FAR_M, dist)), albedo, rough, spec);
 	}
+
+	metal *= 1.0 - blood_cov;
 
 	// rain: darker, glossier
 	float wet = clamp(g_wetness * porosity, 0.0, 1.0);
@@ -334,6 +378,28 @@ void fragment() {
 	// crevice ink: AO map, up close only (woodcut)
 	float ink = ink_crevice * (1.0 - smoothstep(0.2, 0.75, ao_v)) * fade * (1.0 - red_here);
 	albedo = mix(albedo, ink_color, clamp(ink * 1.6, 0.0, 1.0));
+
+	// skin sheen and wet eyes: the living, up close; the dead, monsters, caps and the player's arms keep their surface
+	float face_near = float(vm_params.x <= 0.0 && v_cap < 0.5 && day_warmth > 0.0 && (part == 1 || part == 5 || part == 8))
+			* (1.0 - smoothstep(sheen_fade_m.x, sheen_fade_m.y, dist)) * skin_sheen;
+	if (face_near > 0.0) {
+		vec4 kind = texture(mask_tex, UV);
+		float flesh = smoothstep(0.4, 0.8, kind.g) * face_near * (1.0 - blood_cov);
+		vec2 m = UV * FILM_M_PER_UV[clamp(part, 0, 12)];
+		float pores = nz_fbm2(m * pore_per_m);
+		float oil = nz_fbm2(m * oil_per_m + 3.7);
+		albedo *= mix(1.0, 1.0 + pore_contrast * (pores - 0.5), flesh);
+		rough = mix(rough, clamp(skin_rough - skin_oil_gloss * oil + skin_pore_rough * (pores - 0.5), skin_rough_range.x, skin_rough_range.y), flesh);
+		float smear = mix(nz_fbm2(m * grime_per_m.x + 11.3), nz_fbm2(m * grime_per_m.y + 5.1), 0.45);
+		float dirt = smoothstep(skin_grime_from.x, skin_grime_from.y, smear + 0.6 * (1.0 - ao_v)) * flesh;
+		albedo *= 1.0 - skin_grime * dirt;
+		rough = mix(rough, skin_grime_rough, dirt);
+		spec = mix(spec, skin_spec, flesh);
+		float eye = float(part == 1) * (1.0 - smoothstep(0.02, 0.1, max(kind.r, max(kind.g, kind.b)))) * face_near * (1.0 - smoothstep(0.05, 0.2, iron));      // a helmet is no eye
+		rough = mix(rough, eye_rough, eye);
+		spec = mix(spec, eye_spec, eye);
+		albedo *= mix(1.0, eye_albedo, eye);
+	}
 
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
 	NORMAL_MAP_DEPTH = normal_scale;

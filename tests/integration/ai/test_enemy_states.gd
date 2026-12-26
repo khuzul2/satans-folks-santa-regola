@@ -171,7 +171,9 @@ func test_watchman_raises_its_guard_against_the_players_swing() -> void:
 	player.combat.equip_slot(4)
 	await frames(20)
 	var blocked: bool = false
-	for i: int in range(3):
+	for i: int in range(8):                          # a swing that falls into a blow of its own is not answered
+		if blocked:
+			break
 		player.feed(PlayerCommand.make(Vector2.ZERO, [InputActions.ATTACK] as Array[StringName], [InputActions.ATTACK] as Array[StringName]))
 		await frames(1)
 		player.feed(PlayerCommand.make(Vector2.ZERO))

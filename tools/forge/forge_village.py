@@ -79,15 +79,21 @@ def build_wattle(p: dict) -> tuple[Mesh, dict]:
 def stone_face(m: Mesh, rng: random.Random, x0: float, x1: float, z0: float, z1: float, y, side: int, seed: float, slot: str = "stone") -> None:
     """One field stone in the face of the wall: a raised, uneven front with four bevels running back to a crooked joint."""
     gap = 0.010
-    back, front = [], []
+    corners = []
     for x, z, sx, sz in ((x0, z0, 1, 1), (x1, z0, -1, 1), (x1, z1, -1, -1), (x0, z1, 1, -1)):
         free = min(1.0, (1.0 - abs(x)) * 6.0)                                       # the courses meet level at both ends of the piece
         z += 0.062 * fbm(x * 1.6 + seed, side * 3.0 + z * 0.8) * free
         x += 0.10 * fbm(x * 2.0 + seed, z * 5.0 + side) * free
+        d, e = rng.uniform(0.015, 0.075), rng.uniform(0.012, 0.055)
+        corners.append((x, z, sx, sz, d, e, rng.uniform(-0.01, 0.075)))
+    mx, mz = sum(c[0] for c in corners) / 4, sum(c[1] for c in corners) / 4
+    back, front = [], []
+    for x, z, sx, sz, d, e, bulge in corners:
         yb = y(z)
         back.append(m.vert((x + sx * gap, side * (yb - 0.05), z + sz * gap)))
-        d, e = rng.uniform(0.015, 0.075), rng.uniform(0.012, 0.055)
-        front.append(m.vert((x + sx * (gap + d), side * (yb + rng.uniform(-0.01, 0.075)), z + sz * (gap + e))))
+        # never past the stone's middle: on small stones the bevels crossed and the stone was folded
+        dx, dz = min(gap + d, max(0.62 * (mx - x) * sx, gap)), min(gap + e, max(0.62 * (mz - z) * sz, gap))
+        front.append(m.vert((x + sx * dx, side * (yb + min(bulge, 1.6 * min(dx, dz))), z + sz * dz)))
     ring = [0, 1, 2, 3] if side < 0 else [3, 2, 1, 0]
     m.face([front[i] for i in ring], slot)
     for i in range(4):

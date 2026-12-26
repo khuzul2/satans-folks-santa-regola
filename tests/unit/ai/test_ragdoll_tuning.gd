@@ -46,3 +46,20 @@ func test_every_long_skirted_body_is_one_that_exists() -> void:
 	assert_true(t.long_skirt_models.size() > 0)
 	for model: String in t.long_skirt_models:
 		assert_true(ResourceLoader.exists("res://assets/forged/characters/%s/%s.glb" % [model, model]), model)
+
+
+func test_the_skirt_settle_numbers_are_sane() -> void:
+	var t: RagdollTuning = RagdollTuning.load_default()
+	assert_true(t.settle_knee_m > 0.0 and t.settle_knee_m < t.settle_cap_m and t.settle_cap_m < t.settle_hips_near_m,
+			"knee %.2f, cap %.2f, hips %.2f" % [t.settle_knee_m, t.settle_cap_m, t.settle_hips_near_m])
+	assert_true(t.settle_ramp_from_m < t.settle_ramp_to_m and t.settle_ramp_to_m < 0.5, "the ramp ends on the thigh")
+	assert_true(t.settle_widen >= 0.0 and t.settle_widen < 0.5 and t.settle_ease_s > 0.0 and t.settle_cull_margin_m > 0.0)
+
+
+## The three body shaders share one settle: each includes it and calls it behind the same single uniform branch.
+func test_every_body_shader_carries_the_same_settle() -> void:
+	for path: String in ["res://shaders/master_skin.gdshader", "res://shaders/exact_skin.gdshader", "res://shaders/exact_inside.gdshader"]:
+		var code: String = (load(path) as Shader).code
+		assert_true(code.contains("#include \"res://shaders/inc/skirt_settle.gdshaderinc\""), path)
+		assert_true(code.contains("if (settle_hip.w > 0.0 && !hide)"), path)
+		assert_true(code.contains("skirt_settle(MODEL_MATRIX, seg, VERTEX, NORMAL, "), path)

@@ -28,7 +28,7 @@ const TEXT_WIDTH: float = 800.0
 const DISC_COLOR: Color = Color(0.035, 0.03, 0.026, 0.62)
 const LINE_COLOR: Color = Color(0.62, 0.58, 0.5, 0.75)
 ## Holds whose line under the ring is not their prompt's text.
-const ACTION_KEYS: Dictionary[StringName, StringName] = {&"PROMPT_PICK": &"RING_PICKING"}
+const ACTION_KEYS: Dictionary[StringName, StringName] = {&"PROMPT_PICK": &"RING_PICKING", &"PROMPT_WASH": &"RING_WASHING"}
 
 var kind: Kind = Kind.NONE
 var ratio: float = 0.0

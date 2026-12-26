@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ActorDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/actor_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"amb_62"
+name_key = &"AMB_INFANT_NAME"
+age_group = 1
+age_years = 0
+infant = true
+brain = &""
+combat_profile = &"en_villager"
+health = 40.0
+armour = 0.0
+severity = 1
+poise_max = 100.0
+weapon_id = &""
+schedule_id = &"sch_amb_62"
+faction = 0

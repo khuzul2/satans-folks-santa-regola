@@ -238,7 +238,7 @@ func _expected_steps() -> int:
 			total += last.recover_s * 0.4 + 0.1
 		"heavy":
 			var h: MoveDef = combat.move_of(w, 3)
-			total = maxf(combat.feel.heavy_full_s, combat.feel.heavy_hold_s + h.windup_s) + h.active_s + h.recover_s
+			total = maxf(combat.feel.heavy_full_s, h.windup_s) + h.active_s + h.recover_s
 		_:
 			var index: int = {"light_1": 0, "light_2": 1, "light_3": 2}.get(mode, 0)
 			var mv: MoveDef = combat.move_of(w, index)

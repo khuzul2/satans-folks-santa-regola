@@ -3,9 +3,13 @@ extends Node
 ## Fuller video/audio/input pages arrive with the UI tasks.
 
 signal test_doors_changed
+signal graphics_changed
 
 const PATH: String = "user://settings.cfg"
 const TOOL_SCENES: Array[String] = ["res://tests/", "res://tools/", "res://captures/"]   # tests, captures, checks, throwaway scenes
+const WINDOW_FULL: int = 2                 # the last of window_mode
+const CHILDREN_LOCK: String = "sfsr/content/children_protected_locked"   # a store version sets it true
+const GRAPHICS_CINEMATIC: int = 2          # the last of graphics_level
 const FILM_STRONG: int = MoodTuning.STRONG_PRESET
 const FILM_CUSTOM: int = FILM_STRONG + 1
 const FILM_STRENGTH_MAX: float = 2.0       # the grain slider goes to twice Strong
@@ -19,9 +23,10 @@ const CONTRAST_MAX: float = 1.5
 ## closing the window compares it.
 const SAVED: Dictionary = {
 	"input": ["mouse_sensitivity", "invert_y"],
-	"video": ["fov", "gamma", "contrast", "film_grain", "film_base", "film_strength", "film_size_px", "film_corners", "film_edges"],
+	"video": ["window_mode", "graphics_level", "fov", "gamma", "contrast", "film_grain", "film_base", "film_strength", "film_size_px", "film_corners", "film_edges"],
 	"audio": ["master_volume", "music_volume", "sfx_volume"],
-	"access": ["subtitles", "head_bob", "reduced_gore", "gore_level"],
+	"access": ["subtitles", "head_bob", "gore_level"],
+	"gameplay": ["difficulty", "children_can_be_harmed"],
 }
 ## With a preset these follow from `film_grain`: they are the player's own choice only while Custom.
 const FILM_CUSTOM_ONLY: Array[String] = ["film_base", "film_strength", "film_size_px", "film_corners", "film_edges"]
@@ -29,6 +34,7 @@ const FILM_CUSTOM_ONLY: Array[String] = ["film_base", "film_strength", "film_siz
 var mouse_sensitivity: float = 1.0
 var invert_y: bool = false
 var fov: float = 75.0
+var window_mode: int = 0          # 0 Windowed, 1 Windowed full screen, 2 Full screen (PauseMenu.apply_window_mode)
 var master_volume: float = 1.0
 var music_volume: float = 1.0    # the Music bus: the tracks and the Shadow layers (Drone)
 var sfx_volume: float = 1.0      # the Sfx bus: every other sound
@@ -43,16 +49,28 @@ var film_size_px: float = FILM_SIZE_MIN
 var film_corners: float = 1.0    # dark corners, share of Strong
 var film_edges: float = 1.0      # soft edges, share of Strong
 var film_base: int = FILM_STRONG # the preset Custom started from: it gives the faint glow, which has no slider
-# game-design.md 12: no spray, no pools, no gore sounds. Handed to DismemberGuard, which does the work, on every change.
-var reduced_gore: bool = false:
-	set(value):
-		reduced_gore = value
-		DismemberGuard.reduced_gore = value
-# How bloody, a DismemberGuard.Gore: 0 Normal, 1 High, 2 Extreme. Looks only; reduced gore goes before it.
+# How bloody, a DismemberGuard.Gore: 0 Normal, 1 High, 2 Extreme. Looks only. Handed to DismemberGuard on every change.
+# There is nothing below Normal: an older file's "reduced_gore" is not read and goes with the next save.
 var gore_level: int = 0:
 	set(value):
 		gore_level = clampi(value, 0, DismemberGuard.Gore.EXTREME)
 		DismemberGuard.gore_level = gore_level as DismemberGuard.Gore
+
+# How hard the fights are, a Difficulty.Level (game-design.md 8.9): 0 Easy, 1 Medium, 2 Hard. Read through Difficulty.now().
+var difficulty: int = 1:
+	set(value):
+		difficulty = clampi(value, 0, Difficulty.Level.HARD)
+
+# "Children can be harmed" (game-design.md 12.3): off by default. Read through `protects`, at every use.
+var children_can_be_harmed: bool = false
+
+# The picture against speed, 0 Low, 1 High, 2 Cinematic (GraphicsTuning). GraphicsQuality applies it on every change.
+var graphics_level: int = 1:
+	set(value):
+		var level: int = clampi(value, 0, GRAPHICS_CINEMATIC)
+		if level != graphics_level:
+			graphics_level = level
+			graphics_changed.emit()
 
 ## The human tester's switch: every locked Door behaves as if the key were carried. Not in SAVED: every start has it off.
 var test_doors_unlocked: bool = false:
@@ -92,6 +110,7 @@ func load_settings(path: String = PATH) -> bool:
 		return false
 	mouse_sensitivity = JsonUtil.to_float(cfg.get_value("input", "mouse_sensitivity", mouse_sensitivity))
 	invert_y = _b(cfg.get_value("input", "invert_y", invert_y), invert_y)
+	window_mode = roundi(clampf(_number(cfg, "window_mode", window_mode), 0.0, WINDOW_FULL))
 	fov = JsonUtil.to_float(cfg.get_value("video", "fov", fov))
 	master_volume = JsonUtil.to_float(cfg.get_value("audio", "master_volume", master_volume))
 	music_volume = clampf(_number(cfg, "music_volume", music_volume, "audio"), 0.0, 1.0)
@@ -101,17 +120,30 @@ func load_settings(path: String = PATH) -> bool:
 	subtitles = _b(cfg.get_value("access", "subtitles", subtitles), subtitles)
 	head_bob = clampi(JsonUtil.to_int(cfg.get_value("access", "head_bob", head_bob)), 0, 2)
 	if ExactCuts.enabled and takes_gore_from(path):     # the gore choices come with the exact cuts for now
-		reduced_gore = _b(cfg.get_value("access", "reduced_gore", false), false)
 		gore_level = roundi(clampf(_number(cfg, "gore_level", 0.0, "access"), 0.0, DismemberGuard.Gore.EXTREME))
+	if takes_gore_from(path):     # a test or a capture runs on the difficulty it sets, not the player's
+		difficulty = roundi(clampf(_number(cfg, "difficulty", difficulty, "gameplay"), 0.0, Difficulty.Level.HARD))
+		graphics_level = roundi(clampf(_number(cfg, "graphics_level", graphics_level), 0.0, GRAPHICS_CINEMATIC))
+		children_can_be_harmed = _b(cfg.get_value("gameplay", "children_can_be_harmed", false), false)
 	_load_film(cfg)
 	if path == file_path:
 		_saved = _state()
 	return true
 
 
-## Tests and captures run with the gore on, whatever the player has chosen in their own file.
+## Tests and captures run with the gore on and their own difficulty and graphics, whatever the player has chosen in their own file.
 func takes_gore_from(path: String) -> bool:
 	return not (tool_run and path == PATH)
+
+
+## True when nothing may hurt this person now (ChildRules): a child while the setting is off or locked off, an infant always.
+func protects(def: ActorDef) -> bool:
+	return ChildRules.is_child(def) and ChildRules.protected(def, children_can_be_harmed, children_locked())
+
+
+func children_locked() -> bool:
+	var locked: Variant = ProjectSettings.get_setting(CHILDREN_LOCK, false)
+	return locked is bool and locked
 
 
 ## What FilmPass is to draw now.

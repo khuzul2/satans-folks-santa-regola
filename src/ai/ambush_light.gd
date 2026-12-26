@@ -14,7 +14,7 @@ static func lit(tree: SceneTree, p: Vector3, player: Player, tuning: AmbushTunin
 static func lamp_lit(tree: SceneTree, p: Vector3, margin_m: float) -> bool:
 	for node: Node in tree.get_nodes_in_group(GroupNames.LAMP):
 		var l: OmniLight3D = node as OmniLight3D
-		if l != null and l.is_visible_in_tree() and l.light_energy > 0.05 and l.global_position.distance_to(p) < l.omni_range + margin_m:
+		if l != null and l.is_visible_in_tree() and l.light_energy > 0.05 and FlameMotion.home_of(l).distance_to(p) < l.omni_range + margin_m:
 			return true
 	return false
 
@@ -47,4 +47,4 @@ static func flame_position(player: Player) -> Vector3:
 	var held: PlayerLantern = player.off_hand.held_light()
 	if held == null or not held.lit or held.flame == null or not held.flame.is_inside_tree():
 		return Vector3.INF
-	return held.flame.global_position
+	return FlameMotion.home_of(held.flame)

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PlaceDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/place_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"plc_inn_counter"
+chunk = Vector2i(8, 9)
+position = Vector3(21.101614, -7.754712, 91.0292)
+facing = 0.6981
+owner_id = &"npc_innkeeper"
+door_id = &"door_inn_front"
+outside = Vector3(16.246445, -7.8247094, 92.166)
+room_for = 2

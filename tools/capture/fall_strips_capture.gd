@@ -1,6 +1,8 @@
 extends CaptureRunner
 ## Film strips of death ragdolls by day: from the side and from the attacker's eyes, 8 moments after the killing blow.
 ## One sheet per case: <case>.png (rows 1-2 side, rows 3-4 eyes). --only=<case,...>  --hour=12  (--clip=<suffix>: frames instead, see _clip)
+## --no-settle: long skirts keep their stiff shape (before and after on the same fall). --laid: laid out dead by the death clip
+## (a corpse of a rebuilt valley, CombatActor.lie_dead) instead of killed.
 
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
 const TIMES: Array[float] = [0.0, 0.1, 0.2, 0.35, 0.5, 0.75, 1.0, 2.0]
@@ -50,6 +52,8 @@ func _wait(n: int) -> void:
 
 
 func _run_shots() -> void:
+	if arg("no-settle") != "":
+		RagdollTuning.load_default().settle_knee_m = 10.0         # nothing is that high: the cloth is left alone
 	var only: String = arg("only")
 	var base: Vector3 = (_arena.get_node("PlayerSpawn") as Marker3D).global_position + Vector3(0.0, 0.05, 6.0)
 	_p.global_position = base
@@ -107,7 +111,10 @@ func _case(c: Array, spot: Vector3) -> void:
 	var eye: Vector3 = _p.global_position + Vector3.UP * 1.6
 	foe.set_physics_process(true)
 	foe.health = 0.0
-	foe.die(info, result)
+	if arg("laid") != "":
+		foe.lie_dead()
+	else:
+		foe.die(info, result)
 	if arg("clip") != "":
 		await _clip(label, arg("clip"), mid, right)
 		foe.queue_free()

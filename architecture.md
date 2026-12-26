@@ -108,7 +108,7 @@ Ten autoloads, loaded in this order. Nothing else may be global.
 | # | Autoload | Responsibility |
 |---|---|---|
 | 1 | `Log` | Structured log lines `[SYSTEM] event key=value`, parsed by tests |
-| 2 | `Settings` | Video (with gamma, contrast and the film texture: preset and Custom sliders), audio (master, music and effects volume: the `Master`, `Music` and `Sfx` buses; `Drone` sends to `Music`, `Ambience`, `World`, `Voice`, `UI`, `Bells` and `Combat` send to `Sfx`, and combat ducks only those child buses), input, accessibility; `user://settings.cfg` |
+| 2 | `Settings` | Video (with display mode: Windowed, Windowed full screen or Full screen; gamma, contrast and the film texture: preset and Custom sliders), audio (master, music and effects volume: the `Master`, `Music` and `Sfx` buses; `Drone` sends to `Music`, `Ambience`, `World`, `Voice`, `UI`, `Bells` and `Combat` send to `Sfx`, and combat ducks only those child buses), input, accessibility; `user://settings.cfg` |
 | 3 | `Bus` | Signals only, no state |
 | 4 | `Rng` | `stream(name: StringName) -> RandomNumberGenerator`, seeded from `hash([valley_seed, run_number, name])`. Stream states are saved, so a restart does not repeat the same luck |
 | 5 | `Content` | Loads and indexes all `content/` resources by id; fails loudly on duplicates or missing ids |
@@ -207,7 +207,7 @@ func bark(actor_id: StringName, bark_id: StringName) -> void
 
 - **Time:** only `set_dialogue` changes how fast in-game hours pass. Game code never changes `Engine.time_scale`, because at 10× one physics step is 0.167 s long and fights break (tested). Only simulation tests may.
 - **Kills are booked in one place.** Whoever lands the blow calls `Game.kill_npc`. `Soul` listens to `actor_died` and commits the one murder deed that fits. Combat commits only `deed_execution_ire`.
-- **`Soul.modifier(stat)`** is how traits, Cede effects and Status reach other systems. The owner of a system multiplies its own value with it. Stats: `&"melee_damage" &"stagger_taken" &"stamina_regen" &"sprint_speed" &"footstep_noise" &"bleed_rate" &"bandage_time" &"lockpick_time" &"detection" &"price"`. An unknown stat is an error, not 1.0.
+- **`Soul.modifier(stat)`** is how traits, Cede effects and Status reach other systems. The owner of a system multiplies its own value with it. Stats: `&"melee_damage" &"stagger_taken" &"stamina_regen" &"sprint_speed" &"footstep_noise" &"bleed_rate" &"bandage_time" &"lockpick_time" &"detection" &"price" &"stamina_cost"`. An unknown stat is an error, not 1.0.
 - **Actor ids** are instance ids: the person's ID (`npc_baker`, `amb_07`) or profile and number (`en_wolf#17`).
 
 ### 5.3 Enums (`src/contracts/enums.gd`, `class_name Enums`)
@@ -287,6 +287,7 @@ var reaction: Enums.Reaction
 var stagger_s: float
 var damage_dealt: float
 var severity: int             # after blocking; 0 = no wound
+var points_max: int           # the wound points this blow may take the target to at most (a wave's cap); -1 = no limit
 var stamina_cost: float       # paid by a blocking defender
 var guard_damage: float
 var part: Enums.BodyPart
@@ -352,6 +353,7 @@ The state classes (`GameState` and its parts) are contracts too: §9.
 | `interact`, `cede` | E, Q | X, Y |
 | `bandage`, `drop_light`, `quick_next`, `quick_1` … `quick_4` | H, G, wheel, 1–4 | D-pad |
 | `journal`, `pause` | J, Esc | Back, Start |
+| `character` | I | (pause menu) |
 
 | Physics layer | Name | Holds |
 |---:|---|---|
@@ -369,12 +371,14 @@ Visual (render) layers. A lamp's `light_cull_mask` leaves a layer out; everythin
 |---:|---|---|
 | 1 (0) | | The world |
 | 8 (7) | `RoomFlames.DOOR_LAYER` | The rented room's door: the corridor's and the room's lamps light it, the hearth does not, and `DayWindow`'s weak fill lights it alone by day |
+| 6 (5) | `HouseRoom.RENDER_LAYER` | What stands in a village house: weapons that hang there (`in_room` in `weapon_spots.json`) and its "Room" mesh (inner wall faces and furniture, split off by `bake_buildings.gd`, drawn up to 18 m from the walls): the shadowless light of the room (`HouseRoom`, no lamp for stealth) lights it alone |
 | 7 (6) | `RoomFlames.ROOM_LAYER` | The inn's rented room: its shell faces, props and dressing; the hearth lamp leaves it out, and by day the window's spot (`DayWindow`) lights it alone |
 | 9 (8) | `RoomFlames.CEILING_LAYER` | The ceiling over the inn's fire |
 | 10 (9) | `RoomFlames.FIREPLACE_LAYER` | The inn's fireplace, coals and logs |
 | 12 (11) | `FpArms.LAYER_MASK` | First-person arms and the held lantern |
 | 13 (12) | `FpRig.WEAPON_LAYER` | First-person weapon |
 | 17 (16) | `PlayerLantern.PANE_LAYER` | The held lantern's horn panes |
+| 18 (17) | `DreamWorld.VILLAGE_LAYER` | The village over the Dream; the Dream's moon leaves it out |
 | 19 (18) | `DreamWorld.WATER_LAYER` | The Dream's water |
 | 20 (19) | `DreamWorld.RENDER_LAYER` | The rest of the Dream; other lamps leave it out |
 
@@ -473,12 +477,16 @@ Verified in a prototype. Each character is one mesh with one surface:
   - No leaning back over planted knees: spine and hips extend only a few degrees, and a fall can drive hips and knees into their bend for a moment (both legs or only the one on the side he goes down on), pull the hips back, and push a sunken body over a second time. Arms (and, where set, legs) get extra gravity for the first 0.3 s so that they sink at once and do not stay raised.
   - Bodies with a skirt to the ankles (`RagdollTuning.long_skirt_models`) keep their legs nearly straight and are always pushed over: cloth weighted to the legs cannot sag, and folded legs carried it up into a dome over the body.
   - Muscles (joint motors) give way in under a second; damping rises from 1.6 s and a body that barely moves is put to sleep at 5 s; neither happens while the body is still falling. A part that the animation left behind a wall does not touch the world until it is back.
-- **Recorded walks and runs** (14 human-shaped bodies): `tools/forge/mocap/convert.py` retargets takes of 100STYLE and the CMU database by the recipes in `content_src/characters/mocap/recorded_moves.json`, blends in the body's keyframed posture, evens the pelvis' pace (walks within 20% of their speed) and plants the feet; `tools/import/enemy_clip_libraries.gd` merges the result into `<set>_clips.res`. Each clip is baked so that at playback rate 1 the body moves at the archetype's `walk_speed` or `run_speed` (armature scale included): change a speed and the clips must be baked again. `tests/unit/forge/test_recorded_moves.gd` holds the planted foot, the walking pelvis' pace and the loop seam. The keyframed clips stay in the libraries. A recipe with `waits` is baked but not in use: the Thrall, until its dress follows the thighs.
+- **Recorded walks and runs** (14 human-shaped bodies): `tools/forge/mocap/convert.py` retargets takes of 100STYLE and the CMU database by the recipes in `content_src/characters/mocap/recorded_moves.json`, blends in the body's keyframed posture, evens the pelvis' pace (walks within 20% of their speed) and plants the feet; `tools/import/enemy_clip_libraries.gd` merges the result into `<set>_clips.res`. Each clip is baked so that at playback rate 1 the body moves at the archetype's `walk_speed` or `run_speed` (armature scale included): change a speed and the clips must be baked again. `tests/unit/forge/test_recorded_moves.gd` holds the planted foot, the walking pelvis' pace and the loop seam. The keyframed clips stay in the libraries. A recipe with `waits` is baked but not in use. A body may also have `strafe_l`, `strafe_r` (to its own left, +X, and right) and `walk_back`: the same loops, facing +Z and travelling sideways or backwards at the recipe's own `speed`, which no archetype speed sets; the converter refuses a take with no loop going that way.
+- **Fighting bodies** (`PoseInertia`, numbers in `content/rules/fight_motion.tres`) work on the pose the AnimationTree has just written (`mixer_applied`), only while a body is in a fight (`CombatActor._in_fight`); a calm body costs nothing. A change of clip switches at once and the difference to the pose that was seen, with its speed, goes to nothing on the path of least jerk (`settle_per_fade`, `settle_per_hit` times the crossfade it replaces). On top: the free left arm and the head trail as springs (`ArchetypeDef.loose_arm_l`), the trunk sways and breathes, the fingers close over a moment. Bodies without fight clips of their own (`ActorAnimator.flows` false: no `stagger_l`) and beasts keep the crossfades. Where the stance holds the weapon in both hands (villager, watchman), `SecondHand` runs last: the left arm is bent so that the palm stays where the clip has it on the shaft, seen from the right hand; the steps and the run hold as the stance does, and a shaft out of the arm's reach is let go (its numbers are constants of the class).
+- **Blows** (`tools/forge/enemy_blows.py`, `<set>_blows.json`): hands, weapon and feet are keyed, the limbs follow by inverse kinematics, and hips, chest, head and free arm come from recorded fighters (`tools/forge/mocap/takes.py`; the recordings stay outside the repository, `CREDITS.md`). `Calmed` entries are blows of the bought or older keyframed clips without their knocks, under new names. Recorded loops are calmed by `tools/forge/mocap/settle.py`. After any change: `blow_dump.tscn`, `enemy_blows.py`, `enemy_clip_libraries.tscn`.
 - **Motion checks** (art-direction.md §5.6) run in `python tools/gd.py check`: `tools/validate/content_check.gd` lints every `MoveDef` and `AttackDef` (windup limits, timing curve shape, tip arc, peak tip speed in the active window, chain continuity, start cue); `tests/integration/player/test_motion_no_pops.gd` samples every player and NPC transition at 60 Hz; `test_motion_camera_budget.gd` checks camera rotation limits and settings scaling; `test_motion_crowd_desync.gd` checks phase offsets.
 
 ## 7. AI and simulation
 
 **Brain:** one hierarchical state machine per archetype (`src/ai/brains/`) with a small utility score to choose between states. No third-party behaviour trees.
+
+**Manners, ring and difficulty:** an `ArchetypeDef` lists `FightManner` resources; `FightRing` (a node made on demand, in the group `fight_ring`) deals one to each body of a new fight from a shuffled bag (stream `ai_manner`) and gives the waiting bodies their places round the player. Brains read `actor.manner` for pace and for the special moves (feint, punish, rush, step away, waver); a manner never changes health or damage. `Difficulty.now()` returns the `DifficultyDef` of `Settings.difficulty` (tests set `Difficulty.forced`); brains, `AttackCoordinator` (tokens, gap between blows), enemy health and hit rules and the player's stamina cost read it. Nothing else branches on the level.
 
 **Perception:** `PerceptionService` evaluates observers in slices: every observer within 50 m at 10 Hz, farther at 2 Hz. It calls the pure `DetectionRules.gain()` (game-design.md §7). Player light level comes from `LightProbeSampler`: distance and occlusion to registered lamps plus sun or moon, sampled at 10 Hz. Never read back the rendered image.
 
@@ -486,8 +494,9 @@ Verified in a prototype. Each character is one mesh with one surface:
 
 | Level | When | What runs |
 |---|---|---|
-| Full | < 40 m or in combat, at most 24 actors | Physics body, animation tree, perception, barks |
+| Full | < 40 m or in combat, at most 24 actors; only what cannot wait (a blow, a fight, a door, a bench, the last steps to a spot) may pass it, by at most 6 (30) for a few seconds. Holds after a blow or a noise, new bodies and the aim give way at 24 | Physics body, animation tree, perception, barks |
 | Reduced | < 120 m | Moves along the navigation path, simple animation at 15 Hz |
+| Light | < 120 m, calm, not one of the nearest 24 (66 souls, 2026-12-25) | Slides along its stored route without a physics step, poses at 5 to 15 Hz by distance, senses a few times a second; full again before anybody touches, hits or meets it |
 | Abstract | Farther away | Only a position on the schedule, updated once per in-game minute; no node exists |
 
 Promotion and demotion must be invisible: they happen outside view or beyond fog range.
@@ -537,9 +546,9 @@ The world is thus generated from code plus data. Hand placement happens only ins
 
 The `Clock` draws each spell from the seeded `weather` stream as one draw of 100: its remainder by 4 is the even draw over clear, fog, rain and storm that came first, and `Clock.weather_table()` says what each of those places has become under the five shares (`ClockTuning.share_*`, working values 25/30/10/8/27; 25/25/25/25/0 gives the first rotation back), so washing rain falls less on average than before drizzle, and the same seed always gives the same weather. A single seed may still be washed at another time than before: dawn fog and the spells after it shift. The mud of the square and the lanes and the water standing in it are worked out in `shaders/inc/puddle.gdshaderinc`, which the ground (`master_world`) and the rain rings (`rain_splash_draw`) share, so a ring lands on water. Streaks are drawn by `rain_streak.gdshader`, never thinner than `rain_min_px` on screen; with `quality_high` off they are cut to `rain_low_quality_share`. `WeatherSystem` keeps two levels: **wetness** (`g_wetness`, how wet surfaces look: rain and storm raise it to 1, drizzle to `drizzle_wetness`) and **washing water** (raised by rain and storm only; blood reads it). `is_raining()` means washing rain: drizzle is not.
 
-Rendering: volumetric fog (grid 160 × 160 × 64, temporal), SSAO, SSIL on high settings, shadow atlas 4096, FSR 2 available, **no baked lightmaps** because the sun moves, SDFGI off by default. Interiors use a reflection probe each and hand-placed low fill lights. The inn's rented room is lit by day by its window (`DayWindow`): a shadowless spot on the room's layer, a shaft, dust, and a weak grey `DoorFill` on the door's layer alone.
+Rendering: volumetric fog (grid 160 × 160 × 64, temporal), SSAO, SSIL on high settings, shadow atlas 4096, FSR 2 (the player's Graphics level, Low, High or Cinematic, sets its scale, SSIL, shadow and fog quality, the number of shadow lamps, the tree level distances and the close-moment focus: `GraphicsQuality`, `content/light/graphics_tuning.tres`; the focus is `FocusBlur`, far depth of field on the player's camera only while a quiet moment lasts, decided by `FocusRules`, numbers in `content/light/focus_blur.tres`; off-screen prewarms copy the root view through `match_view`; screen-space reflections are off on Low, 48 steps on High and Cinematic (`ssr_steps`; fades and depth tolerance in `LightTuning.ssr_*`), and the global `g_puddle_mirror` tells `master_world` to mirror in its puddles only while they are on and no override is shown), **no baked lightmaps** because the sun moves, SDFGI off by default. Inside a building the colours have rules of their own (`InsideColours`): each building carries an `InsideVolume`, the camera's depth in it, eased in time, blends the outdoor grade tables into the indoor ones; no rule reads it. Interiors use a reflection probe each and hand-placed low fill lights. The inn's rented room is lit by day by its window (`DayWindow`): a shadowless spot on the room's layer, a shaft, dust, and a weak grey `DoorFill` on the door's layer alone. The tables are 40 entries a side, the fully indoor ones 64 (MOOD-18: dim warm colours sat between a red and a grey entry of the 40 table); all are baked into `content/light/mood_tables.res` (about 13 MB), the 64 steps packed one by one so that only the step in use is unpacked.
 
-`LampRegistry` allows 4 shadow-casting lamps: the burning ones nearest the camera (a faint point or a lamp that is off takes none), with 0.5 s cross-fades.
+`LampRegistry` allows 4 shadow-casting lamps, 8 on Cinematic (`GraphicsTuning.lamp_shadows`): the burning ones nearest the camera (a faint point or a lamp that is off takes none), with 0.5 s cross-fades.
 
 ### 8.4 Interaction
 
@@ -588,7 +597,7 @@ All ids are `snake_case` with a type prefix and never change once merged.
 | `MarkDef` | `content/marks/` | `mrk_` | sin, stages with their modifiers, exposure distance, light needed, worn slot that hides it |
 | `DeedDef` | `content/deeds/` | `deed_` | points unseen, points seen, cap group and cap, standing, `repeat: Enums.DeedRepeat` |
 | `PlaceDef` | `content/places/` | `poi_ plc_` | chunk, position, facing, owner, trespass hours. Exported from the scenes by a tool |
-| `ActorDef` | `content/actors/` | `npc_ en_ amb_` | `age_group`, `can_lust`, faction, scene, brain, `combat_profile` (an `en_` id), health, armour, loot, schedule, voice |
+| `ActorDef` | `content/actors/` | `npc_ en_ amb_` | `age_group`, `age_years` (0 unknown), `infant`, `can_lust`, faction, scene, brain, `combat_profile` (an `en_` id), health, armour, loot, schedule, voice |
 | `ScheduleDef` | `content/schedules/` | `sch_` | entries |
 | `DialogueDef` | `content/dialogue/` | `dlg_` | nodes, choices, conditions, effects, bark ids |
 | `TruthDef` | `content/truths/` | `tru_` | witness, second source, journal text |
@@ -611,7 +620,7 @@ Rules:
 - `water.gdshader`, `flame.gdshader`, `blood_decal.gdshader`, `billboard_tree.gdshader`.
 - `src/fauna/grey_wolf_body.gdshader` (MOOD-14): the grey wolf of the haunting. One unlit near-black that no lamp, moon or fog models, forming and going by discarding film-sized grain that changes 24 times a second; neither master shader can do either without giving every other surface the branch, and a see-through material shows the far legs through the flank.
 - Textures are assigned by import, never at run time. Flat-coloured library models get their material by name through `content_src/materials/remap.json` (for example, in `quaternius-modular-ruins`: `Main` → ruin stone, `Wood` → timber, `Metal` → iron).
-- At game start a warm-up scene draws every material once behind the title screen to avoid shader hitches.
+- At game start a warm-up scene draws every material once behind the title screen to avoid shader hitches. What is drawn ahead has to be held afterwards (a static var): Godot frees a shader nobody holds together with everything compiled for it, and the next use compiles it again.
 
 ## 12. Tests and proof
 
@@ -716,10 +725,10 @@ Every entry in a manifest has a `source`:
 | `web_cc0` (CC0 or public domain) | Page address, author, licence wording, date read, SHA-256 of the file |
 | `web_cc_by` (CC BY 4.0 or 3.0; never NC, ND or SA) | Page address, author, licence wording, credit line, date read, purpose; the asset is in the library as a CC BY pack |
 | `ofl_font` | Page address, path of its `OFL.txt` |
-| `mocap` (clips baked from recorded motion) | Script, recipe, files, and every recording's page, author, licence and credit line: CC BY 4.0, or the CMU Motion Capture Database (the one exception, art-direction.md §4.5) |
+| `mocap` (clips baked from recorded motion) | Script, recipe, files, and every recording's page, author, licence and credit line: CC BY 4.0 or 3.0, or the CMU Motion Capture Database (the one exception, art-direction.md §4.5) |
 | `tripo_paid` | Source picture and where it came from, settings, route (`studio_mcp` or `api`), task ID, date, cost in credits, `.blend` after rework |
 
-`tools/validate/assets.py` fails on a missing field, on any other source, and on a licence text that is not CC0 or public domain (or CC BY for `web_cc_by`; CC BY 4.0 or the CMU database for `mocap`). The credits screen is built from these files, and so is the asset part of the store's question about AI-made content (M7-07).
+`tools/validate/assets.py` fails on a missing field, on any other source, and on a licence text that is not CC0 or public domain (or CC BY for `web_cc_by`; CC BY 4.0 or 3.0, or the CMU database for `mocap`). The credits screen is built from these files, and so is the asset part of the store's question about AI-made content (M7-07).
 
 `content_src/models/` holds `.blend` files and contains a `.gdignore`, so that Godot does not try to import them.
 

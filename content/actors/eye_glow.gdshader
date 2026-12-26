@@ -6,9 +6,9 @@ uniform vec4 glow : source_color = vec4(1.0, 0.16, 0.08, 1.0);
 uniform float energy = 2.0;
 uniform int head_mask = 2;
 // P3-Q: the body's other surface (master_skin) exports severed_mask at instance index 3 (blood_amount, blood_dry, vm_params come first); a mesh whose
-// surfaces export one name at two indices warns once per spawn and shows only the first. eye_level takes a free slot above master_skin's ten.
+// surfaces export one name at two indices warns once per spawn and shows only the first. eye_level takes the last slot, above master_skin's fourteen.
 instance uniform int severed_mask : instance_index(3) = 0;
-instance uniform float eye_level : instance_index(10) = 1.0;
+instance uniform float eye_level : instance_index(15) = 1.0;
 
 void fragment() {
 	if (eye_level <= 0.0 || (severed_mask & head_mask) != 0) {

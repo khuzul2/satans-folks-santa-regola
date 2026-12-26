@@ -275,9 +275,9 @@ func test_no_mesh_is_read_back_at_a_blow() -> void:
 	await _setup()
 	var a: CombatActor = await _brigand(1000.0, [Enums.BodyPart.ARM_L])
 	var warm: Node = a.get_node_or_null(ExactBody.WARM_NAME)
-	assert_not_null(warm, "the three shaders are drawn once at spawn")
+	assert_not_null(warm, "the shaders and a clot are drawn once at spawn")
 	if warm != null:
-		assert_eq(warm.get_child_count(), 3)
+		assert_eq(warm.get_child_count(), 4)
 	var had: int = MeshSlicer.readbacks
 	var e: ExactBody = ExactBody.of(a)
 	var parts: Cue = _blow_at_arm(a)
@@ -286,6 +286,20 @@ func test_no_mesh_is_read_back_at_a_blow() -> void:
 	assert_not_null(e.last_piece, "severed")
 	MeshSlicer.read(_body(a).mesh as ArrayMesh)
 	assert_eq(MeshSlicer.readbacks, had, "no surface_get_arrays at the hit, the cut or after it")
+
+
+func test_the_prewarmed_skin_shader_stays_in_memory() -> void:
+	await _setup()
+	var a: CombatActor = await _brigand(1000.0, [Enums.BodyPart.ARM_L])
+	assert_not_null(a.get_node_or_null(ExactBody.WARM_NAME), "drawn once at spawn")
+	for i: int in range(120):
+		if a.get_node_or_null(ExactBody.WARM_NAME) == null:
+			break
+		await _tree.process_frame
+	assert_null(a.get_node_or_null(ExactBody.WARM_NAME), "the speck is gone")
+	assert_null(a.get_node_or_null(ExactBody.NAME), "never wounded")
+	assert_true(ResourceLoader.has_cached(ExactWounds.SHADER_PATH),
+			"held: a freed shader is compiled again at the first wound, and the picture stops")
 
 
 func test_a_slice_that_is_not_ready_is_not_waited_for() -> void:
@@ -588,7 +602,10 @@ func test_children_are_never_cut() -> void:
 	def.age_group = Enums.AgeGroup.CHILD
 	a.actor_def = def
 	(a.get_node("Dismemberment") as Dismemberment).actor_def = def
+	var was: bool = Settings.children_can_be_harmed
+	Settings.children_can_be_harmed = true                  # off, the blow would meet nobody
 	assert_true(await _swing(a), "hit")
+	Settings.children_can_be_harmed = was
 	assert_null(_exact(a), "no ExactBody for a child")
 	assert_eq((a.get_node("Dismemberment") as Dismemberment).severed_mask, 0)
 

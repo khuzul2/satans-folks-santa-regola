@@ -8,7 +8,10 @@ const BOW_HAND_BACK_S: float = 0.12       # P3-V: the string hand from a full dr
 @export_group("Attack")
 @export var heavy_hold_s: float = 0.18            # attack held this long (from the press) draws the weapon back for the heavy
 @export var heavy_full_s: float = 0.5             # ... and from this long after the press the charge is full; the release strikes
-@export var charge_tremble_m: float = 0.003       # the drawn weapon trembles this far at full charge
+@export var charge_tremble_m: float = 0.006       # the drawn weapon trembles this far at full charge
+@export var charge_tug: Vector3 = Vector3(0.0, 0.008, 0.024)   # ... and as it becomes full it is pulled this much further back (camera space, drawn only)
+@export var charge_tug_s: float = 0.08            # ... over this long
+@export var light_ease_s: float = 0.05            # a press held longer than this and let go as a click strikes no sooner than this after the release
 @export var charge_full_kick: Vector3 = Vector3(1.2, 0.0, 0.0)   # camera pitch, yaw, roll (deg) as the charge becomes full
 @export var chain_open_frac: float = 0.45         # share of recover after which the next light may start
 @export var chain_reset_s: float = 0.45           # the chain starts over this long after a move ends

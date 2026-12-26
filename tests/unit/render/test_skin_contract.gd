@@ -111,10 +111,11 @@ func test_vertex_tint_is_off_by_default_and_blood_mask_scale_is_one() -> void:
 
 
 func test_instance_uniform_budget() -> void:
-	# Godot allows 16 instance uniform slots per shader: severed_mask, keep_only, blood_amount, blood_dry and 5 vec4 stay under it
+	# Godot allows 16 instance uniform slots per instance: severed_mask, keep_only, blood_amount, blood_dry, 5 vec4 of
+	# wounds, 4 vec4 of the skirt settle (P3-71) and vm_params; the eyes' eye_level takes the last slot
 	var shader: Shader = load("res://shaders/master_skin.gdshader") as Shader
 	var count: int = 0
 	for line: String in (shader.code + FileAccess.get_file_as_string("res://shaders/inc/blood.gdshaderinc")).split("\n"):
 		if line.begins_with("instance uniform"):
 			count += 1
-	assert_eq(count, 9)
+	assert_eq(count, 13)

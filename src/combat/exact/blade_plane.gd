@@ -49,9 +49,9 @@ const TINE_APART_M: float = 0.04         # points farther apart than this are se
 static var _tines: Dictionary[int, PackedVector3Array] = {}
 static var _held_flat: Vector3 = Vector3.ZERO     # of the weapon last seen by `blade` (the held models are flat in X)
 static var _frames: Array[Transform3D] = []       # ... its frame in the camera's space on the last ticks, newest last
-static var _camera: Transform3D = Transform3D()   # ... the camera, and how the held weapon was drawn
-static var _fov: float = 75.0
-static var _vm: Vector4 = Vector4()
+static var _cameras: Array[Transform3D] = []      # ... and the camera and the drawing of each of those ticks: a kick or a
+static var _fovs: PackedFloat32Array = PackedFloat32Array()   # turn after a tick must not move where the weapon was drawn then
+static var _vms: PackedVector4Array = PackedVector4Array()
 static var _tips: PackedVector3Array = PackedVector3Array()   # of the last model asked for its points: in frame space
 static var _tips_of: Dictionary[int, PackedVector3Array] = {}
 const SHAFT_M: float = 0.8
@@ -104,6 +104,9 @@ static func tines(model: Node3D, frame: Transform3D) -> PackedVector3Array:
 ## A blow is let fly: where the weapon was drawn before (a windup, a held charge) is no part of its path.
 static func start_strike() -> void:
 	_frames.clear()
+	_cameras.clear()
+	_fovs.clear()
+	_vms.clear()
 
 
 ## Where each tine of the last fork asked about was drawn on the last ticks (world, newest first), from the held model's
@@ -113,8 +116,8 @@ static func tine_paths() -> Array[PackedVector3Array]:
 	for tip: Vector3 in _tips:
 		var path: PackedVector3Array = PackedVector3Array()
 		for i: int in range(_frames.size() - 1, -1, -1):
-			path.append(_camera * apparent(Transform3D.IDENTITY, _fov, _vm, _frames[i] * (tip + Vector3.DOWN * SHAFT_M)))
-			path.append(_camera * apparent(Transform3D.IDENTITY, _fov, _vm, _frames[i] * tip))
+			path.append(_cameras[i] * apparent(Transform3D.IDENTITY, _fovs[i], _vms[i], _frames[i] * (tip + Vector3.DOWN * SHAFT_M)))
+			path.append(_cameras[i] * apparent(Transform3D.IDENTITY, _fovs[i], _vms[i], _frames[i] * tip))
 		if not path.is_empty():
 			out.append(path)
 	return out
@@ -201,12 +204,15 @@ static func blade(camera: Camera3D, vm: Vector4, frame: Transform3D, base_y: flo
 			apparent(xf, camera.fov, vm, frame * Vector3(0.0, maxf(base_y, NEAR_BASE_M), 0.0)),
 			apparent(xf, camera.fov, vm, frame * Vector3(0.0, tip_y, 0.0))])
 	_held_flat = frame.basis.x.normalized()
-	_camera = xf
-	_fov = camera.fov
-	_vm = vm
 	_frames.append(xf.affine_inverse() * frame)
+	_cameras.append(xf)
+	_fovs.append(camera.fov)
+	_vms.append(vm)
 	if _frames.size() > FRAMES_KEPT:
 		_frames.pop_front()
+		_cameras.pop_front()
+		_fovs.remove_at(0)
+		_vms.remove_at(0)
 	return PackedVector3Array([
 		apparent(xf, camera.fov, vm, frame * Vector3(0.0, maxf(base_y, NEAR_BASE_M), 0.0)),
 		apparent(xf, camera.fov, vm, frame * Vector3(0.0, tip_y, 0.0))])

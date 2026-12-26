@@ -609,6 +609,7 @@ func _stab_hit() -> void:
 				var severity: float = clampf(result.damage_dealt / feel.blood_damage_full, feel.blood_severity_min, 1.0)
 				if blow == null or blow.struck_at == Vector3.ZERO:
 					BloodFx.spawn_hit(info.point, fwd, severity, BloodFx.Kind.PIERCE, child)
+				player.blood_on.struck(recv, BloodFx.Kind.PIERCE, result.killed)     # a stab by hand with the bolt: close, so it marks
 				var held: Node = stab_vis if (stab_vis != null and stab_vis.visible) else player.combat.rig.model
 				if held != null and not child:
 					BloodFx.stain(held, severity * feel.blood_stain_mult)

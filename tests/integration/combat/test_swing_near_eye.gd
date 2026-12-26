@@ -135,7 +135,9 @@ func _swing(slot: int, mode: String, target: bool) -> void:
 		if f % EVERY != 0 or move == &"":
 			continue
 		var ref: Vector2 = carried
-		for id: StringName in [move, before]:
+		# a held press draws the heavy's draw-back from its first tick, while the move is still the light one
+		var drawn_back: StringName = _p.combat.weapon.move_ids[3] if _p.combat._drew_back else &""
+		for id: StringName in [move, before, drawn_back]:
 			if id == &"":
 				continue
 			if not bounds.has(id):

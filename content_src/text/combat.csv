@@ -60,8 +60,33 @@ SUB_REPENT,Repent!
 SUB_CROSS_FALLS,[the cross falls; the penitents kneel]
 SUB_MOB_OPEN,[the church bell rung out of hours]
 SUB_MOB_CLOSE,"[your name, shouted; torches gathering]"
-SUB_MOB_BREAKS,[the zealot is down; the mob breaks]
+SUB_MOB_FALTERS,[the zealot is down; the mob wavers]
+SUB_MOB_BREAKS,[too few are left; the mob breaks]
 SUB_SISTERS_OPEN,[a lullaby in three voices]
 SUB_SISTERS_CLOSE,[three lights in a triangle]
 SUB_LULLABY_RISES,[the lullaby rises]
 SUB_THRALLS_SLEEP,[the last sister falls; the thralls sink to sleep]
+AMB_VILLAGER_NAME,Villager
+AMB_CHILD_NAME,Child
+AMB_INFANT_NAME,Infant
+AMB_WATCHMAN_NAME,Watchman
+NPC_INNKEEPER_NAME,Innkeeper
+NPC_BAKER_NAME,Baker
+NPC_SACRISTAN_NAME,Sacristan
+NPC_CAPTAIN_NAME,Captain
+NPC_CARTER_NAME,Carter
+NPC_HUNTER_NAME,Hunter
+NPC_MADMAN_NAME,Madman
+NPC_BLACKSMITH_NAME,Blacksmith
+NPC_HERBALIST_NAME,Herbalist
+NPC_HOUSEKEEPER_NAME,Housekeeper
+NPC_PRIEST_NAME,Priest
+PROMPT_TAKE_WPN_KNIFE,Take the rusty knife
+PROMPT_TAKE_WPN_PITCHFORK,Take the pitchfork
+PROMPT_TAKE_WPN_CLUB,Take the spiked club
+PROMPT_TAKE_WPN_HANDAXE,Take the handaxe
+PROMPT_TAKE_WPN_SWORD,Take the arming sword
+PROMPT_TAKE_WPN_BOW,Take the hunting bow
+PROMPT_TAKE_WPN_CROSSBOW,Take the heavy crossbow
+PROMPT_TAKE_WPN_THROWING_KNIFE,Take the throwing knives
+PROMPT_TAKE_SHD_BUCKLER,Take the buckler

@@ -5,8 +5,8 @@ extends RefCounted
 ## - can_sever(): false unless the hit carries Ire and the actor is an ADULT or a hostile NOT_HUMAN. Children are never cut.
 ## - apply_mask(): the ONLY place in the game that writes `severed_mask` on a body (a test scans the sources for it).
 ## - the cap: at most `DismemberTuning.max_limbs` (24) live severed limbs in the world; the oldest retire first.
-## - reduced_gore: the accessibility option "reduced gore" (game-design.md 12). `Settings.reduced_gore` is saved and sets it
-##   (at load and from the pause menu). When on, no spray, no pools and no gore sounds; limbs still part.
+## - reduced_gore: no option of the game any more (human, 2026-12-25) and nothing in the game sets it; effects and tests
+##   still know it. When on, no spray, no pools and no gore sounds; limbs still part.
 
 const TUNING_PATH: String = "res://content/rules/dismember.tres"
 

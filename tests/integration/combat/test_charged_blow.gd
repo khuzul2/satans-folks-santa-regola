@@ -64,7 +64,9 @@ func test_a_click_is_the_light_blow_at_the_end_of_its_windup() -> void:
 			var at: int = await wait_for(func() -> bool: return player.combat.phase == PlayerCombat.Phase.ACTIVE, 40)
 			var ticks: int = at + held_ticks
 			assert_eq(player.combat.move.id, light.id)
-			assert_true(ticks <= maxi(ceili(light.windup_s / DT) + 1, held_ticks + 1), "%s held %d: active after %d ticks, windup %.2f s" % [light.id, held_ticks, ticks, light.windup_s])
+			# a press held past a few ticks strikes CombatFeel.light_ease_s after the release, while the drawn weapon eases into the swing
+			var eased: int = held_ticks + 1 + ceili(player.combat.feel.light_ease_s / DT - 0.001)
+			assert_true(ticks <= maxi(ceili(light.windup_s / DT) + 1, eased if held_ticks > 0 else 1), "%s held %d: active after %d ticks, windup %.2f s" % [light.id, held_ticks, ticks, light.windup_s])
 			await frames(90)
 
 
@@ -82,7 +84,9 @@ func test_held_never_strikes_and_the_release_does_at_full() -> void:
 		assert_almost(player.combat.charge, 1.0, 0.0001)
 		assert_almost(player.stamina.value, stamina, 0.001, "%s: no stamina back while held" % heavy.id)
 		await _release()
-		assert_eq(player.combat.phase, PlayerCombat.Phase.ACTIVE, "%s: the release strikes" % heavy.id)
+		# the next tick, or (the pitchfork) as soon as it is driven from its held pose onto the swing
+		var drive_ticks: int = ceili(player.combat.profile.charge_drive_s / DT - 0.001)
+		assert_true(await wait_for(func() -> bool: return player.combat.phase == PlayerCombat.Phase.ACTIVE, drive_ticks + 1) >= 0, "%s: the release strikes" % heavy.id)
 		assert_true(await _until_hit(), "%s: and lands" % heavy.id)
 		var old: HitInfo = HitBuilder.build(player.combat.weapon, heavy, 1.0)     # what the heavy was before the charge
 		assert_eq(_post.last_info.kind, Enums.MoveKind.HEAVY, String(heavy.id))
@@ -218,3 +222,125 @@ func test_only_a_charged_club_ends_a_revived() -> void:
 	var weak: CombatActor = await _club_on_revived(11)
 	assert_false(weak.ended_by_head_blow, "barely charged: under 27 and no heavy")
 	assert_eq(weak.body, CombatActor.Body.DOWNED, "it fell and will rise")
+
+
+## Swing cues in the log.
+func _swings() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for cue: StringName in player.combat.cue_log:
+		if String(cue).begins_with("swing"):
+			out.append(cue)
+	return out
+
+
+## How far apart two drawn poses are: metres, the turn counted at a quarter metre to the radian.
+func _apart(a: Transform3D, b: Transform3D) -> float:
+	return a.origin.distance_to(b.origin) + 0.25 * a.basis.get_rotation_quaternion().angle_to(b.basis.get_rotation_quaternion())
+
+
+func test_no_swing_is_heard_while_held_and_the_release_sounds_the_heavy() -> void:
+	for slot: int in SLOTS:
+		await _setup(slot)
+		player.combat.cue_log.clear()
+		await _press()
+		await _hold(60)
+		assert_eq(_swings().size(), 0, "%s: held, %s" % [player.combat.move.id, str(_swings())])
+		await _release()
+		assert_eq(_swings(), [CombatCues.swing(player.combat.weapon, true)] as Array[StringName], "%s: at the release" % player.combat.move.id)
+		await frames(120)
+		player.combat.cue_log.clear()
+		await _press()
+		await _release()
+		await frames(2)
+		assert_eq(_swings(), [CombatCues.swing(player.combat.weapon, false)] as Array[StringName], "%s: a click" % player.combat.move.id)
+		await frames(90)
+
+
+## From the guard straight to the cocked pose: each tick the drawn weapon is nearer to it, or (the authored draw-back settling) barely further.
+func test_the_drawn_weapon_goes_to_the_cocked_pose_without_coming_back() -> void:
+	for slot: int in SLOTS:
+		await _setup(slot)
+		player.combat.rig.layers_on = false
+		await frames(10)
+		var drawn: Array[Transform3D] = [player.combat.rig.final_pose]
+		await _press()
+		for i: int in range(28):                     # up to just short of the full charge (no tremble to speak of, no tug)
+			await _hold(1)
+			drawn.append(player.combat.rig.final_pose)
+		assert_eq(player.combat.phase, PlayerCombat.Phase.CHARGE)
+		var cocked: Transform3D = drawn[-1]
+		var nearest: float = _apart(drawn[0], cocked)
+		var worst: float = 0.0
+		for tf: Transform3D in drawn:
+			var d: float = _apart(tf, cocked)
+			worst = maxf(worst, d - nearest)
+			nearest = minf(nearest, d)
+		print("[DRAW] %s: guard to cocked %.3f, worst way back %.3f" % [player.combat.move.id, _apart(drawn[0], cocked), worst])
+		assert_true(worst < 0.06, "%s: came back %.3f" % [player.combat.move.id, worst])
+		player.combat.rig.layers_on = true
+		await _release()
+		await frames(120)
+
+
+func test_a_click_of_a_few_ticks_is_a_light_blow_in_time() -> void:
+	for slot: int in SLOTS:
+		await _setup(slot)
+		var light: MoveDef = _move(0)
+		for held_ticks: int in [1, 4, 7]:
+			await _press()
+			if held_ticks > 1:
+				await _hold(held_ticks - 1)
+			player.feed(PlayerCommand.new())
+			var at: int = await wait_for(func() -> bool: return player.combat.phase == PlayerCombat.Phase.ACTIVE, 40)
+			assert_true(at >= 0)
+			var ticks: int = held_ticks - 1 + at          # ticks after the press
+			assert_eq(player.combat.move.id, light.id)
+			assert_true(float(ticks) * DT <= 0.25, "%s held %d: active after %.3f s" % [light.id, held_ticks, float(ticks) * DT])
+			var windup_ticks: int = ceili(light.windup_s / DT - 0.001)
+			if held_ticks <= 3:
+				assert_true(ticks <= windup_ticks + 1, "%s held %d: active after %d ticks, windup %d" % [light.id, held_ticks, ticks, windup_ticks])
+			await frames(90)
+
+
+## A press that cannot be served, kept down, draws back as soon as the player is free; let go before that, it is forgotten.
+func test_a_press_held_while_busy_charges_when_free() -> void:
+	await _setup(4)
+	# during the third blow of a chain
+	for k: int in range(3):
+		await _press()
+		await _release()
+		assert_true(await wait_for(func() -> bool: return player.combat.phase == PlayerCombat.Phase.RECOVER and player.combat.chain_index == k, 90) >= 0)
+		if k < 2:
+			await frames(6)
+	await _press()
+	assert_true(await wait_for(func() -> bool: return player.combat.phase == PlayerCombat.Phase.NONE, 90) >= 0)
+	await _hold(40)
+	assert_eq(player.combat.phase, PlayerCombat.Phase.CHARGE, "after the third blow")
+	await _release()
+	await frames(120)
+	# during a dodge
+	player.feed(PlayerCommand.make(Vector2.ZERO, [] as Array[StringName], [InputActions.DODGE] as Array[StringName]))
+	await frames(2)
+	assert_eq(player.state_id, PlayerFsm.Id.DODGE)
+	await _press()
+	await _hold(60)
+	assert_eq(player.combat.phase, PlayerCombat.Phase.CHARGE, "after a dodge")
+	await _release()
+	await frames(120)
+	# during a stagger
+	player.wounds.stagger_left = 0.6
+	player.request_state(PlayerFsm.Id.STAGGER)
+	await frames(2)
+	await _press()
+	await _hold(90)
+	assert_eq(player.combat.phase, PlayerCombat.Phase.CHARGE, "after a stagger")
+	await _release()
+	await frames(120)
+	# a click during a stagger is not kept
+	player.wounds.stagger_left = 0.6
+	player.request_state(PlayerFsm.Id.STAGGER)
+	await frames(2)
+	await _press()
+	await _release()
+	await frames(90)
+	assert_eq(player.state_id, PlayerFsm.Id.FREE)

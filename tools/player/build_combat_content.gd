@@ -76,9 +76,10 @@ const STYLES: Dictionary = {
 			{"cock": [-0.16, -0.40, -0.06, -30.0, 0.0, 6.0], "mid": [-0.12, -0.34, -0.40, -74.0, 0.0, 0.0], "end": [-0.10, -0.30, -0.62, -88.0, 0.0, 0.0]},
 		],
 		"kick": [[0.5, -0.1, -0.1], [0.5, 0.2, 0.2], [0.9, 0.0, 0.0], [1.8, 0.0, 0.0]],
-		"profile": {"torso": 1.0, "arm": 0.9, "leg": 0.9, "stagger": 0.8, "stagger_time": 1.0, "kb_light": 0.65, "kb_heavy": 1.7, "feel": 1.0,
+		"profile": {"torso": 1.0, "arm": 0.9, "leg": 0.9, "stagger": 0.8, "stagger_time": 1.0, "kb_light": 0.35, "kb_heavy": 1.7, "feel": 1.6,
 			"chain": [0.25, 0.25, 0.3, 0.5], "cancel": [0.3, 0.3, 0.35, 0.4],
-			"hit_stop_mult": 1.0, "shake": 0.9, "hit_cue": "hit_pole"},
+			"hit_stop_mult": 1.3, "shake": 1.1, "drag_s": 0.08, "drag_rate": 0.3, "flinch": [0.28, 0.7], "lunge": [0.0, 0.0, 0.0, 0.4],
+			"charge_pose": [0.387, -0.396, 0.132, -54.1, 25.8, -34.4], "charge_drive": 0.1, "windup_kick": [0.8, 0.0, -0.6], "hit_cue": "hit_pole"},
 	},
 	"club": {
 		"keep_idle": true, "rig_idle": [0.26, -0.27, -0.44, 12.0, 0.0, -28.0],
@@ -524,6 +525,10 @@ func _write_profile(key: String, style: Dictionary) -> void:
 	if raw.has("lunge"):
 		var lg: Array = raw["lunge"]
 		p.lunge_m = PackedFloat32Array([_f(lg[0]), _f(lg[1]), _f(lg[2]), _f(lg[3])])
+	if raw.has("charge_pose"):
+		var cp: Array = raw["charge_pose"]
+		p.charge_pose = PackedFloat32Array(cp)
+		p.charge_drive_s = _f(raw["charge_drive"])
 	if raw.has("windup_kick"):
 		var wk: Array = raw["windup_kick"]
 		p.windup_kick_heavy = Vector3(_f(wk[0]), _f(wk[1]), _f(wk[2]))

@@ -107,7 +107,9 @@ func test_the_shader_acts_by_day_only_and_only_where_switched_on() -> void:
 	assert_true(code.contains("if (vm_params.x <= 0.0 && (day_cloth > 0.0 || day_warmth != 0.0) && people_day_factor(g_time_of_day) > 0.0) {"),
 			"no mask read where it is off: the player's arms, a body without a switch, the night")
 	assert_true(code.contains("float day = people_day_factor(g_time_of_day) * float(v_cap < 0.5);"), "weighted by its own day fade")
-	assert_eq(code.count("texture(mask_tex"), 1, "the mask is read in that branch only")
+	# two reads, each behind its own gate: the day branch, and the skin sheen of the living up close (test_skin_sheen)
+	assert_eq(code.count("texture(mask_tex"), 2, "the mask is read in those two branches only")
+	assert_true(code.contains("if (face_near > 0.0) {\n\t\tvec4 kind = texture(mask_tex, UV);"), "the sheen's read is gated")
 	assert_true(code.find("texture(mask_tex") > code.find("people_day_factor(g_time_of_day) > 0.0) {"), "read in that branch only")
 	assert_true(code.contains("uniform float day_cloth : hint_range(0.0, 1.0) = 0.0;"), "cloth off by default")
 	assert_true(code.contains("uniform float day_warmth : hint_range(-1.0, 1.0) = 0.0;"), "warmth off by default")

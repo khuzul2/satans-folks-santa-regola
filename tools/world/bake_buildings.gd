@@ -10,6 +10,7 @@ extends Node
 ##   scenes/world/buildings/<id>.tscn      the source tree with every mergeable node replaced by
 ##                                          "Mesh"  (one MeshInstance3D, one surface per shared material),
 ##                                          "Glow"  (window/forge glow panes, no shadows; only if used),
+##                                          "Room"  (GLASS-1: what lies inside the walls of a house one can look into),
 ##                                          "Solid" (one StaticBody3D: one merged ConcavePolygonShape3D of
 ##                                                   every trimesh module plus the convex shapes of props)
 ##                                          and the kept nodes untouched (doors keep their door_id, lights their group)
@@ -28,6 +29,7 @@ const KEEP_META: StringName = &"keep"
 const NO_SHADOW_PREFIX: String = "no_shadow:"
 const LANTERN_PIECES: PackedStringArray = ["_lantern-wall_"]
 const LANTERN_META: StringName = &"lantern"      # ... and the pieces built by a tool say so themselves
+const CANDLE_PIECES: PackedStringArray = ["_candles-1_", "_candles-2_"]     # MOOD-17: their modelled flames give way to moving cards
 ## MOOD-7: every vertex of a house carries a mark in UV2 that shaders/inc/house_age.gdshaderinc reads (its first lines give the code).
 const UNAGED: PackedStringArray = ["poi_square", "poi_church"]
 ## The better houses wear differently: the bake swaps these materials for their `_worn` kin there (the inn has its own),
@@ -77,6 +79,7 @@ class Merge:
 	var chimney_top: float = 0.0
 	var stack: Vector2 = Vector2.INF       # where a chimney comes out of the thatch (x, z)
 	var room: AABB = AABB()
+	var seen_into: AABB = AABB()           # GLASS-1: a house with a HouseRoom: the space between the inner faces of its walls
 
 
 ## What the age mark needs to know of the kit piece a mesh belongs to.
@@ -138,8 +141,10 @@ func bake(id: String) -> int:
 		merge.chimney_top = _chimney_top(root)
 		merge.stack = _stack(root)
 		merge.room = ROOMS.get(id, AABB())
+	merge.seen_into = _seen_into(root)
 	_process_children(root, root, merge)
 	_fold_small_fittings(merge)
+	var room_mesh: ArrayMesh = _take_room(merge)
 	var key_list: Array[String] = []
 	for key: String in merge.groups:
 		key_list.append(key)
@@ -150,19 +155,7 @@ func bake(id: String) -> int:
 	for key: String in key_list:
 		var group: MeshGroup = merge.groups[key]
 		var target: ArrayMesh = glow_mesh if group.no_shadow or _is_glow(group.material) else solid_mesh
-		var arrays: Array = []
-		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = group.verts
-		arrays[Mesh.ARRAY_NORMAL] = group.normals
-		if group.has_uv:
-			arrays[Mesh.ARRAY_TEX_UV] = group.uvs
-		if group.has_tangent:
-			arrays[Mesh.ARRAY_TANGENT] = group.tangents
-		if group.has_color:
-			arrays[Mesh.ARRAY_COLOR] = group.colors
-		if merge.aged and (target == solid_mesh or group.no_shadow):
-			arrays[Mesh.ARRAY_TEX_UV2] = group.marks
-		arrays[Mesh.ARRAY_INDEX] = group.indices
+		var arrays: Array = _arrays_of(group, merge.aged and (target == solid_mesh or group.no_shadow))
 		target.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], _lods(group, arrays))
 		target.surface_set_material(target.get_surface_count() - 1, group.material)
 		tris += group.indices.size() / 3
@@ -175,6 +168,9 @@ func bake(id: String) -> int:
 		mesh_node.owner = root
 		root.move_child(mesh_node, 0)
 		surfaces += solid_mesh.get_surface_count()
+	if room_mesh.get_surface_count() > 0:
+		root.add_child(_room_node(room_mesh, id))
+		root.get_node(^"Room").owner = root
 	if glow_mesh.get_surface_count() > 0:
 		var glow_node: MeshInstance3D = MeshInstance3D.new()
 		glow_node.name = "Glow"
@@ -234,6 +230,23 @@ func bake(id: String) -> int:
 			glow_mesh.get_surface_count(), tris, merge.faces.size() / 3, shape_count, merge.kept])
 	root.free()
 	return surfaces + kept_surfaces
+
+
+static func _arrays_of(group: MeshGroup, marked: bool) -> Array:
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = group.verts
+	arrays[Mesh.ARRAY_NORMAL] = group.normals
+	if group.has_uv:
+		arrays[Mesh.ARRAY_TEX_UV] = group.uvs
+	if group.has_tangent:
+		arrays[Mesh.ARRAY_TANGENT] = group.tangents
+	if group.has_color:
+		arrays[Mesh.ARRAY_COLOR] = group.colors
+	if marked:
+		arrays[Mesh.ARRAY_TEX_UV2] = group.marks
+	arrays[Mesh.ARRAY_INDEX] = group.indices
+	return arrays
 
 
 func _save_res(res: Resource, file: String) -> Resource:
@@ -303,6 +316,32 @@ static func _pad_white(group: MeshGroup, count: int = -1) -> void:
 	var wanted: int = group.verts.size() if count < 0 else count
 	while group.colors.size() < wanted:
 		group.colors.append(Color.WHITE)
+
+
+## MOOD-17: a candle model's modelled flame (its "Light" material, mapped to mat_ember) is left out of the bake: a moving
+## flame card stands on the wick there (LivingFlameTuning.candles).
+static func _is_static_flame(node: Node, root: Node, mat: Material) -> bool:
+	if mat.resource_path.get_file() != "mat_ember.tres":
+		return false
+	var at: Node = node
+	while at != null and at != root:
+		for piece: String in CANDLE_PIECES:
+			if at.scene_file_path.contains(piece):
+				return true
+		at = at.get_parent()
+	return false
+
+
+## GLASS-1: the kit's opaque glass in a window that has a clear pane of its own.
+static func _is_painted_glass(node: Node, root: Node, mat: Material) -> bool:
+	if not mat.resource_path.ends_with(VillageBuilder.GLASS):
+		return false
+	var at: Node = node
+	while at != null and at != root:
+		if at.has_meta(VillageBuilder.CLEAR_META):
+			return true
+		at = at.get_parent()
+	return false
 
 
 static func _is_lantern(node: Node) -> bool:
@@ -443,6 +482,85 @@ static func _in_room(at: Vector3, normal: Vector3, room: AABB) -> bool:
 	return room.grow(-0.05).has_point(at) or normal.dot(room.get_center() - at) > 0.1
 
 
+## GLASS-1: the space inside a house that has a light for whoever looks in (HouseRoom), without volume for any other place. The walls'
+## plaster ends 5 cm inside the InsideVolume, their beams further in; their outer faces lie outside it.
+static func _seen_into(root: Node3D) -> AABB:
+	if root.find_children("HouseRoom*", "", false, false).is_empty():
+		return AABB()
+	for node: Node in root.find_children("InsideVolume*", "", false, false):
+		var volume: InsideVolume = node as InsideVolume
+		return AABB(volume.position - volume.size * 0.5, volume.size)
+	return AABB()
+
+
+## Takes the triangles between the inner faces of the walls out of the house's groups and makes the "Room" mesh of them.
+func _take_room(merge: Merge) -> ArrayMesh:
+	var out: ArrayMesh = ArrayMesh.new()
+	if not merge.seen_into.has_volume():
+		return out
+	var keys: Array[String] = []
+	keys.assign(merge.groups.keys())
+	keys.sort()
+	for key: String in keys:
+		var group: MeshGroup = merge.groups[key]
+		if group.no_shadow or _is_glow(group.material):
+			continue
+		var inner: PackedInt32Array = PackedInt32Array()
+		var outer: PackedInt32Array = PackedInt32Array()
+		for i: int in range(0, group.indices.size(), 3):
+			var middle: Vector3 = (group.verts[group.indices[i]] + group.verts[group.indices[i + 1]] + group.verts[group.indices[i + 2]]) / 3.0
+			(inner if merge.seen_into.has_point(middle) else outer).append_array(group.indices.slice(i, i + 3))
+		if inner.is_empty():
+			continue
+		var part: MeshGroup = _only(group, inner)
+		var arrays: Array = _arrays_of(part, merge.aged)
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		out.surface_set_material(out.get_surface_count() - 1, group.material)
+		if outer.is_empty():
+			merge.groups.erase(key)
+		else:
+			merge.groups[key] = _only(group, outer)
+	return out
+
+
+## The group with these triangles alone and only the vertices they use.
+static func _only(group: MeshGroup, triangles: PackedInt32Array) -> MeshGroup:
+	var out: MeshGroup = MeshGroup.new()
+	out.material = group.material
+	out.has_uv = group.has_uv
+	out.has_tangent = group.has_tangent
+	out.has_color = group.has_color
+	out.no_shadow = group.no_shadow
+	var place: Dictionary[int, int] = {}
+	for v: int in triangles:
+		if not place.has(v):
+			place[v] = out.verts.size()
+			out.verts.append(group.verts[v])
+			out.normals.append(group.normals[v])
+			if group.has_uv:
+				out.uvs.append(group.uvs[v])
+			if group.has_tangent:
+				out.tangents.append_array(group.tangents.slice(v * 4, v * 4 + 4))
+			if group.has_color:
+				out.colors.append(group.colors[v])
+			if not group.marks.is_empty():
+				out.marks.append(group.marks[v])
+		out.indices.append(place[v])
+	return out
+
+
+## Drawn only as near as the panes are clear, without a shadow of its own (the outer walls cast the house's), on the layer of HouseRoom's
+## light besides the usual one.
+func _room_node(mesh: ArrayMesh, id: String) -> MeshInstance3D:
+	var node: MeshInstance3D = MeshInstance3D.new()
+	node.name = "Room"
+	node.mesh = _save_res(mesh, id + "_room.res")
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.layers = 1 | HouseRoom.RENDER_LAYER
+	node.visibility_range_end = (load(HouseRoomTuning.PATH) as HouseRoomTuning).seen_m + mesh.get_aabb().size.length() * 0.5
+	return node
+
+
 ## Thatch is dense and most of it is seen from across the square: its surface carries levels of detail. The kit's walls are
 ## too coarse to gain from it.
 static func _lods(group: MeshGroup, arrays: Array) -> Dictionary:
@@ -465,7 +583,7 @@ func _gather(node: Node, root: Node3D, merge: Merge, no_shadow: bool = false, pi
 		piece = _piece_of(node, root)
 	var mesh_node: MeshInstance3D = node as MeshInstance3D
 	if mesh_node != null and mesh_node.mesh != null:
-		_add_mesh(mesh_node, _relative(mesh_node, root), merge, no_shadow or _is_lantern(node), piece)
+		_add_mesh(mesh_node, _relative(mesh_node, root), merge, no_shadow or _is_lantern(node), piece, root)
 	var shape_node: CollisionShape3D = node as CollisionShape3D
 	if shape_node != null and shape_node.shape != null and not shape_node.disabled:
 		var body: StaticBody3D = shape_node.get_parent() as StaticBody3D
@@ -475,7 +593,7 @@ func _gather(node: Node, root: Node3D, merge: Merge, no_shadow: bool = false, pi
 		_gather(child, root, merge, no_shadow or _is_lantern(node), piece)
 
 
-func _add_mesh(mesh_node: MeshInstance3D, xf: Transform3D, merge: Merge, no_shadow: bool, piece: Piece) -> void:
+func _add_mesh(mesh_node: MeshInstance3D, xf: Transform3D, merge: Merge, no_shadow: bool, piece: Piece, root: Node = null) -> void:
 	var mesh: Mesh = mesh_node.mesh
 	var normal_basis: Basis = xf.basis.inverse().transposed()
 	var flip: bool = xf.basis.determinant() < 0.0
@@ -491,6 +609,8 @@ func _add_mesh(mesh_node: MeshInstance3D, xf: Transform3D, merge: Merge, no_shad
 		if mat == null:
 			push_warning("BakeBuildings: surface without material in %s" % mesh_node.name)
 			mat = VillageBuilder.material("mat_plaster")
+		if _is_static_flame(mesh_node, root, mat) or _is_painted_glass(mesh_node, root, mat):
+			continue
 		if merge.worn and WORN_KIN.has(mat.resource_path.get_file().get_basename()):
 			mat = VillageBuilder.material(mat.resource_path.get_file().get_basename() + "_worn")
 		var key: String = mat.resource_path if mat.resource_path != "" else str(mat.get_instance_id())
@@ -519,7 +639,7 @@ func _add_mesh(mesh_node: MeshInstance3D, xf: Transform3D, merge: Merge, no_shad
 				if normals is PackedVector3Array:
 					var facings: PackedVector3Array = normals
 					facing = (normal_basis * facings[i]).normalized()
-				var indoors: bool = _in_room(xf * verts[i], facing, merge.room)
+				var indoors: bool = _in_room(xf * verts[i], facing, merge.room) or merge.seen_into.has_point(xf * verts[i])
 				var mark: Vector2 = Vector2.ZERO if indoors else _mark(xf * verts[i], piece, merge, mat_name)
 				group.marks.append(Vector2(-mark.x, mark.y) if merge.worn else mark)
 			if normals is PackedVector3Array:

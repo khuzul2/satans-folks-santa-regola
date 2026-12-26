@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Writes content/actors/{amb_,npc_}*.tres and content/schedules/sch_*.tres from content_src/village/people.json (M3-06).
+Run from anywhere: python tools/village/build_people.py"""
+import json
+import pathlib
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+SOURCE = ROOT / "content_src" / "village" / "people.json"
+PROFILES = {
+    "en_villager": {"scene": "en_villager", "brain": "villager", "health": 40.0, "armour": 0.0, "weapon": ""},
+    "en_watchman": {"scene": "en_watchman", "brain": "watchman", "health": 60.0, "armour": 0.1, "weapon": "wpn_sword"},
+}
+
+
+def actor(person):
+    p = PROFILES[person["profile"]]
+    pid = person["id"]
+    child = f'age_group = 1\nage_years = {person["age"]}\n' if person.get("child") else ""
+    infant = bool(person.get("infant"))
+    if infant:
+        child += "infant = true\n"
+    scene_res = "" if infant else f'[ext_resource type="PackedScene" path="res://scenes/actors/{p["scene"]}.tscn" id="2"]\n'
+    scene = "" if infant else 'scene = ExtResource("2")\n'
+    brain = "" if infant else p["brain"]
+    return f'''[gd_resource type="Resource" script_class="ActorDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/actor_def.gd" id="1"]
+{scene_res}
+[resource]
+script = ExtResource("1")
+id = &"{pid}"
+name_key = &"{person["name_key"]}"
+{child}{scene}brain = &"{brain}"
+combat_profile = &"{person["profile"]}"
+health = {p["health"]}
+armour = {p["armour"]}
+severity = 1
+poise_max = 100.0
+weapon_id = &"{p["weapon"]}"
+schedule_id = &"sch_{pid}"
+faction = 0
+'''
+
+
+def schedule(person):
+    pid = person["id"]
+    rows = sorted(((float(h[1:]), h[0] == "L", a, place) for h, a, place in person["day"]), key=lambda r: r[0])
+    subs, names = [], []
+    for i, (hour, leaves, activity, place) in enumerate(rows):
+        name = f"e{i + 1}"
+        names.append(f'SubResource("{name}")')
+        subs.append(f'''[sub_resource type="Resource" id="{name}"]
+script = ExtResource("2")
+from_hour = {hour}
+activity = &"{activity}"
+place_id = &"{place}"
+''' + ("leaves = true\n" if leaves else "")
+                    + ("younger = true\n" if person.get("younger") else ""))
+    return f'''[gd_resource type="Resource" script_class="ScheduleDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/schedule_def.gd" id="1"]
+[ext_resource type="Script" path="res://src/ai/village/village_entry.gd" id="2"]
+[ext_resource type="Script" path="res://src/contracts/schedule_entry.gd" id="3"]
+
+''' + "\n".join(subs) + f'''
+[resource]
+script = ExtResource("1")
+id = &"sch_{pid}"
+entries = Array[ExtResource("3")]([{", ".join(names)}])
+'''
+
+
+def check(doc):
+    """What must hold of the source before anything is written."""
+    people = doc["people"]
+    houses = {h["house"] for h in doc["households"]}
+    ids = [p["id"] for p in people]
+    assert len(ids) == len(set(ids)), "an id twice"
+    for p in people:
+        pid = p["id"]
+        assert p["house"] in houses, f"{pid}: no household {p['house']}"
+        if p.get("child"):
+            assert 0 <= p["age"] <= 16, f"{pid}: age"
+            assert bool(p.get("infant")) == (p["age"] < 3), f"{pid}: who is under three is an infant, and nobody else"
+            assert p["profile"] == "en_villager" and not p.get("younger"), f"{pid}: a child is no watchman and no grown one"
+            assert p["name_key"] in ("AMB_CHILD_NAME", "AMB_INFANT_NAME"), f"{pid}: no proper names"
+            assert any(o["house"] == p["house"] and not o.get("child") for o in people), f"{pid}: no grown person in the house"
+        else:
+            assert "age" not in p and "infant" not in p, f"{pid}: a grown person with a child's mark"
+
+
+def main():
+    doc = json.loads(SOURCE.read_text(encoding="utf-8"))
+    check(doc)
+    people = doc["people"]
+    for person in people:
+        (ROOT / "content" / "actors" / f'{person["id"]}.tres').write_text(actor(person), encoding="utf-8", newline="\n")
+        (ROOT / "content" / "schedules" / f'sch_{person["id"]}.tres').write_text(schedule(person), encoding="utf-8", newline="\n")
+    print(f"built {len(people)} people")
+
+
+if __name__ == "__main__":
+    main()

@@ -6,16 +6,31 @@ const COUNT: int = 20
 const BASE_SEED: int = 100
 
 var _root: Node
+# game-design.md 8.9: the limits of the sims are those of Easy's enemies (today's, by definition) with today's stamina cost.
+var sim_level: int = Difficulty.Level.EASY
+var full_stamina_cost: bool = true
 
 
 func after_each() -> void:
+	Settings.difficulty = Difficulty.Level.MEDIUM
+	Difficulty.forced = null
 	if _root != null:
 		_root.queue_free()
 		_root = null
 
 
+func _set_level() -> void:
+	Settings.difficulty = sim_level
+	Difficulty.forced = null
+	if full_stamina_cost:
+		var d: DifficultyDef = Difficulty.def_of(sim_level).duplicate() as DifficultyDef
+		d.stamina_cost_mult = 1.0
+		Difficulty.forced = d
+
+
 func make_bot() -> DuelBot:
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	_set_level()
 	Game.new_game(BASE_SEED)
 	_root = Node.new()
 	tree.root.add_child(_root)

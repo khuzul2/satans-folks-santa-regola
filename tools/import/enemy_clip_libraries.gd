@@ -8,6 +8,11 @@ extends Node
 ##   <set>_recorded.json       recorded walks and runs of tools/forge/mocap/convert.py, added after the glb clips as looping clips with a
 ##                             footstep marker where each foot lands (further strides of one loop: `footstep_l_2`, ...). A recording drives
 ##                             no fingers: the other bones are held as in the clip named by `hands` (of this set or the shared library).
+##   <set>_stance.json         fighting stances of tools/forge/mocap/stance.py, in the same form
+##   <set>_blows.json          authored blows of tools/forge/enemy_blows.py, added last: hit markers, a key every 1/60 s.
+##                             shared_blows.json goes into the shared humanoid library instead (AnimLibraryBuilder puts it there too).
+## With `-- --blows` the present <set>_clips.res are loaded and only the clips of the <set>_blows.json files are put in: every other clip
+## stays as it is. Without it the libraries are built anew from all three sources.
 ## Saves <set>_clips.res. An archetype names the .res in `clip_library`; ActorAnimator adds its clips to the shared humanoid library for
 ## that actor only.
 
@@ -17,6 +22,9 @@ const TRACK_ROOT: String = "Armature/Skeleton3D:"
 
 
 func _ready() -> void:
+	if OS.get_cmdline_user_args().has("--blows"):
+		_blows_only()
+		return
 	var names: PackedStringArray = PackedStringArray()
 	for f: String in DirAccess.get_files_at(DIR):
 		for suffix: String in ["_clips.json", "_recorded.json"]:
@@ -26,6 +34,7 @@ func _ready() -> void:
 	var failed: int = 0
 	for set_name: String in names:
 		failed += _build(set_name)
+	failed += _build_shared()
 	print("[ENEMYCLIPS] sets=", names.size(), " failed=", failed)
 	get_tree().quit(0 if failed == 0 else 1)
 
@@ -34,12 +43,92 @@ func _build(set_name: String) -> int:
 	var lib: AnimationLibrary = AnimationLibrary.new()
 	if FileAccess.file_exists(DIR + set_name + "_clips.json") and not _add_keyframed(lib, set_name):
 		return 1
-	if FileAccess.file_exists(DIR + set_name + "_recorded.json") and not _add_recorded(lib, set_name):
-		return 1
+	for kind: String in ["_recorded.json", "_stance.json"]:
+		if FileAccess.file_exists(DIR + set_name + kind) and not _add_recorded(lib, set_name + kind):
+			return 1
+	add_blows(lib, set_name)
 	var path: String = DIR + set_name + "_clips.res"
 	var err: Error = ResourceSaver.save(lib, path)
 	print("[ENEMYCLIPS] ", set_name, " clips=", lib.get_animation_list().size(), " err=", err)
 	return 0 if err == OK else 1
+
+
+func _build_shared() -> int:
+	var lib: AnimationLibrary = load(SHARED) as AnimationLibrary
+	add_blows(lib, "shared")
+	var err: Error = ResourceSaver.save(lib, SHARED)
+	print("[ENEMYCLIPS] shared clips=", lib.get_animation_list().size(), " err=", err)
+	return 0 if err == OK else 1
+
+
+func _blows_only() -> void:
+	var failed: int = _build_shared()
+	for f: String in DirAccess.get_files_at(DIR):
+		if not f.ends_with("_blows.json") or f.begins_with("shared_"):
+			continue
+		var set_name: String = f.trim_suffix("_blows.json")
+		var path: String = DIR + set_name + "_clips.res"
+		var lib: AnimationLibrary = load(path) as AnimationLibrary
+		if lib == null:
+			push_error("no library " + path)
+			failed += 1
+			continue
+		var before: int = lib.get_animation_list().size()
+		add_blows(lib, set_name)
+		var err: Error = ResourceSaver.save(lib, path)
+		failed += 0 if err == OK else 1
+		print("[ENEMYCLIPS] ", set_name, " clips ", before, " -> ", lib.get_animation_list().size(), " err=", err)
+	get_tree().quit(0 if failed == 0 else 1)
+
+
+static func add_blows(lib: AnimationLibrary, set_name: String) -> void:
+	var path: String = DIR + set_name + "_blows.json"
+	if not FileAccess.file_exists(path):
+		return
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var hz: float = data["hz"]
+	var clips: Dictionary = data["clips"]
+	for clip: String in clips:
+		if lib.has_animation(clip):
+			lib.remove_animation(clip)
+		var cm: Dictionary = clips[clip]
+		lib.add_animation(clip, blow_clip(cm, hz))
+
+
+## One clip of a <set>_blows.json: pelvis position and bone rotations with a key every 1 / hz seconds (one key for a bone that never moves).
+static func blow_clip(cm: Dictionary, hz: float) -> Animation:
+	var anim: Animation = Animation.new()
+	var length: float = cm["length"]
+	anim.length = length
+	var track: int = anim.add_track(Animation.TYPE_POSITION_3D)
+	anim.track_set_path(track, TRACK_ROOT + "pelvis")
+	var pelvis: Array = cm["pelvis"]
+	for k: int in range(pelvis.size()):
+		var p: Array = pelvis[k]
+		var px: float = p[0]
+		var py: float = p[1]
+		var pz: float = p[2]
+		anim.position_track_insert_key(track, k / hz, Vector3(px, py, pz))
+	var rot: Dictionary = cm["rot"]
+	for bone: String in rot:
+		track = anim.add_track(Animation.TYPE_ROTATION_3D)
+		anim.track_set_path(track, TRACK_ROOT + bone)
+		var keys: Array = rot[bone]
+		for k: int in range(keys.size()):
+			var q: Array = keys[k]
+			var w: float = q[0]
+			var x: float = q[1]
+			var y: float = q[2]
+			var z: float = q[3]
+			anim.rotation_track_insert_key(track, k / hz, Quaternion(x, y, z, w).normalized())
+	if not cm.has("hit"):
+		return anim                              # no blow
+	var hit: Array = cm["hit"]
+	var h0: float = hit[0]
+	var h1: float = hit[1]
+	anim.add_marker(&"hit_start", h0)
+	anim.add_marker(&"hit_end", h1)
+	return anim
 
 
 func _add_keyframed(lib: AnimationLibrary, set_name: String) -> bool:
@@ -78,15 +167,15 @@ func _add_keyframed(lib: AnimationLibrary, set_name: String) -> bool:
 	return true
 
 
-func _add_recorded(lib: AnimationLibrary, set_name: String) -> bool:
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + set_name + "_recorded.json"))
+func _add_recorded(lib: AnimationLibrary, file: String) -> bool:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + file))
 	var clips: Dictionary = data["clips"]
 	for clip: String in clips:
 		var cm: Dictionary = clips[clip]
 		var hands: StringName = StringName(str(cm["hands"]))
 		var source: AnimationLibrary = lib if lib.has_animation(hands) else load(SHARED) as AnimationLibrary
 		if lib.has_animation(clip) or not source.has_animation(hands):
-			push_error("%s: clip %s is taken or its hands clip %s is missing" % [set_name, clip, hands])
+			push_error("%s: clip %s is taken or its hands clip %s is missing" % [file, clip, hands])
 			return false
 		lib.add_animation(clip, recorded_clip(cm, source.get_animation(hands)))
 	return true

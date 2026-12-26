@@ -82,12 +82,7 @@ static func prewarm(host: Node) -> void:
 	var port: SubViewport = SubViewport.new()
 	port.own_world_3d = true
 	port.size = Vector2i(96, 64)
-	port.msaa_3d = root.msaa_3d
-	port.use_taa = root.use_taa
-	port.screen_space_aa = root.screen_space_aa
-	port.use_hdr_2d = root.use_hdr_2d
-	port.scaling_3d_mode = root.scaling_3d_mode
-	port.scaling_3d_scale = root.scaling_3d_scale
+	GraphicsQuality.match_view(port, root)
 	port.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	host.add_child(port)
 	var cam: Camera3D = Camera3D.new()
@@ -189,7 +184,7 @@ func _lamp_share(at: Vector3) -> float:
 func _share_of(l: OmniLight3D, at: Vector3) -> float:
 	if l == null or not l.is_visible_in_tree() or l.light_energy <= 0.0:
 		return 0.0
-	return 1.0 - smoothstep(l.omni_range * tuning.lamp_full_frac, l.omni_range * tuning.lamp_none_frac, l.global_position.distance_to(at))
+	return 1.0 - smoothstep(l.omni_range * tuning.lamp_full_frac, l.omni_range * tuning.lamp_none_frac, FlameMotion.home_of(l).distance_to(at))
 
 
 ## The light's direction and, for a sphere mask, where its bone is now.

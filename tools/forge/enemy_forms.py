@@ -27,6 +27,7 @@ from mathutils.interpolate import poly_3d_calc
 
 import face_forms as ff
 import garment_kit as gk
+import gear_moves as gv
 import hair_forms as hf
 from ambush_forms import gk_hex
 
@@ -206,6 +207,10 @@ class Pieces:
 
     def begin(self) -> None:
         self._mark = set(self.bm.faces)
+
+    def fresh(self) -> list:
+        """The vertices of the faces made since begin()."""
+        return list({v for f in self.bm.faces if f not in self._mark for v in f.verts})
 
     def end(self, size: str, share: str | None = None, bone: str | None = None, seg: int | None = None, plain: bool = False) -> int:
         """Moves the UVs of the faces made since begin() into a rectangle of the panel lane; fixes weights to a bone; sets the segment."""
@@ -492,12 +497,17 @@ def build(kit: gk.Kit, fr, rec: dict, dm: dict) -> dict:
             size = it.get("size", "m")
         elif typ == "pauldron":
             _pauldron(P, it, col, zn, side)
+            kit.stiffen(P.fresh(), {gv.plate_bone(rec, "l" if side > 0 else "r"): 1.0})
             size = it.get("size", "s")
         elif typ == "chest":
             _chest(P, it, col, zn)
+            kit.stiffen(P.fresh(), gv.CHEST)
             size = it.get("size", "m")
         elif typ == "band":
             _band(P, it, col, zn)
+            if it.get("key") == "iron":
+                for v in P.fresh():
+                    kit.set_weights(v, gv.on_trunk(kit.weights_of(v)))
             size = it.get("size", "s")
         elif typ == "bandages":
             _bandages(P, it, col, fr, sd)

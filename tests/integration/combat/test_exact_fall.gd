@@ -151,6 +151,32 @@ func test_no_joint_is_impossible_with_the_cuts_on() -> void:
 		_sound(a.ragdoll, a.skeleton, String(BODIES[i]), broken)
 
 
+## A thigh broken by the club: the shin hangs past the break, away from its own joint, and the ground levers at it. These
+## falls, one at a time on bare ground, pulled the knee apart by 0.05 to 0.13 m. Every tick is looked at, not only the end.
+func test_the_knee_of_a_broken_thigh_holds_through_the_fall() -> void:
+	for id: StringName in [&"en_sister", &"en_thrall", &"en_brigand"]:
+		for turn: int in [0, 1, 2, 3, 4, 8]:
+			after_each()
+			before_each()
+			await make_world(9)
+			seed(turn)                                  # (the falls vary by chance)
+			var a: CombatActor = await _still(id, Vector3(-1.0 + 0.3 * float(turn), 0.05, -4.0 + 0.1 * float(turn)))
+			a.rotation.y += 0.63 * float(turn)
+			await frames(5)
+			_break(a, DismemberRules.LEG_UP_L)
+			_die(a)
+			var peak: float = 0.0
+			for f: int in range(150):
+				await frames(1)
+				if a.ragdoll == null:
+					continue
+				for j: ActorRagdoll.Joint in a.ragdoll.joints:
+					if j.limp:
+						peak = maxf(peak, (j.parent.global_transform.orthonormalized() * j.anchor).distance_to(j.child.global_position))
+			assert_true(a.ragdoll != null and a.ragdoll.breaks.size() == 1, "%s falls with its break" % id)
+			assert_true(peak < 0.05, "%s turned %.2f: pulled apart by %.3f m" % [id, 0.63 * float(turn), peak])
+
+
 ## Parts `a` at the trunk as a killing blow in Ire does; the holder of the upper half, or null.
 func _part(a: CombatActor) -> Node3D:
 	var e: ExactBody = ExactBody.of(a)

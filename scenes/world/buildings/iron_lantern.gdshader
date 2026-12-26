@@ -10,10 +10,28 @@ uniform float glow_energy = 2.4;    // a post's lantern asks for less: one stand
 uniform vec3 spot_mid : source_color = vec3(0.72, 0.68, 0.62);
 uniform vec3 spot_rim : source_color = vec3(0.3, 0.25, 0.2);
 
+// MOOD-17: the lamps burning near the eye, written by LivingFlames every frame: where each stands (xyz) and how strongly it
+// burns now (w, 1 = steady). A pane moves with the lamp within a metre of it; every other lantern holds still.
+const int FLAMES = 32;
+uniform vec4 flames[FLAMES];
+uniform int flame_count = 0;
+varying vec3 pane_at;
+
+void vertex() {
+	pane_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
 void fragment() {
 	float away = clamp(distance(UV, vec2(0.5, 0.68)) / 0.63, 0.0, 1.0);
 	vec3 spot = away < 0.4 ? mix(vec3(1.0), spot_mid, away / 0.4) : mix(spot_mid, spot_rim, (away - 0.4) / 0.6);
 	ALBEDO = vec3(0.0100, 0.0072, 0.0048);
 	ROUGHNESS = 0.65;
-	EMISSION = glow_color * spot * glow_energy * night_level;
+	float flame = 1.0;
+	for (int i = 0; i < flame_count; i++) {
+		if (distance(pane_at, flames[i].xyz) < 1.0) {
+			flame = flames[i].w;
+			break;
+		}
+	}
+	EMISSION = glow_color * spot * glow_energy * night_level * flame;
 }

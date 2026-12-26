@@ -5,6 +5,11 @@ extends TestCase
 const MASTER: String = "res://shaders/master_world.gdshader"
 const HIDE: String = "mat_hide"             # the raw hides in the square keep their red at every Shadow level: a shader of their own
 const HIDE_SHADER: String = "res://shaders/raw_hide.gdshader"
+## The Nardis Waterfall stands in the far valley wall: its rock wears that wall's shader, and nardis_fall.gd lays the moving water
+## over a plain stand-in.
+const FAR_ROCK: String = "mat_nardis_rock"
+const FAR_ROCK_SHADER: String = "res://src/world/backdrop_rock.gdshader"
+const FAR_WATER: String = "mat_nardis_water"
 const CUTOUT: Array[String] = ["mat_pine", "mat_leaves", "mat_leaves_tree", "mat_leaves_twist", "mat_flowers", "mat_vine",
 		"mat_ivy_ruins", "mat_leaf_ruins", "mat_billboard_tree", "mat_billboard_tall", "mat_billboard_dead", "mat_needles_tall"]
 
@@ -24,12 +29,13 @@ func test_kit_materials_use_the_master_shader() -> void:
 		if mat == null:
 			continue
 		seen += 1
-		if CUTOUT.has(base):
+		if CUTOUT.has(base) or base == FAR_WATER:
 			continue
 		assert_true(mat is ShaderMaterial, base + " is a ShaderMaterial")
 		if mat is ShaderMaterial:
 			var sm: ShaderMaterial = mat
-			assert_eq(sm.shader.resource_path, HIDE_SHADER if base == HIDE else MASTER, base + " uses its shader")
+			var want: String = HIDE_SHADER if base == HIDE else FAR_ROCK_SHADER if base == FAR_ROCK else MASTER
+			assert_eq(sm.shader.resource_path, want, base + " uses its shader")
 	assert_true(seen >= 35, "all kit materials found")
 
 

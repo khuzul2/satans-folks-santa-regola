@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PlaceDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/place_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"plc_bakery_sacks"
+chunk = Vector2i(7, 8)
+position = Vector3(-26.138853, -1.7170967, 20.90898)
+facing = 2.4435000000000002
+owner_id = &"npc_baker"
+outside = Vector3(-26.138853, -1.7170967, 20.90898)
