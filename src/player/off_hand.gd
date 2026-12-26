@@ -322,6 +322,28 @@ func _on_picked(actor: Node, d: DroppedLight) -> void:
 func pick_up(d: DroppedLight) -> bool:
 	if is_two_handed_weapon() or not is_instance_valid(d):
 		return false
+	var k: Kind = _reclaim(d)
+	kind = k
+	_stashed = Kind.NONE
+	_apply_visibility()
+	light_picked_up.emit(held_light().kind)
+	changed.emit(kind)
+	return true
+
+
+## Every dropped light that is not in `keep` is carried again and goes from the ground (the lights left in the Dream). It
+## comes into an empty hand, or with the next bare or one-handed hand while a two-hander is drawn.
+func take_back(keep: Array[DroppedLight]) -> void:
+	for d: DroppedLight in dropped.duplicate():
+		if keep.has(d) or not is_instance_valid(d):
+			continue
+		var k: Kind = _reclaim(d)
+		if kind == Kind.NONE and not select(k):
+			_stashed = k
+
+
+## The light on the ground is the hand's again, lit and burnt down as it lay.
+func _reclaim(d: DroppedLight) -> Kind:
 	var k: Kind = Kind.TORCH if d.kind == PlayerLantern.KIND_TORCH else Kind.LANTERN
 	var light: PlayerLantern = player.lantern
 	if k == Kind.TORCH:
@@ -336,12 +358,7 @@ func pick_up(d: DroppedLight) -> bool:
 		owned.append(k)
 	dropped.erase(d)
 	d.queue_free()
-	kind = k
-	_stashed = Kind.NONE
-	_apply_visibility()
-	light_picked_up.emit(light.kind)
-	changed.emit(kind)
-	return true
+	return k
 
 
 # --- shield -------------------------------------------------------------------------------------------------------

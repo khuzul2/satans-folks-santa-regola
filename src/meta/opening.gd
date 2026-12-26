@@ -53,12 +53,14 @@ func _run() -> void:
 		return
 	Clock.hold(HOLD_REASON, true)
 	_set_stage(Stage.DREAM)
+	var lights: Array[DroppedLight] = player.off_hand.dropped.duplicate()
 	await _play_dream()
 	if halted:
 		return
 	Clock.hold(HOLD_REASON, false)
 	Clock.wake_to_dawn()
 	_place_player()
+	player.off_hand.take_back(lights)                 # one dropped in the Dream would stay there
 	_set_stage(Stage.WAKING)
 	await fade.fade_to(0.0, fade_in_s)
 	if halted:

@@ -353,6 +353,7 @@ The state classes (`GameState` and its parts) are contracts too: §9.
 | `interact`, `cede` | E, Q | X, Y |
 | `bandage`, `drop_light`, `quick_next`, `quick_1` … `quick_4` | H, G, wheel, 1–4 | D-pad |
 | `journal`, `pause` | J, Esc | Back, Start |
+| `character` | I | (pause menu) |
 
 | Physics layer | Name | Holds |
 |---:|---|---|
