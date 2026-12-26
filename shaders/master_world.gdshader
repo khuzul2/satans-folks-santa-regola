@@ -13,6 +13,7 @@ render_mode cull_back, depth_draw_opaque;
 #include "res://shaders/inc/viewmodel.gdshaderinc"
 #include "res://shaders/far_fog.gdshaderinc"
 #include "res://shaders/inc/viewmodel_projection.gdshaderinc"
+#include "res://shaders/inc/autumn.gdshaderinc"
 // Held weapons: x = object-space y of the tip, y = length of the piece along y (0 = no zone: the whole surface may take blood).
 // Blood starts at the tip and creeps down the piece, never past ~50% of it (BloodFx sets this from the mesh bounds).
 // Exact-cuts trial: 10 m added to y (no piece is that long) says a club's head has crushed flesh and takes blood on its
@@ -148,6 +149,20 @@ uniform sampler2D tex_rock_ao : hint_default_white, filter_linear_mipmap_anisotr
 uniform sampler2D tex_cobble_albedo : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_cobble_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_cobble_roughness : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+group_uniforms;
+
+// ---- Autumn (LORE-5, inc/autumn.gdshaderinc) -------------------------------------------------------------
+group_uniforms autumn;
+uniform bool autumn_mask_on = false;            // GrassField gave sward_mask its B (leaves) and A (frost weight)
+uniform vec3 au_earth_tint = vec3(1.3, 0.95, 0.66);   // hues only: stubble and earth keep the brightness of the meadow they replace
+uniform vec3 au_straw_tint = vec3(1.34, 1.06, 0.68);
+uniform float au_earth_value = 0.55;
+uniform float au_straw_value = 2.6;              // by day; by night the field keeps about the meadow's brightness
+uniform float au_straw_night = 2.3;
+uniform float au_leaf_share : hint_range(0.0, 1.0) = 0.85;   // of the places in a full drift
+uniform float au_leaf_far = 16.0;               // beyond this the leaves are a faint tone (m)
+uniform float au_frost_night = 0.04;            // how much paler rimed ground is before first light (times itself) ...
+uniform float au_frost_dawn = 3.0;              // ... and in it
 group_uniforms;
 
 // ---- Worn: anti-tiling and "used and dirty" (PM1-L1) -----------------------------------------------------
@@ -416,6 +431,12 @@ void fragment() {
 	// metres of ground per pixel: where the paving's stones are too small to be told apart (read outside every branch)
 	float stone_far = smoothstep(0.03, 0.1, length(fwidth(v_world_pos.xz)));
 	float inn_far = smoothstep(0.08, 0.2, length(fwidth(v_world_pos.xz)));
+	float au_px = length(fwidth(v_world_pos.xz));   // LORE-5: metres of ground per pixel
+	float au_rut = 0.0;      // the wheel ruts of this pixel, road or cart
+	float au_road = 0.0;
+	float au_verge = 0.0;    // the road's edges, where leaves are swept
+	float au_soil = 0.0;     // share of this ground that is earth or turf: not rock, not paving
+	float au_forest = 0.0;
 	if (splat_mode) {
 		vec2 suv = mud_suv(v_world_pos.xz);
 		vec4 sw = texture(splat_map, suv);
@@ -485,6 +506,10 @@ void fragment() {
 			}
 		}
 		road_w = use_ctl ? road_k : 0.0;
+		au_road = road_w;
+		au_verge = road_w * smoothstep(0.45, 0.85, road_c);
+		au_forest = forest_k;
+		au_rut = max(rut * road_k, mire_rut);
 		vec4 ts = 1.0 / splat_tile;
 		vec3 wr = woodcut_weights(Ng, 3.0);
 		// pass 1: albedo and AO of the layers that matter, for the height blend
@@ -542,6 +567,7 @@ void fragment() {
 		bw /= max(bw.r + bw.g + bw.b + bw.a, 0.0001);
 		cobble_w = bw.a;
 		rock_w = bw.b;
+		au_soil = clamp(1.0 - bw.a - bw.b, 0.0, 1.0);
 		earth_mud = bw.r;
 		if (use_ctl) {
 			c0.rgb = retint(c0.rgb, road_color, layer_ref.x, 0.85);
@@ -978,6 +1004,63 @@ void fragment() {
 		// VIS-36 with MOOD-6: churned mud takes no tone of turf
 		albedo = mix(turf.rgb, albedo, mire);
 		sward_under = turf.a * (1.0 - mire);
+	}
+	// LORE-5: stubble on the fields, fallen leaves, white frost (inc/autumn.gdshaderinc)
+	float au_frost_k = 0.0;
+	if (splat_mode && use_ctl) {
+		vec2 gxz = v_world_pos.xz;
+		vec4 msk = autumn_mask_on ? textureLod(sward_mask, (gxz - splat_origin) / splat_size, 0.0) : vec4(0.0, 0.0, 0.0, 0.5);
+		float au_open = au_soil * (1.0 - clamp(au_road * 1.5, 0.0, 1.0)) * (1.0 - clamp(mire * 1.5, 0.0, 1.0)) * (1.0 - puddle);
+		vec4 field = au_field(gxz);
+		float stubble = field.x * au_open * smoothstep(0.75, 0.9, v_world_n.y);
+		if (stubble > 0.0) {
+			float tone = luma(albedo);
+			// rows of cut straw, dark earth between; finer than a few pixels they become their mean
+			float fine = 1.0 - smoothstep(0.07, 0.2, au_px);
+			// no ruled lines: the rows wander, thin out in patches and are made of single tufts of cut straw
+			float wander = 3.4 * (nz_value(gxz * 0.7) - 0.5) + 1.6 * (nz_value(gxz * 3.3 + 41.0) - 0.5);
+			float wave = sin(field.y * 6.2832 / AU_ROW_M + wander * fine);
+			float stand = mix(0.25, 1.0, smoothstep(0.28, 0.66, nz_value(gxz * 0.8 + 9.0)));
+			float row = mix(0.4, smoothstep(-0.2, 0.8, wave), fine) * stand;
+			float clumps = mix(0.5, smoothstep(0.42, 0.66, nz_value(gxz * 10.0)), 1.0 - smoothstep(0.03, 0.09, au_px));
+			float straw_k = row * (0.1 + 1.9 * clumps) + 0.45 * smoothstep(0.68, 0.82, nz_value(gxz * 6.3 + 77.0)) * fine;
+			vec3 earth = au_earth_tint * tone * au_earth_value * (0.55 + 0.6 * nz_value(gxz * 3.7 + 19.0) + 0.3 * nz_value(gxz * 17.0));
+			vec3 straw = au_straw_tint * tone * mix(au_straw_night, au_straw_value, day_k) * (0.75 + 0.5 * nz_value(gxz * 23.0 + 5.0));
+			vec3 field_col = mix(earth, straw, clamp(straw_k, 0.0, 1.0));
+			albedo = mix(albedo, field_col, stubble);
+			// the rows stand up a little: the light catches one side of each
+			float lean = cos(field.y * 6.2832 / AU_ROW_M + wander * fine) * 0.22 * stand * fine * stubble;
+			NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(field.z * lean, 0.0, field.w * lean, 0.0)).xyz);
+			rough = mix(rough, 0.95, stubble);
+			sward_under *= 1.0 - stubble;
+		}
+		// fallen leaves: in the ruts, along the walls, under the broad-leaved trees
+		float wall = smoothstep(0.1, 0.45, msk.r) * (1.0 - smoothstep(0.55, 0.8, msk.r));
+		float drift = max(max(max(smoothstep(0.08, 0.5, au_rut), au_verge * 0.85), wall * 0.9), msk.b);
+		drift *= smoothstep(0.32, 0.6, nz_fbm2(gxz * 0.55 + 133.0)) * (1.0 - puddle) * smoothstep(0.8, 0.95, v_world_n.y);
+		drift = max(drift, 0.02 * au_soil);   // a stray one anywhere
+		if (drift > 0.015) {
+			float near = 1.0 - smoothstep(au_leaf_far * 0.6, au_leaf_far, dist);
+			float leaf_tone = clamp(luma(albedo), mix(0.008, 0.03, day_k), 0.09);
+			vec2 leaf = near > 0.0 ? au_leaves(gxz, drift * au_leaf_share, au_px / 0.085) : vec2(0.0);
+			vec3 brown = vec3(1.28, 0.96, 0.68) * leaf_tone * mix(0.7, mix(1.5, 3.2, day_k), leaf.y);
+			albedo = mix(albedo, brown, leaf.x * near);
+			// further off a drift is a dull brown stain
+			albedo = mix(albedo, vec3(1.2, 0.97, 0.75) * leaf_tone * 1.1, (1.0 - near) * drift * 0.45);
+			rough = mix(rough, 0.55, leaf.x * near);
+		}
+		// white frost, on flat open ground first
+		if (g_frost > 0.0 && v_world_n.y > 0.8) {
+			float patch_n = nz_fbm2(gxz * 0.23 + 211.0) + 0.35 * (nz_value(gxz * 1.9 + 7.0) - 0.5);
+			float weight = msk.a * (1.0 - 0.6 * au_forest) * smoothstep(0.8, 0.97, v_world_n.y);
+			au_frost_k = au_frost(weight, patch_n) * (1.0 - puddle) * (1.0 - 0.8 * au_rut) * (1.0 - 0.45 * au_road)
+					* (0.4 + 0.6 * au_soil);
+			// speckled: rime sits on every stalk and clod of its own, it is no sheet of snow
+			float grain = mix(0.8, 1.7 * smoothstep(0.3, 0.75, nz_value(gxz * 27.0)) + 0.5 * nz_value(gxz * 6.0),
+					1.0 - smoothstep(0.02, 0.09, au_px));
+			albedo = au_rime(albedo, au_frost_k * grain, g_time_of_day, au_frost_night, au_frost_dawn);
+			rough = mix(rough, 0.9, au_frost_k * au_first_light(g_time_of_day));
+		}
 	}
 	ALBEDO = albedo;
 	// P3-84: by day the wet mud glittered white on its banks. Its shine stays, broad: a floor, and more where the

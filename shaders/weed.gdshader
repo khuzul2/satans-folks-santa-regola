@@ -24,6 +24,8 @@ varying float v_tone;
 varying float v_along;
 varying float v_kind;
 
+#include "res://shaders/inc/autumn.gdshaderinc"
+
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float ws = length(g_wind.xz);
@@ -38,6 +40,10 @@ void vertex() {
 	v_tone = COLOR.r;
 	v_along = COLOR.g;
 	v_kind = COLOR.a;
+	// LORE-5: a stubble field was mown: no plant stands in it
+	if (au_field(MODEL_MATRIX[3].xz).x > 0.4) {
+		VERTEX *= 0.0;
+	}
 }
 
 void fragment() {

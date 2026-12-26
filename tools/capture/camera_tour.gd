@@ -12,6 +12,8 @@ func _build_scene() -> void:
 			return
 	else:
 		CaptureDemo.hamlet(world_root)
+	if args.has("day"):
+		AllSoulsCandles.make(world_root)        # LORE-5: the candles for the dead, as GameMain stands them
 	var cams_path: String = arg("cameras", "")
 	if cams_path == "":
 		_cameras = CaptureDemo.demo_cameras()

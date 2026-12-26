@@ -32,6 +32,8 @@ vec2 hash22(vec2 p) {
 	return fract((q.xx + q.yz) * q.zy);
 }
 
+#include "res://shaders/inc/autumn.gdshaderinc"
+
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float ws = length(g_wind.xz);
@@ -47,6 +49,10 @@ void vertex() {
 	v_ao = COLOR.r;
 	v_seed = COLOR.g;
 	v_leaf = COLOR.a;
+	// LORE-5: a stubble field was mown: no bush stands in it
+	if (au_field(MODEL_MATRIX[3].xz).x > 0.4) {
+		VERTEX *= 0.0;
+	}
 }
 
 void fragment() {
