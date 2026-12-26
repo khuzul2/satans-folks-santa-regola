@@ -3,12 +3,15 @@ extends Node3D
 ## The people of the village and their day (M3-06, M3-09; studio/village/plan.md). A node of the valley, made by GameMain and freed with it.
 ## Where everybody is at any hour is the pure rule (ScheduleRules) over the schedules, the places and the baked routes; this gives a body to
 ## those who are out of doors and near enough, walks it where the rule says, and takes it in and out through its door.
+## The calm ones farther off are light (VillageLight): moved along their way here, their own tick asleep.
 ## Who has no body: the dead, those indoors, those too far away, those at a burial (BurialDirector has its own mourners).
 
 const GROUP: StringName = &"village_director"
 const ROUTES_PATH: String = "res://content/world/village_routes.res"
 const PLACE_PREFIX: String = "plc_"
 const BODY_LIMIT: int = 24                  # architecture.md 7: full actors, everybody's
+const ALL_BODIES: int = 96                  # ...and bodies, the light ones with them (plan-66: 66 souls)
+const IDLE_EVERY: int = 6                   # the day of who has no body, or a light one, is read every sixth tick, in turns
 const FULL_M: float = 40.0                  # nearer: animated every tick
 const REDUCED_TICKS: int = 4                # farther: every fourth (15 Hz)
 const BODY_M: float = 120.0                 # out of doors and this near: a body
@@ -17,7 +20,9 @@ const FOG_M: float = 90.0                   # beyond this nothing is seen to app
 const NEVER_UNSEEN_M: float = 6.0
 const CATCH_UP_MAX: float = 1.4             # the walk clip's limit
 const CATCH_UP_PER_M: float = 0.25          # extra speed for every metre behind
+const SQUEEZE_BEHIND_M: float = 1.2
 const CARROT_M: float = 0.7
+const CARROT_LATE_M: float = 0.8           # ...and up to this much further for one that is behind (somebody stood in its way as it set out)
 const CARROT_NEAR_DOOR_M: float = 0.25      # by an open leaf the way is followed closely: no cutting the corner through it
 const BY_DOOR_M: float = 2.4
 const AT_M: float = 0.35
@@ -29,6 +34,8 @@ const LEAF_CLEAR_M: float = 0.32            # a body keeps its middle this far o
 const LEAF_STEP_M: float = 0.8              # how far ahead one looks for a leaf on the move
 const LEAF_PAST_M: float = 0.3              # beyond the leaf's end (and its clearance) on the way round it
 const JUST_LEFT_M: float = 5.0
+const SET_APART_M: float = 0.8
+const SET_APART: Array[float] = [0.0, -0.9, 0.9, -1.8, 1.8, -2.7, 2.7]
 const SPOT_R_MIN: float = 0.75
 const SPOT_R_MAX: float = 1.6
 const DOOR_LEAD_S: float = 4.0              # somebody indoors gets up this long before the hour, so as to be on the way at it
@@ -41,9 +48,13 @@ const SPOT_GAP_M: float = 0.8               # between two who stand at one place
 const SPOT_FLOOR_M: float = 0.4
 const SPOT_RINGS: Array[float] = [1.0, 0.65, 1.4, 1.8, 2.2, 2.6, 3.0, 0.0]
 const SPOT_PER_RING: int = 16
+const SPOT_SHARED_M: float = 11.0           # two places this near may want the same floor
 const NEIGHBOUR_M: float = 4.5              # who stands this near at some hour should not wear the same body
 const NEIGHBOUR_STEP_H: float = 0.25
+const TOGETHER_S: float = 10.0              # set out this near in time from one place: one beside the other
+const TOGETHER_WEIGHT: float = 12.0         # ...which counts as much as this many quarter hours standing near
 const START_SPREAD_S: float = 4.0
+const SET_OUT_GAP_S: float = 1.2            # two who leave one place set out this far apart in time: some 1.5 m on the way
 const DOOR_IN_M: float = 0.6                # this far past the front wall one is inside...
 const ROOM_M: float = 4.5                   # ...and this near the common room's middle, in it
 const SIT_DOWN_S: float = 1.3                # the length of Sitting_Enter
@@ -112,7 +123,25 @@ class Person:
 	var frozen_s: float = 0.0               # animation time not yet given to a far body
 	var leaf_s: float = 0.0                 # how long a door leaf has held them up
 	var seat: int = -1                      # the seat in hand, from the moment of stepping over the bench until standing again
+	var to_bench: bool = false              # walking from the middle of the room to it
 	var sat_s: float = 0.0                  # how far down: 0 standing behind the bench, SIT_DOWN_S seated
+	var light: bool = false                 # VillageLight has the body; walked_m is then where on the way it is
+	var slept_tick: int = 0                 # when it last took it
+	var aside: Vector3 = Vector3.ZERO       # ...and how far off the way it has stepped for somebody
+	var full_until: int = 0                 # tick
+	var near: bool = false
+	var aimed: bool = false
+	var door_near: bool = false
+	var slow_reason: bool = false
+	var turned_out: bool = false            # called out by the muster (P3-140): leaves the house, and has a body however far
+	var bound: bool = false                 # full because what they are doing needs it, whatever the limit
+	var wishes: bool = false                # ...or full if the limit has room: they mind something
+	var free: bool = false                  # light and off their way: moved by their brain, not along it
+	var hidden: bool = false
+	var move_s: float = 0.0
+	var read_tick: int = 0                  # when `slot` was read
+	var pose_s: float = 0.0
+	var sense_s: float = 0.0
 
 
 static var _current: VillageDirector = null
@@ -121,6 +150,9 @@ static var _current: VillageDirector = null
 var places_override: Dictionary[StringName, PlaceDef] = {}
 var routes: Resource = null
 var player: Node3D = null
+var body_limit: int = ALL_BODIES            # bodies of all actors together
+var full_limit: int = BODY_LIMIT            # ...of which this many may be full (a blow or a door makes anybody full)
+var levels: VillageLight
 
 var last_usec: int = 0
 var max_usec: int = 0
@@ -170,10 +202,14 @@ func _exit_tree() -> void:
 		_current = null
 	if Bus.actor_died.is_connected(_on_actor_died):
 		Bus.actor_died.disconnect(_on_actor_died)
+	if Bus.noise_made.is_connected(_on_noise):
+		Bus.noise_made.disconnect(_on_noise)
 
 
 func _ready() -> void:
 	Bus.actor_died.connect(_on_actor_died)
+	Bus.noise_made.connect(_on_noise)
+	levels = VillageLight.new(self)
 	_opener = Node3D.new()
 	_opener.name = "DoorOpener"
 	add_child(_opener)
@@ -238,6 +274,63 @@ func is_asleep(id: StringName) -> bool:
 	return is_indoors(id) and slot_of(id).activity == ScheduleRules.ACTIVITY_SLEEP
 
 
+## True while this person is in the village: they have a body, or their day has them somewhere in it (not out of it).
+func in_village(id: StringName) -> bool:
+	var p: Person = _person(id)
+	if p == null or p.dead or p.away:
+		return false
+	if body_of(id) != null:
+		return true
+	if p.slot == null:
+		return false
+	for place_id: StringName in [p.slot.from_place, p.slot.to_place]:      # without a body, on the road out of the village or in: not in it
+		var place: PlaceDef = _places.get(place_id)
+		if place == null or (place.indoors and not _has_door(place)):
+			return false
+	return true
+
+
+## Called out (P3-140): somebody indoors gets a body inside their door and walks out through it; somebody out of doors with no
+## body gets one however far they are. Never in view. They then stand until something else takes them.
+func turn_out(id: StringName) -> void:
+	var p: Person = _person(id)
+	if p != null and not p.dead:
+		p.turned_out = true
+
+
+## Back to their day: they walk to where it says, home and to bed if it says so.
+func let_go(id: StringName) -> void:
+	var p: Person = _person(id)
+	if p == null:
+		return
+	if p.turned_out and is_instance_valid(p.body) and p.slot != null and p.way.size() > 1:
+		p.walked_m = _nearest_m(p, p.body.global_position)     # they ran elsewhere: on from here, not from where they were called
+	p.turned_out = false
+
+
+## How far along their way the point nearest to `at` lies, out of doors and no farther than they are due by now.
+func _nearest_m(p: Person, at: Vector3) -> float:
+	var end: float = _due_m(p)
+	var m: float = minf(p.out_m, end)
+	var best_m: float = m
+	var best: float = INF
+	while true:
+		var d: float = _flat(ScheduleRules.point_along(p.way, m), at)
+		if d <= best + 0.05:                   # a way that doubles back: the later of the two
+			best = d
+			best_m = m
+		if m >= end:
+			break
+		m = minf(m + 0.5, end)
+	return best_m
+
+
+## True when this person stands out of doors in the body, at no door.
+func is_out(id: StringName) -> bool:
+	var p: Person = _person(id)
+	return p != null and not p.dead and body_of(id) != null and p.phase == Phase.OUT and p.broke_off == &""
+
+
 ## Where somebody lives, or null (M3-05: whither they flee).
 func home_of(id: StringName) -> PlaceDef:
 	var p: Person = _person(id)
@@ -247,6 +340,12 @@ func home_of(id: StringName) -> PlaceDef:
 ## The door with this `door_id`, or null.
 func door_of(door_id: StringName) -> Door:
 	return _doors.get(door_id)
+
+
+## True while the body is moved by the director and its own tick sleeps.
+func is_light(id: StringName) -> bool:
+	var p: Person = _person(id)
+	return p != null and p.light and is_instance_valid(p.body)
 
 
 ## True while this person is going in or out of a house.
@@ -319,6 +418,7 @@ func _load_roster() -> void:
 		_by_id[p.id] = p
 		if String(p.id).begins_with("amb_") and not p.watch:
 			villagers.append(p)
+	_space_departures()
 	_dress(world_seed)
 	var order: RandomNumberGenerator = _own_rng(world_seed, &"burial")
 	while not villagers.is_empty():
@@ -327,27 +427,77 @@ func _load_roster() -> void:
 		villagers.remove_at(k)
 
 
-## Whose day is whose in this valley: the villagers share theirs out anew by the valley's seed, and so do the watchmen (two of the
-## four take the nights). The named keep their own.
+## Whose day is whose in this valley: those of one roof share theirs out anew by the valley's seed (the grown among themselves, the
+## children to come among themselves, watchmen with watchmen), so families live together in every valley. The named keep their own.
 func _days_of(defs: Array[ActorDef], world_seed: int) -> Dictionary[StringName, StringName]:
 	var out: Dictionary[StringName, StringName] = {}
 	var groups: Dictionary[StringName, Array] = {}
 	for def: ActorDef in defs:
 		out[def.id] = def.schedule_id
 		if String(def.id).begins_with("amb_"):
-			if not groups.has(def.combat_profile):
-				groups[def.combat_profile] = []
-			groups[def.combat_profile].append(def)
-	for profile: StringName in groups:
-		var rng: RandomNumberGenerator = _own_rng(world_seed, profile)
+			var schedule: ScheduleDef = Content.schedule(def.schedule_id)
+			var key: StringName = StringName("%s|%s|%s" % [ScheduleRules.home_place(schedule), def.combat_profile, _childs_day(schedule)])
+			if not groups.has(key):
+				groups[key] = []
+			groups[key].append(def)
+	for key: StringName in groups:
+		var rng: RandomNumberGenerator = _own_rng(world_seed, key)
 		var left: Array[StringName] = []
-		for def: ActorDef in groups[profile]:
+		for def: ActorDef in groups[key]:
 			left.append(def.schedule_id)
-		for def: ActorDef in groups[profile]:
+		for def: ActorDef in groups[key]:
 			var k: int = rng.randi_range(0, left.size() - 1)
 			out[def.id] = left[k]
 			left.remove_at(k)
 	return out
+
+
+func _childs_day(schedule: ScheduleDef) -> bool:
+	for entry: ScheduleEntry in schedule.entries:
+		var v: VillageEntry = entry as VillageEntry
+		if v != null and v.child_later:
+			return true
+	return false
+
+
+## Nobody sets out on the heels of another who leaves the same place: in the order of the clock each waits until the one before is
+## SET_OUT_GAP_S on the way (their own later legs never set out before they arrive).
+func _space_departures() -> void:
+	var cycle: float = Clock.tuning.cycle_real_s
+	var from: Dictionary[StringName, Array] = {}       # place -> [depart_s, index of the person, index of the leg]
+	for i: int in range(_people.size()):
+		for k: int in range(_people[i].day.size()):
+			var leg: ScheduleRules.Leg = _people[i].day[k]
+			if leg.travel_s <= 0.0:
+				continue
+			if not from.has(leg.from_place):
+				from[leg.from_place] = []
+			from[leg.from_place].append(Vector3(leg.depart_s, i, k))
+	for place: StringName in from:
+		var list: Array = from[place]
+		list.sort()
+		var last: float = -INF
+		for entry: Vector3 in list:
+			var day: Array[ScheduleRules.Leg] = _people[int(entry.y)].day
+			var leg: ScheduleRules.Leg = day[int(entry.z)]
+			var at: float = maxf(leg.depart_s, last + SET_OUT_GAP_S)
+			if at > leg.depart_s:
+				leg.depart_s = fposmod(at, cycle)
+				_push_after(day, int(entry.z))
+			last = at
+
+
+## A leg put later must not run into the ones after it.
+func _push_after(day: Array[ScheduleRules.Leg], from: int) -> void:
+	var n: int = day.size()
+	var cycle: float = Clock.tuning.cycle_real_s
+	for step: int in range(1, n):
+		var prev: ScheduleRules.Leg = day[(from + step - 1) % n]
+		var next: ScheduleRules.Leg = day[(from + step) % n]
+		var gap: float = fposmod(next.depart_s - prev.depart_s, cycle)
+		if gap >= prev.travel_s and gap < cycle * (1.0 - ScheduleRules.EARLY_SHARE):
+			return
+		next.depart_s = fposmod(prev.depart_s + prev.travel_s, cycle)
 
 
 ## Bodies for the villagers so that two who stand near each other at some hour of the day differ where five bodies allow it.
@@ -367,6 +517,9 @@ func _dress(world_seed: int) -> void:
 				if stands[i] != Vector3.INF and stands[k] != Vector3.INF and stands[i].distance_to(stands[k]) < NEIGHBOUR_M:
 					near[i * 1000 + k] = near.get(i * 1000 + k, 0.0) + 1.0
 		hour += NEIGHBOUR_STEP_H
+	for i: int in range(_people.size()):
+		for k: int in range(i + 1, _people.size()):
+			near[i * 1000 + k] = near.get(i * 1000 + k, 0.0) + TOGETHER_WEIGHT * _set_out_together(_people[i], _people[k])
 	var count: int = YardFights.VILLAGER_BODIES.size()
 	var used: PackedInt32Array = PackedInt32Array()
 	used.resize(count)
@@ -390,6 +543,17 @@ func _dress(world_seed: int) -> void:
 		p.look = best
 		used[best] += 1
 		p.arch.model_candidates = [YardFights.VILLAGER_BODIES[best]] as Array[String]
+
+
+## How often two set out from one place at the same time: they walk side by side.
+func _set_out_together(a: Person, b: Person) -> float:
+	var times: float = 0.0
+	for leg: ScheduleRules.Leg in a.day:
+		for other: ScheduleRules.Leg in b.day:
+			if leg.travel_s > 0.0 and leg.from_place == other.from_place \
+					and absf(leg.depart_s - other.depart_s) < TOGETHER_S:
+				times += 1.0
+	return times
 
 
 ## Which of the five villager bodies somebody wears (-1: the watch).
@@ -489,10 +653,12 @@ func _physics_process(delta: float) -> void:
 		if left == null or not _player_holds(id, left):
 			_to_shut.erase(id)
 			_close_behind(id, left)
-	for p: Person in _people:
-		if not p.dead:
+	for i: int in range(_people.size()):
+		var p: Person = _people[i]
+		if not p.dead and (_resync or p.slot == null or (p.body != null and not p.light) or (_tick_n + i) % IDLE_EVERY == 0):
 			_read_rule(p, now_s)
 	_reserve_mourners()
+	levels.begin_tick(delta, _tick_n, _people)
 	for i: int in range(_people.size()):
 		_drive(_people[i], delta, i)
 	_build_step()
@@ -502,6 +668,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _read_rule(p: Person, now_s: float) -> void:
+	p.read_tick = _tick_n
 	if Game.state.run.flags.get(p.flag, 0) == 1:
 		p.slot = PlaceSlot.new()
 		p.slot.from_place = p.home
@@ -570,10 +737,27 @@ func _due_m(p: Person) -> float:
 
 
 ## Where a body is put when it is set down: the rule's place, or the doorstep while the rule is still (or already) inside.
-func _set_down_at(p: Person) -> Vector3:
+func _set_down_at(p: Person, walked_m: float) -> Vector3:
 	if p.slot.from_place != p.slot.to_place:
-		return ScheduleRules.point_along(p.way, _due_m(p))
+		return ScheduleRules.point_along(p.way, walked_m)
 	return _seat_at(p.spot, true) if _wants_seat(p) else rule_position(p.id)     # never set down inside a bench
+
+
+## Two who left together have the same metres behind them: whoever is set down second goes a step before or behind, never into the
+## other (two in one spot push neither way).
+func _clear_m(p: Person) -> float:
+	var due: float = _due_m(p)
+	for off: float in SET_APART:
+		var m: float = clampf(due + off, p.out_m, maxf(p.out_m, p.in_m))
+		var at: Vector3 = ScheduleRules.point_along(p.way, m)
+		var free: bool = true
+		for o: Person in _people:
+			if o != p and o != _making and is_instance_valid(o.body) and _flat(o.body.global_position, at) < SET_APART_M:
+				free = false
+				break
+		if free:
+			return m
+	return due
 
 
 func _length(way: PackedVector3Array) -> float:
@@ -606,6 +790,7 @@ func _spot(p: Person, place: PlaceDef) -> Vector3:
 func _spots(place: PlaceDef) -> PackedVector3Array:
 	if _spot_cache.has(place.id):
 		return _spot_cache[place.id]
+	_spots_before(place)
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var n: int = maxi(place.room_for, 2)
 	var r: float = clampf(0.6 / sin(PI / float(n)), SPOT_R_MIN, SPOT_R_MAX)
@@ -636,6 +821,8 @@ func _spots(place: PlaceDef) -> PackedVector3Array:
 			if not _fits_from(space, query, place.position, at):
 				continue
 			var door: Door = _doors.get(place.door_id)
+			if door != null and _in_house(place, door) and not _behind(at, door, place.position, place.position):
+				continue                              # out through the doorway, or too far from the room's middle
 			if door != null and _flat(door.global_position, at) < _width(door) + SPOT_CLEAR_R + 0.15:
 				continue                              # in the sweep of the leaf
 			var crowded: bool = false
@@ -644,12 +831,38 @@ func _spots(place: PlaceDef) -> PackedVector3Array:
 			for id: StringName in _spot_cache:           # ...nor on another place's spot (the inn's floor holds two places)
 				for other: Vector3 in _spot_cache[id]:
 					crowded = crowded or _flat(other, at) < SPOT_GAP_M
+			if _doors.has(_village.seat_door):           # ...nor where one gets on a bench: whoever stood there would bar the way to it
+				for seat: int in range(_village.seats.size()):
+					crowded = crowded or _flat(_seat_at(seat, true), at) < SPOT_GAP_M
 			if not crowded:
 				out.append(at)
 	if out.is_empty():
 		out.append(place.position)
 	_spot_cache[place.id] = out
 	return out
+
+
+## Places that share a floor give up spots to each other, so they are filled in one order whoever is asked for first: the roomier
+## place first, else by name. (Asked the other way round, the inn's counter took one of the common room's eight.)
+func _spots_before(place: PlaceDef) -> void:
+	for id: StringName in _places:
+		var other: PlaceDef = _places[id]
+		if other.room_for > 1 and not _spot_cache.has(id) and _ranks_before(other, place) \
+				and _flat(other.position, place.position) < SPOT_SHARED_M:
+			_spots(other)
+
+
+func _ranks_before(a: PlaceDef, b: PlaceDef) -> bool:
+	return a.room_for > b.room_for or (a.room_for == b.room_for and String(a.id) < String(b.id))
+
+
+## A place in a room that people are seen in (the inn's): behind its door, seen from where the door is come to.
+func _in_house(place: PlaceDef, door: Door) -> bool:
+	if place.indoors or place.outside.distance_to(place.position) < 0.1:
+		return false
+	var inward: Vector3 = place.position - door.global_position
+	var street: Vector3 = place.outside - door.global_position
+	return inward.x * street.x + inward.z * street.z < 0.0
 
 
 ## True where a body can walk straight from a place's middle to `at`: its width is swept, a step over the floor.
@@ -674,6 +887,11 @@ func _face(p: Person, place: PlaceDef, at: Vector3) -> float:
 	return place.facing if d.length() < 0.2 else atan2(-d.x, -d.z)
 
 
+## A house one goes into. A place indoors without a door is beyond the village (`away`).
+func _has_door(place: PlaceDef) -> bool:
+	return place.indoors and place.door_id != &""
+
+
 func _standing_indoors(p: Person) -> bool:
 	if p.slot.from_place != p.slot.to_place:
 		return false
@@ -686,6 +904,7 @@ func _standing_indoors(p: Person) -> bool:
 func _drive(p: Person, delta: float, index: int) -> void:
 	if p.body != null and not is_instance_valid(p.body):
 		p.body = null                           # the corpse limit, or somebody else's clearing
+		p.light = false
 		p.phase = Phase.OUT
 		if _making == p:
 			_making = null
@@ -699,11 +918,17 @@ func _drive(p: Person, delta: float, index: int) -> void:
 		if p.body == null:
 			return
 	if p.body == null:
-		_maybe_make(p)
+		if _resync or (_tick_n + index) % IDLE_EVERY == 0:
+			_maybe_make(p)
 		return
-	_animate(p, delta, index)
+	if p.light and not p.turned_out and player != null and _flat(player.global_position, p.body.global_position) > DROP_M:
+		_drop(p)
+		return
 	if p.body.health < p.body.health_max:
 		Game.npc(p.id).health = p.body.health   # a wound is kept while they have no body
+	if levels.step(p, index):
+		return
+	_animate(p, delta, index)
 	if p.brain.provoked or (p.brain.mood != null and p.brain.routine_paused):
 		_unseat(p)
 		_break_off(p)
@@ -728,20 +953,21 @@ func _maybe_make(p: Person) -> void:
 		return
 	var walking: bool = p.slot.from_place != p.slot.to_place
 	var from: PlaceDef = _places.get(p.slot.from_place)
-	var through_door: bool = walking and from != null and from.indoors and p.slot.progress * p.way_m < p.out_m + JUST_LEFT_M
-	if _standing_indoors(p) or (not walking and not _places.has(p.slot.to_place)):
+	var called_out: bool = _called_from_house(p)
+	var through_door: bool = called_out or (walking and from != null and _has_door(from) and p.slot.progress * p.way_m < p.out_m + JUST_LEFT_M)
+	if not called_out and (_standing_indoors(p) or (not walking and not _places.has(p.slot.to_place))):
 		p.placed = true
 		return
-	var at: Vector3 = _set_down_at(p)
+	var at: Vector3 = Vector3.INF if through_door else _set_down_at(p, _due_m(p))
 	if through_door:
 		at = _inside_of(from)
 		if player_in_house(from.door_id) and not unseen(at):
 			return                              # they do not appear in front of who is in their house
-	if player != null and player.global_position.distance_to(at) > BODY_M:
+	if player != null and not p.turned_out and player.global_position.distance_to(at) > BODY_M:
 		return
 	if not through_door and not _resync and p.placed and not unseen(at):
 		return                                  # never appears in view; behind a shut door it may
-	if _bodies() >= BODY_LIMIT:
+	if _bodies() >= body_limit:
 		return
 	var a: CombatActor = _new_body(p)
 	var brain: VillagerBrain = VillagerBrain.new()
@@ -750,6 +976,10 @@ func _maybe_make(p: Person) -> void:
 	p.brain = brain
 	p.phase = Phase.OUT
 	_making = p
+
+
+func _called_from_house(p: Person) -> bool:
+	return p.turned_out and _standing_indoors(p) and _has_door(_places[p.slot.to_place])
 
 
 ## One part of the body in hand a tick, so that no frame is long; then it comes into the world. After a jump of the clock or a load
@@ -766,21 +996,24 @@ func _build_step() -> void:
 	var a: CombatActor = p.body
 	var walking: bool = p.slot.from_place != p.slot.to_place
 	var from: PlaceDef = _places.get(p.slot.from_place)
-	var through_door: bool = walking and from != null and from.indoors and p.slot.progress * p.way_m < p.out_m + JUST_LEFT_M
-	if _standing_indoors(p) or (through_door and player_in_house(from.door_id) and not unseen(_inside_of(from))):
+	var called_out: bool = _called_from_house(p)
+	var through_door: bool = called_out or (walking and from != null and _has_door(from) and p.slot.progress * p.way_m < p.out_m + JUST_LEFT_M)
+	if (not called_out and _standing_indoors(p)) or (through_door and player_in_house(from.door_id) and not unseen(_inside_of(from))):
 		a.queue_free()
 		p.body = null
 		return
-	a.global_position = (_inside_of(from) if through_door else _set_down_at(p)) + Vector3.UP * 0.05
+	var walked: float = p.in_m if called_out else (p.out_m if through_door else (_clear_m(p) if walking else p.in_m))
+	a.global_position = (_inside_of(from) if through_door else _set_down_at(p, walked)) + Vector3.UP * 0.05
 	a.wake()
 	made_total += 1
 	if Game.npc(p.id).health > 0.0:
 		a.health = minf(a.health, Game.npc(p.id).health)
 	p.brain.act_stagger_s = p.stagger_s
+	p.brain.coming_out = called_out
+	p.full_until = _tick_n + 60
 	p.placed = true
-	p.walked_m = _due_m(p) if walking else p.in_m
+	p.walked_m = walked
 	if through_door:
-		p.walked_m = p.out_m
 		p.door = from.door_id
 		p.inside = _inside_of(from)
 		_use_door(p.door, 1)
@@ -804,11 +1037,13 @@ func _bodies() -> int:
 
 
 func _drop(p: Person) -> void:
+	p.light = false
+	p.free = false
+	p.bound = false
 	p.seat = -1
-	if p.phase != Phase.OUT and p.door != &"":
-		_use_door(p.door, -1)
-		var door: Door = _doors.get(p.door)
-		_close_behind(p.door, door)                # taken off in the doorway (the clock was set): the house does not stand open
+	p.to_bench = false
+	var held: StringName = p.door if p.phase != Phase.OUT else &""
+	var passed: StringName = p.gate
 	p.phase = Phase.OUT
 	p.door = &""
 	p.gate = &""
@@ -818,6 +1053,14 @@ func _drop(p: Person) -> void:
 		p.body.queue_free()
 	p.body = null
 	p.brain = null
+	# taken off in a doorway, or past a door opened in passing (the clock was set): neither stays open
+	if held != &"":
+		_use_door(held, -1)
+		var door: Door = _doors.get(held)
+		_close_behind(held, door)
+	if passed != &"" and not _people.any(func(o: Person) -> bool: return o.gate == passed):
+		var opened: Door = _doors.get(passed)
+		_close_behind(passed, opened)
 
 
 ## After a jump of the clock: the body is put where the rule says when nobody sees it go or come.
@@ -830,17 +1073,21 @@ func _snap(p: Person) -> void:
 		_drop(p)
 		p.placed = true
 		return
-	var at: Vector3 = _set_down_at(p)
+	var walked: float = _clear_m(p) if p.slot.from_place != p.slot.to_place else p.in_m
+	var at: Vector3 = _set_down_at(p, walked)
 	if not unseen(at):
 		p.placed = true
 		return
 	if p.phase != Phase.OUT:
 		_use_door(p.door, -1)
+		var door: Door = _doors.get(p.door)
+		_close_behind(p.door, door)
 		p.phase = Phase.OUT
+		p.door = &""
 	p.body.global_position = at + Vector3.UP * 0.05
 	p.body.velocity = Vector3.ZERO
 	p.body._last_floor = Vector3.INF         # or it takes a lower place for a fall through the floor and puts itself back
-	p.walked_m = _due_m(p)
+	p.walked_m = walked
 	p.placed = true
 
 
@@ -848,6 +1095,14 @@ func _snap(p: Person) -> void:
 func _route(p: Person, delta: float) -> void:
 	var a: CombatActor = p.body
 	var brain: VillagerBrain = p.brain
+	if p.turned_out:
+		if p.broke_off != &"":                 # taken off in the doorway: they are still wanted outside
+			_leave_again(p)
+			if p.phase != Phase.OUT:
+				return
+		brain.goal = Vector3.INF               # out and waiting to be told where (the muster takes them within the second)
+		brain.acts = []
+		return
 	var walking: bool = p.slot.from_place != p.slot.to_place
 	var place: PlaceDef = _places.get(p.slot.to_place)
 	if player != null and player.global_position.distance_to(a.global_position) > DROP_M:
@@ -867,11 +1122,13 @@ func _route(p: Person, delta: float) -> void:
 	var flat: Vector2 = Vector2(a.global_position.x, a.global_position.z)
 	if p.walked_m < p.in_m - 0.01:
 		var carrot: Vector3 = ScheduleRules.point_along(p.way, p.walked_m)
-		var lead: float = CARROT_NEAR_DOOR_M if _by_open_door(a) else CARROT_M
+		var lead: float = CARROT_NEAR_DOOR_M if _by_open_door(a) else CARROT_M + clampf(due_m - p.walked_m - CARROT_M, 0.0, CARROT_LATE_M)
 		while p.walked_m < due_m and flat.distance_to(Vector2(carrot.x, carrot.z)) < lead:
 			p.walked_m = minf(p.walked_m + 0.25, due_m)
 			carrot = ScheduleRules.point_along(p.way, p.walked_m)
 		var behind: float = due_m - p.walked_m
+		if behind > SQUEEZE_BEHIND_M:
+			brain.squeeze()                        # crowded off their way by people standing about: past them
 		brain.goal = carrot
 		brain.passing = true
 		brain.goal_speed = p.speed * clampf(1.0 + behind * CATCH_UP_PER_M, 1.0, CATCH_UP_MAX)
@@ -892,6 +1149,12 @@ func _route(p: Person, delta: float) -> void:
 			brain.passing = false
 			brain.goal_speed = p.speed * CATCH_UP_MAX
 			return
+		if not _has_door(place):
+			brain.goal = Vector3.INF               # the edge of the village: there they stay until nobody looks
+			brain.acts = []
+			if unseen(a.global_position):
+				_drop(p)
+			return
 		p.door = place.door_id
 		p.inside = _inside_of(place)
 		_use_door(p.door, 1)
@@ -902,6 +1165,11 @@ func _route(p: Person, delta: float) -> void:
 	brain.passing = false
 	brain.goal_speed = p.speed * (CATCH_UP_MAX if flat.distance_to(Vector2(spot.x, spot.z)) > 2.0 else 1.0)
 	brain.face_yaw = _face(p, place, a.global_position)
+	brain.acts = _acts(p, place, walking)
+
+
+## The clips of what one does at this place now; none on the way.
+func _acts(p: Person, place: PlaceDef, walking: bool) -> Array[StringName]:
 	var activity: StringName = p.slot.activity
 	if activity == &"watch" and _night():
 		activity = &"watch_night"
@@ -911,7 +1179,7 @@ func _route(p: Person, delta: float) -> void:
 		acts.assign(listed)
 		if activity == &"talk" and String(place.id).ends_with("b"):
 			acts.reverse()                  # one listens while the other talks
-	brain.acts = acts
+	return acts
 
 
 func _night() -> bool:
@@ -977,7 +1245,8 @@ func _in_the_room(p: Person) -> bool:
 ## True while the bench has this person: walking to it, stepping over, sitting, or getting up.
 func _sit(p: Person, delta: float) -> bool:
 	var wants: bool = _wants_seat(p)
-	if p.seat < 0 and not (wants and _in_the_room(p)):
+	p.to_bench = wants and (p.to_bench or _in_the_room(p))     # once on the way to it, the far bench is not "outside the room"
+	if p.seat < 0 and not p.to_bench:
 		return false                            # still on the way: a bench is walked to from inside the room only
 	var a: CombatActor = p.body
 	var brain: VillagerBrain = p.brain
@@ -1018,6 +1287,7 @@ func _unseat(p: Person) -> void:
 		p.body.global_position = _seat_at(p.seat, true)
 		p.body.seated = false
 	p.seat = -1
+	p.to_bench = false
 
 
 # --- doors -----------------------------------------------------------------------------------------------------------
@@ -1090,10 +1360,22 @@ func _door_phase(p: Person, delta: float) -> void:
 	match p.phase:
 		Phase.EXIT_OPEN:
 			brain.goal = Vector3.INF
+			if door != null and door.is_blocked() and _flat(a.global_position, door.global_position) < STEP_BACK_M:
+				brain.goal = a.global_position + _flat_dir(door.global_position, a.global_position) * 0.5      # out of the leaf's way
 			_face_to(brain, a, a.global_position * 2.0 - p.inside if door == null else door.global_position)
 			_open(door, a)
 			if door == null or door.state() == Enums.DoorState.BROKEN or (door.is_open() and door.is_settled()) or hopeless:
 				_begin(p, Phase.EXIT_STEP)
+		Phase.EXIT_STEP when p.turned_out:
+			# called out of a house, whatever their way: to the spot before the door, and out of the leaf's reach
+			var front: Vector3 = _door_outside.get(p.door, a.global_position)
+			var reached: bool = _flat(a.global_position, front) < AT_M * 2.0
+			var clear: bool = door == null or _flat(a.global_position, door.global_position) > DOOR_CLEAR_M
+			brain.goal = front if not reached or door == null else door.global_position + _flat_dir(door.global_position, front) * (DOOR_CLEAR_M + 0.5)
+			brain.goal_speed = p.speed * CATCH_UP_MAX
+			if (clear and _flat(a.global_position, front) < DOOR_CLEAR_M) or hopeless:
+				brain.goal = Vector3.INF
+				_leave_door(p, door)
 		Phase.EXIT_STEP:
 			var from: PlaceDef = _places.get(p.slot.from_place)
 			var outside: Vector3 = from.outside if from != null and from.indoors else ScheduleRules.point_along(p.way, 0.0)
@@ -1144,6 +1426,8 @@ func _door_phase(p: Person, delta: float) -> void:
 
 
 func _leave_door(p: Person, door: Door) -> void:
+	if p.brain != null:
+		p.brain.coming_out = false
 	_use_door(p.door, -1)
 	_close_behind(p.door, door)
 	p.phase = Phase.OUT
@@ -1154,7 +1438,7 @@ func _leave_door(p: Person, door: Door) -> void:
 func _close_behind(id: StringName, door: Door) -> void:
 	if door == null or _door_users.get(id, 0) != 0:
 		return
-	if _player_holds(id, door):
+	if _player_holds(id, door) or (door.state() == Enums.DoorState.OPEN and _somebody_in_the_sweep(door)):
 		_to_shut[id] = true
 		return
 	_shut(door)
@@ -1163,6 +1447,18 @@ func _close_behind(id: StringName, door: Door) -> void:
 		var witness: WitnessService = WitnessService.current()
 		if witness != null and witness.watch != null:
 			witness.watch.keep_door(door.door_id)  # ...but by day the village leaves its homes unlocked
+
+
+## Somebody stands where the leaf would swing as it shuts: it waits, and nobody is shut through.
+func _somebody_in_the_sweep(door: Door) -> bool:
+	var hinge: Vector3 = door.global_position
+	var open_dir: Vector3 = door.leaf_dir()
+	var shut_dir: Vector3 = open_dir.rotated(Vector3.UP, door._base_yaw - door.rotation.y)
+	for o: Person in _people:
+		if not o.dead and o != _making and is_instance_valid(o.body) and absf(o.body.global_position.y - hinge.y) < 1.5 \
+				and _in_sweep(o.body.global_position, hinge, _width(door) + LEAF_CLEAR_M, open_dir, shut_dir):
+			return true
+	return false
 
 
 ## True while the player is in this house or stands at its door: nobody shuts it, still less locks it, in their face.
@@ -1177,6 +1473,9 @@ func _player_holds(id: StringName, door: Door) -> bool:
 func _wait_in(p: Person) -> void:
 	p.brain.goal = Vector3.INF
 	p.brain.acts = []
+	if p.turned_out:
+		p.phase = Phase.OUT                        # wanted outside: _route takes the door
+		return
 	var from: PlaceDef = _places.get(p.slot.from_place)
 	if p.slot.from_place != p.slot.to_place and from != null and from.indoors and from.door_id == p.broke_off:
 		p.phase = Phase.OUT
@@ -1202,6 +1501,7 @@ func _break_off(p: Person) -> void:
 	elif not waiting:
 		_leave_door(p, door)
 	p.broke_off = id if inside else &""
+	p.brain.coming_out = false
 	p.phase = Phase.OUT
 	p.door = &""
 
@@ -1227,6 +1527,19 @@ func _resume_at_door(p: Person) -> void:
 		return
 	p.door = id
 	_use_door(id, 1)
+
+
+## Called out and stopped in the house on the way (something else had the body): out by the door after all.
+func _leave_again(p: Person) -> void:
+	var id: StringName = p.broke_off
+	p.broke_off = &""
+	var door: Door = _doors.get(id)
+	if door == null or not _behind(p.body.global_position, door, p.inside, p.inside):
+		return
+	p.door = id
+	p.brain.coming_out = true
+	_use_door(id, 1)
+	_begin(p, Phase.EXIT_OPEN)
 
 
 ## Past the plane of the door, on the side of `inner`, and within a room of `middle`.
@@ -1308,7 +1621,8 @@ func _mind_leaves(p: Person, delta: float) -> void:
 		var now_dir: Vector3 = door.leaf_dir()
 		var goal: Vector3 = p.brain.goal
 		var to_dir: Vector3 = door.leaf_dir(true)
-		if _in_sweep(at, hinge, reach, now_dir, to_dir):
+		# a leaf that somebody stops: whoever stands within its length gets clear of it, or all wait for ever
+		if _in_sweep(at, hinge, reach, now_dir, to_dir) or door.is_blocked() and _flat(at, hinge) < reach + LEAF_PAST_M * 0.5:
 			_step_to(p, hinge + _flat_dir(hinge, at) * (reach + LEAF_PAST_M))
 			held = true
 		elif goal != Vector3.INF:
@@ -1393,7 +1707,15 @@ func _person(id: StringName) -> Person:
 	return _by_id.get(id)
 
 
+func _on_noise(at: Vector3, radius: float, _source_id: StringName) -> void:
+	levels.heard(at, radius, _people)
+
+
 func _on_actor_died(actor_id: StringName, _killer: StringName, _witnesses: int) -> void:
+	for n: Node in get_tree().get_nodes_in_group(&"combat_actor"):
+		if (n as CombatActor).actor_id == actor_id:
+			levels.died((n as CombatActor).global_position, _people)
+			break
 	var p: Person = _person(actor_id)
 	if p == null or p.dead:
 		return

@@ -23,6 +23,7 @@ var flags: int = 0                        # DetectionRules.G_* at the last look
 var arrived_s: float = -1.0               # since it got where it was going
 var gather_left_s: float = 0.0
 var finding_left_s: float = 0.0
+var lost_s: float = 0.0                   # holding back after a muster: since the player was last seen
 var history: Array[int] = []              # reactions begun, for tests
 var point: Vector3 = Vector3.ZERO
 
@@ -58,7 +59,7 @@ func is_fighting() -> bool:
 
 
 func busy() -> bool:
-	return reaction == R.FLEE or reaction == R.FIGHT or reaction == R.CALL_WATCH or finding_left_s > 0.0
+	return reaction == R.FLEE or reaction == R.FIGHT or reaction == R.CALL_WATCH or reaction == R.MUSTER or finding_left_s > 0.0
 
 
 func _judge(target: Node3D) -> Vector3:
@@ -69,7 +70,7 @@ func _judge(target: Node3D) -> Vector3:
 	var d: float = actor.global_position.distance_to(player.global_position)
 	flags = VillageGuilt.flags(player, d, light, _church, watch.detection, watch.tuning)
 	var out: Vector3 = VillageGuilt.judge(flags, d, light, watch.detection)
-	if is_fighting():
+	if is_fighting() or (reaction == R.MUSTER and watch.muster.knows_culprit):
 		out.x = watch.detection.guilt_high
 	return out
 
@@ -93,6 +94,8 @@ func tick(delta: float) -> bool:
 	if fear != R.NONE and fear >= next:
 		p.alert_to(player.global_position)
 		next = fear
+	if player != null and not is_watch:
+		next = watch.in_a_crowd(self, next, _distance(player), fear)
 	# who remembers a killing is not put off by having just minded something: only a graver thing keeps them
 	if next != R.NONE and finding_left_s <= 0.0 and VillageRules.takes_over(reaction, next) and (next == fear or not _quiet.has(next)):
 		begin(next)
@@ -118,10 +121,17 @@ func tick(delta: float) -> bool:
 			_tick_order(delta, player)
 		R.FOLLOW:
 			_tick_follow(delta, player)
+		R.MUSTER:
+			watch.muster.step(self, delta, player)
 	return true
 
 
 func begin(next: VillageRules.Reaction) -> void:
+	if next == R.FIGHT and not watch.muster.may_fight(self):
+		if reaction == R.MUSTER:
+			return                               # every place in the fight is taken, this one waits
+		next = R.MUSTER
+	lost_s = 0.0
 	reaction = next
 	history.append(int(next))
 	time_s = 0.0
@@ -133,15 +143,16 @@ func begin(next: VillageRules.Reaction) -> void:
 	match next:
 		R.FLEE:
 			point = _away_from_killer(_refuge())
-			Audio.play_cue(CUE_CRY, actor.global_position + Vector3.UP * 1.4)
+			watch.cry(actor.global_position + Vector3.UP * 1.4)
 		R.CALL_WATCH:
 			var w: CombatActor = watch.nearest_watch(actor)
 			if w == null and not is_watch:
 				reaction = R.FLEE
 				point = _refuge()
-			Audio.play_cue(CUE_CRY, actor.global_position + Vector3.UP * 1.4)
+			watch.cry(actor.global_position + Vector3.UP * 1.4)
 		R.AVOID:
-			Audio.play_cue(CUE_CRY, actor.global_position + Vector3.UP * 1.4)
+			if remembers():                      # who only steps back from a sight does it without a word
+				watch.cry(actor.global_position + Vector3.UP * 1.4)
 		R.ORDER:
 			Audio.play_cue(CUE_ORDER, actor.global_position + Vector3.UP * 1.6)
 		R.FIGHT:
@@ -194,7 +205,6 @@ func found(body_at: Vector3) -> void:
 		if other != null and watch.mood_of(other.actor_id) != null:
 			watch.mood_of(other.actor_id).heard(body_at)
 	finding_left_s = watch.tuning.find_shout_s
-	Audio.play_cue(CUE_CRY, actor.global_position + Vector3.UP * 1.4)
 
 
 ## Comes to stand by a found body for a while.
@@ -413,6 +423,20 @@ func _start_fight() -> void:
 		actor.perception.alert_to(player.global_position)
 
 
+## Mustered and out of the fight again: the own brain back, and to where the others wait (VillageMuster).
+func stand_down() -> void:
+	if _calm == null:
+		return
+	_leave_fight()
+	reaction = R.NONE
+	begin(R.MUSTER)
+
+
+## Walks to `to` for the muster; true once there. Else as `_walk_to`.
+func walk_to(to: Vector3, near: float, speed: float, delta: float) -> bool:
+	return _walk_to(to, near, speed, delta)
+
+
 ## VillageWatch calls this each physics tick while the person fights.
 func tick_fight(delta: float) -> void:
 	_pass_time(delta)
@@ -428,22 +452,30 @@ func tick_fight(delta: float) -> void:
 func stop_fight() -> void:
 	if _calm == null:
 		return
+	_leave_fight()
+	actor.perception.suspicion = 0.0
+	end(watch.tuning.stare_again_s)
+
+
+func _leave_fight() -> void:
 	actor.brain.on_death()                       # gives the melee token back
 	actor.brain = _calm
 	_calm = null
 	actor.blocking = false
 	actor.remove_from_group(GroupNames.HOSTILE)
-	actor.perception.suspicion = 0.0
-	end(watch.tuning.stare_again_s)
 
 
 func _on_damaged(info: HitInfo, _result: HitResult) -> void:
 	if info == null or info.attacker_id != &"player":
 		return
 	watch.violence(actor)
-	if not actor.is_alive() or reaction == R.FIGHT:
+	if not actor.is_alive():
+		return
+	if reaction == R.FIGHT:
+		watch.muster.struck(self)
 		return
 	actor.perception.alert_to(actor.target().global_position if actor.target() != null else actor.global_position)
+	watch.muster.struck(self)                    # one who waits and is struck fights back: another gives up their place
 	begin(VillageRules.decide(VillageRules.Cause.STRUCK, actor.perception.suspicion, true, is_watch, flags, Soul.status(), _after_dusk(),
 			watch.detection))
 

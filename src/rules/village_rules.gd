@@ -3,7 +3,7 @@ extends RefCounted
 ## What a person of the village does with what they see (M3-05, game-design.md 6, 7, 8.6). Pure.
 
 enum Cause { NOISE, SIGHT, STRUCK, KILLING }
-enum Reaction { NONE, LISTEN, STARE, AVOID, FLEE, CALL_WATCH, FOLLOW, ORDER, FIGHT }   # in order of gravity
+enum Reaction { NONE, LISTEN, STARE, AVOID, FLEE, CALL_WATCH, FOLLOW, ORDER, MUSTER, FIGHT }   # in order of gravity
 
 const WATCH_PROFILE: StringName = &"en_watchman"
 const FACT_MURDER: String = "murder:"
@@ -62,6 +62,31 @@ static func takes_over(running: Reaction, next: Reaction) -> bool:
 	return next > running
 
 
+## One of many does not do what one alone would: with enough already running to the watch, or the watch just told, the next one
+## backs away if the player is near, else only looks. `callers`: who is on the way to the watch now; `told_ago_s`: since it was last told.
+## Nobody is held below their fear (`fear`): who saw the killing does not stand and stare because the others have gone to the watch.
+static func in_a_crowd(next: Reaction, callers: int, told_ago_s: float, distance: float, tuning: VillageTuning,
+		fear: Reaction = Reaction.NONE) -> Reaction:
+	if next != Reaction.CALL_WATCH or (callers < tuning.callers_max and told_ago_s >= tuning.call_quiet_s):
+		return next
+	var quieter: Reaction = Reaction.AVOID if distance <= tuning.fear_keep_m else Reaction.STARE
+	return maxi(quieter, fear) as Reaction
+
+
+## Whether one more may cry out: fewer than cries_max have in the last cries_window_s. `cried_s`: when the others did.
+static func may_cry(cried_s: Array[float], now_s: float, tuning: VillageTuning) -> bool:
+	var recent: int = 0
+	for t: float in cried_s:
+		if now_s - t < tuning.cries_window_s:
+			recent += 1
+	return recent < tuning.cries_max
+
+
+## How many more may come to stand by a body.
+static func gather_room(already: int, wanted: int, tuning: VillageTuning) -> int:
+	return clampi(tuning.gather_total_max - already, 0, wanted)
+
+
 ## A village home is left unlocked by day while Standing is 0 or better.
 static func unlocks_by_day(status: int, phase: Enums.Phase) -> bool:
 	return status >= 0 and (phase == Enums.Phase.DAY or phase == Enums.Phase.DAWN)
@@ -102,4 +127,32 @@ static func untold(knows: Array[StringName]) -> Array[StringName]:
 		var s: String = String(f)
 		if (s.begins_with(FACT_MURDER) or s.begins_with(FACT_VIOLENCE) or s.begins_with(FACT_BODY)) and not knows.has(StringName(TOLD + s)):
 			out.append(f)
+	return out
+
+
+## The watch musters (P3-140): the dead that call it out now, or none. The player killed `muster_deaths` of the village within
+## `muster_window_h` in-game hours, each seen or known to a watchman. `died_h`: who the player killed and at which absolute hour;
+## `known`: those of them seen or known to a watchman; `counted`: those that have raised a muster already. The same dead do not
+## raise a second one, a further death does. `muster_deaths` 0 switches it off.
+static func muster_dead(died_h: Dictionary[StringName, float], known: Array[StringName], counted: Array[StringName], now_h: float,
+		tuning: VillageTuning) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if tuning.muster_deaths <= 0:
+		return out
+	var further: bool = false
+	for id: StringName in died_h:
+		if known.has(id) and now_h - died_h[id] <= tuning.muster_window_h:
+			out.append(id)
+			further = further or not counted.has(id)
+	if out.size() < tuning.muster_deaths or not further:
+		out.clear()
+	return out
+
+
+## Where `count` who wait stand round the player, as bearings (atan2(x, z) from them): spread over `arc` radians about the side
+## `side` they came from, so that the rest of the way round stays open.
+static func wait_bearings(count: int, side: float, arc: float) -> Array[float]:
+	var out: Array[float] = []
+	for i: int in range(count):
+		out.append(wrapf(side + arc * ((float(i) + 0.5) / float(count) - 0.5), -PI, PI))
 	return out

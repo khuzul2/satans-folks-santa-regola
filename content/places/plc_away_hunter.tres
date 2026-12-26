@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PlaceDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/place_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"plc_away_hunter"
+chunk = Vector2i(7, 6)
+position = Vector3(-4, 25.810131, -97.75)
+facing = -3.1007000000000002
+indoors = true
+outside = Vector3(-4, 25.810131, -97.75)

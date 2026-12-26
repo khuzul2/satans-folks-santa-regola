@@ -6,7 +6,7 @@
       "source": "mocap",
       "script": "tools/forge/mocap/convert.py",
       "recipe": "content_src/characters/mocap/recorded_moves.json (three steps in the script's docstring: mocap_dump.tscn, convert.py, enemy_clip_libraries.tscn)",
-      "purpose": "Recorded walk, run, sidesteps and backward walk of the 14 human-shaped enemy and villager bodies: the baked clips (json) and the libraries of the sets that hold nothing else (.res). The other sets' .res files (entries clips_*) also contain these clips",
+      "purpose": "Recorded walk, run, fighting advance, sidesteps and backward walk of the 14 human-shaped enemy and villager bodies: the baked clips (json) and the libraries of the sets that hold nothing else (.res). The other sets' .res files (entries clips_*) also contain these clips",
       "recordings": [
         {
           "page": "https://zenodo.org/records/8127870",
@@ -71,6 +71,32 @@
         "assets/forged/characters/clips/villager_clips.res",
         "assets/forged/characters/clips/watchman_clips.res",
         "assets/forged/characters/clips/zealot_clips.res"
+      ]
+    },
+    {
+      "id": "recorded_stances",
+      "source": "mocap",
+      "script": "tools/forge/mocap/stance.py",
+      "recipe": "content_src/characters/mocap/stances.json (three steps in the script's docstring)",
+      "purpose": "Fighting stances of brigands, zealots, watchmen and villagers: feet, hips and back of a recorded boxer, the arms and weapon set by the recipe. The .res libraries of those sets contain them too",
+      "recordings": [
+        {
+          "page": "http://mocap.cs.cmu.edu",
+          "author": "Carnegie Mellon University Graphics Lab",
+          "license": "CMU",
+          "credit_line": "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.",
+          "takes": [
+            "13_17",
+            "13_18"
+          ],
+          "bvh_conversion": "https://github.com/una-dinosauria/cmu-mocap"
+        }
+      ],
+      "files": [
+        "assets/forged/characters/clips/brigand_stance.json",
+        "assets/forged/characters/clips/villager_stance.json",
+        "assets/forged/characters/clips/watchman_stance.json",
+        "assets/forged/characters/clips/zealot_stance.json"
       ]
     }
   ]

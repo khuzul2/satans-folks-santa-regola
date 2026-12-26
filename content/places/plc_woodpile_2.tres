@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PlaceDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/place_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"plc_woodpile_2"
+chunk = Vector2i(8, 8)
+position = Vector3(25.1, -0.21203077, 16.83)
+facing = 0.0546
+outside = Vector3(25.1, -0.21203077, 16.83)

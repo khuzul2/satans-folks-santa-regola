@@ -23,6 +23,7 @@ var tree: AnimationTree
 var current: StringName = &""
 var speed: float = 1.0
 var lean: ActorHitLean
+var start_s: Dictionary[StringName, float] = {}   # loop clip -> where it starts, so that two bodies are not in step ("no twins")
 
 var _swap: Dictionary[StringName, StringName] = {}   # clip asked for -> the clip made from it that is played instead
 var _then_clip: StringName = &""
@@ -272,9 +273,10 @@ func _set_scale(slot: int, time_scale: float) -> void:
 
 func _start_slot(slot: int, clip: StringName) -> void:
 	_slot_clip[slot] = clip
-	_slot_time[slot] = 0.0
+	var at: float = start_s.get(clip, 0.0)
+	_slot_time[slot] = at
 	_slot_node[slot].animation = clip
-	tree.set(&"parameters/seek_%s/seek_request" % ("a" if slot == 0 else "b"), 0.0)
+	tree.set(&"parameters/seek_%s/seek_request" % ("a" if slot == 0 else "b"), at)
 
 
 ## Plays `clip`, and `next` when it has run out (a stagger that ends in an idle instead of holding its last frame).

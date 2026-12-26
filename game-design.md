@@ -97,7 +97,7 @@ The valley is 1024 × 1024 m. The origin (0, 0) is the well in the village squar
 - **Locks** ◆: a key opens at once. Without one, hold to pick for 6 s (simple) or 12 s (strong: crypt, rectory library, manor library), noise 4 m. Letting go or being hit starts over. No tool is needed.
 - **The seal of the Plague Cave** ◆ hangs on three chains. Each breaks after 10 s of blows with a handaxe, club or war hammer, noise 25 m. The third one unseals the cave.
 
-**Population.** 13 key cast (§12), 22 ambient villagers ◆ (GDD range 15–30), of whom 4 are quiet cultists, 4 are watchmen and 4 are children (one of them Sven's son). Livestock: 3 dogs, 3 cats, 4 goats, 6 sheep, 3 pigs, 10 hens ◆. Wild: deer, squirrels, birds, 2 packs of 3–4 wolves, 2 bears ◆.
+**Population.** **66 souls live in Santa Regola** (human, 2026-12-25; before: 22 ambient villagers, GDD range 15–30): 11 of the 13 key cast (§12; Miclet and the Inquisitor are not of the village) and 55 ambient villagers ◆, of whom 4 are quiet cultists, 8 are watchmen and 8 are children (one of them Sven's son; until there are models for them, grown people hold their places). They live as families in the houses that stand. Livestock: 3 dogs, 3 cats, 4 goats, 6 sheep, 3 pigs, 10 hens ◆. Wild: deer, squirrels, birds, 2 packs of 3–4 wolves, 2 bears ◆.
 
 ## 4. Cede to Sin
 
@@ -319,7 +319,11 @@ Health, armour, severity and all other numbers in this table are ◆. Armour is 
 
 **Who may strike** ◆. Only a few may strike at once; the rest circle and threaten. The numbers depend on the difficulty (§8.9): 2 melee and 1 ranged on every level; ambush fodder has its own pool of 4 (Hard 6, §8.8). The one who struck last yields its turn, and two blows never land closer together than the level's gap.
 
-**Surround** ◆. The bodies that wait share a ring round the player: each has a bearing of its own, spread evenly, the ring turns slowly and changes its way now and then, and with four or more about every third waits on a wider second ring. They keep their faces to the player and step sideways or backward, with the recorded clips for it and never faster than those carry them.
+**The watch musters** ◆ (P3-140, 2026-12-26; `muster_*` in `content/rules/village.tres`). When the player has killed 3 people of the village within 2 in-game hours, each seen or known to a watchman, the church bell rings and every living watchman and the captain come; those off duty or asleep are woken and leave by their door, so they arrive later. Nobody who is away from the village comes, and nobody is spawned. They run to where the player was last seen or known to be and know only that place: who gets out of sight and stays away is searched for (30 s) and left. At most as many fight at once as the difficulty says (§8.9: 2, 3, 5); the others wait 6.5 m off on their own side, leaving the other half of the way round open, and one steps in when a place falls free. A waiting one who is struck fights back and another gives way. If nobody saw any of the killings (the watch only knows of bodies), they come and search but set upon nobody unprovoked. The same dead raise no second muster, a further death does. The state is not saved. `muster_deaths = 0` switches it off. Attack tokens are unchanged.
+
+**Surround** ◆. The bodies that wait share a ring round the player: their places fill the free arcs between the bodies that strike, come in or step out, so that no wide side stays open. They change places only when that closes the ring, go round the player's back rather than across his eyes, and each weaves about its place at a pace of its own; with four or more about every third waits on a wider second ring. They keep their faces to the player and step sideways or backward, with the recorded clips for it and never faster than those carry them.
+
+**In a fight** ◆. Within 7 m of the player an armed man (brigands, zealot, watchman, villager) stands and walks in a fighting stance of his own (clip `guard`; steps `advance`, `strafe_*`, `walk_back`). It begins a blow up to half a metre out of reach and steps into it, and more often than its manner alone says it steps back out afterwards. A staggering blow throws the body to the side the blow pushes to (`stagger_l`, `stagger_r`) and drives it back up to 0.35 m, never farther than the player's weapon reaches plus 0.25 m. Penitents, cross-bearers, sisters and the monsters have no stance: they keep a bearing of their own and only reel when struck. A man with nothing in his hand drops the stance.
 
 **Manners** ◆. Each body of a fight is dealt one way of fighting from a shuffled bag of its kind (`content/actors/manners/`). A manner changes pace and choice, never health or damage; the chances of its tricks are scaled by the difficulty.
 
@@ -435,6 +439,7 @@ In the Settings, under Gameplay; Medium is the default. It can be changed at any
 | Enemy cooldown between blows | ×1 | ×0.8 | ×0.7 |
 | Enemy windup | ×1 | ×1 | ×0.88 (never under the readable floor) |
 | Melee, fodder, ranged tokens | 2, 4, 1 | 2, 4, 1 | 2, 6, 1 |
+| Watch mustered: how many fight at once (§8.6) | 2 | 3 | 5 |
 | Smallest gap between two blows | 0.45 s | 0.3 s | 0.12 s |
 | Enemy block chance | ×1 | ×1.15 | ×1.4 |
 | Chance of a chained blow | +0 | +0.1 | +0.3 |
@@ -622,7 +627,7 @@ The investigation spine. A Truth is first **found**, then **spoken** to an elder
 
 The inn's common room closes at 22:00 and the village sleeps until 05:00 ◆, except watchmen (2 on duty), the baker from 04:30 and anyone Obsessed.
 
-**Quiet cultists** ◆: 4 ambient villagers, chosen by seed, each with one vice. Find the vice, then awaken them with the matching sin ≥ 2. An awakened cultist opens their house, hides you once, or fights beside you for one night.
+**Quiet cultists** ◆: 4 of the 55 ambient villagers, chosen by seed, each with one vice. Find the vice, then awaken them with the matching sin ≥ 2. An awakened cultist opens their house, hides you once, or fights beside you for one night.
 
 **Ambient villagers:** short everyday lines that react to time, weather, Shadow, Status and recent events. All are interactable and killable. Their talk and errands name two rival villages up and down the road and the distant Lord and Bishop's court (§3).
 

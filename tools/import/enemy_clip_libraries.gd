@@ -8,6 +8,7 @@ extends Node
 ##   <set>_recorded.json       recorded walks and runs of tools/forge/mocap/convert.py, added after the glb clips as looping clips with a
 ##                             footstep marker where each foot lands (further strides of one loop: `footstep_l_2`, ...). A recording drives
 ##                             no fingers: the other bones are held as in the clip named by `hands` (of this set or the shared library).
+##   <set>_stance.json         fighting stances of tools/forge/mocap/stance.py, in the same form
 ##   <set>_blows.json          authored blows of tools/forge/enemy_blows.py, added last: hit markers, a key every 1/60 s.
 ## With `-- --blows` the present <set>_clips.res are loaded and only the clips of the <set>_blows.json files are put in: every other clip
 ## stays as it is. Without it the libraries are built anew from all three sources.
@@ -40,8 +41,9 @@ func _build(set_name: String) -> int:
 	var lib: AnimationLibrary = AnimationLibrary.new()
 	if FileAccess.file_exists(DIR + set_name + "_clips.json") and not _add_keyframed(lib, set_name):
 		return 1
-	if FileAccess.file_exists(DIR + set_name + "_recorded.json") and not _add_recorded(lib, set_name):
-		return 1
+	for kind: String in ["_recorded.json", "_stance.json"]:
+		if FileAccess.file_exists(DIR + set_name + kind) and not _add_recorded(lib, set_name + kind):
+			return 1
 	_add_blows(lib, set_name)
 	var path: String = DIR + set_name + "_clips.res"
 	var err: Error = ResourceSaver.save(lib, path)
@@ -153,15 +155,15 @@ func _add_keyframed(lib: AnimationLibrary, set_name: String) -> bool:
 	return true
 
 
-func _add_recorded(lib: AnimationLibrary, set_name: String) -> bool:
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + set_name + "_recorded.json"))
+func _add_recorded(lib: AnimationLibrary, file: String) -> bool:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + file))
 	var clips: Dictionary = data["clips"]
 	for clip: String in clips:
 		var cm: Dictionary = clips[clip]
 		var hands: StringName = StringName(str(cm["hands"]))
 		var source: AnimationLibrary = lib if lib.has_animation(hands) else load(SHARED) as AnimationLibrary
 		if lib.has_animation(clip) or not source.has_animation(hands):
-			push_error("%s: clip %s is taken or its hands clip %s is missing" % [set_name, clip, hands])
+			push_error("%s: clip %s is taken or its hands clip %s is missing" % [file, clip, hands])
 			return false
 		lib.add_animation(clip, recorded_clip(cm, source.get_animation(hands)))
 	return true
