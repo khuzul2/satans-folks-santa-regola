@@ -24,6 +24,17 @@
         "assets/ui/preview/night.png"
       ],
       "purpose": "preview pictures of the gamma and contrast page (P3-69)"
+    },
+    {
+      "id": "ui_boot_splash",
+      "script": "src/ui/loading_screen.gd",
+      "recipe": "the loading screen's title on its background, rendered at 1920 x 1080 without the line and the bar; the engine's boot splash",
+      "source_material": null,
+      "source_licence": "original (CC0)",
+      "paths": [
+        "assets/ui/boot_splash.png"
+      ],
+      "purpose": "the engine's own start reads as one with the loading screen"
     }
   ]
 }
