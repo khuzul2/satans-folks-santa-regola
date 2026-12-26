@@ -104,6 +104,10 @@ func test_the_weapons_are_found_kept_saved_and_found_again_in_the_next_run() -> 
 	await _open()
 	var all: int = WeaponSpots.load_entries().size()
 	assert_eq(_spots().spots.size(), all)
+	for e: Dictionary in WeaponSpots.load_entries():
+		var id: String = JsonUtil.get_string(e, "id")
+		var mesh: MeshInstance3D = _spots().spots[id].find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+		assert_eq(mesh.layers & HouseRoom.RENDER_LAYER != 0, JsonUtil.get_bool(e, "in_room"), "%s takes the light of a room" % id)
 	assert_true(_main.player.combat.weapons.is_empty())
 	_spots().spots["spot_bow"].trigger(_main.player)
 	_spots().spots["spot_buckler"].trigger(_main.player)

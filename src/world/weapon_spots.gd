@@ -73,6 +73,8 @@ func refresh() -> void:
 		add_child(spot)
 		spot.global_transform = root.global_transform * Transform3D(Basis.from_euler(turn), JsonUtil.get_vec3(e, "position"))
 		spot.interacted.connect(_on_taken.bind(e))
+		if JsonUtil.get_bool(e, "in_room"):
+			_light_with_room(spot)
 		spots[id] = spot
 
 
@@ -113,6 +115,12 @@ static func _box_round(area: Area3D, of: Node3D, frame: Node3D) -> void:
 	shape.shape = box
 	shape.position = bounds.get_center()
 	area.add_child(shape)
+
+
+## GLASS-1: what hangs inside a village house is lit by the light of that room too, for whoever looks in through the window.
+static func _light_with_room(node: Node) -> void:
+	for n: Node in node.find_children("*", "MeshInstance3D", true, false):
+		(n as MeshInstance3D).layers |= HouseRoom.RENDER_LAYER
 
 
 ## The materials of the held pieces (FpRig), but lying in the world: shadows, and not on the weapon's render layer.
