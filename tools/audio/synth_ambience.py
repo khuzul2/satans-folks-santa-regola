@@ -87,12 +87,21 @@ def river(g: np.random.Generator) -> np.ndarray:
     return out
 
 
+def waterfall(g: np.random.Generator) -> np.ndarray:
+    # a long high fall heard from far off: the air has taken most of the hiss, a heavy low roar is left, surging slowly
+    low = C.shaped_noise(g, N, C.band(45, 260, 12)) * (0.75 + 0.25 * C.slow_mod(g, N, 0.15, 0.7))
+    mid = C.shaped_noise(g, N, C.band(200, 900, 12)) * (0.6 + 0.4 * C.slow_mod(g, N, 0.4, 2.0))
+    hiss = C.shaped_noise(g, N, C.band(900, 3200, 12)) * (0.5 + 0.5 * C.slow_mod(g, N, 0.8, 3.0))
+    return 1.0 * low + 0.55 * mid + 0.12 * hiss
+
+
 LOOPS = {
     "wind_bed": (wind_bed, 3001, "Wind through the valley: gusting low and mid bands, a faint drifting whistle."),
     "rain_roof": (rain_roof, 3002, "Rain on a roof: dense hiss with hard tile patter and a few plank drops."),
     "rain_ground": (rain_ground, 3003, "Rain on mud and leaves: softer patter, low thumps, branch drips."),
     "fire_loop": (fire_loop, 3004, "Hearth or brazier fire: low roar with flutter, clustered crackle and pops."),
     "river": (river, 3005, "River or mill race: broad rush with gurgling bands."),
+    "waterfall": (waterfall, 3006, "The Nardis Waterfall from afar: a low surging roar with little hiss."),
 }
 
 

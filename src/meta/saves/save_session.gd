@@ -15,6 +15,7 @@ const TORCH_OUT: StringName = &"save_torch_out"
 const OFF_HAND_SLOT: StringName = &"offhand"
 const WEAPON_SLOT: StringName = &"weapon"
 const MICRO: float = 1000000.0
+const DREAM_BELOW_M: float = 100.0              # the Dream lies far under the bed (DreamWorld.DEPTH_M)
 
 static var _new_valley_done: bool = false      # --new-valley counts once a process, not again after the scene is reloaded
 
@@ -189,11 +190,17 @@ static func capture_hands(p: Player) -> void:
 ## Gives a freshly built player what `capture_hands` wrote. The lights are laid first and straight on the ground, so that a
 ## two-handed weapon neither loses them nor drops a fresh lantern in their place.
 static func restore_hands(p: Player) -> void:
+	var equipped: Dictionary[StringName, StringName] = Game.state.player.equipped
+	var drawn: StringName = equipped[WEAPON_SLOT] if equipped.has(WEAPON_SLOT) else &""
+	if not Content.has_def(drawn):
+		drawn = &""
+	elif not Arsenal.is_owned(drawn):
+		Game.add_item(drawn, 1)                     # a file of before the weapons were owned
+	Arsenal.arm(p)
 	for rec: Dictionary in Game.state.world.dropped_lights:
 		var torch: bool = str(rec.get("item_id", "")) == String(PlayerLantern.KIND_TORCH)
 		p.off_hand.lay(OffHand.Kind.TORCH if torch else OffHand.Kind.LANTERN, JsonUtil.get_bool(rec, "lit", true),
 				JsonUtil.get_float(rec, "burn_left_s", -1.0), JsonUtil.get_vec3(rec, "position"))
-	var equipped: Dictionary[StringName, StringName] = Game.state.player.equipped
 	if equipped.has(OFF_HAND_SLOT):
 		var kind: OffHand.Kind = String(equipped[OFF_HAND_SLOT]).to_int() as OffHand.Kind
 		p.off_hand.grant(kind)
@@ -202,9 +209,8 @@ static func restore_hands(p: Player) -> void:
 		if kind == OffHand.Kind.TORCH and flags.has(TORCH_BURN):
 			p.off_hand.torch.burn_left_s = float(flags[TORCH_BURN]) / 1000.0
 			p.off_hand.torch.set_lit(not flags.has(TORCH_OUT))
-	if equipped.has(WEAPON_SLOT) and Content.has_def(equipped[WEAPON_SLOT]):
-		var list: Array[WeaponDef] = [Content.weapon(equipped[WEAPON_SLOT])]
-		p.combat.set_loadout(list)
+	if drawn != &"" and (p.combat.weapon == null or p.combat.weapon.id != drawn):
+		p.combat.toggle(drawn)                      # a key pressed while loading may have drawn it: toggling would put it away
 
 
 func on_stage(stage: OpeningDirector.Stage) -> void:
@@ -232,6 +238,11 @@ func gather(d: Dictionary) -> void:
 		var player: Dictionary = d["player"]
 		player["position"] = JsonUtil.from_vec3(_bed_position)
 		player["yaw"] = _bed_yaw
+		# and a light dropped in the Dream is not written: it is carried again on waking
+		var world: Dictionary = d["world"]
+		var lights: Array = world["dropped_lights"]
+		world["dropped_lights"] = lights.filter(func(l: Dictionary) -> bool:
+			return JsonUtil.get_vec3(l, "position").y > _bed_position.y - DREAM_BELOW_M)
 
 
 func _flag(id: StringName) -> int:

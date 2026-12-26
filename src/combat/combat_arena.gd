@@ -6,8 +6,7 @@ extends Node3D
 ## spawn with the five slice melee weapons on keys 1 to 5 and bow, crossbow and throwing knives on 6 to 8 (and the wheel), and lets the lantern do the lighting.
 
 const PLAYER_SCENE: String = "res://scenes/player/player.tscn"
-const WEAPON_IDS: Array[StringName] = [&"wpn_knife", &"wpn_pitchfork", &"wpn_club", &"wpn_handaxe", &"wpn_sword",
-		&"wpn_bow", &"wpn_crossbow", &"wpn_throwing_knife"]
+const WEAPON_IDS: Array[StringName] = Arsenal.ORDER
 ## Ammunition the arena hands out (the ranged weapons are on keys 6 to 8): item id -> count.
 const AMMO: Dictionary[StringName, int] = {&"itm_arrow": 12, &"itm_bolt": 8, &"itm_throwing_knife": 6}
 const HOLD: StringName = &"combat_arena"

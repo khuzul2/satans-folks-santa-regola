@@ -224,12 +224,69 @@ func _orphans() -> int:
 	return int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 
 
+## Every node under `root` that runs `script`.
+func _running(root: Node, script: Script) -> Array[Node]:
+	var out: Array[Node] = []
+	if root.get_script() == script:
+		out.append(root)
+	for child: Node in root.get_children():
+		out.append_array(_running(child, script))
+	return out
+
+
+## GameMain's one-line parts of the valley: each there once and tied to the player of this visit.
+func _check_valley_parts(when: String) -> void:
+	var lines: Array[Node] = _running(_main, SnowLine)
+	assert_eq(lines.size(), 1, "one snow line " + when)
+	if lines.size() == 1:
+		assert_true((lines[0] as SnowLine).host == _main, "it watches this game " + when)
+	var stones: Array[Node] = _running(_main, NamedStones)
+	assert_eq(stones.size(), 1, "one set of named stones " + when)
+	if stones.size() == 1:
+		assert_true((stones[0] as NamedStones).player == _main.player, "the stones watch the player " + when)
+		assert_true(stones[0].is_physics_processing(), "and look " + when)
+	var candles: Array[Node] = _running(_main, AllSoulsCandles)
+	assert_eq(candles.size(), 1, "one AllSoulsCandles " + when)
+	if candles.size() == 1:
+		assert_true((candles[0] as AllSoulsCandles).candle_count > 0, "candles stand on the graves " + when)
+	var hunts: Array[Node] = _running(_main, SkyHunt)
+	assert_eq(hunts.size(), 1, "one sky hunt " + when)
+	if hunts.size() == 1:
+		assert_true((hunts[0] as SkyHunt).player == _main.player, "it hunts over the player " + when)
+		assert_true((hunts[0] as SkyHunt).opening == _main.opening, "and knows the opening " + when)
+
+
+## The snow line steps as the player's camera looks, and the candles burn on an All Souls night.
+func _check_valley_parts_work() -> void:
+	var lines: Array[Node] = _running(_main, SnowLine)
+	var candles: Array[Node] = _running(_main, AllSoulsCandles)
+	if lines.size() != 1 or candles.size() != 1:
+		return                              # already failed above
+	var tuning: SnowLineTuning = load(SnowLine.TUNING_PATH) as SnowLineTuning
+	var low: float = SnowLineRules.height_of(3, tuning.heights)
+	# from the village looking north there is ground behind; from the arrival point every wedge is near enough to count as seen
+	_main.player.global_position = Vector3(0.0, _main.ground_y(0.0, 0.0) + 0.1, 0.0)
+	Soul.debug_set_shadow(3)
+	Game.state.time.day = 28                 # 31 October, and more than two nights after the rise
+	Clock.set_hour(22.0)
+	Game.state.time.weather = Enums.Weather.CLEAR
+	var stepped: Callable = func() -> bool:
+		for y: float in SnowLine.shown():
+			if absf(y - low) < 0.01:
+				return true
+		return false
+	assert_true(await _wait_until(stepped, 180), "a wedge behind the player takes the new height")
+	await _frames(2)
+	assert_true((candles[0] as AllSoulsCandles).burning, "the graves' candles burn")
+
+
 func test_entering_and_leaving_the_yard_twice_leaves_nothing_behind() -> void:
 	await _boot_main()
 	assert_true(_main.is_ready_to_play)
 	var start: Vector3 = _main.player.global_position
 	var hour: float = Clock.now_hours()
 	var after_first: int = -1
+	_check_valley_parts("at the start")
 	for round_index: int in range(2):
 		_main.pause_menu.yard_requested.emit()
 		assert_true(await _wait_until(func() -> bool: return _main.in_yard and _main.yard_controller != null and not _main.pause_menu.blocked, 900), "entered the yard (round %d)" % round_index)
@@ -254,6 +311,8 @@ func test_entering_and_leaving_the_yard_twice_leaves_nothing_behind() -> void:
 		assert_almost(Clock.now_hours(), hour, 0.2, "the hour comes back")
 		assert_false(Clock.is_held(), "the clock runs again")
 		assert_true(_main.yard == null and not _main.pause_menu.valley_button.visible and _main.pause_menu.yard_button.visible)
+		_check_valley_parts("after visit %d" % (round_index + 1))
 		if round_index == 0:
 			after_first = _orphans()
 	assert_true(_orphans() <= after_first, "no orphan nodes grew in the second visit: %d -> %d" % [after_first, _orphans()])
+	await _check_valley_parts_work()

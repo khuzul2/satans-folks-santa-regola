@@ -4,11 +4,14 @@ extends Node
 ## soft stroke, every other bell a short peal of full strokes (counts and spacing in AudioTuning:
 ## Prime 3, Mass 5, Sext 3, Vespers 7, Compline 4, spaced 3.5 s so each long tail overlaps the next).
 ## Distance attenuation comes from the 3D player; the valley echo from the "Bells" bus (delay + reverb).
+## On All Souls (game-design.md 2) it also tolls the dead by day after Mass: slow single strokes, once. That is no bell of
+## the day: it sends no Bus.bell_rang and no `stroke`, so nothing reacts to it.
 
 const FULL: StringName = &"cue_bell_full"
 const MIDNIGHT: StringName = &"cue_bell_midnight"
 
 signal stroke(bell: Enums.Bell, index: int)
+signal knell(index: int)
 
 var pool: AudioPool
 var tuning: AudioTuning
@@ -20,6 +23,11 @@ var _due: Array[float] = []                  # seconds until each queued stroke
 var _cues: Array[AudioCue] = []
 var _bells: Array[int] = []
 var _index: Array[int] = []
+var knell_left: int = 0
+var _knell_in_s: float = 0.0
+var _knell_day: int = -1                     # the day it has tolled on
+var _seen_day: int = -1
+var _seen_hour: float = -1.0
 
 
 func setup(p_pool: AudioPool, p_tuning: AudioTuning) -> void:
@@ -33,6 +41,37 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	advance(delta)
+	advance_knell(delta, Game.state.time.day, ValleyCalendar.run_day_of(Game.state), Clock.now_hours(),
+			Game.state.run.flags.has(NextRun.RUN_OVER))
+
+
+## The All Souls tolling: it begins only when the clock walks past the knell's hour (a jump does not ring).
+func advance_knell(delta: float, day: int, run_day: int, hour: float, run_over: bool = false) -> void:
+	var walked: bool = day == _seen_day and _seen_hour < tuning.knell_hour and hour >= tuning.knell_hour \
+			and hour - _seen_hour <= tuning.knell_max_step_h
+	_seen_day = day
+	_seen_hour = hour
+	if walked and day != _knell_day and not run_over and ValleyCalendar.is_all_souls(run_day):
+		_knell_day = day
+		knell_left = tuning.knell_strokes
+		_knell_in_s = 0.0
+	if knell_left <= 0:
+		return
+	if run_over or day != _knell_day or hour < tuning.knell_hour or hour > tuning.knell_latest_hour:
+		knell_left = 0
+		return
+	_knell_in_s -= delta
+	if _knell_in_s > 0.0:
+		return
+	_knell_in_s = tuning.knell_interval_s
+	knell_left -= 1
+	var cue: AudioCue = Content.get_def(FULL) as AudioCue
+	if cue != null and pool != null:
+		var p: AudioStreamPlayer3D = pool.play(cue, tuning.bell_position)
+		if p != null:
+			last_stroke_stream = p.stream
+	strokes_played += 1
+	knell.emit(tuning.knell_strokes - knell_left - 1)
 
 
 ## Starts a bell: queues its strokes, the first one at once.

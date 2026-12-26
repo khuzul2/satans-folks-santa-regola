@@ -2,7 +2,7 @@
 
 Windowed render captures (real GPU, never `--headless`). Run only through `tools/gd.py`, which holds the `capture` lock and passes `--out=<abs dir>`.
 
-Common args: `--out=DIR` `--size=WxH` (default 1920x1080; rendered in a SubViewport of exactly that size) `--frames-warmup=N` (default 12) `--hour=H` `--fog=0` `--env=0` (no environment: the subject brings its own) `--msaa=0` `--weather=clear|fog|rain|storm` `--shadow=1..3` (Shadow grade). Light is the real WorldEnvironmentController, Clock held at `--hour`.
+Common args: `--out=DIR` `--size=WxH` (default 1920x1080; rendered in a SubViewport of exactly that size) `--frames-warmup=N` (default 12) `--hour=H` `--day=N` (run day for the calendar: 29 = 1 November; the churchyard's All Souls candles stand only with it) `--fog=0` `--env=0` (no environment: the subject brings its own) `--msaa=0` `--weather=clear|fog|rain|storm` `--shadow=1..3` (Shadow grade). Light is the real WorldEnvironmentController, Clock held at `--hour`.
 Every capture writes `<shot>.png` files and `report.json` (per shot: gpu_ms, cpu_ms, frame_ms, draw_calls, primitives, mean_luma, black/white fractions; plus GPU name, Godot version, timestamp) and prints `[CAPTURE] done shots=N`.
 
 ```powershell

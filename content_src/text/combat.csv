@@ -81,3 +81,12 @@ NPC_BLACKSMITH_NAME,Blacksmith
 NPC_HERBALIST_NAME,Herbalist
 NPC_HOUSEKEEPER_NAME,Housekeeper
 NPC_PRIEST_NAME,Priest
+PROMPT_TAKE_WPN_KNIFE,Take the rusty knife
+PROMPT_TAKE_WPN_PITCHFORK,Take the pitchfork
+PROMPT_TAKE_WPN_CLUB,Take the spiked club
+PROMPT_TAKE_WPN_HANDAXE,Take the handaxe
+PROMPT_TAKE_WPN_SWORD,Take the arming sword
+PROMPT_TAKE_WPN_BOW,Take the hunting bow
+PROMPT_TAKE_WPN_CROSSBOW,Take the heavy crossbow
+PROMPT_TAKE_WPN_THROWING_KNIFE,Take the throwing knives
+PROMPT_TAKE_SHD_BUCKLER,Take the buckler

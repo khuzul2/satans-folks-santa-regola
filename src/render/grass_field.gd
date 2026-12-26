@@ -28,7 +28,7 @@ const TURF_REACH_M: float = 0.25
 # VIS-36: the hours between which the cards draw the day turf (grass_cover.gdshader: day_k > 0)
 const TURF_DAY_FROM_H: float = 5.2
 const TURF_DAY_TO_H: float = 20.0
-const GROUND_PARAMS: Array[StringName] = [&"sward_noise", &"sward_mask", &"sward_gain", &"road_map", &"sward_ground_value",
+const GROUND_PARAMS: Array[StringName] = [&"sward_noise", &"sward_mask", &"autumn_mask_on", &"sward_gain", &"road_map", &"sward_ground_value",
 		&"sward_ground_value_far", &"sward_ground_green", &"sward_ground_matte"]
 const COVER_SHADER_PATH: String = "res://shaders/grass_cover.gdshader"
 const COVER_ATLAS_PATH: String = "res://assets/forged/groundcover/cover_atlas.png"
@@ -112,7 +112,7 @@ func build() -> void:
 	var splat: Texture2D = load(SPLAT_PATH) as Texture2D
 	var ctl: Texture2D = load(CTL_PATH) as Texture2D
 	_height_tex = _make_height_texture(_field)
-	mask_image = Image.create(MASK_SIZE, MASK_SIZE, false, Image.FORMAT_RG8)
+	mask_image = Image.create(MASK_SIZE, MASK_SIZE, false, Image.FORMAT_RGBA8)
 	rebuild_mask()
 	_mask_tex = ImageTexture.create_from_image(mask_image)
 	_noise_tex = _make_noise_texture()
@@ -208,6 +208,7 @@ func _tint_ground() -> void:
 	for ground: ShaderMaterial in GroundMaterials.all():
 		ground.set_shader_parameter(&"sward_noise", _noise_tex)
 		ground.set_shader_parameter(&"sward_mask", _mask_tex)
+		ground.set_shader_parameter(&"autumn_mask_on", true)
 		ground.set_shader_parameter(&"sward_gain", tuning.sward_gain)
 		ground.set_shader_parameter(&"road_map", load(ROAD_PATH) as Texture2D)
 		ground.set_shader_parameter(&"sward_ground_value", tuning.sward_ground_value)
@@ -243,11 +244,11 @@ static func _make_height_texture(field: HeightField) -> ImageTexture:
 
 
 ## Footprints of the buildings (their IndoorZone boxes) and the holes, painted at 1 m: R 1 inside (a hair outside the
-## walls), 0.5 in a ring around the walls where tufts may grow; G the holes.
+## walls), 0.5 in a ring around the walls where tufts may grow; G the holes. B and A are the autumn's (AutumnGround).
 func rebuild_mask() -> void:
 	if mask_image == null:
 		return
-	mask_image.fill(Color(0.0, 0.0, 0.0, 1.0))
+	mask_image.fill(Color(0.0, 0.0, 0.0, AutumnGround.OPEN_FROST))
 	var root: Node = get_tree().root if is_inside_tree() else null
 	if root != null:
 		for zone: IndoorZone in _find_zones(root):
@@ -265,6 +266,7 @@ func rebuild_mask() -> void:
 	for rect: Rect2 in _field.hole_rects:
 		_paint_rect(rect.grow(0.5), 1)
 	_paint_inn_yard()
+	AutumnGround.paint(mask_image, _field)
 	if _mask_tex != null:
 		_mask_tex.update(mask_image)
 
