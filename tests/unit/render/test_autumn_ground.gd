@@ -8,12 +8,12 @@ func _t() -> AutumnTuning:
 
 func test_frost_lies_before_a_dry_dawn_only() -> void:
 	var t: AutumnTuning = _t()
-	for hour: float in [6.0, 7.0, 12.0, 18.0, 22.0, 0.0, 1.0]:
+	for hour: float in [7.0, 9.0, 12.0, 18.0, 22.0, 0.0, 1.0]:
 		assert_eq(AutumnFrost.amount(hour, 0.0, 0.0, t), 0.0, str(hour))
 	assert_almost(AutumnFrost.amount(5.0, 0.0, 0.0, t), 1.0)
 	var rising: float = AutumnFrost.amount(2.75, 0.0, 0.0, t)
 	assert_true(rising > 0.0 and rising < 1.0)
-	var melting: float = AutumnFrost.amount(5.7, 0.0, 0.0, t)
+	var melting: float = AutumnFrost.amount(6.0, 0.0, 0.0, t)
 	assert_true(melting > 0.0 and melting < 1.0)
 	assert_eq(AutumnFrost.amount(5.0, 0.5, 0.0, t), 0.0, "wet ground")
 	assert_eq(AutumnFrost.amount(5.0, 0.0, 1.0, t), 0.0, "rain or drizzle")

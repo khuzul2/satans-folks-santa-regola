@@ -8,7 +8,7 @@ const PATH: String = "res://content/light/autumn_tuning.tres"
 @export var frost_from_hour: float = 1.5       # it starts to settle
 @export var frost_full_hour: float = 4.0
 @export var frost_melt_hour: float = 5.35      # first light: it goes patch by patch
-@export var frost_gone_hour: float = 6.0       # nothing from here to the next night
+@export var frost_gone_hour: float = 7.0       # Prime: nothing from here to the next night
 @export var frost_wet_from: float = 0.02       # wet ground takes less frost ...
 @export var frost_wet_to: float = 0.12         # ... and from here none
 
