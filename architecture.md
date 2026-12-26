@@ -592,7 +592,7 @@ All ids are `snake_case` with a type prefix and never change once merged.
 | `MarkDef` | `content/marks/` | `mrk_` | sin, stages with their modifiers, exposure distance, light needed, worn slot that hides it |
 | `DeedDef` | `content/deeds/` | `deed_` | points unseen, points seen, cap group and cap, standing, `repeat: Enums.DeedRepeat` |
 | `PlaceDef` | `content/places/` | `poi_ plc_` | chunk, position, facing, owner, trespass hours. Exported from the scenes by a tool |
-| `ActorDef` | `content/actors/` | `npc_ en_ amb_` | `age_group`, `can_lust`, faction, scene, brain, `combat_profile` (an `en_` id), health, armour, loot, schedule, voice |
+| `ActorDef` | `content/actors/` | `npc_ en_ amb_` | `age_group`, `age_years` (0 unknown), `infant`, `can_lust`, faction, scene, brain, `combat_profile` (an `en_` id), health, armour, loot, schedule, voice |
 | `ScheduleDef` | `content/schedules/` | `sch_` | entries |
 | `DialogueDef` | `content/dialogue/` | `dlg_` | nodes, choices, conditions, effects, bark ids |
 | `TruthDef` | `content/truths/` | `tru_` | witness, second source, journal text |

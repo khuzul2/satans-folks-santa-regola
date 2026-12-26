@@ -613,7 +613,13 @@ func is_down() -> bool:
 
 
 func is_child() -> bool:
-	return actor_def != null and actor_def.age_group == Enums.AgeGroup.CHILD
+	return ChildRules.is_child(actor_def)
+
+
+## Nothing takes health from this body, moves it by force or kills it, and no blood (the setting, ChildRules). Its hit zones
+## answer nobody (HitZone.receiver); the checks here catch whatever calls the body directly.
+func is_protected() -> bool:
+	return Settings.protects(actor_def)
 
 
 ## The village may move a calm body with its own tick asleep (plan-66 A): whatever is done to it wakes it first.
@@ -625,7 +631,7 @@ func _stir() -> void:
 ## A shove (HitInfo kind SHOVE): the body is pushed `metres` along `dir`; a long shove or a slowed leg puts it on the ground.
 func apply_knockback(dir: Vector3, metres: float) -> void:
 	_stir()
-	if body == Body.DEAD or body == Body.RISING or body == Body.DOWNED or archetype.immortal:
+	if body == Body.DEAD or body == Body.RISING or body == Body.DOWNED or archetype.immortal or is_protected():
 		return
 	var flat: Vector3 = Vector3(dir.x, 0.0, dir.z).normalized()
 	velocity += flat * metres * archetype.shove_speed_per_m
@@ -640,7 +646,7 @@ func apply_knockback(dir: Vector3, metres: float) -> void:
 ## A cut that bleeds (MeleeProfile.bleeds): `dps` for `seconds`; a new cut restarts the clock.
 func apply_bleed(dps: float, seconds: float) -> void:
 	_stir()
-	if body == Body.DEAD or archetype == null or archetype.immortal or dps <= 0.0:
+	if body == Body.DEAD or archetype == null or archetype.immortal or dps <= 0.0 or is_protected():
 		return
 	_bleed_dps = dps
 	bleed_left_s = seconds
@@ -648,6 +654,9 @@ func apply_bleed(dps: float, seconds: float) -> void:
 
 func _tick_bleed(delta: float) -> void:
 	bleed_left_s = maxf(bleed_left_s - delta, 0.0)
+	if is_protected():
+		bleed_left_s = 0.0                                # switched off while it bled
+		return
 	health -= _bleed_dps * delta
 	if health <= 0.0 and body != Body.DEAD:
 		bleed_left_s = 0.0
@@ -657,7 +666,7 @@ func _tick_bleed(delta: float) -> void:
 ## Standing in fire (FireArea): `damage` per second for `dt`; no hit zones, no poise.
 func apply_fire(damage: float, dt: float) -> void:
 	_stir()
-	if body == Body.DEAD or archetype.immortal:
+	if body == Body.DEAD or archetype.immortal or is_protected():
 		return
 	_burned = true
 	health -= damage * dt
@@ -1269,7 +1278,7 @@ func is_warded() -> bool:
 func apply_hit(info: HitInfo, result: HitResult) -> void:
 	_stir()
 	ended_by_head_blow = false
-	if body == Body.DEAD:
+	if body == Body.DEAD or is_protected():
 		return
 	if hit_gate.is_valid():
 		var allowed: bool = hit_gate.call(info)
@@ -1488,7 +1497,7 @@ func _on_severed(segment: int) -> void:
 
 func apply_stagger(seconds: float, head: bool = false) -> void:
 	_stir()
-	if body == Body.DEAD or body == Body.KNOCKDOWN or body == Body.RISING or body == Body.DOWNED:
+	if body == Body.DEAD or body == Body.KNOCKDOWN or body == Body.RISING or body == Body.DOWNED or is_protected():
 		return
 	body = Body.STAGGER
 	body_left_s = maxf(body_left_s, seconds)
@@ -1528,7 +1537,7 @@ func _fresh_blow_way() -> Vector3:
 
 func knock_down(push_dir: Vector3) -> void:
 	_stir()
-	if body == Body.DEAD or body == Body.RISING or body == Body.DOWNED:
+	if body == Body.DEAD or body == Body.RISING or body == Body.DOWNED or is_protected():
 		return
 	body = Body.KNOCKDOWN
 	_reel_t = -1.0
@@ -1592,7 +1601,7 @@ func _shield_break() -> void:
 ## `info` is the killing blow; null for a death with no blow (fire): the killer is then `&"fire"`. `result` says what part a blow hit.
 func die(info: HitInfo, result: HitResult = null) -> void:
 	_stir()
-	if body == Body.DEAD:
+	if body == Body.DEAD or is_protected():
 		return
 	if archetype.immortal:
 		health = health_max

@@ -381,6 +381,8 @@ func _gameplay_page(parent: Control) -> void:
 	if ExactCuts.enabled:     # the gore choices come with the exact cuts for now
 		gore_button = _button(gameplay_page, &"UI_GORE", _on_gore)
 		gore_button.text = _gore_text()
+	if not Settings.children_locked():
+		_toggle(gameplay_page, &"UI_CHILDREN_HARM", Settings.children_can_be_harmed, _on_children_harm)
 	_toggle(gameplay_page, &"UI_TEST_DOORS", Settings.test_doors_unlocked, _on_test_doors)
 	gameplay_back_button = _button(gameplay_page, &"UI_BACK", _leave_gameplay)
 	_chain_focus(gameplay_page)
@@ -591,6 +593,10 @@ func _on_sensitivity(v: float) -> void:
 
 func _on_invert(v: bool) -> void:
 	Settings.invert_y = v
+
+
+func _on_children_harm(v: bool) -> void:
+	Settings.children_can_be_harmed = v
 
 
 func _on_test_doors(v: bool) -> void:

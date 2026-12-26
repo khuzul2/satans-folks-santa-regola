@@ -164,7 +164,7 @@ func test_focus_reaches_every_row_of_the_gameplay_page() -> void:
 		for n: Node in menu.gameplay_page.get_children():
 			if n is Button:
 				want.append(n as Control)
-		assert_eq(want.size(), 6 if exact else 5, "sensitivity, invert, difficulty, gore, test doors, Back")
+		assert_eq(want.size(), 7 if exact else 6, "sensitivity, invert, difficulty, gore, children, test doors, Back")
 		assert_eq(want.back(), menu.gameplay_back_button)
 		var at: Control = menu.sensitivity_slider
 		for i: int in range(want.size()):

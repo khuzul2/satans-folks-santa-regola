@@ -34,7 +34,15 @@ The bodies wait for the film-quality villager (graphics plan) and for the human'
 - Everyone from infant to 16 has `age_group = CHILD`. There is no in-between group.
 - **No Lust, temptation, seduction or Obsession, ever.** Content validation already refuses `can_lust` on anybody who is not ADULT, and children as loot or ingredients. Every new talk, temptation or cede option asks for `ADULT` in code too, with a test per rule over all 18.
 - No dismemberment, executions or blood close-ups on them (GD 12.3, in code already).
-- **Setting "Children can be harmed", off by default.** Off: no blow, shot, fire, mob, ambush, animal or ritual hurts them; they flee and get away. On: GD 6 and 10 apply (`deed_murder_child`). It replaces the build flag `children_invulnerable`; a store version can lock it off. Infants cannot be harmed in either position ◆.
+- **Setting "Children can be harmed", off by default.** Off: no blow, shot, fire, mob, ambush, animal or ritual hurts them; they flee and get away. On: GD 6 and 10 apply (`deed_murder_child`). A store version can lock it off. Infants cannot be harmed in either position ◆.
+
+## For whoever adds the children (built with rules, setting and tests)
+- **On each child's `ActorDef`:** `age_group = CHILD`, `age_years` (1 to 16; validation refuses under 17 without CHILD and the other way round) and, for infants, `infant = true`. An age left at 0 counts as under 7. No `weapon_id`, no `en_watchman` profile, no loot (validated). `can_lust` stays false.
+- **Parents:** fill `VillageKin.nearest_parent(child_id, from) -> StringName` (`src/ai/village/village_kin.gd`; `&""` for none). A frightened child then stays by that parent while the parent is out of doors, else runs home.
+- **What protects:** `Settings.protects(def)` over `ChildRules.protected`; `CombatActor.is_protected()`. The hit zones of a protected body answer nobody (`HitZone.receiver`), and `Game.kill_npc` refuses it, so a new way of harming that goes through either needs no check of its own.
+- **Witnesses:** `ChildRules.counts_as_witness`; `WitnessService.witnesses` leaves the under-sevens out, `noticers` keeps them.
+- **Lust, temptation, Obsession:** anything that picks a person asks `CedeRules.lust_target_allowed(def)`.
+- **Not done:** infants need no walker and no brain (the director still makes one for anybody with a schedule), and the director's `ACTS` and lanterns are for grown people.
 
 ## Animals
 Only dogs and hens have models. Tending needs **a goat and a sheep** (from M5-09, brought forward): 4 goats and 6 sheep as in GD 3, led as one flock with one brain, not ten. Pigs, geese and cats are not needed for this.

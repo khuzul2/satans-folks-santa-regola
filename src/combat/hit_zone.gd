@@ -21,12 +21,18 @@ func _ready() -> void:
 	add_to_group(&"hit_zone")
 
 
+## Null too while the body is protected (a child, CombatActor.is_protected): swings, shots, shoves and fire then pass as if
+## they had met nobody. Asked at every meeting, so the setting holds at once.
 func receiver() -> Node:
+	var found: Node = null
 	if not receiver_path.is_empty():
-		return get_node_or_null(receiver_path)
-	var n: Node = get_parent()
-	while n != null:
-		if n.has_method(&"apply_hit"):
-			return n
-		n = n.get_parent()
-	return null
+		found = get_node_or_null(receiver_path)
+	else:
+		var n: Node = get_parent()
+		while n != null and found == null:
+			if n.has_method(&"apply_hit"):
+				found = n
+			n = n.get_parent()
+	if found != null and found.has_method(&"is_protected") and found.call(&"is_protected") == true:
+		return null
+	return found
