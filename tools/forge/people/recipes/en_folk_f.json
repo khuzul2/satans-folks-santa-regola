@@ -1,0 +1,91 @@
+{
+ "sex": "female",
+ "ages": {
+  "young": 0.62,
+  "old": 0.38
+ },
+ "muscle": 0.0,
+ "weight": 0.05,
+ "own": 1.0,
+ "height": 1.6,
+ "targets": {
+  "breast/breast-volume-vert-down": 0.3,
+  "head/head-oval": 0.3,
+  "head/head-age-incr": 0.35,
+  "cheek/*-cheek-bones-incr": 0.5,
+  "cheek/*-cheek-volume-decr": 0.4,
+  "nose/nose-hump-incr": 0.35,
+  "nose/nose-point-down": 0.25,
+  "eyes/*-eye-bag-incr": 0.6,
+  "asym/asym-eye-4-r": 0.7,
+  "asym/asym-mouth-1-l": 0.7,
+  "asym/asym-nose-2-r": 0.6,
+  "mouth/mouth-angles-down": 0.35,
+  "mouth/mouth-upperlip-volume-decr": 0.35,
+  "forehead/forehead-temple-decr": 0.3
+ },
+ "garments": [
+  {
+   "kind": "dress",
+   "name": "gown",
+   "hem": 0.1,
+   "hem_ease": 0.17,
+   "ease": {
+    "hip": 0.1,
+    "waist": 0.075,
+    "chest": 0.03
+   },
+   "belt": 1.05,
+   "belt_ease": 0.012,
+   "sleeve": [
+    [
+     0.1,
+     0.105
+    ],
+    [
+     0.2,
+     0.1
+    ],
+    [
+     0.3,
+     0.085
+    ],
+    [
+     0.46,
+     0.066
+    ],
+    [
+     0.6,
+     0.056
+    ],
+    [
+     0.72,
+     0.054
+    ]
+   ],
+   "sleeve_end": 0.675,
+   "neck": 1.515,
+   "neck_front": 0.03,
+   "shrink": -0.07
+  },
+  {
+   "kind": "apron",
+   "name": "apron",
+   "over": "gown",
+   "top": 1.05,
+   "hem": 0.3,
+   "width": 0.52
+  },
+  {
+   "kind": "kerchief",
+   "name": "kerchief",
+   "face": [
+    0.078,
+    -0.03,
+    0.03
+   ],
+   "hem": 1.4,
+   "hem_back": 1.33
+  }
+ ]
+}

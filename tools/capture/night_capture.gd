@@ -99,8 +99,6 @@ func _run() -> void:
 		_env.mood.red_deepen = 1.0
 	_weather = get_tree().get_first_node_in_group(WeatherSystem.GROUP) as WeatherSystem
 	_main.player.set_physics_process(false)       # the eye stays exactly where the shot puts it
-	if not _glb.is_empty():
-		_dress(_glb)
 	if _gpu:
 		RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -129,7 +127,8 @@ func _dress(path: String) -> void:
 	var worn: int = 0
 	for node: Node in _main.find_children("*", "CharacterBody3D", true, false):
 		var actor: CombatActor = node as CombatActor
-		if actor == null or actor.archetype == null or not actor.archetype.id in [&"arch_villager", &"arch_watchman"]:
+		if actor == null or actor.archetype == null or not actor.archetype.id in [&"arch_villager", &"arch_watchman"] \
+				or actor.has_node(NodePath(BodyDistance.NODE_NAME)):
 			continue
 		for found: Node in actor.find_children("*", "MeshInstance3D", true, false):
 			var body: MeshInstance3D = found as MeshInstance3D
@@ -249,6 +248,9 @@ func _shot(label: String, view: Dictionary, cond: Dictionary) -> void:
 		(gn as GrassField).update_cells(Vector2(eye.x, eye.z), true)
 	await _aim(eye, target)
 	await _frames(SETTLE_FRAMES)
+	if not _glb.is_empty():      # (now: the village makes its bodies when the hour is set)
+		_dress(_glb)
+		await _frames(SETTLE_FRAMES)
 	if _gpu:
 		await _measure(label)
 	else:

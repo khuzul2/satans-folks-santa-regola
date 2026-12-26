@@ -1,0 +1,436 @@
+"""Step 2: every worn and bare part as a light and a fine mesh in the T-pose, with bone weights. Writes <work>/geo.blend.
+
+Each object has `part` (its name), `mat` (what it is painted as: skin, wool, linen, leather, rope, metal, straw), `hi` (1 = only baked from)
+and, per vertex, `own0..2`: on the body the coordinates of the first villager's face and hands (base.canon), on cloth the place on the garment
+before it fell into folds. Painting is written in those.
+"""
+import sys
+
+from base import *
+
+import bmesh
+
+from cloth import tube, waves
+
+TRIS = {"dress": 17000, "apron": 3500, "hood": 7000, "wrap": 7000, "kerchief": 6500}      # of the detailed body
+
+
+class Maker:
+    def __init__(self, rec: dict) -> None:
+        self.rec = rec
+        self.d = WORK / rec["id"]
+        C = self.C = np.load(self.d / "cloth.npz")
+        self.P = P = Person(rec)
+        self.u = 1.0 / P.stature
+        self.hs = float(C["headsize"])
+        self.marks = {k: np.array(v) for k, v in json.loads(str(C["marks"])).items()}
+        self.mats = C["mats"]
+        self.ix = {n: i for i, n in enumerate(P.names)}
+        self.rng = np.random.default_rng(rec.get("seed", 3) + 4)
+        self.lo, self.hi, self.tint = {}, {}, {}
+        dress = next(g for g in rec["garments"] if g["kind"] == "dress")
+        self.hem, self.belt = float(C["hem"]), float(C["belt"])
+        self.sleeve = P.x(dress["sleeve_end"])
+        self.neck = P.z(dress.get("neck", 1.535)) - dress.get("neck_front", 0.0) * self.u
+
+    # ---- helpers
+    def unpose(self, v, M):
+        T = np.einsum("vb,bij->vij", M, self.mats)
+        return np.einsum("vij,vj->vi", np.linalg.inv(T), np.c_[v, np.ones(len(v))])[:, :3]
+
+    def own(self, o, a) -> None:
+        for k in range(3):
+            q = o.data.attributes.get("own%d" % k) or o.data.attributes.new("own%d" % k, "FLOAT", "POINT")
+            q.data.foreach_set("value", a[:, k].astype(np.float32))
+
+    def decimate(self, o, ratio, group=None) -> None:
+        m = o.modifiers.new("d", "DECIMATE")
+        m.use_collapse_triangulate = True
+        m.ratio = min(1.0, ratio)
+        if group:
+            m.vertex_group, m.vertex_group_factor = group, 1
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.modifier_apply(modifier="d")
+
+    def copy(self, o, name):
+        q = o.copy()
+        q.data = o.data.copy()
+        q.name = name
+        bpy.context.collection.objects.link(q)
+        return q
+
+    def boundary(self, o):
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        r = [(e.verts[0].index, e.verts[1].index) for e in bm.edges if e.is_boundary]
+        bm.free()
+        return np.array(r)
+
+    def put(self, name, lo, hi, mat, tint=(0, 0)) -> None:
+        for o, h in ((lo, 0), (hi, 1)):
+            o["part"], o["hi"], o["mat"] = name, h, mat
+            if o.data.attributes.get("own0") is None:
+                self.own(o, co(o))
+        lo["tint_a"], lo["tint_b"] = tint
+        lo.name, hi.name = name, name + "_hi"
+        self.lo[name], self.hi[name] = lo, hi
+
+    def bind(self, o, smooth=2, under=None) -> None:
+        """Weights of the body, or of the finished garment `under`."""
+        if under:
+            q = self.lo[under]
+            M = np.zeros((len(q.data.vertices), len(self.P.names)))
+            back = {g.index: self.ix[g.name] for g in q.vertex_groups if g.name in self.ix}
+            for v in q.data.vertices:
+                for g in v.groups:
+                    if g.group in back:
+                        M[v.index, back[g.group]] = g.weight
+            M = nearest_weights(co(o), co(q), [p.vertices[:] for p in q.data.polygons], M)
+        else:
+            M = nearest_weights(co(o), self.bv, self.bf, self.bw)
+        weights(o, self.P.names, top4(lap(M, edges(o), smooth)))
+
+    # ---- parts
+    def garment(self, g) -> None:
+        C, n = self.C, g["name"]
+        v, f, M, init = C[n + ".v"], faces(C[n + ".f"]), C[n + ".w"], C[n + ".i"]
+        o = obj(n, v, f)
+        e, b = edges(o), self.boundary(o)
+        v = lap(v, b, 10 if g["kind"] in ("dress", "hood", "kerchief") else 3)      # the hem loses its voxel steps
+        v = lap(v, e, g.get("smooth", {"dress": 1, "hood": 3, "kerchief": 2}.get(g["kind"], 1)))
+        M = top4(lap(M, e, 10 if g["kind"] in ("dress", "hood") else 4))
+        setco(o, self.unpose(v, M))
+        self.own(o, init)
+        if g.get("quilt"):
+            self.quilt(o, init, g["quilt"])
+        lo = self.copy(o, n)
+        weights(lo, self.P.names, M)
+        m = o.modifiers.new("s", "SUBSURF")
+        m.levels = m.render_levels = 1
+        self.decimate(lo, g.get("tris", TRIS[g["kind"]]) / sum(len(q) - 2 for q in f))
+        self.put(n, lo, o, g.get("mat", "wool"), g.get("tint", (0, 0)))
+
+    def quilt(self, o, init, step) -> None:
+        """Padded channels down the coat and the sleeves."""
+        P, u = self.P, self.u
+        ay, az = P.head["upperarm_l"][1], P.head["upperarm_l"][2] - 0.011
+        arm = (abs(init[:, 0]) > P.x(0.205)) & (init[:, 2] > P.z(1.2))
+        a = np.where(arm, np.arctan2(init[:, 2] - az, init[:, 1] - ay) * 0.10, np.arctan2(init[:, 0], -init[:, 1]) * 0.20)
+        t = a / (step * u)
+        d = abs(t - np.floor(t) - 0.5) * 2              # 1 on the seam
+        h = (0.0065 * np.sqrt(np.clip(1 - d ** 2.2, 0, 1)) - 0.0045) * u
+        setco(o, co(o) + normals(o) * h[:, None])
+
+    def body(self) -> None:
+        P, u = self.P, self.u
+        used, W = P.used, P.w[P.used]
+        mp = -np.ones(len(P.v), int)
+        mp[used] = np.arange(len(used))
+        self.bf = bf = [[int(mp[i]) for i in q] for q in P.f]
+        v = P.v[used]
+        hi = obj("body_hi", v, bf)
+        self.own(hi, canon()[used])
+        uv = hi.data.uv_layers.new(name="uv")
+        uv.data.foreach_set("uv", P.vt[np.concatenate([np.array(t) for t in P.ft])].ravel())
+        self.bw = bw = top4(W)
+        m = hi.modifiers.new("s", "SUBSURF")
+        m.levels = 1
+        limit = baked(hi)[:len(v)]
+        hi.modifiers.clear()
+        lo = self.copy(hi, "body")
+        setco(lo, limit)
+        nrm = normals(lo)
+        knee = self.hem + 0.10
+        trunk = (v[:, 2] > min(knee, 0.62)) & (v[:, 2] < self.neck - 0.045 * u) & (abs(v[:, 0]) < self.sleeve - 0.075)
+        trunk &= v[:, 2] > self.hem + 0.09
+        foot = v[:, 2] <= 0.09
+        hose = ~trunk & ~foot & (v[:, 2] < P.z(0.9)) & (abs(v[:, 0]) < 0.4)
+        d = np.zeros(len(v))
+        d[trunk], d[hose], d[foot] = -0.008 * u, 0.004 * u, -0.006
+        d = lap(d[:, None], edges(lo), 3)[:, 0]
+        setco(lo, limit + nrm * d[:, None])
+        setco(hi, v + nrm * d[:, None])
+        self.bv = co(hi)
+        m = hi.modifiers.new("s", "SUBSURF")
+        m.levels = m.render_levels = 2
+        weights(lo, P.names, bw)
+        for tag, ratio in (("trunk", 0.10), ("hose", 0.35), ("hand", 0.55)):
+            q = lo.vertex_groups.new(name="_d")
+            vv = co(lo)
+            if tag == "trunk":
+                pick = (vv[:, 2] > self.hem + 0.10) & (vv[:, 2] < self.neck - 0.06 * u) & (abs(vv[:, 0]) < self.sleeve - 0.09)
+            elif tag == "hose":
+                pick = (vv[:, 2] < self.hem + 0.08) & (abs(vv[:, 0]) < 0.4)
+            else:
+                pick = abs(vv[:, 0]) > self.sleeve - 0.07
+            idx = np.nonzero(pick)[0].tolist()
+            if not idx:
+                lo.vertex_groups.remove(q)
+                continue
+            q.add(idx, 1.0, "REPLACE")
+            inn = set(idx)
+            tris = [(len(p.vertices) - 2, all(i in inn for i in p.vertices)) for p in lo.data.polygons]
+            n0, part = sum(t for t, _ in tris), sum(t for t, a in tris if a)
+            self.decimate(lo, 1 - part * (1 - ratio) / n0, "_d")
+            lo.vertex_groups.remove(lo.vertex_groups["_d"])
+        self.put("body", lo, hi, "skin")
+        self.fine = baked(hi)
+
+    def lathe(self, side, z0, z1, nz, na, f):
+        s = 1 if side == "l" else -1
+        pts = self.fine[(self.fine[:, 0] * s > 0) & (abs(self.fine[:, 0]) < 0.4)]
+        vv = []
+        for a in range(nz):
+            z = z0 + (z1 - z0) * a / (nz - 1)
+            p = pts[abs(pts[:, 2] - z) < 0.022]
+            c = np.array([p[:, 0].mean(), (p[:, 1].min() + p[:, 1].max()) / 2])
+            an, r = np.arctan2(p[:, 1] - c[1], p[:, 0] - c[0]), np.hypot(*(p[:, :2] - c).T)
+            th = np.linspace(0, 2 * np.pi, na, endpoint=False)
+            R = np.array([np.average(r, weights=np.exp(-(np.angle(np.exp(1j * (an - t))) / 0.22) ** 2) + 1e-9) for t in th]) + f(z, th)
+            vv.append(np.stack([c[0] + R * np.cos(th), c[1] + R * np.sin(th), np.full(na, z)], 1))
+        return np.concatenate(vv), [(a * na + i, a * na + (i + 1) % na, (a + 1) * na + (i + 1) % na, (a + 1) * na + i) for a in range(nz - 1) for i in range(na)]
+
+    def legs(self) -> None:
+        rec, u = self.rec.get("legs", {}), self.u
+        ck = canon()[self.P.used]
+        for side in "lr":
+            s = 1 if side == "l" else -1
+            if rec.get("wraps"):
+                ph = 0 if s > 0 else 2.1
+
+                def f(z, th):
+                    q = z / (0.048 * u) + s * (th + ph) / (2 * np.pi) + 0.10 * np.sin(2 * th + ph) + 0.05 * np.sin(z * 60 + 3 * th)
+                    fr, k = q - np.floor(q), np.floor(q)
+                    return (0.0065 + 0.0055 * (1 - fr) ** 0.7 + 0.0025 * np.sin(k * 2.4) + 0.0012 * np.sin(9 * th + k * 5) * fr) * u
+                lo, hi = (obj("w", *self.lathe(side, 0.075, 0.445, a, b, f)) for a, b in ((40, 26), (260, 160)))
+                self.bind(lo)
+                self.put("wrap_" + side, lo, hi, "wool")
+            v = self.P.v[self.P.used]
+            keep = [q for q in self.bf if all(ck[i, 2] < 0.125 and v[i, 0] * s > 0 for i in q)]
+            k = sorted({i for q in keep for i in q})
+            r = {a: b for b, a in enumerate(k)}
+            o0 = obj("tmp", v, self.bf)
+            n0 = normals(o0)
+            bpy.data.objects.remove(o0)
+            o = obj("shoe", (v + n0 * 0.0095 * u)[k], [[r[i] for i in q] for q in keep])
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary])
+            bm.to_mesh(o.data)
+            bm.free()
+            bpy.ops.object.select_all(action="DESELECT")
+            o.select_set(True)
+            bpy.context.view_layer.objects.active = o
+            o.data.remesh_voxel_size = 0.0065 * u
+            bpy.ops.object.voxel_remesh()
+            p = lap(co(o), edges(o), 14)
+            low = p[:, 2].min()
+            p[:, 2] = np.where(p[:, 2] < low + 0.010, low + 0.002, p[:, 2])
+            setco(o, p)
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().z > low + 0.112 * u], context="FACES")
+            bm.to_mesh(o.data)
+            bm.free()
+            o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
+            p = lap(co(o), self.boundary(o), 6)
+            a = np.clip((p[:, 2] - 0.03) / 0.05, 0, 1) * np.exp(-((p[:, 1] + 0.02) / 0.05) ** 2)
+            p[:, 2] += 0.0025 * a * np.sin(p[:, 1] * 330 + p[:, 0] * 60)
+            setco(o, p)
+            lo = self.copy(o, "shoe_" + side)
+            self.decimate(lo, 900 / (2 * len(o.data.polygons)))
+            m = o.modifiers.new("s", "SUBSURF")
+            m.levels = m.render_levels = 1
+            self.bind(lo, 1)
+            self.put("shoe_" + side, lo, o, "leather")
+
+    def belts(self) -> None:
+        b = self.rec.get("belt")
+        if not b:
+            return
+        u, zb = self.u, self.belt
+        over = b.get("over") or next(g["name"] for g in self.rec["garments"] if g["kind"] == "dress")
+        T = np.concatenate([co(self.hi[n]) for n in ([over] if isinstance(over, str) else over)])
+        T = T[(abs(T[:, 2] - zb) < 0.035) & (abs(T[:, 0]) < 0.32)]
+        cy = (T[:, 1].min() + T[:, 1].max()) / 2
+        an, rr = np.arctan2(T[:, 1] - cy, T[:, 0]), np.hypot(T[:, 0], T[:, 1] - cy)
+        th = np.linspace(0, 2 * np.pi, 240, endpoint=False)
+        R0 = np.array([np.quantile(rr[abs(np.angle(np.exp(1j * (an - t)))) < 0.12], b.get("sit", 0.45)) for t in th])
+        R0 = np.convolve(np.r_[R0[-6:], R0, R0[:6]], np.ones(13) / 13, "valid")
+        at = lambda t: np.interp(np.mod(t, 2 * np.pi), np.r_[th, 2 * np.pi], np.r_[R0, R0[0]])
+        self.belt_at, self.belt_cy = at, cy
+        if b["kind"] == "rope":
+            rr_ = 0.0065 * u
+
+            def band(na, m, turns=70):
+                t = np.linspace(0, 2 * np.pi, na, endpoint=False)
+                v = []
+                for lane in (0, 1):
+                    c = np.stack([(at(t) + rr_ * 0.7) * np.cos(t), cy + (at(t) + rr_ * 0.7) * np.sin(t), zb + (lane - 0.5) * 2 * rr_ + 0.006 * np.sin(t + 1 + lane)], 1)
+                    out = np.stack([np.cos(t), np.sin(t), 0 * t], 1)
+                    for k in range(m):
+                        ph = 2 * np.pi * k / m
+                        q = rr_ * (1 + (0.16 * np.cos(3 * (ph - turns * t / 3)) if na > 200 else 0))
+                        v.append(c + out * (q * np.cos(ph))[:, None] if np.ndim(q) else c + out * q * math.cos(ph))
+                        v[-1][:, 2] += q * np.sin(ph)
+                f = [(L * m * na + k * na + i, L * m * na + k * na + (i + 1) % na, L * m * na + ((k + 1) % m) * na + (i + 1) % na, L * m * na + ((k + 1) % m) * na + i)
+                     for L in (0, 1) for k in range(m) for i in range(na)]
+                return np.concatenate(v), f
+            lo, hi = obj("belt", *band(36, 5)), obj("belt_hi", *band(720, 14))
+        else:
+            h = b.get("wide", 0.042) * u / 2
+            prof = [(-h, -.004), (-h * .97, .0035), (-h * .7, .0055), (0, .006), (h * .7, .0055), (h * .97, .0035), (h, -.004)]
+
+            def band(na):
+                t = np.linspace(0, 2 * np.pi, na, endpoint=False)
+                R = at(t)
+                q = [np.stack([(R + o * u) * np.cos(t), cy + (R + o * u) * np.sin(t), zb + z + (0.006 * np.sin(t + 1) + 0.004 * np.sin(3 * t)) * u], 1) for z, o in prof]
+                return np.concatenate(q), [(a * na + i, a * na + (i + 1) % na, (a + 1) * na + (i + 1) % na, (a + 1) * na + i) for a in range(len(q) - 1) for i in range(na)]
+            lo, hi = obj("belt", *band(40)), obj("belt_hi", *band(240))
+        self.bind(lo, 6)
+        self.put("belt", lo, hi, {"rope": "rope", "cloth": "wool"}.get(b["kind"], "leather"), b.get("tint", (0, 0)))
+        if b.get("tail"):
+            tl, t0 = b["tail"] * u, -math.pi / 2 + b.get("tail_at", 0.28)
+            skin = np.concatenate([co(self.hi[n]) for n in self.hi if self.hi[n]["mat"] in ("wool", "linen")])
+            w0 = {"rope": 0.0065, "cloth": 0.02}.get(b["kind"], 0.0135) * u
+
+            def tail(n):
+                p = []
+                for k in range(n):
+                    q = k / (n - 1)
+                    z = zb - 0.01 - tl * q
+                    near = skin[(abs(skin[:, 2] - z) < 0.02) & (abs(np.angle(np.exp(1j * (np.arctan2(skin[:, 1] - cy, skin[:, 0]) - t0)))) < 0.10)]
+                    r = max(at(t0), np.quantile(np.hypot(near[:, 0], near[:, 1] - cy), 0.9) if len(near) else 0) + 0.008 * u
+                    c = np.array([r * math.cos(t0) + 0.012 * q, cy + r * math.sin(t0), z])
+                    w = w0 * (1 if q < 0.94 else 0.75)
+                    d = w * 0.8 if b["kind"] == "rope" else 0.003 * u
+                    for dx, dy in ((-w, 0), (-w * .8, -d), (w * .8, -d), (w, 0), (w * .8, d), (-w * .8, d)):
+                        p.append(c + np.array([dx, dy, 0]))
+                f = [(k * 6 + i, k * 6 + (i + 1) % 6, (k + 1) * 6 + (i + 1) % 6, (k + 1) * 6 + i) for k in range(n - 1) for i in range(6)] + [tuple((n - 1) * 6 + i for i in range(6))]
+                return p, f
+            lo, hi = obj("tail", *tail(9)), obj("tail_hi", *tail(60))
+            top = self.rec["garments"][-1]["name"] if False else (over if isinstance(over, str) else over[-1])
+            self.bind(lo, 2, top)
+            self.put("tail", lo, hi, self.lo["belt"]["mat"], b.get("tint", (0, 0)))
+
+    def surface_path(self, pts, n, lift, onto):
+        """A path of `n` points through `pts`, laid on the worn meshes `onto`."""
+        T = [tree(co(self.lo[k]), [q.vertices[:] for q in self.lo[k].data.polygons]) for k in onto]
+        P = np.array(pts, float)
+        s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+        q = np.stack([np.interp(np.linspace(0, s[-1], n), s, P[:, k]) for k in range(3)], 1)
+        N = np.zeros_like(q)
+        for _ in range(3):
+            for i in range(n):
+                best = None
+                for t in T:
+                    c, nn, _, d = t.find_nearest(Vector(q[i]))
+                    side = (Vector(q[i]) - c).dot(nn)
+                    if best is None or side < best[0]:
+                        best = (side, c, nn)
+                q[i] = best[1] + best[2] * lift
+                N[i] = best[2]
+            q[1:-1] = (q[:-2] + 2 * q[1:-1] + q[2:]) / 4
+        return q, N
+
+    def band_along(self, name, q, N, width, thick, mat, under, tint=(0, 0)) -> None:
+        def make(k, m):
+            s = np.linspace(0, len(q) - 1, k)
+            a = np.stack([np.interp(s, np.arange(len(q)), q[:, j]) for j in range(3)], 1)
+            n = np.stack([np.interp(s, np.arange(len(q)), N[:, j]) for j in range(3)], 1)
+            t = np.gradient(a, axis=0)
+            t /= np.linalg.norm(t, axis=1)[:, None]
+            b = np.cross(t, n)
+            b /= np.linalg.norm(b, axis=1)[:, None]
+            prof = [(-1, 0), (-.9, 1), (.9, 1), (1, 0)] if m == 0 else [(math.cos(x) * 1.0, max(0, math.sin(x)) ** .3) for x in np.linspace(math.pi, 0, 14)]
+            v = np.concatenate([a + b * x * width / 2 + n * y * thick for x, y in prof])
+            return v, [(j * k + i, j * k + i + 1, (j + 1) * k + i + 1, (j + 1) * k + i) for j in range(len(prof) - 1) for i in range(k - 1)]
+        lo, hi = obj(name, *make(max(8, len(q) // 3), 0)), obj(name + "_hi", *make(len(q) * 4, 1))
+        self.bind(lo, 2, under)
+        self.put(name, lo, hi, mat, tint)
+
+    def straps(self) -> None:
+        for g in self.rec["garments"]:
+            if g["kind"] != "apron" or not g.get("bib"):
+                continue
+            P, u, dress = self.P, self.u, g["over"]
+            o = co(self.lo[g["name"]])
+            zb = o[:, 2].max()
+            row = o[o[:, 2] > zb - 0.02]
+            for s, side in ((1, "l"), (-1, "r")):
+                a = row[(row[:, 0] * s).argmax()]
+                q, N = self.surface_path([a, (0.095 * s, 0.0, P.z(1.5)), (0.07 * s, 0.12, P.z(1.46)), (0.0, 0.16, P.z(1.40))], 26, 0.004 * u, [dress])
+                self.band_along("strap_" + side, q, N, 0.024 * u, 0.0035 * u, g.get("mat", "linen"), dress, g.get("tint", (0, 0)))
+
+    def rolls(self) -> None:
+        """Rolled-up sleeves: a thick turn of cloth at the end of the sleeve."""
+        g = next(q for q in self.rec["garments"] if q["kind"] == "dress")
+        if not g.get("rolled"):
+            return
+        u = self.u
+        T = co(self.hi[g["name"]])
+        for s, side in ((1, "l"), (-1, "r")):
+            p = T[(T[:, 0] * s > self.sleeve - 0.03) & (T[:, 2] > self.P.z(1.2))]
+            c = np.array([(self.sleeve - 0.012 * u) * s, p[:, 1].mean(), p[:, 2].mean()])
+            r = float(np.median(np.hypot(p[:, 1] - c[1], p[:, 2] - c[2])))
+            ph = self.rng.uniform(0, 6)
+
+            def torus(na, nb):
+                v = []
+                for a in np.linspace(0, 2 * np.pi, na, endpoint=False):
+                    for b in np.linspace(0, 2 * np.pi, nb, endpoint=False):
+                        w = 0.022 * u * (1 + 0.18 * math.sin(2 * a + ph) + 0.06 * math.sin(5 * a + b))
+                        k = 0.0085 * u * (1 + 0.25 * math.sin(3 * a + ph))
+                        cr = 0.0012 * u * math.sin(3 * b + 4 * math.sin(2 * a)) if nb > 12 else 0
+                        q = r + (k + cr) * math.cos(b)
+                        v.append(c + np.array([(w * math.sin(b) + 0.006 * math.sin(a + ph)) * s, q * math.cos(a), q * math.sin(a)]))
+                return v, [(a * nb + b, ((a + 1) % na) * nb + b, ((a + 1) % na) * nb + (b + 1) % nb, a * nb + (b + 1) % nb) for a in range(na) for b in range(nb)]
+            lo, hi = obj("r", *torus(20, 8)), obj("r_hi", *torus(160, 48))
+            self.bind(lo, 1)
+            self.put("roll_" + side, lo, hi, g.get("mat", "wool"), g.get("tint", (0, 0)))
+
+    def outward(self) -> None:
+        for n, o in self.lo.items():
+            closed = n[:4] in ("belt", "tail", "wrap", "roll", "shoe") or o["mat"] == "metal"
+            for q in (o, self.hi[n]):
+                if closed:
+                    bm = bmesh.new()
+                    bm.from_mesh(q.data)
+                    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+                    bm.to_mesh(q.data)
+                    bm.free()
+            if n in ("body",):
+                continue
+            c0 = np.array([0.0, self.P.head["upperarm_l"][1], 0])
+            for q in (o, self.hi[n]):
+                s = 0.0
+                for p in q.data.polygons:
+                    c = np.array(p.center)
+                    a = np.array([math.copysign(self.P.head["thigh_l"][0], c[0]), 0.04, c[2]]) if c[2] < 0.45 and n[:4] in ("shoe", "wrap") else np.array([0, 0.03, c[2]])
+                    if abs(c[0]) > self.P.x(0.26) and c[2] > self.P.z(1.2):
+                        a = np.array([c[0], c0[1], self.P.head["upperarm_l"][2]])
+                    if n in ("hood", "kerchief") or q["mat"] == "linen" and c[2] > self.P.z(1.6):
+                        a = np.array([0, 0.02, min(c[2], self.P.z(1.7))])
+                    s += (c - a) @ np.array(p.normal) * p.area
+                if s < 0:
+                    q.data.flip_normals()
+
+    def run(self) -> None:
+        import extras
+        self.body()
+        for g in self.rec["garments"]:
+            self.garment(g)
+        self.legs()
+        self.straps()
+        self.rolls()
+        self.belts()
+        for e in self.rec.get("extras", []):
+            getattr(extras, e["kind"])(self, e)
+        self.outward()
+        print({n: sum(len(p.vertices) - 2 for p in o.data.polygons) for n, o in self.lo.items()})
+        bpy.data.objects.remove(self.P.arm)
+        bpy.ops.wm.save_as_mainfile(filepath=str(self.d / "geo.blend"))
+
+
+if __name__ == "__main__":
+    Maker(recipe(sys.argv[1])).run()

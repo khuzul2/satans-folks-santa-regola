@@ -1,0 +1,41 @@
+{
+ "sex": "male",
+ "ages": {
+  "young": 0.44999999999999996,
+  "old": 0.55
+ },
+ "muscle": 0.1,
+ "weight": -0.35,
+ "own": 0.0,
+ "source_scale": 1.0,
+ "head_move": [
+  0,
+  -0.012,
+  0.035
+ ],
+ "targets": {
+  "head/head-rectangular": 0.4,
+  "head/head-age-incr": 0.7,
+  "head/head-fat-decr": 0.5,
+  "cheek/l-cheek-bones-incr": 0.7,
+  "cheek/r-cheek-bones-incr": 0.7,
+  "cheek/l-cheek-volume-decr": 0.7,
+  "cheek/r-cheek-volume-decr": 0.8,
+  "nose/nose-hump-incr": 0.55,
+  "nose/nose-width2-incr": 0.4,
+  "nose/nose-point-down": 0.3,
+  "eyes/l-eye-bag-incr": 0.8,
+  "eyes/r-eye-bag-incr": 0.8,
+  "asym/asym-nose-1-l": 0.8,
+  "asym/asym-jaw-1-r": 0.6,
+  "asym/asym-eye-3-l": 0.5,
+  "asym/asym-brown-1-r": 0.5,
+  "eyebrows/eyebrows-trans-down": 0.5,
+  "eyebrows/eyebrows-trans-forward": 0.5,
+  "forehead/forehead-temple-decr": 0.6,
+  "mouth/mouth-angles-down": 0.4,
+  "mouth/mouth-upperlip-volume-decr": 0.4,
+  "mouth/mouth-laugh-lines-in": 0.6,
+  "chin/chin-prominent-incr": 0.3
+ }
+}
