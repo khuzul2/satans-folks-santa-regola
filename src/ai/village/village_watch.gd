@@ -40,6 +40,10 @@ var _booked: Dictionary[String, int] = {}             # deed and subject -> the 
 var _gone: Dictionary[StringName, float] = {}         # found bodies still lying -> seconds left
 var _hiding: Dictionary[StringName, float] = {}       # fled indoors -> seconds of staying in left, once they are in
 var _on_the_way: Dictionary[StringName, float] = {}   # ...and seconds since they set out
+var _now_s: float = 0.0                              # since the valley was made
+var _cried_s: Array[float] = []                      # when somebody last cried out
+var cries_made: int = 0                              # voices raised since the valley was made
+var _told_s: float = -INF                            # when the watch was last told by somebody who ran to it
 var _intrusion_s: float = 0.0                        # how long somebody has walked about in a house where people sleep
 var _attach_s: float = 0.0
 var _find_s: float = 0.0
@@ -108,6 +112,7 @@ func _physics_process(delta: float) -> void:
 	if not _laid_out:
 		_laid_out = true
 		lay_out_bodies()
+	_now_s += delta
 	_attach_s -= delta
 	if _attach_s <= 0.0:
 		_attach_s = ATTACH_S
@@ -198,6 +203,37 @@ func nearest_watch(from: CombatActor) -> CombatActor:
 		if best == null or from.global_position.distance_squared_to(m.actor.global_position) < from.global_position.distance_squared_to(best.global_position):
 			best = m.actor
 	return best
+
+
+# --- a crowd ------------------------------------------------------------------------------------------------------
+
+## A cry of `at` heard, unless enough have just cried out (the others act without a sound).
+func cry(at: Vector3) -> void:
+	if not VillageRules.may_cry(_cried_s, _now_s, tuning):
+		return
+	cries_made += 1
+	_cried_s.append(_now_s)
+	if _cried_s.size() > tuning.cries_max:
+		_cried_s.remove_at(0)
+	Audio.play_cue(VillageMood.CUE_CRY, at)
+
+
+## What `who` does in place of `next` when the others are doing it already (VillageRules.in_a_crowd).
+func in_a_crowd(who: VillageMood, next: VillageRules.Reaction, distance: float) -> VillageRules.Reaction:
+	var callers: int = 0
+	for id: StringName in moods:
+		var m: VillageMood = moods[id]
+		if m != who and not m.is_watch and m.reaction == VillageRules.Reaction.CALL_WATCH:
+			callers += 1
+	return VillageRules.in_a_crowd(next, callers, _now_s - _told_s, distance, tuning)
+
+
+func gathered() -> int:
+	var n: int = 0
+	for id: StringName in moods:
+		if moods[id].gather_left_s > 0.0:
+			n += 1
+	return n
 
 
 # --- deeds -----------------------------------------------------------------------------------------------------
@@ -414,11 +450,13 @@ func find(e: Evidence, finder: Person, people: Array[Person]) -> void:
 	_gone[e.subject_id] = tuning.gather_s
 	var near: Array[Person] = []
 	for p: Person in people:
-		if p.id != finder.id and p.body != null and not p.asleep and p.position.distance_to(e.position) <= tuning.gather_from_m and mood_of(p.id) != null:
+		if p.id != finder.id and p.body != null and not p.asleep and p.position.distance_to(e.position) <= tuning.gather_from_m \
+				and mood_of(p.id) != null and mood_of(p.id).gather_left_s <= 0.0:
 			near.append(p)
 	near.sort_custom(func(a: Person, b: Person) -> bool:
 		return a.position.distance_squared_to(e.position) < b.position.distance_squared_to(e.position))
-	var count: int = mini(near.size(), Rng.stream(&"ai_village").randi_range(tuning.gather_min, tuning.gather_max))
+	var wanted: int = mini(near.size(), Rng.stream(&"ai_village").randi_range(tuning.gather_min, tuning.gather_max))
+	var count: int = VillageRules.gather_room(gathered(), wanted, tuning)
 	for i: int in range(count):
 		mood_of(near[i].id).gather(e.position, tuning.gather_s)
 
@@ -483,6 +521,7 @@ func arrived_fleeing(_mood: VillageMood) -> void:
 
 ## Somebody has run to a watchman: he hears what they know and goes to see.
 func called(who: VillageMood, w: CombatActor) -> void:
+	_told_s = _now_s
 	for fact: StringName in VillageRules.untold(Game.npc(who.actor.actor_id).knows):
 		VillageRules.tell(Game.npc(who.actor.actor_id).knows, Game.npc(w.actor_id).knows, fact)
 	var m: VillageMood = mood_of(w.actor_id)
@@ -525,7 +564,7 @@ func _wake_the_sleepers() -> void:
 		return
 	_booked[key] = Clock.day()
 	var house: PlaceDef = Content.get_def(place) as PlaceDef
-	Audio.play_cue(VillageMood.CUE_CRY, house.position + Vector3.UP * 1.4)
+	cry(house.position + Vector3.UP * 1.4)
 	_book_once_an_hour(DEED_TRESPASS, place)
 	var nearest: VillageMood = null
 	for id: StringName in moods:

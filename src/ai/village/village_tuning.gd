@@ -69,6 +69,13 @@ const PATH: String = "res://content/rules/village.tres"
 @export var tell_m: float = 0.0
 @export var fear_per_body: int = 0
 
+@export_group("A crowd (66 people: only a few speak, the others look, back off or go indoors)")
+@export var cries_max: int = 0                 # this many cry out within cries_window_s; the others do it silently
+@export var cries_window_s: float = 0.0
+@export var callers_max: int = 0               # this many run to the watch at a time
+@export var call_quiet_s: float = 0.0          # after somebody has told the watch, nobody else runs for this long
+@export var gather_total_max: int = 0          # this many at most stand round bodies at once, however many lie
+
 @export_group("Blood on the player")
 @export var blood_cut: float = 0.0             # added by one cut that draws blood; 1 is all there can be
 @export var blood_pierce: float = 0.0

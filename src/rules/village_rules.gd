@@ -62,6 +62,28 @@ static func takes_over(running: Reaction, next: Reaction) -> bool:
 	return next > running
 
 
+## One of many does not do what one alone would: with enough already running to the watch, or the watch just told, the next one
+## backs away if the player is near, else only looks. `callers`: who is on the way to the watch now; `told_ago_s`: since it was last told.
+static func in_a_crowd(next: Reaction, callers: int, told_ago_s: float, distance: float, tuning: VillageTuning) -> Reaction:
+	if next != Reaction.CALL_WATCH or (callers < tuning.callers_max and told_ago_s >= tuning.call_quiet_s):
+		return next
+	return Reaction.AVOID if distance <= tuning.fear_keep_m else Reaction.STARE
+
+
+## Whether one more may cry out: fewer than cries_max have in the last cries_window_s. `cried_s`: when the others did.
+static func may_cry(cried_s: Array[float], now_s: float, tuning: VillageTuning) -> bool:
+	var recent: int = 0
+	for t: float in cried_s:
+		if now_s - t < tuning.cries_window_s:
+			recent += 1
+	return recent < tuning.cries_max
+
+
+## How many more may come to stand by a body.
+static func gather_room(already: int, wanted: int, tuning: VillageTuning) -> int:
+	return clampi(tuning.gather_total_max - already, 0, wanted)
+
+
 ## A village home is left unlocked by day while Standing is 0 or better.
 static func unlocks_by_day(status: int, phase: Enums.Phase) -> bool:
 	return status >= 0 and (phase == Enums.Phase.DAY or phase == Enums.Phase.DAWN)
