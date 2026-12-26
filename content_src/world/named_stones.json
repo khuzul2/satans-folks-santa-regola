@@ -1,8 +1,8 @@
 {
  "_comment": "The named stones (game-design.md 3): world x, z in metres and yaw in degrees. The rules a place keeps are in tools/world/stone_site.gd and tests/unit/world/test_named_stone_places.gd. way: the road a walker sees it from. Pontirol's places are numbered 0 to 3 (run flag pontirol_place). Schena da Mul stands south of where the west track leaves the crossroads: coming up the south road, left at the Mule's Back. cleared_from: the forest leaves out what would hide the stone from that point of its way (NamedStones.cleared).",
  "stones": [
-  {"id": "stone_zampa_da_gal", "name": "Zampa da Gal", "places": [{"x": 17, "z": 357, "yaw": 250, "way": "south_road"}]},
-  {"id": "stone_manarot", "name": "Manarot", "places": [{"x": -14, "z": 267, "yaw": 80, "way": "south_road"}]},
+  {"id": "stone_zampa_da_gal", "name": "Zampa da Gal", "places": [{"x": 17, "z": 357, "yaw": 250, "way": "south_road", "cleared_from": [0.25, 302.0]}]},
+  {"id": "stone_manarot", "name": "Manarot", "places": [{"x": -14, "z": 267, "yaw": 80, "way": "south_road", "cleared_from": [-1.86, 210.8]}]},
   {"id": "stone_schena_da_mul", "name": "Schena da Mul", "places": [{"x": -15, "z": 212, "yaw": 20, "way": "track_west", "cleared_from": [-5.6, 260.3]}]},
   {"id": "stone_calcarot", "name": "Calcarot", "places": [{"x": 160, "z": 238, "yaw": 160, "way": "track_se", "cleared_from": [113, 227.3]}]},
   {"id": "stone_pontirol", "name": "Pontirol", "places": [

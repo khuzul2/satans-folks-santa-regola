@@ -39,7 +39,7 @@ var tree_total: int = 0
 var billboard_end: float = 270.0
 ## Recipe lod_ranges.scale shortens every tree level's begin/end together (R2-V performance pass).
 var lod_scale: float = 1.0
-var _clearings: Array[Vector4] = []    # sight lines to the named stones: no tree or rock stands in them
+var _clearings: Array[Vector4] = []    # sight lines to the named stones: nothing grows or lies in them
 var _lean_of: PackedFloat32Array = PackedFloat32Array()
 var _recipe: Dictionary = {}
 var _shape_cache: Dictionary = {}
@@ -241,7 +241,7 @@ func _build_cell(entry: Variant, names: Array, origin: Vector3) -> void:
 				tree_total += placed.size()
 
 
-## True for a tree or rock that would stand between a named stone and the way it is seen from (LORE-1).
+## True for a plant or rock that would stand between a named stone and the way it is seen from (LORE-1).
 func _in_sight_line(species_name: String, at: Vector3, scale_value: float) -> bool:
 	if _clearings.is_empty() or not species.has(species_name):
 		return false

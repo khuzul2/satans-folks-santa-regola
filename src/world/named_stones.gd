@@ -24,6 +24,7 @@ const MIDDLE_M: float = 1.4             # over the foot: the middle of the ball 
 const BALL_EXTRA_M: float = 0.6         # the ball's radius: the foot's reach plus this
 const MIN_BALL_M: float = 2.6
 const CLEARING_HALF_M: float = 1.2      # beyond a crown's own reach, to each side of a sight line
+const SMALL_SIGHT_M: float = 0.9
 const PINE_SIGHT_M: float = 2.2         # a spruce's low boughs hide this much round it, times its scale
 const BARE_SIGHT_M: float = 0.7         # a bare or a tall trunk, times its scale
 const STAND_IN_SIDES: int = 6
@@ -78,12 +79,13 @@ static func load_clearings() -> Array[Vector4]:
 	return out
 
 
-## How far round it a tree or rock of this species hides what stands behind; 0 for what hides nothing.
+## How far round it a plant or rock of this species hides what stands behind. Ferns and bushes count too:
+## the low stones are not seen over them.
 static func screen_m(species: String, kind: String, footprint: float, scale_value: float) -> float:
 	if kind == "rock":
 		return footprint * scale_value
 	if kind != "tree":
-		return 0.0
+		return maxf(footprint, SMALL_SIGHT_M) * scale_value   # the recipe gives ferns and bushes no footprint
 	var full: bool = species.begins_with("pine-") and not species.begins_with("pine-tall")
 	return (PINE_SIGHT_M if full else BARE_SIGHT_M) * scale_value
 

@@ -94,11 +94,12 @@ func test_the_stones_by_the_ways_are_seen() -> void:
 
 func test_sight_lines_are_short_and_few() -> void:
 	var lines: Array[Vector4] = NamedStones.load_clearings()
-	assert_true(lines.size() <= 2, "the forest is opened only where nothing else would do")
+	assert_true(lines.size() <= 4, "one narrow line for each stone by a way, none for Pontirol")
 	for line: Vector4 in lines:
 		assert_true(Vector2(line.x, line.y).distance_to(Vector2(line.z, line.w)) <= SEEN_TO_M)
 	assert_true(NamedStones.cleared(lines, Vector2(lines[0].x, lines[0].y).lerp(Vector2(lines[0].z, lines[0].w), 0.5), 1.0))
 	assert_false(NamedStones.cleared(lines, Vector2(0.0, 0.0), 1.0), "the village keeps its trees")
+	assert_true(NamedStones.screen_m("fern-1", "small", 0.0, 1.0) > 0.0, "ferns and bushes hide a low stone too")
 
 
 func test_the_stones_are_spread() -> void:
