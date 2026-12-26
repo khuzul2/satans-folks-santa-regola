@@ -1250,9 +1250,9 @@
     {
       "id": "tex_dance",
       "source": "made",
-      "purpose": "The Dance of Death on the church's outside wall (LORE-2, game-design.md 12.4): 9.6 x 2.1 m band of worn wall painting, 13 key figures, a child and a devil led by skeletons; albedo and normal 4096 x 896, roughness 2048 x 448; dance.json gives the place of the panel and of every breast (the arrows), edge.json the broken outline of the plaster; worn by mat_dance",
+      "purpose": "The Dance of Death on the church's outside wall (LORE-2, game-design.md 12.4): 9.6 x 2.1 m band of weathered wall painting (washes gone to the grey drawing, runs of rain and lime, damp, cracks, scratches, plaster fallen to the stones), 13 key figures, a child and a devil led by skeletons; albedo and normal 4096 x 896, roughness 2048 x 448; dance.json gives the place of the panel and of every breast (the arrows), edge.json the torn sheet of plaster: its outline, and the mesh with its holes and thinned rims that tools/world/author_village.gd builds, so that the wall's own stones show; worn by mat_dance",
       "script": "tools/forge/paint_dance.py",
-      "recipe": "python tools/forge/paint_dance.py (drawn by script with skia, numpy, scipy and Pillow: splines and numbers in paint_dance.py, dance_brush.py, dance_death.py, dance_people.py, dance_age.py; seed 1564; no source image, nothing copied, traced or generated)",
+      "recipe": "python tools/forge/paint_dance.py (drawn by script with skia, numpy, scipy and Pillow: splines and numbers in paint_dance.py, dance_brush.py, dance_death.py, dance_people.py, dance_wash.py, dance_age.py; seed 1564; no source image, nothing copied, traced or generated)",
       "files": [
         "assets/forged/textures/tex_dance/albedo.png",
         "assets/forged/textures/tex_dance/normal.png",

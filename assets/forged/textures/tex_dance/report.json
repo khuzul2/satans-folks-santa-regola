@@ -8,12 +8,16 @@
   2.1
  ],
  "pixels_per_metre": 426.7,
- "albedo_mean": 109.2,
- "bones_mean": 209.4,
- "field_mean": 84.2,
- "contrast_bones_to_field_linear": 6.9,
- "fallen_share": 0.0502,
- "outline_points": 524,
- "max_chroma": 17,
+ "albedo_mean": 110.3,
+ "bones_mean": 174.5,
+ "field_mean": 96.9,
+ "contrast_bones_to_field_linear": 3.66,
+ "stone_share": 0.1098,
+ "mortar_share": 0.0463,
+ "paint_lost_share": 0.0529,
+ "outline_points": 848,
+ "holes": 2,
+ "triangles": 3359,
+ "max_chroma": 24,
  "figures": 15
 }

@@ -1,6 +1,6 @@
-"""The wall painter's brush for the Dance of Death (tools/forge/paint_dance.py): splines, flat washes and firm contour lines
-of varying width, drawn with skia. A figure is drawn in its own units: 100 is the height of a grown person, x to the right,
-y up from the ground line, the origin between the feet."""
+"""The wall painter's brush for the Dance of Death (tools/forge/paint_dance.py): splines, washes modelled in soft darks and lights,
+and loose lines that swell, thin and break off, drawn with skia. A figure is drawn in its own units: 100 is the height of a grown
+person, x to the right, y up from the ground line, the origin between the feet."""
 import math
 
 import numpy as np
@@ -114,31 +114,46 @@ def _resample(p, step, closed):
 
 
 class Wall:
-    """The sheet all figures are painted on, px pixels to a metre."""
+    """The sheet the figures are painted on, px pixels to a metre: the washes, and over them the drawn lines on a sheet of their own,
+    so that the weather can take one and leave the other."""
 
     def __init__(self, width_m, height_m, px):
         self.w, self.h, self.px = int(round(width_m * px)), int(round(height_m * px)), px
-        self.surface = skia.Surface(self.w, self.h)
-        self.canvas = self.surface.getCanvas()
-        self.canvas.clear(skia.ColorTRANSPARENT)
+        self.sheets = [skia.Surface(self.w, self.h) for _ in range(2)]
+        self.canvas, self.ink = (s.getCanvas() for s in self.sheets)
+        for c in (self.canvas, self.ink):
+            c.clear(skia.ColorTRANSPARENT)
 
-    def array(self):
-        return self.surface.makeImageSnapshot().toarray(colorType=skia.kRGBA_8888_ColorType).astype(np.float32)
+    def array(self, which=0):
+        """RGBA, 0 to 255, colours without the alpha in them; which: 0 the washes, 1 the lines."""
+        return self.sheets[which].makeImageSnapshot().toarray(colorType=skia.kRGBA_8888_ColorType).astype(np.float32)
+
+
+LIGHT = np.array([0.56, 0.83])      # where a contour is pressed hard: to the right and below (the light comes from the upper left)
+INK = 30                            # the drawing's darkest: soot in lime, never black
+THIN = 0.62                         # share of the widths that the figures ask for
 
 
 class Figure:
-    """One painted figure. x, ground in metres from the lower left corner of the wall; scale: metres of 100 units; flip: mirrored."""
+    """One painted figure. x, ground in metres from the lower left corner of the wall; scale: metres of 100 units; flip: mirrored;
+    slack: how far the hand strays from the plan (units); tone: what becomes of a grey on its way to the wall."""
 
     line = 1.05        # the usual width of a contour, in units
 
-    def __init__(self, wall, x, ground, scale, flip=False, seed=1, lean=0.0, sway=0.0):
+    def __init__(self, wall, x, ground, scale, flip=False, seed=1, lean=0.0, sway=0.0, slack=0.55, tone=None):
         self.wall, self.x, self.ground, self.k, self.flip = wall, x, ground, scale / 100.0 * wall.px, flip
         self.rng = np.random.default_rng(seed)
         self.lean, self.sway = lean, sway      # a leaning body, a swaying hip: units at the height of the head, of the hip
+        self.tone = tone or (lambda v: v)
+        r = np.random.default_rng(seed + 5000)
+        # nothing is drawn as planned: slow waves push every place a little, and one side of a body comes out broader than the other
+        self.waves = [(r.uniform(-1, 1, 2) * slack * g, r.uniform(-1, 1, 2) * 2 * np.pi / l, r.uniform(0, 2 * np.pi)) for l, g in ((60, 1.5), (45, 1.1), (24, 0.8), (17, 0.55), (11, 0.35))]
 
     # ---- places
     def px(self, pts):
         p = np.asarray(pts, float)[..., :2]
+        for d, f, a in self.waves:
+            p = p + d * np.sin(p @ f + a)[..., None]
         sx = -1.0 if self.flip else 1.0
         up = np.clip(p[..., 1] / 100.0, 0.0, 1.3)
         across = p[..., 0] + self.lean * up + self.sway * np.sin(np.pi * np.clip(up, 0.0, 1.0))
@@ -148,58 +163,120 @@ class Figure:
         q = self.px(np.array([p]))[0]
         return float(q[0] / self.wall.px), float((self.wall.h - q[1]) / self.wall.px)
 
-    def _paint(self, color, alpha=1.0):
-        c = color if isinstance(color, tuple) else grey(color)
-        return skia.Paint(AntiAlias=True, Color=skia.Color(c[0], c[1], c[2], int(255 * alpha)))
+    def _paint(self, color, alpha=1.0, blur=0.0):
+        c = color if isinstance(color, tuple) else grey(float(np.clip(self.tone(color), 0, 255)))
+        p = skia.Paint(AntiAlias=True, Color=skia.Color(c[0], c[1], c[2], int(255 * alpha)))
+        if blur > 0.3:
+            p.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, float(blur)))
+        return p
 
     # ---- strokes
-    def _stroke_px(self, p, w, color, alpha, closed, taper, lean=0.75):
-        p = _resample(p, 3.0, closed)
-        if len(p) < 2:
-            return
-        n = len(p)
-        # the hand trembles slowly, the brush presses and lifts
-        kn = max(4, n // 24 + 3)
-        x = np.linspace(0, kn - 1, n)
-        wob = [np.interp(x, np.arange(kn), self.rng.normal(0, 1, kn)) for _ in range(3)]
-        if closed:
-            f = np.clip(np.minimum(np.arange(n), np.arange(n)[::-1]) / max(n * 0.1, 1), 0, 1)
-            wob = [a * f for a in wob]
+    def _waver(self, n, every):
+        """Slow noise along a line of n places."""
+        kn = max(4, int(n / every) + 3)
+        x = np.linspace(0.5, kn - 1.5, n)
+        g = self.rng.normal(0, 1, kn)
+        i = np.floor(x).astype(int)
+        t = x - i
+        t = t * t * (3 - 2 * t)
+        return g[i] * (1 - t) + g[np.minimum(i + 1, kn - 1)] * t
+
+    def _ribbon(self, canvas, p, half, paint):
+        """The mark of a brush along p, half as wide as `half` says; it is lifted where nothing is left of the width."""
+        on = half > 0.22
         tan = np.gradient(p, axis=0)
         tan /= np.maximum(np.linalg.norm(tan, axis=1), 1e-6)[:, None]
         nor = np.stack([tan[:, 1], -tan[:, 0]], 1)
-        p = p + np.stack([wob[0], wob[1]], 1) * min(0.10 * self.k, w * self.k * 0.22)
-        width = w * self.k * (1.0 + 0.16 * wob[2] + lean * np.abs(nor @ np.array([0.45, 0.89])) - lean * 0.5)
+        edges = np.flatnonzero(np.diff(np.concatenate([[0], on.astype(int), [0]])))
+        for a, b in zip(edges[::2], edges[1::2]):
+            if b - a < 3:
+                continue
+            q, h, m = p[a:b], half[a:b, None], nor[a:b]
+            path = skia.Path()
+            path.addPoly([skia.Point(float(x), float(y)) for x, y in np.vstack([q + m * h, (q - m * h)[::-1]])], True)
+            path.setFillType(skia.PathFillType.kWinding)
+            canvas.drawPath(path, paint)
+
+    def _stroke_px(self, p, w, color, alpha, closed, taper, lean=0.75):
+        p = _resample(p, 2.6, closed)
+        n = len(p)
+        if n < 4:
+            return
+        value = color[0] if isinstance(color, tuple) else color
+        line = value < 100
+        u = 2.6 / self.k                             # units from one place to the next
+        tan = np.gradient(p, axis=0)
+        tan /= np.maximum(np.linalg.norm(tan, axis=1), 1e-6)[:, None]
+        nor = np.stack([tan[:, 1], -tan[:, 0]], 1)
+        slow, quick = self._waver(n, 9.0 / u), self._waver(n, 2.6 / u)
+        q = p + nor * (0.30 * self._waver(n, 7.0 / u) + 0.10 * self._waver(n, 2.0 / u))[:, None] * self.k * min(w, 1.0)
+        under = line and not closed and w > 1.4      # the dark bed of a pale line that follows
+        width = w * (THIN if line and not under else 1.0) * self.k * (1.0 + (0.12 if under else 0.30) * slow + 0.14 * quick)
+        if closed and line:      # pressed on the dark side, light or left out on the bright one
+            if np.sum(p[:, 0] * np.roll(p[:, 1], -1) - np.roll(p[:, 0], -1) * p[:, 1]) < 0:
+                nor = -nor
+            side = nor @ LIGHT
+            width = width * np.clip(0.62 + 0.34 * side + 0.30 * self._waver(n, 8.0 / u), 0.16, 1.25)
+        if line and not under:   # the brush runs dry and is lifted
+            dry = self._waver(n, 11.0 / u) + 0.25 * quick
+            width = width * np.clip((dry + (1.25 if w >= 0.5 else 1.8)) / 0.6, 0, 1)
         if taper:
             t = np.linspace(0, 1, n)
             a, b = taper if isinstance(taper, tuple) else (taper, taper)
             f = np.ones(n)
             if a > 0:
-                f *= np.clip(t / a, 0.14, 1) ** 0.7
+                f *= np.clip(t / a, 0.10, 1) ** 0.7
             if b > 0:
-                f *= np.clip((1 - t) / b, 0.14, 1) ** 0.7
+                f *= np.clip((1 - t) / b, 0.10, 1) ** 0.7
             width = width * f
-        paint = self._paint(color, alpha)
-        paint.setStyle(skia.Paint.kStroke_Style)
-        paint.setStrokeCap(skia.Paint.kRound_Cap)
-        if alpha < 1.0:      # a thin wash must not pile up where the pieces of a stroke meet
-            self.wall.canvas.saveLayerAlpha(None, int(alpha * 255))
-            paint.setAlphaf(1.0)
-        for i in range(n - 1):
-            paint.setStrokeWidth(float(max(width[i], 0.8)))
-            self.wall.canvas.drawLine(float(p[i][0]), float(p[i][1]), float(p[i + 1][0]), float(p[i + 1][1]), paint)
-        if alpha < 1.0:
-            self.wall.canvas.restore()
+        if not line:
+            self._ribbon(self.wall.canvas, q, width * 0.5, self._paint(color, alpha))
+            rub = skia.Paint(AntiAlias=True)
+            rub.setBlendMode(skia.BlendMode.kDstOut)
+            self._ribbon(self.wall.ink, q, width * 0.5, rub)
+            return
+        c = INK + 0.7 * value + self.rng.uniform(-6, 14)
+        self._ribbon(self.wall.ink, q, width * 0.5, self._paint((int(c * 1.03), int(c), int(c * 0.95)), alpha * self.rng.uniform(0.78, 1.0)))
+        if w > 0.6 and n * u > 9 and self.rng.random() < 0.30:      # not found at the first go: a second, thinner line beside it
+            a, b = sorted(self.rng.integers(0, n, 2))
+            if b - a > 14:
+                off = nor[a:b] * (self.rng.choice([-1, 1]) * self.rng.uniform(0.5, 1.1) * self.k * np.sin(np.linspace(0.3, 2.8, b - a)))[:, None]
+                self._ribbon(self.wall.ink, q[a:b] + off, np.clip(width[a:b] * 0.25, 0.35, None) * np.sin(np.linspace(0.1, 3.0, b - a)), self._paint((int(c + 26), int(c + 24), int(c + 20)), 0.6))
 
     def stroke(self, points, w=None, color=SOOT, alpha=1.0, taper=0.25, closed=False, smooth=True):
         """One free brush line."""
         p = curve(points, closed) if smooth else np.asarray(points, float)
         self._stroke_px(self.px(p), w if w is not None else self.line * 0.7, color, alpha, closed, taper)
 
+    def fold(self, points, w=0.7, deep=1.0):
+        """A fold of cloth: a soft dark trough, a soft light ridge at its left, and a line that gets lost in it."""
+        q = self.px(curve(points))
+        q = _resample(q, 4.0, False)
+        n = len(q)
+        if n < 5:
+            return
+        t = np.linspace(0, 1, n)
+        swell = np.sin(np.pi * np.clip(t * 0.9 + 0.1, 0, 1)) ** 0.7
+        for off, half, v, al in ((0.75, 1.35, 0, 0.30), (0.25, 0.55, 0, 0.30), (-1.25, 0.8, 255, 0.16)):
+            p = q + np.array([off * self.k, 0])
+            paint = self._paint((v, v, v), al * deep, 0.55 * self.k)
+            self._ribbon(self.wall.canvas, p, half * self.k * swell * (1 + 0.2 * self._waver(n, 12)), self._on(paint))
+        self.stroke(points, w * 0.8, taper=(0.2, 0.6))
+
+    def _on(self, paint):
+        """Only where there is paint already."""
+        paint.setBlendMode(skia.BlendMode.kSrcATop)
+        return paint
+
+    def soft(self, points, value, alpha=0.4, blur=1.0, smooth=True):
+        """A breath of shadow or light on what is painted already."""
+        p = curve(points, True) if smooth and not isinstance(points, np.ndarray) else np.asarray(points, float)
+        self.wall.canvas.drawPath(_path([self.px(p)]), self._on(self._paint((value, value, value), alpha, blur * self.k)))
+
     # ---- shapes
-    def shape(self, polys, fill, w=None, line=SOOT, shade=None, shade_by=(1.6, 0.6), light=None, light_by=(1.2, 0.5), smooth=True, dark_alpha=1.0, hatch=True):
-        """A closed form: washed flat, darker (`shade`, a value) along its right and lower side, lighter (`light`) along its left, then
-        drawn round with a firm line. `polys`: spline points, or outlines when smooth is off, or a list of either; they are joined into one form."""
+    def shape(self, polys, fill, w=None, line=SOOT, shade=None, shade_by=(1.6, 0.6), light=None, light_by=(1.2, 0.5), smooth=True, hatch=True, flat=False):
+        """A closed form: a wash, darker (`shade`, a value) towards its right and lower side, lighter (`light`) towards its left, then
+        drawn round, not all the way; flat: only the wash. `polys`: spline points, or outlines when smooth is off, or a list of either; they are joined into one form."""
         if len(polys) and np.ndim(polys[0][0]) == 0:
             polys = [polys]
         outl = [self.px(curve(p, True) if smooth and not isinstance(p, np.ndarray) else p) for p in polys]
@@ -215,61 +292,76 @@ class Figure:
         c = self.wall.canvas
         if fill is not None:
             c.drawPath(path, self._paint(fill))
-        sx = -1.0 if self.flip else 1.0
-        for tone, by, side in ((shade, shade_by, -1.0), (light, light_by, 1.0)):
-            if tone is None:
-                continue
-            moved = skia.Path(path)
-            moved.offset(float(side * by[0] * self.k), float(side * by[1] * self.k))
-            crescent = skia.Op(path, moved, skia.PathOp.kDifference_PathOp)
-            if crescent is not None:
-                c.drawPath(crescent, self._paint(tone, dark_alpha))
-            if tone == shade and hatch and by[0] >= 1.4:
-                self._hatch(path, by, tone * 0.62)
+            rub = skia.Paint(AntiAlias=True)
+            rub.setBlendMode(skia.BlendMode.kDstOut)
+            self.wall.ink.drawPath(path, rub)
+            if not flat:
+                self._model(path, fill, shade, shade_by, light, light_by, hatch)
         w = self.line if w is None else w
         if w > 0:
             for loop in _loops(path):
                 self._stroke_px(loop, w, line, 1.0, True, None)
         return path
 
-    def _hatch(self, path, by, tone):
-        """The painter's second go over the shaded side: short slanting strokes with a dry brush."""
+    def _model(self, path, fill, shade, shade_by, light, light_by, hatch):
+        """The form in the round: soft darks on one side in two goes, a soft light on the other, dry strokes over the shade."""
         box = path.getBounds()
-        moved = skia.Path(path)
-        moved.offset(float(-by[0] * 1.8 * self.k), float(-by[1] * 1.8 * self.k))
-        side = skia.Op(path, moved, skia.PathOp.kDifference_PathOp)
-        if side is None:
+        thick = min(box.width(), box.height()) / self.k
+        if thick < 1.6 or isinstance(fill, tuple):
             return
+        dark = shade if shade is not None else fill * 0.74
+        pale = light if light is not None else fill + (255 - fill) * 0.16
+        by = shade_by if shade is not None else (min(1.6, thick * 0.22), min(0.8, thick * 0.12))
+        lb = light_by if light is not None else (min(1.5, thick * 0.20), 0.3)
         c = self.wall.canvas
         c.save()
-        c.clipPath(side, doAntiAlias=True)
-        gap, reach_ = 1.25 * self.k, box.width() + 4 * self.k
-        y = box.top()
-        while y < box.bottom() + reach_ * 0.5:
-            w = self.k * self.rng.uniform(0.18, 0.42)
-            p = self._paint(float(tone), 0.75)
-            p.setStyle(skia.Paint.kStroke_Style)
-            p.setStrokeWidth(float(w))
-            j = self.rng.uniform(-0.3, 0.3, 2) * self.k
-            c.drawLine(float(box.left()), float(y + j[0]), float(box.left() + reach_), float(y + j[1] - reach_ * 0.55), p)
-            y += gap * self.rng.uniform(0.8, 1.25)
+        c.clipPath(path, doAntiAlias=True)
+        for tone, b, side, grow, al in ((dark, by, -1.0, 1.9, 0.50), (dark * 0.86, by, -1.0, 0.9, 0.62), (pale, lb, 1.0, 1.3, 0.60)):
+            d = np.array(b) * grow
+            moved = skia.Path(path)
+            moved.offset(float(side * d[0] * self.k), float(side * d[1] * self.k))
+            try:
+                rim = skia.Op(path, moved, skia.PathOp.kDifference_PathOp)
+            except RuntimeError:      # skia gives up on a few knotted outlines
+                continue
+            if not rim.isEmpty():
+                c.drawPath(rim, self._paint(tone, al, 0.42 * float(np.hypot(*d)) * self.k))
+        if hatch and thick > 5:
+            y, reach_ = box.top(), box.width() * 0.55
+            while y < box.bottom():      # over the shade, with a nearly dry brush
+                x0 = box.right() - reach_ * self.rng.uniform(0.35, 1.0)
+                x = np.linspace(x0, box.right() + self.k, 9)
+                bend = y + self.rng.uniform(1, 4) * self.k - (x - x0) * self.rng.uniform(0.15, 0.6)
+                self._ribbon(c, np.stack([x, bend], 1), np.linspace(0.1, 1, 9) * self.k * self.rng.uniform(0.12, 0.42), self._paint(dark * 0.8, self.rng.uniform(0.10, 0.30)))
+                y += self.k * self.rng.uniform(0.9, 3.0)
         c.restore()
 
     def clip(self, path):
-        self.wall.canvas.save()
-        self.wall.canvas.clipPath(path, doAntiAlias=True)
+        for c in (self.wall.canvas, self.wall.ink):
+            c.save()
+            c.clipPath(path, doAntiAlias=True)
 
     def unclip(self):
         self.wall.canvas.restore()
+        self.wall.ink.restore()
 
     def limb(self, points, widths, fill, **kw):
         return self.shape([tube(points, widths)], fill, smooth=False, **kw)
 
     def dot(self, x, y, r, color=SOOT, ry=None):
-        q = self.px(np.array([[x, y]]))[0]
-        c = self.wall.canvas
-        rx, ry = r * self.k, (ry or r) * self.k
-        c.drawOval(skia.Rect.MakeLTRB(float(q[0] - rx), float(q[1] - ry), float(q[0] + rx), float(q[1] + ry)), self._paint(color))
+        n = 14
+        a = np.linspace(0, 2 * math.pi, n, endpoint=False)
+        r = np.stack([r * np.cos(a), (ry or r) * np.sin(a)], 1) * self.rng.uniform(0.80, 1.15, (n, 1))
+        q = self.px(np.array([[x, y]])) + r * self.k
+        path = _path([curve([tuple(v) for v in q], True)])
+        value = color[0] if isinstance(color, tuple) else color
+        if value < 100:
+            self.wall.ink.drawPath(path, self._paint(tuple(int(v) for v in ((INK + 0.7 * value) * np.array([1.03, 1, 0.95]))), 0.92))
+        else:
+            self.wall.canvas.drawPath(path, self._paint(color))
+            rub = skia.Paint(AntiAlias=True)
+            rub.setBlendMode(skia.BlendMode.kDstOut)
+            self.wall.ink.drawPath(path, rub)
 
 
 def reach(a, target, l1, l2, bend):

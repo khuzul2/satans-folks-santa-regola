@@ -14,14 +14,12 @@ import os
 import sys
 
 import numpy as np
-import skia
 from PIL import Image
-from scipy import ndimage
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dance_death as dead  # noqa: E402
 import dance_people as people  # noqa: E402
-from dance_brush import SOOT, Figure, Wall, curve, ellipse, grey, turned  # noqa: E402
+from dance_brush import SOOT, Figure, Wall, curve, ellipse, turned  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 OUT = os.path.join(ROOT, "assets", "forged", "textures", "tex_dance")
@@ -37,22 +35,31 @@ SCALE = 1.13                    # metres of a grown figure
 
 # id, who, u, scale, lean, sway, offset of the partner (units)
 ROW = [
-    ("npc_inquisitor", people.inquisitor, 1.43, 1.07, 1.0, 0.0, -25.0),
-    ("npc_miclet", people.baron, 2.01, 1.03, 0.0, 0.8, -27.0),
-    ("npc_priest", people.priest, 2.58, 1.02, 1.5, -0.6, -25.5),
-    ("npc_captain", people.captain, 3.16, 0.99, 3.0, 1.0, -25.5),
-    ("npc_housekeeper", people.housekeeper, 3.74, 0.95, 2.0, -1.5, -25.0),
-    ("npc_innkeeper", people.innkeeper, 4.31, 0.97, -1.0, 1.0, -28.0),
-    ("npc_blacksmith", people.blacksmith, 4.89, 1.0, 2.5, 1.0, -28.5),
-    ("npc_sacristan", people.sacristan, 5.47, 0.97, -1.5, 1.0, -24.5),
-    ("npc_baker", people.baker, 6.05, 0.95, 2.0, 0.0, -27.0),
-    ("npc_herbalist", people.herbalist, 6.62, 0.98, 0.0, 0.0, -25.0),
-    ("npc_hunter", people.hunter, 7.20, 1.0, -1.0, 1.0, -24.5),
-    ("npc_carter", people.carter, 7.78, 1.0, 2.0, 0.0, -25.5),
-    ("npc_madman", people.madman, 8.35, 0.98, 0.0, 1.5, -24.5),
+    ("npc_inquisitor", people.inquisitor, 1.45, 1.09, 1.0, 0.0, -25.5),
+    ("npc_miclet", people.baron, 2.05, 1.02, 0.0, 0.8, -28.0),
+    ("npc_priest", people.priest, 2.57, 1.05, 1.5, -0.6, -25.0),
+    ("npc_captain", people.captain, 3.18, 0.96, 3.0, 1.0, -25.5),
+    ("npc_housekeeper", people.housekeeper, 3.80, 0.92, 2.0, -1.5, -26.0),
+    ("npc_innkeeper", people.innkeeper, 4.33, 0.98, -1.0, 1.0, -27.0),
+    ("npc_blacksmith", people.blacksmith, 4.96, 1.02, 2.5, 1.0, -28.5),
+    ("npc_sacristan", people.sacristan, 5.50, 0.94, -1.5, 1.0, -24.0),
+    ("npc_baker", people.baker, 6.02, 0.93, 2.0, 0.0, -26.5),
+    ("npc_herbalist", people.herbalist, 6.65, 1.0, 0.0, 0.0, -26.0),
+    ("npc_hunter", people.hunter, 7.19, 1.04, -1.0, 1.0, -24.5),
+    ("npc_carter", people.carter, 7.75, 0.97, 2.0, 0.0, -25.0),
+    ("npc_madman", people.madman, 8.36, 0.95, 0.0, 1.5, -25.5),
 ]
-CHILD_U, CHILD_SCALE = 8.84, 0.66
-DEVIL_U, DEVIL_SCALE = 9.25, 1.06
+CHILD_U, CHILD_SCALE = 8.86, 0.63
+DEVIL_U, DEVIL_SCALE = 9.24, 1.08
+
+
+def living(v):
+    """The clothes and skins of the living were painted dull: the dead alone are pale."""
+    return float(np.interp(v, [0, 20, 60, 120, 200, 245], [30, 34, 58, 106, 164, 190]))
+
+
+def deadly(v):
+    return float(np.interp(v, [0, 44, 120, 158, 206, 232, 245], [44, 58, 112, 156, 206, 226, 234]))
 
 
 # ------------------------------------------------------------------------------------------------ the partners
@@ -166,7 +173,7 @@ def partner(i, f, hand):
 
 def musicians(wall):
     # the trumpeter's body stands at the left edge, half behind the piper
-    f = Figure(wall, 0.72, GROUND + 0.02, 1.08, seed=702)
+    f = Figure(wall, 0.72, GROUND + 0.02, 1.08, seed=702, slack=0.8, tone=deadly)
 
     def horn(g):
         a, b = np.array([4.6, 88.4]), np.array([38.0, 113.5])
@@ -187,7 +194,7 @@ def musicians(wall):
     dead.skeleton(f, dict(P=(-3, 50), N=(-4, 77.5), turn=0.4, tilt=-3, curve=-2.0, rise=(1, 0), head=dict(at=(-3.4, 82.0), angle=20, kind="prof", jaw=0.05, brow=0.02), legs=[((9, 4), 1, 1, 0), ((-7, 4), 1, 1, 0)],
                           arms=[((18.0, 96.6), "down", "grip", 44, -1), ((10.0, 90.6), "down", "grip", 44, -1)], back=("arm1",)), last=horn)
     # the piper, seated
-    f = Figure(wall, 0.36, GROUND - 0.01, 1.08, seed=701)
+    f = Figure(wall, 0.36, GROUND - 0.01, 1.08, seed=701, slack=0.8, tone=deadly)
     f.shape([(-16, 0, 1), (13, 0, 1), (13, 25, 1), (-16, 25, 1)], 120, w=1.1, shade=80, shade_by=(2.4, 0.6))
     f.shape([(-18, 25, 1), (15, 25, 1), (15, 29, 1), (-18, 29, 1)], 150, w=1.1, shade=100, shade_by=(1.2, 0.8))
     f.shape([(-4.0, 20.5, 1), (0.8, 20.5, 1), (0.8, 4.5, 1), (-4.0, 4.5, 1)], 84, w=0.8)
@@ -234,17 +241,23 @@ def child_partner(f, hand):
 # ------------------------------------------------------------------------------------------------ the picture
 
 def to_units(f, mx, my):
-    return ((mx - f.x) * f.wall.px / f.k, (my - f.ground) * f.wall.px / f.k)
+    """The place in a figure's own units that comes to lie at mx, my: the hand strays, so it is found by going back and forth."""
+    q = np.array([(mx - f.x) * f.wall.px / f.k, (my - f.ground) * f.wall.px / f.k])
+    want = q.copy()
+    for _ in range(12):
+        x, y = f.metres(q)
+        q = q + want - ((x - f.x) * f.wall.px / f.k, (y - f.ground) * f.wall.px / f.k)
+    return float(q[0]), float(q[1])
 
 
 def paint_figures():
-    wall = Wall(WIDTH, HEIGHT, SIZE[0] * OVER / WIDTH)
-    marks, partners = [], []
-    figs = []
+    """The living on one sheet, the dead who stand before them on another; the places of the breasts, and what else the weather must know."""
+    folk, dead_ = (Wall(WIDTH, HEIGHT, SIZE[0] * OVER / WIDTH) for _ in range(2))
+    marks, partners, figs = [], [], []
     for i, (name, who, u, tall, lean, sway, off) in enumerate(ROW):
-        f = Figure(wall, u, GROUND + 0.012 * ((i * 7) % 3 - 1), SCALE * tall, seed=100 + i, lean=lean, sway=sway)
+        f = Figure(folk, u, GROUND + 0.016 * ((i * 7) % 5 - 2) / 2, SCALE * tall, seed=100 + i, lean=lean, sway=sway, tone=living)
         figs.append((f, who, name, off))
-    dev = Figure(wall, DEVIL_U, GROUND + 0.005, SCALE * DEVIL_SCALE, seed=300)
+    dev = Figure(folk, DEVIL_U, GROUND + 0.005, SCALE * DEVIL_SCALE, seed=300, tone=living)
     dm = people.devil(dev)
     book = (-1.0, 25.0)
     # from the tail to the head, so that whoever goes before stands in front
@@ -254,12 +267,13 @@ def paint_figures():
         bx, by = f.metres(m["breast"])
         marks.insert(0, {"id": name, "u_m": round(bx, 3), "v_m": round(by, 3), "height_m": round(m["top"] / 100.0 * SCALE * ROW[i][3], 3)})
         partners.append((i, f, m, off))
+    r = np.random.default_rng(SEED + 1)
     for i, f, m, off in partners:
-        g = Figure(wall, f.x + off / 100.0 * SCALE, GROUND + 0.010 * ((i * 5) % 3 - 1), SCALE * 0.93, seed=200 + i)
+        g = Figure(dead_, f.x + off / 100.0 * SCALE, GROUND + 0.012 * ((i * 5) % 3 - 1), SCALE * 0.93 * r.uniform(0.95, 1.05), seed=200 + i, slack=0.8, tone=deadly)
         partner(i, g, to_units(g, *f.metres(m["hand"])))
-    c = Figure(wall, CHILD_U, GROUND - 0.015, CHILD_SCALE, seed=301)
+    c = Figure(folk, CHILD_U, GROUND - 0.015, CHILD_SCALE, seed=301, tone=living)
     cm = people.child(c)
-    s = Figure(wall, CHILD_U - 0.245, GROUND - 0.01, CHILD_SCALE * 0.98, seed=302)
+    s = Figure(dead_, CHILD_U - 0.245, GROUND - 0.01, CHILD_SCALE * 0.98, seed=302, tone=deadly)
     child_partner(s, to_units(s, *c.metres(cm["hand"])))
     bx, by = c.metres(cm["breast"])
     marks.append({"id": "child", "u_m": round(bx, 3), "v_m": round(by, 3), "height_m": round(CHILD_SCALE, 3)})
@@ -267,95 +281,141 @@ def paint_figures():
     people.devils_arms(dev, book)
     bx, by = dev.metres(dm["breast"])
     marks.append({"id": "devil", "u_m": round(bx, 3), "v_m": round(by, 3), "height_m": round(dm["top"] / 100.0 * SCALE * DEVIL_SCALE, 3)})
-    musicians(wall)
-    return wall, marks
+    musicians(dead_)
+    return [folk, dead_], marks, {"devil": dm["face"]}
+
+
+def letter(f, r, x, row, h, value, w):
+    """One letter of a practised but hasty black hand: a few upright strokes with their feet. No letter is meant. Returns its width."""
+    kind, legs_ = int(r.integers(0, 8)), int(r.choice([1, 1, 2, 2, 3]))
+    gap, lean = h * r.uniform(0.27, 0.38), h * r.uniform(0.0, 0.14)
+    for k in range(legs_):
+        top = h * r.uniform(0.92, 1.08) + (h * r.uniform(0.4, 0.7) if kind == 0 and k == 0 else 0.0)
+        low = -h * r.uniform(0.3, 0.55) if kind == 1 and k == legs_ - 1 else h * r.uniform(-0.05, 0.05)
+        x0 = x + k * gap
+        f.stroke([(x0 - h * 0.09, row + top * 0.93), (x0 + lean * 0.8, row + top), (x0 + lean * 0.5, row + (top + low) / 2), (x0 + r.uniform(-0.1, 0.1), row + low), (x0 + h * 0.16, row + low + h * 0.10)],
+                 w * r.uniform(0.75, 1.2), value, taper=(0.1, 0.15))
+    if kind in (2, 3, 4):
+        y = row + h * r.uniform(0.45, 0.95)
+        f.stroke([(x, y), (x + max(gap * (legs_ - 1), h * 0.25), y + h * 0.10)], w * 0.55, value, taper=0.1)
+    return gap * (legs_ - 1) + h * r.uniform(0.32, 0.46)
+
+
+def verses(f, r, x0, x1):
+    """Two or three crowded lines under one pair of dancers, begun with a large letter; the last one runs out."""
+    h = r.uniform(3.0, 3.7)
+    lines = 3 if r.random() < 0.3 else 2
+    h = h * (0.78 if lines == 3 else 1.0)
+    top = r.uniform(26.2, 27.4) if lines == 2 else 27.8
+    slope = r.uniform(-0.012, 0.012)
+    for i in range(lines):
+        x, row = x0 + r.uniform(0.8, 2.4), top - i * h * r.uniform(1.75, 1.95)
+        end = x1 - r.uniform(0.5, 4.0) - (r.uniform(4, 18) if i == lines - 1 else 0)
+        if i == 0:
+            f.stroke([(x + 2.6, row + 3.6), (x + 0.6, row + 3.4), (x + 0.2, row + 0.8), (x + 1.5, row - 1.2), (x + 3.0, row - 0.4)], 1.4, 34, taper=(0.1, 0.4))
+            f.stroke([(x + 1.6, row + 4.2), (x + 1.7, row - 0.8)], 0.9, 34, taper=0.1)
+            x += 4.4
+        while x < end:
+            for _ in range(int(r.integers(2, 9))):
+                if x > end:
+                    break
+                x += letter(f, r, x, row + (x - x0) * slope + r.normal(0, 0.09), h, int(r.uniform(18, 58)), 0.62)
+            x += r.uniform(0.9, 2.2)
 
 
 def paint_ground():
-    """What lies behind the figures: the dark field, the ground they walk on, the written band, the borders."""
+    """What lies behind the figures: the dark field, the ground they walk on, the verses, the borders, all by a free hand."""
     wall = Wall(WIDTH, HEIGHT, SIZE[0] * OVER / WIDTH)
-    f = Figure(wall, 0.0, 0.0, 1.0, seed=77)      # units: centimetres
+    f = Figure(wall, 0.0, 0.0, 1.0, seed=77, slack=0.5)      # units: centimetres
     r = np.random.default_rng(SEED)
     W, box = WIDTH * 100, lambda a, b, y0, y1: [(a, y0, 1), (b, y0, 1), (b, y1, 1), (a, y1, 1)]
-    f.shape(box(0, W, 0, HEIGHT * 100), 204, w=0)
-    f.shape(box(4, W - 4, GROUND_EDGE * 100 - 2, FIELD_TOP * 100), 60, w=0)
-    # the ground: a pale trodden strip with a wavy far edge, stones, tufts, old bones
-    edge = [(4, GROUND_EDGE * 100)] + [(x, GROUND_EDGE * 100 + r.uniform(-1.6, 2.0)) for x in np.arange(18, W - 14, 26)] + [(W - 4, GROUND_EDGE * 100)]
-    f.shape(edge + [(W - 4, 33.5, 1), (4, 33.5, 1)], 140, w=0.55)
-    for _ in range(70):
-        x, y = r.uniform(8, W - 8), r.uniform(35, 46)
-        k = r.uniform(0.6, 2.4)
-        f.shape([(x - k, y), (x - k * 0.4, y + k * 0.7), (x + k * 0.6, y + k * 0.6), (x + k, y), (x, y - k * 0.3)], int(r.integers(110, 190)), w=0.28)
-    for _ in range(95):
-        x, y = r.uniform(8, W - 8), r.uniform(36, 49)
-        for a in (-0.5, -0.1, 0.35, 0.7):
-            h = r.uniform(2.2, 4.4)
-            f.stroke([(x + a, y), (x + a * 2.2, y + h * 0.6), (x + a * 4.4, y + h)], 0.32, int(r.choice([26, 40, 70])), taper=(0, 0.8))
+
+    def band(y0, y1, value, wave=0.5):
+        x = np.arange(-6.0, W + 7, 22.0)
+        up, low = [(q, y1 + r.normal(0, wave)) for q in x], [(q, y0 + r.normal(0, wave)) for q in x[::-1]]
+        f.shape([up[0] + (1,)] + up[1:-1] + [up[-1] + (1,), low[0] + (1,)] + low[1:-1] + [low[-1] + (1,)], value, w=0, flat=True)
+
+    def rule(y, w, value, wave=0.25):
+        f.stroke([(q, y + r.normal(0, wave)) for q in np.arange(-6.0, W + 7, 31.0)], w, value, taper=0)
+    f.shape(box(-6, W + 6, -6, HEIGHT * 100 + 6), 178, w=0, flat=True)
+    band(GROUND_EDGE * 100 - 3, FIELD_TOP * 100, 78)
+    for _ in range(1100):             # the field was brushed in with a broad brush, criss-cross, in more than one go
+        x, y, a, l = r.uniform(0, W), r.uniform(GROUND_EDGE * 100, FIELD_TOP * 100 - 4), r.choice([1.1, 1.9, 1.5]) + r.normal(0, 0.22), r.uniform(9, 38)
+        c, s = math.cos(a) * l / 2, math.sin(a) * l / 2
+        y = np.clip(y, GROUND_EDGE * 100 + abs(s) + 1, FIELD_TOP * 100 - abs(s) - 1)
+        q = curve([(x - c, y - s), (x + r.normal(0, 0.6), y + r.normal(0, 0.6)), (x + c, y + s)])
+        f._ribbon(wall.canvas, f.px(q), np.interp(np.linspace(0, 1, len(q)), [0, 0.15, 0.8, 1], [0.3, 1, 0.9, 0.2]) * r.uniform(0.7, 2.9) * f.k, f._paint(float(r.uniform(50, 118)), float(r.uniform(0.18, 0.50))))
+    # the ground: a pale trodden strip with a wavy far edge, stones, tufts, a bone or two
+    edge = [(q, GROUND_EDGE * 100 + r.uniform(-1.8, 2.2)) for q in np.arange(-6, W + 7, 19)]
+    f.shape([edge[0] + (1,)] + edge[1:-1] + [edge[-1] + (1,), (W + 6, 33.0, 1), (-6, 33.0, 1)], 128, w=0.5)
+    for _ in range(420):
+        x, y, l = r.uniform(0, W), r.uniform(33.5, 48.5), r.uniform(5, 22)
+        q = curve([(x, y), (x + l * 0.5, y + r.normal(0, 0.5)), (x + l, y + r.normal(0, 0.6))])
+        f._ribbon(wall.canvas, f.px(q), np.interp(np.linspace(0, 1, len(q)), [0, 0.2, 0.8, 1], [0.1, 1, 0.8, 0.1]) * r.uniform(0.25, 0.9) * f.k, f._on(f._paint(float(r.choice([92, 108, 140, 152])), float(r.uniform(0.25, 0.6)))))
     for _ in range(46):
-        x, y = r.uniform(8, W - 8), r.uniform(34.5, 45)
-        f.stroke([(x, y), (x + r.uniform(4, 13), y + r.uniform(-0.4, 0.4))], 0.3, 96, taper=0.4)
-    # the written band: worn verse in a black hand, a few strokes to a letter, no word to be read
-    f.shape(box(4, W - 4, 15.0, 32.5), 214, w=0.6)
-    for row in (26.0, 18.6):
-        x = 9.0 + r.uniform(0, 3)
-        while x < W - 14:
-            if r.random() < 0.085:      # end of a verse, a small cross
-                f.stroke([(x + 1.2, row + 1.0), (x + 1.2, row + 4.6)], 0.5, taper=0)
-                f.stroke([(x, row + 3.0), (x + 2.4, row + 3.0)], 0.5, taper=0)
-                x += 5.0
-            for _ in range(int(r.integers(3, 9))):
-                if x > W - 13:
-                    break
-                h = 3.4
-                kind = r.integers(0, 6)
-                legs_ = 1 + int(r.integers(0, 3)) % 3
-                for k in range(legs_):
-                    top = row + h + (2.0 if kind == 0 and k == 0 else 0.0)
-                    low = row - (1.7 if kind == 1 and k == legs_ - 1 else 0.0)
-                    f.stroke([(x + k * 1.15, low), (x + k * 1.15, top)], 0.58, 30, taper=0, smooth=False)
-                    f.stroke([(x + k * 1.15 - 0.45, top - 0.2), (x + k * 1.15 + 0.5, top + 0.35)], 0.42, 30, taper=0, smooth=False)
-                    f.stroke([(x + k * 1.15 - 0.2, low + 0.1), (x + k * 1.15 + 0.7, low + 0.5)], 0.42, 30, taper=0, smooth=False)
-                if kind in (2, 3):
-                    f.stroke([(x, row + 1.9), (x + 1.2, row + 2.4)], 0.3, 30, taper=0)
-                x += legs_ * 1.15 + 0.75
-            x += r.uniform(1.6, 2.6)
-    # borders: above a scroll of leaves on black between two lines, below a chain of lozenges
-    f.shape(box(4, W - 4, FIELD_TOP * 100 + 1.4, 206.0), 34, w=0.6)
-    mid = (FIELD_TOP * 100 + 1.4 + 206.0) / 2
-    x, up = 8.0, 1
-    step = 15.6
-    while x < W - 12:
-        f.stroke([(x, mid), (x + step * 0.28, mid + up * 5.0), (x + step * 0.72, mid + up * 5.0), (x + step, mid)], 0.75, 212, taper=0)
-        c = (x + step * 0.52, mid - up * 0.8)
-        f.stroke([(x + step * 0.3, mid + up * 5.0), (x + step * 0.30, mid + up * 0.5), c], 0.55, 212, taper=(0, 0.2))
-        for a in range(5):
-            t = math.radians(a * 72 + 90 * up)
-            f.shape([ellipse(c[0] + 2.0 * math.cos(t), c[1] + 2.0 * math.sin(t), 1.5, 1.15, a * 72 + 90 * up)], 222, w=0.25, smooth=False)
-        f.dot(c[0], c[1], 0.8, 60)
-        for q in (0.12, 0.88):
-            p = (x + step * q, mid + up * 3.0)
-            f.shape([(p[0], p[1]), (p[0] + (1.8 if q > 0.5 else -1.8), p[1] + up * 2.2), (p[0] + (3.4 if q > 0.5 else -3.4), p[1] + up * 2.4, 1), (p[0] + (2.0 if q > 0.5 else -2.0), p[1] + up * 0.2)], 196, w=0.25)
+        x, y, k = r.uniform(8, W - 8), r.uniform(35, 46), r.uniform(0.6, 2.8)
+        f.shape([(x - k, y), (x - k * 0.4, y + k * 0.7), (x + k * 0.6, y + k * 0.6), (x + k, y), (x, y - k * 0.3)], int(r.integers(98, 158)), w=0.3)
+    for _ in range(34):              # weeds stand in clumps, not everywhere
+        cx, cy = r.uniform(8, W - 8), r.uniform(36, 50)
+        for _ in range(int(r.integers(3, 11))):
+            x, a, h = cx + r.normal(0, 1.6), r.normal(0, 0.45), r.uniform(1.6, 5.6)
+            f.stroke([(x, cy), (x + a * h * 0.4, cy + h * 0.6), (x + a * h, cy + h)], 0.45, int(r.choice([26, 40, 70])), taper=(0, 0.8))
+    # the verses, each under its own pair, parted by a line or by nothing
+    band(14.6, 32.8, 176)
+    rule(33.1, 0.9, 40)
+    stops = [2.0] + [u * 100 + r.uniform(-34, -22) for _, _, u, *_ in ROW] + [CHILD_U * 100 - 34, W - 3]
+    for x0, x1 in zip(stops, stops[1:]):
+        verses(f, r, x0 + 1.0, x1 - 1.0)
+        if r.random() < 0.7:
+            f.stroke([(x1, 32.4), (x1 + r.normal(0, 0.4), 24), (x1 + r.normal(0, 0.5), 15.4)], 0.55, 60, taper=0.05)
+    rule(14.4, 0.8, 40)
+    # borders: above a scroll of leaves on a dark band, below a chain of lozenges; the hand gets bored on the way
+    lo, hi = FIELD_TOP * 100 + 1.2, 207.0
+    band(lo, hi, 62)
+    rule(lo - 0.6, 1.0, 186)
+    rule(hi + 0.4, 0.9, 180)
+    x, up, mid = 1.0, 1, (lo + hi) / 2
+    while x < W + 4:
+        step, tall = r.uniform(12.0, 20.0), r.uniform(3.4, 5.6)
+        g = float(r.uniform(132, 168))
+        f.stroke([(x, mid + r.normal(0, 0.3)), (x + step * 0.26, mid + up * tall), (x + step * 0.70, mid + up * tall * 0.9), (x + step, mid + r.normal(0, 0.3))], 0.9, g, taper=0.05)
+        c = (x + step * r.uniform(0.46, 0.56), mid - up * r.uniform(0.2, 1.6))
+        f.stroke([(x + step * 0.28, mid + up * tall * 0.9), (x + step * 0.30, mid), c], 0.7, g, taper=(0, 0.3))
+        for k in range(int(r.integers(3, 6))):       # leaves: one pressed stroke each
+            t = math.radians(k * 72 + r.uniform(-24, 24) + 90 * up)
+            l = r.uniform(2.0, 3.8)
+            f.stroke([c, (c[0] + l * 0.6 * math.cos(t), c[1] + l * 0.6 * math.sin(t)), (c[0] + l * math.cos(t + 0.3), c[1] + l * math.sin(t + 0.3))], r.uniform(1.0, 2.0), g * r.uniform(0.85, 1.08), taper=(0.3, 0.7))
+        for q in (0.08, 0.86):
+            p, l = (x + step * q, mid + up * tall * 0.55), r.uniform(2.4, 4.2)
+            t = math.radians(r.uniform(35, 75)) * (1 if q > 0.5 else 2)
+            f.stroke([p, (p[0] + l * 0.6 * math.cos(t), p[1] + up * l * 0.6 * math.sin(t)), (p[0] + l * math.cos(t * 0.7), p[1] + up * l * math.sin(t * 0.7))], r.uniform(0.9, 1.7), g * 0.92, taper=(0.2, 0.8))
         x += step
         up = -up
-    f.shape(box(4, W - 4, 3.6, 13.4), 34, w=0.6)
-    for x in np.arange(11.0, W - 8, 9.6):
-        f.shape([(x - 4.2, 8.5, 1), (x, 12.2, 1), (x + 4.2, 8.5, 1), (x, 4.8, 1)], 214, w=0.2)
-        f.shape([(x - 1.9, 8.5, 1), (x, 10.2, 1), (x + 1.9, 8.5, 1), (x, 6.8, 1)], 70, w=0.2)
-        f.dot(x + 4.8, 11.6, 0.6, 200)
-        f.dot(x + 4.8, 5.4, 0.6, 200)
+    band(2.6, 13.6, 58)
+    x = 4.0
+    while x < W + 6:
+        a, h, c = r.uniform(3.6, 5.2), r.uniform(3.0, 4.2), 8.2 + r.normal(0, 0.4)
+        g = float(r.uniform(118, 160))
+        f.shape([(x - a, c + r.normal(0, 0.4), 1), (x + r.normal(0, 0.5), c + h, 1), (x + a, c + r.normal(0, 0.4), 1), (x + r.normal(0, 0.5), c - h, 1)], g, w=0)
+        if r.random() < 0.75:
+            f.shape([(x - a * 0.45, c, 1), (x, c + h * 0.45, 1), (x + a * 0.45, c, 1), (x, c - h * 0.45, 1)], 74, w=0)
+        x += 2 * a + r.uniform(0.2, 2.4)
     return wall
 
 
 def main():
     preview = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--preview=")), None)
     os.makedirs(OUT, exist_ok=True)
-    ground = paint_ground().array()
-    wall, marks = paint_figures()
-    figs = wall.array()
+    walls, marks, faces = paint_figures()
+    walls = [paint_ground()] + walls
+    sheets = [(w.array(0), w.array(1)) for w in walls]
     if preview:
         os.makedirs(preview, exist_ok=True)
-        a = figs[..., 3:4] / 255.0
-        clean = ground[..., :3] * (1 - a) + figs[..., :3] * a
+        clean = np.zeros(sheets[0][0].shape[:2] + (3,), np.float32)
+        for pair in sheets:
+            for s in pair:
+                a = s[..., 3:4] / 255.0
+                clean = clean * (1 - a) + s[..., :3] * a
         Image.fromarray(clean.astype(np.uint8)).resize(SIZE, Image.LANCZOS).save(os.path.join(preview, "clean.png"))
     with open(os.path.join(OUT, "dance.json"), "w", encoding="utf-8", newline="\n") as fh:
         json.dump({"panel": {"width_m": WIDTH, "height_m": HEIGHT, "origin": ORIGIN, "right": [0, 0, -1], "normal": [1, 0, 0]}, "figures": marks}, fh, indent=1)
@@ -363,7 +423,7 @@ def main():
     if "--clean" in sys.argv:
         return
     import dance_age
-    dance_age.finish(ground, figs, marks, OUT, SIZE, WIDTH, HEIGHT, SEED, preview)
+    dance_age.finish(sheets, marks, faces, OUT, SIZE, WIDTH, HEIGHT, SEED, preview)
 
 
 if __name__ == "__main__":
