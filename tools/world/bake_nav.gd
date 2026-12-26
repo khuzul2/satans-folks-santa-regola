@@ -86,6 +86,8 @@ func _collect_solids() -> Array[Vector3]:
 	var world: Node3D = (load(TerrainConsts.SLICE_STATIC_PATH) as PackedScene).instantiate() as Node3D
 	add_child(world)
 	await get_tree().physics_frame
+	get_tree().call_group(NamedStones.GROUP, &"prepare_nav_bake")     # all four of Pontirol's places are solid
+	await get_tree().physics_frame
 	_solids = NavSolids.new(_field)
 	for part: String in ["Places", "Boundary"]:
 		_solids.collect(world.get_node(part))
