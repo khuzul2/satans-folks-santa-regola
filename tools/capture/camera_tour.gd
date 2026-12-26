@@ -1,6 +1,7 @@
 extends CaptureRunner
 ## Camera tour. Args: --scene=res://world.tscn (default: built-in hamlet), --cameras=res://list.json
-## (array of {name, position:[x,y,z], look_at:[x,y,z], hour, fov?}; default: built-in list).
+## (array of {name, position:[x,y,z], look_at:[x,y,z], hour, fov?, far?, snow?}; default: built-in list). far: metres
+## (400 unless given; the valley walls need 4000, as the player's camera has). snow: a Shadow level for the snow line alone.
 
 var _cameras: Array[Dictionary] = []
 
@@ -54,4 +55,7 @@ func _run_shots() -> void:
 		apply_hour(_num(cam.get("hour", 12.0), 12.0))
 		point_camera(_vec(cam.get("position"), Vector3(0.0, 1.7, 10.0)), _vec(cam.get("look_at"), Vector3(0.0, 1.5, 0.0)),
 				_num(cam.get("fov", 70.0), 70.0))
+		camera.far = _num(cam.get("far", camera.far), camera.far)
+		if cam.has("snow"):
+			SnowLine.apply_level(roundi(_num(cam.get("snow"), 1.0)))
 		await save_shot("tour_" + label)

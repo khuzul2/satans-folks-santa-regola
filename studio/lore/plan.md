@@ -12,7 +12,8 @@ The design is game-design.md §2, §3, §8.7, §12.4 and art-direction.md §7 (r
 | run flag `pontirol_place` | 0 to 3; missing = drawn from the valley's seed | LORE-1 |
 | run flags `sky_hunt_*` | the night it last rolled and whether it has passed | LORE-8 |
 | valley `dead_npcs` | already kept across runs: the arrows of LORE-2 are read from it, no new state | LORE-2 |
-| shader globals | `g_snow_line` (world y, LORE-4), `g_frost` (0 to 1, LORE-5) | as named |
+| shader globals | `g_frost` (0 to 1, LORE-5) | as named |
+| material uniforms `snow_on`, `snow_sector[16]` | the snow line's height (world y) for 16 wedges round the valley, fed by `SnowLine` to the backdrop, ridge-tree and Nardis rock materials. It replaces `g_snow_line`: Godot has no global array | LORE-4 |
 
 Each part is a node of its own, made in `GameMain` with one line next to the other directors, and does nothing in the yard, in the Dream or after the run's end. Numbers live in `content/rules/` or `content/light/` tuning resources.
 

@@ -40,6 +40,7 @@ CUES: dict[str, tuple[list[str], str, float, float, float]] = {
     "cue_bed_rain_ground": (one(SYN + "rain_ground.ogg"), "Ambience", 0.0, 0.0, 0.0),
     "cue_loop_fire": (one(SYN + "fire_loop.ogg"), "World", 0.0, 18.0, 0.0),
     "cue_loop_river": (one(SYN + "river.ogg"), "World", 0.0, 60.0, 0.0),
+    "cue_loop_waterfall": (one(SYN + "waterfall.ogg"), "World", 5.0, 225.0, 0.0),
     "cue_drone_rumble": (one(SYN + "rumble.ogg"), "Drone", 0.0, 0.0, 0.0),
     **{f"cue_drone_{i}": (one(f"{SYN}drone_layer_{i}.ogg"), "Drone", 0.0, 0.0, 0.0) for i in range(1, 7)},
     # --- bells: heard over the whole valley, through the Bells bus (delay + reverb)

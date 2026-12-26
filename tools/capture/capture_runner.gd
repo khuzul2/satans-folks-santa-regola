@@ -3,7 +3,8 @@ extends Node
 ## Base of every capture scene (architecture.md 12.3). Renders into an own SubViewport of exact size, so the
 ## output does not depend on the desktop size. Subclasses override _build_scene() and _run_shots().
 ##
-## Common args (after `--`): --out=<dir> --size=WxH --frames-warmup=N --hour=H --env=0 --fog=0 --msaa=0 --measure=N
+## Common args (after `--`): --out=<dir> --size=WxH --frames-warmup=N --hour=H --shadow=1..6 --env=0 --fog=0 --msaa=0 --measure=N
+## (--shadow also sets the snow line of that level)
 ## (--measure: frames timed per shot, default 8; 1 where no graphics card draws and the times mean nothing)
 ## Output: <out>/<shot>.png and <out>/report.json; the last line printed is "[CAPTURE] done shots=N".
 
@@ -142,6 +143,7 @@ func _make_viewport() -> void:
 		world_env = light.world_environment
 		environment = light.environment
 		sun = light.sun
+		SnowLine.apply_level(shadow_grade)
 		apply_hour(hour)
 
 
