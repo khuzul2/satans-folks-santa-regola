@@ -657,7 +657,8 @@ func _move(a: Animal, dt: float) -> void:
 		wish = to.normalized() * minf(a.speed, to.length() / dt)
 	# standing animals only give way when they are properly crowded
 	if wish != Vector3.ZERO or a.push.length() > 0.25:
-		wish += a.push * a.species.walk_mps
+		# a light brush only bends a slow step: at a walker's strength it would stop one that grazes its way forward
+		wish += a.push * (a.species.walk_mps if a.push.length() > 0.25 else minf(a.speed, a.species.walk_mps))
 	a.moved_mps = 0.0
 	var want_yaw: float = a.face
 	if wish.length_squared() > 0.0025:
