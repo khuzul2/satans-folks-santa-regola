@@ -500,7 +500,7 @@ def paint(cliff: Cliff, s: np.ndarray, y: np.ndarray, out: np.ndarray, normal: n
     up = normal[:, 2]
     front = (s > cliff.rim[0, 0] - 2.0) & (s < cliff.rim[-1, 0] + 2.0)
     # wood: the flanks but for some bare crags, and the top but for the bed of the stream
-    crag = step(0.22, 0.52, fbm(sd + 71, g["a"] / 30.0, y / 17.0)) * step(0.80, 0.55, up)
+    crag = step(0.22, 0.52, fbm(sd + 71, g["a"] / 30.0, y / 17.0)) * step(0.80, 0.55, up) * step(98.0, 78.0, -s) * step(80.0, 71.0, s)      # none far out, a lone pale spot in the wood looks wrong
     wood = step(0.22, 0.55, g["wood"] + 0.30 * fbm(sd + 72, g["a"] / 16.0, y / 16.0)) * (1.0 - 0.95 * crag)
     top = g["top"] * step(5.0, 11.0, np.abs(s + 2.0))
     # shade: open joints and the rock under overhangs
@@ -632,8 +632,8 @@ def stream(cliff: Cliff, points: list, tree: BVHTree) -> dict:
                 high[i] = max(high[i], hit[0].z + floor)
         return high
     high = np.maximum.reduce([land(s + ds, out + do) for ds in (-0.6, 0.6) for do in (-0.7, 0.7)])
-    y = np.maximum(high + 0.35, np.where(out < pts[0, 0] + 3.0, POOL_Y + 0.05, -99.0))
-    y = np.maximum(np.maximum.accumulate(y.max(1)[::-1])[::-1][:, None] * 0.5 + y * 0.5, high + 0.3)     # water never runs uphill
+    y = np.maximum(high + 0.75, np.where(out < pts[0, 0] + 3.0, POOL_Y + 0.05, -99.0))
+    y = np.maximum(np.maximum.accumulate(y.max(1)[::-1])[::-1][:, None] * 0.5 + y * 0.5, high + 0.7)     # water never runs uphill
     c = np.stack([s[:, 2], y[:, 2], out[:, 2]], 1)
     run = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))])
     fall = np.clip(-np.gradient(y[:, 2], outs), 0.0, 1.0)
