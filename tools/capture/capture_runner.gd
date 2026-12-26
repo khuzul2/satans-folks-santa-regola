@@ -3,8 +3,8 @@ extends Node
 ## Base of every capture scene (architecture.md 12.3). Renders into an own SubViewport of exact size, so the
 ## output does not depend on the desktop size. Subclasses override _build_scene() and _run_shots().
 ##
-## Common args (after `--`): --out=<dir> --size=WxH --frames-warmup=N --hour=H --shadow=1..6 --env=0 --fog=0 --msaa=0 --measure=N
-## (--shadow also sets the snow line of that level)
+## Common args (after `--`): --out=<dir> --size=WxH --frames-warmup=N --hour=H --day=N (the calendar) --shadow=1..6
+## --env=0 --fog=0 --msaa=0 --measure=N (--shadow also sets the snow line of that level)
 ## (--measure: frames timed per shot, default 8; 1 where no graphics card draws and the times mean nothing)
 ## Output: <out>/<shot>.png and <out>/report.json; the last line printed is "[CAPTURE] done shots=N".
 
@@ -88,6 +88,8 @@ func _parse_args() -> void:
 	warmup_frames = arg("frames-warmup", str(warmup_frames)).to_int()
 	measure_frames = maxi(arg("measure", str(measure_frames)).to_int(), 1)
 	hour = arg("hour", str(hour)).to_float()
+	if args.has("day"):
+		Game.state.time.day = arg("day").to_int()      # LORE-5: the valley's calendar (run day 0 = 3 October)
 	use_env = arg("env", "1") != "0"
 	use_fog = arg("fog", "1") != "0"
 	var weather_text: String = arg("weather", "clear")

@@ -7,6 +7,7 @@ One opaque world surface family (art-direction.md 3, architecture.md 11). Includ
 | `master_world.gdshader` | PBR + woodcut + wetness + grime; UV, triplanar (world or object space) or four-layer **splat** terrain mode |
 | `inc/woodcut.gdshaderinc` | hatch uniforms, stroke selection, `woodcut_light()` (replaces the default light model: Lambert + GGX + hatching) |
 | `inc/house_age.gdshaderinc` | `house_age()`: stains, damp, soot and moss of the village houses, and the wear of thatch (MOOD-7). Ages only vertices that carry the UV2 mark written by `tools/world/bake_buildings.gd`, and what stands outside `age_box` (the inn) |
+| `inc/autumn.gdshaderinc` | LORE-5: stubble fields (`au_field`, const list of patches), fallen leaves (`au_leaves`), white frost (`au_frost`, global `g_frost`). Used by master_world (splat mode), grass and grass_cover; leaves under trees and the frost weight come from B and A of `GrassField`'s mask (`AutumnGround`) |
 | `inc/noise.gdshaderinc` | procedural value noise (`nz_value`, `nz_fbm2`) |
 | `master_skin.gdshader` | characters and creatures: PBR skin/cloth + woodcut + dismemberment (`severed_mask`, `keep_only`, UV2 segment ids and stump caps, architecture.md 6.4) + wear mask + blood |
 | `inc/blood.gdshaderinc` | `blood_apply()`: instance uniforms `blood_amount`, `blood_dry`; used by master_skin and master_world (held weapons) |
@@ -18,7 +19,7 @@ One opaque world surface family (art-direction.md 3, architecture.md 11). Includ
 | `flame.gdshader` | additive amber flame card, upright billboard; instance uniform `flame_phase` |
 | `billboard_tree.gdshader` | far-LOD tree impostor, alpha scissor, turns around Y, procedural conifer if no texture |
 
-Global shader parameters read: `g_wetness` (0..1), `g_shadow_level` (1..6, desaturates from 4). Written only by `WorldEnvironmentController`.
+Global shader parameters read: `g_wetness` (0..1), `g_shadow_level` (1..6, desaturates from 4), `g_frost` (0..1, the autumn ground). Written only by `WorldEnvironmentController`.
 
 **Never write `POSITION`** in a shader of a surface a lamp lights, not even in an untaken branch: Godot 4.7 then drops the dual-paraboloid warp of omni shadow passes and every lamp shadow of that surface is wrong (VIS-10). Move clip space through `PROJECTION_MATRIX`, as `viewmodel_projection()` in `inc/viewmodel_projection.gdshaderinc` does for the held things; `tests/unit/render/test_shader_position.gd` checks it.
 

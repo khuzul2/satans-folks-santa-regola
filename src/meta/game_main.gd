@@ -311,6 +311,7 @@ func _build_player(back: bool = false) -> void:
 	VillageDirector.make(world, player)                  # M3-06: the people of the village and their day
 	NamedStones.watch(player)                             # LORE-1: Pontirol may move and is remembered where seen
 	VillageWatch.make(world)                              # M3-05: who sees, what follows, the bodies nobody has found yet
+	AllSoulsCandles.make(world)                           # LORE-5: the candles for the dead on the graves
 
 
 ## The bed of the inn (poi_inn, M1-09) is the opening bed; the temporary spot near the inn is the

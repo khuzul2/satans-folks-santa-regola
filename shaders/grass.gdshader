@@ -9,8 +9,11 @@ render_mode cull_disabled, skip_vertex_transform, specular_schlick_ggx;
 
 global uniform vec3 g_wind;
 global uniform float g_wetness;
+global uniform float g_time_of_day;
 #include "res://shaders/inc/leaf_green.gdshaderinc"
 uniform float green_amount : hint_range(0.0, 1.0) = 0.7;
+#include "res://shaders/inc/autumn.gdshaderinc"
+uniform vec3 col_stubble : source_color = vec3(0.45, 0.39, 0.28);
 
 group_uniforms world;
 uniform sampler2D height_tex : filter_linear, repeat_disable;     // R32F, texel i at x = i - 512
@@ -58,6 +61,7 @@ varying vec3 v_terrain;
 varying float v_up_mix;
 varying float v_dryk;     // share of dry straw colour: a few dead blades, some clumps more
 varying vec3 v_extra;     // x flower hue pick, y head tone, z clump tone
+varying float v_frost;
 
 float gn(vec2 p) {
 	return textureLod(noise_tex, p * 0.125, 0.0).r;
@@ -76,6 +80,14 @@ void vertex() {
 	mat3 rot = mat3(MODEL_MATRIX);
 	vec3 root_w = (MODEL_MATRIX * vec4(CUSTOM0.xyz, 1.0)).xyz;
 	vec2 rxz = root_w.xz;
+	// LORE-5: on a stubble field the clumps stand in its rows, cut short
+	vec4 field = au_field(rxz);
+	bool stubble = field.x > 0.5;
+	if (stubble) {
+		float shift = (floor(field.y / AU_ROW_M) + 0.25) * AU_ROW_M - field.y;
+		root_w.xz += field.zw * shift;
+		rxz = root_w.xz;
+	}
 	float cd = length(rxz - CAMERA_POSITION_WORLD.xz);
 	float lodk = smoothstep(fade_in.x, fade_in.y, cd) * (1.0 - smoothstep(fade_out.x, fade_out.y, cd));
 	if (fade_in.y <= 0.0) {
@@ -147,6 +159,11 @@ void vertex() {
 		dens = clamp(c, 0.0, 1.0);
 		cover_k = 1.0;
 	}
+	if (stubble && sparse_k < 0.5 && road_k < 0.1) {
+		dens = cover > 0.5 ? 0.0 : 0.85 * (1.0 - inside_k);
+	} else {
+		stubble = false;
+	}
 	bool alive = seed < dens * lodk;
 
 	float verge_dry = smoothstep(0.4, 1.6, edge_m) * (1.0 - smoothstep(2.4, 5.0, edge_m)) * step(0.01, ctl.g);
@@ -176,6 +193,10 @@ void vertex() {
 	if (cover_k > 0.5) {
 		species = 0.0; H = 0.08; W = 4.0; L = 0.5;
 		hvar = 0.7 + 0.6 * h11(seed * 53.1 + 1.0);
+	}
+	if (stubble) {
+		species = 4.0; H = 0.17; W = 1.5; L = 0.12;
+		hvar = 0.75 + 0.5 * h11(seed * 53.1 + 1.0);
 	}
 	H *= hvar;
 	H *= mix(1.0, 0.7, forest_k);
@@ -297,7 +318,13 @@ void vertex() {
 		base_c = body_tip * 0.7;
 		tip_c = body_tip;
 	}
+	if (stubble) {
+		body_tip = col_stubble * (0.6 + 0.6 * h11(seed * 5.0));
+		base_c = body_tip * 0.55;
+		tip_c = body_tip;
+	}
 	body_tip *= patch_tone;
+	v_frost = g_frost > 0.0 ? au_frost(msk.a * (1.0 - 0.6 * forest_k), gn(rxz * 0.23 + 29.0)) : 0.0;
 	float forest_dark = mix(1.0, 0.55, forest_k);
 	v_base = base_c * forest_dark;
 	v_tip = body_tip * forest_dark;
@@ -356,6 +383,7 @@ void fragment() {
 	float wet = clamp(g_wetness, 0.0, 1.0);
 	col *= mix(1.0, 0.6, wet);
 	col = mix(col, v_terrain * (0.7 + 0.5 * v), v_far * 0.75);
+	col = au_rime(col, v_frost * (0.3 + 0.7 * v) * (1.0 - v_far), g_time_of_day, 0.03, 2.2);   // LORE-5: rime on the blades, more at the tips
 
 	vec3 nv = (VIEW_MATRIX * vec4(v_nface, 0.0)).xyz;
 	float side = dot(nv, VIEW) >= 0.0 ? 1.0 : -1.0;
