@@ -70,8 +70,11 @@ static var _tuning: ExactCuts = null
 	&"en_child_g1_light": PackedInt32Array([]),                                 # belt and what hangs from it
 	&"en_child_b2_light": PackedInt32Array([146, 142, 50]),                     # belt and what hangs from it
 	&"en_child_g2_light": PackedInt32Array([192, 50]),                          # belt and what hangs from it
-	&"en_child_b3_light": PackedInt32Array([192, 130, 54, 50, 20]),             # belt and what hangs from it
-	&"en_child_g3_light": PackedInt32Array([191]),                              # belt and what hangs from it
+	&"en_child_b3_light": PackedInt32Array([191, 130, 54, 50, 22, 20]),         # belt and what hangs from it
+	&"en_child_g3_light": PackedInt32Array([192]),                              # belt and what hangs from it
+	&"en_brigand_hat_light": PackedInt32Array([704, 152, 142, 134, 124, 114, 102, 94, 50, 46, 44, 42, 40, 36, 30, 28, 26, 20, 12]), # belt and what hangs from it
+	&"en_brigand_bow_light": PackedInt32Array([140, 138, 104, 86, 48, 44, 38, 36, 26, 24, 22, 18, 12]), # belt and what hangs from it
+	&"en_brigand_cap_light": PackedInt32Array([306, 142, 140, 110, 106, 102, 94, 60, 50, 40, 38, 36, 33, 32, 30, 28, 26, 24, 23, 22, 20, 19, 18, 17, 12, 8, 6]), # belt and what hangs from it
 }
 @export var gear_tiny_m: float = 0.07
 @export var gear_reach_m: float = 0.08          # a point struck gear this far off the flesh leaves no wound on what lies behind

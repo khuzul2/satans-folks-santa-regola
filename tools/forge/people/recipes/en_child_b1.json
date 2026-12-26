@@ -20,6 +20,7 @@
  "garments": [
   {
    "kind": "dress",
+   "fall": [[1.43, 0], [1.31, 0.042], [1.19, 0.044], [1.07, 0.022], [0.92, 0]],
    "name": "smock",
    "hem": 0.34,
    "hem_ease": 0.085,
@@ -87,7 +88,8 @@
      -0.1,
      "#7d725c"
     ]
-   ]
+   ],
+   "neckline": 30
   }
  ],
  "legs": {
@@ -101,7 +103,7 @@
  "hair": {
   "style": "short",
   "eyes_free": true,
-  "colour": "#5a4532",
+  "colour": "#3d2b1d",
   "grey": 0.0,
   "length": 1.35
  },
@@ -109,16 +111,19 @@
   "age": 0.0,
   "red": 1.4,
   "beard": 0.0,
-  "dirt": 1.4,
+  "dirt": 0.98,
   "tone": [
    "#7b6051",
    "#8b6f5e"
   ],
-  "lips": "#7c4d43"
+  "lips": "#7c4d43",
+  "spots": 0.3
  },
  "brows": {
   "amount": 110,
-  "thick": 0.6
+  "thick": 0.6,
+  "long": 0.62,
+  "up": 0.35
  },
  "eyes": {
   "iris": "#55606a"

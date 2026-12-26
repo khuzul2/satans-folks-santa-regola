@@ -22,6 +22,7 @@
  "garments": [
   {
    "kind": "dress",
+   "fall": [[1.46, 0], [1.33, 0.03], [1.21, 0.02], [1.09, 0]],
    "name": "tunic",
    "hem": 0.58,
    "hem_ease": 0.09,
@@ -126,15 +127,18 @@
   "age": 0.02,
   "red": 1.35,
   "beard": 0.0,
-  "dirt": 1.5,
+  "dirt": 1.05,
   "tone": [
    "#775b4b",
    "#876a58"
-  ]
+  ],
+  "spots": 0.3
  },
  "brows": {
   "amount": 140,
-  "thick": 0.7
+  "thick": 0.7,
+  "long": 0.62,
+  "up": 0.35
  },
  "eyes": {
   "iris": "#56604f"

@@ -22,6 +22,7 @@
  "garments": [
   {
    "kind": "dress",
+   "fall": [[1.46, 0], [1.34, 0.026], [1.23, 0.012], [1.1, 0]],
    "name": "gown",
    "hem": 0.14,
    "hem_ease": 0.14,
@@ -111,16 +112,19 @@
   "age": 0.02,
   "red": 1.3,
   "beard": 0.0,
-  "dirt": 1.1,
+  "dirt": 0.77,
   "tone": [
    "#7a5f4f",
    "#8a6d5b"
   ],
-  "lips": "#7a4a40"
+  "lips": "#7a4a40",
+  "spots": 0.3
  },
  "brows": {
   "amount": 130,
-  "thick": 0.6
+  "thick": 0.6,
+  "long": 0.62,
+  "up": 0.35
  },
  "eyes": {
   "iris": "#5a5f58"
