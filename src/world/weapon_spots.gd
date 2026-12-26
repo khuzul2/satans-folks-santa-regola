@@ -138,11 +138,16 @@ func _on_taken(_actor: Node, e: Dictionary) -> void:
 	var items: Dictionary = e.get("items", {})
 	Audio.play_cue(Arsenal.CUE_TAKE, at)
 	Arsenal.take(StringName(JsonUtil.get_string(e, "weapon")), items)
+	if JsonUtil.get_bool(e, "theft", false):
+		book_theft(at, StringName(JsonUtil.get_string(e, "poi")))
+
+
+## Booked only when somebody sees it.
+static func book_theft(at: Vector3, poi: StringName) -> void:
 	var witness: WitnessService = WitnessService.current()
-	if JsonUtil.get_bool(e, "theft", false) and witness != null:
-		var seers: int = witness.count(at, Enums.WitnessKind.SIGHT)
-		if seers > 0:
-			Soul.commit_deed(DEED_THEFT, at, seers, StringName(JsonUtil.get_string(e, "poi")))
+	var seers: int = witness.count(at, Enums.WitnessKind.SIGHT) if witness != null else 0
+	if seers > 0:
+		Soul.commit_deed(DEED_THEFT, at, seers, poi)
 
 
 func _on_item_changed(id: StringName, _count: int) -> void:
