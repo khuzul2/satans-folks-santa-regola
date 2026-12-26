@@ -1,6 +1,6 @@
 class_name ModifierRules
 extends RefCounted
-## Modifiers of the ten stats from Cede effects, Status and the Renunciation (game-design.md 4, 6, 13).
+## Modifiers of the eleven stats from Cede effects, Status and the Renunciation (game-design.md 4, 6, 13).
 ## Marks are in MarkRules. Pure.
 
 
@@ -21,6 +21,9 @@ static func effect_product(stat: StringName, active: Array[StringName], t: SoulT
 				out *= t.ire_exhausted_regen_mult
 			if active.has(CedeRules.IRE_SLOW_REGEN):
 				out *= t.ire_slow_regen_mult
+		&"stamina_cost":
+			if active.has(CedeRules.IRE_SURGE):
+				out *= t.ire_stamina_cost_mult
 		&"lockpick_time":
 			if active.has(CedeRules.AVARICE_SURGE):
 				out *= t.avarice_lockpick_mult

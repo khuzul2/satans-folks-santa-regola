@@ -5,8 +5,9 @@ extends Node3D
 ## Trees keep the LOD ranges authored in scenes/props/nature/<tree>.tscn (25 / 60 / 110 m, billboard after);
 ## the billboard fades out at recipe lod_ranges.billboard_end (inside the fog). Rocks and ferns and grass are
 ## a single level with their own visibility end. Trunks and rocks get one StaticBody3D per cell with one
-## cylinder per instance (static: cheaper to keep than to stream, 2 k shapes). Rock colliders take their height and
-## centre from the mesh AABB (recipe `collision_height` overrides), tree colliders from the scene's Trunk/Shape node.
+## collider per instance (static: cheaper to keep than to stream, 2 k shapes). A boulder (recipe `collision_hull`) gets the
+## convex hull of its mesh, because no cylinder follows a broad, irregular rock. The other single meshes get a cylinder
+## with height and centre from the mesh AABB (recipe `collision_height` overrides), trees the one of their scene's Trunk/Shape.
 ## Tree levels LOD1, LOD2 and Billboard, and the single-level rocks, ferns and grass, are built in coarse 32 m cells
 ## (COARSE_SIZE; recipe `coarse_size` overrides); LOD0 and the colliders stay in 16 m cells. Godot measures
 ## visibility_range to the centre of a node's AABB, so a coarse cell switches as a whole: an instance's switch
@@ -83,6 +84,7 @@ func _load_species(species_name: String, info: Dictionary) -> void:
 	var radius: float = JsonUtil.get_float(info, "collision_radius", 0.0)
 	var height: float = TRUNK_HEIGHT
 	var shape_offset: Vector3 = Vector3(0.0, height * 0.5, 0.0)
+	var hull: PackedVector3Array = PackedVector3Array()   # recipe `collision_hull`: at scale 1
 	if kind == "tree":
 		var packed: PackedScene = load(JsonUtil.get_string(info, "scene")) as PackedScene
 		if packed == null:
@@ -126,6 +128,9 @@ func _load_species(species_name: String, info: Dictionary) -> void:
 			var box: AABB = _relative_transform(mi2, mesh_root) * mi2.mesh.get_aabb()
 			height = box.size.y
 			shape_offset = box.get_center()
+			if JsonUtil.get_bool(info, "collision_hull", false):
+				var in_root: Transform3D = _relative_transform(mi2, mesh_root)
+				hull = in_root * mi2.mesh.create_convex_shape(true, false).points
 			if info.has("collision_height"):
 				height = JsonUtil.get_float(info, "collision_height", height)
 				shape_offset.y = box.position.y + height * 0.5
@@ -143,7 +148,7 @@ func _load_species(species_name: String, info: Dictionary) -> void:
 			})
 		mesh_root.free()
 	species[species_name] = {"kind": kind, "levels": levels, "radius": radius, "height": height, "offset": shape_offset,
-			"lean": JsonUtil.get_float(info, "lean_deg")}
+			"lean": JsonUtil.get_float(info, "lean_deg"), "hull": hull}
 
 
 static func _first_mesh(node: Node) -> MeshInstance3D:
@@ -357,24 +362,35 @@ func _add_colliders(body: StaticBody3D, species_name: String, info: Dictionary, 
 	var radius: float = info["radius"]
 	var height: float = info["height"]
 	var offset: Vector3 = info["offset"]
+	var hull: PackedVector3Array = info["hull"]
 	for t: Variant in placed:
 		var xf: Transform3D = t
 		var s: float = xf.basis.get_scale().x
-		var shape_key: int = (roundi(s * 20.0) * 1000 + roundi(radius * 100.0)) * 1000 + roundi(height * 10.0)
-		var shape: CylinderShape3D = null
-		if _shape_cache.has(shape_key):
-			shape = _shape_cache[shape_key]
-		else:
-			shape = CylinderShape3D.new()
-			shape.radius = radius * roundi(s * 20.0) / 20.0
-			shape.height = height * roundi(s * 20.0) / 20.0
-			_shape_cache[shape_key] = shape
+		# shapes are shared between instances of nearly the same size; a hull is never smaller than the stone it stands for
+		var steps: int = roundi(s * 20.0) if hull.is_empty() else ceili(s * 20.0 - 0.001)
 		var col: CollisionShape3D = CollisionShape3D.new()
-		col.shape = shape
 		col.basis = xf.basis.orthonormalized()
-		col.position = xf.origin + xf.basis * offset
+		var shape_height: float = height * steps / 20.0
+		if hull.is_empty():
+			var shape_key: int = (steps * 1000 + roundi(radius * 100.0)) * 1000 + roundi(height * 10.0)
+			if not _shape_cache.has(shape_key):
+				var cylinder: CylinderShape3D = CylinderShape3D.new()
+				cylinder.radius = radius * steps / 20.0
+				cylinder.height = shape_height
+				_shape_cache[shape_key] = cylinder
+			col.shape = _shape_cache[shape_key]
+			col.position = xf.origin + xf.basis * offset
+		else:
+			var hull_key: String = "%s|%d" % [species_name, steps]
+			if not _shape_cache.has(hull_key):
+				var convex: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
+				convex.points = Transform3D(Basis.from_scale(Vector3.ONE * (steps / 20.0)), Vector3.ZERO) * hull
+				convex.set_meta(NavSolids.ROUND_META, true)
+				_shape_cache[hull_key] = convex
+			col.shape = _shape_cache[hull_key]
+			col.position = xf.origin            # the hull's points are in the rock's own frame
 		var tallest: float = collider_max_height.get(species_name, 0.0)
-		collider_max_height[species_name] = maxf(tallest, shape.height)
+		collider_max_height[species_name] = maxf(tallest, shape_height)
 		body.add_child(col)
 		collider_total += 1
 

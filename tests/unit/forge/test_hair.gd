@@ -140,7 +140,8 @@ func _body(id: String) -> Body:
 func _all() -> Array[Body]:
 	var out: Array[Body] = []
 	for d: String in DirAccess.get_directories_at(BODY_DIR):
-		if d.begins_with("en_") and ResourceLoader.exists(BODY_DIR + d + "/" + d + ".glb"):
+		if d.begins_with("en_") and ResourceLoader.exists(BODY_DIR + d + "/" + d + ".glb") \
+				and FileAccess.file_exists(RECIPE_DIR + d + ".json"):      # film bodies: test_film_bodies.gd
 			out.append(_body(d))
 	assert_true(out.size() >= MIN_BODIES, "%d bodies" % out.size())
 	return out

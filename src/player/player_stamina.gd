@@ -33,6 +33,12 @@ func spend(amount: float) -> void:
 		winded_left = _tuning.winded_s
 
 
+## A full bar and breath again (the Cede to Ire).
+func refill() -> void:
+	value = _tuning.stamina_max
+	winded_left = 0.0
+
+
 ## `regen_mult`: Soul.modifier(&"stamina_regen") times the wound factor. `max_factor`: wound cap.
 func tick(delta: float, regen_mult: float, max_factor: float) -> void:
 	since_spend += delta

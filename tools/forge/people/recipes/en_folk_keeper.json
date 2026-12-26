@@ -1,0 +1,144 @@
+{
+ "sex": "female",
+ "ages": {
+  "young": 0.5,
+  "old": 0.5
+ },
+ "muscle": 0.0,
+ "weight": 0.15,
+ "own": 1.0,
+ "height": 1.64,
+ "seed": 18,
+ "atlas": 2048,
+ "targets": {
+  "breast/breast-volume-vert-down": 0.2,
+  "head/head-square": 0.35,
+  "head/head-age-incr": 0.4,
+  "chin/chin-width-incr": 0.35,
+  "chin/chin-prominent-incr": 0.35,
+  "nose/nose-hump-incr": 0.2,
+  "nose/nose-width1-decr": 0.4,
+  "mouth/mouth-scale-horiz-decr": 0.3,
+  "mouth/mouth-upperlip-volume-decr": 0.7,
+  "mouth/mouth-angles-down": 0.5,
+  "eyebrows/eyebrows-angle-down": 0.4,
+  "eyes/*-eye-bag-incr": 0.5,
+  "asym/asym-brown-2-l": 0.7,
+  "asym/asym-mouth-1-r": 0.5,
+  "asym/asym-eye-7-l": 0.5,
+  "cheek/*-cheek-bones-incr": 0.5
+ },
+ "garments": [
+  {
+   "kind": "dress",
+   "name": "gown",
+   "hem": 0.075,
+   "hem_ease": 0.16,
+   "ease": {
+    "hip": 0.085,
+    "waist": 0.05,
+    "chest": 0.022
+   },
+   "belt": 1.07,
+   "belt_ease": 0.01,
+   "sleeve": [
+    [
+     0.1,
+     0.1
+    ],
+    [
+     0.2,
+     0.094
+    ],
+    [
+     0.3,
+     0.08
+    ],
+    [
+     0.46,
+     0.06
+    ],
+    [
+     0.6,
+     0.049
+    ],
+    [
+     0.74,
+     0.045
+    ]
+   ],
+   "sleeve_end": 0.72,
+   "neck": 1.555,
+   "neck_front": 0.008,
+   "neck_wide": 0.11,
+   "shrink": -0.05,
+   "colour": [
+    "#211f20",
+    "#2e2b2b"
+   ],
+   "wear": 0.5,
+   "mud": 0.25,
+   "tint": [
+    1,
+    0
+   ]
+  },
+  {
+   "kind": "kerchief",
+   "name": "kerchief",
+   "face": [
+    0.079,
+    -0.028,
+    0.052
+   ],
+   "hem": 1.475,
+   "hem_back": 1.45,
+   "ease": 0.009,
+   "mat": "linen",
+   "colour": [
+    "#8d8472",
+    "#a29886"
+   ],
+   "tone": 1.6,
+   "wear": 0.5
+  }
+ ],
+ "belt": {
+  "kind": "leather",
+  "wide": 0.026,
+  "over": "gown",
+  "colour": [
+   "#1a1411",
+   "#281e18"
+  ]
+ },
+ "hair": {
+  "style": "covered",
+  "colour": "#3b332b",
+  "grey": 0.4,
+  "length": 0.7
+ },
+ "skin": {
+  "age": 0.6,
+  "red": 0.8,
+  "beard": 0.0,
+  "dirt": 0.5
+ },
+ "brows": {
+  "amount": 190,
+  "thick": 0.8
+ },
+ "eyes": {
+  "iris": "#4b4f52"
+ },
+ "extras": [
+  {
+   "kind": "keys",
+   "at": -58
+  },
+  {
+   "kind": "pouch",
+   "at": 62
+  }
+ ]
+}

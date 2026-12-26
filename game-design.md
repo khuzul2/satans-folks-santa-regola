@@ -112,7 +112,7 @@ Four sins, each a counter from **0 to 6**. The player starts at 0 in all of them
 
 | Sin | When | What it does ◆ | What it costs ◆ |
 |---|---|---|---|
-| **Ire** | Combat | 12 s: melee damage ×2, full dismemberment and executions, heavy swings break shields, no stagger | Tunnel vision during it. Afterwards stamina is 0 for 4 s and regenerates at half rate for 20 s. You leave a blood trail for 60 s that wolves, Miclet and patrols follow |
+| **Ire** | Combat | 12 s: melee damage ×2, full dismemberment and executions, heavy swings break shields, no stagger. The stamina bar fills, the wound cap is lifted and every stamina cost is a quarter (human, 2026-12-26) | Tunnel vision during it. Afterwards stamina is 0 for 4 s and regenerates at half rate for 20 s. You leave a blood trail for 60 s that wolves, Miclet and patrols follow |
 | **Lust** | Dialogue with a consenting-age adult flagged for it | Forces one confession, key or favour the NPC would refuse | That NPC becomes *Obsessed*: the first time they gossip (Standing −0.25), the second time they follow you by day, the third time they come to your door at night |
 | **Avarice** | Day and night | 20 s: locks open at once, valuables glow within 12 m, backstabs ×3 with any weapon. In dialogue: a trade at half price | The victim discovers it at the next Prime, Sext or Vespers bell: Standing −0.5 and a theft accusation if anyone saw you near |
 | **Pride** | Dialogue and combat | Dialogue: one intimidation succeeds whatever your Status. Combat: 15 s immune to fear and stagger | For 120 s, church people and the Inquisition notice you anywhere, twice as fast (§7). Whoever you humbled complains at the next bell: Standing −0.25 |
@@ -244,6 +244,8 @@ A light attack connects within 250 ms of input ◆. Every hit has a hit-stop, a 
 | Sprint | 0 | Cannot start while winded |
 
 Stamina regenerates 22 per second after 0.8 s. At 0 you are winded for 1.5 s.
+
+Ceding to *Ire* fills the bar and ends being winded; for its 12 s every cost is a quarter and wounds do not cap the bar (human, 2026-12-26).
 
 **Targeted strikes** depend on the body part hit: *head* stuns or kills, *arm* disarms after enough damage, *leg* slows and then knocks down, *shield* breaks under heavy weapons. Outside *Ire*, a strike severs a limb or the head only when it kills, and only with the arming sword or the hand axe. During *Ire*, strikes sever at the threshold below, and only then can a body be cut in two.
 
@@ -615,6 +617,8 @@ Reaching any ending closes the valley and records it in the main menu ◆.
 - **Vigilio, the Inquisitor.** He bears the name of the bishop the valley killed (§12.4). The village notices before he does, and says that this valley has already killed one Vigilio. The name is his alone: a successor (§8.6) is "the Inquisitor", and people count again ◆.
 
 **Opening.** Arrive at night on the south road, rent the room, sleep. In the Dream World, a flooded, inverted church, Satan seduces rather than commands, shows the valley's hidden sin and offers Cede to Sin. You wake at dawn on day 1, free to refuse everything.
+
+**What the Dream tells** (human, 2026-12-26: more lore, less riddling, and a way out). Satan greets you and names the way out. Seven places along the nave each speak a few plain sentences when used: a pew (the bishop the village killed, the church built over him), a made bed (the plague and the beds for the dead), an empty coffin (Baron Miclet's bargain, and the Lodron after him), the parish book (the Regola's vote to shut the living sick in the cave, and the name Santa Regola), a chained door (the cave), the font (the Council, the stranger's four days, the facade) and the altar (the offer and its price) ◆. The vote is told openly; the seven Truths (§12.1) are only raised as questions. **The altar wakes you:** the first use speaks the offer, the second ends the Dream, at any time and whatever was heard. Standing still brings a hint after 40 s and the end after 150 s ◆.
 
 ### 12.1 The seven Truths ◆
 
