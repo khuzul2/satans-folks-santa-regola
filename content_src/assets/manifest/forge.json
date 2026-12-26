@@ -2013,6 +2013,63 @@
       ]
     },
     {
+      "id": "en_brigand_hat",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_brigand_hat",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_brigand_hat/en_brigand_hat.glb",
+        "assets/forged/characters/en_brigand_hat/en_brigand_hat_light.glb",
+        "assets/forged/characters/en_brigand_hat/en_brigand_hat_albedo.webp",
+        "assets/forged/characters/en_brigand_hat/en_brigand_hat_normal.webp",
+        "assets/forged/characters/en_brigand_hat/en_brigand_hat_rough.png",
+        "assets/forged/characters/en_brigand_hat/en_brigand_hat_ao.png",
+        "assets/forged/characters/en_brigand_hat/en_brigand_hat_mask.png",
+        "assets/forged/materials/characters/mat_en_brigand_hat_skin.tres"
+      ]
+    },
+    {
+      "id": "en_brigand_bow",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_brigand_bow",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_brigand_bow/en_brigand_bow.glb",
+        "assets/forged/characters/en_brigand_bow/en_brigand_bow_light.glb",
+        "assets/forged/characters/en_brigand_bow/en_brigand_bow_albedo.webp",
+        "assets/forged/characters/en_brigand_bow/en_brigand_bow_normal.webp",
+        "assets/forged/characters/en_brigand_bow/en_brigand_bow_rough.png",
+        "assets/forged/characters/en_brigand_bow/en_brigand_bow_ao.png",
+        "assets/forged/characters/en_brigand_bow/en_brigand_bow_mask.png",
+        "assets/forged/materials/characters/mat_en_brigand_bow_skin.tres"
+      ]
+    },
+    {
+      "id": "en_brigand_cap",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_brigand_cap",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_brigand_cap/en_brigand_cap.glb",
+        "assets/forged/characters/en_brigand_cap/en_brigand_cap_light.glb",
+        "assets/forged/characters/en_brigand_cap/en_brigand_cap_albedo.webp",
+        "assets/forged/characters/en_brigand_cap/en_brigand_cap_normal.webp",
+        "assets/forged/characters/en_brigand_cap/en_brigand_cap_rough.png",
+        "assets/forged/characters/en_brigand_cap/en_brigand_cap_ao.png",
+        "assets/forged/characters/en_brigand_cap/en_brigand_cap_mask.png",
+        "assets/forged/materials/characters/mat_en_brigand_cap_skin.tres"
+      ]
+    },
+    {
       "id": "en_villager_f_skin",
       "source": "made",
       "source_licence": "CC0",

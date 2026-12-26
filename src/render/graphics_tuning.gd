@@ -25,3 +25,5 @@ const PATH: String = "res://content/light/graphics_tuning.tres"
 @export var fog_volume_size: PackedInt32Array
 @export var fog_volume_depth: PackedInt32Array
 @export var focus_blur: Array[bool] = []                   # the close-moment focus (FocusBlur)
+@export var lamp_shadows: PackedInt32Array                 # lamps that cast shadows at once (LampRegistry)
+@export var tree_range: PackedFloat32Array                 # factor on the trees' level distances, not the billboard's far end (VegetationField)

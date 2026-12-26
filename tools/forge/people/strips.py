@@ -6,6 +6,7 @@ from noise3 import value
 S0, ROW = 0.895, 0.0244                       # where the cards start, and their height
 SOLID = (0.8885, 0.8915)                      # one tone: u 0.05-0.45 brows, 0.55-0.80 lashes
 EYE = (0.935, 0.945, 0.047)                   # centre and radius of the eye
+BLIND = (0.8715, 0.945, 0.0145)               # the same of a second one, clouded and coarser (eyes.blind: its side)
 
 
 def cell(kind: str, k: int) -> tuple:
@@ -86,15 +87,18 @@ def paint(p) -> np.ndarray:
     for k in range(6):
         card(cell("hair", k), [170, 145, 125, 105, 85, 60][k], [5, 4, 5, 3, 4, 3][k], (1.6, 3.2), .085, [.45, .4, .35, .3, .25, .2][k], hair["grey"], .62)
         card(cell("beard", k), [105, 92, 82, 72, 58, 44][k], [5, 4, 4, 3, 3, 3][k], (1.0, 2.6), .09, .25, beard["grey"], .68)
-    eye(p)
+    e = {"iris": "#494744", "ring": "#4d361f", "white": "#807362", "red": 1.0, **p.rec.get("eyes", {})}
+    eye(p, EYE, e)
+    if e.get("blind"):
+        eye(p, BLIND, {**e, "iris": "#9a9c96", "ring": "#8d8f8a", "white": "#7d7263", "red": 1.5, "cloud": 0.86})
     return alpha
 
 
-def eye(p) -> None:
+def eye(p, at, e) -> None:
     S = p.S
-    e = {"iris": "#494744", "ring": "#4d361f", "white": "#807362", "red": 1.0, **p.rec.get("eyes", {})}
-    cu, cv, cr = EYE
-    yy, xx = np.mgrid[int((cv - .05) * S):int((cv + .05) * S), int((cu - .06) * S):int((cu + .06) * S)]
+    cu, cv, cr = at
+    w, h = cr * .06 / .047, cr * .05 / .047
+    yy, xx = np.mgrid[int((cv - h) * S):int((cv + h) * S), int((cu - w) * S):int((cu + w) * S)]
     dx, dy = (xx / S - cu) / cr * 1.6, (yy / S - cv) / cr * 1.6
     r, an = np.hypot(dx, dy).astype(np.float32), np.arctan2(dy, dx)
     P = np.stack([np.cos(an).ravel(), np.sin(an).ravel(), r.ravel()], 1).astype(np.float32)
@@ -113,6 +117,9 @@ def eye(p) -> None:
     out = white * (1 - t) + iris * t
     pupil = ss(.135, .12, r + .008 * (fib - .5))[..., None]
     out = out * (1 - pupil) + .012 * pupil
+    if e.get("cloud"):                      # milky, the iris still to be made out below
+        k = (e["cloud"] * ss(.50, .30, r + .05 * (fib - .5)))[..., None]
+        out = out * (1 - k) + rgb("#a3a59d") * (.80 + .35 * fib)[..., None] * k
     s = np.s_[yy.min():yy.max() + 1, xx.min():xx.max() + 1]
     p.A[s] = (out * 255).clip(0, 255)
     p.Nm[s], p.R[s], p.M[s] = [128, 128, 255], 38, [0, 0, 0, 128]

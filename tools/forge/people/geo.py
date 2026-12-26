@@ -4,6 +4,7 @@ Each object has `part` (its name), `mat` (what it is painted as: skin, wool, lin
 and, per vertex, `own0..2`: on the body the coordinates of the first villager's face and hands (base.canon), on cloth the place on the garment
 before it fell into folds. Painting is written in those.
 """
+import contextlib
 import sys
 
 from base import *
@@ -106,16 +107,9 @@ class Maker:
         self.lo[name], self.hi[name] = lo, hi
 
     def bind(self, o, smooth=2, under=None) -> None:
-        """Weights of the body, or of the finished garment `under`."""
+        """Weights of the body, or of the finished garment `under` (or of several)."""
         if under:
-            q = self.lo[under]
-            M = np.zeros((len(q.data.vertices), len(self.P.names)))
-            back = {g.index: self.ix[g.name] for g in q.vertex_groups if g.name in self.ix}
-            for v in q.data.vertices:
-                for g in v.groups:
-                    if g.group in back:
-                        M[v.index, back[g.group]] = g.weight
-            M = nearest_weights(co(o), co(q), [p.vertices[:] for p in q.data.polygons], M)
+            M = nearest_weights(co(o), *self.layers([under] if isinstance(under, str) else under, True))
         else:
             M = nearest_weights(co(o), self.bv, self.bf, self.bw)
         weights(o, self.P.names, top4(lap(M, edges(o), smooth)))
@@ -129,9 +123,21 @@ class Maker:
         v = lap(v, b, {"dress": 10, "hood": 10, "kerchief": 24}.get(g["kind"], 3))      # the hem loses its voxel steps
         v = lap(v, e, g.get("smooth", {"dress": 1, "hood": 3, "kerchief": 2}.get(g["kind"], 1)))
         v = lap(v, b, {"dress": 10, "hood": 10, "kerchief": 24}.get(g["kind"], 3))      # last, or the rows behind it bring them back
+        if g.get("neckline"):                              # a small crease below the chin would show the skin, or a black slit
+            ring = np.unique(b)
+            ring = ring[(abs(v[ring, 0]) < self.P.x(0.12)) & (v[ring, 2] > self.P.z(1.40))]
+            near = ss(0.075 * self.u, 0.03 * self.u, cKDTree(v[ring]).query(v)[0])[:, None]
+            edge = lap(v, b, 12)
+            v = np.where(np.isin(np.arange(len(v)), ring)[:, None], edge, v)
+            v = v + (lap(v, e, g["neckline"], lock=np.isin(np.arange(len(v)), ring)) - v) * near
+        if g.get("crown"):                                 # a cap that wrinkles into itself on the skull is drawn smooth above the brow
+            flat = lap(v, e, g["crown"])                   # twice, so that the skull keeps its size
+            v = v + (2 * flat - lap(flat, e, g["crown"]) - v) * ss(self.P.z(1.735), self.P.z(1.765), v[:, 2])[:, None]
         if g["kind"] == "kerchief":
             M = self.off_the_arms(v, M)
         M = top4(lap(M, e, 10 if g["kind"] in ("dress", "hood") else 4))
+        if g.get("fall"):
+            v = self.fall(v, M, e, g["fall"])
         setco(o, self.unpose(v, M))
         self.own(o, init)
         if g.get("quilt"):
@@ -140,9 +146,27 @@ class Maker:
         weights(lo, self.P.names, M)
         m = o.modifiers.new("s", "SUBSURF")
         m.levels = m.render_levels = 1
+        hangs = g["kind"] == "wrap"                        # reduced in the T-pose, triangles would span the folds that a cloak has below the arms
+        if hangs:
+            setco(lo, v)
         self.decimate(lo, g.get("tris", TRIS[g["kind"]]) / sum(len(q) - 2 for q in f))
         self.unfold(lo)
+        if hangs:
+            setco(lo, self.unpose(co(lo), top4(read_weights(lo, self.P.names))))
         self.put(n, lo, o, g.get("mat", "wool"), g.get("tint", (0, 0)))
+
+    def fall(self, v, M, e, much):
+        """Wide cloth hangs straight down from the chest. In the stooped stance of the clips the front below it tips back towards the belly,
+        and the cloth would cling there: `much`, [[height, how far], ...], fills that hollow from in front."""
+        P, z = self.P, np.array(much)[::-1]
+        trunk = M[:, [self.ix[b] for b in ("pelvis", "spine_01", "spine_02", "spine_03")]].sum(1)
+        mid = (v[trunk > 0.9, 1].min() + v[trunk > 0.9, 1].max()) / 2
+        far = np.interp(v[:, 2], [P.z(q) for q in z[:, 0]], z[:, 1] * self.u)
+        front = ss(P.x(0.17), P.x(0.09), abs(v[:, 0])) * ss(mid, mid - 0.09 * self.u, v[:, 1]) * ss(0.5, 0.95, trunk)
+        v = v - lap((far * front)[:, None], e, 12) * [0, 1, 0]
+        top = P.z(z[-1, 0])                                 # creases across the chest would model a grown body: it is ironed flat
+        iron = front * ss(P.z(z[0, 0]), P.z(z[0, 0]) + 0.05 * self.u, v[:, 2]) * ss(top + 0.09 * self.u, top + 0.02 * self.u, v[:, 2])
+        return v + (lap(v, e, 260) - v) * lap(iron[:, None], e, 12) * [0, 0.9, 0]
 
     def off_the_arms(self, v, M):
         """A cloth that lies loose on the shoulders is lifted a little by a raised arm, and its corner on the back not at all."""
@@ -405,9 +429,50 @@ class Maker:
             q[1:-1] = (q[:-2] + 2 * q[1:-1] + q[2:]) / 4
         return q, N
 
+    def on_arm(self, W) -> np.ndarray:
+        return W[:, [i for i, n in enumerate(self.P.names) if n[:8] in ("upperarm", "lowerarm") or n[:5] == "hand_"]].sum(1) > 0.6
+
+    def layers(self, names, trunk=False):
+        """Several garments as one surface: points, faces and weights. `trunk`: without the sleeves, which hang close beside it."""
+        V, F, W, k = [], [], [], 0
+        for n in names:
+            V.append(co(self.lo[n]))
+            F += [tuple(i + k for i in q.vertices) for q in self.lo[n].data.polygons]
+            W.append(read_weights(self.lo[n], self.P.names))
+            k += len(V[-1])
+        W = np.concatenate(W)
+        if trunk:
+            arm = self.on_arm(W)
+            F = [q for q in F if not arm[list(q)].any()]
+        return np.concatenate(V), F, W
+
+    @contextlib.contextmanager
+    def arms_down(self, names):
+        """The garments as they hang with the arms down: in the T-pose the cloth on the shoulders is a deep fold that would swallow a strap.
+
+        Yields a function that takes a band laid on them back into the T-pose with them."""
+        was = {}
+        for n in names:
+            lo, hi = self.lo[n], self.hi[n]
+            W, rest = read_weights(lo, self.P.names), co(lo)
+            WH = nearest_weights(co(hi), rest, [q.vertices[:] for q in lo.data.polygons], W)
+            setco(lo, self.posed(rest, W))
+            setco(hi, self.posed(co(hi), WH))
+            was[n] = W, WH
+
+        def back(band, on=None) -> None:
+            a, b = self.lo[band], self.hi[band]
+            w = nearest_weights(co(b), *self.layers(on or names, True))
+            setco(b, self.unpose(co(b), top4(w)))
+            setco(a, self.unpose(co(a), read_weights(a, self.P.names)))
+        yield back
+        for n, (W, WH) in was.items():
+            setco(self.lo[n], self.unpose(co(self.lo[n]), W))
+            setco(self.hi[n], self.unpose(co(self.hi[n]), WH))
+
     def over_shoulder(self, pts, n, lift, on, middle):
-        """A path through `pts` on the outermost cloth, seen from `middle` in the chest: the nearest cloth can be the inside of a fold."""
-        t = tree(co(self.lo[on]), [q.vertices[:] for q in self.lo[on].data.polygons])
+        """A path through `pts` on the outermost cloth of `on`, seen from `middle` in the chest: the nearest cloth can be the inside of a fold."""
+        t = tree(*self.layers(on, True)[:2])
         P, C = np.array(pts, float), np.array(middle, float)
         s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
         d = np.stack([np.interp(np.linspace(0, s[-1], n), s, P[:, k]) for k in range(3)], 1) - C
@@ -440,53 +505,67 @@ class Maker:
             v = np.concatenate([a + b * x * width / 2 + n * y * thick for x, y in prof])
             return v, [(j * k + i, j * k + i + 1, (j + 1) * k + i + 1, (j + 1) * k + i) for j in range(len(prof) - 1) for i in range(k - 1)]
         lo, hi = obj(name, *make(max(8, len(q) // 2), 0)), obj(name + "_hi", *make(len(q) * 4, 1))
-        if self.kind.get(under) in ("dress", "hood"):
-            self.press(under, *make(len(q), 0), lambda c: N[np.linalg.norm(q - c, axis=1).argmin()])
+        for k in [under] if isinstance(under, str) else under:
+            if self.kind.get(k) in ("dress", "hood", "wrap"):
+                self.press(k, *make(len(q), 0), lambda c: N[np.linalg.norm(q - c, axis=1).argmin()])
         self.bind(lo, 2, under)
         self.put(name, lo, hi, mat, tint)
 
     def press(self, under, v, f, outward) -> None:
         """Cloth gives way below a band drawn tight over it."""
-        t = tree(v, f)
-        for o in (self.lo[under], self.hi[under]):
+        t, a = tree(v, f), self.lo[under]
+        arm, at = self.on_arm(read_weights(a, self.P.names)), cKDTree(co(a))
+        for o, deep in ((a, 0.006 * self.u), (self.hi[under], 0.003 * self.u)):         # its large triangles would cut through the band
             p = co(o)
             d = np.zeros_like(p)
             for i, x in enumerate(p):
+                if arm[at.query(x)[1]]:
+                    continue
                 c, _, _, far = t.find_nearest(Vector(x), 0.022 * self.u)
                 if c is None:
                     continue
                 n = outward(np.array(c))
                 s = (x - np.array(c)) @ n
                 aside = far * far - s * s                       # beside the band rather than over or under it
-                if s > -0.003 * self.u and aside < (0.011 * self.u) ** 2:
-                    d[i] = -n * (s + 0.003 * self.u)
+                if s > -deep and aside < (0.011 * self.u) ** 2:
+                    d[i] = -n * (s + deep)
             setco(o, p + np.where(d.any(1)[:, None], d, lap(d, edges(o), 3 if o is self.lo[under] else 8)))
+
+    def lift_over(self, name, band, clear=0.006) -> None:
+        """A cloak lies over a band worn below it: where it would pass through, it is lifted off the band."""
+        a = self.hi[band]
+        t = tree(co(a), [f.vertices[:] for f in a.data.polygons])
+        for o in (self.lo[name], self.hi[name]):
+            p = co(o)
+            c0 = np.array([0.0, self.P.head["upperarm_l"][1], 0])
+            out = (p - c0) * [1, 1, 0]
+            out /= np.maximum(np.linalg.norm(out, axis=1), 1e-6)[:, None]
+            d = np.zeros(len(p))
+            for i, x in enumerate(p):
+                c, _, _, far = t.ray_cast(Vector(x + out[i] * 0.05 * self.u), Vector(-out[i]), (0.05 + clear) * self.u)
+                if c is not None:                                # the band lies outside this point, or closer than `clear` below it
+                    d[i] = max(0.0, (0.05 + clear) * self.u - far)
+            held = d > 0
+            for _ in range(4 if o is self.lo[name] else 14):
+                d = np.where(held, d, np.maximum(d, lap(d[:, None], edges(o), 1)[:, 0]))
+            d = lap(d[:, None], edges(o), 2)[:, 0]
+            setco(o, p + out * d[:, None])
+            print("lifted", name, "over", band, int(held.sum()))
 
     def straps(self) -> None:
         for g in self.rec["garments"]:
             if g["kind"] != "apron" or not g.get("bib"):
                 continue
-            # laid on with the arms down: in the T-pose the cloth on the shoulders is a deep fold that would swallow them
             P, u, dress = self.P, self.u, g["over"]
-            names, lo, hi = P.names, self.lo[dress], self.hi[dress]
-            quads = [q.vertices[:] for q in lo.data.polygons]
-            W, rest = read_weights(lo, names), co(lo)
-            WH = nearest_weights(co(hi), rest, quads, W)
-            setco(lo, self.posed(rest, W))
-            setco(hi, self.posed(co(hi), WH))
-            o = self.posed(co(self.lo[g["name"]]), read_weights(self.lo[g["name"]], names))
+            o = self.posed(co(self.lo[g["name"]]), read_weights(self.lo[g["name"]], P.names))
             zb = o[:, 2].max()
             row = o[o[:, 2] > zb - 0.02]
-            for s, side in ((1, "l"), (-1, "r")):
-                a = row[(row[:, 0] * s).argmax()]
-                q, N = self.over_shoulder([a, (0.118 * s, -0.02, P.z(1.56)), (0.105 * s, 0.09, P.z(1.52)), (0.0, 0.16, P.z(1.40))], 30, 0.006 * u, dress, (0.045 * s, 0.02, P.z(1.34)))
-                self.band_along("strap_" + side, q, N, 0.024 * u, 0.0035 * u, g.get("mat", "linen"), dress, g.get("tint", (0, 0)))
-                a, b = self.lo["strap_" + side], self.hi["strap_" + side]
-                w = nearest_weights(co(b), co(lo), quads, W)
-                setco(b, self.unpose(co(b), top4(w)))
-                setco(a, self.unpose(co(a), read_weights(a, names)))
-            setco(lo, self.unpose(co(lo), W))
-            setco(hi, self.unpose(co(hi), WH))
+            with self.arms_down([dress]) as hang:
+                for s, side in ((1, "l"), (-1, "r")):
+                    a = row[(row[:, 0] * s).argmax()]
+                    q, N = self.over_shoulder([a, (0.118 * s, -0.02, P.z(1.56)), (0.105 * s, 0.09, P.z(1.52)), (0.0, 0.16, P.z(1.40))], 30, 0.006 * u, [dress], (0.045 * s, 0.02, P.z(1.34)))
+                    self.band_along("strap_" + side, q, N, 0.024 * u, 0.0035 * u, g.get("mat", "linen"), [dress], g.get("tint", (0, 0)))
+                    hang("strap_" + side)
 
     def rolls(self) -> None:
         """Rolled-up sleeves: a thick turn of cloth at the end of the sleeve."""
@@ -515,13 +594,15 @@ class Maker:
             self.bind(lo, 1)
             self.put("roll_" + side, lo, hi, g.get("mat", "wool"), g.get("tint", (0, 0)))
 
-    def tuck(self) -> None:
+    def tuck(self, kinds=None) -> None:
         """What lies below another layer stays below it: anything that comes through, or nearly, is pressed a few millimetres under.
 
         From the outermost layer inwards, so that what one layer presses down still ends above the next. The cloth around gives way
-        with it: a pressed point alone would fold the triangles beside it."""
+        with it: a pressed point alone would fold the triangles beside it. `kinds`: only below garments of these kinds."""
         worn = [g["name"] for g in self.rec["garments"]]
         for k, name in reversed(list(enumerate(worn))):
+            if kinds and self.kind[name] not in kinds:
+                continue
             o = self.lo[name]
             coarse = tree(co(o), [q.vertices[:] for q in o.data.polygons])
             deep = (0.006 if self.kind[name] in ("kerchief", "hood", "wrap") else 0.003) * self.u      # what lies loose on the shoulders needs more
@@ -562,18 +643,26 @@ class Maker:
                     setco(q, v + way * m)
                     print("tucked", n, "under", name, int((must > 0).sum()), "deepest %.1f mm" % (must.max() * 1000))
 
-    def together(self) -> None:
-        """Cloth that lies closely under another layer moves with it (its weights fade over at the rim), so no pose brings it out."""
+    def together(self, kinds) -> None:
+        """Cloth that lies closely under another layer moves with it (its weights fade over at the rim), so no pose brings it out.
+
+        What lies under a cloak is judged with the arms down, and keeps the shape it has there."""
         worn = [g["name"] for g in self.rec["garments"]]
         for k, name in reversed(list(enumerate(worn))):
-            if self.kind[name] not in ("kerchief", "hood", "wrap"):
+            if self.kind[name] not in kinds:
                 continue
+            hangs = self.kind[name] == "wrap"
             o = self.lo[name]
             v, f = co(o), [q.vertices[:] for q in o.data.polygons]
-            t, W = tree(v, f), read_weights(o, self.P.names)
+            W = read_weights(o, self.P.names)
+            if hangs:
+                v = self.posed(v, W)
+            t = tree(v, f)
             for n in worn[:k]:
                 q = self.lo[n]
-                p, e = co(q), edges(q)
+                was, p, e = read_weights(q, self.P.names), co(q), edges(q)
+                if hangs:
+                    p = self.posed(p, was)
                 c, T = np.zeros((len(p), 1)), np.zeros((len(p), W.shape[1]))
                 for i, x in enumerate(p):
                     at, nn, j, far = t.find_nearest(Vector(x), 0.03 * self.u)
@@ -584,7 +673,12 @@ class Maker:
                 if not c.any():
                     continue
                 c, T = lap(c, e, 4), lap(T, e, 4)                 # T fades with c, so T / c is the mean of what lies near
-                M = top4((1 - c) * read_weights(q, self.P.names) + T)
+                M = top4((1 - c) * was + T)
+                if hangs:
+                    h, g = self.hi[n], [x.vertices[:] for x in q.data.polygons]
+                    fine = self.posed(co(h), nearest_weights(co(h), co(q), g, was))
+                    setco(h, self.unpose(fine, top4(nearest_weights(fine, p, g, M))))
+                    setco(q, self.unpose(p, M))
                 q.vertex_groups.clear()
                 weights(q, self.P.names, M)
                 print("moves with", name, n, int((c > .5).sum()))
@@ -599,6 +693,9 @@ class Maker:
             v, e = co(o), edges(o)
             C, near, push = np.zeros((len(v), len(self.P.names))), np.full(len(v), 1.0), np.zeros_like(v)
             for t, bone in self.plates:
+                if self.kind[n] == "wrap" and bone.startswith("lowerarm"):
+                    continue
+                holds = self.kind[n] != "wrap" or not bone.startswith("upperarm")      # a cloak slides below the plates of the arm
                 for i, p in enumerate(v):
                     c, nn, _, far = t.find_nearest(Vector(p), 0.045 * self.u)
                     if c is None or far >= near[i]:
@@ -606,7 +703,7 @@ class Maker:
                     s = (Vector(p) - c).dot(nn)
                     if abs(s) > far * 0.8 and s < 0.02 * self.u:
                         near[i], C[i] = far, 0
-                        C[i, self.ix[bone]] = 1
+                        C[i, self.ix[bone]] = float(holds)
                         push[i] = -np.array(nn) * max(0.0, s + 0.003 * self.u)
             if not C.any():
                 continue
@@ -625,7 +722,9 @@ class Maker:
             setco(o, v)
             h = self.hi[n]                             # or the fine cloth, baked over the plate, would shade it black
             v, push = co(h), np.zeros((len(h.data.vertices), 3))
-            for t, _ in self.plates:
+            for t, bone in self.plates:
+                if self.kind[n] == "wrap" and bone.startswith("lowerarm"):
+                    continue
                 for i, p in enumerate(v):
                     c, nn, _, far = t.find_nearest(Vector(p), 0.02 * self.u)
                     s = (Vector(p) - c).dot(nn) if c is not None else -1
@@ -667,8 +766,10 @@ class Maker:
             push = np.where(push.any(1)[:, None], push * 0.5, 0) + lap(push, e, 1) * np.where(push.any(1)[:, None], 0.5, 1)
         return self.unpose(p + push, W)
 
-    def outward(self) -> None:
+    def outward(self, only=None) -> None:
         for n, o in self.lo.items():
+            if only is not None and n not in only:
+                continue
             closed = n[:4] in ("belt", "tail", "wrap", "roll", "shoe", "gear") or o["mat"] == "metal"
             for q in (o, self.hi[n]):
                 if closed:
@@ -705,12 +806,27 @@ class Maker:
         self.belts()
         for e in self.rec.get("extras", []):
             getattr(extras, e["kind"])(self, e)
+        last = [e for e in self.rec.get("gear", []) if e["kind"] in ("baldric", "quiver", "bow")]      # slung over the finished clothes
         for e in self.rec.get("gear", []):
-            getattr(gear, e["kind"])(self, e)
+            if e not in last:
+                getattr(gear, e["kind"])(self, e)
         self.under_gear()
         self.outward()
-        self.tuck()
-        self.together()
+        self.tuck([k for k in TRIS if k != "wrap"])
+        self.together(("kerchief", "hood"))
+        wraps = [g["name"] for g in self.rec["garments"] if self.kind[g["name"]] == "wrap"]
+        if wraps:                                          # a cloak is close to the coat only once the arms hang
+            self.together(("wrap",))
+            below = [n for n in self.lo if n.startswith("gear_vambrace")]
+            with self.arms_down([g["name"] for g in self.rec["garments"]] + below):
+                self.tuck(("wrap",))
+                for w in wraps:
+                    for n in below:
+                        self.lift_over(w, n, 0.014)
+        done = set(self.lo)
+        for e in last:
+            getattr(gear, e["kind"])(self, e)
+        self.outward(set(self.lo) - done)
         print({n: sum(len(p.vertices) - 2 for p in o.data.polygons) for n, o in self.lo.items()})
         bpy.data.objects.remove(self.P.arm)
         bpy.ops.wm.save_as_mainfile(filepath=str(self.d / "geo.blend"))

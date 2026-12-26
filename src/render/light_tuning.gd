@@ -56,7 +56,6 @@ extends Resource
 @export_range(0.0, 2.0) var ssr_fade_in: float = 0.05           # how soon a reflection fades in along its ray
 @export_range(0.0, 8.0) var ssr_fade_out: float = 1.0           # how soon it fades out towards the ray's end
 @export_range(0.01, 4.0) var ssr_depth_tolerance: float = 0.5   # metres: how thick the depth buffer's surfaces count as
-@export var lamp_max_shadows: int = 4
 @export var lamp_shadow_far_m: float = 120.0       # a lamp farther from the camera than its own range plus this takes no shadow slot
 @export var lamp_shadow_min_energy: float = 0.2      # a faint point (MOOD-3) or a lamp that is off takes no shadow slot
 @export var lamp_shadow_dual: bool = true            # omni lamp shadows use two paraboloid passes, not a six-face cube (draw calls at night)

@@ -1,0 +1,294 @@
+{
+ "sex": "male",
+ "fights": true,
+ "ages": {
+  "young": 0.4,
+  "old": 0.6
+ },
+ "muscle": 0.85,
+ "weight": 0.3,
+ "own": 1.0,
+ "height": 1.9,
+ "seed": 59,
+ "light": 0.74,
+ "atlas": 4096,
+ "targets": {
+  "head/head-square": 0.5,
+  "head/head-age-incr": 0.6,
+  "chin/chin-width-incr": 0.5,
+  "chin/chin-prominent-incr": 0.5,
+  "nose/nose-width2-incr": 0.5,
+  "asym/asym-mouth-1-r": 0.9,
+  "asym/asym-jaw-1-r": 0.6,
+  "asym/asym-eye-1-l": 0.6,
+  "mouth/mouth-scale-horiz-incr": 0.6,
+  "mouth/mouth-lowerlip-volume-incr": 0.4,
+  "mouth/mouth-angles-down": 0.6,
+  "eyes/*-eye-scale-incr": 0.3,
+  "eyes/*-eye-bag-incr": 0.6,
+  "neck/neck-scale-horiz-incr": 0.7
+ },
+ "garments": [
+  {
+   "kind": "dress",
+   "name": "coat",
+   "hem": 0.58,
+   "hem_ease": 0.085,
+   "ease": {
+    "hip": 0.06,
+    "waist": 0.045,
+    "chest": 0.035
+   },
+   "belt": 1.05,
+   "belt_ease": 0.016,
+   "sleeve": [
+    [
+     0.1,
+     0.116
+    ],
+    [
+     0.2,
+     0.108
+    ],
+    [
+     0.3,
+     0.096
+    ],
+    [
+     0.46,
+     0.08
+    ],
+    [
+     0.6,
+     0.067
+    ],
+    [
+     0.72,
+     0.058
+    ]
+   ],
+   "sleeve_end": 0.7,
+   "neck": 1.545,
+   "neck_front": 0.03,
+   "neck_wide": 0.112,
+   "shrink": -0.03,
+   "bend": 14,
+   "quilt": 0.045,
+   "tone": 0.45,
+   "colour": [
+    "#2a2521",
+    "#3a342d"
+   ],
+   "wear": 1.1,
+   "splash": "#30261b",
+   "patches": [
+    [
+     0.13,
+     0.74,
+     -1,
+     0.045,
+     0.05,
+     0.12,
+     "#4a4032"
+    ]
+   ]
+  },
+  {
+   "kind": "wrap",
+   "name": "cloak",
+   "from": 102,
+   "to": 258,
+   "top": 1.54,
+   "hem_front": 0.4,
+   "hem_back": 0.3,
+   "ease": 0.05,
+   "flare": 0.1,
+   "collar": 0.045,
+   "clasp": 0.05,
+   "cols": 110,
+   "bend": 11,
+   "ragged": [
+    0.036,
+    0.024,
+    0.016
+   ],
+   "colour": [
+    "#787066",
+    "#918879"
+   ],
+   "tone": 1.0,
+   "wear": 1.5
+  },
+  {
+   "kind": "kerchief",
+   "name": "hood",
+   "crown": 40,
+   "eyes": [
+    0.025,
+    0.0175
+   ],
+   "lip": [
+    0.046,
+    -0.014
+   ],
+   "hem": 1.42,
+   "hem_back": 1.38,
+   "ease": 0.011,
+   "shrink": 0.0,
+   "bend": 9,
+   "voxel": 0.0075,
+   "neck_wide": 0.9,
+   "mat": "wool",
+   "colour": [
+    "#2a211c",
+    "#3b3029"
+   ],
+   "tone": 0.5
+  }
+ ],
+ "belt": {
+  "kind": "leather",
+  "wide": 0.07,
+  "tail": 0.24,
+  "over": "coat",
+  "colour": [
+   "#1f1712",
+   "#32261c"
+  ]
+ },
+ "legs": {
+  "wraps": true,
+  "colour": [
+   "#2a2823",
+   "#3b382f"
+  ]
+ },
+ "hair": {
+  "style": "none",
+  "colour": "#3a332b",
+  "grey": 0.35
+ },
+ "beard": {
+  "length": 1.5,
+  "amount": 1.0,
+  "chin": 1.4,
+  "moustache": 0.9,
+  "grey": 0.35
+ },
+ "skin": {
+  "age": 0.7,
+  "red": 1.2,
+  "beard": 0.9,
+  "hair": "#2a241e"
+ },
+ "brows": {
+  "amount": 0
+ },
+ "eyes": {
+  "iris": "#8b8f8c"
+ },
+ "extras": [
+  {
+   "kind": "keys",
+   "at": -50
+  },
+  {
+   "kind": "sheath",
+   "at": 80,
+   "size": 1.25
+  }
+ ],
+ "gear": [
+  {
+   "kind": "torso",
+   "only": [
+    "breast"
+   ],
+   "seed": 6
+  },
+  {
+   "kind": "shoulder",
+   "side": "l",
+   "mat": "iron",
+   "lames": 2,
+   "size": 1.38,
+   "seed": 14,
+   "spikes": [
+    [
+     1,
+     0.55,
+     0.5,
+     0.075
+    ],
+    [
+     1,
+     0.55,
+     0.3,
+     0.055
+    ],
+    [
+     1,
+     0.55,
+     0.7,
+     0.055
+    ],
+    [
+     2,
+     0.55,
+     0.5,
+     0.05
+    ]
+   ]
+  },
+  {
+   "kind": "shoulder",
+   "side": "r",
+   "mat": "iron",
+   "lames": 2,
+   "size": 1.38,
+   "seed": 21,
+   "spikes": [
+    [
+     1,
+     0.55,
+     0.5,
+     0.075
+    ],
+    [
+     1,
+     0.55,
+     0.3,
+     0.055
+    ],
+    [
+     1,
+     0.55,
+     0.7,
+     0.055
+    ],
+    [
+     2,
+     0.55,
+     0.5,
+     0.05
+    ]
+   ]
+  },
+  {
+   "kind": "vambrace",
+   "side": "l",
+   "colour": [
+    "#1f1712",
+    "#32261c"
+   ]
+  },
+  {
+   "kind": "vambrace",
+   "side": "r",
+   "colour": [
+    "#1f1712",
+    "#32261c"
+   ]
+  }
+ ]
+}

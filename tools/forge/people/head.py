@@ -1,14 +1,14 @@
 """Step 5: eyes, lashes, brows, hair and beard as opaque geometry, textured from the strips (strips.py). Writes <work>/all.blend.
 
 Where they grow is written in the first villager's coordinates (`own` of the body), so every other face takes them over.
-Recipe: hair {style, length, amount, ...}, beard {length, chin, amount} or null, brows {amount, thick, lift, most}, eyes {off}, skin.bald.
+Recipe: hair {style, length, amount, ...}, beard {length, chin, amount, moustache, wide} or null, brows {amount, thick, long, up, lift, most}, eyes {off, blind: side}, skin.bald.
 Styles: loose (parted, to the ears), short, combed (back to the nape, for braids and buns), covered (only wisps under a headcloth), none.
 """
 import sys
 
 from base import *
 
-from strips import EYE, SOLID, cell
+from strips import BLIND, EYE, SOLID, cell
 
 DOWN = Vector((0, 0, -1))
 
@@ -349,7 +349,7 @@ class Head:
         b = self.rec.get("beard")
         if not b:
             return
-        b = {"length": 1.0, "chin": 1.0, "amount": 1.0, "moustache": 1.0, **b}
+        b = {"length": 1.0, "chin": 1.0, "amount": 1.0, "moustache": 1.0, "wide": 1.0, **b}      # a short beard of wide strips looks like scales
         R, hs = self.R, self.hs
         polys = [q for q in self.near if self.bearded(self.centre(q)) > 0]
         weight = np.array([self.bearded(self.centre(q)) for q in polys])
@@ -365,8 +365,8 @@ class Head:
                 q = self.strand(p, n, L * hs, 4, (R.uniform(.001, .004) + .004 * layer * (not mous) + .0015 * mous) * hs, R.uniform(.0008, .0022), R.uniform(.03, .05), R.uniform(0, 6.28), .33,
                                 d.normalized(), (self.skin,))
                 tw = R.normal(0, .4)
-                self.card(q, (R.uniform(.011, .016) if not mous else R.uniform(.007, .010)) * hs, cell("beard", R.integers(0, 6)),
-                          lambda i, q=q, n=n, tw=tw: (n * .6 + self.out(q[i]) * .6 + tw * i / 4 * n.cross(Vector((0, 0, 1)))).normalized(), cols=2, arc=0, rootw=1, flip=R.random() < .5)
+                self.card(q, (R.uniform(.011, .016) if not mous else R.uniform(.007, .010)) * b["wide"] * hs, cell("beard", R.integers(0, 6)),
+                          lambda i, q=q, n=n, tw=tw: (n * .6 + self.out(q[i]) * .6 + tw * i / 4 * n.cross(Vector((0, 0, 1)))).normalized(), cols=2, arc=0, rootw=1 if b["wide"] == 1 else .35, flip=R.random() < .5)
 
     # ---- brows, lashes, eyes
     def brow_drop(self, s: int, most: float) -> float:
@@ -381,7 +381,7 @@ class Head:
         return .03
 
     def brows(self) -> None:
-        b = {"amount": 260, "thick": 1.0, "lift": 0.0, "uneven": .0018, "long": 1.0, "most": .185, **self.rec.get("brows", {})}
+        b = {"amount": 260, "thick": 1.0, "lift": 0.0, "uneven": .0018, "long": 1.0, "up": .70, "most": .185, **self.rec.get("brows", {})}
         R, hs = self.R, self.hs
         for s in (1, -1):
             drop = self.brow_drop(s, b["most"])
@@ -393,7 +393,7 @@ class Head:
                 if c is None:
                     continue
                 L = R.uniform(.006, .011) * (1 - .3 * f) * hs * b["long"]
-                d = Vector((s * (.35 + .75 * f), -.18, .70 - 1.0 * f + R.normal(0, .18))).normalized()
+                d = Vector((s * (.35 + .75 * f), -.18, b["up"] - (b["up"] + .30) * f + R.normal(0, .18))).normalized()
                 q = [c + n * .0002]
                 for _ in range(2):
                     d = (d - n * d.dot(n) * .75 + n * .12).normalized()
@@ -421,12 +421,12 @@ class Head:
                 self.ribbon([r, r + d * L * .5, r + d * L * .9 + Vector((0, 0, L * .30))], .00042 * hs, "lash", lambda i: Vector((0, -.35, 1)).normalized(), tipw=.15)
 
     def eyes(self) -> None:
-        cu, cv, cr = EYE
         e = {"off": 1.0, "size": .987, **self.rec.get("eyes", {})}
         rows, nn = [0, .16, .30, .40, .47, .56, .75, 1.0, 1.3, 1.6], 24
         V, F, N = self.V, self.F, self.N
         for s in "lr":
             c, r, a = Vector(self.eye[s]), self.eye_r[s] * e["size"], len(V)
+            cu, cv, cr = BLIND if e.get("blind") == s else EYE
             yaw = (.035 if s == "l" else -.02) * e["off"]
             M = Matrix.Rotation(yaw, 3, "Z") @ Matrix.Rotation(-.02, 3, "X")
             for k, th in enumerate(rows):
@@ -446,7 +446,7 @@ class Head:
 
     def under_covers(self) -> None:
         """No strand comes through a headcloth or a helmet: whatever would is laid just below it."""
-        names = [g["name"] for g in self.rec["garments"] if g["kind"] == "kerchief"] + [n for n in self.lo if n == "gear_helm"]
+        names = [g["name"] for g in self.rec["garments"] if g["kind"] == "kerchief"] + [n for n in self.lo if n in ("gear_helm", "gear_hat")]
         moved = 0
         for t in (tree(co(self.lo[n]), [q.vertices[:] for q in self.lo[n].data.polygons]) for n in names):
             for i, p in enumerate(self.V):
