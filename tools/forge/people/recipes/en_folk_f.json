@@ -1,9 +1,6 @@
 {
  "sex": "female",
- "ages": {
-  "young": 0.62,
-  "old": 0.38
- },
+ "ages": {"young": 0.62, "old": 0.38},
  "muscle": 0.0,
  "weight": 0.05,
  "own": 1.0,
@@ -30,43 +27,17 @@
    "name": "gown",
    "hem": 0.1,
    "hem_ease": 0.17,
-   "ease": {
-    "hip": 0.1,
-    "waist": 0.075,
-    "chest": 0.03
-   },
+   "ease": {"hip": 0.1, "waist": 0.075, "chest": 0.03},
    "belt": 1.05,
    "belt_ease": 0.012,
-   "sleeve": [
-    [
-     0.1,
-     0.105
-    ],
-    [
-     0.2,
-     0.1
-    ],
-    [
-     0.3,
-     0.085
-    ],
-    [
-     0.46,
-     0.066
-    ],
-    [
-     0.6,
-     0.056
-    ],
-    [
-     0.72,
-     0.054
-    ]
-   ],
-   "sleeve_end": 0.675,
+   "sleeve": [[0.1, 0.105], [0.2, 0.1], [0.3, 0.085], [0.46, 0.066], [0.6, 0.053], [0.72, 0.047]],
+   "sleeve_end": 0.695,
    "neck": 1.515,
    "neck_front": 0.03,
-   "shrink": -0.07
+   "shrink": -0.07,
+   "colour": ["#3f3a33", "#524b40"],
+   "tint": [1, 0],
+   "patches": [[0.16, 0.52, -1, 0.045, 0.055, 0.12, "#5f5542"], [-0.2, 0.42, 1, 0.05, 0.045, -0.15, "#332e27"], [-0.5, 0.02, 0, 0.03, 0.028, 0.1, "#5f5542"]]
   },
   {
    "kind": "apron",
@@ -74,18 +45,27 @@
    "over": "gown",
    "top": 1.05,
    "hem": 0.3,
-   "width": 0.52
+   "width": 0.66,
+   "gather": 0.78,
+   "bend": 8,
+   "mat": "linen",
+   "colour": ["#776c57", "#8b806a"],
+   "tint": [0, 1]
   },
   {
    "kind": "kerchief",
    "name": "kerchief",
-   "face": [
-    0.078,
-    -0.03,
-    0.03
-   ],
+   "face": [0.080, -0.03, 0.046],
    "hem": 1.4,
-   "hem_back": 1.33
+   "hem_back": 1.33,
+   "mat": "linen",
+   "colour": ["#857b69", "#9a917f"],
+   "tone": 1.55
   }
- ]
+ ],
+ "belt": {"kind": "cloth", "wide": 0.030, "over": ["gown", "apron"], "colour": ["#776c57", "#8b806a"], "sit": 0.6},
+ "hair": {"style": "covered", "colour": "#3a2c20", "grey": 0.2, "length": 1.0},
+ "skin": {"age": 0.6, "red": 1.15, "beard": 0.0},
+ "brows": {"amount": 200, "thick": 0.8, "lift": 0.001},
+ "eyes": {"iris": "#454a4d"}
 }

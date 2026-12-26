@@ -19,6 +19,11 @@ SWAPS = [
 	// strands thin out in the smaller mipmaps: a little more of them counts as hair the farther they are
 	ALPHA = v_cap > 0.5 ? 1.0 : clamp(texel.a * (1.0 + 0.3 * max(textureQueryLod(albedo_tex, UV).x, 0.0)), 0.0, 1.0);
 	ALPHA_SCISSOR_THRESHOLD = 0.42;"""),
+    ("uniform bool use_vertex_tint = false;",
+     """uniform vec3 cloth_a : source_color = vec3(1.0);   // dye of the cloth marked in COLOR.r (tools/forge/people: recipe "tint"), white = as painted
+uniform vec3 cloth_b : source_color = vec3(1.0);   // the same for COLOR.g
+uniform bool use_vertex_tint = false;"""),
+    ("	if (use_vertex_tint) {", "	albedo *= mix(vec3(1.0), cloth_a, v_tint.r) * mix(vec3(1.0), cloth_b, v_tint.g);\n	if (use_vertex_tint) {"),
 ]
 
 

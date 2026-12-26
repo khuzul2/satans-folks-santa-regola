@@ -1,0 +1,135 @@
+{
+ "sex": "female",
+ "ages": {
+  "young": 1.0
+ },
+ "muscle": -0.1,
+ "weight": -0.15,
+ "own": 1.0,
+ "height": 1.62,
+ "seed": 14,
+ "targets": {
+  "breast/breast-volume-vert-down": 0.1,
+  "head/head-oval": 0.4,
+  "nose/nose-point-up": 0.2,
+  "nose/nose-scale-horiz-incr": 0.2,
+  "asym/asym-eye-4-l": 0.6,
+  "asym/asym-brown-1-l": 0.6,
+  "asym/asym-mouth-1-r": 0.6,
+  "eyes/*-eye-scale-incr": 0.3,
+  "eyes/*-eye-trans-out": 0.35,
+  "eyes/*-eye-bag-incr": 0.45,
+  "cheek/*-cheek-volume-decr": 0.35,
+  "mouth/mouth-angles-down": 0.2,
+  "ears/*-ear-wing-incr": 0.4
+ },
+ "garments": [
+  {
+   "kind": "dress",
+   "name": "gown",
+   "hem": 0.1,
+   "hem_ease": 0.17,
+   "ease": {
+    "hip": 0.09,
+    "waist": 0.06,
+    "chest": 0.025
+   },
+   "belt": 1.06,
+   "belt_ease": 0.01,
+   "sleeve": [
+    [
+     0.1,
+     0.105
+    ],
+    [
+     0.2,
+     0.1
+    ],
+    [
+     0.3,
+     0.085
+    ],
+    [
+     0.46,
+     0.066
+    ],
+    [
+     0.6,
+     0.053
+    ],
+    [
+     0.72,
+     0.047
+    ]
+   ],
+   "sleeve_end": 0.69,
+   "neck": 1.515,
+   "neck_front": 0.035,
+   "shrink": -0.07,
+   "colour": [
+    "#57503f",
+    "#6b6350"
+   ],
+   "tint": [
+    1,
+    0
+   ],
+   "patches": [
+    [
+     0.15,
+     0.36,
+     -1,
+     0.045,
+     0.05,
+     0.1,
+     "#4a4436"
+    ],
+    [
+     0.42,
+     0.01,
+     0,
+     0.028,
+     0.03,
+     -0.1,
+     "#4a4436"
+    ]
+   ]
+  }
+ ],
+ "belt": {
+  "kind": "cloth",
+  "wide": 0.028,
+  "tail": 0.3,
+  "over": "gown",
+  "colour": [
+   "#3d362b",
+   "#4a4236"
+  ],
+  "sit": 0.55,
+  "tint": [
+   0,
+   1
+  ]
+ },
+ "hair": {
+  "style": "combed",
+  "colour": "#4b3828",
+  "grey": 0.0,
+  "length": 1.0,
+  "braid": 0.42
+ },
+ "skin": {
+  "age": 0.1,
+  "red": 1.2,
+  "beard": 0.0,
+  "lips": "#7a4a40"
+ },
+ "brows": {
+  "amount": 170,
+  "thick": 0.75,
+  "lift": 0.001
+ },
+ "eyes": {
+  "iris": "#5a5f58"
+ }
+}

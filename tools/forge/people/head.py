@@ -1,0 +1,407 @@
+"""Step 5: eyes, lashes, brows, hair and beard as opaque geometry, textured from the strips (strips.py). Writes <work>/all.blend.
+
+Where they grow is written in the first villager's coordinates (`own` of the body), so every other face takes them over.
+Recipe: hair {style, length, amount, ...}, beard {length, chin, amount} or null, brows {amount, thick, lift}, eyes {off}, skin.bald.
+Styles: loose (parted, to the ears), short, combed (back to the nape, for braids and buns), covered (only wisps under a headcloth), none.
+"""
+import sys
+
+from base import *
+
+from strips import EYE, SOLID, cell
+
+DOWN = Vector((0, 0, -1))
+
+
+class Head:
+    def __init__(self, rec: dict) -> None:
+        self.rec, self.d = rec, WORK / rec["id"]
+        P = self.P = Person(rec)
+        groups = json.load(open(MH / "mesh_metadata/basemesh_vertex_groups.json"))
+        part = lambda n: np.concatenate([P.v[a:b + 1] for a, b in groups[n]])
+        self.eye = {s: (lambda q: (q.min(0) + q.max(0)) / 2)(part(f"helper-{s}-eye")) for s in "lr"}
+        self.eye_r = {s: float(np.ptp(part(f"helper-{s}-eye")[:, 0]) / 2) for s in "lr"}
+        self.lash = {s: part(f"helper-{s}-eyelashes-2") for s in "lr"}
+        bpy.ops.wm.open_mainfile(filepath=str(self.d / "uv.blend"))
+        self.lo = {o["part"]: o for o in bpy.data.objects if o.type == "MESH" and o.get("hi", 1) == 0}
+        b = self.lo["body"]
+        self.v = co(b)
+        self.own = np.stack([np.array([x.value for x in b.data.attributes["own%d" % k].data]) for k in range(3)], 1)
+        self.polys = [q.vertices[:] for q in b.data.polygons]
+        self.nrm = normals(b)
+        self.skin = tree(self.v, self.polys)
+        near = [q for q in self.polys if all(self.own[i, 2] > 1.45 and abs(self.own[i, 0]) < 0.2 for i in q)]
+        self.near = near
+        self.canon = tree(self.own, near)
+        k = np.unique(np.concatenate([np.array(q) for q in near]))
+        k = k[self.own[k, 2] > 1.58]
+        fit = [np.polyfit(self.own[k, a], self.v[k, a], 1) for a in range(3)]
+        self.k, self.k0 = np.array([f[0] for f in fit]), np.array([f[1] for f in fit])
+        self.hs = float(self.k.mean())
+        over = [g["name"] for g in rec["garments"] if g["kind"] != "kerchief"]
+        self.cloth = [tree(co(self.lo[n]), [q.vertices[:] for q in self.lo[n].data.polygons]) for n in over]
+        self.C = Vector(self.k * [0, .012, 1.69] + self.k0)
+        self.R = np.random.default_rng(rec.get("seed", 3) + 8)
+        self.V, self.F, self.UV, self.N, self.W = [], [], [], [], []
+
+    # ---- places
+    def on_face(self, x, z):
+        """The point of this face that the first villager has at (x, z), seen from the front: position, normal."""
+        c, n, i, d = self.canon.ray_cast(Vector((x, -.4, z)), Vector((0, 1, 0)))
+        if c is None:
+            return None, None
+        q = self.near[i][:3] if len(self.near[i]) == 3 else self.near[i]
+        w = np.array([1 / (1e-5 + (Vector(self.own[j]) - c).length ** 2) for j in q])
+        w /= w.sum()
+        p = Vector(w @ self.v[list(q)])
+        s, nn, _, _ = self.skin.find_nearest(p)
+        return s, nn
+
+    def out(self, p):
+        d = (p - self.C) / self.hs
+        d.z *= .6
+        return d.normalized()
+
+    def push(self, p, off, trees):
+        for t in trees:
+            c, n, _, d = t.find_nearest(p)
+            if d > .05 * self.hs:
+                continue
+            s = (p - c).dot(n)
+            if s < off:
+                p = c + n * off if s < 0 or d < 1e-6 else p + (p - c).normalized() * (off - s)
+        return p
+
+    @staticmethod
+    def pierces(pts, t) -> bool:
+        for a, b in zip(pts, pts[1:]):
+            d = b - a
+            if t.ray_cast(a, d.normalized(), d.length * 1.05)[0] is not None:
+                return True
+        return False
+
+    # ---- geometry
+    def card(self, pts, w, rect, outn, cols=3, arc=.25, rootw=.8, tipw=.9, flip=False, bones=None) -> None:
+        u0, u1, v0, v1 = rect
+        if flip:
+            v0, v1 = v1, v0
+        V, F, N = self.V, self.F, self.N
+        n, a, side = len(pts), len(V), None
+        for i, p in enumerate(pts):
+            t = (pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)]).normalized()
+            o = outn(i)
+            s = t.cross(o)
+            if s.length < 1e-4:
+                s = side or Vector((1, 0, 0))
+            s.normalize()
+            side = s
+            f = i / (n - 1)
+            hw = w * .5 * (rootw + (1 - rootw) * min(1, f * 3)) * (1 - (1 - tipw) * f)
+            o = s.cross(t).normalized()
+            for c in range(cols):
+                e = -1 + 2 * c / (cols - 1)
+                V.append(p + s * e * hw + o * arc * w * (1 - e * e) * .5)
+                self.UV.append((u0 + (u1 - u0) * f, v0 + (v1 - v0) * (e + 1) / 2))
+                N.append((o + s * e * .55).normalized())
+                self.W.append(bones(p) if bones else {"Head": 1.0})
+        b = len(F)
+        for i in range(n - 1):
+            for c in range(cols - 1):
+                F.append((a + i * cols + c, a + (i + 1) * cols + c, a + (i + 1) * cols + c + 1, a + i * cols + c + 1))
+        q = F[-1]
+        if (V[q[1]] - V[q[0]]).cross(V[q[3]] - V[q[0]]).dot(N[q[0]]) < 0:
+            for k in range(b, len(F)):
+                F[k] = F[k][::-1]
+
+    def ribbon(self, pts, w, lane, outn, tipw=.1, rootw=1) -> None:
+        self.card(pts, w, (*((.1, .4) if lane == "brow" else (.58, .78)), *SOLID), outn, cols=2, arc=0, rootw=rootw, tipw=tipw)
+
+    def strand(self, p, n, L, seg, off, curl, wl, ph, stiff, comb, trees, lift=.55, fall=.75):
+        hs = self.hs
+        d = (n * lift + comb * .8).normalized()
+        q = p + n * .001
+        out, st, sub = [q], L / seg, 3
+        for i in range(seg * sub):
+            f = i / (seg * sub)
+            d = (d * (1 - stiff) + (DOWN * fall + comb * .35 * (1 - f)) * stiff).normalized()
+            q = self.push(q + d * st / sub, off * min(1, .25 + f * 4), trees)
+            if (i + 1) % sub == 0:
+                out.append(q.copy())
+        for _ in range(2):                      # no kinks where a strand meets the collar
+            out = [out[0]] + [out[i] * .5 + (out[i - 1] + out[i + 1]) * .25 for i in range(1, seg)] + [out[-1]]
+        for i in range(1, len(out)):
+            f = i / seg
+            t = (out[min(i + 1, seg)] - out[i - 1]).normalized()
+            o = self.out(out[i])
+            s = t.cross(o).normalized()
+            a, amp = ph + f * L / (wl * hs) * 2 * math.pi, curl * hs * min(1, f * 2.2)
+            out[i] = out[i] + s * amp * math.cos(a) + o * amp * (.55 + .55 * math.sin(a))
+        return out
+
+    def sample(self, polys, weight, n, mind):
+        """Up to `n` points on the polygons, `mind` apart: position, normal, canonical position."""
+        a = np.array([self.area(q) for q in polys]) * weight
+        a /= a.sum()
+        out, tries = [], 0
+        while len(out) < n and tries < n * 30:
+            tries += 1
+            q = polys[self.R.choice(len(a), p=a)][:3]
+            s, t = self.R.random(2)
+            if s + t > 1:
+                s, t = 1 - s, 1 - t
+            w = np.array([1 - s - t, s, t])
+            p = Vector(w @ self.v[list(q)])
+            if all((p - o[0]).length > mind * self.hs for o in out):
+                out.append((p, Vector(w @ self.nrm[list(q)]).normalized(), w @ self.own[list(q)]))
+        return out
+
+    def area(self, q) -> float:
+        a = self.v[list(q)]
+        return float(sum(np.linalg.norm(np.cross(a[i] - a[0], a[i + 1] - a[0])) / 2 for i in range(1, len(q) - 1)))
+
+    def centre(self, q):
+        return self.own[list(q)].mean(0)
+
+    # ---- hair
+    def scalp(self, c) -> bool:
+        x, y, z = c
+        ax, bald = abs(x), self.rec.get("skin", {}).get("bald", 0)
+        z = z + self.rec.get("skin", {}).get("hairline", 0)
+        if ax > .082 and -.02 < y < .05 and z < 1.675:
+            return False
+        if bald and z > 1.735 and y < .065:
+            return False
+        if y < -.03:
+            return z > 1.738 - (.02 if ax > .055 else 0)
+        if y < .045:
+            return z > 1.690
+        return z > 1.60
+
+    def hair(self) -> None:
+        h = {"style": "loose", "length": 1.0, "amount": 1.0, "part": .012, "wide": 1.0, "curl": 1.0, **self.rec.get("hair", {})}
+        style, R, hs = h["style"], self.R, self.hs
+        if style == "none":
+            return
+        trees = [self.skin, *self.cloth]
+        if style == "covered":                  # a few wisps that slip out at the temples
+            veil = [tree(co(self.lo[g["name"]]), [q.vertices[:] for q in self.lo[g["name"]].data.polygons]) for g in self.rec["garments"] if g["kind"] == "kerchief"]
+
+            def grow(polys, want, mind, length, wide, fall, lift, comb) -> None:
+                left = int(want * h["amount"])
+                for p, n, c in self.sample(polys, np.ones(len(polys)), left * 4, mind):
+                    if not left:
+                        break
+                    q = self.strand(p, n, length * hs * R.uniform(.6, 1.2), 8, R.uniform(.0015, .0045) * hs, R.uniform(.001, .005) * h["curl"], R.uniform(.05, .09), R.uniform(0, 6.28), .30,
+                                    comb(math.copysign(1, c[0] - h["part"])), [self.skin], lift=lift, fall=fall)
+                    if any(self.pierces(q, t) for t in veil):
+                        continue
+                    left -= 1
+                    self.card(q, wide * hs * R.uniform(.6, 1.2), cell("hair", 3 + R.integers(0, 3)) if wide < .012 else cell("hair", R.integers(0, 4)), lambda i, q=q: self.out(q[i]), cols=2, arc=.1,
+                              flip=R.random() < .5)
+            at = [(q, self.centre(q)) for q in self.near]
+            grow([q for q, c in at if c[1] < -.02 and self.scalp(c) and c[2] < 1.775], 120, .004, .075, .016, .25, .05, lambda s: Vector((s * 1.0, .45, -.10)).normalized())
+            grow([q for q, c in at if .050 < abs(c[0]) < .078 and -.080 < c[1] < -.035 and 1.695 < c[2] < 1.725], 14, .0015, .085 * h["length"], .010, .75, .2, lambda s: Vector((s * .2, -.1, -1)))
+            return
+        polys = [q for q in self.near if self.scalp(self.centre(q))]
+        one = np.ones(len(polys))
+        part = h["part"]
+
+        def comb(c):
+            s = 1 if c[0] > part else -1
+            if style == "combed":
+                return Vector((s * .35, .95, -.35 if c[1] > .03 else .05)).normalized()
+            if style == "short":
+                return Vector((s * .45, -.15 if c[1] < -.02 else .3, -.6)).normalized()
+            if c[1] < 0:
+                return Vector((s * 1.0, .35, -.2)).normalized()
+            return Vector((s * .8, .35, -.5)).normalized() if c[1] < .05 else Vector((s * .25, .5, -.8)).normalized()
+        layers = {"loose": ((95, .0125, .15, .034, (.003, .009)), (105, .011, .155, .030, (.009, .018)), (70, .012, .13, .020, (.012, .019))),
+                  "short": ((150, .0100, .060, .026, (.002, .006)), (170, .0090, .058, .022, (.005, .011)), (90, .010, .050, .014, (.008, .013))),
+                  "combed": ((120, .0110, .15, .030, (.002, .004)), (120, .0100, .15, .024, (.004, .007)), (60, .012, .14, .012, (.006, .009)))}[style]
+        for num, mind, l0, wd, off in layers:
+            for p, n, c in self.sample(polys, one, int(num * h["amount"]), mind):
+                top = max(0, min(1, (c[2] - 1.66) / .12))
+                L = (l0 + (.05 * top if style == "loose" else .012 * top)) * hs * R.uniform(.8, 1.2) * h["length"]
+                if style == "combed":           # ends where the braid or bun begins
+                    L = min(L, (Vector(self.k * [0, .095, 1.63] + self.k0) - p).length * 1.05)
+                s = self.strand(p, n, L, 11 if style != "short" else 6, R.uniform(*off) * hs, R.uniform(.0015, .0045) * h["curl"] * (.4 if style == "combed" else 1), R.uniform(.075, .12),
+                                R.uniform(0, 6.28), .30, comb(c), trees, lift=.28 if style == "loose" else .15, fall=.75 if style != "combed" else .30)
+                tw = R.normal(0, .35 if style != "combed" else .12)
+                self.card(s, wd * hs * R.uniform(.75, 1.2) * h["wide"], cell("hair", R.integers(0, 6)),
+                          lambda i, s=s, tw=tw: (self.out(s[i]) + tw * i / 11 * self.out(s[i]).cross(Vector((0, 0, 1)))).normalized(), flip=R.random() < .5)
+        # thin strands over the parting, so that no bare scalp shows from the front
+        fp = [q for q in polys if abs(self.centre(q)[0] - part) < .022 and self.centre(q)[1] < .02]
+        for p, n, c in self.sample(fp, np.ones(len(fp)), 46, .005) if fp else []:
+            s = self.strand(p, n, layers[0][2] * hs * R.uniform(.8, 1.15) * h["length"], 11, R.uniform(.002, .006) * hs, R.uniform(.001, .003), R.uniform(.075, .12), R.uniform(0, 6.28), .30, comb(c), trees, lift=.1,
+                            fall=.75 if style != "combed" else .30)
+            self.card(s, .020 * hs * R.uniform(.7, 1.2), cell("hair", R.integers(0, 6)), lambda i, s=s: self.out(s[i]), flip=R.random() < .5)
+        if h.get("braid"):
+            self.braid(h)
+
+    def braid(self, h) -> None:
+        """A plait of three from the nape down the back, on whatever is worn there."""
+        hs, L = self.hs, h["braid"]
+        r = h.get("braid_thick", .017) * hs
+        top = Vector(self.k * [0, .100, 1.625] + self.k0)
+        path, q = [top], top.copy()
+        while (path[-1] - top).length < L:
+            q = q + Vector((h.get("braid_side", .0) * .01, .001, -.01))
+            q = self.push(q, r * .8, [self.skin, *self.cloth])
+            path.append(q.copy())
+        for _ in range(3):
+            path = [path[0]] + [path[i] * .5 + (path[i - 1] + path[i + 1]) * .25 for i in range(1, len(path) - 1)] + [path[-1]]
+        g = self.lo[next(x["name"] for x in self.rec["garments"] if x["kind"] == "dress")]
+        gv = co(g)
+        names = {x.index: x.name for x in g.vertex_groups}
+
+        def bones(p):
+            t = max(0.0, min(1.0, (top.z - p.z) / .10))
+            k = int(np.argmin(np.linalg.norm(gv - np.array(p), axis=1)))
+            w = {names[x.group]: x.weight * t for x in g.data.vertices[k].groups if names[x.group] in self.P.names}
+            w["Head"] = w.get("Head", 0) + (1 - t) * .4
+            w["neck_01"] = w.get("neck_01", 0) + (1 - t) * .6
+            return w
+        n = len(path)
+        turns = L / (.055 * hs)
+        for k in range(3):
+            c, nn = [], []
+            for i, p in enumerate(path):
+                f = i / (n - 1)
+                t = (path[min(i + 1, n - 1)] - path[max(i - 1, 0)]).normalized()
+                o = Vector((0, 1, .1)).normalized()
+                s = t.cross(o).normalized()
+                a = 2 * math.pi * (f * turns + k / 3)
+                w = r * (1 - .45 * f)
+                c.append(p + s * math.sin(a) * w * .95 + o * math.sin(2 * a) * w * .42)
+                nn.append((o * 1.0 + s * math.sin(a) * .5).normalized())
+            for side in (-1, 1):                # a round lock: front and back
+                self.card(c, r * 1.55, cell("hair", k), lambda i, nn=nn, side=side: nn[i] * side, cols=4, arc=.75, rootw=1, tipw=.55, bones=bones)
+        for _ in range(9):                      # the loose end
+            e, a = path[-1], self.R.uniform(0, 6.28)
+            d = Vector((math.cos(a) * .35, math.sin(a) * .2 + .1, -1)).normalized()
+            q = [e + Vector((0, .002, .004))] + [e + d * .022 * hs * i for i in (1, 2, 3)]
+            self.card(q, .012 * hs, cell("beard", self.R.integers(0, 6)), lambda i: Vector((math.cos(a) * .4, 1, 0)).normalized(), cols=2, arc=0, bones=bones)
+
+    # ---- beard
+    @staticmethod
+    def bearded(c) -> float:
+        x, y, z = c
+        ax = abs(x)
+        if y > .012 or z > 1.665 or z < 1.532 or (abs(z - 1.5985) < .0065 and ax < .024 and y < -.085):
+            return 0
+        if 1.604 < z < 1.619:
+            return 3.2 if ax < .036 and y < -.075 else (1 if ax > .052 else 0)
+        if z <= 1.604:
+            return 1.2
+        return .8 if ax > .060 and y > -.055 else 0
+
+    def beard(self) -> None:
+        b = self.rec.get("beard")
+        if not b:
+            return
+        b = {"length": 1.0, "chin": 1.0, "amount": 1.0, "moustache": 1.0, **b}
+        R, hs = self.R, self.hs
+        polys = [q for q in self.near if self.bearded(self.centre(q)) > 0]
+        weight = np.array([self.bearded(self.centre(q)) for q in polys])
+        for layer, (num, mind) in enumerate(((230, .0045), (260, .0036))):
+            for p, n, c in self.sample(polys, weight, int(num * b["amount"]), mind):
+                ax, s = abs(c[0]), math.copysign(1, c[0])
+                mous = c[2] > 1.604 and c[1] < -.07 and ax < .04
+                chin = math.exp(-(ax / .035) ** 2) * (c[1] < -.04)
+                L = (.030 + .036 * chin * (c[2] < 1.60) * b["chin"]) * R.uniform(.75, 1.25) * b["length"] if not mous else R.uniform(.018, .028) * b["moustache"]
+                if c[2] > 1.62:
+                    L *= .7
+                d = Vector((s * (.25 + ax * 22), -.25, -.75)) if mous else Vector((-s * .10, -.35 if c[1] < -.05 else -.12, -1))
+                q = self.strand(p, n, L * hs, 4, (R.uniform(.001, .004) + .004 * layer * (not mous) + .0015 * mous) * hs, R.uniform(.0008, .0022), R.uniform(.03, .05), R.uniform(0, 6.28), .33,
+                                d.normalized(), (self.skin,))
+                tw = R.normal(0, .4)
+                self.card(q, (R.uniform(.011, .016) if not mous else R.uniform(.007, .010)) * hs, cell("beard", R.integers(0, 6)),
+                          lambda i, q=q, n=n, tw=tw: (n * .6 + self.out(q[i]) * .6 + tw * i / 4 * n.cross(Vector((0, 0, 1)))).normalized(), cols=2, arc=0, rootw=1, flip=R.random() < .5)
+
+    # ---- brows, lashes, eyes
+    def brows(self) -> None:
+        b = {"amount": 260, "thick": 1.0, "lift": 0.0, "uneven": .0018, "long": 1.0, **self.rec.get("brows", {})}
+        R, hs = self.R, self.hs
+        for s in (1, -1):
+            for _ in range(b["amount"]):
+                f = R.random() ** .9
+                z = 1.6945 + b["lift"] + .0050 * math.sin(min(f / .62, 1) * math.pi / 2) - .0085 * max(0, f - .62) / .38 + R.normal(0, .0021 * b["thick"]) * (1.15 - .7 * f) + (b["uneven"] if s < 0 else 0)
+                c, n = self.on_face(s * (.010 + .041 * f), z)
+                if c is None:
+                    continue
+                L = R.uniform(.006, .011) * (1 - .3 * f) * hs * b["long"]
+                d = Vector((s * (.35 + .75 * f), -.18, .70 - 1.0 * f + R.normal(0, .18))).normalized()
+                q = [c + n * .0002]
+                for _ in range(2):
+                    d = (d - n * d.dot(n) * .75 + n * .12).normalized()
+                    q.append(self.push(q[-1] + d * L / 2, .0008 * hs, (self.skin,)))
+                self.ribbon(q, R.uniform(.00045, .0008) * hs, "brow", lambda i, n=n: n, tipw=.08, rootw=.5)
+
+    def lashes(self) -> None:
+        R, hs, long = self.R, self.hs, self.rec.get("lashes", 1.0)
+        for s in "lr":
+            c, q = self.eye[s], self.lash[s]
+            xs = np.sort(q[:, 0])
+            a, b = xs[2], xs[-3]
+            root, tip = [], []
+            for x in np.linspace(a, b, 9):
+                m = q[abs(q[:, 0] - x) < (b - a) / 8]
+                i = m[:, 1].argsort()
+                tip.append(m[i[:2]].mean(0))
+                root.append(m[i[-2:]].mean(0))
+            root = np.array(root)
+            pr = [np.polyfit(root[:, 0] - c[0], root[:, k], 4) for k in (1, 2)]
+            for x in np.linspace(a, b, 46) + R.normal(0, .0003, 46):
+                r = Vector((x, np.polyval(pr[0], x - c[0]), np.polyval(pr[1], x - c[0])))
+                L = .0070 * hs * long * R.uniform(.7, 1.1)
+                d = Vector(((x - c[0]) / (.015 * hs) * .45 + R.normal(0, .1), -1, .05)).normalized()
+                self.ribbon([r, r + d * L * .5, r + d * L * .9 + Vector((0, 0, L * .30))], .00042 * hs, "lash", lambda i: Vector((0, -.35, 1)).normalized(), tipw=.15)
+
+    def eyes(self) -> None:
+        cu, cv, cr = EYE
+        e = {"off": 1.0, "size": .987, **self.rec.get("eyes", {})}
+        rows, nn = [0, .16, .30, .40, .47, .56, .75, 1.0, 1.3, 1.6], 24
+        V, F, N = self.V, self.F, self.N
+        for s in "lr":
+            c, r, a = Vector(self.eye[s]), self.eye_r[s] * e["size"], len(V)
+            yaw = (.035 if s == "l" else -.02) * e["off"]
+            M = Matrix.Rotation(yaw, 3, "Z") @ Matrix.Rotation(-.02, 3, "X")
+            for k, th in enumerate(rows):
+                for j in range(nn if k else 1):
+                    ph = 2 * math.pi * j / nn
+                    d = Vector((math.sin(th) * math.cos(ph), -math.cos(th), math.sin(th) * math.sin(ph)))
+                    V.append(c + Vector((0, .0004, 0)) + M @ (d * r * (1 + .045 * max(0, 1 - (th / .47) ** 2))))
+                    N.append(M @ d)
+                    self.UV.append((cu + cr * th / 1.6 * math.cos(ph), cv + cr * th / 1.6 * math.sin(ph)))
+                    self.W.append({"Head": 1.0})
+            ix = lambda k, j: a if k == 0 else a + 1 + (k - 1) * nn + j % nn
+            for k in range(len(rows) - 1):
+                for j in range(nn):
+                    q = [ix(k, j), ix(k, j + 1), ix(k + 1, j + 1), ix(k + 1, j)]
+                    q = [q[0], q[2], q[3]] if k == 0 else q
+                    F.append(tuple(q) if (V[q[1]] - V[q[0]]).cross(V[q[2]] - V[q[0]]).dot(N[q[-1]]) > 0 else tuple(q[::-1]))
+
+    def run(self) -> None:
+        count, last = {}, 0
+        for n in ("hair", "beard", "brows", "lashes", "eyes"):
+            getattr(self, n)()
+            count[n] = sum(len(f) - 2 for f in self.F[last:])
+            last = len(self.F)
+        o = obj("head_extras", [v[:] for v in self.V], self.F)
+        uv = o.data.uv_layers.new(name="uv")
+        li = np.empty(len(o.data.loops), int)
+        o.data.loops.foreach_get("vertex_index", li)
+        uv.data.foreach_set("uv", np.array(self.UV)[li].ravel().astype(np.float32))
+        o.data.normals_split_custom_set_from_vertices([tuple(n) for n in self.N])
+        M = np.zeros((len(self.V), len(self.P.names)))
+        for i, w in enumerate(self.W):
+            for n, x in w.items():
+                M[i, self.P.names.index(n)] += x
+        weights(o, self.P.names, top4(M))
+        o["part"], o["hi"], o["mat"], o["tint_a"], o["tint_b"] = "extras", 0, "hair", 0, 0
+        print("triangles", count)
+        bpy.ops.wm.save_as_mainfile(filepath=str(self.d / "all.blend"))
+
+
+if __name__ == "__main__":
+    Head(recipe(sys.argv[1])).run()

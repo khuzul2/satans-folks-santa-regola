@@ -49,6 +49,8 @@ uniform float metallic : hint_range(0.0, 1.0) = 0.0;     // mail and plate: 1.0 
 uniform float specular : hint_range(0.0, 1.0) = 0.4;
 uniform float normal_scale : hint_range(0.0, 2.0) = 1.0;
 uniform float ao_strength : hint_range(0.0, 1.0) = 1.0;
+uniform vec3 cloth_a : source_color = vec3(1.0);   // dye of the cloth marked in COLOR.r (tools/forge/people: recipe "tint"), white = as painted
+uniform vec3 cloth_b : source_color = vec3(1.0);   // the same for COLOR.g
 uniform bool use_vertex_tint = false;   // multiply by COLOR.rgb (bodies forged with COLOR_0 can skip the albedo bake)
 group_uniforms;
 
@@ -290,6 +292,7 @@ void fragment() {
 	ALPHA = v_cap > 0.5 ? 1.0 : clamp(texel.a * (1.0 + 0.3 * max(textureQueryLod(albedo_tex, UV).x, 0.0)), 0.0, 1.0);
 	ALPHA_SCISSOR_THRESHOLD = 0.42;
 	vec3 albedo = painted * tint.rgb;
+	albedo *= mix(vec3(1.0), cloth_a, v_tint.r) * mix(vec3(1.0), cloth_b, v_tint.g);
 	if (use_vertex_tint) {
 		albedo *= v_tint;
 	}

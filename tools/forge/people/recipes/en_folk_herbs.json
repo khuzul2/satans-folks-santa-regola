@@ -1,0 +1,215 @@
+{
+ "sex": "female",
+ "ages": {
+  "young": 0.18,
+  "old": 0.82
+ },
+ "muscle": -0.2,
+ "weight": -0.35,
+ "own": 1.0,
+ "height": 1.58,
+ "seed": 19,
+ "atlas": 2048,
+ "head_move": [
+  0,
+  -0.022,
+  -0.008
+ ],
+ "targets": {
+  "head/head-age-incr": 0.7,
+  "head/head-triangular": 0.4,
+  "cheek/*-cheek-bones-incr": 0.8,
+  "cheek/*-cheek-volume-decr": 0.7,
+  "nose/nose-scale-vert-incr": 0.3,
+  "nose/nose-point-down": 0.4,
+  "nose/nose-width3-incr": 0.3,
+  "eyes/*-eye-scale-incr": 0.35,
+  "eyes/*-eye-bag-incr": 0.8,
+  "asym/asym-eye-8-l": 0.9,
+  "asym/asym-brown-1-r": 0.8,
+  "asym/asym-mouth-2-l": 0.8,
+  "mouth/mouth-upperlip-volume-decr": 0.6,
+  "chin/chin-height-decr": 0.3
+ },
+ "garments": [
+  {
+   "kind": "dress",
+   "name": "gown",
+   "hem": 0.13,
+   "hem_ease": 0.15,
+   "ease": {
+    "hip": 0.085,
+    "waist": 0.07,
+    "chest": 0.03
+   },
+   "belt": 1.05,
+   "belt_ease": 0.012,
+   "sleeve": [
+    [
+     0.1,
+     0.105
+    ],
+    [
+     0.2,
+     0.1
+    ],
+    [
+     0.3,
+     0.085
+    ],
+    [
+     0.46,
+     0.066
+    ],
+    [
+     0.6,
+     0.053
+    ],
+    [
+     0.72,
+     0.047
+    ]
+   ],
+   "sleeve_end": 0.67,
+   "neck": 1.515,
+   "neck_front": 0.03,
+   "shrink": -0.07,
+   "ragged": [
+    0.03,
+    0.018,
+    0.012
+   ],
+   "colour": [
+    "#3b3a2f",
+    "#4d4b3d"
+   ],
+   "tint": [
+    1,
+    0
+   ],
+   "patches": [
+    [
+     0.14,
+     0.45,
+     -1,
+     0.05,
+     0.06,
+     0.12,
+     "#5c5340"
+    ],
+    [
+     -0.2,
+     0.3,
+     -1,
+     0.045,
+     0.04,
+     -0.1,
+     "#2d2a24"
+    ],
+    [
+     0.05,
+     0.55,
+     1,
+     0.06,
+     0.05,
+     0.05,
+     "#5c5340"
+    ]
+   ]
+  },
+  {
+   "kind": "wrap",
+   "name": "under_shawl",
+   "from": -35,
+   "to": 330,
+   "top": 1.5,
+   "hem_front": 1.0,
+   "hem_back": 0.84,
+   "ease": 0.03,
+   "lay": 0.01,
+   "collar": 0.045,
+   "clasp": 0.32,
+   "cols": 180,
+   "point": 1.5,
+   "ragged": [
+    0.025,
+    0.015,
+    0.01
+   ],
+   "colour": [
+    "#33302a",
+    "#454037"
+   ]
+  },
+  {
+   "kind": "wrap",
+   "name": "shawl",
+   "from": 10,
+   "to": 385,
+   "top": 1.525,
+   "hem_front": 1.17,
+   "hem_back": 1.06,
+   "ease": 0.022,
+   "lay": 0.012,
+   "collar": 0.045,
+   "clasp": 0.3,
+   "cols": 170,
+   "point": 1.2,
+   "ragged": [
+    0.025,
+    0.015,
+    0.01
+   ],
+   "over": "under_shawl",
+   "colour": [
+    "#5a5240",
+    "#6e654f"
+   ],
+   "tone": 1.1,
+   "tint": [
+    0,
+    1
+   ]
+  }
+ ],
+ "belt": {
+  "kind": "rope",
+  "over": "gown",
+  "tail": 0.2
+ },
+ "hair": {
+  "style": "loose",
+  "colour": "#6b665c",
+  "grey": 0.85,
+  "length": 1.25,
+  "curl": 1.6
+ },
+ "skin": {
+  "age": 0.95,
+  "red": 0.95,
+  "beard": 0.0,
+  "dirt": 1.2
+ },
+ "brows": {
+  "amount": 170,
+  "thick": 0.9
+ },
+ "eyes": {
+  "iris": "#66705c"
+ },
+ "extras": [
+  {
+   "kind": "herbs",
+   "at": -50
+  },
+  {
+   "kind": "herbs",
+   "at": 38,
+   "size": 0.8
+  },
+  {
+   "kind": "pouch",
+   "at": -78
+  }
+ ]
+}

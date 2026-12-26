@@ -1,0 +1,141 @@
+{
+ "sex": "male",
+ "ages": {
+  "young": 0.6,
+  "old": 0.4
+ },
+ "muscle": 0.95,
+ "weight": 0.3,
+ "own": 1.0,
+ "height": 1.8,
+ "shoulders": 1.04,
+ "seed": 16,
+ "atlas": 2048,
+ "targets": {
+  "head/head-square": 0.6,
+  "head/head-age-incr": 0.4,
+  "chin/chin-width-incr": 0.5,
+  "nose/nose-hump-incr": 0.4,
+  "nose/nose-width2-incr": 0.6,
+  "nose/nose-volume-incr": 0.4,
+  "asym/asym-brown-2-r": 0.8,
+  "asym/asym-eye-3-r": 0.8,
+  "asym/asym-jaw-3-l": 0.6,
+  "eyebrows/eyebrows-trans-down": 0.7,
+  "eyebrows/eyebrows-trans-forward": 0.6,
+  "forehead/forehead-nubian-decr": 0.2,
+  "eyes/*-eye-bag-incr": 0.6,
+  "neck/neck-scale-horiz-incr": 0.4
+ },
+ "garments": [
+  {
+   "kind": "dress",
+   "name": "tunic",
+   "hem": 0.56,
+   "hem_ease": 0.09,
+   "ease": {
+    "hip": 0.06,
+    "waist": 0.05,
+    "chest": 0.035
+   },
+   "belt": 1.04,
+   "belt_ease": 0.014,
+   "sleeve": [
+    [
+     0.1,
+     0.125
+    ],
+    [
+     0.2,
+     0.122
+    ],
+    [
+     0.3,
+     0.11
+    ],
+    [
+     0.46,
+     0.088
+    ]
+   ],
+   "sleeve_end": 0.445,
+   "neck": 1.525,
+   "neck_front": 0.06,
+   "shrink": -0.06,
+   "rolled": true,
+   "colour": [
+    "#3b352b",
+    "#4a4337"
+   ],
+   "tint": [
+    1,
+    0
+   ],
+   "wear": 1.3
+  },
+  {
+   "kind": "apron",
+   "name": "apron",
+   "over": "tunic",
+   "top": 1.04,
+   "hem": 0.44,
+   "width": 0.7,
+   "gather": 0.97,
+   "bend": 45,
+   "bib": 1.36,
+   "bib_width": 0.34,
+   "mat": "leather",
+   "colour": [
+    "#2a1e15",
+    "#3d2c1f"
+   ],
+   "scuff": "#5a4430"
+  }
+ ],
+ "belt": {
+  "kind": "leather",
+  "wide": 0.05,
+  "tail": 0.12,
+  "over": [
+   "tunic",
+   "apron"
+  ],
+  "colour": [
+   "#1c1510",
+   "#2c2118"
+  ]
+ },
+ "bare_arms": 0.45,
+ "legs": {
+  "wraps": true,
+  "colour": [
+   "#3f382c",
+   "#4e4638"
+  ]
+ },
+ "hair": {
+  "style": "short",
+  "colour": "#1c1612",
+  "grey": 0.1,
+  "length": 0.8
+ },
+ "beard": {
+  "length": 0.9,
+  "amount": 1.15,
+  "chin": 0.9
+ },
+ "skin": {
+  "age": 0.5,
+  "red": 1.5,
+  "beard": 0.95,
+  "dirt": 1.7,
+  "hair": "#17120e"
+ },
+ "brows": {
+  "amount": 340,
+  "thick": 1.35
+ },
+ "eyes": {
+  "iris": "#3a342c"
+ }
+}

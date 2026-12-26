@@ -3,12 +3,14 @@
 The parts lie in 0..1 x 0..0.885; the strip above is for eyes and hair (strips.py). Passes: normal, ao (half size), pos, own (the coordinates that
 painting is written in), nrm (all from the light parts), id (part number + 1, in the order of parts.json).
 """
+import subprocess
 import sys
 import time
 
 from base import *
 
 import bmesh
+from scipy.ndimage import distance_transform_edt
 
 TOP = 0.9
 DENSE = {"wool": 1.0, "linen": 1.0, "quilt": 1.0, "leather": 0.9, "rope": 1.0, "straw": 1.0, "metal": 1.0}
@@ -31,11 +33,11 @@ def corner(o):
 
 
 class Atlas:
-    def __init__(self, rec: dict) -> None:
+    def __init__(self, rec: dict, file="geo.blend") -> None:
         self.rec, self.d = rec, WORK / rec["id"]
         self.size = rec.get("atlas", 4096)
         self.P = Person(rec)                    # (for its measures; the file that follows replaces the scene)
-        bpy.ops.wm.open_mainfile(filepath=str(self.d / "geo.blend"))
+        bpy.ops.wm.open_mainfile(filepath=str(self.d / file))
         m = [o for o in bpy.data.objects if o.type == "MESH" and "part" in o]
         self.lo = {o["part"]: o for o in m if o["hi"] == 0}
         self.hi = {o["part"]: o for o in m if o["hi"] == 1}
@@ -63,7 +65,7 @@ class Atlas:
             elif k == "hood":
                 lab[f] = z > P.z(1.56) + 0.065
             elif k == "kerchief":
-                lab[f] = z > P.z(1.50)
+                lab[f] = 0 if z < P.z(1.50) else 2 if f.normal.z > 0.55 and z > P.top - 0.10 / P.stature else 1
             elif k == "shoe":
                 lab[f] = f.normal.z > -0.7
             else:
@@ -97,6 +99,11 @@ class Atlas:
                 o.data.uv_layers.remove(o.data.uv_layers[0])
             o.data.uv_layers.new(name="uv")
             cut = self.seams(n, o)
+            sheet = self.kind.get(n, {}).get("kind")
+            if sheet == "apron":                   # a flat cloth is its own map
+                own = [o.data.attributes["own%d" % k].data for k in (0, 2)]
+                o.data.uv_layers[0].data.foreach_set("uv", [a[lp.vertex_index].value for lp in o.data.loops for a in own])
+                continue
             bpy.ops.object.mode_set(mode="EDIT")
             bpy.ops.mesh.select_all(action="SELECT")
             if cut:
@@ -164,71 +171,86 @@ class Atlas:
         me.uv_layers[0].data.foreach_set("uv", U.ravel())
 
     # ---- baking
+    def corners(self) -> None:
+        """id, pos, own and nrm of the light parts, drawn straight into the map."""
+        S = self.size
+        keys = {"id": np.float16, "pos": np.float32, "own": np.float32, "nrm": np.float16}
+        out = {k: np.zeros((S, S, 3), t) for k, t in keys.items()}
+        done = np.zeros((S, S), bool)
+        t0 = time.time()
+        for k, n in enumerate(sorted(self.lo)):
+            o = self.lo[n]
+            _, _, _, lp, u = corner(o)
+            t = np.array([x.vertices[:] for x in o.data.loop_triangles])
+            own = np.stack([np.array([x.value for x in o.data.attributes["own%d" % i].data]) for i in range(3)], 1)
+            C = np.concatenate([co(o), own, normals(o)], 1)[t]              # triangle, corner, value
+            uv = u[lp] * S - 0.5
+            lo, hi = np.ceil(uv.min(1)).astype(int).clip(0), np.floor(uv.max(1)).astype(int).clip(max=S - 1)
+            size = (hi - lo + 1).clip(0)
+            many = size.prod(1)
+            for part in np.array_split(np.arange(len(t)), max(1, int(many.sum() / 3e6))):
+                c = many[part]
+                tri = np.repeat(part, c)
+                i = np.arange(len(tri)) - np.repeat(np.cumsum(c) - c, c)
+                w = size[tri, 0]
+                x, y = lo[tri, 0] + i % np.maximum(w, 1), lo[tri, 1] + i // np.maximum(w, 1)
+                a, b, d = uv[tri, 0], uv[tri, 1], uv[tri, 2]
+                area = (b[:, 0] - a[:, 0]) * (d[:, 1] - a[:, 1]) - (b[:, 1] - a[:, 1]) * (d[:, 0] - a[:, 0])
+                area = np.where(abs(area) < 1e-9, 1e-9, area)
+                q = ((x - a[:, 0]) * (d[:, 1] - a[:, 1]) - (y - a[:, 1]) * (d[:, 0] - a[:, 0])) / area
+                r = ((b[:, 0] - a[:, 0]) * (y - a[:, 1]) - (b[:, 1] - a[:, 1]) * (x - a[:, 0])) / area
+                ok = (q > -1e-4) & (r > -1e-4) & (q + r < 1.0001)
+                x, y, tri, q, r = x[ok], y[ok], tri[ok], q[ok, None], r[ok, None]
+                v = C[tri, 0] * (1 - q - r) + C[tri, 1] * q + C[tri, 2] * r
+                out["pos"][y, x], out["own"][y, x], out["nrm"][y, x] = v[:, :3], v[:, 3:6], v[:, 6:]
+                out["id"][y, x] = [(k + 1) / 64, 1, 0]
+                done[y, x] = True
+        dist, (iy, ix) = distance_transform_edt(~done, return_indices=True)
+        y, x = np.nonzero((dist > 0) & (dist <= (16 if S > 2048 else 8)))
+        for k, a in out.items():
+            a[y, x] = a[iy[y, x], ix[y, x]]
+            np.save(self.d / f"b_{k}.npy", a)
+        print("drawn", round(time.time() - t0, 1), "s", flush=True)
+
     def bake(self, what) -> None:
         S = self.size // 2 if what == "ao" else self.size
         s = bpy.context.scene
         s.render.engine = "CYCLES"
         s.cycles.use_denoising = False
-        s.cycles.samples = {"normal": 4, "ao": 40}.get(what, 1)
+        s.cycles.samples = {"normal": 4, "ao": 40}[what]
         s.world = s.world or bpy.data.worlds.new("w")
         img = bpy.data.images.new("b_" + what, S, S, float_buffer=True, alpha=True)
         img.colorspace_settings.name = "Non-Color"
         img.generated_color = (0, 0, 0, 0)
-        over = what in ("normal", "ao")
-        for k, n in enumerate(sorted(self.lo)):
-            m = bpy.data.materials.new("m")
-            m.use_nodes = True
-            t = m.node_tree
-            t.nodes.clear()
-            out = t.nodes.new("ShaderNodeOutputMaterial")
-            if over:
-                t.links.new(t.nodes.new("ShaderNodeBsdfDiffuse").outputs[0], out.inputs[0])
-            else:
-                e = t.nodes.new("ShaderNodeEmission")
-                t.links.new(e.outputs[0], out.inputs[0])
-                if what == "id":
-                    e.inputs[0].default_value = ((k + 1) / 64, 1, 0, 1)
-                elif what == "own":
-                    j = t.nodes.new("ShaderNodeCombineXYZ")
-                    for i in range(3):
-                        a = t.nodes.new("ShaderNodeAttribute")
-                        a.attribute_name = "own%d" % i
-                        t.links.new(a.outputs["Fac"], j.inputs[i])
-                    t.links.new(j.outputs[0], e.inputs[0])
-                else:
-                    g = t.nodes.new("ShaderNodeNewGeometry")
-                    t.links.new(g.outputs["Position" if what == "pos" else "Normal"], e.inputs[0])
-            i = t.nodes.new("ShaderNodeTexImage")
-            i.image = img
-            t.nodes.active = i
-            for o in (self.lo[n], self.hi[n]):
-                o.data.materials.clear()
-                o.data.materials.append(m)
-                o.data.polygons.foreach_set("material_index", [0] * len(o.data.polygons))
-        margin = 16 if S > 2048 else 8
+        m = bpy.data.materials.new("m")
+        m.use_nodes = True
+        i = m.node_tree.nodes.new("ShaderNodeTexImage")
+        i.image = img
+        m.node_tree.nodes.active = i
+        for o in [*self.lo.values(), *self.hi.values()]:
+            o.data.materials.clear()
+            o.data.materials.append(m)
+            o.data.polygons.foreach_set("material_index", [0] * len(o.data.polygons))
+            o.hide_render = o["hi"] == 0
         t0 = time.time()
-        for o in list(self.lo.values()) + (list(self.hi.values()) if not over else []):
-            o.hide_render = True
-        if over:
-            for o in self.hi.values():
-                o.hide_render = False
         for n, o in self.lo.items():
             bpy.ops.object.select_all(action="DESELECT")
             o.hide_render = False
             o.select_set(True)
-            if over:
-                self.hi[n].select_set(True)
+            self.hi[n].select_set(True)
             bpy.context.view_layer.objects.active = o
-            if over:
-                ext = 0.012 if n in self.kind else 0.006
-                bpy.ops.object.bake(type="NORMAL" if what == "normal" else "AO", use_selected_to_active=True, cage_extrusion=ext, max_ray_distance=ext * 2.2,
-                                    margin=margin, margin_type="EXTEND", use_clear=False)
-            else:
-                bpy.ops.object.bake(type="EMIT", margin=margin, margin_type="EXTEND", use_clear=False)
+            ext = 0.012 if n in self.kind else 0.006
+            over = [q for k, q in self.hi.items() if what == "ao" and self.kind.get(n) == "dress" and k not in (n, "body")]
+            for q in over:                                   # an apron swings: its shade must not be painted on the gown
+                q.hide_render = True
+            bpy.ops.object.bake(type="NORMAL" if what == "normal" else "AO", use_selected_to_active=True, cage_extrusion=ext, max_ray_distance=ext * 2.2,
+                                margin=16 if S > 2048 else 8, margin_type="EXTEND", use_clear=False)
+            for q in over:
+                q.hide_render = False
             o.hide_render = True
         a = np.empty(S * S * 4, np.float32)
         img.pixels.foreach_get(a)
-        np.save(self.d / f"b_{what}.npy", a.reshape(S, S, 4)[..., :3].astype(np.float32 if what in ("pos", "own") else np.float16))
+        np.save(self.d / f"b_{what}.npy", a.reshape(S, S, 4)[..., :3].astype(np.float16))
         bpy.data.images.remove(img)
         print("baked", what, round(time.time() - t0, 1), "s", flush=True)
 
@@ -247,9 +269,14 @@ class Atlas:
         self.unwrap()
         bpy.ops.wm.save_as_mainfile(filepath=str(self.d / "uv.blend"))
         self.sheet()
-        for what in ("id", "pos", "own", "nrm", "normal", "ao"):
-            self.bake(what)
+        jobs = [subprocess.Popen([sys.executable, __file__, self.rec["id"], what]) for what in ("normal", "ao")]      # side by side: half the time
+        self.corners()
+        if any(j.wait() for j in jobs):
+            raise SystemExit("a bake failed")
 
 
 if __name__ == "__main__":
-    Atlas(recipe(sys.argv[1])).run()
+    if len(sys.argv) > 2:
+        Atlas(recipe(sys.argv[1]), "uv.blend").bake(sys.argv[2])
+    else:
+        Atlas(recipe(sys.argv[1])).run()

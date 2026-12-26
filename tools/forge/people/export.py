@@ -1,0 +1,414 @@
+"""Step 6: textures, material and the two glbs of a person: `<id>.glb` (close up) and `<id>_light.glb` (from 7 m on; wounds and cuts are made in it).
+
+One surface, the library's 65 bones, UV2.x the segment, stump caps where a body can be cut (not on children: recipe "caps": false), COLOR_0 the
+share of the two dyes (film_skin's cloth_a and cloth_b). Long skirts get the blend shapes of bend.py. `python3 export.py <id> [mesh]`: `mesh` leaves the textures as they are.
+"""
+import sys
+
+from base import *
+
+import bmesh
+
+sys.path.insert(0, str(HERE.parent))
+import forge_common as fc  # noqa: E402
+
+CUTS = ((0, 1), (0, 3), (0, 6), (3, 4), (4, 5), (6, 7), (7, 8), (0, 2), (2, 9), (2, 11), (9, 10), (11, 12))
+UPRIGHT = {(0, 1), (0, 2), (2, 9), (2, 11), (9, 10), (11, 12)}
+LIGHT = {"body": .22, "extras": .20, "dress": .26, "apron": .30, "hood": .24, "wrap": .28, "kerchief": .24, "wrap_l": .3, "wrap_r": .3, "shoe": .35, "belt": .4, "tail": .5}
+STEM = "assets/forged/characters/{0}/{0}"
+
+
+def textures(rec: dict) -> None:
+    from PIL import Image
+    pid = rec["id"]
+    d = np.load(WORK / pid / "tex.npz")
+    out = str(ROOT / STEM.format(pid)) + "_"
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    f = lambda a: a[::-1]
+    S = d["A"].shape[0]
+    half = lambda a: a.reshape(S // 2, 2, S // 2, 2, *a.shape[2:]).mean((1, 3)).astype(np.uint8)
+    Image.fromarray(f(np.dstack([d["A"], d["AL"]]))).save(out + "albedo.webp", quality=95, method=2, exact=True, alpha_quality=100)
+    Image.fromarray(f(d["N"])).save(out + "normal.webp", quality=95, method=2)
+    for n, k in (("rough", "R"), ("ao", "O"), ("mask", "M")):
+        Image.fromarray(f(half(d[k]))).save(f"{out}{n}.png")
+
+
+def settings(rec: dict) -> None:
+    """Material and import settings, taken from the first film villager."""
+    pid, like = rec["id"], "en_villager_film"
+    mats = ROOT / "assets/forged/materials/characters"
+    for name, dyes in {"": {}, **rec.get("dyes", {})}.items():
+        t = (mats / f"mat_{like}_skin.tres").read_text(encoding="utf-8").replace(like, pid)
+        full = f"mat_{pid}{'_' + name if name else ''}_skin"
+        t = t.replace(f'resource_name = "mat_{pid}_skin"', f'resource_name = "{full}"')
+        for k, c in {**rec.get("material", {}), **dyes}.items():
+            v = c if isinstance(c, (int, float)) else "Color(%s, 1)" % ", ".join("%.4f" % x for x in c)
+            t = "\n".join(q for q in t.split("\n") if not q.startswith(f"shader_parameter/{k} ="))
+            t = t.rstrip("\n") + f"\nshader_parameter/{k} = {v}\n"
+        (mats / f"{full}.tres").write_text(t, encoding="utf-8", newline="\n")
+    src, dst = str(ROOT / STEM.format(like)), str(ROOT / STEM.format(pid))
+    for end in (".glb", "_light.glb", "_albedo.webp", "_normal.webp", "_rough.png", "_ao.png", "_mask.png"):
+        to = Path(dst + end + ".import")
+        if to.exists():
+            continue
+        text = Path(src + end + ".import").read_text(encoding="utf-8").replace(like, pid)
+        head, params = text.split("[params]", 1)                   # Godot gives it an id and a path of its own
+        keep = [q for q in head.split("\n") if q.startswith(("importer", "type="))]
+        to.write_text("[remap]\n\n" + "\n".join(keep) + "\n\n[params]" + params, encoding="utf-8", newline="\n")
+
+
+class Export:
+    def __init__(self, rec: dict, light: bool) -> None:
+        self.rec, self.light = rec, light
+        self.pid = rec["id"]
+        P = self.P = Person(rec)
+        self.arm = P.arm
+        with bpy.data.libraries.load(str(WORK / self.pid / "all.blend")) as (src, dst):
+            dst.objects = list(src.objects)
+        self.lo = {}
+        for o in dst.objects:
+            if o and o.type == "MESH" and o.get("hi", 1) == 0:
+                bpy.context.collection.objects.link(o)
+                self.lo[o["part"]] = o
+        for o in list(bpy.data.objects):
+            if o.type == "MESH" and o.name not in {q.name for q in self.lo.values()}:
+                bpy.data.objects.remove(o)
+        self.kind = {g["name"]: g["kind"] for g in rec["garments"]}
+        H = P.head
+        body = co(self.lo["body"])
+        own = np.array([x.value for x in self.lo["body"].data.attributes["own2"].data])
+        inner = body[(abs(body[:, 0]) < .014) & (own > .6) & (own < 1.0)]
+        self.Z = {"neck": P.z(1.532), "waist": H["spine_01"][2], "hip": float(inner[:, 2].min()) - .05 if len(inner) else P.z(.83), "knee": H["calf_l"][2]}
+        self.X = {"sh": H["upperarm_l"][0] + .025, "el": H["lowerarm_l"][0], "wr": H["hand_l"][0]}
+
+    def segment(self, p) -> int:
+        x, z, Z, X = p[0], p[2], self.Z, self.X
+        ax, left = abs(x), x > 0
+        if z >= Z["neck"] and ax < X["sh"]:
+            return 1
+        if ax >= X["sh"] and z > Z["waist"] + .1:
+            return (3 if ax < X["el"] else 4 if ax < X["wr"] else 5) + (0 if left else 3)
+        if z >= Z["waist"]:
+            return 0
+        if z >= Z["hip"]:
+            return 2
+        return (9 if z >= Z["knee"] else 10) + (0 if left else 2)
+
+    def part_segment(self, n, p, own) -> int:
+        """Loose things belong to what carries them, wherever they hang."""
+        k = self.kind.get(n, n.split("_")[0])
+        if n == "extras":                     # a braid on the back stays with the torso
+            return 1 if p[2] > self.Z["neck"] - .02 else 0
+        if k in ("tail", "belt"):
+            return 2
+        s = self.segment(p)
+        if k in ("hood", "wrap", "strap") and s not in (0, 2):
+            return 0
+        if k == "wrap" and s == 2 and self.P.z(1.0) < p[2]:
+            return 0
+        if k == "apron" and s > 2:
+            return 9 if p[0] > 0 else 11
+        if k == "kerchief" and s not in (0, 1):
+            return 0
+        return s
+
+    def caps(self, bm, S, uv0, uv2) -> None:
+        dv = bm.verts.layers.deform.active
+        pairs, centre = {}, {}
+        for e in bm.edges:
+            if len(e.link_faces) == 2:
+                q = tuple(sorted((S[e.link_faces[0]], S[e.link_faces[1]])))
+                if q[0] != q[1]:
+                    pairs.setdefault(q, []).append(e)
+        if set(pairs) != set(CUTS):
+            raise SystemExit(f"cuts differ: {sorted(set(pairs) ^ set(CUTS))}")
+        old = {lp.vert: lp[uv0].uv.copy() for f in bm.faces for lp in f.loops}
+        for f in bm.faces:
+            centre.setdefault(S[f], []).append(f.calc_center_median())
+        centre = {k: sum(v, Vector()) / len(v) for k, v in centre.items()}
+        for (a, c), es in sorted(pairs.items()):
+            adj = {}
+            for e in es:
+                for v, w in ((e.verts[0], e.verts[1]), (e.verts[1], e.verts[0])):
+                    adj.setdefault(v, []).append(w)
+            left, loops = set(adj), []
+            while left:
+                r = [left.pop()]
+                while True:
+                    nx = [w for w in adj[r[-1]] if w in left]
+                    if not nx:
+                        break
+                    left.discard(nx[0])
+                    r.append(nx[0])
+                loops.append(r)
+            ring = max(loops, key=len)
+            for own, other in ((a, c), (c, a)):
+                d = centre[other] - centre[own]
+                out = Vector((0, 0, math.copysign(1, d.z))) if (a, c) in UPRIGHT else Vector((math.copysign(1, d.x), 0, 0))
+                ro = ring[::max(1, len(ring) // 24)]
+                ct = sum((v.co for v in ro), Vector()) / len(ro)
+                area = Vector()
+                for i in range(len(ro)):
+                    area += (ro[i].co - ct).cross(ro[(i + 1) % len(ro)].co - ct)
+                if area.dot(out) < 0:
+                    ro = ro[::-1]
+                nv, mid, acc = [bm.verts.new(v.co) for v in ro], bm.verts.new(ct + out * .008), {}
+                for v, w in zip(ro, nv):
+                    for g, k in v[dv].items():
+                        w[dv][g] = k
+                        acc[g] = acc.get(g, 0) + k / len(ro)
+                for g, k in acc.items():
+                    mid[dv][g] = k
+                for i in range(len(nv)):
+                    f = bm.faces.new((nv[i], nv[(i + 1) % len(nv)], mid))
+                    f.smooth = False
+                    for lp in f.loops:
+                        lp[uv0].uv = old.get(ro[nv.index(lp.vert)] if lp.vert in nv else ro[0], (0, 0))
+                        lp[uv2].uv = ((own + .5) / 16, 1 - (1 + (other + .5) / 16))
+
+    def hems(self, bm) -> None:
+        """Open edges are folded in: cloth shows a thickness of a few millimetres instead of a paper edge."""
+        u = 1 / self.P.stature
+        dv, dup = bm.verts.layers.deform.active, {}
+        rim = [e for e in bm.edges if e.is_boundary]
+        for v in {v for e in rim for v in e.verts}:
+            f = v.link_faces
+            mid = sum((q.calc_center_median() for q in f), Vector()) / len(f)
+            n = v.normal
+            d = mid - v.co
+            d = (d - n * d.dot(n))
+            d = d.normalized() if d.length > 1e-7 else Vector()
+            a, b = bm.verts.new(v.co - n * .0035 * u + d * .0010 * u), bm.verts.new(v.co - n * .0030 * u + d * .013 * u)
+            for w in (a, b):
+                for g, k in v[dv].items():
+                    w[dv][g] = k
+            dup[v] = (a, b)
+        for e in rim:
+            lp = e.link_loops[0]
+            v, w = lp.vert, lp.link_loop_next.vert
+            tex = {x: {v: lp[x].uv.copy(), w: lp.link_loop_next[x].uv.copy()} for x in bm.loops.layers.uv.values()}
+            for q, own in (((w, v, dup[v][0], dup[w][0]), (w, v, v, w)), ((dup[w][0], dup[v][0], dup[v][1], dup[w][1]), (w, v, v, w))):
+                try:
+                    f = bm.faces.new(q)
+                except ValueError:
+                    continue
+                f.smooth = True
+                for l2, src in zip(f.loops, own):
+                    for x in tex:
+                        l2[x].uv = tex[x][src]
+
+    @staticmethod
+    def ride(p, rest, x, tri, turn):
+        """Where points that lie on or near the surface `rest` are when it has fallen into `x`."""
+        bvh = tree(rest, tri.tolist())
+        near = [bvh.find_nearest(Vector(q)) for q in p]
+        tr, c = tri[[q[2] for q in near]], np.array([q[0] for q in near])
+        A = np.stack([rest[tr[:, k]] for k in range(3)], 1)
+        e0, e1, e2 = A[:, 1] - A[:, 0], A[:, 2] - A[:, 0], c - A[:, 0]
+        d00, d01, d11, d20, d21 = ((a * b).sum(1) for a, b in ((e0, e0), (e0, e1), (e1, e1), (e2, e0), (e2, e1)))
+        den = np.maximum(d00 * d11 - d01 * d01, 1e-14)
+        b1, b2 = (d11 * d20 - d01 * d21) / den, (d00 * d21 - d01 * d20) / den
+        bary = np.clip(np.stack([1 - b1 - b2, b1, b2], 1), 0, 1)
+        bary /= bary.sum(1, keepdims=True)
+        e = np.unique(np.sort(np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]]), 1), axis=0)
+
+        def soft_normals(y):
+            n, f = np.zeros_like(y), np.cross(y[tri[:, 1]] - y[tri[:, 0]], y[tri[:, 2]] - y[tri[:, 0]])
+            for k in range(3):
+                np.add.at(n, tri[:, k], f)
+            n = lap(n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12), e, 4)
+            return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+
+        on = lambda q: (q[tr] * bary[:, :, None]).sum(1)
+        n0 = on(soft_normals(rest))
+        off = p - c
+        h = (off * n0).sum(1)
+        flat = off - n0 * h[:, None]                     # sideways: only at the open edges
+        return on(x) + on(soft_normals(x)) * h[:, None] + np.einsum("tij,tj->ti", turn, flat)
+
+    def above(self, x, rest, skirt, who, e):
+        """An apron stays outside the skirt, as far as it was in the T-pose or 5 mm."""
+        if not len(who):
+            return x
+        u = 1 / self.P.stature
+
+        def height(y, far):
+            t, h, n = tree(y, skirt), np.full(len(who), 9.0), np.zeros((len(who), 3))
+            for k, i in enumerate(who):
+                c, m, _, d = t.find_nearest(Vector(y[i]), far)
+                if c is not None:
+                    s = (Vector(y[i]) - c).dot(m)
+                    if abs(s) > .6 * d:
+                        h[k], n[k] = s, m
+            return h, n
+        least = np.minimum(height(rest, .05 * u)[0], .005 * u)
+        x = x.copy()
+        for _ in range(3):
+            h, n = height(x, .05 * u)
+            up = np.zeros_like(x)
+            up[who] = n * np.clip(least - h, 0, .05 * u)[:, None]
+            x += np.where(np.linalg.norm(up, axis=1)[:, None] > 0, up, lap(up, e, 4))
+        return x
+
+    def bends(self, B) -> None:
+        """Blend shapes: what the bones alone get wrong about the skirt in each pose of bend.py, stored in the T-pose."""
+        P, d = self.P, WORK / self.pid
+        g = next(q for q in self.rec["garments"] if q["kind"] == "dress")["name"]
+        C = np.load(d / "cloth.npz")
+        v, ix = co(B), {n: i for i, n in enumerate(P.names)}
+        part = np.zeros(len(v), int)
+        B.data.attributes["part"].data.foreach_get("value", part)
+        back = {k.index: ix[k.name] for k in B.vertex_groups}
+        W = np.zeros((len(v), len(P.names)))
+        for q in B.data.vertices:
+            for k in q.groups:
+                W[q.index, back[k.group]] = k.weight
+        W /= W.sum(1, keepdims=True)
+        # each vertex of the skirt and of what lies on it rides on the nearest place of the simulated gown
+        names = list(self.lo)
+        own = part == names.index(g)
+        top = np.full(len(v), -1.0)                  # up to where a part hangs free, by vertex
+        with np.load(next(d.glob("bend_*.npz"))) as Z:
+            for k, n in enumerate(names):
+                if n == g or n.split("_")[0] in ("belt", "tail") or n + ".v" in Z:
+                    top[part == k] = P.z(1.25) if self.kind.get(n) == "wrap" else float(C["belt"])
+        ids = np.nonzero((v[:, 2] < top + .03) & (~own | (abs(v[:, 0]) < P.x(.45))))[0]
+        ed = edges(B)
+        at = -np.ones(len(v), int)                   # the skirt's triangles and the loose things' vertices, counted in ids
+        at[ids] = np.arange(len(ids))
+        skirt = [[int(at[i]) for i in q.vertices] for q in B.data.polygons if all(own[i] and at[i] >= 0 for i in q.vertices)]
+        on_it = np.nonzero(~own[ids])[0]
+        lay = np.array([[at[a], at[b]] for a, b in ed if at[a] >= 0 and at[b] >= 0 and not own[a]])
+        B.shape_key_add(name="Basis")
+        for f in sorted(d.glob("bend_*.npz")):
+            Z = np.load(f)
+            M = np.einsum("vb,bij->vij", W[ids], Z["mats"])
+            want = np.zeros((len(ids), 3))
+            for q in {names[k] for k in part[ids]}:
+                on = q if q + ".v" in Z else g
+                m = np.nonzero(part[ids] == names.index(q))[0]
+                want[m] = self.ride(v[ids[m]], Z[on + ".rest"], Z[on + ".v"], Z[on + ".tris"], M[m][:, :3, :3])
+            is_ = np.einsum("vij,vj->vi", M, np.c_[v[ids], np.ones(len(ids))])[:, :3]
+            want = self.above(want, v[ids], skirt, on_it, lay)
+            dv = np.zeros_like(v)
+            dv[ids] = np.einsum("vij,vj->vi", np.linalg.inv(M[:, :3, :3]), want - is_)
+            dv *= ss(.03, 0, v[:, 2] - top)[:, None]
+            loose = np.zeros(len(v), bool)
+            loose[ids] = part[ids] != names.index(g)
+            sm = lap(dv, ed, 2)
+            dv[loose] = sm[loose]
+            for k, n in enumerate(names):                # what hangs at the belt is stiff and moves in one piece
+                if n.startswith("tail_"):
+                    dv[part == k] = dv[(part == k) & loose].mean(0) if ((part == k) & loose).any() else 0
+            key = B.shape_key_add(name=f.stem[5:])
+            key.data.foreach_set("co", (v + dv).astype(np.float32).ravel())
+            key.value = 0.0
+            print("bend", f.stem[5:], len(ids), "largest", round(float(np.linalg.norm(dv, axis=1).max()), 3))
+
+    def twist(self, B) -> None:
+        """The clips share a turn of the hand between forearm and hand, so the forearm passes into the hand's turn little by little."""
+        X, g = self.X, B.vertex_groups
+        for s in "lr":
+            arm, hand = g["lowerarm_" + s], g["hand_" + s]
+            for v in B.data.vertices:
+                x = v.co[0] if s == "l" else -v.co[0]
+                if not X["el"] < x < X["wr"] + .01 or v.co[2] < self.Z["waist"] + .1:
+                    continue
+                w = {q.group: q.weight for q in v.groups}
+                a, h = w.get(arm.index, 0.0), w.get(hand.index, 0.0)
+                more = min(a, .4 * float(ss(.25, 1.0, (x - X["el"]) / (X["wr"] - X["el"]))) * (a + h) - h)
+                if more > 0:
+                    arm.add([v.index], a - more, "REPLACE")
+                    hand.add([v.index], h + more, "REPLACE")
+
+    def part(self, n, o) -> None:
+        bpy.context.view_layer.objects.active = o
+        o.modifiers.clear()
+        if self.light:
+            k = LIGHT.get(n) or LIGHT.get(self.kind.get(n, n.split("_")[0]), .4)
+            m = o.modifiers.new("d", "DECIMATE")
+            m.ratio, m.use_collapse_triangulate = k * self.rec.get("light", 1.0), True
+            bpy.ops.object.modifier_apply(modifier="d")
+        normal = None
+        if n == "extras":
+            c = [Vector(q.vector) for q in o.data.corner_normals]
+            normal = {lp.vertex_index: c[lp.index] for lp in o.data.loops}
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        uv0 = bm.loops.layers.uv["uv"]
+        if n == "body" and self.rec.get("caps", True):
+            planes = [((0, 0, z), (0, 0, 1)) for z in self.Z.values()] + [((s * x, 0, 0), (1, 0, 0)) for x in self.X.values() for s in (1, -1)]
+            for at, to in planes:
+                bmesh.ops.bisect_plane(bm, geom=list(bm.verts) + list(bm.edges) + list(bm.faces), plane_co=at, plane_no=to, dist=1e-5)
+        if self.kind.get(n) and not self.light:
+            bm.normal_update()
+            self.hems(bm)
+        if n != "extras":
+            bmesh.ops.triangulate(bm, faces=bm.faces)
+        uv2 = bm.loops.layers.uv.new("UV2")
+        S = {f: self.segment(f.calc_center_median()) if n == "body" else self.part_segment(n, f.calc_center_median(), None) for f in bm.faces}
+        for f, s in S.items():
+            for lp in f.loops:
+                lp[uv2].uv = ((s + .5) / 16, 1.0)
+        if n == "body" and self.rec.get("caps", True):
+            self.caps(bm, S, uv0, uv2)
+        bm.to_mesh(o.data)
+        bm.free()
+        for a in [a.name for a in o.data.attributes if a.name.startswith("own")]:
+            o.data.attributes.remove(o.data.attributes[a])
+        dye = o.data.color_attributes.new("COLOR_0", "BYTE_COLOR", "POINT")
+        dye.data.foreach_set("color", [x for _ in o.data.vertices for x in (float(o.get("tint_a", 0)), float(o.get("tint_b", 0)), 0.0, 1.0)])
+        tag = o.data.attributes.new("part", "INT", "POINT")
+        tag.data.foreach_set("value", [list(self.lo).index(n)] * len(o.data.vertices))
+        if normal:
+            o.data.normals_split_custom_set_from_vertices([tuple(normal.get(i, Vector((0, 0, 1)))) for i in range(len(o.data.vertices))])
+        o.data.materials.clear()
+        o.data.uv_layers[0].name = "uv"
+
+    def run(self) -> None:
+        count = {}
+        for n, o in self.lo.items():
+            self.part(n, o)
+            count[n] = sum(len(p.vertices) - 2 for p in o.data.polygons)
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in self.lo.values():
+            o.select_set(True)
+        B, bones = self.lo["body"], self.arm.data.bones
+        bpy.context.view_layer.objects.active = B
+        bpy.ops.object.join()
+        B.name, B.data.name = "Body", self.pid
+        B.data.color_attributes.active_color_index = 0
+        B.data.color_attributes.render_color_index = 0
+        for g in [g for g in B.vertex_groups if g.name not in bones]:
+            B.vertex_groups.remove(g)
+        self.twist(B)
+        bpy.ops.object.vertex_group_limit_total(group_select_mode="ALL", limit=4)
+        bpy.ops.object.vertex_group_normalize_all(lock_active=False)
+        B.data.materials.clear()
+        B.data.materials.append(bpy.data.materials.new(f"mat_{self.pid}_plain"))
+        B.data.polygons.foreach_set("material_index", [0] * len(B.data.polygons))
+        shapes = any((WORK / self.pid).glob("bend_*.npz"))
+        if shapes:
+            self.bends(B)
+        B.data.attributes.remove(B.data.attributes["part"])
+        B.parent = self.arm
+        rig(B, self.arm)
+        self.arm.name = "Armature"
+        self.arm.scale = (self.P.stature,) * 3
+        bones["neck_01"].name = "_neck_01"          # the exporter would sort it elsewhere
+        glb = Path(str(ROOT / STEM.format(self.pid)) + ("_light" if self.light else "") + ".glb")
+        bpy.ops.export_scene.gltf(filepath=str(glb), export_format="GLB", export_yup=True, export_apply=not shapes, export_morph=shapes, export_morph_normal=shapes, export_materials="EXPORT", export_cameras=False, export_lights=False,
+                                  export_extras=False, export_animations=False, export_vertex_color="ACTIVE")
+        fc.rename_in_glb(glb, {"_neck_01": "neck_01"})
+        none = sum(1 for v in B.data.vertices if not v.groups)
+        print("light" if self.light else "detailed", sum(count.values()), count, "stature", round(self.P.stature, 4), "without weights", none, glb.stat().st_size)
+
+
+if __name__ == "__main__":
+    R = recipe(sys.argv[1])
+    os.makedirs(os.path.dirname(ROOT / STEM.format(R["id"])), exist_ok=True)
+    if "mesh" not in sys.argv:
+        textures(R)
+    Export(R, False).run()
+    Export(R, True).run()
+    settings(R)

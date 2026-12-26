@@ -25,6 +25,7 @@ class Maker:
         self.hs = float(C["headsize"])
         self.marks = {k: np.array(v) for k, v in json.loads(str(C["marks"])).items()}
         self.mats = C["mats"]
+        self.kind = {g["name"]: g["kind"] for g in rec["garments"]}
         self.ix = {n: i for i, n in enumerate(P.names)}
         self.rng = np.random.default_rng(rec.get("seed", 3) + 4)
         self.lo, self.hi, self.tint = {}, {}, {}
@@ -96,8 +97,11 @@ class Maker:
         v, f, M, init = C[n + ".v"], faces(C[n + ".f"]), C[n + ".w"], C[n + ".i"]
         o = obj(n, v, f)
         e, b = edges(o), self.boundary(o)
-        v = lap(v, b, 10 if g["kind"] in ("dress", "hood", "kerchief") else 3)      # the hem loses its voxel steps
+        v = lap(v, b, {"dress": 10, "hood": 10, "kerchief": 24}.get(g["kind"], 3))      # the hem loses its voxel steps
         v = lap(v, e, g.get("smooth", {"dress": 1, "hood": 3, "kerchief": 2}.get(g["kind"], 1)))
+        v = lap(v, b, {"dress": 10, "hood": 10, "kerchief": 24}.get(g["kind"], 3))      # last, or the rows behind it bring them back
+        if g["kind"] == "kerchief":
+            M = self.off_the_arms(v, M)
         M = top4(lap(M, e, 10 if g["kind"] in ("dress", "hood") else 4))
         setco(o, self.unpose(v, M))
         self.own(o, init)
@@ -109,6 +113,20 @@ class Maker:
         m.levels = m.render_levels = 1
         self.decimate(lo, g.get("tris", TRIS[g["kind"]]) / sum(len(q) - 2 for q in f))
         self.put(n, lo, o, g.get("mat", "wool"), g.get("tint", (0, 0)))
+
+    def off_the_arms(self, v, M):
+        """A cloth that lies loose on the shoulders is lifted a little by a raised arm, and its corner on the back not at all."""
+        P, ix = self.P, self.ix
+        wide = P.head["upperarm_l"][0] / P.library["upperarm_l"][0]
+        keep = 0.6 * ss(0.08, 0.17, abs(v[:, 0]) / wide)
+        keep *= 1 - 0.7 * ss(P.z(1.47), P.z(1.42), v[:, 2]) * ss(0.02, 0.06, v[:, 1])
+        M = M.copy()
+        for s in "lr":
+            a = M[:, ix["upperarm_" + s]] * (1 - keep)
+            M[:, ix["upperarm_" + s]] -= a
+            M[:, ix["clavicle_" + s]] += 0.4 * a
+            M[:, ix["spine_03"]] += 0.6 * a
+        return M
 
     def quilt(self, o, init, step) -> None:
         """Padded channels down the coat and the sleeves."""
@@ -141,13 +159,19 @@ class Maker:
         setco(lo, limit)
         nrm = normals(lo)
         knee = self.hem + 0.10
-        trunk = (v[:, 2] > min(knee, 0.62)) & (v[:, 2] < self.neck - 0.045 * u) & (abs(v[:, 0]) < self.sleeve - 0.075)
+        own = canon()[used]
+        trunk = (v[:, 2] > min(knee, 0.62)) & ((v[:, 2] < self.neck - 0.045 * u) | (abs(own[:, 0]) > 0.125)) & (abs(v[:, 0]) < self.sleeve - 0.075)
         trunk &= v[:, 2] > self.hem + 0.09
         foot = v[:, 2] <= 0.09
         hose = ~trunk & ~foot & (v[:, 2] < P.z(0.9)) & (abs(v[:, 0]) < 0.4)
         d = np.zeros(len(v))
         d[trunk], d[hose], d[foot] = -0.008 * u, 0.004 * u, -0.006
-        d = lap(d[:, None], edges(lo), 3)[:, 0]
+        # slimmer where cloth and body part ways in motion: shoulders, arms, and legs in a long skirt
+        d[trunk & (abs(own[:, 0]) > 0.11) & (own[:, 2] > 1.33)] = -0.022 * u
+        if self.hem < P.z(0.45):
+            leg = (abs(own[:, 0]) < 0.4) & (own[:, 2] < 0.86) & (v[:, 2] > self.hem + 0.10 * u)
+            d[leg] = -np.interp(own[leg, 2], [0.12, 0.35, 0.5, 0.75, 0.86], [0.008, 0.020, 0.028, 0.036, 0.020]) * u
+        d = lap(d[:, None], edges(lo), 4)[:, 0]
         setco(lo, limit + nrm * d[:, None])
         setco(hi, v + nrm * d[:, None])
         self.bv = co(hi)
@@ -158,7 +182,7 @@ class Maker:
             q = lo.vertex_groups.new(name="_d")
             vv = co(lo)
             if tag == "trunk":
-                pick = (vv[:, 2] > self.hem + 0.10) & (vv[:, 2] < self.neck - 0.06 * u) & (abs(vv[:, 0]) < self.sleeve - 0.09)
+                pick = (vv[:, 2] > self.hem + 0.10) & ((vv[:, 2] < self.neck - 0.06 * u) | (abs(vv[:, 0]) > P.x(0.14))) & (abs(vv[:, 0]) < self.sleeve - 0.09)
             elif tag == "hose":
                 pick = (vv[:, 2] < self.hem + 0.08) & (abs(vv[:, 0]) < 0.4)
             else:
@@ -309,8 +333,7 @@ class Maker:
                 f = [(k * 6 + i, k * 6 + (i + 1) % 6, (k + 1) * 6 + (i + 1) % 6, (k + 1) * 6 + i) for k in range(n - 1) for i in range(6)] + [tuple((n - 1) * 6 + i for i in range(6))]
                 return p, f
             lo, hi = obj("tail", *tail(9)), obj("tail_hi", *tail(60))
-            top = self.rec["garments"][-1]["name"] if False else (over if isinstance(over, str) else over[-1])
-            self.bind(lo, 2, top)
+            self.bind(lo, 2, over if isinstance(over, str) else over[-1])
             self.put("tail", lo, hi, self.lo["belt"]["mat"], b.get("tint", (0, 0)))
 
     def surface_path(self, pts, n, lift, onto):
@@ -389,6 +412,36 @@ class Maker:
             self.bind(lo, 1)
             self.put("roll_" + side, lo, hi, g.get("mat", "wool"), g.get("tint", (0, 0)))
 
+    def tuck(self) -> None:
+        """What lies below another layer stays below it: anything that comes through, or nearly, is pressed 3 mm under."""
+        worn = [g["name"] for g in self.rec["garments"]]
+        for k, name in enumerate(worn):
+            o = self.lo[name]
+            t, deep = tree(co(o), [q.vertices[:] for q in o.data.polygons]), 0.003 * self.u
+            for n in worn[:k] + ["body"]:
+                if n == "body" and self.kind[name] not in ("kerchief", "hood"):
+                    continue
+                for q in (self.lo[n], self.hi[n]):
+                    v = co(q)
+                    pick = np.arange(len(v))
+                    if n == "body":
+                        pick = np.nonzero(np.array([x.value for x in q.data.attributes["own2"].data]) > 1.50)[0]
+                    d = np.zeros_like(v)
+                    for i in pick:
+                        c, nn, _, far = t.find_nearest(Vector(v[i]), 0.03 * self.u)
+                        if c is None:
+                            continue
+                        s = (Vector(v[i]) - c).dot(nn)
+                        if s > -deep and abs(s) > far * 0.8:
+                            d[i] = np.array(nn) * (-deep - s)
+                    moved = int((np.linalg.norm(d, axis=1) > 0).sum())
+                    if moved:
+                        e = edges(q)
+                        soft = lap(d, e, 3)
+                        d = np.where(np.linalg.norm(d, axis=1)[:, None] > 0, d, soft)
+                        setco(q, v + d)
+                        print("tucked", n, "under", name, moved)
+
     def outward(self) -> None:
         for n, o in self.lo.items():
             closed = n[:4] in ("belt", "tail", "wrap", "roll", "shoe") or o["mat"] == "metal"
@@ -427,6 +480,7 @@ class Maker:
         for e in self.rec.get("extras", []):
             getattr(extras, e["kind"])(self, e)
         self.outward()
+        self.tuck()
         print({n: sum(len(p.vertices) - 2 for p in o.data.polygons) for n, o in self.lo.items()})
         bpy.data.objects.remove(self.P.arm)
         bpy.ops.wm.save_as_mainfile(filepath=str(self.d / "geo.blend"))

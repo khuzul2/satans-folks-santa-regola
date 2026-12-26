@@ -1,0 +1,191 @@
+{
+ "sex": "male",
+ "ages": {
+  "young": 0.05,
+  "old": 0.95
+ },
+ "muscle": -0.4,
+ "weight": -0.35,
+ "own": 1.0,
+ "height": 1.66,
+ "seed": 20,
+ "atlas": 2048,
+ "head_move": [
+  0,
+  -0.045,
+  -0.012
+ ],
+ "targets": {
+  "head/head-age-incr": 0.9,
+  "head/head-fat-decr": 0.5,
+  "cheek/*-cheek-volume-decr": 0.9,
+  "cheek/*-cheek-bones-incr": 0.6,
+  "nose/nose-volume-incr": 0.5,
+  "nose/nose-point-down": 0.6,
+  "nose/nose-width3-incr": 0.4,
+  "ears/*-ear-scale-incr": 0.7,
+  "ears/*-ear-lobe-incr": 0.6,
+  "eyes/*-eye-bag-incr": 1.0,
+  "eyes/*-eye-eyefold-down": 0.7,
+  "asym/asym-eye-5-l": 0.9,
+  "asym/asym-nose-4-r": 0.6,
+  "asym/asym-jaw-2-r": 0.5,
+  "mouth/mouth-upperlip-volume-decr": 0.7,
+  "eyebrows/eyebrows-trans-down": 0.3
+ },
+ "garments": [
+  {
+   "kind": "dress",
+   "name": "tunic",
+   "hem": 0.42,
+   "hem_ease": 0.1,
+   "ease": {
+    "hip": 0.07,
+    "waist": 0.06,
+    "chest": 0.035
+   },
+   "belt": 1.04,
+   "belt_ease": 0.012,
+   "sleeve": [
+    [
+     0.1,
+     0.11
+    ],
+    [
+     0.2,
+     0.102
+    ],
+    [
+     0.3,
+     0.088
+    ],
+    [
+     0.46,
+     0.07
+    ],
+    [
+     0.6,
+     0.057
+    ],
+    [
+     0.72,
+     0.05
+    ]
+   ],
+   "sleeve_end": 0.7,
+   "neck": 1.535,
+   "neck_front": 0.03,
+   "shrink": -0.07,
+   "ragged": [
+    0.02,
+    0.012,
+    0.01
+   ],
+   "colour": [
+    "#4e4738",
+    "#625946"
+   ],
+   "tint": [
+    1,
+    0
+   ],
+   "patches": [
+    [
+     0.12,
+     0.7,
+     -1,
+     0.05,
+     0.05,
+     0.1,
+     "#3b352a"
+    ],
+    [
+     -0.14,
+     0.95,
+     -1,
+     0.04,
+     0.04,
+     -0.15,
+     "#6b614d"
+    ]
+   ]
+  },
+  {
+   "kind": "wrap",
+   "name": "cloak",
+   "from": 38,
+   "to": 322,
+   "top": 1.535,
+   "hem_front": 0.62,
+   "hem_back": 0.44,
+   "ease": 0.03,
+   "flare": 0.06,
+   "collar": 0.035,
+   "clasp": 0.07,
+   "cols": 160,
+   "bend": 11,
+   "ragged": [
+    0.022,
+    0.014,
+    0.01
+   ],
+   "colour": [
+    "#38342c",
+    "#48433a"
+   ],
+   "tint": [
+    0,
+    1
+   ]
+  },
+  {
+   "kind": "hood",
+   "name": "hood",
+   "hem": 1.38,
+   "hem_back": 1.33,
+   "colour": [
+    "#3b372f",
+    "#4b463b"
+   ]
+  }
+ ],
+ "belt": {
+  "kind": "rope",
+  "over": "tunic",
+  "tail": 0.18
+ },
+ "legs": {
+  "wraps": true,
+  "colour": [
+   "#4a4336",
+   "#5b5242"
+  ]
+ },
+ "hair": {
+  "style": "short",
+  "colour": "#8a857b",
+  "grey": 0.95,
+  "length": 1.5,
+  "amount": 0.8
+ },
+ "beard": {
+  "length": 1.6,
+  "amount": 1.0,
+  "chin": 1.8
+ },
+ "skin": {
+  "age": 1.05,
+  "red": 1.1,
+  "beard": 0.45,
+  "bald": 1.0,
+  "hair": "#6d685f"
+ },
+ "brows": {
+  "amount": 300,
+  "thick": 1.4,
+  "long": 1.4
+ },
+ "eyes": {
+  "iris": "#6d7475"
+ }
+}

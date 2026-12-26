@@ -4,7 +4,7 @@ A garment is {"kind": ..., "name": ..., ...}, in the order they are put on; each
 library skeleton's metres (`Person.z`, `Person.x`), eases in real metres. Kinds:
   dress     tunic, gown, cassock or padded coat: hem, hem_ease, ease {hip, waist, chest}, belt (height or null), sleeve [[x, radius], ...],
             sleeve_end, neck (height of the neckline), neck_front (how much lower in front)
-  apron     top, hem, width, bib (height or null), bib_width: hangs from the belt line of what is under it
+  apron     top, hem, width, gather (share of the width left at the band), bib (height or null), bib_width: hangs from the belt line
   hood      rings [[rx, ry, y, z], ...] and hem: a cape with a loose collar (hood down)
   wrap      shawl or cloak: from, to (degrees round the body, 0 = front, going left), top, hem_front, hem_back, ease, lay
   kerchief  face [half width, chin height, brow height], hem, ease: a cloth over the head, open at the face
@@ -113,7 +113,15 @@ def waves(rng, amps=(0.012, 0.008, 0.006), k=(3, 11, 23)):
     return lambda a: sum(m * math.sin(q * a + p) for m, q, p in zip(amps, k, ph))
 
 
-def simulate(o, frames, shrink, bend=7, stiff=25, mass=0.35, pin="", dist=0.004, quality=6, selfc=True) -> None:
+def simulate(o, frames, *a, **k) -> None:
+    clothe(o, frames, *a, **k)
+    t0 = time.time()
+    for f in range(1, frames + 1):
+        bpy.context.scene.frame_set(f)
+    print("sim", o.name, len(o.data.vertices), round(time.time() - t0, 1), "s", flush=True)
+
+
+def clothe(o, frames, shrink, bend=7, stiff=25, mass=0.35, pin="", dist=0.004, quality=6, selfc=True) -> None:
     m = o.modifiers.new("cloth", "CLOTH")
     s = m.settings
     s.quality, s.mass = quality, mass
@@ -126,10 +134,6 @@ def simulate(o, frames, shrink, bend=7, stiff=25, mass=0.35, pin="", dist=0.004,
     c = m.collision_settings
     c.distance_min, c.use_self_collision, c.self_distance_min, c.collision_quality = dist, selfc, 0.0035, 2
     m.point_cache.frame_end = frames
-    t0 = time.time()
-    for f in range(1, frames + 1):
-        bpy.context.scene.frame_set(f)
-    print("sim", o.name, len(o.data.vertices), round(time.time() - t0, 1), "s", flush=True)
 
 
 def collider(o, thick=0.004, friction=14) -> None:
@@ -172,6 +176,12 @@ class Tailor:
         else:
             M = nearest_weights(pts, self.P.v, self.P.f, self.P.w)
         return lap(M, edges(o), smooth)
+
+    def adopt(self, old, name) -> None:
+        """A garment as it lay after an earlier run, while others are sewn anew."""
+        self.belt_z, self.hem_z = float(old["belt"]), float(old["hem"])
+        o = obj(name, old[name + ".v"], faces(old[name + ".f"]))
+        self.finish(name, o, old[name + ".w"], old[name + ".i"])
 
     def finish(self, name, o, W, init, frames=FRAMES) -> None:
         v = baked(o)
@@ -239,11 +249,12 @@ class Tailor:
             if p.z < hem + wav(math.atan2(p.y, p.x)) or abs(p.x) > end:
                 return True
             f = float(ss(0.02, -0.07, p.y - cy)) * float(ss(0.13, 0.05, abs(p.x)))
-            return p.z > top - front * f and abs(p.x) < P.x(0.3)
+            return p.z > top - front * f and math.hypot(p.x, (p.y - cy) * 1.25) < g.get("neck_wide", 0.135) * wide      # (the shoulders lie higher than the neckline)
         cut(o, away)
         init = co(o)
         W = self.surfaces_weights(init, 12, o)
         weights(o, P.names, W)
+        rim = (init[:, 2] > top - front - 0.012) & (np.hypot(init[:, 0], (init[:, 1] - cy) * 1.25) < (g.get("neck_wide", 0.135) + 0.018) * wide)      # the neckline stays put
         if belt:
             o.shape_key_add(name="Basis")
             key = o.shape_key_add(name="belt")
@@ -256,7 +267,7 @@ class Tailor:
                     k = np.argmin(abs(np.angle(np.exp(1j * (qa - math.atan2(p[1] - by, p[0]))))))
                     key.data[i].co = (q[k, 0], q[k, 1], p[2])
                     pin.add([i], 1.0, "REPLACE")
-                elif p[2] > top - front - 0.012 and abs(p[0]) < P.x(0.25):
+                elif rim[i]:
                     pin.add([i], 0.6, "REPLACE")
             key.value = 0
             key.keyframe_insert("value", frame=1)
@@ -264,9 +275,7 @@ class Tailor:
             key.keyframe_insert("value", frame=25)
         else:
             pin = o.vertex_groups.new(name="pin")
-            for i, p in enumerate(init):
-                if p[2] > top - front - 0.012 and abs(p[0]) < P.x(0.25):
-                    pin.add([i], 0.6, "REPLACE")
+            pin.add(np.nonzero(rim)[0].tolist(), 0.6, "REPLACE")
         rig(o, P.arm)
         simulate(o, g.get("frames", FRAMES), g.get("shrink", -0.085), g.get("bend", 7), pin="pin", mass=g.get("mass", 0.35))
         W = self.surfaces_weights(init, 12, o)
@@ -333,7 +342,20 @@ class Tailor:
         for i, p in enumerate(init):
             if abs(p[2] - top) < 0.009 or (bib and p[2] > bib - 0.013 and abs(i % n - n // 2) > n // 2 - 5):
                 pin.add([i], 1.0, "REPLACE")
-        simulate(o, g.get("frames", 45), g.get("shrink", 0.0), g.get("bend", 12), pin="pin", mass=0.4)
+        if g.get("gather"):                       # drawn together at the band: the folds below come from this
+            o.shape_key_add(name="Basis")
+            key = o.shape_key_add(name="gather")
+            for i, p in enumerate(init):
+                if abs(p[2] - top) < 0.009:
+                    r, a = math.hypot(p[0], p[1] - self.axis_y), math.atan2(p[0], -(p[1] - self.axis_y))
+                    q = a * g["gather"]
+                    r = float(self.posed_outline(top, np.array([q]), pts, 0.02, 0.10)[0]) + 0.006 * (1 + math.sin(i % n * 1.9 + 2 * math.sin(i % n * 0.7)))
+                    key.data[i].co = (r * math.sin(q), self.axis_y - r * math.cos(q), p[2])
+            key.value = 0
+            key.keyframe_insert("value", frame=1)
+            key.value = 1
+            key.keyframe_insert("value", frame=25)
+        simulate(o, g.get("frames", 50), g.get("shrink", 0.0), g.get("bend", 6 if g.get("gather") else 12), pin="pin", mass=0.4)
         flat = np.array([((i % n) - n // 2) / (n // 2) * half for i in range(len(init))])
         W = self.surfaces_weights(baked(o), 6, o, g["over"])
         init[:, 0] = flat
@@ -431,8 +453,28 @@ class Tailor:
         simulate(o, g.get("frames", 50), g.get("shrink", 0.0), g.get("bend", 10), pin="pin", mass=0.4, dist=0.005)
         r = baked(o)
         W = self.surfaces_weights(r, 2, o, g.get("over"))
+        W = self.off_the_hands(W, r)
+        if hem.min() < P.z(0.80):
+            W = self.skirt(W, r, self.belt_z, float(hem.min()))
         W = self.loose(W, o, 15)
         self.finish(g["name"], o, W, init)
+
+    def off_the_hands(self, W, r):
+        """A shawl or cloak lies on the upper arms at most: forearms and hands move freely below it, and lower down it hangs from the trunk."""
+        P, ix, W = self.P, {n: i for i, n in enumerate(self.P.names)}, W.copy()
+        arm = np.zeros(len(P.v))
+        for s in "lr":
+            low = [i for n, i in ix.items() if n.endswith("_" + s) and n.split("_")[0] in ("lowerarm", "hand") + FINGERS]
+            W[:, ix["upperarm_" + s]] += W[:, low].sum(1)
+            W[:, low] = 0
+            arm += P.w[:, low].sum(1) + P.w[:, ix["upperarm_" + s]]
+        T = nearest_weights(r, P.v, [q for q in P.f if all(arm[i] < 0.4 for i in q)], P.w)
+        up = [ix["upperarm_l"], ix["upperarm_r"]]
+        T[:, up] = 0
+        T /= T.sum(1, keepdims=True)
+        give = W[:, up] * ss(P.z(1.24), P.z(0.98), r[:, 2])[:, None]
+        W[:, up] -= give
+        return W + T * give.sum(1, keepdims=True)
 
     def kerchief(self, g) -> None:
         P, u, hs = self.P, self.u, self.headsize
@@ -496,8 +538,9 @@ class Tailor:
         W = lap(low * (1 - up)[:, None] + head * up[:, None], edges(o), 8, lock=r[:, 2] > zc + 0.05 * hs)
         self.finish(g["name"], o, W, init)
 
-    def run(self) -> None:
+    def run(self, keep=()) -> None:
         P = self.P
+        old = dict(np.load(WORK / self.rec["id"] / "cloth.npz")) if keep else {}
         C = canon()
         used = P.used
         near = lambda q: used[np.argmin(np.linalg.norm(C[used] - q, axis=1))]
@@ -508,7 +551,10 @@ class Tailor:
         first = [g for g in self.rec["garments"] if g["kind"] == "dress"]
         for g in first[:1]:
             bpy.context.scene.frame_set(1)
-            self.dress(g)
+            if g["name"] in keep:
+                self.adopt(old, g["name"])
+            else:
+                self.dress(g)
         # everything else goes over the body as it hangs now
         bpy.context.scene.frame_set(FRAMES)
         self.mats = np.array([np.array(P.arm.pose.bones[n].matrix @ P.arm.data.bones[n].matrix_local.inverted()) for n in P.names])
@@ -523,7 +569,10 @@ class Tailor:
         for g in self.rec["garments"]:
             if g not in first[:1]:
                 bpy.context.scene.frame_set(1)
-                getattr(self, g["kind"])(g)
+                if g["name"] in keep:
+                    self.adopt(old, g["name"])
+                else:
+                    getattr(self, g["kind"])(g)
         P.v = rest
         d = WORK / self.rec["id"]
         d.mkdir(parents=True, exist_ok=True)
@@ -539,7 +588,7 @@ MARKS = {"nose": (0.003, -0.128, 1.623), "mouth": (0.0, -0.105, 1.5985), "chin":
 
 if __name__ == "__main__":
     T = Tailor(recipe(sys.argv[1]))
-    T.run()
+    T.run(next((a[5:].split(",") for a in sys.argv if a.startswith("keep=")), ()))
     if "look" in sys.argv:
         import look
         tone = {"dress": (.24, .21, .17), "apron": (.33, .30, .25), "hood": (.14, .12, .10), "wrap": (.15, .13, .12), "kerchief": (.38, .35, .3)}

@@ -140,6 +140,7 @@ func _dress(path: String) -> void:
 			body.mesh = from.mesh
 			body.skin = from.skin
 			BodyDistance.mount(actor, body.get_parent())
+			SkirtBend.mount(actor, body.get_parent())
 			worn += 1
 			break
 	root.free()

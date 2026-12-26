@@ -228,6 +228,7 @@ func _build_gear() -> void:
 		_mount_eyes()
 	PaleDetail.mount(self)
 	BodyDistance.mount(self, model_root)
+	SkirtBend.mount(self, model_root)
 
 
 func _take_id() -> void:
