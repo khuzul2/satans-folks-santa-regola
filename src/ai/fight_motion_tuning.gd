@@ -5,7 +5,8 @@ extends Resource
 const PATH: String = "res://content/rules/fight_motion.tres"
 
 @export_group("Inertialization")
-@export var halflife_per_fade: float = 0.6       # half-life of the offset at a change of clip, as a share of the crossfade it replaces
+@export var settle_per_fade: float = 2.2          # how long a change of clip takes, as a multiple of the crossfade it replaces...
+@export var settle_per_hit: float = 1.5           # ...and into the reaction to a blow, which comes faster
 @export_group("Free left arm (follow-through)")
 @export var arm_hz: Vector4 = Vector4(5.5, 5.5, 4.5, 3.5)        # clavicle, upper arm, forearm, hand
 @export var arm_cap_deg: Vector4 = Vector4(6.0, 14.0, 18.0, 22.0)

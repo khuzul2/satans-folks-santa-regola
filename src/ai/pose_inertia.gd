@@ -4,7 +4,8 @@ extends RefCounted
 ## writes its result back onto the bones: the pose of the skeleton IS the pose that is seen (wounds, cuts, hit zones, the fall into a ragdoll).
 ## The hit lean and the grips, which are modifiers of the skeleton, act on top of it.
 ## 1. Inertialization (D. Bollo GDC 2018, D. Holden): a change of clip switches the mix at once; the difference between the pose that was
-##    seen and the new clip, with its speed, decays to nothing by a critically damped spring. No jump, no step in speed.
+##    seen and the new clip, with its speed, goes to nothing over a set time on the path of least jerk (T. Flash, N. Hogan 1985), which is how a
+##    person moves a limb from one place to another. No jump, no step in speed, and no sudden pull at the start as a spring has.
 ## 2. Follow-through: the free left arm and the head trail their clip as damped springs in world space, driven by the body's own movement.
 ## 3. A trunk that is never still: slow breathing and weight shift, seeded per body.
 ## 4. An empty hand whose clip does not pose the fingers is half closed, and closes further in a windup and a blow.
@@ -13,7 +14,7 @@ extends RefCounted
 const FINGERS: Array[String] = ["index_", "middle_", "ring_", "pinky_", "thumb_", "leaf"]
 const ARM: Array[StringName] = [&"clavicle_l", &"upperarm_l", &"lowerarm_l", &"hand_l"]
 const SPINE: Array[StringName] = [&"spine_01", &"spine_02", &"spine_03"]
-const DONE_RAD: float = 0.002
+const CARRY: float = 0.55                # the speed a limb had dies away in this share of the change
 const MAX_STEP_S: float = 1.0 / 60.0
 const HARD_CAP: float = 3.0
 const CURLED: Array[String] = ["index_", "middle_", "ring_", "pinky_", "thumb_"]
@@ -24,8 +25,8 @@ const TIGHT_DEG: float = 18.0           # more in a windup and a blow
 const BREATHE_DEG: float = 4.0          # the slow play of the fingers
 const BREATHE_HZ: float = 0.27
 const FINGER_RATE: float = 12.0         # how fast a finger goes to where it belongs
-const FINGER_START_S: float = 0.08       # ...and how soon after a change it is that fast...
-const FINGER_START: float = 0.3         # ...from this share of it on
+const FINGER_START_S: float = 0.1       # ...and how soon after a change it is that fast...
+const FINGER_START: float = 0.2         # ...from this share of it on
 const FINGER_EASE_S: float = 0.35       # the fingers of a hand that holds something need this long to be all the new clip's
 ## Bodies whose wrist mesh lies off the bone: their hands are never turned.
 const WRIST_OFF: Array[StringName] = [&"en_demon", &"en_demon_b", &"en_shade", &"en_shade_b", &"en_struck_c", &"en_elite_struck"]
@@ -74,14 +75,15 @@ var _in: Array[Quaternion] = []                         # the input of the last 
 var _out: Array[Quaternion] = []                        # ...what was made of it (before the trunk and follow-through layers)
 var _prev: Array[Quaternion] = []                       # ...the one before it, and the time between them: the speed, when a change asks
 var _out_dt: float = 1.0 / 60.0
-var _off: PackedVector3Array = PackedVector3Array()     # the offset left of the last change, rotation as axis * angle
-var _off_v: PackedVector3Array = PackedVector3Array()
+var _off: PackedVector3Array = PackedVector3Array()     # the offset at the last change, rotation as axis * angle...
+var _off_v: PackedVector3Array = PackedVector3Array()   # ...and the speed it had
 var _pos_in: Vector3
 var _pos_out: Vector3
 var _pos_vel: Vector3
 var _pos_off: Vector3
 var _pos_off_v: Vector3
-var _halflife: float = 0.1
+var _settle_s: float = 0.3                              # how long the change takes...
+var _since_s: float = 0.0                               # ...and how long it has been on
 var _cut: bool = false                                  # the clip changed since the last update
 var _cut_next: bool = false                             # a change asked for since the last tick
 var _cut_dest: bool = false                             # ...and the new clip's own speed is still to be taken off
@@ -188,10 +190,10 @@ func tick(delta: float) -> void:
 	_ticked = Engine.get_physics_frames()
 
 
-## The clip changes now; the offset to the pose seen decays with `halflife` seconds.
-func cut(halflife: float) -> void:
+## The clip changes now; the body is all the new clip's after `settle_s` seconds.
+func cut(settle_s: float) -> void:
 	if is_on():
-		_halflife = maxf(halflife, 0.01)
+		_settle_s = maxf(settle_s, 0.02)
 		_cut_next = true
 
 
@@ -305,32 +307,33 @@ func _inertialize(sk: Skeleton3D, delta: float) -> void:
 		if _pelvis >= 0:
 			sk.set_bone_pose_position(_bones[_pelvis], _pos_out)
 		return
-	var fresh: bool = _cut and delta > 0.0
+	var fresh: bool = _cut
 	var dest: bool = _cut_dest and delta > 0.0 and not fresh
-	var y: float = 2.0 * log(2.0) / _halflife
-	var decay: float = exp(-y * delta)
-	var most: float = 0.0
+	if fresh:
+		_live = true
+		_since_s = 0.0
+	elif _live:
+		_since_s += delta
+	var s: float = minf(_since_s / _settle_s, 1.0)
+	var u: float = minf(_since_s / (_settle_s * CARRY), 1.0)
+	var of_place: float = 1.0 - s * s * s * (10.0 - s * (15.0 - 6.0 * s))
+	var of_speed: float = (u - u * u * u * (6.0 - u * (8.0 - 3.0 * u))) * _settle_s * CARRY
 	for k: int in range(_bones.size()):
 		var bone: int = _bones[k]
 		var now: Quaternion = sk.get_bone_pose_rotation(bone)
-		var x: Vector3 = _off[k]
-		var v: Vector3 = _off_v[k]
 		if fresh:
-			v = _rotvec(_out[k] * _prev[k].inverse()) / _out_dt
-			x = _rotvec(_quat(v * delta) * _out[k] * now.inverse())
-		else:
-			if dest:
-				v -= _rotvec(now * _in[k].inverse()) / delta
-			if delta > 0.0 and _live:
-				var j: Vector3 = v + x * y
-				x = (x + j * delta) * decay
-				v = (v - j * y * delta) * decay
-		_off[k] = x
-		_off_v[k] = v
-		most = maxf(most, x.length_squared() + v.length_squared() * 0.01)
+			var v: Vector3 = _rotvec(_out[k] * _prev[k].inverse()) / _out_dt
+			_off_v[k] = v
+			_off[k] = _rotvec(_quat(v * delta) * _out[k] * now.inverse())
+		elif dest:
+			var next: Vector3 = _rotvec(_quat(_off_v[k] * delta) * _out[k] * now.inverse())     # one tick more at the speed seen: the offset then...
+			var from: Vector3 = _off[k]
+			if from.dot(next) < 0.0 and from.length_squared() + next.length_squared() > PI * PI:
+				next -= next.normalized() * TAU                                  # (the same turn the long way round, which is where it came from)
+			_off_v[k] = (next - from * of_place) / of_speed                     # ...gives the offset's own speed (large turns do not add up like vectors)
 		var out: Quaternion = now
-		if x.length_squared() > 0.0000001:
-			out = _quat(x) * now
+		if _live:
+			out = _quat(_off[k] * of_place + _off_v[k] * of_speed) * now
 			sk.set_bone_pose_rotation(bone, out)
 		if delta > 0.0:
 			_prev[k] = _out[k]
@@ -341,16 +344,12 @@ func _inertialize(sk: Skeleton3D, delta: float) -> void:
 		if fresh:
 			_pos_off = _pos_out + _pos_vel * delta - pos
 			_pos_off_v = _pos_vel
-		else:
-			if dest:
-				_pos_off_v -= (pos - _pos_in) / delta
-			if delta > 0.0 and _live:
-				var j: Vector3 = _pos_off_v + _pos_off * y
-				_pos_off = (_pos_off + j * delta) * decay
-				_pos_off_v = (_pos_off_v - j * y * delta) * decay
-		var seen: Vector3 = pos + _pos_off
-		sk.set_bone_pose_position(_bones[_pelvis], seen)
-		most = maxf(most, _pos_off.length_squared() * 4.0)
+		elif dest:
+			_pos_off_v -= (pos - _pos_in) / delta
+		var seen: Vector3 = pos
+		if _live:
+			seen += _pos_off * of_place + _pos_off_v * of_speed
+			sk.set_bone_pose_position(_bones[_pelvis], seen)
 		if delta > 0.0:
 			_pos_vel = (seen - _pos_out) / delta
 			_pos_in = pos
@@ -360,16 +359,11 @@ func _inertialize(sk: Skeleton3D, delta: float) -> void:
 	if fresh:
 		_cut = false
 		_cut_dest = true
-		_live = true
 		_finger_ease_s = FINGER_EASE_S
 	elif dest:
 		_cut_dest = false
-	elif _live and most < DONE_RAD * DONE_RAD:
+	if s >= 1.0:
 		_live = false
-		_off.fill(Vector3.ZERO)
-		_off_v.fill(Vector3.ZERO)
-		_pos_off = Vector3.ZERO
-		_pos_off_v = Vector3.ZERO
 
 
 ## The trunk's noise and the springs of the free arm and the head, on the inertialized pose, in one pass from the root out.

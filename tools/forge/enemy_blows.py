@@ -28,6 +28,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "mocap"))
 import quat  # noqa: E402
+import settle  # noqa: E402
 import takes  # noqa: E402
 from skeleton import Skeleton  # noqa: E402
 
@@ -394,13 +395,7 @@ class Body:
         fast = np.linalg.norm(np.diff(tip, axis=0), axis=1) * (tip[1:, 1] < STRIKES_UNDER_M)       # over the head it only gathers speed
         peak = (int(fast.argmax()) + 0.5) / HZ
         hit = [round(peak - HIT_BEFORE_S, 2), round(peak + HIT_AFTER_S, 2)]
-        whole = quat.continuous(quat.from_matrix(local))
-        clip = {"length": round(float(at[-1]), 5), "hit": hit, "pelvis": np.round(self.sk.to_root(pelvis), 5).tolist(), "rot": {}}
-        for i, bone in enumerate(self.sk.names):
-            if bone == "root":
-                continue
-            q = np.round(whole[:, i], 5)
-            clip["rot"][bone] = q[:1].tolist() if np.abs(q - q[0]).max() < 2e-5 else q.tolist()
+        clip = as_clip(self.sk, local, self.sk.to_root(pelvis), hit)
         return clip, self.report(local, pelvis, at, hit, worst)
 
     def _ease_elbow(self, track: dict, side: str) -> None:
@@ -721,7 +716,7 @@ def brigand_overhead(b: Body) -> list:
 def reel(side: float, deep: float = 1.0):
     """Struck hard from the front, on the body's own left (`side` 1) or right (-1): the push throws head and shoulders back and round within a tenth of
     a second, long before he can answer it; then the rear foot catches him, the knees give, he folds a little over the blow and works himself back up.
-    The arms are left to themselves (Loose). The times are those of tools/forge/README-fight.md: 0.1 s of push, furthest at 0.25 s, then the way back.
+    The arms are left to themselves (Loose). The times are those of recorded dodges: 0.1 s of push, furthest at 0.25 s, then the way back.
     No blow, so it has no hit window that counts."""
     def keys(b: Body) -> list:
         k, s = deep, side
@@ -914,7 +909,7 @@ def watchman_slash(b: Body) -> list:
 
 # ------------------------------------------------------------------------------------------------ the recorded fighters under them
 # (hips, chest, head) = [bend forward, lean left, turn left]; Z where the recording is enough. The marks pair the blow's guard, its hold, its fastest
-# moment and the end of its follow-through with the frames of the take where the fighter is there (content_src/characters/mocap/fight_numbers.json).
+# moment and the end of its follow-through with the frames of the take where the fighter is there.
 Z = [0, 0, 0]
 
 
@@ -959,6 +954,53 @@ def jolted(arm: float | None = 0.4, gain: tuple = (0.7, 0.7, 0.8)) -> Under:
                  more=[(0, Z, [2, 2, -6], Z), (0.08, [-3, 0, -5], [-9, -3, -17], [-6, -3, -4]), (0.16, [-3, 0, -5], [-10, -3, -18], [1, -2, -3]), (0.32, [1, 0, 1], [5, 2, -2], Z), (0.60, Z, [2, 2, -5], Z), (1.19, Z, [2, 2, -4], Z)])
 
 
+class Calmed:
+    """A blow of the bought libraries (or of enemy_clips.py), kept as it is but for its leaps (mocap/settle.py). `hit`: its hit window. `slower`: a clip that
+    rushes takes this much longer. `keys`: how many sixtieths of a second are looked at on either side."""
+
+    def __init__(self, old: str, hit: tuple | None = None, slower: float = 1.0, keys: int = 4):
+        self.old, self.hit, self.slower, self.keys = old, hit, slower, keys
+
+    def bake(self, body: Body) -> tuple[dict, dict]:
+        local, pelvis = body.sk.pose_of(body.clips[self.old])
+        was = body.sk.to_root(pelvis)
+        if self.slower != 1.0:
+            frames = int(round((len(was) - 1) * self.slower))
+            at = np.linspace(0, len(was) - 1, frames + 1)
+            low = np.minimum(at.astype(int), len(was) - 2)
+            part = (at - low)[:, None]
+            was = was[low] * (1 - part) + was[low + 1] * part
+            q = quat.continuous(quat.from_matrix(local))
+            q = q[low] * (1 - part[:, None]) + q[low + 1] * part[:, None]
+            local = quat.to_matrix(q / np.linalg.norm(q, axis=-1, keepdims=True))
+        now = was.copy()
+        whole = settle.settle(body.sk, local, now, blow=self.keys)
+        clip = as_clip(body.sk, whole, now, self.hit)
+        leaps = [np.degrees(np.linalg.norm(np.diff(turning(m), axis=0), axis=-1).max()) * HZ for m in (local, whole)]
+        return clip, {"calmed": self.old, "leap_dps": [round(v) for v in leaps]}
+
+
+def turning(m: np.ndarray) -> np.ndarray:
+    """The turn from key to key (keys - 1, bones, 3), axis times angle."""
+    d = m[1:] @ np.swapaxes(m[:-1], -1, -2)
+    axis = np.stack([d[..., 2, 1] - d[..., 1, 2], d[..., 0, 2] - d[..., 2, 0], d[..., 1, 0] - d[..., 0, 1]], -1)
+    sine = np.linalg.norm(axis, axis=-1, keepdims=True)
+    return axis / np.maximum(sine, 1e-9) * np.arctan2(sine / 2, (np.trace(d, axis1=-2, axis2=-1)[..., None] - 1) / 2)
+
+
+def as_clip(sk: Skeleton, local: np.ndarray, pelvis_in_root: np.ndarray, hit: tuple | list | None) -> dict:
+    whole = quat.continuous(quat.from_matrix(local))
+    clip = {"length": round((len(local) - 1) / HZ, 5), "pelvis": np.round(pelvis_in_root, 5).tolist(), "rot": {}}
+    if hit is not None:
+        clip["hit"] = list(hit)
+    for i, bone in enumerate(sk.names):
+        if bone == "root":
+            continue
+        q = np.round(whole[:, i], 5)
+        clip["rot"][bone] = q[:1].tolist() if np.abs(q - q[0]).max() < 2e-5 else q.tolist()
+    return clip
+
+
 SLASH = hook(0.46, 0.63, 1.45, [(0, Z, Z, Z), (0.36, [0, 0, -17], [-7, -7, -36], [2, 3, 6]), (0.46, [0, 0, -19], [-9, -8, -41], [2, 3, 7]), (0.68, Z, Z, Z), (1.45, Z, Z, Z)])
 SMASH = chop(0.58, 0.75, 1.62, [(0, Z, Z, Z), (0.44, [-5, 0, -8], [-14, -4, -12], [4, 0, 4]), (0.58, [-6, 0, -9], [-17, -4, -14], [5, 0, 5]), (0.80, [4, 0, 5], [4, 2, 12], [-6, 0, 0]),
                                 (1.0, [4, 0, 5], [6, 2, 13], [-6, 0, 0]), (1.62, Z, Z, Z)], free=balance(0.58, 0.75, 1.62))
@@ -971,7 +1013,8 @@ SETS: dict = {
                                                               gain=(0.30, 0.34, 0.6), arm=None)),
         ("Villager_Sweep", "villager", villager_sweep, swing(0.54, 0.74, 1.38, [(0, Z, Z, Z), (0.46, [0, 0, -28], [0, -4, -56], [2, 0, 9]), (0.54, [0, 0, -31], [0, -4, -61], [2, 0, 10]), (0.80, Z, [8, 0, 0], Z), (0.95, Z, [9, 0, 0], Z), (1.38, Z, Z, Z)])),
         ("Villager_Chop", "villager", villager_chop, chop(0.68, 0.86, 1.55, [(0, Z, Z, Z), (0.58, [-3, 0, 0], [-12, 0, 0], [0, 0, 2]), (0.68, [-3, 0, 0], [-14, 0, 0], [0, 0, 2]), (0.90, [2, 0, 0], [0, 0, 0], [-5, 0, 0]), (1.55, Z, Z, Z)])),
-        ("Villager_Reel_L", "villager", reel(1.0, 1.1), Loose(0.10, "r")), ("Villager_Reel_R", "villager", reel(-1.0, 1.1), Loose(0.10, "r"))],
+        ("Villager_Reel_L", "villager", reel(1.0, 1.1), Loose(0.10, "r")), ("Villager_Reel_R", "villager", reel(-1.0, 1.1), Loose(0.10, "r")),
+        ("Villager_Punch", "villager", Calmed("Zombie_Scratch", (0.56, 0.71), keys=11))],
     "brigand": [
         ("Brigand_Slash", "brigand", brigand_slash, SLASH), ("Brigand_Smash", "brigand", brigand_overhead, SMASH),
         ("Brigand_Reel_L", "brigand", reel(1.0), Loose()), ("Brigand_Reel_R", "brigand", reel(-1.0), Loose()), ("Brigand_Parry", "brigand", parry(), guard_up()), ("Brigand_Parry_Hit", "brigand", jarred(), jolted()),
@@ -979,30 +1022,44 @@ SETS: dict = {
         ("Brigand_Elite_Slash", "elite_brigand", with_edge(brigand_slash, -14.0), SLASH), ("Brigand_Elite_Smash", "elite_brigand", with_edge(brigand_overhead, 23.0), SMASH),
         ("Brigand_Elite_Reel_L", "elite_brigand", reel(1.0, 0.75), Loose(0.07)), ("Brigand_Elite_Reel_R", "elite_brigand", reel(-1.0, 0.75), Loose(0.07)),
         ("Brigand_Elite_Parry", "elite_brigand", parry(0.85), guard_up()), ("Brigand_Elite_Parry_Hit", "elite_brigand", jarred(0.85), jolted()),
-        ("Brigand_Elite_Backhand", "elite_brigand", with_edge(brigand_backhand, -111.0), BACKHAND), ("Brigand_Elite_Lunge", "elite_brigand", with_edge(brigand_lunge, 141.0), LUNGE)],
+        ("Brigand_Elite_Backhand", "elite_brigand", with_edge(brigand_backhand, -111.0), BACKHAND), ("Brigand_Elite_Lunge", "elite_brigand", with_edge(brigand_lunge, 141.0), LUNGE),
+        ("Brigand_Punch", "brigand", Calmed("Brigand_Thrust", (0.39, 0.56)))],
     "zealot": [
         ("Zealot_Slash", "zealot", zealot_slash, hook(0.50, 0.68, 1.42, [(0, Z, Z, Z), (0.42, [0, 0, -21], [2, -5, -42], [0, 0, 7]), (0.50, [0, 0, -23], [2, -5, -46], [0, 0, 7]), (0.74, Z, Z, Z), (1.42, Z, Z, Z)], arm=0.3)),
         ("Zealot_Overhead", "zealot", zealot_overhead, chop(0.70, 0.87, 1.60, [(0, Z, Z, Z), (0.60, [-3, 0, -5], [-10, 5, -14], [-2, 0, 5]), (0.70, [-3, 0, -6], [-12, 5, -16], [-2, 0, 6]), (0.92, Z, [0, 0, 8], [-5, 0, 0]), (1.60, Z, Z, Z)],
                                                              free=balance(0.70, 0.87, 1.60, 0.3))),
         ("Zealot_Backhand", "zealot", zealot_backhand, backfist(0.50, 0.67, 1.35, [(0, Z, Z, Z), (0.42, [0, 0, 18], [4, 4, 46], [2, 0, 4]), (0.50, [0, 0, 20], [4, 4, 51], [2, 0, 5]), (0.88, [0, 0, -13], [6, 0, -46], [0, 0, 0]), (1.35, Z, Z, Z)], arm=0.3)),
         ("Zealot_Reel_L", "zealot", reel(1.0), Loose()), ("Zealot_Reel_R", "zealot", reel(-1.0), Loose()), ("Zealot_Parry", "zealot", parry(), guard_up(0.3)),
-        ("Zealot_Parry_Hit", "zealot", jarred(), jolted(0.3))],
+        ("Zealot_Parry_Hit", "zealot", jarred(), jolted(0.3)),
+        ("Zealot_Punch", "zealot", Calmed("Pole_Thrust", (0.33, 0.48)))],
     "watchman": [
         ("Watchman_Slash", "watchman", with_edge(watchman_slash, -95.0), hook(0.46, 0.63, 1.42, [(0, Z, Z, Z), (0.38, [0, 0, -16], [-6, -5, -32], [0, 0, 7]), (0.46, [0, 0, -18], [-7, -5, -36], [0, 0, 8]), (0.69, Z, Z, Z), (1.42, Z, Z, Z)],
                                                                                gain=(0.42, 0.44, 0.7), arm=None)),
         ("Watchman_Overhead", "watchman", with_edge(watchman_overhead, -104.0), chop(0.70, 0.87, 1.60, [(0, Z, Z, Z), (0.60, [-3, 0, 0], [-10, 0, 0], [-3, 0, 0]), (0.70, [-3, 0, 0], [-12, 0, 0], [-3, 0, 0]), (0.92, Z, Z, [-4, 0, 0]), (1.60, Z, Z, Z)])),
         ("Watchman_Thrust", "watchman", with_edge(watchman_thrust, 19.0), cross(0.51, 0.70, 1.42, [(0, Z, Z, Z), (0.42, [0, 0, -22], [2, -3, -41], [0, 0, 4]), (0.51, [0, 0, -24], [2, -3, -45], [0, 0, 5]), (0.74, Z, Z, [-3, 0, 0]), (1.42, Z, Z, Z)])),
         ("Watchman_Reel_L", "watchman", reel(1.0, 0.85), Loose(0.07, "r")), ("Watchman_Reel_R", "watchman", reel(-1.0, 0.85), Loose(0.07, "r")),
-        ("Watchman_Parry", "watchman", parry(), guard_up(None)), ("Watchman_Parry_Hit", "watchman", jarred(), jolted(None))],
-    "penitent": [("Penitent_Reel_L", "penitent", jolt(1.0, 1.0), Loose()), ("Penitent_Reel_R", "penitent", jolt(-1.0, 1.0), Loose())],
+        ("Watchman_Parry", "watchman", parry(), guard_up(None)), ("Watchman_Parry_Hit", "watchman", jarred(), jolted(None)),
+        ("Watchman_Punch", "watchman", Calmed("Pole_Thrust", (0.33, 0.48)))],
+    "penitent": [("Penitent_Reel_L", "penitent", jolt(1.0, 1.0), Loose()), ("Penitent_Reel_R", "penitent", jolt(-1.0, 1.0), Loose()),
+        ("Penitent_Lash", "penitent", Calmed("Penitent_Flail", (0.22, 0.37))), ("Penitent_Club", "penitent", Calmed("Penitent_Slam", (0.56, 0.71), keys=6))],
     "revived": [("Revived_Reel_L", "revived", jolt(1.0, 0.9), Loose()), ("Revived_Reel_R", "revived", jolt(-1.0, 0.9), Loose()),
-                ("Revived_Elite_Parry", "elite_revived", parry(0.6), guard_up()), ("Revived_Elite_Parry_Hit", "elite_revived", jarred(0.6), jolted())],
+                ("Revived_Elite_Parry", "elite_revived", parry(0.6), guard_up()), ("Revived_Elite_Parry_Hit", "elite_revived", jarred(0.6), jolted()),
+        ("Revived_Rake", "revived", Calmed("Revived_Smite", (0.90, 1.12), keys=6)), ("Revived_Elite_Smite", "elite_revived", Calmed("Revived_Smite", (0.90, 1.12), keys=6)),
+        ("Revived_Elite_Slash", "elite_revived", Calmed("Sword_Attack", (0.43, 0.62), slower=1.3, keys=9)), ("Revived_Elite_Punch", "elite_revived", Calmed("Pole_Thrust", (0.33, 0.48)))],
     "struck": [("Struck_Reel_L", "struck", jolt(1.0, 1.1), Loose()), ("Struck_Reel_R", "struck", jolt(-1.0, 1.1), Loose()),
-               ("Struck_Elite_Parry", "elite_struck", parry(0.6, 0.08), guard_up()), ("Struck_Elite_Parry_Hit", "elite_struck", jarred(0.6), jolted())],
-    "thrall": [("Thrall_Reel_L", "thrall", jolt(1.0, 0.7), Loose()), ("Thrall_Reel_R", "thrall", jolt(-1.0, 0.7), Loose())],
-    "sister": [("Sister_Reel_L", "sister", jolt(1.0, 0.8), Loose()), ("Sister_Reel_R", "sister", jolt(-1.0, 0.8), Loose())],
-    "cross_bearer": [("Cross_Reel_L", "cross_bearer", jolt(1.0, 0.6)), ("Cross_Reel_R", "cross_bearer", jolt(-1.0, 0.6))],
-    "demon": [("Demon_Reel_L", "demon", jolt(1.0, 0.4), Loose()), ("Demon_Reel_R", "demon", jolt(-1.0, 0.4), Loose())],
+               ("Struck_Elite_Parry", "elite_struck", parry(0.6, 0.08), guard_up()), ("Struck_Elite_Parry_Hit", "elite_struck", jarred(0.6), jolted()),
+        ("Struck_Rake", "struck", Calmed("Struck_Flail", (0.28, 0.58))), ("Struck_Elite_Chain", "elite_struck", Calmed("Struck_Chain", (0.63, 0.83))),
+        ("Struck_Elite_Slam", "elite_struck", Calmed("Struck_Slam", (0.90, 1.12), keys=8)), ("Struck_Elite_Bite", "elite_struck", Calmed("Struck_Bite", (0.39, 0.55)))],
+    "thrall": [("Thrall_Reel_L", "thrall", jolt(1.0, 0.7), Loose()), ("Thrall_Reel_R", "thrall", jolt(-1.0, 0.7), Loose()),
+        ("Thrall_Grasp", "thrall", Calmed("Zombie_Scratch", (0.52, 0.72), keys=9))],
+    "sister": [("Sister_Reel_L", "sister", jolt(1.0, 0.8), Loose()), ("Sister_Reel_R", "sister", jolt(-1.0, 0.8), Loose()),
+        ("Sister_Claw", "sister", Calmed("Zombie_Scratch", (0.51, 0.66), keys=9)), ("Sister_Rend", "sister", Calmed("Melee_Hook", (0.50, 0.66), slower=2.6, keys=10))],
+    "cross_bearer": [("Cross_Reel_L", "cross_bearer", jolt(1.0, 0.6)), ("Cross_Reel_R", "cross_bearer", jolt(-1.0, 0.6)),
+        ("Cross_Swing", "cross_bearer", Calmed("Cross_Sweep", (0.33, 0.48))), ("Cross_Down", "cross_bearer", Calmed("Cross_Topple", (0.60, 0.75))),
+        ("Cross_Thrust", "cross_bearer", Calmed("Cross_Attack", (0.64, 0.95)))],
+    "demon": [("Demon_Reel_L", "demon", jolt(1.0, 0.4), Loose()), ("Demon_Reel_R", "demon", jolt(-1.0, 0.4), Loose()),
+        ("Demon_Rake", "demon", Calmed("Demon_Smash", (0.76, 1.01)))],
+    "shared": [("Knocked_Down", "villager", Calmed("Hit_Knockback", keys=9))],          # goes into the shared library: every body falls by it
 }
 
 
@@ -1013,7 +1070,7 @@ def main() -> None:
         clips, bodies = {}, {}
         for clip, archetype, recipe, *under in SETS[name]:
             body = bodies.setdefault(archetype, Body(dump, archetype))
-            clips[clip], says = body.bake(recipe(body), under[0] if under else None)
+            clips[clip], says = recipe.bake(body) if isinstance(recipe, Calmed) else body.bake(recipe(body), under[0] if under else None)
             clips[clip]["report"] = says
             print(f"[BLOW] {clip} {says}")
         path = OUT / f"{name}_blows.json"

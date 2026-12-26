@@ -6,11 +6,9 @@
 [sub_resource type="Resource" id="Atk0"]
 script = ExtResource("atk")
 id = &"rake"
-clip = &"Demon_Smash"
+clip = &"Demon_Rake"
 kind = 0
 windup_s = 0.8
-clip_hit_start_s = 0.76
-clip_hit_end_s = 1.01
 recover_floor_s = 0.55
 min_range = 0.0
 max_range = 1.5
@@ -28,7 +26,7 @@ script = ExtResource("arch")
 id = &"arch_demon"
 loose_arm_l = 0.6
 brain = 4
-clips = Dictionary[StringName, StringName]({&"idle": &"Demon_Idle", &"walk": &"Demon_Walk_Rec", &"run": &"Demon_Run_Rec", &"stagger": &"Demon_Reel_L", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"flinch": &"Demon_Hit", &"death": &"Demon_Death", &"strafe_l": &"Demon_StrafeL_Rec", &"strafe_r": &"Demon_StrafeR_Rec", &"walk_back": &"Demon_Back_Rec", &"stagger_l": &"Demon_Reel_L", &"stagger_r": &"Demon_Reel_R"})
+clips = Dictionary[StringName, StringName]({&"idle": &"Demon_Idle", &"walk": &"Demon_Walk_Rec", &"run": &"Demon_Run_Rec", &"stagger": &"Demon_Reel_L", &"stagger_head": &"Hit_Head", &"knockdown": &"Knocked_Down", &"flinch": &"Demon_Hit", &"death": &"Demon_Death", &"strafe_l": &"Demon_StrafeL_Rec", &"strafe_r": &"Demon_StrafeR_Rec", &"walk_back": &"Demon_Back_Rec", &"stagger_l": &"Demon_Reel_L", &"stagger_r": &"Demon_Reel_R"})
 gait_speeds = Dictionary[StringName, float]({&"strafe_l": 1.4, &"strafe_r": 1.4, &"walk_back": 1.5})
 attacks = Array[ExtResource("atk")]([SubResource("Atk0")])
 walk_speed = 1.0

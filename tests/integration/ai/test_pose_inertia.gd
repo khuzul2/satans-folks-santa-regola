@@ -150,3 +150,42 @@ func test_the_two_handed_left_hand_stays_on_the_shaft() -> void:
 		await _step(a)
 		var own: float = sk.get_bone_global_pose(l).origin.distance_to(sk.get_bone_global_pose(r).origin)
 		assert_true(absf(gap[0] - own) < 0.01, "the hands are %.3f m apart, the clip has %.3f" % [gap[0], own])
+
+
+## In the middle of a blow a body moves as a fighter also when it loses sight of who it fights: its clips do not go back to crossfades half way.
+func test_a_blow_is_always_a_fight() -> void:
+	await make_world(68)
+	var a: CombatActor = spawn(&"en_brigand", Vector3(0.0, 0.05, -4.0))
+	await frames(3)
+	for s: int in [Brain.S.WINDUP, Brain.S.ACTIVE, Brain.S.RECOVER]:
+		a.brain.state = s
+		assert_true(a._in_fight(), "state %d" % s)
+	a.brain.state = Brain.S.IDLE
+	assert_false(a._in_fight(), "calm again")
+
+
+## A blow that lands on the raised weapon is seen on the body: the parry gives way and the weapon comes up again, and the guard holds.
+func test_a_parry_gives_way_under_the_blow() -> void:
+	await make_world(69)
+	for id: StringName in [&"en_brigand", &"en_elite_brigand", &"en_zealot", &"en_watchman", &"en_elite_revived", &"en_elite_struck"]:
+		var a: CombatActor = spawn(id, Vector3(0.0, 0.05, -4.0))
+		await frames(3)
+		a.set_physics_process(false)
+		a.animator.set_fighting(true)
+		a.blocking = true
+		a.play(&"block")
+		for i: int in range(20):
+			await _step(a)
+		var hand: int = a.skeleton.find_bone(&"hand_r")
+		var held: Vector3 = a.skeleton.get_bone_global_pose(hand).origin
+		a.block_age_s = 0.6
+		var r: HitResult = blow(a, hit_info(10.0, 0.0, Enums.BodyPart.TORSO))
+		assert_eq(r.outcome, Enums.HitOutcome.BLOCKED, "%s blocks" % id)
+		assert_eq(a.animator.current, a.clip_of(&"block_hit"), "%s: the parry gives way" % id)
+		var gave: float = 0.0
+		for i: int in range(20):
+			await _step(a)
+			gave = maxf(gave, a.skeleton.get_bone_global_pose(hand).origin.distance_to(held))
+		assert_true(gave > 0.03, "%s: the weapon hand was driven back %.3f m" % [id, gave])
+		a.queue_free()
+		await frames(2)

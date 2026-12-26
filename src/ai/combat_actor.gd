@@ -864,9 +864,11 @@ func _physics_process(delta: float) -> void:
 	_tick_rise()
 
 
-## Alerted and up to something: its body moves as a fighter's (PoseInertia). Calm and unaware bodies cost nothing.
+## Alerted and up to something, or in the middle of a blow: its body moves as a fighter's (PoseInertia). Calm and unaware bodies cost nothing.
 func _in_fight() -> bool:
-	return brain != null and not staged and brain.state != Brain.S.IDLE and brain.state != Brain.S.DEAD and perception.is_alerted()
+	if brain == null or staged or brain.state == Brain.S.IDLE or brain.state == Brain.S.DEAD:
+		return false
+	return perception.is_alerted() or brain.state == Brain.S.WINDUP or brain.state == Brain.S.ACTIVE or brain.state == Brain.S.RECOVER
 
 
 ## The root of a body killed a moment ago, until the bodies take over: the level speed it had, and in the air the fall it was in.

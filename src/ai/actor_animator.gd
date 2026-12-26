@@ -267,7 +267,8 @@ func play(clip: StringName, time_scale: float = 1.0, restart: bool = false) -> v
 		_fade_t = _fade_s
 	else:
 		if inertia != null and inertia.fighting and flows:        # the new clip at the next tick; PoseInertia carries the body over to it
-			inertia.cut(fade * FightMotionTuning.load_default().halflife_per_fade)
+			var t: FightMotionTuning = FightMotionTuning.load_default()
+			inertia.cut(fade * (t.settle_per_hit if _hit_clips.has(clip) else t.settle_per_fade))
 			fade = CUT_FADE_S
 		var low: int = 0 if _mix > 0.5 else 1             # the slot that weighs less now takes the new clip
 		if _fade_t >= _fade_s:                            # settled: the one that is not on screen

@@ -444,6 +444,7 @@ var _drive: WindupProfile              # the windup profile that sets the attack
 var _drive_next: WindupProfile
 var _drive_t: float = 0.0
 var _drive_clip: StringName = &""
+var _fighting: bool = false            # the next cases run as a fighting body moves (PoseInertia), as CombatActor._in_fight has it in the game
 
 
 func _actor_ids() -> Array[StringName]:
@@ -488,6 +489,9 @@ func _npc_begin(from_logical: StringName, from_scale: float, warm: int = WARM_FR
 	_npc_frames = 0
 	_drive = _drive_next
 	_drive_t = 0.0
+	if _actor.animator.inertia != null:
+		_actor.animator.inertia.stop()
+		_actor.animator.set_fighting(_fighting)
 	_actor.play(from_logical, from_scale, true)
 	_npc_frames_run(warm, false)
 
@@ -502,7 +506,7 @@ func _npc_end(key: String) -> void:
 ## old clip before it and of the new one after it are sampled.
 func _npc_case(key: String, sig_extra: String, from_logical: StringName, from_scale: float, lead: int, change: Callable, tail: int = TAIL_FRAMES, warm: int = WARM_FRAMES) -> void:
 	# Archetypes that share a model and play the same clips give the same samples: the first one's verdict stands for the others.
-	var sig: String = "%s|%s|%s|%.3f|%d|%s" % [_model_sig, _actor.clip_of(from_logical), sig_extra, from_scale, warm, key.get_slice(":", 1)]
+	var sig: String = "%s|%s|%s|%.3f|%d|%s|%s" % [_model_sig, _actor.clip_of(from_logical), sig_extra, from_scale, warm, key.get_slice(":", 1), _fight_sig()]
 	if _verdicts.has(sig):
 		_drive_next = null
 		var seen: Array = _verdicts[sig]
@@ -568,6 +572,8 @@ func _npc_clips_of(id: StringName) -> void:
 		var to_l: StringName = pair[1]
 		if _has(from_l) and _has(to_l) and a.clip_of(from_l) != a.clip_of(to_l):
 			_npc_case("%s:%s->%s" % [key, from_l, to_l], String(a.clip_of(to_l)), from_l, 1.0, LEAD_FRAMES, func() -> void: a.play(to_l, 1.0))
+	# A body that attacks is in a fight: its clips flow into each other by PoseInertia, not by the crossfade.
+	_fighting = true
 	# Attacks: the brain starts them from the locomotion clip, stretched so that the hit marker lands on the windup, and ends them in locomotion.
 	var attacks: Array[AttackDef] = a.archetype.attacks.duplicate()
 	if a.archetype.unarmed_attack != null:
@@ -595,6 +601,7 @@ func _npc_clips_of(id: StringName) -> void:
 				_drive_next = prof
 				_npc_case("%s:attack_%s->%s" % [key, aid, react], "%s@%s>%s" % [atk.clip, psig, a.clip_of(react)], atk.clip, speed, LEAD_FRAMES,
 						func() -> void: _react(a, react), TAIL_FRAMES + 10, at - LEAD_FRAMES)
+	_fighting = false
 	for react: StringName in [&"flinch", &"stagger", &"stagger_head", &"knockdown"]:
 		if _has(react) and _has(&"idle"):
 			var len_frames: int = ceili(a.animator.length_of(a.clip_of(react)) / DT)
@@ -605,9 +612,33 @@ func _npc_clips_of(id: StringName) -> void:
 				_npc_case("%s:idle->%s" % [key, react], String(a.clip_of(react)), &"idle", 1.0, LEAD_FRAMES, func() -> void:
 					a.animator.play_then(a.clip_of(react), a.clip_of(&"idle"))
 					_npc_frames_run(mini(len_frames, 160), true), TAIL_FRAMES + 20)
+	if a.animator.inertia != null and a.animator.flows:
+		_npc_fight_clips_of(id)
 	if _has(&"death") and not a.archetype.ragdoll:
 		_npc_case("%s:idle->death" % key, String(a.clip_of(&"death")), &"idle", 1.0, LEAD_FRAMES, func() -> void: a.play(&"death", 1.0, true), mini(ceili(a.animator.length_of(a.clip_of(&"death")) / DT), 120))
 	a.queue_free()
+
+
+## The reactions of a body with fight clips of its own, in a fight: thrown to either side, driven back, the parry and the blow that lands on it.
+func _npc_fight_clips_of(id: StringName) -> void:
+	var a: CombatActor = _actor
+	_fighting = true
+	for react: StringName in [&"stagger", &"stagger_l", &"stagger_r", &"stagger_head", &"block", &"block_hit"]:
+		if not _has(react):
+			continue
+		var from_l: StringName = &"block" if react == &"block_hit" else &"idle"
+		var to_l: StringName = &"idle" if react != &"block_hit" else &"block"
+		var len_frames: int = ceili(a.animator.length_of(a.clip_of(react)) / DT)
+		_npc_case("%s:%s->%s~fight" % [id, from_l, react], String(a.clip_of(react)), from_l, 1.0, LEAD_FRAMES, func() -> void:
+			a.animator.play_then(a.clip_of(react), a.clip_of(to_l))
+			_npc_frames_run(mini(len_frames, 160), true), TAIL_FRAMES)
+	_fighting = false
+
+
+## What the fighting layers of a body depend on (bodies with one model may have a free or a busy left hand).
+func _fight_sig() -> String:
+	var it: PoseInertia = _actor.animator.inertia
+	return "" if it == null or not _fighting else "fight %.2f %s %s" % [it.loose, it.empty_r, _actor.animator.flows]
 
 
 ## The death of a ragdoll archetype: the animation hands the body over to the physical bones. Real physics frames. The simulated pose is not
