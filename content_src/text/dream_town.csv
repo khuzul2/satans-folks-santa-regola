@@ -24,3 +24,10 @@ DREAM_TOWN_HERBALIST_2,It is all written in a book in my garden shed. I have tri
 DREAM_TOWN_BAKER_1,"I knead, and it runs through my fingers. It is only water."
 DREAM_TOWN_BAKER_2,I bake a few loaves too many. I carry them up the north path in the dark and leave them there.
 DREAM_TOWN_BAKER_3,In the morning they are gone. I tell myself it is the foxes.
+PROMPT_DREAM_BED,Lie down in the bed for the dead
+DREAM_BED_USED,"Not twice in one night."
+DREAM_BED_FIGHT,"Not now. Not with this about you."
+DREAM_BED_BLEEDING,"You are bleeding. Bind the wound first."
+DREAM_BED_SHADOW,"Nobody sleeps tonight."
+DREAM_BED_EARLY,"Not yet."
+DREAM_BED_DAY,"The bed is not made up by day."
