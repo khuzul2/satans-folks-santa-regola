@@ -9,6 +9,7 @@ extends Node
 const NAME: String = "ExactBody"
 const WARM_NAME: String = "ExactWarm"
 const WARM_S: float = 0.5
+const LIGHT: String = "_light"           # a body's glb may have a lighter sibling "<name>_light.glb": cuts use that one
 const BONE_OF: Array[Array] = [
 	["spine_01", "neck_01"], ["neck_01", "Head"], ["pelvis", "spine_01"],
 	["upperarm_l", "lowerarm_l"], ["lowerarm_l", "hand_l"], ["hand_l", "middle_01_l"],
@@ -23,6 +24,7 @@ const BONY: Array[int] = [DismemberRules.HEAD, DismemberRules.ARM_LO_L, Dismembe
 const GASH_REACH_M: float = 0.35         # skin farther than this from the blow is not wounded
 const GASH_STEP_M: float = 0.04
 const GASH_JUMP_M: float = 0.12          # a gash does not step from one surface to another this far behind it
+const RUN_SLACK_M: float = 0.001         # a run's posed box is taken this much wider (rounding)
 var under_gear: int = 0                # wounds that fell wholly under gear (for tests only)
 var moved_m: float = 0.0               # how far the last wound under gear was moved (for tests only)
 var cover_tests: int = 0               # triangles tried in looking for gear and flesh in the way (for tests only)
@@ -94,6 +96,8 @@ class Crush extends RefCounted:
 	func run_dent() -> void:
 		var start: int = Time.get_ticks_usec()
 		smash = planner._plan_smash(src, by, info, result, segment, to_skel)
+		if smash != null:
+			MeshSlicer.index_runs(smash.src)          # here, not in the first cut of the dented body (it has a deadline)
 		usec = Time.get_ticks_usec() - start
 
 
@@ -160,7 +164,7 @@ var _parted: bool = false                # the trunk is in two already
 
 # what was read for each body mesh, held while the game runs: the data lives on these meshes and goes when they go
 static var _prepared: Dictionary[Mesh, ArrayMesh] = {}
-static var _warmed_shader: Shader      # held, or it goes with the speck and the first wound compiles it all again
+static var _lights: Dictionary[Mesh, Mesh] = {}
 
 
 static func record(stage: String, usec: int) -> void:
@@ -211,13 +215,71 @@ static func prewarm(cutter: Dismemberment) -> void:
 	if cutter == null or not cutter.is_bound() or not cutter.segment_map().is_segmented():
 		return
 	var start: int = Time.get_ticks_usec()
-	var source: Mesh = cutter.body_mesh().mesh
-	var mesh: ArrayMesh = MeshSlicer.with_rest(source)
-	_prepared[source] = mesh
+	var mesh: ArrayMesh = cut_mesh(cutter.body_mesh())
 	MeshSlicer.read(mesh).gear()
 	SegmentMap.for_mesh(mesh, cutter.body_mesh().skin)
 	_warm_pipelines(cutter, mesh)
 	record("prewarm", Time.get_ticks_usec() - start)
+
+
+## The mesh that `body` is wounded and cut as: its own, or its glb's light sibling's, with rest positions. Loaded and
+## made once per body mesh, so a prewarmed one costs nothing at the first blow.
+static func cut_mesh(body: MeshInstance3D) -> ArrayMesh:
+	var source: Mesh = body.mesh
+	if _prepared.has(source):
+		return _prepared[source]
+	var light: Mesh = light_mesh(body)
+	var out: ArrayMesh = MeshSlicer.with_rest(source if light == null else light)
+	if light != null:
+		for s: int in range(out.get_surface_count()):
+			out.surface_set_material(s, source.surface_get_material(s))
+	_prepared[source] = out
+	return out
+
+
+## The light sibling's mesh as it was imported, with the engine's own levels of detail (the copy that is cut has none);
+## null for a body without one. Looked up once per body mesh.
+static func light_mesh(body: MeshInstance3D) -> Mesh:
+	if not _lights.has(body.mesh):
+		_lights[body.mesh] = _light_of(body.mesh, body.skin)
+	return _lights[body.mesh]
+
+
+## `<name>_light.glb` beside the glb `source` is of; "" without one.
+static func _light_path(source: Mesh) -> String:
+	var file: String = source.resource_path.get_slice("::", 0)
+	var path: String = file.get_basename() + LIGHT + ".glb"
+	return path if file.get_extension() == "glb" and ResourceLoader.exists(path) else ""
+
+
+## The body mesh of `<name>_light.glb` beside the glb `source` is of; null without one, or when its skin is not bound as
+## `skin` is (the actor keeps its Skin).
+static func _light_of(source: Mesh, skin: Skin) -> Mesh:
+	var path: String = _light_path(source)
+	if path.is_empty() or skin == null:
+		return null
+	var root: Node = (load(path) as PackedScene).instantiate()
+	var out: Mesh = null
+	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var body: MeshInstance3D = node as MeshInstance3D
+		if body.skin != null and body.mesh != null:
+			if _same_binds(skin, body.skin) and body.mesh.get_surface_count() == source.get_surface_count():
+				out = body.mesh
+			break
+	root.free()
+	if out == null:
+		push_warning("ExactBody: %s is not bound as its detailed body is; it is left unused" % path)
+	return out
+
+
+static func _same_binds(a: Skin, b: Skin) -> bool:
+	if a.get_bind_count() != b.get_bind_count():
+		return false
+	for i: int in range(a.get_bind_count()):
+		if a.get_bind_name(i) != b.get_bind_name(i) or a.get_bind_bone(i) != b.get_bind_bone(i) \
+				or not a.get_bind_pose(i).is_equal_approx(b.get_bind_pose(i)):
+			return false
+	return true
 
 
 static func _warm_pipelines(cutter: Dismemberment, mesh: ArrayMesh) -> void:
@@ -226,8 +288,7 @@ static func _warm_pipelines(cutter: Dismemberment, mesh: ArrayMesh) -> void:
 	holder.scale = Vector3.ONE * 0.001
 	holder.position = Vector3(0.0, 1.0, 0.0)
 	var skin: ShaderMaterial = ShaderMaterial.new()
-	_warmed_shader = load(ExactWounds.SHADER_PATH) as Shader
-	skin.shader = _warmed_shader
+	skin.shader = ExactWounds.skin_shader(cutter.body_mesh())
 	for material: ShaderMaterial in [skin, ExactWounds.cap_material(0), ExactWounds.inside_material()]:
 		var speck: MeshInstance3D = MeshInstance3D.new()
 		speck.mesh = mesh
@@ -250,7 +311,7 @@ static func _warm_pipelines(cutter: Dismemberment, mesh: ArrayMesh) -> void:
 
 func _prepare() -> void:
 	var start: int = Time.get_ticks_usec()
-	var mesh: ArrayMesh = MeshSlicer.with_rest(_body.mesh)
+	var mesh: ArrayMesh = cut_mesh(_body)
 	_body.mesh = mesh
 	wounds = ExactWounds.new()
 	wounds.setup(_skeleton, _body)
@@ -2226,31 +2287,55 @@ func _crosses(corners: PackedVector3Array, a: Vector3, b: Vector3) -> bool:
 	return false
 
 
-## Whether all of `wound` lies under gear as the body stands now (it skins the whole mesh anew).
+## Whether all of `wound` lies under gear as the body stands now.
 func is_covered(wound: ExactWound, segments: Array[int], eye: Vector3) -> bool:
 	var src: MeshSlicer.Source = MeshSlicer.read(_body.mesh as ArrayMesh)
-	var posed: PackedVector3Array = MeshSlicer.skin(src, _pose())
+	var pose: Array[Transform3D] = _pose()
+	# only what is looked at is skinned, and a run of triangles too far to hold a nearer one is passed over: a detailed body
+	# has too many triangles to go through them all at a blow
+	var posed: PackedVector3Array = PackedVector3Array()
+	posed.resize(src.verts.size())
+	var gear_corners: PackedInt32Array = PackedInt32Array()
+	for t: int in src.gear():
+		gear_corners.append_array(src.indices.slice(t * 3, t * 3 + 3))
+	MeshSlicer.skin_some(src, pose, gear_corners, posed)
+	var boxes: Array[AABB] = src.boxes_at_rest()
 	var at: PackedVector3Array = PackedVector3Array()
 	for rest: Vector3 in wound.points:
 		# the point of the rest mesh's skin and cloth nearest it, and the same place in the pose
 		var best: float = INF
+		var nearest: int = -1
+		var shares: Vector3 = Vector3.ZERO
+		var runs: int = src.runs.size()
+		for n: int in range(maxi(runs, 1)):
+			if runs > 0:
+				var box: AABB = boxes[n].grow(RUN_SLACK_M * 2.0)
+				if rest.clamp(box.position, box.end).distance_squared_to(rest) >= best:
+					continue
+			var from: int = src.runs[n].start if runs > 0 else 0
+			var to: int = from + src.runs[n].count if runs > 0 else src.tri_seg.size()
+			for t: int in range(from, to):
+				var i0: int = src.indices[t * 3]
+				var a: Vector3 = _rest(src, i0)
+				if src.colors[i0].a < 0.5 or a.distance_squared_to(rest) > 0.25:
+					continue
+				var b: Vector3 = _rest(src, src.indices[t * 3 + 1])
+				var c: Vector3 = _rest(src, src.indices[t * 3 + 2])
+				var normal: Vector3 = (c - a).cross(b - a)
+				if normal.length_squared() < 1e-14:
+					continue
+				var on: Vector3 = Plane(normal.normalized(), a).project(rest)
+				var share: Vector3 = Geometry3D.get_triangle_barycentric_coords(on, a, b, c)
+				var d: float = rest.distance_squared_to(on)
+				if minf(share.x, minf(share.y, share.z)) >= -0.001 and d < best:
+					best = d
+					nearest = t
+					shares = share
 		var place: Vector3 = Vector3.ZERO
-		for t: int in range(src.tri_seg.size()):
-			var i0: int = src.indices[t * 3]
-			var a: Vector3 = _rest(src, i0)
-			if src.colors[i0].a < 0.5 or a.distance_squared_to(rest) > 0.25:
-				continue
-			var b: Vector3 = _rest(src, src.indices[t * 3 + 1])
-			var c: Vector3 = _rest(src, src.indices[t * 3 + 2])
-			var normal: Vector3 = (c - a).cross(b - a)
-			if normal.length_squared() < 1e-14:
-				continue
-			var on: Vector3 = Plane(normal.normalized(), a).project(rest)
-			var share: Vector3 = Geometry3D.get_triangle_barycentric_coords(on, a, b, c)
-			var d: float = rest.distance_squared_to(on)
-			if minf(share.x, minf(share.y, share.z)) >= -0.001 and d < best:
-				best = d
-				place = posed[i0] * share.x + posed[src.indices[t * 3 + 1]] * share.y + posed[src.indices[t * 3 + 2]] * share.z
+		if nearest >= 0:
+			var corners: PackedInt32Array = src.indices.slice(nearest * 3, nearest * 3 + 3)
+			MeshSlicer.skin_some(src, pose, corners, posed)
+			place = posed[corners[0]] * shares.x + posed[corners[1]] * shares.y + posed[corners[2]] * shares.z
 		at.append(place)
 	var all: PackedVector3Array = _near(src, posed, src.gear(), Vector3.ZERO, 100.0)
 	var axes: Array[PackedVector3Array] = []
@@ -2298,9 +2383,20 @@ func _gash(src: MeshSlicer.Source, posed: PackedVector3Array, plane: Plane, stru
 	var blend: PackedFloat32Array = PackedFloat32Array()   # per mark: the share along each of those edges
 	var heights: PackedVector2Array = PackedVector2Array()  # per mark: its ends' share of hips to neck
 	var half: float = length * 0.5
-	var tris: int = src.tri_seg.size() if only.is_empty() else only.size()
+	# the whole mesh: only the runs of the struck parts (and the head, for what drapes from it) need looking at
+	var looked: PackedInt32Array = only if not only.is_empty() else PackedInt32Array()
+	if only.is_empty() and not src.runs.is_empty():
+		var wanted: int = allowed | ((1 << DismemberRules.HEAD) if upward != Vector3.ZERO else 0)
+		for run: MeshSlicer.Run in src.runs:
+			if ((wanted >> run.seg) & 1) == 1 and ((hidden >> run.seg) & 1) == 0 and run.cap < 0 \
+					and _run_meets(run, posed, plane, along, centre, half):
+				for t: int in range(run.start, run.start + run.count):
+					looked.append(t)
+		if looked.is_empty():
+			return null
+	var tris: int = src.tri_seg.size() if looked.is_empty() else looked.size()
 	for n: int in range(tris):
-		var t: int = n if only.is_empty() else only[n]
+		var t: int = n if looked.is_empty() else looked[n]
 		var seg: int = src.tri_seg[t]
 		# (a robe or veil hung from the head lies over the chest: below the neck it takes the chest's wound)
 		var drape: bool = seg == DismemberRules.HEAD and upward != Vector3.ZERO
@@ -2408,6 +2504,21 @@ func _gash(src: MeshSlicer.Source, posed: PackedVector3Array, plane: Plane, stru
 		wound.depth = minf(wound.depth, tuning.head_depth)
 		wound.soak_scale = tuning.head_soak
 	return wound
+
+
+## Whether a run of triangles, as posed, can hold a piece of the gash: its box meets the plane, the stretch of the gash's
+## length and the reach round the blow. Only saves time on a detailed body: no triangle outside can leave a mark.
+static func _run_meets(run: MeshSlicer.Run, posed: PackedVector3Array, plane: Plane, along: Vector3, centre: Vector3, half: float) -> bool:
+	var lo: Vector3 = posed[run.verts[0]]
+	var hi: Vector3 = lo
+	for v: int in run.verts:
+		lo = lo.min(posed[v])
+		hi = hi.max(posed[v])
+	var middle: Vector3 = (lo + hi) * 0.5
+	var extent: Vector3 = (hi - lo) * 0.5 + Vector3.ONE * RUN_SLACK_M
+	return absf(plane.distance_to(middle)) <= plane.normal.abs().dot(extent) \
+			and absf((middle - centre).dot(along)) <= half + along.abs().dot(extent) \
+			and centre.clamp(middle - extent, middle + extent).distance_squared_to(centre) <= GASH_REACH_M * GASH_REACH_M
 
 
 static func _rest(src: MeshSlicer.Source, v: int) -> Vector3:

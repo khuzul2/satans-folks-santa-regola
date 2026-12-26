@@ -1529,6 +1529,473 @@
       ]
     },
     {
+      "id": "en_villager_film",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/film/export.py",
+      "purpose": "Trial (not worn by anyone yet): one villager at film quality, draped wool, hair cards, 4096 textures; same 65 bones, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "tools/forge/film/README.md",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_villager_film/en_villager_film.glb",
+        "assets/forged/characters/en_villager_film/en_villager_film_light.glb",
+        "assets/forged/characters/en_villager_film/en_villager_film_albedo.webp",
+        "assets/forged/characters/en_villager_film/en_villager_film_normal.webp",
+        "assets/forged/characters/en_villager_film/en_villager_film_rough.png",
+        "assets/forged/characters/en_villager_film/en_villager_film_ao.png",
+        "assets/forged/characters/en_villager_film/en_villager_film_mask.png",
+        "assets/forged/materials/characters/mat_en_villager_film_skin.tres",
+        "assets/forged/materials/characters/mat_en_villager_film_slate_skin.tres",
+        "assets/forged/materials/characters/mat_en_villager_film_rust_skin.tres"
+      ]
+    },
+    {
+      "id": "en_folk_f",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_folk_f",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_folk_f/en_folk_f.glb",
+        "assets/forged/characters/en_folk_f/en_folk_f_light.glb",
+        "assets/forged/characters/en_folk_f/en_folk_f_albedo.webp",
+        "assets/forged/characters/en_folk_f/en_folk_f_normal.webp",
+        "assets/forged/characters/en_folk_f/en_folk_f_rough.png",
+        "assets/forged/characters/en_folk_f/en_folk_f_ao.png",
+        "assets/forged/characters/en_folk_f/en_folk_f_mask.png",
+        "assets/forged/materials/characters/mat_en_folk_f_skin.tres",
+        "assets/forged/materials/characters/mat_en_folk_f_rust_skin.tres",
+        "assets/forged/materials/characters/mat_en_folk_f_slate_skin.tres",
+        "assets/forged/materials/characters/mat_en_folk_f_moss_skin.tres"
+      ]
+    },
+    {
+      "id": "en_infant",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/swaddle.py",
+      "purpose": "Film-quality infant, asleep in swaddling (not used by anyone yet): one still mesh without bones",
+      "recipe": "python3 tools/forge/people/swaddle.py en_infant",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_infant/en_infant.glb",
+        "assets/forged/characters/en_infant/en_infant_light.glb",
+        "assets/forged/characters/en_infant/en_infant_albedo.webp",
+        "assets/forged/characters/en_infant/en_infant_normal.webp",
+        "assets/forged/characters/en_infant/en_infant_rough.png",
+        "assets/forged/characters/en_infant/en_infant_ao.png",
+        "assets/forged/characters/en_infant/en_infant_mask.png",
+        "assets/forged/materials/characters/mat_en_infant_skin.tres"
+      ]
+    },
+    {
+      "id": "en_folk_watch",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_folk_watch",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_folk_watch/en_folk_watch.glb",
+        "assets/forged/characters/en_folk_watch/en_folk_watch_light.glb",
+        "assets/forged/characters/en_folk_watch/en_folk_watch_albedo.webp",
+        "assets/forged/characters/en_folk_watch/en_folk_watch_normal.webp",
+        "assets/forged/characters/en_folk_watch/en_folk_watch_rough.png",
+        "assets/forged/characters/en_folk_watch/en_folk_watch_ao.png",
+        "assets/forged/characters/en_folk_watch/en_folk_watch_mask.png",
+        "assets/forged/materials/characters/mat_en_folk_watch_skin.tres"
+      ]
+    },
+    {
+      "id": "en_folk_oldw",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_folk_oldw",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_folk_oldw/en_folk_oldw.glb",
+        "assets/forged/characters/en_folk_oldw/en_folk_oldw_light.glb",
+        "assets/forged/characters/en_folk_oldw/en_folk_oldw_albedo.webp",
+        "assets/forged/characters/en_folk_oldw/en_folk_oldw_normal.webp",
+        "assets/forged/characters/en_folk_oldw/en_folk_oldw_rough.png",
+        "assets/forged/characters/en_folk_oldw/en_folk_oldw_ao.png",
+        "assets/forged/characters/en_folk_oldw/en_folk_oldw_mask.png",
+        "assets/forged/materials/characters/mat_en_folk_oldw_skin.tres"
+      ]
+    },
+    {
+      "id": "en_folk_keeper",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_folk_keeper",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_folk_keeper/en_folk_keeper.glb",
+        "assets/forged/characters/en_folk_keeper/en_folk_keeper_light.glb",
+        "assets/forged/characters/en_folk_keeper/en_folk_keeper_albedo.webp",
+        "assets/forged/characters/en_folk_keeper/en_folk_keeper_normal.webp",
+        "assets/forged/characters/en_folk_keeper/en_folk_keeper_rough.png",
+        "assets/forged/characters/en_folk_keeper/en_folk_keeper_ao.png",
+        "assets/forged/characters/en_folk_keeper/en_folk_keeper_mask.png",
+        "assets/forged/materials/characters/mat_en_folk_keeper_skin.tres"
+      ]
+    },
+    {
+      "id": "en_folk_priest",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_folk_priest",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_folk_priest/en_folk_priest.glb",
+        "assets/forged/characters/en_folk_priest/en_folk_priest_light.glb",
+        "assets/forged/characters/en_folk_priest/en_folk_priest_albedo.webp",
+        "assets/forged/characters/en_folk_priest/en_folk_priest_normal.webp",
+        "assets/forged/characters/en_folk_priest/en_folk_priest_rough.png",
+        "assets/forged/characters/en_folk_priest/en_folk_priest_ao.png",
+        "assets/forged/characters/en_folk_priest/en_folk_priest_mask.png",
+        "assets/forged/materials/characters/mat_en_folk_priest_skin.tres"
+      ]
+    },
+    {
+      "id": "en_folk_maid",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_folk_maid",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_folk_maid/en_folk_maid.glb",
+        "assets/forged/characters/en_folk_maid/en_folk_maid_light.glb",
+        "assets/forged/characters/en_folk_maid/en_folk_maid_albedo.webp",
+        "assets/forged/characters/en_folk_maid/en_folk_maid_normal.webp",
+        "assets/forged/characters/en_folk_maid/en_folk_maid_rough.png",
+        "assets/forged/characters/en_folk_maid/en_folk_maid_ao.png",
+        "assets/forged/characters/en_folk_maid/en_folk_maid_mask.png",
+        "assets/forged/materials/characters/mat_en_folk_maid_skin.tres",
+        "assets/forged/materials/characters/mat_en_folk_maid_madder_skin.tres",
+        "assets/forged/materials/characters/mat_en_folk_maid_slate_skin.tres"
+      ]
+    },
+    {
+      "id": "en_folk_host",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_folk_host",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_folk_host/en_folk_host.glb",
+        "assets/forged/characters/en_folk_host/en_folk_host_light.glb",
+        "assets/forged/characters/en_folk_host/en_folk_host_albedo.webp",
+        "assets/forged/characters/en_folk_host/en_folk_host_normal.webp",
+        "assets/forged/characters/en_folk_host/en_folk_host_rough.png",
+        "assets/forged/characters/en_folk_host/en_folk_host_ao.png",
+        "assets/forged/characters/en_folk_host/en_folk_host_mask.png",
+        "assets/forged/materials/characters/mat_en_folk_host_skin.tres"
+      ]
+    },
+    {
+      "id": "en_folk_herbs",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_folk_herbs",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_folk_herbs/en_folk_herbs.glb",
+        "assets/forged/characters/en_folk_herbs/en_folk_herbs_light.glb",
+        "assets/forged/characters/en_folk_herbs/en_folk_herbs_albedo.webp",
+        "assets/forged/characters/en_folk_herbs/en_folk_herbs_normal.webp",
+        "assets/forged/characters/en_folk_herbs/en_folk_herbs_rough.png",
+        "assets/forged/characters/en_folk_herbs/en_folk_herbs_ao.png",
+        "assets/forged/characters/en_folk_herbs/en_folk_herbs_mask.png",
+        "assets/forged/materials/characters/mat_en_folk_herbs_skin.tres"
+      ]
+    },
+    {
+      "id": "en_folk_lad",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_folk_lad",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_folk_lad/en_folk_lad.glb",
+        "assets/forged/characters/en_folk_lad/en_folk_lad_light.glb",
+        "assets/forged/characters/en_folk_lad/en_folk_lad_albedo.webp",
+        "assets/forged/characters/en_folk_lad/en_folk_lad_normal.webp",
+        "assets/forged/characters/en_folk_lad/en_folk_lad_rough.png",
+        "assets/forged/characters/en_folk_lad/en_folk_lad_ao.png",
+        "assets/forged/characters/en_folk_lad/en_folk_lad_mask.png",
+        "assets/forged/materials/characters/mat_en_folk_lad_skin.tres",
+        "assets/forged/materials/characters/mat_en_folk_lad_slate_skin.tres",
+        "assets/forged/materials/characters/mat_en_folk_lad_madder_skin.tres"
+      ]
+    },
+    {
+      "id": "en_folk_oldm",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_folk_oldm",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_folk_oldm/en_folk_oldm.glb",
+        "assets/forged/characters/en_folk_oldm/en_folk_oldm_light.glb",
+        "assets/forged/characters/en_folk_oldm/en_folk_oldm_albedo.webp",
+        "assets/forged/characters/en_folk_oldm/en_folk_oldm_normal.webp",
+        "assets/forged/characters/en_folk_oldm/en_folk_oldm_rough.png",
+        "assets/forged/characters/en_folk_oldm/en_folk_oldm_ao.png",
+        "assets/forged/characters/en_folk_oldm/en_folk_oldm_mask.png",
+        "assets/forged/materials/characters/mat_en_folk_oldm_skin.tres"
+      ]
+    },
+    {
+      "id": "en_folk_smith",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_folk_smith",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_folk_smith/en_folk_smith.glb",
+        "assets/forged/characters/en_folk_smith/en_folk_smith_light.glb",
+        "assets/forged/characters/en_folk_smith/en_folk_smith_albedo.webp",
+        "assets/forged/characters/en_folk_smith/en_folk_smith_normal.webp",
+        "assets/forged/characters/en_folk_smith/en_folk_smith_rough.png",
+        "assets/forged/characters/en_folk_smith/en_folk_smith_ao.png",
+        "assets/forged/characters/en_folk_smith/en_folk_smith_mask.png",
+        "assets/forged/materials/characters/mat_en_folk_smith_skin.tres"
+      ]
+    },
+    {
+      "id": "en_folk_f_b",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_folk_f_b",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_folk_f_b/en_folk_f_b.glb",
+        "assets/forged/characters/en_folk_f_b/en_folk_f_b_light.glb"
+      ]
+    },
+    {
+      "id": "en_folk_f_c",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_folk_f_c",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_folk_f_c/en_folk_f_c.glb",
+        "assets/forged/characters/en_folk_f_c/en_folk_f_c_light.glb"
+      ]
+    },
+    {
+      "id": "en_folk_lad_b",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_folk_lad_b",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_folk_lad_b/en_folk_lad_b.glb",
+        "assets/forged/characters/en_folk_lad_b/en_folk_lad_b_light.glb"
+      ]
+    },
+    {
+      "id": "en_folk_lad_c",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_folk_lad_c",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_folk_lad_c/en_folk_lad_c.glb",
+        "assets/forged/characters/en_folk_lad_c/en_folk_lad_c_light.glb"
+      ]
+    },
+    {
+      "id": "en_folk_maid_b",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_folk_maid_b",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_folk_maid_b/en_folk_maid_b.glb",
+        "assets/forged/characters/en_folk_maid_b/en_folk_maid_b_light.glb"
+      ]
+    },
+    {
+      "id": "en_folk_maid_c",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_folk_maid_c",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_folk_maid_c/en_folk_maid_c.glb",
+        "assets/forged/characters/en_folk_maid_c/en_folk_maid_c_light.glb"
+      ]
+    },
+    {
+      "id": "en_brigand_film",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_brigand_film",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_brigand_film/en_brigand_film.glb",
+        "assets/forged/characters/en_brigand_film/en_brigand_film_light.glb",
+        "assets/forged/characters/en_brigand_film/en_brigand_film_albedo.webp",
+        "assets/forged/characters/en_brigand_film/en_brigand_film_normal.webp",
+        "assets/forged/characters/en_brigand_film/en_brigand_film_rough.png",
+        "assets/forged/characters/en_brigand_film/en_brigand_film_ao.png",
+        "assets/forged/characters/en_brigand_film/en_brigand_film_mask.png",
+        "assets/forged/materials/characters/mat_en_brigand_film_skin.tres"
+      ]
+    },
+    {
+      "id": "en_child_b1",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, no stump caps (a child) and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_child_b1",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_child_b1/en_child_b1.glb",
+        "assets/forged/characters/en_child_b1/en_child_b1_light.glb",
+        "assets/forged/characters/en_child_b1/en_child_b1_albedo.webp",
+        "assets/forged/characters/en_child_b1/en_child_b1_normal.webp",
+        "assets/forged/characters/en_child_b1/en_child_b1_rough.png",
+        "assets/forged/characters/en_child_b1/en_child_b1_ao.png",
+        "assets/forged/characters/en_child_b1/en_child_b1_mask.png",
+        "assets/forged/materials/characters/mat_en_child_b1_skin.tres"
+      ]
+    },
+    {
+      "id": "en_child_g1",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, no stump caps (a child) and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_child_g1",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_child_g1/en_child_g1.glb",
+        "assets/forged/characters/en_child_g1/en_child_g1_light.glb",
+        "assets/forged/characters/en_child_g1/en_child_g1_albedo.webp",
+        "assets/forged/characters/en_child_g1/en_child_g1_normal.webp",
+        "assets/forged/characters/en_child_g1/en_child_g1_rough.png",
+        "assets/forged/characters/en_child_g1/en_child_g1_ao.png",
+        "assets/forged/characters/en_child_g1/en_child_g1_mask.png",
+        "assets/forged/materials/characters/mat_en_child_g1_skin.tres"
+      ]
+    },
+    {
+      "id": "en_child_b2",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, no stump caps (a child) and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_child_b2",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_child_b2/en_child_b2.glb",
+        "assets/forged/characters/en_child_b2/en_child_b2_light.glb",
+        "assets/forged/characters/en_child_b2/en_child_b2_albedo.webp",
+        "assets/forged/characters/en_child_b2/en_child_b2_normal.webp",
+        "assets/forged/characters/en_child_b2/en_child_b2_rough.png",
+        "assets/forged/characters/en_child_b2/en_child_b2_ao.png",
+        "assets/forged/characters/en_child_b2/en_child_b2_mask.png",
+        "assets/forged/materials/characters/mat_en_child_b2_skin.tres"
+      ]
+    },
+    {
+      "id": "en_child_g2",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, no stump caps (a child) and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_child_g2",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_child_g2/en_child_g2.glb",
+        "assets/forged/characters/en_child_g2/en_child_g2_light.glb",
+        "assets/forged/characters/en_child_g2/en_child_g2_albedo.webp",
+        "assets/forged/characters/en_child_g2/en_child_g2_normal.webp",
+        "assets/forged/characters/en_child_g2/en_child_g2_rough.png",
+        "assets/forged/characters/en_child_g2/en_child_g2_ao.png",
+        "assets/forged/characters/en_child_g2/en_child_g2_mask.png",
+        "assets/forged/materials/characters/mat_en_child_g2_skin.tres"
+      ]
+    },
+    {
+      "id": "en_child_b3",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, no stump caps (a child) and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_child_b3",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_child_b3/en_child_b3.glb",
+        "assets/forged/characters/en_child_b3/en_child_b3_light.glb",
+        "assets/forged/characters/en_child_b3/en_child_b3_albedo.webp",
+        "assets/forged/characters/en_child_b3/en_child_b3_normal.webp",
+        "assets/forged/characters/en_child_b3/en_child_b3_rough.png",
+        "assets/forged/characters/en_child_b3/en_child_b3_ao.png",
+        "assets/forged/characters/en_child_b3/en_child_b3_mask.png",
+        "assets/forged/materials/characters/mat_en_child_b3_skin.tres"
+      ]
+    },
+    {
+      "id": "en_child_g3",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, no stump caps (a child) and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_child_g3",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_child_g3/en_child_g3.glb",
+        "assets/forged/characters/en_child_g3/en_child_g3_light.glb",
+        "assets/forged/characters/en_child_g3/en_child_g3_albedo.webp",
+        "assets/forged/characters/en_child_g3/en_child_g3_normal.webp",
+        "assets/forged/characters/en_child_g3/en_child_g3_rough.png",
+        "assets/forged/characters/en_child_g3/en_child_g3_ao.png",
+        "assets/forged/characters/en_child_g3/en_child_g3_mask.png",
+        "assets/forged/materials/characters/mat_en_child_g3_skin.tres"
+      ]
+    },
+    {
       "id": "en_villager_f_skin",
       "source": "made",
       "source_licence": "CC0",

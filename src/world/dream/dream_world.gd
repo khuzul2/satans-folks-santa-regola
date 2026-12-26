@@ -3,15 +3,16 @@ extends Node3D
 ## The Dream World (game-design.md 3, 16; art-direction.md 7): a church hung upside down over black water,
 ## one amber light, 300 m below the village. PM1-D1: it is a vision, not a void. Two looks (DreamLook): "drowned
 ## mirror" (planar-mirror water, the village upside down where the sky should be) and "smoke and ember" (layered
-## smoke, floating church fragments, embers, far candles), both under the same Dream-only post-process (DreamPost). Three stations along the nave
-## (a pew, the font, the altar under the inverted tower) each speak one placeholder line of Satan's.
-## The text is placeholder until M4-03.
+## smoke, floating church fragments, embers, far candles), both under the same Dream-only post-process (DreamPost). Seven places (DreamPlaces.specs: a pew,
+## a sickbed, the font, a coffin, the parish book, a chained door, the altar under the inverted tower) each
+## start a speech of Satan's (DreamSpeech), and an arrival speech starts by itself.
 ##
 ## Contract with OpeningDirector (src/meta/opening.gd): a node with `finished`, and `enter(player)`, which
 ## moves the player in and gives the controls back. The same scene serves Satan's final command (the
 ## `dream` console command): `leave()` puts the player back where they stood.
-## `finished` is emitted once: after the third station (and a short pause), after `idle_timeout_s` of
-## standing still, or by `skip()` (console command `dream_skip`).
+## The altar is the way out: the first use speaks and turns its prompt to "Wake up", the second wakes.
+## `finished` is emitted once: after waking at the altar (and a short pause), after `idle_timeout_s` of
+## standing still while nobody speaks, or by `skip()` (console command `dream_skip`).
 ##
 ## There is one WorldEnvironment in the game: the Dream shows its own Environment over it with the controller's
 ## push_override / pop_override (sky, fog, glow, tone mapping of the look), and takes the sun and the moon off
@@ -47,8 +48,6 @@ const WATER_LAYER: int = 1 << 18
 ## (a longer stride is a slower cadence; the head motion itself is left as the walk-camera task made it)
 const DREAM_STRIDE_MUL: float = 1.6
 const REFLECTION_SCALE: float = 0.4
-const SUBTITLE_FADE_IN_S: float = 2.4
-const SUBTITLE_FADE_OUT_S: float = 2.6
 ## The merged church kit, built once (see `_bake`) and shared by every Dream.
 static var _baked: ArrayMesh = null
 static var _prewarmed: Dictionary[int, bool] = {}
@@ -65,9 +64,15 @@ const TOWER_Z: float = -34.0
 const FONT_Z: float = -20.0
 const PEW_Z: float = -8.0
 
-@export var idle_timeout_s: float = 60.0
-@export var outro_delay_s: float = 4.5
-@export var line_hold_s: float = 7.0
+## The arrival speech starts this long after entering.
+const ARRIVAL_DELAY_S: float = 2.5
+const ARRIVAL_LINES: int = 3
+## A second press on the altar is ignored for this long, against a double press.
+const WAKE_GUARD_S: float = 0.8
+
+@export var idle_hint_s: float = 40.0
+@export var idle_timeout_s: float = 150.0
+@export var outro_delay_s: float = 3.0
 
 var player: Player = null
 var stations: Array[DreamStation] = []
@@ -76,6 +81,9 @@ var is_finished: bool = false
 var inside: bool = false              # from enter() to leave() (the music)
 var idle_s: float = 0.0
 var subtitle: Label
+var speech: DreamSpeech = null
+var waking: bool = false
+var places: DreamPlaces = null
 var lantern: OmniLight3D
 var water_material: ShaderMaterial = null
 ## Which look this Dream has (set before it is added to the tree to choose; default is `DreamLook.kind_from_args()`).
@@ -92,7 +100,11 @@ var _saved_scripted: bool = false
 var _saved_masks: Dictionary[DirectionalLight3D, int] = {}
 var _last_position: Vector3 = Vector3.ZERO
 var _last_yaw: float = 0.0
-var _line_tween: Tween = null
+var _arrival_in: float = -1.0
+var _altar_age: float = -1.0       # seconds since the altar's first use; -1 before it
+var _wake_left: float = 0.0
+var _idle_hinted: bool = false
+var _all_heard_said: bool = false
 var _entered: bool = false
 var _static_root: Node3D = null
 var _hidden_world: Node3D = null
@@ -137,6 +149,7 @@ func enter(p_player: Player) -> void:
 	_dim_world_lights()
 	_hide_world()
 	_begin_look()
+	_arrival_in = ARRIVAL_DELAY_S
 	Audio.play_at(DRONE_CUE, player.global_position)
 	Log.info(&"world", &"dream_enter", {})
 
@@ -180,25 +193,87 @@ func _physics_process(delta: float) -> void:
 			or absf(player.rotation.y - _last_yaw) > 0.002
 	_last_position = player.global_position
 	_last_yaw = player.rotation.y
-	idle_s = 0.0 if moved else idle_s + delta
+	_tick_speeches(delta)
+	_tick_idle(moved, delta)
+
+
+func _tick_speeches(delta: float) -> void:
+	if _arrival_in >= 0.0:
+		_arrival_in -= delta
+		if _arrival_in < 0.0:
+			speech.say(&"ARRIVAL", DreamSpeech.line_keys(&"ARRIVAL", ARRIVAL_LINES))
+	if _altar_age >= 0.0:
+		_altar_age += delta
+	if waking:
+		_wake_left -= delta
+		if _wake_left <= 0.0:
+			_finish()
+
+
+## The idle clock runs only while nobody speaks: a hint first, then the Dream ends.
+func _tick_idle(moved: bool, delta: float) -> void:
+	if moved:
+		idle_s = 0.0
+		_idle_hinted = false
+		return
+	if waking or is_finished or speech.is_speaking():
+		return
+	idle_s += delta
 	if idle_s >= idle_timeout_s:
 		Log.info(&"world", &"dream_idle_exit", {})
 		_finish()
+	elif idle_s >= idle_hint_s and not _idle_hinted:
+		_idle_hinted = true
+		speech.say(&"IDLE", [&"DREAM_IDLE"] as Array[StringName])
 
 
-func _on_station(station: DreamStation) -> void:
-	if station.done:
+## The place with speech id `id`, or null.
+func station(id: StringName) -> DreamStation:
+	for s: DreamStation in stations:
+		if s.id == id:
+			return s
+	return null
+
+
+func _on_station(s: DreamStation) -> void:
+	if is_finished or waking:
 		return
-	station.done = true
-	station.interactable.enabled = false
-	used += 1
-	_say(station.line_key)
-	station_used.emit(stations.find(station))
-	if used >= stations.size() and not is_finished:
-		await get_tree().create_timer(outro_delay_s, false).timeout
-		if not is_inside_tree():
-			return
-		_finish()
+	var first: bool = not s.done
+	if first:
+		s.done = true
+		used += 1
+	_arrival_in = -1.0
+	idle_s = 0.0
+	_idle_hinted = false
+	if s.id == &"ALTAR":
+		if _altar_age < 0.0:
+			_altar_age = 0.0
+			s.interactable.prompt_key = &"PROMPT_DREAM_WAKE"
+			speech.say(s.id, s.line_keys())
+		elif _altar_age >= WAKE_GUARD_S:
+			_wake_up()
+	elif speech.speaking_id() == s.id:
+		speech.advance()
+	else:
+		speech.say(s.id, s.line_keys())
+	if first:
+		station_used.emit(stations.find(s))
+
+
+func _wake_up() -> void:
+	waking = true
+	_wake_left = outro_delay_s
+	for s: DreamStation in stations:
+		s.interactable.enabled = false
+	speech.say(&"WAKE", [&"DREAM_WAKE"] as Array[StringName])
+
+
+## Every place heard does not end the Dream: it is said once, after the last one's speech, where the way out is.
+func _on_speech_ended(id: StringName) -> void:
+	if _all_heard_said or waking or is_finished or used < stations.size() or station(id) == null:
+		return
+	_all_heard_said = true
+	speech.say(&"ALL_HEARD", [&"DREAM_ALL_HEARD"] as Array[StringName])
 
 
 func _finish() -> void:
@@ -206,17 +281,6 @@ func _finish() -> void:
 		return
 	is_finished = true
 	finished.emit()
-
-
-func _say(key: StringName) -> void:
-	subtitle.text = tr(key)
-	if _line_tween != null:
-		_line_tween.kill()
-	subtitle.modulate.a = 0.0
-	_line_tween = create_tween()
-	_line_tween.tween_property(subtitle, "modulate:a", 1.0, SUBTITLE_FADE_IN_S).set_trans(Tween.TRANS_SINE)
-	_line_tween.tween_interval(line_hold_s)
-	_line_tween.tween_property(subtitle, "modulate:a", 0.0, SUBTITLE_FADE_OUT_S).set_trans(Tween.TRANS_SINE)
 
 
 ## The ripples follow the player: they spread from where they stand, stronger while they walk.
@@ -584,11 +648,13 @@ func _build_font() -> void:
 	_static_root.add_child(pool_node)
 
 
-## The three places that speak, in the order of the walk's stations.
+## The places that speak (DreamPlaces), and what is built for the new ones.
 func _build_stations() -> void:
-	_station(&"PROMPT_DREAM_ALTAR", &"DREAM_ALTAR", Vector3(0.0, 0.7, TOWER_Z), 1.9)
-	_station(&"PROMPT_DREAM_PEW", &"DREAM_PEW", Vector3(-2.6, 0.6, PEW_Z + 1.0), 1.7)
-	_station(&"PROMPT_DREAM_FONT", &"DREAM_FONT", Vector3(0.0, 1.5, FONT_Z), 1.7)
+	places = DreamPlaces.new()
+	add_child(places)
+	places.build()
+	for spec: DreamPlaces.Spec in DreamPlaces.specs():
+		_station(spec)
 
 
 func _build_light() -> void:
@@ -647,7 +713,7 @@ func _build_ui() -> void:
 	subtitle.anchor_bottom = 1.0
 	subtitle.offset_left = 320.0
 	subtitle.offset_right = -320.0
-	subtitle.offset_top = -330.0
+	subtitle.offset_top = -420.0        # room for three lines; the bottom edge stays put
 	subtitle.offset_bottom = -230.0
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
@@ -659,20 +725,32 @@ func _build_ui() -> void:
 	subtitle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	subtitle.modulate.a = 0.0
 	ui.add_child(subtitle)
+	speech = DreamSpeech.new()
+	speech.name = "Speech"
+	add_child(speech)
+	speech.setup(subtitle)
+	speech.ended.connect(_on_speech_ended)
 
 
-func _station(prompt: StringName, line: StringName, at: Vector3, reach: float) -> void:
+func _station(spec: DreamPlaces.Spec) -> void:
 	var s: DreamStation = DreamStation.new()
 	s.name = "Station%d" % (stations.size() + 1)
-	s.line_key = line
-	s.position = at
+	s.id = spec.id
+	s.lines = spec.lines
+	s.position = spec.at
+	s.rotation.y = spec.yaw
 	var area: Interactable = Interactable.new()
 	area.name = "Interactable"
-	area.prompt_key = prompt
+	area.prompt_key = spec.prompt
 	var shape: CollisionShape3D = CollisionShape3D.new()
-	var sphere: SphereShape3D = SphereShape3D.new()
-	sphere.radius = reach * 0.5
-	shape.shape = sphere
+	if spec.radius > 0.0:
+		var sphere: SphereShape3D = SphereShape3D.new()
+		sphere.radius = spec.radius
+		shape.shape = sphere
+	else:
+		var box: BoxShape3D = BoxShape3D.new()
+		box.size = spec.box
+		shape.shape = box
 	area.add_child(shape)
 	s.add_child(area)
 	s.interactable = area

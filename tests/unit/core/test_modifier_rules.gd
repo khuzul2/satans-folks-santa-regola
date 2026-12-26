@@ -1,6 +1,6 @@
 class_name TestModifierRules
 extends TestCase
-## GD 4 and 6 effects as modifiers of the ten stats, murder classification (GD 10).
+## GD 4 and 6 effects as modifiers of the eleven stats, murder classification (GD 10).
 
 var t: SoulTuning = load("res://content/rules/soul.tres") as SoulTuning
 var st: StandingTuning = load("res://content/rules/standing.tres") as StandingTuning
@@ -15,6 +15,12 @@ func test_ire_melee_x2_and_no_stagger() -> void:
 	assert_almost(_eff(&"melee_damage", ire), 2.0)
 	assert_almost(_eff(&"stagger_taken", ire), 0.0)
 	assert_almost(_eff(&"melee_damage", []), 1.0)
+
+
+func test_ire_stamina_costs_a_quarter_only_in_the_surge() -> void:
+	assert_almost(_eff(&"stamina_cost", [CedeRules.IRE_SURGE] as Array[StringName]), 0.25)
+	assert_almost(_eff(&"stamina_cost", []), 1.0)
+	assert_almost(_eff(&"stamina_cost", [CedeRules.IRE_EXHAUSTED, CedeRules.IRE_SLOW_REGEN, CedeRules.IRE_TRAIL] as Array[StringName]), 1.0)
 
 
 func test_ire_aftermath_stamina_zero_then_half() -> void:

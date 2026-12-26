@@ -1,7 +1,39 @@
 keys,en
 PROMPT_DREAM_PEW,Sit
+PROMPT_DREAM_BED,Touch the made bed
+PROMPT_DREAM_COFFIN,Look into the coffin
+PROMPT_DREAM_REGISTER,Read the parish book
+PROMPT_DREAM_DOOR,Listen at the chained door
 PROMPT_DREAM_FONT,Look into the water
 PROMPT_DREAM_ALTAR,Touch the altar
-DREAM_PEW,You came a long way to be tired. Sit. Nobody here will ask what you owe.
-DREAM_FONT,The water remembers every face that bent over it. Yours is the only one that looks back.
-DREAM_ALTAR,Take what is offered. It costs nothing tonight. Morning is when the bill comes.
+PROMPT_DREAM_WAKE,Wake up
+DREAM_ARRIVAL_1,"You are asleep, stranger. Upstairs at the Moresc Inn, in Santa Regola."
+DREAM_ARRIVAL_2,"This is their church, the way I see it. Walk. Touch what you find. I will tell you what the innkeeper won't."
+DREAM_ARRIVAL_3,"The altar is at the far end, between the candles. Lay your hand on it when you want to wake."
+DREAM_PEW_1,"Sit. More than a thousand years ago a bishop broke their idol on this spot. They killed him for it, with stones and stale bread."
+DREAM_PEW_2,"Then they raised a church over the place, and knelt in it."
+DREAM_PEW_3,"Remember that when you hear what they did thirty years ago. They built on the last one, too."
+DREAM_BED_1,"Thirty years ago the plague came to Santa Regola. It went from house to house, and it was slow."
+DREAM_BED_2,"Some of the sick never came home. Their families still keep a bed made for them, with a bowl of water beside it."
+DREAM_BED_3,"You will see those beds. Ask whose they are, and watch the faces."
+DREAM_COFFIN_1,"This valley belonged to Baron Miclet. He read forbidden books, and he learned that a life without end can be bought."
+DREAM_COFFIN_2,"The plague gave him the price. All those dying people, one great offering. He had only to finish it."
+DREAM_COFFIN_3,"He never did. Now the counts of Lodron hold the valley, with soldiers and a rope, and not one of them will sleep in his house."
+DREAM_COFFIN_4,"They say the Baron is dead. Look again. The coffin is empty."
+DREAM_REGISTER_1,"To stop the Baron, the bell called every family to the square. That meeting is the Regola. What it decides is law."
+DREAM_REGISTER_2,"They voted. The sick were shut in a cave north of the village, behind timber and chains. They were still alive."
+DREAM_REGISTER_3,"Afterwards they called the vote holy, so that nobody would speak of it. Santa Regola. That is all the name means."
+DREAM_REGISTER_4,"A page is missing from this book. Ask who cut it out, and whose names were on it."
+DREAM_DOOR_1,"The real door is in the north, where the path ends. It is still shut."
+DREAM_DOOR_2,"Somebody forged that chain. Somebody knows how many went in. They sell you bread and wish you good morning."
+DREAM_DOOR_3,"Go there one night and listen. Nobody in the village will tell you what they hear."
+DREAM_FONT_1,"The water remembers every face that bent over it. Yours is the only one that looks back."
+DREAM_FONT_2,"Down in Trento the great Council has closed. People say it cast out every devil in the land and sent them all up here. Now they look twice at strangers."
+DREAM_FONT_3,"No stranger stays longer than four days unless the Regola allows it. So go to Mass. Smile. Wash the blood off before the morning bell."
+DREAM_ALTAR_1,"You have nobody here. You could have me."
+DREAM_ALTAR_2,"When you are losing a fight, when a lock will not open, when somebody will not kneel, call me. I always come."
+DREAM_ALTAR_3,"Tonight I only offer. After tonight, each time you call, a piece of you stays with me, and no priest can fetch it back."
+DREAM_ALTAR_4,"Touch the altar again and you wake. Find out what they buried here. Then decide which of us is worse."
+DREAM_WAKE,Morning is a debt. Go and collect it.
+DREAM_ALL_HEARD,That is all I can show you tonight. Lay your hand on the altar when you want to wake.
+DREAM_IDLE,"The altar is at the far end, between the candles. Touch it and you wake."

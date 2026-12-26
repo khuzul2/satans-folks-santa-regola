@@ -162,6 +162,7 @@
   "rock-medium-1": {
    "kind": "rock",
    "let_into_slope": true,
+   "collision_hull": true,
    "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_rock-medium-1_unrigged.glb",
    "scale": [
     0.9,
@@ -176,6 +177,7 @@
   "rock-medium-2": {
    "kind": "rock",
    "let_into_slope": true,
+   "collision_hull": true,
    "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_rock-medium-2_unrigged.glb",
    "scale": [
     0.9,
@@ -190,6 +192,7 @@
   "rock-medium-3": {
    "kind": "rock",
    "let_into_slope": true,
+   "collision_hull": true,
    "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_rock-medium-3_unrigged.glb",
    "scale": [
     0.9,
