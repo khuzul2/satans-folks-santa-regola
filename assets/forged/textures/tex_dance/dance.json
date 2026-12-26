@@ -21,93 +21,93 @@
  "figures": [
   {
    "id": "npc_inquisitor",
-   "u_m": 1.74,
-   "v_m": 1.25,
-   "height_m": 1.18
+   "u_m": 1.439,
+   "v_m": 1.288,
+   "height_m": 1.282
   },
   {
    "id": "npc_miclet",
-   "u_m": 2.29,
-   "v_m": 1.25,
-   "height_m": 1.18
+   "u_m": 2.017,
+   "v_m": 1.278,
+   "height_m": 1.21
   },
   {
    "id": "npc_priest",
-   "u_m": 2.84,
-   "v_m": 1.25,
-   "height_m": 1.18
+   "u_m": 2.587,
+   "v_m": 1.247,
+   "height_m": 1.187
   },
   {
    "id": "npc_captain",
-   "u_m": 3.39,
-   "v_m": 1.25,
-   "height_m": 1.18
+   "u_m": 3.182,
+   "v_m": 1.21,
+   "height_m": 1.186
   },
   {
    "id": "npc_housekeeper",
-   "u_m": 3.94,
-   "v_m": 1.25,
-   "height_m": 1.18
+   "u_m": 3.744,
+   "v_m": 1.199,
+   "height_m": 1.095
   },
   {
    "id": "npc_innkeeper",
-   "u_m": 4.49,
-   "v_m": 1.25,
-   "height_m": 1.18
+   "u_m": 4.311,
+   "v_m": 1.206,
+   "height_m": 1.107
   },
   {
    "id": "npc_blacksmith",
-   "u_m": 5.04,
-   "v_m": 1.25,
-   "height_m": 1.18
+   "u_m": 4.919,
+   "v_m": 1.173,
+   "height_m": 1.141
   },
   {
    "id": "npc_sacristan",
-   "u_m": 5.59,
-   "v_m": 1.25,
-   "height_m": 1.18
+   "u_m": 5.467,
+   "v_m": 1.183,
+   "height_m": 1.118
   },
   {
    "id": "npc_baker",
-   "u_m": 6.14,
-   "v_m": 1.25,
-   "height_m": 1.18
+   "u_m": 6.055,
+   "v_m": 1.179,
+   "height_m": 1.106
   },
   {
    "id": "npc_herbalist",
-   "u_m": 6.69,
-   "v_m": 1.25,
-   "height_m": 1.18
+   "u_m": 6.609,
+   "v_m": 1.091,
+   "height_m": 0.963
   },
   {
    "id": "npc_hunter",
-   "u_m": 7.24,
-   "v_m": 1.25,
-   "height_m": 1.18
+   "u_m": 7.2,
+   "v_m": 1.241,
+   "height_m": 1.141
   },
   {
    "id": "npc_carter",
-   "u_m": 7.79,
-   "v_m": 1.25,
-   "height_m": 1.18
+   "u_m": 7.796,
+   "v_m": 1.242,
+   "height_m": 1.175
   },
   {
    "id": "npc_madman",
-   "u_m": 8.34,
-   "v_m": 1.25,
-   "height_m": 1.18
+   "u_m": 8.362,
+   "v_m": 1.201,
+   "height_m": 1.141
   },
   {
    "id": "child",
-   "u_m": 8.93,
-   "v_m": 0.86,
-   "height_m": 0.72
+   "u_m": 8.84,
+   "v_m": 0.773,
+   "height_m": 0.66
   },
   {
    "id": "devil",
-   "u_m": 9.27,
-   "v_m": 1.2,
-   "height_m": 1.2
+   "u_m": 9.25,
+   "v_m": 1.284,
+   "height_m": 1.461
   }
  ]
 }

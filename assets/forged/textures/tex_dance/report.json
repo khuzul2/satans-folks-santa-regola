@@ -1,0 +1,19 @@
+{
+ "size": [
+  4096,
+  896
+ ],
+ "metres": [
+  9.6,
+  2.1
+ ],
+ "pixels_per_metre": 426.7,
+ "albedo_mean": 112.8,
+ "bones_mean": 209.4,
+ "field_mean": 95.2,
+ "contrast_bones_to_field_linear": 5.53,
+ "fallen_share": 0.0502,
+ "outline_points": 524,
+ "max_chroma": 17,
+ "figures": 15
+}
