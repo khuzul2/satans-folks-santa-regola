@@ -10,6 +10,7 @@
  "own": 1.0,
  "height": 1.81,
  "seed": 23,
+ "light": 0.74,
  "atlas": 4096,
  "targets": {
   "head/head-square": 0.3,

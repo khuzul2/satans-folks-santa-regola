@@ -49,23 +49,23 @@ static var _tuning: ExactCuts = null
 	&"en_watchman": PackedInt32Array([108, 12]),
 	&"en_villager_film_light": PackedInt32Array([192, 50]),                     # belt and its hanging tail, on the light body that is cut
 	&"en_folk_f_light": PackedInt32Array([191]),                                # belt and what hangs from it
-	&"en_folk_watch_light": PackedInt32Array([191, 138, 50, 48, 20]),           # belt and what hangs from it
+	&"en_folk_watch_light": PackedInt32Array([156, 110, 44, 40, 16]),           # belt and what hangs from it
 	&"en_folk_oldw_light": PackedInt32Array([192]),                             # belt and what hangs from it
 	&"en_folk_keeper_light": PackedInt32Array([192, 136, 74, 52, 50, 48, 44, 20, 12]), # belt and what hangs from it
 	&"en_folk_priest_light": PackedInt32Array([191, 50]),                       # belt and what hangs from it
 	&"en_folk_maid_light": PackedInt32Array([192, 50]),                         # belt and what hangs from it
 	&"en_folk_host_light": PackedInt32Array([192, 156]),                        # belt and what hangs from it
-	&"en_folk_herbs_light": PackedInt32Array([146, 142, 138, 84, 50, 48, 20, 4, 2, 1]), # belt and what hangs from it
+	&"en_folk_herbs_light": PackedInt32Array([118, 114, 108, 68, 44, 40, 16, 2, 1]), # belt and what hangs from it
 	&"en_folk_lad_light": PackedInt32Array([144, 50]),                          # belt and what hangs from it
-	&"en_folk_oldm_light": PackedInt32Array([144, 50]),                         # belt and what hangs from it
-	&"en_folk_smith_light": PackedInt32Array([192, 50]),                        # belt and what hangs from it
+	&"en_folk_oldm_light": PackedInt32Array([138, 48]),                         # belt and what hangs from it
+	&"en_folk_smith_light": PackedInt32Array([174, 44]),                        # belt and what hangs from it
 	&"en_folk_f_b_light": PackedInt32Array([191]),                              # belt and what hangs from it
 	&"en_folk_f_c_light": PackedInt32Array([191]),                              # belt and what hangs from it
 	&"en_folk_lad_b_light": PackedInt32Array([144, 50]),                        # belt and what hangs from it
 	&"en_folk_lad_c_light": PackedInt32Array([144, 50]),                        # belt and what hangs from it
 	&"en_folk_maid_b_light": PackedInt32Array([192, 50]),                       # belt and what hangs from it
 	&"en_folk_maid_c_light": PackedInt32Array([192, 50]),                       # belt and what hangs from it
-	&"en_brigand_film_light": PackedInt32Array([1224, 416, 206, 191, 174, 138, 128, 70, 68, 56, 50, 48, 46, 45, 38, 34, 33, 28, 26, 24, 20]), # belt and what hangs from it
+	&"en_brigand_film_light": PackedInt32Array([904, 306, 152, 142, 132, 104, 94, 50, 48, 42, 40, 36, 34, 33, 28, 24, 22, 20, 19, 18, 17, 12]), # belt and what hangs from it
 	&"en_child_b1_light": PackedInt32Array([]),                                 # belt and what hangs from it
 	&"en_child_g1_light": PackedInt32Array([]),                                 # belt and what hangs from it
 	&"en_child_b2_light": PackedInt32Array([146, 142, 50]),                     # belt and what hangs from it

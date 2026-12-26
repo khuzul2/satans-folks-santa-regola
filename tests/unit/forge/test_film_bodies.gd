@@ -10,7 +10,10 @@ const RIG: String = "en_villager"
 ## Bodies with the library skeleton's bone lengths too. The others (tools/forge/people) keep its names, order and rest
 ## rotations but have their own lengths.
 const LIBRARY_LENGTHS: Array[String] = ["en_villager_film"]
-const DETAILED_TRIANGLES: int = 65000
+## Carried in the arms: no skeleton, never cut.
+const CARRIED: Array[String] = ["en_infant"]
+const CARRIED_TRIANGLES: int = 16000
+const DETAILED_TRIANGLES: int = 80000        # a cape, hood or armour over the clothes; most have about 60,000
 const LIGHT_TRIANGLES: int = 16000
 const REST_M: float = 0.001                  # also the tolerance of a basis column
 const WEIGHT_OFF: float = 0.01
@@ -36,7 +39,7 @@ func _ids() -> Array[String]:
 	var out: Array[String] = []
 	for d: String in DirAccess.get_directories_at(BODY_DIR):
 		if d.begins_with("en_") and ResourceLoader.exists(BODY_DIR + d + "/" + d + ".glb") \
-				and not FileAccess.file_exists(RECIPE_DIR + d + ".json"):
+				and not FileAccess.file_exists(RECIPE_DIR + d + ".json") and not CARRIED.has(d):
 			out.append(d)
 	assert_true(out.size() >= 1, "%d film bodies" % out.size())
 	return out
@@ -108,10 +111,10 @@ func _check_mesh(id: String, body: MeshInstance3D, budget: int, label: String) -
 		if uv2[v].y > 1.0:
 			pairs[Vector2i(seg, int(floorf((uv2[v].y - 1.0) * 16.0)))] = true
 	assert_eq(unweighted, 0, label + ": vertices whose weights do not sum to 1")
-	for seg: int in range(13):
-		assert_true(present.has(seg), "%s: segment %d present" % [label, seg])
-	assert_eq(present.size(), 13, label + ": no other segment")
-	if not (id.contains("child") or id.contains("infant")):        # children are never cut
+	if not id.contains("child"):        # children are never cut, and what their clothes hide is left out
+		for seg: int in range(13):
+			assert_true(present.has(seg), "%s: segment %d present" % [label, seg])
+		assert_eq(present.size(), 13, label + ": no other segment")
 		for cut: Vector2i in CUTS:
 			assert_true(pairs.has(cut), "%s: cap of %d facing %d" % [label, cut.x, cut.y])
 			assert_true(pairs.has(Vector2i(cut.y, cut.x)), "%s: cap of %d facing %d" % [label, cut.y, cut.x])
@@ -149,6 +152,20 @@ func test_film_bodies_and_their_light_siblings() -> void:
 			off += 1 if skin.get_bind_name(i) != light.skin.get_bind_name(i) or skin.get_bind_bone(i) != light.skin.get_bind_bone(i) \
 					or not _near_transform(skin.get_bind_pose(i), light.skin.get_bind_pose(i)) else 0
 		assert_eq(off, 0, id + ": binds that differ between the two")
+
+
+func test_carried_bodies() -> void:
+	for id: String in CARRIED:
+		for end: String in ["", "_light"]:
+			var path: String = BODY_DIR + id + "/" + id + end + ".glb"
+			assert_true(ResourceLoader.exists(path), path)
+			if not ResourceLoader.exists(path):
+				continue
+			var body: MeshInstance3D = _body(path)
+			var idx: PackedInt32Array = body.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+			assert_eq(body.mesh.get_surface_count(), 1, id + end + ": one surface")
+			assert_true(idx.size() / 3 <= CARRIED_TRIANGLES, "%s: %d triangles" % [id + end, idx.size() / 3])
+			assert_null(body.skin, id + end + ": moves with the arms that hold it")
 
 
 ## The rigid pieces that take no wounds are listed per body in ExactCuts.gear_tris, for the mesh that is cut.

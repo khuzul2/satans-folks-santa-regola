@@ -10,6 +10,7 @@
  "height": 1.8,
  "shoulders": 1.04,
  "seed": 16,
+ "light": 0.91,
  "atlas": 2048,
  "targets": {
   "head/head-square": 0.6,

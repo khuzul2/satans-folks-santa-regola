@@ -9,6 +9,7 @@
  "own": 1.0,
  "height": 1.58,
  "seed": 19,
+ "light": 0.81,
  "atlas": 2048,
  "head_move": [
   0,
