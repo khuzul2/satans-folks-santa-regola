@@ -949,7 +949,7 @@ def altar(p: dict) -> list[sk.Part]:
         low = low + edge * 0.06 * step(noise(x * 2.6, y * 2.6, z * 2.6, seed + 2), 0.45, 0.8)
         return np.maximum(np.minimum(low, high + 0.03 * step(noise(x * 3, y * 3, z * 3, seed + 3), 0.5, 0.8)), WET - z) + 0.002 * noise(x * 4, y * 4, z * 4, seed)
 
-    def _arcade(u, n, z, half: float, count: int):
+    def _arcade(u, n, z, half: float, count: int, deep: float):
         """Blind arches along a face: u along it, n outward from it. Returns what is cut away and what is put on."""
         w = 2 * half / count
         k = np.clip(np.floor((u + half) / w), 0, count - 1)
@@ -964,7 +964,7 @@ def altar(p: dict) -> list[sk.Part]:
         shaft = np.maximum(np.hypot(u - s, n - 0.004) - 0.027, np.abs(z - 0.525) - 0.125)
         for zz, rr in ((0.402, 0.043), (0.655, 0.045), (0.625, 0.034)):
             shaft = np.minimum(shaft, np.hypot(np.maximum(np.hypot(u - s, n - 0.004) - rr + 0.016, 0), z - zz) - 0.016)
-        cut = np.maximum(arch, -(n + 0.125))
+        cut = np.maximum(arch, -(n + deep))
         plate_ = np.maximum(np.maximum(arch, -tre), np.abs(n + 0.052) - 0.024)
         return cut, np.minimum(np.minimum(shaft, plate_), hood)
 
@@ -972,8 +972,8 @@ def altar(p: dict) -> list[sk.Part]:
 
     def body(x, y, z):
         d = box3(x, y, z - 0.62, hx - 0.012, hy - 0.012, 0.36 - 0.012) - 0.012
-        front, on1 = _arcade(x, -y - hy, z, hx - 0.05, 6)
-        side, on2 = _arcade(y, np.abs(x) - hx, z, hy - 0.04, 2)
+        front, on1 = _arcade(x, -y - hy, z, hx - 0.05, 6, 0.125)
+        side, on2 = _arcade(y, np.abs(x) - hx, z, hy - 0.04, 2, 0.070)                  # shallow, or the two meet in the corner
         d = np.maximum(d, -front)
         d = np.maximum(d, -side)
         d = np.minimum(np.minimum(d, on1), on2)

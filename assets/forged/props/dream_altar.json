@@ -19,7 +19,7 @@
   },
   "budget_triangles": 13500,
   "builder": "altar",
-  "bytes": 279232,
+  "bytes": 272908,
   "file": "assets/forged/props/dream_altar.glb",
   "id": "dream_altar",
   "kind": "made",
@@ -36,6 +36,6 @@
     "triangles": 9000
   },
   "surface_against_normals": 0.0,
-  "triangles": 12136,
+  "triangles": 12107,
   "units": "metres, Y up, forward -Z (Godot)"
 }
