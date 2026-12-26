@@ -210,8 +210,11 @@ func test_fright_and_gathering() -> void:
 
 
 func test_struck_by_a_bolt_and_far_off() -> void:
+	Game.state.valley.dead_npcs[&"flock_sheep_1"] = 1          # killed before the valley was loaded
 	var d: VillageDirector = await _village_at(8.0)
 	var f: VillageFlock = d.flock
+	assert_true(f.animal_of(&"flock_sheep_1").dead)
+	assert_null(f.animal_of(&"flock_sheep_1").body, "no body out of nowhere")
 	var goat: VillageFlock.Animal = f.animals[0]
 	assert_not_null(goat.body)
 	var tries: int = 0

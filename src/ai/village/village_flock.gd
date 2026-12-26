@@ -316,6 +316,8 @@ func _physics_process(delta: float) -> void:
 		var made: bool = false
 		for a: Animal in animals:
 			if a.body == null:
+				if a.dead and a.at == Vector3.ZERO:
+					continue                              # dead before this valley was loaded: nothing lies anywhere
 				if not made:                              # one body a tick, or one try at it
 					made = true
 					_make_body(a)
@@ -335,7 +337,7 @@ func _decide_presence() -> void:
 		var from: Vector3 = director.player.global_position
 		d = _flat(from, anchor)
 		if present:
-			for a: Animal in animals:
+			for a: Animal in living():
 				d = minf(d, _flat(from, a.at))
 	if not present:
 		present = d <= tuning.body_m
