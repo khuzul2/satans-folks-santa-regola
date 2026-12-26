@@ -67,22 +67,24 @@ func refresh() -> void:
 		if spots.has(id) or root == null:
 			continue
 		var turn: Vector3 = JsonUtil.get_vec3(e, "rotation_deg") * (PI / 180.0)
-		var spot: Interactable = _spot(id, weapon)
+		var spot: Interactable = _spot(id, weapon, JsonUtil.get_int(e, "copies", 1), JsonUtil.get_vec3(e, "copy_step"))
 		add_child(spot)
 		spot.global_transform = root.global_transform * Transform3D(Basis.from_euler(turn), JsonUtil.get_vec3(e, "position"))
 		spot.interacted.connect(_on_taken.bind(e))
 		spots[id] = spot
 
 
-## The model with an Interactable's box round its bounds.
-func _spot(id: String, weapon: StringName) -> Interactable:
+## The model, or a row of `copies` of it, with an Interactable's box round the whole.
+func _spot(id: String, weapon: StringName, copies: int, copy_step: Vector3) -> Interactable:
 	var out: Interactable = Interactable.new()
 	out.name = id
 	out.prompt_key = Arsenal.prompt_key(weapon)
-	var model: Node3D = Content.weapon(weapon).model.instantiate() as Node3D
-	out.add_child(model)
-	_dress(model, (load(FpRig.FEEL_PATH) as CombatFeel).held_metallic_mult)
-	_box_round(out, model, out)
+	for i: int in range(copies):
+		var model: Node3D = Content.weapon(weapon).model.instantiate() as Node3D
+		model.position = copy_step * float(i)
+		out.add_child(model)
+		_dress(model, (load(FpRig.FEEL_PATH) as CombatFeel).held_metallic_mult)
+	_box_round(out, out, out)
 	return out
 
 
