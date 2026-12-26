@@ -59,10 +59,18 @@
   {
    "name": "church_near",
    "scene": "res://scenes/world/poi/poi_church.tscn",
-   "cam": [6.2, 1.7, -4.0],
-   "look": [2.0, 1.8, -8.0],
+   "cam": [6.8, 1.7, -9.6],
+   "look": [3.4, 1.8, -13.0],
    "fov": 60,
    "hours": [12, 23]
+  },
+  {
+   "name": "church_dance",
+   "scene": "res://scenes/world/poi/poi_church.tscn",
+   "cam": [11.0, 1.7, -5.0],
+   "look": [4.0, 2.0, -8.0],
+   "fov": 70,
+   "hours": [12]
   },
   {
    "name": "church_nave",
