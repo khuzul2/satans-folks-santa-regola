@@ -18,7 +18,7 @@ signal effect_ended(effect_id: StringName)
 
 const STATS: Array[StringName] = [
 	&"melee_damage", &"stagger_taken", &"stamina_regen", &"sprint_speed", &"footstep_noise",
-	&"bleed_rate", &"bandage_time", &"lockpick_time", &"detection", &"price",
+	&"bleed_rate", &"bandage_time", &"lockpick_time", &"detection", &"price", &"stamina_cost",
 ]
 const SIN_TUNING_PATH: String = "res://content/rules/sin.tres"
 const SOUL_TUNING_PATH: String = "res://content/rules/soul.tres"
@@ -652,7 +652,7 @@ func modifier_on(stat: StringName, surface: Enums.Surface) -> float:
 	return out
 
 
-## A mark effect that is not one of the ten stats (&"night_sight", &"kick_knockdown", &"black_prints",
+## A mark effect that is not one of the eleven stats (&"night_sight", &"kick_knockdown", &"black_prints",
 ## &"prints_are_evidence", &"eyes_reflect_light"...). Product over marks; 1.0 when none names it.
 func mark_effect(key: StringName) -> float:
 	return MarkRules.product(_run().marks, _mark_defs(), key)
