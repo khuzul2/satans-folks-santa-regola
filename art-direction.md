@@ -432,20 +432,20 @@ Source sizes vary wildly, so scale per row is fixed here. **Only the forge appli
 
 **Target ◆:** 60 FPS (16.6 ms) at 1920 × 1080 on an RTX 2060 class PC (question Q6). The development machine is an RTX 4070 Laptop, which is faster, so a build passes there only at **8.5 ms or less of GPU time** ◆. That ratio is an assumption until someone measures on real target hardware.
 
-The player picks a Graphics level: Low (FSR 2 from 59 %, no SSIL, smaller shadows and coarser fog), High (the default, FSR 2 from 77 %) or Cinematic (full resolution, finer shadows and fog). Tools and tests run on High. On High and Cinematic the camera has a film focus in quiet close moments (`FocusBlur`): behind the subject softens a little (strength 0.045: the plaster keeps its grain, a stronger blur looks polished) while bandaging, interacting, in dialogue, ritual or execution, or when looking at a living person close by; far blur only, never while an enemy is alert or fighting, never in the Dream, never on Low. On High and Cinematic puddles mirror lit windows and lamps by night (screen-space reflections, `g_puddle_mirror`); by day they keep the painted sky. Up to 7 m the living have pores and oily patches on bare skin and wet eyes (`skin_sheen` in `master_skin`); the dead and monsters do not.
+The player picks a Graphics level: Low (FSR 2 from 59 %, no SSIL, smaller shadows and coarser fog), High (the default, FSR 2 from 77 %) or Cinematic (High's resolution and fog, with finer and larger shadows, 8 shadow-casting lamps instead of 4, and trees that keep their fuller levels 1.6 times as far). Tools and tests run on High. On High and Cinematic the camera has a film focus in quiet close moments (`FocusBlur`): behind the subject softens a little (strength 0.045: the plaster keeps its grain, a stronger blur looks polished) while bandaging, interacting, in dialogue, ritual or execution, or when looking at a living person close by; far blur only, never while an enemy is alert or fighting, never in the Dream, never on Low. On High and Cinematic puddles mirror lit windows and lamps by night (screen-space reflections, `g_puddle_mirror`); by day they keep the painted sky. Up to 7 m the living have pores and oily patches on bare skin and wet eyes (`skin_sheen` in `master_skin`); the dead and monsters do not.
 
 | Resource | Limit in any frame |
 |---|---|
 | Triangles after LOD | 2.0 million |
 | Draw calls | 2,500 |
 | Animated characters and animals at full rate | 24 |
-| Shadow-casting lights | Moon or sun plus 4 local lights (a faint lamp takes none) |
+| Shadow-casting lights | Moon or sun plus 4 local lights, 8 on Cinematic (a faint lamp takes none) |
 | Decals in view | 200, pool of 256 |
 | GPU particles | 20,000 |
 | Texture memory | 2.5 GB |
 | Game repository assets | 1.5 GB in total, 10 MB per file |
 
-Fog is also a tool: beyond the visibility range in §2.2 nothing needs detail. Trees switch to LOD1 at 25 m, LOD2 at 60 m, and a billboard at 110 m. A `MultiMesh` has one level for all its instances, so vegetation is cut into 16 m cells (architecture.md §8.1).
+Fog is also a tool: beyond the visibility range in §2.2 nothing needs detail. Trees switch to LOD1 at 25 m, LOD2 at 60 m, and a billboard at 110 m (Cinematic: 1.6 times these). A `MultiMesh` has one level for all its instances, so vegetation is cut into 16 m cells (architecture.md §8.1).
 
 ## 10. Blood, fire and fog
 
