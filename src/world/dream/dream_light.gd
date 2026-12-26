@@ -14,6 +14,7 @@ const MOON_ENERGY: float = 1.5
 const MOON_FOG_ENERGY: float = 3.0
 ## Each place heard adds this much to the moon, and this share to the rose window.
 const MOON_PER_ANSWER: float = 0.06
+const WAY_ENERGY: float = 1.3
 const ROSE_ENERGY: float = 3.0
 const ROSE_PER_ANSWER: float = 0.18
 const ROSE_AT: Vector3 = Vector3(0.0, 8.6, -51.0)
@@ -33,6 +34,8 @@ var shaft: SpotLight3D = null
 var answers: int = 0
 var narrowed: float = 0.0              # 0 to 1: how far the shaft has drawn in
 var _narrowing: bool = false
+var _dark_from_z: float = INF
+var _way: Array[OmniLight3D] = []
 
 
 func build() -> void:
@@ -58,7 +61,7 @@ func build() -> void:
 	_omni("AltarLight", Vector3(0.0, 1.9, tower_z + 1.0), WARM, 5.0, 14.0, 1.2)
 	_omni("FontLight", Vector3(0.0, 2.4, DreamWorld.FONT_Z), FONT_COLD, 1.0, 5.0, 0.6)
 	for z: float in [-3.0, -11.0]:
-		_omni("WayLight", Vector3(0.0, 0.7, z), WARM, 1.3, 7.0, 0.4)
+		_way.append(_omni("WayLight", Vector3(0.0, 0.7, z), WARM, WAY_ENERGY, 7.0, 0.4))
 	rose = _omni("RoseLight", ROSE_AT, COLD, ROSE_ENERGY, 16.0, 0.35)
 	var target: Vector3 = Vector3(0.0, 1.1, tower_z)
 	shaft = SpotLight3D.new()
@@ -75,9 +78,10 @@ func build() -> void:
 	add_child(shaft)
 
 
-## `count` places have spoken.
-func answer(count: int) -> void:
+## `count` places have spoken; the way's lights behind the player (at `player_z`) go down with their candles.
+func answer(count: int, player_z: float) -> void:
 	answers = count
+	_dark_from_z = minf(_dark_from_z, player_z)
 
 
 func narrow_to_altar() -> void:
@@ -87,6 +91,9 @@ func narrow_to_altar() -> void:
 
 func _process(delta: float) -> void:
 	var rate: float = delta * CHANGE_PER_S
+	for lamp: OmniLight3D in _way:
+		if lamp.position.z > _dark_from_z:
+			lamp.light_energy = move_toward(lamp.light_energy, 0.0, rate * WAY_ENERGY)
 	rose.light_energy = move_toward(rose.light_energy, ROSE_ENERGY * (1.0 + ROSE_PER_ANSWER * float(answers)), rate * ROSE_ENERGY)
 	moon.light_energy = move_toward(moon.light_energy, MOON_ENERGY + MOON_PER_ANSWER * float(answers), rate)
 	if _narrowing and narrowed < 1.0:

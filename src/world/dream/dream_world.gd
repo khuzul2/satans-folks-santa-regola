@@ -24,7 +24,7 @@ extends Node3D
 ## Cost (PM1-F5): the overworld (`GameMain.world`) is hidden while the Dream is up and shown again when it
 ## leaves or is freed, so nothing of the village (or its sun shadow cascades) is drawn 300 m above. The church
 ## (DreamChurch) is one MultiMesh per kind of piece; `prewarm()` builds the Dream once and compiles its shaders
-## during loading, so entering has no hitch.
+## during loading and holds them (P3-145: what is left of the hitch is to be measured on a real card).
 
 signal finished
 signal station_used(index: int)
@@ -37,7 +37,6 @@ const RENDER_LAYER: int = 1 << 19
 const DRONE_CUE: StringName = &"cue_drone_rumble"
 ## Subtitle size in the 1920x1080 reference (about 33 px at 900p; the theme's body text is 22 px at 900p).
 const SUBTITLE_SIZE: int = 40
-const AMBER: Color = Color(1.0, 0.62, 0.26)
 ## The water is on its own render layer (19) so the mirror camera can leave it out.
 const WATER_LAYER: int = 1 << 18
 ## The village overhead is on its own layer (18), which the Dream's moon does not light.
@@ -48,6 +47,10 @@ const CALM: float = 0.3
 ## (a longer stride is a slower cadence; the head motion itself is left as the walk-camera task made it)
 const DREAM_STRIDE_MUL: float = 1.6
 static var _prewarmed: bool = false
+## Godot frees a shader nobody holds, with everything compiled for it; these stay from the prewarm on.
+const SHADERS: Array[String] = [DreamCandles.FLAME_SHADER, DreamCandles.HALO_SHADER, DreamCandles.WAX_SHADER, DreamWater.SHADER,
+		DreamLook.SKY_SHADER, DreamPost.SHADER]
+static var _held: Array[Shader] = []
 
 ## Geometry, in metres, local to the scene root. The player enters at +Z and walks to -Z.
 const NAVE_Z_FRONT: float = 6.0
@@ -281,9 +284,11 @@ func _finish() -> void:
 
 ## The Dream answers a place that has spoken for the first time.
 func _on_answered(index: int) -> void:
+	var player_z: float = INF
 	if player != null and is_instance_valid(player):
-		candles.snuff_behind(to_local(player.global_position).z)
-	light.answer(used)
+		player_z = to_local(player.global_position).z
+		candles.snuff_behind(player_z)
+	light.answer(used, player_z)
 	if stations[index].id == &"ALTAR":
 		light.narrow_to_altar()
 
@@ -412,7 +417,7 @@ func _build_church() -> void:
 	add_child(church)
 
 
-## Merges every mesh under `root` into one ArrayMesh with one surface per material (the places and the fragments).
+## Merges every mesh under `root` into one ArrayMesh with one surface per material (the places, the candles).
 static func bake(root: Node3D) -> ArrayMesh:
 	var tools: Dictionary[Material, SurfaceTool] = {}
 	_collect(root, Transform3D.IDENTITY, tools)
@@ -447,12 +452,14 @@ static func _collect(node: Node, parent_xf: Transform3D, tools: Dictionary[Mater
 		_collect(n3, xf, tools)
 
 
-## Builds the merged church and compiles the Dream's shaders in a tiny off-screen viewport, so that
-## entering it later costs nothing. Call it while the game is loading; it is safe to call twice.
+## Builds the Dream once and compiles its shaders in a tiny off-screen viewport, so that entering it later
+## costs less. Call it while the game is loading; it is safe to call twice.
 static func prewarm(host: Node) -> void:
 	if host == null or not host.is_inside_tree() or _prewarmed:
 		return
 	_prewarmed = true
+	for path: String in SHADERS:
+		_held.append(load(path) as Shader)
 	var port: SubViewport = SubViewport.new()
 	port.own_world_3d = true
 	port.size = Vector2i(96, 64)

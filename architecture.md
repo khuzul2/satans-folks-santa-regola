@@ -377,6 +377,7 @@ Visual (render) layers. A lamp's `light_cull_mask` leaves a layer out; everythin
 | 12 (11) | `FpArms.LAYER_MASK` | First-person arms and the held lantern |
 | 13 (12) | `FpRig.WEAPON_LAYER` | First-person weapon |
 | 17 (16) | `PlayerLantern.PANE_LAYER` | The held lantern's horn panes |
+| 18 (17) | `DreamWorld.VILLAGE_LAYER` | The village over the Dream; the Dream's moon leaves it out |
 | 19 (18) | `DreamWorld.WATER_LAYER` | The Dream's water |
 | 20 (19) | `DreamWorld.RENDER_LAYER` | The rest of the Dream; other lamps leave it out |
 

@@ -103,8 +103,10 @@ func test_sleeping_loads_the_real_dream_and_puts_the_player_in_it() -> void:
 		var node: Node = stack.pop_back()
 		if node is MeshInstance3D:
 			surfaces += (node as MeshInstance3D).mesh.get_surface_count()
+		elif node is MultiMeshInstance3D:
+			surfaces += (node as MultiMeshInstance3D).multimesh.mesh.get_surface_count()
 		stack.append_array(node.get_children())
-	assert_true(surfaces <= 40, "the Dream draws at most 40 surfaces, has %d" % surfaces)
+	assert_true(surfaces <= 210, "the Dream draws at most 210 surfaces, has %d" % surfaces)
 
 
 func test_the_player_stands_on_the_water() -> void:
