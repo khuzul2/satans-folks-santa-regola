@@ -102,6 +102,22 @@ func test_sight_lines_are_short_and_few() -> void:
 	assert_true(NamedStones.screen_m("fern-1", "small", 0.0, 1.0) > 0.0, "ferns and bushes hide a low stone too")
 
 
+## The Mule's Back is low and broad: along one line it showed, and a few steps on a single fern hid it. It stays in view while the
+## walker comes up the south road, and what the forest gives up for it is a handful of plants.
+func test_the_mules_back_stays_in_view_along_the_south_road() -> void:
+	var fans: Array[PackedVector2Array] = NamedStones.load_fans()
+	assert_eq(fans.size(), 1, "the Mule's Back alone")
+	var stone: Vector2 = _at(_places_of("stone_schena_da_mul")[0])
+	assert_eq(fans[0][0], stone)
+	for corner: int in [1, 2]:
+		var margin: float = _rules().scatter.nearest_road(fans[0][corner].x, fans[0][corner].y, 48.0, PackedStringArray(["south_road"]))["margin"]
+		assert_true(margin < 1.0, "%s is %.1f m off the road" % [fans[0][corner], margin])
+	assert_true(fans[0][1].distance_to(stone) >= SEEN_FROM_M and fans[0][2].distance_to(stone) <= 18.0, "from far to near")
+	var lines: Array[Vector4] = NamedStones.load_clearings()
+	assert_true(NamedStones.cleared(lines, (fans[0][0] + fans[0][1] + fans[0][2]) / 3.0, 0.0), "the middle of the fan")
+	assert_false(NamedStones.cleared(lines, stone + Vector2(-12.0, 0.0), 1.0), "behind it the wood stands")
+
+
 func test_the_stones_are_spread() -> void:
 	var zampa: Vector2 = _at(_places_of("stone_zampa_da_gal")[0])
 	var manarot: Vector2 = _at(_places_of("stone_manarot")[0])

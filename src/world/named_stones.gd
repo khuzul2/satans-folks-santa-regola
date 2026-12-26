@@ -33,6 +33,9 @@ const STAND_IN_TOP_M: float = 0.8
 const STAND_IN_LOW_M: float = -0.8
 const STAND_IN_HIGH_M: float = 3.0
 
+static var _fans: Array[PackedVector2Array] = []
+static var _fans_read: bool = false
+
 var tuning: NamedStonesTuning = load(NamedStonesTuning.PATH) as NamedStonesTuning
 var player: Player
 var bodies: Dictionary[StringName, StaticBody3D] = {}
@@ -90,14 +93,39 @@ static func screen_m(species: String, kind: String, footprint: float, scale_valu
 	return (PINE_SIGHT_M if full else BARE_SIGHT_M) * scale_value
 
 
-## True when a tree or rock at `at` that hides `reach` metres round it stands in one of the sight lines: the
-## vegetation leaves it out (VegetationField), so that the stone is seen along its way.
+## Where a stone has to stay in view while the walker comes on: per place with "in_view_to" in the data the ground between the
+## stone, the point "cleared_from" and that nearer point of the way.
+static func load_fans() -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	for entry: Variant in load_data():
+		var stone: Dictionary = entry
+		for p: Variant in JsonUtil.get_array(stone, "places"):
+			var place: Dictionary = p
+			var from: Array = JsonUtil.get_array(place, "cleared_from")
+			var to: Array = JsonUtil.get_array(place, "in_view_to")
+			if from.size() == 2 and to.size() == 2:
+				out.append(PackedVector2Array([Vector2(JsonUtil.get_float(place, "x"), JsonUtil.get_float(place, "z")),
+						Vector2(JsonUtil.to_float(from[0]), JsonUtil.to_float(from[1])), Vector2(JsonUtil.to_float(to[0]), JsonUtil.to_float(to[1]))]))
+	return out
+
+
+## True when a tree or rock at `at` that hides `reach` metres round it stands in one of the sight lines or in a fan of them:
+## the vegetation leaves it out (VegetationField), so that the stone is seen along its way.
 static func cleared(clearings: Array[Vector4], at: Vector2, reach: float) -> bool:
 	for line: Vector4 in clearings:
 		var stone: Vector2 = Vector2(line.x, line.y)
 		var eye: Vector2 = Vector2(line.z, line.w)
 		if at.distance_to(Geometry2D.get_closest_point_to_segment(at, stone, eye)) < reach + CLEARING_HALF_M:
 			return true
+	if not _fans_read:
+		_fans = load_fans()
+		_fans_read = true
+	for fan: PackedVector2Array in _fans:
+		if Geometry2D.is_point_in_polygon(at, fan):
+			return true
+		for i: int in range(fan.size()):
+			if at.distance_to(Geometry2D.get_closest_point_to_segment(at, fan[i], fan[(i + 1) % fan.size()])) < reach:
+				return true
 	return false
 
 

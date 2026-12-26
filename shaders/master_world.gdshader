@@ -12,6 +12,7 @@ render_mode cull_back, depth_draw_opaque;
 #include "res://shaders/inc/blood.gdshaderinc"
 #include "res://shaders/inc/viewmodel.gdshaderinc"
 #include "res://shaders/far_fog.gdshaderinc"
+#include "res://shaders/inc/far_canopy.gdshaderinc"
 #include "res://shaders/inc/viewmodel_projection.gdshaderinc"
 #include "res://shaders/inc/autumn.gdshaderinc"
 // Held weapons: x = object-space y of the tip, y = length of the piece along y (0 = no zone: the whole surface may take blood).
@@ -36,6 +37,8 @@ uniform sampler2D metallic_tex : hint_default_white, filter_linear_mipmap_anisot
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float saturation : hint_range(0.0, 1.5) = 0.55;
 uniform float value_gain : hint_range(0.0, 3.0) = 1.0;
+uniform float night_value : hint_range(0.0, 1.0) = 1.0;  // share of its value a surface keeps by night: a pale boulder under the moon stood there like a lamp (LORE-1)
+uniform float side_fill : hint_range(0.0, 1.0) = 0.0;    // the pale sky's light on its shaded sides, by day only, as the houses' walls have it (AGE_FILL_WALL)
 uniform float roughness : hint_range(0.0, 1.0) = 1.0;   // multiplies roughness_tex
 uniform float metallic : hint_range(0.0, 1.0) = 0.0;    // multiplies metallic_tex
 uniform float specular : hint_range(0.0, 1.0) = 0.5;
@@ -131,6 +134,7 @@ uniform vec3 far_hill_rock = vec3(0.34, 0.36, 0.32);   // the rock layer darkene
 uniform vec4 far_edge_a = vec4(-128.0, -128.0, 256.0, 320.0);
 uniform vec4 far_edge_b = vec4(-64.0, 260.0, 64.0, 512.0);
 uniform vec2 far_edge_m = vec2(25.0, 70.0);            // metres inside the edge: full blend, none
+uniform vec2 far_edge_dist = vec2(40.0, 90.0);         // far_hill_dist at the edge: the blend is whole before the backdrop shows
 uniform float sheen_energy : hint_range(0.0, 0.4) = 0.11;               // night moon sheen of the ruts and verge
 uniform float rut_depth : hint_range(0.0, 1.0) = 0.55;
 uniform float ground_macro : hint_range(0.0, 1.0) = 0.6;                // tonal drift over tens of metres: hides tiling
@@ -380,6 +384,20 @@ vec3 retint(vec3 c, vec3 target, float ref_luma, float k) {
 	return mix(c, target * rel, k);
 }
 
+// How near a point is to the edge of the terrain, 1 at it and 0 well inside.
+float far_edge_k(vec2 xz) {
+	vec2 in_a = min(xz - far_edge_a.xy, far_edge_a.zw - xz);
+	vec2 in_b = min(xz - far_edge_b.xy, far_edge_b.zw - xz);
+	return 1.0 - smoothstep(far_edge_m.x, far_edge_m.y, max(min(in_a.x, in_a.y), min(in_b.x, in_b.y)));
+}
+
+// How far off a point counts as, 0 near and 1 far. Sooner at the terrain's edge: a corner of it 130 m away stood out as a
+// pale slab against the backdrop, which is far land at any distance.
+float far_hill_near(float dist, float edge_k) {
+	vec2 band = mix(far_hill_dist, far_edge_dist, edge_k);
+	return smoothstep(band.x, band.y, dist);
+}
+
 void fragment() {
 	float dist = length(VERTEX);
 	float fade = woodcut_fade(dist);
@@ -573,11 +591,8 @@ void fragment() {
 			c0.rgb = retint(c0.rgb, road_color, layer_ref.x, 0.85);
 			vec3 ground = mix(scree_color, grass_color, meadow);
 			ground = mix(ground, forest_color, forest_k);
-			vec2 xz = v_world_pos.xz;
-			vec2 in_a = min(xz - far_edge_a.xy, far_edge_a.zw - xz);
-			vec2 in_b = min(xz - far_edge_b.xy, far_edge_b.zw - xz);
-			float edge_k = 1.0 - smoothstep(far_edge_m.x, far_edge_m.y, max(min(in_a.x, in_a.y), min(in_b.x, in_b.y)));
-			float hill_k = smoothstep(far_hill_dist.x, far_hill_dist.y, dist)
+			float edge_k = far_edge_k(v_world_pos.xz);
+			float hill_k = far_hill_near(dist, edge_k)
 					* smoothstep(far_hill_radius.x, far_hill_radius.y, length(v_world_pos.xz))
 					* max(smoothstep(far_hill_slope.x, far_hill_slope.y, 1.0 - Ng.y), edge_k) * (1.0 - road_k);
 			ground = mix(ground, forest_color * far_hill_floor, hill_k);
@@ -815,6 +830,8 @@ void fragment() {
 	float house_gloss = 1.0;
 	if (!splat_mode) {
 		house_fill = house_age(v_obj_pos, normalize(v_obj_n), UV, UV2, MODEL_MATRIX[3].xz, dist, albedo, rough, house_gloss);
+		albedo *= mix(night_value, 1.0, day_k);
+		house_fill += side_fill * day_k * day_k * (1.0 - smoothstep(0.35, 0.75, abs(normalize(v_world_n).y)));
 	}
 
 	// grime: mud line from the ground up, soot streaks
@@ -982,13 +999,15 @@ void fragment() {
 	v_held_blood = blood_cov * step(0.0001, blood_zone.y);   // VIS-26: see light()
 	// Far terrain is fogged like the backdrop and the far trees, never paler than the sky behind it (terrain only).
 	vec3 far_em = vec3(0.0);
+	float far_wood = 0.0;    // how far the terrain's edge is drawn as the backdrop beyond it
 	if (splat_mode && use_ctl) {
-		float far_w = smoothstep(far_hill_dist.x, far_hill_dist.y, dist)
-				* smoothstep(far_fog_radius.x, far_fog_radius.y, length(v_world_pos.xz));
+		float edge_k = far_edge_k(v_world_pos.xz);
+		float far_w = far_hill_near(dist, edge_k) * smoothstep(far_fog_radius.x, far_fog_radius.y, length(v_world_pos.xz));
 		if (far_w > 0.0) {
 			vec3 far_albedo = albedo;
 			far_em = far_fog(dist, (INV_VIEW_MATRIX * vec4(normalize(VERTEX), 0.0)).y, v_world_pos, far_mist_ground_share(normalize(v_world_n).y), far_albedo) * far_w;
 			albedo = mix(albedo, far_albedo, far_w);
+			far_wood = far_w * edge_k * (1.0 - clamp(au_road * 1.5, 0.0, 1.0));
 		}
 	}
 	float trunk_mist = 0.0;
@@ -1061,6 +1080,14 @@ void fragment() {
 			albedo = au_rime(albedo, au_frost_k * grain, g_time_of_day, au_frost_night, au_frost_dawn);
 			rough = mix(rough, 0.9, au_frost_k * au_first_light(g_time_of_day));
 		}
+	}
+	if (far_wood > 0.0) {
+		vec3 wood = far_canopy(v_world_pos);
+		vec3 wood_em = far_fog(dist, (INV_VIEW_MATRIX * vec4(normalize(VERTEX), 0.0)).y, v_world_pos, far_mist_ground_share(normalize(v_world_n).y), wood);
+		albedo = mix(albedo, wood, far_wood);
+		far_em = mix(far_em, wood_em, far_wood);
+		ao_v = mix(ao_v, 1.0, far_wood);
+		NORMAL = normalize(mix(NORMAL, normalize((VIEW_MATRIX * vec4(normalize(v_world_n), 0.0)).xyz), far_wood));
 	}
 	ALBEDO = albedo;
 	// P3-84: by day the wet mud glittered white on its banks. Its shine stays, broad: a floor, and more where the
@@ -1177,6 +1204,10 @@ void fragment() {
 	SPECULAR *= mix(1.0, yard_day_spec, cobble_w * min(2.0 * yard_k, 1.0) * day_k);
 	SPECULAR *= 1.0 - sward_ground_matte * sward_under;
 	SPECULAR *= 1.0 - trunk_mist;
+	// the backdrop is matt, but takes the open sky's faint light as anything of the engine's own does
+	SPECULAR = mix(SPECULAR, 0.5, far_wood);
+	ROUGHNESS = mix(ROUGHNESS, 1.0, far_wood);
+	v_gloss *= (1.0 - far_wood);
 	AO = mix(1.0, ao_v, ao_strength);
 	AO_LIGHT_AFFECT = 0.6;
 	if (ambient_share < 1.0) {      // less ambient only: the lamps' light keeps the same occlusion as before

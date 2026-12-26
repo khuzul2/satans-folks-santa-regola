@@ -1,5 +1,5 @@
 {
-  "comment": "Recipe of tools/forge/forge_nardis.py: the Nardis Waterfall, a granite spur with a bay on the west wall of the valley. Heights are world y in metres. Seen from the village: s runs to the right (north), out towards the viewer, both from the origin. `bay` and `buttress` are the wall in section, [height, metres it stands out from the rim]; `rim` is the edge at the height of the lip, [s, out, height of the edge]; `flank_left` and `flank_right` lead the edge back into the mountain, [s, out, height]; `crest` is the top behind it, [out, height]. Strands and trickles are [height, s, half width]; a strand that has `joins` ends in that one. `run` is the stream below the pool, [out, s, half width].",
+  "comment": "Recipe of tools/forge/forge_nardis.py: the Nardis Waterfall, a granite spur with a bay on the west wall of the valley. Heights are world y in metres. Seen from the village: s runs to the right (north), out towards the viewer, both from the origin. `bay` and `buttress` are the wall in section, [height, metres it stands out from the rim]; `rim` is the edge at the height of the lip, [s, out, height of the edge]; `flank_left` and `flank_right` lead the edge back into the mountain, [s, out, height]; `crest` is the top behind it, [out, height]. Strands and trickles are [height, s, half width]; a strand that has `joins` ends in that one. `run` is the stream below the pool, [out, s, half width]. `scrub` is the low growth on `view_strip`, the ground before the fall without tall trees: `swells` are where it is thickest, [out, width].",
   "id": "nardis",
   "seed": 1564,
   "origin": [-238.0, 84.0, -94.0],
@@ -30,5 +30,6 @@
   "view_strip": [[-24, 22], [-29, 48], [-28, 100], [2, 100], [8, 48], [10, 14]],
   "eyes": [[-72, 0.1, 20], [-88, 1.2, -10], [-68, -1.2, 36], [0, 1.7, 6]],
   "lift": 0.45,
-  "trees": {"step": 6.0, "density": 0.95}
+  "trees": {"step": 6.0, "density": 0.95},
+  "scrub": {"step": 2.6, "from": 30.0, "bed": 1.6, "swells": [[45.0, 7.0], [94.0, 8.0]], "thin": 0.28, "scale": [0.34, 0.72], "border": 0.2}
 }

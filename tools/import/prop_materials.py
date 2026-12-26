@@ -26,7 +26,7 @@ SLOTS = {**{s: IRON for s in IRON_SLOTS}, "mood_thatch": MATS % "mat_thatch", "m
          "mood_rubble": MATS % "mat_ruin_stone", "mood_slab": MATS % "mat_slate_roof", "mood_iron": IRON,
          "mood_glow": "res://scenes/world/buildings/window_glow.tres",
          "mood_belfry": "res://scenes/world/buildings/belfry_glow.tres",
-         "stone_rock": MATS % "mat_rock", "stone_moss": MATS % "mat_stone_moss"}      # tools/forge/forge_named_stones.py
+         "stone_rock": MATS % "mat_tonalite", "stone_moss": MATS % "mat_stone_moss"}      # tools/forge/forge_named_stones.py
 
 # Heaps and mounds of earth: the mud that no rain stands on (on an up-facing side of a prop, mat_ground_mud laid its puddle).
 GRAVE_EARTH = ("open_grave", "grave_mound_", "grave_cross_")
