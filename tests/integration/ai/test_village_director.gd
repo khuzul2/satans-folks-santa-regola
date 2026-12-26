@@ -5,6 +5,7 @@ extends TestCase
 
 const NEAR_M: float = 2.0
 const AT_DOOR_M: float = 4.5                 # going in or out, seen from in front of the door
+const ON_DOORSTEP_M: float = 0.7
 const STUCK_M: float = 4.0
 const STUCK_S: float = 20.0
 const FAST: float = 4.0                      # game seconds a tick: FAST/60
@@ -88,6 +89,8 @@ func _gap(id: StringName) -> float:
 		var p: PlaceDef = _places[place_id]
 		if p.indoors and _flat(body.global_position, p.outside) <= AT_DOOR_M and _director.at_door(id):
 			gap = 0.0
+		if p.indoors and slot.from_place == slot.to_place and _flat(body.global_position, p.outside) <= ON_DOORSTEP_M:
+			gap = 0.0                                  # there this very moment: the door is opened next
 	return gap
 
 
@@ -125,6 +128,7 @@ func test_a_whole_day_everybody_where_the_rule_says() -> void:
 	var checked: int = 0
 	var bodies_checked: int = 0
 	var most_bodies: int = 0
+	var most_full: int = 0
 	var usec: int = 0
 	var ticks: int = 0
 	var elapsed: float = 0.0
@@ -136,7 +140,9 @@ func test_a_whole_day_everybody_where_the_rule_says() -> void:
 		ticks += 1
 		usec += _director.last_usec
 		var bodies: int = 0
+		var full: int = 0
 		for id: StringName in _director.people():
+			full += 1 if _director.body_of(id) != null and not _director.is_light(id) and ticks > 60 else 0     # (new ones are full a second)
 			if _director.body_of(id) == null:
 				off_s[id] = 0.0
 				continue
@@ -146,6 +152,7 @@ func test_a_whole_day_everybody_where_the_rule_says() -> void:
 				stuck.append("%s at %.2f h: %.1f m off" % [id, Clock.now_hours(), _gap(id)])
 				off_s[id] = 0.0
 		most_bodies = maxi(most_bodies, bodies)
+		most_full = maxi(most_full, full)
 		if next < samples.size() and elapsed >= samples[next]:
 			next += 1
 			checked += 1
@@ -153,11 +160,12 @@ func test_a_whole_day_everybody_where_the_rule_says() -> void:
 			var wrong: Array[String] = _wrong()
 			assert_true(wrong.is_empty(), "at %.2f h: %s" % [Clock.now_hours(), str(wrong)])
 	Engine.time_scale = 1.0
-	print("[VILLAGE] day: samples=%d bodies_checked=%d most_bodies=%d director_usec avg=%d max=%d" % [checked, bodies_checked, most_bodies,
+	print("[VILLAGE] day: samples=%d bodies_checked=%d most_bodies=%d most_full=%d director_usec avg=%d max=%d" % [checked, bodies_checked, most_bodies, most_full,
 			usec / maxi(ticks, 1), _director.max_usec])
 	assert_eq(checked, 20)
 	assert_true(stuck.is_empty(), "stuck: %s" % str(stuck))
-	assert_true(most_bodies <= VillageDirector.BODY_LIMIT)
+	assert_true(most_bodies <= VillageDirector.ALL_BODIES, "%d bodies" % most_bodies)
+	assert_true(most_full <= VillageDirector.BODY_LIMIT, "%d full" % most_full)
 
 
 ## The doors of the places this person is going from and to: the straight stand-in ways may cross other houses, baked routes do not.
@@ -413,3 +421,141 @@ func test_a_villager_struck_runs_and_the_seam_holds_the_body() -> void:
 	await _frames(5)
 	assert_true(brain.provoked)
 	assert_true(brain.state == Brain.S.FLEE or brain.state == Brain.S.COWER or brain.state == Brain.S.DISABLED, brain.state_name())
+
+
+## plc_66: whatever the valley's seed, everybody sleeps under their own roof (the household lines of people.json, tied to the schedules by
+## test_village_days) and a child's day stays with the one who will be the child.
+func test_families_live_together_in_every_seed() -> void:
+	var defs: Array[ActorDef] = []
+	for res: Resource in Content.all_of(ActorDef):
+		var def: ActorDef = res as ActorDef
+		if (String(def.id).begins_with("amb_") or String(def.id).begins_with("npc_")) and def.schedule_id != &"":
+			defs.append(def)
+	var director: VillageDirector = VillageDirector.new()
+	var shuffled: int = 0
+	var children: int = 0
+	for world_seed: int in range(1, 41):
+		var days: Dictionary[StringName, StringName] = director._days_of(defs, world_seed)
+		var taken: Dictionary[StringName, bool] = {}
+		for def: ActorDef in defs:
+			var own: ScheduleDef = Content.schedule(def.schedule_id)
+			var got: ScheduleDef = Content.schedule(days[def.id])
+			assert_false(taken.has(days[def.id]), "%s: a day given twice" % days[def.id])
+			taken[days[def.id]] = true
+			assert_eq(ScheduleRules.home_place(got), ScheduleRules.home_place(own), "%s in seed %d" % [def.id, world_seed])
+			assert_eq(director._childs_day(got), director._childs_day(own), "%s in seed %d" % [def.id, world_seed])
+			shuffled += 1 if days[def.id] != def.schedule_id else 0
+			children += 1 if world_seed == 1 and director._childs_day(got) else 0
+	assert_true(shuffled > 100, "days are still shared out anew: %d" % shuffled)
+	assert_eq(children, 8)
+	director.free()
+
+
+## A valley saved when there were 24 people: their dead stay dead, the others of the 66 are simply there.
+func test_a_save_from_the_village_of_24() -> void:
+	for id: StringName in [&"amb_01", &"amb_16", &"npc_blacksmith"]:
+		Game.kill_npc(id, &"player", 0)
+	var saved: String = Game.state.to_json()
+	Game.new_game(5)
+	Game.state = GameState.from_json(saved)
+	_make_village(10.0)
+	await _settle()
+	var alive: Array[StringName] = _director.people()
+	assert_eq(alive.size(), 63)
+	for id: StringName in [&"amb_01", &"amb_16", &"npc_blacksmith"]:
+		assert_false(alive.has(id), String(id))
+		assert_null(_director.body_of(id), String(id))
+	for id: StringName in [&"amb_55", &"npc_sacristan", &"npc_madman"]:
+		assert_true(alive.has(id), String(id))
+
+
+## A camera far off that looks at the sky: nothing is seen.
+func _look_away() -> Camera3D:
+	var camera: Camera3D = Camera3D.new()
+	_eye.add_child(camera)
+	camera.position = Vector3(0.0, 0.0, 400.0)
+	camera.rotation.x = PI * 0.5
+	camera.make_current()
+	return camera
+
+
+## A door opened in passing, and the clock set so that the body is taken away: it does not stay open.
+func test_a_door_opened_in_passing_is_shut_when_the_body_goes() -> void:
+	_make_village(10.6)
+	await _settle()
+	var walker: StringName = &""
+	for id: StringName in _director.people():
+		var slot: PlaceSlot = _director.slot_of(id)
+		if slot.from_place != slot.to_place and _director.body_of(id) != null and slot.progress < 0.4 and _director.body_of(id).velocity.length() > 0.8 \
+				and _flat(_director.body_of(id).global_position, _places[slot.to_place].outside) > 12.0:
+			walker = id
+			break
+	assert_ne(walker, &"")
+	var body: CombatActor = _director.body_of(walker)
+	var dir: Vector3 = Vector3(body.velocity.x, 0.0, body.velocity.z).normalized()
+	var side: Vector3 = Vector3(-dir.z, 0.0, dir.x)
+	var door: Door = (load(VillageFixture.DOOR_SCENE) as PackedScene).instantiate() as Door
+	door.door_id = &"door_test_way"
+	door.position = body.global_position + dir * 3.0 - side * 0.51
+	door.rotation.y = atan2(-side.z, side.x)
+	_stage.add_child(door)
+	_director._doors_sought = false
+	for i: int in range(360):
+		await _tree.physics_frame
+		if door.is_open() and _director._by_id[walker].gate == door.door_id:
+			break
+	assert_true(door.is_open(), "opened in passing")
+	_look_away()
+	Clock.set_hour(2.0)
+	await _frames(30)
+	assert_null(_director.body_of(walker), "%s went in" % walker)
+	assert_false(door.is_open(), "the door is shut")
+
+
+## The edge of the village (`away`: indoors with no door): nobody appears or vanishes there while it can be seen.
+func test_nobody_comes_or_goes_in_view_at_the_edge() -> void:
+	_make_village(10.6)
+	await _settle()
+	var walker: StringName = &""
+	for t: int in range(3600):                       # somebody on the way into a house, nearly there
+		for id: StringName in _director.people():
+			var slot: PlaceSlot = _director.slot_of(id)
+			if slot.from_place != slot.to_place and _director.body_of(id) != null and _places[slot.to_place].indoors and slot.progress > 0.5 \
+					and slot.progress < 0.8:
+				walker = id
+				break
+		if walker != &"":
+			break
+		await _tree.physics_frame
+	assert_ne(walker, &"")
+	var p: VillageDirector.Person = _director._by_id[walker]
+	var edge: PlaceDef = _director._places[p.slot.to_place].duplicate() as PlaceDef
+	edge.door_id = &""
+	_director._places[edge.id] = edge
+	for i: int in range(3600):
+		await _tree.physics_frame
+		assert_not_null(_director.body_of(walker), "%s does not vanish in view" % walker)
+		if _director.body_of(walker) == null or p.slot.from_place == p.slot.to_place \
+				and _flat(_director.body_of(walker).global_position, edge.outside) < 1.0:
+			break
+	await _frames(60)
+	assert_not_null(_director.body_of(walker), "stands at the edge")
+	var camera: Camera3D = _look_away()
+	await _frames(30)
+	assert_null(_director.body_of(walker), "gone once nobody looks")
+	camera.queue_free()
+	await _frames(2)
+	var slot: PlaceSlot = PlaceSlot.new()                 # ...and setting out from there
+	slot.from_place = edge.id
+	slot.to_place = p.home if p.home != edge.id else &"plc_well"
+	slot.progress = 0.0
+	p.slot = slot
+	p.way = _director._way(slot.from_place, slot.to_place)
+	p.way_m = _director._length(p.way)
+	_director._trim(p)
+	_director._making = null
+	_director._maybe_make(p)
+	assert_null(p.body, "not made in view")
+	_look_away()
+	_director._maybe_make(p)
+	assert_not_null(p.body, "made unseen")

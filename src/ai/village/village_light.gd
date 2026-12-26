@@ -4,6 +4,9 @@ extends RefCounted
 ## the weapon and at no door has their own physics tick asleep, and this moves them along their route, sets them on the ground, poses them a
 ## few times a second (less the farther, least out of view) and lets them see and hear in turns. Full again in the same tick for a blow, a
 ## noise or a death near, a reaction, a door, a fight or the player. The limit of full bodies counts every actor: villagers give way to others.
+## A blow, a fight, a door, a bench and the player's aim are never refused; who only minds something (flees, cowers, stares, listens) or
+## stands near is full as far as the limit reaches, the nearest first. The others mind it light: their brain ticks a few times a second and
+## the body is moved over the ground, clear of walls, with the clip the brain plays.
 ## VillageDirector calls `begin_tick` once and `step` for every body.
 
 const NEAR_IN_M: float = 5.0              # the player this near: full...
@@ -44,6 +47,14 @@ const SIDE_ROOM_M: float = 0.3            # a body's width is left to the wall b
 const FLOOR_UP_M: float = 0.7
 const FLOOR_DOWN_M: float = 0.9
 const WALK_MPS: float = 0.25              # slower than this is standing
+const MIND_TICKS: int = 3                 # a light one who minds something or is off their way: thought and moved this often
+const LAST_STEPS_M: float = 4.0           # this near their spot the full body does the rest
+const NEAREST_STEP_M: float = 0.5
+const MIND_FULL: int = 4                  # of those who only mind something, away from the player and any enemy, this many are full
+const HELD_M: float = 3.0                 # who is full already keeps their place against somebody this much nearer
+const TURNS_DEG: Array[float] = [0.0, 50.0, -50.0, 100.0, -100.0]
+
+enum Need { NONE, WISH, MUST }
 
 var director: VillageDirector
 var enabled: bool = true
@@ -52,6 +63,8 @@ var _tick: int = 0
 var _delta: float = 1.0 / 60.0
 var _hostiles: PackedVector3Array = PackedVector3Array()
 var _other_full: int = 0                           # full bodies the limit cannot send to sleep: other actors, the bound
+var _full_now: int = 0                             # all full bodies at the start of the tick
+var _minding_full: int = 0                         # how many of `_ranked` are there for what they mind alone
 var _ranked: Dictionary[StringName, bool] = {}     # who may be full for being near or threatened (nearest first, to the limit)
 var _grid: Dictionary[Vector2i, PackedVector3Array] = {}
 var _eye: Vector3 = Vector3.INF
@@ -87,6 +100,7 @@ func begin_tick(delta: float, tick: int, people: Array[VillageDirector.Person]) 
 	_look = -cam.global_transform.basis.z if cam != null else Vector3.ZERO
 	_hostiles.clear()
 	_other_full = 0
+	_full_now = 0
 	for n: Node in director.get_tree().get_nodes_in_group(&"combat_actor"):
 		var a: CombatActor = n as CombatActor
 		if a.is_dead():
@@ -95,9 +109,11 @@ func begin_tick(delta: float, tick: int, people: Array[VillageDirector.Person]) 
 			_hostiles.append(a.global_position)
 		if not a.civil or a.get_parent() != director:
 			_other_full += 1
+			_full_now += 1
 	for p: VillageDirector.Person in people:
-		if p.bound and not p.dead and is_instance_valid(p.body):
-			_other_full += 1
+		if not p.dead and is_instance_valid(p.body):
+			_full_now += 0 if p.light else 1
+			_other_full += 1 if p.bound else 0
 	if director._doors.size() != _doors_known or tick % 120 == 0:
 		_map_doors()
 	_grid.clear()
@@ -110,9 +126,10 @@ func begin_tick(delta: float, tick: int, people: Array[VillageDirector.Person]) 
 		_rank(people)
 
 
-## Of those near the player or an enemy, the nearest to the player, as many as the full limit has left.
+## Of those who may wish to be full (near the player or an enemy, or minding something), the nearest, as many as the limit has left.
 func _rank(people: Array[VillageDirector.Person]) -> void:
 	_ranked.clear()
+	_minding_full = 0
 	if director.player == null:
 		return
 	var near: Array[Vector2] = []
@@ -121,11 +138,21 @@ func _rank(people: Array[VillageDirector.Person]) -> void:
 		var p: VillageDirector.Person = people[i]
 		if not p.dead and not p.bound and is_instance_valid(p.body):
 			var d: float = _flat(from, p.body.global_position)
-			if d < NEAR_OUT_M or _threatened(p.body.global_position):
-				near.append(Vector2(d, i))
+			var close: bool = d < NEAR_OUT_M or _threatened(p.body.global_position)
+			if close or p.wishes:
+				near.append(Vector2(d - (1000.0 if close else -HELD_M) - (0.0 if p.light else HELD_M), i))
 	near.sort()
-	for k: int in range(mini(near.size(), maxi(director.full_limit - _other_full, 0))):
-		_ranked[people[int(near[k].y)].id] = true
+	for entry: Vector2 in near:
+		var p: VillageDirector.Person = people[int(entry.y)]
+		_take_place(p, entry.x < 0.0)
+
+
+## A full body for somebody who wishes for one, if there is one left: `close` to the player or an enemy, else only minding something.
+func _take_place(p: VillageDirector.Person, close: bool) -> void:
+	if _ranked.size() >= director.full_limit - _other_full or (not close and _minding_full >= MIND_FULL):
+		return
+	_ranked[p.id] = true
+	_minding_full += 0 if close else 1
 
 
 ## True when this person is light now and has been seen to: the director has nothing more to do with the body this tick.
@@ -147,64 +174,84 @@ func step(p: VillageDirector.Person, index: int) -> bool:
 
 func _wants_full(p: VillageDirector.Person, index: int) -> bool:
 	var a: CombatActor = p.body
-	var brain: VillagerBrain = p.brain
-	p.bound = _has_reason(p, a, brain, index)
+	var need: Need = _need(p, a, p.brain, index)
+	p.bound = need == Need.MUST
+	p.wishes = need == Need.WISH
 	if p.bound:
 		p.full_until = _tick + int(HOLD_S / _delta)
 		return true
 	if _tick < p.full_until:
 		return true
-	var player: Node3D = director.player
-	if player != null:
-		var d: float = _flat(player.global_position, a.global_position)
-		p.near = d < (NEAR_OUT_M if p.near else NEAR_IN_M)
-		if p.near or _threatened(a.global_position):
-			if not _ranked.has(p.id) and _ranked.size() < director.full_limit - _other_full:
-				_ranked[p.id] = true              # a place is free: at once, not at the next ranking
-			if _ranked.has(p.id):
-				return true
 	if _eye != Vector3.INF:
 		var to: Vector3 = a.global_position + Vector3.UP * 1.2 - _eye
 		var along: float = to.dot(_look)
 		p.aimed = along > 0.0 and along < AIM_REACH_M and (to - _look * along).length() < (AIM_OUT_M if p.aimed else AIM_IN_M)
 		if p.aimed:
 			return true
+	var player: Node3D = director.player
+	if player == null:
+		return p.wishes
+	p.near = _flat(player.global_position, a.global_position) < (NEAR_OUT_M if p.near else NEAR_IN_M)
+	var close: bool = p.near or _threatened(a.global_position)
+	if p.wishes or close:
+		if not _ranked.has(p.id):
+			_take_place(p, close)                 # a place is free: at once, not at the next ranking
+		return _ranked.has(p.id)
 	return false
 
 
-## Everything but nearness that needs the whole body.
-func _has_reason(p: VillageDirector.Person, a: CombatActor, brain: VillagerBrain, index: int) -> bool:
+## What the person is about, apart from being near: MUST never gives way to the limit, WISH does.
+func _need(p: VillageDirector.Person, a: CombatActor, brain: VillagerBrain, index: int) -> Need:
 	if not p.placed or p.phase != VillageDirector.Phase.OUT or p.broke_off != &"" or p.gate != &"" or p.seat >= 0 or p.away:
-		return true
-	if a.body != CombatActor.Body.LIVE or a.bleed_left_s > 0.0 or a.blocking or a.animator == null or brain.provoked or brain.routine_paused:
-		return true
+		return Need.MUST
+	if a.body != CombatActor.Body.LIVE or a.bleed_left_s > 0.0 or a.blocking or a.animator == null:
+		return Need.MUST
+	var mood: VillageMood = brain.mood as VillageMood
+	if mood != null and mood.is_fighting():
+		return Need.MUST
+	if brain.provoked and brain.state != Brain.S.FLEE and brain.state != Brain.S.COWER and brain.state != Brain.S.IDLE:
+		return Need.MUST                          # fighting, struck, down
+	if not p.light or (_tick + index) % LOOK_EVERY == 0:
+		p.slow_reason = _slow_reason(p, a, index)
+	if p.slow_reason:
+		return Need.MUST
+	return Need.WISH if _minds(p) else Need.NONE
+
+
+## A reaction, something heard or seen, or somebody about who was seen to kill.
+func _minds(p: VillageDirector.Person) -> bool:
+	var a: CombatActor = p.body
+	var brain: VillagerBrain = p.brain
 	var senses: Perception = a.perception
-	if senses.suspicion > 0.0 or senses.heard_recently_s < HEARD_S:
+	if brain.provoked or brain.routine_paused or senses.suspicion > 0.0 or senses.heard_recently_s < HEARD_S:
+		return true
+	if senses.sees_target and Soul.status() < 0:
 		return true
 	var mood: VillageMood = brain.mood as VillageMood
-	if mood != null and mood.reaction != VillageRules.Reaction.NONE:
-		return true
-	if not p.light or (_tick + index) % LOOK_EVERY == 0:
-		p.slow_reason = _slow_reason(p, a, mood, index)
-	return p.slow_reason
+	if mood == null:
+		return false
+	return mood.reaction != VillageRules.Reaction.NONE \
+			or director.player != null and mood.remembers() and _flat(director.player.global_position, a.global_position) < _fear_m
 
 
-func _slow_reason(p: VillageDirector.Person, a: CombatActor, mood: VillageMood, index: int) -> bool:
+## What needs the whole body where the person is: a bench, a door, the last steps to their spot.
+func _slow_reason(p: VillageDirector.Person, a: CombatActor, index: int) -> bool:
 	var at: Vector3 = a.global_position
-	if mood != null:
-		if mood.is_fighting() or director.player != null and mood.remembers() and _flat(director.player.global_position, at) < _fear_m:
-			return true
-	if a.perception.sees_target and Soul.status() < 0:
-		return true
 	if director._wants_seat(p):
 		return true
 	var place: PlaceDef = director._places.get(p.slot.to_place)
 	if place == null:
 		return true
-	if place.indoors and (p.walked_m >= p.in_m - DOOR_NEAR_M or p.slot.from_place == p.slot.to_place):
-		return true
-	if not place.indoors and p.walked_m >= p.in_m - 0.01 and _flat(at, director._spot(p, place)) > AT_SPOT_M:
-		return true                              # the last steps, between benches and stalls, are the full body's
+	var standing: bool = p.slot.from_place == p.slot.to_place
+	if place.indoors:
+		if standing and _flat(at, place.outside) < DOOR_NEAR_M + 1.0:
+			return true
+		if not standing and p.walked_m >= p.in_m - DOOR_NEAR_M and _flat(at, place.outside) < DOOR_NEAR_M * 2.0:
+			return true
+	elif p.walked_m >= p.in_m - 0.01 and not (p.brain.provoked or p.brain.routine_paused):
+		var off: float = _flat(at, director._spot(p, place))
+		if off > AT_SPOT_M and off < LAST_STEPS_M:
+			return true                           # the last steps, between benches and stalls, are the full body's
 	@warning_ignore("integer_division")
 	if not p.light or (_tick + index) / LOOK_EVERY % (DOOR_EVERY / LOOK_EVERY) == 0:
 		p.door_near = _door_near(p, a)
@@ -256,14 +303,16 @@ func _door_near(p: VillageDirector.Person, a: CombatActor) -> bool:
 
 # --- the change --------------------------------------------------------------------------------------------------------
 
-## Puts the body to sleep where it is. False while it cannot (in the air, or off its way).
+## Puts the body to sleep where it is. False while it cannot (in the air), or while somebody off their way or minding something can
+## still be a full one.
 func _sleep(p: VillageDirector.Person) -> bool:
 	var a: CombatActor = p.body
 	if not a.is_on_floor():
 		return false
 	var at: Vector3 = a.global_position
 	p.aside = Vector3.ZERO
-	if p.walked_m < p.in_m - 0.01:
+	p.free = p.brain.provoked or p.brain.routine_paused
+	if not p.free and p.walked_m < p.in_m - 0.01:
 		# the point of the way the body is at: a little behind the point it was walking to
 		var best_m: float = p.walked_m
 		var best: float = INF
@@ -274,14 +323,18 @@ func _sleep(p: VillageDirector.Person) -> bool:
 				best = d
 				best_m = m
 		if best > OFF_ROUTE_M or not _clear(a, _ahead(p, best_m, at - ScheduleRules.point_along(p.way, best_m), at.y)):
-			return false
-		p.walked_m = best_m
-		p.aside = at - ScheduleRules.point_along(p.way, best_m)
-		p.aside.y = 0.0
-	else:
+			p.free = true
+		else:
+			p.walked_m = best_m
+			p.aside = at - ScheduleRules.point_along(p.way, best_m)
+			p.aside.y = 0.0
+	elif not p.free:
 		var place: PlaceDef = director._places.get(p.slot.to_place)
-		if place == null or _flat(at, director._spot(p, place)) > AT_SPOT_M:
-			return false
+		p.free = place == null or _flat(at, _back_to(p, place)) > AT_SPOT_M
+	if p.free and _full_now <= director.full_limit and _tick >= p.full_until and not p.wishes:
+		return false                              # room for a full body: it walks back with its collisions
+	if not p.light:
+		_full_now -= 1
 	p.light = true
 	p.move_s = 0.0
 	p.pose_s = 0.0
@@ -300,9 +353,10 @@ func wake(p: VillageDirector.Person) -> void:
 	if not p.light:
 		return
 	p.light = false
+	_full_now += 1
 	var a: CombatActor = p.body
 	a.light_wake = Callable()
-	if p.walked_m < p.in_m - 0.01:
+	if not p.free and p.walked_m < p.in_m - 0.01:
 		p.walked_m = minf(p.walked_m + LAG_M, maxf(p.walked_m, _due_now(p)))   # the point it walks to, ahead of where it is
 	_pose(p)
 	a.animator.tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
@@ -326,13 +380,19 @@ func heard(at: Vector3, radius: float, people: Array[VillageDirector.Person]) ->
 		return
 	for p: VillageDirector.Person in people:
 		if p.light and is_instance_valid(p.body) and p.body.global_position.distance_to(at) <= radius + NOISE_SLACK_M:
-			stirred(p)
+			_rouse(p)
 
 
 func died(at: Vector3, people: Array[VillageDirector.Person]) -> void:
 	for p: VillageDirector.Person in people:
 		if p.light and is_instance_valid(p.body) and p.body.global_position.distance_to(at) <= DEED_M:
-			stirred(p)
+			_rouse(p)
+
+
+## A noise or a death near: full at once while the limit has room; else they mind it light (the ranking takes the nearest).
+func _rouse(p: VillageDirector.Person) -> void:
+	if _full_now < director.full_limit:
+		stirred(p)
 
 
 # --- the light body ----------------------------------------------------------------------------------------------------
@@ -344,17 +404,18 @@ func _run(p: VillageDirector.Person, index: int) -> void:
 	p.sense_s += _delta
 	var at: Vector3 = a.global_position
 	var far: float = 0.0 if director.player == null else _flat(director.player.global_position, at)
-	var hidden: bool = (_tick + index) % DOOR_EVERY == 0 and director.unseen(at)
 	if (_tick + index) % DOOR_EVERY == 0:
-		p.hidden = hidden
-	var move_every: int = MOVE_TICKS[2] if p.hidden else (MOVE_TICKS[1] if far > MOVE_FAR_M else MOVE_TICKS[0])
-	if (_tick + index) % CLEAR_EVERY == 0 and p.walked_m < p.in_m - 0.01 and not _clear(a, _ahead(p, p.walked_m, p.aside, at.y)):
-		p.full_until = _tick + int(BLOCKED_HOLD_S / _delta)
-		wake(p)
-		return
-	if (_tick + index) % move_every == 0:
-		_move(p, a, p.move_s)
-		p.move_s = 0.0
+		p.hidden = director.unseen(at)
+	if p.brain.provoked or p.brain.routine_paused:
+		p.free = true
+	if p.free:
+		_run_free(p, index)
+		if not p.light:
+			return
+	else:
+		_run_route(p, index, far)
+		if not p.light:
+			return
 	var band: int = 4 if p.hidden else (0 if far < POSE_M[0] else (1 if far < POSE_M[1] else (2 if far < POSE_M[2] else 3)))
 	if (_tick + index) % POSE_TICKS[band] == 0:
 		_pose(p)
@@ -364,9 +425,121 @@ func _run(p: VillageDirector.Person, index: int) -> void:
 	if (_tick + index) % SENSE_EVERY == 0:
 		a.perception.tick(p.sense_s, a.target())
 		var mood: VillageMood = p.brain.mood as VillageMood
-		if mood != null:
-			mood._pass_time(p.sense_s)
+		if mood != null and not p.brain.provoked and not p.brain.routine_paused:
+			if _minds(p):
+				mood.tick(p.sense_s)             # light or not, they make up their mind (and a reaction takes the body)
+			else:
+				mood._pass_time(p.sense_s)
 		p.sense_s = 0.0
+
+
+## On the way as the rule has it.
+func _run_route(p: VillageDirector.Person, index: int, far: float) -> void:
+	var a: CombatActor = p.body
+	var at: Vector3 = a.global_position
+	var move_every: int = MOVE_TICKS[2] if p.hidden else (MOVE_TICKS[1] if far > MOVE_FAR_M else MOVE_TICKS[0])
+	if (_tick + index) % CLEAR_EVERY == 0 and p.walked_m < p.in_m - 0.01 and not _clear(a, _ahead(p, p.walked_m, p.aside, at.y)):
+		if _full_now < director.full_limit:
+			p.full_until = _tick + int(BLOCKED_HOLD_S / _delta)
+			wake(p)
+		else:
+			p.free = true                         # no full body left for it: round by the navigation mesh
+		return
+	if (_tick + index) % move_every == 0:
+		_move(p, a, p.move_s)
+		p.move_s = 0.0
+
+
+## Minding something, or off their way: the brain says where to (as for a full body), and the body is moved over the ground.
+func _run_free(p: VillageDirector.Person, index: int) -> void:
+	if (_tick + index) % (MIND_TICKS * (2 if p.hidden else 1)) != 0:
+		return
+	var a: CombatActor = p.body
+	var brain: VillagerBrain = p.brain
+	var dt: float = p.move_s
+	p.move_s = 0.0
+	a._wish = Vector3.ZERO
+	if brain.provoked or brain.routine_paused:
+		brain.tick(dt)
+	else:
+		_head_back(p, dt)
+	_step_free(p, a, a._wish, dt)
+
+
+## Calm again: by the navigation mesh to the way, the doorstep or the spot; there they are light as anybody.
+func _head_back(p: VillageDirector.Person, dt: float) -> void:
+	var a: CombatActor = p.body
+	var at: Vector3 = a.global_position
+	var place: PlaceDef = director._places.get(p.slot.to_place)
+	if place == null:
+		p.free = false
+		return
+	if p.walked_m < p.in_m - 0.01:
+		p.walked_m = _nearest_m(p, at)
+	var to: Vector3 = _back_to(p, place)
+	if _flat(at, to) <= (OFF_ROUTE_M if p.walked_m < p.in_m - 0.01 else AT_SPOT_M):
+		if p.walked_m < p.in_m - 0.01:
+			p.aside = at - to
+			p.aside.y = 0.0
+		p.free = false                            # from here _move goes on, and catches up
+		return
+	a.go_to(to, p.speed * VillageDirector.CATCH_UP_MAX)
+	a.turn_toward(a.global_position + a._wish, dt)
+
+
+## The metres of the way nearest to `at`, from where they were to where the rule is: nobody walks back for a point behind them.
+func _nearest_m(p: VillageDirector.Person, at: Vector3) -> float:
+	var best_m: float = p.walked_m
+	var best: float = _flat(at, ScheduleRules.point_along(p.way, best_m))
+	var m: float = p.walked_m + NEAREST_STEP_M
+	var due: float = _due_now(p)
+	while m <= due:
+		var d: float = _flat(at, ScheduleRules.point_along(p.way, m))
+		if d < best:
+			best = d
+			best_m = m
+		m += NEAREST_STEP_M
+	return best_m
+
+
+func _back_to(p: VillageDirector.Person, place: PlaceDef) -> Vector3:
+	if p.walked_m < p.in_m - 0.01:
+		return ScheduleRules.point_along(p.way, p.walked_m)
+	return place.outside if place.indoors else director._spot(p, place)
+
+
+## One step of `wish` metres a second over `dt`, round what is solid (or not at all), giving the others room.
+func _step_free(p: VillageDirector.Person, a: CombatActor, wish: Vector3, dt: float) -> void:
+	var at: Vector3 = a.global_position
+	var push: Vector3 = _push_from_others(at, Vector3.ZERO) * PUSH_MPS_PER_M
+	a.velocity = Vector3.ZERO
+	if wish.length_squared() < 0.01 and push.length_squared() < 0.01:
+		return
+	for turn: float in TURNS_DEG:
+		var step: Vector3 = (wish.rotated(Vector3.UP, deg_to_rad(turn)) + push) * dt
+		step.y = 0.0
+		var to: Vector3 = at + step
+		if not _clear(a, to + step.normalized() * CLEAR_R_M * 0.5):
+			continue
+		var floor_y: float = _floor_under(a, to)
+		if is_nan(floor_y):
+			continue
+		a.velocity = step / dt
+		a.global_position = Vector3(to.x, floor_y, to.z)
+		a._last_floor = a.global_position
+		return
+
+
+## The ground under `to` within a step of where the body is, else NAN.
+func _floor_under(a: CombatActor, to: Vector3) -> float:
+	var y: float = a.global_position.y
+	_floor_query.from = Vector3(to.x, y + FLOOR_UP_M, to.z)
+	_floor_query.to = Vector3(to.x, y - FLOOR_DOWN_M, to.z)
+	var hit: Dictionary = a.get_world_3d().direct_space_state.intersect_ray(_floor_query)
+	if hit.is_empty():
+		return NAN
+	var point: Vector3 = hit["position"]
+	return point.y
 
 
 ## Where the body will be a few steps on.
@@ -385,10 +558,11 @@ func _pose(p: VillageDirector.Person) -> void:
 	var a: CombatActor = p.body
 	var dt: float = p.pose_s
 	p.pose_s = 0.0
-	if a.horizontal_speed() > WALK_MPS:
-		a.play_locomotion()
-	else:
-		p.brain._activity(dt)
+	if not (p.brain.provoked or p.brain.routine_paused):      # else the clip is the one their brain plays
+		if a.horizontal_speed() > WALK_MPS:
+			a.play_locomotion()
+		else:
+			p.brain._activity(dt)
 	a.animator.tick(dt)
 	a.animator.tree.advance(dt)
 
@@ -448,6 +622,19 @@ func _due_now(p: VillageDirector.Person) -> float:
 ## Walkers step aside from whoever is near (to their own right from who comes the other way) and drift back to the way.
 func _give_room(p: VillageDirector.Person, at: Vector3, ahead: Vector3, on_way: Vector3, dt: float) -> void:
 	var forward: Vector3 = Vector3(ahead.x, 0.0, ahead.z).normalized()
+	var push: Vector3 = _push_from_others(at, forward)
+	var aside: Vector3 = p.aside.move_toward(Vector3.ZERO, ASIDE_BACK_MPS * dt)
+	if push != Vector3.ZERO:
+		var wider: Vector3 = (aside + push * PUSH_MPS_PER_M * dt).limit_length(ASIDE_MAX_M)
+		var wall: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(on_way + Vector3.UP * 0.5,
+				on_way + wider.normalized() * (wider.length() + SIDE_ROOM_M) + Vector3.UP * 0.5, Layers.WORLD | Layers.DOOR)
+		if p.body.get_world_3d().direct_space_state.intersect_ray(wall).is_empty():
+			aside = wider
+	p.aside = aside
+
+
+## Metres of room wanted from whoever is within ROOM_M; walking (`forward`), one passes whoever comes on the right.
+func _push_from_others(at: Vector3, forward: Vector3) -> Vector3:
 	var right: Vector3 = Vector3(-forward.z, 0.0, forward.x)
 	var push: Vector3 = Vector3.ZERO
 	var cell: Vector2i = _cell(at)
@@ -463,14 +650,7 @@ func _give_room(p: VillageDirector.Person, at: Vector3, ahead: Vector3, on_way: 
 				push += away / d * (ROOM_M - d)
 				if away.dot(forward) < 0.0:
 					push += right * (ROOM_M - d)
-	var aside: Vector3 = p.aside.move_toward(Vector3.ZERO, ASIDE_BACK_MPS * dt)
-	if push != Vector3.ZERO:
-		var wider: Vector3 = (aside + push * PUSH_MPS_PER_M * dt).limit_length(ASIDE_MAX_M)
-		var wall: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(on_way + Vector3.UP * 0.5,
-				on_way + wider.normalized() * (wider.length() + SIDE_ROOM_M) + Vector3.UP * 0.5, Layers.WORLD | Layers.DOOR)
-		if p.body.get_world_3d().direct_space_state.intersect_ray(wall).is_empty():
-			aside = wider
-	p.aside = aside
+	return push
 
 
 func _put(at: Vector3) -> void:

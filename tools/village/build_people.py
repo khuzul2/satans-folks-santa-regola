@@ -49,7 +49,8 @@ script = ExtResource("2")
 from_hour = {hour}
 activity = &"{activity}"
 place_id = &"{place}"
-''' + ("leaves = true\n" if leaves else ""))
+''' + ("leaves = true\n" if leaves else "")
+                    + ("child_later = true\n" if person.get("child_later") else ""))
     return f'''[gd_resource type="Resource" script_class="ScheduleDef" format=3]
 
 [ext_resource type="Script" path="res://src/contracts/schedule_def.gd" id="1"]

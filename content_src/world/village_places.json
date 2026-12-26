@@ -20,7 +20,7 @@
   {"id": "plc_home_housekeeper", "door": "door_housekeeper_front", "at": [0.0, -0.9], "face": [0.0, 0.0], "indoors": true, "room_for": 2, "owner": "npc_housekeeper", "trespass": [0, 24]},
   {"id": "plc_home_priest_house", "door": "door_priest_house_front", "at": [0.0, -0.9], "face": [0.0, 0.0], "indoors": true, "room_for": 1, "owner": "npc_priest", "trespass": [0, 24]},
   {"id": "plc_home_rectory", "door": "door_rectory_front", "at": [0.0, -0.9], "face": [0.0, 0.0], "indoors": true, "room_for": 5, "owner": "npc_priest", "trespass": [0, 24]},
-  {"id": "plc_inn_common", "at": [-0.68, -1.25], "face": [-1.1, -3.0], "room_for": 6, "door": "door_inn_front", "island": true, "owner": "npc_innkeeper"},
+  {"id": "plc_inn_common", "at": [-0.68, -1.25], "face": [-1.1, -3.0], "room_for": 8, "door": "door_inn_front", "island": true, "owner": "npc_innkeeper"},
   {"id": "plc_inn_counter", "at": [2.25, -3.0], "face": [0.5, -3.0], "room_for": 2, "door": "door_inn_front", "island": true, "owner": "npc_innkeeper"},
   {"id": "plc_well", "poi": "poi_square", "at": [0.0, 2.2], "face": [0.0, 0.0], "room_for": 3},
   {"id": "plc_market_1", "poi": "poi_square", "at": [-7.8, -5.6], "face": [-9.5, -7.0], "room_for": 2},

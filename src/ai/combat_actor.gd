@@ -678,11 +678,18 @@ func lunge(dir: Vector3, speed: float) -> void:
 	_wish = flat
 
 
+const REPATH_M: float = 0.1
+const REPATH_TICKS: int = 15           # ...and no longer than this: the mesh under it may have changed (streaming)
+var _repath_at: int = 0
+
 ## Toward a point, by the navigation mesh when the map has one, straight otherwise (with feelers when the archetype has them).
 func go_to(point: Vector3, speed: float) -> void:
 	var dest: Vector3 = point
 	if nav != null and _nav_has_map():
-		nav.target_position = point
+		# set anew, the path is searched anew (a millisecond in the village): a standing goal keeps its path a moment
+		if nav.target_position.distance_squared_to(point) > REPATH_M * REPATH_M or Engine.get_physics_frames() >= _repath_at:
+			nav.target_position = point
+			_repath_at = Engine.get_physics_frames() + REPATH_TICKS
 		if not nav.is_navigation_finished():
 			dest = _next_corner()
 	elif archetype.feeler_steering:

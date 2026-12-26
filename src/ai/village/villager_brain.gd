@@ -117,6 +117,10 @@ func _headway(delta: float) -> void:
 		_squeeze_s = SQUEEZE_S
 
 
+func squeeze() -> void:
+	_squeeze_s = SQUEEZE_S
+
+
 func squeezing() -> bool:
 	return _squeeze_s > 0.0
 

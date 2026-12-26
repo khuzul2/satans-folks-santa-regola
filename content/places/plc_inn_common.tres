@@ -11,4 +11,4 @@ facing = -0.6371
 owner_id = &"npc_innkeeper"
 door_id = &"door_inn_front"
 outside = Vector3(16.246445, -7.8247094, 92.166)
-room_for = 6
+room_for = 8

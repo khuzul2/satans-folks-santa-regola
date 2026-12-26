@@ -99,20 +99,25 @@ func test_the_night_is_the_watch_s() -> void:
 
 ## Somebody coming home late is in their doorway when the clock is set (one sleeps): the door is shut behind them.
 func test_a_door_does_not_stay_open_when_the_clock_is_set() -> void:
-	await _village(23.6)
+	await _village(21.6)
 	var door: Door = null
-	for n: Node in _slice.world.find_children("door_square_row_1_front*", "AnimatableBody3D", true, false):
-		door = n as Door
-	assert_not_null(door, "the late one's door")
-	var opened: bool = false
-	for i: int in range(LATE_TICKS):
+	Engine.time_scale = 2.0
+	for i: int in range(LATE_TICKS * 2):
 		await _ticks(1)
-		if door.state() == Enums.DoorState.OPEN:
-			opened = true
+		for id: StringName in _slice.director.people():
+			var p: VillageDirector.Person = _slice.director._by_id[id]
+			if p.phase == VillageDirector.Phase.ENTER_STEP and p.door != &"door_inn_front" and _slice.director.door_of(p.door).is_open():
+				door = _slice.director.door_of(p.door)
+				break
+		if door != null:
 			break
-	assert_true(opened, "somebody comes home")
+	Engine.time_scale = 1.0
+	assert_not_null(door, "somebody comes home")
 	await _set_hour(2.0)
-	assert_true(door.state() != Enums.DoorState.OPEN, "the door is shut")
+	var probe: VillageProbe = VillageProbe.new(_slice)
+	probe.doors_at_night()
+	assert_true(door.state() != Enums.DoorState.OPEN, "%s is shut" % door.door_id)
+	assert_false(probe.issues.has("door_open_at_night"), str(probe.log_lines.get("door_open_at_night", [])))
 
 
 func test_some_guests_sit_on_the_inn_benches_in_the_evening() -> void:
@@ -127,3 +132,16 @@ func test_some_guests_sit_on_the_inn_benches_in_the_evening() -> void:
 		if body != null and body.seated:
 			seated += 1
 	assert_true(seated >= 2, "%d seated" % seated)
+	var far_bench: int = 0
+	for id: StringName in _slice.director.people():                   # whoever has a bench has reached it: none goes to and fro
+		var p: VillageDirector.Person = _slice.director._by_id[id]
+		if p.body != null and p.slot.to_place == &"plc_inn_common" and p.slot.from_place == p.slot.to_place and p.spot < 4:
+			assert_eq(p.seat, p.spot, "%s is on bench %d" % [id, p.spot])
+			far_bench += 1
+	assert_true(far_bench >= 2, "%d for the benches" % far_bench)
+	var room: PlaceDef = _slice.director._places[&"plc_inn_common"]
+	var spots: PackedVector3Array = _slice.director._spots(room)
+	assert_eq(spots.size(), 8, "room for eight")
+	var door: Door = _slice.director.door_of(room.door_id)
+	for at: Vector3 in spots:
+		assert_true(_slice.director._behind(at, door, room.position, room.position), "%s is in the room" % at)

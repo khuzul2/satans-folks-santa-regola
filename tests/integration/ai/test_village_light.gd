@@ -271,6 +271,52 @@ func test_after_ten_minutes_light_everybody_is_where_the_day_says() -> void:
 	assert_true(wrong.is_empty(), str(wrong))
 
 
+## A massacre: thirty who see it run. Only as many are full as the limit says, the others run light: away, no faster than a runner,
+## through nothing.
+func test_thirty_who_flee_stay_within_the_full_limit() -> void:
+	_make_village(10.0, Vector3(0.0, 1.6, 0.0), 0, true, true)
+	await _settle()
+	await _frames(60)                                    # the watch gives every body its mood
+	var fled: Array[StringName] = []
+	var from: Dictionary[StringName, Vector3] = {}
+	for id: StringName in _director.people():
+		var mood: VillageMood = _watch.mood_of(id)
+		if mood != null and not mood.is_watch and fled.size() < 30:
+			fled.append(id)
+			from[id] = _director.body_of(id).global_position
+			mood.begin(VillageRules.Reaction.FLEE)
+	assert_eq(fled.size(), 30)
+	var most: int = 0
+	var worst_step: float = 0.0
+	var light_moving: Dictionary[StringName, bool] = {}
+	var last: Dictionary[StringName, Vector3] = from.duplicate()
+	for t: int in range(60 * 8):
+		await _tree.physics_frame
+		var full: int = 0
+		for id: StringName in _director.people():
+			if _director.body_of(id) != null and not _director.is_light(id):
+				full += 1
+		for id: StringName in fled:
+			var body: CombatActor = _director.body_of(id)
+			if body == null:
+				continue
+			var step: float = _flat(last[id], body.global_position)
+			worst_step = maxf(worst_step, step)
+			if _director.is_light(id) and step > 0.01:
+				light_moving[id] = true
+			last[id] = body.global_position
+		if t > 30:
+			most = maxi(most, full)
+	var went: int = 0
+	for id: StringName in fled:
+		went += 1 if _director.body_of(id) == null or _flat(_director.body_of(id).global_position, from[id]) > 2.0 else 0
+	print("[LIGHT] massacre: most full=%d, %d ran light, %d got away, worst step %.2f" % [most, light_moving.size(), went, worst_step])
+	assert_true(most <= _director.full_limit + 2, "%d full" % most)        # two may be at a door or in the air
+	assert_true(light_moving.size() >= 4, "%d ran light" % light_moving.size())
+	assert_true(went >= 20, "%d got away" % went)
+	assert_true(worst_step <= 0.3, "%.2f" % worst_step)
+
+
 ## The budget, as a ratio on this machine: sixty-six, light, cost a tick no more than twenty-four full ones (with room for a noisy machine).
 func test_sixty_six_light_cost_no_more_than_twenty_four_full() -> void:
 	var cost: Array[float] = []

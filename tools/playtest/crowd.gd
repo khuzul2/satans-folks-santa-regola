@@ -5,6 +5,8 @@ extends Node
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/playtest/crowd.tscn -- --count=66
 ## `--counts=0,24,66` times them one after the other in this process. `--hour=9.5 --ticks=1800 --x=5 --z=9 --yaw=0 --full=N` (the limit of full
 ## bodies; without it the game's). `--light=0` keeps everybody full (what it was before the light level). `--out=<abs json>`.
+## `--flee=30`: as the timing begins, so many of the nearest to the well run from it, as after a massacre there (`full` then: the most full
+## bodies seen in the timing).
 
 const SETTLE_TICKS: int = 420
 const COPY_SHIFT_S: float = 2.5          # each round of copies sets out this much after the one before
@@ -23,8 +25,9 @@ func _ready() -> void:
 	for text: String in _arg("counts", _arg("count", "66")).split(","):
 		var result: Dictionary = await run(self, text.to_int(), _arg("hour", "9.5").to_float(), _arg("ticks", "1800").to_int(),
 				Vector2(_arg("x", "5").to_float(), _arg("z", "9").to_float()), deg_to_rad(_arg("yaw", "0").to_float()), _arg("full", "0").to_int(),
-				_arg("light", "1") != "0")
+				_arg("light", "1") != "0", _arg("flee", "0").to_int())
 		out.append(result)
+		print("[CROWD] fled=%d full most=%d" % [result["fled"], result["full_most"]])
 		print("[CROWD] count=%d bodies=%d light=%d ms/tick mean=%.2f p95=%.2f p99=%.2f worst=%.2f director ms mean=%.2f worst=%.2f" % [result["count"],
 				result["bodies"], result["light"], result["mean_ms"], result["p95_ms"], result["p99_ms"], result["worst_ms"], result["director_ms"],
 				result["director_worst_ms"]])
@@ -79,7 +82,7 @@ static func populate(director: VillageDirector, count: int, hour: float) -> void
 
 
 static func run(parent: Node, count: int, hour: float, ticks: int, at: Vector2, yaw: float, full_limit: int,
-		light_level: bool = true) -> Dictionary:
+		light_level: bool = true, flee: int = 0) -> Dictionary:
 	var tree: SceneTree = parent.get_tree()
 	Game.new_game(1)
 	Clock.hold(&"loading", true)
@@ -94,6 +97,8 @@ static func run(parent: Node, count: int, hour: float, ticks: int, at: Vector2, 
 	for i: int in range(SETTLE_TICKS):
 		await tree.physics_frame
 	Clock.hold(&"loading", false)
+	var fled: int = _massacre(director, flee)
+	var full_most: int = 0
 	var tick_us: Array[int] = []
 	var director_us: Array[int] = []
 	var was: int = Time.get_ticks_usec()
@@ -103,6 +108,12 @@ static func run(parent: Node, count: int, hour: float, ticks: int, at: Vector2, 
 		tick_us.append(now - was)
 		director_us.append(director.last_usec)
 		was = now
+		if flee > 0 and i > 30 and i % 10 == 0:
+			var full: int = 0
+			for id: StringName in director.people():
+				full += 1 if director.body_of(id) != null and not director.is_light(id) else 0
+			full_most = maxi(full_most, full)
+			was = Time.get_ticks_usec()
 	var bodies: int = 0
 	var light: int = 0
 	for id: StringName in director.people():
@@ -110,7 +121,7 @@ static func run(parent: Node, count: int, hour: float, ticks: int, at: Vector2, 
 		if body != null:
 			bodies += 1
 			light += 1 if director.is_light(id) else 0
-	var out: Dictionary = {"count": count, "bodies": bodies, "light": light, "mean_ms": VillageProbe._mean(tick_us) / 1000.0,
+	var out: Dictionary = {"fled": fled, "full_most": full_most, "count": count, "bodies": bodies, "light": light, "mean_ms": VillageProbe._mean(tick_us) / 1000.0,
 			"p95_ms": VillageProbe._pct(tick_us, 0.95) / 1000.0, "p99_ms": VillageProbe._pct(tick_us, 0.99) / 1000.0,
 			"worst_ms": VillageProbe._pct(tick_us, 1.0) / 1000.0, "director_ms": VillageProbe._mean(director_us) / 1000.0,
 			"director_worst_ms": VillageProbe._pct(director_us, 1.0) / 1000.0}
@@ -119,3 +130,22 @@ static func run(parent: Node, count: int, hour: float, ticks: int, at: Vector2, 
 	for i: int in range(5):
 		await tree.physics_frame
 	return out
+
+
+## The `count` people nearest to the well flee from it, as their moods would have them after a killing there.
+static func _massacre(director: VillageDirector, count: int) -> int:
+	var watch: VillageWatch = WitnessService.current().watch if WitnessService.current() != null else null
+	if watch == null or count <= 0:
+		return 0
+	watch.attach_all()
+	var well: Vector3 = director._places[&"plc_well"].position
+	var near: Array[Vector2] = []
+	var ids: Array[StringName] = director.people()
+	for i: int in range(ids.size()):
+		var mood: VillageMood = watch.mood_of(ids[i])
+		if mood != null and not mood.is_watch and director.body_of(ids[i]) != null:
+			near.append(Vector2(director.body_of(ids[i]).global_position.distance_to(well), i))
+	near.sort()
+	for k: int in range(mini(count, near.size())):
+		watch.mood_of(ids[int(near[k].y)]).begin(VillageRules.Reaction.FLEE)
+	return mini(count, near.size())
