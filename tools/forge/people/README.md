@@ -29,6 +29,12 @@ The bodies of children have no cuts (`"caps": false`) and are never rendered unc
 A bake at 4096 (`atlas`) takes about 9 minutes on 4 cores and up to 5 GB, painting at 4096 about 4 GB: two at once, or one beside the
 running game, can run out of memory. Persons with `"atlas": 2048` need a quarter.
 
+## A face that moves
+
+`python3 face.py <id>` adds the blend shapes fear, pain, scream and blink, teeth, gums and a tongue to the finished files (a few seconds, no
+bake); in the game `FaceMoves` plays them. It is no step of `make.py` yet: a trial, only `en_folk_priest` has it, and after a new `export` of
+that person it has to run again. `tools/capture/face_film` films the face, `python tools/capture/face_speed.py` measures its cost on a graphics card.
+
 ## Check
 
 The clip poses come from the game: `godot --headless --path . res://tools/forge/people/clip_poses.tscn` writes `<work>/poses.json`

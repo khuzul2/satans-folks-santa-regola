@@ -172,6 +172,11 @@ static func with_rest(mesh: Mesh) -> ArrayMesh:
 	if mesh.has_meta(REST_META):
 		return mesh.get_meta(REST_META)
 	var out: ArrayMesh = ArrayMesh.new()
+	var face: PackedInt32Array = _face_shapes(own)
+	if not face.is_empty():
+		out.blend_shape_mode = own.blend_shape_mode
+	for i: int in face:
+		out.add_blend_shape(own.get_blend_shape_name(i))
 	for s: int in range(mesh.get_surface_count()):
 		readbacks += 1
 		var arrays: Array = mesh.surface_get_arrays(s)
@@ -186,10 +191,26 @@ static func with_rest(mesh: Mesh) -> ArrayMesh:
 		if s == 0:
 			arrays[Mesh.ARRAY_COLOR] = _mark_gear(arrays, rest, body_name(mesh))
 		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES] if arrays[Mesh.ARRAY_BONES] != null else PackedInt32Array()
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, _flags(verts.size(), bones.size()))
+		var moves: Array[Array] = []
+		if not face.is_empty():
+			var all: Array[Array] = mesh.surface_get_blend_shape_arrays(s)
+			for i: int in face:
+				moves.append(all[i])
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, moves, {}, _flags(verts.size(), bones.size()))
 		out.surface_set_material(s, mesh.surface_get_material(s))
 	mesh.set_meta(REST_META, out)
 	return out
+
+
+## The blend shapes of a face that moves (FaceMoves) stay on a wounded body; those of the skirt do not. Empty without all of them.
+static func _face_shapes(mesh: ArrayMesh) -> PackedInt32Array:
+	var out: PackedInt32Array = PackedInt32Array()
+	if mesh == null:
+		return out
+	for i: int in range(mesh.get_blend_shape_count()):
+		if mesh.get_blend_shape_name(i) in FaceMoves.NAMES:
+			out.append(i)
+	return out if out.size() == FaceMoves.NAMES.size() else PackedInt32Array()
 
 
 ## The forged body a mesh is of: the file it was read from ("" when made in code).
