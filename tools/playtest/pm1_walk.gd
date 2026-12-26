@@ -10,7 +10,7 @@ extends Node
 ##
 ## Route: arrival (0,470) 18:30 -> south road (sprint, crouch, jumps, a trunk) -> crossroads (pause) ->
 ## gate -> lane -> inn door -> stair (sprint, jump) -> room door -> bed (interact spam) -> the Dream
-## (3 stations) -> wake 05:00 -> bed again (must refuse) -> out of the inn -> square -> church door ->
+## (7 places, wake at the altar) -> wake 05:00 -> bed again (must refuse) -> out of the inn -> square -> church door ->
 ## forge -> herbalist -> inn -> square -> rest of the cycle fast (bells, 21:00 night, storm, rain, lantern)
 ## -> `dream` console command (60 s idle exit, dream_skip).
 ##
@@ -404,27 +404,30 @@ func _dream() -> void:
 	await _world_check("dream_entry", true)
 	await _look_check("dream_entry")
 	var base: Vector3 = dream.global_position
-	var stands: Array[Vector2] = [Vector2(-1.2, -6.4), Vector2(0.0, -18.4), Vector2(0.0, -32.4)]
-	var names: Array[String] = ["pew", "font", "altar"]
-	var keys: Array[StringName] = [&"DREAM_PEW", &"DREAM_FONT", &"DREAM_ALTAR"]
-	for i: int in range(keys.size()):
-		var st: DreamStation = null
-		for cand: DreamStation in dream.stations:
-			if cand.line_key == keys[i]:
-				st = cand
+	for spec: DreamPlaces.Spec in DreamPlaces.specs():
+		var st: DreamStation = dream.station(spec.id)
+		var tag: String = String(spec.id).to_lower()
 		if st == null:
-			_bug("major", "dream station %s missing" % keys[i], "")
+			_bug("major", "dream place %s missing" % spec.id, "")
 			continue
-		await _walk_to(Vector2(base.x + stands[i].x, base.z + stands[i].y), "dream_" + names[i], 0.35)
+		# down the middle of the nave first, then across to the place
+		await _walk_to(Vector2(base.x, base.z + spec.stand.z), "dream_nave", 0.5)
+		await _walk_to(Vector2(base.x + spec.stand.x, base.z + spec.stand.z), "dream_" + tag, 0.35)
 		await _aim(st.global_position)
 		await _settle(4)
-		_log("DREAM station %s focus=%s ray=%s cam=%s station=%s" % [names[i], _last_focus, _ray_probe(), _v3(_p.camera.global_position), _v3(st.global_position)])
-		_expect(_interactor.focused() == st.interactable, "dream station %s in focus" % names[i], "focus=%s" % _last_focus)
-		await _shot("dream_%s_prompt" % names[i])
+		_log("DREAM place %s focus=%s ray=%s cam=%s station=%s" % [tag, _last_focus, _ray_probe(), _v3(_p.camera.global_position), _v3(st.global_position)])
+		_expect(_interactor.focused() == st.interactable, "dream place %s in focus" % tag, "focus=%s" % _last_focus)
+		await _shot("dream_%s_prompt" % tag)
 		await _press_interact()
 		await _wait_s(2.0)
-		_expect(st.done, "dream station %s used" % names[i], "used=%d" % dream.used)
-		await _shot("dream_%s_line" % names[i])
+		_expect(st.done, "dream place %s used" % tag, "used=%d" % dream.used)
+		await _shot("dream_%s_line" % tag)
+	# The altar was the last: a second press on it wakes.
+	_expect(not dream.is_finished, "hearing every place does not end the Dream", "used=%d" % dream.used)
+	_expect(_last_focus == &"PROMPT_DREAM_WAKE", "the altar offers to wake", "focus=%s" % _last_focus)
+	await _shot("dream_wake_prompt")
+	await _press_interact()
+	_expect(dream.waking, "second press on the altar wakes", "waking=%s" % str(dream.waking))
 	var hold_h: float = Clock.now_hours()
 	for i: int in range(900):
 		await get_tree().physics_frame
