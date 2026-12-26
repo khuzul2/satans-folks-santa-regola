@@ -1,0 +1,246 @@
+extends Node
+## Pictures of the village's people in their film bodies, in the game's own light (GameMain) by day.
+##   Godot --rendering-driver vulkan --path . res://tools/capture/village_dress.tscn -- --out=<dir> [--only=market,inn,smithy,church,lineup,film]
+##   [--hour=10.25] [--frames=90] [--fps=10, the same as --fixed-fps]
+## market, inn, smithy and church look at whoever stands at those places at their hours; lineup puts every body and dye of the wardrobe in
+## rows in the square; film takes the square for `frames` pictures while the village goes about. Prints [MEM] and [NEAR] lines.
+
+const MAIN: String = "res://scenes/main.tscn"
+const EYE: float = 1.6
+const HOLD: StringName = &"village_dress"
+const SETTLE: int = 30
+
+var _main: GameMain
+var _field: HeightField
+var _out: String = ""
+var _only: PackedStringArray = ["market", "inn", "smithy", "church", "lineup", "film"]
+var _hour: float = 10.25
+var _frames_n: int = 90
+
+
+func _arg(key: String, fallback: String) -> String:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--%s=" % key):
+			return a.substr(key.length() + 3)
+	return fallback
+
+
+func _ready() -> void:
+	_out = _arg("out", "/tmp/dress/shots")
+	if _arg("only", "") != "":
+		_only = _arg("only", "").split(",", false)
+	_frames_n = _arg("frames", "90").to_int()
+	DirAccess.make_dir_recursive_absolute(_out)
+	_run.call_deferred()
+
+
+func _run() -> void:
+	RenderingServer.render_loop_enabled = false
+	get_viewport().disable_3d = true
+	_field = HeightField.load_default()
+	_main = (load(MAIN) as PackedScene).instantiate() as GameMain
+	add_child(_main)
+	while not _main.is_ready_to_play:
+		await get_tree().process_frame
+	var size: Vector2i = Vector2i(1280, 720)
+	get_window().size = size
+	get_window().content_scale_size = size
+	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+	_main.player.set_physics_process(false)
+	for n: Node in _main.find_children("*", "CanvasLayer", true, false):
+		if not n.is_in_group(&"film_pass"):
+			(n as CanvasLayer).visible = false
+	Clock.hold(HOLD, true)
+	RenderingServer.render_loop_enabled = true
+	get_viewport().disable_3d = false
+	var director: VillageDirector = VillageDirector.current()
+	for shot: String in _only:
+		match shot:
+			"market":
+				await _place(director, "market", 10.25, [&"plc_buy_1", &"plc_buy_3", &"plc_buy_6"], 5.5)
+			"smithy":
+				await _place(director, "smithy", 10.25, [&"plc_forge_wood", &"plc_forge_cart"], 6.0, &"npc_blacksmith")
+			"church":
+				await _place(director, "church", 8.15, [&"plc_mass_01", &"plc_mass_02", &"plc_mass_10", &"plc_mass_11"], 7.0)
+			"inn":
+				await _place(director, "inn", 19.0, [&"plc_inn_common"], 2.6)
+			"lineup":
+				await _lineup(director)
+			"film":
+				await _film(director)
+	print("[CAPTURE] done")
+	get_tree().quit()
+
+
+## The clock set, the weather clear, everybody settled.
+func _weather_at(hour: float, eye: Vector3, target: Vector3) -> void:
+	Clock.set_hour(hour)
+	var weather: WeatherSystem = get_tree().get_first_node_in_group(WeatherSystem.GROUP) as WeatherSystem
+	Clock.debug_set_weather(Enums.Weather.CLEAR)
+	WorldEnvironmentController.current().force_state(Enums.Weather.CLEAR, 0)
+	weather.force_weather(Enums.Weather.CLEAR)
+	await _aim(eye, target)
+	for i: int in range(150):                       # doors, ways and bodies
+		await get_tree().physics_frame
+	WorldEnvironmentController.current().snap()
+	weather.snap()
+	await _aim(eye, target)
+
+
+func _aim(eye: Vector3, target: Vector3) -> void:
+	var d: Vector3 = target - eye
+	_main.player.global_position = eye - Vector3(0.0, EYE, 0.0)
+	_main.player.velocity = Vector3.ZERO
+	_main.player.rotation.y = atan2(-d.x, -d.z)
+	_main.player.head.rotation.x = atan2(d.y, Vector2(d.x, d.z).length())
+	for i: int in range(120):
+		if _main.streamer.is_settled():
+			break
+		await get_tree().physics_frame
+
+
+func _ground(x: float, z: float, up: float) -> Vector3:
+	return Vector3(x, _field.height_at(x, z) + up, z)
+
+
+func _shoot(label: String) -> void:
+	for gn: Node in _main.find_children("*", "GrassField", true, false):
+		var c: Camera3D = get_viewport().get_camera_3d()
+		(gn as GrassField).update_cells(Vector2(c.global_position.x, c.global_position.z), true)
+	for i: int in range(18):
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_out, label])
+	_stats(label)
+
+
+func _stats(label: String) -> void:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	var near: int = 0
+	var inview: int = 0
+	for n: Node in get_tree().get_nodes_in_group(&"combat_actor"):
+		var a: CombatActor = n as CombatActor
+		if a.visible and a.global_position.distance_to(cam.global_position) < 7.0:
+			near += 1
+			inview += 1 if cam.is_position_in_frustum(a.global_position + Vector3.UP) else 0
+	print("[MEM] %s video_mb=%.0f texture_mb=%.0f buffer_mb=%.0f draws=%d primitives=%d close_bodies=%d in_view=%d" % [label,
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0,
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0,
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) / 1048576.0,
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), near, inview])
+
+
+## Looks at the middle of those who stand at these places, from `back_m` to the side of their middle.
+func _place(director: VillageDirector, label: String, hour: float, places: Array[StringName], back_m: float, who: StringName = &"") -> void:
+	var mid: Vector3 = Vector3.ZERO
+	var n: int = 0
+	for id: StringName in places:
+		var p: PlaceDef = director._places.get(id)
+		if p != null:
+			mid += p.position
+			n += 1
+	mid /= maxi(n, 1)
+	await _weather_at(hour, mid + Vector3(back_m, EYE, back_m), mid + Vector3.UP)
+	if who != &"" and director.body_of(who) != null:
+		mid = director.body_of(who).global_position
+	var bodies: Array[Vector3] = []
+	for id: StringName in director.people():
+		var b: CombatActor = director.body_of(id)
+		if b != null and b.global_position.distance_to(mid) < 9.0:
+			bodies.append(b.global_position)
+	print("[SHOT] %s at %s: %d people within 9 m" % [label, mid, bodies.size()])
+	var centre: Vector3 = Vector3.ZERO
+	for at: Vector3 in bodies:
+		centre += at
+	centre = centre / bodies.size() if not bodies.is_empty() else mid
+	var k: int = 0
+	for offset: Vector3 in _offsets(label, back_m):
+		var eye: Vector3 = centre + offset
+		eye.y = maxf(_field.height_at(eye.x, eye.z), centre.y) + 1.6
+		await _aim(eye, centre + Vector3.UP * 0.9)
+		for i: int in range(10):
+			await get_tree().physics_frame
+		await _shoot("%s_%d" % [label, k])
+		k += 1
+
+
+## Where to look from: four sides, the inn from within the room.
+func _offsets(label: String, back_m: float) -> Array[Vector3]:
+	if label == "inn":
+		var door: Door = VillageDirector.current().door_of(&"door_inn_front")
+		var basis: Basis = (door.get_parent() as Node3D).global_transform.basis
+		return [basis * Vector3(0.0, 0.0, back_m), basis * Vector3(back_m, 0.0, 0.6)]
+	return [Vector3(0.0, 0.0, back_m), Vector3(back_m, 0.0, 0.0), Vector3(0.0, 0.0, -back_m), Vector3(-back_m, 0.0, 0.0)]
+
+
+## Every body in every dye, standing in rows facing the eye, at the square.
+func _lineup(director: VillageDirector) -> void:
+	var looks: Array[VillageLooks.Look] = director.looks.all_looks()
+	var base: Vector3 = Vector3(3.0, 0.0, 16.0)
+	var made: Array[CombatActor] = []
+	var per: int = 9
+	var row_n: int = 0
+	var page: int = 0
+	await _weather_at(11.0, _ground(base.x, base.z + 4.0, EYE), _ground(base.x, base.z, 1.0))
+	director.process_mode = Node.PROCESS_MODE_DISABLED
+	for id: StringName in director.people():                  # nobody in the way of the row
+		if director.body_of(id) != null:
+			director.body_of(id).visible = false
+	while row_n * per < looks.size():
+		var x: float = base.x - float(per - 1) * 0.5 * 0.72
+		for i: int in range(mini(per, looks.size() - row_n * per)):
+			var look: VillageLooks.Look = looks[row_n * per + i]
+			var a: CombatActor = look.scene().instantiate() as CombatActor
+			var watch: bool = look.body == VillageLooks.WATCH_BODY
+			var arch: ArchetypeDef = (Content.get_def(&"arch_watchman" if watch else &"arch_villager") as ArchetypeDef).duplicate() as ArchetypeDef
+			VillageDirector.fit_archetype(arch, look.body)
+			a.archetype = arch
+			var def: ActorDef = (Content.actor(&"en_watchman" if watch else &"en_villager") as ActorDef).duplicate() as ActorDef
+			if not watch:
+				def.weapon_id = &""
+			a.actor_def = def
+			a.fixed_id = StringName("amb_line%d" % (row_n * per + i))
+			a.civil = true
+			a.variant = 0
+			VillageDirector.dress_body(a, look)
+			add_child(a)
+			a.global_position = _ground(x + i * 0.72, base.z, 0.02)
+			a.rotation.y = PI                               # facing +Z, the eye
+			a.staged = true
+			a.play(&"idle")
+			made.append(a)
+		await _aim(_ground(base.x, base.z + 4.3, 1.4), _ground(base.x, base.z, 0.9))
+		_main.player.camera.fov = 70.0
+		for i: int in range(20):
+			await get_tree().physics_frame
+		await _shoot("lineup_%d" % page)
+		await _aim(_ground(base.x - 1.5, base.z + 2.0, 1.55), _ground(base.x - 1.5, base.z, 1.35))
+		for i: int in range(10):
+			await get_tree().physics_frame
+		await _shoot("lineup_%d_close_l" % page)
+		await _aim(_ground(base.x + 1.5, base.z + 2.0, 1.55), _ground(base.x + 1.5, base.z, 1.35))
+		for i: int in range(10):
+			await get_tree().physics_frame
+		await _shoot("lineup_%d_close_r" % page)
+		for a: CombatActor in made:
+			a.free()
+		made.clear()
+		row_n += 1
+		page += 1
+	director.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+## The square by day while everybody goes about.
+func _film(director: VillageDirector) -> void:
+	var eye: Vector3 = _ground(8.0, 13.0, 1.7)
+	var target: Vector3 = _ground(-3.0, 2.0, 0.9)
+	await _weather_at(_arg("hour", "9.9").to_float(), eye, target)
+	Clock.hold(HOLD, false)
+	for i: int in range(18):
+		await get_tree().process_frame
+	for i: int in range(_frames_n):
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/film_%03d.png" % [_out, i])
+	_stats("film")
+	Clock.hold(HOLD, true)

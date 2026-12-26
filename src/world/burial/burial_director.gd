@@ -223,7 +223,9 @@ func _set_up(day: int, kind: BurialRules.Kind) -> void:
 	crosses_shown = -1
 	_show_crosses(BurialRules.crosses(Game.state.valley.burial_days, day, Clock.now_hours(), Clock.tuning.day_start_hour))
 	var director: VillageDirector = VillageDirector.current()
-	var people: Array[StringName] = director.mourner_ids(_plan.size()) if director != null else []
+	var people: Array[StringName] = []
+	if director != null:
+		people = director.mourner_ids(_plan.size())
 	for m: BurialRules.Mourner in _plan:
 		var a: CombatActor = _mourner(m, _look_for(director, people, m))
 		if a != null:

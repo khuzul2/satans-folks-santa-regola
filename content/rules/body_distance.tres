@@ -9,3 +9,5 @@ detailed_under_m = 6.0
 far_from_m = 25.0
 far_lod_bias = 0.35
 check_s = 0.25
+max_detailed = 12
+keep_m = 0.5
