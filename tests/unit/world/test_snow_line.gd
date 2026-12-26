@@ -154,6 +154,9 @@ func test_the_boxes_are_built_with_the_node_and_a_step_is_cheap() -> void:
 	SnowLine._boxes = []
 	var line: SnowLine = _line()
 	assert_eq(SnowLine._boxes.size(), SnowLine.SECTORS, "built in _ready, behind the loading screen")
+	var held: Array[ShaderMaterial] = SnowLine.materials()   # as the drawn valley holds them: else every step reads them from the disk
+	var held_tuning: Resource = load(SnowLine.TUNING_PATH)
+	assert_true(not held.is_empty() and held_tuning != null, "what a step feeds")
 	var camera: Camera3D = Camera3D.new()
 	camera.far = 4000.0
 	_tree().root.add_child(camera)
