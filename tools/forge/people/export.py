@@ -321,6 +321,51 @@ class Export:
             key.value = 0.0
             print("bend", f.stem[5:], len(ids), "largest", round(float(np.linalg.norm(dv, axis=1).max()), 3))
 
+    def elbows(self, B) -> None:
+        """A cloak follows the upper arm down to the elbow only, and in the fighters' stance, arms drawn back, the elbow and what lies below it
+        would stand out through it. Below the elbow it takes the weights from a hand's breadth higher up, so the arm carries it further down."""
+        P, names = self.P, list(self.lo)
+        part = np.zeros(len(B.data.vertices), int)
+        B.data.attributes["part"].data.foreach_get("value", part)
+        at = np.nonzero(np.isin(part, [k for k, n in enumerate(names) if self.kind.get(n) == "wrap"]))[0]
+        if not len(at):
+            return
+        ix = {n: i for i, n in enumerate(P.names)}
+        back, own = {k.index: ix[k.name] for k in B.vertex_groups}, {v: k for k, v in enumerate(at)}
+        W = np.zeros((len(at), len(P.names)))
+        for k, i in enumerate(at):
+            for q in B.data.vertices[int(i)].groups:
+                W[k, back[q.group]] = q.weight
+        W /= W.sum(1, keepdims=True)
+        mats = np.load(WORK / self.wearer / "cloth.npz")["mats"]
+        old = np.einsum("vb,bij->vij", W, mats)
+        T = co(B)[at]
+        hang = np.einsum("vij,vj->vi", old, np.c_[T, np.ones(len(T))])[:, :3]
+        F = [[own[i] for i in q.vertices] for q in B.data.polygons if all(i in own for i in q.vertices)]
+        far = self.rec.get("elbows", 0.13) * ss(P.z(1.27), P.z(1.17), hang[:, 2])
+        M = nearest_weights(hang + np.outer(far, [0, 0, 1]), hang, F, W)
+        M = top4(np.where(far[:, None] > 0, M, W))
+        turn = np.linalg.inv(np.einsum("vb,bij->vij", M, mats))
+        new = np.einsum("vij,vj->vi", turn, np.c_[hang, np.ones(len(T))])[:, :3]
+        turn = turn[:, :3, :3] @ old[:, :3, :3]
+        for key in B.data.shape_keys.key_blocks if B.data.shape_keys else []:
+            c = np.zeros(len(part) * 3, np.float32)
+            key.data.foreach_get("co", c)
+            c = c.reshape(-1, 3)
+            c[at] = new + np.einsum("vij,vj->vi", turn, c[at] - T)
+            key.data.foreach_set("co", c.ravel())
+        c = co(B)
+        c[at] = new
+        setco(B, c)
+        for i, row in zip(at, M):
+            v = B.data.vertices[int(i)]
+            for q in [q.group for q in v.groups]:
+                B.vertex_groups[q].remove([v.index])
+            for b in np.nonzero(row)[0]:
+                g = B.vertex_groups.get(P.names[b]) or B.vertex_groups.new(name=P.names[b])
+                g.add([v.index], float(row[b]), "REPLACE")
+        print("elbows", len(at), "moved in the T-pose by at most", round(float(np.linalg.norm(new - T, axis=1).max()), 3))
+
     def twist(self, B) -> None:
         """The clips share a turn of the hand between forearm and hand, so the forearm passes into the hand's turn little by little.
         Not what is made of iron or wood: that stays on its one bone."""
@@ -482,6 +527,7 @@ class Export:
         shapes = any((WORK / self.wearer).glob("bend_*.npz"))
         if shapes:
             self.bends(B)
+        self.elbows(B)
         places = co(B)
         parts = np.array([x.value for x in B.data.attributes["part"].data])
         B.data.attributes.remove(B.data.attributes["part"])

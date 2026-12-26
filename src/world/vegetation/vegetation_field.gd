@@ -16,6 +16,8 @@ extends Node3D
 ## a 16 m cell centre inside its 32 m cell) before 25 m so there is never a hole where LOD0 has gone and LOD1 has not
 ## come (<= 11 m of overlap); LOD1, LOD2 and the billboard share cells, so 60 m and 110 m are exact for each pair (the
 ## pair swaps as a whole, up to 22 m off for an instance); ferns, grass and rocks pop by cell (ground cover, 38-130 m).
+## The player's Graphics level stretches the distances between a tree's levels (GraphicsTuning.tree_range), also on the nodes
+## already built; the billboard's far end and the single-level species stay.
 ## Delivered as scenes/world/poi/poi_vegetation.tscn (PlaceLoader puts its origin on the ground at (0, 0);
 ## data holds absolute world coordinates, so children are offset by the node's global position).
 
@@ -42,6 +44,7 @@ var billboard_end: float = 270.0
 var lod_scale: float = 1.0
 var _clearings: Array[Vector4] = []    # sight lines to the named stones: nothing grows or lies in them
 var _lean_of: PackedFloat32Array = PackedFloat32Array()
+var _tree_levels: Dictionary[MultiMeshInstance3D, Dictionary] = {}   # node -> its level, ranges at tree_range 1
 var _recipe: Dictionary = {}
 var _shape_cache: Dictionary = {}
 var _positions: Dictionary = {}  # species -> PackedVector3Array of world positions
@@ -52,6 +55,7 @@ var collider_max_height: Dictionary = {}  # species -> tallest collider cylinder
 
 func _ready() -> void:
 	build()
+	Settings.graphics_changed.connect(_apply_tree_ranges)
 
 
 ## Builds every cell. Safe to call once; a second call does nothing.
@@ -107,6 +111,7 @@ func _load_species(species_name: String, info: Dictionary) -> void:
 				"end": end if level_name == "Billboard" else end * lod_scale,
 				"end_margin": 10.0 if level_name == "Billboard" else mi.visibility_range_end_margin,
 				"shadows": level_name == "Lod0",
+				"tree": true,
 				"slot": LEVEL_NODES.find(level_name),
 			})
 		var shape_node: CollisionShape3D = root.get_node_or_null("Trunk/Shape") as CollisionShape3D
@@ -283,8 +288,7 @@ func _build_coarse() -> void:
 		var list: Array = entry["list"]
 		var shifted: Dictionary = level.duplicate()
 		if info["kind"] == "tree" and li == 1:
-			var begin: float = shifted["begin"]
-			shifted["begin"] = maxf(0.0, begin - COARSE_BEGIN_SHIFT)
+			shifted["shift"] = COARSE_BEGIN_SHIFT
 		_add_level_multimesh(coarse_node, "%s_L%d_%d_%d" % [species_name, li, key.x, key.y], shifted, list)
 
 
@@ -341,9 +345,10 @@ func _add_level_multimesh(node: Node3D, node_name: String, level: Dictionary, pl
 	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	mmi.name = node_name
 	mmi.multimesh = mm
-	mmi.visibility_range_begin = level["begin"]
+	if level.get("tree", false):
+		_tree_levels[mmi] = level
+	_set_range(mmi, level)
 	mmi.visibility_range_begin_margin = level["begin_margin"]
-	mmi.visibility_range_end = level["end"]
 	mmi.visibility_range_end_margin = level["end_margin"]
 	var shadows: bool = level["shadows"]
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -356,6 +361,26 @@ func _add_level_multimesh(node: Node3D, node_name: String, level: Dictionary, pl
 			mmi.material_override = FarHaze.billboard_material(own.resource_path)
 	node.add_child(mmi)
 	multimesh_total += 1
+
+
+## Begin and end of `level` at the player's Graphics level. The coarse shift is in metres and comes off afterwards.
+func _set_range(mmi: MultiMeshInstance3D, level: Dictionary) -> void:
+	var begin: float = level["begin"]
+	var end: float = level["end"]
+	if level.get("tree", false):
+		var k: float = GraphicsQuality.tuning().tree_range[Settings.graphics_level]
+		var shift: float = level.get("shift", 0.0)
+		begin = maxf(0.0, begin * k - shift)
+		var slot: int = level["slot"]
+		if slot != LEVEL_NODES.find("Billboard"):
+			end *= k
+	mmi.visibility_range_begin = begin
+	mmi.visibility_range_end = end
+
+
+func _apply_tree_ranges() -> void:
+	for mmi: MultiMeshInstance3D in _tree_levels:
+		_set_range(mmi, _tree_levels[mmi])
 
 
 func _add_colliders(body: StaticBody3D, species_name: String, info: Dictionary, placed: Array) -> void:

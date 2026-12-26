@@ -21,6 +21,7 @@ const HEAD_SEGMENT: int = 1
 ## The eyeballs' own rectangle of the atlas, above the hair strips (tools/forge/film/hair.py: a disc of radius 0.047 about
 ## u 0.935, v 0.945 in Blender; the mesh counts v from the top).
 const EYE_UV: Rect2 = Rect2(0.887, 0.007, 0.096, 0.096)
+const BLIND_UV: Rect2 = Rect2(0.856, 0.039, 0.031, 0.031)   # a clouded eye (tools/forge/people/strips.py, BLIND)
 const HEAD_MIN: float = 0.99
 ## every cut of art-direction.md 5.3 as (segment, partner), as test_segment_bodies.gd
 const CUTS: Array[Vector2i] = [Vector2i(0, 1), Vector2i(0, 3), Vector2i(0, 6), Vector2i(3, 4), Vector2i(4, 5), Vector2i(6, 7),
@@ -33,6 +34,10 @@ func after_each() -> void:
 	for root: Node in _roots:
 		root.free()
 	_roots.clear()
+
+
+func _on_an_eye(at: Vector2) -> bool:
+	return EYE_UV.has_point(at) or BLIND_UV.has_point(at)
 
 
 func _ids() -> Array[String]:
@@ -122,7 +127,7 @@ func _check_mesh(id: String, body: MeshInstance3D, budget: int, label: String) -
 	var eyes: Array[int] = [0, 0]
 	var loose: int = 0
 	for t: int in range(0, idx.size(), 3):
-		if not (EYE_UV.has_point(uv[idx[t]]) and EYE_UV.has_point(uv[idx[t + 1]]) and EYE_UV.has_point(uv[idx[t + 2]])):
+		if not (_on_an_eye(uv[idx[t]]) and _on_an_eye(uv[idx[t + 1]]) and _on_an_eye(uv[idx[t + 2]])):
 			continue
 		eyes[0 if pos[idx[t]].x > 0.0 else 1] += 1
 		for k: int in range(3):
