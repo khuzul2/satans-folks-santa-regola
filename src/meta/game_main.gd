@@ -50,6 +50,9 @@ var in_yard: bool = false
 var yard: CombatArena
 var yard_controller: YardController
 var curtain: RunCurtain                  # not null: the run has ended
+var loading: LoadingScreen               # covers the picture while the valley is built; null again once it has faded
+## Set before entering the tree: show the loading screen also where it is left out (tests and tool runs).
+var force_loading_screen: bool = false
 ## The next run of a game whose file does not hold the end of the last one (it saves nothing, or the write failed):
 ## carried in memory across the reload of the scene.
 static var _heir: GameState = null
@@ -89,6 +92,8 @@ func _ready() -> void:
 			_stash_valid = true
 			_stash_position = Game.state.player.position
 			_stash_yaw = Game.state.player.yaw
+	if _wants_loading_screen():
+		_show_loading_screen(saves != null and saves.resumed)
 	_build_valley(back)
 	if back:
 		player.set_look(_stash_yaw, saves.look_pitch())
@@ -122,8 +127,41 @@ func _on_new_valley() -> void:
 	_reload(new_valley_prepared)
 
 
+## Only the player's own start: tools and tests want the picture itself.
+func _wants_loading_screen() -> bool:
+	if force_loading_screen:
+		return true
+	return get_tree().current_scene == self and DisplayServer.get_name() != "headless" \
+			and not Settings.started_by_tools(OS.get_cmdline_args(), OS.get_cmdline_user_args())
+
+
+func _show_loading_screen(resumed: bool) -> void:
+	if loading != null:
+		return
+	loading = LoadingScreen.new()
+	loading.name = "LoadingScreen"
+	loading.line_key = &"UI_LOADING_RESUME" if resumed else &"UI_LOADING_NEW"
+	loading.day = Game.state.time.day + 1 if resumed else 0      # the first day is 0
+	loading.tree_exited.connect(func() -> void: loading = null)
+	add_child(loading)
+	pause_menu.blocked = true            # a paused tree would stall the landing
+
+
+func _load_progress(share: float) -> void:
+	if loading != null:
+		loading.set_progress(share)
+
+
 ## Loads the game scene again. What lives outside the scene is put to rest first.
 func _reload(prepared_signal: Signal) -> void:
+	# The load holds one picture for seconds: let it be the loading screen's. (Not the current scene: no wait, tests
+	# and tools get the signal at once.)
+	if get_tree().current_scene == self and _wants_loading_screen():
+		_show_loading_screen(false)
+		loading.line.text = ""
+		get_tree().paused = false
+		for i: int in range(2):
+			await get_tree().process_frame
 	ProjectilePool.reset()
 	DismemberGuard.clear()
 	BloodFx.smear_pending = 0
@@ -241,22 +279,34 @@ func _begin() -> void:
 
 ## Waits for the ground, lets the body land and gives the player the world.
 func _settle() -> void:
+	if loading != null:
+		var chunk: Callable = func(_key: Vector2i) -> void: _load_progress(streamer.load_share() * 0.5)
+		streamer.chunk_loaded.connect(chunk)
 	if not streamer.is_settled():
 		await streamer.settled
+	_load_progress(0.5)
 	player.process_mode = Node.PROCESS_MODE_INHERIT
 	for i: int in range(LAND_FRAMES):
 		await get_tree().physics_frame             # let the body land on the terrain
+	_load_progress(0.6)
 	if not _prewarmed:
 		_prewarmed = true
 		await DreamWorld.prewarm(self)             # the Dream's meshes and shaders, before the first minute is played
+		_load_progress(0.75)
 		await MicletDirector.prewarm(self)         # and the grey wolf's, so its first coming costs nothing
+		_load_progress(0.82)
 		await PaleDetail.prewarm(self)             # and the pale detail of the night's enemies, which else stalls the first one seen
+		_load_progress(0.9)
 		await LivingFlames.prewarm(self)           # and the flames: candles, wax, forge sparks, the torch
 	Clock.hold(LOADING, false)
 	player.input.capture_mouse(true)
+	if loading != null:
+		pause_menu.blocked = false      # before saving starts: its notice about an unreadable file blocks it again
 	if saves != null and not is_ready_to_play and not in_yard and not _switching:
 		_start_saving()
 	is_ready_to_play = true
+	if loading != null:
+		loading.finish()
 
 
 ## The world, the player, the bed. `back_at`: the player stands where they left (a return from the yard) instead of on the south road.

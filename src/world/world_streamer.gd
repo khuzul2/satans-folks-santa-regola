@@ -81,6 +81,19 @@ func loaded_keys() -> Array[Vector2i]:
 	return out
 
 
+## Share of the chunks that should be loaded and are, 0..1 (the loading screen's bar).
+func load_share() -> float:
+	var pos: Vector3 = _target_position()
+	var wanted: int = 0
+	var there: int = 0
+	for key: Vector2i in _existing:
+		if _should_load(key, pos):
+			wanted += 1
+			if _loaded.has(key) or _failed.has(key):
+				there += 1
+	return float(there) / float(wanted) if wanted > 0 else 1.0
+
+
 ## True when every chunk that should be loaded is instanced and nothing is pending.
 func is_settled() -> bool:
 	if not _requested.is_empty() or not _packed.is_empty():
