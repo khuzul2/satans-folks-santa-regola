@@ -90,6 +90,7 @@ func _ready() -> void:
 			_stash_position = Game.state.player.position
 			_stash_yaw = Game.state.player.yaw
 	_build_valley(back)
+	SnowLine.make(self)                                  # LORE-4: the snow on the walls comes down with the Shadow
 	if back:
 		player.set_look(_stash_yaw, saves.look_pitch())
 	_begin.call_deferred()
