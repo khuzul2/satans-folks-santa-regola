@@ -962,9 +962,6 @@ func _stop_short(horizontal: Vector3, delta: float) -> Vector3:
 		keep = maxf(keep, archetype.blow_keep_m)          # P3-W3: a long body does not walk on into the camera in its blow
 	var inward: float = horizontal.dot(-away / d)
 	var room: float = maxf(d - keep, 0.0) / delta
-	if inward > 0.0 and brain != null and brain.state == Brain.S.WINDUP and skeleton != null and p.camera != null and d < keep + STANDOFF_LIMB_REACH_M:
-		var spare: float = maxf(camera_gap_m(p.camera.global_position) - archetype.camera_clear_m, 0.0)
-		room = minf(room, maxf(spare / space.limb_brake_s, inward - space.limb_brake_mps2 * delta))      # an arm still swung forward by the run: the feet brake before it reaches the camera
 	return horizontal + away / d * (inward - room) if inward > room else horizontal
 
 

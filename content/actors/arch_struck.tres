@@ -73,4 +73,5 @@ windup_track_frac = 0.4
 windup_track_rate = 0.25
 model_candidates = Array[String](["res://assets/forged/characters/en_struck/en_struck.glb", "res://assets/forged/characters/en_struck_b/en_struck_b.glb", "res://assets/forged/characters/en_struck_c/en_struck_c.glb"])
 clip_library = "res://assets/forged/characters/clips/struck_clips.res"
+blow_keep_m = 1.18
 stagger_step_m = 0.35
