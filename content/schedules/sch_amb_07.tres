@@ -6,58 +6,59 @@
 
 [sub_resource type="Resource" id="e1"]
 script = ExtResource("2")
-from_hour = 8.0
+from_hour = 6.56
 activity = &"draw"
-place_id = &"plc_well"
+place_id = &"plc_water_1"
+leaves = true
+younger = true
 
 [sub_resource type="Resource" id="e2"]
 script = ExtResource("2")
-from_hour = 9.25
-activity = &"talk"
-place_id = &"plc_talk_1b"
+from_hour = 9.26
+activity = &"field"
+place_id = &"plc_rows_house_2"
 leaves = true
+younger = true
 
 [sub_resource type="Resource" id="e3"]
 script = ExtResource("2")
-from_hour = 12.25
+from_hour = 12.81
 activity = &"eat"
-place_id = &"plc_inn_common"
+place_id = &"plc_home_house_2"
+younger = true
 
 [sub_resource type="Resource" id="e4"]
 script = ExtResource("2")
-from_hour = 14.0
-activity = &"talk"
-place_id = &"plc_talk_1b"
+from_hour = 13.84
+activity = &"field"
+place_id = &"plc_bed_b_house_2"
 leaves = true
+younger = true
 
 [sub_resource type="Resource" id="e5"]
 script = ExtResource("2")
-from_hour = 16.0
-activity = &"talk"
-place_id = &"plc_talk_5a"
+from_hour = 15.92
+activity = &"draw"
+place_id = &"plc_cart_2"
 leaves = true
+younger = true
 
 [sub_resource type="Resource" id="e6"]
 script = ExtResource("2")
-from_hour = 18.0
-activity = &"drink"
-place_id = &"plc_inn_common"
+from_hour = 18.32
+activity = &"rest"
+place_id = &"plc_home_house_2"
 leaves = true
+younger = true
 
 [sub_resource type="Resource" id="e7"]
 script = ExtResource("2")
-from_hour = 22.0
-activity = &"rest"
-place_id = &"plc_home_house_5"
-leaves = true
-
-[sub_resource type="Resource" id="e8"]
-script = ExtResource("2")
-from_hour = 23.5
+from_hour = 22.36
 activity = &"sleep"
-place_id = &"plc_home_house_5"
+place_id = &"plc_home_house_2"
+younger = true
 
 [resource]
 script = ExtResource("1")
 id = &"sch_amb_07"
-entries = Array[ExtResource("3")]([SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8")])
+entries = Array[ExtResource("3")]([SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7")])

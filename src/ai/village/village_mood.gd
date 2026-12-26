@@ -23,6 +23,7 @@ var flags: int = 0                        # DetectionRules.G_* at the last look
 var arrived_s: float = -1.0               # since it got where it was going
 var gather_left_s: float = 0.0
 var finding_left_s: float = 0.0
+var lost_s: float = 0.0                   # holding back after a muster: since the player was last seen
 var history: Array[int] = []              # reactions begun, for tests
 var point: Vector3 = Vector3.ZERO
 
@@ -43,6 +44,7 @@ func _init(who: CombatActor, by: VillageWatch) -> void:
 	var def: ActorDef = Content.actor(who.actor_id) if Content.has_def(who.actor_id) else who.actor_def
 	is_watch = def.combat_profile == VillageRules.WATCH_PROFILE or who.actor_def.id == VillageRules.WATCH_PROFILE \
 			or who.archetype.id == &"arch_watchman"
+	is_watch = is_watch and not who.is_child()
 	_church = def.faction == Enums.Faction.CHURCH
 	var p: Perception = who.perception
 	p.suspicion = Game.npc(who.actor_id).suspicion
@@ -58,7 +60,7 @@ func is_fighting() -> bool:
 
 
 func busy() -> bool:
-	return reaction == R.FLEE or reaction == R.FIGHT or reaction == R.CALL_WATCH or finding_left_s > 0.0
+	return reaction == R.FLEE or reaction == R.FIGHT or reaction == R.CALL_WATCH or reaction == R.MUSTER or finding_left_s > 0.0
 
 
 func _judge(target: Node3D) -> Vector3:
@@ -69,7 +71,7 @@ func _judge(target: Node3D) -> Vector3:
 	var d: float = actor.global_position.distance_to(player.global_position)
 	flags = VillageGuilt.flags(player, d, light, _church, watch.detection, watch.tuning)
 	var out: Vector3 = VillageGuilt.judge(flags, d, light, watch.detection)
-	if is_fighting():
+	if is_fighting() or (reaction == R.MUSTER and watch.muster.knows_culprit):
 		out.x = watch.detection.guilt_high
 	return out
 
@@ -81,7 +83,7 @@ func tick(delta: float) -> bool:
 	Game.npc(actor.actor_id).suspicion = p.suspicion
 	var player: Node3D = actor.target()
 	var sees: bool = p.sees_target and player != null
-	if sees and p.suspicion >= watch.detection.suspicion_investigate:
+	if sees and p.suspicion >= watch.detection.suspicion_investigate and ChildRules.counts_as_witness(actor.actor_def):
 		watch.noticed(flags)
 	var cause: VillageRules.Cause = VillageRules.Cause.SIGHT if sees else VillageRules.Cause.NOISE
 	var next: VillageRules.Reaction = VillageRules.decide(cause, p.suspicion, sees, is_watch, flags, Soul.status(), _after_dusk(), watch.detection)
@@ -93,6 +95,13 @@ func tick(delta: float) -> bool:
 	if fear != R.NONE and fear >= next:
 		p.alert_to(player.global_position)
 		next = fear
+	if actor.is_child():
+		if player != null and _swung_near(player) and (sees or _close_by(player)):
+			p.alert_to(player.global_position)
+			next = R.FLEE
+		next = VillageRules.for_child(next)
+	if player != null and not is_watch and not actor.is_child():
+		next = watch.in_a_crowd(self, next, _distance(player), fear)
 	# who remembers a killing is not put off by having just minded something: only a graver thing keeps them
 	if next != R.NONE and finding_left_s <= 0.0 and VillageRules.takes_over(reaction, next) and (next == fear or not _quiet.has(next)):
 		begin(next)
@@ -118,10 +127,19 @@ func tick(delta: float) -> bool:
 			_tick_order(delta, player)
 		R.FOLLOW:
 			_tick_follow(delta, player)
+		R.MUSTER:
+			watch.muster.step(self, delta, player)
 	return true
 
 
 func begin(next: VillageRules.Reaction) -> void:
+	if actor.is_child():
+		next = VillageRules.for_child(next)
+	if next == R.FIGHT and not watch.muster.may_fight(self):
+		if reaction == R.MUSTER:
+			return                               # every place in the fight is taken, this one waits
+		next = R.MUSTER
+	lost_s = 0.0
 	reaction = next
 	history.append(int(next))
 	time_s = 0.0
@@ -132,16 +150,18 @@ func begin(next: VillageRules.Reaction) -> void:
 	_pause(true)
 	match next:
 		R.FLEE:
-			point = _away_from_killer(_refuge())
-			Audio.play_cue(CUE_CRY, actor.global_position + Vector3.UP * 1.4)
+			var parent: Vector3 = _parent_at()
+			point = parent if parent != Vector3.INF else _away_from_killer(_refuge())
+			watch.cry(actor.global_position + Vector3.UP * 1.4)
 		R.CALL_WATCH:
 			var w: CombatActor = watch.nearest_watch(actor)
 			if w == null and not is_watch:
 				reaction = R.FLEE
 				point = _refuge()
-			Audio.play_cue(CUE_CRY, actor.global_position + Vector3.UP * 1.4)
+			watch.cry(actor.global_position + Vector3.UP * 1.4)
 		R.AVOID:
-			Audio.play_cue(CUE_CRY, actor.global_position + Vector3.UP * 1.4)
+			if remembers():                      # who only steps back from a sight does it without a word
+				watch.cry(actor.global_position + Vector3.UP * 1.4)
 		R.ORDER:
 			Audio.play_cue(CUE_ORDER, actor.global_position + Vector3.UP * 1.6)
 		R.FIGHT:
@@ -188,18 +208,19 @@ func found(body_at: Vector3) -> void:
 	begin(R.CALL_WATCH)
 	_body_at = body_at
 	point = _away_from_body(body_at) if reaction == R.FLEE else body_at
+	if reaction == R.FLEE and _parent_at() != Vector3.INF:
+		point = _parent_at()
 	if is_watch:
 		_guard_left_s = watch.tuning.gather_s
 		var other: CombatActor = watch.nearest_watch(actor)
 		if other != null and watch.mood_of(other.actor_id) != null:
 			watch.mood_of(other.actor_id).heard(body_at)
 	finding_left_s = watch.tuning.find_shout_s
-	Audio.play_cue(CUE_CRY, actor.global_position + Vector3.UP * 1.4)
 
 
 ## Comes to stand by a found body for a while.
 func gather(body_at: Vector3, seconds: float) -> void:
-	if reaction > R.STARE:
+	if reaction > R.STARE or actor.is_child():     # no child is called to stand by a body
 		return
 	begin(R.LISTEN)
 	point = body_at
@@ -244,6 +265,25 @@ func _tick_stare(delta: float, player: Node3D) -> void:
 ## Saw the player kill (kept in NpcState.knows: it outlives the body and is saved).
 func remembers() -> bool:
 	return Game.npc(actor.actor_id).knows.has(VillageRules.SAW_KILLING)
+
+
+## Where the parent a child runs to stands, out of doors; INF for a grown person or with none to run to (then: home).
+func _parent_at() -> Vector3:
+	if not actor.is_child():
+		return Vector3.INF
+	var id: StringName = VillageKin.nearest_parent(actor.actor_id, actor.global_position)
+	if id == &"" or not Game.npc(id).alive:
+		return Vector3.INF
+	for other: VillageWatch.Person in watch.persons():
+		if other.id == id:
+			return Vector3.INF if other.indoors else other.position
+	return Vector3.INF
+
+
+## The player swings or shoves within a child's fear: violence, though it can meet nobody.
+func _swung_near(player: Node3D) -> bool:
+	var p: Player = player as Player
+	return p != null and (p.combat.move != null or p.combat.shove_phase != PlayerCombat.Phase.NONE) and _distance(p) <= watch.tuning.fear_near_m
 
 
 ## Near enough to notice whichever way one faces, with a clear line (witness rules).
@@ -296,6 +336,15 @@ func _tick_flee(delta: float) -> void:
 	var t: VillageTuning = watch.tuning
 	if finding_left_s > 0.0:
 		_shout(delta)
+		return
+	var parent: Vector3 = _parent_at()
+	if parent != Vector3.INF:
+		point = parent                            # they stay by the parent, wherever the parent goes
+		if _walk_to(point, t.gather_stop_m, actor.archetype.run_speed, delta):
+			arrived_s = maxf(arrived_s, 0.0) + delta
+			actor.play(GESTURE_HIDE)
+		if arrived_s >= t.hide_s or time_s >= t.flee_max_s + t.hide_s:
+			end(t.stare_again_s)
 		return
 	if arrived_s < 0.0:
 		if _walk_to(point, t.arrive_m, actor.archetype.run_speed, delta):
@@ -413,6 +462,20 @@ func _start_fight() -> void:
 		actor.perception.alert_to(player.global_position)
 
 
+## Mustered and out of the fight again: the own brain back, and to where the others wait (VillageMuster).
+func stand_down() -> void:
+	if _calm == null:
+		return
+	_leave_fight()
+	reaction = R.NONE
+	begin(R.MUSTER)
+
+
+## Walks to `to` for the muster; true once there. Else as `_walk_to`.
+func walk_to(to: Vector3, near: float, speed: float, delta: float) -> bool:
+	return _walk_to(to, near, speed, delta)
+
+
 ## VillageWatch calls this each physics tick while the person fights.
 func tick_fight(delta: float) -> void:
 	_pass_time(delta)
@@ -428,22 +491,30 @@ func tick_fight(delta: float) -> void:
 func stop_fight() -> void:
 	if _calm == null:
 		return
+	_leave_fight()
+	actor.perception.suspicion = 0.0
+	end(watch.tuning.stare_again_s)
+
+
+func _leave_fight() -> void:
 	actor.brain.on_death()                       # gives the melee token back
 	actor.brain = _calm
 	_calm = null
 	actor.blocking = false
 	actor.remove_from_group(GroupNames.HOSTILE)
-	actor.perception.suspicion = 0.0
-	end(watch.tuning.stare_again_s)
 
 
 func _on_damaged(info: HitInfo, _result: HitResult) -> void:
 	if info == null or info.attacker_id != &"player":
 		return
 	watch.violence(actor)
-	if not actor.is_alive() or reaction == R.FIGHT:
+	if not actor.is_alive():
+		return
+	if reaction == R.FIGHT:
+		watch.muster.struck(self)
 		return
 	actor.perception.alert_to(actor.target().global_position if actor.target() != null else actor.global_position)
+	watch.muster.struck(self)                    # one who waits and is struck fights back: another gives up their place
 	begin(VillageRules.decide(VillageRules.Cause.STRUCK, actor.perception.suspicion, true, is_watch, flags, Soul.status(), _after_dusk(),
 			watch.detection))
 

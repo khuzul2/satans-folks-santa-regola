@@ -2082,14 +2082,21 @@
       "source": "made",
       "source_licence": "CC0",
       "script": "tools/forge/enemy_blows.py",
-      "purpose": "Authored blows of the human enemies beside their other clips: sweep and chop of the villager, backhand and low lunge of the brigand and the elite brigand, overhead and backhand of the zealot, overhead and thrust of the watchman",
+      "purpose": "Authored blows of the human enemies beside their other clips: sweep and chop of the villager, backhand and low lunge of the brigand and the elite brigand, overhead and backhand of the zealot, overhead and thrust of the watchman; also the reeling of a body that is struck (<set>_blows.json of the monsters and penitents)",
       "recipe": "godot --headless --path . res://tools/import/blow_dump.tscn -- --out=<dump>; python3 tools/forge/enemy_blows.py <dump>; godot --headless --path . res://tools/import/enemy_clip_libraries.tscn -- --blows",
       "source_material": "key lists in tools/forge/enemy_blows.py (hands, weapon and feet; the limbs by inverse kinematics). The .res of each set (entries clips_* and recorded_moves) contain them",
       "files": [
         "assets/forged/characters/clips/brigand_blows.json",
         "assets/forged/characters/clips/villager_blows.json",
         "assets/forged/characters/clips/watchman_blows.json",
-        "assets/forged/characters/clips/zealot_blows.json"
+        "assets/forged/characters/clips/zealot_blows.json",
+        "assets/forged/characters/clips/cross_bearer_blows.json",
+        "assets/forged/characters/clips/demon_blows.json",
+        "assets/forged/characters/clips/penitent_blows.json",
+        "assets/forged/characters/clips/revived_blows.json",
+        "assets/forged/characters/clips/sister_blows.json",
+        "assets/forged/characters/clips/struck_blows.json",
+        "assets/forged/characters/clips/thrall_blows.json"
       ]
     },
     {

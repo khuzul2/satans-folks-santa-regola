@@ -189,7 +189,8 @@ func _quiet() -> bool:
 		return false
 	var live: int = 0
 	for n: Node in get_tree().get_nodes_in_group(&"combat_actor"):
-		if (n as CombatActor).body != CombatActor.Body.DEAD:
+		var a: CombatActor = n as CombatActor
+		if a.body != CombatActor.Body.DEAD and not a.civil:    # the village's people have a limit of their own (VillageDirector)
 			live += 1
 	return live + 9 <= ACTOR_LIMIT
 

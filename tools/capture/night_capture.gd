@@ -4,6 +4,7 @@ extends Node
 ##   python tools/gd.py capture night_capture --out DIR [--only=a,b] [--size=2560x1440] [--gpu]
 ## --raw: without the black-and-white grade, to read the colours the grade is given.
 ## --nofilm: without the film pass (its grain moves), to compare two builds' pictures. A view with "open" hides the doors within 6 m.
+## --level=0|1|2: the Graphics level Low, High (as without it) or Cinematic.
 ## Strips: --hours=18.9,19.1 takes each shot once per hour; --frames=8 --every=9 takes that many pictures that many frames apart.
 ## tools/capture/night_cams.json: `views` (pos, look as [x, height above ground, z], in the frame of `poi` if it has one, `people`
 ## as [actor id, x, z] in the same frame, `prompt` to keep the interface), `conditions` (hour, weather, wetness, lantern) and
@@ -61,6 +62,8 @@ func _ready() -> void:
 			_raw = true
 		elif a == "--nofilm":
 			_nofilm = true
+		elif a.begins_with("--level="):
+			Settings.graphics_level = a.substr(8).to_int()
 		elif a == "--gpu":
 			_gpu = true
 	DirAccess.make_dir_recursive_absolute(_out)

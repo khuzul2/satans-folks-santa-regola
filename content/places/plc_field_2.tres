@@ -6,7 +6,6 @@
 script = ExtResource("1")
 id = &"plc_field_2"
 chunk = Vector2i(9, 8)
-position = Vector3(68.08459, -1.9264922, 51.257473)
+position = Vector3(77.71736, -1.9264922, 56.685596)
 facing = -2.4435000000000002
-outside = Vector3(68.08459, -1.9264922, 51.257473)
-room_for = 2
+outside = Vector3(77.71736, -1.9264922, 56.685596)

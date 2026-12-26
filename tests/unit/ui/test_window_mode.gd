@@ -3,7 +3,7 @@ extends TestCase
 ## Nothing here writes user://settings.cfg: files go to their own path and the menu is never closed.
 
 ## Every setting the player can change in the menu, by its row's label key.
-const ROWS: Array[StringName] = [&"UI_WINDOW_MODE", &"UI_FOV", &"UI_VOLUME", &"UI_VOLUME_MUSIC", &"UI_VOLUME_SFX",
+const ROWS: Array[StringName] = [&"UI_WINDOW_MODE", &"UI_GRAPHICS", &"UI_FOV", &"UI_VOLUME", &"UI_VOLUME_MUSIC", &"UI_VOLUME_SFX",
 		&"UI_GAMMA", &"UI_CONTRAST", &"UI_FILM_GRAIN", &"UI_FILM_STRENGTH", &"UI_FILM_SIZE", &"UI_FILM_CORNERS",
 		&"UI_FILM_EDGES", &"UI_SENSITIVITY", &"UI_INVERT_Y", &"UI_GORE", &"UI_TEST_DOORS"]
 

@@ -5,6 +5,19 @@ extends Resource
 
 const PATH: String = "res://content/rules/village.tres"
 
+@export_group("Children")
+@export var children_present: bool = false     # off until there are child bodies: then the village is the 66 grown people only
+@export var kin_houses: Dictionary[StringName, StringName] = {}   # house -> the household of kin that takes its children in
+@export var child_scale: Vector3 = Vector3.ONE   # the stand-in body's size from 3, 7 and 13 years
+@export var child_haste: float = 1.0           # of the grown walk at their size: children step quicker
+@export var child_run: float = 1.0             # of their running speed when they run about
+@export var child_lag_s: float = 0.0           # a little one sets out this long after their parent
+@export var child_wake_hour: float = 0.0       # ...follows from this hour
+@export var child_door_hour: float = 0.0       # no little one plays at the door before this
+@export var child_in_hour: float = 0.0         # ...and is indoors by this one, half an hour before Vespers
+@export var child_shadow: int = 0              # from this Shadow nobody under `child_alone_age` is out without a grown person
+@export var child_alone_age: int = 0
+
 @export_group("Light")
 @export var light_day: float = 0.0
 @export var light_dawn: float = 0.0
@@ -68,6 +81,28 @@ const PATH: String = "res://content/rules/village.tres"
 @export var gather_stop_m: float = 0.0
 @export var tell_m: float = 0.0
 @export var fear_per_body: int = 0
+
+@export_group("A crowd (66 people: only a few speak, the others look, back off or go indoors)")
+@export var cries_max: int = 0                 # this many cry out within cries_window_s; the others do it silently
+@export var cries_window_s: float = 0.0
+@export var callers_max: int = 0               # this many run to the watch at a time
+@export var call_quiet_s: float = 0.0          # after somebody has told the watch, nobody else runs for this long
+@export var gather_total_max: int = 0          # this many at most stand round bodies at once, however many lie
+
+@export_group("The watch musters (P3-140)")
+@export var muster_deaths: int = 0             # this many killed by the player, seen or known to the watch, call it out; 0 = never
+@export var muster_window_h: float = 0.0       # ...within this many in-game hours
+@export var muster_duty_s: float = 0.0         # who is on duty sets out after this
+@export var muster_rouse_s: float = 0.0        # ...who is off duty after this
+@export var muster_wake_s: float = 0.0         # ...and who sleeps after this, then leaves by their door
+@export var muster_wait_m: float = 0.0         # those out of the fight stand this far from the player
+@export var muster_keep_m: float = 0.0         # ...and step back when the player comes this near
+@export var muster_arc_deg: float = 0.0        # ...all within this arc on their own side, the rest is the way out
+@export var muster_engage_m: float = 0.0       # who steps into a free place in the fight is this near
+@export var muster_search_s: float = 0.0       # they search this long where the player was, then go back
+@export var muster_max_s: float = 0.0          # ...and go back after this long without a sight, wherever they are
+@export var muster_bell_strokes: int = 0       # the alarm: strokes of the church bell
+@export var muster_bell_gap_s: float = 0.0
 
 @export_group("Blood on the player")
 @export var blood_cut: float = 0.0             # added by one cut that draws blood; 1 is all there can be

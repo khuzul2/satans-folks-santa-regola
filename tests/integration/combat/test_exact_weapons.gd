@@ -187,7 +187,10 @@ func test_every_adult_human_enemy_takes_wounds_and_nothing_else_does() -> void:
 	var def: ActorDef = child.actor_def.duplicate() as ActorDef
 	def.age_group = Enums.AgeGroup.CHILD
 	child.actor_def = def
+	var was: bool = Settings.children_can_be_harmed
+	Settings.children_can_be_harmed = true                  # off, the blow would not land at all
 	_blow(child, Enums.HitOutcome.HIT, 20.0)
+	Settings.children_can_be_harmed = was
 	assert_eq(_wounds_of(child), 0, "never a child")
 
 

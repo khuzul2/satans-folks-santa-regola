@@ -23,6 +23,7 @@ global uniform float g_wetness;
 global uniform float g_time_of_day;
 global uniform float g_shadow_level;
 global uniform float g_sky_water;     // MOOD-6: the sky seen now beside an overcast noon's (0..1)
+global uniform float g_puddle_mirror;  // 1 while screen-space reflections are on: puddles mirror what is really there
 
 // ---- Base ------------------------------------------------------------------------------------------------
 group_uniforms base;
@@ -85,6 +86,10 @@ uniform float puddle_line_probe = 0.12;                         // metres inward
 uniform float puddle_ripple : hint_range(0.0, 1.0) = 0.35;     // how much the ripples break up the mirrored sky
 uniform float puddle_ripple_scale = 1.7;                        // ripples per metre
 uniform vec2 puddle_ripple_drift = vec2(0.05, 0.02);           // noise cycles per second, as water.gdshader drifts
+// With screen-space reflections on (g_puddle_mirror), a puddle is a real mirror; at 0 nothing below changes.
+uniform float puddle_mirror_night : hint_range(0.0, 1.0) = 0.6;   // SPECULAR of standing water by night. By day the painted sky stays: the real one glared white in every puddle
+uniform float puddle_mirror_roughness : hint_range(0.0, 1.0) = 0.03;
+uniform vec2 puddle_mirror_from = vec2(0.3, 0.8);                  // share of puddle where the mirror's roughness starts and is whole
 group_uniforms;
 // The houses' age: damp, runs, soot over the openings, moss, thatch. Needs albedo_tex and noise (above).
 #include "res://shaders/inc/house_age.gdshaderinc"
@@ -1072,6 +1077,10 @@ void fragment() {
 	EMISSION = emission_color * emission_energy + sheen + sky_puddle + vm_env + far_em + albedo * ao_v * house_fill;
 	METALLIC = metal;
 	SPECULAR = specular * spec_k * blood_spec * (1.0 - 0.55 * puddle) * (1.0 - mix(0.5, wet_spec_cut, day_k) * max(wet, max(mire * 0.7 * mire_act, pool))) * (1.0 - 0.4 * road_w * (1.0 - puddle));   // wet ground reflects the sky: keep it from reading as frost
+	// real reflections: as the day goes, standing water turns into a mirror of the lit windows and lanterns
+	float mirror = g_puddle_mirror * (1.0 - day_k);
+	SPECULAR = mix(SPECULAR, puddle_mirror_night, puddle * mirror);
+	ROUGHNESS = mix(ROUGHNESS, puddle_mirror_roughness, smoothstep(puddle_mirror_from.x, puddle_mirror_from.y, puddle) * mirror);
 	v_gloss = 1.0;
 	if (yard_k > 0.0 && day_k < 1.0) {
 		// the inn's lamp on its yard: gone from the dry stones, and broken into pieces on the wet ones. light() draws the

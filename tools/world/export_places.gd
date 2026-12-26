@@ -61,6 +61,7 @@ func _place(entry: Dictionary, world: Node3D, doors: Dictionary[StringName, Vill
 	var place: PlaceDef = PlaceDef.new()
 	place.id = StringName(id)
 	place.indoors = JsonUtil.get_bool(entry, "indoors")
+	var away: bool = JsonUtil.get_bool(entry, "away")
 	var island: bool = JsonUtil.get_bool(entry, "island")
 	var door_id: StringName = StringName(JsonUtil.get_string(entry, "door"))
 	place.position = probe.floor_at(flat.x, flat.z) if place.indoors or island else probe.footing(flat.x, flat.z)
@@ -73,6 +74,14 @@ func _place(entry: Dictionary, world: Node3D, doors: Dictionary[StringName, Vill
 	if trespass.size() == 2:
 		place.trespass_from = JsonUtil.to_float(trespass[0])
 		place.trespass_to = JsonUtil.to_float(trespass[1])
+	if away:
+		# Out of the village (M3-06): whoever is here is gone, with no door and no body. "far": nobody ever walks to or from it.
+		place.indoors = true
+		place.position = probe.footing(flat.x, flat.z)
+		place.outside = place.position
+		if not JsonUtil.get_bool(entry, "far") and (not probe.on_mesh(place.position) or probe.path(start, place.position).is_empty()):
+			errors.append("%s: no way from %s to %s" % [id, START_ID, place.position])
+		return place
 	var inside_solid: String = probe.solid_at(place.position)
 	if inside_solid != "":
 		errors.append("%s: inside a solid (%s) at %s" % [id, inside_solid, place.position])

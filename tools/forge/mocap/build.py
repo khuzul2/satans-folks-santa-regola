@@ -9,10 +9,11 @@ Recipe fields (all lengths and speeds in the skeleton's own units unless said ot
   stride          factor on the recorded stride
   gain, again     how much of the recorded movement round that posture is kept: body, arms
   vmin, tmin, tmax  loop search: slowest allowed speed, shortest and longest loop in seconds
+  stance          optional: true where `pose` is a fighting stance: the chest stays side on as in it, not square to the front
   smooth          optional: keys each way over which the upper body is averaged (a glitch in the recording)
   smooth_toes     optional: the same for the toes (a toe that flicks faster than a crossfade can carry)
 
-Moves: `walk`, `run` and, where a body has them, `strafe_l`, `strafe_r` (to its own left, +X, and right, -X) and `walk_back`.
+Moves: `walk`, `run`, `advance` (a walk in the fighting stance) and, where a body has them, `strafe_l`, `strafe_r` (to its own left, +X, and right, -X) and `walk_back`.
 The last three face +Z like the others and travel sideways or backwards; their `speed` is the clip's own, not an archetype's.
 They are made like a walk, with the travel along +Z (the body turned away from it), and bake() turns them at the end.
 """
@@ -37,6 +38,13 @@ def turn_pelvis(sk, local: np.ndarray, angle: float) -> np.ndarray:
     out = local.copy()
     out[:, 1] = root.T @ quat.axis_rotation("Y", np.array(angle)) @ root @ local[:, 1]
     return out
+
+
+def _chest_heading(sk, local: np.ndarray, pelvis: np.ndarray) -> float:
+    chest = sk.index["spine_03"]
+    rot, _ = sk.fk(local, sk.to_root(pelvis))
+    ahead = (rot[:, chest] @ sk.rest_rot[chest].T @ np.array([0, 0, 1.0])).mean(0)
+    return float(np.arctan2(ahead[0], ahead[2]))
 
 
 def _square_chest(sk, local: np.ndarray, pelvis: np.ndarray, facing: float) -> float:
@@ -221,7 +229,10 @@ def make_move(sk, libs, today: dict, recipe: dict, kind: str) -> dict:
         hybrid = _blend_posture(sk, local, pose_local, recipe["mix"], recipe["arms"], recipe["gain"], recipe["again"])
     yaw = 0.0
     if angle is not None:              # before the legs are solved: the feet keep their recorded places
-        yaw = _square_chest(sk, hybrid, p, -angle)
+        side_on = 0.0
+        if recipe.get("stance"):       # a fighter stands side on: as far as his stance does
+            side_on = _chest_heading(sk, *sk.pose_of(today[recipe["pose"]]))
+        yaw = _square_chest(sk, hybrid, p, side_on - angle)
         hybrid = turn_pelvis(sk, hybrid, yaw)
     ankles, contacts = _plant(sk, pos, stride, speed)
     lowest = min(pos[:, sk.index["ball_" + x], 1].min() for x in "lr")
@@ -237,7 +248,7 @@ def make_move(sk, libs, today: dict, recipe: dict, kind: str) -> dict:
         return local_, hips
 
     # before the legs are solved, so that the planted feet keep their places
-    steadied_local, steadied = stand(_steady(p, _strides(sk, pos), speed, kind == "walk"))
+    steadied_local, steadied = stand(_steady(p, _strides(sk, pos), speed, kind in ("walk", "advance")))
     as_taken_local, as_taken = stand(p)    # only for where the loop starts: the take's own timing of the steps
     return {"local": steadied_local, "pelvis": steadied, "as_taken": (as_taken_local, as_taken), "rate": rate, "contacts": contacts,
             "natural": natural * sk.scale, "start": int(best[1]), "error": float(best[0]), "turn": angle, "yaw": float(np.degrees(yaw))}

@@ -21,8 +21,17 @@ class Plan:
 
 const ATTACK_STATES: Array[int] = [S.WINDUP, S.ACTIVE]
 const MIN_RING_M: float = 1.6
+const HURRY_FROM_RAD: float = 0.7             # a waiting body this far from its place moves to it in a burst...
+const HURRY_MULT: float = 1.6                 # ...this much faster than it circles
+const HURRY_STALL_S: float = 1.5              # a burst that gets no nearer for this long has its way shut...
+const HURRY_GAIN_RAD: float = 0.1             # ...nearer meaning by this much...
+const HURRY_RETRY_S: float = 5.0              # ...and it waits where it got to this long before it tries again
+const CROSS_FRONT_RAD: float = 0.8            # and, passing before the player's eyes on the way, goes this much...
+const CROSS_WIDE_M: float = 1.2               # ...farther out
 const FEINT_AT: float = 0.75                 # a feint is broken off this far into the raise, before its top
 const BLOW_WAIT_MAX_S: float = 0.45          # a windup held longer than this to keep the gap is not begun yet
+const STEP_BRAKE_MPS2: float = 30.0          # the run into a step-in is braked this hard, then the step takes over
+const STEP_FOLLOW_S: float = 0.08            # in the hit window what is left of a step is closed over about this
 
 var actor: CombatActor
 var arch: ArchetypeDef
@@ -57,8 +66,14 @@ var _alert_cue_done: bool = false
 var _ring: FightRing
 var _side: float = 1.0                 # which way round it prefers
 var _rushing: bool = false
+var _hurrying: bool = false            # it is on its way round to a place far from where it is
+var _hurry_best: float = INF           # the nearest this burst has come to its place (rad)
+var _hurry_stall_s: float = 0.0
+var _stuck_left_s: float = 0.0         # while this runs it waits at _stuck_at
+var _stuck_at: float = 0.0
 var _feint_next: bool = false          # this windup is a feint
 var _feinted: bool = false             # the last one was: the next is meant
+var _step_left_m: float = 0.0          # how much of step_in_m this blow may still cover (0: it does not step)
 
 
 func setup(a: CombatActor) -> void:
@@ -137,6 +152,7 @@ func tick(delta: float) -> void:
 	state_time += delta
 	cooldown_s -= delta
 	_block_cool_s -= delta
+	_stuck_left_s -= delta
 	block_budget = minf(block_budget + arch.block_budget_regen_per_s * delta, arch.block_budget)
 	if state == S.DEAD:
 		return
@@ -181,6 +197,9 @@ func _enter(next: S) -> void:
 	state = next
 	state_time = 0.0
 	history.append(int(next))
+	if next != S.CIRCLE:
+		_hurry_best = INF
+		_hurry_stall_s = 0.0
 	if history.size() > 64:
 		history.remove_at(0)
 	match next:
@@ -343,6 +362,7 @@ func _begin_windup() -> void:
 		if not _feint_next and _bold(manner.delay_chance):
 			_hold_longer(_rng.randf() * manner.delay_max_s)
 	_feinted = false
+	_step_left_m = 0.0 if _feint_next else _blow_step()
 	_keep_blow_gap()
 	struck = false
 	actor.attacks_started += 1
@@ -352,6 +372,11 @@ func _begin_windup() -> void:
 		Audio.play_cue(attack.start_cue, actor.global_position + Vector3.UP)
 	elif arch.cue_attack != &"":
 		Audio.play_cue(arch.cue_attack, actor.global_position + Vector3.UP)
+
+
+## How far this blow may step in (0: it does not step).
+func _blow_step() -> float:
+	return 0.0 if _rushing or attack.lunge_speed > 0.0 or not _steps_in() else arch.step_in_m
 
 
 ## The windup at the difficulty's pace, never made shorter than the shortest readable telegraph (art-direction.md 5.6).
@@ -433,7 +458,7 @@ func _tick_alert(delta: float) -> void:
 	var t: Node3D = _target()
 	if t != null:
 		actor.turn_toward(t.global_position, delta)
-	actor.play(&"idle")
+	actor.play(actor.standing_clip())
 	_alert_left_s -= delta
 	if _alert_left_s <= 0.0:
 		_enter(S.APPROACH)
@@ -456,6 +481,8 @@ func _tick_approach(delta: float) -> void:
 			reach_to = actor.engage_range_m(attack)
 		if _rushing:
 			reach_to += manner.rush_start_m
+		elif _steps_in():
+			reach_to += arch.step_in_m
 		if d <= reach_to and actor.facing_error_deg(t.global_position) < 40.0 and _strike_slot_free():
 			_enter(S.WINDUP)
 			return
@@ -520,6 +547,29 @@ func _circle_move(delta: float, t: Node3D) -> void:
 		radius += _ring.wide_m(actor)
 	radius += _ring.sway(actor) * (manner.sway_m if manner != null else FightManner.DEFAULT_SWAY_M)
 	var speed: float = arch.circle_speed * (manner.ring_speed_mult if manner != null else 1.0)
+	var now: float = atan2(rel.x, rel.z)
+	if _stuck_left_s > 0.0 and manner != null and manner.flank_deg > 0.0:
+		bearing = _stuck_at
+	var off: float = absf(angle_difference(now, bearing))
+	_hurrying = _stuck_left_s <= 0.0 and off > HURRY_FROM_RAD
+	if not _hurrying:
+		_hurry_best = INF
+		_hurry_stall_s = 0.0
+	elif off < _hurry_best - HURRY_GAIN_RAD:
+		_hurry_best = off
+		_hurry_stall_s = 0.0
+	else:
+		_hurry_stall_s += delta
+		if _hurry_stall_s >= HURRY_STALL_S:       # a wall or a crowd is in the way: it takes what it can reach
+			_stuck_left_s = HURRY_RETRY_S
+			_stuck_at = now
+			_ring.settle(actor, now, HURRY_RETRY_S)
+			bearing = now
+			_hurrying = false
+	if _hurrying:
+		speed = actor.step_speed(&"strafe_l", speed * HURRY_MULT)
+		if absf(angle_difference(now, _ring.front())) < CROSS_FRONT_RAD:
+			radius += CROSS_WIDE_M
 	_move_on_ring(delta, t, bearing, radius, speed)
 
 
@@ -552,6 +602,7 @@ func _tick_windup(delta: float) -> void:
 	if t != null:
 		actor.turn_toward(t.global_position, delta, 0.6)
 	_carry_rush(t)
+	_step_into(t, delta)
 	if _try_feint():
 		return
 	_drive_windup_clip(delta)
@@ -565,12 +616,52 @@ func _drive_windup_clip(delta: float) -> void:
 		actor.play(attack.clip, plan.profile.speed_at(state_time, delta))
 
 
-## A rusher's windup is begun on the run and slows as it nears.
-func _carry_rush(t: Node3D) -> void:
-	if not _rushing or t == null or _dist() <= attack.reach_m:
+func _steps_in() -> bool:
+	return arch.step_in_m > 0.0 and arch.clips.has(&"guard")
+
+
+## The step into a blow begun from outside its engage range: slow at first, fastest late in the windup, at the target's place by the
+## strike; in the hit window straight ahead. It ends where the blow would be begun today, and never inside the standoff.
+func _step_into(t: Node3D, delta: float) -> void:
+	var p: Player = t as Player
+	if _step_left_m <= 0.0 or p == null or delta <= 0.0:
 		return
-	var left: float = clampf(1.0 - state_time / maxf(plan.windup, 0.01), 0.0, 1.0)
-	actor.wish(t.global_position - actor.global_position, arch.run_speed * manner.rush_speed_mult * (0.35 + 0.65 * left))
+	var to: Vector3 = p.global_position - actor.global_position
+	to.y = 0.0
+	var stop: float = maxf(minf(actor.engage_range_m(attack), actor.blow_reach_m(attack)), maxf(actor.keep_distance_m(p.tuning.radius), arch.blow_keep_m))
+	var need: float = minf(to.length() - stop, _step_left_m)
+	if need <= 0.0:
+		return
+	var dir: Vector3 = actor.forward()
+	var speed: float = need / maxf(STEP_FOLLOW_S, delta)
+	if state == S.WINDUP:
+		dir = to.normalized()
+		var span: float = maxf(plan.windup, delta)
+		var from: float = _step_curve((state_time - delta) / span)
+		speed = need * (_step_curve(state_time / span) - from) / maxf(1.0 - from, 0.001) / delta
+	speed = minf(speed, arch.run_speed) * (arch.slowed_speed_mult if actor.slowed else 1.0)
+	speed = maxf(speed, minf(actor.velocity.dot(dir) - STEP_BRAKE_MPS2 * delta, need / delta))
+	_step_left_m -= speed * delta
+	actor.lunge(dir, speed)
+
+
+static func _step_curve(share: float) -> float:
+	var u: float = clampf(share, 0.0, 1.0)
+	return smoothstep(0.0, 1.0, u * u)
+
+
+## A rusher's windup is begun on the run and slows as it nears, braked to a stand where a standing blow would be begun.
+func _carry_rush(t: Node3D) -> void:
+	if not _rushing or t == null:
+		return
+	var gap: float = _dist() - maxf(attack.reach_m, actor.engage_range_m(attack))
+	var cap: float = sqrt(2.0 * STEP_BRAKE_MPS2 * maxf(gap, 0.0))
+	var to: Vector3 = t.global_position - actor.global_position
+	if actor.velocity.dot(actor.forward()) > cap:
+		actor.lunge(to, cap)
+	elif gap > 0.0:
+		var left: float = clampf(1.0 - state_time / maxf(plan.windup, 0.01), 0.0, 1.0)
+		actor.wish(to, arch.run_speed * manner.rush_speed_mult * (0.35 + 0.65 * left))
 
 
 func _try_feint() -> bool:
@@ -602,11 +693,13 @@ func _tick_feint(delta: float) -> void:
 	_enter(S.WINDUP if has_token and _dist() <= actor.engage_range_m(attack) + 0.4 else S.APPROACH)
 
 
-func _tick_active(_delta: float) -> void:
+func _tick_active(delta: float) -> void:
+	_step_into(_target(), delta)
 	if attack.lunge_speed > 0.0:
 		actor.lunge(actor.forward(), attack.lunge_speed)
-	elif _rushing and _dist() > attack.reach_m * 0.8:
-		actor.lunge(actor.forward(), manner.rush_lunge_mps)
+	elif _rushing:                             # carried on, but no nearer than a standing blow: there the run is stopped
+		var on: bool = _dist() > maxf(attack.reach_m * 0.8, actor.engage_range_m(attack))
+		actor.lunge(actor.forward(), manner.rush_lunge_mps if on else 0.0)
 	if not struck and actor.strike(attack) != null:
 		struck = true
 		_on_struck()

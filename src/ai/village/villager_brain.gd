@@ -16,6 +16,7 @@ const SQUEEZE_ALONE_M: float = 0.55         # ...unless another is this near in 
 
 var mood: RefCounted = null                 # M3-05: `tick(delta) -> bool`, true while a reaction owns the body; null = none
 var routine_paused: bool = false            # set by whoever takes the body; `resume_routine` gives it back
+var coming_out: bool = false                # called out of a house (P3-140): nothing takes the body until it is through the door
 
 # The order of the VillageDirector for this tick.
 var goal: Vector3 = Vector3.INF             # INF = stand where you are
@@ -46,6 +47,9 @@ func resume_routine() -> void:
 
 
 func on_flinch(info: HitInfo, result: HitResult) -> void:
+	if actor.is_child():
+		_run_off()                               # never the fencing of HumanoidBrain
+		return
 	_provoke()
 	super.on_flinch(info, result)
 	if arch.flee_health_frac > 0.0:
@@ -53,6 +57,8 @@ func on_flinch(info: HitInfo, result: HitResult) -> void:
 
 
 func on_blocked(info: HitInfo, result: HitResult) -> void:
+	if actor.is_child():
+		return
 	_provoke()
 	super.on_blocked(info, result)
 
@@ -63,9 +69,12 @@ func on_ally_died(ally: CombatActor) -> void:
 	if actor.civil and witness != null:
 		if mood != null and ally.last_info != null and ally.last_info.attacker_id == &"player":
 			return
-		if not witness.witnesses(ally.global_position, Enums.WitnessKind.SIGHT, ally.actor_id).has(actor.actor_id) \
-				and not witness.witnesses(ally.global_position, Enums.WitnessKind.SOUND, ally.actor_id).has(actor.actor_id):
+		if not witness.noticers(ally.global_position, Enums.WitnessKind.SIGHT, ally.actor_id).has(actor.actor_id) \
+				and not witness.noticers(ally.global_position, Enums.WitnessKind.SOUND, ally.actor_id).has(actor.actor_id):
 			return
+	if actor.is_child():
+		_run_off()
+		return
 	super.on_ally_died(ally)
 	if state == S.FLEE or (state == S.DISABLED and fled):
 		_provoke()
@@ -81,7 +90,7 @@ func on_recovered() -> void:
 func tick(delta: float) -> void:
 	if state == S.DEAD:
 		return
-	if mood != null and mood.call(&"tick", delta) == true:
+	if mood != null and not coming_out and mood.call(&"tick", delta) == true:
 		actor.holds_place = false
 		return
 	if provoked:
@@ -117,6 +126,10 @@ func _headway(delta: float) -> void:
 		_squeeze_s = SQUEEZE_S
 
 
+func squeeze() -> void:
+	_squeeze_s = SQUEEZE_S
+
+
 func squeezing() -> bool:
 	return _squeeze_s > 0.0
 
@@ -131,6 +144,12 @@ func _gives_way() -> bool:
 		if (other.brain as VillagerBrain).squeezing() and other.global_position.distance_to(actor.global_position) < SQUEEZE_ALONE_M:
 			return true
 	return false
+
+
+## A child who is struck or sees one fall runs (VillageMood's flight).
+func _run_off() -> void:
+	if mood != null:
+		mood.call(&"begin", VillageRules.Reaction.FLEE)
 
 
 func _provoke() -> void:

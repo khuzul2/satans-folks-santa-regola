@@ -6,6 +6,8 @@ How a swarm of AI agents builds the game, in which order, and how each piece pro
 
 **2026-12-19, night ambushes:** the human approved GD §8.8 and §20. New tasks M2-18, M3-27 … M3-31, M5-25 … M5-30; wider *Task* or *Done when* text on M4-01, M4-04 and M7-01. The order of milestones does not change.
 
+**2026-12-26, Val Rendena lore:** the human approved GD §22 (the Regola's vote, the bed for the dead, the named stones, the bread, the Dance of Death, the stranger's four days, the Ancient Father, the Nardis Waterfall, autumn, the snow line, the Moresc Inn, Trento, Madruzzo and the Lodron, the Council, Vigilio). New tasks LORE-1 … LORE-13 in `tasks.csv`. The looks and sounds of LORE-1 to LORE-5 and LORE-8 can start now (the stones on the map wait for M3-17, the arrows in later runs for M3-14, candles at the beds for LORE-6); the others wait for the dialogue runtime (M3-01) or for a place. IDs from M3 to M6 without a row in `tasks.csv` have their status here. M5-24, M6-01, M6-03 and M6-13 write their texts by GD §12 and §12.4. The order of milestones does not change.
+
 ---
 
 ## 1. Roadmap
@@ -266,7 +268,7 @@ Runs beside M1 in `scenes/arenas/combat_arena.tscn`, a grey-box yard with a wall
 | M5-28 | AI | The Penitents | M5-25, M5-15 | Pain makes them stronger below half health; a relic kneels the weak ones; the cross-bearer's death kneels all |
 | M5-29 | AI | The Struck, and their leak into the village from Shadow 4 | M5-25, M5-07, M5-22 | Crouched and still, a player is passed by 10 Struck 9 times in 10; fire spreads between them |
 | M5-30 | AI | Red Eyes in the Night and the Three Sisters | M5-13, M5-25 | No shade enters a lamp's light; the sisters die only in order |
-| M5-24 | NARRATIVE | Letters and news from offscreen: the Bishop's court, the Lord of the Valley, two rival villages; errands that name them (GD §3) | M3-22 | At least one piece of outside news reaches the village every 2 cycles |
+| M5-24 | NARRATIVE | Letters and news from offscreen: Trento and its prince-bishop Madruzzo, the Count of Lodron, Marzaniga and Pertinego; errands that name them (GD §3) | M3-22 | At least one piece of outside news reaches the village every 2 cycles |
 
 Places are separate scenes, so M5-02 to M5-08 can run in parallel.
 
@@ -286,7 +288,7 @@ Places are separate scenes, so M5-02 to M5-08 can run in parallel.
 | M6-11 | NARRATIVE, SYSTEMS | Ousting the priest: the three routes (T5 at Mass, the swapped letter, the draught), Timonio as curate (GD §10) | M6-01, M6-02, M5-23 | Each route played through by an agent; the Inquisition comes a cycle late with 4 pairs |
 | M6-12 | NARRATIVE, SYSTEMS | The Lord's pact with Brucius, its favour, its effects and its breaking (GD §10) | M6-01, M5-12, M5-23 | One test per rule; the sergeant offers it if Brucius is dead |
 | M6-13 | NARRATIVE | Documents of the lore: the Inquisitor's journal, Questema's riddles and his never-spoken name, the burned house's stories, three hints of the Three Witches that never resolve | M6-01 | Each findable; the journal states no answer to the Three Witches |
-| M6-10 | – | **Story review** with the human: names, tone, endings | M6-08, M6-13 | Q4 answered or role names confirmed for the 8 still unnamed |
+| M6-10 | – | **Story review** with the human: names, tone, endings | M6-08, M6-13 | Q4 answered or role names confirmed for the 7 still unnamed |
 
 ## 11. M7: Finish
 
@@ -359,6 +361,7 @@ Places are separate scenes, so M5-02 to M5-08 can run in parallel.
 | Inquisitor at the manor | GD §8.6 | M5-05, M5-12 |
 | Timonio, Brucius, Sven | GD §12.2 | M5-11, M5-23, M6-01 |
 | The heir, the Mitre epilogue | GD §11, §13 | M3-14, M6-08, M6-09 |
+| Val Rendena lore | GD §3, §6, §12.4, §22 | LORE-1 … LORE-13, M5-24, M6-01, M6-03, M6-13 |
 | Night ambushes | GD §8.8, §20 | M2-18, M3-27 … M3-31, M4-01, M4-04, M5-25 … M5-30, M7-01 |
 
 ## 14. First day

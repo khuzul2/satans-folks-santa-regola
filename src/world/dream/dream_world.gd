@@ -398,6 +398,7 @@ static func prewarm(host: Node) -> void:
 		var port: SubViewport = SubViewport.new()
 		port.own_world_3d = true
 		port.size = Vector2i(96, 64)
+		GraphicsQuality.match_view(port, host.get_tree().root)
 		port.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		host.add_child(port)
 		var dream: DreamWorld = (load(SCENE_PATH) as PackedScene).instantiate() as DreamWorld

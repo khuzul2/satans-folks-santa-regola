@@ -14,7 +14,8 @@ place_id = &"plc_church_door"
 script = ExtResource("2")
 from_hour = 9.0
 activity = &"market"
-place_id = &"plc_market_1"
+place_id = &"plc_buy_1"
+leaves = true
 
 [sub_resource type="Resource" id="e3"]
 script = ExtResource("2")

@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="ScheduleDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/schedule_def.gd" id="1"]
+[ext_resource type="Script" path="res://src/ai/village/village_entry.gd" id="2"]
+[ext_resource type="Script" path="res://src/contracts/schedule_entry.gd" id="3"]
+
+[sub_resource type="Resource" id="e1"]
+script = ExtResource("2")
+from_hour = 6.57
+activity = &"work"
+place_id = &"plc_line_house_8"
+leaves = true
+younger = true
+
+[sub_resource type="Resource" id="e2"]
+script = ExtResource("2")
+from_hour = 9.27
+activity = &"draw"
+place_id = &"plc_well"
+leaves = true
+younger = true
+
+[sub_resource type="Resource" id="e3"]
+script = ExtResource("2")
+from_hour = 12.82
+activity = &"eat"
+place_id = &"plc_home_house_8"
+younger = true
+
+[sub_resource type="Resource" id="e4"]
+script = ExtResource("2")
+from_hour = 14.15
+activity = &"draw"
+place_id = &"plc_water_2"
+leaves = true
+younger = true
+
+[sub_resource type="Resource" id="e5"]
+script = ExtResource("2")
+from_hour = 15.93
+activity = &"field"
+place_id = &"plc_bed_b_house_8"
+leaves = true
+younger = true
+
+[sub_resource type="Resource" id="e6"]
+script = ExtResource("2")
+from_hour = 18.16
+activity = &"rest"
+place_id = &"plc_home_house_8"
+leaves = true
+younger = true
+
+[sub_resource type="Resource" id="e7"]
+script = ExtResource("2")
+from_hour = 22.44
+activity = &"sleep"
+place_id = &"plc_home_house_8"
+younger = true
+
+[resource]
+script = ExtResource("1")
+id = &"sch_amb_31"
+entries = Array[ExtResource("3")]([SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7")])

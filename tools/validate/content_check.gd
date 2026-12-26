@@ -208,6 +208,11 @@ func _check_ref(target: String, owner: String, field: String) -> void:
 func _check_actor(a: ActorDef) -> void:
 	if a.can_lust and a.age_group != Enums.AgeGroup.ADULT:
 		fail("lust_not_adult", "%s can_lust but age_group is not ADULT" % a.id)
+	if ChildRules.age_error(a) != "":
+		fail("child_age", "%s: %s" % [a.id, ChildRules.age_error(a)])
+	if a.age_group == Enums.AgeGroup.CHILD and (a.weapon_id != &"" or a.combat_profile == VillageRules.WATCH_PROFILE \
+			or String(a.id).begins_with("en_")):
+		fail("child_armed", "%s is a child and is armed, of the watch or an enemy" % a.id)
 	if a.age_group == Enums.AgeGroup.CHILD and not a.loot.is_empty():
 		fail("child_loot", "%s is a child and has loot %s" % [a.id, str(a.loot)])
 	if a.age_group == Enums.AgeGroup.CHILD:
