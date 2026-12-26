@@ -3,7 +3,7 @@
   "bounds": {
     "max": [
       0.7805,
-      1.801,
+      1.8009,
       0.7804
     ],
     "min": [
@@ -13,13 +13,13 @@
     ],
     "size": [
       1.5614,
-      1.9019,
+      1.9018,
       1.5607
     ]
   },
   "budget_triangles": 13000,
   "builder": "font",
-  "bytes": 338996,
+  "bytes": 352912,
   "file": "assets/forged/props/dream_font.glb",
   "id": "dream_font",
   "kind": "made",

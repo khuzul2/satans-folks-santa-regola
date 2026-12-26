@@ -65,6 +65,9 @@ const PEWS_RIGHT: Array[float] = [-2.0, -5.0, -8.0, -11.0]
 const SUNK_PEW: Vector3 = Vector3(2.75, 0.0, -14.0)
 ## The congregation's rows, still standing on the floor overhead (wherever that floor held).
 const HUNG_PEW_ROWS: Array[float] = [1.4, -0.4, -2.2, -4.0, -5.8, -7.6, -9.4, -17.6, -19.4, -21.2, -23.0, -24.8]
+## Pews that have let go of the floor and not yet come down: where, and how they are turned (radians).
+const LOOSE_PEWS: Array[Vector3] = [Vector3(-2.4, 12.6, -13.2), Vector3(3.9, 10.9, -18.6), Vector3(-4.1, 13.7, -21.5), Vector3(0.8, 14.0, -8.0)]
+const LOOSE_TURNS: Array[Vector3] = [Vector3(0.45, 0.5, 0.35), Vector3(-0.3, -0.9, -0.55), Vector3(0.2, 1.3, 0.25), Vector3(-0.15, 0.25, -0.3)]
 
 ## Pieces with a lighter twin (`<id>_far`), drawn instead beyond this distance.
 const FAR: Dictionary[StringName, float] = {&"capital": 15.0}
@@ -292,6 +295,8 @@ static func _pews(out: Array[Piece], rng: RandomNumberGenerator) -> void:
 				tilt.z = 0.24 * side
 				drop = 0.3
 			out.append(Piece.new(&"pew_far", Transform3D(Basis.from_euler(tilt) * over, Vector3(side * PEW_X, FLOOR_Y - drop, z))))
+	for i: int in range(LOOSE_PEWS.size()):
+		out.append(Piece.new(&"pew_far", Transform3D(Basis.from_euler(LOOSE_TURNS[i]) * over, LOOSE_PEWS[i])))
 
 
 ## The still black water in the font, level with the third course of its bowl.

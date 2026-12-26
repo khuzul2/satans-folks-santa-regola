@@ -955,6 +955,7 @@ def altar(p: dict) -> list[sk.Part]:
         k = np.clip(np.floor((u + half) / w), 0, count - 1)
         c = u + half - (k + 0.5) * w
         arch = _pointed(c, z - 0.66, w / 2 - 0.045, (w - 0.09) * 0.95)
+        hood = np.maximum(np.hypot(arch - 0.012, n) - 0.014, 0.655 - z)
         arch = np.maximum(arch, 0.385 - z)
         r = w / 2 - 0.045
         tre = np.minimum(np.hypot(np.abs(c) - r * 0.46, z - 0.685) - r * 0.50, np.hypot(c, z - 0.66 - r * 0.72) - r * 0.44)
@@ -963,9 +964,9 @@ def altar(p: dict) -> list[sk.Part]:
         shaft = np.maximum(np.hypot(u - s, n - 0.004) - 0.027, np.abs(z - 0.525) - 0.125)
         for zz, rr in ((0.402, 0.043), (0.655, 0.045), (0.625, 0.034)):
             shaft = np.minimum(shaft, np.hypot(np.maximum(np.hypot(u - s, n - 0.004) - rr + 0.016, 0), z - zz) - 0.016)
-        cut = np.maximum(arch, -(n + 0.075))
-        plate_ = np.maximum(np.maximum(arch, -tre), np.abs(n + 0.05) - 0.022)
-        return cut, np.minimum(shaft, plate_)
+        cut = np.maximum(arch, -(n + 0.125))
+        plate_ = np.maximum(np.maximum(arch, -tre), np.abs(n + 0.052) - 0.024)
+        return cut, np.minimum(np.minimum(shaft, plate_), hood)
 
     hx, hy = 1.14, 0.40
 
@@ -1038,15 +1039,15 @@ def font(p: dict) -> list[sk.Part]:
         # the bowl's eight sides: a frame, a sunk panel, and in it foils round a flower
         d = np.minimum(d, plate(o - 0.70, z - 1.455, 0.205, 0.02))
         panel = np.maximum(np.abs(v) - 0.225, np.abs(z - 1.455) - 0.145)
-        d = np.maximum(d, -np.maximum(panel, 0.655 - o))
+        d = np.maximum(d, -np.maximum(panel, 0.628 - o))
         w, h = v, z - 1.455
         foil = _foils(w, h, 4, 0.135, math.pi / 4)
         three = _foils(w, h + 0.018, 3, 0.134, math.pi / 2)
         shape = np.where(np.mod(face, 2) == 0, foil, three)
-        d = np.minimum(d, np.maximum(np.maximum(panel, -shape), np.abs(o - 0.665) - 0.022))
-        flower = np.sqrt(w * w + h * h + (o - 0.66) ** 2) - 0.034
+        d = np.minimum(d, np.maximum(np.maximum(panel, -shape), np.abs(o - 0.662) - 0.024))
+        flower = np.sqrt(w * w + h * h + (o - 0.645) ** 2) - 0.034
         a = np.arctan2(h, w)
-        petals = np.maximum(np.hypot(w, h) - 0.060 - 0.014 * np.cos(4 * a), np.abs(o - 0.655) - 0.020)
+        petals = np.maximum(np.hypot(w, h) - 0.060 - 0.014 * np.cos(4 * a), np.abs(o - 0.634) - 0.018)
         d = np.minimum(d, np.where(np.mod(face, 2) == 0, np.minimum(flower, petals), 9.0))
         d = np.minimum(d, np.maximum(np.hypot(ua - 0.70 / math.cos(math.pi / 8) + 0.006, va) - 0.032, np.abs(z - 1.455) - 0.2))
         # the rim: a hollow, then a stout roll worn by hands
