@@ -1,6 +1,6 @@
 class_name FilmPass
 extends CanvasLayer
-## Film texture (MOOD-4, shaders/film.gdshader): moving grey grain, dark corners, soft edges and a faint glow, one
+## Film texture (MOOD-4, shaders/film.gdshader): moving grey grain, dark corners, soft edges and a wide glow, one
 ## full-screen pass under the Dream's look, the wound flash and the interface. The WorldEnvironmentController adds it in the
 ## running game. Settings.film_grain picks Off, Fine, Strong or the Custom sliders. The grain changes MoodTuning.grain_fps times a second of
 ## game time whatever the frame rate, and stands still while the tree is paused. Ire's red edge takes the place of the dark
@@ -87,4 +87,5 @@ func advance(delta: float, paused: bool) -> void:
 	material.set_shader_parameter(&"corner_start", tuning.corner_start)
 	material.set_shader_parameter(&"soft_px", film.soft_px)
 	material.set_shader_parameter(&"glow", film.glow)
-	material.set_shader_parameter(&"glow_threshold", tuning.glow_threshold)
+	material.set_shader_parameter(&"glow_lo", tuning.glow_lo)
+	material.set_shader_parameter(&"glow_hi", tuning.glow_hi)

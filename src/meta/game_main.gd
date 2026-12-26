@@ -72,6 +72,7 @@ func _ready() -> void:
 	_configure_window()
 	Game.new_game(_seed_from_args())
 	Settings.load_settings()
+	add_child(GraphicsQuality.new())                     # before the prewarms: they compile with these settings
 	PauseMenu.apply_volume()
 	_open_save()
 	_take_heir()

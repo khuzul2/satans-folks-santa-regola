@@ -1,0 +1,27 @@
+class_name GraphicsTuning
+extends Resource
+## What each Graphics level sets (content/light/graphics_tuning.tres), one entry per level: 0 Low, 1 High, 2 Cinematic.
+## High's shadow and fog numbers are the project's own (project.godot and the engine defaults).
+
+const PATH: String = "res://content/light/graphics_tuning.tres"
+
+@export_group("Picture")
+@export var scaling_3d_mode: PackedInt32Array              # Viewport.Scaling3DMode
+@export var scaling_3d_scale: PackedFloat32Array           # share of the window's width; FSR 2 at 1 only smooths the edges
+@export var fsr_sharpness: PackedFloat32Array              # 0 sharpest, 2 softest
+@export var use_taa: Array[bool] = []                      # never beside FSR 2, which smooths over time itself
+@export var msaa_3d: PackedInt32Array                      # Viewport.MSAA
+@export var screen_space_aa: PackedInt32Array              # Viewport.ScreenSpaceAA
+@export var texture_mipmap_bias: PackedFloat32Array        # on top of the one the engine adds when it upscales
+
+@export_group("Effects")
+@export var ssil: Array[bool] = []                         # WorldEnvironmentController.quality_high
+@export var ssr_steps: PackedInt32Array                    # screen-space reflections, 0 off (WorldEnvironmentController.ssr_steps)
+@export var directional_shadow_size: PackedInt32Array
+@export var directional_shadow_16_bits: bool = true
+@export var positional_shadow_size: PackedInt32Array
+@export var directional_shadow_filter: PackedInt32Array    # RenderingServer.ShadowQuality
+@export var positional_shadow_filter: PackedInt32Array
+@export var fog_volume_size: PackedInt32Array
+@export var fog_volume_depth: PackedInt32Array
+@export var focus_blur: Array[bool] = []                   # the close-moment focus (FocusBlur)

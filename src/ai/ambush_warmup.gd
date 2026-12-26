@@ -91,6 +91,7 @@ func _draw_once(scene: PackedScene) -> void:
 	_view = SubViewport.new()
 	_view.size = VIEW
 	_view.own_world_3d = true
+	GraphicsQuality.match_view(_view, get_tree().root)
 	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(_view)
 	var camera: Camera3D = Camera3D.new()
