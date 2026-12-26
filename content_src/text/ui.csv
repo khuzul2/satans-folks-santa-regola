@@ -146,3 +146,10 @@ UI_SAVE_UNSAVED,Play without saving
 UI_SAVE_FAILED,The valley could not be saved. Is the disk full?
 UI_NEXT_EVENING_LINE,Someone of your blood will come up the south road.
 UI_NEXT_EVENING,The next evening
+UI_GRAPHICS,Graphics
+UI_GRAPHICS_LOW,Low
+UI_GRAPHICS_HIGH,High
+UI_GRAPHICS_CINEMATIC,Cinematic
+UI_GRAPHICS_LOW_NOTE,"For weaker cards: softer picture, plainer light."
+UI_GRAPHICS_HIGH_NOTE,"The game as it is meant to look."
+UI_GRAPHICS_CINEMATIC_NOTE,"Finest picture. Needs a strong graphics card."
