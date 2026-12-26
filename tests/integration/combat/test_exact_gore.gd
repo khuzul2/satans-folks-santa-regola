@@ -140,7 +140,10 @@ func test_pieces_only_from_the_players_blows_on_adults_at_extreme() -> void:
 		child.age_group = Enums.AgeGroup.CHILD
 		var grown: ActorDef = a.actor_def
 		a.actor_def = child
+		var was: bool = Settings.children_can_be_harmed
+		Settings.children_can_be_harmed = true              # off, the blow would not land at all
 		_hand_blow(a, &"player")
+		Settings.children_can_be_harmed = was
 		assert_eq(_thrown(), 0, "a child, level %d" % level)
 		a.actor_def = grown
 		_hand_blow(a, &"player")

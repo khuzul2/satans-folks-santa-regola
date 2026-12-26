@@ -662,7 +662,7 @@ The inn's common room closes at 22:00 and the village sleeps until 05:00 ◆, ex
 
 These are hard rules for code, data, art and writing:
 
-- **Children** can be killed, as the GDD requires, and the world treats it as the worst thing you can do. They are excluded by code from *Lust*, from any sexualised content, from dismemberment, executions and blood close-ups, and from use as ritual ingredients ◆. Whether they can be harmed at all is the player's setting "Children can be harmed", **off by default** (human, 2026-12-25; it replaces the build flag `content/children_invulnerable` of 2026-12-17): while it is off they flee and nothing hurts them. A child is anybody up to 16 years: `age_group = CHILD`.
+- **Children** can be killed, as the GDD requires, and the world treats it as the worst thing you can do. They are excluded by code from *Lust*, from any sexualised content, from dismemberment, executions and blood close-ups, and from use as ritual ingredients ◆. Whether they can be harmed at all is the player's setting "Children can be harmed", **off by default** (human, 2026-12-25; saved with the gameplay settings, and a store version can lock it off with the project setting `sfsr/content/children_protected_locked`): while it is off they flee and nothing hurts them. A child is anybody up to 16 years: `age_group = CHILD`.
 - ***Lust*** applies only to NPCs with `age_group = ADULT` and `can_lust = true`. It is words, looks and consequences: no nudity and no sexual acts on screen ◆.
 - Horror serves the story. The church and its faithful are people, not caricatures.
 

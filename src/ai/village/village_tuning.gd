@@ -5,6 +5,19 @@ extends Resource
 
 const PATH: String = "res://content/rules/village.tres"
 
+@export_group("Children")
+@export var children_present: bool = false     # off until there are child bodies: then the village is the 66 grown people only
+@export var kin_houses: Dictionary[StringName, StringName] = {}   # house -> the household of kin that takes its children in
+@export var child_scale: Vector3 = Vector3.ONE   # the stand-in body's size from 3, 7 and 13 years
+@export var child_haste: float = 1.0           # of the grown walk at their size: children step quicker
+@export var child_run: float = 1.0             # of their running speed when they run about
+@export var child_lag_s: float = 0.0           # a little one sets out this long after their parent
+@export var child_wake_hour: float = 0.0       # ...follows from this hour
+@export var child_door_hour: float = 0.0       # no little one plays at the door before this
+@export var child_in_hour: float = 0.0         # ...and is indoors by this one, half an hour before Vespers
+@export var child_shadow: int = 0              # from this Shadow nobody under `child_alone_age` is out without a grown person
+@export var child_alone_age: int = 0
+
 @export_group("Light")
 @export var light_day: float = 0.0
 @export var light_dawn: float = 0.0

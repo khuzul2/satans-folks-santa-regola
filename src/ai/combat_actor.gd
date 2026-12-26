@@ -132,6 +132,7 @@ const TORCH_TOSS_MPS: float = 0.3           # ...a little up,
 const TORCH_SPIN_RAD: float = 3.0           # ...and turning, at most
 var bleed_left_s: float = 0.0               # P3-D: a knife cut bleeds (game-design.md 8.2: 3 damage per second for 5 s, a new cut restarts it)
 var _bleed_dps: float = 0.0
+var _bled_by: StringName = KILLER_FIRE         # who made the cut that bleeds: a death by it is theirs
 var _burned: bool = false                  # fire touched it: it does not get up again
 var _rise_total_s: float = 0.0
 var _rise_sinks: bool = false
@@ -287,6 +288,7 @@ func _set_loop_phases() -> void:
 
 var space: ActorSpaceTuning
 var capsule_radius: float = 0.32           # of the scene's own capsule (archetype.body_radius is the AI's round number)
+var walk_rate_max: float = 1.4              # the walk clip is played at most this fast (a child's small steps come quicker)
 
 
 func _scene_capsule_radius() -> float:
@@ -619,7 +621,13 @@ func is_down() -> bool:
 
 
 func is_child() -> bool:
-	return actor_def != null and actor_def.age_group == Enums.AgeGroup.CHILD
+	return ChildRules.is_child(actor_def)
+
+
+## Nothing takes health from this body, moves it by force or kills it, and no blood (the setting, ChildRules). Its hit zones
+## answer nobody (HitZone.receiver); the checks here catch whatever calls the body directly.
+func is_protected() -> bool:
+	return Settings.protects(actor_def)
 
 
 ## The village may move a calm body with its own tick asleep (plan-66 A): whatever is done to it wakes it first.
@@ -631,7 +639,7 @@ func _stir() -> void:
 ## A shove (HitInfo kind SHOVE): the body is pushed `metres` along `dir`; a long shove or a slowed leg puts it on the ground.
 func apply_knockback(dir: Vector3, metres: float) -> void:
 	_stir()
-	if body == Body.DEAD or body == Body.RISING or body == Body.DOWNED or archetype.immortal:
+	if body == Body.DEAD or body == Body.RISING or body == Body.DOWNED or archetype.immortal or is_protected():
 		return
 	var flat: Vector3 = Vector3(dir.x, 0.0, dir.z).normalized()
 	velocity += flat * metres * archetype.shove_speed_per_m
@@ -646,30 +654,34 @@ func apply_knockback(dir: Vector3, metres: float) -> void:
 ## A cut that bleeds (MeleeProfile.bleeds): `dps` for `seconds`; a new cut restarts the clock.
 func apply_bleed(dps: float, seconds: float) -> void:
 	_stir()
-	if body == Body.DEAD or archetype == null or archetype.immortal or dps <= 0.0:
+	if body == Body.DEAD or archetype == null or archetype.immortal or dps <= 0.0 or is_protected():
 		return
 	_bleed_dps = dps
 	bleed_left_s = seconds
+	_bled_by = last_info.attacker_id if last_info != null else KILLER_FIRE
 
 
 func _tick_bleed(delta: float) -> void:
 	bleed_left_s = maxf(bleed_left_s - delta, 0.0)
+	if is_protected():
+		bleed_left_s = 0.0                                # switched off while it bled
+		return
 	health -= _bleed_dps * delta
 	if health <= 0.0 and body != Body.DEAD:
 		bleed_left_s = 0.0
-		die(null)
+		die(null, null, _bled_by)
 
 
-## Standing in fire (FireArea): `damage` per second for `dt`; no hit zones, no poise.
-func apply_fire(damage: float, dt: float) -> void:
+## Standing in fire (FireArea): `damage` per second for `dt`; no hit zones, no poise. `by`: who lit it (the player's torch).
+func apply_fire(damage: float, dt: float, by: StringName = KILLER_FIRE) -> void:
 	_stir()
-	if body == Body.DEAD or archetype.immortal:
+	if body == Body.DEAD or archetype.immortal or is_protected():
 		return
 	_burned = true
 	health -= damage * dt
 	_pain_cue()
 	if health <= 0.0:
-		die(null)
+		die(null, null, by)
 
 
 ## Alerted for good: knows where the player is.
@@ -1286,7 +1298,7 @@ func play_locomotion() -> void:
 			_loco_now = logical
 			_loco_since = now
 	if logical == &"walk":
-		play(logical, clampf(s / maxf(archetype.walk_speed, 0.1), 0.7, 1.4))
+		play(logical, clampf(s / maxf(archetype.walk_speed, 0.1), 0.7, walk_rate_max))
 	elif logical == &"run":
 		play(logical, clampf(s / maxf(archetype.run_speed, 0.1), 0.8, 1.3))
 	else:
@@ -1330,7 +1342,7 @@ func is_warded() -> bool:
 func apply_hit(info: HitInfo, result: HitResult) -> void:
 	_stir()
 	ended_by_head_blow = false
-	if body == Body.DEAD:
+	if body == Body.DEAD or is_protected():
 		return
 	if hit_gate.is_valid():
 		var allowed: bool = hit_gate.call(info)
@@ -1551,7 +1563,7 @@ func _on_severed(segment: int) -> void:
 
 func apply_stagger(seconds: float, head: bool = false) -> void:
 	_stir()
-	if body == Body.DEAD or body == Body.KNOCKDOWN or body == Body.RISING or body == Body.DOWNED:
+	if body == Body.DEAD or body == Body.KNOCKDOWN or body == Body.RISING or body == Body.DOWNED or is_protected():
 		return
 	body = Body.STAGGER
 	body_left_s = maxf(body_left_s, seconds)
@@ -1591,7 +1603,7 @@ func _fresh_blow_way() -> Vector3:
 
 func knock_down(push_dir: Vector3) -> void:
 	_stir()
-	if body == Body.DEAD or body == Body.RISING or body == Body.DOWNED:
+	if body == Body.DEAD or body == Body.RISING or body == Body.DOWNED or is_protected():
 		return
 	body = Body.KNOCKDOWN
 	_reel_t = -1.0
@@ -1652,10 +1664,11 @@ func _shield_break() -> void:
 	Audio.play_cue(&"hit_shield_wood", chest())
 
 
-## `info` is the killing blow; null for a death with no blow (fire): the killer is then `&"fire"`. `result` says what part a blow hit.
-func die(info: HitInfo, result: HitResult = null) -> void:
+## `info` is the killing blow; null for a death with no blow (bleeding, fire): the killer is then `by`, who caused it, else
+## `&"fire"`. Witnesses are those who see the death. `result` says what part a blow hit.
+func die(info: HitInfo, result: HitResult = null, by: StringName = KILLER_FIRE) -> void:
 	_stir()
-	if body == Body.DEAD:
+	if body == Body.DEAD or is_protected():
 		return
 	if archetype.immortal:
 		health = health_max
@@ -1679,7 +1692,7 @@ func die(info: HitInfo, result: HitResult = null) -> void:
 	if archetype.cue_death != &"":
 		Audio.play_cue(archetype.cue_death, global_position + Vector3.UP * 0.8)
 	Audio.play_cue(&"body_fall", global_position)
-	var killer: StringName = info.attacker_id if info != null else KILLER_FIRE
+	var killer: StringName = info.attacker_id if info != null else by
 	Game.kill_npc(actor_id, killer, WitnessService.count_kill(self, killer))                  # books the death and emits Bus.actor_died (architecture.md 5.2)
 	died.emit(self, info)
 	if archetype.ragdoll and skeleton != null:

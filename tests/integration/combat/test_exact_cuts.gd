@@ -588,7 +588,10 @@ func test_children_are_never_cut() -> void:
 	def.age_group = Enums.AgeGroup.CHILD
 	a.actor_def = def
 	(a.get_node("Dismemberment") as Dismemberment).actor_def = def
+	var was: bool = Settings.children_can_be_harmed
+	Settings.children_can_be_harmed = true                  # off, the blow would meet nobody
 	assert_true(await _swing(a), "hit")
+	Settings.children_can_be_harmed = was
 	assert_null(_exact(a), "no ExactBody for a child")
 	assert_eq((a.get_node("Dismemberment") as Dismemberment).severed_mask, 0)
 

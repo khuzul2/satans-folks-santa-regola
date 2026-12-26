@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PlaceDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/place_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"plc_flock_edge_2"
+chunk = Vector2i(6, 6)
+position = Vector3(-77.36704, 6.6874213, -64.835884)
+facing = 0.9599000000000001
+outside = Vector3(-77.36704, 6.6874213, -64.835884)

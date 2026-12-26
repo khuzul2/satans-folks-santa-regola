@@ -22,7 +22,9 @@ func _ready() -> void:
 	var schedules: Array[ScheduleDef] = []
 	for path: String in _tres(SCHEDULE_DIR):
 		schedules.append(load(path) as ScheduleDef)
-	var routes: VillageRoutes = build(world, probe, places, pairs(schedules))
+	var wanted: Array[PackedStringArray] = pairs(schedules)
+	wanted.append_array(child_pairs(wanted))
+	var routes: VillageRoutes = build(world, probe, places, wanted)
 	if errors.is_empty():
 		DirAccess.make_dir_recursive_absolute(VillageRoutes.PATH.get_base_dir())
 		ResourceSaver.save(routes, VillageRoutes.PATH, ResourceSaver.FLAG_COMPRESS)
@@ -73,6 +75,62 @@ static func pairs(schedules: Array[ScheduleDef]) -> Array[PackedStringArray]:
 	var out: Array[PackedStringArray] = []
 	for key: String in keys:
 		out.append(found[key])
+	return out
+
+
+## The ways a child may need that no schedule joins (VillageChildren): a little one between their own home or door and any
+## place of the grown ones of their house, and everybody under age between the roof of a household that takes them in and their places.
+## Only those not in `have`.
+static func child_pairs(have: Array[PackedStringArray]) -> Array[PackedStringArray]:
+	var known: Dictionary[String, bool] = {}
+	for pair: PackedStringArray in have:
+		known[VillageRoutes.pair_key(StringName(pair[0]), StringName(pair[1]))] = true
+	var tuning: VillageTuning = load(VillageTuning.PATH) as VillageTuning
+	var grown: Dictionary[String, Array] = {}          # house -> the places its grown ones go to
+	var homes: Dictionary[String, StringName] = {}
+	var children: Array[ActorDef] = []
+	for path: String in _tres("res://content/actors/"):
+		var def: ActorDef = load(path) as ActorDef
+		if def == null or def.schedule_id == &"" or not (String(def.id).begins_with("amb_") or String(def.id).begins_with("npc_")):
+			continue
+		var schedule: ScheduleDef = load("%s%s.tres" % [SCHEDULE_DIR, def.schedule_id]) as ScheduleDef
+		if def.age_group == Enums.AgeGroup.CHILD:
+			if not def.infant:
+				children.append(def)
+			continue
+		var home: StringName = ScheduleRules.home_place(schedule)
+		var house: String = VillageChildren.house_of(home)
+		if not homes.has(house) or String(home) == "%s%s" % [VillageChildren.HOME_PREFIX, house]:
+			homes[house] = home
+		var list: Array = grown.get(house, [])
+		for e: ScheduleEntry in schedule.entries:
+			list.append(e.place_id)
+		grown[house] = list
+	var out: Array[PackedStringArray] = []
+	for def: ActorDef in children:
+		var schedule: ScheduleDef = load("%s%s.tres" % [SCHEDULE_DIR, def.schedule_id]) as ScheduleDef
+		var own: StringName = ScheduleRules.home_place(schedule)
+		var house: String = VillageChildren.house_of(own)
+		var tried: Array[String] = []
+		while house != "" and not tried.has(house):
+			tried.append(house)
+			var home: StringName = own if tried.size() == 1 else homes.get(house, &"")
+			var wanted: Array[PackedStringArray] = []
+			if def.age_years < VillageChildren.LITTLE_UNDER:
+				var door: StringName = StringName(VillageChildren.DOOR_PREFIX + house)
+				wanted.append(PackedStringArray([String(home), String(door)]))
+				for place: StringName in grown.get(house, []):
+					wanted.append(PackedStringArray([String(place), String(home)]))
+					wanted.append(PackedStringArray([String(place), String(door)]))
+			elif home != own:
+				for e: ScheduleEntry in schedule.entries:
+					wanted.append(PackedStringArray([String(e.place_id), String(home)]))
+			for pair: PackedStringArray in wanted:
+				var key: String = VillageRoutes.pair_key(StringName(pair[0]), StringName(pair[1]))
+				if home != &"" and pair[0] != pair[1] and not known.has(key):
+					known[key] = true
+					out.append(pair)
+			house = VillageChildren.kin_of(tuning, house)
 	return out
 
 
