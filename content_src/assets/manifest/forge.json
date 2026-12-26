@@ -1538,6 +1538,7 @@
       "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
       "files": [
         "assets/forged/characters/en_villager_film/en_villager_film.glb",
+        "assets/forged/characters/en_villager_film/en_villager_film_light.glb",
         "assets/forged/characters/en_villager_film/en_villager_film_albedo.webp",
         "assets/forged/characters/en_villager_film/en_villager_film_normal.webp",
         "assets/forged/characters/en_villager_film/en_villager_film_rough.png",

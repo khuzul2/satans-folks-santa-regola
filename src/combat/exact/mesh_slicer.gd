@@ -26,6 +26,26 @@ const SQUARINGS: Array[float] = [0.5, 1.0]
 const SHIFTS_M: Array[float] = [0.035, -0.035]
 const CAP_NEAR_M: float = 0.12       # a limb's cut face this near the wanted point is where it was meant to be
 const CAP_RINGS: Array[float] = [0.82, 0.45]
+const SPLIT_PIECE: int = -10000000
+const RUN_MAX: int = 48              # triangles in one run of the index (see `Run`)
+
+
+## Triangles that follow one another and share segment, loose piece and joint cap: what a cut does not cross is handled
+## as a whole.
+class Run extends RefCounted:
+	var start: int = 0                                       # first triangle
+	var count: int = 0
+	var seg: int = 0
+	var cap: int = -1
+	var comp: int = 0
+	var idx: PackedInt32Array = PackedInt32Array()           # its stretch of `indices`
+	var verts: PackedInt32Array = PackedInt32Array()         # each vertex once
+	var reps: PackedInt32Array = PackedInt32Array()          # per triangle: the weld id its patch (hanging together) goes by
+	var patches: PackedInt32Array = PackedInt32Array()       # each of those once
+	var bound: PackedInt32Array = PackedInt32Array()         # pairs (weld shared with another patch or run, its patch)
+	var one_bone: int = 0                                    # corners wholly on one bone
+	var lo: Vector3 = Vector3(INF, INF, INF)
+	var hi: Vector3 = Vector3(-INF, -INF, -INF)
 
 
 ## What is read from a mesh once.
@@ -48,6 +68,19 @@ class Source extends RefCounted:
 	var tri_comp: PackedInt32Array = PackedInt32Array()
 	var comp_kind: PackedInt32Array = PackedInt32Array()
 	var caps: Dictionary = {}                                # cap faces of earlier cuts (same keys as `_surface`), or empty
+	var comp_count: PackedInt32Array = PackedInt32Array()    # per loose piece: triangles, cap triangles, head triangles ...
+	var comp_caps: PackedInt32Array = PackedInt32Array()
+	var comp_head: PackedInt32Array = PackedInt32Array()
+	var comp_one: PackedInt32Array = PackedInt32Array()      # ... corners on one bone, and its box
+	var comp_lo: PackedVector3Array = PackedVector3Array()
+	var comp_hi: PackedVector3Array = PackedVector3Array()
+	# welding by rest position, kept so that a cut half is classified from its parent: empty when the mesh was not welded so
+	var keys: Dictionary[Vector3i, int] = {}                 # of the whole body, shared by its halves and never changed
+	var added: Dictionary[Vector3i, int] = {}                # positions that cuts added, numbered after those
+	var key_of_weld: PackedInt32Array = PackedInt32Array()
+	var runs: Array[Run] = []                                # the index for `slice`, made by `index_runs`
+	var same: PackedInt32Array = PackedInt32Array()          # 0 .. weld_count-1: a fresh union-find
+	var bind_seg: Dictionary[int, int] = {}                  # bind -> segment, listed once (see `_old_caps`)
 	var _gear: PackedInt32Array = PackedInt32Array()
 	var _gear_listed: bool = false
 
@@ -290,6 +323,7 @@ static func read(mesh: ArrayMesh) -> Source:
 				"uv": c[Mesh.ARRAY_TEX_UV], "uv2": c[Mesh.ARRAY_TEX_UV2], "b": c[Mesh.ARRAY_BONES], "w": c[Mesh.ARRAY_WEIGHTS],
 				"r": c[Mesh.ARRAY_CUSTOM0], "i": c[Mesh.ARRAY_INDEX]}
 	_classify(src)
+	index_runs(src)
 	mesh.set_meta(SOURCE_META, src)
 	return src
 
@@ -301,6 +335,13 @@ static func remember(mesh: ArrayMesh, src: Source) -> void:
 
 ## The Source of one half of a Result, from its arrays.
 static func _source_of(skin_surface: Dictionary, cap_surface: Dictionary) -> Source:
+	var src: Source = _halved(skin_surface, cap_surface)
+	_classify(src)            # its runs are made if it is cut in its turn
+	return src
+
+
+## ... and the same without what is worked out about its triangles.
+static func _halved(skin_surface: Dictionary, cap_surface: Dictionary) -> Source:
 	var src: Source = Source.new()
 	src.verts = skin_surface["v"]
 	src.normals = skin_surface["n"]
@@ -318,7 +359,6 @@ static func _source_of(skin_surface: Dictionary, cap_surface: Dictionary) -> Sou
 		src.caps = cap_surface.duplicate()
 		src.caps["t"] = PackedFloat32Array()
 		src.caps["c"] = PackedColorArray()
-	_classify(src)
 	return src
 
 
@@ -326,14 +366,19 @@ static func _classify(src: Source) -> void:
 	var n: int = src.verts.size()
 	src.weld.resize(n)
 	var ids: Dictionary[Vector3i, int] = {}
+	var key_of_weld: PackedInt32Array = PackedInt32Array()
 	for v: int in range(n):
 		# welded by the rest position: cuts of a cut mesh keep their seams
 		var at: Vector3 = Vector3(src.rest[v * 3], src.rest[v * 3 + 1], src.rest[v * 3 + 2])
 		var k: Vector3i = Vector3i((at * WELD_PER_M).round())
 		if not ids.has(k):
+			key_of_weld.append(ids.size())
 			ids[k] = ids.size()
 		src.weld[v] = ids[k]
 	src.weld_count = ids.size()
+	src.keys = ids
+	src.added = {}
+	src.key_of_weld = key_of_weld
 	var tris: int = floori(float(src.indices.size()) / 3.0)
 	src.tri_seg.resize(tris)
 	src.tri_cap.resize(tris)
@@ -382,19 +427,163 @@ static func _classify(src: Source) -> void:
 			for k: int in range(src.stride):
 				if src.weights[corner + k] > 0.98:
 					one_bone[c] += 1
+	src.comp_count = count
+	src.comp_caps = caps
+	src.comp_head = head
+	src.comp_one = one_bone
+	src.comp_lo = lo
+	src.comp_hi = hi
+	_kinds(src)
+
+
+## What each loose piece is, from its numbers.
+static func _kinds(src: Source) -> void:
+	var count: PackedInt32Array = src.comp_count
+	var caps: PackedInt32Array = src.comp_caps
 	var body: int = -1
 	for c: int in range(count.size()):
 		if body < 0 or (caps[c] > 0 and caps[body] == 0) or ((caps[c] > 0) == (caps[body] > 0) and count[c] > count[body]):
 			body = c
 	src.comp_kind.resize(count.size())
 	for c: int in range(count.size()):
-		var diag: float = (hi[c] - lo[c]).length()
+		var diag: float = (src.comp_hi[c] - src.comp_lo[c]).length()
 		if c == body or caps[c] > 0:
 			src.comp_kind[c] = KIND_BODY
-		elif diag < RIGID_DIAG_M or head[c] * 2 > count[c] or one_bone[c] >= RIGID_ONE_BONE * count[c] * 3:
+		elif diag < RIGID_DIAG_M or src.comp_head[c] * 2 > count[c] or src.comp_one[c] >= RIGID_ONE_BONE * count[c] * 3:
 			src.comp_kind[c] = KIND_RIGID
 		else:
 			src.comp_kind[c] = KIND_CLOTH
+
+
+## Makes the runs of `src`, once. `read` does it on the main thread; a dented copy of a Source gets them at its first cut.
+static func index_runs(src: Source) -> void:
+	if not src.runs.is_empty():
+		return
+	var tris: int = src.tri_seg.size()
+	var runs: Array[Run] = []
+	var parent: PackedInt32Array = _identity(src.weld_count)
+	var mark: PackedByteArray = _marks(src)
+	var start: int = 0
+	for t: int in range(1, tris + 1):
+		if t < tris and t - start < RUN_MAX and src.tri_seg[t] == src.tri_seg[start] and src.tri_comp[t] == src.tri_comp[start] \
+				and src.tri_cap[t] == src.tri_cap[start]:
+			continue
+		var run: Run = _make_run(src, start, t - start, parent, mark)
+		run.seg = src.tri_seg[start]
+		run.cap = src.tri_cap[start]
+		run.comp = src.tri_comp[start]
+		runs.append(run)
+		start = t
+	# welds that more than one patch of the mesh uses
+	var owner: PackedInt32Array = PackedInt32Array()
+	owner.resize(src.weld_count)
+	owner.fill(-1)
+	var shared: PackedByteArray = PackedByteArray()
+	shared.resize(src.weld_count)
+	var weld: PackedInt32Array = src.weld
+	var serial: int = 0
+	for run: Run in runs:
+		var idx: PackedInt32Array = run.idx
+		var reps: PackedInt32Array = run.reps
+		for k: int in range(idx.size()):
+			var w: int = weld[idx[k]]
+			@warning_ignore("integer_division")
+			var patch: int = serial * RUN_MAX + run.patches.find(reps[k / 3]) if run.patches.size() > 1 else serial * RUN_MAX
+			if owner[w] == -1:
+				owner[w] = patch
+			elif owner[w] != patch:
+				shared[w] = 1
+		serial += 1
+	for run: Run in runs:
+		_bind_run(src, run, shared, mark)
+	src.same = _identity(src.weld_count)
+	src.runs = runs
+
+
+## A clear byte for each vertex and each weld, to note what has been listed.
+static func _marks(src: Source) -> PackedByteArray:
+	var out: PackedByteArray = PackedByteArray()
+	out.resize(maxi(src.verts.size(), src.weld_count))
+	return out
+
+
+static func _identity(size: int) -> PackedInt32Array:
+	var out: PackedInt32Array = PackedInt32Array()
+	out.resize(size)
+	for i: int in range(size):
+		out[i] = i
+	return out
+
+
+## A run of triangles from `start`, without its names (seg, cap, comp). `parent` is an identity union-find and `mark` a
+## clear `_marks`, both left as they were.
+static func _make_run(src: Source, start: int, count: int, parent: PackedInt32Array, mark: PackedByteArray) -> Run:
+	var run: Run = Run.new()
+	run.start = start
+	run.count = count
+	var idx: PackedInt32Array = src.indices.slice(start * 3, (start + count) * 3)
+	run.idx = idx
+	var weld: PackedInt32Array = src.weld
+	for k: int in range(0, idx.size(), 3):
+		var a: int = _find(parent, weld[idx[k]])
+		parent[_find(parent, weld[idx[k + 1]])] = a
+		parent[_find(parent, weld[idx[k + 2]])] = a
+	var reps: PackedInt32Array = PackedInt32Array()
+	reps.resize(count)
+	var patches: PackedInt32Array = PackedInt32Array()
+	for k: int in range(count):
+		var root: int = _find(parent, weld[idx[k * 3]])
+		reps[k] = root
+		if not patches.has(root):
+			patches.append(root)
+	run.reps = reps
+	run.patches = patches
+	var verts: PackedInt32Array = PackedInt32Array()
+	var all_verts: PackedVector3Array = src.verts
+	var weights: PackedFloat32Array = src.weights
+	var stride: int = src.stride
+	var lo: Vector3 = Vector3(INF, INF, INF)
+	var hi: Vector3 = Vector3(-INF, -INF, -INF)
+	var one: int = 0
+	for v: int in idx:
+		var corner: int = v * stride
+		for j: int in range(stride):
+			if weights[corner + j] > 0.98:
+				one += 1
+		if mark[v] == 1:
+			continue
+		mark[v] = 1
+		verts.append(v)
+		lo = lo.min(all_verts[v])
+		hi = hi.max(all_verts[v])
+	run.verts = verts
+	run.one_bone = one
+	run.lo = lo
+	run.hi = hi
+	for v: int in verts:
+		parent[weld[v]] = weld[v]
+		mark[v] = 0
+	return run
+
+
+## Lists the welds of `run` that reach out of their patch (`shared` empty: all of them).
+static func _bind_run(src: Source, run: Run, shared: PackedByteArray, mark: PackedByteArray) -> void:
+	var idx: PackedInt32Array = run.idx
+	var weld: PackedInt32Array = src.weld
+	var bound: PackedInt32Array = PackedInt32Array()
+	for k: int in range(idx.size()):
+		var w: int = weld[idx[k]]
+		@warning_ignore("integer_division")
+		var rep: int = run.reps[k / 3]
+		# (a weld is in one patch of a run only)
+		if w == rep or mark[w] == 1 or (not shared.is_empty() and shared[w] == 0):
+			continue
+		mark[w] = 1
+		bound.append(w)
+		bound.append(rep)
+	for k: int in range(0, bound.size(), 2):
+		mark[bound[k]] = 0
+	run.bound = bound
 
 
 static func _find(parent: PackedInt32Array, x: int) -> int:
@@ -406,19 +595,24 @@ static func _find(parent: PackedInt32Array, x: int) -> int:
 
 ## CPU skinning of `src` in the pose `pose` (skeleton space).
 static func skin(src: Source, pose: Array[Transform3D]) -> PackedVector3Array:
+	var verts: PackedVector3Array = src.verts
+	var bones: PackedInt32Array = src.bones
+	var weights: PackedFloat32Array = src.weights
+	var count: int = verts.size()
 	var out: PackedVector3Array = PackedVector3Array()
-	out.resize(src.verts.size())
+	out.resize(count)
 	var stride: int = src.stride
-	for v: int in range(src.verts.size()):
+	var base: int = 0
+	for v: int in range(count):
 		var p: Vector3 = Vector3.ZERO
-		var at: Vector3 = src.verts[v]
-		var base: int = v * stride
+		var at: Vector3 = verts[v]
 		var total: float = 0.0
-		for j: int in range(stride):
-			var w: float = src.weights[base + j]
+		for j: int in range(base, base + stride):
+			var w: float = weights[j]
 			if w > 0.0:
-				p += (pose[src.bones[base + j]] * at) * w
+				p += (pose[bones[j]] * at) * w
 				total += w
+		base += stride
 		out[v] = p / total if total > 0.0 else at
 	return out
 
@@ -463,6 +657,12 @@ class Work extends RefCounted:
 	var node_of: Dictionary[int, int] = {}
 	var node_vert: PackedInt32Array = PackedInt32Array()
 	var links: Dictionary[int, Vector2i] = {}
+	# what `_split` leaves for the kept half's Source
+	var maps: Array[PackedInt32Array] = []       # per half: source vertex -> its vertex, -1 = not in it
+	var used: Array[PackedInt32Array] = []       # per half: its vertices' source ids
+	# the kept triangles in order: a run's number (all of it, whole), -1 - t (triangle t whole), SPLIT_PIECE - t (part of t)
+	var pieces: PackedInt32Array = PackedInt32Array()
+	var touched: PackedByteArray = PackedByteArray()   # per loose piece: 1 = it lost or split a triangle
 
 
 ## `slice`, and when a limb or neck cut is refused (its slanted outline runs out of the part that may be cut) or does not
@@ -510,6 +710,7 @@ static func slice(src: Source, cut: Cut) -> Result:
 	var work: Work = Work.new()
 	work.src = src
 	work.cut = cut
+	index_runs(src)
 	work.posed = skin(src, cut.pose)
 	var t1: int = Time.get_ticks_usec()
 	var stray: int = _split(work)
@@ -535,7 +736,7 @@ static func slice(src: Source, cut: Cut) -> Result:
 	if result.ok:
 		var kept_skin: Dictionary = result.keep[0]
 		var kept_cap: Dictionary = result.keep[1]
-		result.keep_source = _source_of(kept_skin, kept_cap)
+		result.keep_source = _source_of(kept_skin, kept_cap) if src.keys.is_empty() else _derive(work, kept_skin, kept_cap)
 		if cut.map != null:
 			var k: Source = result.keep_source
 			result.keep_map = SegmentMap.of_arrays(k.verts, k.normals, k.uv2, k.bones, k.weights, cut.map)
@@ -548,14 +749,21 @@ static func slice(src: Source, cut: Cut) -> Result:
 static func _split(work: Work) -> int:
 	var src: Source = work.src
 	var cut: Cut = work.cut
+	var posed: PackedVector3Array = work.posed
 	var n: int = src.verts.size()
 	work.dist.resize(n)
 	var dist: PackedFloat32Array = work.dist
+	var over: PackedByteArray = PackedByteArray()     # per vertex: 1 = on the piece's side of the plane
+	over.resize(n)
 	var normal: Vector3 = cut.plane.normal
 	var offset: float = cut.plane.d
 	for v: int in range(n):
-		var d: float = normal.dot(work.posed[v]) - offset
-		dist[v] = d if absf(d) > 0.00001 else 0.00001
+		var d: float = normal.dot(posed[v]) - offset
+		if absf(d) <= 0.00001:
+			d = 0.00001
+		dist[v] = d
+		if d > 0.0:
+			over[v] = 1
 	work.dist = dist
 	for h: int in range(2):
 		work.halves.append(Half.new())
@@ -565,7 +773,37 @@ static func _split(work: Work) -> int:
 	var tri_comp: PackedInt32Array = src.tri_comp
 	var tri_cap: PackedInt32Array = src.tri_cap
 	var comp_kind: PackedInt32Array = src.comp_kind
+	var runs: Array[Run] = src.runs
+	var hidden: int = cut.hidden_mask
 	var tris: int = tri_seg.size()
+	# a run wholly on one side of the plane (and of every joint's sphere) goes as a whole: 1 keep side, 2 piece's side;
+	# 0: its triangles are looked at one by one (`slow`)
+	var whole: PackedByteArray = PackedByteArray()
+	whole.resize(runs.size())
+	var slow: PackedInt32Array = PackedInt32Array()
+	for r: int in range(runs.size()):
+		var run: Run = runs[r]
+		var verts: PackedInt32Array = run.verts
+		var first: int = over[verts[0]]
+		var one: bool = run.cap < 0 or ((hidden >> run.cap) & 1) == 0
+		if one:
+			for v: int in verts:
+				if over[v] != first:
+					one = false
+					break
+		var seg: int = run.seg
+		if one and seg < SEGMENTS and cut.split[seg] != 1 and cut.near_m[seg] > 0.0:
+			var at: Vector3 = cut.near[seg]
+			var reach: float = cut.near_m[seg] * cut.near_m[seg]
+			for v: int in verts:
+				if posed[v].distance_squared_to(at) < reach:
+					one = false
+					break
+		if one:
+			whole[r] = first + 1
+		else:
+			for t: int in range(run.start, run.start + run.count):
+				slow.append(t)
 	# what each triangle is: 0 whole, 1 crossed by the plane, 2 a buried joint cap, 3 gear, 4 hidden
 	var kind: PackedByteArray = PackedByteArray()
 	kind.resize(tris)
@@ -573,28 +811,36 @@ static func _split(work: Work) -> int:
 	signs.resize(tris)
 	var vote: PackedInt32Array = PackedInt32Array()
 	vote.resize(comp_kind.size())
-	for t: int in range(tris):
+	for t: int in slow:
 		var i0: int = indices[t * 3]
 		var i1: int = indices[t * 3 + 1]
 		var i2: int = indices[t * 3 + 2]
-		var bits: int = (1 if dist[i0] > 0.0 else 0) | (2 if dist[i1] > 0.0 else 0) | (4 if dist[i2] > 0.0 else 0)
+		var bits: int = over[i0] | (over[i1] << 1) | (over[i2] << 2)
 		signs[t] = bits
 		var seg: int = tri_seg[t]
 		if comp_kind[tri_comp[t]] == KIND_RIGID:
 			kind[t] = 3
-		elif seg < SEGMENTS and ((cut.hidden_mask >> seg) & 1) == 1:
+		elif seg < SEGMENTS and ((hidden >> seg) & 1) == 1:
 			kind[t] = 4
-		elif tri_cap[t] >= 0 and ((cut.hidden_mask >> tri_cap[t]) & 1) == 0:
+		elif tri_cap[t] >= 0 and ((hidden >> tri_cap[t]) & 1) == 0:
 			kind[t] = 2
 		elif bits != 0 and bits != 7:
 			kind[t] = 1
-	var split: PackedByteArray = _choose(work, kind)
+	var split: PackedByteArray = _choose(work, kind, slow)
 	# flood the body's skin that is not cut: what hangs together goes together
-	var parent: PackedInt32Array = PackedInt32Array()
-	parent.resize(src.weld_count)
-	for i: int in range(parent.size()):
-		parent[i] = i
-	for t: int in range(tris):
+	var parent: PackedInt32Array = src.same.duplicate()
+	for r: int in range(runs.size()):
+		if whole[r] == 0:
+			continue
+		var run: Run = runs[r]
+		if comp_kind[run.comp] != KIND_BODY or (run.cap >= 0 and not (run.seg < SEGMENTS and ((hidden >> run.seg) & 1) == 1)):
+			continue
+		var bound: PackedInt32Array = run.bound
+		for k: int in range(0, bound.size(), 2):
+			var a: int = _find(parent, bound[k + 1])
+			parent[_find(parent, bound[k])] = a
+	var crossed: PackedInt32Array = PackedInt32Array()     # the triangles really cut
+	for t: int in slow:
 		if comp_kind[tri_comp[t]] != KIND_BODY or kind[t] == 2 or kind[t] == 3:
 			continue
 		var i0: int = indices[t * 3]
@@ -605,6 +851,7 @@ static func _split(work: Work) -> int:
 			parent[_find(parent, weld[i1])] = a
 			parent[_find(parent, weld[i2])] = a
 		else:
+			crossed.append(t)
 			var bits: int = signs[t]
 			# the two corners on the same side of the plane hang together
 			if bits == 1 or bits == 6:
@@ -614,87 +861,203 @@ static func _split(work: Work) -> int:
 			else:
 				parent[_find(parent, weld[i0])] = _find(parent, weld[i1])
 	var group: Dictionary[int, int] = {}          # group root -> 1: on the keep side of the cut, 2: on the piece's, 3: both (a leak)
-	for t: int in range(tris):
-		if split[t] == 1:
+	for t: int in crossed:
+		for j: int in range(3):
+			var v: int = indices[t * 3 + j]
+			var root: int = _find(parent, weld[v])
+			group[root] = group.get(root, 0) | (2 if over[v] == 1 else 1)
+	for r: int in range(runs.size()):
+		var run: Run = runs[r]
+		if comp_kind[run.comp] != KIND_RIGID:
+			continue
+		var seg: int = run.seg
+		var side: bool = seg < SEGMENTS and cut.side[seg] == 1
+		if whole[r] != 0:
+			var off: bool = whole[r] == 2 if seg < SEGMENTS and cut.split[seg] == 1 else side
+			vote[run.comp] += run.count * (3 if off else -3)
+			continue
+		for t: int in range(run.start, run.start + run.count):
 			for j: int in range(3):
 				var v: int = indices[t * 3 + j]
-				var root: int = _find(parent, weld[v])
-				group[root] = group.get(root, 0) | (2 if dist[v] > 0.0 else 1)
-	for t: int in range(tris):
-		if kind[t] == 3:
-			var seg: int = tri_seg[t]
-			for j: int in range(3):
-				var v: int = indices[t * 3 + j]
-				var off: bool = dist[v] > 0.0 if _is_split(work, seg, t) else (seg < SEGMENTS and cut.side[seg] == 1)
+				var off: bool = dist[v] > 0.0 if _is_split(work, seg, t) else side
 				vote[tri_comp[t]] += 1 if off else -1
 	var keep: PackedInt32Array = PackedInt32Array()
 	var away: PackedInt32Array = PackedInt32Array()
+	var pieces: PackedInt32Array = PackedInt32Array()
+	var touched: PackedByteArray = PackedByteArray()
+	touched.resize(comp_kind.size())
+	# per segment: 1 some of its flesh or cloth stays, 2 some leaves. The areas are only worked out where both happen
+	var seen: PackedByteArray = PackedByteArray()
+	seen.resize(16)
+	var loose: PackedInt32Array = PackedInt32Array()      # for the areas: the corners and side of the triangles one by one
+	var span: PackedInt32Array = PackedInt32Array()       # per run: where its stretch of `loose` ends
+	span.resize(runs.size())
+	var went: PackedByteArray = PackedByteArray()         # per run that went as a whole: 1 keep, 2 the piece
+	went.resize(runs.size())
+	var weighs: bool = cut.chain != 0
+	for r: int in range(runs.size()):
+		var run: Run = runs[r]
+		var comp: int = run.comp
+		var seg: int = run.seg
+		var kinds: int = comp_kind[comp]
+		var is_body: bool = kinds == KIND_BODY
+		var gone: bool = seg < SEGMENTS and ((hidden >> seg) & 1) == 1
+		if whole[r] != 0:
+			var buried: bool = run.cap >= 0 and not gone
+			var side: int = 0
+			var mixed: bool = false
+			if kinds == KIND_RIGID:
+				side = 1 if vote[comp] > 0 else 0
+			else:
+				var fallback: int = 0
+				if seg < SEGMENTS:
+					fallback = (whole[r] - 1) if cut.split[seg] == 1 else cut.side[seg]
+				side = fallback
+				if is_body and not buried:
+					var patches: PackedInt32Array = run.patches
+					for k: int in range(patches.size()):
+						var flooded: int = group.get(_find(parent, patches[k]), 0)
+						var to: int = flooded - 1 if flooded == 1 or flooded == 2 else fallback
+						if k == 0:
+							side = to
+						elif to != side:
+							mixed = true
+			var counted: bool = weighs and kinds != KIND_RIGID and not gone and not buried
+			if not mixed:
+				if side == 1:
+					away.append_array(run.idx)
+					touched[comp] = 1
+				else:
+					keep.append_array(run.idx)
+					pieces.append(r)
+				if counted:
+					seen[seg] = seen[seg] | (side + 1)
+					went[r] = side + 1
+			else:
+				var idx: PackedInt32Array = run.idx
+				for k: int in range(run.count):
+					var flooded: int = group.get(_find(parent, run.reps[k]), 0)
+					var to: int = flooded - 1 if flooded == 1 or flooded == 2 else (whole[r] - 1 if seg < SEGMENTS and cut.split[seg] == 1 else (cut.side[seg] if seg < SEGMENTS else 0))
+					var i0: int = idx[k * 3]
+					var i1: int = idx[k * 3 + 1]
+					var i2: int = idx[k * 3 + 2]
+					if to == 1:
+						away.append(i0)
+						away.append(i1)
+						away.append(i2)
+						touched[comp] = 1
+					else:
+						keep.append(i0)
+						keep.append(i1)
+						keep.append(i2)
+						pieces.append(-1 - (run.start + k))
+					if counted:
+						seen[seg] = seen[seg] | (to + 1)
+						loose.append_array([i0, i1, i2, to])
+			span[r] = loose.size()
+			continue
+		var listed: int = pieces.size()
+		var stayed: bool = true
+		for t: int in range(run.start, run.start + run.count):
+			var i0: int = indices[t * 3]
+			var i1: int = indices[t * 3 + 1]
+			var i2: int = indices[t * 3 + 2]
+			var cut_here: bool = split[t] == 1 if is_body else (kind[t] < 2 and _is_split(work, seg, t))
+			var counted: bool = weighs and kind[t] <= 1
+			if not cut_here or signs[t] == 0 or signs[t] == 7:
+				var side: int = 0
+				if kind[t] == 3:
+					side = 1 if vote[comp] > 0 else 0
+				else:
+					var flooded: int = group.get(_find(parent, weld[i0]), 0) if is_body and kind[t] != 2 else 0
+					if flooded == 1 or flooded == 2:
+						side = flooded - 1
+					elif _is_split(work, seg, t):
+						side = 1 if dist[i0] + dist[i1] + dist[i2] > 0.0 else 0
+					elif seg < SEGMENTS:
+						side = cut.side[seg]
+				if counted:
+					seen[seg] = seen[seg] | (2 if side == 1 else 1)
+					loose.append_array([i0, i1, i2, 1 if side == 1 else 0])
+				if side == 1:
+					away.append(i0)
+					away.append(i1)
+					away.append(i2)
+					touched[comp] = 1
+					stayed = false
+				else:
+					keep.append(i0)
+					keep.append(i1)
+					keep.append(i2)
+					pieces.append(-1 - t)
+				continue
+			var s0: bool = dist[i0] > 0.0
+			var s1: bool = dist[i1] > 0.0
+			var s2: bool = dist[i2] > 0.0
+			# rotate so that i0 is the lone one (the winding is kept)
+			if s0 == s2:
+				var q: int = i0
+				i0 = i1
+				i1 = i2
+				i2 = q
+			elif s0 == s1:
+				var q2: int = i0
+				i0 = i2
+				i2 = i1
+				i1 = q2
+			var lone_off: bool = dist[i0] > 0.0
+			var e1: int = _edge(work, i0, i1)
+			var e2: int = _edge(work, i0, i2)
+			var one: PackedInt32Array = PackedInt32Array([i0, e1, e2])
+			var two: PackedInt32Array = PackedInt32Array([e1, i1, i2, e1, i2, e2])
+			away.append_array(one if lone_off else two)
+			keep.append_array(two if lone_off else one)
+			touched[comp] = 1
+			stayed = false
+			pieces.append(SPLIT_PIECE - t)
+			if lone_off:                    # the lone corner leaves: two triangles of this one stay
+				pieces.append(SPLIT_PIECE - t)
+			if counted:
+				var lone: int = 1 if lone_off else 0
+				seen[seg] = seen[seg] | 3
+				loose.append_array([i0, e1, e2, lone, e1, i1, i2, 1 - lone, e1, i2, e2, 1 - lone])
+			if is_body:
+				var a: int = _node(work, i0, i1, e1)
+				var b: int = _node(work, i0, i2, e2)
+				if a != b:
+					work.links[mini(a, b) * 1000000 + maxi(a, b)] = Vector2i(a, b)
+		if stayed:                    # it goes on to the kept half as it is
+			pieces.resize(listed)
+			pieces.append(r)
+		span[r] = loose.size()
+	work.pieces = pieces
+	work.touched = touched
+	_compact(work, work.halves[0], keep)
+	_compact(work, work.halves[1], away)
+	if not weighs:
+		return -1
 	# per segment, of its flesh and cloth: the area that stays, that leaves, that lies beyond the plane, and of that what leaves
 	var area: PackedFloat32Array = PackedFloat32Array()
 	area.resize(16 * 4)
-	for t: int in range(tris):
-		var i0: int = indices[t * 3]
-		var i1: int = indices[t * 3 + 1]
-		var i2: int = indices[t * 3 + 2]
-		var seg: int = tri_seg[t]
-		var comp: int = tri_comp[t]
-		var is_body: bool = comp_kind[comp] == KIND_BODY
-		var cut_here: bool = split[t] == 1 if is_body else (kind[t] < 2 and _is_split(work, seg, t))
-		if not cut_here or signs[t] == 0 or signs[t] == 7:
-			var side: int = 0
-			if kind[t] == 3:
-				side = 1 if vote[comp] > 0 else 0
-			else:
-				var flooded: int = group.get(_find(parent, weld[i0]), 0) if is_body and kind[t] != 2 else 0
-				if flooded == 1 or flooded == 2:
-					side = flooded - 1
-				elif _is_split(work, seg, t):
-					side = 1 if dist[i0] + dist[i1] + dist[i2] > 0.0 else 0
-				elif seg < SEGMENTS:
-					side = cut.side[seg]
-			if cut.chain != 0 and kind[t] <= 1:
-				_weigh(area, work, seg, i0, i1, i2, side == 1)
-			if side == 1:
-				away.append(i0)
-				away.append(i1)
-				away.append(i2)
-			else:
-				keep.append(i0)
-				keep.append(i1)
-				keep.append(i2)
-			continue
-		var s0: bool = dist[i0] > 0.0
-		var s1: bool = dist[i1] > 0.0
-		var s2: bool = dist[i2] > 0.0
-		# rotate so that i0 is the lone one (the winding is kept)
-		if s0 == s2:
-			var q: int = i0
-			i0 = i1
-			i1 = i2
-			i2 = q
-		elif s0 == s1:
-			var q2: int = i0
-			i0 = i2
-			i2 = i1
-			i1 = q2
-		var lone_off: bool = dist[i0] > 0.0
-		var e1: int = _edge(work, i0, i1)
-		var e2: int = _edge(work, i0, i2)
-		var one: PackedInt32Array = PackedInt32Array([i0, e1, e2])
-		var two: PackedInt32Array = PackedInt32Array([e1, i1, i2, e1, i2, e2])
-		away.append_array(one if lone_off else two)
-		keep.append_array(two if lone_off else one)
-		if cut.chain != 0 and kind[t] <= 1:
-			_weigh(area, work, seg, i0, e1, e2, lone_off)
-			_weigh(area, work, seg, e1, i1, i2, not lone_off)
-			_weigh(area, work, seg, e1, i2, e2, not lone_off)
-		if is_body:
-			var a: int = _node(work, i0, i1, e1)
-			var b: int = _node(work, i0, i2, e2)
-			if a != b:
-				work.links[mini(a, b) * 1000000 + maxi(a, b)] = Vector2i(a, b)
-	_compact(work, work.halves[0], keep)
-	_compact(work, work.halves[1], away)
+	var needed: PackedByteArray = PackedByteArray()
+	needed.resize(16)
+	for s: int in range(16):
+		if seen[s] == 3 or (s == cut.struck and seen[s] != 0):
+			needed[s] = 1
+		elif seen[s] != 0:                      # all of it goes one way: any size says as much
+			area[s * 4 + seen[s] - 1] = 1.0
+	var from: int = 0
+	for r: int in range(runs.size()):
+		var run: Run = runs[r]
+		var seg: int = run.seg
+		if seg < 16 and needed[seg] == 1:
+			if went[r] != 0:
+				var idx: PackedInt32Array = run.idx
+				for k: int in range(0, idx.size(), 3):
+					_weigh(area, work, seg, idx[k], idx[k + 1], idx[k + 2], went[r] == 2)
+			for k: int in range(from, span[r], 4):
+				_weigh(area, work, seg, loose[k], loose[k + 1], loose[k + 2], loose[k + 3] == 1)
+		from = span[r]
 	return _stray(cut, area)
 
 
@@ -736,7 +1099,7 @@ static func _stray(cut: Cut, area: PackedFloat32Array) -> int:
 
 ## Which crossed triangles of the body are really cut: the whole connected lines of crossing that run through the struck
 ## segment (the torso) near the wanted place. A bent forearm that the same plane crosses elsewhere stays whole.
-static func _choose(work: Work, kind: PackedByteArray) -> PackedByteArray:
+static func _choose(work: Work, kind: PackedByteArray, slow: PackedInt32Array) -> PackedByteArray:
 	var src: Source = work.src
 	var cut: Cut = work.cut
 	var tris: int = src.tri_seg.size()
@@ -744,10 +1107,10 @@ static func _choose(work: Work, kind: PackedByteArray) -> PackedByteArray:
 	out.resize(tris)
 	var line: PackedInt32Array = PackedInt32Array()
 	line.resize(tris)
-	for t: int in range(tris):
+	for t: int in slow:
 		line[t] = t
 	var by_edge: Dictionary[int, int] = {}
-	for t: int in range(tris):
+	for t: int in slow:
 		if kind[t] != 1 or src.comp_kind[src.tri_comp[t]] != KIND_BODY:
 			continue
 		var seg: int = src.tri_seg[t]
@@ -764,7 +1127,7 @@ static func _choose(work: Work, kind: PackedByteArray) -> PackedByteArray:
 			else:
 				by_edge[key] = t
 	var near: Dictionary[int, float] = {}       # line -> squared distance of its nearest core triangle from the centre
-	for t: int in range(tris):
+	for t: int in slow:
 		if kind[t] != 1 or src.comp_kind[src.tri_comp[t]] != KIND_BODY:
 			continue
 		var seg: int = src.tri_seg[t]
@@ -779,7 +1142,7 @@ static func _choose(work: Work, kind: PackedByteArray) -> PackedByteArray:
 		var d: float = near[root]
 		nearest = minf(nearest, d)
 	var limit: float = maxf(cut.reach_m * cut.reach_m, nearest)
-	for t: int in range(tris):
+	for t: int in slow:
 		if kind[t] == 1 and src.comp_kind[src.tri_comp[t]] == KIND_BODY:
 			var root: int = _find(line, t)
 			if near.has(root) and near[root] <= limit:
@@ -796,8 +1159,9 @@ static func _compact(work: Work, half: Half, triangles: PackedInt32Array) -> voi
 	map.fill(-1)
 	var used: PackedInt32Array = PackedInt32Array()
 	var idx: PackedInt32Array = PackedInt32Array()
-	idx.resize(triangles.size())
-	for i: int in range(triangles.size()):
+	var size: int = triangles.size()
+	idx.resize(size)
+	for i: int in range(size):
 		var v: int = triangles[i]
 		var to: int = map[v]
 		if to < 0:
@@ -806,72 +1170,357 @@ static func _compact(work: Work, half: Half, triangles: PackedInt32Array) -> voi
 			used.append(v)
 		idx[i] = to
 	half.i = idx
+	work.maps.append(map)
+	work.used.append(used)
 	var count: int = used.size()
 	var stride: int = src.stride
+	var sv: PackedVector3Array = src.verts
+	var sn: PackedVector3Array = src.normals
+	var s2: PackedVector2Array = src.uv2
+	var sb: PackedInt32Array = src.bones
+	var sw: PackedFloat32Array = src.weights
+	var sr: PackedFloat32Array = src.rest
+	var st: PackedFloat32Array = src.tangents
+	var su: PackedVector2Array = src.uv
+	var sc: PackedColorArray = src.colors
+	var tangents: bool = not st.is_empty()
+	var uvd: bool = not su.is_empty()
+	var coloured: bool = not sc.is_empty()
+	# sized once and filled by place: far cheaper than growing them
 	var vv: PackedVector3Array = PackedVector3Array()
-	vv.resize(count)
 	var nn: PackedVector3Array = PackedVector3Array()
-	nn.resize(count)
 	var second: PackedVector2Array = PackedVector2Array()
-	second.resize(count)
 	var bb: PackedInt32Array = PackedInt32Array()
-	bb.resize(count * stride)
 	var ww: PackedFloat32Array = PackedFloat32Array()
-	ww.resize(count * stride)
 	var rr: PackedFloat32Array = PackedFloat32Array()
+	var tt: PackedFloat32Array = PackedFloat32Array()
+	var uvs: PackedVector2Array = PackedVector2Array()
+	var colors: PackedColorArray = PackedColorArray()
+	vv.resize(count)
+	nn.resize(count)
+	second.resize(count)
+	bb.resize(count * stride)
+	ww.resize(count * stride)
 	rr.resize(count * 3)
+	if tangents:
+		tt.resize(count * 4)
+	if uvd:
+		uvs.resize(count)
+	if coloured:
+		colors.resize(count)
+	var four: bool = stride == 4
 	for i: int in range(count):
 		var v: int = used[i]
-		var from: int = v
+		var o: int = i * 3
 		if v < base:
-			vv[i] = src.verts[v]
-			nn[i] = src.normals[v]
-			second[i] = src.uv2[v]
-			for j: int in range(stride):
-				bb[i * stride + j] = src.bones[from * stride + j]
-				ww[i * stride + j] = src.weights[from * stride + j]
-			rr[i * 3] = src.rest[from * 3]
-			rr[i * 3 + 1] = src.rest[from * 3 + 1]
-			rr[i * 3 + 2] = src.rest[from * 3 + 2]
+			vv[i] = sv[v]
+			nn[i] = sn[v]
+			second[i] = s2[v]
+			var f: int = v * stride
+			var h: int = i * stride
+			if four:
+				bb[h] = sb[f]
+				bb[h + 1] = sb[f + 1]
+				bb[h + 2] = sb[f + 2]
+				bb[h + 3] = sb[f + 3]
+				ww[h] = sw[f]
+				ww[h + 1] = sw[f + 1]
+				ww[h + 2] = sw[f + 2]
+				ww[h + 3] = sw[f + 3]
+			else:
+				for j: int in range(stride):
+					bb[h + j] = sb[f + j]
+					ww[h + j] = sw[f + j]
+			f = v * 3
+			rr[o] = sr[f]
+			rr[o + 1] = sr[f + 1]
+			rr[o + 2] = sr[f + 2]
+			if tangents:
+				f = v * 4
+				h = i * 4
+				tt[h] = st[f]
+				tt[h + 1] = st[f + 1]
+				tt[h + 2] = st[f + 2]
+				tt[h + 3] = st[f + 3]
+			if uvd:
+				uvs[i] = su[v]
+			if coloured:
+				colors[i] = sc[v]
 		else:
-			from = v - base
+			var from: int = v - base
 			vv[i] = work.nv[from]
 			nn[i] = work.nn[from]
 			second[i] = work.nuv2[from]
 			for j: int in range(stride):
 				bb[i * stride + j] = work.nb[from * stride + j]
 				ww[i * stride + j] = work.nw[from * stride + j]
-			rr[i * 3] = work.nr[from * 3]
-			rr[i * 3 + 1] = work.nr[from * 3 + 1]
-			rr[i * 3 + 2] = work.nr[from * 3 + 2]
+			rr[o] = work.nr[from * 3]
+			rr[o + 1] = work.nr[from * 3 + 1]
+			rr[o + 2] = work.nr[from * 3 + 2]
+			if tangents:
+				for j: int in range(4):
+					tt[i * 4 + j] = work.nt[from * 4 + j]
+			if uvd:
+				uvs[i] = work.nuv[from]
+			if coloured:
+				colors[i] = work.nc[from]
 	half.v = vv
 	half.n = nn
 	half.uv2 = second
 	half.b = bb
 	half.w = ww
 	half.r = rr
-	if not src.tangents.is_empty():
-		var tt: PackedFloat32Array = PackedFloat32Array()
-		tt.resize(count * 4)
-		for i: int in range(count):
-			var v: int = used[i]
-			for j: int in range(4):
-				tt[i * 4 + j] = src.tangents[v * 4 + j] if v < base else work.nt[(v - base) * 4 + j]
-		half.t = tt
-	if not src.uv.is_empty():
-		var uvs: PackedVector2Array = PackedVector2Array()
-		uvs.resize(count)
-		for i: int in range(count):
-			var v: int = used[i]
-			uvs[i] = src.uv[v] if v < base else work.nuv[v - base]
-		half.uv = uvs
-	if not src.colors.is_empty():
-		var colors: PackedColorArray = PackedColorArray()
-		colors.resize(count)
-		for i: int in range(count):
-			var v: int = used[i]
-			colors[i] = src.colors[v] if v < base else work.nc[v - base]
-		half.c = colors
+	half.t = tt
+	half.uv = uvs
+	half.c = colors
+
+
+## What `_source_of` gives for the kept half, worked out from what is known of the whole: its triangles keep their segment,
+## cap and weld, and only the loose pieces that lost or split a triangle are grouped anew.
+static func _derive(work: Work, skin_surface: Dictionary, cap_surface: Dictionary) -> Source:
+	var from: Source = work.src
+	var src: Source = _halved(skin_surface, cap_surface)
+	var used: PackedInt32Array = work.used[0]
+	var map: PackedInt32Array = work.maps[0]
+	var base: int = from.verts.size()
+	var welds: int = from.weld_count
+	var n: int = used.size()
+	# each vertex's weld, first in the whole's numbers; a position that is new gets a number past them
+	var weld_of_key: PackedInt32Array = PackedInt32Array()
+	weld_of_key.resize(from.keys.size() + from.added.size())
+	weld_of_key.fill(-1)
+	for w: int in range(welds):
+		weld_of_key[from.key_of_weld[w]] = w
+	var weld_comp: PackedInt32Array = PackedInt32Array()      # made only if a new vertex lands on an old position
+	var added: Dictionary[Vector3i, int] = from.added
+	var copied: bool = false
+	var new_key: PackedInt32Array = PackedInt32Array()        # per new weld: its position's number
+	var new_of_key: Dictionary[int, int] = {}
+	var global: PackedInt32Array = PackedInt32Array()
+	global.resize(n)
+	var touched: PackedByteArray = work.touched
+	var parent_weld: PackedInt32Array = from.weld
+	for i: int in range(n):
+		var v: int = used[i]
+		if v < base:
+			global[i] = parent_weld[v]
+			continue
+		var at: Vector3 = Vector3(work.nr[(v - base) * 3], work.nr[(v - base) * 3 + 1], work.nr[(v - base) * 3 + 2])
+		var k: Vector3i = Vector3i((at * WELD_PER_M).round())
+		var key: int = from.keys.get(k, -1)
+		if key < 0:
+			key = added.get(k, -1)
+		if key < 0:
+			if not copied:
+				added = added.duplicate()
+				copied = true
+			key = from.keys.size() + added.size()
+			added[k] = key
+		var w: int = weld_of_key[key] if key < weld_of_key.size() else -1
+		if w >= 0:
+			if weld_comp.is_empty():
+				weld_comp.resize(welds)
+				for t: int in range(from.tri_seg.size()):
+					for j: int in range(3):
+						weld_comp[parent_weld[from.indices[t * 3 + j]]] = from.tri_comp[t]
+			touched[weld_comp[w]] = 1
+		else:
+			if not new_of_key.has(key):
+				new_of_key[key] = welds + new_key.size()
+				new_key.append(key)
+			w = new_of_key[key]
+		global[i] = w
+	var all: int = welds + new_key.size()
+	var renum: PackedInt32Array = PackedInt32Array()
+	renum.resize(all)
+	renum.fill(-1)
+	var weld: PackedInt32Array = PackedInt32Array()
+	weld.resize(n)
+	var key_of_weld: PackedInt32Array = PackedInt32Array()
+	for i: int in range(n):
+		var g: int = global[i]
+		var to: int = renum[g]
+		if to < 0:
+			to = key_of_weld.size()
+			renum[g] = to
+			key_of_weld.append(from.key_of_weld[g] if g < welds else new_key[g - welds])
+		weld[i] = to
+	src.weld = weld
+	src.weld_count = key_of_weld.size()
+	src.keys = from.keys
+	src.added = added
+	src.key_of_weld = key_of_weld
+	# segment and cap of each triangle, and what hangs together in the pieces that were touched
+	var runs: Array[Run] = from.runs
+	var index: PackedInt32Array = src.indices
+	var tri_seg: PackedInt32Array = PackedInt32Array()
+	var tri_cap: PackedInt32Array = PackedInt32Array()
+	var uv2: PackedVector2Array = src.uv2
+	var parent: PackedInt32Array = _identity(all)
+	var t: int = 0
+	for piece: int in work.pieces:
+		if piece >= 0:
+			var run: Run = runs[piece]
+			tri_seg.append_array(from.tri_seg.slice(run.start, run.start + run.count))
+			tri_cap.append_array(from.tri_cap.slice(run.start, run.start + run.count))
+			if touched[run.comp] == 1:
+				var bound: PackedInt32Array = run.bound
+				for k: int in range(0, bound.size(), 2):
+					var a: int = _find(parent, bound[k + 1])
+					parent[_find(parent, bound[k])] = a
+			t += run.count
+			continue
+		var second: Vector2 = uv2[index[t * 3]]
+		tri_seg.append(clampi(floori(second.x * 16.0), 0, 15))
+		tri_cap.append(clampi(floori((second.y - 1.0) * 16.0), 0, 15) if second.y > 0.95 else -1)
+		var a: int = _find(parent, global[index[t * 3]])
+		parent[_find(parent, global[index[t * 3 + 1]])] = a
+		parent[_find(parent, global[index[t * 3 + 2]])] = a
+		t += 1
+	src.tri_seg = tri_seg
+	src.tri_cap = tri_cap
+	# the pieces numbered as `_classify` would (by their first triangle), with their numbers
+	var tri_comp: PackedInt32Array = PackedInt32Array()
+	tri_comp.resize(t)
+	var comp_of: PackedInt32Array = PackedInt32Array()
+	comp_of.resize(all + from.comp_count.size())
+	comp_of.fill(-1)
+	var whose: PackedInt32Array = PackedInt32Array()          # per new piece: the piece of the whole it is taken from as is, or -1
+	var count: PackedInt32Array = PackedInt32Array()
+	var caps: PackedInt32Array = PackedInt32Array()
+	var head: PackedInt32Array = PackedInt32Array()
+	var one: PackedInt32Array = PackedInt32Array()
+	var lo: PackedVector3Array = PackedVector3Array()
+	var hi: PackedVector3Array = PackedVector3Array()
+	var verts: PackedVector3Array = src.verts
+	var weights: PackedFloat32Array = src.weights
+	var stride: int = src.stride
+	var out: Array[Run] = []
+	var clean: PackedInt32Array = _identity(src.weld_count)
+	var every: PackedByteArray = PackedByteArray()
+	var mark: PackedByteArray = _marks(src)
+	var open: int = 0                  # triangles from `from_tri` on that still need runs of their own
+	var from_tri: int = 0
+	t = 0
+	for p: int in range(work.pieces.size() + 1):
+		var piece: int = work.pieces[p] if p < work.pieces.size() else -1
+		var run: Run = runs[piece] if p < work.pieces.size() and piece >= 0 else null
+		var parted: bool = false      # a run whose triangles no longer all belong to one piece
+		var label: int = -1
+		var old: int = -1
+		if p < work.pieces.size():
+			if run != null:
+				old = run.comp
+			else:
+				old = from.tri_comp[-1 - piece if piece > SPLIT_PIECE else SPLIT_PIECE - piece]
+			if touched[old] == 0:
+				label = all + old
+			elif run != null:
+				label = _find(parent, run.patches[0])
+				for k: int in range(1, run.patches.size()):
+					if _find(parent, run.patches[k]) != label:
+						parted = true
+			else:
+				label = _find(parent, global[index[t * 3]])
+		# runs for the loose triangles gathered so far
+		var fresh: Run = run if run != null and not parted else null
+		var size: int = 1 if run == null else run.count
+		if open > 0 and (fresh != null or p == work.pieces.size()):
+			var at: int = from_tri
+			for u: int in range(from_tri + 1, from_tri + open + 1):
+				if u < from_tri + open and u - at < RUN_MAX and tri_seg[u] == tri_seg[at] and tri_comp[u] == tri_comp[at] \
+						and tri_cap[u] == tri_cap[at]:
+					continue
+				var made: Run = _make_run(src, at, u - at, clean, mark)
+				made.seg = tri_seg[at]
+				made.cap = tri_cap[at]
+				made.comp = tri_comp[at]
+				_bind_run(src, made, every, mark)
+				out.append(made)
+				at = u
+			open = 0
+		if p == work.pieces.size():
+			break
+		for part: int in range(size if parted else 1):
+			if parted:
+				label = _find(parent, run.reps[part])
+			var c: int = comp_of[label]
+			if c < 0:
+				c = count.size()
+				comp_of[label] = c
+				var kept_as_is: bool = touched[old] == 0
+				whose.append(old if kept_as_is else -1)
+				count.append(from.comp_count[old] if kept_as_is else 0)
+				caps.append(from.comp_caps[old] if kept_as_is else 0)
+				head.append(from.comp_head[old] if kept_as_is else 0)
+				one.append(from.comp_one[old] if kept_as_is else 0)
+				lo.append(from.comp_lo[old] if kept_as_is else Vector3(INF, INF, INF))
+				hi.append(from.comp_hi[old] if kept_as_is else Vector3(-INF, -INF, -INF))
+			if fresh != null:
+				for u: int in range(t, t + size):
+					tri_comp[u] = c
+				if whose[c] < 0:
+					count[c] += size
+					caps[c] += size if fresh.cap >= 0 else 0
+					head[c] += size if fresh.seg == HEAD_SEGMENT else 0
+					one[c] += fresh.one_bone
+					lo[c] = lo[c].min(fresh.lo)
+					hi[c] = hi[c].max(fresh.hi)
+				continue
+			var u: int = t + part
+			tri_comp[u] = c
+			if whose[c] < 0:
+				count[c] += 1
+				if tri_cap[u] >= 0:
+					caps[c] += 1
+				if tri_seg[u] == HEAD_SEGMENT:
+					head[c] += 1
+				for j: int in range(3):
+					var v: int = index[u * 3 + j]
+					lo[c] = lo[c].min(verts[v])
+					hi[c] = hi[c].max(verts[v])
+					for k: int in range(v * stride, v * stride + stride):
+						if weights[k] > 0.98:
+							one[c] += 1
+		if fresh != null:
+			var moved: Run = Run.new()
+			moved.start = t
+			moved.count = size
+			moved.seg = fresh.seg
+			moved.cap = fresh.cap
+			moved.comp = tri_comp[t]
+			moved.idx = index.slice(t * 3, (t + size) * 3)
+			moved.verts = _renumbered(fresh.verts, map)
+			moved.reps = _renumbered(fresh.reps, renum)
+			moved.patches = _renumbered(fresh.patches, renum)
+			moved.bound = _renumbered(fresh.bound, renum)
+			moved.one_bone = fresh.one_bone
+			moved.lo = fresh.lo
+			moved.hi = fresh.hi
+			out.append(moved)
+		else:
+			if open == 0:
+				from_tri = t
+			open += size
+		t += size
+	src.tri_comp = tri_comp
+	src.comp_count = count
+	src.comp_caps = caps
+	src.comp_head = head
+	src.comp_one = one
+	src.comp_lo = lo
+	src.comp_hi = hi
+	_kinds(src)
+	src.same = _identity(src.weld_count)
+	src.runs = out
+	return src
+
+
+static func _renumbered(ids: PackedInt32Array, map: PackedInt32Array) -> PackedInt32Array:
+	var out: PackedInt32Array = ids.duplicate()
+	for i: int in range(out.size()):
+		out[i] = map[out[i]]
+	return out
 
 
 static func _is_split(work: Work, seg: int, t: int) -> bool:
@@ -1001,9 +1650,12 @@ static func _blend(pose: Array[Transform3D], bones: PackedInt32Array, weights: P
 static func _bind_weight(half: Half, binds: int, _stride: int) -> PackedFloat32Array:
 	var out: PackedFloat32Array = PackedFloat32Array()
 	out.resize(binds)
-	for i: int in range(half.b.size()):
-		if half.w[i] > 0.0:
-			out[half.b[i]] += half.w[i]
+	var b: PackedInt32Array = half.b
+	var w: PackedFloat32Array = half.w
+	for i: int in range(b.size()):
+		var share: float = w[i]
+		if share > 0.0:
+			out[b[i]] += share
 	return out
 
 
@@ -1273,11 +1925,12 @@ static func _old_caps(work: Work, caps: Array[Half]) -> void:
 	var weights: PackedFloat32Array = c["w"]
 	var stride: int = work.src.stride
 	# bind -> segment, from the skin
-	var seg_of_bind: Dictionary[int, int] = {}
-	for v: int in range(work.src.verts.size()):
-		var bind: int = work.src.bones[v * stride]
-		if work.src.weights[v * stride] > 0.6 and work.src.uv2[v].y <= 0.95:
-			seg_of_bind[bind] = floori(work.src.uv2[v].x * 16.0)
+	var seg_of_bind: Dictionary[int, int] = work.src.bind_seg
+	if seg_of_bind.is_empty():
+		for v: int in range(work.src.verts.size()):
+			var bind: int = work.src.bones[v * stride]
+			if work.src.weights[v * stride] > 0.6 and work.src.uv2[v].y <= 0.95:
+				seg_of_bind[bind] = floori(work.src.uv2[v].x * 16.0)
 	var side_of: PackedInt32Array = PackedInt32Array()
 	var posed: PackedVector3Array = PackedVector3Array()
 	for v: int in range(verts.size()):

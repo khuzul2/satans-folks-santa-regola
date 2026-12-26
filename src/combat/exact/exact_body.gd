@@ -9,6 +9,7 @@ extends Node
 const NAME: String = "ExactBody"
 const WARM_NAME: String = "ExactWarm"
 const WARM_S: float = 0.5
+const LIGHT: String = "_light"           # a body's glb may have a lighter sibling "<name>_light.glb": cuts use that one
 const BONE_OF: Array[Array] = [
 	["spine_01", "neck_01"], ["neck_01", "Head"], ["pelvis", "spine_01"],
 	["upperarm_l", "lowerarm_l"], ["lowerarm_l", "hand_l"], ["hand_l", "middle_01_l"],
@@ -94,6 +95,8 @@ class Crush extends RefCounted:
 	func run_dent() -> void:
 		var start: int = Time.get_ticks_usec()
 		smash = planner._plan_smash(src, by, info, result, segment, to_skel)
+		if smash != null:
+			MeshSlicer.index_runs(smash.src)          # here, not in the first cut of the dented body (it has a deadline)
 		usec = Time.get_ticks_usec() - start
 
 
@@ -210,13 +213,57 @@ static func prewarm(cutter: Dismemberment) -> void:
 	if cutter == null or not cutter.is_bound() or not cutter.segment_map().is_segmented():
 		return
 	var start: int = Time.get_ticks_usec()
-	var source: Mesh = cutter.body_mesh().mesh
-	var mesh: ArrayMesh = MeshSlicer.with_rest(source)
-	_prepared[source] = mesh
+	var mesh: ArrayMesh = cut_mesh(cutter.body_mesh())
 	MeshSlicer.read(mesh).gear()
 	SegmentMap.for_mesh(mesh, cutter.body_mesh().skin)
 	_warm_pipelines(cutter, mesh)
 	record("prewarm", Time.get_ticks_usec() - start)
+
+
+## The mesh that `body` is wounded and cut as: its own, or its glb's light sibling's, with rest positions. Loaded and
+## made once per body mesh, so a prewarmed one costs nothing at the first blow.
+static func cut_mesh(body: MeshInstance3D) -> ArrayMesh:
+	var source: Mesh = body.mesh
+	if _prepared.has(source):
+		return _prepared[source]
+	var light: Mesh = _light_of(source, body.skin)
+	var out: ArrayMesh = MeshSlicer.with_rest(source if light == null else light)
+	if light != null:
+		for s: int in range(out.get_surface_count()):
+			out.surface_set_material(s, source.surface_get_material(s))
+	_prepared[source] = out
+	return out
+
+
+## The body mesh of `<name>_light.glb` beside the glb `source` is of; null without one, or when its skin is not bound as
+## `skin` is (the actor keeps its Skin).
+static func _light_of(source: Mesh, skin: Skin) -> Mesh:
+	var file: String = source.resource_path.get_slice("::", 0)
+	var path: String = file.get_basename() + LIGHT + ".glb"
+	if file.get_extension() != "glb" or skin == null or not ResourceLoader.exists(path):
+		return null
+	var root: Node = (load(path) as PackedScene).instantiate()
+	var out: Mesh = null
+	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var body: MeshInstance3D = node as MeshInstance3D
+		if body.skin != null and body.mesh != null:
+			if _same_binds(skin, body.skin) and body.mesh.get_surface_count() == source.get_surface_count():
+				out = body.mesh
+			break
+	root.free()
+	if out == null:
+		push_warning("ExactBody: %s is not bound as its detailed body is; it is left unused" % path)
+	return out
+
+
+static func _same_binds(a: Skin, b: Skin) -> bool:
+	if a.get_bind_count() != b.get_bind_count():
+		return false
+	for i: int in range(a.get_bind_count()):
+		if a.get_bind_name(i) != b.get_bind_name(i) or a.get_bind_bone(i) != b.get_bind_bone(i) \
+				or not a.get_bind_pose(i).is_equal_approx(b.get_bind_pose(i)):
+			return false
+	return true
 
 
 static func _warm_pipelines(cutter: Dismemberment, mesh: ArrayMesh) -> void:
@@ -248,7 +295,7 @@ static func _warm_pipelines(cutter: Dismemberment, mesh: ArrayMesh) -> void:
 
 func _prepare() -> void:
 	var start: int = Time.get_ticks_usec()
-	var mesh: ArrayMesh = MeshSlicer.with_rest(_body.mesh)
+	var mesh: ArrayMesh = cut_mesh(_body)
 	_body.mesh = mesh
 	wounds = ExactWounds.new()
 	wounds.setup(_skeleton, _body)
@@ -2296,9 +2343,19 @@ func _gash(src: MeshSlicer.Source, posed: PackedVector3Array, plane: Plane, stru
 	var blend: PackedFloat32Array = PackedFloat32Array()   # per mark: the share along each of those edges
 	var heights: PackedVector2Array = PackedVector2Array()  # per mark: its ends' share of hips to neck
 	var half: float = length * 0.5
-	var tris: int = src.tri_seg.size() if only.is_empty() else only.size()
+	# the whole mesh: only the runs of the struck parts (and the head, for what drapes from it) need looking at
+	var looked: PackedInt32Array = only if not only.is_empty() else PackedInt32Array()
+	if only.is_empty() and not src.runs.is_empty():
+		var wanted: int = allowed | ((1 << DismemberRules.HEAD) if upward != Vector3.ZERO else 0)
+		for run: MeshSlicer.Run in src.runs:
+			if ((wanted >> run.seg) & 1) == 1 and ((hidden >> run.seg) & 1) == 0 and run.cap < 0:
+				for t: int in range(run.start, run.start + run.count):
+					looked.append(t)
+		if looked.is_empty():
+			return null
+	var tris: int = src.tri_seg.size() if looked.is_empty() else looked.size()
 	for n: int in range(tris):
-		var t: int = n if only.is_empty() else only[n]
+		var t: int = n if looked.is_empty() else looked[n]
 		var seg: int = src.tri_seg[t]
 		# (a robe or veil hung from the head lies over the chest: below the neck it takes the chest's wound)
 		var drape: bool = seg == DismemberRules.HEAD and upward != Vector3.ZERO

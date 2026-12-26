@@ -2,6 +2,8 @@ import sys; sys.path.insert(0,__file__.rsplit('/',2)[0])
 from scene import *
 import bmesh,struct
 ID='en_villager_film'; OUT=REPO+'/assets/forged/characters/'+ID
+LIGHT='light' in sys.argv       # the lighter body that takes the exact cuts: same atlas, bones, segments and caps
+SHARE={'body':.22,'tunic':.26,'gugel':.24,'extras':.20,'wrap_l':.3,'wrap_r':.3,'shoe_l':.35,'shoe_r':.35,'belt':.4,'tail':.5}
 bpy.ops.wm.open_mainfile(filepath='/tmp/film/all.blend')
 arm=next(o for o in bpy.data.objects if o.type=='ARMATURE'); lo={}
 for o in list(bpy.data.objects):
@@ -19,6 +21,8 @@ def seg(p):
     return (9 if z>=Z['knee'] else 10)+(0 if l else 2)
 CUTS={(0,1),(0,3),(0,6),(3,4),(4,5),(6,7),(7,8),(0,2),(2,9),(2,11),(9,10),(11,12)}
 for n,o in lo.items():
+    if LIGHT:
+        o.modifiers.clear(); bpy.context.view_layer.objects.active=o; m_=o.modifiers.new('d','DECIMATE'); m_.ratio=SHARE[n]; m_.use_collapse_triangulate=True; k_=len(o.data.polygons); bpy.ops.object.modifier_apply(modifier='d'); print('LIGHT',n,k_,len(o.data.polygons))
     bm=bmesh.new(); bm.from_mesh(o.data); custom=None
     uv0=bm.loops.layers.uv['uv'] if 'uv' in bm.loops.layers.uv else bm.loops.layers.uv[0]
     if n=='body':
@@ -86,5 +90,5 @@ arm.animation_data_clear()
 for pb in arm.pose.bones: pb.matrix_basis=Matrix()
 import forge_common as fc
 os_=__import__('os'); os_.makedirs(OUT,exist_ok=True); b['neck_01'].name='_neck_01'; from pathlib import Path
-glb=Path(OUT)/(ID+'.glb'); fc.export_glb(glb); fc.rename_in_glb(glb,{'_neck_01':'neck_01'})
+glb=Path(OUT)/(ID+('_light' if LIGHT else '')+'.glb'); fc.export_glb(glb); fc.rename_in_glb(glb,{'_neck_01':'neck_01'})
 B.data.calc_loop_triangles(); print('TRIS',len(B.data.loop_triangles),'bytes',glb.stat().st_size,[l.name for l in B.data.uv_layers],len([v for v in B.data.vertices if not v.groups]))
