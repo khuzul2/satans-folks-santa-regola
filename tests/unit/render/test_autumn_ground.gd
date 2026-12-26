@@ -52,6 +52,23 @@ func test_there_are_fields_and_none_on_the_square_or_the_churchyard() -> void:
 			assert_false(_in_field(p, f), "%s lies on %s" % [f[0], p])
 
 
+func test_every_field_place_lies_in_a_stubble_field() -> void:
+	var fields: Array[Array] = _fields()
+	var places: int = 0
+	for file: String in DirAccess.get_files_at("res://content/places"):
+		var name: String = file.trim_suffix(".remap")
+		if not name.begins_with("plc_field_"):
+			continue
+		places += 1
+		var place: PlaceDef = load("res://content/places/" + name) as PlaceDef
+		var at: Vector2 = Vector2(place.position.x, place.position.z)
+		var lies: bool = false
+		for f: Array in fields:
+			lies = lies or _in_field(at, f)
+		assert_true(lies, "%s at %s lies on no stubble field" % [name, at])
+	assert_true(places >= 4, str(places))
+
+
 func test_the_mask_holds_leaves_under_broad_leaved_trees_and_less_frost_in_shade() -> void:
 	var mask: Image = Image.create(GrassField.MASK_SIZE, GrassField.MASK_SIZE, false, Image.FORMAT_RGBA8)
 	mask.fill(Color(0.0, 0.0, 0.0, AutumnGround.OPEN_FROST))

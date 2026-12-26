@@ -21,6 +21,8 @@ const CARDS_PER_PLACE: int = 4
 
 static var _data: Dictionary = {}
 static var _outline: PackedVector2Array = PackedVector2Array()
+static var _water_materials: Dictionary = {}   # opacity -> ShaderMaterial; shared, so FarHaze.follow gets no new ones
+static var _mist_material: ShaderMaterial
 
 var _player: AudioStreamPlayer3D
 var _cue: AudioCue
@@ -98,11 +100,22 @@ func _add_water() -> void:
 
 
 static func _water_material(opacity: float) -> ShaderMaterial:
-	var mat: ShaderMaterial = ShaderMaterial.new()
-	mat.shader = load(WATER_SHADER) as Shader
-	mat.set_shader_parameter(&"opacity", opacity)
-	FarHaze.follow(mat)
-	return mat
+	if not _water_materials.has(opacity):
+		var mat: ShaderMaterial = ShaderMaterial.new()
+		mat.shader = load(WATER_SHADER) as Shader
+		mat.set_shader_parameter(&"opacity", opacity)
+		FarHaze.follow(mat)
+		_water_materials[opacity] = mat
+	var found: ShaderMaterial = _water_materials[opacity]
+	return found
+
+
+static func _shared_mist_material() -> ShaderMaterial:
+	if _mist_material == null:
+		_mist_material = ShaderMaterial.new()
+		_mist_material.shader = load(MIST_SHADER) as Shader
+		FarHaze.follow(_mist_material)
+	return _mist_material
 
 
 static func _dress(root: Node, material: Material) -> void:
@@ -113,9 +126,6 @@ static func _dress(root: Node, material: Material) -> void:
 
 
 func _add_mist() -> void:
-	var mat: ShaderMaterial = ShaderMaterial.new()
-	mat.shader = load(MIST_SHADER) as Shader
-	FarHaze.follow(mat)
 	var places: Array = JsonUtil.get_array(data(), "mist")
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -136,7 +146,7 @@ func _add_mist() -> void:
 			mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * size), to_local(at + off)))
 			mm.set_instance_custom_data(i, Color(JsonUtil.get_float(place, "strength"), 0.0, 0.0))
 			i += 1
-	_add_cards("Mist", mm, mat, 20.0)
+	_add_cards("Mist", mm, _shared_mist_material(), 20.0)
 
 
 ## The trees that stand on the spur ([x, y, z, scale]): the ridge trees' cards, so the snow falls on them too.

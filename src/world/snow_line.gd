@@ -40,6 +40,7 @@ static func make(game: GameMain) -> SnowLine:
 func _ready() -> void:
 	tuning = load(TUNING_PATH) as SnowLineTuning
 	Bus.shadow_changed.connect(_on_shadow_changed)
+	sector_boxes()                                       # tens of ms once: now, behind the loading screen, not in play
 	snap()
 
 

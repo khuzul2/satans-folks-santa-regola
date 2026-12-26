@@ -150,6 +150,30 @@ func test_a_new_run_starts_at_its_own_level() -> void:
 	assert_true(SnowLine.shown()[0] > _height(6) + 35.0, "back up in the new run")
 
 
+func test_the_boxes_are_built_with_the_node_and_a_step_is_cheap() -> void:
+	SnowLine._boxes = []
+	var line: SnowLine = _line()
+	assert_eq(SnowLine._boxes.size(), SnowLine.SECTORS, "built in _ready, behind the loading screen")
+	var camera: Camera3D = Camera3D.new()
+	camera.far = 4000.0
+	_tree().root.add_child(camera)
+	_nodes.append(camera)
+	camera.global_position = Vector3(0.0, 2.0, 100.0)
+	var worst_us: int = 0
+	var stepped: int = 0
+	for i: int in 16:
+		SnowLine.show_all(_height(1))
+		Game.state.run.flags[SnowLine.FLAG_HEIGHT] = roundi(_height(3) * 100.0)
+		camera.rotation = Vector3(0.0, TAU * float(i) / 16.0, 0.0)
+		await _tree().process_frame
+		var from: int = Time.get_ticks_usec()
+		stepped += line.step(camera).size()
+		worst_us = maxi(worst_us, Time.get_ticks_usec() - from)
+	print("[SNOW] worst step %.2f ms, %d wedges stepped in 16 looks" % [worst_us / 1000.0, stepped])
+	assert_true(stepped > 0, "wedges stepped")
+	assert_true(worst_us < 8000, "a look with a step costs %d us" % worst_us)
+
+
 func test_no_wedge_changes_in_view() -> void:
 	var line: SnowLine = _line()
 	var tuning: SnowLineTuning = load(SnowLine.TUNING_PATH) as SnowLineTuning

@@ -52,6 +52,19 @@ func test_nothing_under_a_roof_or_in_the_dream() -> void:
 	assert_true((_cue().streams[0] as AudioStreamOggVorbis).loop, "it loops")
 
 
+func test_building_it_again_adds_no_followers() -> void:
+	var sizes: Array[Vector2i] = []
+	for i: int in 3:
+		var fall: NardisFall = (load("res://scenes/world/poi/poi_waterfall.tscn") as PackedScene).instantiate() as NardisFall
+		(Engine.get_main_loop() as SceneTree).root.add_child(fall)
+		sizes.append(Vector2i(FarHaze._followers.size(), SnowLine._followers.size()))
+		fall.get_parent().remove_child(fall)
+		fall.free()
+	assert_true(sizes[0].x > 0 and sizes[0].y > 0, "the fall's materials follow: %s" % sizes[0])
+	assert_eq(sizes[1], sizes[0], "second build (haze, snow)")
+	assert_eq(sizes[2], sizes[0], "third build")
+
+
 func test_no_far_tree_in_the_outline() -> void:
 	var outline: PackedVector2Array = NardisFall.outline()
 	assert_true(outline.size() > 10)
