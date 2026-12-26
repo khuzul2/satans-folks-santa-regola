@@ -120,6 +120,7 @@
   "braid": 0.42
  },
  "skin": {
+  "hairline": 0.012,
   "age": 0.1,
   "red": 1.2,
   "beard": 0.0,

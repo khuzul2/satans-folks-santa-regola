@@ -28,7 +28,8 @@ ZS = ("calf_l", "thigh_l", "spine_01", "spine_02", "spine_03", "clavicle_l", "ne
 
 
 def recipe(pid: str) -> dict:
-    """The recipe of a person; `like` names another one it only differs from."""
+    """The recipe of a person; `like` names another one it only differs from. With `face_of` too, the person wears that one's body, clothes
+    and textures under another face and other hair: only head.py and export.py run."""
     r = json.loads((HERE / "recipes" / f"{pid}.json").read_text(encoding="utf-8"))
     if "like" in r:
         base = recipe(r["like"])
@@ -37,6 +38,11 @@ def recipe(pid: str) -> dict:
         r = base
     r["id"] = pid
     return r
+
+
+def wearer(rec: dict) -> str:
+    """Whose clothes, textures and material a person has: their own, or those of the person they are another face of."""
+    return rec.get("face_of", rec["id"])
 
 
 # ---- the source mesh
@@ -305,6 +311,16 @@ def weights(o, names, M) -> None:
         g = o.vertex_groups.get(n) or o.vertex_groups.new(name=n)
         for i in rows:
             g.add([int(i)], float(M[i, k]), "REPLACE")
+
+
+def read_weights(o, names) -> np.ndarray:
+    at = {g.index: names.index(g.name) for g in o.vertex_groups if g.name in names}
+    M = np.zeros((len(o.data.vertices), len(names)))
+    for v in o.data.vertices:
+        for g in v.groups:
+            if g.group in at:
+                M[v.index, at[g.group]] = g.weight
+    return M
 
 
 def rig(o, arm) -> None:

@@ -17,7 +17,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 import look
-from base import WORK, Person, recipe
+from base import WORK, Person, recipe, wearer
 from poses import angles7, clip_poses, fk, glb, glb_path, pose_at, rbf, rest_heads, weights
 
 DIRS = [Vector((np.cos(a) * np.cos(e), np.sin(e), np.sin(a) * np.cos(e))) for a in np.arange(0, 2 * np.pi, np.pi / 6) for e in (.05, .4)]
@@ -35,7 +35,7 @@ def skinned(T: np.ndarray, x: np.ndarray) -> np.ndarray:
 
 def part_of_triangles(pid: str, G: dict) -> np.ndarray:
     """The part of each triangle (index into parts.json, -1 none), read from the id bake at its middle."""
-    idm = np.load(WORK / pid / "b_id.npy", mmap_mode="r")
+    idm = np.load(WORK / wearer(recipe(pid)) / "b_id.npy", mmap_mode="r")
     S = idm.shape[0]
     px = np.clip((G["uv"][G["f"]].mean(1) * S).astype(int), 0, S - 1)
     return np.array([round(float(idm[S - 1 - y, x, 0]) * 64) for x, y in px]) - 1
@@ -48,7 +48,7 @@ def seen(pid: str, light: bool) -> None:
     print("vertices", len(G["v"]), "triangles", len(G["f"]), "shapes", names)
     P, C = rbf(names)
     head = rest_heads(G)
-    d = WORK / pid
+    d = WORK / wearer(recipe(pid))
     cloth_z = np.load(d / "cloth.npz")
     top, hem = float(cloth_z["belt"]), float(cloth_z["hem"])
     parts = json.loads((d / "parts.json").read_text(encoding="utf-8"))["parts"]
@@ -83,7 +83,7 @@ def seen(pid: str, light: bool) -> None:
 
 
 def material(pid: str) -> "bpy.types.Material":
-    stem = str(glb_path(pid))[:-4]
+    stem = str(glb_path(wearer(recipe(pid))))[:-4]
     m = bpy.data.materials.new("t")
     m.use_nodes = True
     N = m.node_tree

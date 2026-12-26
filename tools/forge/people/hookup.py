@@ -11,7 +11,7 @@ import sys
 
 import numpy as np
 
-from base import HERE, ROOT, WORK, recipe
+from base import HERE, ROOT, WORK, recipe, wearer
 from poses import glb, glb_path
 
 SCENE_OF = "en_villager_film"
@@ -40,7 +40,8 @@ def scene(pid: str) -> None:
 def manifest(pid: str) -> None:
     rec = recipe(pid)
     mats = [f"assets/forged/materials/characters/mat_{pid}{'_' + n if n else ''}_skin.tres" for n in ("", *rec.get("dyes", {}))]
-    files = [f"assets/forged/characters/{pid}/{pid}{end}" for end in ENDS] + mats
+    face = wearer(rec) != pid                               # another face: the material and the textures are the wearer's
+    files = [f"assets/forged/characters/{pid}/{pid}{end}" for end in (ENDS[:2] if face else ENDS)] + ([] if face else mats)
     missing = [f for f in files if not (ROOT / f).exists()]
     if missing:
         raise SystemExit(f"{pid}: not exported yet, no {', '.join(missing)}")
@@ -83,15 +84,16 @@ def gear_counts(pid: str) -> list:
         parent[find(b)] = find(a)
         parent[find(c)] = find(a)
     comp = np.array([find(a) for a in F[:, 0].tolist()])
-    names = json.loads((WORK / pid / "parts.json").read_text(encoding="utf-8"))["parts"]
-    idm = np.load(WORK / pid / "b_id.npy", mmap_mode="r")
+    baked = WORK / wearer(recipe(pid))
+    names = json.loads((baked / "parts.json").read_text(encoding="utf-8"))["parts"]
+    idm = np.load(baked / "b_id.npy", mmap_mode="r")
     S = idm.shape[0]
     px = np.clip((G["uv"][G["f"]].mean(1) * S).astype(int), 0, S - 1)
     part = np.array([round(float(idm[S - 1 - y, x, 0]) * 64) for x, y in px]) - 1
     gear = np.isin(part, [i for i, n in enumerate(names) if n.split("_")[0] in GEAR_PARTS])
     sizes = {int(c): int((comp == c).sum()) for c in np.unique(comp)}
     picked = [c for c in sizes if gear[comp == c].mean() > .5]
-    out = sorted((sizes[c] for c in picked), reverse=True)
+    out = sorted({sizes[c] for c in picked}, reverse=True)       # the game asks whether a count is listed, not how often
     twins = sorted({sizes[c] for c in sizes if c not in picked and sizes[c] in out})
     if twins:                                               # a splinter of a few triangles may as well take a wound
         out = [n for n in out if n not in twins or n >= 40]
@@ -106,7 +108,7 @@ def gear_tris(pid: str) -> None:
     counts = gear_counts(pid)
     key = f'&"{pid}_light":'
     line = f"\t{key} PackedInt32Array([{', '.join(map(str, counts))}]),"
-    line = line.ljust(77) + "# belt and what hangs from it"
+    line = line.ljust(76) + " # belt and what hangs from it"
     text = EXACT_CUTS.read_text(encoding="utf-8")
     old = re.search(rf"^\t{re.escape(key)}.*$", text, re.M)
     if old:

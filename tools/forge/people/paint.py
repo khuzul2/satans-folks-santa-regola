@@ -54,6 +54,7 @@ class Texels:
         self.col = np.zeros((self.n, 3), np.float32)
         self.h = np.zeros(self.n, np.float32)
         self.rough = np.full(self.n, 0.9, np.float32)
+        self.iron = np.zeros(self.n, np.float32)            # 1 on bare metal, about 0.35 on rust (master_skin, iron_amount)
         self.mask = np.zeros((self.n, 4), np.float32)
         self.mask[:, 3] = 0.5
 
@@ -97,6 +98,7 @@ class Painter:
         self.Nm = np.zeros((S, S, 3), np.uint8)
         self.Nm[:] = (128, 128, 255)
         self.R = np.full((S, S), 230, np.uint8)
+        self.I = np.zeros((S, S), np.uint8)
         self.M = np.zeros((S, S, 4), np.uint8)
         self.M[..., 3] = 128
         self.O = np.full((S, S), 255, np.uint8)
@@ -106,6 +108,7 @@ class Painter:
         self.Nm[y, x] = (t.shade() * 0.5 + 0.5) * 255 + 0.5
         self.A[y, x] = t.col.clip(0, 1) * 255 + 0.5
         self.R[y, x] = t.rough.clip(0, 1) * 255
+        self.I[y, x] = t.iron.clip(0, 1) * 255
         self.M[y, x] = t.mask.clip(0, 1) * 255
         self.O[y, x] = t.ao * 255
 
@@ -291,7 +294,7 @@ class Painter:
             mud *= wear
             spl = sm(0.72, 0.78, value(Q, 75, 71)) * sm(low + reach + 0.2, low + 0.1, zr) + sm(0.80, 0.84, value(Q, 160, 72)) * sm(low + reach + 0.25, low + 0.12, zr)
             t.mix("#2f271d", np.clip(mud * 0.72, 0, 1))
-            t.mix("#4a4131", np.clip(spl * 0.5 * wear, 0, 0.6))
+            t.mix(g.get("splash", "#4a4131"), np.clip(spl * 0.5 * wear, 0, 0.6))
             t.h += 0.0005 * mud * fbm(Q, 120, 3, 73) + 0.0007 * np.clip(spl * wear, 0, 1)
         if kind == "dress":
             sweat = np.exp(-(((abs(x) - self.P.x(0.19)) / 0.07) ** 2 + ((z - self.P.z(1.33)) / 0.09) ** 2))
@@ -390,6 +393,7 @@ class Painter:
         t.mix("#3b2417", rust * 0.6)
         t.h += 0.0003 * (fbm(Q, 400, 2, 5) - 0.5)
         t.rough = (0.45 + 0.35 * rust).astype(np.float32)
+        t.iron = (0.8 - 0.5 * rust).astype(np.float32)
         t.mask[:, 0], t.mask[:, 3] = 0.12, 0.5
         t.mul(0.5 + 0.5 * sm(0.1, 0.8, t.ao))
 
@@ -397,19 +401,22 @@ class Painter:
         """Plate: hammered, blackened with oil and soot, rust in the corners, bare where it rubs."""
         g, Q = self.extra(name), t.Q
         big, mid, fine = fbm(Q, 9, 3, 41), fbm(Q, 42, 3, 42), fbm(Q, 300, 2, 43)
-        t.col[:] = lerp(rgb("#1d1c1b"), rgb("#3b3936"), (0.55 * big + 0.45 * mid)[:, None])
+        t.col[:] = lerp(rgb("#3a3937"), rgb("#5c5954"), (0.35 * big + 0.35 * mid + 0.30 * fine)[:, None])
         a, b = cells(Q, np.full(3, 52.0), 44)
         t.h += 0.00055 * np.minimum(a, 0.7) ** 2                                 # hammer marks: shallow bowls
-        rub = sm(0.52, 0.72, fbm(Q, [40, 40, 40], 4, 45)) * sm(0.55, 0.95, t.ao)
-        t.mix("#625f59", 0.55 * rub)
-        t.mix("#7a766e", 0.5 * lines(fbm(Q, [150, 60, 60], 2, 46) * 9, 0.04) * rub)
-        rust = np.clip(sm(0.50, 0.66, fbm(Q, 26, 4, 47)) + 1.2 * sm(0.75, 0.35, t.ao), 0, 1) * g.get("rust", 0.75)
-        t.mix("#3a2114", rust * (0.55 + 0.45 * mid))
-        t.mix("#5a3118", rust * sm(0.6, 0.8, fbm(Q, 190, 3, 48)) * 0.6)
+        rub = sm(0.45, 0.85, fbm(Q, 30, 6, 45, 0.66)) * sm(0.55, 0.95, t.ao)
+        t.mix("#7c7870", 0.45 * rub)
+        t.mix("#a09b91", 0.5 * lines(fbm(Q, [150, 60, 60], 2, 46) * 9, 0.04) * rub)
+        run = fbm(Q, [150, 150, 11], 3, 47)                                       # it creeps down from seams and dents, in streaks
+        spot = fbm(Q, 34, 6, 50, 0.68)
+        rust = np.clip(sm(0.50, 0.70, 0.62 * spot + 0.38 * run) * 0.9 + 1.2 * sm(0.80, 0.40, t.ao), 0, 1) * g.get("rust", 0.75)
+        t.mix("#33211a", rust * (0.45 + 0.40 * mid))
+        t.mix("#4f2f1c", rust * sm(0.58, 0.80, fbm(Q, 210, 3, 48)) * 0.55)
         pit = sm(0.66, 0.74, value(Q, 420, 49)) * rust
         t.h -= 0.00030 * pit
         t.mul(1 - 0.35 * pit)
-        t.rough = np.clip(0.50 - 0.12 * rub + 0.34 * rust + 0.10 * (fine - 0.5), 0.3, 0.95).astype(np.float32)
+        t.rough = np.clip(0.54 - 0.12 * rub + 0.30 * rust + 0.10 * (fine - 0.5), 0.40, 0.85).astype(np.float32)
+        t.iron = (1.0 - 0.65 * np.clip(rust * 1.3, 0, 1)).astype(np.float32)
         t.mask[:, 0], t.mask[:, 3] = 0.12, 0.5
         t.mul(0.35 + 0.65 * sm(0.1, 0.8, t.ao))
 
@@ -434,17 +441,20 @@ class Painter:
         for k, n in enumerate(self.parts):
             t0 = time.time()
             t = Texels(self.d, [k + 1], self.S, self.P.stature, self.off)
+            if n.startswith("gear"):           # plates slide on each other: no hard shadow of how they lay in the T-pose
+                t.ao = 0.72 + 0.28 * t.ao
             m = self.mat[n]
             if m == "skin":
                 self.skin(t)
             elif m in ("wool", "linen", "quilt"):
+                t.ao = np.cbrt(t.ao ** 3 + 0.42 ** 3).clip(0, 1)    # creases of the T-pose open in motion: never a black sliver
                 self.cloth(t, n)
             else:
                 getattr(self, m)(t, n)
             self.put(t)
             print("painted", n, t.n, round(time.time() - t0, 1), "s", t.col.mean(0).round(3), flush=True)
         AL = strips.paint(self)
-        np.savez(self.d / "tex.npz", A=self.A, AL=AL, N=self.Nm, R=self.R, M=self.M, O=self.O)
+        np.savez(self.d / "tex.npz", A=self.A, AL=AL, N=self.Nm, R=self.R, I=self.I, M=self.M, O=self.O)
 
 
 if __name__ == "__main__":

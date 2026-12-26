@@ -1,0 +1,33 @@
+{
+ "like": "en_folk_lad",
+ "face_of": "en_folk_lad",
+ "targets": {
+  "head/head-oval": 0.0,
+  "head/head-round": 0.45,
+  "nose/nose-scale-vert-incr": 0.0,
+  "nose/nose-width1-decr": 0.0,
+  "nose/nose-width2-incr": 0.6,
+  "nose/nose-point-up": 0.4,
+  "nose/nose-volume-incr": 0.3,
+  "cheek/*-cheek-volume-decr": 0.0,
+  "cheek/*-cheek-volume-incr": 0.4,
+  "chin/chin-width-decr": 0.0,
+  "chin/chin-prominent-decr": 0.4,
+  "eyes/*-eye-scale-incr": 0.0,
+  "eyes/*-eye-trans-in": 0.35,
+  "asym/asym-eye-2-l": 0.0,
+  "asym/asym-eye-4-r": 0.8,
+  "asym/asym-mouth-2-l": 0.0,
+  "asym/asym-mouth-1-r": 0.7
+ },
+ "hair": {
+  "style": "short",
+  "length": 1.15
+ },
+ "brows": {
+  "amount": 240,
+  "thick": 1.2,
+  "lift": -0.0015
+ },
+ "seed": 61
+}

@@ -16,18 +16,26 @@ DOWN = Vector((0, 0, -1))
 class Head:
     def __init__(self, rec: dict) -> None:
         self.rec, self.d = rec, WORK / rec["id"]
-        P = self.P = Person(rec)
+        other = "face_of" in rec
+        P = self.P = Person(recipe(wearer(rec)))
+        shift = self.other_face(rec) if other else None
+        was = P.v
+        P.v = was + shift if other else was
         groups = json.load(open(MH / "mesh_metadata/basemesh_vertex_groups.json"))
         part = lambda n: np.concatenate([P.v[a:b + 1] for a, b in groups[n]])
         self.eye = {s: (lambda q: (q.min(0) + q.max(0)) / 2)(part(f"helper-{s}-eye")) for s in "lr"}
         self.eye_r = {s: float(np.ptp(part(f"helper-{s}-eye")[:, 0]) / 2) for s in "lr"}
         self.lash = {s: part(f"helper-{s}-eyelashes-2") for s in "lr"}
-        bpy.ops.wm.open_mainfile(filepath=str(self.d / "uv.blend"))
+        bpy.ops.wm.open_mainfile(filepath=str(WORK / wearer(rec) / "uv.blend"))
         self.lo = {o["part"]: o for o in bpy.data.objects if o.type == "MESH" and o.get("hi", 1) == 0}
         b = self.lo["body"]
         self.v = co(b)
         self.own = np.stack([np.array([x.value for x in b.data.attributes["own%d" % k].data]) for k in range(3)], 1)
         self.polys = [q.vertices[:] for q in b.data.polygons]
+        if other:                               # the face moves, the neck and what the clothes lie on stay
+            i = np.nonzero(self.own[:, 2] > 1.50)[0]
+            self.v[i] += nearest_weights(self.v[i], was, P.f, shift) * ss(1.50, 1.56, self.own[i, 2])[:, None]
+            setco(b, self.v)
         self.nrm = normals(b)
         self.skin = tree(self.v, self.polys)
         near = [q for q in self.polys if all(self.own[i, 2] > 1.45 and abs(self.own[i, 0]) < 0.2 for i in q)]
@@ -43,6 +51,19 @@ class Head:
         self.C = Vector(self.k * [0, .012, 1.69] + self.k0)
         self.R = np.random.default_rng(rec.get("seed", 3) + 8)
         self.V, self.F, self.UV, self.N, self.W = [], [], [], [], []
+
+    def other_face(self, rec: dict) -> np.ndarray:
+        """How far each vertex of the base mesh lies from where the wearer has it, on the wearer's own skull bone."""
+        P = self.P
+        d = morph(rec) - morph(P.rec)
+        d = np.stack([d[:, 0], -d[:, 2], d[:, 1]], 1) * 0.1 * P.source_scale * P.rec.get("head_scale", 1.0)
+        groups = json.load(open(MH / "mesh_metadata/basemesh_vertex_groups.json"))
+        inside = np.zeros(len(d), bool)
+        for n, rows in groups.items():
+            if n.endswith(("-eye", "eyelashes-1", "eyelashes-2")):
+                for a, b in rows:
+                    inside[a:b + 1] = True
+        return d * np.maximum(P.w[:, P.names.index("Head")], inside)[:, None]
 
     # ---- places
     def on_face(self, x, z):
@@ -116,14 +137,20 @@ class Head:
     def ribbon(self, pts, w, lane, outn, tipw=.1, rootw=1) -> None:
         self.card(pts, w, (*((.1, .4) if lane == "brow" else (.58, .78)), *SOLID), outn, cols=2, arc=0, rootw=rootw, tipw=tipw)
 
-    def strand(self, p, n, L, seg, off, curl, wl, ph, stiff, comb, trees, lift=.55, fall=.75):
+    def strand(self, p, n, L, seg, off, curl, wl, ph, stiff, comb, trees, lift=.55, fall=.75, to=None):
+        """`to`: a point that the strand is combed to over the head (a braid, a bun); it ends there, one on the other."""
         hs = self.hs
         d = (n * lift + comb * .8).normalized()
         q = p + n * .001
         out, st, sub = [q], L / seg, 3
         for i in range(seg * sub):
             f = i / (seg * sub)
-            d = (d * (1 - stiff) + (DOWN * fall + comb * .35 * (1 - f)) * stiff).normalized()
+            if to is None:
+                d = (d * (1 - stiff) + (DOWN * fall + comb * .35 * (1 - f)) * stiff).normalized()
+            else:
+                gap = to - q
+                pull = min(.75, .12 + 1.1 * f + (.4 if gap.length < .03 * hs else 0))
+                d = (d * (1 - pull) + (gap.normalized() if gap.length > .008 * hs else DOWN) * pull).normalized()
             q = self.push(q + d * st / sub, off * min(1, .25 + f * 4), trees)
             if (i + 1) % sub == 0:
                 out.append(q.copy())
@@ -171,10 +198,12 @@ class Head:
             return False
         if bald and z > 1.735 and y < .065:
             return False
+        if self.rec.get("hair", {}).get("style") == "combed" and -.06 < y < -.005:
+            return z > float(np.interp(y, [-.06, -.005], [1.738 - (.02 if ax > .055 else 0), 1.690]))
         if y < -.03:
             return z > 1.738 - (.02 if ax > .055 else 0)
         if y < .045:
-            return z > 1.690
+            return z > 1.690 - (.8 * max(0, y + .01) if self.rec.get("hair", {}).get("style") == "combed" else 0)
         return z > 1.60
 
     def hair(self) -> None:
@@ -215,6 +244,7 @@ class Head:
             if c[1] < 0:
                 return Vector((s * 1.0, .35, -.2)).normalized()
             return Vector((s * .8, .35, -.5)).normalized() if c[1] < .05 else Vector((s * .25, .5, -.8)).normalized()
+        knot = Vector(self.k * [0, .097, 1.632] + self.k0) if style == "combed" else None
         layers = {"loose": ((95, .0125, .15, .034, (.003, .009)), (105, .011, .155, .030, (.009, .018)), (70, .012, .13, .020, (.012, .019))),
                   "short": ((150, .0100, .060, .026, (.002, .006)), (170, .0090, .058, .022, (.005, .011)), (90, .010, .050, .014, (.008, .013))),
                   "combed": ((120, .0110, .15, .030, (.002, .004)), (120, .0100, .15, .024, (.004, .007)), (60, .012, .14, .012, (.006, .009)))}[style]
@@ -222,19 +252,27 @@ class Head:
             for p, n, c in self.sample(polys, one, int(num * h["amount"]), mind):
                 top = max(0, min(1, (c[2] - 1.66) / .12))
                 L = (l0 + (.05 * top if style == "loose" else .012 * top)) * hs * R.uniform(.8, 1.2) * h["length"]
-                if style == "combed":           # ends where the braid or bun begins
-                    L = min(L, (Vector(self.k * [0, .095, 1.63] + self.k0) - p).length * 1.05)
+                if style == "combed":           # round the head to where the braid or bun begins
+                    gap = (knot - p).length
+                    L = (gap * (1 + .35 * min(1, gap / (.20 * hs))) + .012 * hs) * R.uniform(.96, 1.04)
                 s = self.strand(p, n, L, 11 if style != "short" else 6, R.uniform(*off) * hs, R.uniform(.0015, .0045) * h["curl"] * (.4 if style == "combed" else 1), R.uniform(.075, .12),
-                                R.uniform(0, 6.28), .30, comb(c), trees, lift=.28 if style == "loose" else .15, fall=.75 if style != "combed" else .30)
+                                R.uniform(0, 6.28), .30, comb(c), trees, lift=.28 if style == "loose" else .15 if knot is None else .04, fall=.75 if style != "combed" else .30, to=knot)
                 tw = R.normal(0, .35 if style != "combed" else .12)
                 self.card(s, wd * hs * R.uniform(.75, 1.2) * h["wide"], cell("hair", R.integers(0, 6)),
-                          lambda i, s=s, tw=tw: (self.out(s[i]) + tw * i / 11 * self.out(s[i]).cross(Vector((0, 0, 1)))).normalized(), flip=R.random() < .5)
+                          lambda i, s=s, tw=tw: (self.out(s[i]) + tw * i / 11 * self.out(s[i]).cross(Vector((0, 0, 1)))).normalized(), flip=R.random() < .5, tipw=.9 if knot is None else .45)
         # thin strands over the parting, so that no bare scalp shows from the front
         fp = [q for q in polys if abs(self.centre(q)[0] - part) < .022 and self.centre(q)[1] < .02]
         for p, n, c in self.sample(fp, np.ones(len(fp)), 46, .005) if fp else []:
-            s = self.strand(p, n, layers[0][2] * hs * R.uniform(.8, 1.15) * h["length"], 11, R.uniform(.002, .006) * hs, R.uniform(.001, .003), R.uniform(.075, .12), R.uniform(0, 6.28), .30, comb(c), trees, lift=.1,
-                            fall=.75 if style != "combed" else .30)
+            s = self.strand(p, n, layers[0][2] * hs * R.uniform(.8, 1.15) * h["length"] if knot is None else (knot - p).length * 1.38, 11, R.uniform(.002, .006) * hs, R.uniform(.001, .003), R.uniform(.075, .12), R.uniform(0, 6.28), .30, comb(c), trees, lift=.1 if knot is None else .03,
+                            fall=.75 if style != "combed" else .30, to=knot)
             self.card(s, .020 * hs * R.uniform(.7, 1.2), cell("hair", R.integers(0, 6)), lambda i, s=s: self.out(s[i]), flip=R.random() < .5)
+        if knot is not None:                    # what slips out of the comb: at the temples, over the ears and in the nape
+            rim = [q for q in self.near if self.scalp(self.centre(q)) and (lambda c: c[1] < -.01 and c[2] < 1.752 or c[1] < .06 and c[2] < 1.70 or c[1] >= .06 and c[2] < 1.635)(self.centre(q))]
+            for p, n, c in self.sample(rim, np.ones(len(rim)), int(44 * h["amount"]), .004):
+                s = math.copysign(1, c[0])
+                q = self.strand(p, n, hs * R.uniform(.030, .095), 8, R.uniform(.003, .008) * hs, R.uniform(.002, .006) * h["curl"], R.uniform(.04, .08), R.uniform(0, 6.28), .30,
+                                Vector((s * .5, .25 if c[1] < .03 else .05, -.8)).normalized(), [self.skin], lift=.55, fall=.45)
+                self.card(q, .007 * hs * R.uniform(.6, 1.4), cell("hair", 3 + R.integers(0, 3)), lambda i, q=q: self.out(q[i]), cols=2, arc=.1, flip=R.random() < .5)
         if h.get("braid"):
             self.braid(h)
 

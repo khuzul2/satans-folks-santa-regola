@@ -15,13 +15,13 @@ from concurrent.futures import ThreadPoolExecutor
 from base import HERE, WORK, recipe
 
 STAGES = (("cloth",), ("bend",), ("geo",), ("atlas",), ("head", "paint"), ("export",))
-HUNGRY = ("atlas", "paint")                 # several gigabytes at 4096: one of them at a time, also across several runs of this script
+HUNGRY = ("atlas",)                          # several gigabytes at 4096: one at a time, also across several runs of this script
 TAIL = 25
 
 
 @contextlib.contextmanager
-def alone(name: str):
-    if name not in HUNGRY:
+def alone(pid: str, name: str):
+    if name not in HUNGRY or recipe(pid).get("atlas", 4096) < 4096:
         yield
         return
     with open(WORK / "hungry.lock", "w", encoding="utf-8") as f:
@@ -32,7 +32,7 @@ def alone(name: str):
 def step(pid: str, name: str) -> bool:
     log = WORK / pid / f"{name}.log"
     start = time.monotonic()
-    with alone(name), open(log, "w", encoding="utf-8") as f:
+    with alone(pid, name), open(log, "w", encoding="utf-8") as f:
         code = subprocess.call([sys.executable, str(HERE / f"{name}.py"), pid], stdout=f, stderr=subprocess.STDOUT, cwd=HERE)
     print(f"{pid} {name}: {time.monotonic() - start:.0f} s{'' if code == 0 else f' FAILED (exit {code}), {log}'}", flush=True)
     if code:
@@ -42,7 +42,8 @@ def step(pid: str, name: str) -> bool:
 
 def person(pid: str, first: int) -> bool:
     (WORK / pid).mkdir(parents=True, exist_ok=True)
-    for stage in STAGES[first:]:
+    stages = STAGES[first:] if "face_of" not in recipe(pid) else [("head",), ("export",)][max(0, first - 4):]     # another face: the rest is made
+    for stage in stages:
         with ThreadPoolExecutor(len(stage)) as pool:
             if not all(list(pool.map(lambda name: step(pid, name), stage))):
                 return False

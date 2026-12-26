@@ -72,8 +72,10 @@ class Smith:
         a["bone"] = bone
 
     def sheet(self, fn, n, m, thick, inside, ring=False):
-        """The sheet fn(s, t) with a thickness, closed; `inside` is a point or a line of points that its back faces."""
-        s, t = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, m, endpoint=not ring), indexing="ij")
+        """The sheet fn(s, t) with a thickness, closed; `inside` is a point or a line of points that its back faces. `n`: rows, or their places."""
+        rows = np.linspace(0, 1, n) if isinstance(n, int) else np.asarray(n, float)
+        n = len(rows)
+        s, t = np.meshgrid(rows, np.linspace(0, 1, m, endpoint=not ring), indexing="ij")
         p = fn(s.ravel(), t.ravel()).reshape(n, m, 3)
         a = np.gradient(p, axis=0)
         b = np.roll(p, -1, 1) - np.roll(p, 1, 1) if ring else np.gradient(p, axis=1)
@@ -91,6 +93,16 @@ class Smith:
             for c in (0, m - 1):
                 f += [(i * m + c, (i + 1) * m + c, (i + 1) * m + c + k, i * m + c + k) for i in range(n - 1)]
         return (v, f), p, q
+
+    def cover(self, p, q, thick, bone) -> None:
+        """Notes the inner face of a plate (from sheet()): what lies below it is strapped down with it, see Maker.under_gear()."""
+        n, m = p.shape[:2]
+        v = (p - q * thick).reshape(-1, 3)
+        f = grid(n, m)
+        a = v[list(f[len(f) // 2])]
+        if np.cross(a[1] - a[0], a[2] - a[0]) @ q.reshape(-1, 3)[f[len(f) // 2][0]] < 0:
+            f = [g[::-1] for g in f]
+        self.M.plates.append((tree(v, f), bone))
 
     def studs(self, places, r):
         """Rivet heads: `places` = (point, normal)."""
@@ -128,14 +140,14 @@ def helm(M, e) -> None:
     """An iron kettle hat: a riveted band, a low crown with a ridge and a bent brim. The eyes stay free."""
     S, P, u = Smith(M), M.P, M.u
     H = M.fine[M.fine[:, 2] > M.neck + 0.05 * u]
-    zb = P.z(e.get("sits", 1.683))
+    zb = P.z(e.get("sits", 1.692))
     q = H[abs(H[:, 2] - zb - 0.02 * u) < 0.02 * u]
     c = np.array([0.0, (q[:, 1].min() + q[:, 1].max()) / 2, zb])
     room = e.get("room", 0.016) * u
     ax, ay = abs(q[:, 0]).max() + room, float(np.ptp(q[:, 1])) / 2 + room
     top = P.top + 0.020 * u - zb
-    brim, drop = e.get("brim", 0.042) * u, e.get("drop", 0.013) * u
-    tilt, side = math.radians(e.get("tilt", -9)), math.radians(e.get("lean", 3))
+    brim, drop = e.get("brim", 0.036) * u, e.get("drop", 0.013) * u
+    tilt, side = math.radians(e.get("tilt", -12)), math.radians(e.get("lean", 3))
     hit = dents(e.get("seed", 5), 9, 0.0035 * u, 0.055)
     # crown from the top down to the band, then the brim
     k = np.array([0, .10, .22, .36, .50, .63, .74, .80, .86, .92, .97, 1.0])
@@ -159,7 +171,7 @@ def helm(M, e) -> None:
         p = np.stack([p[:, 0], ct * p[:, 1] - st * p[:, 2], st * p[:, 1] + ct * p[:, 2]], 1)
         return np.stack([cs * p[:, 0] + sn * p[:, 2], p[:, 1], -sn * p[:, 0] + cs * p[:, 2]], 1) + c
     core = lambda p: np.broadcast_to(c + [0, 0, 0.03], p.shape)
-    lo, _, _ = S.sheet(fn, 16, 30, 0.004 * u, core, True)
+    lo, _, _ = S.sheet(fn, [0, .06, .13, .21, .30, .40, .50, .562, .578, .66, .752, .768, .80, .86, .93, .978, 1], 36, 0.004 * u, core, True)
     hi, p, n = S.sheet(fn, 150, 420, 0.003 * u, core, True)
     row = int(.67 * 149)
     rivets = S.studs([(p[row, j], n[row, j]) for j in range(0, 420, 35)], 0.0042 * u)
@@ -183,7 +195,7 @@ def torso(M, e) -> None:
     """Breastplate and backplate, joined by leather over the shoulders and at the sides."""
     S, P, u = Smith(M), M.P, M.u
     cy = float(M.P.head["spine_03"][1])
-    z0, z1 = P.z(e.get("low", 1.135)), P.z(e.get("high", 1.44))
+    z0, z1 = P.z(e.get("low", 1.160)), P.z(e.get("high", 1.44))
     wide = lambda z: np.interp(z, [P.z(1.10), P.z(1.27), P.z(1.34), P.z(1.40), P.z(1.47)], np.radians([84, 80, 58, 45, 40]))
     ends = {}
     for which, way in (("breast", -1), ("back", 1)):
@@ -210,10 +222,11 @@ def torso(M, e) -> None:
             r = look_up(g, s, t)
             if front:
                 r = r + 0.013 * u * np.exp(-(a / 0.30) ** 2) * np.interp(s, [0, .25, .6, 1], [.5, 1, .8, .1])
-            r = r + 0.012 * u * ss(.10, 0, s) + 0.0035 * u * edge(s, t, .035) + hit(s, t)
+            r = r + 0.017 * u * ss(.12, 0, s) + 0.0035 * u * edge(s, t, .035) + hit(s, t)
             return np.stack([r * np.sin(a), cy + way * r * np.cos(a), z], 1)
         core = lambda p: np.stack([0 * p[..., 0], 0 * p[..., 0] + cy, p[..., 2]], -1)
-        lo, _, _ = S.sheet(fn, 11, 19, 0.004 * u, core)
+        lo, p, q = S.sheet(fn, 11, 19, 0.004 * u, core)
+        S.cover(p, q, 0.004 * u, "spine_03")
         hi, p, q = S.sheet(fn, 170, 260, 0.003 * u, core)
         at = [(12, j) for j in range(16, 250, 38)] + [(80, 7), (80, 253), (45, 7), (45, 253)]
         S.put(which, lo, merge([hi, *S.studs([(p[i, j], q[i, j]) for i, j in at], 0.0045 * u)]), "iron", "spine_03")
@@ -287,7 +300,8 @@ def shoulder(M, e) -> None:
                 r += 0.0022 * u * np.sin(9 * a + k) * s
             return J + d * x[:, None] + (up * np.cos(a)[:, None] + fw * np.sin(a)[:, None]) * r[:, None]
         core = lambda p: J + d * ((p - J) @ d)[..., None]
-        lo, _, _ = S.sheet(fn, 5, 13, 0.004 * u, core)
+        lo, p, q = S.sheet(fn, 5, 13, 0.004 * u, core)
+        S.cover(p, q, 0.004 * u, ("clavicle_" if k == 0 else "upperarm_") + side)
         hi, p, q = S.sheet(fn, 90, 260, 0.003 * u, core)
         studs = S.studs([(p[i, j], q[i, j]) for i, j in ((14, 14), (14, 245), (76, 14), (76, 245), (14, 90), (14, 170))], 0.0042 * u)
         S.put(f"plate{k}_{side}", lo, merge([hi, *studs]), mat, ("clavicle_" if k == 0 else "upperarm_") + side)

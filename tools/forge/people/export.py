@@ -31,29 +31,36 @@ def textures(rec: dict) -> None:
     half = lambda a: a.reshape(S // 2, 2, S // 2, 2, *a.shape[2:]).mean((1, 3)).astype(np.uint8)
     Image.fromarray(f(np.dstack([d["A"], d["AL"]]))).save(out + "albedo.webp", quality=95, method=2, exact=True, alpha_quality=100)
     Image.fromarray(f(d["N"])).save(out + "normal.webp", quality=95, method=2)
-    for n, k in (("rough", "R"), ("ao", "O"), ("mask", "M")):
-        Image.fromarray(f(half(d[k]))).save(f"{out}{n}.png")
+    R, iron = d["R"], iron_map(d)
+    for n, a in (("rough", R if iron is None else np.dstack([R, iron, R])), ("ao", d["O"]), ("mask", d["M"])):
+        Image.fromarray(f(half(a))).save(f"{out}{n}.png")
+
+
+def iron_map(d):
+    """Where the body wears iron: the green channel of the roughness map, as in tools/forge/iron_map.py; None without any."""
+    return d["I"] if "I" in d.files and d["I"].any() else None
 
 
 def settings(rec: dict) -> None:
     """Material and import settings, taken from the first film villager."""
-    pid, like = rec["id"], "en_villager_film"
+    pid, like, own = rec["id"], "en_villager_film", wearer(rec) == rec["id"]
+    iron = {} if not own or iron_map(np.load(WORK / pid / "tex.npz")) is None else {"iron_amount": 1.0}
     mats = ROOT / "assets/forged/materials/characters"
-    for name, dyes in {"": {}, **rec.get("dyes", {})}.items():
+    for name, dyes in ({"": {}, **rec.get("dyes", {})} if own else {}).items():
         t = (mats / f"mat_{like}_skin.tres").read_text(encoding="utf-8").replace(like, pid)
         full = f"mat_{pid}{'_' + name if name else ''}_skin"
         t = t.replace(f'resource_name = "mat_{pid}_skin"', f'resource_name = "{full}"')
-        for k, c in {**rec.get("material", {}), **dyes}.items():
+        for k, c in {**iron, **rec.get("material", {}), **dyes}.items():
             v = c if isinstance(c, (int, float)) else "Color(%s, 1)" % ", ".join("%.4f" % x for x in c)
             t = "\n".join(q for q in t.split("\n") if not q.startswith(f"shader_parameter/{k} ="))
             t = t.rstrip("\n") + f"\nshader_parameter/{k} = {v}\n"
         (mats / f"{full}.tres").write_text(t, encoding="utf-8", newline="\n")
     src, dst = str(ROOT / STEM.format(like)), str(ROOT / STEM.format(pid))
-    for end in (".glb", "_light.glb", "_albedo.webp", "_normal.webp", "_rough.png", "_ao.png", "_mask.png"):
+    for end in (".glb", "_light.glb", *(("_albedo.webp", "_normal.webp", "_rough.png", "_ao.png", "_mask.png") if own else ())):
         to = Path(dst + end + ".import")
         if to.exists():
             continue
-        text = Path(src + end + ".import").read_text(encoding="utf-8").replace(like, pid)
+        text = Path(src + end + ".import").read_text(encoding="utf-8").replace(f"mat_{like}_skin", f"mat_{wearer(rec)}_skin").replace(like, pid)
         head, params = text.split("[params]", 1)                   # Godot gives it an id and a path of its own
         keep = [q for q in head.split("\n") if q.startswith(("importer", "type="))]
         to.write_text("[remap]\n\n" + "\n".join(keep) + "\n\n[params]" + params, encoding="utf-8", newline="\n")
@@ -63,8 +70,9 @@ class Export:
     def __init__(self, rec: dict, light: bool) -> None:
         self.rec, self.light = rec, light
         self.pid = rec["id"]
-        P = self.P = Person(rec)
+        P = self.P = Person(recipe(wearer(rec)))              # another face has the wearer's bones
         self.arm = P.arm
+        self.wearer = wearer(rec)
         with bpy.data.libraries.load(str(WORK / self.pid / "all.blend")) as (src, dst):
             dst.objects = list(src.objects)
         self.lo = {}
@@ -256,7 +264,7 @@ class Export:
 
     def bends(self, B) -> None:
         """Blend shapes: what the bones alone get wrong about the skirt in each pose of bend.py, stored in the T-pose."""
-        P, d = self.P, WORK / self.pid
+        P, d = self.P, WORK / self.wearer
         g = next(q for q in self.rec["garments"] if q["kind"] == "dress")["name"]
         C = np.load(d / "cloth.npz")
         v, ix = co(B), {n: i for i, n in enumerate(P.names)}
@@ -310,10 +318,14 @@ class Export:
             print("bend", f.stem[5:], len(ids), "largest", round(float(np.linalg.norm(dv, axis=1).max()), 3))
 
     def twist(self, B) -> None:
-        """The clips share a turn of the hand between forearm and hand, so the forearm passes into the hand's turn little by little."""
+        """The clips share a turn of the hand between forearm and hand, so the forearm passes into the hand's turn little by little.
+        Not what is made of iron or wood: that stays on its one bone."""
         X, g = self.X, B.vertex_groups
         for s in "lr":
-            arm, hand = g["lowerarm_" + s], g["hand_" + s]
+            arm = g.get("lowerarm_" + s)
+            if arm is None:
+                continue
+            hand = g.get("hand_" + s) or g.new(name="hand_" + s)
             for v in B.data.vertices:
                 x = v.co[0] if s == "l" else -v.co[0]
                 if not X["el"] < x < X["wr"] + .01 or v.co[2] < self.Z["waist"] + .1:
@@ -333,6 +345,8 @@ class Export:
             m = o.modifiers.new("d", "DECIMATE")
             m.ratio, m.use_collapse_triangulate = k * self.rec.get("light", 1.0), True
             bpy.ops.object.modifier_apply(modifier="d")
+        if "bone" not in o:
+            self.twist(o)
         normal = None
         if n == "extras":
             c = [Vector(q.vector) for q in o.data.corner_normals]
@@ -385,13 +399,12 @@ class Export:
         B.data.color_attributes.render_color_index = 0
         for g in [g for g in B.vertex_groups if g.name not in bones]:
             B.vertex_groups.remove(g)
-        self.twist(B)
         bpy.ops.object.vertex_group_limit_total(group_select_mode="ALL", limit=4)
         bpy.ops.object.vertex_group_normalize_all(lock_active=False)
         B.data.materials.clear()
         B.data.materials.append(bpy.data.materials.new(f"mat_{self.pid}_plain"))
         B.data.polygons.foreach_set("material_index", [0] * len(B.data.polygons))
-        shapes = any((WORK / self.pid).glob("bend_*.npz"))
+        shapes = any((WORK / self.wearer).glob("bend_*.npz"))
         if shapes:
             self.bends(B)
         B.data.attributes.remove(B.data.attributes["part"])
@@ -411,7 +424,7 @@ class Export:
 if __name__ == "__main__":
     R = recipe(sys.argv[1])
     os.makedirs(os.path.dirname(ROOT / STEM.format(R["id"])), exist_ok=True)
-    if "mesh" not in sys.argv:
+    if "mesh" not in sys.argv and wearer(R) == R["id"]:
         textures(R)
     Export(R, False).run()
     Export(R, True).run()
