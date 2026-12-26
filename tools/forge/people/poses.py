@@ -136,5 +136,8 @@ def rbf(names: list) -> tuple:
 
 
 def weights(angles: np.ndarray, P: np.ndarray, C: np.ndarray) -> np.ndarray:
-    q = np.array(angles, float) / 90
-    return np.clip(np.linalg.norm(P - q, axis=1) @ C, 0, 1)
+    """As skirt_bend.gd has them on: at most four (MOST_ON), none under LEAST."""
+    w = np.clip(np.linalg.norm(P - np.array(angles, float) / 90, axis=1) @ C, 0, 1)
+    w[w < .03] = 0
+    w[np.argsort(w)[:-4]] = 0
+    return w

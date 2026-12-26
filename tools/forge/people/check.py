@@ -61,7 +61,7 @@ def seen(pid: str, light: bool) -> None:
     cloth = F[(~isleg) & (pt >= 0)]
     lv = np.zeros(len(V), bool)
     lv[F[isleg].ravel()] = True
-    legs = np.nonzero(lv & (Y < top) & (Y > hem + .28) & (abs(V[:, 0]) < .4))[0]
+    legs = np.nonzero(lv & (Y < top) & (Y > hem + min(.28, .35 * (top - hem))) & (abs(V[:, 0]) < .4))[0]
     legs = np.random.default_rng(1).choice(legs, min(1200, len(legs)), replace=False)
     for q in clip_poses():
         M = fk(G, q["m"])

@@ -116,6 +116,7 @@
  },
  "hose": "#332e26",
  "hair": {
+  "eyes_free": true,
   "style": "loose",
   "colour": "#3f2f22",
   "grey": 0.0,

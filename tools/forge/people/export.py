@@ -3,13 +3,17 @@
 One surface, the library's 65 bones, UV2.x the segment, stump caps where a body can be cut (not on children: recipe "caps": false), COLOR_0 the
 share of the two dyes (film_skin's cloth_a and cloth_b). Long skirts get the blend shapes of bend.py. `python3 export.py <id> [mesh]`: `mesh` leaves the textures as they are.
 """
+import struct
 import sys
 
 from base import *
 
 import bmesh
+from scipy.spatial import cKDTree
 
+import poses
 from gear import BONE_SEGMENT
+from slim import slim
 
 sys.path.insert(0, str(HERE.parent))
 import forge_common as fc  # noqa: E402
@@ -383,11 +387,82 @@ class Export:
         o.data.materials.clear()
         o.data.uv_layers[0].name = "uv"
 
+    def settle(self) -> None:
+        """Layers that lie well on each other in the T-pose may cross when the arms hang, as they were sewn: there the lower one is pressed under."""
+        C, names = np.load(WORK / self.wearer / "cloth.npz"), self.P.names
+        worn = [g["name"] for g in self.rec["garments"] if g["name"] in self.lo]
+        T = {n: np.einsum("vb,bij->vij", read_weights(self.lo[n], names), C["mats"]) for n in worn}
+        at = {n: np.einsum("vij,vj->vi", T[n], np.c_[co(self.lo[n]), np.ones(len(T[n]))])[:, :3] for n in worn}
+        moved, u = 0, 1 / self.P.stature
+        for k, outer in reversed(list(enumerate(worn))):
+            if self.kind[outer] not in ("kerchief", "hood", "wrap"):
+                continue
+            t = tree(at[outer], [p.vertices[:] for p in self.lo[outer].data.polygons])
+            for n in worn[:k]:
+                push, e = np.zeros_like(at[n]), edges(self.lo[n])
+                for i in np.nonzero(at[n][:, 2] > float(C["belt"]))[0]:
+                    c, nn, _, far = t.find_nearest(Vector(at[n][i]), 0.03 * u)
+                    s = (Vector(at[n][i]) - c).dot(nn) if c is not None else -1
+                    if s > -0.011 * u and abs(s) > far * 0.8:
+                        push[i] = -np.array(nn) * (s + 0.011 * u)
+                hit = push.any(1)[:, None]
+                for _ in range(4):
+                    push = np.where(hit, push, lap(push, e, 1))
+                at[n] = at[n] + push
+                moved += int(hit.sum())
+        for n in worn:
+            setco(self.lo[n], np.linalg.solve(T[n][:, :3, :3], (at[n] - T[n][:, :3, 3])[..., None])[..., 0])
+        print("pressed under the layer above", moved)
+
+    def soften(self, path: Path, places: np.ndarray, parts: np.ndarray, cloth: list) -> None:
+        """Cloth is sewn on hanging arms; in the T-pose it is crushed at neck and shoulder, and the steep normals of those pleats stay on when the
+        arms hang again and the cloth lies flat: black slivers. Above the belt such cloth takes the normals of its shape in standing (`Idle`),
+        turned back into the T-pose. Only the normals of the finished glb change."""
+        raw = bytearray(path.read_bytes())
+        n = struct.unpack("<I", raw[12:16])[0]
+        j = json.loads(raw[20:20 + n])
+        q = j["meshes"][0]["primitives"][0]
+        G = poses.glb(path)
+        V, F = G["v"], G["f"]
+        a = j["accessors"][q["attributes"]["NORMAL"]]
+        start = 28 + n + j["bufferViews"][a["bufferView"]].get("byteOffset", 0) + a.get("byteOffset", 0)
+        N = np.frombuffer(bytes(raw[start:start + 12 * len(V)]), "<f4").reshape(-1, 3).astype(float)
+        M = poses.fk(G, poses.pose_at(poses.clip_poses(), "Idle", 0.3)["m"])
+        T = np.einsum("vk,vkij->vij", G["w"], np.stack([M[b] for b in G["bones"]])[G["j"]])
+        unit = lambda x: x / (np.linalg.norm(x, axis=-1, keepdims=True) + 1e-12)
+        N1 = unit(np.einsum("vij,vj->vi", T[:, :, :3], N))
+        at = np.einsum("vij,vj->vi", T, np.c_[V, np.ones(len(V))])
+        part = parts[cKDTree(np.c_[places[:, 0], places[:, 2], -places[:, 1]]).query(V)[1]]
+        _, same = np.unique(np.c_[(V * 1e5).round(), part], axis=0, return_inverse=True)      # one per place: the export splits at seams
+        same = same.ravel()
+        m = same.max() + 1
+        on = np.isin(part, cloth) & (V[:, 1] > float(np.load(WORK / self.wearer / "cloth.npz")["belt"]))
+        A = F[np.isin(part, cloth)[F[:, 0]]]
+        shape = np.zeros((m, 3))
+        face = np.cross(at[A[:, 1]] - at[A[:, 0]], at[A[:, 2]] - at[A[:, 0]])
+        for k in range(3):
+            np.add.at(shape, same[A[:, k]], face)
+        E = np.unique(np.sort(np.concatenate([same[A[:, [0, 1]]], same[A[:, [1, 2]]], same[A[:, [2, 0]]]]), 1), axis=0)
+        shape = unit(shape)
+        for _ in range(4):
+            s = shape.copy()
+            np.add.at(s, E[:, 0], shape[E[:, 1]] * .5)
+            np.add.at(s, E[:, 1], shape[E[:, 0]] * .5)
+            shape = unit(s)
+        k = ss(0.94, 0.80, (N1 * shape[same]).sum(1)) * on
+        new = unit(np.linalg.solve(T[:, :, :3], (N1 + (shape[same] - N1) * k[:, None])[..., None])[..., 0])
+        new[k == 0] = N[k == 0]
+        raw[start:start + 12 * len(V)] = new.astype("<f4").tobytes()
+        path.write_bytes(bytes(raw))
+        print("pleats softened", int((k > 0.5).sum()), "of", int(on.sum()))
+
     def run(self) -> None:
+        self.settle()
         count = {}
         for n, o in self.lo.items():
             self.part(n, o)
             count[n] = sum(len(p.vertices) - 2 for p in o.data.polygons)
+        cloth = [k for k, (n, o) in enumerate(self.lo.items()) if self.kind.get(n) and o.get("mat") in ("wool", "linen", "quilt")]
         bpy.ops.object.select_all(action="DESELECT")
         for o in self.lo.values():
             o.select_set(True)
@@ -407,6 +482,8 @@ class Export:
         shapes = any((WORK / self.wearer).glob("bend_*.npz"))
         if shapes:
             self.bends(B)
+        places = co(B)
+        parts = np.array([x.value for x in B.data.attributes["part"].data])
         B.data.attributes.remove(B.data.attributes["part"])
         B.parent = self.arm
         rig(B, self.arm)
@@ -417,6 +494,9 @@ class Export:
         bpy.ops.export_scene.gltf(filepath=str(glb), export_format="GLB", export_yup=True, export_apply=not shapes, export_morph=shapes, export_morph_normal=shapes, export_materials="EXPORT", export_cameras=False, export_lights=False,
                                   export_extras=False, export_animations=False, export_vertex_color="ACTIVE")
         fc.rename_in_glb(glb, {"_neck_01": "neck_01"})
+        self.soften(glb, places, parts, cloth)
+        if shapes:
+            slim(glb)
         none = sum(1 for v in B.data.vertices if not v.groups)
         print("light" if self.light else "detailed", sum(count.values()), count, "stature", round(self.P.stature, 4), "without weights", none, glb.stat().st_size)
 

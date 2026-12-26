@@ -1,8 +1,8 @@
 extends Node
 ## The bone poses of the game's clips at the moments listed in recipes/clip_moments.json, for poses.py (check.py, leg_poses.py).
 ## Per moment every bone's local rotation (x, y, z, w), and the pelvis's position after it.
-## `godot --headless --path . res://tools/forge/people/clip_poses.tscn -- [out.json]`; without a path: $PEOPLE_WORK/poses.json,
-## else /tmp/people/poses.json.
+## `godot --headless --path . res://tools/forge/people/clip_poses.tscn -- [out.json [moments.json]]`; without a path:
+## $PEOPLE_WORK/poses.json, else /tmp/people/poses.json.
 
 const MOMENTS: String = "res://tools/forge/people/recipes/clip_moments.json"
 ## Any body on the library's skeleton does: legs and hips are the same on all of them.
@@ -18,7 +18,7 @@ func _run() -> int:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var work: String = OS.get_environment("PEOPLE_WORK")
 	var out_path: String = args[0] if not args.is_empty() else (work if not work.is_empty() else "/tmp/people").path_join("poses.json")
-	var job: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MOMENTS))
+	var job: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(args[1] if args.size() > 1 else MOMENTS))
 	var body: Node = (load(BODY) as PackedScene).instantiate()
 	add_child(body)
 	var skeleton: Skeleton3D = body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D

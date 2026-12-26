@@ -1,7 +1,7 @@
 """Step 1b: how a long skirt falls when its wearer sits, kneels, walks or bends down. Writes <work>/bend_<shape>.npz.
 
 Weighted to the bones alone a skirt either lets the legs through or turns into trousers. So the cloth of step 1 falls once more over the legs of
-ten poses out of the game's own clips (recipes/leg_poses.json, made by leg_poses.py), and export.py stores what the bones get wrong there as
+poses out of the game's own clips (recipes/leg_poses.json, made by leg_poses.py), and export.py stores what the bones get wrong there as
 blend shapes; src/ai/skirt_bend.gd turns them on with the legs.
 `python3 bend.py <id> [shape ...]` runs the poses side by side, `python3 bend.py <id> = <shape>` one of them here.
 """
@@ -11,11 +11,14 @@ from concurrent.futures import ThreadPoolExecutor
 
 from base import *
 
+from scipy.spatial import cKDTree
+
 from cloth import clothe, collider, relax
 
 SHAPES = json.loads((HERE / "recipes/leg_poses.json").read_text(encoding="utf-8"))
 MOVE, REST, AT_ONCE = 24, {"sit": 66, "kneel": 66, "half": 66, "stoop": 60, "guard": 60}, 4      # frames: the legs move, the cloth has come to rest
 SMALL = ("stand", "walk_l", "walk_r")                      # a tunic above the knee needs no shape for these
+FIGHT = ("run_l", "run_r", "guard", "smash", "lunge", "brace", "slash")       # for a recipe that says "fights"; the last four only for these
 COARSE = 0.42                                              # of the cloth's polygons: the light mesh it is read from is no finer
 
 
@@ -51,6 +54,7 @@ class Layer:
             bpy.context.view_layer.objects.active = o
             bpy.ops.object.modifier_apply(modifier="d")
         self.start = co(o)
+        self.sewn = C[n + ".i"][cKDTree(v).query(self.start)[1], 2]              # how high it was before it sagged: a smock without a belt hangs lower
         T = np.einsum("vb,bij->vij", nearest_weights(self.start, v, f, w), C["mats"])
         self.rest = np.einsum("vij,vj->vi", np.linalg.inv(T), np.c_[self.start, np.ones(len(T))])[:, :3]      # the same cloth in the T-pose
         o.data.calc_loop_triangles()
@@ -76,7 +80,7 @@ def run(rec: dict, name: str) -> None:
     relax(P, 1)
     pose(P, 1, None)
     pose(P, MOVE, S["turn"])
-    collider(body, 0.008, 6)
+    collider(body, 0.018 if rec.get("fights") else 0.008, 6)          # fighters are seen between these poses more than in them
     # the hips stay where they are: it is the plumb line that tips, and the ground comes up to the feet or knees
     down = np.array(S["down"])
     bpy.context.scene.gravity = tuple(down * 9.81)
@@ -90,7 +94,7 @@ def run(rec: dict, name: str) -> None:
         floor.location = tuple(hip + down * (float(((baked(body)[used] - hip) @ down).max()) + 0.004))
         floor.keyframe_insert("location", frame=fr)
     bpy.context.scene.frame_set(1)
-    skirt.fall(skirt.start[:, 2] > belt - 0.012, bend=5, mass=0.35, quality=6)
+    skirt.fall((skirt.start[:, 2] > belt - 0.012) | (skirt.sewn > belt - 0.012), bend=5, mass=0.35, quality=6)
     layers = [skirt]
     for g in rec["garments"]:                              # what hangs over the skirt falls with it
         v = C[g["name"] + ".v"]
@@ -117,7 +121,7 @@ if __name__ == "__main__":
             with open(WORK / R["id"] / f"bend_{n}.log", "w") as log:
                 return subprocess.call([sys.executable, __file__, R["id"], "=", n], stdout=log, stderr=log)
         short = next(g for g in R["garments"] if g["kind"] == "dress")["hem"] > 0.5 and all(g["kind"] != "wrap" or g["hem_back"] > 0.8 for g in R["garments"])
-        names = sys.argv[2:] or [n for n in SHAPES if not (short and n in SMALL)]
+        names = sys.argv[2:] or (list(FIGHT) if R.get("fights") else [n for n in SHAPES if n not in FIGHT[3:] and not (short and n in SMALL)])
         for old in (WORK / R["id"]).glob("bend_*.npz"):
             if old.stem[5:] not in (SHAPES if sys.argv[2:] else names):
                 old.unlink()

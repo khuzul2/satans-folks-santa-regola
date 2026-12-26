@@ -9,6 +9,7 @@ import sys
 from base import *
 
 import bmesh
+from scipy.spatial import cKDTree
 
 from cloth import tube, waves
 
@@ -29,6 +30,7 @@ class Maker:
         self.ix = {n: i for i, n in enumerate(P.names)}
         self.rng = np.random.default_rng(rec.get("seed", 3) + 4)
         self.lo, self.hi, self.tint = {}, {}, {}
+        self.sheets = []                             # the same as points and faces
         self.plates = []                             # inner faces of the armour with the bone of each (gear.py)
         dress = next(g for g in rec["garments"] if g["kind"] == "dress")
         self.hem, self.belt = float(C["hem"]), float(C["belt"])
@@ -612,11 +614,15 @@ class Maker:
             must = C
             for _ in range(int(np.clip((0.045 * self.u / reach) ** 2, 4, 40))):
                 C = np.maximum(must, lap(C, e, 1))
+            C *= np.where(abs(v[:, 0]) < self.P.x(0.24), ss(self.belt + 0.032 * self.u, self.belt + 0.09 * self.u, v[:, 2]), 1)[:, None]     # the belt holds it
             C /= np.maximum(C.sum(1, keepdims=True), 1)
             W = top4(C + (1 - C.sum(1, keepdims=True)) * read_weights(o, self.P.names))
             o.vertex_groups.clear()
             weights(o, self.P.names, W)
-            setco(o, v + np.where(push.any(1)[:, None], push, lap(push, e, 3)))
+            v = v + np.where(push.any(1)[:, None], push, lap(push, e, 3))
+            for _ in range(3):
+                v = self.under_plates_hanging(v, e, W)
+            setco(o, v)
             h = self.hi[n]                             # or the fine cloth, baked over the plate, would shade it black
             v, push = co(h), np.zeros((len(h.data.vertices), 3))
             for t, _ in self.plates:
@@ -627,6 +633,39 @@ class Maker:
                         push[i] = -np.array(nn) * (s + 0.003 * self.u)
             setco(h, v + np.where(push.any(1)[:, None], push, lap(push, edges(h), 9)))
             print("strapped down", n, int(must.any(1).sum()))
+        coat = next(self.lo[g["name"]] for g in self.rec["garments"] if g["kind"] == "dress")
+        W, at = read_weights(coat, self.P.names), cKDTree(co(coat))
+        o = self.lo["body"]                                # and so does the trunk below, a little drawn in, or it comes through where the back bends
+        v = co(o)
+        k = ss(self.belt - 0.04 * self.u, self.belt + 0.05 * self.u, v[:, 2]) * ss(self.neck - 0.04 * self.u, self.neck - 0.10 * self.u, v[:, 2])
+        k = (k * ss(self.P.x(0.22), self.P.x(0.17), abs(v[:, 0])))[:, None]
+        far, near = at.query(v, 6)
+        w = 1 / (far + 1e-3)
+        theirs = (W[near] * (w / w.sum(1, keepdims=True))[..., None]).sum(1)
+        mine = read_weights(o, self.P.names)
+        o.vertex_groups.clear()
+        weights(o, self.P.names, top4(theirs * k + mine * (1 - k)))
+        axis = np.array([0, float(np.median(v[k[:, 0] > 0.5, 1])), 0]) * [1, 1, 0] + v * [0, 0, 1]
+        setco(o, v + (axis - v) * 0.14 * k)
+
+    def under_plates_hanging(self, v, e, W) -> np.ndarray:
+        """The same with hanging arms, as the cloth was sewn: there it bulges out beside the arms, through the rims of breast and back."""
+        p, push = self.posed(v, W), np.zeros_like(v)
+        for (a, f), bone in self.sheets:
+            if not bone.startswith("spine"):
+                continue
+            t = tree(self.posed(a, np.repeat(np.eye(len(self.P.names))[self.ix[bone]][None], len(a), 0)), f)
+            for i, q in enumerate(p):
+                c, nn, _, far = t.find_nearest(Vector(q), 0.045 * self.u)
+                if c is None:
+                    continue
+                s = (Vector(q) - c).dot(nn)
+                if s > -0.003 * self.u and abs(s) > far * 0.8:
+                    push[i] = -np.array(nn) * (s + 0.003 * self.u)
+        print("pressed under hanging plates", int(push.any(1).sum()))
+        for _ in range(12):                        # the cloth around gives way with it
+            push = np.where(push.any(1)[:, None], push * 0.5, 0) + lap(push, e, 1) * np.where(push.any(1)[:, None], 0.5, 1)
+        return self.unpose(p + push, W)
 
     def outward(self) -> None:
         for n, o in self.lo.items():

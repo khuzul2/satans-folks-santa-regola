@@ -20,6 +20,7 @@
  },
  "hair": {
   "style": "loose",
+  "eyes_free": true,
   "length": 0.6,
   "part": 0.018
  },

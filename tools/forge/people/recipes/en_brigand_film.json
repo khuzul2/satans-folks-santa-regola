@@ -1,5 +1,6 @@
 {
  "sex": "male",
+ "fights": true,
  "ages": {
   "young": 0.6,
   "old": 0.4
@@ -77,6 +78,7 @@
    "shrink": -0.03,
    "bend": 14,
    "quilt": 0.045,
+   "tone": 0.6,
    "colour": [
     "#4a3527",
     "#5e4634"
@@ -136,12 +138,15 @@
   "style": "short",
   "colour": "#241c15",
   "grey": 0.05,
-  "length": 1.3
+  "length": 1.3,
+  "eyes_free": true
  },
  "beard": {
-  "length": 0.9,
-  "amount": 1.0,
-  "chin": 0.9
+  "length": 0.8,
+  "amount": 0.75,
+  "chin": 1.1,
+  "moustache": 0.8,
+  "grey": 0.15
  },
  "skin": {
   "age": 0.6,
@@ -168,7 +173,10 @@
  ],
  "gear": [
   {
-   "kind": "helm"
+   "kind": "helm",
+   "sits": 1.712,
+   "tilt": -15,
+   "brim": 0.033
   },
   {
    "kind": "torso"

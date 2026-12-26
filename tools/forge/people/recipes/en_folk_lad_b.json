@@ -22,6 +22,7 @@
  },
  "hair": {
   "style": "short",
+  "eyes_free": true,
   "length": 1.15
  },
  "brows": {

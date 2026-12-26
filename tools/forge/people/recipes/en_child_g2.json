@@ -99,6 +99,7 @@
   "wraps": false
  },
  "hair": {
+  "eyes_free": true,
   "style": "combed",
   "colour": "#5a4430",
   "grey": 0.0,

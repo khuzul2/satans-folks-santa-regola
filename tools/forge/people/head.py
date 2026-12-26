@@ -1,7 +1,7 @@
 """Step 5: eyes, lashes, brows, hair and beard as opaque geometry, textured from the strips (strips.py). Writes <work>/all.blend.
 
 Where they grow is written in the first villager's coordinates (`own` of the body), so every other face takes them over.
-Recipe: hair {style, length, amount, ...}, beard {length, chin, amount} or null, brows {amount, thick, lift}, eyes {off}, skin.bald.
+Recipe: hair {style, length, amount, ...}, beard {length, chin, amount} or null, brows {amount, thick, lift, most}, eyes {off}, skin.bald.
 Styles: loose (parted, to the ears), short, combed (back to the nape, for braids and buns), covered (only wisps under a headcloth), none.
 """
 import sys
@@ -190,6 +190,14 @@ class Head:
         return self.own[list(q)].mean(0)
 
     # ---- hair
+    def off_the_eyes(self, s: list) -> list:
+        """A strand of the fringe ends at the brows (recipe hair "eyes_free")."""
+        for i, p in enumerate(s):
+            x, y, z = np.array(p - Vector(self.k0)) / self.k
+            if abs(x) < .058 and y < -.055 and z < 1.694 + .10 * max(0.0, .03 - abs(x)):
+                return s[:i]
+        return s
+
     def scalp(self, c) -> bool:
         x, y, z = c
         ax, bald = abs(x), self.rec.get("skin", {}).get("bald", 0)
@@ -257,6 +265,8 @@ class Head:
                     L = (gap * (1 + .35 * min(1, gap / (.20 * hs))) + .012 * hs) * R.uniform(.96, 1.04)
                 s = self.strand(p, n, L, 11 if style != "short" else 6, R.uniform(*off) * hs, R.uniform(.0015, .0045) * h["curl"] * (.4 if style == "combed" else 1), R.uniform(.075, .12),
                                 R.uniform(0, 6.28), .30, comb(c), trees, lift=.28 if style == "loose" else .15 if knot is None else .04, fall=.75 if style != "combed" else .30, to=knot)
+                if h.get("eyes_free") and len(s := self.off_the_eyes(s)) < 3:
+                    continue
                 tw = R.normal(0, .35 if style != "combed" else .12)
                 self.card(s, wd * hs * R.uniform(.75, 1.2) * h["wide"], cell("hair", R.integers(0, 6)),
                           lambda i, s=s, tw=tw: (self.out(s[i]) + tw * i / 11 * self.out(s[i]).cross(Vector((0, 0, 1)))).normalized(), flip=R.random() < .5, tipw=.9 if knot is None else .45)
@@ -265,6 +275,8 @@ class Head:
         for p, n, c in self.sample(fp, np.ones(len(fp)), 46, .005) if fp else []:
             s = self.strand(p, n, layers[0][2] * hs * R.uniform(.8, 1.15) * h["length"] if knot is None else (knot - p).length * 1.38, 11, R.uniform(.002, .006) * hs, R.uniform(.001, .003), R.uniform(.075, .12), R.uniform(0, 6.28), .30, comb(c), trees, lift=.1 if knot is None else .03,
                             fall=.75 if style != "combed" else .30, to=knot)
+            if h.get("eyes_free") and len(s := self.off_the_eyes(s)) < 3:
+                continue
             self.card(s, .020 * hs * R.uniform(.7, 1.2), cell("hair", R.integers(0, 6)), lambda i, s=s: self.out(s[i]), flip=R.random() < .5)
         if knot is not None:                    # what slips out of the comb: at the temples, over the ears and in the nape
             rim = [q for q in self.near if self.scalp(self.centre(q)) and (lambda c: c[1] < -.01 and c[2] < 1.752 or c[1] < .06 and c[2] < 1.70 or c[1] >= .06 and c[2] < 1.635)(self.centre(q))]
@@ -357,13 +369,26 @@ class Head:
                           lambda i, q=q, n=n, tw=tw: (n * .6 + self.out(q[i]) * .6 + tw * i / 4 * n.cross(Vector((0, 0, 1)))).normalized(), cols=2, arc=0, rootw=1, flip=R.random() < .5)
 
     # ---- brows, lashes, eyes
+    def brow_drop(self, s: int, most: float) -> float:
+        """How much lower than on the first villager this side's brow sits, so that its middle is at most `most` of the way from eye to chin
+        above the eye: a face with a high forehead would carry it there, off the bone."""
+        eye = self.eye["l" if s > 0 else "r"][2]
+        chin = self.v[(abs(self.own[:, 0]) < .012) & (self.own[:, 1] < -.03) & (self.own[:, 2] > 1.52) & (self.own[:, 2] < 1.62)][:, 2].min()
+        for down in np.arange(0, .03, .0005):
+            c, _ = self.on_face(s * .030, 1.6995 - down)
+            if c is not None and c.z - eye <= most * (eye - chin):
+                return float(down)
+        return .03
+
     def brows(self) -> None:
-        b = {"amount": 260, "thick": 1.0, "lift": 0.0, "uneven": .0018, "long": 1.0, **self.rec.get("brows", {})}
+        b = {"amount": 260, "thick": 1.0, "lift": 0.0, "uneven": .0018, "long": 1.0, "most": .185, **self.rec.get("brows", {})}
         R, hs = self.R, self.hs
         for s in (1, -1):
+            drop = self.brow_drop(s, b["most"])
+            print("brow lower by", round(drop, 4))
             for _ in range(b["amount"]):
                 f = R.random() ** .9
-                z = 1.6945 + b["lift"] + .0050 * math.sin(min(f / .62, 1) * math.pi / 2) - .0085 * max(0, f - .62) / .38 + R.normal(0, .0021 * b["thick"]) * (1.15 - .7 * f) + (b["uneven"] if s < 0 else 0)
+                z = 1.6945 - drop + b["lift"] + .0050 * math.sin(min(f / .62, 1) * math.pi / 2) - .0085 * max(0, f - .62) / .38 + R.normal(0, .0021 * b["thick"]) * (1.15 - .7 * f) + (b["uneven"] if s < 0 else 0)
                 c, n = self.on_face(s * (.010 + .041 * f), z)
                 if c is None:
                     continue

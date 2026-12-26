@@ -81,8 +81,8 @@ def paint(p) -> np.ndarray:
     y = int(.885 * S)
     A[y:], M[y:], N[y:], R[y:], O[y:] = rgb(hair["colour"]) * 255 * .55, [51, 0, 0, 128], [128, 128, 255], 180, 255
     A[y:, int(.5 * S):] = [24, 19, 16]
-    if hair["grey"] > .6:
-        A[y:, :int(.5 * S)] = rgb(hair["grey_colour"]) * 255 * .7
+    # Brows let the skin through: as dark as the hair they look inked on by day.
+    A[y:, :int(.5 * S)] = (rgb(hair["grey_colour"]) * .7 if hair["grey"] > .6 else rgb(hair["colour"]) * .75) * 255 * .6 + p.brow_skin * 255 * .4
     for k in range(6):
         card(cell("hair", k), [170, 145, 125, 105, 85, 60][k], [5, 4, 5, 3, 4, 3][k], (1.6, 3.2), .085, [.45, .4, .35, .3, .25, .2][k], hair["grey"], .62)
         card(cell("beard", k), [105, 92, 82, 72, 58, 44][k], [5, 4, 4, 3, 3, 3][k], (1.0, 2.6), .09, .25, beard["grey"], .68)

@@ -20,7 +20,14 @@ its targets and `game_engine` weights (CC0). Unpack https://github.com/makehuman
 3. `python3 tools/forge/people/hookup.py <id>`: actor scene, asset manifest, `ExactCuts.gear_tris`. Then import in Godot and run
    `tools/validate/assets.py` and `tests/unit/forge/test_film_bodies.gd`.
 
+Another face for the same clothes: `like` and `face_of` name the wearer's recipe, the rest only changes face, hair, beard, brows and
+eyes (`recipes/en_folk_f_b.json`). Only `head` and `export` run (about 15 s); textures and materials are the wearer's.
+Another colour: `dyes` in the wearer's recipe makes one more material each.
+
 The bodies of children have no cuts (`"caps": false`) and are never rendered unclothed.
+
+A bake at 4096 (`atlas`) takes about 9 minutes on 4 cores and up to 5 GB, painting at 4096 about 4 GB: two at once, or one beside the
+running game, can run out of memory. Persons with `"atlas": 2048` need a quarter.
 
 ## Check
 
@@ -29,5 +36,6 @@ The clip poses come from the game: `godot --headless --path . res://tools/forge/
 
 - `python3 check.py <id> [light]`: per pose the share of leg vertices seen through the skirt, with bones alone and with the shapes.
 - `python3 check.py <id> look out.png '[["Sitting_Idle", 0, 30]]' [parts] [plain] [light] [columns]`: a quick Cycles picture.
-- `python3 leg_poses.py` rewrites `recipes/leg_poses.json` after a clip it picks from has changed; then `bend` and `export` again.
+- `python3 leg_poses.py` adds poses that are missing in `recipes/leg_poses.json`, `python3 leg_poses.py guard` makes one again after its
+  clip has changed; then `bend` and `export` again for every body that has it. A recipe with `"fights": true` gets the fighters' poses.
   `SkirtBendTuning` in the game holds the same angles.

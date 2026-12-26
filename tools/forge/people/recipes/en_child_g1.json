@@ -21,7 +21,7 @@
   {
    "kind": "dress",
    "name": "smock",
-   "hem": 0.17,
+   "hem": 0.28,
    "hem_ease": 0.11,
    "ease": {
     "hip": 0.06,
@@ -86,6 +86,7 @@
  },
  "hose": "#3a342b",
  "hair": {
+  "eyes_free": true,
   "style": "loose",
   "colour": "#6a5138",
   "grey": 0.0,

@@ -119,6 +119,7 @@
  "hose": "#322d25",
  "hair": {
   "style": "short",
+  "eyes_free": true,
   "colour": "#33271c",
   "grey": 0.0,
   "length": 1.2

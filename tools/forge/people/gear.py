@@ -103,6 +103,7 @@ class Smith:
         if np.cross(a[1] - a[0], a[2] - a[0]) @ q.reshape(-1, 3)[f[len(f) // 2][0]] < 0:
             f = [g[::-1] for g in f]
         self.M.plates.append((tree(v, f), bone))
+        self.M.sheets.append(((v, f), bone))
 
     def studs(self, places, r):
         """Rivet heads: `places` = (point, normal)."""

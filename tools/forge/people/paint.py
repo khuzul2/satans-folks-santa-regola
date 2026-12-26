@@ -8,6 +8,8 @@ import time
 
 from base import *
 
+from scipy.spatial import cKDTree
+
 from noise3 import cells, fbm, lerp, value
 
 NOSE = (0.003, -0.128, 1.623)          # canonical
@@ -124,6 +126,7 @@ class Painter:
         live = head | hand
         big, mid, fine = fbm(Q, 9, 3, 5), fbm(Q, 42, 3, 9), fbm(Q, 300, 2, 11)
         t.col[:] = lerp(rgb(K["tone"][0]), rgb(K["tone"][1]), big[:, None]) * (0.86 + 0.28 * mid)[:, None]
+        self.brow_skin = (rgb(K["tone"][0]) + rgb(K["tone"][1])) / 2
         nx, ny, nz = NOSE
         g = lambda cx, cy, cz, r: np.exp(-(((ax - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2) / r ** 2))
         front = sm(0.02, -0.05, y)
@@ -267,11 +270,11 @@ class Painter:
         weave = tw * amp + 0.5 * (1 - amp)
         th = (warp + weft) / 2
         fib = fbm(Q, 1500, 2, 31)
-        t.h += (0.00014 if linen else 0.00022) * weave + 0.00020 * (th - 0.5) + (0.00010 if linen else 0.00022) * (fib - 0.5) + 0.0006 * (mid - 0.5)
+        t.h += (0.00009 if linen else 0.00014) * weave + 0.00013 * (th - 0.5) + (0.00010 if linen else 0.00022) * (fib - 0.5) + 0.0006 * (mid - 0.5)
         t.mul((0.74 + 0.30 * weave) * ((0.90 + 0.20 * th) if linen else (0.80 + 0.40 * th)) * (0.84 + 0.32 * fib))
         slub = sm(0.80, 0.9, flat(uu * 0.03 * k, vv * 0.35 * k + 37))
         t.mul(1 + (0.12 if linen else 0.22) * slub)
-        t.h += 0.00025 * slub
+        t.h += 0.00017 * slub
         if not linen:
             pill = sm(0.82, 0.92, value(Q, 640, 44)) * sm(0.4, 0.7, big)
             t.h += 0.0005 * pill
@@ -436,6 +439,24 @@ class Painter:
         t.mask[:, 2] = 0.95
         t.mul(0.4 + 0.6 * sm(0.1, 0.8, t.ao))
 
+    def crushed(self, t, name) -> np.ndarray:
+        """0..1: how much the cloth here is pushed together in the T-pose and opens again when the arms hang, as it was sewn."""
+        C = np.load(self.d / "cloth.npz")
+        if name + ".v" not in C.files:
+            return np.zeros(t.n, np.float32)
+        v, f = C[name + ".v"], C[name + ".f"].copy()
+        f[f[:, 3] < 0, 3] = f[f[:, 3] < 0, 2]
+        T = np.einsum("vb,bij->vij", C[name + ".w"], C["mats"])
+        rest = np.linalg.solve(T[:, :3, :3], (v - T[:, :3, 3])[..., None])[..., 0]
+        size = lambda p: np.linalg.norm(np.cross(p[f[:, 2]] - p[f[:, 0]], p[f[:, 3]] - p[f[:, 1]]), axis=1)
+        a, b = np.zeros(len(v)), np.zeros(len(v))
+        for k in range(4):
+            np.add.at(a, f[:, k], size(v))
+            np.add.at(b, f[:, k], size(rest))
+        far, near = cKDTree(rest).query(t.pos, 6, workers=-1)
+        w = 1 / (far + 1e-4)
+        return sm(1.2, 1.7, ((a / (b + 1e-12))[near] * w).sum(1) / w.sum(1))
+
     def run(self) -> None:
         import strips
         for k, n in enumerate(self.parts):
@@ -447,8 +468,17 @@ class Painter:
             if m == "skin":
                 self.skin(t)
             elif m in ("wool", "linen", "quilt"):
-                t.ao = np.cbrt(t.ao ** 3 + 0.42 ** 3).clip(0, 1)    # creases of the T-pose open in motion: never a black sliver
+                # Creases of the T-pose open in motion: a steep baked slope at the bottom of one would face away from the sky, a black sliver.
+                t.B[:, :2] *= (0.2 + 0.8 * sm(0.25, 0.75, t.ao))[:, None]
+                t.B[:, :2] *= np.minimum(1, 0.9 * t.B[:, 2] / np.maximum(np.linalg.norm(t.B[:, :2], axis=1), 1e-6))[:, None]
+                t.B /= np.linalg.norm(t.B, axis=1)[:, None]
+                opens = self.crushed(t, n)
+                t.B[:, :2] *= 1 - 0.8 * opens[:, None]
+                t.B /= np.linalg.norm(t.B, axis=1)[:, None]
+                shade = t.ao + (1 - t.ao) * 0.85 * opens
+                t.ao = np.cbrt(shade ** 3 + 0.42 ** 3).clip(0, 1)               # what the dirt goes by
                 self.cloth(t, n)
+                t.ao = np.cbrt(shade ** 3 + 0.6 ** 3).clip(0, 1)
             else:
                 getattr(self, m)(t, n)
             self.put(t)
