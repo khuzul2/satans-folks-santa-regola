@@ -75,7 +75,14 @@ func _on_node_added(n: Node) -> void:
 		mi.material_override = _mirror_material()
 	elif mi.name == HEARTH_NAME:
 		mi.set_meta(&"inn_dressed", true)
-		_build_fire.call_deferred(mi)
+		_build_fire_later.call_deferred(mi.get_instance_id())
+
+
+## By id, as in RoomFlames: the hearth may be freed before the call arrives.
+func _build_fire_later(id: int) -> void:
+	var src: MeshInstance3D = instance_from_id(id) as MeshInstance3D
+	if src != null:
+		_build_fire(src)
 
 
 func _mirror_material() -> StandardMaterial3D:

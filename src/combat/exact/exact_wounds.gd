@@ -30,7 +30,7 @@ const RUNS_FULL_S: float = 25.0               # past this age a run has all its 
 const REST_COS: float = 0.9995                # gravity turned less than this (under 2 degrees): the body is at rest
 
 static var _caps: Dictionary[int, ShaderMaterial] = {}
-static var _skins: Dictionary[String, Shader] = {}   # held once loaded: the film skin's takes a long frame to read again
+static var _skins: Dictionary[String, Shader] = {}   # held once loaded, or it goes with its last wearer and the next wound compiles it again
 static var _inside: ShaderMaterial = null
 static var _blood: BloodTuning = null
 static var _live: Array[WeakRef] = []         # every set of wounds that has been set up

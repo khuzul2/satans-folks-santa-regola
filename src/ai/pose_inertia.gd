@@ -9,6 +9,7 @@ extends RefCounted
 ## 2. Follow-through: the free left arm and the head trail their clip as damped springs in world space, driven by the body's own movement.
 ## 3. A trunk that is never still: slow breathing and weight shift, seeded per body.
 ## 4. An empty hand whose clip does not pose the fingers is half closed, and closes further in a windup and a blow.
+## 5. The left hand of a stance that holds the weapon in both stays on the shaft (SecondHand).
 ## Its signal is connected only while the body is in a fight (and while it fades out of one): a calm body costs nothing. Numbers: FightMotionTuning.
 
 const FINGERS: Array[String] = ["index_", "middle_", "ring_", "pinky_", "thumb_", "leaf"]
@@ -39,6 +40,7 @@ var wrist_off: bool = false             # WRIST_OFF
 var empty_r: bool = false               # the right hand holds nothing either
 var tense: bool = false                 # a windup or a blow: the empty hand closes further
 var clip: Animation                     # the clip that runs: a finger it poses is left to it
+var second: SecondHand                  # null: the weapon is held in one hand
 
 var _sk: Skeleton3D
 var _tree: AnimationTree
@@ -207,6 +209,8 @@ func reset() -> void:
 	_weight = 0.0
 	_spring_set = false
 	_out.clear()
+	if second != null:
+		second.reset()
 
 
 ## The tree has written the pose. Time passes once: a frame's for a tree that runs by itself (none for a body whose animator is not ticked,
@@ -228,6 +232,8 @@ func _on_applied() -> void:
 	for k: int in range(all):
 		_under[k] = _sk.get_bone_pose_rotation(_bones[k] if k < n else _fingers[k - n])
 	_under_pos = _sk.get_bone_pose_position(_bones[_pelvis]) if _pelvis >= 0 else Vector3.ZERO
+	if second != null and not _cut_next:    # (a clip asked for and not yet in the mix is not the one that is seen)
+		second.look(_sk, clip)
 	_modify(_sk, delta)
 	for k: int in range(all):
 		_over[k] = _sk.get_bone_pose_rotation(_bones[k] if k < n else _fingers[k - n])
@@ -274,7 +280,7 @@ func _seed() -> void:
 		_finger_seen.append(sk.get_bone_pose_rotation(bone))
 
 
-static func _rotvec(q: Quaternion) -> Vector3:
+static func turn_of(q: Quaternion) -> Vector3:
 	if q.w < 0.0:
 		q = -q
 	var v: Vector3 = Vector3(q.x, q.y, q.z)
@@ -282,9 +288,16 @@ static func _rotvec(q: Quaternion) -> Vector3:
 	return v * (2.0 * atan2(s, q.w) / s) if s > 0.000001 else v * 2.0
 
 
-static func _quat(v: Vector3) -> Quaternion:
+static func quat_of(v: Vector3) -> Quaternion:
 	var a: float = v.length()
 	return Quaternion(v / a, a) if a > 0.000001 else Quaternion.IDENTITY
+
+
+## What is left, `since_s` after a change that takes `settle_s`, of the distance there was (x) and, in seconds, of the speed there was (y).
+static func left_of(since_s: float, settle_s: float) -> Vector2:
+	var s: float = minf(since_s / settle_s, 1.0)
+	var u: float = minf(since_s / (settle_s * CARRY), 1.0)
+	return Vector2(1.0 - s * s * s * (10.0 - s * (15.0 - 6.0 * s)), (u - u * u * u * (6.0 - u * (8.0 - 3.0 * u))) * settle_s * CARRY)
 
 
 func _modify(sk: Skeleton3D, delta: float) -> void:
@@ -297,6 +310,8 @@ func _modify(sk: Skeleton3D, delta: float) -> void:
 		_layers(sk, t, delta)
 	if _weight > 0.0 or _finger_ease_s > 0.0:
 		_hands(sk, delta)
+	if second != null:
+		second.hold(sk, delta, smoothstep(0.0, 1.0, _weight))
 
 
 func _inertialize(sk: Skeleton3D, delta: float) -> void:
@@ -313,28 +328,29 @@ func _inertialize(sk: Skeleton3D, delta: float) -> void:
 		_live = true
 		_since_s = 0.0
 		_settle_s = _settle_next
+		if second != null:
+			second.cut(_settle_s)
 	elif _live:
 		_since_s += delta
-	var s: float = minf(_since_s / _settle_s, 1.0)
-	var u: float = minf(_since_s / (_settle_s * CARRY), 1.0)
-	var of_place: float = 1.0 - s * s * s * (10.0 - s * (15.0 - 6.0 * s))
-	var of_speed: float = (u - u * u * u * (6.0 - u * (8.0 - 3.0 * u))) * _settle_s * CARRY
+	var part: Vector2 = left_of(_since_s, _settle_s)
+	var of_place: float = part.x
+	var of_speed: float = part.y
 	for k: int in range(_bones.size()):
 		var bone: int = _bones[k]
 		var now: Quaternion = sk.get_bone_pose_rotation(bone)
 		if fresh:
-			var v: Vector3 = _rotvec(_out[k] * _prev[k].inverse()) / _out_dt
+			var v: Vector3 = turn_of(_out[k] * _prev[k].inverse()) / _out_dt
 			_off_v[k] = v
-			_off[k] = _rotvec(_quat(v * ahead) * _out[k] * now.inverse())
+			_off[k] = turn_of(quat_of(v * ahead) * _out[k] * now.inverse())
 		elif dest:
-			var next: Vector3 = _rotvec(_quat(_off_v[k] * ahead) * _out[k] * now.inverse())     # one tick more at the speed seen: the offset then...
+			var next: Vector3 = turn_of(quat_of(_off_v[k] * ahead) * _out[k] * now.inverse())     # one tick more at the speed seen: the offset then...
 			var from: Vector3 = _off[k]
 			if from.dot(next) < 0.0 and from.length_squared() + next.length_squared() > PI * PI:
 				next -= next.normalized() * TAU                                  # (the same turn the long way round, which is where it came from)
 			_off_v[k] = (next - from * of_place) / of_speed if of_speed > 0.0001 else Vector3.ZERO     # ...gives the offset's own speed (large turns do not add up like vectors)
 		var out: Quaternion = now
 		if _live:
-			out = _quat(_off[k] * of_place + _off_v[k] * of_speed) * now
+			out = quat_of(_off[k] * of_place + _off_v[k] * of_speed) * now
 			sk.set_bone_pose_rotation(bone, out)
 		if delta > 0.0:
 			_prev[k] = _out[k]
@@ -362,7 +378,7 @@ func _inertialize(sk: Skeleton3D, delta: float) -> void:
 		_finger_ease_s = FINGER_EASE_S
 	elif dest:
 		_cut_dest = false
-	if s >= 1.0:
+	if _since_s >= _settle_s:
 		_live = false
 
 
@@ -489,17 +505,17 @@ func _trail(t: FightMotionTuning, i: int, to_world: Quaternion, target: Quaterni
 		var h: float = minf(left, MAX_STEP_S)
 		left -= h
 		var swing: Vector3 = (q * Vector3.UP).cross(-accel) * t.accel_gain / 0.3     # a bone runs along its own +Y; about 0.3 m long
-		v += (_rotvec(goal * q.inverse()) * wn * wn - v * 2.0 * t.arm_damping * wn + swing) * h
-		q = (_quat(v * h) * q).normalized()
-	var off: Vector3 = _rotvec(q * goal.inverse())
+		v += (turn_of(goal * q.inverse()) * wn * wn - v * 2.0 * t.arm_damping * wn + swing) * h
+		q = (quat_of(v * h) * q).normalized()
+	var off: Vector3 = turn_of(q * goal.inverse())
 	var cap: float = deg_to_rad(cap_deg)
 	var far: float = off.length()
 	if far > cap * HARD_CAP:                             # a blow faster than the spring can follow: the state is held within reach
-		q = _quat(off.limit_length(cap * HARD_CAP)) * goal
+		q = quat_of(off.limit_length(cap * HARD_CAP)) * goal
 		v *= 0.8
 		far = cap * HARD_CAP
 	_spring_q[i] = q
 	_spring_w[i] = v
 	if far > 0.000001:
 		off *= cap * tanh(far / cap) / far                # what is seen closes on the cap softly, with no step in speed
-	return to_world.inverse() * (_quat(off * amount) * goal)
+	return to_world.inverse() * (quat_of(off * amount) * goal)

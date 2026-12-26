@@ -23,6 +23,7 @@ const CORPSE_LIMIT: int = 8
 const KEPT_CORPSE_GROUP: StringName = &"kept_corpse"    # evidence nobody has seen: the limit passes it over
 const MIN_FLINCH_DAMAGE: float = 1.0
 const LOCOMOTION_LOGICAL: Array[StringName] = [&"idle", &"walk", &"run", &"flee", &"block", &"cower", &"kneel", &"strafe_l", &"strafe_r", &"walk_back", &"guard", &"advance"]    # long crossfades into these (fade_locomotion_s)
+const STANCE_STEPS: Array[StringName] = [&"advance", &"strafe_l", &"strafe_r", &"walk_back", &"run"]    # steps in a fight: the hands hold as they do in the stance (SecondHand)
 const REACTION_LOGICAL: Array[StringName] = [&"stagger", &"stagger_head", &"stagger_l", &"stagger_r", &"knockdown"]    # the poise breaks (fade_poise_break_s)
 const KILLER_FIRE: StringName = &"fire"
 const RISE_DEPTH_M: float = 1.5            # a body coming up out of the ground starts this far under it
@@ -458,6 +459,12 @@ func _build_animator() -> void:
 		var model: Node = get_node_or_null("Model")
 		animator.inertia.wrist_off = model != null and PoseInertia.WRIST_OFF.has(StringName(model.scene_file_path.get_file().get_basename()))
 		animator.inertia.empty_r = animator.inertia.wrist_off and archetype.weapon_grip == null
+		if archetype.clips.has(&"guard") and archetype.loose_arm_l <= 0.0:
+			var steps: Array[Animation] = []
+			for logical: StringName in STANCE_STEPS:
+				if archetype.clips.has(logical):
+					steps.append(animator.animation_of(archetype.clips[logical]))
+			animator.inertia.second = SecondHand.of(skeleton, animator.animation_of(archetype.clips[&"guard"]), ActorGrip.weapon_place_in_clip(archetype), steps)
 	if archetype.clips.has(&"death"):
 		var facing: Basis = (global_transform.basis.inverse() * skeleton.global_transform.basis).orthonormalized()
 		animator.lay_down(archetype.clips[&"death"], archetype.death_tip_deg, facing.inverse() * Vector3.FORWARD)
@@ -867,6 +874,8 @@ func _physics_process(delta: float) -> void:
 		animator.set_fighting(_in_fight())
 		if animator.inertia != null and animator.inertia.fighting:
 			animator.inertia.tense = brain.state == Brain.S.WINDUP or brain.state == Brain.S.ACTIVE
+			if animator.inertia.second != null:
+				animator.inertia.second.free = not _holds_with_both()
 		animator.tick(delta)
 	if torch_grip != null:
 		torch_grip.holding = not _torch_let_go and (body == Body.LIVE or body == Body.STAGGER)
@@ -877,6 +886,12 @@ func _physics_process(delta: float) -> void:
 	if body == Body.DOWNED or body == Body.KNOCKDOWN:
 		_clear_fallen(delta)
 	_tick_rise()
+
+
+## A weapon in the hand, both arms on the body, on its feet and not running away or cowering.
+func _holds_with_both() -> bool:
+	return not _empty_handed() and arms_lost == 0 and (body == Body.LIVE or body == Body.STAGGER) \
+			and brain.state != Brain.S.FLEE and brain.state != Brain.S.COWER
 
 
 ## Alerted and up to something, or in the middle of a blow: its body moves as a fighter's (PoseInertia). Calm and unaware bodies cost nothing.

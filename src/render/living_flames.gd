@@ -108,9 +108,22 @@ func _hold_glow(at: float) -> void:
 func _on_node_added(n: Node) -> void:
 	# a place's children and owner links are complete a little later: look again then
 	if n is OmniLight3D:
-		_adopt.call_deferred(n)
+		_adopt_later.call_deferred(n.get_instance_id())
 	elif n is Node3D and tuning.candles.has(n.scene_file_path):
-		_place_candles.call_deferred(n)
+		_place_candles_later.call_deferred(n.get_instance_id())
+
+
+## By id, as in RoomFlames: the node may be freed before the call arrives.
+func _adopt_later(id: int) -> void:
+	var light: OmniLight3D = instance_from_id(id) as OmniLight3D
+	if light != null:
+		_adopt(light)
+
+
+func _place_candles_later(id: int) -> void:
+	var place: Node3D = instance_from_id(id) as Node3D
+	if place != null:
+		_place_candles(place)
 
 
 ## The label of a lamp: its name without the `_NN` the village builder appends.

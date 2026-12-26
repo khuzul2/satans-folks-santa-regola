@@ -151,7 +151,14 @@ func _on_node_added(n: Node) -> void:
 	if light == null:
 		return
 	# a place's lamps enter the tree before its owner links are read: look again when the place is whole
-	_adopt.call_deferred(light)
+	_adopt_later.call_deferred(light.get_instance_id())
+
+
+## By id: a lamp may be freed before the call arrives, and a freed object cannot be passed to a typed parameter.
+func _adopt_later(id: int) -> void:
+	var light: OmniLight3D = instance_from_id(id) as OmniLight3D
+	if light != null:
+		_adopt(light)
 
 
 func _adopt(light: OmniLight3D) -> void:
