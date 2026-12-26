@@ -97,7 +97,7 @@ The valley is 1024 × 1024 m. The origin (0, 0) is the well in the village squar
 - **Locks** ◆: a key opens at once. Without one, hold to pick for 6 s (simple) or 12 s (strong: crypt, rectory library, manor library), noise 4 m. Letting go or being hit starts over. No tool is needed.
 - **The seal of the Plague Cave** ◆ hangs on three chains. Each breaks after 10 s of blows with a handaxe, club or war hammer, noise 25 m. The third one unseals the cave.
 
-**Population.** **66 souls live in Santa Regola** (human, 2026-12-25; before: 22 ambient villagers, GDD range 15–30): 11 of the 13 key cast (§12; Miclet and the Inquisitor are not of the village) and 55 ambient villagers ◆, of whom 4 are quiet cultists, 8 are watchmen and 8 are children (one of them Sven's son; until there are models for them, grown people hold their places). They live as families in the houses that stand. Livestock: 3 dogs, 3 cats, 4 goats, 6 sheep, 3 pigs, 10 hens ◆. Wild: deer, squirrels, birds, 2 packs of 3–4 wolves, 2 bears ◆.
+**Population.** **66 souls live in Santa Regola** (human, 2026-12-25; before: 22 ambient villagers, GDD range 15–30): 11 of the 13 key cast (§12; Miclet and the Inquisitor are not of the village) and 55 ambient villagers ◆, of whom 4 are quiet cultists and 8 are watchmen. On top of them come **18 children** (human, 2026-12-26; not built yet, `studio/village/plan-children.md`): 3 infants, 5 of 3 to 6 years, 6 of 7 to 12 (one is Sven's son) and 4 of 13 to 16. They live as families in the houses that stand. Livestock: 3 dogs, 3 cats, 4 goats, 6 sheep, 3 pigs, 10 hens ◆. Wild: deer, squirrels, birds, 2 packs of 3–4 wolves, 2 bears ◆.
 
 ## 4. Cede to Sin
 
@@ -637,7 +637,7 @@ The inn's common room closes at 22:00 and the village sleeps until 05:00 ◆, ex
 
 These are hard rules for code, data, art and writing:
 
-- **Children** can be killed, as the GDD requires, and the world treats it as the worst thing you can do. They are excluded by code from *Lust*, from any sexualised content, from dismemberment, executions and blood close-ups, and from use as ritual ingredients ◆. A build flag, `content/children_invulnerable`, makes them flee and never die, for stores or regions that require it. Both were confirmed by the human on 2026-12-17: killable, with this off switch.
+- **Children** can be killed, as the GDD requires, and the world treats it as the worst thing you can do. They are excluded by code from *Lust*, from any sexualised content, from dismemberment, executions and blood close-ups, and from use as ritual ingredients ◆. Whether they can be harmed at all is the player's setting "Children can be harmed", **off by default** (human, 2026-12-25; it replaces the build flag `content/children_invulnerable` of 2026-12-17): while it is off they flee and nothing hurts them. A child is anybody up to 16 years: `age_group = CHILD`.
 - ***Lust*** applies only to NPCs with `age_group = ADULT` and `can_lust = true`. It is words, looks and consequences: no nudity and no sexual acts on screen ◆.
 - Horror serves the story. The church and its faithful are people, not caricatures.
 
