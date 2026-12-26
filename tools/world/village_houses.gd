@@ -80,6 +80,7 @@ static func build(b: VillageBuilder, s: Spec) -> float:
 			# skip(-1): the stack takes no number of its own, so that everything after it keeps its name.
 			b.skip(s.chimney - outside - 1)
 	b.inside(Vector3(0.0, top * 0.5, z0 - s.d * 0.5), Vector3(s.w - WALL_IN, top, s.d - WALL_IN))
+	HouseRooms.furnish(b, s)
 	return ridge
 
 
@@ -121,6 +122,11 @@ static func _window_kind(s: Spec, a: int, b2: int, c: int) -> String:
 	return "tr" if r < 0.8 else "wr"
 
 
+## The door's piece of the front wall has none, whatever this says.
+static func has_window(s: Spec, side: int, i: int, st: int) -> bool:
+	return VillageBuilder.hash01(s.seed, side, i, st) < s.density
+
+
 static func _wall_side(b: VillageBuilder, s: Spec, side: int, st: int, style: String, y: float) -> void:
 	var run: int = (s.w if side % 2 == 0 else s.d) >> 1
 	var half_w: float = s.w * 0.5
@@ -145,7 +151,7 @@ static func _wall_side(b: VillageBuilder, s: Spec, side: int, st: int, style: St
 		var is_door: bool = side == 0 and st == 0 and i == s.door_i
 		if is_door:
 			kind = "dr" if s.arch else "df"
-		elif VillageBuilder.hash01(s.seed, side, i, st) < s.density:
+		elif has_window(s, side, i, st):
 			kind = _window_kind(s, side, i, st)
 		b.mod(_style_key(style, kind), pos, yaw)
 		if is_door:
@@ -181,7 +187,7 @@ static func _window(b: VillageBuilder, s: Spec, kind: String, pos: Vector3, yaw:
 		"tr":
 			glass = "window-thin-round1"
 			shutter = "window-shutters-thin-round"
-	b.mod("mk/" + glass, pos, yaw)
+	var frame: Node3D = b.mod("mk/" + glass, pos, yaw)
 	var shut: String = s.shutters
 	if shut == "mix":
 		shut = "open" if VillageBuilder.hash01(s.seed, side, i, st + 31) < 0.5 else "closed"
@@ -189,8 +195,11 @@ static func _window(b: VillageBuilder, s: Spec, kind: String, pos: Vector3, yaw:
 		var key: String = "mk/%s-%s" % [shutter, shut]
 		if VillageBuilder.has_module(key):
 			b.mod(key, pos, yaw)
-	if VillageBuilder.hash01(s.seed, side, i, st + 53) < lit_share(s) and shut != "closed":
-		b.window_pane("mk/" + glass, pos, yaw, VillageBuilder.material(VillageBuilder.BUILDING_MATERIAL_DIR + "window_glow.tres"))
+	if shut == "closed":
+		return
+	# GLASS-1: one looks in through every window that is not shuttered; only its share of them glows from afar
+	var lit: bool = VillageBuilder.hash01(s.seed, side, i, st + 53) < lit_share(s)
+	b.clear_pane(frame, "mk/" + glass, pos, yaw, lit)
 
 
 static func _corners(b: VillageBuilder, s: Spec, style: String, y: float) -> void:
