@@ -287,6 +287,7 @@ func _set_loop_phases() -> void:
 
 var space: ActorSpaceTuning
 var capsule_radius: float = 0.32           # of the scene's own capsule (archetype.body_radius is the AI's round number)
+var walk_rate_max: float = 1.4              # the walk clip is played at most this fast (a child's small steps come quicker)
 
 
 func _scene_capsule_radius() -> float:
@@ -1236,7 +1237,7 @@ func play_locomotion() -> void:
 	elif s < (archetype.walk_speed + archetype.run_speed) * 0.55 and _gait_speed(&"advance") > 0.0 and is_fighting():
 		play(&"advance", clampf(s / _gait_speed(&"advance"), GAIT_RATE_MIN, GAIT_RATE_MAX))
 	elif s < (archetype.walk_speed + archetype.run_speed) * 0.55:
-		play(&"walk", clampf(s / maxf(archetype.walk_speed, 0.1), 0.7, 1.4))
+		play(&"walk", clampf(s / maxf(archetype.walk_speed, 0.1), 0.7, walk_rate_max))
 	else:
 		play(&"run", clampf(s / maxf(archetype.run_speed, 0.1), 0.8, 1.3))
 

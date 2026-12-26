@@ -593,7 +593,7 @@ func _move(p: VillageDirector.Person, a: CombatActor, dt: float) -> void:
 	var yaw: float = INF
 	if p.walked_m < p.in_m - 0.01:
 		var due: float = _due_now(p)
-		var speed: float = p.speed * clampf(1.0 + (due - p.walked_m - VillageDirector.CARROT_M) * VillageDirector.CATCH_UP_PER_M, 1.0,
+		var speed: float = p.pace * clampf(1.0 + (due - p.walked_m - VillageDirector.CARROT_M) * VillageDirector.CATCH_UP_PER_M, 1.0,
 				VillageDirector.CATCH_UP_MAX)
 		var before: float = p.walked_m                              # it trails the rule by the carrot's lead, as a full body does
 		var limit: float = due if due >= p.in_m - 0.01 else due - LAG_M
@@ -625,7 +625,7 @@ func _move(p: VillageDirector.Person, a: CombatActor, dt: float) -> void:
 		else:
 			brain.acts = director._acts(p, place, walking)
 			yaw = director._face(p, place, at)
-	var moved: Vector3 = Vector3(to.x - at.x, 0.0, to.z - at.z).limit_length(p.speed * VillageDirector.CATCH_UP_MAX * dt + JOIN_M)     # never a jump
+	var moved: Vector3 = Vector3(to.x - at.x, 0.0, to.z - at.z).limit_length(p.pace * VillageDirector.CATCH_UP_MAX * dt + JOIN_M)     # never a jump
 	to = Vector3(at.x + moved.x, to.y, at.z + moved.z)
 	a.velocity = moved / dt
 	if moved.length_squared() > 0.000001:
@@ -659,7 +659,7 @@ func _due_now(p: VillageDirector.Person) -> float:
 	var due: float = director._due_m(p)
 	if p.slot.from_place == p.slot.to_place:
 		return due
-	return minf(due + p.speed * float(_tick - p.read_tick) * _delta, maxf(p.out_m, p.in_m))
+	return minf(due + p.pace * float(_tick - p.read_tick) * _delta, maxf(p.out_m, p.in_m))
 
 
 ## Walkers step aside from whoever is near (to their own right from who comes the other way) and drift back to the way.
