@@ -7,19 +7,19 @@
       2.78
     ],
     "min": [
-      -0.3019,
+      -0.3003,
       1.5423,
       -2.78
     ],
     "size": [
-      0.6022,
+      0.6006,
       10.9077,
       5.56
     ]
   },
-  "budget_triangles": 7200,
+  "budget_triangles": 5200,
   "builder": "window",
-  "bytes": 153784,
+  "bytes": 120904,
   "file": "assets/forged/props/dream_window_broken.glb",
   "id": "dream_window_broken",
   "kind": "made",
@@ -48,9 +48,9 @@
       ]
     ],
     "seed": 31,
-    "triangles": 6500
+    "triangles": 4900
   },
   "surface_against_normals": 0.0,
-  "triangles": 6434,
+  "triangles": 4845,
   "units": "metres, Y up, forward -Z (Godot)"
 }

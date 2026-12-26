@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """VIS-1: the iron slots of the forged props wear the shared world iron, not the raw material inside their .glb; MOOD-7: the slots
-of the mood pieces (tools/forge/forge_mood.py) wear their world materials.
+of the mood pieces (tools/forge/forge_mood.py) wear their world materials, and so do those of the Dream's church (forge_dream_church.py).
 
 Sets the external-material remap in assets/forged/props/<id>.glb.import (the mechanism of tools/import/held_materials.py), so it
 lives in the import settings: neither tools/forge/forge_props.py nor tools/forge/make_held_scenes.py rewrites it. Run it after
@@ -25,7 +25,8 @@ SLOTS = {**{s: IRON for s in IRON_SLOTS}, "mood_thatch": MATS % "mat_thatch", "m
          "mood_stone": MATS % "mat_church_stone", "mood_soil": MATS % "mat_ground_mud", "mood_pit": MATS % "mat_grave_pit", "mood_hide": MATS % "mat_hide",
          "mood_rubble": MATS % "mat_ruin_stone", "mood_slab": MATS % "mat_slate_roof", "mood_iron": IRON,
          "mood_glow": "res://scenes/world/buildings/window_glow.tres",
-         "mood_belfry": "res://scenes/world/buildings/belfry_glow.tres"}
+         "mood_belfry": "res://scenes/world/buildings/belfry_glow.tres",
+         "dream_stone": MATS % "mat_dream_stone", "dream_ashlar": MATS % "mat_dream_ashlar", "dream_wood": MATS % "mat_inn_wood_aged"}
 
 # Heaps and mounds of earth: the mud that no rain stands on (on an up-facing side of a prop, mat_ground_mud laid its puddle).
 GRAVE_EARTH = ("open_grave", "grave_mound_", "grave_cross_")

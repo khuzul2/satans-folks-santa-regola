@@ -3,7 +3,7 @@
   "bounds": {
     "max": [
       4.8552,
-      13.4593,
+      13.458,
       0.5182
     ],
     "min": [
@@ -13,17 +13,17 @@
     ],
     "size": [
       9.7133,
-      9.7161,
+      9.7148,
       1.0373
     ]
   },
-  "budget_triangles": 24000,
+  "budget_triangles": 15500,
   "builder": "rose",
-  "bytes": 552760,
+  "bytes": 389076,
   "file": "assets/forged/props/dream_rose.glb",
   "id": "dream_rose",
   "kind": "made",
-  "length_m": 9.7161,
+  "length_m": 9.7148,
   "markers": {},
   "materials": [
     "dream_stone"
@@ -42,11 +42,11 @@
         0.42
       ]
     ],
-    "rim_triangles": 7000,
+    "rim_triangles": 4500,
     "seed": 43,
-    "triangles": 16000
+    "triangles": 10500
   },
   "surface_against_normals": 0.0,
-  "triangles": 23000,
+  "triangles": 15000,
   "units": "metres, Y up, forward -Z (Godot)"
 }

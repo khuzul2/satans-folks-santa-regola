@@ -7,19 +7,19 @@
       3.2506
     ],
     "min": [
-      -0.4886,
-      -0.1014,
+      -0.4881,
+      -0.1,
       -3.25
     ],
     "size": [
-      0.9794,
-      3.5214,
+      0.9789,
+      3.52,
       6.5006
     ]
   },
-  "budget_triangles": 5400,
+  "budget_triangles": 4000,
   "builder": "arch",
-  "bytes": 160612,
+  "bytes": 132916,
   "file": "assets/forged/props/dream_arch.glb",
   "id": "dream_arch",
   "kind": "made",
@@ -32,11 +32,11 @@
   "origin": "the water under the piece's axis: heights are those it hangs at",
   "params": {
     "seed": 7,
-    "triangles": 2300,
+    "triangles": 1650,
     "web": 1.95,
     "web_triangles": 260
   },
   "surface_against_normals": 0.0,
-  "triangles": 4894,
+  "triangles": 3619,
   "units": "metres, Y up, forward -Z (Godot)"
 }

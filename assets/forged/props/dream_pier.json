@@ -2,24 +2,24 @@
   "ad_row": "AD 7: the Dream",
   "bounds": {
     "max": [
-      0.5329,
+      0.5327,
       17.0013,
       0.8676
     ],
     "min": [
       -0.6834,
       2.3374,
-      -0.869
+      -0.8569
     ],
     "size": [
-      1.2163,
+      1.2161,
       14.6639,
-      1.7366
+      1.7245
     ]
   },
-  "budget_triangles": 3000,
+  "budget_triangles": 2100,
   "builder": "pier",
-  "bytes": 74432,
+  "bytes": 54924,
   "file": "assets/forged/props/dream_pier.glb",
   "id": "dream_pier",
   "kind": "made",
@@ -36,9 +36,9 @@
       0.45,
       0.95
     ],
-    "triangles": 2800
+    "triangles": 1900
   },
   "surface_against_normals": 0.0,
-  "triangles": 2643,
+  "triangles": 1792,
   "units": "metres, Y up, forward -Z (Godot)"
 }

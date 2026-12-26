@@ -250,6 +250,104 @@ func test_the_places_cannot_be_walked_through() -> void:
 		assert_true(nearest > 0.45, "%s stops the player, got to %s m from its middle" % [id, nearest])
 
 
+## P3-149: nothing of the church hangs into the nave lower than 4.5 m (the furniture stands on the water, the spire's
+## point comes down over the altar), and all of it at once, seen from the entrance, stays near the triangles it was given
+## (450,000 in view; the capitals further off are drawn by their lighter twin).
+func test_the_nave_is_clear_and_the_church_keeps_its_budget() -> void:
+	var furniture: Array[StringName] = [&"altar", &"font", &"pew", &"pew_sunk", &"spire"]
+	var lowest: float = INF
+	var drawn: int = 0
+	for piece: DreamChurch.Piece in DreamChurch.layout():
+		var mesh: ArrayMesh = DreamChurch.mesh(piece.id) as ArrayMesh
+		var seen: ArrayMesh = mesh
+		if DreamChurch.FAR.has(piece.id) and absf(piece.at.origin.z - DreamWorld.SPAWN.z) > DreamChurch.FAR[piece.id]:
+			seen = DreamChurch.mesh(StringName("%s_far" % piece.id)) as ArrayMesh
+		for s: int in range(seen.get_surface_count()):
+			drawn += floori(seen.surface_get_array_index_len(s) / 3.0)
+		if piece.id in furniture:
+			continue
+		for s: int in range(mesh.get_surface_count()):
+			var points: PackedVector3Array = mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+			for p: Vector3 in points:
+				var at: Vector3 = piece.at * p
+				if absf(at.x) < 7.0 and at.z > DreamChurch.END_WALL_Z + 1.0:
+					lowest = minf(lowest, at.y)
+	assert_true(lowest > 4.5, "the lowest stone over the nave is at %s m" % lowest)
+	assert_true(drawn < 500000, "the whole church, front to back: %d triangles" % drawn)
+
+
+## P3-149: from the entrance to the altar's steps there is a way down the middle, round the font, and from it to every place.
+func test_the_way_down_the_nave_is_open_and_every_place_is_reached_on_foot() -> void:
+	var dream: DreamWorld = await _sleep()
+	var p: Player = _main.player
+	p.global_position = dream.global_position + DreamWorld.SPAWN
+	await _frames(20)
+	assert_true(await _walk_to(dream, Vector3(0.0, 0.0, -17.0)), "down the middle to the font, got to %s" % _at(dream))
+	assert_true(await _walk_to(dream, Vector3(1.6, 0.0, -20.0)), "past the font, got to %s" % _at(dream))
+	assert_true(await _walk_to(dream, _spec(&"ALTAR").stand), "to the altar, got to %s" % _at(dream))
+	var middles: Dictionary[StringName, Array] = {&"PEW": [Vector3(0.0, 0.0, -6.4)], &"BED": [Vector3(0.0, 0.0, -11.5)], &"FONT": [],
+			&"COFFIN": [Vector3(0.0, 0.0, -17.0), Vector3(3.6, 0.0, -17.0)], &"REGISTER": [Vector3(0.0, 0.0, -24.0)], &"DOOR": [Vector3(0.0, 0.0, -28.0)]}
+	for id: StringName in middles:
+		p.global_position = dream.global_position + Vector3(0.0, 0.05, -17.0 if id != &"PEW" else -3.0)
+		if id == &"REGISTER" or id == &"DOOR":
+			p.global_position = dream.global_position + Vector3(0.0, 0.05, -30.0)
+		await _frames(3)
+		for middle: Vector3 in middles[id]:
+			assert_true(await _walk_to(dream, middle), "%s: on the way, got to %s" % [id, _at(dream)])
+		assert_true(await _walk_to(dream, _spec(id).stand), "%s: reached, got to %s" % [id, _at(dream)])
+
+
+func _at(dream: DreamWorld) -> Vector3:
+	return _main.player.global_position - dream.global_position
+
+
+## Walks straight toward `to` (local to the Dream); true once within a hand of it.
+func _walk_to(dream: DreamWorld, to: Vector3) -> bool:
+	var p: Player = _main.player
+	for i: int in range(1500):
+		var d: Vector3 = to - _at(dream)
+		if Vector2(d.x, d.z).length() < 0.2:
+			p.feed(PlayerCommand.new())
+			return true
+		p.rotation.y = atan2(-d.x, -d.z)
+		p.feed(PlayerCommand.make(Vector2(0.0, 1.0)))
+		await _tree.physics_frame
+	p.feed(PlayerCommand.new())
+	return false
+
+
+## P3-149: nobody walks through a column's foot, an arch where it goes into the water, the font, the altar or a pew.
+func test_the_church_is_solid() -> void:
+	var dream: DreamWorld = await _sleep()
+	var column: Vector3 = Vector3(DreamChurch.COLUMN_X, 0.0, DreamChurch.row_z(3))
+	var goals: Dictionary[String, Array] = {
+		"column": [column + Vector3(-2.5, 0.0, 0.0), column, 0.55],
+		"arch foot": [column + Vector3(-2.5, 0.0, -1.6), column + Vector3(0.0, 0.0, -1.6), 0.55],
+		"font": [Vector3(0.0, 0.0, -17.5), Vector3(0.0, 0.0, DreamWorld.FONT_Z), 0.95],
+		"altar": [Vector3(0.0, 0.0, -31.5), Vector3(0.0, 0.0, DreamWorld.TOWER_Z), 0.7],
+		"pew": [Vector3(0.6, 0.0, -5.0), Vector3(DreamChurch.PEW_X, 0.0, -5.0), 1.2],
+		"sunk pew": [Vector3(0.6, 0.0, -14.0), DreamChurch.SUNK_PEW, 1.1],
+		"aisle wall": [column + Vector3(1.4, 0.0, -3.25), column + Vector3(6.0, 0.0, -3.25), 2.6],
+	}
+	for what: String in goals:
+		var from: Vector3 = goals[what][0]
+		var to: Vector3 = goals[what][1]
+		var least: float = goals[what][2]
+		_main.player.velocity = Vector3.ZERO
+		_main.player.global_position = dream.global_position + from + Vector3(0.0, 0.05, 0.0)
+		await _frames(3)
+		var nearest: float = INF
+		for i: int in range(120):
+			var d: Vector3 = to - _at(dream)
+			nearest = minf(nearest, Vector2(d.x, d.z).length())
+			_main.player.rotation.y = atan2(-d.x, -d.z)
+			_main.player.feed(PlayerCommand.make(Vector2(0.0, 1.0)))
+			await _tree.physics_frame
+		_main.player.feed(PlayerCommand.new())
+		assert_true(nearest > least, "%s stops the player, got to %s m from its middle" % [what, nearest])
+		assert_true(nearest < from.distance_to(to) - 0.2, "%s: and it is where it looks to be, stopped at %s m" % [what, nearest])
+
+
 func test_idle_gives_a_hint_then_ends_the_dream() -> void:
 	var dream: DreamWorld = await _sleep()
 	var done: Array[bool] = [false]
