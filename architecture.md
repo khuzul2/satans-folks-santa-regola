@@ -617,7 +617,7 @@ Rules:
 - `water.gdshader`, `flame.gdshader`, `blood_decal.gdshader`, `billboard_tree.gdshader`.
 - `src/fauna/grey_wolf_body.gdshader` (MOOD-14): the grey wolf of the haunting. One unlit near-black that no lamp, moon or fog models, forming and going by discarding film-sized grain that changes 24 times a second; neither master shader can do either without giving every other surface the branch, and a see-through material shows the far legs through the flank.
 - Textures are assigned by import, never at run time. Flat-coloured library models get their material by name through `content_src/materials/remap.json` (for example, in `quaternius-modular-ruins`: `Main` → ruin stone, `Wood` → timber, `Metal` → iron).
-- At game start a warm-up scene draws every material once behind the title screen to avoid shader hitches.
+- At game start a warm-up scene draws every material once behind the title screen to avoid shader hitches. What is drawn ahead has to be held afterwards (a static var): Godot frees a shader nobody holds together with everything compiled for it, and the next use compiles it again.
 
 ## 12. Tests and proof
 
