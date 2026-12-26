@@ -1248,6 +1248,23 @@
       "source_licence": "CC0"
     },
     {
+      "id": "tex_dance",
+      "source": "made",
+      "purpose": "The Dance of Death on the church's outside wall (LORE-2, game-design.md 12.4): 9.6 x 2.1 m band of worn wall painting, 13 key figures, a child and a devil led by skeletons; albedo and normal 4096 x 896, roughness 2048 x 448; dance.json gives the place of the panel and of every breast (the arrows), edge.json the broken outline of the plaster; worn by mat_dance",
+      "script": "tools/forge/paint_dance.py",
+      "recipe": "python tools/forge/paint_dance.py (drawn by script with skia, numpy, scipy and Pillow: splines and numbers in paint_dance.py, dance_brush.py, dance_death.py, dance_people.py, dance_age.py; seed 1564; no source image, nothing copied, traced or generated)",
+      "files": [
+        "assets/forged/textures/tex_dance/albedo.png",
+        "assets/forged/textures/tex_dance/normal.png",
+        "assets/forged/textures/tex_dance/roughness.png",
+        "assets/forged/textures/tex_dance/dance.json",
+        "assets/forged/textures/tex_dance/edge.json",
+        "assets/forged/textures/tex_dance/report.json"
+      ],
+      "source_material": "procedural, drawn by script",
+      "source_licence": "CC0"
+    },
+    {
       "id": "tex_inn_plaster",
       "source": "made",
       "purpose": "Aged inn interior plaster (PM1-R4-F): 6 m tile of two 3 m storeys; damp low band, scuffs, yellowed and smoke-stained plaster darkening to the ceiling, hairline cracks, small patches of exposed wattle (PM1-R5-F: 2048 px albedo and normal, 1024 px roughness and AO); aligned to the baked inn by world height (mat_inn_plaster, tile_metres 6)",
