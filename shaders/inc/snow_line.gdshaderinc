@@ -4,8 +4,8 @@
 
 uniform float snow_on = 0.0;
 uniform float snow_sector[16];
-uniform vec4 snow_edge = vec4(34.0, 45.0, 22.0, 85.0);     // wander, gully depth, aspect, feather (metres)
-uniform vec4 snow_limits = vec4(45.0, 130.0, 0.3, 0.55);   // lowest y, fade toward the slice (m), rock share, tree dust
+uniform vec4 snow_edge = vec4(30.0, 45.0, 18.0, 45.0);     // wander, gully depth, aspect, feather (metres)
+uniform vec4 snow_limits = vec4(40.0, 90.0, 0.45, 0.8);   // lowest y, fade toward the slice (m), rock share, tree dust
 uniform vec3 snow_colour : source_color = vec3(0.585, 0.615, 0.66);
 
 float snow_hash(vec2 p) {
@@ -46,13 +46,14 @@ float snow_cover(vec3 wpos, vec3 n) {
 	float gully = smoothstep(0.52, 0.8, snow_noise(vec2(across * 0.028 + snow_noise(vec2(wpos.y * 0.012, across * 0.008)) * 1.6, wpos.y * 0.0045)));
 	line -= gully * snow_edge.y;
 	line = max(line, snow_limits.x + (snow_noise(p * 0.02) - 0.5) * 14.0);
-	float depth = clamp((wpos.y - line) / snow_edge.w, 0.0, 1.0);
+	// Thin patches begin a little under the line; it is closed some way above.
+	float depth = clamp((wpos.y - line) / snow_edge.w * 0.75 + 0.25, 0.0, 1.0);
 	if (depth <= 0.0) {
 		return 0.0;
 	}
 	float patchy = snow_noise(p * 0.031 + wpos.y * 0.021) * 0.55 + snow_noise(p * 0.093 + wpos.y * 0.05) * 0.3
 			+ snow_noise(p * 0.23 + wpos.y * 0.11) * 0.15;
-	float lies = smoothstep(-0.07, 0.07, depth * 1.25 - 0.12 - patchy);
+	float lies = smoothstep(-0.07, 0.07, depth * 1.3 - 0.1 - patchy);
 	// Thin where it has only just come.
-	return lies * mix(0.55, 1.0, smoothstep(0.0, 0.6, depth)) * smoothstep(0.0, snow_limits.y, snow_off_slice(p));
+	return lies * mix(0.7, 1.0, smoothstep(0.2, 0.7, depth)) * smoothstep(0.0, snow_limits.y, snow_off_slice(p));
 }

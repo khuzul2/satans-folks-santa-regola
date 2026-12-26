@@ -84,8 +84,10 @@ void fragment() {
 		float ledge = smoothstep(0.35, 0.85, sin(wpos.y * 0.33 + n_mid * 11.0 + n_big * 7.0) * 0.5 + 0.5 + (n_fine - 0.5) * 0.7);
 		float rocky = smoothstep(0.25, 0.75, steep);
 		float open_snow = fallen * mix(1.0, max(ledge, snow_limits.z * n_fine), rocky);
-		float dust = fallen * snow_limits.w * (0.35 + 0.9 * smoothstep(0.35, 0.8, crowns));
-		col = mix(col, snow_colour * (0.88 + 0.22 * n_fine), mix(open_snow, dust, forest));
+		float dust = fallen * snow_limits.w * (0.3 + smoothstep(0.3, 0.8, crowns));
+		// By day the haze takes most of a far ridge: its snow is a little brighter there, so that it still reads.
+		float carry = 1.0 + far_day * 1.4 * smoothstep(400.0, 1400.0, length(VERTEX));
+		col = mix(col, snow_colour * carry * (0.88 + 0.22 * n_fine), mix(open_snow, dust, forest));
 	}
 	float dist = length(VERTEX);
 	vec3 albedo = mix(col, haze_col, haze_amount * far_day * smoothstep(far_ridge_m.x, far_ridge_m.y, dist));

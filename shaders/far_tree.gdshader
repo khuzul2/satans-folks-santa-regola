@@ -44,7 +44,7 @@ void fragment() {
 	if (snow > 0.0) {
 		// On the lit boughs and more towards the top; the needles' dark stays in between.
 		float boughs = smoothstep(0.02, 0.2, dot(t.rgb, vec3(0.3333)));
-		float dust = snow * snow_limits.w * (0.3 + 0.9 * boughs) * smoothstep(0.5, 6.0, up_tree);
+		float dust = snow * snow_limits.w * (0.55 + 0.6 * boughs) * smoothstep(0.5, 6.0, up_tree);
 		albedo = mix(albedo, snow_colour, clamp(dust, 0.0, 1.0));
 	}
 	EMISSION = far_fog(length(VERTEX), (INV_VIEW_MATRIX * vec4(normalize(VERTEX), 0.0)).y,
