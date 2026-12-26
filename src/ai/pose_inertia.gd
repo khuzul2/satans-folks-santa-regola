@@ -16,6 +16,7 @@ const ARM: Array[StringName] = [&"clavicle_l", &"upperarm_l", &"lowerarm_l", &"h
 const SPINE: Array[StringName] = [&"spine_01", &"spine_02", &"spine_03"]
 const CARRY: float = 0.55                # the speed a limb had dies away in this share of the change
 const MAX_STEP_S: float = 1.0 / 60.0
+const AHEAD_S: float = 1.0 / 30.0         # a change of clip carries a speed on for no longer than this in one step: a stutter of the game does not whip an arm
 const HARD_CAP: float = 3.0
 const CURLED: Array[String] = ["index_", "middle_", "ring_", "pinky_", "thumb_"]
 ## Degrees of each finger's three joints in the relaxed hand.
@@ -71,8 +72,7 @@ var _under: Array[Quaternion] = []                      # the pose the tree left
 var _over: Array[Quaternion] = []                       # ...and what was made of it
 var _under_pos: Vector3
 var _over_pos: Vector3
-var _in: Array[Quaternion] = []                         # the input of the last update
-var _out: Array[Quaternion] = []                        # ...what was made of it (before the trunk and follow-through layers)
+var _out: Array[Quaternion] = []                        # what the last update made of its input (before the trunk and follow-through layers)
 var _prev: Array[Quaternion] = []                       # ...the one before it, and the time between them: the speed, when a change asks
 var _out_dt: float = 1.0 / 60.0
 var _off: PackedVector3Array = PackedVector3Array()     # the offset at the last change, rotation as axis * angle...
@@ -254,7 +254,6 @@ func _unwrite() -> void:
 func _seed() -> void:
 	var sk: Skeleton3D = _sk
 	var n: int = _bones.size()
-	_in.resize(n)
 	_out.resize(n)
 	_prev.resize(n)
 	_off.resize(n)
@@ -262,9 +261,8 @@ func _seed() -> void:
 	_off.fill(Vector3.ZERO)
 	_off_v.fill(Vector3.ZERO)
 	for k: int in range(n):
-		_in[k] = sk.get_bone_pose_rotation(_bones[k])
-		_out[k] = _in[k]
-		_prev[k] = _in[k]
+		_out[k] = sk.get_bone_pose_rotation(_bones[k])
+		_prev[k] = _out[k]
 	if _pelvis >= 0:
 		_pos_in = sk.get_bone_pose_position(_bones[_pelvis])
 		_pos_out = _pos_in
@@ -308,6 +306,7 @@ func _inertialize(sk: Skeleton3D, delta: float) -> void:
 		if _pelvis >= 0:
 			sk.set_bone_pose_position(_bones[_pelvis], _pos_out)
 		return
+	var ahead: float = minf(delta, AHEAD_S)
 	var fresh: bool = _cut
 	var dest: bool = _cut_dest and delta > 0.0 and not fresh
 	if fresh:
@@ -326,25 +325,24 @@ func _inertialize(sk: Skeleton3D, delta: float) -> void:
 		if fresh:
 			var v: Vector3 = _rotvec(_out[k] * _prev[k].inverse()) / _out_dt
 			_off_v[k] = v
-			_off[k] = _rotvec(_quat(v * delta) * _out[k] * now.inverse())
+			_off[k] = _rotvec(_quat(v * ahead) * _out[k] * now.inverse())
 		elif dest:
-			var next: Vector3 = _rotvec(_quat(_off_v[k] * delta) * _out[k] * now.inverse())     # one tick more at the speed seen: the offset then...
+			var next: Vector3 = _rotvec(_quat(_off_v[k] * ahead) * _out[k] * now.inverse())     # one tick more at the speed seen: the offset then...
 			var from: Vector3 = _off[k]
 			if from.dot(next) < 0.0 and from.length_squared() + next.length_squared() > PI * PI:
 				next -= next.normalized() * TAU                                  # (the same turn the long way round, which is where it came from)
-			_off_v[k] = (next - from * of_place) / of_speed                     # ...gives the offset's own speed (large turns do not add up like vectors)
+			_off_v[k] = (next - from * of_place) / of_speed if of_speed > 0.0001 else Vector3.ZERO     # ...gives the offset's own speed (large turns do not add up like vectors)
 		var out: Quaternion = now
 		if _live:
 			out = _quat(_off[k] * of_place + _off_v[k] * of_speed) * now
 			sk.set_bone_pose_rotation(bone, out)
 		if delta > 0.0:
 			_prev[k] = _out[k]
-			_in[k] = now
 			_out[k] = out
 	if _pelvis >= 0:
 		var pos: Vector3 = sk.get_bone_pose_position(_bones[_pelvis])
 		if fresh:
-			_pos_off = _pos_out + _pos_vel * delta - pos
+			_pos_off = _pos_out + _pos_vel * ahead - pos
 			_pos_off_v = _pos_vel
 		elif dest:
 			_pos_off_v -= (pos - _pos_in) / delta

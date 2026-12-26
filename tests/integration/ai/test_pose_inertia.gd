@@ -218,3 +218,31 @@ func test_a_parry_gives_way_under_the_blow() -> void:
 		assert_true(gave > 0.03, "%s: the weapon hand was driven back %.3f m" % [id, gave])
 		a.queue_free()
 		await frames(2)
+
+
+## Demons, shades and the undead die by a clip and lie there: no breath, no sway and no cost in the dead (nor in a Revived that plays dead).
+func test_the_dead_lie_still() -> void:
+	await make_world(66)
+	for id: StringName in [&"en_demon", &"en_revived"]:
+		var a: CombatActor = spawn(id, Vector3(0.0, 0.05, -4.0))
+		await frames(3)
+		a.perception.alert_to(player.global_position)
+		await frames(30)
+		assert_true(a.animator.inertia.is_on(), "%s does not fight" % id)
+		if id == &"en_revived":
+			a._go_down()
+			a.body_left_s = 100.0                        # it stays down for as long as this looks
+		else:
+			a.die(HitInfo.new())
+		await frames(240)
+		var head: int = a.skeleton.find_bone(&"Head")
+		var hand: int = a.skeleton.find_bone(&"hand_l")
+		var at: Array[Vector3] = [a.skeleton.get_bone_global_pose(head).origin, a.skeleton.get_bone_global_pose(hand).origin]
+		var moved: float = 0.0
+		for i: int in range(60):
+			await frames(1)
+			moved = maxf(moved, maxf(at[0].distance_to(a.skeleton.get_bone_global_pose(head).origin), at[1].distance_to(a.skeleton.get_bone_global_pose(hand).origin)))
+		assert_true(moved < 0.001, "%s: head or hand still moves %.1f cm" % [id, moved * 100.0])
+		assert_true(not a.animator.inertia.is_on(), "%s: the fight's motion still runs in the dead" % id)
+		a.queue_free()
+		await frames(2)

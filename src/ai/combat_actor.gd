@@ -821,6 +821,7 @@ func facing_error_deg(point: Vector3) -> float:
 func _physics_process(delta: float) -> void:
 	if body == Body.DEAD:
 		if animator != null and (ragdoll == null or ragdoll.handing_over()):
+			animator.set_fighting(false)          # no breath and no sway in the dead
 			animator.tick(delta)          # a death clip: the crossfade into it is advanced here, or the body keeps the pose it died in
 		if ragdoll != null and ragdoll.handing_over():
 			_carry_on(delta)          # the step he was taking, or the drop he was in, goes on into the fall
@@ -866,7 +867,7 @@ func _physics_process(delta: float) -> void:
 
 ## Alerted and up to something, or in the middle of a blow: its body moves as a fighter's (PoseInertia). Calm and unaware bodies cost nothing.
 func _in_fight() -> bool:
-	if brain == null or staged or brain.state == Brain.S.IDLE or brain.state == Brain.S.DEAD:
+	if brain == null or staged or body == Body.DOWNED or brain.state == Brain.S.IDLE or brain.state == Brain.S.DEAD:
 		return false
 	return perception.is_alerted() or brain.state == Brain.S.WINDUP or brain.state == Brain.S.ACTIVE or brain.state == Brain.S.RECOVER
 
