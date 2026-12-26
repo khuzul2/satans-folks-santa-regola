@@ -357,21 +357,126 @@ func test_the_look_is_up_while_dreaming_and_gone_on_waking() -> void:
 	assert_true(_main.player.tuning == tuning_before, "the player's tuning is back")
 
 
-func test_both_looks_build_and_leave_nothing_behind() -> void:
+func test_a_dream_of_its_own_leaves_nothing_behind() -> void:
 	var ctrl: WorldEnvironmentController = WorldEnvironmentController.current()
-	for kind: DreamLook.Kind in [DreamLook.Kind.MIRROR, DreamLook.Kind.SMOKE]:
-		var dream: DreamWorld = (load(DreamWorld.SCENE_PATH) as PackedScene).instantiate() as DreamWorld
-		dream.look = kind
-		_main.add_child(dream)
-		dream.enter(_main.player)
-		await _frames(5)
-		assert_eq(ctrl.override_depth(), 1, "override up for %s" % DreamLook.kind_name(kind))
-		assert_eq(dream.dressing.fragments.size() > 0, kind == DreamLook.Kind.SMOKE, "fragments only in the smoke look")
-		dream.leave()
-		dream.queue_free()
-		await _frames(5)
-		assert_eq(ctrl.override_depth(), 0, "override gone after %s" % DreamLook.kind_name(kind))
-		assert_true(_main.world.visible, "overworld shown again")
+	var moon_mask: int = ctrl.moon.light_cull_mask
+	var connections: int = Settings.graphics_changed.get_connections().size()
+	var dream: DreamWorld = (load(DreamWorld.SCENE_PATH) as PackedScene).instantiate() as DreamWorld
+	_main.add_child(dream)
+	dream.enter(_main.player)
+	await _frames(5)
+	assert_eq(ctrl.override_depth(), 1, "override up")
+	assert_true(dream.light.moon.is_visible_in_tree(), "the Dream's moon")
+	assert_eq(ctrl.moon.light_cull_mask & DreamWorld.VILLAGE_LAYER, 0, "the valley's moon keeps off the village overhead")
+	assert_eq(dream.light.moon.light_cull_mask & DreamWorld.VILLAGE_LAYER, 0, "and so does the Dream's")
+	assert_true(dream.reflection.camera.cull_mask & DreamWorld.VILLAGE_LAYER != 0, "which the mirror still shows")
+	dream.leave()
+	assert_false(dream.light.moon.is_visible_in_tree(), "the Dream's moon is out on leaving")
+	assert_eq(dream.reflection.render_target_update_mode, SubViewport.UPDATE_DISABLED, "the mirror stops")
+	dream.queue_free()
+	await _frames(5)
+	assert_eq(ctrl.override_depth(), 0, "override gone")
+	assert_eq(ctrl.moon.light_cull_mask, moon_mask)
+	assert_eq(Settings.graphics_changed.get_connections().size(), connections, "no connection left")
+	assert_eq(_tree.get_nodes_in_group(DreamPost.GROUP).size(), 0)
+	assert_true(_main.world.visible, "overworld shown again")
+
+
+func test_every_flame_stands_on_its_wick() -> void:
+	var dream: DreamWorld = await _sleep()
+	var c: DreamCandles = dream.candles
+	var bodies: int = c.wax.instance_count
+	var places: Array[Vector3] = DreamPlaces.wick_spots()
+	assert_eq(c.flames.instance_count, bodies + places.size(), "one flame a candle")
+	assert_eq(c.halos.instance_count, c.flames.instance_count)
+	# (the headless renderer keeps no instance transforms: what is checked is what `build` writes into them)
+	var off: int = 0
+	for i: int in range(bodies):
+		var candle: DreamCandles.Candle = c.candles[i]
+		var wick: Vector3 = candle.wax_transform() * Vector3(0.0, 1.0, 0.0)
+		if candle.where == DreamCandles.Where.PLACE or candle.flame_transform().origin.distance_to(wick) > 0.001:
+			off += 1
+	assert_eq(off, 0, "flames beside their wax")
+	for k: int in range(places.size()):
+		var candle: DreamCandles.Candle = c.candles[bodies + k]
+		assert_true(candle.where == DreamCandles.Where.PLACE and candle.flame_transform().origin.distance_to(places[k]) < 0.001,
+				"place candle %d" % k)
+	var loose: int = 0
+	for node: Node in dream.find_children("*", "MeshInstance3D", true, false):
+		if (node as MeshInstance3D).material_override is ShaderMaterial \
+				and ((node as MeshInstance3D).material_override as ShaderMaterial).shader.resource_path == DreamCandles.FLAME_SHADER:
+			loose += 1
+	assert_eq(loose, 0, "no flame outside the candles")
+
+
+func test_no_candle_stands_in_the_way_or_in_a_place() -> void:
+	var tower_z: float = DreamWorld.TOWER_Z
+	var afloat: int = 0
+	for c: DreamCandles.Candle in DreamCandles.layout():
+		if c.where == DreamCandles.Where.WAY or c.where == DreamCandles.Where.WATER:
+			afloat += 1
+			assert_true(absf(c.at.x) >= 0.8, "in the way: %s" % c.at)
+			assert_false(absf(c.at.x) > 1.5 and absf(c.at.x) < 3.9 and c.at.z < -2.0 and c.at.z > -17.0, "in the pews: %s" % c.at)
+			assert_true(absf(absf(c.at.x) - 8.2) >= 1.2, "in a column: %s" % c.at)
+			for spec: DreamPlaces.Spec in DreamPlaces.specs():
+				var local: Vector3 = Basis(Vector3.UP, -spec.yaw) * (c.at - spec.at)
+				if spec.radius > 0.0:
+					assert_true(Vector2(local.x, local.z).length() >= spec.radius + 0.7, "%s: %s" % [spec.id, c.at])
+				else:
+					assert_false(absf(local.x) < spec.box.x * 0.5 + 0.7 and absf(local.z) < spec.box.z * 0.5 + 0.7,
+							"%s: %s" % [spec.id, c.at])
+		elif c.where == DreamCandles.Where.ALTAR:
+			assert_true(absf(c.at.x) <= 1.3 and absf(c.at.z - tower_z) <= 0.5, "off the altar top: %s" % c.at)
+	assert_true(afloat > 60, "many candles afloat, %d" % afloat)
+
+
+func test_a_place_that_speaks_puts_out_the_candles_behind() -> void:
+	var dream: DreamWorld = await _sleep()
+	assert_eq(dream.candles.snuffed(), 0)
+	await _use(dream, &"COFFIN")
+	var z: float = _spec(&"COFFIN").stand.z
+	var behind: int = 0
+	for c: DreamCandles.Candle in dream.candles.candles:
+		if c.where == DreamCandles.Where.WAY and c.at.z > z + 0.6:
+			behind += 1
+	assert_true(behind > 0)
+	assert_eq(dream.candles.snuffed(), behind, "the way's candles behind the player, no others")
+	assert_false(dream.light.shaft.visible, "no shaft before the altar")
+	await _frames(90)
+	var out: int = 0
+	for c: DreamCandles.Candle in dream.candles.candles:
+		if c.lit <= 0.0:
+			out += 1
+	assert_true(out >= 1 and out < behind, "one after another: %d of %d" % [out, behind])
+	await _use(dream, &"ALTAR")
+	await _frames(30)
+	assert_true(dream.light.shaft.visible and dream.light.narrowed > 0.0, "the shaft draws in on the altar")
+	assert_true(dream.light.rose.light_energy > DreamLight.ROSE_ENERGY, "the rose window grows")
+
+
+func test_standing_still_calms_the_water() -> void:
+	var dream: DreamWorld = await _sleep()
+	await _frames(int((DreamWater.STILL_AFTER_S + 1.0) * 60.0))
+	assert_true(dream.water.stillness > 0.0, "calming, %s" % dream.water.stillness)
+	for i: int in range(60):
+		_main.player.feed(PlayerCommand.make(Vector2(0.0, 1.0)))
+		await _tree.physics_frame
+	assert_almost(dream.water.stillness, 0.0, 0.001, "a step breaks it")
+
+
+func test_the_graphics_level_sets_the_dreams_cost() -> void:
+	var level: int = Settings.graphics_level
+	var dream: DreamWorld = await _sleep()
+	var t: GraphicsTuning = GraphicsQuality.tuning()
+	for l: int in [0, 1, 2]:
+		Settings.graphics_level = l
+		assert_almost(dream.reflection.scale_factor, t.dream_mirror_scale[l], 0.0001, "mirror %d" % l)
+		assert_eq(dream.light.moon.shadow_enabled, l > 0, "moon shadow %d" % l)
+		assert_eq(dream.dream_environment.volumetric_fog_enabled, l > 0, "mist %d" % l)
+		assert_eq(dream.mist.visible, l > 0)
+		assert_eq(dream.dream_environment.ssao_enabled, l > 0, "ssao %d" % l)
+	assert_true(t.dream_mirror_scale[0] < t.dream_mirror_scale[1])
+	Settings.graphics_level = level
 
 
 func _assert_woke_at_the_inn(dream: Variant) -> void:

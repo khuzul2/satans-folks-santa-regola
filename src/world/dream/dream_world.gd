@@ -1,11 +1,13 @@
 class_name DreamWorld
 extends Node3D
-## The Dream World (game-design.md 3, 16; art-direction.md 7): a church hung upside down over black water,
-## one amber light, 300 m below the village. PM1-D1: it is a vision, not a void. Two looks (DreamLook): "drowned
-## mirror" (planar-mirror water, the village upside down where the sky should be) and "smoke and ember" (layered
-## smoke, floating church fragments, embers, far candles), both under the same Dream-only post-process (DreamPost). Seven places (DreamPlaces.specs: a pew,
-## a sickbed, the font, a coffin, the parish book, a chained door, the altar under the inverted tower) each
-## start a speech of Satan's (DreamSpeech), and an arrival speech starts by itself.
+## The Dream World (game-design.md 3, 16; art-direction.md 7): a church hung upside down over a calm mirror of
+## water in cold moonlight, 300 m below the village. PM1-D1: it is a vision, not a void. The village hangs upside down
+## where the sky should be, candles float on the water and in the air, and the whole is seen through the Dream-only
+## post-process (DreamPost). Its parts: DreamLook (environment, mist), DreamLight, DreamWater, DreamReflection,
+## DreamCandles, DreamDressing, DreamVillage. Seven places (DreamPlaces.specs: a pew, a sickbed, the font, a coffin,
+## the parish book, a chained door, the altar under the inverted tower) each start a speech of Satan's (DreamSpeech),
+## and an arrival speech starts by itself. The Dream answers each place the first time it speaks: the way's candles
+## behind the player go out, the moon and the rose window grow, and at the altar the shaft draws in on it.
 ##
 ## Contract with OpeningDirector (src/meta/opening.gd): a node with `finished`, and `enter(player)`, which
 ## moves the player in and gives the controls back. The same scene serves Satan's final command (the
@@ -16,7 +18,7 @@ extends Node3D
 ##
 ## There is one WorldEnvironment in the game: the Dream shows its own Environment over it with the controller's
 ## push_override / pop_override (sky, fog, glow, tone mapping of the look), and takes the sun and the moon off
-## its own render layer while it is up. Everything the look adds (environment override, post-process, mirror
+## its own render layers while it is up. What it costs follows the Graphics level (GraphicsTuning, "The Dream"). Everything the look adds (environment override, post-process, mirror
 ## viewport, player bob) is undone in `leave()` and in `_exit_tree`.
 ##
 ## Cost (PM1-F5): the overworld (`GameMain.world`) is hidden while the Dream is up and shown again when it
@@ -33,7 +35,6 @@ const DEPTH_M: float = -300.0
 ## All the Dream's meshes sit on this render layer (20); the world's sun and moon do not light it.
 const RENDER_LAYER: int = 1 << 19
 const DRONE_CUE: StringName = &"cue_drone_rumble"
-const WATER_SHADER: String = "res://shaders/dream_water.gdshader"
 const KIT: String = "res://assets/library/quaternius-modular-ruins/models/structures/quaternius-modular-ruins/lowpoly_structure_quaternius-modular-ruins_%s_unrigged.glb"
 const PROP: String = "res://assets/library/%s/models/props/%s/lowpoly_prop_%s_%s_unrigged.glb"
 const TOWER: String = "res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_roof-tower-round-tiles_unrigged.glb"
@@ -44,13 +45,16 @@ const SUBTITLE_SIZE: int = 40
 const AMBER: Color = Color(1.0, 0.62, 0.26)
 ## The water is on its own render layer (19) so the mirror camera can leave it out.
 const WATER_LAYER: int = 1 << 18
+## The village overhead is on its own layer (18), which the Dream's moon does not light.
+const VILLAGE_LAYER: int = 1 << 17
+## With reduced motion everything that moves by itself goes at this share of its pace.
+const CALM: float = 0.3
 ## Footstep cadence and sway while dreaming: slower and heavier.
 ## (a longer stride is a slower cadence; the head motion itself is left as the walk-camera task made it)
 const DREAM_STRIDE_MUL: float = 1.6
-const REFLECTION_SCALE: float = 0.4
 ## The merged church kit, built once (see `_bake`) and shared by every Dream.
 static var _baked: ArrayMesh = null
-static var _prewarmed: Dictionary[int, bool] = {}
+static var _prewarmed: bool = false
 
 ## Geometry, in metres, local to the scene root. The player enters at +Z and walks to -Z.
 const CEILING_Y: float = 8.0
@@ -59,7 +63,6 @@ const NAVE_Z_FRONT: float = 6.0
 const NAVE_Z_BACK: float = -44.0
 const COLUMN_X: float = 4.0
 const SPAWN: Vector3 = Vector3(0.0, 0.2, 4.0)
-const LANTERN: Vector3 = Vector3(0.0, 3.4, -16.0)
 const TOWER_Z: float = -34.0
 const FONT_Z: float = -20.0
 const PEW_Z: float = -8.0
@@ -84,10 +87,11 @@ var subtitle: Label
 var speech: DreamSpeech = null
 var waking: bool = false
 var places: DreamPlaces = null
-var lantern: OmniLight3D
+var light: DreamLight = null
+var water: DreamWater = null
 var water_material: ShaderMaterial = null
-## Which look this Dream has (set before it is added to the tree to choose; default is `DreamLook.kind_from_args()`).
-var look: DreamLook.Kind = DreamLook.kind_from_args()
+var candles: DreamCandles = null
+var mist: FogVolume = null
 var post: DreamPost = null
 var reflection: DreamReflection = null
 var dressing: DreamDressing = null
@@ -108,7 +112,7 @@ var _all_heard_said: bool = false
 var _entered: bool = false
 var _static_root: Node3D = null
 var _hidden_world: Node3D = null
-var _wake: float = 0.0
+var _calm: float = 1.0
 var _env_pushed: bool = false
 var _saved_tuning: PlayerTuning = null
 var _whisper_t: float = 0.0
@@ -119,6 +123,9 @@ func _ready() -> void:
 	top_level = true
 	global_position = Vector3(0.0, DEPTH_M, 0.0)
 	_build()
+	_apply_level()
+	Settings.graphics_changed.connect(_apply_level)
+	station_used.connect(_on_answered)
 
 
 func _exit_tree() -> void:
@@ -138,8 +145,7 @@ func enter(p_player: Player) -> void:
 	_saved_pitch = player.head.rotation.x if player.head != null else 0.0
 	_saved_scripted = player.scripted
 	global_position = Vector3(player.global_position.x, DEPTH_M, player.global_position.z)
-	if water_material != null:
-		water_material.set_shader_parameter(&"lantern_pos", global_position + LANTERN)
+	water_material.set_shader_parameter(&"origin", global_position)
 	player.velocity = Vector3.ZERO
 	player.global_position = global_position + SPAWN
 	player.set_look(0.0, 0.0)
@@ -186,7 +192,8 @@ func _process(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if not _entered or player == null:
 		return
-	_update_water(delta)
+	water.follow(player.global_position, Vector2(player.velocity.x, player.velocity.z).length(), delta)
+	candles.follow(player.global_position, _calm)
 	if is_finished:
 		return
 	var moved: bool = player.global_position.distance_to(_last_position) > 0.02 \
@@ -283,14 +290,24 @@ func _finish() -> void:
 	finished.emit()
 
 
-## The ripples follow the player: they spread from where they stand, stronger while they walk.
-func _update_water(delta: float) -> void:
-	if water_material == null:
-		return
-	var speed: float = Vector2(player.velocity.x, player.velocity.z).length()
-	_wake = lerpf(_wake, clampf(speed / 3.0, 0.0, 1.0), clampf(delta * 4.0, 0.0, 1.0))
-	water_material.set_shader_parameter(&"player_pos", player.global_position)
-	water_material.set_shader_parameter(&"wake", _wake)
+## The Dream answers a place that has spoken for the first time.
+func _on_answered(index: int) -> void:
+	if player != null and is_instance_valid(player):
+		candles.snuff_behind(to_local(player.global_position).z)
+	light.answer(used)
+	if stations[index].id == &"ALTAR":
+		light.narrow_to_altar()
+
+
+## What the Graphics level changes (GraphicsTuning, "The Dream"), at once and on every change.
+func _apply_level() -> void:
+	var t: GraphicsTuning = GraphicsQuality.tuning()
+	var level: int = Settings.graphics_level
+	reflection.scale_factor = t.dream_mirror_scale[level]
+	light.moon.shadow_enabled = t.dream_moon_shadow[level]
+	dream_environment.volumetric_fog_enabled = t.dream_mist[level]
+	mist.visible = t.dream_mist[level]
+	dream_environment.ssao_enabled = t.dream_ssao[level]
 
 
 # --- the look: environment, post-process, mirror, slowed steps -----------------------------------------------
@@ -305,13 +322,13 @@ func _begin_look() -> void:
 	if post == null:
 		post = DreamPost.new()
 		add_child(post)
-		if look == DreamLook.Kind.SMOKE:
-			post.material.set_shader_parameter(&"desat", 0.9)
+	light.visible = true
 	if reflection != null:
 		reflection.source = player.camera
 		reflection.water_y = global_position.y
-	if dressing != null and DreamPost.reduced_motion():
-		dressing.set_calm(0.3)
+	_calm = CALM if DreamPost.reduced_motion() else 1.0
+	dressing.set_calm(_calm)
+	water.set_calm(_calm)
 	if player.tuning != null and _saved_tuning == null:
 		_saved_tuning = player.tuning
 		var slow: PlayerTuning = player.tuning.duplicate() as PlayerTuning
@@ -335,6 +352,8 @@ func _end_look() -> void:
 	if reflection != null and is_instance_valid(reflection):
 		reflection.source = null
 		reflection.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	if light != null and is_instance_valid(light):
+		light.visible = false            # a moon lights the whole world: it goes with the look
 	if _saved_tuning != null:
 		if player != null and is_instance_valid(player):
 			player.tuning = _saved_tuning
@@ -370,28 +389,29 @@ func _dim_world_lights() -> void:
 	var ctrl: WorldEnvironmentController = WorldEnvironmentController.current()
 	if ctrl == null:
 		return
-	for light: DirectionalLight3D in [ctrl.sun, ctrl.moon]:
-		if light != null and not _saved_masks.has(light):
-			_saved_masks[light] = light.light_cull_mask
-			light.light_cull_mask = light.light_cull_mask & ~RENDER_LAYER
+	for world_light: DirectionalLight3D in [ctrl.sun, ctrl.moon]:
+		if world_light != null and not _saved_masks.has(world_light):
+			_saved_masks[world_light] = world_light.light_cull_mask
+			world_light.light_cull_mask = world_light.light_cull_mask & ~(RENDER_LAYER | VILLAGE_LAYER)
 
 
 func _restore_lights() -> void:
-	for light: DirectionalLight3D in _saved_masks:
-		if is_instance_valid(light):
-			light.light_cull_mask = _saved_masks[light]
+	for world_light: DirectionalLight3D in _saved_masks:
+		if is_instance_valid(world_light):
+			world_light.light_cull_mask = _saved_masks[world_light]
 	_saved_masks.clear()
 
 
 # --- building ---------------------------------------------------------------------------------------
 
 func _build() -> void:
-	dream_environment = DreamLook.environment(look)
+	dream_environment = DreamLook.environment()
 	_build_water()
 	_build_collision()
 	_build_statics()
 	_build_stations()
 	_build_light()
+	_build_candles()
 	_build_dressing()
 	_build_ui()
 
@@ -453,67 +473,42 @@ static func _collect(node: Node, parent_xf: Transform3D, tools: Dictionary[Mater
 ## Builds the merged church and compiles the Dream's shaders in a tiny off-screen viewport, so that
 ## entering it later costs nothing. Call it while the game is loading; it is safe to call twice.
 static func prewarm(host: Node) -> void:
-	if host == null or not host.is_inside_tree():
+	if host == null or not host.is_inside_tree() or _prewarmed:
 		return
-	for kind: DreamLook.Kind in [DreamLook.default_kind, DreamLook.Kind.SMOKE if DreamLook.default_kind == DreamLook.Kind.MIRROR else DreamLook.Kind.MIRROR]:
-		if _prewarmed.has(kind):
-			continue
-		_prewarmed[kind] = true
-		var port: SubViewport = SubViewport.new()
-		port.own_world_3d = true
-		port.size = Vector2i(96, 64)
-		GraphicsQuality.match_view(port, host.get_tree().root)
-		port.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-		host.add_child(port)
-		var dream: DreamWorld = (load(SCENE_PATH) as PackedScene).instantiate() as DreamWorld
-		dream.look = kind
-		port.add_child(dream)
-		var cam: Camera3D = Camera3D.new()
-		cam.position = Vector3(0.0, 1.6, 4.0)
-		cam.rotation.y = 0.0
-		cam.far = 200.0
-		cam.environment = dream.dream_environment
-		port.add_child(cam)
-		cam.global_position = dream.global_position + Vector3(0.0, 1.6, 4.0)
-		cam.current = true
-		if dream.reflection != null:
-			dream.reflection.source = cam
-			dream.reflection.water_y = dream.global_position.y
-		var post_warm: DreamPost = DreamPost.new()
-		port.add_child(post_warm)
-		var tree: SceneTree = host.get_tree()
-		for i: int in range(4):
-			await tree.process_frame
-		port.queue_free()
+	_prewarmed = true
+	var port: SubViewport = SubViewport.new()
+	port.own_world_3d = true
+	port.size = Vector2i(96, 64)
+	GraphicsQuality.match_view(port, host.get_tree().root)
+	port.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	host.add_child(port)
+	var dream: DreamWorld = (load(SCENE_PATH) as PackedScene).instantiate() as DreamWorld
+	port.add_child(dream)
+	var cam: Camera3D = Camera3D.new()
+	cam.far = 200.0
+	cam.environment = dream.dream_environment
+	port.add_child(cam)
+	cam.global_position = dream.global_position + Vector3(0.0, 1.6, 4.0)
+	cam.current = true
+	dream.reflection.source = cam
+	dream.reflection.water_y = dream.global_position.y
+	dream.light.shaft.visible = true          # its pipeline too
+	var post_warm: DreamPost = DreamPost.new()
+	port.add_child(post_warm)
+	var tree: SceneTree = host.get_tree()
+	for i: int in range(4):
+		await tree.process_frame
+	port.queue_free()
 
 
 func _build_water() -> void:
-	var smoke: bool = look == DreamLook.Kind.SMOKE
-	var mat: ShaderMaterial = ShaderMaterial.new()
-	mat.shader = load(WATER_SHADER) as Shader
-	mat.set_shader_parameter(&"lantern_pos", global_position + LANTERN)
-	mat.set_shader_parameter(&"horizon_color", DreamLook.horizon_color(look))
-	mat.set_shader_parameter(&"murk", 0.55 if smoke else 0.0)
-	mat.set_shader_parameter(&"reflect_strength", 0.7 if smoke else 0.95)
-	mat.set_shader_parameter(&"fade_near", 40.0 if smoke else 90.0)
-	mat.set_shader_parameter(&"fade_far", 150.0 if smoke else 340.0)
-	water_material = mat
 	reflection = DreamReflection.new()
-	reflection.setup(DreamLook.reflection_environment(dream_environment), REFLECTION_SCALE * (0.6 if smoke else 1.0))
+	reflection.setup(DreamLook.reflection_environment(dream_environment), 0.5)
 	add_child(reflection)
-	mat.set_shader_parameter(&"reflection_tex", reflection.get_texture())
-	var plane: PlaneMesh = PlaneMesh.new()
-	plane.size = Vector2(700.0, 700.0)
-	plane.subdivide_width = 1
-	plane.subdivide_depth = 1
-	var water: MeshInstance3D = MeshInstance3D.new()
-	water.name = "Water"
-	water.mesh = plane
-	water.material_override = mat
-	water.layers = WATER_LAYER
-	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	water.extra_cull_margin = 4000.0
-	water.position = Vector3(0.0, 0.0, -20.0)
+	water = DreamWater.new()
+	water.build(reflection.get_texture())
+	water_material = water.material
+	water_material.set_shader_parameter(&"origin", global_position)
 	add_child(water)
 
 
@@ -658,44 +653,27 @@ func _build_stations() -> void:
 
 
 func _build_light() -> void:
-	lantern = OmniLight3D.new()
-	lantern.name = "Lantern"
-	lantern.light_color = AMBER
-	lantern.light_energy = 16.0
-	lantern.omni_range = 46.0
-	lantern.omni_attenuation = 1.1
-	lantern.shadow_enabled = true
-	lantern.position = LANTERN
-	add_child(lantern)
-	var bulb: SphereMesh = SphereMesh.new()
-	bulb.radius = 0.16
-	bulb.height = 0.32
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.albedo_color = AMBER
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.emission_enabled = true
-	mat.emission = AMBER
-	mat.emission_energy_multiplier = 3.0
-	var node: MeshInstance3D = MeshInstance3D.new()
-	node.name = "LanternBulb"
-	node.mesh = bulb
-	node.material_override = mat
-	node.layers = RENDER_LAYER
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.position = LANTERN
-	add_child(node)
-	DreamLook.build_fog_volumes(self, look)
+	light = DreamLight.new()
+	light.build()
+	add_child(light)
+	mist = DreamLook.church_mist()
+	add_child(mist)
 
 
-## Flames, motes or embers, and (smoke look) the floating fragments and far candles.
+func _build_candles() -> void:
+	candles = DreamCandles.new()
+	add_child(candles)
+	candles.build()
+
+
+## Drops and ash rising from the water, and the village overhead.
 func _build_dressing() -> void:
 	dressing = DreamDressing.new()
 	add_child(dressing)
-	dressing.build(look, Vector3(0.0, 0.0, TOWER_Z))
-	if look == DreamLook.Kind.MIRROR:
-		var village: DreamVillage = DreamVillage.new()
-		add_child(village)
-		village.build()
+	dressing.build()
+	var village: DreamVillage = DreamVillage.new()
+	add_child(village)
+	village.build()
 
 
 func _build_ui() -> void:

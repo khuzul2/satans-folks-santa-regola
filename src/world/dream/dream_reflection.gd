@@ -2,11 +2,11 @@ class_name DreamReflection
 extends SubViewport
 ## Planar reflection for the Dream's water (PM1-D1): a second camera, the player's mirrored in the water plane,
 ## renders the Dream (everything but the water itself) into this viewport at reduced resolution; the water shader
-## samples it. The church, the lantern, the flames and the sky are all doubled for the cost of one more cheap view
-## (no volumetric fog, no shadows, no glow in it).
+## samples it. The church, the village, the candle flames and the sky are all doubled for the cost of one more cheap
+## view (no volumetric fog, ambient occlusion or glow in it).
 
-## The mirror camera draws the Dream's layer only: the water (DreamWorld.WATER_LAYER) is left out.
-const CULL_MASK: int = DreamWorld.RENDER_LAYER
+## The mirror camera draws the Dream's layers only: the water (DreamWorld.WATER_LAYER) is left out.
+const CULL_MASK: int = DreamWorld.RENDER_LAYER | DreamWorld.VILLAGE_LAYER
 
 var camera: Camera3D = null
 var source: Camera3D = null

@@ -1,9 +1,10 @@
 class_name DreamVillage
 extends Node3D
-## The real village, upside down above the Dream (look MIRROR, PM1-D1): the baked building meshes of
+## The real village, upside down above the Dream (PM1-D1): the baked building meshes of
 ## scenes/world/buildings hung from a dark underside of ground, at varied distances, fading into the haze. Each
 ## building type is one MultiMesh (so one draw per surface per type); a subset gets its window-glow mesh, lit, so
-## only a few windows burn, irregularly. The church (the bell tower) is among them.
+## only a few windows burn, irregularly. The church (the bell tower) is among them. It is on its own render layer,
+## which the moon does not light: the houses stay dark against the haze.
 
 const DIR: String = "res://scenes/world/buildings/%s"
 const TYPES: Array[String] = ["poi_house_1", "poi_house_2", "poi_house_3", "poi_house_4", "poi_house_5",
@@ -14,6 +15,8 @@ const GROUND_Y: float = 46.0
 const GROUND_RADIUS: float = 330.0
 const COUNT: int = 28
 const LIT_FRACTION: float = 0.3
+## The cold tone laid over the underside of the ground.
+const GROUND_TONE: Color = Color(0.72, 0.92, 1.12)
 
 
 class Item extends RefCounted:
@@ -78,7 +81,7 @@ func _multi(node_name: String, mesh: Mesh, xfs: Array[Transform3D], glow: bool) 
 	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	node.name = node_name
 	node.multimesh = mm
-	node.layers = DreamWorld.RENDER_LAYER
+	node.layers = DreamWorld.VILLAGE_LAYER
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.custom_aabb = AABB(Vector3(-400.0, GROUND_Y - 40.0, -420.0), Vector3(800.0, 60.0, 800.0))
 	if glow:
@@ -93,7 +96,7 @@ func _build_ground() -> void:
 	plane.orientation = PlaneMesh.FACE_Y
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(1.0, 1.0, 1.0)
+	mat.albedo_color = GROUND_TONE
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var noise: FastNoiseLite = FastNoiseLite.new()
 	noise.frequency = 0.012
@@ -110,7 +113,7 @@ func _build_ground() -> void:
 	node.name = "Underside"
 	node.mesh = plane
 	node.material_override = mat
-	node.layers = DreamWorld.RENDER_LAYER
+	node.layers = DreamWorld.VILLAGE_LAYER
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.position = Vector3(0.0, GROUND_Y, -20.0)
 	add_child(node)
