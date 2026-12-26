@@ -6,6 +6,7 @@ const MAIN: String = "res://scenes/main.tscn"
 const SLOT: StringName = &"valley_1"
 const END_FRAMES: int = 600
 
+
 var _tree: SceneTree
 var _port: SubViewport
 var _main: GameMain
@@ -166,6 +167,79 @@ func test_a_death_leads_to_the_next_evening_and_the_file_holds_it_once() -> void
 	await _open(true)
 	assert_eq(Game.state.valley.run_number, 2, "once")
 	assert_eq(Game.state.valley.deaths, 1)
+
+
+## Every flame the tables name is adopted, on a lamp of this world: nothing of the old one is left, nothing is missing.
+## Returns what burns: a flame's name (stable across worlds) to whether its light is above zero.
+func _flames() -> Dictionary:
+	var env: WorldEnvironmentController = _main.world.find_children("*", "WorldEnvironmentController", true, false)[0]
+	var rooms: RoomFlames = env.get_node(^"RoomFlames") as RoomFlames
+	var living: LivingFlames = env.get_node(^"LivingFlames") as LivingFlames
+	var room_table: RoomFlameTuning = rooms.tuning
+	var out: Dictionary = {}
+	var room_lamps: Array[Node] = []
+	var living_lamps: Array[Node] = []
+	for n: Node in _main.find_children("*", "OmniLight3D", true, false):
+		var key: String = RoomFlames.key_of(n)
+		if room_table.main.has(key) or room_table.faint.has(key):
+			room_lamps.append(n)
+		elif living.tuning.lamps.has(LivingFlames.label_of(n)):
+			living_lamps.append(n)
+	assert_eq(rooms._flames.size(), room_lamps.size(), "no room lamp missing or stale")
+	assert_eq(living._lamps.size(), living_lamps.size(), "no other lamp missing or stale")
+	for f: RoomFlames.Flame in rooms._flames:
+		assert_true(is_instance_valid(f.light) and room_lamps.has(f.light), "a lamp of this world")
+		if not is_instance_valid(f.light):
+			continue
+		_note(out, "room %s" % RoomFlames.key_of(f.light), f.light.light_energy)
+		if f.card != null:
+			_note(out, "room card %s" % RoomFlames.key_of(f.light), 1.0 if is_instance_valid(f.card) else 0.0)
+	for l: LivingFlames.Lamp in living._lamps:
+		assert_true(is_instance_valid(l.light) and living_lamps.has(l.light), "a lamp of this world")
+		if not is_instance_valid(l.light):
+			continue
+		var at: Vector3 = (l.light.get_parent() as Node3D).global_transform * l.home
+		_note(out, "lamp %s %s" % [LivingFlames.label_of(l.light), at.snappedf(0.5)], l.light.light_energy)
+	for c: LivingFlames.Candle in living._candles:
+		assert_true(is_instance_valid(c.card) and _main.is_ancestor_of(c.card), "a candle of this world")
+		if is_instance_valid(c.card):
+			_note(out, "candle %s" % (c.card.global_position.snappedf(0.01)), 1.0)
+	return out
+
+
+func _note(out: Dictionary, what: String, energy: float) -> void:
+	var key: String = what
+	var n: int = 1
+	while out.has(key):
+		n += 1
+		key = "%s #%d" % [what, n]
+	out[key] = energy > 0.0
+
+
+func test_the_flames_burn_again_the_next_evening() -> void:
+	await _open(false)
+	Clock.set_hour(23.0)
+	await _frames(30)
+	var before: Dictionary = _flames()
+	_die()
+	assert_true(await _screen_up())
+	_main.curtain.screen.next_button.pressed.emit()
+	await _close()
+	await _open(false)
+	Clock.set_hour(23.0)
+	await _frames(30)
+	var after: Dictionary = _flames()
+	assert_eq(_sorted(after.keys()), _sorted(before.keys()), "the same flames")
+	for key: String in before:
+		assert_eq(after.get(key), before[key], key)
+	assert_true(before.values().count(true) > 20 and before.keys().any(func(k: String) -> bool: return k.begins_with("candle ")),
+			"something burns")
+	print("[FLAMES] before %d burning %d, after %d burning %d" % [before.size(), before.values().count(true), after.size(), after.values().count(true)])
+
+
+func _sorted(keys: Array) -> Array:
+	keys.sort()
+	return keys
 
 
 func test_a_start_without_saving_goes_on_too_and_writes_nothing() -> void:
