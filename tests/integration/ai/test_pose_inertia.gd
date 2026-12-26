@@ -181,6 +181,75 @@ func test_the_two_handed_left_hand_stays_on_the_shaft() -> void:
 		assert_true(absf(gap[0] - own) < 0.01, "the hands are %.3f m apart, the clip has %.3f" % [gap[0], own])
 
 
+## Steps, run and blows one after another: the left palm keeps to the shaft on both builds of the villager and on the watchman, and never darts.
+func test_the_second_hand_holds_on_through_steps_and_blows() -> void:
+	await make_world(70)
+	for id: StringName in [&"en_villager", &"en_watchman"]:
+		var arch: ArchetypeDef = Content.get_def(StringName(String(id).replace("en_", "arch_"))) as ArchetypeDef
+		var models: Array[PackedScene] = arch.models.duplicate()
+		for m: int in range(maxi(models.size(), 1)):
+			if not models.is_empty():
+				arch.models = [models[m], models[m]] as Array[PackedScene]       # (one alone is not picked from)
+			var a: CombatActor = await _fighter(id)
+			arch.models = models
+			var name: String = "%s %d" % [id, m]
+			var hand: SecondHand = a.animator.inertia.second
+			assert_true(hand != null, "%s holds its weapon in both hands" % name)
+			if hand == null:
+				continue
+			a.animator.play(a.clip_of(&"guard"))
+			for i: int in range(60):
+				await _step(a)
+			var at: Vector3 = _hand(a)
+			var v: Vector3 = Vector3.ZERO
+			var worst: float = 0.0
+			var off: float = 0.0
+			for clip: StringName in [a.clip_of(&"strafe_l"), a.archetype.attacks[0].clip, a.clip_of(&"walk_back"), a.clip_of(&"run"), a.clip_of(&"strafe_r"), a.clip_of(&"advance")]:
+				a.animator.play(clip)
+				for i: int in range(40):
+					await _step(a)
+					var now: Vector3 = _hand(a)
+					worst = maxf(worst, ((now - at) / DT - v).length())
+					v = (now - at) / DT
+					at = now
+					off = maxf(off, _palm_off(a))
+			assert_true(off < 0.04, "%s: the palm was %.1f cm off the shaft" % [name, off * 100.0])
+			assert_true(worst < 3.0, "%s: the left hand's speed changed by %.1f m/s in one tick" % [name, worst])
+			a.queue_free()
+			await frames(2)
+
+
+## A weapon knocked out of the hand: the left hand leaves it with the speed it has, and the arm is the clip's own again.
+func test_the_second_hand_lets_go() -> void:
+	await make_world(71)
+	var a: CombatActor = await _fighter(&"en_watchman")
+	var hand: SecondHand = a.animator.inertia.second
+	a.animator.play(a.clip_of(&"strafe_l"))
+	for i: int in range(60):
+		await _step(a)
+	assert_true(_palm_off(a) < 0.01, "%.3f m off the hilt" % _palm_off(a))
+	hand.free = true
+	var at: Vector3 = _hand(a)
+	var worst: float = 0.0
+	for i: int in range(40):
+		await _step(a)
+		worst = maxf(worst, _hand(a).distance_to(at) / DT)
+		at = _hand(a)
+	assert_true(worst < 2.5, "the hand left at %.1f m/s" % worst)
+	assert_true(_palm_off(a) > 0.05, "the arm still holds what is not there")
+
+
+func _hand(a: CombatActor) -> Vector3:
+	return a.skeleton.get_bone_global_pose(a.skeleton.find_bone(&"hand_l")).origin
+
+
+func _palm_off(a: CombatActor) -> float:
+	var hand: SecondHand = a.animator.inertia.second
+	var l: Transform3D = a.skeleton.get_bone_global_pose(a.skeleton.find_bone(&"hand_l"))
+	var r: Transform3D = a.skeleton.get_bone_global_pose(a.skeleton.find_bone(&"hand_r"))
+	return hand._off_shaft(r.affine_inverse() * l * hand._palm)
+
+
 ## In the middle of a blow a body moves as a fighter also when it loses sight of who it fights: its clips do not go back to crossfades half way.
 func test_a_blow_is_always_a_fight() -> void:
 	await make_world(68)
