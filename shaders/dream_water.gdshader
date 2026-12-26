@@ -1,10 +1,10 @@
 // The Dream's water: a calm black mirror under haze. `reflection_tex` is a planar reflection of the Dream
 // (DreamReflection), smeared up and down as still water does it, so every candle draws a trail. Rings spread round
 // the player, stronger while they walk; standing still for a while (`stillness`) calms it to a mirror. Now and then
-// something dark passes under the surface, never near the player's feet. Unshaded, no fog: at the far edge it
+// something dark passes under the surface, never near the player's feet. Unshaded, under the same fog and mist as the sky behind it (without them the horizon shows as a dark line): at the far edge it
 // becomes `haze_color`, the colour of the sky. DreamWater sets the uniforms.
 shader_type spatial;
-render_mode unshaded, fog_disabled, cull_back, depth_draw_opaque;
+render_mode unshaded, cull_back, depth_draw_opaque;
 
 #include "res://shaders/inc/noise.gdshaderinc"
 

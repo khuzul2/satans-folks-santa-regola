@@ -46,7 +46,8 @@ func build() -> void:
 	moon.shadow_enabled = true
 	moon.directional_shadow_max_distance = 90.0
 	moon.light_volumetric_fog_energy = MOON_FOG_ENERGY
-	moon.light_angular_distance = 0.6
+	moon.light_angular_distance = 0.0         # any width weaves a pattern into the lit stone
+	moon.shadow_blur = 1.6
 	moon.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	moon.rotation_degrees = MOON_DEGREES
 	add_child(moon)
