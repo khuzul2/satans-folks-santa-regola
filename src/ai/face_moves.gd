@@ -10,6 +10,7 @@ enum Move { FEAR, PAIN, SCREAM, BLINK }
 const NODE_NAME: StringName = &"FaceMoves"
 const NAMES: Array[StringName] = [&"fear", &"pain", &"scream", &"blink"]     # by Move
 const STEP: float = 0.004                  # a smaller change is not sent to the renderer
+const LIDS_IN_PAIN: float = 0.6            # share of a blink that pain has done already
 
 static var _made: int = 0
 
@@ -64,8 +65,13 @@ func act(move: Move, seconds: float) -> void:
 	_left[move] = maxf(_left[move], seconds)
 
 
+## How far a move shows. One tightens faster than another lets go; together they never add up to more than one whole face, or the inside of the
+## mouth would come through the lip. A face in pain has its lids half shut already.
 func weight(move: Move) -> float:
-	return _now[move]
+	var share: float = 1.0 / maxf(_now[Move.FEAR] + _now[Move.PAIN] + _now[Move.SCREAM], 1.0)
+	if move == Move.BLINK:
+		return _now[move] * (1.0 - LIDS_IN_PAIN * _now[Move.PAIN] * share)
+	return _now[move] * share
 
 
 func _made_as(serial: int) -> void:
@@ -105,8 +111,9 @@ func advance(delta: float) -> void:
 		_now[m] = lerpf(_now[m], _want[m], 1.0 - exp(-delta / maxf(time, 0.001)))
 	_now[Move.BLINK] = _blink(delta)
 	for m: int in range(NAMES.size()):
-		if absf(_now[m] - _sent[m]) > STEP or (_now[m] < STEP and _sent[m] != 0.0):
-			_sent[m] = _now[m] if _now[m] >= STEP else 0.0
+		var on: float = weight(m as Move)
+		if absf(on - _sent[m]) > STEP or (on < STEP and _sent[m] != 0.0):
+			_sent[m] = on if on >= STEP else 0.0
 			_body.set_blend_shape_value(_shapes[m], _sent[m])
 
 

@@ -91,6 +91,21 @@ func test_a_scream_takes_the_place_of_pain() -> void:
 	assert_true(face.weight(FaceMoves.Move.SCREAM) < 0.01 and face.weight(FaceMoves.Move.PAIN) < 0.01, "the face calms down")
 
 
+func test_moves_that_change_places_never_add_up_to_more_than_one_face() -> void:
+	var host: Node3D = _host(FaceMoves.NAMES)
+	var face: FaceMoves = FaceMoves.mount(host, host)
+	face.act(FaceMoves.Move.FEAR, 10.0)
+	face.act(FaceMoves.Move.SCREAM, 0.6)
+	var most: float = 0.0
+	for i: int in range(120):
+		face._process(DT)
+		var sum: float = 0.0
+		for m: int in [FaceMoves.Move.FEAR, FaceMoves.Move.PAIN, FaceMoves.Move.SCREAM]:
+			sum += _body(host).get_blend_shape_value(m)
+		most = maxf(most, sum)
+	assert_true(most > 0.9 and most < 1.02, "at most one whole face: %.2f" % most)
+
+
 func test_a_far_face_is_still() -> void:
 	var host: Node3D = _host(FaceMoves.NAMES)
 	var camera: Camera3D = Camera3D.new()
