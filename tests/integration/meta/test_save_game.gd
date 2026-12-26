@@ -157,6 +157,20 @@ func test_what_a_file_holds_comes_back() -> void:
 	assert_eq(Rng.stream(&"save_test").randi(), expected, "the streams go on where they were")
 
 
+func test_a_loaded_valley_shows_the_snow_at_its_shadow_level() -> void:
+	await _open()
+	Soul.debug_set_shadow(3)
+	Game.state.time.day += 2                 # two nights: the line has come all the way down
+	Saves.save_now()
+	await _restart()
+	assert_eq(Soul.shadow(), 3, "the level was saved")
+	var tuning: SnowLineTuning = load(SnowLine.TUNING_PATH) as SnowLineTuning
+	var shown: PackedFloat32Array = SnowLine.shown()
+	assert_eq(shown.size(), SnowLine.SECTORS)
+	for y: float in shown:
+		assert_almost(y, SnowLineRules.height_of(3, tuning.heights), 0.01, "every wedge at once, seen or not")
+
+
 func test_a_door_and_a_dropped_lantern_come_back() -> void:
 	await _open()
 	var doors: Array[Node] = _main.world.find_children("*", "Door", true, false)

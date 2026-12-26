@@ -19,6 +19,8 @@ uniform float mesh_height = 0.5;
 varying float v_tone;
 varying float v_dry;
 
+#include "res://shaders/inc/autumn.gdshaderinc"
+
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float ws = length(g_wind.xz);
@@ -33,6 +35,10 @@ void vertex() {
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
 	v_tone = COLOR.r;
 	v_dry = step(0.93, fract(COLOR.g * 7.3 + dot(org, vec2(0.37, 0.19))));
+	// LORE-5: a stubble field was mown: no plant stands in it
+	if (au_field(MODEL_MATRIX[3].xz).x > 0.4) {
+		VERTEX *= 0.0;
+	}
 }
 
 void fragment() {

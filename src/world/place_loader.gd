@@ -58,6 +58,7 @@ func load_places() -> void:
 		ShadowPieces.apply(node)     # VIS-17: a merged building casts in ground-plan pieces
 		if id == "poi_church":
 			node.add_child(BurialDirector.new())     # LOOK-5: the churchyard's burials (the Dream's church gets none)
+			node.add_child(DanceOfDeath.new())       # LORE-2: the arrows in the painted dance (the same)
 		placed[StringName(id)] = node
 
 

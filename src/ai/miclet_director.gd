@@ -187,7 +187,7 @@ func _weather_ok() -> bool:
 
 
 func _try_appear(view: MicletView) -> void:
-	if view.blocked or _rest_s > 0.0 or not _weather_ok():
+	if view.blocked or _rest_s > 0.0 or not _weather_ok() or SkyHunt.is_passing_in(get_tree()):     # no howl over the hunt in the sky
 		_stop_search()
 		return
 	if opening != null and opening.stage == OpeningDirector.Stage.DONE:

@@ -1,0 +1,113 @@
+{
+ "panel": {
+  "width_m": 9.0,
+  "height_m": 2.0,
+  "origin": [
+   4.0,
+   1.0,
+   4.0
+  ],
+  "right": [
+   0,
+   0,
+   -1
+  ],
+  "normal": [
+   1,
+   0,
+   0
+  ]
+ },
+ "figures": [
+  {
+   "id": "npc_inquisitor",
+   "u_m": 0.5,
+   "v_m": 1.25,
+   "height_m": 1.18
+  },
+  {
+   "id": "npc_miclet",
+   "u_m": 1.05,
+   "v_m": 1.25,
+   "height_m": 1.18
+  },
+  {
+   "id": "npc_priest",
+   "u_m": 1.6,
+   "v_m": 1.25,
+   "height_m": 1.18
+  },
+  {
+   "id": "npc_captain",
+   "u_m": 2.15,
+   "v_m": 1.25,
+   "height_m": 1.18
+  },
+  {
+   "id": "npc_housekeeper",
+   "u_m": 2.7,
+   "v_m": 1.25,
+   "height_m": 1.18
+  },
+  {
+   "id": "npc_innkeeper",
+   "u_m": 3.25,
+   "v_m": 1.25,
+   "height_m": 1.18
+  },
+  {
+   "id": "npc_blacksmith",
+   "u_m": 3.8,
+   "v_m": 1.25,
+   "height_m": 1.18
+  },
+  {
+   "id": "npc_sacristan",
+   "u_m": 4.35,
+   "v_m": 1.25,
+   "height_m": 1.18
+  },
+  {
+   "id": "npc_baker",
+   "u_m": 4.9,
+   "v_m": 1.25,
+   "height_m": 1.18
+  },
+  {
+   "id": "npc_herbalist",
+   "u_m": 5.45,
+   "v_m": 1.25,
+   "height_m": 1.18
+  },
+  {
+   "id": "npc_hunter",
+   "u_m": 6.0,
+   "v_m": 1.25,
+   "height_m": 1.18
+  },
+  {
+   "id": "npc_carter",
+   "u_m": 6.55,
+   "v_m": 1.25,
+   "height_m": 1.18
+  },
+  {
+   "id": "npc_madman",
+   "u_m": 7.1,
+   "v_m": 1.25,
+   "height_m": 1.18
+  },
+  {
+   "id": "child",
+   "u_m": 7.8,
+   "v_m": 0.86,
+   "height_m": 0.72
+  },
+  {
+   "id": "devil",
+   "u_m": 8.4,
+   "v_m": 1.2,
+   "height_m": 1.2
+  }
+ ]
+}

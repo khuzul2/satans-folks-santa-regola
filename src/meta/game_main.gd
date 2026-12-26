@@ -96,6 +96,7 @@ func _ready() -> void:
 	if _wants_loading_screen():
 		_show_loading_screen(saves != null and saves.resumed)
 	_build_valley(back)
+	SnowLine.make(self)                                  # LORE-4: the snow on the walls comes down with the Shadow
 	if back:
 		player.set_look(_stash_yaw, saves.look_pitch())
 	_begin.call_deferred()
@@ -360,7 +361,10 @@ func _build_player(back: bool = false) -> void:
 	PauseMenu.apply_fov(get_tree())
 	MicletDirector.make(world, player, opening)          # MOOD-14: the grey wolf of the night (game-design.md 8.7)
 	VillageDirector.make(world, player)                  # M3-06: the people of the village and their day
+	NamedStones.watch(player)                             # LORE-1: Pontirol may move and is remembered where seen
 	VillageWatch.make(world)                              # M3-05: who sees, what follows, the bodies nobody has found yet
+	AllSoulsCandles.make(world)                           # LORE-5: the candles for the dead on the graves
+	SkyHunt.make(world, player, opening)                 # the hunt in the sky (game-design.md 8.7)
 	Arsenal.arm(player)                                   # what is owned, nothing drawn
 	WeaponSpots.make(world, player)                       # the weapons still to be found
 

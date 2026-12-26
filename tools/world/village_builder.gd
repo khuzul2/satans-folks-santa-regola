@@ -478,6 +478,15 @@ func _sheet(tris: PackedVector3Array, label: String, pos: Vector3, yaw_deg: floa
 	return node
 
 
+## A ready mesh with one shared material, merged by the bake like any other piece.
+func sheet(mesh: ArrayMesh, label: String, pos: Vector3, yaw_deg: float, mat_name: String) -> MeshInstance3D:
+	var node: MeshInstance3D = MeshInstance3D.new()
+	node.mesh = mesh
+	node.material_override = material(mat_name)
+	_place(node, label, pos, yaw_deg, 1.0)
+	return node
+
+
 ## The iron lantern of the inn and the gate, by the inn builder's own function: its glass centred on `pos`, its chain up to the height
 ## `hang_to`. It takes three numbers, as the kit's candle lantern with its two panes does: the names of the lamps after it stay.
 func iron_lantern(pos: Vector3, hang_to: float, yaw_deg: float, scl: float = 1.0) -> void:

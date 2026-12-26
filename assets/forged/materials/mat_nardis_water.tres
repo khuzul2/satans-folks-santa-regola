@@ -1,0 +1,8 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "mat_nardis_water"
+cull_mode = 2
+albedo_color = Color(0.96, 0.97, 0.98, 1)
+metallic_specular = 0.2
+roughness = 0.6

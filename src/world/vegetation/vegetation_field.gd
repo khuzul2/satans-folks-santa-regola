@@ -40,6 +40,7 @@ var tree_total: int = 0
 var billboard_end: float = 270.0
 ## Recipe lod_ranges.scale shortens every tree level's begin/end together (R2-V performance pass).
 var lod_scale: float = 1.0
+var _clearings: Array[Vector4] = []    # sight lines to the named stones: nothing grows or lies in them
 var _lean_of: PackedFloat32Array = PackedFloat32Array()
 var _recipe: Dictionary = {}
 var _shape_cache: Dictionary = {}
@@ -66,6 +67,7 @@ func build() -> void:
 	var data: Dictionary = data_parsed
 	billboard_end = JsonUtil.get_float(JsonUtil.get_dict(_recipe, "lod_ranges"), "billboard_end", 270.0)
 	lod_scale = JsonUtil.get_float(JsonUtil.get_dict(_recipe, "lod_ranges"), "scale", 1.0)
+	_clearings = NamedStones.load_clearings()
 	var names: Array = JsonUtil.get_array(data, "species")
 	var infos: Dictionary = JsonUtil.get_dict(_recipe, "species")
 	for n: Variant in names:
@@ -208,6 +210,9 @@ func _build_cell(entry: Variant, names: Array, origin: Vector3) -> void:
 		var sid: int = JsonUtil.to_int(data[i])
 		var list: Array = per_species.get(sid, [])
 		var at: Vector3 = Vector3(JsonUtil.to_float(data[i + 1]), JsonUtil.to_float(data[i + 2]), JsonUtil.to_float(data[i + 3]))
+		if _in_sight_line(str(names[sid]), at, JsonUtil.to_float(data[i + 5])):
+			i += 6
+			continue
 		list.append(Transform3D(lean_at(at, leans[sid]) * Basis(Vector3.UP, JsonUtil.to_float(data[i + 4])).scaled(Vector3.ONE * JsonUtil.to_float(data[i + 5])),
 				at - origin))
 		per_species[sid] = list
@@ -239,6 +244,17 @@ func _build_cell(entry: Variant, names: Array, origin: Vector3) -> void:
 			_add_colliders(body, species_name, info, placed)
 			if kind == "tree":
 				tree_total += placed.size()
+
+
+## True for a plant or rock that would stand between a named stone and the way it is seen from (LORE-1).
+func _in_sight_line(species_name: String, at: Vector3, scale_value: float) -> bool:
+	if _clearings.is_empty() or not species.has(species_name):
+		return false
+	var info: Dictionary = species[species_name]
+	var kind: String = info["kind"]
+	var footprint: float = JsonUtil.get_float(JsonUtil.get_dict(JsonUtil.get_dict(_recipe, "species"), species_name), "footprint", 0.8)
+	var hides: float = NamedStones.screen_m(species_name, kind, footprint, scale_value)
+	return hides > 0.0 and NamedStones.cleared(_clearings, Vector2(at.x, at.z), hides)
 
 
 ## Cell size in metres of level `slot` of a species of `kind`; 0 = the 16 m cell.
