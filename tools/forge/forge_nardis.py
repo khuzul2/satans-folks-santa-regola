@@ -704,6 +704,48 @@ def spur_trees(cliff: Cliff, tree: BVHTree, g: dict) -> list:
     return out
 
 
+def scrub(cliff: Cliff, tree: BVHTree) -> list:
+    """Low young firs and dwarf pine (world x, y, z of the foot, scale) on the strip before the lower fall, where no tall tree may
+    stand. Thickest along the two swells of the ground over which the village sees the foot of the fall: bare, they cut the pool
+    and the rock off in straight lines, since the drawn ground has cells of 16 m."""
+    t = cliff.p["scrub"]
+    floor, cell, bed = float(cliff.origin[1]), t["step"], cliff.p["run"]
+    strip = np.array(cliff.p["view_strip"], dtype=np.float64)
+    out = []
+    for gi in range(int(strip[:, 0].min() // cell), int(strip[:, 0].max() // cell) + 1):
+        for gj in range(int(strip[:, 1].min() // cell), int(strip[:, 1].max() // cell) + 1):
+            h = _hash(cliff.seed + 111, np.array([gi] * 4), np.array([gj] * 4), np.arange(4))
+            s, o = (gi + float(h[0])) * cell, (gj + float(h[1])) * cell
+            inside, border = _in_strip(strip, s, o)
+            if not inside or o < t["from"] or (o > bed[0][0] and abs(s - float(table(bed, np.array(o)))) < t["bed"]):
+                continue
+            swell = max(math.exp(-((o - at) / wide) ** 2) for at, wide in t["swells"])
+            clump = 0.5 + 0.9 * float(fbm(cliff.seed + 112, np.array([s / 7.0]), np.array([o / 7.0]))[0])
+            if float(h[2]) > (t["thin"] + (1.0 - t["thin"]) * swell) * (0.35 + clump):
+                continue
+            x, z = cliff.world(np.array(s), np.array(o))
+            y = float(cliff.ground_at(s, o))
+            hit = tree.ray_cast(Vector((s, -o, 300.0 - floor)), Vector((0.0, 0.0, -1.0)))
+            if hit[0] is not None:
+                y = max(y, hit[0].z + floor)
+            # taller toward the strip's border, where the wood begins
+            scale = t["scale"][0] + (t["scale"][1] - t["scale"][0]) * float(h[3]) ** 1.5 + t["border"] * max(1.0 - border / 6.0, 0.0)
+            out.append([round(float(x), 2), round(y - 0.1, 2), round(float(z), 2), round(scale, 2)])
+    return out
+
+
+def _in_strip(strip: np.ndarray, s: float, o: float) -> tuple[bool, float]:
+    """Whether (s, o) lies in the polygon, and how far it is from its border."""
+    inside, border = False, 1e9
+    for a, b in zip(strip, np.roll(strip, -1, 0)):
+        if (a[1] > o) != (b[1] > o) and s < (b[0] - a[0]) * (o - a[1]) / (b[1] - a[1]) + a[0]:
+            inside = not inside
+        d = b - a
+        t = min(max(((s - a[0]) * d[0] + (o - a[1]) * d[1]) / float(d @ d), 0.0), 1.0)
+        border = min(border, math.hypot(s - a[0] - t * d[0], o - a[1] - t * d[1]))
+    return inside, border
+
+
 def seen_from(cliff: Cliff, tree: BVHTree, ribbons: dict) -> list:
     """For places in the village [x, eye height, z]: how much of each strand is in view past the rock and the drawn hills, and how
     far down the main strand can be followed. Trees are not counted (the outline keeps the far ones out of the way)."""
@@ -774,7 +816,7 @@ def main() -> None:
         "lip": world(float(main_strand["s"][0, 4]), float(main_strand["y"][0, 4]), float(main_strand["out"][0, 4])), "foot": world(end[0], POOL_Y, end[1]),
         "fall_m": round(float(main_strand["y"][0, 4]) - POOL_Y, 1), "triangles": made["info"]["triangles"], "water_triangles": triangles, "budget_triangles": p["budget_triangles"],
         "water": [{"mesh": n, "length_m": round(r["length"], 1), "width_m": round(float(np.mean(r["s"][:, -1] - r["s"][:, 0])), 1)} for n, r in ribbons.items() if "length" in r],
-        "mist": mist, "sound": world(end[0], POOL_Y + 12.0, end[1]), "outline": outline(cliff, g), "trees": spur_trees(cliff, tree, g), "rock": made["info"], "in_view": seen_from(cliff, tree, ribbons),
+        "mist": mist, "sound": world(end[0], POOL_Y + 12.0, end[1]), "outline": outline(cliff, g), "trees": spur_trees(cliff, tree, g) + scrub(cliff, tree), "rock": made["info"], "in_view": seen_from(cliff, tree, ribbons),
     }
     path_out = OUT / "nardis.json"
     fc.write_report(path_out, report)

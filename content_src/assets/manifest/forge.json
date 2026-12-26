@@ -2421,10 +2421,29 @@
       ]
     },
     {
+      "id": "tex_tonalite",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "LORE-1 painted pale granite of the Adamello (tonalite) for the five named stones, tiling: salt-and-pepper grains, lichen, dark streaks of water; tex_tonalite_moss is the same rock under cushions of moss (each albedo, OpenGL normal, roughness, ao)",
+      "script": "tools/forge/paint_tonalite.py",
+      "recipe": "python tools/forge/paint_tonalite.py",
+      "source_material": "painted by formula from seeded noise, no source image",
+      "files": [
+        "assets/forged/textures/tex_tonalite/albedo.png",
+        "assets/forged/textures/tex_tonalite/normal.png",
+        "assets/forged/textures/tex_tonalite/roughness.png",
+        "assets/forged/textures/tex_tonalite/ao.png",
+        "assets/forged/textures/tex_tonalite_moss/albedo.png",
+        "assets/forged/textures/tex_tonalite_moss/normal.png",
+        "assets/forged/textures/tex_tonalite_moss/roughness.png",
+        "assets/forged/textures/tex_tonalite_moss/ao.png"
+      ]
+    },
+    {
       "id": "named_stones",
       "source": "made",
       "source_licence": "CC0",
-      "purpose": "LORE-1 the five named stones of the valley (Zampa da Gal, Schena da Mul, Calcarot, Manarot, Pontirol): granite boulders that people take for devils turned to stone; the hand-written mat_stone_moss (tex_forest_floor) is the moss of their north side; the .json hold the convex pieces for the collision",
+      "purpose": "LORE-1 the five named stones of the valley (Zampa da Gal, Schena da Mul, Calcarot, Manarot, Pontirol): granite boulders that people take for devils turned to stone; the hand-written mat_tonalite (tex_tonalite) is their pale rock, theirs alone, and mat_stone_moss (tex_tonalite_moss) the moss of their north side; the .json hold the convex pieces for the collision",
       "script": "tools/forge/forge_named_stones.py",
       "recipe": "python tools/gd.py forge tools/forge/forge_named_stones.py content_src/models/named_stones.json; python tools/import/prop_materials.py; python tools/gd.py import",
       "source_material": "sculpted by formulas and seeded noise (tools/forge/rock_sdf.py, content_src/models/named_stones.json), no source mesh",

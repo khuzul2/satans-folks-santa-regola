@@ -6,7 +6,8 @@ people swear is a devil turned to stone (LORE-1; game-design.md 3, art-direction
 
 Writes assets/forged/props/named_stones/<id>.glb + .json. Deterministic. Metres; Z up in Blender is Y up in the .glb; north (+Y in
 Blender) is Godot's -Z. Origin on the ground in the middle of the foot; the foot goes 0.7 m or more below it. Then run
-tools/import/prop_materials.py, which puts mat_rock and mat_stone_moss on the two slots, and import.
+tools/import/prop_materials.py, which puts mat_tonalite and mat_stone_moss on the two slots, and import. The moss grows on the side
+that looks north where the stone stands: turn a stone in content_src/world/named_stones.json, and it has to be forged again.
 
 How a stone is made: convex blocks give the outline, rock_sdf.py breaks and weathers them, the dense surface is reduced to the
 triangle target (the reduction keeps planes and edges, so broken faces stay flat), edges are marked sharp where the rock is fresh
@@ -31,7 +32,7 @@ OUT = fc.PROPS_OUT / "named_stones"
 STEP = 0.015                                # metres between the points of the sculpting grid
 SLOTS = {"stone_rock": "#5A5A57", "stone_moss": "#3A4434"}
 WARP = [[0.95, 0.050], [0.34, 0.011]]       # how far from true the blocks' faces run: [metres from hump to hump, metres]
-NORTH = (0.0, 1.0, 0.0)
+PLACES = fc.ROOT / "content_src" / "world" / "named_stones.json"
 FOOT_Z = -0.12                              # below this the rock is in the earth
 SOLID_POINTS = 190                          # collision points of one stone, all pieces together
 
@@ -121,16 +122,24 @@ def sculpt(rec: dict, step: float) -> tuple[rs.Field, np.ndarray, np.ndarray]:
     soft = fld.blur(0.10)
     up = fld.up(soft)
     worn = (rs.smoothstep(0.1, 0.8, up) * rs.smoothstep(w["z"][0], w["z"][1], fld.x[2])).astype(np.float32)
-    moss = moss_field(fld, rec["moss"], soft, up)
+    moss = moss_field(fld, rec["moss"], soft, up, north_of(rec["id"]))
     fld.f -= rec["moss"]["thick"] * rs.smoothstep(-0.04, 0.10, moss).astype(np.float32)
     return fld, moss, worn
 
 
-def moss_field(fld: rs.Field, m: dict, soft: np.ndarray, up: np.ndarray) -> np.ndarray:
+def north_of(stone: str) -> tuple[float, float]:
+    """Where north is for a stone as it stands in the valley, in Blender's x and y. Pontirol has four places and hardly turns between
+    them: his is the model's own north."""
+    places = next(s["places"] for s in fc.load_json(PLACES)["stones"] if s["id"] == stone)
+    yaw = math.radians(places[0]["yaw"]) if len(places) == 1 else 0.0
+    return math.sin(yaw), math.cos(yaw)
+
+
+def moss_field(fld: rs.Field, m: dict, soft: np.ndarray, up: np.ndarray, to_north: tuple[float, float]) -> np.ndarray:
     """Moss sits on the side that never sees the sun, on what faces the sky there and in the hollows; it thins out upward."""
     g = np.gradient(soft, fld.step)
     size = np.maximum(np.sqrt(g[0] ** 2 + g[1] ** 2 + g[2] ** 2), 1e-4)
-    north = sum(np.float32(NORTH[i]) * g[i] for i in range(3)) / size
+    north = (np.float32(to_north[0]) * g[0] + np.float32(to_north[1]) * g[1]) / size
     hollow = np.clip((fld.f - soft) * -12.0, -0.3, 0.4)            # negative on ridges, positive in creases
     lean = 0.95 * north + 0.38 * np.maximum(up, 0.0) - 0.55 * np.maximum(-up, 0.0)
     spots = 0.55 * fld.noise(0.75, 410) + 0.28 * fld.noise(0.28, 411) + 0.14 * fld.noise(0.12, 412)
@@ -416,9 +425,10 @@ def build(rec: dict, step: float = STEP, export: bool = True) -> bpy.types.Objec
     pieces, gap = solids(rec, v, shift)
     foot = v[(v[:, 2] > -0.6) & (v[:, 2] < 0.3), :2]
     above = v[v[:, 2] >= 0.0]
+    to_north = north_of(rec["id"])
     report = {
         "kind": "made", "builder": "named_stone", "ad_row": "Named stones", "name": rec["name"], "seed": rec["seed"],
-        "budget_triangles": 9000, "origin": "ground, middle of the foot", "moss_side": [0.0, 0.0, -1.0],
+        "budget_triangles": 9000, "origin": "ground, middle of the foot", "moss_side": [round(to_north[0], 3), 0.0, round(-to_north[1], 3)],
         "footprint_radius_m": round(float(np.linalg.norm(foot, axis=1).max()), 3),
         "footprint_with_scree_m": round(float(np.linalg.norm(sv[:, :2], axis=1).max()), 3),
         "height_m": round(float(above[:, 2].max()), 3), "foot_depth_m": round(float(-v[:, 2].min()), 3),
