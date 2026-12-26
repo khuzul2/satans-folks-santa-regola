@@ -395,7 +395,7 @@ void fragment() {
 		albedo *= 1.0 - skin_grime * dirt;
 		rough = mix(rough, skin_grime_rough, dirt);
 		spec = mix(spec, skin_spec, flesh);
-		float eye = float(part == 1) * (1.0 - smoothstep(0.02, 0.1, max(kind.r, max(kind.g, kind.b)))) * face_near;
+		float eye = float(part == 1) * (1.0 - smoothstep(0.02, 0.1, max(kind.r, max(kind.g, kind.b)))) * face_near * (1.0 - smoothstep(0.05, 0.2, iron));      // a helmet is no eye
 		rough = mix(rough, eye_rough, eye);
 		spec = mix(spec, eye_spec, eye);
 		albedo *= mix(1.0, eye_albedo, eye);
