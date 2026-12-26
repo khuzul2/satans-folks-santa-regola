@@ -164,5 +164,6 @@ UI_WEAPONS_COUNT,Weapons  %d of %d
 UI_NOT_FOUND,not found yet
 UI_IN_HAND,in hand
 UI_ON_ARM,on the arm
+UI_NEEDS_HAND,needs a free hand
 UI_FOUND_WEAPON,%s:  [%d] draw or put away    [%s] character
 UI_FOUND_BUCKLER,%s:  [%s] take on the arm or lower    [%s] character

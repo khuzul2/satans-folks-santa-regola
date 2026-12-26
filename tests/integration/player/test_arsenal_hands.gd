@@ -142,3 +142,28 @@ func test_a_saved_weapon_that_is_not_in_the_items_counts_as_owned() -> void:
 	assert_true(Arsenal.is_owned(&"wpn_handaxe"))
 	assert_eq(_drawn(), &"wpn_handaxe")
 	assert_eq(player.combat.key_ids, Arsenal.ORDER)
+
+
+## The character page and a key draw through `toggle`, the yard's keys through `equip_slot`.
+func test_no_drawing_another_while_the_hands_are_taken() -> void:
+	await _valley_hands([&"wpn_knife", &"wpn_sword"])
+	await _key(5)
+	await frames(30)
+	player.combat.scripted_pose_on = true
+	player.combat.toggle(&"wpn_knife")
+	assert_eq(_drawn(), &"wpn_sword", "the execution holds it")
+	player.combat.scripted_pose_on = false
+	player.ranged.kind = PlayerRanged.Kind.CROSSBOW
+	player.ranged.phase = PlayerRanged.Phase.CRANK
+	assert_true(player.ranged.locks_switch())
+	player.combat.toggle(&"wpn_knife")
+	assert_eq(_drawn(), &"wpn_sword", "the crossbow winds")
+
+
+func test_a_weapon_drawn_while_loading_stays_drawn() -> void:
+	await _valley_hands([&"wpn_sword"])
+	Game.state.player.equipped[SaveSession.WEAPON_SLOT] = &"wpn_sword"
+	await _key(5)
+	await frames(30)
+	SaveSession.restore_hands(player)
+	assert_eq(_drawn(), &"wpn_sword")

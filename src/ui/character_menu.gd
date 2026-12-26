@@ -139,8 +139,8 @@ func refresh() -> void:
 		var row: Button = rows[id]
 		var owned: bool = Arsenal.is_owned(id)
 		found += 1 if owned else 0
-		row.disabled = not owned
-		row.focus_mode = Control.FOCUS_ALL if owned else Control.FOCUS_NONE
+		row.disabled = not owned or (id == Arsenal.BUCKLER and main.player.off_hand.is_two_handed_weapon())
+		row.focus_mode = Control.FOCUS_NONE if row.disabled else Control.FOCUS_ALL
 		row.text = _row_text(id) if owned else tr(&"UI_NOT_FOUND")
 	count_label.text = tr(&"UI_WEAPONS_COUNT") % [found, rows.size()]
 
@@ -149,6 +149,8 @@ func _row_text(id: StringName) -> String:
 	var def: WeaponDef = Content.weapon(id)
 	var p: Player = main.player
 	if id == Arsenal.BUCKLER:
+		if p.off_hand.is_two_handed_weapon():
+			return tr(def.name_key) + "  -  " + tr(&"UI_NEEDS_HAND")
 		return tr(def.name_key) + ("  -  " + tr(&"UI_ON_ARM") if p.off_hand.kind == OffHand.Kind.SHIELD else "")
 	var text: String = "%d   %s" % [Arsenal.key_of(id), tr(def.name_key)]
 	if def.ammo_item != &"":

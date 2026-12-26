@@ -220,3 +220,120 @@ func test_the_knife_of_the_inn_taken_and_used() -> void:
 		Game.state.player.wound_points = 0
 	assert_false(victim.is_alive(), "%s is dead" % who)
 	assert_eq(Game.state.run.deed_counts.get("deed_murder:" + String(who), 0), 1, str(Game.state.run.deed_counts))
+
+
+## The rectory's sword hangs high on the wall: it is the taker who is seen, and two spots of a house are two thefts.
+func test_taking_what_hangs_on_the_wall_is_theft_when_somebody_faces_the_taker() -> void:
+	await _open()
+	Clock.set_hour(11.0)
+	await _frames(30)
+	var witness: WitnessService = WitnessService.current()
+	var watch: VillageWatch = witness.watch
+	var sword: Interactable = _spots().spots["spot_sword"]
+	var p: Player = _main.player
+	var at: Vector3 = sword.global_position
+	p.global_position = Vector3(at.x, at.y - 1.8, at.z) + sword.global_basis.z.normalized() * 1.0
+	p.velocity = Vector3.ZERO
+	await _frames(30)
+	var other: CombatActor = null
+	for person: VillageWatch.Person in watch.persons():
+		var body: CombatActor = person.body
+		if body != null and body.is_alive() and not body.is_child():
+			other = body
+			break
+	assert_not_null(other)
+	# the witness stands a step off, facing the taker (forward is -Z)
+	for way: Vector3 in [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT] as Array[Vector3]:
+		for person: VillageWatch.Person in watch.persons():
+			if person.body == other:
+				other.global_position = p.global_position + way * 1.2
+				other.look_at(Vector3(p.global_position.x, other.global_position.y, p.global_position.z))
+				person.position = other.global_position
+				person.asleep = false
+		if witness.count(p.global_position, Enums.WitnessKind.SIGHT) > 0:
+			break
+	assert_true(witness.count(p.global_position, Enums.WitnessKind.SIGHT) > 0, "somebody sees the taker")
+	sword.interacted.emit(p)
+	assert_true(Arsenal.is_owned(&"wpn_sword"))
+	assert_eq(Game.state.run.deed_counts.get("deed_theft:spot_sword", 0), 1, str(Game.state.run.deed_counts))
+	# nobody there
+	var lonely: Interactable = _spots().spots["spot_pitchfork"]
+	p.global_position += Vector3.UP * 300.0                  # out of everybody's sight
+	lonely.interacted.emit(p)
+	assert_eq(Game.state.run.deed_counts.get("deed_theft:spot_pitchfork", 0), 0, "unseen")
+
+
+func test_a_light_left_in_the_dream_is_carried_again_on_waking() -> void:
+	await _open()
+	var opening: OpeningDirector = _main.opening
+	opening.stage = OpeningDirector.Stage.ARRIVAL
+	opening.fade_out_s = 0.05
+	opening.fade_in_s = 0.05
+	var p: Player = _main.player
+	var outside: DroppedLight = p.off_hand.lay(OffHand.Kind.TORCH, true, 100.0, p.global_position + Vector3(2.0, 0.5, 0.0))
+	opening.begin_sleep()
+	assert_true(await _wait_until(func() -> bool: return opening.dream_node is DreamWorld and (opening.dream_node as DreamWorld).inside))
+	await _frames(30)
+	p.combat.set_loadout([Content.weapon(&"wpn_pitchfork")] as Array[WeaponDef])     # both hands: the lantern falls
+	assert_eq(p.off_hand.dropped.size(), 2)
+	var written: Dictionary = {"player": {}, "world": {"dropped_lights": [
+			{"position": JsonUtil.from_vec3(outside.global_position)}, {"position": JsonUtil.from_vec3(p.global_position)}]}}
+	_main.saves.gather(written)
+	var written_world: Dictionary = written["world"]
+	var kept: Array = written_world["dropped_lights"]
+	assert_eq(kept.size(), 1, "a save in the Dream holds only what is in the valley")
+	(opening.dream_node as DreamWorld).skip()
+	assert_true(await _wait_until(func() -> bool: return opening.stage == OpeningDirector.Stage.DONE))
+	assert_eq(p.off_hand.dropped, [outside] as Array[DroppedLight])
+	assert_true(p.off_hand.owned.has(OffHand.Kind.LANTERN))
+	assert_eq(p.off_hand.kind, OffHand.Kind.NONE, "both hands still hold the pitchfork")
+	p.combat.put_away()
+	assert_eq(p.off_hand.kind, OffHand.Kind.LANTERN)
+
+
+func test_the_buckler_row_says_it_needs_a_free_hand() -> void:
+	await _open()
+	var menu: CharacterMenu = _main.character_menu
+	Game.add_item(&"wpn_pitchfork", 1)
+	Game.add_item(Arsenal.BUCKLER, 1)
+	menu.open()
+	var row: Button = menu.rows[Arsenal.BUCKLER]
+	assert_false(row.disabled)
+	menu.rows[&"wpn_pitchfork"].pressed.emit()
+	assert_true(row.disabled and row.text.contains(tr(&"UI_NEEDS_HAND")), row.text)
+	menu.rows[&"wpn_pitchfork"].pressed.emit()
+	assert_false(row.disabled)
+	menu.close()
+
+
+func test_a_body_laid_out_again_still_holds_its_weapon() -> void:
+	await _open()
+	Clock.set_hour(11.0)
+	await _frames(30)
+	var director: VillageDirector = VillageDirector.current()
+	var who: StringName = &"amb_18"                        # on the watch in the square by day
+	_main.player.global_position = Vector3(5.0, _main.ground_y(5.0, 9.0) + 0.1, 9.0)
+	assert_true(await _wait_until(func() -> bool: return director.body_of(who) != null and director.body_of(who).weapon_node != null),
+			"the watchman with his sword")
+	var body: CombatActor = director.body_of(who)
+	if body == null:
+		return
+	var info: HitInfo = HitInfo.new()
+	info.damage = 500.0
+	info.direction = Vector3(0.0, 0.0, 1.0)
+	info.attacker_id = &"player"
+	info.part = Enums.BodyPart.TORSO
+	body.die(info)
+	await _frames(30)
+	assert_true(Saves.save_now())
+	await _close()
+	await _open()
+	await _frames(30)
+	var laid: CombatActor = VillageDirector.current().body_of(who)
+	assert_true(laid != null and laid.is_dead() and laid.weapon_node != null)
+	var use: Interactable = laid.weapon_node.get_node_or_null(^"Take") as Interactable
+	assert_true(use != null and use.is_available(_main.player))
+	if use == null:
+		return
+	use.trigger(_main.player)
+	assert_true(Arsenal.is_owned(&"wpn_sword") and laid.disarmed and laid.weapon_node == null)

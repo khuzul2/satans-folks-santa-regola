@@ -178,6 +178,8 @@ func put_away() -> bool:
 
 ## Draws the weapon `id` of the loadout, or puts it away when it is the one in hand.
 func toggle(id: StringName) -> void:
+	if phase != Phase.NONE or scripted_pose_on or (ranged != null and ranged.locks_switch()):
+		return
 	if weapon != null and weapon.id == id:
 		put_away()
 		return

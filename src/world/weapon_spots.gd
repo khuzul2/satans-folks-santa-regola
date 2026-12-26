@@ -6,6 +6,7 @@ extends Node3D
 
 const DATA_PATH: String = "res://content_src/world/weapon_spots.json"
 const DEED_THEFT: StringName = &"deed_theft"
+const GROUP: StringName = &"weapon_spots"
 const MIN_BOX_M: float = 0.35
 
 var player: Player
@@ -41,6 +42,7 @@ static func can_take(actor: Node, id: StringName) -> bool:
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	entries = load_entries()
 	Bus.item_changed.connect(_on_item_changed)
 	Bus.actor_died.connect(_on_actor_died)
@@ -135,21 +137,22 @@ func _remove(id: String) -> void:
 	spot.queue_free()
 
 
-func _on_taken(_actor: Node, e: Dictionary) -> void:
+func _on_taken(actor: Node, e: Dictionary) -> void:
 	var at: Vector3 = spots[JsonUtil.get_string(e, "id")].global_position
 	var items: Dictionary = e.get("items", {})
 	Audio.play_cue(Arsenal.CUE_TAKE, at)
 	Arsenal.take(StringName(JsonUtil.get_string(e, "weapon")), items)
 	if JsonUtil.get_bool(e, "theft", false):
-		book_theft(at, StringName(JsonUtil.get_string(e, "poi")))
+		# at the taker's feet, which is what WitnessService measures from: the weapon may hang high on a wall
+		book_theft((actor as Node3D).global_position, StringName(JsonUtil.get_string(e, "id")))
 
 
-## Booked only when somebody sees it.
-static func book_theft(at: Vector3, poi: StringName) -> void:
+## Booked only when somebody sees it. `subject` is the spot: two things of one house are two thefts.
+static func book_theft(at: Vector3, subject: StringName) -> void:
 	var witness: WitnessService = WitnessService.current()
 	var seers: int = witness.count(at, Enums.WitnessKind.SIGHT) if witness != null else 0
 	if seers > 0:
-		Soul.commit_deed(DEED_THEFT, at, seers, poi)
+		Soul.commit_deed(DEED_THEFT, at, seers, subject)
 
 
 func _on_item_changed(id: StringName, _count: int) -> void:
@@ -162,12 +165,14 @@ func _on_item_changed(id: StringName, _count: int) -> void:
 func _on_actor_died(actor_id: StringName, _killer: StringName, _witnesses: int) -> void:
 	for n: Node in get_tree().get_nodes_in_group(&"combat_actor"):
 		var a: CombatActor = n as CombatActor
-		if a != null and a.actor_id == actor_id and a.weapon_node != null and a.weapon_def != null \
-				and Arsenal.ORDER.has(a.weapon_def.id) and not a.weapon_node.has_node(^"Take"):
-			_offer(a)
+		if a != null and a.actor_id == actor_id:
+			offer_dead(a)
 
 
-func _offer(a: CombatActor) -> void:
+## The weapon still in the hand of somebody dead: one who dies now, or a body laid out again (VillageWatch).
+func offer_dead(a: CombatActor) -> void:
+	if a.weapon_node == null or a.weapon_def == null or not Arsenal.ORDER.has(a.weapon_def.id) or a.weapon_node.has_node(^"Take"):
+		return
 	var id: StringName = a.weapon_def.id
 	var use: Interactable = Interactable.new()
 	use.name = "Take"
@@ -181,4 +186,5 @@ func _offer(a: CombatActor) -> void:
 		use.collision_layer = 0
 		a.weapon_node.queue_free()
 		a.weapon_node = null
+		a.disarmed = true                  # no second copy falls from this hand
 		Arsenal.take(id))

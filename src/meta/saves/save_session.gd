@@ -15,6 +15,7 @@ const TORCH_OUT: StringName = &"save_torch_out"
 const OFF_HAND_SLOT: StringName = &"offhand"
 const WEAPON_SLOT: StringName = &"weapon"
 const MICRO: float = 1000000.0
+const DREAM_BELOW_M: float = 100.0              # the Dream lies far under the bed (DreamWorld.DEPTH_M)
 
 static var _new_valley_done: bool = false      # --new-valley counts once a process, not again after the scene is reloaded
 
@@ -208,8 +209,8 @@ static func restore_hands(p: Player) -> void:
 		if kind == OffHand.Kind.TORCH and flags.has(TORCH_BURN):
 			p.off_hand.torch.burn_left_s = float(flags[TORCH_BURN]) / 1000.0
 			p.off_hand.torch.set_lit(not flags.has(TORCH_OUT))
-	if drawn != &"":
-		p.combat.toggle(drawn)
+	if drawn != &"" and (p.combat.weapon == null or p.combat.weapon.id != drawn):
+		p.combat.toggle(drawn)                      # a key pressed while loading may have drawn it: toggling would put it away
 
 
 func on_stage(stage: OpeningDirector.Stage) -> void:
@@ -237,6 +238,11 @@ func gather(d: Dictionary) -> void:
 		var player: Dictionary = d["player"]
 		player["position"] = JsonUtil.from_vec3(_bed_position)
 		player["yaw"] = _bed_yaw
+		# and a light dropped in the Dream is not written: it is carried again on waking
+		var world: Dictionary = d["world"]
+		var lights: Array = world["dropped_lights"]
+		world["dropped_lights"] = lights.filter(func(l: Dictionary) -> bool:
+			return JsonUtil.get_vec3(l, "position").y > _bed_position.y - DREAM_BELOW_M)
 
 
 func _flag(id: StringName) -> int:
