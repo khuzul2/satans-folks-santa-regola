@@ -207,7 +207,7 @@ func bark(actor_id: StringName, bark_id: StringName) -> void
 
 - **Time:** only `set_dialogue` changes how fast in-game hours pass. Game code never changes `Engine.time_scale`, because at 10× one physics step is 0.167 s long and fights break (tested). Only simulation tests may.
 - **Kills are booked in one place.** Whoever lands the blow calls `Game.kill_npc`. `Soul` listens to `actor_died` and commits the one murder deed that fits. Combat commits only `deed_execution_ire`.
-- **`Soul.modifier(stat)`** is how traits, Cede effects and Status reach other systems. The owner of a system multiplies its own value with it. Stats: `&"melee_damage" &"stagger_taken" &"stamina_regen" &"sprint_speed" &"footstep_noise" &"bleed_rate" &"bandage_time" &"lockpick_time" &"detection" &"price"`. An unknown stat is an error, not 1.0.
+- **`Soul.modifier(stat)`** is how traits, Cede effects and Status reach other systems. The owner of a system multiplies its own value with it. Stats: `&"melee_damage" &"stagger_taken" &"stamina_regen" &"sprint_speed" &"footstep_noise" &"bleed_rate" &"bandage_time" &"lockpick_time" &"detection" &"price" &"stamina_cost"`. An unknown stat is an error, not 1.0.
 - **Actor ids** are instance ids: the person's ID (`npc_baker`, `amb_07`) or profile and number (`en_wolf#17`).
 
 ### 5.3 Enums (`src/contracts/enums.gd`, `class_name Enums`)

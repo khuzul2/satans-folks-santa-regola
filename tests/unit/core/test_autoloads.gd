@@ -252,7 +252,7 @@ func test_soul_every_method_callable() -> void:
 
 
 func test_soul_modifier_known_and_unknown() -> void:
-	assert_eq(Soul.STATS.size(), 10)
+	assert_eq(Soul.STATS.size(), 11)
 	for stat: StringName in Soul.STATS:
 		assert_almost(Soul.modifier(stat), 1.0)
 	var errs: int = Log.error_count
