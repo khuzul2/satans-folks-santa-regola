@@ -64,6 +64,7 @@ start_cue = &"wolf_snarl"
 [resource]
 script = ExtResource("arch")
 id = &"arch_elite_struck"
+loose_arm_l = 0.6
 brain = 1
 clips = Dictionary[StringName, StringName]({&"idle": &"Struck_Idle", &"walk": &"Struck_Elite_Walk_Rec", &"run": &"Struck_Elite_Run_Rec", &"stagger": &"Struck_Reel_L", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"cower": &"Cower", &"block": &"Sword_Block", &"flinch": &"Struck_Hit", &"death": &"Struck_Death", &"strafe_l": &"Struck_Elite_StrafeL_Rec", &"strafe_r": &"Struck_Elite_StrafeR_Rec", &"walk_back": &"Struck_Elite_Back_Rec", &"stagger_l": &"Struck_Reel_L", &"stagger_r": &"Struck_Reel_R"})
 gait_speeds = Dictionary[StringName, float]({&"strafe_l": 1.4, &"strafe_r": 1.4, &"walk_back": 1.5})

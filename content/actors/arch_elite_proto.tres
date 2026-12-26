@@ -64,6 +64,7 @@ start_cue = &"swing_knife_light"
 [resource]
 script = ExtResource("arch")
 id = &"arch_elite_proto"
+loose_arm_l = 0.6
 brain = 1
 models = Array[PackedScene]([ExtResource("m0")])
 clips = Dictionary[StringName, StringName]({&"idle": &"Idle", &"walk": &"Walk", &"run": &"Jog_Fwd", &"stagger": &"Hit_Chest", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"cower": &"Cower", &"block": &"Sword_Block", &"flinch": &"Hit_Chest", &"death": &"Death01"})

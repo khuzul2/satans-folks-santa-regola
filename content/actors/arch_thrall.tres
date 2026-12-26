@@ -33,6 +33,7 @@ start_cue = &"ambush_moan"
 [resource]
 script = ExtResource("arch")
 id = &"arch_thrall"
+loose_arm_l = 0.6
 manners = Array[ExtResource("fm")]([ExtResource("m_horde_plain"), ExtResource("m_horde_hang"), ExtResource("m_horde_behind"), ExtResource("m_horde_pair"), ExtResource("m_horde_pair"), ExtResource("m_horde_early"), ExtResource("m_horde_late")])
 brain = 3
 clips = Dictionary[StringName, StringName]({&"idle": &"Thrall_Idle", &"walk": &"Thrall_Walk_Rec", &"run": &"Thrall_Run_Rec", &"stagger": &"Thrall_Reel_L", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"cower": &"Cower", &"flinch": &"Thrall_Hit", &"death": &"Thrall_Death", &"flee": &"Jog_Fwd", &"strafe_l": &"Thrall_StrafeL_Rec", &"strafe_r": &"Thrall_StrafeR_Rec", &"walk_back": &"Thrall_Back_Rec", &"stagger_l": &"Thrall_Reel_L", &"stagger_r": &"Thrall_Reel_R"})

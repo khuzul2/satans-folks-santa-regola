@@ -100,6 +100,7 @@ start_cue = &"swing_club_heavy"
 [resource]
 script = ExtResource("arch")
 id = &"arch_brigand"
+loose_arm_l = 1.0
 manners = Array[ExtResource("fm")]([ExtResource("m_bruiser"), ExtResource("m_stalker"), ExtResource("m_duellist"), ExtResource("m_rusher"), ExtResource("m_feinter")])
 brain = 5
 clips = Dictionary[StringName, StringName]({&"idle": &"Brigand_Idle", &"guard": &"Brigand_Guard", &"walk": &"Brigand_Walk_Rec", &"run": &"Brigand_Run_Rec", &"stagger": &"Brigand_Reel_L", &"stagger_l": &"Brigand_Reel_L", &"stagger_r": &"Brigand_Reel_R", &"advance": &"Brigand_Advance_Rec", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"cower": &"Cower", &"block": &"Brigand_Parry", &"flinch": &"Brigand_Hit", &"death": &"Brigand_Death", &"strafe_l": &"Brigand_StrafeL_Rec", &"strafe_r": &"Brigand_StrafeR_Rec", &"walk_back": &"Brigand_Back_Rec"})

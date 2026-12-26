@@ -460,7 +460,8 @@ func _actor_ids() -> Array[StringName]:
 
 func _npc_advance(sampled: bool) -> void:
 	if _drive != null:      # an enemy windup as the brain plays it (AN-6): ease into the apex, hold, strike, then the clip at its own speed
-		_actor.animator.play(_drive_clip, _drive.speed_at(_drive_t, DT) if _drive_t < _drive.wind_s else 1.0)
+		var after: float = maxf(1.0, _drive.strike_speed() - Brain.CLIP_SLEW_PER_S * (_drive_t - _drive.wind_s))     # as the brain settles it
+		_actor.animator.play(_drive_clip, _drive.speed_at(_drive_t, DT) if _drive_t < _drive.wind_s else after)
 		_drive_t += DT
 	_actor.animator.tick(DT)
 	_actor.animator.tree.advance(DT)

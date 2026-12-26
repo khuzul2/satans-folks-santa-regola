@@ -26,6 +26,7 @@ hit_cue = &"hit_flesh_blunt"
 [resource]
 script = ExtResource("arch")
 id = &"arch_demon"
+loose_arm_l = 0.6
 brain = 4
 clips = Dictionary[StringName, StringName]({&"idle": &"Demon_Idle", &"walk": &"Demon_Walk_Rec", &"run": &"Demon_Run_Rec", &"stagger": &"Demon_Reel_L", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"flinch": &"Demon_Hit", &"death": &"Demon_Death", &"strafe_l": &"Demon_StrafeL_Rec", &"strafe_r": &"Demon_StrafeR_Rec", &"walk_back": &"Demon_Back_Rec", &"stagger_l": &"Demon_Reel_L", &"stagger_r": &"Demon_Reel_R"})
 gait_speeds = Dictionary[StringName, float]({&"strafe_l": 1.4, &"strafe_r": 1.4, &"walk_back": 1.5})

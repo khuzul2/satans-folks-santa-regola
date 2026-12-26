@@ -79,6 +79,7 @@ start_cue = &"swing_knife_light"
 [resource]
 script = ExtResource("arch")
 id = &"arch_zealot"
+loose_arm_l = 1.0
 manners = Array[ExtResource("fm")]([ExtResource("m_duellist")])
 brain = 1
 clips = Dictionary[StringName, StringName]({&"idle": &"Idle", &"guard": &"Zealot_Guard", &"walk": &"Zealot_Walk_Rec", &"run": &"Zealot_Run_Rec", &"stagger": &"Zealot_Reel_L", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"cower": &"Cower", &"block": &"Zealot_Parry", &"flinch": &"Hit_Chest", &"death": &"Death01", &"strafe_l": &"Zealot_StrafeL_Rec", &"strafe_r": &"Zealot_StrafeR_Rec", &"walk_back": &"Zealot_Back_Rec", &"stagger_l": &"Zealot_Reel_L", &"stagger_r": &"Zealot_Reel_R", &"advance": &"Zealot_Advance_Rec"})

@@ -10,7 +10,10 @@ extends RefCounted
 const SAMPLES: int = 48
 const APEX_SAMPLES: int = 64                   # samples of the clip from its start to the end of the hit window
 const FALLBACK_APEX_FRAC: float = 0.7           # apex when the hand cannot be measured (creatures without a hand bone)
-const CREEP_CLIP_S: float = 0.01                # clip seconds that still pass during the hold: a held pose, not a freeze
+const CREEP_CLIP_S: float = 0.02                # clip seconds that still pass during the hold, at most: a moving hold, not a freeze...
+const CREEP_SPEED: float = 0.12                 # ...drifting at this clip speed
+const STRIKE_ACCEL_SHARE: float = 0.3           # the strike picks up speed over this share of its time, then keeps it into the hit window...
+const PICK_UP_MIN_S: float = 0.045               # ...and over no less than this
 const STRIKE_SHARE: float = 0.6                 # the strike is the last stretch whose hand speed reaches this share of the fastest
 const PEAK_TAIL_S: float = 0.2                 # clip seconds measured after the hit window, to see a speed peak that falls behind it
 const BURST_SHARE: float = 0.3                 # a burst extends back from its last fast sample while the speed stays above this share of the top
@@ -30,6 +33,8 @@ var apex_s: float = 0.3        # clip seconds of the apex
 var ease_s: float = 0.2        # real seconds: clip start to the apex
 var hold_s: float = 0.1        # real seconds at the apex
 var strike_s: float = 0.15     # real seconds: apex to the hit
+var gather_s: float = 0.05     # real seconds the strike takes to pick up its speed...
+var lead_s: float = 0.0        # ...of which these still lie in the hold
 var creep_s: float = 0.0       # clip seconds that still pass during the hold (a living hold, not a freeze)
 
 
@@ -48,47 +53,71 @@ static func build(windup_s: float, hit_clip_s: float, apex_clip_s: float, r: Mot
 	p.apex_s = clampf(apex_clip_s, p.hit_s * APEX_MIN_FRAC, maxf(p.hit_s - MIN_STRIKE_CLIP_S, p.hit_s * APEX_MIN_FRAC))
 	var span: float = maxf(p.hit_s - p.apex_s, 0.01)
 	p.hold_s = minf(maxf(mr.enemy_hold_min_s, mr.enemy_hold_share * p.wind_s), p.wind_s * HOLD_MAX_SHARE)
-	p.strike_s = minf(span, mr.enemy_strike_max_s)
+	var budget: float = minf(CREEP_CLIP_S, CREEP_SPEED * p.hold_s)          # clip seconds that may pass during the hold
+	p.creep_s = minf(CREEP_SHARE * span, budget)
+	var natural_s: float = span - p.creep_s * 0.5                           # ends at the clip's own speed...
+	p.strike_s = minf(natural_s, mr.enemy_strike_max_s)                     # ...or faster where that takes too long
+	p._pick_up(span, budget)
 	p.ease_s = maxf(p.wind_s - p.hold_s - p.strike_s, 0.01)
-	p.creep_s = minf(CREEP_SHARE * span, CREEP_CLIP_S)
 	return p
 
 
-## Clip time (s) reached `t` seconds after the attack began.
+## The strike's pick-up, centred on the end of the hold, so that it takes some frames even where the strike itself is only a few (a
+## step from rest to full speed makes keys inside the clip jump) and adds nothing to the top speed. What it moves inside the hold comes
+## out of the hold's drift.
+func _pick_up(span: float, budget: float) -> void:
+	gather_s = maxf(STRIKE_ACCEL_SHARE * strike_s, PICK_UP_MIN_S)
+	var full: float = maxf(span / strike_s, 1.0) * gather_s                  # clip seconds: top speed times the pick-up's time
+	var k: float = 0.5                                                      # share of the pick-up that lies inside the hold
+	if full * k * k * k * (1.0 - 0.5 * k) > budget:
+		k = pow(budget / full, 1.0 / 3.0)
+	lead_s = minf(k * gather_s, maxf(span - creep_s * 0.5 - strike_s + gather_s * 0.5, 0.0))      # never slower than the clip
+	k = lead_s / gather_s
+	creep_s = clampf(budget - full * k * k * k * (1.0 - 0.5 * k), 0.0, creep_s)
+
+
+## Clip time (s) reached `t` seconds after the attack began. Its slope is continuous: the ease ends in the hold's slow drift, the drift
+## runs into the strike, and the strike gathers speed and keeps it (past windup_s: the speed the hit window begins with).
 func clip_time(t: float) -> float:
 	if t <= 0.0:
 		return 0.0
-	var top: float = apex_s - creep_s
+	var top: float = apex_s - creep_s * 0.5
+	var drift: float = creep_s / hold_s
 	if t < ease_s:
-		return top * 0.5 * (1.0 - cos(PI * t / ease_s))      # slow out of the guard, slow into the apex
+		var s: float = t / ease_s
+		return top * 0.5 * (1.0 - cos(PI * s)) + drift * ease_s * s * s * (s - 1.0)      # slow out of the guard, slow into the apex
 	var u: float = t - ease_s
-	if u < hold_s:
-		return top + creep_s * u / hold_s
-	var w: float = clampf((u - hold_s) / strike_s, 0.0, 1.0)
-	return apex_s + (hit_s - apex_s) * w
+	var r: float = u - (hold_s - lead_s)      # into the strike's pick-up
+	if r < 0.0:
+		return top + drift * u
+	var more: float = strike_speed() - drift
+	if r < gather_s:
+		var k: float = r / gather_s
+		return top + drift * u + more * gather_s * k * k * k * (1.0 - 0.5 * k)
+	return top + drift * u + more * (r - gather_s * 0.5)
 
 
 ## The clip speed that carries the playhead from `t` to `t + dt` (what the TimeScale node must be set to).
 func speed_at(t: float, dt: float) -> float:
-	if t >= ease_s + hold_s:
-		return strike_speed()          # the last frames: the map is clamped at the hit, the speed is not
 	var d: float = maxf(dt, 0.001)
 	return (clip_time(t + d) - clip_time(t)) / d
 
 
-## Highest clip speed of the ease-in (at its start).
+## Highest clip speed of the ease-in (about its middle).
 func ease_peak_speed() -> float:
-	return (apex_s - creep_s) * PI * 0.5 / ease_s
+	return (apex_s - creep_s * 0.5) * PI * 0.5 / ease_s
 
 
 ## Mean clip speed of the ease-in.
 func ease_mean_speed() -> float:
-	return (apex_s - creep_s) / ease_s
+	return (apex_s - creep_s * 0.5) / ease_s
 
 
-## Slowest clip speed of the strike (clip seconds per real second): at least 1 means the blow plays at its natural speed or faster.
+## Clip speed (clip seconds per real second) at the end of the strike, its fastest: at least 1 means the blow ends at its natural speed or faster.
 func strike_speed() -> float:
-	return (hit_s - apex_s) / strike_s
+	var full_s: float = strike_s - gather_s * 0.5 + lead_s      # the strike's time counted at top speed
+	var rest: float = hit_s - apex_s - creep_s * 0.5 - (creep_s / hold_s) * (strike_s - full_s)
+	return rest / full_s
 
 
 # --- measuring the hand ---
@@ -201,9 +230,22 @@ func played_windup_peak(points: PackedVector3Array, end: float) -> float:
 		var t: float = dt * float(i)
 		if t >= hit_s:
 			break
-		var scale: float = ease_peak_speed() if t < apex_s else strike_speed()
+		var scale: float = ease_peak_speed() if t < apex_s else _strike_speed_at_clip(t)
 		best = maxf(best, points[i].distance_to(points[i - 1]) / dt * scale)
 	return best
+
+
+## The clip speed of the strike as the playhead passes clip time `c`.
+func _strike_speed_at_clip(c: float) -> float:
+	var lo: float = ease_s + hold_s - lead_s
+	var hi: float = wind_s
+	for i: int in range(20):
+		var mid: float = (lo + hi) * 0.5
+		if clip_time(mid) < c:
+			lo = mid
+		else:
+			hi = mid
+	return speed_at(lo, 0.002)
 
 
 ## Mean hand speed (m/s) of the fastest stretch of `points`, which cover the clip from 0 to `end`.

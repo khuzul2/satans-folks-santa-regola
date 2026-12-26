@@ -49,6 +49,7 @@ hit_cue = &"hit_flesh_blunt"
 [resource]
 script = ExtResource("arch")
 id = &"arch_sister"
+loose_arm_l = 0.6
 manners = Array[ExtResource("fm")]([ExtResource("m_stalker"), ExtResource("m_feinter")])
 brain = 1
 clips = Dictionary[StringName, StringName]({&"idle": &"Sister_Idle", &"walk": &"Sister_Walk_Rec", &"run": &"Sister_Run_Rec", &"stagger": &"Sister_Reel_L", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"cower": &"Cower", &"flinch": &"Sister_Hit", &"death": &"Sister_Death", &"flee": &"Jog_Fwd", &"block": &"Guard_Block", &"strafe_l": &"Sister_StrafeL_Rec", &"strafe_r": &"Sister_StrafeR_Rec", &"walk_back": &"Sister_Back_Rec", &"stagger_l": &"Sister_Reel_L", &"stagger_r": &"Sister_Reel_R"})

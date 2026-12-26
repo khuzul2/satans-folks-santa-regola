@@ -32,6 +32,7 @@ hit_cue = &"hit_flesh_blunt"
 script = ExtResource("arch")
 blow_keep_m = 0.9
 id = &"arch_fodder_proto"
+loose_arm_l = 0.6
 brain = 3
 models = Array[PackedScene]([ExtResource("m0"), ExtResource("m1"), ExtResource("m2"), ExtResource("m3"), ExtResource("m4")])
 clips = Dictionary[StringName, StringName]({&"idle": &"Zombie_Idle", &"walk": &"Zombie_Walk_Fwd", &"run": &"Zombie_Walk_Fwd", &"stagger": &"Hit_Chest", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"flinch": &"Hit_Chest", &"death": &"Death01"})

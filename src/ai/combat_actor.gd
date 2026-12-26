@@ -448,6 +448,11 @@ func _build_animator() -> void:
 		if archetype.clips.has(logical):
 			reactions.append(archetype.clips[logical])
 	animator.set_roles(loco, reactions)
+	if animator.inertia != null:
+		animator.inertia.loose = archetype.loose_arm_l
+		var model: Node = get_node_or_null("Model")
+		animator.inertia.wrist_off = model != null and PoseInertia.WRIST_OFF.has(StringName(model.scene_file_path.get_file().get_basename()))
+		animator.inertia.empty_r = animator.inertia.wrist_off and archetype.weapon_grip == null
 	if archetype.clips.has(&"death"):
 		var facing: Basis = (global_transform.basis.inverse() * skeleton.global_transform.basis).orthonormalized()
 		animator.lay_down(archetype.clips[&"death"], archetype.death_tip_deg, facing.inverse() * Vector3.FORWARD)
@@ -843,6 +848,9 @@ func _physics_process(delta: float) -> void:
 	_keep_pose()
 	_wish = Vector3.ZERO
 	if animator != null:
+		animator.set_fighting(_in_fight())
+		if animator.inertia != null and animator.inertia.fighting:
+			animator.inertia.tense = brain.state == Brain.S.WINDUP or brain.state == Brain.S.ACTIVE
 		animator.tick(delta)
 	if torch_grip != null:
 		torch_grip.holding = not _torch_let_go and (body == Body.LIVE or body == Body.STAGGER)
@@ -853,6 +861,11 @@ func _physics_process(delta: float) -> void:
 	if body == Body.DOWNED or body == Body.KNOCKDOWN:
 		_clear_fallen(delta)
 	_tick_rise()
+
+
+## Alerted and up to something: its body moves as a fighter's (PoseInertia). Calm and unaware bodies cost nothing.
+func _in_fight() -> bool:
+	return brain != null and not staged and brain.state != Brain.S.IDLE and brain.state != Brain.S.DEAD and perception.is_alerted()
 
 
 ## The root of a body killed a moment ago, until the bodies take over: the level speed it had, and in the air the fall it was in.
@@ -876,7 +889,11 @@ func _integrate(delta: float) -> void:
 		var steered: Vector3 = _steer_around(_wish, horizontal, delta) + (Vector3.ZERO if holds_place else _separation())
 		if brain != null and not staged:
 			steered = brain.filter_wish(steered, delta)      # last word: a shade is never walked into the light by a crowd
-		horizontal = horizontal.move_toward(steered, archetype.accel * delta)
+		var accel: float = archetype.accel
+		var easy: bool = brain != null and (brain.state == Brain.S.CIRCLE or brain.state == Brain.S.FEINT)
+		if easy and _in_fight():
+			accel = minf(accel, FightMotionTuning.load_default().walk_accel_mps2)
+		horizontal = horizontal.move_toward(steered, accel * delta)
 	else:
 		horizontal = horizontal.move_toward(Vector3.ZERO, archetype.accel * 0.6 * delta)
 	if _reel_t >= 0.0:
@@ -1166,9 +1183,14 @@ const SIDE_TO_DEG: float = 45.0         # ...until it is within this again
 const BACK_FROM_DEG: float = 135.0      # ...and beyond this it walks backwards
 const BACK_TO_DEG: float = 125.0
 const GAIT_RATE_MIN: float = 0.75
+const STOP_MPS: float = 0.15
+const START_MPS: float = 0.35
 const GAIT_RATE_MAX: float = 1.3
 
 var _gait: StringName = &""             # the side or back step in use, or "" (forward)
+var _loco_now: StringName = &""         # the moving clip in use...
+var _loco_since: int = 0                # ...and the physics tick it began
+var _still_ticks: int = 0               # ticks it has wanted to move and not yet got going
 
 
 ## "strafe_l", "strafe_r", "walk_back" or "" for `off_deg`, the angle of the movement off the facing (positive: to the actor's own right),
@@ -1212,24 +1234,56 @@ func standing_clip() -> StringName:
 	return &"guard" if archetype.clips.has(&"guard") and is_fighting() and not _empty_handed() else &"idle"
 
 
+## The clip of the moving gait `logical` carries `s` m/s without the feet sliding.
+func _carries(logical: StringName, s: float) -> bool:
+	if logical == &"walk":
+		return s >= archetype.walk_speed * 0.7 and s <= archetype.walk_speed * 1.4
+	if logical == &"run":
+		return s >= archetype.run_speed * 0.8 and s <= archetype.run_speed * 1.3
+	var own: float = _gait_speed(logical)
+	return s >= own * GAIT_RATE_MIN * 0.5 and s <= own * GAIT_RATE_MAX        # a step may creep a little
+
+
 ## Idle, walk or run by the speed the body actually has; a side or back step when it moves so against the way it faces.
 func play_locomotion() -> void:
 	var s: float = horizontal_speed()
-	if s >= 0.25:
-		var local: Vector3 = global_transform.basis.inverse() * Vector3(velocity.x, 0.0, velocity.z)
-		_gait = gait_for(rad_to_deg(atan2(local.x, -local.z)), _gait)
-		var at_rate_1: float = _gait_speed(_gait)
-		if at_rate_1 > 0.0:
-			play(_gait, clampf(s / at_rate_1, GAIT_RATE_MIN, GAIT_RATE_MAX))
+	# In a fight a body that creeps about the threshold does not flicker between standing and stepping.
+	var from_s: float = 0.25 if not is_fighting() else (STOP_MPS if _loco_now != &"" else START_MPS)
+	if s < from_s:
+		# Just setting off (out of a blow, or turning about): what runs goes on for a moment, not a stance for two ticks.
+		if is_fighting() and _wish.length_squared() > 0.25 and _still_ticks < roundi(FightMotionTuning.load_default().gait_dwell_s * float(Engine.physics_ticks_per_second)):
+			_still_ticks += 1
 			return
-	if s < 0.25:
+		_loco_now = &""
 		play(standing_clip())
-	elif s < (archetype.walk_speed + archetype.run_speed) * 0.55 and _gait_speed(&"advance") > 0.0 and is_fighting():
-		play(&"advance", clampf(s / _gait_speed(&"advance"), GAIT_RATE_MIN, GAIT_RATE_MAX))
-	elif s < (archetype.walk_speed + archetype.run_speed) * 0.55:
-		play(&"walk", clampf(s / maxf(archetype.walk_speed, 0.1), 0.7, 1.4))
+		return
+	_still_ticks = 0
+	var local: Vector3 = global_transform.basis.inverse() * Vector3(velocity.x, 0.0, velocity.z)
+	_gait = gait_for(rad_to_deg(atan2(local.x, -local.z)), _gait)
+	var logical: StringName = _gait
+	if _gait_speed(logical) <= 0.0:
+		if s >= (archetype.walk_speed + archetype.run_speed) * 0.55:
+			logical = &"run"
+		elif _gait_speed(&"advance") > 0.0 and is_fighting():
+			logical = &"advance"
+		else:
+			logical = &"walk"
+	# A gait is kept for a moment, unless something else (a blow, an attack, standing) has played since.
+	var now: int = Engine.get_physics_frames()
+	if logical != _loco_now:
+		var held: bool = _loco_now != &"" and animator != null and animator.current == clip_of(_loco_now) and is_fighting() and _carries(_loco_now, s) \
+				and now - _loco_since < roundi(FightMotionTuning.load_default().gait_dwell_s * float(Engine.physics_ticks_per_second))
+		if held:
+			logical = _loco_now
+		else:
+			_loco_now = logical
+			_loco_since = now
+	if logical == &"walk":
+		play(logical, clampf(s / maxf(archetype.walk_speed, 0.1), 0.7, 1.4))
+	elif logical == &"run":
+		play(logical, clampf(s / maxf(archetype.run_speed, 0.1), 0.8, 1.3))
 	else:
-		play(&"run", clampf(s / maxf(archetype.run_speed, 0.1), 0.8, 1.3))
+		play(logical, clampf(s / maxf(_gait_speed(logical), 0.1), GAIT_RATE_MIN, GAIT_RATE_MAX))
 
 
 # --- being hit: the receiver contract of combat ----------------------------------------------------------------
@@ -1867,6 +1921,8 @@ func _hand_to_ragdoll() -> void:
 		torch_grip.hand_over()                    # an arm raised with a torch falls from where it is, not from where the clip had it
 	if animator == null:
 		return
+	if animator.inertia != null:
+		animator.inertia.stop()
 	if animator.lean != null:
 		animator.lean.apply_lean()
 		animator.lean.lean_vec = Vector3.ZERO

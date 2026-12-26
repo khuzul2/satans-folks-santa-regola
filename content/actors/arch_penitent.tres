@@ -50,6 +50,7 @@ hit_cue = &"hit_flesh_blunt"
 [resource]
 script = ExtResource("arch")
 id = &"arch_penitent"
+loose_arm_l = 0.6
 manners = Array[ExtResource("fm")]([ExtResource("m_bruiser"), ExtResource("m_stalker"), ExtResource("m_rusher")])
 brain = 7
 clips = Dictionary[StringName, StringName]({&"idle": &"Penitent_Idle", &"walk": &"Penitent_Walk_Rec", &"run": &"Penitent_Run_Rec", &"stagger": &"Penitent_Reel_L", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"cower": &"Cower", &"flinch": &"Penitent_Hit", &"death": &"Penitent_Death", &"flee": &"Jog_Fwd", &"flail": &"TreeChopping", &"kneel": &"Kneel_Pray", &"block": &"Guard_Block", &"strafe_l": &"Penitent_StrafeL_Rec", &"strafe_r": &"Penitent_StrafeR_Rec", &"walk_back": &"Penitent_Back_Rec", &"stagger_l": &"Penitent_Reel_L", &"stagger_r": &"Penitent_Reel_R"})

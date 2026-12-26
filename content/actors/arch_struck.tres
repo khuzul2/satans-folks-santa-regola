@@ -33,6 +33,7 @@ hit_cue = &"hit_flesh_blunt"
 [resource]
 script = ExtResource("arch")
 id = &"arch_struck"
+loose_arm_l = 0.6
 manners = Array[ExtResource("fm")]([ExtResource("m_horde_plain"), ExtResource("m_horde_hang"), ExtResource("m_horde_behind"), ExtResource("m_horde_pair"), ExtResource("m_horde_pair"), ExtResource("m_horde_early"), ExtResource("m_horde_late")])
 brain = 3
 clips = Dictionary[StringName, StringName]({&"idle": &"Struck_Idle", &"walk": &"Struck_Walk_Rec", &"run": &"Struck_Run_Rec", &"stagger": &"Struck_Reel_L", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"flinch": &"Struck_Hit", &"death": &"Struck_Death", &"strafe_l": &"Struck_StrafeL_Rec", &"strafe_r": &"Struck_StrafeR_Rec", &"walk_back": &"Struck_Back_Rec", &"stagger_l": &"Struck_Reel_L", &"stagger_r": &"Struck_Reel_R"})

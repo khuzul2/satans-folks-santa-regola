@@ -18,6 +18,7 @@ enum BrainKind { DUMMY, HUMANOID, WOLF, FODDER, SHADE, BRIGAND, STRAW, PENITENT 
 @export var hand_offset: Vector3 = Vector3.ZERO
 @export var hand_rotation_deg: Vector3 = Vector3(0.0, 0.0, 0.0)
 @export var weapon_grip: HandGripDef                            # P3-50: the hand closed round the weapon; it then places the weapon too (its offset and rotation instead of the two above)
+@export_range(0.0, 1.0) var loose_arm_l: float = 0.0    # how freely the left arm swings in a fight (PoseInertia): 0 where it holds the weapon too
 # Movement
 @export var walk_speed: float = 1.4
 @export var run_speed: float = 3.6
