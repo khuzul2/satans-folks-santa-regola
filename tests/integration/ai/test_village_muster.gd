@@ -231,3 +231,81 @@ func test_switched_off_the_dead_call_nobody() -> void:
 	assert_eq(watch.muster.musters, 0)
 	assert_eq(_count(R.MUSTER), 0)
 	assert_eq(most, WATCHMEN, "who saw it fights, as before, however many")
+
+
+func _strike(a: CombatActor) -> void:
+	var result: HitResult = HitResult.new()
+	result.damage_dealt = 1.0
+	a.apply_hit(hit_info(1.0, 0.0, Enums.BodyPart.TORSO), result)
+
+
+func test_who_comes_back_just_after_the_end_meets_no_more_than_the_level_allows() -> void:
+	await _village(Difficulty.Level.EASY)
+	var cap: int = Difficulty.now().muster_at_once
+	for i: int in range(3):
+		_kill(victims[i])
+		await frames(10)
+	await _run(60 * 10)
+	player.global_position = Vector3(0.0, 0.05, 80.0)
+	assert_true(await wait_for(func() -> bool: return not watch.muster.active, 60 * 150) >= 0, "it ends")
+	await _run(60 * 3)
+	var middle: Vector3 = Vector3.ZERO
+	for a: CombatActor in watchmen:
+		middle += a.global_position / float(watchmen.size())
+	player.global_position = Vector3(middle.x, 0.05, middle.z + 6.0)
+	var most: int = await _run(60 * 25)
+	assert_eq(most, cap, "fought at once after the end: %d" % most)
+	assert_false(watch.muster.active)
+	var waiting: int = 0
+	for a: CombatActor in watchmen:
+		if watch.mood_of(a.actor_id).reaction == R.MUSTER:
+			waiting += 1
+			var d: float = a.global_position.distance_to(player.global_position)
+			assert_true(d >= watch.tuning.muster_keep_m - 0.5 and d <= watch.tuning.muster_wait_m + 2.0, "%s stands off: %.1f m" % [a.actor_id, d])
+	assert_true(waiting >= 2, "refused a place, they stand and wait: %d" % waiting)
+	for a: CombatActor in watchmen:
+		if watch.mood_of(a.actor_id).reaction == R.MUSTER:
+			_strike(a)
+			assert_true(watch.mood_of(a.actor_id).is_fighting(), "struck, he fights")
+			break
+	most = await _run(60 * 5)
+	assert_true(most <= cap, "struck after the end: %d fought at once" % most)
+	player.global_position = Vector3(0.0, 0.05, 80.0)
+	await _run(60 * 3)
+	assert_eq(_count(R.MUSTER), 0, "the player gone, nobody is left holding back")
+	assert_eq(watch.muster.fighters().size(), 0, "nor fighting")
+
+
+## Three bodies the watch knows of, nobody saw it done.
+func _unknown_culprit() -> void:
+	for i: int in range(3):
+		var id: StringName = victims[i].actor_id
+		Game.npc(watchmen[0].actor_id).knows.append(StringName(VillageRules.FACT_BODY + String(id)))
+		watch.muster.died(id, victims[i].global_position, false)
+
+
+func test_a_struck_watchman_keeps_the_fight_on_past_the_search() -> void:
+	await _village()
+	_unknown_culprit()
+	await _run(60 * 25)
+	assert_false(watch.muster.knows_culprit)
+	var w: CombatActor = watchmen[0]
+	var away: Vector3 = w.global_position * 2.0 - player.global_position
+	w.look_at(Vector3(away.x, w.global_position.y, away.z), Vector3.UP)      # his back to the player: shot from out of sight
+	_strike(w)
+	assert_true(watch.muster.knows_culprit, "the watch knows who it is")
+	assert_true(watch.muster.known_at.distance_to(player.global_position) < 0.5, "and where")
+	var most: int = await _run(int(watch.tuning.muster_search_s * 60.0) + 60 * 10)
+	assert_true(most >= 1, "he fights")
+	assert_true(watch.muster.active, "the search timer does not break the fight off")
+	assert_true(watch.muster.fighters().size() >= 1, "still fighting")
+
+
+func test_told_later_who_did_it_with_nobody_new_dead() -> void:
+	await _village()
+	_unknown_culprit()
+	assert_false(watch.muster.knows_culprit)
+	Game.npc(watchmen[1].actor_id).knows.append(StringName(VillageRules.FACT_MURDER + String(victims[0].actor_id)))
+	watch.muster.check()
+	assert_true(watch.muster.knows_culprit)
+	assert_eq(watch.muster.musters, 1)

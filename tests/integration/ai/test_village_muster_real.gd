@@ -43,7 +43,8 @@ func _watch_ids(d: VillageDirector) -> Array[StringName]:
 	return out
 
 
-func test_after_three_murders_the_whole_watch_comes_and_goes_home_again() -> void:
+## The village at ten with the player in the square, settled.
+func _start() -> void:
 	_slice = VillageSlice.build(_tree.root, 10.0, SPOT)
 	await _slice.settle()
 	_cam = Camera3D.new()
@@ -52,18 +53,10 @@ func test_after_three_murders_the_whole_watch_comes_and_goes_home_again() -> voi
 	_cam.make_current()
 	for i: int in range(420):
 		await _tree.physics_frame
-	var d: VillageDirector = _slice.director
-	var watch: VillageWatch = WitnessService.current().watch
-	var called: Array[StringName] = _watch_ids(d)
-	assert_eq(called.size(), 8, "the watch in the village at ten: %s" % str(called))
-	var asleep: Array[StringName] = []
-	for id: StringName in called:
-		if d.is_asleep(id):
-			asleep.append(id)
-	assert_eq(asleep.size(), 6, "asleep at home")
-	var probe: VillageProbe = VillageProbe.new(_slice)
-	# three in front of the player, one after the other
-	var killed: int = 0
+
+
+## Three killed in front of the player, one after the other: the watch musters.
+func _massacre(d: VillageDirector, watch: VillageWatch) -> void:
 	var here: Vector3 = _slice.player.global_position
 	for i: int in range(3):
 		var near: CombatActor = null
@@ -80,11 +73,25 @@ func test_after_three_murders_the_whole_watch_comes_and_goes_home_again() -> voi
 		near.apply_hit(info, result)
 		if near.is_alive():
 			near.die(info)
-		killed += 1
 		for t: int in range(30):
 			await _tree.physics_frame
 			Game.state.player.wound_points = 0
 	assert_true(watch.muster.active, "the watch musters")
+
+
+func test_after_three_murders_the_whole_watch_comes_and_goes_home_again() -> void:
+	await _start()
+	var d: VillageDirector = _slice.director
+	var watch: VillageWatch = WitnessService.current().watch
+	var called: Array[StringName] = _watch_ids(d)
+	assert_eq(called.size(), 8, "the watch in the village at ten: %s" % str(called))
+	var asleep: Array[StringName] = []
+	for id: StringName in called:
+		if d.is_asleep(id):
+			asleep.append(id)
+	assert_eq(asleep.size(), 6, "asleep at home")
+	var probe: VillageProbe = VillageProbe.new(_slice)
+	await _massacre(d, watch)
 	var reached: Dictionary[StringName, float] = {}
 	var cap: int = Difficulty.now().muster_at_once
 	var most: int = 0
@@ -137,3 +144,40 @@ func test_after_three_murders_the_whole_watch_comes_and_goes_home_again() -> voi
 	print("[MUSTER] over after %.0f s" % (float(over) / 60.0))
 	for kind: String in NEVER:
 		assert_false(probe.issues.has(kind), "%s: %s" % [kind, str(probe.log_lines.get(kind, []))])
+
+
+## Something takes a watchman in his doorway (he finds a body there): when that is over he still leaves the house and comes.
+func test_stopped_in_his_doorway_he_still_comes() -> void:
+	await _start()
+	var d: VillageDirector = _slice.director
+	var watch: VillageWatch = WitnessService.current().watch
+	await _massacre(d, watch)
+	var who: StringName = &""
+	for t: int in range(COME_TICKS):
+		await _tree.physics_frame
+		Game.state.player.wound_points = 0
+		for id: StringName in _watch_ids(d):
+			var body: CombatActor = d.body_of(id)
+			if body != null and d.at_door(id) and (body.brain as VillagerBrain) != null \
+					and (body.brain as VillagerBrain).coming_out and watch.mood_of(id) != null:
+				who = id
+				break
+		if who != &"":
+			break
+	assert_true(who != &"", "a watchman is caught coming out")
+	if who == &"":
+		return
+	watch.mood_of(who).found(d.body_of(who).global_position)
+	await _tree.physics_frame
+	await _tree.physics_frame
+	assert_false(d.is_out(who), "%s was stopped before he was out" % who)
+	var came: bool = false
+	for t: int in range(COME_TICKS):
+		await _tree.physics_frame
+		Game.state.player.wound_points = 0
+		var body: CombatActor = d.body_of(who)
+		if body != null and d.is_out(who) and _flat(body.global_position, _slice.player.global_position) <= REACH_M:
+			came = true
+			break
+	var at: CombatActor = d.body_of(who)
+	assert_true(came, "%s never came: %s, mood %d" % [who, "no body" if at == null else str(at.global_position), watch.mood_of(who).reaction])

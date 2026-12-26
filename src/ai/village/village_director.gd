@@ -301,8 +301,28 @@ func turn_out(id: StringName) -> void:
 ## Back to their day: they walk to where it says, home and to bed if it says so.
 func let_go(id: StringName) -> void:
 	var p: Person = _person(id)
-	if p != null:
-		p.turned_out = false
+	if p == null:
+		return
+	if p.turned_out and is_instance_valid(p.body) and p.slot != null and p.way.size() > 1:
+		p.walked_m = _nearest_m(p, p.body.global_position)     # they ran elsewhere: on from here, not from where they were called
+	p.turned_out = false
+
+
+## How far along their way the point nearest to `at` lies, out of doors and no farther than they are due by now.
+func _nearest_m(p: Person, at: Vector3) -> float:
+	var end: float = _due_m(p)
+	var m: float = minf(p.out_m, end)
+	var best_m: float = m
+	var best: float = INF
+	while true:
+		var d: float = _flat(ScheduleRules.point_along(p.way, m), at)
+		if d <= best + 0.05:                   # a way that doubles back: the later of the two
+			best = d
+			best_m = m
+		if m >= end:
+			break
+		m = minf(m + 0.5, end)
+	return best_m
 
 
 ## True when this person stands out of doors in the body, at no door.
@@ -1076,6 +1096,10 @@ func _route(p: Person, delta: float) -> void:
 	var a: CombatActor = p.body
 	var brain: VillagerBrain = p.brain
 	if p.turned_out:
+		if p.broke_off != &"":                 # taken off in the doorway: they are still wanted outside
+			_leave_again(p)
+			if p.phase != Phase.OUT:
+				return
 		brain.goal = Vector3.INF               # out and waiting to be told where (the muster takes them within the second)
 		brain.acts = []
 		return
@@ -1342,14 +1366,14 @@ func _door_phase(p: Person, delta: float) -> void:
 			_open(door, a)
 			if door == null or door.state() == Enums.DoorState.BROKEN or (door.is_open() and door.is_settled()) or hopeless:
 				_begin(p, Phase.EXIT_STEP)
-		Phase.EXIT_STEP when p.turned_out and p.slot.from_place == p.slot.to_place:
-			# called out of a house with no way to walk: to the spot before the door, and out of the leaf's reach
-			var home: PlaceDef = _places.get(p.slot.to_place)
-			var reached: bool = _flat(a.global_position, home.outside) < AT_M * 2.0
+		Phase.EXIT_STEP when p.turned_out:
+			# called out of a house, whatever their way: to the spot before the door, and out of the leaf's reach
+			var front: Vector3 = _door_outside.get(p.door, a.global_position)
+			var reached: bool = _flat(a.global_position, front) < AT_M * 2.0
 			var clear: bool = door == null or _flat(a.global_position, door.global_position) > DOOR_CLEAR_M
-			brain.goal = home.outside if not reached or door == null else door.global_position + _flat_dir(door.global_position, home.outside) * (DOOR_CLEAR_M + 0.5)
+			brain.goal = front if not reached or door == null else door.global_position + _flat_dir(door.global_position, front) * (DOOR_CLEAR_M + 0.5)
 			brain.goal_speed = p.speed * CATCH_UP_MAX
-			if (clear and _flat(a.global_position, home.outside) < DOOR_CLEAR_M) or hopeless:
+			if (clear and _flat(a.global_position, front) < DOOR_CLEAR_M) or hopeless:
 				brain.goal = Vector3.INF
 				_leave_door(p, door)
 		Phase.EXIT_STEP:
@@ -1449,6 +1473,9 @@ func _player_holds(id: StringName, door: Door) -> bool:
 func _wait_in(p: Person) -> void:
 	p.brain.goal = Vector3.INF
 	p.brain.acts = []
+	if p.turned_out:
+		p.phase = Phase.OUT                        # wanted outside: _route takes the door
+		return
 	var from: PlaceDef = _places.get(p.slot.from_place)
 	if p.slot.from_place != p.slot.to_place and from != null and from.indoors and from.door_id == p.broke_off:
 		p.phase = Phase.OUT
@@ -1500,6 +1527,19 @@ func _resume_at_door(p: Person) -> void:
 		return
 	p.door = id
 	_use_door(id, 1)
+
+
+## Called out and stopped in the house on the way (something else had the body): out by the door after all.
+func _leave_again(p: Person) -> void:
+	var id: StringName = p.broke_off
+	p.broke_off = &""
+	var door: Door = _doors.get(id)
+	if door == null or not _behind(p.body.global_position, door, p.inside, p.inside):
+		return
+	p.door = id
+	p.brain.coming_out = true
+	_use_door(id, 1)
+	_begin(p, Phase.EXIT_OPEN)
 
 
 ## Past the plane of the door, on the side of `inner`, and within a room of `middle`.

@@ -559,3 +559,67 @@ func test_nobody_comes_or_goes_in_view_at_the_edge() -> void:
 	_look_away()
 	_director._maybe_make(p)
 	assert_not_null(p.body, "made unseen")
+
+
+## Called out on the road (P3-140) they run elsewhere; let go, they go on from where they are and do not walk back to where
+## they were called from.
+func test_let_go_far_along_their_way_nobody_walks_back() -> void:
+	_make_village(5.0)
+	var far: Camera3D = Camera3D.new()                 # looks on from far off: bodies are made unseen
+	_eye.add_child(far)
+	far.position = Vector3(0.0, 0.0, 400.0)
+	far.make_current()
+	await _settle()
+	var watch_ids: Array[StringName] = []
+	for id: StringName in _director.people():
+		if String(Content.actor(id).combat_profile) == "en_watchman":
+			watch_ids.append(id)
+	var captain: StringName = &""
+	for id: StringName in watch_ids:
+		if String(id).begins_with("npc_"):
+			captain = id
+	assert_true(captain != &"", "the captain: %s" % str(watch_ids))
+	# the captain, and another of the people, each on a long walk of their day
+	for wanted: bool in [true, false]:
+		var found: StringName = &""
+		var hour: float = 0.0
+		while hour < 24.0 and found == &"":
+			Clock.set_hour(hour)
+			await _frames(8)
+			for id: StringName in _director.people():
+				var p: VillageDirector.Person = _director._person(id)
+				if found == &"" and (id == captain) == wanted and p.slot.from_place != p.slot.to_place and p.slot.progress < 0.1 \
+						and p.in_m - p.out_m > 45.0:
+					found = id
+			hour += 0.05
+		assert_true(found != &"", "somebody on the road (captain %s)" % wanted)
+		if found != &"":
+			await _called_and_let_go(found)
+
+
+func _called_and_let_go(id: StringName) -> void:
+	var p: VillageDirector.Person = _director._person(id)
+	_director.turn_out(id)
+	await _settle()
+	assert_not_null(_director.body_of(id), "%s has a body" % id)
+	p.brain.routine_paused = true                  # as the muster's mood does: the body is its own, not the way's
+	await _frames(10)
+	var stale: float = p.walked_m
+	Engine.time_scale = FAST
+	for t: int in range(60 * 60):
+		await _tree.physics_frame
+		if p.slot.from_place != p.slot.to_place and p.slot.progress * p.way_m > stale + 40.0:
+			break
+	Engine.time_scale = 1.0
+	var there: float = stale + 30.0
+	p.body.global_position = ScheduleRules.point_along(p.way, there) + Vector3.UP * 0.05      # where the alarm took them
+	_director.let_go(id)
+	p.brain.resume_routine()
+	assert_true(p.walked_m > there - 1.5, "%s goes on from %.0f m, not %.0f" % [id, there, p.walked_m])
+	var least: float = INF
+	for t: int in range(60 * 8):
+		await _tree.physics_frame
+		if _director.body_of(id) == null:
+			break                                  # arrived and gone in by their door
+		least = minf(least, _flat(p.body.global_position, ScheduleRules.point_along(p.way, stale)))
+	assert_true(least > 20.0, "%s walks back to within %.1f m of where they were called" % [id, least])

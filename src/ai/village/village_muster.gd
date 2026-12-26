@@ -5,6 +5,7 @@ extends RefCounted
 ## door). They run to where the player was last seen or known to be. Only as many as the level allows fight at once
 ## (DifficultyDef.muster_at_once); the others wait on their own side, out of the fight, and one steps in when a place falls free.
 ## Nothing of it is saved. Owned by VillageWatch, which calls `died`, `check` and `tick`; VillageMood.begin asks `may_fight`.
+## The cap holds for a while after the muster ends too (`capped`).
 
 const BELL_CUE: StringName = &"cue_bell_full"
 const AUDIO_TUNING: String = "res://content/audio/audio_tuning.tres"
@@ -44,6 +45,7 @@ var _seen: Dictionary[StringName, bool] = {}
 var _counted: Array[StringName] = []
 var _quiet_s: float = 0.0                  # since a sight of the player
 var _search_s: float = 0.0                 # searched without one
+var _ended_h: float = -INF                 # the absolute hour the last one ended
 var _arrange_s: float = 0.0
 var _bell_s: float = 0.0
 var _side: float = 0.0
@@ -93,6 +95,8 @@ func check() -> void:
 		culprit = culprit or told
 		if told or heard_of:
 			known.append(id)
+	if active:
+		knows_culprit = knows_culprit or culprit     # told later who did it, with nobody new dead
 	var dead: Array[StringName] = VillageRules.muster_dead(_died_h, known, _counted, now, watch.tuning)
 	if dead.is_empty():
 		return
@@ -103,7 +107,6 @@ func check() -> void:
 		if not _counted.has(id):
 			_counted.append(id)
 	if active:
-		knows_culprit = knows_culprit or culprit
 		return
 	_start(_died_at[latest], culprit)
 
@@ -226,6 +229,7 @@ func finish() -> void:
 	if not active:
 		return
 	active = false
+	_ended_h = Clock.absolute_hours()
 	bell_left = 0
 	var director: VillageDirector = VillageDirector.current()
 	for id: StringName in members:
@@ -254,13 +258,26 @@ func fighters(but: VillageMood = null) -> Array[VillageMood]:
 	return out
 
 
-## Whether this one may go to blows now: always, but for a watchman while mustered with every place taken.
+## True while the level's cap on those who fight holds: mustered, and for `muster_window_h` after it ends (the watch has not
+## forgotten: who comes back at once does not meet all of them).
+func capped() -> bool:
+	return active or Clock.absolute_hours() - _ended_h < watch.tuning.muster_window_h
+
+
+## Whether this one may go to blows now: always, but for a watchman while capped with every place taken.
 func may_fight(mood: VillageMood) -> bool:
-	return not active or not mood.is_watch or fighters(mood).size() < Difficulty.now().muster_at_once
+	return not mood.is_watch or not capped() or fighters(mood).size() < Difficulty.now().muster_at_once
 
 
-## A watchman struck fights back: with every place taken, the one farthest from the player gives theirs up.
+## A watchman is struck, so the watch knows who it is and where (shot from out of sight too), and he fights back: with every
+## place taken, the one farthest from the player gives theirs up.
 func struck(mood: VillageMood) -> void:
+	var by: Node3D = mood.actor.target()
+	if active and mood.is_watch and by != null:
+		knows_culprit = true
+		known_at = by.global_position
+		_quiet_s = 0.0
+		_search_s = 0.0
 	if not may_fight(mood):
 		var out: Array[VillageMood] = _by_distance(fighters(mood), mood.actor.target())
 		var farthest: VillageMood = out.back()
@@ -328,8 +345,8 @@ func step(mood: VillageMood, delta: float, player: Node3D) -> void:
 	var t: VillageTuning = watch.tuning
 	var a: CombatActor = mood.actor
 	var m: Member = members.get(a.actor_id)
-	if not active or m == null:
-		mood.end()
+	if m == null:
+		_hold_back(mood, delta, player)
 		return
 	var at: Vector3 = a.global_position
 	var bearing: float = m.bearing
@@ -365,6 +382,32 @@ func step(mood: VillageMood, delta: float, player: Node3D) -> void:
 		m.still_s = 0.0
 		m.best_m = INF
 		m.hold_s = HOLD_S
+
+
+## Refused a place with no muster of theirs to wait in (it is over): they stand at the waiting distance, on the side they are
+## on, and step in when a place falls free. The player gone or lost, or the cap over: back to their day.
+func _hold_back(mood: VillageMood, delta: float, player: Node3D) -> void:
+	var t: VillageTuning = watch.tuning
+	var a: CombatActor = mood.actor
+	mood.lost_s = 0.0 if a.perception.sees_target else mood.lost_s + delta
+	var d: float = INF if player == null else _flat(a.global_position, player.global_position)
+	if not capped() or d > t.lose_m or mood.lost_s >= t.fight_max_s or Game.state.player.wound_points >= 9:
+		a.perception.suspicion = 0.0
+		mood.end(t.stare_again_s)
+		return
+	if a.perception.sees_target and d <= t.muster_engage_m and may_fight(mood):
+		mood.begin(R.FIGHT)
+		return
+	var from: Vector3 = a.global_position - player.global_position
+	from.y = 0.0
+	var goal: Vector3 = player.global_position + from.normalized() * t.muster_wait_m
+	if a.nav != null and a._nav_has_map():
+		goal = NavigationServer3D.map_get_closest_point(a.nav.get_navigation_map(), goal)
+	if d >= t.muster_keep_m and d <= t.muster_wait_m + ARRIVE_M:     # near enough: stand, do not shuffle after every step
+		a.turn_toward(player.global_position, delta)
+		a.play(&"idle")
+	elif mood.walk_to(goal, ARRIVE_M, a.archetype.walk_speed, delta):
+		a.turn_toward(player.global_position, delta)
 
 
 ## Faces where the player is or was; with no sight of them for a while, looks about.

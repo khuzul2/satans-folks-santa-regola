@@ -23,6 +23,7 @@ var flags: int = 0                        # DetectionRules.G_* at the last look
 var arrived_s: float = -1.0               # since it got where it was going
 var gather_left_s: float = 0.0
 var finding_left_s: float = 0.0
+var lost_s: float = 0.0                   # holding back after a muster: since the player was last seen
 var history: Array[int] = []              # reactions begun, for tests
 var point: Vector3 = Vector3.ZERO
 
@@ -127,7 +128,10 @@ func tick(delta: float) -> bool:
 
 func begin(next: VillageRules.Reaction) -> void:
 	if next == R.FIGHT and not watch.muster.may_fight(self):
-		return                                   # mustered: every place in the fight is taken, this one waits
+		if reaction == R.MUSTER:
+			return                               # every place in the fight is taken, this one waits
+		next = R.MUSTER
+	lost_s = 0.0
 	reaction = next
 	history.append(int(next))
 	time_s = 0.0
@@ -465,7 +469,10 @@ func _on_damaged(info: HitInfo, _result: HitResult) -> void:
 	if info == null or info.attacker_id != &"player":
 		return
 	watch.violence(actor)
-	if not actor.is_alive() or reaction == R.FIGHT:
+	if not actor.is_alive():
+		return
+	if reaction == R.FIGHT:
+		watch.muster.struck(self)
 		return
 	actor.perception.alert_to(actor.target().global_position if actor.target() != null else actor.global_position)
 	watch.muster.struck(self)                    # one who waits and is struck fights back: another gives up their place
