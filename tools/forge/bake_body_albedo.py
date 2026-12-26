@@ -7,7 +7,7 @@ rest-pose positions) and writes beside it:
                       painted per texel from the 3D position of that texel: coarse wool (twill streaks and fibre), tonal blotches, dirt rising from the
                       feet, sweat under the arms, soot, stains, frayed edges where the forge wrote wear, sewn patches, quilting (gambeson), cross-gartered
                       wraps, leather cracks, hair strands, face (eye sockets, brows, stubble, mouth, nostrils), pores and flush on skin
-  <id>_rough.png      grey: cloth 0.9+, leather 0.6, hair 0.75, skin with sweat sheen
+  <id>_rough.png      R roughness: cloth 0.9+, leather 0.6, hair 0.75, skin with sweat sheen; on iron R and G by iron_map.py
   <id>_normal.png     tangent-space: fibre unevenness, quilt grooves, stitches, wrap ridges, pores
   <id>_mask.png       VIS-29, read by master_skin by day only (cloth_mask.py): R cloth tone gain, G skin, B leather or brass,
                       A nap, weave and fold shade of cloth
@@ -32,6 +32,7 @@ import ambush_paint as ap  # noqa: E402
 import cloth_mask as cm_  # noqa: E402
 import face_forms as ff  # noqa: E402
 import hair_forms as hf  # noqa: E402
+import iron_map as im_  # noqa: E402
 
 SIZE = 1024
 DILATE = 6
@@ -675,6 +676,7 @@ def main() -> None:
     nrm = nrm * 0.5 + 0.5
     save(alb, cid + "_albedo.png", True)
     save(rough, cid + "_rough.png", False)
+    im_.paint(cid)                                             # iron gets its own roughness and its place in the map
     save(nrm, cid + "_normal.png", False)
     folds = dilate(*raster(me, cm_.fold_light(me, mw)), DILATE)[0][..., 0]
     cm_.save(out / (cid + "_mask.png"), cm_.build(col, img_model, alb, skin_w, lane_mask["belt"], hair_m, ball_m, mask, X, Y, Z, folds, seed, shoe, cid, lane_mask["skirt"], rec.get("day_tones", {}), brows))

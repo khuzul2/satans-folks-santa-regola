@@ -25,6 +25,7 @@ shader_parameter/day_skin_chroma = Color(1.0000, 0.7451, 0.6000, 1)
 shader_parameter/day_skin_gain = 1.9
 shader_parameter/day_warmth = 1.0
 shader_parameter/hatch_scale = 0.35
+shader_parameter/iron_amount = 1.0
 shader_parameter/normal_scale = 0.5
 shader_parameter/porosity = 0.75
 shader_parameter/roughness = 1.0
