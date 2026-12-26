@@ -251,6 +251,54 @@ func test_struck_by_a_bolt_and_far_off() -> void:
 		assert_eq(_wrong(a), "", "%s at %s" % [a.id, a.at])
 
 
+func test_one_lying_gets_up_before_it_goes() -> void:
+	var d: VillageDirector = await _village_at(11.6)
+	var f: VillageFlock = d.flock
+	await _ticks(600)
+	for a: VillageFlock.Animal in f.living():
+		a.act = VillageFlock.Act.LIE
+		a.act_s = 600.0
+		a.speed = 0.0
+	await _ticks(360)
+	var lying: int = 0
+	for a: VillageFlock.Animal in f.living():
+		if a.posture == VillageFlock.Posture.LIE:
+			lying += 1
+			assert_eq(a.body.clip_now(), a.species.clips[&"lie"], "%s" % a.id)
+			# the hit zones go down with it
+			assert_true(a.body.zones()[0].position.y < a.species.torso_height - 0.15, "%s torso %.2f" % [a.id,
+					a.body.zones()[0].position.y])
+	assert_true(lying >= 8, "lying down: %d" % lying)
+	f.frighten(_middle(f) + Vector3(3.0, 0.0, 3.0))
+	var was: Dictionary[StringName, Vector3] = {}
+	var up_after: Dictionary[StringName, int] = {}
+	var error_m: float = 0.0
+	var gone_m: float = 0.0
+	for i: int in range(300):
+		for a: VillageFlock.Animal in f.living():
+			was[a.id] = a.at
+		await _ticks(1)
+		for a: VillageFlock.Animal in f.living():
+			var step: float = _flat(a.at, was[a.id])
+			if a.posture != VillageFlock.Posture.STAND:
+				assert_almost(step, 0.0, 0.001, "%s went while %s" % [a.id, VillageFlock.Posture.keys()[a.posture]])
+				continue
+			if not up_after.has(a.id):
+				up_after[a.id] = i
+			# what the hooves cover against what the body does
+			if a.gait != &"" and step > 0.005:
+				var hooves: float = a.body.speed_now() * VillageFlock.clip_mps(a.species, a.gait) / 60.0
+				error_m += absf(hooves - step)
+				gone_m += step
+	assert_eq(up_after.size(), f.living().size(), "all up")
+	for id: StringName in up_after:
+		assert_true(up_after[id] < 90, "%s up after %d ticks, frightened" % [id, up_after[id]])
+	print("[FLOCK] frightened while lying: up after %s ticks; hooves off by %.1f %% of %.1f m" % [up_after.values(),
+			100.0 * error_m / maxf(gone_m, 0.001), gone_m])
+	assert_true(gone_m > 20.0, "they ran: %.1f m" % gone_m)
+	assert_true(error_m < gone_m * 0.15, "the hooves slide: %.2f of %.1f m" % [error_m, gone_m])
+
+
 func test_cost() -> void:
 	var d: VillageDirector = await _village_at(11.6)
 	var f: VillageFlock = d.flock

@@ -8,6 +8,7 @@ extends Node3D
 
 enum Act { GRAZE, STEP, LOOK, LIE, WALK, RUN, DEAD }
 enum Fright { NONE, FLEE, HALT, GATHER }
+enum Posture { STAND, SINK, LIE, RISE }
 
 const DEED_VIOLENCE: StringName = &"deed_violence"
 const ID_PREFIX: String = "flock_"
@@ -26,9 +27,12 @@ const STUCK_FAR_M: float = 1.0
 const STUCK_GIVE_UP: int = 4
 const PATH_FROM_M: float = 2.5        # a way longer than this is taken by the navigation mesh...
 const PATH_AGAIN_M: float = 2.0      # ...and asked anew when its end has moved this far
-const DEATH_POSE_S: float = 2.0
-const HIT_S: float = 0.6
-const MOVING_MPS: float = 0.08
+const DEATH_POSE_S: float = 2.4
+const HIT_S: float = 0.7
+const MOVING_MPS: float = 0.05
+const GAIT_HOLD: float = 1.1             # a going clip is kept this far past the speed where the next one takes over
+const STIR_PUSH: float = 0.5             # one lying gets up when somebody comes this close
+const DEATH_DOWN_FROM: float = 0.65      # one struck dead lying down takes the death clip from this far in
 const POST_STEP_M: float = 3.5           # a herder's next place is at most this far off (a light body walks no farther)
 const POST_EVERY_S: float = 1.0
 const TURN_BACK_S: float = 5.0
@@ -39,6 +43,11 @@ class Animal:
 	var id: StringName
 	var index: int = 0
 	var species: FlockSpecies
+	var scene: PackedScene               # its coat and horns
+	var posture: Posture = Posture.STAND
+	var posture_s: float = 0.0           # clip seconds left of lying down or getting up
+	var bleat_s: float = 0.0
+	var gait: StringName = &""           # the going clip's role, while it goes
 	var at: Vector3 = Vector3.ZERO
 	var yaw: float = 0.0
 	var health: float = 0.0
@@ -110,8 +119,10 @@ func _init(p_director: VillageDirector, p_tuning: VillageFlockTuning) -> void:
 	var world_seed: int = Game.state.valley.world_seed
 	_rng.seed = hash("%d:flock" % world_seed)
 	for species: FlockSpecies in tuning.species:
+		var deal: Array[PackedScene] = coats(species, world_seed)
 		for n: int in range(species.count):
 			var a: Animal = Animal.new()
+			a.scene = deal[n]
 			a.id = StringName("%s%s_%d" % [ID_PREFIX, species.id, n + 1])
 			a.index = animals.size()
 			a.species = species
@@ -121,6 +132,21 @@ func _init(p_director: VillageDirector, p_tuning: VillageFlockTuning) -> void:
 			a.rng.seed = hash("%d:%s" % [world_seed, a.id])
 			a.yaw = a.rng.randf_range(-PI, PI)
 			animals.append(a)
+
+
+## Which scene each animal of `species` wears: the species' list, gone through as often as needed and shuffled by the valley's seed.
+static func coats(species: FlockSpecies, world_seed: int) -> Array[PackedScene]:
+	var out: Array[PackedScene] = []
+	for n: int in range(species.count):
+		out.append(species.scenes[n % species.scenes.size()])
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = hash("%d:coats:%s" % [world_seed, species.id])
+	for n: int in range(out.size() - 1, 0, -1):
+		var other: int = rng.randi_range(0, n)
+		var held: PackedScene = out[n]
+		out[n] = out[other]
+		out[other] = held
+	return out
 
 
 func _ready() -> void:
@@ -397,6 +423,10 @@ func _make_body(a: Animal) -> void:
 	add_child(a.body)
 	a.body.global_position = a.at
 	a.body.rotation.y = a.yaw
+	a.posture = Posture.LIE if a.act == Act.LIE else Posture.STAND
+	a.moved_mps = 0.0
+	a.gait = &""
+	a.body.lean()
 	if a.dead:
 		a.body.lie_dead()
 	else:
@@ -414,15 +444,51 @@ func _step(a: Animal, delta: float, far: bool) -> void:
 	a.hit_s = maxf(a.hit_s - delta, 0.0)
 	a.turned_s = maxf(a.turned_s - delta, 0.0)
 	a.act_s -= delta
+	a.bleat_s = maxf(a.bleat_s - delta, 0.0)
 	var turn: int = _tick_n + a.index
 	if turn % tuning.think_ticks == 0:
 		_think(a)
+	_mind_posture(a, delta)
 	var every: int = 2 if far else 1
 	if turn % every == 0:
 		_move(a, delta * float(every))
 	a.anim_s += delta
 	if turn % (tuning.anim_far_ticks if far else tuning.anim_near_ticks) == 0:
 		_pose(a)
+
+
+## Lying down and getting up are clips of their own: nobody goes a step before it stands.
+func _mind_posture(a: Animal, delta: float) -> void:
+	if a.posture == Posture.LIE and a.push.length() > STIR_PUSH and a.act == Act.LIE:
+		a.act = Act.LOOK                                  # somebody is upon it
+		a.act_s = a.rng.randf_range(tuning.look_s.x, tuning.look_s.y)
+	var down: bool = a.act == Act.LIE and a.speed <= 0.0 and fright == Fright.NONE
+	var rate: float = a.species.rise_rate_fright if fright == Fright.FLEE else 1.0
+	match a.posture:
+		Posture.STAND:
+			if down and a.moved_mps <= MOVING_MPS:
+				a.posture = Posture.SINK
+				a.posture_s = a.body.clip_length(&"lie_down")
+				a.body.play_from(&"lie_down", 0.0)
+		Posture.SINK:
+			a.posture_s -= delta
+			if not down:
+				var gone: float = 1.0 - maxf(a.posture_s, 0.0) / maxf(a.body.clip_length(&"lie_down"), 0.01)
+				var up: float = a.body.clip_length(&"get_up")
+				a.posture = Posture.RISE
+				a.posture_s = up * gone
+				a.body.play_from(&"get_up", up - a.posture_s, rate)
+			elif a.posture_s <= 0.0:
+				a.posture = Posture.LIE
+		Posture.LIE:
+			if not down:
+				a.posture = Posture.RISE
+				a.posture_s = a.body.clip_length(&"get_up")
+				a.body.play_from(&"get_up", 0.0, rate)
+		Posture.RISE:
+			a.posture_s -= delta * rate
+			if a.posture_s <= 0.0:
+				a.posture = Posture.STAND
 
 
 # --- what an animal is about ---------------------------------------------------------------------------------------------
@@ -464,6 +530,8 @@ func _think(a: Animal) -> void:
 		a.act_s = 0.0
 	elif a.act == Act.LIE and rule.mode == FlockRules.Mode.NIGHT:
 		a.speed = 0.0
+		if a.act_s <= 0.0:                               # in the morning not all at once
+			a.act_s = a.rng.randf_range(tuning.night_stir_s.x, tuning.night_stir_s.y)
 		return
 	if a.act_s > 0.0 and not (rule.mode == FlockRules.Mode.NIGHT and a.act != Act.LIE):
 		a.speed = 0.0
@@ -494,6 +562,8 @@ func _choose(a: Animal, roam: float) -> void:
 	else:
 		a.act = Act.GRAZE
 		a.act_s = a.rng.randf_range(tuning.graze_s.x, tuning.graze_s.y)
+	if (a.act == Act.LOOK or a.act == Act.GRAZE) and a.rng.randf() < tuning.bleat_chance:
+		a.bleat_s = a.body.clip_length(&"bleat")
 
 
 ## As one: who is far behind runs harder, who is ahead eases off.
@@ -576,6 +646,11 @@ func _move(a: Animal, dt: float) -> void:
 		a.path_i += 1
 	if a.path_i < a.path.size():
 		goal = a.path[a.path_i]
+	if a.posture != Posture.STAND:
+		a.moved_mps = 0.0
+		a.stuck_s = 0.0
+		a.stuck_from = a.at
+		return
 	var wish: Vector3 = Vector3.ZERO
 	var to: Vector3 = _level(goal - a.at)
 	if a.speed > 0.0 and to.length() > 0.05:
@@ -623,7 +698,8 @@ func _mind_stuck(a: Animal, dt: float) -> void:
 	a.stuck_s = 0.0
 	var headway: float = _flat(a.at, a.stuck_from)
 	a.stuck_from = a.at
-	if a.speed <= 0.0 or headway > NO_HEADWAY_M or _flat(a.at, a.target) < STUCK_FAR_M:
+	# a grazing step is too slow to be judged so, and ends by its own time
+	if a.speed <= 0.0 or a.act == Act.STEP or headway > NO_HEADWAY_M or _flat(a.at, a.target) < STUCK_FAR_M:
 		a.stuck_n = 0
 		return
 	a.stuck_n += 1
@@ -659,25 +735,61 @@ func _ask_way(a: Animal) -> void:
 
 func _pose(a: Animal) -> void:
 	var sp: FlockSpecies = a.species
-	var sink: float = 0.0
-	if a.hit_s > 0.0:
-		a.body.play(&"hit")
-	elif a.moved_mps > (sp.walk_mps + sp.run_mps) * 0.5:
-		a.body.play(&"run", clampf(a.moved_mps / sp.run_clip_mps, 0.6, 1.6))
-	elif a.moved_mps > MOVING_MPS:
-		a.body.play(&"walk", clampf(a.moved_mps / sp.walk_clip_mps, 0.4, 1.8))
-	elif a.act == Act.LIE:
-		a.body.play(&"lie")
-		sink = sp.lie_sink_m
-	elif a.act == Act.LOOK:
-		a.body.play(&"look")
-	elif a.act == Act.GRAZE:
-		a.body.play(&"graze")
-	else:
-		a.body.play(&"idle")
+	var sink: float = sp.lie_sink_m if a.posture == Posture.LIE or a.posture == Posture.SINK else 0.0
+	match a.posture:
+		Posture.LIE:
+			a.body.play(&"lie")
+		Posture.RISE:
+			a.body.play(&"get_up", sp.rise_rate_fright if fright == Fright.FLEE else 1.0)
+		Posture.STAND:
+			if a.hit_s > 0.0:
+				a.body.play(&"hit")
+			elif a.moved_mps > MOVING_MPS:
+				a.gait = gait_of(sp, a.moved_mps, a.act == Act.STEP, a.gait)
+				a.body.play(a.gait, playback(sp, a.gait, a.moved_mps))
+			else:
+				a.gait = &""
+				if a.bleat_s > 0.0:
+					a.body.play(&"bleat")
+				elif a.act == Act.LOOK:
+					a.body.play(&"look")
+				elif a.act == Act.GRAZE or a.act == Act.STEP:
+					a.body.play(&"graze")
+				else:
+					a.body.play(&"idle")
 	a.body.lower(sink)
+	a.body.lean()
 	a.body.pose(a.anim_s)
 	a.anim_s = 0.0
+
+
+static func clip_mps(sp: FlockSpecies, role: StringName) -> float:
+	match role:
+		&"graze_walk":
+			return sp.graze_walk_clip_mps
+		&"trot":
+			return sp.trot_clip_mps
+		&"run":
+			return sp.run_clip_mps
+	return sp.walk_clip_mps
+
+
+## The going clip for a ground speed: head down for the small steps of grazing, else walk, trot or run, changing over at the
+## speed halfway between two clips (by ratio); the gait it is in is held a little past that.
+static func gait_of(sp: FlockSpecies, mps: float, grazing: bool, playing: StringName) -> StringName:
+	if grazing and mps <= sp.graze_walk_clip_mps * 2.0:
+		return &"graze_walk"
+	var quick: bool = playing == &"trot" or playing == &"run"
+	var trot_from: float = sqrt(sp.walk_clip_mps * sp.trot_clip_mps) * (1.0 / GAIT_HOLD if quick else GAIT_HOLD)
+	var run_from: float = sqrt(sp.trot_clip_mps * sp.run_clip_mps) * (1.0 / GAIT_HOLD if playing == &"run" else GAIT_HOLD)
+	if mps >= run_from:
+		return &"run"
+	return &"trot" if mps >= trot_from else &"walk"
+
+
+## How fast the clip is played so that the hooves hold the ground.
+static func playback(sp: FlockSpecies, role: StringName, mps: float) -> float:
+	return mps / maxf(clip_mps(sp, role), 0.01)
 
 
 # --- fright --------------------------------------------------------------------------------------------------------------
@@ -819,7 +931,10 @@ func _kill(a: Animal) -> void:
 	if a.body != null:
 		a.body.lower(0.0)
 		a.body.no_more_hits()
-		a.body.play(&"death")
+		if a.posture == Posture.STAND:
+			a.body.play(&"death")
+		else:
+			a.body.play_from(&"death", a.body.clip_length(&"death") * DEATH_DOWN_FROM)
 	if _violence.has(a.id):
 		_book(a.id)
 	if Saves.service != null:

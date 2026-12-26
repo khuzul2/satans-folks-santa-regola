@@ -152,3 +152,84 @@ func test_a_blow_that_is_survived_is_booked_once_left_alone() -> void:
 	assert_false(a.dead)
 	d.flock.settle_now()
 	assert_eq(Game.state.run.deed_counts.get("deed_violence:%s" % a.id, 0), 1)
+
+
+func test_every_coat_has_every_clip_at_its_speed() -> void:
+	var roles: Array[StringName] = [&"idle", &"graze", &"look", &"lie", &"lie_down", &"get_up", &"bleat", &"graze_walk", &"walk",
+			&"trot", &"run", &"hit", &"death"]
+	for species: FlockSpecies in _flock.species:
+		assert_almost(species.scale, 1.0, 0.001, "%s at its real size" % species.id)
+		assert_almost(species.lie_sink_m, 0.0, 0.001, "%s has a lying clip" % species.id)
+		var said: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scenes/props/creatures/en_%s.clips.json" % species.id))
+		var clips: Dictionary = said["clips"]
+		for role: StringName in [&"graze_walk", &"walk", &"trot", &"run"]:
+			var clip: Dictionary = clips[String(species.clips[role])]
+			assert_almost(VillageFlock.clip_mps(species, role), JsonUtil.to_float(clip["speed_mps"]), 0.001,
+					"%s %s" % [species.id, role])
+		for scene: PackedScene in species.scenes:
+			var model: Node = scene.instantiate()
+			var what: String = scene.resource_path.get_file()
+			assert_true(what.begins_with("en_%s" % species.id), "%s is a %s" % [what, species.id])
+			var players: Array[Node] = model.find_children("*", "AnimationPlayer", true, false)
+			var skeletons: Array[Node] = model.find_children("*", "Skeleton3D", true, false)
+			assert_eq(players.size(), 1, what)
+			assert_eq(skeletons.size(), 1, what)
+			if players.size() == 1 and skeletons.size() == 1:
+				for role: StringName in roles:
+					var clip: StringName = species.clips.get(role, &"")
+					assert_true((players[0] as AnimationPlayer).has_animation(clip), "%s: %s" % [what, role])
+				assert_true((skeletons[0] as Skeleton3D).find_bone(species.torso_bone) >= 0, what + " torso bone")
+				assert_true((skeletons[0] as Skeleton3D).find_bone(species.head_bone) >= 0, what + " head bone")
+			model.free()
+
+
+func test_the_hooves_hold_the_ground_at_every_speed() -> void:
+	for species: FlockSpecies in _flock.species:
+		var fastest: float = species.run_mps * 1.25
+		var mps: float = species.walk_clip_mps * 0.5
+		var playing: StringName = &""
+		while mps <= fastest + species.walk_mps:
+			playing = VillageFlock.gait_of(species, mps, false, playing)
+			var rate: float = VillageFlock.playback(species, playing, mps)
+			assert_almost(rate * VillageFlock.clip_mps(species, playing), mps, 0.001, "no slide")
+			assert_true(rate >= 0.49 and rate <= 1.75, "%s %s at %.2f m/s plays at %.2f" % [species.id, playing, mps, rate])
+			mps += 0.05
+		var step: StringName = VillageFlock.gait_of(species, species.step_mps, true, &"")
+		assert_eq(step, &"graze_walk", "%s grazes on with its head down" % species.id)
+		assert_true(VillageFlock.playback(species, step, species.step_mps) < 1.5)
+		assert_eq(VillageFlock.gait_of(species, species.walk_mps, false, &""), &"walk", "%s walks" % species.id)
+		assert_eq(VillageFlock.gait_of(species, species.run_mps * 0.6, false, &""), &"trot", "%s trots" % species.id)
+		assert_eq(VillageFlock.gait_of(species, species.run_mps, false, &""), &"run", "%s runs" % species.id)
+
+
+func _coats(d: VillageDirector) -> Array[String]:
+	var out: Array[String] = []
+	for a: VillageFlock.Animal in d.flock.animals:
+		out.append(a.scene.resource_path.get_file().get_basename())
+	return out
+
+
+func test_coats_are_dealt_by_the_valley_and_kept() -> void:
+	var deals: Dictionary[String, bool] = {}
+	for world_seed: int in range(1, SEEDS + 1):
+		Game.new_game(world_seed)
+		var first: Array[String] = _coats(_director())
+		assert_eq(first, _coats(_director()), "the same again, seed %d" % world_seed)
+		var saved: Dictionary = JSON.parse_string(JSON.stringify(Game.state.to_dict()))
+		Game.new_game(world_seed + 100)
+		Game.state = GameState.from_dict(saved)
+		assert_eq(first, _coats(_director()), "the same after a load, seed %d" % world_seed)
+		deals[str(first)] = true
+		var goat_coats: Dictionary[String, bool] = {}
+		var brown_sheep: int = 0
+		var polled: int = 0
+		for n: int in range(first.size()):
+			polled += 1 if first[n].ends_with("_polled") else 0
+			if n < 4:
+				goat_coats[first[n].trim_suffix("_polled")] = true
+			else:
+				brown_sheep += 1 if first[n].contains("brown") else 0
+		assert_true(goat_coats.size() >= 2, "goat coats %s" % str(first))
+		assert_true(brown_sheep >= 1 and brown_sheep <= 2, "brown sheep %s" % str(first))
+		assert_true(polled > 0 and polled < first.size(), "horned and polled %s" % str(first))
+	assert_true(deals.size() > 1, "not the same in every valley")

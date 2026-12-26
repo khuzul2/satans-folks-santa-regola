@@ -37,6 +37,8 @@ const PATH: String = "res://content/rules/flock.tres"
 @export var step_m: float = 0.0                 # one steps on this far while grazing
 @export var lie_chance: float = 0.0             # by day
 @export var look_chance: float = 0.0
+@export var bleat_chance: float = 0.0           # when one looks up or starts to graze
+@export var night_stir_s: Vector2 = Vector2.ZERO   # after the night they get up one by one, this long after
 
 @export_group("Ground")
 @export var cell_m: float = 0.5                 # the ground is asked once per cell of this size and remembered
