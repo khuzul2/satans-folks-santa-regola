@@ -71,7 +71,7 @@ const FIRST_SQUARE_LANTERN: int = 5
 const ALTAR_LIGHT: int = 68
 const FIRST_TOWER_PIECE: int = 73
 const PORCH_LAMP: int = 189
-## The Dance of Death on the long wall towards the graves (tools/forge/paint_dance.py): the picture, where it hangs and its broken outline.
+## The Dance of Death on the long wall towards the graves (tools/forge/paint_dance.py): the picture, where it hangs and its torn sheet.
 const DANCE: String = "res://assets/forged/textures/tex_dance/"
 const DANCE_BAYS: int = 2                  # window bays closed for it, counted from the front
 const DANCE_DEEP: float = 0.10             # the plaster's edge runs back this far, into the stones
@@ -454,8 +454,9 @@ func _church_bays_side(b: VillageBuilder, x: float, yaw: float, z_from: float, z
 		b.box(Vector3(0.5, 4.0, 0.5), Vector3(x + (0.22 if x > 0.0 else -0.22), 2.0, z), "mat_ruin_stone")
 
 
-## The painted plaster of the Dance of Death: one sheet with a torn outline, a few centimetres before the stones, and the edge that
-## goes back into them. Its place and size come from the picture's own dance.json, as does whatever is put on it later.
+## The painted plaster of the Dance of Death: one torn sheet a few centimetres before the stones, with holes down to them; its rims thin
+## out over the stones or stand up thick, and go back into them. The picture's own dance.json says where it hangs and how large it is, as
+## for whatever is put on it later; its mesh comes from edge.json, made together with the picture.
 func _dance_of_death(b: VillageBuilder) -> void:
 	var made: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DANCE + "dance.json"))
 	var panel: Dictionary = JsonUtil.get_dict(made, "panel")
@@ -464,33 +465,31 @@ func _dance_of_death(b: VillageBuilder) -> void:
 	var right: Array = JsonUtil.get_array(panel, "right")
 	var yaw: float = rad_to_deg(atan2(-JsonUtil.to_float(right[2]), JsonUtil.to_float(right[0])))
 	var torn: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DANCE + "edge.json"))
-	var outline: PackedVector2Array = PackedVector2Array()
-	for entry: Variant in JsonUtil.get_array(torn, "outline_m"):
+	var points: PackedVector3Array = PackedVector3Array()
+	for entry: Variant in JsonUtil.get_array(torn, "points_m"):
 		var point: Array = entry
-		outline.append(Vector2(JsonUtil.to_float(point[0]), JsonUtil.to_float(point[1])))
-	var corners: PackedInt32Array = Geometry2D.triangulate_polygon(outline)
-	if corners.is_empty():
-		push_error("author_village: the outline of the painting cannot be filled")
+		points.append(Vector3(JsonUtil.to_float(point[0]), JsonUtil.to_float(point[1]), JsonUtil.to_float(point[2])))
+	var corners: Array = JsonUtil.get_array(torn, "corners")
+	if points.is_empty() or corners.is_empty() or corners.size() % 3 != 0:
+		push_error("author_village: the painting has no sheet")
 		_failed = true
 		return
 	var tool: SurfaceTool = SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	tool.set_smooth_group(-1)
+	tool.set_smooth_group(0)
 	for i: int in range(0, corners.size(), 3):
-		var a: Vector2 = outline[corners[i]]
-		var c: Vector2 = outline[corners[i + 1]]
-		var d: Vector2 = outline[corners[i + 2]]
-		var three: Array[Vector2] = [a, c, d]
-		if (c - a).cross(d - a) > 0.0:
-			three = [a, d, c]                       # clockwise from the front
-		for p: Vector2 in three:
-			_dance_corner(tool, p, 0.0, size)
-	for i: int in range(outline.size()):              # the outline runs counter-clockwise
-		var a: Vector2 = outline[i]
-		var c: Vector2 = outline[(i + 1) % outline.size()]
-		for corner: Vector3 in [Vector3(a.x, a.y, 0.0), Vector3(c.x, c.y, 0.0), Vector3(c.x, c.y, -DANCE_DEEP), Vector3(a.x, a.y, 0.0),
-				Vector3(c.x, c.y, -DANCE_DEEP), Vector3(a.x, a.y, -DANCE_DEEP)]:
-			_dance_corner(tool, Vector2(corner.x, corner.y), corner.z, size)
+		for k: int in [0, 2, 1]:                          # counter-clockwise in the file, clockwise from the front here
+			_dance_corner(tool, points[JsonUtil.to_int(corners[i + k])], size)
+	tool.set_smooth_group(-1)
+	for entry: Variant in JsonUtil.get_array(torn, "rims"):      # the plaster is on the left of the way round
+		var rim: Array = entry
+		for i: int in range(rim.size()):
+			var a: Vector3 = points[JsonUtil.to_int(rim[i])]
+			var c: Vector3 = points[JsonUtil.to_int(rim[(i + 1) % rim.size()])]
+			var deep_a: Vector3 = Vector3(a.x, a.y, -DANCE_DEEP)
+			var deep_c: Vector3 = Vector3(c.x, c.y, -DANCE_DEEP)
+			for corner: Vector3 in [a, c, deep_c, a, deep_c, deep_a]:
+				_dance_corner(tool, corner, size)
 	tool.generate_normals()
 	tool.generate_tangents()
 	tool.index()
@@ -499,9 +498,9 @@ func _dance_of_death(b: VillageBuilder) -> void:
 	b.extra = false
 
 
-func _dance_corner(tool: SurfaceTool, p: Vector2, z: float, size: Vector2) -> void:
+func _dance_corner(tool: SurfaceTool, p: Vector3, size: Vector2) -> void:
 	tool.set_uv(Vector2(p.x / size.x, 1.0 - p.y / size.y))
-	tool.add_vertex(Vector3(p.x, p.y, z))
+	tool.add_vertex(p)
 
 
 func _church(b: VillageBuilder, y: VillageBuilder) -> void:
