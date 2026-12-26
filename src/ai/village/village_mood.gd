@@ -283,7 +283,7 @@ func _parent_at() -> Vector3:
 ## The player swings or shoves within a child's fear: violence, though it can meet nobody.
 func _swung_near(player: Node3D) -> bool:
 	var p: Player = player as Player
-	return p != null and p.combat.move != null and _distance(p) <= watch.tuning.fear_near_m
+	return p != null and (p.combat.move != null or p.combat.shove_phase != PlayerCombat.Phase.NONE) and _distance(p) <= watch.tuning.fear_near_m
 
 
 ## Near enough to notice whichever way one faces, with a clear line (witness rules).

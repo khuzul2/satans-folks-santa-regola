@@ -132,6 +132,7 @@ const TORCH_TOSS_MPS: float = 0.3           # ...a little up,
 const TORCH_SPIN_RAD: float = 3.0           # ...and turning, at most
 var bleed_left_s: float = 0.0               # P3-D: a knife cut bleeds (game-design.md 8.2: 3 damage per second for 5 s, a new cut restarts it)
 var _bleed_dps: float = 0.0
+var _bled_by: StringName = KILLER_FIRE         # who made the cut that bleeds: a death by it is theirs
 var _burned: bool = false                  # fire touched it: it does not get up again
 var _rise_total_s: float = 0.0
 var _rise_sinks: bool = false
@@ -651,6 +652,7 @@ func apply_bleed(dps: float, seconds: float) -> void:
 		return
 	_bleed_dps = dps
 	bleed_left_s = seconds
+	_bled_by = last_info.attacker_id if last_info != null else KILLER_FIRE
 
 
 func _tick_bleed(delta: float) -> void:
@@ -661,11 +663,11 @@ func _tick_bleed(delta: float) -> void:
 	health -= _bleed_dps * delta
 	if health <= 0.0 and body != Body.DEAD:
 		bleed_left_s = 0.0
-		die(null)
+		die(null, null, _bled_by)
 
 
-## Standing in fire (FireArea): `damage` per second for `dt`; no hit zones, no poise.
-func apply_fire(damage: float, dt: float) -> void:
+## Standing in fire (FireArea): `damage` per second for `dt`; no hit zones, no poise. `by`: who lit it (the player's torch).
+func apply_fire(damage: float, dt: float, by: StringName = KILLER_FIRE) -> void:
 	_stir()
 	if body == Body.DEAD or archetype.immortal or is_protected():
 		return
@@ -673,7 +675,7 @@ func apply_fire(damage: float, dt: float) -> void:
 	health -= damage * dt
 	_pain_cue()
 	if health <= 0.0:
-		die(null)
+		die(null, null, by)
 
 
 ## Alerted for good: knows where the player is.
@@ -1599,8 +1601,9 @@ func _shield_break() -> void:
 	Audio.play_cue(&"hit_shield_wood", chest())
 
 
-## `info` is the killing blow; null for a death with no blow (fire): the killer is then `&"fire"`. `result` says what part a blow hit.
-func die(info: HitInfo, result: HitResult = null) -> void:
+## `info` is the killing blow; null for a death with no blow (bleeding, fire): the killer is then `by`, who caused it, else
+## `&"fire"`. Witnesses are those who see the death. `result` says what part a blow hit.
+func die(info: HitInfo, result: HitResult = null, by: StringName = KILLER_FIRE) -> void:
 	_stir()
 	if body == Body.DEAD or is_protected():
 		return
@@ -1626,7 +1629,7 @@ func die(info: HitInfo, result: HitResult = null) -> void:
 	if archetype.cue_death != &"":
 		Audio.play_cue(archetype.cue_death, global_position + Vector3.UP * 0.8)
 	Audio.play_cue(&"body_fall", global_position)
-	var killer: StringName = info.attacker_id if info != null else KILLER_FIRE
+	var killer: StringName = info.attacker_id if info != null else by
 	Game.kill_npc(actor_id, killer, WitnessService.count_kill(self, killer))                  # books the death and emits Bus.actor_died (architecture.md 5.2)
 	died.emit(self, info)
 	if archetype.ragdoll and skeleton != null:

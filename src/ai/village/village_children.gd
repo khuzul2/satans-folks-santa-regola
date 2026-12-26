@@ -90,12 +90,14 @@ func parent_of(id: StringName) -> StringName:
 
 ## Parents and days worked out anew: at the start and whenever somebody dies.
 func refresh() -> void:
+	var before: Dictionary[StringName, StringName] = _parents.duplicate()
 	_parents.clear()
 	for id: StringName in infants:
 		_parents[id] = _best_parent(infants[id].home)
 	for p: VillageDirector.Person in kids:
 		if p.dead:
 			continue
+		var home_before: StringName = p.home
 		p.home = p.own_home
 		var parent: StringName = _best_parent(p.own_home)
 		_parents[p.id] = parent
@@ -109,11 +111,9 @@ func refresh() -> void:
 		else:
 			p.speed = p.own_speed
 			p.day = _own_day(p)
+		if before.get(p.id, &"") != parent or home_before != p.home:
+			p.with_parent = false                      # others' deaths pass them by: their way goes on
 	_space()
-	for p: VillageDirector.Person in kids:
-		p.from_id = &""                                # the way is read anew
-		p.to_id = &""
-		p.with_parent = false
 
 
 func _best_parent(home: StringName) -> StringName:

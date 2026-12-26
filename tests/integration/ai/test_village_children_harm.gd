@@ -266,3 +266,82 @@ func test_no_lust_or_obsession_names_a_child_even_when_forced() -> void:
 	assert_eq(Game.npc(&"amb_t_kid").obsessed_stage, 0)
 	Game.npc(&"amb_t_kid").obsessed_stage = 1
 	assert_eq(Soul.obsession_event(&"amb_t_kid"), 0)
+
+
+func _deed(id: String, subject: StringName) -> int:
+	var key: String = "%s:%s" % [id, subject]
+	return Game.state.run.deed_counts[key] if Game.state.run.deed_counts.has(key) else 0
+
+
+## Who bleeds or burns to death of what the player did is murdered, seen by those who see the death.
+func test_a_death_by_bleeding_or_by_the_players_fire_is_murder() -> void:
+	await _village()
+	var cut: CombatActor = await _person(&"amb_t_cut", Vector3(0.0, 0.05, -1.5), Vector3.ZERO)
+	await _person(&"amb_t_seer", Vector3(4.0, 0.05, -5.0), Vector3(0.0, 0.0, -1.5))
+	blow(cut, hit_info(5.0, 1.0, Enums.BodyPart.ARM_L))
+	cut.apply_bleed(1000.0, 5.0)
+	await frames(10)
+	assert_false(cut.is_alive())
+	assert_eq(_deed("deed_murder", &"amb_t_cut"), 1, str(Game.state.run.deed_counts))
+	assert_true(Game.npc(&"amb_t_seer").knows.has(VillageRules.SAW_KILLING))
+	var burnt: CombatActor = await _person(&"amb_t_burnt", Vector3(-3.0, 0.05, -2.0), Vector3.ZERO)
+	burnt.health = 1.0
+	FireArea.ignite(arena, burnt.global_position + Vector3.UP * 0.5)
+	await frames(60)
+	assert_false(burnt.is_alive())
+	assert_eq(_deed("deed_murder", &"amb_t_burnt"), 1, str(Game.state.run.deed_counts))
+
+
+func test_a_shove_beside_a_child_sends_it_running() -> void:
+	await _village()
+	var kid: CombatActor = await _person(&"amb_t_kid", Vector3(0.0, 0.05, -2.0), Vector3.ZERO, 9)
+	player.set_look(PI, 0.0)                                  # shoving the other way
+	await frames(20)
+	assert_ne(_mood(kid).reaction, R.FLEE)
+	player.combat.begin_shove()
+	for i: int in range(30):
+		player.combat.step_shove(DT)
+		await frames(1)
+	assert_true(_mood(kid).history.has(int(R.FLEE)), str(_mood(kid).history))
+
+
+func test_no_child_is_called_to_stand_by_a_body() -> void:
+	await _village()
+	var kid: CombatActor = await _person(&"amb_t_kid", Vector3(0.0, 0.05, -4.0), Vector3.ZERO, 9)
+	_mood(kid).gather(Vector3(3.0, 0.0, -4.0), 30.0)
+	assert_eq(_mood(kid).reaction, R.NONE)
+
+
+func test_under_seven_finds_no_body_and_is_told_nothing() -> void:
+	await _village()
+	var dead: CombatActor = await _person(&"amb_t_man", Vector3(1.5, 0.05, -4.0), Vector3.ZERO)
+	dead.die(null)
+	await _person(&"amb_t_small", Vector3(0.0, 0.05, -4.0), Vector3(1.5, 0.0, -4.0), 5)    # comes upon it: not fleeing from the fall
+	await frames(150)
+	assert_eq(watch.unfound().size(), 1, "not found on their way")
+	Bus.bell_rang.emit(Enums.Bell.PRIME)
+	await frames(5)
+	assert_eq(watch.unfound().size(), 1, "nor at Prime")
+	await _person(&"amb_t_teller", Vector3(0.0, 0.05, -5.0), Vector3(0.0, 0.0, -20.0))
+	Game.npc(&"amb_t_teller").knows.append(StringName(VillageRules.FACT_VIOLENCE + "x"))
+	watch.arrived_fleeing(null)
+	assert_true(Game.npc(&"amb_t_small").knows.is_empty(), str(Game.npc(&"amb_t_small").knows))
+
+
+func test_what_a_child_under_seven_sees_on_the_player_books_nothing() -> void:
+	await _village(11.0)
+	Game.set_blood(600.0)
+	var kid: CombatActor = await _person(&"amb_t_small", Vector3(0.0, 0.05, -5.0), Vector3.ZERO, 5)
+	await frames(240)
+	assert_true(kid.perception.suspicion >= watch.detection.suspicion_investigate, "it has looked: %.0f" % kid.perception.suspicion)
+	assert_eq(_deed("deed_seen_bloody", &""), 0)
+
+
+func test_a_child_that_sees_somebody_fall_runs() -> void:
+	await _village()
+	var victim: CombatActor = await _person(&"amb_t_man", Vector3(0.0, 0.05, -4.0), Vector3.ZERO)
+	var kid: CombatActor = await _person(&"amb_t_kid", Vector3(3.0, 0.05, -4.0), Vector3(0.0, 0.0, -4.0), 9)
+	victim.die(null)                                          # not the player's doing: nobody else tells them
+	await frames(30)
+	assert_true(_mood(kid).history.has(int(R.FLEE)), str(_mood(kid).history))
+	assert_false((kid.brain as VillagerBrain).provoked, "the child's way of running, not a fighter's")

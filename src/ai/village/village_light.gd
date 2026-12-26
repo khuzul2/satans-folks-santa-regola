@@ -504,13 +504,12 @@ func _head_back(p: VillageDirector.Person, dt: float) -> void:
 	a.turn_toward(a.global_position + a._wish, dt)
 
 
-## The metres of the way nearest to `at`, from where they were to where the rule is: nobody walks back for a point behind them.
+## The metres of the way nearest to `at`, from where they were on to its end: nobody walks back for a point behind them.
 func _nearest_m(p: VillageDirector.Person, at: Vector3) -> float:
 	var best_m: float = p.walked_m
 	var best: float = _flat(at, ScheduleRules.point_along(p.way, best_m))
 	var m: float = p.walked_m + NEAREST_STEP_M
-	var due: float = _due_now(p)
-	while m <= due:
+	while m <= p.in_m:
 		var d: float = _flat(at, ScheduleRules.point_along(p.way, m))
 		if d < best:
 			best = d
@@ -619,6 +618,9 @@ func _move(p: VillageDirector.Person, a: CombatActor, dt: float) -> void:
 				yaw = atan2(at.x - to.x - p.aside.x, at.z - to.z - p.aside.z)
 			to += p.aside
 		brain.acts = []
+	elif not walking and place.indoors and _flat(at, place.outside) > VillageDirector.AT_M * 2.0:
+		p.free = true                               # sent home from where they stand (no way there): by the navigation mesh
+		return
 	elif not place.indoors:
 		if walking:
 			brain.acts = []

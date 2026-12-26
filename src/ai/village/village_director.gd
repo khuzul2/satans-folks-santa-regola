@@ -133,6 +133,7 @@ class Person:
 	var aimed: bool = false
 	var door_near: bool = false
 	var slow_reason: bool = false
+	var interrupted: bool = false           # something else had the body: the way is taken up where it is when that ends
 	var turned_out: bool = false            # called out by the muster (P3-140): leaves the house, and has a body however far
 	var bound: bool = false                 # full because what they are doing needs it, whatever the limit
 	var wishes: bool = false                # ...or full if the limit has room: they mind something
@@ -317,13 +318,12 @@ func let_go(id: StringName) -> void:
 	if p == null:
 		return
 	if p.turned_out and is_instance_valid(p.body) and p.slot != null and p.way.size() > 1:
-		p.walked_m = _nearest_m(p, p.body.global_position)     # they ran elsewhere: on from here, not from where they were called
+		p.walked_m = _nearest_m(p, p.body.global_position, _due_m(p))     # they ran elsewhere: on from here, not from where they were called
 	p.turned_out = false
 
 
-## How far along their way the point nearest to `at` lies, out of doors and no farther than they are due by now.
-func _nearest_m(p: Person, at: Vector3) -> float:
-	var end: float = _due_m(p)
+## How far along their way the point nearest to `at` lies, out of doors and no farther than `end`.
+func _nearest_m(p: Person, at: Vector3, end: float) -> float:
 	var m: float = minf(p.out_m, end)
 	var best_m: float = m
 	var best: float = INF
@@ -336,6 +336,14 @@ func _nearest_m(p: Person, at: Vector3) -> float:
 			break
 		m = minf(m + 0.5, end)
 	return best_m
+
+
+## A body that is out of doors goes on from the point of its way nearest to it, no farther than `end_m` (one that ran off, or
+## was sent home and out again): nobody walks back to where the way broke off, or to its start. One ahead of the rule waits there.
+func _take_up(p: Person, end_m: float) -> void:
+	if p.placed and is_instance_valid(p.body) and p != _making and p.phase == Phase.OUT and p.broke_off == &"" \
+			and p.way.size() > 1 and p.walked_m < p.in_m - 0.01:
+		p.walked_m = _nearest_m(p, p.body.global_position, end_m)
 
 
 ## True when this person stands out of doors in the body, at no door.
@@ -745,6 +753,7 @@ func _physics_process(delta: float) -> void:
 
 func _read_rule(p: Person, now_s: float) -> void:
 	p.read_tick = _tick_n
+	var was: PlaceSlot = p.slot
 	if Game.state.run.flags.get(p.flag, 0) == 1:
 		p.slot = _kept_home(p)
 		p.with_parent = false
@@ -752,6 +761,9 @@ func _read_rule(p: Person, now_s: float) -> void:
 		p.slot = ScheduleRules.slot_at(p.day, now_s, Clock.tuning.cycle_real_s)
 		if _standing_indoors(p):
 			var soon: PlaceSlot = ScheduleRules.slot_at(p.day, now_s + DOOR_LEAD_S, Clock.tuning.cycle_real_s)
+			if soon.from_place == soon.to_place and soon.to_place != p.slot.to_place:
+				soon.from_place = p.slot.to_place  # a way shorter than the lead: already arrived by then, so it is setting out
+				soon.activity = ScheduleRules.ACTIVITY_WALK
 			if soon.from_place != soon.to_place:
 				soon.progress = 0.0
 				p.slot = soon
@@ -774,6 +786,8 @@ func _read_rule(p: Person, now_s: float) -> void:
 			_trim(p)
 			p.walked_m = p.out_m
 			p.spot = _free_spot(p)
+			# a leg that sets out as usual has only just begun; after being kept at home the body may be anywhere along it
+			_take_up(p, p.in_m if was != null and was.activity == ScheduleRules.ACTIVITY_STAY_HOME else _due_m(p))
 	elif p.to_id != p.slot.to_place:
 		p.from_id = p.slot.from_place          # set down there with no walk (a load, a flag)
 		p.to_id = p.slot.to_place
@@ -1021,6 +1035,8 @@ func _drive(p: Person, delta: float, index: int) -> void:
 		return
 	if p.body.health < p.body.health_max:
 		Game.npc(p.id).health = p.body.health   # a wound is kept while they have no body
+	if p.brain.provoked or p.brain.routine_paused:
+		p.interrupted = true
 	if levels.step(p, index):
 		return
 	_animate(p, delta, index)
@@ -1029,6 +1045,9 @@ func _drive(p: Person, delta: float, index: int) -> void:
 		_break_off(p)
 		p.brain.goal = Vector3.INF
 		return
+	if p.interrupted:
+		p.interrupted = false
+		_take_up(p, p.in_m)
 	_lantern(p)
 	if not p.placed:
 		_snap(p)

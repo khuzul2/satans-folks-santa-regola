@@ -236,3 +236,111 @@ func test_saves_with_and_without_children() -> void:
 	assert_not_null(body)
 	assert_almost(body.model_root.scale.y, _tuning.child_scale.y, 0.001)
 	d.free()
+
+
+## Somebody with a body who is walking a long way and has most of it before them.
+func _walker(d: VillageDirector) -> VillageDirector.Person:
+	for p: VillageDirector.Person in d._people:
+		if is_instance_valid(p.body) and p.slot.from_place != p.slot.to_place and p.phase == VillageDirector.Phase.OUT \
+				and p.in_m - p.walked_m > 40.0:
+			return p
+	return null
+
+
+## Out alone when the evil time comes, or kept in by a flag: they walk home from where they stand, through their door.
+func test_children_sent_home_get_there() -> void:
+	var d: VillageDirector = await _village(15.6)
+	var sent: Array[VillageDirector.Person] = []
+	for p: VillageDirector.Person in d.children.kids:
+		var alone: bool = not p.with_parent and is_instance_valid(p.body)
+		if alone and p.age < 13:
+			sent.append(p)
+		elif alone:                                     # the older ones by the flag
+			Game.set_flag(ScheduleRules.stay_home_flag(p.id))
+			sent.append(p)
+	assert_true(sent.size() >= 4, "out: %d" % sent.size())
+	Game.state.run.shadow_start = 3
+	Engine.time_scale = 4.0
+	var left: Array[String] = []
+	for i: int in range(120):
+		await _ticks(30)
+		left.clear()
+		for p: VillageDirector.Person in sent:
+			if not d.is_indoors(p.id):
+				left.append("%s %.0f m" % [p.id, d._flat(d.position_of(p.id), d.home_of(p.id).outside)])
+		if left.is_empty():
+			break
+	Engine.time_scale = 1.0
+	assert_true(left.is_empty(), "not home: %s" % str(left))
+
+
+## A death changes nothing for a child whose own parent and home it leaves as they were.
+func test_a_death_elsewhere_leaves_a_childs_way_alone() -> void:
+	var d: VillageDirector = _director()
+	var child: VillageDirector.Person = d._person(&"amb_59")
+	var other: VillageDirector.Person = null
+	for p: VillageDirector.Person in d._people:
+		if not p.child and VillageChildren.house_of(p.home) != VillageChildren.house_of(child.home):
+			other = p
+			break
+	child.from_id = &"a"
+	child.to_id = &"b"
+	child.with_parent = true
+	Game.kill_npc(other.id, &"", 0)
+	d._on_actor_died(other.id, &"", 0)
+	assert_eq(child.from_id, &"a")
+	assert_eq(child.to_id, &"b")
+	assert_true(child.with_parent)
+	var parent: StringName = d.parent_of(child.id)
+	Game.kill_npc(parent, &"", 0)
+	d._on_actor_died(parent, &"", 0)
+	assert_false(child.with_parent, "their own parent: they are with them no more")
+	d.free()
+
+
+## After a flight, and after being kept at home and let out again, the way is taken up where the body is.
+func test_after_a_flight_nobody_walks_back() -> void:
+	var d: VillageDirector = await _village(16.15)
+	var p: VillageDirector.Person = _walker(d)
+	assert_not_null(p)
+	if p == null:
+		return
+	var way: PackedVector3Array = p.way
+	for kept: bool in [false, true]:
+		var at: float = p.walked_m + 15.0
+		var there: Vector3 = ScheduleRules.point_along(way, at) + Vector3.UP * 0.05
+		_slice.put_player(Vector2(there.x + 2.0, there.z), 0.0)     # near: a full body
+		await _ticks(30)
+		if kept:
+			Game.set_flag(ScheduleRules.stay_home_flag(p.id))
+		else:
+			p.brain.routine_paused = true
+		await _ticks(8)                                             # (a light one's day is read every sixth tick)
+		p.body.global_position = there                              # they ran on
+		if kept:
+			Game.set_flag(ScheduleRules.stay_home_flag(p.id), false)
+		else:
+			p.brain.routine_paused = false
+		await _ticks(10)
+		assert_true(p.walked_m > at - 2.0, "kept %s: at %.1f m of the way, not %.1f m" % [kept, p.walked_m, at])
+
+
+func test_a_childs_parent_is_the_directors() -> void:
+	var d: VillageDirector = _director()
+	assert_ne(d.parent_of(&"amb_59"), &"")
+	assert_eq(VillageKin.nearest_parent(&"amb_59", Vector3.ZERO), d.parent_of(&"amb_59"))
+	d.free()
+
+
+## The roster is in name order, whatever order the content holds the names in.
+func test_the_roster_does_not_follow_the_load_order() -> void:
+	var d: VillageDirector = _director()
+	var grown: Array[String] = []
+	var kids: Array[String] = []
+	for p: VillageDirector.Person in d._people:
+		(kids if p.child else grown).append(String(p.id))
+	d.free()
+	for list: Array[String] in [grown, kids]:
+		var sorted: Array[String] = list.duplicate()
+		sorted.sort()
+		assert_eq(list, sorted)
