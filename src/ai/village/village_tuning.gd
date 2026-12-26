@@ -5,6 +5,10 @@ extends Resource
 
 const PATH: String = "res://content/rules/village.tres"
 
+@export_group("Bodies")
+@export var old_pace: float = 1.0              # the old walk this share of the pace their legs would give
+@export var hurry_from_hour: float = 0.0       # who sets out for home from this hour on walks briskly, whatever their legs
+
 @export_group("Children")
 @export var children_present: bool = false     # off until there are child bodies: then the village is the 66 grown people only
 @export var kin_houses: Dictionary[StringName, StringName] = {}   # house -> the household of kin that takes its children in

@@ -68,6 +68,8 @@ static func populate(director: VillageDirector, count: int, hour: float) -> void
 		p.home = model.home
 		p.flag = ScheduleRules.stay_home_flag(p.id)
 		p.look = model.look
+		p.wear = model.wear
+		p.stride = model.stride
 		p.stagger_s = fmod(float(i) * 0.37, 4.0)
 		@warning_ignore("integer_division")
 		var round_n: int = 1 + i / models.size()

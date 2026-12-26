@@ -222,8 +222,10 @@ func _set_up(day: int, kind: BurialRules.Kind) -> void:
 	_add_heap()
 	crosses_shown = -1
 	_show_crosses(BurialRules.crosses(Game.state.valley.burial_days, day, Clock.now_hours(), Clock.tuning.day_start_hour))
+	var director: VillageDirector = VillageDirector.current()
+	var people: Array[StringName] = director.mourner_ids(_plan.size()) if director != null else []
 	for m: BurialRules.Mourner in _plan:
-		var a: CombatActor = _mourner(m)
+		var a: CombatActor = _mourner(m, _look_for(director, people, m))
 		if a != null:
 			for other: CombatActor in mourners:          # shoulder to shoulder: they do not push each other off their places
 				a.add_collision_exception_with(other)
@@ -231,13 +233,34 @@ func _set_up(day: int, kind: BurialRules.Kind) -> void:
 			mourners.append(a)
 
 
-func _mourner(m: BurialRules.Mourner) -> CombatActor:
+## The look of one of the villagers who are away from their day for this burial, a man or a woman as the mourner's pose wants (else any);
+## null without a village.
+func _look_for(director: VillageDirector, people: Array[StringName], m: BurialRules.Mourner) -> VillageLooks.Look:
+	if people.is_empty():
+		return null
+	var sex: String = "m" if BurialRules.MEN.has(m.body) else "f"
+	var pick: int = 0
+	for i: int in range(people.size()):
+		if director.looks.sex_of(people[i]) == sex:
+			pick = i
+			break
+	var id: StringName = people[pick]
+	people.remove_at(pick)
+	return director.wear_of(id)
+
+
+func _mourner(m: BurialRules.Mourner, look: VillageLooks.Look) -> CombatActor:
 	var def: ActorDef = Content.actor(BurialRules.VILLAGER_ID)
-	var a: CombatActor = def.scene.instantiate() as CombatActor
+	var scene: PackedScene = def.scene if look == null else look.scene()
+	var a: CombatActor = scene.instantiate() as CombatActor
 	var unarmed: ActorDef = def.duplicate() as ActorDef
 	unarmed.weapon_id = &""                              # nobody brings a pitchfork to a grave
 	var arch: ArchetypeDef = (Content.get_def(&"arch_villager") as ArchetypeDef).duplicate() as ArchetypeDef
-	arch.model_candidates = [BODIES[m.body]] as Array[String]
+	if look == null:
+		arch.model_candidates = [BODIES[m.body]] as Array[String]
+	else:
+		arch.models = [] as Array[PackedScene]
+		VillageDirector.dress_body(a, look)
 	var clips: Dictionary[StringName, StringName] = arch.clips.duplicate()
 	clips[&"mourn"] = m.pose                              # the animator takes only the clips its archetype names
 	arch.clips = clips
@@ -263,7 +286,7 @@ func _mourner(m: BurialRules.Mourner) -> CombatActor:
 		if not turn.setup(a, a.skeleton):
 			turn.queue_free()
 			turn = null
-		elif BurialRules.HOODED_BODIES.has(m.body):
+		elif look == null and BurialRules.HOODED_BODIES.has(m.body):
 			turn.lift_deg = MournerHeadTurn.LIFT_HOODED_DEG
 	head_turns.append(turn)
 	return a

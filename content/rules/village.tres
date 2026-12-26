@@ -4,6 +4,8 @@
 
 [resource]
 script = ExtResource("1")
+old_pace = 0.92
+hurry_from_hour = 20.0
 children_present = false
 kin_houses = Dictionary[StringName, StringName]({&"house_1": &"house_8", &"house_8": &"house_1", &"house_2": &"house_3", &"house_3": &"house_2", &"house_5": &"house_6", &"house_6": &"house_5", &"house_7": &"house_4", &"square_row_1": &"square_row_2", &"square_row_3": &"square_row_5", &"square_row_4": &"square_row_5", &"baker": &"square_row_1"})
 child_scale = Vector3(0.58, 0.75, 0.92)
