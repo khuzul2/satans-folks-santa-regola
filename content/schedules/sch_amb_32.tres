@@ -53,14 +53,13 @@ leaves = true
 
 [sub_resource type="Resource" id="e8"]
 script = ExtResource("2")
-from_hour = 18.03
+from_hour = 18.4
 activity = &"drink"
 place_id = &"plc_inn_common"
-leaves = true
 
 [sub_resource type="Resource" id="e9"]
 script = ExtResource("2")
-from_hour = 20.9
+from_hour = 20.85
 activity = &"rest"
 place_id = &"plc_home_square_row_1"
 leaves = true

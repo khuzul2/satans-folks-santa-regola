@@ -616,12 +616,13 @@ func is_child() -> bool:
 	return actor_def != null and actor_def.age_group == Enums.AgeGroup.CHILD
 
 
-## A shove (HitInfo kind SHOVE): the body is pushed `metres` along `dir`; a long shove or a slowed leg puts it on the ground.
+## The village may move a calm body with its own tick asleep (plan-66 A): whatever is done to it wakes it first.
 func _stir() -> void:
 	if light_wake.is_valid():
 		light_wake.call()
 
 
+## A shove (HitInfo kind SHOVE): the body is pushed `metres` along `dir`; a long shove or a slowed leg puts it on the ground.
 func apply_knockback(dir: Vector3, metres: float) -> void:
 	_stir()
 	if body == Body.DEAD or body == Body.RISING or body == Body.DOWNED or archetype.immortal:

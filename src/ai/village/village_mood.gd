@@ -94,7 +94,7 @@ func tick(delta: float) -> bool:
 		p.alert_to(player.global_position)
 		next = fear
 	if player != null and not is_watch:
-		next = watch.in_a_crowd(self, next, _distance(player))
+		next = watch.in_a_crowd(self, next, _distance(player), fear)
 	# who remembers a killing is not put off by having just minded something: only a graver thing keeps them
 	if next != R.NONE and finding_left_s <= 0.0 and VillageRules.takes_over(reaction, next) and (next == fear or not _quiet.has(next)):
 		begin(next)

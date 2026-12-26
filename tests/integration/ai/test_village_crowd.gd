@@ -77,7 +77,23 @@ func test_blood_in_a_crowd_sends_only_two_to_the_watch() -> void:
 		if a != w and (_mood(a).history.has(int(R.AVOID)) or _mood(a).history.has(int(R.STARE))):
 			quiet += 1
 	assert_true(quiet >= 8 - watch.tuning.callers_max, "the others look or back off: %d" % quiet)
-	assert_true(watch._cried_s.size() <= watch.tuning.cries_max)
+
+
+## Ten who take fright in the same moment: only so many raise their voices in any window.
+func test_a_fright_of_ten_raises_only_so_many_voices() -> void:
+	await _village(11.0)
+	player.global_position = Vector3(0.0, 0.05, 60.0)
+	await _ring()
+	var made: Array[int] = []
+	for a: CombatActor in people:
+		_mood(a).begin(R.FLEE)
+	var window: int = int(watch.tuning.cries_window_s * 60.0)
+	var most: int = 0
+	for i: int in range(window * 2):
+		await tree.physics_frame
+		made.append(watch.cries_made)
+		most = maxi(most, made[i] - (made[i - window + 1] if i >= window - 1 else 0))
+	assert_eq(most, watch.tuning.cries_max, "%d cries in %.0f s" % [most, watch.tuning.cries_window_s])
 
 
 func test_many_bodies_do_not_draw_the_whole_village() -> void:

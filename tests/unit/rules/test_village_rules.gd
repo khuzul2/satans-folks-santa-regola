@@ -90,6 +90,14 @@ func test_in_a_crowd_only_a_few_run_to_the_watch() -> void:
 	assert_eq(VillageRules.in_a_crowd(R.FLEE, 9, 0.0, 5.0, _v), R.FLEE, "flight is nobody else's business")
 
 
+## Who saw the killing is never held below their fear by what the others are doing.
+func test_a_crowd_holds_nobody_below_their_fear() -> void:
+	var far: float = _v.fear_keep_m + 2.0
+	assert_eq(VillageRules.in_a_crowd(R.CALL_WATCH, _v.callers_max, 0.0, far, _v), R.STARE)
+	assert_eq(VillageRules.in_a_crowd(R.CALL_WATCH, _v.callers_max, 0.0, far, _v, R.AVOID), R.AVOID)
+	assert_eq(VillageRules.in_a_crowd(R.CALL_WATCH, _v.callers_max, 0.0, 3.0, _v, R.FLEE), R.FLEE)
+
+
 func test_only_so_many_cry_out_at_once() -> void:
 	var cried: Array[float] = []
 	for i: int in range(_v.cries_max):

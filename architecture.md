@@ -489,7 +489,7 @@ Verified in a prototype. Each character is one mesh with one surface:
 
 | Level | When | What runs |
 |---|---|---|
-| Full | < 40 m or in combat, at most 24 actors | Physics body, animation tree, perception, barks |
+| Full | < 40 m or in combat, at most 24 actors; only what cannot wait (a blow, a fight, a door, a bench, the last steps to a spot) may pass it, by at most 6 (30) for a few seconds. Holds after a blow or a noise, new bodies and the aim give way at 24 | Physics body, animation tree, perception, barks |
 | Reduced | < 120 m | Moves along the navigation path, simple animation at 15 Hz |
 | Light | < 120 m, calm, not one of the nearest 24 (66 souls, 2026-12-25) | Slides along its stored route without a physics step, poses at 5 to 15 Hz by distance, senses a few times a second; full again before anybody touches, hits or meets it |
 | Abstract | Farther away | Only a position on the schedule, updated once per in-game minute; no node exists |

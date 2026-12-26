@@ -40,18 +40,24 @@ leaves = true
 
 [sub_resource type="Resource" id="e6"]
 script = ExtResource("2")
-from_hour = 18.09
+from_hour = 18.45
+activity = &"drink"
+place_id = &"plc_inn_common"
+
+[sub_resource type="Resource" id="e7"]
+script = ExtResource("2")
+from_hour = 21.75
 activity = &"rest"
 place_id = &"plc_home_house_6"
 leaves = true
 
-[sub_resource type="Resource" id="e7"]
+[sub_resource type="Resource" id="e8"]
 script = ExtResource("2")
-from_hour = 22.12
+from_hour = 22.75
 activity = &"sleep"
 place_id = &"plc_home_house_6"
 
 [resource]
 script = ExtResource("1")
 id = &"sch_amb_24"
-entries = Array[ExtResource("3")]([SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7")])
+entries = Array[ExtResource("3")]([SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8")])

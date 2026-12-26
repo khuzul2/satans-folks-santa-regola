@@ -39,10 +39,12 @@ const POSE_TICKS: Array[int] = [2, 4, 6, 12, 30]   # ...posed this often (30, 15
 const MOVE_FAR_M: float = 40.0
 const MOVE_TICKS: Array[int] = [1, 2, 6]           # near, far, out of view
 const CELL_M: float = 1.5
-const ROOM_M: float = 0.85                # two walkers give each other this much
+const ROOM_M: float = 0.95                # two walkers give each other this much (and so stay 0.7 m apart, centre to centre)
 const ASIDE_MAX_M: float = 0.7
 const ASIDE_BACK_MPS: float = 0.35
 const PUSH_MPS_PER_M: float = 2.5
+const JOIN_M: float = 0.1                 # farther than a step and this from where they should be, they walk there
+const SHORTCUT_M: float = 4.5             # ...straight to a point of their way no farther than this
 const SIDE_ROOM_M: float = 0.3            # a body's width is left to the wall beside the way
 const FLOOR_UP_M: float = 0.7
 const FLOOR_DOWN_M: float = 0.9
@@ -164,6 +166,10 @@ func step(p: VillageDirector.Person, index: int) -> bool:
 		if p.light:
 			wake(p)
 		return false
+	if p.light and p.free and _full_now < director.full_limit and (_tick + index) % DOOR_EVERY == 0 \
+			and not (p.wishes or p.brain.provoked or p.brain.routine_paused):
+		wake(p)                                   # calm and off their way: there is room to walk back with their collisions
+		return false
 	if not p.light and not _sleep(p):
 		return false
 	_run(p, index)
@@ -180,13 +186,15 @@ func _wants_full(p: VillageDirector.Person, index: int) -> bool:
 	if p.bound:
 		p.full_until = _tick + int(HOLD_S / _delta)
 		return true
-	if _tick < p.full_until:
+	# a hold (a blow or a noise a moment ago, a body just made) and the aim give way when the limit is full: only MUST does not
+	var room: bool = _full_now + (1 if p.light else 0) <= director.full_limit
+	if _tick < p.full_until and room:
 		return true
 	if _eye != Vector3.INF:
 		var to: Vector3 = a.global_position + Vector3.UP * 1.2 - _eye
 		var along: float = to.dot(_look)
 		p.aimed = along > 0.0 and along < AIM_REACH_M and (to - _look * along).length() < (AIM_OUT_M if p.aimed else AIM_IN_M)
-		if p.aimed:
+		if p.aimed and room:
 			return true
 	var player: Node3D = director.player
 	if player == null:
@@ -336,6 +344,7 @@ func _sleep(p: VillageDirector.Person) -> bool:
 	if not p.light:
 		_full_now -= 1
 	p.light = true
+	p.slept_tick = _tick
 	p.move_s = 0.0
 	p.pose_s = 0.0
 	p.sense_s = 0.0
@@ -356,6 +365,7 @@ func wake(p: VillageDirector.Person) -> void:
 	_full_now += 1
 	var a: CombatActor = p.body
 	a.light_wake = Callable()
+	_pass_the_sleep(a, float(_tick - p.slept_tick) * _delta)
 	if not p.free and p.walked_m < p.in_m - 0.01:
 		p.walked_m = minf(p.walked_m + LAG_M, maxf(p.walked_m, _due_now(p)))   # the point it walks to, ahead of where it is
 	_pose(p)
@@ -366,6 +376,13 @@ func wake(p: VillageDirector.Person) -> void:
 		var mount: ZoneMount = zone.get_parent() as ZoneMount
 		mount.set_physics_process(true)
 		mount.sync_zone()
+
+
+## What the body's own tick would have counted on while it slept.
+func _pass_the_sleep(a: CombatActor, slept_s: float) -> void:
+	a.poise = CombatRules.poise_regen(a.poise, a.poise_max, slept_s, a.rules)
+	a.block_age_s += slept_s
+	a.last_hit_age_s += slept_s
 
 
 ## Something is being done to the body (a blow, a shove, fire, death): full before it lands.
@@ -584,10 +601,23 @@ func _move(p: VillageDirector.Person, a: CombatActor, dt: float) -> void:
 		if p.walked_m >= p.in_m - 0.05:
 			p.walked_m = p.in_m
 		to = ScheduleRules.point_along(p.way, p.walked_m)
-		if p.walked_m > before:
-			_give_room(p, at, to - ScheduleRules.point_along(p.way, before), to, dt)
-			yaw = atan2(at.x - to.x - p.aside.x, at.z - to.z - p.aside.z)
-		to += p.aside
+		if _flat(at, to + p.aside) > speed * dt + JOIN_M:
+			# off the point of the way (a way starts at the middle of the place, one stands beside it): walked to, never jumped to
+			# ...straight to the farthest point of the way (as far as the rule has come) that nothing stands before: no walking
+			# back to the middle of the place only to set out from it
+			p.walked_m = before
+			while p.walked_m + NEAREST_STEP_M <= limit and _straight(a, at, ScheduleRules.point_along(p.way, p.walked_m + NEAREST_STEP_M) + p.aside):
+				p.walked_m += NEAREST_STEP_M
+			to = ScheduleRules.point_along(p.way, p.walked_m) + p.aside
+			var step: Vector3 = Vector3(to.x - at.x, 0.0, to.z - at.z).limit_length(speed * dt)
+			_give_room(p, at, step, ScheduleRules.point_along(p.way, p.walked_m), dt)
+			to = at + step
+			yaw = atan2(-step.x, -step.z)
+		else:
+			if p.walked_m > before:
+				_give_room(p, at, to - ScheduleRules.point_along(p.way, before), to, dt)
+				yaw = atan2(at.x - to.x - p.aside.x, at.z - to.z - p.aside.z)
+			to += p.aside
 		brain.acts = []
 	elif not place.indoors:
 		if walking:
@@ -595,7 +625,8 @@ func _move(p: VillageDirector.Person, a: CombatActor, dt: float) -> void:
 		else:
 			brain.acts = director._acts(p, place, walking)
 			yaw = director._face(p, place, at)
-	var moved: Vector3 = Vector3(to.x - at.x, 0.0, to.z - at.z)
+	var moved: Vector3 = Vector3(to.x - at.x, 0.0, to.z - at.z).limit_length(p.speed * VillageDirector.CATCH_UP_MAX * dt + JOIN_M)     # never a jump
+	to = Vector3(at.x + moved.x, to.y, at.z + moved.z)
 	a.velocity = moved / dt
 	if moved.length_squared() > 0.000001:
 		_floor_query.from = Vector3(to.x, at.y + FLOOR_UP_M, to.z)
@@ -609,6 +640,18 @@ func _move(p: VillageDirector.Person, a: CombatActor, dt: float) -> void:
 		a._last_floor = a.global_position
 	if yaw != INF and absf(angle_difference(a.rotation.y, yaw)) > 0.02:
 		a.rotation.y = rotate_toward(a.rotation.y, yaw, deg_to_rad(a.archetype.turn_rate_deg) * 0.5 * dt)
+
+
+## Nothing solid on the straight line to `to`, which is not far.
+func _straight(a: CombatActor, from: Vector3, to: Vector3) -> bool:
+	var line: Vector3 = Vector3(to.x - from.x, 0.0, to.z - from.z)
+	if line.length() > SHORTCUT_M:
+		return false
+	var steps: int = ceili(line.length() / CLEAR_R_M)
+	for i: int in range(1, steps + 1):
+		if not _clear(a, from + line * (float(i) / float(steps))):
+			return false
+	return true
 
 
 ## The rule's metres along the way now: the day is read only every few ticks for a light one.
@@ -628,7 +671,7 @@ func _give_room(p: VillageDirector.Person, at: Vector3, ahead: Vector3, on_way: 
 		var wider: Vector3 = (aside + push * PUSH_MPS_PER_M * dt).limit_length(ASIDE_MAX_M)
 		var wall: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(on_way + Vector3.UP * 0.5,
 				on_way + wider.normalized() * (wider.length() + SIDE_ROOM_M) + Vector3.UP * 0.5, Layers.WORLD | Layers.DOOR)
-		if p.body.get_world_3d().direct_space_state.intersect_ray(wall).is_empty():
+		if p.body.get_world_3d().direct_space_state.intersect_ray(wall).is_empty() and _clear(p.body, on_way + wider):
 			aside = wider
 	p.aside = aside
 

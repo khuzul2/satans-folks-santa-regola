@@ -165,23 +165,15 @@ func test_nobody_just_stands_about() -> void:
 	print("[VILLAGE] out of doors / only talking by hour: %s" % " ".join(table))
 
 
-## The light level (plan-66 A) lets every one of them have a body.
-func test_never_more_bodies_than_people_within_40_m() -> void:
-	var h: float = 0.0
-	while h < 24.0:
-		var out: Array[Vector3] = []
+## game-design.md 12.2: the common room is open until 22:00 and is where the evening is. The last walk home, so the room thins
+## from about 21:30.
+func test_the_inn_s_evening() -> void:
+	for h: float in [18.6, 19.0, 20.0, 20.75, 21.4, 21.5]:
+		var guests: int = 0
 		for def: ActorDef in people:
 			var s: PlaceSlot = _slot(def.id, h)
-			if s.from_place != s.to_place:
-				out.append(ScheduleRules.point_along(ScheduleRules.walk_points(s.from_place, s.to_place, at, routes), s.progress * ScheduleRules.walk_length(s.from_place, s.to_place, at, routes)))
-			elif not places[s.to_place].indoors:
-				out.append(places[s.to_place].position)
-		for a: Vector3 in out:
-			var near: int = 0
-			for b: Vector3 in out:
-				near += 1 if a.distance_to(b) <= 40.0 else 0
-			assert_true(near <= 66, "%d near %s at %.2f" % [near, a, h])
-		h += 0.25
+			guests += 1 if s.to_place == &"plc_inn_common" and s.from_place == s.to_place else 0
+		assert_true(guests >= 6 and guests <= 8, "%d guests at %.2f" % [guests, h])
 
 
 func test_a_day_has_what_the_village_does() -> void:

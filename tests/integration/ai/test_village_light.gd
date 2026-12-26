@@ -5,6 +5,7 @@ extends TestCase
 
 const FAST: float = 4.0
 const STEP_M: float = 0.05                 # no change of level may move anybody farther than this beyond their walk
+const LIGHT_STEP_M: float = 0.35          # one tick of a light body (seen or not)
 const FAR_EYE: Vector3 = Vector3(0.0, 1.6, 60.0)
 
 var _tree: SceneTree
@@ -160,6 +161,40 @@ func test_a_light_one_struck_is_full_in_that_tick_and_so_is_one_who_hears_it() -
 	assert_false(_director.is_light(other), "a loud noise near")
 
 
+## A light body's own counters go on: poise comes back and the last blow grows old while it sleeps.
+func test_what_the_body_counts_goes_on_while_it_is_light() -> void:
+	_make_village(10.0, FAR_EYE)
+	await _settle()
+	var id: StringName = _a_light_stander()
+	var body: CombatActor = _director.body_of(id)
+	assert_true(_director.is_light(id))
+	body.poise = 10.0
+	body.block_age_s = 0.0
+	body.last_hit_age_s = 0.0
+	await _frames(60 * 6)
+	assert_true(_director.is_light(id))
+	_director.levels.wake(_director._by_id[id])
+	assert_true(body.block_age_s > 5.0 and body.last_hit_age_s > 5.0, "%.1f %.1f" % [body.block_age_s, body.last_hit_age_s])
+	assert_almost(body.poise, body.poise_max, 0.001)
+
+
+## Calm and off their way (wedged behind something, say): as soon as a full place is free they get it and walk back.
+func test_a_calm_one_off_their_way_takes_a_free_place() -> void:
+	_make_village(10.0, FAR_EYE)
+	await _settle()
+	var id: StringName = _a_light_stander()
+	var p: VillageDirector.Person = _director._by_id[id]
+	_director.full_limit = 0
+	_director.body_of(id).global_position += Vector3(8.0, 0.0, 0.0)
+	p.free = true
+	await _frames(20)
+	assert_true(_director.is_light(id), "no place: still light")
+	_director.full_limit = 24
+	p.free = true
+	await _frames(int(VillageLight.DOOR_EVERY) * 3)
+	assert_false(_director.is_light(id), "a place: full")
+
+
 ## The same people see a killing whether they were light or full.
 func test_light_ones_witness_as_full_ones_do() -> void:
 	var seen: Array[Array] = []
@@ -207,6 +242,7 @@ func test_no_jump_and_no_step_in_height_at_a_change() -> void:
 	var changes: int = 0
 	var worst: float = 0.0
 	var worst_up: float = 0.0
+	var worst_light: float = 0.0
 	var most_walk: float = 1.3 * (1.0 + VillageDirector.SPEED_SPREAD) * VillageDirector.CATCH_UP_MAX / 60.0
 	for t: int in range(60 * 90):
 		var turn: float = TAU * float(t) / 1500.0
@@ -219,6 +255,8 @@ func test_no_jump_and_no_step_in_height_at_a_change() -> void:
 				continue
 			var light: bool = _director.is_light(id)
 			var at: Vector3 = body.global_position
+			if last.has(id) and light and was[id]:                          # every tick of a light body, not the changes only
+				worst_light = maxf(worst_light, _flat(at, last[id]))
 			if last.has(id) and was[id] != light:
 				changes += 1
 				worst = maxf(worst, _flat(at, last[id]) - most_walk)
@@ -229,6 +267,7 @@ func test_no_jump_and_no_step_in_height_at_a_change() -> void:
 	assert_true(changes > 30, "%d changes" % changes)
 	assert_true(worst <= STEP_M, "%.3f" % worst)
 	assert_true(worst_up <= STEP_M, "%.3f" % worst_up)
+	assert_true(worst_light <= LIGHT_STEP_M, "%.3f" % worst_light)
 
 
 func test_a_walker_does_not_halt_at_a_change() -> void:

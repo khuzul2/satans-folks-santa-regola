@@ -219,13 +219,16 @@ func cry(at: Vector3) -> void:
 
 
 ## What `who` does in place of `next` when the others are doing it already (VillageRules.in_a_crowd).
-func in_a_crowd(who: VillageMood, next: VillageRules.Reaction, distance: float) -> VillageRules.Reaction:
+func in_a_crowd(who: VillageMood, next: VillageRules.Reaction, distance: float,
+		fear: VillageRules.Reaction = VillageRules.Reaction.NONE) -> VillageRules.Reaction:
+	if next != VillageRules.Reaction.CALL_WATCH:
+		return next                             # nobody to count
 	var callers: int = 0
 	for id: StringName in moods:
 		var m: VillageMood = moods[id]
 		if m != who and not m.is_watch and m.reaction == VillageRules.Reaction.CALL_WATCH:
 			callers += 1
-	return VillageRules.in_a_crowd(next, callers, _now_s - _told_s, distance, tuning)
+	return VillageRules.in_a_crowd(next, callers, _now_s - _told_s, distance, tuning, fear)
 
 
 func gathered() -> int:

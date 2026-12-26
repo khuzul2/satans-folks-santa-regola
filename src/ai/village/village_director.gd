@@ -48,9 +48,13 @@ const SPOT_GAP_M: float = 0.8               # between two who stand at one place
 const SPOT_FLOOR_M: float = 0.4
 const SPOT_RINGS: Array[float] = [1.0, 0.65, 1.4, 1.8, 2.2, 2.6, 3.0, 0.0]
 const SPOT_PER_RING: int = 16
+const SPOT_SHARED_M: float = 11.0           # two places this near may want the same floor
 const NEIGHBOUR_M: float = 4.5              # who stands this near at some hour should not wear the same body
 const NEIGHBOUR_STEP_H: float = 0.25
+const TOGETHER_S: float = 10.0              # set out this near in time from one place: one beside the other
+const TOGETHER_WEIGHT: float = 12.0         # ...which counts as much as this many quarter hours standing near
 const START_SPREAD_S: float = 4.0
+const SET_OUT_GAP_S: float = 1.2            # two who leave one place set out this far apart in time: some 1.5 m on the way
 const DOOR_IN_M: float = 0.6                # this far past the front wall one is inside...
 const ROOM_M: float = 4.5                   # ...and this near the common room's middle, in it
 const SIT_DOWN_S: float = 1.3                # the length of Sitting_Enter
@@ -122,6 +126,7 @@ class Person:
 	var to_bench: bool = false              # walking from the middle of the room to it
 	var sat_s: float = 0.0                  # how far down: 0 standing behind the bench, SIT_DOWN_S seated
 	var light: bool = false                 # VillageLight has the body; walked_m is then where on the way it is
+	var slept_tick: int = 0                 # when it last took it
 	var aside: Vector3 = Vector3.ZERO       # ...and how far off the way it has stepped for somebody
 	var full_until: int = 0                 # tick
 	var near: bool = false
@@ -355,6 +360,7 @@ func _load_roster() -> void:
 		_by_id[p.id] = p
 		if String(p.id).begins_with("amb_") and not p.watch:
 			villagers.append(p)
+	_space_departures()
 	_dress(world_seed)
 	var order: RandomNumberGenerator = _own_rng(world_seed, &"burial")
 	while not villagers.is_empty():
@@ -396,6 +402,46 @@ func _childs_day(schedule: ScheduleDef) -> bool:
 	return false
 
 
+## Nobody sets out on the heels of another who leaves the same place: in the order of the clock each waits until the one before is
+## SET_OUT_GAP_S on the way (their own later legs never set out before they arrive).
+func _space_departures() -> void:
+	var cycle: float = Clock.tuning.cycle_real_s
+	var from: Dictionary[StringName, Array] = {}       # place -> [depart_s, index of the person, index of the leg]
+	for i: int in range(_people.size()):
+		for k: int in range(_people[i].day.size()):
+			var leg: ScheduleRules.Leg = _people[i].day[k]
+			if leg.travel_s <= 0.0:
+				continue
+			if not from.has(leg.from_place):
+				from[leg.from_place] = []
+			from[leg.from_place].append(Vector3(leg.depart_s, i, k))
+	for place: StringName in from:
+		var list: Array = from[place]
+		list.sort()
+		var last: float = -INF
+		for entry: Vector3 in list:
+			var day: Array[ScheduleRules.Leg] = _people[int(entry.y)].day
+			var leg: ScheduleRules.Leg = day[int(entry.z)]
+			var at: float = maxf(leg.depart_s, last + SET_OUT_GAP_S)
+			if at > leg.depart_s:
+				leg.depart_s = fposmod(at, cycle)
+				_push_after(day, int(entry.z))
+			last = at
+
+
+## A leg put later must not run into the ones after it.
+func _push_after(day: Array[ScheduleRules.Leg], from: int) -> void:
+	var n: int = day.size()
+	var cycle: float = Clock.tuning.cycle_real_s
+	for step: int in range(1, n):
+		var prev: ScheduleRules.Leg = day[(from + step - 1) % n]
+		var next: ScheduleRules.Leg = day[(from + step) % n]
+		var gap: float = fposmod(next.depart_s - prev.depart_s, cycle)
+		if gap >= prev.travel_s and gap < cycle * (1.0 - ScheduleRules.EARLY_SHARE):
+			return
+		next.depart_s = fposmod(prev.depart_s + prev.travel_s, cycle)
+
+
 ## Bodies for the villagers so that two who stand near each other at some hour of the day differ where five bodies allow it.
 func _dress(world_seed: int) -> void:
 	var near: Dictionary[int, float] = {}            # i * 1000 + k -> quarter hours spent near each other
@@ -413,6 +459,9 @@ func _dress(world_seed: int) -> void:
 				if stands[i] != Vector3.INF and stands[k] != Vector3.INF and stands[i].distance_to(stands[k]) < NEIGHBOUR_M:
 					near[i * 1000 + k] = near.get(i * 1000 + k, 0.0) + 1.0
 		hour += NEIGHBOUR_STEP_H
+	for i: int in range(_people.size()):
+		for k: int in range(i + 1, _people.size()):
+			near[i * 1000 + k] = near.get(i * 1000 + k, 0.0) + TOGETHER_WEIGHT * _set_out_together(_people[i], _people[k])
 	var count: int = YardFights.VILLAGER_BODIES.size()
 	var used: PackedInt32Array = PackedInt32Array()
 	used.resize(count)
@@ -436,6 +485,17 @@ func _dress(world_seed: int) -> void:
 		p.look = best
 		used[best] += 1
 		p.arch.model_candidates = [YardFights.VILLAGER_BODIES[best]] as Array[String]
+
+
+## How often two set out from one place at the same time: they walk side by side.
+func _set_out_together(a: Person, b: Person) -> float:
+	var times: float = 0.0
+	for leg: ScheduleRules.Leg in a.day:
+		for other: ScheduleRules.Leg in b.day:
+			if leg.travel_s > 0.0 and leg.from_place == other.from_place \
+					and absf(leg.depart_s - other.depart_s) < TOGETHER_S:
+				times += 1.0
+	return times
 
 
 ## Which of the five villager bodies somebody wears (-1: the watch).
@@ -672,6 +732,7 @@ func _spot(p: Person, place: PlaceDef) -> Vector3:
 func _spots(place: PlaceDef) -> PackedVector3Array:
 	if _spot_cache.has(place.id):
 		return _spot_cache[place.id]
+	_spots_before(place)
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var n: int = maxi(place.room_for, 2)
 	var r: float = clampf(0.6 / sin(PI / float(n)), SPOT_R_MIN, SPOT_R_MAX)
@@ -721,6 +782,20 @@ func _spots(place: PlaceDef) -> PackedVector3Array:
 		out.append(place.position)
 	_spot_cache[place.id] = out
 	return out
+
+
+## Places that share a floor give up spots to each other, so they are filled in one order whoever is asked for first: the roomier
+## place first, else by name. (Asked the other way round, the inn's counter took one of the common room's eight.)
+func _spots_before(place: PlaceDef) -> void:
+	for id: StringName in _places:
+		var other: PlaceDef = _places[id]
+		if other.room_for > 1 and not _spot_cache.has(id) and _ranks_before(other, place) \
+				and _flat(other.position, place.position) < SPOT_SHARED_M:
+			_spots(other)
+
+
+func _ranks_before(a: PlaceDef, b: PlaceDef) -> bool:
+	return a.room_for > b.room_for or (a.room_for == b.room_for and String(a.id) < String(b.id))
 
 
 ## A place in a room that people are seen in (the inn's): behind its door, seen from where the door is come to.

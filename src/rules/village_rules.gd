@@ -64,10 +64,13 @@ static func takes_over(running: Reaction, next: Reaction) -> bool:
 
 ## One of many does not do what one alone would: with enough already running to the watch, or the watch just told, the next one
 ## backs away if the player is near, else only looks. `callers`: who is on the way to the watch now; `told_ago_s`: since it was last told.
-static func in_a_crowd(next: Reaction, callers: int, told_ago_s: float, distance: float, tuning: VillageTuning) -> Reaction:
+## Nobody is held below their fear (`fear`): who saw the killing does not stand and stare because the others have gone to the watch.
+static func in_a_crowd(next: Reaction, callers: int, told_ago_s: float, distance: float, tuning: VillageTuning,
+		fear: Reaction = Reaction.NONE) -> Reaction:
 	if next != Reaction.CALL_WATCH or (callers < tuning.callers_max and told_ago_s >= tuning.call_quiet_s):
 		return next
-	return Reaction.AVOID if distance <= tuning.fear_keep_m else Reaction.STARE
+	var quieter: Reaction = Reaction.AVOID if distance <= tuning.fear_keep_m else Reaction.STARE
+	return maxi(quieter, fear) as Reaction
 
 
 ## Whether one more may cry out: fewer than cries_max have in the last cries_window_s. `cried_s`: when the others did.
