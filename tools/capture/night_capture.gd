@@ -5,6 +5,7 @@ extends Node
 ## --raw: without the black-and-white grade, to read the colours the grade is given.
 ## --nofilm: without the film pass (its grain moves), to compare two builds' pictures. A view with "open" hides the doors within 6 m.
 ## --level=0|1|2: the Graphics level Low, High (as without it) or Cinematic.
+## --people=<glb>: every villager wears that body (its light sibling and distance as in the game), to measure what new bodies cost.
 ## Strips: --hours=18.9,19.1 takes each shot once per hour; --frames=8 --every=9 takes that many pictures that many frames apart.
 ## tools/capture/night_cams.json: `views` (pos, look as [x, height above ground, z], in the frame of `poi` if it has one, `people`
 ## as [actor id, x, z] in the same frame, `prompt` to keep the interface), `conditions` (hour, weather, wetness, lantern) and
@@ -29,6 +30,7 @@ var _size: Vector2i = Vector2i(1600, 900)
 var _gpu: bool = false
 var _raw: bool = false
 var _nofilm: bool = false
+var _people: String = ""
 var _hours: PackedStringArray = PackedStringArray()
 var _strip: int = 1
 var _every: int = 9
@@ -60,6 +62,8 @@ func _ready() -> void:
 			_every = a.substr(8).to_int()
 		elif a == "--raw":
 			_raw = true
+		elif a.begins_with("--people="):
+			_people = a.substr(9)
 		elif a == "--nofilm":
 			_nofilm = true
 		elif a.begins_with("--level="):
@@ -95,6 +99,8 @@ func _run() -> void:
 		_env.mood.red_deepen = 1.0
 	_weather = get_tree().get_first_node_in_group(WeatherSystem.GROUP) as WeatherSystem
 	_main.player.set_physics_process(false)       # the eye stays exactly where the shot puts it
+	if not _people.is_empty():
+		_dress(_people)
 	if _gpu:
 		RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -114,6 +120,31 @@ func _run() -> void:
 			await _shot("%s_h%05.2f" % [label, hour.to_float()], _entry("views", view), at)
 	print("[CAPTURE] done shots=%d" % _count)
 	get_tree().quit()
+
+
+## Puts the body mesh of the glb at `path` on every villager.
+func _dress(path: String) -> void:
+	var root: Node = (load(path) as PackedScene).instantiate()
+	var from: MeshInstance3D = root.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var worn: int = 0
+	for node: Node in _main.find_children("*", "CharacterBody3D", true, false):
+		var actor: CombatActor = node as CombatActor
+		if actor == null or actor.archetype == null or not actor.archetype.id in [&"arch_villager", &"arch_watchman"]:
+			continue
+		for found: Node in actor.find_children("*", "MeshInstance3D", true, false):
+			var body: MeshInstance3D = found as MeshInstance3D
+			if body.skin == null:
+				continue
+			body.material_override = null
+			for s: int in range(body.mesh.get_surface_count()):
+				body.set_surface_override_material(s, null)
+			body.mesh = from.mesh
+			body.skin = from.skin
+			BodyDistance.mount(actor, body.get_parent())
+			worn += 1
+			break
+	root.free()
+	print("[CAPTURE] %d villagers wear %s" % [worn, path])
 
 
 func _wanted(label: String) -> bool:
