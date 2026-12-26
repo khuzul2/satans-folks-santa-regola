@@ -312,8 +312,9 @@ func _make_body(id: StringName) -> StaticBody3D:
 
 func _make_model(id: StringName) -> Node3D:
 	var path: String = MODEL_DIR + String(id) + ".glb"
-	if ResourceLoader.exists(path):
-		var model: Node3D = (load(path) as PackedScene).instantiate() as Node3D
+	var packed: PackedScene = load(path) as PackedScene if ResourceLoader.exists(path) else null
+	if packed != null:
+		var model: Node3D = packed.instantiate() as Node3D
 		model.name = "Model"
 		return model
 	var mesh: CylinderMesh = CylinderMesh.new()
