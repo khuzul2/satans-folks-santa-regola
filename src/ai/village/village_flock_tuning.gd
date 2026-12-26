@@ -5,7 +5,7 @@ extends Resource
 
 const PATH: String = "res://content/rules/flock.tres"
 
-@export var flock_present: bool = false         # off until there are goat and sheep models
+@export var flock_present: bool = true          # off: a village without animals
 @export var species: Array[FlockSpecies] = []
 
 @export_group("Day")

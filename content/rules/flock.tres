@@ -67,7 +67,7 @@ rise_rate_fright = 2.4
 
 [resource]
 script = ExtResource("1")
-flock_present = false
+flock_present = true
 species = Array[ExtResource("2")]([SubResource("goat"), SubResource("sheep")])
 place_prefix = "plc_flock_"
 fold_prefix = "plc_flock_fold_"
