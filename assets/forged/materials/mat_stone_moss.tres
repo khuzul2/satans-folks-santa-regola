@@ -1,11 +1,10 @@
-[gd_resource type="ShaderMaterial" load_steps=7 format=3]
+[gd_resource type="ShaderMaterial" load_steps=6 format=3]
 
 [ext_resource type="Shader" path="res://shaders/master_world.gdshader" id="1_shader"]
 [ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.png" id="2_hatch"]
 [ext_resource type="Texture2D" path="res://assets/forged/textures/tex_forest_floor/albedo.png" id="3_albedo"]
 [ext_resource type="Texture2D" path="res://assets/forged/textures/tex_forest_floor/roughness.png" id="4_roughness"]
 [ext_resource type="Texture2D" path="res://assets/forged/textures/tex_forest_floor/normal.png" id="5_normal"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_forest_floor/ao.png" id="6_ao"]
 
 [resource]
 resource_name = "mat_stone_moss"
@@ -14,8 +13,7 @@ shader_parameter/tex_hatch = ExtResource("2_hatch")
 shader_parameter/albedo_tex = ExtResource("3_albedo")
 shader_parameter/roughness_tex = ExtResource("4_roughness")
 shader_parameter/normal_tex = ExtResource("5_normal")
-shader_parameter/ao_tex = ExtResource("6_ao")
-shader_parameter/tint = Color(0.2600, 0.3400, 0.2500, 1)
+shader_parameter/tint = Color(0.3150, 0.4450, 0.4650, 1)
 shader_parameter/saturation = 0.45
 shader_parameter/specular = 0.15
 shader_parameter/normal_scale = 1.40
