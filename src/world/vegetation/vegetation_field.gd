@@ -26,6 +26,7 @@ const DATA_PATH: String = "res://content_src/world/out/vegetation.json"
 const LEVEL_NODES: Array[String] = ["Lod0", "Lod1", "Lod2", "Billboard"]
 const MISTED_FROM_M: float = 150.0   # single-level species drawn this far or further: the gnarled trees and pollards
 const FLOATS_PER_INSTANCE: int = 12
+const ROUND_META: StringName = &"round_solid"   # on a convex shape that stands in the open like a trunk: a boulder (read by the navigation bake)
 const TRUNK_HEIGHT: float = 4.0
 ## Coarse cell size in metres for tree levels 2 and 3 (LEVEL_NODES) and for single-level species.
 const COARSE_SIZE: float = 32.0
@@ -410,7 +411,7 @@ func _add_colliders(body: StaticBody3D, species_name: String, info: Dictionary, 
 			if not _shape_cache.has(hull_key):
 				var convex: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
 				convex.points = Transform3D(Basis.from_scale(Vector3.ONE * (steps / 20.0)), Vector3.ZERO) * hull
-				convex.set_meta(NavSolids.ROUND_META, true)
+				convex.set_meta(ROUND_META, true)
 				_shape_cache[hull_key] = convex
 			col.shape = _shape_cache[hull_key]
 			col.position = xf.origin            # the hull's points are in the rock's own frame
