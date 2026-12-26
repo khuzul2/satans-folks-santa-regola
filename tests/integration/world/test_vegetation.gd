@@ -153,6 +153,44 @@ func test_rock_colliders_are_no_taller_than_their_mesh() -> void:
 	assert_true(checked >= 3, "rock species checked (%d)" % checked)
 
 
+## A boulder is solid where it is seen: a ray from any side, at shin, hip and chest height, meets its body no deeper in
+## than a hand's breadth behind the stone. The round body it had before let a walker nearly two metres into a big one.
+func test_nobody_walks_into_a_boulder() -> void:
+	var space: PhysicsDirectSpaceState3D = _prover.world.get_world_3d().direct_space_state
+	var seen: int = 0
+	var deepest: float = 0.0
+	for child: Node in _field.coarse_node.get_children():       # boulders are all drawn in the coarse cells
+		var mmi: MultiMeshInstance3D = child as MultiMeshInstance3D
+		if not str(mmi.name).begins_with("rock-medium-"):
+			continue
+		var faces: PackedVector3Array = mmi.multimesh.mesh.get_faces()
+		var buffer: PackedFloat32Array = mmi.multimesh.buffer
+		for o: int in range(0, buffer.size(), VegetationField.FLOATS_PER_INSTANCE):
+			var basis: Basis = Basis(Vector3(buffer[o], buffer[o + 4], buffer[o + 8]), Vector3(buffer[o + 1], buffer[o + 5], buffer[o + 9]),
+					Vector3(buffer[o + 2], buffer[o + 6], buffer[o + 10]))
+			var xf: Transform3D = mmi.global_transform * Transform3D(basis, Vector3(buffer[o + 3], buffer[o + 7], buffer[o + 11]))
+			var world: PackedVector3Array = xf * faces
+			for k: int in range(8):
+				var way: Vector3 = Vector3(1.0, 0.0, 0.0).rotated(Vector3.UP, TAU * float(k) / 8.0)
+				for h: float in [0.3, 0.9, 1.5]:
+					var to: Vector3 = Vector3(xf.origin.x, 0.0, xf.origin.z)
+					to.y = _prover.field.height_at(to.x, to.z) + h
+					var from: Vector3 = to + way * 7.0
+					var stone: float = _first_hit(world, from, to)
+					if stone == INF:
+						continue
+					var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, Layers.WORLD)
+					var hit: Dictionary = space.intersect_ray(q)
+					var there: Vector3 = to if hit.is_empty() else hit["position"]
+					var met: float = from.distance_to(there)
+					if met - stone > 0.12:
+						print("boulder ", mmi.name, " ", xf.origin, " s ", xf.basis.get_scale().x, " way ", k, " h ", h, " stone ", stone, " met ", met, " hit ", hit.get("collider"), " ", hit.get("shape"), " world ", _prover.field.height_at(xf.origin.x, xf.origin.z))
+					deepest = maxf(deepest, met - stone)
+					seen += 1
+	assert_true(seen > 200, "rays at boulders (%d)" % seen)
+	assert_true(deepest < 0.12, "a ray gets %.2f m into a boulder" % deepest)
+
+
 func test_tree_colliders_follow_the_trunk_shape_offset() -> void:
 	var packed: PackedScene = load("res://scenes/props/nature/pine-1.tscn") as PackedScene
 	var root: Node3D = packed.instantiate() as Node3D
@@ -185,3 +223,14 @@ func test_coarse_levels_cover_every_tree() -> void:
 
 func _f(v: Variant) -> float:
 	return JsonUtil.to_float(v)
+
+
+## How far along from -> to the first of the triangles lies, or INF.
+static func _first_hit(faces: PackedVector3Array, from: Vector3, to: Vector3) -> float:
+	var first: float = INF
+	for i: int in range(0, faces.size(), 3):
+		var at: Variant = Geometry3D.segment_intersects_triangle(from, to, faces[i], faces[i + 1], faces[i + 2])
+		if at != null:
+			var point: Vector3 = at
+			first = minf(first, from.distance_to(point))
+	return first
