@@ -30,7 +30,8 @@ func test_it_never_runs_backwards_and_holds_at_the_apex() -> void:
 			t += 0.004
 		assert_true(p.hold_s >= r.enemy_hold_min_s - 0.0001, "hold %.3f s" % p.hold_s)
 		var moved: float = p.clip_time(p.ease_s + p.hold_s) - p.clip_time(p.ease_s)
-		assert_true(moved <= 0.0101, "the clip advances at most %.3f s during the hold, got %.4f" % [0.0101, moved])
+		var most: float = minf(WindupProfile.CREEP_CLIP_S, WindupProfile.CREEP_SPEED * p.hold_s) + 0.0001       # a moving hold: a slow drift
+		assert_true(moved <= most, "the clip advances at most %.3f s during the hold, got %.4f" % [most, moved])
 		assert_almost(p.clip_time(p.ease_s + p.hold_s * 0.5), p.apex_s, 0.011, "the hold sits on the apex")
 
 
@@ -42,8 +43,23 @@ func test_it_eases_in_and_strikes_fast() -> void:
 		var near_top: float = p.speed_at(p.ease_s - 0.02, 0.016)
 		assert_true(near_top < mid * 0.3, "slow in: %.2f at the top against %.2f midway" % [near_top, mid])
 		assert_true(start < mid * 0.3, "slow out of the guard: %.2f at the start against %.2f midway" % [start, mid])
-		var strike: float = p.speed_at(p.ease_s + p.hold_s + 0.001, 0.016)
+		var strike: float = p.speed_at(s.x - 0.016, 0.016)       # it gathers speed; at the hit window it has it
 		assert_true(strike >= 1.0 - 0.001, "the strike is not slower than the clip: %.2f" % strike)
+
+
+func test_the_clip_speed_never_steps() -> void:
+	for s: Vector3 in SHAPES:
+		var p: WindupProfile = WindupProfile.build(s.x, s.y, s.z, _rules())
+		var last: float = 0.0
+		var t: float = 0.0
+		var top: float = maxf(p.strike_speed(), p.ease_peak_speed())
+		while t <= s.x:
+			var v: float = p.speed_at(t, 0.001)
+			# the strike's smooth rise is the steepest thing: its slope is at most 1.5 times the rise over its time
+			var limit: float = maxf(1.5 * top / (WindupProfile.STRIKE_ACCEL_SHARE * p.strike_s), PI * p.ease_peak_speed() / p.ease_s) * 0.001 + 0.01
+			assert_true(t == 0.0 or absf(v - last) <= limit, "speed step at %.3f: %.3f to %.3f" % [t, last, v])
+			last = v
+			t += 0.001
 
 
 func test_apex_is_the_back_of_the_strike() -> void:

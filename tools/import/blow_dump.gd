@@ -4,7 +4,13 @@ extends Node
 ## bone, the guard the blows start from and end in (first frame of the fighting stance, or of the idle clip where a body has none), and the clips it has now, sampled at 60 Hz to compare with.
 ## Run: godot --headless --path . res://tools/import/blow_dump.tscn -- --out=<folder outside the repository>
 
-const ARCHETYPES: PackedStringArray = ["villager", "brigand", "elite_brigand", "zealot", "watchman", "penitent", "revived", "struck", "thrall", "sister", "cross_bearer", "demon"]
+const ARCHETYPES: PackedStringArray = ["villager", "brigand", "elite_brigand", "zealot", "watchman", "penitent", "revived", "struck", "thrall", "sister", "cross_bearer", "demon", "elite_revived", "elite_struck"]
+
+## The clips of the libraries whose leaps enemy_blows.py takes out (its `calmed`): they are not the ones the archetype names any more.
+const CALMED: Dictionary[String, PackedStringArray] = {
+	"villager": ["Zombie_Scratch", "Hit_Knockback", "Hit_Head"], "watchman": ["Pole_Thrust"], "zealot": ["Pole_Thrust"], "brigand": ["Brigand_Thrust"], "sister": ["Zombie_Scratch", "Melee_Hook"],
+	"thrall": ["Zombie_Scratch"], "penitent": ["Penitent_Flail", "Penitent_Slam"], "revived": ["Revived_Smite"], "struck": ["Struck_Flail"], "demon": ["Demon_Smash"],
+	"cross_bearer": ["Cross_Sweep", "Cross_Topple", "Cross_Attack"], "elite_revived": ["Sword_Attack", "Revived_Smite", "Pole_Thrust"], "elite_struck": ["Struck_Chain", "Struck_Slam", "Struck_Bite"]}
 
 
 func _ready() -> void:
@@ -30,6 +36,10 @@ func _ready() -> void:
 		clips["guard"] = _sample(library.get_animation(arch.clips[&"guard"])) if arch.clips.has(&"guard") else clips["idle"]
 		for atk: AttackDef in arch.attacks:
 			clips[String(atk.clip)] = _sample(library.get_animation(atk.clip))
+		if arch.unarmed_attack != null:
+			clips[String(arch.unarmed_attack.clip)] = _sample(library.get_animation(arch.unarmed_attack.clip))
+		for old: String in CALMED.get(id, PackedStringArray()):
+			clips[old] = _sample(library.get_animation(old))
 		data["clips"] = clips
 		var f: FileAccess = FileAccess.open(out.path_join(id + ".json"), FileAccess.WRITE)
 		f.store_string(JSON.stringify(data))
@@ -72,4 +82,5 @@ func _sample(anim: Animation) -> Dictionary:
 			for k: int in range(frames):
 				values.append(_v(anim.position_track_interpolate(i, minf(k / 60.0, anim.length))))
 			tracks["p:pelvis"] = values
-	return {"len": anim.length, "tracks": tracks}
+	var hit: Array = [anim.get_marker_time(&"hit_start"), anim.get_marker_time(&"hit_end")] if anim.has_marker(&"hit_start") else []
+	return {"len": anim.length, "tracks": tracks, "hit": hit}

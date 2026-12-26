@@ -504,13 +504,12 @@ func _head_back(p: VillageDirector.Person, dt: float) -> void:
 	a.turn_toward(a.global_position + a._wish, dt)
 
 
-## The metres of the way nearest to `at`, from where they were to where the rule is: nobody walks back for a point behind them.
+## The metres of the way nearest to `at`, from where they were on to its end: nobody walks back for a point behind them.
 func _nearest_m(p: VillageDirector.Person, at: Vector3) -> float:
 	var best_m: float = p.walked_m
 	var best: float = _flat(at, ScheduleRules.point_along(p.way, best_m))
 	var m: float = p.walked_m + NEAREST_STEP_M
-	var due: float = _due_now(p)
-	while m <= due:
+	while m <= p.in_m:
 		var d: float = _flat(at, ScheduleRules.point_along(p.way, m))
 		if d < best:
 			best = d
@@ -593,7 +592,7 @@ func _move(p: VillageDirector.Person, a: CombatActor, dt: float) -> void:
 	var yaw: float = INF
 	if p.walked_m < p.in_m - 0.01:
 		var due: float = _due_now(p)
-		var speed: float = p.speed * clampf(1.0 + (due - p.walked_m - VillageDirector.CARROT_M) * VillageDirector.CATCH_UP_PER_M, 1.0,
+		var speed: float = p.pace * clampf(1.0 + (due - p.walked_m - VillageDirector.CARROT_M) * VillageDirector.CATCH_UP_PER_M, 1.0,
 				VillageDirector.CATCH_UP_MAX)
 		var before: float = p.walked_m                              # it trails the rule by the carrot's lead, as a full body does
 		var limit: float = due if due >= p.in_m - 0.01 else due - LAG_M
@@ -619,13 +618,16 @@ func _move(p: VillageDirector.Person, a: CombatActor, dt: float) -> void:
 				yaw = atan2(at.x - to.x - p.aside.x, at.z - to.z - p.aside.z)
 			to += p.aside
 		brain.acts = []
+	elif not walking and place.indoors and _flat(at, place.outside) > VillageDirector.AT_M * 2.0:
+		p.free = true                               # sent home from where they stand (no way there): by the navigation mesh
+		return
 	elif not place.indoors:
 		if walking:
 			brain.acts = []
 		else:
 			brain.acts = director._acts(p, place, walking)
 			yaw = director._face(p, place, at)
-	var moved: Vector3 = Vector3(to.x - at.x, 0.0, to.z - at.z).limit_length(p.speed * VillageDirector.CATCH_UP_MAX * dt + JOIN_M)     # never a jump
+	var moved: Vector3 = Vector3(to.x - at.x, 0.0, to.z - at.z).limit_length(p.pace * VillageDirector.CATCH_UP_MAX * dt + JOIN_M)     # never a jump
 	to = Vector3(at.x + moved.x, to.y, at.z + moved.z)
 	a.velocity = moved / dt
 	if moved.length_squared() > 0.000001:
@@ -659,7 +661,7 @@ func _due_now(p: VillageDirector.Person) -> float:
 	var due: float = director._due_m(p)
 	if p.slot.from_place == p.slot.to_place:
 		return due
-	return minf(due + p.speed * float(_tick - p.read_tick) * _delta, maxf(p.out_m, p.in_m))
+	return minf(due + p.pace * float(_tick - p.read_tick) * _delta, maxf(p.out_m, p.in_m))
 
 
 ## Walkers step aside from whoever is near (to their own right from who comes the other way) and drift back to the way.

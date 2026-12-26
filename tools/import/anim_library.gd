@@ -63,6 +63,7 @@ func _ready() -> void:
 			lib.add_animation(clip, anim2)
 			report["clips"][String(clip)] = {"length": snappedf(anim2.length, 0.001), "loop": is_loop, "source": "pose_clips.py", "markers": []}
 		extra_root.queue_free()
+	EnemyClipLibraries.add_blows(lib, "shared")
 	var err: Error = ResourceSaver.save(lib, OUT_PATH)
 	report["count"] = lib.get_animation_list().size()
 	var f: FileAccess = FileAccess.open(REPORT_PATH, FileAccess.WRITE)

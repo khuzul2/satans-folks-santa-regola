@@ -133,6 +133,7 @@ class Person:
 	var aimed: bool = false
 	var door_near: bool = false
 	var slow_reason: bool = false
+	var interrupted: bool = false           # something else had the body: the way is taken up where it is when that ends
 	var turned_out: bool = false            # called out by the muster (P3-140): leaves the house, and has a body however far
 	var bound: bool = false                 # full because what they are doing needs it, whatever the limit
 	var wishes: bool = false                # ...or full if the limit has room: they mind something
@@ -142,6 +143,17 @@ class Person:
 	var read_tick: int = 0                  # when `slot` was read
 	var pose_s: float = 0.0
 	var sense_s: float = 0.0
+	var younger: bool = false               # one of the youngest grown of their house
+	var child: bool = false
+	var age: int = 0
+	var pace: float = 1.3                   # m/s of the leg in hand: `speed`, or a child's run
+	var runs: Dictionary[StringName, float] = {}     # "from>to" -> m/s of the legs a child runs
+	var schedule: ScheduleDef               # an older child's day as written
+	var own_home: StringName = &""          # where a child was born; `home` is where they live now
+	var own_speed: float = 1.3
+	var with_parent: bool = false           # a little one at their parent's side...
+	var beside: int = 0                     # ...who has this spot of...
+	var beside_place: StringName = &""      # ...this place
 
 
 static var _current: VillageDirector = null
@@ -153,6 +165,7 @@ var player: Node3D = null
 var body_limit: int = ALL_BODIES            # bodies of all actors together
 var full_limit: int = BODY_LIMIT            # ...of which this many may be full (a blow or a door makes anybody full)
 var levels: VillageLight
+var children: VillageChildren
 
 var last_usec: int = 0
 var max_usec: int = 0
@@ -210,6 +223,7 @@ func _ready() -> void:
 	Bus.actor_died.connect(_on_actor_died)
 	Bus.noise_made.connect(_on_noise)
 	levels = VillageLight.new(self)
+	children = VillageChildren.new(self, _village)
 	_opener = Node3D.new()
 	_opener.name = "DoorOpener"
 	add_child(_opener)
@@ -304,13 +318,12 @@ func let_go(id: StringName) -> void:
 	if p == null:
 		return
 	if p.turned_out and is_instance_valid(p.body) and p.slot != null and p.way.size() > 1:
-		p.walked_m = _nearest_m(p, p.body.global_position)     # they ran elsewhere: on from here, not from where they were called
+		p.walked_m = _nearest_m(p, p.body.global_position, _due_m(p))     # they ran elsewhere: on from here, not from where they were called
 	p.turned_out = false
 
 
-## How far along their way the point nearest to `at` lies, out of doors and no farther than they are due by now.
-func _nearest_m(p: Person, at: Vector3) -> float:
-	var end: float = _due_m(p)
+## How far along their way the point nearest to `at` lies, out of doors and no farther than `end`.
+func _nearest_m(p: Person, at: Vector3, end: float) -> float:
 	var m: float = minf(p.out_m, end)
 	var best_m: float = m
 	var best: float = INF
@@ -325,6 +338,14 @@ func _nearest_m(p: Person, at: Vector3) -> float:
 	return best_m
 
 
+## A body that is out of doors goes on from the point of its way nearest to it, no farther than `end_m` (one that ran off, or
+## was sent home and out again): nobody walks back to where the way broke off, or to its start. One ahead of the rule waits there.
+func _take_up(p: Person, end_m: float) -> void:
+	if p.placed and is_instance_valid(p.body) and p != _making and p.phase == Phase.OUT and p.broke_off == &"" \
+			and p.way.size() > 1 and p.walked_m < p.in_m - 0.01:
+		p.walked_m = _nearest_m(p, p.body.global_position, end_m)
+
+
 ## True when this person stands out of doors in the body, at no door.
 func is_out(id: StringName) -> bool:
 	var p: Person = _person(id)
@@ -335,6 +356,34 @@ func is_out(id: StringName) -> bool:
 func home_of(id: StringName) -> PlaceDef:
 	var p: Person = _person(id)
 	return _places.get(p.home) if p != null else null
+
+
+## The living grown person a child (or an infant) is with: of their house, else of the nearest household of kin; &"" for none.
+func parent_of(id: StringName) -> StringName:
+	return children.parent_of(id)
+
+
+## The living infants: no body and no brain, only where they are kept and whose they are (`parent_of`).
+func infants() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for id: StringName in children.infants:
+		if Game.npc(id).alive and not Game.state.valley.dead_npcs.has(id):
+			out.append(id)
+	return out
+
+
+func infant_home(id: StringName) -> PlaceDef:
+	var infant: VillageChildren.Infant = children.infants.get(id)
+	return _places.get(infant.home) if infant != null else null
+
+
+## The hook for the flock (not here yet): the children who are out with it now, or on their way to or from the fields.
+func herders() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for p: Person in children.kids:
+		if not p.dead and p.slot != null and String(p.slot.to_place).begins_with("plc_flock_"):
+			out.append(p.id)
+	return out
 
 
 ## The door with this `door_id`, or null.
@@ -405,11 +454,21 @@ func _load_roster() -> void:
 	var world_seed: int = Game.state.valley.world_seed
 	var villagers: Array[Person] = []
 	var defs: Array[ActorDef] = []
+	var kin: Array[ActorDef] = []                  # the children: they keep their house, age and day in every valley
 	for res: Resource in Content.all_of(ActorDef):
 		var def: ActorDef = res as ActorDef
 		var id: String = String(def.id)
 		if (id.begins_with("amb_") or id.begins_with("npc_")) and def.schedule_id != &"" and Content.has_def(def.schedule_id):
-			defs.append(def)
+			if def.age_group != Enums.AgeGroup.CHILD:
+				defs.append(def)
+			elif _village.children_present and def.infant:
+				children.add_infant(def)
+			elif _village.children_present:
+				kin.append(def)
+	# by name: the content's own order is that of the names in memory, which changes with what else is loaded
+	var by_name: Callable = func(a: ActorDef, b: ActorDef) -> bool: return String(a.id) < String(b.id)
+	defs.sort_custom(by_name)
+	kin.sort_custom(by_name)
 	var days: Dictionary[StringName, StringName] = _days_of(defs, world_seed)
 	for def: ActorDef in defs:
 		var p: Person = _make_person(def, Content.schedule(days[def.id]), world_seed)
@@ -419,7 +478,14 @@ func _load_roster() -> void:
 		if String(p.id).begins_with("amb_") and not p.watch:
 			villagers.append(p)
 	_space_departures()
+	for def: ActorDef in kin:
+		var p: Person = _make_person(def, Content.schedule(def.schedule_id), world_seed)
+		p.dead = not Game.npc(def.id).alive or Game.state.valley.dead_npcs.has(def.id)
+		_people.append(p)
+		_by_id[p.id] = p
+		children.kids.append(p)
 	_dress(world_seed)
+	children.refresh()
 	var order: RandomNumberGenerator = _own_rng(world_seed, &"burial")
 	while not villagers.is_empty():
 		var k: int = order.randi_range(0, villagers.size() - 1)
@@ -428,7 +494,7 @@ func _load_roster() -> void:
 
 
 ## Whose day is whose in this valley: those of one roof share theirs out anew by the valley's seed (the grown among themselves, the
-## children to come among themselves, watchmen with watchmen), so families live together in every valley. The named keep their own.
+## youngest grown among themselves, watchmen with watchmen), so families live together in every valley. The named keep their own.
 func _days_of(defs: Array[ActorDef], world_seed: int) -> Dictionary[StringName, StringName]:
 	var out: Dictionary[StringName, StringName] = {}
 	var groups: Dictionary[StringName, Array] = {}
@@ -436,7 +502,7 @@ func _days_of(defs: Array[ActorDef], world_seed: int) -> Dictionary[StringName, 
 		out[def.id] = def.schedule_id
 		if String(def.id).begins_with("amb_"):
 			var schedule: ScheduleDef = Content.schedule(def.schedule_id)
-			var key: StringName = StringName("%s|%s|%s" % [ScheduleRules.home_place(schedule), def.combat_profile, _childs_day(schedule)])
+			var key: StringName = StringName("%s|%s|%s" % [ScheduleRules.home_place(schedule), def.combat_profile, _younger_day(schedule)])
 			if not groups.has(key):
 				groups[key] = []
 			groups[key].append(def)
@@ -452,10 +518,10 @@ func _days_of(defs: Array[ActorDef], world_seed: int) -> Dictionary[StringName, 
 	return out
 
 
-func _childs_day(schedule: ScheduleDef) -> bool:
+func _younger_day(schedule: ScheduleDef) -> bool:
 	for entry: ScheduleEntry in schedule.entries:
 		var v: VillageEntry = entry as VillageEntry
-		if v != null and v.child_later:
+		if v != null and v.younger:
 			return true
 	return false
 
@@ -508,6 +574,8 @@ func _dress(world_seed: int) -> void:
 		var now_s: float = ClockRules.seconds_of_hour(hour, Clock.tuning)
 		var stands: Array[Vector3] = []
 		for p: Person in _people:
+			if p.child:
+				continue                           # they stand last: the grown wear the same with them or without
 			var slot: PlaceSlot = ScheduleRules.slot_at(p.day, now_s, Clock.tuning.cycle_real_s)
 			var place: PlaceDef = _places.get(slot.to_place)
 			var out_of_doors: bool = slot.from_place == slot.to_place and place != null and not place.indoors
@@ -527,6 +595,10 @@ func _dress(world_seed: int) -> void:
 	for i: int in range(_people.size()):
 		var p: Person = _people[i]
 		if p.watch:
+			continue
+		if p.child:
+			p.look = _own_rng(world_seed, StringName("look %s" % p.id)).randi_range(0, count - 1)
+			p.arch.model_candidates = [YardFights.VILLAGER_BODIES[p.look]] as Array[String]
 			continue
 		var best: int = 0
 		var best_cost: float = INF
@@ -570,6 +642,7 @@ func _own_rng(world_seed: int, what: StringName) -> RandomNumberGenerator:
 
 func _make_person(def: ActorDef, schedule: ScheduleDef, world_seed: int) -> Person:
 	var rng: RandomNumberGenerator = _own_rng(world_seed, def.id)
+	var spread: float = rng.randf_range(-SPEED_SPREAD, SPEED_SPREAD)
 	var p: Person = Person.new()
 	p.id = def.id
 	p.watch = def.combat_profile == &"en_watchman"
@@ -580,11 +653,20 @@ func _make_person(def: ActorDef, schedule: ScheduleDef, world_seed: int) -> Pers
 	clips.merge(ACT_CLIPS)
 	clips.merge(VillageMood.CLIPS)         # M3-05: the gestures of a reaction
 	p.arch.clips = clips
-	p.speed = base.walk_speed * (1.0 + rng.randf_range(-SPEED_SPREAD, SPEED_SPREAD))
+	p.child = def.age_group == Enums.AgeGroup.CHILD
+	p.age = def.age_years
+	p.younger = _younger_day(schedule)
+	if p.child:
+		children.size_archetype(p.arch, p.age)
+	p.speed = p.arch.walk_speed * (_village.child_haste if p.child else 1.0) * (1.0 + spread)
+	p.pace = p.speed
+	p.own_speed = p.speed
 	p.stagger_s = rng.randf_range(0.0, START_SPREAD_S)
 	p.home = ScheduleRules.home_place(schedule)
 	p.flag = ScheduleRules.stay_home_flag(def.id)
 	p.day = ScheduleRules.legs(schedule, _at, p.speed, Clock.tuning, routes)
+	p.own_home = p.home
+	p.schedule = schedule
 	return p
 
 
@@ -624,6 +706,8 @@ func _new_body(p: Person) -> CombatActor:
 	a.dormant = true
 	a.visible = false
 	a.process_mode = Node.PROCESS_MODE_DISABLED
+	if p.child:
+		children.fit(a, p.age)
 	add_child(a)
 	return a
 
@@ -669,18 +753,29 @@ func _physics_process(delta: float) -> void:
 
 func _read_rule(p: Person, now_s: float) -> void:
 	p.read_tick = _tick_n
+	var was: PlaceSlot = p.slot
 	if Game.state.run.flags.get(p.flag, 0) == 1:
-		p.slot = PlaceSlot.new()
-		p.slot.from_place = p.home
-		p.slot.to_place = p.home
-		p.slot.activity = ScheduleRules.ACTIVITY_STAY_HOME
+		p.slot = _kept_home(p)
+		p.with_parent = false
 	else:
 		p.slot = ScheduleRules.slot_at(p.day, now_s, Clock.tuning.cycle_real_s)
 		if _standing_indoors(p):
 			var soon: PlaceSlot = ScheduleRules.slot_at(p.day, now_s + DOOR_LEAD_S, Clock.tuning.cycle_real_s)
+			if soon.from_place == soon.to_place and soon.to_place != p.slot.to_place:
+				soon.from_place = p.slot.to_place  # a way shorter than the lead: already arrived by then, so it is setting out
+				soon.activity = ScheduleRules.ACTIVITY_WALK
 			if soon.from_place != soon.to_place:
 				soon.progress = 0.0
 				p.slot = soon
+		if p.child:
+			children.mind(p)
+			# a parent kept at home keeps the little one too; and in an evil time nobody under age is out without a grown person
+			var grown: Person = _person(children.parent_of(p.id))
+			if (p.with_parent and grown != null and Game.state.run.flags.get(grown.flag, 0) == 1) \
+					or (not p.with_parent and p.age < _village.child_alone_age and Soul.shadow() >= _village.child_shadow):
+				p.slot = _kept_home(p)
+				p.with_parent = false
+	p.pace = p.runs.get(StringName("%s>%s" % [p.slot.from_place, p.slot.to_place]), p.speed)
 	var walking: bool = p.slot.from_place != p.slot.to_place
 	if walking:
 		if p.slot.from_place != p.from_id or p.slot.to_place != p.to_id:
@@ -691,6 +786,8 @@ func _read_rule(p: Person, now_s: float) -> void:
 			_trim(p)
 			p.walked_m = p.out_m
 			p.spot = _free_spot(p)
+			# a leg that sets out as usual has only just begun; after being kept at home the body may be anywhere along it
+			_take_up(p, p.in_m if was != null and was.activity == ScheduleRules.ACTIVITY_STAY_HOME else _due_m(p))
 	elif p.to_id != p.slot.to_place:
 		p.from_id = p.slot.from_place          # set down there with no walk (a load, a flag)
 		p.to_id = p.slot.to_place
@@ -700,6 +797,14 @@ func _read_rule(p: Person, now_s: float) -> void:
 		p.in_m = 0.0
 		p.walked_m = 0.0
 		p.spot = _free_spot(p)
+
+
+func _kept_home(p: Person) -> PlaceSlot:
+	var slot: PlaceSlot = PlaceSlot.new()
+	slot.from_place = p.home
+	slot.to_place = p.home
+	slot.activity = ScheduleRules.ACTIVITY_STAY_HOME
+	return slot
 
 
 func _way(from_id: StringName, to_id: StringName) -> PackedVector3Array:
@@ -768,9 +873,11 @@ func _length(way: PackedVector3Array) -> float:
 
 
 func _free_spot(p: Person) -> int:
+	if p.with_parent:
+		return p.beside
 	var taken: Array[int] = []
 	for o: Person in _people:
-		if o != p and not o.dead and o.slot != null and o.slot.to_place == p.slot.to_place:
+		if o != p and not o.dead and o.slot != null and not o.with_parent and o.slot.to_place == p.slot.to_place:
 			taken.append(o.spot)
 	var i: int = 0
 	while taken.has(i):
@@ -780,6 +887,8 @@ func _free_spot(p: Person) -> int:
 
 ## Where one of several stands at a place.
 func _spot(p: Person, place: PlaceDef) -> Vector3:
+	if p.with_parent and p.beside_place == place.id:
+		return children.beside(p, place)
 	if place.room_for <= 1:
 		return place.position
 	var spots: PackedVector3Array = _spots(place)
@@ -926,6 +1035,8 @@ func _drive(p: Person, delta: float, index: int) -> void:
 		return
 	if p.body.health < p.body.health_max:
 		Game.npc(p.id).health = p.body.health   # a wound is kept while they have no body
+	if p.brain.provoked or p.brain.routine_paused:
+		p.interrupted = true
 	if levels.step(p, index):
 		return
 	_animate(p, delta, index)
@@ -934,6 +1045,9 @@ func _drive(p: Person, delta: float, index: int) -> void:
 		_break_off(p)
 		p.brain.goal = Vector3.INF
 		return
+	if p.interrupted:
+		p.interrupted = false
+		_take_up(p, p.in_m)
 	_lantern(p)
 	if not p.placed:
 		_snap(p)
@@ -1131,7 +1245,7 @@ func _route(p: Person, delta: float) -> void:
 			brain.squeeze()                        # crowded off their way by people standing about: past them
 		brain.goal = carrot
 		brain.passing = true
-		brain.goal_speed = p.speed * clampf(1.0 + behind * CATCH_UP_PER_M, 1.0, CATCH_UP_MAX)
+		brain.goal_speed = p.pace * clampf(1.0 + behind * CATCH_UP_PER_M, 1.0, CATCH_UP_MAX)
 		brain.acts = []
 		if walking or flat.distance_to(Vector2(carrot.x, carrot.z)) >= lead:
 			if p.walked_m >= due_m and flat.distance_to(Vector2(carrot.x, carrot.z)) < AT_M:
@@ -1163,7 +1277,7 @@ func _route(p: Person, delta: float) -> void:
 	var spot: Vector3 = _spot(p, place)
 	brain.goal = spot
 	brain.passing = false
-	brain.goal_speed = p.speed * (CATCH_UP_MAX if flat.distance_to(Vector2(spot.x, spot.z)) > 2.0 else 1.0)
+	brain.goal_speed = p.pace * (CATCH_UP_MAX if flat.distance_to(Vector2(spot.x, spot.z)) > 2.0 else 1.0)
 	brain.face_yaw = _face(p, place, a.global_position)
 	brain.acts = _acts(p, place, walking)
 
@@ -1174,6 +1288,8 @@ func _acts(p: Person, place: PlaceDef, walking: bool) -> Array[StringName]:
 	if activity == &"watch" and _night():
 		activity = &"watch_night"
 	var acts: Array[StringName] = []
+	if not walking and p.child:
+		return children.acts(p, activity)
 	if not walking:
 		var listed: Array = ACTS.get(activity, [&"idle"])
 		acts.assign(listed)
@@ -1720,6 +1836,8 @@ func _on_actor_died(actor_id: StringName, _killer: StringName, _witnesses: int) 
 	if p == null or p.dead:
 		return
 	p.dead = true                                   # the body stays where it fell; its work stays undone
+	if not p.child:
+		children.refresh()                          # a child whose parent is gone is with another
 	if p.door != &"":
 		_use_door(p.door, -1)
 		p.door = &""

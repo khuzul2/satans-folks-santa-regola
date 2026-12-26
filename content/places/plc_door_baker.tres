@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PlaceDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/place_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"plc_door_baker"
+chunk = Vector2i(7, 8)
+position = Vector3(-28.926023, -1.7156334, 18.58332)
+facing = -1.2741
+outside = Vector3(-28.926023, -1.7156334, 18.58332)

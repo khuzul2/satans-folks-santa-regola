@@ -13,6 +13,9 @@ Every clip is retimed so that at playback rate 1 the planted foot passes under t
 (for walk and run the archetype's walk_speed or run_speed): keys lie on an even grid close to 60 Hz and the last key
 equals the first. A body without a move in its recipe gets no clip of it.
 
+With --settle and --dump alone the clips that are already in the repository get the last touch of settle.py, if they were made before it was; the
+recordings are not needed for that.
+
 For a quick trial, --bodies and --moves (comma-separated) convert only those, into an --out that is not the repository's.
 """
 import argparse
@@ -27,6 +30,7 @@ import numpy as np                                             # noqa: E402
 
 import quat                                                    # noqa: E402
 from build import DRIVEN, TRAVEL, make_move, turn_pelvis        # noqa: E402
+from settle import settle_clip                                 # noqa: E402
 from skeleton import Skeleton                                  # noqa: E402
 from sources import FPS, Libraries                             # noqa: E402
 
@@ -125,8 +129,8 @@ def bake(sk: Skeleton, move: dict, recipe: dict, hands: str) -> dict:
         for frame in np.flatnonzero(contact & ~np.roll(contact, 1)):          # the foot lands
             steps.append([side, round(float(frame / period * length), 4)])
     steps.sort(key=lambda s: s[1])
-    return {"length": round(length, 6), "loop": True, "speed": recipe["speed"], "take": f"{recipe['library']}:{recipe['take']}",
-            "hands": hands, "steps": steps, "pelvis": np.round(pelvis, 5).tolist(), "rot": rot}
+    return settle_clip(sk, {"length": round(length, 6), "loop": True, "speed": recipe["speed"], "take": f"{recipe['library']}:{recipe['take']}",
+            "hands": hands, "steps": steps, "pelvis": np.round(pelvis, 5).tolist(), "rot": rot})
 
 
 def one(job: tuple) -> tuple:
@@ -144,10 +148,33 @@ def one(job: tuple) -> tuple:
     return body, kind, spec["set"], recipe["clip"], clip, note
 
 
+def write(out: Path, set_name: str, clips: dict) -> None:
+    with open(out / f"{set_name}_recorded.json", "w", encoding="utf-8", newline="\n") as f:
+        json.dump({"made_by": "tools/forge/mocap/convert.py", "clips": clips}, f, separators=(",", ":"))
+        f.write("\n")
+
+
+def settle_all(bodies: dict, dump: Path, out: Path) -> int:
+    done = 0
+    for set_name in sorted({spec["set"] for spec in bodies.values()}):
+        with open(out / f"{set_name}_recorded.json", encoding="utf-8") as f:
+            clips = json.load(f)["clips"]
+        for spec in (s for s in bodies.values() if s["set"] == set_name):
+            sk = Skeleton(str(dump / f"skel_{spec['body']}.json"))
+            for clip in (spec[kind]["clip"] for kind in MOVES if kind in spec):
+                if clip in clips and not clips[clip].get("settled"):
+                    clips[clip] = settle_clip(sk, clips[clip])
+                    done += 1
+        write(out, set_name, clips)
+    print(f"[MOCAP] settled clips={done}")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--cmu", required=True, help="CMU BVH data folder (001/01_01.bvh ...)")
-    ap.add_argument("--style100", required=True, help="100STYLE folder (Frame_Cuts.csv and one folder per style)")
+    ap.add_argument("--settle", action="store_true", help="only settle the clips that are there")
+    ap.add_argument("--cmu", help="CMU BVH data folder (001/01_01.bvh ...)")
+    ap.add_argument("--style100", help="100STYLE folder (Frame_Cuts.csv and one folder per style)")
     ap.add_argument("--dump", required=True, help="output folder of tools/import/mocap_dump.tscn")
     ap.add_argument("--recipes", default=str(RECIPES))
     ap.add_argument("--out", help=f"default: {OUT.relative_to(REPO)}")
@@ -160,6 +187,10 @@ def main() -> int:
         ap.error("--bodies / --moves make partial sets: give an --out that is not the repository's clip folder")
     with open(a.recipes, encoding="utf-8") as f:
         bodies = json.load(f)["bodies"]
+    if a.settle:
+        return settle_all(bodies, Path(a.dump), out)
+    if not a.cmu or not a.style100:
+        ap.error("--cmu and --style100 are needed to make clips")
     args = {"cmu": a.cmu, "style100": a.style100, "dump": a.dump}
     wanted_bodies = a.bodies.split(",") if a.bodies else list(bodies)
     wanted_moves = a.moves.split(",") if a.moves else list(MOVES)
@@ -177,9 +208,7 @@ def main() -> int:
             sets.setdefault(set_name, {})[clip_name] = clip
     out.mkdir(parents=True, exist_ok=True)
     for set_name, clips in sorted(sets.items()):
-        with open(out / f"{set_name}_recorded.json", "w", encoding="utf-8", newline="\n") as f:
-            json.dump({"made_by": "tools/forge/mocap/convert.py", "clips": clips}, f, separators=(",", ":"))
-            f.write("\n")
+        write(out, set_name, clips)
     print(f"[MOCAP] done sets={len(sets)} clips={len(jobs)}")
     return 0
 

@@ -42,6 +42,12 @@ uniform float saturation : hint_range(0.0, 1.5) = 0.6;
 uniform float value_gain : hint_range(0.0, 3.0) = 1.0;
 uniform float roughness : hint_range(0.0, 1.0) = 0.85;   // multiplies roughness_tex
 uniform float metallic : hint_range(0.0, 1.0) = 0.0;     // mail and plate: 1.0 on a material of their own
+// Iron in the body's own map (tools/forge/iron_map.py): roughness_tex.g, 1 on worn metal, less on rust. 0: the map is read as grey.
+uniform float iron_amount : hint_range(0.0, 1.0) = 0.0;
+uniform float iron_metallic : hint_range(0.0, 1.0) = 0.6;       // never whole: dull forged plate, dirt in its pores
+uniform float iron_specular : hint_range(0.0, 1.0) = 0.5;
+uniform float iron_tone : hint_range(0.0, 1.0) = 0.65;           // of its painted grey, so the sky on it does not make a plate paler than wool
+uniform float iron_wear_roughness : hint_range(0.0, 1.0) = 0.72;   // worn cloth goes dull, a rubbed plate only a little
 uniform float specular : hint_range(0.0, 1.0) = 0.4;
 uniform float normal_scale : hint_range(0.0, 2.0) = 1.0;
 uniform float ao_strength : hint_range(0.0, 1.0) = 1.0;
@@ -272,15 +278,18 @@ void fragment() {
 	}
 	float l = luma3(albedo);
 	albedo = mix(vec3(l), albedo, saturation) * value_gain;
-	float rough = clamp(texture(roughness_tex, UV).r * roughness, 0.04, 1.0);
+	vec2 surface = texture(roughness_tex, UV).rg;
+	float rough = clamp(surface.r * roughness, 0.04, 1.0);
+	float iron = surface.g * iron_amount;
 	float ao_v = texture(ao_tex, UV).r;
-	float spec = specular;
-	float metal = metallic;
+	float spec = mix(specular, iron_specular, iron);
+	float metal = max(metallic, iron_metallic * iron);
+	albedo *= mix(1.0, iron_tone, iron);
 
 	// wear: dirt and scuffing in the zones the forge painted (knees, elbows, hems, soles)
 	float wear = v_wear * wear_amount;
 	albedo = mix(albedo, wear_color * (0.7 + 0.6 * nz_value(P.xy * 31.0 + P.z * 17.0)), wear * 0.55);
-	rough = mix(rough, 0.95, wear);
+	rough = mix(rough, mix(0.95, iron_wear_roughness, iron), wear);
 	metal *= 1.0 - wear;
 
 	// bare skin by day (segments: 1 head, 5 and 8 hands); never the player's own
@@ -343,6 +352,8 @@ void fragment() {
 				vec3(UV * FILM_M_PER_UV[clamp(part, 0, 12)], 1.0 - smoothstep(BLOTCH_NEAR_M, BLOTCH_FAR_M, dist)), albedo, rough, spec);
 	}
 
+	metal *= 1.0 - blood_cov;
+
 	// rain: darker, glossier
 	float wet = clamp(g_wetness * porosity, 0.0, 1.0);
 	float red_here = blood_cov * day_blood;      // darkened by rain or ink, the stain would fall out of the red window
@@ -384,7 +395,7 @@ void fragment() {
 		albedo *= 1.0 - skin_grime * dirt;
 		rough = mix(rough, skin_grime_rough, dirt);
 		spec = mix(spec, skin_spec, flesh);
-		float eye = float(part == 1) * (1.0 - smoothstep(0.02, 0.1, max(kind.r, max(kind.g, kind.b)))) * face_near;
+		float eye = float(part == 1) * (1.0 - smoothstep(0.02, 0.1, max(kind.r, max(kind.g, kind.b)))) * face_near * (1.0 - smoothstep(0.05, 0.2, iron));      // a helmet is no eye
 		rough = mix(rough, eye_rough, eye);
 		spec = mix(spec, eye_spec, eye);
 		albedo *= mix(1.0, eye_albedo, eye);

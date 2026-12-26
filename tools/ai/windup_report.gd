@@ -25,7 +25,7 @@ func _run() -> void:
 			var pts: PackedVector3Array = lint._last_points
 			var hit: float = lint._last_hit
 			var apex: float = lint._last_apex
-			var prof: WindupProfile = WindupProfile.build(atk.windup_s, hit, apex, rules)
+			var prof: WindupProfile = WindupProfile.build(atk.windup_s, hit, apex, rules, arch.hold_drift)
 			var speeds: PackedFloat32Array = PackedFloat32Array()
 			var peak_i: int = 0
 			var peak_v: float = 0.0

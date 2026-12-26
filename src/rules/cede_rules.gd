@@ -133,9 +133,11 @@ static func active_ids(windows: Array[Dictionary], now: float) -> Array[StringNa
 	return out
 
 
-## Whether a Lust target may be forced: an adult the actor file flags `can_lust`.
+## Whether a Lust target may be forced: an adult the actor file flags `can_lust`. The one guard for everything that picks a
+## person for Lust, temptation, seduction or Obsession (GD 12.3).
 static func lust_target_allowed(def: ActorDef) -> bool:
-	return def != null and def.can_lust and def.age_group == Enums.AgeGroup.ADULT
+	return def != null and def.can_lust and def.age_group == Enums.AgeGroup.ADULT \
+			and (def.age_years == 0 or def.age_years >= ChildRules.ADULT_AGE) and not def.infant
 
 
 ## Next stage of an Obsessed person after one of their three events (gossip, follow, door).

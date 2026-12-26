@@ -10,7 +10,7 @@ from_hour = 6.63
 activity = &"work"
 place_id = &"plc_shed_3"
 leaves = true
-child_later = true
+younger = true
 
 [sub_resource type="Resource" id="e2"]
 script = ExtResource("2")
@@ -18,14 +18,14 @@ from_hour = 9.33
 activity = &"work"
 place_id = &"plc_shed_1"
 leaves = true
-child_later = true
+younger = true
 
 [sub_resource type="Resource" id="e3"]
 script = ExtResource("2")
 from_hour = 12.88
 activity = &"eat"
 place_id = &"plc_home_square_row_3"
-child_later = true
+younger = true
 
 [sub_resource type="Resource" id="e4"]
 script = ExtResource("2")
@@ -33,7 +33,7 @@ from_hour = 14.1
 activity = &"work"
 place_id = &"plc_line_square_row_3"
 leaves = true
-child_later = true
+younger = true
 
 [sub_resource type="Resource" id="e5"]
 script = ExtResource("2")
@@ -41,7 +41,7 @@ from_hour = 15.97
 activity = &"work"
 place_id = &"plc_shed_3"
 leaves = true
-child_later = true
+younger = true
 
 [sub_resource type="Resource" id="e6"]
 script = ExtResource("2")
@@ -49,14 +49,14 @@ from_hour = 18.32
 activity = &"rest"
 place_id = &"plc_home_square_row_3"
 leaves = true
-child_later = true
+younger = true
 
 [sub_resource type="Resource" id="e7"]
 script = ExtResource("2")
 from_hour = 22.46
 activity = &"sleep"
 place_id = &"plc_home_square_row_3"
-child_later = true
+younger = true
 
 [resource]
 script = ExtResource("1")

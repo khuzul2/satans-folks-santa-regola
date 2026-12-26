@@ -7,12 +7,10 @@
 [sub_resource type="Resource" id="Atk0"]
 script = ExtResource("atk")
 id = &"slash"
-clip = &"Struck_Chain"
+clip = &"Struck_Elite_Chain"
 weapon_move = &"mv_sword_light_1"
 kind = 0
 windup_s = 0.8
-clip_hit_start_s = 0.63
-clip_hit_end_s = 0.83
 recover_floor_s = 0.5
 min_range = 0.0
 max_range = 1.5
@@ -25,12 +23,10 @@ hit_cue = &"hit_flesh_blade"
 [sub_resource type="Resource" id="Atk1"]
 script = ExtResource("atk")
 id = &"overhead"
-clip = &"Struck_Slam"
+clip = &"Struck_Elite_Slam"
 weapon_move = &"mv_sword_heavy"
 kind = 1
 windup_s = 0.9
-clip_hit_start_s = 0.90
-clip_hit_end_s = 1.12
 recover_floor_s = 0.6
 min_range = 0.0
 max_range = 1.5
@@ -43,11 +39,9 @@ hit_cue = &"hit_flesh_blade"
 [sub_resource type="Resource" id="Atk2"]
 script = ExtResource("atk")
 id = &"punch"
-clip = &"Struck_Bite"
+clip = &"Struck_Elite_Bite"
 kind = 0
 windup_s = 0.5
-clip_hit_start_s = 0.39
-clip_hit_end_s = 0.55
 recover_floor_s = 0.3
 min_range = 0.0
 max_range = 1.1
@@ -64,8 +58,9 @@ start_cue = &"wolf_snarl"
 [resource]
 script = ExtResource("arch")
 id = &"arch_elite_struck"
+loose_arm_l = 0.6
 brain = 1
-clips = Dictionary[StringName, StringName]({&"idle": &"Struck_Idle", &"walk": &"Struck_Elite_Walk_Rec", &"run": &"Struck_Elite_Run_Rec", &"stagger": &"Struck_Reel_L", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"cower": &"Cower", &"block": &"Sword_Block", &"flinch": &"Struck_Hit", &"death": &"Struck_Death", &"strafe_l": &"Struck_Elite_StrafeL_Rec", &"strafe_r": &"Struck_Elite_StrafeR_Rec", &"walk_back": &"Struck_Elite_Back_Rec", &"stagger_l": &"Struck_Reel_L", &"stagger_r": &"Struck_Reel_R"})
+clips = Dictionary[StringName, StringName]({&"idle": &"Struck_Idle", &"walk": &"Struck_Elite_Walk_Rec", &"run": &"Struck_Elite_Run_Rec", &"stagger": &"Struck_Reel_L", &"stagger_head": &"Hit_Head", &"knockdown": &"Knocked_Down", &"cower": &"Cower", &"block": &"Struck_Elite_Parry", &"block_hit": &"Struck_Elite_Parry_Hit", &"flinch": &"Struck_Hit", &"death": &"Struck_Death", &"strafe_l": &"Struck_Elite_StrafeL_Rec", &"strafe_r": &"Struck_Elite_StrafeR_Rec", &"walk_back": &"Struck_Elite_Back_Rec", &"stagger_l": &"Struck_Reel_L", &"stagger_r": &"Struck_Reel_R"})
 gait_speeds = Dictionary[StringName, float]({&"strafe_l": 1.4, &"strafe_r": 1.4, &"walk_back": 1.5})
 attacks = Array[ExtResource("atk")]([SubResource("Atk0"), SubResource("Atk1")])
 unarmed_attack = SubResource("Atk2")
@@ -98,4 +93,5 @@ skin_saturation = 0.3
 skin_value_gain = 0.8
 model_candidates = Array[String](["res://assets/forged/characters/en_elite_struck/en_elite_struck.glb"])
 clip_library = "res://assets/forged/characters/clips/struck_clips.res"
+blow_keep_m = 1.34
 stagger_step_m = 0.25

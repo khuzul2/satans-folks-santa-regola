@@ -424,16 +424,17 @@ func test_a_villager_struck_runs_and_the_seam_holds_the_body() -> void:
 
 
 ## plc_66: whatever the valley's seed, everybody sleeps under their own roof (the household lines of people.json, tied to the schedules by
-## test_village_days) and a child's day stays with the one who will be the child.
+## test_village_days) and the days of the youngest grown of a house stay among them.
 func test_families_live_together_in_every_seed() -> void:
 	var defs: Array[ActorDef] = []
 	for res: Resource in Content.all_of(ActorDef):
 		var def: ActorDef = res as ActorDef
-		if (String(def.id).begins_with("amb_") or String(def.id).begins_with("npc_")) and def.schedule_id != &"":
+		if (String(def.id).begins_with("amb_") or String(def.id).begins_with("npc_")) and def.schedule_id != &"" \
+				and def.age_group == Enums.AgeGroup.ADULT:
 			defs.append(def)
 	var director: VillageDirector = VillageDirector.new()
 	var shuffled: int = 0
-	var children: int = 0
+	var younger: int = 0
 	for world_seed: int in range(1, 41):
 		var days: Dictionary[StringName, StringName] = director._days_of(defs, world_seed)
 		var taken: Dictionary[StringName, bool] = {}
@@ -443,11 +444,11 @@ func test_families_live_together_in_every_seed() -> void:
 			assert_false(taken.has(days[def.id]), "%s: a day given twice" % days[def.id])
 			taken[days[def.id]] = true
 			assert_eq(ScheduleRules.home_place(got), ScheduleRules.home_place(own), "%s in seed %d" % [def.id, world_seed])
-			assert_eq(director._childs_day(got), director._childs_day(own), "%s in seed %d" % [def.id, world_seed])
+			assert_eq(director._younger_day(got), director._younger_day(own), "%s in seed %d" % [def.id, world_seed])
 			shuffled += 1 if days[def.id] != def.schedule_id else 0
-			children += 1 if world_seed == 1 and director._childs_day(got) else 0
+			younger += 1 if world_seed == 1 and director._younger_day(got) else 0
 	assert_true(shuffled > 100, "days are still shared out anew: %d" % shuffled)
-	assert_eq(children, 8)
+	assert_eq(younger, 8)
 	director.free()
 
 
