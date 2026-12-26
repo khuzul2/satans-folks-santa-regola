@@ -8,10 +8,10 @@
   2.1
  ],
  "pixels_per_metre": 426.7,
- "albedo_mean": 112.8,
+ "albedo_mean": 109.2,
  "bones_mean": 209.4,
- "field_mean": 95.2,
- "contrast_bones_to_field_linear": 5.53,
+ "field_mean": 84.2,
+ "contrast_bones_to_field_linear": 6.9,
  "fallen_share": 0.0502,
  "outline_points": 524,
  "max_chroma": 17,

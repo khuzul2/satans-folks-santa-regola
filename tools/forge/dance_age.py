@@ -139,6 +139,12 @@ def finish(ground, figs, marks, out, size, width, height, seed, preview=None):
     dark = smooth(200, 60, value)
     value = value * (1 + 0.10 * brush * dark + 0.10 * cloud * dark + 0.035 * fine)
     value = 24 + value * (218 - 24) / 236.0                  # soot is never black, lime never pure white
+    # round dark clothes the painter left a rim of paler ground, or they would sink into it
+    solid = ndimage.gaussian_filter(alpha, 9) + 1e-3
+    near = ndimage.gaussian_filter(alpha * img.mean(axis=2), 9) / solid
+    away = ndimage.distance_transform_edt(alpha < 0.5)
+    rim = smooth(11, 4, away + 2.0 * fine) * (1 - alpha) * smooth(92, 60, near) * smooth(150, 110, img.mean(axis=2)) * smooth(0.45, 0.60, vv)
+    value += (142 - value) * 0.80 * rim
     # ---- how much of it is left
     low = smooth(0.72, 0.12, vv)                             # splashed and washed out near the ground
     worn = noise(rng, h, w, 150, 5, 0.6)

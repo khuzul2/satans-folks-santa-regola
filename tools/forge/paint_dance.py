@@ -278,10 +278,10 @@ def paint_ground():
     r = np.random.default_rng(SEED)
     W, box = WIDTH * 100, lambda a, b, y0, y1: [(a, y0, 1), (b, y0, 1), (b, y1, 1), (a, y1, 1)]
     f.shape(box(0, W, 0, HEIGHT * 100), 204, w=0)
-    f.shape(box(4, W - 4, GROUND_EDGE * 100 - 2, FIELD_TOP * 100), 82, w=0)
+    f.shape(box(4, W - 4, GROUND_EDGE * 100 - 2, FIELD_TOP * 100), 60, w=0)
     # the ground: a pale trodden strip with a wavy far edge, stones, tufts, old bones
     edge = [(4, GROUND_EDGE * 100)] + [(x, GROUND_EDGE * 100 + r.uniform(-1.6, 2.0)) for x in np.arange(18, W - 14, 26)] + [(W - 4, GROUND_EDGE * 100)]
-    f.shape(edge + [(W - 4, 33.5, 1), (4, 33.5, 1)], 158, w=0.55)
+    f.shape(edge + [(W - 4, 33.5, 1), (4, 33.5, 1)], 140, w=0.55)
     for _ in range(70):
         x, y = r.uniform(8, W - 8), r.uniform(35, 46)
         k = r.uniform(0.6, 2.4)
