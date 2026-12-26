@@ -33,6 +33,7 @@ var weapon: WeaponDef
 var profile: MeleeProfile = MeleeProfile.new()    # P2-B: what sets the weapon apart (zones, poise, knock-back, cancel windows)
 var ranged: PlayerRanged               # M2-06: drives the grip pose of bow, crossbow and knives
 var slot: int = -1
+var key_ids: Array[StringName] = []   # the valley: what number key n draws is key_ids[n - 1]. Empty (the yard, tests): by position
 var _shift_keys: Dictionary[StringName, Array] = {}
 var phase: Phase = Phase.NONE
 var move: MoveDef
@@ -129,22 +130,61 @@ func has_weapon() -> bool:
 ## Sets the weapons the number keys switch between and draws the one at `start`.
 func set_loadout(list: Array[WeaponDef], start: int = 0) -> void:
 	weapons = list
+	key_ids = []
 	if weapons.is_empty():
-		player.attack_wanted = false
-		cancel()                      # a blow that runs ends as any other does: the move, the off hand's dip and the rest are taken off
-		weapon = null
-		slot = -1
-		phase = Phase.NONE
-		chain_index = -1
-		if rig != null:
-			rig.unequip()
-		weapon_changed.emit(null)
-		if player.off_hand != null:
-			player.off_hand.on_weapon_changed(null)
+		_unhand()
 		return
 	equip_slot(clampi(start, 0, weapons.size() - 1))
 	if rig != null:
 		rig.prewarm(weapons)          # P3-V: the mesh walks of the whole loadout, now
+
+
+## The valley's loadout: the owned weapons, each on its fixed key. Draws nothing; what is drawn stays drawn.
+func set_owned(list: Array[WeaponDef]) -> void:
+	key_ids = Arsenal.ORDER
+	weapons = list
+	slot = -1
+	for i: int in range(weapons.size()):
+		if weapon != null and weapons[i].id == weapon.id:
+			slot = i
+	if weapon != null and slot < 0:
+		_unhand()
+	if not weapons.is_empty():
+		_ensure_rig()
+		rig.prewarm(weapons)
+
+
+func _unhand() -> void:
+	player.attack_wanted = false
+	cancel()                      # a blow that runs ends as any other does: the move, the off hand's dip and the rest are taken off
+	weapon = null
+	slot = -1
+	phase = Phase.NONE
+	chain_index = -1
+	if rig != null:
+		rig.unequip()
+	weapon_changed.emit(null)
+	if player.off_hand != null:
+		player.off_hand.on_weapon_changed(null)
+
+
+## Bare hands again, the weapons kept. False in the middle of a swing or while the crossbow winds.
+func put_away() -> bool:
+	if weapon == null or phase != Phase.NONE or scripted_pose_on or (ranged != null and ranged.locks_switch()):
+		return false
+	_unhand()
+	return true
+
+
+## Draws the weapon `id` of the loadout, or puts it away when it is the one in hand.
+func toggle(id: StringName) -> void:
+	if weapon != null and weapon.id == id:
+		put_away()
+		return
+	for i: int in range(weapons.size()):
+		if weapons[i].id == id:
+			equip_slot(i)
+			return
 
 
 func equip_slot(index: int) -> void:
@@ -172,14 +212,21 @@ func equip_slot(index: int) -> void:
 
 ## Mouse wheel: the next or previous weapon of the loadout.
 func cycle(step_by: int) -> void:
-	if weapons.size() > 1:
+	if not key_ids.is_empty() and weapon == null:
+		if not weapons.is_empty():
+			equip_slot(0 if step_by > 0 else weapons.size() - 1)
+	elif weapons.size() > 1:
 		equip_slot(posmod(slot + step_by, weapons.size()))
 
 
 ## Switches by a number key: 1-based slot from PlayerCommand.slot (0 = none).
 func switch_to(number: int) -> void:
-	if number >= 1:
+	if number < 1:
+		return
+	if key_ids.is_empty():
 		equip_slot(number - 1)
+	elif number <= key_ids.size():
+		toggle(key_ids[number - 1])
 
 
 func _ensure_rig() -> void:
