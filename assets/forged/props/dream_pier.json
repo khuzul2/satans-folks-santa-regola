@@ -1,0 +1,44 @@
+{
+  "ad_row": "AD 7: the Dream",
+  "bounds": {
+    "max": [
+      0.5327,
+      17.0013,
+      0.8676
+    ],
+    "min": [
+      -0.6834,
+      2.3374,
+      -0.8569
+    ],
+    "size": [
+      1.2161,
+      14.6639,
+      1.7245
+    ]
+  },
+  "budget_triangles": 2100,
+  "builder": "pier",
+  "bytes": 54924,
+  "file": "assets/forged/props/dream_pier.glb",
+  "id": "dream_pier",
+  "kind": "made",
+  "length_m": 14.6639,
+  "markers": {},
+  "materials": [
+    "dream_stone"
+  ],
+  "origin": "the water under the piece's axis: heights are those it hangs at",
+  "params": {
+    "seed": 23,
+    "stumps": [
+      0.75,
+      0.45,
+      0.95
+    ],
+    "triangles": 1900
+  },
+  "surface_against_normals": 0.0,
+  "triangles": 1792,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

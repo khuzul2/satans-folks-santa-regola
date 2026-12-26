@@ -1,0 +1,47 @@
+{
+  "ad_row": "AD 7: the Dream",
+  "bounds": {
+    "max": [
+      1.6197,
+      17.1328,
+      1.621
+    ],
+    "min": [
+      -1.6184,
+      15.2252,
+      -1.6191
+    ],
+    "size": [
+      3.2381,
+      1.9076,
+      3.2401
+    ]
+  },
+  "budget_triangles": 750,
+  "builder": "paving",
+  "bytes": 13448,
+  "file": "assets/forged/props/dream_paving_loose.glb",
+  "id": "dream_paving_loose",
+  "kind": "made",
+  "length_m": 3.24,
+  "markers": {},
+  "materials": [
+    "dream_stone"
+  ],
+  "origin": "the water under the piece's axis: heights are those it hangs at",
+  "params": {
+    "across": 4,
+    "cracked": 0.5,
+    "kind": "loose",
+    "rows": [
+      1.0,
+      1.1,
+      1.1
+    ],
+    "seed": 68,
+    "share": 0.55
+  },
+  "surface_against_normals": 0.0,
+  "triangles": 246,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

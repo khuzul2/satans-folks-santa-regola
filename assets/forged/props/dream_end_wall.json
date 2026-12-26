@@ -1,0 +1,40 @@
+{
+  "ad_row": "AD 7: the Dream",
+  "bounds": {
+    "max": [
+      9.0202,
+      17.0007,
+      0.47
+    ],
+    "min": [
+      -9.0259,
+      5.0121,
+      -0.47
+    ],
+    "size": [
+      18.0461,
+      11.9886,
+      0.94
+    ]
+  },
+  "budget_triangles": 3200,
+  "builder": "end_wall",
+  "bytes": 82796,
+  "file": "assets/forged/props/dream_end_wall.glb",
+  "id": "dream_end_wall",
+  "kind": "made",
+  "length_m": 18.0461,
+  "markers": {},
+  "materials": [
+    "dream_ashlar"
+  ],
+  "origin": "the water under the piece's axis: heights are those it hangs at",
+  "params": {
+    "half": 9.4,
+    "seed": 47,
+    "triangles": 3000
+  },
+  "surface_against_normals": 0.0,
+  "triangles": 2968,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

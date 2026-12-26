@@ -22,9 +22,9 @@ extends Node3D
 ## viewport, player bob) is undone in `leave()` and in `_exit_tree`.
 ##
 ## Cost (PM1-F5): the overworld (`GameMain.world`) is hidden while the Dream is up and shown again when it
-## leaves or is freed, so nothing of the village (or its sun shadow cascades) is drawn 300 m above. All the
-## static church kit is merged once into one ArrayMesh (one surface per material) and shared by every Dream
-## instance; `prewarm()` builds it and compiles the shaders during loading, so entering has no hitch.
+## leaves or is freed, so nothing of the village (or its sun shadow cascades) is drawn 300 m above. The church
+## (DreamChurch) is one MultiMesh per kind of piece; `prewarm()` builds the Dream once and compiles its shaders
+## during loading, so entering has no hitch.
 
 signal finished
 signal station_used(index: int)
@@ -35,11 +35,6 @@ const DEPTH_M: float = -300.0
 ## All the Dream's meshes sit on this render layer (20); the world's sun and moon do not light it.
 const RENDER_LAYER: int = 1 << 19
 const DRONE_CUE: StringName = &"cue_drone_rumble"
-const KIT: String = "res://assets/library/quaternius-modular-ruins/models/structures/quaternius-modular-ruins/lowpoly_structure_quaternius-modular-ruins_%s_unrigged.glb"
-const PROP: String = "res://assets/library/%s/models/props/%s/lowpoly_prop_%s_%s_unrigged.glb"
-const TOWER: String = "res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_roof-tower-round-tiles_unrigged.glb"
-const MAT_STONE: String = "res://assets/forged/materials/mat_church_stone.tres"
-const MAT_PLANKS: String = "res://assets/forged/materials/mat_planks.tres"
 ## Subtitle size in the 1920x1080 reference (about 33 px at 900p; the theme's body text is 22 px at 900p).
 const SUBTITLE_SIZE: int = 40
 const AMBER: Color = Color(1.0, 0.62, 0.26)
@@ -52,16 +47,11 @@ const CALM: float = 0.3
 ## Footstep cadence and sway while dreaming: slower and heavier.
 ## (a longer stride is a slower cadence; the head motion itself is left as the walk-camera task made it)
 const DREAM_STRIDE_MUL: float = 1.6
-## The merged church kit, built once (see `_bake`) and shared by every Dream.
-static var _baked: ArrayMesh = null
 static var _prewarmed: bool = false
 
 ## Geometry, in metres, local to the scene root. The player enters at +Z and walks to -Z.
-const CEILING_Y: float = 8.0
-const NAVE_HALF_WIDTH: float = 7.0
 const NAVE_Z_FRONT: float = 6.0
 const NAVE_Z_BACK: float = -44.0
-const COLUMN_X: float = 4.0
 const SPAWN: Vector3 = Vector3(0.0, 0.2, 4.0)
 const TOWER_Z: float = -34.0
 const FONT_Z: float = -20.0
@@ -110,7 +100,6 @@ var _wake_left: float = 0.0
 var _idle_hinted: bool = false
 var _all_heard_said: bool = false
 var _entered: bool = false
-var _static_root: Node3D = null
 var _hidden_world: Node3D = null
 var _calm: float = 1.0
 var _env_pushed: bool = false
@@ -408,7 +397,7 @@ func _build() -> void:
 	dream_environment = DreamLook.environment()
 	_build_water()
 	_build_collision()
-	_build_statics()
+	_build_church()
 	_build_stations()
 	_build_light()
 	_build_candles()
@@ -416,26 +405,14 @@ func _build() -> void:
 	_build_ui()
 
 
-## The church, the tower, the altar, the pews and the font's stem: merged into one mesh the first time, and
-## the same mesh every time after.
-func _build_statics() -> void:
-	if _baked == null:
-		_static_root = Node3D.new()
-		_build_nave()
-		_build_tower_and_altar()
-		_build_pews()
-		_build_font()
-		_baked = bake(_static_root)
-		_static_root.free()
-		_static_root = null
-	var node: MeshInstance3D = MeshInstance3D.new()
-	node.name = "Church"
-	node.mesh = _baked
-	node.layers = RENDER_LAYER
-	add_child(node)
+## The church, the altar, the pews and the font (DreamChurch).
+func _build_church() -> void:
+	var church: DreamChurch = DreamChurch.new()
+	church.build()
+	add_child(church)
 
 
-## Merges every mesh under `root` into one ArrayMesh with one surface per material (also used for the fragments).
+## Merges every mesh under `root` into one ArrayMesh with one surface per material (the places and the fragments).
 static func bake(root: Node3D) -> ArrayMesh:
 	var tools: Dictionary[Material, SurfaceTool] = {}
 	_collect(root, Transform3D.IDENTITY, tools)
@@ -520,11 +497,9 @@ func _build_collision() -> void:
 	add_child(body)
 	# The floor: a few centimetres under the water, so the player walks on it.
 	_box_shape(body, Vector3(0.0, -0.53, -20.0), Vector3(40.0, 1.0, 70.0))
-	var wall_x: float = NAVE_HALF_WIDTH + 2.0
-	_box_shape(body, Vector3(wall_x + 0.5, 5.0, -20.0), Vector3(1.0, 12.0, 70.0))
-	_box_shape(body, Vector3(-wall_x - 0.5, 5.0, -20.0), Vector3(1.0, 12.0, 70.0))
 	_box_shape(body, Vector3(0.0, 5.0, NAVE_Z_FRONT + 2.5), Vector3(40.0, 12.0, 1.0))
 	_box_shape(body, Vector3(0.0, 5.0, NAVE_Z_BACK - 1.5), Vector3(40.0, 12.0, 1.0))
+	DreamChurch.build_collision(body)
 
 
 func _box_shape(body: StaticBody3D, at: Vector3, size: Vector3) -> void:
@@ -534,113 +509,6 @@ func _box_shape(body: StaticBody3D, at: Vector3, size: Vector3) -> void:
 	shape.shape = box
 	shape.position = at
 	body.add_child(shape)
-
-
-## The church kit, turned over: floor tiles become the ceiling, columns and arches hang from it.
-func _build_nave() -> void:
-	var hung: Basis = Basis(Vector3.RIGHT, PI)               # upside down: the kit's top faces the water
-	var side: Basis = Basis(Vector3.UP, PI * 0.5) * hung      # same, turned to run along Z
-	var x: float = -NAVE_HALF_WIDTH + 1.0
-	while x <= NAVE_HALF_WIDTH - 0.5:
-		var z: float = NAVE_Z_FRONT - 1.0
-		while z >= NAVE_Z_BACK + 0.5:
-			if _ceiling_tile_present(x, z):
-				_kit("floor-standard", Transform3D(hung, Vector3(x, CEILING_Y, z)))
-			z -= 2.0
-		x += 2.0
-	var z_col: float = 2.0
-	while z_col >= NAVE_Z_BACK + 4.0:
-		for sx: float in [-1.0, 1.0]:
-			_kit("column-round", Transform3D(hung, Vector3(sx * COLUMN_X, CEILING_Y, z_col)))
-			_kit("column-round", Transform3D(hung, Vector3(sx * COLUMN_X, CEILING_Y - 4.0, z_col)))
-			_kit("arch-gothic", Transform3D(side, Vector3(sx * COLUMN_X, CEILING_Y, z_col - 2.0)))
-		z_col -= 4.0
-	# The end wall: three pointed arches over the dark.
-	for ex: float in [-4.0, 0.0, 4.0]:
-		_kit("wall-arch-gothic", Transform3D(hung, Vector3(ex, CEILING_Y, NAVE_Z_BACK + 0.4)))
-	_kit("window-open-double", Transform3D(hung, Vector3(-6.0, CEILING_Y, NAVE_Z_BACK + 0.4)))
-	_kit("window-open-double", Transform3D(hung, Vector3(6.0, CEILING_Y, NAVE_Z_BACK + 0.4)))
-
-
-## The ceiling is broken: about a third of its tiles are gone (never around the tower), so the Dream's sky or
-## smoke shows through and the roof stops being a lid.
-static func _ceiling_tile_present(x: float, z: float) -> bool:
-	if absf(z - TOWER_Z) < 5.0 or z > NAVE_Z_FRONT - 2.5:
-		return true
-	var h: int = (int(x * 3.0) * 73856093) ^ (int(z * 2.0) * 19349663)
-	return absi(h) % 100 >= 32
-
-
-func _build_tower_and_altar() -> void:
-	var hung: Basis = Basis(Vector3.RIGHT, PI)
-	var tower: Node3D = _place(TOWER, Transform3D(hung, Vector3(0.0, CEILING_Y + 0.4, TOWER_Z)))
-	tower.name = "InvertedTower"
-	var altar: Node3D = _place(PROP % ["kenney-graveyard-kit", "kenney-graveyard-kit", "kenney-graveyard-kit", "altar-stone"],
-			Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 2.2), Vector3(0.0, 0.0, TOWER_Z)))
-	altar.name = "Altar"
-	_candles(Vector3(-0.6, 1.07, TOWER_Z))
-	_candles(Vector3(0.6, 1.07, TOWER_Z))
-
-
-func _candles(at: Vector3) -> void:
-	_place(PROP % ["quaternius-modular-ruins", "quaternius-modular-ruins", "quaternius-modular-ruins", "candles-1"],
-			Transform3D(Basis.IDENTITY, at))
-
-
-func _build_pews() -> void:
-	var z: float = -2.0
-	while z >= -16.0:
-		for sx: float in [-1.0, 1.0]:
-			_pew(Vector3(sx * 2.6, 0.0, z))
-		z -= 3.0
-
-
-## A bench of planks, standing in the water.
-func _pew(at: Vector3) -> void:
-	var mat: Material = load(MAT_PLANKS) as Material
-	var pew: Node3D = Node3D.new()
-	pew.name = "Pew"
-	pew.position = at
-	_static_root.add_child(pew)
-	_mesh_box(pew, Vector3(2.2, 0.08, 0.5), Vector3(0.0, 0.45, 0.0), mat)
-	_mesh_box(pew, Vector3(2.2, 0.55, 0.07), Vector3(0.0, 0.8, 0.28), mat)
-	_mesh_box(pew, Vector3(0.08, 0.45, 0.5), Vector3(-1.05, 0.22, 0.0), mat)
-	_mesh_box(pew, Vector3(0.08, 0.45, 0.5), Vector3(1.05, 0.22, 0.0), mat)
-
-
-func _build_font() -> void:
-	var stone: Material = load(MAT_STONE) as Material
-	var pedestal: Node3D = _place(KIT % "column-round-short", Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, FONT_Z)))
-	pedestal.name = "FontPedestal"
-	var bowl: CylinderMesh = CylinderMesh.new()
-	bowl.top_radius = 0.6
-	bowl.bottom_radius = 0.45
-	bowl.height = 0.22
-	var bowl_node: MeshInstance3D = MeshInstance3D.new()
-	bowl_node.name = "FontBowl"
-	bowl_node.mesh = bowl
-	bowl_node.material_override = stone
-	bowl_node.layers = RENDER_LAYER
-	bowl_node.position = Vector3(0.0, 1.85, FONT_Z)
-	_static_root.add_child(bowl_node)
-	var pool: CylinderMesh = CylinderMesh.new()
-	pool.top_radius = 0.5
-	pool.bottom_radius = 0.5
-	pool.height = 0.02
-	var pool_mat: StandardMaterial3D = StandardMaterial3D.new()
-	pool_mat.albedo_color = Color.BLACK
-	pool_mat.roughness = 0.02
-	pool_mat.metallic = 0.0
-	pool_mat.emission_enabled = true
-	pool_mat.emission = AMBER
-	pool_mat.emission_energy_multiplier = 0.25
-	var pool_node: MeshInstance3D = MeshInstance3D.new()
-	pool_node.name = "FontWater"
-	pool_node.mesh = pool
-	pool_node.material_override = pool_mat
-	pool_node.layers = RENDER_LAYER
-	pool_node.position = Vector3(0.0, 1.97, FONT_Z)
-	_static_root.add_child(pool_node)
 
 
 ## The places that speak (DreamPlaces), and what is built for the new ones.
@@ -735,28 +603,6 @@ func _station(spec: DreamPlaces.Spec) -> void:
 	add_child(s)
 	area.interacted.connect(func(_actor: Node) -> void: _on_station(s))
 	stations.append(s)
-
-
-func _kit(piece: String, at: Transform3D) -> Node3D:
-	return _place(KIT % piece, at)
-
-
-func _place(path: String, at: Transform3D) -> Node3D:
-	var node: Node3D = (load(path) as PackedScene).instantiate() as Node3D
-	node.transform = at
-	_static_root.add_child(node)
-	return node
-
-
-func _mesh_box(parent: Node3D, size: Vector3, at: Vector3, mat: Material) -> void:
-	var box: BoxMesh = BoxMesh.new()
-	box.size = size
-	var node: MeshInstance3D = MeshInstance3D.new()
-	node.mesh = box
-	node.material_override = mat
-	node.layers = RENDER_LAYER
-	node.position = at
-	parent.add_child(node)
 
 
 # --- console commands (DebugCommands calls these) -----------------------------------------------------
