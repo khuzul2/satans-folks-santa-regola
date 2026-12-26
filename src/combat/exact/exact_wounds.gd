@@ -30,6 +30,7 @@ const RUNS_FULL_S: float = 25.0               # past this age a run has all its 
 const REST_COS: float = 0.9995                # gravity turned less than this (under 2 degrees): the body is at rest
 
 static var _caps: Dictionary[int, ShaderMaterial] = {}
+static var _skins: Dictionary[String, Shader] = {}   # held once loaded: the film skin's takes a long frame to read again
 static var _inside: ShaderMaterial = null
 static var _blood: BloodTuning = null
 static var _live: Array[WeakRef] = []         # every set of wounds that has been set up
@@ -100,8 +101,7 @@ func setup(skeleton: Skeleton3D, body: MeshInstance3D) -> void:
 	_geometry_dirty = true
 	var source: ShaderMaterial = body.get_active_material(0) as ShaderMaterial
 	_material = ShaderMaterial.new()
-	var film: bool = source != null and source.shader != null and source.shader.resource_path == FILM_SKIN_PATH
-	_material.shader = load(FILM_SHADER_PATH if film else SHADER_PATH) as Shader
+	_material.shader = skin_shader(body)
 	_material.resource_name = "skin"
 	if source != null and source.shader != null:
 		for entry: Dictionary in source.shader.get_shader_uniform_list():
@@ -120,6 +120,16 @@ func setup(skeleton: Skeleton3D, body: MeshInstance3D) -> void:
 			_live.remove_at(i)
 	_live.append(weakref(self))
 	_push()
+
+
+## The wound shader that goes with what `body` wears now.
+static func skin_shader(body: MeshInstance3D) -> Shader:
+	var worn: ShaderMaterial = body.get_active_material(0) as ShaderMaterial
+	var film: bool = worn != null and worn.shader != null and worn.shader.resource_path == FILM_SKIN_PATH
+	var path: String = FILM_SHADER_PATH if film else SHADER_PATH
+	if not _skins.has(path):
+		_skins[path] = load(path) as Shader
+	return _skins[path]
 
 
 ## Reduced gore was switched: every cut face and every wound already there is redrawn now.

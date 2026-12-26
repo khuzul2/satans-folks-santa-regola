@@ -227,6 +227,7 @@ func _build_gear() -> void:
 	if _eye_meshes.is_empty():
 		_mount_eyes()
 	PaleDetail.mount(self)
+	BodyDistance.mount(self, model_root)
 
 
 func _take_id() -> void:

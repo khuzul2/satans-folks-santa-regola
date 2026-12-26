@@ -47,6 +47,7 @@ static var _tuning: ExactCuts = null
 	&"en_villager_f": PackedInt32Array([108, 12]),
 	&"en_villager_f_b": PackedInt32Array([108, 12]),
 	&"en_watchman": PackedInt32Array([108, 12]),
+	&"en_villager_film_light": PackedInt32Array([192, 50]),                     # belt and its hanging tail, on the light body that is cut
 }
 @export var gear_tiny_m: float = 0.07
 @export var gear_reach_m: float = 0.08          # a point struck gear this far off the flesh leaves no wound on what lies behind

@@ -4,6 +4,7 @@ extends TestCase
 ## and own its part of the texture (or an iris appears on an apron).
 
 const BODY_DIR: String = "res://assets/forged/characters/"
+const RECIPE_DIR: String = "res://content_src/characters/"       # bodies without one (film) are test_film_bodies.gd's
 ## Shades and demons have glowing slits instead of eyeballs.
 const SLIT_EYES: Array[String] = ["en_shade", "en_shade_b", "en_demon", "en_demon_b"]
 const HEAD_SEGMENT: int = 1
@@ -27,7 +28,8 @@ const NOSE_X: float = 0.02
 func _ids() -> Array[String]:
 	var out: Array[String] = []
 	for d: String in DirAccess.get_directories_at(BODY_DIR):
-		if d.begins_with("en_") and ResourceLoader.exists(BODY_DIR + d + "/" + d + ".glb"):
+		if d.begins_with("en_") and ResourceLoader.exists(BODY_DIR + d + "/" + d + ".glb") \
+				and FileAccess.file_exists(RECIPE_DIR + d + ".json"):      # film bodies: test_film_bodies.gd
 			out.append(d)
 	return out
 

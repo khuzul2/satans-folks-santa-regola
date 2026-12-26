@@ -80,9 +80,23 @@ class Source extends RefCounted:
 	var key_of_weld: PackedInt32Array = PackedInt32Array()
 	var runs: Array[Run] = []                                # the index for `slice`, made by `index_runs`
 	var same: PackedInt32Array = PackedInt32Array()          # 0 .. weld_count-1: a fresh union-find
+	var rest_boxes: Array[AABB] = []                         # per run: its box at rest (`boxes_at_rest`)
 	var bind_seg: Dictionary[int, int] = {}                  # bind -> segment, listed once (see `_old_caps`)
 	var _gear: PackedInt32Array = PackedInt32Array()
 	var _gear_listed: bool = false
+
+	## Each run's box at rest, made once. (`Run.lo` is of the mesh as it stands, dents and all.)
+	func boxes_at_rest() -> Array[AABB]:
+		if rest_boxes.size() != runs.size():
+			rest_boxes.clear()
+			for run: Run in runs:
+				var box: AABB = AABB()
+				for k: int in range(run.verts.size()):
+					var v: int = run.verts[k] * 3
+					var p: Vector3 = Vector3(rest[v], rest[v + 1], rest[v + 2])
+					box = AABB(p, Vector3.ZERO) if k == 0 else box.expand(p)
+				rest_boxes.append(box)
+		return rest_boxes
 
 	## The triangles that are gear (hat, shield, pauldron: vertex alpha below a half), listed once and kept.
 	func gear() -> PackedInt32Array:
@@ -615,6 +629,20 @@ static func skin(src: Source, pose: Array[Transform3D]) -> PackedVector3Array:
 		base += stride
 		out[v] = p / total if total > 0.0 else at
 	return out
+
+
+## The same for the vertices `which` only, written into `out` (sized to the mesh).
+static func skin_some(src: Source, pose: Array[Transform3D], which: PackedInt32Array, out: PackedVector3Array) -> void:
+	for v: int in which:
+		var p: Vector3 = Vector3.ZERO
+		var at: Vector3 = src.verts[v]
+		var total: float = 0.0
+		for j: int in range(v * src.stride, (v + 1) * src.stride):
+			var w: float = src.weights[j]
+			if w > 0.0:
+				p += (pose[src.bones[j]] * at) * w
+				total += w
+		out[v] = p / total if total > 0.0 else at
 
 
 # ------------------------------------------------------------------------------------------------ one half being made

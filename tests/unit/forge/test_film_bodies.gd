@@ -1,0 +1,160 @@
+extends TestCase
+## The film bodies: people made in tools/forge/film/, so with no recipe in content_src/characters. The recipe bodies' tests
+## (test_faces, test_hair) skip them; this one holds them and their light siblings to the same contract as the game needs:
+## one surface on en_villager's skeleton, whole weights, the thirteen segments with their stump caps, a budget, eyes that
+## stay in the head, a material and the gear list of the light body.
+
+const BODY_DIR: String = "res://assets/forged/characters/"
+const RECIPE_DIR: String = "res://content_src/characters/"
+const RIG: String = "en_villager"
+const DETAILED_TRIANGLES: int = 65000
+const LIGHT_TRIANGLES: int = 16000
+const REST_M: float = 0.001                  # also the tolerance of a basis column
+const WEIGHT_OFF: float = 0.01
+const HEAD_SEGMENT: int = 1
+## The eyeballs' own rectangle of the atlas, above the hair strips (tools/forge/film/hair.py: a disc of radius 0.047 about
+## u 0.935, v 0.945 in Blender; the mesh counts v from the top).
+const EYE_UV: Rect2 = Rect2(0.887, 0.007, 0.096, 0.096)
+const HEAD_MIN: float = 0.99
+## every cut of art-direction.md 5.3 as (segment, partner), as test_segment_bodies.gd
+const CUTS: Array[Vector2i] = [Vector2i(0, 1), Vector2i(0, 3), Vector2i(0, 6), Vector2i(3, 4), Vector2i(4, 5), Vector2i(6, 7),
+	Vector2i(7, 8), Vector2i(0, 2), Vector2i(2, 9), Vector2i(2, 11), Vector2i(9, 10), Vector2i(11, 12)]
+
+var _roots: Array[Node] = []
+
+
+func after_each() -> void:
+	for root: Node in _roots:
+		root.free()
+	_roots.clear()
+
+
+func _ids() -> Array[String]:
+	var out: Array[String] = []
+	for d: String in DirAccess.get_directories_at(BODY_DIR):
+		if d.begins_with("en_") and ResourceLoader.exists(BODY_DIR + d + "/" + d + ".glb") \
+				and not FileAccess.file_exists(RECIPE_DIR + d + ".json"):
+			out.append(d)
+	assert_true(out.size() >= 1, "%d film bodies" % out.size())
+	return out
+
+
+func _body(path: String) -> MeshInstance3D:
+	var root: Node = (load(path) as PackedScene).instantiate()
+	_roots.append(root)
+	return root.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+
+
+func _skeleton(body: MeshInstance3D) -> Skeleton3D:
+	return body.get_parent() as Skeleton3D
+
+
+func _near_transform(a: Transform3D, b: Transform3D) -> bool:
+	return a.origin.distance_to(b.origin) <= REST_M and a.basis.x.distance_to(b.basis.x) <= REST_M \
+			and a.basis.y.distance_to(b.basis.y) <= REST_M and a.basis.z.distance_to(b.basis.z) <= REST_M
+
+
+func _check_rig(body: MeshInstance3D, rig: Skeleton3D, label: String) -> void:
+	var skel: Skeleton3D = _skeleton(body)
+	assert_eq(skel.get_bone_count(), rig.get_bone_count(), label + ": bone count")
+	assert_eq(skel.get_bone_count(), 65, label + ": 65 bones")
+	var off: PackedStringArray = PackedStringArray()
+	for i: int in range(mini(skel.get_bone_count(), rig.get_bone_count())):
+		if skel.get_bone_name(i) != rig.get_bone_name(i) or not _near_transform(skel.get_bone_rest(i), rig.get_bone_rest(i)):
+			off.append(skel.get_bone_name(i))
+	assert_eq(off.size(), 0, "%s: bones unlike %s's: %s" % [label, RIG, off])
+
+
+func _check_mesh(id: String, body: MeshInstance3D, budget: int, label: String) -> void:
+	assert_eq(body.mesh.get_surface_count(), 1, label + ": one surface")
+	assert_not_null(body.mesh.surface_get_material(0), label + ": a material")
+	var a: Array = body.mesh.surface_get_arrays(0)
+	var pos: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+	var uv2: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	assert_true(idx.size() / 3 <= budget, "%s: %d triangles, budget %d" % [label, idx.size() / 3, budget])
+	var stride: int = bones.size() / pos.size()
+	var head: Array[bool] = []                  # per bind: is it the Head bone
+	for i: int in range(body.skin.get_bind_count()):
+		var bone: String = body.skin.get_bind_name(i)
+		if bone.is_empty():
+			bone = _skeleton(body).get_bone_name(body.skin.get_bind_bone(i))
+		head.append(bone == "Head")
+	var unweighted: int = 0
+	var head_w: PackedFloat32Array = PackedFloat32Array()
+	head_w.resize(pos.size())
+	var present: Dictionary[int, bool] = {}
+	var pairs: Dictionary[Vector2i, bool] = {}
+	for v: int in range(pos.size()):
+		var sum: float = 0.0
+		for j: int in range(v * stride, (v + 1) * stride):
+			sum += weights[j]
+			head_w[v] += weights[j] if head[bones[j]] else 0.0
+		unweighted += 1 if absf(sum - 1.0) > WEIGHT_OFF else 0
+		var seg: int = int(floorf(uv2[v].x * 16.0))
+		present[seg] = true
+		if uv2[v].y > 1.0:
+			pairs[Vector2i(seg, int(floorf((uv2[v].y - 1.0) * 16.0)))] = true
+	assert_eq(unweighted, 0, label + ": vertices whose weights do not sum to 1")
+	for seg: int in range(13):
+		assert_true(present.has(seg), "%s: segment %d present" % [label, seg])
+	assert_eq(present.size(), 13, label + ": no other segment")
+	if not (id.contains("child") or id.contains("infant")):        # children are never cut
+		for cut: Vector2i in CUTS:
+			assert_true(pairs.has(cut), "%s: cap of %d facing %d" % [label, cut.x, cut.y])
+			assert_true(pairs.has(Vector2i(cut.y, cut.x)), "%s: cap of %d facing %d" % [label, cut.y, cut.x])
+		assert_eq(pairs.size(), CUTS.size() * 2, label + ": no cap without a partner")
+	var eyes: Array[int] = [0, 0]
+	var loose: int = 0
+	for t: int in range(0, idx.size(), 3):
+		if not (EYE_UV.has_point(uv[idx[t]]) and EYE_UV.has_point(uv[idx[t + 1]]) and EYE_UV.has_point(uv[idx[t + 2]])):
+			continue
+		eyes[0 if pos[idx[t]].x > 0.0 else 1] += 1
+		for k: int in range(3):
+			var v: int = idx[t + k]
+			loose += 1 if head_w[v] < HEAD_MIN or int(floorf(uv2[v].x * 16.0)) != HEAD_SEGMENT else 0
+	assert_true(eyes[0] > 0 and eyes[1] > 0, "%s: triangles of both eyes (%s)" % [label, eyes])
+	assert_eq(loose, 0, label + ": eye corners not of the head segment and the Head bone alone")
+
+
+func test_film_bodies_and_their_light_siblings() -> void:
+	var rig: Skeleton3D = _skeleton(_body(BODY_DIR + RIG + "/" + RIG + ".glb"))
+	for id: String in _ids():
+		var light_path: String = BODY_DIR + id + "/" + id + "_light.glb"
+		assert_true(ResourceLoader.exists(light_path), id + ": has a light sibling")
+		if not ResourceLoader.exists(light_path):
+			continue
+		var detailed: MeshInstance3D = _body(BODY_DIR + id + "/" + id + ".glb")
+		var light: MeshInstance3D = _body(light_path)
+		_check_rig(detailed, rig, id)
+		_check_rig(light, rig, id + " light")
+		_check_mesh(id, detailed, DETAILED_TRIANGLES, id)
+		_check_mesh(id, light, LIGHT_TRIANGLES, id + " light")
+		var skin: Skin = detailed.skin
+		assert_eq(light.skin.get_bind_count(), skin.get_bind_count(), id + ": as many binds in both")
+		var off: int = 0
+		for i: int in range(mini(skin.get_bind_count(), light.skin.get_bind_count())):
+			off += 1 if skin.get_bind_name(i) != light.skin.get_bind_name(i) or skin.get_bind_bone(i) != light.skin.get_bind_bone(i) \
+					or not _near_transform(skin.get_bind_pose(i), light.skin.get_bind_pose(i)) else 0
+		assert_eq(off, 0, id + ": binds that differ between the two")
+
+
+## The rigid pieces that take no wounds are listed per body in ExactCuts.gear_tris, for the mesh that is cut.
+func test_the_light_body_lists_its_gear() -> void:
+	for id: String in _ids():
+		var body: MeshInstance3D = _body(BODY_DIR + id + "/" + id + "_light.glb")
+		var name: StringName = MeshSlicer.body_name(body.mesh)
+		var gear: Dictionary[StringName, PackedInt32Array] = ExactCuts.tuning().gear_tris
+		assert_true(gear.has(name), "%s has no gear entry in ExactCuts.gear_tris" % name)
+		if not gear.has(name):
+			continue
+		var src: MeshSlicer.Source = MeshSlicer.read(MeshSlicer.with_rest(body.mesh))
+		var counts: PackedInt32Array = PackedInt32Array()
+		counts.resize(src.comp_kind.size())
+		for t: int in range(src.tri_comp.size()):
+			counts[src.tri_comp[t]] += 1
+		for want: int in gear[name]:
+			assert_true(counts.has(want), "%s: no piece of %d triangles: rebuilt? check ExactCuts.gear_tris" % [name, want])
