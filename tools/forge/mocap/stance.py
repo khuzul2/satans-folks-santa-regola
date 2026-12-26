@@ -7,14 +7,15 @@
   3. godot --headless --path . res://tools/import/enemy_clip_libraries.tscn
 
 From the recording come the feet, the hips, the back and the head: small steps, weight that goes from foot to foot, the head that stays on the
-opponent. The arms are set by the recipe, because a boxer's fists are no way to hold a pole or a club: the hands hang on the chest and follow it a
-little late. The recipes are in content_src/characters/mocap/stances.json:
+opponent. Where the hands are is set by the recipe, because a boxer's fists are no way to hold a pole or a club; round that place they make the
+recorded hands' own small movements, seen from the chest, and the elbows with them. The recipes are in content_src/characters/mocap/stances.json:
   take, start, frames   the part of the recording (60 fps); its two ends are alike and the rest of the seam is spread over the loop
   gain                  how much of the recorded movement round its mean is kept (feet too, so a foot that stands still stays still)
   crouch, face          metres the hips go down; degrees the whole stance is turned (positive: to the body's left)
   upright               0..1 how far the mean of back and neck goes back toward the idle's
   rh, rd, re, lh, le    wrist, weapon direction and elbow as in enemy_blows.py, for a chest that stands over the feet
   lw, lg                the left hand on the shaft, as there
+  free, held            how much of the recorded hand's movement round its mean the left and the weapon hand keep (FREE and HELD if left out)
   rate                  playback speed baked into the clip
 """
 import argparse
@@ -36,7 +37,10 @@ from sources import CMU_MAP, FPS, Libraries, retarget                    # noqa:
 REPO = HERE.parents[2]
 RECIPES = REPO / "content_src" / "characters" / "mocap" / "stances.json"
 OUT = REPO / "assets" / "forged" / "characters" / "clips"
-LAG = 5                       # frames the hands hang behind the chest
+LAG = 3                       # frames the hands hang behind the chest
+FREE, HELD = 0.55, 0.3         # shares of the recorded hands' own movement: the free one, the one with the weapon
+TIP_LAG = 6                   # frames the weapon's tip hangs behind its hand...
+TIP_DEG = 100.0               # ...and degrees it leans back for every metre that the hand is ahead of it
 TORSO = ("pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head")
 
 
@@ -89,6 +93,7 @@ def make(body: Body, libs: Libraries, recipe: dict) -> dict:
     local = turn_pelvis(sk, local, face)
     pelvis = (pelvis - pelvis.mean(0) * [1, 0, 1]) @ rot("Y", np.degrees(face)).T
     R, P = sk.fk(local, sk.to_root(pelvis))
+    own = {s: _own_way(sk, R, P, s) for s in "lr"}
     gain, up = recipe["gain"], recipe.get("upright", 0.0)
     hybrid = np.tile(body.local, (len(local), 1, 1, 1))
     for bone in CMU_MAP:
@@ -114,12 +119,22 @@ def make(body: Body, libs: Libraries, recipe: dict) -> dict:
         solved[:, ix["foot_" + s]] = foot[s]
     _leg_ik(sk, hybrid, hips, solved, P, ankles)
     R, P = sk.fk(hybrid, sk.to_root(hips))
-    out = _arms(body, recipe, hybrid, R, P)
+    out = _arms(body, recipe, hybrid, R, P, own)
     out[-1], hips[-1] = out[0], hips[0]
     return _bake(sk, out, hips, recipe)
 
 
-def _arms(body: Body, recipe: dict, local, R, P) -> np.ndarray:
+def _own_way(sk, R, P, side: str) -> tuple[np.ndarray, np.ndarray]:
+    """The recorded hand and elbow round their mean places, seen from the chest and closed to a loop."""
+    chest = sk.index["spine_03"]
+    out = []
+    for joint in ("hand", "lowerarm"):
+        seen = np.einsum("tji,tj->ti", R[:, chest] @ sk.rest_rot[chest].T, P[:, sk.index[f"{joint}_{side}"]] - P[:, chest])
+        out.append(close_loop(seen - seen.mean(0)))
+    return out[0], out[1]
+
+
+def _arms(body: Body, recipe: dict, local, R, P, own: dict) -> np.ndarray:
     sk, ix = body.sk, body.sk.index
     frames = len(R)
     chest = ix["spine_03"]
@@ -131,6 +146,11 @@ def _arms(body: Body, recipe: dict, local, R, P) -> np.ndarray:
     shift = home * [1, 0, 1]                                                      # the recipe is written for a chest over the root
     out = local.copy()
     on = float(recipe.get("lw", 0.0))
+    face = R[:, chest] @ sk.rest_rot[chest].T
+    keep = {"l": recipe.get("free", FREE) * (1 - on), "r": recipe.get("held", HELD)}
+    sway = {s: np.einsum("tij,tj->ti", face, own[s][0]) * keep[s] for s in "lr"}
+    bend = {s: np.einsum("tij,tj->ti", face, own[s][1]) * keep[s] / 0.25 for s in "lr"}          # a quarter of a metre from shoulder to elbow
+    ahead = (sway["r"] - behind(sway["r"], TIP_LAG)) * np.radians(TIP_DEG)
     for f in range(frames):
         r, p = R[f].copy(), P[f].copy()
         done = np.zeros(len(sk.names), bool)
@@ -139,9 +159,9 @@ def _arms(body: Body, recipe: dict, local, R, P) -> np.ndarray:
             clav = ix[f"clavicle_{side}"]
             r[clav] = r[chest] @ sk.rest_local[clav]
             p[clav] = p[chest] + r[chest] @ sk.rest_offset[clav]
-        body._limb("r", carry(recipe["rh"]), turned[f] @ unit(np.array(recipe["re"], float)), r, p, done, {})
-        body._hand_r(unit(turned[f] @ unit(np.array(recipe["rd"], float))), float(recipe.get("roll", 0.0)), r, p, {})
-        lh, le = carry(recipe["lh"]), turned[f] @ unit(np.array(recipe["le"], float))
+        body._limb("r", carry(recipe["rh"]) + sway["r"][f], unit(turned[f] @ unit(np.array(recipe["re"], float)) + bend["r"][f]), r, p, done, {})
+        body._hand_r(unit(turned[f] @ unit(np.array(recipe["rd"], float)) - ahead[f]), float(recipe.get("roll", 0.0)), r, p, {})
+        lh, le = carry(recipe["lh"]) + sway["l"][f], unit(turned[f] @ unit(np.array(recipe["le"], float)) + bend["l"][f])
         body._limb("l", lh, le, r, p, done, {})
         if on > 0.0:
             hand = ix["hand_l"]
