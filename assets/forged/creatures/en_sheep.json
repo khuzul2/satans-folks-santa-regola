@@ -1,0 +1,134 @@
+{
+  "bones": 49,
+  "bounds": {
+    "size": [
+      0.3737,
+      0.7515,
+      1.0258
+    ]
+  },
+  "budget_triangles": 43000,
+  "bytes": 4381340,
+  "clips": {
+    "Bleat": {
+      "frames": 48,
+      "length_s": 1.6,
+      "loop": false
+    },
+    "Death": {
+      "frames": 66,
+      "length_s": 2.2,
+      "loop": false
+    },
+    "Eat": {
+      "frames": 180,
+      "length_s": 6.0,
+      "loop": true
+    },
+    "Eat_Walk": {
+      "frames": 72,
+      "length_s": 2.4,
+      "loop": true,
+      "speed_mps": 0.12
+    },
+    "GetUp": {
+      "frames": 81,
+      "length_s": 2.7,
+      "loop": false
+    },
+    "Hit": {
+      "frames": 21,
+      "length_s": 0.7,
+      "loop": false
+    },
+    "Idle": {
+      "frames": 180,
+      "length_s": 6.0,
+      "loop": true
+    },
+    "Idle_Look": {
+      "frames": 150,
+      "length_s": 5.0,
+      "loop": true
+    },
+    "Lie": {
+      "frames": 180,
+      "length_s": 6.0,
+      "loop": true
+    },
+    "LieDown": {
+      "frames": 99,
+      "length_s": 3.3,
+      "loop": false
+    },
+    "Run": {
+      "frames": 12,
+      "length_s": 0.4,
+      "loop": true,
+      "speed_mps": 3.8
+    },
+    "Trot": {
+      "frames": 13,
+      "length_s": 0.4333,
+      "loop": true,
+      "speed_mps": 1.95
+    },
+    "Walk": {
+      "frames": 20,
+      "length_s": 0.6667,
+      "loop": true,
+      "speed_mps": 0.78
+    }
+  },
+  "coats": [
+    "cream",
+    "brown"
+  ],
+  "file": "assets/forged/creatures/en_sheep.glb",
+  "fps": 30,
+  "graze_miss_mm": 0.118,
+  "horn_segment": 13,
+  "id": "en_sheep",
+  "kind": "hoofed",
+  "levels": [
+    {
+      "budget": 43000,
+      "coat": 33400,
+      "hide": 8500,
+      "total": 41900,
+      "vertices": 38966
+    },
+    {
+      "budget": 10500,
+      "coat": 7110,
+      "hide": 3002,
+      "total": 10112,
+      "vertices": 10481
+    },
+    {
+      "budget": 2800,
+      "coat": 1770,
+      "hide": 788,
+      "total": 2558,
+      "vertices": 2783
+    }
+  ],
+  "materials": [
+    "cr_sheep_hide",
+    "cr_sheep_coat"
+  ],
+  "sources": "none: made by this script (CC0)",
+  "textures": [
+    "assets/forged/creatures/en_sheep/en_sheep_coat_ao.png",
+    "assets/forged/creatures/en_sheep/en_sheep_coat_brown.png",
+    "assets/forged/creatures/en_sheep/en_sheep_coat_cream.png",
+    "assets/forged/creatures/en_sheep/en_sheep_coat_normal.png",
+    "assets/forged/creatures/en_sheep/en_sheep_hide_ao.png",
+    "assets/forged/creatures/en_sheep/en_sheep_hide_brown.png",
+    "assets/forged/creatures/en_sheep/en_sheep_hide_cream.png",
+    "assets/forged/creatures/en_sheep/en_sheep_hide_normal.png",
+    "assets/forged/creatures/en_sheep/en_sheep_hide_rough.png"
+  ],
+  "triangles": 41900,
+  "withers_m": 0.64
+}

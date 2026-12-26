@@ -302,5 +302,30 @@
       "eye_white": "eye",
       "pupil": "eye"
     }
+  },
+  "hoofed": {
+    "note": "goat and sheep (tools/forge/forge_hoofed.py): tools/import/hoofed_scenes.py writes their materials, import settings and scenes. Sheets hold colour and mud, so wear stays low; coat = the locks.",
+    "ranges_m": [7.0, 20.0],
+    "margins_m": [0.8, 2.0],
+    "hide": {"saturation": 0.8, "roughness": 1.0, "specular": 0.25, "sss_strength": 0.05, "porosity": 0.8, "wear_amount": 0.25, "hatch_scale": 0.3},
+    "coat": {"saturation": 0.8, "roughness": 0.92, "specular": 0.2, "sss_strength": 0.08, "porosity": 0.85, "wear_amount": 0.35, "hatch_scale": 0.3, "use_vertex_tint": true},
+    "animals": {
+      "en_goat": {
+        "hide": {"value_gain": 1.7},
+        "coat": {"value_gain": 1.7},
+        "scenes": {
+          "en_goat": ["brown", true], "en_goat_grey": ["grey", true], "en_goat_black": ["black", true],
+          "en_goat_polled": ["brown", false], "en_goat_grey_polled": ["grey", false], "en_goat_black_polled": ["black", false]
+        }
+      },
+      "en_sheep": {
+        "hide": {"value_gain": 1.2},
+        "coat": {"value_gain": 1.2},
+        "scenes": {
+          "en_sheep": ["cream", true], "en_sheep_brown": ["brown", true],
+          "en_sheep_polled": ["cream", false], "en_sheep_brown_polled": ["brown", false]
+        }
+      }
+    }
   }
 }

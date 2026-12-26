@@ -1,0 +1,77 @@
+{
+  "clips": {
+    "Bleat": {
+      "frames": 48,
+      "length_s": 1.6,
+      "loop": false
+    },
+    "Death": {
+      "frames": 66,
+      "length_s": 2.2,
+      "loop": false
+    },
+    "Eat": {
+      "frames": 180,
+      "length_s": 6.0,
+      "loop": true
+    },
+    "Eat_Walk": {
+      "frames": 72,
+      "length_s": 2.4,
+      "loop": true,
+      "speed_mps": 0.14
+    },
+    "GetUp": {
+      "frames": 81,
+      "length_s": 2.7,
+      "loop": false
+    },
+    "Hit": {
+      "frames": 21,
+      "length_s": 0.7,
+      "loop": false
+    },
+    "Idle": {
+      "frames": 180,
+      "length_s": 6.0,
+      "loop": true
+    },
+    "Idle_Look": {
+      "frames": 150,
+      "length_s": 5.0,
+      "loop": true
+    },
+    "Lie": {
+      "frames": 180,
+      "length_s": 6.0,
+      "loop": true
+    },
+    "LieDown": {
+      "frames": 99,
+      "length_s": 3.3,
+      "loop": false
+    },
+    "Run": {
+      "frames": 12,
+      "length_s": 0.4,
+      "loop": true,
+      "speed_mps": 4.4
+    },
+    "Trot": {
+      "frames": 14,
+      "length_s": 0.4667,
+      "loop": true,
+      "speed_mps": 2.1
+    },
+    "Walk": {
+      "frames": 22,
+      "length_s": 0.7333,
+      "loop": true,
+      "speed_mps": 0.9
+    }
+  },
+  "fps": 30,
+  "id": "en_goat",
+  "model": "assets/forged/creatures/en_goat.glb",
+  "note": "speed_mps: the ground speed at which no foot slides at playback speed 1; play the clip at (wanted speed / speed_mps)"
+}
