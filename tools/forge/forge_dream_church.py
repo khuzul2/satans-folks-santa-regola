@@ -898,7 +898,7 @@ def paving(p: dict) -> list[sk.Part]:
         for i in range(n):
             for j in range(n):
                 keep[i, j] = (g[i] + g[i + 1]) / 2 < 0.10 + 0.55 * math.sin((g[j] + g[j + 1]) / 2 * 2.1 + p["seed"]) + rng.uniform(-0.3, 0.3)
-    out.append(_bed(rng, g, keep, TOP + 0.10, 0.20))
+    out.append(_bed(rng, g, keep, TOP + 0.10, 0.50))
     return out
 
 
