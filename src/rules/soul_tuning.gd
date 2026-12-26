@@ -8,6 +8,7 @@ extends Resource
 @export var ire_stagger_mult: float = 1.0
 @export var ire_exhausted_regen_mult: float = 1.0
 @export var ire_slow_regen_mult: float = 1.0
+@export var ire_stamina_cost_mult: float = 1.0
 @export var avarice_lockpick_mult: float = 1.0
 @export var avarice_price_mult: float = 1.0
 @export var pride_stagger_mult: float = 1.0

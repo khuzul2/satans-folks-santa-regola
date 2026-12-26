@@ -4,10 +4,12 @@ extends RefCounted
 ##  - offers the Cede while a fight is being lost (wound points at ire_offer_from_points or more, in combat): the prompt is
 ##    Soul.offer_cede -> Bus.cede_offered, the CedePrompt and IreVignette (HUD) do the rest;
 ##  - makes the Cede when the cede action is pressed (Soul.cede; a Cede at the Brink is Surrender and ends the run);
-##  - drops the stagger the Cede finds the player in, and leaves the player spent when the surge ends (stamina to
-##    ire_exhausted_stamina; Soul keeps the regeneration at 0 for 4 s and half for 20 s);
+##  - drops the stagger the Cede finds the player in and fills the stamina bar (no longer winded);
+##  - leaves the player spent when the surge ends (stamina to ire_exhausted_stamina; Soul keeps the regeneration at 0 for
+##    4 s and half for 20 s);
 ##  - lays the blood trail (BloodTrail) while the surge and the 60 s trail window run.
-## Damage x2 comes from Soul.modifier(&"melee_damage") through PlayerCombat; stagger 0 from Soul.modifier(&"stagger_taken").
+## Damage x2 comes from Soul.modifier(&"melee_damage") through PlayerCombat; stagger 0 from Soul.modifier(&"stagger_taken");
+## the cheaper stamina from Soul.modifier(&"stamina_cost") in Player.spend_stamina, which also lifts the wound cap.
 
 signal surged()
 signal spent()
@@ -109,6 +111,7 @@ func _on_effect_started(effect_id: StringName) -> void:
 		return
 	surges += 1
 	wounds.stagger_left = 0.0
+	player.refill_stamina()
 	player.cancel_bandage_for_ire()
 	if player.state_id == PlayerFsm.Id.STAGGER:
 		player.request_state(PlayerFsm.Id.FREE)
