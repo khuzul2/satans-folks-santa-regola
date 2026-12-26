@@ -2424,6 +2424,20 @@
         "assets/forged/props/bell_tower.glb",
         "assets/forged/props/bell_tower.json"
       ]
+    },
+    {
+      "id": "nardis",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "LORE-3 the Nardis Waterfall on the west wall: a granite spur with a bay, the strands of water that slide down it, and where they stand (nardis.json)",
+      "script": "tools/forge/forge_nardis.py",
+      "recipe": "python tools/gd.py forge tools/forge/forge_nardis.py content_src/models/nardis.json; python tools/gd.py import; python tools/import/nardis_materials.py; python tools/gd.py import",
+      "source_material": "built from formulas and seeded noise (content_src/models/nardis.json) over this project's own heights (content_src/world/out/backdrop.r32), no source mesh",
+      "files": [
+        "assets/forged/world/nardis/nardis_cliff.glb",
+        "assets/forged/world/nardis/nardis_water.glb",
+        "assets/forged/world/nardis/nardis.json"
+      ]
     }
   ]
 }
