@@ -223,7 +223,9 @@ func test_saves_with_and_without_children() -> void:
 	assert_eq(d.infants().size(), 3)
 	d.free()
 	Game.new_game(1)
+	Settings.children_can_be_harmed = true            # else nobody can kill them
 	Game.kill_npc(&"amb_57", &"player", 0)
+	Settings.children_can_be_harmed = false
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(Game.state.to_dict()))
 	Game.new_game(5)
 	Game.state = GameState.from_dict(saved)
