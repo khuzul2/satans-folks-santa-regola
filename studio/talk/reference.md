@@ -18,8 +18,8 @@ entry here in the same commit. The contracts the code was built from are in `pla
 | 9 | Last words | built | 1 |
 | 10 | What must survive a death | partly built | 1, 3 |
 | 11 | What was said (memory) | built, read by nothing yet | 1 |
-| 12 | Your own mouth: the sin words an answer | planned | 2 |
-| 13 | Satan as company | planned | 2 |
+| 12 | Your own mouth: the sin words an answer | built | 2 |
+| 13 | Satan as company | built | 2 |
 | 14 | Full talks for six more people | planned | 3 |
 | 15 | Lies: two stories that don't fit | planned | 4 |
 | 16 | Carried words, and things on the counter | planned | 4 |
@@ -68,6 +68,8 @@ Conditions (`if`): all must hold; `"not": true` turns one round.
 | `obsessed` | the speaker is Obsessed at least to this stage |
 | `deed` | the deed was done at least once in this run |
 | `by_hand` | the player killed the speaker (last words only) |
+| `said`: "file/node/answer" | this answer was given in this run, in any wording (answer = its number from 1, `cede` or `silence`) |
+| `unsaid`: the same | it was on screen, passed over, and never given |
 
 Effects (`do`), on a line or an answer: `flag` (+`value`), `item` (+`count`, negative takes), `pennies`, `standing`, `deed` (+`subject`), `find_truth`, `speak_truth` (to the speaker).
 
@@ -76,7 +78,7 @@ Flags that talks use: `met_<role>`; `dream_heard_<npc id>` (heard them in the dr
 
 ## 3. "Say nothing..." and "Leave..."
 
-- Both stand under the answers of **every** line that has answers, always last and in this order. Not at counters, not while being healed, not in the dream, not on lines that only go on.
+- Both stand under the answers of **every** line that has answers, always last and in this order. Not at counters, not while being healed, not on lines that only go on.
 - **Leave** ends the talk at once. It costs nothing.
 - **Say nothing** is followed by a pause of 1.6 s, always the same, in which nothing can be done. Then one of three things happens, and the game never hints which:
   1. They can't bear it and say more.
@@ -115,7 +117,7 @@ Flags that talks use: `met_<role>`; `dream_heard_<npc id>` (heard them in the dr
 
 ## 8. Talks of the dream
 
-- `"dream": true`. No temptation, deed, Standing or Truth, nothing saved, no standing rows, nobody can be shut. What is heard there sets `dream_heard_<npc id>`, which opens answers by day.
+- `"dream": true`. No temptation, deed, Standing or Truth, nothing saved. "Say nothing..." and "Leave..." stand under the answers as by day, but nobody can be shut: every line with answers needs a `silence` (`dialogue_dream_silence`). Mestema remarks on the first silence and falls silent for the rest of the visit at the second; no question is lost. What is heard there sets `dream_heard_<npc id>`, which opens answers by day.
 
 ## 9. Last words
 
@@ -143,25 +145,30 @@ If both are dead it stands in a book or letter in the dead person's house (plann
 - For the Regola (19), Vigilio's table (20) and Satan's memory (13). Text keys are numbered by an answer's place: put new answers at the end of a line's list where possible, or old saves
   quote the wrong sentence. A key without words must be skipped by whoever reads this.
 
-# Planned
-
 ## 12. Your own mouth
 
 Picked: the sin rewrites **one** answer. Not picked: answers taken away, the sin speaking first.
 
-- From level 3 of a sin (the highest; a tie goes to the one ceded last) one answer in a talk is worded by it. The player reads it before choosing. People react to the tone.
-- It never replaces the only decent answer. Pride commands, Avarice asks what it costs, Ire threatens, Lust flatters. (The game has four sins: Ire, Lust, Avarice, Pride.)
+- From level 3 of a sin (`own_mouth_level`) the highest one words an answer; a tie goes to the one ceded last. One answer per line: the first on screen that has words for that sin. It has no mark:
+  the player reads it before choosing it. The decent answers around it stay.
+- Pride commands, Avarice asks what it costs, Ire threatens, Lust flatters. The game has these four sins only. Lust only towards people it may be used on.
+- People may react: the wording can lead to a line of its own (`as_to`) before the talk goes on. What the answer does stays the same.
+- Fringilla remembers whether the player ever said please (`said_please_herbalist`).
 
 ## 13. Satan as company
 
-Picked: all three ways, mixed, children included. At most three times a day in all.
+Picked: all three ways, mixed, children included. Three sentences a day at most, one of them in the ear, a minute of real time apart, each once in a run (`content/rules/voice.tres`).
 
-- **In your ear**, once a day, free: one true and private thing about the person before you.
-- **From memory:** he quotes a choice (11) when the player is about to repeat it or do the opposite.
-- **Through a mouth**, from Shadow 4: one sentence in ordinary talk. The speaker does not know it happened. Asked, they repeat the harmless sentence they think they said.
-- **What gives him away:** the pupils give back a dull red light for half a second, and every flame nearby leans towards the speaker, against the draught. His line keeps the speaker's name, and the
-  world's sounds go on: those two were offered and not picked.
-- **Children:** he only knows things through a child. No offer, no temptation, nothing of Lust.
+- **In your ear:** something true and private about the person before you. Stands above the plate in his italic while that line is on screen. Free, asks for nothing.
+- **From memory:** the same place; he brings up what the player did elsewhere (`said`).
+- **Through a mouth**, from Shadow 4, one press in four on somebody with small talk: a harmless start (1.6 s), his sentence (2.8 s), a harmless end (2.2 s). Pressed again within 30 s, they say only their own two
+  halves. Never in a greeting, a full talk, the dream or near a fight.
+- **What gives him away**, during his sentence only: the pupils give back a dull red light for half a second, and every candle, lamp and the player's own light within 8 m leans towards the speaker, against the
+  draught. Hearths and the forge don't. The speaker's name stays and no sound changes: those two were offered and not picked.
+- **Children:** he only knows things through a child. No offer, no temptation, nothing of Lust. Infants never speak.
+- Words: `content_src/voice.json`. Say only what is always true, or give it a condition.
+
+# Planned
 
 ## 14. Full talks for six more people
 
@@ -232,6 +239,8 @@ Edit only `content_src/dialogue/<name>.json`, then run `tools/validate/build_dia
       {"cede": "pride", "whisper": "...", "say": "...", "to": "breaks"}, {"say": "..."}]}]}
 ```
 
+- Answers may carry `"as": {"pride": "..."}` and `"as_to": {"pride": "node"}` (12); lines may carry `"voice": [{"kind": "ear"|"memory", "say": "...", "if": [...]}]` (13).
+- Mestema's errands (dream) wait for `asked_innkeeper_bed`, `asked_herbalist_dose` and `asked_blacksmith_chain`: keep them on those lines.
 - Don't write "Good day." as an answer that only ends the talk: "Leave..." does that. Keep a closing answer only when it says something.
 - Shops: `content_src/shops.json`. Small talk: `content_src/small_talk.json`. Fields of counters: `plan.md`, "Trade inside a talk".
 
@@ -244,10 +253,11 @@ Edit only `content_src/dialogue/<name>.json`, then run `tools/validate/build_dia
 | Which line, which answers | `src/rules/dialogue_rules.gd` (pure), facts: `src/social/talk_facts.gd` |
 | The press on a body | `src/social/talk_spot.gd` |
 | Last words | `src/social/last_words.gd` |
+| Satan: budget, mouths; the sign; where eyes are | `src/social/satan_voice.gd`, `src/rules/voice_rules.gd`; `voice_sign.gd`, `voice_eyes.gd`; flames: `FlameMotion.draw_to` |
 | Small talk | `src/social/small_talk.gd`, `src/rules/small_talk_rules.gd` |
 | Aftermath | `src/social/fallout*.gd` |
 | The plate; words outside a talk | `src/ui/dialogue_view.gd`; `src/ui/speech_line.gd` |
 | Building and checking content | `tools/validate/dialogue_build.gd`, `content_check.gd` |
 | Numbers | `content/rules/talk.tres`, `small_talk.tres`, `fallout.tres`, `economy.tres` |
-| Pictures | `tools/capture/talk_shots.tscn` (`--npc= --picks= --last`) |
+| Pictures | `tools/capture/talk_shots.tscn` (`--npc= --picks= --last`), `voice_sign_shots.tscn` (`--npc=`) |
 | Tests | `tests/unit/social`, `tests/integration/social`, `tests/integration/ui/test_dialogue_view.gd` |

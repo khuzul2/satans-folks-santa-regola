@@ -240,5 +240,5 @@ func _flicker() -> void:
 		if f.card.global_position.distance_squared_to(here) > LIVE_M * LIVE_M:
 			continue
 		var s: FlameMotion.Sample = FlameMotion.sample(_time_s, f.seed_value, FlameMotion.Kind.CANDLE, f.sample)
-		f.card.set_instance_shader_parameter(&"flame_lean", s.lean)
+		f.card.set_instance_shader_parameter(&"flame_lean", FlameMotion.pulled_lean(f.card.global_position, s.lean))
 		f.card.set_instance_shader_parameter(&"flame_stretch", s.height)

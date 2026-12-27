@@ -33,6 +33,54 @@ const FROZEN_TIME: float = 10.0          # the shaders' time in a capture, so th
 
 static var _frozen: int = -1             # -1 not looked yet, 0 alive, 1 still
 
+## What draws the flames to it (VoiceSign, studio/talk/plan.md step 2): 0 = nothing does, and it costs one comparison.
+static var _pull: float = 0.0
+static var _pull_at: Vector3 = Vector3.ZERO
+static var _pull_radius_m: float = 0.0
+static var _pull_lean: float = 0.0
+static var _pull_move_m: float = 0.0
+
+
+## Every flame within `radius_m` of `at` leans towards it by `weight` (0 to 1), whatever the draught does: the tip by `lean`
+## of its height, the light by `move_m`. Weight 0 lets them go.
+static func draw_to(at: Vector3, weight: float, radius_m: float = 0.0, lean: float = 0.0, move_m: float = 0.0) -> void:
+	_pull = clampf(weight, 0.0, 1.0)
+	_pull_at = at
+	_pull_radius_m = radius_m
+	_pull_lean = lean
+	_pull_move_m = move_m
+
+
+static func drawn_now() -> float:
+	return _pull
+
+
+## The flat way from a flame at `from` to what draws it; ZERO when nothing does, or it is out of reach.
+static func towards(from: Vector3) -> Vector3:
+	if _pull <= 0.0 or from.distance_squared_to(_pull_at) > _pull_radius_m * _pull_radius_m:
+		return Vector3.ZERO
+	return Vector3(_pull_at.x - from.x, 0.0, _pull_at.z - from.z).normalized()
+
+
+## The lean of a flame's tip at `from` (world x, z): `lean` of its own, or drawn over.
+static func pulled_lean(from: Vector3, lean: Vector2) -> Vector2:
+	if _pull <= 0.0:
+		return lean
+	var way: Vector3 = towards(from)
+	return lean if way == Vector3.ZERO else lean.lerp(Vector2(way.x, way.z) * _pull_lean, _pull)
+
+
+## The same of the light's travel, in the frame of the light's `parent`.
+static func pulled_offset(from: Vector3, offset: Vector3, parent: Node3D) -> Vector3:
+	if _pull <= 0.0:
+		return offset
+	var way: Vector3 = towards(from)
+	if way == Vector3.ZERO:
+		return offset
+	if parent != null:
+		way = (parent.global_basis.inverse() * way).normalized()
+	return offset.lerp(way * _pull_move_m, _pull)
+
 
 ## Where a lamp stands for the rules: its place without the flame's few millimetres of travel. Whoever moves a lamp's light
 ## answers for it (HeldFlame) or leaves the place on it (HOME, local). Anything else is where it is.

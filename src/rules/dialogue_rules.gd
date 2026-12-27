@@ -6,6 +6,7 @@ extends RefCounted
 const ENOUGH_SUFFIX: String = "__ENOUGH"     # two underscores: no node's key can be the same
 const SHUT_SUFFIX: String = "__SHUT"
 const LAST_MARK: String = "_LAST_"
+const SIN_SUFFIXES: Array[String] = ["_IRE", "_LUST", "_AVARICE", "_PRIDE"]     # order of Enums.Sin
 const BELL_EPSILON_H: float = 0.001          # a bell that rings this very moment is not the next one
 
 
@@ -48,8 +49,49 @@ static func _raw(cond: Cond, f: TalkFacts) -> bool:
 		return (cond as CondWeather).weathers.has(f.weather)
 	if cond is CondByHand:
 		return f.by_hand
+	if cond is CondSaid:
+		return _said(cond as CondSaid, f.said)
 	push_error("DialogueRules: unknown condition %s" % cond.get_class())
 	return false
+
+
+## Given at least once; or, for `passed_over`, left on screen at least once and never given.
+static func _said(cond: CondSaid, said: Array[Dictionary]) -> bool:
+	var given: bool = false
+	var left: bool = false
+	for entry: Dictionary in said:
+		if str(entry.get("npc", "")) != String(cond.npc_id):
+			continue
+		if (cond.node_id == &"" or str(entry.get("node", "")) == String(cond.node_id)) \
+				and (cond.text_key == &"" or is_wording_of(str(entry.get("key", "")), cond.text_key)):
+			given = true
+		var others: Array = entry.get("left", [])
+		for other: Variant in others:
+			if is_wording_of(str(other), cond.text_key):
+				left = true
+	return left and not given if cond.passed_over else given
+
+
+## The answer's own key, or that key as a sin words it.
+static func is_wording_of(key: String, plain: StringName) -> bool:
+	if key == String(plain):
+		return true
+	for suffix: String in SIN_SUFFIXES:
+		if key == String(plain) + suffix:
+			return true
+	return false
+
+
+## The sin that words an answer: the run's highest from `facts.mouth_level` up, a tie to the one ceded last; -1 = none.
+static func speaking_sin(facts: TalkFacts) -> int:
+	var best: int = -1
+	for sin_id: int in range(facts.sins.size()):
+		if facts.sins[sin_id] < maxi(facts.mouth_level, 1):
+			continue
+		if best < 0 or facts.sins[sin_id] > facts.sins[best] \
+				or (facts.sins[sin_id] == facts.sins[best] and facts.last_ceded[sin_id] > facts.last_ceded[best]):
+			best = sin_id
+	return best
 
 
 static func all_hold(conds: Array[Cond], facts: TalkFacts) -> bool:

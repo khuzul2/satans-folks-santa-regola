@@ -1,0 +1,128 @@
+[gd_resource type="Resource" script_class="VoiceDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/voice_def.gd" id="voice_def"]
+[ext_resource type="Script" path="res://src/contracts/voice_mouth_line.gd" id="voice_mouth_line"]
+[ext_resource type="Script" path="res://src/contracts/cond.gd" id="cond"]
+[ext_resource type="Script" path="res://src/contracts/cond_deed.gd" id="cond_deed"]
+[ext_resource type="Script" path="res://src/contracts/cond_said.gd" id="cond_said"]
+
+[sub_resource type="Resource" id="voice_mouth_line_1"]
+script = ExtResource("voice_mouth_line")
+who = Array[StringName]([&"child"])
+before_key = &"VOICE_3419898179_B"
+say_key = &"VOICE_3419898179_S"
+after_key = &"VOICE_3419898179_A"
+
+[sub_resource type="Resource" id="voice_mouth_line_2"]
+script = ExtResource("voice_mouth_line")
+who = Array[StringName]([&"child"])
+before_key = &"VOICE_4290161717_B"
+say_key = &"VOICE_4290161717_S"
+after_key = &"VOICE_4290161717_A"
+
+[sub_resource type="Resource" id="voice_mouth_line_3"]
+script = ExtResource("voice_mouth_line")
+who = Array[StringName]([&"small"])
+before_key = &"VOICE_677853085_B"
+say_key = &"VOICE_677853085_S"
+after_key = &"VOICE_677853085_A"
+
+[sub_resource type="Resource" id="voice_mouth_line_4"]
+script = ExtResource("voice_mouth_line")
+who = Array[StringName]([&"small"])
+before_key = &"VOICE_2166406200_B"
+say_key = &"VOICE_2166406200_S"
+after_key = &"VOICE_2166406200_A"
+
+[sub_resource type="Resource" id="voice_mouth_line_5"]
+script = ExtResource("voice_mouth_line")
+who = Array[StringName]([&"youth"])
+before_key = &"VOICE_1189276664_B"
+say_key = &"VOICE_1189276664_S"
+after_key = &"VOICE_1189276664_A"
+
+[sub_resource type="Resource" id="voice_mouth_line_6"]
+script = ExtResource("voice_mouth_line")
+who = Array[StringName]([&"folk"])
+before_key = &"VOICE_2443215118_B"
+say_key = &"VOICE_2443215118_S"
+after_key = &"VOICE_2443215118_A"
+
+[sub_resource type="Resource" id="voice_mouth_line_7"]
+script = ExtResource("voice_mouth_line")
+who = Array[StringName]([&"folk"])
+before_key = &"VOICE_3307453183_B"
+say_key = &"VOICE_3307453183_S"
+after_key = &"VOICE_3307453183_A"
+
+[sub_resource type="Resource" id="cond_deed_8"]
+script = ExtResource("cond_deed")
+deed_id = &"deed_murder"
+
+[sub_resource type="Resource" id="voice_mouth_line_9"]
+script = ExtResource("voice_mouth_line")
+who = Array[StringName]([&"folk"])
+conditions = Array[ExtResource("cond")]([SubResource("cond_deed_8")])
+before_key = &"VOICE_3990618839_B"
+say_key = &"VOICE_3990618839_S"
+after_key = &"VOICE_3990618839_A"
+
+[sub_resource type="Resource" id="cond_said_10"]
+script = ExtResource("cond_said")
+npc_id = &"npc_blacksmith"
+text_key = &"DLG_BLACKSMITH_TOO_DEAR_C1"
+
+[sub_resource type="Resource" id="voice_mouth_line_11"]
+script = ExtResource("voice_mouth_line")
+who = Array[StringName]([&"folk"])
+conditions = Array[ExtResource("cond")]([SubResource("cond_said_10")])
+before_key = &"VOICE_2297483106_B"
+say_key = &"VOICE_2297483106_S"
+after_key = &"VOICE_2297483106_A"
+
+[sub_resource type="Resource" id="voice_mouth_line_12"]
+script = ExtResource("voice_mouth_line")
+who = Array[StringName]([&"old"])
+before_key = &"VOICE_2662843425_B"
+say_key = &"VOICE_2662843425_S"
+after_key = &"VOICE_2662843425_A"
+
+[sub_resource type="Resource" id="voice_mouth_line_13"]
+script = ExtResource("voice_mouth_line")
+who = Array[StringName]([&"woman"])
+before_key = &"VOICE_3230446496_B"
+say_key = &"VOICE_3230446496_S"
+after_key = &"VOICE_3230446496_A"
+
+[sub_resource type="Resource" id="voice_mouth_line_14"]
+script = ExtResource("voice_mouth_line")
+who = Array[StringName]([&"man"])
+before_key = &"VOICE_1756138366_B"
+say_key = &"VOICE_1756138366_S"
+after_key = &"VOICE_1756138366_A"
+
+[sub_resource type="Resource" id="voice_mouth_line_15"]
+script = ExtResource("voice_mouth_line")
+who = Array[StringName]([&"watch"])
+before_key = &"VOICE_592825124_B"
+say_key = &"VOICE_592825124_S"
+after_key = &"VOICE_592825124_A"
+
+[sub_resource type="Resource" id="voice_mouth_line_16"]
+script = ExtResource("voice_mouth_line")
+who = Array[StringName]([&"npc_baker"])
+before_key = &"VOICE_1647576999_B"
+say_key = &"VOICE_1647576999_S"
+after_key = &"VOICE_1647576999_A"
+
+[sub_resource type="Resource" id="voice_mouth_line_17"]
+script = ExtResource("voice_mouth_line")
+who = Array[StringName]([&"npc_priest"])
+before_key = &"VOICE_1419190141_B"
+say_key = &"VOICE_1419190141_S"
+after_key = &"VOICE_1419190141_A"
+
+[resource]
+script = ExtResource("voice_def")
+id = &"voice"
+lines = Array[ExtResource("voice_mouth_line")]([SubResource("voice_mouth_line_1"), SubResource("voice_mouth_line_2"), SubResource("voice_mouth_line_3"), SubResource("voice_mouth_line_4"), SubResource("voice_mouth_line_5"), SubResource("voice_mouth_line_6"), SubResource("voice_mouth_line_7"), SubResource("voice_mouth_line_9"), SubResource("voice_mouth_line_11"), SubResource("voice_mouth_line_12"), SubResource("voice_mouth_line_13"), SubResource("voice_mouth_line_14"), SubResource("voice_mouth_line_15"), SubResource("voice_mouth_line_16"), SubResource("voice_mouth_line_17")])

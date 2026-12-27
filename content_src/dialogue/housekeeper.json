@@ -18,11 +18,11 @@
     {"id": "first", "say": "The priest is not at home. He is never at home before noon.", "silence": "breathe", "do": [{"flag": "met_housekeeper"}], "choices": [
       {"say": "There is a page missing from the parish register.", "to": "page"},
       {"say": "What is it like, working for him?", "to": "work"}]},
-    {"id": "again", "say": "I have a floor to finish.", "silence": "step", "choices": [
+    {"id": "again", "say": "I have a floor to finish.", "voice": [{"kind": "memory", "if": [{"said": "innkeeper/guest/silence"}], "say": "You let the innkeeper sweat in the quiet. She lives in the quiet. It won't work here."}], "silence": "step", "choices": [
       {"say": "There is a page missing from the parish register.", "to": "page"}]},
     {"id": "work", "say": "Quiet. He says grace, and then he says nothing until the next grace."},
-    {"id": "page", "say": "I sweep there. I don't read there.", "silence": "surprised", "choices": [
-      {"say": "But you know which page.", "to": "refuses"},
+    {"id": "page", "say": "I sweep there. I don't read there.", "voice": [{"kind": "ear", "say": "She reads. She taught herself from gravestones."}], "silence": "surprised", "choices": [
+      {"say": "But you know which page.", "as": {"pride": "You know which page. Say it.", "ire": "I can pull up every board in there. Which page?", "avarice": "What would it cost to know which page?", "lust": "You know. I can see it on your mouth."}, "as_to": {"avarice": "spoons", "lust": "mouth"}, "to": "refuses"},
       {"say": "Of course."}]},
     {"id": "refuses", "say": "I know the priest counts the candles, and the spoons, and how long I stand talking to strangers. Good day.", "choices": [
       {"cede": "lust", "whisper": "Eleven years in that house, and nobody has asked her to sit down. Ask her as if you meant it.", "say": "Stay. Let him count. I would like to look at you a little longer.", "to": "stays"}]},
@@ -31,6 +31,8 @@
     {"id": "after", "say": "You came past here again. I saw you from the window. I was at the window anyway."},
     {"id": "breathe", "say": "You may breathe in here. He is out.", "answers_of": "first"},
     {"id": "step", "say": "If you have come to watch me scrub, the step comes next. It takes an hour.", "answers_of": "again"},
-    {"id": "surprised", "say": "You are not surprised. Everybody else is surprised when I say that.", "answers_of": "page"}
+    {"id": "surprised", "say": "You are not surprised. Everybody else is surprised when I say that.", "answers_of": "page"},
+    {"id": "spoons", "say": "He counts the spoons. Do you think he doesn't count me?", "to": "refuses"},
+    {"id": "mouth", "say": "Don't look there. Nobody looks there.", "to": "refuses"}
   ]
 }

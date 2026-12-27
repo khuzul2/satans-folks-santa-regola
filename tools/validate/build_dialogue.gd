@@ -1,6 +1,7 @@
 extends Node
 ## Builds the conversations: content_src/dialogue/*.json -> content/dialogue/dlg_*.tres and content_src/text/dialogue.csv,
-## and content_src/small_talk.json -> content/dialogue/small_talk.tres and content_src/text/small_talk.csv.
+## content_src/small_talk.json -> content/dialogue/small_talk.tres and content_src/text/small_talk.csv,
+## and content_src/voice.json -> content/dialogue/voice.tres and content_src/text/voice.csv.
 ## Run headless as `res://tools/validate/build_dialogue.tscn`. Prints `[DIALOGUE] done files=N errors=N`; writes nothing when
 ## anything is refused.
 
@@ -20,6 +21,7 @@ func _run() -> void:
 			_write(DialogueBuild.OUT_DIR.path_join(f), build.files[f])
 		_write(DialogueBuild.CSV_PATH, build.csv)
 		_write(DialogueBuild.SMALL_CSV_PATH, build.small_csv)
+		_write(DialogueBuild.VOICE_CSV_PATH, build.voice_csv)
 	for e: String in build.errors:
 		print("[DIALOGUE] fail " + e)
 	print("[DIALOGUE] done files=%d errors=%d" % [build.files.size(), build.errors.size()])

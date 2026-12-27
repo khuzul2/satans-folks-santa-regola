@@ -65,6 +65,9 @@ func can_speak(actor: CombatActor) -> bool:
 	var player: Player = _player()
 	if player == null or player.wounds.dead or player.wounds.in_combat() or Soul.is_in_ire():
 		return false
+	var voice: SatanVoice = SatanVoice.current()
+	if voice != null and voice.is_speaking(actor.actor_id):
+		return false
 	if _spoken_s.has(actor.actor_id) and _now_s - _spoken_s[actor.actor_id] < tuning.again_s:
 		return false
 	return has_words(actor)
@@ -74,16 +77,21 @@ func can_speak(actor: CombatActor) -> bool:
 func speak(actor: CombatActor) -> bool:
 	if not can_speak(actor):
 		return false
-	var line: SmallTalkLine = _pick(actor, false)
-	if line == null:
+	var voice: SatanVoice = SatanVoice.current()
+	var his_s: float = 0.0                                  # a mouth of his takes the small talk's place
+	if voice != null and not _fight_near(_player()):
+		his_s = voice.through(actor, classes_of(actor))
+	var line: SmallTalkLine = null if his_s > 0.0 else _pick(actor, false)
+	if line == null and his_s <= 0.0:
 		return false
 	_spoken_s[actor.actor_id] = _now_s
 	var brain: VillagerBrain = actor.brain as VillagerBrain
 	var mood: VillageMood = brain.mood as VillageMood
 	if mood != null and mood.reaction != VillageRules.Reaction.NONE:
 		mood.end()
-	brain.heed_left_s = tuning.heed_s
-	_say(actor.actor_id, line)
+	brain.heed_left_s = maxf(tuning.heed_s, his_s)
+	if line != null:
+		_say(actor.actor_id, line)
 	return true
 
 
@@ -112,10 +120,8 @@ func _greet_somebody() -> void:
 		return
 	if Vector2(player.velocity.x, player.velocity.z).length() < tuning.greet_walk_mps or _in_church(player):
 		return
-	for n: Node in get_tree().get_nodes_in_group(GroupNames.HOSTILE):
-		var foe: CombatActor = n as CombatActor
-		if foe != null and foe.is_alive() and not foe.dormant and foe.global_position.distance_to(player.global_position) <= tuning.fight_near_m:
-			return
+	if _fight_near(player):
+		return
 	for n: Node in get_tree().get_nodes_in_group(BODIES):
 		var a: CombatActor = n as CombatActor
 		if not _may_greet(a, player, talks):
@@ -127,6 +133,14 @@ func _greet_somebody() -> void:
 		_village_until_s = _now_s + tuning.greet_village_s
 		_say(a.actor_id, line)
 		return
+
+
+func _fight_near(player: Player) -> bool:
+	for n: Node in get_tree().get_nodes_in_group(GroupNames.HOSTILE):
+		var foe: CombatActor = n as CombatActor
+		if foe != null and foe.is_alive() and not foe.dormant and foe.global_position.distance_to(player.global_position) <= tuning.fight_near_m:
+			return true
+	return false
 
 
 func _may_greet(a: CombatActor, player: Player, talks: TalkService) -> bool:

@@ -4,7 +4,7 @@
   "shut": "Not now. I had time before, and you stood there.",
   "last": [
     {"say": "Make the bed.", "if": [{"flag": "innkeeper_told_of_brother"}]},
-    {"say": "It was my brother's. The bed. It was my brother's.", "if": [{"flag": "asked_innkeeper_bed"}]},
+    {"say": "It was my brother's. The bed. It was my brother's.", "if": [{"flag": "knows_innkeeper_bed"}]},
     {"say": "You never asked whose it was.", "if": [{"flag": "met_innkeeper"}]},
     {"say": "I don't even know your name."}],
   "fallout": {
@@ -19,12 +19,12 @@
     {"id": "first", "say": "You were up in the night. The boards told me.", "silence": "quiet", "do": [{"flag": "met_innkeeper"}], "choices": [
       {"say": "Whose bed is that, the one you make every evening?", "to": "guest"},
       {"say": "What do you sell?", "to": "goods"}]},
-    {"id": "again", "say": "Good day to you. There is porridge, if you want it.", "silence": "behind", "choices": [
+    {"id": "again", "say": "Good day to you. There is porridge, if you want it.", "voice": [{"kind": "memory", "if": [{"said": "housekeeper/refuses/cede"}], "say": "You asked the woman so softly. You only shout at men."}], "silence": "behind", "choices": [
       {"say": "The smith is dead. Who knows those chains now?", "to": "chains", "if": [{"npc_dead": "npc_blacksmith"}, {"flag": "heard_of_the_chains", "not": true}]},
       {"say": "Whose bed is that, the one you make every evening?", "to": "guest"},
-      {"say": "What do you sell?", "to": "goods"}]},
-    {"id": "guest", "say": "A guest's.", "do": [{"flag": "asked_innkeeper_bed"}], "silence": "paid", "choices": [
-      {"say": "Which guest?", "to": "refuses"},
+      {"say": "What do you sell?", "as": {"pride": "Bring me the best you have.", "ire": "Show me what you sell, before I look for it.", "avarice": "What do you sell, and what is it really worth?", "lust": "What do you keep for the guests you like?"}, "as_to": {"pride": "best"}, "to": "goods"}]},
+    {"id": "guest", "say": "A guest's.", "voice": [{"kind": "ear", "say": "He makes the left side of the bed. His brother slept on the left."}], "do": [{"flag": "asked_innkeeper_bed"}, {"flag": "knows_innkeeper_bed"}], "silence": "paid", "choices": [
+      {"say": "Which guest?", "as": {"pride": "You will tell me which guest.", "ire": "Which guest? I don't ask three times.", "avarice": "What did he pay for it?", "lust": "And who keeps him warm?"}, "as_to": {"ire": "can_count", "lust": "warm"}, "to": "refuses"},
       {"say": "As you like."}]},
     {"id": "refuses", "say": "One who paid. Your porridge is getting cold.", "choices": [
       {"cede": "pride", "whisper": "He has bowed to worse than you. Make him do it again.", "say": "Look at me when you lie.", "to": "breaks",
@@ -35,7 +35,7 @@
     {"id": "sore", "say": "You have your answer. What more do you want from me?", "silence": "walked", "choices": [
       {"say": "What do you sell?", "to": "goods"}]},
     {"id": "goods", "say": "A hood for the cold, wine for the rest of it.", "trade": "shop_innkeeper", "poor": "too_dear", "to": "leave"},
-    {"id": "too_dear", "say": "I would give you credit, but then I would have to remember you.", "choices": [
+    {"id": "too_dear", "say": "I would give you credit, but then I would have to remember you.", "voice": [{"kind": "memory", "if": [{"said": "blacksmith/too_dear/cede"}], "say": "The smith thanked you for it. Shall we see whether this one does?"}], "choices": [
       {"cede": "avarice", "trade": true, "whisper": "He pours for soldiers who never pay. Why should you?", "say": "Half. And you will bow when I take it.", "to": "bows"},
       {"say": "Another time.", "to": "leave"}]},
     {"id": "bows", "say": "Of course. Half. As you wish."},
@@ -46,6 +46,9 @@
     {"id": "stairs", "say": "Stop looking at the stairs.", "silence": "somebody", "answers_of": "guest"},
     {"id": "somebody", "say": "Somebody has to make it. That is all. Somebody has to."},
     {"id": "walked", "say": "He could walk. I told you that. Don't make me say it twice."},
-    {"id": "chains", "say": "Three of them, on the northern cave. He told me once that they would break, one after the other, if a man had an axe and nobody stopped him. He was drunk. I wasn't.", "do": [{"flag": "heard_of_the_chains"}]}
+    {"id": "chains", "say": "Three of them, on the northern cave. He told me once that they would break, one after the other, if a man had an axe and nobody stopped him. He was drunk. I wasn't.", "do": [{"flag": "heard_of_the_chains"}]},
+    {"id": "can_count", "say": "That was twice. I can count.", "to": "refuses"},
+    {"id": "warm", "say": "Nobody. That is why I use two blankets.", "to": "refuses"},
+    {"id": "best", "say": "You said good day when you came. I liked you better then.", "to": "goods"}
   ]
 }

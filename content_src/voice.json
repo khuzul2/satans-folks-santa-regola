@@ -1,0 +1,20 @@
+{
+  "_comment": "Satan through somebody's mouth (studio/talk/plan.md, step 2): before, his sentence, after. who and if as in small_talk.json. Through children he only knows things: no offer, no temptation. Say only what is always true, or give it a condition.",
+  "lines": [
+    {"who": ["child"], "before": "Nine. Ten.", "say": "You washed the left hand better than the right.", "after": "Eleven."},
+    {"who": ["child"], "before": "I can hop all the way to the church.", "say": "They knock from the inside when you are asleep.", "after": "On one leg!"},
+    {"who": ["small"], "before": "My doll has no eyes.", "say": "She sees you better without them.", "after": "Mother says she'll sew some on."},
+    {"who": ["small"], "before": "One for me, one for the hen.", "say": "The bed at the inn is not as empty as it looks.", "after": "One for me."},
+    {"who": ["youth"], "before": "I'm to mend the fence today.", "say": "I counted your steps on the way here. You came more slowly than you think.", "after": "It's the goats. It's always the goats."},
+    {"who": ["folk"], "before": "The hay is late this year.", "say": "I was at the window when you came up the road.", "after": "And the wood is still wet."},
+    {"who": ["folk"], "before": "My knee says rain.", "say": "It was never a question of whether you would open it.", "after": "My knee is never wrong."},
+    {"who": ["folk"], "if": [{"deed": "deed_murder"}], "before": "Eggs are dear again.", "say": "Still warm, when you turned to go. I stayed a little longer.", "after": "Two for a penny. Can you believe it?"},
+    {"who": ["folk"], "if": [{"said": "blacksmith/too_dear/cede"}], "before": "They have mended the bridge.", "say": "Half the price. And how he thanked you.", "after": "With bad nails, though."},
+    {"who": ["old"], "before": "I had four brothers.", "say": "One of them is still counting the dark.", "after": "Now I have a goat."},
+    {"who": ["woman"], "before": "I have soup on the fire.", "say": "You talk in your sleep. I answer.", "after": "Cabbage. It's always cabbage."},
+    {"who": ["man"], "before": "The mule won't take the hill.", "say": "He can smell who walks behind you.", "after": "I'll have to carry it myself."},
+    {"who": ["watch"], "before": "Quiet night.", "say": "I put out the lamp for you. You're welcome.", "after": "Too quiet, if you ask me."},
+    {"who": ["npc_baker"], "before": "The dough won't rise.", "say": "Nothing rises here unless I say so.", "after": "It's the water. I always say it's the water."},
+    {"who": ["npc_priest"], "before": "The Mass is at eight.", "say": "He kneels beautifully. Nobody is listening.", "after": "Don't be late."}
+  ]
+}
