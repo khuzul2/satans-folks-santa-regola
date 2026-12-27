@@ -93,6 +93,9 @@ func _ready() -> void:
 	talks = TalkService.new()
 	talks.name = "Talks"
 	add_child(talks)
+	var satan: SatanVoice = SatanVoice.new()
+	satan.name = "SatanVoice"
+	add_child(satan)
 	var small_talk: SmallTalk = SmallTalk.new()
 	small_talk.name = "SmallTalk"
 	add_child(small_talk)

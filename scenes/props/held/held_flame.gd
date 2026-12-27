@@ -66,6 +66,9 @@ func _process(delta: float) -> void:
 		return
 	FlameMotion.sample(_time, _phase, FlameMotion.Kind.TORCH if flicker_depth > 0.0 else FlameMotion.Kind.LANTERN, drawn)
 	motion = flicker_of(drawn, flicker_depth)
+	if FlameMotion.drawn_now() > 0.0:      # something near draws every flame to it: the light and the seen flame both
+		drawn.offset = FlameMotion.pulled_offset(global_position, drawn.offset, get_parent() as Node3D)
+		drawn.lean = FlameMotion.pulled_lean(global_position, drawn.lean)
 	var to: Vector3 = _home + drawn.offset
 	var slot: int = FlameMotion.move_slot(self, _time, _phase, _shadow_hz)
 	if slot < 0 or slot != _slot:

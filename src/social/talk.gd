@@ -40,6 +40,10 @@ var _service_cost: int = 0
 var _tuning: TalkTuning = load(TalkTuning.PATH) as TalkTuning
 var _silence_left_s: float = 0.0
 var _had_enough: bool = false                # the line on screen is the last one: they have had enough
+var _worded: DialogueChoice = null           # the one answer on screen that a sin words, and
+var _worded_sin: int = -1                    # ...which
+var _on_screen: Array[StringName] = []       # the keys of the answers as they are shown, in the order of _choices
+var _voiced: Dictionary[StringName, StringName] = {}    # node id -> what Satan said over it in this talk
 
 
 func _init(def: DialogueDef, at: Vector3 = Vector3.ZERO) -> void:
@@ -94,10 +98,13 @@ func choose(index: int) -> void:
 			close(&"left")
 		return
 	var choice: DialogueChoice = _choices[index]
-	_record(choice.text_key)
+	var next: StringName = choice.next_id
+	if choice == _worded:
+		next = choice.by_sin_next.get(_worded_sin, next)
+	_record(_on_screen[index])
 	_apply(choice.effects)
 	if not _over:
-		_go(choice.next_id)
+		_go(next)
 
 
 ## Why the red prompt is up, for Soul; null when this line tempts nobody.
@@ -143,6 +150,8 @@ func close(reason: StringName) -> void:
 		reason = &"surrender"                # the run ended under the Cede itself
 	line = null
 	_choices.clear()
+	_on_screen.clear()
+	_worded = null
 	_offers.clear()
 	_forced = null
 	_pending = null
@@ -206,9 +215,9 @@ func _record(key: StringName) -> void:
 	if _def.dream:
 		return
 	var others: Array[String] = []
-	for c: DialogueChoice in _choices:
-		if c.text_key != key:
-			others.append(String(c.text_key))
+	for shown: StringName in _on_screen:
+		if shown != key:
+			others.append(String(shown))
 	var said: Array[Dictionary] = Game.state.run.said
 	said.append({"npc": String(_def.npc_id), "node": String(_node.id), "key": String(key), "left": others,
 			"at": Clock.absolute_hours()})
@@ -299,6 +308,10 @@ func _show(node: DialogueNode) -> void:
 	_choices = DialogueRules.visible_choices(node, facts)
 	_offers.clear()
 	selected = 0
+	_word_one(facts)
+	_on_screen.clear()
+	for c: DialogueChoice in _choices:
+		_on_screen.append(c.by_sin[_worded_sin] if c == _worded else c.text_key)
 	if node.id != _pending_node:
 		_pending = null
 	var shown: TalkLine = TalkLine.new()
@@ -309,8 +322,7 @@ func _show(node: DialogueNode) -> void:
 	if node.shop_id != &"":
 		_fill_counter(node, shown)
 	else:
-		for c: DialogueChoice in _choices:
-			shown.choice_keys.append(c.text_key)
+		shown.choice_keys.append_array(_on_screen)
 		if not _def.dream and not node.choices.is_empty():     # the way out, even when no answer's conditions hold
 			shown.choice_keys.append(SILENCE_KEY)
 			shown.choice_keys.append(WALK_KEY)
@@ -323,13 +335,56 @@ func _show(node: DialogueNode) -> void:
 		_forced = forced
 		shown.cede_sin = forced.cede_sin
 		shown.whisper_key = forced.whisper_key
+	var voice: StringName = &"" if _def.dream or _had_enough or _forced != null else _voice_over(node, facts)
+	if voice != &"":
+		shown.whisper_key = voice                        # no red prompt: cede_sin stays -1
 	line = shown
 	if _had_enough:                                      # they are shut now: nothing to take up after a load
 		Game.state.dialogue = DialogueState.new()
 	elif not _def.dream:
 		Game.state.dialogue.npc_id = _def.npc_id
 		Game.state.dialogue.node_id = node.id
+		Game.state.dialogue.voice_key = voice
 	line_shown.emit(shown)
+
+
+## The sin that words an answer (DialogueRules.speaking_sin) takes the first answer on screen that has its words.
+func _word_one(facts: TalkFacts) -> void:
+	_worded = null
+	_worded_sin = -1
+	if _def.dream:
+		return
+	var sin_id: int = DialogueRules.speaking_sin(facts)
+	if sin_id < 0 or (sin_id == Enums.Sin.LUST and not _may_flatter()):
+		return
+	for c: DialogueChoice in _choices:
+		if c.by_sin.has(sin_id):
+			_worded = c
+			_worded_sin = sin_id
+			return
+
+
+## Lust words nothing that is said to who may never be part of it.
+func _may_flatter() -> bool:
+	return _may_tempt() and CedeRules.lust_target_allowed(Content.actor(_def.npc_id))
+
+
+## What Satan says over this line, or &"". A line shown again, or taken up after a load, has the same and costs nothing.
+func _voice_over(node: DialogueNode, facts: TalkFacts) -> StringName:
+	if node.voice.is_empty():
+		return &""
+	if not _voiced.has(node.id):
+		var saved: DialogueState = Game.state.dialogue
+		var key: StringName = &""
+		if saved.npc_id == _def.npc_id and saved.node_id == node.id \
+				and node.voice.any(func(v: VoiceLine) -> bool: return v.text_key == saved.voice_key):
+			key = saved.voice_key
+		elif SatanVoice.current() != null:
+			key = SatanVoice.current().for_line(node.voice, facts)
+		if key == &"":
+			return &""
+		_voiced[node.id] = key
+	return _voiced[node.id]
 
 
 ## The rows of a counter: what the shop sells today, then the way out. While a service runs, only the way to stop it.
