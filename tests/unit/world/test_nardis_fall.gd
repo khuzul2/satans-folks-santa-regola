@@ -81,6 +81,18 @@ func test_no_far_tree_in_the_outline() -> void:
 	assert_true(total > 1000, "the ridges keep their forest")
 
 
+## The worker threads that place the far trees find the outline ready. When the first of them had to fill it, several filled the same
+## list at once and the game crashed on some starts (damaged memory, thirteenth build, 2026-12-27).
+func test_the_outline_is_read_before_the_worker_threads_start() -> void:
+	var whole: int = NardisFall.outline().size()
+	NardisFall._outline = PackedVector2Array()
+	var seen: Dictionary = FarForest._by_columns(0, 16, func(i: int) -> Dictionary: return {Vector2i(i, 0): [NardisFall._outline.size()]})
+	assert_eq(seen.size(), 16)
+	for key: Vector2i in seen:
+		assert_eq(seen[key], [whole], "column %d finds the whole outline" % key.x)
+	assert_eq(NardisFall.outline().size(), whole)
+
+
 func test_the_place_exists_once() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PlaceLoader.POIS_PATH))
 	var found: Array[Dictionary] = []
