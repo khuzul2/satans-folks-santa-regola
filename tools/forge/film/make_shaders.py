@@ -1,7 +1,7 @@
 """Writes shaders/film_skin.gdshader and film_exact_skin.gdshader from master_skin and exact_skin (trial: film-quality villager).
 
 Run: python3 tools/forge/film/make_shaders.py. The two differ from their sources only in hair cards (alpha scissor on
-albedo_tex.a), both faces drawn (open hems and hair) and the metres per UV of the 4096 atlas.
+albedo_tex.a), both faces drawn (open hems and hair), the dyes, the metres per UV of the 4096 atlas and the day's lift of dead skin.
 """
 from pathlib import Path
 
@@ -24,6 +24,9 @@ SWAPS = [
 uniform vec3 cloth_b : source_color = vec3(1.0);   // the same for COLOR.g
 uniform bool use_vertex_tint = false;"""),
     ("	if (use_vertex_tint) {", "	albedo *= mix(vec3(1.0), cloth_a, v_tint.r) * mix(vec3(1.0), cloth_b, v_tint.g);\n	if (use_vertex_tint) {"),
+    ("	vec3 bare = vec3(dot(albedo, GREY_W));\n", """	vec3 bare = vec3(dot(albedo, GREY_W));
+	bare = min(bare * day_skin_gain, vec3(1.0));       // the dead: paler than their cloth, too
+"""),
 ]
 
 

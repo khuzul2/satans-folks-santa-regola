@@ -189,3 +189,18 @@ func test_the_light_body_lists_its_gear() -> void:
 			counts[src.tri_comp[t]] += 1
 		for want: int in gear[name]:
 			assert_true(counts.has(want), "%s: no piece of %d triangles: rebuilt? check ExactCuts.gear_tris" % [name, want])
+
+
+## The film shaders are written from the ordinary ones (tools/forge/film/make_shaders.py). A change there that nobody carried over
+## had left the film brigands' plates without their iron: only the three lines that the script replaces may be missing.
+func test_the_film_shaders_follow_their_sources() -> void:
+	for pair: Array in [["master_skin", "film_skin"], ["exact_skin", "film_exact_skin"]]:
+		var film: Dictionary[String, bool] = {}
+		for line: String in FileAccess.get_file_as_string("res://shaders/%s.gdshader" % pair[1]).split("\n"):
+			film[line.strip_edges()] = true
+		var missing: Array[String] = []
+		for line: String in FileAccess.get_file_as_string("res://shaders/%s.gdshader" % pair[0]).split("\n"):
+			var code: String = line.strip_edges()
+			if code != "" and not code.begins_with("//") and not film.has(code):
+				missing.append(code)
+		assert_eq(missing.size(), 3, "%s: run tools/forge/film/make_shaders.py, missing %s" % [pair[1], str(missing)])
