@@ -27,17 +27,23 @@ func _waiting() -> Array[String]:
 	return out
 
 
-func test_small_talk_waits_one_at_most_and_the_same_person_replaces_their_own() -> void:
+func test_small_talk_answers_at_once_and_never_piles_up() -> void:
 	Bus.line_said.emit(&"amb_01", &"ST_one")
 	_view._process(0.0)
 	assert_true(_view.label.text.ends_with("ST_one"))
 	Bus.line_said.emit(&"amb_02", &"ST_two")
 	Bus.line_said.emit(&"amb_03", &"ST_three")
 	assert_eq(_waiting(), ["ST_three"] as Array[String], "one waits")
-	Bus.line_said.emit(&"amb_01", &"ST_again")
 	_view._process(0.0)
-	assert_true(_view.label.text.ends_with("ST_again"), "their old line gives way at once")
+	assert_true(_view.label.text.ends_with("ST_three"), "the new line takes the old one's place")
 	assert_eq(_waiting(), [] as Array[String])
+
+
+func test_without_subtitles_small_talk_still_shows() -> void:
+	Settings.subtitles = false
+	Bus.line_said.emit(&"amb_01", &"A")
+	Bus.line_said.emit(&"amb_02", &"ST_x")
+	assert_eq(_waiting(), ["ST_x"] as Array[String])
 
 
 func test_the_lines_of_the_bell_keep_their_queue() -> void:

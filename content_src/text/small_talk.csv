@@ -26,6 +26,7 @@ ST_1715503067,That's the one from the inn.
 ST_1724463114,I have water to fetch. I'm fetching it slowly.
 ST_1768621535,Bragonego did not vote. Go and look how they are doing.
 ST_18085198,"Everything that goes missing here, they come and look in my hut. Be glad you have a room at the inn."
+ST_1812965657,You come to me with blood on you. Wash first. Then confess.
 ST_1814359802,Somebody is dead and I am to find out why. I know how to hold a spear.
 ST_1837273670,"You are the one from the inn. Which room? No, I was only asking."
 ST_1854843471,Under the Miclets we were afraid of one house. Now it is a whole barracks. Lower your voice.
@@ -50,6 +51,7 @@ ST_2240887777,A chalk cross on a door. I had hoped to be dead before I saw anoth
 ST_2259755590,"A new toll on the south road. The count is cold, so we pay for his wood."
 ST_2273105051,We rang a bell for people like you once. We can ring it again.
 ST_228390820,I have made up the bed. I don't know for whom.
+ST_2310268531,You have blood on you. I did not see it. Now go and wash.
 ST_2325656489,The rye is dark this year. People see things after supper. I tell them to eat slower.
 ST_2338306168,You have an honest walk. I had a husband once with an honest walk.
 ST_2365430682,The count pays us at Michaelmas. He has not said which.
@@ -83,6 +85,7 @@ ST_3079313151,The prince-bishop has a new seal. We have the old roof.
 ST_3186826108,They shut the Council in Trento and shook out the rug over us.
 ST_3223406026,You have to say good day to the stone. Not that one. That one's just a stone.
 ST_325788454,I counted my hens after you walked by. I will count them again now.
+ST_3259970623,"We have finished talking, you and I."
 ST_3261295815,When I am grown I'll go to Trento. Or as far as the toll.
 ST_3288034885,From the tower you see every door in the village. You would be surprised how few stay shut.
 ST_3309742683,You look tired. Eat something.
@@ -126,6 +129,7 @@ ST_437419456,The watch goes by the well at nine. I only mention it.
 ST_440244932,"The bread is flat because the bread is flat. Don't ask the baker. He has an answer, and it is long."
 ST_447375630,The dog barks at the corner of the yard. There is nothing in the corner of the yard.
 ST_453212618,"I have seen what this village does when it has had enough. Go home, if you have one."
+ST_456843680,"That is blood. Tell me it is yours, and make me believe it."
 ST_499285491,"You smell of water. Did you walk there, too? Did I let you in?"
 ST_499994014,We dared Tonio to touch the church painting. He touched the skeleton. Now he has to be the skeleton.
 ST_515429417,The smith says if I come any closer he'll put a shoe on me.
