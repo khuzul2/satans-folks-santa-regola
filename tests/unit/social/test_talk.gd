@@ -343,3 +343,17 @@ func test_answers_of_is_the_same_answers() -> void:
 		assert_eq([b.choices[i].text_key, b.choices[i].next_id, b.choices[i].cede_sin, b.choices[i].conditions.size()],
 				[a.choices[i].text_key, a.choices[i].next_id, a.choices[i].cede_sin, a.choices[i].conditions.size()])
 	assert_eq([a.silence_id, b.silence_id], [&"", &"turn"], "its own silence")
+
+
+func test_a_dream_line_without_a_silence_ends_the_talk_and_shuts_nobody_out() -> void:
+	var def: DialogueDef = TalkFixture.def(&"dlg_test_dream").duplicate_deep() as DialogueDef
+	for n: DialogueNode in def.nodes:
+		n.silence_id = &""
+	var t: Talk = Talk.new(def)
+	var reasons: Array[StringName] = []
+	t.closed.connect(func(reason: StringName) -> void: reasons.append(reason))
+	t.begin()
+	t.choose(t.line.choice_keys.size() - 2)
+	t.tick(SILENCE_S + 0.1)
+	assert_eq(reasons, [&"enough"] as Array[StringName])
+	assert_true(Game.npc(def.npc_id).shut_until <= 0.0)
