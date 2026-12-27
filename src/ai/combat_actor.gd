@@ -301,6 +301,7 @@ var space: ActorSpaceTuning
 var capsule_radius: float = 0.32           # of the scene's own capsule (archetype.body_radius is the AI's round number)
 var walk_rate_max: float = 1.4              # the walk clip is played at most this fast (a child's small steps come quicker)
 var stride: float = 1.0                     # legs as a share of the library's: the run clip covers that much less ground a step
+var legs: float = 1.0                       # of a body worn from `model_candidates` (legs_of): every gait covers that much ground a step
 
 
 func _scene_capsule_radius() -> float:
@@ -409,14 +410,30 @@ func _pick_variant() -> void:
 	if dormant and variant < 0:
 		_ahead_of = list.size()
 		_rng.state = state
+	if _wears_forged:
+		legs = legs_of(list[idx % list.size()].resource_path, archetype.model_candidates)
 	var old: Node = get_node_or_null("Model")
 	if old != null:
-		var xf: Transform3D = (old as Node3D).transform
-		old.free()
 		var fresh: Node3D = list[idx % list.size()].instantiate() as Node3D
+		fresh.transform = (old as Node3D).transform
+		old.name = "ModelBefore"
 		fresh.name = "Model"
-		fresh.transform = xf
 		add_child(fresh)
+		_hand_on(_find_skeleton(old), _find_skeleton(fresh))
+		old.free()
+
+
+## What this scene hung on the bones of its own body (the watchman's lantern and bell) goes on to the body that takes its place.
+func _hand_on(from: Skeleton3D, to: Skeleton3D) -> void:
+	if from == null or to == null:
+		return
+	for hung: Node in from.get_children():
+		if hung is BoneAttachment3D and hung.owner == self:
+			var at: BoneAttachment3D = hung as BoneAttachment3D
+			from.remove_child(at)
+			to.add_child(at)
+			at.owner = self
+			at.bone_name = at.bone_name            # found anew: the bones may be listed in another order
 
 
 ## The bodies of `model_candidates` that exist on disk (the forge delivers them one by one); empty when none does: the archetype's own models are worn.
@@ -428,6 +445,15 @@ func _forged_bodies() -> Array[PackedScene]:
 			if packed != null:
 				out.append(packed)
 	return out
+
+
+## The legs of the body at `path` as a share of those of the first of `candidates`, which the archetype's recorded clips are fitted to
+## (recorded_moves.json).
+static func legs_of(path: String, candidates: Array[String]) -> float:
+	if candidates.is_empty() or path == candidates[0] or not candidates.has(path) or not ResourceLoader.exists(candidates[0]):
+		return 1.0
+	var own: Vector2 = VillageLooks.size_of(StringName(path.get_file().get_basename()))
+	return own.x / VillageLooks.size_of(StringName(candidates[0].get_file().get_basename())).x
 
 
 func _find_skeleton(n: Node) -> Skeleton3D:
@@ -1253,7 +1279,8 @@ static func gait_for(off_deg: float, now: StringName) -> StringName:
 func _gait_speed(gait: StringName) -> float:
 	if gait == &"" or not archetype.clips.has(gait) or (gait == &"advance" and _empty_handed()):
 		return 0.0                  # the step forward of a stance holds a weapon: with none in hand it walks
-	return archetype.gait_speeds.get(gait, archetype.gait_speeds.get(archetype.clips[gait], 0.0))
+	var own: float = archetype.gait_speeds.get(gait, archetype.gait_speeds.get(archetype.clips[gait], 0.0))
+	return own * legs
 
 
 ## `speed`, held to what the clip of the side or back step can carry without the feet sliding; unchanged when the body has no such clip.
@@ -1282,9 +1309,9 @@ func standing_clip() -> StringName:
 ## The clip of the moving gait `logical` carries `s` m/s without the feet sliding.
 func _carries(logical: StringName, s: float) -> bool:
 	if logical == &"walk":
-		return s >= archetype.walk_speed * 0.7 and s <= archetype.walk_speed * 1.4
+		return s >= archetype.walk_speed * legs * 0.7 and s <= archetype.walk_speed * legs * 1.4
 	if logical == &"run":
-		return s >= archetype.run_speed * stride * 0.8 and s <= archetype.run_speed * stride * 1.3
+		return s >= archetype.run_speed * stride * legs * 0.8 and s <= archetype.run_speed * stride * legs * 1.3
 	var own: float = _gait_speed(logical)
 	return s >= own * GAIT_RATE_MIN * 0.5 and s <= own * GAIT_RATE_MAX        # a step may creep a little
 
@@ -1332,9 +1359,9 @@ func play_locomotion() -> void:
 			_loco_now = logical
 			_loco_since = now
 	if logical == &"walk":
-		play(logical, clampf(s / maxf(archetype.walk_speed, 0.1), 0.7, walk_rate_max))
+		play(logical, clampf(s / maxf(archetype.walk_speed * legs, 0.1), 0.7, walk_rate_max))
 	elif logical == &"run":
-		play(logical, clampf(s / maxf(archetype.run_speed * stride, 0.1), 0.8, 1.3))
+		play(logical, clampf(s / maxf(archetype.run_speed * stride * legs, 0.1), 0.8, 1.3))
 	else:
 		play(logical, clampf(s / maxf(_gait_speed(logical), 0.1), GAIT_RATE_MIN, GAIT_RATE_MAX))
 
