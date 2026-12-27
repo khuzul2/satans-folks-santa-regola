@@ -81,6 +81,23 @@ func test_the_church_is_closed() -> void:
 		assert_true(_hit(faces, Vector3(6.0, 3.2, z), Vector3(2.0, 3.2, z)), "the right wall is closed at z %.1f" % z)
 
 
+## A hairline along a ridge draws a dotted line of sun on the gable below it.
+func test_no_sun_comes_through_the_ridge_of_a_shingle_roof() -> void:
+	var ridges: Dictionary[String, float] = {"poi_church": 10.2, "poi_baker": 7.93, "poi_smith": 7.93, "poi_rectory": 12.2, "poi_priest_house": 7.93}
+	for id: String in ridges:
+		var mesh: ArrayMesh = load(BAKED % id)
+		var box: AABB = HouseShell.of(id).mesh().get_aabb()
+		var solid: TriangleMesh = mesh.generate_triangle_mesh()
+		var through: int = 0
+		for degrees: float in [-25.0, -12.0, 0.0, 12.0, 25.0]:
+			var down: Vector3 = -Vector3(sin(deg_to_rad(degrees)), cos(deg_to_rad(degrees)), 0.0)
+			for k: int in 9:
+				for i: int in range(-20, 21):
+					var under: Vector3 = Vector3(0.0011 + 0.003 * i, ridges[id], box.position.z + box.size.z * lerpf(0.1, 0.9, k / 8.0)) + down * 0.5
+					through += int(solid.intersect_segment(under - down * 3.0, under).is_empty())
+		assert_eq(through, 0, "%s: rays through the ridge" % id)
+
+
 func test_the_market_cross_fills_what_stops_the_player() -> void:
 	var seen: AABB = AABB()
 	for part: HouseShell.Part in HouseShell.of("poi_square").parts:

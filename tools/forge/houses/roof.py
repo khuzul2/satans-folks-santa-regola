@@ -155,6 +155,11 @@ def cover(f):
             at = slope.long - 0.075 + 0.03 * i
             f.board(WORLD, slope.at(at, t, 0.082), slope.at(at, b - 0.01, 0.082 + f.rng.normal(0, 0.006)), 0.21, 0.026, out, PLAIN)
             t = b
+    # The boards of both sides only touch: a strip bent over the ridge below them keeps the sun out.
+    ends = np.array([-half + 0.06, half - 0.06])
+    low = [slope.at(slope.long - 0.15, ends, 0.03) for slope in slopes]
+    top = slopes[0].at(slopes[0].long, ends, 0.0) + UP * 0.045
+    f.wood.add(WORLD, np.concatenate([low[0], top, low[1]]), np.tile(UP, (6, 1)), 0.4, PLAIN, [[[0, 1, 2], [1, 3, 2], [2, 3, 4], [3, 5, 4]]])
 
 
 def under(f, x):
