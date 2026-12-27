@@ -29,11 +29,7 @@ func _build() -> void:
 	linen.roughness = 0.95
 	linen.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_add(_sheet(), linen, Vector3.ZERO)
-	var pillow: SphereMesh = SphereMesh.new()
-	pillow.radius = 0.5
-	pillow.height = 1.0
-	var slip: MeshInstance3D = _add(pillow, linen, Vector3(0.02, TICK_TOP_M + 0.08, -0.72))
-	slip.scale = Vector3(0.62, 0.15, 0.36)
+	_add(_pillow(), linen, Vector3(0.02, TICK_TOP_M + 0.055, -0.72))
 	var stool: Node3D = (load(STOOL) as PackedScene).instantiate() as Node3D
 	add_child(stool)
 	stool.position = STOOL_AT
@@ -50,6 +46,30 @@ func _build() -> void:
 	water.roughness = 0.04
 	water.metallic_specular = 1.0
 	_add(DreamCandle._lathe(PackedVector2Array([Vector2(0.114, 0.066), Vector2(0.0, 0.066)])), water, STOOL_AT + Vector3(0.0, top, 0.0))
+
+
+## A filled linen slip: a squared cushion, plumper in the middle, its corners drawn out.
+func _pillow() -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(0)
+	var n: int = 16
+	for face: float in [1.0, -1.0]:
+		for j: int in range(n):
+			for i: int in range(n):
+				var quad: Array[Vector2i] = [Vector2i(i, j), Vector2i(i + 1, j), Vector2i(i, j + 1), Vector2i(i + 1, j), Vector2i(i + 1, j + 1),
+						Vector2i(i, j + 1)]
+				if face < 0.0:
+					quad.reverse()
+				for q: Vector2i in quad:
+					var u: float = float(q.x) / float(n) * 2.0 - 1.0
+					var v: float = float(q.y) / float(n) * 2.0 - 1.0
+					var full: float = pow(maxf((1.0 - u * u) * (1.0 - v * v), 0.0), 0.4)
+					var crease: float = 0.006 * sin(u * 9.0 + v * 5.0) * full
+					st.add_vertex(Vector3(u * 0.31 * (0.93 + 0.07 * v * v), face * 0.062 * full + crease, v * 0.17 * (0.9 + 0.1 * u * u)))
+	st.index()
+	st.generate_normals()
+	return st.commit()
 
 
 ## A sheet laid over the tick: nearly flat on top with a few creases, hanging down at the sides and the foot.

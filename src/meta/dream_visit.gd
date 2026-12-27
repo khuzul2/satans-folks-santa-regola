@@ -110,24 +110,24 @@ func refusal(any_time: bool = false) -> StringName:
 	var p: Player = main.player
 	if main.opening.stage != OpeningDirector.Stage.DONE or main.in_yard or p == null or not p.is_inside_tree() \
 			or p.wounds.dead or main.curtain != null:
-		return &"DREAM_BED_EARLY"
+		return &"BED_DEAD_EARLY"
 	if Soul.shadow() >= tuning.shadow_refuses:
-		return &"DREAM_BED_SHADOW"
+		return &"BED_DEAD_SHADOW"
 	if _fighting():
-		return &"DREAM_BED_FIGHT"
+		return &"BED_DEAD_FIGHT"
 	if _bleeding():
-		return &"DREAM_BED_BLEEDING"
+		return &"BED_DEAD_BLEEDING"
 	if not any_time and not bed_is_made():
-		return &"DREAM_BED_DAY"
+		return &"BED_DEAD_DAY"
 	if not any_time and used_tonight():
-		return &"DREAM_BED_USED"
+		return &"BED_DEAD_USED"
 	return &""
 
 
 ## Goes in, or says why not. Returns the refusal (&"" when the visit began).
 func start(any_time: bool = false) -> StringName:
 	if phase != Phase.NONE:
-		return &"DREAM_BED_USED"
+		return &"BED_DEAD_USED"
 	var why: StringName = refusal(any_time)
 	var p: Player = main.player
 	if why != &"":
@@ -143,8 +143,8 @@ func start(any_time: bool = false) -> StringName:
 		drawn = p.combat.weapon.id
 		if not p.combat.put_away():                  # in the middle of a swing, or winding the crossbow
 			flags[USED] = before
-			say(&"DREAM_BED_FIGHT")
-			return &"DREAM_BED_FIGHT"
+			say(&"BED_DEAD_FIGHT")
+			return &"BED_DEAD_FIGHT"
 	_go(drawn)
 	return &""
 
@@ -365,6 +365,6 @@ func _tick_bed() -> void:
 		return
 	var made: bool = bed_is_made()
 	spot.set_enabled(made and phase == Phase.NONE)
-	spot.interactable.prompt_key = &"PROMPT_DREAM_BED"
+	spot.interactable.prompt_key = &"PROMPT_BED_FOR_DEAD"
 	if bed != null:
 		bed.visible = made or phase != Phase.NONE

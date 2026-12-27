@@ -205,7 +205,7 @@ func _build_holder() -> void:
 	holder.name = "HolderStandIn"
 	add_child(holder)
 	var wood: Material = FpRig.make_kit("mat_timber.tres", 1.0)
-	var iron: Material = FpRig.make_kit("mat_iron.tres", 0.6)
+	var iron: Material = FpRig.make_kit("held/mat_held_forged.tres", 0.25)
 	_part(holder, _lathe(PackedVector2Array([Vector2(0.0, -0.062), Vector2(0.016, -0.06), Vector2(0.0145, -0.03), Vector2(0.0155, 0.02),
 			Vector2(0.013, 0.05), Vector2(0.017, 0.056)])), wood, Vector3.ZERO)
 	_part(holder, _lathe(PackedVector2Array([Vector2(0.012, 0.054), Vector2(0.038, 0.058), Vector2(0.044, 0.070), Vector2(0.041, 0.072),

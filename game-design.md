@@ -56,7 +56,7 @@ One cycle is 1,200 real seconds. The clock maps in-game hours to real time piece
 - **A new day** ◆ begins at 05:00, not at midnight. Everything "per day", "per night" or "per cycle" resets then.
 - The clock stops only in the pause menu ◆. During dialogue, in-game hours pass at 25% speed ◆, but nothing else slows down. Journal, alchemy, bandaging and looting run in full real time.
 - **All durations in this document are world seconds** ◆, unless they say "hours". Dialogue does not stretch them.
-- **Sleeping is not a game mechanic** (human, 2026-12-17). Nothing speeds up, skips or waits out time: every night lasts its full 450 s and has to be lived through. The one sleep in the game is the scripted one that opens the Dream on the first evening (§16). Beds are furniture.
+- **Sleeping is not a game mechanic** (human, 2026-12-17). Nothing speeds up, skips or waits out time: every night lasts its full 450 s and has to be lived through. The one sleep in the game is the scripted one that opens the Dream on the first evening (§16). Beds are furniture, save the bed for the dead at the inn by night (§12.5), which holds the clock and passes no time.
 - **The inn room is a refuge, not a hiding place** ◆. It is for healing, brewing, washing and storing things. From Shadow 3, spending more than 120 s of one night in it risks one break-in: 15% at Shadow 3, 30% at 4, 50% at 5, plus 25% with a *Major* wound.
 - **Weather** ◆: overcast (no clear sky), fog, drizzle, rain and storm, each spell lasting 4–10 real minutes, chosen by a seeded generator, day and night alike: overcast 25%, fog 30%, drizzle 27%, rain 10%, storm 8% (working values, not yet confirmed). Rain and storm wash exterior blood and scent trails away, put out lights lying in the open and cut the range of torches and lanterns to 70%. A light drizzle wets the ground and washes nothing: blood, trails and lights are as on an overcast day.
 
@@ -690,6 +690,16 @@ Taken from the real Val Rendena and bent to the story. None of it is a mechanic:
 | **The smith and the preacher** | Vigilio's journal recalls a heretic preacher and the blacksmith who followed him. When he speaks of it, the village's smith goes quiet |
 | **Barns** | The richer houses and barns stand on larch posts set on granite blocks, with a hayloft over the stall and a hatch between the two: a second way in for a quiet thief. The thatch of the poor houses stays |
 | **Hints, not lectures** | The Council, Trento, Madruzzo and the Lodron come up in passing: a seal, a toll, a curse, a banner, a half-finished sentence. No villager explains the politics to the player in one speech |
+
+### 12.5 The dream village (human, 2026-12-26)
+
+The owner's words: "the clock is held, but the player holds a candle instead than a lantern, and the candle consumes and can be seen shortening as it burns until it's over - when it's over the player wakes up as per plan". The way in is the bed for the dead at the inn (human, 2026-12-26). The place itself is task P3-150.
+
+- **The bed.** The one bed of the player's rented room at the Moresc Inn. From Compline (20:00 ◆) to 05:00 ◆ it is made up as a bed for the dead: white linen, a bowl of water on a stool, and it offers itself ("Lie down in the bed for the dead"). By day it is furniture. It is never needed for progress.
+- **Once a night** ◆; the count starts again at 05:00.
+- **It refuses**, with one line, before the opening is over, in a fight or ambush (or in Ire), with a wound that drips (tier with a blood trail, ◆; bandage it first), and at Shadow 6 ◆ ("Nobody sleeps tonight.").
+- **The visit.** The clock is held and nothing of the night happens. No weapon can be drawn, no lantern or other light of the player's, no bandage, no Cede; walking, looking and touching remain. Nothing can hurt. Health, wounds, stamina, bleeding and other timers are as they were on waking, and the player is beside the bed at the same minute. A save or quit inside resumes beside the bed with the night's visit used.
+- **The candle** replaces the lantern in the left hand: tallow in a small holder, 16 cm ◆ down to a 1 cm ◆ stub, its length the time left, its flame and light (about 6 m ◆) on the wick, wax running down and gathering in the holder. The flame leans back with a walk and bends in a run. The visit lasts 300 s ◆. In the last 20 s ◆ it gutters; then it goes out with a thread of smoke, there is a second of darkness ◆, and the player wakes.
 
 ## 13. Endings
 

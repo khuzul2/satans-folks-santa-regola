@@ -7,9 +7,9 @@ render_mode cull_disabled;
 #include "res://shaders/inc/viewmodel_projection.gdshaderinc"
 #include "res://shaders/inc/noise.gdshaderinc"
 
-uniform vec3 wax_color : source_color = vec3(0.70, 0.58, 0.38);
-uniform vec3 warmth : source_color = vec3(1.0, 0.40, 0.10);
-uniform float warmth_energy = 0.55;
+uniform vec3 wax_color : source_color = vec3(0.66, 0.62, 0.50);
+uniform vec3 warmth : source_color = vec3(1.0, 0.46, 0.16);
+uniform float warmth_energy = 0.42;
 uniform float lit = 1.0;            // the flame above: 1 burning .. 0 out
 uniform float top = 1.0;            // the height of the wick seat of this piece, mesh units
 uniform float unit_m = 1.0;         // metres one mesh unit of height is
@@ -33,5 +33,5 @@ void fragment() {
 	ROUGHNESS = 0.42;
 	SPECULAR = 0.35;
 	float glow = exp(-v_depth / reach_m);
-	EMISSION = warmth * warmth_energy * lit * (0.05 + glow * (0.85 + 0.3 * grain));
+	EMISSION = warmth * warmth_energy * lit * (0.015 + glow * (0.85 + 0.3 * grain));
 }

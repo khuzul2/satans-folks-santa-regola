@@ -99,9 +99,9 @@ func test_by_day_the_bed_is_furniture_and_by_night_it_is_made() -> void:
 	Clock.set_hour(20.0)
 	await _frames(2)
 	assert_true(_main.sleep_spot.interactable.enabled)
-	assert_eq(_main.sleep_spot.interactable.prompt_key, &"PROMPT_DREAM_BED")
+	assert_eq(_main.sleep_spot.interactable.prompt_key, &"PROMPT_BED_FOR_DEAD")
 	assert_true(_main.visit.bed.visible)
-	assert_ne(tr(&"PROMPT_DREAM_BED"), "PROMPT_DREAM_BED", "the text is there")
+	assert_ne(tr(&"PROMPT_BED_FOR_DEAD"), "PROMPT_BED_FOR_DEAD", "the text is there")
 	Clock.set_hour(4.9)
 	await _frames(2)
 	assert_true(_main.visit.bed_is_made())
@@ -172,12 +172,12 @@ func test_once_a_night_and_again_after_five() -> void:
 	_main.visit.town.finished.emit()
 	assert_true(await _back())
 	await _frames(3)
-	assert_eq(_main.visit.start(), &"DREAM_BED_USED")
+	assert_eq(_main.visit.start(), &"BED_DEAD_USED")
 	assert_eq(_main.visit.phase, DreamVisit.Phase.NONE)
-	assert_eq(_main.visit.line_shown(), tr(&"DREAM_BED_USED"))
+	assert_eq(_main.visit.line_shown(), tr(&"BED_DEAD_USED"))
 	Clock.set_hour(2.0)                       # after midnight it is still the same night
 	await _frames(2)
-	assert_eq(_main.visit.refusal(), &"DREAM_BED_USED")
+	assert_eq(_main.visit.refusal(), &"BED_DEAD_USED")
 	var day: int = Clock.day()
 	Clock.set_hour(4.95)
 	Clock.advance(30.0)                       # over 05:00, as the running clock does it
@@ -194,23 +194,23 @@ func test_the_bed_refuses() -> void:
 	var v: DreamVisit = _main.visit
 	var p: Player = _main.player
 	_main.opening.stage = OpeningDirector.Stage.ARRIVAL
-	assert_eq(v.refusal(), &"DREAM_BED_EARLY")
+	assert_eq(v.refusal(), &"BED_DEAD_EARLY")
 	_main.opening.stage = OpeningDirector.Stage.DONE
 	p.wounds.note_combat()
-	assert_eq(v.start(), &"DREAM_BED_FIGHT")
+	assert_eq(v.start(), &"BED_DEAD_FIGHT")
 	p.wounds.since_combat_s = 999.0
 	p.wounds.hurt(3)
 	p.wounds.since_combat_s = 999.0
-	assert_eq(v.start(), &"DREAM_BED_BLEEDING")
+	assert_eq(v.start(), &"BED_DEAD_BLEEDING")
 	Game.state.player.wound_points = 0
 	await _frames(3)
 	p.wounds.since_combat_s = 999.0
 	v.tuning.shadow_refuses = Soul.shadow()   # the Shadow of the slice stops short of 6: the rule is what is tried
-	assert_eq(v.start(), &"DREAM_BED_SHADOW")
+	assert_eq(v.start(), &"BED_DEAD_SHADOW")
 	assert_eq(v.line_shown(), "Nobody sleeps tonight.")
 	v.tuning.shadow_refuses = 6
 	Clock.set_hour(12.0)
-	assert_eq(v.refusal(), &"DREAM_BED_DAY")
+	assert_eq(v.refusal(), &"BED_DEAD_DAY")
 	assert_eq(v.refusal(true), &"", "the console asks no hour")
 	assert_false(Clock.is_held())
 	assert_false(Game.state.run.flags.has(DreamVisit.USED), "a refusal costs no night")
@@ -297,7 +297,7 @@ func test_a_quit_in_the_dream_resumes_beside_the_bed_with_the_night_used() -> vo
 	assert_false(Clock.is_held())
 	assert_true(_main.player.global_position.distance_to(at) < 0.3, "beside the bed")
 	assert_almost(Clock.now_hours(), 22.0, 0.1)
-	assert_eq(_main.visit.refusal(), &"DREAM_BED_USED")
+	assert_eq(_main.visit.refusal(), &"BED_DEAD_USED")
 	assert_true(_main.player.lantern.held)
 
 
