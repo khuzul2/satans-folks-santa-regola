@@ -73,7 +73,7 @@ def settings(rec: dict) -> None:
         to = Path(dst + end + ".import")
         if to.exists():
             continue
-        text = Path(src + end + ".import").read_text(encoding="utf-8").replace(f"mat_{like}_skin", f"mat_{wearer(rec)}_skin").replace(like, pid)
+        text = Path(src + end + ".import").read_text(encoding="utf-8").replace(like, pid).replace(f"mat_{pid}_skin", f"mat_{wearer(rec)}_skin")
         head, params = text.split("[params]", 1)                   # Godot gives it an id and a path of its own
         keep = [q for q in head.split("\n") if q.startswith(("importer", "type="))]
         to.write_text("[remap]\n\n" + "\n".join(keep) + "\n\n[params]" + params, encoding="utf-8", newline="\n")

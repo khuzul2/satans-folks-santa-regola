@@ -91,6 +91,11 @@ static var _tuning: ExactCuts = null
 	&"en_straw_film_light": PackedInt32Array([480, 116, 114, 94, 76, 74, 72, 52, 50, 48, 42, 40, 16, 14]), # belt and what hangs from it
 	&"en_shade_film_light": PackedInt32Array([116, 114, 40]),                   # belt and what hangs from it
 	&"en_shade_hair_light": PackedInt32Array([116, 114, 40]),                   # belt and what hangs from it
+	&"en_folk_captain_light": PackedInt32Array([156, 110, 44, 40, 16]),         # belt and what hangs from it
+	&"en_folk_sacristan_light": PackedInt32Array([138, 48]),                    # belt and what hangs from it
+	&"en_folk_baker_light": PackedInt32Array([165, 42]),                        # belt and what hangs from it
+	&"en_folk_carter_light": PackedInt32Array([165, 42]),                       # belt and what hangs from it
+	&"en_folk_hunter_light": PackedInt32Array([165, 42]),                       # belt and what hangs from it
 }
 @export var gear_tiny_m: float = 0.07
 @export var gear_reach_m: float = 0.08          # a point struck gear this far off the flesh leaves no wound on what lies behind

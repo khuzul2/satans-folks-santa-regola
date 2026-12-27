@@ -26,8 +26,9 @@
  "beard": {
   "length": 0.4,
   "chin": 0.8,
-  "amount": 0.75,
-  "moustache": 0.9
+  "amount": 1.0,
+  "moustache": 0.9,
+  "wide": 0.4
  },
  "brows": {
   "amount": 210,
