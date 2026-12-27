@@ -213,12 +213,17 @@ func _bind_body() -> void:
 	var cutter: Dismemberment = get_node_or_null("Dismemberment") as Dismemberment
 	if cutter != null and skeleton != null:
 		cutter.bind_auto()                              # the body may have just been swapped (variants): bind to the one worn
-	if ExactCuts.enabled and ExactCuts.tuning().actor_ids.has(actor_def.id) and actor_def.age_group == Enums.AgeGroup.ADULT:
+	if reads_exact(actor_def):
 		ExactBody.prewarm(cutter)                       # trial "exact cuts": read the mesh now, not on the first hit
 	RagdollTuning.load_default()                        # read (once) at the first body, not in the tick of the first death
 	HitReactionRules.load_default()
 	if actor_def.weapon_id != &"" and Content.has_def(actor_def.weapon_id):
 		weapon_def = Content.weapon(actor_def.weapon_id)
+
+
+## Whether a body of `def` reads its exact wounds as it is made (AmbushWarmup reads them ahead).
+static func reads_exact(def: ActorDef) -> bool:
+	return ExactCuts.enabled and ExactCuts.tuning().actor_ids.has(def.id) and def.age_group == Enums.AgeGroup.ADULT
 
 
 func _build_gear() -> void:

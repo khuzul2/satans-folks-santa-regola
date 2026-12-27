@@ -498,7 +498,7 @@ func test_a_downed_one_in_a_fire_does_not_get_up() -> void:
 func test_each_waves_elite_is_its_own_body() -> void:
 	await make_world(64)
 	_dark_lamps()
-	var wanted: Dictionary[StringName, String] = {&"struck": "en_elite_struck", &"brigands": "en_elite_brigand", &"revived": "en_elite_revived"}
+	var wanted: Dictionary[StringName, String] = {&"struck": "en_elite_struck", &"brigands": "en_brigand_cap", &"revived": "en_elite_revived"}
 	var tuning: AmbushTuning = AmbushTuning.load_default()
 	var x: float = -6.0
 	for type_id: StringName in wanted:

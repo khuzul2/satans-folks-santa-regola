@@ -50,6 +50,7 @@ func bind(skeleton: Skeleton3D, body: MeshInstance3D) -> bool:
 		push_warning("Dismemberment: needs a Skeleton3D and a skinned body mesh")
 		return false
 	tuning = DismemberGuard.tuning()
+	ExactBody.finish_warm(body.mesh)            # a body that comes while it is being read ahead: not read a second time
 	_map = SegmentMap.for_mesh(body.mesh, body.skin)
 	_bind_bone.resize(_map.bind_names.size())
 	for i: int in range(_map.bind_names.size()):
@@ -63,17 +64,24 @@ func bind_auto() -> bool:
 	var root: Node = get_parent()
 	if root == null:
 		return false
+	var mi: MeshInstance3D = skinned_body(root)
+	if mi != null:
+		return bind(mi.get_parent() as Skeleton3D, mi)
+	return false
+
+
+## The mesh `bind_auto` takes under `root`: the first skinned one that is a Skeleton3D's child, nearest first; null without one.
+static func skinned_body(root: Node) -> MeshInstance3D:
 	var todo: Array[Node] = [root]
 	while not todo.is_empty():
 		var current: Node = todo.pop_front()
-		var sk: Skeleton3D = current as Skeleton3D
-		if sk != null:
-			for c: Node in sk.get_children():
+		if current is Skeleton3D:
+			for c: Node in current.get_children():
 				var mi: MeshInstance3D = c as MeshInstance3D
 				if mi != null and mi.skin != null:
-					return bind(sk, mi)
+					return mi
 		todo.append_array(current.get_children())
-	return false
+	return null
 
 
 func is_bound() -> bool:

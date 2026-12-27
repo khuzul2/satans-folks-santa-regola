@@ -29,3 +29,181 @@ func test_the_tell_holds_what_the_bodies_load_and_a_burst_is_built_a_body_a_tick
 	for n: int in made:
 		total += n
 	assert_eq(total, d.actors.size(), "each burst is told whole, once all of it stands")
+
+
+# --- the exact-wound data of the bodies, read ahead -----------------------------------------------------------------
+
+const BANDITS: Array[StringName] = [&"en_brigand", &"en_elite_brigand"]
+
+
+## The body meshes the warm-up plans for the brigands and their captain, as path -> [mesh, skin].
+func _bandit_meshes(w: AmbushWarmup) -> Dictionary[String, Array]:
+	var out: Dictionary[String, Array] = {}
+	for path: String in w.paths():
+		if path.ends_with(".glb") and not path.ends_with("_light.glb"):
+			var root: Node = (load(path) as PackedScene).instantiate()
+			var body: MeshInstance3D = Dismemberment.skinned_body(root)
+			if body != null:
+				out[path] = [body.mesh, body.skin]
+			root.free()
+	return out
+
+
+## As if no body had been read yet (the tests before this one have read some).
+func _forget() -> void:
+	for id: StringName in BANDITS:
+		var scene: CombatActor = Content.actor(id).scene.instantiate() as CombatActor
+		var arch: ArchetypeDef = scene.archetype if scene.archetype != null else Content.get_def(scene.archetype_id) as ArchetypeDef
+		scene.free()
+		for path: String in arch.model_candidates:
+			var root: Node = (load(path) as PackedScene).instantiate()
+			var body: MeshInstance3D = Dismemberment.skinned_body(root)
+			var light: Mesh = ExactBody.light_mesh(body)
+			if light != null:
+				light.remove_meta(MeshSlicer.REST_META)
+			body.mesh.remove_meta(MeshSlicer.REST_META)
+			ExactBody._prepared.erase(body.mesh)
+			ExactBody._lights.erase(body.mesh)
+			root.free()
+	SegmentMap.clear_cache()
+
+
+func _mesh(pair: Array) -> Mesh:
+	return pair[0]
+
+
+func _skin(pair: Array) -> Skin:
+	return pair[1]
+
+
+func _cached(mesh: Mesh) -> bool:
+	if not ExactBody._prepared.has(mesh):
+		return false
+	var cut: ArrayMesh = ExactBody._prepared[mesh]
+	return MeshSlicer.has_source(cut) and SegmentMap.cached(cut) and SegmentMap.cached(mesh)
+
+
+## Everything that is read of one body, by name.
+func _read_of(mesh: Mesh, skin: Skin) -> Dictionary:
+	var cut: ArrayMesh = ExactBody._prepared[mesh]
+	var src: MeshSlicer.Source = MeshSlicer.read(cut)
+	var out: Dictionary = {}
+	for key: String in ["verts", "normals", "tangents", "colors", "uv", "uv2", "bones", "weights", "rest", "indices", "stride", "weld",
+			"weld_count", "tri_seg", "tri_cap", "tri_comp", "comp_kind", "comp_count", "comp_caps", "comp_head", "comp_one", "comp_lo",
+			"comp_hi", "key_of_weld", "same"]:
+		out[key] = src.get(key)
+	out["gear"] = src.gear()
+	var blocks: MeshSlicer.Blocks = src.blocked()
+	for key: String in ["tris", "verts", "gear", "segments", "ends", "binds", "boxes", "rest"]:
+		out["blocks " + key] = blocks.get(key)
+	out["runs"] = src.runs.map(func(r: MeshSlicer.Run) -> Array:
+		return [r.start, r.count, r.seg, r.cap, r.comp, r.idx, r.verts, r.reps, r.patches, r.bound, r.one_bone, r.lo, r.hi])
+	for pair: Array in [["map", SegmentMap.for_mesh(mesh, skin)], ["cut map", SegmentMap.for_mesh(cut, skin)]]:
+		var map: SegmentMap = pair[1]
+		for key: String in ["vertices", "indices", "seg_of", "bones", "weights", "stride", "bind_names", "binds", "present_mask",
+				"main_bind", "centre", "cap_pos", "cap_dir", "patch_tris", "patch_bind", "patch_centre", "patch_radius", "patch_others",
+				"patch_loose", "patch_share", "patch_mid", "patch_reach"]:
+			out["%s %s" % [pair[0], key]] = map.get(key)
+	out["materials"] = range(cut.get_surface_count()).map(func(s: int) -> Material: return cut.surface_get_material(s))
+	return out
+
+
+func test_the_warm_up_reads_the_exact_wounds_ahead_as_the_spawn_would() -> void:
+	await make_world(33)
+	_forget()
+	ExactBody.stats.clear()
+	var w: AmbushWarmup = AmbushWarmup.make(arena, BANDITS)
+	var begun: int = Time.get_ticks_msec()
+	var ready: int = await wait_for(func() -> bool: return w.is_done(), 60 * 20)
+	assert_true(ready >= 0, "all of it is in before long")
+	print("[WARM] all read after %d ms" % (Time.get_ticks_msec() - begun))
+	var meshes: Dictionary[String, Array] = _bandit_meshes(w)
+	assert_eq(meshes.size(), 4, "three brigands and the captain: %s" % str(meshes.keys()))
+	var ahead: Dictionary = {}
+	for path: String in meshes:
+		assert_true(_cached(_mesh(meshes[path])), "%s is read" % path)
+		ahead[path] = _read_of(_mesh(meshes[path]), _skin(meshes[path]))
+	for stage: String in ExactBody.stats:
+		var list: PackedInt32Array = ExactBody.stats[stage].duplicate()
+		list.sort()
+		print("[WARM] %s: longest %.1f ms of %d" % [stage, list[list.size() - 1] / 1000.0, list.size()])
+	var before: int = MeshSlicer.readbacks
+	ExactBody.stats.clear()
+	for id: StringName in BANDITS:
+		for variant: int in range(3 if id == &"en_brigand" else 1):
+			var a: CombatActor = EnemySpawner.spawn(arena, id, Vector3(float(variant), 0.1, 0.0), false, Vector3.INF, variant)
+			a.queue_free()
+	assert_eq(MeshSlicer.readbacks, before, "a spawn after it reads nothing back")
+	print("[WARM] prewarm at the spawn after it, us: %s" % str(ExactBody.stats.get("prewarm")))
+	# the same bodies, read the direct way
+	_forget()
+	for path: String in meshes:
+		var root: Node3D = (load(path) as PackedScene).instantiate() as Node3D
+		var body: MeshInstance3D = Dismemberment.skinned_body(root)
+		var start: int = Time.get_ticks_usec()
+		SegmentMap.for_mesh(body.mesh, body.skin)
+		var cut: ArrayMesh = ExactBody.cut_mesh(body)
+		MeshSlicer.read(cut).gear()
+		MeshSlicer.read(cut).blocked()
+		SegmentMap.for_mesh(cut, body.skin)
+		print("[WARM] direct %s: %.1f ms" % [path.get_file(), float(Time.get_ticks_usec() - start) / 1000.0])
+		var direct: Dictionary = _read_of(body.mesh, body.skin)
+		for key: String in direct:
+			var same: bool = direct[key] == ahead[path][key]
+			assert_true(same, "%s: %s is as read directly" % [path.get_file(), key])
+		root.free()
+
+
+func test_a_burst_before_the_warm_up_is_done_reads_the_rest_once() -> void:
+	await make_world(33)
+	# once through, for the number of read-backs a whole warm-up takes
+	_forget()
+	var whole: AmbushWarmup = AmbushWarmup.make(arena, BANDITS)
+	var start: int = MeshSlicer.readbacks
+	await wait_for(func() -> bool: return whole.is_done(), 60 * 20)
+	# a burst that overtakes it reads a body the direct way: four read-backs a body (its two maps, its copy, its Source) and
+	# the maps of the two bodies the actor scenes come in
+	var most: int = maxi(MeshSlicer.readbacks - start, 4 * 4 + 2)
+	var needed: int = MeshSlicer.readbacks - start
+	var meshes: Dictionary[String, Array] = _bandit_meshes(whole)
+	whole.free()
+	# the burst lands in each step of the first body in turn, a task running or not
+	for after: int in range(9):
+		_forget()
+		start = MeshSlicer.readbacks
+		var w: AmbushWarmup = AmbushWarmup.make(arena, BANDITS)
+		await wait_for(func() -> bool: return not w._wounds.is_empty() and w._wounds[0]._stage >= after, 60 * 20)
+		var made: Array[CombatActor] = []
+		for variant: int in range(3):
+			made.append(EnemySpawner.spawn(arena, &"en_brigand", Vector3(float(variant), 0.1, 0.0), false, Vector3.INF, variant))
+		made.append(EnemySpawner.spawn(arena, &"en_elite_brigand", Vector3(3.0, 0.1, 0.0)))
+		for path: String in meshes:
+			assert_true(_cached(_mesh(meshes[path])), "after step %d: %s is read at the spawn" % [after, path.get_file()])
+		var ready: int = await wait_for(func() -> bool: return w.is_done(), 60 * 20)
+		assert_true(ready >= 0, "after step %d: the warm-up ends" % after)
+		# (at step 0 only the first body's job is sure to be there; from then on all four are)
+		var bound: int = most if after == 0 else needed
+		assert_true(MeshSlicer.readbacks - start <= bound, "after step %d: nothing read twice (%d of %d)" % [after,
+				MeshSlicer.readbacks - start, bound])
+		for a: CombatActor in made:
+			a.free()
+		w.free()
+	# the scene is left while it reads
+	_forget()
+	var left: AmbushWarmup = AmbushWarmup.make(arena, BANDITS)
+	await wait_for(func() -> bool: return not left._wounds.is_empty() and left._wounds[0]._task >= 0, 60 * 20)
+	left.free()
+	assert_true(ExactBody._warming.is_empty(), "nothing is left being read")
+
+
+func test_bodies_without_candidates_are_read_ahead_too() -> void:
+	await make_world(33)
+	var ids: Array[StringName] = [&"en_villager", &"en_zealot", &"en_watchman"]
+	var w: AmbushWarmup = AmbushWarmup.make(arena, ids)
+	var ready: int = await wait_for(func() -> bool: return w.is_done(), 60 * 30)
+	assert_true(ready >= 0, "all of it is in before long")
+	var before: int = MeshSlicer.readbacks
+	for id: StringName in ids:
+		for variant: int in range(5):
+			EnemySpawner.spawn(arena, id, Vector3(float(variant), 0.1, 0.0), false, Vector3.INF, variant).free()
+	assert_eq(MeshSlicer.readbacks, before, "a spawn after it reads nothing back")

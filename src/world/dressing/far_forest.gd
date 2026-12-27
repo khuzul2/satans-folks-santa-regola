@@ -115,7 +115,6 @@ static func ring_cells(ground: BackdropGround, t: FarLandTuning) -> Dictionary:
 	ragged.seed = NOISE_SEED + 1
 	ragged.frequency = 0.02
 	var area: Rect2 = RECTS[0].merge(RECTS[1]).grow(t.ring_reach)
-	NardisFall.outline()                      # read before the worker threads ask for it
 	return _by_columns(floori(area.position.x / t.ring_step), ceili(area.end.x / t.ring_step),
 			_ring_column.bind(area, ground, t, noise, ragged))
 
@@ -170,6 +169,7 @@ static func south_cells(field: HeightField, t: FarLandTuning) -> Dictionary:
 ## Runs `column` (gx -> cells) for every gx in [first, last) on the worker threads and joins the results in gx order,
 ## so the placement is the same as on one thread. Returns when all are done: nothing appears late.
 static func _by_columns(first: int, last: int, column: Callable) -> Dictionary:
+	NardisFall.outline()                      # read here: the columns ask for it, and the first to ask fills it
 	var parts: Array[Dictionary] = []
 	parts.resize(last - first)
 	var group: int = WorkerThreadPool.add_group_task(func(i: int) -> void: parts[i] = column.call(first + i), last - first)
