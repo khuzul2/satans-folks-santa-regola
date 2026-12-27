@@ -39,6 +39,8 @@ static func _raw(cond: Cond, f: TalkFacts) -> bool:
 		return f.obsessed_stage >= (cond as CondObsessed).min_stage
 	if cond is CondDeed:
 		return f.deeds.has((cond as CondDeed).deed_id)
+	if cond is CondWeather:
+		return (cond as CondWeather).weathers.has(f.weather)
 	push_error("DialogueRules: unknown condition %s" % cond.get_class())
 	return false
 
