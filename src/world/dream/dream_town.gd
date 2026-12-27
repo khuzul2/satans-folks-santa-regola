@@ -273,6 +273,7 @@ func _build_water() -> void:
 	water_material.set_shader_parameter(&"haze_color", HAZE)
 	water_material.set_shader_parameter(&"deep_color", Color(0.012, 0.018, 0.026))
 	water_material.set_shader_parameter(&"mirror_floor", MIRROR_FLOOR)
+	water_material.set_shader_parameter(&"warm_hold", 1.0)
 	add_child(water)
 
 

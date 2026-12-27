@@ -15,6 +15,7 @@ uniform vec3 haze_color : source_color = vec3(0.33, 0.37, 0.41);
 uniform float fade_near = 45.0;
 uniform float fade_far = 210.0;
 uniform float mirror_floor = 0.32;                          // how much it mirrors looked at from straight above
+uniform float warm_hold : hint_range(0.0, 1.0) = 0.0;        // 1: a lit window's mirror image, which the mirror clips, stays orange
 uniform vec3 origin = vec3(0.0);                            // world position of the Dream
 uniform vec3 player_pos = vec3(0.0, 0.0, 4.0);              // world
 uniform float wake : hint_range(0.0, 1.0) = 0.0;            // 0 standing, 1 walking
@@ -101,6 +102,7 @@ void fragment() {
 		wsum += w;
 	}
 	refl /= wsum;
+	refl.g = mix(refl.g, min(refl.g, max(refl.r * 0.34, refl.b)), warm_hold * smoothstep(0.3, 0.75, refl.r));    // bright warm only
 	vec2 l = p - origin.xz;
 	float c = nz_value(p * 0.35 + t * 0.03);
 	float path = exp(-pow(l.x / 5.0, 2.0)) * smoothstep(-48.0, -20.0, l.y);

@@ -13,6 +13,11 @@ var act: Act = Act.SIT
 var time: float = 0.0
 var turn: float = 0.0               # where the head is turned (radians, left positive)
 var lift: float = 0.0               # ...and how far it comes up out of the bow
+# Where the hands and the right elbow ended up (skeleton frame): a modifier's pose is gone again once the skin is
+# drawn, so what the hands hold must be told here.
+var hand_l: Vector3 = Vector3.ZERO
+var hand_r: Vector3 = Vector3.ZERO
+var elbow_r: Vector3 = Vector3.ZERO
 
 
 func _process_modification() -> void:
@@ -62,6 +67,14 @@ func _process_modification() -> void:
 	var bow: float = BOW - 0.14 * lift - (lean * 0.5 if act != Act.PRAY else 0.0)
 	for bone: String in ["neck_01", "Head"]:
 		_turn_bone(sk, bone, Basis(Vector3.UP, turn * 0.5) * Basis(Vector3.RIGHT, bow * 0.5))
+	hand_l = _origin(sk, "hand_l")
+	hand_r = _origin(sk, "hand_r")
+	elbow_r = _origin(sk, "lowerarm_r")
+
+
+func _origin(sk: Skeleton3D, bone: String) -> Vector3:
+	var b: int = sk.find_bone(bone)
+	return sk.get_bone_global_pose(b).origin if b >= 0 else Vector3.ZERO
 
 
 func _arm(sk: Skeleton3D, side: String, upper: Vector3, lower: Vector3) -> void:

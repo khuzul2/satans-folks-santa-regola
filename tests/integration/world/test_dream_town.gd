@@ -245,6 +245,15 @@ func test_the_low_level_costs_less() -> void:
 	Settings.graphics_level = level
 
 
+func test_prewarming_leaves_nothing_behind() -> void:
+	var before: int = _main.get_child_count()
+	await DreamTown.prewarm(_main)
+	await _frames(3)
+	assert_eq(_main.get_child_count(), before)
+	assert_eq(_tree.get_nodes_in_group(DreamTown.GROUP).size(), 0)
+	assert_true(_main.world.visible)
+
+
 func test_the_console_commands_enter_and_come_back() -> void:
 	var before: Vector3 = _main.player.global_position
 	var cmds: DebugCommands = DebugCommands.new(_tree)

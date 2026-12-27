@@ -28,8 +28,7 @@ var body_path: String = ""
 var candle_index: int = -1             # its flame in DreamTown's candles
 var _candle_wax: Node3D = null
 var _tool: Node3D = null
-var _hand_l: int = -1
-var _hand_r: int = -1
+var _candles: DreamCandles = null
 
 
 ## The first of `bodies` (folder names under assets/forged/characters) that exists.
@@ -52,8 +51,6 @@ func build(p_id: StringName, p_actor: StringName, bodies: Array[String], act: Dr
 	add_child(model)
 	for found: Node in model.find_children("*", "Skeleton3D", true, false):
 		skeleton = found as Skeleton3D
-	_hand_l = skeleton.find_bone("hand_l")
-	_hand_r = skeleton.find_bone("hand_r")
 	for found: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = found as MeshInstance3D
 		mi.layers = DreamPlace.RENDER_LAYER
@@ -68,6 +65,7 @@ func build(p_id: StringName, p_actor: StringName, bodies: Array[String], act: Dr
 	pose.act = act
 	pose.time = float(absi(hash(p_actor)) % 100) / 17.0
 	skeleton.add_child(pose)
+	pose.modification_processed.connect(_hold)      # the hands are only there while the modifiers run
 	_build_candle()
 	_build_tool(act)
 	_build_body()
@@ -97,30 +95,32 @@ func watch(player_at: Vector3, looked: bool, delta: float) -> void:
 	pose.lift = move_toward(pose.lift, 1.0 if near else 0.0, delta * TURN_PER_S)
 
 
-## Once a frame: the work goes on, and the candle and tool follow the hands.
+## Once a frame: the work goes on.
 func tick(delta: float, candles: DreamCandles) -> void:
 	pose.time += delta
-	if _hand_l < 0 or not is_inside_tree():
+	_candles = candles
+
+
+## The candle and the tool follow the hands.
+func _hold() -> void:
+	if not is_inside_tree():
 		return
-	var left: Vector3 = _bone_at(_hand_l)
+	var frame: Transform3D = skeleton.global_transform
+	var left: Vector3 = frame * pose.hand_l
 	if pose.act == DreamSleeperPose.Act.PRAY:
-		left = left.lerp(_bone_at(_hand_r), 0.5)
+		left = left.lerp(frame * pose.hand_r, 0.5)
 	var foot: Vector3 = left + global_basis * Vector3(0.0, HELD_UP_M - WAX_H, 0.05)
 	_candle_wax.global_position = foot
-	if candle_index >= 0:
-		candles.move(candle_index, candles.to_local(foot + Vector3(0.0, WAX_H, 0.0)))
+	if candle_index >= 0 and _candles != null:
+		_candles.move(candle_index, _candles.to_local(foot + Vector3(0.0, WAX_H, 0.0)))
 	if _tool != null:
-		var right: Vector3 = _bone_at(_hand_r)
-		var fore: Vector3 = (right - _bone_at(skeleton.find_bone("lowerarm_r"))).normalized()
+		var right: Vector3 = frame * pose.hand_r
+		var fore: Vector3 = (right - frame * pose.elbow_r).normalized()
 		if pose.act == DreamSleeperPose.Act.SWEEP:
 			var head_at: Vector3 = global_position + global_basis * Vector3(0.45 * sin(pose.time * 0.9), 0.12, 0.62)
 			_tool.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, (right - head_at).normalized())), head_at)
 		else:
 			_tool.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, fore.cross(global_basis.x).normalized())), right)
-
-
-func _bone_at(bone: int) -> Vector3:
-	return skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin
 
 
 func _build_candle() -> void:
