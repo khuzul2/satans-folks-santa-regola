@@ -1,11 +1,16 @@
 extends TestCase
 ## The dream village (DreamTown): entering hides the valley and leaving undoes everything, the player has a floor
-## everywhere inside the haze, walks to every sleeper, to Mestema and to the well, is brought back to the well's side
-## when walking out, hears every line, and the Low graphics level costs less.
+## everywhere inside the haze, can get to every sleeper, to Mestema and to the well, is brought back to the well's side
+## when walking out, hears every line, and the Low graphics level costs less. The whole village sleeps there but the
+## watch; the dead stand awake; the far ones cost less.
 
 const MAIN: String = "res://scenes/main.tscn"
 const TEXTS: String = "res://content_src/text/dream_town.csv"
 const CELL_M: float = 0.5
+## Spread over the village: walked to for real.
+const WALKED: Array[StringName] = [&"npc_blacksmith", &"npc_innkeeper", &"amb_03", &"amb_30", &"amb_49"]
+## Who may stand on dry ground.
+const DRY: Array[StringName] = [&"npc_sacristan", &"npc_hunter", &"amb_04", &"amb_07", &"amb_50", &"amb_52"]
 
 var _tree: SceneTree
 var _main: GameMain
@@ -140,19 +145,30 @@ func test_walking_out_of_the_haze_comes_back_toward_the_well() -> void:
 
 func test_every_sleeper_mestema_and_the_well_are_reached_on_foot() -> void:
 	var town: DreamTown = await _enter()
-	assert_eq(town.sleepers.size(), 6)
-	var all: Array[DreamSleeper] = town.sleepers.duplicate()
-	all.append(town.mestema)
-	for s: DreamSleeper in all:
-		var target: Vector2 = Vector2(s.position.x, s.position.z)
+	var reached: Dictionary[Vector2i, bool] = _flood(town)
+	for one: DreamSleeper in town.sleepers + ([town.mestema] as Array[DreamSleeper]):
+		var at: Vector2 = Vector2(one.position.x, one.position.z)
+		var near: bool = false
+		for x: int in range(-4, 5):
+			for z: int in range(-4, 5):
+				var cell: Vector2i = Vector2i((at / CELL_M).round()) + Vector2i(x, z)
+				near = near or (reached.has(cell) and (Vector2(cell) * CELL_M).distance_to(at) < 1.9)
+		assert_true(near, "%s: a way from the well" % one.actor_id)
+	var all: Array[DreamSleeper] = [town.mestema]
+	for one: DreamSleeper in town.sleepers:
+		if WALKED.has(one.actor_id):
+			all.append(one)
+	assert_eq(all.size(), WALKED.size() + 1)
+	for one: DreamSleeper in all:
+		var target: Vector2 = Vector2(one.position.x, one.position.z)
 		await _put(town, DreamTown.SPAWN)
 		var path: PackedVector2Array = _path(town, Vector2(DreamTown.SPAWN.x, DreamTown.SPAWN.z), target, 1.9)
-		assert_true(path.size() > 0, "%s: a way from the well" % s.actor_id)
+		assert_true(path.size() > 0, "%s: a path from the well" % one.actor_id)
 		for step: Vector2 in path:
 			if not await _walk_to(town, step):
 				break
 		var left: float = Vector2(_at(town).x, _at(town).z).distance_to(target)
-		assert_true(left < 2.3, "%s: walked to within %.2f m, stopped at %s" % [s.actor_id, left, _at(town)])
+		assert_true(left < 2.3, "%s: walked to within %.2f m, stopped at %s" % [one.actor_id, left, _at(town)])
 	# and back to the well from the last of them
 	var back: PackedVector2Array = _path(town, Vector2(_at(town).x, _at(town).z), Vector2.ZERO, 1.8)
 	for step: Vector2 in back:
@@ -161,21 +177,151 @@ func test_every_sleeper_mestema_and_the_well_are_reached_on_foot() -> void:
 	assert_true(Vector2(_at(town).x, _at(town).z).length() < 2.2, "back at the well: %s" % _at(town))
 
 
-func test_every_sleeper_speaks_and_stands_in_the_water() -> void:
+func test_every_sleeper_has_room_and_stands_in_the_water() -> void:
 	var town: DreamTown = await _enter()
-	for s: DreamSleeper in town.sleepers:
-		assert_ne(s.body_path, "", "%s has a body" % s.actor_id)
-		assert_true(s.position.y <= 0.05 and s.position.y >= -0.15, "%s stands in the water: %s" % [s.actor_id, s.position.y])
-		assert_eq(s.interactable.prompt_key, &"PROMPT_DREAM_TOWN_SLEEPER")
-		assert_true(s.candle_index >= 0, "%s holds a candle" % s.actor_id)
-		s.interactable.trigger(_main.player)
+	var space: PhysicsDirectSpaceState3D = town.get_world_3d().direct_space_state
+	var room: CylinderShape3D = CylinderShape3D.new()
+	room.radius = 0.9
+	room.height = 1.0
+	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	query.shape = room
+	query.collision_mask = Layers.WORLD
+	var bodies: Array[RID] = []
+	for one: DreamSleeper in town.sleepers + ([town.mestema] as Array[DreamSleeper]):
+		bodies.append((one.get_node("Body") as StaticBody3D).get_rid())
+	query.exclude = bodies
+	for i: int in range(town.roster.size()):
+		var e: DreamRoster.Entry = town.roster[i]
+		var y: float = town.town.ground_y(e.at.x, e.at.y)
+		query.transform = Transform3D(Basis.IDENTITY, town.global_position + Vector3(e.at.x, maxf(y, 0.0) + 1.0, e.at.y))
+		if e.who != &"npc_priest":                   # his place at the water's edge is as it was
+			assert_true(space.intersect_shape(query, 1).is_empty(), "%s: clear of the walls" % e.who)
+		assert_true(e.at.length() <= DreamTown.edge_at(e.at.normalized()) - 12.0, "%s: this side of the haze" % e.who)
+		assert_true(y <= 0.05 or DRY.has(e.who), "%s: in the water" % e.who)
+		for k: int in range(i):
+			assert_true(e.at.distance_to(town.roster[k].at) >= 2.4, "%s and %s apart" % [e.who, town.roster[k].who])
+
+
+func test_every_sleeper_speaks_and_holds_a_candle() -> void:
+	Clock.set_hour(22.0)
+	await _frames(3)
+	var town: DreamTown = await _enter()
+	for one: DreamSleeper in town.sleepers:
+		assert_ne(one.body_path, "", "%s has a body" % one.actor_id)
+		assert_true(one.position.y >= -0.15, "%s stands" % one.actor_id)
+		assert_eq(one.interactable.prompt_key, &"PROMPT_DREAM_TOWN_SLEEPER")
+		assert_true(one.candle_index >= 0, "%s holds a candle" % one.actor_id)
+		assert_true(one.lines >= 1, "%s has a line" % one.actor_id)
+		var flame: Vector3 = town.lights.candles.candles[one.candle_index].wick()
+		assert_true(Vector2(flame.x - one.position.x, flame.z - one.position.z).length() < 1.2,
+				"%s: the flame is in the hand, at %s" % [one.actor_id, flame])
+		one.interactable.trigger(_main.player)
 		await _frames(2)
-		assert_eq(town.subtitle.text, tr(s.line_keys()[0]), String(s.actor_id))
+		assert_eq(town.subtitle.text, tr(one.line_keys()[0]), String(one.actor_id))
 	assert_eq(town.mestema.interactable.prompt_key, &"PROMPT_DREAM_TOWN_MESTEMA")
 	town.mestema.interactable.trigger(_main.player)
 	await _frames(2)
 	assert_eq(town.subtitle.text, tr(&"DREAM_TOWN_MESTEMA_1"))
 	assert_false(Game.flag(DreamTown.MET_FLAG), "his story is not heard yet")
+
+
+func test_the_whole_village_is_there_but_the_watch() -> void:
+	Clock.set_hour(19.5)
+	await _frames(3)
+	var town: DreamTown = await _enter()
+	var village: VillageDirector = VillageDirector.current()
+	assert_eq(town.roster.size(), 65)
+	var there: Dictionary[StringName, bool] = {}
+	for one: DreamSleeper in town.sleepers:
+		there[one.actor_id] = true
+	var gone: int = 0
+	for e: DreamRoster.Entry in town.roster:
+		assert_eq(there.has(e.who), not village.on_watch(e.who), String(e.who))
+		gone += 0 if there.has(e.who) else 1
+	assert_true(gone >= 1, "somebody has the watch")
+	assert_eq(town.sleepers.size() + gone, 65)
+
+
+func test_the_dead_stand_awake_and_say_nothing() -> void:
+	Game.kill_npc(&"amb_02", &"", 0)
+	await _frames(3)
+	var town: DreamTown = await _enter()
+	var dead: DreamSleeper = null
+	for one: DreamSleeper in town.sleepers:
+		if one.actor_id == &"amb_02":
+			dead = one
+		else:
+			assert_false(one.awake, String(one.actor_id))
+	assert_not_null(dead, "there all the same")
+	if dead == null:
+		return
+	assert_true(dead.awake)
+	assert_null(dead.interactable, "nothing to use")
+	assert_eq(dead.candle_index, -1, "no candle")
+	assert_null(dead.get_node_or_null("CandleWax"))
+	for mi: Node in dead.find_children("*", "MeshInstance3D", true, false):
+		assert_null((mi as MeshInstance3D).get_surface_override_material(0), "eyes open")
+	# the head follows from 12 m, not looked at
+	var from: Vector3 = dead.to_global(Vector3(8.0, 0.0, 9.0))
+	dead.watch(from, false, 10.0)
+	assert_true(dead.pose.turn > 0.5, "turned to the player: %s" % dead.pose.turn)
+
+
+func test_neighbours_do_not_wear_the_same_body() -> void:
+	var town: DreamTown = await _enter()
+	var near: Array[PackedInt32Array] = DreamRoster.neighbours(town.roster)
+	for i: int in range(town.roster.size()):
+		var mine: String = town.roster[i].bodies[0]
+		for k: int in near[i]:
+			if mine != DreamRoster.WATCH_BODY:
+				assert_ne(mine, town.roster[k].bodies[0], "%s and %s" % [town.roster[i].who, town.roster[k].who])
+
+
+func test_the_far_cost_less_and_never_show_the_bare_pose() -> void:
+	var town: DreamTown = await _enter()
+	var one: DreamSleeper = town.sleepers[0]           # the smith, out by his forge
+	var bare: Array[int] = [0]
+	var moves: Array[int] = [0]
+	for s: DreamSleeper in town.sleepers:
+		var sk: Skeleton3D = s.skeleton
+		var pose: DreamSleeperPose = s.pose
+		sk.skeleton_updated.connect(func() -> void:
+			if sk.get_bone_global_pose(sk.find_bone("hand_l")).origin.distance_to(pose.hand_l) > 0.001:
+				bare[0] += 1)
+	one.pose.modification_processed.connect(func() -> void: moves[0] += 1)
+	var mesh: MeshInstance3D = one.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var model: Node = (load(one.body_path) as PackedScene).instantiate()
+	var detailed: Mesh = (model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+	model.free()
+	# near, middling, far, near again; facing him all along
+	var counted: PackedInt32Array = []
+	for distance: float in [3.0, 22.0, 45.0, 3.0]:
+		var at: Vector3 = one.position + Vector3(-one.position.x, 0.0, -one.position.z).normalized() * distance
+		await _put(town, Vector3(at.x, maxf(town.town.ground_y(at.x, at.z), 0.0) + 0.1, at.z))
+		var to: Vector3 = one.global_position - _main.player.global_position
+		_main.player.set_look(atan2(-to.x, -to.z), 0.0)
+		await _frames(30)
+		moves[0] = 0
+		await _frames(60)
+		counted.append(moves[0])
+		var far: bool = distance > 16.0
+		assert_eq(mesh.layers, DreamCrowd.FAR_LAYERS if far else DreamCrowd.NEAR_LAYERS, "mirror at %s m" % distance)
+		assert_eq(mesh.mesh != detailed, distance > 7.0, "the light mesh at %s m" % distance)
+		var skin: ShaderMaterial = mesh.get_surface_override_material(0) as ShaderMaterial
+		assert_true(skin != null and skin.shader.resource_path == DreamSleeper.SHADER, "eyes shut at %s m" % distance)
+	assert_true(counted[0] >= 58 and counted[3] >= 58, "every frame near: %s" % str(counted))
+	assert_true(counted[1] >= 10 and counted[1] <= 14, "about 12 a second: %s" % str(counted))
+	assert_true(counted[2] >= 3 and counted[2] <= 6, "about 4 a second: %s" % str(counted))
+	# his back to him: not at all
+	await _put(town, Vector3(0.0, 0.1, 4.4))
+	var away: Vector3 = _main.player.global_position - one.global_position
+	_main.player.set_look(atan2(-away.x, -away.z), 0.0)
+	await _frames(10)
+	moves[0] = 0
+	await _frames(60)
+	assert_eq(moves[0], 0, "behind the camera")
+	assert_eq(bare[0], 0, "clip without the pose")
+	assert_true(town.lights.lamps[0].light_cull_mask & DreamTown.FAR_LAYER != 0, "the lamps still light the far")
 
 
 func s_trigger(s: DreamSleeper) -> void:
@@ -335,16 +481,49 @@ func test_the_console_commands_enter_and_come_back() -> void:
 	assert_true(cmds.run("dream_town_skip")[0].begins_with("error"), "nothing to skip")
 
 
-## A way over the floor from `from` to within `near` of `to` (town xz), found with the player's own width.
-func _path(town: DreamTown, from: Vector2, to: Vector2, near: float) -> PackedVector2Array:
+## Every cell of the floor that can be walked to from the well, with the player's width.
+func _flood(town: DreamTown) -> Dictionary[Vector2i, bool]:
 	var space: PhysicsDirectSpaceState3D = town.get_world_3d().direct_space_state
+	var query: PhysicsShapeQueryParameters3D = _walker()
+	var start: Vector2i = Vector2i((Vector2(DreamTown.SPAWN.x, DreamTown.SPAWN.z) / CELL_M).round())
+	var reached: Dictionary[Vector2i, bool] = {start: true}
+	var open: Array[Vector2i] = [start]
+	var head: int = 0
+	while head < open.size():
+		var cell: Vector2i = open[head]
+		head += 1
+		for step: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)] as Array[Vector2i]:
+			var next: Vector2i = cell + step
+			if not reached.has(next) and _free(town, space, query, Vector2(next) * CELL_M):
+				reached[next] = true
+				open.append(next)
+	return reached
+
+
+func _walker() -> PhysicsShapeQueryParameters3D:
 	var capsule: CapsuleShape3D = CapsuleShape3D.new()
 	capsule.radius = 0.42
 	capsule.height = 1.2
 	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 	query.shape = capsule
 	query.collision_mask = Layers.WORLD
-	var start: Vector2i = Vector2i((from / CELL_M).round())
+	return query
+
+
+## Inside the haze, above the ground there, with room for the player's step.
+func _free(town: DreamTown, space: PhysicsDirectSpaceState3D, query: PhysicsShapeQueryParameters3D, p: Vector2) -> bool:
+	if p.length() > DreamTown.edge_at(p.normalized()) - 1.0:
+		return false
+	var y: float = maxf(town.town.ground_y(p.x, p.y), 0.0) + 1.0
+	query.transform = Transform3D(Basis.IDENTITY, town.global_position + Vector3(p.x, y, p.y))
+	return space.intersect_shape(query, 1).is_empty()
+
+
+## A way over the floor from `from` to within `near` of `to` (town xz), found with the player's own width.
+func _path(town: DreamTown, from: Vector2, to: Vector2, near: float) -> PackedVector2Array:
+	var space: PhysicsDirectSpaceState3D = town.get_world_3d().direct_space_state
+	var query: PhysicsShapeQueryParameters3D = _walker()
+	var start: Vector2i = Vector2i((from/ CELL_M).round())
 	var came: Dictionary[Vector2i, Vector2i] = {start: start}
 	var open: Array[Vector2i] = [start]
 	var head: int = 0
@@ -362,13 +541,7 @@ func _path(town: DreamTown, from: Vector2, to: Vector2, near: float) -> PackedVe
 			var next: Vector2i = cell + step
 			if came.has(next):
 				continue
-			var p: Vector2 = Vector2(next) * CELL_M
-			if p.length() > DreamTown.edge_at(p.normalized()) - 1.0:
-				continue
-			# above the ground there, with room for the player's step
-			var y: float = maxf(town.town.ground_y(p.x, p.y), 0.0) + 1.0
-			query.transform = Transform3D(Basis.IDENTITY, town.global_position + Vector3(p.x, y, p.y))
-			if not space.intersect_shape(query, 1).is_empty():
+			if not _free(town, space, query, Vector2(next) * CELL_M):
 				continue
 			came[next] = cell
 			open.append(next)

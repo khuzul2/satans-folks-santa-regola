@@ -3,7 +3,7 @@ extends DreamPlace
 ## The dream village: Santa Regola drowned, pulled out of shape and hung over with itself, far below the world. The
 ## real buildings stand round the well (DreamTownBuild), the water is at the well's height so the south is under it,
 ## the village hangs upside down overhead (DreamVillage) with the church's tower hanging down to the church's tower,
-## six sleepers work without a sound (DreamSleeper), Mestema sits at the well, and past the haze all roads lead to
+## the village sleeps and works without a sound (DreamRoster, DreamSleeper, DreamCrowd), Mestema sits at the well, and past the haze all roads lead to
 ## the well: who walks out of one side walks in at the other. Touching the water of the well ends the visit.
 ##
 ## Contract (DreamVisit): `enter(player)` moves the player to the well facing the church and pushes the look,
@@ -17,6 +17,8 @@ const GROUP: StringName = &"dream_town"
 const DEPTH_M: float = -600.0
 ## Meshes the water does not mirror: small things that would cost a second drawing for nothing.
 const NO_MIRROR_LAYER: int = 1 << 15
+## Far sleepers wear this beside NO_MIRROR_LAYER, so that the lamps and candles still light them.
+const FAR_LAYER: int = 1 << 16
 const SPAWN: Vector3 = Vector3(-0.3, 0.15, 4.4)
 const FLOOR_Y: float = -0.04
 const DRONE_CUE: StringName = &"cue_drone_rumble"
@@ -56,6 +58,9 @@ var is_finished: bool = false
 var town: DreamTownBuild.Town = null
 var lights: DreamTownLight = null
 var sleepers: Array[DreamSleeper] = []
+var roster: Array[DreamRoster.Entry] = []  # everybody of the village, here tonight or not
+var crowd: DreamCrowd = DreamCrowd.new()
+var prewarming: bool = false               # only a few stand-ins, for the loading
 var mestema: DreamSleeper = null
 var well: Interactable = null
 var candle_share: float = 1.0
@@ -74,9 +79,10 @@ func _ready() -> void:
 	_build_water()
 	_build_town()
 	_build_floor()
-	_build_people()
+	var there: Array[DreamRoster.Entry] = _who_is_there()
 	_build_well()
-	_build_light()
+	_build_light(there)
+	_build_people(there)
 	_build_sky()
 	_build_ui()
 	_apply_level()
@@ -144,7 +150,7 @@ func _look_ended() -> void:
 
 
 func _dream_layers() -> int:
-	return super() | NO_MIRROR_LAYER
+	return super() | NO_MIRROR_LAYER | FAR_LAYER
 
 
 func _physics_process(delta: float) -> void:
@@ -210,9 +216,7 @@ func _process(delta: float) -> void:
 	super(delta)
 	if not inside:
 		return
-	for s: DreamSleeper in sleepers:
-		s.tick(delta * _calm, lights.candles)
-	mestema.tick(delta * _calm, lights.candles)
+	crowd.step(delta, _calm, lights.candles, player.camera, player.global_position, dream_environment.fog_depth_end)
 	mestema.set_talking(speech.speaking_id() in [mestema.id, &"TOWN_MESTEMA_AGAIN"])
 	_follow_story()
 
@@ -336,51 +340,62 @@ func _build_floor() -> void:
 	body.add_child(floor_)
 
 
-func _build_people() -> void:
-	var inn_way: Vector2 = INN_AT - INN_AT.normalized() * 10.0 + Vector2(-2.0, 0.0)
-	var shore: float = -9.0
-	while town.ground_y(2.6, shore - 0.5) < -0.02 and shore > -30.0:
-		shore -= 0.5
-	_sleeper(&"TOWN_SMITH", &"npc_blacksmith", ["en_folk_smith", "en_villager"], DreamSleeperPose.Act.HAMMER, 3,
-			Vector2(37.4, 17.6), _facing(Vector2(37.4, 17.6), 0.55))
-	_sleeper(&"TOWN_HOUSEKEEPER", &"npc_housekeeper", ["en_folk_oldw", "en_villager_f"], DreamSleeperPose.Act.SWEEP, 3,
-			Vector2(28.0, -38.0), _facing(Vector2(28.0, -38.0), -0.5))
-	_sleeper(&"TOWN_INNKEEPER", &"npc_innkeeper", ["en_folk_keeper", "en_villager_b"], DreamSleeperPose.Act.SMOOTH, 2,
-			inn_way, _facing(inn_way, 0.25))
-	_sleeper(&"TOWN_PRIEST", &"npc_priest", ["en_folk_priest", "en_villager_c"], DreamSleeperPose.Act.PRAY, 2,
-			Vector2(2.6, shore), 0.0)
-	_sleeper(&"TOWN_HERBALIST", &"npc_herbalist", ["en_folk_herbs", "en_villager_f_b"], DreamSleeperPose.Act.GATHER, 2,
-			Vector2(-21.0, 1.0), _facing(Vector2(-21.0, 1.0), 0.7))
-	_sleeper(&"TOWN_BAKER", &"npc_baker", ["en_folk_oldm", "en_villager_c"], DreamSleeperPose.Act.KNEAD, 3,
-			Vector2(-19.5, 13.5), _facing(Vector2(-19.5, 13.5), -0.45))
+## The dead stand there awake; whoever has the watch at the held hour is not there. Decided once, as the visit
+## begins; without a village (tests, the loading) everybody sleeps.
+func _who_is_there() -> Array[DreamRoster.Entry]:
+	roster = DreamRoster.load_default()
+	if prewarming:
+		return DreamRoster.samples(roster)
+	var village: VillageDirector = VillageDirector.current()
+	DreamRoster.dress(roster, village.look_of if village != null else Callable())
+	var out: Array[DreamRoster.Entry] = []
+	for e: DreamRoster.Entry in roster:
+		e.awake = _is_dead(e.who)
+		if e.awake or village == null or not village.on_watch(e.who):
+			out.append(e)
+	return out
+
+
+static func _is_dead(who: StringName) -> bool:
+	return Game.state.valley.dead_npcs.has(who) or (Game.state.npcs.has(who) and not Game.npc(who).alive)
+
+
+func _build_people(there: Array[DreamRoster.Entry]) -> void:
+	var candle: int = lights.candles.candles.size() - _candle_holders(there)
+	for e: DreamRoster.Entry in there:
+		var act: DreamSleeperPose.Act = e.act
+		if e.awake:
+			act = DreamRoster.act_of("awake", DreamSleeperPose.Act.SIT)
+		var s: DreamSleeper = _sleeper_node(StringName(e.says), e.who, e.bodies, act, DreamRoster.lines_of(e.says),
+				&"PROMPT_DREAM_TOWN_SLEEPER", e.awake)
+		s.position = Vector3(e.at.x, maxf(town.ground_y(e.at.x, e.at.y), -0.12), e.at.y)
+		s.rotation.y = atan2(-e.at.x, -e.at.y) + e.turn          # toward the well, `turn` from it
+		if not e.awake:
+			s.candle_index = candle
+			candle += 1
+		sleepers.append(s)
+		crowd.add(s)
 	mestema = _sleeper_node(&"TOWN_MESTEMA", &"npc_madman",
 			["en_folk_madman"], DreamSleeperPose.Act.SIT, MESTEMA_LINES,
 			&"PROMPT_DREAM_TOWN_MESTEMA")
 	mestema.position = MESTEMA_AT
 	mestema.rotation.y = atan2(MESTEMA_AT.x, MESTEMA_AT.z)
+	crowd.add(mestema)
 
 
-## The yaw at which someone at `xz` faces the well, `turned` from it.
-static func _facing(xz: Vector2, turned: float) -> float:
-	return atan2(-xz.x, -xz.y) + turned
-
-
-func _sleeper(id: StringName, actor: StringName, bodies: Array, act: DreamSleeperPose.Act, lines: int, xz: Vector2,
-		yaw: float) -> void:
-	var s: DreamSleeper = _sleeper_node(id, actor, bodies, act, lines, &"PROMPT_DREAM_TOWN_SLEEPER")
-	s.position = Vector3(xz.x, maxf(town.ground_y(xz.x, xz.y), -0.12), xz.y)
-	s.rotation.y = yaw
-	sleepers.append(s)
+static func _candle_holders(there: Array[DreamRoster.Entry]) -> int:
+	return there.reduce(func(n: int, e: DreamRoster.Entry) -> int: return n if e.awake else n + 1, 0)
 
 
 func _sleeper_node(id: StringName, actor: StringName, bodies: Array, act: DreamSleeperPose.Act, lines: int,
-		prompt: StringName) -> DreamSleeper:
+		prompt: StringName, awake: bool = false) -> DreamSleeper:
 	var names: Array[String] = []
 	names.assign(bodies)
 	var s: DreamSleeper = DreamSleeper.new()
 	add_child(s)
-	s.build(id, actor, names, act, lines, prompt)
-	s.interactable.interacted.connect(func(_actor: Node) -> void: _on_sleeper(s))
+	s.build(id, actor, names, act, lines, prompt, awake)
+	if s.interactable != null:
+		s.interactable.interacted.connect(func(_actor: Node) -> void: _on_sleeper(s))
 	return s
 
 
@@ -399,16 +414,13 @@ func _build_well() -> void:
 	well.interacted.connect(_on_well)
 
 
-func _build_light() -> void:
+func _build_light(there: Array[DreamRoster.Entry]) -> void:
 	var clear: PackedVector2Array = PackedVector2Array()
-	for s: DreamSleeper in sleepers:
-		clear.append(Vector2(s.position.x, s.position.z))
+	for e: DreamRoster.Entry in there:
+		clear.append(e.at)
 	lights = DreamTownLight.new()
-	lights.build(town, clear, sleepers.size())
+	lights.build(town, clear, _candle_holders(there))
 	add_child(lights)
-	var first: int = lights.candles.candles.size() - sleepers.size()
-	for i: int in range(sleepers.size()):
-		sleepers[i].candle_index = first + i
 	for h: DreamTownBuild.House in town.houses:
 		if h.panes != null:
 			lights.panes[h.id] = _mesh(get_node("Houses") as Node3D, String(h.id) + "_panes", h.panes,
@@ -476,6 +488,7 @@ static func prewarm(host: Node, progress: Callable = Callable()) -> void:
 	port.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	host.add_child(port)
 	var place: DreamTown = (load(SCENE_PATH) as PackedScene).instantiate() as DreamTown
+	place.prewarming = true
 	port.add_child(place)
 	for s: DreamSleeper in place.sleepers + ([place.mestema] as Array[DreamSleeper]):
 		_held.append(load(s.body_path))
