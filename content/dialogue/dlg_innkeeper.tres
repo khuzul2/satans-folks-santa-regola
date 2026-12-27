@@ -180,6 +180,10 @@ script = ExtResource("dialogue_node")
 id = &"leave"
 text_key = &"DLG_INNKEEPER_LEAVE"
 
+[sub_resource type="Resource" id="dialogue_choice_34"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_INNKEEPER_LAST_1"
+
 [resource]
 script = ExtResource("dialogue_def")
 id = &"dlg_innkeeper"
@@ -187,3 +191,6 @@ npc_id = &"npc_innkeeper"
 start_id = &"in"
 nodes = Array[ExtResource("dialogue_node")]([SubResource("dialogue_node_6"), SubResource("dialogue_node_11"), SubResource("dialogue_node_15"), SubResource("dialogue_node_18"), SubResource("dialogue_node_22"), SubResource("dialogue_node_23"), SubResource("dialogue_node_24"), SubResource("dialogue_node_27"), SubResource("dialogue_node_28"), SubResource("dialogue_node_31"), SubResource("dialogue_node_32"), SubResource("dialogue_node_33")])
 fallout = Dictionary[int, StringName]({3: &"DLG_INNKEEPER_F_PRIDE", 2: &"DLG_INNKEEPER_F_AVARICE", -1: &"DLG_INNKEEPER_F_ROBBED"})
+enough_key = &"DLG_INNKEEPER__ENOUGH"
+shut_key = &"DLG_INNKEEPER__SHUT"
+last = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_34")])

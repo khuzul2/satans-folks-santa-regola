@@ -256,6 +256,10 @@ id = &"tells_2"
 text_key = &"DLG_BLACKSMITH_TELLS_2"
 effects = Array[ExtResource("eff")]([SubResource("eff_find_truth_47")])
 
+[sub_resource type="Resource" id="dialogue_choice_49"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BLACKSMITH_LAST_1"
+
 [resource]
 script = ExtResource("dialogue_def")
 id = &"dlg_blacksmith"
@@ -263,3 +267,6 @@ npc_id = &"npc_blacksmith"
 start_id = &"in"
 nodes = Array[ExtResource("dialogue_node")]([SubResource("dialogue_node_10"), SubResource("dialogue_node_11"), SubResource("dialogue_node_15"), SubResource("dialogue_node_16"), SubResource("dialogue_node_21"), SubResource("dialogue_node_27"), SubResource("dialogue_node_30"), SubResource("dialogue_node_31"), SubResource("dialogue_node_34"), SubResource("dialogue_node_35"), SubResource("dialogue_node_36"), SubResource("dialogue_node_41"), SubResource("dialogue_node_42"), SubResource("dialogue_node_45"), SubResource("dialogue_node_46"), SubResource("dialogue_node_48")])
 fallout = Dictionary[int, StringName]({2: &"DLG_BLACKSMITH_F_AVARICE", -1: &"DLG_BLACKSMITH_F_ROBBED"})
+enough_key = &"DLG_BLACKSMITH__ENOUGH"
+shut_key = &"DLG_BLACKSMITH__SHUT"
+last = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_49")])

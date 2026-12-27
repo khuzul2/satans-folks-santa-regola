@@ -1,5 +1,8 @@
 {
   "id": "dlg_housekeeper", "npc": "npc_housekeeper", "start": "in",
+  "enough": "PLACEHOLDER enough",
+  "shut": "PLACEHOLDER shut",
+  "last": [{"say": "PLACEHOLDER last words"}],
   "fallout": {"lust": "Somebody asked for me. By the wall, in daylight. No, I will not say who."},
   "nodes": [
     {"id": "in", "fork": [

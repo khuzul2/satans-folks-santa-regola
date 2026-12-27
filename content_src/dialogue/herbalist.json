@@ -1,5 +1,8 @@
 {
   "id": "dlg_herbalist", "npc": "npc_herbalist", "start": "in",
+  "enough": "PLACEHOLDER enough",
+  "shut": "PLACEHOLDER shut",
+  "last": [{"say": "PLACEHOLDER last words"}],
   "fallout": {
     "avarice": "Half! For my work, with my own hands! I must have been asleep.",
     "robbed": "There was a braid on that table. I counted it, and I count well."},

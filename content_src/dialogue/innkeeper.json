@@ -1,5 +1,8 @@
 {
   "id": "dlg_innkeeper", "npc": "npc_innkeeper", "start": "in",
+  "enough": "PLACEHOLDER enough",
+  "shut": "PLACEHOLDER shut",
+  "last": [{"say": "PLACEHOLDER last words"}],
   "fallout": {
     "pride": "At my own counter. In front of my own fire. Like a dog.",
     "avarice": "I gave it away for half, and I bowed. In my own house.",

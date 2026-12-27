@@ -22,6 +22,7 @@ DLG_BLACKSMITH_FIRST_C3,Good day.
 DLG_BLACKSMITH_F_AVARICE,"I took what I was given, and I said thank you! What did you do to me?"
 DLG_BLACKSMITH_F_ROBBED,It hung there this morning. I know my own hook when it is empty.
 DLG_BLACKSMITH_GOODS,"Look, then. Mind the edges."
+DLG_BLACKSMITH_LAST_1,PLACEHOLDER last words
 DLG_BLACKSMITH_LEAVE,Shut the door. The wind makes the coal burn for nothing.
 DLG_BLACKSMITH_SHUT,"We're closed. Yes, I see that the door is open."
 DLG_BLACKSMITH_TELLS,"Three chains. I made them in one night, with my father at the bellows. I could hear the bell the whole time."
@@ -32,6 +33,8 @@ DLG_BLACKSMITH_TOO_DEAR_C1,You will take less. And you will thank me for it.
 DLG_BLACKSMITH_TOO_DEAR_C2,"Another day, then."
 DLG_BLACKSMITH_TOO_DEAR_W1,That is what it is worth to him. Tell him what it is worth to you.
 DLG_BLACKSMITH_WEIGHT,Enough. Ask me about nails.
+DLG_BLACKSMITH__ENOUGH,PLACEHOLDER enough
+DLG_BLACKSMITH__SHUT,PLACEHOLDER shut
 DLG_HERBALIST_AFTER,Now two of us know it. It weighs the same.
 DLG_HERBALIST_AFTER_C1,What do you have?
 DLG_HERBALIST_AFTER_C2,Good day.
@@ -51,6 +54,7 @@ DLG_HERBALIST_F_AVARICE,"Half! For my work, with my own hands! I must have been 
 DLG_HERBALIST_F_ROBBED,"There was a braid on that table. I counted it, and I count well."
 DLG_HERBALIST_GLAD,Half. Yes. It is good that somebody comes.
 DLG_HERBALIST_GOODS,Garlic is five pennies. A wound is six. Sit still if it is the wound.
+DLG_HERBALIST_LAST_1,PLACEHOLDER last words
 DLG_HERBALIST_LEAVE,Keep it dry. And go round by the back.
 DLG_HERBALIST_PRIEST,He preaches against me on Sundays. On Mondays he sends for his cough syrup.
 DLG_HERBALIST_SHED,The book is in the shed. Read it there. I will not put it in your hand.
@@ -62,6 +66,8 @@ DLG_HERBALIST_TOO_DEAR_C2,I will come back.
 DLG_HERBALIST_TOO_DEAR_W1,"She has given more than this away, to worse people. Remind her."
 DLG_HERBALIST_WHO,Who told you that?
 DLG_HERBALIST_WHO_C1,You did.
+DLG_HERBALIST__ENOUGH,PLACEHOLDER enough
+DLG_HERBALIST__SHUT,PLACEHOLDER shut
 DLG_HOUSEKEEPER_AFTER,You came past here again. I saw you from the window. I was at the window anyway.
 DLG_HOUSEKEEPER_AGAIN,I have a floor to finish.
 DLG_HOUSEKEEPER_AGAIN_C1,There is a page missing from the parish register.
@@ -72,6 +78,7 @@ DLG_HOUSEKEEPER_FIRST_C1,There is a page missing from the parish register.
 DLG_HOUSEKEEPER_FIRST_C2,"What is it like, working for him?"
 DLG_HOUSEKEEPER_FIRST_C3,Good day.
 DLG_HOUSEKEEPER_F_LUST,"Somebody asked for me. By the wall, in daylight. No, I will not say who."
+DLG_HOUSEKEEPER_LAST_1,PLACEHOLDER last words
 DLG_HOUSEKEEPER_PAGE,I sweep there. I don't read there.
 DLG_HOUSEKEEPER_PAGE_C1,But you know which page.
 DLG_HOUSEKEEPER_PAGE_C2,Of course.
@@ -82,6 +89,8 @@ DLG_HOUSEKEEPER_REFUSES_W1,"Eleven years in that house, and nobody has asked her
 DLG_HOUSEKEEPER_STAYS,You should not say that out here. Say it again.
 DLG_HOUSEKEEPER_TELLS,"It was on the floor, and I swept it up. It lies under my linen. There are names on it. Every Saturday I iron on top of them."
 DLG_HOUSEKEEPER_WORK,"Quiet. He says grace, and then he says nothing until the next grace."
+DLG_HOUSEKEEPER__ENOUGH,PLACEHOLDER enough
+DLG_HOUSEKEEPER__SHUT,PLACEHOLDER shut
 DLG_INNKEEPER_AGAIN,"Good day to you. There is porridge, if you want it."
 DLG_INNKEEPER_AGAIN_C1,"Whose bed is that, the one you make every evening?"
 DLG_INNKEEPER_AGAIN_C2,What do you sell?
@@ -100,6 +109,7 @@ DLG_INNKEEPER_GOODS,"A hood for the cold, wine for the rest of it."
 DLG_INNKEEPER_GUEST,A guest's.
 DLG_INNKEEPER_GUEST_C1,Which guest?
 DLG_INNKEEPER_GUEST_C2,As you like.
+DLG_INNKEEPER_LAST_1,PLACEHOLDER last words
 DLG_INNKEEPER_LEAVE,The door sticks. Lift it a little.
 DLG_INNKEEPER_REFUSES,One who paid. Your porridge is getting cold.
 DLG_INNKEEPER_REFUSES_C1,Look at me when you lie.
@@ -112,3 +122,5 @@ DLG_INNKEEPER_TOO_DEAR,"I would give you credit, but then I would have to rememb
 DLG_INNKEEPER_TOO_DEAR_C1,Half. And you will bow when I take it.
 DLG_INNKEEPER_TOO_DEAR_C2,Another time.
 DLG_INNKEEPER_TOO_DEAR_W1,He pours for soldiers who never pay. Why should you?
+DLG_INNKEEPER__ENOUGH,PLACEHOLDER enough
+DLG_INNKEEPER__SHUT,PLACEHOLDER shut

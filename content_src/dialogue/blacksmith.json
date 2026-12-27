@@ -1,5 +1,8 @@
 {
   "id": "dlg_blacksmith", "npc": "npc_blacksmith", "start": "in",
+  "enough": "PLACEHOLDER enough",
+  "shut": "PLACEHOLDER shut",
+  "last": [{"say": "PLACEHOLDER last words"}],
   "fallout": {
     "avarice": "I took what I was given, and I said thank you! What did you do to me?",
     "robbed": "It hung there this morning. I know my own hook when it is empty."},

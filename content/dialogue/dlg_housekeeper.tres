@@ -151,6 +151,10 @@ script = ExtResource("dialogue_node")
 id = &"after"
 text_key = &"DLG_HOUSEKEEPER_AFTER"
 
+[sub_resource type="Resource" id="dialogue_choice_29"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_HOUSEKEEPER_LAST_1"
+
 [resource]
 script = ExtResource("dialogue_def")
 id = &"dlg_housekeeper"
@@ -158,3 +162,6 @@ npc_id = &"npc_housekeeper"
 start_id = &"in"
 nodes = Array[ExtResource("dialogue_node")]([SubResource("dialogue_node_8"), SubResource("dialogue_node_9"), SubResource("dialogue_node_14"), SubResource("dialogue_node_17"), SubResource("dialogue_node_18"), SubResource("dialogue_node_21"), SubResource("dialogue_node_24"), SubResource("dialogue_node_25"), SubResource("dialogue_node_27"), SubResource("dialogue_node_28")])
 fallout = Dictionary[int, StringName]({1: &"DLG_HOUSEKEEPER_F_LUST"})
+enough_key = &"DLG_HOUSEKEEPER__ENOUGH"
+shut_key = &"DLG_HOUSEKEEPER__SHUT"
+last = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_29")])

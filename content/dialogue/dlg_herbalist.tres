@@ -208,6 +208,10 @@ script = ExtResource("dialogue_node")
 id = &"shed"
 text_key = &"DLG_HERBALIST_SHED"
 
+[sub_resource type="Resource" id="dialogue_choice_39"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_HERBALIST_LAST_1"
+
 [resource]
 script = ExtResource("dialogue_def")
 id = &"dlg_herbalist"
@@ -215,3 +219,6 @@ npc_id = &"npc_herbalist"
 start_id = &"in"
 nodes = Array[ExtResource("dialogue_node")]([SubResource("dialogue_node_8"), SubResource("dialogue_node_9"), SubResource("dialogue_node_14"), SubResource("dialogue_node_18"), SubResource("dialogue_node_21"), SubResource("dialogue_node_22"), SubResource("dialogue_node_25"), SubResource("dialogue_node_26"), SubResource("dialogue_node_27"), SubResource("dialogue_node_28"), SubResource("dialogue_node_32"), SubResource("dialogue_node_34"), SubResource("dialogue_node_35"), SubResource("dialogue_node_37"), SubResource("dialogue_node_38")])
 fallout = Dictionary[int, StringName]({2: &"DLG_HERBALIST_F_AVARICE", -1: &"DLG_HERBALIST_F_ROBBED"})
+enough_key = &"DLG_HERBALIST__ENOUGH"
+shut_key = &"DLG_HERBALIST__SHUT"
+last = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_39")])
