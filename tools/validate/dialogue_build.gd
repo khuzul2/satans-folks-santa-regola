@@ -177,11 +177,12 @@ func _node(dialogue: String, nid: String, node: Dictionary, node_ids: Array[Stri
 			_conditions(branch, lines, what)
 			choices.append(_sub("dialogue_choice", lines))
 	else:
-		_only(node, ["id", "say", "do", "choices", "to"], what)
+		_only(node, ["id", "say", "do", "choices", "to", "trade", "poor"], what)
 		if node.has("choices") and node.has("to"):
 			_fail("%s has both `choices` and `to`" % what)
 		fields.append("text_key = &\"%s\"" % _text(base, node.get("say"), what))
 		_effects(node, fields, dream, what)
+		_counter(node, fields, node_ids, dream, what)
 		var index: int = 0
 		for choice: Dictionary in _objects(node, "choices"):
 			index += 1
@@ -197,8 +198,26 @@ func _node(dialogue: String, nid: String, node: Dictionary, node_ids: Array[Stri
 	return _sub("dialogue_node", fields)
 
 
+## `trade` makes the node a counter of that shop; `to` is then its last row, `poor` the node for what cannot be paid.
+func _counter(node: Dictionary, fields: Array[String], node_ids: Array[String], dream: bool, what: String) -> void:
+	if not node.has("trade"):
+		if node.has("poor"):
+			_fail("%s has `poor` without `trade`" % what)
+		return
+	if dream:
+		_fail("%s: nothing is sold in a dream talk" % what)
+	if node.has("choices"):
+		_fail("%s is a counter and has `choices`" % what)
+	fields.append("shop_id = &\"%s\"" % _id(node["trade"], what + " `trade`"))
+	if node.has("poor"):
+		var poor: String = str(node["poor"])
+		if not node_ids.has(poor):
+			_fail("%s: `poor` is no node: `%s`" % [what, poor])
+		fields.append("poor_id = &\"%s\"" % poor)
+
+
 func _choice(key: String, whisper_key: String, choice: Dictionary, node_ids: Array[String], dream: bool, what: String) -> String:
-	_only(choice, ["say", "to", "if", "do", "cede", "whisper"], what)
+	_only(choice, ["say", "to", "if", "do", "cede", "whisper", "trade"], what)
 	var fields: Array[String] = ["text_key = &\"%s\"" % _text(key, choice.get("say"), what)]
 	var to: String = _target(choice, node_ids, what)
 	if not to.is_empty():
@@ -215,6 +234,10 @@ func _choice(key: String, whisper_key: String, choice: Dictionary, node_ids: Arr
 		fields.append("whisper_key = &\"%s\"" % _text(whisper_key, choice.get("whisper"), what + " `whisper`"))
 	elif choice.has("whisper"):
 		_fail("%s has a `whisper` without `cede`" % what)
+	if choice.has("trade"):
+		if not (choice["trade"] is bool and choice["trade"] == true) or str(choice.get("cede", "")) != "avarice":
+			_fail("%s: `trade` is only `true`, on a `cede` of avarice" % what)
+		fields.append("buys = true")
 	return _sub("dialogue_choice", fields)
 
 

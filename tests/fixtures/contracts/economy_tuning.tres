@@ -7,3 +7,7 @@ script = ExtResource("1")
 start_pennies = 12
 rent_per_night = 2
 rent_prepaid_nights = 3
+status_price_factor = Dictionary[int, float]({
+-2: 1.25,
+2: 0.75
+})

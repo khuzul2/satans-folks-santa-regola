@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ShopDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/shop_def.gd" id="shop_def"]
+[ext_resource type="Script" path="res://src/contracts/shop_offer.gd" id="shop_offer"]
+
+[sub_resource type="Resource" id="o"]
+script = ExtResource("shop_offer")
+service = &"heal"
+name_key = &"FX_OK"
+price = 6
+
+[resource]
+script = ExtResource("shop_def")
+id = &"shop_fx"
+npc_id = &"npc_a"
+offers = Array[ExtResource("shop_offer")]([SubResource("o")])

@@ -353,3 +353,32 @@ func test_nothing_left_after_ten_talks() -> void:
 	for talk: Talk in talks:
 		assert_eq(talk.line_shown.get_connections().size(), 0, "no connection left")
 		assert_eq(talk.closed.get_connections().size(), 0)
+
+
+## A counter with its eight rows (M3-10): the words of each row are the name, the count and today's price.
+func test_a_full_counter_fits_at_every_size() -> void:
+	_service()
+	var said: TalkLine = TalkLine.new()
+	said.name_key = &"The blacksmith"
+	said.text_key = StringName(_words(90))
+	said.counter = true
+	for i: int in range(7):
+		said.choice_keys.append(&"ITEM_FILINGS_NAME")
+		said.counts.append(5)
+		said.prices.append(38)
+	said.choice_keys.append(Talk.LEAVE_KEY)
+	for screen: Vector2 in SCREENS:
+		for scale: float in SCALES:
+			await _make(screen, scale)
+			_open(said)
+			await _frames(3)
+			var at: String = "%dx%d at %.2f" % [int(screen.x), int(screen.y), scale]
+			var box: DialogueView.Layout = _picture().box
+			assert_eq(box.answers.size(), 8, at)
+			assert_true(Rect2(Vector2.ZERO, screen).encloses(box.plate), "%s: on screen %s" % [at, box.plate])
+			assert_true(box.plate.encloses(box.answers[7]) and box.plate.encloses(box.line_box), at)
+			_close()
+			_view.queue_free()
+			_view = null
+			await _frames(2)
+	assert_eq(said.row_text(0), "Iron filings (5): 38 pennies")

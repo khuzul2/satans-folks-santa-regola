@@ -13,3 +13,4 @@ extends Resource
 @export var pelt_min: int = 0
 @export var pelt_max: int = 0
 @export var avarice_trade_price_factor: float = 0.0
+@export var status_price_factor: Dictionary[int, float] = {}   # Status -> what a list price is multiplied by (GD 6)

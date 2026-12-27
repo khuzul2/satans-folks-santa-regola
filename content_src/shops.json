@@ -1,0 +1,14 @@
+[
+	{"id": "shop_innkeeper", "npc": "npc_innkeeper", "refuses_at_status": -3, "offers": [
+		{"item": "itm_hood", "price": 4},
+		{"item": "alc_wine", "price": 1}]},
+	{"id": "shop_blacksmith", "npc": "npc_blacksmith", "offers": [
+		{"weapon": "wpn_crossbow", "price": 30, "forced_price": 10},
+		{"item": "itm_gloves", "price": 5},
+		{"item": "itm_bolt", "count": 5, "price": 3},
+		{"item": "itm_throwing_knife", "weapon": "wpn_throwing_knife", "price": 4},
+		{"item": "itm_filings", "price": 4}]},
+	{"id": "shop_herbalist", "npc": "npc_herbalist", "offers": [
+		{"service": "heal", "name": "SHOP_HEALING", "price": 6},
+		{"item": "itm_garlic", "price": 5, "stock": 1, "restock_cycles": 2}]}
+]

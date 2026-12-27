@@ -23,7 +23,8 @@ func physics_update(delta: float, cmd: PlayerCommand) -> int:
 		return PlayerFsm.Id.FREE
 	var wish: Vector3 = player.global_transform.basis * Vector3(cmd.move.x, 0.0, -cmd.move.y)
 	wish.y = 0.0
-	player.accelerate_to(wish.limit_length(1.0) * talks.tuning.walk_mps, delta)
+	var pace: float = 0.0 if talks.holds_player() else talks.tuning.walk_mps     # a service holds the player
+	player.accelerate_to(wish.limit_length(1.0) * pace, delta)
 	player.apply_gravity(delta)
 	player.move_with_steps(delta)
 	player.after_move(delta)
