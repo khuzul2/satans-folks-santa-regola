@@ -111,3 +111,51 @@ func cede_fraction() -> float              # 0 to 1, for the prompt's bar
   waits until the speaker has a body near the player and resumes there; if that has not happened after a few seconds it clears the state.
 - Dream talk (`dream: true`): no Cede, no deed, Standing or truth effects (the builder refuses them), `Game.state.dialogue` stays empty, the
   Clock is left as it is. Speakers are any Node3D. The owner of the dream opens and closes it.
+
+# Trade, theft and the price of sin (M3-10, M3-18, M3-24): contract
+
+Rules: game-design.md 4, 6, 15. Prices and names of goods: GD 15. Two builders work at the same time; the split is at the end.
+
+## Trade inside a talk
+
+A node may be a counter: `{"id": "goods", "say": "Look, then.", "trade": "shop_blacksmith", "poor": "too_dear", "to": "again"}`.
+
+- The line shows the shop's offers (name, count, price as today's price) in place of answers, and a last row that leaves to `to`
+  (the text key is common to all shops). Up to eight rows, wheel, pad and 1 to 8 as in a talk. Buying keeps the counter open.
+- An offer costing more than the player has leads to the node `poor`, which is an ordinary node. The talk remembers the offer.
+- In `poor`, `{"cede": "avarice", "trade": true, ...}` buys the remembered offer at the forced price. It is offered only when the player
+  can pay that price. Forced price = `EconomyTuning.avarice_trade_price_factor` (half), or the offer's own `forced_price` (crossbow 10).
+  The surge window that this trade uses up is consumed; the cost (theft found at the next discovery bell) is already in `Soul`.
+- The pending offer is not saved: after a load in `poor` the talk goes on without the temptation.
+- `ShopDef` (`content/shops/shop_*.tres`, built from `content_src/shops.json`): id, npc_id, refuses_at_status (default -2; the inn never), offers.
+  `ShopOffer`: item id or weapon id or service, count, price, forced_price (0 = by factor), stock (0 = without end), restock_cycles.
+- `PriceRules` (pure): list price x Status factor (GD 6), rounded to whole pennies, at least 1. Factors live in `content/rules/economy.tres`,
+  which does not exist yet: create it with all values of GD 15 and let `Game.new_game` read it.
+- Stock sold is part of the save (`NpcState` or the run state, with a default for old saves).
+- Healing by the herbalist is a service: 6 pennies, 15 s of real time during which the talk holds the player, then Unhurt; leaving early gives back the money.
+- Worn goods (hood, gloves) go straight on (`PlayerState.equipped`). Weapons go through `Arsenal.take`.
+
+## Theft
+
+- A thing with an owner (weapon spots marked `theft`, goods on a counter) gets `owner` in its data and the group `&"valuable"`.
+- Seen taking it: `deed_theft` at once, as today. Unseen: nothing now; at the next discovery bell (`SoulTuning.discovery_bells`) the owner misses it.
+  If somebody saw the player near the place around that time, the deed is committed then with those witnesses; otherwise only the flag
+  `robbed_<npc id without npc_>` is set, for lines. An owner who is dead misses nothing. Pending thefts are saved.
+- Goods on counters use models that the repo already has. No new models: goods without a model are sold but do not lie there.
+
+## The price of sin in play
+
+- Needle: `Soul` already runs the check (`temptation_*`); it needs its picture, its input and the setting "single timed press".
+- Avarice outside talks, 20 s: locks open at once, everything in the group `&"valuable"` within 12 m glows. A Cede prompt for it appears only
+  when it would do something: at a locked door or lock, or with something valuable near.
+- The provocations of GD 4 that are not there yet (Lust near an Obsessed person, Avarice at unguarded valuables, Pride when refused or kneeling).
+- Obsessed: gossip once, follows by day at stage 2, comes to the player's door at night at stage 3. Words, looks and standing about only.
+  Nobody under 17, ever: `CedeRules.lust_target_allowed`.
+- The humbled and the robbed are heard: a line at the next bell for whoever stands near (text comes with the talk files as `fallout`).
+- Status: prices (above), and -2 no trade outside the inn. Doors locked by day at -1 and greetings come with step 5.
+
+## Split
+
+- Builder A: "Trade inside a talk" and "Theft"; owns `src/social/talk*.gd`, `dialogue_view.gd`, `weapon_spots.gd`, the builder and checks of content, `game.gd`.
+- Builder B: "The price of sin in play"; owns the needle, `src/social/fallout*.gd`, `soul.gd`, settings, locks, villagers' following. Only reads what A owns.
+- Architecture.md is changed by each only in the lines about their own classes. Text: A `shop.csv`, B `temptation.csv`.
