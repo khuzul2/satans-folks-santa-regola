@@ -3,10 +3,10 @@ render_mode cull_disabled;
 // Old ivy on the houses' walls (tools/forge/build_ivy.py): bark, shoots, leaves and, from afar, sprigs, all from one picture (tex_ivy).
 // Leaves are dark and a little glossy and take the day's leaf green; what hangs behind others lies in their shade. No light comes through
 // them: behind them is the wall.
-// The wood keeps its brown grey. A wind only stirs the outer leaves: the plant holds on to its wall.
-// Vertex colour: r the shade inside the plant, g the leaf's own number, b how freely it moves (0 = wood).
+// The wood keeps its brown grey. Nothing moves in the wind, on purpose: with a vertex shader that follows TIME the engine draws the
+// shadows of every lamp near the plant anew in each frame, with all that stands in its light (at the inn by night 1.5 million triangles more).
+// Vertex colour: r the shade inside the plant, g the leaf's own number.
 
-global uniform vec3 g_wind;
 global uniform float g_wetness;
 #include "res://shaders/inc/leaf_green.gdshaderinc"
 
@@ -20,14 +20,6 @@ uniform float spec : hint_range(0.0, 1.0) = 0.18;
 uniform float normal_depth : hint_range(0.0, 2.0) = 0.9;
 uniform float mip_gain : hint_range(0.0, 1.0) = 0.10;         // a touch more alpha per mip level, so that a far plant keeps its cover
 const float WOOD_EDGE = 0.128;                                // bark and shoots lie left of this in the picture
-
-void vertex() {
-	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	float ws = length(g_wind.xz);
-	float flutter = sin(TIME * (2.2 + 2.6 * ws) + dot(w, vec3(2.1, 1.3, 1.7)) + COLOR.g * 17.0);
-	float gust = 0.5 + 0.5 * sin(TIME * (0.8 + ws) - dot(w.xz, vec2(0.31, 0.23)));
-	VERTEX += NORMAL * flutter * gust * COLOR.b * (0.0015 + 0.007 * clamp(ws, 0.0, 1.4));
-}
 
 void fragment() {
 	vec4 t = texture(albedo_tex, UV);

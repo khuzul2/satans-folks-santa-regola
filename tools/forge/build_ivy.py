@@ -10,7 +10,7 @@ stands out of it, stone by stone. The old stems climb from the ground round pane
 for the free wall (space colonisation); every stem lies on the stones under it and is as thick as what it carries. Leaves hang on the young
 wood with their points down and their faces to the light, and none crosses an opening. From afar sprigs stand for the leaves: each plant is
 one mesh with four levels of detail. numpy and scipy; deterministic.
-Vertex colour for shaders/ivy.gdshader: red the shade inside the plant, green the leaf's own number, blue how freely it moves (0 = wood).
+Vertex colour for shaders/ivy.gdshader: red the shade inside the plant, green the leaf's own number, blue how free it hangs (0 = wood; not used now).
 In the .bin its alpha is 0 where a picture is mirrored, for the sign of the tangent.
 """
 from __future__ import annotations
