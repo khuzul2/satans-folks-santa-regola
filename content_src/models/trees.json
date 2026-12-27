@@ -115,6 +115,24 @@
     0.33,
     0.27
    ]
+  },
+  "Bark_Snag": {
+   "type": "foliage",
+   "image": "assets/forged/textures/tex_bark_old/albedo.png",
+   "tint": [
+    0.364,
+    0.398,
+    0.615
+   ]
+  },
+  "Twigs_Bare": {
+   "type": "foliage",
+   "image": "assets/forged/textures/tex_bare_twigs/albedo.png",
+   "tint": [
+    0.32,
+    0.32,
+    0.32
+   ]
   }
  },
  "trees": [
@@ -155,33 +173,38 @@
   },
   {
    "id": "dead-tree-1",
-   "src": "assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_dead-tree-1_unrigged.glb",
+   "src": "assets/forged/nature/dead-tree-1.glb",
    "cell_a": 10,
-   "cell_b": 11
+   "cell_b": 11,
+   "own_lods": true
   },
   {
    "id": "dead-tree-2",
-   "src": "assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_dead-tree-2_unrigged.glb",
+   "src": "assets/forged/nature/dead-tree-2.glb",
    "cell_a": 12,
-   "cell_b": 13
+   "cell_b": 13,
+   "own_lods": true
   },
   {
    "id": "dead-tree-3",
-   "src": "assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_dead-tree-3_unrigged.glb",
+   "src": "assets/forged/nature/dead-tree-3.glb",
    "cell_a": 14,
-   "cell_b": 15
+   "cell_b": 15,
+   "own_lods": true
   },
   {
    "id": "dead-tree-4",
-   "src": "assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_dead-tree-4_unrigged.glb",
+   "src": "assets/forged/nature/dead-tree-4.glb",
    "cell_a": 16,
-   "cell_b": 17
+   "cell_b": 17,
+   "own_lods": true
   },
   {
    "id": "dead-tree-5",
-   "src": "assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_dead-tree-5_unrigged.glb",
+   "src": "assets/forged/nature/dead-tree-5.glb",
    "cell_a": 18,
-   "cell_b": 19
+   "cell_b": 19,
+   "own_lods": true
   },
   {
    "id": "pine-tall-1",

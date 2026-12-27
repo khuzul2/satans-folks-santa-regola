@@ -29,28 +29,49 @@ const LIT: Array[StringName] = [&"poi_rectory", &"poi_smith", &"poi_inn", &"poi_
 const LIT_LEVEL: float = 0.55
 const WINDOW_ENERGY: float = 0.9
 const LOUD_ENERGY: float = 2.8
+const ROOF_TOWARD_M: float = 6.0                 # from a drowned house's middle toward the well
+const ROOF_LAMP_Y: float = 3.0
+
+
+class Glows extends RefCounted:
+	var at: PackedVector4Array = PackedVector4Array()
+	var loud_count: int = 0
 
 var moon: DirectionalLight3D = null
 var mist: Array[FogVolume] = []
 var candles: DreamCandles = null
 var lamps: Array[OmniLight3D] = []
+var line_lamps: int = 0                          # those of them that stand along the lines of candles
 var drowned: Array[Vector4] = []                 # the panes under the water, town space: xyz, and the way they face
+var drowned_place: Array[StringName] = []        # whose each of them is
 var panes: Dictionary[StringName, MeshInstance3D] = {}
 var loud: StringName = &""
 var _window_lamps: Dictionary[StringName, Array] = {}
+var _share: float = 1.0
 var _order: PackedInt32Array = PackedInt32Array()       # the candles that go out with the player's own, farthest first
 var _rng: RandomNumberGenerator = DreamDressing._rng(41)
 
 
-func build(town: DreamTownBuild.Town, keep_clear: PackedVector2Array, held: int) -> void:
+## `share`: of the free candles and line lamps, how many burn (DreamTownShadow); `bare`: no free candle stands there.
+func build(town: DreamTownBuild.Town, keep_clear: PackedVector2Array, held: int, share: float = 1.0,
+		bare: PackedVector2Array = PackedVector2Array()) -> void:
 	name = "TownLight"
 	_build_moon()
 	_build_mist()
 	var list: Array[DreamCandles.Candle] = []
+	_share = share
 	_lines(town, keep_clear, list)
-	_sills_and_steps(town, list)
-	_roof(town, list)
-	_air(list)
+	var sills: Array[DreamCandles.Candle] = []
+	_sills_and_steps(town, sills)
+	list.append_array(_thin(sills))
+	var roof: Array[DreamCandles.Candle] = []
+	_roof(town, roof)
+	list.append_array(_thin(roof))
+	var air: Array[DreamCandles.Candle] = []
+	_air(air)
+	list.append_array(_thin(air))
+	for spot: Vector2 in bare:
+		list.assign(list.filter(func(c: DreamCandles.Candle) -> bool: return Vector2(c.at.x, c.at.z).distance_to(spot) > 1.1))
 	var reach: Array[Vector2] = []
 	for i: int in range(list.size()):
 		reach.append(Vector2(Vector2(list[i].at.x, list[i].at.z).length(), float(i)))
@@ -62,11 +83,15 @@ func build(town: DreamTownBuild.Town, keep_clear: PackedVector2Array, held: int)
 	candles = DreamCandles.new()
 	add_child(candles)
 	candles.build(list)
+	var under: Array[DreamTownBuild.Pane] = []
 	for w: DreamTownBuild.Pane in town.windows:
 		if w.at.y < -0.25 and w.at.y > -6.5 and Vector2(w.at.x, w.at.z).length() < 100.0:
-			drowned.append(Vector4(w.at.x, w.at.y, w.at.z, atan2(w.out.x, w.out.z)))
-	drowned.sort_custom(func(a: Vector4, b: Vector4) -> bool:
-		return Vector2(a.x, a.z).length_squared() < Vector2(b.x, b.z).length_squared())
+			under.append(w)
+	under.sort_custom(func(a: DreamTownBuild.Pane, b: DreamTownBuild.Pane) -> bool:
+		return Vector2(a.at.x, a.at.z).length_squared() < Vector2(b.at.x, b.at.z).length_squared())
+	for w: DreamTownBuild.Pane in under:
+		drowned.append(Vector4(w.at.x, w.at.y, w.at.z, atan2(w.out.x, w.out.z)))
+		drowned_place.append(w.place)
 
 
 ## The candles the fading of the player's own takes with it, farthest first.
@@ -74,7 +99,7 @@ func order() -> PackedInt32Array:
 	return _order
 
 
-## Lights one building's windows more than all others.
+## Lights one building's windows more than all others. One whose windows are all under the water (the inn) burns above it.
 func set_loud_house(id: StringName, town: DreamTownBuild.Town) -> void:
 	loud = id
 	for house: StringName in panes:
@@ -98,6 +123,22 @@ func set_loud_house(id: StringName, town: DreamTownBuild.Town) -> void:
 		if not _window_lamps.has(w.place):
 			_window_lamps[w.place] = []
 		_window_lamps[w.place].append(lamp)
+	var home: DreamTownBuild.House = town.house(id)
+	if home != null and not per_house.has(id):
+		var toward: Vector2 = -Vector2(home.at.x, home.at.z).normalized() * ROOF_TOWARD_M
+		_window_lamps[id] = [_omni(Vector3(home.at.x + toward.x, ROOF_LAMP_Y, home.at.z + toward.y), LOUD_ENERGY, 14.0)]
+
+
+## The drowned panes for the water to glow with, at most `most`: the loud house's first, then the nearest the well.
+## `loud_count` in the answer's x is how many of them are the loud house's.
+func glows(most: int, depth: float) -> Glows:
+	var out: Glows = Glows.new()
+	for pass_: int in range(2):
+		for i: int in range(drowned.size()):
+			if (drowned_place[i] == loud) == (pass_ == 0) and out.at.size() < most:
+				out.at.append(drowned[i] + Vector4(0.0, depth, 0.0, 0.0))
+				out.loud_count += 1 if pass_ == 0 else 0
+	return out
 
 
 ## Everything warm that is not a candle goes down with the candles: `left` is 1..0.
@@ -177,6 +218,7 @@ func _lines(town: DreamTownBuild.Town, keep_clear: PackedVector2Array, list: Arr
 		var sides: PackedFloat32Array = PackedFloat32Array([-0.85, 0.85] if n == DOUBLE else [0.0])
 		for side: float in sides:
 			var along: float = _rng.randf_range(0.0, 1.0)
+			var line: Array[DreamCandles.Candle] = []
 			while along < length:
 				var left: float = along
 				var i: int = 0
@@ -190,9 +232,12 @@ func _lines(town: DreamTownBuild.Town, keep_clear: PackedVector2Array, list: Arr
 				for c: Vector2 in keep_clear:
 					free = free and xz.distance_to(c) > 1.1
 				if free:
-					_set_down(town, xz, list)
+					_set_down(town, xz, line)
 				along += _rng.randf_range(STEP_M.x, STEP_M.y)
+			# the two sides of the double line lose theirs by turns
+			list.append_array(_thin(line, 0.25 if side > 0.0 else 0.5))
 		var at: float = 3.5
+		var lit: float = 0.5
 		while at < length:
 			var left: float = at
 			var i: int = 0
@@ -201,8 +246,24 @@ func _lines(town: DreamTownBuild.Town, keep_clear: PackedVector2Array, list: Arr
 				i += 1
 			var xz: Vector2 = path[i] + (path[i + 1] - path[i]).normalized() * left
 			if not town.indoors(xz, 0.2):
-				_omni(Vector3(xz.x, maxf(town.ground_y(xz.x, xz.y), 0.0) + 0.45, xz.y), LAMP_ENERGY, 5.5)
+				lit += _share
+				if lit >= 0.999:
+					lit -= 1.0
+					_omni(Vector3(xz.x, maxf(town.ground_y(xz.x, xz.y), 0.0) + 0.45, xz.y), LAMP_ENERGY, 5.5)
+					line_lamps += 1
 			at += LAMP_EVERY_M
+
+
+## Every so many of `line` go out, evenly along it, the same ones each time.
+func _thin(line: Array[DreamCandles.Candle], phase: float = 0.5) -> Array[DreamCandles.Candle]:
+	var out: Array[DreamCandles.Candle] = []
+	var owed: float = phase
+	for c: DreamCandles.Candle in line:
+		owed += _share
+		if owed >= 0.999:
+			owed -= 1.0
+			out.append(c)
+	return out
 
 
 func _sills_and_steps(town: DreamTownBuild.Town, list: Array[DreamCandles.Candle]) -> void:
@@ -236,16 +297,17 @@ func _roof(town: DreamTownBuild.Town, list: Array[DreamCandles.Candle]) -> void:
 	if inn == null:
 		return
 	var toward: Vector2 = -Vector2(inn.at.x, inn.at.z).normalized()
+	# the engine's own search of the shell's triangles: tried one by one in script they took a sixth of a second
+	var shell: TriangleMesh = TriangleMesh.new()
+	shell.create_from_faces(town.inn_faces)
 	for k: int in range(14):
 		var xz: Vector2 = Vector2(inn.at.x, inn.at.z) + toward * (6.0 - 0.75 * float(k)) \
 				+ Vector2(_rng.randf_range(-3.0, 3.0), _rng.randf_range(-3.0, 3.0))
+		var hit: Dictionary = shell.intersect_ray(Vector3(xz.x, 30.0, xz.y), Vector3.DOWN)     # the first from above
 		var top: float = -INF
-		for i: int in range(0, town.inn_faces.size(), 3):
-			var hit: Variant = Geometry3D.ray_intersects_triangle(Vector3(xz.x, 30.0, xz.y), Vector3.DOWN,
-					town.inn_faces[i], town.inn_faces[i + 1], town.inn_faces[i + 2])
-			if hit != null:
-				var point: Vector3 = hit
-				top = maxf(top, point.y)
+		if not hit.is_empty():
+			var point: Vector3 = hit["position"]
+			top = point.y
 		if top > 0.1:
 			list.append(DreamCandles.Candle.new(DreamCandles.Where.STEP, Vector3(xz.x, top - 0.02, xz.y),
 					_rng.randf_range(0.1, 0.22), 0.05))

@@ -36,7 +36,7 @@ const HELP: Array[String] = [
 	"state               print the current state",
 	"dream               enter the Dream World for testing",
 	"dream_skip          leave it again",
-	"dream_town          enter the dream village for testing",
+	"dream_town [SHADOW] enter the dream village for testing, as at that Shadow (1 to 6)",
 	"dream_town_skip     leave it again",
 	"dream_visit         go into the dream village now, at any hour",
 	"dream_candle SHARE  set what is left of its candle, 0 to 1",
@@ -107,7 +107,7 @@ func run(cmd: String) -> Array[String]:
 		"dream_skip":
 			return _dream(false)
 		"dream_town":
-			return _dream_town(true)
+			return _dream_town(true, args)
 		"dream_town_skip":
 			return _dream_town(false)
 		"dream_visit":
@@ -239,10 +239,15 @@ func _music(args: PackedStringArray) -> Array[String]:
 	return _fail("usage: music [play <id> | stop]")
 
 
-func _dream_town(enter: bool) -> Array[String]:
+func _dream_town(enter: bool, args: PackedStringArray = PackedStringArray()) -> Array[String]:
 	if tree == null:
 		return _fail("no tree")
-	var line: String = DreamTown.debug_enter(tree) if enter else DreamTown.debug_skip(tree)
+	var shadow: int = -1
+	if not args.is_empty():
+		if not args[0].is_valid_int() or args[0].to_int() < 1 or args[0].to_int() > 6:
+			return _fail("usage: dream_town [shadow 1 to 6]")
+		shadow = args[0].to_int()
+	var line: String = DreamTown.debug_enter(tree, shadow) if enter else DreamTown.debug_skip(tree)
 	if line.begins_with("error: "):
 		return _fail(line.substr(7))
 	return [line]

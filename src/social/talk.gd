@@ -13,7 +13,7 @@ const SPENT_BY_THE_ANSWER: Array[StringName] = [CedeRules.LUST_FORCE, CedeRules.
 const DEED_WITNESSES: int = 1                # the one spoken to
 const LEAVE_KEY: StringName = &"SHOP_LEAVE"  # the last row of every counter
 const STOP_KEY: StringName = &"SHOP_STOP"    # the only row while the player is being healed
-const SILENCE_KEY: StringName = &"TALK_SILENCE"      # the two standing rows under the answers of a waking talk
+const SILENCE_KEY: StringName = &"TALK_SILENCE"      # the two standing rows under the answers of a line
 const WALK_KEY: StringName = &"TALK_LEAVE"
 const STANDING_ROWS: int = 2
 const SAID_KEPT: int = 300                   # answers remembered in a run
@@ -200,6 +200,9 @@ func _end_silence() -> void:
 	if _node.silence_id != &"":
 		_go(_node.silence_id)
 		return
+	if _def.dream:                           # nobody is shut out in a dream, and its people by day know nothing of it
+		close(&"enough")
+		return
 	Game.npc(_def.npc_id).shut_until = DialogueRules.next_bell(Clock.absolute_hours(), Clock.now_hours(), Clock.tuning)
 	_had_enough = true
 	if _def.enough_key == &"":
@@ -316,14 +319,16 @@ func _show(node: DialogueNode) -> void:
 		_pending = null
 	var shown: TalkLine = TalkLine.new()
 	shown.npc_id = _def.npc_id
-	if Content.has_def(_def.npc_id):
+	if _def.name_key != &"":
+		shown.name_key = _def.name_key
+	elif Content.has_def(_def.npc_id):
 		shown.name_key = Content.actor(_def.npc_id).name_key
 	shown.text_key = node.text_key
 	if node.shop_id != &"":
 		_fill_counter(node, shown)
 	else:
 		shown.choice_keys.append_array(_on_screen)
-		if not _def.dream and not node.choices.is_empty():     # the way out, even when no answer's conditions hold
+		if not node.choices.is_empty():     # the way out, even when no answer's conditions hold
 			shown.choice_keys.append(SILENCE_KEY)
 			shown.choice_keys.append(WALK_KEY)
 			shown.standing = STANDING_ROWS

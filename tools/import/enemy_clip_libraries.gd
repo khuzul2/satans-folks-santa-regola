@@ -14,6 +14,7 @@ extends Node
 ##   <set>_seated.json         authored seated clips of tools/forge/seat_clips.py, in the form of the blows; a clip that says so loops.
 ## With `-- --seated` only the libraries of the <set>_seated.json files are built. With `-- --blows` the present <set>_clips.res are loaded and only the clips of the <set>_blows.json files are put in: every other clip
 ## stays as it is. Without it the libraries are built anew from all three sources.
+## Last, arms that run into the bodies wearing the set are brought out of them (arm_clearance.gd); `-- --arms [--set=<set>]` does only that.
 ## Saves <set>_clips.res. An archetype names the .res in `clip_library`; ActorAnimator adds its clips to the shared humanoid library for
 ## that actor only.
 
@@ -25,6 +26,9 @@ const TRACK_ROOT: String = "Armature/Skeleton3D:"
 func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--blows"):
 		_blows_only()
+		return
+	if OS.get_cmdline_user_args().has("--arms"):
+		_arms_only()
 		return
 	if OS.get_cmdline_user_args().has("--seated"):
 		var amiss: int = _build_seated()
@@ -54,9 +58,26 @@ func _build(set_name: String) -> int:
 			return 1
 	add_blows(lib, set_name)
 	var path: String = DIR + set_name + "_clips.res"
+	var moved: int = ArmClearance.clear(self, lib, path)
 	var err: Error = ResourceSaver.save(lib, path)
-	print("[ENEMYCLIPS] ", set_name, " clips=", lib.get_animation_list().size(), " err=", err)
+	print("[ENEMYCLIPS] ", set_name, " clips=", lib.get_animation_list().size(), " arms moved in ", moved, " err=", err)
 	return 0 if err == OK else 1
+
+
+## The present libraries with the arms brought out of the bodies that wear them now (after new bodies).
+func _arms_only() -> void:
+	var only: String = ""
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--set="):
+			only = a.trim_prefix("--set=")
+	for f: String in DirAccess.get_files_at(DIR):
+		if not f.ends_with("_clips.res") or (not only.is_empty() and f != only + "_clips.res"):
+			continue
+		var lib: AnimationLibrary = load(DIR + f) as AnimationLibrary
+		var moved: int = ArmClearance.clear(self, lib, DIR + f)
+		if moved > 0:
+			print("[ENEMYCLIPS] ", f, " arms moved in ", moved, " err=", ResourceSaver.save(lib, DIR + f))
+	get_tree().quit()
 
 
 func _build_seated() -> int:
@@ -95,6 +116,7 @@ func _blows_only() -> void:
 			continue
 		var before: int = lib.get_animation_list().size()
 		add_blows(lib, set_name)
+		ArmClearance.clear(self, lib, path)
 		var err: Error = ResourceSaver.save(lib, path)
 		failed += 0 if err == OK else 1
 		print("[ENEMYCLIPS] ", set_name, " clips ", before, " -> ", lib.get_animation_list().size(), " err=", err)

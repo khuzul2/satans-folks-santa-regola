@@ -250,6 +250,38 @@ func test_the_candle_follows_the_time_and_when_spent_wakes() -> void:
 	assert_true(_main.player.lantern.held)
 
 
+func test_a_candle_that_burns_out_in_the_middle_of_a_talk_wakes_a_free_player() -> void:
+	await _open()
+	var p: Player = _main.player
+	var hour: float = Clock.now_hours()
+	_main.visit.tuning.length_s = 2.0
+	_main.visit.tuning.gutter_s = 0.5
+	_lie_down()
+	assert_true(await _there())
+	var town: DreamTown = _main.visit.town
+	p.global_position = town.global_position + Vector3(2.2, 0.15, 0.4)
+	await _frames(3)
+	town.mestema.interactable.trigger(p)
+	await _frames(3)
+	assert_not_null(_main.talks.talk, "talking")
+	assert_eq(p.state_id, PlayerFsm.Id.DIALOGUE)
+	assert_true(await _back())
+	await _frames(3)
+	assert_null(_main.talks.talk)
+	assert_eq(p.state_id, PlayerFsm.Id.FREE)
+	assert_false(p.held_still)
+	assert_false(p.dreaming)
+	assert_false(Clock.is_held())
+	assert_eq(Clock.get(&"_dialogue"), false, "the clock at its own speed")
+	assert_almost(Clock.now_hours(), hour, 0.02)
+	assert_eq(Game.state.dialogue.npc_id, &"")
+	assert_false(Game.flag(&"mestema_answered") and Game.flag(&"mestema_said_cave"), "no question was asked")
+	p.feed(PlayerCommand.make(Vector2(0.0, 1.0)))
+	var from: Vector3 = p.global_position
+	await _frames(30)
+	assert_true(p.global_position.distance_to(from) > 0.3, "and can walk")
+
+
 func test_no_part_of_the_candle_is_ever_drawn_larger_than_it_is() -> void:
 	var holder: Node3D = Node3D.new()
 	_tree.root.add_child(holder)

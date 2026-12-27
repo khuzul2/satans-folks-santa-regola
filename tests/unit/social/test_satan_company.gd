@@ -244,7 +244,7 @@ func test_a_dream_talk_is_never_worded() -> void:
 	_sin(Enums.Sin.IRE, 5)
 	var t: Talk = Talk.new(def)
 	t.begin()
-	assert_eq(t.line.choice_keys, _plain([1, 2, 3]))
+	assert_eq(t.line.choice_keys.slice(0, -t.line.standing), _plain([1, 2, 3]))
 
 
 # --- over a line: in the ear and from memory ---

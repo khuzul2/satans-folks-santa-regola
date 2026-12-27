@@ -19,7 +19,7 @@ const JUMP_HOURS: float = 0.1
 const SNAP_REACH_M: float = 6.0
 const STEP_UP_M: float = 0.5
 const AHEAD_M: float = 0.3               # free ground this far past a step: the head stays out of fences
-const TURNS_DEG: Array[float] = [0.0, 35.0, -35.0, 70.0, -70.0, 110.0, -110.0]
+const TURNS_DEG: Array[float] = [0.0, 35.0, -35.0, 70.0, 110.0, -70.0, -110.0]     # to the side it went round the last thing first: else it treads to and fro before it
 const ARRIVE_M: float = 0.35
 const WAYPOINT_M: float = 0.4
 const NO_HEADWAY_M: float = 0.25
@@ -66,6 +66,7 @@ class Animal:
 	var path: PackedVector3Array = PackedVector3Array()
 	var path_i: int = 0
 	var stuck_s: float = 0.0
+	var side: float = 1.0                    # 1 or -1: which way it last went round something
 	var stuck_from: Vector3 = Vector3.ZERO
 	var stuck_n: int = 0
 	var hit_s: float = 0.0
@@ -699,7 +700,7 @@ func _move(a: Animal, dt: float) -> void:
 func _walk(a: Animal, step: Vector3) -> void:
 	var here_free: bool = ground.stands(a.at)
 	for turn: float in TURNS_DEG:
-		var s: Vector3 = step.rotated(Vector3.UP, deg_to_rad(turn))
+		var s: Vector3 = step.rotated(Vector3.UP, deg_to_rad(turn * a.side))
 		var to: Vector3 = a.at + s
 		var floor_y: float = ground.height(to)
 		if not is_finite(floor_y):
@@ -708,6 +709,8 @@ func _walk(a: Animal, step: Vector3) -> void:
 			floor_y = HeightField.shared().height_at(to.x, to.z)
 		elif not ground.stands(to + s.normalized() * AHEAD_M) or absf(floor_y - a.at.y) > STEP_UP_M:
 			continue
+		if turn < -36.0:
+			a.side = -a.side
 		a.moved_mps = s.length()                           # metres here; the caller divides
 		a.at = Vector3(to.x, maxf(floor_y, HeightField.shared().height_at(to.x, to.z)), to.z)
 		a.body.global_position = a.at

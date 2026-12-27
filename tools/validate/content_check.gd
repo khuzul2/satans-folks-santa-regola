@@ -271,8 +271,8 @@ func _check_dialogue(d: DialogueDef) -> void:
 					ends = true
 			if n.choices.is_empty() and n.next_id != &"" and can_end.has(n.next_id):
 				ends = true
-			if not d.dream and n.text_key != &"" and not n.choices.is_empty():
-				ends = true                      # "Leave..." stands under the answers of a waking talk
+			if n.text_key != &"" and not n.choices.is_empty():
+				ends = true                      # "Leave..." stands under all answers
 			if ends:
 				can_end[id] = true
 				changed = true
@@ -284,7 +284,8 @@ func _check_dialogue(d: DialogueDef) -> void:
 
 
 ## The rules of a conversation (studio/talk/plan.md): a fork always leads on, nobody is stuck or faced with more than four
-## answers (in a waking talk "Say nothing..." and "Leave..." stand under them; a dream needs a free answer of its own), one temptation a line, and nothing is done in a dream. A node without a text is a fork.
+## answers ("Say nothing..." and "Leave..." stand under them; in a dream, where nobody is shut out, silence always leads to a
+## line), one temptation a line, and nothing is done in a dream. A node without a text is a fork.
 func _check_talk(d: DialogueDef) -> void:
 	var speaker: ActorDef = (defs[d.npc_id] as ActorDef) if defs.has(d.npc_id) else null
 	var child: bool = speaker != null and not CedeRules.talk_target_allowed(speaker)
@@ -301,7 +302,6 @@ func _check_talk(d: DialogueDef) -> void:
 			fail("dialogue_dream", "%s has a voice or a sin's wording in a dream" % at)
 		var plain: int = 0
 		var forced: int = 0
-		var free: bool = false
 		for c: DialogueChoice in n.choices:
 			if d.dream:
 				_check_dream_effects(c.effects, at)
@@ -311,9 +311,8 @@ func _check_talk(d: DialogueDef) -> void:
 					fail("dialogue_tempts_forbidden", "%s tempts with a person who may never be part of it" % at)
 			else:
 				plain += 1
-				free = free or c.conditions.is_empty()
-		if d.dream and not n.choices.is_empty() and not free:
-			fail("dialogue_no_free_choice", "%s has no answer without conditions and without a sin" % at)
+		if d.dream and not n.choices.is_empty() and n.silence_id == &"":
+			fail("dialogue_dream_silence", "%s has answers and no line for a silence" % at)
 		if plain > MAX_PLAIN_CHOICES:
 			fail("dialogue_choice_count", "%s has %d answers, at most %d" % [at, plain, MAX_PLAIN_CHOICES])
 		if forced > 1:
