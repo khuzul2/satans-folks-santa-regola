@@ -27,6 +27,8 @@ built files differ from the JSON.
 }
 ```
 
+- `name` at the top (optional): the text key of the speaker's name in this talk (`DialogueDef.name_key`), else the actor's.
+  Mestema is "Mestema" in the dream and "Madman" by day.
 - A node with `say` is a line of the person. Without `choices` it goes on to `to`, or ends the talk.
 - A node with `fork` says nothing: the first branch whose conditions hold is taken; the last branch has none (checked). In the
   `.tres` a fork is a node with an empty `text_key`, its branches are choices with an empty `text_key`.
@@ -110,7 +112,8 @@ func cede_fraction() -> float              # 0 to 1, for the prompt's bar
 - Saving: `Game.state.dialogue` holds npc_id and node_id while a talk is open; it is written after the node's effects. On load the service
   waits until the speaker has a body near the player and resumes there; if that has not happened after a few seconds it clears the state.
 - Dream talk (`dream: true`): no Cede, no deed, Standing or truth effects (the builder refuses them), `Game.state.dialogue` stays empty, the
-  Clock is left as it is. Speakers are any Node3D. The owner of the dream opens and closes it.
+  Clock is left as it is. Speakers are any Node3D; the look finds the `Head` bone of a speaker with a `skeleton`. The owner of
+  the dream opens and closes it (`DreamMestemaTalk`: `dlg_dream_mestema`).
 
 # Trade, theft and the price of sin (M3-10, M3-18, M3-24): contract
 

@@ -147,102 +147,107 @@ script = ExtResource("dialogue_node")
 id = &"priest"
 text_key = &"DLG_HERBALIST_PRIEST"
 
-[sub_resource type="Resource" id="cond_flag_26"]
+[sub_resource type="Resource" id="eff_flag_26"]
+script = ExtResource("eff_flag")
+flag = &"asked_herbalist_dose"
+
+[sub_resource type="Resource" id="cond_flag_27"]
 script = ExtResource("cond_flag")
 flag = &"dream_heard_npc_herbalist"
 
-[sub_resource type="Resource" id="dialogue_choice_27"]
+[sub_resource type="Resource" id="dialogue_choice_28"]
 script = ExtResource("dialogue_choice")
 text_key = &"DLG_HERBALIST_ASKS_C1"
 next_id = &"who"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_26")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_27")])
 
-[sub_resource type="Resource" id="dialogue_choice_28"]
+[sub_resource type="Resource" id="dialogue_choice_29"]
 script = ExtResource("dialogue_choice")
 text_key = &"DLG_HERBALIST_ASKS_C2"
 
-[sub_resource type="Resource" id="dialogue_node_29"]
+[sub_resource type="Resource" id="dialogue_node_30"]
 script = ExtResource("dialogue_node")
 id = &"asks"
 text_key = &"DLG_HERBALIST_ASKS"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_26")])
 silence_id = &"one_end"
-choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_27"), SubResource("dialogue_choice_28")])
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_28"), SubResource("dialogue_choice_29")])
 
-[sub_resource type="Resource" id="dialogue_choice_30"]
+[sub_resource type="Resource" id="dialogue_choice_31"]
 script = ExtResource("dialogue_choice")
 text_key = &"DLG_HERBALIST_WHO_C1"
 next_id = &"sleep"
 
-[sub_resource type="Resource" id="dialogue_node_31"]
+[sub_resource type="Resource" id="dialogue_node_32"]
 script = ExtResource("dialogue_node")
 id = &"who"
 text_key = &"DLG_HERBALIST_WHO"
 silence_id = &"sleep"
-choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_30")])
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_31")])
 
-[sub_resource type="Resource" id="dialogue_node_32"]
+[sub_resource type="Resource" id="dialogue_node_33"]
 script = ExtResource("dialogue_node")
 id = &"sleep"
 text_key = &"DLG_HERBALIST_SLEEP"
 next_id = &"dose"
 
-[sub_resource type="Resource" id="eff_find_truth_33"]
+[sub_resource type="Resource" id="eff_find_truth_34"]
 script = ExtResource("eff_find_truth")
 truth_id = &"tru_dose"
 
-[sub_resource type="Resource" id="dialogue_node_34"]
+[sub_resource type="Resource" id="dialogue_node_35"]
 script = ExtResource("dialogue_node")
 id = &"dose"
 text_key = &"DLG_HERBALIST_DOSE"
-effects = Array[ExtResource("eff")]([SubResource("eff_find_truth_33")])
+effects = Array[ExtResource("eff")]([SubResource("eff_find_truth_34")])
 next_id = &"shed"
 
-[sub_resource type="Resource" id="dialogue_node_35"]
+[sub_resource type="Resource" id="dialogue_node_36"]
 script = ExtResource("dialogue_node")
 id = &"shed"
 text_key = &"DLG_HERBALIST_SHED"
 
-[sub_resource type="Resource" id="dialogue_node_36"]
+[sub_resource type="Resource" id="dialogue_node_37"]
 script = ExtResource("dialogue_node")
 id = &"sleep_badly"
 text_key = &"DLG_HERBALIST_SLEEP_BADLY"
 choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_11"), SubResource("dialogue_choice_12")])
 
-[sub_resource type="Resource" id="dialogue_node_37"]
+[sub_resource type="Resource" id="dialogue_node_38"]
 script = ExtResource("dialogue_node")
 id = &"counting"
 text_key = &"DLG_HERBALIST_COUNTING"
 choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_14"), SubResource("dialogue_choice_15")])
 
-[sub_resource type="Resource" id="dialogue_node_38"]
+[sub_resource type="Resource" id="dialogue_node_39"]
 script = ExtResource("dialogue_node")
 id = &"quiet_too"
 text_key = &"DLG_HERBALIST_QUIET_TOO"
 
-[sub_resource type="Resource" id="dialogue_node_39"]
+[sub_resource type="Resource" id="dialogue_node_40"]
 script = ExtResource("dialogue_node")
 id = &"one_end"
 text_key = &"DLG_HERBALIST_ONE_END"
-choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_27"), SubResource("dialogue_choice_28")])
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_28"), SubResource("dialogue_choice_29")])
 
-[sub_resource type="Resource" id="cond_truth_40"]
+[sub_resource type="Resource" id="cond_truth_41"]
 script = ExtResource("cond_truth")
 truth_id = &"tru_dose"
 
-[sub_resource type="Resource" id="dialogue_choice_41"]
+[sub_resource type="Resource" id="dialogue_choice_42"]
 script = ExtResource("dialogue_choice")
 text_key = &"DLG_HERBALIST_LAST_1"
-conditions = Array[ExtResource("cond")]([SubResource("cond_truth_40")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_truth_41")])
 
-[sub_resource type="Resource" id="cond_by_hand_42"]
+[sub_resource type="Resource" id="cond_by_hand_43"]
 script = ExtResource("cond_by_hand")
 
-[sub_resource type="Resource" id="dialogue_choice_43"]
+[sub_resource type="Resource" id="dialogue_choice_44"]
 script = ExtResource("dialogue_choice")
 text_key = &"DLG_HERBALIST_LAST_2"
-conditions = Array[ExtResource("cond")]([SubResource("cond_by_hand_42")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_by_hand_43")])
 
-[sub_resource type="Resource" id="dialogue_choice_44"]
+[sub_resource type="Resource" id="dialogue_choice_45"]
 script = ExtResource("dialogue_choice")
 text_key = &"DLG_HERBALIST_LAST_3"
 
@@ -251,8 +256,8 @@ script = ExtResource("dialogue_def")
 id = &"dlg_herbalist"
 npc_id = &"npc_herbalist"
 start_id = &"in"
-nodes = Array[ExtResource("dialogue_node")]([SubResource("dialogue_node_8"), SubResource("dialogue_node_9"), SubResource("dialogue_node_13"), SubResource("dialogue_node_16"), SubResource("dialogue_node_18"), SubResource("dialogue_node_19"), SubResource("dialogue_node_22"), SubResource("dialogue_node_23"), SubResource("dialogue_node_24"), SubResource("dialogue_node_25"), SubResource("dialogue_node_29"), SubResource("dialogue_node_31"), SubResource("dialogue_node_32"), SubResource("dialogue_node_34"), SubResource("dialogue_node_35"), SubResource("dialogue_node_36"), SubResource("dialogue_node_37"), SubResource("dialogue_node_38"), SubResource("dialogue_node_39")])
+nodes = Array[ExtResource("dialogue_node")]([SubResource("dialogue_node_8"), SubResource("dialogue_node_9"), SubResource("dialogue_node_13"), SubResource("dialogue_node_16"), SubResource("dialogue_node_18"), SubResource("dialogue_node_19"), SubResource("dialogue_node_22"), SubResource("dialogue_node_23"), SubResource("dialogue_node_24"), SubResource("dialogue_node_25"), SubResource("dialogue_node_30"), SubResource("dialogue_node_32"), SubResource("dialogue_node_33"), SubResource("dialogue_node_35"), SubResource("dialogue_node_36"), SubResource("dialogue_node_37"), SubResource("dialogue_node_38"), SubResource("dialogue_node_39"), SubResource("dialogue_node_40")])
 fallout = Dictionary[int, StringName]({2: &"DLG_HERBALIST_F_AVARICE", -1: &"DLG_HERBALIST_F_ROBBED"})
 enough_key = &"DLG_HERBALIST__ENOUGH"
 shut_key = &"DLG_HERBALIST__SHUT"
-last = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_41"), SubResource("dialogue_choice_43"), SubResource("dialogue_choice_44")])
+last = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_42"), SubResource("dialogue_choice_44"), SubResource("dialogue_choice_45")])

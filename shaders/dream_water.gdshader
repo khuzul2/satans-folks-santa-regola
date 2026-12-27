@@ -33,6 +33,8 @@ uniform int glow_count = 0;
 uniform vec4 glow_at[GLOWS_MAX];
 uniform vec3 glow_color : source_color = vec3(1.0, 0.55, 0.18);
 uniform float glow_energy = 1.1;
+uniform int glow_loud = 0;                                   // the first so many are the loud house's
+uniform float glow_loud_boost = 2.6;
 
 varying vec3 wp;
 
@@ -45,7 +47,8 @@ float drowned_glow(vec3 at, vec3 ray, vec2 bend) {
 	float sum = 0.0;
 	for (int i = 0; i < glow_count; i++) {
 		vec3 pane = glow_at[i].xyz;
-		if (dot(pane.xz - at.xz, pane.xz - at.xz) > 110.0) {
+		float away = dot(pane.xz - at.xz, pane.xz - at.xz);
+		if (away > 110.0) {
 			continue;
 		}
 		vec3 n = vec3(sin(glow_at[i].w), 0.0, cos(glow_at[i].w));
@@ -64,8 +67,11 @@ float drowned_glow(vec3 at, vec3 ray, vec2 bend) {
 		}
 		// and the dim warm water round it
 		vec2 under = at.xz + ray.xz * deep / max(-ray.y, 0.12) + bend - pane.xz;
-		got += 0.12 * exp(-dot(under, under) * 1.6);
-		sum += got * exp(-max(deep, 0.0) * 0.16);
+		bool loud = i < glow_loud;
+		got += (loud ? 0.22 : 0.12) * exp(-dot(under, under) * (loud ? 0.5 : 1.6));
+		// boosted, the edge of the reach would show as a line: fade to it
+		float boost = loud ? glow_loud_boost * (1.0 - smoothstep(35.0, 110.0, away)) : 1.0;
+		sum += got * exp(-max(deep, 0.0) * 0.16) * boost;
 	}
 	return sum;
 }

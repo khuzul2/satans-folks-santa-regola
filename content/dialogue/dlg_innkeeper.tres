@@ -92,7 +92,7 @@ choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_13
 
 [sub_resource type="Resource" id="eff_flag_17"]
 script = ExtResource("eff_flag")
-flag = &"asked_about_the_bed"
+flag = &"asked_innkeeper_bed"
 
 [sub_resource type="Resource" id="dialogue_choice_18"]
 script = ExtResource("dialogue_choice")
@@ -250,7 +250,7 @@ conditions = Array[ExtResource("cond")]([SubResource("cond_flag_43")])
 
 [sub_resource type="Resource" id="cond_flag_45"]
 script = ExtResource("cond_flag")
-flag = &"asked_about_the_bed"
+flag = &"asked_innkeeper_bed"
 
 [sub_resource type="Resource" id="dialogue_choice_46"]
 script = ExtResource("dialogue_choice")

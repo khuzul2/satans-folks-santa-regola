@@ -6,11 +6,13 @@ extends RefCounted
 ## church tower goes on too long; whatever lies under the water is cut away (the water is opaque, and the mirror camera
 ## looks up from under it). The ground floor stays true, so the collision is the buildings' own, unchanged.
 ##
+## The game reads the town from its bake (DreamTownBake) and builds it here only when there is none.
 ## Town coordinates: x and z are the world's (the well is the origin), y = 0 is the water.
 
 const POIS_PATH: String = "res://content_src/world/pois.json"
 const SCENE_DIR: String = "res://scenes/world/poi/"
 const GLOW_SHADER: String = "res://scenes/world/buildings/glow.gdshader"
+const TERRAIN_MATERIAL: String = "res://scenes/world/terrain_master.tres"       # what the chunks' meshes wear
 ## The water stands this far above the ground at the well: the square is a mirror.
 const WATER_ABOVE_WELL_M: float = 0.07
 ## Places farther than this from the well are left in the haze (the inn is 94 m out, the gate 118).
@@ -138,26 +140,68 @@ class Town extends RefCounted:
 
 
 static var _town: Town = null
+static var use_bake: bool = true              # off: the tests of the building itself
 
 
-## The town, built once: meshes and shapes are shared by every DreamTown. All in one go.
+## The town, made once: meshes and shapes are shared by every DreamTown. All in one go.
 static func town() -> Town:
-	if _town != null:
-		return _town
+	if _town == null:
+		_town = load_bake()
+	if _town == null:
+		_town = build()
+	return _town
+
+
+## Starts reading the bake in a thread, for `town` or `build_spread` to take up.
+static func request_bake() -> void:
+	if _town == null and _has_bake() \
+			and ResourceLoader.load_threaded_get_status(DreamTownBake.PATH) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		ResourceLoader.load_threaded_request(DreamTownBake.PATH)
+
+
+static func _has_bake() -> bool:
+	return use_bake and ResourceLoader.exists(DreamTownBake.PATH)
+
+
+## The town from its bake, waiting for the thread if it is at it; null when there is none to be read.
+static func load_bake() -> Town:
+	if not _has_bake():
+		return null
+	var asked: bool = ResourceLoader.load_threaded_get_status(DreamTownBake.PATH) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE
+	var bake: DreamTownBake = (ResourceLoader.load_threaded_get(DreamTownBake.PATH) if asked
+			else load(DreamTownBake.PATH)) as DreamTownBake
+	if bake == null:
+		return null
+	return bake.to_town(pane_material(), _wet_material())
+
+
+## The town built from its scenes, now (the bake tool and its test; the game only without a bake).
+static func build() -> Town:
 	var t: Town = _new_town()
 	for poi: Dictionary in _wanted():
 		_build_poi(t, poi)
 	_build_ground(t)
-	_town = t
-	return _town
+	return t
 
 
-## The same town, a frame between one place and the next, for the loading screen; `progress` is told the share done.
-## False when `host` left the tree meanwhile.
+## The same town for the loading screen: the frames go on while the bake is read, or without one there is a frame
+## between one place and the next; `progress` is told the share done. False when `host` left the tree meanwhile.
 static func build_spread(host: Node, progress: Callable = Callable()) -> bool:
 	if _town != null:
 		return true
 	var tree: SceneTree = host.get_tree()
+	if _has_bake():
+		request_bake()
+		while ResourceLoader.load_threaded_get_status(DreamTownBake.PATH) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await tree.process_frame
+			if not is_instance_valid(host) or not host.is_inside_tree():
+				return false
+		if _town == null:
+			_town = load_bake()
+		if _town != null:
+			if progress.is_valid():
+				progress.call(1.0)
+			return true
 	var t: Town = _new_town()
 	var wanted: Array[Dictionary] = _wanted()
 	for i: int in range(wanted.size() + 1):
@@ -456,27 +500,31 @@ static func _commit(buckets: Dictionary[Material, Bucket]) -> ArrayMesh:
 	return mesh if mesh.get_surface_count() > 0 else null
 
 
+## The terrain's own material, darker and wet.
+static func _wet_material() -> ShaderMaterial:
+	var wet: ShaderMaterial = (load(TERRAIN_MATERIAL) as ShaderMaterial).duplicate() as ShaderMaterial
+	wet.set_shader_parameter(&"tint", Color(0.32, 0.36, 0.42))
+	wet.set_shader_parameter(&"roughness", 0.85)
+	wet.set_shader_parameter(&"specular", 0.12)
+	wet.set_shader_parameter(&"roughness_min", 0.8)
+	wet.set_shader_parameter(&"normal_scale", 0.55)
+	# the game's rain sheen mirrors a pale sky: here it lay in white sheets on the church's shore
+	for sheen: StringName in [&"paving_sheen", &"mire_sheen", &"joint_water", &"puddle_amount"]:
+		wet.set_shader_parameter(sheen, 0.0)
+	wet.set_shader_parameter(&"porosity", 0.0)
+	return wet
+
+
 ## The ground that stands out of the water (the terrain's own chunk meshes, darker and wet), and the floor to walk on.
 static func _build_ground(t: Town) -> void:
 	var buckets: Dictionary[Material, Bucket] = {}
-	var wet: ShaderMaterial = null
+	var wet: ShaderMaterial = _wet_material()
+	buckets[wet] = Bucket.new()
 	for ix: int in range(6, 10):
 		for iz: int in range(6, 10):
 			var near: bool = ix >= 7 and ix <= 8 and iz >= 7 and iz <= 8
 			var path: String = "%s%s_lod%d.res" % [TerrainConsts.CHUNK_DIR, TerrainConsts.chunk_name(ix, iz), 0 if near else 1]
 			var mesh: Mesh = load(path) as Mesh
-			if wet == null:
-				wet = (mesh.surface_get_material(0) as ShaderMaterial).duplicate() as ShaderMaterial
-				wet.set_shader_parameter(&"tint", Color(0.32, 0.36, 0.42))
-				wet.set_shader_parameter(&"roughness", 0.85)
-				wet.set_shader_parameter(&"specular", 0.12)
-				wet.set_shader_parameter(&"roughness_min", 0.8)
-				wet.set_shader_parameter(&"normal_scale", 0.55)
-				# the game's rain sheen mirrors a pale sky: here it lay in white sheets on the church's shore
-				for sheen: StringName in [&"paving_sheen", &"mire_sheen", &"joint_water", &"puddle_amount"]:
-					wet.set_shader_parameter(sheen, 0.0)
-				wet.set_shader_parameter(&"porosity", 0.0)
-				buckets[wet] = Bucket.new()
 			var origin: Vector3 = TerrainConsts.chunk_origin(ix, iz)
 			var arrays: Array = mesh.surface_get_arrays(0)
 			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]

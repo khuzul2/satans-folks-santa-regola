@@ -6,6 +6,8 @@ extends Node
 
 ## A speech ran to its end (its last line faded out). Not emitted for a speech that was replaced.
 signal ended(id: StringName)
+## A line has come up, by time or by `advance`.
+signal line_started(id: StringName, index: int)
 
 enum Phase { SILENT, FADE_IN, HOLD, FADE_OUT }
 
@@ -60,6 +62,12 @@ func advance() -> void:
 		phase = Phase.FADE_OUT
 
 
+## Silent at once; `ended` is not emitted.
+func stop() -> void:
+	phase = Phase.SILENT
+	_show(0.0)
+
+
 func is_speaking() -> bool:
 	return phase != Phase.SILENT
 
@@ -108,6 +116,7 @@ func _start_line(n: int) -> void:
 	phase = Phase.FADE_IN
 	label.text = tr(keys[n])
 	_show(0.0)
+	line_started.emit(id, n)
 
 
 func _show(alpha: float) -> void:

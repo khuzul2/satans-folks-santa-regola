@@ -71,7 +71,7 @@ Conditions (`if`): all must hold; `"not": true` turns one round.
 
 Effects (`do`), on a line or an answer: `flag` (+`value`), `item` (+`count`, negative takes), `pennies`, `standing`, `deed` (+`subject`), `find_truth`, `speak_truth` (to the speaker).
 
-Flags that talks use: `met_<role>`; `dream_heard_<npc id>` (heard them in the dream), `robbed_<role>`, `innkeeper_told_of_brother`, `asked_about_the_bed`, `heard_of_the_chains`.
+Flags that talks use: `met_<role>`; `dream_heard_<npc id>` (heard them in the dream), `robbed_<role>`, `innkeeper_told_of_brother`, `asked_innkeeper_bed`, `heard_of_the_chains`.
 `speak_truth` works in code, but no talk uses it yet: Truths cannot be spoken to an elder until the talks of step 3.
 
 ## 3. "Say nothing..." and "Leave..."

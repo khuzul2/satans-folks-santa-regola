@@ -364,6 +364,8 @@ Places are separate scenes, so M5-02 to M5-08 can run in parallel.
 | Val Rendena lore | GD §3, §6, §12.4, §22 | LORE-1 … LORE-13, M5-24, M6-01, M6-03, M6-13 |
 | Night ambushes | GD §8.8, §20 | M2-18, M3-27 … M3-31, M4-01, M4-04, M5-25 … M5-30, M7-01 |
 
+Implementation note (P3-151): the dream village is baked (`tools/world/bake_dream_town.tscn`, run by `bake_village.sh`; architecture.md, the dream village), so the loading only reads it.
+
 ## 14. First day
 
 0. The integrator commits the four documents to `main` and pushes. Before that commit, no worktree can contain them.
