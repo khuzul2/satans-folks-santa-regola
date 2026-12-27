@@ -729,8 +729,10 @@ func _push_from_others(at: Vector3, forward: Vector3) -> Vector3:
 				push += away / d * (ROOM_M - d)
 				if away.dot(forward) < 0.0:
 					push += right * (ROOM_M - d)
-					if d < BEHIND_M and _going[Vector2i(x, z)][i].dot(forward) > WALK_MPS:
-						_close_behind = true
+				var going: Vector3 = _going[Vector2i(x, z)][i]
+				# measured along the middle of both ways, so that where two ways part or cross never both wait
+				if d < BEHIND_M and going.dot(forward) > WALK_MPS and away.dot(forward + going.normalized()) < 0.0:
+					_close_behind = true
 	return push
 
 
