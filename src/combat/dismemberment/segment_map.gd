@@ -49,6 +49,16 @@ static func for_mesh(mesh: Mesh, skin: Skin) -> SegmentMap:
 	return map
 
 
+static func cached(mesh: Mesh) -> bool:
+	return mesh.has_meta(OWN) or _cache.get(mesh.get_instance_id()) != null
+
+
+## Caches a map made elsewhere for `mesh`, unless it has one by now.
+static func keep(mesh: Mesh, map: SegmentMap) -> void:
+	if not cached(mesh):
+		_cache[mesh.get_instance_id()] = map
+
+
 ## The map of a mesh that is one body's alone (cut exactly): not cached, so it goes with that body.
 static func of_own(mesh: Mesh, skin: Skin) -> SegmentMap:
 	var map: SegmentMap = SegmentMap.new()
@@ -75,12 +85,21 @@ static func key_of(segment: int, partner: int) -> int:
 
 
 func _read(mesh: Mesh, skin: Skin) -> void:
+	take_binds(skin)
+	MeshSlicer.readbacks += 1
+	read_surface(mesh.surface_get_arrays(0))
+
+
+# A map made in parts (ExactBody.Warm): `take_binds` on the main thread, `read_surface` on a task, `keep` on the main thread.
+func take_binds(skin: Skin) -> void:
 	if skin != null:
 		for i: int in range(skin.get_bind_count()):
 			bind_names.append(String(skin.get_bind_name(i)))
 			binds.append(skin.get_bind_pose(i))
-	MeshSlicer.readbacks += 1
-	var arrays: Array = mesh.surface_get_arrays(0)
+
+
+## Arrays only: the arrays of surface 0.
+func read_surface(arrays: Array) -> void:
 	if arrays[Mesh.ARRAY_INDEX] != null:
 		indices = arrays[Mesh.ARRAY_INDEX]
 	var ids: PackedInt32Array = PackedInt32Array()

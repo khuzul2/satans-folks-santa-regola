@@ -128,6 +128,120 @@ class Smash extends RefCounted:
 	var broke: Break = null
 
 
+## What `prewarm` reads of one body mesh, read ahead of the body (AmbushWarmup) without a long frame: the sums run on
+## worker tasks on plain arrays, and each `step` on the main thread does one engine call. What is cached meanwhile is left alone.
+class Warm extends RefCounted:
+	var source: Mesh
+	var skin: Skin
+	var map_only: bool = false                     # a mesh that is never cut: only its map
+	const LAST: int = 7
+	var _stage: int = 0
+	var _task: int = -1
+	var _surfaces: Array[Array] = []
+	var _map: SegmentMap = null
+	var _read: MeshSlicer.Source = null
+
+	## True when all is cached; false while there is more to do or a task is still running.
+	func step() -> bool:
+		if _stage > LAST:
+			return true
+		if _task >= 0:
+			if not WorkerThreadPool.is_task_completed(_task):
+				return false
+			_wait()
+		var start: int = Time.get_ticks_usec()
+		var stage: int = _stage
+		_stage += 1
+		match stage:
+			0:                                             # the light sibling
+				if not map_only and not ExactBody._lights.has(source):
+					ExactBody._lights[source] = ExactBody._light_of(source, skin)
+			1:                                             # the map of the worn mesh, which the actor binds to
+				if not SegmentMap.cached(source):
+					MeshSlicer.readbacks += 1
+					_start_map(source.surface_get_arrays(0))
+			2:
+				_keep_map(source)
+				if map_only:
+					_stage = LAST + 1
+					ExactBody._warming.erase(source)
+					return true
+			3:
+				if not ExactBody._prepared.has(source):
+					var from: Mesh = _cut_from()
+					if from.has_meta(MeshSlicer.REST_META):
+						var had: ArrayMesh = from.get_meta(MeshSlicer.REST_META)
+						ExactBody._keep_cut(source, had)
+					else:
+						_surfaces = MeshSlicer.rest_arrays(from)
+						_run(MeshSlicer.mark_rest.bind(_surfaces, MeshSlicer.body_name(from)))
+			4:
+				if not ExactBody._prepared.has(source):
+					ExactBody._keep_cut(source, MeshSlicer.build_rest(_cut_from(), _surfaces))
+				_surfaces = []
+			5:
+				var cut: ArrayMesh = ExactBody._prepared[source]
+				if not MeshSlicer.has_source(cut):
+					_surfaces = MeshSlicer.read_back(cut)
+					_run(_read_cut)
+			6:
+				var cut: ArrayMesh = ExactBody._prepared[source]
+				if _read != null and not MeshSlicer.has_source(cut):
+					MeshSlicer.remember(cut, _read)
+				if not SegmentMap.cached(cut):
+					if _surfaces.is_empty():               # (its Source was there already)
+						MeshSlicer.readbacks += 1
+						_start_map(cut.surface_get_arrays(0))
+					else:
+						_start_map(_surfaces[0])
+			_:
+				_keep_map(ExactBody._prepared[source])
+				_surfaces = []
+				ExactBody._warming.erase(source)
+				return true
+		ExactBody.record("warm_%d" % stage, Time.get_ticks_usec() - start)
+		return false
+
+	## All the rest at once, waiting for a running task: the body is here.
+	func finish() -> void:
+		_wait()
+		while not step():
+			_wait()
+
+	## Given up (the scene is left): the task is waited for and what it made is thrown away.
+	func drop() -> void:
+		_wait()
+		if ExactBody._warming.get(source) == self:
+			ExactBody._warming.erase(source)
+
+	func _cut_from() -> Mesh:
+		var light: Mesh = ExactBody._lights[source]
+		return source if light == null else light
+
+	func _run(work: Callable) -> void:
+		_task = WorkerThreadPool.add_task(work, true, "exact wounds read ahead")
+
+	func _wait() -> void:
+		if _task >= 0:
+			WorkerThreadPool.wait_for_task_completion(_task)
+			_task = -1
+
+	func _read_cut() -> void:
+		_read = MeshSlicer.source_from(_surfaces)
+		_read.gear()
+		_read.blocked()
+
+	func _start_map(arrays: Array) -> void:
+		_map = SegmentMap.new()
+		_map.take_binds(skin)
+		_run(_map.read_surface.bind(arrays))
+
+	func _keep_map(mesh: Mesh) -> void:
+		if _map != null:
+			SegmentMap.keep(mesh, _map)
+			_map = null
+
+
 var wounds: ExactWounds
 var _crushes: Array[Crush] = []          # club blows not yet shown, oldest first; only the oldest is being worked out
 # what a planner sees of the body (a Crush's ExactBody; unused by one that is in the tree, which reads the nodes)
@@ -174,6 +288,7 @@ var _parted: bool = false                # the trunk is in two already
 # what was read for each body mesh, held while the game runs: the data lives on these meshes and goes when they go
 static var _prepared: Dictionary[Mesh, ArrayMesh] = {}
 static var _lights: Dictionary[Mesh, Mesh] = {}
+static var _warming: Dictionary[Mesh, Warm] = {}         # body meshes being read ahead
 
 
 static func record(stage: String, usec: int) -> void:
@@ -233,15 +348,39 @@ static func prewarm(cutter: Dismemberment) -> void:
 	record("prewarm", Time.get_ticks_usec() - start)
 
 
+## Starts reading ahead the body mesh `mesh`, worn with `skin`; null when it is being read already. The caller steps it.
+static func warm(mesh: Mesh, skin: Skin, map_only: bool = false) -> Warm:
+	if _warming.has(mesh):
+		return null
+	ExactCuts.tuning()                       # made here: the tasks only read it
+	var out: Warm = Warm.new()
+	out.source = mesh
+	out.skin = skin
+	out.map_only = map_only
+	_warming[mesh] = out
+	return out
+
+
+## A body of `mesh` is needed now: what is being read ahead for it is done here.
+static func finish_warm(mesh: Mesh) -> void:
+	if _warming.has(mesh):
+		_warming[mesh].finish()
+
+
 ## The mesh that `body` is wounded and cut as: its own, or its glb's light sibling's, with rest positions. Loaded and
 ## made once per body mesh, so a prewarmed one costs nothing at the first blow.
 static func cut_mesh(body: MeshInstance3D) -> ArrayMesh:
 	var source: Mesh = body.mesh
+	finish_warm(source)
 	if _prepared.has(source):
 		return _prepared[source]
 	var light: Mesh = light_mesh(body)
-	var out: ArrayMesh = MeshSlicer.with_rest(source if light == null else light)
-	if light != null:
+	return _keep_cut(source, MeshSlicer.with_rest(source if light == null else light))
+
+
+## `out`, the copy that is cut, in the materials of the body's own mesh, and kept for it.
+static func _keep_cut(source: Mesh, out: ArrayMesh) -> ArrayMesh:
+	if _lights.get(source) != null:
 		for s: int in range(out.get_surface_count()):
 			out.surface_set_material(s, source.surface_get_material(s))
 	_prepared[source] = out
@@ -258,7 +397,11 @@ static func light_mesh(body: MeshInstance3D) -> Mesh:
 
 ## `<name>_light.glb` beside the glb `source` is of; "" without one.
 static func _light_path(source: Mesh) -> String:
-	var file: String = source.resource_path.get_slice("::", 0)
+	return light_file(source.resource_path.get_slice("::", 0))
+
+
+## The lighter sibling of the glb `file`; "" without one.
+static func light_file(file: String) -> String:
 	var path: String = file.get_basename() + LIGHT + ".glb"
 	return path if file.get_extension() == "glb" and ResourceLoader.exists(path) else ""
 

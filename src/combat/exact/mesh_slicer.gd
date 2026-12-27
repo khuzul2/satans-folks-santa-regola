@@ -1,8 +1,8 @@
 class_name MeshSlicer
 extends RefCounted
 ## Exact cut of a skinned, segmented body mesh by a plane given in the POSED skeleton space (trial "exact cuts").
-## Pure static code on arrays, no nodes: `read` and `with_rest` run on the main thread once per mesh, `slice` may run
-## on a WorkerThreadPool task. Both halves keep their skin weights; VERTEX stays in mesh space and CUSTOM0 carries the
+## Pure static code on arrays, no nodes: `read` and `with_rest` run once per mesh and take mesh arrays on the main thread
+## (their sums may run on a task, see ExactBody.Warm), `slice` may run on a WorkerThreadPool task. Both halves keep their skin weights; VERTEX stays in mesh space and CUSTOM0 carries the
 ## rest position of the original mesh (for the wound and cut-face shaders).
 ##
 ## Each segment (UV2.x, architecture.md 6.4) has a mode: SPLIT (triangles are cut by the plane) or a whole side, with
@@ -290,10 +290,25 @@ static func with_rest(mesh: Mesh) -> ArrayMesh:
 		return own
 	if mesh.has_meta(REST_META):
 		return mesh.get_meta(REST_META)
-	var out: ArrayMesh = ArrayMesh.new()
+	var surfaces: Array[Array] = rest_arrays(mesh)
+	mark_rest(surfaces, body_name(mesh))
+	return build_rest(mesh, surfaces)
+
+
+# `with_rest` in its three parts, so that the middle one can run on a task.
+## The arrays of every surface of `mesh` (main thread: a read-back).
+static func rest_arrays(mesh: Mesh) -> Array[Array]:
+	var out: Array[Array] = []
 	for s: int in range(mesh.get_surface_count()):
 		readbacks += 1
-		var arrays: Array = mesh.surface_get_arrays(s)
+		out.append(mesh.surface_get_arrays(s))
+	return out
+
+
+## Writes the rest positions, and on the first surface the gear marks, into what `rest_arrays` gave. Arrays only.
+static func mark_rest(surfaces: Array[Array], body: StringName) -> void:
+	for s: int in range(surfaces.size()):
+		var arrays: Array = surfaces[s]
 		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var rest: PackedFloat32Array = PackedFloat32Array()
 		rest.resize(verts.size() * 3)
@@ -303,7 +318,15 @@ static func with_rest(mesh: Mesh) -> ArrayMesh:
 			rest[v * 3 + 2] = verts[v].z
 		arrays[Mesh.ARRAY_CUSTOM0] = rest
 		if s == 0:
-			arrays[Mesh.ARRAY_COLOR] = _mark_gear(arrays, rest, body_name(mesh))
+			arrays[Mesh.ARRAY_COLOR] = _mark_gear(arrays, rest, body)
+
+
+## The copy of `mesh` made of the marked arrays, kept on `mesh` (main thread).
+static func build_rest(mesh: Mesh, surfaces: Array[Array]) -> ArrayMesh:
+	var out: ArrayMesh = ArrayMesh.new()
+	for s: int in range(surfaces.size()):
+		var arrays: Array = surfaces[s]
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES] if arrays[Mesh.ARRAY_BONES] != null else PackedInt32Array()
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, _flags(verts.size(), bones.size()))
 		out.surface_set_material(s, mesh.surface_get_material(s))
@@ -432,9 +455,28 @@ static func build(surfaces: Array, skin_material: Material, cut_material: Materi
 static func read(mesh: ArrayMesh) -> Source:
 	if mesh.has_meta(SOURCE_META):
 		return mesh.get_meta(SOURCE_META)
+	var src: Source = source_from(read_back(mesh))
+	mesh.set_meta(SOURCE_META, src)
+	return src
+
+
+static func has_source(mesh: ArrayMesh) -> bool:
+	return mesh.has_meta(SOURCE_META)
+
+
+## The surfaces `source_from` takes: the skin and, on a cut mesh, the cut faces (main thread: a read-back).
+static func read_back(mesh: ArrayMesh) -> Array[Array]:
+	var out: Array[Array] = []
+	for s: int in range(mini(mesh.get_surface_count(), 2)):
+		readbacks += 1
+		out.append(mesh.surface_get_arrays(s))
+	return out
+
+
+## What `read` works out from the arrays of `read_back`. Arrays only.
+static func source_from(surfaces: Array[Array]) -> Source:
 	var src: Source = Source.new()
-	readbacks += 1
-	var a: Array = mesh.surface_get_arrays(0)
+	var a: Array = surfaces[0]
 	src.verts = a[Mesh.ARRAY_VERTEX]
 	src.normals = a[Mesh.ARRAY_NORMAL]
 	if a[Mesh.ARRAY_TANGENT] != null:
@@ -449,15 +491,13 @@ static func read(mesh: ArrayMesh) -> Source:
 	src.rest = a[Mesh.ARRAY_CUSTOM0]
 	src.indices = a[Mesh.ARRAY_INDEX]
 	src.stride = floori(float(src.bones.size()) / float(maxi(src.verts.size(), 1)))
-	if mesh.get_surface_count() > 1:
-		readbacks += 1
-		var c: Array = mesh.surface_get_arrays(1)
+	if surfaces.size() > 1:
+		var c: Array = surfaces[1]
 		src.caps = {"v": c[Mesh.ARRAY_VERTEX], "n": c[Mesh.ARRAY_NORMAL], "t": PackedFloat32Array(), "c": PackedColorArray(),
 				"uv": c[Mesh.ARRAY_TEX_UV], "uv2": c[Mesh.ARRAY_TEX_UV2], "b": c[Mesh.ARRAY_BONES], "w": c[Mesh.ARRAY_WEIGHTS],
 				"r": c[Mesh.ARRAY_CUSTOM0], "i": c[Mesh.ARRAY_INDEX]}
 	_classify(src)
 	index_runs(src)
-	mesh.set_meta(SOURCE_META, src)
 	return src
 
 
