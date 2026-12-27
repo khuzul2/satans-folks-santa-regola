@@ -9,10 +9,10 @@ func test_everybody_grown_is_in_it_once() -> void:
 		assert_false(listed.has(e.who), "%s twice" % e.who)
 		listed[e.who] = true
 	var want: Array[StringName] = []
-	for res: Resource in Content.all_of(ActorDef):
+	for res: Resource in Content.all_of(ActorDef):          # npc_fix_: people of test_soul.gd, still there when it ran before in this process
 		var def: ActorDef = res as ActorDef
 		var id: String = String(def.id)
-		if (id.begins_with("amb_") or id.begins_with("npc_")) and def.age_group != Enums.AgeGroup.CHILD \
+		if (id.begins_with("amb_") or id.begins_with("npc_") and not id.begins_with("npc_fix_")) and def.age_group != Enums.AgeGroup.CHILD \
 				and not [&"npc_madman", &"npc_miclet", &"npc_inquisitor"].has(def.id):
 			want.append(def.id)
 	assert_eq(want.size(), 65)
