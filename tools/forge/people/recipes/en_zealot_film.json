@@ -1,7 +1,7 @@
 {
  "sex": "male",
  "fights": true,
- "bends": ["run_l", "run_r", "guard", "smash", "lunge", "brace", "slash", "zeal", "heave", "scythe", "swing", "crouch"],
+ "bends": ["run_l", "run_r", "guard", "smash", "lunge", "brace", "slash", "zeal", "heave", "scythe", "swing", "crouch", "sidle"],
  "moving_face": true,
  "ages": {
   "young": 0.5,
