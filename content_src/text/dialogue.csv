@@ -1,15 +1,17 @@
 keys,en
 DLG_BAKER_AFTER,"You haven't told anybody. I'd have heard. I hear everything, and I haven't heard that."
-DLG_BAKER_AFTER_C1,Give me the cloth. I'll take it up there.
-DLG_BAKER_AFTER_C2,What do they say in the village?
+DLG_BAKER_AFTER_C1,Do you want to hear something?
+DLG_BAKER_AFTER_C2,Give me the cloth. I'll take it up there.
+DLG_BAKER_AFTER_C3,What do they say in the village?
 DLG_BAKER_AGAIN,"Stay a moment, tell me something. I've been up since half past four and nobody has died."
-DLG_BAKER_AGAIN_C1,What do they say in the village?
-DLG_BAKER_AGAIN_C2,Why is the bread flat?
-DLG_BAKER_AGAIN_C2_AVARICE,You charge the full penny for half a loaf?
-DLG_BAKER_AGAIN_C2_IRE,Flat again. What are you doing to it?
-DLG_BAKER_AGAIN_C2_LUST,"Strong arms, and nothing to show for it."
-DLG_BAKER_AGAIN_C2_PRIDE,I have eaten better bread off a floor. Explain yourself.
-DLG_BAKER_AGAIN_C3,You carry a basket up the north path.
+DLG_BAKER_AGAIN_C1,Do you want to hear something?
+DLG_BAKER_AGAIN_C2,What do they say in the village?
+DLG_BAKER_AGAIN_C3,Why is the bread flat?
+DLG_BAKER_AGAIN_C3_AVARICE,You charge the full penny for half a loaf?
+DLG_BAKER_AGAIN_C3_IRE,Flat again. What are you doing to it?
+DLG_BAKER_AGAIN_C3_LUST,"Strong arms, and nothing to show for it."
+DLG_BAKER_AGAIN_C3_PRIDE,I have eaten better bread off a floor. Explain yourself.
+DLG_BAKER_AGAIN_C4,You carry a basket up the north path.
 DLG_BAKER_AGAIN_V1,He knows about the innkeeper already. He has made it better in the telling.
 DLG_BAKER_ARMS,"Get along with you. I've flour on, and it shows where people put their hands."
 DLG_BAKER_BASKET,"Foxes. I feed the foxes. Why, what have you heard?"
@@ -35,6 +37,15 @@ DLG_BAKER_IN_FOUR,Who saw that? From up there? And all these years he has let me
 DLG_BAKER_LAST_1,The basket. Somebody has to take the basket up.
 DLG_BAKER_LAST_2,Wait till they hear about this.
 DLG_BAKER_LAST_3,It smells burnt. Can you smell that?
+DLG_BAKER_NEWS,"Do I want to! Wait, I'll put this down. Now. Slowly, from the beginning, and don't leave out who was there."
+DLG_BAKER_NEWS_BED,"Lies in it? Lying down? I knew it. I have always said nobody, but I never said it with conviction."
+DLG_BAKER_NEWS_BELL,"On purpose! Then I've been getting up too early for nineteen years. Oh, he'll hear about that."
+DLG_BAKER_NEWS_C1,The smith waters his iron.
+DLG_BAKER_NEWS_C2,Somebody lies in the bed that the innkeeper makes.
+DLG_BAKER_NEWS_C3,The herbalist talks to her jars.
+DLG_BAKER_NEWS_C4,The sacristan rings the hours wrong on purpose.
+DLG_BAKER_NEWS_SMITH,"Waters it! How does one water iron? No, don't tell me, I'll find out as I tell it."
+DLG_BAKER_NEWS_WITCH,"Well, who else would she talk to? But do they answer? I'll say that they answer."
 DLG_BAKER_PENNY,"It weighs the same. The hole is what's missing, and I don't charge for the hole."
 DLG_BAKER_REFUSES,"Then they're tidy foxes! What do you want, to spoil a man's morning?"
 DLG_BAKER_REFUSES_C1,Look at me when I ask you something. Who eats it?
@@ -44,6 +55,7 @@ DLG_BAKER_SOMETHING,Nothing? That's something too. By noon you'll have a secret.
 DLG_BAKER_TELLS,"I don't know! I don't know who. I put it by the timber, and in the morning it's gone, and the cloth is folded."
 DLG_BAKER_TELLS_2,"My mother folded in four. She went in with the others. She took her apron with her, as if she'd be back for supper."
 DLG_BAKER_THANKS,"I'll give you a loaf for that. No, you're right. That's no thanks."
+DLG_BAKER_WAITING,"You're doing that on purpose. That's cruel, do you know that?"
 DLG_BAKER_WHO,"Everybody, and none of them, if you ask. The smith's nails are getting shorter, the innkeeper makes a bed for nobody, and the housekeeper looks out of the window. I name no names."
 DLG_BAKER_WHO_2,And the smith says he never asks what a chain is for! My father lay awake that whole night from the hammering. He said it sounded like three.
 DLG_BAKER__ENOUGH,Lovely. And who am I going to tell that to?
@@ -110,6 +122,12 @@ DLG_BLACKSMITH_TOO_DEAR,"Then it stays where it is. The count's sergeant offered
 DLG_BLACKSMITH_TOO_DEAR_C1,You will take less. And you will thank me for it.
 DLG_BLACKSMITH_TOO_DEAR_C2,"Another day, then."
 DLG_BLACKSMITH_TOO_DEAR_W1,That is what it is worth to him. Tell him what it is worth to you.
+DLG_BLACKSMITH_TRACED,"I water my iron. Eleven people have asked me how. I asked the baker who told him, and he was so pleased to be asked."
+DLG_BLACKSMITH_TRACED_C1,It was a lie. I will tell them so.
+DLG_BLACKSMITH_TRACED_C2,People talk.
+DLG_BLACKSMITH_TRACED_QUIET,Forty years at this fire. And you needed one morning.
+DLG_BLACKSMITH_TRACED_TAKES,Then say it as loudly as the other thing. It won't travel as far.
+DLG_BLACKSMITH_TRACED_TALK,No. You talk. People repeat.
 DLG_BLACKSMITH_WEIGHT,Enough. Ask me about nails.
 DLG_BLACKSMITH_WEIGHT_C1,The whole street lay awake that night. They counted three.
 DLG_BLACKSMITH_WEIGHT_C2,"Nails, then."
@@ -275,6 +293,12 @@ DLG_HERBALIST_TOO_DEAR,I was paid in promises once. Come back with pennies.
 DLG_HERBALIST_TOO_DEAR_C1,"You will take half, and be glad somebody came."
 DLG_HERBALIST_TOO_DEAR_C2,I will come back.
 DLG_HERBALIST_TOO_DEAR_W1,"She has given more than this away, to worse people. Remind her."
+DLG_HERBALIST_TRACED,"Yesterday a child threw a stone at my shutter, and its mother held its coat for it. The baker gave me your name before I had asked."
+DLG_HERBALIST_TRACED_C1,It was a lie. I will tell them so.
+DLG_HERBALIST_TRACED_C2,People talk.
+DLG_HERBALIST_TRACED_QUIET,"I know what people do when they talk like that for long enough. So do you, by now."
+DLG_HERBALIST_TRACED_TAKES,Tell the mother first. Then the child. The child will believe you.
+DLG_HERBALIST_TRACED_TALK,"They do. Thirty years ago they talked for a week, and then they raised their hands."
 DLG_HERBALIST_WHO,Who told you that?
 DLG_HERBALIST_WHO_C1,You did.
 DLG_HERBALIST__ENOUGH,"I have sick people who talk more than you. Go on, out."
@@ -433,6 +457,12 @@ DLG_INNKEEPER_TOO_DEAR_C1,Half. And you will bow when I take it.
 DLG_INNKEEPER_TOO_DEAR_C2,Another time.
 DLG_INNKEEPER_TOO_DEAR_V1,The smith thanked you for it. Shall we see whether this one does?
 DLG_INNKEEPER_TOO_DEAR_W1,He pours for soldiers who never pay. Why should you?
+DLG_INNKEEPER_TRACED,They stand under the window and count the candles. The baker says that he has it from you.
+DLG_INNKEEPER_TRACED_C1,It was a lie. I will tell them so.
+DLG_INNKEEPER_TRACED_C2,People talk.
+DLG_INNKEEPER_TRACED_QUIET,I went up and looked. God help me. I went up and looked whether somebody was lying there.
+DLG_INNKEEPER_TRACED_TAKES,Tell them. They will go on looking up at the window. But tell them.
+DLG_INNKEEPER_TRACED_TALK,Yes. I have a bed upstairs because people talked.
 DLG_INNKEEPER_WALKED,He could walk. I told you that. Don't make me say it twice.
 DLG_INNKEEPER_WARM,Nobody. That is why I use two blankets.
 DLG_INNKEEPER__ENOUGH,Well. Some of us have cups to wash.
@@ -535,6 +565,12 @@ DLG_SACRISTAN_SEVENTH,"The one you are standing on. No, it holds, if one doesn't
 DLG_SACRISTAN_SHOE,The left one. You are looking down. Everybody looks down when I say that.
 DLG_SACRISTAN_SHUTTERS,You close your shutters. The left one doesn't close well.
 DLG_SACRISTAN_STONES,"If you want to know about him, ask his housekeeper. She says that she can't read. On Sundays she stands in the old graveyard and reads the stones aloud. With the dates."
+DLG_SACRISTAN_TRACED,"A quarter of an hour, from each of them. It is good, I will say that. I would have thought of something with money. The baker sends his regards."
+DLG_SACRISTAN_TRACED_C1,It was a lie. I will tell them so.
+DLG_SACRISTAN_TRACED_C2,People talk.
+DLG_SACRISTAN_TRACED_QUIET,I use that trick myself. Now I know what it is like from below.
+DLG_SACRISTAN_TRACED_TAKES,"No, leave a little of it. They have never been so punctual."
+DLG_SACRISTAN_TRACED_TALK,"They do, and I ring for them. Go down slowly. The seventh step."
 DLG_SACRISTAN_UNDER,"The madman told you too, then. Under the Baron's crypt there is an altar, older than the Baron. The way down is under his own coffin. They built the stair first and put the coffin on it."
 DLG_SACRISTAN_UNDER_2,I carried the lamp for the mason who closed it. He never took another job in this valley.
 DLG_SACRISTAN_VACANT,Quiet in the rectory. I went through his cupboards. Forty candles! He told me there were six.

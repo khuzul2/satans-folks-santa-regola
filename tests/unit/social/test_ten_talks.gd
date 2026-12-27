@@ -85,6 +85,15 @@ func _world(world: String) -> void:
 			_find(TRUTHS)
 			Game.add_item(&"itm_cloth", 1)
 			Game.add_item(&"itm_baron_letter", 1)
+		"traced":                            # the four victims have found out who told it
+			_met()
+			for id: StringName in [&"rum_smith", &"rum_bed", &"rum_witch", &"rum_bell"] as Array[StringName]:
+				Game.state.run.rumours[id] = RumourRules.entry(Clock.absolute_hours(), true)
+				Game.state.run.rumours[id]["stage"] = RumourRules.LAST_STAGE
+				Game.state.run.rumours[id]["traced"] = true
+		"news":                              # the baker after the loaves, with something to be told
+			_met()
+			Game.set_flag(&"baker_told_of_loaves")
 		"betrayed":
 			_met()
 			Game.set_flag(&"betrayed_housekeeper")
@@ -150,6 +159,7 @@ func _walk(npc_id: StringName, world: String) -> void:
 
 func test_every_line_of_the_ten_talks_is_reached_and_none_is_a_dead_end() -> void:
 	var worlds: Array[String] = ["fresh", "met", "told", "dead", "manners", "broke", "hated", "bloody", "heard", "carrying", "betrayed",
+			"traced", "news",
 			"ire", "lust", "avarice", "pride"]
 	for truth: StringName in TRUTHS:
 		worlds.append(String(truth))

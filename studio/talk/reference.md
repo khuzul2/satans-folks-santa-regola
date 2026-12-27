@@ -23,7 +23,7 @@ entry here in the same commit. The contracts the code was built from are in `pla
 | 14 | Full talks for six more people, and speaking a Truth | built | 3 |
 | 15 | Lies: two stories that don't fit | built | 4 |
 | 16 | Carried words, and things on the counter | built | 4 |
-| 17 | Rumours and the village's name for you | planned | 5 |
+| 17 | Rumours and the village's name for you | built | 5 |
 | 18 | The confessional | planned | 6 |
 | 19 | The Regola | planned | 7 |
 | 20 | Vigilio's table | planned | 8 |
@@ -68,12 +68,14 @@ Conditions (`if`): all must hold; `"not": true` turns one round.
 | `weather` | one of these |
 | `npc_dead` | this person is dead |
 | `obsessed` | the speaker is Obsessed at least to this stage |
+| `rumour` (+`traced`), `known_as`, `may_tell_rumour` | rumours (17) |
 | `deed` | the deed was done at least once in this run |
 | `by_hand` | the player killed the speaker (last words only) |
 | `said`: "file/node/answer" | this answer was given in this run, in any wording (answer = its number from 1, `cede` or `silence`) |
 | `unsaid`: the same | it was on screen, passed over, and never given |
 
-Effects (`do`), on a line or an answer: `flag` (+`value`), `item` (+`count`, negative takes), `pennies`, `standing`, `deed` (+`subject`), `find_truth`, `speak_truth` (to the speaker).
+Effects (`do`), on a line or an answer: `flag` (+`value`), `item` (+`count`, negative takes), `pennies`, `standing`, `deed` (+`subject`), `find_truth`, `speak_truth` (to the speaker),
+`rumour`, `end_rumour` (17).
 
 Flags that talks use: `met_<role>`; `dream_heard_<npc id>` (heard them in the dream), `robbed_<role>`, `innkeeper_told_of_brother`, `asked_innkeeper_bed`, `heard_of_the_chains`.
 `speak_truth` is on the `hear` lines of the four elders (14).
@@ -209,15 +211,29 @@ Picked: only where it fits, and things as well as words. Not picked: a pocket of
   (`betrayed_hunter`). The Truth stays found.
 - **The folded cloth** (`itm_cloth`, from Adelperio): Fringilla knows whose it was, and keeps it.
 
-# Planned
-
 ## 17. Rumours and the name
 
-Picked: all three, as one system.
+Picked: all three, as one system. Words: `content_src/rumours.json` (7 about the player, 4 about a person). Numbers: `content/rules/rumours.tres`.
 
-- A rumour starts from a deed done before people, or from one thing a day told to the baker about one of the main people. It moves on at each bell and grows, three times at most, and is heard in small talk.
-- The strongest rumour about the player becomes their name at the next dawn: greetings, the watch and the Regola use it. It may be wrong.
-- A rumour the player started can be traced: the victim asks the baker and comes to the player.
+- **Start.** A deed in a rumour's `from`, seen by at least one witness, starts it at stage 0 (for a spoken Truth the elder is the witness). Done again, it stays at its stage and stands anew.
+- **Telling.** The baker offers "Do you want to hear something?" once a day: one of four things about the smith, the innkeeper, the herbalist or the sacristan, if they live.
+- **Growth.** At each bell but Midnight a rumour that has stood 2 game hours goes up a stage, to stage 2. There it runs 48 hours more. A clock that is set rings no bell and moves nothing.
+- **Heard.** A press of small talk on a grown villager without a talk, or on a youth, gives a rumour one time in two: first one whose stage the player has not heard. One about the player is not told to
+  them twice at the same stage. Children under 13 and the watch tell none. A `first` line and Satan's mouth go before it. A rumour about a dead person is over.
+- **The name.** At each dawn the heaviest rumour about the player at stage 2 becomes their name (`weight` x (stage + 1); a tie keeps the name). Grown villagers greet with it two times in three
+  (a `first` greeting, "Is that blood?", still goes before it). It stands on the character page and stays until another takes it. The watch and the Regola do not use it yet.
+- **Traced.** 6 hours after a told rumour reaches stage 2, if the baker lives, the victim knows. They give no greeting, and their talk opens once with `traced`: take it back (ends it, Standing -0.10),
+  shrug (-0.25) or say nothing.
+- **The victim** of a rumour at stage 1 or 2 who keeps a shop asks 20 % less. The sacristan sells nothing.
+- **Known gap:** nothing books `deed_mass` yet, so "Little Bishop" cannot start.
+
+In a talk: conditions `{"rumour": id}` (running), with `"traced": true`; `{"known_as": id}` (about the player); `{"may_tell_rumour": true}`. Effects `{"rumour": id}` (the player tells it),
+`{"end_rumour": id}`. Not in dream talks. In `rumours.json` a rumour about the player has `id`, `about: "player"`, `weight`, `from`, `name`, three `tells` and `greets`; one about a person has `id`, `about`
+(npc id), `traced`, `ask`, `baker` and three `tells` (`ask` and `baker` repeat the words of the baker's talk, which is what is shown).
+
+State: `RunState.rumours` (id -> `stage`, `at`, `told_by_player`, `heard`, `traced`), `known_as`, `rumour_told_day`; left out of the save while empty.
+
+# Planned
 
 ## 18. The confessional
 
@@ -266,7 +282,7 @@ Edit only `content_src/dialogue/<name>.json`, then run `tools/validate/build_dia
 - Answers may carry `"as": {"pride": "..."}` and `"as_to": {"pride": "node"}` (12); lines may carry `"voice": [{"kind": "ear"|"memory", "say": "...", "if": [...]}]` (13).
 - Mestema's errands (dream) wait for `asked_innkeeper_bed`, `asked_herbalist_dose` and `asked_blacksmith_chain`: keep them on those lines.
 - Don't write "Good day." as an answer that only ends the talk: "Leave..." does that. Keep a closing answer only when it says something.
-- Shops: `content_src/shops.json`. Small talk: `content_src/small_talk.json`. Fields of counters: `plan.md`, "Trade inside a talk".
+- Shops: `content_src/shops.json`. Small talk: `content_src/small_talk.json`. Rumours: `content_src/rumours.json`. Fields of counters: `plan.md`, "Trade inside a talk".
 
 ## Where things are
 
@@ -280,8 +296,9 @@ Edit only `content_src/dialogue/<name>.json`, then run `tools/validate/build_dia
 | Satan: budget, mouths; the sign; where eyes are | `src/social/satan_voice.gd`, `src/rules/voice_rules.gd`; `voice_sign.gd`, `voice_eyes.gd`; flames: `FlameMotion.draw_to` |
 | Small talk | `src/social/small_talk.gd`, `src/rules/small_talk_rules.gd` |
 | Aftermath | `src/social/fallout*.gd` |
+| Rumours and the name | `src/social/rumours.gd`, `src/rules/rumour_rules.gd`; words `content_src/rumours.json` |
 | The plate; words outside a talk | `src/ui/dialogue_view.gd`; `src/ui/speech_line.gd` |
 | Building and checking content | `tools/validate/dialogue_build.gd`, `content_check.gd` |
-| Numbers | `content/rules/talk.tres`, `small_talk.tres`, `fallout.tres`, `economy.tres` |
-| Pictures | `tools/capture/talk_shots.tscn` (`--npc= --picks= --last`), `voice_sign_shots.tscn` (`--npc=`) |
+| Numbers | `content/rules/talk.tres`, `small_talk.tres`, `fallout.tres`, `economy.tres`, `voice.tres`, `rumours.tres` |
+| Pictures | `tools/capture/talk_shots.tscn` (`--npc= --picks= --last --known-as=`), `voice_sign_shots.tscn` (`--npc=`) |
 | Tests | `tests/unit/social`, `tests/integration/social`, `tests/integration/ui/test_dialogue_view.gd` |

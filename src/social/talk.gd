@@ -231,7 +231,7 @@ func _choose_row(index: int) -> void:
 		return
 	var offer: ShopOffer = _offers[index]
 	var shop: ShopDef = Shop.def(_node.shop_id)
-	var cost: int = Shop.price_today(offer)
+	var cost: int = Shop.price_today(offer, shop.npc_id)
 	if Game.state.player.pennies >= cost:
 		selected = index
 		_sell(shop, offer, cost)
@@ -271,7 +271,7 @@ func _stop_service() -> void:
 func _force_sale(choice: DialogueChoice) -> void:
 	var offer: ShopOffer = _pending
 	var shop: ShopDef = _pending_shop
-	var cost: int = Shop.forced_today(offer)
+	var cost: int = Shop.forced_today(offer, shop.npc_id)
 	_pending = null
 	_apply(choice.effects)
 	if _over:
@@ -289,7 +289,7 @@ func _force_sale(choice: DialogueChoice) -> void:
 ## A sale can be forced only of what is still pending here, and only with the money for it.
 func _can_force() -> bool:
 	return _pending != null and _node.id == _pending_node and Shop.offered(_pending_shop, _pending) \
-			and not Shop.refuses(_pending_shop) and Game.state.player.pennies >= Shop.forced_today(_pending)
+			and not Shop.refuses(_pending_shop) and Game.state.player.pennies >= Shop.forced_today(_pending, _pending_shop.npc_id)
 
 
 func _go(node_id: StringName) -> void:
@@ -399,7 +399,7 @@ func _fill_counter(node: DialogueNode, shown: TalkLine) -> void:
 	for o: ShopOffer in _offers:
 		shown.choice_keys.append(Shop.name_key(o))
 		shown.counts.append(o.count)
-		shown.prices.append(Shop.price_today(o))
+		shown.prices.append(Shop.price_today(o, shop.npc_id))
 	shown.choice_keys.append(LEAVE_KEY)
 
 
@@ -438,6 +438,10 @@ func _apply(effects: Array[Eff]) -> void:
 			Game.change_pennies((e as EffPennies).delta)
 		elif _def.dream:
 			continue
+		elif e is EffRumour:
+			Rumours.tell((e as EffRumour).rumour_id)
+		elif e is EffEndRumour:
+			Rumours.end((e as EffEndRumour).rumour_id)
 		elif e is EffStanding:
 			Soul.add_standing((e as EffStanding).delta_hundredths)
 		elif e is EffDeed:

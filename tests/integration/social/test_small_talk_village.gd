@@ -166,3 +166,17 @@ func test_hood_and_gloves_come_off_and_go_on_and_are_saved() -> void:
 	assert_eq(Game.state.player.equipped.get(&"hands", &""), &"itm_gloves")
 	_toggle(&"itm_hood")
 	assert_eq(Game.state.player.equipped.get(&"head", &""), &"itm_hood")
+
+
+func test_the_village_name_stands_on_the_character_page() -> void:
+	await _open_game()
+	assert_not_null(_main.get_node_or_null("Rumours"), "the node is in the game")
+	var page: CharacterMenu = _main.find_children("*", "CharacterMenu", true, false)[0] as CharacterMenu
+	page.open()
+	assert_false(page.name_label.visible, "no name yet")
+	page.close()
+	Game.state.run.known_as = &"rum_fist"
+	page.open()
+	assert_true(page.name_label.visible)
+	assert_eq(page.name_label.text, "The village calls you: the Fist")
+	page.close()

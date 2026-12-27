@@ -20,6 +20,10 @@ var sins: Array[int] = []                     # index = Enums.Sin
 var last_ceded: Array[float] = []             # absolute in-game hours, -1 = never
 var mouth_level: int = 0                      # TalkTuning.own_mouth_level
 var said: Array[Dictionary] = []              # RunState.said: read only
+var rumours: Array[StringName] = []           # running
+var traced: Array[StringName] = []            # ...and traced to the player
+var known_as: StringName = &""
+var may_tell_rumour: bool = true
 
 
 static func gather(npc_id: StringName) -> TalkFacts:
@@ -49,4 +53,11 @@ static func gather(npc_id: StringName) -> TalkFacts:
 	for key: String in state.run.deed_counts:    # "deed_id:subject_id"
 		if state.run.deed_counts[key] > 0:
 			f.deeds[StringName(key.get_slice(":", 0))] = true
+	for id: StringName in state.run.rumours:
+		if Rumours.is_running(id):
+			f.rumours.append(id)
+			if Rumours.is_traced(id):
+				f.traced.append(id)
+	f.known_as = state.run.known_as
+	f.may_tell_rumour = Rumours.may_tell()
 	return f

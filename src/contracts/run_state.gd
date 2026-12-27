@@ -33,6 +33,9 @@ var voice_day: int = 0                               # Satan's budget (VoiceRule
 var voice_count: int = 0                             # sentences of his that day
 var voice_ear: bool = false                          # one of them was in the player's ear
 var voice_said: Array[StringName] = []               # text keys heard in this run: each once
+var rumours: Dictionary[StringName, Dictionary] = {} # running: id -> RumourRules.entry
+var known_as: StringName = &""                        # the rumour whose name the village calls the player
+var rumour_told_day: int = -1                        # the day the player last told one
 
 
 func to_dict() -> Dictionary:
@@ -92,6 +95,15 @@ func to_dict() -> Dictionary:
 		out["voice_count"] = voice_count
 		out["voice_ear"] = voice_ear
 		out["voice_said"] = JsonUtil.names_to_array(voice_said)
+	if not rumours.is_empty():
+		var running: Dictionary = {}
+		for id: StringName in rumours:
+			running[String(id)] = rumours[id].duplicate()
+		out["rumours"] = running
+	if known_as != &"":
+		out["known_as"] = String(known_as)
+	if rumour_told_day >= 0:
+		out["rumour_told_day"] = rumour_told_day
 	return out
 
 
@@ -143,4 +155,13 @@ static func from_dict(d: Dictionary) -> RunState:
 	out.voice_count = JsonUtil.get_int(d, "voice_count")
 	out.voice_ear = JsonUtil.get_bool(d, "voice_ear")
 	out.voice_said = JsonUtil.names_from_array(JsonUtil.get_array(d, "voice_said"))
+	var running: Dictionary = JsonUtil.get_dict(d, "rumours")
+	for k: Variant in running:
+		if running[k] is Dictionary:
+			var r: Dictionary = running[k]
+			out.rumours[StringName(str(k))] = {"stage": JsonUtil.get_int(r, "stage"), "at": JsonUtil.get_float(r, "at"),
+					"told_by_player": JsonUtil.get_bool(r, "told_by_player"), "heard": JsonUtil.get_int(r, "heard", -1),
+					"traced": JsonUtil.get_bool(r, "traced")}
+	out.known_as = StringName(str(d.get("known_as", "")))
+	out.rumour_told_day = JsonUtil.get_int(d, "rumour_told_day", -1)
 	return out

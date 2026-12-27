@@ -16,6 +16,8 @@ const SMALL_TALK_FILE: String = "small_talk.json"      # beside the folder of th
 const SMALL_CSV_PATH: String = "res://content_src/text/small_talk.csv"
 const VOICE_FILE: String = "voice.json"                # beside the folder of the talks
 const VOICE_CSV_PATH: String = "res://content_src/text/voice.csv"
+const RUMOURS_FILE: String = "rumours.json"            # beside the folder of the talks
+const RUMOURS_CSV_PATH: String = "res://content_src/text/rumours.csv"
 const WEATHERS: Array[String] = ["clear", "fog", "rain", "storm", "drizzle"]     # order of Enums.Weather
 
 var errors: Array[String] = []
@@ -23,6 +25,7 @@ var files: Dictionary[String, String] = {}      # "<dialogue id>.tres" -> text
 var csv: String = ""
 var small_csv: String = ""                      # "" = no small talk source beside the folder
 var voice_csv: String = ""                      # "" = no voice source beside the folder
+var rumours_csv: String = ""                    # "" = no rumour source beside the folder
 
 var _rows: Dictionary[String, String] = {}      # text key -> words
 var _subs: Array[String] = []
@@ -33,6 +36,8 @@ var _by_id: Dictionary[String, Dictionary] = {}      # node id -> its source, of
 var _answers: Dictionary[String, Array] = {}         # node id -> the sub ids of its choices, built once
 var _talks: Dictionary[String, Dictionary] = {}      # file name without .json -> its source, for `said`
 var _spoken: Array[String] = []                      # the truths the talk in hand speaks, for `truth: any`
+var _rumour_about: Dictionary[String, String] = {}   # rumour id -> `about`
+var _dream: bool = false                             # the talk in hand is one of the dream
 
 
 ## Every .json of a folder. Returns false when something was refused (`errors`).
@@ -41,7 +46,7 @@ func build_dir(dir_path: String) -> bool:
 	for f: String in DirAccess.get_files_at(dir_path):
 		if f.ends_with(".json"):
 			sources[f] = FileAccess.get_file_as_string(dir_path.path_join(f))
-	return build(sources, _beside(dir_path, SMALL_TALK_FILE), _beside(dir_path, VOICE_FILE))
+	return build(sources, _beside(dir_path, SMALL_TALK_FILE), _beside(dir_path, VOICE_FILE), _beside(dir_path, RUMOURS_FILE))
 
 
 static func _beside(dir_path: String, file_name: String) -> String:
@@ -49,11 +54,18 @@ static func _beside(dir_path: String, file_name: String) -> String:
 	return FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
 
 
-## `sources`: file name -> JSON text. `small_talk` and `voice`: the text of small_talk.json and voice.json, "" = none.
-func build(sources: Dictionary[String, String], small_talk: String = "", voice: String = "") -> bool:
+## `sources`: file name -> JSON text. `small_talk`, `voice` and `rumours`: the text of those .json files, "" = none.
+func build(sources: Dictionary[String, String], small_talk: String = "", voice: String = "", rumours: String = "") -> bool:
 	errors.clear()
 	files.clear()
 	_rows.clear()
+	_rumour_about.clear()
+	_dream = false
+	rumours_csv = ""
+	if not rumours.is_empty():                  # first: the talks name rumours
+		_rumours(rumours)
+		rumours_csv = _table()
+		_rows.clear()
 	var names: Array[String] = []
 	names.assign(sources.keys())
 	names.sort()
@@ -70,6 +82,7 @@ func build(sources: Dictionary[String, String], small_talk: String = "", voice: 
 		_where = stem + ".json"
 		_dialogue(_talks[stem])
 	csv = _table()
+	_dream = false
 	small_csv = ""
 	if not small_talk.is_empty():
 		_rows.clear()
@@ -136,6 +149,7 @@ func _dialogue(d: Dictionary) -> void:
 	var npc: String = _id(d.get("npc", ""), "`npc`")
 	var start: String = _id(d.get("start", ""), "`start`")
 	var dream: bool = d.get("dream", false) == true
+	_dream = dream
 	if not id.begins_with("dlg_"):
 		_fail("`id` must begin with dlg_")
 	if files.has(id + ".tres"):
@@ -567,6 +581,87 @@ func _mouths(text: String) -> void:
 	files["%s.tres" % VoiceDef.ID] = out
 
 
+func _rumour(value: Variant, what: String) -> String:
+	var id: String = str(value)
+	if not _rumour_about.has(id):
+		_fail("%s: no such rumour `%s`" % [what, id])
+	return id
+
+
+## Rumours (studio/talk/plan.md step 5): one RumoursDef and its own table. `ask` and `baker` are the baker's words, which
+## stand in his talk; `traced` is the file's own short name for the victim.
+func _rumours(text: String) -> void:
+	_where = RUMOURS_FILE
+	var parsed: Variant = JSON.parse_string(text)
+	if not (parsed is Dictionary):
+		_fail("is not a JSON object")
+		return
+	var d: Dictionary = parsed
+	_only(d, ["_comment", "rumours"], "the file")
+	_subs.clear()
+	_scripts = ["rumours_def", "rumour_def"]
+	_n = 0
+	var refs: Array[String] = []
+	for r: Dictionary in _objects(d, "rumours"):
+		var id: String = _id(r.get("id", ""), "a rumour `id`")
+		var what: String = "rumour `%s`" % id
+		var about: String = str(r.get("about", ""))
+		var player: bool = about == String(RumourDef.PLAYER)
+		var keys: Array[String] = ["id", "about", "tells"]
+		keys.append_array(["weight", "from", "name", "greets"] if player else ["traced", "ask", "baker"])
+		_only(r, keys, what)
+		if not player and not (about.begins_with(SmallTalkRules.NPC) and ResourceLoader.exists("res://content/actors/%s.tres" % about)):
+			_fail("%s: nobody is `%s`" % [what, about])
+		if _rumour_about.has(id):
+			_fail("%s is there twice" % what)
+		_rumour_about[id] = about
+		var key: String = id.to_upper()
+		var fields: Array[String] = ["id = &\"%s\"" % id, "about = &\"%s\"" % about]
+		var tells: Array = r.get("tells", []) if r.get("tells") is Array else []
+		if tells.size() != RumourRules.LAST_STAGE + 1:
+			_fail("%s needs %d `tells`" % [what, RumourRules.LAST_STAGE + 1])
+		fields.append("tell_keys = %s" % _name_list(_texts(key + "_TELL", tells, what + " `tells`")))
+		if player:
+			var from: Array = r.get("from", []) if r.get("from") is Array else []
+			var deeds: Array[String] = []
+			for deed: Variant in from:
+				if not ResourceLoader.exists("res://content/deeds/%s.tres" % deed):
+					_fail("%s: no such deed `%s`" % [what, deed])
+				deeds.append(str(deed))
+			var greets: Array = r.get("greets", []) if r.get("greets") is Array else []
+			if deeds.is_empty() or greets.is_empty() or not r.has("weight") or not r.has("name"):
+				_fail("%s needs `name`, `greets`, `from` and `weight`" % what)
+			fields.append("weight = %d" % _whole(r.get("weight", 0), what))
+			fields.append("from = %s" % _name_list(deeds))
+			fields.append("name_key = &\"%s\"" % _text(key + "_NAME", r.get("name"), what + " `name`"))
+			fields.append("greet_keys = %s" % _name_list(_texts(key + "_GREET", greets, what + " `greets`")))
+		else:
+			for k: String in ["ask", "baker"]:
+				if str(r.get(k, "")).strip_edges().is_empty():
+					_fail("%s needs `%s`" % [what, k])
+		refs.append("SubResource(\"%s\")" % _sub("rumour_def", fields))
+	var out: String = "[gd_resource type=\"Resource\" script_class=\"RumoursDef\" format=3]\n\n"
+	for script: String in _scripts:
+		out += "[ext_resource type=\"Script\" path=\"%s%s.gd\" id=\"%s\"]\n" % [CONTRACTS, script, script]
+	for sub: String in _subs:
+		out += "\n" + sub
+	out += "\n[resource]\nscript = ExtResource(\"rumours_def\")\nid = &\"%s\"\n" % RumoursDef.ID
+	out += "rumours = Array[ExtResource(\"rumour_def\")]([%s])\n" % ", ".join(refs)
+	files["%s.tres" % RumoursDef.ID] = out
+
+
+## The keys PREFIX1, PREFIX2... for a list of lines.
+func _texts(prefix: String, lines: Array, what: String) -> Array[String]:
+	var out: Array[String] = []
+	for i: int in range(lines.size()):
+		out.append(_text("%s%d" % [prefix, i + 1], lines[i], what))
+	return out
+
+
+func _name_list(names: Array[String]) -> String:
+	return "Array[StringName]([%s])" % ", ".join(names.map(func(n: String) -> String: return "&\"%s\"" % n))
+
+
 func _conditions(d: Dictionary, fields: Array[String], what: String) -> void:
 	var refs: Array[String] = []
 	for c: Dictionary in _objects(d, "if"):
@@ -585,7 +680,7 @@ func _condition(c: Dictionary, what: String) -> String:
 	var extra: Array[String] = ["not"]
 	var kind: String = ""
 	for k: String in ["flag", "item", "status", "shadow", "truth", "pennies", "blood", "hours", "npc_dead", "obsessed", "deed", "weather",
-			"by_hand", "said", "unsaid"]:
+			"by_hand", "said", "unsaid", "rumour", "known_as", "may_tell_rumour"]:
 		if c.has(k):
 			kind = k
 			break
@@ -657,9 +752,26 @@ func _condition(c: Dictionary, what: String) -> String:
 					_fail("%s: no such weather `%s`" % [what, item])
 				numbers.append(str(WEATHERS.find(str(item))))
 			lines.append("weathers = Array[int]([%s])" % ", ".join(numbers))
+		"rumour":
+			script = "cond_rumour"
+			extra.append("traced")
+			lines.append("rumour_id = &\"%s\"" % _rumour(c[kind], what))
+			if c.get("traced", false) == true:
+				lines.append("traced = true")
+		"known_as":
+			script = "cond_known_as"
+			lines.append("rumour_id = &\"%s\"" % _rumour(c[kind], what))
+			if _rumour_about.get(str(c[kind]), "") != String(RumourDef.PLAYER):
+				_fail("%s: `known_as` is a rumour about the player" % what)
+		"may_tell_rumour":
+			script = "cond_may_tell_rumour"
+			if not (c[kind] is bool and c[kind] == true):
+				_fail("%s: `may_tell_rumour` is only `true` (with `not` for the other way)" % what)
 		_:
 			_fail("%s has a condition of no known kind: %s" % [what, str(c)])
 			return ""
+	if _dream and kind in ["rumour", "known_as", "may_tell_rumour"]:
+		_fail("%s: `%s` is not for a dream talk" % [what, kind])
 	extra.append(kind)
 	_only(c, extra, what + " condition")
 	return _sub(script, lines)
@@ -727,7 +839,7 @@ func _effect(e: Dictionary, dream: bool, what: String) -> String:
 	var script: String = ""
 	var extra: Array[String] = []
 	var kind: String = ""
-	for k: String in ["flag", "item", "standing", "deed", "pennies", "find_truth", "speak_truth"]:
+	for k: String in ["flag", "item", "standing", "deed", "pennies", "find_truth", "speak_truth", "rumour", "end_rumour"]:
 		if e.has(k):
 			kind = k
 			break
@@ -759,10 +871,13 @@ func _effect(e: Dictionary, dream: bool, what: String) -> String:
 		"find_truth", "speak_truth":
 			script = "eff_" + kind
 			lines.append("truth_id = &\"%s\"" % _id(e[kind], what + " truth"))
+		"rumour", "end_rumour":
+			script = "eff_" + kind
+			lines.append("rumour_id = &\"%s\"" % _rumour(e[kind], what))
 		_:
 			_fail("%s has an effect of no known kind: %s" % [what, str(e)])
 			return ""
-	if dream and kind in ["standing", "deed", "find_truth", "speak_truth"]:
+	if dream and kind in ["standing", "deed", "find_truth", "speak_truth", "rumour", "end_rumour"]:
 		_fail("%s: `%s` does nothing in a dream talk" % [what, kind])
 	extra.append(kind)
 	_only(e, extra, what + " effect")

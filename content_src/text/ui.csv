@@ -173,3 +173,4 @@ UI_LOADING_RESUME,"Returning to the valley, day %d"
 PROMPT_TALK,Talk
 UI_WORN,Worn
 UI_TAKEN_OFF,Taken off
+UI_VILLAGE_CALLS,The village calls you: %s

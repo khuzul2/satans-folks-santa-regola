@@ -52,6 +52,13 @@ static func _raw(cond: Cond, f: TalkFacts) -> bool:
 		return (cond as CondWeather).weathers.has(f.weather)
 	if cond is CondByHand:
 		return f.by_hand
+	if cond is CondRumour:
+		var rumour: CondRumour = cond as CondRumour
+		return (f.traced if rumour.traced else f.rumours).has(rumour.rumour_id)
+	if cond is CondKnownAs:
+		return f.known_as == (cond as CondKnownAs).rumour_id
+	if cond is CondMayTellRumour:
+		return f.may_tell_rumour
 	if cond is CondSaid:
 		return _said(cond as CondSaid, f.said)
 	push_error("DialogueRules: unknown condition %s" % cond.get_class())
