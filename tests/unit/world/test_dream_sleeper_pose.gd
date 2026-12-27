@@ -9,6 +9,9 @@ const Bone = DreamSleeperPose.Bone
 const BODY: String = "res://assets/forged/characters/%s/%s.glb"
 const MAN: String = "en_folk_lad"
 const OLD_WOMAN: String = "en_folk_oldw"
+## The library's own figure, on the same bones as everybody. Nobody rebuilds it, as they do the villagers, so numbers can be
+## tied to it.
+const MANNEQUIN: String = "res://assets/library/quaternius-universal-animation-library/models/characters/quaternius-universal-animation-library/lowpoly_character_quaternius-universal-animation-library_mannequin-animations_rigged-animated.glb"
 const STEPS: int = 48
 ## How far the right hand goes at least within one round (metres).
 const TRAVEL_M: Dictionary[DreamSleeperPose.Act, float] = {
@@ -16,20 +19,20 @@ const TRAVEL_M: Dictionary[DreamSleeperPose.Act, float] = {
 	Act.OFFER: 0.12, Act.KNOCK: 0.5, Act.RING: 0.7,
 }
 ## Right hand, left hand and the way the face looks, a second into it and at 2.05 s (turn 0.3, lift 0.5, over the bind
-## pose of MAN), from before the whole-bodied works were there.
+## pose of MANNEQUIN), as they were before the whole-bodied works were there.
 const AS_BEFORE: Dictionary[DreamSleeperPose.Act, Array] = {
-	Act.HAMMER: [Vector3(-0.312884, 1.360767, 0.347277), Vector3(0.238405, 1.216865, 0.257705), Vector3(0.28278, -0.310895, 0.907403),
-			Vector3(-0.370526, 1.54096, 0.281693), Vector3(0.238405, 1.225435, 0.257335), Vector3(0.284541, -0.294202, 0.912404)],
-	Act.SWEEP: [Vector3(-0.026782, 1.072613, 0.176108), Vector3(0.276877, 1.201361, 0.21382), Vector3(0.43489, -0.356617, 0.826859),
-			Vector3(-0.010405, 1.079903, 0.17741), Vector3(0.284573, 1.203768, 0.203041), Vector3(0.46942, -0.354815, 0.80855)],
-	Act.SMOOTH: [Vector3(-0.280156, 1.061564, 0.321478), Vector3(0.256749, 1.18698, 0.237514), Vector3(0.347121, -0.378315, 0.858129),
-			Vector3(-0.295153, 1.063639, 0.324657), Vector3(0.260732, 1.188132, 0.233036), Vector3(0.363568, -0.377931, 0.851462)],
-	Act.PRAY: [Vector3(-0.099227, 1.302704, 0.234868), Vector3(0.099227, 1.302704, 0.234868), Vector3(0.287286, -0.274319, 0.917724),
-			Vector3(-0.099227, 1.302704, 0.234868), Vector3(0.099227, 1.302704, 0.234868), Vector3(0.287286, -0.274319, 0.917724)],
-	Act.GATHER: [Vector3(-0.205839, 0.974565, 0.114927), Vector3(0.238405, 1.153901, 0.251314), Vector3(0.264641, -0.435882, 0.860217),
-			Vector3(-0.207207, 0.971463, 0.059631), Vector3(0.238405, 1.140614, 0.247731), Vector3(0.25943, -0.463229, 0.847417)],
-	Act.KNEAD: [Vector3(-0.205919, 1.059947, 0.283608), Vector3(0.238405, 1.186739, 0.256708), Vector3(0.275319, -0.370005, 0.887297),
-			Vector3(-0.212516, 1.115881, 0.233135), Vector3(0.238405, 1.21678, 0.257707), Vector3(0.282762, -0.311062, 0.907352)],
+	Act.HAMMER: [Vector3(-0.315051, 1.294821, 0.346357), Vector3(0.237268, 1.148108, 0.253062), Vector3(0.282474, -0.314269, 0.906335),
+			Vector3(-0.374598, 1.477787, 0.281717), Vector3(0.237268, 1.156889, 0.254077), Vector3(0.284257, -0.297596, 0.911392)],
+	Act.SWEEP: [Vector3(-0.021624, 1.002977, 0.168487), Vector3(0.277489, 1.132265, 0.204989), Vector3(0.434459, -0.359929, 0.825649),
+			Vector3(-0.004706, 1.010378, 0.169789), Vector3(0.285582, 1.13468, 0.19416), Vector3(0.468975, -0.358128, 0.807346)],
+	Act.SMOOTH: [Vector3(-0.277399, 0.992301, 0.315505), Vector3(0.256373, 1.117872, 0.227111), Vector3(0.346695, -0.381599, 0.856845),
+			Vector3(-0.292227, 0.994403, 0.318624), Vector3(0.260531, 1.119023, 0.222634), Vector3(0.363135, -0.381216, 0.850181)],
+	Act.PRAY: [Vector3(-0.096998, 1.235339, 0.236701), Vector3(0.096998, 1.235339, 0.236702), Vector3(0.287042, -0.277733, 0.916772),
+			Vector3(-0.096998, 1.235339, 0.236701), Vector3(0.096998, 1.235339, 0.236702), Vector3(0.287042, -0.277733, 0.916772)],
+	Act.GATHER: [Vector3(-0.203289, 0.904578, 0.102129), Vector3(0.237268, 1.08521, 0.235894), Vector3(0.264172, -0.439076, 0.858735),
+			Vector3(-0.204662, 0.901757, 0.04417), Vector3(0.237268, 1.072356, 0.229889), Vector3(0.258926, -0.466374, 0.845844)],
+	Act.KNEAD: [Vector3(-0.204005, 0.990578, 0.278171), Vector3(0.237268, 1.117639, 0.247045), Vector3(0.274936, -0.373303, 0.886033),
+			Vector3(-0.211032, 1.046674, 0.228864), Vector3(0.237268, 1.14802, 0.25305), Vector3(0.282456, -0.314436, 0.906283)],
 }
 
 var _made: Array[Node] = []
@@ -43,7 +46,7 @@ func after_each() -> void:
 
 ## A body in its bind pose with the pose on it, driven by hand.
 func _pose_on(body: String, act: DreamSleeperPose.Act) -> DreamSleeperPose:
-	var model: Node = (load(BODY % [body, body]) as PackedScene).instantiate()
+	var model: Node = (load(MANNEQUIN if body == MANNEQUIN else BODY % [body, body]) as PackedScene).instantiate()
 	(Engine.get_main_loop() as SceneTree).root.add_child(model)
 	_made.append(model)
 	var pose: DreamSleeperPose = DreamSleeperPose.new()
@@ -224,7 +227,7 @@ func test_no_two_go_in_step() -> void:
 
 
 func test_the_first_works_are_as_they_were() -> void:
-	var pose: DreamSleeperPose = _pose_on(MAN, Act.HAMMER)
+	var pose: DreamSleeperPose = _pose_on(MANNEQUIN, Act.HAMMER)
 	pose.turn = 0.3
 	pose.lift = 0.5
 	pose.phase = 11.0             # has no say in them
