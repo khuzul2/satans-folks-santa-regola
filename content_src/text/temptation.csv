@@ -2,3 +2,9 @@ keys,en
 UI_SINGLE_PRESS,Temptation: a single timed press
 FALLOUT_FOLLOW,I was only walking this way.
 FALLOUT_DOOR,I could not sleep. I will stand here a while.
+TEMPT_PULL_IRE,Ire pulls at you.
+TEMPT_PULL_LUST,Lust pulls at you.
+TEMPT_PULL_AVARICE,Avarice pulls at you.
+TEMPT_PULL_PRIDE,Pride pulls at you.
+TEMPT_HOW_HOLD,or the mouse: stay between the cuts
+TEMPT_HOW_PRESS,when the needle is between the cuts

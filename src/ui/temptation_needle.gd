@@ -1,7 +1,7 @@
 class_name TemptationNeedle
 extends Control
 ## The picture of a temptation check (game-design.md 4; art-direction.md 12): a dark plate, a cream track, the band between two
-## cuts and the needle. No red: that is the Cede plate's. With the single timed press the use key stands under it.
+## cuts and the needle. No red: that is the Cede plate's. The sin that pulls stands above it, how to resist below.
 
 const TRACK_W: float = 420.0                 # design px at 1080p
 const PLATE_PAD: Vector2 = Vector2(28.0, 26.0)
@@ -10,6 +10,12 @@ const BAND_H: float = 14.0
 const NEEDLE_H: float = 26.0
 const NEEDLE_W: float = 11.0
 const KEY_FS: float = 22.0
+const PULL_KEYS: Dictionary[int, StringName] = {
+	Enums.Sin.IRE: &"TEMPT_PULL_IRE",
+	Enums.Sin.LUST: &"TEMPT_PULL_LUST",
+	Enums.Sin.AVARICE: &"TEMPT_PULL_AVARICE",
+	Enums.Sin.PRIDE: &"TEMPT_PULL_PRIDE",
+}
 
 var _player: Player = null
 
@@ -28,14 +34,14 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	if _player == null:
+	if _player == null or not Soul.temptation_active():
 		return
 	var u: float = UiTheme.pixel_scale(size.y)
 	var half: float = TRACK_W * 0.5 * u
 	var mid: Vector2 = Vector2(size.x * 0.5, size.y * TOP_PER_HEIGHT)
-	var extra: float = KEY_FS * 1.4 * u if _player.temptation.single else 0.0
-	var plate: Rect2 = Rect2(mid - Vector2(half, NEEDLE_H * u) - PLATE_PAD * u,
-			Vector2(half * 2.0, NEEDLE_H * 2.0 * u + extra) + PLATE_PAD * u * 2.0)
+	var words: float = KEY_FS * 1.5 * u
+	var pad: Vector2 = PLATE_PAD * u
+	var plate: Rect2 = Rect2(mid - Vector2(half, NEEDLE_H * u + words) - pad, Vector2(half * 2.0, (NEEDLE_H * u + words) * 2.0) + pad * 2.0)
 	draw_rect(plate, InteractPrompt.PLATE_COLOR)
 	draw_rect(plate, InteractPrompt.PLATE_EDGE, false, 1.0)
 	draw_line(mid - Vector2(half, 0.0), mid + Vector2(half, 0.0), WoodcutDraw.BONE_DIM, 2.0 * u)
@@ -46,8 +52,23 @@ func _draw() -> void:
 		draw_line(Vector2(x, mid.y - BAND_H * u), Vector2(x, mid.y + BAND_H * u), WoodcutDraw.BONE, 3.0 * u)
 	var tip: Vector2 = Vector2(mid.x + half * _player.temptation.needle, mid.y + NEEDLE_H * 0.5 * u)
 	WoodcutDraw.gash(self, tip - Vector2(0.0, NEEDLE_H * u), tip, NEEDLE_W * u, WoodcutDraw.BONE)
-	if _player.temptation.single:
-		var font: Font = get_theme_default_font()
-		var fs: int = roundi(KEY_FS * u)
-		draw_string(font, Vector2(mid.x - half, mid.y + NEEDLE_H * u + extra * 0.8),
-				"[%s]" % InteractPrompt.key_for(InputActions.INTERACT), HORIZONTAL_ALIGNMENT_CENTER, half * 2.0, fs, WoodcutDraw.BONE)
+	_line(tr(PULL_KEYS[Soul.temptation_sin()]), mid.y - NEEDLE_H * u - words * 0.4, half + pad.x, u, WoodcutDraw.BONE)
+	_line(how_text(_player.temptation.single), mid.y + NEEDLE_H * u + words, half + pad.x, u, WoodcutDraw.BONE_DIM)
+
+
+## What to do, with the keys as they are set.
+static func how_text(single: bool) -> String:
+	if single:
+		return "[%s]  %s" % [InteractPrompt.key_for(InputActions.INTERACT), TranslationServer.translate(&"TEMPT_HOW_PRESS")]
+	return "[%s] [%s]  %s" % [InteractPrompt.key_for(InputActions.MOVE_LEFT), InteractPrompt.key_for(InputActions.MOVE_RIGHT),
+			TranslationServer.translate(&"TEMPT_HOW_HOLD")]
+
+
+## One centred line, made smaller where a translation is longer than the plate.
+func _line(text: String, baseline: float, half: float, u: float, colour: Color) -> void:
+	var font: Font = get_theme_default_font()
+	var fs: int = roundi(KEY_FS * u)
+	var wide: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs).x
+	if wide > half * 1.9:
+		fs = floori(float(fs) * half * 1.9 / wide)
+	draw_string(font, Vector2(size.x * 0.5 - half, baseline), text, HORIZONTAL_ALIGNMENT_CENTER, half * 2.0, fs, colour)

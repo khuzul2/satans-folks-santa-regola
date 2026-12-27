@@ -62,3 +62,13 @@ func test_fallout_is_refused_for_ire_and_in_a_dream() -> void:
 			"fallout": {"ire": "No."}})}))
 	assert_false(build.build({"x.json": JSON.stringify({"id": "dlg_x", "npc": "n", "start": "a", "nodes": nodes,
 			"dream": true, "fallout": {"pride": "No."}})}))
+
+
+func test_every_sin_has_words_for_its_pull_and_both_ways_to_resist_name_their_keys() -> void:
+	for sin_id: int in Enums.Sin.values():
+		assert_true(TemptationNeedle.PULL_KEYS.has(sin_id), "words for sin %d" % sin_id)
+		var key: StringName = TemptationNeedle.PULL_KEYS[sin_id]
+		assert_true(tr(key) != String(key), "%s is in the text table" % key)
+	assert_true(TemptationNeedle.how_text(false).begins_with("[%s] [%s]" % [InteractPrompt.key_for(InputActions.MOVE_LEFT),
+			InteractPrompt.key_for(InputActions.MOVE_RIGHT)]), "holding names the two keys")
+	assert_true(TemptationNeedle.how_text(true).begins_with("[%s]" % InteractPrompt.key_for(InputActions.INTERACT)), "the single press names its key")

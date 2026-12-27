@@ -573,6 +573,14 @@ func temptation_active() -> bool:
 	return not _check.is_empty()
 
 
+## The sin that pulls while a check runs, -1 otherwise.
+func temptation_sin() -> int:
+	if _check.is_empty():
+		return -1
+	var sin_id: int = _check["sin"]
+	return sin_id
+
+
 ## Band width of the running check (share of the needle track), 0 if none.
 func temptation_band_width() -> float:
 	if _check.is_empty():
