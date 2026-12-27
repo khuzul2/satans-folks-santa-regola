@@ -2070,6 +2070,63 @@
       ]
     },
     {
+      "id": "en_penitent_film",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_penitent_film",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_penitent_film/en_penitent_film.glb",
+        "assets/forged/characters/en_penitent_film/en_penitent_film_light.glb",
+        "assets/forged/characters/en_penitent_film/en_penitent_film_albedo.webp",
+        "assets/forged/characters/en_penitent_film/en_penitent_film_normal.webp",
+        "assets/forged/characters/en_penitent_film/en_penitent_film_rough.png",
+        "assets/forged/characters/en_penitent_film/en_penitent_film_ao.png",
+        "assets/forged/characters/en_penitent_film/en_penitent_film_mask.png",
+        "assets/forged/materials/characters/mat_en_penitent_film_skin.tres"
+      ]
+    },
+    {
+      "id": "en_cross_bearer_film",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_cross_bearer_film",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_cross_bearer_film/en_cross_bearer_film.glb",
+        "assets/forged/characters/en_cross_bearer_film/en_cross_bearer_film_light.glb",
+        "assets/forged/characters/en_cross_bearer_film/en_cross_bearer_film_albedo.webp",
+        "assets/forged/characters/en_cross_bearer_film/en_cross_bearer_film_normal.webp",
+        "assets/forged/characters/en_cross_bearer_film/en_cross_bearer_film_rough.png",
+        "assets/forged/characters/en_cross_bearer_film/en_cross_bearer_film_ao.png",
+        "assets/forged/characters/en_cross_bearer_film/en_cross_bearer_film_mask.png",
+        "assets/forged/materials/characters/mat_en_cross_bearer_film_skin.tres"
+      ]
+    },
+    {
+      "id": "en_sister_film",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_sister_film",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_sister_film/en_sister_film.glb",
+        "assets/forged/characters/en_sister_film/en_sister_film_light.glb",
+        "assets/forged/characters/en_sister_film/en_sister_film_albedo.webp",
+        "assets/forged/characters/en_sister_film/en_sister_film_normal.webp",
+        "assets/forged/characters/en_sister_film/en_sister_film_rough.png",
+        "assets/forged/characters/en_sister_film/en_sister_film_ao.png",
+        "assets/forged/characters/en_sister_film/en_sister_film_mask.png",
+        "assets/forged/materials/characters/mat_en_sister_film_skin.tres"
+      ]
+    },
+    {
       "id": "en_villager_f_skin",
       "source": "made",
       "source_licence": "CC0",

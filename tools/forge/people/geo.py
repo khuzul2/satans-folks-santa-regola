@@ -27,7 +27,8 @@ class Maker:
         self.hs = float(C["headsize"])
         self.marks = {k: np.array(v) for k, v in json.loads(str(C["marks"])).items()}
         self.mats = C["mats"]
-        self.kind = {g["name"]: g["kind"] for g in rec["garments"]}
+        self.kind = {g["name"]: "wrap" if g.get("taper") else g["kind"] for g in rec["garments"]}      # a long veil hangs like a cloak
+        self.veils = {g["name"] for g in rec["garments"] if g["kind"] == "kerchief"}
         self.ix = {n: i for i, n in enumerate(P.names)}
         self.rng = np.random.default_rng(rec.get("seed", 3) + 4)
         self.lo, self.hi, self.tint = {}, {}, {}
@@ -35,8 +36,9 @@ class Maker:
         self.plates = []                             # inner faces of the armour with the bone of each (gear.py)
         dress = next(g for g in rec["garments"] if g["kind"] == "dress")
         self.hem, self.belt = float(C["hem"]), float(C["belt"])
-        self.sleeve = P.x(dress["sleeve_end"])
-        self.neck = P.z(dress.get("neck", 1.535)) - dress.get("neck_front", 0.0) * self.u
+        self.bare = "skirt" in dress                       # nothing worn above the belt
+        self.sleeve = P.x(dress.get("sleeve_end", 0.7))
+        self.neck = self.belt if self.bare else P.z(dress.get("neck", 1.535)) - dress.get("neck_front", 0.0) * self.u
 
     # ---- helpers
     def unpose(self, v, M):
@@ -133,9 +135,15 @@ class Maker:
         if g.get("crown"):                                 # a cap that wrinkles into itself on the skull is drawn smooth above the brow
             flat = lap(v, e, g["crown"])                   # twice, so that the skull keeps its size
             v = v + (2 * flat - lap(flat, e, g["crown"]) - v) * ss(self.P.z(1.735), self.P.z(1.765), v[:, 2])[:, None]
-        if g["kind"] == "kerchief":
+        if g.get("taper"):                                 # between arm and back a long veil is pinched into a small deep fold, which tears open once reduced
+            a = M[:, [self.ix["upperarm_l"], self.ix["upperarm_r"]]].sum(1)
+            pinch = lap(((a > 0.02) & (a < 0.6)).astype(float)[:, None], e, 8)
+            v = v + (lap(v, e, 24, lock=np.isin(np.arange(len(v)), np.unique(b))) - v) * np.clip(pinch * 1.6, 0, 1)
+        elif g["kind"] == "kerchief":
             M = self.off_the_arms(v, M)
-        M = top4(lap(M, e, 10 if g["kind"] in ("dress", "hood") else 4))
+        M = top4(lap(M, e, 14 if g.get("taper") else 10 if g["kind"] in ("dress", "hood") else 4))
+        if g["kind"] == "hood":
+            M = self.roll_as_one(v, M)
         if g.get("fall"):
             v = self.fall(v, M, e, g["fall"])
         setco(o, self.unpose(v, M))
@@ -146,7 +154,7 @@ class Maker:
         weights(lo, self.P.names, M)
         m = o.modifiers.new("s", "SUBSURF")
         m.levels = m.render_levels = 1
-        hangs = g["kind"] == "wrap"                        # reduced in the T-pose, triangles would span the folds that a cloak has below the arms
+        hangs = self.kind[n] == "wrap"                        # reduced in the T-pose, triangles would span the folds that a cloak has below the arms
         if hangs:
             setco(lo, v)
         self.decimate(lo, g.get("tris", TRIS[g["kind"]]) / sum(len(q) - 2 for q in f))
@@ -154,6 +162,16 @@ class Maker:
         if hangs:
             setco(lo, self.unpose(co(lo), top4(read_weights(lo, self.P.names))))
         self.put(n, lo, o, g.get("mat", "wool"), g.get("tint", (0, 0)))
+
+    def roll_as_one(self, v, M):
+        """The collar of a shoulder cape is rolled outwards. Its layers lie on each other but far apart along the cloth, so they followed the spine
+        with other weights and corners of the inner one came out as small slits when he stoops. Around the neck, weights go by place alone."""
+        k = ss(self.P.z(1.40), self.P.z(1.44), v[:, 2])
+        at, t = np.nonzero(k)[0], cKDTree(v)
+        M = M.copy()
+        near = [M[q].mean(0) for q in t.query_ball_point(v[at], 0.045 * self.u)]
+        M[at] += (np.array(near) - M[at]) * k[at, None]
+        return top4(M)
 
     def fall(self, v, M, e, much):
         """Wide cloth hangs straight down from the chest. In the stooped stance of the clips the front below it tips back towards the belly,
@@ -216,12 +234,16 @@ class Maker:
         own = canon()[used]
         trunk = (v[:, 2] > min(knee, 0.62)) & ((v[:, 2] < self.neck - 0.045 * u) | (abs(own[:, 0]) > 0.125)) & (abs(v[:, 0]) < self.sleeve - 0.075)
         trunk &= v[:, 2] > self.hem + 0.09
+        if self.bare:
+            trunk &= (v[:, 2] < self.belt - 0.02 * u) & (abs(v[:, 0]) < 0.4)
+        barefoot = self.rec.get("legs", {}).get("bare")
         foot = v[:, 2] <= 0.09
         hose = ~trunk & ~foot & (v[:, 2] < P.z(0.9)) & (abs(v[:, 0]) < 0.4)
         d = np.zeros(len(v))
-        d[trunk], d[hose], d[foot] = -0.008 * u, 0.004 * u, -0.006
+        d[trunk], d[hose], d[foot] = -0.008 * u, 0.0 if barefoot else 0.004 * u, 0.0 if barefoot else -0.006
         # slimmer where cloth and body part ways in motion: shoulders, arms, and legs in a long skirt
-        d[trunk & (abs(own[:, 0]) > 0.11) & (own[:, 2] > 1.33)] = -0.022 * u
+        if not self.bare:
+            d[trunk & (abs(own[:, 0]) > 0.11) & (own[:, 2] > 1.33)] = -0.022 * u
         if self.hem < P.z(0.45):
             leg = (abs(own[:, 0]) < 0.4) & (own[:, 2] < 0.86) & (v[:, 2] > self.hem + 0.10 * u)
             d[leg] = -np.interp(own[leg, 2], [0.12, 0.35, 0.5, 0.75, 0.86], [0.008, 0.020, 0.028, 0.036, 0.020]) * u
@@ -232,11 +254,13 @@ class Maker:
         m = hi.modifiers.new("s", "SUBSURF")
         m.levels = m.render_levels = 2
         weights(lo, P.names, bw)
-        for tag, ratio in (("trunk", 0.10), ("hose", 0.35), ("hand", 0.55)):
+        for tag, ratio in (("trunk", 0.10), ("hose", 0.8 if barefoot else 0.35), ("hand", 0.55)):
             q = lo.vertex_groups.new(name="_d")
             vv = co(lo)
             if tag == "trunk":
                 pick = (vv[:, 2] > self.hem + 0.10) & ((vv[:, 2] < self.neck - 0.06 * u) | (abs(vv[:, 0]) > P.x(0.14))) & (abs(vv[:, 0]) < self.sleeve - 0.09)
+                if self.bare:
+                    pick &= vv[:, 2] < self.belt - 0.04 * u
             elif tag == "hose":
                 pick = (vv[:, 2] < self.hem + 0.08) & (abs(vv[:, 0]) < 0.4)
             else:
@@ -288,6 +312,8 @@ class Maker:
 
     def legs(self) -> None:
         rec, u = self.rec.get("legs", {}), self.u
+        if rec.get("bare"):
+            return
         ck = canon()[self.P.used]
         for side in "lr":
             s = 1 if side == "l" else -1
@@ -609,7 +635,7 @@ class Maker:
             h = self.hi[name]
             fine = tree(co(h), [q.vertices[:] for q in h.data.polygons])      # or it darkens the baked shade of what covers it
             for n in worn[:k] + ["body"]:
-                if n == "body" and self.kind[name] not in ("kerchief", "hood"):
+                if n == "body" and self.kind[name] not in ("kerchief", "hood") and name not in self.veils:
                     continue
                 more = 0.004 * self.u * sum(self.kind[x] in ("kerchief", "hood", "wrap") for x in worn[worn.index(n) + 1:k]) if n != "body" else 0.0
                 for q, T in ((self.lo[n], (coarse,)), (self.hi[n], (coarse, fine))):
@@ -770,7 +796,7 @@ class Maker:
         for n, o in self.lo.items():
             if only is not None and n not in only:
                 continue
-            closed = n[:4] in ("belt", "tail", "wrap", "roll", "shoe", "gear") or o["mat"] == "metal"
+            closed = n[:4] in ("belt", "tail", "wrap", "roll", "shoe", "gear", "rope") or o["mat"] == "metal"
             for q in (o, self.hi[n]):
                 if closed:
                     bm = bmesh.new()
@@ -778,7 +804,7 @@ class Maker:
                     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
                     bm.to_mesh(q.data)
                     bm.free()
-            if n == "body" or "bone" in o and not n.startswith("gear_strap"):
+            if n[:4] in ("body", "rope") or "bone" in o and not n.startswith("gear_strap"):
                 continue
             c0 = np.array([0.0, self.P.head["upperarm_l"][1], 0])
             for q in (o, self.hi[n]):

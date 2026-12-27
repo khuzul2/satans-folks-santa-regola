@@ -414,7 +414,7 @@ func test_a_long_skirt_keeps_its_legs_straight() -> void:
 	await make_world(4)
 	for kind: StringName in [RagdollTuning.CLUB_HEAD, RagdollTuning.CUT]:
 		var a: CombatActor = await _spawn_still(&"en_sister", Vector3(0.0, 0.05, -4.0))
-		assert_eq(ActorRagdoll.model_name(a.skeleton), "en_sister")
+		assert_eq(ActorRagdoll.model_name(a.skeleton), "en_sister_film")
 		_kill(a, kind)
 		await frames(REST_FRAMES)
 		for s: String in ["l", "r"]:
