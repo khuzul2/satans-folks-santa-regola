@@ -1,0 +1,210 @@
+{
+ "sex": "female",
+ "fights": true,
+ "ages": {
+  "young": 0.7,
+  "old": 0.3
+ },
+ "muscle": 0.1,
+ "weight": -0.75,
+ "own": 1.0,
+ "height": 1.92,
+ "seed": 811,
+ "light": 0.8,
+ "atlas": 2048,
+ "targets": {
+  "neck/neck-scale-horiz-decr": 1.0,
+  "neck/neck-scale-vert-incr": 0.7,
+  "arms/*-upperarm-scale-vert-incr": 0.3,
+  "arms/*-lowerarm-scale-vert-incr": 0.5,
+  "arms/*-upperarm-fat-decr": 0.8,
+  "arms/*-lowerarm-fat-decr": 0.8,
+  "legs/*-upperleg-fat-decr": 0.8,
+  "legs/*-lowerleg-fat-decr": 0.8,
+  "hands/*-hand-fingers-length-incr": 1.1,
+  "hands/*-hand-fingers-diameter-decr": 0.7,
+  "hands/*-hand-scale-incr": 0.4,
+  "head/head-oval": 0.4,
+  "head/head-fat-decr": 0.5
+ },
+ "garments": [
+  {
+   "kind": "dress",
+   "name": "shift",
+   "hem": 0.52,
+   "hem_ease": 0.11,
+   "ease": {
+    "hip": 0.06,
+    "waist": 0.045,
+    "chest": 0.03
+   },
+   "belt": 1.05,
+   "belt_ease": 0.012,
+   "sleeve": [
+    [
+     0.1,
+     0.09
+    ],
+    [
+     0.2,
+     0.085
+    ],
+    [
+     0.3,
+     0.08
+    ]
+   ],
+   "sleeve_end": 0.28,
+   "neck": 1.49,
+   "neck_front": 0.05,
+   "neck_wide": 0.15,
+   "shrink": -0.05,
+   "mat": "linen",
+   "thread": 0.0028,
+   "ragged": [
+    0.16,
+    0.09,
+    0.06
+   ],
+   "colour": [
+    "#17140f",
+    "#3a342b"
+   ],
+   "tone": 0.6,
+   "wear": 1.8,
+   "spatter": "fine",
+   "splash": "#0f0d0b"
+  }
+ ],
+ "belt": {
+  "kind": "rope",
+  "tail": 0.35,
+  "over": "shift",
+  "sit": 0.5,
+  "grey": [
+   "#1b1814",
+   "#38322a"
+  ]
+ },
+ "legs": {
+  "bare": true
+ },
+ "hair": {
+  "style": "none",
+  "colour": "#1a1714",
+  "grey": 0.2,
+  "grey_colour": "#37322c"
+ },
+ "beard": null,
+ "brows": {
+  "amount": 0
+ },
+ "lashes": 0.0,
+ "skin": {
+  "age": 0.6,
+  "red": 0.0,
+  "beard": 0.0,
+  "dirt": 1.0,
+  "spots": 0.5,
+  "hair": "#1a1714",
+  "lips": "#1b1714",
+  "tone": [
+   "#2a2724",
+   "#403a35"
+  ],
+  "ribs": 1.0,
+  "bald": 1.0,
+  "crop": 0.0,
+  "beast": {
+   "face": "none",
+   "legs": "goat",
+   "char": 1.0,
+   "colour": [
+    "#0e0d0c",
+    "#2a2623"
+   ],
+   "glow": [
+    "#3a300d",
+    "#b39b36"
+   ],
+   "crust": "#8b8248",
+   "cracks": 0.55,
+   "fur": "#1b1815",
+   "head_fire": 0.1,
+   "wide": 0.55
+  }
+ },
+ "eyes": {
+  "only": "",
+  "iris": "#1a1212",
+  "white": "#2a2222",
+  "red": 1.0
+ },
+ "material": {
+  "day_warmth": -1.0
+ },
+ "bends": [],
+ "fur": {
+  "legs": 420
+ },
+ "gear": [
+  {
+   "kind": "horns",
+   "seed": 5,
+   "thick": 0.021,
+   "rings": 22,
+   "colour": [
+    "#3a342a",
+    "#8a8069"
+   ],
+   "line": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0.018,
+     0.015,
+     0.075
+    ],
+    [
+     0.045,
+     0.075,
+     0.15
+    ],
+    [
+     0.085,
+     0.175,
+     0.195
+    ],
+    [
+     0.135,
+     0.275,
+     0.175
+    ],
+    [
+     0.19,
+     0.335,
+     0.11
+    ]
+   ],
+   "at": [
+    0.42,
+    -0.36,
+    0.83
+   ],
+   "cut": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "kind": "hooves",
+   "colour": [
+    "#15120f",
+    "#39322a"
+   ]
+  }
+ ]
+}
