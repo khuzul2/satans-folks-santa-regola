@@ -45,6 +45,8 @@ const ROOM_M: float = 0.95                # two walkers give each other this muc
 const ASIDE_MAX_M: float = 0.7
 const ASIDE_BACK_MPS: float = 0.35
 const PUSH_MPS_PER_M: float = 2.5
+const BEHIND_M: float = 0.65              # nearer than this behind one who goes the same way (a doorway has no room to step aside in)...
+const BEHIND_SHARE: float = 0.45          # ...they walk this much slower until there is room
 const JOIN_M: float = 0.1                 # farther than a step and this from where they should be, they walk there
 const SHORTCUT_M: float = 4.5             # ...straight to a point of their way no farther than this
 const SIDE_ROOM_M: float = 0.3            # a body's width is left to the wall beside the way
@@ -72,6 +74,8 @@ var _promised: int = 0                             # light ones the ranking has 
 var _minding_full: int = 0                         # how many of `_ranked` are there for what they mind alone
 var _ranked: Dictionary[StringName, bool] = {}     # who may be full for being near or threatened (nearest first, to the limit)
 var _grid: Dictionary[Vector2i, PackedVector3Array] = {}
+var _going: Dictionary[Vector2i, PackedVector3Array] = {}    # how each of `_grid` moves, in the same order
+var _close_behind: bool = false                    # what `_push_from_others` found last: one ahead, close, going the same way
 var _eye: Vector3 = Vector3.INF
 var _look: Vector3 = Vector3.ZERO
 var _fear_m: float = 0.0
@@ -122,11 +126,12 @@ func begin_tick(delta: float, tick: int, people: Array[VillageDirector.Person]) 
 	if director._doors.size() != _doors_known or tick % 120 == 0:
 		_map_doors()
 	_grid.clear()
+	_going.clear()
 	for p: VillageDirector.Person in people:
 		if not p.dead and is_instance_valid(p.body):
-			_put(p.body.global_position)
+			_put(p.body.global_position, p.body.velocity)
 	if director.player != null:
-		_put(director.player.global_position)
+		_put(director.player.global_position, Vector3.ZERO)
 	if tick % RANK_EVERY == 0:
 		_rank(people)
 	# places given are taken: else a hold or the aim of somebody stepped earlier takes one of them too, and both are full
@@ -337,6 +342,7 @@ func _sleep(p: VillageDirector.Person) -> bool:
 		return false
 	var at: Vector3 = a.global_position
 	p.aside = Vector3.ZERO
+	p.behind = false
 	p.free = p.brain.provoked or p.brain.routine_paused
 	if not p.free and p.walked_m < p.in_m - 0.01:
 		# the point of the way the body is at: a little behind the point it was walking to
@@ -612,7 +618,7 @@ func _move(p: VillageDirector.Person, a: CombatActor, dt: float) -> void:
 	if p.walked_m < p.in_m - 0.01:
 		var due: float = _due_now(p)
 		var speed: float = p.pace * clampf(1.0 + (due - p.walked_m - VillageDirector.CARROT_M) * VillageDirector.CATCH_UP_PER_M, 1.0,
-				VillageDirector.CATCH_UP_MAX)
+				VillageDirector.CATCH_UP_MAX) * (BEHIND_SHARE if p.behind else 1.0)
 		var before: float = p.walked_m                              # it trails the rule by the carrot's lead, as a full body does
 		var limit: float = due if due >= p.in_m - 0.01 else due - LAG_M
 		p.walked_m = minf(p.walked_m + speed * dt, maxf(limit, p.walked_m))
@@ -693,6 +699,7 @@ func _due_now(p: VillageDirector.Person) -> float:
 func _give_room(p: VillageDirector.Person, at: Vector3, ahead: Vector3, on_way: Vector3, dt: float) -> void:
 	var forward: Vector3 = Vector3(ahead.x, 0.0, ahead.z).normalized()
 	var push: Vector3 = _push_from_others(at, forward)
+	p.behind = _close_behind
 	var aside: Vector3 = p.aside.move_toward(Vector3.ZERO, ASIDE_BACK_MPS * dt)
 	if push != Vector3.ZERO:
 		var wider: Vector3 = (aside + push * PUSH_MPS_PER_M * dt).limit_length(ASIDE_MAX_M)
@@ -703,16 +710,18 @@ func _give_room(p: VillageDirector.Person, at: Vector3, ahead: Vector3, on_way: 
 	p.aside = aside
 
 
-## Metres of room wanted from whoever is within ROOM_M; walking (`forward`), one passes whoever comes on the right.
+## Metres of room wanted from whoever is within ROOM_M; walking (`forward`), one passes whoever comes on the right. Also finds out
+## whether one going the same way is close ahead (`_close_behind`): of two side by side only the one farther back.
 func _push_from_others(at: Vector3, forward: Vector3) -> Vector3:
 	var right: Vector3 = Vector3(-forward.z, 0.0, forward.x)
 	var push: Vector3 = Vector3.ZERO
+	_close_behind = false
 	var cell: Vector2i = _cell(at)
 	for x: int in range(cell.x - 1, cell.x + 2):
 		for z: int in range(cell.y - 1, cell.y + 2):
 			var there: PackedVector3Array = _grid.get(Vector2i(x, z), PackedVector3Array())
-			for other: Vector3 in there:
-				var away: Vector3 = at - other
+			for i: int in range(there.size()):
+				var away: Vector3 = at - there[i]
 				away.y = 0.0
 				var d: float = away.length()
 				if d < 0.001 or d >= ROOM_M:           # itself (not moved since the grid was filled), or far enough
@@ -720,14 +729,19 @@ func _push_from_others(at: Vector3, forward: Vector3) -> Vector3:
 				push += away / d * (ROOM_M - d)
 				if away.dot(forward) < 0.0:
 					push += right * (ROOM_M - d)
+					if d < BEHIND_M and _going[Vector2i(x, z)][i].dot(forward) > WALK_MPS:
+						_close_behind = true
 	return push
 
 
-func _put(at: Vector3) -> void:
+func _put(at: Vector3, going: Vector3) -> void:
 	var cell: Vector2i = _cell(at)
 	var there: PackedVector3Array = _grid.get(cell, PackedVector3Array())
 	there.append(at)
 	_grid[cell] = there
+	var ways: PackedVector3Array = _going.get(cell, PackedVector3Array())
+	ways.append(going)
+	_going[cell] = ways
 
 
 func _cell(at: Vector3) -> Vector2i:
