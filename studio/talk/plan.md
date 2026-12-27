@@ -1,0 +1,161 @@
+# Talking to people (M3-01, M3-02): plan and contract
+
+Rules: game-design.md 2 (25% clock), 4 (Cede), 12.3; architecture.md 5, 9, 10. The writing is approved separately by the human.
+
+## Authoring
+
+`content_src/dialogue/<npc>.json` is the only file a writer edits, words included. `tools/validate/build_dialogue.tscn`
+writes `content/dialogue/dlg_<npc>.tres` and `content_src/text/dialogue.csv` (all files together). A test fails when the
+built files differ from the JSON.
+
+```json
+{
+  "id": "dlg_innkeeper", "npc": "npc_innkeeper", "start": "in",
+  "nodes": [
+    {"id": "in", "fork": [
+      {"to": "again", "if": [{"flag": "met_innkeeper"}]},
+      {"to": "first"}]},
+    {"id": "first", "say": "You were up in the night.", "do": [{"flag": "met_innkeeper"}], "choices": [
+      {"say": "Whose bed is that?", "to": "refuses", "if": [{"flag": "dream_met_mestema"}]},
+      {"say": "Good day."}]},
+    {"id": "refuses", "say": "A guest's.", "choices": [
+      {"cede": "pride", "whisper": "Make him.", "say": "Look at me when you lie.", "to": "breaks"},
+      {"say": "As you like.", "to": "first"}]},
+    {"id": "breaks", "say": "My brother's.", "to": "breaks_2"},
+    {"id": "breaks_2", "say": "I made the bed that evening."}
+  ]
+}
+```
+
+- A node with `say` is a line of the person. Without `choices` it goes on to `to`, or ends the talk.
+- A node with `fork` says nothing: the first branch whose conditions hold is taken; the last branch has none (checked). In the
+  `.tres` a fork is a node with an empty `text_key`, its branches are choices with an empty `text_key`.
+- A choice without `to` ends the talk. Choices whose conditions fail are not shown. A node with choices always has one without
+  conditions and without `cede` (checked), so nobody is stuck. At most four plain choices can be on screen (checked).
+- `cede` marks the choice that a sin forces: it is never in the list. It is the red prompt (hold Q), with `whisper` as Satan's
+  line. At most one per node. `DialogueChoice` gets `whisper_key: StringName`.
+- Text keys are made by the builder from the talk's id: `DLG_<ID>_<NODE>`, `..._C<n>`, `..._W<n>`. Never two files with one key.
+- `dream: true` at the top: a talk in the dream village (below).
+
+- Nobody under 17 tempts or is tempted with, whatever the sin (`CedeRules.talk_target_allowed`, checked by the validator and
+  again when the line is shown). Children get talks of their own or none; they never fall back to grown people's lines.
+
+Conditions (`if`, all must hold; `"not": true` negates): `flag`(+`min`), `item`(+`count`), `status`:[min,max], `shadow`:[min,max],
+`truth`(+`spoken`), and new ones: `pennies` (at least), `blood` (at least, 0 to 1), `hours`:[from,to] (may cross midnight),
+`npc_dead`, `obsessed` (stage at least, of the speaker), `deed` (id, committed at least once in this run).
+Effects (`do`, on a node or a choice): `flag`(+`value`), `item`(+`count`), `standing`, `deed`(+`subject`), and new ones: `pennies`,
+`find_truth`, `speak_truth` (to the speaker).
+
+## Code
+
+| File | What |
+|---|---|
+| `src/contracts/cond_*.gd`, `eff_*.gd` | the new typed resources, exports only |
+| `src/social/talk_facts.gd` `TalkFacts` | a value copy of what conditions may ask; `static func gather(npc_id) -> TalkFacts` reads Game, Soul and Clock |
+| `src/rules/dialogue_rules.gd` `DialogueRules` | pure: `holds(cond, facts)`, `all_hold(conds, facts)`, `resolve(def, node_id, facts) -> DialogueNode` (follows forks, stops a loop), `visible_choices(node, facts) -> Array[DialogueChoice]` (no cede), `cede_choice(node, facts) -> DialogueChoice` or null |
+| `src/social/talk.gd` `Talk` (RefCounted) | one conversation without a scene: the interface below |
+| `src/social/talk_service.gd` `TalkService` (Node) | opens and closes talks in the game; `static func current() -> TalkService` |
+| `src/social/talk_spot.gd` `TalkSpot` | the Interactable on a villager's body |
+| `src/social/talk_tuning.gd`, `content/rules/talk.tres` | numbers: reach to end a talk 3.5 m, cede hold 0.4 s, turn of the head 0.5 s, walking 1.6 m/s |
+| `src/ui/dialogue_view.gd` `DialogueView` | the picture, in `scenes/ui/hud.tscn` |
+
+```gdscript
+class_name Talk extends RefCounted
+signal line_shown(line: TalkLine)          # a new line of the person, with its choices
+signal closed(reason: StringName)          # &"end", &"left", &"harm", &"surrender", &"forced"
+var line: TalkLine                         # what is on screen now; null when closed
+var selected: int                          # the highlighted choice
+func begin(at_node: StringName = &"") -> void   # &"" = start; a node id = resume: its effects are not applied again
+func select(step: int) -> void             # wheel: wraps round
+func confirm() -> void                     # takes the highlighted choice, or goes on when there are none
+func choose(index: int) -> void
+func cede() -> CedeResult                  # the hold is complete
+func close(reason: StringName) -> void     # from outside, at any moment, twice is harmless
+func is_open() -> bool
+
+class_name TalkLine extends RefCounted
+var npc_id: StringName
+var name_key: StringName
+var text_key: StringName
+var choice_keys: Array[StringName]         # empty = press to go on
+var cede_sin: int = -1                     # -1 = no temptation here
+var whisper_key: StringName
+
+class_name TalkService extends Node
+signal opened(talk: Talk)
+signal ended(npc_id: StringName, reason: StringName)
+var talk: Talk                             # null when nobody talks
+func can_open(npc_id: StringName) -> bool
+func open(dialogue_id: StringName, speaker: Node3D) -> Talk     # null = refused
+func close(reason: StringName = &"forced") -> void
+func cede_fraction() -> float              # 0 to 1, for the prompt's bar
+```
+
+## Rules of the service
+
+- Lives under `GameMain`, never under the streamed world, so that it runs while the world stands still.
+- Open: `Bus.dialogue_started`, `Clock.set_dialogue(true)`, player state `DIALOGUE`, a drawn weapon is put away (refuse if it
+  cannot), the player's look eases to the speaker's face once, then is free. Close, for whatever reason, undoes all of it in one
+  place and emits `Bus.dialogue_ended`.
+- The player may walk slowly; further than the reach from the speaker ends it (`left`). It also ends when the player is wounded, the
+  speaker is hurt, dies, flees or is provoked, somebody attacks (`harm`), the run ends, the yard opens or the valley is freed (`forced`).
+- Input only through `PlayerCommand` in the DIALOGUE state: wheel or pad up/down selects, E / X / attack confirms, 1 to 4 choose, holding
+  the cede key for the hold time cedes. No weapon switch, bandage, light change or attack leaks through; the press that opens a
+  talk does not also confirm its first line.
+- The temptation goes through `Soul.offer_cede` (situation DIALOGUE, target the speaker, choice_id) and `Soul.cede`, so that the prompt is the
+  known red plate. The choice is there only when `Soul.can_cede` says NONE. Lust needs an adult with `can_lust` (Soul checks). One
+  time windows (`lust_force`, `pride_intimidation`, `avarice_surge`) that this very choice uses up are consumed with it.
+- The speaker, a `CombatActor` with a `VillagerBrain`: `routine_paused`, turns to the player, stands; `resume_routine()` afterwards unless provoked.
+  The village's own order (doors, seats, bells) must take them up again; somebody asleep, walking through a door, fleeing or alarmed cannot be talked to.
+- Saving: `Game.state.dialogue` holds npc_id and node_id while a talk is open; it is written after the node's effects. On load the service
+  waits until the speaker has a body near the player and resumes there; if that has not happened after a few seconds it clears the state.
+- Dream talk (`dream: true`): no Cede, no deed, Standing or truth effects (the builder refuses them), `Game.state.dialogue` stays empty, the
+  Clock is left as it is. Speakers are any Node3D. The owner of the dream opens and closes it.
+
+# Trade, theft and the price of sin (M3-10, M3-18, M3-24): contract
+
+Rules: game-design.md 4, 6, 15. Prices and names of goods: GD 15. Two builders work at the same time; the split is at the end.
+
+## Trade inside a talk
+
+A node may be a counter: `{"id": "goods", "say": "Look, then.", "trade": "shop_blacksmith", "poor": "too_dear", "to": "again"}`.
+
+- The line shows the shop's offers (name, count, price as today's price) in place of answers, and a last row that leaves to `to`
+  (the text key is common to all shops). Up to eight rows, wheel, pad and 1 to 8 as in a talk. Buying keeps the counter open.
+- An offer costing more than the player has leads to the node `poor`, which is an ordinary node. The talk remembers the offer.
+- In `poor`, `{"cede": "avarice", "trade": true, ...}` buys the remembered offer at the forced price. It is offered only when the player
+  can pay that price. Forced price = `EconomyTuning.avarice_trade_price_factor` (half), or the offer's own `forced_price` (crossbow 10).
+  The surge window that this trade uses up is consumed; the cost (theft found at the next discovery bell) is already in `Soul`.
+- The pending offer is not saved: after a load in `poor` the talk goes on without the temptation.
+- `ShopDef` (`content/shops/shop_*.tres`, built from `content_src/shops.json`): id, npc_id, refuses_at_status (default -2; the inn never), offers.
+  `ShopOffer`: item id or weapon id or service, count, price, forced_price (0 = by factor), stock (0 = without end), restock_cycles.
+- `PriceRules` (pure): list price x Status factor (GD 6), rounded to whole pennies, at least 1. Factors live in `content/rules/economy.tres`,
+  which does not exist yet: create it with all values of GD 15 and let `Game.new_game` read it.
+- Stock sold is part of the save (`NpcState` or the run state, with a default for old saves).
+- Healing by the herbalist is a service: 6 pennies, 15 s of real time during which the talk holds the player, then Unhurt; leaving early gives back the money.
+- Worn goods (hood, gloves) go straight on (`PlayerState.equipped`). Weapons go through `Arsenal.take`.
+
+## Theft
+
+- A thing with an owner (weapon spots marked `theft`, goods on a counter) gets `owner` in its data and the group `&"valuable"`.
+- Seen taking it: `deed_theft` at once, as today. Unseen: nothing now; at the next discovery bell (`SoulTuning.discovery_bells`) the owner misses it.
+  If somebody saw the player near the place around that time, the deed is committed then with those witnesses; otherwise only the flag
+  `robbed_<npc id without npc_>` is set, for lines. An owner who is dead misses nothing. Pending thefts are saved.
+- Goods on counters use models that the repo already has. No new models: goods without a model are sold but do not lie there.
+
+## The price of sin in play
+
+- Needle: `Soul` already runs the check (`temptation_*`); it needs its picture, its input and the setting "single timed press".
+- Avarice outside talks, 20 s: locks open at once, everything in the group `&"valuable"` within 12 m glows. A Cede prompt for it appears only
+  when it would do something: at a locked door or lock, or within 3 m of something valuable (within 12 m it would show in half the village).
+- The provocations of GD 4 that are not there yet (Lust near an Obsessed person, Avarice at unguarded valuables, Pride when refused or kneeling).
+- Obsessed: gossip once, follows by day at stage 2, comes to the player's door at night at stage 3. Words, looks and standing about only.
+  Nobody under 17, ever: `CedeRules.lust_target_allowed`.
+- The humbled and the robbed are heard: a line at the next bell for whoever stands near (text comes with the talk files as `fallout`).
+- Status: prices (above), and -2 no trade outside the inn. Doors locked by day at -1 and greetings come with step 5.
+
+## Split
+
+- Builder A: "Trade inside a talk" and "Theft"; owns `src/social/talk*.gd`, `dialogue_view.gd`, `weapon_spots.gd`, the builder and checks of content, `game.gd`.
+- Builder B: "The price of sin in play"; owns the needle, `src/social/fallout*.gd`, `soul.gd`, settings, locks, villagers' following. Only reads what A owns.
+- Architecture.md is changed by each only in the lines about their own classes. Text: A `shop.csv`, B `temptation.csv`.

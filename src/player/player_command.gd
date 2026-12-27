@@ -9,6 +9,8 @@ var held: Dictionary[StringName, bool] = {}
 var released: Dictionary[StringName, bool] = {}
 var slot: int = 0                         # a number key pressed this frame (1-based), 0 = none
 var cycle: int = 0                        # mouse wheel: +1 next weapon, -1 previous
+var nav: int = 0                          # pad d-pad up (-1) or down (+1) this frame: moves through a list
+var from_pad: bool = false                # a d-pad press this frame: its quick action is not a number key
 
 
 func is_pressed(action: StringName) -> bool:

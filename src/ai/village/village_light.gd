@@ -224,6 +224,8 @@ func _wants_full(p: VillageDirector.Person, index: int) -> bool:
 
 ## What the person is about, apart from being near: MUST never gives way to the limit, WISH does.
 func _need(p: VillageDirector.Person, a: CombatActor, brain: VillagerBrain, index: int) -> Need:
+	if brain.talking:
+		return Need.MUST
 	if not p.placed or p.phase != VillageDirector.Phase.OUT or p.broke_off != &"" or p.gate != &"" or p.seat >= 0 or p.away:
 		return Need.MUST
 	if a.body != CombatActor.Body.LIVE or a.bleed_left_s > 0.0 or a.blocking or a.animator == null:

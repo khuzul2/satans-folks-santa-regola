@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ShopOffer" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/shop_offer.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+item_id = &"itm_garlic"
+price = 5
+stock = 1
+restock_cycles = 2

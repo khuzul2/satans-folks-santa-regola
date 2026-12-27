@@ -19,6 +19,12 @@ static func build(weapon: WeaponDef, move: MoveDef, melee_mult: float, attacker_
 	return h
 
 
+## While Avarice runs a blow from behind counts for more, with any weapon (game-design.md 4): CombatRules reads the tag.
+static func mark_avarice(h: HitInfo) -> void:
+	if Soul.is_effect_active(CedeRules.AVARICE_SURGE):
+		h.tags |= CombatRules.TAG_AVARICE
+
+
 ## P3-98: how strong a held heavy is `press_age` seconds after the press: 0 at `hold_s`, 1 from `full_s` on.
 static func charge_at(press_age: float, hold_s: float, full_s: float) -> float:
 	if press_age >= full_s - 0.0001:          # ticks of 1/60 s add up a hair short

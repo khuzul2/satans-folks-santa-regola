@@ -13,6 +13,9 @@ func new_game(valley_seed: int) -> void:
 	state = GameState.new()
 	state.valley.world_seed = valley_seed
 	Rng.configure(valley_seed, state.valley.run_number)
+	var economy: EconomyTuning = load(PriceRules.ECONOMY_PATH) as EconomyTuning
+	state.player.pennies = economy.start_pennies
+	state.player.rent_paid_until = economy.rent_prepaid_nights - 1
 	Clock.reset_to_start()   # opening clock (18:30, day 0) from clock.tres
 	Log.info(&"game", &"new_game", {"seed": valley_seed})
 

@@ -1,0 +1,9 @@
+{
+  "id": "dlg_test_dream", "npc": "npc_baker", "dream": true, "start": "a",
+  "nodes": [
+    {"id": "a", "say": "Q", "do": [{"flag": "test_dreamt"}], "choices": [
+      {"say": "R", "to": "b", "if": [{"status": [-2, 2]}, {"hours": [22, 4], "not": true}]},
+      {"say": "S"}]},
+    {"id": "b", "say": "V"}
+  ]
+}

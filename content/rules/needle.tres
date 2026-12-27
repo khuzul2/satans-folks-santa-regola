@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="NeedleTuning" format=3]
+
+[ext_resource type="Script" path="res://src/rules/needle_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+lean_speed = 0.45
+wobble_speed = 0.3
+wobble_hz = 0.9
+off_centre_gain = 0.3
+push_speed = 1.5
+look_gain = 1.6
+sweep_period_s = 2.4
+sweep_reach = 0.95

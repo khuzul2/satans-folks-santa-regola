@@ -31,12 +31,17 @@ func _ready() -> void:
 		Game.state.world.containers[container_id] = seeded
 	interactable.interacted.connect(_on_interacted)
 	Bus.item_changed.connect(_on_item_changed)
+	Soul.effect_started.connect(_on_effect)
+	Soul.effect_ended.connect(_on_effect)
 	_refresh()
 
 
 func _exit_tree() -> void:
 	if Bus.item_changed.is_connected(_on_item_changed):
 		Bus.item_changed.disconnect(_on_item_changed)
+	if Soul.effect_started.is_connected(_on_effect):
+		Soul.effect_started.disconnect(_on_effect)
+		Soul.effect_ended.disconnect(_on_effect)
 
 
 func is_locked() -> bool:
@@ -78,6 +83,11 @@ func _on_interacted(_actor: Node) -> void:
 		Game.add_item(StringName(k), n)
 	Game.state.world.containers[container_id] = {}
 	_refresh()
+
+
+func _on_effect(effect_id: StringName) -> void:
+	if effect_id == CedeRules.AVARICE_SURGE:
+		_refresh()
 
 
 func _on_item_changed(_id: StringName, _count: int) -> void:

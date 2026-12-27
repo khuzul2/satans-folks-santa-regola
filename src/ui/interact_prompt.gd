@@ -2,6 +2,7 @@ class_name InteractPrompt
 extends Control
 ## The interact prompt (game-design.md 14): small text near the bottom centre, only while something
 ## is in reach. Listens to Bus.focus_changed; the text is tr(prompt_key) with the interact key before it.
+## Hidden while a conversation is open (TalkService).
 
 const FADE_IN_S: float = 0.2
 const FADE_OUT_S: float = 0.8
@@ -14,6 +15,8 @@ const BOTTOM_PER_HEIGHT: float = 0.145          # the plate's bottom edge above 
 var label: Label
 var plate: PanelContainer
 var _tween: Tween = null
+var _held: bool = false                    # the action ring has the place
+var _talking: bool = false                 # a conversation is open
 
 
 func _ready() -> void:
@@ -69,7 +72,16 @@ func is_showing() -> bool:
 
 ## The action ring takes the prompt's place while the key is held.
 func hold_back(on: bool) -> void:
-	plate.visible = not on
+	_held = on
+	plate.visible = not (_held or _talking)
+
+
+func _process(_delta: float) -> void:
+	var talks: TalkService = TalkService.current()
+	var talking: bool = talks != null and talks.talk != null
+	if talking != _talking:
+		_talking = talking
+		plate.visible = not (_held or _talking)
 
 
 func _on_focus_changed(prompt_key: StringName) -> void:

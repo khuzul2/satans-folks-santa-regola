@@ -20,5 +20,8 @@ static func configure(i: Interactable, locked: bool, key_id: StringName, strengt
 	i.prompt_key = &"PROMPT_PICK"
 	i.hold_time = LockRules.pick_time(tuning.pick_simple_s, tuning.pick_strong_s, strength,
 			Soul.modifier(&"lockpick_time"))
+	if i.hold_time <= 0.0:                     # Avarice: the lock opens at once, with a press and no noise
+		i.prompt_key = &"PROMPT_UNLOCK"
+		return
 	i.hold_noise_radius = tuning.pick_noise_radius_m
 	i.hold_noise_interval = tuning.pick_noise_interval_s
