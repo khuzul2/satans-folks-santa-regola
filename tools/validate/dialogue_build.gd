@@ -32,6 +32,7 @@ var _n: int = 0
 var _by_id: Dictionary[String, Dictionary] = {}      # node id -> its source, of the talk in hand
 var _answers: Dictionary[String, Array] = {}         # node id -> the sub ids of its choices, built once
 var _talks: Dictionary[String, Dictionary] = {}      # file name without .json -> its source, for `said`
+var _spoken: Array[String] = []                      # the truths the talk in hand speaks, for `truth: any`
 
 
 ## Every .json of a folder. Returns false when something was refused (`errors`).
@@ -148,6 +149,9 @@ func _dialogue(d: Dictionary) -> void:
 	for node: Dictionary in _objects(d, "nodes"):
 		node_ids.append(_id(node.get("id", ""), "a node `id`"))
 		_by_id[str(node.get("id", ""))] = node
+	_spoken.clear()
+	_collect_spoken(d)
+	_spoken.sort()
 	var refs: Array[String] = []
 	var seen: Array[String] = []
 	for node: Dictionary in _objects(d, "nodes"):
@@ -172,6 +176,19 @@ func _dialogue(d: Dictionary) -> void:
 	for field: String in outside:
 		out += field + "\n"
 	files[id + ".tres"] = out
+
+
+## Every `speak_truth` anywhere in the talk, into `_spoken`.
+func _collect_spoken(value: Variant) -> void:
+	if value is Array:
+		for item: Variant in value:
+			_collect_spoken(item)
+	elif value is Dictionary:
+		var d: Dictionary = value
+		if d.has("speak_truth") and not _spoken.has(str(d["speak_truth"])):
+			_spoken.append(str(d["speak_truth"]))
+		for item: Variant in d.values():
+			_collect_spoken(item)
 
 
 ## `enough`, `shut` and `last`: what a waking talk says besides its lines. A dream talk has none of them.
@@ -212,6 +229,7 @@ func _small_talk(text: String) -> void:
 	var d: Dictionary = parsed
 	_only(d, ["_comment", "lines"], "the file")
 	_subs.clear()
+	_spoken.clear()
 	_scripts = ["small_talk_def", "small_talk_line", "cond"]
 	_n = 0
 	var refs: Array[String] = []
@@ -292,9 +310,9 @@ func _fallout(d: Dictionary, id: String, dream: bool) -> String:
 		_fail("`fallout` must be an object, and not in a dream talk")
 		return ""
 	var lines: Dictionary = d["fallout"]
-	_only(lines, ["pride", "avarice", "lust", "robbed"], "`fallout`")
+	_only(lines, ["ire", "pride", "avarice", "lust", "robbed"], "`fallout`")
 	var entries: Array[String] = []
-	for sin_name: String in ["pride", "avarice", "lust", "robbed"]:
+	for sin_name: String in ["ire", "pride", "avarice", "lust", "robbed"]:
 		if lines.has(sin_name):
 			var key: String = "%s_F_%s" % [id.to_upper(), sin_name.to_upper()]
 			entries.append("%d: &\"%s\"" % [SINS.get(sin_name, DialogueDef.ROBBED), _text(key, lines[sin_name], "`fallout` " + sin_name)])
@@ -516,6 +534,7 @@ func _mouths(text: String) -> void:
 	var d: Dictionary = parsed
 	_only(d, ["_comment", "lines"], "the file")
 	_subs.clear()
+	_spoken.clear()
 	_scripts = ["voice_def", "voice_mouth_line", "cond"]
 	_n = 0
 	var refs: Array[String] = []
@@ -587,10 +606,15 @@ func _condition(c: Dictionary, what: String) -> String:
 			lines.append("max_%s = %d" % [suffix, _whole(range_of[1], what)])
 		"truth":
 			script = "cond_truth"
-			extra.append("spoken")
-			lines.append("truth_id = &\"%s\"" % _id(c[kind], what + " truth"))
-			if c.get("spoken", false) == true:
-				lines.append("spoken = true")
+			if str(c[kind]) == "any":              # `spoken` beside it is refused below, as an unknown key
+				lines.append("any = true")
+				if not _spoken.is_empty():
+					lines.append("among = Array[StringName]([%s])" % ", ".join(_spoken.map(func(t: String) -> String: return "&\"%s\"" % t)))
+			else:
+				extra.append("spoken")
+				lines.append("truth_id = &\"%s\"" % _id(c[kind], what + " truth"))
+				if c.get("spoken", false) == true:
+					lines.append("spoken = true")
 		"pennies":
 			script = "cond_pennies"
 			lines.append("amount = %d" % _whole(c[kind], what))

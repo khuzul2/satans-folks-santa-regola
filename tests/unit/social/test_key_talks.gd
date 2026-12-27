@@ -1,5 +1,5 @@
 extends TestCase
-## The talks of the four key people as the writer left them (content/dialogue): what each temptation and each lead brings.
+## The talks of the key people as the writer left them (content/dialogue): what each temptation and each lead brings.
 
 
 func before_each() -> void:
@@ -83,6 +83,12 @@ func test_everybody_has_words_for_what_was_done_to_them() -> void:
 		&"npc_blacksmith": [Enums.Sin.AVARICE, DialogueDef.ROBBED],
 		&"npc_herbalist": [Enums.Sin.AVARICE, DialogueDef.ROBBED],
 		&"npc_housekeeper": [Enums.Sin.LUST],
+		&"npc_priest": [Enums.Sin.PRIDE],
+		&"npc_sacristan": [Enums.Sin.PRIDE],
+		&"npc_baker": [Enums.Sin.IRE],
+		&"npc_hunter": [Enums.Sin.IRE],
+		&"npc_captain": [Enums.Sin.AVARICE],
+		&"npc_carter": [Enums.Sin.AVARICE],
 	}
 	for npc_id: StringName in expected:
 		for what: int in expected[npc_id]:

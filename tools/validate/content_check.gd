@@ -13,8 +13,9 @@ const REF_SINGLE: Array[String] = [
 	"combat_profile", "schedule_id", "weapon_id", "item_id", "truth_id", "deed_id", "place_id",
 	"output_id", "ammo_item", "npc_id", "witness_id", "second_source_id", "shop_id",
 ]
-const REF_ARRAY: Array[String] = ["loot", "move_ids", "next_moves"]
+const REF_ARRAY: Array[String] = ["loot", "move_ids", "next_moves", "among"]
 const REF_DICT_KEYS: Array[String] = ["ingredients", "inputs"]
+const POIS_PATH: String = "res://content_src/world/pois.json"     # a Truth's second source may be such a place
 const SCRIPT_VARIABLE: int = 4096     # PROPERTY_USAGE_SCRIPT_VARIABLE
 
 var failures: Array[String] = []
@@ -204,10 +205,21 @@ func _check_ref(target: String, owner: String, field: String) -> void:
 	if target.is_empty():
 		return
 	if not defs.has(StringName(target)):
+		if field == "second_source_id" and _is_poi(target):
+			return
 		if target in waived_refs:
 			waived_used += 1
 			return
 		fail("missing_reference", "%s.%s -> %s" % [owner, field, target])
+
+
+func _is_poi(id: String) -> bool:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(POIS_PATH))
+	if not (parsed is Dictionary):
+		return false
+	var file: Dictionary = parsed
+	var list: Array = file.get("pois", [])
+	return list.any(func(p: Dictionary) -> bool: return str(p.get("id", "")) == id)
 
 
 func _check_actor(a: ActorDef) -> void:

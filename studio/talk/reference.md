@@ -16,11 +16,11 @@ entry here in the same commit. The contracts the code was built from are in `pla
 | 7 | Small talk and greetings | built | |
 | 8 | Talks of the dream | built | |
 | 9 | Last words | built | 1 |
-| 10 | What must survive a death | partly built | 1, 3 |
+| 10 | What must survive a death | built, but for the books of the dead | 1, 3 |
 | 11 | What was said (memory) | built, read by nothing yet | 1 |
 | 12 | Your own mouth: the sin words an answer | built | 2 |
 | 13 | Satan as company | built | 2 |
-| 14 | Full talks for six more people | planned | 3 |
+| 14 | Full talks for six more people, and speaking a Truth | built | 3 |
 | 15 | Lies: two stories that don't fit | planned | 4 |
 | 16 | Carried words, and things on the counter | planned | 4 |
 | 17 | Rumours and the village's name for you | planned | 5 |
@@ -31,7 +31,8 @@ entry here in the same commit. The contracts the code was built from are in `pla
 ## Who can be spoken to
 
 - Press the interact key at a person within 3.5 m (`TalkTuning.reach_m`). `TalkSpot` sits on every villager's body.
-- **People with a talk of their own** (`TalkService.dialogue_for`): Brucius the innkeeper, Odorico the blacksmith, Lucinda the housekeeper, Fringilla the herbalist. Pressing opens it.
+- **People with a talk of their own** (`TalkService.dialogue_for`): Brucius the innkeeper, Odorico the blacksmith, Lucinda the housekeeper, Fringilla the herbalist, Antonius the priest, Timonio the sacristan, Adelperio the baker, Romedio the hunter,
+  Gandolfo the captain, Sven the carter. Pressing opens it.
 - **Everybody else** answers with one line of small talk (7). Infants say nothing.
 - Nobody talks who is asleep, on the way through a door, fleeing, cowering, provoked, bleeding, hostile, in a fight or alarmed (`speaker_ready`). The player cannot while in a fight, in Ire,
   climbing or dead. A drawn weapon is put away.
@@ -61,6 +62,7 @@ Conditions (`if`): all must hold; `"not": true` turns one round.
 | `status`: [from, to] | Status, -2 to 2 |
 | `shadow`: [from, to] | Shadow, 1 to 6 |
 | `truth` (+`spoken`) | a Truth is found (or spoken) |
+| `truth`: `any` | at least one found Truth is not yet spoken; counts only those this talk speaks, all of them in a talk that speaks none; no `spoken` beside it |
 | `blood` | at least this bloody, 0 to 1 |
 | `hours`: [from, to] | the hour of the day; may cross midnight |
 | `weather` | one of these |
@@ -74,7 +76,7 @@ Conditions (`if`): all must hold; `"not": true` turns one round.
 Effects (`do`), on a line or an answer: `flag` (+`value`), `item` (+`count`, negative takes), `pennies`, `standing`, `deed` (+`subject`), `find_truth`, `speak_truth` (to the speaker).
 
 Flags that talks use: `met_<role>`; `dream_heard_<npc id>` (heard them in the dream), `robbed_<role>`, `innkeeper_told_of_brother`, `asked_innkeeper_bed`, `heard_of_the_chains`.
-`speak_truth` works in code, but no talk uses it yet: Truths cannot be spoken to an elder until the talks of step 3.
+`speak_truth` is on the `hear` lines of the four elders (14).
 
 ## 3. "Say nothing..." and "Leave..."
 
@@ -93,7 +95,7 @@ Flags that talks use: `met_<role>`; `dream_heard_<npc id>` (heard them in the dr
 - An answer can belong to a sin. It is never in the list: it is the red prompt, with a whisper of Satan's above the plate. At most one per line, only where the person refuses something.
 - Holding the Cede key gives the answer, adds +1 to the sin for good, and has its effect. It is offered only when it would do something.
 - **Pride** breaks a refusal by intimidation. **Lust** gets one confession, key or favour, and the person becomes Obsessed. **Avarice** forces a sale at half price.
-- **Ire** is not used in talks so far.
+- **Ire** does nothing in a talk yet: the baker's and the hunter's Ire answers are written but never offered (14).
 - Nobody under 17 tempts or is tempted with, whatever the sin (`CedeRules.talk_target_allowed`), checked in the content and again in play.
 - At the Brink the same prompt means Surrender.
 
@@ -133,9 +135,9 @@ The human's limit: only sentences that are absolutely needed to finish the game 
 | Sentence | From | If dead | State |
 |---|---|---|---|
 | The cave's seal hangs on three chains that can be broken | Odorico | Brucius | built (`heard_of_the_chains`) |
-| Only silver or fire kills the Baron for good | Odorico | Romedio | step 3 |
-| An altar lies under the Baron's crypt, and where the way down is | Mestema | Timonio | step 3 |
-| A Truth does nothing until it is said to an elder | Lucinda | Fringilla | step 3, with speaking itself |
+| Only silver or fire kills the Baron for good | Odorico | Romedio | built (`heard_of_silver`) |
+| An altar lies under the Baron's crypt, and where the way down is | Mestema | Timonio | built (`heard_of_the_altar`); a living Mestema says it in small talk, which sets no flag |
+| A Truth does nothing until it is said to an elder | Lucinda | Fringilla | built (`heard_to_speak`) |
 
 If both are dead it stands in a book or letter in the dead person's house (planned, step 3). The seven Truths have second sources of their own (GD 12.1).
 
@@ -168,11 +170,14 @@ Picked: all three ways, mixed, children included. Three sentences a day at most,
 - **Children:** he only knows things through a child. No offer, no temptation, nothing of Lust. Infants never speak.
 - Words: `content_src/voice.json`. Say only what is always true, or give it a condition.
 
+## 14. Full talks for six more people, and speaking a Truth
+
+- Antonius, Timonio, Adelperio, Romedio, Gandolfo and Sven talk like the first four (1, 3, 6, 9). Their lines of small talk and the two sentences through the baker's and the priest's mouths are no longer said.
+- **Speaking a Truth:** the priest, the smith, the herbalist and the innkeeper offer "There is something you should hear." while a found Truth is unspoken. Each Truth has its own line with each of them and books its deed once.
+- The fifth Truth, the Baron's letters (`tru_letters`): Romedio has one; the second source is the manor.
+- **Not reachable yet:** what stands behind an Ire answer (the baker's confession; the hunter's letter still opens to who heard him in the dream). Lust's wording is written for all of them but only Lucinda can be flattered.
+
 # Planned
-
-## 14. Full talks for six more people
-
-Antonius the priest, Timonio the sacristan, Adelperio the baker, Romedio the hunter, Gandolfo the captain, Sven the carter. With them: speaking a Truth to an elder, and the rest of (10).
 
 ## 15. Lies
 

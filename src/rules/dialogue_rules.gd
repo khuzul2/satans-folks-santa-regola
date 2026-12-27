@@ -29,6 +29,9 @@ static func _raw(cond: Cond, f: TalkFacts) -> bool:
 		return f.shadow >= shadow.min_level and f.shadow <= shadow.max_level
 	if cond is CondTruth:
 		var truth: CondTruth = cond as CondTruth
+		if truth.any:
+			return f.truths_found.any(func(id: StringName) -> bool:
+				return not f.truths_spoken.has(id) and (truth.among.is_empty() or truth.among.has(id)))
 		return (f.truths_spoken if truth.spoken else f.truths_found).has(truth.truth_id)
 	if cond is CondPennies:
 		return f.pennies >= (cond as CondPennies).amount
