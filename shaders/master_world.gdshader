@@ -4,6 +4,7 @@ shader_type spatial;
 render_mode cull_back, depth_draw_opaque;
 
 #define NZ_LATTICE
+#include "res://shaders/inc/room_bounce.gdshaderinc"
 #include "res://shaders/inc/noise.gdshaderinc"
 #include "res://shaders/inc/puddle.gdshaderinc"
 #include "res://shaders/inc/mud_tone.gdshaderinc"
@@ -1217,6 +1218,17 @@ void fragment() {
 		}
 		AO_LIGHT_AFFECT = 0.6 * (1.0 - AO) / max(1.0 - AO * share, 0.0001);
 		AO *= share;
+	}
+
+	{       // the room's bounced light in place of a part of the flat ambient light; the lamps' own light stays as it was
+		vec2 nm = NORMAL_MAP.xy * 2.0 - 1.0;
+		vec3 bent = normalize((TANGENT * nm.x + BINORMAL * nm.y) * NORMAL_MAP_DEPTH + NORMAL * sqrt(max(1.0 - dot(nm, nm), 0.09)));
+		vec4 room = room_bounce(v_world_pos, mat3(INV_VIEW_MATRIX) * bent);
+		if (room.w != 1.0) {
+			EMISSION += ALBEDO * (1.0 - METALLIC) * ao_v * room.rgb;
+			AO_LIGHT_AFFECT = AO_LIGHT_AFFECT * (1.0 - AO) / max(1.0 - AO * room.w, 0.0001);
+			AO *= room.w;
+		}
 	}
 
 	// hatch sample for light(): world/object anchored, faded with distance

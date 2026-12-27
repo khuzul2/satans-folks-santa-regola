@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="RoomBounceDef" format=3]
+
+[ext_resource type="Script" path="res://src/render/room_bounce_def.gd" id="1_7bejl"]
+[ext_resource type="ImageTexture3D" path="res://content/light/bounce_inn_taproom_texture.res" id="2_418vq"]
+
+[resource]
+script = ExtResource("1_7bejl")
+texture = ExtResource("2_418vq")
+box = AABB(-5.9, 0.1, -7.9, 9.8, 2.5, 7.8)
+hearth = NodePath("Lamps/Hearth")
+lamps = Array[NodePath]([NodePath("Lamps/TableA")])

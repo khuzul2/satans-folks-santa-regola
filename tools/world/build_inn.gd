@@ -981,6 +981,10 @@ func _inn_nodes(root: Node3D) -> void:
 	indoors.position = Vector3(-1.0, 3.0, -4.0)
 	_node(root, root, indoors, "InsideVolume")
 
+	var bounce: RoomBounce = RoomBounce.new()           # the taproom's baked bounced light (grid in the inn's frame)
+	bounce.def = load("res://content/light/bounce_inn_taproom.tres") as RoomBounceDef
+	_node(root, root, bounce, "RoomBounce")
+
 	var zone: IndoorZone = IndoorZone.new()
 	var box: BoxShape3D = BoxShape3D.new()
 	box.size = Vector3(9.4, 6.4, 7.4)
