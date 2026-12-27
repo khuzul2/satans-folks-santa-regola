@@ -2,10 +2,15 @@ class_name DreamSleeper
 extends Node3D
 ## One who sleeps in the drowned village (DreamTown): a villager's body standing ankle deep in the water with eyes
 ## shut, at the slow work of their day, a candle in the left hand. A look only: no brain, nothing to hit, nothing to
-## kill. Used, they say their lines. Questema sits instead, on the rim of the well.
+## kill. Used, they say their lines. Questema sits instead, on the rim of the well, awake: eyes open, hands free, with
+## clips of his own (Act.SIT).
 
 const LIBRARY: String = "res://assets/forged/characters/humanoid_animations.res"
 const SHADER: String = "res://shaders/dream_sleeper.gdshader"
+const SEATED_LIBRARY: String = "res://assets/forged/characters/clips/questema_clips.res"
+const SEATED_IDLE: StringName = &"questema_sit_idle"
+const SEATED_TALK: StringName = &"questema_sit_talk"
+const SEATED_BLEND_S: float = 0.8
 const BODY_DIR: String = "res://assets/forged/characters/%s/%s.glb"
 const CLIP_PACE: float = 0.3
 const NOTICE_M: float = 5.0
@@ -26,6 +31,7 @@ var pose: DreamSleeperPose = null
 var skeleton: Skeleton3D = null
 var body_path: String = ""
 var candle_index: int = -1             # its flame in DreamTown's candles
+var _clips: AnimationPlayer = null
 var _candle_wax: Node3D = null
 var _tool: Node3D = null
 var _candles: DreamCandles = null
@@ -54,19 +60,26 @@ func build(p_id: StringName, p_actor: StringName, bodies: Array[String], act: Dr
 	for found: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = found as MeshInstance3D
 		mi.layers = DreamPlace.RENDER_LAYER
-		_shut_eyes(mi)
+		if act != DreamSleeperPose.Act.SIT:
+			_shut_eyes(mi)
 	var player_: AnimationPlayer = AnimationPlayer.new()
 	model.add_child(player_)
-	player_.add_animation_library(&"", load(LIBRARY) as AnimationLibrary)
-	var clip: StringName = &"Sitting_Idle" if act == DreamSleeperPose.Act.SIT else &"Idle"
-	player_.play(clip, -1.0, CLIP_PACE)
+	_clips = player_
+	if act == DreamSleeperPose.Act.SIT:
+		player_.add_animation_library(&"", load(SEATED_LIBRARY) as AnimationLibrary)
+		player_.play(SEATED_IDLE)
+	else:
+		player_.add_animation_library(&"", load(LIBRARY) as AnimationLibrary)
+		player_.play(&"Idle", -1.0, CLIP_PACE)
 	player_.seek(float(absi(hash(p_actor)) % 100) / 40.0, true)      # no two breathe in step
 	pose = DreamSleeperPose.new()
 	pose.act = act
 	pose.time = float(absi(hash(p_actor)) % 100) / 17.0
 	skeleton.add_child(pose)
 	pose.modification_processed.connect(_hold)      # the hands are only there while the modifiers run
-	_build_candle()
+	SkirtBend.mount(self, model)
+	if act != DreamSleeperPose.Act.SIT:
+		_build_candle()
 	_build_tool(act)
 	_build_body()
 	interactable = Interactable.new()
@@ -95,6 +108,13 @@ func watch(player_at: Vector3, looked: bool, delta: float) -> void:
 	pose.lift = move_toward(pose.lift, 1.0 if near else 0.0, delta * TURN_PER_S)
 
 
+## Questema's hands go with his words.
+func set_talking(value: bool) -> void:
+	var want: StringName = SEATED_TALK if value else SEATED_IDLE
+	if pose.act == DreamSleeperPose.Act.SIT and _clips.current_animation != want:
+		_clips.play(want, SEATED_BLEND_S)
+
+
 ## Once a frame: the work goes on.
 func tick(delta: float, candles: DreamCandles) -> void:
 	pose.time += delta
@@ -103,7 +123,7 @@ func tick(delta: float, candles: DreamCandles) -> void:
 
 ## The candle and the tool follow the hands.
 func _hold() -> void:
-	if not is_inside_tree():
+	if not is_inside_tree() or _candle_wax == null:
 		return
 	var frame: Transform3D = skeleton.global_transform
 	var left: Vector3 = frame * pose.hand_l

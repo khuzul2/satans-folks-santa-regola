@@ -24,6 +24,10 @@ func _process_modification() -> void:
 	var sk: Skeleton3D = get_skeleton()
 	if sk == null:
 		return
+	if act == Act.SIT:                  # his clips do the rest
+		for bone: String in ["neck_01", "Head"]:
+			_turn_bone(sk, bone, Basis(Vector3.UP, turn * 0.5))
+		return
 	var t: float = time
 	var slow: float = sin(t * 0.9)
 	var lean: float = 0.04
@@ -57,13 +61,10 @@ func _process_modification() -> void:
 			lean = 0.06
 	if act == Act.PRAY:
 		_arm(sk, "l", Vector3(0.22, -0.9, 0.3), Vector3(-0.55, 0.22, 0.75))
-	elif act != Act.SIT:
-		_arm(sk, "l", Vector3(0.28, -0.93, 0.18), Vector3(-0.12, 0.06, 1.0))
 	else:
-		_arm(sk, "l", Vector3(0.2, -0.9, 0.3), Vector3(-0.35, -0.05, 0.9))
-	if act != Act.SIT:
-		_turn_bone(sk, "spine_01", Basis(Vector3.RIGHT, lean * 0.5) * Basis(Vector3.UP, twist * 0.5))
-		_turn_bone(sk, "spine_03", Basis(Vector3.RIGHT, lean * 0.5) * Basis(Vector3.UP, twist * 0.5))
+		_arm(sk, "l", Vector3(0.28, -0.93, 0.18), Vector3(-0.12, 0.06, 1.0))
+	_turn_bone(sk, "spine_01", Basis(Vector3.RIGHT, lean * 0.5) * Basis(Vector3.UP, twist * 0.5))
+	_turn_bone(sk, "spine_03", Basis(Vector3.RIGHT, lean * 0.5) * Basis(Vector3.UP, twist * 0.5))
 	var bow: float = BOW - 0.14 * lift - (lean * 0.5 if act != Act.PRAY else 0.0)
 	for bone: String in ["neck_01", "Head"]:
 		_turn_bone(sk, bone, Basis(Vector3.UP, turn * 0.5) * Basis(Vector3.RIGHT, bow * 0.5))

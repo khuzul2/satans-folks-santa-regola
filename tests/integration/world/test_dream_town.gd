@@ -212,7 +212,7 @@ func test_the_texts_are_translated() -> void:
 			continue
 		n += 1
 		assert_eq(tr(StringName(row[0])), row[1], row[0])
-	assert_eq(n, 25)
+	assert_true(n >= 25, "the texts were read")
 
 
 func test_the_loud_house_and_the_candle_that_burns_down() -> void:

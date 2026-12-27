@@ -26,7 +26,7 @@ const EDGE_INN_M: float = 34.0
 const INN_AT: Vector2 = Vector2(18.0, 92.0)
 const CLOSE_OVER_M: float = 13.0
 ## Depth fog from and to, in the open and with the haze closed; the water fades with it.
-const FOG_OPEN: Vector2 = Vector2(20.0, 215.0)
+const FOG_OPEN: Vector2 = Vector2(32.0, 340.0)
 const FOG_SHUT: Vector2 = Vector2(1.0, 14.0)
 ## The candles start to go out at this share of the visit.
 const FADE_FROM: float = 0.25
@@ -34,7 +34,7 @@ const FADE_FROM: float = 0.25
 const HAZE: Color = Color(0.215, 0.262, 0.325)
 ## The underside of the village overhead, lit from nowhere: the houses must stand dark against it.
 const SKY_GROUND: Color = Color(1.6, 2.25, 3.05)
-const SKY_SUNK_M: float = 8.0
+const SKY_SUNK_M: float = 21.0
 ## How much the water still mirrors when looked at from above (the Dream's 0.32 turns the open square grey).
 const MIRROR_FLOOR: float = 0.2
 const DEFAULT_LOUD: StringName = &"poi_square_row_5"
@@ -45,7 +45,8 @@ const QUESTEMA_LINES: int = 6
 const GLOWS_MAX: int = 24
 const LOOK_DOT: float = 0.96
 const LOOK_M: float = 14.0
-const QUESTEMA_AT: Vector3 = Vector3(0.58, -0.27, 0.82)
+## On the rim of the well, under its roof: the seat his clips are made for (tools/forge/seat_clips.py).
+const QUESTEMA_AT: Vector3 = Vector3(0.571, -0.07, 0.101)
 
 static var _held: Array[Shader] = []
 static var _prewarmed: bool = false
@@ -210,6 +211,7 @@ func _process(delta: float) -> void:
 	for s: DreamSleeper in sleepers:
 		s.tick(delta * _calm, lights.candles)
 	questema.tick(delta * _calm, lights.candles)
+	questema.set_talking(speech.speaking_id() in [questema.id, &"TOWN_QUESTEMA_AGAIN"])
 
 
 func _on_sleeper(s: DreamSleeper) -> void:
@@ -339,9 +341,8 @@ func _build_people() -> void:
 			Vector2(-21.0, 1.0), _facing(Vector2(-21.0, 1.0), 0.7))
 	_sleeper(&"TOWN_BAKER", &"npc_baker", ["en_folk_oldm", "en_villager_c"], DreamSleeperPose.Act.KNEAD, 3,
 			Vector2(-19.5, 13.5), _facing(Vector2(-19.5, 13.5), -0.45))
-	# Questema on the rim of the well: his own body when the forge has delivered it
 	questema = _sleeper_node(&"TOWN_QUESTEMA", &"npc_madman",
-			["npc_madman", "en_folk_madman", "en_villager"], DreamSleeperPose.Act.SIT, QUESTEMA_LINES,
+			["en_folk_madman"], DreamSleeperPose.Act.SIT, QUESTEMA_LINES,
 			&"PROMPT_DREAM_TOWN_QUESTEMA")
 	questema.position = QUESTEMA_AT
 	questema.rotation.y = atan2(QUESTEMA_AT.x, QUESTEMA_AT.z)
@@ -432,12 +433,12 @@ func _build_sky() -> void:
 	village.ground_y = tip.y * 2.0 + TOWER_GAP_M - church.at.y - SKY_SUNK_M
 	village.size_range = Vector2(2.0, 2.9)
 	village.sag = 6.0
-	village.count = 46
-	village.reach_m = Vector2(16.0, 105.0)
+	village.count = 54
+	village.reach_m = Vector2(16.0, 150.0)
 	village.ground_tone = SKY_GROUND
 	village.lit_fraction = 0.6
 	village.clear_at = Vector2(church.at.x, church.at.z)
-	village.clear_m = 25.0
+	village.clear_m = 36.0
 	add_child(village)
 	village.build()
 

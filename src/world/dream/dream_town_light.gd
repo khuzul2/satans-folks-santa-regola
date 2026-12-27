@@ -9,7 +9,7 @@ const COLD: Color = Color(0.72, 0.83, 1.0)
 const WARM: Color = Color(1.0, 0.55, 0.2)
 const MOON_DEGREES: Vector3 = Vector3(-33.0, 157.0, 0.0)
 const MOON_ENERGY: float = 1.35
-const MOON_FOG_ENERGY: float = 1.5
+const MOON_FOG_ENERGY: float = 2.1
 const MIST_DENSITY: float = 0.012
 ## Lines from the well outward (town xz).
 var _paths: Array[PackedVector2Array] = [
