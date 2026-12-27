@@ -7,6 +7,8 @@ extends Resource
 ## windows' and the wet ground's materials are made in code and are put back the same way.
 
 const PATH: String = "res://scenes/world/poi/dream_town_bake.res"
+const LOD_MERGE_DEG: float = 25.0          # as bake_buildings.gd
+const LOD_SPLIT_DEG: float = 60.0
 
 @export var water_h: float = 0.0
 # one entry a house
@@ -45,6 +47,7 @@ static func of(town: DreamTownBuild.Town) -> DreamTownBake:
 		out.yaw.append(h.yaw)
 		out.far_from_well.append(h.far_from_well)
 		out.box.append(h.box)
+		h.mesh = _with_levels(h.mesh)
 		out._lend_back(h.mesh)
 		out.mesh.append(h.mesh)
 		_paint(h.panes, null)
@@ -96,6 +99,25 @@ func to_town(pane: Material, wet: Material) -> DreamTownBuild.Town:
 	t.floor_shape = floor_shape
 	t.inn_faces = inn_faces
 	return t
+
+
+## `m` with coarser index lists for the distance: the houses' masonry is detailed, and the mirror draws the town a second time.
+## The mesh itself stays as it was built.
+static func _with_levels(m: ArrayMesh) -> ArrayMesh:
+	if m == null:
+		return null
+	var out: ArrayMesh = ArrayMesh.new()
+	for s: int in range(m.get_surface_count()):
+		var arrays: Array = m.surface_get_arrays(s)
+		var importer: ImporterMesh = ImporterMesh.new()
+		importer.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		importer.generate_lods(LOD_MERGE_DEG, LOD_SPLIT_DEG, [])
+		var levels: Dictionary = {}
+		for i: int in range(importer.get_surface_lod_count(0)):
+			levels[importer.get_surface_lod_size(0, i)] = importer.get_surface_lod_indices(0, i)
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], levels)
+		out.surface_set_material(s, m.surface_get_material(s))
+	return out
 
 
 ## Notes where the materials of `m` that are part of another mesh's file come from, and takes them off.
