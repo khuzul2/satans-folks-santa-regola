@@ -28,6 +28,7 @@ MOVES = {
 MOVED = 0.0004                               # metres: a vertex that moves less stays out of a shape
 LONG, HANGS = 0.016, 0.14                    # metres: from this length on a strand hangs; radians: so much it turns at most
 DRAWN = .3                                    # share of its length a lock of the moustache keeps at least when the mouth opens below it
+CHIN = .015                                   # metres behind the lower teeth: skin farther back is neck and may slip under the collar
 LID_AO = 205                                 # of 255: the skin shader inks below about 191
 KIND = {5121: "u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 WIDE = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
@@ -261,11 +262,11 @@ class Face:
         out[by] = np.maximum.accumulate(out[by])                # what hangs below a pushed place comes along
         return out
 
-    @staticmethod
-    def pressed(cloth, tri, was, now, count: int) -> np.ndarray:
-        """How far the clothes have to go back for the skin that lay bare before and would slip behind them."""
+    def pressed(self, cloth, tri, was, now, count: int) -> np.ndarray:
+        """How far the clothes have to go back for a chin that would slip behind them (the neck below it may)."""
         out, front = np.zeros(count), Vector((0, -1, 0))
-        for i in np.flatnonzero(np.linalg.norm(now - was, axis=1) > MOVED):
+        chin = was[:, 1] < self.v[self.at["helper-lower-teeth"]][:, 1].min() + CHIN
+        for i in np.flatnonzero(chin & (np.linalg.norm(now - was, axis=1) > MOVED)):
             hit, _, k, d = cloth.ray_cast(Vector(now[i]), front, .035)
             if hit is not None and cloth.ray_cast(Vector(was[i]), front, .06)[0] is None:
                 out[tri[k]] = np.maximum(out[tri[k]], d + .002)
@@ -354,7 +355,7 @@ class Face:
                 strand_n[k] = R
                 if name != "blink" and not is_lash:
                     full[m] = self.over_the_lip(y, x[r], full[m], x[ids], d)
-            pressed = self.pressed(cloth, collar, x[ids], x[ids] + d, len(x)) if name != "blink" else np.zeros(1)
+            pressed = self.pressed(cloth, collar, x[ids], x[ids] + d, len(x))
             if pressed.any():                                  # the chin sinks onto the collar, which gives way
                 full[:, 1] += np.where(worn, np.maximum(pressed, lap(pressed[:, None], e, 3)[:, 0]), 0)
             still = np.linalg.norm(full, axis=1) < MOVED
@@ -365,13 +366,13 @@ class Face:
                 nn[m] = n[m] @ R.T - n[m]
             nn[np.linalg.norm(nn, axis=1) < .02] = 0
             G_shapes[name] = (full[same], nn)
-            moved[name] = (int((~still).sum()), round(float(np.linalg.norm(full, axis=1).max()) * 1000, 1), len(strand_n))
+            moved[name] = (int((~still).sum()), round(float(np.linalg.norm(full, axis=1).max()) * 1000, 1), len(strand_n), round(float(pressed.max()) * 1000, 1))
         if mouth:
             self.mouth(G, G_shapes, ids[0], one, back, size_)
         for name, (p, q) in G_shapes.items():
             G.shapes[name] = (back(p * size_), back(q))
         G.write(path)
-        print(path.name, "shapes", {k: dict(zip(("places", "mm", "strands"), m)) for k, m in moved.items()}, "vertices", len(G.a["POSITION"]), "triangles", len(G.f), path.stat().st_size)
+        print(path.name, "shapes", {k: dict(zip(("places", "mm", "strands", "collar_mm"), m)) for k, m in moved.items()}, "vertices", len(G.a["POSITION"]), "triangles", len(G.f), path.stat().st_size)
 
     # ---- teeth, gums, tongue
     def mouth(self, G: Glb, shapes: dict, ref: int, one, back, size_: float) -> None:
