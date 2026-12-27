@@ -67,5 +67,9 @@
  ["Chest_Open", 0.4],
  ["Walk_Carry", 0.4],
  ["Mourn", 0.3],
- ["Watchman_Guard", 0.1]
+ ["Watchman_Guard", 0.1],
+ ["questema_sit_idle", 0],
+ ["questema_sit_idle", 0.5],
+ ["questema_sit_talk", 0.25],
+ ["questema_sit_talk", 0.7]
 ]}

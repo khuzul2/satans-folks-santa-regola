@@ -2,12 +2,16 @@
 
 Where they grow is written in the first villager's coordinates (`own` of the body), so every other face takes them over.
 Recipe: hair {style, length, amount, ...}, beard {length, chin, amount, moustache, wide} or null, brows {amount, thick, long, up, lift, most}, eyes {off, blind: side}, skin.bald.
+Hair that reaches the shoulders and more says `hang`: it falls on the clothes as they hang, and goes half with the chest. `ear_free` l or r: it is
+tucked behind that ear. `plait` {side, length, thick}: a thin one before the shoulder. A long beard has `locks` [[x at the chin, x at the end, length], ...]
+(metres): it parts into these. What is knotted in are the finds of mantle.py.
 Styles: loose (parted, to the ears), short, combed (back to the nape, for braids and buns), covered (only wisps under a headcloth), none.
 """
 import sys
 
 from base import *
 
+import mantle
 from strips import BLIND, EYE, SOLID, cell
 
 DOWN = Vector((0, 0, -1))
@@ -47,10 +51,30 @@ class Head:
         self.k, self.k0 = np.array([f[0] for f in fit]), np.array([f[1] for f in fit])
         self.hs = float(self.k.mean())
         over = [g["name"] for g in rec["garments"] if g["kind"] != "kerchief"]
-        self.cloth = [tree(co(self.lo[n]), [q.vertices[:] for q in self.lo[n].data.polygons]) for n in over]
+        self.long = bool((rec.get("hair") or {}).get("hang"))
+        self.cloth = [self.hung(n) if self.long else tree(co(self.lo[n]), [q.vertices[:] for q in self.lo[n].data.polygons])
+                      for n in over + [k for k in self.lo if self.long and k.startswith("gear_leg")]]
         self.C = Vector(self.k * [0, .012, 1.69] + self.k0)
         self.R = np.random.default_rng(rec.get("seed", 3) + 8)
         self.V, self.F, self.UV, self.N, self.W = [], [], [], [], []
+        self.paths = {}                          # the middle lines of what hangs long: locks of the beard by number, the plait
+
+    def hung(self, n):
+        """A garment as it hangs with the arms down; on a fleece the hair lies on the locks."""
+        o, C = self.lo[n], np.load(WORK / wearer(self.rec) / "cloth.npz")
+        W = read_weights(o, self.P.names)
+        v = np.einsum("vb,bij,vj->vi", W / W.sum(1, keepdims=True), C["mats"], np.c_[co(o), np.ones(len(W))])[:, :3]
+        q = obj("hung", v, [p.vertices[:] for p in o.data.polygons])
+        if o["mat"] == "hide":
+            v = v + normals(q) * .016 * self.hs
+        bpy.data.objects.remove(q)
+        return tree(v, [p.vertices[:] for p in o.data.polygons])
+
+    def falls(self, p) -> dict:
+        """Weights of long hair and beard: from the chin down more and more of the chest's."""
+        chin = float(self.k[2] * 1.56 + self.k0[2])
+        t = .80 * float(ss(chin + .02 * self.hs, chin - .24 * self.hs, p[2]))
+        return {"Head": 1 - t, "spine_03": t}
 
     def other_face(self, rec: dict) -> np.ndarray:
         """How far each vertex of the base mesh lies from where the wearer has it, on the wearer's own skull bone."""
@@ -198,6 +222,24 @@ class Head:
                 return s[:i]
         return s
 
+    def by_the_ear(self, s: list, side: str) -> bool:
+        """Does a strand pass over this ear?"""
+        k = 1 if side == "l" else -1
+        for p in s:
+            x, y, z = np.array(p - Vector(self.k0)) / self.k
+            if x * k > .068 and -.035 < y < .040 and 1.625 < z < 1.700:
+                return True
+        return False
+
+    def tucked(self, p, n, L, h: dict, trees: list) -> list:
+        """A strand laid over the head to a place behind the ear, from where it hangs."""
+        R, k = self.R, 1 if h["ear_free"] == "l" else -1
+        at = Vector(self.k * [k * R.uniform(.074, .082), R.uniform(.056, .088), R.uniform(1.680, 1.712)] + self.k0)
+        a = self.strand(p, n, (at - p).length * 1.06, 5, R.uniform(.002, .006) * self.hs, .001, .1, 0, .30, Vector((k * .5, .8, -.3)).normalized(), trees, lift=.03, fall=.30, to=at)
+        b = self.strand(a[-1], self.out(a[-1]), max(L - (at - p).length, .10 * self.hs), 7, R.uniform(.003, .012) * self.hs, R.uniform(.0015, .0045) * h["curl"], R.uniform(.075, .12),
+                        R.uniform(0, 6.28), .45, Vector((k * .15, .25, -.9)).normalized(), trees, lift=.05, fall=1.2)
+        return a + b[1:]
+
     def scalp(self, c) -> bool:
         x, y, z = c
         ax, bald = abs(x), self.rec.get("skin", {}).get("bald", 0)
@@ -247,6 +289,8 @@ class Head:
             s = 1 if c[0] > part else -1
             if style == "combed":
                 return Vector((s * .35, .95, -.35 if c[1] > .03 else .05)).normalized()
+            if self.long:                       # it hangs by its own weight, close to head and neck
+                return Vector((s * (.55 if c[1] < 0 else .30), .30, -.65)).normalized()
             if style == "short":
                 return Vector((s * .45, -.15 if c[1] < -.02 else .3, -.6)).normalized()
             if c[1] < 0:
@@ -264,20 +308,36 @@ class Head:
                     gap = (knot - p).length
                     L = (gap * (1 + .35 * min(1, gap / (.20 * hs))) + .012 * hs) * R.uniform(.96, 1.04)
                 s = self.strand(p, n, L, 11 if style != "short" else 6, R.uniform(*off) * hs, R.uniform(.0015, .0045) * h["curl"] * (.4 if style == "combed" else 1), R.uniform(.075, .12),
-                                R.uniform(0, 6.28), .30, comb(c), trees, lift=.28 if style == "loose" else .15 if knot is None else .04, fall=.75 if style != "combed" else .30, to=knot)
-                if h.get("eyes_free") and len(s := self.off_the_eyes(s)) < 3:
-                    continue
+                                R.uniform(0, 6.28), .30 if not self.long else .40, comb(c), trees, lift=.10 if self.long else .28 if style == "loose" else .15 if knot is None else .04,
+                                fall=1.1 if self.long else .75 if style != "combed" else .30, to=knot)
+                if h.get("eyes_free") and len(s := self.off_the_eyes(whole := s)) < (3 if h["eyes_free"] != "bare" else len(whole)):
+                    continue                    # "bare": no fringe at all, the forehead stays open
+                if h.get("ear_free") and self.by_the_ear(s, h["ear_free"]):
+                    if not h.get("tuck") or self.by_the_ear(s := self.tucked(p, n, L, h, trees), h["ear_free"]):
+                        continue
                 tw = R.normal(0, .35 if style != "combed" else .12)
                 self.card(s, wd * hs * R.uniform(.75, 1.2) * h["wide"], cell("hair", R.integers(0, 6)),
-                          lambda i, s=s, tw=tw: (self.out(s[i]) + tw * i / 11 * self.out(s[i]).cross(Vector((0, 0, 1)))).normalized(), flip=R.random() < .5, tipw=.9 if knot is None else .45)
+                          lambda i, s=s, tw=tw: (self.out(s[i]) + tw * i / 11 * self.out(s[i]).cross(Vector((0, 0, 1)))).normalized(), flip=R.random() < .5, tipw=(.9 if not self.long else .35) if knot is None else .45,
+                          bones=self.falls if self.long else None)
+        if h.get("tuck"):                       # the side of the head above the free ear
+            k = 1 if h["ear_free"] == "l" else -1
+            side = [q for q in self.near if (lambda c: c[0] * k > .04 and -.058 < c[1] < .030 and 1.706 < c[2] < 1.748)(self.centre(q))]
+            for p, n, c in self.sample(side, np.ones(len(side)), h["tuck"], .007):
+                s = self.tucked(p, n, layers[0][2] * hs * R.uniform(.7, 1.1) * h["length"], h, trees)
+                if not self.by_the_ear(s, h["ear_free"]):
+                    self.card(s, .026 * hs * R.uniform(.75, 1.2) * h["wide"], cell("hair", R.integers(0, 6)), lambda i, s=s: self.out(s[i]), cols=2, arc=.1, flip=R.random() < .5, tipw=.35, bones=self.falls)
         # thin strands over the parting, so that no bare scalp shows from the front
         fp = [q for q in polys if abs(self.centre(q)[0] - part) < .022 and self.centre(q)[1] < .02]
         for p, n, c in self.sample(fp, np.ones(len(fp)), 46, .005) if fp else []:
             s = self.strand(p, n, layers[0][2] * hs * R.uniform(.8, 1.15) * h["length"] if knot is None else (knot - p).length * 1.38, 11, R.uniform(.002, .006) * hs, R.uniform(.001, .003), R.uniform(.075, .12), R.uniform(0, 6.28), .30, comb(c), trees, lift=.1 if knot is None else .03,
                             fall=.75 if style != "combed" else .30, to=knot)
-            if h.get("eyes_free") and len(s := self.off_the_eyes(s)) < 3:
+            if h.get("eyes_free") and len(s := self.off_the_eyes(whole := s)) < (3 if h["eyes_free"] != "bare" else len(whole)):
                 continue
-            self.card(s, .020 * hs * R.uniform(.7, 1.2), cell("hair", R.integers(0, 6)), lambda i, s=s: self.out(s[i]), flip=R.random() < .5)
+            if h.get("ear_free") and self.by_the_ear(s, h["ear_free"]):
+                continue
+            self.card(s, .020 * hs * R.uniform(.7, 1.2), cell("hair", R.integers(0, 6)), lambda i, s=s: self.out(s[i]), flip=R.random() < .5, bones=self.falls if self.long else None)
+        if h.get("plait"):
+            self.plait(h["plait"])
         if knot is not None:                    # what slips out of the comb: at the temples, over the ears and in the nape
             rim = [q for q in self.near if self.scalp(self.centre(q)) and (lambda c: c[1] < -.01 and c[2] < 1.752 or c[1] < .06 and c[2] < 1.70 or c[1] >= .06 and c[2] < 1.635)(self.centre(q))]
             for p, n, c in self.sample(rim, np.ones(len(rim)), int(44 * h["amount"]), .004):
@@ -287,6 +347,41 @@ class Head:
                 self.card(q, .007 * hs * R.uniform(.6, 1.4), cell("hair", 3 + R.integers(0, 3)), lambda i, q=q: self.out(q[i]), cols=2, arc=.1, flip=R.random() < .5)
         if h.get("braid"):
             self.braid(h)
+
+    def hangs(self, top, down, off, n=36) -> list:
+        """A line from `top` that falls by `down` and lies on what is worn there."""
+        q = [top + down * (i / (n - 1)) for i in range(n)]
+        for _ in range(3):
+            q = [q[0]] + [self.push(p, off, [self.skin, *self.cloth]) for p in q[1:]]
+            for _ in range(3):
+                q = [q[0]] + [q[i] * .5 + (q[i - 1] + q[i + 1]) * .25 for i in range(1, n - 1)] + [q[-1]]
+        return q
+
+    def plait(self, e) -> None:
+        """A thin plait from the temple down before the shoulder."""
+        k, hs = 1 if e.get("side", "r") == "l" else -1, self.hs
+        top = Vector(self.k * [.081 * k, -.028, 1.700] + self.k0)
+        L, r = e.get("length", .34), e.get("thick", .0075) * hs
+        path = self.paths["plait"] = self.hangs(top, Vector((.012 * k, -.030, -L)), r * 1.6, 44)
+        n = len(path)
+        for j in range(3):
+            c, nn = [], []
+            for i, p in enumerate(path):
+                f = i / (n - 1)
+                t = (path[min(i + 1, n - 1)] - path[max(i - 1, 0)]).normalized()
+                o = Vector((.35 * k, -1, .1)).normalized()
+                s = t.cross(o).normalized()
+                a = 2 * math.pi * (f * L / (.044 * hs) + j / 3)
+                w = r * (1 - .35 * f) * float(ss(0, .06, f) * .7 + .3)
+                c.append(p + s * math.sin(a) * w * .95 + o * math.sin(2 * a) * w * .45)
+                nn.append((o + s * math.sin(a) * .5).normalized())
+            for side in (-1, 1):
+                self.card(c, r * 1.6, cell("hair", j), lambda i, nn=nn, side=side: nn[i] * side, cols=3, arc=.7, rootw=1, tipw=.6, bones=self.falls)
+        for _ in range(7):
+            e_, a = path[-1], self.R.uniform(0, 6.28)
+            d = Vector((math.cos(a) * .3, -.1 + math.sin(a) * .2, -1)).normalized()
+            q = [e_ + Vector((0, 0, .004))] + [e_ + d * .016 * hs * i for i in (1, 2, 3)]
+            self.card(q, .010 * hs, cell("beard", self.R.integers(0, 6)), lambda i: Vector((math.cos(a) * .4, -1, 0)).normalized(), cols=2, arc=0, bones=self.falls)
 
     def braid(self, h) -> None:
         """A plait of three from the nape down the back, on whatever is worn there."""
@@ -353,6 +448,10 @@ class Head:
         R, hs = self.R, self.hs
         polys = [q for q in self.near if self.bearded(self.centre(q)) > 0]
         weight = np.array([self.bearded(self.centre(q)) for q in polys])
+        for k, (x0, x1, long) in enumerate(b.get("locks", [])):
+            top = self.on_face(x0, 1.556)[0]
+            self.paths[k] = self.hangs(top, Vector((x1 - x0, -.012, -long)), .013 * hs)
+        ties = {(e["lock"], e["at"]) for e in self.rec.get("gear", []) if e["kind"] == "find"}
         for layer, (num, mind) in enumerate(((230, .0045), (260, .0036))):
             for p, n, c in self.sample(polys, weight, int(num * b["amount"]), mind):
                 ax, s = abs(c[0]), math.copysign(1, c[0])
@@ -362,11 +461,70 @@ class Head:
                 if c[2] > 1.62:
                     L *= .7
                 d = Vector((s * (.25 + ax * 22), -.25, -.75)) if mous else Vector((-s * .10, -.35 if c[1] < -.05 else -.12, -1))
+                if mous and b.get("fine"):                 # seen from close: several thin strands instead of one that ends in a point at the lip
+                    for _ in range(3):
+                        at = p + Vector((R.normal(0, .0022), 0, R.normal(0, .0012))) * hs
+                        way = (d + Vector((R.normal(0, .16), 0, 0))).normalized()
+                        q = self.strand(at, n, L * R.uniform(.7, 1.25) * hs, 4, R.uniform(.001, .0035) * hs, R.uniform(.0008, .0022), R.uniform(.03, .05), R.uniform(0, 6.28), .33, way, (self.skin,))
+                        self.card(q, R.uniform(.0034, .0056) * hs, cell("beard", 3 + R.integers(0, 3)),
+                                  lambda i, q=q, n=n: (n * .6 + self.out(q[i]) * .6).normalized(), cols=2, arc=0, rootw=.8, flip=R.random() < .5)
+                    continue
+                if b.get("locks") and not mous and c[2] < 1.612:
+                    self.long_strand(p, c, b, ties, layer)
+                    continue
                 q = self.strand(p, n, L * hs, 4, (R.uniform(.001, .004) + .004 * layer * (not mous) + .0015 * mous) * hs, R.uniform(.0008, .0022), R.uniform(.03, .05), R.uniform(0, 6.28), .33,
                                 d.normalized(), (self.skin,))
                 tw = R.normal(0, .4)
                 self.card(q, (R.uniform(.011, .016) if not mous else R.uniform(.007, .010)) * b["wide"] * hs, cell("beard", R.integers(0, 6)),
                           lambda i, q=q, n=n, tw=tw: (n * .6 + self.out(q[i]) * .6 + tw * i / 4 * n.cross(Vector((0, 0, 1)))).normalized(), cols=2, arc=0, rootw=1 if b["wide"] == 1 else .35, flip=R.random() < .5)
+
+    def long_strand(self, p, c, b, ties, layer) -> None:
+        """One strand of a long beard: it joins the nearest of the locks and thins out along it."""
+        R, hs, ax = self.R, self.hs, abs(c[0])
+        locks = b["locks"]
+        k = int(np.argmin([abs(c[0] * .72 - q[0]) + abs(R.normal(0, .009)) for q in locks]))
+        path = self.paths[k]
+        m = len(path)
+        far = R.beta(2.6, 1.5) * (.92 if ax < .035 else .62 if ax < .055 else .40) + .08
+        way, turn, wide, wave = R.uniform(0, 6.28), R.uniform(-2.5, 2.5), R.uniform(.25, 1.0), R.uniform(0, 6.28)
+        gap = p - path[0]
+        seg = max(4, int(3 + far * 8))
+        q = [p.copy()]
+        for i in range(1, seg + 1):
+            t = far * i / seg
+            a = t * (m - 1)
+            j = min(int(a), m - 2)
+            at = path[j].lerp(path[j + 1], a - j)
+            tie = min([abs(t - w) for l, w in ties if l == k] or [1.0])
+            r = (.021 * (1 - .72 * t) * float(ss(0, .16, t)) * (1 - .80 * math.exp(-(tie / .045) ** 2)) + .002) * hs * wide
+            an = way + turn * t
+            at = at + Vector((math.cos(an) * r + (.0024 * math.sin(15 * t + wave) + .0016 * math.sin(31 * t + 2 * wave)) * hs * (1 - math.exp(-(tie / .05) ** 2)), -abs(math.sin(an)) * r * .8, 0)) + gap * float(1 - ss(0, .34, t))
+            q.append(self.push(at, (.0015 + .003 * layer) * hs, [self.skin, *self.cloth]))
+        tw = R.normal(0, .4)
+        fine = R.random() < .35                  # a few hairs by themselves, or a whole lock
+        self.card(q, (R.uniform(.005, .008) if fine else R.uniform(.015, .023)) * hs * b["wide"], cell("beard", 3 + R.integers(0, 3)) if fine else cell("hair", 1 + R.integers(0, 5)),
+                  lambda i, q=q, tw=tw: (Vector((math.cos(way) * .5, -1, .15)) * .8 + self.out(q[i]) * .3 + Vector((tw * i / seg, 0, 0))).normalized(), cols=2, arc=0, rootw=.55, tipw=.30, flip=R.random() < .5,
+                  bones=self.falls)
+
+    def finds(self) -> None:
+        """What he has knotted into the hair, brought from the bench (mantle.py) to its place on the lock."""
+        for o in self.lo.values():
+            if "find" not in o:
+                continue
+            e = self.rec["gear"][o["find"]]
+            path = self.paths[e["lock"]]
+            i = max(1, min(len(path) - 2, int(round(e["at"] * (len(path) - 1)))))
+            up = (path[i - 1] - path[i + 1]).normalized()
+            out = Vector((0, -1, .1))
+            out = (out - up * out.dot(up)).normalized()
+            side = (-out).cross(up).normalized()
+            x = co(o) - mantle.bench(o["find"])
+            setco(o, np.array(path[i] + out * .002 * self.hs) + x @ np.array([side, -out, up]))
+            o.vertex_groups.clear()
+            w, W = self.falls(path[i]), np.zeros((len(x), len(self.P.names)))
+            for n, k in w.items():
+                W[:, self.P.names.index(n)] = k
+            weights(o, self.P.names, W)
 
     # ---- brows, lashes, eyes
     def brow_drop(self, s: int, most: float) -> float:
@@ -495,6 +653,9 @@ class Head:
                 M[i, self.P.names.index(n)] += x
         weights(o, self.P.names, top4(M))
         o["part"], o["hi"], o["mat"], o["tint_a"], o["tint_b"] = "extras", 0, "hair", 0, 0
+        self.finds()
+        if mantle.has(self.rec):
+            mantle.Fleece(self).add()
         print("triangles", count)
         bpy.ops.wm.save_as_mainfile(filepath=str(self.d / "all.blend"))
 

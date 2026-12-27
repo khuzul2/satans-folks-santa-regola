@@ -12,7 +12,8 @@ INDEX = {5121: "u1", 5123: "<u2", 5125: "<u4"}
 TURN = 0.02                               # length of a normal's change that nobody sees (1.1 degrees)
 
 
-def slim(path: Path) -> tuple[int, int]:
+def slim(path: Path, still=None) -> tuple[int, int]:
+    """`still`: per vertex, true where no shape turns the normal."""
     raw = path.read_bytes()
     n = struct.unpack("<I", raw[12:16])[0]
     j, body = json.loads(raw[20:20 + n]), raw[28 + n:]
@@ -31,6 +32,8 @@ def slim(path: Path) -> tuple[int, int]:
                 i, v = old["indices"], old["values"]
                 at = np.frombuffer(data[i["bufferView"]], INDEX[i["componentType"]], old["count"], i.get("byteOffset", 0))
                 N[at] = np.frombuffer(data[v["bufferView"]], "<f4", 3 * old["count"], v.get("byteOffset", 0)).reshape(-1, 3)
+            if still is not None:
+                N[still] = 0
             on = np.flatnonzero(np.linalg.norm(N, axis=1) > TURN)
             if not len(on) or len(on) * 16 >= len(N) * 12:
                 continue

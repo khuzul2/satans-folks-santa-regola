@@ -335,6 +335,19 @@
         "assets/forged/fp_arms/fp_skin_roughness.png",
         "assets/forged/fp_arms/fp_skin_ao.png"
       ]
+    },
+    {
+      "id": "dream_candle_holder",
+      "source": "made",
+      "script": "tools/forge/forge_held.py",
+      "builder": "tools/forge/held_sculpt.py",
+      "recipe": "content_src/models/held/dream_candle_holder.json (kind sculpt): a beaten iron pan with a pricket on a whittled grip, set tallow, a rat-tail hook; no third-party geometry",
+      "source_licence": "original (CC0)",
+      "purpose": "The candle the player carries in the dream village: its holder, without the candle (marker WaxSeat)",
+      "files": [
+        "assets/forged/held/dream_candle_holder.glb",
+        "assets/forged/held/dream_candle_holder.json"
+      ]
     }
   ]
 }

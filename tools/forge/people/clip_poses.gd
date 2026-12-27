@@ -7,7 +7,7 @@ extends Node
 const MOMENTS: String = "res://tools/forge/people/recipes/clip_moments.json"
 ## Any body on the library's skeleton does: legs and hips are the same on all of them.
 const BODY: String = "res://assets/forged/characters/en_villager_film/en_villager_film.glb"
-const LIBRARIES: Array[String] = ["clips/villager_clips", "clips/watchman_clips", "clips/brigand_clips", "humanoid_animations"]
+const LIBRARIES: Array[String] = ["clips/villager_clips", "clips/watchman_clips", "clips/brigand_clips", "clips/questema_clips", "humanoid_animations"]
 
 
 func _ready() -> void:

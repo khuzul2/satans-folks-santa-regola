@@ -12,6 +12,7 @@ import bmesh
 from scipy.spatial import cKDTree
 
 import poses
+import mantle
 from gear import BONE_SEGMENT
 from slim import slim
 
@@ -20,7 +21,7 @@ import forge_common as fc  # noqa: E402
 
 CUTS = ((0, 1), (0, 3), (0, 6), (3, 4), (4, 5), (6, 7), (7, 8), (0, 2), (2, 9), (2, 11), (9, 10), (11, 12))
 UPRIGHT = {(0, 1), (0, 2), (2, 9), (2, 11), (9, 10), (11, 12)}
-LIGHT = {"body": .22, "extras": .20, "dress": .26, "apron": .30, "hood": .24, "wrap": .28, "kerchief": .24, "wrap_l": .3, "wrap_r": .3, "shoe": .35, "belt": .4, "tail": .5, "gear": .5}
+LIGHT = {"body": .22, "extras": .20, "dress": .26, "apron": .30, "hood": .24, "wrap": .28, "kerchief": .24, "wrap_l": .3, "wrap_r": .3, "shoe": .35, "belt": .4, "tail": .5, "gear": .5, "fleece": .22}
 STEM = "assets/forged/characters/{0}/{0}"
 
 
@@ -110,7 +111,7 @@ class Export:
 
     def part_segment(self, n, p, own) -> int:
         """Loose things belong to what carries them, wherever they hang."""
-        k = self.kind.get(n, n.split("_")[0])
+        k = "wrap" if n == "fleece" else self.kind.get(n, n.split("_")[0])
         if n == "extras":                     # a braid on the back stays with the torso
             return 1 if p[2] > self.Z["neck"] - .02 else 0
         if k in ("tail", "belt"):
@@ -266,6 +267,30 @@ class Export:
             x += np.where(np.linalg.norm(up, axis=1)[:, None] > 0, up, lap(up, e, 4))
         return x
 
+    def under_cloak(self, dv, v, W, who, Z, cloaks, e) -> None:
+        """Sleeves and back of a coat stay below the cloak that fell anew over them."""
+        T = np.einsum("vb,bij->vij", W[who], Z["mats"])
+        at = np.einsum("vij,vj->vi", T, np.c_[v[who], np.ones(len(who))])[:, :3]
+        trunk = np.array([0, float(np.median(at[:, 1])), 0])
+        push = np.zeros_like(v)
+        for q in cloaks:
+            x, tri = Z[q + ".v"], Z[q + ".tris"]
+            n = np.cross(x[tri[:, 1]] - x[tri[:, 0]], x[tri[:, 2]] - x[tri[:, 0]])
+            out = np.sign((n * ((x[tri].mean(1) - trunk) * [1, 1, 0])).sum())           # which side of the cloak is the outer one
+            t, u = tree(x, tri.tolist()), 1 / self.P.stature
+            for k, p in enumerate(at):
+                c, m, _, far = t.find_nearest(Vector(p), .11 * u)
+                if c is None:
+                    continue
+                s = (Vector(p) - c).dot(m) * out
+                if s > -.010 * u and abs(s) > .5 * far:
+                    push[who[k]] = -np.array(m) * out * (s + .012 * u)
+        must = np.linalg.norm(push, axis=1) > 0
+        soft = lap(push, e, 3)
+        push[who] = np.where(must[who, None], push[who], soft[who])
+        dv[who] += np.einsum("vij,vj->vi", np.linalg.inv(T[:, :3, :3]), push[who])
+        print("kept under the cloak", int(must.sum()), "of", len(who))
+
     def bends(self, B) -> None:
         """Blend shapes: what the bones alone get wrong about the skirt in each pose of bend.py, stored in the T-pose."""
         P, d = self.P, WORK / self.wearer
@@ -288,7 +313,8 @@ class Export:
             for k, n in enumerate(names):
                 if n == g or n.split("_")[0] in ("belt", "tail") or n + ".v" in Z:
                     top[part == k] = P.z(1.25) if self.kind.get(n) == "wrap" else float(C["belt"])
-        ids = np.nonzero((v[:, 2] < top + .03) & (~own | (abs(v[:, 0]) < P.x(.45))))[0]
+        whole = np.isin(part, [k for k, n in enumerate(names) if self.kind.get(n) == "wrap"]) & any(np.load(f)["whole"] for f in d.glob("bend_*.npz") if "whole" in np.load(f))
+        ids = np.nonzero(((v[:, 2] < top + .03) | whole) & (~own | (abs(v[:, 0]) < P.x(.45))))[0]
         ed = edges(B)
         at = -np.ones(len(v), int)                   # the skirt's triangles and the loose things' vertices, counted in ids
         at[ids] = np.arange(len(ids))
@@ -303,12 +329,23 @@ class Export:
             for q in {names[k] for k in part[ids]}:
                 on = q if q + ".v" in Z else g
                 m = np.nonzero(part[ids] == names.index(q))[0]
+                if "whole" in Z and Z["whole"] and whole[ids[m]].all():      # over the arms the T-pose crushes it: looked up as it hung
+                    H = np.einsum("vb,bij->vij", W[ids[m]], C["mats"])
+                    hung = np.einsum("vij,vj->vi", H, np.c_[v[ids[m]], np.ones(len(m))])[:, :3]
+                    want[m] = self.ride(hung, Z[on + ".start"], Z[on + ".v"], Z[on + ".tris"], M[m][:, :3, :3] @ np.linalg.inv(H[:, :3, :3]))
+                    continue
                 want[m] = self.ride(v[ids[m]], Z[on + ".rest"], Z[on + ".v"], Z[on + ".tris"], M[m][:, :3, :3])
+            if "whole" in Z and Z["whole"]:
+                m = np.nonzero(whole[ids])[0]
+                want[m] = self.over_the_rim(want[m], f.stem[5:])
             is_ = np.einsum("vij,vj->vi", M, np.c_[v[ids], np.ones(len(ids))])[:, :3]
             want = self.above(want, v[ids], skirt, on_it, lay)
             dv = np.zeros_like(v)
             dv[ids] = np.einsum("vij,vj->vi", np.linalg.inv(M[:, :3, :3]), want - is_)
-            dv *= ss(.03, 0, v[:, 2] - top)[:, None]
+            free = ss(.03, 0, v[:, 2] - top)
+            dv *= (np.maximum(free, whole) if "whole" in Z and Z["whole"] else free)[:, None]
+            if "whole" in Z and Z["whole"]:
+                self.under_cloak(dv, v, W, np.nonzero(own & (free == 0))[0], Z, [q for q in names if self.kind.get(q) == "wrap" and q + ".v" in Z], ed)
             loose = np.zeros(len(v), bool)
             loose[ids] = part[ids] != names.index(g)
             sm = lap(dv, ed, 2)
@@ -320,6 +357,22 @@ class Export:
             key.data.foreach_set("co", (v + dv).astype(np.float32).ravel())
             key.value = 0.0
             print("bend", f.stem[5:], len(ids), "largest", round(float(np.linalg.norm(dv, axis=1).max()), 3))
+
+    def over_the_rim(self, p, name: str) -> np.ndarray:
+        """The cloak's hem would hang in the stone of the ring he sits on. It lies over the rim instead, inwards, and what is left of its length
+        falls down the inner side."""
+        S = json.loads((HERE / "recipes/leg_poses.json").read_text(encoding="utf-8"))[name]
+        turn = np.array((-Vector(S["down"])).to_track_quat("Z", "Y").to_matrix())
+        q = (p - np.array(S["rim"]["middle"])) @ turn
+        r0, r1 = S["rim"]["radii"]
+        r = np.hypot(q[:, 0], q[:, 1])
+        m = (r > r0 - .02) & (r < r1 + .04) & (q[:, 2] < .012)
+        long, flat = .012 - q[m, 2], r[m] - (r0 - .035)          # the ring is a polygon: its sides run a little inside its corners
+        new = np.maximum(r[m] - long, r0 - .035)
+        q[m, 2] = .012 + .016 * (r[m] - r0) / (r1 - r0) - np.maximum(0, long - flat)
+        q[m, :2] *= (new / r[m])[:, None]
+        print("over the rim", int(m.sum()), "of", len(p))
+        return q @ turn.T + np.array(S["rim"]["middle"])
 
     def elbows(self, B) -> None:
         """A cloak follows the upper arm down to the elbow only, and in the fighters' stance, arms drawn back, the elbow and what lies below it
@@ -352,7 +405,13 @@ class Export:
             c = np.zeros(len(part) * 3, np.float32)
             key.data.foreach_get("co", c)
             c = c.reshape(-1, 3)
-            c[at] = new + np.einsum("vij,vj->vi", turn, c[at] - T)
+            f = WORK / self.wearer / f"bend_{key.name}.npz"
+            Z = np.load(f) if f.exists() else {}
+            if "whole" in Z and Z["whole"]:                # made with the arms in their places: it has to come out the same there
+                was, now = (np.einsum("vb,bij->vij", w, Z["mats"]) for w in (W, M))
+                c[at] = np.einsum("vij,vj->vi", np.linalg.inv(now) @ was, np.c_[c[at], np.ones(len(at))])[:, :3]
+            else:
+                c[at] = new + np.einsum("vij,vj->vi", turn, c[at] - T)
             key.data.foreach_set("co", c.ravel())
         c = co(B)
         c[at] = new
@@ -390,14 +449,17 @@ class Export:
         bpy.context.view_layer.objects.active = o
         o.modifiers.clear()
         if self.light:
-            k = LIGHT.get(n) or LIGHT.get(self.kind.get(n, n.split("_")[0]), .4)
-            m = o.modifiers.new("d", "DECIMATE")
-            m.ratio, m.use_collapse_triangulate = k * self.rec.get("light", 1.0), True
-            bpy.ops.object.modifier_apply(modifier="d")
+            k = (LIGHT.get(n) or LIGHT.get(self.kind.get(n, n.split("_")[0]), .4)) * self.rec.get("light", 1.0)
+            if n == "fleece":
+                mantle.thin(o, k)
+            else:
+                m = o.modifiers.new("d", "DECIMATE")
+                m.ratio, m.use_collapse_triangulate = k, True
+                bpy.ops.object.modifier_apply(modifier="d")
         if "bone" not in o:
             self.twist(o)
         normal = None
-        if n == "extras":
+        if n in ("extras", "fleece"):
             c = [Vector(q.vector) for q in o.data.corner_normals]
             normal = {lp.vertex_index: c[lp.index] for lp in o.data.loops}
         bm = bmesh.new()
@@ -410,7 +472,7 @@ class Export:
         if self.kind.get(n) and not self.light:
             bm.normal_update()
             self.hems(bm)
-        if n != "extras":
+        if n not in ("extras", "fleece"):
             bmesh.ops.triangulate(bm, faces=bm.faces)
         uv2 = bm.loops.layers.uv.new("UV2")
         S = {f: self.segment(f.calc_center_median()) if n == "body" else self.part_segment(n, f.calc_center_median(), None) for f in bm.faces}
@@ -459,7 +521,7 @@ class Export:
             setco(self.lo[n], np.linalg.solve(T[n][:, :3, :3], (at[n] - T[n][:, :3, 3])[..., None])[..., 0])
         print("pressed under the layer above", moved)
 
-    def soften(self, path: Path, places: np.ndarray, parts: np.ndarray, cloth: list) -> None:
+    def soften(self, path: Path, places: np.ndarray, parts: np.ndarray, cloth: list) -> np.ndarray:
         """Cloth is sewn on hanging arms; in the T-pose it is crushed at neck and shoulder, and the steep normals of those pleats stay on when the
         arms hang again and the cloth lies flat: black slivers. Above the belt such cloth takes the normals of its shape in standing (`Idle`),
         turned back into the T-pose. Only the normals of the finished glb change."""
@@ -500,6 +562,7 @@ class Export:
         raw[start:start + 12 * len(V)] = new.astype("<f4").tobytes()
         path.write_bytes(bytes(raw))
         print("pleats softened", int((k > 0.5).sum()), "of", int(on.sum()))
+        return part
 
     def run(self) -> None:
         self.settle()
@@ -507,7 +570,7 @@ class Export:
         for n, o in self.lo.items():
             self.part(n, o)
             count[n] = sum(len(p.vertices) - 2 for p in o.data.polygons)
-        cloth = [k for k, (n, o) in enumerate(self.lo.items()) if self.kind.get(n) and o.get("mat") in ("wool", "linen", "quilt")]
+        cloth = [k for k, (n, o) in enumerate(self.lo.items()) if self.kind.get(n) and o.get("mat") in ("wool", "linen", "quilt", "hide")]
         bpy.ops.object.select_all(action="DESELECT")
         for o in self.lo.values():
             o.select_set(True)
@@ -528,6 +591,8 @@ class Export:
         if shapes:
             self.bends(B)
         self.elbows(B)
+        if "fleece" in self.lo:
+            mantle.carry(self, B)
         places = co(B)
         parts = np.array([x.value for x in B.data.attributes["part"].data])
         B.data.attributes.remove(B.data.attributes["part"])
@@ -540,9 +605,9 @@ class Export:
         bpy.ops.export_scene.gltf(filepath=str(glb), export_format="GLB", export_yup=True, export_apply=not shapes, export_morph=shapes, export_morph_normal=shapes, export_materials="EXPORT", export_cameras=False, export_lights=False,
                                   export_extras=False, export_animations=False, export_vertex_color="ACTIVE")
         fc.rename_in_glb(glb, {"_neck_01": "neck_01"})
-        self.soften(glb, places, parts, cloth)
-        if shapes:
-            slim(glb)
+        part = self.soften(glb, places, parts, cloth)
+        if shapes:                                  # the locks of a fleece keep their own light when the cloth below them bends
+            slim(glb, np.isin(part, [k for k, n in enumerate(self.lo) if n == "fleece"]))
         none = sum(1 for v in B.data.vertices if not v.groups)
         print("light" if self.light else "detailed", sum(count.values()), count, "stature", round(self.P.stature, 4), "without weights", none, glb.stat().st_size)
 
