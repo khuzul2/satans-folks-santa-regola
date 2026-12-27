@@ -26,6 +26,7 @@
       {"say": "What do you have?", "as": {"pride": "You will see to my wounds.", "ire": "Give me something, before I break a jar.", "avarice": "What do you have, and what will you take for it?", "lust": "It was your hands I came back for."}, "as_to": {"pride": "will_i", "ire": "break_one", "avarice": "price", "lust": "garlic"}, "to": "goods"},
       {"say": "Thirty years ago, what did you give the sick?", "to": "asks"}]},
     {"id": "after", "say": "Now two of us know it. It weighs the same.", "silence": "quiet_too", "choices": [
+      {"say": "Lay the cloth on the table...", "to": "cloth", "if": [{"item": "itm_cloth"}]},
       {"say": "There is something you should hear.", "to": "hear", "if": [{"truth": "any"}]},
       {"say": "I know something now. What do I do with it?", "to": "say_it", "if": [{"truth": "any"}, {"npc_dead": "npc_housekeeper"}, {"flag": "heard_to_speak", "not": true}]},
       {"say": "What do you have?", "to": "goods"}]},
@@ -37,6 +38,7 @@
     {"id": "leave", "say": "Keep it dry. And go round by the back."},
     {"id": "priest", "say": "He preaches against me on Sundays. On Mondays he sends for his cough syrup."},
     {"id": "asks", "say": "That question costs more than you have.", "do": [{"flag": "asked_herbalist_dose"}], "voice": [{"kind": "ear", "say": "When she can't sleep, she counts them. She never gets to the end."}], "silence": "one_end", "choices": [
+      {"say": "The priest says that you carried the jug.", "to": "jug", "if": [{"flag": "heard_of_the_jug"}]},
       {"say": "You wrote it in a book. You tried to burn it, and your hands would not.", "to": "who", "if": [{"flag": "dream_heard_npc_herbalist"}]},
       {"say": "Then I will not ask."}]},
     {"id": "who", "say": "Who told you that?", "silence": "sleep", "choices": [
@@ -65,6 +67,9 @@
     {"id": "hear_chain", "say": "I heard him that night. All night. I thought: he is making something for the plough.", "do": [{"speak_truth": "tru_chain"}]},
     {"id": "hear_letters", "say": "So he wrote to the Baron, and on Sunday he preached against me. I wondered why he shouted so.", "do": [{"speak_truth": "tru_letters"}]},
     {"id": "say_it", "say": "Keep it in your head and it is worth nothing. I know, I have tried for thirty years. Say it to somebody old enough to have been there: the priest, the smith, the innkeeper. Or me. Then watch the sky.", "do": [{"flag": "heard_to_speak"}]},
+    {"id": "jug", "say": "Does he say that? He held the lantern for me, so that I wouldn't spill any.", "to": "dose"},
+    {"id": "cloth", "say": "That is her hem. The baker's mother. I gave her the cup myself, and she said thank you.", "to": "cloth_2", "do": [{"item": "itm_cloth", "count": -1}, {"flag": "herbalist_has_cloth"}]},
+    {"id": "cloth_2", "say": "It is folded. Who folds a thing in the dark, for thirty years? Leave it here. I want to have it in front of me when I say that I wanted to believe him."},
     {"id": "garlic", "say": "They smell of garlic. It helps against that, too.", "to": "goods"}
   ]
 }

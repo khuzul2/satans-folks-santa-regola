@@ -31,11 +31,12 @@
     {"id": "sees", "say": "Lamps. Who puts his out late, and whose goes on again at three. The baker walks up the north path with a basket and comes back with it empty.", "silence": "basket", "choices": [
       {"say": "Who does he carry it to?", "to": "carries"},
       {"say": "You should sleep more."}]},
-    {"id": "carries", "say": "Ask him. He will say foxes. Ask him what foxes do with a cloth folded in four."},
+    {"id": "carries", "do": [{"flag": "heard_cloth_folded"}], "say": "Ask him. He will say foxes. Ask him what foxes do with a cloth folded in four."},
     {"id": "priest", "say": "Punctual. God could set the sun by him. I ring, he prays, and the wax goes down.", "voice": [{"kind": "ear", "say": "He has tried on the priest's robe. It is a little long. He has already marked the hem."}], "silence": "wax", "choices": [
       {"say": "You would like to stand where he stands.", "to": "refuses"},
-      {"say": "Somebody has to ring."}]},
+      {"say": "Somebody has to ring.", "to": "stones"}]},
     {"id": "refuses", "say": "I would like to sit down now and then. That is all a sacristan ever wants.", "choices": [
+      {"say": "And his robe? It comes back warm from the brushing.", "to": "robe", "if": [{"flag": "heard_robe_warm"}]},
       {"cede": "pride", "whisper": "He is waiting for somebody to give him an order he likes. Be that somebody.", "say": "Say what you want. Say it standing straight, and call me my lord.", "to": "wants", "do": [{"flag": "sacristan_told_his_wish"}]},
       {"say": "Then sit."}]},
     {"id": "wants", "say": "His keys, my lord. His chair, and his place at the head of the table on feast days.", "to": "wants_2"},
@@ -53,6 +54,9 @@
     {"id": "chair", "say": "I sat in his chair. It creaks. He always said it was me."},
     {"id": "my_tower", "say": "Yours. Then you will want to carry the oil up.", "to": "sees"},
     {"id": "worth", "say": "More every year. Nobody has ever paid, but they greet me very kindly.", "to": "sees"},
+    {"id": "stones", "say": "If you want to know about him, ask his housekeeper. She says that she can't read. On Sundays she stands in the old graveyard and reads the stones aloud. With the dates.", "do": [{"flag": "heard_she_reads"}]},
+    {"id": "robe", "say": "She notices a great deal, for somebody who only sweeps.", "to": "robe_2"},
+    {"id": "robe_2", "say": "Well, then. His keys, his chair, and his place at the head of the table on feast days. There. It sounds smaller when one says it.", "to": "wants_2", "do": [{"flag": "sacristan_told_his_wish"}]},
     {"id": "shutters", "say": "You close your shutters. The left one doesn't close well.", "to": "sees"}
   ]
 }

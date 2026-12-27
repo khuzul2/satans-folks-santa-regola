@@ -11,6 +11,10 @@ const HEAR_ROW: String = "There is something you should hear."
 const TOLD: Array[StringName] = [&"innkeeper_told_of_brother", &"priest_told_of_ledger", &"sacristan_told_his_wish",
 		&"baker_told_of_loaves", &"captain_showed_the_paper", &"carter_showed_letter"]
 
+## What somebody else has said: it stands ready as an answer that catches a lie (reference.md 15).
+const HEARD: Array[StringName] = [&"heard_bed_for_nobody", &"heard_three_hammered", &"heard_cloth_folded", &"heard_she_reads",
+		&"heard_robe_warm", &"heard_page_swept", &"heard_of_the_jug", &"heard_of_the_boot", &"heard_wax_foot", &"heard_carter_reads"]
+
 var _shown: Dictionary[String, bool] = {}
 
 
@@ -72,6 +76,19 @@ func _world(world: String) -> void:
 			Game.state.player.pennies = 3
 		"hated":
 			Game.state.run.standing_hundredths = -200
+		"heard":
+			_met()
+			for flag: StringName in HEARD:
+				Game.set_flag(flag)
+		"carrying":                          # with the things that can be laid on a table
+			_met()
+			_find(TRUTHS)
+			Game.add_item(&"itm_cloth", 1)
+			Game.add_item(&"itm_baron_letter", 1)
+		"betrayed":
+			_met()
+			Game.set_flag(&"betrayed_housekeeper")
+			Game.set_flag(&"betrayed_hunter")
 		"bloody":
 			Game.state.player.blood = 1.0
 		"ire", "lust", "avarice", "pride":
@@ -132,7 +149,8 @@ func _walk(npc_id: StringName, world: String) -> void:
 
 
 func test_every_line_of_the_ten_talks_is_reached_and_none_is_a_dead_end() -> void:
-	var worlds: Array[String] = ["fresh", "met", "told", "dead", "manners", "broke", "hated", "bloody", "ire", "lust", "avarice", "pride"]
+	var worlds: Array[String] = ["fresh", "met", "told", "dead", "manners", "broke", "hated", "bloody", "heard", "carrying", "betrayed",
+			"ire", "lust", "avarice", "pride"]
 	for truth: StringName in TRUTHS:
 		worlds.append(String(truth))
 	for npc_id: StringName in TALKERS:
@@ -262,6 +280,38 @@ func test_the_hunters_letter_is_the_fifth_truth() -> void:
 	while t.is_open() and t.line.choice_keys.is_empty():
 		t.confirm()
 	assert_true(Game.state.run.truths_found.has(&"tru_letters"))
+
+
+## Each lie is caught by what another person says: the flag comes from the one, the answer waits at the other.
+func test_every_lie_is_caught_by_somebody_else() -> void:
+	for flag: StringName in HEARD:
+		var from: Array[StringName] = []
+		var used_by: Array[StringName] = []
+		for npc_id: StringName in TALKERS:
+			for node: DialogueNode in _def(npc_id).nodes:
+				for e: Eff in node.effects:
+					if e is EffFlag and (e as EffFlag).flag == flag:
+						from.append(npc_id)
+				for c: DialogueChoice in node.choices:
+					for cond: Cond in c.conditions:
+						if cond is CondFlag and (cond as CondFlag).flag == flag and not used_by.has(npc_id):
+							used_by.append(npc_id)     # the lines after a silence share the answers of theirs
+		assert_eq([from.size(), used_by.size()], [1, 1], String(flag))
+		assert_ne(from, used_by, String(flag))
+
+
+func test_a_letter_laid_down_is_gone_and_the_hunter_pays_for_it() -> void:
+	for npc_id: StringName in [&"npc_priest", &"npc_captain"] as Array[StringName]:
+		Game.new_game(1)
+		_met()
+		_find(TRUTHS)
+		var before: int = Game.state.player.pennies
+		_ask(&"npc_hunter", "Give me the letter")
+		assert_true(Game.has_item(&"itm_baron_letter", 1))
+		_ask(npc_id, "Lay the letter")
+		assert_false(Game.has_item(&"itm_baron_letter", 1), "%s keeps it" % npc_id)
+		assert_eq(Game.state.player.pennies - before, 12 if npc_id == &"npc_captain" else 0)
+		assert_eq(tr(_talk(&"npc_hunter").line.text_key).begins_with("Four men went through my hut"), true)
 
 
 func test_all_ten_have_last_words() -> void:

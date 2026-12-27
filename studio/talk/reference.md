@@ -21,8 +21,8 @@ entry here in the same commit. The contracts the code was built from are in `pla
 | 12 | Your own mouth: the sin words an answer | built | 2 |
 | 13 | Satan as company | built | 2 |
 | 14 | Full talks for six more people, and speaking a Truth | built | 3 |
-| 15 | Lies: two stories that don't fit | planned | 4 |
-| 16 | Carried words, and things on the counter | planned | 4 |
+| 15 | Lies: two stories that don't fit | built | 4 |
+| 16 | Carried words, and things on the counter | built | 4 |
 | 17 | Rumours and the village's name for you | planned | 5 |
 | 18 | The confessional | planned | 6 |
 | 19 | The Regola | planned | 7 |
@@ -177,20 +177,39 @@ Picked: all three ways, mixed, children included. Three sentences a day at most,
 - The fifth Truth, the Baron's letters (`tru_letters`): Romedio has one; the second source is the manor.
 - Lust's wording is written for all of them, but only Lucinda may be flattered (`can_lust`), so it is heard with her alone.
 
-# Planned
-
 ## 15. Lies
 
 Picked: caught by a second story. Not picked: the body or Satan giving a lie away.
 
-- Each of the main people tells one lie that matters. Somebody else contradicts it without knowing. With both heard, the liar has a new answer waiting. The journal notes both, never which is false.
+Each of the ten tells one lie that matters. Somebody else contradicts it without knowing, which sets a flag `heard_*`; from then on the liar has one more answer waiting. It leads to the same confession as
+giving in to a sin, so listening round the village is the second way in, without a sin.
 
-## 16. Carried words, and things on the counter
+| Who lies | The lie | Who gives it away | Flag |
+|---|---|---|---|
+| Brucius | the bed is a guest's | Adelperio | `heard_bed_for_nobody` |
+| Odorico | he never asks what a chain holds | Adelperio | `heard_three_hammered` |
+| Adelperio | foxes | Timonio | `heard_cloth_folded` |
+| Lucinda | she can't read | Timonio | `heard_she_reads` |
+| Timonio | he only wants to sit down | Lucinda | `heard_robe_warm` |
+| Antonius | mice | Lucinda | `heard_page_swept` |
+| Fringilla | that question costs too much | Antonius | `heard_of_the_jug` |
+| Gandolfo | his men don't go there | Romedio | `heard_of_the_boot` |
+| Romedio | there are only stones up there | Sven | `heard_wax_foot` |
+| Sven | he doesn't read the letters | Gandolfo | `heard_carter_reads` |
+
+Not built: the journal noting both stories (the game has no journal page yet).
+
+## 16. Carried words, and things on the table
 
 Picked: only where it fits, and things as well as words. Not picked: a pocket of three sentences to use anywhere.
 
-- A sentence heard stands among the answers in quotation marks where it matters.
-- "Lay it on the counter..." where a thing matters and the player really has it. Some people keep it. It can ruin whoever trusted the player.
+- The words are the answers of (15). One of them does harm: who tells Antonius that the page was swept up has told him by whom (`betrayed_housekeeper`), and Lucinda is done with the player.
+- "Lay ... on the table..." stands there while the player has the thing (`item`), and who gets it keeps it (`"item"` with `"count": -1`).
+- **The Baron's letter** (`itm_baron_letter`, from Romedio once it was read to him): Antonius burns it, Gandolfo pays 12 pennies for it. Either way Romedio's hut is searched and he is done with the player
+  (`betrayed_hunter`). The Truth stays found.
+- **The folded cloth** (`itm_cloth`, from Adelperio): Fringilla knows whose it was, and keeps it.
+
+# Planned
 
 ## 17. Rumours and the name
 

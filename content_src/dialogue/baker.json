@@ -28,11 +28,12 @@
       {"say": "What do they say in the village?", "to": "who"},
       {"say": "Why is the bread flat?", "as": {"pride": "I have eaten better bread off a floor. Explain yourself.", "ire": "Flat again. What are you doing to it?", "avarice": "You charge the full penny for half a loaf?", "lust": "Strong arms, and nothing to show for it."}, "as_to": {"pride": "floor", "avarice": "penny", "lust": "arms"}, "to": "flat"},
       {"say": "You carry a basket up the north path.", "to": "basket", "if": [{"said": "sacristan/sees/1"}]}]},
-    {"id": "who", "say": "Everybody, and none of them, if you ask. The smith's nails are getting shorter, the innkeeper makes a bed for nobody, and the housekeeper looks out of the window. I name no names."},
+    {"id": "who", "say": "Everybody, and none of them, if you ask. The smith's nails are getting shorter, the innkeeper makes a bed for nobody, and the housekeeper looks out of the window. I name no names.", "do": [{"flag": "heard_bed_for_nobody"}], "to": "who_2"},
     {"id": "flat", "say": "It has never risen. Not mine, not my father's, not his father's. We killed a bishop with bread here once. Old bread. I think it took offence.", "silence": "bishop", "choices": [
       {"say": "You bake more than you sell.", "to": "basket"},
       {"say": "It fills the belly."}]},
     {"id": "basket", "say": "Foxes. I feed the foxes. Why, what have you heard?", "voice": [{"kind": "ear", "say": "He counts the loaves as he sets them down. He always sets down one too few, and goes back."}], "silence": "foxes", "choices": [
+      {"say": "Foxes don't fold a cloth in four.", "to": "in_four", "if": [{"flag": "heard_cloth_folded"}]},
       {"say": "Foxes don't fold the cloth.", "to": "refuses"},
       {"say": "Lucky foxes."}]},
     {"id": "refuses", "say": "Then they're tidy foxes! What do you want, to spoil a man's morning?", "choices": [
@@ -41,6 +42,7 @@
     {"id": "tells", "say": "I don't know! I don't know who. I put it by the timber, and in the morning it's gone, and the cloth is folded.", "to": "tells_2"},
     {"id": "tells_2", "say": "My mother folded in four. She went in with the others. She took her apron with her, as if she'd be back for supper."},
     {"id": "after", "say": "You haven't told anybody. I'd have heard. I hear everything, and I haven't heard that.", "silence": "thanks", "choices": [
+      {"say": "Give me the cloth. I'll take it up there.", "to": "cloth", "if": [{"flag": "baker_gave_cloth", "not": true}]},
       {"say": "What do they say in the village?", "to": "who"}]},
     {"id": "cough", "say": "No cough. Well, that's a disappointment. Don't worry, I'll say you were pale.", "answers_of": "first"},
     {"id": "something", "say": "Nothing? That's something too. By noon you'll have a secret.", "answers_of": "again"},
@@ -49,6 +51,9 @@
     {"id": "thanks", "say": "I'll give you a loaf for that. No, you're right. That's no thanks."},
     {"id": "floor", "say": "Off a floor! Which floor? Whose? Now that I'd like to hear.", "to": "flat"},
     {"id": "penny", "say": "It weighs the same. The hole is what's missing, and I don't charge for the hole.", "to": "flat"},
+    {"id": "who_2", "say": "And the smith says he never asks what a chain is for! My father lay awake that whole night from the hammering. He said it sounded like three.", "do": [{"flag": "heard_three_hammered"}]},
+    {"id": "in_four", "say": "Who saw that? From up there? And all these years he has let me say foxes.", "to": "tells", "do": [{"flag": "baker_told_of_loaves"}]},
+    {"id": "cloth", "say": "It's clean. It's always clean when it comes back. Don't call out, up there. I called once, and it went so quiet.", "do": [{"flag": "baker_gave_cloth"}, {"item": "itm_cloth"}]},
     {"id": "arms", "say": "Get along with you. I've flour on, and it shows where people put their hands.", "to": "flat"}
   ]
 }

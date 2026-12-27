@@ -25,6 +25,7 @@
       {"say": "Whose bed is that, the one you make every evening?", "to": "guest"},
       {"say": "What do you sell?", "as": {"pride": "Bring me the best you have.", "ire": "Show me what you sell, before I look for it.", "avarice": "What do you sell, and what is it really worth?", "lust": "What do you keep for the guests you like?"}, "as_to": {"pride": "best"}, "to": "goods"}]},
     {"id": "guest", "say": "A guest's.", "voice": [{"kind": "ear", "say": "He makes the left side of the bed. His brother slept on the left."}], "do": [{"flag": "asked_innkeeper_bed"}], "silence": "paid", "choices": [
+      {"say": "The baker says that you make it for nobody.", "to": "nobody", "if": [{"flag": "heard_bed_for_nobody"}]},
       {"say": "Which guest?", "as": {"pride": "You will tell me which guest.", "ire": "Which guest? I don't ask three times.", "avarice": "What did he pay for it?", "lust": "And who keeps him warm?"}, "as_to": {"ire": "can_count", "lust": "warm"}, "to": "refuses"},
       {"say": "As you like."}]},
     {"id": "refuses", "say": "One who paid. Your porridge is getting cold.", "choices": [
@@ -60,6 +61,7 @@
     {"id": "hear_dose", "say": "He yawned. On the way up. I said: see, you are only tired. I said that to him.", "do": [{"speak_truth": "tru_dose"}]},
     {"id": "hear_chain", "say": "For everybody. Then a third of it is mine. I will put it with the other debts.", "do": [{"speak_truth": "tru_chain"}]},
     {"id": "hear_letters", "say": "The Baron drank here. In your chair. He always asked after my brother, by name.", "do": [{"speak_truth": "tru_letters"}]},
+    {"id": "nobody", "say": "Nobody. Yes, he would say that. He was nineteen, my nobody, and he snored.", "to": "breaks", "do": [{"flag": "innkeeper_told_of_brother"}]},
     {"id": "best", "say": "You said good day when you came. I liked you better then.", "to": "goods"}
   ]
 }
