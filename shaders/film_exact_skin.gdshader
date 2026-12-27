@@ -52,6 +52,9 @@ uniform float iron_metallic : hint_range(0.0, 1.0) = 0.6;       // never whole: 
 uniform float iron_specular : hint_range(0.0, 1.0) = 0.5;
 uniform float iron_tone : hint_range(0.0, 1.0) = 0.65;           // of its painted grey, so the sky on it does not make a plate paler than wool
 uniform float iron_wear_roughness : hint_range(0.0, 1.0) = 0.72;   // worn cloth goes dull, a rubbed plate only a little
+// Embers in a burnt hide: roughness_tex.b, 1 where fire sits in a crack. 0: the blue channel is never used.
+uniform float ember_amount : hint_range(0.0, 4.0) = 0.0;
+uniform float ember_energy = 3.0;       // times the painted colour
 uniform float specular : hint_range(0.0, 1.0) = 0.4;
 uniform float normal_scale : hint_range(0.0, 2.0) = 1.0;
 uniform float ao_strength : hint_range(0.0, 1.0) = 1.0;
@@ -305,7 +308,7 @@ void fragment() {
 	}
 	float l = luma3(albedo);
 	albedo = mix(vec3(l), albedo, saturation) * value_gain;
-	vec2 surface = texture(roughness_tex, UV).rg;
+	vec3 surface = texture(roughness_tex, UV).rgb;
 	float rough = clamp(surface.r * roughness, 0.04, 1.0);
 	float iron = surface.g * iron_amount;
 	float ao_v = texture(ao_tex, UV).r;
@@ -507,6 +510,17 @@ void fragment() {
 	v_film_lamp = mix(1.0, wet_film_lamp, near);
 	AO = mix(1.0, ao_v, ao_strength);
 	AO_LIGHT_AFFECT = 0.6;
+
+	// embers: they breathe slowly and not as one; none on a stump cap, blood on top dims them
+	if (ember_amount > 0.0) {
+		float ember_phase = dot(v_obj_pos, vec3(3.1, 4.7, 2.3));
+		float ember_breath = 1.0 + 0.15 * sin(TIME * 1.7 + ember_phase) + 0.1 * sin(TIME * 0.67 + ember_phase * 1.9);   // 0.75 to 1.25
+		//[exact]
+		//[master] float ember_bare = float(v_cap < 0.5) * (1.0 - 0.7 * blood_cov);
+		float ember_bare = float(v_cap < 0.5) * (1.0 - 0.7 * max(blood_cov, ew.cover)) * (1.0 - ew.open);
+		//[/exact]
+		EMISSION += painted * (surface.b * ember_amount * ember_breath * ember_energy * ember_bare);
+	}
 
 	v_hatch = vec4(0.0);
 	if (hatch_strength > 0.001 && fade > 0.01) {
