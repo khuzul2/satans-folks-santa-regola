@@ -6,22 +6,14 @@ extends RefCounted
 ## for an errand of nothing but rest, talk and Mass. She takes it nowhere while the player has a weapon drawn near or anybody is
 ## alarmed; when either comes she goes home with it, and while she has it nothing can hurt her. A mother who dies is followed by
 ## nobody: the infant stays in its cradle, in the care of who `VillageChildren.parent_of` names. Nothing of it is saved.
-## The arms and the cradle are the animator's scenes and clips; where a file is not there, the days run without the picture.
+## The arms (InfantInArms) and the cradle (Cradle) are scenes of their own; where a file is not there, the days run without the picture.
 
 const ARMS_PATH: String = "res://scenes/props/village/infant_in_arms.tscn"
 const CRADLE_PATH: String = "res://scenes/props/village/cradle.tscn"
 const CRADLE_INFANT: String = "Infant"                  # the cradle's marker of the infant
-const INFANT_MODEL: String = "res://assets/forged/characters/en_infant/en_infant.glb"
-const INFANT_MATERIAL: String = "res://assets/forged/materials/characters/mat_en_infant_skin.tres"
-const HOLD: StringName = &"Hold_Infant"
-const HOLD_WALK: StringName = &"Hold_Infant_Walk"
-const HOLD_LOOK: StringName = &"Hold_Infant_Look"
 const CARRY: Array[StringName] = [&"rest", &"talk", &"pray"]   # no work that wants both hands, no table, no market
 const SPELL: StringName = &"rest"
-const WALK_MPS: float = 0.25
 const CALM_EVERY: int = 15
-const LOOK_EVERY_TICKS: int = 600                       # now and then she looks down at it...
-const LOOK_TICKS: int = 150                             # ...for this long
 
 static var arms_override: PackedScene = null            # tests' stand-ins
 static var cradle_override: PackedScene = null
@@ -281,16 +273,15 @@ func _put_down(mother: Mother, p: VillageDirector.Person) -> void:
 	mother.arms = null
 	if p != null and is_instance_valid(p.body):
 		p.body.infant_held = false
-		if p.body.animator != null:
-			p.body.animator.set_hold(&"")
 	if mother.cradle != null:
 		_show_lying(mother.cradle, true)
 
 
 # --- the picture ----------------------------------------------------------------------------------------------------------
 
-## After the bodies are made: the infant on whoever has it, and the hold clips over what their legs do.
-func show_them(tick_n: int) -> void:
+## After the bodies are made: the infant in the arms of whoever has it. The scene lays its own clips over the body and looks down
+## at the child now and then.
+func show_them() -> void:
 	if not _cradles_made and director._doors_sought:
 		_make_cradles()
 	for id: StringName in mothers:
@@ -305,11 +296,6 @@ func show_them(tick_n: int) -> void:
 			if mother.arms != null:
 				_no_touch(mother.arms)
 				a.add_child(mother.arms)
-		if a.animator != null:
-			var clip: StringName = HOLD_WALK if a.horizontal_speed() > WALK_MPS else HOLD
-			if clip == HOLD and tick_n % LOOK_EVERY_TICKS < LOOK_TICKS:
-				clip = HOLD_LOOK
-			a.animator.set_hold(clip if a.animator.animation_of(clip) != null else HOLD)
 
 
 func _make_cradles() -> void:
@@ -330,7 +316,6 @@ func _make_cradles() -> void:
 		director.add_child(cradle)
 		cradle.global_transform = house.global_transform * Transform3D(
 				Basis(Vector3.UP, deg_to_rad(_tuning.infant_cradle_yaw_deg)), _tuning.infant_cradles[key])
-		_fill(cradle)
 		_cradles[infant] = cradle
 		var mother: Mother = _by_infant.get(infant)
 		if mother != null:
@@ -345,20 +330,8 @@ func _instance(stand_in: PackedScene, path: String) -> Node3D:
 	return scene.instantiate() as Node3D if scene != null else null
 
 
-## A marker with nothing under it is given the infant's own body.
-func _fill(cradle: Node3D) -> void:
-	var marker: Node3D = cradle.find_child(CRADLE_INFANT, true, false) as Node3D
-	if marker == null or marker is VisualInstance3D or marker.get_child_count() > 0 or not ResourceLoader.exists(INFANT_MODEL):
-		return
-	var model: Node3D = (load(INFANT_MODEL) as PackedScene).instantiate() as Node3D
-	if ResourceLoader.exists(INFANT_MATERIAL):
-		for mesh: Node in model.find_children("*", "MeshInstance3D", true, false):
-			(mesh as MeshInstance3D).set_surface_override_material(0, load(INFANT_MATERIAL) as Material)
-	marker.add_child(model)
-
-
 func _show_lying(cradle: Node3D, lying: bool) -> void:
-	var marker: Node3D = cradle.find_child(CRADLE_INFANT, true, false) as Node3D
+	var marker: Node3D = cradle.get_node_or_null(CRADLE_INFANT) as Node3D
 	if marker != null:
 		marker.visible = lying
 

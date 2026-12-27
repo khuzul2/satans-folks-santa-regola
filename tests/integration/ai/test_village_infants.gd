@@ -319,35 +319,79 @@ func test_a_drawn_weapon_or_a_fright_sends_it_home_in_her_arms() -> void:
 	_slice.player.combat.set_loadout([] as Array[WeaponDef])
 
 
-## The animator's clips are stood in for: the arms go over the legs, and are let go again.
-func test_the_hold_clips_lie_over_the_upper_body_only() -> void:
+## How many things of the arms hang on her: the pose over the legs and the mount with the bundle (the folk women's sleeves besides).
+func _hung(sk: Skeleton3D) -> Array[String]:
+	var out: Array[String] = []
+	for child: Node in sk.get_children():
+		if child is InfantArmsPose or child.name.begins_with("Mount") or child.name.begins_with("Sleeves"):
+			out.append(String(child.name))
+	return out
+
+
+func _poses(sk: Skeleton3D) -> int:
+	return sk.find_children("*", "InfantArmsPose", false, false).size()
+
+
+## The animator's own scene on her through what a day does to a body: light and full again, sitting, a fright, home and put down.
+func test_the_real_arms_stay_one_layer_and_leave_nothing_behind() -> void:
+	VillageInfants.arms_override = null
+	VillageInfants.cradle_override = null
 	var d: VillageDirector = await _village(10.0)
 	var mother: VillageInfants.Mother = await _at_the_door(d)
 	var body: CombatActor = d.body_of(mother.id)
-	var library: AnimationLibrary = body.animator.tree.get_animation_library(&"")
-	var added: Array[StringName] = []
-	for clip: StringName in [VillageInfants.HOLD, VillageInfants.HOLD_WALK, VillageInfants.HOLD_LOOK]:
-		if not library.has_animation(clip):
-			library.add_animation(clip, library.get_animation(&"Idle_Talking").duplicate() as Animation)
-			added.append(clip)
 	await _ticks(20)
-	assert_true(String(body.animator.hold_clip()).begins_with("Hold_Infant"), String(body.animator.hold_clip()))
-	if body.animator.hold_clip() != &"":
-		var over: AnimationNodeBlend2 = (body.animator.tree.tree_root as AnimationNodeBlendTree).get_node(&"hold") as AnimationNodeBlend2
-		var arms: int = 0
-		var clip: Animation = library.get_animation(body.animator.hold_clip())
-		for i: int in range(clip.get_track_count()):
-			var bone: String = String(clip.track_get_path(i).get_concatenated_subnames())
-			if bone.begins_with("thigh") or bone == "pelvis" or bone.begins_with("foot"):
-				assert_false(over.is_path_filtered(clip.track_get_path(i)), bone)
-			elif bone.begins_with("upperarm"):
-				assert_true(over.is_path_filtered(clip.track_get_path(i)), bone)
-				arms += 1
-		assert_true(arms >= 2, "%d arm tracks" % arms)
-		body.animator.set_hold(&"")
-		assert_eq(body.animator.hold_clip(), &"")
-	for clip_name: StringName in added:
-		library.remove_animation(clip_name)
+	var sk: Skeleton3D = body.skeleton
+	assert_true(mother.arms is InfantInArms)
+	assert_eq(_poses(sk), 1, str(_hung(sk)))
+	assert_true(_hung(sk).size() >= 2, str(_hung(sk)))
+	assert_false((d.nursing.cradle_of(mother.infant).get_node("Infant") as Node3D).visible, "the cradle is empty")
+	for clip: StringName in [&"act_sit", &"act_talk", &"walk"]:
+		body.play(clip)
+		await _ticks(30)
+	var full_limit: int = d.full_limit
+	d.full_limit = 0
+	_slice.put_player(Vector2(body.global_position.x + 70.0, body.global_position.z), 0.0)
+	var light: bool = false
+	for i: int in range(600):
+		await _tree.physics_frame
+		light = d.is_light(mother.id)
+		if light:
+			break
+	assert_true(light, "she goes light")
+	await _ticks(60)
+	assert_eq(_poses(sk), 1, "light: %s" % [_hung(sk)])
+	d.full_limit = full_limit
+	_slice.put_player(Vector2(body.global_position.x + 3.0, body.global_position.z), 0.0)
+	await _ticks(60)
+	assert_false(d.is_light(mother.id), "full again")
+	assert_eq(_poses(sk), 1, str(_hung(sk)))
+	d.nursing._put_down(mother, d._person(mother.id))
+	await _ticks(3)
+	assert_true(_hung(sk).is_empty(), "nothing left on her: %s" % [_hung(sk)])
+	assert_true(body.find_children("*", "InfantInArms", false, false).is_empty())
+	assert_false(body.is_protected())
+	assert_true((d.nursing.cradle_of(mother.infant).get_node("Infant") as Node3D).visible, "it lies in the cradle")
+
+
+## A blade cannot touch her, so a swing beside her is answered as beside a child: she cries out and takes it home.
+func test_a_swing_beside_her_sends_her_crying_home() -> void:
+	var d: VillageDirector = await _village(10.0)
+	var mother: VillageInfants.Mother = await _at_the_door(d)
+	var body: CombatActor = d.body_of(mother.id)
+	var mood: VillageMood = (body.brain as VillagerBrain).mood as VillageMood
+	var watch: VillageWatch = WitnessService.current().watch
+	var ahead: Vector3 = body.global_position - body.global_basis.z * 1.8
+	_slice.put_player(Vector2(ahead.x, ahead.z), atan2(ahead.x - body.global_position.x, ahead.z - body.global_position.z))
+	await _ticks(10)
+	var cries: int = watch.cries_made
+	_slice.player.combat.begin_shove()
+	for i: int in range(30):
+		_slice.player.combat.step_shove(1.0 / 60.0)
+		await _tree.physics_frame
+	assert_true(mood.history.has(int(VillageRules.Reaction.FLEE)), str(mood.history))
+	assert_true(watch.cries_made > cries, "she cries out")
+	assert_eq(body.hits_taken, 0)
+	assert_false(mother.calm and mother.held, "and goes home with it")
 
 
 func test_without_the_animators_files_the_days_go_on() -> void:

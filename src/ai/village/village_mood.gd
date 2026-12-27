@@ -95,12 +95,14 @@ func tick(delta: float) -> bool:
 	if fear != R.NONE and fear >= next:
 		p.alert_to(player.global_position)
 		next = fear
-	if actor.is_child():
+	# whom a blade cannot touch (a child, a mother with the infant) cries out and runs from a swing: the blow that passes is answered
+	var sheltered: bool = actor.is_child() or actor.infant_held
+	if sheltered:
 		if player != null and _swung_near(player) and (sees or _close_by(player)):
 			p.alert_to(player.global_position)
 			next = R.FLEE
-		next = VillageRules.for_child(next)
-	if player != null and not is_watch and not actor.is_child():
+		next = VillageRules.for_child(next) if actor.is_child() else VillageRules.for_carrying(next)
+	if player != null and not is_watch and not sheltered:
 		next = watch.in_a_crowd(self, next, _distance(player), fear)
 	# who remembers a killing is not put off by having just minded something: only a graver thing keeps them
 	if next != R.NONE and finding_left_s <= 0.0 and VillageRules.takes_over(reaction, next) and (next == fear or not _quiet.has(next)):
@@ -282,7 +284,7 @@ func _parent_at() -> Vector3:
 	return Vector3.INF
 
 
-## The player swings or shoves within a child's fear: violence, though it can meet nobody.
+## The player swings or shoves within a child's (or a carrying mother's) fear: violence, though it can meet nobody.
 func _swung_near(player: Node3D) -> bool:
 	var p: Player = player as Player
 	return p != null and (p.combat.move != null or p.combat.shove_phase != PlayerCombat.Phase.NONE) and _distance(p) <= watch.tuning.fear_near_m

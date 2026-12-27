@@ -1,12 +1,15 @@
 extends Node
 ## Pictures of the village's people in their film bodies, in the game's own light (GameMain) by day.
 ##   Godot --rendering-driver vulkan --path . res://tools/capture/village_dress.tscn -- --out=<dir> [--only=market,inn,smithy,church,lineup,film,
-##                                                                                     ages,herders,play,small,flockfilm]
+##                                                                                     ages,herders,play,small,flockfilm,infants,men]
 ##   [--hour=10.25] [--frames=90] [--fps=10, the same as --fixed-fps]
 ## market, inn, smithy and church look at whoever stands at those places at their hours; lineup puts every body and dye of the wardrobe in
 ## rows in the square; film takes the square for `frames` pictures while the village goes about. ages puts the six child bodies, the
 ## youngest and the oldest of each, beside two grown people; herders, play and small look at the children with the flock, at play and at a
-## parent's side; flockfilm takes `frames` pictures of the flock and its herders. Prints [MEM] and [NEAR] lines.
+## parent's side; flockfilm takes `frames` pictures of the flock and its herders. infants shows each mother with the infant at her door
+## from 2 m and 5 m and the cradle in her home, with and without the infant, by the room's own light (--house=N for one alone, --what=door or cradle for half:
+## a room after a street can run the software renderer out of memory); men the
+## five men with bodies of their own at their places, whole and face (--who=carter,hunter for some). Prints [MEM] and [NEAR] lines.
 
 const MAIN: String = "res://scenes/main.tscn"
 const EYE: float = 1.6
@@ -54,6 +57,10 @@ func _run() -> void:
 	for n: Node in _main.player.camera.get_children():          # the player's own hands stay out of the pictures
 		if n is Node3D:
 			(n as Node3D).visible = false
+	if _only.has("infants") or _only.has("men"):               # nor their lantern: these are by the place's own light
+		_main.player.set_lantern_lit(false)
+		if _main.player.lantern != null:
+			_main.player.lantern.visible = false
 	for n: Node in _main.find_children("*", "CanvasLayer", true, false):
 		if not n.is_in_group(&"film_pass"):
 			(n as CanvasLayer).visible = false
@@ -84,6 +91,10 @@ func _run() -> void:
 				await _children(director, "small", 10.5)
 			"flockfilm":
 				await _flockfilm(director)
+			"infants":
+				await _infants(director)
+			"men":
+				await _men(director)
 	print("[CAPTURE] done")
 	get_tree().quit()
 
@@ -481,3 +492,109 @@ func _flockfilm(director: VillageDirector) -> void:
 		get_viewport().get_texture().get_image().save_png("%s/flock_%03d.png" % [_out, i])
 	_stats("flockfilm")
 	Clock.hold(HOLD, true)
+
+
+## A place to look at `at` from, `back_m` off on the side `facing` (turned aside until the line is clear), `up` over `at`.
+func _clear_eye(at: Vector3, facing: Vector3, back_m: float, up: float) -> Vector3:
+	var space: PhysicsDirectSpaceState3D = get_viewport().world_3d.direct_space_state
+	var flat: Vector3 = Vector3(facing.x, 0.0, facing.z).normalized()
+	for turn: float in [0.0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.3, -2.3, PI]:
+		var from: Vector3 = at + flat.rotated(Vector3.UP, turn) * back_m + Vector3.UP * up
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(at, from, 1)).is_empty():
+			return from
+	return at + flat * back_m + Vector3.UP * up
+
+
+## A person seen from the front at each distance.
+func _person_shots(director: VillageDirector, id: StringName, label: String, shots: Array) -> void:
+	var a: CombatActor = director.body_of(id)
+	if a == null:
+		print("[SHOT] %s: %s has no body at %s" % [label, id, director.position_of(id)])
+		return
+	print("[SHOT] %s: %s at %s protected %s" % [label, id, a.global_position, a.is_protected()])
+	for other: StringName in director.people():                  # the small at her skirts would stand before her
+		var near: CombatActor = director.body_of(other)
+		if near != null and near != a and near.global_position.distance_to(a.global_position) < 1.5:
+			near.visible = false
+	for shot: Array in shots:
+		var name: String = shot[0]
+		var back: float = shot[1]
+		var height: float = shot[2]
+		var chest: Vector3 = a.global_position + Vector3.UP * height
+		await _aim(_clear_eye(chest, -a.global_basis.z, back, 0.25), chest)
+		for i: int in range(20):
+			await get_tree().physics_frame
+		await _still(director, "%s_%s" % [label, name])
+	for other: StringName in director.people():
+		if director.body_of(other) != null:
+			director.body_of(other).visible = true
+
+
+func _infants(director: VillageDirector) -> void:
+	_main.player.combat.set_loadout([] as Array[WeaponDef])
+	var nursing: VillageInfants = director.nursing
+	var ids: Array = nursing.mothers.keys()
+	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	var only_house: int = _arg("house", "-1").to_int()
+	var what: String = _arg("what", "")
+	for k: int in range(ids.size()):
+		if only_house >= 0 and k != only_house:
+			continue
+		var mother: VillageInfants.Mother = nursing.mothers[ids[k]]
+		var door: PlaceDef = director._places[mother.door]
+		var hour: float = 24.0
+		for leg: ScheduleRules.Leg in mother.day:
+			if leg.to_place == mother.door:
+				var h: float = ClockRules.hour_of_seconds(leg.depart_s + leg.travel_s + 4.0, Clock.tuning)
+				if h > 8.0 and h < 19.5:
+					hour = minf(hour, h)
+		if what == "cradle":
+			await _cradle(director, mother, "cradle%d" % k)
+			continue
+		await _weather_at(hour, door.position + Vector3(12.0, EYE, 12.0), door.position + Vector3(12.0, 9.0, 13.0))
+		print("[SHOT] mother %s house %d hour %.2f held %s slot %s" % [mother.id, k, hour, mother.held,
+				director.slot_of(mother.id).to_place])
+		await _person_shots(director, mother.id, "mother%d" % k, [["2m", 2.0, 1.1], ["5m", 5.0, 0.9]])
+		if what != "door":
+			await _cradle(director, mother, "cradle%d" % k)
+
+
+## The cradle from inside its house, from two sides of the room, with the infant and without.
+func _cradle(director: VillageDirector, mother: VillageInfants.Mother, label: String) -> void:
+	var cradle: Node3D = director.nursing.cradle_of(mother.infant)
+	if cradle == null:
+		print("[SHOT] %s: no cradle" % label)
+		return
+	var home: PlaceDef = director.infant_home(mother.infant)
+	var house: Node3D = director.door_of(home.door_id).get_parent() as Node3D
+	var at: Vector3 = cradle.global_position + Vector3.UP * 0.25
+	var middle: Vector3 = house.global_position - cradle.global_position
+	await _weather_at(_arg("hour", "17.5").to_float(), house.global_position + Vector3(14.0, EYE, 14.0), house.global_position + Vector3(14.0, 9.0, 15.0))
+	director.process_mode = Node.PROCESS_MODE_DISABLED
+	var near: Vector3 = _clear_eye(at, middle, 1.0, 0.75)
+	var wide: Vector3 = _clear_eye(at, middle, 2.2, 1.25)
+	for lying: bool in [true, false]:
+		director.nursing._show_lying(cradle, lying)
+		for view: Array in [["near", near], ["room", wide]]:
+			var from: Vector3 = view[1]
+			await _aim(from, at)
+			for i: int in range(10):
+				await get_tree().physics_frame
+			await _shoot("%s_%s_%s" % [label, view[0], "infant" if lying else "empty"])
+	director.nursing._show_lying(cradle, not mother.held)
+	director.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+## The five men with bodies of their own, each where their day has them.
+func _men(director: VillageDirector) -> void:
+	for row: Array in [["captain", &"npc_captain", 12.7, &"plc_captain_square"], ["sacristan", &"npc_sacristan", 8.0, &"plc_church_door"],
+			["baker", &"npc_baker", 10.0, &"plc_bakery_front"], ["carter", &"npc_carter", 10.0, &"plc_carter_yard"],
+			["hunter", &"npc_hunter", 12.4, &"plc_hunter_square"], ["captain_night", &"npc_captain", 20.0, &"plc_captain_square"]]:
+		var label: String = row[0]
+		if _arg("who", "") != "" and not _arg("who", "").split(",").has(label):
+			continue
+		var id: StringName = row[1]
+		var hour: float = row[2]
+		var place: PlaceDef = director._places[row[3]]
+		await _weather_at(hour, place.position + Vector3(10.0, EYE, 10.0), place.position + Vector3(10.0, 9.0, 11.0))
+		await _person_shots(director, id, label, [["whole", 2.0 if label == "carter" else 2.8, 0.95], ["face", 0.9, 1.6]])
