@@ -431,7 +431,7 @@ func _great_doors(b: VillageBuilder, pos: Vector3) -> void:
 	body.owner = b.root
 	var front: float = VillageBuilder.ARCH_FRONT
 	var back: float = VillageBuilder.ARCH_BACK - 0.13                                  # the leaves' own back
-	var blocks: Array[AABB] = [_span(Vector3(-1.5, 0.0, back), Vector3(-1.04, 3.7, front)), _span(Vector3(0.0, 0.0, back), Vector3(1.5, 3.7, front)),
+	var blocks: Array[AABB] = [_span(Vector3(-1.5, 0.0, back), Vector3(-1.04, 3.7, front)), _span(Vector3(-0.025, 0.0, back), Vector3(1.5, 3.7, front)),
 		_span(Vector3(-1.04, 2.3, VillageBuilder.ARCH_BACK), Vector3(-0.9, 3.7, front)), _span(Vector3(-0.9, 2.6, VillageBuilder.ARCH_BACK), Vector3(0.0, 3.7, front))]
 	for block: AABB in blocks:
 		var shape_node: CollisionShape3D = CollisionShape3D.new()

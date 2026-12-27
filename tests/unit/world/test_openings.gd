@@ -30,7 +30,7 @@ func test_no_gap_at_any_door_or_window() -> void:
 			if not _is_opening(child):
 				continue
 			openings += 1
-			var fault: String = _gaps(root, child as Node3D, SEEN_INSIDE.has(id) and not _in_tower(id, child as Node3D))
+			var fault: String = _gaps(root, child as Node3D, SEEN_INSIDE.has(id) and not _in_tower(id, child as Node3D), _forged_front(id, child as Node3D))
 			assert_eq(fault, "", "%s/%s: %s" % [id, child.name, fault])
 		root.free()
 	assert_true(openings > 60, "%d openings were found" % openings)
@@ -67,13 +67,27 @@ static func _in_tower(id: String, wall: Node3D) -> bool:
 	return id == "poi_church" and not wall.scene_file_path.contains("wall-arch")
 
 
+## The church's great doors are closed by its forged front (tools/forge/houses/church.py: the right leaf, the stones round the arch) and by the
+## left leaf hung there, so the kit's front alone has no right leaf: what the forged front has at that opening. Empty for every other wall.
+static func _forged_front(id: String, wall: Node3D) -> PackedVector3Array:
+	var out: PackedVector3Array = PackedVector3Array()
+	if id != "poi_church" or not wall.scene_file_path.contains("wall-arch") or not is_zero_approx(wall.position.x):
+		return out
+	var here: AABB = AABB(Vector3(-1.9, 0.0, wall.position.z - 1.0), Vector3(3.8, 4.2, 2.0))
+	var faces: PackedVector3Array = HouseShell.of(id).mesh().get_faces()
+	for i: int in range(0, faces.size(), 3):
+		if here.has_point(faces[i]) and here.has_point(faces[i + 1]) and here.has_point(faces[i + 2]):
+			out.append_array(faces.slice(i, i + 3))
+	return out
+
+
 static func _is_opening(node: Node) -> bool:
 	var piece: String = node.scene_file_path
 	return piece.contains("wall-arch-gothic") or (piece.contains("_wall-") and (piece.contains("-window-") or piece.contains("-door-")))
 
 
 ## What is wrong with the opening of `wall`, "" when every ray is stopped.
-func _gaps(root: Node3D, wall: Node3D, seen_inside: bool) -> String:
+func _gaps(root: Node3D, wall: Node3D, seen_inside: bool, forged: PackedVector3Array) -> String:
 	var arch: bool = wall.scene_file_path.contains("wall-arch")
 	var size: Vector2 = Vector2(3.6, 3.85) if arch else Vector2(1.8, 2.8)
 	var room: AABB = AABB(Vector3(-size.x * 0.5, 0.0, -REACH_IN), Vector3(size.x, size.y, REACH_IN + REACH_OUT))
@@ -81,7 +95,8 @@ func _gaps(root: Node3D, wall: Node3D, seen_inside: bool) -> String:
 	var own: PackedVector3Array = PackedVector3Array()
 	_collect(wall, Transform3D.IDENTITY, own)
 	var all: PackedVector3Array = own.duplicate()
-	var key: String = "%s %s" % [wall.scene_file_path, seen_inside]
+	all.append_array(to_wall * forged)
+	var key: String = "%s %s %d" % [wall.scene_file_path, seen_inside, forged.size()]
 	for node: Node in root.get_children():
 		var other: Node3D = node as Node3D
 		if other == null or other == wall or _is_opening(other):

@@ -4,13 +4,13 @@
 [ext_resource type="ArrayMesh" path="res://scenes/world/props/church_door_leaf.res" id="2_leaf"]
 
 [sub_resource type="BoxShape3D" id="Panel"]
-size = Vector3(1.05, 3.2, 0.1)
+size = Vector3(1.07, 3.2, 0.1)
 
 [node name="ChurchDoor" instance=ExtResource("1_door")]
 one_way = true
 
 [node name="Shape" parent="." index="0"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.535, 1.75, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.54, 1.75, 0)
 shape = SubResource("Panel")
 
 [node name="Mesh" parent="." index="1"]
