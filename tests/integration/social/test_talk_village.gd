@@ -106,7 +106,6 @@ func _press(action: StringName, slot: int = 0) -> void:
 
 func test_the_innkeeper_is_spoken_to_saved_reloaded_and_made_to_answer() -> void:
 	await _open_game()
-	Game.set_flag(&"dream_met_mestema")
 	var man: CombatActor = await _go_to_him()
 	var at: Vector3 = man.global_position
 	await _press(InputActions.INTERACT)
@@ -117,6 +116,8 @@ func test_the_innkeeper_is_spoken_to_saved_reloaded_and_made_to_answer() -> void
 	assert_eq(t.line.text_key, &"DLG_INNKEEPER_FIRST", "the same press answers nothing")
 	await _frames(60)
 	assert_true(man.global_position.distance_to(at) < 0.3, "he stands")
+	await _press(&"quick_1", 1)
+	assert_eq(t.line.text_key, &"DLG_INNKEEPER_GUEST")
 	await _press(&"quick_1", 1)
 	assert_eq(t.line.text_key, &"DLG_INNKEEPER_REFUSES")
 	assert_true(Saves.save_leaving())

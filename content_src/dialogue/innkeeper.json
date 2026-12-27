@@ -2,16 +2,24 @@
   "id": "dlg_innkeeper", "npc": "npc_innkeeper", "start": "in",
   "nodes": [
     {"id": "in", "fork": [
+      {"to": "sore", "if": [{"flag": "innkeeper_told_of_brother"}]},
       {"to": "again", "if": [{"flag": "met_innkeeper"}]},
       {"to": "first"}]},
-    {"id": "first", "say": "You were up in the night.", "do": [{"flag": "met_innkeeper"}], "choices": [
-      {"say": "Whose bed is that?", "to": "refuses", "if": [{"flag": "dream_met_mestema"}]},
+    {"id": "first", "say": "You were up in the night. The boards told me.", "do": [{"flag": "met_innkeeper"}], "choices": [
+      {"say": "Whose bed is that, the one you make every evening?", "to": "guest"},
       {"say": "Good day."}]},
-    {"id": "refuses", "say": "A guest's.", "choices": [
-      {"cede": "pride", "whisper": "Make him.", "say": "Look at me when you lie.", "to": "breaks"},
-      {"say": "As you like.", "to": "first"}]},
-    {"id": "breaks", "say": "My brother's.", "to": "breaks_2"},
-    {"id": "breaks_2", "say": "I made the bed that evening."},
-    {"id": "again", "say": "Good day to you."}
+    {"id": "again", "say": "Good day to you. There is porridge, if you want it.", "choices": [
+      {"say": "Whose bed is that, the one you make every evening?", "to": "guest"},
+      {"say": "Good day."}]},
+    {"id": "guest", "say": "A guest's.", "choices": [
+      {"say": "Which guest?", "to": "refuses"},
+      {"say": "As you like."}]},
+    {"id": "refuses", "say": "One who paid. Your porridge is getting cold.", "choices": [
+      {"cede": "pride", "whisper": "He has bowed to worse than you. Make him do it again.", "say": "Look at me when you lie.", "to": "breaks",
+        "do": [{"flag": "innkeeper_told_of_brother"}]},
+      {"say": "Then I will eat it."}]},
+    {"id": "breaks", "say": "My brother's. He could still walk. People forget that some of them could walk. He held my sleeve all the way up to the timber.", "to": "breaks_2"},
+    {"id": "breaks_2", "say": "I made the bed that same evening. I thought somebody would let him out."},
+    {"id": "sore", "say": "You have your answer. What more do you want from me?"}
   ]
 }

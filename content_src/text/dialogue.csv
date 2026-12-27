@@ -1,11 +1,17 @@
 keys,en
-DLG_INNKEEPER_AGAIN,Good day to you.
-DLG_INNKEEPER_BREAKS,My brother's.
-DLG_INNKEEPER_BREAKS_2,I made the bed that evening.
-DLG_INNKEEPER_FIRST,You were up in the night.
-DLG_INNKEEPER_FIRST_C1,Whose bed is that?
+DLG_INNKEEPER_AGAIN,"Good day to you. There is porridge, if you want it."
+DLG_INNKEEPER_AGAIN_C1,"Whose bed is that, the one you make every evening?"
+DLG_INNKEEPER_AGAIN_C2,Good day.
+DLG_INNKEEPER_BREAKS,My brother's. He could still walk. People forget that some of them could walk. He held my sleeve all the way up to the timber.
+DLG_INNKEEPER_BREAKS_2,I made the bed that same evening. I thought somebody would let him out.
+DLG_INNKEEPER_FIRST,You were up in the night. The boards told me.
+DLG_INNKEEPER_FIRST_C1,"Whose bed is that, the one you make every evening?"
 DLG_INNKEEPER_FIRST_C2,Good day.
-DLG_INNKEEPER_REFUSES,A guest's.
+DLG_INNKEEPER_GUEST,A guest's.
+DLG_INNKEEPER_GUEST_C1,Which guest?
+DLG_INNKEEPER_GUEST_C2,As you like.
+DLG_INNKEEPER_REFUSES,One who paid. Your porridge is getting cold.
 DLG_INNKEEPER_REFUSES_C1,Look at me when you lie.
-DLG_INNKEEPER_REFUSES_C2,As you like.
-DLG_INNKEEPER_REFUSES_W1,Make him.
+DLG_INNKEEPER_REFUSES_C2,Then I will eat it.
+DLG_INNKEEPER_REFUSES_W1,He has bowed to worse than you. Make him do it again.
+DLG_INNKEEPER_SORE,You have your answer. What more do you want from me?
