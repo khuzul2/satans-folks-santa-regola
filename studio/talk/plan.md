@@ -225,3 +225,45 @@ Order of the whole round and what the human picked: `studio/talk/reference.md`. 
 
 Files: `src/social/talk.gd`, `talk_line.gd`, `talk_service.gd`, `talk_spot.gd`, `talk_tuning.gd`, new `src/social/last_words.gd` (Node under GameMain), contracts, `dialogue_view.gd`,
 `speech_line.gd`, `tools/validate/dialogue_build.gd`, `content_check.gd`.
+
+# Dialogue that matters, step 2 (the sin words an answer; Satan as company): contract
+
+What was picked and why: `reference.md`, 12 and 13. Words are written by somebody else; the builder and its tests must not depend on them.
+
+## The sin words an answer
+
+- JSON on a plain answer: `"as": {"pride": "words", "ire": ..., "lust": ..., "avarice": ...}` (any of the four) and, if wanted, `"as_to": {"pride": "node id", ...}` for where that wording leads instead of `to`
+  (only for sins that `as` has). Effects of the answer stay the same. `DialogueChoice.by_sin: Dictionary[int, StringName]` (text keys, `..._C<n>_PRIDE`), `by_sin_next: Dictionary[int, StringName]`.
+- The sin is the run's highest one, from level 3 (`TalkTuning.own_mouth_level`); a tie goes to the one ceded last. None below that. `TalkFacts` gets the sins and `last_ceded`; `DialogueRules.speaking_sin(facts)` is pure.
+- At most one answer per line is worded so: the first visible one that has words for this sin. The decent answers around it stay. It looks like any other answer: no mark, no colour.
+- Lust's wording only where `CedeRules.talk_target_allowed` and the speaker `can_lust`; else the answer stays as it is. Never in a dream (builder refuses it).
+- `RunState.said` records the key that was on screen.
+
+## Satan's budget
+
+- At most 3 times a day in all (`VoiceTuning.per_day`), at most one of them in the ear. No two within 60 s of real time. `RunState.voice_day`, `voice_count`, `voice_ear` (bool), `voice_said: Array[StringName]` (each sentence once per run); saved,
+  left out while empty. The red prompt's whisper is not part of it and goes first.
+- `src/social/satan_voice.gd` `SatanVoice` (Node under GameMain) owns the budget and the sign; the rules are pure in `src/rules/voice_rules.gd`. Numbers in `content/rules/voice.tres`.
+
+## In the ear and from memory
+
+- JSON on a node with words, in a waking talk: `"voice": [{"kind": "ear"|"memory", "say": "...", "if": [...]}]`. When the line is shown, without a temptation on it, the first entry whose conditions hold, that was not said yet and that the budget allows
+  is shown where the whisper stands, in the same italic, as long as that line is on screen. It asks for nothing and holds nothing up. Keys `..._V<n>`. A resumed or re-shown line shows the same one again without paying twice.
+- `TalkLine.whisper_key` with `cede_sin` -1 is this voice. The view shows it without the red prompt.
+- New condition `said`: `{"said": "<talk file>/<node>/<answer>"}`; answer = its number from 1 in the JSON, `cede`, or `silence`. The builder turns it into `CondSaid` (npc_id, node_id, text key, empty = any) and refuses what does not exist. It holds when
+  `RunState.said` has it (any wording of that answer by a sin counts). `{"unsaid": "..."}` holds when that answer was on screen and passed over at least once and never given. Both work in every `if`, small talk included.
+
+## Through a mouth
+
+- `content_src/voice.json`: `{"lines": [{"who": [classes as in small talk], "if": [...], "before": "...", "say": "...", "after": "..."}]}` -> `content/dialogue/voice.tres`, `content_src/text/voice.csv`, by the same builder, with the same class rules
+  (children only their own, nobody grown a child's). Refused: `cede`, effects, a missing part.
+- From Shadow 4 (`VoiceTuning.mouth_shadow`), when somebody is spoken to for small talk and the budget allows, with a chance of 1 in 4 (Rng stream), one of these takes the small talk's place. Never a greeting, a talk, a fight or the dream.
+- Three subtitles one after the other under the speaker's name: before 1.6 s, his sentence 2.8 s, after 2.2 s, no gap; they stand whatever the subtitles setting is, and nothing cuts in between them except last words. Pressing again within 30 s gives
+  `before` and `after` alone: they do not know it happened.
+- **The sign, during his sentence only:** (1) the speaker's pupils give back a dull red light: up in 0.1 s, held, gone after 0.5 s in all; two small points on the eyes, on the real eye positions of the body at hand (film bodies, children, old bodies alike), hidden when the
+  face looks away, no light cast, no bloom flare; dull, like an animal's eyes before a lantern. (2) every candle, lamp flame and the player's own flame within 8 m of the speaker leans towards the speaker, for as long as the sentence stands, easing in and out over 0.4 s, whatever the
+  draught does. The speaker's name stays and no sound changes.
+- In a waking talk's voice (ear, memory) there is no sign: nobody else hears it.
+- Children through whom he speaks are never offered anything, never tempt, and nothing here is of Lust. The person is not harmed and nothing of theirs changes.
+
+Files: talk*.gd, dialogue_rules.gd, dialogue_build.gd, content_check.gd, dialogue_view.gd, speech_line.gd, small_talk.gd, new satan_voice.gd, voice_rules.gd, voice_sign (eyes), `living_flames.gd` and the held flame for the lean.
