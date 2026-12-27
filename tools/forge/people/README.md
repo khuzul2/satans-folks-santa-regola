@@ -33,9 +33,10 @@ running game, can run out of memory. Persons with `"atlas": 2048` need a quarter
 
 `face.py`, the last step for recipes with `"moving_face": true`, adds the blend shapes fear, pain, scream and blink, teeth, gums and a
 tongue to the finished files (a few seconds, no bake); in the game `FaceMoves` plays them. `python3 face.py <id>` alone does it to a body
-fresh from `export`, not a second time. Short hair, brows and lashes follow the skin they grow from; the locks of a long beard hang from the
-jaw and stay in front of the collar. The mouth's colours lie in the strip above the atlas where a blind eye has its place (`strips.MOUTH`),
-so nobody has both. `tools/capture/face_film` films the faces, `python tools/capture/face_speed.py` measures their cost on a graphics card.
+fresh from `export`, not a second time. Short hair, brows and lashes follow the skin they grow from; the locks of a long beard hang from
+the jaw and stay in front of the collar, and a moustache draws up when the mouth opens below it. The mouth's colours lie in the strip
+above the atlas where a blind eye has its place (`strips.MOUTH`), so nobody has both. `tools/capture/face_film` films the faces, `python
+tools/capture/face_speed.py` measures their cost on a graphics card.
 
 ## Check
 

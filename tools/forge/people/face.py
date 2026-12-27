@@ -27,6 +27,7 @@ MOVES = {
 }
 MOVED = 0.0004                               # metres: a vertex that moves less stays out of a shape
 LONG, HANGS = 0.016, 0.14                    # metres: from this length on a strand hangs; radians: so much it turns at most
+DRAWN = .3                                    # share of its length a lock of the moustache keeps at least when the mouth opens below it
 LID_AO = 205                                 # of 255: the skin shader inks below about 191
 KIND = {5121: "u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 WIDE = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
@@ -231,6 +232,23 @@ class Face:
             x[:, 1] += np.where(inner, np.maximum(back[:, 0], wide[:, 0]), 0)
         return x
 
+    def over_the_lip(self, y, root, moved, skin, d) -> np.ndarray:
+        """A moustache hangs over the mouth and would hide it when it opens: its locks draw up as far as the lip they grow above."""
+        slit = (self.v[self.at["helper-upper-teeth"]][:, 2].min() + self.v[self.at["helper-lower-teeth"]][:, 2].max()) / 2
+        half = np.ptp(self.v[self.at["helper-upper-teeth"]][:, 0]) / 2
+        if not slit + .001 < root[2] < slit + .03 or abs(root[0]) > half + .008:
+            return moved
+        lip = (abs(skin[:, 0] - root[0]) < .006) & (abs(skin[:, 2] - slit - .006) < .006) & (skin[:, 1] < root[1] + .015)
+        if not lip.any() or d[lip, 2].max() - d[(abs(skin[:, 0] - root[0]) < .006) & (abs(skin[:, 2] - slit + .008) < .006), 2].min(initial=0) < .003:
+            return moved                                       # the lips stay together here
+        edge = (skin[lip, 2] + d[lip, 2]).min() - .001
+        at = (y + moved)[np.linalg.norm(y - root, axis=1).argmin()]
+        low = (y + moved)[:, 2].min()
+        if low >= edge:
+            return moved
+        share = np.clip((at[2] - edge) / max(at[2] - low, 1e-6), DRAWN, 1)
+        return moved - (1 - share) * (y + moved - at)
+
     @staticmethod
     def before(cloth, was, now, away) -> np.ndarray:
         """How far a lock has to come forward to lie on the clothes it lay on before, instead of slipping into the collar."""
@@ -241,6 +259,16 @@ class Face:
                 out[i] = 0 if hit is None or d > .035 else d + .003    # deeper: that is no collar, the lock is beside a cloak
         by = np.argsort(away)
         out[by] = np.maximum.accumulate(out[by])                # what hangs below a pushed place comes along
+        return out
+
+    @staticmethod
+    def pressed(cloth, tri, was, now, count: int) -> np.ndarray:
+        """How far the clothes have to go back for the skin that lay bare before and would slip behind them."""
+        out, front = np.zeros(count), Vector((0, -1, 0))
+        for i in np.flatnonzero(np.linalg.norm(now - was, axis=1) > MOVED):
+            hit, _, k, d = cloth.ray_cast(Vector(now[i]), front, .035)
+            if hit is not None and cloth.ray_cast(Vector(was[i]), front, .06)[0] is None:
+                out[tri[k]] = np.maximum(out[tri[k]], d + .002)
         return out
 
     # ---- onto a glb
@@ -281,7 +309,8 @@ class Face:
         members = {k: np.flatnonzero(part == k) for k in strands}
         onto_skin, onto_lash = cKDTree(x[ids]), cKDTree(self.v[lash])
         worn = (part != skin) & ~np.isin(part, [*strands, *eyes])
-        cloth = tree(x, g[worn[g].all(1) & (x[g][:, :, 2].max(1) > low - .20)].tolist())
+        collar = g[worn[g].all(1) & (x[g][:, :, 2].max(1) > low - .20)]
+        cloth = tree(x, collar.tolist())
         G_shapes, moved = {}, {}
         for name in MOVES:
             d = lap(lost[name], se, 2) * fade
@@ -323,6 +352,11 @@ class Face:
                     full[m] = (y - x[r]) @ R.T + x[r] - y + w @ (b - a) / w.sum() * (1 - .55 * ss(0, .07, away))[:, None]
                     full[m, 1] -= self.before(cloth, y, y + full[m], away)
                 strand_n[k] = R
+                if name != "blink" and not is_lash:
+                    full[m] = self.over_the_lip(y, x[r], full[m], x[ids], d)
+            pressed = self.pressed(cloth, collar, x[ids], x[ids] + d, len(x)) if name != "blink" else np.zeros(1)
+            if pressed.any():                                  # the chin sinks onto the collar, which gives way
+                full[:, 1] += np.where(worn, np.maximum(pressed, lap(pressed[:, None], e, 3)[:, 0]), 0)
             still = np.linalg.norm(full, axis=1) < MOVED
             full[still] = 0
             nn = nd[same]

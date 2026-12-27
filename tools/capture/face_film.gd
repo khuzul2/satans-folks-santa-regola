@@ -3,7 +3,7 @@ extends CaptureRunner
 ## A villager whose face moves (FaceMoves), filmed close: the real CombatActor in the combat arena, struck by real blows.
 ##   python tools/gd.py capture face_film --out <dir> --size=960x540 --fixed-fps=60 --shot=calm,hit,flee,death|stills [--id=en_folk_priest[,…]] [--hour=10] [--every=3]
 ## Pictures <id>_<shot>_%04d.jpg, one every `every` ticks. stills: the resting face and the four moves, held, as <id>_<move>_<yaw>.png
-## (--moves=rest,scream --yaw=0,40; --settle: frames drawn before each is kept).
+## (--moves=rest,scream --yaw=0,40; --settle: frames drawn before each is kept; --fov=18 films the face alone).
 
 const EYE_UP_M: float = 0.095                  # Head bone to the eyes on the library head
 const EYE_FWD_M: float = 0.06
@@ -136,7 +136,7 @@ func _follow(shot: String) -> void:
 	_at = _at.lerp(face.origin, 0.6 if shot == "flee" else 0.25)
 	var out: Vector3 = _who.forward()
 	var far: float = 0.95
-	var fov: float = 30.0
+	var fov: float = arg("fov", "30").to_float()
 	var turn: float = 0.45
 	match shot:
 		"hit":
