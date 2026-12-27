@@ -1,8 +1,9 @@
-"""Makes one or more persons from their recipes: cloth, bend, geo, atlas, head, shade, paint, export.
+"""Makes one or more persons from their recipes: cloth, bend, geo, atlas, head, shade, paint, export, then face for those whose recipe
+says `"moving_face": true`.
 
-`python3 make.py <id> [id ...] [--from=cloth|bend|geo|atlas|head|shade|paint|export] [--jobs=N]`
+`python3 make.py <id> [id ...] [--from=cloth|bend|geo|atlas|head|shade|paint|export|face] [--jobs=N]`
 Each step is a process of its own, its output in <work>/<id>/<step>.log. A person stops at the first step that fails; the last lines of
-that log are printed. --from skips the steps before the named one. Another face on a finished body (`face_of`) needs head and export only.
+that log are printed. --from skips the steps before the named one. Another face on a finished body (`face_of`) needs head, export and face only.
 --jobs persons are made at once (default 1; cloth simulation and baking already use every core).
 """
 import contextlib
@@ -14,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from base import HERE, WORK, recipe
 
-STAGES = ("cloth", "bend", "geo", "atlas", "head", "shade", "paint", "export")
+STAGES = ("cloth", "bend", "geo", "atlas", "head", "shade", "paint", "export", "face")
 HUNGRY = ("atlas",)                          # several gigabytes at 4096: one at a time, also across several runs of this script
 TAIL = 25
 
@@ -42,8 +43,9 @@ def step(pid: str, name: str) -> bool:
 
 def person(pid: str, first: int) -> bool:
     (WORK / pid).mkdir(parents=True, exist_ok=True)
-    mine = STAGES if "face_of" not in recipe(pid) else ("head", "export")               # another face: the rest is made
-    return all(step(pid, name) for name in STAGES[first:] if name in mine)
+    rec = recipe(pid)
+    mine = STAGES if "face_of" not in rec else ("head", "export", "face")               # another face: the rest is made
+    return all(step(pid, name) for name in STAGES[first:] if name in mine and (name != "face" or rec.get("moving_face")))
 
 
 def main(argv: list) -> int:

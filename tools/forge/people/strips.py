@@ -8,6 +8,7 @@ S0, ROW = 0.895, 0.0244                       # where the cards start, and their
 SOLID = (0.8885, 0.8915)                      # one tone: u 0.05-0.45 brows, 0.55-0.80 lashes
 EYE = (0.935, 0.945, 0.047)                   # centre and radius of the eye
 BLIND = (0.8715, 0.945, 0.0145)               # the same of a second one, clouded and coarser (eyes.blind: its side)
+MOUTH = (0.858, 0.9315, 0.027)                # corner and side of the mouth's colours (face.py), in the same place: nobody has both
 
 
 def cell(kind: str, k: int) -> tuple:
@@ -130,3 +131,43 @@ def eye(p, at, e) -> None:
     p.A[s] = (out * 255).clip(0, 255)
     p.Nm[s], p.R[s], p.M[s] = [128, 128, 255], 38, [0, 0, 0, 128]
     p.O[s] = 255 * np.clip(1 - .65 * ss(.25, .85, dy), 0, 1) * np.clip(1 - .35 * ss(.6, 1.2, abs(dx)), 0, 1)
+
+
+def mouth_uv(kind: str, u: float, v: float, shade: float = 0.0) -> tuple:
+    """A place in the patch: teeth in the lower half (`shade` picks a cleaner or a browner column), gum and tongue above."""
+    x, y, s = MOUTH
+    u, v = min(max(u, 0.0), 1.0), min(max(v, 0.0), 1.0)
+    if kind == "tooth":
+        return x + s * (.04 + .92 * ((shade * 7 // 1) + .2 + .6 * u) / 7), y + s * (.04 + .42 * v)
+    return x + s * ((.04 if kind == "gum" else .54) + .42 * u), y + s * (.54 + .42 * v)
+
+
+def mouth_patch(a: np.ndarray, kind: str) -> None:
+    """Paints the patch into one texture of any size, rows from the bottom up; `kind`: albedo, normal, rough, ao or mask."""
+    S = a.shape[0]
+    x, y, s = MOUTH
+    x0, x1, y0, y1 = int(x * S), int((x + s) * S) + 1, int(y * S), int((y + s) * S) + 1
+    yy, xx = np.mgrid[y0:y1, x0:x1]
+    u, v = (xx / S - x) / s, (yy / S - y) / s
+    P = np.stack([xx.ravel() / S * 900, yy.ravel() / S * 900, 0 * xx.ravel()], 1).astype(np.float32)
+    grain = value(P, [1, 1, 1], 9).reshape(u.shape)
+    tooth, gum = v < .5, (v >= .5) & (u < .5)
+    if kind == "albedo":
+        t = np.clip(v / .5, 0, 1)[..., None]                  # 0 the biting edge, 1 the root
+        column = np.array([.92, .70, 1.0, .55, .82, .38, .75])[np.clip((u * 7).astype(int), 0, 6)][..., None]
+        c = rgb("#b3a078") * (1 - t) + rgb("#80663c") * t
+        c = c * (.35 + .65 * column) * (.86 + .28 * grain[..., None])
+        c = np.where(gum[..., None], rgb("#42302c") * (.8 + .4 * grain[..., None]), c)
+        c = np.where((~tooth & ~gum)[..., None], rgb("#4a3632") * (.75 + .5 * grain[..., None]), c)
+        a[y0:y1, x0:x1, :3] = (c * 255).clip(0, 255)
+        if a.shape[2] == 4:
+            a[y0:y1, x0:x1, 3] = 255
+    elif kind == "normal":
+        a[y0:y1, x0:x1] = [128, 128, 255]
+    elif kind == "rough":
+        w = np.where(tooth, 120, 165).astype(np.uint8)
+        a[y0:y1, x0:x1] = w if a.ndim == 2 else np.dstack([w, 0 * w, w])
+    elif kind == "ao":
+        a[y0:y1, x0:x1] = np.where(tooth, 255 * (.98 - .16 * np.clip(v / .5, 0, 1)), 200)          # below .75 the skin shader inks a surface black
+    else:
+        a[y0:y1, x0:x1] = [51, 0, 0, 128]
