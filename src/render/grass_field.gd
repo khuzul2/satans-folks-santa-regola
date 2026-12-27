@@ -36,12 +36,19 @@ const COVER_SWARD_PATH: String = "res://assets/forged/groundcover/cover_sward.pn
 const FERN_SHADER_PATH: String = "res://shaders/grass_fern.gdshader"
 const FERN_MODELS: Array[String] = ["res://assets/forged/nature/fern-wood-1.glb", "res://assets/forged/nature/fern-wood-2.glb"]
 const FERN_TEXTURE_PATH: String = "res://assets/forged/textures/tex_fern/albedo.png"
-const PLANT_SHADER_PATH: String = "res://shaders/fern.gdshader"
-const PLANT_PREFIXES: PackedStringArray = ["plant-"]
 const BUSH_SHADER_PATH: String = "res://shaders/bush.gdshader"
 const WEED_SHADER_PATH: String = "res://shaders/weed.gdshader"
-## Kit meshes swapped for procedural foliage (PM1-R5-F): the agave-like plant-1 models become dock and burdock, the two-tone
-## card bushes become scrub made of many small soft leaves.
+const WEED_TEXTURE_PATH: String = "res://assets/forged/textures/tex_weeds/albedo.png"
+## What stands in for the kit's low plants and flowers (P3-155, tools/forge/build_weeds.py), by the first of these names that theirs begins
+## with: every MultiMesh gets one of the models. Rosettes of real dock leaves, stems of heart-shaped leaves, dry stalks where flowers were.
+const WEED_MODELS: Dictionary[String, Array] = {
+	"plant-1-big": ["res://assets/forged/nature/weed-dock.glb"],
+	"plant-1": ["res://assets/forged/nature/weed-burdock.glb", "res://assets/forged/nature/weed-burdock.glb", "res://assets/forged/nature/weed-dock.glb"],
+	"plant-7": ["res://assets/forged/nature/weed-balm.glb"],
+	"flower-": ["res://assets/forged/nature/weed-stalks.glb"],
+}
+const KIT_NATURE_KEY: String = "_nature_quaternius-stylized-nature-megakit_"
+## Kit meshes swapped for procedural foliage (PM1-R5-F): the two-tone card bushes become scrub made of many small soft leaves.
 const BUSH_MESH_KEY: String = "_nature_quaternius-stylized-nature-megakit_bush-common"
 const GROUP: StringName = &"grass_field"
 const MASK_SIZE: int = 1024
@@ -84,10 +91,9 @@ var _player: Node3D = null
 var _has_cells: bool = false
 var _fern_meshes: Array[Mesh] = []
 var _fern_material: ShaderMaterial = null
-var _plant_materials: Dictionary = {}
 var _bush_mesh: ArrayMesh = null
 var _bush_materials: Dictionary = {}
-var _weed_meshes: Dictionary = {}
+var _weed_meshes: Dictionary[String, Mesh] = {}
 var _weed_material: ShaderMaterial = null
 
 
@@ -620,7 +626,7 @@ func restyle_ferns() -> int:
 	var shader: Shader = load(FERN_SHADER_PATH) as Shader
 	if _fern_meshes.is_empty():
 		for path: String in FERN_MODELS:
-			_fern_meshes.append(fern_mesh(path))
+			_fern_meshes.append(model_mesh(path))
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = shader
 	mat.set_shader_parameter(&"mesh_height", maxf(_fern_meshes[0].get_aabb().size.y, 0.05))
@@ -637,7 +643,7 @@ func restyle_ferns() -> int:
 	return done
 
 
-static func fern_mesh(path: String) -> Mesh:
+static func model_mesh(path: String) -> Mesh:
 	var root: Node = (load(path) as PackedScene).instantiate()
 	var holder: MeshInstance3D = root.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	var mesh: Mesh = holder.mesh
@@ -665,18 +671,11 @@ func _restyle_node(mmi: MultiMeshInstance3D) -> void:
 	if nm.begins_with("bush-") or rp.contains(BUSH_MESH_KEY):
 		_restyle_bush(mmi, nm.contains("flowers") or rp.contains("bush-common-flowers"))
 		return
-	if nm.begins_with("plant-1-big") or rp.contains("megakit_plant-1-big_"):
-		_restyle_weed(mmi, "dock")
-		return
-	if nm.begins_with("plant-1") or rp.contains("megakit_plant-1_"):
-		_restyle_weed(mmi, "burdock")
-		return
-	for prefix: String in PLANT_PREFIXES:
-		if nm.begins_with(prefix):
-			_restyle_plant(mmi)
+	for kind: String in WEED_MODELS:
+		if nm.begins_with(kind) or rp.contains(KIT_NATURE_KEY + kind):
+			var models: Array = WEED_MODELS[kind]
+			_restyle_weed(mmi, str(models[posmod(nm.hash(), models.size())]))
 			return
-	if mesh != null and rp.contains("_nature_quaternius-stylized-nature-megakit_plant-"):
-		_restyle_plant(mmi)
 
 
 ## Kit bushes (hard two-tone card blotches) become scrub: a dome of many small, soft-edged leaf clusters in dark green-brown.
@@ -697,54 +696,16 @@ func _restyle_bush(mmi: MultiMeshInstance3D, flowers: bool) -> void:
 	mmi.material_override = mat
 
 
-## The agave-like kit plant-1 models become weeds with broad soft leaves: burdock (low and wide) and dock (with a seed stalk).
-func _restyle_weed(mmi: MultiMeshInstance3D, kind: String) -> void:
-	var mesh: ArrayMesh = null
-	if _weed_meshes.has(kind):
-		mesh = _weed_meshes[kind]
-	if mesh == null:
-		if kind == "dock":
-			mesh = FoliageMeshBuilder.build_weed(tuning.weed_leaves, tuning.weed_radius_m * 1.15, tuning.weed_height_m * 1.4, 0.35, true, 3)
-		else:
-			mesh = FoliageMeshBuilder.build_weed(tuning.weed_leaves, tuning.weed_radius_m, tuning.weed_height_m, 0.85, false, 5)
-		_weed_meshes[kind] = mesh
+## The kit's low plants become weeds with real leaves; the material tells green leaves from withered ones by their picture.
+func _restyle_weed(mmi: MultiMeshInstance3D, path: String) -> void:
+	if not _weed_meshes.has(path):
+		_weed_meshes[path] = model_mesh(path)
 	if _weed_material == null:
 		_weed_material = ShaderMaterial.new()
 		_weed_material.shader = load(WEED_SHADER_PATH) as Shader
-		_weed_material.set_shader_parameter(&"mesh_height", 0.5)
-	mmi.multimesh.mesh = mesh
+		_weed_material.set_shader_parameter(&"leaf_tex", load(WEED_TEXTURE_PATH) as Texture2D)
+	mmi.multimesh.mesh = _weed_meshes[path]
 	mmi.material_override = _weed_material
-
-
-## The kit's low plants (rosettes of broad leaves) keep their own albedo but lose the lime: same desaturating, darkening
-## foliage shader as the old fern, with night lighting from the scene's lights like everything else.
-func _restyle_plant(mmi: MultiMeshInstance3D) -> void:
-	var mesh: Mesh = mmi.multimesh.mesh
-	if mesh == null or mesh.get_surface_count() == 0:
-		return
-	var src_mat: Material = mesh.surface_get_material(0)
-	var src: BaseMaterial3D = src_mat as BaseMaterial3D
-	var src_sh: ShaderMaterial = src_mat as ShaderMaterial
-	var key: int = mesh.get_instance_id()
-	var mat: ShaderMaterial = null
-	if _plant_materials.has(key):
-		mat = _plant_materials[key]
-	if mat == null:
-		mat = ShaderMaterial.new()
-		mat.shader = load(PLANT_SHADER_PATH) as Shader
-		if src != null and src.albedo_texture != null:
-			mat.set_shader_parameter(&"albedo_tex", src.albedo_texture)
-		if src != null:
-			mat.set_shader_parameter(&"tint", LeafGreen.authored(src))
-		if src_sh != null:
-			var tex: Variant = src_sh.get_shader_parameter(&"albedo_tex")
-			if tex is Texture2D:
-				mat.set_shader_parameter(&"albedo_tex", tex)
-		mat.set_shader_parameter(&"saturation", 0.45)
-		mat.set_shader_parameter(&"value_gain", 0.7)
-		mat.set_shader_parameter(&"mesh_height", maxf(mesh.get_aabb().size.y, 0.05))
-		_plant_materials[key] = mat
-	mmi.material_override = mat
 
 
 static func _find_fern_nodes(node: Node) -> Array[Node]:

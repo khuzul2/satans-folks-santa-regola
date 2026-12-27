@@ -47,6 +47,8 @@
   "dead-tree-1": {
    "kind": "tree",
    "scene": "res://scenes/props/nature/dead-tree-1.tscn",
+   "light_shadow": true,
+   "sight_radius": 0.7,
    "scale": [
     0.8,
     1.3
@@ -69,6 +71,8 @@
   "dead-tree-2": {
    "kind": "tree",
    "scene": "res://scenes/props/nature/dead-tree-2.tscn",
+   "light_shadow": true,
+   "sight_radius": 0.7,
    "scale": [
     0.8,
     1.3
@@ -91,6 +95,8 @@
   "dead-tree-3": {
    "kind": "tree",
    "scene": "res://scenes/props/nature/dead-tree-3.tscn",
+   "light_shadow": true,
+   "sight_radius": 0.7,
    "scale": [
     0.8,
     1.3
@@ -113,6 +119,8 @@
   "dead-tree-4": {
    "kind": "tree",
    "scene": "res://scenes/props/nature/dead-tree-4.tscn",
+   "light_shadow": true,
+   "sight_radius": 0.7,
    "scale": [
     0.8,
     1.3
@@ -162,6 +170,8 @@
   "dead-tree-5": {
    "kind": "tree",
    "scene": "res://scenes/props/nature/dead-tree-5.tscn",
+   "light_shadow": true,
+   "sight_radius": 0.7,
    "scale": [
     0.8,
     1.3
@@ -336,7 +346,17 @@
   },
   "gnarled-tree-1": {
    "kind": "rock",
-   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_twisted-tree-1_unrigged.glb",
+   "mesh": "res://assets/forged/nature/bare-tree-1.glb",
+   "far_meshes": [
+    [
+     "res://assets/forged/nature/bare-tree-1_lod1.glb",
+     30
+    ],
+    [
+     "res://assets/forged/nature/bare-tree-1_lod2.glb",
+     70
+    ]
+   ],
    "scale": [
     0.35,
     0.6
@@ -349,7 +369,17 @@
   },
   "gnarled-tree-2": {
    "kind": "rock",
-   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_twisted-tree-2_unrigged.glb",
+   "mesh": "res://assets/forged/nature/bare-tree-2.glb",
+   "far_meshes": [
+    [
+     "res://assets/forged/nature/bare-tree-2_lod1.glb",
+     30
+    ],
+    [
+     "res://assets/forged/nature/bare-tree-2_lod2.glb",
+     70
+    ]
+   ],
    "scale": [
     0.35,
     0.6
@@ -413,7 +443,17 @@
   },
   "gnarled-tree-3": {
    "kind": "rock",
-   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_twisted-tree-3_unrigged.glb",
+   "mesh": "res://assets/forged/nature/bare-tree-3.glb",
+   "far_meshes": [
+    [
+     "res://assets/forged/nature/bare-tree-3_lod1.glb",
+     30
+    ],
+    [
+     "res://assets/forged/nature/bare-tree-3_lod2.glb",
+     70
+    ]
+   ],
    "scale": [
     0.35,
     0.6
@@ -426,7 +466,17 @@
   },
   "gnarled-tree-4": {
    "kind": "rock",
-   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_twisted-tree-4_unrigged.glb",
+   "mesh": "res://assets/forged/nature/bare-tree-4.glb",
+   "far_meshes": [
+    [
+     "res://assets/forged/nature/bare-tree-4_lod1.glb",
+     30
+    ],
+    [
+     "res://assets/forged/nature/bare-tree-4_lod2.glb",
+     70
+    ]
+   ],
    "scale": [
     0.35,
     0.6
@@ -439,7 +489,17 @@
   },
   "gnarled-tree-5": {
    "kind": "rock",
-   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_twisted-tree-5_unrigged.glb",
+   "mesh": "res://assets/forged/nature/bare-tree-5.glb",
+   "far_meshes": [
+    [
+     "res://assets/forged/nature/bare-tree-5_lod1.glb",
+     30
+    ],
+    [
+     "res://assets/forged/nature/bare-tree-5_lod2.glb",
+     70
+    ]
+   ],
    "scale": [
     0.35,
     0.6

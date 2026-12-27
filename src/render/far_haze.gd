@@ -14,6 +14,7 @@ const BILLBOARD_DEAD_MATERIAL: String = "res://assets/forged/materials/mat_billb
 ## Tall bare pines (MOOD-10): the live cards, but the day's green leaves their trunks grey.
 const BILLBOARD_TALL_MATERIAL: String = "res://assets/forged/materials/mat_billboard_tall.tres"
 const MASTER_SHADER: String = "res://shaders/master_world.gdshader"
+const TWIG_SHADER: String = "res://shaders/needles.gdshader"
 const BACKDROP_MESHES: Array[String] = [
 	"res://scenes/world/chunks/backdrop_near.res",
 	"res://scenes/world/chunks/backdrop_mid.res",
@@ -24,7 +25,7 @@ static var _trees: Dictionary = {}       # grows: bool -> ShaderMaterial
 static var _south: ShaderMaterial
 static var _stand_in: ShaderMaterial
 static var _billboards: Dictionary = {}  # the plain material's path -> ShaderMaterial
-static var _trunks: Dictionary = {}      # a master_world material -> its copy that takes the foot mist
+static var _trunks: Dictionary = {}      # a bark or twig material -> its copy that takes the foot mist
 static var _meshes: Dictionary = {}      # a mesh -> its copy whose surfaces take the foot mist
 static var _followers: Array[ShaderMaterial] = []    # other far materials (the Nardis fall), fed like the rest
 
@@ -93,7 +94,7 @@ static func misted_mesh(mesh: Mesh) -> Mesh:
 			if leaves != null and leaves.resource_path.ends_with(".tres") and leaves.albedo_texture != null \
 					and leaves.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
 				copy.surface_set_material(i, billboard_material(leaves.resource_path))
-			elif bark != null and bark.shader != null and bark.shader.resource_path == MASTER_SHADER:
+			elif bark != null and bark.shader != null and bark.shader.resource_path in [MASTER_SHADER, TWIG_SHADER]:
 				copy.surface_set_material(i, _trunk_material(bark))
 		_meshes[mesh] = copy
 	var found: Mesh = _meshes[mesh]

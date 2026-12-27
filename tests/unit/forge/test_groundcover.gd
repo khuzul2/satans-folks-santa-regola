@@ -37,7 +37,7 @@ func test_cover_shader_and_atlas_load() -> void:
 
 func test_fern_is_small_and_arches() -> void:
 	for path: String in GrassField.FERN_MODELS:
-		var mesh: Mesh = GrassField.fern_mesh(path)
+		var mesh: Mesh = GrassField.model_mesh(path)
 		var box: AABB = mesh.get_aabb()
 		assert_true(maxf(box.size.x, box.size.z) > 1.2 and maxf(box.size.x, box.size.z) < 1.5, "a full clump before the 1.2-2.2 scale, not a tuft (%s)" % str(box.size))
 		assert_true(box.size.y > 0.4 and box.size.y < 1.0, "arching, not flat (%f)" % box.size.y)

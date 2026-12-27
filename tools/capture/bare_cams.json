@@ -1,0 +1,72 @@
+{
+ "_comment": "The bare trees and weeds from the player's eyes, for house_capture.gd --cams=bare_cams.json (P3-155). pos and look are [x, metres above the ground, z].",
+ "conditions": [
+  {
+   "name": "night_lantern",
+   "hour": 23.0,
+   "lantern": true
+  },
+  {
+   "name": "noon",
+   "hour": 12.0
+  }
+ ],
+ "views": [
+  {
+   "name": "road",
+   "pos": [
+    0.0,
+    1.7,
+    230.0
+   ],
+   "look": [
+    0.0,
+    2.2,
+    215.0
+   ],
+   "fov": 70.0
+  },
+  {
+   "name": "snags",
+   "pos": [
+    0.0,
+    1.7,
+    293.0
+   ],
+   "look": [
+    -6.0,
+    4.2,
+    281.0
+   ],
+   "fov": 70.0
+  },
+  {
+   "name": "old_trees",
+   "pos": [
+    -50.0,
+    1.7,
+    31.0
+   ],
+   "look": [
+    -60.0,
+    3.6,
+    28.5
+   ],
+   "fov": 70.0
+  },
+  {
+   "name": "weeds",
+   "pos": [
+    -1.5,
+    1.6,
+    152.0
+   ],
+   "look": [
+    -6.4,
+    0.5,
+    148.8
+   ],
+   "fov": 60.0
+  }
+ ]
+}
