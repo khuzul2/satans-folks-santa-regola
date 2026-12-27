@@ -11,7 +11,6 @@ const REACH_IN: float = 0.6
 const SLOPES: Array[float] = [0.0, 1.0, -1.0]
 ## Places whose inside can be seen: there a face must also look the right way. The other houses are shut.
 const SEEN_INSIDE: Array[String] = ["poi_smith", "poi_church"]
-const DRESSING: String = "res://content_src/world/out/dressing.json"
 const POIS: String = "res://content_src/world/pois.json"
 const INN: String = "res://scenes/world/poi/poi_inn.tscn"
 const LEAF_REACH: float = 1.3         # a leaf this far out still hangs before the pane
@@ -124,40 +123,81 @@ func _gaps(root: Node3D, wall: Node3D, seen_inside: bool) -> String:
 	return out
 
 
-## No leaf of the ivy hangs before a pane, a door or an arch: every leaf of every vine against every glass, as both stand in the world.
-func test_no_vine_hangs_before_an_opening() -> void:
+## No leaf of the ivy hangs before a pane, a door or an arch: every leaf of every plant against every glass of its house, near and from afar.
+func test_no_ivy_hangs_before_an_opening() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(WallIvy.PLANTS_PATH))
+	var plants: Array = JsonUtil.get_array(data, "plants")
+	var known: Dictionary[String, Array] = {}
+	for entry: Variant in plants:
+		var plant: Dictionary = entry
+		var id: String = JsonUtil.get_string(plant, "id")
+		var house: String = JsonUtil.get_string(plant, "house")
+		if not known.has(house):
+			known[house] = _openings_of(house)
+		var openings: Array[PackedVector3Array] = []
+		openings.assign(known[house])
+		assert_true(openings.size() >= 2, "%s: %d openings to look at" % [house, openings.size()])
+		var mesh: ArrayMesh = load(WallIvy.MESHES % id) as ArrayMesh
+		var corners: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var surface: Dictionary = RenderingServer.mesh_get_surface(mesh.get_rid(), 0)
+		var levels: Array[PackedInt32Array] = [mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]]
+		for lod: Variant in JsonUtil.get_array(surface, "lods"):
+			var level: Dictionary = lod
+			var raw: PackedByteArray = level["index_data"]
+			levels.append(_order(raw, corners.size()))
+		assert_eq(levels.size(), 4, "%s has its lighter levels" % id)
+		for level: int in range(levels.size()):
+			assert_true(levels[level].size() >= 60, "%s: level %d has %d corners" % [id, level, levels[level].size()])
+			var spot: Vector3 = Vector3.INF
+			for glass: PackedVector3Array in openings:
+				var near: PackedVector3Array = _within(corners, levels[level], _bounds(glass).grow(LEAF_REACH + 1.0))
+				if spot == Vector3.INF and not near.is_empty():
+					spot = _leaf_before(near, [glass])
+			assert_eq(spot, Vector3.INF, "%s, level %d: something of it hangs before the opening at %s" % [id, level, spot])
+	assert_true(plants.size() >= 10, "ivy grows in the village (%d plants)" % plants.size())
+
+
+## Every plant stands in the ground before its house and not in the air.
+func test_ivy_is_rooted() -> void:
 	var field: HeightField = HeightField.load_default()
-	var poses: Dictionary[String, Vector2] = {}
-	var turns: Dictionary[String, float] = {}
+	var poses: Dictionary[String, Vector3] = {}
 	var pois: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(POIS))
 	for entry: Variant in JsonUtil.get_array(pois, "pois"):
 		var poi: Dictionary = entry
-		poses[JsonUtil.get_string(poi, "id")] = Vector2(JsonUtil.get_float(poi, "x"), JsonUtil.get_float(poi, "z"))
-		turns[JsonUtil.get_string(poi, "id")] = deg_to_rad(JsonUtil.get_float(poi, "yaw"))
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DRESSING))
-	var meshes: Array = JsonUtil.get_array(data, "meshes")
-	var vines: int = 0
-	for entry: Variant in JsonUtil.get_array(data, "groups"):
-		var group: Dictionary = entry
-		var id: String = JsonUtil.get_string(group, "poi")
-		var openings: Array[PackedVector3Array] = []
-		for listed: Variant in JsonUtil.get_array(group, "items"):
-			var item: Array = listed
-			var info: Dictionary = meshes[JsonUtil.to_int(item[0])]
-			var path: String = JsonUtil.get_string(info, "path")
-			if not path.contains("prop-vine"):
-				continue
-			vines += 1
-			if openings.is_empty():
-				openings = _openings_of(id)
-				assert_true(openings.size() >= 2, "%s: %d openings to look at" % [id, openings.size()])
-			var at: Vector3 = Vector3(JsonUtil.to_float(item[1]), JsonUtil.to_float(item[3]), JsonUtil.to_float(item[2]))
-			var there: Vector2 = poses[id] + Vector2(at.x, at.z).rotated(-turns[id])
-			at.y += field.height_at(there.x, there.y) - field.height_at(poses[id].x, poses[id].y)
-			var xf: Transform3D = Transform3D(Basis(Vector3.UP, deg_to_rad(JsonUtil.to_float(item[4]))).scaled(Vector3.ONE * JsonUtil.to_float(item[5])), at)
-			var spot: Vector3 = _leaf_before(_leaves(path, xf), openings)
-			assert_eq(spot, Vector3.INF, "%s: a leaf of the vine at %s hangs before the opening at %s" % [id, at, spot])
-	assert_true(vines >= 10, "ivy is left in the village (%d vines)" % vines)
+		poses[JsonUtil.get_string(poi, "id")] = Vector3(JsonUtil.get_float(poi, "x"), JsonUtil.get_float(poi, "z"), JsonUtil.get_float(poi, "yaw"))
+	var ivy: WallIvy = WallIvy.new()
+	ivy.build(poses, field, Vector3.ZERO)
+	assert_true(ivy.get_child_count() >= 10, "%d plants" % ivy.get_child_count())
+	for node: Node in ivy.get_children():
+		var plant: MeshInstance3D = node as MeshInstance3D
+		var corners: PackedVector3Array = (plant.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var lowest: Vector3 = Vector3(0.0, INF, 0.0)
+		for p: Vector3 in corners:
+			if p.y < lowest.y:
+				lowest = p
+		var at: Vector3 = plant.transform * lowest
+		var over: float = at.y - field.height_at(at.x, at.z)
+		assert_true(over < 0.0 and over > -0.4, "%s: its foot is %.2f m over the ground" % [plant.name, over])
+	ivy.free()
+
+
+## The triangles with their first corner in `box`: a leaf or a far sprig is less than a metre long.
+static func _within(corners: PackedVector3Array, order: PackedInt32Array, box: AABB) -> PackedVector3Array:
+	var out: PackedVector3Array = PackedVector3Array()
+	for i: int in range(0, order.size(), 3):
+		if box.has_point(corners[order[i]]):
+			out.append_array([corners[order[i]], corners[order[i + 1]], corners[order[i + 2]]])
+	return out
+
+
+static func _order(data: PackedByteArray, corners: int) -> PackedInt32Array:
+	if corners > 65535:
+		return data.to_int32_array()
+	var out: PackedInt32Array = PackedInt32Array()
+	out.resize(data.size() >> 1)
+	for i: int in range(out.size()):
+		out[i] = data.decode_u16(i * 2)
+	return out
 
 
 ## The check itself: a vine laid over a window of a house is found, the same vine beside the house is not.
