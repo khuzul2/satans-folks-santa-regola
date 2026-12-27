@@ -1914,7 +1914,9 @@
         "assets/forged/characters/en_child_b1/en_child_b1_rough.png",
         "assets/forged/characters/en_child_b1/en_child_b1_ao.png",
         "assets/forged/characters/en_child_b1/en_child_b1_mask.png",
-        "assets/forged/materials/characters/mat_en_child_b1_skin.tres"
+        "assets/forged/materials/characters/mat_en_child_b1_skin.tres",
+        "assets/forged/materials/characters/mat_en_child_b1_slate_skin.tres",
+        "assets/forged/materials/characters/mat_en_child_b1_rust_skin.tres"
       ]
     },
     {
@@ -1933,7 +1935,9 @@
         "assets/forged/characters/en_child_g1/en_child_g1_rough.png",
         "assets/forged/characters/en_child_g1/en_child_g1_ao.png",
         "assets/forged/characters/en_child_g1/en_child_g1_mask.png",
-        "assets/forged/materials/characters/mat_en_child_g1_skin.tres"
+        "assets/forged/materials/characters/mat_en_child_g1_skin.tres",
+        "assets/forged/materials/characters/mat_en_child_g1_slate_skin.tres",
+        "assets/forged/materials/characters/mat_en_child_g1_rust_skin.tres"
       ]
     },
     {
@@ -1952,7 +1956,9 @@
         "assets/forged/characters/en_child_b2/en_child_b2_rough.png",
         "assets/forged/characters/en_child_b2/en_child_b2_ao.png",
         "assets/forged/characters/en_child_b2/en_child_b2_mask.png",
-        "assets/forged/materials/characters/mat_en_child_b2_skin.tres"
+        "assets/forged/materials/characters/mat_en_child_b2_skin.tres",
+        "assets/forged/materials/characters/mat_en_child_b2_slate_skin.tres",
+        "assets/forged/materials/characters/mat_en_child_b2_moss_skin.tres"
       ]
     },
     {
@@ -1971,7 +1977,9 @@
         "assets/forged/characters/en_child_g2/en_child_g2_rough.png",
         "assets/forged/characters/en_child_g2/en_child_g2_ao.png",
         "assets/forged/characters/en_child_g2/en_child_g2_mask.png",
-        "assets/forged/materials/characters/mat_en_child_g2_skin.tres"
+        "assets/forged/materials/characters/mat_en_child_g2_skin.tres",
+        "assets/forged/materials/characters/mat_en_child_g2_rust_skin.tres",
+        "assets/forged/materials/characters/mat_en_child_g2_moss_skin.tres"
       ]
     },
     {
@@ -1990,7 +1998,9 @@
         "assets/forged/characters/en_child_b3/en_child_b3_rough.png",
         "assets/forged/characters/en_child_b3/en_child_b3_ao.png",
         "assets/forged/characters/en_child_b3/en_child_b3_mask.png",
-        "assets/forged/materials/characters/mat_en_child_b3_skin.tres"
+        "assets/forged/materials/characters/mat_en_child_b3_skin.tres",
+        "assets/forged/materials/characters/mat_en_child_b3_rust_skin.tres",
+        "assets/forged/materials/characters/mat_en_child_b3_moss_skin.tres"
       ]
     },
     {
@@ -2009,7 +2019,9 @@
         "assets/forged/characters/en_child_g3/en_child_g3_rough.png",
         "assets/forged/characters/en_child_g3/en_child_g3_ao.png",
         "assets/forged/characters/en_child_g3/en_child_g3_mask.png",
-        "assets/forged/materials/characters/mat_en_child_g3_skin.tres"
+        "assets/forged/materials/characters/mat_en_child_g3_skin.tres",
+        "assets/forged/materials/characters/mat_en_child_g3_slate_skin.tres",
+        "assets/forged/materials/characters/mat_en_child_g3_moss_skin.tres"
       ]
     },
     {

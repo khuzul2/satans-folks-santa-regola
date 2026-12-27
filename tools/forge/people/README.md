@@ -46,3 +46,10 @@ The clip poses come from the game: `godot --headless --path . res://tools/forge/
 - `python3 leg_poses.py` adds poses that are missing in `recipes/leg_poses.json`, `python3 leg_poses.py guard` makes one again after its
   clip has changed; then `bend` and `export` again for every body that has it. A recipe with `"fights": true` gets the fighters' poses.
   `SkirtBendTuning` in the game holds the same angles.
+
+**A straw man** (`straw.py`, `recipes/en_straw_film.json`): `skin.sack` turns all skin into sackcloth except where it has torn off the face,
+`straw` sets the cards of stalks, `gear` of the kinds `cowl` and `stake`.
+
+**A demon** (`beast.py`): `skin.beast` bends the legs backwards, takes the face away or draws a goat's skull over it and paints burnt hide with
+fire in its cracks (kept in the blue channel of the roughness map); `fur` sets hair on legs and neck; `gear` of the kinds `horns`, `spikes` and
+`hooves`. `arm_long` and `hand_long` stretch arms and fingers beyond human measure (the shades).

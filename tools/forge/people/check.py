@@ -119,6 +119,18 @@ def material(pid: str, flat: bool = False) -> "bpy.types.Material":
     nn = N.nodes.new("ShaderNodeNormalMap")
     N.links.new(nm.outputs[0], nn.inputs["Color"])
     N.links.new(nn.outputs[0], b.inputs["Normal"])
+    if recipe(pid).get("skin", {}).get("beast"):          # fire in the cracks
+        ro = N.nodes.new("ShaderNodeTexImage")
+        ro.image = bpy.data.images.load(stem + "_rough.png")
+        ro.image.colorspace_settings.name = "Non-Color"
+        ch = N.nodes.new("ShaderNodeSeparateColor")
+        gain = N.nodes.new("ShaderNodeMath")
+        gain.operation = "MULTIPLY"
+        gain.inputs[1].default_value = 3.0
+        N.links.new(ro.outputs[0], ch.inputs[0])
+        N.links.new(ch.outputs[2], gain.inputs[0])
+        N.links.new(im.outputs[0], b.inputs["Emission Color"])
+        N.links.new(gain.outputs[0], b.inputs["Emission Strength"])
     return m
 
 

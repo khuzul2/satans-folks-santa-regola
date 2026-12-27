@@ -8,7 +8,8 @@ const MOMENTS: String = "res://tools/forge/people/recipes/clip_moments.json"
 ## Any body on the library's skeleton does: legs and hips are the same on all of them.
 const BODY: String = "res://assets/forged/characters/en_villager_film/en_villager_film.glb"
 const LIBRARIES: Array[String] = ["clips/villager_clips", "clips/watchman_clips", "clips/brigand_clips", "clips/penitent_clips",
-	"clips/cross_bearer_clips", "clips/sister_clips", "clips/revived_clips", "clips/struck_clips", "clips/thrall_clips", "clips/mestema_clips", "humanoid_animations"]
+	"clips/cross_bearer_clips", "clips/sister_clips", "clips/revived_clips", "clips/struck_clips", "clips/thrall_clips", "clips/mestema_clips",
+	"clips/shade_clips", "clips/straw_man_clips", "clips/demon_clips", "humanoid_animations"]
 
 
 func _ready() -> void:

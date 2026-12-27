@@ -1,7 +1,7 @@
 """Step 5: eyes, lashes, brows, hair and beard as opaque geometry, textured from the strips (strips.py). Writes <work>/all.blend.
 
 Where they grow is written in the first villager's coordinates (`own` of the body), so every other face takes them over.
-Recipe: hair {style, length, amount, front (only the front half, under a hood), ...}, beard {length, chin, amount, moustache, wide} or null, brows {amount, thick, long, up, lift, most}, eyes {off, blind: side or "both"}, skin.bald.
+Recipe: hair {style, length, amount, front (only the front half, under a hood), ...}, beard {length, chin, amount, moustache, wide} or null, brows {amount, thick, long, up, lift, most}, eyes {off, blind: side or "both", only: one side}, skin.bald.
 Hair that reaches the shoulders and more says `hang`: it falls on the clothes as they hang, and goes half with the chest. `ear_free` l or r: it is
 tucked behind that ear. `plait` {side, length, thick}: a thin one before the shoulder. A long beard has `locks` [[x at the chin, x at the end, length], ...]
 (metres): it parts into these. What is knotted in are the finds of mantle.py.
@@ -586,7 +586,7 @@ class Head:
         e = {"off": 1.0, "size": .987, **self.rec.get("eyes", {})}
         rows, nn = [0, .16, .30, .40, .47, .56, .75, 1.0, 1.3, 1.6], 24
         V, F, N = self.V, self.F, self.N
-        for s in "lr":
+        for s in e.get("only", "lr"):
             c, r, a = Vector(self.eye[s]), self.eye_r[s] * e["size"], len(V)
             cu, cv, cr = BLIND if e.get("blind") in (s, "both") else EYE
             yaw = (.035 if s == "l" else -.02) * e["off"]
@@ -658,6 +658,12 @@ class Head:
         weights(o, self.P.names, top4(M))
         o["part"], o["hi"], o["mat"], o["tint_a"], o["tint_b"] = "extras", 0, "hair", 0, 0
         self.finds()
+        if self.rec.get("straw"):
+            import straw
+            straw.tufts(self)
+        if self.rec.get("fur"):
+            import beast
+            beast.fur(self)
         if mantle.has(self.rec):
             mantle.Fleece(self).add()
         print("triangles", count)

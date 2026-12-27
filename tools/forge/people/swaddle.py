@@ -102,11 +102,11 @@ def shapes(rec: dict) -> None:
     put(low, "cap", "linen", False)
 
     # the bundle: cloth wound round and round, held by two crossing bands
-    top, long = chin[2] + .012 * hs, S["length"] * u
+    top, long = chin[2] + .020 * hs, S["length"] * u
     cy = mid[1] + .012 * u
     t_ = [0, .05, .14, .30, .55, .80, .95, 1]
-    wide = np.interp(np.linspace(0, 1, 200), t_, [.050, .066, S["shoulders"], S["shoulders"] * 1.0, S["shoulders"] * .90, S["foot"] * 1.12, S["foot"] * .86, .012])
-    deep = np.interp(np.linspace(0, 1, 200), t_, [.046, .056, S["depth"], S["depth"] * 1.06, S["depth"] * .94, S["depth"] * .80, S["depth"] * .55, .010])
+    wide = np.interp(np.linspace(0, 1, 200), t_, [.062, .070, S["shoulders"], S["shoulders"] * 1.0, S["shoulders"] * .90, S["foot"] * 1.12, S["foot"] * .86, .012])
+    deep = np.interp(np.linspace(0, 1, 200), t_, [.052, .058, S["depth"], S["depth"] * 1.06, S["depth"] * .94, S["depth"] * .80, S["depth"] * .55, .010])
     soft = lambda a: np.convolve(np.pad(a, 9, mode="edge"), np.hanning(19) / np.hanning(19).sum(), "valid")
     wide, deep = soft(wide) * u, soft(deep) * u
 
@@ -131,7 +131,7 @@ def shapes(rec: dict) -> None:
         p += out * (h * u)[..., None]
         f = [(i * na + j, i * na + (j + 1) % na, (i + 1) * na + (j + 1) % na, (i + 1) * na + j) for i in range(nz - 1) for j in range(na)]
         return obj("b", p.reshape(-1, 3), f + [tuple(range(na))[::-1], tuple((nz - 1) * na + j for j in range(na))])
-    hi, lo = bundle(420, 300), bundle(62, 40)
+    hi, lo = bundle(420, 300), bundle(80, 56)
     for o in (hi, lo):
         bm = bmesh.new()
         bm.from_mesh(o.data)
