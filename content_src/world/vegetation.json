@@ -302,7 +302,7 @@
   },
   "sapling-pine-1": {
    "kind": "small",
-   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_pine-1_unrigged.glb",
+   "mesh": "res://assets/forged/nature/sapling-pine-1.glb",
    "scale": [
     0.22,
     0.5
@@ -314,7 +314,7 @@
   },
   "sapling-pine-2": {
    "kind": "small",
-   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_pine-2_unrigged.glb",
+   "mesh": "res://assets/forged/nature/sapling-pine-2.glb",
    "scale": [
     0.22,
     0.5

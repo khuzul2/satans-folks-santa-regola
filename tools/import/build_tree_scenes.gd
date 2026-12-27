@@ -1,13 +1,13 @@
 class_name BuildTreeScenes
 extends Node
-## Builds scenes/props/nature/<tree>.tscn for pine-1..5, dead-tree-1..5 and the forged pine-tall-1..3: LOD0, LOD1, LOD2 (forged
-## Decimate levels) and the crossed-card billboard, each with visibility_range set per art-direction.md 9
+## Builds scenes/props/nature/<tree>.tscn for the forged pine-1..5 (firs) and pine-tall-1..3 and for dead-tree-1..5: LOD0, LOD1, LOD2 (the dead
+## trees' by Decimate) and the crossed-card billboard, each with visibility_range set per art-direction.md 9
 ## (LOD1 25 m, LOD2 60 m, billboard 110 m), plus a trunk collision cylinder (layer 1). Run after tools/forge/build_trees.py
 ## and a fresh import: python tools/gd.py tool res://tools/import/build_tree_scenes.tscn
 
 const NATURE_LIB: String = "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_%s_unrigged.glb"
 const FORGED: String = "res://assets/forged/nature/%s_%s.glb"
-const FORGED_TREES: Array[String] = ["pine-tall-1", "pine-tall-2", "pine-tall-3"]
+const FORGED_TREES: Array[String] = ["pine-1", "pine-2", "pine-3", "pine-4", "pine-5", "pine-tall-1", "pine-tall-2", "pine-tall-3"]
 const FORGED_LOD0: String = "res://assets/forged/nature/%s.glb"
 const OUT_DIR: String = "res://scenes/props/nature/"
 ## Range limits in metres: [begin, end] (end 0 = no limit).
@@ -27,7 +27,6 @@ const TRUNK_MAX_R: float = 0.9
 func _ready() -> void:
 	var trees: Array[String] = []
 	for i: int in range(1, 6):
-		trees.append("pine-%d" % i)
 		trees.append("dead-tree-%d" % i)
 	trees.append_array(FORGED_TREES)
 	var failed: int = 0
@@ -62,7 +61,7 @@ func _build(tree: String) -> int:
 		if lvl == 3 and billboard_material(tree) != BILLBOARD_LIVE:
 			_set_material(inst, load(billboard_material(tree)) as Material)
 		if lvl == 0:
-			if forged:      # a tall pine bends and stands on a flared foot: what stops a walker is the trunk from the knee to over his head
+			if forged:      # a pine or fir bends and stands on a flared foot: what stops a walker is the trunk from the knee to over his head
 				var box: Rect2 = _trunk_box(inst, 0.5, 2.2)
 				trunk_at = box.get_center()
 				trunk_r = clampf(maxf(box.size.x, box.size.y) * 0.5, TRUNK_MIN_R, TRUNK_MAX_R)
@@ -97,7 +96,7 @@ func _build(tree: String) -> int:
 
 
 static func billboard_material(tree: String) -> String:
-	if FORGED_TREES.has(tree):
+	if tree.begins_with("pine-tall"):
 		return BILLBOARD_TALL
 	return BILLBOARD_DEAD if tree.begins_with("dead") else BILLBOARD_LIVE
 
