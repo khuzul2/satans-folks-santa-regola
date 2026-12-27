@@ -307,6 +307,19 @@ func is_asleep(id: StringName) -> bool:
 	return is_indoors(id) and slot_of(id).activity == ScheduleRules.ACTIVITY_SLEEP
 
 
+## True while their day has them on watch duty, at the post or on the way to it.
+func on_watch(id: StringName) -> bool:
+	var p: Person = _person(id)
+	if p == null or p.dead or p.slot == null:
+		return false
+	if p.slot.from_place == p.slot.to_place:
+		return p.slot.activity == &"watch"
+	for leg: ScheduleRules.Leg in p.day:
+		if leg.from_place == p.slot.from_place and leg.to_place == p.slot.to_place:
+			return leg.activity == &"watch"
+	return false
+
+
 ## True while this person is in the village: they have a body, or their day has them somewhere in it (not out of it).
 func in_village(id: StringName) -> bool:
 	var p: Person = _person(id)

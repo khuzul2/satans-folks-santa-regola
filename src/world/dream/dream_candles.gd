@@ -242,6 +242,7 @@ func _multi(node_name: String, mesh: Mesh, material: Material, count: int) -> Mu
 	node.name = node_name
 	node.multimesh = mm
 	node.material_override = material
+	node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	node.layers = DreamWorld.RENDER_LAYER
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
