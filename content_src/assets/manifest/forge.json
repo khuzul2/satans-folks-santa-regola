@@ -3597,6 +3597,72 @@
         "assets/forged/textures/tex_house_wood/roughness.png",
         "assets/forged/textures/tex_house_wood/ao.png"
       ]
+    },
+    {
+      "id": "tex_village_props",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "One sheet for all forged things of the village: scanned models and boards, logs, sacking, cloth, stones and straw (albedo, OpenGL normal, roughness, metallic, ao), 4096",
+      "script": "tools/forge/props/pieces.py",
+      "recipe": "python3 tools/forge/props/scans.py; python3 tools/forge/props/pieces.py",
+      "source_material": "https://polyhaven.com/a/wine_barrel_01; https://polyhaven.com/a/wooden_bucket_01; https://polyhaven.com/a/wooden_bucket_02; https://polyhaven.com/a/wicker_basket_01; https://polyhaven.com/a/wooden_stool_02; https://polyhaven.com/a/ceramic_vase_02; https://polyhaven.com/a/ceramic_pot; https://polyhaven.com/a/rusted_spade_01; https://polyhaven.com/a/food_apple_01; https://polyhaven.com/a/sweet_potato; https://polyhaven.com/a/wooden_bowl_02; https://polyhaven.com/a/pine_bark; https://polyhaven.com/a/rough_wood; https://polyhaven.com/a/hessian_230; https://polyhaven.com/a/rusty_metal_02; https://polyhaven.com/a/rock_boulder_dry (all CC0); boards, logs, sacks, cloth, stones and straw shaped by script",
+      "files": [
+        "assets/forged/textures/tex_village_props/albedo.webp",
+        "assets/forged/textures/tex_village_props/normal.webp",
+        "assets/forged/textures/tex_village_props/roughness.png",
+        "assets/forged/textures/tex_village_props/metallic.png",
+        "assets/forged/textures/tex_village_props/ao.png"
+      ]
+    },
+    {
+      "id": "prop_village",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "Things of the village that stand in for the kits' crude ones (VillageProps): barrels, buckets, crates, baskets, sacks, firewood, logs, stalls, carts, sheaves and straw, the well of the square; metres, origin at the foot",
+      "script": "tools/forge/props/props.py",
+      "recipe": "python3 tools/forge/props/props.py",
+      "source_material": "https://polyhaven.com/a/wine_barrel_01; https://polyhaven.com/a/wooden_bucket_01; https://polyhaven.com/a/wooden_bucket_02; https://polyhaven.com/a/wicker_basket_01; https://polyhaven.com/a/wooden_stool_02; https://polyhaven.com/a/ceramic_vase_02; https://polyhaven.com/a/ceramic_pot; https://polyhaven.com/a/rusted_spade_01; https://polyhaven.com/a/food_apple_01; https://polyhaven.com/a/sweet_potato; https://polyhaven.com/a/wooden_bowl_02; https://polyhaven.com/a/pine_bark; https://polyhaven.com/a/rough_wood; https://polyhaven.com/a/hessian_230; https://polyhaven.com/a/rusty_metal_02; https://polyhaven.com/a/rock_boulder_dry (all CC0); boards, logs, sacks, cloth, stones and straw shaped by script",
+      "files": [
+        "assets/forged/props/village/barrel.glb",
+        "assets/forged/props/village/barrel_apples.glb",
+        "assets/forged/props/village/basket.glb",
+        "assets/forged/props/village/basket_apples.glb",
+        "assets/forged/props/village/basket_roots.glb",
+        "assets/forged/props/village/boards_leaning.glb",
+        "assets/forged/props/village/bowl.glb",
+        "assets/forged/props/village/bucket.glb",
+        "assets/forged/props/village/cart_broken.glb",
+        "assets/forged/props/village/crate.glb",
+        "assets/forged/props/village/crate_apples.glb",
+        "assets/forged/props/village/crate_empty.glb",
+        "assets/forged/props/village/crate_roots.glb",
+        "assets/forged/props/village/crock.glb",
+        "assets/forged/props/village/firewood_stack.glb",
+        "assets/forged/props/village/firewood_stack_big.glb",
+        "assets/forged/props/village/hay_bundle.glb",
+        "assets/forged/props/village/hen_coop.glb",
+        "assets/forged/props/village/log_pile.glb",
+        "assets/forged/props/village/market_stall.glb",
+        "assets/forged/props/village/plank_stack.glb",
+        "assets/forged/props/village/pot.glb",
+        "assets/forged/props/village/rope_coil.glb",
+        "assets/forged/props/village/sack_full.glb",
+        "assets/forged/props/village/sack_one.glb",
+        "assets/forged/props/village/sacks.glb",
+        "assets/forged/props/village/stall_cart.glb",
+        "assets/forged/props/village/stool.glb",
+        "assets/forged/props/village/straw_heap.glb",
+        "assets/forged/props/village/straw_patch.glb",
+        "assets/forged/props/village/stump_1.glb",
+        "assets/forged/props/village/stump_2.glb",
+        "assets/forged/props/village/tool_spade.glb",
+        "assets/forged/props/village/trough.glb",
+        "assets/forged/props/village/tub.glb",
+        "assets/forged/props/village/wagon.glb",
+        "assets/forged/props/village/well.glb",
+        "assets/forged/props/village/wheelbarrow.glb",
+        "assets/forged/props/village/woodshed.glb"
+      ]
     }
   ]
 }

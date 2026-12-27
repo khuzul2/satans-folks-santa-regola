@@ -93,6 +93,7 @@ class Piece:
 	var ridge_x: bool = false              # tiles: the ridge runs along the house's X
 	var inverse: Transform3D = Transform3D.IDENTITY
 	var path: String = ""
+	var shown: bool = false                # a forged thing stands in for it and is in the bake already
 
 
 func _ready() -> void:
@@ -678,14 +679,21 @@ func _gather(node: Node, root: Node3D, merge: Merge, no_shadow: bool = false, pi
 
 func _add_mesh(mesh_node: MeshInstance3D, xf: Transform3D, merge: Merge, no_shadow: bool, piece: Piece, root: Node = null) -> void:
 	var mesh: Mesh = mesh_node.mesh
+	var forged: Mesh = VillageProps.mesh_for(piece.path)
+	if forged != null:                     # it stands where the kit's piece stood, whatever that one was put together from
+		if piece.shown:
+			return
+		piece.shown = true
+		mesh = forged
+		xf = piece.inverse.affine_inverse()
 	var normal_basis: Basis = xf.basis.inverse().transposed()
 	var flip: bool = xf.basis.determinant() < 0.0
 	for s: int in range(mesh.get_surface_count()):
 		var array_mesh: ArrayMesh = mesh as ArrayMesh
 		if array_mesh != null and array_mesh.surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES:
 			continue
-		var mat: Material = mesh_node.material_override
-		if mat == null:
+		var mat: Material = null if forged != null else mesh_node.material_override
+		if mat == null and forged == null:
 			mat = mesh_node.get_surface_override_material(s)
 		if mat == null:
 			mat = mesh.surface_get_material(s)

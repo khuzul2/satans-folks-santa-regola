@@ -16,3 +16,5 @@
 *.mp3 filter=lfs diff=lfs merge=lfs -text
 assets/forged/characters/**/*.webp filter=lfs diff=lfs merge=lfs -text
 assets/forged/creatures/**/*.webp filter=lfs diff=lfs merge=lfs -text
+assets/forged/textures/**/*.webp filter=lfs diff=lfs merge=lfs -text
+*.npz filter=lfs diff=lfs merge=lfs -text
