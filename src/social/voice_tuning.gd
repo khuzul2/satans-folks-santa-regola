@@ -18,9 +18,9 @@ const PATH: String = "res://content/rules/voice.tres"
 @export var eye_rise_s: float = 0.1
 @export var eye_fall_s: float = 0.15
 @export var eye_total_s: float = 0.5
-@export var eye_radius_m: float = 0.0055
+@export var eye_radius_m: float = 0.0048
 @export var eye_forward_m: float = 0.0015     # in front of the pupil
-@export var eye_colour: Color = Color(0.75, 0.05, 0.03)
+@export var eye_colour: Color = Color(0.5, 0.012, 0.01)
 @export var eye_facing_cos: float = 0.35      # a face turned further from the eye than this shows none
 ## Bodies without the pupil mark in their texture (the older forged ones): body id -> [left, right] in the model's space,
 ## the front of the eyeballs that tools/forge/face_forms.py set.
