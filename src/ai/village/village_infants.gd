@@ -2,9 +2,9 @@ class_name VillageInfants
 extends RefCounted
 ## The infants' days (studio/village/plan-children.md, "Infants"), for VillageDirector. An infant is no actor: it is in its
 ## mother's arms or in the cradle at home, never both. The mother is a grown woman of its house, worked out per valley. She
-## takes it up only at home, unwatched or as she comes out of her door: to stand by her door at midday and of an evening, and
-## for an errand of nothing but rest, talk and Mass. She takes it nowhere while the player has a weapon drawn near or anybody is
-## alarmed; when either comes she goes home with it, and while she has it nothing can hurt her. A mother who dies is followed by
+## takes it up only at home and only to stand by her door at midday and of an evening (the one way of `build_days`). She takes it
+## nowhere while the player has a weapon drawn near or anybody is alarmed; when either comes she goes home with it, and while she
+## has it nothing can hurt her. It goes into or out of the cradle only while the player cannot see the cradle. A mother who dies is followed by
 ## nobody: the infant stays in its cradle, in the care of who `VillageChildren.parent_of` names. Nothing of it is saved.
 ## The arms (InfantInArms) and the cradle (Cradle) are scenes of their own; where a file is not there, the days run without the picture.
 
@@ -14,6 +14,9 @@ const CRADLE_INFANT: String = "Infant"                  # the cradle's marker of
 const CARRY: Array[StringName] = [&"rest", &"talk", &"pray"]   # no work that wants both hands, no table, no market
 const SPELL: StringName = &"rest"
 const CALM_EVERY: int = 15
+## Points of the cradle (in its own space) one of which must be in sight for it to count as seen: the infant and its four corners.
+const CRADLE_SIGHT: Array[Vector3] = [Vector3(0.0, 0.35, 0.0), Vector3(-0.2, 0.45, -0.35), Vector3(0.2, 0.45, -0.35),
+		Vector3(-0.2, 0.45, 0.35), Vector3(0.2, 0.45, 0.35)]
 
 static var arms_override: PackedScene = null            # tests' stand-ins
 static var cradle_override: PackedScene = null
@@ -164,6 +167,9 @@ func tick(_delta: float, tick_n: int, now_s: float, resync: bool) -> void:
 			continue
 		if resync or tick_n % CALM_EVERY == 0:
 			mother.calm = _calm(p)
+		# gone to a burial with it and her body taken away: it would be nowhere
+		if mother.held and p.away and p.body == null and _unwatched(mother):
+			_put_down(mother, p)
 		if p.slot == null and not resync:
 			continue
 		var at_home: bool = _at_home(p)
@@ -174,11 +180,12 @@ func tick(_delta: float, tick_n: int, now_s: float, resync: bool) -> void:
 			if p.body == null or director.unseen(p.body.global_position):
 				var now: PlaceSlot = ScheduleRules.slot_at(mother.day, now_s, Clock.tuning.cycle_real_s)
 				# only a step to her door is taken up half way: of any other way nobody can say that it began with the infant
-				_set_held(mother, p, mother.calm and (now.from_place == mother.door or now.to_place == mother.door))
+				_set_held(mother, p, mother.calm and not p.away and (now.from_place == mother.door or now.to_place == mother.door))
 		elif mother.held:
-			if at_home and not (going and mother.calm) and _unwatched(mother, p):
+			if at_home and not (going and mother.calm) and _unwatched(mother):
 				_put_down(mother, p)
-		elif at_home and going and mother.calm and not p.away and not director.player_in_house(director._places[p.home].door_id):
+		elif at_home and going and mother.calm and not p.away and not director.player_in_house(director._places[p.home].door_id) \
+				and _unwatched(mother):
 			_set_held(mother, p, true)
 
 
@@ -189,9 +196,27 @@ func _at_home(p: VillageDirector.Person) -> bool:
 	return p.body == null or p == director._making
 
 
-func _unwatched(mother: Mother, p: VillageDirector.Person) -> bool:
-	var home: PlaceDef = director._places.get(p.home)
-	return mother.cradle == null or not director.player_in_house(home.door_id) or director.unseen(mother.cradle.global_position)
+## The infant can go into or out of the cradle: it is off the screen, or the player is outside and nothing (a shut door or
+## shutter, a wall) lets them look in at it. Asked only when everything else says to switch, so the rays cost little.
+func _unwatched(mother: Mother) -> bool:
+	if mother.cradle == null or director.unseen(mother.cradle.global_position):
+		return true
+	var mine: PlaceDef = director._places.get(_homes[mother.infant])
+	return not director.player_in_house(mine.door_id) and not _in_sight(mother.cradle)
+
+
+## A clear line from the eye to any point of the cradle, through an open door or window. Bodies do not count: they move.
+func _in_sight(cradle: Node3D) -> bool:
+	var cam: Camera3D = director.get_viewport().get_camera_3d()
+	if cam == null:
+		return true
+	var space: PhysicsDirectSpaceState3D = director.get_world_3d().direct_space_state
+	for local: Vector3 in CRADLE_SIGHT:
+		var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(cam.global_position, cradle.to_global(local),
+				Layers.WORLD | Layers.DOOR)
+		if space.intersect_ray(ray).is_empty():
+			return true
+	return false
 
 
 ## Whether the leg she is on at `at_s` is one the infant may come on: home, or a way from home and back again on which nothing

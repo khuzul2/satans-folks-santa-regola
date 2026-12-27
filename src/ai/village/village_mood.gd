@@ -298,6 +298,10 @@ func _close_by(player: Node3D) -> bool:
 
 func _tick_avoid(delta: float, player: Node3D) -> void:
 	var t: VillageTuning = watch.tuning
+	# who has an infant keeps from the player where others would only look: as a stare it passes when the suspicion does
+	if actor.infant_held and actor.perception.suspicion < watch.detection.suspicion_investigate * 0.5:
+		end(t.stare_again_s)
+		return
 	if player == null or _distance(player) > t.fear_sight_m or (not actor.perception.sees_target and time_s >= t.stare_max_s):
 		end()
 		return

@@ -394,6 +394,150 @@ func test_a_swing_beside_her_sends_her_crying_home() -> void:
 	assert_false(mother.calm and mother.held, "and goes home with it")
 
 
+## Who has it keeps from whom others would stare at; when the suspicion has gone she goes on with her day, player still there.
+func test_a_noise_does_not_hold_her_in_the_street_while_she_sees_the_player() -> void:
+	var d: VillageDirector = await _village(10.0)
+	var mother: VillageInfants.Mother = await _at_the_door(d)
+	var body: CombatActor = d.body_of(mother.id)
+	var mood: VillageMood = (body.brain as VillagerBrain).mood as VillageMood
+	# farther than fear_keep_m she stands and watches, so she does not lose sight: the first way with a clear line that long
+	var from: Vector3 = body.global_position
+	var at: Vector3 = Vector3.INF
+	for k: int in range(16):
+		var there: Vector3 = from + Vector3.FORWARD.rotated(Vector3.UP, TAU * k / 16.0) * 13.0
+		if WitnessService.current().clear_line(from + Vector3.UP * 1.5, there + Vector3.UP * 1.2):
+			at = there
+			break
+	assert_true(at != Vector3.INF, "a clear way of 13 m from %s" % from)
+	_slice.put_player(Vector2(at.x, at.z), atan2(at.x - from.x, at.z - from.z))
+	await _ticks(10)
+	body.rotation.y = atan2(from.x - at.x, from.z - at.z)     # turned their way, or she only listens and never sees them
+	await _ticks(2)
+	Bus.noise_made.emit(_slice.player.global_position, 30.0, &"player")
+	await _ticks(20)
+	assert_eq(mood.reaction, VillageRules.Reaction.AVOID, "she keeps from the noise: %s" % [mood.history])
+	assert_true(body.perception.sees_target, "and sees the player, or losing them would end it anyway")
+	# the suspicion is gone in some 4 s (60 ticks here): she goes on though the player is still there to be seen
+	Engine.time_scale = 3.0
+	for k: int in range(120):
+		await _tree.physics_frame
+		if mood.reaction == VillageRules.Reaction.NONE:
+			break
+	assert_eq(mood.reaction, VillageRules.Reaction.NONE, "and goes on, suspicion %.1f" % body.perception.suspicion)
+	assert_true(body.perception.sees_target, "while she still sees the player")
+	var begun: int = mood.history.size()
+	var home: PlaceDef = d.home_of(mother.id)
+	var near_ticks: int = 0
+	for i: int in range(2400):
+		await _tree.physics_frame
+		near_ticks += 1 if d.body_of(mother.id) != null and body.global_position.distance_to(_slice.player.global_position) < 20.0 else 0
+		if not mother.held:
+			break
+	Engine.time_scale = 1.0
+	assert_true(near_ticks > 100, "the player stayed near: %d ticks" % near_ticks)
+	assert_eq(mood.history.size(), begun, "no flicker: %s" % [mood.history])
+	assert_false(mother.held, "she is home at %s and has laid it down" % home.id)
+
+
+## The player's eye on the threshold of an open door, 6.2 m from the cradle and looking at it.
+func _at_the_threshold(d: VillageDirector, infant: StringName) -> Door:
+	var door: Door = d.door_of(d.infant_home(infant).door_id)
+	var cradle: Node3D = d.nursing.cradle_of(infant)
+	var way: Vector3 = door.global_position + door.global_basis.x * 0.56 - cradle.global_position
+	way.y = 0.0
+	var at: Vector3 = cradle.global_position + way.normalized() * 6.2
+	door.set_state(Enums.DoorState.OPEN)
+	await _ticks(90)
+	# the eye only: a player standing there would bar her way in, and `player_in_house` is false wherever else they stand
+	_cam.global_position = Vector3(at.x, cradle.global_position.y + 1.6, at.z)
+	_cam.look_at(cradle.global_position + Vector3.UP * 0.4)
+	assert_false(d.player_in_house(d.infant_home(infant).door_id), "%s: outside" % infant)
+	assert_false(d.unseen(cradle.global_position), "%s: the cradle is on the screen" % infant)
+	return door
+
+
+func _lying(d: VillageDirector, infant: StringName) -> bool:
+	return (d.nursing.cradle_of(infant).find_child(VillageInfants.CRADLE_INFANT, true, false) as Node3D).visible
+
+
+func test_nothing_appears_in_a_cradle_seen_through_an_open_door() -> void:
+	var d: VillageDirector = await _village(10.0)
+	for infant: StringName in [&"amb_60", &"amb_62"]:
+		var mother: VillageInfants.Mother = d.nursing.mothers[d.nursing.mother_of(infant)]
+		var p: VillageDirector.Person = d._person(mother.id)
+		Clock.set_hour(2.0)
+		await _ticks(60)
+		assert_true(d.nursing._at_home(p), "%s: %s is at home" % [infant, mother.id])
+		var door: Door = await _at_the_threshold(d, infant)
+		d.nursing._set_held(mother, p, true)
+		await _ticks(60)
+		assert_true(mother.held and not _lying(d, infant), "%s: it stays in her arms while the cradle is seen" % infant)
+		door.set_state(Enums.DoorState.CLOSED)
+		await _ticks(120)
+		assert_true(not mother.held and _lying(d, infant), "%s: laid down behind the shut door" % infant)
+		_cam.global_position = AWAY
+
+
+## As she is about to set out: watched, she goes without it; with the eye turned away she takes it.
+func test_nothing_vanishes_from_a_cradle_seen_through_an_open_door() -> void:
+	var d: VillageDirector = await _village(10.0)
+	for infant: StringName in [&"amb_60", &"amb_62"]:
+		var mother: VillageInfants.Mother = d.nursing.mothers[d.nursing.mother_of(infant)]
+		var p: VillageDirector.Person = d._person(mother.id)
+		var sets_out_s: float = INF
+		for leg: ScheduleRules.Leg in mother.day:
+			if leg.to_place == mother.door and leg.depart_s > ClockRules.seconds_of_hour(11.0, Clock.tuning):
+				sets_out_s = minf(sets_out_s, leg.depart_s)
+		for watched: bool in [true, false]:
+			_cam.global_position = AWAY
+			Clock.set_hour(2.0)
+			await _ticks(60)
+			assert_false(mother.held, "%s: asleep, it is in the cradle" % infant)
+			await _at_the_threshold(d, infant)
+			if not watched:
+				_cam.global_position = AWAY
+			Clock.set_hour(ClockRules.hour_of_seconds(sets_out_s - 2.0, Clock.tuning))   # she is in, and about to set out
+			var taken: bool = false
+			var was_home: bool = false
+			for i: int in range(180):
+				await _tree.physics_frame
+				was_home = was_home or d.nursing._at_home(p)
+				taken = taken or mother.held
+			assert_true(was_home, "%s: %s was in" % [infant, mother.id])
+			assert_eq(taken, not watched, "%s, watched %s: taken up %s" % [infant, watched, taken])
+			if watched:
+				assert_true(_lying(d, infant), "%s still lies there" % infant)
+
+
+func test_a_carrying_mother_runs_home_from_a_death_that_was_not_the_players() -> void:
+	var d: VillageDirector = await _village(10.0)
+	var mother: VillageInfants.Mother = await _at_the_door(d)
+	var body: CombatActor = d.body_of(mother.id)
+	var brain: VillagerBrain = body.brain as VillagerBrain
+	var other: CombatActor = null
+	for n: Node in _tree.get_nodes_in_group(&"combat_actor"):
+		var a: CombatActor = n as CombatActor
+		if a != body and a.civil:
+			other = a
+			break
+	other.global_position = body.global_position + Vector3(1.5, 0.0, 0.0)
+	brain.on_ally_died(other)
+	assert_true((brain.mood as VillageMood).history.has(int(VillageRules.Reaction.FLEE)), str((brain.mood as VillageMood).history))
+	assert_false(brain.provoked, "not HumanoidBrain's flight")
+	assert_true(brain.state != HumanoidBrain.S.FLEE)
+
+
+func test_a_mother_gone_to_a_burial_without_a_body_leaves_it_in_the_cradle() -> void:
+	var d: VillageDirector = await _village(10.0)
+	var mother: VillageInfants.Mother = await _at_the_door(d)
+	var p: VillageDirector.Person = d._person(mother.id)
+	p.away = true
+	d._drop(p)
+	d.nursing.tick(1.0 / 60.0, 1, ClockRules.seconds_of_hour(Clock.now_hours(), Clock.tuning), false)
+	assert_false(mother.held)
+	assert_true(_lying(d, mother.infant), "it lies in the cradle")
+
+
 func test_without_the_animators_files_the_days_go_on() -> void:
 	VillageInfants.arms_override = null
 	VillageInfants.cradle_override = null
