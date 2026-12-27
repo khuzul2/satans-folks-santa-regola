@@ -187,6 +187,11 @@ func test_off_no_source_of_harm_touches_a_child_body() -> void:
 		assert_eq(DismemberGuard.live_count(), 0)
 
 
+## Pieces of flesh thrown so far: their node may still be there from a test before this file, so its being there says nothing.
+func _thrown() -> int:
+	return FleshPieces.instance().thrown if FleshPieces.instance() != null else 0
+
+
 func test_on_a_child_body_dies_and_nothing_is_cut_off_at_any_gore_level() -> void:
 	Settings.children_can_be_harmed = true
 	ExactCuts.enabled = true
@@ -198,6 +203,7 @@ func test_on_a_child_body_dies_and_nothing_is_cut_off_at_any_gore_level() -> voi
 				var a: CombatActor = await _kid(body_id, Vector3(0.0, 0.05, -1.5))
 				assert_false(a.ready_exact(), "%s: no exact cuts" % body_id)
 				var info: HitInfo = hit_info(500.0, 100.0, part, Enums.MoveKind.HEAVY, Enums.TAG_SLASH, true)
+				var thrown_before: int = _thrown()
 				var result: HitResult = blow(a, info)
 				assert_true(result.damage_dealt > 0.0, "%s wounded" % body_id)
 				await frames(30)
@@ -208,7 +214,7 @@ func test_on_a_child_body_dies_and_nothing_is_cut_off_at_any_gore_level() -> voi
 				assert_false(a.is_beheaded(), String(body_id))
 				assert_null(a.get_node_or_null(NodePath(String(ExactBody.NAME))), "%s: no exact wound" % body_id)
 				assert_eq(DismemberGuard.live_count(), 0, "%s: no limb" % body_id)
-				assert_true(tree.root.find_children("*", "FleshPieces", true, false).is_empty(), "%s: no pieces" % body_id)
+				assert_eq(_thrown(), thrown_before, "%s: no pieces" % body_id)
 
 
 func test_no_child_of_the_village_is_ever_a_lust_target() -> void:
