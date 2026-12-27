@@ -212,9 +212,9 @@ shadow_mesh = SubResource("ArrayMesh_hiy4m")
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_beilm"]
 height = 4.0
-radius = 0.72666097
+radius = 0.15
 
-[node name="pine-2" type="Node3D" unique_id=1253843507]
+[node name="pine-2" type="Node3D" unique_id=171687940]
 
 [node name="Lod0" parent="." unique_id=1809719800 instance=ExtResource("1_u6y6u")]
 
@@ -248,11 +248,11 @@ visibility_range_begin = 110.0
 visibility_range_begin_margin = 3.0
 mesh = SubResource("ArrayMesh_7yi6d")
 
-[node name="Trunk" type="StaticBody3D" parent="." unique_id=798896573]
+[node name="Trunk" type="StaticBody3D" parent="." unique_id=672540984]
 collision_mask = 0
 
-[node name="Shape" type="CollisionShape3D" parent="Trunk" unique_id=1282790434]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.053360105, 2, -0.0012421012)
+[node name="Shape" type="CollisionShape3D" parent="Trunk" unique_id=764872693]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.06184253, 2, -0.03309217)
 shape = SubResource("CylinderShape3D_beilm")
 
 [editable path="Lod0"]

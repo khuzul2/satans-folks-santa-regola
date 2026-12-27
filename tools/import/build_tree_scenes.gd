@@ -22,6 +22,8 @@ const BILLBOARD_TALL: String = "res://assets/forged/materials/mat_billboard_tall
 const TRUNK_HEIGHT: float = 4.0
 const TRUNK_MIN_R: float = 0.15
 const TRUNK_MAX_R: float = 0.9
+## Low boughs and dead sticks of a fir are bark too and reach down to a walker's knees: only what stands this near its axis is trunk.
+const FIR_TRUNK_REACH: float = 0.2
 
 
 func _ready() -> void:
@@ -62,7 +64,7 @@ func _build(tree: String) -> int:
 			_set_material(inst, load(billboard_material(tree)) as Material)
 		if lvl == 0:
 			if forged:      # a pine or fir bends and stands on a flared foot: what stops a walker is the trunk from the knee to over his head
-				var box: Rect2 = _trunk_box(inst, 0.5, 2.2)
+				var box: Rect2 = _trunk_box(inst, 0.5, 2.2, INF if tree.begins_with("pine-tall") else FIR_TRUNK_REACH)
 				trunk_at = box.get_center()
 				trunk_r = clampf(maxf(box.size.x, box.size.y) * 0.5, TRUNK_MIN_R, TRUNK_MAX_R)
 			else:
@@ -144,8 +146,8 @@ func _trunk_radius(node: Node, from_y: float, to_y: float) -> float:
 	return clampf(best, TRUNK_MIN_R, TRUNK_MAX_R)
 
 
-## The ground plan (x, z) of the bark between two heights.
-func _trunk_box(node: Node, from_y: float, to_y: float) -> Rect2:
+## The ground plan (x, z) of the bark between two heights, as far as `reach` from the axis.
+func _trunk_box(node: Node, from_y: float, to_y: float, reach: float) -> Rect2:
 	var box: Rect2 = Rect2()
 	for found: Node in ([node] as Array[Node]) + node.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = found as MeshInstance3D
@@ -157,7 +159,7 @@ func _trunk_box(node: Node, from_y: float, to_y: float) -> Rect2:
 				continue
 			var verts: PackedVector3Array = mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
 			for v: Vector3 in verts:
-				if v.y >= from_y and v.y < to_y:
-					var here: Vector2 = Vector2(v.x, v.z)
+				var here: Vector2 = Vector2(v.x, v.z)
+				if v.y >= from_y and v.y < to_y and here.length() < reach:
 					box = Rect2(here, Vector2.ZERO) if box == Rect2() else box.expand(here)
 	return box
