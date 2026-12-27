@@ -1,5 +1,6 @@
 {
   "id": "dlg_test_smith", "npc": "npc_blacksmith", "start": "goods",
+  "enough": "E", "shut": "H", "last": [{"say": "K"}],
   "nodes": [
     {"id": "goods", "say": "L", "trade": "shop_blacksmith", "poor": "too_dear", "to": "again"},
     {"id": "too_dear", "say": "D", "choices": [

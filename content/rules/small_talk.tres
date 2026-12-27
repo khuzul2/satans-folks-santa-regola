@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SmallTalkTuning" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/small_talk_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+again_s = 4.0
+heed_s = 2.5
+recent_lines = 12
+conditional_weight = 3
+greet_m = 3.0
+greet_again_hours = 6.0
+greet_village_s = 25.0
+greet_walk_mps = 0.5
+greet_look_every_s = 0.2
+fight_near_m = 20.0
+mass_from_hour = 7.75
+mass_to_hour = 9.25

@@ -338,3 +338,139 @@ func test_the_pad_moves_with_up_and_down_and_its_sides_are_no_numbers() -> void:
 		assert_eq(cmd.nav, case[1])
 		assert_true(cmd.from_pad)
 	assert_false(player.input.poll(DT).from_pad, "once")
+
+
+const PRIEST: StringName = &"npc_priest"
+
+var heard: Array[StringName] = []
+var _listen: Callable
+
+
+func _listen_to_lines() -> void:
+	heard.clear()
+	_listen = func(_n: StringName, key: StringName) -> void: heard.append(key)
+	Bus.line_said.connect(_listen)
+
+
+## Somebody with the made-up talk of silences, in place of the arena's villager.
+func _priest() -> CombatActor:
+	speaker.queue_free()
+	await frames(2)
+	var def: ActorDef = Content.actor(PRIEST).duplicate() as ActorDef
+	var a: CombatActor = (Content.actor(SPEAKER).scene.instantiate()) as CombatActor
+	a.fixed_id = PRIEST
+	a.civil = true
+	a.actor_def = def
+	a.archetype = (Content.get_def(&"arch_villager") as ArchetypeDef).duplicate() as ArchetypeDef
+	a.variant = 0
+	var brain: VillagerBrain = VillagerBrain.new()
+	a.brain_maker = func() -> Brain: return brain
+	arena.add_child(a)
+	a.global_position = AT
+	await frames(5)
+	return a
+
+
+func _add_last_words() -> void:
+	var words: LastWords = LastWords.new()
+	root.add_child(words)
+
+
+func test_a_silence_takes_no_input_and_the_shut_words_come_four_seconds_apart() -> void:
+	await _set_up()
+	Clock.set_hour(9.0)
+	speaker = await _priest()
+	var t: Talk = talks.open(&"dlg_test_silence", speaker)
+	await frames(2)
+	await _press([], 3)
+	assert_true(t.line.paused, "number 3 is \"Say nothing...\"")
+	player.feed(PlayerCommand.make(Vector2.ZERO, [InputActions.CEDE]))
+	await frames(2)
+	await _press([InputActions.INTERACT])
+	await _press([], 4)
+	player.feed(PlayerCommand.make(Vector2.ZERO, [InputActions.CEDE]))
+	await frames(40)
+	assert_eq(Soul.sin_value(Enums.Sin.PRIDE), 0)
+	assert_eq(talks.cede_fraction(), 0.0)
+	assert_true(talks.talk == t, "\"Leave...\" did not count either")
+	player.feed(PlayerCommand.new())
+	await frames(60)
+	assert_eq(t.line.text_key, &"DLG_TEST_SILENCE__ENOUGH")
+	await _press([InputActions.INTERACT])
+	assert_eq(reasons, [&"enough"] as Array[StringName])
+	await frames(10)
+	_listen_to_lines()
+	assert_false(talks.can_open(PRIEST))
+	assert_true(talks.can_address(PRIEST), "the prompt stays")
+	assert_null(talks.open(&"dlg_test_silence", speaker))
+	var spot: TalkSpot = TalkSpot.fit(speaker)
+	assert_true(spot.is_available(player))
+	spot.interacted.emit(player)
+	spot.interacted.emit(player)
+	await frames(int(3.8 * 60.0))
+	spot.interacted.emit(player)
+	assert_eq(heard, [&"DLG_TEST_SILENCE__SHUT"] as Array[StringName], "once in four seconds")
+	await frames(20)
+	spot.interacted.emit(player)
+	assert_eq(heard.size(), 2)
+	Bus.line_said.disconnect(_listen)
+	assert_null(talks.talk)
+	Clock.set_hour(12.0)
+	assert_true(talks.can_open(PRIEST), "after the bell")
+
+
+func _dies(by: StringName, far: float = 0.0, part: Enums.BodyPart = Enums.BodyPart.TORSO, tags: int = Enums.TAG_SLASH) -> void:
+	Game.new_game(1)
+	heard.clear()
+	speaker = await _priest()
+	speaker.global_position = AT + Vector3(0.0, 0.0, -far)
+	await frames(3)
+	var info: HitInfo = hit_info(500.0, 0.0, part)
+	info.attacker_id = by
+	info.tags = tags
+	var result: HitResult = HitResult.new()
+	result.part = part
+	result.killed = true
+	speaker.last_info = info
+	speaker.last_result = result
+	speaker.die(info)
+
+
+func test_last_words_by_condition_and_hand_near_and_whole_and_once() -> void:
+	await _set_up()
+	_add_last_words()
+	_listen_to_lines()
+	await _dies(&"player")
+	await frames(30)
+	assert_true(heard.is_empty(), "not before a moment has passed")
+	await frames(10)
+	assert_eq(heard, [&"DLG_TEST_SILENCE_LAST_1"] as Array[StringName], "by the player's hand")
+	Bus.actor_died.emit(PRIEST, &"player", 0)
+	await frames(60)
+	assert_eq(heard.size(), 1, "once")
+	await _dies(&"en_wolf#1")
+	await frames(60)
+	assert_eq(heard, [&"DLG_TEST_SILENCE_LAST_3"] as Array[StringName], "another's hand: the plain ones")
+	await _dies(&"en_wolf#1", 5.0)
+	Game.set_flag(&"test_cold")
+	await frames(60)
+	assert_eq(heard, [&"DLG_TEST_SILENCE_LAST_2"] as Array[StringName], "the first that holds, within 8 m")
+	await _dies(&"player", 9.0)
+	await frames(60)
+	assert_true(heard.is_empty(), "too far")
+	await _dies(&"player", 0.0, Enums.BodyPart.HEAD, Enums.TAG_BLUNT)
+	await frames(60)
+	assert_true(heard.is_empty(), "a smashed head says nothing")
+	await _dies(&"player", 0.0, Enums.BodyPart.HEAD, Enums.TAG_SLASH)
+	await frames(60)
+	assert_eq(heard.size(), 1, "a gash leaves the head on")
+	await _dies(&"player")
+	var cutter: Dismemberment = speaker.get_node("Dismemberment") as Dismemberment
+	cutter.severed_mask |= DismemberRules.bit(DismemberRules.HEAD)
+	await frames(60)
+	assert_true(heard.is_empty(), "no head")
+	await _dies(&"player")
+	assert_true(player.request_state(PlayerFsm.Id.DOWN))
+	await frames(60)
+	assert_true(heard.is_empty(), "the player is not conscious")
+	Bus.line_said.disconnect(_listen)

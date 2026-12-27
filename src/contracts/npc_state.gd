@@ -10,6 +10,7 @@ var health: float = -1.0                              # a wound carried while th
 var suspicion: float = 0.0                           # 0 to 100
 var knows: Array[StringName] = []                    # truth ids and fact ids this NPC knows about the player
 var inventory: Dictionary[StringName, int] = {}
+var shut_until: float = -1.0                          # absolute in-game hours until which they will not talk; -1 open
 
 
 func to_dict() -> Dictionary:
@@ -24,6 +25,8 @@ func to_dict() -> Dictionary:
 	}
 	if health >= 0.0:
 		out["health"] = health                        # only when there is one: saves stay as they were
+	if shut_until >= 0.0:
+		out["shut_until"] = shut_until
 	return out
 
 
@@ -37,4 +40,5 @@ static func from_dict(d: Dictionary) -> NpcState:
 	out.suspicion = JsonUtil.get_float(d, "suspicion")
 	out.knows = JsonUtil.names_from_array(JsonUtil.get_array(d, "knows"))
 	out.inventory = JsonUtil.int_dict_from_json(JsonUtil.get_dict(d, "inventory"))
+	out.shut_until = JsonUtil.get_float(d, "shut_until", -1.0)
 	return out

@@ -28,6 +28,7 @@ var ending: int = -1                                 # Enums.Ending, -1 = none c
 var shop_sold: Dictionary[StringName, int] = {}      # "shop:good" or "counter:id" -> how many are gone
 var shop_sold_day: Dictionary[StringName, int] = {}  # same key -> the day the first of them went
 var thefts: Array[Dictionary] = []                   # unseen, not yet missed: {"subject", "owner", "x", "y", "z", "at", "seers"}
+var said: Array[Dictionary] = []                     # answers given in talks, oldest first: {"npc", "node", "key", "left", "at"}
 
 
 func to_dict() -> Dictionary:
@@ -77,6 +78,11 @@ func to_dict() -> Dictionary:
 		out["shop_sold_day"] = JsonUtil.int_dict_to_json(shop_sold_day)
 	if not taken.is_empty():
 		out["thefts"] = taken
+	if not said.is_empty():
+		var words: Array = []
+		for w: Dictionary in said:
+			words.append(w.duplicate(true))
+		out["said"] = words
 	return out
 
 
@@ -120,4 +126,8 @@ static func from_dict(d: Dictionary) -> RunState:
 		if v is Dictionary:
 			var t: Dictionary = v
 			out.thefts.append(t.duplicate(true))
+	for v: Variant in JsonUtil.get_array(d, "said"):
+		if v is Dictionary:
+			var w: Dictionary = v
+			out.said.append(w.duplicate(true))
 	return out

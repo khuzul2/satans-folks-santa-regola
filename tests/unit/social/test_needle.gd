@@ -46,7 +46,8 @@ func test_needle_shape_is_the_draws_own() -> void:
 func test_fallout_lines_are_built_with_their_keys() -> void:
 	var build: DialogueBuild = DialogueBuild.new()
 	var json: String = JSON.stringify({"id": "dlg_x", "npc": "npc_x", "start": "a",
-			"nodes": [{"id": "a", "say": "Hm."}], "fallout": {"pride": "He shamed me.", "lust": "He looked."}})
+			"nodes": [{"id": "a", "say": "Hm."}], "fallout": {"pride": "He shamed me.", "lust": "He looked."},
+			"enough": "e", "shut": "h", "last": [{"say": "k"}]})
 	assert_true(build.build({"x.json": json}), str(build.errors))
 	var out: String = build.files["dlg_x.tres"]
 	assert_true(out.contains("fallout = Dictionary[int, StringName]({%d: &\"DLG_X_F_PRIDE\", %d: &\"DLG_X_F_LUST\"})"
