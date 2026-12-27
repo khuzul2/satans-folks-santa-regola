@@ -1,5 +1,5 @@
 keys,en
-RUM_ASKER_GREET1,"I don't know anything, Asker. I was a child. I was ill. I was at my aunt's."
+RUM_ASKER_GREET1,"I don't know anything, Asker. I wasn't there. I was ill. I was at my aunt's."
 RUM_ASKER_GREET2,"You look like somebody, Asker. My mother says so, and then she cries."
 RUM_ASKER_GREET3,"Ask me something easy, Asker."
 RUM_ASKER_NAME,the Asker
@@ -18,7 +18,7 @@ RUM_BISHOP_GREET3,"Would you bless the cow, Little Bishop? It doesn't have to be
 RUM_BISHOP_NAME,Little Bishop
 RUM_BISHOP_TELL1,"You were at Mass. People turned round, so they missed the blessing."
 RUM_BISHOP_TELL2,"They say you know the Latin better than the priest, and that he has noticed."
-RUM_BISHOP_TELL3,They say Trento sent you to see whether we kneel properly. My husband has been practising since Sunday.
+RUM_BISHOP_TELL3,They say Trento sent you to see whether we kneel properly. My neighbour has been practising since Sunday.
 RUM_BUTCHER_GREET1,Butcher. We have nothing that needs killing today.
 RUM_BUTCHER_GREET2,"Mind the children, it's the Butcher."
 RUM_BUTCHER_GREET3,"Good day, Butcher. Good day. Good day."

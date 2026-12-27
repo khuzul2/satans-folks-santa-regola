@@ -35,14 +35,14 @@
       "tells": [
         "You were at Mass. People turned round, so they missed the blessing.",
         "They say you know the Latin better than the priest, and that he has noticed.",
-        "They say Trento sent you to see whether we kneel properly. My husband has been practising since Sunday."],
+        "They say Trento sent you to see whether we kneel properly. My neighbour has been practising since Sunday."],
       "greets": ["God keep you, Little Bishop. We kneel every day. Both knees.", "Little Bishop! Write to them that it was only the once.", "Would you bless the cow, Little Bishop? It doesn't have to be a long one."]},
     {"id": "rum_asker", "about": "player", "weight": 4, "from": ["deed_truth"], "name": "the Asker",
       "tells": [
         "Somebody said a thing aloud that isn't said aloud here. The old ones have gone very quiet.",
         "They say you have a list, and that we are all on it, the dead as well.",
         "They say you were in the cave with the others, thirty years ago, and that you have come back to ask us why."],
-      "greets": ["I don't know anything, Asker. I was a child. I was ill. I was at my aunt's.", "You look like somebody, Asker. My mother says so, and then she cries.", "Ask me something easy, Asker."]},
+      "greets": ["I don't know anything, Asker. I wasn't there. I was ill. I was at my aunt's.", "You look like somebody, Asker. My mother says so, and then she cries.", "Ask me something easy, Asker."]},
 
     {"id": "rum_smith", "about": "npc_blacksmith", "traced": "smith",
       "ask": "The smith waters his iron.", "baker": "Waters it! How does one water iron? No, don't tell me, I'll find out as I tell it.",
