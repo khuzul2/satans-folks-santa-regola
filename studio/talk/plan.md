@@ -159,3 +159,28 @@ A node may be a counter: `{"id": "goods", "say": "Look, then.", "trade": "shop_b
 - Builder A: "Trade inside a talk" and "Theft"; owns `src/social/talk*.gd`, `dialogue_view.gd`, `weapon_spots.gd`, the builder and checks of content, `game.gd`.
 - Builder B: "The price of sin in play"; owns the needle, `src/social/fallout*.gd`, `soul.gd`, settings, locks, villagers' following. Only reads what A owns.
 - Architecture.md is changed by each only in the lines about their own classes. Text: A `shop.csv`, B `temptation.csv`.
+
+# Small talk, greetings and worn things (step 5): contract
+
+Rules: game-design.md 6, 12.2, 12.3. `content_src/small_talk.json` is the only file a writer edits; its `_comment` says what the fields mean.
+
+- **Build.** The dialogue builder also writes `content/dialogue/small_talk.tres` (`SmallTalkDef`: typed lines `SmallTalkLine` with who, greet, first,
+  conditions, text key) and `content_src/text/small_talk.csv`. Keys `ST_<n>` stand for the words, not for the place in the file: a hash of who and words,
+  so that adding a line does not rename the others. Refused: unknown `who`, empty words, two equal lines for the same people, a class that
+  has no line without conditions (talk only), effects of any kind. The up-to-date test covers these files too.
+- **Condition `weather`** (`CondWeather`, list of names from `Enums.Weather`), for talk files as well; `TalkFacts` gets the weather.
+- **`SmallTalkRules`** (pure): `classes_of(def, stage, sex) -> Array[StringName]`, `pick(lines, classes, facts, greet, recent, roll) -> SmallTalkLine`.
+  Lines with `first` whose conditions hold go before all others. Among the rest a line with conditions weighs three times one without. Lines said
+  lately (the last 12 in the valley, the last one of this person) are left out while there are others. Children only ever get the lines of their own class; nobody under
+  17 gets a grown person's line, nobody grown a child's. Infants say nothing.
+- **Being spoken to.** Everybody ready to be spoken to (`TalkService.speaker_ready`) who has no talk of their own shows the same prompt. Pressing: they stop
+  for a moment, turn the head or body to the player, and say one line through `Bus.line_said`. No talk opens, the clock and the player stay as they are.
+  Again after 4 s at the earliest; a new line of the same person takes the place of their old one instead of queueing.
+- **Greetings.** Somebody within 3 m, awake, calm, who sees the player and whom the player walks past, says a greeting: each person at most once
+  per 6 game hours, the village at most one per 25 s, never in a fight, in a talk, at Mass, indoors in church, or while something else is being said.
+- `SpeechLine` never builds up a queue of small talk: at most one waiting greeting or line; fallout lines keep their queue.
+- `TalkService.dialogue_for` looks up a table built once per content load, not all definitions each time.
+- **Worn things.** The character page gets rows for what is worn (hood, gloves): press to take off, press to put on. Taken off it lies in `PlayerState.items`; the shop
+  puts bought things straight on as before. Old saves load. The mark that a thing hides shows when it is off, and a hood indoors no longer draws looks once it is off.
+- Doors by day at Status -1 already exist (`VillageWatch`): only a test that they do, if there is none.
+- Numbers in `content/rules/small_talk.tres`. Files: `src/social/small_talk.gd` (Node under GameMain), `src/rules/small_talk_rules.gd`, `src/contracts/small_talk_*.gd`.
