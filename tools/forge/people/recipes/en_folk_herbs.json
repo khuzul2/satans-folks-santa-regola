@@ -1,5 +1,6 @@
 {
  "sex": "female",
+ "moving_face": true,
  "ages": {
   "young": 0.18,
   "old": 0.82

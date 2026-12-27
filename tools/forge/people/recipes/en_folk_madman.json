@@ -58,5 +58,7 @@
  "beard": {"length": 1.5, "amount": 1.1, "chin": 1.6, "moustache": 1.7, "wide": 0.9, "locks": [[-0.032, -0.06, 0.3], [-0.012, -0.024, 0.44], [0.01, 0.02, 0.38], [0.032, 0.056, 0.27]], "fine": true},
  "brows": {"amount": 240, "thick": 1.35, "long": 1.5},
  "skin": {"age": 1.05, "red": 0.8, "beard": 0.4, "bald": 0.0, "sides": 0.9, "dirt": 0.7, "hair": "#66625a", "tone": ["#76624f", "#87725d"], "hairline": -0.026, "ink": 1.0, "stone": 0.8},
- "eyes": {"iris": "#85908f", "ring": "#5d5a4e", "white": "#857c6d", "red": 0.7}
+ "eyes": {"iris": "#85908f", "ring": "#5d5a4e", "white": "#857c6d", "red": 0.7},
+ "moving_face": true,
+ "teeth": {"plain": true}
 }

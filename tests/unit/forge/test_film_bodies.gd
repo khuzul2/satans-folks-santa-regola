@@ -6,6 +6,7 @@ extends TestCase
 
 const BODY_DIR: String = "res://assets/forged/characters/"
 const RECIPE_DIR: String = "res://content_src/characters/"
+const PEOPLE_DIR: String = "res://tools/forge/people/recipes/"
 const RIG: String = "en_villager"
 ## Bodies with the library skeleton's bone lengths too. The others (tools/forge/people) keep its names, order and rest
 ## rotations but have their own lengths.
@@ -157,6 +158,32 @@ func test_film_bodies_and_their_light_siblings() -> void:
 			off += 1 if skin.get_bind_name(i) != light.skin.get_bind_name(i) or skin.get_bind_bone(i) != light.skin.get_bind_bone(i) \
 					or not _near_transform(skin.get_bind_pose(i), light.skin.get_bind_pose(i)) else 0
 		assert_eq(off, 0, id + ": binds that differ between the two")
+
+
+## `"moving_face": true` in a recipe of tools/forge/people, its own or that of the person it is `like`.
+func _moving_face(id: String) -> bool:
+	var path: String = PEOPLE_DIR + id + ".json"
+	if not FileAccess.file_exists(path):
+		return false
+	var recipe: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return recipe["moving_face"] if recipe.has("moving_face") else recipe.has("like") and _moving_face(str(recipe["like"]))
+
+
+## A body that is exported again without the step face.py stands there with a still face, and nothing else tells.
+func test_faces_that_move() -> void:
+	var found: int = 0
+	for id: String in _ids():
+		if not _moving_face(id):
+			continue
+		found += 1
+		for end: String in ["", "_light"]:
+			var mesh: ArrayMesh = _body(BODY_DIR + id + "/" + id + end + ".glb").mesh as ArrayMesh
+			var names: Array[StringName] = []
+			for i: int in range(mesh.get_blend_shape_count()):
+				names.append(mesh.get_blend_shape_name(i))
+			for move: StringName in FaceMoves.NAMES:
+				assert_true(names.has(move), "%s: the shape %s (tools/forge/people/face.py)" % [id + end, move])
+	assert_true(found >= 1, "%d faces that move" % found)
 
 
 func test_carried_bodies() -> void:
