@@ -324,7 +324,7 @@ func test_a_real_talk_from_begin_to_end() -> void:
 	assert_false(_picture().visible, "no line yet")
 	talk.begin()
 	await _frames(2)
-	assert_eq(_picture().box.answers.size(), 1)
+	assert_eq(_picture().box.answers.size(), 3, "one answer, \"Say nothing...\" and \"Leave...\"")
 	talk.confirm()
 	await _frames(2)
 	assert_eq(_picture().line.text_key, &"And to you.")
@@ -382,3 +382,42 @@ func test_a_full_counter_fits_at_every_size() -> void:
 			_view = null
 			await _frames(2)
 	assert_eq(said.row_text(0), "Iron filings (5): 38 pennies")
+
+
+## Four answers, the two standing rows and a temptation: all of it stays on the screen, the standing rows a little apart.
+func test_the_standing_rows_stand_apart_and_all_fits() -> void:
+	_service()
+	for screen: Vector2 in [Vector2(1280, 720), Vector2(1920, 1080)] as Array[Vector2]:
+		await _make(screen)
+		var said: TalkLine = _said(4, true)
+		said.choice_keys.append(Talk.SILENCE_KEY)
+		said.choice_keys.append(Talk.WALK_KEY)
+		said.standing = 2
+		_open(said)
+		Bus.cede_offered.emit(Enums.Sin.PRIDE, false)
+		await _frames(3)
+		var at: String = "%dx%d" % [int(screen.x), int(screen.y)]
+		var box: DialogueView.Layout = _picture().box
+		var whole: Rect2 = Rect2(Vector2.ZERO, screen)
+		var red: Rect2 = _cede().plate.get_global_rect()
+		assert_eq(box.answers.size(), 6, at)
+		for part: Rect2 in [box.whisper, box.plate, red] as Array[Rect2]:
+			assert_true(part.has_area() and whole.encloses(part), "on screen %s: %s" % [at, part])
+		_apart({"whisper": box.whisper, "plate": box.plate, "red prompt": red}, at)
+		for row: Rect2 in box.answers:
+			assert_true(box.plate.encloses(row), "%s: %s" % [at, row])
+		var usual: float = box.answers[1].position.y - box.answers[0].end.y
+		var apart: float = box.answers[4].position.y - box.answers[3].end.y
+		assert_true(apart > usual + 4.0, "%s: a larger gap above them (%.1f, %.1f)" % [at, apart, usual])
+		assert_almost(box.answers[5].position.y - box.answers[4].end.y, usual, 0.5, at)
+		assert_eq(said.row_text(4), "Say nothing...")
+		# A silence: the same layout, nothing moves.
+		var plate: Rect2 = box.plate
+		said.paused = true
+		await _frames(2)
+		assert_eq(_picture().box.plate, plate, "the plate stays, " + at)
+		_close()
+		Bus.cede_withdrawn.emit()
+		_view.queue_free()
+		_view = null
+		await _frames(2)

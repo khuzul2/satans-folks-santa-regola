@@ -1,0 +1,21 @@
+{
+  "id": "dlg_test_silence", "npc": "npc_priest", "start": "a",
+  "enough": "Enough.", "shut": "Not now.",
+  "last": [
+    {"say": "By your hand.", "if": [{"by_hand": true}]},
+    {"say": "So cold.", "if": [{"flag": "test_cold"}]},
+    {"say": "Dark."}],
+  "nodes": [
+    {"id": "a", "say": "A", "choices": [
+      {"say": "one", "to": "b"},
+      {"say": "two", "to": "quiet"},
+      {"say": "hidden", "to": "b", "if": [{"flag": "test_hidden"}]},
+      {"cede": "pride", "whisper": "w", "say": "forced", "to": "b"}]},
+    {"id": "b", "say": "B", "answers_of": "a", "silence": "turn"},
+    {"id": "turn", "fork": [{"to": "waits", "if": [{"flag": "test_met"}]}, {"to": "c"}]},
+    {"id": "waits", "say": "W"},
+    {"id": "c", "say": "C", "do": [{"flag": "test_silent", "value": 2}], "silence": "d", "choices": [{"say": "three"}]},
+    {"id": "d", "say": "D", "choices": [{"say": "four"}]},
+    {"id": "quiet", "say": "Q", "choices": [{"say": "only when told", "if": [{"flag": "test_hidden"}]}]}
+  ]
+}
