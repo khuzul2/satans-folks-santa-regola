@@ -38,7 +38,7 @@ DLG_DREAM_MESTEMA_ASK_1_C2,What does Satan want with me?
 DLG_DREAM_MESTEMA_ASK_1_C3,What is this place?
 DLG_DREAM_MESTEMA_ASK_1_C4,Not now.
 DLG_DREAM_MESTEMA_ASK_2,You keep coming back. Then you can have the questions that hurt. One of them.
-DLG_DREAM_MESTEMA_ASK_2_C1,What did you do for the Baron?
+DLG_DREAM_MESTEMA_ASK_2_C1,What went wrong with your circle?
 DLG_DREAM_MESTEMA_ASK_2_C2,Is the Baron dead?
 DLG_DREAM_MESTEMA_ASK_2_C3,Whom can I trust up there?
 DLG_DREAM_MESTEMA_ASK_2_C4,Not now.
@@ -50,18 +50,26 @@ DLG_DREAM_MESTEMA_ASK_3_C4,Not now.
 DLG_DREAM_MESTEMA_BARON_1,"He was carried to his grave, and he let them. That is all I will say about dead."
 DLG_DREAM_MESTEMA_BARON_2,Go there by day if you must go. By day he keeps still. And do not give him anything that is warm.
 DLG_DREAM_MESTEMA_BED_DEAD,The innkeeper is standing over there with his eyes open. Now nobody can tell you whose bed it was. Now it is his.
+DLG_DREAM_MESTEMA_BED_KNOWN,You know by now whose bed it is. I can tell by the way you lie in it. Then I need not send you any more.
+DLG_DREAM_MESTEMA_BED_LATE,"You asked, and afterwards somebody made sure that nobody can ask again. I do not want to hear who it was."
 DLG_DREAM_MESTEMA_BED_NO,"You have not asked the innkeeper about the bed. You lie in it, and you do not ask. Do it tomorrow."
-DLG_DREAM_MESTEMA_BED_YES,"You asked him, and he said that it was a guest's. So he still says it. He was the last one who held a hand up there."
+DLG_DREAM_MESTEMA_BED_YES,"You asked him, and he said that it was a guest's. So he still says it. Up there, he was the last one to hold somebody's hand."
 DLG_DREAM_MESTEMA_CANDLE,That was your answer. Watch your candle. It is all the time you have here.
 DLG_DREAM_MESTEMA_CAVE_1,"People. They were sick, and the village was afraid. It put them in and shut it behind them."
 DLG_DREAM_MESTEMA_CAVE_2,Everybody up there will tell you that they were dead already. Ask how many. Then watch who starts to count.
 DLG_DREAM_MESTEMA_CHAIN_DEAD,There is no fire in the smith now. But what he wrote down is still under his roof. Paper does not die so fast.
+DLG_DREAM_MESTEMA_CHAIN_KNOWN,The smith has told you what he made that night. I heard the hammer stop. It was quiet in here for a moment.
+DLG_DREAM_MESTEMA_CHAIN_LATE,"You asked, and afterwards somebody made sure that nobody can ask again. I do not want to hear who it was."
 DLG_DREAM_MESTEMA_CHAIN_NO,The smith is still waiting for somebody to ask him. He does not know that he is waiting.
+DLG_DREAM_MESTEMA_CHAIN_SHUT,"They shut their doors when they see you now. Then nobody will ask, and that suits them well."
 DLG_DREAM_MESTEMA_CHAIN_YES,"You asked the smith, and he talked about the price of iron. He has talked about the price of iron since that night."
 DLG_DREAM_MESTEMA_CIRCLE_1,"I cut the stone and drew the circle, and he paid me in silver. I was proud of it. It was beautiful work."
 DLG_DREAM_MESTEMA_CIRCLE_2,"But a circle has to be closed, and that night something was missing. Look at the floor under him. I left it as it was. I ran."
 DLG_DREAM_MESTEMA_DOSE_DEAD,"The herbalist does not work any more. She only looks. Her book is still in the shed, and nobody guards it now."
+DLG_DREAM_MESTEMA_DOSE_KNOWN,"She has told you what was in the spoon. Good. There are more of us now to carry it, and it gets no lighter."
+DLG_DREAM_MESTEMA_DOSE_LATE,"You asked, and afterwards somebody made sure that nobody can ask again. I do not want to hear who it was."
 DLG_DREAM_MESTEMA_DOSE_NO,You have not been to the herbalist. She is not going to bite you. That is somebody else.
+DLG_DREAM_MESTEMA_DOSE_SHUT,"They shut their doors when they see you now. Then nobody will ask, and that suits them well."
 DLG_DREAM_MESTEMA_DOSE_YES,"So you asked the herbalist, and she looked at the door. People look at the door when they would like to be asked again."
 DLG_DREAM_MESTEMA_EMPTY,"You have had it all. There is nothing in me now but water. Sit with me a little, if your candle allows it."
 DLG_DREAM_MESTEMA_END_1,"Somebody opens it, or somebody shuts it for good, or he gets what he was promised. I do not see a fourth way."
@@ -70,7 +78,7 @@ DLG_DREAM_MESTEMA_GARLIC_NO,"No garlic. You forgot, or you thought that I was jo
 DLG_DREAM_MESTEMA_GARLIC_WHY,Keep it on you out there. The one who sleeps in the crypt minds it more than you would think.
 DLG_DREAM_MESTEMA_GARLIC_YES,You brought it. I can smell it. I have had nothing in my nose but wet stone for thirty years. Thank you.
 DLG_DREAM_MESTEMA_GREET,Sit down. The stone is dry where I am sitting. It is the only dry stone in the village.
-DLG_DREAM_MESTEMA_GREET_3,Do you hear how quiet they work? They used to be asleep. Now they are listening.
+DLG_DREAM_MESTEMA_GREET_3,Do you hear how quietly they work? They used to be asleep. Now they are listening.
 DLG_DREAM_MESTEMA_GREET_4,There is a man here tonight who does not belong to the village. He is praying. Do not help him with the words.
 DLG_DREAM_MESTEMA_GREET_5,"Do not look at their eyes. They are not looking at you, and you should be glad of that."
 DLG_DREAM_MESTEMA_HANDS_NO,"There is blood on you. It does not wash off in here, whatever it looks like. Out there it does. Try that first."

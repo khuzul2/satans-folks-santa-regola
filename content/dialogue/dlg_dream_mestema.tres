@@ -10,6 +10,8 @@
 [ext_resource type="Script" path="res://src/contracts/eff_flag.gd" id="eff_flag"]
 [ext_resource type="Script" path="res://src/contracts/cond_item.gd" id="cond_item"]
 [ext_resource type="Script" path="res://src/contracts/cond_npc_dead.gd" id="cond_npc_dead"]
+[ext_resource type="Script" path="res://src/contracts/cond_truth.gd" id="cond_truth"]
+[ext_resource type="Script" path="res://src/contracts/cond_status.gd" id="cond_status"]
 [ext_resource type="Script" path="res://src/contracts/cond_blood.gd" id="cond_blood"]
 
 [sub_resource type="Resource" id="cond_flag_1"]
@@ -194,35 +196,34 @@ flag = &"mestema_had_bed"
 
 [sub_resource type="Resource" id="cond_flag_37"]
 script = ExtResource("cond_flag")
-negate = true
-flag = &"asked_innkeeper_bed"
+flag = &"innkeeper_told_of_brother"
 
-[sub_resource type="Resource" id="cond_npc_dead_38"]
-script = ExtResource("cond_npc_dead")
-npc_id = &"npc_innkeeper"
-
-[sub_resource type="Resource" id="dialogue_choice_39"]
+[sub_resource type="Resource" id="dialogue_choice_38"]
 script = ExtResource("dialogue_choice")
-next_id = &"bed_dead"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_35"), SubResource("cond_flag_36"), SubResource("cond_flag_37"), SubResource("cond_npc_dead_38")])
+next_id = &"bed_known"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_35"), SubResource("cond_flag_36"), SubResource("cond_flag_37")])
 
-[sub_resource type="Resource" id="cond_flag_40"]
+[sub_resource type="Resource" id="cond_flag_39"]
 script = ExtResource("cond_flag")
 flag = &"mestema_wants_bed"
 
-[sub_resource type="Resource" id="cond_flag_41"]
+[sub_resource type="Resource" id="cond_flag_40"]
 script = ExtResource("cond_flag")
 negate = true
 flag = &"mestema_had_bed"
 
-[sub_resource type="Resource" id="cond_flag_42"]
+[sub_resource type="Resource" id="cond_flag_41"]
 script = ExtResource("cond_flag")
 flag = &"asked_innkeeper_bed"
 
+[sub_resource type="Resource" id="cond_npc_dead_42"]
+script = ExtResource("cond_npc_dead")
+npc_id = &"npc_innkeeper"
+
 [sub_resource type="Resource" id="dialogue_choice_43"]
 script = ExtResource("dialogue_choice")
-next_id = &"bed_yes"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_40"), SubResource("cond_flag_41"), SubResource("cond_flag_42")])
+next_id = &"bed_late"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_39"), SubResource("cond_flag_40"), SubResource("cond_flag_41"), SubResource("cond_npc_dead_42")])
 
 [sub_resource type="Resource" id="cond_flag_44"]
 script = ExtResource("cond_flag")
@@ -233,51 +234,51 @@ script = ExtResource("cond_flag")
 negate = true
 flag = &"mestema_had_bed"
 
-[sub_resource type="Resource" id="dialogue_choice_46"]
-script = ExtResource("dialogue_choice")
-next_id = &"bed_no"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_44"), SubResource("cond_flag_45")])
-
-[sub_resource type="Resource" id="cond_flag_47"]
-script = ExtResource("cond_flag")
-flag = &"mestema_wants_dose"
-
-[sub_resource type="Resource" id="cond_flag_48"]
+[sub_resource type="Resource" id="cond_flag_46"]
 script = ExtResource("cond_flag")
 negate = true
-flag = &"mestema_had_dose"
+flag = &"asked_innkeeper_bed"
+
+[sub_resource type="Resource" id="cond_npc_dead_47"]
+script = ExtResource("cond_npc_dead")
+npc_id = &"npc_innkeeper"
+
+[sub_resource type="Resource" id="dialogue_choice_48"]
+script = ExtResource("dialogue_choice")
+next_id = &"bed_dead"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_44"), SubResource("cond_flag_45"), SubResource("cond_flag_46"), SubResource("cond_npc_dead_47")])
 
 [sub_resource type="Resource" id="cond_flag_49"]
 script = ExtResource("cond_flag")
-negate = true
-flag = &"asked_herbalist_dose"
+flag = &"mestema_wants_bed"
 
-[sub_resource type="Resource" id="cond_npc_dead_50"]
-script = ExtResource("cond_npc_dead")
-npc_id = &"npc_herbalist"
-
-[sub_resource type="Resource" id="dialogue_choice_51"]
-script = ExtResource("dialogue_choice")
-next_id = &"dose_dead"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_47"), SubResource("cond_flag_48"), SubResource("cond_flag_49"), SubResource("cond_npc_dead_50")])
-
-[sub_resource type="Resource" id="cond_flag_52"]
+[sub_resource type="Resource" id="cond_flag_50"]
 script = ExtResource("cond_flag")
-flag = &"mestema_wants_dose"
+negate = true
+flag = &"mestema_had_bed"
+
+[sub_resource type="Resource" id="cond_flag_51"]
+script = ExtResource("cond_flag")
+flag = &"asked_innkeeper_bed"
+
+[sub_resource type="Resource" id="dialogue_choice_52"]
+script = ExtResource("dialogue_choice")
+next_id = &"bed_yes"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_49"), SubResource("cond_flag_50"), SubResource("cond_flag_51")])
 
 [sub_resource type="Resource" id="cond_flag_53"]
 script = ExtResource("cond_flag")
-negate = true
-flag = &"mestema_had_dose"
+flag = &"mestema_wants_bed"
 
 [sub_resource type="Resource" id="cond_flag_54"]
 script = ExtResource("cond_flag")
-flag = &"asked_herbalist_dose"
+negate = true
+flag = &"mestema_had_bed"
 
 [sub_resource type="Resource" id="dialogue_choice_55"]
 script = ExtResource("dialogue_choice")
-next_id = &"dose_yes"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_52"), SubResource("cond_flag_53"), SubResource("cond_flag_54")])
+next_id = &"bed_no"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_53"), SubResource("cond_flag_54")])
 
 [sub_resource type="Resource" id="cond_flag_56"]
 script = ExtResource("cond_flag")
@@ -288,873 +289,1149 @@ script = ExtResource("cond_flag")
 negate = true
 flag = &"mestema_had_dose"
 
-[sub_resource type="Resource" id="dialogue_choice_58"]
-script = ExtResource("dialogue_choice")
-next_id = &"dose_no"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_56"), SubResource("cond_flag_57")])
+[sub_resource type="Resource" id="cond_truth_58"]
+script = ExtResource("cond_truth")
+truth_id = &"tru_dose"
 
-[sub_resource type="Resource" id="cond_flag_59"]
-script = ExtResource("cond_flag")
-flag = &"mestema_wants_chain"
+[sub_resource type="Resource" id="dialogue_choice_59"]
+script = ExtResource("dialogue_choice")
+next_id = &"dose_known"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_56"), SubResource("cond_flag_57"), SubResource("cond_truth_58")])
 
 [sub_resource type="Resource" id="cond_flag_60"]
 script = ExtResource("cond_flag")
-negate = true
-flag = &"mestema_had_chain"
+flag = &"mestema_wants_dose"
 
 [sub_resource type="Resource" id="cond_flag_61"]
 script = ExtResource("cond_flag")
 negate = true
-flag = &"asked_blacksmith_chain"
+flag = &"mestema_had_dose"
 
-[sub_resource type="Resource" id="cond_npc_dead_62"]
-script = ExtResource("cond_npc_dead")
-npc_id = &"npc_blacksmith"
-
-[sub_resource type="Resource" id="dialogue_choice_63"]
-script = ExtResource("dialogue_choice")
-next_id = &"chain_dead"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_59"), SubResource("cond_flag_60"), SubResource("cond_flag_61"), SubResource("cond_npc_dead_62")])
-
-[sub_resource type="Resource" id="cond_flag_64"]
+[sub_resource type="Resource" id="cond_flag_62"]
 script = ExtResource("cond_flag")
-flag = &"mestema_wants_chain"
+flag = &"asked_herbalist_dose"
+
+[sub_resource type="Resource" id="cond_npc_dead_63"]
+script = ExtResource("cond_npc_dead")
+npc_id = &"npc_herbalist"
+
+[sub_resource type="Resource" id="dialogue_choice_64"]
+script = ExtResource("dialogue_choice")
+next_id = &"dose_late"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_60"), SubResource("cond_flag_61"), SubResource("cond_flag_62"), SubResource("cond_npc_dead_63")])
 
 [sub_resource type="Resource" id="cond_flag_65"]
 script = ExtResource("cond_flag")
-negate = true
-flag = &"mestema_had_chain"
+flag = &"mestema_wants_dose"
 
 [sub_resource type="Resource" id="cond_flag_66"]
 script = ExtResource("cond_flag")
-flag = &"asked_blacksmith_chain"
+negate = true
+flag = &"mestema_had_dose"
 
-[sub_resource type="Resource" id="dialogue_choice_67"]
+[sub_resource type="Resource" id="cond_flag_67"]
+script = ExtResource("cond_flag")
+negate = true
+flag = &"asked_herbalist_dose"
+
+[sub_resource type="Resource" id="cond_npc_dead_68"]
+script = ExtResource("cond_npc_dead")
+npc_id = &"npc_herbalist"
+
+[sub_resource type="Resource" id="dialogue_choice_69"]
 script = ExtResource("dialogue_choice")
-next_id = &"chain_yes"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_64"), SubResource("cond_flag_65"), SubResource("cond_flag_66")])
+next_id = &"dose_dead"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_65"), SubResource("cond_flag_66"), SubResource("cond_flag_67"), SubResource("cond_npc_dead_68")])
 
-[sub_resource type="Resource" id="cond_flag_68"]
+[sub_resource type="Resource" id="cond_flag_70"]
+script = ExtResource("cond_flag")
+flag = &"mestema_wants_dose"
+
+[sub_resource type="Resource" id="cond_flag_71"]
+script = ExtResource("cond_flag")
+negate = true
+flag = &"mestema_had_dose"
+
+[sub_resource type="Resource" id="cond_flag_72"]
+script = ExtResource("cond_flag")
+flag = &"asked_herbalist_dose"
+
+[sub_resource type="Resource" id="dialogue_choice_73"]
+script = ExtResource("dialogue_choice")
+next_id = &"dose_yes"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_70"), SubResource("cond_flag_71"), SubResource("cond_flag_72")])
+
+[sub_resource type="Resource" id="cond_flag_74"]
+script = ExtResource("cond_flag")
+flag = &"mestema_wants_dose"
+
+[sub_resource type="Resource" id="cond_flag_75"]
+script = ExtResource("cond_flag")
+negate = true
+flag = &"mestema_had_dose"
+
+[sub_resource type="Resource" id="cond_status_76"]
+script = ExtResource("cond_status")
+min_status = -2
+max_status = -2
+
+[sub_resource type="Resource" id="dialogue_choice_77"]
+script = ExtResource("dialogue_choice")
+next_id = &"dose_shut"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_74"), SubResource("cond_flag_75"), SubResource("cond_status_76")])
+
+[sub_resource type="Resource" id="cond_flag_78"]
+script = ExtResource("cond_flag")
+flag = &"mestema_wants_dose"
+
+[sub_resource type="Resource" id="cond_flag_79"]
+script = ExtResource("cond_flag")
+negate = true
+flag = &"mestema_had_dose"
+
+[sub_resource type="Resource" id="dialogue_choice_80"]
+script = ExtResource("dialogue_choice")
+next_id = &"dose_no"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_78"), SubResource("cond_flag_79")])
+
+[sub_resource type="Resource" id="cond_flag_81"]
 script = ExtResource("cond_flag")
 flag = &"mestema_wants_chain"
 
-[sub_resource type="Resource" id="cond_flag_69"]
+[sub_resource type="Resource" id="cond_flag_82"]
 script = ExtResource("cond_flag")
 negate = true
 flag = &"mestema_had_chain"
 
-[sub_resource type="Resource" id="dialogue_choice_70"]
+[sub_resource type="Resource" id="cond_truth_83"]
+script = ExtResource("cond_truth")
+truth_id = &"tru_chain"
+
+[sub_resource type="Resource" id="dialogue_choice_84"]
+script = ExtResource("dialogue_choice")
+next_id = &"chain_known"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_81"), SubResource("cond_flag_82"), SubResource("cond_truth_83")])
+
+[sub_resource type="Resource" id="cond_flag_85"]
+script = ExtResource("cond_flag")
+flag = &"mestema_wants_chain"
+
+[sub_resource type="Resource" id="cond_flag_86"]
+script = ExtResource("cond_flag")
+negate = true
+flag = &"mestema_had_chain"
+
+[sub_resource type="Resource" id="cond_flag_87"]
+script = ExtResource("cond_flag")
+flag = &"asked_blacksmith_chain"
+
+[sub_resource type="Resource" id="cond_npc_dead_88"]
+script = ExtResource("cond_npc_dead")
+npc_id = &"npc_blacksmith"
+
+[sub_resource type="Resource" id="dialogue_choice_89"]
+script = ExtResource("dialogue_choice")
+next_id = &"chain_late"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_85"), SubResource("cond_flag_86"), SubResource("cond_flag_87"), SubResource("cond_npc_dead_88")])
+
+[sub_resource type="Resource" id="cond_flag_90"]
+script = ExtResource("cond_flag")
+flag = &"mestema_wants_chain"
+
+[sub_resource type="Resource" id="cond_flag_91"]
+script = ExtResource("cond_flag")
+negate = true
+flag = &"mestema_had_chain"
+
+[sub_resource type="Resource" id="cond_flag_92"]
+script = ExtResource("cond_flag")
+negate = true
+flag = &"asked_blacksmith_chain"
+
+[sub_resource type="Resource" id="cond_npc_dead_93"]
+script = ExtResource("cond_npc_dead")
+npc_id = &"npc_blacksmith"
+
+[sub_resource type="Resource" id="dialogue_choice_94"]
+script = ExtResource("dialogue_choice")
+next_id = &"chain_dead"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_90"), SubResource("cond_flag_91"), SubResource("cond_flag_92"), SubResource("cond_npc_dead_93")])
+
+[sub_resource type="Resource" id="cond_flag_95"]
+script = ExtResource("cond_flag")
+flag = &"mestema_wants_chain"
+
+[sub_resource type="Resource" id="cond_flag_96"]
+script = ExtResource("cond_flag")
+negate = true
+flag = &"mestema_had_chain"
+
+[sub_resource type="Resource" id="cond_flag_97"]
+script = ExtResource("cond_flag")
+flag = &"asked_blacksmith_chain"
+
+[sub_resource type="Resource" id="dialogue_choice_98"]
+script = ExtResource("dialogue_choice")
+next_id = &"chain_yes"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_95"), SubResource("cond_flag_96"), SubResource("cond_flag_97")])
+
+[sub_resource type="Resource" id="cond_flag_99"]
+script = ExtResource("cond_flag")
+flag = &"mestema_wants_chain"
+
+[sub_resource type="Resource" id="cond_flag_100"]
+script = ExtResource("cond_flag")
+negate = true
+flag = &"mestema_had_chain"
+
+[sub_resource type="Resource" id="cond_status_101"]
+script = ExtResource("cond_status")
+min_status = -2
+max_status = -2
+
+[sub_resource type="Resource" id="dialogue_choice_102"]
+script = ExtResource("dialogue_choice")
+next_id = &"chain_shut"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_99"), SubResource("cond_flag_100"), SubResource("cond_status_101")])
+
+[sub_resource type="Resource" id="cond_flag_103"]
+script = ExtResource("cond_flag")
+flag = &"mestema_wants_chain"
+
+[sub_resource type="Resource" id="cond_flag_104"]
+script = ExtResource("cond_flag")
+negate = true
+flag = &"mestema_had_chain"
+
+[sub_resource type="Resource" id="dialogue_choice_105"]
 script = ExtResource("dialogue_choice")
 next_id = &"chain_no"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_68"), SubResource("cond_flag_69")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_103"), SubResource("cond_flag_104")])
 
-[sub_resource type="Resource" id="cond_flag_71"]
+[sub_resource type="Resource" id="cond_flag_106"]
 script = ExtResource("cond_flag")
 flag = &"mestema_wants_hands"
 
-[sub_resource type="Resource" id="cond_flag_72"]
+[sub_resource type="Resource" id="cond_flag_107"]
 script = ExtResource("cond_flag")
 negate = true
 flag = &"mestema_had_hands"
 
-[sub_resource type="Resource" id="cond_blood_73"]
+[sub_resource type="Resource" id="cond_blood_108"]
 script = ExtResource("cond_blood")
 min_amount = 0.1
 
-[sub_resource type="Resource" id="dialogue_choice_74"]
+[sub_resource type="Resource" id="dialogue_choice_109"]
 script = ExtResource("dialogue_choice")
 next_id = &"hands_no"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_71"), SubResource("cond_flag_72"), SubResource("cond_blood_73")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_106"), SubResource("cond_flag_107"), SubResource("cond_blood_108")])
 
-[sub_resource type="Resource" id="cond_flag_75"]
+[sub_resource type="Resource" id="cond_flag_110"]
 script = ExtResource("cond_flag")
 flag = &"mestema_wants_hands"
 
-[sub_resource type="Resource" id="cond_flag_76"]
+[sub_resource type="Resource" id="cond_flag_111"]
 script = ExtResource("cond_flag")
 negate = true
 flag = &"mestema_had_hands"
 
-[sub_resource type="Resource" id="dialogue_choice_77"]
+[sub_resource type="Resource" id="dialogue_choice_112"]
 script = ExtResource("dialogue_choice")
 next_id = &"hands_yes"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_75"), SubResource("cond_flag_76")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_110"), SubResource("cond_flag_111")])
 
-[sub_resource type="Resource" id="dialogue_choice_78"]
+[sub_resource type="Resource" id="dialogue_choice_113"]
 script = ExtResource("dialogue_choice")
 next_id = &"ask"
 
-[sub_resource type="Resource" id="dialogue_node_79"]
+[sub_resource type="Resource" id="dialogue_node_114"]
 script = ExtResource("dialogue_node")
 id = &"review"
-choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_31"), SubResource("dialogue_choice_34"), SubResource("dialogue_choice_39"), SubResource("dialogue_choice_43"), SubResource("dialogue_choice_46"), SubResource("dialogue_choice_51"), SubResource("dialogue_choice_55"), SubResource("dialogue_choice_58"), SubResource("dialogue_choice_63"), SubResource("dialogue_choice_67"), SubResource("dialogue_choice_70"), SubResource("dialogue_choice_74"), SubResource("dialogue_choice_77"), SubResource("dialogue_choice_78")])
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_31"), SubResource("dialogue_choice_34"), SubResource("dialogue_choice_38"), SubResource("dialogue_choice_43"), SubResource("dialogue_choice_48"), SubResource("dialogue_choice_52"), SubResource("dialogue_choice_55"), SubResource("dialogue_choice_59"), SubResource("dialogue_choice_64"), SubResource("dialogue_choice_69"), SubResource("dialogue_choice_73"), SubResource("dialogue_choice_77"), SubResource("dialogue_choice_80"), SubResource("dialogue_choice_84"), SubResource("dialogue_choice_89"), SubResource("dialogue_choice_94"), SubResource("dialogue_choice_98"), SubResource("dialogue_choice_102"), SubResource("dialogue_choice_105"), SubResource("dialogue_choice_109"), SubResource("dialogue_choice_112"), SubResource("dialogue_choice_113")])
 
-[sub_resource type="Resource" id="eff_flag_80"]
-script = ExtResource("eff_flag")
-flag = &"mestema_had_garlic"
-
-[sub_resource type="Resource" id="dialogue_node_81"]
+[sub_resource type="Resource" id="dialogue_node_115"]
 script = ExtResource("dialogue_node")
 id = &"garlic_yes"
 text_key = &"DLG_DREAM_MESTEMA_GARLIC_YES"
-effects = Array[ExtResource("eff")]([SubResource("eff_flag_80")])
 next_id = &"garlic_why"
 
-[sub_resource type="Resource" id="dialogue_node_82"]
+[sub_resource type="Resource" id="eff_flag_116"]
+script = ExtResource("eff_flag")
+flag = &"mestema_had_garlic"
+
+[sub_resource type="Resource" id="dialogue_node_117"]
 script = ExtResource("dialogue_node")
 id = &"garlic_why"
 text_key = &"DLG_DREAM_MESTEMA_GARLIC_WHY"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_116")])
 next_id = &"ask"
 
-[sub_resource type="Resource" id="dialogue_node_83"]
+[sub_resource type="Resource" id="dialogue_node_118"]
 script = ExtResource("dialogue_node")
 id = &"garlic_no"
 text_key = &"DLG_DREAM_MESTEMA_GARLIC_NO"
 next_id = &"ask"
 
-[sub_resource type="Resource" id="eff_flag_84"]
+[sub_resource type="Resource" id="eff_flag_119"]
 script = ExtResource("eff_flag")
 flag = &"mestema_had_bed"
 
-[sub_resource type="Resource" id="dialogue_node_85"]
+[sub_resource type="Resource" id="dialogue_node_120"]
 script = ExtResource("dialogue_node")
 id = &"bed_yes"
 text_key = &"DLG_DREAM_MESTEMA_BED_YES"
-effects = Array[ExtResource("eff")]([SubResource("eff_flag_84")])
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_119")])
 next_id = &"ask"
 
-[sub_resource type="Resource" id="dialogue_node_86"]
+[sub_resource type="Resource" id="dialogue_node_121"]
 script = ExtResource("dialogue_node")
 id = &"bed_no"
 text_key = &"DLG_DREAM_MESTEMA_BED_NO"
 next_id = &"ask"
 
-[sub_resource type="Resource" id="eff_flag_87"]
+[sub_resource type="Resource" id="eff_flag_122"]
 script = ExtResource("eff_flag")
 flag = &"mestema_had_bed"
 
-[sub_resource type="Resource" id="dialogue_node_88"]
+[sub_resource type="Resource" id="dialogue_node_123"]
+script = ExtResource("dialogue_node")
+id = &"bed_known"
+text_key = &"DLG_DREAM_MESTEMA_BED_KNOWN"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_122")])
+next_id = &"ask"
+
+[sub_resource type="Resource" id="eff_flag_124"]
+script = ExtResource("eff_flag")
+flag = &"mestema_had_bed"
+
+[sub_resource type="Resource" id="dialogue_node_125"]
+script = ExtResource("dialogue_node")
+id = &"bed_late"
+text_key = &"DLG_DREAM_MESTEMA_BED_LATE"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_124")])
+next_id = &"ask"
+
+[sub_resource type="Resource" id="eff_flag_126"]
+script = ExtResource("eff_flag")
+flag = &"mestema_had_bed"
+
+[sub_resource type="Resource" id="dialogue_node_127"]
 script = ExtResource("dialogue_node")
 id = &"bed_dead"
 text_key = &"DLG_DREAM_MESTEMA_BED_DEAD"
-effects = Array[ExtResource("eff")]([SubResource("eff_flag_87")])
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_126")])
 next_id = &"ask"
 
-[sub_resource type="Resource" id="eff_flag_89"]
+[sub_resource type="Resource" id="eff_flag_128"]
 script = ExtResource("eff_flag")
 flag = &"mestema_had_dose"
 
-[sub_resource type="Resource" id="dialogue_node_90"]
+[sub_resource type="Resource" id="dialogue_node_129"]
 script = ExtResource("dialogue_node")
 id = &"dose_yes"
 text_key = &"DLG_DREAM_MESTEMA_DOSE_YES"
-effects = Array[ExtResource("eff")]([SubResource("eff_flag_89")])
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_128")])
 next_id = &"ask"
 
-[sub_resource type="Resource" id="dialogue_node_91"]
+[sub_resource type="Resource" id="dialogue_node_130"]
 script = ExtResource("dialogue_node")
 id = &"dose_no"
 text_key = &"DLG_DREAM_MESTEMA_DOSE_NO"
 next_id = &"ask"
 
-[sub_resource type="Resource" id="eff_flag_92"]
+[sub_resource type="Resource" id="eff_flag_131"]
 script = ExtResource("eff_flag")
 flag = &"mestema_had_dose"
 
-[sub_resource type="Resource" id="dialogue_node_93"]
+[sub_resource type="Resource" id="dialogue_node_132"]
+script = ExtResource("dialogue_node")
+id = &"dose_known"
+text_key = &"DLG_DREAM_MESTEMA_DOSE_KNOWN"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_131")])
+next_id = &"ask"
+
+[sub_resource type="Resource" id="eff_flag_133"]
+script = ExtResource("eff_flag")
+flag = &"mestema_had_dose"
+
+[sub_resource type="Resource" id="dialogue_node_134"]
+script = ExtResource("dialogue_node")
+id = &"dose_late"
+text_key = &"DLG_DREAM_MESTEMA_DOSE_LATE"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_133")])
+next_id = &"ask"
+
+[sub_resource type="Resource" id="eff_flag_135"]
+script = ExtResource("eff_flag")
+flag = &"mestema_had_dose"
+
+[sub_resource type="Resource" id="dialogue_node_136"]
+script = ExtResource("dialogue_node")
+id = &"dose_shut"
+text_key = &"DLG_DREAM_MESTEMA_DOSE_SHUT"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_135")])
+next_id = &"ask"
+
+[sub_resource type="Resource" id="eff_flag_137"]
+script = ExtResource("eff_flag")
+flag = &"mestema_had_dose"
+
+[sub_resource type="Resource" id="dialogue_node_138"]
 script = ExtResource("dialogue_node")
 id = &"dose_dead"
 text_key = &"DLG_DREAM_MESTEMA_DOSE_DEAD"
-effects = Array[ExtResource("eff")]([SubResource("eff_flag_92")])
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_137")])
 next_id = &"ask"
 
-[sub_resource type="Resource" id="eff_flag_94"]
+[sub_resource type="Resource" id="eff_flag_139"]
 script = ExtResource("eff_flag")
 flag = &"mestema_had_chain"
 
-[sub_resource type="Resource" id="dialogue_node_95"]
+[sub_resource type="Resource" id="dialogue_node_140"]
 script = ExtResource("dialogue_node")
 id = &"chain_yes"
 text_key = &"DLG_DREAM_MESTEMA_CHAIN_YES"
-effects = Array[ExtResource("eff")]([SubResource("eff_flag_94")])
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_139")])
 next_id = &"ask"
 
-[sub_resource type="Resource" id="dialogue_node_96"]
+[sub_resource type="Resource" id="dialogue_node_141"]
 script = ExtResource("dialogue_node")
 id = &"chain_no"
 text_key = &"DLG_DREAM_MESTEMA_CHAIN_NO"
 next_id = &"ask"
 
-[sub_resource type="Resource" id="eff_flag_97"]
+[sub_resource type="Resource" id="eff_flag_142"]
 script = ExtResource("eff_flag")
 flag = &"mestema_had_chain"
 
-[sub_resource type="Resource" id="dialogue_node_98"]
+[sub_resource type="Resource" id="dialogue_node_143"]
+script = ExtResource("dialogue_node")
+id = &"chain_known"
+text_key = &"DLG_DREAM_MESTEMA_CHAIN_KNOWN"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_142")])
+next_id = &"ask"
+
+[sub_resource type="Resource" id="eff_flag_144"]
+script = ExtResource("eff_flag")
+flag = &"mestema_had_chain"
+
+[sub_resource type="Resource" id="dialogue_node_145"]
+script = ExtResource("dialogue_node")
+id = &"chain_late"
+text_key = &"DLG_DREAM_MESTEMA_CHAIN_LATE"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_144")])
+next_id = &"ask"
+
+[sub_resource type="Resource" id="eff_flag_146"]
+script = ExtResource("eff_flag")
+flag = &"mestema_had_chain"
+
+[sub_resource type="Resource" id="dialogue_node_147"]
+script = ExtResource("dialogue_node")
+id = &"chain_shut"
+text_key = &"DLG_DREAM_MESTEMA_CHAIN_SHUT"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_146")])
+next_id = &"ask"
+
+[sub_resource type="Resource" id="eff_flag_148"]
+script = ExtResource("eff_flag")
+flag = &"mestema_had_chain"
+
+[sub_resource type="Resource" id="dialogue_node_149"]
 script = ExtResource("dialogue_node")
 id = &"chain_dead"
 text_key = &"DLG_DREAM_MESTEMA_CHAIN_DEAD"
-effects = Array[ExtResource("eff")]([SubResource("eff_flag_97")])
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_148")])
 next_id = &"ask"
 
-[sub_resource type="Resource" id="eff_flag_99"]
+[sub_resource type="Resource" id="eff_flag_150"]
 script = ExtResource("eff_flag")
 flag = &"mestema_had_hands"
 
-[sub_resource type="Resource" id="dialogue_node_100"]
+[sub_resource type="Resource" id="dialogue_node_151"]
 script = ExtResource("dialogue_node")
 id = &"hands_yes"
 text_key = &"DLG_DREAM_MESTEMA_HANDS_YES"
-effects = Array[ExtResource("eff")]([SubResource("eff_flag_99")])
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_150")])
 next_id = &"ask"
 
-[sub_resource type="Resource" id="dialogue_node_101"]
+[sub_resource type="Resource" id="dialogue_node_152"]
 script = ExtResource("dialogue_node")
 id = &"hands_no"
 text_key = &"DLG_DREAM_MESTEMA_HANDS_NO"
 next_id = &"ask"
 
-[sub_resource type="Resource" id="cond_flag_102"]
+[sub_resource type="Resource" id="cond_flag_153"]
 script = ExtResource("cond_flag")
 negate = true
 flag = &"mestema_said_cave"
 
-[sub_resource type="Resource" id="dialogue_choice_103"]
+[sub_resource type="Resource" id="dialogue_choice_154"]
 script = ExtResource("dialogue_choice")
 next_id = &"ask_1"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_102")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_153")])
 
-[sub_resource type="Resource" id="cond_flag_104"]
+[sub_resource type="Resource" id="cond_flag_155"]
 script = ExtResource("cond_flag")
 negate = true
 flag = &"mestema_said_satan"
 
-[sub_resource type="Resource" id="dialogue_choice_105"]
+[sub_resource type="Resource" id="dialogue_choice_156"]
 script = ExtResource("dialogue_choice")
 next_id = &"ask_1"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_104")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_155")])
 
-[sub_resource type="Resource" id="cond_flag_106"]
+[sub_resource type="Resource" id="cond_flag_157"]
 script = ExtResource("cond_flag")
 negate = true
 flag = &"mestema_said_place"
 
-[sub_resource type="Resource" id="dialogue_choice_107"]
+[sub_resource type="Resource" id="dialogue_choice_158"]
 script = ExtResource("dialogue_choice")
 next_id = &"ask_1"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_106")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_157")])
 
-[sub_resource type="Resource" id="cond_flag_108"]
+[sub_resource type="Resource" id="cond_flag_159"]
 script = ExtResource("cond_flag")
 negate = true
 flag = &"mestema_said_circle"
 
-[sub_resource type="Resource" id="dialogue_choice_109"]
+[sub_resource type="Resource" id="dialogue_choice_160"]
 script = ExtResource("dialogue_choice")
 next_id = &"ask_2"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_108")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_159")])
 
-[sub_resource type="Resource" id="cond_flag_110"]
+[sub_resource type="Resource" id="cond_flag_161"]
 script = ExtResource("cond_flag")
 negate = true
 flag = &"mestema_said_baron"
 
-[sub_resource type="Resource" id="dialogue_choice_111"]
+[sub_resource type="Resource" id="dialogue_choice_162"]
 script = ExtResource("dialogue_choice")
 next_id = &"ask_2"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_110")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_161")])
 
-[sub_resource type="Resource" id="cond_flag_112"]
+[sub_resource type="Resource" id="cond_flag_163"]
 script = ExtResource("cond_flag")
 negate = true
 flag = &"mestema_said_trust"
 
-[sub_resource type="Resource" id="dialogue_choice_113"]
+[sub_resource type="Resource" id="dialogue_choice_164"]
 script = ExtResource("dialogue_choice")
 next_id = &"ask_2"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_112")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_163")])
 
-[sub_resource type="Resource" id="cond_flag_114"]
+[sub_resource type="Resource" id="cond_flag_165"]
 script = ExtResource("cond_flag")
 negate = true
 flag = &"mestema_said_mad"
 
-[sub_resource type="Resource" id="dialogue_choice_115"]
+[sub_resource type="Resource" id="dialogue_choice_166"]
 script = ExtResource("dialogue_choice")
 next_id = &"ask_3"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_114")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_165")])
 
-[sub_resource type="Resource" id="cond_flag_116"]
+[sub_resource type="Resource" id="cond_flag_167"]
 script = ExtResource("cond_flag")
 negate = true
 flag = &"mestema_said_vote"
 
-[sub_resource type="Resource" id="dialogue_choice_117"]
+[sub_resource type="Resource" id="dialogue_choice_168"]
 script = ExtResource("dialogue_choice")
 next_id = &"ask_3"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_116")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_167")])
 
-[sub_resource type="Resource" id="cond_flag_118"]
+[sub_resource type="Resource" id="cond_flag_169"]
 script = ExtResource("cond_flag")
 negate = true
 flag = &"mestema_said_end"
 
-[sub_resource type="Resource" id="dialogue_choice_119"]
+[sub_resource type="Resource" id="dialogue_choice_170"]
 script = ExtResource("dialogue_choice")
 next_id = &"ask_3"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_118")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_169")])
 
-[sub_resource type="Resource" id="dialogue_choice_120"]
+[sub_resource type="Resource" id="dialogue_choice_171"]
 script = ExtResource("dialogue_choice")
 next_id = &"empty"
 
-[sub_resource type="Resource" id="dialogue_node_121"]
+[sub_resource type="Resource" id="dialogue_node_172"]
 script = ExtResource("dialogue_node")
 id = &"ask"
-choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_103"), SubResource("dialogue_choice_105"), SubResource("dialogue_choice_107"), SubResource("dialogue_choice_109"), SubResource("dialogue_choice_111"), SubResource("dialogue_choice_113"), SubResource("dialogue_choice_115"), SubResource("dialogue_choice_117"), SubResource("dialogue_choice_119"), SubResource("dialogue_choice_120")])
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_154"), SubResource("dialogue_choice_156"), SubResource("dialogue_choice_158"), SubResource("dialogue_choice_160"), SubResource("dialogue_choice_162"), SubResource("dialogue_choice_164"), SubResource("dialogue_choice_166"), SubResource("dialogue_choice_168"), SubResource("dialogue_choice_170"), SubResource("dialogue_choice_171")])
 
-[sub_resource type="Resource" id="cond_flag_122"]
+[sub_resource type="Resource" id="cond_flag_173"]
 script = ExtResource("cond_flag")
 negate = true
 flag = &"mestema_said_cave"
 
-[sub_resource type="Resource" id="dialogue_choice_123"]
+[sub_resource type="Resource" id="dialogue_choice_174"]
 script = ExtResource("dialogue_choice")
 text_key = &"DLG_DREAM_MESTEMA_ASK_1_C1"
 next_id = &"cave_1"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_122")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_173")])
 
-[sub_resource type="Resource" id="cond_flag_124"]
+[sub_resource type="Resource" id="cond_flag_175"]
 script = ExtResource("cond_flag")
 negate = true
 flag = &"mestema_said_satan"
 
-[sub_resource type="Resource" id="dialogue_choice_125"]
+[sub_resource type="Resource" id="dialogue_choice_176"]
 script = ExtResource("dialogue_choice")
 text_key = &"DLG_DREAM_MESTEMA_ASK_1_C2"
 next_id = &"satan_1"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_124")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_175")])
 
-[sub_resource type="Resource" id="cond_flag_126"]
+[sub_resource type="Resource" id="cond_flag_177"]
 script = ExtResource("cond_flag")
 negate = true
 flag = &"mestema_said_place"
 
-[sub_resource type="Resource" id="dialogue_choice_127"]
+[sub_resource type="Resource" id="dialogue_choice_178"]
 script = ExtResource("dialogue_choice")
 text_key = &"DLG_DREAM_MESTEMA_ASK_1_C3"
 next_id = &"place_1"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_126")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_177")])
 
-[sub_resource type="Resource" id="dialogue_choice_128"]
+[sub_resource type="Resource" id="dialogue_choice_179"]
 script = ExtResource("dialogue_choice")
 text_key = &"DLG_DREAM_MESTEMA_ASK_1_C4"
 
-[sub_resource type="Resource" id="dialogue_node_129"]
+[sub_resource type="Resource" id="dialogue_node_180"]
 script = ExtResource("dialogue_node")
 id = &"ask_1"
 text_key = &"DLG_DREAM_MESTEMA_ASK_1"
-choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_123"), SubResource("dialogue_choice_125"), SubResource("dialogue_choice_127"), SubResource("dialogue_choice_128")])
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_174"), SubResource("dialogue_choice_176"), SubResource("dialogue_choice_178"), SubResource("dialogue_choice_179")])
 
-[sub_resource type="Resource" id="cond_flag_130"]
+[sub_resource type="Resource" id="cond_flag_181"]
 script = ExtResource("cond_flag")
 negate = true
 flag = &"mestema_said_circle"
 
-[sub_resource type="Resource" id="dialogue_choice_131"]
+[sub_resource type="Resource" id="dialogue_choice_182"]
 script = ExtResource("dialogue_choice")
 text_key = &"DLG_DREAM_MESTEMA_ASK_2_C1"
 next_id = &"circle_1"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_130")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_181")])
 
-[sub_resource type="Resource" id="cond_flag_132"]
+[sub_resource type="Resource" id="cond_flag_183"]
 script = ExtResource("cond_flag")
 negate = true
 flag = &"mestema_said_baron"
 
-[sub_resource type="Resource" id="dialogue_choice_133"]
+[sub_resource type="Resource" id="dialogue_choice_184"]
 script = ExtResource("dialogue_choice")
 text_key = &"DLG_DREAM_MESTEMA_ASK_2_C2"
 next_id = &"baron_1"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_132")])
-
-[sub_resource type="Resource" id="cond_flag_134"]
-script = ExtResource("cond_flag")
-negate = true
-flag = &"mestema_said_trust"
-
-[sub_resource type="Resource" id="dialogue_choice_135"]
-script = ExtResource("dialogue_choice")
-text_key = &"DLG_DREAM_MESTEMA_ASK_2_C3"
-next_id = &"trust_1"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_134")])
-
-[sub_resource type="Resource" id="dialogue_choice_136"]
-script = ExtResource("dialogue_choice")
-text_key = &"DLG_DREAM_MESTEMA_ASK_2_C4"
-
-[sub_resource type="Resource" id="dialogue_node_137"]
-script = ExtResource("dialogue_node")
-id = &"ask_2"
-text_key = &"DLG_DREAM_MESTEMA_ASK_2"
-choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_131"), SubResource("dialogue_choice_133"), SubResource("dialogue_choice_135"), SubResource("dialogue_choice_136")])
-
-[sub_resource type="Resource" id="cond_flag_138"]
-script = ExtResource("cond_flag")
-negate = true
-flag = &"mestema_said_mad"
-
-[sub_resource type="Resource" id="dialogue_choice_139"]
-script = ExtResource("dialogue_choice")
-text_key = &"DLG_DREAM_MESTEMA_ASK_3_C1"
-next_id = &"mad_1"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_138")])
-
-[sub_resource type="Resource" id="cond_flag_140"]
-script = ExtResource("cond_flag")
-negate = true
-flag = &"mestema_said_vote"
-
-[sub_resource type="Resource" id="dialogue_choice_141"]
-script = ExtResource("dialogue_choice")
-text_key = &"DLG_DREAM_MESTEMA_ASK_3_C2"
-next_id = &"vote_1"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_140")])
-
-[sub_resource type="Resource" id="cond_flag_142"]
-script = ExtResource("cond_flag")
-negate = true
-flag = &"mestema_said_end"
-
-[sub_resource type="Resource" id="dialogue_choice_143"]
-script = ExtResource("dialogue_choice")
-text_key = &"DLG_DREAM_MESTEMA_ASK_3_C3"
-next_id = &"end_1"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_142")])
-
-[sub_resource type="Resource" id="dialogue_choice_144"]
-script = ExtResource("dialogue_choice")
-text_key = &"DLG_DREAM_MESTEMA_ASK_3_C4"
-
-[sub_resource type="Resource" id="dialogue_node_145"]
-script = ExtResource("dialogue_node")
-id = &"ask_3"
-text_key = &"DLG_DREAM_MESTEMA_ASK_3"
-choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_139"), SubResource("dialogue_choice_141"), SubResource("dialogue_choice_143"), SubResource("dialogue_choice_144")])
-
-[sub_resource type="Resource" id="eff_flag_146"]
-script = ExtResource("eff_flag")
-flag = &"mestema_said_cave"
-
-[sub_resource type="Resource" id="eff_flag_147"]
-script = ExtResource("eff_flag")
-flag = &"mestema_answered"
-
-[sub_resource type="Resource" id="dialogue_node_148"]
-script = ExtResource("dialogue_node")
-id = &"cave_1"
-text_key = &"DLG_DREAM_MESTEMA_CAVE_1"
-effects = Array[ExtResource("eff")]([SubResource("eff_flag_146"), SubResource("eff_flag_147")])
-next_id = &"cave_2"
-
-[sub_resource type="Resource" id="dialogue_node_149"]
-script = ExtResource("dialogue_node")
-id = &"cave_2"
-text_key = &"DLG_DREAM_MESTEMA_CAVE_2"
-next_id = &"wish"
-
-[sub_resource type="Resource" id="eff_flag_150"]
-script = ExtResource("eff_flag")
-flag = &"mestema_said_satan"
-
-[sub_resource type="Resource" id="eff_flag_151"]
-script = ExtResource("eff_flag")
-flag = &"mestema_answered"
-
-[sub_resource type="Resource" id="dialogue_node_152"]
-script = ExtResource("dialogue_node")
-id = &"satan_1"
-text_key = &"DLG_DREAM_MESTEMA_SATAN_1"
-effects = Array[ExtResource("eff")]([SubResource("eff_flag_150"), SubResource("eff_flag_151")])
-next_id = &"satan_2"
-
-[sub_resource type="Resource" id="dialogue_node_153"]
-script = ExtResource("dialogue_node")
-id = &"satan_2"
-text_key = &"DLG_DREAM_MESTEMA_SATAN_2"
-next_id = &"wish"
-
-[sub_resource type="Resource" id="eff_flag_154"]
-script = ExtResource("eff_flag")
-flag = &"mestema_said_place"
-
-[sub_resource type="Resource" id="eff_flag_155"]
-script = ExtResource("eff_flag")
-flag = &"mestema_answered"
-
-[sub_resource type="Resource" id="dialogue_node_156"]
-script = ExtResource("dialogue_node")
-id = &"place_1"
-text_key = &"DLG_DREAM_MESTEMA_PLACE_1"
-effects = Array[ExtResource("eff")]([SubResource("eff_flag_154"), SubResource("eff_flag_155")])
-next_id = &"place_2"
-
-[sub_resource type="Resource" id="dialogue_node_157"]
-script = ExtResource("dialogue_node")
-id = &"place_2"
-text_key = &"DLG_DREAM_MESTEMA_PLACE_2"
-next_id = &"wish"
-
-[sub_resource type="Resource" id="eff_flag_158"]
-script = ExtResource("eff_flag")
-flag = &"mestema_said_circle"
-
-[sub_resource type="Resource" id="eff_flag_159"]
-script = ExtResource("eff_flag")
-flag = &"mestema_answered"
-
-[sub_resource type="Resource" id="dialogue_node_160"]
-script = ExtResource("dialogue_node")
-id = &"circle_1"
-text_key = &"DLG_DREAM_MESTEMA_CIRCLE_1"
-effects = Array[ExtResource("eff")]([SubResource("eff_flag_158"), SubResource("eff_flag_159")])
-next_id = &"circle_2"
-
-[sub_resource type="Resource" id="dialogue_node_161"]
-script = ExtResource("dialogue_node")
-id = &"circle_2"
-text_key = &"DLG_DREAM_MESTEMA_CIRCLE_2"
-next_id = &"wish"
-
-[sub_resource type="Resource" id="eff_flag_162"]
-script = ExtResource("eff_flag")
-flag = &"mestema_said_baron"
-
-[sub_resource type="Resource" id="eff_flag_163"]
-script = ExtResource("eff_flag")
-flag = &"mestema_answered"
-
-[sub_resource type="Resource" id="dialogue_node_164"]
-script = ExtResource("dialogue_node")
-id = &"baron_1"
-text_key = &"DLG_DREAM_MESTEMA_BARON_1"
-effects = Array[ExtResource("eff")]([SubResource("eff_flag_162"), SubResource("eff_flag_163")])
-next_id = &"baron_2"
-
-[sub_resource type="Resource" id="dialogue_node_165"]
-script = ExtResource("dialogue_node")
-id = &"baron_2"
-text_key = &"DLG_DREAM_MESTEMA_BARON_2"
-next_id = &"wish"
-
-[sub_resource type="Resource" id="eff_flag_166"]
-script = ExtResource("eff_flag")
-flag = &"mestema_said_trust"
-
-[sub_resource type="Resource" id="eff_flag_167"]
-script = ExtResource("eff_flag")
-flag = &"mestema_answered"
-
-[sub_resource type="Resource" id="dialogue_node_168"]
-script = ExtResource("dialogue_node")
-id = &"trust_1"
-text_key = &"DLG_DREAM_MESTEMA_TRUST_1"
-effects = Array[ExtResource("eff")]([SubResource("eff_flag_166"), SubResource("eff_flag_167")])
-next_id = &"trust_2"
-
-[sub_resource type="Resource" id="dialogue_node_169"]
-script = ExtResource("dialogue_node")
-id = &"trust_2"
-text_key = &"DLG_DREAM_MESTEMA_TRUST_2"
-next_id = &"wish"
-
-[sub_resource type="Resource" id="eff_flag_170"]
-script = ExtResource("eff_flag")
-flag = &"mestema_said_mad"
-
-[sub_resource type="Resource" id="eff_flag_171"]
-script = ExtResource("eff_flag")
-flag = &"mestema_answered"
-
-[sub_resource type="Resource" id="dialogue_node_172"]
-script = ExtResource("dialogue_node")
-id = &"mad_1"
-text_key = &"DLG_DREAM_MESTEMA_MAD_1"
-effects = Array[ExtResource("eff")]([SubResource("eff_flag_170"), SubResource("eff_flag_171")])
-next_id = &"mad_2"
-
-[sub_resource type="Resource" id="dialogue_node_173"]
-script = ExtResource("dialogue_node")
-id = &"mad_2"
-text_key = &"DLG_DREAM_MESTEMA_MAD_2"
-next_id = &"wish"
-
-[sub_resource type="Resource" id="eff_flag_174"]
-script = ExtResource("eff_flag")
-flag = &"mestema_said_vote"
-
-[sub_resource type="Resource" id="eff_flag_175"]
-script = ExtResource("eff_flag")
-flag = &"mestema_answered"
-
-[sub_resource type="Resource" id="dialogue_node_176"]
-script = ExtResource("dialogue_node")
-id = &"vote_1"
-text_key = &"DLG_DREAM_MESTEMA_VOTE_1"
-effects = Array[ExtResource("eff")]([SubResource("eff_flag_174"), SubResource("eff_flag_175")])
-next_id = &"vote_2"
-
-[sub_resource type="Resource" id="dialogue_node_177"]
-script = ExtResource("dialogue_node")
-id = &"vote_2"
-text_key = &"DLG_DREAM_MESTEMA_VOTE_2"
-next_id = &"wish"
-
-[sub_resource type="Resource" id="eff_flag_178"]
-script = ExtResource("eff_flag")
-flag = &"mestema_said_end"
-
-[sub_resource type="Resource" id="eff_flag_179"]
-script = ExtResource("eff_flag")
-flag = &"mestema_answered"
-
-[sub_resource type="Resource" id="dialogue_node_180"]
-script = ExtResource("dialogue_node")
-id = &"end_1"
-text_key = &"DLG_DREAM_MESTEMA_END_1"
-effects = Array[ExtResource("eff")]([SubResource("eff_flag_178"), SubResource("eff_flag_179")])
-next_id = &"end_2"
-
-[sub_resource type="Resource" id="dialogue_node_181"]
-script = ExtResource("dialogue_node")
-id = &"end_2"
-text_key = &"DLG_DREAM_MESTEMA_END_2"
-next_id = &"wish"
-
-[sub_resource type="Resource" id="eff_flag_182"]
-script = ExtResource("eff_flag")
-flag = &"mestema_answered"
-
-[sub_resource type="Resource" id="dialogue_node_183"]
-script = ExtResource("dialogue_node")
-id = &"empty"
-text_key = &"DLG_DREAM_MESTEMA_EMPTY"
-effects = Array[ExtResource("eff")]([SubResource("eff_flag_182")])
-
-[sub_resource type="Resource" id="cond_flag_184"]
-script = ExtResource("cond_flag")
-flag = &"mestema_wants_garlic"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_183")])
 
 [sub_resource type="Resource" id="cond_flag_185"]
 script = ExtResource("cond_flag")
 negate = true
-flag = &"mestema_had_garlic"
+flag = &"mestema_said_trust"
 
 [sub_resource type="Resource" id="dialogue_choice_186"]
 script = ExtResource("dialogue_choice")
-next_id = &"wait"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_184"), SubResource("cond_flag_185")])
+text_key = &"DLG_DREAM_MESTEMA_ASK_2_C3"
+next_id = &"trust_1"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_185")])
 
-[sub_resource type="Resource" id="cond_flag_187"]
-script = ExtResource("cond_flag")
-flag = &"mestema_wants_bed"
+[sub_resource type="Resource" id="dialogue_choice_187"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_DREAM_MESTEMA_ASK_2_C4"
 
-[sub_resource type="Resource" id="cond_flag_188"]
+[sub_resource type="Resource" id="dialogue_node_188"]
+script = ExtResource("dialogue_node")
+id = &"ask_2"
+text_key = &"DLG_DREAM_MESTEMA_ASK_2"
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_182"), SubResource("dialogue_choice_184"), SubResource("dialogue_choice_186"), SubResource("dialogue_choice_187")])
+
+[sub_resource type="Resource" id="cond_flag_189"]
 script = ExtResource("cond_flag")
 negate = true
-flag = &"mestema_had_bed"
+flag = &"mestema_said_mad"
 
-[sub_resource type="Resource" id="dialogue_choice_189"]
+[sub_resource type="Resource" id="dialogue_choice_190"]
 script = ExtResource("dialogue_choice")
-next_id = &"wait"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_187"), SubResource("cond_flag_188")])
-
-[sub_resource type="Resource" id="cond_flag_190"]
-script = ExtResource("cond_flag")
-flag = &"mestema_wants_dose"
+text_key = &"DLG_DREAM_MESTEMA_ASK_3_C1"
+next_id = &"mad_1"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_189")])
 
 [sub_resource type="Resource" id="cond_flag_191"]
 script = ExtResource("cond_flag")
 negate = true
-flag = &"mestema_had_dose"
+flag = &"mestema_said_vote"
 
 [sub_resource type="Resource" id="dialogue_choice_192"]
 script = ExtResource("dialogue_choice")
-next_id = &"wait"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_190"), SubResource("cond_flag_191")])
+text_key = &"DLG_DREAM_MESTEMA_ASK_3_C2"
+next_id = &"vote_1"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_191")])
 
 [sub_resource type="Resource" id="cond_flag_193"]
 script = ExtResource("cond_flag")
+negate = true
+flag = &"mestema_said_end"
+
+[sub_resource type="Resource" id="dialogue_choice_194"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_DREAM_MESTEMA_ASK_3_C3"
+next_id = &"end_1"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_193")])
+
+[sub_resource type="Resource" id="dialogue_choice_195"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_DREAM_MESTEMA_ASK_3_C4"
+
+[sub_resource type="Resource" id="dialogue_node_196"]
+script = ExtResource("dialogue_node")
+id = &"ask_3"
+text_key = &"DLG_DREAM_MESTEMA_ASK_3"
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_190"), SubResource("dialogue_choice_192"), SubResource("dialogue_choice_194"), SubResource("dialogue_choice_195")])
+
+[sub_resource type="Resource" id="eff_flag_197"]
+script = ExtResource("eff_flag")
+flag = &"mestema_answered"
+
+[sub_resource type="Resource" id="dialogue_node_198"]
+script = ExtResource("dialogue_node")
+id = &"cave_1"
+text_key = &"DLG_DREAM_MESTEMA_CAVE_1"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_197")])
+next_id = &"cave_2"
+
+[sub_resource type="Resource" id="eff_flag_199"]
+script = ExtResource("eff_flag")
+flag = &"mestema_said_cave"
+
+[sub_resource type="Resource" id="dialogue_node_200"]
+script = ExtResource("dialogue_node")
+id = &"cave_2"
+text_key = &"DLG_DREAM_MESTEMA_CAVE_2"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_199")])
+next_id = &"wish"
+
+[sub_resource type="Resource" id="eff_flag_201"]
+script = ExtResource("eff_flag")
+flag = &"mestema_answered"
+
+[sub_resource type="Resource" id="dialogue_node_202"]
+script = ExtResource("dialogue_node")
+id = &"satan_1"
+text_key = &"DLG_DREAM_MESTEMA_SATAN_1"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_201")])
+next_id = &"satan_2"
+
+[sub_resource type="Resource" id="eff_flag_203"]
+script = ExtResource("eff_flag")
+flag = &"mestema_said_satan"
+
+[sub_resource type="Resource" id="dialogue_node_204"]
+script = ExtResource("dialogue_node")
+id = &"satan_2"
+text_key = &"DLG_DREAM_MESTEMA_SATAN_2"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_203")])
+next_id = &"wish"
+
+[sub_resource type="Resource" id="eff_flag_205"]
+script = ExtResource("eff_flag")
+flag = &"mestema_answered"
+
+[sub_resource type="Resource" id="dialogue_node_206"]
+script = ExtResource("dialogue_node")
+id = &"place_1"
+text_key = &"DLG_DREAM_MESTEMA_PLACE_1"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_205")])
+next_id = &"place_2"
+
+[sub_resource type="Resource" id="eff_flag_207"]
+script = ExtResource("eff_flag")
+flag = &"mestema_said_place"
+
+[sub_resource type="Resource" id="dialogue_node_208"]
+script = ExtResource("dialogue_node")
+id = &"place_2"
+text_key = &"DLG_DREAM_MESTEMA_PLACE_2"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_207")])
+next_id = &"wish"
+
+[sub_resource type="Resource" id="eff_flag_209"]
+script = ExtResource("eff_flag")
+flag = &"mestema_answered"
+
+[sub_resource type="Resource" id="dialogue_node_210"]
+script = ExtResource("dialogue_node")
+id = &"circle_1"
+text_key = &"DLG_DREAM_MESTEMA_CIRCLE_1"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_209")])
+next_id = &"circle_2"
+
+[sub_resource type="Resource" id="eff_flag_211"]
+script = ExtResource("eff_flag")
+flag = &"mestema_said_circle"
+
+[sub_resource type="Resource" id="dialogue_node_212"]
+script = ExtResource("dialogue_node")
+id = &"circle_2"
+text_key = &"DLG_DREAM_MESTEMA_CIRCLE_2"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_211")])
+next_id = &"wish"
+
+[sub_resource type="Resource" id="eff_flag_213"]
+script = ExtResource("eff_flag")
+flag = &"mestema_answered"
+
+[sub_resource type="Resource" id="dialogue_node_214"]
+script = ExtResource("dialogue_node")
+id = &"baron_1"
+text_key = &"DLG_DREAM_MESTEMA_BARON_1"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_213")])
+next_id = &"baron_2"
+
+[sub_resource type="Resource" id="eff_flag_215"]
+script = ExtResource("eff_flag")
+flag = &"mestema_said_baron"
+
+[sub_resource type="Resource" id="dialogue_node_216"]
+script = ExtResource("dialogue_node")
+id = &"baron_2"
+text_key = &"DLG_DREAM_MESTEMA_BARON_2"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_215")])
+next_id = &"wish"
+
+[sub_resource type="Resource" id="eff_flag_217"]
+script = ExtResource("eff_flag")
+flag = &"mestema_answered"
+
+[sub_resource type="Resource" id="dialogue_node_218"]
+script = ExtResource("dialogue_node")
+id = &"trust_1"
+text_key = &"DLG_DREAM_MESTEMA_TRUST_1"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_217")])
+next_id = &"trust_2"
+
+[sub_resource type="Resource" id="eff_flag_219"]
+script = ExtResource("eff_flag")
+flag = &"mestema_said_trust"
+
+[sub_resource type="Resource" id="dialogue_node_220"]
+script = ExtResource("dialogue_node")
+id = &"trust_2"
+text_key = &"DLG_DREAM_MESTEMA_TRUST_2"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_219")])
+next_id = &"wish"
+
+[sub_resource type="Resource" id="eff_flag_221"]
+script = ExtResource("eff_flag")
+flag = &"mestema_answered"
+
+[sub_resource type="Resource" id="dialogue_node_222"]
+script = ExtResource("dialogue_node")
+id = &"mad_1"
+text_key = &"DLG_DREAM_MESTEMA_MAD_1"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_221")])
+next_id = &"mad_2"
+
+[sub_resource type="Resource" id="eff_flag_223"]
+script = ExtResource("eff_flag")
+flag = &"mestema_said_mad"
+
+[sub_resource type="Resource" id="dialogue_node_224"]
+script = ExtResource("dialogue_node")
+id = &"mad_2"
+text_key = &"DLG_DREAM_MESTEMA_MAD_2"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_223")])
+next_id = &"wish"
+
+[sub_resource type="Resource" id="eff_flag_225"]
+script = ExtResource("eff_flag")
+flag = &"mestema_answered"
+
+[sub_resource type="Resource" id="dialogue_node_226"]
+script = ExtResource("dialogue_node")
+id = &"vote_1"
+text_key = &"DLG_DREAM_MESTEMA_VOTE_1"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_225")])
+next_id = &"vote_2"
+
+[sub_resource type="Resource" id="eff_flag_227"]
+script = ExtResource("eff_flag")
+flag = &"mestema_said_vote"
+
+[sub_resource type="Resource" id="dialogue_node_228"]
+script = ExtResource("dialogue_node")
+id = &"vote_2"
+text_key = &"DLG_DREAM_MESTEMA_VOTE_2"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_227")])
+next_id = &"wish"
+
+[sub_resource type="Resource" id="eff_flag_229"]
+script = ExtResource("eff_flag")
+flag = &"mestema_answered"
+
+[sub_resource type="Resource" id="dialogue_node_230"]
+script = ExtResource("dialogue_node")
+id = &"end_1"
+text_key = &"DLG_DREAM_MESTEMA_END_1"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_229")])
+next_id = &"end_2"
+
+[sub_resource type="Resource" id="eff_flag_231"]
+script = ExtResource("eff_flag")
+flag = &"mestema_said_end"
+
+[sub_resource type="Resource" id="dialogue_node_232"]
+script = ExtResource("dialogue_node")
+id = &"end_2"
+text_key = &"DLG_DREAM_MESTEMA_END_2"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_231")])
+next_id = &"wish"
+
+[sub_resource type="Resource" id="dialogue_node_233"]
+script = ExtResource("dialogue_node")
+id = &"empty"
+text_key = &"DLG_DREAM_MESTEMA_EMPTY"
+
+[sub_resource type="Resource" id="cond_flag_234"]
+script = ExtResource("cond_flag")
+flag = &"mestema_wants_garlic"
+
+[sub_resource type="Resource" id="cond_flag_235"]
+script = ExtResource("cond_flag")
+negate = true
+flag = &"mestema_had_garlic"
+
+[sub_resource type="Resource" id="dialogue_choice_236"]
+script = ExtResource("dialogue_choice")
+next_id = &"wait"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_234"), SubResource("cond_flag_235")])
+
+[sub_resource type="Resource" id="cond_flag_237"]
+script = ExtResource("cond_flag")
+flag = &"mestema_wants_bed"
+
+[sub_resource type="Resource" id="cond_flag_238"]
+script = ExtResource("cond_flag")
+negate = true
+flag = &"mestema_had_bed"
+
+[sub_resource type="Resource" id="dialogue_choice_239"]
+script = ExtResource("dialogue_choice")
+next_id = &"wait"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_237"), SubResource("cond_flag_238")])
+
+[sub_resource type="Resource" id="cond_flag_240"]
+script = ExtResource("cond_flag")
+flag = &"mestema_wants_dose"
+
+[sub_resource type="Resource" id="cond_flag_241"]
+script = ExtResource("cond_flag")
+negate = true
+flag = &"mestema_had_dose"
+
+[sub_resource type="Resource" id="dialogue_choice_242"]
+script = ExtResource("dialogue_choice")
+next_id = &"wait"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_240"), SubResource("cond_flag_241")])
+
+[sub_resource type="Resource" id="cond_flag_243"]
+script = ExtResource("cond_flag")
 flag = &"mestema_wants_chain"
 
-[sub_resource type="Resource" id="cond_flag_194"]
+[sub_resource type="Resource" id="cond_flag_244"]
 script = ExtResource("cond_flag")
 negate = true
 flag = &"mestema_had_chain"
 
-[sub_resource type="Resource" id="dialogue_choice_195"]
+[sub_resource type="Resource" id="dialogue_choice_245"]
 script = ExtResource("dialogue_choice")
 next_id = &"wait"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_193"), SubResource("cond_flag_194")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_243"), SubResource("cond_flag_244")])
 
-[sub_resource type="Resource" id="cond_flag_196"]
+[sub_resource type="Resource" id="cond_flag_246"]
 script = ExtResource("cond_flag")
 flag = &"mestema_wants_hands"
 
-[sub_resource type="Resource" id="cond_flag_197"]
+[sub_resource type="Resource" id="cond_flag_247"]
 script = ExtResource("cond_flag")
 negate = true
 flag = &"mestema_had_hands"
 
-[sub_resource type="Resource" id="dialogue_choice_198"]
+[sub_resource type="Resource" id="dialogue_choice_248"]
 script = ExtResource("dialogue_choice")
 next_id = &"wait"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_196"), SubResource("cond_flag_197")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_246"), SubResource("cond_flag_247")])
 
-[sub_resource type="Resource" id="cond_flag_199"]
+[sub_resource type="Resource" id="cond_flag_249"]
 script = ExtResource("cond_flag")
 negate = true
 flag = &"mestema_wants_garlic"
 
-[sub_resource type="Resource" id="dialogue_choice_200"]
+[sub_resource type="Resource" id="dialogue_choice_250"]
 script = ExtResource("dialogue_choice")
 next_id = &"want_garlic"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_199")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_249")])
 
-[sub_resource type="Resource" id="cond_flag_201"]
+[sub_resource type="Resource" id="cond_flag_251"]
 script = ExtResource("cond_flag")
 negate = true
 flag = &"mestema_wants_bed"
 
-[sub_resource type="Resource" id="cond_npc_dead_202"]
+[sub_resource type="Resource" id="cond_flag_252"]
+script = ExtResource("cond_flag")
+negate = true
+flag = &"innkeeper_told_of_brother"
+
+[sub_resource type="Resource" id="cond_npc_dead_253"]
 script = ExtResource("cond_npc_dead")
 negate = true
 npc_id = &"npc_innkeeper"
 
-[sub_resource type="Resource" id="dialogue_choice_203"]
+[sub_resource type="Resource" id="dialogue_choice_254"]
 script = ExtResource("dialogue_choice")
 next_id = &"want_bed"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_201"), SubResource("cond_npc_dead_202")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_251"), SubResource("cond_flag_252"), SubResource("cond_npc_dead_253")])
 
-[sub_resource type="Resource" id="cond_flag_204"]
+[sub_resource type="Resource" id="cond_flag_255"]
 script = ExtResource("cond_flag")
 negate = true
 flag = &"mestema_wants_dose"
 
-[sub_resource type="Resource" id="cond_npc_dead_205"]
+[sub_resource type="Resource" id="cond_status_256"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = 2
+
+[sub_resource type="Resource" id="cond_truth_257"]
+script = ExtResource("cond_truth")
+negate = true
+truth_id = &"tru_dose"
+
+[sub_resource type="Resource" id="cond_npc_dead_258"]
 script = ExtResource("cond_npc_dead")
 negate = true
 npc_id = &"npc_herbalist"
 
-[sub_resource type="Resource" id="dialogue_choice_206"]
+[sub_resource type="Resource" id="dialogue_choice_259"]
 script = ExtResource("dialogue_choice")
 next_id = &"want_dose"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_204"), SubResource("cond_npc_dead_205")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_255"), SubResource("cond_status_256"), SubResource("cond_truth_257"), SubResource("cond_npc_dead_258")])
 
-[sub_resource type="Resource" id="cond_flag_207"]
+[sub_resource type="Resource" id="cond_flag_260"]
 script = ExtResource("cond_flag")
 negate = true
 flag = &"mestema_wants_chain"
 
-[sub_resource type="Resource" id="cond_npc_dead_208"]
+[sub_resource type="Resource" id="cond_status_261"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = 2
+
+[sub_resource type="Resource" id="cond_truth_262"]
+script = ExtResource("cond_truth")
+negate = true
+truth_id = &"tru_chain"
+
+[sub_resource type="Resource" id="cond_npc_dead_263"]
 script = ExtResource("cond_npc_dead")
 negate = true
 npc_id = &"npc_blacksmith"
 
-[sub_resource type="Resource" id="dialogue_choice_209"]
+[sub_resource type="Resource" id="dialogue_choice_264"]
 script = ExtResource("dialogue_choice")
 next_id = &"want_chain"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_207"), SubResource("cond_npc_dead_208")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_260"), SubResource("cond_status_261"), SubResource("cond_truth_262"), SubResource("cond_npc_dead_263")])
 
-[sub_resource type="Resource" id="cond_flag_210"]
+[sub_resource type="Resource" id="cond_flag_265"]
 script = ExtResource("cond_flag")
 negate = true
 flag = &"mestema_wants_hands"
 
-[sub_resource type="Resource" id="dialogue_choice_211"]
+[sub_resource type="Resource" id="dialogue_choice_266"]
 script = ExtResource("dialogue_choice")
 next_id = &"want_hands"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_210")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_265")])
 
-[sub_resource type="Resource" id="dialogue_choice_212"]
+[sub_resource type="Resource" id="dialogue_choice_267"]
 script = ExtResource("dialogue_choice")
 next_id = &"no_wish"
 
-[sub_resource type="Resource" id="dialogue_node_213"]
+[sub_resource type="Resource" id="dialogue_node_268"]
 script = ExtResource("dialogue_node")
 id = &"wish"
-choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_186"), SubResource("dialogue_choice_189"), SubResource("dialogue_choice_192"), SubResource("dialogue_choice_195"), SubResource("dialogue_choice_198"), SubResource("dialogue_choice_200"), SubResource("dialogue_choice_203"), SubResource("dialogue_choice_206"), SubResource("dialogue_choice_209"), SubResource("dialogue_choice_211"), SubResource("dialogue_choice_212")])
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_236"), SubResource("dialogue_choice_239"), SubResource("dialogue_choice_242"), SubResource("dialogue_choice_245"), SubResource("dialogue_choice_248"), SubResource("dialogue_choice_250"), SubResource("dialogue_choice_254"), SubResource("dialogue_choice_259"), SubResource("dialogue_choice_264"), SubResource("dialogue_choice_266"), SubResource("dialogue_choice_267")])
 
-[sub_resource type="Resource" id="eff_flag_214"]
+[sub_resource type="Resource" id="eff_flag_269"]
 script = ExtResource("eff_flag")
 flag = &"mestema_wants_garlic"
 
-[sub_resource type="Resource" id="dialogue_node_215"]
+[sub_resource type="Resource" id="dialogue_node_270"]
 script = ExtResource("dialogue_node")
 id = &"want_garlic"
 text_key = &"DLG_DREAM_MESTEMA_WANT_GARLIC"
-effects = Array[ExtResource("eff")]([SubResource("eff_flag_214")])
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_269")])
 
-[sub_resource type="Resource" id="eff_flag_216"]
+[sub_resource type="Resource" id="eff_flag_271"]
 script = ExtResource("eff_flag")
 flag = &"mestema_wants_bed"
 
-[sub_resource type="Resource" id="eff_flag_217"]
+[sub_resource type="Resource" id="eff_flag_272"]
 script = ExtResource("eff_flag")
 flag = &"asked_innkeeper_bed"
 value = 0
 
-[sub_resource type="Resource" id="dialogue_node_218"]
+[sub_resource type="Resource" id="dialogue_node_273"]
 script = ExtResource("dialogue_node")
 id = &"want_bed"
 text_key = &"DLG_DREAM_MESTEMA_WANT_BED"
-effects = Array[ExtResource("eff")]([SubResource("eff_flag_216"), SubResource("eff_flag_217")])
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_271"), SubResource("eff_flag_272")])
 
-[sub_resource type="Resource" id="eff_flag_219"]
+[sub_resource type="Resource" id="eff_flag_274"]
 script = ExtResource("eff_flag")
 flag = &"mestema_wants_dose"
 
-[sub_resource type="Resource" id="eff_flag_220"]
+[sub_resource type="Resource" id="eff_flag_275"]
 script = ExtResource("eff_flag")
 flag = &"asked_herbalist_dose"
 value = 0
 
-[sub_resource type="Resource" id="dialogue_node_221"]
+[sub_resource type="Resource" id="dialogue_node_276"]
 script = ExtResource("dialogue_node")
 id = &"want_dose"
 text_key = &"DLG_DREAM_MESTEMA_WANT_DOSE"
-effects = Array[ExtResource("eff")]([SubResource("eff_flag_219"), SubResource("eff_flag_220")])
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_274"), SubResource("eff_flag_275")])
 
-[sub_resource type="Resource" id="eff_flag_222"]
+[sub_resource type="Resource" id="eff_flag_277"]
 script = ExtResource("eff_flag")
 flag = &"mestema_wants_chain"
 
-[sub_resource type="Resource" id="eff_flag_223"]
+[sub_resource type="Resource" id="eff_flag_278"]
 script = ExtResource("eff_flag")
 flag = &"asked_blacksmith_chain"
 value = 0
 
-[sub_resource type="Resource" id="dialogue_node_224"]
+[sub_resource type="Resource" id="dialogue_node_279"]
 script = ExtResource("dialogue_node")
 id = &"want_chain"
 text_key = &"DLG_DREAM_MESTEMA_WANT_CHAIN"
-effects = Array[ExtResource("eff")]([SubResource("eff_flag_222"), SubResource("eff_flag_223")])
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_277"), SubResource("eff_flag_278")])
 
-[sub_resource type="Resource" id="eff_flag_225"]
+[sub_resource type="Resource" id="eff_flag_280"]
 script = ExtResource("eff_flag")
 flag = &"mestema_wants_hands"
 
-[sub_resource type="Resource" id="dialogue_node_226"]
+[sub_resource type="Resource" id="dialogue_node_281"]
 script = ExtResource("dialogue_node")
 id = &"want_hands"
 text_key = &"DLG_DREAM_MESTEMA_WANT_HANDS"
-effects = Array[ExtResource("eff")]([SubResource("eff_flag_225")])
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_280")])
 
-[sub_resource type="Resource" id="dialogue_node_227"]
+[sub_resource type="Resource" id="dialogue_node_282"]
 script = ExtResource("dialogue_node")
 id = &"wait"
 text_key = &"DLG_DREAM_MESTEMA_WAIT"
 
-[sub_resource type="Resource" id="dialogue_node_228"]
+[sub_resource type="Resource" id="dialogue_node_283"]
 script = ExtResource("dialogue_node")
 id = &"no_wish"
 text_key = &"DLG_DREAM_MESTEMA_NO_WISH"
@@ -1166,4 +1443,4 @@ npc_id = &"npc_madman"
 start_id = &"in"
 dream = true
 name_key = &"NPC_MESTEMA_NAME"
-nodes = Array[ExtResource("dialogue_node")]([SubResource("dialogue_node_15"), SubResource("dialogue_node_16"), SubResource("dialogue_node_17"), SubResource("dialogue_node_18"), SubResource("dialogue_node_19"), SubResource("dialogue_node_20"), SubResource("dialogue_node_22"), SubResource("dialogue_node_23"), SubResource("dialogue_node_24"), SubResource("dialogue_node_25"), SubResource("dialogue_node_26"), SubResource("dialogue_node_27"), SubResource("dialogue_node_79"), SubResource("dialogue_node_81"), SubResource("dialogue_node_82"), SubResource("dialogue_node_83"), SubResource("dialogue_node_85"), SubResource("dialogue_node_86"), SubResource("dialogue_node_88"), SubResource("dialogue_node_90"), SubResource("dialogue_node_91"), SubResource("dialogue_node_93"), SubResource("dialogue_node_95"), SubResource("dialogue_node_96"), SubResource("dialogue_node_98"), SubResource("dialogue_node_100"), SubResource("dialogue_node_101"), SubResource("dialogue_node_121"), SubResource("dialogue_node_129"), SubResource("dialogue_node_137"), SubResource("dialogue_node_145"), SubResource("dialogue_node_148"), SubResource("dialogue_node_149"), SubResource("dialogue_node_152"), SubResource("dialogue_node_153"), SubResource("dialogue_node_156"), SubResource("dialogue_node_157"), SubResource("dialogue_node_160"), SubResource("dialogue_node_161"), SubResource("dialogue_node_164"), SubResource("dialogue_node_165"), SubResource("dialogue_node_168"), SubResource("dialogue_node_169"), SubResource("dialogue_node_172"), SubResource("dialogue_node_173"), SubResource("dialogue_node_176"), SubResource("dialogue_node_177"), SubResource("dialogue_node_180"), SubResource("dialogue_node_181"), SubResource("dialogue_node_183"), SubResource("dialogue_node_213"), SubResource("dialogue_node_215"), SubResource("dialogue_node_218"), SubResource("dialogue_node_221"), SubResource("dialogue_node_224"), SubResource("dialogue_node_226"), SubResource("dialogue_node_227"), SubResource("dialogue_node_228")])
+nodes = Array[ExtResource("dialogue_node")]([SubResource("dialogue_node_15"), SubResource("dialogue_node_16"), SubResource("dialogue_node_17"), SubResource("dialogue_node_18"), SubResource("dialogue_node_19"), SubResource("dialogue_node_20"), SubResource("dialogue_node_22"), SubResource("dialogue_node_23"), SubResource("dialogue_node_24"), SubResource("dialogue_node_25"), SubResource("dialogue_node_26"), SubResource("dialogue_node_27"), SubResource("dialogue_node_114"), SubResource("dialogue_node_115"), SubResource("dialogue_node_117"), SubResource("dialogue_node_118"), SubResource("dialogue_node_120"), SubResource("dialogue_node_121"), SubResource("dialogue_node_123"), SubResource("dialogue_node_125"), SubResource("dialogue_node_127"), SubResource("dialogue_node_129"), SubResource("dialogue_node_130"), SubResource("dialogue_node_132"), SubResource("dialogue_node_134"), SubResource("dialogue_node_136"), SubResource("dialogue_node_138"), SubResource("dialogue_node_140"), SubResource("dialogue_node_141"), SubResource("dialogue_node_143"), SubResource("dialogue_node_145"), SubResource("dialogue_node_147"), SubResource("dialogue_node_149"), SubResource("dialogue_node_151"), SubResource("dialogue_node_152"), SubResource("dialogue_node_172"), SubResource("dialogue_node_180"), SubResource("dialogue_node_188"), SubResource("dialogue_node_196"), SubResource("dialogue_node_198"), SubResource("dialogue_node_200"), SubResource("dialogue_node_202"), SubResource("dialogue_node_204"), SubResource("dialogue_node_206"), SubResource("dialogue_node_208"), SubResource("dialogue_node_210"), SubResource("dialogue_node_212"), SubResource("dialogue_node_214"), SubResource("dialogue_node_216"), SubResource("dialogue_node_218"), SubResource("dialogue_node_220"), SubResource("dialogue_node_222"), SubResource("dialogue_node_224"), SubResource("dialogue_node_226"), SubResource("dialogue_node_228"), SubResource("dialogue_node_230"), SubResource("dialogue_node_232"), SubResource("dialogue_node_233"), SubResource("dialogue_node_268"), SubResource("dialogue_node_270"), SubResource("dialogue_node_273"), SubResource("dialogue_node_276"), SubResource("dialogue_node_279"), SubResource("dialogue_node_281"), SubResource("dialogue_node_282"), SubResource("dialogue_node_283")])

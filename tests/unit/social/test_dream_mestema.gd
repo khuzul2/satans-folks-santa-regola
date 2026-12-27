@@ -96,7 +96,8 @@ func _answers() -> int:
 
 
 func test_every_order_of_visits_reaches_every_line_and_runs_dry() -> void:
-	# each night: the errand done (garlic in the pocket, the questions asked, hands clean), left alone, or its people dead
+	# each night: the errand done (garlic in the pocket, the questions asked, hands clean), left alone, its people dead
+	# before or after they were asked, their secret out already, or their doors shut to the player
 	var todo: Array = [[{}, [] as Array[StringName]]]
 	var known: Dictionary[String, bool] = {}
 	var most: int = 0
@@ -104,11 +105,14 @@ func test_every_order_of_visits_reaches_every_line_and_runs_dry() -> void:
 		var entry: Array = todo.pop_back()
 		var flags: Dictionary = entry[0]
 		var were_dead: Array = entry[1]
-		for night: String in ["done", "left", "dead"]:
+		for night: String in ["done", "left", "dead", "known", "shut", "late"]:
 			for pick: int in range(4):
 				for shadow: int in ([1, 3, 4, 5] if flags.size() == 4 else [1]):
 					Game.state.run.flags.assign(flags.duplicate())
 					Game.state.run.shadow_start = shadow
+					Game.state.run.truths_found.clear()
+					Game.state.run.standing_hundredths = 0
+					Game.state.run.flags.erase(&"innkeeper_told_of_brother")
 					Game.state.player.items.clear()
 					Game.state.player.blood = 0.0
 					Game.state.valley.dead_npcs.clear()
@@ -120,8 +124,15 @@ func test_every_order_of_visits_reaches_every_line_and_runs_dry() -> void:
 							Game.set_flag(a)
 					elif night == "left":
 						Game.state.player.blood = 0.5
+					elif night == "known":
+						_learn_all()
+					elif night == "shut":
+						Soul.add_standing(-1000)
 					else:
 						dead = PEOPLE.duplicate()
+						if night == "late":
+							for a: StringName in ASKED:
+								Game.set_flag(a)
 					for who: StringName in dead:
 						Game.state.valley.dead_npcs[who] = 0
 					var before: int = _answers()
@@ -144,3 +155,74 @@ func test_every_order_of_visits_reaches_every_line_and_runs_dry() -> void:
 		if n.text_key != &"" and not _seen.has(n.id):
 			never.append(n.id)
 	assert_eq(never, [] as Array[StringName], "every line of his can be heard")
+
+
+## Their secrets are out by day: nobody can be asked for them again.
+func _learn_all() -> void:
+	Game.set_flag(&"innkeeper_told_of_brother")
+	for t: StringName in [&"tru_dose", &"tru_chain"]:
+		if not Game.state.run.truths_found.has(t):
+			Game.state.run.truths_found.append(t)
+
+
+## The conversation of the waking day, taken to `node` by its own answers; false when they no longer lead there.
+func _by_day(dialogue: StringName, node: StringName) -> bool:
+	var def: DialogueDef = Content.get_def(dialogue) as DialogueDef
+	for i: int in range(6):
+		var t: Talk = Talk.new(def)
+		t.begin()
+		if not t.is_open() or i >= t.line.choice_keys.size():
+			t.close(&"left")
+			continue
+		t.choose(i)
+		var there: bool = t.is_open() and t.line.text_key == def.nodes.filter(func(n: DialogueNode) -> bool: return n.id == node)[0].text_key
+		t.close(&"left")
+		if there:
+			return true
+	return false
+
+
+func test_the_errands_are_done_by_the_real_talks_of_the_day() -> void:
+	for step: Array in [[&"garlic", &"", &""], [&"bed", &"dlg_innkeeper", &"guest"], [&"dose", &"dlg_herbalist", &"asks"],
+			[&"chain", &"dlg_blacksmith", &"chain"]]:
+		var what: String = str(step[0])
+		var said: Array[StringName] = _visit(0)
+		assert_true(said.has(StringName("DLG_DREAM_MESTEMA_WANT_" + what.to_upper())), "%s is asked for: %s" % [what, str(said)])
+		if what == "garlic":
+			Game.add_item(&"itm_garlic", 1)
+			continue
+		var asked: StringName = ASKED[["bed", "dose", "chain"].find(what)]
+		assert_false(Game.flag(asked), "not done beforehand")
+		# the first meeting may not offer the question yet
+		var dialogue: StringName = StringName(str(step[1]))
+		var node: StringName = StringName(str(step[2]))
+		if not _by_day(dialogue, node):
+			assert_true(_by_day(dialogue, node), "%s can be asked by day" % what)
+		assert_true(Game.flag(asked), "%s: the day's talk counts" % what)
+	assert_true(_visit(0).has(&"DLG_DREAM_MESTEMA_CHAIN_YES"))
+
+
+func test_what_is_known_already_is_never_an_errand() -> void:
+	_learn_all()
+	_visit(0)
+	Game.add_item(&"itm_garlic", 1)
+	var said: Array[StringName] = _visit(0)
+	assert_true(said.has(&"DLG_DREAM_MESTEMA_WANT_HANDS"), "nothing else is left to ask for: %s" % str(said))
+
+
+func test_an_answer_broken_off_can_be_asked_again() -> void:
+	Game.set_flag(&"dream_met_mestema")
+	Game.set_flag(ANSWERED, false)
+	var t: Talk = Talk.new(_def())
+	t.begin()
+	for i: int in range(STEPS_MAX):
+		if t.line.text_key == &"DLG_DREAM_MESTEMA_CAVE_1":
+			break
+		if t.line.choice_keys.is_empty():
+			t.confirm()
+		else:
+			t.choose(0)
+	assert_eq(t.line.text_key, &"DLG_DREAM_MESTEMA_CAVE_1")
+	t.close(&"left")
+	assert_eq(_talk(0), [&"DLG_DREAM_MESTEMA_CANDLE"] as Array[StringName], "one answer a night all the same")
+	assert_true(_visit(0).has(&"DLG_DREAM_MESTEMA_CAVE_2"), "the whole of it the next night")

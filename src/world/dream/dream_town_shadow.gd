@@ -49,7 +49,7 @@ func has_crosses() -> bool:
 
 
 func has_vigilio() -> bool:
-	return _all or level >= tuning.vigilio_from
+	return _all or (level >= tuning.vigilio_from and not DreamTown.is_dead(VIGILIO))
 
 
 ## Candles held in a hand beside the sleepers'.

@@ -412,3 +412,37 @@ func _reached(town: DreamTown, to: Vector2) -> bool:
 				seen[next] = true
 				open.append(next)
 	return false
+
+
+func test_at_five_the_loud_owner_says_the_common_line_first_and_is_heard_at_the_last() -> void:
+	var town: DreamTown = await _enter(5)
+	var owner: DreamSleeper = null
+	for s: DreamSleeper in town.sleepers:
+		if town.loud != null and s.actor_id == town.loud.who:
+			owner = s
+	assert_not_null(owner, "somebody's house is loud")
+	if owner == null:
+		return
+	var flag: StringName = StringName("dream_heard_" + String(owner.actor_id))
+	var lines: int = DreamRoster.lines_of(town.loud.says)
+	owner.interactable.trigger(_main.player)
+	await _frames(2)
+	assert_eq(town.subtitle.text, tr(owner.opening[0]))
+	for i: int in range(lines):
+		assert_false(Game.flag(flag), "not heard out yet")
+		owner.interactable.trigger(_main.player)
+		await _frames(2)
+		assert_eq(town.subtitle.text, tr("DREAM_%s_%d" % [town.loud.says, i + 1]))
+	assert_true(Game.flag(flag))
+
+
+func test_the_dead_mestema_stands_silent_and_the_dead_vigilio_is_gone() -> void:
+	Game.kill_npc(&"npc_madman", &"", 0)
+	Game.kill_npc(&"npc_inquisitor", &"", 0)
+	await _frames(3)
+	var town: DreamTown = await _enter(4)
+	assert_true(town.mestema.awake)
+	assert_eq(town.mestema.pose.act, DreamSleeperPose.Act.AWAKE)
+	assert_null(town.mestema.interactable, "nothing to use")
+	for m: DreamCrowd.Member in town.crowd.members:
+		assert_ne(m.sleeper.actor_id, &"npc_inquisitor")

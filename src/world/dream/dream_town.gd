@@ -49,6 +49,7 @@ const LOOK_DOT: float = 0.96
 const LOOK_M: float = 14.0
 ## On the rim of the well, under its roof: the seat his clips are made for (tools/forge/seat_clips.py).
 const MESTEMA_AT: Vector3 = Vector3(0.571, -0.07, 0.101)
+const MESTEMA_DEAD_AT: Vector3 = Vector3(1.9, -0.1, 0.336)
 
 static var _held: Array[Resource] = []      # what the prewarm loaded: freed, it would load and compile again
 static var _prewarmed: bool = false
@@ -248,7 +249,7 @@ func _on_sleeper(s: DreamSleeper) -> void:
 	else:
 		_speaker = s
 		var says: StringName = loud.says if loud != null and loud.who == s.actor_id else s.id
-		speech.say(says, DreamSpeech.line_keys(says, DreamRoster.lines_of(says)))
+		speech.say(says, s.opening + DreamSpeech.line_keys(says, DreamRoster.lines_of(says)))
 
 
 ## A sleeper counts as heard once the last line of their speech has begun.
@@ -363,7 +364,7 @@ func _who_is_there() -> Array[DreamRoster.Entry]:
 	DreamRoster.dress(roster, village.wear_of if village != null else Callable())
 	var out: Array[DreamRoster.Entry] = []
 	for e: DreamRoster.Entry in roster:
-		e.awake = _is_dead(e.who)
+		e.awake = is_dead(e.who)
 		if e.awake or village == null or not village.on_watch(e.who):
 			out.append(e)
 	return out
@@ -373,11 +374,11 @@ func _who_is_there() -> Array[DreamRoster.Entry]:
 func _tonights_loud() -> DreamRoster.Loud:
 	var list: Array[DreamRoster.Loud] = DreamRoster.load_loud(roster)
 	var village: VillageDirector = null if prewarming else VillageDirector.current()
-	return DreamRoster.loud_of(list, Game.state.valley.world_seed, Clock.day() if village != null else 0, _is_dead,
+	return DreamRoster.loud_of(list, Game.state.valley.world_seed, Clock.day() if village != null else 0, is_dead,
 			village.on_watch if village != null else Callable())
 
 
-static func _is_dead(who: StringName) -> bool:
+static func is_dead(who: StringName) -> bool:
 	return Game.state.valley.dead_npcs.has(who) or (Game.state.npcs.has(who) and not Game.npc(who).alive)
 
 
@@ -399,9 +400,10 @@ func _build_people(there: Array[DreamRoster.Entry]) -> void:
 		praying.interactable.interacted.connect(func(_actor: Node) -> void: _on_sleeper(praying))
 		crowd.add(praying)
 	var his: VillageLooks.Look = VillageLooks.load_default().looks_for(&"npc_madman")[0]
-	mestema = _sleeper_node(&"TOWN_MESTEMA", &"npc_madman", his, DreamSleeperPose.Act.SIT, 0,
-			&"PROMPT_DREAM_TOWN_MESTEMA")
-	mestema.position = MESTEMA_AT
+	var gone: bool = not prewarming and is_dead(&"npc_madman")      # then he stands before his seat like all the dead
+	mestema = _sleeper_node(&"TOWN_MESTEMA", &"npc_madman", his, DreamSleeperPose.Act.AWAKE if gone else DreamSleeperPose.Act.SIT, 0,
+			&"PROMPT_DREAM_TOWN_MESTEMA", gone)
+	mestema.position = MESTEMA_DEAD_AT if gone else MESTEMA_AT
 	mestema.rotation.y = atan2(MESTEMA_AT.x, MESTEMA_AT.z)
 	crowd.add(mestema)
 	mestema_talk = DreamMestemaTalk.new()

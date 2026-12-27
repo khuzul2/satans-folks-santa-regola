@@ -12,6 +12,8 @@ const LEGS: PackedStringArray = ["UpperLeg.L", "LowerLeg.L", "Foot.L", "UpperArm
 ## When in the cycle each paw lifts.
 const PHASES: PackedFloat32Array = [0.0, 0.25, 0.5, 0.75]
 
+static var _dark: StandardMaterial3D = null
+
 var tuning: DreamShadowTuning = null
 var skeleton: Skeleton3D = null
 var time: float = 0.0
@@ -33,7 +35,9 @@ func build(p_tuning: DreamShadowTuning, ceiling_y: float) -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var model: Node3D = tuning.wolf_scene.instantiate() as Node3D
 	add_child(model)
-	var dark: StandardMaterial3D = StandardMaterial3D.new()
+	if _dark == null:
+		_dark = StandardMaterial3D.new()      # one, kept: freed, its shader would compile again
+	var dark: StandardMaterial3D = _dark
 	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	dark.albedo_color = tuning.wolf_colour
 	for found: Node in model.find_children("*", "MeshInstance3D", true, false):
