@@ -1,0 +1,61 @@
+{
+  "role": "audio",
+  "entries": [
+    {
+      "id": "talk_voice_npc_priest",
+      "source": "made",
+      "script": "tools/audio/make_talk_voices.py",
+      "recipe": {
+        "service": "ElevenLabs text to speech, paid plan",
+        "model": "eleven_v4",
+        "voice": "designed from a written description, no person's voice"
+      },
+      "files": [
+        "assets/audio/talk/npc_priest/46a80300284f.ogg"
+      ],
+      "purpose": "Spoken lines of the main talks (AI-generated voice)."
+    },
+    {
+      "id": "talk_voice_player_man",
+      "source": "made",
+      "script": "tools/audio/make_talk_voices.py",
+      "recipe": {
+        "service": "ElevenLabs text to speech, paid plan",
+        "model": "eleven_v4",
+        "voice": "designed from a written description, no person's voice"
+      },
+      "files": [
+        "assets/audio/talk/player_man/220dc4de3b92.ogg"
+      ],
+      "purpose": "Spoken lines of the main talks (AI-generated voice)."
+    },
+    {
+      "id": "talk_voice_player_woman",
+      "source": "made",
+      "script": "tools/audio/make_talk_voices.py",
+      "recipe": {
+        "service": "ElevenLabs text to speech, paid plan",
+        "model": "eleven_v4",
+        "voice": "designed from a written description, no person's voice"
+      },
+      "files": [
+        "assets/audio/talk/player_woman/220dc4de3b92.ogg"
+      ],
+      "purpose": "Spoken lines of the main talks (AI-generated voice)."
+    },
+    {
+      "id": "talk_voice_satan",
+      "source": "made",
+      "script": "tools/audio/make_talk_voices.py",
+      "recipe": {
+        "service": "ElevenLabs text to speech, paid plan",
+        "model": "eleven_v4",
+        "voice": "designed from a written description, no person's voice"
+      },
+      "files": [
+        "assets/audio/talk/satan/c908e273bb52.ogg"
+      ],
+      "purpose": "Spoken lines of the main talks (AI-generated voice)."
+    }
+  ]
+}
