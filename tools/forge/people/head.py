@@ -1,7 +1,7 @@
 """Step 5: eyes, lashes, brows, hair and beard as opaque geometry, textured from the strips (strips.py). Writes <work>/all.blend.
 
 Where they grow is written in the first villager's coordinates (`own` of the body), so every other face takes them over.
-Recipe: hair {style, length, amount, front (only the front half, under a hood), ...}, beard {length, chin, amount, moustache, wide} or null, brows {amount, thick, long, up, lift, most}, eyes {off, blind: side or "both", only: one side}, skin.bald.
+Recipe: hair {style, length, amount, front (only the front half, under a hood), ...}, beard {length, chin, amount, moustache, wide, shaved (a moustache alone)} or null, brows {amount, thick, long, up, lift, most}, eyes {off, blind: side or "both", only: one side}, skin.bald.
 Hair that reaches the shoulders and more says `hang`: it falls on the clothes as they hang, and goes half with the chest.
 `bowed` (degrees) is for wearers who stoop in all they do: what grows before the ears hangs plumb when the head is bowed that far, and goes
 with the head alone; `back` shortens the rest. `ear_free` l or r: it is
@@ -460,6 +460,8 @@ class Head:
         b = {"length": 1.0, "chin": 1.0, "amount": 1.0, "moustache": 1.0, "wide": 1.0, **b}      # a short beard of wide strips looks like scales
         R, hs = self.R, self.hs
         polys = [q for q in self.near if self.bearded(self.centre(q)) > 0]
+        if b.get("shaved"):                     # chin and cheeks: only the moustache is left
+            polys = [q for q in polys if (lambda c: c[2] > 1.604 and c[1] < -.07 and abs(c[0]) < .04)(self.centre(q))]
         weight = np.array([self.bearded(self.centre(q)) for q in polys])
         for k, (x0, x1, long) in enumerate(b.get("locks", [])):
             top = self.on_face(x0, 1.556)[0]
