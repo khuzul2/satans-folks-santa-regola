@@ -124,6 +124,11 @@ class Painter:
         bare_x = self.rec.get("bare_arms", 0.6)
         head, hand = (z > 1.45) & (ax < 0.2), ax > bare_x
         live = head | hand
+        trunk = np.zeros(n, bool)                    # bare above the belt and below the hem (a skirt alone)
+        if any("skirt" in g for g in self.rec["garments"]):
+            pz = t.pos[:, 2]
+            trunk = ~live & ((pz > self.belt - 0.03) | (pz < self.hem + 0.14) & bool(self.rec.get("legs", {}).get("bare")))
+            live |= trunk
         big, mid, fine = fbm(Q, 9, 3, 5), fbm(Q, 42, 3, 9), fbm(Q, 300, 2, 11)
         t.col[:] = lerp(rgb(K["tone"][0]), rgb(K["tone"][1]), big[:, None]) * (0.86 + 0.28 * mid)[:, None]
         self.brow_skin = (rgb(K["tone"][0]) + rgb(K["tone"][1])) / 2
@@ -225,6 +230,8 @@ class Painter:
                 t.mix("#120d0a", np.clip((rim * 0.8 + m * sm(0.35, 0.9, (ax - a[0] - 0.004) / 0.0085) * 0.8) * min(1.0, K["dirt"]), 0, 0.9))
                 t.h -= 0.0003 * rim
                 t.rough = np.where(m > 0.5, 0.55, t.rough)
+        if trunk.any():
+            self.bare_trunk(t, trunk, K, mid)
         t.mul(0.62 + 0.38 * sm(0.05, 0.75, ao))
         hairy = np.clip(hl + bd * 0.55, 0, 1)
         t.mask[:, 1] = live * (1 - hairy)
@@ -233,6 +240,117 @@ class Painter:
         t.col[hid] = rgb(self.rec.get("hose", "#2b2722")) * (0.8 + 0.4 * mid[hid, None])
         t.rough[hid], t.h[hid] = 0.9, 0
         t.mask[hid] = [0.45, 0, 0, 0.4]
+
+    def bare_trunk(self, t, on, K, mid) -> None:
+        """A body that goes half naked in all weathers: hair on chest and shins, grime, black feet, and the marks of the scourge."""
+        Q, N, P = t.Q, t.N, t.P
+        x, y, z = P.T
+        ax, st = abs(x), self.P.stature
+        t.col[on] *= 0.90
+        k = np.zeros(t.n, np.float32)
+        k[on] = 1
+        chest = sm(0.13, 0.05, ax) * sm(1.12, 1.24, z) * sm(1.46, 1.38, z) * sm(0.0, -0.04, y) + 0.5 * sm(0.05, 0.02, ax) * sm(1.0, 1.05, z) * sm(1.24, 1.12, z) * sm(0.0, -0.04, y)
+        shin = sm(0.50, 0.42, z) * sm(0.07, 0.13, z)
+        strand = sm(0.60, 0.78, value(Q, [620, 620, 95], 141)) * sm(0.35, 0.65, value(Q, 55, 142))
+        self.bones_under_skin(t, k * sm(0.30, 0.24, ax))
+        t.mix(K["hair"], k * strand * np.clip(0.8 * chest + 0.45 * shin, 0, 0.8))
+        t.h += 0.00012 * k * strand * chest
+        grime = 0.55 * sm(0.45, 0.72, fbm(Q, 9, 5, 143)) + 0.35 * sm(0.52, 0.75, fbm(Q, 40, 4, 144)) + 0.5 * sm(0.8, 0.4, t.ao)
+        low = z * st
+        grime += 1.1 * sm(0.16, 0.03, low + 0.06 * (fbm(Q, 30, 4, 145) - 0.5)) + 0.5 * sm(0.5, 0.15, low)
+        grime = np.clip(grime * K["dirt"], 0, 1.25) * k
+        t.mix("#261d16", np.clip(grime * 0.62, 0, 0.88))
+        t.h += 0.0003 * k * sm(0.12, 0.03, low) * fbm(Q, 150, 3, 146)
+        t.rough = np.where(on, 0.66 + 0.14 * mid + 0.10 * np.clip(grime, 0, 1), t.rough).astype(np.float32)
+        if K.get("lashes"):
+            self.lashes(t, np.nonzero(on & (z > 1.02) & (ax < 0.36))[0], int(K["lashes"]))
+
+    def bones_under_skin(self, t, k) -> None:
+        """Ribs, breastbone, collarbones, spine and shoulder blades of a lean trunk: height, and a little shade in the hollows."""
+        x, y, z = t.P.T
+        ax, front, back = abs(x), sm(0.02, -0.03, y), sm(0.02, 0.07, y)
+        z = z / self.P.top                                  # as shares of the height: chest muscles end at .733, navel about .6
+        wave = value(t.Q, 14, 147) - 0.5
+        fade = 0.45 + 0.9 * value(t.Q, 7, 148)
+        rib = np.cos(2 * np.pi * (z + 0.17 * ax + 0.006 * wave) / 0.0185)
+        cage = sm(0.625, 0.655, z + 0.10 * np.clip(0.10 - ax, 0, 1)) * sm(0.728, 0.710, z) * sm(0.030, 0.075, ax) * front
+        flank = 0.8 * sm(0.63, 0.66, z) * sm(0.74, 0.71, z) * sm(0.10, 0.13, ax) * back
+        bone = (cage + flank) * fade * k
+        t.h += 0.0011 * rib * bone
+        t.mul(1 - 0.17 * np.clip(-rib, 0, 1) * bone)
+        t.mix("#a08a78", 0.10 * np.clip(rib, 0, 1) * bone)
+        sternum = np.exp(-(x / 0.010) ** 2) * sm(0.715, 0.735, z) * sm(0.80, 0.785, z) * front * k
+        collar = np.exp(-((z - 0.812 - 0.05 * ax) / 0.006) ** 2) * sm(0.02, 0.04, ax) * sm(0.17, 0.13, ax) * front * k
+        edge = np.exp(-((z - 0.731 - 0.055 * np.clip(ax - 0.09, 0, 1)) / 0.006) ** 2) * sm(0.02, 0.05, ax) * sm(0.17, 0.13, ax) * front * k
+        spine = np.exp(-(x / 0.011) ** 2) * sm(0.60, 0.64, z) * back * k
+        knob = np.clip(np.cos(2 * np.pi * z / 0.019), 0, 1) * np.exp(-(x / 0.007) ** 2) * sm(0.60, 0.64, z) * back * k
+        blade = np.exp(-((ax - 0.062 - 0.35 * np.clip(0.775 - z, 0, 1)) / 0.009) ** 2) * sm(0.70, 0.725, z) * sm(0.80, 0.785, z) * back * k
+        t.h += -0.0016 * sternum + 0.0022 * collar - 0.0012 * edge - 0.0022 * spine + 0.0014 * knob - 0.0018 * blade
+        t.mul(1 - 0.16 * sternum - 0.20 * edge - 0.20 * spine - 0.16 * blade)
+        nipple = np.hypot(ax - 0.098, (z - 0.741) * self.P.top) * front + (1 - front)
+        t.mix("#4f3229", 0.55 * k * sm(0.0125, 0.009, nipple))
+        t.h += 0.0009 * k * sm(0.004, 0.002, nipple)
+
+    def lashes(self, t, at, many) -> None:
+        """Strokes of a scourge with three or four knotted cords, most of them over the shoulders onto the back: old scars, scabs, and open ones that ran."""
+        rng = np.random.default_rng(self.seed + 500)
+        st = self.P.stature
+        X, Z, back, Q = t.P[at, 0] * st, t.P[at, 2] * st, t.N[at, 1], t.Q[at]
+        wob, brk, fine = value(Q, 34, 151) - 0.5, value(Q, 160, 152), value(Q, 420, 153) - 0.5
+        col, h, rough = t.col[at], t.h[at], t.rough[at]
+        for s in range(many):
+            side = 1 if rng.random() < 0.74 else -1
+            facing = sm(0.05, 0.3, back * side)
+            age = rng.random() * 0.55 + 0.45 * s / many              # the newest lie on top
+            cx, cz = rng.normal(0, 0.085), rng.uniform(1.12, 1.47) * st
+            a = math.radians(rng.uniform(28, 72)) * (1 if cx < 0 else -1) * (1 if rng.random() < 0.85 else -1)
+            long = rng.uniform(0.10, 0.24)
+            bow = rng.uniform(-0.5, 0.5)
+            for c in range(rng.integers(2, 5)):
+                off, turn = (c - 1.5) * rng.uniform(0.010, 0.026), a + rng.normal(0, 0.10)
+                u0, v0 = X - cx, Z - cz
+                u = u0 * math.cos(turn) + v0 * math.sin(turn) + rng.normal(0, 0.02)
+                v = -u0 * math.sin(turn) + v0 * math.cos(turn) - off
+                v = v - bow * (u * u) / long + 0.004 * wob + 0.0006 * fine
+                near = np.nonzero((abs(u) < long * 0.6) & (abs(v) < 0.022) & (facing > 0))[0]
+                if not len(near):
+                    continue
+                u, v, f, b = u[near], v[near], facing[near], brk[near]
+                w = rng.uniform(0.0008, 0.0021) * (0.35 + 1.2 * b)
+                run = sm(-0.5, -0.36, u / long) * sm(0.5, 0.44, u / long) * f
+                knot = np.hypot(u - 0.44 * long, v) / 0.0042             # where the knot bit
+                core = np.maximum(np.exp(-(v / w) ** 2) * run, np.exp(-knot ** 2) * f)
+                rim = np.maximum(np.exp(-((abs(v) - 2.0 * w) / (1.1 * w)) ** 2) * run, np.exp(-((knot - 1.5) / 0.5) ** 2) * f)
+                red = np.maximum(np.exp(-(v / (3.6 * w)) ** 2) * run, np.exp(-(knot / 2.6) ** 2) * f)
+                q = col[near]
+                if age < 0.46:                                           # a scar: pale, raised, shining
+                    q += (rgb("#94796a") - q) * (0.55 * core)[:, None]
+                    h[near] += 0.00045 * core
+                    rough[near] -= 0.14 * core
+                elif age < 0.80:                                         # a scab that breaks up
+                    core = core * sm(0.18, 0.42, b)
+                    q += (rgb("#6e4639") - q) * (0.25 * red)[:, None]
+                    q += (rgb("#25100c") - q) * (0.88 * core)[:, None]
+                    h[near] += 0.0007 * core + 0.0002 * red
+                    rough[near] += 0.12 * core
+                else:                                                    # open
+                    q += (rgb("#7a3f34") - q) * (0.32 * red)[:, None]
+                    q += (rgb("#43130e") - q) * (0.90 * core)[:, None]
+                    h[near] += 0.0006 * rim - 0.0007 * core
+                    rough[near] = rough[near] * (1 - core) + 0.34 * core
+                col[near] = q
+                if age > 0.80 and rng.random() < 0.6:                    # it ran down and dried
+                    e = 0.44 * long * (1 if math.sin(turn) < 0 else -1)
+                    px, pz = cx + e * math.cos(turn) - off * math.sin(turn), cz + e * math.sin(turn) + off * math.cos(turn)
+                    drop = rng.uniform(0.03, 0.13)
+                    d = (pz - Z) / drop
+                    v = X - px - 0.010 * np.sin(d * 5 + s) * d - 0.004 * wob
+                    near = np.nonzero((d > 0) & (d < 1.05) & (abs(v) < 0.006) & (facing > 0))[0]
+                    m = np.exp(-(v[near] / (0.0017 * (1 - 0.35 * d[near]))) ** 2) * sm(1.0, 0.9, d[near]) * facing[near]
+                    col[near] += (rgb("#3a100c") - col[near]) * (0.85 * m)[:, None]
+                    h[near] += 0.0002 * m
+                    rough[near] = rough[near] * (1 - 0.7 * m) + 0.45 * 0.7 * m
+        t.col[at], t.h[at], t.rough[at] = col, h, rough.astype(np.float32)
 
     def extra(self, name) -> dict:
         """The recipe's entry of a thing that hangs at the belt (extras.py) or of a piece of gear (gear.py); `parts` there holds its small pieces."""
@@ -308,7 +426,7 @@ class Painter:
         if kind == "dress":
             sweat = np.exp(-(((abs(x) - self.P.x(0.19)) / 0.07) ** 2 + ((z - self.P.z(1.33)) / 0.09) ** 2))
             t.mul(1 - 0.28 * sweat * wear)
-            end = self.P.x(g["sleeve_end"])
+            end = self.P.x(g.get("sleeve_end", 0.7))      # (a skirt has none)
             t.mul(1 - 0.40 * sm(end - 0.075, end - 0.01, abs(x)) * (z > self.P.z(1.2)) * (0.6 + 0.6 * mid) * wear)
         if kind == "apron":                          # wiped hands, soup and soot
             f = np.exp(-((x / 0.20) ** 2 + ((z - self.P.z(0.86)) / 0.16) ** 2))

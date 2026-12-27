@@ -13,6 +13,7 @@ from scipy.spatial import cKDTree
 
 import poses
 from gear import BONE_SEGMENT
+from bent_normals import bent_normals
 from slim import slim
 
 sys.path.insert(0, str(HERE.parent))
@@ -20,7 +21,7 @@ import forge_common as fc  # noqa: E402
 
 CUTS = ((0, 1), (0, 3), (0, 6), (3, 4), (4, 5), (6, 7), (7, 8), (0, 2), (2, 9), (2, 11), (9, 10), (11, 12))
 UPRIGHT = {(0, 1), (0, 2), (2, 9), (2, 11), (9, 10), (11, 12)}
-LIGHT = {"body": .22, "extras": .20, "dress": .26, "apron": .30, "hood": .24, "wrap": .28, "kerchief": .24, "wrap_l": .3, "wrap_r": .3, "shoe": .35, "belt": .4, "tail": .5, "gear": .5}
+LIGHT = {"body": .22, "extras": .20, "dress": .26, "apron": .30, "hood": .24, "wrap": .28, "kerchief": .24, "wrap_l": .3, "wrap_r": .3, "shoe": .35, "belt": .4, "tail": .5, "gear": .5, "rope": .5}
 STEM = "assets/forged/characters/{0}/{0}"
 
 
@@ -118,7 +119,7 @@ class Export:
         if k == "gear":                       # a stiff piece goes where its bone goes
             return BONE_SEGMENT[self.lo[n]["bone"]]
         s = self.segment(p)
-        if k in ("hood", "wrap", "strap") and s not in (0, 2):
+        if k in ("hood", "wrap", "strap", "rope") and s not in (0, 2):
             return 0
         if k == "wrap" and s == 2 and self.P.z(1.0) < p[2]:
             return 0
@@ -542,7 +543,7 @@ class Export:
         fc.rename_in_glb(glb, {"_neck_01": "neck_01"})
         self.soften(glb, places, parts, cloth)
         if shapes:
-            slim(glb)
+            slim(glb, bent_normals(self.P, WORK / self.wearer, poses.glb(glb)))
         none = sum(1 for v in B.data.vertices if not v.groups)
         print("light" if self.light else "detailed", sum(count.values()), count, "stature", round(self.P.stature, 4), "without weights", none, glb.stat().st_size)
 

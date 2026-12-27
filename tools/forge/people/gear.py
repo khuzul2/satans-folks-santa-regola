@@ -7,12 +7,13 @@ over what is worn. Built in the T-pose; lengths in real metres times M.u.
 from base import *
 
 from scipy.interpolate import PchipInterpolator
-from scipy.ndimage import map_coordinates
+from scipy.ndimage import gaussian_filter1d, map_coordinates, median_filter
 
 from extras import grid, merge, pipe
+from noise3 import value
 
 BONE_SEGMENT = {"Head": 1, "clavicle_l": 0, "clavicle_r": 0, "spine_03": 0, "spine_02": 0, "pelvis": 2, "upperarm_l": 3, "lowerarm_l": 4,
-                "upperarm_r": 6, "lowerarm_r": 7, "calf_l": 10, "calf_r": 12}
+                "upperarm_r": 6, "lowerarm_r": 7, "calf_l": 10, "calf_r": 12, "hand_l": 5, "hand_r": 8}
 
 
 def spread(a, n, ring=(False, False)):
@@ -653,3 +654,233 @@ def vambrace(M, e) -> None:
     zig = [x for i in range(n) for x in ((a[i], b[i]) if i % 2 == 0 else (b[i], a[i]))]
     fine = np.concatenate([np.linspace(x, y, 12, endpoint=False) for x, y in zip(zig, zig[1:])] + [zig[-1:]])
     S.put("lace_" + side, pipe(zig, 0.0022 * u, 4), pipe(fine, 0.0022 * u, 10), "rope", bone)
+
+
+def scourge(M, e) -> None:
+    """A scourge in the fist: a wooden grip bound with cord, and knotted cords that hang and splay. Stiff, on the hand's bone: the blows of the clips
+    were made for a stiff one."""
+    P, u, side = M.P, M.u, e.get("side", "r")
+    s, H, F = (1 if side == "l" else -1), P.head["hand_" + side], P.head["middle_01_" + side]
+    rng = np.random.default_rng(e.get("seed", 7))
+    palm = H + (F - H) * 0.80 + np.array([0, 0, -0.024]) * u
+    d = np.array(e.get("aim", [0.62, -0.78, 0.0])) * [s, 1, 1]
+    d = d / np.linalg.norm(d)                                      # held aslant through the palm, the cords on the side of the thumb
+    back, long = 0.055 * u, e.get("grip", 0.25) * u
+    a, b = palm - d * back, palm + d * (long - back)
+
+    def haft(n, m, fine):
+        t = np.linspace(0, 1, n)
+        r = (0.0125 + 0.0025 * np.exp(-((t - 0.02) / 0.05) ** 2) + 0.003 * np.exp(-((t - 0.98) / 0.03) ** 2)) * u
+        r = r + (0.0006 * u * np.sin(t * 37) * np.sin(t * 91 + 1) if fine else 0)
+        r[[0, -1]] *= 0.6
+        return pipe(a + (b - a) * t[:, None], r, m)
+
+    def binding(n, m, turns=11):
+        t = np.linspace(0, 1, n)
+        x = np.cross(d, [0, 0, 1.0])
+        x /= np.linalg.norm(x)
+        y = np.cross(d, x)
+        w = 2 * np.pi * turns * t
+        c = a + (b - a) * (0.80 + 0.17 * t)[:, None]
+        return pipe(c + (x * np.cos(w)[:, None] + y * np.sin(w)[:, None]) * 0.0155 * u, 0.0021 * u, m)
+    S = Smith(M, ())
+    bone = "hand_" + side
+    S.put("haft", haft(7, 7, False), haft(160, 40, True), "wood", bone)
+    S.put("bind", pipe([b - d * 0.05 * u, b - d * 0.03 * u, b - d * 0.004 * u], 0.0175 * u, 7), binding(700, 10), "rope", bone)
+    lo, hi, tips = [], [], []
+    for k in range(e.get("cords", 5)):
+        splay, drop, l = rng.normal(0, 0.24), rng.uniform(0.10, 0.20), rng.uniform(0.30, 0.40)
+
+        def cord(t):
+            p = b + d * (l * u * (t - 0.10 * t ** 2))[:, None]
+            aside = np.cross(d, [0, 0, 1.0])
+            p = p + aside * (splay * l * u * t ** 1.5 + 0.007 * u * np.sin(5 * t + k))[:, None]
+            return p + np.array([0, 0, -1.0]) * (drop * u * t ** 2.1 + 0.010 * u * t * np.sin(7 * t + 2 * k))[:, None]
+        knots = np.sort(rng.uniform(0.35, 0.92, 2)).tolist() + [0.985]
+        thick = lambda t: (0.0031 + sum(0.0052 * np.exp(-((t - q) / (0.014 if len(t) > 50 else 0.05)) ** 2) for q in knots)) * u
+        t = np.sort(np.r_[np.linspace(0, 1, 7), knots])
+        lo.append(pipe(cord(t), thick(t), 4))
+        t = np.linspace(0, 1, 420)
+        hi.append(pipe(cord(t), thick(t) * (1 + 0.10 * np.sin(t * l * 900)), 12))
+    S.put("cords", merge(lo), merge(hi), "rope", bone)
+
+
+def twisted(path, r, m, lay=0.0):
+    """A laid rope along `path`: three strands that turn once every `lay` metres (0: a plain round bar)."""
+    v, f = pipe(path, r, m)
+    if lay:
+        p = np.asarray(path, float)
+        along = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
+        q = np.linspace(0, 2 * np.pi, m, endpoint=False)
+        swell = 1 + 0.20 * (np.abs(np.cos(1.5 * (q[None] + 2 * np.pi * along[:, None] / lay))) - 0.6)
+        v = (p[:, None] + (v.reshape(len(p), m, 3) - p[:, None]) * swell[..., None]).reshape(-1, 3)
+    return v, f
+
+
+def timber(a, b, side, w, d, seed, fine):
+    """A beam hewn with the axe from `a` to `b`: `w` wide along `side`, `d` deep. Its faces are a row of shallow flats, its edges are broken, and
+    drying has split it."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    long = np.linalg.norm(b - a)
+    t = (b - a) / long
+    x = np.asarray(side, float) - t * (np.asarray(side, float) @ t)
+    x /= np.linalg.norm(x)
+    y = np.cross(t, x)
+    R = np.random.default_rng(seed)
+    knots = np.linspace(0, 1, 6)
+    bend = np.stack([np.interp(np.linspace(0, 1, 60), knots, R.normal(0, 0.006, 6)) for _ in range(2)], 1)
+    girth = np.interp(np.linspace(0, 1, 60), knots, R.uniform(0.93, 1.07, 6))
+    m, rows = (120, int(long / 0.006)) if fine else (8, 7)
+    s = np.linspace(0, 1, rows)
+    if fine:                                              # around: a rectangle with broken corners
+        q = np.linspace(0, 2 * np.pi, m, endpoint=False) + 1e-4
+        c, z = np.cos(q), np.sin(q)
+        k = 1.0 / np.maximum(np.abs(c), np.abs(z))
+        k = np.minimum(k, 1.80 / (np.abs(c) + np.abs(z)))
+        ring = np.stack([c * k, z * k], 1)
+    else:
+        e = 0.84
+        ring = np.array([(1, e), (e, 1), (-e, 1), (-1, e), (-1, -e), (-e, -1), (e, -1), (1, -e)])
+    k = np.stack([np.interp(s, np.linspace(0, 1, 60), bend[:, i]) for i in (0, 1)], 1)
+    g = np.interp(s, np.linspace(0, 1, 60), girth)
+    ends = np.ones(rows)
+    p = a + t * (s * long)[:, None] + x * k[:, :1] + y * k[:, 1:]
+    size = np.broadcast_to((g * ends)[:, None], (rows, len(ring))).copy()
+    if fine:
+        face = np.where(np.abs(ring[:, 0]) > np.abs(ring[:, 1]), np.where(ring[:, 0] > 0, 0, 1), np.where(ring[:, 1] > 0, 2, 3))
+        place = np.where(face < 2, ring[:, 1], ring[:, 0])
+        S = s * long
+        deep = np.zeros_like(size)
+        for n in range(4):                                # the axe's flats: each stroke leaves a shallow scoop with a sharp lip
+            cuts = np.cumsum(R.uniform(0.05, 0.13, int(long / 0.05)))
+            slant = R.uniform(-0.03, 0.03, len(cuts) + 1)
+            scoop = R.uniform(0.0008, 0.0032, len(cuts) + 1)
+            at = S[:, None] + place[None] * 0.02
+            i = np.clip(np.searchsorted(cuts, at), 0, len(cuts) - 1)
+            lo_, hi_ = np.r_[0, cuts][i], cuts[i]
+            u = (at - lo_) / np.maximum(hi_ - lo_, 1e-4)
+            deep += (face[None] == n) * (scoop[i] * (1 - (2 * u - 1) ** 2) + 0.0022 * (0.5 + slant[i] * 10 * place[None]) * (u - 0.5))
+        Q = np.stack([np.broadcast_to(S[:, None], deep.shape), np.broadcast_to(ring[None, :, 0] * w / 2, deep.shape), np.broadcast_to(ring[None, :, 1] * d / 2, deep.shape)], -1).reshape(-1, 3) + seed
+        grain = value(Q, [9, 260, 260], 3) - 0.5
+        split = value(Q, [2.2, 55, 55], 5)
+        crack = np.exp(-((split - 0.5) / 0.012) ** 2) * ss(0.45, 0.7, value(Q, [5, 20, 20], 6))
+        deep = deep - (0.0010 * grain - 0.0065 * crack).reshape(deep.shape)
+        chew = np.exp(-S / 0.05)[:, None] * 0.010 * value(Q, 45, 8).reshape(deep.shape) if long > 1.5 else 0        # the foot is dragged over stones
+        size = size - (deep + chew) / (min(w, d) / 2)
+    v = p[:, None] + size[..., None] * (ring[None, :, :1] * w / 2 * x + ring[None, :, 1:] * d / 2 * y)
+    n = len(ring)
+    f = grid(rows, n) + [tuple(range(n))[::-1], tuple((rows - 1) * n + i for i in range(n))]
+    return v.reshape(-1, 3), f
+
+
+def cross(M, e) -> None:
+    """A tall rough cross lashed to the back, its foot behind the heels: two hewn beams, cord round their joint, and two ropes that hold it, over each
+    shoulder to the other flank."""
+    P, u = M.P, M.u
+    r = e.get("rope", 0.0095) * u
+    loops = []
+    with M.arms_down(["body"] + [k for k in M.lo if M.kind.get(k) == "hood"]) as hang:
+        for s in (1, -1):
+            low = P.z(1.16 - 0.03 * s)
+            loop = [(-0.15 * s, 0.05, low), (-0.13 * s, -0.12, low + 0.02), (-0.01 * s, -0.17, P.z(1.27)), (0.08 * s, -0.12, P.z(1.42)), (0.115 * s, 0.0, P.z(1.55)),
+                    (0.085 * s, 0.12, P.z(1.45)), (0.0, 0.17, P.z(1.31)), (-0.11 * s, 0.14, low + 0.03), (-0.15 * s, 0.05, low + 0.004)]
+            q, N = M.over_shoulder(loop, 72, r * (0.75 + 0.9 * (s < 0)), ["body"], (0.0, 0.02, P.z(1.33)))
+            c = np.array([0.0, 0.02, P.z(1.33)])                       # a closed loop, drawn tight: no single ray may throw it out
+            far = np.linalg.norm(q[:-1] - c, axis=1)
+            calm = median_filter(far, 13, mode="wrap")
+            far = gaussian_filter1d(np.where(far > calm + 0.03 * u, calm, np.maximum(far, calm)), 1.0, mode="wrap")
+            q[:-1] = c + (q[:-1] - c) / np.linalg.norm(q[:-1] - c, axis=1)[:, None] * far[:, None]
+            q[-1] = q[0]
+            name = "rope_" + ("a" if s > 0 else "b")
+            t = np.linspace(0, len(q) - 1, 900)
+            path = np.stack([np.interp(t, np.arange(len(q)), q[:, j]) for j in range(3)], 1)
+            lo, hi = obj(name, *twisted(q[::3], r, 5)), obj(name + "_hi", *twisted(path, r, 16, 0.034 * u))
+            M.bind(lo, 2, ["body"])
+            M.put(name, lo, hi, "rope")
+            for k in M.lo:
+                if M.kind.get(k) == "hood":
+                    M.lift_over(k, name)
+            hang(name, ["body"])
+            loops.append(q)
+    S = Smith(M)
+    for n in ("rope_a", "rope_b"):
+        S.trees.append(tree(co(M.hi[n]), [f.vertices[:] for f in M.hi[n].data.polygons]))
+    w, d, tall = e.get("wide", 0.125) * u, e.get("deep", 0.085) * u, e.get("tall", 2.42) * u
+    foot, top = np.array([0.0, e.get("foot", 0.40) * u, 0.035]), np.array([0.0, e.get("head", 0.17) * u, tall])
+    z = np.linspace(P.z(0.95), P.top, 24)                                        # where it lies on the back
+    k = (z - foot[2]) / (top[2] - foot[2])
+    mid = P.head["spine_03"][1]
+    back = np.array([max(S.reach([x, mid, h], (0, 1, 0), 0.4 * u) for x in (-0.05 * u, 0, 0.05 * u)) for h in z]) + mid
+    push = max(0.0, float((back + d / 2 + 0.002 * u - (foot[1] + (top[1] - foot[1]) * k)).max()))
+    foot[1] += push
+    top[1] += push
+    print("cross moved back %.3f" % push)
+    at = foot + (top - foot) * e.get("arms", 0.80)
+    half = e.get("arm", 0.58) * u
+    tilt = math.radians(e.get("tilt", 2.5))
+    across = np.array([math.cos(tilt), 0, math.sin(tilt)])
+    behind_ = np.array([0, 1.0, 0]) * d * 0.42
+    bone, seed = "spine_02", e.get("seed", 21)
+    beams = lambda fine: merge([timber(foot, top, (1, 0, 0), w, d, seed, fine),
+                                timber(at - across * half + behind_, at + across * half * 0.96 + behind_, (0, 0, 1), w * 0.92, d * 0.9, seed + 4, fine)])
+    S.put("cross", beams(False), beams(True), "wood", bone)
+
+    def lash(m, n, lay):                                                       # cord crossed over the joint, and a few turns round the post below the shoulders
+        out = []
+        c = at + behind_ * 0.5
+        up = (top - foot) / np.linalg.norm(top - foot)
+        for sign in (1, -1):
+            for j in range(4):
+                g = (up + sign * across) / math.sqrt(2)
+                o = (up - sign * across) / math.sqrt(2)
+                q = np.linspace(0, 2 * np.pi, n) + j
+                ell = lambda a, h: (g * a * np.cos(q)[:, None] + np.array([0, 1.0, 0]) * h * np.sin(q)[:, None])
+                out.append(twisted(c + o * (j - 1.5) * 0.013 * u + ell(0.098 * u, d * 1.16 + 0.004 * u * (sign > 0)), 0.0058 * u, m, lay))
+        return merge(out)
+    S.put("lash", lash(4, 13, 0), lash(10, 220, 0.021 * u), "rope", bone)
+    turns = []
+    for h in (P.z(1.30), P.z(1.315), P.z(1.332)):
+        c = foot + (top - foot) * (h - foot[2]) / (top[2] - foot[2])
+        turns.append((c, h))
+
+    def hold(m, n, lay):
+        q = np.linspace(0, 2 * np.pi, n)
+        sq = lambda a: np.sign(a) * np.abs(a) ** 0.55
+        return merge([twisted(c + np.stack([sq(np.cos(q)) * (w / 2 + r * 0.8), sq(np.sin(q)) * (d / 2 + r * 0.8), 0.006 * u * np.sin(q + i)], 1), r * 0.9, m, lay) for i, (c, h) in enumerate(turns)])
+    S.put("hold", hold(5, 17, 0), hold(14, 260, 0.034 * u), "rope", bone)
+
+
+def hooks(M, e) -> None:
+    """The Sisters' sign: three iron hooks on one ring, hung on a cord round the neck, on the breast."""
+    S, P, u = Smith(M), M.P, M.u
+    mid = np.array([0.0, P.head["spine_03"][1], P.z(e.get("at", 1.27))])
+    on = lambda p, lift: p + np.array([0, -1.0, 0]) * (S.reach(p, (0, -1, 0), 0.4 * u) + lift * u)
+    c = on(mid, 0.007)
+    size = e.get("size", 1.0) * u
+
+    def ring(n, m):
+        q = np.linspace(0, 2 * np.pi, n, endpoint=False)
+        return pipe(c + np.stack([np.cos(q) * 0.017, 0 * q, np.sin(q) * 0.017], 1) * size, 0.0031 * size, m, True)
+
+    def claw(turn, n, m):
+        t = np.linspace(0, 1, n)
+        q = np.clip((t - 0.45) / 0.55, 0, 1) * math.radians(205)                 # a shank, then the bend back up
+        s = np.minimum(t, 0.45) / 0.45 * 0.046
+        x, z = 0.0165 * (1 - np.cos(q)), -(0.015 + s + 0.0165 * np.sin(q))
+        y = -0.004 - 0.012 * np.sin(q * 0.5)
+        a, b = math.cos(turn), math.sin(turn)
+        p = c + np.stack([x * a - z * b, y, x * b + z * a], 1) * size
+        r = np.interp(t, [0, 0.06, 0.45, 0.85, 0.97, 1.0], [0.0042, 0.0032, 0.0031, 0.0024, 0.0010, 0.0003]) * size
+        return pipe(p, r * (1 + (0.10 * np.sin(t * 60 + turn * 5) * np.sin(t * 23) if n > 40 else 0)), m)
+    turns = [math.radians(k) for k in e.get("turns", (-52, 4, 58))]
+    S.put("hooks", merge([ring(9, 4)] + [claw(k, 9, 5) for k in turns]), merge([ring(90, 14)] + [claw(k, 160, 14) for k in turns]), "metal", "spine_03")
+    lo, hi = [], []
+    for s in (1, -1):
+        t = np.linspace(0, 1, 28)[:, None]
+        p = mid + np.array([0.008 * s, 0, 0.016]) * u + t * (np.array([0.070 * s * u, 0, P.z(e.get("neck", 1.46)) - mid[2]]))
+        q = np.array([on(x, 0.003) for x in p])
+        q[:, 1] = np.minimum(q[:, 1], np.convolve(np.pad(q[:, 1], 2, mode="edge"), np.ones(5) / 5, "valid"))
+        f = np.linspace(0, len(q) - 1, 260)
+        lo.append(pipe(q[::3], 0.0024 * u, 4))
+        hi.append(twisted(np.stack([np.interp(f, np.arange(len(q)), q[:, j]) for j in range(3)], 1), 0.0024 * u, 10, 0.010 * u))
+    S.put("hooks_cord", merge(lo), merge(hi), "leather", "spine_03")
