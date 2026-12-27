@@ -414,12 +414,26 @@ func _pick_variant() -> void:
 		legs = legs_of(list[idx % list.size()].resource_path, archetype.model_candidates)
 	var old: Node = get_node_or_null("Model")
 	if old != null:
-		var xf: Transform3D = (old as Node3D).transform
-		old.free()
 		var fresh: Node3D = list[idx % list.size()].instantiate() as Node3D
+		fresh.transform = (old as Node3D).transform
+		old.name = "ModelBefore"
 		fresh.name = "Model"
-		fresh.transform = xf
 		add_child(fresh)
+		_hand_on(_find_skeleton(old), _find_skeleton(fresh))
+		old.free()
+
+
+## What this scene hung on the bones of its own body (the watchman's lantern and bell) goes on to the body that takes its place.
+func _hand_on(from: Skeleton3D, to: Skeleton3D) -> void:
+	if from == null or to == null:
+		return
+	for hung: Node in from.get_children():
+		if hung is BoneAttachment3D and hung.owner == self:
+			var at: BoneAttachment3D = hung as BoneAttachment3D
+			from.remove_child(at)
+			to.add_child(at)
+			at.owner = self
+			at.bone_name = at.bone_name            # found anew: the bones may be listed in another order
 
 
 ## The bodies of `model_candidates` that exist on disk (the forge delivers them one by one); empty when none does: the archetype's own models are worn.
