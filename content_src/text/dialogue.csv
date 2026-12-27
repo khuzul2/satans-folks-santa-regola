@@ -16,6 +16,7 @@ DLG_BAKER_BASKET_C1,Foxes don't fold the cloth.
 DLG_BAKER_BASKET_C2,Lucky foxes.
 DLG_BAKER_BASKET_V1,"He counts the loaves as he sets them down. He always sets down one too few, and goes back."
 DLG_BAKER_BISHOP,"With stones first. The bread was afterwards, when they'd run out. Nobody tells that part."
+DLG_BAKER_BLOODY,You've blood on you. I didn't see it. I'll say I didn't see it to everybody I meet.
 DLG_BAKER_COLD,I don't talk to you. I talk about you. That's all day's work as it is.
 DLG_BAKER_COUGH,"No cough. Well, that's a disappointment. Don't worry, I'll say you were pale."
 DLG_BAKER_FIRST,"So that's what you look like! They told me you were taller, and that you had a cough."
@@ -26,15 +27,15 @@ DLG_BAKER_FLAT_C1,You bake more than you sell.
 DLG_BAKER_FLAT_C2,It fills the belly.
 DLG_BAKER_FLOOR,Off a floor! Which floor? Whose? Now that I'd like to hear.
 DLG_BAKER_FOXES,"Foxes, I said. Why does nobody ever answer when I say foxes?"
-DLG_BAKER_F_IRE,"Somebody shouted at me in my own bakery. I have told eleven people, and I'm not finished."
+DLG_BAKER_F_PRIDE,"Somebody gave me orders in my own bakery. I have told eleven people, and I'm not finished."
 DLG_BAKER_LAST_1,The basket. Somebody has to take the basket up.
 DLG_BAKER_LAST_2,Wait till they hear about this.
 DLG_BAKER_LAST_3,It smells burnt. Can you smell that?
 DLG_BAKER_PENNY,"It weighs the same. The hole is what's missing, and I don't charge for the hole."
 DLG_BAKER_REFUSES,"Then they're tidy foxes! What do you want, to spoil a man's morning?"
-DLG_BAKER_REFUSES_C1,Who eats it? Who eats the bread?
+DLG_BAKER_REFUSES_C1,Put the bread down and look at me. Who eats it?
 DLG_BAKER_REFUSES_C2,Nothing. Good bread.
-DLG_BAKER_REFUSES_W1,"He talks and talks, so that you won't hear it. Shout once. Then listen."
+DLG_BAKER_REFUSES_W1,Foxes. He tells you a tale he would tell a child. Are you a child?
 DLG_BAKER_SOMETHING,Nothing? That's something too. By noon you'll have a secret.
 DLG_BAKER_TELLS,"I don't know! I don't know who. I put it by the timber, and in the morning it's gone, and the cloth is folded."
 DLG_BAKER_TELLS_2,"My mother folded in four. She went in with the others. She took her apron with her, as if she'd be back for supper."
@@ -43,18 +44,18 @@ DLG_BAKER_WHO,"Everybody, and none of them, if you ask. The smith's nails are ge
 DLG_BAKER__ENOUGH,Lovely. And who am I going to tell that to?
 DLG_BAKER__SHUT,"I've got something in the oven. It isn't rising, but it's in there."
 DLG_BLACKSMITH_AFTER,You know the rest of it. The iron still costs the same.
-DLG_BLACKSMITH_AFTER_C1,There is something you should hear.
-DLG_BLACKSMITH_AFTER_C2,Show me what you sell.
+DLG_BLACKSMITH_AFTER_C1,What kills a thing that is already dead?
+DLG_BLACKSMITH_AFTER_C2,There is something you should hear.
+DLG_BLACKSMITH_AFTER_C3,Show me what you sell.
 DLG_BLACKSMITH_AGAIN,You again. Buy something or hold the bellows.
 DLG_BLACKSMITH_AGAIN_C1,There is something you should hear.
-DLG_BLACKSMITH_AGAIN_C2,What kills a thing that is already dead?
-DLG_BLACKSMITH_AGAIN_C3,What do you sell?
-DLG_BLACKSMITH_AGAIN_C3_AVARICE,What hangs here that is worth more than you ask?
-DLG_BLACKSMITH_AGAIN_C3_IRE,Something that goes in deep.
-DLG_BLACKSMITH_AGAIN_C3_LUST,Show me what those hands make.
-DLG_BLACKSMITH_AGAIN_C3_PRIDE,Show me your best. I won't look at the rest.
-DLG_BLACKSMITH_AGAIN_C4,Who forged the chain on the northern cave?
-DLG_BLACKSMITH_AGAIN_C5,You have a book in the loft.
+DLG_BLACKSMITH_AGAIN_C2,What do you sell?
+DLG_BLACKSMITH_AGAIN_C2_AVARICE,What hangs here that is worth more than you ask?
+DLG_BLACKSMITH_AGAIN_C2_IRE,Something that goes in deep.
+DLG_BLACKSMITH_AGAIN_C2_LUST,Show me what those hands make.
+DLG_BLACKSMITH_AGAIN_C2_PRIDE,Show me your best. I won't look at the rest.
+DLG_BLACKSMITH_AGAIN_C3,Who forged the chain on the northern cave?
+DLG_BLACKSMITH_AGAIN_C4,You have a book in the loft.
 DLG_BLACKSMITH_AGAIN_V1,The innkeeper broke when you raised your voice. This one has a hammer.
 DLG_BLACKSMITH_ANVIL,"You could. I have the hammer, and you have a loud mouth."
 DLG_BLACKSMITH_BELLOWS,Good. Somebody who can hold the bellows and his tongue.
@@ -66,11 +67,12 @@ DLG_BLACKSMITH_BOOK_C1,"You write down everything you make, and for whom."
 DLG_BLACKSMITH_BOOK_C2,I must have heard wrong.
 DLG_BLACKSMITH_BURNS,"Burns, mostly."
 DLG_BLACKSMITH_CHAIN,I sell chain by weight. I don't ask what it holds.
-DLG_BLACKSMITH_CHAIN_C1,You have a book in the loft.
-DLG_BLACKSMITH_CHAIN_C2,And that one? What did it weigh?
-DLG_BLACKSMITH_CHAIN_C2_IRE,"I can ask you over the anvil, too. What did it weigh?"
-DLG_BLACKSMITH_CHAIN_C2_PRIDE,You will remember what that one weighed.
-DLG_BLACKSMITH_CHAIN_C3,As you like.
+DLG_BLACKSMITH_CHAIN_C1,What kills a thing that is already dead?
+DLG_BLACKSMITH_CHAIN_C2,You have a book in the loft.
+DLG_BLACKSMITH_CHAIN_C3,And that one? What did it weigh?
+DLG_BLACKSMITH_CHAIN_C3_IRE,"I can ask you over the anvil, too. What did it weigh?"
+DLG_BLACKSMITH_CHAIN_C3_PRIDE,You will remember what that one weighed.
+DLG_BLACKSMITH_CHAIN_C4,As you like.
 DLG_BLACKSMITH_CHAIN_V1,His father wept at the bellows that night. He remembers it as sweat.
 DLG_BLACKSMITH_DEEP,They all go in. It is the coming out that people forget.
 DLG_BLACKSMITH_FATHER,My father never spoke of it either. He only stopped singing.
@@ -118,6 +120,7 @@ DLG_CAPTAIN_AGAIN_C2_PRIDE,You answer to a count. Now answer to me.
 DLG_CAPTAIN_AGAIN_V1,His sergeant couldn't get that price from the smith. You did. He would like to know how.
 DLG_CAPTAIN_ANSWER_TO,The count also stands like that. He has forty horses behind him when he does it.
 DLG_CAPTAIN_BANNER,"It hangs crooked. I know. If I hang it straight, they will think something has happened."
+DLG_CAPTAIN_BLOODY,"That is blood. Tell me it is yours, and make me believe it."
 DLG_CAPTAIN_CAVE,My men go where I send them. I don't send them there.
 DLG_CAPTAIN_CAVE_C1,Because you have orders?
 DLG_CAPTAIN_CAVE_C2,Very wise.
@@ -162,6 +165,7 @@ DLG_CARTER_AGAIN_C3_LUST,You have a warm voice. What does the priest whisper to 
 DLG_CARTER_AGAIN_C3_PRIDE,You will tell me what the priest sends.
 DLG_CARTER_AGAIN_V1,He'll be carrying a letter about you soon. Two pages. The priest's hand shook at the word knees.
 DLG_CARTER_BAGS,The grey one. There's a cheese in it for my boy. Leave the cheese.
+DLG_CARTER_BLOODY,"There's blood on you. Don't touch the horse, she knows what it is."
 DLG_CARTER_BRIDGE,"You've already tried it, on foot. I can see it by your boots. That mud is only there."
 DLG_CARTER_COLD,"No room on the cart. It's empty, yes. There's no room."
 DLG_CARTER_FIRST,"Don't stand behind her, she kicks. She doesn't mean it. She means it a little."
@@ -301,12 +305,13 @@ DLG_HUNTER_AGAIN_C3_AVARICE,What lies up there that nobody has picked up?
 DLG_HUNTER_AGAIN_C3_IRE,What's up there? I'm done with polite.
 DLG_HUNTER_AGAIN_C3_LUST,"Is it lonely, up on the north path?"
 DLG_HUNTER_AGAIN_C3_PRIDE,You will take me up the north path.
-DLG_HUNTER_AGAIN_V1,The baker screamed so nicely. This one won't. He bites.
+DLG_HUNTER_AGAIN_V1,"You looked down at the baker, and he talked. This one looks back."
+DLG_HUNTER_BLOODY,"That's blood, and it isn't a hen's. Stand downwind."
 DLG_HUNTER_COLD,I know what a thing looks like when it has killed and isn't hungry. Keep off.
 DLG_HUNTER_FIRST,"If something's missing, it isn't here. Look if you want. They all look."
 DLG_HUNTER_FIRST_C1,What do they accuse you of?
 DLG_HUNTER_FIRST_C2,What is up on the north path?
-DLG_HUNTER_F_IRE,"I was threatened at my own door. I'd report it, but they'd come and look in my hut."
+DLG_HUNTER_F_PRIDE,"I was ordered about at my own door. I'd report it, but they'd come and look in my hut."
 DLG_HUNTER_LARCH,It's a good larch. I don't know what else to tell you about it.
 DLG_HUNTER_LAST_1,They'll say I did this too.
 DLG_HUNTER_LAST_2,"Clean shot. No. No, it wasn't."
@@ -327,9 +332,9 @@ DLG_HUNTER_NORTH_V1,"He stood past the larch once, all night. He heard somebody 
 DLG_HUNTER_PICKED,"A shoe. A child's cup. Go and pick them up, if you can."
 DLG_HUNTER_READ_AGAIN,"Read it to me again some time. Only the beginning, where he still says dear friend."
 DLG_HUNTER_REFUSES,Because nothing goes in them there. And in the morning they're sprung.
-DLG_HUNTER_REFUSES_C1,What did you find up there? Take your hand off your shirt.
+DLG_HUNTER_REFUSES_C1,"Take your hand off your shirt, and give me what is under it."
 DLG_HUNTER_REFUSES_C2,Strange.
-DLG_HUNTER_REFUSES_W1,"He is hiding something flat, under his shirt. Look where his hand goes."
+DLG_HUNTER_REFUSES_W1,Look where his hand goes. He stands still for everybody who comes to search him. He will stand still for you.
 DLG_HUNTER_SILVER,"I put a bolt through the Baron's wolf once. Right through. It turned round and looked at me. Iron does nothing. Silver would, or fire. The smith said so, and he wouldn't make me the bolt."
 DLG_HUNTER_TAKE_YOU,As far as the larch. Then you'll take yourself.
 DLG_HUNTER__ENOUGH,Good. That's how you'd wait for a deer. Go and do it somewhere else.
@@ -405,6 +410,7 @@ DLG_PRIEST_AGAIN_C2_PRIDE,You will show me the ledger.
 DLG_PRIEST_AGAIN_C3,Why was a page cut from the parish register?
 DLG_PRIEST_AGAIN_V1,"Ask him who irons his linen, and what she thinks of while she does it."
 DLG_PRIEST_BISHOP,"Only the bishop says will to me, and he puts a seal under it."
+DLG_PRIEST_BLOODY,You come to me with blood on you. Wash first. Then confess.
 DLG_PRIEST_CANDLE,"God calls me, at three, and it is always the same question. Mind your tongue in here."
 DLG_PRIEST_CLEAN_MICE,Mice with a knife. Yes. I hear myself.
 DLG_PRIEST_COLD,"I pray for you. I do it from here, with the door shut."
@@ -453,6 +459,7 @@ DLG_SACRISTAN_AGAIN_C2_PRIDE,Tell me what you see from my tower.
 DLG_SACRISTAN_AGAIN_C3,What is the priest like?
 DLG_SACRISTAN_AGAIN_V1,You put his master on his knees. Look how politely he moves aside for you.
 DLG_SACRISTAN_BASKET,I never said it to anybody. One keeps a thing like that until it is needed.
+DLG_SACRISTAN_BLOODY,There is blood on you. From the tower it looked like mud.
 DLG_SACRISTAN_CARRIES,Ask him. He will say foxes. Ask him what foxes do with a cloth folded in four.
 DLG_SACRISTAN_CHAIR,I sat in his chair. It creaks. He always said it was me.
 DLG_SACRISTAN_COLD,From up there I saw what you did. I see everybody. I don't greet everybody.

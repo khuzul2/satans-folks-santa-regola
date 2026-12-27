@@ -255,6 +255,8 @@ func _small_talk(text: String) -> void:
 		var before: int = fields.size()
 		_conditions(line, fields, what)
 		for w: String in who:
+			if greet and w.begins_with("npc_"):      # a person with a talk of their own only has remarks in passing here
+				continue
 			plain[w] = plain.get(w, false) or (not greet and fields.size() == before)
 		var sorted: Array[String] = who.duplicate()
 		sorted.sort()
@@ -310,9 +312,9 @@ func _fallout(d: Dictionary, id: String, dream: bool) -> String:
 		_fail("`fallout` must be an object, and not in a dream talk")
 		return ""
 	var lines: Dictionary = d["fallout"]
-	_only(lines, ["ire", "pride", "avarice", "lust", "robbed"], "`fallout`")
+	_only(lines, ["pride", "avarice", "lust", "robbed"], "`fallout`")
 	var entries: Array[String] = []
-	for sin_name: String in ["ire", "pride", "avarice", "lust", "robbed"]:
+	for sin_name: String in ["pride", "avarice", "lust", "robbed"]:
 		if lines.has(sin_name):
 			var key: String = "%s_F_%s" % [id.to_upper(), sin_name.to_upper()]
 			entries.append("%d: &\"%s\"" % [SINS.get(sin_name, DialogueDef.ROBBED), _text(key, lines[sin_name], "`fallout` " + sin_name)])
@@ -453,6 +455,8 @@ func _choice(key: String, whisper_key: String, choice: Dictionary, node_ids: Arr
 		var sin_name: String = str(choice["cede"])
 		if not SINS.has(sin_name):
 			_fail("%s: no such sin `%s`" % [what, sin_name])
+		if sin_name == "ire":
+			_fail("%s: Ire tempts in a fight only (game-design.md 4)" % what)
 		if dream:
 			_fail("%s: nobody can be tempted in a dream talk" % what)
 		fields.append("cede_sin = %d" % SINS.get(sin_name, 0))

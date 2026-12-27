@@ -7,8 +7,6 @@ const TALKERS: Array[StringName] = [&"npc_innkeeper", &"npc_blacksmith", &"npc_h
 const ELDERS: Array[StringName] = [&"npc_priest", &"npc_blacksmith", &"npc_herbalist", &"npc_innkeeper"]
 const TRUTHS: Array[StringName] = [&"tru_chain", &"tru_dose", &"tru_letters", &"tru_names"]
 const HEAR_ROW: String = "There is something you should hear."
-## Only Ire tempts on the way to these, and Ire has nothing to do in a talk yet (CedeRules.primary_effect).
-const BEHIND_IRE: Array[String] = ["DLG_BAKER_TELLS", "DLG_BAKER_TELLS_2"]
 ## What has been told or shown: each talk has other lines from then on.
 const TOLD: Array[StringName] = [&"innkeeper_told_of_brother", &"priest_told_of_ledger", &"sacristan_told_his_wish",
 		&"baker_told_of_loaves", &"captain_showed_the_paper", &"carter_showed_letter"]
@@ -149,13 +147,10 @@ func test_every_line_of_the_ten_talks_is_reached_and_none_is_a_dead_end() -> voi
 		assert_eq(missed, _out_of_reach(npc_id), String(npc_id))
 
 
-## Behind an Ire temptation, or behind Lust's wording of an answer to somebody Lust may not be used on (a line no press reaches).
+## Behind Lust's wording of an answer to somebody Lust may not be used on (a line no press reaches).
 func _out_of_reach(npc_id: StringName) -> Array[String]:
 	var def: DialogueDef = _def(npc_id)
 	var out: Array[String] = []
-	for key: String in BEHIND_IRE:
-		if key.begins_with(String(def.id).to_upper() + "_"):
-			out.append(key)
 	if not CedeRules.lust_target_allowed(Content.actor(npc_id)):
 		for node: DialogueNode in def.nodes:
 			for c: DialogueChoice in node.choices:
@@ -224,6 +219,7 @@ func test_the_leads_are_had_from_a_second_person() -> void:
 	# silver or fire: the smith, or the hunter when the smith is dead
 	_met()
 	Soul.debug_set_shadow(2)
+	Soul.find_truth(&"tru_chain")                       # who knows it is asked no more about the chain
 	_ask(&"npc_blacksmith", "What kills")
 	assert_true(Game.state.run.flags.has(&"heard_of_silver"), "from the smith")
 	Game.new_game(1)

@@ -8,6 +8,13 @@
   "fallout": {"avarice": "I let somebody hold a letter up to my own lamp. Twenty years, and I never held it that long."},
   "nodes": [
     {"id": "in", "fork": [
+      {"to": "bloody", "if": [{"blood": 0.3}]},
+      {"to": "cold", "if": [{"status": [-2, -2]}]},
+      {"to": "after", "if": [{"flag": "carter_showed_letter"}]},
+      {"to": "again", "if": [{"flag": "met_carter"}]},
+      {"to": "first"}]},
+    {"id": "bloody", "say": "There's blood on you. Don't touch the horse, she knows what it is.", "to": "bloody_on"},
+    {"id": "bloody_on", "fork": [
       {"to": "cold", "if": [{"status": [-2, -2]}]},
       {"to": "after", "if": [{"flag": "carter_showed_letter"}]},
       {"to": "again", "if": [{"flag": "met_carter"}]},

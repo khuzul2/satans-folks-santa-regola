@@ -10,6 +10,13 @@
     "avarice": "I have sold a paper. I have never sold a paper before. It was cheap, too."},
   "nodes": [
     {"id": "in", "fork": [
+      {"to": "bloody", "if": [{"blood": 0.3}]},
+      {"to": "cold", "if": [{"status": [-2, -2]}]},
+      {"to": "after", "if": [{"flag": "captain_showed_the_paper"}]},
+      {"to": "again", "if": [{"flag": "met_captain"}]},
+      {"to": "first"}]},
+    {"id": "bloody", "say": "That is blood. Tell me it is yours, and make me believe it.", "to": "bloody_on"},
+    {"id": "bloody_on", "fork": [
       {"to": "cold", "if": [{"status": [-2, -2]}]},
       {"to": "after", "if": [{"flag": "captain_showed_the_paper"}]},
       {"to": "again", "if": [{"flag": "met_captain"}]},

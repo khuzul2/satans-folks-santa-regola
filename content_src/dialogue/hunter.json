@@ -6,9 +6,16 @@
     {"say": "They'll say I did this too.", "if": [{"flag": "met_hunter"}]},
     {"say": "Clean shot. No. No, it wasn't.", "if": [{"by_hand": true}]},
     {"say": "Don't leave me out for the wolves."}],
-  "fallout": {"ire": "I was threatened at my own door. I'd report it, but they'd come and look in my hut."},
+  "fallout": {"pride": "I was ordered about at my own door. I'd report it, but they'd come and look in my hut."},
   "nodes": [
     {"id": "in", "fork": [
+      {"to": "bloody", "if": [{"blood": 0.3}]},
+      {"to": "cold", "if": [{"status": [-2, -2]}]},
+      {"to": "after", "if": [{"truth": "tru_letters"}]},
+      {"to": "again", "if": [{"flag": "met_hunter"}]},
+      {"to": "first"}]},
+    {"id": "bloody", "say": "That's blood, and it isn't a hen's. Stand downwind.", "to": "bloody_on"},
+    {"id": "bloody_on", "fork": [
       {"to": "cold", "if": [{"status": [-2, -2]}]},
       {"to": "after", "if": [{"truth": "tru_letters"}]},
       {"to": "again", "if": [{"flag": "met_hunter"}]},
@@ -17,7 +24,7 @@
     {"id": "first", "say": "If something's missing, it isn't here. Look if you want. They all look.", "silence": "look", "do": [{"flag": "met_hunter"}], "choices": [
       {"say": "What do they accuse you of?", "to": "accused"},
       {"say": "What is up on the north path?", "to": "north"}]},
-    {"id": "again", "say": "You walk loud. I had time to put the knife away.", "voice": [{"kind": "memory", "if": [{"said": "baker/refuses/cede"}], "say": "The baker screamed so nicely. This one won't. He bites."}], "silence": "listen", "choices": [
+    {"id": "again", "say": "You walk loud. I had time to put the knife away.", "voice": [{"kind": "memory", "if": [{"said": "baker/refuses/cede"}], "say": "You looked down at the baker, and he talked. This one looks back."}], "silence": "listen", "choices": [
       {"say": "What kills a thing that is already dead?", "to": "silver", "if": [{"npc_dead": "npc_blacksmith"}, {"flag": "heard_of_silver", "not": true}]},
       {"say": "What do they accuse you of?", "to": "accused"},
       {"say": "What is up on the north path?", "as": {"pride": "You will take me up the north path.", "ire": "What's up there? I'm done with polite.", "avarice": "What lies up there that nobody has picked up?", "lust": "Is it lonely, up on the north path?"}, "as_to": {"pride": "take_you", "avarice": "picked", "lust": "lonely"}, "to": "north"}]},
@@ -27,7 +34,7 @@
       {"say": "Why not past the larch?", "to": "refuses"},
       {"say": "Then I'll stop at the larch."}]},
     {"id": "refuses", "say": "Because nothing goes in them there. And in the morning they're sprung.", "choices": [
-      {"cede": "ire", "whisper": "He is hiding something flat, under his shirt. Look where his hand goes.", "say": "What did you find up there? Take your hand off your shirt.", "to": "letter_2"},
+      {"cede": "pride", "whisper": "Look where his hand goes. He stands still for everybody who comes to search him. He will stand still for you.", "say": "Take your hand off your shirt, and give me what is under it.", "to": "letter_2"},
       {"say": "Strange."}]},
     {"id": "letter", "say": "Who told you? I told nobody. I sleep alone.", "silence": "letter_2", "choices": [
       {"say": "I can read it to you.", "to": "letter_2"},

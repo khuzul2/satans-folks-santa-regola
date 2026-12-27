@@ -184,50 +184,49 @@ first = true
 conditions = Array[ExtResource("cond")]([SubResource("cond_status_29")])
 text_key = &"ST_4218233231"
 
-[sub_resource type="Resource" id="cond_blood_31"]
-script = ExtResource("cond_blood")
-min_amount = 0.05
+[sub_resource type="Resource" id="cond_status_31"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = -1
 
 [sub_resource type="Resource" id="small_talk_line_32"]
 script = ExtResource("small_talk_line")
-who = Array[StringName]([&"npc_baker", &"npc_sacristan", &"npc_carter", &"npc_hunter"])
-first = true
-conditions = Array[ExtResource("cond")]([SubResource("cond_blood_31")])
-text_key = &"ST_2310268531"
+who = Array[StringName]([&"folk"])
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_31")])
+text_key = &"ST_3457833620"
 
-[sub_resource type="Resource" id="cond_blood_33"]
-script = ExtResource("cond_blood")
-min_amount = 0.05
+[sub_resource type="Resource" id="cond_status_33"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = -1
 
 [sub_resource type="Resource" id="small_talk_line_34"]
 script = ExtResource("small_talk_line")
-who = Array[StringName]([&"npc_priest"])
-first = true
-conditions = Array[ExtResource("cond")]([SubResource("cond_blood_33")])
-text_key = &"ST_1812965657"
+who = Array[StringName]([&"folk"])
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_33")])
+text_key = &"ST_2130928155"
 
-[sub_resource type="Resource" id="cond_blood_35"]
-script = ExtResource("cond_blood")
-min_amount = 0.05
+[sub_resource type="Resource" id="cond_status_35"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = -1
 
 [sub_resource type="Resource" id="small_talk_line_36"]
 script = ExtResource("small_talk_line")
-who = Array[StringName]([&"npc_captain"])
-first = true
-conditions = Array[ExtResource("cond")]([SubResource("cond_blood_35")])
-text_key = &"ST_456843680"
+who = Array[StringName]([&"folk"])
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_35")])
+text_key = &"ST_325788454"
 
 [sub_resource type="Resource" id="cond_status_37"]
 script = ExtResource("cond_status")
-min_status = -2
-max_status = -2
+min_status = -1
+max_status = -1
 
 [sub_resource type="Resource" id="small_talk_line_38"]
 script = ExtResource("small_talk_line")
-who = Array[StringName]([&"npc_baker", &"npc_sacristan", &"npc_carter", &"npc_hunter", &"npc_priest", &"npc_captain"])
-first = true
+who = Array[StringName]([&"folk"])
 conditions = Array[ExtResource("cond")]([SubResource("cond_status_37")])
-text_key = &"ST_3259970623"
+text_key = &"ST_2128194381"
 
 [sub_resource type="Resource" id="cond_status_39"]
 script = ExtResource("cond_status")
@@ -236,53 +235,53 @@ max_status = -1
 
 [sub_resource type="Resource" id="small_talk_line_40"]
 script = ExtResource("small_talk_line")
-who = Array[StringName]([&"folk"])
+who = Array[StringName]([&"watch"])
 conditions = Array[ExtResource("cond")]([SubResource("cond_status_39")])
-text_key = &"ST_3457833620"
+text_key = &"ST_3521309467"
 
 [sub_resource type="Resource" id="cond_status_41"]
 script = ExtResource("cond_status")
-min_status = -1
-max_status = -1
+min_status = 1
+max_status = 2
 
 [sub_resource type="Resource" id="small_talk_line_42"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
 conditions = Array[ExtResource("cond")]([SubResource("cond_status_41")])
-text_key = &"ST_2130928155"
+text_key = &"ST_437419456"
 
 [sub_resource type="Resource" id="cond_status_43"]
 script = ExtResource("cond_status")
-min_status = -1
-max_status = -1
+min_status = 2
+max_status = 2
 
 [sub_resource type="Resource" id="small_talk_line_44"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
 conditions = Array[ExtResource("cond")]([SubResource("cond_status_43")])
-text_key = &"ST_325788454"
+text_key = &"ST_870218923"
 
 [sub_resource type="Resource" id="cond_status_45"]
 script = ExtResource("cond_status")
-min_status = -1
-max_status = -1
+min_status = 1
+max_status = 2
 
 [sub_resource type="Resource" id="small_talk_line_46"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
 conditions = Array[ExtResource("cond")]([SubResource("cond_status_45")])
-text_key = &"ST_2128194381"
+text_key = &"ST_2216905137"
 
 [sub_resource type="Resource" id="cond_status_47"]
 script = ExtResource("cond_status")
-min_status = -1
-max_status = -1
+min_status = 2
+max_status = 2
 
 [sub_resource type="Resource" id="small_talk_line_48"]
 script = ExtResource("small_talk_line")
-who = Array[StringName]([&"watch"])
+who = Array[StringName]([&"folk"])
 conditions = Array[ExtResource("cond")]([SubResource("cond_status_47")])
-text_key = &"ST_3521309467"
+text_key = &"ST_876354185"
 
 [sub_resource type="Resource" id="cond_status_49"]
 script = ExtResource("cond_status")
@@ -291,9 +290,9 @@ max_status = 2
 
 [sub_resource type="Resource" id="small_talk_line_50"]
 script = ExtResource("small_talk_line")
-who = Array[StringName]([&"folk"])
+who = Array[StringName]([&"old"])
 conditions = Array[ExtResource("cond")]([SubResource("cond_status_49")])
-text_key = &"ST_437419456"
+text_key = &"ST_2338306168"
 
 [sub_resource type="Resource" id="cond_status_51"]
 script = ExtResource("cond_status")
@@ -302,9 +301,9 @@ max_status = 2
 
 [sub_resource type="Resource" id="small_talk_line_52"]
 script = ExtResource("small_talk_line")
-who = Array[StringName]([&"folk"])
+who = Array[StringName]([&"watch"])
 conditions = Array[ExtResource("cond")]([SubResource("cond_status_51")])
-text_key = &"ST_870218923"
+text_key = &"ST_658000495"
 
 [sub_resource type="Resource" id="cond_status_53"]
 script = ExtResource("cond_status")
@@ -313,605 +312,613 @@ max_status = 2
 
 [sub_resource type="Resource" id="small_talk_line_54"]
 script = ExtResource("small_talk_line")
-who = Array[StringName]([&"folk"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_status_53")])
-text_key = &"ST_2216905137"
-
-[sub_resource type="Resource" id="cond_status_55"]
-script = ExtResource("cond_status")
-min_status = 2
-max_status = 2
-
-[sub_resource type="Resource" id="small_talk_line_56"]
-script = ExtResource("small_talk_line")
-who = Array[StringName]([&"folk"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_status_55")])
-text_key = &"ST_876354185"
-
-[sub_resource type="Resource" id="cond_status_57"]
-script = ExtResource("cond_status")
-min_status = 1
-max_status = 2
-
-[sub_resource type="Resource" id="small_talk_line_58"]
-script = ExtResource("small_talk_line")
-who = Array[StringName]([&"old"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_status_57")])
-text_key = &"ST_2338306168"
-
-[sub_resource type="Resource" id="cond_status_59"]
-script = ExtResource("cond_status")
-min_status = 2
-max_status = 2
-
-[sub_resource type="Resource" id="small_talk_line_60"]
-script = ExtResource("small_talk_line")
-who = Array[StringName]([&"watch"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_status_59")])
-text_key = &"ST_658000495"
-
-[sub_resource type="Resource" id="cond_status_61"]
-script = ExtResource("cond_status")
-min_status = 1
-max_status = 2
-
-[sub_resource type="Resource" id="small_talk_line_62"]
-script = ExtResource("small_talk_line")
 who = Array[StringName]([&"child", &"youth"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_status_61")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_53")])
 text_key = &"ST_2779716591"
 
-[sub_resource type="Resource" id="cond_hours_63"]
+[sub_resource type="Resource" id="cond_hours_55"]
 script = ExtResource("cond_hours")
 from_hour = 5.0
 to_hour = 9.0
 
-[sub_resource type="Resource" id="cond_weather_64"]
+[sub_resource type="Resource" id="cond_weather_56"]
 script = ExtResource("cond_weather")
 weathers = Array[int]([0, 1])
+
+[sub_resource type="Resource" id="small_talk_line_57"]
+script = ExtResource("small_talk_line")
+who = Array[StringName]([&"folk"])
+conditions = Array[ExtResource("cond")]([SubResource("cond_hours_55"), SubResource("cond_weather_56")])
+text_key = &"ST_4060624823"
+
+[sub_resource type="Resource" id="cond_weather_58"]
+script = ExtResource("cond_weather")
+weathers = Array[int]([2, 4])
+
+[sub_resource type="Resource" id="small_talk_line_59"]
+script = ExtResource("small_talk_line")
+who = Array[StringName]([&"folk"])
+conditions = Array[ExtResource("cond")]([SubResource("cond_weather_58")])
+text_key = &"ST_2218082201"
+
+[sub_resource type="Resource" id="cond_weather_60"]
+script = ExtResource("cond_weather")
+weathers = Array[int]([3])
+
+[sub_resource type="Resource" id="small_talk_line_61"]
+script = ExtResource("small_talk_line")
+who = Array[StringName]([&"folk"])
+conditions = Array[ExtResource("cond")]([SubResource("cond_weather_60")])
+text_key = &"ST_149691228"
+
+[sub_resource type="Resource" id="cond_weather_62"]
+script = ExtResource("cond_weather")
+weathers = Array[int]([3])
+
+[sub_resource type="Resource" id="small_talk_line_63"]
+script = ExtResource("small_talk_line")
+who = Array[StringName]([&"folk"])
+conditions = Array[ExtResource("cond")]([SubResource("cond_weather_62")])
+text_key = &"ST_4177601860"
+
+[sub_resource type="Resource" id="cond_weather_64"]
+script = ExtResource("cond_weather")
+weathers = Array[int]([1])
 
 [sub_resource type="Resource" id="small_talk_line_65"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_hours_63"), SubResource("cond_weather_64")])
-text_key = &"ST_4060624823"
+conditions = Array[ExtResource("cond")]([SubResource("cond_weather_64")])
+text_key = &"ST_1118861260"
 
 [sub_resource type="Resource" id="cond_weather_66"]
 script = ExtResource("cond_weather")
-weathers = Array[int]([2, 4])
+weathers = Array[int]([1])
 
 [sub_resource type="Resource" id="small_talk_line_67"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
 conditions = Array[ExtResource("cond")]([SubResource("cond_weather_66")])
-text_key = &"ST_2218082201"
-
-[sub_resource type="Resource" id="cond_weather_68"]
-script = ExtResource("cond_weather")
-weathers = Array[int]([3])
-
-[sub_resource type="Resource" id="small_talk_line_69"]
-script = ExtResource("small_talk_line")
-who = Array[StringName]([&"folk"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_weather_68")])
-text_key = &"ST_149691228"
-
-[sub_resource type="Resource" id="cond_weather_70"]
-script = ExtResource("cond_weather")
-weathers = Array[int]([3])
-
-[sub_resource type="Resource" id="small_talk_line_71"]
-script = ExtResource("small_talk_line")
-who = Array[StringName]([&"folk"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_weather_70")])
-text_key = &"ST_4177601860"
-
-[sub_resource type="Resource" id="cond_weather_72"]
-script = ExtResource("cond_weather")
-weathers = Array[int]([1])
-
-[sub_resource type="Resource" id="small_talk_line_73"]
-script = ExtResource("small_talk_line")
-who = Array[StringName]([&"folk"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_weather_72")])
-text_key = &"ST_1118861260"
-
-[sub_resource type="Resource" id="cond_weather_74"]
-script = ExtResource("cond_weather")
-weathers = Array[int]([1])
-
-[sub_resource type="Resource" id="small_talk_line_75"]
-script = ExtResource("small_talk_line")
-who = Array[StringName]([&"folk"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_weather_74")])
 text_key = &"ST_2514920687"
 
-[sub_resource type="Resource" id="cond_hours_76"]
+[sub_resource type="Resource" id="cond_hours_68"]
 script = ExtResource("cond_hours")
 from_hour = 16.5
 to_hour = 18.0
 
-[sub_resource type="Resource" id="small_talk_line_77"]
+[sub_resource type="Resource" id="small_talk_line_69"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_hours_76")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_hours_68")])
 text_key = &"ST_2376862898"
 
-[sub_resource type="Resource" id="cond_hours_78"]
+[sub_resource type="Resource" id="cond_hours_70"]
 script = ExtResource("cond_hours")
 from_hour = 20.0
 to_hour = 5.0
+
+[sub_resource type="Resource" id="small_talk_line_71"]
+script = ExtResource("small_talk_line")
+who = Array[StringName]([&"folk"])
+conditions = Array[ExtResource("cond")]([SubResource("cond_hours_70")])
+text_key = &"ST_2620918644"
+
+[sub_resource type="Resource" id="cond_hours_72"]
+script = ExtResource("cond_hours")
+from_hour = 20.0
+to_hour = 5.0
+
+[sub_resource type="Resource" id="small_talk_line_73"]
+script = ExtResource("small_talk_line")
+who = Array[StringName]([&"folk"])
+conditions = Array[ExtResource("cond")]([SubResource("cond_hours_72")])
+text_key = &"ST_2642205678"
+
+[sub_resource type="Resource" id="cond_hours_74"]
+script = ExtResource("cond_hours")
+from_hour = 20.0
+to_hour = 5.0
+
+[sub_resource type="Resource" id="small_talk_line_75"]
+script = ExtResource("small_talk_line")
+who = Array[StringName]([&"watch"])
+conditions = Array[ExtResource("cond")]([SubResource("cond_hours_74")])
+text_key = &"ST_3934096375"
+
+[sub_resource type="Resource" id="cond_hours_76"]
+script = ExtResource("cond_hours")
+from_hour = 20.0
+to_hour = 5.0
+
+[sub_resource type="Resource" id="small_talk_line_77"]
+script = ExtResource("small_talk_line")
+who = Array[StringName]([&"watch"])
+conditions = Array[ExtResource("cond")]([SubResource("cond_hours_76")])
+text_key = &"ST_348288889"
+
+[sub_resource type="Resource" id="cond_weather_78"]
+script = ExtResource("cond_weather")
+weathers = Array[int]([2, 4, 3])
 
 [sub_resource type="Resource" id="small_talk_line_79"]
 script = ExtResource("small_talk_line")
-who = Array[StringName]([&"folk"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_hours_78")])
-text_key = &"ST_2620918644"
+who = Array[StringName]([&"watch"])
+conditions = Array[ExtResource("cond")]([SubResource("cond_weather_78")])
+text_key = &"ST_1926516911"
 
-[sub_resource type="Resource" id="cond_hours_80"]
-script = ExtResource("cond_hours")
-from_hour = 20.0
-to_hour = 5.0
+[sub_resource type="Resource" id="cond_shadow_80"]
+script = ExtResource("cond_shadow")
+min_level = 2
+max_level = 3
 
 [sub_resource type="Resource" id="small_talk_line_81"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_hours_80")])
-text_key = &"ST_2642205678"
+conditions = Array[ExtResource("cond")]([SubResource("cond_shadow_80")])
+text_key = &"ST_447375630"
 
-[sub_resource type="Resource" id="cond_hours_82"]
-script = ExtResource("cond_hours")
-from_hour = 20.0
-to_hour = 5.0
+[sub_resource type="Resource" id="cond_shadow_82"]
+script = ExtResource("cond_shadow")
+min_level = 2
+max_level = 6
 
 [sub_resource type="Resource" id="small_talk_line_83"]
 script = ExtResource("small_talk_line")
-who = Array[StringName]([&"watch"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_hours_82")])
-text_key = &"ST_3934096375"
+who = Array[StringName]([&"folk"])
+conditions = Array[ExtResource("cond")]([SubResource("cond_shadow_82")])
+text_key = &"ST_905824657"
 
-[sub_resource type="Resource" id="cond_hours_84"]
-script = ExtResource("cond_hours")
-from_hour = 20.0
-to_hour = 5.0
+[sub_resource type="Resource" id="cond_shadow_84"]
+script = ExtResource("cond_shadow")
+min_level = 3
+max_level = 6
 
 [sub_resource type="Resource" id="small_talk_line_85"]
 script = ExtResource("small_talk_line")
-who = Array[StringName]([&"watch"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_hours_84")])
-text_key = &"ST_348288889"
+who = Array[StringName]([&"folk"])
+conditions = Array[ExtResource("cond")]([SubResource("cond_shadow_84")])
+text_key = &"ST_124679067"
 
-[sub_resource type="Resource" id="cond_weather_86"]
-script = ExtResource("cond_weather")
-weathers = Array[int]([2, 4, 3])
+[sub_resource type="Resource" id="cond_shadow_86"]
+script = ExtResource("cond_shadow")
+min_level = 3
+max_level = 6
 
 [sub_resource type="Resource" id="small_talk_line_87"]
 script = ExtResource("small_talk_line")
-who = Array[StringName]([&"watch"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_weather_86")])
-text_key = &"ST_1926516911"
+who = Array[StringName]([&"folk"])
+conditions = Array[ExtResource("cond")]([SubResource("cond_shadow_86")])
+text_key = &"ST_956173729"
 
 [sub_resource type="Resource" id="cond_shadow_88"]
 script = ExtResource("cond_shadow")
-min_level = 2
-max_level = 3
+min_level = 3
+max_level = 6
 
 [sub_resource type="Resource" id="small_talk_line_89"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
 conditions = Array[ExtResource("cond")]([SubResource("cond_shadow_88")])
-text_key = &"ST_447375630"
+text_key = &"ST_1861987050"
 
 [sub_resource type="Resource" id="cond_shadow_90"]
 script = ExtResource("cond_shadow")
-min_level = 2
+min_level = 4
 max_level = 6
 
 [sub_resource type="Resource" id="small_talk_line_91"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
 conditions = Array[ExtResource("cond")]([SubResource("cond_shadow_90")])
-text_key = &"ST_905824657"
+text_key = &"ST_2240887777"
 
 [sub_resource type="Resource" id="cond_shadow_92"]
 script = ExtResource("cond_shadow")
-min_level = 3
-max_level = 6
+min_level = 4
+max_level = 5
 
 [sub_resource type="Resource" id="small_talk_line_93"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
 conditions = Array[ExtResource("cond")]([SubResource("cond_shadow_92")])
-text_key = &"ST_124679067"
+text_key = &"ST_1084518340"
 
 [sub_resource type="Resource" id="cond_shadow_94"]
 script = ExtResource("cond_shadow")
-min_level = 3
-max_level = 6
+min_level = 4
+max_level = 5
 
 [sub_resource type="Resource" id="small_talk_line_95"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
 conditions = Array[ExtResource("cond")]([SubResource("cond_shadow_94")])
-text_key = &"ST_956173729"
+text_key = &"ST_4257618246"
 
 [sub_resource type="Resource" id="cond_shadow_96"]
 script = ExtResource("cond_shadow")
-min_level = 3
+min_level = 4
 max_level = 6
 
 [sub_resource type="Resource" id="small_talk_line_97"]
 script = ExtResource("small_talk_line")
-who = Array[StringName]([&"folk"])
+who = Array[StringName]([&"old"])
 conditions = Array[ExtResource("cond")]([SubResource("cond_shadow_96")])
-text_key = &"ST_1861987050"
+text_key = &"ST_3551900905"
 
 [sub_resource type="Resource" id="cond_shadow_98"]
 script = ExtResource("cond_shadow")
-min_level = 4
+min_level = 5
 max_level = 6
 
 [sub_resource type="Resource" id="small_talk_line_99"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
 conditions = Array[ExtResource("cond")]([SubResource("cond_shadow_98")])
-text_key = &"ST_2240887777"
+text_key = &"ST_228390820"
 
 [sub_resource type="Resource" id="cond_shadow_100"]
 script = ExtResource("cond_shadow")
 min_level = 4
-max_level = 5
+max_level = 6
 
 [sub_resource type="Resource" id="small_talk_line_101"]
 script = ExtResource("small_talk_line")
-who = Array[StringName]([&"folk"])
+who = Array[StringName]([&"watch"])
 conditions = Array[ExtResource("cond")]([SubResource("cond_shadow_100")])
-text_key = &"ST_1084518340"
+text_key = &"ST_2976773426"
 
 [sub_resource type="Resource" id="cond_shadow_102"]
 script = ExtResource("cond_shadow")
-min_level = 4
-max_level = 5
+min_level = 3
+max_level = 6
 
 [sub_resource type="Resource" id="small_talk_line_103"]
 script = ExtResource("small_talk_line")
-who = Array[StringName]([&"folk"])
+who = Array[StringName]([&"small"])
 conditions = Array[ExtResource("cond")]([SubResource("cond_shadow_102")])
-text_key = &"ST_4257618246"
+text_key = &"ST_80551023"
 
 [sub_resource type="Resource" id="cond_shadow_104"]
 script = ExtResource("cond_shadow")
-min_level = 4
+min_level = 3
 max_level = 6
 
 [sub_resource type="Resource" id="small_talk_line_105"]
 script = ExtResource("small_talk_line")
-who = Array[StringName]([&"old"])
+who = Array[StringName]([&"child"])
 conditions = Array[ExtResource("cond")]([SubResource("cond_shadow_104")])
-text_key = &"ST_3551900905"
+text_key = &"ST_879506669"
 
 [sub_resource type="Resource" id="cond_shadow_106"]
 script = ExtResource("cond_shadow")
-min_level = 5
+min_level = 3
 max_level = 6
 
 [sub_resource type="Resource" id="small_talk_line_107"]
 script = ExtResource("small_talk_line")
-who = Array[StringName]([&"folk"])
+who = Array[StringName]([&"youth"])
 conditions = Array[ExtResource("cond")]([SubResource("cond_shadow_106")])
-text_key = &"ST_228390820"
+text_key = &"ST_1529290060"
 
-[sub_resource type="Resource" id="cond_shadow_108"]
-script = ExtResource("cond_shadow")
-min_level = 4
-max_level = 6
+[sub_resource type="Resource" id="cond_deed_108"]
+script = ExtResource("cond_deed")
+deed_id = &"deed_body_found"
 
 [sub_resource type="Resource" id="small_talk_line_109"]
 script = ExtResource("small_talk_line")
-who = Array[StringName]([&"watch"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_shadow_108")])
-text_key = &"ST_2976773426"
+who = Array[StringName]([&"folk"])
+conditions = Array[ExtResource("cond")]([SubResource("cond_deed_108")])
+text_key = &"ST_2459217287"
 
-[sub_resource type="Resource" id="cond_shadow_110"]
-script = ExtResource("cond_shadow")
-min_level = 3
-max_level = 6
+[sub_resource type="Resource" id="cond_deed_110"]
+script = ExtResource("cond_deed")
+deed_id = &"deed_body_found"
 
 [sub_resource type="Resource" id="small_talk_line_111"]
 script = ExtResource("small_talk_line")
-who = Array[StringName]([&"small"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_shadow_110")])
-text_key = &"ST_80551023"
+who = Array[StringName]([&"folk"])
+conditions = Array[ExtResource("cond")]([SubResource("cond_deed_110")])
+text_key = &"ST_1565368422"
 
-[sub_resource type="Resource" id="cond_shadow_112"]
-script = ExtResource("cond_shadow")
-min_level = 3
-max_level = 6
+[sub_resource type="Resource" id="cond_deed_112"]
+script = ExtResource("cond_deed")
+deed_id = &"deed_body_found"
 
 [sub_resource type="Resource" id="small_talk_line_113"]
 script = ExtResource("small_talk_line")
-who = Array[StringName]([&"child"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_shadow_112")])
-text_key = &"ST_879506669"
+who = Array[StringName]([&"watch"])
+conditions = Array[ExtResource("cond")]([SubResource("cond_deed_112")])
+text_key = &"ST_1814359802"
 
-[sub_resource type="Resource" id="cond_shadow_114"]
-script = ExtResource("cond_shadow")
-min_level = 3
-max_level = 6
+[sub_resource type="Resource" id="cond_npc_dead_114"]
+script = ExtResource("cond_npc_dead")
+npc_id = &"npc_blacksmith"
 
 [sub_resource type="Resource" id="small_talk_line_115"]
 script = ExtResource("small_talk_line")
-who = Array[StringName]([&"youth"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_shadow_114")])
-text_key = &"ST_1529290060"
+who = Array[StringName]([&"folk"])
+conditions = Array[ExtResource("cond")]([SubResource("cond_npc_dead_114")])
+text_key = &"ST_1223674307"
 
-[sub_resource type="Resource" id="cond_deed_116"]
-script = ExtResource("cond_deed")
-deed_id = &"deed_body_found"
+[sub_resource type="Resource" id="cond_npc_dead_116"]
+script = ExtResource("cond_npc_dead")
+npc_id = &"npc_baker"
 
 [sub_resource type="Resource" id="small_talk_line_117"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_deed_116")])
-text_key = &"ST_2459217287"
+conditions = Array[ExtResource("cond")]([SubResource("cond_npc_dead_116")])
+text_key = &"ST_1875806606"
 
-[sub_resource type="Resource" id="cond_deed_118"]
-script = ExtResource("cond_deed")
-deed_id = &"deed_body_found"
+[sub_resource type="Resource" id="cond_npc_dead_118"]
+script = ExtResource("cond_npc_dead")
+npc_id = &"npc_priest"
 
 [sub_resource type="Resource" id="small_talk_line_119"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_deed_118")])
-text_key = &"ST_1565368422"
+conditions = Array[ExtResource("cond")]([SubResource("cond_npc_dead_118")])
+text_key = &"ST_2529868226"
 
-[sub_resource type="Resource" id="cond_deed_120"]
-script = ExtResource("cond_deed")
-deed_id = &"deed_body_found"
+[sub_resource type="Resource" id="cond_npc_dead_120"]
+script = ExtResource("cond_npc_dead")
+npc_id = &"npc_herbalist"
 
 [sub_resource type="Resource" id="small_talk_line_121"]
 script = ExtResource("small_talk_line")
-who = Array[StringName]([&"watch"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_deed_120")])
-text_key = &"ST_1814359802"
+who = Array[StringName]([&"folk"])
+conditions = Array[ExtResource("cond")]([SubResource("cond_npc_dead_120")])
+text_key = &"ST_3578855605"
 
 [sub_resource type="Resource" id="cond_npc_dead_122"]
 script = ExtResource("cond_npc_dead")
-npc_id = &"npc_blacksmith"
+npc_id = &"npc_innkeeper"
 
 [sub_resource type="Resource" id="small_talk_line_123"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
 conditions = Array[ExtResource("cond")]([SubResource("cond_npc_dead_122")])
-text_key = &"ST_1223674307"
-
-[sub_resource type="Resource" id="cond_npc_dead_124"]
-script = ExtResource("cond_npc_dead")
-npc_id = &"npc_baker"
-
-[sub_resource type="Resource" id="small_talk_line_125"]
-script = ExtResource("small_talk_line")
-who = Array[StringName]([&"folk"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_npc_dead_124")])
-text_key = &"ST_1875806606"
-
-[sub_resource type="Resource" id="cond_npc_dead_126"]
-script = ExtResource("cond_npc_dead")
-npc_id = &"npc_priest"
-
-[sub_resource type="Resource" id="small_talk_line_127"]
-script = ExtResource("small_talk_line")
-who = Array[StringName]([&"folk"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_npc_dead_126")])
-text_key = &"ST_2529868226"
-
-[sub_resource type="Resource" id="cond_npc_dead_128"]
-script = ExtResource("cond_npc_dead")
-npc_id = &"npc_herbalist"
-
-[sub_resource type="Resource" id="small_talk_line_129"]
-script = ExtResource("small_talk_line")
-who = Array[StringName]([&"folk"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_npc_dead_128")])
-text_key = &"ST_3578855605"
-
-[sub_resource type="Resource" id="cond_npc_dead_130"]
-script = ExtResource("cond_npc_dead")
-npc_id = &"npc_innkeeper"
-
-[sub_resource type="Resource" id="small_talk_line_131"]
-script = ExtResource("small_talk_line")
-who = Array[StringName]([&"folk"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_npc_dead_130")])
 text_key = &"ST_1324900734"
 
-[sub_resource type="Resource" id="small_talk_line_132"]
+[sub_resource type="Resource" id="small_talk_line_124"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
 text_key = &"ST_3186826108"
 
-[sub_resource type="Resource" id="small_talk_line_133"]
+[sub_resource type="Resource" id="small_talk_line_125"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
 text_key = &"ST_4175159974"
 
-[sub_resource type="Resource" id="small_talk_line_134"]
+[sub_resource type="Resource" id="small_talk_line_126"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
 text_key = &"ST_3079313151"
 
-[sub_resource type="Resource" id="small_talk_line_135"]
+[sub_resource type="Resource" id="small_talk_line_127"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
 text_key = &"ST_2259755590"
 
-[sub_resource type="Resource" id="small_talk_line_136"]
+[sub_resource type="Resource" id="small_talk_line_128"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
 text_key = &"ST_2199496511"
 
-[sub_resource type="Resource" id="small_talk_line_137"]
+[sub_resource type="Resource" id="small_talk_line_129"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"old"])
 text_key = &"ST_1854843471"
 
-[sub_resource type="Resource" id="small_talk_line_138"]
+[sub_resource type="Resource" id="small_talk_line_130"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"old"])
 text_key = &"ST_2965108319"
 
-[sub_resource type="Resource" id="small_talk_line_139"]
+[sub_resource type="Resource" id="small_talk_line_131"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
 text_key = &"ST_2097228846"
 
-[sub_resource type="Resource" id="small_talk_line_140"]
+[sub_resource type="Resource" id="small_talk_line_132"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
 text_key = &"ST_1085134232"
 
-[sub_resource type="Resource" id="small_talk_line_141"]
+[sub_resource type="Resource" id="small_talk_line_133"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"old"])
 text_key = &"ST_1768621535"
 
-[sub_resource type="Resource" id="small_talk_line_142"]
+[sub_resource type="Resource" id="small_talk_line_134"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"old"])
 text_key = &"ST_4189209728"
 
-[sub_resource type="Resource" id="small_talk_line_143"]
+[sub_resource type="Resource" id="small_talk_line_135"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"old"])
 text_key = &"ST_2814723112"
 
-[sub_resource type="Resource" id="small_talk_line_144"]
+[sub_resource type="Resource" id="small_talk_line_136"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
 text_key = &"ST_338363795"
 
-[sub_resource type="Resource" id="small_talk_line_145"]
+[sub_resource type="Resource" id="small_talk_line_137"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
 text_key = &"ST_3972711602"
 
-[sub_resource type="Resource" id="small_talk_line_146"]
+[sub_resource type="Resource" id="small_talk_line_138"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
 text_key = &"ST_3443687190"
 
-[sub_resource type="Resource" id="small_talk_line_147"]
+[sub_resource type="Resource" id="small_talk_line_139"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
 text_key = &"ST_440244932"
 
-[sub_resource type="Resource" id="small_talk_line_148"]
+[sub_resource type="Resource" id="small_talk_line_140"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
 text_key = &"ST_936446214"
 
-[sub_resource type="Resource" id="small_talk_line_149"]
+[sub_resource type="Resource" id="small_talk_line_141"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
 text_key = &"ST_3925086347"
 
-[sub_resource type="Resource" id="cond_hours_150"]
+[sub_resource type="Resource" id="cond_hours_142"]
 script = ExtResource("cond_hours")
 from_hour = 7.0
 to_hour = 18.0
 
-[sub_resource type="Resource" id="small_talk_line_151"]
+[sub_resource type="Resource" id="small_talk_line_143"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"woman"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_hours_150")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_hours_142")])
 text_key = &"ST_4108769689"
 
-[sub_resource type="Resource" id="small_talk_line_152"]
+[sub_resource type="Resource" id="small_talk_line_144"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"woman"])
 text_key = &"ST_276646268"
 
-[sub_resource type="Resource" id="small_talk_line_153"]
+[sub_resource type="Resource" id="small_talk_line_145"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"man"])
 text_key = &"ST_2026832169"
 
-[sub_resource type="Resource" id="small_talk_line_154"]
+[sub_resource type="Resource" id="small_talk_line_146"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"man"])
 text_key = &"ST_3999011556"
 
-[sub_resource type="Resource" id="small_talk_line_155"]
+[sub_resource type="Resource" id="small_talk_line_147"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"old"])
 text_key = &"ST_1315677169"
 
-[sub_resource type="Resource" id="small_talk_line_156"]
+[sub_resource type="Resource" id="small_talk_line_148"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
 text_key = &"ST_1837273670"
 
-[sub_resource type="Resource" id="small_talk_line_157"]
+[sub_resource type="Resource" id="small_talk_line_149"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"watch"])
 text_key = &"ST_2458310834"
 
-[sub_resource type="Resource" id="small_talk_line_158"]
+[sub_resource type="Resource" id="small_talk_line_150"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"watch"])
 text_key = &"ST_3621657442"
 
-[sub_resource type="Resource" id="small_talk_line_159"]
+[sub_resource type="Resource" id="small_talk_line_151"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"watch"])
 text_key = &"ST_2365430682"
 
-[sub_resource type="Resource" id="small_talk_line_160"]
+[sub_resource type="Resource" id="cond_status_152"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = 2
+
+[sub_resource type="Resource" id="small_talk_line_153"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"npc_baker"])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_152")])
 text_key = &"ST_4070968550"
 
-[sub_resource type="Resource" id="small_talk_line_161"]
+[sub_resource type="Resource" id="cond_status_154"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = 2
+
+[sub_resource type="Resource" id="small_talk_line_155"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"npc_baker"])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_154")])
 text_key = &"ST_895388480"
 
-[sub_resource type="Resource" id="small_talk_line_162"]
+[sub_resource type="Resource" id="cond_status_156"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = 2
+
+[sub_resource type="Resource" id="small_talk_line_157"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"npc_baker"])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_156")])
 text_key = &"ST_2325656489"
 
-[sub_resource type="Resource" id="cond_hours_163"]
+[sub_resource type="Resource" id="cond_status_158"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = 2
+
+[sub_resource type="Resource" id="cond_hours_159"]
 script = ExtResource("cond_hours")
 from_hour = 4.0
 to_hour = 8.0
 
-[sub_resource type="Resource" id="small_talk_line_164"]
+[sub_resource type="Resource" id="small_talk_line_160"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"npc_baker"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_hours_163")])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_158"), SubResource("cond_hours_159")])
 text_key = &"ST_2536713455"
 
-[sub_resource type="Resource" id="small_talk_line_165"]
+[sub_resource type="Resource" id="cond_status_161"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = 2
+
+[sub_resource type="Resource" id="small_talk_line_162"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"npc_priest"])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_161")])
 text_key = &"ST_3037873914"
 
-[sub_resource type="Resource" id="small_talk_line_166"]
+[sub_resource type="Resource" id="cond_status_163"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = 2
+
+[sub_resource type="Resource" id="small_talk_line_164"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"npc_priest"])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_163")])
 text_key = &"ST_1224639419"
 
-[sub_resource type="Resource" id="cond_npc_dead_167"]
+[sub_resource type="Resource" id="cond_status_165"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = 2
+
+[sub_resource type="Resource" id="cond_npc_dead_166"]
 script = ExtResource("cond_npc_dead")
 negate = true
 npc_id = &"npc_herbalist"
 
-[sub_resource type="Resource" id="small_talk_line_168"]
+[sub_resource type="Resource" id="small_talk_line_167"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"npc_priest"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_npc_dead_167")])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_165"), SubResource("cond_npc_dead_166")])
 text_key = &"ST_2868430193"
+
+[sub_resource type="Resource" id="cond_status_168"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = 2
 
 [sub_resource type="Resource" id="cond_shadow_169"]
 script = ExtResource("cond_shadow")
@@ -921,391 +928,406 @@ max_level = 3
 [sub_resource type="Resource" id="small_talk_line_170"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"npc_priest"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_shadow_169")])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_168"), SubResource("cond_shadow_169")])
 text_key = &"ST_1183443831"
 
-[sub_resource type="Resource" id="cond_shadow_171"]
+[sub_resource type="Resource" id="cond_status_171"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = 2
+
+[sub_resource type="Resource" id="cond_shadow_172"]
 script = ExtResource("cond_shadow")
 min_level = 4
 max_level = 5
 
-[sub_resource type="Resource" id="small_talk_line_172"]
-script = ExtResource("small_talk_line")
-who = Array[StringName]([&"npc_priest"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_shadow_171")])
-text_key = &"ST_1143323866"
-
 [sub_resource type="Resource" id="small_talk_line_173"]
 script = ExtResource("small_talk_line")
-who = Array[StringName]([&"npc_sacristan"])
-text_key = &"ST_1218235840"
+who = Array[StringName]([&"npc_priest"])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_171"), SubResource("cond_shadow_172")])
+text_key = &"ST_1143323866"
 
-[sub_resource type="Resource" id="cond_npc_dead_174"]
-script = ExtResource("cond_npc_dead")
-negate = true
-npc_id = &"npc_priest"
+[sub_resource type="Resource" id="cond_status_174"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = 2
 
 [sub_resource type="Resource" id="small_talk_line_175"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"npc_sacristan"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_npc_dead_174")])
-text_key = &"ST_1204503424"
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_174")])
+text_key = &"ST_1218235840"
 
-[sub_resource type="Resource" id="small_talk_line_176"]
-script = ExtResource("small_talk_line")
-who = Array[StringName]([&"npc_sacristan"])
-text_key = &"ST_1155827609"
+[sub_resource type="Resource" id="cond_status_176"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = 2
 
-[sub_resource type="Resource" id="small_talk_line_177"]
-script = ExtResource("small_talk_line")
-who = Array[StringName]([&"npc_sacristan"])
-text_key = &"ST_3288034885"
+[sub_resource type="Resource" id="cond_npc_dead_177"]
+script = ExtResource("cond_npc_dead")
+negate = true
+npc_id = &"npc_priest"
 
 [sub_resource type="Resource" id="small_talk_line_178"]
 script = ExtResource("small_talk_line")
-who = Array[StringName]([&"npc_captain"])
-text_key = &"ST_765690512"
+who = Array[StringName]([&"npc_sacristan"])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_176"), SubResource("cond_npc_dead_177")])
+text_key = &"ST_1204503424"
 
-[sub_resource type="Resource" id="small_talk_line_179"]
-script = ExtResource("small_talk_line")
-who = Array[StringName]([&"npc_captain"])
-text_key = &"ST_73139341"
+[sub_resource type="Resource" id="cond_status_179"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = 2
 
 [sub_resource type="Resource" id="small_talk_line_180"]
 script = ExtResource("small_talk_line")
+who = Array[StringName]([&"npc_sacristan"])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_179")])
+text_key = &"ST_1155827609"
+
+[sub_resource type="Resource" id="cond_status_181"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = 2
+
+[sub_resource type="Resource" id="small_talk_line_182"]
+script = ExtResource("small_talk_line")
+who = Array[StringName]([&"npc_sacristan"])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_181")])
+text_key = &"ST_3288034885"
+
+[sub_resource type="Resource" id="cond_status_183"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = 2
+
+[sub_resource type="Resource" id="small_talk_line_184"]
+script = ExtResource("small_talk_line")
 who = Array[StringName]([&"npc_captain"])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_183")])
+text_key = &"ST_765690512"
+
+[sub_resource type="Resource" id="cond_status_185"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = 2
+
+[sub_resource type="Resource" id="small_talk_line_186"]
+script = ExtResource("small_talk_line")
+who = Array[StringName]([&"npc_captain"])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_185")])
+text_key = &"ST_73139341"
+
+[sub_resource type="Resource" id="cond_status_187"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = 2
+
+[sub_resource type="Resource" id="small_talk_line_188"]
+script = ExtResource("small_talk_line")
+who = Array[StringName]([&"npc_captain"])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_187")])
 text_key = &"ST_1503189231"
 
-[sub_resource type="Resource" id="cond_shadow_181"]
+[sub_resource type="Resource" id="cond_status_189"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = 2
+
+[sub_resource type="Resource" id="cond_shadow_190"]
 script = ExtResource("cond_shadow")
 min_level = 3
 max_level = 6
 
-[sub_resource type="Resource" id="small_talk_line_182"]
+[sub_resource type="Resource" id="small_talk_line_191"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"npc_captain"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_shadow_181")])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_189"), SubResource("cond_shadow_190")])
 text_key = &"ST_3417603532"
 
-[sub_resource type="Resource" id="small_talk_line_183"]
+[sub_resource type="Resource" id="cond_status_192"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = 2
+
+[sub_resource type="Resource" id="small_talk_line_193"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"npc_carter"])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_192")])
 text_key = &"ST_4279375672"
 
-[sub_resource type="Resource" id="small_talk_line_184"]
+[sub_resource type="Resource" id="cond_status_194"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = 2
+
+[sub_resource type="Resource" id="small_talk_line_195"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"npc_carter"])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_194")])
 text_key = &"ST_2638268145"
 
-[sub_resource type="Resource" id="small_talk_line_185"]
+[sub_resource type="Resource" id="cond_status_196"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = 2
+
+[sub_resource type="Resource" id="small_talk_line_197"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"npc_carter"])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_196")])
 text_key = &"ST_2989578512"
 
-[sub_resource type="Resource" id="small_talk_line_186"]
+[sub_resource type="Resource" id="cond_status_198"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = 2
+
+[sub_resource type="Resource" id="small_talk_line_199"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"npc_carter"])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_198")])
 text_key = &"ST_4161465249"
 
-[sub_resource type="Resource" id="small_talk_line_187"]
+[sub_resource type="Resource" id="cond_status_200"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = 2
+
+[sub_resource type="Resource" id="small_talk_line_201"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"npc_hunter"])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_200")])
 text_key = &"ST_1494421055"
 
-[sub_resource type="Resource" id="small_talk_line_188"]
+[sub_resource type="Resource" id="cond_status_202"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = 2
+
+[sub_resource type="Resource" id="small_talk_line_203"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"npc_hunter"])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_202")])
 text_key = &"ST_1476448334"
 
-[sub_resource type="Resource" id="cond_shadow_189"]
+[sub_resource type="Resource" id="cond_status_204"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = 2
+
+[sub_resource type="Resource" id="cond_shadow_205"]
 script = ExtResource("cond_shadow")
 min_level = 2
 max_level = 6
 
-[sub_resource type="Resource" id="small_talk_line_190"]
+[sub_resource type="Resource" id="small_talk_line_206"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"npc_hunter"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_shadow_189")])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_204"), SubResource("cond_shadow_205")])
 text_key = &"ST_2097848314"
 
-[sub_resource type="Resource" id="small_talk_line_191"]
+[sub_resource type="Resource" id="cond_status_207"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = 2
+
+[sub_resource type="Resource" id="small_talk_line_208"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"npc_hunter"])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_207")])
 text_key = &"ST_18085198"
 
-[sub_resource type="Resource" id="small_talk_line_192"]
+[sub_resource type="Resource" id="small_talk_line_209"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"npc_madman"])
 text_key = &"ST_1869602319"
 
-[sub_resource type="Resource" id="small_talk_line_193"]
+[sub_resource type="Resource" id="small_talk_line_210"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"npc_madman"])
 text_key = &"ST_705724546"
 
-[sub_resource type="Resource" id="small_talk_line_194"]
+[sub_resource type="Resource" id="small_talk_line_211"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"npc_madman"])
 text_key = &"ST_2955710610"
 
-[sub_resource type="Resource" id="small_talk_line_195"]
+[sub_resource type="Resource" id="small_talk_line_212"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"npc_madman"])
 text_key = &"ST_2472914693"
 
-[sub_resource type="Resource" id="cond_flag_196"]
+[sub_resource type="Resource" id="cond_flag_213"]
 script = ExtResource("cond_flag")
 flag = &"dream_met_mestema"
 
-[sub_resource type="Resource" id="small_talk_line_197"]
+[sub_resource type="Resource" id="small_talk_line_214"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"npc_madman"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_196")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_213")])
 text_key = &"ST_499285491"
 
-[sub_resource type="Resource" id="small_talk_line_198"]
+[sub_resource type="Resource" id="small_talk_line_215"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"small"])
 text_key = &"ST_2723567316"
 
-[sub_resource type="Resource" id="small_talk_line_199"]
+[sub_resource type="Resource" id="small_talk_line_216"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"small"])
 text_key = &"ST_720398100"
 
-[sub_resource type="Resource" id="small_talk_line_200"]
+[sub_resource type="Resource" id="small_talk_line_217"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"small"])
 text_key = &"ST_3338927436"
 
-[sub_resource type="Resource" id="small_talk_line_201"]
+[sub_resource type="Resource" id="small_talk_line_218"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"small"])
 text_key = &"ST_4178254743"
 
-[sub_resource type="Resource" id="small_talk_line_202"]
+[sub_resource type="Resource" id="small_talk_line_219"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"small"])
 text_key = &"ST_3223406026"
 
-[sub_resource type="Resource" id="cond_weather_203"]
+[sub_resource type="Resource" id="cond_weather_220"]
 script = ExtResource("cond_weather")
 weathers = Array[int]([2, 4, 3, 1])
 
-[sub_resource type="Resource" id="small_talk_line_204"]
+[sub_resource type="Resource" id="small_talk_line_221"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"small"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_weather_203")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_weather_220")])
 text_key = &"ST_379395683"
 
-[sub_resource type="Resource" id="small_talk_line_205"]
+[sub_resource type="Resource" id="small_talk_line_222"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"child"])
 text_key = &"ST_3947358156"
 
-[sub_resource type="Resource" id="small_talk_line_206"]
+[sub_resource type="Resource" id="small_talk_line_223"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"child"])
 text_key = &"ST_499994014"
 
-[sub_resource type="Resource" id="cond_npc_dead_207"]
+[sub_resource type="Resource" id="cond_npc_dead_224"]
 script = ExtResource("cond_npc_dead")
 negate = true
 npc_id = &"npc_blacksmith"
 
-[sub_resource type="Resource" id="small_talk_line_208"]
+[sub_resource type="Resource" id="small_talk_line_225"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"child"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_npc_dead_207")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_npc_dead_224")])
 text_key = &"ST_515429417"
 
-[sub_resource type="Resource" id="small_talk_line_209"]
+[sub_resource type="Resource" id="small_talk_line_226"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"child"])
 text_key = &"ST_3405084040"
 
-[sub_resource type="Resource" id="cond_hours_210"]
+[sub_resource type="Resource" id="cond_hours_227"]
 script = ExtResource("cond_hours")
 from_hour = 7.0
 to_hour = 13.0
 
-[sub_resource type="Resource" id="small_talk_line_211"]
+[sub_resource type="Resource" id="small_talk_line_228"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"child"])
-conditions = Array[ExtResource("cond")]([SubResource("cond_hours_210")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_hours_227")])
 text_key = &"ST_1724463114"
 
-[sub_resource type="Resource" id="small_talk_line_212"]
+[sub_resource type="Resource" id="small_talk_line_229"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"child"])
 text_key = &"ST_1081356239"
 
-[sub_resource type="Resource" id="small_talk_line_213"]
+[sub_resource type="Resource" id="small_talk_line_230"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"youth"])
 text_key = &"ST_711004521"
 
-[sub_resource type="Resource" id="small_talk_line_214"]
+[sub_resource type="Resource" id="small_talk_line_231"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"youth"])
 text_key = &"ST_3683527480"
 
-[sub_resource type="Resource" id="small_talk_line_215"]
+[sub_resource type="Resource" id="small_talk_line_232"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"youth"])
 text_key = &"ST_3261295815"
 
-[sub_resource type="Resource" id="small_talk_line_216"]
+[sub_resource type="Resource" id="small_talk_line_233"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"youth"])
 text_key = &"ST_2151724304"
 
-[sub_resource type="Resource" id="cond_status_217"]
+[sub_resource type="Resource" id="cond_status_234"]
 script = ExtResource("cond_status")
 min_status = 0
 max_status = 2
 
-[sub_resource type="Resource" id="cond_hours_218"]
+[sub_resource type="Resource" id="cond_hours_235"]
 script = ExtResource("cond_hours")
 from_hour = 7.0
 to_hour = 18.0
 
-[sub_resource type="Resource" id="small_talk_line_219"]
+[sub_resource type="Resource" id="small_talk_line_236"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
 greet = true
-conditions = Array[ExtResource("cond")]([SubResource("cond_status_217"), SubResource("cond_hours_218")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_234"), SubResource("cond_hours_235")])
 text_key = &"ST_1997139906"
 
-[sub_resource type="Resource" id="cond_status_220"]
+[sub_resource type="Resource" id="cond_status_237"]
 script = ExtResource("cond_status")
 min_status = 0
 max_status = 2
 
-[sub_resource type="Resource" id="small_talk_line_221"]
+[sub_resource type="Resource" id="small_talk_line_238"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"folk"])
 greet = true
-conditions = Array[ExtResource("cond")]([SubResource("cond_status_220")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_237")])
 text_key = &"ST_591268343"
 
-[sub_resource type="Resource" id="cond_status_222"]
+[sub_resource type="Resource" id="cond_status_239"]
 script = ExtResource("cond_status")
 min_status = 0
 max_status = 2
 
-[sub_resource type="Resource" id="cond_hours_223"]
+[sub_resource type="Resource" id="cond_hours_240"]
 script = ExtResource("cond_hours")
 from_hour = 5.0
 to_hour = 11.0
 
-[sub_resource type="Resource" id="small_talk_line_224"]
-script = ExtResource("small_talk_line")
-who = Array[StringName]([&"folk"])
-greet = true
-conditions = Array[ExtResource("cond")]([SubResource("cond_status_222"), SubResource("cond_hours_223")])
-text_key = &"ST_677899253"
-
-[sub_resource type="Resource" id="cond_status_225"]
-script = ExtResource("cond_status")
-min_status = 0
-max_status = 2
-
-[sub_resource type="Resource" id="cond_hours_226"]
-script = ExtResource("cond_hours")
-from_hour = 17.0
-to_hour = 21.0
-
-[sub_resource type="Resource" id="small_talk_line_227"]
-script = ExtResource("small_talk_line")
-who = Array[StringName]([&"folk"])
-greet = true
-conditions = Array[ExtResource("cond")]([SubResource("cond_status_225"), SubResource("cond_hours_226")])
-text_key = &"ST_3859540803"
-
-[sub_resource type="Resource" id="cond_status_228"]
-script = ExtResource("cond_status")
-min_status = 1
-max_status = 2
-
-[sub_resource type="Resource" id="small_talk_line_229"]
-script = ExtResource("small_talk_line")
-who = Array[StringName]([&"folk"])
-greet = true
-conditions = Array[ExtResource("cond")]([SubResource("cond_status_228")])
-text_key = &"ST_1071748507"
-
-[sub_resource type="Resource" id="cond_status_230"]
-script = ExtResource("cond_status")
-min_status = 1
-max_status = 2
-
-[sub_resource type="Resource" id="small_talk_line_231"]
-script = ExtResource("small_talk_line")
-who = Array[StringName]([&"folk"])
-greet = true
-conditions = Array[ExtResource("cond")]([SubResource("cond_status_230")])
-text_key = &"ST_3309742683"
-
-[sub_resource type="Resource" id="cond_status_232"]
-script = ExtResource("cond_status")
-min_status = -1
-max_status = 0
-
-[sub_resource type="Resource" id="small_talk_line_233"]
-script = ExtResource("small_talk_line")
-who = Array[StringName]([&"folk"])
-greet = true
-conditions = Array[ExtResource("cond")]([SubResource("cond_status_232")])
-text_key = &"ST_2938791394"
-
-[sub_resource type="Resource" id="cond_status_234"]
-script = ExtResource("cond_status")
-min_status = -2
-max_status = -1
-
-[sub_resource type="Resource" id="small_talk_line_235"]
-script = ExtResource("small_talk_line")
-who = Array[StringName]([&"folk"])
-greet = true
-conditions = Array[ExtResource("cond")]([SubResource("cond_status_234")])
-text_key = &"ST_2739213219"
-
-[sub_resource type="Resource" id="cond_status_236"]
-script = ExtResource("cond_status")
-min_status = -2
-max_status = -1
-
-[sub_resource type="Resource" id="small_talk_line_237"]
-script = ExtResource("small_talk_line")
-who = Array[StringName]([&"folk"])
-greet = true
-conditions = Array[ExtResource("cond")]([SubResource("cond_status_236")])
-text_key = &"ST_2540296128"
-
-[sub_resource type="Resource" id="cond_blood_238"]
-script = ExtResource("cond_blood")
-min_amount = 0.05
-
-[sub_resource type="Resource" id="small_talk_line_239"]
-script = ExtResource("small_talk_line")
-who = Array[StringName]([&"folk"])
-greet = true
-first = true
-conditions = Array[ExtResource("cond")]([SubResource("cond_blood_238")])
-text_key = &"ST_2237840329"
-
-[sub_resource type="Resource" id="cond_status_240"]
-script = ExtResource("cond_status")
-min_status = -1
-max_status = 0
-
 [sub_resource type="Resource" id="small_talk_line_241"]
 script = ExtResource("small_talk_line")
-who = Array[StringName]([&"watch"])
+who = Array[StringName]([&"folk"])
 greet = true
-conditions = Array[ExtResource("cond")]([SubResource("cond_status_240")])
-text_key = &"ST_2207349902"
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_239"), SubResource("cond_hours_240")])
+text_key = &"ST_677899253"
 
 [sub_resource type="Resource" id="cond_status_242"]
 script = ExtResource("cond_status")
@@ -1315,75 +1337,176 @@ max_status = 2
 [sub_resource type="Resource" id="cond_hours_243"]
 script = ExtResource("cond_hours")
 from_hour = 17.0
-to_hour = 5.0
+to_hour = 21.0
 
 [sub_resource type="Resource" id="small_talk_line_244"]
 script = ExtResource("small_talk_line")
-who = Array[StringName]([&"watch"])
+who = Array[StringName]([&"folk"])
 greet = true
 conditions = Array[ExtResource("cond")]([SubResource("cond_status_242"), SubResource("cond_hours_243")])
-text_key = &"ST_2561072434"
+text_key = &"ST_3859540803"
 
 [sub_resource type="Resource" id="cond_status_245"]
 script = ExtResource("cond_status")
-min_status = -2
-max_status = -1
+min_status = 1
+max_status = 2
 
 [sub_resource type="Resource" id="small_talk_line_246"]
 script = ExtResource("small_talk_line")
-who = Array[StringName]([&"watch"])
+who = Array[StringName]([&"folk"])
 greet = true
 conditions = Array[ExtResource("cond")]([SubResource("cond_status_245")])
-text_key = &"ST_1949280809"
+text_key = &"ST_1071748507"
 
 [sub_resource type="Resource" id="cond_status_247"]
 script = ExtResource("cond_status")
-min_status = 0
+min_status = 1
 max_status = 2
 
 [sub_resource type="Resource" id="small_talk_line_248"]
 script = ExtResource("small_talk_line")
-who = Array[StringName]([&"small"])
+who = Array[StringName]([&"folk"])
 greet = true
 conditions = Array[ExtResource("cond")]([SubResource("cond_status_247")])
-text_key = &"ST_1152422212"
+text_key = &"ST_3309742683"
 
 [sub_resource type="Resource" id="cond_status_249"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = 0
+
+[sub_resource type="Resource" id="small_talk_line_250"]
+script = ExtResource("small_talk_line")
+who = Array[StringName]([&"folk"])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_249")])
+text_key = &"ST_2938791394"
+
+[sub_resource type="Resource" id="cond_status_251"]
+script = ExtResource("cond_status")
+min_status = -2
+max_status = -1
+
+[sub_resource type="Resource" id="small_talk_line_252"]
+script = ExtResource("small_talk_line")
+who = Array[StringName]([&"folk"])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_251")])
+text_key = &"ST_2739213219"
+
+[sub_resource type="Resource" id="cond_status_253"]
+script = ExtResource("cond_status")
+min_status = -2
+max_status = -1
+
+[sub_resource type="Resource" id="small_talk_line_254"]
+script = ExtResource("small_talk_line")
+who = Array[StringName]([&"folk"])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_253")])
+text_key = &"ST_2540296128"
+
+[sub_resource type="Resource" id="cond_blood_255"]
+script = ExtResource("cond_blood")
+min_amount = 0.05
+
+[sub_resource type="Resource" id="small_talk_line_256"]
+script = ExtResource("small_talk_line")
+who = Array[StringName]([&"folk"])
+greet = true
+first = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_blood_255")])
+text_key = &"ST_2237840329"
+
+[sub_resource type="Resource" id="cond_status_257"]
+script = ExtResource("cond_status")
+min_status = -1
+max_status = 0
+
+[sub_resource type="Resource" id="small_talk_line_258"]
+script = ExtResource("small_talk_line")
+who = Array[StringName]([&"watch"])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_257")])
+text_key = &"ST_2207349902"
+
+[sub_resource type="Resource" id="cond_status_259"]
 script = ExtResource("cond_status")
 min_status = 0
 max_status = 2
 
-[sub_resource type="Resource" id="cond_hours_250"]
+[sub_resource type="Resource" id="cond_hours_260"]
+script = ExtResource("cond_hours")
+from_hour = 17.0
+to_hour = 5.0
+
+[sub_resource type="Resource" id="small_talk_line_261"]
+script = ExtResource("small_talk_line")
+who = Array[StringName]([&"watch"])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_259"), SubResource("cond_hours_260")])
+text_key = &"ST_2561072434"
+
+[sub_resource type="Resource" id="cond_status_262"]
+script = ExtResource("cond_status")
+min_status = -2
+max_status = -1
+
+[sub_resource type="Resource" id="small_talk_line_263"]
+script = ExtResource("small_talk_line")
+who = Array[StringName]([&"watch"])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_262")])
+text_key = &"ST_1949280809"
+
+[sub_resource type="Resource" id="cond_status_264"]
+script = ExtResource("cond_status")
+min_status = 0
+max_status = 2
+
+[sub_resource type="Resource" id="small_talk_line_265"]
+script = ExtResource("small_talk_line")
+who = Array[StringName]([&"small"])
+greet = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_264")])
+text_key = &"ST_1152422212"
+
+[sub_resource type="Resource" id="cond_status_266"]
+script = ExtResource("cond_status")
+min_status = 0
+max_status = 2
+
+[sub_resource type="Resource" id="cond_hours_267"]
 script = ExtResource("cond_hours")
 from_hour = 8.0
 to_hour = 17.0
 
-[sub_resource type="Resource" id="small_talk_line_251"]
+[sub_resource type="Resource" id="small_talk_line_268"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"child"])
 greet = true
-conditions = Array[ExtResource("cond")]([SubResource("cond_status_249"), SubResource("cond_hours_250")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_266"), SubResource("cond_hours_267")])
 text_key = &"ST_813272918"
 
-[sub_resource type="Resource" id="small_talk_line_252"]
+[sub_resource type="Resource" id="small_talk_line_269"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"child"])
 greet = true
 text_key = &"ST_1715503067"
 
-[sub_resource type="Resource" id="cond_status_253"]
+[sub_resource type="Resource" id="cond_status_270"]
 script = ExtResource("cond_status")
 min_status = 0
 max_status = 2
 
-[sub_resource type="Resource" id="small_talk_line_254"]
+[sub_resource type="Resource" id="small_talk_line_271"]
 script = ExtResource("small_talk_line")
 who = Array[StringName]([&"youth"])
 greet = true
-conditions = Array[ExtResource("cond")]([SubResource("cond_status_253")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_270")])
 text_key = &"ST_428675983"
 
 [resource]
 script = ExtResource("small_talk_def")
 id = &"small_talk"
-lines = Array[ExtResource("small_talk_line")]([SubResource("small_talk_line_2"), SubResource("small_talk_line_4"), SubResource("small_talk_line_6"), SubResource("small_talk_line_8"), SubResource("small_talk_line_10"), SubResource("small_talk_line_12"), SubResource("small_talk_line_14"), SubResource("small_talk_line_16"), SubResource("small_talk_line_18"), SubResource("small_talk_line_20"), SubResource("small_talk_line_22"), SubResource("small_talk_line_24"), SubResource("small_talk_line_26"), SubResource("small_talk_line_28"), SubResource("small_talk_line_30"), SubResource("small_talk_line_32"), SubResource("small_talk_line_34"), SubResource("small_talk_line_36"), SubResource("small_talk_line_38"), SubResource("small_talk_line_40"), SubResource("small_talk_line_42"), SubResource("small_talk_line_44"), SubResource("small_talk_line_46"), SubResource("small_talk_line_48"), SubResource("small_talk_line_50"), SubResource("small_talk_line_52"), SubResource("small_talk_line_54"), SubResource("small_talk_line_56"), SubResource("small_talk_line_58"), SubResource("small_talk_line_60"), SubResource("small_talk_line_62"), SubResource("small_talk_line_65"), SubResource("small_talk_line_67"), SubResource("small_talk_line_69"), SubResource("small_talk_line_71"), SubResource("small_talk_line_73"), SubResource("small_talk_line_75"), SubResource("small_talk_line_77"), SubResource("small_talk_line_79"), SubResource("small_talk_line_81"), SubResource("small_talk_line_83"), SubResource("small_talk_line_85"), SubResource("small_talk_line_87"), SubResource("small_talk_line_89"), SubResource("small_talk_line_91"), SubResource("small_talk_line_93"), SubResource("small_talk_line_95"), SubResource("small_talk_line_97"), SubResource("small_talk_line_99"), SubResource("small_talk_line_101"), SubResource("small_talk_line_103"), SubResource("small_talk_line_105"), SubResource("small_talk_line_107"), SubResource("small_talk_line_109"), SubResource("small_talk_line_111"), SubResource("small_talk_line_113"), SubResource("small_talk_line_115"), SubResource("small_talk_line_117"), SubResource("small_talk_line_119"), SubResource("small_talk_line_121"), SubResource("small_talk_line_123"), SubResource("small_talk_line_125"), SubResource("small_talk_line_127"), SubResource("small_talk_line_129"), SubResource("small_talk_line_131"), SubResource("small_talk_line_132"), SubResource("small_talk_line_133"), SubResource("small_talk_line_134"), SubResource("small_talk_line_135"), SubResource("small_talk_line_136"), SubResource("small_talk_line_137"), SubResource("small_talk_line_138"), SubResource("small_talk_line_139"), SubResource("small_talk_line_140"), SubResource("small_talk_line_141"), SubResource("small_talk_line_142"), SubResource("small_talk_line_143"), SubResource("small_talk_line_144"), SubResource("small_talk_line_145"), SubResource("small_talk_line_146"), SubResource("small_talk_line_147"), SubResource("small_talk_line_148"), SubResource("small_talk_line_149"), SubResource("small_talk_line_151"), SubResource("small_talk_line_152"), SubResource("small_talk_line_153"), SubResource("small_talk_line_154"), SubResource("small_talk_line_155"), SubResource("small_talk_line_156"), SubResource("small_talk_line_157"), SubResource("small_talk_line_158"), SubResource("small_talk_line_159"), SubResource("small_talk_line_160"), SubResource("small_talk_line_161"), SubResource("small_talk_line_162"), SubResource("small_talk_line_164"), SubResource("small_talk_line_165"), SubResource("small_talk_line_166"), SubResource("small_talk_line_168"), SubResource("small_talk_line_170"), SubResource("small_talk_line_172"), SubResource("small_talk_line_173"), SubResource("small_talk_line_175"), SubResource("small_talk_line_176"), SubResource("small_talk_line_177"), SubResource("small_talk_line_178"), SubResource("small_talk_line_179"), SubResource("small_talk_line_180"), SubResource("small_talk_line_182"), SubResource("small_talk_line_183"), SubResource("small_talk_line_184"), SubResource("small_talk_line_185"), SubResource("small_talk_line_186"), SubResource("small_talk_line_187"), SubResource("small_talk_line_188"), SubResource("small_talk_line_190"), SubResource("small_talk_line_191"), SubResource("small_talk_line_192"), SubResource("small_talk_line_193"), SubResource("small_talk_line_194"), SubResource("small_talk_line_195"), SubResource("small_talk_line_197"), SubResource("small_talk_line_198"), SubResource("small_talk_line_199"), SubResource("small_talk_line_200"), SubResource("small_talk_line_201"), SubResource("small_talk_line_202"), SubResource("small_talk_line_204"), SubResource("small_talk_line_205"), SubResource("small_talk_line_206"), SubResource("small_talk_line_208"), SubResource("small_talk_line_209"), SubResource("small_talk_line_211"), SubResource("small_talk_line_212"), SubResource("small_talk_line_213"), SubResource("small_talk_line_214"), SubResource("small_talk_line_215"), SubResource("small_talk_line_216"), SubResource("small_talk_line_219"), SubResource("small_talk_line_221"), SubResource("small_talk_line_224"), SubResource("small_talk_line_227"), SubResource("small_talk_line_229"), SubResource("small_talk_line_231"), SubResource("small_talk_line_233"), SubResource("small_talk_line_235"), SubResource("small_talk_line_237"), SubResource("small_talk_line_239"), SubResource("small_talk_line_241"), SubResource("small_talk_line_244"), SubResource("small_talk_line_246"), SubResource("small_talk_line_248"), SubResource("small_talk_line_251"), SubResource("small_talk_line_252"), SubResource("small_talk_line_254")])
+lines = Array[ExtResource("small_talk_line")]([SubResource("small_talk_line_2"), SubResource("small_talk_line_4"), SubResource("small_talk_line_6"), SubResource("small_talk_line_8"), SubResource("small_talk_line_10"), SubResource("small_talk_line_12"), SubResource("small_talk_line_14"), SubResource("small_talk_line_16"), SubResource("small_talk_line_18"), SubResource("small_talk_line_20"), SubResource("small_talk_line_22"), SubResource("small_talk_line_24"), SubResource("small_talk_line_26"), SubResource("small_talk_line_28"), SubResource("small_talk_line_30"), SubResource("small_talk_line_32"), SubResource("small_talk_line_34"), SubResource("small_talk_line_36"), SubResource("small_talk_line_38"), SubResource("small_talk_line_40"), SubResource("small_talk_line_42"), SubResource("small_talk_line_44"), SubResource("small_talk_line_46"), SubResource("small_talk_line_48"), SubResource("small_talk_line_50"), SubResource("small_talk_line_52"), SubResource("small_talk_line_54"), SubResource("small_talk_line_57"), SubResource("small_talk_line_59"), SubResource("small_talk_line_61"), SubResource("small_talk_line_63"), SubResource("small_talk_line_65"), SubResource("small_talk_line_67"), SubResource("small_talk_line_69"), SubResource("small_talk_line_71"), SubResource("small_talk_line_73"), SubResource("small_talk_line_75"), SubResource("small_talk_line_77"), SubResource("small_talk_line_79"), SubResource("small_talk_line_81"), SubResource("small_talk_line_83"), SubResource("small_talk_line_85"), SubResource("small_talk_line_87"), SubResource("small_talk_line_89"), SubResource("small_talk_line_91"), SubResource("small_talk_line_93"), SubResource("small_talk_line_95"), SubResource("small_talk_line_97"), SubResource("small_talk_line_99"), SubResource("small_talk_line_101"), SubResource("small_talk_line_103"), SubResource("small_talk_line_105"), SubResource("small_talk_line_107"), SubResource("small_talk_line_109"), SubResource("small_talk_line_111"), SubResource("small_talk_line_113"), SubResource("small_talk_line_115"), SubResource("small_talk_line_117"), SubResource("small_talk_line_119"), SubResource("small_talk_line_121"), SubResource("small_talk_line_123"), SubResource("small_talk_line_124"), SubResource("small_talk_line_125"), SubResource("small_talk_line_126"), SubResource("small_talk_line_127"), SubResource("small_talk_line_128"), SubResource("small_talk_line_129"), SubResource("small_talk_line_130"), SubResource("small_talk_line_131"), SubResource("small_talk_line_132"), SubResource("small_talk_line_133"), SubResource("small_talk_line_134"), SubResource("small_talk_line_135"), SubResource("small_talk_line_136"), SubResource("small_talk_line_137"), SubResource("small_talk_line_138"), SubResource("small_talk_line_139"), SubResource("small_talk_line_140"), SubResource("small_talk_line_141"), SubResource("small_talk_line_143"), SubResource("small_talk_line_144"), SubResource("small_talk_line_145"), SubResource("small_talk_line_146"), SubResource("small_talk_line_147"), SubResource("small_talk_line_148"), SubResource("small_talk_line_149"), SubResource("small_talk_line_150"), SubResource("small_talk_line_151"), SubResource("small_talk_line_153"), SubResource("small_talk_line_155"), SubResource("small_talk_line_157"), SubResource("small_talk_line_160"), SubResource("small_talk_line_162"), SubResource("small_talk_line_164"), SubResource("small_talk_line_167"), SubResource("small_talk_line_170"), SubResource("small_talk_line_173"), SubResource("small_talk_line_175"), SubResource("small_talk_line_178"), SubResource("small_talk_line_180"), SubResource("small_talk_line_182"), SubResource("small_talk_line_184"), SubResource("small_talk_line_186"), SubResource("small_talk_line_188"), SubResource("small_talk_line_191"), SubResource("small_talk_line_193"), SubResource("small_talk_line_195"), SubResource("small_talk_line_197"), SubResource("small_talk_line_199"), SubResource("small_talk_line_201"), SubResource("small_talk_line_203"), SubResource("small_talk_line_206"), SubResource("small_talk_line_208"), SubResource("small_talk_line_209"), SubResource("small_talk_line_210"), SubResource("small_talk_line_211"), SubResource("small_talk_line_212"), SubResource("small_talk_line_214"), SubResource("small_talk_line_215"), SubResource("small_talk_line_216"), SubResource("small_talk_line_217"), SubResource("small_talk_line_218"), SubResource("small_talk_line_219"), SubResource("small_talk_line_221"), SubResource("small_talk_line_222"), SubResource("small_talk_line_223"), SubResource("small_talk_line_225"), SubResource("small_talk_line_226"), SubResource("small_talk_line_228"), SubResource("small_talk_line_229"), SubResource("small_talk_line_230"), SubResource("small_talk_line_231"), SubResource("small_talk_line_232"), SubResource("small_talk_line_233"), SubResource("small_talk_line_236"), SubResource("small_talk_line_238"), SubResource("small_talk_line_241"), SubResource("small_talk_line_244"), SubResource("small_talk_line_246"), SubResource("small_talk_line_248"), SubResource("small_talk_line_250"), SubResource("small_talk_line_252"), SubResource("small_talk_line_254"), SubResource("small_talk_line_256"), SubResource("small_talk_line_258"), SubResource("small_talk_line_261"), SubResource("small_talk_line_263"), SubResource("small_talk_line_265"), SubResource("small_talk_line_268"), SubResource("small_talk_line_269"), SubResource("small_talk_line_271")])

@@ -6,9 +6,16 @@
     {"say": "The basket. Somebody has to take the basket up.", "if": [{"flag": "baker_told_of_loaves"}]},
     {"say": "Wait till they hear about this.", "if": [{"flag": "met_baker"}]},
     {"say": "It smells burnt. Can you smell that?"}],
-  "fallout": {"ire": "Somebody shouted at me in my own bakery. I have told eleven people, and I'm not finished."},
+  "fallout": {"pride": "Somebody gave me orders in my own bakery. I have told eleven people, and I'm not finished."},
   "nodes": [
     {"id": "in", "fork": [
+      {"to": "bloody", "if": [{"blood": 0.3}]},
+      {"to": "cold", "if": [{"status": [-2, -2]}]},
+      {"to": "after", "if": [{"flag": "baker_told_of_loaves"}]},
+      {"to": "again", "if": [{"flag": "met_baker"}]},
+      {"to": "first"}]},
+    {"id": "bloody", "say": "You've blood on you. I didn't see it. I'll say I didn't see it to everybody I meet.", "to": "bloody_on"},
+    {"id": "bloody_on", "fork": [
       {"to": "cold", "if": [{"status": [-2, -2]}]},
       {"to": "after", "if": [{"flag": "baker_told_of_loaves"}]},
       {"to": "again", "if": [{"flag": "met_baker"}]},
@@ -29,7 +36,7 @@
       {"say": "Foxes don't fold the cloth.", "to": "refuses"},
       {"say": "Lucky foxes."}]},
     {"id": "refuses", "say": "Then they're tidy foxes! What do you want, to spoil a man's morning?", "choices": [
-      {"cede": "ire", "whisper": "He talks and talks, so that you won't hear it. Shout once. Then listen.", "say": "Who eats it? Who eats the bread?", "to": "tells", "do": [{"flag": "baker_told_of_loaves"}]},
+      {"cede": "pride", "whisper": "Foxes. He tells you a tale he would tell a child. Are you a child?", "say": "Put the bread down and look at me. Who eats it?", "to": "tells", "do": [{"flag": "baker_told_of_loaves"}]},
       {"say": "Nothing. Good bread."}]},
     {"id": "tells", "say": "I don't know! I don't know who. I put it by the timber, and in the morning it's gone, and the cloth is folded.", "to": "tells_2"},
     {"id": "tells_2", "say": "My mother folded in four. She went in with the others. She took her apron with her, as if she'd be back for supper."},

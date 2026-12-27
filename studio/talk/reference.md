@@ -95,7 +95,7 @@ Flags that talks use: `met_<role>`; `dream_heard_<npc id>` (heard them in the dr
 - An answer can belong to a sin. It is never in the list: it is the red prompt, with a whisper of Satan's above the plate. At most one per line, only where the person refuses something.
 - Holding the Cede key gives the answer, adds +1 to the sin for good, and has its effect. It is offered only when it would do something.
 - **Pride** breaks a refusal by intimidation. **Lust** gets one confession, key or favour, and the person becomes Obsessed. **Avarice** forces a sale at half price.
-- **Ire** does nothing in a talk yet: the baker's and the hunter's Ire answers are written but never offered (14).
+- **Ire** never tempts in a talk (GD 4: it belongs to fights); the build refuses it. It still words answers (12).
 - Nobody under 17 tempts or is tempted with, whatever the sin (`CedeRules.talk_target_allowed`), checked in the content and again in play.
 - At the Brink the same prompt means Surrender.
 
@@ -172,10 +172,10 @@ Picked: all three ways, mixed, children included. Three sentences a day at most,
 
 ## 14. Full talks for six more people, and speaking a Truth
 
-- Antonius, Timonio, Adelperio, Romedio, Gandolfo and Sven talk like the first four (1, 3, 6, 9). Their lines of small talk and the two sentences through the baker's and the priest's mouths are no longer said.
+- Antonius, Timonio, Adelperio, Romedio, Gandolfo and Sven talk like the first four (1, 3, 6, 9). Their old lines of small talk are now said in passing, as greetings.
 - **Speaking a Truth:** the priest, the smith, the herbalist and the innkeeper offer "There is something you should hear." while a found Truth is unspoken. Each Truth has its own line with each of them and books its deed once.
 - The fifth Truth, the Baron's letters (`tru_letters`): Romedio has one; the second source is the manor.
-- **Not reachable yet:** what stands behind an Ire answer (the baker's confession; the hunter's letter still opens to who heard him in the dream). Lust's wording is written for all of them but only Lucinda can be flattered.
+- Lust's wording is written for all of them, but only Lucinda may be flattered (`can_lust`), so it is heard with her alone.
 
 # Planned
 
