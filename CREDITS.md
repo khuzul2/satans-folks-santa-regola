@@ -55,6 +55,10 @@ Source: http://mocap.cs.cmu.edu (BVH conversion: https://github.com/una-dinosaur
 - UnifrakturCook by Peter Wiegel, via Google Fonts (titles). Licence text: `assets/ui/fonts/unifrakturcook/OFL.txt`.
 - EB Garamond by Georg Duffner and Octavio Pardo, via Google Fonts (reading text). Licence text: `assets/ui/fonts/ebgaramond/OFL.txt`.
 
+## Spoken dialogue
+
+The spoken lines in `assets/audio/talk/` are AI-generated with ElevenLabs text to speech (model eleven_v4, paid plan). The voices were designed from written descriptions; no real person's voice was cloned.
+
 ## Recorded animals and voices
 
 The recordings in `assets/audio/voices/` are edited (cut, faded, filtered, pitched, levelled) from the originals in `assets/library/`; `content_src/assets/manifest/voices_audio.json` names the source of every file.

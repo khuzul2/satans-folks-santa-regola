@@ -48,7 +48,7 @@ entry here in the same commit. The contracts the code was built from are in `pla
 - **It ends** with a reason: `end` (the words are over), `left` (the player leaves or walks off further than 3.5 m), `enough` (3), `harm` (somebody is hurt or attacks), `surrender`, `forced` (the
   run ends, the speaker is called away).
 - **Saves:** person and line are saved. After a load the talk resumes on the same line, and what the line does is not done twice.
-- **Words** are read, never voiced. Short sentences, concrete nouns, no modern idiom, no mock-archaic, no long speeches.
+- **Words** are read, and spoken where there is a recording ("Voices", before the planned things). Short sentences, concrete nouns, no modern idiom, no mock-archaic, no long speeches.
 
 ## 2. Conditions and effects
 
@@ -134,7 +134,7 @@ Flags that talks use: `met_<role>`; `dream_heard_<npc id>` (heard them in the dr
 
 - Everybody with a talk has a few last sentences (`last`). The first whose conditions hold is said 0.6 s after death, once, whoever killed them.
 - Only if the player is within 8 m and conscious, and the head is on and whole. A blunt killing blow to the head leaves no words.
-- They show even with subtitles off, because there is no voice.
+- They show even with subtitles off, because they have no recording yet.
 - Rule of writing: they know what stood between the two. The most intimate condition stands first, the one without conditions last.
 
 ## 10. What must survive a death
@@ -270,6 +270,19 @@ candle on the sill, which leans to the Unholy like every flame. Pictures: `tools
 - **Mass** (`Mass`): 8:00 to 9:00, within 14 m of the church door or in the nave for 80 % of the hour, there at the end, no trait exposed, nobody hurt by the player. Then `deed_mass`, seen by those there;
   one Mass of penance is paid, the last gives Standing +0.10. No priest, no Mass. Jumps of the clock count as absence.
 - State in `RunState`: `confessed`, `penance`, `grace_day`, `unburdens`, `lies`, `box_had`, `box_inside`, `crime`, `mass_day`, `mass_heard_h`, `mass_spoiled`; left out of the save while empty.
+
+## 18b. Voices
+
+- `TalkVoice` (`src/audio/talk_voice.gd`, a child of `GameMain`) says aloud: the answer the player gave, then the person's line from where their head is, then Satan, flat and whispering. It listens to
+  `TalkService.opened`, `Talk.answered`, `Talk.line_shown` and `Talk.closed`, and to `Bus.line_said` for the `shut` words. A talk never waits for it: the next line cuts it short.
+- A line shown again (a counter after a sale) is not said again. When the player ends a talk with an answer, that answer is still finished; harm breaks everything off.
+- **A recording is found by its words**: `assets/audio/talk/<voice>/<first 12 of the words' md5>.ogg`, voice = the npc's id, `player_man`, `player_woman` or `satan`. Keys and node ids may change freely. Changed words are
+  silent until they are recorded again, never wrong. Words are taken after `tr()`, so another language would need its own recordings.
+- **After changing words of a talk**: `python tools/audio/make_talk_voices.py` lists what is missing and what nobody says any more; `--record --takes <folder>` records it (it needs the ElevenLabs key of the
+  cloud environment and costs characters of the plan), checks each recording's words by speech to text and levels it. How a line is to be acted stands in `tools/audio/voices/directions.json`.
+- Voiced: the ten talks with the sins' wordings, the temptations, what Satan says over a line, `enough` and `shut`. Not yet: last words, small talk, rumours, the confessional, the dream, Satan through a mouth.
+- Nobody under age is voiced: ElevenLabs refuses voices of children, and their lines stay text.
+- Settings: "Voices volume" (`voice_volume`, the bus Voice) and "Your voice" (`player_voice`: a man's or a woman's).
 
 # Planned
 

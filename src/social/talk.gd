@@ -6,6 +6,7 @@ extends RefCounted
 signal line_shown(line: TalkLine)
 signal closed(reason: StringName)            # &"end", &"left", &"enough", &"harm", &"surrender", &"forced"
 signal served(service: StringName)           # a service is done and paid for (the herbalist's healing)
+signal answered(key: StringName)             # the words the player gave, before anything comes of them
 signal silence_begun                         # "Say nothing..." was taken: the line stays, nothing counts for a while
 
 ## Effects of a Cede that last "until used": the forced answer uses them up.
@@ -101,6 +102,7 @@ func choose(index: int) -> void:
 	var next: StringName = choice.next_id
 	if choice == _worded:
 		next = choice.by_sin_next.get(_worded_sin, next)
+	answered.emit(_on_screen[index])
 	_record(_on_screen[index])
 	_apply(choice.effects)
 	if not _over:
@@ -130,6 +132,7 @@ func cede() -> CedeResult:
 			if SPENT_BY_THE_ANSWER.has(r.effect_id):
 				Soul.consume_effect(r.effect_id)
 			_forced = null
+			answered.emit(choice.text_key)
 			_record(choice.text_key)
 			if choice.buys:
 				_force_sale(choice)
