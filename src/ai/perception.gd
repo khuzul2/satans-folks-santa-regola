@@ -162,6 +162,6 @@ func _line_clear(target: Node3D) -> bool:
 
 func _line_clear_point(point: Vector3) -> bool:
 	var from: Vector3 = _actor.global_position + Vector3.UP * _eye
-	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, point + Vector3.UP * 0.0, Layers.WORLD | Layers.DOOR)
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, point + Vector3.UP * 0.0, Layers.WORLD | Layers.DOOR | Layers.SIGHT)
 	var hit: Dictionary = _actor.get_world_3d().direct_space_state.intersect_ray(q)
 	return hit.is_empty()

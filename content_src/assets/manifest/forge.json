@@ -1132,9 +1132,8 @@
       "source": "made",
       "script": "tools/forge/build_trees.py",
       "recipe": "content_src/models/trees.json",
-      "purpose": "pine-1..5 and dead-tree-1..5: Blender decimate LOD1/LOD2, crossed-card billboards; the atlas and the report also hold the cells of the forged tall pines (tall-pines, own work)",
+      "purpose": "dead-tree-1..5: Blender decimate LOD1/LOD2, crossed-card billboards; the atlas and the report also hold the cells of the forged firs (firs-polyhaven) and tall pines (tall-pines, own work)",
       "outputs": [
-        "assets/forged/nature/pine-?_*.glb",
         "assets/forged/nature/dead-tree-?_*.glb",
         "assets/forged/textures/billboards/tree_atlas.png",
         "assets/forged/nature/report.json"
@@ -3204,6 +3203,54 @@
         "assets/forged/props/grave_mound_b.json",
         "assets/forged/props/crypt_seal.glb",
         "assets/forged/props/crypt_seal.json"
+      ]
+    },
+    {
+      "id": "firs-polyhaven",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "Five young firs (pine-1..5) with two lower levels and far cards, and two saplings, from the branches of a scanned-quality fir",
+      "script": "tools/forge/build_firs.py",
+      "recipe": "python tools/forge/fir_source.py <folder of the source>; python tools/forge/build_firs.py; python tools/forge/build_trees.py --only=pine-; python tools/gd.py import; python tools/gd.py tool res://tools/import/build_tree_scenes.tscn",
+      "source_material": "Poly Haven fir_sapling_medium (https://polyhaven.com/a/fir_sapling_medium), CC0: branch lines and pictures of eight branches; content_src/models/firs.json",
+      "files": [
+        "assets/forged/nature/pine-1.glb",
+        "assets/forged/nature/pine-1_bb.glb",
+        "assets/forged/nature/pine-1_lod1.glb",
+        "assets/forged/nature/pine-1_lod2.glb",
+        "assets/forged/nature/pine-2.glb",
+        "assets/forged/nature/pine-2_bb.glb",
+        "assets/forged/nature/pine-2_lod1.glb",
+        "assets/forged/nature/pine-2_lod2.glb",
+        "assets/forged/nature/pine-3.glb",
+        "assets/forged/nature/pine-3_bb.glb",
+        "assets/forged/nature/pine-3_lod1.glb",
+        "assets/forged/nature/pine-3_lod2.glb",
+        "assets/forged/nature/pine-4.glb",
+        "assets/forged/nature/pine-4_bb.glb",
+        "assets/forged/nature/pine-4_lod1.glb",
+        "assets/forged/nature/pine-4_lod2.glb",
+        "assets/forged/nature/pine-5.glb",
+        "assets/forged/nature/pine-5_bb.glb",
+        "assets/forged/nature/pine-5_lod1.glb",
+        "assets/forged/nature/pine-5_lod2.glb",
+        "assets/forged/nature/sapling-pine-1.glb",
+        "assets/forged/nature/sapling-pine-2.glb",
+        "assets/forged/textures/tex_fir_boughs/albedo.png"
+      ]
+    },
+    {
+      "id": "ferns-polyhaven",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "Two light fern clumps of the forest floor and the picture of their fronds",
+      "script": "tools/forge/fern_source.py",
+      "recipe": "python tools/forge/fern_source.py <folder of the source>",
+      "source_material": "Poly Haven fern_02 (https://polyhaven.com/a/fern_02), CC0, two clumps with fewer triangles",
+      "files": [
+        "assets/forged/nature/fern-wood-1.glb",
+        "assets/forged/nature/fern-wood-2.glb",
+        "assets/forged/textures/tex_fern/albedo.png"
       ]
     },
     {

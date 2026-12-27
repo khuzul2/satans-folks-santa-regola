@@ -299,7 +299,7 @@ func is_occupied(index: int) -> bool:
 	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 	query.shape = ball
 	query.transform = Transform3D(Basis.IDENTITY, at)
-	query.collision_mask = 0x7FFFFFFF & ~(Layers.WORLD | Layers.DOOR | Layers.WATER)
+	query.collision_mask = 0x7FFFFFFF & ~(Layers.WORLD | Layers.DOOR | Layers.WATER | Layers.SIGHT)
 	return not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 

@@ -364,6 +364,9 @@ The state classes (`GameState` and its parts) are contracts too: §9.
 | 5 | `debris` | Ragdolls, limbs, dropped things |
 | 6 | `door` | Doors, which block sight and movement |
 | 7 | `water` | Water volumes |
+| 8 | (`ExactPile.LAYER`) | Corpses and pieces, for the pile alone |
+| 9–24 | (`ActorRagdoll`) | The parts of one ragdoll, for each other alone |
+| 25 | `sight` | The low boughs of the firs, which block sight and nothing else |
 
 Visual (render) layers. A lamp's `light_cull_mask` leaves a layer out; everything not listed is on layer 1.
 
