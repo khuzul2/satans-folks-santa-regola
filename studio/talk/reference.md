@@ -139,7 +139,7 @@ The human's limit: only sentences that are absolutely needed to finish the game 
 | An altar lies under the Baron's crypt, and where the way down is | Mestema | Timonio | built (`heard_of_the_altar`); a living Mestema says it in small talk, which sets no flag |
 | A Truth does nothing until it is said to an elder | Lucinda | Fringilla | built (`heard_to_speak`) |
 
-If both are dead it stands in a book or letter in the dead person's house (planned, step 3). The seven Truths have second sources of their own (GD 12.1).
+If both are dead it should stand in a book or letter in the dead person's house. Not built: the game has nothing to read yet. The seven Truths have second sources of their own (GD 12.1).
 
 ## 11. What was said
 
