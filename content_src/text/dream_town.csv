@@ -2,13 +2,6 @@ keys,en
 PROMPT_DREAM_TOWN_WELL,Touch the water of the well
 PROMPT_DREAM_TOWN_SLEEPER,Listen
 PROMPT_DREAM_TOWN_MESTEMA,Sit with Mestema
-DREAM_TOWN_MESTEMA_1,"You are awake in here. Good. So am I. Out there I am not, so listen now."
-DREAM_TOWN_MESTEMA_2,They call me Mestema. I sold the Baron his books. I cut his stone and drew his circle.
-DREAM_TOWN_MESTEMA_3,A thing that is opened like that does not close by itself. You are standing in the gap.
-DREAM_TOWN_MESTEMA_4,Satan showed you the way in. It was never his. Do not tell him I said so. He knows.
-DREAM_TOWN_MESTEMA_5,"Listen to them while they sleep. They will tell you where to look. Then go there by day, with your eyes open."
-DREAM_TOWN_MESTEMA_6,And come to my hut in the western woods. I will talk nonsense. Remember then that it was me who told you this.
-DREAM_TOWN_MESTEMA_AGAIN,Watch your candle. It is all the time you have here.
 DREAM_TOWN_SMITH_1,"I hammer, and it makes no sound. I like it better like this."
 DREAM_TOWN_SMITH_2,"There is a book in the loft over my forge. I write down everything I make, and for whom."
 DREAM_TOWN_SMITH_3,I should have left one page empty.
@@ -87,6 +80,44 @@ DREAM_TOWN_AMB_52_1,"I guard the church at night. Its door is locked from the ou
 DREAM_TOWN_AMB_53_1,"Somebody walks on the roof of the inn. I look up, and he is standing on his head, and he greets me."
 DREAM_TOWN_AMB_54_1,"I sleep by day and stand by night. It is years since I saw a whole face."
 DREAM_TOWN_AMB_55_1,"I once put out my lantern for one breath, to see better in the dark. I will not do that again."
+DREAM_TOWN_LOUD_SMITH_1,The forge will not go out tonight. I have thrown water on it. There is only water here.
+DREAM_TOWN_LOUD_SMITH_2,"Three lines in my book, all on one night. I wrote down the weight and the length. Where the name should stand, I wrote something else."
+DREAM_TOWN_LOUD_SMITH_3,Go up to the loft when I am at the anvil. I will hammer louder. I will not have seen you.
+DREAM_TOWN_LOUD_BAKER_1,"The oven is hot, and nobody lit it. So I bake for them again."
+DREAM_TOWN_LOUD_BAKER_2,Some of them were hungry. That is what I cannot get past. The dead are not hungry.
+DREAM_TOWN_LOUD_BAKER_3,Come before it is light and look at the north path. Count the loaves that I carry out. Then count the ones on the shelf.
+DREAM_TOWN_LOUD_SACRISTAN_1,"All the windows of the rectory burn tonight, and I did not light one. Somebody is reading in there."
+DREAM_TOWN_LOUD_SACRISTAN_2,A page was cut out of the parish book. Whoever cuts out a page leaves an edge. Nobody ever looks at the edge.
+DREAM_TOWN_LOUD_SACRISTAN_3,"The shelf is on the left. I have the key by day. I take it off when I ring the bell, because it is heavy."
+DREAM_TOWN_LOUD_PRIEST_1,There is a light in my house. I have not been at home in it for thirty years.
+DREAM_TOWN_LOUD_PRIEST_2,"I wrote it all down, one line for every year. A man who writes it down wants to be read. God forgive me, I put a lock on it."
+DREAM_TOWN_LOUD_PRIEST_3,"Letters come for me from Trento. Before them there were other letters, with another seal. I burned mine. I do not know who burned his."
+DREAM_TOWN_LOUD_HOUSEKEEPER_1,"It is my house that burns so bright. I left a lamp for her. She was nine, and she was afraid of the dark."
+DREAM_TOWN_LOUD_HOUSEKEEPER_2,I held the lamp when the priest cut the page. I was told to hold it still. I held it still.
+DREAM_TOWN_LOUD_HOUSEKEEPER_3,"He did not burn it. I would have smelled that. I know every drawer in that house, and I do not open one of them."
+DREAM_TOWN_LOUD_INNKEEPER_1,"Look down. All my windows are burning under your feet. He is home, and I am up here."
+DREAM_TOWN_LOUD_INNKEEPER_2,"I went back the next morning with bread and a blanket. They had set two men there. They were crying too, but they did not move."
+DREAM_TOWN_LOUD_INNKEEPER_3,"If you wake in that bed, wake quietly. The boards carry. I lie below and listen whether somebody gets up."
+DREAM_TOWN_LOUD_AMB_36_1,"My window is bright tonight, so I may talk. That is how it goes in here. One house, one night."
+DREAM_TOWN_LOUD_AMB_36_2,"I sold them the rope and the nails. I asked what it was for, and then I gave them a better price."
+DREAM_TOWN_LOUD_AMB_36_3,"Ask the old ones for the year. Everybody will tell you a different one. We agreed on that, too, only badly."
+DREAM_TOWN_LOUD_AMB_41_1,Leave the light. The cat likes it. She is looking at the wall again.
+DREAM_TOWN_LOUD_AMB_41_2,My boy was coughing. I told them it was dust from the hay. For one week I told them so.
+DREAM_TOWN_LOUD_AMB_41_3,"There is a cross under the whitewash by our door. If you know that it is there, you find one on every third house."
+DREAM_TOWN_LOUD_AMB_44_1,It is our turn to burn tonight. Put your hand on the wall. It is quite cold.
+DREAM_TOWN_LOUD_AMB_44_2,"The big hides went north that week. Eleven of them, to hang over the timber, so that it would be quieter. We were paid for ten."
+DREAM_TOWN_LOUD_AMB_44_3,"My husband still says ten. When he says it, he looks at his feet. Look at people's feet when they give you a number."
+DREAM_TOWN_LOUD_AMB_45_1,"You saw our light, and you came. Nobody came that night. We had the same light in the window."
+DREAM_TOWN_LOUD_AMB_45_2,My sister put on her good dress for the walk. They had told her that there was a doctor.
+DREAM_TOWN_LOUD_AMB_45_3,They sing a tune in the north. Every child here is slapped for humming it. You could ask yourself how the children know it.
+DREAM_TOWN_FIVE_1_1,Do you hear it? It is quite near.
+DREAM_TOWN_FIVE_2_1,"We are all looking. You should look, too."
+DREAM_TOWN_FIVE_3_1,It is turning over in its sleep.
+DREAM_TOWN_FIVE_4_1,Do not wake us now. It would be alone with you.
+DREAM_TOWN_VIGILIO_1,"Amen. Evil from us deliver, but."
+DREAM_TOWN_VIGILIO_2,Temptation into not us lead. I had it the right way round when I left Trento.
+DREAM_TOWN_VIGILIO_3,I am Vigilio. This valley knows my name. It says it as one says the name of a dish.
+NPC_MESTEMA_NAME,Mestema
 PROMPT_BED_FOR_DEAD,Lie down in the bed for the dead
 BED_DEAD_USED,"Not twice in one night."
 BED_DEAD_FIGHT,"Not now. Not with this about you."

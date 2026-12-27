@@ -28,7 +28,7 @@
     {"id": "glad", "say": "Half. Yes. It is good that somebody comes."},
     {"id": "leave", "say": "Keep it dry. And go round by the back."},
     {"id": "priest", "say": "He preaches against me on Sundays. On Mondays he sends for his cough syrup."},
-    {"id": "asks", "say": "That question costs more than you have.", "choices": [
+    {"id": "asks", "say": "That question costs more than you have.", "do": [{"flag": "asked_herbalist_dose"}], "choices": [
       {"say": "You wrote it in a book. You tried to burn it, and your hands would not.", "to": "who", "if": [{"flag": "dream_heard_npc_herbalist"}]},
       {"say": "Then I will not ask."}]},
     {"id": "who", "say": "Who told you that?", "choices": [

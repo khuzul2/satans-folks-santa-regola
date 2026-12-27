@@ -17,7 +17,7 @@
       {"say": "Whose bed is that, the one you make every evening?", "to": "guest"},
       {"say": "What do you sell?", "to": "goods"},
       {"say": "Good day."}]},
-    {"id": "guest", "say": "A guest's.", "choices": [
+    {"id": "guest", "say": "A guest's.", "do": [{"flag": "asked_innkeeper_bed"}], "choices": [
       {"say": "Which guest?", "to": "refuses"},
       {"say": "As you like."}]},
     {"id": "refuses", "say": "One who paid. Your porridge is getting cold.", "choices": [
