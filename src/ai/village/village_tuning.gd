@@ -22,6 +22,16 @@ const PATH: String = "res://content/rules/village.tres"
 @export var child_shadow: int = 0              # from this Shadow nobody under `child_alone_age` is out without a grown person
 @export var child_alone_age: int = 0
 
+@export_group("Infants")
+@export var infant_out_from_hour: float = 0.0  # a mother steps out to her door with the infant between these hours...
+@export var infant_out_to_hour: float = 0.0
+@export var infant_stand_s: float = 0.0        # ...and stands there this long at the most
+@export var infant_margin_s: float = 0.0       # time at home before and after, to take it up and lay it down
+@export var infant_weapon_m: float = 0.0       # no infant goes out while the player has a weapon drawn this near
+@export var infant_alarm_m: float = 0.0        # ...nor while a villager flees or fights, or an enemy is, this near
+@export var infant_cradles: Dictionary[StringName, Vector3] = {}   # house -> where its cradle stands, in the house's own axes
+@export var infant_cradle_yaw_deg: float = 0.0
+
 @export_group("Light")
 @export var light_day: float = 0.0
 @export var light_dawn: float = 0.0

@@ -1,7 +1,7 @@
 class_name VillageLooks
 extends Resource
 ## Who wears which film body in the village: the wardrobe (faces and dyes by sex and stage of life), each grown person's sex, stage and,
-## for who has their own, body; and each child's sex, with a body by sex and age (they are not of the wardrobe: no dyes, never cut). Written by tools/village/build_people.py from content_src/village/people.json. The director deals faces and
+## for who has their own, body; and each child's sex, with a body by sex and age (they are not of the wardrobe; they have dyes of their own, and are never cut). Written by tools/village/build_people.py from content_src/village/people.json. The director deals faces and
 ## dyes by the valley's seed (VillageDirector._dress); nothing of it is saved.
 
 const PATH: String = "res://content/rules/village_looks.tres"
@@ -10,12 +10,14 @@ const MATERIALS: String = "res://assets/forged/materials/characters/mat_%s%s_ski
 const WATCH_BODY: StringName = &"en_folk_watch"
 const WATCH_SCENE: String = "en_folk_watchman"       # the watchman's scene (lantern and bell on the hips) round the watch's body
 const CHILD_INDEX: int = 1000                        # ...of the children's looks, clear of the wardrobe's
+const CHILD_DYE_STEP: int = 100                      # ...and between two dyes of one child body
 const HEAD_REF_M: float = 1.6                        # the head bone of the body the archetypes were tuned on (en_villager)
 
 @export var wardrobe: Dictionary = {}                # family -> {"faces": [body ids, the first owns the textures], "dyes": ["", ...]}
-@export var people: Dictionary = {}                  # actor id -> {"sex": "m"/"f", "stage": "young"/"grown"/"old", "wears": body id or ""}
+@export var people: Dictionary = {}                  # actor id -> {"sex", "stage", "wears": body id or "", and with "wears" maybe "dye" and "dye_of": whose cloth it shares}
 @export var child_bodies: Dictionary = {}            # sex -> [body of 3 to 6, of 7 to 12, of 13 to 16]
 @export var child_sex: Dictionary = {}               # child actor id -> "m"/"f"
+@export var child_dyes: Dictionary = {}              # child body id -> ["", dye, ...]
 
 ## One look: a body (face) and a dye of its clothes.
 class Look:
@@ -36,7 +38,7 @@ class Look:
 
 var _all: Array[Look] = []
 var _by_family: Dictionary = {}                      # family -> Array[Look]
-var _fixed: Dictionary = {}                          # body id -> Look
+var _fixed: Dictionary = {}                          # "body/dye" -> Look
 static var _sizes: Dictionary[StringName, Vector2] = {}
 
 
@@ -65,7 +67,7 @@ func looks_for(id: StringName) -> Array:
 		return []
 	var wears: StringName = StringName(str(row.get("wears", "")))
 	if wears != &"":
-		return [_fixed[wears]]
+		return [_fixed[_key_of(row)]]
 	return _by_family.get(family_of(id), [])
 
 
@@ -80,6 +82,24 @@ func child_look(id: StringName, band: int) -> Look:
 	look.dye = &""
 	look.owner = look.body
 	look.index = CHILD_INDEX + band * 2 + (1 if sex == "f" else 0)
+	return look
+
+
+## The dyes a child's body comes in ("" is undyed), in a fixed order.
+func dyes_of_child(body: StringName) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for dye: String in child_dyes.get(String(body), [""]):
+		out.append(StringName(dye))
+	return out
+
+
+## A child's look in one of its body's dyes: a look of its own number.
+static func child_dyed(plain: Look, dye: StringName, nth: int) -> Look:
+	var look: Look = Look.new()
+	look.body = plain.body
+	look.dye = dye
+	look.owner = plain.owner
+	look.index = plain.index + CHILD_DYE_STEP * nth
 	return look
 
 
@@ -108,8 +128,13 @@ func _index() -> void:
 	for id: String in ids:
 		var row: Dictionary = people[id]
 		var wears: StringName = StringName(str(row.get("wears", "")))
-		if wears != &"" and not _fixed.has(wears):
-			_fixed[wears] = _add(wears, &"", wears)
+		var key: StringName = _key_of(row)
+		if wears != &"" and not _fixed.has(key):
+			_fixed[key] = _add(wears, StringName(str(row.get("dye", ""))), StringName(str(row.get("dye_of", wears))))
+
+
+func _key_of(row: Dictionary) -> StringName:
+	return StringName("%s/%s" % [row.get("wears", ""), row.get("dye", "")])
 
 
 func _add(body: StringName, dye: StringName, owner: StringName) -> Look:

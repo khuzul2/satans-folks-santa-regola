@@ -46,6 +46,8 @@ var _loco: Array[StringName] = []
 var _hit_clips: Array[StringName] = []
 var _skeleton: Skeleton3D
 var _owner_node: Node3D
+var _hold_node: AnimationNodeAnimation       # made at the first hold: most bodies never have one
+var _hold_clip: StringName = &""
 # The flinch layer.
 var _flinch_node: AnimationNodeAnimation
 var _flinch_name: StringName = &""
@@ -339,6 +341,51 @@ func _tick_fade(delta: float) -> void:
 
 func stop() -> void:
 	tree.active = false
+
+
+# --- a hold: the arms over whatever the legs do ------------------------------------------------------------------
+
+## Plays `clip` over the upper body (the hips and legs keep whatever runs), &"" to let go. A clip the library has not: nothing.
+func set_hold(clip: StringName) -> void:
+	if clip != &"" and not _library.has_animation(clip):
+		clip = &""
+	if clip == _hold_clip or tree == null:
+		return
+	var blend: AnimationNodeBlendTree = tree.tree_root as AnimationNodeBlendTree
+	if clip == &"":
+		tree.set(&"parameters/hold/blend_amount", 0.0)
+	else:
+		if _hold_node == null:
+			_build_hold(blend)
+		var over: AnimationNodeBlend2 = blend.get_node(&"hold") as AnimationNodeBlend2
+		var animation: Animation = _library.get_animation(clip)
+		for i: int in range(animation.get_track_count()):
+			var path: NodePath = animation.track_get_path(i)
+			over.set_filter_path(path, not _of_the_legs(String(path.get_concatenated_subnames())))
+		_hold_node.animation = clip
+		tree.set(&"parameters/hold/blend_amount", 1.0)
+	_hold_clip = clip
+
+
+func hold_clip() -> StringName:
+	return _hold_clip
+
+
+func _build_hold(blend: AnimationNodeBlendTree) -> void:
+	_hold_node = AnimationNodeAnimation.new()
+	blend.add_node(&"hold_clip", _hold_node, Vector2(600.0, -200.0))
+	var over: AnimationNodeBlend2 = AnimationNodeBlend2.new()
+	over.filter_enabled = true
+	blend.add_node(&"hold", over, Vector2(700.0, -100.0))
+	blend.disconnect_node(&"add", 0)
+	blend.connect_node(&"hold", 0, &"mix")
+	blend.connect_node(&"hold", 1, &"hold_clip")
+	blend.connect_node(&"add", 0, &"hold")
+
+
+func _of_the_legs(bone: String) -> bool:
+	var name: String = bone.to_lower()
+	return ["thigh", "calf", "foot", "ball", "toe", "pelvis", "hips", "root", "leg"].any(func(part: String) -> bool: return name.contains(part))
 
 
 # --- the flinch: additive upper-body layer and a spring lean ----------------------------------------------------

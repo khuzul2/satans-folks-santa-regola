@@ -8,6 +8,7 @@ extends RefCounted
 const HOME_PREFIX: String = "plc_home_"
 const DOOR_PREFIX: String = "plc_door_"
 const HOMES_APART: Dictionary[String, String] = {"smith": "square_row_1"}      # a second home place under one roof
+const DEALS: int = 2000                        # of dyes: two siblings in one colour are one chance in three a pair
 const LITTLE_UNDER: int = 7                    # they have no day of their own: they are with their parent
 const BIG_FROM: int = 13
 const YOUNGEST: int = 3                        # the youngest who has a body
@@ -93,6 +94,38 @@ func add_infant(def: ActorDef) -> void:
 	infants[infant.id] = infant
 
 
+## A dye for each child's body, by the valley's seed: no two of one body alike while the body has dyes left, and those of
+## one house in different colours. Of DEALS dealings the best is taken.
+func deal_dyes(world_seed: int) -> void:
+	var rng: RandomNumberGenerator = director._own_rng(world_seed, &"child_dyes")
+	var best: Array[VillageLooks.Look] = []
+	var best_cost: int = 1 << 30
+	for deal: int in range(DEALS):
+		var looks: Array[VillageLooks.Look] = []
+		var worn: Dictionary[StringName, int] = {}
+		var in_house: Dictionary[String, Array] = {}
+		var cost: int = 0
+		for p: VillageDirector.Person in kids:
+			var dyes: Array[StringName] = director.looks.dyes_of_child(p.wear.body)
+			var house: String = house_of(p.own_home)
+			var there: Array = in_house.get(house, [])
+			var k: int = rng.randi_range(0, dyes.size() - 1)
+			var look: VillageLooks.Look = VillageLooks.child_dyed(p.wear, dyes[k], k)
+			cost += worn.get(look.key(), 0) * 100 + there.count(dyes[k])
+			looks.append(look)
+			worn[look.key()] = worn.get(look.key(), 0) + 1
+			there.append(dyes[k])
+			in_house[house] = there
+		if cost < best_cost:
+			best_cost = cost
+			best = looks
+		if cost == 0:
+			break
+	for i: int in range(best.size()):
+		kids[i].wear = best[i]
+		kids[i].look = best[i].index
+
+
 # --- the parent ------------------------------------------------------------------------------------------------------
 
 ## The living grown person this child is with: of their house, else of the nearest household of kin that has one; &"" for none
@@ -113,7 +146,8 @@ func refresh() -> void:
 				_grown_in[house] = []
 			_grown_in[house].append(p)
 	for id: StringName in infants:
-		_parents[id] = _best_parent(infants[id].home)
+		var mother: VillageDirector.Person = director._person(director.nursing.mother_of(id))
+		_parents[id] = mother.id if mother != null and not mother.dead else _best_parent(infants[id].home)
 	for p: VillageDirector.Person in kids:
 		if p.dead:
 			continue
@@ -422,12 +456,12 @@ func mind(p: VillageDirector.Person) -> void:
 
 
 ## Where a child stands beside whoever has spot `p.beside` of the place.
-func beside(p: VillageDirector.Person, place: PlaceDef) -> Vector3:
-	var key: String = "%s:%d" % [place.id, p.beside]
+func beside(p: VillageDirector.Person, place: PlaceDef, own: String = "") -> Vector3:
+	var key: String = "%s:%d" % [place.id, p.beside] if own == "" else "%s:%s" % [place.id, own]
 	if _beside.has(key):
 		return _beside[key]
 	var spots: PackedVector3Array = PackedVector3Array([place.position]) if place.room_for <= 1 else director._spots(place)
-	var by: Vector3 = spots[p.beside % spots.size()]
+	var by: Vector3 = spots[(p.beside if own == "" else 0) % spots.size()]
 	var taken: PackedVector3Array = PackedVector3Array(spots)
 	for id: StringName in director._places:
 		var other: PlaceDef = director._places[id]

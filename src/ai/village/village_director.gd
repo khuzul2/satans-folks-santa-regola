@@ -178,6 +178,7 @@ var body_limit: int = ALL_BODIES            # bodies of all actors together
 var full_limit: int = BODY_LIMIT            # ...of which this many may be full (a blow or a door makes anybody full)
 var levels: VillageLight
 var children: VillageChildren
+var nursing: VillageInfants               # who carries an infant, and the cradles
 var flock: VillageFlock                     # the goats and sheep, or null (VillageFlockTuning.flock_present)
 
 var last_usec: int = 0
@@ -238,6 +239,7 @@ func _ready() -> void:
 	Bus.noise_made.connect(_on_noise)
 	levels = VillageLight.new(self)
 	children = VillageChildren.new(self, _village)
+	nursing = VillageInfants.new(self, _village)
 	_opener = Node3D.new()
 	_opener.name = "DoorOpener"
 	add_child(_opener)
@@ -396,6 +398,11 @@ func infant_home(id: StringName) -> PlaceDef:
 	return _places.get(infant.home) if infant != null else null
 
 
+## True while this person has an infant in their arms.
+func carries(id: StringName) -> bool:
+	return nursing.carries(id)
+
+
 ## The hook for the flock (VillageFlock): the children who are out with it now, or on their way to or from the fields.
 func herders() -> Array[StringName]:
 	var out: Array[StringName] = []
@@ -504,7 +511,10 @@ func _load_roster() -> void:
 		_people.append(p)
 		_by_id[p.id] = p
 		children.kids.append(p)
+	children.deal_dyes(world_seed)
+	nursing.pick_mothers()
 	children.refresh()
+	nursing.build_days()
 	var order: RandomNumberGenerator = _own_rng(world_seed, &"burial")
 	while not villagers.is_empty():
 		var k: int = order.randi_range(0, villagers.size() - 1)
@@ -892,6 +902,7 @@ func _physics_process(delta: float) -> void:
 		if left == null or not _player_holds(id, left):
 			_to_shut.erase(id)
 			_close_behind(id, left)
+	nursing.tick(delta, _tick_n, now_s, _resync)
 	for i: int in range(_people.size()):
 		var p: Person = _people[i]
 		if not p.dead and (_resync or p.slot == null or (p.body != null and not p.light) or (_tick_n + i) % IDLE_EVERY == 0):
@@ -901,6 +912,7 @@ func _physics_process(delta: float) -> void:
 	for i: int in range(_people.size()):
 		_drive(_people[i], delta, i)
 	_build_step()
+	nursing.show_them(_tick_n)
 	_resync = false
 	last_usec = Time.get_ticks_usec() - t0
 	max_usec = maxi(max_usec, last_usec)
@@ -909,13 +921,14 @@ func _physics_process(delta: float) -> void:
 func _read_rule(p: Person, now_s: float) -> void:
 	p.read_tick = _tick_n
 	var was: PlaceSlot = p.slot
-	if Game.state.run.flags.get(p.flag, 0) == 1:
+	if Game.state.run.flags.get(p.flag, 0) == 1 or nursing.keeps_home(p, now_s):
 		p.slot = _kept_home(p)
 		p.with_parent = false
 	else:
-		p.slot = ScheduleRules.slot_at(p.day, now_s, Clock.tuning.cycle_real_s)
+		var day: Array[ScheduleRules.Leg] = nursing.day_of(p)
+		p.slot = ScheduleRules.slot_at(day, now_s, Clock.tuning.cycle_real_s)
 		if _standing_indoors(p):
-			var soon: PlaceSlot = ScheduleRules.slot_at(p.day, now_s + DOOR_LEAD_S, Clock.tuning.cycle_real_s)
+			var soon: PlaceSlot = ScheduleRules.slot_at(day, now_s + DOOR_LEAD_S, Clock.tuning.cycle_real_s)
 			if soon.from_place == soon.to_place and soon.to_place != p.slot.to_place:
 				soon.from_place = p.slot.to_place  # a way shorter than the lead: already arrived by then, so it is setting out
 				soon.activity = ScheduleRules.ACTIVITY_WALK
@@ -1046,6 +1059,8 @@ func _spot(p: Person, place: PlaceDef) -> Vector3:
 		var post: Vector3 = flock.post_of(p.id, place.id)
 		if post != Vector3.INF:
 			return post                                    # a herder moving round the flock
+	if nursing.stands_by_door(p, place.id):
+		return children.beside(p, place, "nurse")             # beside the spot where a little one plays
 	if p.with_parent and p.beside_place == place.id:
 		return children.beside(p, place)
 	if place.room_for <= 1:
@@ -1451,6 +1466,8 @@ func _route(p: Person, delta: float) -> void:
 ## The clips of what one does at this place now; none on the way.
 func _acts(p: Person, place: PlaceDef, walking: bool) -> Array[StringName]:
 	var activity: StringName = p.slot.activity
+	if not walking and nursing.carries(p.id):
+		return [&"idle"] as Array[StringName]                 # the arms are full: the hold clips are over it
 	if flock != null and p.child and not walking and activity == flock.tuning.herd_activity and flock.is_herding(p.id, place.id):
 		return flock.herder_acts(p.id)
 	if activity == &"watch" and _night():
@@ -2015,6 +2032,7 @@ func _on_actor_died(actor_id: StringName, _killer: StringName, _witnesses: int) 
 	if p == null or p.dead:
 		return
 	p.dead = true                                   # the body stays where it fell; its work stays undone
+	nursing.died(actor_id)
 	if not p.child:
 		children.refresh()                          # a child whose parent is gone is with another
 	if p.door != &"":

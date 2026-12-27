@@ -135,6 +135,8 @@ func tick(delta: float) -> bool:
 func begin(next: VillageRules.Reaction) -> void:
 	if actor.is_child():
 		next = VillageRules.for_child(next)
+	if actor.infant_held:
+		next = VillageRules.for_carrying(next)
 	if next == R.FIGHT and not watch.muster.may_fight(self):
 		if reaction == R.MUSTER:
 			return                               # every place in the fight is taken, this one waits
@@ -220,7 +222,7 @@ func found(body_at: Vector3) -> void:
 
 ## Comes to stand by a found body for a while.
 func gather(body_at: Vector3, seconds: float) -> void:
-	if reaction > R.STARE or actor.is_child():     # no child is called to stand by a body
+	if reaction > R.STARE or actor.is_child() or actor.infant_held:     # no child is called to stand by a body, nor an infant
 		return
 	begin(R.LISTEN)
 	point = body_at
