@@ -280,6 +280,8 @@ func test_only_the_tiled_houses_wear_the_worn_materials() -> void:
 	for id: String in ids:
 		var names: Array[String] = []
 		names.assign(_parts(BAKED % id).keys())
+		if HouseShell.of(id) != null:
+			names.append_array(_parts(ROOM % id).keys())       # a forged outside leaves the kit's plaster to the room
 		for kin: String in ["mat_plaster", "mat_timber"]:
 			assert_eq(names.has(kin + "_worn"), TILED.has(id), "%s: %s_worn only under tiles" % [id, kin])
 			assert_eq(names.has(kin), THATCHED.has(id), "%s: the plain %s only under thatch" % [id, kin])
