@@ -31,6 +31,17 @@ def grey(picture):
     return Image.fromarray((a / (65535 if a.max() > 255 else 255) * 255).round().astype("u1"), "L")
 
 
+def centred(picture):
+    """A normal map whose picture was saved with the curve of colours (broken_wall's is): without this every stone leans up and to the right,
+    away from the lamps."""
+    a = np.asarray(picture).astype(float) / 255
+    if np.abs(a[..., :2].mean((0, 1)) - 0.5).max() < 0.1:
+        return picture
+    n = np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4) * 2 - 1
+    n /= np.maximum(np.linalg.norm(n, axis=2, keepdims=True), 1e-6)
+    return Image.fromarray(((n + 1) * 127.5).round().astype("u1"), "RGB")
+
+
 def main(names):
     for name, scan in SCANS.items():
         if names and name not in names:
@@ -43,6 +54,8 @@ def main(names):
                 picture = grey(picture)
             else:
                 picture = picture.convert("RGB")
+            if ours == "normal":
+                picture = centred(picture)
             path = os.path.join(OUT, name, ours + ".png")
             picture.save(path)
             if not os.path.exists(path + ".import"):

@@ -81,6 +81,21 @@ func test_the_church_is_closed() -> void:
 		assert_true(_hit(faces, Vector3(6.0, 3.2, z), Vector3(2.0, 3.2, z)), "the right wall is closed at z %.1f" % z)
 
 
+## A normal map that was saved with the curve of colours leans as a whole: its stones turn away from every lamp below or to their left.
+func test_the_surfaces_normals_point_out_of_the_wall() -> void:
+	for id: String in ["rubble", "stone", "plaster", "wood"]:
+		var picture: Image = Image.load_from_file(ProjectSettings.globalize_path("res://assets/forged/textures/tex_house_%s/normal.png" % id))
+		picture.convert(Image.FORMAT_RGB8)
+		var sum: Vector2 = Vector2.ZERO
+		var count: int = 0
+		for y: int in range(0, picture.get_height(), 32):
+			for x: int in range(0, picture.get_width(), 32):
+				var c: Color = picture.get_pixel(x, y)
+				sum += Vector2(c.r, c.g) * 2.0 - Vector2.ONE
+				count += 1
+		assert_true((sum / count).length() < 0.1, "tex_house_%s leans by %s" % [id, sum / count])
+
+
 ## A hairline along a ridge draws a dotted line of sun on the gable below it.
 func test_no_sun_comes_through_the_ridge_of_a_shingle_roof() -> void:
 	var ridges: Dictionary[String, float] = {"poi_church": 10.2, "poi_baker": 7.93, "poi_smith": 7.93, "poi_rectory": 12.2, "poi_priest_house": 7.93}
