@@ -121,6 +121,13 @@ func speaker_ready(a: CombatActor) -> bool:
 	return director == null or director.body_of(a.actor_id) != a or director.may_talk(a.actor_id)
 
 
+## Where the face of the one talking is (TalkFraming); Vector3.INF without a talk.
+func speaker_face() -> Vector3:
+	if talk == null or not is_instance_valid(_speaker) or not _speaker.is_inside_tree():
+		return Vector3.INF
+	return _face_of(_speaker)
+
+
 ## Null = refused. A talk of the dream takes any Node3D for a speaker; its owner opens and closes it.
 func open(dialogue_id: StringName, speaker: Node3D) -> Talk:
 	return _open(dialogue_id, speaker, &"")

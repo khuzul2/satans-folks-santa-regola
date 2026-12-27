@@ -24,6 +24,8 @@ var since_combat_s: float = 999.0
 var stagger_left: float = 0.0
 var knock_down: bool = false          # the next DOWN is a knock-down, not a death
 var dead: bool = false
+var killer_id: StringName = &""       # whose blow killed (DeathFraming); &"" for a death without one (bled out)
+var _blow_by: StringName = &""
 var bandaging: bool = false
 var bandage_s: float = 0.0            # seconds of the bandage done
 var bandage_interrupted: bool = false
@@ -109,7 +111,10 @@ func hurt(severity: int, damage: float = -1.0, points_max: int = -1) -> int:
 ## A blow of the world as the receiver gets it: `info.damage` scaled by what the block took away from `severity`.
 func hurt_by(info: HitInfo, result: HitResult) -> int:
 	var d: float = WoundBlood.blow_damage(info.damage, result.severity, clampi(info.severity, 1, 3), tuning.blood_per_point)
-	return hurt(result.severity, d, result.points_max)
+	_blow_by = info.attacker_id
+	var after: int = hurt(result.severity, d, result.points_max)
+	_blow_by = &""
+	return after
 
 
 ## Sets the points (clamped), emits Bus.player_wounded, starts or stops the bleed-out clock, and kills at the maximum.
@@ -134,6 +139,7 @@ func _die() -> void:
 	if dead:
 		return
 	dead = true
+	killer_id = _blow_by
 	Game.state.player.bleed_out_left_s = 0.0
 	if bandaging:
 		_end_bandage(false)
