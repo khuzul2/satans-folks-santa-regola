@@ -4,8 +4,9 @@ extends CaptureRunner
 ## arena. Without a graphics card a picture takes seconds: only what is kept is drawn.
 ##   godot --path . res://tools/forge/infant_pictures.tscn -- --out=<dir> --size=640x800 --shot=stand,walk,look,film,cradle
 ##         [--id=en_folk_f,en_folk_maid] [--yaw=0,35,90] [--acts=hold|idle|act_arms] [--hour=10] [--every=2] [--dist=1.9] [--fov=30]
-##         [--up=0.22] [--fill=2]
+##         [--up=0.22] [--at=1.17] [--fill=2]
 ## stand, walk and look: <id>_<shot>_<yaw>.png (yaw 0 from the front, 90 from her left). film: film_%04d.jpg, one every `every` ticks.
+## cradle: cradle_with_<yaw>.png and cradle_empty_<yaw>.png (yaw 0 from the head's end). `at`: the height looked at; `up`: the camera above it.
 ## `acts`: what her body plays while she stands: the hold clips themselves, or another clip that the arms go over.
 
 const SCENE: String = "res://scenes/props/village/infant_in_arms.tscn"
@@ -136,7 +137,7 @@ func _stills(id: String, shot: String) -> void:
 
 
 func _aim(yaw_deg: float, dist: float, fov: float) -> void:
-	var chest: Vector3 = _who.global_position + Vector3(0.0, 1.17, 0.0)
+	var chest: Vector3 = _who.global_position + Vector3(0.0, arg("at", "1.17").to_float(), 0.0)
 	var from: Vector3 = chest + _who.forward().rotated(Vector3.UP, deg_to_rad(yaw_deg)) * dist + Vector3(0.0, arg("up", "0.22").to_float(), 0.0)
 	point_camera(from, chest, fov)
 
@@ -188,7 +189,7 @@ func _cradle() -> void:
 		lies.visible = with
 		await _wait(0.1)
 		for yaw_: String in arg("yaw", "0,35,90").split(","):
-			var mid: Vector3 = cradle.global_position + Vector3(0.0, 0.25, 0.0)
+			var mid: Vector3 = cradle.global_position + Vector3(0.0, 0.16, 0.0)
 			var from: Vector3 = mid + Vector3(0.0, 0.62, -1.25).normalized().rotated(Vector3.UP, _yaw + deg_to_rad(yaw_.to_float())) * arg("dist", "1.7").to_float()
 			point_camera(from, mid, arg("fov", "30").to_float())
 			await _keep("cradle_%s_%s.png" % ["with" if with else "empty", yaw_])
