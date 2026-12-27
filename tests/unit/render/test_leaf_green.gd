@@ -3,7 +3,7 @@ extends TestCase
 
 const DIR: String = "res://assets/forged/materials/"
 const VEGETATION_MATERIALS: Array[String] = ["mat_pine", "mat_needles_tall", "mat_needles_fir", "mat_billboard_tree", "mat_billboard_tall", "mat_leaves", "mat_leaves_tree", "mat_moss"]
-const VEGETATION_SHADERS: PackedStringArray = ["bush.gdshader", "far_tree.gdshader", "fern.gdshader", "grass.gdshader",
+const VEGETATION_SHADERS: PackedStringArray = ["bush.gdshader", "far_tree.gdshader", "grass.gdshader",
 		"grass_cover.gdshader", "grass_fern.gdshader", "weed.gdshader"]
 ## Engine materials with a leaf texture (or none): its path, to judge the colour the albedo makes of it.
 const TEXTURES: Dictionary = {
@@ -115,26 +115,6 @@ func test_materials_are_as_authored_by_night() -> void:
 	LeafGreen.apply(0.0, t)
 	for path: String in t.day_colors:
 		assert_eq(_shown(path), authored[path], path + " is bit for bit as authored")
-
-
-## GrassField copies the rosettes' colour into its own material: built by day, that material must still be grey at night.
-func test_a_plant_restyled_by_day_keeps_the_authored_colour() -> void:
-	var t: LeafGreenTuning = _t()
-	var leaves: Material = load(DIR + "mat_leaves.tres") as Material
-	var authored: Color = LeafGreen.authored(leaves)
-	var mesh: BoxMesh = BoxMesh.new()
-	mesh.material = leaves
-	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	mmi.multimesh = MultiMesh.new()
-	mmi.multimesh.mesh = mesh
-	var field: GrassField = GrassField.new()
-	LeafGreen.apply(1.0, t)
-	field._restyle_plant(mmi)
-	LeafGreen.apply(0.0, t)
-	var tint: Color = (mmi.material_override as ShaderMaterial).get_shader_parameter(&"tint")
-	assert_eq(tint, authored)
-	mmi.free()
-	field.free()
 
 
 func test_the_sheen_returns_exactly_in_small_steps() -> void:

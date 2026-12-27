@@ -26,6 +26,7 @@ OUT = ROOT / "assets/forged/nature"
 UP = np.array([0.0, 1.0, 0.0])
 FOOT = -0.235                                    # the trunk goes this far into the ground
 BARK, LEAF = "Bark_Tall", "Needles_Fir"
+CARDS = (LEAF, "Twigs_Bare", "Weed")             # materials that read the vertex colour and are seen from both sides
 SIDES = (8, 6, 4)
 RINGS = (12, 6, 3)
 PARTS = (4, 2, 1)                                # pieces along a card
@@ -45,7 +46,7 @@ class Surface:
         """pos and the rest are [rows, columns, n]."""
         r, c = pos.shape[:2]
         base = sum(len(p) for p in self.pos)
-        for own, new in ((self.pos, pos), (self.nor, nor), (self.uv, uv), (self.col, col[..., None])):
+        for own, new in ((self.pos, pos), (self.nor, nor), (self.uv, uv), (self.col, col if col.ndim == 3 else np.repeat(col[..., None], 3, 2))):
             own.append(new.reshape(r * c, -1))
         i = base + np.arange(r * c).reshape(r, c)
         a, b, d, e = i[:-1, :-1].ravel(), i[:-1, 1:].ravel(), i[1:, :-1].ravel(), i[1:, 1:].ravel()
@@ -218,11 +219,11 @@ def write_glb(path: Path, name: str, parts: list[tuple[str, Surface]]) -> dict:
         pos, nor, uv = (np.concatenate(x).astype(np.float32) for x in (s.pos, s.nor, s.uv))
         c = np.concatenate(s.col).astype(np.float32)
         attrs = {"POSITION": push(pos, "VEC3", 5126, 34962, True), "NORMAL": push(unit(nor).astype(np.float32), "VEC3", 5126, 34962), "TEXCOORD_0": push(uv, "VEC2", 5126, 34962)}
-        if parts[i][0] == LEAF:
-            attrs["COLOR_0"] = push(np.concatenate([c, c, c], 1).astype(np.float32), "VEC3", 5126, 34962)
+        if parts[i][0] in CARDS:
+            attrs["COLOR_0"] = push(c, "VEC3", 5126, 34962)
         prims.append({"attributes": attrs, "indices": push(np.concatenate(s.tri).astype(np.uint32).reshape(-1, 1), "SCALAR", 5125, 34963), "material": i})
     j = {"asset": {"version": "2.0", "generator": "tools/forge/build_firs.py"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0, "name": name}],
-         "meshes": [{"name": name, "primitives": prims}], "materials": [{"name": n, "doubleSided": n == LEAF, "pbrMetallicRoughness": {"roughnessFactor": 0.95, "metallicFactor": 0.0}} for n, _ in parts],
+         "meshes": [{"name": name, "primitives": prims}], "materials": [{"name": n, "doubleSided": n in CARDS, "pbrMetallicRoughness": {"roughnessFactor": 0.95, "metallicFactor": 0.0}} for n, _ in parts],
          "accessors": accs, "bufferViews": views, "buffers": [{"byteLength": len(blob)}]}
     text = json.dumps(j, separators=(",", ":")).encode()
     text += b" " * (-len(text) % 4)
