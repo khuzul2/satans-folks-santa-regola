@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="DreamShadowTuning" format=3]
+
+[ext_resource type="Script" path="res://src/world/dream/dream_shadow_tuning.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/props/creatures/cr_mist_beast.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+wolf_scene = ExtResource("2")

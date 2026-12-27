@@ -38,6 +38,12 @@ var body_path: String = ""
 var candle_index: int = -1             # its flame in DreamTown's candles
 var awake: bool = false
 var notice_m: float = NOTICE_M
+# set before `build`, where the Shadow changes them (DreamTownShadow)
+var eyes_open: bool = false
+var bare_handed: bool = false            # no work in the hands: the right arm hangs
+var follows: bool = true                 # the head turns after the visitor
+var cloth: Color = Color(0.0, 0.0, 0.0, 0.0)      # a dye of its own for the clothes; no alpha: none
+var opening: Array[StringName] = []      # said before the own lines
 var _clips: AnimationPlayer = null
 var _candle_wax: Node3D = null
 var _tools: DreamSleeperTools = null
@@ -58,13 +64,15 @@ func build(p_id: StringName, p_actor: StringName, wear: VillageLooks.Look, act: 
 	var model: Node3D = (load(body_path) as PackedScene).instantiate() as Node3D
 	add_child(model)
 	VillageLooks.dye(model, wear.material())
+	if cloth.a > 0.0:
+		_dye_cloth(model)
 	for found: Node in model.find_children("*", "Skeleton3D", true, false):
 		skeleton = found as Skeleton3D
 	for found: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = found as MeshInstance3D
 		mi.layers = DreamPlace.RENDER_LAYER
-		if not seated and not awake:
-			_shut_eyes(mi, wear.key())
+		if not seated and not awake and not eyes_open:
+			_shut_eyes(mi, wear.key() if cloth.a <= 0.0 else StringName("%s%s" % [wear.key(), cloth.to_html()]))
 	var player_: AnimationPlayer = AnimationPlayer.new()
 	model.add_child(player_)
 	_clips = player_
@@ -80,6 +88,7 @@ func build(p_id: StringName, p_actor: StringName, wear: VillageLooks.Look, act: 
 	player_.seek(float(absi(hash(p_actor)) % 100) / 40.0, true)      # no two breathe in step
 	pose = DreamSleeperPose.new()
 	pose.act = act
+	pose.bare = bare_handed
 	pose.time = float(absi(hash(p_actor)) % 100) / 17.0
 	skeleton.add_child(pose)
 	pose.modification_processed.connect(_hold)      # the hands are only there while the modifiers run
@@ -106,11 +115,13 @@ func build(p_id: StringName, p_actor: StringName, wear: VillageLooks.Look, act: 
 
 
 func line_keys() -> Array[StringName]:
-	return DreamSpeech.line_keys(id, lines)
+	return opening + DreamSpeech.line_keys(id, lines)
 
 
 ## The head follows `player_at` when near or looked at; `looked` is whether the player is looking.
 func watch(player_at: Vector3, looked: bool, delta: float) -> void:
+	if not follows:
+		return
 	var to: Vector3 = to_local(player_at)
 	var near: bool = Vector2(to.x, to.z).length() < notice_m or looked
 	var most: float = DreamSleeperPose.turn_max(pose.act)
@@ -204,6 +215,18 @@ func _build_body() -> void:
 	shape.position.y = 0.85
 	body.add_child(shape)
 	add_child(body)
+
+
+func _dye_cloth(model: Node3D) -> void:
+	for found: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = found as MeshInstance3D
+		var own: ShaderMaterial = mi.get_active_material(0) as ShaderMaterial if mi.mesh != null else null
+		if own == null:
+			continue
+		var mat: ShaderMaterial = own.duplicate() as ShaderMaterial
+		mat.set_shader_parameter(&"cloth_a", cloth)
+		mat.set_shader_parameter(&"cloth_b", cloth)
+		mi.set_surface_override_material(0, mat)
 
 
 ## A film villager's body gets the sleeper's skin (eyes shut); any other keeps its own and only bows its head.
