@@ -154,7 +154,7 @@ func _omni(at: Vector3, energy: float, reach: float) -> OmniLight3D:
 	lamp.omni_range = reach
 	lamp.omni_attenuation = 1.3
 	lamp.light_volumetric_fog_energy = 0.6
-	lamp.light_cull_mask = DreamPlace.RENDER_LAYER
+	lamp.light_cull_mask = DreamPlace.RENDER_LAYER | DreamTown.FAR_LAYER
 	lamp.set_meta(&"energy", energy)
 	add_child(lamp)
 	lamps.append(lamp)

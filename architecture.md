@@ -377,8 +377,8 @@ Visual (render) layers. A lamp's `light_cull_mask` leaves a layer out; everythin
 | 10 (9) | `RoomFlames.FIREPLACE_LAYER` | The inn's fireplace, coals and logs |
 | 12 (11) | `FpArms.LAYER_MASK` | First-person arms and the held lantern |
 | 13 (12) | `FpRig.WEAPON_LAYER` | First-person weapon |
-| 16 (15) | `DreamTown.NO_MIRROR_LAYER` | What the dream village's mirror water leaves out: the square's stalls and the far houses |
-| 17 (16) | `PlayerLantern.PANE_LAYER` | The held lantern's horn panes |
+| 16 (15) | `DreamTown.NO_MIRROR_LAYER` | What the dream village's mirror water leaves out: the square's stalls, the far houses and the far sleepers |
+| 17 (16) | `PlayerLantern.PANE_LAYER` | The held lantern's horn panes; in the dream village, where no lantern is, `DreamTown.FAR_LAYER`: far sleepers, so that lamps still light them |
 | 18 (17) | `DreamWorld.VILLAGE_LAYER` | The village over the Dream; the Dream's moon leaves it out |
 | 19 (18) | `DreamWorld.WATER_LAYER` | The Dream's water |
 | 20 (19) | `DreamWorld.RENDER_LAYER` | The rest of the Dream; other lamps leave it out |
@@ -585,6 +585,8 @@ GameState
 - `version` grows with each change; `src/meta/migrations/` holds one pure function per step, and a golden save per version is kept in `tests/golden/saves/`.
 
 **The dream village (P3-151, game-design.md 12.5).** `DreamVisit` (`src/meta/`, a child of `GameMain`) owns the bed for the dead (`DreamBed` on the inn's `SleepSpot`) and the visit: it holds `Clock` with the reason `visit`, stops the streamed world's children (all but the environment) and the lights on the ground with `PROCESS_MODE_DISABLED`, sets `Player.dreaming` (walk, look and interact only; wounds, blood and Ire do not tick), hands the left hand to a `DreamCandle` (`OffHand.hold_candle`), and tells `SaveSession.visiting` so that a file written meanwhile holds the bedside. The used night is the RunState flag `visit_night` (day + 1); no save format change. Numbers: `content/rules/dream_visit.tres` (`VisitTuning`). The place keeps this contract: `class_name DreamTown extends Node3D`, `SCENE_PATH`, `enter(player)`, `leave()`, `signal finished`, `fade_out_candle(share)` (1..0 of the visit left, every tick), `static prewarm(host)`.
+
+**Who sleeps there (P3-153).** `DreamRoster` reads `content_src/village/dream_sleepers.json` (who, work, place) and counts each person's lines in `content_src/text/dream_town.csv` (`DREAM_<says>_1`, `_2` …): lines are changed there alone. Bodies and dyes come from `VillageDirector.wear_of`, who has the watch at the held hour from `on_watch` (they are missing), the dead from `Game` (they stand awake). `DreamSleeper` is one person, `DreamSleeperPose` / `DreamSleeperWork` their slow work, `DreamSleeperTools` its things. `DreamCrowd` keeps them cheap: beyond the distances in `content/rules/dream_crowd.tres` their pose moves a few times a second and they leave the mirror; clip and pose are always advanced together by hand.
 
 ## 10. Content data
 
