@@ -23,6 +23,7 @@ const CORPSE_LIMIT: int = 8
 const KEPT_CORPSE_GROUP: StringName = &"kept_corpse"    # evidence nobody has seen: the limit passes it over
 const MIN_FLINCH_DAMAGE: float = 1.0
 const LOCOMOTION_LOGICAL: Array[StringName] = [&"idle", &"walk", &"run", &"flee", &"block", &"cower", &"kneel", &"strafe_l", &"strafe_r", &"walk_back", &"guard", &"advance"]    # long crossfades into these (fade_locomotion_s)
+const CHILD_GAIT_BAND: float = 0.02           # m/s past the speed where a child's two clips slide alike, before it changes
 const STANCE_STEPS: Array[StringName] = [&"advance", &"strafe_l", &"strafe_r", &"walk_back", &"run"]    # steps in a fight: the hands hold as they do in the stance (SecondHand)
 const REACTION_LOGICAL: Array[StringName] = [&"stagger", &"stagger_head", &"stagger_l", &"stagger_r", &"knockdown"]    # the poise breaks (fade_poise_break_s)
 const KILLER_FIRE: StringName = &"fire"
@@ -299,6 +300,7 @@ func _set_loop_phases() -> void:
 var space: ActorSpaceTuning
 var capsule_radius: float = 0.32           # of the scene's own capsule (archetype.body_radius is the AI's round number)
 var walk_rate_max: float = 1.4              # the walk clip is played at most this fast (a child's small steps come quicker)
+var stride: float = 1.0                     # legs as a share of the library's: the run clip covers that much less ground a step
 
 
 func _scene_capsule_radius() -> float:
@@ -1282,7 +1284,7 @@ func _carries(logical: StringName, s: float) -> bool:
 	if logical == &"walk":
 		return s >= archetype.walk_speed * 0.7 and s <= archetype.walk_speed * 1.4
 	if logical == &"run":
-		return s >= archetype.run_speed * 0.8 and s <= archetype.run_speed * 1.3
+		return s >= archetype.run_speed * stride * 0.8 and s <= archetype.run_speed * stride * 1.3
 	var own: float = _gait_speed(logical)
 	return s >= own * GAIT_RATE_MIN * 0.5 and s <= own * GAIT_RATE_MAX        # a step may creep a little
 
@@ -1304,8 +1306,16 @@ func play_locomotion() -> void:
 	var local: Vector3 = global_transform.basis.inverse() * Vector3(velocity.x, 0.0, velocity.z)
 	_gait = gait_for(rad_to_deg(atan2(local.x, -local.z)), _gait)
 	var logical: StringName = _gait
+	var calm_child: bool = is_child() and not is_fighting()
+	var pick_mps: float = s
+	if calm_child and _wish.length_squared() > 0.0625:      # a child held up jerks about: walk or run is picked by what it is after
+		pick_mps = _wish.length()
 	if _gait_speed(logical) <= 0.0:
-		if s >= (archetype.walk_speed + archetype.run_speed) * 0.55:
+		var runs: bool = pick_mps >= (archetype.walk_speed + archetype.run_speed) * 0.55
+		if calm_child:                   # between the fastest its walk clip carries and the slowest its run does
+			var alike: float = (archetype.walk_speed * walk_rate_max + archetype.run_speed * stride * 0.8) * 0.5
+			runs = pick_mps > alike + (-CHILD_GAIT_BAND if _loco_now == &"run" else CHILD_GAIT_BAND)
+		if runs:
 			logical = &"run"
 		elif _gait_speed(&"advance") > 0.0 and is_fighting():
 			logical = &"advance"
@@ -1324,7 +1334,7 @@ func play_locomotion() -> void:
 	if logical == &"walk":
 		play(logical, clampf(s / maxf(archetype.walk_speed, 0.1), 0.7, walk_rate_max))
 	elif logical == &"run":
-		play(logical, clampf(s / maxf(archetype.run_speed, 0.1), 0.8, 1.3))
+		play(logical, clampf(s / maxf(archetype.run_speed * stride, 0.1), 0.8, 1.3))
 	else:
 		play(logical, clampf(s / maxf(_gait_speed(logical), 0.1), GAIT_RATE_MIN, GAIT_RATE_MAX))
 

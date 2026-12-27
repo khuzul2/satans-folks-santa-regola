@@ -27,6 +27,10 @@ func before_each() -> void:
 			break
 		await _tree.physics_frame
 	_p = _main.player
+	# The walls and leaves are tested here. People on their way home in the evening shut doors behind them and cross the straight way in;
+	# doors with people are the business of test_village_review and test_village_director.
+	for n: Node in _main.find_children("*", "VillageDirector", true, false):
+		n.free()
 
 
 func after_each() -> void:

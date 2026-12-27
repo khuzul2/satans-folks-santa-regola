@@ -2,7 +2,7 @@ extends Node
 ## A village day in the real world, watched by VillageProbe. One part of the day per process:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/playtest/village_day.tscn -- --from=5 --to=8 --out=<abs json>
 ## `--scale=N` sets Engine.time_scale (default 2: the physics step is then 1/30 s). `--turn=0` keeps the player's eyes still.
-## `--children=1` switches the children on (VillageTuning.children_present).
+## `--children=0` leaves the children out (VillageTuning.children_present).
 
 const SPOT: Vector2 = Vector2(5.0, 9.0)
 const TURN_S: float = 60.0                  # the player's eyes go round once in this many game seconds
@@ -24,7 +24,7 @@ func _ready() -> void:
 	var turning: bool = _arg("turn", "1") != "0"
 	var t0: int = Time.get_ticks_msec()
 	var tuning: VillageTuning = load(VillageTuning.PATH) as VillageTuning     # held, or the director would load it anew
-	tuning.children_present = _arg("children", "0") != "0"
+	tuning.children_present = _arg("children", "1") != "0"
 	Game.new_game(_arg("seed", "1").to_int())
 	Clock.hold(&"loading", true)
 	var slice: VillageSlice = VillageSlice.build(self, from_h, SPOT, 0.0)

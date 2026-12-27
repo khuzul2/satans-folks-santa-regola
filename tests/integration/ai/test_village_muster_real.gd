@@ -62,7 +62,7 @@ func _massacre(d: VillageDirector, watch: VillageWatch) -> void:
 		var near: CombatActor = null
 		for id: StringName in d.people():
 			var body: CombatActor = d.body_of(id)
-			if body != null and body.is_alive() and not watch.is_watchman(id) and (near == null \
+			if body != null and body.is_alive() and not body.is_protected() and not watch.is_watchman(id) and (near == null \
 					or body.global_position.distance_squared_to(here) < near.global_position.distance_squared_to(here)):
 				near = body
 		assert_not_null(near, "somebody to kill")
