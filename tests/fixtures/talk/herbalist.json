@@ -1,0 +1,9 @@
+{
+  "id": "dlg_test_herbalist", "npc": "npc_herbalist", "start": "goods",
+  "nodes": [
+    {"id": "goods", "say": "L", "trade": "shop_herbalist", "poor": "too_dear"},
+    {"id": "too_dear", "say": "D", "choices": [
+      {"cede": "avarice", "whisper": "W", "say": "M", "trade": true, "to": "goods"},
+      {"say": "N", "to": "goods"}]}
+  ]
+}

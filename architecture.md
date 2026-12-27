@@ -586,6 +586,8 @@ GameState
 
 **Talking (M3-01, studio/talk/plan.md).** `TalkService` (a child of `GameMain`, outside the streamed world) opens and closes a `Talk` (`src/social/`): `Clock.set_dialogue`, the player's `DIALOGUE` state, the villager's routine (`VillagerBrain.talking`) and `Bus.dialogue_started/ended` are taken and given back there. `TalkSpot` is the Interactable on the body of a villager who has a conversation. After a load the service reopens `GameState.dialogue` at its node without applying the node's effects again, or clears it after `TalkTuning.resume_wait_s`. No save format change.
 
+**Trade and theft (M3-10, M3-18).** A node with `trade` is a counter: `Talk` shows the rows that `Shop` (`src/social/`) offers today (`PriceRules`), keeps what was too dear for the `poor` node, where an Avarice choice with `trade` buys it at the forced price, and holds the player while the herbalist heals (paid when done, so leaving early costs nothing). `Theft` books what is taken from an owner: seen, `deed_theft` at once; unseen, the record waits in `RunState.thefts` for the next discovery bell, and `TheftWatch` (made by `WeaponSpots`, with `CounterGoods`) notes who sees the player near the place. Things with an owner are in the group `valuable` with the meta `owner`. New save fields: `run.shop_sold`, `run.shop_sold_day`, `run.thefts` (empty in an old save).
+
 **The dream village (P3-151, game-design.md 12.5).** `DreamVisit` (`src/meta/`, a child of `GameMain`) owns the bed for the dead (`DreamBed` on the inn's `SleepSpot`) and the visit: it holds `Clock` with the reason `visit`, stops the streamed world's children (all but the environment) and the lights on the ground with `PROCESS_MODE_DISABLED`, sets `Player.dreaming` (walk, look and interact only; wounds, blood and Ire do not tick), hands the left hand to a `DreamCandle` (`OffHand.hold_candle`), and tells `SaveSession.visiting` so that a file written meanwhile holds the bedside. The used night is the RunState flag `visit_night` (day + 1); no save format change. Numbers: `content/rules/dream_visit.tres` (`VisitTuning`). The place keeps this contract: `class_name DreamTown extends Node3D`, `SCENE_PATH`, `enter(player)`, `leave()`, `signal finished`, `fade_out_candle(share)` (1..0 of the visit left, every tick), `static prewarm(host)`.
 
 ## 10. Content data
@@ -604,11 +606,12 @@ All ids are `snake_case` with a type prefix and never change once merged.
 | `PlaceDef` | `content/places/` | `poi_ plc_` | chunk, position, facing, owner, trespass hours. Exported from the scenes by a tool |
 | `ActorDef` | `content/actors/` | `npc_ en_ amb_` | `age_group`, `age_years` (0 unknown), `infant`, `can_lust`, faction, scene, brain, `combat_profile` (an `en_` id), health, armour, loot, schedule, voice |
 | `ScheduleDef` | `content/schedules/` | `sch_` | entries |
+| `ShopDef`, `ShopOffer` | `content/shops/` | `shop_` | speaker, refusing Status, rows (item, weapon or service; count, price, forced price, stock, restock days). Built from `content_src/shops.json`, never edited |
 | `DialogueDef` | `content/dialogue/` | `dlg_` | npc, start, `dream`, nodes (a node without text is a fork), choices (`cede_sin`, `whisper_key`), conditions, effects, bark ids. Built from JSON, never edited |
 | `TruthDef` | `content/truths/` | `tru_` | witness, second source, journal text |
 | `BarkSet`, `AudioCue` | `content/audio/` | `brk_ cue_` | files, volume, distance, weight, subtitle |
 | `LightKey` | `content/light/` | `lit_` | colours, energies, fog |
-| `*Tuning` | `content/rules/` | – | `talk.tres`, `combat.tres`, `sin.tres`, `shadow.tres`, `shadow_rules_slice.tres`, `standing.tres`, `detection.tres`, `clock.tres`, `economy.tres` |
+| `*Tuning` | `content/rules/` | – | `talk.tres`, `theft.tres`, `combat.tres`, `sin.tres`, `shadow.tres`, `shadow_rules_slice.tres`, `standing.tres`, `detection.tres`, `clock.tres`, `economy.tres` |
 
 Rules:
 

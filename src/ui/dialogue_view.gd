@@ -178,7 +178,8 @@ func _clear() -> void:
 ## Lays out and redraws only when something that shows has changed.
 func _refresh() -> void:
 	var cede_size: Vector2 = _cede.plate.get_combined_minimum_size() if _cede != null else Vector2.ZERO
-	var key: Array = [line, chosen, size, UiTheme.user_scale, cede_size, TranslationServer.get_locale()]
+	var held: float = _service.service_fraction() if _service != null else 0.0
+	var key: Array = [line, chosen, held, size, UiTheme.user_scale, cede_size, TranslationServer.get_locale()]
 	if key == _key:
 		return
 	_key = key
@@ -228,8 +229,8 @@ func _build(view: Vector2, shown: TalkLine, cede_h: float, unit: float, width: f
 	var text_w: float = inner - (MARK_W + NUMBER_W + ROW_PAD) * unit
 	var rows: Array[float] = []
 	var under: float = 0.0
-	for key: StringName in shown.choice_keys:
-		var row_h: float = _text_height(font, tr(key), text_w, out.answer_fs) + ROW_PAD * 2.0 * unit
+	for i: int in range(shown.choice_keys.size()):
+		var row_h: float = _text_height(font, shown.row_text(i), text_w, out.answer_fs) + ROW_PAD * 2.0 * unit
 		rows.append(row_h)
 		under += row_h + ROW_GAP * unit
 	under = under + GAP * unit if not rows.is_empty() else (GO_ON_H + GAP) * unit
@@ -284,7 +285,11 @@ func _draw() -> void:
 					WoodcutDraw.BONE)
 		_words(font, Rect2(Vector2(row.position.x + MARK_W * u, words.position.y), Vector2(NUMBER_W * u, words.size.y)), "%d" % (i + 1),
 				box.answer_fs, colour, HORIZONTAL_ALIGNMENT_LEFT)
-		_words(font, words, tr(line.choice_keys[i]), box.answer_fs, colour, HORIZONTAL_ALIGNMENT_LEFT)
+		_words(font, words, line.row_text(i), box.answer_fs, colour, HORIZONTAL_ALIGNMENT_LEFT)
+	var held: float = _service.service_fraction() if _service != null else 0.0
+	if held > 0.0:
+		# A thin mark along the foot of the plate: how far the dressing of the wounds has got.
+		draw_rect(Rect2(box.plate.position.x, box.plate.end.y - 3.0 * u, box.plate.size.x * held, 3.0 * u), WoodcutDraw.BONE_DIM)
 	if box.go_on.has_area():
 		var r: Rect2 = box.go_on
 		draw_colored_polygon(PackedVector2Array([r.position, Vector2(r.get_center().x, r.position.y + r.size.y * 0.3),

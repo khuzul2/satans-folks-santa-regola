@@ -1,0 +1,5 @@
+[
+	{"id": "counter_wine", "shop": "shop_innkeeper", "good": "alc_wine", "prompt": "PROMPT_TAKE_COUNTER_WINE", "poi": "poi_inn", "position": [-1.5, 0.875, -3.05], "rotation_deg": [0, 40, 0], "model": "res://assets/library/quaternius-fantasy-props-megakit/models/items/quaternius-fantasy-props-megakit/lowpoly_item_quaternius-fantasy-props-megakit_mug_unrigged.glb"},
+	{"id": "counter_garlic", "shop": "shop_herbalist", "good": "itm_garlic", "prompt": "PROMPT_TAKE_COUNTER_GARLIC", "poi": "poi_herbalist", "position": [-1.85, 0.92, -8.25], "rotation_deg": [90, 25, 0], "model": "res://assets/forged/held/garlic_braid.glb"},
+	{"id": "counter_bolts", "shop": "shop_blacksmith", "good": "itm_bolt", "prompt": "PROMPT_TAKE_COUNTER_BOLTS", "poi": "poi_smith", "position": [2.3, 1.015, -4.2], "rotation_deg": [0, 90, 0], "model": "res://assets/forged/held/bolt.glb", "copies": 5, "copy_step": [0.04, 0, 0]}
+]

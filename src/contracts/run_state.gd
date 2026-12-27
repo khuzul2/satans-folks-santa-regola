@@ -25,6 +25,9 @@ var temptations_today: int = 0
 var effects: Array[Dictionary] = []                  # [{"id": String, "ends_at": float}]
 var effect_held_s: float = 0.0                       # real seconds the world clock was held this run; effect windows run on world seconds + this (Soul.effect_seconds)
 var ending: int = -1                                 # Enums.Ending, -1 = none chosen
+var shop_sold: Dictionary[StringName, int] = {}      # "shop:good" or "counter:id" -> how many are gone
+var shop_sold_day: Dictionary[StringName, int] = {}  # same key -> the day the first of them went
+var thefts: Array[Dictionary] = []                   # unseen, not yet missed: {"subject", "owner", "x", "y", "z", "at", "seers"}
 
 
 func to_dict() -> Dictionary:
@@ -37,13 +40,16 @@ func to_dict() -> Dictionary:
 	var fx: Array = []
 	for e: Dictionary in effects:
 		fx.append(e.duplicate(true))
+	var taken: Array = []
+	for t: Dictionary in thefts:
+		taken.append(t.duplicate(true))
 	var sin_arr: Array = []
 	for s: int in sins:
 		sin_arr.append(s)
 	var ceded_arr: Array = []
 	for t: float in last_ceded:
 		ceded_arr.append(t)
-	return {
+	var out: Dictionary = {
 		"sins": sin_arr,
 		"last_ceded": ceded_arr,
 		"marks": JsonUtil.int_dict_to_json(marks),
@@ -66,6 +72,12 @@ func to_dict() -> Dictionary:
 		"effect_held_s": effect_held_s,
 		"ending": ending,
 	}
+	if not shop_sold.is_empty():                      # only when there is something: saves stay as they were
+		out["shop_sold"] = JsonUtil.int_dict_to_json(shop_sold)
+		out["shop_sold_day"] = JsonUtil.int_dict_to_json(shop_sold_day)
+	if not taken.is_empty():
+		out["thefts"] = taken
+	return out
 
 
 static func from_dict(d: Dictionary) -> RunState:
@@ -102,4 +114,10 @@ static func from_dict(d: Dictionary) -> RunState:
 			out.effects.append(e.duplicate(true))
 	out.effect_held_s = JsonUtil.get_float(d, "effect_held_s")
 	out.ending = JsonUtil.get_int(d, "ending", -1)
+	out.shop_sold = JsonUtil.int_dict_from_json(JsonUtil.get_dict(d, "shop_sold"))
+	out.shop_sold_day = JsonUtil.int_dict_from_json(JsonUtil.get_dict(d, "shop_sold_day"))
+	for v: Variant in JsonUtil.get_array(d, "thefts"):
+		if v is Dictionary:
+			var t: Dictionary = v
+			out.thefts.append(t.duplicate(true))
 	return out

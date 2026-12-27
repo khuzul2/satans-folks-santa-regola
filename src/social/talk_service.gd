@@ -138,6 +138,7 @@ func _open(dialogue_id: StringName, speaker: Node3D, at_node: StringName) -> Tal
 	talk = opening
 	opening.line_shown.connect(_on_line)
 	opening.closed.connect(_on_closed)
+	opening.served.connect(_on_served)
 	if actor != null:
 		_health = actor.health
 		actor.damaged.connect(_on_speaker_hurt)
@@ -209,6 +210,7 @@ func _disconnect() -> void:
 	if talk != null:
 		talk.line_shown.disconnect(_on_line)
 		talk.closed.disconnect(_on_closed)
+		talk.served.disconnect(_on_served)
 	if not is_instance_valid(_speaker):
 		return
 	var actor: CombatActor = _speaker as CombatActor
@@ -237,6 +239,25 @@ func _on_speaker_died(_actor: CombatActor, _info: HitInfo) -> void:
 func _on_wounded(points: int, _tier: Enums.WoundTier) -> void:
 	if points > _wounds:
 		close(&"harm")
+
+
+## The herbalist is done: Unhurt (GD 8.3, true healing).
+func _on_served(service: StringName) -> void:
+	if service == Shop.HEAL and is_instance_valid(_player):
+		_player.wounds.apply_true_healing(0)
+		_wounds = 0                          # a new wound, however small, ends the talk
+
+
+## True while the talk keeps the player where they are (a service).
+func holds_player() -> bool:
+	return talk != null and talk.healing_left_s > 0.0
+
+
+## 0 to 1: how much of the service that holds the player is done.
+func service_fraction() -> float:
+	if not holds_player():
+		return 0.0
+	return clampf(1.0 - talk.healing_left_s / maxf(Shop.economy().heal_herbalist_s, 0.01), 0.0, 1.0)
 
 
 ## One physics frame of the player's command, from StateDialogue. The press that opened the talk is not an answer.
@@ -273,6 +294,9 @@ func _physics_process(delta: float) -> void:
 		close(why)
 		return
 	_ease_look(delta)
+	talk.tick(delta)
+	if talk == null:
+		return
 	if talk.line != null and talk.line.cede_sin >= 0:
 		Soul.offer_cede(talk.line.cede_sin as Enums.Sin, talk.cede_context())
 

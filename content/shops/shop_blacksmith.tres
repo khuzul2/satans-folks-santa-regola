@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="ShopDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/shop_def.gd" id="shop_def"]
+[ext_resource type="Script" path="res://src/contracts/shop_offer.gd" id="shop_offer"]
+
+[sub_resource type="Resource" id="offer_1"]
+script = ExtResource("shop_offer")
+weapon_id = &"wpn_crossbow"
+price = 30
+forced_price = 10
+
+[sub_resource type="Resource" id="offer_2"]
+script = ExtResource("shop_offer")
+item_id = &"itm_gloves"
+price = 5
+
+[sub_resource type="Resource" id="offer_3"]
+script = ExtResource("shop_offer")
+item_id = &"itm_bolt"
+count = 5
+price = 3
+
+[sub_resource type="Resource" id="offer_4"]
+script = ExtResource("shop_offer")
+item_id = &"itm_throwing_knife"
+weapon_id = &"wpn_throwing_knife"
+price = 4
+
+[sub_resource type="Resource" id="offer_5"]
+script = ExtResource("shop_offer")
+item_id = &"itm_filings"
+price = 4
+
+[resource]
+script = ExtResource("shop_def")
+id = &"shop_blacksmith"
+npc_id = &"npc_blacksmith"
+offers = Array[ExtResource("shop_offer")]([SubResource("offer_1"), SubResource("offer_2"), SubResource("offer_3"), SubResource("offer_4"), SubResource("offer_5")])
