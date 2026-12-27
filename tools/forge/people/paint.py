@@ -116,7 +116,7 @@ class Painter:
 
     # ---- skin, scalp, hose
     def skin(self, t) -> None:
-        K = {"tone": ["#6d5344", "#7d6250"], "age": 0.6, "beard": 0.0, "red": 1.0, "dirt": 1.0, "spots": 1.0, "lips": "#6a4338", "hairline": 0.0, "hair": "#1d1612", "bald": 0.0, "ink": 0.0, "stone": 0.0,
+        K = {"tone": ["#6d5344", "#7d6250"], "age": 0.6, "beard": 0.0, "red": 1.0, "dirt": 1.0, "spots": 1.0, "lips": "#6a4338", "hairline": 0.0, "hair": "#1d1612", "bald": 0.0, "sides": 0.0, "ink": 0.0, "stone": 0.0,
              **self.rec.get("skin", {})}
         P, Q, N, ao, n = t.P, t.Q, t.N, t.ao, t.n
         x, y, z = P.T
@@ -202,6 +202,8 @@ class Painter:
         lift = K["hairline"] - 0.055 * K["bald"]
         hl = sm(1.742 - lift, 1.752 - lift, z + 0.010 * (value(Q, 50, 3) - 0.5) + 0.25 * np.maximum(y + 0.03, 0) + 0.10 * np.maximum(ax - 0.035, 0))
         hl = np.maximum(hl, sm(0.045, 0.06, y) * sm(1.58, 1.6, z) * sm(0.0, 0.02, 0.088 - ax * 0))
+        if K["sides"]:                          # thin hair: its ground reaches down to the ears
+            hl = np.maximum(hl, K["sides"] * sm(1.684, 1.700, z + 0.012 * (value(Q, 50, 3) - 0.5)) * sm(-0.060, -0.040, y) * sm(0.045, 0.055, ax))
         hl *= head * (1 - sm(0.3, 0.6, g(0.085, 0.018, 1.655, 0.032)))
         if K["bald"]:
             hl *= 1 - K["bald"] * sm(1.700, 1.722, z + 0.012 * (value(Q, 40, 4) - 0.5)) * sm(0.075, 0.045, y)

@@ -231,6 +231,15 @@ class Head:
                 return True
         return False
 
+    def tucked(self, p, n, L, h: dict, trees: list) -> list:
+        """A strand laid over the head to a place behind the ear, from where it hangs."""
+        R, k = self.R, 1 if h["ear_free"] == "l" else -1
+        at = Vector(self.k * [k * R.uniform(.074, .082), R.uniform(.056, .088), R.uniform(1.680, 1.712)] + self.k0)
+        a = self.strand(p, n, (at - p).length * 1.06, 5, R.uniform(.002, .006) * self.hs, .001, .1, 0, .30, Vector((k * .5, .8, -.3)).normalized(), trees, lift=.03, fall=.30, to=at)
+        b = self.strand(a[-1], self.out(a[-1]), max(L - (at - p).length, .10 * self.hs), 7, R.uniform(.003, .012) * self.hs, R.uniform(.0015, .0045) * h["curl"], R.uniform(.075, .12),
+                        R.uniform(0, 6.28), .45, Vector((k * .15, .25, -.9)).normalized(), trees, lift=.05, fall=1.2)
+        return a + b[1:]
+
     def scalp(self, c) -> bool:
         x, y, z = c
         ax, bald = abs(x), self.rec.get("skin", {}).get("bald", 0)
@@ -301,20 +310,28 @@ class Head:
                 s = self.strand(p, n, L, 11 if style != "short" else 6, R.uniform(*off) * hs, R.uniform(.0015, .0045) * h["curl"] * (.4 if style == "combed" else 1), R.uniform(.075, .12),
                                 R.uniform(0, 6.28), .30 if not self.long else .40, comb(c), trees, lift=.10 if self.long else .28 if style == "loose" else .15 if knot is None else .04,
                                 fall=1.1 if self.long else .75 if style != "combed" else .30, to=knot)
-                if h.get("eyes_free") and len(s := self.off_the_eyes(s)) < 3:
-                    continue
+                if h.get("eyes_free") and len(s := self.off_the_eyes(whole := s)) < (3 if h["eyes_free"] != "bare" else len(whole)):
+                    continue                    # "bare": no fringe at all, the forehead stays open
                 if h.get("ear_free") and self.by_the_ear(s, h["ear_free"]):
-                    continue
+                    if not h.get("tuck") or self.by_the_ear(s := self.tucked(p, n, L, h, trees), h["ear_free"]):
+                        continue
                 tw = R.normal(0, .35 if style != "combed" else .12)
                 self.card(s, wd * hs * R.uniform(.75, 1.2) * h["wide"], cell("hair", R.integers(0, 6)),
                           lambda i, s=s, tw=tw: (self.out(s[i]) + tw * i / 11 * self.out(s[i]).cross(Vector((0, 0, 1)))).normalized(), flip=R.random() < .5, tipw=(.9 if not self.long else .35) if knot is None else .45,
                           bones=self.falls if self.long else None)
+        if h.get("tuck"):                       # the side of the head above the free ear
+            k = 1 if h["ear_free"] == "l" else -1
+            side = [q for q in self.near if (lambda c: c[0] * k > .04 and -.058 < c[1] < .030 and 1.706 < c[2] < 1.748)(self.centre(q))]
+            for p, n, c in self.sample(side, np.ones(len(side)), h["tuck"], .007):
+                s = self.tucked(p, n, layers[0][2] * hs * R.uniform(.7, 1.1) * h["length"], h, trees)
+                if not self.by_the_ear(s, h["ear_free"]):
+                    self.card(s, .026 * hs * R.uniform(.75, 1.2) * h["wide"], cell("hair", R.integers(0, 6)), lambda i, s=s: self.out(s[i]), cols=2, arc=.1, flip=R.random() < .5, tipw=.35, bones=self.falls)
         # thin strands over the parting, so that no bare scalp shows from the front
         fp = [q for q in polys if abs(self.centre(q)[0] - part) < .022 and self.centre(q)[1] < .02]
         for p, n, c in self.sample(fp, np.ones(len(fp)), 46, .005) if fp else []:
             s = self.strand(p, n, layers[0][2] * hs * R.uniform(.8, 1.15) * h["length"] if knot is None else (knot - p).length * 1.38, 11, R.uniform(.002, .006) * hs, R.uniform(.001, .003), R.uniform(.075, .12), R.uniform(0, 6.28), .30, comb(c), trees, lift=.1 if knot is None else .03,
                             fall=.75 if style != "combed" else .30, to=knot)
-            if h.get("eyes_free") and len(s := self.off_the_eyes(s)) < 3:
+            if h.get("eyes_free") and len(s := self.off_the_eyes(whole := s)) < (3 if h["eyes_free"] != "bare" else len(whole)):
                 continue
             if h.get("ear_free") and self.by_the_ear(s, h["ear_free"]):
                 continue

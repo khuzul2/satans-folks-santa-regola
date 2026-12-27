@@ -335,6 +335,9 @@ class Export:
                     want[m] = self.ride(hung, Z[on + ".start"], Z[on + ".v"], Z[on + ".tris"], M[m][:, :3, :3] @ np.linalg.inv(H[:, :3, :3]))
                     continue
                 want[m] = self.ride(v[ids[m]], Z[on + ".rest"], Z[on + ".v"], Z[on + ".tris"], M[m][:, :3, :3])
+            if "whole" in Z and Z["whole"]:
+                m = np.nonzero(whole[ids])[0]
+                want[m] = self.over_the_rim(want[m], f.stem[5:])
             is_ = np.einsum("vij,vj->vi", M, np.c_[v[ids], np.ones(len(ids))])[:, :3]
             want = self.above(want, v[ids], skirt, on_it, lay)
             dv = np.zeros_like(v)
@@ -354,6 +357,22 @@ class Export:
             key.data.foreach_set("co", (v + dv).astype(np.float32).ravel())
             key.value = 0.0
             print("bend", f.stem[5:], len(ids), "largest", round(float(np.linalg.norm(dv, axis=1).max()), 3))
+
+    def over_the_rim(self, p, name: str) -> np.ndarray:
+        """The cloak's hem would hang in the stone of the ring he sits on. It lies over the rim instead, inwards, and what is left of its length
+        falls down the inner side."""
+        S = json.loads((HERE / "recipes/leg_poses.json").read_text(encoding="utf-8"))[name]
+        turn = np.array((-Vector(S["down"])).to_track_quat("Z", "Y").to_matrix())
+        q = (p - np.array(S["rim"]["middle"])) @ turn
+        r0, r1 = S["rim"]["radii"]
+        r = np.hypot(q[:, 0], q[:, 1])
+        m = (r > r0 - .02) & (r < r1 + .04) & (q[:, 2] < .012)
+        long, flat = .012 - q[m, 2], r[m] - (r0 - .035)          # the ring is a polygon: its sides run a little inside its corners
+        new = np.maximum(r[m] - long, r0 - .035)
+        q[m, 2] = .012 + .016 * (r[m] - r0) / (r1 - r0) - np.maximum(0, long - flat)
+        q[m, :2] *= (new / r[m])[:, None]
+        print("over the rim", int(m.sum()), "of", len(p))
+        return q @ turn.T + np.array(S["rim"]["middle"])
 
     def elbows(self, B) -> None:
         """A cloak follows the upper arm down to the elbow only, and in the fighters' stance, arms drawn back, the elbow and what lies below it
