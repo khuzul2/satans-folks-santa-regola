@@ -3,18 +3,30 @@ DLG_BLACKSMITH_AFTER,You know the rest of it. The iron still costs the same.
 DLG_BLACKSMITH_AFTER_C1,Show me what you sell.
 DLG_BLACKSMITH_AGAIN,You again. Buy something or hold the bellows.
 DLG_BLACKSMITH_AGAIN_C1,What do you sell?
+DLG_BLACKSMITH_AGAIN_C1_AVARICE,What hangs here that is worth more than you ask?
+DLG_BLACKSMITH_AGAIN_C1_IRE,Something that goes in deep.
+DLG_BLACKSMITH_AGAIN_C1_LUST,Show me what those hands make.
+DLG_BLACKSMITH_AGAIN_C1_PRIDE,Show me your best. I won't look at the rest.
 DLG_BLACKSMITH_AGAIN_C2,Who forged the chain on the northern cave?
 DLG_BLACKSMITH_AGAIN_C3,You have a book in the loft.
+DLG_BLACKSMITH_AGAIN_V1,The innkeeper broke when you raised your voice. This one has a hammer.
+DLG_BLACKSMITH_ANVIL,"You could. I have the hammer, and you have a loud mouth."
 DLG_BLACKSMITH_BELLOWS,Good. Somebody who can hold the bellows and his tongue.
 DLG_BLACKSMITH_BELLOWS_2,That is enough air. You are not the worst at it.
+DLG_BLACKSMITH_BEST,The best hangs on the wall. The rest feeds me.
 DLG_BLACKSMITH_BLOODY,Wash that off before you stand at my fire. People look in here.
 DLG_BLACKSMITH_BOOK,Who has been up there? Nobody goes up there.
 DLG_BLACKSMITH_BOOK_C1,"You write down everything you make, and for whom."
 DLG_BLACKSMITH_BOOK_C2,I must have heard wrong.
+DLG_BLACKSMITH_BURNS,"Burns, mostly."
 DLG_BLACKSMITH_CHAIN,I sell chain by weight. I don't ask what it holds.
 DLG_BLACKSMITH_CHAIN_C1,You have a book in the loft.
 DLG_BLACKSMITH_CHAIN_C2,And that one? What did it weigh?
+DLG_BLACKSMITH_CHAIN_C2_IRE,"I can ask you over the anvil, too. What did it weigh?"
+DLG_BLACKSMITH_CHAIN_C2_PRIDE,You will remember what that one weighed.
 DLG_BLACKSMITH_CHAIN_C3,As you like.
+DLG_BLACKSMITH_CHAIN_V1,His father wept at the bellows that night. He remembers it as sweat.
+DLG_BLACKSMITH_DEEP,They all go in. It is the coming out that people forget.
 DLG_BLACKSMITH_FATHER,My father never spoke of it either. He only stopped singing.
 DLG_BLACKSMITH_FIRST,Mind the sparks. You are the one from the inn.
 DLG_BLACKSMITH_FIRST_C1,What do you sell?
@@ -40,30 +52,43 @@ DLG_BLACKSMITH_TOO_DEAR_C1,You will take less. And you will thank me for it.
 DLG_BLACKSMITH_TOO_DEAR_C2,"Another day, then."
 DLG_BLACKSMITH_TOO_DEAR_W1,That is what it is worth to him. Tell him what it is worth to you.
 DLG_BLACKSMITH_WEIGHT,Enough. Ask me about nails.
+DLG_BLACKSMITH_WORTH,"If I knew that, I would ask more for it."
 DLG_BLACKSMITH__ENOUGH,Then don't. The iron talks more than you do.
 DLG_BLACKSMITH__SHUT,You had nothing to say. Now I have work.
 DLG_HERBALIST_AFTER,Now two of us know it. It weighs the same.
 DLG_HERBALIST_AFTER_C1,What do you have?
 DLG_HERBALIST_AGAIN,Still on your feet. Good.
 DLG_HERBALIST_AGAIN_C1,What do you have?
+DLG_HERBALIST_AGAIN_C1_AVARICE,"What do you have, and what will you take for it?"
+DLG_HERBALIST_AGAIN_C1_IRE,"Give me something, before I break a jar."
+DLG_HERBALIST_AGAIN_C1_LUST,It was your hands I came back for.
+DLG_HERBALIST_AGAIN_C1_PRIDE,You will see to my wounds.
 DLG_HERBALIST_AGAIN_C2,"Thirty years ago, what did you give the sick?"
+DLG_HERBALIST_AGAIN_V1,The smith let you have it for half. She is poorer. Go on.
 DLG_HERBALIST_ASKS,That question costs more than you have.
 DLG_HERBALIST_ASKS_C1,"You wrote it in a book. You tried to burn it, and your hands would not."
 DLG_HERBALIST_ASKS_C2,Then I will not ask.
+DLG_HERBALIST_ASKS_V1,"When she can't sleep, she counts them. She never gets to the end."
+DLG_HERBALIST_BREAK_ONE,Break one. The expensive ones are on the left.
 DLG_HERBALIST_COUNTING,You are counting my jars. Whoever is quiet in here is counting my jars.
 DLG_HERBALIST_DOSE,"Poppy and henbane. Enough to keep them quiet while the men carried. The priest said it was mercy, and I wanted to believe him."
 DLG_HERBALIST_FIRST,"If the priest sent you, I am out. If it hurts, sit down."
 DLG_HERBALIST_FIRST_C1,What do you have?
 DLG_HERBALIST_FIRST_C2,Why would the priest send me?
+DLG_HERBALIST_FIRST_C3,Please. It hurts.
 DLG_HERBALIST_F_AVARICE,"Half! For my work, with my own hands! I must have been asleep."
 DLG_HERBALIST_F_ROBBED,"There was a braid on that table. I counted it, and I count well."
+DLG_HERBALIST_GARLIC,"They smell of garlic. It helps against that, too."
 DLG_HERBALIST_GLAD,Half. Yes. It is good that somebody comes.
 DLG_HERBALIST_GOODS,Garlic is five pennies. A wound is six. Sit still if it is the wound.
 DLG_HERBALIST_LAST_1,No poppy. I want to be awake for it.
 DLG_HERBALIST_LAST_2,"Press here. No, harder. Ah. You won't."
 DLG_HERBALIST_LAST_3,It doesn't hurt. That is a bad sign.
 DLG_HERBALIST_LEAVE,Keep it dry. And go round by the back.
+DLG_HERBALIST_LORDSHIP,"Will I. Then sit down, your lordship, and mind the bucket."
 DLG_HERBALIST_ONE_END,Don't stand there like that. The last man who stood there like that had come to carry one end.
+DLG_HERBALIST_PLEASE,"Will I. You said please the first time. I remember, because nobody does."
+DLG_HERBALIST_PRICE,"You haven't heard the price yet, and it is already too high."
 DLG_HERBALIST_PRIEST,He preaches against me on Sundays. On Mondays he sends for his cough syrup.
 DLG_HERBALIST_QUIET_TOO,"Yes. That is how I have done it too, all these years."
 DLG_HERBALIST_SHED,The book is in the shed. Read it there. I will not put it in your hand.
@@ -81,6 +106,7 @@ DLG_HERBALIST__SHUT,Come back when you know what hurts.
 DLG_HOUSEKEEPER_AFTER,You came past here again. I saw you from the window. I was at the window anyway.
 DLG_HOUSEKEEPER_AGAIN,I have a floor to finish.
 DLG_HOUSEKEEPER_AGAIN_C1,There is a page missing from the parish register.
+DLG_HOUSEKEEPER_AGAIN_V1,You let the innkeeper sweat in the quiet. She lives in the quiet. It won't work here.
 DLG_HOUSEKEEPER_BREATHE,You may breathe in here. He is out.
 DLG_HOUSEKEEPER_COLD,I have been told not to talk to you. I was glad to be told.
 DLG_HOUSEKEEPER_FIRST,The priest is not at home. He is never at home before noon.
@@ -91,12 +117,19 @@ DLG_HOUSEKEEPER_LAST_1,Look at me a little longer.
 DLG_HOUSEKEEPER_LAST_2,Under the linen. Don't let him have it.
 DLG_HOUSEKEEPER_LAST_3,The floor isn't finished.
 DLG_HOUSEKEEPER_LAST_4,I only came out for the water.
+DLG_HOUSEKEEPER_MOUTH,Don't look there. Nobody looks there.
 DLG_HOUSEKEEPER_PAGE,I sweep there. I don't read there.
 DLG_HOUSEKEEPER_PAGE_C1,But you know which page.
+DLG_HOUSEKEEPER_PAGE_C1_AVARICE,What would it cost to know which page?
+DLG_HOUSEKEEPER_PAGE_C1_IRE,I can pull up every board in there. Which page?
+DLG_HOUSEKEEPER_PAGE_C1_LUST,You know. I can see it on your mouth.
+DLG_HOUSEKEEPER_PAGE_C1_PRIDE,You know which page. Say it.
 DLG_HOUSEKEEPER_PAGE_C2,Of course.
+DLG_HOUSEKEEPER_PAGE_V1,She reads. She taught herself from gravestones.
 DLG_HOUSEKEEPER_REFUSES,"I know the priest counts the candles, and the spoons, and how long I stand talking to strangers. Good day."
 DLG_HOUSEKEEPER_REFUSES_C1,Stay. Let him count. I would like to look at you a little longer.
 DLG_HOUSEKEEPER_REFUSES_W1,"Eleven years in that house, and nobody has asked her to sit down. Ask her as if you meant it."
+DLG_HOUSEKEEPER_SPOONS,He counts the spoons. Do you think he doesn't count me?
 DLG_HOUSEKEEPER_STAYS,You should not say that out here. Say it again.
 DLG_HOUSEKEEPER_STEP,"If you have come to watch me scrub, the step comes next. It takes an hour."
 DLG_HOUSEKEEPER_SURPRISED,You are not surprised. Everybody else is surprised when I say that.
@@ -108,10 +141,17 @@ DLG_INNKEEPER_AGAIN,"Good day to you. There is porridge, if you want it."
 DLG_INNKEEPER_AGAIN_C1,The smith is dead. Who knows those chains now?
 DLG_INNKEEPER_AGAIN_C2,"Whose bed is that, the one you make every evening?"
 DLG_INNKEEPER_AGAIN_C3,What do you sell?
+DLG_INNKEEPER_AGAIN_C3_AVARICE,"What do you sell, and what is it really worth?"
+DLG_INNKEEPER_AGAIN_C3_IRE,"Show me what you sell, before I look for it."
+DLG_INNKEEPER_AGAIN_C3_LUST,What do you keep for the guests you like?
+DLG_INNKEEPER_AGAIN_C3_PRIDE,Bring me the best you have.
+DLG_INNKEEPER_AGAIN_V1,You asked the woman so softly. You only shout at men.
 DLG_INNKEEPER_BEHIND,You do that at night as well. I hear you stop behind the door.
+DLG_INNKEEPER_BEST,You said good day when you came. I liked you better then.
 DLG_INNKEEPER_BOWS,Of course. Half. As you wish.
 DLG_INNKEEPER_BREAKS,My brother's. He could still walk. People forget that some of them could walk. He held my sleeve all the way up to the timber.
 DLG_INNKEEPER_BREAKS_2,I made the bed that same evening. I thought somebody would let him out.
+DLG_INNKEEPER_CAN_COUNT,That was twice. I can count.
 DLG_INNKEEPER_CHAINS,"Three of them, on the northern cave. He told me once that they would break, one after the other, if a man had an axe and nobody stopped him. He was drunk. I wasn't."
 DLG_INNKEEPER_FIRST,You were up in the night. The boards told me.
 DLG_INNKEEPER_FIRST_C1,"Whose bed is that, the one you make every evening?"
@@ -122,7 +162,12 @@ DLG_INNKEEPER_F_ROBBED,Somebody drinks here and does not pay. I will find out wh
 DLG_INNKEEPER_GOODS,"A hood for the cold, wine for the rest of it."
 DLG_INNKEEPER_GUEST,A guest's.
 DLG_INNKEEPER_GUEST_C1,Which guest?
+DLG_INNKEEPER_GUEST_C1_AVARICE,What did he pay for it?
+DLG_INNKEEPER_GUEST_C1_IRE,Which guest? I don't ask three times.
+DLG_INNKEEPER_GUEST_C1_LUST,And who keeps him warm?
+DLG_INNKEEPER_GUEST_C1_PRIDE,You will tell me which guest.
 DLG_INNKEEPER_GUEST_C2,As you like.
+DLG_INNKEEPER_GUEST_V1,He makes the left side of the bed. His brother slept on the left.
 DLG_INNKEEPER_LAST_1,Make the bed.
 DLG_INNKEEPER_LAST_2,It was my brother's. The bed. It was my brother's.
 DLG_INNKEEPER_LAST_3,You never asked whose it was.
@@ -141,7 +186,9 @@ DLG_INNKEEPER_STAIRS,Stop looking at the stairs.
 DLG_INNKEEPER_TOO_DEAR,"I would give you credit, but then I would have to remember you."
 DLG_INNKEEPER_TOO_DEAR_C1,Half. And you will bow when I take it.
 DLG_INNKEEPER_TOO_DEAR_C2,Another time.
+DLG_INNKEEPER_TOO_DEAR_V1,The smith thanked you for it. Shall we see whether this one does?
 DLG_INNKEEPER_TOO_DEAR_W1,He pours for soldiers who never pay. Why should you?
 DLG_INNKEEPER_WALKED,He could walk. I told you that. Don't make me say it twice.
+DLG_INNKEEPER_WARM,Nobody. That is why I use two blankets.
 DLG_INNKEEPER__ENOUGH,Well. Some of us have cups to wash.
 DLG_INNKEEPER__SHUT,"Not now. I had time before, and you stood there."

@@ -18,9 +18,10 @@
     {"id": "shut", "say": "They call me a witch, and still I have to be careful whom I let in. Go."},
     {"id": "first", "say": "If the priest sent you, I am out. If it hurts, sit down.", "silence": "sleep_badly", "do": [{"flag": "met_herbalist"}], "choices": [
       {"say": "What do you have?", "to": "goods"},
-      {"say": "Why would the priest send me?", "to": "priest"}]},
-    {"id": "again", "say": "Still on your feet. Good.", "silence": "counting", "choices": [
-      {"say": "What do you have?", "to": "goods"},
+      {"say": "Why would the priest send me?", "to": "priest"},
+      {"say": "Please. It hurts.", "to": "goods", "do": [{"flag": "said_please_herbalist"}]}]},
+    {"id": "again", "say": "Still on your feet. Good.", "voice": [{"kind": "memory", "if": [{"said": "blacksmith/too_dear/cede"}], "say": "The smith let you have it for half. She is poorer. Go on."}], "silence": "counting", "choices": [
+      {"say": "What do you have?", "as": {"pride": "You will see to my wounds.", "ire": "Give me something, before I break a jar.", "avarice": "What do you have, and what will you take for it?", "lust": "It was your hands I came back for."}, "as_to": {"pride": "will_i", "ire": "break_one", "avarice": "price", "lust": "garlic"}, "to": "goods"},
       {"say": "Thirty years ago, what did you give the sick?", "to": "asks"}]},
     {"id": "after", "say": "Now two of us know it. It weighs the same.", "silence": "quiet_too", "choices": [
       {"say": "What do you have?", "to": "goods"}]},
@@ -31,7 +32,7 @@
     {"id": "glad", "say": "Half. Yes. It is good that somebody comes."},
     {"id": "leave", "say": "Keep it dry. And go round by the back."},
     {"id": "priest", "say": "He preaches against me on Sundays. On Mondays he sends for his cough syrup."},
-    {"id": "asks", "say": "That question costs more than you have.", "silence": "one_end", "choices": [
+    {"id": "asks", "say": "That question costs more than you have.", "do": [{"flag": "asked_herbalist_dose"}], "voice": [{"kind": "ear", "say": "When she can't sleep, she counts them. She never gets to the end."}], "silence": "one_end", "choices": [
       {"say": "You wrote it in a book. You tried to burn it, and your hands would not.", "to": "who", "if": [{"flag": "dream_heard_npc_herbalist"}]},
       {"say": "Then I will not ask."}]},
     {"id": "who", "say": "Who told you that?", "silence": "sleep", "choices": [
@@ -42,6 +43,14 @@
     {"id": "sleep_badly", "say": "Show me your hands, then. No, the hands are good. It is your sleep.", "answers_of": "first"},
     {"id": "counting", "say": "You are counting my jars. Whoever is quiet in here is counting my jars.", "answers_of": "again"},
     {"id": "quiet_too", "say": "Yes. That is how I have done it too, all these years."},
-    {"id": "one_end", "say": "Don't stand there like that. The last man who stood there like that had come to carry one end.", "answers_of": "asks"}
+    {"id": "one_end", "say": "Don't stand there like that. The last man who stood there like that had come to carry one end.", "answers_of": "asks"},
+    {"id": "will_i", "fork": [
+      {"to": "please", "if": [{"flag": "said_please_herbalist"}]},
+      {"to": "lordship"}]},
+    {"id": "please", "say": "Will I. You said please the first time. I remember, because nobody does.", "to": "goods"},
+    {"id": "lordship", "say": "Will I. Then sit down, your lordship, and mind the bucket.", "to": "goods"},
+    {"id": "break_one", "say": "Break one. The expensive ones are on the left.", "to": "goods"},
+    {"id": "price", "say": "You haven't heard the price yet, and it is already too high.", "to": "goods"},
+    {"id": "garlic", "say": "They smell of garlic. It helps against that, too.", "to": "goods"}
   ]
 }
