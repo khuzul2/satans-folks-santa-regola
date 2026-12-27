@@ -1,0 +1,13 @@
+{
+  "_comment": "Recipes of tools/forge/build_firs.py. tree: which model tree of fir_skeleton.json; height: top of the needles in metres at scale 1; girth: radius of the trunk at the ground; above: no living branch below this height of the model tree; thin: share of branches that are missing; fill: share of the branches that stand there a second time, turned; cut: only the model tree above this height.",
+  "budget_triangles": [3200, 1000, 480],
+  "items": [
+    {"id": "pine-1", "tree": 2, "height": 7.1, "girth": 0.09, "turn": 0.0, "fill": 0.5, "snags": 5, "seed": 11},
+    {"id": "pine-2", "tree": 1, "height": 7.15, "girth": 0.085, "turn": 2.4, "fill": 0.5, "above": 1.0, "snags": 9, "seed": 12},
+    {"id": "pine-3", "tree": 0, "height": 7.2, "girth": 0.09, "turn": 1.1, "above": 2.6, "thin": 0.18, "snags": 14, "seed": 13},
+    {"id": "pine-4", "tree": 0, "height": 10.0, "girth": 0.13, "turn": 0.0, "snags": 9, "seed": 14},
+    {"id": "pine-5", "tree": 1, "height": 8.5, "girth": 0.11, "turn": 4.0, "fill": 0.5, "snags": 7, "seed": 15},
+    {"id": "sapling-pine-1", "tree": 2, "height": 7.1, "girth": 0.085, "cut": 2.35, "turn": 0.5, "levels": false, "first_level": 1, "seed": 21},
+    {"id": "sapling-pine-2", "tree": 1, "height": 7.1, "girth": 0.085, "cut": 3.9, "turn": 3.0, "levels": false, "first_level": 1, "seed": 22}
+  ]
+}

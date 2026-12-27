@@ -43,6 +43,8 @@ func _ready() -> void:
 	interactable.interacted.connect(_on_interacted)
 	Bus.item_changed.connect(_on_item_changed)
 	Settings.test_doors_changed.connect(_refresh)
+	Soul.effect_started.connect(_on_effect)
+	Soul.effect_ended.connect(_on_effect)
 	_angle = _open_sign_angle() if state() == Enums.DoorState.OPEN else 0.0
 	_target = _angle
 	rotation.y = _base_yaw + _angle
@@ -54,6 +56,9 @@ func _exit_tree() -> void:
 		Bus.item_changed.disconnect(_on_item_changed)
 	if Settings.test_doors_changed.is_connected(_refresh):
 		Settings.test_doors_changed.disconnect(_refresh)
+	if Soul.effect_started.is_connected(_on_effect):
+		Soul.effect_started.disconnect(_on_effect)
+		Soul.effect_ended.disconnect(_on_effect)
 
 
 func state() -> Enums.DoorState:
@@ -151,6 +156,12 @@ func _open_away_from(actor: Node) -> void:
 	_target = side * _open_sign_angle()
 	Game.state.world.doors[door_id] = Enums.DoorState.OPEN
 	_refresh()
+
+
+## Avarice starts or ends: what a lock asks of the hand changes with it.
+func _on_effect(effect_id: StringName) -> void:
+	if effect_id == CedeRules.AVARICE_SURGE:
+		_refresh()
 
 
 func _on_item_changed(_id: StringName, _count: int) -> void:

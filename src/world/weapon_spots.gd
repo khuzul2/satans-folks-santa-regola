@@ -2,10 +2,10 @@ class_name WeaponSpots
 extends Node3D
 ## The weapons lying in the valley (content_src/world/weapon_spots.json: place and pose local to a placed POI). A spot is there
 ## while its weapon is not owned, so nothing is saved and a new run finds them all again. Also lets the player take the weapon
-## still in the hand of somebody who has died. A node of the valley; the yard has none.
+## still in the hand of somebody who has died. A spot marked `theft` has an `owner` (meta, group &"valuable"). Brings the goods on
+## the counters (CounterGoods) and the watch on thefts (TheftWatch) with it. A node of the valley; the yard has none.
 
 const DATA_PATH: String = "res://content_src/world/weapon_spots.json"
-const DEED_THEFT: StringName = &"deed_theft"
 const GROUP: StringName = &"weapon_spots"
 const MIN_BOX_M: float = 0.35
 
@@ -46,6 +46,13 @@ func _ready() -> void:
 	entries = load_entries()
 	Bus.item_changed.connect(_on_item_changed)
 	Bus.actor_died.connect(_on_actor_died)
+	var watch: TheftWatch = TheftWatch.new()
+	watch.name = "TheftWatch"
+	watch.player = player
+	add_child(watch)
+	var counters: CounterGoods = CounterGoods.new()
+	counters.name = "CounterGoods"
+	add_child(counters)
 	refresh()
 
 
@@ -70,6 +77,9 @@ func refresh() -> void:
 			continue
 		var turn: Vector3 = JsonUtil.get_vec3(e, "rotation_deg") * (PI / 180.0)
 		var spot: Interactable = _spot(id, weapon, JsonUtil.get_int(e, "copies", 1), JsonUtil.get_vec3(e, "copy_step"))
+		if JsonUtil.get_bool(e, "theft"):
+			spot.add_to_group(GroupNames.VALUABLE)
+			spot.set_meta(&"owner", StringName(JsonUtil.get_string(e, "owner")))
 		add_child(spot)
 		spot.global_transform = root.global_transform * Transform3D(Basis.from_euler(turn), JsonUtil.get_vec3(e, "position"))
 		spot.interacted.connect(_on_taken.bind(e))
@@ -152,15 +162,9 @@ func _on_taken(actor: Node, e: Dictionary) -> void:
 	Arsenal.take(StringName(JsonUtil.get_string(e, "weapon")), items)
 	if JsonUtil.get_bool(e, "theft", false):
 		# at the taker's feet, which is what WitnessService measures from: the weapon may hang high on a wall
-		book_theft((actor as Node3D).global_position, StringName(JsonUtil.get_string(e, "id")))
-
-
-## Booked only when somebody sees it. `subject` is the spot: two things of one house are two thefts.
-static func book_theft(at: Vector3, subject: StringName) -> void:
-	var witness: WitnessService = WitnessService.current()
-	var seers: int = witness.count(at, Enums.WitnessKind.SIGHT) if witness != null else 0
-	if seers > 0:
-		Soul.commit_deed(DEED_THEFT, at, seers, subject)
+		# `subject` is the spot: two things of one house are two thefts
+		Theft.book((actor as Node3D).global_position, StringName(JsonUtil.get_string(e, "id")),
+				StringName(JsonUtil.get_string(e, "owner")))
 
 
 func _on_item_changed(id: StringName, _count: int) -> void:

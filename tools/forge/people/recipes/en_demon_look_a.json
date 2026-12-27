@@ -5,8 +5,8 @@
   "young": 0.7,
   "old": 0.3
  },
- "muscle": 0.1,
- "weight": -0.75,
+ "muscle": 0.75,
+ "weight": -0.65,
  "own": 1.0,
  "height": 1.92,
  "seed": 811,
@@ -25,50 +25,38 @@
   "hands/*-hand-fingers-diameter-decr": 0.7,
   "hands/*-hand-scale-incr": 0.4,
   "head/head-oval": 0.4,
-  "head/head-fat-decr": 0.5
+  "head/head-fat-decr": 0.5,
+  "torso/torso-vshape-incr": 0.7,
+  "torso/measure-shoulder-dist-incr": 0.7,
+  "arms/*-upperarm-shoulder-muscle-incr": 0.7,
+  "stomach/stomach-tone-incr": 1.0,
+  "head/head-scale-horiz-decr": 0.35,
+  "head/head-scale-depth-decr": 0.2
  },
  "garments": [
   {
    "kind": "dress",
-   "name": "shift",
-   "hem": 0.52,
-   "hem_ease": 0.11,
+   "name": "skirt",
+   "skirt": 0.03,
+   "hem": 0.6,
+   "hem_ease": 0.1,
    "ease": {
-    "hip": 0.06,
-    "waist": 0.045,
-    "chest": 0.03
+    "hip": 0.055,
+    "waist": 0.04
    },
-   "belt": 1.05,
-   "belt_ease": 0.012,
-   "sleeve": [
-    [
-     0.1,
-     0.09
-    ],
-    [
-     0.2,
-     0.085
-    ],
-    [
-     0.3,
-     0.08
-    ]
-   ],
-   "sleeve_end": 0.28,
-   "neck": 1.49,
-   "neck_front": 0.05,
-   "neck_wide": 0.15,
+   "belt": 1.0,
+   "belt_ease": 0.006,
    "shrink": -0.05,
-   "mat": "linen",
-   "thread": 0.0028,
    "ragged": [
     0.16,
     0.09,
     0.06
    ],
+   "mat": "linen",
+   "thread": 0.0028,
    "colour": [
-    "#17140f",
-    "#3a342b"
+    "#25272a",
+    "#4b4f53"
    ],
    "tone": 0.6,
    "wear": 1.8,
@@ -79,11 +67,11 @@
  "belt": {
   "kind": "rope",
   "tail": 0.35,
-  "over": "shift",
+  "over": "skirt",
   "sit": 0.5,
   "grey": [
-   "#1b1814",
-   "#38322a"
+   "#2a2c2f",
+   "#565a5d"
   ]
  },
  "legs": {
@@ -120,18 +108,19 @@
    "legs": "goat",
    "char": 1.0,
    "colour": [
-    "#0e0d0c",
-    "#2a2623"
+    "#101214",
+    "#2b2f33"
    ],
    "glow": [
     "#3a300d",
     "#b39b36"
    ],
    "crust": "#8b8248",
-   "cracks": 0.55,
+   "cracks": 0.8,
    "fur": "#1b1815",
    "head_fire": 0.1,
-   "wide": 0.55
+   "wide": 0.55,
+   "ribs": 1.0
   }
  },
  "eyes": {
@@ -206,5 +195,6 @@
     "#39322a"
    ]
   }
- ]
+ ],
+ "chest": 0.8
 }

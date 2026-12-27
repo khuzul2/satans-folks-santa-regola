@@ -238,7 +238,7 @@ debug_console={
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://content_src/text/integrator.en.translation", "res://content_src/text/world.en.translation", "res://content_src/text/ui.en.translation", "res://content_src/text/dream.en.translation", "res://content_src/text/dream_town.en.translation", "res://content_src/text/combat.en.translation", "res://content_src/text/core.en.translation")
+locale/translations=PackedStringArray("res://content_src/text/integrator.en.translation", "res://content_src/text/world.en.translation", "res://content_src/text/ui.en.translation", "res://content_src/text/dream.en.translation", "res://content_src/text/dream_town.en.translation", "res://content_src/text/combat.en.translation", "res://content_src/text/core.en.translation", "res://content_src/text/dialogue.en.translation", "res://content_src/text/shop.en.translation", "res://content_src/text/temptation.en.translation")
 
 [layer_names]
 
@@ -249,6 +249,7 @@ locale/translations=PackedStringArray("res://content_src/text/integrator.en.tran
 3d_physics/layer_5="debris"
 3d_physics/layer_6="door"
 3d_physics/layer_7="water"
+3d_physics/layer_25="sight"
 
 [physics]
 

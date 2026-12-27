@@ -51,11 +51,6 @@ extends Resource
 @export var sward_ground_value_far: float = 0.55  # and from 30 m out
 @export var sward_ground_matte: float = 0.95      # and the gloss that ground loses
 @export var sward_ground_green: float = 0.9       # leaf hue of that ground
-## Ferns: arching fronds from one crown (the vegetation recipe's own scale 1.2 .. 2.2 is applied on top).
-@export var fern_fronds: int = 14
-@export var fern_segments: int = 8
-@export var fern_radius_m: float = 1.7
-@export var fern_frond_half_width_m: float = 0.10
 ## Scrub bushes (PM1-R5-F, replace the kit bush models): leaf-cluster cards over a dome, metres.
 @export var bush_cards: int = 80
 @export var bush_radius_m: float = 0.78

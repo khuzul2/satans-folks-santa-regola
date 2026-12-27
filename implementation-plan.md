@@ -248,7 +248,7 @@ Runs beside M1 in `scenes/arenas/combat_arena.tscn`, a grey-box yard with a wall
 | M5-08 | WORLD | Hunter's hut, Mestema's hut (charts, bones, a broken altar stone), crossroads | M5-01 | Supplies and T4 in place |
 | M5-09 | FORGE | Bear, goat, cat, sheep, pig, cow, deer, stag, squirrel, small birds, blighted variants | M1-06, M2-16, M4-08 | Each animation checked in a filmstrip |
 | M5-10 | AI | Wildlife ecology: blood attraction, weather, flight, bear territory | M5-09, M5-01 | Simulated week keeps numbers within ±30% |
-| M5-11 | FORGE | Inquisitor, men-at-arms, 3 abominations, demon; Timonio, Brucius and Sven (with his son among the children), Sven's cart | M1-06, M4-08 | **TG6** second part; the three campaign NPCs recognisable at 20 m in fog |
+| M5-11 | FORGE | Inquisitor, men-at-arms, 3 abominations, demon; Timonio, Brucius (the innkeeper) and Sven (with his son among the children), Sven's cart | M1-06, M4-08 | **TG6** second part; the three campaign NPCs recognisable at 20 m in fog |
 | M5-12 | AI | The priest's letter, carried by Sven, arrival, patrols, curfew, interrogation, capture; Inquisitor as NPC lodged at the manor and as boss with ward; from Shadow 5 his nights hunting the Baron, and their fight | M5-11, M5-03, M5-05, M5-20 | One test per Inquisition row of GD §7, §8.6 and §10 |
 | M5-13 | AI | Abominations, demons, blighted animals | M5-11, M5-09 | Same |
 | M5-14 | COMBAT | Falchion, hammer, longsword, halberd, heater shield; 1 execution each | M4 | Filmstrips and damage tests |
@@ -261,7 +261,7 @@ Runs beside M1 in `scenes/arenas/combat_arena.tscn`, a grey-box yard with a wall
 
 | M5-21 | SYSTEMS | Framing: planting, evidence redirected three times (two for the hunter), the pillory and the taking away, found-out frames (GD §6) | M3-10, M3-18, M5-12 | One test per rule; a framed hunter loses T5 but the manor desk still gives it |
 | M5-22 | AI, SYSTEMS | The creeping plague from Shadow 4: chalk crosses, coughing, keeping indoors, death after 3 cycles, herbalist treatment; burning a marked house (GD §6, §10) | M5-04, M5-15, M3-26 | A simulated week at Shadow 4 marks 7 houses; arson standing and murder counted as specified |
-| M5-23 | AI | Schedules and brains of Timonio (bells, church, rectory), Brucius (barracks, rounds with the watch) and Sven (inn yard, leaves at Sext, back at dawn, offscreen in between) | M5-11, M3-06 | Each is where the pure rule says, at 20 random times; Sven's absence holds letters as GD §10 says |
+| M5-23 | AI | Schedules and brains of Timonio (bells, church, rectory), Gandolfo the captain (barracks, rounds with the watch) and Sven (inn yard, leaves at Sext, back at dawn, offscreen in between) | M5-11, M3-06 | Each is where the pure rule says, at 20 random times; Sven's absence holds letters as GD §10 says |
 | M5-25 | FORGE | Ambush enemies: Straw Men, penitents and the cross-bearer, the Revived, the Struck, shades, the Three Sisters and their thralls, brigands (GD §8.8) | M1-06, M4-08 | **TG6** for each; each reads as wrong at 20 m in fog |
 | M5-26 | WORLD | The old graveyard (`poi_graveyard`) and the ambush region map of the whole valley | M5-01, M5-02 | Every point of the map belongs to one region; the graveyard lies outside consecrated ground |
 | M5-27 | AI | The Straw Men and the Revived | M5-25, M5-26 | Straw Men never move in view; the Revived rise again unless beheaded, burned, salted or killed by a strong melee blow to the head, and sink at dawn |
@@ -286,7 +286,7 @@ Places are separate scenes, so M5-02 to M5-08 can run in parallel.
 | M6-08 | NARRATIVE, UI | Epilogues: 4 for ending 1 plus the Mitre, 1 each for 2 and 3, 2 for ending 4; valley record in the menu | M6-06, M6-07, M6-11, M6-12 | 9 epilogues reachable |
 | M6-09 | SYSTEMS | Legacy over the whole valley, 5 deaths, fresh valley; the heir's letter marks one found Truth | M6-05, M6-02 | `bot_legacy` with all scars; the letter never marks a Truth as spoken |
 | M6-11 | NARRATIVE, SYSTEMS | Ousting the priest: the three routes (T5 at Mass, the swapped letter, the draught), Timonio as curate (GD §10) | M6-01, M6-02, M5-23 | Each route played through by an agent; the Inquisition comes a cycle late with 4 pairs |
-| M6-12 | NARRATIVE, SYSTEMS | The Lord's pact with Brucius, its favour, its effects and its breaking (GD §10) | M6-01, M5-12, M5-23 | One test per rule; the sergeant offers it if Brucius is dead |
+| M6-12 | NARRATIVE, SYSTEMS | The Lord's pact with Gandolfo, its favour, its effects and its breaking (GD §10) | M6-01, M5-12, M5-23 | One test per rule; the sergeant offers it if Gandolfo is dead |
 | M6-13 | NARRATIVE | Documents of the lore: the Inquisitor's journal, Mestema's riddles and his never-spoken name, the burned house's stories, three hints of the Three Witches that never resolve | M6-01 | Each findable; the journal states no answer to the Three Witches |
 | M6-10 | – | **Story review** with the human: names, tone, endings | M6-08, M6-13 | Q4 answered or role names confirmed for the 7 still unnamed |
 

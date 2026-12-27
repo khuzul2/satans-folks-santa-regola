@@ -380,10 +380,28 @@ func _take_up(p: Person, end_m: float) -> void:
 		p.walked_m = _nearest_m(p, p.body.global_position, end_m)
 
 
+## True when this person, in the body, is at rest enough to be spoken to: at no door, not half on a bench, not called away.
+func may_talk(id: StringName) -> bool:
+	var p: Person = _person(id)
+	return p != null and not p.dead and not is_called_away(id) and p.phase == Phase.OUT and p.broke_off == &"" and p.gate == &"" \
+			and (p.seat < 0 or p.sat_s >= SIT_DOWN_S)
+
+
+## True while a burial or the muster wants this person.
+func is_called_away(id: StringName) -> bool:
+	var p: Person = _person(id)
+	return p != null and (p.away or p.turned_out)
+
+
 ## True when this person stands out of doors in the body, at no door.
 func is_out(id: StringName) -> bool:
 	var p: Person = _person(id)
 	return p != null and not p.dead and body_of(id) != null and p.phase == Phase.OUT and p.broke_off == &""
+
+
+## A place of the village by its id, or null.
+func place_def(id: StringName) -> PlaceDef:
+	return _places.get(id)
 
 
 ## Where somebody lives, or null (M3-05: whither they flee).
@@ -872,6 +890,8 @@ func _new_body(p: Person) -> CombatActor:
 		a.stride = 1.0 if p.child else p.stride       # a child's run is already slowed to its legs
 	if p.child:
 		children.fit(a, p.age)
+	if TalkService.dialogue_for(p.id) != &"":
+		TalkSpot.fit(a)
 	add_child(a)
 	return a
 
@@ -1229,6 +1249,12 @@ func _drive(p: Person, delta: float, index: int) -> void:
 	if levels.step(p, index):
 		return
 	_animate(p, delta, index)
+	if p.brain.talking and not p.brain.provoked:      # the talk has them; a bench keeps them as they are
+		if p.seat >= 0:
+			_sit(p, delta)
+		p.brain.goal = Vector3.INF
+		_lantern(p)
+		return
 	if p.brain.provoked or (p.brain.mood != null and p.brain.routine_paused):
 		_unseat(p)
 		_break_off(p)

@@ -98,6 +98,15 @@
     0.52
    ]
   },
+  "Needles_Fir": {
+   "type": "foliage",
+   "image": "assets/forged/textures/tex_fir_boughs/albedo.png",
+   "tint": [
+    0.42,
+    0.66,
+    0.25
+   ]
+  },
   "Bark_Tall": {
    "type": "foliage",
    "image": "assets/forged/textures/tex_pine_bark/albedo.png",
@@ -111,33 +120,38 @@
  "trees": [
   {
    "id": "pine-1",
-   "src": "assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_pine-1_unrigged.glb",
+   "src": "assets/forged/nature/pine-1.glb",
    "cell_a": 0,
-   "cell_b": 1
+   "cell_b": 1,
+   "own_lods": true
   },
   {
    "id": "pine-2",
-   "src": "assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_pine-2_unrigged.glb",
+   "src": "assets/forged/nature/pine-2.glb",
    "cell_a": 2,
-   "cell_b": 3
+   "cell_b": 3,
+   "own_lods": true
   },
   {
    "id": "pine-3",
-   "src": "assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_pine-3_unrigged.glb",
+   "src": "assets/forged/nature/pine-3.glb",
    "cell_a": 4,
-   "cell_b": 5
+   "cell_b": 5,
+   "own_lods": true
   },
   {
    "id": "pine-4",
-   "src": "assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_pine-4_unrigged.glb",
+   "src": "assets/forged/nature/pine-4.glb",
    "cell_a": 6,
-   "cell_b": 7
+   "cell_b": 7,
+   "own_lods": true
   },
   {
    "id": "pine-5",
-   "src": "assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_pine-5_unrigged.glb",
+   "src": "assets/forged/nature/pine-5.glb",
    "cell_a": 8,
-   "cell_b": 9
+   "cell_b": 9,
+   "own_lods": true
   },
   {
    "id": "dead-tree-1",

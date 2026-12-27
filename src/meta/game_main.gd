@@ -45,6 +45,7 @@ var streamer: WorldStreamer
 var player: Player
 var sleep_spot: SleepSpot
 var visit: DreamVisit                    # the way into the dream village and back
+var talks: TalkService                   # conversations; outside the streamed world, so it runs while that stands still
 var _wake_marker: Marker3D
 var is_ready_to_play: bool = false
 var in_yard: bool = false
@@ -89,6 +90,10 @@ func _ready() -> void:
 	visit = DreamVisit.new()
 	visit.main = self
 	add_child(visit)
+	talks = TalkService.new()
+	talks.name = "Talks"
+	add_child(talks)
+	_add_price_of_sin()
 	var back: bool = false
 	if saves != null:
 		saves.apply_opening()
@@ -104,6 +109,21 @@ func _ready() -> void:
 	if back:
 		player.set_look(_stash_yaw, saves.look_pitch())
 	_begin.call_deferred()
+
+
+## What follows a Cede in the world (GD 4): the lines of the bell, the Obsessed, the provocations.
+func _add_price_of_sin() -> void:
+	var fallout: Fallout = Fallout.new()
+	fallout.name = "Fallout"
+	add_child(fallout)
+	var obsession: FalloutObsession = FalloutObsession.new()
+	obsession.name = "Obsession"
+	obsession.fallout = fallout
+	add_child(obsession)
+	var provocations: FalloutProvocations = FalloutProvocations.new()
+	provocations.name = "Provocations"
+	add_child(provocations)
+	provocations.watch_talks(talks)
 
 
 func _open_save() -> void:
@@ -168,6 +188,7 @@ func _reload(prepared_signal: Signal) -> void:
 		get_tree().paused = false
 		for i: int in range(2):
 			await get_tree().process_frame
+	talks.close(&"forced")
 	ProjectilePool.reset()
 	DismemberGuard.clear()
 	BloodFx.smear_pending = 0
@@ -472,6 +493,8 @@ func enter_yard() -> void:
 		return
 	_switching = true
 	pause_menu.blocked = true
+	talks.close(&"forced")
+	Game.state.dialogue = DialogueState.new()
 	await fade.fade_to(1.0, SWITCH_FADE_S)
 	if _run_over():                          # killed while the picture faded
 		await fade.fade_to(0.0, SWITCH_FADE_S)

@@ -183,5 +183,10 @@
  ["Demon_Rake", 0.3],
  ["Demon_Rake", 0.5],
  ["Demon_Rake", 0.7],
- ["Demon_Death", 0.95]
+ ["Demon_Death", 0.95],
+ ["Zealot_Overhead", 0.95],
+ ["Zealot_Overhead", 0.35],
+ ["Zealot_Slash", 0.65],
+ ["Zealot_Backhand", 0.65],
+ ["Zealot_Guard", 0.27]
 ]}

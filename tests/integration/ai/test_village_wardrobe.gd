@@ -163,3 +163,17 @@ func test_the_five_men_wear_their_own_bodies_and_dyes() -> void:
 		for extra: String in ["Model/Armature/Skeleton3D/HipLantern/Hang/Flame", "Model/Armature/Skeleton3D/BeltBell/Hang/Bell"]:
 			assert_eq(root.get_node_or_null(extra) != null, id == &"npc_captain", "%s: %s" % [id, extra])
 		root.free()
+
+
+## The valley makes one body of each look ahead and throws it away before a picture is drawn (VillageDirector._prewarm). Its dye must
+## outlive it: the renderer still lists it, and says 'Parameter "material" is null' four times for one that went with the body.
+func test_a_dye_outlives_the_last_body_that_wears_it() -> void:
+	var looks: VillageLooks = VillageLooks.load_default()
+	var dyed: int = 0
+	for look: VillageLooks.Look in looks.all_looks():
+		if look.dye == &"":
+			continue
+		dyed += 1
+		var dye: WeakRef = weakref(look.material())
+		assert_not_null(dye.get_ref(), "%s: the look holds its dye" % look.key())
+	assert_true(dyed > 0, "the wardrobe has dyes")

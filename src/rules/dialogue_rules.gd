@@ -1,0 +1,93 @@
+class_name DialogueRules
+extends RefCounted
+## What of a conversation is said and offered (architecture.md 10, studio/talk/plan.md). Pure: values in, values out.
+## A node without a text is a fork: its choices are branches without a text, the first whose conditions hold is taken.
+
+
+static func holds(cond: Cond, facts: TalkFacts) -> bool:
+	return _raw(cond, facts) != cond.negate
+
+
+static func _raw(cond: Cond, f: TalkFacts) -> bool:
+	if cond is CondFlag:
+		var flag: CondFlag = cond as CondFlag
+		return f.flags.get(flag.flag, 0) >= flag.min_value
+	if cond is CondItem:
+		var item: CondItem = cond as CondItem
+		return f.items.get(item.item_id, 0) >= item.count
+	if cond is CondStatus:
+		var status: CondStatus = cond as CondStatus
+		return f.status >= status.min_status and f.status <= status.max_status
+	if cond is CondShadow:
+		var shadow: CondShadow = cond as CondShadow
+		return f.shadow >= shadow.min_level and f.shadow <= shadow.max_level
+	if cond is CondTruth:
+		var truth: CondTruth = cond as CondTruth
+		return (f.truths_spoken if truth.spoken else f.truths_found).has(truth.truth_id)
+	if cond is CondPennies:
+		return f.pennies >= (cond as CondPennies).amount
+	if cond is CondBlood:
+		return f.blood >= (cond as CondBlood).min_amount
+	if cond is CondHours:
+		var hours: CondHours = cond as CondHours
+		if hours.from_hour <= hours.to_hour:
+			return f.hour >= hours.from_hour and f.hour < hours.to_hour
+		return f.hour >= hours.from_hour or f.hour < hours.to_hour
+	if cond is CondNpcDead:
+		return f.dead.has((cond as CondNpcDead).npc_id)
+	if cond is CondObsessed:
+		return f.obsessed_stage >= (cond as CondObsessed).min_stage
+	if cond is CondDeed:
+		return f.deeds.has((cond as CondDeed).deed_id)
+	push_error("DialogueRules: unknown condition %s" % cond.get_class())
+	return false
+
+
+static func all_hold(conds: Array[Cond], facts: TalkFacts) -> bool:
+	for c: Cond in conds:
+		if not holds(c, facts):
+			return false
+	return true
+
+
+static func node_of(def: DialogueDef, node_id: StringName) -> DialogueNode:
+	for n: DialogueNode in def.nodes:
+		if n.id == node_id:
+			return n
+	return null
+
+
+## The node that is said when the talk goes to `node_id`: forks are followed. Null = the talk ends there (no such node, a
+## branch without a way on, or forks that lead round in a loop).
+static func resolve(def: DialogueDef, node_id: StringName, facts: TalkFacts) -> DialogueNode:
+	var seen: Dictionary[StringName, bool] = {}
+	var id: StringName = node_id
+	while id != &"" and not seen.has(id):
+		seen[id] = true
+		var node: DialogueNode = node_of(def, id)
+		if node == null:
+			return null
+		if node.text_key != &"":
+			return node
+		id = &""
+		for branch: DialogueChoice in node.choices:
+			if all_hold(branch.conditions, facts):
+				id = branch.next_id
+				break
+	return null
+
+
+## The answers on screen: those whose conditions hold, never one that a sin forces.
+static func visible_choices(node: DialogueNode, facts: TalkFacts) -> Array[DialogueChoice]:
+	var out: Array[DialogueChoice] = []
+	for c: DialogueChoice in node.choices:
+		if c.text_key != &"" and c.cede_sin < 0 and all_hold(c.conditions, facts):
+			out.append(c)
+	return out
+
+
+static func cede_choice(node: DialogueNode, facts: TalkFacts) -> DialogueChoice:
+	for c: DialogueChoice in node.choices:
+		if c.cede_sin >= 0 and all_hold(c.conditions, facts):
+			return c
+	return null

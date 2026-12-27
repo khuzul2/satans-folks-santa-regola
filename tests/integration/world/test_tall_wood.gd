@@ -304,3 +304,15 @@ func _placed(node: MultiMeshInstance3D) -> Array[Transform3D]:
 		out.append(Transform3D(Vector3(b[o], b[o + 4], b[o + 8]), Vector3(b[o + 1], b[o + 5], b[o + 9]), Vector3(b[o + 2], b[o + 6], b[o + 10]),
 				Vector3(b[o + 3], b[o + 7], b[o + 11])))
 	return out
+
+
+## The firs' low boughs and dead sticks are wood too, but a walker brushes past them: only the trunk is solid.
+func test_a_fir_stops_a_walker_with_its_trunk_alone() -> void:
+	for i: int in range(1, 6):
+		var id: String = "pine-%d" % i
+		var root: Node3D = (load("res://scenes/props/nature/%s.tscn" % id) as PackedScene).instantiate() as Node3D
+		var node: CollisionShape3D = root.get_node("Trunk/Shape") as CollisionShape3D
+		var radius: float = (node.shape as CylinderShape3D).radius
+		assert_true(radius <= 0.2, "%s: a body of %.2f m" % [id, radius])
+		assert_true(Vector2(node.position.x, node.position.z).length() < 0.1, "%s: its body stands %s off its foot" % [id, node.position])
+		root.free()

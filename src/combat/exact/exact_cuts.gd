@@ -88,11 +88,16 @@ static var _tuning: ExactCuts = null
 	&"en_elite_revived_film_light": PackedInt32Array([274, 117, 44, 42, 24, 20]), # belt and what hangs from it
 	&"en_struck_linen_light": PackedInt32Array([398, 326, 310, 304, 302, 300, 298, 292, 192, 116, 114, 40]), # belt and what hangs from it
 	&"en_revived_bound_light": PackedInt32Array([342, 234, 194, 180, 172, 128, 120, 116, 114, 42, 40, 22, 18]), # belt and what hangs from it
+	&"en_straw_film_light": PackedInt32Array([480, 116, 114, 94, 76, 74, 72, 52, 50, 48, 42, 40, 16, 14]), # belt and what hangs from it
+	&"en_shade_film_light": PackedInt32Array([116, 114, 40]),                   # belt and what hangs from it
+	&"en_shade_hair_light": PackedInt32Array([116, 114, 40]),                   # belt and what hangs from it
 	&"en_folk_captain_light": PackedInt32Array([156, 110, 44, 40, 16]),         # belt and what hangs from it
 	&"en_folk_sacristan_light": PackedInt32Array([138, 48]),                    # belt and what hangs from it
 	&"en_folk_baker_light": PackedInt32Array([165, 42]),                        # belt and what hangs from it
 	&"en_folk_carter_light": PackedInt32Array([165, 42]),                       # belt and what hangs from it
 	&"en_folk_hunter_light": PackedInt32Array([165, 42]),                       # belt and what hangs from it
+	&"en_zealot_film_light": PackedInt32Array([116, 114, 40]),                  # belt and what hangs from it
+	&"en_demon_film_light": PackedInt32Array([118, 112, 40, 30]),               # belt and what hangs from it
 }
 @export var gear_tiny_m: float = 0.07
 @export var gear_reach_m: float = 0.08          # a point struck gear this far off the flesh leaves no wound on what lies behind

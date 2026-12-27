@@ -34,6 +34,8 @@ const COVER_SHADER_PATH: String = "res://shaders/grass_cover.gdshader"
 const COVER_ATLAS_PATH: String = "res://assets/forged/groundcover/cover_atlas.png"
 const COVER_SWARD_PATH: String = "res://assets/forged/groundcover/cover_sward.png"
 const FERN_SHADER_PATH: String = "res://shaders/grass_fern.gdshader"
+const FERN_MODELS: Array[String] = ["res://assets/forged/nature/fern-wood-1.glb", "res://assets/forged/nature/fern-wood-2.glb"]
+const FERN_TEXTURE_PATH: String = "res://assets/forged/textures/tex_fern/albedo.png"
 const PLANT_SHADER_PATH: String = "res://shaders/fern.gdshader"
 const PLANT_PREFIXES: PackedStringArray = ["plant-"]
 const BUSH_SHADER_PATH: String = "res://shaders/bush.gdshader"
@@ -80,7 +82,7 @@ var _last_cam: Vector3 = Vector3(1.0e9, 0.0, 0.0)
 var _frames: int = 0
 var _player: Node3D = null
 var _has_cells: bool = false
-var _fern_mesh: ArrayMesh = null
+var _fern_meshes: Array[Mesh] = []
 var _fern_material: ShaderMaterial = null
 var _plant_materials: Dictionary = {}
 var _bush_mesh: ArrayMesh = null
@@ -612,15 +614,17 @@ static func base_density(x: float, z: float, splat: Image, ctl: Image, mask: Ima
 	return clampf(dens, 0.0, 1.0)
 
 
-## The vegetation field's fern MultiMeshes get the foliage shader (kit albedo, desaturated, sway, translucency): the
-## recipe and the VegetationField are not touched.
+## The vegetation field's fern MultiMeshes get one of the forged clumps each and the foliage shader (own greens, sway,
+## translucency): the recipe and the VegetationField are not touched.
 func restyle_ferns() -> int:
 	var shader: Shader = load(FERN_SHADER_PATH) as Shader
-	if _fern_mesh == null:
-		_fern_mesh = GrassMeshBuilder.build_fern(tuning.fern_fronds, tuning.fern_segments, tuning.fern_radius_m, tuning.fern_frond_half_width_m)
+	if _fern_meshes.is_empty():
+		for path: String in FERN_MODELS:
+			_fern_meshes.append(fern_mesh(path))
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = shader
-	mat.set_shader_parameter(&"mesh_height", maxf(_fern_mesh.get_aabb().size.y, 0.05))
+	mat.set_shader_parameter(&"mesh_height", maxf(_fern_meshes[0].get_aabb().size.y, 0.05))
+	mat.set_shader_parameter(&"leaf_tex", load(FERN_TEXTURE_PATH) as Texture2D)
 	_fern_material = mat
 	var done: int = 0
 	for node: Node in _find_fern_nodes(get_tree().root):
@@ -633,6 +637,14 @@ func restyle_ferns() -> int:
 	return done
 
 
+static func fern_mesh(path: String) -> Mesh:
+	var root: Node = (load(path) as PackedScene).instantiate()
+	var holder: MeshInstance3D = root.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var mesh: Mesh = holder.mesh
+	root.free()
+	return mesh
+
+
 func _on_node_added(node: Node) -> void:
 	var mmi: MultiMeshInstance3D = node as MultiMeshInstance3D
 	if mmi == null or mmi.multimesh == null:
@@ -643,8 +655,8 @@ func _on_node_added(node: Node) -> void:
 func _restyle_node(mmi: MultiMeshInstance3D) -> void:
 	var nm: String = String(mmi.name)
 	if nm.begins_with("fern-"):
-		if _fern_material != null and _fern_mesh != null:
-			mmi.multimesh.mesh = _fern_mesh
+		if _fern_material != null and not _fern_meshes.is_empty():
+			mmi.multimesh.mesh = _fern_meshes[posmod(nm.hash(), _fern_meshes.size())]
 			mmi.material_override = _fern_material
 		return
 	var mesh: Mesh = mmi.multimesh.mesh

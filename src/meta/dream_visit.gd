@@ -277,6 +277,8 @@ func _burn_out() -> void:
 
 
 func _come_back(spent: bool) -> void:
+	if main.talks != null:
+		main.talks.close(&"forced")      # a talk of the dream ends with the dream
 	phase = Phase.COMING
 	var serial: int = _serial
 	var p: Player = main.player

@@ -303,3 +303,11 @@ P3-150,"The dream village, the place: DreamTown reached from the bed for the dea
 P3-151,"The way into the dream village and back: the bed for the dead at the inn, once a night, clock held, a candle that burns down in the hand and wakes the player (human, 2026-12-26; GD 12.5)",done,studio-dev-gameplay,merged,,2026-12-27
 P3-152,"Mestema's body for the dream village",done,studio-asset-creator,merged,,2026-12-27
 P3-153,"Everybody of the village sleeps in the dream village: 59 more people at slow work, a line each, the watch missing, the dead awake (human: ""until all the sleepers and the talk systems exist"", 2026-12-27; GD 12.5)",done,studio-dev-gameplay,merged,,2026-12-27
+P3-154,"Firs and ferns with real needles and fronds: pine-1..5, two saplings and two ferns forged from Poly Haven plants, thin solid trunks, shadows from the light level (human, 2026-12-27; art-direction 4.2, 4.3)",done,studio-asset-creator,merged,,2026-12-27
+M3-01,"Dialogue runtime, compiler, conditions, effects, 25% clock",done,studio-dev-systems,merged,"M0-11,M3-13",2026-12-27
+M3-02,"Dialogue view, subtitles, Cede prompt in dialogue",done,studio-dev-systems,merged,M3-01,2026-12-27
+M3-04,"Temptation needle from Shadow 3, single timed press in the settings",done,studio-dev-systems,merged,M3-03,2026-12-27
+M3-08,"Writing for the slice. Done: talks of innkeeper, blacksmith, herbalist, housekeeper. Left: short lines, greetings and barks for everybody else, children of their own; the drafts are for the human to read",todo,,,M3-01,2026-12-27
+M3-10,"Economy, shops, goods on counters, theft found at the bell. Left: a way to take the hood off, containers",todo,,,"M0-05,M3-05",2026-12-27
+M3-18,"Status effects. Done: prices and who still sells. Left: doors, greetings, scapegoating",todo,,,"M3-03,M3-06",2026-12-27
+M3-24,"Cede effects of Lust, Avarice and Pride in the world and in talks, with the price the same day; Pride at kneeling waits until there is kneeling",done,studio-dev-systems,merged,"M3-01,M3-03,M3-10",2026-12-27

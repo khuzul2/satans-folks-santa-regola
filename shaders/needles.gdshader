@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque, diffuse_burley, specular_schlick_ggx;
-// Bough cards of the tall pines (MOOD-10). Three things a plain material cannot do: the needles keep the same cover in
+// Bough cards of the tall pines (MOOD-10) and of the firs (tools/forge/build_firs.py; their vertex colour red is the shade inside the crown). Three things a plain material cannot do: the needles keep the same cover in
 // every mip level in use, both sides of a card take the light of the crown they belong to (the mesh carries those normals), and
 // a little light comes through from above, so that a crown seen from below is dark but not a black plate.
 
@@ -17,7 +17,7 @@ void fragment() {
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;                                   // the engine turned it: take the crown's normal back
 	}
-	ALBEDO = t.rgb * tint.rgb * mix(1.0, underside, below);
+	ALBEDO = t.rgb * tint.rgb * mix(1.0, underside, below) * COLOR.r;
 	BACKLIGHT = ALBEDO * through;
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.08;

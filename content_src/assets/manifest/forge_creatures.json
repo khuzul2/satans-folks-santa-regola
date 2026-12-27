@@ -31,6 +31,24 @@
       "source_licence": "CC0"
     },
     {
+      "id": "en_wolf_film",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/beasts/animal.py",
+      "purpose": "Film-quality wolf: sculpted as a distance field, painted coat and fur cards, jaw and lips that move; skeleton and clips of en_wolf",
+      "recipe": "python3 tools/forge/beasts/animal.py wolf, then tools/forge/beasts/hookup.py wolf",
+      "source_material": "skeleton and clips: en_wolf in this manifest; the form and the textures are procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/creatures/en_wolf_film/en_wolf_film.glb",
+        "assets/forged/creatures/en_wolf_film/en_wolf_film_albedo.webp",
+        "assets/forged/creatures/en_wolf_film/en_wolf_film_rough.png",
+        "assets/forged/creatures/en_wolf_film/en_wolf_film_normal.webp",
+        "assets/forged/creatures/en_wolf_film/en_wolf_film_ao.png",
+        "assets/forged/creatures/en_wolf_film/en_wolf_film_mask.png",
+        "assets/forged/materials/creatures/mat_en_wolf_film_skin.tres"
+      ]
+    },
+    {
       "id": "en_dog",
       "source": "made",
       "purpose": "Village dog coat, 0.6 m withers; materials are flat PBR placeholders (cr_*), swap for master_skin when RENDER lands it",

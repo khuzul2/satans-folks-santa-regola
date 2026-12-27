@@ -251,8 +251,28 @@ func test_tree_colliders_follow_the_trunk_shape_offset() -> void:
 	assert_true(got.distance_to(want) < 0.001, "collider offset %s matches the Trunk/Shape node %s" % [got, want])
 
 
+## The firs' solid trunks are thin; their low boughs still hide who stands behind them, and stop nobody's way.
+func test_low_boughs_stop_eyes_and_nothing_else() -> void:
+	var space: PhysicsDirectSpaceState3D = _prover.world.get_world_3d().direct_space_state
+	var tried: int = 0
+	var hidden: int = 0
+	var open: int = 0
+	for p: Vector3 in _field.positions_of("pine-3"):
+		if tried == 40:
+			break
+		var at: Vector3 = Vector3(p.x, _prover.field.height_at(p.x, p.z) + 1.3, p.z)
+		var beside: Vector3 = at + Vector3(0.0, 0.0, 0.5)
+		var from: Vector3 = beside + Vector3.LEFT * 1.5
+		var to: Vector3 = beside + Vector3.RIGHT * 1.5
+		tried += 1
+		open += int(space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, Layers.WORLD)).is_empty())
+		hidden += int(not AmbushReveal._clear_line(space, from, to))
+	assert_eq(hidden, tried, "every fir hides half a metre beside its trunk")
+	assert_true(open > tried * 3 / 4, "the way past the trunk is open at %d of %d firs" % [open, tried])
+
+
 func test_multimesh_node_count_stays_low() -> void:
-	assert_true(_field.multimesh_total <= 7500, "MultiMeshInstance3D count %d (3700 before the coarse cells; PM1-L2 added species, needs rendering/limits/global_shader_variables/buffer_size raised)" % _field.multimesh_total)
+	assert_true(_field.multimesh_total <= 8200, "MultiMeshInstance3D count %d (3700 before the coarse cells; PM1-L2 added species, needs rendering/limits/global_shader_variables/buffer_size raised; 1300 are the firs' `light_shadow` casters, which take no slot there)" % _field.multimesh_total)
 
 
 func test_coarse_levels_cover_every_tree() -> void:

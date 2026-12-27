@@ -30,6 +30,8 @@ const OFF_ROUTE_M: float = 0.5            # light only on the way or on the spot
 const AT_SPOT_M: float = 0.45
 const LAG_M: float = 0.35                 # a full body on its way is about this far behind the rule: a light one walks as far behind
 const CLEAR_R_M: float = 0.24             # something solid this near the way just ahead: the full body slides round it
+const CLEAR_LOW_M: float = 0.3            # ...from this high (a bench is 0.45: nobody steps over it)...
+const CLEAR_TOP_M: float = 1.45           # ...to this high
 const CLEAR_AHEAD_M: float = 0.35
 const CLEAR_EVERY: int = 4
 const BLOCKED_HOLD_S: float = 3.0
@@ -87,7 +89,7 @@ func _init(p_director: VillageDirector) -> void:
 	_floor_query.collision_mask = Layers.WORLD
 	var shape: CapsuleShape3D = CapsuleShape3D.new()
 	shape.radius = CLEAR_R_M
-	shape.height = 1.0
+	shape.height = CLEAR_TOP_M - CLEAR_LOW_M
 	_clear_query = PhysicsShapeQueryParameters3D.new()
 	_clear_query.shape = shape
 	_clear_query.collision_mask = Layers.WORLD | Layers.DOOR
@@ -224,6 +226,8 @@ func _wants_full(p: VillageDirector.Person, index: int) -> bool:
 
 ## What the person is about, apart from being near: MUST never gives way to the limit, WISH does.
 func _need(p: VillageDirector.Person, a: CombatActor, brain: VillagerBrain, index: int) -> Need:
+	if brain.talking:
+		return Need.MUST
 	if not p.placed or p.phase != VillageDirector.Phase.OUT or p.broke_off != &"" or p.gate != &"" or p.seat >= 0 or p.away:
 		return Need.MUST
 	if a.body != CombatActor.Body.LIVE or a.bleed_left_s > 0.0 or a.blocking or a.animator == null:
@@ -580,7 +584,7 @@ func _ahead(p: VillageDirector.Person, along_m: float, aside: Vector3, height: f
 
 
 func _clear(a: CombatActor, at: Vector3) -> bool:
-	_clear_query.transform = Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.95)
+	_clear_query.transform = Transform3D(Basis.IDENTITY, at + Vector3.UP * (CLEAR_LOW_M + CLEAR_TOP_M) * 0.5)
 	return a.get_world_3d().direct_space_state.intersect_shape(_clear_query, 1).is_empty()
 
 
@@ -632,6 +636,12 @@ func _move(p: VillageDirector.Person, a: CombatActor, dt: float) -> void:
 				_give_room(p, at, to - ScheduleRules.point_along(p.way, before), to, dt)
 				yaw = atan2(at.x - to.x - p.aside.x, at.z - to.z - p.aside.z)
 			to += p.aside
+		if p.aside != Vector3.ZERO and not _clear(a, Vector3(to.x, at.y, to.z)):
+			# a wall or a bench beside the way where the last step had none: back to the way first, then on
+			p.walked_m = before
+			p.aside = p.aside.move_toward(Vector3.ZERO, p.pace * dt)
+			var back: Vector3 = ScheduleRules.point_along(p.way, before) + p.aside - at
+			to = at + Vector3(back.x, 0.0, back.z).limit_length(p.pace * dt)
 		brain.acts = []
 	elif not walking and place.indoors and _flat(at, place.outside) > VillageDirector.AT_M * 2.0:
 		p.free = true                               # sent home from where they stand (no way there): by the navigation mesh
