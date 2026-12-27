@@ -547,6 +547,15 @@ func inside(centre: Vector3, box: Vector3) -> void:
 	volume.owner = root
 
 
+## The baked bounced light of this building's room (RoomBounce; content/light/bounce_<name>.tres, made by tools/forge/rooms).
+func bounce(name: String) -> void:
+	var room: RoomBounce = RoomBounce.new()
+	room.def = load("res://content/light/bounce_%s.tres" % name) as RoomBounceDef
+	room.name = "RoomBounce"
+	root.add_child(room)
+	room.owner = root
+
+
 ## Plain grouping node (a named empty), for tidiness of the source scene.
 func group(label: String) -> Node3D:
 	var node: Node3D = Node3D.new()

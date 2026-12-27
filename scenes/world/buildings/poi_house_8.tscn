@@ -54,7 +54,7 @@ points = PackedVector3Array(-5.560673, 0.4175207, -0.15629864, -5.647577, 0.4175
 
 [node name="poi_house_8" type="Node3D" unique_id=1830408358]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=251543963]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1427834799]
 mesh = ExtResource("1_1ppuf")
 
 [node name="door_house_8_front_5" type="AnimatableBody3D" parent="." unique_id=1846012812 node_paths=PackedStringArray("interactable") instance=ExtResource("2_0lyku")]
@@ -93,63 +93,63 @@ light_energy = 2.5
 omni_range = 10.0
 omni_attenuation = 1.4
 
-[node name="Room" type="MeshInstance3D" parent="." unique_id=1705041074]
+[node name="Room" type="MeshInstance3D" parent="." unique_id=1151710677]
 layers = 33
 cast_shadow = 0
-visibility_range_end = 23.582298
+visibility_range_end = 23.55611
 mesh = ExtResource("6_0plvv")
 
-[node name="Glow" type="MeshInstance3D" parent="." unique_id=1339668826]
+[node name="Glow" type="MeshInstance3D" parent="." unique_id=1533710319]
 cast_shadow = 0
 mesh = ExtResource("7_i2rwu")
 
-[node name="Solid" type="StaticBody3D" parent="." unique_id=1011486884]
+[node name="Solid" type="StaticBody3D" parent="." unique_id=912690886]
 collision_mask = 0
 
-[node name="Trimesh" type="CollisionShape3D" parent="Solid" unique_id=1559962673]
+[node name="Trimesh" type="CollisionShape3D" parent="Solid" unique_id=763915082]
 shape = ExtResource("8_bwksx")
 
-[node name="Hull_0" type="CollisionShape3D" parent="Solid" unique_id=1898697810]
+[node name="Hull_0" type="CollisionShape3D" parent="Solid" unique_id=1292817823]
 shape = SubResource("ConvexPolygonShape3D_l2r5e")
 
-[node name="Hull_1" type="CollisionShape3D" parent="Solid" unique_id=75293558]
+[node name="Hull_1" type="CollisionShape3D" parent="Solid" unique_id=1217611595]
 shape = SubResource("ConvexPolygonShape3D_doshq")
 
-[node name="Hull_2" type="CollisionShape3D" parent="Solid" unique_id=1814102101]
+[node name="Hull_2" type="CollisionShape3D" parent="Solid" unique_id=2015348419]
 shape = SubResource("ConvexPolygonShape3D_bhs31")
 
-[node name="Hull_3" type="CollisionShape3D" parent="Solid" unique_id=1900937554]
+[node name="Hull_3" type="CollisionShape3D" parent="Solid" unique_id=452140937]
 shape = SubResource("ConvexPolygonShape3D_fel3d")
 
-[node name="Hull_4" type="CollisionShape3D" parent="Solid" unique_id=1012100201]
+[node name="Hull_4" type="CollisionShape3D" parent="Solid" unique_id=131392431]
 shape = SubResource("ConvexPolygonShape3D_iygmy")
 
-[node name="Hull_5" type="CollisionShape3D" parent="Solid" unique_id=510255540]
+[node name="Hull_5" type="CollisionShape3D" parent="Solid" unique_id=2011809889]
 shape = SubResource("ConvexPolygonShape3D_ki1y7")
 
-[node name="Hull_6" type="CollisionShape3D" parent="Solid" unique_id=1704494480]
+[node name="Hull_6" type="CollisionShape3D" parent="Solid" unique_id=204198255]
 shape = SubResource("ConvexPolygonShape3D_0p8eh")
 
-[node name="Hull_7" type="CollisionShape3D" parent="Solid" unique_id=1784926679]
+[node name="Hull_7" type="CollisionShape3D" parent="Solid" unique_id=1988029688]
 shape = SubResource("ConvexPolygonShape3D_exn8f")
 
-[node name="Hull_8" type="CollisionShape3D" parent="Solid" unique_id=25580139]
+[node name="Hull_8" type="CollisionShape3D" parent="Solid" unique_id=1735943161]
 shape = SubResource("ConvexPolygonShape3D_pwcja")
 
-[node name="Hull_9" type="CollisionShape3D" parent="Solid" unique_id=612200052]
+[node name="Hull_9" type="CollisionShape3D" parent="Solid" unique_id=2056415175]
 shape = SubResource("ConvexPolygonShape3D_dcus7")
 
-[node name="Hull_10" type="CollisionShape3D" parent="Solid" unique_id=278034427]
+[node name="Hull_10" type="CollisionShape3D" parent="Solid" unique_id=285811796]
 shape = SubResource("ConvexPolygonShape3D_3csit")
 
-[node name="Hull_11" type="CollisionShape3D" parent="Solid" unique_id=733021828]
+[node name="Hull_11" type="CollisionShape3D" parent="Solid" unique_id=1043203187]
 shape = SubResource("ConvexPolygonShape3D_mqb5b")
 
-[node name="Hull_12" type="CollisionShape3D" parent="Solid" unique_id=1260232870]
+[node name="Hull_12" type="CollisionShape3D" parent="Solid" unique_id=773602918]
 shape = SubResource("ConvexPolygonShape3D_5db44")
 
-[node name="Hull_13" type="CollisionShape3D" parent="Solid" unique_id=684617845]
+[node name="Hull_13" type="CollisionShape3D" parent="Solid" unique_id=2098218459]
 shape = SubResource("ConvexPolygonShape3D_g2r6y")
 
-[node name="NightLights" type="Node" parent="." unique_id=1973953834]
+[node name="NightLights" type="Node" parent="." unique_id=1823143728]
 script = ExtResource("9_42aj7")

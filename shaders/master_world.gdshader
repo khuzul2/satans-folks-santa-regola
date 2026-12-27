@@ -4,6 +4,7 @@ shader_type spatial;
 render_mode cull_back, depth_draw_opaque;
 
 #define NZ_LATTICE
+#include "res://shaders/inc/room_bounce.gdshaderinc"
 #include "res://shaders/inc/noise.gdshaderinc"
 #include "res://shaders/inc/puddle.gdshaderinc"
 #include "res://shaders/inc/mud_tone.gdshaderinc"
@@ -57,6 +58,7 @@ uniform float ambient_door_share : hint_range(0.0, 1.0) = 1.0;  // the share at 
 uniform vec3 uv_scale = vec3(1.0, 1.0, 1.0);
 uniform vec3 uv_offset = vec3(0.0);
 uniform float macro_variation : hint_range(0.0, 1.0) = 0.2; // slow brightness drift that hides tiling
+uniform bool tone_from_color = false;                       // the houses' forged shells: COLOR.r is the tone of a single stone or board, 0.5 = as it is
 group_uniforms;
 
 // ---- Triplanar -------------------------------------------------------------------------------------------
@@ -233,6 +235,7 @@ varying vec3 v_obj_n;
 varying float v_held_blood;                    // VIS-26: blood cover of a held piece, 0 everywhere else
 varying float v_gloss;   // share of a lamp's mirror this pixel keeps
 varying float v_lamp_diffuse;   // share of a lamp's diffuse light this pixel keeps
+varying float v_tone;
 
 void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -240,6 +243,7 @@ void vertex() {
 	v_obj_pos = VERTEX;
 	v_obj_n = NORMAL;
 	UV = UV * uv_scale.xy + uv_offset.xy;
+	v_tone = tone_from_color ? 2.0 * COLOR.r : 1.0;
 	if (vm_params.x > 0.0) {
 		PROJECTION_MATRIX = viewmodel_projection(PROJECTION_MATRIX, MODELVIEW_MATRIX, VERTEX, vm_params);
 	}
@@ -775,7 +779,7 @@ void fragment() {
 		NORMAL_MAP_DEPTH = normal_scale;
 	}
 	if (!splat_mode) {
-		albedo *= tint.rgb;
+		albedo *= tint.rgb * v_tone;
 	}
 
 	// macro variation: low-frequency brightness drift, world space, hides tiling
@@ -1217,6 +1221,17 @@ void fragment() {
 		}
 		AO_LIGHT_AFFECT = 0.6 * (1.0 - AO) / max(1.0 - AO * share, 0.0001);
 		AO *= share;
+	}
+
+	{       // the room's bounced light in place of a part of the flat ambient light; the lamps' own light stays as it was
+		vec2 nm = NORMAL_MAP.xy * 2.0 - 1.0;
+		vec3 bent = normalize((TANGENT * nm.x + BINORMAL * nm.y) * NORMAL_MAP_DEPTH + NORMAL * sqrt(max(1.0 - dot(nm, nm), 0.09)));
+		vec4 room = room_bounce(v_world_pos, mat3(INV_VIEW_MATRIX) * bent);
+		if (room != vec4(0.0, 0.0, 0.0, 1.0)) {
+			EMISSION += ALBEDO * (1.0 - METALLIC) * ao_v * room.rgb;
+			AO_LIGHT_AFFECT = AO_LIGHT_AFFECT * (1.0 - AO) / max(1.0 - AO * room.w, 0.0001);
+			AO *= room.w;
+		}
 	}
 
 	// hatch sample for light(): world/object anchored, faded with distance

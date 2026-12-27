@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="RoomBounceTuning" format=3]
+
+[ext_resource type="Script" path="res://src/render/room_bounce_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+gain = 1.0
+sky_day = 3.5

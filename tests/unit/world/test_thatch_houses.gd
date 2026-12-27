@@ -1,15 +1,17 @@
 extends TestCase
-## MOOD-7: the poor houses wear one low thatched roof each, the better houses keep their tiles, no two thatched houses show the same
+## MOOD-7: the poor houses wear one low thatched roof each, the better houses have shingles, no two thatched houses show the same
 ## side, each roof sits on its walls, and every aged house tells the shader where its openings are. Read from the baked meshes.
 
 const BAKED: String = "res://scenes/world/buildings/%s_mesh.res"
 const THATCHED: Array[String] = ["poi_house_1", "poi_house_2", "poi_house_3", "poi_house_4", "poi_house_5", "poi_house_6", "poi_house_7",
 		"poi_house_8", "poi_square_row_1", "poi_square_row_2", "poi_square_row_3", "poi_square_row_4", "poi_square_row_5",
 		"poi_herbalist", "poi_housekeeper"]
-const TILED: Array[String] = ["poi_baker", "poi_smith", "poi_rectory", "poi_priest_house"]
+const SHINGLED: Array[String] = ["poi_baker", "poi_smith", "poi_rectory", "poi_priest_house"]
 const OPEN_FRONT: String = "poi_smith"      # the smithy has no door, its ground floor is open
 const THATCH: String = "mat_thatch"
 const TILES: String = "mat_slate_roof"
+const SHINGLES: String = "mat_house_wood"
+const SHINGLES_RISE: float = 4.8        # from the walls' top to the ridge
 const INN: String = "res://scenes/world/poi/poi_inn_shell.res"
 const KIT_ROOF: String = "res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_roof-round-tiles-6x10_unrigged.glb"
 const MATERIALS: String = "res://assets/forged/materials/"
@@ -47,10 +49,12 @@ func test_the_listed_houses_and_no_others_are_thatched() -> void:
 		var parts: Dictionary[String, PackedVector3Array] = _parts(BAKED % id)
 		assert_true(parts.has(THATCH), "%s wears thatch" % id)
 		assert_false(parts.has(TILES), "%s keeps no tiles, awning or second roof" % id)
-	for id: String in TILED:
+	for id: String in SHINGLED:
 		var parts: Dictionary[String, PackedVector3Array] = _parts(BAKED % id)
 		assert_false(parts.has(THATCH), "%s has no thatch" % id)
-		assert_true(parts.has(TILES), "%s keeps its tiles" % id)
+		assert_false(parts.has(TILES), "%s keeps none of the kit's tiles" % id)
+		var wood: AABB = _box(parts[SHINGLES])
+		assert_true(wood.end.y > STOREY + SHINGLES_RISE, "%s has shingles up to its ridge (%.2f)" % [id, wood.end.y])
 	var inn: Dictionary[String, PackedVector3Array] = _parts(INN)
 	assert_true(inn.has(TILES) and not inn.has(THATCH), "the inn keeps its tiles")
 
@@ -163,12 +167,11 @@ func test_the_shader_finds_the_wisps_of_the_fringe() -> void:
 func test_aged_houses_mark_their_windows_doors_and_plain_walls() -> void:
 	var ids: Array[String] = []
 	ids.append_array(THATCHED)
-	ids.append_array(TILED)
+	ids.append_array(SHINGLED)
 	for id: String in ids:
 		var mesh: ArrayMesh = load(BAKED % id) as ArrayMesh
 		var window: bool = false
 		var door: bool = false
-		var gable: bool = false
 		var bare: int = 0
 		for s: int in range(mesh.get_surface_count()):
 			var arrays: Array = mesh.surface_get_arrays(s)
@@ -177,12 +180,10 @@ func test_aged_houses_mark_their_windows_doors_and_plain_walls() -> void:
 				continue
 			var marks: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
 			for m: Vector2 in marks:
-				var kind: float = absf(m.x)              # a house under tiles: minus, see the night test
+				var kind: float = absf(m.x)              # a better house: minus, see the night test
 				window = window or absf(kind - 10.0) < 1.9
 				door = door or absf(kind - 14.0) < 1.9
-				gable = gable or is_equal_approx(kind, 24.0)
 		assert_eq(bare, 0, "%s: every surface carries the mark" % id)
-		assert_eq(gable, TILED.has(id), "%s: only a tiled roof has gables" % id)
 		assert_true(window and (door or id == OPEN_FRONT), "%s: soot knows its windows (%s) and its door (%s)" % [id, window, door])
 
 
@@ -246,7 +247,7 @@ func test_what_a_kit_mesh_brings_along_is_no_mark() -> void:
 	assert_true(highest < threshold, "the inn's shell brings UV2 up to %.2f" % highest)
 	var ids: Array[String] = []
 	ids.append_array(THATCHED)
-	ids.append_array(TILED)
+	ids.append_array(SHINGLED)
 	for id: String in ids:
 		var mesh: ArrayMesh = load(BAKED % id) as ArrayMesh
 		var least: float = INF
@@ -273,17 +274,20 @@ func test_nothing_carried_past_the_inn_ages() -> void:
 	inn.free()
 
 
-func test_only_the_tiled_houses_wear_the_worn_materials() -> void:
+func test_only_the_better_houses_wear_the_worn_materials() -> void:
 	var ids: Array[String] = []
 	ids.append_array(THATCHED)
-	ids.append_array(TILED)
+	ids.append_array(SHINGLED)
 	for id: String in ids:
 		var names: Array[String] = []
 		names.assign(_parts(BAKED % id).keys())
+		if HouseShell.of(id) != null:
+			if ResourceLoader.exists(ROOM % id):
+				names.append_array(_parts(ROOM % id).keys())   # a forged outside leaves the kit's plaster to the room
 		for kin: String in ["mat_plaster", "mat_timber"]:
-			assert_eq(names.has(kin + "_worn"), TILED.has(id), "%s: %s_worn only under tiles" % [id, kin])
+			assert_eq(names.has(kin + "_worn"), SHINGLED.has(id), "%s: %s_worn only in the better houses" % [id, kin])
 			assert_eq(names.has(kin), THATCHED.has(id), "%s: the plain %s only under thatch" % [id, kin])
-		assert_false(names.has("mat_planks") and TILED.has(id), "%s: its boards are worn too" % id)
+		assert_false(names.has("mat_planks") and SHINGLED.has(id), "%s: its boards are worn too" % id)
 
 
 func test_the_better_houses_age_by_day_only() -> void:
@@ -291,15 +295,15 @@ func test_the_better_houses_age_by_day_only() -> void:
 	# shader which houses these are by the sign of the mark; the shader leaves before the first stain when the day is over.
 	var ids: Array[String] = []
 	ids.append_array(THATCHED)
-	ids.append_array(TILED)
+	ids.append_array(SHINGLED)
 	for id: String in ids:
 		var mesh: ArrayMesh = load(BAKED % id) as ArrayMesh
 		var wrong: int = 0
 		for s: int in range(mesh.get_surface_count()):
 			var marks: PackedVector2Array = mesh.surface_get_arrays(s)[Mesh.ARRAY_TEX_UV2]
 			for m: Vector2 in marks:
-				wrong += 1 if (m.x > 0.0 if TILED.has(id) else m.x < 0.0) else 0
-		assert_eq(wrong, 0, "%s: %s" % [id, "every mark says day only" if TILED.has(id) else "no mark says day only"])
+				wrong += 1 if (m.x > 0.0 if SHINGLED.has(id) else m.x < 0.0) else 0
+		assert_eq(wrong, 0, "%s: %s" % [id, "every mark says day only" if SHINGLED.has(id) else "no mark says day only"])
 	var code: String = FileAccess.get_file_as_string("res://shaders/inc/house_age.gdshaderinc")
 	var body: String = code.get_slice("float house_age(", 1)
 	assert_true(body.contains("bool tiled = uv2.x < 0.0;") and body.contains("bool inn = abs(uv2.x) < AGE_MARKED;"), "the shader knows them")
