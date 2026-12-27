@@ -299,6 +299,6 @@ LORE-16,"Nave light reaches the outer stone edges above the Dance of Death at ni
 P3-147,"Resuming a save is clunky: a loading screen covers the valley while it is built, at the start, on resume, the next evening and a new valley; the boot splash shows the same title (human, 2026-12-26)",done,studio-dev-systems,merged,,2026-12-26
 P3-148,"The Dream tells the valley's story in plain words at seven places (new: made bed, empty coffin, parish book, chained door) and can be left: the altar, used twice, wakes the player at any time (human, 2026-12-26; GD 12)",done,studio-dev-world,merged,,2026-12-26
 P3-149,"The Dream in cold moonlight (human pick A, 2026-12-26): a forged Gothic church upside down over a mirror of water, moonlight through its broken floor, floating candles, and light that answers the places; replaces the ruin kit and the smoke look",done,studio-dev-render,merged,,2026-12-26
-P3-150,"The dream village, the place: DreamTown reached from the bed for the dead (human, 2026-12-26; GD 12.5)",in_progress,studio-dev-render,town-place,,2026-12-27
-P3-151,"The way into the dream village and back: the bed for the dead at the inn, once a night, clock held, a candle that burns down in the hand and wakes the player (human, 2026-12-26; GD 12.5)",review,studio-dev-gameplay,town-visit,,2026-12-27
-P3-152,"Questema's body for the dream village",in_progress,studio-asset-creator,town-questema,,2026-12-27
+P3-150,"The dream village, the place: DreamTown reached from the bed for the dead (human, 2026-12-26; GD 12.5)",done,studio-dev-render,merged,,2026-12-27
+P3-151,"The way into the dream village and back: the bed for the dead at the inn, once a night, clock held, a candle that burns down in the hand and wakes the player (human, 2026-12-26; GD 12.5)",done,studio-dev-gameplay,merged,,2026-12-27
+P3-152,"Questema's body for the dream village",done,studio-asset-creator,merged,,2026-12-27

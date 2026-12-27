@@ -26,14 +26,14 @@ const EDGE_INN_M: float = 34.0
 const INN_AT: Vector2 = Vector2(18.0, 92.0)
 const CLOSE_OVER_M: float = 13.0
 ## Depth fog from and to, in the open and with the haze closed; the water fades with it.
-const FOG_OPEN: Vector2 = Vector2(32.0, 340.0)
+const FOG_OPEN: Vector2 = Vector2(14.0, 175.0)
 const FOG_SHUT: Vector2 = Vector2(1.0, 14.0)
 ## The candles start to go out at this share of the visit.
 const FADE_FROM: float = 0.25
 ## The town's haze, darker than the church Dream's: out of doors the same grey reads as milk. Sky, fog and water.
 const HAZE: Color = Color(0.215, 0.262, 0.325)
 ## The underside of the village overhead, lit from nowhere: the houses must stand dark against it.
-const SKY_GROUND: Color = Color(1.6, 2.25, 3.05)
+const SKY_GROUND: Color = Color(1.05, 1.45, 1.95)
 const SKY_SUNK_M: float = 21.0
 ## How much the water still mirrors when looked at from above (the Dream's 0.32 turns the open square grey).
 const MIRROR_FLOOR: float = 0.2
