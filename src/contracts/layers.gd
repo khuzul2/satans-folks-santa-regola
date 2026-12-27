@@ -10,6 +10,7 @@ const INTERACT_NUMBER: int = 4
 const DEBRIS_NUMBER: int = 5
 const DOOR_NUMBER: int = 6
 const WATER_NUMBER: int = 7
+const SIGHT_NUMBER: int = 8
 
 const WORLD: int = 1 << 0
 const BODY: int = 1 << 1
@@ -18,3 +19,5 @@ const INTERACT: int = 1 << 3
 const DEBRIS: int = 1 << 4
 const DOOR: int = 1 << 5
 const WATER: int = 1 << 6
+## Low boughs: they stop eyes, never bodies or things. A ray that asks what somebody sees takes it beside WORLD and DOOR.
+const SIGHT: int = 1 << 7

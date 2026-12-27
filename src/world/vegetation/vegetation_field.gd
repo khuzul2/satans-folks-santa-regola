@@ -20,6 +20,9 @@ extends Node3D
 ## levels are the same boughs with fewer faces, and lamps and sun draw every shadow again.
 ## The player's Graphics level stretches the distances between a tree's levels (GraphicsTuning.tree_range), also on the nodes
 ## already built; the billboard's far end and the single-level species stay.
+## A species with the recipe key `sight_radius` (the firs) has low boughs that hide who stands behind them: two upright faces crossed in the
+## trunk, that far to each side at scale 1 and as high as the trunk's body, on the layer Layers.SIGHT. Eyes stop there; bodies and things pass
+## and meet the thin trunk alone. Faces and not a solid, so that whoever stands in the boughs is hidden by the trunk's far side only.
 ## Delivered as scenes/world/poi/poi_vegetation.tscn (PlaceLoader puts its origin on the ground at (0, 0);
 ## data holds absolute world coordinates, so children are offset by the node's global position).
 
@@ -160,7 +163,7 @@ func _load_species(species_name: String, info: Dictionary) -> void:
 			})
 		mesh_root.free()
 	species[species_name] = {"kind": kind, "levels": levels, "radius": radius, "height": height, "offset": shape_offset,
-			"lean": JsonUtil.get_float(info, "lean_deg"), "hull": hull}
+			"lean": JsonUtil.get_float(info, "lean_deg"), "hull": hull, "sight_radius": JsonUtil.get_float(info, "sight_radius", 0.0)}
 
 
 static func _first_mesh(node: Node) -> MeshInstance3D:
@@ -230,6 +233,7 @@ func _build_cell(entry: Variant, names: Array, origin: Vector3) -> void:
 		per_species[sid] = list
 		i += 6
 	var body: StaticBody3D = null
+	var boughs: StaticBody3D = null
 	for sid_key: Variant in per_species.keys():
 		var sid: int = sid_key
 		var species_name: String = str(names[sid])
@@ -256,6 +260,15 @@ func _build_cell(entry: Variant, names: Array, origin: Vector3) -> void:
 			_add_colliders(body, species_name, info, placed)
 			if kind == "tree":
 				tree_total += placed.size()
+			var sight: float = JsonUtil.get_float(info, "sight_radius", 0.0)
+			if sight > 0.0:
+				if boughs == null:
+					boughs = StaticBody3D.new()
+					boughs.name = "Boughs"
+					boughs.collision_layer = Layers.SIGHT
+					boughs.collision_mask = 0
+					node.add_child(boughs)
+				_add_boughs(boughs, sight, info, placed)
 
 
 ## True for a plant or rock that would stand between a named stone and the way it is seen from (LORE-1).
@@ -433,6 +446,30 @@ func _add_colliders(body: StaticBody3D, species_name: String, info: Dictionary, 
 		collider_max_height[species_name] = maxf(tallest, shape_height)
 		body.add_child(col)
 		collider_total += 1
+
+
+func _add_boughs(body: StaticBody3D, radius: float, info: Dictionary, placed: Array) -> void:
+	var height: float = info["height"]
+	var offset: Vector3 = info["offset"]
+	for t: Variant in placed:
+		var xf: Transform3D = t
+		var steps: int = roundi(xf.basis.get_scale().x * 20.0)
+		var key: String = "boughs|%.2f|%d" % [radius, steps]
+		if not _shape_cache.has(key):
+			var out: float = radius * steps / 20.0
+			var up: Vector3 = Vector3.UP * height * steps / 40.0
+			var faces: PackedVector3Array = PackedVector3Array()
+			for side: Vector3 in [Vector3.RIGHT * out, Vector3.BACK * out] as Array[Vector3]:
+				faces.append_array([-side - up, side - up, side + up, -side - up, side + up, -side + up])
+			var cross: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
+			cross.backface_collision = true
+			cross.set_faces(faces)
+			_shape_cache[key] = cross
+		var col: CollisionShape3D = CollisionShape3D.new()
+		col.shape = _shape_cache[key]
+		col.basis = xf.basis.orthonormalized()
+		col.position = xf.origin + xf.basis * offset
+		body.add_child(col)
 
 
 ## World-space positions of every instance of species whose name starts with `prefix` (tests and tools).
