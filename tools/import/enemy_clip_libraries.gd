@@ -14,7 +14,8 @@ extends Node
 ##   <set>_seated.json         authored seated clips of tools/forge/seat_clips.py, in the form of the blows; a clip that says so loops.
 ##   <set>_held.json           clips of a woman with an infant in her arms, by tools/forge/hold_infant_clips.py: keys on an even grid, full bodies
 ##                             (the walk has the legs, hips and footsteps of the set's recorded walk). Added last.
-## With `-- --held` the present <set>_clips.res of the <set>_held.json files are loaded and only those clips are put in. With `-- --seated` only the libraries of the <set>_seated.json files are built. With `-- --blows` the present <set>_clips.res are loaded and only the clips of the <set>_blows.json files are put in: every other clip
+## With `-- --held` only the clips of the <set>_held.json files are put into the present <set>_clips.res.
+## With `-- --seated` only the libraries of the <set>_seated.json files are built. With `-- --blows` the present <set>_clips.res are loaded and only the clips of the <set>_blows.json files are put in: every other clip
 ## stays as it is. Without it the libraries are built anew from all three sources.
 ## Saves <set>_clips.res. An archetype names the .res in `clip_library`; ActorAnimator adds its clips to the shared humanoid library for
 ## that actor only.

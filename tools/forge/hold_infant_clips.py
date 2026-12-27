@@ -35,19 +35,21 @@ LOOK_S = 6.0
 TWIST = .5                 # the share of a turn of the hand about the forearm that the forearm takes
 TRUNK = ("pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head")
 
-# In the infant's own axes: x to its left, y out of its breast, z toward its feet, metres from the middle of its back.
+# In the axes of the hold: x away from her, y up out of the crook of the arm, z along the child toward its feet; metres from the middle of its back.
 ELBOW = np.array([-.065, -.026, -.298])                    # the joint, under the crown
 WRIST = np.array([-.065, -.026, -.083])
-LEFT_POINTS, LEFT_PALM = [.488, .029, .872], [.046, 1.0, 0]  # where the fingers point and the palm faces: under the small of the back, up round the hip
-RIGHT_WRIST = np.array([-.0796, -.0238, .1296])
-RIGHT_POINTS, RIGHT_PALM = [.940, .113, -.321], [0, .981, -.194]
+LEFT_POINTS, LEFT_PALM = [.439, -.017, .898], [.082, .997, 0]  # where the fingers point and the palm faces: under the small of the back
+RIGHT_WRIST = np.array([-.0801, -.0297, .1355])
+RIGHT_POINTS, RIGHT_PALM = [.944, .162, -.288], [0, .954, -.301]
 # per joint from the knuckle on the bend, and the spread; degrees
-FINGERS_L = {"index": (22, 7, 11, 5), "middle": (19, 7, 17, 1), "ring": (19, 4, 11, -3), "pinky": (22, 4, 14, -8), "thumb": (-40, 4, 4, 8)}
-FINGERS_R = {"index": (28, 4, 35, 5), "middle": (25, 7, 20, 1), "ring": (19, 7, 14, -3), "pinky": (19, 4, 14, -8), "thumb": (-32, 4, 4, -8)}
+FINGERS_L = {"index": (22, 4, 20, 5), "middle": (22, 4, 14, 1), "ring": (25, 4, 11, -3), "pinky": (31, 4, 11, -8), "thumb": (-40, 4, 4, 16)}
+FINGERS_R = {"index": (19, 13, 17, 5), "middle": (22, 4, 23, 1), "ring": (19, 4, 14, -3), "pinky": (13, 7, 17, -8), "thumb": (-40, 4, 4, 0)}
+# The child lies in the hold turned about its own middle line (AXIS over its back): its face more to the sky than to her breast, so that others see it.
+FACE_UP_DEG, AXIS = 20.0, np.array([0, .07, 0])
 
 
 def lie(at, yaw: float, pitch: float, roll: float) -> tuple:
-    """Where the bundle is, and its axes: feet toward her right, `yaw` its feet farther from her, `pitch` its head higher, `roll` its face to her."""
+    """Where the hold is, and its axes: feet toward her right, `yaw` the feet farther from her, `pitch` the head higher, `roll` the open side to her."""
     y, p, r = np.radians([yaw, pitch, roll])
     z = np.array([-np.cos(y) * np.cos(p), -np.sin(p), np.sin(y) * np.cos(p)])
     out = unit(np.array([np.sin(y), 0, np.cos(y)]))        # away from her, level
@@ -196,11 +198,11 @@ def standing(t: float) -> dict:
 OPEN = {"index": (6, 10, 6, 5), "middle": (8, 12, 8, 1), "ring": (12, 14, 9, -3), "pinky": (16, 16, 10, -8), "thumb": (-22, 4, 4, -6)}
 PINCH = {"index": (34, 30, 14, 2), "middle": (38, 30, 15, 0), "ring": (30, 30, 16, -2), "pinky": (26, 28, 16, -6), "thumb": (-2, 14, 10, 0)}
 FLAT = {"index": (10, 9, 5, 5), "middle": (9, 9, 5, 1), "ring": (9, 9, 5, -3), "pinky": (10, 9, 6, -8), "thumb": (-18, 4, 4, -10)}
-ASIDE = [-.8, -.45, .10]
+ASIDE = [-.95, -.20, .20]
 PATH = [
-    (0.50, [-.0796, -.0238, .1296], [-.8, -.5, -.5], RIGHT_POINTS, RIGHT_PALM, FINGERS_R),
-    (0.92, [-.030, -.085, .262], [-.9, -.45, -.5], [.72, .22, -.55], [-.25, .95, .10], OPEN),       # out past the feet, not through them
-    (1.24, [.050, .060, .345], [-1, -.15, -.3], [.66, .66, -.36], [-.72, .66, -.10], OPEN),
+    (0.50, RIGHT_WRIST, [-.8, -.5, -.5], RIGHT_POINTS, RIGHT_PALM, FINGERS_R),
+    (0.92, [-.040, -.098, .272], [-.9, -.45, -.5], [.86, .26, -.32], [-.25, .95, .10], OPEN),       # out past the feet, not through them
+    (1.24, [.044, .060, .345], [-1, -.15, -.3], [.80, .58, -.10], [-.72, .66, -.10], OPEN),
     (1.58, [.085, .235, .190], [-1, -.10, 0], [-.15, .02, -.98], [-.70, -.65, .10], OPEN),
     (1.95, [.105, .262, .050], ASIDE, [-.35, -.42, -.84], [-.45, -.80, .30], OPEN),
     (2.20, [.092, .254, .022], ASIDE, [-.35, -.50, -.79], [-.45, -.80, .30], PINCH),
@@ -211,10 +213,18 @@ PATH = [
     (3.85, [.075, .210, .062], ASIDE, [-.32, -.18, -.93], [-.25, -.95, .10], FLAT),
     (4.20, [.075, .204, .064], ASIDE, [-.32, -.18, -.93], [-.25, -.95, .10], FLAT),
     (4.52, [.080, .225, .190], [-1, -.10, 0], [-.10, .06, -.98], [-.75, -.60, .10], OPEN),
-    (4.84, [.050, .060, .345], [-1, -.15, -.3], [.66, .66, -.36], [-.72, .66, -.10], OPEN),
-    (5.18, [-.030, -.095, .262], [-.9, -.45, -.5], [.72, .22, -.55], [-.25, .95, .10], OPEN),
-    (5.60, [-.0796, -.0238, .1296], [-.8, -.5, -.5], RIGHT_POINTS, RIGHT_PALM, FINGERS_R),
+    (4.84, [.044, .060, .345], [-1, -.15, -.3], [.80, .58, -.10], [-.72, .66, -.10], OPEN),
+    (5.18, [-.040, -.098, .272], [-.9, -.45, -.5], [.86, .26, -.32], [-.25, .95, .10], OPEN),
+    (5.60, RIGHT_WRIST, [-.8, -.5, -.5], RIGHT_POINTS, RIGHT_PALM, FINGERS_R),
 ]
+
+
+def with_the_child(key: tuple) -> tuple:
+    """What the hand does at the cloth goes with the child as it is turned in the hold."""
+    if not 1.9 < key[0] < 4.3:
+        return key
+    R = about(Z, -FACE_UP_DEG)
+    return key[0], AXIS + R @ (np.array(key[1]) - AXIS), key[2], R @ key[3], R @ key[4], key[5]
 
 
 def flat(key) -> np.ndarray:
@@ -223,7 +233,7 @@ def flat(key) -> np.ndarray:
 
 def on_the_way(t: float) -> tuple:
     """The keys of PATH joined by a curve without corners (monotone cubic: no value runs past its keys)."""
-    T, V = np.array([k[0] for k in PATH]), np.stack([flat(k) for k in PATH])
+    T, V = np.array([k[0] for k in PATH]), np.stack([flat(with_the_child(k)) for k in PATH])
     t = float(np.clip(t, T[0], T[-1]))
     h, d = np.diff(T), np.diff(V, axis=0) / np.diff(T)[:, None]
     m = np.zeros_like(V)
@@ -245,8 +255,8 @@ def looking(t: float) -> dict:
     breathe(p, breath(t, LOOK_S / 2))
     see, bend = held(t, 0, 1.15, 4.55, 6.0), held(t, .35, 1.7, 4.0, 5.7)
     tuck = held(t, 2.1, 2.55, 2.65, 2.95) + held(t, 3.05, 3.45, 3.55, 3.85)
-    add(p, spine_02=(1.0 * bend, 1.0 * bend, 0), spine_03=(3.0 * bend, 3.5 * bend, .5 * bend), neck_01=(13 * see + .8 * tuck, 13 * see, 2 * see),
-        Head=(15 * see + 1.2 * tuck, 27 * see - 1.5 * tuck, 6 * see + 1.0 * tuck), shoulder_r=(5 * bend, 9 * bend), shoulder_l=(1.5 * bend, 1 * bend))
+    add(p, spine_02=(1.0 * bend, 1.0 * bend, 0), spine_03=(3.0 * bend, 3.5 * bend, .5 * bend), neck_01=(12 * see + .8 * tuck, 9 * see, 2 * see),
+        Head=(16 * see + 1.2 * tuck, 26 * see - 1.5 * tuck, 6 * see + 1.0 * tuck), shoulder_r=(5 * bend, 9 * bend), shoulder_l=(1.5 * bend, 1 * bend))
     p["right"] = on_the_way(t)
     return p
 
@@ -351,6 +361,8 @@ def bundle_on_forearm(M: Mother) -> tuple:
     F[:3, :3], F[:3, 3] = D["lowerarm_l"], at["lowerarm_l"] - D["lowerarm_l"] @ M.head["lowerarm_l"]
     bone = F @ np.linalg.inv(M.G["ibm"][M.G["bones"].index("lowerarm_l")])
     k = np.cbrt(np.linalg.det(bone[:3, :3]))
+    child = about(Z, -FACE_UP_DEG)
+    O, B = O + B @ (AXIS - child @ AXIS), B @ child
     return bone[:3, :3].T @ (O - bone[:3, 3]) / k ** 2, (bone[:3, :3] / k).T @ B, k
 
 

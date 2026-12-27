@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/props/village/infant_in_arms.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/props/village/infant.tscn" id="2_infant"]
+
+[ext_resource type="Shader" path="res://shaders/master_world.gdshader" id="4_shader"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.png" id="5_hatch"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_cloth/albedo.png" id="6_albedo"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_cloth/roughness.png" id="7_rough"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_cloth/normal.png" id="8_normal"]
+
+[sub_resource type="ShaderMaterial" id="Shift"]
+shader = ExtResource("4_shader")
+shader_parameter/tex_hatch = ExtResource("5_hatch")
+shader_parameter/albedo_tex = ExtResource("6_albedo")
+shader_parameter/roughness_tex = ExtResource("7_rough")
+shader_parameter/normal_tex = ExtResource("8_normal")
+shader_parameter/tint = Color(0.36, 0.34, 0.31, 1)
+shader_parameter/saturation = 0.3
+shader_parameter/specular = 0.1
+shader_parameter/normal_scale = 1.2
+shader_parameter/use_triplanar = true
+shader_parameter/triplanar_object_space = true
+shader_parameter/tile_metres = 0.3
+shader_parameter/blend_sharpness = 4.0
+shader_parameter/grime_amount = 0.6
+shader_parameter/rough_floor = 0.95
+shader_parameter/puddle_amount = 0.0
+shader_parameter/porosity = 0.0
+
+[sub_resource type="CapsuleMesh" id="Arm"]
+material = SubResource("Shift")
+radius = 0.04
+height = 0.2
+radial_segments = 16
+rings = 4
+
+[node name="InfantInArms" type="Node3D"]
+script = ExtResource("1_script")
+at = Vector3(-0.01004, 0.35578, 0.05184)
+turn = Quaternion(-0.10096, -0.70542, -0.69692, 0.08059)
+fit = Dictionary[StringName, Vector3]({
+&"en_folk_f": Vector3(0, 0.003, 0),
+&"en_folk_f_b": Vector3(0, 0.003, 0),
+&"en_folk_f_c": Vector3(0, 0.003, 0),
+&"en_folk_maid": Vector3(0, 0.005, 0),
+&"en_folk_maid_b": Vector3(0, 0.005, 0),
+&"en_folk_maid_c": Vector3(0, 0.005, 0)
+})
+shifts = Array[StringName]([&"en_folk_f", &"en_folk_f_b", &"en_folk_f_c"])
+
+[node name="Mount" type="BoneAttachment3D" parent="."]
+
+[node name="Infant" parent="Mount" instance=ExtResource("2_infant")]
+
+[node name="SleeveL" type="BoneAttachment3D" parent="."]
+
+[node name="Arm" type="MeshInstance3D" parent="SleeveL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.02, 0.085, -0.012)
+cast_shadow = 0
+mesh = SubResource("Arm")
+
+[node name="SleeveR" type="BoneAttachment3D" parent="."]
+
+[node name="Arm" type="MeshInstance3D" parent="SleeveR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.02, 0.085, -0.012)
+cast_shadow = 0
+mesh = SubResource("Arm")
