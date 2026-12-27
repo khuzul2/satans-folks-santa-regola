@@ -348,10 +348,11 @@ def torus(surface, frame, centre, radius, thick, lean, mark, tone=0.9, around=16
 
 
 def panel(surface, frame, shape, n, way, tone, mark):
-    """A flat face within `shape`, `n` out of the wall, seen from outside (way 1) or from behind (-1)."""
-    at = np.asarray(shape.exterior.coords)[:-1]
-    tri = Delaunay(at).simplices
-    tri = tri[_inside(shape, at[tri].mean(1))]
+    """A flat face within `shape`, its holes left open, `n` out of the wall, seen from outside (way 1) or from behind (-1)."""
+    parts = shapely.get_parts(shapely.constrained_delaunay_triangles(shape))
+    corners = np.stack([np.asarray(t.exterior.coords)[:3] for t in parts]).reshape(-1, 2)
+    at, tri = np.unique(corners.round(5), axis=0, return_inverse=True)
+    tri = tri.reshape(-1, 3)
     k = len(at)
     surface.add(frame, np.column_stack([at, np.full(k, n)]), np.tile([0, 0, float(way)], (k, 1)), tone, mark, [tri], at)
 
