@@ -63,8 +63,11 @@ func test_the_stand_ins_wear_every_body() -> void:
 	for e: DreamRoster.Entry in DreamRoster.samples(list):
 		bodies[e.wear.body] = true
 		acts[e.act] = true
+	var village: Dictionary[StringName, bool] = {}
 	for look: VillageLooks.Look in VillageLooks.load_default().all_looks():
 		assert_true(bodies.has(look.body), look.body)
+		village[look.body] = true
 	for e: DreamRoster.Entry in list:
 		assert_true(acts.has(e.act), "act %d" % e.act)
-	assert_true(bodies.size() < 24, "few: %d" % bodies.size())
+	assert_eq(DreamRoster.samples(list).size(), maxi(village.size(), acts.size()), "few: one stand-in a body, none a second time")
+	assert_true(village.size() * 2 < list.size(), "%d bodies for %d sleepers" % [village.size(), list.size()])

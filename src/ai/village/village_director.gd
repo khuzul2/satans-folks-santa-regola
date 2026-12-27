@@ -57,7 +57,7 @@ const NEAR_WEIGHT: float = 10.0             # ...or a quarter of an hour side by
 const SAME_FACE_SHARE: float = 0.02         # the same face in another dye costs this share of it
 const DRESS_PASSES: int = 4
 const OFF_WORK: Array[StringName] = [&"sleep", &"eat", &"rest", &"pray", &"talk", &"drink"]
-const NO_FOLDED_ARMS: Array[StringName] = [&"en_villager_film", &"en_child_b3"]
+const NO_FOLDED_ARMS: Array[StringName] = [&"en_villager_film", &"en_folk_baker", &"en_folk_carter", &"en_folk_hunter", &"en_child_b3"]
 const SIT_HIP_M: float = 0.54               # the pelvis of Sitting_Idle over the floor, on the library's legs
 const TOGETHER_S: float = 10.0              # set out this near in time from one place: one beside the other
 const TOGETHER_WEIGHT: float = 12.0         # ...which counts as much as this many quarter hours standing near
@@ -925,7 +925,7 @@ func _physics_process(delta: float) -> void:
 	for i: int in range(_people.size()):
 		_drive(_people[i], delta, i)
 	_build_step()
-	nursing.show_them(_tick_n)
+	nursing.show_them()
 	_resync = false
 	last_usec = Time.get_ticks_usec() - t0
 	max_usec = maxi(max_usec, last_usec)

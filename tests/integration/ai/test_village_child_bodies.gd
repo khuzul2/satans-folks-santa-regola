@@ -83,11 +83,24 @@ func test_the_fifteen_wear_the_body_of_their_sex_and_age_and_the_infants_none() 
 	for id: StringName in d.infants():
 		assert_null(d.body_of(id))
 		assert_null(Content.actor(id).scene, "%s: no scene" % id)
+	# the infant's body is seen in a cradle or in the arms (InfantBody's scene), and nowhere else in the village
+	var meshes: int = 0
 	for n: Node in tree.root.find_children("*", "Node3D", true, false):
-		assert_false(n.scene_file_path.contains("en_infant"), String(n.get_path()))
+		if not n.scene_file_path.contains("characters/en_infant"):
+			continue
+		meshes += 1
+		var holder: Node = n.get_parent()
+		while holder != null and not holder is InfantBody:
+			holder = holder.get_parent()
+		assert_not_null(holder, String(n.get_path()))
+		while holder != null and not (holder is Cradle or holder is InfantInArms or holder is BoneAttachment3D):
+			assert_false(holder is CombatActor, String(n.get_path()))
+			holder = holder.get_parent()
+		assert_not_null(holder, "%s: in a cradle or in the arms" % n.get_path())
+	assert_eq(meshes, 6, "three infants, a detailed and a light mesh each")
 
 
-func test_no_folded_arms_on_the_two_bodies_a_thumb_shows_through() -> void:
+func test_no_folded_arms_on_the_bodies_a_thumb_shows_through() -> void:
 	var d: VillageDirector = await _village()
 	var kept: int = 0
 	var taken: int = 0
