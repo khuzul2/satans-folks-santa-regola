@@ -47,11 +47,13 @@ func _run() -> void:
 	get_window().content_scale_size = size
 	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
 	_main.player.set_physics_process(false)
+	for n: Node in _main.player.camera.get_children():          # the player's own hands stay out of the pictures
+		if n is Node3D:
+			(n as Node3D).visible = false
 	for n: Node in _main.find_children("*", "CanvasLayer", true, false):
 		if not n.is_in_group(&"film_pass"):
 			(n as CanvasLayer).visible = false
 	Clock.hold(HOLD, true)
-	RenderingServer.render_loop_enabled = true
 	get_viewport().disable_3d = false
 	var director: VillageDirector = VillageDirector.current()
 	for shot: String in _only:
@@ -59,11 +61,11 @@ func _run() -> void:
 			"market":
 				await _place(director, "market", 10.25, [&"plc_buy_1", &"plc_buy_3", &"plc_buy_6"], 5.5)
 			"smithy":
-				await _place(director, "smithy", 10.25, [&"plc_forge_wood", &"plc_forge_cart"], 6.0, &"npc_blacksmith")
+				await _close(director, "smithy", 10.25, [&"plc_forge_work"], &"npc_blacksmith")
 			"church":
-				await _place(director, "church", 8.15, [&"plc_mass_01", &"plc_mass_02", &"plc_mass_10", &"plc_mass_11"], 7.0)
+				await _close(director, "church", 7.93, [&"plc_mass_01", &"plc_mass_02", &"plc_mass_10", &"plc_mass_11"])
 			"inn":
-				await _place(director, "inn", 19.0, [&"plc_inn_common"], 2.6)
+				await _close(director, "inn", 19.0, [&"plc_inn_common"], &"npc_innkeeper")
 			"lineup":
 				await _lineup(director)
 			"film":
@@ -79,7 +81,7 @@ func _weather_at(hour: float, eye: Vector3, target: Vector3) -> void:
 	Clock.debug_set_weather(Enums.Weather.CLEAR)
 	WorldEnvironmentController.current().force_state(Enums.Weather.CLEAR, 0)
 	weather.force_weather(Enums.Weather.CLEAR)
-	await _aim(eye, target)
+	await _aim(eye, eye + Vector3(1.0, 8.0, 1.0))      # looking away, so that bodies may be made where they belong
 	for i: int in range(150):                       # doors, ways and bodies
 		await get_tree().physics_frame
 	WorldEnvironmentController.current().snap()
@@ -107,11 +109,13 @@ func _shoot(label: String) -> void:
 	for gn: Node in _main.find_children("*", "GrassField", true, false):
 		var c: Camera3D = get_viewport().get_camera_3d()
 		(gn as GrassField).update_cells(Vector2(c.global_position.x, c.global_position.z), true)
-	for i: int in range(18):
+	RenderingServer.render_loop_enabled = true                  # drawn only around a picture: drawing is what costs
+	for i: int in range(12):
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_out, label])
 	_stats(label)
+	RenderingServer.render_loop_enabled = false
 
 
 func _stats(label: String) -> void:
@@ -132,7 +136,7 @@ func _stats(label: String) -> void:
 
 
 ## Looks at the middle of those who stand at these places, from `back_m` to the side of their middle.
-func _place(director: VillageDirector, label: String, hour: float, places: Array[StringName], back_m: float, who: StringName = &"") -> void:
+func _place(director: VillageDirector, label: String, hour: float, places: Array[StringName], back_m: float) -> void:
 	var mid: Vector3 = Vector3.ZERO
 	var n: int = 0
 	for id: StringName in places:
@@ -142,8 +146,6 @@ func _place(director: VillageDirector, label: String, hour: float, places: Array
 			n += 1
 	mid /= maxi(n, 1)
 	await _weather_at(hour, mid + Vector3(back_m, EYE, back_m), mid + Vector3.UP)
-	if who != &"" and director.body_of(who) != null:
-		mid = director.body_of(who).global_position
 	var bodies: Array[Vector3] = []
 	for id: StringName in director.people():
 		var b: CombatActor = director.body_of(id)
@@ -155,7 +157,7 @@ func _place(director: VillageDirector, label: String, hour: float, places: Array
 		centre += at
 	centre = centre / bodies.size() if not bodies.is_empty() else mid
 	var k: int = 0
-	for offset: Vector3 in _offsets(label, back_m):
+	for offset: Vector3 in _offsets(back_m):
 		var eye: Vector3 = centre + offset
 		eye.y = maxf(_field.height_at(eye.x, eye.z), centre.y) + 1.6
 		await _aim(eye, centre + Vector3.UP * 0.9)
@@ -165,19 +167,52 @@ func _place(director: VillageDirector, label: String, hour: float, places: Array
 		k += 1
 
 
-## Where to look from: four sides, the inn from within the room.
-func _offsets(label: String, back_m: float) -> Array[Vector3]:
-	if label == "inn":
-		var door: Door = VillageDirector.current().door_of(&"door_inn_front")
-		var basis: Basis = (door.get_parent() as Node3D).global_transform.basis
-		return [basis * Vector3(0.0, 0.0, back_m), basis * Vector3(back_m, 0.0, 0.6)]
-	return [Vector3(0.0, 0.0, back_m), Vector3(back_m, 0.0, 0.0), Vector3(0.0, 0.0, -back_m), Vector3(-back_m, 0.0, 0.0)]
+## Looks at up to three of those at these places (`who` first), each from the nearest clear side, their front first.
+func _close(director: VillageDirector, label: String, hour: float, places: Array[StringName], who: StringName = &"") -> void:
+	var mid: Vector3 = Vector3.ZERO
+	for id: StringName in places:
+		mid += director._places[id].position
+	mid /= places.size()
+	await _weather_at(hour, mid + Vector3(3.0, EYE, 3.0), mid + Vector3.UP)
+	var ids: Array[StringName] = []
+	for id: StringName in director.people():
+		if director.body_of(id) != null and director.body_of(id).global_position.distance_to(mid) < 9.0:
+			ids.append(id)
+	if who != &"" and director.body_of(who) != null:
+		ids.erase(who)
+		ids.push_front(who)
+	print("[SHOT] %s at %s: %d people within 9 m %s" % [label, mid, ids.size(), ids.slice(0, 3)])
+	for k: int in range(mini(3, ids.size())):
+		var a: CombatActor = director.body_of(ids[k])
+		if a == null:
+			continue
+		var chest: Vector3 = a.global_position + Vector3.UP * 1.0
+		var space: PhysicsDirectSpaceState3D = get_viewport().world_3d.direct_space_state
+		var eye: Vector3 = chest + a.global_basis.z * -2.6 + Vector3.UP * 0.5
+		var turns: Array[float] = [0.0, 0.6, -0.6, 1.2, -1.2, 2.0, -2.0, PI]
+		if ids[k] == &"npc_blacksmith":
+			turns = [1.3, -1.3, 0.8, -0.8]                 # beside the anvil, not behind it
+		for turn: float in turns:
+			var from: Vector3 = chest + (-a.global_basis.z).rotated(Vector3.UP, turn) * 2.6 + Vector3.UP * 0.5
+			var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(chest + Vector3.UP * 0.4, from, 1)
+			if space.intersect_ray(query).is_empty():
+				eye = from
+				break
+		await _aim(eye, chest)
+		for i: int in range(5):
+			await get_tree().physics_frame
+		await _shoot("%s_%d" % [label, k])
+
+
+## Where to look from: two sides.
+func _offsets(back_m: float) -> Array[Vector3]:
+	return [Vector3(0.0, 0.0, back_m), Vector3(-back_m, 0.0, 0.0)]
 
 
 ## Every body in every dye, standing in rows facing the eye, at the square.
 func _lineup(director: VillageDirector) -> void:
 	var looks: Array[VillageLooks.Look] = director.looks.all_looks()
-	var base: Vector3 = Vector3(3.0, 0.0, 16.0)
+	var base: Vector3 = Vector3(0.0, 0.0, -6.0)           # open ground north of the well
 	var made: Array[CombatActor] = []
 	var per: int = 9
 	var row_n: int = 0
@@ -229,14 +264,18 @@ func _lineup(director: VillageDirector) -> void:
 		row_n += 1
 		page += 1
 	director.process_mode = Node.PROCESS_MODE_INHERIT
+	for id: StringName in director.people():
+		if director.body_of(id) != null:
+			director.body_of(id).visible = true
 
 
 ## The square by day while everybody goes about.
 func _film(director: VillageDirector) -> void:
-	var eye: Vector3 = _ground(8.0, 13.0, 1.7)
-	var target: Vector3 = _ground(-3.0, 2.0, 0.9)
+	var eye: Vector3 = _ground(-2.5, 3.6, 1.65)
+	var target: Vector3 = _ground(-4.0, -3.0, 1.0)
 	await _weather_at(_arg("hour", "9.9").to_float(), eye, target)
 	Clock.hold(HOLD, false)
+	RenderingServer.render_loop_enabled = true
 	for i: int in range(18):
 		await get_tree().process_frame
 	for i: int in range(_frames_n):
