@@ -272,9 +272,25 @@ func _own_day(p: VillageDirector.Person) -> Array[ScheduleRules.Leg]:
 			p.runs[StringName("%s>%s" % [here, to])] = run
 		out.append(leg)
 		here = to
+	_keep_up(p, out, run)
 	for i: int in range(out.size() - 1):               # nobody sets out before the way before is walked
 		_push_on(out, i)
 	return out
+
+
+## Short legs do not make a day late: a way that would not be walked by the time the next one sets out is walked as much
+## quicker as it takes, at most at this child's run (as hurry_home does for the grown).
+func _keep_up(p: VillageDirector.Person, day: Array[ScheduleRules.Leg], run: float) -> void:
+	for i: int in range(day.size() - 1):
+		var leg: ScheduleRules.Leg = day[i]
+		var free: float = day[i + 1].depart_s - leg.depart_s
+		if free <= 0.0 or leg.travel_s <= free:
+			continue
+		var key: StringName = StringName("%s>%s" % [leg.from_place, leg.to_place])
+		var now: float = p.runs.get(key, p.speed)
+		var brisk: float = minf(now * leg.travel_s / free, maxf(run, now))
+		leg.travel_s *= now / brisk
+		p.runs[key] = brisk
 
 
 ## The legs after `from` wait for the way before them. A child's day does not run past midnight, so nothing is carried round to

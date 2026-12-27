@@ -259,7 +259,7 @@ func test_the_full_limit_holds_in_a_massacre() -> void:
 			var near: CombatActor = null
 			for id: StringName in d.people():
 				var body: CombatActor = d.body_of(id)
-				if body != null and body.is_alive() and (near == null or body.global_position.distance_squared_to(_slice.player.global_position) \
+				if body != null and body.is_alive() and not body.is_protected() and (near == null or body.global_position.distance_squared_to(_slice.player.global_position) \
 						< near.global_position.distance_squared_to(_slice.player.global_position)):
 					near = body
 			if near != null:
