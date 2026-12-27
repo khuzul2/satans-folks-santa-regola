@@ -11,9 +11,14 @@ const CSV_PATH: String = "res://content_src/text/dialogue.csv"
 const CONTRACTS: String = "res://src/contracts/"
 const SINS: Dictionary[String, int] = {"ire": Enums.Sin.IRE, "lust": Enums.Sin.LUST, "avarice": Enums.Sin.AVARICE, "pride": Enums.Sin.PRIDE}
 
+const SMALL_TALK_FILE: String = "small_talk.json"      # beside the folder of the talks
+const SMALL_CSV_PATH: String = "res://content_src/text/small_talk.csv"
+const WEATHERS: Array[String] = ["clear", "fog", "rain", "storm", "drizzle"]     # order of Enums.Weather
+
 var errors: Array[String] = []
 var files: Dictionary[String, String] = {}      # "<dialogue id>.tres" -> text
 var csv: String = ""
+var small_csv: String = ""                      # "" = no small talk source beside the folder
 
 var _rows: Dictionary[String, String] = {}      # text key -> words
 var _subs: Array[String] = []
@@ -28,11 +33,12 @@ func build_dir(dir_path: String) -> bool:
 	for f: String in DirAccess.get_files_at(dir_path):
 		if f.ends_with(".json"):
 			sources[f] = FileAccess.get_file_as_string(dir_path.path_join(f))
-	return build(sources)
+	var small_path: String = dir_path.get_base_dir().path_join(SMALL_TALK_FILE)
+	return build(sources, FileAccess.get_file_as_string(small_path) if FileAccess.file_exists(small_path) else "")
 
 
-## `sources`: file name -> JSON text.
-func build(sources: Dictionary[String, String]) -> bool:
+## `sources`: file name -> JSON text. `small_talk`: the text of small_talk.json, "" = none.
+func build(sources: Dictionary[String, String], small_talk: String = "") -> bool:
 	errors.clear()
 	files.clear()
 	_rows.clear()
@@ -47,13 +53,23 @@ func build(sources: Dictionary[String, String]) -> bool:
 			_dialogue(whole)
 		else:
 			_fail("is not a JSON object")
+	csv = _table()
+	small_csv = ""
+	if not small_talk.is_empty():
+		_rows.clear()
+		_small_talk(small_talk)
+		small_csv = _table()
+	return errors.is_empty()
+
+
+func _table() -> String:
 	var keys: Array[String] = []
 	keys.assign(_rows.keys())
 	keys.sort()
-	csv = "keys,en\n"
+	var out: String = "keys,en\n"
 	for key: String in keys:
-		csv += "%s,%s\n" % [key, _cell(_rows[key])]
-	return errors.is_empty()
+		out += "%s,%s\n" % [key, _cell(_rows[key])]
+	return out
 
 
 func _fail(what: String) -> void:
@@ -130,6 +146,89 @@ func _dialogue(d: Dictionary) -> void:
 	out += "nodes = Array[ExtResource(\"dialogue_node\")]([%s])\n" % ", ".join(refs)
 	out += _fallout(d, id, dream)
 	files[id + ".tres"] = out
+
+
+## Small talk (studio/talk/plan.md "Small talk"): one SmallTalkDef and its own table. A key stands for who and words, not for
+## the place in the file, so that a new line does not rename the others.
+func _small_talk(text: String) -> void:
+	_where = SMALL_TALK_FILE
+	var parsed: Variant = JSON.parse_string(text)
+	if not (parsed is Dictionary):
+		_fail("is not a JSON object")
+		return
+	var d: Dictionary = parsed
+	_only(d, ["_comment", "lines"], "the file")
+	_subs.clear()
+	_scripts = ["small_talk_def", "small_talk_line", "cond"]
+	_n = 0
+	var refs: Array[String] = []
+	var said: Dictionary[String, Array] = {}      # words -> everybody who has them
+	var plain: Dictionary[String, bool] = {}      # class -> has a line without conditions to be spoken to with
+	var index: int = 0
+	for line: Dictionary in _objects(d, "lines"):
+		index += 1
+		var what: String = "line %d" % index
+		_only(line, ["who", "greet", "first", "if", "say"], what)
+		var who: Array[String] = _who(line.get("who"), what)
+		var words: String = str(line.get("say", ""))
+		var others: Array = said.get_or_add(words, [])
+		if who.any(func(w: String) -> bool: return others.has(w)):
+			_fail("%s is there twice for the same people: %s" % [what, words])
+		others.append_array(who)
+		var greet: bool = _flag(line, "greet", what)
+		var fields: Array[String] = ["who = Array[StringName]([%s])" % ", ".join(who.map(func(w: String) -> String: return "&\"%s\"" % w))]
+		if greet:
+			fields.append("greet = true")
+		if _flag(line, "first", what):
+			fields.append("first = true")
+		var before: int = fields.size()
+		_conditions(line, fields, what)
+		for w: String in who:
+			plain[w] = plain.get(w, false) or (not greet and fields.size() == before)
+		var sorted: Array[String] = who.duplicate()
+		sorted.sort()
+		var key: String = "%s%d" % [SmallTalkRules.KEY_PREFIX, ("%s|%s" % [",".join(sorted), words]).hash()]
+		fields.append("text_key = &\"%s\"" % _text(key, line.get("say"), what))
+		refs.append("SubResource(\"%s\")" % _sub("small_talk_line", fields))
+	for w: String in plain:
+		if not plain[w]:
+			_fail("`%s` has no line without conditions to be spoken to with" % w)
+	var out: String = "[gd_resource type=\"Resource\" script_class=\"SmallTalkDef\" format=3]\n\n"
+	for script: String in _scripts:
+		out += "[ext_resource type=\"Script\" path=\"%s%s.gd\" id=\"%s\"]\n" % [CONTRACTS, script, script]
+	for sub: String in _subs:
+		out += "\n" + sub
+	out += "\n[resource]\nscript = ExtResource(\"small_talk_def\")\nid = &\"%s\"\n" % SmallTalkDef.ID
+	out += "lines = Array[ExtResource(\"small_talk_line\")]([%s])\n" % ", ".join(refs)
+	files["%s.tres" % SmallTalkDef.ID] = out
+
+
+## The classes and npc ids of a line. Nobody shares a line between children and grown people.
+func _who(value: Variant, what: String) -> Array[String]:
+	var out: Array[String] = []
+	var list: Array = value if value is Array else []
+	if list.is_empty():
+		_fail("%s: `who` must be a list of classes or npc ids" % what)
+	var young: int = 0
+	for item: Variant in list:
+		var w: String = str(item)
+		var is_child: bool = SmallTalkRules.CHILD_CLASSES.has(StringName(w))
+		if not (is_child or SmallTalkRules.GROWN_CLASSES.has(StringName(w)) \
+				or (w.begins_with(SmallTalkRules.NPC) and ResourceLoader.exists("res://content/actors/%s.tres" % w))):
+			_fail("%s: nobody is `%s`" % [what, w])
+		young += 1 if is_child else 0
+		out.append(w)
+	if young > 0 and young < out.size():
+		_fail("%s is said by children and by grown people" % what)
+	return out
+
+
+func _flag(d: Dictionary, key: String, what: String) -> bool:
+	var v: Variant = d.get(key, false)
+	if not (v is bool):
+		_fail("%s: `%s` is true or false" % [what, key])
+		return false
+	return v
 
 
 ## The lines of the bell (studio/talk/plan.md, "The price of sin in play"): the `fallout` line of the .tres, or nothing.
@@ -276,7 +375,7 @@ func _condition(c: Dictionary, what: String) -> String:
 	var script: String = ""
 	var extra: Array[String] = ["not"]
 	var kind: String = ""
-	for k: String in ["flag", "item", "status", "shadow", "truth", "pennies", "blood", "hours", "npc_dead", "obsessed", "deed"]:
+	for k: String in ["flag", "item", "status", "shadow", "truth", "pennies", "blood", "hours", "npc_dead", "obsessed", "deed", "weather"]:
 		if c.has(k):
 			kind = k
 			break
@@ -325,6 +424,17 @@ func _condition(c: Dictionary, what: String) -> String:
 		"deed":
 			script = "cond_deed"
 			lines.append("deed_id = &\"%s\"" % _id(c[kind], what + " deed"))
+		"weather":
+			script = "cond_weather"
+			var numbers: Array[String] = []
+			var names: Array = c[kind] if c[kind] is Array else []
+			if names.is_empty():
+				_fail("%s: `weather` must be a list of names" % what)
+			for item: Variant in names:
+				if not WEATHERS.has(str(item)):
+					_fail("%s: no such weather `%s`" % [what, item])
+				numbers.append(str(WEATHERS.find(str(item))))
+			lines.append("weathers = Array[int]([%s])" % ", ".join(numbers))
 		_:
 			_fail("%s has a condition of no known kind: %s" % [what, str(c)])
 			return ""

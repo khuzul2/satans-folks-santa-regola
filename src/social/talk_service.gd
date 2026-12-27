@@ -11,6 +11,8 @@ const CHECK: StringName = &"dialogue"        # Soul: a provoked temptation waits
 const LAST_REACTION: int = VillageRules.Reaction.STARE     # who only looks or listens can still be spoken to
 
 static var _current: TalkService = null
+static var _table: Dictionary[StringName, StringName] = {}   # npc id -> their talk of the waking world
+static var _table_stamp: Vector2i = Vector2i(-1, -1)
 
 var talk: Talk = null
 var tuning: TalkTuning = load(TalkTuning.PATH) as TalkTuning
@@ -37,11 +39,15 @@ static func current() -> TalkService:
 
 ## The conversation of this person in the waking world, or &"".
 static func dialogue_for(npc_id: StringName) -> StringName:
-	for res: Resource in Content.all_of(DialogueDef):
-		var def: DialogueDef = res as DialogueDef
-		if def.npc_id == npc_id and not def.dream:
-			return def.id
-	return &""
+	var stamp: Vector2i = Vector2i(Content.revision, Content.count())     # the count: definitions put in by hand (tests)
+	if stamp != _table_stamp:
+		_table_stamp = stamp
+		_table.clear()
+		for res: Resource in Content.all_of(DialogueDef):
+			var def: DialogueDef = res as DialogueDef
+			if not def.dream and not _table.has(def.npc_id):
+				_table[def.npc_id] = def.id
+	return _table.get(npc_id, &"")
 
 
 func _enter_tree() -> void:

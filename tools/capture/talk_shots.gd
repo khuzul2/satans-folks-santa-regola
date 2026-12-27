@@ -1,5 +1,6 @@
 extends Node
 ## Pictures of a talk in the running game: the first line, then after each answer of --picks (numbers from 1).
+## With --words=<id>,<id> instead: a word of small talk from each, and the character page with a hood on.
 ## With --sins also the Avarice marks and the needle. Arguments: --out=<folder> --hour=<h> --npc=<id> --picks=1,1 --sins. Nothing is saved; the 3D picture stays off until it is wanted (software rendering).
 
 const SETTLE: int = 14
@@ -9,6 +10,7 @@ var _hour: float = 9.0
 var _npc: StringName = &"npc_innkeeper"
 var _picks: Array[int] = [1, 1]
 var _sins: bool = false
+var _words: PackedStringArray = []
 
 
 func _ready() -> void:
@@ -23,6 +25,8 @@ func _ready() -> void:
 			_picks.clear()
 			for n: String in a.trim_prefix("--picks=").split(","):
 				_picks.append(n.to_int())
+		elif a.begins_with("--words="):
+			_words = a.trim_prefix("--words=").split(",")
 		elif a == "--sins":
 			_sins = true
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -41,17 +45,22 @@ func _run() -> void:
 	var p: Player = main.player
 	p.feed(PlayerCommand.new())
 	var village: VillageDirector = VillageDirector.current()
-	p.global_position = village.rule_position(_npc) + Vector3(0.0, 0.1, 5.0)
-	var tries: int = 0
-	while (village.body_of(_npc) == null or not village.may_talk(_npc)) and tries < 1800:
-		tries += 1
-		await get_tree().physics_frame
-	var man: CombatActor = village.body_of(_npc)
-	var ahead: Vector3 = man.forward()
-	var best: Vector3 = man.global_position + ahead * 1.6
-	p.global_position = best + Vector3.UP * 0.1
-	for i: int in range(40):
-		await get_tree().physics_frame
+	if not _words.is_empty():
+		for id: String in _words:
+			var who: CombatActor = await _go_to(StringName(id), p, village)
+			print("[TALKSHOT] %s speaks: %s" % [id, SmallTalk.current().speak(who)])
+			for i: int in range(40):
+				var to: Vector3 = who.global_position + Vector3.UP * 0.8 * (1.0 if who.actor_def.age_years > 0 else 1.9) - p.camera.global_position
+				p.set_look(atan2(-to.x, -to.z), atan2(to.y, Vector2(to.x, to.z).length()))
+				await get_tree().physics_frame
+			await _shot("word_" + id)
+		Game.add_item(&"itm_hood", 1)
+		Game.state.player.equipped[&"head"] = &"itm_hood"
+		main.character_menu.open()
+		await _shot("character")
+		get_tree().quit()
+		return
+	var man: CombatActor = await _go_to(_npc, p, village)
 	var talk: Talk = main.talks.open(TalkService.dialogue_for(_npc), man)
 	if talk == null:
 		print("[TALKSHOT] refused at %.2f m" % p.global_position.distance_to(man.global_position))
@@ -80,6 +89,24 @@ func _run() -> void:
 		await _shot("needle")
 	print("[TALKSHOT] done")
 	get_tree().quit()
+
+
+## Puts the player before this person, once they have a body and can be spoken to.
+func _go_to(id: StringName, p: Player, village: VillageDirector) -> CombatActor:
+	p.global_position = village.rule_position(id) + Vector3(0.0, 0.1, 5.0)
+	var tries: int = 0
+	while (village.body_of(id) == null or not village.may_talk(id)) and tries < 1800:
+		tries += 1
+		await get_tree().physics_frame
+	var man: CombatActor = village.body_of(id)
+	if man == null:
+		return null
+	var ahead: Vector3 = man.forward()
+	var best: Vector3 = man.global_position + ahead * 1.6
+	p.global_position = best + Vector3.UP * 0.1
+	for i: int in range(40):
+		await get_tree().physics_frame
+	return man
 
 
 func _shot(shot_name: String) -> void:

@@ -93,6 +93,9 @@ func _ready() -> void:
 	talks = TalkService.new()
 	talks.name = "Talks"
 	add_child(talks)
+	var small_talk: SmallTalk = SmallTalk.new()
+	small_talk.name = "SmallTalk"
+	add_child(small_talk)
 	_add_price_of_sin()
 	var back: bool = false
 	if saves != null:

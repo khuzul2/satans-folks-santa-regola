@@ -881,8 +881,7 @@ func _new_body(p: Person) -> CombatActor:
 		a.stride = 1.0 if p.child else p.stride       # a child's run is already slowed to its legs
 	if p.child:
 		children.fit(a, p.age)
-	if TalkService.dialogue_for(p.id) != &"":
-		TalkSpot.fit(a)
+	TalkSpot.fit(a)
 	add_child(a)
 	return a
 
@@ -1235,7 +1234,7 @@ func _drive(p: Person, delta: float, index: int) -> void:
 	if levels.step(p, index):
 		return
 	_animate(p, delta, index)
-	if p.brain.talking and not p.brain.provoked:      # the talk has them; a bench keeps them as they are
+	if (p.brain.talking or p.brain.heed_left_s > 0.0) and not p.brain.provoked:    # a talk or a word has them; a bench keeps them as they are
 		if p.seat >= 0:
 			_sit(p, delta)
 		p.brain.goal = Vector3.INF
