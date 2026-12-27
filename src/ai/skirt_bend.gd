@@ -190,8 +190,8 @@ func _take_mesh() -> bool:
 		_shapes[j] = _body.find_blend_shape_by_name(_names[j])
 		if _shapes[j] < 0:
 			return false
-	for i: int in range(_body.get_blend_shape_count()):
-		_body.set_blend_shape_value(i, 0.0)          # what was carried over by index is written afresh
+	for i: int in _shapes:
+		_body.set_blend_shape_value(i, 0.0)          # what was carried over by index is written afresh (the face's by FaceMoves)
 	return true
 
 

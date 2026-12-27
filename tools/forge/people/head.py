@@ -1,7 +1,7 @@
 """Step 5: eyes, lashes, brows, hair and beard as opaque geometry, textured from the strips (strips.py). Writes <work>/all.blend.
 
 Where they grow is written in the first villager's coordinates (`own` of the body), so every other face takes them over.
-Recipe: hair {style, length, amount, ...}, beard {length, chin, amount, moustache, wide} or null, brows {amount, thick, long, up, lift, most}, eyes {off, blind: side}, skin.bald.
+Recipe: hair {style, length, amount, front (only the front half, under a hood), ...}, beard {length, chin, amount, moustache, wide} or null, brows {amount, thick, long, up, lift, most}, eyes {off, blind: side or "both"}, skin.bald.
 Hair that reaches the shoulders and more says `hang`: it falls on the clothes as they hang, and goes half with the chest. `ear_free` l or r: it is
 tucked behind that ear. `plait` {side, length, thick}: a thin one before the shoulder. A long beard has `locks` [[x at the chin, x at the end, length], ...]
 (metres): it parts into these. What is knotted in are the finds of mantle.py.
@@ -282,6 +282,10 @@ class Head:
             grow([q for q, c in at if .050 < abs(c[0]) < .078 and -.080 < c[1] < -.035 and 1.695 < c[2] < 1.725], 14, .0015, .085 * h["length"], .010, .75, .2, lambda s: Vector((s * .2, -.1, -1)))
             return
         polys = [q for q in self.near if self.scalp(self.centre(q))]
+        if h.get("front"):                      # under a hood: none at the nape, where it would come through the cloth when the head hangs
+            polys = [q for q in polys if self.centre(q)[1] < .015]
+        if h.get("nape"):                       # below a bandaged skull: only what hangs out at the back
+            polys = [q for q in polys if (lambda c: c[1] > .02 and c[2] < 1.655)(self.centre(q))]
         one = np.ones(len(polys))
         part = h["part"]
 
@@ -584,7 +588,7 @@ class Head:
         V, F, N = self.V, self.F, self.N
         for s in "lr":
             c, r, a = Vector(self.eye[s]), self.eye_r[s] * e["size"], len(V)
-            cu, cv, cr = BLIND if e.get("blind") == s else EYE
+            cu, cv, cr = BLIND if e.get("blind") in (s, "both") else EYE
             yaw = (.035 if s == "l" else -.02) * e["off"]
             M = Matrix.Rotation(yaw, 3, "Z") @ Matrix.Rotation(-.02, 3, "X")
             for k, th in enumerate(rows):
@@ -604,7 +608,7 @@ class Head:
 
     def under_covers(self) -> None:
         """No strand comes through a headcloth or a helmet: whatever would is laid just below it."""
-        names = [g["name"] for g in self.rec["garments"] if g["kind"] == "kerchief"] + [n for n in self.lo if n in ("gear_helm", "gear_hat")]
+        names = [g["name"] for g in self.rec["garments"] if g["kind"] == "kerchief"] + [n for n in self.lo if n in ("gear_helm", "gear_hat", "gear_linen")]
         moved = 0
         for t in (tree(co(self.lo[n]), [q.vertices[:] for q in self.lo[n].data.polygons]) for n in names):
             for i, p in enumerate(self.V):

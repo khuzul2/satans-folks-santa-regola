@@ -8,8 +8,8 @@ its targets and `game_engine` weights (CC0). Unpack https://github.com/makehuman
 ## Steps
 
 `python3 tools/forge/people/make.py <id> [id ...] [--from=<step>] [--jobs=N]` runs, each with its log in `<work>/<id>/<step>.log`:
-`cloth` (the clothes simulated), `bend` (long skirts in the leg poses of `recipes/leg_poses.json`), `geo`, `atlas`, `head` and `paint`
-(side by side), `export`.
+`cloth` (the clothes simulated), `bend` (long skirts in the leg poses of `recipes/leg_poses.json`), `geo`, `atlas`, `head`, `shade` (how open
+to the light each place is in the poses people are seen in), `paint`, `export`, and `face` for recipes with `"moving_face": true`.
 
 ## A new person
 
@@ -35,6 +35,15 @@ The bodies of children have no cuts (`"caps": false`) and are never rendered unc
 
 A bake at 4096 (`atlas`) takes about 9 minutes on 4 cores and up to 5 GB, painting at 4096 about 4 GB: two at once, or one beside the
 running game, can run out of memory. Persons with `"atlas": 2048` need a quarter.
+
+## A face that moves
+
+`face.py`, the last step for recipes with `"moving_face": true`, adds the blend shapes fear, pain, scream and blink, teeth, gums and a
+tongue to the finished files (a few seconds, no bake); in the game `FaceMoves` plays them. `python3 face.py <id>` alone does it to a body
+fresh from `export`, not a second time. Short hair, brows and lashes follow the skin they grow from; the locks of a long beard hang from
+the jaw and stay in front of the collar, and a moustache draws up when the mouth opens below it. The mouth's colours lie in the strip
+above the atlas where a blind eye has its place (`strips.MOUTH`), so nobody has both. `tools/capture/face_film` films the faces, `python
+tools/capture/face_speed.py` measures their cost on a graphics card.
 
 ## Check
 

@@ -2,6 +2,8 @@ extends ExactCase
 ## What the ordinary blow does that an exact one must not lose or do twice: the skull's crack, one fall for one death, and
 ## blood when the holes of a fork find no place.
 
+const HEAD_M: float = 1.62       # where the head of the Revived and the brigand sits as they stand
+
 
 ## A killing blow with the sword at `part`, by move `index` of the chain, stepped by hand so that a cut stays on its way.
 func _kill(id: StringName, part: Enums.BodyPart, height_m: float, index: int) -> CombatActor:
@@ -40,7 +42,7 @@ func test_a_head_taken_exactly_cracks_once() -> void:
 	for c: Array in cases:
 		var id: StringName = c[0]
 		var index: int = c[1]
-		var a: CombatActor = await _kill(id, Enums.BodyPart.HEAD, 1.55, index)
+		var a: CombatActor = await _kill(id, Enums.BodyPart.HEAD, HEAD_M, index)
 		assert_true(a.is_dead() and a.is_beheaded(), "%s move %d takes the head" % [id, index])
 		assert_eq(_p.combat.cue_log.count(&"hit_bone"), c[3], "%s move %d: %s" % [id, index, str(_p.combat.cue_log)])
 		assert_eq(_cut_sounds(a), c[2], "%s move %d: sounds of the cut" % [id, index])
@@ -49,7 +51,7 @@ func test_a_head_taken_exactly_cracks_once() -> void:
 ## The switch off: the head stays on outside Ire, and the light cut that ends a Revived rings its skull once too.
 func test_with_the_switch_off_the_skull_that_ends_a_revived_rings_once() -> void:
 	ExactCuts.enabled = false
-	var a: CombatActor = await _kill(&"en_revived", Enums.BodyPart.HEAD, 1.55, 2)
+	var a: CombatActor = await _kill(&"en_revived", Enums.BodyPart.HEAD, HEAD_M, 2)
 	assert_true(a.is_dead() and a.ended_by_head_blow and not a.is_beheaded(), "ended, whole")
 	assert_null(_exact(a), "nothing exact")
 	assert_eq(_p.combat.cue_log.count(&"hit_bone"), 1, str(_p.combat.cue_log))

@@ -1,0 +1,145 @@
+extends TestCase
+## A face that moves: it blinks by itself, a scream takes the place of pain, a face far from the camera is still, and a wounded body keeps it.
+
+const DT: float = 1.0 / 60.0
+
+var _hosts: Array[Node3D] = []
+
+
+func after_each() -> void:
+	for host: Node3D in _hosts:
+		host.free()
+	_hosts.clear()
+
+
+func _mesh(names: Array[StringName]) -> ArrayMesh:
+	var mesh: ArrayMesh = ArrayMesh.new()
+	for n: StringName in names:
+		mesh.add_blend_shape(n)
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3.ZERO, Vector3.RIGHT, Vector3.UP])
+	arrays[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.BACK, Vector3.BACK, Vector3.BACK])
+	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2])
+	arrays[Mesh.ARRAY_BONES] = PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+	arrays[Mesh.ARRAY_WEIGHTS] = PackedFloat32Array([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0])
+	var shapes: Array[Array] = []
+	for i: int in range(names.size()):
+		var shape: Array = []
+		shape.resize(Mesh.ARRAY_MAX)
+		shape[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3.ZERO, Vector3.RIGHT, Vector3.UP * float(i + 2)])
+		shape[Mesh.ARRAY_NORMAL] = arrays[Mesh.ARRAY_NORMAL]
+		shapes.append(shape)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, shapes)
+	return mesh
+
+
+func _host(names: Array[StringName]) -> Node3D:
+	var host: Node3D = Node3D.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(host)
+	_hosts.append(host)
+	var skeleton: Skeleton3D = Skeleton3D.new()
+	skeleton.add_bone("Head")
+	skeleton.name = "Skeleton3D"
+	host.add_child(skeleton)
+	var body: MeshInstance3D = MeshInstance3D.new()
+	body.name = "Body"
+	body.mesh = _mesh(names)
+	body.skin = skeleton.create_skin_from_rest_transforms()
+	skeleton.add_child(body)
+	return host
+
+
+func _body(host: Node3D) -> MeshInstance3D:
+	return host.get_node("Skeleton3D/Body") as MeshInstance3D
+
+
+func _run(face: FaceMoves, seconds: float) -> float:
+	var top: float = 0.0
+	for i: int in range(roundi(seconds / DT)):
+		face._process(DT)
+		top = maxf(top, face.weight(FaceMoves.Move.BLINK))
+	return top
+
+
+func test_a_body_without_the_shapes_gets_no_face() -> void:
+	var host: Node3D = _host([&"walk_1"])
+	assert_true(FaceMoves.mount(host, host) == null, "nothing is mounted")
+
+
+func test_it_blinks_by_itself_and_opens_again() -> void:
+	var host: Node3D = _host(FaceMoves.NAMES)
+	var face: FaceMoves = FaceMoves.mount(host, host)
+	assert_true(_run(face, face.tuning.blink_every_max_s + 0.5) > 0.7, "one blink within the longest pause")
+	var open: bool = false
+	for i: int in range(60):
+		face._process(DT)
+		open = open or _body(host).get_blend_shape_value(FaceMoves.Move.BLINK) == 0.0
+	assert_true(open, "the eyes are open again")
+
+
+func test_a_scream_takes_the_place_of_pain() -> void:
+	var host: Node3D = _host(FaceMoves.NAMES)
+	var face: FaceMoves = FaceMoves.mount(host, host)
+	face.act(FaceMoves.Move.PAIN, 3.0)
+	_run(face, 0.5)
+	assert_true(_body(host).get_blend_shape_value(FaceMoves.Move.PAIN) > 0.95, "pain shows")
+	face.act(FaceMoves.Move.SCREAM, 1.0)
+	_run(face, 0.9)
+	assert_true(face.weight(FaceMoves.Move.SCREAM) > 0.95 and face.weight(FaceMoves.Move.PAIN) < 0.1, "only the scream shows")
+	_run(face, 4.0)
+	assert_true(face.weight(FaceMoves.Move.SCREAM) < 0.01 and face.weight(FaceMoves.Move.PAIN) < 0.01, "the face calms down")
+
+
+func test_moves_that_change_places_never_add_up_to_more_than_one_face() -> void:
+	var host: Node3D = _host(FaceMoves.NAMES)
+	var face: FaceMoves = FaceMoves.mount(host, host)
+	face.act(FaceMoves.Move.FEAR, 10.0)
+	face.act(FaceMoves.Move.SCREAM, 0.6)
+	var most: float = 0.0
+	for i: int in range(120):
+		face._process(DT)
+		var sum: float = 0.0
+		for m: int in [FaceMoves.Move.FEAR, FaceMoves.Move.PAIN, FaceMoves.Move.SCREAM]:
+			sum += _body(host).get_blend_shape_value(m)
+		most = maxf(most, sum)
+	assert_true(most > 0.9 and most < 1.02, "at most one whole face: %.2f" % most)
+
+
+func test_a_far_face_is_still() -> void:
+	var host: Node3D = _host(FaceMoves.NAMES)
+	var camera: Camera3D = Camera3D.new()
+	host.add_child(camera)
+	camera.make_current()
+	var face: FaceMoves = FaceMoves.mount(host, host)
+	face.act(FaceMoves.Move.FEAR, 60.0)
+	_run(face, 0.5)
+	assert_true(_body(host).get_blend_shape_value(FaceMoves.Move.FEAR) > 0.9, "near: afraid")
+	camera.position.z = face.tuning.seen_under_m + 1.0
+	_run(face, 0.1)
+	assert_eq(_body(host).get_blend_shape_value(FaceMoves.Move.FEAR), 0.0, "far: still")
+
+
+func test_a_wounded_body_keeps_its_face_and_loses_the_skirt_shapes() -> void:
+	var names: Array[StringName] = [&"walk_1"]
+	names.append_array(FaceMoves.NAMES)
+	var mesh: ArrayMesh = _mesh(names)
+	var worn: ArrayMesh = MeshSlicer.with_rest(mesh)
+	assert_eq(worn.get_blend_shape_count(), FaceMoves.NAMES.size(), "the four of the face")
+	var from: Array[Array] = mesh.surface_get_blend_shape_arrays(0)
+	var to: Array[Array] = worn.surface_get_blend_shape_arrays(0)
+	for i: int in range(FaceMoves.NAMES.size()):
+		assert_eq(worn.get_blend_shape_name(i), FaceMoves.NAMES[i])
+		var a: PackedVector3Array = from[i + 1][Mesh.ARRAY_VERTEX]
+		var b: PackedVector3Array = to[i][Mesh.ARRAY_VERTEX]
+		assert_true(a[2].distance_to(b[2]) < 0.001, "shape %d moves as before" % i)
+	assert_eq(MeshSlicer.with_rest(_mesh([&"walk_1"])).get_blend_shape_count(), 0, "a body without a face carries none")
+
+
+func test_a_cut_mesh_without_the_shapes_stops_it() -> void:
+	var host: Node3D = _host(FaceMoves.NAMES)
+	var face: FaceMoves = FaceMoves.mount(host, host)
+	_run(face, 0.1)
+	_body(host).mesh = _mesh([])
+	face._process(DT)
+	assert_true(face.is_stopped(), "nothing more is written")

@@ -1,0 +1,157 @@
+{
+ "sex": "male",
+ "fights": true,
+ "ages": {
+  "young": 0.85,
+  "old": 0.15
+ },
+ "muscle": -0.25,
+ "weight": -0.55,
+ "own": 1.0,
+ "height": 1.74,
+ "seed": 149,
+ "light": 0.8,
+ "atlas": 4096,
+ "targets": {
+  "head/head-oval": 0.6,
+  "head/head-fat-decr": 0.5,
+  "cheek/*-cheek-volume-decr": 0.6,
+  "cheek/*-cheek-bones-incr": 0.3,
+  "nose/nose-scale-horiz-decr": 0.3,
+  "nose/nose-point-down": 0.3,
+  "mouth/mouth-lowerlip-volume-incr": 0.3,
+  "mouth/mouth-scale-horiz-decr": 0.2,
+  "eyes/*-eye-bag-incr": 0.8,
+  "eyes/*-eye-scale-incr": 0.35,
+  "chin/chin-width-decr": 0.4,
+  "chin/chin-jaw-drop-incr": 0.4,
+  "asym/asym-eye-4-l": 0.6,
+  "asym/asym-mouth-1-r": 0.6,
+  "asym/asym-jaw-2-l": 0.5,
+  "forehead/forehead-scale-vert-incr": 0.3,
+  "neck/neck-scale-vert-incr": 0.3,
+  "hands/*-hand-fingers-length-incr": 0.5,
+  "expression/units/caucasian/eye-left-closure": 0.62,
+  "expression/units/caucasian/eye-right-closure": 0.5,
+  "expression/units/caucasian/mouth-part-later": 0.12
+ },
+ "garments": [
+  {
+   "kind": "dress",
+   "name": "shirt",
+   "hem": 0.33,
+   "hem_ease": 0.12,
+   "ease": {
+    "hip": 0.085,
+    "waist": 0.075,
+    "chest": 0.04
+   },
+   "belt": null,
+   "sleeve": [
+    [
+     0.1,
+     0.105
+    ],
+    [
+     0.2,
+     0.095
+    ],
+    [
+     0.3,
+     0.088
+    ],
+    [
+     0.46,
+     0.078
+    ],
+    [
+     0.6,
+     0.066
+    ],
+    [
+     0.7,
+     0.058
+    ]
+   ],
+   "sleeve_end": 0.665,
+   "neck": 1.525,
+   "neck_front": 0.045,
+   "neck_wide": 0.135,
+   "shrink": -0.05,
+   "mat": "linen",
+   "ragged": [
+    0.022,
+    0.014,
+    0.012
+   ],
+   "colour": [
+    "#5a564c",
+    "#7a7466"
+   ],
+   "tone": 1.1,
+   "wear": 1.4,
+   "mud": 0.55,
+   "splash": "#40382c",
+   "spatter": "fine"
+  }
+ ],
+ "legs": {
+  "bare": true
+ },
+ "hair": {
+  "style": "loose",
+  "colour": "#251f1a",
+  "grey": 0.05,
+  "length": 0.95,
+  "amount": 0.9,
+  "eyes_free": true
+ },
+ "skin": {
+  "age": 0.35,
+  "red": 0.12,
+  "beard": 0.35,
+  "dirt": 0.8,
+  "spots": 0.6,
+  "hair": "#29231d",
+  "lips": "#564a49",
+  "tone": [
+   "#67625e",
+   "#7f7a75"
+  ],
+  "dead": 0.22
+ },
+ "beard": null,
+ "brows": {
+  "amount": 260,
+  "thick": 0.9
+ },
+ "eyes": {
+  "iris": "#5b6064",
+  "white": "#77736a",
+  "red": 1.6
+ },
+ "gear": [
+  {
+   "kind": "bonds",
+   "side": "l"
+  },
+  {
+   "kind": "bonds",
+   "side": "r",
+   "ends": [
+    0.1,
+    0.19
+   ]
+  }
+ ],
+ "bends": [
+  "run_l",
+  "run_r",
+  "guard",
+  "smash",
+  "lunge",
+  "brace",
+  "slash",
+  "claw"
+ ]
+}

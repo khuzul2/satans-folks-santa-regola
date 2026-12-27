@@ -9,14 +9,13 @@ hand_bone = &"hand_r"
 fore_bone = &"lowerarm_r"
 upper_bone = &"upperarm_r"
 finger_deg = Dictionary[StringName, Vector3]({
-&"index_01_r": Vector3(39.3, 13.2, 19.5), &"index_02_r": Vector3(85, 0, 0), &"index_03_r": Vector3(41, 0, 0),
-&"middle_01_r": Vector3(73, 61.8, 62.3), &"middle_02_r": Vector3(58, 0, 0), &"middle_03_r": Vector3(62, 0, 0),
-&"ring_01_r": Vector3(74.2, 109, 107.8), &"ring_02_r": Vector3(48, 0, 0), &"ring_03_r": Vector3(49, 0, 0),
-&"pinky_01_r": Vector3(74.2, 109, 107.8), &"pinky_02_r": Vector3(48, 0, 0), &"pinky_03_r": Vector3(30, 0, 0),
-&"thumb_01_r": Vector3(1.5, -0.1, -9.6), &"thumb_02_r": Vector3(42.4, 0.8, 2.1), &"thumb_03_r": Vector3(9.6, 4.3, 48.2)
+&"index_01_r": Vector3(31.5, 7.4, 16.4), &"index_02_r": Vector3(91.9, 0, 0), &"index_03_r": Vector3(37, 0, 0),
+&"middle_01_r": Vector3(68.2, 42.5, 44), &"middle_02_r": Vector3(68.1, 0, 0), &"middle_03_r": Vector3(60, 0, 0),
+&"ring_01_r": Vector3(74.2, 109, 107.8), &"ring_02_r": Vector3(47.4, 0, 0), &"ring_03_r": Vector3(50, 0, 0),
+&"pinky_01_r": Vector3(72.6, 109, 107.8), &"pinky_02_r": Vector3(50, 0, 0), &"pinky_03_r": Vector3(25, 0, 0),
+&"thumb_01_r": Vector3(7.4, -1.4, -4.9), &"thumb_02_r": Vector3(36.4, -0.6, 0.1), &"thumb_03_r": Vector3(6.7, 2.6, 47.3)
 })
-hand_shift = Vector3(-0.027, 0.235, 0.04)
-offset = Vector3(-0.0600, 0.2983, 0.0191)
-rotation_deg = Vector3(-35.4, 119.8, 45.3)
-wrist_deg = Vector3(20, -10, 0)
+offset = Vector3(-0.0372, 0.0770, -0.0115)
+rotation_deg = Vector3(-21.1, 108.9, 46.5)
+wrist_deg = Vector3(13, -4, 8)
 raises_arm = false

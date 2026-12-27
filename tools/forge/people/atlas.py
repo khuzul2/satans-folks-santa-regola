@@ -13,6 +13,7 @@ import bmesh
 from scipy.ndimage import distance_transform_edt
 
 TOP = 0.9
+BELT_PIECES = 6
 DENSE = {"wool": 1.0, "linen": 1.0, "quilt": 1.0, "leather": 0.9, "rope": 1.0, "straw": 1.0, "metal": 1.0, "iron": 1.0, "wood": 0.8, "hide": 1.0, "bone": 1.4, "bark": 1.4, "parchment": 1.4, "horn": 1.2, "thread": 1.4}
 
 
@@ -49,6 +50,15 @@ class Atlas:
         k = g["kind"]
         if k in ("apron", "wrap", "strap") and name not in ("wrap_l", "wrap_r"):
             return True
+        if name == "belt_stole":                       # a long band: its face, its back and the edges apart
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            bm.normal_update()
+            for e in bm.edges:
+                e.seam = len(e.link_faces) == 2 and e.calc_face_angle(0) > 0.9
+            bm.to_mesh(o.data)
+            bm.free()
+            return True
         if k not in ("dress", "hood", "kerchief", "wrap", "shoe", "belt"):
             return False
         bm = bmesh.new()
@@ -68,6 +78,8 @@ class Atlas:
                 lab[f] = 0 if z < P.z(1.50) else 2 if f.normal.z > 0.55 and z > P.top - 0.10 / P.stature else 1
             elif k == "shoe":
                 lab[f] = f.normal.z > -0.7
+            elif k == "belt":                          # in short pieces: one long strip across the map squeezed all else into a corner
+                lab[f] = int((math.atan2(y, x) / (2 * math.pi) + 0.5) * BELT_PIECES), f.normal.x * x + f.normal.y * y > 0
             else:
                 lab[f] = 0
         for e in bm.edges:
@@ -80,7 +92,7 @@ class Atlas:
             a, b = c[p], c[q]
             if k == "dress" and lab[p][0] == "s":
                 e.seam = bool(a[2] < az and b[2] < az and (a[1] - ay) * (b[1] - ay) < 0)
-            elif k != "shoe" and k != "dress":
+            elif k not in ("shoe", "dress", "belt"):
                 cx = math.copysign(P.head["calf_l"][0], a[0]) if name in ("wrap_l", "wrap_r") else 0
                 e.seam = bool(a[1] > 0.045 and b[1] > 0.045 and (a[0] - cx) * (b[0] - cx) < 0)
         cuts = self.rec["belt"].get("cuts") if k == "belt" and self.rec["belt"]["kind"] == "rope" else 0
@@ -121,7 +133,14 @@ class Atlas:
             bpy.ops.object.mode_set(mode="OBJECT")
             A, B, _, _, u = corner(o)
             d = DENSE[o["mat"]] * self.kind.get(n, {}).get("dense", 1.0)
-            o.data.uv_layers[0].data.foreach_set("uv", (u * math.sqrt(A.sum() / max(1e-9, B.sum())) * d).ravel())
+            u = u * math.sqrt(A.sum() / max(1e-9, B.sum())) * d
+            if n == "belt_stole":                       # its back is never seen
+                own = np.stack([np.array([q.value for q in o.data.attributes["own%d" % k].data]) for k in range(3)], 1)
+                for q in o.data.polygons:
+                    c = own[list(q.vertices)].mean(0) - [0, 0.03, 1.40]
+                    if np.dot(c * [1, 1, c[2] > 0], q.normal) < 0:
+                        u[list(q.loop_indices)] *= 0.3
+            o.data.uv_layers[0].data.foreach_set("uv", u.ravel())
         bpy.ops.object.select_all(action="DESELECT")
         for o in self.lo.values():
             o.select_set(True)
@@ -131,15 +150,18 @@ class Atlas:
         bpy.ops.uv.select_all(action="SELECT")
         bpy.ops.uv.pack_islands(udim_source="CLOSEST_UDIM", rotate=True, scale=True, margin_method="FRACTION", margin=0.0016, shape_method="CONCAVE")
         bpy.ops.object.mode_set(mode="OBJECT")
-        dense = {}
+        dense, filled = {}, 0.0
         for n, o in self.lo.items():
             A, B, _, _, u = corner(o)
+            filled += B.sum()
             o.data.uv_layers[0].data.foreach_set("uv", (u * [TOP, TOP * 0.982]).ravel())
             o.data.uv_layers[0].name = "uv"
             dense[n] = round(TOP * math.sqrt(B.sum() / A.sum()) / self.P.stature, 3)
             if u.min() < -0.001 or u.max() > 1.001:
                 raise SystemExit(f"{n}: uv outside {u.min()} {u.max()}")
-        print("uv per real metre", dense)
+        print("uv per real metre", dense, "map filled", round(filled, 2))
+        if filled < 0.3:
+            raise SystemExit("two thirds of the map are empty: one long piece squeezes the rest, give it more seams")
         (self.d / "parts.json").write_text(json.dumps({"parts": sorted(self.lo), "mat": {n: o["mat"] for n, o in self.lo.items()}, "uv_per_m": dense}))
 
     def islands(self, o) -> None:
@@ -171,7 +193,7 @@ class Atlas:
             s = root[p] == r
             c = pc[root == r].mean(0)
             kind = "head" if c[2] > 1.50 and abs(c[0]) < 0.2 else "hand" if abs(c[0]) > 0.66 else "hid" if c[2] > 0.6 else "leg"
-            trunk = any("skirt" in g for g in self.rec["garments"])
+            trunk = any("skirt" in g or "one_shoulder" in g for g in self.rec["garments"])
             d = {"head": 2.6 / self.P.stature ** 0.5, "hand": 1.9, "hid": 1.15 if trunk else 0.8 if bare and abs(c[0]) > 0.3 else 0.2,
                  "leg": 0.9 if self.rec.get("legs", {}).get("bare") else 0.2}[kind]
             if A[s].sum() > 0.01:
