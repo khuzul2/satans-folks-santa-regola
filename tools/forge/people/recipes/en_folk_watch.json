@@ -1,6 +1,7 @@
 {
  "sex": "male",
  "moving_face": true,
+ "cloak_even": 14,
  "ages": {
   "young": 0.85,
   "old": 0.15
