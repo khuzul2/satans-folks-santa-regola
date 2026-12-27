@@ -1,0 +1,22 @@
+{
+ "like": "en_villager_film",
+ "face_of": "en_villager_film",
+ "weight": 0.1,
+ "ages": {"young": 0.7, "old": 0.3},
+ "targets": {
+  "head/head-rectangular": 0.0, "head/head-square": 0.55, "head/head-scale-depth-incr": 0.3, "head/head-age-incr": 0.35, "head/head-fat-decr": 0.15,
+  "cheek/l-cheek-bones-incr": 1.0, "cheek/r-cheek-bones-incr": 1.0, "cheek/l-cheek-volume-decr": 0.25, "cheek/r-cheek-volume-decr": 0.25, "forehead/forehead-temple-decr": 0.2,
+  "forehead/forehead-nubian-decr": 0.4,
+  "nose/nose-hump-incr": 0.0, "nose/nose-width2-incr": 0.2, "nose/nose-point-down": 0.0, "nose/nose-greek-incr": 0.6, "nose/nose-scale-vert-incr": 0.3, "nose/nose-width1-incr": 0.3,
+  "eyes/l-eye-bag-incr": 0.3, "eyes/r-eye-bag-incr": 0.3, "eyes/*-eye-trans-out": 0.35, "eyes/*-eye-corner2-down": 0.5, "eyes/*-eye-scale-decr": 0.15, "eyes/*-eye-push1-in": 0.35,
+  "asym/asym-nose-1-l": 0.0, "asym/asym-nose-2-r": 0.7, "asym/asym-jaw-1-r": 0.0, "asym/asym-jaw-2-l": 0.6, "asym/asym-eye-3-l": 0.0, "asym/asym-eye-2-r": 0.7, "asym/asym-brown-1-r": 0.0,
+  "asym/asym-brown-2-r": 0.7,
+  "eyebrows/eyebrows-trans-down": 0.35, "eyebrows/eyebrows-trans-forward": 0.8,
+  "mouth/mouth-angles-down": 0.15, "mouth/mouth-upperlip-volume-decr": 0.1, "mouth/mouth-scale-horiz-incr": 0.4, "mouth/mouth-laugh-lines-in": 0.45,
+  "chin/chin-prominent-incr": 0.5, "chin/chin-width-incr": 0.6
+ },
+ "hair": {"style": "combed", "length": 1.0, "braid": 0.2, "braid_thick": 0.013},
+ "beard": {"shaved": true, "amount": 0.45, "moustache": 1.9, "wide": 0.9},
+ "brows": {"amount": 360, "thick": 1.6, "long": 1.35, "lift": -0.001},
+ "seed": 141
+}

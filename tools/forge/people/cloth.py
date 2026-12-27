@@ -700,6 +700,7 @@ MARKS = {"nose": (0.003, -0.128, 1.623), "mouth": (0.0, -0.105, 1.5985), "chin":
          "ear": (0.083, 0.02, 1.655), "temple": (0.07, -0.03, 1.70), "crown": (0.0, 0.0, 1.79)}
 
 if __name__ == "__main__":
+    canon()                                                # (the first time it is built, in a scene of its own, which would take this person's away)
     T = Tailor(recipe(sys.argv[1]))
     T.run(next((a[5:].split(",") for a in sys.argv if a.startswith("keep=")), ()))
     if "look" in sys.argv:

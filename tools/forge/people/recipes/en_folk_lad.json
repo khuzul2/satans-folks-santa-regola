@@ -1,6 +1,7 @@
 {
  "sex": "male",
  "moving_face": true,
+ "neckline": "slides",
  "ages": {
   "young": 1.0
  },

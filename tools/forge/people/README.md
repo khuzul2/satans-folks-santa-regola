@@ -21,7 +21,8 @@ to the light each place is in the poses people are seen in), `paint`, `export`, 
    `tools/validate/assets.py` and `tests/unit/forge/test_film_bodies.gd`.
 
 Another face for the same clothes: `like` and `face_of` name the wearer's recipe, the rest only changes face, hair, beard, brows and
-eyes (`recipes/en_folk_f_b.json`). Only `head` and `export` run (about 15 s); textures and materials are the wearer's.
+eyes (`recipes/en_folk_f_b.json`). Only `head`, `export` and `face` run (about 25 s); textures and materials are the wearer's, so the
+wearer's own work folder has to be there: one rebuilt from the recipe can lay the map out differently.
 Another colour: `dyes` in the wearer's recipe makes one more material each.
 
 One person's own body: `actor` names who wears it (`own_body` in the scene, `scene` in `content_src/village/people.json`).
@@ -41,7 +42,8 @@ running game, can run out of memory. Persons with `"atlas": 2048` need a quarter
 `face.py`, the last step for recipes with `"moving_face": true`, adds the blend shapes fear, pain, scream and blink, teeth, gums and a
 tongue to the finished files (a few seconds, no bake); in the game `FaceMoves` plays them. `python3 face.py <id>` alone does it to a body
 fresh from `export`, not a second time. Short hair, brows and lashes follow the skin they grow from; the locks of a long beard hang from
-the jaw and stay in front of the collar, and a moustache draws up when the mouth opens below it. The mouth's colours lie in the strip
+the jaw and stay in front of the collar, and a moustache draws up when the mouth opens below it. A collar gives way to the chin; with
+`"neckline": "slides"` the front edge of a wide shirt goes down below it instead. The mouth's colours lie in the strip
 above the atlas where a blind eye has its place (`strips.MOUTH`), so nobody has both. `tools/capture/face_film` films the faces, `python
 tools/capture/face_speed.py` measures their cost on a graphics card.
 

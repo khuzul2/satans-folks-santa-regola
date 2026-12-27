@@ -13,6 +13,7 @@ from pathlib import Path
 from base import *
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
+from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates
 from scipy.spatial import cKDTree
 
 UNIT = "expression/units/caucasian/"
@@ -272,6 +273,37 @@ class Face:
                 out[tri[k]] = np.maximum(out[tri[k]], d + .002)
         return out
 
+    def slid(self, cloth, was, now, x, worn, e) -> np.ndarray:
+        """Recipe `neckline` "slides": the front edge of a wide shirt goes down over the chest where the chin would slip behind it, and the cloth
+        below it closes up. Pushed back like a collar it would sink into the chest, and the skin there showed as a dark notch. The way depends
+        on the place from the front alone, smoothly, so that no layer or seam opens."""
+        out, front, reach, side, cell = np.zeros_like(x), Vector((0, -1, 0)), .11, .045, .004
+        far = self.v[self.at["helper-lower-teeth"]][:, 1]
+        on = np.flatnonzero(worn & (x[:, 1] < far.max() + .02) & (x[:, 2] > now[:, 2].min() - .30))
+        xs, zs = np.arange(-.16, .161, cell), np.arange(now[:, 2].min() - .30, now[:, 2].max(), cell)
+        deep = np.array([[(lambda h: h[1] if h is not None else np.nan)(cloth.ray_cast(Vector((a, -.6, b)), Vector((0, 1, 0)), .6 + float(far.max()))[0]) for b in zs] for a in xs])
+        seen = np.isfinite(deep)
+        top = gaussian_filter1d(np.array([zs[np.flatnonzero(c)[-1]] if c.any() else zs[0] for c in seen]), 3)
+        for k in range(len(xs)):                                   # above the edge the depth goes on as it was there
+            ok = np.flatnonzero(seen[k])
+            deep[k] = np.interp(zs, zs[ok], deep[k][ok]) if len(ok) else 0
+        deep = gaussian_filter(deep, 2)
+        chin = was[:, 1] < far.min() + CHIN
+        need = []
+        for i in np.flatnonzero(chin & (np.linalg.norm(now - was, axis=1) > MOVED)):
+            if cloth.ray_cast(Vector(now[i]), front, .06)[0] is not None and cloth.ray_cast(Vector(was[i]), front, .06)[0] is None:
+                need.append((now[i, 0], np.interp(now[i, 0], xs, top) - now[i, 2] + cell))
+        need = np.array([q for q in need if q[1] > 0]).reshape(-1, 2)
+        if len(need):
+            ax, z = x[on, 0], x[on, 2]
+            low = (need[:, 1] * np.exp(-((need[:, 0] - ax[:, None]) / side) ** 2)).max(1) * (1 - ((np.interp(ax, xs, top) - z) / reach).clip(0, 1)) ** 2
+            at = lambda b: map_coordinates(deep, [(ax - xs[0]) / cell, (b - zs[0]) / cell], order=1, mode="nearest")
+            out[on] = np.c_[0 * ax, at(z - low) - at(z) - .12 * low, -low]                  # (a little off the skin)
+            flat = np.zeros((len(x), 1))
+            flat[on, 0] = ss(.1 * low.max(), .4 * low.max(), low)
+            out += lap(flat, e, 4) * (lap(x + out, e, 40) - x - out) * worn[:, None]       # a crumpled fold that the chin hid is ironed
+        return out
+
     # ---- onto a glb
     def onto(self, path: Path, mouth: bool) -> None:
         G = Glb(path)
@@ -355,8 +387,14 @@ class Face:
                 strand_n[k] = R
                 if name != "blink" and not is_lash:
                     full[m] = self.over_the_lip(y, x[r], full[m], x[ids], d)
-            pressed = self.pressed(cloth, collar, x[ids], x[ids] + d, len(x))
-            if pressed.any():                                  # the chin sinks onto the collar, which gives way
+            slides = self.rec.get("neckline") == "slides"
+            pressed = np.zeros(len(x)) if slides else self.pressed(cloth, collar, x[ids], x[ids] + d, len(x))
+            if slides:
+                went = self.slid(cloth, x[ids], x[ids] + d, x, worn, e)
+                full += went
+                m = np.flatnonzero(np.linalg.norm(went, axis=1) > MOVED)
+                nd[m] = (smooth_normals(x + full, g, len(x)) - nx)[m]
+            elif pressed.any():                                # the chin sinks onto the collar, which gives way
                 full[:, 1] += np.where(worn, np.maximum(pressed, lap(pressed[:, None], e, 3)[:, 0]), 0)
             still = np.linalg.norm(full, axis=1) < MOVED
             full[still] = 0
