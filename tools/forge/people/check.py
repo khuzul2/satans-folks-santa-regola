@@ -4,7 +4,8 @@
 the blend shapes.
 `python3 check.py <id> look <out.png> '<json shots>' [parts] [flat] [plain] [light] [columns]`: a fast look in Cycles. A shot is
 [clip, share of the clip, yaw_deg, view_height_m, centre_z_m, centre_x_m, elevation_rad], from yaw on optional; clip "" is the rest pose.
-`parts` colours the parts, `flat` shows the painted colour alone without light, `plain` leaves the blend shapes off.
+`parts` colours the parts, `flat` shows the painted colour alone without light, `plain` leaves the skirt's blend shapes off,
+`fear`, `pain`, `scream` or `blink` moves the face.
 """
 import json
 import math
@@ -23,6 +24,7 @@ from poses import angles7, clip_poses, fk, glb, glb_path, pose_at, rbf, rest_hea
 DIRS = [Vector((np.cos(a) * np.cos(e), np.sin(e), np.sin(a) * np.cos(e))) for a in np.arange(0, 2 * np.pi, np.pi / 6) for e in (.05, .4)]
 PART_COLOURS = [(.75, .7, .6), (.2, .5, .2), (.8, .1, .08), (.15, .25, .6), (.7, .6, .2), (.3, .1, .4), (.3, .1, .4), (.1, .6, .6),
                 (.6, .3, .1), (.5, .5, .5), (.9, .4, .7)]
+FACES = ("fear", "pain", "scream", "blink")   # face.py MOVES
 
 
 def skin_matrices(G: dict, M: dict) -> np.ndarray:
@@ -44,7 +46,7 @@ def part_of_triangles(pid: str, G: dict) -> np.ndarray:
 def seen(pid: str, light: bool) -> None:
     Person(recipe(pid))                                     # a broken recipe stops here, not half way
     G = glb(glb_path(pid, light))
-    names = list(G["shapes"])
+    names = split_shapes(G)[0]
     print("vertices", len(G["v"]), "triangles", len(G["f"]), "shapes", names)
     P, C = rbf(names)
     head = rest_heads(G)
@@ -134,6 +136,11 @@ def material(pid: str, flat: bool = False) -> "bpy.types.Material":
     return m
 
 
+def split_shapes(G: dict) -> tuple:
+    """The names of the skirt's blend shapes and of the face's (face.py puts them last)."""
+    return [n for n in G["shapes"] if n not in FACES], [n for n in G["shapes"] if n in FACES]
+
+
 def view(pid: str, out: str, shots: list, opt: list) -> None:
     from PIL import Image
     light = "light" in opt
@@ -142,16 +149,17 @@ def view(pid: str, out: str, shots: list, opt: list) -> None:
     head, stature = rest_heads(G), Person(recipe(pid)).stature
     poses = clip_poses()
     F, V = G["f"], G["v"]
-    P, C = rbf(list(G["shapes"])) if G["shapes"] else (None, None)
+    skirt, moves = split_shapes(G)
+    P, C = rbf(skirt) if skirt else (None, None)
     files = []
     tmp = tempfile.TemporaryDirectory(prefix="look_")
     for k, s in enumerate(shots):
-        y = V.copy()
+        y = V + sum(G["shapes"][n] for n in moves if n in opt)
         if s[0]:
             M = fk(G, pose_at(poses, s[0], s[1])["m"])
-            x = V.copy()
-            if G["shapes"] and "plain" not in opt:
-                for a, n in zip(weights(angles7(M, head), P, C), G["shapes"]):
+            x = y.copy()
+            if skirt and "plain" not in opt:
+                for a, n in zip(weights(angles7(M, head), P, C), skirt):
                     x += a * G["shapes"][n]
             y = skinned(skin_matrices(G, M), x)
         y = np.c_[y[:, 0], -y[:, 2], y[:, 1]] * stature
