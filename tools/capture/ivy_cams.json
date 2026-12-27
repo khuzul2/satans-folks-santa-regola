@@ -1,0 +1,166 @@
+{
+ "_comment": "The ivy on the walls from the player's eyes, for house_capture.gd --cams=ivy_cams.json (P3-156). pos and look are [x, metres above the ground at the place's middle, z] in the frame of the place.",
+ "conditions": [
+  {
+   "name": "night_lantern",
+   "hour": 23.0,
+   "lantern": true
+  },
+  {
+   "name": "noon",
+   "hour": 12.0
+  }
+ ],
+ "views": [
+  {
+   "name": "tower",
+   "poi": "poi_church",
+   "pos": [
+    -18.84,
+    1.68,
+    -0.37
+   ],
+   "look": [
+    -8.03,
+    4.4,
+    -4.3
+   ],
+   "fov": 70
+  },
+  {
+   "name": "inn",
+   "poi": "poi_inn",
+   "pos": [
+    -14.9,
+    1.68,
+    -7.76
+   ],
+   "look": [
+    -6.04,
+    3.3,
+    -6.2
+   ],
+   "fov": 70
+  },
+  {
+   "name": "inn_near",
+   "poi": "poi_inn",
+   "pos": [
+    -7.62,
+    1.68,
+    -8.09
+   ],
+   "look": [
+    -6.04,
+    1.9,
+    -6.2
+   ],
+   "fov": 65
+  },
+  {
+   "name": "row_1",
+   "poi": "poi_square_row_1",
+   "pos": [
+    -7.05,
+    1.68,
+    2.43
+   ],
+   "look": [
+    -3.04,
+    2.4,
+    -3.3
+   ],
+   "fov": 70
+  },
+  {
+   "name": "row_2",
+   "poi": "poi_square_row_2",
+   "pos": [
+    0.32,
+    1.68,
+    4.0
+   ],
+   "look": [
+    -2.0,
+    1.5,
+    -0.98
+   ],
+   "fov": 70
+  },
+  {
+   "name": "row_3",
+   "poi": "poi_square_row_3",
+   "pos": [
+    4.49,
+    1.68,
+    4.47
+   ],
+   "look": [
+    1.95,
+    2.2,
+    -0.97
+   ],
+   "fov": 70
+  },
+  {
+   "name": "house_7",
+   "poi": "poi_house_7",
+   "pos": [
+    -6.19,
+    1.68,
+    -2.01
+   ],
+   "look": [
+    -2.02,
+    1.3,
+    -3.95
+   ],
+   "fov": 70
+  },
+  {
+   "name": "priest",
+   "poi": "poi_priest_house",
+   "pos": [
+    -0.54,
+    1.68,
+    4.48
+   ],
+   "look": [
+    2.0,
+    2.2,
+    -0.96
+   ],
+   "fov": 70
+  },
+  {
+   "name": "baker",
+   "poi": "poi_baker",
+   "pos": [
+    6.84,
+    1.68,
+    -2.7
+   ],
+   "look": [
+    3.03,
+    1.6,
+    -4.9
+   ],
+   "fov": 70
+  },
+  {
+   "name": "herbalist",
+   "poi": "poi_herbalist",
+   "pos": [
+    6.86,
+    1.68,
+    -11.77
+   ],
+   "look": [
+    3.05,
+    1.2,
+    -10.0
+   ],
+   "fov": 70
+  }
+ ]
+}

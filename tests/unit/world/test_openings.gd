@@ -139,6 +139,7 @@ func test_no_ivy_hangs_before_an_opening() -> void:
 		assert_true(openings.size() >= 2, "%s: %d openings to look at" % [house, openings.size()])
 		var mesh: ArrayMesh = load(WallIvy.MESHES % id) as ArrayMesh
 		var corners: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
 		var surface: Dictionary = RenderingServer.mesh_get_surface(mesh.get_rid(), 0)
 		var levels: Array[PackedInt32Array] = [mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]]
 		for lod: Variant in JsonUtil.get_array(surface, "lods"):
@@ -148,6 +149,8 @@ func test_no_ivy_hangs_before_an_opening() -> void:
 		assert_eq(levels.size(), 4, "%s has its lighter levels" % id)
 		for level: int in range(levels.size()):
 			assert_true(levels[level].size() >= 60, "%s: level %d has %d corners" % [id, level, levels[level].size()])
+			var turned: int = _turned_round(corners, normals, levels[level])          # a few in a stem's sharpest bends
+			assert_true(turned * 200 < levels[level].size() / 3, "%s, level %d: %d faces turn their back to the light" % [id, level, turned])
 			var spot: Vector3 = Vector3.INF
 			for glass: PackedVector3Array in openings:
 				var near: PackedVector3Array = _within(corners, levels[level], _bounds(glass).grow(LEAF_REACH + 1.0))
@@ -179,6 +182,18 @@ func test_ivy_is_rooted() -> void:
 		var over: float = at.y - field.height_at(at.x, at.z)
 		assert_true(over < 0.0 and over > -0.4, "%s: its foot is %.2f m over the ground" % [plant.name, over])
 	ivy.free()
+
+
+## How many triangles run the wrong way round for their normals. The material draws both sides, so nothing is missing then, but the engine
+## turns those normals over and a lamp before the wall leaves the leaf black.
+static func _turned_round(corners: PackedVector3Array, normals: PackedVector3Array, order: PackedInt32Array) -> int:
+	var out: int = 0
+	for i: int in range(0, order.size(), 3):
+		var a: Vector3 = corners[order[i]]
+		var face: Vector3 = (corners[order[i + 2]] - a).cross(corners[order[i + 1]] - a)
+		if face.dot(normals[order[i]] + normals[order[i + 1]] + normals[order[i + 2]]) < -0.0000001:
+			out += 1
+	return out
 
 
 ## The triangles with their first corner in `box`: a leaf or a far sprig is less than a metre long.

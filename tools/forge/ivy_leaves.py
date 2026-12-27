@@ -42,7 +42,7 @@ LEAVES = {
 FOOT = 0.33                         # the blade's foot above the lower rim of its cell, as a share of the cell's height
 LONG = 0.63                         # the middle vein, as a share of the cell's height
 WIDE = 1.02                         # a cell's width beside its height
-SPRIGS = {"sprig_a": (3, 13), "sprig_b": (11, 11), "sprig_c": (23, 12), "sprig_thin": (31, 7)}     # seed, number of leaves
+SPRIGS = {"sprig_a": (3, 26), "sprig_b": (11, 22), "sprig_c": (23, 24), "sprig_thin": (31, 13)}     # seed, number of leaves
 SPRIG_PX = 208
 
 
@@ -266,17 +266,17 @@ def sprig(name: str, leaves: dict) -> dict:
     spots = []
     while len(spots) < many:
         p = rng.uniform(-1, 1, 2)
-        if np.hypot(*p) < 1 and all(np.hypot(*(p - q)) > (0.36 if many > 8 else 0.46) for q in spots):
+        if np.hypot(*p) < 1 and all(np.hypot(*(p - q)) > (0.22 if many > 15 else 0.32) for q in spots):
             spots.append(p)
     spots.sort(key=lambda p: -np.hypot(*p) + rng.normal() * 0.35)      # the middle ones lie on top
     for k, p in enumerate(spots):
         it = leaves[kinds[rng.integers(len(kinds))]]
-        long = n * rng.uniform(0.40, 0.50)
+        long = n * rng.uniform(0.25, 0.36)
         turn = math.pi + rng.normal() * 0.55 - p[0] * 0.5              # points hang down and outwards
         s = long / (0.92 * it["a"].shape[0])
         c, q = math.cos(turn) / s, math.sin(turn) / s
         v, u = np.mgrid[0:n, 0:n] + 0.5
-        cx, cy = n / 2 + p[0] * n * 0.29, n / 2 + p[1] * n * 0.29
+        cx, cy = n / 2 + p[0] * n * 0.35, n / 2 + p[1] * n * 0.35
         hx, hy = it["a"].shape[1] / 2, it["a"].shape[0] * 0.50
         at = [q * (u - cx) + c * (v - cy) + hy, c * (u - cx) - q * (v - cy) + hx]
         a = ndimage.map_coordinates(it["a"], at, order=1)

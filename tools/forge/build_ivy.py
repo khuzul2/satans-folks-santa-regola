@@ -11,6 +11,7 @@ for the free wall (space colonisation); every stem lies on the stones under it a
 wood with their points down and their faces to the light, and none crosses an opening. From afar sprigs stand for the leaves: each plant is
 one mesh with four levels of detail. numpy and scipy; deterministic.
 Vertex colour for shaders/ivy.gdshader: red the shade inside the plant, green the leaf's own number, blue how freely it moves (0 = wood).
+In the .bin its alpha is 0 where a picture is mirrored, for the sign of the tangent.
 """
 from __future__ import annotations
 
@@ -45,7 +46,7 @@ STEP = 0.035
 TIP_R, POWER = 0.0016, 2.2                      # radius of a shoot, and how radii add up
 WOOD_R = 0.0050                                  # thicker stems have bark and no leaves, thinner ones are shoots
 # metres an edge may be off: at 1440p the levels change at about 1250 times that
-LOD_EDGE = (0.0072, 0.0208, 0.0560)
+LOD_EDGE = (0.0110, 0.0240, 0.0560)
 CELLS = ivy_leaves.cells()
 FOOT, LONG, WIDE = ivy_leaves.FOOT, ivy_leaves.LONG, ivy_leaves.WIDE
 OLD, YOUNG, DEAD = ["old_a", "old_b", "old_c", "old_d", "old_e", "long_a"], ["young_a", "young_b"], ["dead_a", "dead_b"]
@@ -299,17 +300,18 @@ def spread(strip: Strip, plant: dict, pos: list, parent: list, rng: np.random.Ge
 
 class Mesh:
     def __init__(self) -> None:
-        self.pos, self.nor, self.tan, self.uv, self.col = [], [], [], [], []
+        self.pos, self.nor, self.tan, self.uv, self.col, self.mirrored = [], [], [], [], [], []
         self.tri = [[], [], [], []]
         self.n = 0
 
-    def add(self, pos, nor, tan, uv, col, faces: np.ndarray, levels: tuple) -> None:
-        """pos and the like (n, 3 ...), faces (m, 3) into them, for these levels of detail."""
+    def add(self, pos, nor, tan, uv, col, faces: np.ndarray, levels: tuple, mirrored: np.ndarray | None = None) -> None:
+        """pos and the like (n, 3 ...), faces (m, 3) into them, for these levels of detail; mirrored: whose picture runs the other way."""
         flat = pos.reshape(-1, 3)
         count = len(flat)
         self.pos.append(flat)
         for store, a, w in ((self.nor, nor, 3), (self.tan, tan, 3), (self.uv, uv, 2), (self.col, col, 3)):
             store.append(np.broadcast_to(a, (*pos.shape[:-1], w)).reshape(-1, w))
+        self.mirrored.append(np.zeros(count, bool) if mirrored is None else np.repeat(mirrored, count // len(mirrored)))
         for k in levels:
             self.tri[k].append(faces.reshape(-1, 3) + self.n)
         self.n += count
@@ -365,11 +367,11 @@ def wood(mesh: Mesh, line: np.ndarray, out: np.ndarray, r: np.ndarray, sides: in
 
 
 HULL = np.array([[0.0, -0.37], [0.66, -0.36], [0.76, 0.54], [0.0, 1.05], [-0.76, 0.54], [-0.66, -0.36]])
-HULL_FACES = np.array([[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 5]])
+HULL_FACES = np.array([[0, 2, 1], [0, 3, 2], [0, 4, 3], [0, 5, 4]])          # clockwise from the front, as the engine wants it: else it turns the normals into the wall
 SHEET = np.array([[-0.72, -0.37], [0.72, -0.37], [0.72, 1.02], [-0.72, 1.02]])
-SHEET_FACES = np.array([[0, 1, 2], [0, 2, 3]])
+SHEET_FACES = np.array([[0, 2, 1], [0, 3, 2]])
 CARD = np.array([[-0.5, -0.5], [0.0, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.0, 0.5], [0.5, 0.5]])
-CARD_FACES = np.array([[0, 1, 4], [0, 4, 3], [1, 2, 5], [1, 5, 4]])
+CARD_FACES = np.array([[0, 4, 1], [0, 3, 4], [1, 5, 2], [1, 4, 5]])
 
 
 def cell_uv(kind: np.ndarray, x: np.ndarray, y: np.ndarray) -> np.ndarray:
@@ -591,7 +593,7 @@ def grow(plant: dict) -> dict:
         lit = 0.97 * np.exp(-0.03 * c["cover"]).clip(0.45, 1.0) * rng.uniform(0.9, 1.1, n)
         col = np.stack(np.broadcast_arrays(lit[:, None], rng.random(n)[:, None], np.full((n, 6), 0.35)), -1)
         tan = np.where(c["flip"][:, None], -c["wide"], c["wide"])
-        mesh.add(c["pts"], nor, np.broadcast_to(tan[:, None], c["pts"].shape), uv, col, np.arange(n)[:, None, None] * 6 + CARD_FACES[None], (level,))
+        mesh.add(c["pts"], nor, np.broadcast_to(tan[:, None], c["pts"].shape), uv, col, np.arange(n)[:, None, None] * 6 + CARD_FACES[None], (level,), c["flip"])
     return {"mesh": mesh, "leaves": len(ok), "lost": int((~hung["ok"]).sum()), "wood": len(pos), "old": old, "strip": strip, "trunk": float(r.max())}
 
 
@@ -602,7 +604,7 @@ def write(name: str, mesh: Mesh) -> list[int]:
     tan = unit(tan - nor * (tan * nor).sum(1, keepdims=True)).astype("<f4")
     idx = [np.concatenate(t).astype("<i4") if t else np.zeros((0, 3), "<i4") for t in mesh.tri]
     head = json.dumps({"vertices": len(pos), "tris": [len(i) for i in idx], "lod_edge": LOD_EDGE}).encode()
-    body = pos.tobytes() + nor.tobytes() + tan.tobytes() + uv.tobytes() + np.c_[col, np.full(len(col), 255, np.uint8)].tobytes() + b"".join(i.tobytes() for i in idx)
+    body = pos.tobytes() + nor.tobytes() + tan.tobytes() + uv.tobytes() + np.c_[col, np.where(np.concatenate(mesh.mirrored), 0, 255).astype(np.uint8)].tobytes() + b"".join(i.tobytes() for i in idx)
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / (name + ".bin")).write_bytes(struct.pack("<I", len(head)) + head + body)
     return [len(i) for i in idx]

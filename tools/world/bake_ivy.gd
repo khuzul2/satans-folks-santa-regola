@@ -47,14 +47,14 @@ func _bake(id: String) -> int:
 		tangents[i * 4] = along[i].x
 		tangents[i * 4 + 1] = along[i].y
 		tangents[i * 4 + 2] = along[i].z
-		tangents[i * 4 + 3] = 1.0
+		tangents[i * 4 + 3] = 1.0 if raw[at + count * 8 + i * 4 + 3] > 0 else -1.0      # the alpha of the colours, which follow the UV
 	arrays[Mesh.ARRAY_TANGENT] = tangents
 	arrays[Mesh.ARRAY_TEX_UV] = raw.slice(at, at + count * 8).to_vector2_array()
 	at += count * 8
 	var colors: PackedColorArray = []
 	colors.resize(count)
 	for i: int in range(count):
-		colors[i] = Color8(raw[at + i * 4], raw[at + i * 4 + 1], raw[at + i * 4 + 2], raw[at + i * 4 + 3])
+		colors[i] = Color8(raw[at + i * 4], raw[at + i * 4 + 1], raw[at + i * 4 + 2])
 	arrays[Mesh.ARRAY_COLOR] = colors
 	at += count * 4
 	var lods: Dictionary = {}
