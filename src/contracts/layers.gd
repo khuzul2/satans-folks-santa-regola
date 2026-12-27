@@ -10,7 +10,7 @@ const INTERACT_NUMBER: int = 4
 const DEBRIS_NUMBER: int = 5
 const DOOR_NUMBER: int = 6
 const WATER_NUMBER: int = 7
-const SIGHT_NUMBER: int = 8
+const SIGHT_NUMBER: int = 25          # 8 is the corpses' pile (exact_pile.gd), 9 to 24 the ragdolls' own (actor_ragdoll.gd)
 
 const WORLD: int = 1 << 0
 const BODY: int = 1 << 1
@@ -20,4 +20,4 @@ const DEBRIS: int = 1 << 4
 const DOOR: int = 1 << 5
 const WATER: int = 1 << 6
 ## Low boughs: they stop eyes, never bodies or things. A ray that asks what somebody sees takes it beside WORLD and DOOR.
-const SIGHT: int = 1 << 7
+const SIGHT: int = 1 << 24
