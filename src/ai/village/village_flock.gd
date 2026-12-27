@@ -624,7 +624,7 @@ func _find_walkers() -> void:
 	_walkers.clear()
 	var middle: Vector3 = _flock_middle()
 	for p: VillageDirector.Person in director._people:
-		if p.body != null and not rule.herders.has(p.id) and _flat(p.body.global_position, middle) < WALKERS_M \
+		if p.body != null and p.body.is_inside_tree() and not rule.herders.has(p.id) and _flat(p.body.global_position, middle) < WALKERS_M \
 				and p.body.horizontal_speed() > STILL_MPS:
 			_walkers.append(p.body)
 
@@ -639,10 +639,10 @@ func _push_off(a: Animal) -> Vector3:
 		out += _away(a.at, director.player.global_position, tuning.player_apart_m, a.index) * 2.0
 	for id: StringName in rule.herders:
 		var body: CombatActor = director.body_of(id)
-		if body != null:
+		if body != null and body.is_inside_tree():
 			out += _away(a.at, body.global_position, tuning.player_apart_m, a.index)
 	for body: CombatActor in _walkers:
-		if is_instance_valid(body):
+		if is_instance_valid(body) and body.is_inside_tree():
 			out += _away(a.at, body.global_position, tuning.player_apart_m, a.index)
 	return out.limit_length(1.0)
 

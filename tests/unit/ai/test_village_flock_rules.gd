@@ -305,6 +305,7 @@ func test_the_flock_tests_put_the_switches_back() -> void:
 	for script: Script in [TestVillageFlockRules as Script, TestVillageFlock as Script]:
 		_flock.flock_present = true
 		_village.children_present = false
+		@warning_ignore("unsafe_cast")
 		var other: TestCase = (script as GDScript).new() as TestCase
 		other.before_each()
 		await other.after_each()
