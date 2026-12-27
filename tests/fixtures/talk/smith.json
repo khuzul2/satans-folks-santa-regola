@@ -1,0 +1,10 @@
+{
+  "id": "dlg_test_smith", "npc": "npc_blacksmith", "start": "goods",
+  "nodes": [
+    {"id": "goods", "say": "L", "trade": "shop_blacksmith", "poor": "too_dear", "to": "again"},
+    {"id": "too_dear", "say": "D", "choices": [
+      {"cede": "avarice", "whisper": "W", "say": "M", "trade": true, "do": [{"flag": "test_forced_sale"}], "to": "goods"},
+      {"say": "N", "to": "goods"}]},
+    {"id": "again", "say": "A"}
+  ]
+}

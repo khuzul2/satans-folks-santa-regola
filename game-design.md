@@ -80,7 +80,7 @@ The valley is 1024 × 1024 m. The origin (0, 0) is the well in the village squar
 | `poi_house_1`…`_8` | Villager houses | (−60,−60) (64,−12) (70,52) (−12,56) (−48,84) (52,78) (−88,6) (90,18) | Homes, loot, Tier 1 gear, quiet cultists |
 | `poi_crossroads` ◆ | Crossroads south of the gate | (0, 196) | Midnight harvest, first ritual |
 | `poi_manor` | Baron Miclet's manor and library | (296, 288) | Prohibited books, other half of every formula. From Shadow 4 the Inquisitor lodges here (§8.6). Its cellar holds the collapsed tunnel to the altar (human, 2026-12-18) |
-| `poi_barracks` | Guards' barracks of the Lord of the Valley | (236, 330) | Tier 3 salvage. Seat of the captain, Brucius (§12.2), and of the Lord's pact (§10) |
+| `poi_barracks` | Guards' barracks of the Lord of the Valley | (236, 330) | Tier 3 salvage. Seat of the captain, Gandolfo (§12.2), and of the Lord's pact (§10) |
 | `poi_miclet_crypt` | Forgotten Miclet family crypt | (372, 352) | The Baron's coffin and unfinished circle. Its door is hidden behind brambles that must be cut or burnt |
 | `poi_miclet_altar` | The altar beneath the crypt | under the crypt | The Baron's pact stone, carved by Mestema. Reached through the crypt floor where T6 is read; a collapsed tunnel, cleared from either side by 10 s of blows (noise 25 m) ◆, joins it to the manor cellar. Endings 2 and 3 begin here (§13) (human, 2026-12-18) |
 | `poi_hunter` | Hunter's hut | (292, −268) | Bow, crossbow, traps, bait |
@@ -554,7 +554,7 @@ The Shadow starts at 1 and never falls ◆. **No timer raises it.** Underneath i
 
 **Ousting the priest** ◆ (human, 2026-12-18). With the herbalist's help, or Timonio's, there are three ways: read the Baron's letters (T5) aloud at Mass; swap the priest's letter to Trento for one that names him to the prince-bishop (Sven carries it); or slip him the herbalist's draught so that he raves at the altar. He leaves the valley the next dawn. Timonio takes his place as curate after 2 cycles, knowing the church's keys but none of the priest's secrets; T7 then comes only from the cave mouth.
 
-**The Lord's pact** ◆ (human, 2026-12-18). At Status +1 or better, the captain Brucius offers the Lord's protection for one favour: oust the priest, or kill a named rival. With the pact, the Inquisition sends one pair of men-at-arms fewer, and watchmen do not fine you after curfew. It breaks for good when Status falls below 0. If Brucius is dead, his sergeant offers it at Status +2 only.
+**The Lord's pact** ◆ (human, 2026-12-18). At Status +1 or better, the captain Gandolfo offers the Lord's protection for one favour: oust the priest, or kill a named rival. With the pact, the Inquisition sends one pair of men-at-arms fewer, and watchmen do not fine you after curfew. It breaks for good when Status falls below 0. If Gandolfo is dead, his sergeant offers it at Status +2 only.
 
 **Why this works for every playstyle.** A restrained investigator must open the crypt for one of the Truths (15) and needs six of the seven (48): that makes 63 and Shadow 5 without a ritual, a Cede or a murder, with one Truth to spare. A butcher who performs R1–R5 (34) and reaches the murder cap (30) has 64 points without speaking a single Truth, even if nobody ever sees him. The headless balance test in architecture.md §12 must prove both.
 
@@ -638,22 +638,22 @@ The investigation spine. A Truth is first **found**, then **spoken** to an elder
 
 ### 12.2 Cast
 
-**Names, faces and biographies are intentionally open** for the tabletop campaign. Build everything against the role ID. Never invent a proper name in data; use the role as display name until the human supplies one. The fixed names are Baron Miclet and, from the campaign (human, 2026-12-18), Mestema, Timonio, Brucius and Sven, and (human, 2026-12-26) Vigilio, the Inquisitor. Timonio, Brucius and Sven are NPCs key to the story, not the player: the player stays an unnamed outsider (C15). Their roles in the table are ◆.
+**Names, faces and biographies are intentionally open** for the tabletop campaign. Build everything against the role ID. Never invent a proper name in data; use the role as display name until the human supplies one. The fixed names are Baron Miclet and, from the campaign (human, 2026-12-18), Mestema, Timonio, Brucius and Sven, (human, 2026-12-26) Vigilio, the Inquisitor, and (human, 2026-12-27) the names of the villagers in the table. The game shows them as "Lucinda, the Housekeeper". Timonio, Brucius and Sven are NPCs key to the story, not the player: the player stays an unnamed outsider (C15). Their roles in the table are ◆.
 
 | ID | Role | By day ◆ | What they give | Pressure points |
 |---|---|---|---|---|
-| `npc_priest` | Priest | Mass 08:00; rectory; confession 16:00 | Rectory access, T7. Keeps the thirty-year ledger; senses high sin; calls the Inquisition (§10) | Pride, T5 |
-| `npc_housekeeper` | Housekeeper | Mass 08:00; market on the square 09:00–10:30; rectory until 13:00; home | Keys, T1 | Lust |
-| `npc_innkeeper` | Innkeeper | Inn, all day | Room, hot water, rumours | Avarice; notices blood |
-| `npc_herbalist` | Herbalist, "the witch" | Garden at dawn; shop | Healing, herbs, garlic, T3, the draught for the priest. Tended Miclet's estate thirty years ago | Guilt over T3; hatred of the priest |
-| `npc_blacksmith` | Blacksmith | Forge 08:00–17:00 | Steel, bolts, filings, T2 | Avarice, T2 |
-| `npc_baker` | Baker | Bakery from 05:00 | Food, tallow, village mood | Gossip |
-| `npc_hunter` | Hunter | Hut; village at noon | Bow, crossbow, traps, T5 letter. Watches the northern path to the cave | Fear of the cave |
+| `npc_priest` | **Antonius**, priest | Mass 08:00; rectory; confession 16:00 | Rectory access, T7. Keeps the thirty-year ledger; senses high sin; calls the Inquisition (§10) | Pride, T5 |
+| `npc_housekeeper` | **Lucinda**, housekeeper | Mass 08:00; market on the square 09:00–10:30; rectory until 13:00; home | Keys, T1 | Lust |
+| `npc_innkeeper` | **Brucius**, innkeeper (human, 2026-12-27; before: the captain) | Inn, all day | Room, hot water, rumours | Avarice; notices blood |
+| `npc_herbalist` | **Fringilla**, herbalist, "the witch" | Garden at dawn; shop | Healing, herbs, garlic, T3, the draught for the priest. Tended Miclet's estate thirty years ago | Guilt over T3; hatred of the priest |
+| `npc_blacksmith` | **Odorico**, blacksmith | Forge 08:00–17:00 | Steel, bolts, filings, T2 | Avarice, T2 |
+| `npc_baker` | **Adelperio**, baker | Bakery from 05:00 | Food, tallow, village mood | Gossip |
+| `npc_hunter` | **Romedio**, hunter | Hut; village at noon | Bow, crossbow, traps, T5 letter. Watches the northern path to the cave | Fear of the cave |
 | `npc_madman` | **Mestema**, the madman | Hut | T4; decodes Miclet's Latin; knows the altar | Riddles change with Shadow; fear of the three-hooked sign |
 | `npc_miclet` | Baron Miclet | Asleep in the earth | Bargain, T6 | – |
 | `npc_inquisitor` | **Vigilio**, Inquisitor, sent by the prince-bishop of Trento | From Shadow 4: manor by night, square by day | Interrogations; his journal; the warrant with Madruzzo's seal | Evidence, exposed traits, his obsession with the Baron |
 | `npc_sacristan` | **Timonio**, sacristan ◆ | Rings the bells; church and rectory; bell tower | Church keys, the priest's habits; ally in ousting him; curate if the priest goes | Pride, Avarice |
-| `npc_captain` | **Brucius**, captain of the Count of Lodron's garrison ◆ | Barracks; square at Sext; rounds with the watch at dusk | The Lord's pact; the watch looks away; muscle for a plot | Ire, Avarice |
+| `npc_captain` | **Gandolfo**, captain of the Count of Lodron's garrison ◆ | Barracks; square at Sext; rounds with the watch at dusk | The Lord's pact; the watch looks away; muscle for a plot | Ire, Avarice |
 | `npc_carter` | **Sven**, carter ◆ | Inn yard from 05:00; leaves south at Sext, back the next dawn ◆ | Letters in and out (the priest's, Trento's, the Lodron's), news of Trento, Marzaniga and Pertinego | Avarice; his son |
 
 The inn's common room closes at 22:00 and the village sleeps until 05:00 ◆, except watchmen (2 on duty), the baker from 04:30 and anyone Obsessed.
@@ -817,7 +817,7 @@ Work proceeds on the default. Changing one later costs what the last column says
 | # | Question | Default | Cost of changing later |
 |---|---|---|---|
 | Q3 | What are "Scapegoat punishments", the "Fate Roll" and the "Temptation Resistance Check" in the tabletop rules? | The definitions in §6, §11 and §4 | Medium |
-| Q4 | Names and stories for the key roles still unnamed (priest, housekeeper, innkeeper, herbalist, blacksmith, baker, hunter) | Role names. Mestema, Timonio, Brucius and Sven are named (§19), and Vigilio, the Inquisitor (§22) | Low: data only |
+| Q4 | Stories for the key roles; all of them have names since 2026-12-27 (§12.2) | What §12 says of them | Low: data only |
 | Q5 | Are the seven rituals in §9.3 and the seven Truths in §12.1 acceptable? | Yes | Medium after Milestone 5 |
 | Q6 | Minimum PC | RTX 2060 class at 1080p, 60 FPS | High after Milestone 5 |
 | Q10 | How much may Tripo3D cost in total, on a paid account that the human opens? | Nothing: the route stays closed | Low |

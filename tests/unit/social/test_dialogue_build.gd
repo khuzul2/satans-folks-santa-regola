@@ -1,0 +1,60 @@
+extends TestCase
+## The builder (tools/validate/dialogue_build.gd): the committed files are what the JSON builds; what cannot be built is
+## refused; the validator catches what a conversation must not have.
+
+
+func test_the_committed_files_are_what_the_sources_build() -> void:
+	var build: DialogueBuild = DialogueBuild.new()
+	assert_true(build.build_dir(DialogueBuild.SOURCE_DIR), str(build.errors))
+	var on_disk: Array[String] = []
+	for f: String in DirAccess.get_files_at(DialogueBuild.OUT_DIR):
+		if f.trim_suffix(".remap").ends_with(".tres"):
+			on_disk.append(f.trim_suffix(".remap"))
+	on_disk.sort()
+	var built: Array[String] = []
+	built.assign(build.files.keys())
+	built.sort()
+	assert_eq(on_disk, built, "one file per source")
+	for f: String in build.files:
+		assert_eq(FileAccess.get_file_as_string(DialogueBuild.OUT_DIR.path_join(f)), build.files[f],
+				f + " (run tools/validate/build_dialogue.tscn)")
+	assert_eq(FileAccess.get_file_as_string(DialogueBuild.CSV_PATH), build.csv, "dialogue.csv")
+	assert_ne(tr(&"DLG_INNKEEPER_FIRST"), "DLG_INNKEEPER_FIRST", "the words are loaded")
+	assert_ne(tr(&"PROMPT_TALK"), "PROMPT_TALK")
+
+
+func _errors(json: String) -> String:
+	var build: DialogueBuild = DialogueBuild.new()
+	var sources: Dictionary[String, String] = {"a.json": json}
+	build.build(sources)
+	return "; ".join(build.errors)
+
+
+func _file(nodes: String, extra: String = "") -> String:
+	return "{\"id\":\"dlg_a\",\"npc\":\"npc_a\",\"start\":\"a\",%s\"nodes\":[%s]}" % [extra, nodes]
+
+
+func test_what_cannot_be_built_is_refused() -> void:
+	assert_eq(_errors(_file("{\"id\":\"a\",\"say\":\"x\"}")), "")
+	assert_true(_errors(_file("{\"id\":\"a\",\"say\":\"x\",\"to\":\"b\"}")).contains("no node"))
+	assert_true(_errors(_file("{\"id\":\"a\",\"says\":\"x\"}")).contains("unknown key"))
+	assert_true(_errors(_file("{\"id\":\"a\",\"say\":\"x\",\"do\":[{\"flga\":\"y\"}]}")).contains("no known kind"))
+	assert_true(_errors(_file("{\"id\":\"a\",\"say\":\"x\",\"do\":[{\"deed\":\"deed_theft\"}]}", "\"dream\":true,")).contains("dream"))
+	assert_true(_errors(_file("{\"id\":\"a\",\"say\":\"x\",\"choices\":[{\"say\":\"y\",\"cede\":\"pride\",\"whisper\":\"w\"}]}",
+			"\"dream\":true,")).contains("dream"))
+	assert_true(_errors("[").contains("JSON"))
+
+
+func test_the_validator_catches_what_a_talk_must_not_have() -> void:
+	var cases: Dictionary[String, String] = {
+		"dialogue_fork": "dialogue_fork", "dialogue_no_free_choice": "dialogue_no_free_choice",
+		"dialogue_choice_count": "dialogue_choice_count", "dialogue_two_cedes": "dialogue_two_cedes", "dialogue_dream": "dialogue_dream",
+	}
+	for folder: String in cases:
+		var base: String = "res://tests/fixtures/validate/content".path_join(folder)
+		var check: ContentCheck = ContentCheck.new()
+		check.run(base.path_join("content"), base.path_join("text"), "", "")
+		var fired: Array[String] = []
+		for f: String in check.failures:
+			fired.append(f.get_slice(" ", 1))
+		assert_eq(fired, [cases[folder]] as Array[String], "%s: %s" % [folder, str(check.failures)])

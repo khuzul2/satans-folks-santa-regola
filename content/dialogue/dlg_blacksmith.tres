@@ -1,0 +1,265 @@
+[gd_resource type="Resource" script_class="DialogueDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/dialogue_def.gd" id="dialogue_def"]
+[ext_resource type="Script" path="res://src/contracts/dialogue_node.gd" id="dialogue_node"]
+[ext_resource type="Script" path="res://src/contracts/dialogue_choice.gd" id="dialogue_choice"]
+[ext_resource type="Script" path="res://src/contracts/cond.gd" id="cond"]
+[ext_resource type="Script" path="res://src/contracts/eff.gd" id="eff"]
+[ext_resource type="Script" path="res://src/contracts/cond_blood.gd" id="cond_blood"]
+[ext_resource type="Script" path="res://src/contracts/cond_status.gd" id="cond_status"]
+[ext_resource type="Script" path="res://src/contracts/cond_truth.gd" id="cond_truth"]
+[ext_resource type="Script" path="res://src/contracts/cond_flag.gd" id="cond_flag"]
+[ext_resource type="Script" path="res://src/contracts/eff_flag.gd" id="eff_flag"]
+[ext_resource type="Script" path="res://src/contracts/eff_find_truth.gd" id="eff_find_truth"]
+
+[sub_resource type="Resource" id="cond_blood_1"]
+script = ExtResource("cond_blood")
+min_amount = 0.5
+
+[sub_resource type="Resource" id="dialogue_choice_2"]
+script = ExtResource("dialogue_choice")
+next_id = &"bloody"
+conditions = Array[ExtResource("cond")]([SubResource("cond_blood_1")])
+
+[sub_resource type="Resource" id="cond_status_3"]
+script = ExtResource("cond_status")
+min_status = -2
+max_status = -2
+
+[sub_resource type="Resource" id="dialogue_choice_4"]
+script = ExtResource("dialogue_choice")
+next_id = &"shut"
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_3")])
+
+[sub_resource type="Resource" id="cond_truth_5"]
+script = ExtResource("cond_truth")
+truth_id = &"tru_chain"
+
+[sub_resource type="Resource" id="dialogue_choice_6"]
+script = ExtResource("dialogue_choice")
+next_id = &"after"
+conditions = Array[ExtResource("cond")]([SubResource("cond_truth_5")])
+
+[sub_resource type="Resource" id="cond_flag_7"]
+script = ExtResource("cond_flag")
+flag = &"met_blacksmith"
+
+[sub_resource type="Resource" id="dialogue_choice_8"]
+script = ExtResource("dialogue_choice")
+next_id = &"again"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_7")])
+
+[sub_resource type="Resource" id="dialogue_choice_9"]
+script = ExtResource("dialogue_choice")
+next_id = &"first"
+
+[sub_resource type="Resource" id="dialogue_node_10"]
+script = ExtResource("dialogue_node")
+id = &"in"
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_2"), SubResource("dialogue_choice_4"), SubResource("dialogue_choice_6"), SubResource("dialogue_choice_8"), SubResource("dialogue_choice_9")])
+
+[sub_resource type="Resource" id="dialogue_node_11"]
+script = ExtResource("dialogue_node")
+id = &"bloody"
+text_key = &"DLG_BLACKSMITH_BLOODY"
+next_id = &"bloody_on"
+
+[sub_resource type="Resource" id="cond_status_12"]
+script = ExtResource("cond_status")
+min_status = -2
+max_status = -2
+
+[sub_resource type="Resource" id="dialogue_choice_13"]
+script = ExtResource("dialogue_choice")
+next_id = &"shut"
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_12")])
+
+[sub_resource type="Resource" id="dialogue_choice_14"]
+script = ExtResource("dialogue_choice")
+next_id = &"again"
+
+[sub_resource type="Resource" id="dialogue_node_15"]
+script = ExtResource("dialogue_node")
+id = &"bloody_on"
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_13"), SubResource("dialogue_choice_14")])
+
+[sub_resource type="Resource" id="dialogue_node_16"]
+script = ExtResource("dialogue_node")
+id = &"shut"
+text_key = &"DLG_BLACKSMITH_SHUT"
+
+[sub_resource type="Resource" id="eff_flag_17"]
+script = ExtResource("eff_flag")
+flag = &"met_blacksmith"
+
+[sub_resource type="Resource" id="dialogue_choice_18"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BLACKSMITH_FIRST_C1"
+next_id = &"goods"
+
+[sub_resource type="Resource" id="dialogue_choice_19"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BLACKSMITH_FIRST_C2"
+next_id = &"chain"
+
+[sub_resource type="Resource" id="dialogue_choice_20"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BLACKSMITH_FIRST_C3"
+
+[sub_resource type="Resource" id="dialogue_node_21"]
+script = ExtResource("dialogue_node")
+id = &"first"
+text_key = &"DLG_BLACKSMITH_FIRST"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_17")])
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_18"), SubResource("dialogue_choice_19"), SubResource("dialogue_choice_20")])
+
+[sub_resource type="Resource" id="dialogue_choice_22"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BLACKSMITH_AGAIN_C1"
+next_id = &"goods"
+
+[sub_resource type="Resource" id="dialogue_choice_23"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BLACKSMITH_AGAIN_C2"
+next_id = &"chain"
+
+[sub_resource type="Resource" id="cond_flag_24"]
+script = ExtResource("cond_flag")
+flag = &"dream_heard_npc_blacksmith"
+
+[sub_resource type="Resource" id="dialogue_choice_25"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BLACKSMITH_AGAIN_C3"
+next_id = &"book"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_24")])
+
+[sub_resource type="Resource" id="dialogue_choice_26"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BLACKSMITH_AGAIN_C4"
+
+[sub_resource type="Resource" id="dialogue_node_27"]
+script = ExtResource("dialogue_node")
+id = &"again"
+text_key = &"DLG_BLACKSMITH_AGAIN"
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_22"), SubResource("dialogue_choice_23"), SubResource("dialogue_choice_25"), SubResource("dialogue_choice_26")])
+
+[sub_resource type="Resource" id="dialogue_choice_28"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BLACKSMITH_AFTER_C1"
+next_id = &"goods"
+
+[sub_resource type="Resource" id="dialogue_choice_29"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BLACKSMITH_AFTER_C2"
+
+[sub_resource type="Resource" id="dialogue_node_30"]
+script = ExtResource("dialogue_node")
+id = &"after"
+text_key = &"DLG_BLACKSMITH_AFTER"
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_28"), SubResource("dialogue_choice_29")])
+
+[sub_resource type="Resource" id="dialogue_node_31"]
+script = ExtResource("dialogue_node")
+id = &"goods"
+text_key = &"DLG_BLACKSMITH_GOODS"
+shop_id = &"shop_blacksmith"
+poor_id = &"too_dear"
+next_id = &"leave"
+
+[sub_resource type="Resource" id="dialogue_choice_32"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BLACKSMITH_TOO_DEAR_C1"
+next_id = &"thanks"
+cede_sin = 2
+whisper_key = &"DLG_BLACKSMITH_TOO_DEAR_W1"
+buys = true
+
+[sub_resource type="Resource" id="dialogue_choice_33"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BLACKSMITH_TOO_DEAR_C2"
+next_id = &"leave"
+
+[sub_resource type="Resource" id="dialogue_node_34"]
+script = ExtResource("dialogue_node")
+id = &"too_dear"
+text_key = &"DLG_BLACKSMITH_TOO_DEAR"
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_32"), SubResource("dialogue_choice_33")])
+
+[sub_resource type="Resource" id="dialogue_node_35"]
+script = ExtResource("dialogue_node")
+id = &"thanks"
+text_key = &"DLG_BLACKSMITH_THANKS"
+
+[sub_resource type="Resource" id="dialogue_node_36"]
+script = ExtResource("dialogue_node")
+id = &"leave"
+text_key = &"DLG_BLACKSMITH_LEAVE"
+
+[sub_resource type="Resource" id="cond_flag_37"]
+script = ExtResource("cond_flag")
+flag = &"dream_heard_npc_blacksmith"
+
+[sub_resource type="Resource" id="dialogue_choice_38"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BLACKSMITH_CHAIN_C1"
+next_id = &"book"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_37")])
+
+[sub_resource type="Resource" id="dialogue_choice_39"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BLACKSMITH_CHAIN_C2"
+next_id = &"weight"
+
+[sub_resource type="Resource" id="dialogue_choice_40"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BLACKSMITH_CHAIN_C3"
+
+[sub_resource type="Resource" id="dialogue_node_41"]
+script = ExtResource("dialogue_node")
+id = &"chain"
+text_key = &"DLG_BLACKSMITH_CHAIN"
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_38"), SubResource("dialogue_choice_39"), SubResource("dialogue_choice_40")])
+
+[sub_resource type="Resource" id="dialogue_node_42"]
+script = ExtResource("dialogue_node")
+id = &"weight"
+text_key = &"DLG_BLACKSMITH_WEIGHT"
+
+[sub_resource type="Resource" id="dialogue_choice_43"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BLACKSMITH_BOOK_C1"
+next_id = &"tells"
+
+[sub_resource type="Resource" id="dialogue_choice_44"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BLACKSMITH_BOOK_C2"
+
+[sub_resource type="Resource" id="dialogue_node_45"]
+script = ExtResource("dialogue_node")
+id = &"book"
+text_key = &"DLG_BLACKSMITH_BOOK"
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_43"), SubResource("dialogue_choice_44")])
+
+[sub_resource type="Resource" id="dialogue_node_46"]
+script = ExtResource("dialogue_node")
+id = &"tells"
+text_key = &"DLG_BLACKSMITH_TELLS"
+next_id = &"tells_2"
+
+[sub_resource type="Resource" id="eff_find_truth_47"]
+script = ExtResource("eff_find_truth")
+truth_id = &"tru_chain"
+
+[sub_resource type="Resource" id="dialogue_node_48"]
+script = ExtResource("dialogue_node")
+id = &"tells_2"
+text_key = &"DLG_BLACKSMITH_TELLS_2"
+effects = Array[ExtResource("eff")]([SubResource("eff_find_truth_47")])
+
+[resource]
+script = ExtResource("dialogue_def")
+id = &"dlg_blacksmith"
+npc_id = &"npc_blacksmith"
+start_id = &"in"
+nodes = Array[ExtResource("dialogue_node")]([SubResource("dialogue_node_10"), SubResource("dialogue_node_11"), SubResource("dialogue_node_15"), SubResource("dialogue_node_16"), SubResource("dialogue_node_21"), SubResource("dialogue_node_27"), SubResource("dialogue_node_30"), SubResource("dialogue_node_31"), SubResource("dialogue_node_34"), SubResource("dialogue_node_35"), SubResource("dialogue_node_36"), SubResource("dialogue_node_41"), SubResource("dialogue_node_42"), SubResource("dialogue_node_45"), SubResource("dialogue_node_46"), SubResource("dialogue_node_48")])
+fallout = Dictionary[int, StringName]({2: &"DLG_BLACKSMITH_F_AVARICE", -1: &"DLG_BLACKSMITH_F_ROBBED"})

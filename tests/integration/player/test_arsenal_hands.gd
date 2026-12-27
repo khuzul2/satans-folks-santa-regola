@@ -127,11 +127,11 @@ func test_theft_is_booked_only_when_somebody_sees_it() -> void:
 	var at: Vector3 = Vector3(0.0, 0.2, -1.5)
 	a.rotation.y = 0.0                  # facing -Z: away
 	a.global_position = Vector3(0.0, 0.0, -5.5)
-	WeaponSpots.book_theft(at, &"poi_smith")
+	Theft.book(at, &"poi_smith", &"npc_blacksmith")
 	assert_eq(Game.state.run.deed_counts.get(&"deed_theft:poi_smith", 0), 0, "unseen")
 	a.rotation.y = PI
 	assert_true(watch.witness.count(at, Enums.WitnessKind.SIGHT) > 0, "seen")
-	WeaponSpots.book_theft(at, &"poi_smith")
+	Theft.book(at, &"poi_smith", &"npc_blacksmith")
 	assert_eq(Game.state.run.deed_counts.get("deed_theft:poi_smith", 0), 1)
 
 

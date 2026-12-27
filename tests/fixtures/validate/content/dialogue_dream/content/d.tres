@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="DialogueDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/dialogue_def.gd" id="dialogue_def"]
+[ext_resource type="Script" path="res://src/contracts/dialogue_node.gd" id="dialogue_node"]
+[ext_resource type="Script" path="res://src/contracts/dialogue_choice.gd" id="dialogue_choice"]
+[ext_resource type="Script" path="res://src/contracts/eff_deed.gd" id="eff_deed"]
+[ext_resource type="Script" path="res://src/contracts/eff.gd" id="eff"]
+
+[sub_resource type="Resource" id="e"]
+script = ExtResource("eff_deed")
+deed_id = &""
+
+[sub_resource type="Resource" id="a"]
+script = ExtResource("dialogue_node")
+id = &"a"
+text_key = &"FX_OK"
+effects = Array[ExtResource("eff")]([SubResource("e")])
+
+[resource]
+script = ExtResource("dialogue_def")
+id = &"dlg_a"
+npc_id = &"npc_a"
+start_id = &"a"
+dream = true
+nodes = Array[ExtResource("dialogue_node")]([SubResource("a")])

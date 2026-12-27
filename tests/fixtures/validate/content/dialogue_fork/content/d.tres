@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="DialogueDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/dialogue_def.gd" id="dialogue_def"]
+[ext_resource type="Script" path="res://src/contracts/dialogue_node.gd" id="dialogue_node"]
+[ext_resource type="Script" path="res://src/contracts/dialogue_choice.gd" id="dialogue_choice"]
+[ext_resource type="Script" path="res://src/contracts/cond_flag.gd" id="cond_flag"]
+[ext_resource type="Script" path="res://src/contracts/cond.gd" id="cond"]
+
+[sub_resource type="Resource" id="flag_on"]
+script = ExtResource("cond_flag")
+flag = &"x"
+
+[sub_resource type="Resource" id="b"]
+script = ExtResource("dialogue_choice")
+conditions = Array[ExtResource("cond")]([SubResource("flag_on")])
+
+[sub_resource type="Resource" id="a"]
+script = ExtResource("dialogue_node")
+id = &"a"
+choices = Array[ExtResource("dialogue_choice")]([SubResource("b")])
+
+[resource]
+script = ExtResource("dialogue_def")
+id = &"dlg_a"
+npc_id = &"npc_a"
+start_id = &"a"
+nodes = Array[ExtResource("dialogue_node")]([SubResource("a")])

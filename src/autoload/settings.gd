@@ -25,7 +25,7 @@ const SAVED: Dictionary = {
 	"input": ["mouse_sensitivity", "invert_y"],
 	"video": ["window_mode", "graphics_level", "fov", "gamma", "contrast", "film_grain", "film_base", "film_strength", "film_size_px", "film_corners", "film_edges"],
 	"audio": ["master_volume", "music_volume", "sfx_volume"],
-	"access": ["subtitles", "head_bob", "gore_level"],
+	"access": ["subtitles", "head_bob", "gore_level", "temptation_single_press"],
 	"gameplay": ["difficulty", "children_can_be_harmed"],
 }
 ## With a preset these follow from `film_grain`: they are the player's own choice only while Custom.
@@ -41,6 +41,7 @@ var sfx_volume: float = 1.0      # the Sfx bus: every other sound
 var gamma: float = 1.0           # DisplayAdjust: 1 leaves the picture as made
 var contrast: float = 1.0
 var subtitles: bool = true
+var temptation_single_press: bool = false    # a temptation check is one timed press instead of a held needle
 var head_bob: int = 2            # 0 Off, 1 Reduced, 2 Full (accessibility: the walking camera motion)
 var film_grain: int = FILM_STRONG    # 0 Off, 1 Fine, 2 Strong, 3 Custom (the film texture, FilmPass)
 # The Custom sliders (VIS-28), read only while film_grain is Custom: the presets live in MoodTuning.
@@ -118,6 +119,7 @@ func load_settings(path: String = PATH) -> bool:
 	gamma = clampf(_number(cfg, "gamma", gamma), GAMMA_MIN, GAMMA_MAX)
 	contrast = clampf(_number(cfg, "contrast", contrast), CONTRAST_MIN, CONTRAST_MAX)
 	subtitles = _b(cfg.get_value("access", "subtitles", subtitles), subtitles)
+	temptation_single_press = _b(cfg.get_value("access", "temptation_single_press", temptation_single_press), temptation_single_press)
 	head_bob = clampi(JsonUtil.to_int(cfg.get_value("access", "head_bob", head_bob)), 0, 2)
 	if ExactCuts.enabled and takes_gore_from(path):     # the gore choices come with the exact cuts for now
 		gore_level = roundi(clampf(_number(cfg, "gore_level", 0.0, "access"), 0.0, DismemberGuard.Gore.EXTREME))

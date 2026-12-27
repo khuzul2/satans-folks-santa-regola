@@ -9,3 +9,4 @@ const LAMP: StringName = &"lamp"
 const INTERACTABLE: StringName = &"interactable"
 const NOISE_ALARM: StringName = &"noise_alarm"
 const CONSECRATED: StringName = &"consecrated"
+const VALUABLE: StringName = &"valuable"               # a thing with an owner (meta &"owner"): taking it is theft

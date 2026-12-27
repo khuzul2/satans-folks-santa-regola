@@ -143,3 +143,9 @@ static func lust_target_allowed(def: ActorDef) -> bool:
 ## Next stage of an Obsessed person after one of their three events (gossip, follow, door).
 static func next_obsession_stage(stage: int, rules: SoulTuning) -> int:
 	return mini(stage + 1, rules.obsessed_max_stage)
+
+
+## Whether a talk with this person may tempt at all, with any sin: never with a child (GD 12.3).
+static func talk_target_allowed(def: ActorDef) -> bool:
+	return def != null and def.age_group == Enums.AgeGroup.ADULT \
+			and (def.age_years == 0 or def.age_years >= ChildRules.ADULT_AGE) and not def.infant
