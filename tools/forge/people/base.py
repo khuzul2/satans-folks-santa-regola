@@ -153,7 +153,7 @@ class Person:
 
     def __init__(self, rec: dict) -> None:
         self.rec = rec
-        if "swellings" in rec:
+        if "swellings" in rec or rec.get("skin", {}).get("sack") or rec.get("skin", {}).get("beast"):
             canon()                                  # (it may have to build the first villager, in a scene of its own)
         self.arm = library_armature()
         bones = self.arm.data.bones
@@ -204,6 +204,12 @@ class Person:
             self._chest(rec["chest"])
         if "swellings" in rec:
             self._swell(rec["swellings"])
+        if rec.get("skin", {}).get("sack"):
+            import straw
+            straw.stuff(self, rec["skin"]["sack"])
+        if rec.get("skin", {}).get("beast"):
+            import beast
+            beast.shape(self, rec["skin"]["beast"])
 
     def _chest(self, lean: float) -> None:
         """A bare chest: the mix leaves it hanging over the belly like a shelf, which no shirt shows. Its front is laid back onto the broad curve
@@ -285,6 +291,8 @@ class Person:
             for f in FINGERS:
                 for t in ("01", "02", "03", "04_leaf"):
                     ratio[f"{f}_{t}_{s}"] = hand
+            for k, more in ((f"lowerarm_{s}", "arm_long"), (f"hand_{s}", "arm_long"), *((f"{f}_{t}_{s}", "hand_long") for f in FINGERS for t in ("02", "03", "04_leaf"))):
+                ratio[k] *= self.rec.get(more, 1.0)                   # no human measure: shades
         self.hand_ratio = hand
         out = {}
         for b in self.arm.data.bones:            # parents come first
