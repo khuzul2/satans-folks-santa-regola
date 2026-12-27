@@ -91,14 +91,14 @@ def seq(name: str, keys: list, loop: bool = False, hit: list | None = None, extr
 def gait(ph: float, stride: float = 26.0, knee: float = 40.0, arm_swing: float = 18.0, bob: float = 0.03, pitch: float = 4.0, twist: float = 6.0, sway: float = 0.0,
          elbow: float = 14.0, down: float = 80.0, head: float = 0.0, lean: float = 0.0, left_scale: float = 1.0, right_scale: float = 1.0, arm_l: float = 1.0,
          arm_r: float = 1.0, spread: float = 4.0, foot_flat: float = 1.0, drag_l: float = 0.0, head_bob: float = 3.0, extra: dict | None = None,
-         arms_fixed: tuple | None = None) -> tuple:
-    """One frame of a walk cycle. Returns (bones, pelvis_offset)."""
+         arms_fixed: tuple | None = None, land: float = 1.2) -> tuple:
+    """One frame of a walk cycle. Returns (bones, pelvis_offset). `land`: how softly the knee comes to rest (2 and more: no snap in a fast run)."""
     sl = math.sin(TAU * ph)
     sr = -sl
     cl = math.cos(TAU * ph)
     cr = -cl
-    kl = knee * max(0.0, cl) ** 1.2 + 6.0
-    kr = knee * max(0.0, cr) ** 1.2 + 6.0
+    kl = knee * max(0.0, cl) ** land + 6.0
+    kr = knee * max(0.0, cr) ** land + 6.0
     thl = stride * sl * left_scale - drag_l
     thr = stride * sr * right_scale
     bones: dict = {}
@@ -200,9 +200,9 @@ def shade() -> list:
     def skitter(ph: float) -> tuple:
         sl = math.sin(TAU * ph)
         b, pel = gait(ph, stride=48, knee=82, arm_swing=0, bob=0.04, pitch=52, twist=5, elbow=24, down=50, head=-28, spread=14,
-                      arms_fixed=(arm("l", 55 + 38 * sl, 50, 0, 18), arm("r", 55 - 38 * sl, 50, 0, 18)))
+                      arms_fixed=(arm("l", 55 + 36 * sl, 50, 0, 18), arm("r", 55 - 36 * sl, 50, 0, 18)), land=2.2)
         return b, [pel[0], 0.0, pel[2] - 0.38]
-    out.append(cycle("Shade_Skitter", 0.46, 8, skitter, steps=[0.03, 0.26]))
+    out.append(cycle("Shade_Skitter", 0.46, 14, skitter, steps=[0.03, 0.26]))
 
     def k(t, fwd, pel, pitch, arms=(70, 70), spread_=40, legf=(26, -14), kn=(70, 60), head=0, turn=0):
         b = {}
@@ -213,8 +213,8 @@ def shade() -> list:
         b = merge(b, torso(pitch, 0, turn, head))
         return {"t": t, "bones": b, "pelvis_offset": pel}
     out.append(seq("Shade_Lunge", [
-        k(0.0, 0, [0, 0, -0.30], 40, (20, 20), 60), k(0.12, 0, [0, 0.16, -0.40], 44, (-4, -4), 64, (38, 8), (85, 82), -14), k(0.30, 0, [0, 0.20, -0.50], 56, (-30, -30), 70, (50, 30), (100, 95), -44),              # coils, the eyes on the player
-        k(0.46, 0, [0, 0.05, -0.46], 48, (84, 84), -50, (-42, 78), (32, 112), -44),                                                          # springs, arms thrown forward
+        k(0.0, 0, [0, 0, -0.30], 40, (20, 20), 60), k(0.12, 0, [0, 0.16, -0.40], 44, (-4, -4), 64, (38, 8), (85, 82), -14), k(0.28, 0, [0, 0.20, -0.50], 56, (-26, -26), 66, (50, 30), (100, 95), -44),              # coils, the eyes on the player
+        k(0.46, 0, [0, 0.05, -0.46], 48, (81, 81), -46, (-42, 78), (32, 112), -44),                                                          # springs, arms thrown forward
         k(0.62, 0, [0, 0.01, -0.46], 48, (64, 60), 40, (-40, 76), (44, 110), -46),
         k(0.95, 0, [0, 0.04, -0.32], 40, (32, 32), 50, (26, -14), (70, 60), -10)], hit=[0.42, 0.66]))
 
@@ -224,7 +224,7 @@ def shade() -> list:
                       arms_fixed=(arm("l", 40 + 20 * sl, 62, 0, 40), arm("r", 40 - 20 * sl, 62, 0, 40)))
         return b, [pel[0], 0.0, pel[2] - 0.3]
     out.append(cycle("Shade_Retreat", 0.5, 8, retreat, steps=[0.03, 0.28]))
-    out.append(seq("Shade_Hit", [k(0.0, 0, [0, 0, -0.3], 36, (20, 20), 60), k(0.08, 0, [0, 0.12, -0.2], 12, (-40, -40), 40, (10, -4), (30, 30), 30, 14),
+    out.append(seq("Shade_Hit", [k(0.0, 0, [0, 0, -0.3], 36, (20, 20), 60), k(0.13, 0, [0, 0.12, -0.2], 12, (-28, -28), 44, (10, -4), (30, 30), 30, 14),
                                  k(0.45, 0, [0, 0, -0.3], 36, (20, 20), 60)]))
     out.append(seq("Shade_Death", [
         k(0.0, 0, [0, 0, -0.3], 36, (20, 20), 60), k(0.25, 0, [0, 0.1, -0.35], 20, (-40, -40), 40, (30, 20), (80, 80), 30),

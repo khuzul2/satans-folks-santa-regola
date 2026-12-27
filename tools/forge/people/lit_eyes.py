@@ -2,6 +2,8 @@
 
 CombatActor puts content/actors/eye_glow.gdshader on that surface: it shines in the archetype's `eye_glow`, blinks, and goes out when the body
 dies or loses its head. The vertex colour is its brightness: a ring where the iris is, a dark pupil, the white of the eye dim.
+A face without eyeballs (a skull's sockets) names where they burn: "eyes": {"lit": true, "embers": [[x, z, radius], ...]}, in metres on the front of
+the unscaled body, each on both sides; they follow the form there.
 `python3 lit_eyes.py <id>` works on the files as export.py leaves them and refuses ones that have the surface already.
 """
 import json
@@ -48,6 +50,39 @@ def caps(P: Person) -> tuple:
     return back(v), back(n), np.array(c, "<f4"), np.array(f, "<u2")
 
 
+def embers(P: Person, path: Path, spots: list) -> tuple:
+    """As caps(), for coals deep in a socket: discs that lie just over the finished body `path`, bright in the middle and ragged at the rim."""
+    from scipy.spatial import cKDTree
+
+    from poses import glb
+    G = glb(path)
+    skin, nor = G["v"][:, [0, 2, 1]] * [1, -1, 1], G["n"][:, [0, 2, 1]] * [1, -1, 1]          # the glb's axes to the body's
+    front = (nor[:, 1] < -0.2) & (skin[:, 2] > 1.4 * P.stature)
+    skin, nor = skin[front], nor[front]
+    find = cKDTree(skin[:, [0, 2]])
+    rng, v, n, c, f = np.random.default_rng(5), [], [], [], []
+    for x, z, r in spots:
+        for s in (-1, 1):
+            start, turn = len(v), np.arange(AROUND) / AROUND * 2 * np.pi
+            deep = np.median(skin[find.query(np.array([s * x, z]) * P.stature, 9)[1], 1])
+            rim = 1 + 0.22 * np.sin(turn * 3 + rng.uniform(0, 6)) + rng.normal(0, 0.10, AROUND)
+            for far, bright in ((0.0, 1.0), (0.35, 0.95), (0.62, 0.45), (1.0, 0.0)):
+                for t, k in zip(turn, rim):
+                    at = np.array([s * x + np.cos(t) * r * far * k, z + np.sin(t) * r * far * k]) * P.stature
+                    d, i = find.query(at, 8)
+                    w = 1 / (d + 1e-4) * (abs(skin[i, 1] - deep) < 0.007) + 1e-9            # the socket itself, no lock or horn near it
+                    v.append([at[0], np.clip((skin[i, 1] * w).sum() / w.sum(), deep - 0.007, deep + 0.007) - 0.0009, at[1]])
+                    n.append([0, -1, 0])
+                    c.append((bright,) * 3)
+            for k in range(3):
+                for i in range(AROUND):
+                    a, b = start + k * AROUND + i, start + k * AROUND + (i + 1) % AROUND
+                    f += [(a, b, b + AROUND), (a, b + AROUND, a + AROUND)] if k else [(a, b + AROUND, a + AROUND)]
+    v, n = np.array(v), np.array(n, float)
+    back = lambda q: np.c_[q[:, 0], q[:, 2], -q[:, 1]].astype("<f4")
+    return back(v), back(n), np.array(c, "<f4"), np.array(f, "<u2")
+
+
 def light(pid: str, path: Path, mesh: tuple) -> None:
     raw = path.read_bytes()
     size = struct.unpack("<I", raw[12:16])[0]
@@ -89,7 +124,9 @@ def light(pid: str, path: Path, mesh: tuple) -> None:
 
 if __name__ == "__main__":
     rec = recipe(sys.argv[1])
-    mesh = caps(Person(recipe(wearer(rec))))
+    body = Person(recipe(wearer(rec)))
     stem = str(ROOT / "assets/forged/characters/{0}/{0}".format(rec["id"]))
+    spots = rec["eyes"].get("embers")
+    mesh = embers(body, Path(stem + ".glb"), spots) if spots else caps(body)
     light(rec["id"], Path(stem + ".glb"), mesh)
     light(rec["id"], Path(stem + "_light.glb"), mesh)
