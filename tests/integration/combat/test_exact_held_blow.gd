@@ -7,6 +7,7 @@ const AHEAD_M: float = 1.0
 const HELD_TICKS: int = 90          # 1.5 s
 const FULL_TICKS: int = 34
 const TURN_TICKS: int = 60
+const PITCH: float = 0.0            # level: at -0.12 the sword's sweep passes some 0.15 m under where these taller bodies are wounded
 
 var _mid: Vector3 = Vector3.ZERO    # the wound's middle and way, world
 var _way: Vector3 = Vector3.ZERO
@@ -23,13 +24,13 @@ func _blow(hold: int, turn: bool) -> void:
 	a.set_physics_process(false)
 	a.health = 1000.0
 	var from: float = 0.0 if turn else PI * 0.5
-	_p.set_look(from, -0.12)
+	_p.set_look(from, PITCH)
 	_step(40)
 	_p.stamina.value = 100.0
 	var attack: Array[StringName] = [InputActions.ATTACK]
 	_step(1, attack, attack)
 	for i: int in range(hold):
-		_p.set_look(lerpf(from, PI * 0.5, minf(float(i + 1) / float(TURN_TICKS), 1.0)), -0.12)
+		_p.set_look(lerpf(from, PI * 0.5, minf(float(i + 1) / float(TURN_TICKS), 1.0)), PITCH)
 		_step(1, attack)
 		await _tree.physics_frame
 	assert_eq(a.hits_taken, 0, "nothing lands while it is held")

@@ -87,6 +87,7 @@ static func _on_crown(body: ExactBody, src: MeshSlicer.Source, posed: PackedVect
 	var best: float = INF
 	var best_t: int = -1
 	var found: Vector3 = Vector3.ZERO
+	body._all_posed()
 	for t: int in range(src.tri_seg.size()):
 		if src.tri_seg[t] != DismemberRules.HEAD or src.tri_cap[t] >= 0 or src.colors[src.indices[t * 3]].a < 0.5:
 			continue
@@ -140,6 +141,7 @@ static func met_gear(body: ExactBody, src: MeshSlicer.Source, posed: PackedVecto
 	var best: float = INF
 	var best_t: int = -1
 	var at: Vector3 = Vector3.ZERO
+	body._all_posed()
 	for t: int in src.gear():
 		var a: Vector3 = posed[src.indices[t * 3]]
 		var b: Vector3 = posed[src.indices[t * 3 + 1]]

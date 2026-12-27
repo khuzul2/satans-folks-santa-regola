@@ -2,6 +2,12 @@ extends ExactCase
 ## Exact wounds through the game's own combat code: every player weapon on a brigand, every adult human enemy, no wound
 ## from a blow that did nothing, and the switch off changing nothing for any weapon.
 
+# en_brigand's body and place per weapon (slots of ExactCase): arrows and a thrown knife need the bare chest of the hooded one
+# (2: the plated one's breastplate takes none); the hand axe the hatted one (1), a step back, where its wedge lies on the skin
+const BODY_OF: Array[int] = [0, 0, 0, 1, 0, 2, 2, 2]
+const AXE_AT_M: float = 1.0
+const BARE: int = 2
+
 ## Distance of a rest point from the body's rest surface, and whether the nearest triangle is gear.
 static func _under(a: CombatActor, point: Vector3) -> Vector2:
 	var src: MeshSlicer.Source = MeshSlicer.read((a.get_node("Dismemberment") as Dismemberment).body_mesh().mesh as ArrayMesh)
@@ -32,7 +38,7 @@ func test_every_weapon_leaves_the_wound_of_its_class() -> void:
 			ExactWound.Kind.GASH, ExactWound.Kind.STAB, ExactWound.Kind.STAB, ExactWound.Kind.GASH]
 	for slot: int in range(8):
 		await _setup(slot)
-		var a: CombatActor = await _foe(&"en_brigand", AT_M[slot], [Enums.BodyPart.TORSO])
+		var a: CombatActor = await _foe(&"en_brigand", AXE_AT_M if slot == AXE else AT_M[slot], [Enums.BodyPart.TORSO], BODY_OF[slot])
 		assert_true(await _attack(slot, a), "%s lands" % NAMES[slot])
 		if slot == FORK:                              # its holes are read a few ticks after, as the drawn fork goes in
 			for i: int in range(8):
@@ -145,7 +151,7 @@ func _wounds_of(a: CombatActor) -> int:
 
 func test_blows_that_do_nothing_leave_no_wound() -> void:
 	await _setup(SWORD)
-	var a: CombatActor = await _foe(&"en_brigand", 1.2, [])
+	var a: CombatActor = await _foe(&"en_brigand", 1.2, [], BARE)      # (a shot at a breastplate leaves no wound at all)
 	for quiet: Enums.HitOutcome in [Enums.HitOutcome.BLOCKED, Enums.HitOutcome.PARRIED, Enums.HitOutcome.EVADED, Enums.HitOutcome.HIT]:
 		_blow(a, quiet, 0.0)
 		print("[EXACT] quiet %d: %d wounds" % [quiet, _wounds_of(a)])
@@ -214,6 +220,11 @@ func test_every_body_has_its_gear_listed_and_every_count_matches() -> void:
 		if seen.has(name) or not path.begins_with("res://assets/forged/"):
 			continue
 		seen[name] = true
+		# the gear is listed for the mesh that is cut: the light sibling's, where the body has one (ExactBody.cut_mesh)
+		var light: String = path.get_basename() + ExactBody.LIGHT + ".glb"
+		if ResourceLoader.exists(light):
+			name = StringName(light.get_file().get_basename())
+			path = light
 		assert_true(tuning.gear_tris.has(name), "%s has no gear entry in ExactCuts.gear_tris" % name)
 		if not tuning.gear_tris.has(name):
 			continue
@@ -429,6 +440,7 @@ func _fight(slot: int) -> Dictionary:
 	_step(1)
 	var damage: Array[float] = []
 	a.damaged.connect(func(_i: HitInfo, r: HitResult) -> void: damage.append(r.damage_dealt))
+	var worn: String = ((a.get_node("Dismemberment") as Dismemberment).body_mesh().get_active_material(0) as ShaderMaterial).shader.resource_path
 	for i: int in range(3):
 		if not a.is_dead():
 			await _attack(slot, a)
@@ -441,7 +453,7 @@ func _fight(slot: int) -> Dictionary:
 		await _tree.physics_frame
 	var d: Dismemberment = a.get_node("Dismemberment") as Dismemberment
 	var body: MeshInstance3D = d.body_mesh()
-	return {"damage": damage, "health": a.health, "mask": d.severed_mask, "limbs": d.limbs_made,
+	return {"worn": worn, "damage": damage, "health": a.health, "mask": d.severed_mask, "limbs": d.limbs_made,
 			"rng": Rng.stream(d.tuning.rng_stream).state, "break": Rng.stream(Projectile.BREAK_STREAM).state,
 			"exact": _exact(a) != null, "shader": (body.get_active_material(0) as ShaderMaterial).shader.resource_path,
 			"mesh": body.mesh.resource_path, "stuck": ProjectilePool.ensure(a).stuck_count()}
@@ -462,7 +474,9 @@ func test_switch_off_changes_nothing_for_any_weapon() -> void:
 		assert_true(hits.size() > 0, "%s: blows landed" % NAMES[slot])
 		var made: bool = off["exact"]
 		assert_false(made, "%s: no ExactBody" % NAMES[slot])
-		assert_eq(off["shader"], SkinMaterial.SHADER_PATH, "%s: master_skin" % NAMES[slot])
+		assert_eq(off["shader"], off["worn"], "%s: the skin it was spawned in" % NAMES[slot])
+		var plain: bool = [SkinMaterial.SHADER_PATH, ExactWounds.FILM_SKIN_PATH].has(off["shader"])
+		assert_true(plain, "%s: no wound shader (%s)" % [NAMES[slot], off["shader"]])
 		assert_eq(off, without, "%s: the same as without the feature" % NAMES[slot])
 		# and switched on, the same damage for the same blows: a wound is only drawn
 		ExactCuts.enabled = true
@@ -531,3 +545,34 @@ func test_the_switch_off_keeps_the_game_as_it_was() -> void:
 		var a: CombatActor = await _foe(&"en_brigand", 2.0, [])
 		a._on_severed(DismemberRules.HAND_R)
 		assert_eq(a.arms_lost, 1 if on else 0, "a severed hand, switch %s" % on)
+
+
+## The hand axe high on the chest of the two bodies that wear nothing there: a horizontal chop at this height lies above the
+## chest's top along its whole length unless it is taken a little lower; and the straight wedge stays on the curve of the chest.
+func test_the_axe_wounds_a_bare_chest_wherever_it_lands() -> void:
+	for variant: int in [1, BARE]:
+		for dist: float in [0.85, 0.9, 0.95, 1.0, 1.05]:
+			for pitch: float in [0.05, 0.0, -0.3]:
+				await _setup(AXE)
+				var a: CombatActor = await _foe(&"en_brigand", dist, [Enums.BodyPart.TORSO], variant)
+				_p.set_look(0.0, pitch)
+				_step(10)
+				var where: String = "body %d, %.2f m, pitch %.2f" % [variant, dist, pitch]
+				assert_true(await _attack(AXE, a), "%s: lands" % where)
+				var e: ExactBody = _exact(a)
+				assert_true(e != null and e.wounds.count() == 1, "%s: a wound" % where)
+				if e == null or e.wounds.count() == 0:
+					continue
+				var w: ExactWound = e.wounds.wounds()[0]
+				var neck: float = a.skeleton.get_bone_global_rest(a.skeleton.find_bone("neck_01")).origin.y
+				var normal: Vector3 = w.normals[0]
+				var from: Vector3 = w.points[0]
+				var line: Vector3 = w.points[w.points.size() - 1] - from
+				line = (line - normal * line.dot(normal)).normalized()
+				for point: Vector3 in w.points:
+					assert_true(point.y < neck - 0.05, "%s: below the neck (%.3f under %.3f)" % [where, point.y, neck])
+					var under: Vector2 = _under(a, point)
+					assert_true(under.x < 0.005, "%s: on the skin (%.3f off)" % [where, under.x])
+					var seen: Vector3 = point - from - normal * (point - from).dot(normal)
+					var aside: float = (seen - line * seen.dot(line)).length()
+					assert_true(aside < 0.002, "%s: straight as seen from the front (%.4f aside)" % [where, aside])

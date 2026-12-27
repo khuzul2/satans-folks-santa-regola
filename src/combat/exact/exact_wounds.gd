@@ -6,7 +6,7 @@ extends RefCounted
 ## The mesh must carry rest positions in CUSTOM0 (MeshSlicer.with_rest).
 
 const SHADER_PATH: String = "res://shaders/exact_skin.gdshader"
-const FILM_SKIN_PATH: String = "res://shaders/film_skin.gdshader"          # the trial villager with hair cards ...
+const FILM_SKIN_PATH: String = "res://shaders/film_skin.gdshader"          # the film bodies, with hair cards ...
 const FILM_SHADER_PATH: String = "res://shaders/film_exact_skin.gdshader"  # ... and its wounds
 const CAP_SHADER_PATH: String = "res://shaders/exact_cap.gdshader"
 const INSIDE_SHADER_PATH: String = "res://shaders/exact_inside.gdshader"
@@ -125,7 +125,8 @@ func setup(skeleton: Skeleton3D, body: MeshInstance3D) -> void:
 ## The wound shader that goes with what `body` wears now.
 static func skin_shader(body: MeshInstance3D) -> Shader:
 	var worn: ShaderMaterial = body.get_active_material(0) as ShaderMaterial
-	var film: bool = worn != null and worn.shader != null and worn.shader.resource_path == FILM_SKIN_PATH
+	# (a severed piece is made from a body that wears its wound shader already)
+	var film: bool = worn != null and worn.shader != null and worn.shader.resource_path in [FILM_SKIN_PATH, FILM_SHADER_PATH]
 	var path: String = FILM_SHADER_PATH if film else SHADER_PATH
 	if not _skins.has(path):
 		_skins[path] = load(path) as Shader

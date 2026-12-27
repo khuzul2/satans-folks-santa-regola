@@ -10,8 +10,13 @@ var _chunks: Dictionary = {}             # Vector2i -> MeshInstance3D
 
 func _process(_delta: float) -> void:
 	var streamer: WorldStreamer = WorldStreamer.current()
-	if streamer != null:
-		sync(streamer)
+	if streamer == null:
+		return
+	# Without a window Godot's stand-in renderer keeps its meshes in a list that is not safe for threads (dummy MeshStorage, 4.7;
+	# the real one is): loading these while the chunks load on theirs damaged memory and crashed one test start in seven.
+	if _chunks.is_empty() and DisplayServer.get_name() == "headless" and not streamer.is_settled():
+		return
+	sync(streamer)
 
 
 ## Builds the stand-ins on first use, then shows exactly those whose chunk `streamer` does not hold.
