@@ -36,6 +36,8 @@ const HELP: Array[String] = [
 	"state               print the current state",
 	"dream               enter the Dream World for testing",
 	"dream_skip          leave it again",
+	"dream_town          enter the dream village for testing",
+	"dream_town_skip     leave it again",
 	"music               what plays, the layers, missing files",
 	"music play <id> | music stop",
 	"quit                quit the game",
@@ -102,6 +104,10 @@ func run(cmd: String) -> Array[String]:
 			return _dream(true)
 		"dream_skip":
 			return _dream(false)
+		"dream_town":
+			return _dream_town(true)
+		"dream_town_skip":
+			return _dream_town(false)
 		"quit":
 			quit_requested = true
 			if tree != null:
@@ -225,6 +231,15 @@ func _music(args: PackedStringArray) -> Array[String]:
 			return _fail("'%s' cannot play (no file, or silenced)" % id)
 		return ["music: playing %s" % id]
 	return _fail("usage: music [play <id> | stop]")
+
+
+func _dream_town(enter: bool) -> Array[String]:
+	if tree == null:
+		return _fail("no tree")
+	var line: String = DreamTown.debug_enter(tree) if enter else DreamTown.debug_skip(tree)
+	if line.begins_with("error: "):
+		return _fail(line.substr(7))
+	return [line]
 
 
 func _dream(enter: bool) -> Array[String]:
