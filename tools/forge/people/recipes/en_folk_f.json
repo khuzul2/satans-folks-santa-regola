@@ -1,5 +1,6 @@
 {
  "sex": "female",
+ "moving_face": true,
  "ages": {"young": 0.62, "old": 0.38},
  "muscle": 0.0,
  "weight": 0.05,

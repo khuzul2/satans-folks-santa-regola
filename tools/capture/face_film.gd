@@ -1,8 +1,9 @@
 class_name FaceFilm
 extends CaptureRunner
 ## A villager whose face moves (FaceMoves), filmed close: the real CombatActor in the combat arena, struck by real blows.
-##   python tools/gd.py capture face_film --out <dir> --size=960x540 --fixed-fps=60 --shot=calm,hit,flee,death|stills [--id=en_folk_priest] [--hour=10] [--every=3]
-## Pictures <shot>_%04d.jpg, one every `every` ticks. stills: the resting face and the four moves, held.
+##   python tools/gd.py capture face_film --out <dir> --size=960x540 --fixed-fps=60 --shot=calm,hit,flee,death|stills [--id=en_folk_priest[,…]] [--hour=10] [--every=3]
+## Pictures <id>_<shot>_%04d.jpg, one every `every` ticks. stills: the resting face and the four moves, held, as <id>_<move>_<yaw>.png
+## (--moves=rest,scream --yaw=0,40; --settle: frames drawn before each is kept).
 
 const EYE_UP_M: float = 0.095                  # Head bone to the eyes on the library head
 const EYE_FWD_M: float = 0.06
@@ -11,11 +12,13 @@ const SECS: Dictionary[String, float] = {"calm": 3.5, "hit": 3.4, "flee": 3.1, "
 var _arena: CombatArena
 var _p: Player
 var _who: CombatActor
+var _id: String = ""                         # who is filmed: the scene in scenes/actors
 var _at: Vector3 = Vector3.ZERO              # the camera's smoothed aim
 var _head: Transform3D = Transform3D.IDENTITY   # the Head bone as last posed: a ragdoll's pose is only there inside skeleton_updated
 
 
 func _build_scene() -> void:
+	_draw(false)
 	Game.new_game(7)
 	get_tree().physics_interpolation = false
 	_arena = (load("res://scenes/arenas/combat_arena.tscn") as PackedScene).instantiate() as CombatArena
@@ -41,18 +44,20 @@ func _build_scene() -> void:
 
 
 func _run_shots() -> void:
-	for shot: String in arg("shot", "calm,hit,flee,death").split(","):
-		await _open(shot)
-		if shot == "stills":
-			await _stills()
-		else:
-			await _film(shot)
-		_who.free()
+	for id: String in arg("id", "en_folk_priest").split(","):
+		_id = id
+		for shot: String in arg("shot", "calm,hit,flee,death").split(","):
+			await _open(shot)
+			if shot == "stills":
+				await _stills()
+			else:
+				await _film(shot)
+			_who.free()
 
 
 func _open(shot: String) -> void:
 	var here: Vector3 = (_arena.get_node("PlayerSpawn") as Marker3D).global_position + Vector3(0.0, 0.05, 0.0)
-	_who = (load("res://scenes/actors/%s.tscn" % arg("id", "en_folk_priest")) as PackedScene).instantiate() as CombatActor
+	_who = (load("res://scenes/actors/%s.tscn" % _id) as PackedScene).instantiate() as CombatActor
 	_who.position = here
 	var to_sun: Vector3 = sun.global_transform.basis.z if sun != null else Vector3.BACK
 	_who.rotation.y = atan2(-to_sun.x, -to_sun.z) + 0.5
@@ -65,10 +70,16 @@ func _open(shot: String) -> void:
 	if shot != "flee":
 		_who.brain._enter(Brain.S.DISABLED)          # he stands where he is, whatever he sees
 		_who.play(&"idle")
-	RenderingServer.render_loop_enabled = false
+	_draw(false)
 	for i: int in range(40):
 		await get_tree().physics_frame
 		_follow(shot)                                # near him already, or the first pictures show his light mesh (BodyDistance)
+
+
+## Without a graphics card each drawn picture costs seconds: only those that are kept are drawn.
+func _draw(on: bool) -> void:
+	RenderingServer.render_loop_enabled = on
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
 
 
 func _film(shot: String) -> void:
@@ -86,12 +97,12 @@ func _film(shot: String) -> void:
 		await get_tree().physics_frame
 		_follow(shot)
 		var draw: bool = tick % every == 0
-		RenderingServer.render_loop_enabled = draw
+		_draw(draw)
 		if draw:
 			await RenderingServer.frame_post_draw
-			viewport.get_texture().get_image().save_jpg(out_dir.path_join("%s_%04d.jpg" % [shot, frame]), 0.92)
+			viewport.get_texture().get_image().save_jpg(out_dir.path_join("%s_%s_%04d.jpg" % [_id, shot, frame]), 0.92)
 			frame += 1
-	print("[CAPTURE] face_film %s frames=%d" % [shot, frame])
+	print("[CAPTURE] face_film %s %s frames=%d" % [_id, shot, frame])
 
 
 func _strike(damage: float, stagger: float, part: Enums.BodyPart) -> void:
@@ -154,11 +165,12 @@ func _stills() -> void:
 			if move >= 0:
 				face.act(move as FaceMoves.Move, 1.0)
 			await get_tree().physics_frame
-		for yaw: float in [0.0, 40.0]:
+		for yaw_: String in arg("yaw", "0,40").split(","):
+			var yaw: float = yaw_.to_float()
 			var f: Transform3D = _face()
 			point_camera(f.origin + f.basis * Vector3.BACK.rotated(Vector3.UP, deg_to_rad(yaw)) * 0.8, f.origin, 30.0)
-			RenderingServer.render_loop_enabled = true
-			for i: int in range(6):
+			_draw(true)
+			for i: int in range(arg("settle", "2").to_int()):
 				await RenderingServer.frame_post_draw
-			viewport.get_texture().get_image().save_png(out_dir.path_join("still_%s_%d.png" % [name_, roundi(yaw)]))
-			RenderingServer.render_loop_enabled = false
+			viewport.get_texture().get_image().save_png(out_dir.path_join("%s_%s_%d.png" % [_id, name_, roundi(yaw)]))
+			_draw(false)

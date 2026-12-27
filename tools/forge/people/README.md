@@ -9,7 +9,7 @@ its targets and `game_engine` weights (CC0). Unpack https://github.com/makehuman
 
 `python3 tools/forge/people/make.py <id> [id ...] [--from=<step>] [--jobs=N]` runs, each with its log in `<work>/<id>/<step>.log`:
 `cloth` (the clothes simulated), `bend` (long skirts in the leg poses of `recipes/leg_poses.json`), `geo`, `atlas`, `head` and `paint`
-(side by side), `export`.
+(side by side), `export`, and `face` for recipes with `"moving_face": true`.
 
 ## A new person
 
@@ -31,9 +31,11 @@ running game, can run out of memory. Persons with `"atlas": 2048` need a quarter
 
 ## A face that moves
 
-`python3 face.py <id>` adds the blend shapes fear, pain, scream and blink, teeth, gums and a tongue to the finished files (a few seconds, no
-bake); in the game `FaceMoves` plays them. It is no step of `make.py` yet: a trial, only `en_folk_priest` has it, and after a new `export` of
-that person it has to run again. `tools/capture/face_film` films the face, `python tools/capture/face_speed.py` measures its cost on a graphics card.
+`face.py`, the last step for recipes with `"moving_face": true`, adds the blend shapes fear, pain, scream and blink, teeth, gums and a
+tongue to the finished files (a few seconds, no bake); in the game `FaceMoves` plays them. `python3 face.py <id>` alone does it to a body
+fresh from `export`, not a second time. Short hair, brows and lashes follow the skin they grow from; the locks of a long beard hang from the
+jaw and stay in front of the collar. The mouth's colours lie in the strip above the atlas where a blind eye has its place (`strips.MOUTH`),
+so nobody has both. `tools/capture/face_film` films the faces, `python tools/capture/face_speed.py` measures their cost on a graphics card.
 
 ## Check
 

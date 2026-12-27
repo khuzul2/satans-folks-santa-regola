@@ -1,5 +1,6 @@
 {
  "sex": "male",
+ "moving_face": true,
  "ages": {
   "young": 0.05,
   "old": 0.95

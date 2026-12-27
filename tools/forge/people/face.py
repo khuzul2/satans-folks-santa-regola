@@ -26,6 +26,8 @@ MOVES = {
     "blink": {"eye-*-closure": 1.0},
 }
 MOVED = 0.0004                               # metres: a vertex that moves less stays out of a shape
+LONG, HANGS = 0.016, 0.14                    # metres: from this length on a strand hangs; radians: so much it turns at most
+LID_AO = 205                                 # of 255: the skin shader inks below about 191
 KIND = {5121: "u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 WIDE = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 
@@ -47,7 +49,7 @@ class Glb:
 
     def view(self, i: int, kind: int, count: int, offset: int = 0) -> np.ndarray:
         v = self.j["bufferViews"][i]
-        assert "byteStride" not in v
+        assert v.get("byteStride", 4) == 4                       # tightly packed: 4 only stands beside colours of four bytes
         return np.frombuffer(self.bin, KIND[kind], count, v.get("byteOffset", 0) + offset)
 
     def read(self, i: int) -> np.ndarray:
@@ -131,6 +133,16 @@ def rigid(a, b, w):
     u, _, vt = np.linalg.svd(((a - ca) * w[:, None]).T @ (b - cb))
     r = vt.T @ np.diag([1, 1, np.sign(np.linalg.det(vt.T @ u.T))]) @ u.T
     return r, ca, cb
+
+
+def little(r, most: float):
+    """The turn `r`, held to `most` radians."""
+    turn = math.acos(np.clip((np.trace(r) - 1) / 2, -1, 1))
+    if turn <= most:
+        return r
+    a = unit(np.array([r[2, 1] - r[1, 2], r[0, 2] - r[2, 0], r[1, 0] - r[0, 1]]))
+    c = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]])
+    return np.eye(3) + math.sin(most) * c + (1 - math.cos(most)) * c @ c
 
 
 class Face:
@@ -219,6 +231,18 @@ class Face:
             x[:, 1] += np.where(inner, np.maximum(back[:, 0], wide[:, 0]), 0)
         return x
 
+    @staticmethod
+    def before(cloth, was, now, away) -> np.ndarray:
+        """How far a lock has to come forward to lie on the clothes it lay on before, instead of slipping into the collar."""
+        out, front = np.zeros(len(now)), Vector((0, -1, 0))
+        for i in np.argsort(away):
+            if cloth.ray_cast(Vector(was[i]), front, .06)[0] is None:
+                hit, _, _, d = cloth.ray_cast(Vector(now[i]), front, .06)
+                out[i] = 0 if hit is None or d > .035 else d + .003    # deeper: that is no collar, the lock is beside a cloak
+        by = np.argsort(away)
+        out[by] = np.maximum.accumulate(out[by])                # what hangs below a pushed place comes along
+        return out
+
     # ---- onto a glb
     def onto(self, path: Path, mouth: bool) -> None:
         G = Glb(path)
@@ -251,11 +275,13 @@ class Face:
         mine = at[g]
         mine = mine[(mine >= 0).all(1)]
         inner = self.inside(x[ids], mine)
-        eyes = {k for s in "lr" for k in [part[np.linalg.norm(x - self.eye[s], axis=1).argmin()]] if k != skin}
+        eyes = {part[(np.linalg.norm(x - self.eye[s], axis=1) + 9.0 * (part == skin)).argmin()] for s in "lr"}
         lash = np.concatenate([self.at[f"helper-{s}-eyelashes-{k}"] for s in "lr" for k in (1, 2)])
         strands = [k for k in np.unique(part[high]) if k != skin and k not in eyes and size[k] < 60 and x[part == k][:, 2].min() > low - .05]
         members = {k: np.flatnonzero(part == k) for k in strands}
         onto_skin, onto_lash = cKDTree(x[ids]), cKDTree(self.v[lash])
+        worn = (part != skin) & ~np.isin(part, [*strands, *eyes])
+        cloth = tree(x, g[worn[g].all(1) & (x[g][:, :, 2].max(1) > low - .20)].tolist())
         G_shapes, moved = {}, {}
         for name in MOVES:
             d = lap(lost[name], se, 2) * fade
@@ -285,7 +311,17 @@ class Face:
                     continue
                 w = np.exp(-(np.linalg.norm(a - x[r], axis=1) / .006) ** 2) + 1e-6
                 R, ca, cb = rigid(a, b, w)
-                full[m] = (y - ca) @ R.T + cb - y
+                away = np.linalg.norm(y - x[r], axis=1)
+                if is_lash or away.max() < LONG:
+                    full[m] = (y - ca) @ R.T + cb - y
+                elif y[:, 2].max() > min(c[2] for c in self.eye.values()) + .012:          # hair of the head hangs from the scalp: the face only nudges it
+                    _, i = onto_skin.query(y, 4)
+                    full[m] = d[i].mean(1) * (1 - ss(.004, .02, far_skin))[:, None]
+                    continue
+                else:                                          # a lock of the beard hangs from the jaw, and its end lies on the chest already
+                    R = little(R, HANGS)
+                    full[m] = (y - x[r]) @ R.T + x[r] - y + w @ (b - a) / w.sum() * (1 - .55 * ss(0, .07, away))[:, None]
+                    full[m, 1] -= self.before(cloth, y, y + full[m], away)
                 strand_n[k] = R
             still = np.linalg.norm(full, axis=1) < MOVED
             full[still] = 0
@@ -408,17 +444,63 @@ class Face:
         print("mouth", len(tri), "triangles")
 
 
-def patch(rec: dict) -> None:
-    """The mouth's colours in textures that were painted before strips.py had them."""
+def lids(face: Face, path: Path) -> tuple:
+    """The skin that lies folded over the open eye: its triangles in the texture, how much each shows only once the lids are shut, and the triangles
+    of the open skin round the eye."""
+    G = Glb(path)
+    turn = lambda x: np.c_[x[:, 0], -x[:, 2], x[:, 1]] / face.P.stature
+    v, uv, T = turn(G.a["POSITION"]), G.a["TEXCOORD_0"], G.f
+    shut = v + turn(G.shapes["blink"][0])
+    area = lambda x: np.linalg.norm(np.cross(x[T[:, 1]] - x[T[:, 0]], x[T[:, 2]] - x[T[:, 0]]), axis=1)
+    grown = area(shut) / np.maximum(area(v), 1e-9)
+    c = v[T].mean(1)
+    far = np.min([np.linalg.norm(c - face.eye[s], axis=1) / face.eye_r[s] for s in "lr"], axis=0)
+    skin = uv[T].mean(1)[:, 1] > .115                          # the strip above the atlas is eyes, lashes and brows
+    lid, ring = skin & (far < 1.45) & (grown > 1.2), skin & (far > 1.7) & (far < 2.6)
+    return uv[T[lid]], ss(1.2, 2.0, grown[lid]), uv[T[ring]]
+
+
+def lighten(a: np.ndarray, kind: str, lid: tuple) -> None:
+    """The baker found the folded skin in the dark and the skin shader inks what is dark, so shut lids had black blotches. Texture rows from the top."""
+    from PIL import Image, ImageDraw, ImageFilter
+    S = a.shape[0]
+    tri, w, ring = lid
+    x0, y0 = np.maximum((tri.min((0, 1)) * S).astype(int) - 24, 0)
+    x1, y1 = np.minimum((tri.max((0, 1)) * S).astype(int) + 24, S)
+    im = Image.new("L", (int(x1 - x0), int(y1 - y0)))
+    draw = ImageDraw.Draw(im)
+    for t, k in sorted(zip(tri.tolist(), w.tolist()), key=lambda q: q[1]):
+        draw.polygon([(x * S - x0, y * S - y0) for x, y in t], fill=round(k * 255))
+    m = np.asarray(im.filter(ImageFilter.MaxFilter(3 if S < 4096 else 5)).filter(ImageFilter.GaussianBlur(S / 1400)), float) / 255
+    q = a[y0:y1, x0:x1]
+    if kind == "ao":
+        q[:] = np.maximum(q, q + (LID_AO - q.astype(float)) * m)
+        return
+    at = (ring.mean(1) * S).astype(int)
+    skin = np.median(a[at[:, 1], at[:, 0], :3].mean(1))
+    soft = np.asarray(Image.fromarray(q[:, :, :3]).convert("L").filter(ImageFilter.GaussianBlur(S / 340)), float)
+    q[:, :, :3] = (q[:, :, :3] * (1 + m * (np.clip(skin * .9 / np.maximum(soft, 1), 1, 3) - 1))[:, :, None]).clip(0, 255)
+
+
+def patch(rec: dict, lid: tuple) -> None:
+    """The mouth's colours in textures that were painted before strips.py had them, and lids that can be seen shut."""
     from PIL import Image
 
-    from strips import mouth_patch
+    from strips import MOUTH, mouth_patch
     stem = str(ROOT / "assets/forged/characters/{0}/{0}".format(wearer(rec))) + "_"
+    a = np.array(Image.open(stem + "albedo.webp"))[::-1]
+    b = a.copy()
+    mouth_patch(b, "albedo")
+    if np.abs(a.astype(int) - b)[a != b].sum() < 6 * MOUTH[2] ** 2 * a.size:
+        return                                                  # done before: a .webp loses a little each time it is saved
     for n, kw in (("albedo.webp", {"quality": 95, "method": 2, "exact": True, "alpha_quality": 100}), ("normal.webp", {"quality": 95, "method": 2}), ("rough.png", {}), ("ao.png", {}), ("mask.png", {})):
-        im = Image.open(stem + n)
-        a = np.array(im)[::-1].copy()
-        mouth_patch(a, n.split(".")[0])
-        Image.fromarray(a[::-1]).save(stem + n, **kw)
+        kind = n.split(".")[0]
+        a = np.array(Image.open(stem + n))[::-1].copy()
+        mouth_patch(a, kind)
+        a = a[::-1].copy()
+        if kind in ("ao", "albedo"):
+            lighten(a, kind, lid)
+        Image.fromarray(a).save(stem + n, **kw)
 
 
 if __name__ == "__main__":
@@ -429,4 +511,5 @@ if __name__ == "__main__":
     base_ = str(ROOT / "assets/forged/characters/{0}/{0}".format(rec_["id"]))
     face.onto(Path(base_ + ".glb"), True)
     face.onto(Path(base_ + "_light.glb"), False)
-    patch(rec_)
+    if "face_of" not in rec_:
+        patch(rec_, lids(face, Path(base_ + ".glb")))
