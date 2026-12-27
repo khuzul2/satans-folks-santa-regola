@@ -66,14 +66,20 @@ static func lines_of(says: StringName) -> int:
 	return n
 
 
-## Fills `wear`. `wear_of`: VillageDirector.wear_of; without a village one of the looks each could have.
+## Fills `wear`; who has nothing to wear is left out of `list` and told. `wear_of`: VillageDirector.wear_of; without a village one of the looks each could have.
 static func dress(list: Array[Entry], wear_of: Callable = Callable()) -> void:
 	var looks: VillageLooks = VillageLooks.load_default()
-	for e: Entry in list:
+	for i: int in range(list.size() - 1, -1, -1):
+		var e: Entry = list[i]
 		if wear_of.is_valid():
 			e.wear = wear_of.call(e.who)
-		if e.wear == null:
-			var could: Array = looks.looks_for(e.who)
+		if e.wear != null:
+			continue
+		var could: Array = looks.looks_for(e.who)
+		if could.is_empty():
+			push_error("DreamRoster: no body for %s" % e.who)
+			list.remove_at(i)
+		else:
 			e.wear = could[absi(hash(e.who)) % could.size()]
 
 

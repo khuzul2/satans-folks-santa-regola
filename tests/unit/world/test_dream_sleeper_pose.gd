@@ -119,6 +119,17 @@ func test_every_hand_stays_within_reach_and_every_bone_is_a_number() -> void:
 			assert_true(slid < 0.03, "%s %s: the feet stay (%.3f m)" % [body, _name(act), slid])
 
 
+## As the game moves them: the clip under a work must not close the open hands again.
+func test_open_hands_stay_open_when_time_goes_on() -> void:
+	for act: DreamSleeperPose.Act in [Act.OFFER, Act.AWAKE, Act.SOW] as Array[DreamSleeperPose.Act]:
+		var s: DreamSleeper = _sleeper(act, &"npc_baker")
+		var finger: int = s.skeleton.find_bone("index_02_r")
+		var open: Quaternion = s.skeleton.get_bone_pose_rotation(finger)
+		for i: int in range(10):
+			s.advance(0.1, 1.0, null)
+		assert_true(open.angle_to(s.skeleton.get_bone_pose_rotation(finger)) < 0.02, _name(act))
+
+
 func test_the_working_hand_moves_and_the_guard_hardly() -> void:
 	var pose: DreamSleeperPose = _pose_on(MAN, Act.HAUL)
 	for act: DreamSleeperPose.Act in _whole():

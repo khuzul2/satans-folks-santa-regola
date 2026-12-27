@@ -130,7 +130,8 @@ func set_talking(value: bool) -> void:
 func advance(delta: float, calm: float, candles: DreamCandles) -> void:
 	_candles = candles
 	pose.time += delta * calm
-	_clips.advance(delta)
+	if _clips.active:              # a work that poses the whole body has put the clip away
+		_clips.advance(delta)
 	skeleton.advance(delta)
 
 
@@ -163,6 +164,7 @@ func _build_candle() -> void:
 		_wax_mat.emission_energy_multiplier = 0.25
 	_candle_wax = Node3D.new()
 	_candle_wax.name = "CandleWax"
+	_candle_wax.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF     # it goes with the pose, not with the ticks
 	add_child(_candle_wax)
 	_part(_candle_wax, _wax, _wax_mat, Vector3(0.0, WAX_H * 0.5, 0.0))
 	var light: OmniLight3D = OmniLight3D.new()

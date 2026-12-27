@@ -229,17 +229,17 @@ func test_the_whole_village_is_there_but_the_watch() -> void:
 	Clock.set_hour(19.5)
 	await _frames(3)
 	var town: DreamTown = await _enter()
-	var village: VillageDirector = VillageDirector.current()
 	assert_eq(town.roster.size(), 65)
-	var there: Dictionary[StringName, bool] = {}
-	for one: DreamSleeper in town.sleepers:
-		there[one.actor_id] = true
-	var gone: int = 0
+	var gone: Array[StringName] = []
 	for e: DreamRoster.Entry in town.roster:
-		assert_eq(there.has(e.who), not village.on_watch(e.who), String(e.who))
-		gone += 0 if there.has(e.who) else 1
-	assert_true(gone >= 1, "somebody has the watch")
-	assert_eq(town.sleepers.size() + gone, 65)
+		if not town.sleepers.any(func(one: DreamSleeper) -> bool: return one.actor_id == e.who):
+			gone.append(e.who)
+	assert_eq(town.sleepers.size() + gone.size(), 65)
+	# the posts of the evening: the captain, two of the first night watch, and the church and inn
+	assert_eq(gone.size(), 5, str(gone))
+	assert_true(gone.has(&"npc_captain"))
+	for who: StringName in gone:
+		assert_eq((Content.get_def(who) as ActorDef).combat_profile, &"en_watchman", String(who))
 
 
 func test_the_dead_stand_awake_and_say_nothing() -> void:
@@ -261,7 +261,8 @@ func test_the_dead_stand_awake_and_say_nothing() -> void:
 	assert_eq(dead.candle_index, -1, "no candle")
 	assert_null(dead.get_node_or_null("CandleWax"))
 	for mi: Node in dead.find_children("*", "MeshInstance3D", true, false):
-		assert_null((mi as MeshInstance3D).get_surface_override_material(0), "eyes open")
+		var skin: ShaderMaterial = (mi as MeshInstance3D).get_active_material(0) as ShaderMaterial
+		assert_true(skin == null or skin.shader.resource_path != DreamSleeper.SHADER, "eyes open")
 	# the head follows from 12 m, not looked at
 	var from: Vector3 = dead.to_global(Vector3(8.0, 0.0, 9.0))
 	dead.watch(from, false, 10.0)
@@ -275,6 +276,11 @@ func test_everybody_wears_what_they_wear_by_day() -> void:
 	for s: DreamSleeper in town.sleepers:
 		var by_day: VillageLooks.Look = village.wear_of(s.actor_id)
 		assert_eq(s.body_path.get_file().get_basename(), String(by_day.body), String(s.actor_id))
+		if by_day.dye != &"":
+			var worn: ShaderMaterial = (s.skeleton.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D) \
+					.get_active_material(0) as ShaderMaterial
+			assert_eq(worn.get_shader_parameter(&"cloth_a"),
+					(by_day.material() as ShaderMaterial).get_shader_parameter(&"cloth_a"), "the dye of %s" % s.actor_id)
 
 
 func test_the_far_cost_less_and_never_show_the_bare_pose() -> void:

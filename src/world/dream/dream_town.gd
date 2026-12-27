@@ -204,9 +204,8 @@ func _close(amount: float) -> void:
 func _watch(delta: float) -> void:
 	var eye: Vector3 = player.camera.global_position
 	var ahead: Vector3 = -player.camera.global_basis.z
-	var all: Array[DreamSleeper] = sleepers.duplicate()
-	all.append(mestema)
-	for s: DreamSleeper in all:
+	for m: DreamCrowd.Member in crowd.members:
+		var s: DreamSleeper = m.sleeper
 		var to: Vector3 = s.global_position + Vector3(0.0, 1.55, 0.0) - eye
 		var looked: bool = to.length() < LOOK_M and ahead.dot(to.normalized()) > LOOK_DOT
 		s.watch(player.global_position, looked, delta * _calm)
