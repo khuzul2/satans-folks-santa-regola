@@ -129,18 +129,15 @@ func _woman(id: String) -> Woman:
 	w.arms.skeleton = w.skeleton
 	w.arms.look_every_s = Vector2.ZERO
 	w.root.add_child(w.arms)
-	_take_points(w, model)
+	_take_points(w)
 	w.skeleton.skeleton_updated.connect(_measure.bind(w))
 	_women.append(w)
 	return w
 
 
 ## The points of her skin and clothes that can come near the bundle, with the bones that carry them.
-func _take_points(w: Woman, model: Node) -> void:
-	var body: MeshInstance3D = null
-	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
-		if (node as MeshInstance3D).skin != null:
-			body = node as MeshInstance3D
+func _take_points(w: Woman) -> void:
+	var body: MeshInstance3D = _body_mesh(w.skeleton)
 	var skin: Skin = body.skin
 	for i: int in range(skin.get_bind_count()):
 		w.binds.append(skin.get_bind_pose(i))
@@ -389,6 +386,30 @@ func test_it_goes_onto_an_actor_and_off_again() -> void:
 	await _tree.process_frame
 	actor.queue_free()                                       # and with her it goes too
 	await _tree.process_frame
+
+
+## The gown of en_folk_f* folds in on itself at the upper arms: two pieces of cloth lie there, moved by her bones and in her own material.
+func test_the_sleeves_are_whole_where_the_gown_needs_it() -> void:
+	for id: String in BODIES:
+		var w: Woman = _woman(id)
+		await _tree.process_frame
+		var sleeves: MeshInstance3D = w.skeleton.get_node_or_null("Sleeves") as MeshInstance3D
+		assert_eq(sleeves != null, w.arms.sleeved.has(StringName(id)), id)
+		assert_false(w.arms.has_node("Sleeves"), id + ": it hangs on her skeleton or is gone")
+		if sleeves == null:
+			continue
+		var body: MeshInstance3D = _body_mesh(w.skeleton)
+		assert_eq(sleeves.skin, body.skin, id)
+		assert_eq(sleeves.get_node(sleeves.skeleton), w.skeleton, id)
+		assert_eq(sleeves.material_override, body.get_active_material(0), id)
+		assert_true(body.mesh.get_aabb().grow(0.02).encloses(sleeves.mesh.get_aabb()), "%s: it was made for another body" % id)
+
+
+func _body_mesh(skeleton: Skeleton3D) -> MeshInstance3D:
+	for node: Node in skeleton.find_children("*", "MeshInstance3D", true, false):
+		if (node as MeshInstance3D).skin != null and node.name != &"Sleeves":
+			return node as MeshInstance3D
+	return null
 
 
 func test_the_light_infant_is_shown_from_afar() -> void:

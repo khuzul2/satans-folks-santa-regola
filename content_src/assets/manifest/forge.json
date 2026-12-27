@@ -1608,6 +1608,19 @@
       ]
     },
     {
+      "id": "infant_sleeves",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/forge_infant_sleeves.py",
+      "recipe": "python3 tools/forge/forge_infant_sleeves.py; godot --headless --path . res://tools/import/infant_sleeves.tscn",
+      "purpose": "Two pieces of sleeve over the upper arms of en_folk_f, _f_b and _f_c while they hold an infant: there the skinned gown folds in on itself (scenes/props/village/infant_in_arms.tscn)",
+      "source_material": "computed from the posed gown of en_folk_f; it wears that body's own material",
+      "files": [
+        "assets/forged/characters/clips/infant_sleeves.json",
+        "assets/forged/characters/clips/infant_sleeves.res"
+      ]
+    },
+    {
       "id": "clips_infant_held",
       "source": "mocap",
       "script": "tools/forge/hold_infant_clips.py",
