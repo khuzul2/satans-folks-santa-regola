@@ -66,6 +66,7 @@ var _delta: float = 1.0 / 60.0
 var _hostiles: PackedVector3Array = PackedVector3Array()
 var _other_full: int = 0                           # full bodies the limit cannot send to sleep: other actors, the bound
 var _full_now: int = 0                             # all full bodies at the start of the tick
+var _promised: int = 0                             # light ones the ranking has given a place: they wake within this tick
 var _minding_full: int = 0                         # how many of `_ranked` are there for what they mind alone
 var _ranked: Dictionary[StringName, bool] = {}     # who may be full for being near or threatened (nearest first, to the limit)
 var _grid: Dictionary[Vector2i, PackedVector3Array] = {}
@@ -126,6 +127,11 @@ func begin_tick(delta: float, tick: int, people: Array[VillageDirector.Person]) 
 		_put(director.player.global_position)
 	if tick % RANK_EVERY == 0:
 		_rank(people)
+	# places given are taken: else a hold or the aim of somebody stepped earlier takes one of them too, and both are full
+	_promised = 0
+	for p: VillageDirector.Person in people:
+		if p.light and not p.dead and is_instance_valid(p.body) and _ranked.has(p.id):
+			_promised += 1
 
 
 ## Of those who may wish to be full (near the player or an enemy, or minding something), the nearest, as many as the limit has left.
@@ -155,6 +161,7 @@ func _take_place(p: VillageDirector.Person, close: bool) -> void:
 		return
 	_ranked[p.id] = true
 	_minding_full += 0 if close else 1
+	_promised += 1 if p.light else 0
 
 
 ## True when this person is light now and has been seen to: the director has nothing more to do with the body this tick.
@@ -187,7 +194,7 @@ func _wants_full(p: VillageDirector.Person, index: int) -> bool:
 		p.full_until = _tick + int(HOLD_S / _delta)
 		return true
 	# a hold (a blow or a noise a moment ago, a body just made) and the aim give way when the limit is full: only MUST does not
-	var room: bool = _full_now + (1 if p.light else 0) <= director.full_limit
+	var room: bool = _ranked.has(p.id) or _full_now + _promised + (1 if p.light else 0) <= director.full_limit
 	if _tick < p.full_until and room:
 		return true
 	if _eye != Vector3.INF:
@@ -363,6 +370,7 @@ func wake(p: VillageDirector.Person) -> void:
 		return
 	p.light = false
 	_full_now += 1
+	_promised -= 1 if _ranked.has(p.id) else 0
 	var a: CombatActor = p.body
 	a.light_wake = Callable()
 	_pass_the_sleep(a, float(_tick - p.slept_tick) * _delta)
