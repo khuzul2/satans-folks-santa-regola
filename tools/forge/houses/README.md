@@ -18,6 +18,9 @@ The surfaces: `surfaces.py` fetches the scans from Poly Haven (CC0) and the heig
 | `layout.py` | the kit house as walls, storeys, openings and chimneys |
 | `masonry.py` | how the dressed stones lie at corners, arches and jambs |
 | `mesh.py` | the shapes, each with its levels of detail |
+| `roof.py` | split shingles, purlins and gables of the better houses |
+| `church.py` | the church's nave: stone gables, round windows, buttresses, the great door |
+| `market_cross.py` | the cross in the square on its steps |
 | `build.py` | puts a house together and writes the shell |
 
 A shell's surface carries the tone of its stone or board in the vertex colour (0.5 = as the texture is;
