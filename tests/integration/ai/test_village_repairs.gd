@@ -69,6 +69,7 @@ func test_a_grown_death_rebuilds_only_who_lost_somebody_and_as_a_full_rebuild_wo
 	var kept: Dictionary[StringName, String] = _days(d)
 	d.children._built_for.clear()
 	d.children._scores.clear()
+	d.children._grown_from.clear()
 	d.children.refresh()
 	var anew: Dictionary[StringName, String] = _days(d)
 	for id: StringName in anew:

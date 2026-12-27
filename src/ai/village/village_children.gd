@@ -51,6 +51,8 @@ var days_built: int = 0                                  # how often a child's d
 var _days: Dictionary[StringName, Array] = {}            # child -> their day before it is spaced among the others
 var _built_for: Dictionary[StringName, String] = {}      # child -> the parent, home and living grown of it that day was made with
 var _scores: Dictionary[StringName, float] = {}          # grown person -> _score: their day never changes
+var _grown_in: Dictionary[String, Array] = {}            # house -> its living grown, as of this refresh
+var _grown_from: Dictionary[StringName, PackedFloat32Array] = {}  # place -> when the grown set out from it: never changes
 var _parents: Dictionary[StringName, StringName] = {}
 var _beside: Dictionary[String, Vector3] = {}
 var _tuning: VillageTuning
@@ -103,6 +105,13 @@ func parent_of(id: StringName) -> StringName:
 func refresh() -> void:
 	var before: Dictionary[StringName, StringName] = _parents.duplicate()
 	_parents.clear()
+	_grown_in.clear()
+	for p: VillageDirector.Person in director._people:     # one pass: a death is a tick of the fight
+		if not p.dead and not p.child:
+			var house: String = house_of(p.home)
+			if not _grown_in.has(house):
+				_grown_in[house] = []
+			_grown_in[house].append(p)
 	for id: StringName in infants:
 		_parents[id] = _best_parent(infants[id].home)
 	for p: VillageDirector.Person in kids:
@@ -115,7 +124,8 @@ func refresh() -> void:
 		var grown: VillageDirector.Person = director._person(parent)
 		if grown != null and house_of(grown.home) != house_of(p.own_home):
 			p.home = grown.home                        # taken in
-		var made_for: String = "%s|%s|%d" % [parent, p.home, _living_grown(house_of(p.home))]
+		var there: Array = _grown_in.get(house_of(p.home), [])
+		var made_for: String = "%s|%s|%d" % [parent, p.home, there.size()]
 		if _built_for.get(p.id, "") != made_for:
 			_built_for[p.id] = made_for
 			_days[p.id] = _build_day(p, grown)
@@ -152,14 +162,6 @@ func _copy(day: Array) -> Array[ScheduleRules.Leg]:
 	return out
 
 
-func _living_grown(house: String) -> int:
-	var n: int = 0
-	for p: VillageDirector.Person in director._people:
-		if not p.dead and not p.child and house_of(p.home) == house:
-			n += 1
-	return n
-
-
 func _best_parent(home: StringName) -> StringName:
 	var house: String = house_of(home)
 	var tried: Array[String] = []
@@ -167,9 +169,7 @@ func _best_parent(home: StringName) -> StringName:
 		tried.append(house)
 		var best: StringName = &""
 		var best_score: float = -INF
-		for p: VillageDirector.Person in director._people:
-			if p.dead or p.child or house_of(p.home) != house:
-				continue
+		for p: VillageDirector.Person in _grown_in.get(house, []):
 			var score: float = _score(p)
 			if score > best_score or (score == best_score and String(p.id) < String(best)):
 				best = p.id
@@ -374,15 +374,16 @@ func _leg_at(day: Array[ScheduleRules.Leg], now_s: float) -> ScheduleRules.Leg:
 
 ## No child sets out on the heels of somebody who leaves the same place (the grown ones' departures stay as they are).
 func _space() -> void:
-	var from: Dictionary[StringName, PackedFloat32Array] = {}
-	for p: VillageDirector.Person in director._people:
-		if p.child:
-			continue
-		for leg: ScheduleRules.Leg in p.day:
-			if leg.travel_s > 0.0:
-				var list: PackedFloat32Array = from.get(leg.from_place, PackedFloat32Array())
-				list.append(leg.depart_s)
-				from[leg.from_place] = list
+	if _grown_from.is_empty():
+		for p: VillageDirector.Person in director._people:
+			if p.child:
+				continue
+			for leg: ScheduleRules.Leg in p.day:
+				if leg.travel_s > 0.0:
+					var list: PackedFloat32Array = _grown_from.get(leg.from_place, PackedFloat32Array())
+					list.append(leg.depart_s)
+					_grown_from[leg.from_place] = list
+	var from: Dictionary[StringName, PackedFloat32Array] = _grown_from.duplicate(true)
 	var cycle: float = Clock.tuning.cycle_real_s
 	var gap: float = VillageDirector.SET_OUT_GAP_S
 	for p: VillageDirector.Person in kids:
