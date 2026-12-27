@@ -179,8 +179,11 @@ def old_tree(rec: dict, level: int) -> tuple[Surface, Surface]:
     def shade(p: np.ndarray) -> np.ndarray:
         return 0.60 + 0.40 * np.clip(np.linalg.norm((p - middle) / [spread, (high - low) / 2, spread], axis=-1), 0, 1) ** 1.4
 
-    ends = 0
+    ends, gone = 0, set()                                                       # what grew on from an old break fell with it
     for n, run in enumerate(chains(parent, r)):
+        if run[0] in gone:
+            gone.update(run)
+            continue
         line, thick = pos[run], r[run].copy()
         own = np.random.default_rng(rec["seed"] * 1000 + n)
         long = float(np.linalg.norm(np.diff(line, axis=0), axis=1).sum())
@@ -189,6 +192,7 @@ def old_tree(rec: dict, level: int) -> tuple[Surface, Surface]:
         dead = n and thick[0] > 0.03 and own.random() < rec.get("stubs", 0.0)     # an old break: the limb ends short and blunt
         if dead:
             cut = max(2, int(len(line) * own.uniform(0.15, 0.4)))
+            gone.update(run[cut + 1:])
             line, thick = line[:cut + 1], thick[:cut + 1]
         if long < (0.0, 0.5, 0.9)[level] and thick[0] < 0.03:
             pass                                                                # its twigs alone will do

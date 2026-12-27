@@ -8,6 +8,6 @@ resource_name = "mat_twigs_bare"
 shader = ExtResource("1_shader")
 shader_parameter/albedo_tex = ExtResource("2_albedo")
 shader_parameter/tint = Color(0.6000, 0.6000, 0.6000, 1)
-shader_parameter/mip_gain = 0.25
+shader_parameter/mip_gain = 0.08
 shader_parameter/underside = 0.9
 shader_parameter/through = 0.1

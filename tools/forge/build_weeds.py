@@ -140,6 +140,7 @@ class Plant:
         line = foot + UP * high * t + out * high * lean * t ** 2
         for side in (np.array([-out[2], 0.0, out[0]]), out):
             self.add(line, side, np.full(4, high * w / h / 2 * wide), cell, 0.0, 1.0, 0.0, tone)
+        self.add(line[:3], side, np.array([0.005, 0.004, 0.003]) * high, "stem", 0.0, 1.0, 0.6, tone)      # its picture is too thin to hold from afar
 
 
 def burdock(p: Plant, rng: np.random.Generator) -> None:
@@ -179,11 +180,13 @@ def balm(p: Plant, rng: np.random.Generator) -> None:
 
 
 def stalks(p: Plant, rng: np.random.Generator) -> None:
+    """Drawn at 0.3 to 0.5 of this size, as the flower it stands in for: knee to hip high."""
     for i in range(7):
         turn = i * 2.4
-        p.stalk(np.array([math.cos(turn), 0.0, math.sin(turn)]) * rng.uniform(0.05, 0.42), turn + rng.uniform(-0.8, 0.8), rng.uniform(0.05, 0.35), rng.uniform(0.75, 1.45), ("stalk_dry", "stalk_dry", "stalk_seed")[i % 3], 1.0, rng.uniform(0.7, 1.0))
+        p.stalk(np.array([math.cos(turn), 0.0, math.sin(turn)]) * rng.uniform(0.1, 0.75), turn + rng.uniform(-0.8, 0.8), rng.uniform(0.05, 0.30), rng.uniform(1.4, 2.5),
+                ("stalk_dry", "stalk_dry", "stalk_seed")[i % 3], 0.8, rng.uniform(0.7, 1.0))
     for i in range(5):
-        p.leaf(np.zeros(3) + UP * 0.01, i * 1.35, rng.uniform(0.5, 0.9), rng.uniform(0.9, 1.4), rng.uniform(0.26, 0.4), ("dock_dry", "dock_long")[i % 2], 0.8, 0.06, 3, 0.25, 0.85)
+        p.leaf(np.zeros(3) + UP * 0.02, i * 1.35, rng.uniform(0.6, 1.0), rng.uniform(0.9, 1.5), rng.uniform(0.55, 0.8), ("dock_dry", "dock_long")[i % 2], 0.8, 0.12, 3, 0.25, 0.85)
 
 
 def main() -> None:
