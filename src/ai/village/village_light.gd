@@ -66,6 +66,7 @@ var _delta: float = 1.0 / 60.0
 var _hostiles: PackedVector3Array = PackedVector3Array()
 var _other_full: int = 0                           # full bodies the limit cannot send to sleep: other actors, the bound
 var _full_now: int = 0                             # all full bodies at the start of the tick
+var _promised: int = 0                             # light ones the ranking has given a place: they wake within this tick
 var _minding_full: int = 0                         # how many of `_ranked` are there for what they mind alone
 var _ranked: Dictionary[StringName, bool] = {}     # who may be full for being near or threatened (nearest first, to the limit)
 var _grid: Dictionary[Vector2i, PackedVector3Array] = {}
@@ -126,6 +127,11 @@ func begin_tick(delta: float, tick: int, people: Array[VillageDirector.Person]) 
 		_put(director.player.global_position)
 	if tick % RANK_EVERY == 0:
 		_rank(people)
+	# places given are taken: else a hold or the aim of somebody stepped earlier takes one of them too, and both are full
+	_promised = 0
+	for p: VillageDirector.Person in people:
+		if p.light and not p.dead and is_instance_valid(p.body) and _ranked.has(p.id):
+			_promised += 1
 
 
 ## Of those who may wish to be full (near the player or an enemy, or minding something), the nearest, as many as the limit has left.
@@ -155,6 +161,12 @@ func _take_place(p: VillageDirector.Person, close: bool) -> void:
 		return
 	_ranked[p.id] = true
 	_minding_full += 0 if close else 1
+	_promised += 1 if p.light else 0
+
+
+## Full bodies there are, and places given to light ones who have yet to wake.
+func _taken() -> int:
+	return _full_now + _promised
 
 
 ## True when this person is light now and has been seen to: the director has nothing more to do with the body this tick.
@@ -166,7 +178,7 @@ func step(p: VillageDirector.Person, index: int) -> bool:
 		if p.light:
 			wake(p)
 		return false
-	if p.light and p.free and _full_now < director.full_limit and (_tick + index) % DOOR_EVERY == 0 \
+	if p.light and p.free and _taken() < director.full_limit and (_tick + index) % DOOR_EVERY == 0 \
 			and not (p.wishes or p.brain.provoked or p.brain.routine_paused):
 		wake(p)                                   # calm and off their way: there is room to walk back with their collisions
 		return false
@@ -187,7 +199,7 @@ func _wants_full(p: VillageDirector.Person, index: int) -> bool:
 		p.full_until = _tick + int(HOLD_S / _delta)
 		return true
 	# a hold (a blow or a noise a moment ago, a body just made) and the aim give way when the limit is full: only MUST does not
-	var room: bool = _full_now + (1 if p.light else 0) <= director.full_limit
+	var room: bool = _ranked.has(p.id) or _taken() + (1 if p.light else 0) <= director.full_limit
 	if _tick < p.full_until and room:
 		return true
 	if _eye != Vector3.INF:
@@ -202,8 +214,10 @@ func _wants_full(p: VillageDirector.Person, index: int) -> bool:
 	p.near = _flat(player.global_position, a.global_position) < (NEAR_OUT_M if p.near else NEAR_IN_M)
 	var close: bool = p.near or _threatened(a.global_position)
 	if p.wishes or close:
-		if not _ranked.has(p.id):
-			_take_place(p, close)                 # a place is free: at once, not at the next ranking
+		# a place is free: at once, not at the next ranking. For a light one only while there is a body free too: holds
+		# given this tick are not taken back from those already stepped, so the two would both be full
+		if not _ranked.has(p.id) and (not p.light or _taken() < director.full_limit):
+			_take_place(p, close)
 		return _ranked.has(p.id)
 	return false
 
@@ -341,7 +355,7 @@ func _sleep(p: VillageDirector.Person) -> bool:
 	elif not p.free:
 		var place: PlaceDef = director._places.get(p.slot.to_place)
 		p.free = place == null or _flat(at, _back_to(p, place)) > AT_SPOT_M
-	if p.free and _full_now <= director.full_limit and _tick >= p.full_until and not p.wishes:
+	if p.free and _taken() <= director.full_limit and _tick >= p.full_until and not p.wishes:
 		return false                              # room for a full body: it walks back with its collisions
 	if not p.light:
 		_full_now -= 1
@@ -365,6 +379,7 @@ func wake(p: VillageDirector.Person) -> void:
 		return
 	p.light = false
 	_full_now += 1
+	_promised -= 1 if _ranked.has(p.id) else 0
 	var a: CombatActor = p.body
 	a.light_wake = Callable()
 	_pass_the_sleep(a, float(_tick - p.slept_tick) * _delta)
@@ -410,7 +425,7 @@ func died(at: Vector3, people: Array[VillageDirector.Person]) -> void:
 
 ## A noise or a death near: full at once while the limit has room; else they mind it light (the ranking takes the nearest).
 func _rouse(p: VillageDirector.Person) -> void:
-	if _full_now < director.full_limit:
+	if _taken() < director.full_limit:
 		stirred(p)
 
 
@@ -458,7 +473,7 @@ func _run_route(p: VillageDirector.Person, index: int, far: float) -> void:
 	var at: Vector3 = a.global_position
 	var move_every: int = MOVE_TICKS[2] if p.hidden else (MOVE_TICKS[1] if far > MOVE_FAR_M else MOVE_TICKS[0])
 	if (_tick + index) % CLEAR_EVERY == 0 and p.walked_m < p.in_m - 0.01 and not _clear(a, _ahead(p, p.walked_m, p.aside, at.y)):
-		if _full_now < director.full_limit:
+		if _taken() < director.full_limit:
 			p.full_until = _tick + int(BLOCKED_HOLD_S / _delta)
 			wake(p)
 		else:

@@ -1,0 +1,249 @@
+{
+ "sex": "male",
+ "fights": true,
+ "ages": {
+  "young": 0.6,
+  "old": 0.4
+ },
+ "muscle": -0.2,
+ "weight": -0.95,
+ "own": 1.0,
+ "height": 2.0,
+ "seed": 839,
+ "light": 0.8,
+ "atlas": 2048,
+ "targets": {
+  "head/head-oval": 0.5,
+  "head/head-fat-decr": 1.5,
+  "head/head-scale-vert-incr": 0.9,
+  "head/head-scale-horiz-decr": 0.5,
+  "cheek/*-cheek-volume-decr": 1.5,
+  "cheek/*-cheek-inner-decr": 1.2,
+  "cheek/*-cheek-bones-incr": 0.9,
+  "nose/nose-width2-decr": 0.8,
+  "nose/nose-scale-depth-decr": 0.4,
+  "nose/nose-hump-incr": 0.3,
+  "mouth/mouth-upperlip-volume-decr": 1.0,
+  "mouth/mouth-lowerlip-volume-decr": 1.0,
+  "mouth/mouth-scale-horiz-decr": 0.3,
+  "chin/chin-jaw-drop-incr": 1.3,
+  "chin/chin-height-incr": 0.8,
+  "chin/chin-width-decr": 0.5,
+  "eyes/*-eye-push1-in": 1.3,
+  "eyes/*-eye-push2-in": 1.3,
+  "eyes/*-eye-scale-incr": 0.4,
+  "eyes/*-eye-bag-incr": 0.7,
+  "forehead/forehead-temple-decr": 1.4,
+  "forehead/forehead-scale-vert-incr": 0.5,
+  "neck/neck-scale-horiz-decr": 1.0,
+  "neck/neck-scale-vert-incr": 0.8,
+  "arms/*-upperarm-scale-vert-incr": 0.9,
+  "arms/*-lowerarm-scale-vert-incr": 1.0,
+  "arms/*-upperarm-fat-decr": 0.8,
+  "arms/*-lowerarm-fat-decr": 0.8,
+  "legs/*-upperleg-fat-decr": 0.8,
+  "legs/*-lowerleg-fat-decr": 0.8,
+  "hands/*-hand-fingers-length-incr": 1.4,
+  "hands/*-hand-fingers-diameter-decr": 0.7,
+  "hands/*-hand-scale-incr": 0.4,
+  "expression/units/caucasian/mouth-open": 1.0,
+  "asym/asym-mouth-1-l": 0.6,
+  "asym/asym-jaw-2-r": 0.7,
+  "asym/asym-eye-4-l": 0.5
+ },
+ "garments": [
+  {
+   "kind": "dress",
+   "name": "rag",
+   "hem": 0.62,
+   "hem_ease": 0.09,
+   "ease": {
+    "hip": 0.06,
+    "waist": 0.045,
+    "chest": 0.03
+   },
+   "belt": 1.0,
+   "belt_ease": 0.012,
+   "sleeve": [
+    [
+     0.1,
+     0.09
+    ],
+    [
+     0.2,
+     0.085
+    ],
+    [
+     0.3,
+     0.08
+    ]
+   ],
+   "sleeve_end": 0.28,
+   "neck": 1.46,
+   "neck_front": 0.15,
+   "neck_wide": 0.15,
+   "shrink": -0.05,
+   "mat": "wool",
+   "thread": 0.0034,
+   "ragged": [
+    0.18,
+    0.1,
+    0.07
+   ],
+   "colour": [
+    "#0f0e0d",
+    "#262320"
+   ],
+   "tone": 0.5,
+   "wear": 1.8,
+   "spatter": "fine",
+   "splash": "#0c0b0a"
+  }
+ ],
+ "belt": {
+  "kind": "rope",
+  "tail": 0.2,
+  "over": "rag",
+  "sit": 0.5,
+  "grey": [
+   "#1b1814",
+   "#38322a"
+  ]
+ },
+ "legs": {
+  "bare": true
+ },
+ "hair": {
+  "style": "none",
+  "colour": "#1a1714",
+  "grey": 0.2,
+  "grey_colour": "#37322c"
+ },
+ "beard": null,
+ "brows": {
+  "amount": 0
+ },
+ "lashes": 0.0,
+ "skin": {
+  "age": 1.0,
+  "red": 0.0,
+  "beard": 0.0,
+  "dirt": 1.0,
+  "spots": 0.5,
+  "hair": "#1a1714",
+  "lips": "#1b1714",
+  "tone": [
+   "#26221f",
+   "#3b3430"
+  ],
+  "ribs": 1.2,
+  "bald": 1.0,
+  "crop": 0.0,
+  "beast": {
+   "legs": "goat",
+   "char": 1.0,
+   "colour": [
+    "#0c0b0a",
+    "#282321"
+   ],
+   "glow": [
+    "#4a1304",
+    "#c65a1e"
+   ],
+   "crust": "#6f6a63",
+   "cracks": 0.72,
+   "plates": 26.0,
+   "fur": "#15120f",
+   "head_fire": 0.6,
+   "wide": 0.55,
+   "mouth": 0.7
+  },
+  "dead": 0.6
+ },
+ "eyes": {
+  "iris": "#1a1212",
+  "white": "#2a2222",
+  "red": 1.0
+ },
+ "material": {
+  "day_warmth": -1.0
+ },
+ "bends": [],
+ "fur": {
+  "legs": 180
+ },
+ "gear": [
+  {
+   "kind": "spikes",
+   "seed": 7,
+   "colour": [
+    "#4d463a",
+    "#968b74"
+   ],
+   "places": [
+    [
+     -28,
+     1.0,
+     0.17,
+     0.017
+    ],
+    [
+     24,
+     1.25,
+     0.235,
+     0.019
+    ],
+    [
+     -62,
+     0.75,
+     0.13,
+     0.014
+    ],
+    [
+     66,
+     0.7,
+     0.105,
+     0.013
+    ],
+    [
+     -105,
+     0.9,
+     0.2,
+     0.017
+    ],
+    [
+     112,
+     1.0,
+     0.16,
+     0.016
+    ],
+    [
+     178,
+     1.3,
+     0.12,
+     0.014
+    ],
+    [
+     -4,
+     2.2,
+     0.09,
+     0.012
+    ],
+    [
+     150,
+     0.5,
+     0.1,
+     0.012
+    ]
+   ]
+  },
+  {
+   "kind": "hooves",
+   "colour": [
+    "#15120f",
+    "#39322a"
+   ]
+  }
+ ],
+ "chest": 0.9
+}

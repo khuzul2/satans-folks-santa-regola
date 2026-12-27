@@ -4,7 +4,7 @@ extends Node
 ## at the places; those indoors are left out), the body limit raised to match, and the ticks timed:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/playtest/crowd.tscn -- --count=66
 ## `--counts=0,24,66` times them one after the other in this process. `--hour=9.5 --ticks=1800 --x=5 --z=9 --yaw=0 --full=N` (the limit of full
-## bodies; without it the game's). `--children=1` switches the children on. `--light=0` keeps everybody full (what it was before the light level). `--out=<abs json>`.
+## bodies; without it the game's). `--children=0` leaves the children out. `--light=0` keeps everybody full (what it was before the light level). `--out=<abs json>`.
 ## `--flee=30`: as the timing begins, so many of the nearest to the well run from it, as after a massacre there (`full` then: the most full
 ## bodies seen in the timing).
 
@@ -22,7 +22,7 @@ func _arg(key: String, fallback: String) -> String:
 
 func _ready() -> void:
 	var tuning: VillageTuning = load(VillageTuning.PATH) as VillageTuning     # held, or the director would load it anew
-	tuning.children_present = _arg("children", "0") != "0"
+	tuning.children_present = _arg("children", "1") != "0"
 	var out: Array[Dictionary] = []
 	for text: String in _arg("counts", _arg("count", "66")).split(","):
 		var result: Dictionary = await run(self, text.to_int(), _arg("hour", "9.5").to_float(), _arg("ticks", "1800").to_int(),
@@ -68,6 +68,8 @@ static func populate(director: VillageDirector, count: int, hour: float) -> void
 		p.home = model.home
 		p.flag = ScheduleRules.stay_home_flag(p.id)
 		p.look = model.look
+		p.wear = model.wear
+		p.stride = model.stride
 		p.stagger_s = fmod(float(i) * 0.37, 4.0)
 		@warning_ignore("integer_division")
 		var round_n: int = 1 + i / models.size()

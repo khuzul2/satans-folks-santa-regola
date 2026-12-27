@@ -4,11 +4,13 @@
 
 [resource]
 script = ExtResource("1")
-children_present = false
+old_pace = 0.92
+hurry_from_hour = 20.0
+children_present = true
 kin_houses = Dictionary[StringName, StringName]({&"house_1": &"house_8", &"house_8": &"house_1", &"house_2": &"house_3", &"house_3": &"house_2", &"house_5": &"house_6", &"house_6": &"house_5", &"house_7": &"house_4", &"square_row_1": &"square_row_2", &"square_row_3": &"square_row_5", &"square_row_4": &"square_row_5", &"baker": &"square_row_1"})
-child_scale = Vector3(0.58, 0.75, 0.92)
+child_grow = PackedFloat32Array(0.93, 0.98, 1.04, 1.09, 0.91, 0.94, 0.98, 1.02, 1.05, 1.08, 0.95, 0.98, 1, 1.04)
 child_haste = 1.08
-child_run = 0.9
+child_run = 1.0
 child_lag_s = 1.4
 child_wake_hour = 5.0
 child_door_hour = 7.0

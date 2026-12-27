@@ -22,7 +22,7 @@ import forge_common as fc  # noqa: E402
 
 CUTS = ((0, 1), (0, 3), (0, 6), (3, 4), (4, 5), (6, 7), (7, 8), (0, 2), (2, 9), (2, 11), (9, 10), (11, 12))
 UPRIGHT = {(0, 1), (0, 2), (2, 9), (2, 11), (9, 10), (11, 12)}
-LIGHT = {"body": .22, "extras": .20, "dress": .26, "apron": .30, "hood": .24, "wrap": .28, "kerchief": .24, "wrap_l": .3, "wrap_r": .3, "shoe": .35, "belt": .4, "tail": .5, "gear": .5, "rope": .5, "fleece": .22}
+LIGHT = {"body": .22, "extras": .20, "dress": .26, "apron": .30, "hood": .24, "wrap": .28, "kerchief": .24, "wrap_l": .3, "wrap_r": .3, "shoe": .35, "belt": .4, "tail": .5, "gear": .5, "rope": .5, "fleece": .22, "straw": .34}
 STEM = "assets/forged/characters/{0}/{0}"
 
 
@@ -38,7 +38,8 @@ def textures(rec: dict) -> None:
     Image.fromarray(f(np.dstack([d["A"], d["AL"]]))).save(out + "albedo.webp", quality=95, method=2, exact=True, alpha_quality=100)
     Image.fromarray(f(d["N"])).save(out + "normal.webp", quality=95, method=2)
     R, iron = d["R"], iron_map(d)
-    for n, a in (("rough", R if iron is None else np.dstack([R, iron, R])), ("ao", d["O"]), ("mask", d["M"])):
+    fire = d["G"] if "G" in d.files and d["G"].any() else None
+    for n, a in (("rough", R if iron is None and fire is None else np.dstack([R, 0 * R if iron is None else iron, R if fire is None else fire])), ("ao", d["O"]), ("mask", d["M"])):
         Image.fromarray(f(half(a))).save(f"{out}{n}.png")
 
 
@@ -47,16 +48,22 @@ def iron_map(d):
     return d["I"] if "I" in d.files and d["I"].any() else None
 
 
+def has_fire(d) -> bool:
+    """Whether fire glows anywhere in the body's hide: the blue channel of the roughness map, above 0.02."""
+    return "G" in d.files and bool((d["G"] > 0.02 * 255).any())
+
+
 def settings(rec: dict) -> None:
     """Material and import settings, taken from the first film villager."""
     pid, like, own = rec["id"], "en_villager_film", wearer(rec) == rec["id"]
     iron = {} if not own or iron_map(np.load(WORK / pid / "tex.npz")) is None else {"iron_amount": 1.0}
+    fire = {} if not own or not has_fire(np.load(WORK / pid / "tex.npz")) else {"ember_amount": 1.0}
     mats = ROOT / "assets/forged/materials/characters"
     for name, dyes in ({"": {}, **rec.get("dyes", {})} if own else {}).items():
         t = (mats / f"mat_{like}_skin.tres").read_text(encoding="utf-8").replace(like, pid)
         full = f"mat_{pid}{'_' + name if name else ''}_skin"
         t = t.replace(f'resource_name = "mat_{pid}_skin"', f'resource_name = "{full}"')
-        for k, c in {**iron, **rec.get("material", {}), **dyes}.items():
+        for k, c in {**iron, **fire, **rec.get("material", {}), **dyes}.items():
             v = c if isinstance(c, (int, float)) else "Color(%s, 1)" % ", ".join("%.4f" % x for x in c)
             t = "\n".join(q for q in t.split("\n") if not q.startswith(f"shader_parameter/{k} ="))
             t = t.rstrip("\n") + f"\nshader_parameter/{k} = {v}\n"
@@ -480,16 +487,16 @@ class Export:
         o.modifiers.clear()
         if self.light:
             k = (LIGHT.get(n) or LIGHT.get(self.kind.get(n, n.split("_")[0]), .4)) * self.rec.get("light", 1.0)
-            if n == "fleece":
+            if n in ("fleece", "straw"):
                 mantle.thin(o, k)
             else:
                 m = o.modifiers.new("d", "DECIMATE")
                 m.ratio, m.use_collapse_triangulate = k, True
                 bpy.ops.object.modifier_apply(modifier="d")
-        if "bone" not in o:
+        if "bone" not in o and n != "straw":
             self.twist(o)
         normal = None
-        if n in ("extras", "fleece"):
+        if n in ("extras", "fleece", "straw"):
             c = [Vector(q.vector) for q in o.data.corner_normals]
             normal = {lp.vertex_index: c[lp.index] for lp in o.data.loops}
         bm = bmesh.new()
@@ -502,10 +509,13 @@ class Export:
         if self.kind.get(n) and not self.light:
             bm.normal_update()
             self.hems(bm)
-        if n not in ("extras", "fleece"):
+        if n not in ("extras", "fleece", "straw"):
             bmesh.ops.triangulate(bm, faces=bm.faces)
         uv2 = bm.loops.layers.uv.new("UV2")
         S = {f: self.segment(f.calc_center_median()) if n == "body" else self.part_segment(n, f.calc_center_median(), None) for f in bm.faces}
+        if n == "straw":                       # a stalk goes where its root sits
+            own = bm.verts.layers.int["seg"]
+            S = {f: f.verts[0][own] for f in bm.faces}
         for f, s in S.items():
             for lp in f.loops:
                 lp[uv2].uv = ((s + .5) / 16, 1.0)
@@ -513,7 +523,7 @@ class Export:
             self.caps(bm, S, uv0, uv2)
         bm.to_mesh(o.data)
         bm.free()
-        for a in [a.name for a in o.data.attributes if a.name.startswith("own")]:
+        for a in [a.name for a in o.data.attributes if a.name.startswith("own") or n == "straw" and a.name in ("card", "row", "seg")]:
             o.data.attributes.remove(o.data.attributes[a])
         dye = o.data.color_attributes.new("COLOR_0", "BYTE_COLOR", "POINT")
         dye.data.foreach_set("color", [x for _ in o.data.vertices for x in (float(o.get("tint_a", 0)), float(o.get("tint_b", 0)), 0.0, 1.0)])
@@ -651,4 +661,5 @@ if __name__ == "__main__":
         textures(R)
     Export(R, False).run()
     Export(R, True).run()
-    settings(R)
+    if "mesh" not in sys.argv:              # shade.py wants the mesh before anything is painted
+        settings(R)

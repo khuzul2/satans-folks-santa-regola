@@ -10,12 +10,14 @@ from scipy.interpolate import PchipInterpolator
 from scipy.spatial import ConvexHull, cKDTree
 from scipy.ndimage import gaussian_filter1d, map_coordinates, maximum_filter, median_filter
 
+from beast import hooves, horns, spikes      # noqa: F401  (kinds of a recipe's "gear")
 from extras import grid, merge, pipe
 from mantle import find, leg, thong          # noqa: F401  (kinds of a recipe's "gear")
 from noise3 import value
+from straw import cowl, stake             # noqa: F401
 
 BONE_SEGMENT = {"Head": 1, "clavicle_l": 0, "clavicle_r": 0, "spine_03": 0, "spine_02": 0, "pelvis": 2, "upperarm_l": 3, "lowerarm_l": 4,
-                "upperarm_r": 6, "lowerarm_r": 7, "calf_l": 10, "calf_r": 12, "hand_l": 5, "hand_r": 8}
+                "upperarm_r": 6, "lowerarm_r": 7, "calf_l": 10, "calf_r": 12, "foot_l": 10, "foot_r": 12, "neck_01": 1, "hand_l": 5, "hand_r": 8}
 
 
 def spread(a, n, ring=(False, False)):

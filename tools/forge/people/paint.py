@@ -56,6 +56,7 @@ class Texels:
         self.col = np.zeros((self.n, 3), np.float32)
         self.h = np.zeros(self.n, np.float32)
         self.rough = np.full(self.n, 0.9, np.float32)
+        self.glow = np.zeros(self.n, np.float32)            # fire in the cracks of a demon
         self.iron = np.zeros(self.n, np.float32)            # 1 on bare metal, about 0.35 on rust (master_skin, iron_amount)
         self.mask = np.zeros((self.n, 4), np.float32)
         self.mask[:, 3] = 0.5
@@ -100,7 +101,7 @@ class Painter:
         self.Nm = np.zeros((S, S, 3), np.uint8)
         self.Nm[:] = (128, 128, 255)
         self.R = np.full((S, S), 230, np.uint8)
-        self.I = np.zeros((S, S), np.uint8)
+        self.I, self.G = np.zeros((S, S), np.uint8), np.zeros((S, S), np.uint8)
         self.M = np.zeros((S, S, 4), np.uint8)
         self.M[..., 3] = 128
         self.O = np.full((S, S), 255, np.uint8)
@@ -111,6 +112,7 @@ class Painter:
         self.A[y, x] = t.col.clip(0, 1) * 255 + 0.5
         self.R[y, x] = t.rough.clip(0, 1) * 255
         self.I[y, x] = t.iron.clip(0, 1) * 255
+        self.G[y, x] = t.glow.clip(0, 1) * 255
         self.M[y, x] = t.mask.clip(0, 1) * 255
         self.O[y, x] = t.ao * 255
 
@@ -792,6 +794,12 @@ class Painter:
             m = self.mat[n]
             if m == "skin":
                 self.skin(t)
+                if self.rec["skin"].get("sack"):
+                    import straw
+                    straw.sack(self, t, self.rec["skin"]["sack"])
+                if self.rec["skin"].get("beast"):
+                    import beast
+                    beast.hide(self, t, self.rec["skin"]["beast"])
             elif m in ("wool", "linen", "quilt", "hide"):
                 # Creases of the T-pose open in motion: a steep baked slope at the bottom of one would face away from the sky, a black sliver.
                 t.B[:, :2] *= (0.2 + 0.8 * sm(0.25, 0.75, t.ao))[:, None]
@@ -809,7 +817,7 @@ class Painter:
             self.put(t)
             print("painted", n, t.n, round(time.time() - t0, 1), "s", t.col.mean(0).round(3), flush=True)
         AL = strips.paint(self)
-        np.savez(self.d / "tex.npz", A=self.A, AL=AL, N=self.Nm, R=self.R, I=self.I, M=self.M, O=self.O)
+        np.savez(self.d / "tex.npz", A=self.A, AL=AL, N=self.Nm, R=self.R, I=self.I, G=self.G, M=self.M, O=self.O)
 
 
 if __name__ == "__main__":

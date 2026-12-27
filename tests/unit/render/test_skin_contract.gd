@@ -119,3 +119,16 @@ func test_instance_uniform_budget() -> void:
 		if line.begins_with("instance uniform"):
 			count += 1
 	assert_eq(count, 13)
+
+
+func test_both_skin_shaders_glow_only_where_the_material_asks() -> void:
+	for path: String in [SkinMaterial.SHADER_PATH, ExactWounds.SHADER_PATH]:
+		var code: String = FileAccess.get_file_as_string(path)
+		assert_true(code.contains("uniform float ember_amount : hint_range(0.0, 4.0) = 0.0;"), path + ": off by default")
+		var from: int = code.find("if (ember_amount > 0.0) {")
+		var to: int = code.find("\n\t}\n", from)
+		var read: int = code.find("surface.b")
+		assert_true(from > 0 and read > from and read < to, path + ": blue is read behind ember_amount")
+		assert_eq(code.count("surface.b"), 1, path + ": and nowhere else")
+		assert_eq(code.count("texture(roughness_tex"), 1, path + ": no second read of the map")
+

@@ -356,7 +356,8 @@ func test_the_mourners_of_a_burial_are_not_also_about_the_village() -> void:
 	var about: int = 0
 	var away: int = 0
 	for id: StringName in _director.people():
-		var villager: bool = String(id).begins_with("amb_") and Content.actor(id).combat_profile == &"en_villager"
+		var villager: bool = String(id).begins_with("amb_") and Content.actor(id).combat_profile == &"en_villager" \
+				and not ChildRules.is_child(Content.actor(id))              # children are no mourners
 		if villager:
 			about += 1 if _director.body_of(id) != null else 0
 			away += 1 if _director.is_indoors(id) else 0
@@ -462,7 +463,7 @@ func test_a_save_from_the_village_of_24() -> void:
 	_make_village(10.0)
 	await _settle()
 	var alive: Array[StringName] = _director.people()
-	assert_eq(alive.size(), 63)
+	assert_eq(alive.size(), 63 + 15, "the grown, and the children who walk")
 	for id: StringName in [&"amb_01", &"amb_16", &"npc_blacksmith"]:
 		assert_false(alive.has(id), String(id))
 		assert_null(_director.body_of(id), String(id))

@@ -1,0 +1,129 @@
+extends TestCase
+## The film bodies on the village's people, in the real village: everybody in the body their sex, age and trade give them, faces and dyes
+## dealt so that one house and one place of work differ, the same in every build of a valley, and pace and size with the legs.
+
+const SPOT: Vector2 = Vector2(5.0, 9.0)
+const NAMED: Dictionary[StringName, StringName] = {&"npc_priest": &"en_folk_priest", &"npc_innkeeper": &"en_folk_host",
+		&"npc_blacksmith": &"en_folk_smith", &"npc_housekeeper": &"en_folk_keeper", &"npc_herbalist": &"en_folk_herbs",
+		&"npc_captain": &"en_folk_watch", &"npc_madman": &"en_folk_madman"}
+
+var _tree: SceneTree
+var _slice: VillageSlice
+
+
+func before_each() -> void:
+	_tree = Engine.get_main_loop() as SceneTree
+	Game.new_game(1)
+
+
+func after_each() -> void:
+	await _free()
+	Game.new_game(1)
+
+
+func _free() -> void:
+	if _slice != null:
+		_slice.queue_free()
+		_slice = null
+	for i: int in range(5):
+		await _tree.physics_frame
+
+
+func _village(valley: int) -> VillageDirector:
+	await _free()
+	Game.new_game(valley)
+	_slice = VillageSlice.build(_tree.root, 12.0, SPOT)
+	await _slice.settle()
+	return _slice.director
+
+
+func _worn(d: VillageDirector) -> Dictionary[StringName, String]:
+	var out: Dictionary[StringName, String] = {}
+	for id: StringName in d.people():
+		var look: VillageLooks.Look = d.wear_of(id)
+		if look != null:
+			out[id] = String(look.key())
+	return out
+
+
+func test_everybody_wears_the_body_of_their_sex_age_and_trade() -> void:
+	var d: VillageDirector = await _village(1)
+	var looks: VillageLooks = d.looks
+	var bodies: Dictionary[StringName, int] = {}
+	var grown: int = 0
+	for p: VillageDirector.Person in d._people:
+		if p.child:
+			continue                                  # their bodies are not of the wardrobe (test_village_child_bodies)
+		assert_not_null(p.wear, "%s is dressed" % p.id)
+		if p.wear == null:
+			continue
+		grown += 1
+		bodies[p.wear.body] = bodies.get(p.wear.body, 0) + 1
+		assert_false(String(p.wear.body).contains("child") or String(p.wear.body).contains("infant"), "%s: no child body" % p.id)
+		if NAMED.has(p.id):
+			assert_eq(p.wear.body, NAMED[p.id], "%s: their own body" % p.id)
+		elif p.watch:
+			assert_eq(p.wear.body, &"en_folk_watch", "%s: the watch" % p.id)
+		else:
+			var row: Dictionary = looks.wardrobe[String(looks.family_of(p.id))]
+			var faces: Array = row["faces"]
+			var dyes: Array = row["dyes"]
+			assert_true(faces.has(String(p.wear.body)), "%s: %s is not of %s" % [p.id, p.wear.body, looks.family_of(p.id)])
+			assert_true(dyes.has(String(p.wear.dye)), "%s: dye %s" % [p.id, p.wear.dye])
+	assert_eq(grown, 66, "the grown")
+	assert_eq(bodies.get(&"en_folk_watch", 0), 9, "eight watchmen and the captain")
+	print("[WARDROBE] bodies %s" % [bodies])
+	# one house and one place of work: not the same face in the same dye
+	var roof: Array[String] = []
+	var work: int = 0
+	var near: Array[String] = []
+	for a: VillageDirector.Person in d._people:
+		for b: VillageDirector.Person in d._people:
+			if a.id >= b.id or a.watch or b.watch or a.child or b.child or a.wear.key() != b.wear.key():
+				continue
+			if a.home == b.home:
+				roof.append("%s %s in %s" % [a.id, b.id, a.wear.key()])
+			for place: StringName in d._work_places(a):
+				if d._work_places(b).has(place):
+					work += 1
+					near.append("%s %s at %s in %s" % [a.id, b.id, place, a.wear.key()])
+					break
+	assert_true(roof.is_empty(), "alike under one roof: %s" % [roof])
+	print("[WARDROBE] alike at one place of work: %d %s" % [work, near])
+	assert_true(work <= 2, "%s" % [near])
+
+
+func test_the_same_valley_dresses_the_same_and_another_does_not() -> void:
+	var first: Dictionary[StringName, String] = _worn(await _village(3))
+	var again: Dictionary[StringName, String] = _worn(await _village(3))
+	assert_eq(again, first, "the same valley, built again")
+	assert_ne(_worn(await _village(4)), first, "another valley")
+
+
+func test_the_body_in_the_world_is_the_one_dealt_and_walks_at_the_pace_of_its_legs() -> void:
+	var d: VillageDirector = await _village(1)
+	for i: int in range(200):
+		await _tree.physics_frame
+	var seen: int = 0
+	for p: VillageDirector.Person in d._people:
+		if p.child:
+			continue
+		var size: Vector2 = VillageLooks.size_of(p.wear.body)
+		var base: float = (Content.get_def(&"arch_watchman" if p.watch else &"arch_villager") as ArchetypeDef).walk_speed
+		assert_almost(p.arch.walk_speed, base * size.x, 0.001, "%s: stride" % p.id)
+		assert_true(p.speed <= p.arch.walk_speed * (1.0 + VillageDirector.SPEED_SPREAD) + 0.001, "%s: pace %.2f" % [p.id, p.speed])
+		var body: CombatActor = d.body_of(p.id)
+		if body == null:
+			continue
+		seen += 1
+		assert_eq(body.model_root.scene_file_path.get_file(), "%s.glb" % p.wear.body, "%s: the model" % p.id)
+		assert_almost(body.stride, size.x, 0.001, "%s: the run's steps" % p.id)
+		var mesh: MeshInstance3D = (body.get_node("Dismemberment") as Dismemberment).body_mesh()
+		if p.wear.dye != &"":
+			assert_eq(mesh.get_surface_override_material(0), p.wear.material(), "%s: the dye" % p.id)
+		assert_not_null(body.get_node_or_null(NodePath(BodyDistance.NODE_NAME)), "%s: a light mesh far off" % p.id)
+		assert_true(body.skeleton.find_bone(body.archetype.hand_bone) >= 0, "%s: a hand" % p.id)
+		if p.watch:
+			assert_not_null(body.get_node_or_null("Model/Armature/Skeleton3D/HipLantern/Hang/Flame"), "%s: lantern" % p.id)
+			assert_not_null(body.weapon_node, "%s: sword" % p.id)
+	assert_true(seen >= 20, "%d bodies" % seen)

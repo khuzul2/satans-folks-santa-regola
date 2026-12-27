@@ -15,10 +15,10 @@
   "expression/units/caucasian/eye-right-closure": 1.0
  },
  "swaddle": {
-  "length": 0.44,
-  "shoulders": 0.098,
-  "depth": 0.07,
-  "foot": 0.062
+  "length": 0.38,
+  "shoulders": 0.082,
+  "depth": 0.064,
+  "foot": 0.048
  },
  "garments": [
   {
@@ -26,22 +26,22 @@
    "name": "cap",
    "mat": "linen",
    "colour": [
-    "#857b69",
-    "#9a917f"
+    "#6c6353",
+    "#7f7564"
    ],
-   "tone": 1.4,
-   "wear": 0.6
+   "tone": 1.05,
+   "wear": 0.9
   },
   {
    "kind": "swaddle",
    "name": "swaddle",
    "mat": "linen",
    "colour": [
-    "#776c57",
-    "#8f846e"
+    "#5d5443",
+    "#736855"
    ],
-   "tone": 1.3,
-   "wear": 0.8
+   "tone": 1.0,
+   "wear": 1.0
   }
  ],
  "hair": {
@@ -59,7 +59,7 @@
   "lips": "#85534a"
  },
  "brows": {
-  "amount": 26,
+  "amount": 0,
   "thick": 0.35
  },
  "eyes": {
