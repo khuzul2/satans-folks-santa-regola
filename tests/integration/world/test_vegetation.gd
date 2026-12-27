@@ -252,7 +252,7 @@ func test_tree_colliders_follow_the_trunk_shape_offset() -> void:
 
 
 func test_multimesh_node_count_stays_low() -> void:
-	assert_true(_field.multimesh_total <= 7500, "MultiMeshInstance3D count %d (3700 before the coarse cells; PM1-L2 added species, needs rendering/limits/global_shader_variables/buffer_size raised)" % _field.multimesh_total)
+	assert_true(_field.multimesh_total <= 8200, "MultiMeshInstance3D count %d (3700 before the coarse cells; PM1-L2 added species, needs rendering/limits/global_shader_variables/buffer_size raised; 1300 are the firs' `light_shadow` casters, which take no slot there)" % _field.multimesh_total)
 
 
 func test_coarse_levels_cover_every_tree() -> void:

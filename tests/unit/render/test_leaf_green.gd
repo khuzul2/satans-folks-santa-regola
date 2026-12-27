@@ -2,12 +2,13 @@ extends TestCase
 ## VIS-27: a slight touch of green in the vegetation by day; nothing else takes it, night is as authored.
 
 const DIR: String = "res://assets/forged/materials/"
-const VEGETATION_MATERIALS: Array[String] = ["mat_pine", "mat_needles_tall", "mat_billboard_tree", "mat_billboard_tall", "mat_leaves", "mat_leaves_tree", "mat_moss"]
+const VEGETATION_MATERIALS: Array[String] = ["mat_pine", "mat_needles_tall", "mat_needles_fir", "mat_billboard_tree", "mat_billboard_tall", "mat_leaves", "mat_leaves_tree", "mat_moss"]
 const VEGETATION_SHADERS: PackedStringArray = ["bush.gdshader", "far_tree.gdshader", "fern.gdshader", "grass.gdshader",
 		"grass_cover.gdshader", "grass_fern.gdshader", "weed.gdshader"]
 ## Engine materials with a leaf texture (or none): its path, to judge the colour the albedo makes of it.
 const TEXTURES: Dictionary = {
 	"mat_needles_tall": "res://assets/forged/textures/tex_pine_needles/albedo.png",
+	"mat_needles_fir": "res://assets/forged/textures/tex_fir_boughs/albedo.png",
 	"mat_pine": "res://assets/forged/textures/foliage/Leaves_Pine.png",
 	"mat_billboard_tree": "res://assets/forged/textures/billboards/tree_atlas.png",
 	"mat_billboard_tall": "res://assets/forged/textures/billboards/tree_atlas.png",

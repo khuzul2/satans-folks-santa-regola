@@ -4,7 +4,8 @@
     python tools/forge/build_firs.py [id prefix]            writes assets/forged/nature/<id>.glb and .json, its levels as <id>_lod1, _lod2
 
 Each living branch of the model tree becomes two bent cards that follow its line: the branch seen from above and, standing in it, the branch
-seen from the side. Level 0 also gets the bare wood near the trunk as a stick. Recipe: content_src/models/firs.json. numpy only, deterministic.
+seen from the side. Level 0 also gets the bare wood near the trunk as a stick. Recipe: content_src/models/firs.json. Every card is trimmed to its needles, because clear pixels cost
+time too. numpy and PIL only, deterministic.
 Heights and feet are those of the firs they stand in for, so the places in vegetation.json, their scales and their solid trunks hold.
 Vertex colour red is the shade inside the crown (needles.gdshader).
 """
@@ -18,6 +19,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "assets/forged/nature"
@@ -28,6 +30,7 @@ SIDES = (8, 6, 4)
 RINGS = (12, 6, 3)
 PARTS = (4, 2, 1)                                # pieces along a card
 SKEL = json.loads((ROOT / "content_src/models/fir_skeleton.json").read_text())
+ALPHA = np.asarray(Image.open(ROOT / "assets/forged/textures/tex_fir_boughs/albedo.png").getchannel("A"))
 
 
 def unit(v: np.ndarray) -> np.ndarray:
@@ -76,6 +79,19 @@ def along(line: np.ndarray, at: np.ndarray) -> np.ndarray:
     return p + over * unit(line[-1] - line[-3])
 
 
+def trim(px: list[int], s: np.ndarray, end: float) -> tuple[np.ndarray, np.ndarray]:
+    """First and last row of a picture that has needles, for each cut s along the branch: enough for the pieces on both sides of it."""
+    x, y, w, h = px
+    solid = ALPHA[y:y + h, x:x + w] > 40
+    col = np.clip(np.round(s / end * w).astype(int), 0, w)
+    first, last = [], []
+    for i in range(len(s)):
+        rows = np.where(solid[:, col[max(i - 1, 0)]:max(col[min(i + 1, len(s) - 1)], 1)].any(1))[0]
+        first.append(max(rows[0] - 2, 0) if len(rows) else h / 2)
+        last.append(min(rows[-1] + 3, h) if len(rows) else h / 2)
+    return np.array(first, float), np.array(last, float)
+
+
 def pick(length: float, rng: random.Random) -> int:
     """A branch picture that needs little stretching for a branch of this length."""
     near = sorted(range(len(SKEL["boughs"])), key=lambda i: abs(math.log(SKEL["boughs"][i]["length"] / length)))
@@ -99,19 +115,21 @@ def branch(leaf: Surface, bark: Surface, line: np.ndarray, stretch: float, level
     px = SKEL["atlas"]
     # seen from above: a shallow roof, its edges a little lower than the branch
     x, y, w, h = g["top_px"]
-    across = np.array([-1.0, 0.0, 1.0] if level == 0 else [-1.0, 1.0])
-    pos = p[:, None] + side[:, None] * (across * g["half"] * k)[None, :, None] - over[:, None] * (np.abs(across) * 0.16 * g["half"] * k)[None, :, None]
+    first, last = trim(g["top_px"], s, g["end"])
+    v = np.stack([first, np.clip(np.full(len(s), h / 2), first, last), last], 1) if level == 0 else np.stack([first, last], 1)
+    across = (v / h * 2 - 1) * (1 if flip else -1)                              # -1 to 1 over the whole width of the picture
+    pos = p[:, None] + side[:, None] * (across * g["half"] * k)[..., None] - over[:, None] * (np.abs(across) * 0.16 * g["half"] * k)[..., None]
     if level:
         pos = pos + over[:, None] * 0.08 * g["half"] * k
-    v = (0.5 - 0.5 * across * (-1 if flip else 1)) * h
-    uv = np.stack(np.broadcast_arrays((x + s / g["end"] * w)[:, None], (y + v)[None]), -1) / px
-    nor = unit(out[:, None] * 0.45 + UP * 0.9 + side[:, None] * (across * 0.35)[None, :, None])
+    uv = np.stack(np.broadcast_arrays((x + s / g["end"] * w)[:, None], y + v), -1) / px
+    nor = unit(out[:, None] * 0.45 + UP * 0.9 + side[:, None] * (across * 0.35)[..., None])
     leaf.grid(pos, nor, uv, shade(pos))
     # seen from the side
     x, y, w, h = g["side_px"]
-    down = np.array([g["high"], g["low"]])
-    pos = p[:, None] + over[:, None] * (down * k)[None, :, None] + side[:, None] * (np.array([0.0, 0.10 if flip else -0.10]) * k)[None, :, None]
-    uv = np.stack(np.broadcast_arrays((x + s / g["end"] * w)[:, None], (y + (g["high"] - down) / (g["high"] - g["low"]) * h)[None]), -1) / px
+    v = np.stack(trim(g["side_px"], s, g["end"]), 1)
+    down = g["high"] - v / h * (g["high"] - g["low"])
+    pos = p[:, None] + over[:, None] * (down * k)[..., None] + side[:, None] * (np.array([0.0, 0.10 if flip else -0.10]) * k)[None, :, None]
+    uv = np.stack(np.broadcast_arrays((x + s / g["end"] * w)[:, None], y + v), -1) / px
     nor = np.broadcast_to(unit(out * 0.8 + UP * 0.75)[:, None], pos.shape)
     leaf.grid(pos, nor, uv, shade(pos))
     if s0 > 0.0:
@@ -212,6 +230,11 @@ def write_glb(path: Path, name: str, parts: list[tuple[str, Surface]]) -> dict:
     return {"triangles": sum(s.triangles() for _, s in parts), "bytes": path.stat().st_size}
 
 
+def card_area(s: Surface) -> float:
+    p, t = np.concatenate(s.pos), np.concatenate(s.tri)
+    return float(np.linalg.norm(np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]), axis=1).sum() / 2)
+
+
 def main() -> None:
     recipe = json.loads((ROOT / "content_src/models/firs.json").read_text())
     for rec in recipe["items"]:
@@ -223,7 +246,7 @@ def main() -> None:
             info = write_glb(OUT / (name + ".glb"), name, [(BARK, bark), (LEAF, leaf)])
             if info["triangles"] > recipe["budget_triangles"][level]:
                 raise SystemExit("%s has %d triangles, budget %d" % (name, info["triangles"], recipe["budget_triangles"][level]))
-            print(name, info)
+            print(name, info, "card area %.1f m2" % card_area(leaf))
 
 
 if __name__ == "__main__":

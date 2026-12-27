@@ -16,6 +16,8 @@ extends Node3D
 ## a 16 m cell centre inside its 32 m cell) before 25 m so there is never a hole where LOD0 has gone and LOD1 has not
 ## come (<= 11 m of overlap); LOD1, LOD2 and the billboard share cells, so 60 m and 110 m are exact for each pair (the
 ## pair swaps as a whole, up to 22 m off for an instance); ferns, grass and rocks pop by cell (ground cover, 38-130 m).
+## A tree with the recipe key `light_shadow` casts the shadow of its LOD1 mesh, drawn for the shadow alone, where LOD0 stands: its
+## levels are the same boughs with fewer faces, and lamps and sun draw every shadow again.
 ## The player's Graphics level stretches the distances between a tree's levels (GraphicsTuning.tree_range), also on the nodes
 ## already built; the billboard's far end and the single-level species stay.
 ## Delivered as scenes/world/poi/poi_vegetation.tscn (PlaceLoader puts its origin on the ground at (0, 0);
@@ -115,6 +117,10 @@ func _load_species(species_name: String, info: Dictionary) -> void:
 				"tree": true,
 				"slot": LEVEL_NODES.find(level_name),
 			})
+			if level_name == "Lod1" and JsonUtil.get_bool(info, "light_shadow", false):
+				levels[0]["shadows"] = false
+				levels[0]["shadow_mesh"] = mi.mesh
+				levels[0]["shadow_xform"] = _relative_transform(mi, root)
 		var shape_node: CollisionShape3D = root.get_node_or_null("Trunk/Shape") as CollisionShape3D
 		if shape_node != null:
 			var cyl: CylinderShape3D = shape_node.shape as CylinderShape3D
@@ -313,6 +319,12 @@ func _add_multimeshes(node: Node3D, species_name: String, info: Dictionary, plac
 			continue
 		var level: Dictionary = raw[li]
 		_add_level_multimesh(node, "%s_L%d" % [species_name, li], level, placed)
+		if level.has("shadow_mesh"):
+			var caster: Dictionary = level.duplicate()
+			caster["mesh"] = level["shadow_mesh"]
+			caster["xform"] = level["shadow_xform"]
+			caster["shadows_only"] = true
+			_add_level_multimesh(node, "%s_Shadow" % species_name, caster, placed)
 
 
 func _add_level_multimesh(node: Node3D, node_name: String, level: Dictionary, placed: Array) -> void:
@@ -353,6 +365,8 @@ func _add_level_multimesh(node: Node3D, node_name: String, level: Dictionary, pl
 	mmi.visibility_range_end_margin = level["end_margin"]
 	var shadows: bool = level["shadows"]
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if level.get("shadows_only", false):
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	# The far trees of the slice stand in the foot mist (LOOK-1). The billboard level only: a nearer level may use the same
 	# picture, and it keeps its own material.
 	var slot: int = level.get("slot", -1)
