@@ -3,6 +3,8 @@ extends TestCase
 
 const ROOMS: Dictionary[String, String] = {
 	"res://scenes/world/poi/poi_inn.tscn": "res://content/light/bounce_inn.tres",
+	"res://scenes/world/buildings/poi_church.tscn": "res://content/light/bounce_church.tres",
+	"res://scenes/world/buildings/poi_smith.tscn": "res://content/light/bounce_smithy.tres",
 }
 const DEF: String = "res://content/light/bounce_inn.tres"
 const NIGHT: float = 0.0
