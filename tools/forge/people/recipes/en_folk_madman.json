@@ -1,0 +1,62 @@
+{
+ "sex": "male",
+ "ages": {"young": 0.22, "old": 0.78},
+ "muscle": -0.35,
+ "weight": -0.95,
+ "own": 1.0,
+ "height": 1.87,
+ "seed": 61,
+ "actor": "npc_madman",
+ "atlas": 4096,
+ "light": 0.84,
+ "sits": ["well"],
+ "ear_cut": {"side": "l", "share": 0.34, "tilt": 0.35},
+ "targets": {
+  "head/head-rectangular": 0.3, "head/head-oval": 0.35, "head/head-age-incr": 0.75, "head/head-fat-decr": 0.7, "head/head-scale-vert-incr": 0.1,
+  "forehead/forehead-scale-vert-incr": 0.25, "forehead/forehead-temple-decr": 0.8, "forehead/forehead-nubian-decr": 0.25, "cheek/*-cheek-volume-decr": 0.9,
+  "cheek/*-cheek-bones-incr": 1.0, "cheek/*-cheek-inner-decr": 0.4, "nose/nose-scale-vert-incr": 0.25, "nose/nose-hump-incr": 0.5,
+  "nose/nose-width1-decr": 0.3, "nose/nose-point-down": 0.35, "nose/nose-nostrils-width-incr": 0.2, "eyes/*-eye-trans-out": 0.6,
+  "eyes/*-eye-push1-in": 0.85, "eyes/*-eye-bag-incr": 0.5, "eyes/*-eye-scale-incr": 0.55, "eyebrows/eyebrows-trans-forward": 0.6,
+  "eyebrows/eyebrows-trans-down": 0.0, "mouth/mouth-upperlip-volume-decr": 0.7, "mouth/mouth-lowerlip-volume-decr": 0.5, "mouth/mouth-angles-down": 0.2,
+  "chin/chin-height-incr": 0.4, "asym/asym-mouth-1-r": 0.35, "asym/asym-nose-2-l": 0.4, "neck/neck-scale-horiz-decr": 0.3,
+  "hands/*-hand-fingers-length-incr": 0.75, "hands/*-hand-fingers-diameter-incr": 0.15, "hands/*-hand-fingers-distance-incr": 0.2,
+  "eyes/*-eye-height2-incr": 0.6, "neck/neck-scale-vert-incr": 0.5
+ },
+ "garments": [
+  {"kind": "dress", "name": "tunic", "hem": 0.24, "hem_ease": 0.12, "ease": {"hip": 0.07, "waist": 0.05, "chest": 0.035}, "belt": 1.05, "belt_ease": 0.012,
+   "sleeve": [[0.1, 0.105], [0.2, 0.098], [0.3, 0.086], [0.46, 0.074], [0.6, 0.066], [0.73, 0.062]], "sleeve_end": 0.71, "neck": 1.545, "neck_front": 0.025,
+   "shrink": -0.06, "ragged": [0.026, 0.016, 0.012], "colour": ["#24211d", "#35312b"], "tone": 0.85, "mud": 0.4, "tris": 10000, "splash": "#36322b"},
+  {"kind": "wrap", "name": "mantle", "from": 72, "to": 288, "top": 1.555, "hem_front": 0.72, "hem_back": 0.52, "ease": 0.045, "flare": 0.1, "collar": 0.045,
+   "clasp": 0.05, "cols": 172, "bend": 16, "ragged": [0.022, 0.016, 0.012],
+   "points": [[80, 6, 0.13], [110, 9, 0.06], [143, 8, 0.13], [174, 10, 0.05], [205, 8, 0.12], [238, 10, 0.07], [272, 7, 0.15]],
+   "colour": ["#3a362f", "#4d483f"],
+   "hides": [[92, 0.2, "wool", 0.45], [150, 0.13, "wool", 0.6], [205, 0.16, "wool", 0.35], [262, 0.22, "wool", 0.5], [122, 0.42, "goat", 0.5], [172, 0.4, "deer", 0.45], [226, 0.45, "skin", 0.5], [280, 0.55, "goat", 0.35], [82, 0.6, "deer", 0.4], [112, 0.8, "wool", 0.3], [152, 0.7, "goat", 0.6], [196, 0.74, "wool", 0.45], [242, 0.78, "deer", 0.55], [272, 0.88, "wool", 0.35], [85, 0.92, "goat", 0.4], [172, 0.95, "skin", 0.4], [216, 0.98, "goat", 0.45]],
+   "mat": "hide", "tris": 8900, "dense": 1.0, "moss": 0.6,
+   "fern": [[112, 0.1, 0.17, 20], [128, 0.16, 0.14, -30], [176, 0.09, 0.16, 60], [214, 0.13, 0.19, -15], [246, 0.11, 0.15, 25], [196, 0.33, 0.15, 10], [137, 0.4, 0.16, -20], [262, 0.36, 0.14, 15], [158, 0.72, 0.15, -35], [228, 0.7, 0.17, 20], [100, 0.62, 0.13, 30], [181, 0.88, 0.15, 5]],
+   "free_sleeves": true}
+ ],
+ "belt": {"kind": "rope", "over": "tunic", "tail": 0.24, "tail_at": 0.1, "cuts": 4},
+ "legs": {"wraps": true, "colour": ["#3d382f", "#544d40"], "rags": true},
+ "extras": [
+  {"kind": "pouch", "at": 31, "size": 0.85},
+  {"kind": "pouch", "at": 58, "size": 0.62},
+  {"kind": "chisel", "at": -24, "size": 1.05},
+  {"kind": "parchment", "at": -52},
+  {"kind": "pouch", "at": -84, "size": 0.72}
+ ],
+ "gear": [
+  {"kind": "leg", "side": "l", "x": 0.108, "low": 1.13},
+  {"kind": "leg", "side": "r", "x": 0.1, "low": 1.17},
+  {"kind": "thong", "at": 1.41},
+  {"kind": "find", "what": "bark", "lock": 1, "at": 0.5},
+  {"kind": "find", "what": "bone", "lock": 0, "at": 0.62},
+  {"kind": "find", "what": "thread", "lock": 2, "at": 0.72},
+  {"kind": "find", "what": "bark", "lock": 3, "at": 0.55, "size": 0.85},
+  {"kind": "find", "what": "thread", "lock": "plait", "at": 0.72}
+ ],
+ "hair": {"style": "loose", "colour": "#5f5b53", "grey": 0.6, "grey_colour": "#928e85", "length": 2.1, "amount": 0.49, "hang": true, "eyes_free": true, "ear_free": "l", "wide": 0.8, "part": -0.008, "plait": {"side": "r", "length": 0.36, "thick": 0.0075}},
+ "beard": {"length": 1.5, "amount": 1.1, "chin": 1.6, "moustache": 1.7, "wide": 0.9, "locks": [[-0.032, -0.06, 0.3], [-0.012, -0.024, 0.44], [0.01, 0.02, 0.38], [0.032, 0.056, 0.27]], "fine": true},
+ "brows": {"amount": 300, "thick": 1.35, "long": 1.5},
+ "skin": {"age": 1.05, "red": 0.8, "beard": 0.4, "bald": 0.0, "dirt": 0.7, "hair": "#66625a", "tone": ["#76624f", "#87725d"], "hairline": -0.026, "ink": 1.0, "stone": 0.8},
+ "eyes": {"iris": "#85908f", "ring": "#5d5a4e", "white": "#857c6d", "red": 0.7}
+}

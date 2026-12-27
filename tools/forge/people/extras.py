@@ -201,3 +201,65 @@ def sheath(M, e) -> None:
     h.put("sheath", blade(7, 10), blade(60, 60), "leather")
     h.put("hilt", grip(5, 8), grip(40, 40), "wood")
     h.put("fittings", iron(8), iron(40), "metal")
+
+
+def chisel(M, e) -> None:
+    """A mason's flat chisel in a leather loop: a forged octagon bar, its head beaten to a mushroom, the edge worn blunt."""
+    s, ph = e.get("size", 1.0), M.rng.uniform(0, 6)
+    h = Hook(M, e, 0.17 * s)
+    # height, half its width, half its thickness; then how round it is
+    rows = [(.0560, .0060, .0060), (.0550, .0118, .0112), (.0500, .0130, .0122), (.0450, .0112, .0106), (.0400, .0082, .0080), (.0200, .0080, .0078), (-.0300, .0079, .0078),
+            (-.0850, .0082, .0076), (-.1100, .0098, .0062), (-.1350, .0128, .0038), (-.1500, .0140, .0016), (-.1515, .0132, .0008)]
+    Z = np.array([r[0] for r in rows])[::-1]
+
+    def bar(zs, m, fine):
+        v = []
+        for z in zs:
+            w, d = (np.interp(z, Z, np.array([r[k] for r in rows])[::-1]) for k in (1, 2))
+            for a in np.linspace(0, 2 * np.pi, m, endpoint=False) + np.pi / 8:
+                q = 1.0
+                if fine:
+                    q = min(1.06, 1 / max(abs(math.cos((a + np.pi / 8) % (np.pi / 4) - np.pi / 8)), .9)) * .97                  # eight faces
+                    q += .02 * math.sin(3 * a + 160 * z + ph) + .05 * math.sin(7 * a + ph) * (z > .044) + .012 * math.sin(420 * z + 2 * a)
+                v.append((w * q * math.cos(a) * s, .0145 + d * q * math.sin(a), z * s))
+        n = len(zs)
+        return v, grid(n, m) + [tuple(range(m))[::-1], tuple((n - 1) * m + i for i in range(m))]
+
+    def loop(m, n):
+        v = []
+        for z, o in ((-.012, .0010), (-.011, .0030), (-.034, .0030), (-.035, .0010))[:n]:
+            v += [((.0095 + o) * math.cos(a), .0145 + (.0095 + o) * math.sin(a), z + .002 * math.sin(a + ph)) for a in np.linspace(0, 2 * np.pi, m, endpoint=False)]
+        return v, grid(n, m)
+    tab = [(0, .002, .020), (0, .0045, -.002), (0, .0030, -.030)]
+    h.put("chisel", bar([r[0] for r in rows], 8, False), bar(np.linspace(.056, -.1515, 220), 64, True), "metal")
+    h.put("loop", merge([loop(10, 4), pipe(tab, .0055, 4)]), merge([loop(80, 4), pipe(np.array([[np.interp(t, (0, .5, 1), [q[k] for q in tab]) for k in range(3)] for t in np.linspace(0, 1, 20)]), .0055, 10)]), "leather")
+
+
+def parchment(M, e) -> None:
+    """Folded sheets of parchment behind the belt, tied with a thread."""
+    s, R = e.get("size", 1.0), M.rng
+    h = Hook(M, e, 0.09 * s)
+    plan = [(R.uniform(-.004, .004), R.uniform(-.004, .005), R.uniform(-.05, .05), R.uniform(.94, 1.04)) for _ in range(5)]
+
+    def sheets(n, m, fine):
+        out = []
+        for i, (dx, dz, turn, w) in enumerate(plan):
+            v = []
+            for side in (0, 1):
+                for a in np.linspace(-1, 1, n):
+                    for b in np.linspace(-1, 1, m):
+                        x, z = .043 * w * a, .072 * b + .010
+                        y = .0050 + .0026 * i + side * .0016 + .006 * a * a * .5 + .010 * max(0, b) ** 2 * (.4 + .16 * i) + (.0007 * math.sin(9 * a + 5 * b + i) if fine else 0)
+                        if fine and (abs(a) > .97 or abs(b) > .97):
+                            y -= (side - .5) * .0012                     # the folds are round
+                        v.append((s * (x * math.cos(turn) - z * math.sin(turn) + dx), y, s * (x * math.sin(turn) + z * math.cos(turn) + dz)))
+            k = n * m
+            rim = [*range(m - 1), *(m * j + m - 1 for j in range(n - 1)), *(k - 1 - j for j in range(m - 1)), *(m * (n - 1 - j) for j in range(n - 1))]
+            f = grid(n, m, False) + [tuple(x + k for x in q[::-1]) for q in grid(n, m, False)]
+            out.append((v, f + [(a, b, b + k, a + k) for a, b in zip(rim, rim[1:] + rim[:1])]))
+        return merge(out)
+    y = .0050 + .0026 * 5 + .003
+    cord = [(-.046 * s, .006, .034 * s), (-.030 * s, y, .035 * s), (.0, y + .0015, .036 * s), (.030 * s, y, .034 * s), (.046 * s, .006, .033 * s)]
+    bow = [(.004, y + .001, .036 * s), (.012, y + .004, .024 * s), (.009, y + .005, .004 * s)]
+    h.put("parchment", sheets(3, 5, False), sheets(40, 60, True), "parchment")
+    h.put("thread", merge([pipe(cord, .0011, 3), pipe(bow, .0010, 3)]), merge([pipe(cord, .0011, 10), pipe(bow, .0010, 10)]), "rope")
