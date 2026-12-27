@@ -31,6 +31,7 @@ var _turn_s: float = 0.0
 var _yaw_from: float = 0.0
 var _pitch_from: float = 0.0
 var _waited_s: float = 0.0                   # for the speaker of a saved talk
+var _shut_wait_s: Dictionary[StringName, float] = {}   # npc id -> until their `shut` words can be had again
 
 
 static func current() -> TalkService:
@@ -71,14 +72,39 @@ func _ready() -> void:
 	Bus.player_wounded.connect(_on_wounded)
 
 
+## Whether this person has had enough of the player: they will not talk until the next bell.
+static func is_shut(npc_id: StringName) -> bool:
+	if not Game.state.npcs.has(npc_id):
+		return false
+	var until: float = Game.state.npcs[npc_id].shut_until
+	return until >= 0.0 and Clock.absolute_hours() < until
+
+
 ## Whether the prompt on this person's body would open a talk now.
 func can_open(npc_id: StringName) -> bool:
+	return not is_shut(npc_id) and can_address(npc_id)
+
+
+## Whether this person can be turned to now: they have a talk and are near and calm, shut or not.
+func can_address(npc_id: StringName) -> bool:
 	var id: StringName = dialogue_for(npc_id)
 	if talk != null or id == &"":
 		return false
 	var speaker: CombatActor = _body_of(npc_id)
 	var p: Player = _find_player()
 	return speaker != null and p != null and _player_ready(p) and speaker_ready(speaker) and _flat(p, speaker) <= tuning.reach_m
+
+
+## The press on somebody who has had enough: a few words, no talk.
+func say_shut(npc_id: StringName) -> void:
+	var id: StringName = dialogue_for(npc_id)
+	if id == &"" or not is_shut(npc_id) or _shut_wait_s.get(npc_id, 0.0) > 0.0:
+		return
+	var key: StringName = (Content.get_def(id) as DialogueDef).shut_key
+	if key == &"":
+		return
+	_shut_wait_s[npc_id] = tuning.shut_again_s
+	Bus.line_said.emit(npc_id, key)
 
 
 ## Whether this person is in a state to be spoken to: awake, up, calm, and not on the way through a door.
@@ -117,7 +143,7 @@ func _open(dialogue_id: StringName, speaker: Node3D, at_node: StringName) -> Tal
 	if talk != null or p == null or speaker == null or not speaker.is_inside_tree() or not Content.has_def(dialogue_id):
 		return null
 	var def: DialogueDef = Content.get_def(dialogue_id) as DialogueDef
-	if def == null or not _player_ready(p):
+	if def == null or not _player_ready(p) or (not def.dream and is_shut(def.npc_id)):
 		return null
 	var actor: CombatActor = speaker as CombatActor
 	if not def.dream and (actor == null or actor.actor_id != def.npc_id or not speaker_ready(actor) or _flat(p, speaker) > tuning.reach_m):
@@ -145,6 +171,7 @@ func _open(dialogue_id: StringName, speaker: Node3D, at_node: StringName) -> Tal
 	opening.line_shown.connect(_on_line)
 	opening.closed.connect(_on_closed)
 	opening.served.connect(_on_served)
+	opening.silence_begun.connect(_on_silence)
 	if actor != null:
 		_health = actor.health
 		actor.damaged.connect(_on_speaker_hurt)
@@ -189,6 +216,13 @@ func _on_line(line: TalkLine) -> void:
 		Soul.offer_cede(line.cede_sin as Enums.Sin, talk.cede_context())
 
 
+## No temptation is offered in a silence; the next line needs a fresh hold.
+func _on_silence() -> void:
+	_hold_s = 0.0
+	_cede_armed = false
+	Soul.withdraw_cede()
+
+
 func _on_closed(reason: StringName) -> void:
 	if talk == null:
 		return
@@ -217,6 +251,7 @@ func _disconnect() -> void:
 		talk.line_shown.disconnect(_on_line)
 		talk.closed.disconnect(_on_closed)
 		talk.served.disconnect(_on_served)
+		talk.silence_begun.disconnect(_on_silence)
 	if not is_instance_valid(_speaker):
 		return
 	var actor: CombatActor = _speaker as CombatActor
@@ -268,7 +303,7 @@ func service_fraction() -> float:
 
 ## One physics frame of the player's command, from StateDialogue. The press that opened the talk is not an answer.
 func drive(cmd: PlayerCommand, delta: float) -> void:
-	if talk == null or talk.line == null or Engine.get_physics_frames() <= _open_frame:
+	if talk == null or talk.line == null or talk.line.paused or Engine.get_physics_frames() <= _open_frame:
 		return
 	if talk.line.cede_sin >= 0:
 		if not cmd.is_held(InputActions.CEDE):
@@ -292,6 +327,8 @@ func drive(cmd: PlayerCommand, delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	for npc_id: StringName in _shut_wait_s:
+		_shut_wait_s[npc_id] -= delta
 	if talk == null:
 		_take_up_saved(delta)
 		return
@@ -303,7 +340,7 @@ func _physics_process(delta: float) -> void:
 	talk.tick(delta)
 	if talk == null:
 		return
-	if talk.line != null and talk.line.cede_sin >= 0:
+	if talk.line != null and talk.line.cede_sin >= 0 and not talk.line.paused:
 		Soul.offer_cede(talk.line.cede_sin as Enums.Sin, talk.cede_context())
 
 

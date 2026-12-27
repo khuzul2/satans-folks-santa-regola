@@ -1,6 +1,8 @@
 extends TestCase
 ## The shops are what content_src/shops.json builds, and the validator catches what a shop or a counter must not have.
 
+const OUTSIDE: String = "\"enough\":\"e\",\"shut\":\"h\",\"last\":[{\"say\":\"k\"}],"
+
 
 func test_the_committed_shops_are_what_the_source_builds() -> void:
 	var build: ShopBuild = ShopBuild.new()
@@ -35,7 +37,7 @@ func test_the_validator_catches_a_bad_counter_and_a_bad_row() -> void:
 
 func test_the_builder_makes_a_counter_and_refuses_a_bad_one() -> void:
 	var build: DialogueBuild = DialogueBuild.new()
-	var sources: Dictionary[String, String] = {"a.json": "{\"id\":\"dlg_a\",\"npc\":\"npc_a\",\"start\":\"a\",\"nodes\":["
+	var sources: Dictionary[String, String] = {"a.json": "{\"id\":\"dlg_a\",\"npc\":\"npc_a\",\"start\":\"a\"," + OUTSIDE + "\"nodes\":["
 			+ "{\"id\":\"a\",\"say\":\"x\",\"trade\":\"shop_a\",\"poor\":\"b\"},"
 			+ "{\"id\":\"b\",\"say\":\"y\",\"choices\":[{\"say\":\"z\",\"cede\":\"avarice\",\"whisper\":\"w\",\"trade\":true},{\"say\":\"n\"}]}]}"}
 	assert_true(build.build(sources), str(build.errors))
@@ -43,7 +45,7 @@ func test_the_builder_makes_a_counter_and_refuses_a_bad_one() -> void:
 	assert_true(text.contains("shop_id = &\"shop_a\"") and text.contains("poor_id = &\"b\"") and text.contains("buys = true"))
 	for bad: Array in [["\"say\":\"x\",\"poor\":\"a\"", "without `trade`"], ["\"say\":\"x\",\"trade\":\"shop_a\",\"poor\":\"c\"", "no node"],
 			["\"say\":\"x\",\"choices\":[{\"say\":\"z\",\"trade\":true}]", "avarice"]]:
-		sources["a.json"] = "{\"id\":\"dlg_a\",\"npc\":\"npc_a\",\"start\":\"a\",\"nodes\":[{\"id\":\"a\",%s}]}" % bad[0]
+		sources["a.json"] = "{\"id\":\"dlg_a\",\"npc\":\"npc_a\",\"start\":\"a\",%s\"nodes\":[{\"id\":\"a\",%s}]}" % [OUTSIDE, bad[0]]
 		assert_false(build.build(sources))
 		var words: String = bad[1]
 		assert_true("; ".join(build.errors).contains(words), str(build.errors))

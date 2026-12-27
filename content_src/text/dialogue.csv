@@ -1,12 +1,12 @@
 keys,en
 DLG_BLACKSMITH_AFTER,You know the rest of it. The iron still costs the same.
 DLG_BLACKSMITH_AFTER_C1,Show me what you sell.
-DLG_BLACKSMITH_AFTER_C2,Good day.
 DLG_BLACKSMITH_AGAIN,You again. Buy something or hold the bellows.
 DLG_BLACKSMITH_AGAIN_C1,What do you sell?
 DLG_BLACKSMITH_AGAIN_C2,Who forged the chain on the northern cave?
 DLG_BLACKSMITH_AGAIN_C3,You have a book in the loft.
-DLG_BLACKSMITH_AGAIN_C4,Good day.
+DLG_BLACKSMITH_BELLOWS,Good. Somebody who can hold the bellows and his tongue.
+DLG_BLACKSMITH_BELLOWS_2,That is enough air. You are not the worst at it.
 DLG_BLACKSMITH_BLOODY,Wash that off before you stand at my fire. People look in here.
 DLG_BLACKSMITH_BOOK,Who has been up there? Nobody goes up there.
 DLG_BLACKSMITH_BOOK_C1,"You write down everything you make, and for whom."
@@ -15,84 +15,107 @@ DLG_BLACKSMITH_CHAIN,I sell chain by weight. I don't ask what it holds.
 DLG_BLACKSMITH_CHAIN_C1,You have a book in the loft.
 DLG_BLACKSMITH_CHAIN_C2,And that one? What did it weigh?
 DLG_BLACKSMITH_CHAIN_C3,As you like.
+DLG_BLACKSMITH_FATHER,My father never spoke of it either. He only stopped singing.
 DLG_BLACKSMITH_FIRST,Mind the sparks. You are the one from the inn.
 DLG_BLACKSMITH_FIRST_C1,What do you sell?
 DLG_BLACKSMITH_FIRST_C2,Who forged the chain on the northern cave?
-DLG_BLACKSMITH_FIRST_C3,Good day.
 DLG_BLACKSMITH_F_AVARICE,"I took what I was given, and I said thank you! What did you do to me?"
 DLG_BLACKSMITH_F_ROBBED,It hung there this morning. I know my own hook when it is empty.
 DLG_BLACKSMITH_GOODS,"Look, then. Mind the edges."
+DLG_BLACKSMITH_LAST_1,Write it down. Write: for everybody.
+DLG_BLACKSMITH_LAST_2,You could have paid.
+DLG_BLACKSMITH_LAST_3,I sold you the edge. I should have asked what for.
+DLG_BLACKSMITH_LAST_4,The fire. Don't let it go out.
 DLG_BLACKSMITH_LEAVE,Shut the door. The wind makes the coal burn for nothing.
+DLG_BLACKSMITH_READ_IT,You have read it.
+DLG_BLACKSMITH_READ_IT_C1,I have.
+DLG_BLACKSMITH_READ_IT_C2,No.
 DLG_BLACKSMITH_SHUT,"We're closed. Yes, I see that the door is open."
 DLG_BLACKSMITH_TELLS,"Three chains. I made them in one night, with my father at the bellows. I could hear the bell the whole time."
 DLG_BLACKSMITH_TELLS_2,"I wrote down the iron, because iron costs money. Where it says for whom, I wrote: for everybody."
+DLG_BLACKSMITH_TELLS_3,"They still hang there, all three. I made them to hold, not to hold for ever. An axe would do it, one after the other. Don't tell me if you try."
 DLG_BLACKSMITH_THANKS,"Yes. That is fair. Take it yourself, my hands are black. Thank you."
 DLG_BLACKSMITH_TOO_DEAR,"Then it stays where it is. The count's sergeant offered me less than I ask, and he had six men with him."
 DLG_BLACKSMITH_TOO_DEAR_C1,You will take less. And you will thank me for it.
 DLG_BLACKSMITH_TOO_DEAR_C2,"Another day, then."
 DLG_BLACKSMITH_TOO_DEAR_W1,That is what it is worth to him. Tell him what it is worth to you.
 DLG_BLACKSMITH_WEIGHT,Enough. Ask me about nails.
+DLG_BLACKSMITH__ENOUGH,Then don't. The iron talks more than you do.
+DLG_BLACKSMITH__SHUT,You had nothing to say. Now I have work.
 DLG_HERBALIST_AFTER,Now two of us know it. It weighs the same.
 DLG_HERBALIST_AFTER_C1,What do you have?
-DLG_HERBALIST_AFTER_C2,Good day.
 DLG_HERBALIST_AGAIN,Still on your feet. Good.
 DLG_HERBALIST_AGAIN_C1,What do you have?
 DLG_HERBALIST_AGAIN_C2,"Thirty years ago, what did you give the sick?"
-DLG_HERBALIST_AGAIN_C3,Good day.
 DLG_HERBALIST_ASKS,That question costs more than you have.
 DLG_HERBALIST_ASKS_C1,"You wrote it in a book. You tried to burn it, and your hands would not."
 DLG_HERBALIST_ASKS_C2,Then I will not ask.
+DLG_HERBALIST_COUNTING,You are counting my jars. Whoever is quiet in here is counting my jars.
 DLG_HERBALIST_DOSE,"Poppy and henbane. Enough to keep them quiet while the men carried. The priest said it was mercy, and I wanted to believe him."
 DLG_HERBALIST_FIRST,"If the priest sent you, I am out. If it hurts, sit down."
 DLG_HERBALIST_FIRST_C1,What do you have?
 DLG_HERBALIST_FIRST_C2,Why would the priest send me?
-DLG_HERBALIST_FIRST_C3,Good day.
 DLG_HERBALIST_F_AVARICE,"Half! For my work, with my own hands! I must have been asleep."
 DLG_HERBALIST_F_ROBBED,"There was a braid on that table. I counted it, and I count well."
 DLG_HERBALIST_GLAD,Half. Yes. It is good that somebody comes.
 DLG_HERBALIST_GOODS,Garlic is five pennies. A wound is six. Sit still if it is the wound.
+DLG_HERBALIST_LAST_1,No poppy. I want to be awake for it.
+DLG_HERBALIST_LAST_2,"Press here. No, harder. Ah. You won't."
+DLG_HERBALIST_LAST_3,It doesn't hurt. That is a bad sign.
 DLG_HERBALIST_LEAVE,Keep it dry. And go round by the back.
+DLG_HERBALIST_ONE_END,Don't stand there like that. The last man who stood there like that had come to carry one end.
 DLG_HERBALIST_PRIEST,He preaches against me on Sundays. On Mondays he sends for his cough syrup.
+DLG_HERBALIST_QUIET_TOO,"Yes. That is how I have done it too, all these years."
 DLG_HERBALIST_SHED,The book is in the shed. Read it there. I will not put it in your hand.
 DLG_HERBALIST_SHUT,"They call me a witch, and still I have to be careful whom I let in. Go."
 DLG_HERBALIST_SLEEP,"Then I talk in my sleep. Thirty years I keep it shut, and at night it leaks like an old roof."
+DLG_HERBALIST_SLEEP_BADLY,"Show me your hands, then. No, the hands are good. It is your sleep."
 DLG_HERBALIST_TOO_DEAR,I was paid in promises once. Come back with pennies.
 DLG_HERBALIST_TOO_DEAR_C1,"You will take half, and be glad somebody came."
 DLG_HERBALIST_TOO_DEAR_C2,I will come back.
 DLG_HERBALIST_TOO_DEAR_W1,"She has given more than this away, to worse people. Remind her."
 DLG_HERBALIST_WHO,Who told you that?
 DLG_HERBALIST_WHO_C1,You did.
+DLG_HERBALIST__ENOUGH,"I have sick people who talk more than you. Go on, out."
+DLG_HERBALIST__SHUT,Come back when you know what hurts.
 DLG_HOUSEKEEPER_AFTER,You came past here again. I saw you from the window. I was at the window anyway.
 DLG_HOUSEKEEPER_AGAIN,I have a floor to finish.
 DLG_HOUSEKEEPER_AGAIN_C1,There is a page missing from the parish register.
-DLG_HOUSEKEEPER_AGAIN_C2,Good day.
+DLG_HOUSEKEEPER_BREATHE,You may breathe in here. He is out.
 DLG_HOUSEKEEPER_COLD,I have been told not to talk to you. I was glad to be told.
 DLG_HOUSEKEEPER_FIRST,The priest is not at home. He is never at home before noon.
 DLG_HOUSEKEEPER_FIRST_C1,There is a page missing from the parish register.
 DLG_HOUSEKEEPER_FIRST_C2,"What is it like, working for him?"
-DLG_HOUSEKEEPER_FIRST_C3,Good day.
 DLG_HOUSEKEEPER_F_LUST,"Somebody asked for me. By the wall, in daylight. No, I will not say who."
+DLG_HOUSEKEEPER_LAST_1,Look at me a little longer.
+DLG_HOUSEKEEPER_LAST_2,Under the linen. Don't let him have it.
+DLG_HOUSEKEEPER_LAST_3,The floor isn't finished.
+DLG_HOUSEKEEPER_LAST_4,I only came out for the water.
 DLG_HOUSEKEEPER_PAGE,I sweep there. I don't read there.
 DLG_HOUSEKEEPER_PAGE_C1,But you know which page.
 DLG_HOUSEKEEPER_PAGE_C2,Of course.
 DLG_HOUSEKEEPER_REFUSES,"I know the priest counts the candles, and the spoons, and how long I stand talking to strangers. Good day."
 DLG_HOUSEKEEPER_REFUSES_C1,Stay. Let him count. I would like to look at you a little longer.
-DLG_HOUSEKEEPER_REFUSES_C2,Good day.
 DLG_HOUSEKEEPER_REFUSES_W1,"Eleven years in that house, and nobody has asked her to sit down. Ask her as if you meant it."
 DLG_HOUSEKEEPER_STAYS,You should not say that out here. Say it again.
+DLG_HOUSEKEEPER_STEP,"If you have come to watch me scrub, the step comes next. It takes an hour."
+DLG_HOUSEKEEPER_SURPRISED,You are not surprised. Everybody else is surprised when I say that.
 DLG_HOUSEKEEPER_TELLS,"It was on the floor, and I swept it up. It lies under my linen. There are names on it. Every Saturday I iron on top of them."
 DLG_HOUSEKEEPER_WORK,"Quiet. He says grace, and then he says nothing until the next grace."
+DLG_HOUSEKEEPER__ENOUGH,Then I have nothing to wait for. Mind the wet floor.
+DLG_HOUSEKEEPER__SHUT,I have already stood here too long today.
 DLG_INNKEEPER_AGAIN,"Good day to you. There is porridge, if you want it."
-DLG_INNKEEPER_AGAIN_C1,"Whose bed is that, the one you make every evening?"
-DLG_INNKEEPER_AGAIN_C2,What do you sell?
-DLG_INNKEEPER_AGAIN_C3,Good day.
+DLG_INNKEEPER_AGAIN_C1,The smith is dead. Who knows those chains now?
+DLG_INNKEEPER_AGAIN_C2,"Whose bed is that, the one you make every evening?"
+DLG_INNKEEPER_AGAIN_C3,What do you sell?
+DLG_INNKEEPER_BEHIND,You do that at night as well. I hear you stop behind the door.
 DLG_INNKEEPER_BOWS,Of course. Half. As you wish.
 DLG_INNKEEPER_BREAKS,My brother's. He could still walk. People forget that some of them could walk. He held my sleeve all the way up to the timber.
 DLG_INNKEEPER_BREAKS_2,I made the bed that same evening. I thought somebody would let him out.
+DLG_INNKEEPER_CHAINS,"Three of them, on the northern cave. He told me once that they would break, one after the other, if a man had an axe and nobody stopped him. He was drunk. I wasn't."
 DLG_INNKEEPER_FIRST,You were up in the night. The boards told me.
 DLG_INNKEEPER_FIRST_C1,"Whose bed is that, the one you make every evening?"
 DLG_INNKEEPER_FIRST_C2,What do you sell?
-DLG_INNKEEPER_FIRST_C3,Good day.
 DLG_INNKEEPER_F_AVARICE,"I gave it away for half, and I bowed. In my own house."
 DLG_INNKEEPER_F_PRIDE,At my own counter. In front of my own fire. Like a dog.
 DLG_INNKEEPER_F_ROBBED,Somebody drinks here and does not pay. I will find out who.
@@ -100,15 +123,25 @@ DLG_INNKEEPER_GOODS,"A hood for the cold, wine for the rest of it."
 DLG_INNKEEPER_GUEST,A guest's.
 DLG_INNKEEPER_GUEST_C1,Which guest?
 DLG_INNKEEPER_GUEST_C2,As you like.
+DLG_INNKEEPER_LAST_1,Make the bed.
+DLG_INNKEEPER_LAST_2,It was my brother's. The bed. It was my brother's.
+DLG_INNKEEPER_LAST_3,You never asked whose it was.
+DLG_INNKEEPER_LAST_4,I don't even know your name.
 DLG_INNKEEPER_LEAVE,The door sticks. Lift it a little.
+DLG_INNKEEPER_PAID,He paid. If that is what you are asking.
+DLG_INNKEEPER_QUIET,Most people say good day. You stand there and look up. Did you hear something?
 DLG_INNKEEPER_REFUSES,One who paid. Your porridge is getting cold.
 DLG_INNKEEPER_REFUSES_C1,Look at me when you lie.
 DLG_INNKEEPER_REFUSES_C2,Then I will eat it.
 DLG_INNKEEPER_REFUSES_W1,He has bowed to worse than you. Make him do it again.
+DLG_INNKEEPER_SOMEBODY,Somebody has to make it. That is all. Somebody has to.
 DLG_INNKEEPER_SORE,You have your answer. What more do you want from me?
 DLG_INNKEEPER_SORE_C1,What do you sell?
-DLG_INNKEEPER_SORE_C2,Nothing.
+DLG_INNKEEPER_STAIRS,Stop looking at the stairs.
 DLG_INNKEEPER_TOO_DEAR,"I would give you credit, but then I would have to remember you."
 DLG_INNKEEPER_TOO_DEAR_C1,Half. And you will bow when I take it.
 DLG_INNKEEPER_TOO_DEAR_C2,Another time.
 DLG_INNKEEPER_TOO_DEAR_W1,He pours for soldiers who never pay. Why should you?
+DLG_INNKEEPER_WALKED,He could walk. I told you that. Don't make me say it twice.
+DLG_INNKEEPER__ENOUGH,Well. Some of us have cups to wash.
+DLG_INNKEEPER__SHUT,"Not now. I had time before, and you stood there."

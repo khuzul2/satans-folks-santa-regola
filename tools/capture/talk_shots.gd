@@ -1,7 +1,8 @@
 extends Node
 ## Pictures of a talk in the running game: the first line, then after each answer of --picks (numbers from 1).
 ## With --words=<id>,<id> instead: a word of small talk from each, and the character page with a hood on.
-## With --sins also the Avarice marks and the needle. Arguments: --out=<folder> --hour=<h> --npc=<id> --picks=1,1 --sins. Nothing is saved; the 3D picture stays off until it is wanted (software rendering).
+## A silence is taken in its pause too. With --last the person dies at the end, for their last words.
+## With --sins also the Avarice marks and the needle. Arguments: --out=<folder> --hour=<h> --npc=<id> --picks=1,1 --sins --last. Nothing is saved; the 3D picture stays off until it is wanted (software rendering).
 
 const SETTLE: int = 14
 
@@ -10,6 +11,7 @@ var _hour: float = 9.0
 var _npc: StringName = &"npc_innkeeper"
 var _picks: Array[int] = [1, 1]
 var _sins: bool = false
+var _last: bool = false
 var _words: PackedStringArray = []
 
 
@@ -27,6 +29,8 @@ func _ready() -> void:
 				_picks.append(n.to_int())
 		elif a.begins_with("--words="):
 			_words = a.trim_prefix("--words=").split(",")
+		elif a == "--last":
+			_last = true
 		elif a == "--sins":
 			_sins = true
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -73,7 +77,17 @@ func _run() -> void:
 		talk.choose(_picks[i] - 1)
 		for k: int in range(20):
 			await get_tree().physics_frame
+		if talk.line != null and talk.line.paused:
+			await _shot("pause_%d" % (i + 1))
+			while talk.line != null and talk.line.paused:
+				await get_tree().physics_frame
 		await _shot("pick_%d" % (i + 1))
+	if _last:
+		talk.close(&"left")
+		man.die(HitInfo.new(), null, &"player")
+		for k: int in range(75):
+			await get_tree().physics_frame
+		await _shot("last_words")
 	if _sins:
 		talk.close(&"left")
 		await get_tree().physics_frame

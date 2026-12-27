@@ -26,4 +26,5 @@ script = ExtResource("dialogue_def")
 id = &"dlg_a"
 npc_id = &"npc_a"
 start_id = &"a"
+dream = true
 nodes = Array[ExtResource("dialogue_node")]([SubResource("a")])

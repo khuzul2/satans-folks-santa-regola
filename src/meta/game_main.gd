@@ -96,6 +96,9 @@ func _ready() -> void:
 	var small_talk: SmallTalk = SmallTalk.new()
 	small_talk.name = "SmallTalk"
 	add_child(small_talk)
+	var last_words: LastWords = LastWords.new()
+	last_words.name = "LastWords"
+	add_child(last_words)
 	_add_price_of_sin()
 	var back: bool = false
 	if saves != null:
