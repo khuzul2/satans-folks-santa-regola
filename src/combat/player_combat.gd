@@ -1284,6 +1284,7 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 		info = HitBuilder.charged(info, HitBuilder.build(weapon, move_of(weapon, 0), melee_mult), charge)
 	info.part = part
 	HitBuilder.apply_profile(info, profile)
+	HitBuilder.mark_avarice(info)
 	info.is_ire = in_ire
 	if _riposte_blow:
 		info.kind = Enums.MoveKind.RIPOSTE

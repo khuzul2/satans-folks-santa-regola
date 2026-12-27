@@ -15,6 +15,9 @@ extends Node
 
 signal effect_started(effect_id: StringName)
 signal effect_ended(effect_id: StringName)
+## Somebody who was forced has something to say about it now (GD 4): the robbed and the humbled at a discovery bell, an
+## Obsessed person when they gossip. `sin_id` is what was done to them.
+signal fallout_due(npc_id: StringName, sin_id: Enums.Sin)
 
 const STATS: Array[StringName] = [
 	&"melee_damage", &"stagger_taken", &"stamina_regen", &"sprint_speed", &"footstep_noise",
@@ -41,6 +44,7 @@ var _pending: Dictionary = {}            # {"sin": int, "ctx": CedeContext} prov
 var _check: Dictionary = {}              # {"sin", "ctx", "elapsed", "outside"} while a check runs
 var _last_tier: Enums.WoundTier = Enums.WoundTier.UNHURT
 var _offered: bool = false
+var _offered_sin: int = -1
 
 
 func _ready() -> void:
@@ -274,8 +278,10 @@ func _on_bell_rang(bell: Enums.Bell) -> void:
 		var subject: StringName = StringName(str(e["target"]))
 		if str(e["id"]) == PENDING_THEFT:
 			commit_deed(soul_tuning.theft_deed, pos, soul_tuning.discovery_witnesses, subject)
+			fallout_due.emit(subject, Enums.Sin.AVARICE)
 		else:
 			commit_deed(soul_tuning.gossip_deed, pos, soul_tuning.discovery_witnesses, subject)
+			fallout_due.emit(subject, Enums.Sin.PRIDE)
 
 
 ## Sets a sin counter (never lowered by a system), then marks and the Brink follow.
@@ -309,8 +315,11 @@ func total_sin() -> int:
 ## Returns true while the Cede may be made.
 func offer_cede(sin_id: Enums.Sin, context: CedeContext) -> bool:
 	var ok: bool = can_cede(sin_id, context) == Enums.CedeRefusal.NONE
+	if ok and _offered and _offered_sin != int(sin_id):
+		withdraw_cede()                        # one plate, one sin: it is shown anew
 	if ok and not _offered:
 		_offered = true
+		_offered_sin = int(sin_id)
 		Bus.cede_offered.emit(sin_id, SinRules.is_brink(sin_value(sin_id), sin_tuning))
 	elif not ok:
 		withdraw_cede()
@@ -482,6 +491,7 @@ func obsession_event(npc_id: StringName) -> int:
 	var fired: int = n.obsessed_stage
 	if fired == 1:
 		commit_deed(soul_tuning.gossip_deed, Vector3.ZERO, 1, npc_id)
+		fallout_due.emit(npc_id, Enums.Sin.LUST)
 	n.obsessed_stage = CedeRules.next_obsession_stage(fired, soul_tuning)
 	return fired
 
@@ -589,6 +599,15 @@ func temptation_tick(delta: float, inside_band: bool) -> bool:
 			resolve_temptation(false)
 			return false
 	return true
+
+
+## The check is gone without an outcome: the one who was tempted is down, dead or away in a dream.
+func cancel_temptation() -> void:
+	if _check.is_empty():
+		return
+	var sin_i: int = _check["sin"]
+	_check.clear()
+	Bus.temptation_ended.emit(sin_i as Enums.Sin, true)
 
 
 ## Ends the check. Failure is an involuntary Cede with its +1 and full effect; at the Brink, Surrender.

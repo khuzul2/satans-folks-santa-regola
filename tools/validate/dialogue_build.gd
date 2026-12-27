@@ -94,7 +94,7 @@ func _objects(d: Dictionary, key: String) -> Array[Dictionary]:
 
 
 func _dialogue(d: Dictionary) -> void:
-	_only(d, ["id", "npc", "start", "dream", "nodes"], "the file")
+	_only(d, ["id", "npc", "start", "dream", "nodes", "fallout"], "the file")
 	var id: String = _id(d.get("id", ""), "`id`")
 	var npc: String = _id(d.get("npc", ""), "`npc`")
 	var start: String = _id(d.get("start", ""), "`start`")
@@ -128,7 +128,25 @@ func _dialogue(d: Dictionary) -> void:
 	if dream:
 		out += "dream = true\n"
 	out += "nodes = Array[ExtResource(\"dialogue_node\")]([%s])\n" % ", ".join(refs)
+	out += _fallout(d, id, dream)
 	files[id + ".tres"] = out
+
+
+## The lines of the bell (studio/talk/plan.md, "The price of sin in play"): the `fallout` line of the .tres, or nothing.
+func _fallout(d: Dictionary, id: String, dream: bool) -> String:
+	if not d.has("fallout"):
+		return ""
+	if dream or not (d["fallout"] is Dictionary):
+		_fail("`fallout` must be an object, and not in a dream talk")
+		return ""
+	var lines: Dictionary = d["fallout"]
+	_only(lines, ["pride", "avarice", "lust"], "`fallout`")
+	var entries: Array[String] = []
+	for sin_name: String in ["pride", "avarice", "lust"]:
+		if lines.has(sin_name):
+			var key: String = "%s_F_%s" % [id.to_upper(), sin_name.to_upper()]
+			entries.append("%d: &\"%s\"" % [SINS[sin_name], _text(key, lines[sin_name], "`fallout` " + sin_name)])
+	return "" if entries.is_empty() else "fallout = Dictionary[int, StringName]({%s})\n" % ", ".join(entries)
 
 
 func _sub(script: String, fields: Array[String]) -> String:

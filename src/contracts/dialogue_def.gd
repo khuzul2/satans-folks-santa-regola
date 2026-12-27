@@ -7,3 +7,4 @@ extends Resource
 @export var start_id: StringName
 @export var dream: bool = false                      # a talk in the dream village (studio/talk/plan.md)
 @export var nodes: Array[DialogueNode] = []
+@export var fallout: Dictionary[int, StringName] = {}    # Enums.Sin -> what they say at the bell about what was forced from them

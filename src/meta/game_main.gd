@@ -93,6 +93,7 @@ func _ready() -> void:
 	talks = TalkService.new()
 	talks.name = "Talks"
 	add_child(talks)
+	_add_price_of_sin()
 	var back: bool = false
 	if saves != null:
 		saves.apply_opening()
@@ -108,6 +109,21 @@ func _ready() -> void:
 	if back:
 		player.set_look(_stash_yaw, saves.look_pitch())
 	_begin.call_deferred()
+
+
+## What follows a Cede in the world (GD 4): the lines of the bell, the Obsessed, the provocations.
+func _add_price_of_sin() -> void:
+	var fallout: Fallout = Fallout.new()
+	fallout.name = "Fallout"
+	add_child(fallout)
+	var obsession: FalloutObsession = FalloutObsession.new()
+	obsession.name = "Obsession"
+	obsession.fallout = fallout
+	add_child(obsession)
+	var provocations: FalloutProvocations = FalloutProvocations.new()
+	provocations.name = "Provocations"
+	add_child(provocations)
+	provocations.watch_talks(talks)
 
 
 func _open_save() -> void:

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="FalloutTuning" format=3]
+
+[ext_resource type="Script" path="res://src/social/fallout_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+valuable_reach_m = 12.0
+obsessed_near_m = 2.0
+valuable_near_m = 2.0
+guard_m = 8.0
+look_every_s = 0.25
+hear_m = 12.0
+line_s = 5.0
+day_from_hour = 7.0
+day_to_hour = 18.0
+notice_m = 16.0
+follow_stop_m = 4.0
+follow_s = 90.0
+follow_lose_m = 30.0
+night_from_hour = 22.0
+night_to_hour = 3.0
+door_place = &"plc_inn_common"
+door_call_m = 40.0
+door_stand_s = 90.0
