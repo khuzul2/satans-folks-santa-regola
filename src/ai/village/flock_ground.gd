@@ -5,6 +5,7 @@ extends RefCounted
 
 const NAV_FAR_M: float = 3.0
 const AGAIN_TICKS: int = 300
+const MAP_STILL_TICKS: int = 10             # the map has stopped changing for this long before the first cell is asked
 const NAV_OFF_M: float = 0.3                # the cell's middle this near the navigation mesh, seen from above, is on it
 const FLOOR_UP_M: float = 1.2
 const FLOOR_DOWN_M: float = 1.5
@@ -17,8 +18,12 @@ var _host: Node3D
 var _cells: Dictionary[Vector2i, float] = {}     # floor height, or INF: no standing there
 var _left: int = 0
 var _until: Dictionary[Vector2i, int] = {}       # "no mesh here" is asked again after this tick: it may not have been loaded
+var _off_mesh: Dictionary[Vector2i, int] = {}    # "off the mesh" holds for this state of the map only: it is built in pieces
 var _far: bool = false
+var _off: bool = false
 var _loaded: bool = false                        # the world around has been streamed in once
+var _map_id: int = 0
+var _map_since: int = 0
 var _ray: PhysicsRayQueryParameters3D
 var _shape: PhysicsShapeQueryParameters3D
 
@@ -42,12 +47,14 @@ func begin_tick() -> void:
 ## The floor height at `at` where one may stand, INF where one may not, NAN where it is not known yet.
 func height(at: Vector3, now: bool = false) -> float:
 	var cell: Vector2i = Vector2i(floori(at.x / _tuning.cell_m), floori(at.z / _tuning.cell_m))
-	if _cells.has(cell) and not (_until.has(cell) and Engine.get_physics_frames() > _until[cell]):
+	if _cells.has(cell) and not (_until.has(cell) and Engine.get_physics_frames() > _until[cell]) \
+			and not (_off_mesh.has(cell) and _off_mesh[cell] != NavigationServer3D.map_get_iteration_id(_host.get_world_3d().navigation_map)):
 		return _cells[cell]
 	if _left <= 0 and not now:
 		return NAN
 	_left -= 1
 	_far = false
+	_off = false
 	var y: float = _ask((float(cell.x) + 0.5) * _tuning.cell_m, (float(cell.y) + 0.5) * _tuning.cell_m)
 	if not is_nan(y):
 		_cells[cell] = y
@@ -55,6 +62,10 @@ func height(at: Vector3, now: bool = false) -> float:
 			_until[cell] = Engine.get_physics_frames() + AGAIN_TICKS
 		else:
 			_until.erase(cell)
+		if _off:
+			_off_mesh[cell] = NavigationServer3D.map_get_iteration_id(_host.get_world_3d().navigation_map)
+		else:
+			_off_mesh.erase(cell)
 	return y
 
 
@@ -84,6 +95,8 @@ func _ask(x: float, z: float) -> float:
 		var streamer: WorldStreamer = WorldStreamer.current()
 		if streamer != null and not streamer.is_settled():
 			return NAN
+		if not _map_is_still():
+			return NAN
 		_loaded = true                          # once: chunks streamed later freeze nobody
 	var world: World3D = _host.get_world_3d()
 	var map: RID = world.navigation_map
@@ -97,8 +110,10 @@ func _ask(x: float, z: float) -> float:
 		if on == Vector3.ZERO:
 			return NAN                          # an empty map: the ground is not there yet
 		_far = true                             # no mesh anywhere near: not loaded yet, or deep inside a solid
+		_off = true
 		return INF
 	if off > NAV_OFF_M:
+		_off = true
 		return INF
 	var space: PhysicsDirectSpaceState3D = world.direct_space_state
 	_ray.from = Vector3(x, on.y + FLOOR_UP_M, z)
@@ -117,3 +132,15 @@ func _ask(x: float, z: float) -> float:
 		if not space.intersect_ray(_ray).is_empty():
 			return INF                             # no eave over any of the cell
 	return point.y
+
+
+## The navigation map is put together over some ticks after the chunks are in: asked in between, ground that is on it would be taken
+## for blocked, and an animal set down metres from its place in a pocket it cannot leave.
+func _map_is_still() -> bool:
+	var id: int = NavigationServer3D.map_get_iteration_id(_host.get_world_3d().navigation_map)
+	var now: int = Engine.get_physics_frames()
+	if id == 0 or id != _map_id:
+		_map_id = id
+		_map_since = now
+		return false
+	return now - _map_since >= MAP_STILL_TICKS

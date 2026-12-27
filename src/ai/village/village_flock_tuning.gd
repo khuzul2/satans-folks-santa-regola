@@ -66,5 +66,6 @@ const PATH: String = "res://content/rules/flock.tres"
 @export var post_s: Vector2 = Vector2.ZERO      # ...and change place this often
 @export var stray_m: float = 0.0                # one farther from the middle than this is turned back
 @export var rest_chance: float = 0.0
+@export var set_out_s: float = 0.0              # this long before a drive, plus the walk, they head for where its way begins
 @export var rest_acts: Array[StringName] = []   # what a herder does resting at a post (logical clips)
 @export var stand_acts: Array[StringName] = []
