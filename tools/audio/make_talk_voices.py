@@ -9,6 +9,7 @@ Run: python tools/audio/make_talk_voices.py                        what is missi
      python tools/audio/make_talk_voices.py --record --takes DIR    records what is missing, checks its words, levels it
      ... --only npc_priest satan                                   these voices only
      ... --again "Mice."                                           these words once more
+     python tools/audio/make_talk_voices.py --level --takes DIR     writes the game's files anew from the kept takes
      ... --prune                                                   removes what no talk says any more
 Recording costs characters of the ElevenLabs plan. The API key is not read here: the machine's proxy adds it.
 DIR keeps the takes as they came (not in the repository). -> also content_src/assets/manifest/talk_voices_audio.json
@@ -43,6 +44,10 @@ LUFS_SATAN = -23.0          # a whisper at the ear
 PEAK_DB = -3.0
 TRIES = 3                   # takes of a line whose words come out wrong
 AT_ONCE = 3
+UNITS = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
+         "seventeen eighteen nineteen twenty").split()
+FIGURES = {str(i): w for i, w in enumerate(UNITS)} | {"30": "thirty", "40": "forty"}
+SPELT = {"offense": "offence", "honor": "honour", "color": "colour", "gray": "grey", "honorable": "honourable"}
 TAG = re.compile(r"\[[^\]]*\]")
 
 
@@ -130,7 +135,9 @@ def heard(take: Path) -> str:
 
 
 def plain(words: str) -> list[str]:
-    return re.sub(r"[^a-z ]", "", TAG.sub("", words).lower().replace("-", " ")).split()
+    """For comparing: speech to text writes numbers as figures and spells the American way."""
+    out = re.sub(r"[^a-z0-9 ]", "", TAG.sub("", words).lower().replace("-", " ")).split()
+    return [FIGURES.get(w, SPELT.get(w, w)) for w in out]
 
 
 def trimmed(x: np.ndarray) -> np.ndarray:
@@ -146,14 +153,30 @@ def trimmed(x: np.ndarray) -> np.ndarray:
     return y
 
 
+def limited(x: np.ndarray, ceiling: float) -> np.ndarray:
+    """Peaks over the ceiling are turned down smoothly, a few milliseconds ahead, so that a voice keeps its sound."""
+    half = int(0.004 * C.SR)
+    windows = np.lib.stride_tricks.sliding_window_view(np.pad(np.abs(x), 2 * half), 2 * half + 1)
+    gain = np.minimum(1.0, ceiling / np.maximum(windows.max(axis=1), 1e-9))
+    shape = np.hanning(2 * half + 3)[1:-1]
+    return x * np.convolve(gain, shape / shape.sum(), mode="valid")
+
+
+def loudness(x: np.ndarray) -> float:
+    return C.lufs(np.pad(x, (0, max(0, C.SR - len(x)))))
+
+
 def level(take: Path, line: Line) -> float:
     """Writes the game's file; returns its loudness in LUFS."""
     x = trimmed(C.decode(take))
-    gain = (LUFS_SATAN if line.voice == SATAN else LUFS) - C.lufs(np.pad(x, (0, max(0, C.SR - len(x)))))
-    gain = min(gain, PEAK_DB - 1.0 - C.sample_peak_db(x))
-    C._encode(x * 10 ** (gain / 20), line.path)
-    y = C.decode(line.path)
-    return C.lufs(np.pad(y, (0, max(0, C.SR - len(y)))))
+    target = LUFS_SATAN if line.voice == SATAN else LUFS
+    ceiling = 10 ** ((PEAK_DB - 1.0) / 20)
+    gain = target - loudness(x)
+    for _ in range(4):                       # the limiter takes a little loudness away
+        y = limited(x * 10 ** (gain / 20), ceiling)
+        gain += target - loudness(y)
+    C._encode(y, line.path)
+    return loudness(C.decode(line.path))
 
 
 def make(line: Line, voice_id: str, takes: Path) -> tuple[Line, str, int]:
@@ -193,6 +216,7 @@ def main() -> int:
     ap.add_argument("--takes", type=Path)
     ap.add_argument("--only", nargs="*", default=[])
     ap.add_argument("--again", nargs="*", default=[])
+    ap.add_argument("--level", action="store_true")
     ap.add_argument("--prune", action="store_true")
     a = ap.parse_args()
     cast = json.loads((DATA / "cast.json").read_text(encoding="utf-8"))
@@ -213,15 +237,22 @@ def main() -> int:
                     wrong += 1
                     print(f"{line.voice} {line.name} | {line.words} | {fault}", flush=True)
         print(f"{used} characters used, {wrong} to look at")
-    else:
+    elif not a.level:
         for ln in todo:
             print(f"  missing {ln.voice} {ln.name} {ln.directed}")
+    if a.level:
+        if a.takes is None:
+            ap.error("--level needs --takes")
+        kept = [(t, ln) for ln in lines if (t := a.takes / ln.voice / f"{ln.name}.mp3").exists() and (not a.only or ln.voice in a.only)]
+        with ThreadPoolExecutor(AT_ONCE) as pool:
+            got = list(pool.map(lambda k: level(*k), kept))
+        print(f"{len(got)} levelled, {min(got):.1f} to {max(got):.1f} LUFS")
     for p in stale:
         print(f"  no longer said: {p.relative_to(C.ROOT)}")
         if a.prune:
             p.unlink()
             Path(f"{p}.import").unlink(missing_ok=True)
-    if a.record or a.prune:
+    if a.record or a.level or a.prune:
         write_manifest(lines, cast)
     return 1 if wrong else 0
 
