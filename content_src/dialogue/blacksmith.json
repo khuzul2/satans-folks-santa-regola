@@ -25,8 +25,8 @@
     {"id": "first", "say": "Mind the sparks. You are the one from the inn.", "do": [{"flag": "met_blacksmith"}], "choices": [
       {"say": "What do you sell?", "to": "goods"},
       {"say": "Who forged the chain on the northern cave?", "to": "chain"}]},
-    {"id": "again", "say": "You again. Buy something or hold the bellows.", "silence": "bellows", "choices": [
-      {"say": "What do you sell?", "to": "goods"},
+    {"id": "again", "say": "You again. Buy something or hold the bellows.", "voice": [{"kind": "memory", "if": [{"said": "innkeeper/refuses/cede"}], "say": "The innkeeper broke when you raised your voice. This one has a hammer."}], "silence": "bellows", "choices": [
+      {"say": "What do you sell?", "as": {"pride": "Show me your best. I won't look at the rest.", "ire": "Something that goes in deep.", "avarice": "What hangs here that is worth more than you ask?", "lust": "Show me what those hands make."}, "as_to": {"pride": "best", "ire": "deep", "avarice": "worth", "lust": "burns"}, "to": "goods"},
       {"say": "Who forged the chain on the northern cave?", "to": "chain"},
       {"say": "You have a book in the loft.", "to": "book", "if": [{"flag": "dream_heard_npc_blacksmith"}]}]},
     {"id": "after", "say": "You know the rest of it. The iron still costs the same.", "silence": "father", "choices": [
@@ -37,9 +37,9 @@
       {"say": "Another day, then.", "to": "leave"}]},
     {"id": "thanks", "say": "Yes. That is fair. Take it yourself, my hands are black. Thank you."},
     {"id": "leave", "say": "Shut the door. The wind makes the coal burn for nothing."},
-    {"id": "chain", "say": "I sell chain by weight. I don't ask what it holds.", "do": [{"flag": "asked_blacksmith_chain"}], "choices": [
+    {"id": "chain", "say": "I sell chain by weight. I don't ask what it holds.", "do": [{"flag": "asked_blacksmith_chain"}], "voice": [{"kind": "ear", "say": "His father wept at the bellows that night. He remembers it as sweat."}], "choices": [
       {"say": "You have a book in the loft.", "to": "book", "if": [{"flag": "dream_heard_npc_blacksmith"}]},
-      {"say": "And that one? What did it weigh?", "to": "weight"},
+      {"say": "And that one? What did it weigh?", "as": {"pride": "You will remember what that one weighed.", "ire": "I can ask you over the anvil, too. What did it weigh?"}, "as_to": {"ire": "anvil"}, "to": "weight"},
       {"say": "As you like."}]},
     {"id": "weight", "say": "Enough. Ask me about nails."},
     {"id": "book", "say": "Who has been up there? Nobody goes up there.", "silence": "read_it", "choices": [
@@ -53,6 +53,11 @@
     {"id": "father", "say": "My father never spoke of it either. He only stopped singing."},
     {"id": "read_it", "say": "You have read it.", "choices": [
       {"say": "I have.", "to": "tells"},
-      {"say": "No."}]}
+      {"say": "No."}]},
+    {"id": "best", "say": "The best hangs on the wall. The rest feeds me.", "to": "goods"},
+    {"id": "deep", "say": "They all go in. It is the coming out that people forget.", "to": "goods"},
+    {"id": "worth", "say": "If I knew that, I would ask more for it.", "to": "goods"},
+    {"id": "burns", "say": "Burns, mostly.", "to": "goods"},
+    {"id": "anvil", "say": "You could. I have the hammer, and you have a loud mouth."}
   ]
 }

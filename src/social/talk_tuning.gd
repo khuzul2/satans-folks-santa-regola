@@ -14,3 +14,4 @@ const PATH: String = "res://content/rules/talk.tres"
 @export var shut_again_s: float = 4.0        # who has had enough says so again this long after at the earliest
 @export var last_words_m: float = 8.0        # last words are heard from no further than this
 @export var last_words_after_s: float = 0.6  # and come this long after the death
+@export var own_mouth_level: int = 3         # from this much of a sin it words an answer

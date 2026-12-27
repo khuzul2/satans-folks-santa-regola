@@ -416,8 +416,16 @@ func test_mestema_talks_and_answers_one_question_a_visit() -> void:
 	assert_false(Game.flag(&"mestema_answered"))
 	talk = await _sit(town)
 	assert_eq(_listen(talk), PackedStringArray(["GREET", "GARLIC_NO", "ASK_1"]))
-	talk.choose(talk.line.choice_keys.size() - 1)        # not now
+	talk.choose(talk.line.choice_keys.size() - 1)        # leave
 	assert_false(talk.is_open())
+	talk = await _sit(town)
+	assert_eq(_listen(talk)[-1], "ASK_1", "leaving costs nothing")
+	for i: int in range(2):                              # say nothing, twice
+		talk.choose(talk.line.choice_keys.size() - 2)
+		await _frames(110)
+	assert_eq(_listen(talk), PackedStringArray(["QUIET"]))
+	talk = await _sit(town)
+	assert_eq(_listen(talk), PackedStringArray(["STILL"]), "silent for the rest of the visit")
 	await _leave(town)
 	# and with the garlic
 	Game.add_item(&"itm_garlic", 1)

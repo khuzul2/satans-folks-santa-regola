@@ -115,7 +115,10 @@ func _move(f: Flame, s: FlameMotion.Sample) -> void:
 	var share: float = 0.0      # a lamp that is off stands at its place
 	if camera != null and f.light.is_visible_in_tree() and f.light.light_energy > tuning.rule_energy:
 		share = LivingFlames.move_share(f.light.global_position, camera.global_position, _living.move_near_m, _living.move_far_m)
-	var to: Vector3 = f.home + s.offset * share
+	var offset: Vector3 = s.offset * share
+	if f.kind == FlameMotion.Kind.CANDLE:
+		offset = FlameMotion.pulled_offset(FlameMotion.home_of(f.light), offset, f.light.get_parent() as Node3D)
+	var to: Vector3 = f.home + offset
 	var slot: int = FlameMotion.move_slot(f.light, _time_s, f.seed_value, _living.shadow_move_hz) if share > 0.0 else -1
 	if (slot < 0 or slot != f.slot) and not f.light.position.is_equal_approx(to):
 		f.light.position = to
@@ -283,8 +286,11 @@ func update(hour: float) -> void:
 		_write_fills(f, night, own)
 		if f.card != null and is_instance_valid(f.card):
 			f.card.visible = k > 0.5 and f.light.is_visible_in_tree()
+			var lean: Vector2 = s.lean if s != null else Vector2.ZERO
+			if f.kind == FlameMotion.Kind.CANDLE:
+				lean = FlameMotion.pulled_lean(f.card.global_position, lean)
+			f.card.set_instance_shader_parameter(&"flame_lean", lean)
 			if s != null:
-				f.card.set_instance_shader_parameter(&"flame_lean", s.lean)
 				f.card.set_instance_shader_parameter(&"flame_stretch", s.height)
 			if f.glow != null and is_instance_valid(f.glow):
 				f.glow.visible = f.card.visible

@@ -2,6 +2,7 @@ class_name DialogueBuild
 extends RefCounted
 ## Turns content_src/dialogue/*.json into dlg_*.tres and one dialogue.csv (studio/talk/plan.md). Pure: text in, text out, so
 ## that a test can compare with the committed files. The files are written as text, without uid lines.
+## The `said` conditions name answers of other files, so every talk is read before any is built.
 ## The rules of a conversation (a way out, at most four answers, nothing done in a dream) are content_check.gd's, on the
 ## built resources; here only what cannot be built is refused.
 
@@ -13,12 +14,15 @@ const SINS: Dictionary[String, int] = {"ire": Enums.Sin.IRE, "lust": Enums.Sin.L
 
 const SMALL_TALK_FILE: String = "small_talk.json"      # beside the folder of the talks
 const SMALL_CSV_PATH: String = "res://content_src/text/small_talk.csv"
+const VOICE_FILE: String = "voice.json"                # beside the folder of the talks
+const VOICE_CSV_PATH: String = "res://content_src/text/voice.csv"
 const WEATHERS: Array[String] = ["clear", "fog", "rain", "storm", "drizzle"]     # order of Enums.Weather
 
 var errors: Array[String] = []
 var files: Dictionary[String, String] = {}      # "<dialogue id>.tres" -> text
 var csv: String = ""
 var small_csv: String = ""                      # "" = no small talk source beside the folder
+var voice_csv: String = ""                      # "" = no voice source beside the folder
 
 var _rows: Dictionary[String, String] = {}      # text key -> words
 var _subs: Array[String] = []
@@ -27,6 +31,7 @@ var _where: String = ""
 var _n: int = 0
 var _by_id: Dictionary[String, Dictionary] = {}      # node id -> its source, of the talk in hand
 var _answers: Dictionary[String, Array] = {}         # node id -> the sub ids of its choices, built once
+var _talks: Dictionary[String, Dictionary] = {}      # file name without .json -> its source, for `said`
 
 
 ## Every .json of a folder. Returns false when something was refused (`errors`).
@@ -35,32 +40,45 @@ func build_dir(dir_path: String) -> bool:
 	for f: String in DirAccess.get_files_at(dir_path):
 		if f.ends_with(".json"):
 			sources[f] = FileAccess.get_file_as_string(dir_path.path_join(f))
-	var small_path: String = dir_path.get_base_dir().path_join(SMALL_TALK_FILE)
-	return build(sources, FileAccess.get_file_as_string(small_path) if FileAccess.file_exists(small_path) else "")
+	return build(sources, _beside(dir_path, SMALL_TALK_FILE), _beside(dir_path, VOICE_FILE))
 
 
-## `sources`: file name -> JSON text. `small_talk`: the text of small_talk.json, "" = none.
-func build(sources: Dictionary[String, String], small_talk: String = "") -> bool:
+static func _beside(dir_path: String, file_name: String) -> String:
+	var path: String = dir_path.get_base_dir().path_join(file_name)
+	return FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
+
+
+## `sources`: file name -> JSON text. `small_talk` and `voice`: the text of small_talk.json and voice.json, "" = none.
+func build(sources: Dictionary[String, String], small_talk: String = "", voice: String = "") -> bool:
 	errors.clear()
 	files.clear()
 	_rows.clear()
 	var names: Array[String] = []
 	names.assign(sources.keys())
 	names.sort()
+	_talks.clear()
 	for name: String in names:
 		_where = name
 		var parsed: Variant = JSON.parse_string(sources[name])
 		if parsed is Dictionary:
 			var whole: Dictionary = parsed
-			_dialogue(whole)
+			_talks[name.trim_suffix(".json")] = whole
 		else:
 			_fail("is not a JSON object")
+	for stem: String in _talks:
+		_where = stem + ".json"
+		_dialogue(_talks[stem])
 	csv = _table()
 	small_csv = ""
 	if not small_talk.is_empty():
 		_rows.clear()
 		_small_talk(small_talk)
 		small_csv = _table()
+	voice_csv = ""
+	if not voice.is_empty():
+		_rows.clear()
+		_mouths(voice)
+		voice_csv = _table()
 	return errors.is_empty()
 
 
@@ -339,7 +357,7 @@ func _node(dialogue: String, nid: String, node: Dictionary, node_ids: Array[Stri
 			_conditions(branch, lines, what)
 			choices.append(_sub("dialogue_choice", lines))
 	else:
-		_only(node, ["id", "say", "do", "choices", "to", "trade", "poor", "silence", "answers_of"], what)
+		_only(node, ["id", "say", "do", "choices", "to", "trade", "poor", "silence", "answers_of", "voice"], what)
 		if node.has("choices") and node.has("to"):
 			_fail("%s has both `choices` and `to`" % what)
 		fields.append("text_key = &\"%s\"" % _text(base, node.get("say"), what))
@@ -347,6 +365,7 @@ func _node(dialogue: String, nid: String, node: Dictionary, node_ids: Array[Stri
 		_counter(node, fields, node_ids, dream, what)
 		choices.append_array(_choices_of(dialogue, _answering(node, nid, what), node_ids, dream))
 		_silence(node, fields, node_ids, dream, what)
+		_voice(node, base, fields, dream, what)
 		var next: String = _target(node, node_ids, what)
 		if not next.is_empty():
 			fields.append("next_id = &\"%s\"" % next)
@@ -389,8 +408,8 @@ func _silence(node: Dictionary, fields: Array[String], node_ids: Array[String], 
 	if not node.has("silence"):
 		return
 	var to: String = str(node["silence"])
-	if dream or not (node.has("choices") or node.has("answers_of")):
-		_fail("%s: `silence` is for a line with answers in a waking talk" % what)
+	if not (node.has("choices") or node.has("answers_of")):
+		_fail("%s: `silence` is for a line with answers" % what)
 	if not node_ids.has(to):
 		_fail("%s: `silence` is no node: `%s`" % [what, to])
 	fields.append("silence_id = &\"%s\"" % to)
@@ -415,7 +434,7 @@ func _counter(node: Dictionary, fields: Array[String], node_ids: Array[String], 
 
 
 func _choice(key: String, whisper_key: String, choice: Dictionary, node_ids: Array[String], dream: bool, what: String) -> String:
-	_only(choice, ["say", "to", "if", "do", "cede", "whisper", "trade"], what)
+	_only(choice, ["say", "to", "if", "do", "cede", "whisper", "trade", "as", "as_to"], what)
 	var fields: Array[String] = ["text_key = &\"%s\"" % _text(key, choice.get("say"), what)]
 	var to: String = _target(choice, node_ids, what)
 	if not to.is_empty():
@@ -436,7 +455,103 @@ func _choice(key: String, whisper_key: String, choice: Dictionary, node_ids: Arr
 		if not (choice["trade"] is bool and choice["trade"] == true) or str(choice.get("cede", "")) != "avarice":
 			_fail("%s: `trade` is only `true`, on a `cede` of avarice" % what)
 		fields.append("buys = true")
+	_wordings(key, choice, fields, node_ids, dream, what)
 	return _sub("dialogue_choice", fields)
+
+
+## `as`: how a sin words this answer; `as_to`: where that wording leads instead.
+func _wordings(key: String, choice: Dictionary, fields: Array[String], node_ids: Array[String], dream: bool, what: String) -> void:
+	if not choice.has("as"):
+		if choice.has("as_to"):
+			_fail("%s has `as_to` without `as`" % what)
+		return
+	if dream or choice.has("cede"):
+		_fail("%s: `as` is for a plain answer of a waking talk" % what)
+	if not (choice["as"] is Dictionary) or not (choice.get("as_to", {}) is Dictionary):
+		_fail("%s: `as` and `as_to` are objects" % what)
+		return
+	var words: Dictionary = choice["as"]
+	var ways: Dictionary = choice.get("as_to", {})
+	var sins: Array[String] = []
+	sins.assign(SINS.keys())
+	_only(words, sins, what + " `as`")
+	var keys: Array[String] = []
+	var targets: Array[String] = []
+	for sin_name: String in sins:
+		if words.has(sin_name):
+			keys.append("%d: &\"%s\"" % [SINS[sin_name], _text("%s_%s" % [key, sin_name.to_upper()], words[sin_name], what + " `as`")])
+		if ways.has(sin_name):
+			var to: String = str(ways[sin_name])
+			if not node_ids.has(to):
+				_fail("%s: `as_to` is no node: `%s`" % [what, to])
+			targets.append("%d: &\"%s\"" % [SINS[sin_name], to])
+	for sin_name: Variant in ways:
+		if not words.has(sin_name):
+			_fail("%s: `as_to` has `%s`, which `as` does not" % [what, sin_name])
+	if not keys.is_empty():
+		fields.append("by_sin = Dictionary[int, StringName]({%s})" % ", ".join(keys))
+	if not targets.is_empty():
+		fields.append("by_sin_next = Dictionary[int, StringName]({%s})" % ", ".join(targets))
+
+
+## Satan's sentences over a line (`voice`): in the ear, or from memory.
+func _voice(node: Dictionary, base: String, fields: Array[String], dream: bool, what: String) -> void:
+	if not node.has("voice"):
+		return
+	if dream:
+		_fail("%s: `voice` is not for a dream talk" % what)
+	var refs: Array[String] = []
+	var index: int = 0
+	for entry: Dictionary in _objects(node, "voice"):
+		index += 1
+		var at: String = "%s `voice` %d" % [what, index]
+		_only(entry, ["kind", "say", "if"], at)
+		var kind: String = str(entry.get("kind", ""))
+		if not [String(VoiceLine.EAR), String(VoiceLine.MEMORY)].has(kind):
+			_fail("%s: `kind` is `ear` or `memory`" % at)
+		var lines: Array[String] = ["kind = &\"%s\"" % kind, "text_key = &\"%s\"" % _text("%s_V%d" % [base, index], entry.get("say"), at)]
+		_conditions(entry, lines, at)
+		refs.append("SubResource(\"%s\")" % _sub("voice_line", lines))
+	if not refs.is_empty():
+		fields.append("voice = Array[ExtResource(\"voice_line\")]([%s])" % ", ".join(refs))
+
+
+## Sentences through a mouth: one VoiceDef and its own table. Keys stand for who and words, as small talk's do.
+func _mouths(text: String) -> void:
+	_where = VOICE_FILE
+	var parsed: Variant = JSON.parse_string(text)
+	if not (parsed is Dictionary):
+		_fail("is not a JSON object")
+		return
+	var d: Dictionary = parsed
+	_only(d, ["_comment", "lines"], "the file")
+	_subs.clear()
+	_scripts = ["voice_def", "voice_mouth_line", "cond"]
+	_n = 0
+	var refs: Array[String] = []
+	var index: int = 0
+	for line: Dictionary in _objects(d, "lines"):
+		index += 1
+		var what: String = "line %d" % index
+		_only(line, ["who", "if", "before", "say", "after"], what)
+		var who: Array[String] = _who(line.get("who"), what)
+		var fields: Array[String] = ["who = Array[StringName]([%s])" % ", ".join(who.map(func(w: String) -> String: return "&\"%s\"" % w))]
+		_conditions(line, fields, what)
+		var sorted: Array[String] = who.duplicate()
+		sorted.sort()
+		var key: String = "%s%d" % [VoiceRules.KEY_PREFIX, ("%s|%s" % [",".join(sorted), line.get("say", "")]).hash()]
+		for part: Array in [["before", VoiceRules.BEFORE], ["say", VoiceRules.SAY], ["after", VoiceRules.AFTER]]:
+			var name: String = part[0]
+			fields.append("%s_key = &\"%s\"" % [name, _text(key + str(part[1]), line.get(name), "%s `%s`" % [what, name])])
+		refs.append("SubResource(\"%s\")" % _sub("voice_mouth_line", fields))
+	var out: String = "[gd_resource type=\"Resource\" script_class=\"VoiceDef\" format=3]\n\n"
+	for script: String in _scripts:
+		out += "[ext_resource type=\"Script\" path=\"%s%s.gd\" id=\"%s\"]\n" % [CONTRACTS, script, script]
+	for sub: String in _subs:
+		out += "\n" + sub
+	out += "\n[resource]\nscript = ExtResource(\"voice_def\")\nid = &\"%s\"\n" % VoiceDef.ID
+	out += "lines = Array[ExtResource(\"voice_mouth_line\")]([%s])\n" % ", ".join(refs)
+	files["%s.tres" % VoiceDef.ID] = out
 
 
 func _conditions(d: Dictionary, fields: Array[String], what: String) -> void:
@@ -457,7 +572,7 @@ func _condition(c: Dictionary, what: String) -> String:
 	var extra: Array[String] = ["not"]
 	var kind: String = ""
 	for k: String in ["flag", "item", "status", "shadow", "truth", "pennies", "blood", "hours", "npc_dead", "obsessed", "deed", "weather",
-			"by_hand"]:
+			"by_hand", "said", "unsaid"]:
 		if c.has(k):
 			kind = k
 			break
@@ -510,6 +625,9 @@ func _condition(c: Dictionary, what: String) -> String:
 			script = "cond_by_hand"
 			if not (c[kind] is bool and c[kind] == true):
 				_fail("%s: `by_hand` is only `true` (with `not` for the other way)" % what)
+		"said", "unsaid":
+			script = "cond_said"
+			lines.append_array(_said(str(c[kind]), kind == "unsaid", what))
 		"weather":
 			script = "cond_weather"
 			var numbers: Array[String] = []
@@ -527,6 +645,53 @@ func _condition(c: Dictionary, what: String) -> String:
 	extra.append(kind)
 	_only(c, extra, what + " condition")
 	return _sub(script, lines)
+
+
+## "<talk file>/<node>/<answer>", the answer its number from 1, `cede` or `silence`: whose, where and which key.
+func _said(ref: String, passed_over: bool, what: String) -> Array[String]:
+	var none: Array[String] = []
+	var parts: PackedStringArray = ref.split("/")
+	if parts.size() != 3 or not _talks.has(parts[0]):
+		_fail("%s: `%s` is not <talk file>/<node>/<answer> of a talk there is" % [what, ref])
+		return none
+	var talk: Dictionary = _talks[parts[0]]
+	var nodes: Dictionary[String, Dictionary] = {}
+	for node: Variant in talk.get("nodes", []):
+		if node is Dictionary:
+			var n: Dictionary = node
+			nodes[str(n.get("id", ""))] = n
+	if talk.get("dream", false) == true or not nodes.has(parts[1]):
+		_fail("%s: `%s` names no line of a waking talk" % [what, ref])
+		return none
+	var node: Dictionary = nodes[parts[1]]
+	var shared: bool = node.has("answers_of")
+	var source: String = str(node.get("answers_of", parts[1]))
+	var from: Dictionary = nodes.get(source, {})
+	var choices: Array[Dictionary] = _objects(from, "choices")
+	var number: int = 0
+	if parts[2] == "cede":
+		for i: int in range(choices.size()):
+			if choices[i].has("cede"):
+				number = i + 1
+	elif parts[2].is_valid_int():
+		number = parts[2].to_int()
+		if number < 1 or number > choices.size() or choices[number - 1].has("cede"):
+			number = 0
+	var silence: bool = parts[2] == "silence" and not choices.is_empty()
+	if number == 0 and not silence:
+		_fail("%s: `%s` names no answer" % [what, ref])
+		return none
+	if passed_over and not parts[2].is_valid_int():
+		_fail("%s: `unsaid` is for a numbered answer" % what)
+	var out: Array[String] = ["npc_id = &\"%s\"" % str(talk.get("npc", ""))]
+	if shared or silence:                                   # the key alone would not say on which line
+		out.append("node_id = &\"%s\"" % parts[1])
+	var key: String = String(Talk.SILENCE_KEY) if silence \
+			else "%s_%s_C%d" % [str(talk.get("id", "")).to_upper(), source.to_upper(), number]
+	out.append("text_key = &\"%s\"" % key)
+	if passed_over:
+		out.append("passed_over = true")
+	return out
 
 
 func _effects(d: Dictionary, fields: Array[String], dream: bool, what: String) -> void:

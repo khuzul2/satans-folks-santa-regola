@@ -29,6 +29,10 @@ var shop_sold: Dictionary[StringName, int] = {}      # "shop:good" or "counter:i
 var shop_sold_day: Dictionary[StringName, int] = {}  # same key -> the day the first of them went
 var thefts: Array[Dictionary] = []                   # unseen, not yet missed: {"subject", "owner", "x", "y", "z", "at", "seers"}
 var said: Array[Dictionary] = []                     # answers given in talks, oldest first: {"npc", "node", "key", "left", "at"}
+var voice_day: int = 0                               # Satan's budget (VoiceRules): the day that the two below count
+var voice_count: int = 0                             # sentences of his that day
+var voice_ear: bool = false                          # one of them was in the player's ear
+var voice_said: Array[StringName] = []               # text keys heard in this run: each once
 
 
 func to_dict() -> Dictionary:
@@ -83,6 +87,11 @@ func to_dict() -> Dictionary:
 		for w: Dictionary in said:
 			words.append(w.duplicate(true))
 		out["said"] = words
+	if voice_day != 0 or not voice_said.is_empty():
+		out["voice_day"] = voice_day
+		out["voice_count"] = voice_count
+		out["voice_ear"] = voice_ear
+		out["voice_said"] = JsonUtil.names_to_array(voice_said)
 	return out
 
 
@@ -130,4 +139,8 @@ static func from_dict(d: Dictionary) -> RunState:
 		if v is Dictionary:
 			var w: Dictionary = v
 			out.said.append(w.duplicate(true))
+	out.voice_day = JsonUtil.get_int(d, "voice_day")
+	out.voice_count = JsonUtil.get_int(d, "voice_count")
+	out.voice_ear = JsonUtil.get_bool(d, "voice_ear")
+	out.voice_said = JsonUtil.names_from_array(JsonUtil.get_array(d, "voice_said"))
 	return out

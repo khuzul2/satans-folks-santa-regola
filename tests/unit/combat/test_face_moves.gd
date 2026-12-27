@@ -78,6 +78,26 @@ func test_it_blinks_by_itself_and_opens_again() -> void:
 	assert_true(open, "the eyes are open again")
 
 
+func test_eyes_that_are_held_open_do_not_blink() -> void:
+	var host: Node3D = _host(FaceMoves.NAMES)
+	var face: FaceMoves = FaceMoves.mount(host, host)
+	assert_eq(FaceMoves.of(host), face)
+	face.act(FaceMoves.Move.BLINK, 0.2)
+	_run(face, 0.2)
+	face.keep_open(12.0)
+	_run(face, 0.3)
+	assert_eq(face.weight(FaceMoves.Move.BLINK), 0.0, "shut lids open at once")
+	var most: float = 0.0
+	for i: int in range(roundi(11.0 / DT)):
+		face._process(DT)
+		most = maxf(most, face.weight(FaceMoves.Move.BLINK))
+	assert_eq(most, 0.0, "and stay open")
+	for i: int in range(roundi(8.0 / DT)):
+		face._process(DT)
+		most = maxf(most, face.weight(FaceMoves.Move.BLINK))
+	assert_true(most > 0.5, "then it blinks as before")
+
+
 func test_a_scream_takes_the_place_of_pain() -> void:
 	var host: Node3D = _host(FaceMoves.NAMES)
 	var face: FaceMoves = FaceMoves.mount(host, host)

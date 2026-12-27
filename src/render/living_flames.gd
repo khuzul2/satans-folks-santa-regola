@@ -578,7 +578,8 @@ func update(t: float) -> void:
 		var share: float = 0.0
 		if camera != null:
 			share = move_share(l.light.global_position, camera.global_position, tuning.move_near_m, tuning.move_far_m)
-		var to: Vector3 = l.home + s.offset * share
+		var to: Vector3 = l.home + FlameMotion.pulled_offset(FlameMotion.home_of(l.light), s.offset * share,
+				l.light.get_parent() as Node3D) if l.kind != FlameMotion.Kind.FORGE else l.home + s.offset * share
 		var slot: int = FlameMotion.move_slot(l.light, t, l.seed_value, tuning.shadow_move_hz)
 		if (slot < 0 or slot != l.slot) and not l.light.position.is_equal_approx(to):
 			l.light.position = to      # written only when it moves: a still lamp keeps its cached shadow
@@ -597,7 +598,7 @@ func update(t: float) -> void:
 		if not burns or FlameMotion.unseen(c.card, tuning.candle_seen_m):
 			continue
 		var s: FlameMotion.Sample = FlameMotion.sample(t, c.seed_value, FlameMotion.Kind.CANDLE, c.sample)
-		c.card.set_instance_shader_parameter(&"flame_lean", s.lean)
+		c.card.set_instance_shader_parameter(&"flame_lean", FlameMotion.pulled_lean(c.card.global_position, s.lean))
 		c.card.set_instance_shader_parameter(&"flame_stretch", s.height)
 		if is_instance_valid(c.wax):
 			c.wax.set_instance_shader_parameter(&"flame_energy", s.energy)
