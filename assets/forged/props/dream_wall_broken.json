@@ -1,0 +1,41 @@
+{
+  "ad_row": "AD 7: the Dream",
+  "bounds": {
+    "max": [
+      0.2553,
+      17.0,
+      2.9484
+    ],
+    "min": [
+      -0.2555,
+      13.1099,
+      -2.95
+    ],
+    "size": [
+      0.5108,
+      3.8901,
+      5.8984
+    ]
+  },
+  "budget_triangles": 900,
+  "builder": "wall",
+  "bytes": 23416,
+  "file": "assets/forged/props/dream_wall_broken.glb",
+  "id": "dream_wall_broken",
+  "kind": "made",
+  "length_m": 5.8984,
+  "markers": {},
+  "materials": [
+    "dream_ashlar"
+  ],
+  "origin": "the water under the piece's axis: heights are those it hangs at",
+  "params": {
+    "low": 12.0,
+    "ragged": 2.6,
+    "seed": 41,
+    "triangles": 800
+  },
+  "surface_against_normals": 0.0,
+  "triangles": 786,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

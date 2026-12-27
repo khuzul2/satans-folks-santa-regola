@@ -13,7 +13,7 @@ const SLOPES: Array[float] = [0.0, 1.0, -1.0]
 const SEEN_INSIDE: Array[String] = ["poi_smith", "poi_church"]
 const DRESSING: String = "res://content_src/world/out/dressing.json"
 const POIS: String = "res://content_src/world/pois.json"
-const INN_SHELL: String = "res://scenes/world/poi/poi_inn_shell.res"
+const INN: String = "res://scenes/world/poi/poi_inn.tscn"
 const LEAF_REACH: float = 1.3         # a leaf this far out still hangs before the pane
 
 var _seen: Dictionary[String, String] = {}
@@ -190,10 +190,9 @@ func _leaves(path: String, xf: Transform3D) -> PackedVector3Array:
 func _openings_of(id: String) -> Array[PackedVector3Array]:
 	var out: Array[PackedVector3Array] = []
 	if id == "poi_inn":
-		var shell: MeshInstance3D = MeshInstance3D.new()
-		shell.mesh = load(INN_SHELL) as ArrayMesh
-		_glass(shell, Transform3D.IDENTITY, out)
-		shell.free()
+		var inn: Node3D = (load(INN) as PackedScene).instantiate() as Node3D
+		_glass(inn, Transform3D.IDENTITY, out)
+		inn.free()
 		return out
 	var root: Node3D = (load(SOURCES + id + ".tscn") as PackedScene).instantiate() as Node3D
 	for child: Node in root.get_children():
@@ -301,7 +300,12 @@ static func _collect(node: Node, xf: Transform3D, into: PackedVector3Array) -> v
 		return
 	var mesh_node: MeshInstance3D = node as MeshInstance3D
 	if mesh_node != null and mesh_node.mesh != null:
-		into.append_array(xf * mesh_node.mesh.get_faces())
+		var faces: PackedVector3Array = xf * mesh_node.mesh.get_faces()
+		into.append_array(faces)
+		# Clear glass is drawn from both sides.
+		if mesh_node.material_override != null and mesh_node.material_override.resource_path.ends_with("_window_glow.tres"):
+			faces.reverse()
+			into.append_array(faces)
 	for child: Node in node.get_children():
 		var inner: Node3D = child as Node3D
 		_collect(child, xf * inner.transform if inner != null else xf, into)

@@ -396,7 +396,7 @@ func _hides(b: VillageBuilder) -> void:
 func _church_window(b: VillageBuilder, pos: Vector3, yaw: float) -> void:
 	var inner: PackedVector2Array = VillageBuilder.arch_profile(1.15, 0.85, 2.0, 3.45)
 	b.arch_wall(inner, 0.12, pos, yaw, "mat_church_stone")
-	b.arch_pane(inner, pos, yaw, VillageBuilder.material(VillageBuilder.BUILDING_MATERIAL_DIR + "window_glow.tres"))
+	b.arch_pane(inner, pos, yaw, VillageBuilder.material(VillageBuilder.CLEAR_LIT))
 	_window_bar(b, pos, yaw, Vector2(0.0, 0.8), Vector2(0.0, 2.36), 0.12, "mat_church_stone")
 	for side: float in [-1.0, 1.0]:
 		_window_bar(b, pos, yaw, Vector2(0.0, 2.3), Vector2(side * 0.24, 2.84), 0.10, "mat_church_stone")
@@ -765,10 +765,7 @@ func _smith(b: VillageBuilder, y: VillageBuilder) -> void:
 		b.mod("mk/wall-uneven-brick-straight" if i != 1 else "mk/wall-uneven-brick-window-wide-flat", Vector3(3.0, 0.0, zz), 90.0)
 		b.mod("mk/wall-uneven-brick-straight", Vector3(-3.0, 0.0, zz), 270.0)
 		if i == 1:
-			b.mod("mk/window-wide-flat1", Vector3(3.0, 0.0, zz), 90.0)
-			b.extra = true          # the kit's glass has one side; in the open smithy one stands behind it
-			b.window_pane("mk/window-wide-flat1", Vector3(3.0, 0.0, zz), 270.0, VillageBuilder.material("mat_glass"))
-			b.extra = false
+			b.clear_pane(b.mod("mk/window-wide-flat1", Vector3(3.0, 0.0, zz), 90.0), "mk/window-wide-flat1", Vector3(3.0, 0.0, zz), 90.0, false)
 	b.box(Vector3(0.5, 3.06, 0.5), Vector3(3.0, 1.53, zb), "mat_church_stone", 0.0, false)
 	b.box(Vector3(0.5, 3.06, 0.5), Vector3(-3.0, 1.53, zb), "mat_church_stone", 0.0, false)
 	for sx: float in [-3.0, 3.0]:

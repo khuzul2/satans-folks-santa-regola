@@ -3,11 +3,11 @@ extends Node3D
 ## The Dream's places (game-design.md 3): what each says and where it is used (`specs`), and the four that are
 ## built here: a made and empty sickbed, an open empty coffin, the parish book with a leaf torn out, and a
 ## chained door. Their meshes are baked once (DreamWorld.bake) and shared by every Dream; each has a candle
-## with a small warm light, so the player is drawn to it from the nave, and box collisions.
+## with a small warm light, so the player is drawn to it from the nave, and box collisions. Their flames stand in
+## DreamCandles with the rest of the Dream's.
 
 const MAT: String = "res://assets/forged/materials/mat_%s.tres"
 const CHAINS: String = "res://assets/forged/props/hanging_chains.glb"
-const FLAME_SHADER: String = "res://shaders/dream_flame.gdshader"
 const AMBER_LIGHT: Color = Color(1.0, 0.62, 0.28)
 const LIGHT_RANGE_M: float = 4.0
 const LIGHT_ENERGY: float = 2.2
@@ -317,45 +317,29 @@ static func _candle_stand(f: Node3D, at: Vector3, h: float) -> void:
 	_candle_stub(f, at + Vector3(0.0, h, 0.0), CANDLE_H)
 
 
-## Where each candle's flame burns (local to the Dream): the bed's, the coffin's, the book's, the door's.
-static func flame_spots() -> Array[Vector3]:
+## The wick of each candle (local to the Dream), on top of its wax: the bed's, the coffin's, the book's, the door's.
+static func wick_spots() -> Array[Vector3]:
 	return [
-		_flame(BED_AT, BED_YAW, BED_CANDLE, BED_CANDLE_H),
-		_flame(COFFIN_AT, COFFIN_YAW, COFFIN_CANDLE, COFFIN_CANDLE_H),
-		_flame(BOOK_AT, BOOK_YAW, BOOK_CANDLE, BOOK_CANDLE_H),
-		_flame(DOOR_AT, DOOR_YAW, DOOR_CANDLE, DOOR_CANDLE_H),
+		_wick(BED_AT, BED_YAW, BED_CANDLE, BED_CANDLE_H),
+		_wick(COFFIN_AT, COFFIN_YAW, COFFIN_CANDLE, COFFIN_CANDLE_H),
+		_wick(BOOK_AT, BOOK_YAW, BOOK_CANDLE, BOOK_CANDLE_H),
+		_wick(DOOR_AT, DOOR_YAW, DOOR_CANDLE, DOOR_CANDLE_H),
 	]
 
 
-static func _flame(at: Vector3, yaw: float, foot: Vector3, h: float) -> Vector3:
-	return at + Basis(Vector3.UP, yaw) * (foot + Vector3(0.0, h + CANDLE_H + 0.07, 0.0))
+static func _wick(at: Vector3, yaw: float, foot: Vector3, h: float) -> Vector3:
+	return at + Basis(Vector3.UP, yaw) * (foot + Vector3(0.0, h + CANDLE_H - 0.006, 0.0))
 
 
 func _candle_lights() -> void:
-	var shader: Shader = load(FLAME_SHADER) as Shader
-	var quad: QuadMesh = QuadMesh.new()
-	quad.size = Vector2(0.09, 0.17)
-	var rng: RandomNumberGenerator = DreamDressing._rng(14)
-	for at: Vector3 in flame_spots():
-		var mat: ShaderMaterial = ShaderMaterial.new()
-		mat.shader = shader
-		mat.set_shader_parameter(&"intensity", 2.6)
-		var flame: MeshInstance3D = MeshInstance3D.new()
-		flame.name = "Flame"
-		flame.mesh = quad
-		flame.material_override = mat
-		flame.layers = DreamWorld.RENDER_LAYER
-		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		flame.position = at
-		flame.set_instance_shader_parameter(&"flame_phase", rng.randf())
-		add_child(flame)
+	for at: Vector3 in wick_spots():
 		var light: OmniLight3D = OmniLight3D.new()
 		light.name = "CandleLight"
 		light.light_color = AMBER_LIGHT
 		light.light_energy = LIGHT_ENERGY
 		light.omni_range = LIGHT_RANGE_M
 		light.shadow_enabled = false
-		light.position = at + Vector3(0.0, 0.1, 0.0)
+		light.position = at + Vector3(0.0, 0.17, 0.0)
 		add_child(light)
 
 

@@ -1,0 +1,46 @@
+{
+  "ad_row": "AD 7: the Dream",
+  "bounds": {
+    "max": [
+      1.625,
+      17.6,
+      1.625
+    ],
+    "min": [
+      -1.625,
+      16.9636,
+      -1.625
+    ],
+    "size": [
+      3.25,
+      0.6364,
+      3.25
+    ]
+  },
+  "budget_triangles": 750,
+  "builder": "paving",
+  "bytes": 20608,
+  "file": "assets/forged/props/dream_paving_a.glb",
+  "id": "dream_paving_a",
+  "kind": "made",
+  "length_m": 3.25,
+  "markers": {},
+  "materials": [
+    "dream_ashlar",
+    "dream_stone"
+  ],
+  "origin": "the water under the piece's axis: heights are those it hangs at",
+  "params": {
+    "across": 4,
+    "kind": "whole",
+    "rows": [
+      1.0,
+      1.2,
+      1.05
+    ],
+    "seed": 61
+  },
+  "surface_against_normals": 0.0,
+  "triangles": 386,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

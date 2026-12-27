@@ -371,12 +371,14 @@ Visual (render) layers. A lamp's `light_cull_mask` leaves a layer out; everythin
 |---:|---|---|
 | 1 (0) | | The world |
 | 8 (7) | `RoomFlames.DOOR_LAYER` | The rented room's door: the corridor's and the room's lamps light it, the hearth does not, and `DayWindow`'s weak fill lights it alone by day |
+| 6 (5) | `HouseRoom.RENDER_LAYER` | What stands in a village house: weapons that hang there (`in_room` in `weapon_spots.json`) and its "Room" mesh (inner wall faces and furniture, split off by `bake_buildings.gd`, drawn up to 18 m from the walls): the shadowless light of the room (`HouseRoom`, no lamp for stealth) lights it alone |
 | 7 (6) | `RoomFlames.ROOM_LAYER` | The inn's rented room: its shell faces, props and dressing; the hearth lamp leaves it out, and by day the window's spot (`DayWindow`) lights it alone |
 | 9 (8) | `RoomFlames.CEILING_LAYER` | The ceiling over the inn's fire |
 | 10 (9) | `RoomFlames.FIREPLACE_LAYER` | The inn's fireplace, coals and logs |
 | 12 (11) | `FpArms.LAYER_MASK` | First-person arms and the held lantern |
 | 13 (12) | `FpRig.WEAPON_LAYER` | First-person weapon |
 | 17 (16) | `PlayerLantern.PANE_LAYER` | The held lantern's horn panes |
+| 18 (17) | `DreamWorld.VILLAGE_LAYER` | The village over the Dream; the Dream's moon leaves it out |
 | 19 (18) | `DreamWorld.WATER_LAYER` | The Dream's water |
 | 20 (19) | `DreamWorld.RENDER_LAYER` | The rest of the Dream; other lamps leave it out |
 
