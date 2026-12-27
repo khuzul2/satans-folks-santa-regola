@@ -3,14 +3,14 @@
 A garment is {"kind": ..., "name": ..., ...}, in the order they are put on; each lies on the ones before it. Heights and sleeve lengths are in the
 library skeleton's metres (`Person.z`, `Person.x`), eases in real metres. Kinds:
   dress     tunic, gown, cassock or padded coat: hem, hem_ease, ease {hip, waist, chest}, belt (height or null), sleeve [[x, radius], ...],
-            sleeve_end, neck (height of the neckline), neck_front (how much lower in front), fall ([[height, metres], ...]: how much fuller
+            sleeve_end, neck (height of the neckline), neck_front (how much lower in front), one_shoulder (Person.opening), fall ([[height, metres], ...]: how much fuller
             it hangs in front below the chest, see geo.py). `skirt` [metres above the belt]: only a skirt, the body above it stays bare
   apron     top, hem, width, gather (share of the width left at the band), bib (height or null), bib_width: hangs from the belt line
   hood      rings [[rx, ry, y, z], ...] and hem: a cape with a loose collar (hood down)
   wrap      shawl or cloak: from, to (degrees round the body, 0 = front, going left), top, hem_front, hem_back, ease, lay
   kerchief  face [half width, chin height, brow height], hem, ease, forward: a cloth or a hood over the head, open at the face.
             With `eyes` [half width, half height] and `lip` [half width, height] instead: two holes for the eyes, and open below the nose.
-            `peak`: a hood with a corner at the back.
+            `peak`: a hood with a corner at the back. `ragged` as on a dress, `holes` [[x, height, 1 back or -1 front, half width, half height], ...].
             With `scarf` [height of the edge over the mouth, how much higher at the nape] instead: wound round neck and jaw, nothing above.
 """
 import sys
@@ -254,15 +254,16 @@ class Tailor:
         top, front = P.z(g.get("neck", 1.535)), g.get("neck_front", 0.0) * u
 
         def away(p):
-            if p.z < hem + wav(math.atan2(p.y, p.x)) or abs(p.x) > end:
+            if p.z < hem + wav(math.atan2(p.y, p.x)) or abs(p.x) > end and p.z > P.z(1.15):
                 return True
-            f = float(ss(0.02, -0.07, p.y - cy)) * float(ss(0.13, 0.05, abs(p.x)))
-            return p.z > top - front * f and math.hypot(p.x, (p.y - cy) * 1.25) < g.get("neck_wide", 0.135) * wide      # (the shoulders lie higher than the neckline)
+            return bool(P.opening(g, p)[0])      # (the shoulders lie higher than the neckline)
         cut(o, away)
         init = co(o)
         W = self.surfaces_weights(init, 12, o)
         weights(o, P.names, W)
         rim = (init[:, 2] > top - front - 0.012) & (np.hypot(init[:, 0], (init[:, 1] - cy) * 1.25) < (g.get("neck_wide", 0.135) + 0.018) * wide)      # the neckline stays put
+        if g.get("one_shoulder"):                        # held on the other shoulder; the free edge lies on chest and back by itself
+            rim &= init[:, 0] * (1 if g["one_shoulder"][0] == "l" else -1) < -0.04 * wide
         if belt:
             pin = self.tie(o, init, belt, g)
             waist = (abs(init[:, 2] - belt) < 0.016) & (abs(init[:, 0]) < P.x(0.35))
@@ -557,6 +558,9 @@ class Tailor:
         fw, chin = fw * hs, zc + chin * hs
         brow = L["brow"][2] + brow * hs
         wav = waves(self.rng, tuple(np.array((0.010, 0.006)) * u), (5, 13))
+        if g.get("ragged"):                               # an old shroud: torn all along its edge, and in holes
+            wav = waves(self.rng, tuple(np.array(g["ragged"]) * u), (5, 13, 29))
+        holes, torn = g.get("holes", []), waves(np.random.default_rng(self.rec.get("seed", 3) + 9), (0.26, 0.20, 0.17), (2, 5, 11))
         hb = P.z(g.get("hem_back", g["hem"]))
         eyes = self.eyes() if g.get("eyes") else []
         fray = waves(self.rng, tuple(np.array((0.004, 0.003)) * u), (4, 9))
@@ -569,6 +573,10 @@ class Tailor:
         def away(p):
             k = 0.5 - 0.5 * (p.y - cy) / max(1e-6, math.hypot(p.x, p.y - cy))
             k = k ** g.get("taper", 1.0)
+            for hx, hz, side, hw, hh in holes:
+                a, b = (p.x - hx * wide) / (hw * u), (p.z - P.z(hz)) / (hh * u)
+                if (p.y - cy) * side > 0 and math.hypot(a, b) < 1 + torn(math.atan2(b, a) + 7 * hx):
+                    return True
             if p.z < hem * k + hb * (1 - k) + wav(math.atan2(p.y, p.x)):
                 return True
             if g.get("scarf"):

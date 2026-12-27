@@ -1,0 +1,214 @@
+{
+ "sex": "male",
+ "fights": true,
+ "ages": {
+  "young": 0.15,
+  "old": 0.85
+ },
+ "muscle": -0.5,
+ "weight": -0.95,
+ "own": 1.0,
+ "height": 1.75,
+ "seed": 211,
+ "light": 0.8,
+ "atlas": 4096,
+ "targets": {
+  "head/head-invertedtriangular": 0.4,
+  "head/head-fat-decr": 1.4,
+  "head/head-age-incr": 0.8,
+  "head/head-scale-vert-incr": 0.4,
+  "cheek/*-cheek-volume-decr": 1.6,
+  "cheek/*-cheek-bones-incr": 0.9,
+  "cheek/*-cheek-inner-decr": 1.0,
+  "nose/nose-scale-vert-incr": 0.4,
+  "nose/nose-hump-incr": 0.6,
+  "nose/nose-point-width-decr": 0.5,
+  "nose/nose-width1-decr": 0.5,
+  "mouth/mouth-upperlip-volume-decr": 1.0,
+  "mouth/mouth-lowerlip-volume-decr": 0.9,
+  "mouth/mouth-scale-horiz-decr": 0.3,
+  "chin/chin-height-decr": 0.3,
+  "eyes/*-eye-bag-incr": 0.7,
+  "eyes/*-eye-push1-in": 1.2,
+  "eyes/*-eye-push2-in": 1.2,
+  "eyes/l-eye-scale-decr": 0.4,
+  "forehead/forehead-temple-decr": 1.5,
+  "forehead/forehead-scale-vert-incr": 0.4,
+  "asym/asym-eye-1-l": 0.9,
+  "asym/asym-mouth-2-r": 0.8,
+  "asym/asym-nose-2-l": 0.7,
+  "asym/asym-jaw-1-l": 0.5,
+  "neck/neck-scale-horiz-decr": 0.9,
+  "hands/*-hand-fingers-length-incr": 0.6,
+  "hands/*-hand-fingers-diameter-decr": 0.3
+ },
+ "garments": [
+  {
+   "kind": "dress",
+   "name": "shift",
+   "hem": 0.24,
+   "hem_ease": 0.085,
+   "ease": {
+    "hip": 0.055,
+    "waist": 0.05,
+    "chest": 0.034
+   },
+   "belt": 0.98,
+   "belt_ease": 0.012,
+   "sleeve": [
+    [
+     0.1,
+     0.1
+    ],
+    [
+     0.2,
+     0.09
+    ],
+    [
+     0.3,
+     0.082
+    ],
+    [
+     0.4,
+     0.08
+    ]
+   ],
+   "sleeve_end": 0.375,
+   "neck": 1.555,
+   "neck_front": 0.012,
+   "neck_wide": 0.1,
+   "shrink": -0.055,
+   "mat": "linen",
+   "ragged": [
+    0.06,
+    0.04,
+    0.035
+   ],
+   "colour": [
+    "#40423f",
+    "#5b5e58"
+   ],
+   "tone": 0.8,
+   "wear": 2.4,
+   "mud": 0.6,
+   "splash": "#3a3226",
+   "spatter": "fine",
+   "patches": []
+  }
+ ],
+ "belt": {
+  "kind": "rope",
+  "tail": 0.3,
+  "over": "shift",
+  "sit": 0.45,
+  "tone": 0.6,
+  "tail_at": -0.5
+ },
+ "legs": {
+  "bare": true
+ },
+ "bare_arms": 0.32,
+ "gear": [
+  {
+   "kind": "cords",
+   "over": "shift",
+   "at": [
+    1.205
+   ],
+   "seed": 6,
+   "end": 0.17
+  },
+  {
+   "kind": "linen",
+   "seed": 3,
+   "loops": [
+    [
+     1.7,
+     90,
+     4,
+     0.05,
+     0.03
+    ],
+    [
+     1.735,
+     -14,
+     0,
+     0.046,
+     0.0
+    ],
+    [
+     1.742,
+     -6,
+     7,
+     0.04,
+     0.0
+    ]
+   ],
+   "colour": [
+    "#5a554b",
+    "#7d776b"
+   ],
+   "tone": 1.0,
+   "wear": 1.8
+  },
+  {
+   "kind": "linen",
+   "side": "l",
+   "from": 0.34,
+   "to": 0.95,
+   "turns": 6.5,
+   "width": 0.052,
+   "tail": 0.12
+  },
+  {
+   "kind": "linen",
+   "side": "r",
+   "from": 0.52,
+   "to": 0.96,
+   "turns": 4.5,
+   "width": 0.055,
+   "tail": 0.17,
+   "seed": 8
+  }
+ ],
+ "hair": {
+  "style": "loose",
+  "colour": "#55575a",
+  "grey": 0.8,
+  "length": 0.9,
+  "amount": 0.22,
+  "eyes_free": true,
+  "wide": 0.45,
+  "grey_colour": "#515356"
+ },
+ "skin": {
+  "age": 0.75,
+  "red": 0.0,
+  "beard": 0.15,
+  "dirt": 1.2,
+  "spots": 1.0,
+  "hair": "#1f2022",
+  "lips": "#3b3336",
+  "tone": [
+   "#788183",
+   "#969ea0"
+  ],
+  "dead": 1.0,
+  "earth": 0.75,
+  "hairline": 0.01,
+  "bald": 0.85,
+  "hands_earth": 0.02
+ },
+ "beard": null,
+ "brows": {
+  "amount": 90,
+  "thick": 0.8
+ },
+ "eyes": {
+  "blind": "both",
+  "iris": "#7c8084",
+  "white": "#6d6a60",
+  "red": 0.5
+ },
+ "chest": 0.8
+}

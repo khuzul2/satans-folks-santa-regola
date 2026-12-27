@@ -1,0 +1,211 @@
+{
+ "sex": "male",
+ "fights": true,
+ "ages": {
+  "young": 0.2,
+  "old": 0.8
+ },
+ "muscle": 0.05,
+ "weight": -0.75,
+ "own": 1.0,
+ "height": 1.94,
+ "seed": 241,
+ "light": 0.8,
+ "atlas": 4096,
+ "targets": {
+  "head/head-rectangular": 0.5,
+  "head/head-fat-decr": 1.3,
+  "head/head-age-incr": 0.6,
+  "head/head-scale-vert-incr": 0.7,
+  "cheek/*-cheek-volume-decr": 1.6,
+  "cheek/*-cheek-bones-incr": 1.0,
+  "cheek/*-cheek-inner-decr": 1.0,
+  "nose/nose-scale-vert-incr": 0.6,
+  "nose/nose-hump-incr": 0.9,
+  "nose/nose-width1-decr": 0.6,
+  "nose/nose-point-down": 0.5,
+  "mouth/mouth-upperlip-volume-decr": 1.0,
+  "mouth/mouth-lowerlip-volume-decr": 0.9,
+  "mouth/mouth-scale-horiz-incr": 0.5,
+  "mouth/mouth-angles-down": 0.9,
+  "chin/chin-jaw-drop-incr": 0.7,
+  "chin/chin-height-incr": 0.6,
+  "eyes/*-eye-bag-incr": 0.9,
+  "eyes/*-eye-push1-in": 1.2,
+  "eyes/*-eye-push2-in": 1.2,
+  "forehead/forehead-temple-decr": 1.4,
+  "forehead/forehead-scale-vert-incr": 0.4,
+  "asym/asym-eye-1-r": 0.8,
+  "asym/asym-mouth-2-l": 0.7,
+  "asym/asym-nose-1-r": 0.6,
+  "asym/asym-brown-1-l": 0.6,
+  "neck/neck-scale-horiz-decr": 0.6,
+  "torso/measure-shoulder-dist-incr": 0.4,
+  "hands/*-hand-fingers-length-incr": 0.9,
+  "hands/*-hand-fingers-diameter-decr": 0.3
+ },
+ "garments": [
+  {
+   "kind": "dress",
+   "name": "cassock",
+   "hem": 0.09,
+   "hem_ease": 0.15,
+   "ease": {
+    "hip": 0.085,
+    "waist": 0.055,
+    "chest": 0.034
+   },
+   "belt": 1.05,
+   "belt_ease": 0.012,
+   "sleeve": [
+    [
+     0.1,
+     0.1
+    ],
+    [
+     0.2,
+     0.094
+    ],
+    [
+     0.3,
+     0.09
+    ],
+    [
+     0.46,
+     0.1
+    ],
+    [
+     0.6,
+     0.112
+    ],
+    [
+     0.68,
+     0.118
+    ]
+   ],
+   "sleeve_end": 0.62,
+   "neck": 1.542,
+   "neck_front": 0.022,
+   "neck_wide": 0.11,
+   "shrink": -0.05,
+   "ragged": [
+    0.07,
+    0.045,
+    0.035
+   ],
+   "colour": [
+    "#151414",
+    "#232120"
+   ],
+   "tone": 0.75,
+   "wear": 1.4,
+   "mud": 0.55,
+   "splash": "#2c261d",
+   "spatter": "fine"
+  },
+  {
+   "kind": "kerchief",
+   "name": "cowl",
+   "face": [
+    0.08,
+    -0.05,
+    0.056
+   ],
+   "forward": 0.03,
+   "hem": 1.33,
+   "hem_back": 1.24,
+   "ease": 0.024,
+   "mat": "wool",
+   "tone": 0.7,
+   "colour": [
+    "#171616",
+    "#262423"
+   ],
+   "wear": 1.4,
+   "smooth": 4,
+   "ragged": [
+    0.035,
+    0.025,
+    0.02
+   ]
+  }
+ ],
+ "belt": {
+  "kind": "cloth",
+  "wide": 0.07,
+  "tail": 0.0,
+  "over": "cassock",
+  "colour": [
+   "#161413",
+   "#211f1d"
+  ],
+  "sit": 0.6
+ },
+ "legs": {
+  "bare": true
+ },
+ "gear": [
+  {
+   "kind": "stole",
+   "over": [
+    "cassock",
+    "cowl"
+   ],
+   "hem": 0.42,
+   "colour": [
+    "#2c3526",
+    "#46503a"
+   ],
+   "tone": 0.8,
+   "wear": 1.7,
+   "thread": 0.0016,
+   "crosses": "#8b8468"
+  },
+  {
+   "kind": "pendant",
+   "at": 1.22,
+   "size": 1.25,
+   "spread": 0.085
+  }
+ ],
+ "hair": {
+  "style": "loose",
+  "colour": "#7a756b",
+  "grey": 0.8,
+  "length": 1.0,
+  "amount": 0.3,
+  "eyes_free": true,
+  "wide": 0.6,
+  "front": true
+ },
+ "skin": {
+  "age": 0.75,
+  "red": 0.0,
+  "beard": 0.2,
+  "dirt": 1.2,
+  "spots": 1.0,
+  "hair": "#25211d",
+  "lips": "#3b3336",
+  "tone": [
+   "#788183",
+   "#969ea0"
+  ],
+  "dead": 1.0,
+  "earth": 0.75,
+  "hairline": 0.01,
+  "bald": 0.6,
+  "hands_earth": 0.02
+ },
+ "beard": null,
+ "brows": {
+  "amount": 150,
+  "thick": 1.0
+ },
+ "eyes": {
+  "blind": "both",
+  "iris": "#83878a",
+  "white": "#726f65",
+  "red": 0.6
+ },
+ "chest": 0.7
+}

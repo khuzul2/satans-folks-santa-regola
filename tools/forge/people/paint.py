@@ -128,7 +128,12 @@ class Painter:
         if any("skirt" in g for g in self.rec["garments"]):
             pz = t.pos[:, 2]
             trunk = ~live & ((pz > self.belt - 0.03) | (pz < self.hem + 0.14) & bool(self.rec.get("legs", {}).get("bare")))
-            live |= trunk
+        elif self.rec.get("legs", {}).get("bare"):  # no hose under the clothes: skin wherever they are torn, short or cut
+            trunk = ~live
+        live |= trunk
+        headed, handed = head.astype(np.float32), hand.astype(np.float32)
+        if trunk.any():                              # one skin from head to hand: what sets them apart fades in
+            headed, handed = headed * sm(1.45, 1.52, z), handed * sm(bare_x, bare_x + 0.10, ax)
         big, mid, fine = fbm(Q, 9, 3, 5), fbm(Q, 42, 3, 9), fbm(Q, 300, 2, 11)
         t.col[:] = lerp(rgb(K["tone"][0]), rgb(K["tone"][1]), big[:, None]) * (0.86 + 0.28 * mid)[:, None]
         self.brow_skin = (rgb(K["tone"][0]) + rgb(K["tone"][1])) / 2
@@ -214,9 +219,9 @@ class Painter:
         t.col[live] *= 0.86
         # dirt: soot in smears, ground into the creases; brown hands
         di = sm(0.50, 0.74, fbm(Q, 24, 4, 77)) * 0.5 + sm(0.55, 0.75, fbm(Q, 95, 3, 78)) * 0.35
-        di = di * (0.75 * head + 1.0 * hand) + 0.5 * sm(0.75, 0.35, ao) * live
+        di = di * (0.75 * headed + 1.0 * handed) + 0.5 * sm(0.75, 0.35, ao) * live
         di = np.clip(di * 1.2 * K["dirt"], 0, 0.85)
-        t.col[hand] = lerp(t.col[hand], t.col[hand].mean(1)[:, None] * np.array([1.16, 0.98, 0.86], np.float32), 0.6)
+        t.col[hand] = lerp(t.col[hand], t.col[hand].mean(1)[:, None] * np.array([1.16, 0.98, 0.86], np.float32), 0.6 * handed[hand, None])
         t.mix("#2a2019", di * 0.62)
         t.rough = (0.60 + 0.16 * mid - 0.10 * g(0, ny, nz, 0.03) - 0.07 * fz + 0.18 * di).astype(np.float32)
         t.rough = np.where(lip > 0.4, 0.52, t.rough)
@@ -232,6 +237,14 @@ class Painter:
                 t.rough = np.where(m > 0.5, 0.55, t.rough)
         if trunk.any():
             self.bare_trunk(t, trunk, K, mid)
+        if K.get("ribs"):
+            self.ribs(t, live, K["ribs"])
+        if K.get("dead"):
+            self.dead(t, live, K["dead"], g)
+        if self.rec.get("swellings"):
+            self.buboes(t, live)
+        if K.get("earth"):
+            self.earth(t, live, K["earth"])
         t.mul(0.62 + 0.38 * sm(0.05, 0.75, ao))
         hairy = np.clip(hl + bd * 0.55, 0, 1)
         t.mask[:, 1] = live * (1 - hairy)
@@ -246,9 +259,9 @@ class Painter:
         Q, N, P = t.Q, t.N, t.P
         x, y, z = P.T
         ax, st = abs(x), self.P.stature
-        t.col[on] *= 0.90
-        k = np.zeros(t.n, np.float32)
-        k[on] = 1
+        k = on * np.where(ax < 0.2, sm(1.45, 1.36, z), 1) * sm(self.rec.get("bare_arms", 0.6), self.rec.get("bare_arms", 0.6) - 0.08, ax)
+        k = k.astype(np.float32)
+        t.mul(1 - 0.10 * k)
         chest = sm(0.13, 0.05, ax) * sm(1.12, 1.24, z) * sm(1.46, 1.38, z) * sm(0.0, -0.04, y) + 0.5 * sm(0.05, 0.02, ax) * sm(1.0, 1.05, z) * sm(1.24, 1.12, z) * sm(0.0, -0.04, y)
         shin = sm(0.50, 0.42, z) * sm(0.07, 0.13, z)
         strand = sm(0.60, 0.78, value(Q, [620, 620, 95], 141)) * sm(0.35, 0.65, value(Q, 55, 142))
@@ -264,6 +277,112 @@ class Painter:
         t.rough = np.where(on, 0.66 + 0.14 * mid + 0.10 * np.clip(grime, 0, 1), t.rough).astype(np.float32)
         if K.get("lashes"):
             self.lashes(t, np.nonzero(on & (z > 1.02) & (ax < 0.36))[0], int(K["lashes"]))
+
+    def dead(self, t, on, much, g) -> None:
+        """Long dead, or long sick: sunk sockets, blue-brown blotches where the blood settled, dark veins like the roots of a tree, skin that dried to parchment
+        and came off in places."""
+        Q, y, k = t.Q, t.P[:, 1], on.astype(np.float32) * much
+        sock = np.clip(1.1 * g(0.026, -0.100, 1.664, 0.017) + 0.7 * g(0.016, -0.10, 1.680, 0.012) + 0.6 * g(0.038, -0.092, 1.652, 0.014), 0, 1)
+        t.mix("#1f1b1e", 0.72 * sock * k)
+        t.mix("#2b2528", 0.45 * k * g(0.052, -0.062, 1.607, 0.026))                   # the hollow of the cheek and the temple
+        t.mix("#2f2a2e", 0.30 * k * g(0.066, -0.045, 1.700, 0.022))
+        low = 0.12 * sm(0.0, 0.08, y)                                                 # it settled on the side they lay on
+        blot = sm(0.50, 0.68, fbm(Q, 10, 5, 161, 0.60) + low)
+        t.mix("#3c3338", 0.55 * blot * k)
+        t.mix("#7d7f7a", 0.25 * sm(0.55, 0.75, fbm(Q, 16, 4, 162)) * (1 - blot) * k)
+        bend = np.stack([value(Q, 30, s) - 0.5 for s in (163, 164, 165)], 1) * 0.020
+        W = Q + bend
+        where = sm(0.44, 0.60, fbm(Q, 8, 3, 166))
+        root = sm(0.030, 0.004, abs(value(W, 17, 167) - 0.5)) + 0.7 * sm(0.030, 0.006, abs(value(W, 39, 168) - 0.5)) * sm(0.45, 0.6, value(Q, 20, 169))
+        root = np.clip(root, 0, 1) * where * k
+        t.mix("#232a2c", 0.50 * root)
+        t.h += 0.00012 * root
+        a, b = cells(Q, np.full(3, 95.0), 170)
+        dry = sm(0.52, 0.66, fbm(Q, 13, 4, 171))                                       # cracked like a dry leaf
+        crack = sm(0.07, 0.0, b - a) * dry * k
+        t.h -= 0.00035 * crack
+        t.mul(1 - 0.35 * crack)
+        edge = fbm(Q, 21, 5, 172, 0.62) + 0.10 * (fbm(Q, 6, 2, 173) - 0.5)
+        off = sm(0.715, 0.735, edge) * k
+        rim = np.exp(-((edge - 0.712) / 0.010) ** 2) * k
+        t.mix("#2c1d19", 0.80 * off)
+        t.mix("#8d8778", 0.40 * rim)
+        t.h += 0.0006 * rim - 0.0006 * off
+        t.rough = np.clip(t.rough + 0.14 * dry * k + 0.05 * off - 0.06 * blot * k, 0.35, 0.95).astype(np.float32)
+
+    def ribs(self, t, on, much) -> None:
+        """Starved: the skin sinks between the ribs, below the collar bones and along the breastbone."""
+        x, y, z = t.P.T
+        x = abs(x)
+        k = on.astype(np.float32) * much * sm(0.21, 0.17, x)
+        run = z - 0.45 * y - 0.025 * sm(0.11, 0.03, x) * sm(0.02, -0.05, y) + 0.005 * (value(t.Q, 14, 201) - 0.5)      # they climb towards the spine, and to the breastbone
+        wave = 0.5 + 0.5 * np.cos(2 * np.pi * run / 0.0265)
+        cage = sm(1.085, 1.17, z + 0.30 * np.maximum(0.10 - x, 0)) * sm(1.40, 1.33, z) * sm(0.022, 0.05, x)
+        cage = cage * (0.45 + 0.55 * sm(0.05, 0.13, x)) * np.clip(0.35 + 1.0 * value(t.Q, [9, 9, 34], 202), 0, 1.15)       # no washboard: some show more than others
+        t.h += 0.0030 * (wave - 0.5) * cage * k
+        t.mul(1 - 0.27 * (1 - wave) ** 1.5 * cage * k)
+        t.mul(1 + 0.10 * wave * cage * k)
+        pit = np.exp(-(((x - 0.085) / 0.045) ** 2 + ((z - 1.487) / 0.013) ** 2)) * (y < 0.0)
+        bone = np.exp(-(((x - 0.085) / 0.07) ** 2 + ((z - 1.462) / 0.009) ** 2)) * (y < 0.0)
+        t.h += (0.0030 * bone - 0.0035 * pit) * k
+        t.mul((1 - 0.30 * pit * k) * (1 + 0.10 * bone * k))
+        spine = np.exp(-(x / 0.012) ** 2) * (y > 0.03) * sm(0.95, 1.0, z) * sm(1.52, 1.46, z)
+        t.h += 0.0026 * spine * (0.4 + 0.6 * np.cos(2 * np.pi * z / 0.034)) * k
+
+    def earth(self, t, on, much) -> None:
+        """The ground they lay in: ground into every hollow, caked on hands, feet and hair line, dried to a crust that broke."""
+        Q, ax = t.Q, abs(t.P[:, 0])
+        z = t.pos[:, 2] * self.P.stature
+        hand = sm(0.60, 0.80, ax)
+        cover = 0.55 * fbm(Q, 12, 5, 181, 0.6) + 0.45 * fbm(Q, 55, 4, 182, 0.6)
+        cover += self.rec["skin"].get("hands_earth", 0.20) * hand + 0.22 * sm(0.30, 0.04, z) + 0.30 * sm(0.80, 0.35, t.ao)
+        k = on.astype(np.float32) * much
+        m = sm(0.56, 0.70, cover) * k
+        a, b = cells(Q, np.full(3, 150.0), 183)
+        gap = sm(0.10, 0.0, b - a) * sm(0.66, 0.78, cover)
+        t.mix("#2a221a", np.clip(0.30 * sm(0.42, 0.62, cover) * k + 0.60 * m * (1 - 0.5 * gap), 0, 0.92))
+        t.h += (0.0007 * sm(0.60, 0.75, cover) * fbm(Q, 210, 3, 184) - 0.0004 * gap) * k
+        t.rough = np.clip(t.rough + 0.22 * m, 0, 0.96).astype(np.float32)
+
+    def buboes(self, t, on) -> None:
+        """Swellings of the plague (base.py raises them): tight shining skin, a bruise around, veins, and on the ripe ones a black crown that broke and ran."""
+        from base import canon
+        Q, C, k0 = t.Q, canon(), on.astype(np.float32)
+        wob = value(Q, 60, 191) - 0.5
+        for j, q in enumerate(self.rec["swellings"]):
+            c, r, ripe = C[q["vertex"]], q["r"] * self.P.top / (self.P.stature * 1.76), q.get("ripe", 0.5)
+            v = t.P - c
+            d = np.linalg.norm(v, axis=1) / r + 0.22 * wob
+            at = np.nonzero((d < 3.2) & on)[0]
+            if not len(at):
+                continue
+            e, s = d[at], np.zeros(t.n, np.float32)
+
+            def mix(colour, m):
+                s[:] = 0
+                s[at] = m
+                t.mix(colour, s * k0)
+            mix("#3a2529", 0.62 * sm(2.1, 1.05, e) * sm(0.45, 0.95, e) * (0.55 + 0.9 * value(Q[at], 26, 192)))
+            mix("#83805a", 0.72 * sm(1.0, 0.55, e))
+            mix("#a19a74", 0.55 * sm(0.62, 0.20, e))
+            net = sm(0.045, 0.0, abs(value(Q[at] + 0.012 * (value(Q[at], 40, 193)[:, None] - 0.5), 48, 194) - 0.5))
+            mix("#4a2429", 0.55 * net * sm(1.7, 1.1, e) * sm(0.15, 0.5, e))
+            t.rough[at] = np.where(e < 1.05, t.rough[at] * (1 - sm(1.05, 0.6, e)) + 0.36 * sm(1.05, 0.6, e), t.rough[at])
+            if ripe > 0.4:
+                crown = sm(0.34 * ripe + 0.10, 0.34 * ripe, e + 0.12 * (value(Q[at], 170, 195) - 0.5))
+                rim = np.exp(-((e - 0.34 * ripe - 0.07) / 0.05) ** 2)
+                mix("#160e0d", 0.90 * crown)
+                mix("#5b2c28", 0.45 * rim)
+                t.h[at] += 0.0009 * rim - 0.0010 * crown
+                t.rough[at] = t.rough[at] * (1 - 0.6 * crown) + 0.55 * 0.6 * crown
+            if ripe > 0.7:                                                             # it ran down and dried
+                w = v[at]
+                u = w[:, 0] if abs(c[0]) < 0.25 else w[:, 1]
+                down = -w[:, 2] / (r * (2.4 + 1.2 * (j % 3)))
+                m = np.exp(-((u + 0.004 * np.sin(down * 6 + j)) / (0.0045 * (1.15 - 0.5 * np.clip(down, 0, 1)))) ** 2) * sm(0.0, 0.10, down) * sm(1.0, 0.85, down)
+                mix("#6a5a34", 0.55 * m)
+                mix("#2b1512", 0.50 * m * sm(0.45, 0.6, value(Q[at], 90, 196)))
+                t.h[at] += 0.0004 * m
 
     def bones_under_skin(self, t, k) -> None:
         """Ribs, breastbone, collarbones, spine and shoulder blades of a lean trunk: height, and a little shade in the hollows."""
@@ -356,6 +475,8 @@ class Painter:
         """The recipe's entry of a thing that hangs at the belt (extras.py) or of a piece of gear (gear.py); `parts` there holds its small pieces."""
         if name == "strap_b":
             return next((e for e in self.rec.get("gear", []) if e["kind"] == "baldric"), {})
+        if name.startswith("belt_"):
+            return next((e for e in self.rec.get("gear", []) if e["kind"] == name[5:]), {})
         if name.startswith("gear_"):
             e = next((e for e in self.rec.get("gear", []) if name[5:].startswith(e["kind"])), {})
             part = name[5 + len(e.get("kind", "")):].lstrip("_")
@@ -420,9 +541,21 @@ class Painter:
             mud = sm(low + reach, low + 0.02, wet) if kind != "legs" else sm(0.30, 0.09, wet)
             mud *= wear
             spl = sm(0.72, 0.78, value(Q, 75, 71)) * sm(low + reach + 0.2, low + 0.1, zr) + sm(0.80, 0.84, value(Q, 160, 72)) * sm(low + reach + 0.25, low + 0.12, zr)
+            if g.get("spatter") == "fine":               # drops of every size with ragged edges
+                far = fbm(Q, 26, 5, 74, 0.7) + 0.10 * (value(Q, 170, 75) - 0.5)
+                spl = sm(0.66, 0.72, far) * sm(low + reach + 0.15, low + 0.05, zr) + sm(0.72, 0.77, fbm(Q, 95, 3, 76, 0.7)) * sm(low + reach + 0.25, low + 0.12, zr)
             t.mix("#2f271d", np.clip(mud * 0.72, 0, 1))
             t.mix(g.get("splash", "#4a4131"), np.clip(spl * 0.5 * wear, 0, 0.6))
             t.h += 0.0005 * mud * fbm(Q, 120, 3, 73) + 0.0007 * np.clip(spl * wear, 0, 1)
+        if g.get("crosses"):                         # sewn on at the breast and above both ends (gear.stole)
+            xc = g.get("apart", 0.082) / st
+            for up, size, wider in ((g.get("breast", 1.36) - 0.05, 0.022, 1.0), (g.get("hem", 0.50) + 0.11, 0.030, 1.09)):
+                dx, dz = abs(abs(t.P[:, 0]) - xc * wider), t.P[:, 2] - self.P.z(up)
+                arm = 0.0045 * (1 + 0.7 * np.maximum(dx, abs(dz)) / size)
+                on = np.maximum(sm(arm + 0.0008, arm - 0.0008, dx) * sm(size + 0.001, size - 0.001, abs(dz)), sm(arm + 0.0008, arm - 0.0008, abs(dz)) * sm(size + 0.001, size - 0.001, dx))
+                on = on * (0.55 + 0.6 * value(Q, 260, 77)) * (1 - 0.5 * grease)
+                t.mix(g["crosses"], np.clip(0.75 * on, 0, 0.9))
+                t.h += 0.0005 * on
         if kind == "dress":
             sweat = np.exp(-(((abs(x) - self.P.x(0.19)) / 0.07) ** 2 + ((z - self.P.z(1.33)) / 0.09) ** 2))
             t.mul(1 - 0.28 * sweat * wear)

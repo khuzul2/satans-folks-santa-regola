@@ -140,6 +140,8 @@ class Person:
 
     def __init__(self, rec: dict) -> None:
         self.rec = rec
+        if "swellings" in rec:
+            canon()                                  # (it may have to build the first villager, in a scene of its own)
         self.arm = library_armature()
         bones = self.arm.data.bones
         parent = {b.name: (b.parent.name if b.parent else None) for b in bones}
@@ -187,6 +189,8 @@ class Person:
         self.stature = rec["height"] / (self.top - float(bv[:, 2].min())) if "height" in rec else 1.0
         if "chest" in rec:
             self._chest(rec["chest"])
+        if "swellings" in rec:
+            self._swell(rec["swellings"])
 
     def _chest(self, lean: float) -> None:
         """A bare chest: the mix leaves it hanging over the belly like a shelf, which no shirt shows. Its front is laid back onto the broad curve
@@ -229,6 +233,29 @@ class Person:
         self.v[:, 1] = y + k * np.clip(at - y, -0.012, 1)
         k = k * 0.6
         smooth(3)
+
+    def _swell(self, spots: list) -> None:
+        """Buboes: {"at": [x, y, z] in the first villager's coordinates, "r": radius, "h": height in real metres}. The skin rises over them, and clothes
+        are sewn over the raised skin; paint.py colours them by the same places."""
+        from noise3 import value
+        c, u = canon(), 1.0 / self.stature
+        used = np.zeros(len(self.v), bool)
+        used[self.used] = True
+        o = obj("swell", self.v, self.f)
+        n = normals(o)
+        bpy.data.objects.remove(o)
+        out = np.zeros_like(self.v)
+        lump = 0.75 + 0.5 * value((self.v / u).astype(np.float32), 55, 171)
+        for q in spots:
+            i = self.used[np.argmin(((c[self.used] - q["at"]) ** 2).sum(1))]
+            q["vertex"] = int(i)
+            d = np.linalg.norm(self.v - self.v[i], axis=1) / (q["r"] * u)
+            near = used & (d < 1.2) & (n @ n[i] > -0.2)
+            way = n[near].mean(0)
+            way /= np.linalg.norm(way)
+            rise = np.clip(1 - (d / 1.2) ** 2, 0, 1) ** 1.15
+            out[near] += ((0.45 * way + 0.55 * n) * (rise * lump * q["h"] * u)[:, None])[near]
+        self.v = self.v + out
 
     def _own_rest(self, src: dict, parent: dict) -> dict:
         lib, own = self.library, self.rec.get("own", 1.0)
@@ -311,6 +338,24 @@ class Person:
                 th = limb.get(n.split("_")[0], 1.0)
                 R = Q @ (th * np.eye(3) + (LN / ln - th) * np.outer(d, d))
             out += self.w[:, k:k + 1] * ((v - h) @ R.T + H)
+        return out
+
+    def opening(self, g: dict, v, more: float = 0.0, below: float = 0.0):
+        """Which points (T-pose) the neckline of the dress `g` leaves bare; `more` metres wider and `below` lower. `one_shoulder` [side, height below that
+        armpit]: a rag that is held by the other shoulder alone, its edge runs from there to below the armpit and there is no sleeve."""
+        v, u = np.atleast_2d(np.asarray(v, float)), 1.0 / self.stature
+        wide = self.head["upperarm_l"][0] / self.library["upperarm_l"][0]
+        cy = self.head["neck_01"][1] - 0.021
+        x, y, z = v.T
+        top = self.z(g.get("neck", 1.535)) - below
+        front = g.get("neck_front", 0.0) * u * ss(0.02, -0.07, y - cy) * ss(0.13, 0.05, abs(x))
+        out = (z > top - front) & (np.hypot(x, (y - cy) * 1.25) < g.get("neck_wide", 0.135) * wide + more)
+        if g.get("one_shoulder"):
+            side, low = g["one_shoulder"]
+            s = x if side == "l" else -x
+            t = np.clip((s + 0.075 * wide) / (0.235 * wide), 0, 1)
+            torn = 0.010 * np.sin(47 * s + 3 * y) + 0.007 * np.sin(113 * s + 41 * y + 1) + 0.005 * np.sin(230 * s + 2)
+            out |= (s > -0.075 * wide - more) & (z > top - (top - self.z(low) + below) * (0.75 * t + 0.25 * t * t) + torn * u)
         return out
 
     # ---- recipes are written in the heights and arm distances of the library skeleton

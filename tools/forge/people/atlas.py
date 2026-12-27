@@ -49,6 +49,15 @@ class Atlas:
         k = g["kind"]
         if k in ("apron", "wrap", "strap") and name not in ("wrap_l", "wrap_r"):
             return True
+        if name == "belt_stole":                       # a long band: its face, its back and the edges apart
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            bm.normal_update()
+            for e in bm.edges:
+                e.seam = len(e.link_faces) == 2 and e.calc_face_angle(0) > 0.9
+            bm.to_mesh(o.data)
+            bm.free()
+            return True
         if k not in ("dress", "hood", "kerchief", "wrap", "shoe", "belt"):
             return False
         bm = bmesh.new()
@@ -113,7 +122,14 @@ class Atlas:
             bpy.ops.object.mode_set(mode="OBJECT")
             A, B, _, _, u = corner(o)
             d = DENSE[o["mat"]] * self.kind.get(n, {}).get("dense", 1.0)
-            o.data.uv_layers[0].data.foreach_set("uv", (u * math.sqrt(A.sum() / max(1e-9, B.sum())) * d).ravel())
+            u = u * math.sqrt(A.sum() / max(1e-9, B.sum())) * d
+            if n == "belt_stole":                       # its back is never seen
+                own = np.stack([np.array([q.value for q in o.data.attributes["own%d" % k].data]) for k in range(3)], 1)
+                for q in o.data.polygons:
+                    c = own[list(q.vertices)].mean(0) - [0, 0.03, 1.40]
+                    if np.dot(c * [1, 1, c[2] > 0], q.normal) < 0:
+                        u[list(q.loop_indices)] *= 0.3
+            o.data.uv_layers[0].data.foreach_set("uv", u.ravel())
         bpy.ops.object.select_all(action="DESELECT")
         for o in self.lo.values():
             o.select_set(True)
@@ -163,7 +179,7 @@ class Atlas:
             s = root[p] == r
             c = pc[root == r].mean(0)
             kind = "head" if c[2] > 1.50 and abs(c[0]) < 0.2 else "hand" if abs(c[0]) > 0.66 else "hid" if c[2] > 0.6 else "leg"
-            trunk = any("skirt" in g for g in self.rec["garments"])
+            trunk = any("skirt" in g or "one_shoulder" in g for g in self.rec["garments"])
             d = {"head": 2.6 / self.P.stature ** 0.5, "hand": 1.9, "hid": 1.15 if trunk else 0.8 if bare and abs(c[0]) > 0.3 else 0.2,
                  "leg": 0.9 if self.rec.get("legs", {}).get("bare") else 0.2}[kind]
             if A[s].sum() > 0.01:
