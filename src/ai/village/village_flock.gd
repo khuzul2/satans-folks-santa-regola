@@ -23,6 +23,7 @@ const TURNS_DEG: Array[float] = [0.0, 35.0, -35.0, 70.0, 110.0, -70.0, -110.0]  
 const ARRIVE_M: float = 0.35
 const WAYPOINT_M: float = 0.4
 const NO_HEADWAY_M: float = 0.25
+const MAP_STILL_TICKS: int = 10          # the navigation map unchanged this long before the first animal is set down
 const STEP_HEADWAY: float = 0.5           # of the way a grazing step should cover in `stuck_s`: less, and it is given up
 const STUCK_FAR_M: float = 1.0
 const STUCK_GIVE_UP: int = 4
@@ -111,6 +112,9 @@ var _planned: Vector3 = Vector3.ZERO             # ...and where it was when the 
 var _flee_to: Vector3 = Vector3.ZERO
 var _posts: Dictionary[StringName, Post] = {}
 var _walkers: Array[CombatActor] = []         # villagers on their way through, near the flock
+var _map_ready: bool = false              # the navigation map has been still once
+var _map_id: int = 0
+var _map_still_n: int = 0
 var _post_s: float = 0.0
 var _violence: Dictionary[StringName, float] = {}
 var _violence_at: Dictionary[StringName, Vector3] = {}
@@ -365,6 +369,7 @@ func _physics_process(delta: float) -> void:
 			_book(id)
 	_hook_shooter()
 	if present:
+		_watch_map()
 		if _tick_n % FRIGHT_TICKS == 0:
 			_look_out()
 			_find_walkers()
@@ -440,6 +445,8 @@ func _place_by_rule() -> void:
 func _make_body(a: Animal) -> void:
 	if not a.placed:
 		if not a.dead:
+			if not _map_ready:
+				return
 			var want: Vector3 = rule_position(a)
 			var at: Vector3 = ground.nearest(want, SNAP_REACH_M)
 			if at == Vector3.INF:
@@ -465,6 +472,17 @@ func _make_body(a: Animal) -> void:
 		a.body.play(&"lie" if a.act == Act.LIE else &"graze")
 		a.body.lower(a.species.lie_sink_m if a.act == Act.LIE else 0.0)
 		a.body.pose(a.rng.randf_range(0.0, 2.0))           # never two in step
+
+
+## The map is put together over some ticks after the chunks are in: an animal set down in between would take ground that is on it
+## for blocked, and could land metres from its place in a pocket.
+func _watch_map() -> void:
+	if _map_ready:
+		return
+	var id: int = NavigationServer3D.map_get_iteration_id(get_world_3d().navigation_map)
+	_map_still_n = _map_still_n + 1 if id != 0 and id == _map_id else 0
+	_map_id = id
+	_map_ready = _map_still_n >= MAP_STILL_TICKS
 
 
 func _step(a: Animal, delta: float, far: bool) -> void:

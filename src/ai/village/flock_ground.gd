@@ -5,7 +5,6 @@ extends RefCounted
 
 const NAV_FAR_M: float = 3.0
 const AGAIN_TICKS: int = 300
-const MAP_STILL_TICKS: int = 10             # the map has stopped changing for this long before the first cell is asked
 const NAV_OFF_M: float = 0.3                # the cell's middle this near the navigation mesh, seen from above, is on it
 const FLOOR_UP_M: float = 1.2
 const FLOOR_DOWN_M: float = 1.5
@@ -22,8 +21,6 @@ var _off_mesh: Dictionary[Vector2i, int] = {}    # "off the mesh" holds for this
 var _far: bool = false
 var _off: bool = false
 var _loaded: bool = false                        # the world around has been streamed in once
-var _map_id: int = 0
-var _map_since: int = 0
 var _ray: PhysicsRayQueryParameters3D
 var _shape: PhysicsShapeQueryParameters3D
 
@@ -95,8 +92,6 @@ func _ask(x: float, z: float) -> float:
 		var streamer: WorldStreamer = WorldStreamer.current()
 		if streamer != null and not streamer.is_settled():
 			return NAN
-		if not _map_is_still():
-			return NAN
 		_loaded = true                          # once: chunks streamed later freeze nobody
 	var world: World3D = _host.get_world_3d()
 	var map: RID = world.navigation_map
@@ -132,15 +127,3 @@ func _ask(x: float, z: float) -> float:
 		if not space.intersect_ray(_ray).is_empty():
 			return INF                             # no eave over any of the cell
 	return point.y
-
-
-## The navigation map is put together over some ticks after the chunks are in: asked in between, ground that is on it would be taken
-## for blocked, and an animal set down metres from its place in a pocket it cannot leave.
-func _map_is_still() -> bool:
-	var id: int = NavigationServer3D.map_get_iteration_id(_host.get_world_3d().navigation_map)
-	var now: int = Engine.get_physics_frames()
-	if id == 0 or id != _map_id:
-		_map_id = id
-		_map_since = now
-		return false
-	return now - _map_since >= MAP_STILL_TICKS
