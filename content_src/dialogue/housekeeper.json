@@ -1,8 +1,12 @@
 {
   "id": "dlg_housekeeper", "npc": "npc_housekeeper", "start": "in",
-  "enough": "PLACEHOLDER enough",
-  "shut": "PLACEHOLDER shut",
-  "last": [{"say": "PLACEHOLDER last words"}],
+  "enough": "Then I have nothing to wait for. Mind the wet floor.",
+  "shut": "I have already stood here too long today.",
+  "last": [
+    {"say": "Look at me a little longer.", "if": [{"obsessed": 1}]},
+    {"say": "Under the linen. Don't let him have it.", "if": [{"truth": "tru_names"}]},
+    {"say": "The floor isn't finished.", "if": [{"flag": "met_housekeeper"}]},
+    {"say": "I only came out for the water."}],
   "fallout": {"lust": "Somebody asked for me. By the wall, in daylight. No, I will not say who."},
   "nodes": [
     {"id": "in", "fork": [
@@ -11,22 +15,22 @@
       {"to": "again", "if": [{"flag": "met_housekeeper"}]},
       {"to": "first"}]},
     {"id": "cold", "say": "I have been told not to talk to you. I was glad to be told."},
-    {"id": "first", "say": "The priest is not at home. He is never at home before noon.", "do": [{"flag": "met_housekeeper"}], "choices": [
+    {"id": "first", "say": "The priest is not at home. He is never at home before noon.", "silence": "breathe", "do": [{"flag": "met_housekeeper"}], "choices": [
       {"say": "There is a page missing from the parish register.", "to": "page"},
-      {"say": "What is it like, working for him?", "to": "work"},
-      {"say": "Good day."}]},
-    {"id": "again", "say": "I have a floor to finish.", "choices": [
-      {"say": "There is a page missing from the parish register.", "to": "page"},
-      {"say": "Good day."}]},
+      {"say": "What is it like, working for him?", "to": "work"}]},
+    {"id": "again", "say": "I have a floor to finish.", "silence": "step", "choices": [
+      {"say": "There is a page missing from the parish register.", "to": "page"}]},
     {"id": "work", "say": "Quiet. He says grace, and then he says nothing until the next grace."},
-    {"id": "page", "say": "I sweep there. I don't read there.", "choices": [
+    {"id": "page", "say": "I sweep there. I don't read there.", "silence": "surprised", "choices": [
       {"say": "But you know which page.", "to": "refuses"},
       {"say": "Of course."}]},
     {"id": "refuses", "say": "I know the priest counts the candles, and the spoons, and how long I stand talking to strangers. Good day.", "choices": [
-      {"cede": "lust", "whisper": "Eleven years in that house, and nobody has asked her to sit down. Ask her as if you meant it.", "say": "Stay. Let him count. I would like to look at you a little longer.", "to": "stays"},
-      {"say": "Good day."}]},
+      {"cede": "lust", "whisper": "Eleven years in that house, and nobody has asked her to sit down. Ask her as if you meant it.", "say": "Stay. Let him count. I would like to look at you a little longer.", "to": "stays"}]},
     {"id": "stays", "say": "You should not say that out here. Say it again.", "to": "tells"},
     {"id": "tells", "say": "It was on the floor, and I swept it up. It lies under my linen. There are names on it. Every Saturday I iron on top of them.", "do": [{"find_truth": "tru_names"}]},
-    {"id": "after", "say": "You came past here again. I saw you from the window. I was at the window anyway."}
+    {"id": "after", "say": "You came past here again. I saw you from the window. I was at the window anyway."},
+    {"id": "breathe", "say": "You may breathe in here. He is out.", "answers_of": "first"},
+    {"id": "step", "say": "If you have come to watch me scrub, the step comes next. It takes an hour.", "answers_of": "again"},
+    {"id": "surprised", "say": "You are not surprised. Everybody else is surprised when I say that.", "answers_of": "page"}
   ]
 }

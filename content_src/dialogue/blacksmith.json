@@ -1,8 +1,12 @@
 {
   "id": "dlg_blacksmith", "npc": "npc_blacksmith", "start": "in",
-  "enough": "PLACEHOLDER enough",
-  "shut": "PLACEHOLDER shut",
-  "last": [{"say": "PLACEHOLDER last words"}],
+  "enough": "Then don't. The iron talks more than you do.",
+  "shut": "You had nothing to say. Now I have work.",
+  "last": [
+    {"say": "Write it down. Write: for everybody.", "if": [{"truth": "tru_chain"}]},
+    {"say": "You could have paid.", "if": [{"flag": "robbed_blacksmith"}]},
+    {"say": "I sold you the edge. I should have asked what for.", "if": [{"by_hand": true}, {"flag": "met_blacksmith"}]},
+    {"say": "The fire. Don't let it go out."}],
   "fallout": {
     "avarice": "I took what I was given, and I said thank you! What did you do to me?",
     "robbed": "It hung there this morning. I know my own hook when it is empty."},
@@ -20,16 +24,13 @@
     {"id": "shut", "say": "We're closed. Yes, I see that the door is open."},
     {"id": "first", "say": "Mind the sparks. You are the one from the inn.", "do": [{"flag": "met_blacksmith"}], "choices": [
       {"say": "What do you sell?", "to": "goods"},
-      {"say": "Who forged the chain on the northern cave?", "to": "chain"},
-      {"say": "Good day."}]},
-    {"id": "again", "say": "You again. Buy something or hold the bellows.", "choices": [
+      {"say": "Who forged the chain on the northern cave?", "to": "chain"}]},
+    {"id": "again", "say": "You again. Buy something or hold the bellows.", "silence": "bellows", "choices": [
       {"say": "What do you sell?", "to": "goods"},
       {"say": "Who forged the chain on the northern cave?", "to": "chain"},
-      {"say": "You have a book in the loft.", "to": "book", "if": [{"flag": "dream_heard_npc_blacksmith"}]},
-      {"say": "Good day."}]},
-    {"id": "after", "say": "You know the rest of it. The iron still costs the same.", "choices": [
-      {"say": "Show me what you sell.", "to": "goods"},
-      {"say": "Good day."}]},
+      {"say": "You have a book in the loft.", "to": "book", "if": [{"flag": "dream_heard_npc_blacksmith"}]}]},
+    {"id": "after", "say": "You know the rest of it. The iron still costs the same.", "silence": "father", "choices": [
+      {"say": "Show me what you sell.", "to": "goods"}]},
     {"id": "goods", "say": "Look, then. Mind the edges.", "trade": "shop_blacksmith", "poor": "too_dear", "to": "leave"},
     {"id": "too_dear", "say": "Then it stays where it is. The count's sergeant offered me less than I ask, and he had six men with him.", "choices": [
       {"cede": "avarice", "trade": true, "whisper": "That is what it is worth to him. Tell him what it is worth to you.", "say": "You will take less. And you will thank me for it.", "to": "thanks"},
@@ -41,10 +42,17 @@
       {"say": "And that one? What did it weigh?", "to": "weight"},
       {"say": "As you like."}]},
     {"id": "weight", "say": "Enough. Ask me about nails."},
-    {"id": "book", "say": "Who has been up there? Nobody goes up there.", "choices": [
+    {"id": "book", "say": "Who has been up there? Nobody goes up there.", "silence": "read_it", "choices": [
       {"say": "You write down everything you make, and for whom.", "to": "tells"},
       {"say": "I must have heard wrong."}]},
     {"id": "tells", "say": "Three chains. I made them in one night, with my father at the bellows. I could hear the bell the whole time.", "to": "tells_2"},
-    {"id": "tells_2", "say": "I wrote down the iron, because iron costs money. Where it says for whom, I wrote: for everybody.", "do": [{"find_truth": "tru_chain"}]}
+    {"id": "tells_2", "say": "I wrote down the iron, because iron costs money. Where it says for whom, I wrote: for everybody.", "to": "tells_3", "do": [{"find_truth": "tru_chain"}]},
+    {"id": "tells_3", "say": "They still hang there, all three. I made them to hold, not to hold for ever. An axe would do it, one after the other. Don't tell me if you try.", "do": [{"flag": "heard_of_the_chains"}]},
+    {"id": "bellows", "say": "Good. Somebody who can hold the bellows and his tongue.", "to": "bellows_2"},
+    {"id": "bellows_2", "say": "That is enough air. You are not the worst at it."},
+    {"id": "father", "say": "My father never spoke of it either. He only stopped singing."},
+    {"id": "read_it", "say": "You have read it.", "choices": [
+      {"say": "I have.", "to": "tells"},
+      {"say": "No."}]}
   ]
 }

@@ -1,8 +1,11 @@
 {
   "id": "dlg_herbalist", "npc": "npc_herbalist", "start": "in",
-  "enough": "PLACEHOLDER enough",
-  "shut": "PLACEHOLDER shut",
-  "last": [{"say": "PLACEHOLDER last words"}],
+  "enough": "I have sick people who talk more than you. Go on, out.",
+  "shut": "Come back when you know what hurts.",
+  "last": [
+    {"say": "No poppy. I want to be awake for it.", "if": [{"truth": "tru_dose"}]},
+    {"say": "Press here. No, harder. Ah. You won't.", "if": [{"by_hand": true}]},
+    {"say": "It doesn't hurt. That is a bad sign."}],
   "fallout": {
     "avarice": "Half! For my work, with my own hands! I must have been asleep.",
     "robbed": "There was a braid on that table. I counted it, and I count well."},
@@ -13,17 +16,14 @@
       {"to": "again", "if": [{"flag": "met_herbalist"}]},
       {"to": "first"}]},
     {"id": "shut", "say": "They call me a witch, and still I have to be careful whom I let in. Go."},
-    {"id": "first", "say": "If the priest sent you, I am out. If it hurts, sit down.", "do": [{"flag": "met_herbalist"}], "choices": [
+    {"id": "first", "say": "If the priest sent you, I am out. If it hurts, sit down.", "silence": "sleep_badly", "do": [{"flag": "met_herbalist"}], "choices": [
       {"say": "What do you have?", "to": "goods"},
-      {"say": "Why would the priest send me?", "to": "priest"},
-      {"say": "Good day."}]},
-    {"id": "again", "say": "Still on your feet. Good.", "choices": [
+      {"say": "Why would the priest send me?", "to": "priest"}]},
+    {"id": "again", "say": "Still on your feet. Good.", "silence": "counting", "choices": [
       {"say": "What do you have?", "to": "goods"},
-      {"say": "Thirty years ago, what did you give the sick?", "to": "asks"},
-      {"say": "Good day."}]},
-    {"id": "after", "say": "Now two of us know it. It weighs the same.", "choices": [
-      {"say": "What do you have?", "to": "goods"},
-      {"say": "Good day."}]},
+      {"say": "Thirty years ago, what did you give the sick?", "to": "asks"}]},
+    {"id": "after", "say": "Now two of us know it. It weighs the same.", "silence": "quiet_too", "choices": [
+      {"say": "What do you have?", "to": "goods"}]},
     {"id": "goods", "say": "Garlic is five pennies. A wound is six. Sit still if it is the wound.", "trade": "shop_herbalist", "poor": "too_dear", "to": "leave"},
     {"id": "too_dear", "say": "I was paid in promises once. Come back with pennies.", "choices": [
       {"cede": "avarice", "trade": true, "whisper": "She has given more than this away, to worse people. Remind her.", "say": "You will take half, and be glad somebody came.", "to": "glad"},
@@ -31,13 +31,17 @@
     {"id": "glad", "say": "Half. Yes. It is good that somebody comes."},
     {"id": "leave", "say": "Keep it dry. And go round by the back."},
     {"id": "priest", "say": "He preaches against me on Sundays. On Mondays he sends for his cough syrup."},
-    {"id": "asks", "say": "That question costs more than you have.", "choices": [
+    {"id": "asks", "say": "That question costs more than you have.", "silence": "one_end", "choices": [
       {"say": "You wrote it in a book. You tried to burn it, and your hands would not.", "to": "who", "if": [{"flag": "dream_heard_npc_herbalist"}]},
       {"say": "Then I will not ask."}]},
-    {"id": "who", "say": "Who told you that?", "choices": [
+    {"id": "who", "say": "Who told you that?", "silence": "sleep", "choices": [
       {"say": "You did.", "to": "sleep"}]},
     {"id": "sleep", "say": "Then I talk in my sleep. Thirty years I keep it shut, and at night it leaks like an old roof.", "to": "dose"},
     {"id": "dose", "say": "Poppy and henbane. Enough to keep them quiet while the men carried. The priest said it was mercy, and I wanted to believe him.", "to": "shed", "do": [{"find_truth": "tru_dose"}]},
-    {"id": "shed", "say": "The book is in the shed. Read it there. I will not put it in your hand."}
+    {"id": "shed", "say": "The book is in the shed. Read it there. I will not put it in your hand."},
+    {"id": "sleep_badly", "say": "Show me your hands, then. No, the hands are good. It is your sleep.", "answers_of": "first"},
+    {"id": "counting", "say": "You are counting my jars. Whoever is quiet in here is counting my jars.", "answers_of": "again"},
+    {"id": "quiet_too", "say": "Yes. That is how I have done it too, all these years."},
+    {"id": "one_end", "say": "Don't stand there like that. The last man who stood there like that had come to carry one end.", "answers_of": "asks"}
   ]
 }
