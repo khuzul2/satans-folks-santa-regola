@@ -386,7 +386,8 @@ class Face:
             U.extend(uv)
             jaw.extend([low] * len(v))
             F.extend([[a + i for i in q] for q in f])
-        bad = {"missing": 3, "crooked": 1.0, **self.rec.get("teeth", {})}
+        bad = {"missing": 3, "crooked": 1.0, "plain": False, **self.rec.get("teeth", {})}
+        plain = bad["plain"]                                          # deep in a big beard: front teeth only, no tongue, half the vertices
         for low, g in ((0, "helper-upper-teeth"), (1, "helper-lower-teeth")):
             p = self.v[self.at[g]]
             half, front, rear = np.ptp(p[:, 0]) / 2 * .86, p[:, 1].min(), p[:, 1].max()
@@ -406,7 +407,7 @@ class Face:
                 for k, w in enumerate(widths * scale):
                     mid = pos + side * w / 2
                     pos += side * w
-                    if (side, k) in gone:
+                    if (side, k) in gone or plain and k > 4:
                         continue
                     t = np.interp(mid, run, ts)
                     c = arc(t)
@@ -420,6 +421,8 @@ class Face:
                     base = np.array([c[0], c[1], edge + s * R.uniform(-.0002, .0009) * bad["crooked"]]) + out * R.normal(0, .0004) * bad["crooked"]
                     rows = ((0, .80, .45), (.18, .94, .85), (.62, 1.0, 1.0), (1.0, .74, .95))
                     prof = np.array([(-1, .15), (-.72, .85), (0, 1.0), (.72, .85), (1, .15), (.6, -.8), (-.6, -.8)])
+                    if plain:
+                        rows, prof = (rows[0], rows[2], rows[3]), prof[[0, 1, 3, 4]]
                     v, uv, nr = [], [], []
                     u0, shade = R.random(), R.random()
                     for y, wide, thick in rows:
@@ -428,12 +431,12 @@ class Face:
                             nr.append(unit(out * b + tan * a * .8 - up * (.5 if y == 0 else 0)))
                             uv.append(mouth_uv("tooth", (u0 + a * .06) % 1, y * .9 + .05, shade))
                     m = len(prof)
-                    f = [(r * m + i, r * m + (i + 1) % m, (r + 1) * m + (i + 1) % m, (r + 1) * m + i) for r in range(3) for i in range(m)]
+                    f = [(r * m + i, r * m + (i + 1) % m, (r + 1) * m + (i + 1) % m, (r + 1) * m + i) for r in range(len(rows) - 1) for i in range(m)]
                     f += [(0, i, i + 1) for i in range(1, m - 1)]
                     add(v, f, uv, nr, low)
             # the gum: a band over the roots
             v, uv, nr = [], [], []
-            tt = np.linspace(-1.42, 1.42, 25)
+            tt = np.linspace(-1.42, 1.42, 13 if plain else 25)
             for i, t in enumerate(tt):
                 c, tan = arc(t), unit(arc(t + .02) - arc(t - .02))
                 out = np.cross([0, 0, 1.0], tan)
@@ -441,15 +444,16 @@ class Face:
                 for y, o in ((.0066 + .0009 * (i % 2), .0010), (.0092, .0030), (.0135, .0034), (.0135, -.0060), (.0078, -.0044)):
                     v.append(np.array([c[0], c[1], edge + s * y]) + out * o)
                     nr.append(unit(out * (1 if o > 0 else -1) - np.array([0, 0, s * .4])))
-                    uv.append(mouth_uv("gum", i / 24, min(1, y / .0135)))
-            add(v, [(i * 5 + a, i * 5 + a + 1, i * 5 + a + 6, i * 5 + a + 5) for i in range(24) for a in range(4)], uv, nr, low)
-        ton = self.at["helper-tongue"]
-        ix = {i: k for k, i in enumerate(ton)}
-        faces_ = [[ix[i] for i in q] for q, g in zip(load_obj()[2], load_obj()[4]) if g == "helper-tongue"]
-        p = self.v[ton] - [0, 0, .001]
-        c, r = p.mean(0), np.ptp(p, 0) + 1e-9
-        tri = np.array([t for q in faces_ for t in split(q)])
-        add(p, faces_, [mouth_uv("tongue", .5 + (a[0] - c[0]) / r[0] * .9, .5 + (a[1] - c[1]) / r[1] * .9) for a in p], smooth_normals(p, tri, len(p)), 2)
+                    uv.append(mouth_uv("gum", i / (len(tt) - 1), min(1, y / .0135)))
+            add(v, [(i * 5 + a, i * 5 + a + 1, i * 5 + a + 6, i * 5 + a + 5) for i in range(len(tt) - 1) for a in range(4)], uv, nr, low)
+        if not plain:
+            ton = self.at["helper-tongue"]
+            ix = {i: k for k, i in enumerate(ton)}
+            faces_ = [[ix[i] for i in q] for q, g in zip(load_obj()[2], load_obj()[4]) if g == "helper-tongue"]
+            p = self.v[ton] - [0, 0, .001]
+            c, r = p.mean(0), np.ptp(p, 0) + 1e-9
+            tri = np.array([t for q in faces_ for t in split(q)])
+            add(p, faces_, [mouth_uv("tongue", .5 + (a[0] - c[0]) / r[0] * .9, .5 + (a[1] - c[1]) / r[1] * .9) for a in p], smooth_normals(p, tri, len(p)), 2)
         V, N, U, jaw = np.array(V), unit(np.array(N, float)), np.array(U), np.array(jaw)
         tri = np.array([t for q in F for t in split(q)])
         fn = np.cross(V[tri[:, 1]] - V[tri[:, 0]], V[tri[:, 2]] - V[tri[:, 0]])
