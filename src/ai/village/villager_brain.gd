@@ -18,6 +18,7 @@ var mood: RefCounted = null                 # M3-05: `tick(delta) -> bool`, true
 var routine_paused: bool = false            # set by whoever takes the body; `resume_routine` gives it back
 var coming_out: bool = false                # called out of a house (P3-140): nothing takes the body until it is through the door
 var talking: bool = false                   # in a conversation with the player (TalkService): stands or sits, and faces them
+var heed_left_s: float = 0.0               # spoken to in passing (SmallTalk): stands this long and faces the player
 var errand: FalloutErrand = null            # moves the body while the routine is paused (an Obsessed person who follows or waits)
 
 # The order of the VillageDirector for this tick.
@@ -94,8 +95,10 @@ func tick(delta: float) -> void:
 		return
 	if mood != null and not coming_out and not talking and mood.call(&"tick", delta) == true:
 		actor.holds_place = false
+		heed_left_s = 0.0
 		return
 	if provoked:
+		heed_left_s = 0.0
 		actor.holds_place = false
 		super.tick(delta)
 		_calm_s += delta
@@ -106,6 +109,10 @@ func tick(delta: float) -> void:
 		return
 	state_time += delta
 	if talking:
+		_listen(delta)
+		return
+	if heed_left_s > 0.0:
+		heed_left_s -= delta
 		_listen(delta)
 		return
 	if routine_paused:

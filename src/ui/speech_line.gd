@@ -1,7 +1,8 @@
 class_name SpeechLine
 extends Control
 ## A few words somebody says outside a talk (Bus.line_said), as a subtitle low on the screen with the speaker's name. One
-## after the other. Off with the subtitles setting, like the night's lines.
+## after the other. Small talk never piles up: one word or greeting waits at most, and a new one takes the place of the
+## one that is showing. Fallout is off with the subtitles setting, like the night's lines; small talk always shows.
 
 const FONT_PX: float = 30.0                  # design px at 1080p
 const FROM_BOTTOM_PER_HEIGHT: float = 0.14
@@ -9,8 +10,16 @@ const OUTLINE: int = 6
 
 var tuning: FalloutTuning = load(FalloutTuning.PATH) as FalloutTuning
 var label: Label
-var waiting: Array[String] = []
+var waiting: Array[Said] = []
 var left_s: float = 0.0
+var showing: Said = null
+
+
+## One line, shown or waiting.
+class Said:
+	var npc_id: StringName
+	var words: String
+	var small: bool = false
 
 
 func _ready() -> void:
@@ -33,12 +42,27 @@ func _exit_tree() -> void:
 
 
 func _on_line(npc_id: StringName, text_key: StringName) -> void:
-	if not Settings.subtitles:
+	var small: bool = SmallTalkRules.is_small_talk(text_key)
+	if not Settings.subtitles and not small:       # small talk has no other form: with no voice, a press would go unanswered
 		return
 	var words: String = tr(text_key)
 	if Content.has_def(npc_id):
 		words = "%s:  %s" % [tr(Content.actor(npc_id).name_key), words]
-	waiting.append(words)
+	var said: Said = Said.new()
+	said.npc_id = npc_id
+	said.words = words
+	said.small = small
+	if not said.small:
+		waiting.append(said)
+		return
+	for i: int in range(waiting.size() - 1, -1, -1):
+		if waiting[i].small:
+			waiting.remove_at(i)
+	if showing != null and showing.small:          # who is asked answers at once, not after the last one's five seconds
+		waiting.push_front(said)
+		left_s = 0.0
+	else:
+		waiting.append(said)
 
 
 func _process(delta: float) -> void:
@@ -47,9 +71,11 @@ func _process(delta: float) -> void:
 		return
 	if waiting.is_empty():
 		label.visible = false
+		showing = null
 		return
 	var h: float = size.y
-	label.text = waiting.pop_front()
+	showing = waiting.pop_front()
+	label.text = showing.words
 	label.add_theme_font_size_override(&"font_size", roundi(FONT_PX * UiTheme.pixel_scale(h)))
 	label.position = Vector2(size.x * 0.15, h * (1.0 - FROM_BOTTOM_PER_HEIGHT))
 	label.size = Vector2(size.x * 0.7, 0.0)

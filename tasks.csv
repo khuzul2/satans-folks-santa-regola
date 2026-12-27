@@ -307,8 +307,8 @@ P3-154,"Firs and ferns with real needles and fronds: pine-1..5, two saplings and
 M3-01,"Dialogue runtime, compiler, conditions, effects, 25% clock",done,studio-dev-systems,merged,"M0-11,M3-13",2026-12-27
 M3-02,"Dialogue view, subtitles, Cede prompt in dialogue",done,studio-dev-systems,merged,M3-01,2026-12-27
 M3-04,"Temptation needle from Shadow 3, single timed press in the settings",done,studio-dev-systems,merged,M3-03,2026-12-27
-M3-08,"Writing for the slice. Done: talks of innkeeper, blacksmith, herbalist, housekeeper. Left: short lines, greetings and barks for everybody else, children of their own; the drafts are for the human to read",todo,,,M3-01,2026-12-27
-M3-10,"Economy, shops, goods on counters, theft found at the bell. Left: a way to take the hood off, containers",todo,,,"M0-05,M3-05",2026-12-27
-M3-18,"Status effects. Done: prices and who still sells. Left: doors, greetings, scapegoating",todo,,,"M3-03,M3-06",2026-12-27
+M3-08,"Writing for the slice: talks of innkeeper, blacksmith, herbalist, housekeeper; 154 short lines and greetings for everybody else, children of their own; drafts for the human to read",done,studio-dev-systems,merged,M3-01,2026-12-27
+M3-10,"Economy, shops, goods on counters, theft found at the bell. The hood and gloves come off on the character page. Left: containers",todo,,,"M0-05,M3-05",2026-12-27
+M3-18,"Status effects. Done: prices, who still sells, doors by day, greetings. Left: scapegoating",todo,,,"M3-03,M3-06",2026-12-27
 M3-24,"Cede effects of Lust, Avarice and Pride in the world and in talks, with the price the same day; Pride at kneeling waits until there is kneeling",done,studio-dev-systems,merged,"M3-01,M3-03,M3-10",2026-12-27
 P3-154,"Dream village: Mestema talks (story, one answer a visit, errands), the sleepers are remembered as heard, one loud house a night (human: ""until all the sleepers and the talk systems exist"", 2026-12-27; GD 12.5)",done,studio-dev-world,claude/project-thread-xzgo85,"P3-153,M3-01",2026-12-27
