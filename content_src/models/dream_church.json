@@ -1,0 +1,29 @@
+{
+  "items": [
+    {"id": "dream_column", "builder": "column", "budget_triangles": 2700, "params": {"seed": 3, "triangles": 2600}},
+    {"id": "dream_capital", "builder": "capital", "budget_triangles": 11000, "params": {"seed": 5, "triangles": 11000, "broken": 0.16}},
+    {"id": "dream_capital_far", "builder": "capital", "budget_triangles": 2900, "params": {"seed": 5, "triangles": 2700, "broken": 0.16}},
+    {"id": "dream_arch", "builder": "arch", "budget_triangles": 4000, "params": {"seed": 7, "triangles": 1650, "web": 1.95, "web_triangles": 260}},
+    {"id": "dream_arch_broken", "builder": "arch", "budget_triangles": 4600, "params": {"seed": 11, "triangles": 1700, "web": 2.1, "web_triangles": 260, "cut": 1.35, "gap": 0.55, "lost": 0.95, "lost_triangles": 700, "drift": [0.1, 0.12, 0.1], "drift_deg": 9}},
+    {"id": "dream_rib", "builder": "rib", "budget_triangles": 1100, "params": {"seed": 13, "triangles": 1050}},
+    {"id": "dream_rib_broken", "builder": "rib", "budget_triangles": 650, "params": {"seed": 17, "triangles": 600, "cut": 1.25}},
+    {"id": "dream_boss", "builder": "boss", "budget_triangles": 2100, "params": {"seed": 19, "triangles": 2000}},
+    {"id": "dream_pier", "builder": "pier", "budget_triangles": 2100, "params": {"seed": 23, "triangles": 1900, "stumps": [0.75, 0.45, 0.95]}},
+    {"id": "dream_window", "builder": "window", "budget_triangles": 6200, "params": {"seed": 29, "triangles": 6000}},
+    {"id": "dream_window_broken", "builder": "window", "budget_triangles": 5200, "params": {"seed": 31, "triangles": 4900, "holes": [[1.55, 3.3, 1.55], [0.95, 8.2, 1.5], [-0.9, 5.6, 0.35]]}},
+    {"id": "dream_wall", "builder": "wall", "budget_triangles": 900, "params": {"seed": 37, "triangles": 800, "low": 12.4, "ragged": 0}},
+    {"id": "dream_wall_broken", "builder": "wall", "budget_triangles": 900, "params": {"seed": 41, "triangles": 800, "low": 12.0, "ragged": 2.6}},
+    {"id": "dream_rose", "builder": "rose", "budget_triangles": 15500, "params": {"seed": 43, "triangles": 10500, "rim_triangles": 4500, "holes": [[2.6, 6.35, 0.95], [-3.45, 10.6, 0.42]]}},
+    {"id": "dream_end_wall", "builder": "end_wall", "budget_triangles": 3200, "params": {"seed": 47, "triangles": 3000, "half": 9.4}},
+    {"id": "dream_spire", "builder": "spire", "budget_triangles": 18800, "params": {"seed": 53, "triangles": 8500, "crocket_triangles": 54, "finial_triangles": 2200, "lost": 0.07}},
+    {"id": "dream_paving_a", "builder": "paving", "budget_triangles": 750, "params": {"seed": 61, "kind": "whole", "rows": [1.0, 1.2, 1.05], "across": 4}},
+    {"id": "dream_paving_b", "builder": "paving", "budget_triangles": 750, "params": {"seed": 62, "kind": "whole", "rows": [1.15, 0.95, 1.1], "across": 4, "ledger": true}},
+    {"id": "dream_paving_edge", "builder": "paving", "budget_triangles": 750, "params": {"seed": 65, "kind": "edge", "rows": [0.9, 1.1, 1.2], "across": 4}},
+    {"id": "dream_paving_loose", "builder": "paving", "budget_triangles": 750, "params": {"seed": 68, "kind": "loose", "rows": [1.0, 1.1, 1.1], "across": 4, "cracked": 0.5, "share": 0.55}},
+    {"id": "dream_altar", "builder": "altar", "budget_triangles": 13500, "params": {"seed": 71, "triangles": 9000, "step_triangles": 1800, "slab_triangles": 2400}},
+    {"id": "dream_font", "builder": "font", "budget_triangles": 13000, "params": {"seed": 73, "triangles": 9500, "foot_triangles": 3200}},
+    {"id": "dream_pew", "builder": "pew", "budget_triangles": 2700, "params": {"seed": 79, "end_triangles": 900, "board_triangles": 800, "rail": true, "boards": [[0.02, 0.445, 0.225, 0.023, -1.09, 1.09], [-0.185, 0.6, 0.017, 0.072, -1.09, 1.09], [-0.185, 0.752, 0.018, 0.074, -1.09, 1.09], [-0.187, 0.9, 0.017, 0.066, -1.09, 1.09], [-0.05, 0.2, 0.018, 0.06, -1.09, 1.09]]}},
+    {"id": "dream_pew_far", "builder": "pew", "budget_triangles": 800, "params": {"seed": 79, "end_triangles": 220, "board_triangles": 260, "rail": true, "boards": [[0.02, 0.445, 0.225, 0.023, -1.09, 1.09], [-0.185, 0.6, 0.017, 0.072, -1.09, 1.09], [-0.185, 0.752, 0.018, 0.074, -1.09, 1.09], [-0.187, 0.9, 0.017, 0.066, -1.09, 1.09], [-0.05, 0.2, 0.018, 0.06, -1.09, 1.09]]}},
+    {"id": "dream_pew_sunk", "builder": "pew", "budget_triangles": 2900, "params": {"seed": 83, "end_triangles": 900, "board_triangles": 1000, "rail": true, "boards": [[0.02, 0.445, 0.225, 0.023, -1.09, 1.09], [-0.185, 0.6, 0.017, 0.072, -1.09, 1.09], [-0.185, 0.752, 0.018, 0.074, -1.09, 0.18], [-0.187, 0.9, 0.017, 0.066, 0.42, 1.09], [-0.05, 0.2, 0.018, 0.06, -1.09, 1.09]], "pose": {"turn_deg": [-7, 13, 11], "at": [0.0, 0.0, -0.24]}}}
+  ]
+}

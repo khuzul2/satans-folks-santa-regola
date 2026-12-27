@@ -238,11 +238,10 @@ func test_the_dream_has_no_reflections_and_the_puddles_know_it() -> void:
 	controller.follow_clock = false
 	controller.grass_on = false
 	_tree().root.add_child(env)
-	for kind: DreamLook.Kind in [DreamLook.Kind.MIRROR, DreamLook.Kind.SMOKE]:
-		var dream: Environment = DreamLook.environment(kind)
-		assert_false(dream.ssr_enabled, "the Dream's own environment")
-		controller.push_override(dream)
-		assert_almost(controller.puddle_mirror, 0.0, 0.0001, "while the Dream is shown")
-		controller.pop_override()
-		assert_almost(controller.puddle_mirror, 1.0, 0.0001, "back in the valley")
+	var dream: Environment = DreamLook.environment()
+	assert_false(dream.ssr_enabled, "the Dream's own environment")
+	controller.push_override(dream)
+	assert_almost(controller.puddle_mirror, 0.0, 0.0001, "while the Dream is shown")
+	controller.pop_override()
+	assert_almost(controller.puddle_mirror, 1.0, 0.0001, "back in the valley")
 	env.free()

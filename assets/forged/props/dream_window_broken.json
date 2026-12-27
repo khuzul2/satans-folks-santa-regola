@@ -1,0 +1,56 @@
+{
+  "ad_row": "AD 7: the Dream",
+  "bounds": {
+    "max": [
+      0.3003,
+      12.45,
+      2.78
+    ],
+    "min": [
+      -0.3003,
+      1.5423,
+      -2.78
+    ],
+    "size": [
+      0.6006,
+      10.9077,
+      5.56
+    ]
+  },
+  "budget_triangles": 5200,
+  "builder": "window",
+  "bytes": 120904,
+  "file": "assets/forged/props/dream_window_broken.glb",
+  "id": "dream_window_broken",
+  "kind": "made",
+  "length_m": 10.9077,
+  "markers": {},
+  "materials": [
+    "dream_stone"
+  ],
+  "origin": "the water under the piece's axis: heights are those it hangs at",
+  "params": {
+    "holes": [
+      [
+        1.55,
+        3.3,
+        1.55
+      ],
+      [
+        0.95,
+        8.2,
+        1.5
+      ],
+      [
+        -0.9,
+        5.6,
+        0.35
+      ]
+    ],
+    "seed": 31,
+    "triangles": 4900
+  },
+  "surface_against_normals": 0.0,
+  "triangles": 4845,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

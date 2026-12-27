@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"plc_home_house_2"
 chunk = Vector2i(9, 7)
-position = Vector3(66.2167, 1.4598747, -10.370164)
+position = Vector3(66.2167, 1.4598743, -10.370164)
 facing = 1.7453
 trespass_from = 0.0
 trespass_to = 24.0

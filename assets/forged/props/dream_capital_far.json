@@ -1,0 +1,40 @@
+{
+  "ad_row": "AD 7: the Dream",
+  "bounds": {
+    "max": [
+      1.134,
+      4.9515,
+      1.1619
+    ],
+    "min": [
+      -1.1609,
+      3.4185,
+      -1.1481
+    ],
+    "size": [
+      2.2949,
+      1.533,
+      2.31
+    ]
+  },
+  "budget_triangles": 2900,
+  "builder": "capital",
+  "bytes": 108476,
+  "file": "assets/forged/props/dream_capital_far.glb",
+  "id": "dream_capital_far",
+  "kind": "made",
+  "length_m": 2.3099,
+  "markers": {},
+  "materials": [
+    "dream_stone"
+  ],
+  "origin": "the water under the piece's axis: heights are those it hangs at",
+  "params": {
+    "broken": 0.16,
+    "seed": 5,
+    "triangles": 2700
+  },
+  "surface_against_normals": 0.0,
+  "triangles": 2669,
+  "units": "metres, Y up, forward -Z (Godot)"
+}
