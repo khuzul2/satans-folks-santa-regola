@@ -224,8 +224,9 @@ func test_a_walking_pelvis_keeps_an_even_pace() -> void:
 		var move: Dictionary = spec["walk"]
 		var walk: Animation = lib.get_animation(StringName(str(move["clip"])))      # the baked clip, in use or waiting
 		for path: String in _bodies(spec, arch):
-			var range_of: Vector2 = _pelvis_speed(path, walk, arch.walk_speed)
-			print("[SWING] %s %s %.2f..%.2f m/s at %.2f" % [id, path.get_file(), range_of.x * arch.walk_speed, range_of.y * arch.walk_speed, arch.walk_speed])
+			var speed: float = arch.walk_speed * CombatActor.legs_of(path, arch.model_candidates)      # at playback rate 1 (CombatActor.legs)
+			var range_of: Vector2 = _pelvis_speed(path, walk, speed)
+			print("[SWING] %s %s %.2f..%.2f m/s at %.2f" % [id, path.get_file(), range_of.x * speed, range_of.y * speed, speed])
 			assert_true(range_of.x > 1.0 - SWING_SHARE and range_of.y < 1.0 + SWING_SHARE,
 					"%s on %s: the pelvis walks at %.0f%%..%.0f%% of walk_speed" % [id, path.get_file(), range_of.x * 100.0, range_of.y * 100.0])
 
@@ -239,7 +240,8 @@ func test_planted_feet_stay_put_at_walk_speed() -> void:
 		var move: Dictionary = spec["walk"]
 		var walk: Animation = lib.get_animation(StringName(str(move["clip"])))      # the baked clip, in use or waiting
 		for path: String in _bodies(spec, arch):
-			var share: Vector2 = _slide(path, walk, Vector3(0.0, 0.0, arch.walk_speed)) / arch.walk_speed
+			var speed: float = arch.walk_speed * CombatActor.legs_of(path, arch.model_candidates)
+			var share: Vector2 = _slide(path, walk, Vector3(0.0, 0.0, speed)) / speed
 			print("[SLIDE] %s %s planted %.1f%% quieter foot %.1f%%" % [id, path.get_file(), share.x * 100.0, share.y * 100.0])
 			assert_true(share.x < SLIDE_SHARE and share.y < SLIDE_SHARE,
 					"%s on %s: the planted foot slides at %.1f%% / %.1f%% of walk_speed" % [id, path.get_file(), share.x * 100.0, share.y * 100.0])
@@ -262,7 +264,8 @@ func test_planted_feet_stay_put_on_sidesteps_and_backwards() -> void:
 			if not lib.has_animation(clip):
 				continue
 			for path: String in _bodies(spec, arch):
-				var share: Vector2 = _slide(path, lib.get_animation(clip), SIDE_MOVES[kind] * speed) / speed
+				var own: float = speed * CombatActor.legs_of(path, arch.model_candidates)
+				var share: Vector2 = _slide(path, lib.get_animation(clip), SIDE_MOVES[kind] * own) / own
 				measured += 1
 				print("[SLIDE] %s %s %s planted %.1f%% quieter foot %.1f%%" % [id, kind, path.get_file(), share.x * 100.0, share.y * 100.0])
 				assert_true(share.x < SLIDE_SHARE and share.y < SLIDE_SHARE,

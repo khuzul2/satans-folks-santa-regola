@@ -118,7 +118,7 @@ class Painter:
 
     # ---- skin, scalp, hose
     def skin(self, t) -> None:
-        K = {"tone": ["#6d5344", "#7d6250"], "age": 0.6, "beard": 0.0, "red": 1.0, "dirt": 1.0, "spots": 1.0, "lips": "#6a4338", "hairline": 0.0, "hair": "#1d1612", "bald": 0.0, "crop": 0.0, "sides": 0.0, "ink": 0.0, "stone": 0.0,
+        K = {"tone": ["#6d5344", "#7d6250"], "age": 0.6, "beard": 0.0, "red": 1.0, "dirt": 1.0, "spots": 1.0, "lips": "#6a4338", "hairline": 0.0, "hair": "#1d1612", "bald": 0.0, "crop": 0.0, "sides": 0.0, "ink": 0.0, "stone": 0.0, "ash": 0.0,
              **self.rec.get("skin", {})}
         P, Q, N, ao, n = t.P, t.Q, t.N, t.ao, t.n
         x, y, z = P.T
@@ -259,6 +259,8 @@ class Painter:
             self.buboes(t, live)
         if K.get("earth"):
             self.earth(t, live, K["earth"])
+        if K["ash"]:
+            self.ash(t, front * headed, K["ash"])
         t.mul(0.62 + 0.38 * sm(0.05, 0.75, ao))
         hairy = np.clip(hl + bd * 0.55, 0, 1)
         t.mask[:, 1] = live * (1 - hairy)
@@ -291,6 +293,16 @@ class Painter:
         t.rough = np.where(on, 0.66 + 0.14 * mid + 0.10 * np.clip(grime, 0, 1), t.rough).astype(np.float32)
         if K.get("lashes"):
             self.lashes(t, np.nonzero(on & (z > 1.02) & (ax < 0.36))[0], int(K["lashes"]))
+
+    def ash(self, t, face, much) -> None:
+        """A cross drawn on the brow with a thumb dipped in ash, begun heavy and running dry."""
+        Q, (x, _y, z) = t.Q, t.P.T
+        u, v = x + 0.0016 * (value(Q, 90, 311) - 0.5), z + 0.0016 * (value(Q, 90, 312) - 0.5)
+        bar = lambda d, along, a, b, r: sm(r + 0.0022, r - 0.0014, abs(d)) * sm(a - 0.003, a + 0.002, along) * sm(b + 0.003, b - 0.002, along)
+        mark = np.maximum(bar(u + 0.10 * (v - 1.725), v, 1.701, 1.752, 0.0052) * (1.0 - 0.35 * sm(1.725, 1.703, v)), bar(v - 1.733 - 0.08 * u, u, -0.021, 0.019, 0.0046) * (1.0 - 0.45 * sm(-0.004, 0.018, u)))
+        mark = mark * face * (0.50 + 0.75 * value(Q, 420, 313))
+        t.mix("#17171a", np.clip(mark * much * 0.9, 0, 0.92))
+        t.mix("#2c2a2b", np.clip(0.28 * much * face * np.exp(-((x / 0.026) ** 2 + ((z - 1.727) / 0.028) ** 2)) * fbm(Q, 60, 3, 314), 0, 0.4))
 
     def dead(self, t, on, much, g) -> None:
         """Long dead, or long sick: sunk sockets, blue-brown blotches where the blood settled, dark veins like the roots of a tree, skin that dried to parchment
@@ -571,6 +583,18 @@ class Painter:
                 on = on * (0.55 + 0.6 * value(Q, 260, 77)) * (1 - 0.5 * grease)
                 t.mix(g["crosses"], np.clip(0.75 * on, 0, 0.9))
                 t.h += 0.0005 * on
+        if g.get("daub"):                            # a cross daubed on the breast with lime: two strokes of a rag, thin at their ends, runs below
+            d = g["daub"]
+            u, v = t.P[:, 0] + 0.010 * (fbm(Q, 14, 3, 321) - 0.5), t.P[:, 2] - self.P.z(d["at"]) + 0.010 * (fbm(Q, 14, 3, 322) - 0.5)
+            half, tall, wide = d["thick"] / 2, d["tall"], d["wide"]
+            rag = 0.006 * (value(Q, 190, 323) - 0.5) + 0.004 * (value(Q, 420, 324) - 0.5)
+            up = sm(half + 0.003, half - 0.002, abs(u + 0.05 * v) + rag) * sm(-tall * 0.68, -tall * 0.60, v + rag) * sm(tall * 0.42, tall * 0.36, v + rag)
+            across = sm(half + 0.002, half - 0.002, abs(v - tall * 0.10 - 0.07 * u) + rag) * sm(wide * 0.56, wide * 0.48, abs(u) + rag)
+            runs = sm(0.80, 0.88, value(np.stack([u, 0 * u, 0 * u], 1).astype(np.float32), 150, 325)) * sm(half * 0.9, half * 0.3, abs(u) - half * 0.4) * sm(-tall * 1.05, -tall * 0.62, v) * (v < 0)
+            on = np.maximum(np.maximum(up, across), 0.7 * runs) * sm(-0.1, -0.4, t.N[:, 1])
+            on *= sm(0.18, 0.50, value(Q, 300, 326) + 0.25 * weave) * (0.65 + 0.5 * sm(0.3, 0.6, mid)) * (1 - 0.4 * grease)          # it sits on the threads and has cracked off
+            t.mix(d.get("colour", "#a9a69c"), np.clip(0.85 * on, 0, 0.88))
+            t.h += 0.0004 * on
         if kind == "dress":
             sweat = np.exp(-(((abs(x) - self.P.x(0.19)) / 0.07) ** 2 + ((z - self.P.z(1.33)) / 0.09) ** 2))
             t.mul(1 - 0.28 * sweat * wear)
