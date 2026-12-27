@@ -46,8 +46,11 @@ static func equip(sleeper: DreamSleeper) -> DreamSleeperTools:
 		sleeper.pose.size = out.scale.y
 		for found: Node in sleeper.find_children("*", "AnimationPlayer", true, false):
 			(found as AnimationPlayer).active = false      # the pose does everything but the fingers, and they are still
-		out._close_hands(sleeper.pose.act)
-	out._build(sleeper.pose.act)
+		out._close_hands(DreamSleeperPose.Act.AWAKE if sleeper.pose.bare else sleeper.pose.act)
+		if sleeper.pose.bare:
+			out._close_hand("l", &"fist")          # the candle
+	if not sleeper.pose.bare:
+		out._build(sleeper.pose.act)
 	return out
 
 
@@ -61,6 +64,8 @@ static func vary(p_pose: DreamSleeperPose, who: StringName) -> void:
 
 ## After every pose: the things follow the hand.
 func follow() -> void:
+	if pose.bare:
+		return
 	match pose.act:
 		Act.SIT, Act.SMOOTH, Act.PRAY, Act.GATHER, Act.KNEAD, Act.KNOCK, Act.AWAKE:
 			pass

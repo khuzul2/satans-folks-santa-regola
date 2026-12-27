@@ -303,7 +303,9 @@ func _show(node: DialogueNode) -> void:
 		_pending = null
 	var shown: TalkLine = TalkLine.new()
 	shown.npc_id = _def.npc_id
-	if Content.has_def(_def.npc_id):
+	if _def.name_key != &"":
+		shown.name_key = _def.name_key
+	elif Content.has_def(_def.npc_id):
 		shown.name_key = Content.actor(_def.npc_id).name_key
 	shown.text_key = node.text_key
 	if node.shop_id != &"":

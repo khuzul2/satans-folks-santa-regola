@@ -4,7 +4,7 @@
   "shut": "Not now. I had time before, and you stood there.",
   "last": [
     {"say": "Make the bed.", "if": [{"flag": "innkeeper_told_of_brother"}]},
-    {"say": "It was my brother's. The bed. It was my brother's.", "if": [{"flag": "asked_about_the_bed"}]},
+    {"say": "It was my brother's. The bed. It was my brother's.", "if": [{"flag": "asked_innkeeper_bed"}]},
     {"say": "You never asked whose it was.", "if": [{"flag": "met_innkeeper"}]},
     {"say": "I don't even know your name."}],
   "fallout": {
@@ -23,7 +23,7 @@
       {"say": "The smith is dead. Who knows those chains now?", "to": "chains", "if": [{"npc_dead": "npc_blacksmith"}, {"flag": "heard_of_the_chains", "not": true}]},
       {"say": "Whose bed is that, the one you make every evening?", "to": "guest"},
       {"say": "What do you sell?", "to": "goods"}]},
-    {"id": "guest", "say": "A guest's.", "do": [{"flag": "asked_about_the_bed"}], "silence": "paid", "choices": [
+    {"id": "guest", "say": "A guest's.", "do": [{"flag": "asked_innkeeper_bed"}], "silence": "paid", "choices": [
       {"say": "Which guest?", "to": "refuses"},
       {"say": "As you like."}]},
     {"id": "refuses", "say": "One who paid. Your porridge is getting cold.", "choices": [

@@ -37,7 +37,7 @@
       {"say": "Another day, then.", "to": "leave"}]},
     {"id": "thanks", "say": "Yes. That is fair. Take it yourself, my hands are black. Thank you."},
     {"id": "leave", "say": "Shut the door. The wind makes the coal burn for nothing."},
-    {"id": "chain", "say": "I sell chain by weight. I don't ask what it holds.", "choices": [
+    {"id": "chain", "say": "I sell chain by weight. I don't ask what it holds.", "do": [{"flag": "asked_blacksmith_chain"}], "choices": [
       {"say": "You have a book in the loft.", "to": "book", "if": [{"flag": "dream_heard_npc_blacksmith"}]},
       {"say": "And that one? What did it weigh?", "to": "weight"},
       {"say": "As you like."}]},

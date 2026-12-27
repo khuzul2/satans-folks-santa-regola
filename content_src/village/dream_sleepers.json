@@ -1,5 +1,17 @@
 {
-"_comment": "Who sleeps in the dream village (DreamTown, game-design.md 12.5), where (metres from the well, x east, z south), at what slow work (DreamSleeperPose.Act), turned how far from facing the well (radians). What they say stands in content_src/text/dream_town.csv under DREAM_<says>_1, _2 ...: lines can be changed, added or taken away there alone. They wear what they wear by day.",
+"_comment": "'loud': the houses that burn brightest, one a night in an order the valley's seed shuffles, and what their owner says then. Who sleeps in the dream village (DreamTown, game-design.md 12.5), where (metres from the well, x east, z south), at what slow work (DreamSleeperPose.Act), turned how far from facing the well (radians). What they say stands in content_src/text/dream_town.csv under DREAM_<says>_1, _2 ...: lines can be changed, added or taken away there alone. They wear what they wear by day.",
+"loud": [
+  {"house": "poi_smith", "who": "npc_blacksmith", "says": "TOWN_LOUD_SMITH"},
+  {"house": "poi_baker", "who": "npc_baker", "says": "TOWN_LOUD_BAKER"},
+  {"house": "poi_rectory", "who": "npc_sacristan", "says": "TOWN_LOUD_SACRISTAN"},
+  {"house": "poi_priest_house", "who": "npc_priest", "says": "TOWN_LOUD_PRIEST"},
+  {"house": "poi_housekeeper", "who": "npc_housekeeper", "says": "TOWN_LOUD_HOUSEKEEPER"},
+  {"house": "poi_inn", "who": "npc_innkeeper", "says": "TOWN_LOUD_INNKEEPER"},
+  {"house": "poi_square_row_2", "who": "amb_36", "says": "TOWN_LOUD_AMB_36"},
+  {"house": "poi_square_row_3", "who": "amb_41", "says": "TOWN_LOUD_AMB_41"},
+  {"house": "poi_square_row_4", "who": "amb_44", "says": "TOWN_LOUD_AMB_44"},
+  {"house": "poi_square_row_5", "who": "amb_45", "says": "TOWN_LOUD_AMB_45"}
+],
 "sleepers": [
   {"who": "npc_blacksmith", "says": "TOWN_SMITH", "act": "hammer", "at": [37.4, 17.6], "turn": 0.55},
   {"who": "npc_housekeeper", "says": "TOWN_HOUSEKEEPER", "act": "sweep", "at": [28, -38], "turn": -0.5},

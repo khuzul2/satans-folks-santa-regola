@@ -48,6 +48,24 @@ func test_what_cannot_be_built_is_refused() -> void:
 	assert_true(_errors(_file("{\"id\":\"a\",\"say\":\"x\",\"choices\":[{\"say\":\"y\",\"cede\":\"pride\",\"whisper\":\"w\"}]}",
 			"\"dream\":true,")).contains("dream"))
 	assert_true(_errors("[").contains("JSON"))
+	assert_true(_errors(_file("{\"id\":\"a\",\"say\":\"x\"}", "\"name\":\"Mestema\",")).contains("name"))
+
+
+func test_a_talk_may_give_its_speaker_another_name() -> void:
+	var def: DialogueDef = Content.get_def(&"dlg_dream_mestema") as DialogueDef
+	assert_eq(def.name_key, &"NPC_MESTEMA_NAME")
+	assert_eq(tr(def.name_key), "Mestema")
+	var named: Talk = Talk.new(def)
+	named.begin()
+	assert_eq(named.line.name_key, &"NPC_MESTEMA_NAME")
+	var by_day: Talk = Talk.new(Content.get_def(&"dlg_innkeeper") as DialogueDef)
+	by_day.begin()
+	assert_eq(by_day.line.name_key, Content.actor(&"npc_innkeeper").name_key)
+	var check: ContentCheck = ContentCheck.new()
+	def = def.duplicate() as DialogueDef
+	def.name_key = &"NPC_NOBODY_NAME"
+	check._walk(def, "it")
+	assert_true(check.failures.any(func(f: String) -> bool: return f.contains("NPC_NOBODY_NAME")), "the key must exist")
 
 
 func test_the_validator_catches_what_a_talk_must_not_have() -> void:
