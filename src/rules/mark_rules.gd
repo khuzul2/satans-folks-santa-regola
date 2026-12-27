@@ -34,7 +34,7 @@ static func max_stage(def: MarkDef) -> int:
 ## Mark of a sin, from the list of definitions. Null when there is none.
 static func mark_of_sin(sin_id: Enums.Sin, defs: Dictionary[StringName, MarkDef]) -> MarkDef:
 	var ids: Array[StringName] = defs.keys()
-	ids.sort()
+	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))      # by name: StringName's own order is where it happens to lie in memory
 	for id: StringName in ids:
 		if defs[id].sin_id == sin_id:
 			return defs[id]
@@ -45,7 +45,7 @@ static func mark_of_sin(sin_id: Enums.Sin, defs: Dictionary[StringName, MarkDef]
 ## when all are held, the one still at stage 1 deepens to 2; when none, id is &"".
 static func random_grant(marks: Dictionary[StringName, int], defs: Dictionary[StringName, MarkDef], pick: int) -> Dictionary:
 	var ids: Array[StringName] = defs.keys()
-	ids.sort()
+	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))      # by name: StringName's own order is where it happens to lie in memory
 	var lacking: Array[StringName] = []
 	for id: StringName in ids:
 		if not marks.has(id):

@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"plc_flock_edge_1b"
-chunk = Vector2i(6, 6)
-position = Vector3(-72.45043, 9.3859005, -73.60098)
-facing = 0.9599000000000001
-outside = Vector3(-72.45043, 9.3859005, -73.60098)
+chunk = Vector2i(6, 7)
+position = Vector3(-72.00507, 2.6476526, -42.00069)
+facing = 2.0969
+outside = Vector3(-72.00507, 2.6476526, -42.00069)

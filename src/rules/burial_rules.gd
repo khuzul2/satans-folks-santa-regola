@@ -43,6 +43,8 @@ const CROWDED_APART_M: float = 0.52          # shoulder to shoulder, where the r
 const SIDE_BY_SIDE_M: float = 1.2                         # nearer than this, two never wear the same body
 const WEST_LIMIT_X: float = -12.45                        # the fence is at -13
 const HOODED_BODIES: Array[int] = [1, 3]                  # a raised hood: the head turns less inside it
+## The village's film bodies (tools/forge/people/recipes) with a cloth drawn over the head, open at the face.
+const HOODED_LOOKS: Array[StringName] = [&"en_folk_f", &"en_folk_keeper", &"en_folk_oldw"]
 const TURN_NEAR_M: float = 5.0
 const TURN_FAR_M: float = 6.0             # the player has gone beyond this
 const TURN_STAY_S: float = 2.0
@@ -62,6 +64,7 @@ class Mourner:
 	var spot: Vector2 = Vector2.ZERO      # churchyard coordinates
 	var pose: StringName = &"Mourn"
 	var turn_order: int = 0               # 0 turns first
+	var worn: StringName = &""            # the villager's body they wear; &"": the stand-in body `body`
 
 
 static func kind_of(actor_id: StringName) -> Kind:
@@ -260,18 +263,19 @@ static func _shuffle(rng: RandomNumberGenerator, list: Array[int]) -> void:
 
 
 ## The yaw of neck and head toward a player at `angle_deg` from straight ahead: none if the player is behind.
-static func head_yaw_deg(angle_deg: float, body: int = 0) -> float:
+static func head_yaw_deg(angle_deg: float, body: int = 0, worn: StringName = &"") -> float:
 	if absf(angle_deg) > BACK_DEG:
 		return 0.0
-	var most: float = TURN_MAX_HOODED_DEG if HOODED_BODIES.has(body) else TURN_MAX_DEG
+	var hooded: bool = HOODED_BODIES.has(body) if worn == &"" else HOODED_LOOKS.has(worn)
+	var most: float = TURN_MAX_HOODED_DEG if hooded else TURN_MAX_DEG
 	return clampf(angle_deg, -most, most)
 
 
 ## What the upper spine adds, for the rest of the way.
-static func spine_yaw_deg(angle_deg: float, body: int = 0) -> float:
+static func spine_yaw_deg(angle_deg: float, body: int = 0, worn: StringName = &"") -> float:
 	if absf(angle_deg) > BACK_DEG:
 		return 0.0
-	return clampf(angle_deg - head_yaw_deg(angle_deg, body), -SPINE_MAX_DEG, SPINE_MAX_DEG)
+	return clampf(angle_deg - head_yaw_deg(angle_deg, body, worn), -SPINE_MAX_DEG, SPINE_MAX_DEG)
 
 
 static func turns_at_all(angle_deg: float) -> bool:
