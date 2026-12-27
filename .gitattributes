@@ -14,3 +14,4 @@
 *.r32 filter=lfs diff=lfs merge=lfs -text
 *.mp3 filter=lfs diff=lfs merge=lfs -text
 assets/forged/characters/**/*.webp filter=lfs diff=lfs merge=lfs -text
+assets/forged/creatures/**/*.webp filter=lfs diff=lfs merge=lfs -text

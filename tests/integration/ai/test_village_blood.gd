@@ -179,7 +179,7 @@ func test_the_well_is_held_to_wash_and_offered_only_to_the_bloody() -> void:
 func test_bloody_by_day_from_the_blow_to_the_wash() -> void:
 	await _village(11.0)
 	await _weapon(&"wpn_sword")
-	var victim: CombatActor = await _person(&"amb_01", Vector3(0.0, 0.0, -1.4), Vector3(0.0, 0.0, -9.0), true)
+	var victim: CombatActor = await _person(&"amb_01", Vector3(0.0, 0.0, -1.2), Vector3(0.0, 0.0, -9.0), true)
 	player.set_look(0.0, deg_to_rad(-15.0))
 	for i: int in range(8):
 		if victim.is_dead():

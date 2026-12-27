@@ -7,11 +7,8 @@ extends CaptureRunner
 ## godot <project> res://tools/capture/exact_sheet.tscn -- --part=bodies|weapons --out=<dir> --size=480x540 [--from=0 --to=22]
 
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
-const BODIES: Array[Array] = [
-	[&"en_brigand", 0], [&"en_brigand", 1], [&"en_brigand", 2], [&"en_elite_brigand", 0], [&"en_watchman", 0],
-	[&"en_villager", 0], [&"en_villager", 1], [&"en_villager", 2], [&"en_villager", 3], [&"en_villager", 4],
-	[&"en_penitent", 0], [&"en_sister", 0], [&"en_thrall", 0], [&"en_cross_bearer", 0], [&"en_struck", 0], [&"en_struck", 1],
-	[&"en_struck", 2], [&"en_elite_struck", 0], [&"en_revived", 0], [&"en_revived", 1], [&"en_revived", 2], [&"en_elite_revived", 0]]
+const KINDS: Array[StringName] = [&"en_brigand", &"en_elite_brigand", &"en_watchman", &"en_villager", &"en_zealot", &"en_penitent", &"en_sister",
+	&"en_thrall", &"en_cross_bearer", &"en_struck", &"en_elite_struck", &"en_revived", &"en_elite_revived"]
 
 const DT: float = 1.0 / 60.0
 const WEAPONS: Array[String] = ["knife", "pitchfork", "club", "handaxe", "sword", "bow", "crossbow", "throwing_knife"]
@@ -22,6 +19,17 @@ var _p: Player
 var _arena: CombatArena
 var _spawn: Vector3
 var _placed: Array[PackedVector3Array] = []
+
+
+## [id, variant] for every body the kinds wear.
+static func bodies_of(kinds: Array[StringName]) -> Array[Array]:
+	var out: Array[Array] = []
+	for id: StringName in kinds:
+		var arch: ArchetypeDef = Content.get_def(StringName(String(id).replace("en_", "arch_"))) as ArchetypeDef
+		var worn: Array[String] = YardFights.VILLAGER_BODIES if id == YardFights.VILLAGER else arch.model_candidates
+		for v: int in range(maxi(worn.size(), 1)):
+			out.append([id, v])
+	return out
 
 
 func _ready() -> void:
@@ -51,9 +59,10 @@ func _run_shots() -> void:
 			await _weapon(slot)
 		return
 	apply_hour(12.0)
-	for i: int in range(arg("from", "0").to_int(), mini(arg("to", "99").to_int(), BODIES.size())):
-		var id: StringName = BODIES[i][0]
-		var variant: int = BODIES[i][1]
+	var bodies: Array[Array] = bodies_of(KINDS)
+	for i: int in range(arg("from", "0").to_int(), mini(arg("to", "99").to_int(), bodies.size())):
+		var id: StringName = bodies[i][0]
+		var variant: int = bodies[i][1]
 		await _body(i, id, variant)
 
 
