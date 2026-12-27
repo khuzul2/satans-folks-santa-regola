@@ -1,7 +1,7 @@
 class_name CharacterMenu
 extends CanvasLayer
-## The character page (`character`, or the pause menu): the blood on the player and the weapons found, as a woodcut panel on
-## the UiTheme. A found weapon's row draws it or puts it away. It pauses the tree while open; not in the yard.
+## The character page (`character`, or the pause menu): the blood on the player, what is worn and the weapons found, as a
+## woodcut panel on the UiTheme. A found weapon's row draws it or puts it away; a worn thing's row takes it off or puts it on. It pauses the tree while open; not in the yard.
 
 signal opened
 signal closed
@@ -25,6 +25,7 @@ var blood_label: Label
 var blood_note: Label
 var count_label: Label
 var rows: Dictionary[StringName, Button] = {}      # weapon id and the buckler, in Arsenal order
+var worn_rows: Dictionary[StringName, Button] = {}  # item id of everything that can be worn
 var close_button: Button
 var _level: int = 0
 var _open: bool = false
@@ -73,6 +74,10 @@ func _ready() -> void:
 	blood_note.modulate = WoodcutDraw.BONE_DIM
 	blood_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(HSeparator.new())
+	for res: Resource in Content.all_of(ItemDef):
+		var item: ItemDef = res as ItemDef
+		if item.worn_slot != &"":
+			worn_rows[item.id] = _button(box, _toggle_worn.bind(item.id))
 	count_label = _label(box, "")
 	for id: StringName in Arsenal.ORDER:
 		rows[id] = _button(box, _press.bind(id))
@@ -134,6 +139,7 @@ func refresh() -> void:
 	drops.queue_redraw()
 	blood_label.text = tr(BLOOD_KEYS[_level])
 	blood_note.visible = _level > 0
+	_refresh_worn()
 	var found: int = 0
 	for id: StringName in rows:
 		var row: Button = rows[id]
@@ -169,6 +175,29 @@ func _press(id: StringName) -> void:
 		p.off_hand.select(OffHand.Kind.SHIELD)
 	elif not p.off_hand.select(OffHand.Kind.LANTERN):
 		p.off_hand.select(OffHand.Kind.NONE)
+	refresh()
+
+
+## Only what the player has, or wears.
+func _refresh_worn() -> void:
+	for id: StringName in worn_rows:
+		var row: Button = worn_rows[id]
+		var item: ItemDef = Content.item(id)
+		var worn: bool = Game.state.player.equipped.get(item.worn_slot, &"") == id
+		row.visible = worn or Game.has_item(id)
+		row.text = tr(item.name_key) + "  -  " + tr(&"UI_WORN" if worn else &"UI_TAKEN_OFF")
+
+
+## Taken off it stays among the player's things.
+func _toggle_worn(id: StringName) -> void:
+	var slot: StringName = Content.item(id).worn_slot
+	var equipped: Dictionary[StringName, StringName] = Game.state.player.equipped
+	if equipped.get(slot, &"") == id:
+		equipped.erase(slot)
+		if not Game.has_item(id):
+			Game.add_item(id, 1)
+	elif Game.has_item(id):
+		equipped[slot] = id
 	refresh()
 
 

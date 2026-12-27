@@ -1,7 +1,9 @@
 class_name SpeechLine
 extends Control
 ## A few words somebody says outside a talk (Bus.line_said), as a subtitle low on the screen with the speaker's name. One
-## after the other. Off with the subtitles setting, like the night's lines.
+## after the other. Small talk never piles up: one word or greeting waits at most, and a new one takes the place of the
+## one that is showing. Who has had enough answers a press the same way. Last words cut in at once and are never dropped.
+## Fallout is off with the subtitles setting, like the night's lines; small talk, `shut` words and last words always show.
 
 const FONT_PX: float = 30.0                  # design px at 1080p
 const FROM_BOTTOM_PER_HEIGHT: float = 0.14
@@ -9,8 +11,17 @@ const OUTLINE: int = 6
 
 var tuning: FalloutTuning = load(FalloutTuning.PATH) as FalloutTuning
 var label: Label
-var waiting: Array[String] = []
+var waiting: Array[Said] = []
 var left_s: float = 0.0
+var showing: Said = null
+
+
+## One line, shown or waiting.
+class Said:
+	var npc_id: StringName
+	var words: String
+	var small: bool = false                # answers at once, and gives way to the next of its kind
+	var last: bool = false                 # last words
 
 
 func _ready() -> void:
@@ -33,12 +44,43 @@ func _exit_tree() -> void:
 
 
 func _on_line(npc_id: StringName, text_key: StringName) -> void:
-	if not Settings.subtitles:
+	var last: bool = DialogueRules.is_last_words(text_key)
+	var small: bool = SmallTalkRules.is_small_talk(text_key) or DialogueRules.is_shut_words(text_key)
+	if not Settings.subtitles and not small and not last:     # these have no other form: there is no voice
 		return
 	var words: String = tr(text_key)
 	if Content.has_def(npc_id):
 		words = "%s:  %s" % [tr(Content.actor(npc_id).name_key), words]
-	waiting.append(words)
+	var said: Said = Said.new()
+	said.npc_id = npc_id
+	said.words = words
+	said.small = small
+	said.last = last
+	if last:
+		var at: int = _last_waiting()
+		waiting.insert(at, said)
+		if showing == null or not showing.last:
+			left_s = 0.0
+		return
+	if not said.small:
+		waiting.append(said)
+		return
+	for i: int in range(waiting.size() - 1, -1, -1):
+		if waiting[i].small:
+			waiting.remove_at(i)
+	if showing != null and showing.small:          # who is asked answers at once, not after the last one's five seconds
+		waiting.insert(_last_waiting(), said)
+		left_s = 0.0
+	else:
+		waiting.append(said)
+
+
+## How many last words stand at the head of the queue.
+func _last_waiting() -> int:
+	var n: int = 0
+	while n < waiting.size() and waiting[n].last:
+		n += 1
+	return n
 
 
 func _process(delta: float) -> void:
@@ -47,9 +89,11 @@ func _process(delta: float) -> void:
 		return
 	if waiting.is_empty():
 		label.visible = false
+		showing = null
 		return
 	var h: float = size.y
-	label.text = waiting.pop_front()
+	showing = waiting.pop_front()
+	label.text = showing.words
 	label.add_theme_font_size_override(&"font_size", roundi(FONT_PX * UiTheme.pixel_scale(h)))
 	label.position = Vector2(size.x * 0.15, h * (1.0 - FROM_BOTTOM_PER_HEIGHT))
 	label.size = Vector2(size.x * 0.7, 0.0)

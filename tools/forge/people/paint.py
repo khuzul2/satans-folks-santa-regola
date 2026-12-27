@@ -807,6 +807,14 @@ class Painter:
         flat, seen = (((z[q][on])[near] * w).sum(1).astype(np.float32) for q in ("flat", "seen"))
         t.ao += np.maximum(seen ** 0.7 - t.ao, 0) * sm(0.05, 0.25, seen - flat)
 
+    def legs_lit(self, t) -> None:
+        """The legs from the knee up, never quite dark: a deep lunge or a fall lays a thigh bare that saw no sky in any pose of shade.py,
+        and in the game it was a black hole in the skirt. Bare legs and hides are in sight anyway and keep their own shade."""
+        if self.rec["skin"].get("beast") or self.rec.get("legs", {}).get("bare") or any("skirt" in g for g in self.rec["garments"]):
+            return
+        z = t.pos[:, 2]                                    # least light on them: from the knees that show below a tunic up to the hip
+        t.ao = np.maximum(t.ao, 0.72 * (abs(t.pos[:, 0]) < 0.40) * sm(self.hem - 0.26, self.hem - 0.14, z) * (1 - sm(0.80, 1.00, z)))
+
     def run(self) -> None:
         import strips
         for k, n in enumerate(self.parts):
@@ -818,6 +826,7 @@ class Painter:
             m = self.mat[n]
             if m == "skin":
                 self.skin(t)
+                self.legs_lit(t)
                 if self.rec["skin"].get("sack"):
                     import straw
                     straw.sack(self, t, self.rec["skin"]["sack"])

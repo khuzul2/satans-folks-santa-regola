@@ -3,6 +3,11 @@ extends RefCounted
 ## What of a conversation is said and offered (architecture.md 10, studio/talk/plan.md). Pure: values in, values out.
 ## A node without a text is a fork: its choices are branches without a text, the first whose conditions hold is taken.
 
+const ENOUGH_SUFFIX: String = "__ENOUGH"     # two underscores: no node's key can be the same
+const SHUT_SUFFIX: String = "__SHUT"
+const LAST_MARK: String = "_LAST_"
+const BELL_EPSILON_H: float = 0.001          # a bell that rings this very moment is not the next one
+
 
 static func holds(cond: Cond, facts: TalkFacts) -> bool:
 	return _raw(cond, facts) != cond.negate
@@ -39,6 +44,10 @@ static func _raw(cond: Cond, f: TalkFacts) -> bool:
 		return f.obsessed_stage >= (cond as CondObsessed).min_stage
 	if cond is CondDeed:
 		return f.deeds.has((cond as CondDeed).deed_id)
+	if cond is CondWeather:
+		return (cond as CondWeather).weathers.has(f.weather)
+	if cond is CondByHand:
+		return f.by_hand
 	push_error("DialogueRules: unknown condition %s" % cond.get_class())
 	return false
 
@@ -75,6 +84,33 @@ static func resolve(def: DialogueDef, node_id: StringName, facts: TalkFacts) -> 
 				id = branch.next_id
 				break
 	return null
+
+
+## The first of the last words whose conditions hold, or null.
+static func last_words(def: DialogueDef, facts: TalkFacts) -> DialogueChoice:
+	for w: DialogueChoice in def.last:
+		if all_hold(w.conditions, facts):
+			return w
+	return null
+
+
+## Keys of words said outside a talk, as the builder makes them (tools/validate/dialogue_build.gd).
+static func is_shut_words(key: StringName) -> bool:
+	return String(key).begins_with("DLG_") and String(key).ends_with(SHUT_SUFFIX)
+
+
+static func is_last_words(key: StringName) -> bool:
+	return String(key).begins_with("DLG_") and String(key).contains(LAST_MARK)
+
+
+## When the next bell rings, in absolute in-game hours; `hour` is the hour of the day now.
+static func next_bell(absolute_hours: float, hour: float, clock: ClockTuning) -> float:
+	var soonest: float = 24.0
+	for bell: float in clock.bell_hours:
+		var ahead: float = fposmod(bell - hour, 24.0)
+		if ahead > BELL_EPSILON_H:
+			soonest = minf(soonest, ahead)
+	return absolute_hours + soonest
 
 
 ## The answers on screen: those whose conditions hold, never one that a sin forces.

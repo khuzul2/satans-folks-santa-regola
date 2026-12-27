@@ -55,8 +55,10 @@ The clip poses come from the game: `godot --headless --path . res://tools/forge/
 - `python3 check.py <id> [light]`: per pose the share of leg vertices seen through the skirt, with bones alone and with the shapes.
 - `python3 check.py <id> look out.png '[["Sitting_Idle", 0, 30]]' [parts] [plain] [light] [columns]`: a quick Cycles picture.
 - `python3 leg_poses.py` adds poses that are missing in `recipes/leg_poses.json`, `python3 leg_poses.py guard` makes one again after its
-  clip has changed; then `bend` and `export` again for every body that has it. A recipe with `"fights": true` gets the fighters' poses.
-  `SkirtBendTuning` in the game holds the same angles.
+  clip has changed; then `bend` and `export` again for every body that has it. A recipe with `"fights": true` gets the fighters' poses,
+  `"bends"` names every shape a body gets, also those only for wide strides (`bend.OWN`). `SkirtBendTuning` in the game holds the same angles.
+- `"cloak_even"` in a recipe (rounds of smoothing, 14 for fighters) keeps a cloak whole when an arm goes up; under a shoulder cape it then
+  follows the cape, so that it does not come through.
 
 **A straw man** (`straw.py`, `recipes/en_straw_film.json`): `skin.sack` turns all skin into sackcloth except where it has torn off the face,
 `straw` sets the cards of stalks, `gear` of the kinds `cowl` and `stake`.

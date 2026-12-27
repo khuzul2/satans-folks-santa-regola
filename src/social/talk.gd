@@ -4,14 +4,19 @@ extends RefCounted
 ## and writes where it stands into Game.state.dialogue (not for a talk of the dream). TalkService opens and closes it in the game.
 
 signal line_shown(line: TalkLine)
-signal closed(reason: StringName)
+signal closed(reason: StringName)            # &"end", &"left", &"enough", &"harm", &"surrender", &"forced"
 signal served(service: StringName)           # a service is done and paid for (the herbalist's healing)
+signal silence_begun                         # "Say nothing..." was taken: the line stays, nothing counts for a while
 
 ## Effects of a Cede that last "until used": the forced answer uses them up.
 const SPENT_BY_THE_ANSWER: Array[StringName] = [CedeRules.LUST_FORCE, CedeRules.PRIDE_INTIMIDATION, CedeRules.AVARICE_SURGE]
 const DEED_WITNESSES: int = 1                # the one spoken to
 const LEAVE_KEY: StringName = &"SHOP_LEAVE"  # the last row of every counter
 const STOP_KEY: StringName = &"SHOP_STOP"    # the only row while the player is being healed
+const SILENCE_KEY: StringName = &"TALK_SILENCE"      # the two standing rows under the answers of a waking talk
+const WALK_KEY: StringName = &"TALK_LEAVE"
+const STANDING_ROWS: int = 2
+const SAID_KEPT: int = 300                   # answers remembered in a run
 
 var line: TalkLine = null
 var selected: int = 0
@@ -32,6 +37,9 @@ var _counter_node: StringName = &""          # where it was asked for
 var _service: ShopOffer = null               # being served
 var _service_shop: ShopDef = null
 var _service_cost: int = 0
+var _tuning: TalkTuning = load(TalkTuning.PATH) as TalkTuning
+var _silence_left_s: float = 0.0
+var _had_enough: bool = false                # the line on screen is the last one: they have had enough
 
 
 func _init(def: DialogueDef, at: Vector3 = Vector3.ZERO) -> void:
@@ -55,21 +63,23 @@ func begin(at_node: StringName = &"") -> void:
 
 ## The wheel: round and round the answers.
 func select(step: int) -> void:
-	if line != null and not line.choice_keys.is_empty():
+	if line != null and not line.paused and not line.choice_keys.is_empty():
 		selected = posmod(selected + step, line.choice_keys.size())
 
 
 func confirm() -> void:
-	if line == null:
+	if line == null or line.paused:
 		return
-	if line.choice_keys.is_empty():
+	if _had_enough:
+		close(&"enough")
+	elif line.choice_keys.is_empty():
 		_go(_node.next_id)
 	else:
 		choose(selected)
 
 
 func choose(index: int) -> void:
-	if line == null or index < 0 or index >= line.choice_keys.size():
+	if line == null or line.paused or index < 0 or index >= line.choice_keys.size():
 		return
 	if healing_left_s > 0.0:
 		_stop_service()
@@ -77,7 +87,14 @@ func choose(index: int) -> void:
 	if line.counter:
 		_choose_row(index)
 		return
+	if line.standing > 0 and index >= _choices.size():
+		if index == _choices.size():
+			_say_nothing()
+		else:
+			close(&"left")
+		return
 	var choice: DialogueChoice = _choices[index]
+	_record(choice.text_key)
 	_apply(choice.effects)
 	if not _over:
 		_go(choice.next_id)
@@ -85,7 +102,7 @@ func choose(index: int) -> void:
 
 ## Why the red prompt is up, for Soul; null when this line tempts nobody.
 func cede_context() -> CedeContext:
-	if _forced == null:
+	if _forced == null or (line != null and line.paused):
 		return null
 	return _context(_forced)
 
@@ -94,7 +111,7 @@ func cede_context() -> CedeContext:
 func cede() -> CedeResult:
 	var refused: CedeResult = CedeResult.new()
 	refused.refusal = Enums.CedeRefusal.NO_USE
-	if line == null or _forced == null:
+	if line == null or line.paused or _forced == null:
 		return refused
 	var choice: DialogueChoice = _forced
 	_ceding = true
@@ -106,6 +123,7 @@ func cede() -> CedeResult:
 			if SPENT_BY_THE_ANSWER.has(r.effect_id):
 				Soul.consume_effect(r.effect_id)
 			_forced = null
+			_record(choice.text_key)
 			if choice.buys:
 				_force_sale(choice)
 			else:
@@ -139,8 +157,13 @@ func is_open() -> bool:
 	return line != null
 
 
-## Real time passing while the player is held at a service.
+## Real time passing: a silence, or the player held at a service.
 func tick(delta: float) -> void:
+	if line != null and line.paused:
+		_silence_left_s -= delta
+		if _silence_left_s <= 0.0001:
+			_end_silence()
+		return
 	if healing_left_s <= 0.0 or line == null:
 		return
 	healing_left_s -= delta
@@ -153,6 +176,44 @@ func tick(delta: float) -> void:
 		served.emit(offer.service)
 	if not _over:
 		_show(_node)
+
+
+## The pause is the same whatever comes of it: what comes is only looked at when it is over.
+func _say_nothing() -> void:
+	_silence_left_s = _tuning.silence_s
+	line.paused = true
+	silence_begun.emit()
+
+
+func _end_silence() -> void:
+	line.paused = false
+	_record(SILENCE_KEY)
+	if _node.silence_id != &"":
+		_go(_node.silence_id)
+		return
+	Game.npc(_def.npc_id).shut_until = DialogueRules.next_bell(Clock.absolute_hours(), Clock.now_hours(), Clock.tuning)
+	_had_enough = true
+	if _def.enough_key == &"":
+		close(&"enough")
+		return
+	var parting: DialogueNode = DialogueNode.new()
+	parting.text_key = _def.enough_key
+	_show(parting)
+
+
+## What was answered, and what else could have been (read by nothing yet). Not in a dream.
+func _record(key: StringName) -> void:
+	if _def.dream:
+		return
+	var others: Array[String] = []
+	for c: DialogueChoice in _choices:
+		if c.text_key != key:
+			others.append(String(c.text_key))
+	var said: Array[Dictionary] = Game.state.run.said
+	said.append({"npc": String(_def.npc_id), "node": String(_node.id), "key": String(key), "left": others,
+			"at": Clock.absolute_hours()})
+	while said.size() > SAID_KEPT:
+		said.remove_at(0)
 
 
 func _choose_row(index: int) -> void:
@@ -250,6 +311,10 @@ func _show(node: DialogueNode) -> void:
 	else:
 		for c: DialogueChoice in _choices:
 			shown.choice_keys.append(c.text_key)
+		if not _def.dream and not node.choices.is_empty():     # the way out, even when no answer's conditions hold
+			shown.choice_keys.append(SILENCE_KEY)
+			shown.choice_keys.append(WALK_KEY)
+			shown.standing = STANDING_ROWS
 	_forced = null
 	var forced: DialogueChoice = null if _def.dream or not _may_tempt() else DialogueRules.cede_choice(node, facts)
 	if forced != null and forced.buys and not _can_force():
@@ -259,7 +324,9 @@ func _show(node: DialogueNode) -> void:
 		shown.cede_sin = forced.cede_sin
 		shown.whisper_key = forced.whisper_key
 	line = shown
-	if not _def.dream:
+	if _had_enough:                                      # they are shut now: nothing to take up after a load
+		Game.state.dialogue = DialogueState.new()
+	elif not _def.dream:
 		Game.state.dialogue.npc_id = _def.npc_id
 		Game.state.dialogue.node_id = node.id
 	line_shown.emit(shown)

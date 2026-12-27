@@ -11,9 +11,11 @@ var truths_spoken: Array[StringName] = []
 var pennies: int = 0
 var blood: float = 0.0
 var hour: float = 0.0
+var weather: int = Enums.Weather.CLEAR
 var dead: Dictionary[StringName, bool] = {}
 var obsessed_stage: int = 0                  # of the speaker
 var deeds: Dictionary[StringName, bool] = {}     # committed at least once in this run
+var by_hand: bool = false                     # the player killed the speaker: set for last words alone
 
 
 static func gather(npc_id: StringName) -> TalkFacts:
@@ -28,6 +30,7 @@ static func gather(npc_id: StringName) -> TalkFacts:
 	f.pennies = state.player.pennies
 	f.blood = state.player.blood
 	f.hour = Clock.now_hours()
+	f.weather = state.time.weather
 	for id: StringName in state.valley.dead_npcs:
 		f.dead[id] = true
 	for id: StringName in state.npcs:            # read only: a person nobody has asked about gets no state
