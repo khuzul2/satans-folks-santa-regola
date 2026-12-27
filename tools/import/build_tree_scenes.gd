@@ -1,13 +1,13 @@
 class_name BuildTreeScenes
 extends Node
-## Builds scenes/props/nature/<tree>.tscn for the forged pine-1..5 (firs) and pine-tall-1..3 and for dead-tree-1..5: LOD0, LOD1, LOD2 (the dead
-## trees' by Decimate) and the crossed-card billboard, each with visibility_range set per art-direction.md 9
+## Builds scenes/props/nature/<tree>.tscn for the forged pine-1..5 (firs), dead-tree-1..5 (dead firs) and pine-tall-1..3: LOD0, LOD1, LOD2
+## and the crossed-card billboard, each with visibility_range set per art-direction.md 9
 ## (LOD1 25 m, LOD2 60 m, billboard 110 m), plus a trunk collision cylinder (layer 1). Run after tools/forge/build_trees.py
 ## and a fresh import: python tools/gd.py tool res://tools/import/build_tree_scenes.tscn
 
-const NATURE_LIB: String = "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_%s_unrigged.glb"
 const FORGED: String = "res://assets/forged/nature/%s_%s.glb"
-const FORGED_TREES: Array[String] = ["pine-1", "pine-2", "pine-3", "pine-4", "pine-5", "pine-tall-1", "pine-tall-2", "pine-tall-3"]
+const TREES: Array[String] = ["pine-1", "pine-2", "pine-3", "pine-4", "pine-5", "dead-tree-1", "dead-tree-2", "dead-tree-3", "dead-tree-4", "dead-tree-5",
+		"pine-tall-1", "pine-tall-2", "pine-tall-3"]
 const FORGED_LOD0: String = "res://assets/forged/nature/%s.glb"
 const OUT_DIR: String = "res://scenes/props/nature/"
 ## Range limits in metres: [begin, end] (end 0 = no limit).
@@ -24,23 +24,19 @@ const TRUNK_MIN_R: float = 0.15
 const TRUNK_MAX_R: float = 0.9
 ## Low boughs and dead sticks of a fir are bark too and reach down to a walker's knees: only what stands this near its axis is trunk.
 const FIR_TRUNK_REACH: float = 0.2
+const SNAG_TRUNK_REACH: float = 0.4
 
 
 func _ready() -> void:
-	var trees: Array[String] = []
-	for i: int in range(1, 6):
-		trees.append("dead-tree-%d" % i)
-	trees.append_array(FORGED_TREES)
 	var failed: int = 0
-	for tree: String in trees:
+	for tree: String in TREES:
 		failed += _build(tree)
-	print("[TREES] built %d scenes failed=%d" % [trees.size(), failed])
+	print("[TREES] built %d scenes failed=%d" % [TREES.size(), failed])
 	get_tree().quit(1 if failed > 0 else 0)
 
 
 func _build(tree: String) -> int:
-	var forged: bool = FORGED_TREES.has(tree)
-	var sources: Array[String] = [FORGED_LOD0 % tree if forged else NATURE_LIB % tree, FORGED % [tree, "lod1"], FORGED % [tree, "lod2"], FORGED % [tree, "bb"]]
+	var sources: Array[String] = [FORGED_LOD0 % tree, FORGED % [tree, "lod1"], FORGED % [tree, "lod2"], FORGED % [tree, "bb"]]
 	var root: Node3D = Node3D.new()
 	root.name = tree
 	var trunk_r: float = TRUNK_MIN_R
@@ -63,12 +59,15 @@ func _build(tree: String) -> int:
 		if lvl == 3 and billboard_material(tree) != BILLBOARD_LIVE:
 			_set_material(inst, load(billboard_material(tree)) as Material)
 		if lvl == 0:
-			if forged:      # a pine or fir bends and stands on a flared foot: what stops a walker is the trunk from the knee to over his head
-				var box: Rect2 = _trunk_box(inst, 0.5, 2.2, INF if tree.begins_with("pine-tall") else FIR_TRUNK_REACH)
-				trunk_at = box.get_center()
-				trunk_r = clampf(maxf(box.size.x, box.size.y) * 0.5, TRUNK_MIN_R, TRUNK_MAX_R)
-			else:
-				trunk_r = _trunk_radius(inst, -INF, 0.6)
+			# a tree bends and stands on a flared foot: what stops a walker is the trunk from the knee to over his head, a dead fir's at the
+			# knee, below its stubs
+			var box: Rect2 = _trunk_box(inst, 0.5, 2.2, INF)
+			if tree.begins_with("dead"):
+				box = _trunk_box(inst, 0.4, 0.7, SNAG_TRUNK_REACH)
+			elif not tree.begins_with("pine-tall"):
+				box = _trunk_box(inst, 0.5, 2.2, FIR_TRUNK_REACH)
+			trunk_at = box.get_center()
+			trunk_r = clampf(maxf(box.size.x, box.size.y) * 0.5, TRUNK_MIN_R, TRUNK_MAX_R)
 	var body: StaticBody3D = StaticBody3D.new()
 	body.name = "Trunk"
 	body.collision_layer = 1
@@ -124,26 +123,6 @@ func _set_ranges(node: Node, begin: float, end: float) -> void:
 		gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 	for c: Node in node.get_children():
 		_set_ranges(c, begin, end)
-
-
-## Radius of the trunk near the ground: the widest horizontal spread of the bark between two heights.
-func _trunk_radius(node: Node, from_y: float, to_y: float) -> float:
-	var best: float = TRUNK_MIN_R
-	var mi: MeshInstance3D = node as MeshInstance3D
-	if mi != null and mi.mesh != null:
-		var mesh: Mesh = mi.mesh
-		for s: int in mesh.get_surface_count():
-			var mat: Material = mesh.surface_get_material(s)
-			if mat == null or not mat.resource_path.contains("bark"):
-				continue
-			var arrays: Array = mesh.surface_get_arrays(s)
-			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-			for v: Vector3 in verts:
-				if v.y >= from_y and v.y < to_y:
-					best = maxf(best, Vector2(v.x, v.z).length())
-	for c: Node in node.get_children():
-		best = maxf(best, _trunk_radius(c, from_y, to_y))
-	return clampf(best, TRUNK_MIN_R, TRUNK_MAX_R)
 
 
 ## The ground plan (x, z) of the bark between two heights, as far as `reach` from the axis.

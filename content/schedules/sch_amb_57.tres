@@ -13,7 +13,7 @@ leaves = true
 
 [sub_resource type="Resource" id="e2"]
 script = ExtResource("2")
-from_hour = 9.1
+from_hour = 9.04
 activity = &"crows"
 place_id = &"plc_chore_crows_house_1"
 leaves = true

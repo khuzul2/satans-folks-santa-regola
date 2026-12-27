@@ -12,7 +12,7 @@ const FAR_ROCK_SHADER: String = "res://src/world/backdrop_rock.gdshader"
 const FAR_WATER: String = "mat_nardis_water"
 const CUTOUT: Array[String] = ["mat_pine", "mat_leaves", "mat_leaves_tree", "mat_leaves_twist", "mat_flowers", "mat_vine",
 		"mat_ivy_ruins", "mat_leaf_ruins", "mat_billboard_tree", "mat_billboard_tall", "mat_billboard_dead", "mat_needles_tall",
-		"mat_needles_fir"]
+		"mat_needles_fir", "mat_twigs_bare"]
 
 
 func test_kit_materials_use_the_master_shader() -> void:

@@ -6,6 +6,8 @@ const SPOT: Vector2 = Vector2(-45.0, -45.0)
 const AWAY: Vector3 = Vector3(600.0, 0.0, 9.0)
 const BUILD_TICKS: int = 240
 const DAY_SCALE: float = 3.0
+const NOOK: Vector3 = Vector3(-67.796, 3.9435, -63.248)          # by the fold: free ground, with something solid before it and beside it
+const PAST_THE_NOOK: Vector3 = Vector3(-63.556, 3.9435, -58.933)
 
 var _tree: SceneTree
 var _slice: VillageSlice
@@ -360,3 +362,25 @@ func test_an_enemy_that_only_stands_by_the_fold_lets_them_settle() -> void:
 	await _ticks(12)
 	assert_eq(f.fright, VillageFlock.Fright.FLEE, "upon them it frightens them all the same")
 	foe.queue_free()
+
+
+## A goat in a nook at the edge of the fold, whose way leads past what stands there: it goes round and does not tread to and fro.
+func test_one_in_a_nook_finds_its_way_out() -> void:
+	var d: VillageDirector = await _village_at(9.0)
+	var f: VillageFlock = d.flock
+	var goat: VillageFlock.Animal = f.animal_of(&"flock_goat_1")
+	f.set_physics_process(false)
+	d.set_physics_process(false)
+	goat.at = NOOK
+	goat.body.global_position = NOOK
+	goat.target = PAST_THE_NOOK
+	goat.speed = goat.species.walk_mps
+	goat.posture = VillageFlock.Posture.STAND
+	goat.push = Vector3.ZERO
+	goat.path = PackedVector3Array()
+	goat.stuck_n = 0
+	for i: int in range(600):
+		f.ground.begin_tick()
+		f._move(goat, 1.0 / 60.0)
+	assert_eq(f.relocations, 0, "it walks and is not set down elsewhere")
+	assert_true(_flat(goat.at, NOOK) > 2.0, "still at %s after 10 s" % goat.at)

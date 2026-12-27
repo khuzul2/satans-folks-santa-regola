@@ -140,6 +140,7 @@ class Person:
 	var light: bool = false                 # VillageLight has the body; walked_m is then where on the way it is
 	var slept_tick: int = 0                 # when it last took it
 	var aside: Vector3 = Vector3.ZERO       # ...and how far off the way it has stepped for somebody
+	var behind: bool = false                # ...and is so close behind one who goes the same way that it waits a little
 	var full_until: int = 0                 # tick
 	var near: bool = false
 	var aimed: bool = false
