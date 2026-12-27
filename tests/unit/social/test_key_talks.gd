@@ -85,8 +85,8 @@ func test_everybody_has_words_for_what_was_done_to_them() -> void:
 		&"npc_housekeeper": [Enums.Sin.LUST],
 		&"npc_priest": [Enums.Sin.PRIDE],
 		&"npc_sacristan": [Enums.Sin.PRIDE],
-		&"npc_baker": [Enums.Sin.IRE],
-		&"npc_hunter": [Enums.Sin.IRE],
+		&"npc_baker": [Enums.Sin.PRIDE],
+		&"npc_hunter": [Enums.Sin.PRIDE],
 		&"npc_captain": [Enums.Sin.AVARICE],
 		&"npc_carter": [Enums.Sin.AVARICE],
 	}
