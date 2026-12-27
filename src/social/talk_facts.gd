@@ -16,6 +16,10 @@ var dead: Dictionary[StringName, bool] = {}
 var obsessed_stage: int = 0                  # of the speaker
 var deeds: Dictionary[StringName, bool] = {}     # committed at least once in this run
 var by_hand: bool = false                     # the player killed the speaker: set for last words alone
+var sins: Array[int] = []                     # index = Enums.Sin
+var last_ceded: Array[float] = []             # absolute in-game hours, -1 = never
+var mouth_level: int = 0                      # TalkTuning.own_mouth_level
+var said: Array[Dictionary] = []              # RunState.said: read only
 
 
 static func gather(npc_id: StringName) -> TalkFacts:
@@ -25,6 +29,10 @@ static func gather(npc_id: StringName) -> TalkFacts:
 	f.items = state.player.items.duplicate()
 	f.status = Soul.status()
 	f.shadow = Soul.shadow()
+	f.sins = state.run.sins.duplicate()
+	f.last_ceded = state.run.last_ceded.duplicate()
+	f.mouth_level = (load(TalkTuning.PATH) as TalkTuning).own_mouth_level
+	f.said = state.run.said.duplicate()
 	f.truths_found.assign(state.run.truths_found)
 	f.truths_spoken.assign(state.run.truths_spoken)
 	f.pennies = state.player.pennies

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="VoiceDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/voice_def.gd" id="voice_def"]
+[ext_resource type="Script" path="res://src/contracts/voice_mouth_line.gd" id="voice_mouth_line"]
+[ext_resource type="Script" path="res://src/contracts/cond.gd" id="cond"]
+
+[sub_resource type="Resource" id="voice_mouth_line_1"]
+script = ExtResource("voice_mouth_line")
+who = Array[StringName]([&"folk"])
+before_key = &"VOICE_1037737279_B"
+say_key = &"VOICE_1037737279_S"
+after_key = &"VOICE_1037737279_A"
+
+[sub_resource type="Resource" id="voice_mouth_line_2"]
+script = ExtResource("voice_mouth_line")
+who = Array[StringName]([&"child"])
+before_key = &"VOICE_85864617_B"
+say_key = &"VOICE_85864617_S"
+after_key = &"VOICE_85864617_A"
+
+[resource]
+script = ExtResource("voice_def")
+id = &"voice"
+lines = Array[ExtResource("voice_mouth_line")]([SubResource("voice_mouth_line_1"), SubResource("voice_mouth_line_2")])

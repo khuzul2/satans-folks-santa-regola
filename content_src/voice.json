@@ -1,0 +1,7 @@
+{
+  "_comment": "Sentences that come through a mouth (studio/talk/plan.md step 2). `who`: classes as in small_talk.json, or npc ids; `if`: conditions; `before` and `after` are the speaker's own, `say` is not. PLACEHOLDER words.",
+  "lines": [
+    {"who": ["folk"], "before": "Placeholder: something about the day.", "say": "Placeholder: something only he would know.", "after": "Placeholder: and the day goes on."},
+    {"who": ["child"], "before": "Placeholder: something about a game.", "say": "Placeholder: something no child would know.", "after": "Placeholder: and the game goes on."}
+  ]
+}

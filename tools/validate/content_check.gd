@@ -297,6 +297,8 @@ func _check_talk(d: DialogueDef) -> void:
 			if last == null or not last.conditions.is_empty():
 				fail("dialogue_fork", "%s is a fork without a last branch that has no conditions" % at)
 			continue
+		if d.dream and (not n.voice.is_empty() or n.choices.any(func(c: DialogueChoice) -> bool: return not c.by_sin.is_empty())):
+			fail("dialogue_dream", "%s has a voice or a sin's wording in a dream" % at)
 		var plain: int = 0
 		var forced: int = 0
 		var free: bool = false
@@ -378,6 +380,8 @@ func _nexts(n: DialogueNode) -> Array[StringName]:
 		out.append(n.poor_id)
 	if n.silence_id != &"":
 		out.append(n.silence_id)
+	for c: DialogueChoice in n.choices:
+		out.append_array(c.by_sin_next.values())
 	if n.choices.is_empty():
 		out.append(n.next_id)
 	for c: DialogueChoice in n.choices:
