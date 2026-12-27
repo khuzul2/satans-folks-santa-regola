@@ -1,0 +1,10 @@
+{
+  "id": "dream_candle_holder",
+  "kind": "sculpt",
+  "builder": "candle_holder",
+  "params": {
+    "seed": 7
+  },
+  "ad_row": "Candle holder",
+  "budget_triangles": 4000
+}

@@ -20,7 +20,7 @@ def actor(person):
     infant = bool(person.get("infant"))
     if infant:
         child += "infant = true\n"
-    scene_res = "" if infant else f'[ext_resource type="PackedScene" path="res://scenes/actors/{p["scene"]}.tscn" id="2"]\n'
+    scene_res = "" if infant else f'[ext_resource type="PackedScene" path="res://scenes/actors/{person.get("scene", p["scene"])}.tscn" id="2"]\n'
     scene = "" if infant else 'scene = ExtResource("2")\n'
     brain = "" if infant else p["brain"]
     return f'''[gd_resource type="Resource" script_class="ActorDef" format=3]

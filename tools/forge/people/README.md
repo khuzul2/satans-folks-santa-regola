@@ -8,8 +8,8 @@ its targets and `game_engine` weights (CC0). Unpack https://github.com/makehuman
 ## Steps
 
 `python3 tools/forge/people/make.py <id> [id ...] [--from=<step>] [--jobs=N]` runs, each with its log in `<work>/<id>/<step>.log`:
-`cloth` (the clothes simulated), `bend` (long skirts in the leg poses of `recipes/leg_poses.json`), `geo`, `atlas`, `head` and `paint`
-(side by side), `export`.
+`cloth` (the clothes simulated), `bend` (long skirts in the leg poses of `recipes/leg_poses.json`), `geo`, `atlas`, `head`, `shade` (how open
+to the light each place is in the poses people are seen in), `paint`, `export`.
 
 ## A new person
 
@@ -23,6 +23,13 @@ its targets and `game_engine` weights (CC0). Unpack https://github.com/makehuman
 Another face for the same clothes: `like` and `face_of` name the wearer's recipe, the rest only changes face, hair, beard, brows and
 eyes (`recipes/en_folk_f_b.json`). Only `head` and `export` run (about 15 s); textures and materials are the wearer's.
 Another colour: `dyes` in the wearer's recipe makes one more material each.
+
+One person's own body: `actor` names who wears it (`own_body` in the scene, `scene` in `content_src/village/people.json`).
+`recipes/en_folk_madman.json` also shows what the kit has for him alone: `hides`, `moss` and `fern` on a wrap (`mantle.py`: a mantle of
+sewn skins with cards of wool, hair and dry fern on it), `points` of its hem, `free_sleeves` under it; `gear` of the kinds `leg` (a hanging
+foreleg), `thong` and `find` (bark, bone, thread knotted into beard or plait); `ear_cut`; `legs.rags`; `extras` `chisel` and `parchment`;
+`skin.ink` and `skin.stone`; `belt.cuts`; `sits` (a seat with trunk, arms and stone in
+the simulation: `well`, out of the clips of `tools/forge/seat_clips.py`).
 
 The bodies of children have no cuts (`"caps": false`) and are never rendered unclothed.
 

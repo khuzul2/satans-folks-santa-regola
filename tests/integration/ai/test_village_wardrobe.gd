@@ -5,7 +5,7 @@ extends TestCase
 const SPOT: Vector2 = Vector2(5.0, 9.0)
 const NAMED: Dictionary[StringName, StringName] = {&"npc_priest": &"en_folk_priest", &"npc_innkeeper": &"en_folk_host",
 		&"npc_blacksmith": &"en_folk_smith", &"npc_housekeeper": &"en_folk_keeper", &"npc_herbalist": &"en_folk_herbs",
-		&"npc_captain": &"en_folk_watch"}
+		&"npc_captain": &"en_folk_watch", &"npc_madman": &"en_folk_madman"}
 
 var _tree: SceneTree
 var _slice: VillageSlice

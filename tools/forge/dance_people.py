@@ -873,7 +873,7 @@ def carter(f):
 
 
 def madman(f):
-    """Questema: starved, barefoot, in rags, marked by the plague; he alone dances."""
+    """Mestema: starved, barefoot, in rags, marked by the plague; he alone dances."""
     knee, a, _ = leg(f, (4.6, 50), (12.5, 9), 1, SKIN, SKIN_D, 1, thick=0.68)
     bare_foot(f, tuple(a), 1, -24, 0.98)
     knee, a, _ = leg(f, (-4.4, 50), (-3.0, 4), -1, SKIN, SKIN_D, -1, thick=0.70)

@@ -96,6 +96,19 @@ def morph(rec: dict) -> np.ndarray:
     for n, k in rec.get("targets", {}).items():
         for name in ([n.replace("*", s) for s in "lr"] if "*" in n else [n]):
             add_target(v, name, k)
+    return cut_ear(v, **rec["ear_cut"]) if "ear_cut" in rec else v
+
+
+def cut_ear(v: np.ndarray, side="l", share=0.3, tilt=0.3) -> np.ndarray:
+    """An old wound: the upper `share` of one ear is gone, healed to a thick uneven edge that falls off backwards by `tilt`."""
+    was = np.zeros_like(v)
+    add_target(was, f"ears/{side}-ear-wing-incr", 1.0)     # (moves the shell of the ear and nothing of the skull)
+    i = np.nonzero(np.linalg.norm(was, axis=1) > 0.25 * np.linalg.norm(was, axis=1).max())[0]
+    y, z = v[i, 1], v[i, 2]                                # MakeHuman's own axes: y up, z forward
+    high = np.ptp(y)
+    edge = y.max() - share * high + tilt * (z - (z.min() + z.max()) / 2) + 0.03 * high * np.sin(z / high * 19 + 1.0)
+    v = v.copy()
+    v[i, 1] = np.where(y > edge, edge + 0.10 * (y - edge), y)
     return v
 
 
@@ -140,6 +153,8 @@ class Person:
 
     def __init__(self, rec: dict) -> None:
         self.rec = rec
+        if "swellings" in rec:
+            canon()                                  # (it may have to build the first villager, in a scene of its own)
         self.arm = library_armature()
         bones = self.arm.data.bones
         parent = {b.name: (b.parent.name if b.parent else None) for b in bones}
@@ -185,6 +200,75 @@ class Person:
         bv = self.v[self.used]
         self.top = float(bv[:, 2].max())
         self.stature = rec["height"] / (self.top - float(bv[:, 2].min())) if "height" in rec else 1.0
+        if "chest" in rec:
+            self._chest(rec["chest"])
+        if "swellings" in rec:
+            self._swell(rec["swellings"])
+
+    def _chest(self, lean: float) -> None:
+        """A bare chest: the mix leaves it hanging over the belly like a shelf, which no shirt shows. Its front is laid back onto the broad curve
+        of the trunk and gets flat chest muscles again, `lean` 0..1 how flat."""
+        from scipy.interpolate import griddata
+        from scipy.ndimage import gaussian_filter
+        pairs = np.unique(np.sort(np.concatenate([np.stack([q, np.roll(q, 1)], 1) for q in self.f]), axis=1), axis=0)
+        i, j = np.r_[pairs[:, 0], pairs[:, 1]], np.r_[pairs[:, 1], pairs[:, 0]]
+        many = np.maximum(np.bincount(i, minlength=len(self.v)), 1)[:, None]
+
+        def step(x, a, b):
+            t = np.clip((x - a) / (b - a), 0, 1)
+            return t * t * (3 - 2 * t)
+        h, middle = self.top, float(self.head["spine_03"][1])
+        used = np.zeros(len(self.v), bool)
+        used[self.used] = True
+        x, y, z = self.v.T
+        k = used * step(z, 0.60 * h, 0.66 * h) * step(z, 0.835 * h, 0.78 * h) * step(abs(x), 0.25, 0.20) * step(y, middle + 0.01, middle - 0.05)
+
+        def smooth(times) -> None:
+            for _ in range(times):
+                mean = np.zeros_like(self.v)
+                np.add.at(mean, i, self.v[j])
+                self.v = self.v + (0.5 * k)[:, None] * (mean / many - self.v)
+        smooth(30)                                     # no fold is left: the front is one depth over x and z
+        x, y, z = self.v.T
+        front = used & (y < middle) & (abs(x) < 0.30) & (z > 0.5 * h) & (z < 0.87 * h)
+        gx, gz = np.meshgrid(np.arange(-0.28, 0.281, 0.005), np.arange(0.52 * h, 0.86 * h, 0.005), indexing="ij")
+        depth = griddata(np.c_[x, z][front], y[front], (gx, gz), "linear")
+        depth = np.where(np.isnan(depth), griddata(np.c_[x, z][front], y[front], (gx, gz), "nearest"), depth)
+        broad = gaussian_filter(depth, (5, 14), mode="nearest")
+        a = np.clip((x + 0.28) / 0.005, 0, gx.shape[0] - 1.001)
+        b = np.clip((z - 0.52 * h) / 0.005, 0, gx.shape[1] - 1.001)
+        ia, ib = a.astype(int), b.astype(int)
+        fa, fb = a - ia, b - ib
+        at = (broad[ia, ib] * (1 - fa) + broad[ia + 1, ib] * fa) * (1 - fb) + (broad[ia, ib + 1] * (1 - fa) + broad[ia + 1, ib + 1] * fa) * fb
+        low = 0.733 * h + 0.10 * np.clip(abs(x) - 0.09, 0, 1) - 0.015 * np.clip(0.05 - abs(x), 0, 1) / 0.05      # the muscle's lower edge
+        muscle = step(z, low - 0.012, low + 0.022) * step(z, low + 0.13, low + 0.04) * step(abs(x), 0.004, 0.035) * step(abs(x), 0.19, 0.11)
+        at = at - (0.016 - 0.009 * lean) * muscle + 0.004 * lean * np.exp(-(x / 0.012) ** 2)
+        self.v[:, 1] = y + k * np.clip(at - y, -0.012, 1)
+        k = k * 0.6
+        smooth(3)
+
+    def _swell(self, spots: list) -> None:
+        """Buboes: {"at": [x, y, z] in the first villager's coordinates, "r": radius, "h": height in real metres}. The skin rises over them, and clothes
+        are sewn over the raised skin; paint.py colours them by the same places."""
+        from noise3 import value
+        c, u = canon(), 1.0 / self.stature
+        used = np.zeros(len(self.v), bool)
+        used[self.used] = True
+        o = obj("swell", self.v, self.f)
+        n = normals(o)
+        bpy.data.objects.remove(o)
+        out = np.zeros_like(self.v)
+        lump = 0.75 + 0.5 * value((self.v / u).astype(np.float32), 55, 171)
+        for q in spots:
+            i = self.used[np.argmin(((c[self.used] - q["at"]) ** 2).sum(1))]
+            q["vertex"] = int(i)
+            d = np.linalg.norm(self.v - self.v[i], axis=1) / (q["r"] * u)
+            near = used & (d < 1.2) & (n @ n[i] > -0.2)
+            way = n[near].mean(0)
+            way /= np.linalg.norm(way)
+            rise = np.clip(1 - (d / 1.2) ** 2, 0, 1) ** 1.15
+            out[near] += ((0.45 * way + 0.55 * n) * (rise * lump * q["h"] * u)[:, None])[near]
+        self.v = self.v + out
 
     def _own_rest(self, src: dict, parent: dict) -> dict:
         lib, own = self.library, self.rec.get("own", 1.0)
@@ -267,6 +351,24 @@ class Person:
                 th = limb.get(n.split("_")[0], 1.0)
                 R = Q @ (th * np.eye(3) + (LN / ln - th) * np.outer(d, d))
             out += self.w[:, k:k + 1] * ((v - h) @ R.T + H)
+        return out
+
+    def opening(self, g: dict, v, more: float = 0.0, below: float = 0.0):
+        """Which points (T-pose) the neckline of the dress `g` leaves bare; `more` metres wider and `below` lower. `one_shoulder` [side, height below that
+        armpit]: a rag that is held by the other shoulder alone, its edge runs from there to below the armpit and there is no sleeve."""
+        v, u = np.atleast_2d(np.asarray(v, float)), 1.0 / self.stature
+        wide = self.head["upperarm_l"][0] / self.library["upperarm_l"][0]
+        cy = self.head["neck_01"][1] - 0.021
+        x, y, z = v.T
+        top = self.z(g.get("neck", 1.535)) - below
+        front = g.get("neck_front", 0.0) * u * ss(0.02, -0.07, y - cy) * ss(0.13, 0.05, abs(x))
+        out = (z > top - front) & (np.hypot(x, (y - cy) * 1.25) < g.get("neck_wide", 0.135) * wide + more)
+        if g.get("one_shoulder"):
+            side, low = g["one_shoulder"]
+            s = x if side == "l" else -x
+            t = np.clip((s + 0.075 * wide) / (0.235 * wide), 0, 1)
+            torn = 0.010 * np.sin(47 * s + 3 * y) + 0.007 * np.sin(113 * s + 41 * y + 1) + 0.005 * np.sin(230 * s + 2)
+            out |= (s > -0.075 * wide - more) & (z > top - (top - self.z(low) + below) * (0.75 * t + 0.25 * t * t) + torn * u)
         return out
 
     # ---- recipes are written in the heights and arm distances of the library skeleton

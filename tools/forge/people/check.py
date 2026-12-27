@@ -2,9 +2,9 @@
 
 `python3 check.py <id> [light]`: per clip pose the share of leg vertices that can be seen through the skirt, with the bones alone and with
 the blend shapes.
-`python3 check.py <id> look <out.png> '<json shots>' [parts] [plain] [light] [columns]`: a fast look in Cycles. A shot is
+`python3 check.py <id> look <out.png> '<json shots>' [parts] [flat] [plain] [light] [columns]`: a fast look in Cycles. A shot is
 [clip, share of the clip, yaw_deg, view_height_m, centre_z_m, centre_x_m, elevation_rad], from yaw on optional; clip "" is the rest pose.
-`parts` colours the parts, `plain` leaves the blend shapes off.
+`parts` colours the parts, `flat` shows the painted colour alone without light, `plain` leaves the blend shapes off.
 """
 import json
 import math
@@ -64,6 +64,8 @@ def seen(pid: str, light: bool) -> None:
     legs = np.nonzero(lv & (Y < top) & (Y > hem + min(.28, .35 * (top - hem))) & (abs(V[:, 0]) < .4))[0]
     legs = np.random.default_rng(1).choice(legs, min(1200, len(legs)), replace=False)
     for q in clip_poses():
+        if q["clip"].startswith("mestema") and "well" not in names:
+            continue                                        # that seat is one man's own
         M = fk(G, q["m"])
         a = angles7(M, head)
         w = weights(a, P, C)
@@ -82,7 +84,19 @@ def seen(pid: str, light: bool) -> None:
         print(f"{q['clip']:22s}{q['t']:.2f}  {a.round().astype(int).tolist()}  w {on}  legs seen %: bones {res[0]} shapes {res[1]}")
 
 
-def material(pid: str) -> "bpy.types.Material":
+def normals(G: dict, y: np.ndarray) -> np.ndarray:
+    """Vertex normals of the posed mesh. Vertices that a texture seam split count as one, so that no seam shows as an edge."""
+    a = G["f"]
+    face = np.cross(y[a[:, 1]] - y[a[:, 0]], y[a[:, 2]] - y[a[:, 0]])
+    _, one = np.unique(np.round(np.c_[G["v"] * 2e4, G["n"] * 20]), axis=0, return_inverse=True)
+    n = np.zeros((one.max() + 1, 3))
+    for k in range(3):
+        np.add.at(n, one.ravel()[a[:, k]], face)
+    n = n[one.ravel()]
+    return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+
+
+def material(pid: str, flat: bool = False) -> "bpy.types.Material":
     stem = str(glb_path(wearer(recipe(pid))))[:-4]
     m = bpy.data.materials.new("t")
     m.use_nodes = True
@@ -91,8 +105,14 @@ def material(pid: str) -> "bpy.types.Material":
     b.inputs["Roughness"].default_value = .9
     im = N.nodes.new("ShaderNodeTexImage")
     im.image = bpy.data.images.load(stem + "_albedo.webp")
-    N.links.new(im.outputs[0], b.inputs["Base Color"])
     N.links.new(im.outputs[1], b.inputs["Alpha"])
+    if flat:
+        b.inputs["Base Color"].default_value = (0, 0, 0, 1)
+        b.inputs["Specular IOR Level"].default_value = 0
+        b.inputs["Emission Strength"].default_value = 1
+        N.links.new(im.outputs[0], b.inputs["Emission Color"])
+        return m
+    N.links.new(im.outputs[0], b.inputs["Base Color"])
     nm = N.nodes.new("ShaderNodeTexImage")
     nm.image = bpy.data.images.load(stem + "_normal.webp")
     nm.image.colorspace_settings.name = "Non-Color"
@@ -128,6 +148,7 @@ def view(pid: str, out: str, shots: list, opt: list) -> None:
         me.from_pydata(y.tolist(), [], F.tolist())
         bpy.context.collection.objects.link(bpy.data.objects.new("b", me))
         me.polygons.foreach_set("use_smooth", [True] * len(F))
+        me.normals_split_custom_set_from_vertices(normals(G, y).tolist())
         uv = me.uv_layers.new(name="uv")
         u = G["uv"][F.ravel()]
         uv.data.foreach_set("uv", np.c_[u[:, 0], 1 - u[:, 1]].ravel())
@@ -142,7 +163,7 @@ def view(pid: str, out: str, shots: list, opt: list) -> None:
                 me.materials.append(m)
             me.polygons.foreach_set("material_index", np.where(pt > 0, (pt - 1) % len(PART_COLOURS), len(PART_COLOURS) - 1))
         else:
-            me.materials.append(material(pid))
+            me.materials.append(material(pid, "flat" in opt))
         yaw = math.radians(s[2])
         H = s[3] if len(s) > 3 else 1.8
         cz = s[4] if len(s) > 4 else .8

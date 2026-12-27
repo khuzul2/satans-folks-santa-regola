@@ -65,7 +65,7 @@ def glb(path) -> dict:
     m = j["meshes"][0]
     q = m["primitives"][0]
     A = q["attributes"]
-    out = dict(v=acc(A["POSITION"]), j=acc(A["JOINTS_0"]).astype(int), w=acc(A["WEIGHTS_0"]), f=acc(q["indices"]).astype(int).reshape(-1, 3),
+    out = dict(v=acc(A["POSITION"]), n=acc(A["NORMAL"]), j=acc(A["JOINTS_0"]).astype(int), w=acc(A["WEIGHTS_0"]), f=acc(q["indices"]).astype(int).reshape(-1, 3),
                uv=acc(A["TEXCOORD_0"]), uv2=acc(A["TEXCOORD_1"]))
     out["w"] /= out["w"].sum(1, keepdims=True)
     js = j["skins"][0]["joints"]

@@ -74,9 +74,10 @@ var _snuff_wait: float = 0.0
 static var _wax_mesh: ArrayMesh = null
 
 
-func build() -> void:
+## `own`: another place's candles (DreamTown); none for the Dream's own.
+func build(own: Array[Candle] = []) -> void:
 	name = "Candles"
-	candles = layout()
+	candles = layout() if own.is_empty() else own
 	var bodies: int = 0
 	for c: Candle in candles:
 		if c.where != Where.PLACE:
@@ -187,6 +188,21 @@ func snuff_behind(z: float) -> void:
 		if c.where == Where.WAY and c.at.z > z + 0.6 and c.lit >= 1.0 and not _to_snuff.has(i) and not _snuffing.has(i):
 			_to_snuff.append(i)
 	_to_snuff.sort_custom(func(a: int, b: int) -> bool: return candles[a].at.z > candles[b].at.z)
+
+
+## These candles go out, in this order, one after another.
+func put_out(indices: PackedInt32Array) -> void:
+	for i: int in indices:
+		if candles[i].lit >= 1.0 and not _to_snuff.has(i) and not _snuffing.has(i):
+			_to_snuff.append(i)
+
+
+## Moves a candle's flame and halo (one held in a hand); its wax, if it has any, stays.
+func move(i: int, wick: Vector3) -> void:
+	candles[i].at = wick - Vector3(0.0, candles[i].h, 0.0)
+	flames.set_instance_transform(i, Transform3D(Basis.IDENTITY, wick))
+	halos.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * HALO_M),
+			wick + Vector3(0.0, FLAME_SIZE.y * 0.35, 0.0)))
 
 
 ## How many candles are going or gone.

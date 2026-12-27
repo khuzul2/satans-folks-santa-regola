@@ -40,12 +40,13 @@ func setup(p_label: Label) -> void:
 	_show(0.0)
 
 
-func say(p_id: StringName, p_keys: Array[StringName]) -> void:
+## `from`: the line to begin with (a speech taken up again where it was cut off).
+func say(p_id: StringName, p_keys: Array[StringName], from: int = 0) -> void:
 	if p_keys.is_empty():
 		return
 	id = p_id
 	keys = p_keys
-	_start_line(0)
+	_start_line(clampi(from, 0, p_keys.size() - 1))
 
 
 ## The next line at once; on the last line, it starts to fade away.

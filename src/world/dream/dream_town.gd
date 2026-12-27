@@ -1,0 +1,535 @@
+class_name DreamTown
+extends DreamPlace
+## The dream village: Santa Regola drowned, pulled out of shape and hung over with itself, far below the world. The
+## real buildings stand round the well (DreamTownBuild), the water is at the well's height so the south is under it,
+## the village hangs upside down overhead (DreamVillage) with the church's tower hanging down to the church's tower,
+## six sleepers work without a sound (DreamSleeper), Mestema sits at the well, and past the haze all roads lead to
+## the well: who walks out of one side walks in at the other. Touching the water of the well ends the visit.
+##
+## Contract (DreamVisit): `enter(player)` moves the player to the well facing the church and pushes the look,
+## `leave()` undoes everything without moving the player, `finished` is emitted when the well is touched,
+## `fade_out_candle(share)` tells how much of the visit is left.
+
+signal finished
+
+const SCENE_PATH: String = "res://scenes/world/poi/dream_town.tscn"
+const GROUP: StringName = &"dream_town"
+const DEPTH_M: float = -600.0
+## Meshes the water does not mirror: small things that would cost a second drawing for nothing.
+const NO_MIRROR_LAYER: int = 1 << 15
+const SPAWN: Vector3 = Vector3(-0.3, 0.15, 4.4)
+const FLOOR_Y: float = -0.04
+const DRONE_CUE: StringName = &"cue_drone_rumble"
+## The haze closes at this distance from the well, further out toward the drowned inn.
+const EDGE_M: float = 70.0
+const EDGE_INN_M: float = 34.0
+const INN_AT: Vector2 = Vector2(18.0, 92.0)
+const CLOSE_OVER_M: float = 13.0
+## Depth fog from and to, in the open and with the haze closed; the water fades with it.
+const FOG_OPEN: Vector2 = Vector2(14.0, 175.0)
+const FOG_SHUT: Vector2 = Vector2(1.0, 14.0)
+## The candles start to go out at this share of the visit.
+const FADE_FROM: float = 0.25
+## The town's haze, darker than the church Dream's: out of doors the same grey reads as milk. Sky, fog and water.
+const HAZE: Color = Color(0.215, 0.262, 0.325)
+## The underside of the village overhead, lit from nowhere: the houses must stand dark against it.
+const SKY_GROUND: Color = Color(1.05, 1.45, 1.95)
+const SKY_SUNK_M: float = 21.0
+## How much the water still mirrors when looked at from above (the Dream's 0.32 turns the open square grey).
+const MIRROR_FLOOR: float = 0.2
+const DEFAULT_LOUD: StringName = &"poi_square_row_5"
+## Between the church's tower and the one hanging over it.
+const TOWER_GAP_M: float = 4.0
+const MET_FLAG: StringName = &"dream_met_mestema"
+const MESTEMA_LINES: int = 6
+const GLOWS_MAX: int = 24
+const LOOK_DOT: float = 0.96
+const LOOK_M: float = 14.0
+## On the rim of the well, under its roof: the seat his clips are made for (tools/forge/seat_clips.py).
+const MESTEMA_AT: Vector3 = Vector3(0.571, -0.07, 0.101)
+
+static var _held: Array[Resource] = []      # what the prewarm loaded: freed, it would load and compile again
+static var _prewarmed: bool = false
+
+var inside: bool = false
+var is_finished: bool = false
+var town: DreamTownBuild.Town = null
+var lights: DreamTownLight = null
+var sleepers: Array[DreamSleeper] = []
+var mestema: DreamSleeper = null
+var well: Interactable = null
+var candle_share: float = 1.0
+var wrapped: int = 0                    # times the player has walked out of the haze and in again
+var _closing: float = -1.0
+var _out: int = 0                       # candles put out
+var _told_to: int = 0                   # the line of his story Mestema has got to
+
+
+func _ready() -> void:
+	add_to_group(GROUP)
+	top_level = true
+	global_position = Vector3(0.0, DEPTH_M, 0.0)
+	town = DreamTownBuild.town()
+	_build_environment()
+	_build_water()
+	_build_town()
+	_build_floor()
+	_build_people()
+	_build_well()
+	_build_light()
+	_build_sky()
+	_build_ui()
+	_apply_level()
+	Settings.graphics_changed.connect(_apply_level)
+
+
+func enter(p_player: Player) -> void:
+	player = p_player
+	inside = true
+	is_finished = false
+	_saved_scripted = player.scripted
+	player.velocity = Vector3.ZERO
+	player.global_position = global_position + SPAWN
+	player.set_look(0.0, 0.08)
+	player.scripted = false
+	_dim_world_lights()
+	_hide_world()
+	_begin_look()
+	_close(0.0)
+	Audio.play_at(DRONE_CUE, player.global_position)
+	Log.info(&"world", &"dream_town_enter", {})
+
+
+## Undoes everything `enter` did; the player stays where they are (the caller places them).
+func leave() -> void:
+	inside = false
+	if player != null and is_instance_valid(player):
+		player.velocity = Vector3.ZERO
+		player.scripted = _saved_scripted
+	_end_look()
+	_restore_lights()
+	_show_world()
+
+
+## `share` 1..0 of the visit is left: below a quarter the candles go out one by one and the haze comes in.
+func fade_out_candle(share: float) -> void:
+	candle_share = clampf(share, 0.0, 1.0)
+	var gone: float = clampf(1.0 - candle_share / FADE_FROM, 0.0, 1.0)
+	var order: PackedInt32Array = lights.order()
+	var want: int = int(float(order.size()) * gone)
+	if want > _out:
+		lights.candles.put_out(order.slice(_out, want))
+		_out = want
+	lights.dim(1.0 - gone)
+
+
+## One house burns more than the others: a POI id, with or without its "poi_".
+func set_loud_house(id: StringName) -> void:
+	var full: StringName = id if String(id).begins_with("poi_") else StringName("poi_" + String(id))
+	lights.set_loud_house(full, town)
+
+
+## How far out the haze closes, toward `dir` (unit, town xz).
+static func edge_at(dir: Vector2) -> float:
+	return EDGE_M + EDGE_INN_M * smoothstep(0.86, 0.985, dir.dot(INN_AT.normalized()))
+
+
+func _look_began() -> void:
+	lights.moon.visible = true
+
+
+func _look_ended() -> void:
+	if lights != null and is_instance_valid(lights):
+		lights.moon.visible = false
+
+
+func _dream_layers() -> int:
+	return super() | NO_MIRROR_LAYER
+
+
+func _physics_process(delta: float) -> void:
+	if not inside or player == null:
+		return
+	var at: Vector3 = to_local(player.global_position)
+	water.follow(player.global_position, Vector2(player.velocity.x, player.velocity.z).length(), delta)
+	lights.candles.follow(player.global_position, _calm)
+	var flat: Vector2 = Vector2(at.x, at.z)
+	if flat.length() > edge_at(flat.normalized()):
+		_wrap(flat.normalized(), at.y)
+		flat = Vector2(to_local(player.global_position).x, to_local(player.global_position).z)
+	var edge: float = edge_at(flat.normalized())
+	var fade: float = clampf(1.0 - candle_share / FADE_FROM, 0.0, 1.0)
+	_close(maxf(smoothstep(edge - CLOSE_OVER_M, edge - 1.0, flat.length()), fade * 0.72))
+	_watch(delta)
+
+
+## All roads lead to the well: out of the haze on one side, in again on the other, facing the well.
+func _wrap(dir: Vector2, height: float) -> void:
+	var from: float = edge_at(-dir) - 1.0
+	var to: Vector2 = -dir * from
+	# not into a wall: on round the edge until there is room
+	var turn: float = 0.0
+	while town.indoors(to, 0.8) and turn < TAU:
+		turn += 0.04
+		to = (-dir).rotated(turn) * from
+	var y: float = maxf(town.ground_y(to.x, to.y), FLOOR_Y)
+	var speed: float = Vector2(player.velocity.x, player.velocity.z).length()
+	player.global_position = global_position + Vector3(to.x, maxf(y, height - 1.0) + 0.05, to.y)
+	player.set_look(atan2(to.x, to.y), player.head.rotation.x)
+	player.velocity = Vector3(-to.normalized().x, 0.0, -to.normalized().y) * speed
+	player.reset_physics_interpolation()     # a jump, not a walk across the village (the camera goes with it)
+	wrapped += 1
+
+
+## 0: the open air; 1: nothing but haze.
+func _close(amount: float) -> void:
+	if absf(amount - _closing) < 0.002:
+		return
+	_closing = amount
+	var fog: Vector2 = FOG_OPEN.lerp(FOG_SHUT, amount)
+	for env: Environment in [dream_environment, reflection.camera.environment]:
+		env.fog_depth_begin = fog.x
+		env.fog_depth_end = fog.y
+	water_material.set_shader_parameter(&"fade_near", fog.x + 8.0 * (1.0 - amount))
+	water_material.set_shader_parameter(&"fade_far", fog.y)
+
+
+## The sleepers' heads follow, and their hands work.
+func _watch(delta: float) -> void:
+	var eye: Vector3 = player.camera.global_position
+	var ahead: Vector3 = -player.camera.global_basis.z
+	var all: Array[DreamSleeper] = sleepers.duplicate()
+	all.append(mestema)
+	for s: DreamSleeper in all:
+		var to: Vector3 = s.global_position + Vector3(0.0, 1.55, 0.0) - eye
+		var looked: bool = to.length() < LOOK_M and ahead.dot(to.normalized()) > LOOK_DOT
+		s.watch(player.global_position, looked, delta * _calm)
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	if not inside:
+		return
+	for s: DreamSleeper in sleepers:
+		s.tick(delta * _calm, lights.candles)
+	mestema.tick(delta * _calm, lights.candles)
+	mestema.set_talking(speech.speaking_id() in [mestema.id, &"TOWN_MESTEMA_AGAIN"])
+	_follow_story()
+
+
+## His story counts as heard once its last line has begun.
+func _follow_story() -> void:
+	if speech.speaking_id() != mestema.id:
+		return
+	_told_to = speech.index
+	if _told_to == speech.keys.size() - 1 and not Game.flag(MET_FLAG):
+		Game.set_flag(MET_FLAG)
+
+
+func _on_sleeper(s: DreamSleeper) -> void:
+	if is_finished:
+		return
+	if speech.speaking_id() == s.id or speech.speaking_id() == StringName(String(s.id) + "_AGAIN"):
+		speech.advance()
+		_follow_story()
+	elif s == mestema:
+		if Game.flag(MET_FLAG):
+			speech.say(&"TOWN_MESTEMA_AGAIN", [&"DREAM_TOWN_MESTEMA_AGAIN"] as Array[StringName])
+		else:
+			speech.say(s.id, s.line_keys(), _told_to)
+	else:
+		speech.say(s.id, s.line_keys())
+
+
+func _on_well(_actor: Node) -> void:
+	if is_finished:
+		return
+	is_finished = true
+	well.enabled = false
+	finished.emit()
+
+
+func _apply_level() -> void:
+	var t: GraphicsTuning = GraphicsQuality.tuning()
+	var level: int = Settings.graphics_level
+	reflection.scale_factor = t.dream_mirror_scale[level]
+	lights.moon.shadow_enabled = t.dream_moon_shadow[level]
+	dream_environment.volumetric_fog_enabled = t.dream_mist[level]
+	for fog: FogVolume in lights.mist:
+		fog.visible = t.dream_mist[level]
+	dream_environment.ssao_enabled = t.dream_ssao[level]
+
+
+# --- building ---------------------------------------------------------------------------------------
+
+func _build_environment() -> void:
+	dream_environment = DreamLook.environment()
+	dream_environment.fog_mode = Environment.FOG_MODE_DEPTH
+	dream_environment.fog_density = 1.0
+	dream_environment.fog_depth_curve = 1.15
+	dream_environment.fog_height = DEPTH_M + 0.4
+	dream_environment.fog_height_density = 0.04
+	dream_environment.ambient_light_energy = 0.36
+	dream_environment.fog_light_color = HAZE
+	(dream_environment.sky.sky_material as ShaderMaterial).set_shader_parameter(&"haze_color", HAZE)
+	dream_environment.volumetric_fog_anisotropy = 0.4
+
+
+func _build_water() -> void:
+	reflection = DreamReflection.new()
+	reflection.setup(DreamLook.reflection_environment(dream_environment), 0.5)
+	add_child(reflection)
+	water = DreamWater.new()
+	water.build(reflection.get_texture())
+	water.position = Vector3.ZERO
+	water_material = water.material
+	water_material.set_shader_parameter(&"origin", global_position)
+	water_material.set_shader_parameter(&"haze_color", HAZE)
+	water_material.set_shader_parameter(&"deep_color", Color(0.012, 0.018, 0.026))
+	water_material.set_shader_parameter(&"mirror_floor", MIRROR_FLOOR)
+	water_material.set_shader_parameter(&"warm_hold", 1.0)
+	add_child(water)
+
+
+func _build_town() -> void:
+	var places: Node3D = Node3D.new()
+	places.name = "Houses"
+	add_child(places)
+	for h: DreamTownBuild.House in town.houses:
+		var layer: int = NO_MIRROR_LAYER if h.id == &"poi_square" else RENDER_LAYER
+		if h.mesh != null:
+			_mesh(places, String(h.id), h.mesh, layer)
+		if h.forge != null:
+			var forge: MeshInstance3D = _mesh(places, String(h.id) + "_forge", h.forge, RENDER_LAYER)
+			forge.set_instance_shader_parameter(&"night_level", 1.0)
+	_mesh(places, "Ground", town.ground, RENDER_LAYER)
+
+
+func _mesh(parent: Node3D, node_name: String, mesh: Mesh, layer: int) -> MeshInstance3D:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.name = node_name
+	mi.mesh = mesh
+	mi.layers = layer
+	parent.add_child(mi)
+	return mi
+
+
+func _build_floor() -> void:
+	var body: StaticBody3D = StaticBody3D.new()
+	body.name = "Collision"
+	body.collision_layer = Layers.WORLD
+	body.collision_mask = 0
+	add_child(body)
+	for i: int in range(town.shapes.size()):
+		var solid: CollisionShape3D = CollisionShape3D.new()
+		solid.shape = town.shapes[i]
+		solid.transform = town.shape_at[i]
+		body.add_child(solid)
+	var ground: CollisionShape3D = CollisionShape3D.new()
+	ground.shape = town.floor_shape
+	body.add_child(ground)
+	var floor_: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(260.0, 1.0, 260.0)
+	floor_.shape = box
+	floor_.position.y = FLOOR_Y - 0.5
+	body.add_child(floor_)
+
+
+func _build_people() -> void:
+	var inn_way: Vector2 = INN_AT - INN_AT.normalized() * 10.0 + Vector2(-2.0, 0.0)
+	var shore: float = -9.0
+	while town.ground_y(2.6, shore - 0.5) < -0.02 and shore > -30.0:
+		shore -= 0.5
+	_sleeper(&"TOWN_SMITH", &"npc_blacksmith", ["en_folk_smith", "en_villager"], DreamSleeperPose.Act.HAMMER, 3,
+			Vector2(37.4, 17.6), _facing(Vector2(37.4, 17.6), 0.55))
+	_sleeper(&"TOWN_HOUSEKEEPER", &"npc_housekeeper", ["en_folk_oldw", "en_villager_f"], DreamSleeperPose.Act.SWEEP, 3,
+			Vector2(28.0, -38.0), _facing(Vector2(28.0, -38.0), -0.5))
+	_sleeper(&"TOWN_INNKEEPER", &"npc_innkeeper", ["en_folk_keeper", "en_villager_b"], DreamSleeperPose.Act.SMOOTH, 2,
+			inn_way, _facing(inn_way, 0.25))
+	_sleeper(&"TOWN_PRIEST", &"npc_priest", ["en_folk_priest", "en_villager_c"], DreamSleeperPose.Act.PRAY, 2,
+			Vector2(2.6, shore), 0.0)
+	_sleeper(&"TOWN_HERBALIST", &"npc_herbalist", ["en_folk_herbs", "en_villager_f_b"], DreamSleeperPose.Act.GATHER, 2,
+			Vector2(-21.0, 1.0), _facing(Vector2(-21.0, 1.0), 0.7))
+	_sleeper(&"TOWN_BAKER", &"npc_baker", ["en_folk_oldm", "en_villager_c"], DreamSleeperPose.Act.KNEAD, 3,
+			Vector2(-19.5, 13.5), _facing(Vector2(-19.5, 13.5), -0.45))
+	mestema = _sleeper_node(&"TOWN_MESTEMA", &"npc_madman",
+			["en_folk_madman"], DreamSleeperPose.Act.SIT, MESTEMA_LINES,
+			&"PROMPT_DREAM_TOWN_MESTEMA")
+	mestema.position = MESTEMA_AT
+	mestema.rotation.y = atan2(MESTEMA_AT.x, MESTEMA_AT.z)
+
+
+## The yaw at which someone at `xz` faces the well, `turned` from it.
+static func _facing(xz: Vector2, turned: float) -> float:
+	return atan2(-xz.x, -xz.y) + turned
+
+
+func _sleeper(id: StringName, actor: StringName, bodies: Array, act: DreamSleeperPose.Act, lines: int, xz: Vector2,
+		yaw: float) -> void:
+	var s: DreamSleeper = _sleeper_node(id, actor, bodies, act, lines, &"PROMPT_DREAM_TOWN_SLEEPER")
+	s.position = Vector3(xz.x, maxf(town.ground_y(xz.x, xz.y), -0.12), xz.y)
+	s.rotation.y = yaw
+	sleepers.append(s)
+
+
+func _sleeper_node(id: StringName, actor: StringName, bodies: Array, act: DreamSleeperPose.Act, lines: int,
+		prompt: StringName) -> DreamSleeper:
+	var names: Array[String] = []
+	names.assign(bodies)
+	var s: DreamSleeper = DreamSleeper.new()
+	add_child(s)
+	s.build(id, actor, names, act, lines, prompt)
+	s.interactable.interacted.connect(func(_actor: Node) -> void: _on_sleeper(s))
+	return s
+
+
+func _build_well() -> void:
+	well = Interactable.new()
+	well.name = "Well"
+	well.prompt_key = &"PROMPT_DREAM_TOWN_WELL"
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var cylinder: CylinderShape3D = CylinderShape3D.new()
+	cylinder.radius = 0.86
+	cylinder.height = 1.5
+	shape.shape = cylinder
+	well.add_child(shape)
+	well.position = Vector3(0.0, 0.6, 0.0)
+	add_child(well)
+	well.interacted.connect(_on_well)
+
+
+func _build_light() -> void:
+	var clear: PackedVector2Array = PackedVector2Array()
+	for s: DreamSleeper in sleepers:
+		clear.append(Vector2(s.position.x, s.position.z))
+	lights = DreamTownLight.new()
+	lights.build(town, clear, sleepers.size())
+	add_child(lights)
+	var first: int = lights.candles.candles.size() - sleepers.size()
+	for i: int in range(sleepers.size()):
+		sleepers[i].candle_index = first + i
+	for h: DreamTownBuild.House in town.houses:
+		if h.panes != null:
+			lights.panes[h.id] = _mesh(get_node("Houses") as Node3D, String(h.id) + "_panes", h.panes,
+					NO_MIRROR_LAYER if h.far_from_well > 70.0 and h.id != &"poi_inn" else RENDER_LAYER)
+	lights.set_loud_house(DEFAULT_LOUD, town)
+	var glows: PackedVector4Array = PackedVector4Array()
+	for g: Vector4 in lights.drowned:
+		if glows.size() < GLOWS_MAX:
+			glows.append(g + Vector4(0.0, DEPTH_M, 0.0, 0.0))
+	water_material.set_shader_parameter(&"glow_count", glows.size())
+	water_material.set_shader_parameter(&"glow_at", glows)
+
+
+## The village hung upside down, and over the church the church itself, its tower reaching down for the tower below.
+func _build_sky() -> void:
+	var church: DreamTownBuild.House = town.house(&"poi_church")
+	var tip: Vector3 = Vector3(0.0, -INF, 0.0)
+	for v: Vector3 in church.mesh.get_faces():
+		if v.y > tip.y:
+			tip = v
+	var flip: Transform3D = Transform3D(Basis(Vector3.RIGHT, PI), Vector3(tip.x, tip.y + TOWER_GAP_M, tip.z)) \
+			* Transform3D(Basis.IDENTITY, -tip)
+	for part: Mesh in [church.mesh, church.panes]:
+		if part == null:
+			continue
+		var mi: MeshInstance3D = _mesh(self, "HangingChurch" if part == church.mesh else "HangingChurchPanes",
+				part, VILLAGE_LAYER)
+		mi.transform = flip
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if part == church.panes:
+			mi.set_instance_shader_parameter(&"night_level", 0.6)
+	var village: DreamVillage = DreamVillage.new()
+	# low enough to be seen through the haze: the upper church goes up into the underside
+	village.ground_y = tip.y * 2.0 + TOWER_GAP_M - church.at.y - SKY_SUNK_M
+	village.size_range = Vector2(2.0, 2.9)
+	village.sag = 6.0
+	village.count = 54
+	village.reach_m = Vector2(16.0, 150.0)
+	village.ground_tone = SKY_GROUND
+	village.lit_fraction = 0.6
+	village.clear_at = Vector2(church.at.x, church.at.z)
+	village.clear_m = 36.0
+	add_child(village)
+	village.build()
+
+
+## Builds the village's meshes once, place by place, and compiles its shaders off screen, while the game is loading.
+## `progress` (share 0..1) is told how far it is.
+static func prewarm(host: Node, progress: Callable = Callable()) -> void:
+	if host == null or not host.is_inside_tree() or _prewarmed:
+		return
+	_prewarmed = true
+	if not await DreamTownBuild.build_spread(host, progress):
+		_prewarmed = false
+		return
+	for path: String in [DreamSleeper.SHADER, DreamWater.SHADER, DreamLook.SKY_SHADER, DreamPost.SHADER,
+			DreamCandles.FLAME_SHADER, DreamCandles.HALO_SHADER, DreamCandles.WAX_SHADER, DreamCandle.WAX_SHADER,
+			DreamCandle.FLAME_SHADER, DreamCandle.SMOKE_SHADER, DreamSleeper.SEATED_LIBRARY, DreamCandle.HOLDER_PATH]:
+		if ResourceLoader.exists(path):
+			_held.append(load(path))
+	var port: SubViewport = SubViewport.new()
+	port.own_world_3d = true
+	port.size = Vector2i(96, 64)
+	GraphicsQuality.match_view(port, host.get_tree().root)
+	port.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	host.add_child(port)
+	var place: DreamTown = (load(SCENE_PATH) as PackedScene).instantiate() as DreamTown
+	port.add_child(place)
+	for s: DreamSleeper in place.sleepers + ([place.mestema] as Array[DreamSleeper]):
+		_held.append(load(s.body_path))
+	var cam: Camera3D = Camera3D.new()
+	cam.far = 500.0
+	cam.environment = place.dream_environment
+	port.add_child(cam)
+	cam.global_position = place.global_position + Vector3(0.0, 1.7, 6.0)
+	cam.current = true
+	place.reflection.source = cam
+	place.reflection.water_y = place.global_position.y
+	var post_warm: DreamPost = DreamPost.new()
+	port.add_child(post_warm)
+	# the player's candle in front of the eye, with the smoke and the ember it shows only when it dies
+	var candle: DreamCandle = DreamCandle.new()
+	cam.add_child(candle)
+	candle.setup(null, load(VisitTuning.PATH) as VisitTuning)
+	candle.position = Vector3(0.0, -0.1, -0.5)
+	candle.show_smoke()
+	var tree: SceneTree = host.get_tree()
+	for i: int in range(4):
+		await tree.process_frame
+	port.queue_free()
+
+
+# --- console commands (DebugCommands calls these) -----------------------------------------------------
+
+static func active(tree: SceneTree) -> DreamTown:
+	return tree.get_first_node_in_group(GROUP) as DreamTown
+
+
+## `dream_town`: enters the dream village for testing; leaves, back where the player stood, when the well is touched.
+static func debug_enter(tree: SceneTree) -> String:
+	if active(tree) != null or DreamWorld.active(tree) != null:
+		return "error: a dream is already running"
+	var p: Player = tree.get_first_node_in_group(GroupNames.PLAYER) as Player
+	if p == null:
+		return "error: no player"
+	var from: Vector3 = p.global_position
+	var yaw: float = p.rotation.y
+	var place: DreamTown = (load(SCENE_PATH) as PackedScene).instantiate() as DreamTown
+	p.get_parent().add_child(place)
+	place.enter(p)
+	place.finished.connect(func() -> void:
+		place.leave()
+		p.global_position = from
+		p.set_look(yaw, 0.0)
+		place.queue_free(), CONNECT_ONE_SHOT)
+	return "dream_town: entered (dream_town_skip leaves)"
+
+
+static func debug_skip(tree: SceneTree) -> String:
+	var place: DreamTown = active(tree)
+	if place == null:
+		return "error: no dream village is running"
+	place._on_well(null)
+	return "dream_town: skipped"
