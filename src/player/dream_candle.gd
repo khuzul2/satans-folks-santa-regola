@@ -59,6 +59,7 @@ func setup(player: Player, p_tuning: VisitTuning) -> void:
 	_build_wax()
 	_build_flame()
 	set_share(1.0)
+	reset_physics_interpolation()              # its parts are drawn at their size from the first picture on
 
 
 ## The length of the wax that stands on the seat now.
@@ -94,6 +95,7 @@ func _place_drip(i: int, length: float) -> void:
 	var d: Vector4 = DRIPS[i]
 	var mi: MeshInstance3D = _drips[i]
 	var run: float = clampf((d.y - share) / maxf(d.z, 0.001), 0.0, 1.0)
+	var starts: bool = run > 0.0 and not mi.visible
 	mi.visible = run > 0.0
 	if not mi.visible:
 		return
@@ -104,6 +106,8 @@ func _place_drip(i: int, length: float) -> void:
 	var tall: float = maxf(head - foot, 0.004)
 	mi.position = seat + Vector3(sin(d.x), 0.0, cos(d.x)) * (tuning.wax_radius_m * 0.96) + Vector3(0.0, head - tall, 0.0)
 	mi.scale = Vector3(d.w * 0.0036, tall, d.w * 0.0032)
+	if starts:
+		mi.reset_physics_interpolation()       # else the first picture draws it on the way from the mesh's own size, a metre wide
 	var mat: ShaderMaterial = mi.material_override as ShaderMaterial
 	mat.set_shader_parameter(&"unit_m", tall)
 	mat.set_shader_parameter(&"depth_m", maxf(length - head, 0.0))
@@ -125,8 +129,10 @@ func snuff() -> void:
 
 ## The thread of smoke and the ember, also beside the living flame (the prewarm, so that their shaders compile).
 func show_smoke() -> void:
+	_smoke.position = wick_top() - Vector3(0.0, 0.002, 0.0)
 	_smoke.visible = true
 	_ember.visible = true
+	_smoke.reset_physics_interpolation()
 
 
 ## 0 calm .. 1 at the very end of the candle.

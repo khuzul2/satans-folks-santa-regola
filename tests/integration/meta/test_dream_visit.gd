@@ -250,6 +250,30 @@ func test_the_candle_follows_the_time_and_when_spent_wakes() -> void:
 	assert_true(_main.player.lantern.held)
 
 
+func test_no_part_of_the_candle_is_ever_drawn_larger_than_it_is() -> void:
+	var holder: Node3D = Node3D.new()
+	_tree.root.add_child(holder)
+	var candle: DreamCandle = DreamCandle.new()
+	holder.add_child(candle)
+	candle.setup(null, load(VisitTuning.PATH) as VisitTuning)
+	var largest: float = 0.0
+	var seen: Dictionary[MeshInstance3D, bool] = {}
+	for step: int in range(101):
+		candle.set_share(1.0 - float(step) / 100.0)
+		if step == 100:
+			candle.snuff()
+		await _tree.process_frame
+		for n: Node in candle.find_children("*", "MeshInstance3D", true, false):
+			var mi: MeshInstance3D = n as MeshInstance3D
+			if mi.is_visible_in_tree():
+				seen[mi] = true
+				largest = maxf(largest, (mi.get_global_transform_interpolated() * mi.get_aabb()).size.length())
+		await _tree.physics_frame
+	assert_true(seen.size() >= 12, "every drip, the flame and the smoke came: %d" % seen.size())
+	assert_true(largest < 0.4, "drawn between two ticks: %.2f m" % largest)
+	holder.free()
+
+
 func test_a_drawn_weapon_is_put_away_and_drawn_again() -> void:
 	await _open()
 	var p: Player = _main.player
