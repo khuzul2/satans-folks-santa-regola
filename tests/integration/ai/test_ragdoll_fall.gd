@@ -258,7 +258,7 @@ const EACH_DEATH_MPS: float = 0.4       # one death may be this far off: hips an
 ## The walk is settled: the crossfade into it is over and the body goes at its walking pace.
 func _die_walking(phase: float) -> Vector2:
 	await make_world(6)
-	var a: CombatActor = spawn(&"en_brigand", Vector3(0.0, 0.05, -9.0), true)
+	var a: CombatActor = spawn(&"en_brigand", Vector3(1.5, 0.05, -9.0), true)       # its way leads between the arena's posts
 	a.brain = WalkBrain.new()
 	a.brain.setup(a)
 	var walk: StringName = a.clip_of(&"walk")

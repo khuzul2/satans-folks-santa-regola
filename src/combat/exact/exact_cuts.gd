@@ -96,6 +96,7 @@ static var _tuning: ExactCuts = null
 	&"en_folk_baker_light": PackedInt32Array([165, 42]),                        # belt and what hangs from it
 	&"en_folk_carter_light": PackedInt32Array([165, 42]),                       # belt and what hangs from it
 	&"en_folk_hunter_light": PackedInt32Array([165, 42]),                       # belt and what hangs from it
+	&"en_zealot_film_light": PackedInt32Array([116, 114, 40]),                  # belt and what hangs from it
 	&"en_demon_film_light": PackedInt32Array([118, 112, 40, 30]),               # belt and what hangs from it
 }
 @export var gear_tiny_m: float = 0.07

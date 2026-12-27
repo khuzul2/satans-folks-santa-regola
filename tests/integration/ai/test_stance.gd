@@ -92,7 +92,7 @@ func test_a_fighting_body_walks_forward_in_its_advance_clip() -> void:
 	a.velocity = a.forward() * 1.5
 	a.play_locomotion()
 	assert_eq(a.animator.current, &"Brigand_Parry", "the advance, not the walk")
-	assert_true(absf(a.animator.speed - 1.25) < 0.01, "at the pace of the feet (%.2f)" % a.animator.speed)
+	assert_true(absf(a.animator.speed - 1.25 / a.legs) < 0.01, "at the pace of its feet (%.2f, legs %.2f)" % [a.animator.speed, a.legs])
 	a.velocity = a.forward() * 3.4
 	a.play_locomotion()
 	assert_eq(a.animator.current, a.clip_of(&"run"), "running is running")

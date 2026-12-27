@@ -47,6 +47,7 @@ func test_the_watchman_lantern_lets_its_flame_out() -> void:
 	await _enter(root)
 	var flame: OmniLight3D = root.find_child("Flame", true, false) as OmniLight3D
 	assert_true(flame != null and flame.is_in_group(GroupNames.LAMP), "the hip lantern is a lamp")
+	assert_true(root.get_node_or_null("Model/Armature/Skeleton3D/BeltBell") != null, "the bell hangs on the body he wears")
 	if flame != null:
 		# His own hip stays a shadow: that is the improvement.
 		var shut: float = _closed_share(flame.global_position, root)
