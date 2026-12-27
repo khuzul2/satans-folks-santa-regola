@@ -29,7 +29,7 @@ const FY: float = 0.06            # ground-floor level above the terrain (a 6 cm
 const UY: float = 3.0             # upper floor
 const AMBER: Color = Color(0.851, 0.541, 0.227)   # #D98A3A
 
-const GLOW_Z: float = 0.0
+const WINDOW_GLASS: String = "res://scenes/world/buildings/inn_window_glow.tres"
 const LANTERN_GLOW: float = 2.4   # the flame's spot on an iron lantern's glass; 16 burnt out to white (VIS-24)
 const FAR_SHADER: String = "res://shaders/lantern_far.gdshader"
 const GATE_FOG_SHARE: float = 0.58     # the gate point in fog weather stands as bright as it did (VIS-24)
@@ -126,6 +126,8 @@ func _collect(node: Node, parent_xf: Transform3D, collide: bool) -> void:
 				mat = _m("mat_inn_plaster")   # PM1-R4-F: yellowed, stained, damp-footed (tools/forge/forge_inn_plaster.py)
 			if _swap.has(mat):
 				mat = _swap[mat]
+			if mat == _m("mat_glass"):
+				continue
 			if mat == _m("mat_plaster"):
 				mat = _m("mat_inn_plaster")   # PM1-R4-F: every kit wall of the inn, inside and out
 			elif mat == _m("mat_timber"):
@@ -592,31 +594,13 @@ func _wall(kind: String, x: float, z: float, yaw: float, y: float, brick: bool) 
 		_glow(x, z, yaw, y, win)
 
 
-## One-sided warm quad just outside the glass, facing out; NightLights fades its emission in at dusk.
+## GLASS-1: the clear pane of a window, in the shape of the kit's glass, whose own opaque sheet stays out (`_collect`). It lets one look
+## in from near by and is the warm pane from afar at night; NightLights feeds it.
 func _glow(x: float, z: float, yaw: float, y: float, win: String) -> void:
-	var size: Vector2 = Vector2(1.0, 1.1)
-	var cy: float = 1.72
-	if win == "window-thin-round1":
-		size = Vector2(0.62, 1.15)
-		cy = 1.78
-	elif win == "window-wide-round1":
-		size = Vector2(1.0, 1.25)
-		cy = 1.82
-	var xf: Transform3D = _xf(Vector3(x, y, z), yaw)
-	var q: QuadMesh = QuadMesh.new()
-	q.size = size
-	var q_xf: Transform3D = Transform3D(xf.basis, xf.origin + xf.basis * Vector3(0.0, cy, GLOW_Z))
-	_special_for(&"WindowGlow", _glow_material()).append_from(q, 0, q_xf)
-
-
-var _glow_mat: StandardMaterial3D
-
-
-func _glow_material() -> StandardMaterial3D:
-	if _glow_mat == null:
-		_glow_mat = _emissive(AMBER, 4.2)
-		_glow_mat.resource_name = "mat_window_glow"
-	return _glow_mat
+	var maker: VillageBuilder = VillageBuilder.new("Pane")
+	var pane: MeshInstance3D = maker.window_pane("mk/" + win, Vector3.ZERO, 0.0, null)
+	_special_for(&"WindowGlow", load(WINDOW_GLASS) as Material).append_from(pane.mesh, 0, _xf(Vector3(x, y, z), yaw))
+	maker.root.free()
 
 
 ## A row of wall modules: entries are [position along the row, kind]; `along_x` rows run along X at z=fixed.
@@ -1008,7 +992,8 @@ func _inn_nodes(root: Node3D) -> void:
 
 	var night: NightLights = NightLights.new()
 	night.lights = [pole_light] as Array[Light3D]
-	night.materials = [_glow_material(), _lantern_material()] as Array[StandardMaterial3D]
+	night.materials = [_lantern_material()] as Array[StandardMaterial3D]
+	night.glow_meshes = [root.get_node(^"WindowGlow") as GeometryInstance3D] as Array[GeometryInstance3D]
 	far.night = night
 	_node(root, root, night, "NightLights")
 

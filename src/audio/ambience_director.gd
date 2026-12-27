@@ -24,6 +24,7 @@ var accents_played: int = 0
 var last_accent: StringName = &""
 var shadow_strokes: int = 0
 var drone_stems: bool = true          # false while the music's Shadow bed plays (the sub rumble stays)
+var quiet_dogs: bool = false          # no dog accent while the hunt in the sky passes (SkyHunt)
 
 var _layers: Dictionary[StringName, Layer] = {}
 var _accent_left: float = 0.0
@@ -187,6 +188,8 @@ func _play_accent() -> void:
 	var ang: float = rng.randf_range(0.0, TAU)
 	var dist: float = rng.randf_range(tuning.accent_distance_m.x, tuning.accent_distance_m.y)
 	var pos: Vector3 = cam.global_position + Vector3(cos(ang) * dist, 6.0, sin(ang) * dist)
+	if quiet_dogs and id == AudioRules.DOG:
+		return
 	pool.play(cue, pos)
 	accents_played += 1
 	last_accent = id

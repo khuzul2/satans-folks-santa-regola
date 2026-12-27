@@ -16,6 +16,8 @@ extends Node3D
 ## a 16 m cell centre inside its 32 m cell) before 25 m so there is never a hole where LOD0 has gone and LOD1 has not
 ## come (<= 11 m of overlap); LOD1, LOD2 and the billboard share cells, so 60 m and 110 m are exact for each pair (the
 ## pair swaps as a whole, up to 22 m off for an instance); ferns, grass and rocks pop by cell (ground cover, 38-130 m).
+## The player's Graphics level stretches the distances between a tree's levels (GraphicsTuning.tree_range), also on the nodes
+## already built; the billboard's far end and the single-level species stay.
 ## Delivered as scenes/world/poi/poi_vegetation.tscn (PlaceLoader puts its origin on the ground at (0, 0);
 ## data holds absolute world coordinates, so children are offset by the node's global position).
 
@@ -24,6 +26,7 @@ const DATA_PATH: String = "res://content_src/world/out/vegetation.json"
 const LEVEL_NODES: Array[String] = ["Lod0", "Lod1", "Lod2", "Billboard"]
 const MISTED_FROM_M: float = 150.0   # single-level species drawn this far or further: the gnarled trees and pollards
 const FLOATS_PER_INSTANCE: int = 12
+const ROUND_META: StringName = &"round_solid"   # on a convex shape that stands in the open like a trunk: a boulder (read by the navigation bake)
 const TRUNK_HEIGHT: float = 4.0
 ## Coarse cell size in metres for tree levels 2 and 3 (LEVEL_NODES) and for single-level species.
 const COARSE_SIZE: float = 32.0
@@ -40,7 +43,9 @@ var tree_total: int = 0
 var billboard_end: float = 270.0
 ## Recipe lod_ranges.scale shortens every tree level's begin/end together (R2-V performance pass).
 var lod_scale: float = 1.0
+var _clearings: Array[Vector4] = []    # sight lines to the named stones: nothing grows or lies in them
 var _lean_of: PackedFloat32Array = PackedFloat32Array()
+var _tree_levels: Dictionary[MultiMeshInstance3D, Dictionary] = {}   # node -> its level, ranges at tree_range 1
 var _recipe: Dictionary = {}
 var _shape_cache: Dictionary = {}
 var _positions: Dictionary = {}  # species -> PackedVector3Array of world positions
@@ -51,6 +56,7 @@ var collider_max_height: Dictionary = {}  # species -> tallest collider cylinder
 
 func _ready() -> void:
 	build()
+	Settings.graphics_changed.connect(_apply_tree_ranges)
 
 
 ## Builds every cell. Safe to call once; a second call does nothing.
@@ -66,6 +72,7 @@ func build() -> void:
 	var data: Dictionary = data_parsed
 	billboard_end = JsonUtil.get_float(JsonUtil.get_dict(_recipe, "lod_ranges"), "billboard_end", 270.0)
 	lod_scale = JsonUtil.get_float(JsonUtil.get_dict(_recipe, "lod_ranges"), "scale", 1.0)
+	_clearings = NamedStones.load_clearings()
 	var names: Array = JsonUtil.get_array(data, "species")
 	var infos: Dictionary = JsonUtil.get_dict(_recipe, "species")
 	for n: Variant in names:
@@ -105,6 +112,7 @@ func _load_species(species_name: String, info: Dictionary) -> void:
 				"end": end if level_name == "Billboard" else end * lod_scale,
 				"end_margin": 10.0 if level_name == "Billboard" else mi.visibility_range_end_margin,
 				"shadows": level_name == "Lod0",
+				"tree": true,
 				"slot": LEVEL_NODES.find(level_name),
 			})
 		var shape_node: CollisionShape3D = root.get_node_or_null("Trunk/Shape") as CollisionShape3D
@@ -208,6 +216,9 @@ func _build_cell(entry: Variant, names: Array, origin: Vector3) -> void:
 		var sid: int = JsonUtil.to_int(data[i])
 		var list: Array = per_species.get(sid, [])
 		var at: Vector3 = Vector3(JsonUtil.to_float(data[i + 1]), JsonUtil.to_float(data[i + 2]), JsonUtil.to_float(data[i + 3]))
+		if _in_sight_line(str(names[sid]), at, JsonUtil.to_float(data[i + 5])):
+			i += 6
+			continue
 		list.append(Transform3D(lean_at(at, leans[sid]) * Basis(Vector3.UP, JsonUtil.to_float(data[i + 4])).scaled(Vector3.ONE * JsonUtil.to_float(data[i + 5])),
 				at - origin))
 		per_species[sid] = list
@@ -241,6 +252,17 @@ func _build_cell(entry: Variant, names: Array, origin: Vector3) -> void:
 				tree_total += placed.size()
 
 
+## True for a plant or rock that would stand between a named stone and the way it is seen from (LORE-1).
+func _in_sight_line(species_name: String, at: Vector3, scale_value: float) -> bool:
+	if _clearings.is_empty() or not species.has(species_name):
+		return false
+	var info: Dictionary = species[species_name]
+	var kind: String = info["kind"]
+	var footprint: float = JsonUtil.get_float(JsonUtil.get_dict(JsonUtil.get_dict(_recipe, "species"), species_name), "footprint", 0.8)
+	var hides: float = NamedStones.screen_m(species_name, kind, footprint, scale_value)
+	return hides > 0.0 and NamedStones.cleared(_clearings, Vector2(at.x, at.z), hides)
+
+
 ## Cell size in metres of level `slot` of a species of `kind`; 0 = the 16 m cell.
 func _coarse_size(kind: String, slot: int) -> float:
 	if kind == "tree" and slot < 1:
@@ -267,8 +289,7 @@ func _build_coarse() -> void:
 		var list: Array = entry["list"]
 		var shifted: Dictionary = level.duplicate()
 		if info["kind"] == "tree" and li == 1:
-			var begin: float = shifted["begin"]
-			shifted["begin"] = maxf(0.0, begin - COARSE_BEGIN_SHIFT)
+			shifted["shift"] = COARSE_BEGIN_SHIFT
 		_add_level_multimesh(coarse_node, "%s_L%d_%d_%d" % [species_name, li, key.x, key.y], shifted, list)
 
 
@@ -325,9 +346,10 @@ func _add_level_multimesh(node: Node3D, node_name: String, level: Dictionary, pl
 	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	mmi.name = node_name
 	mmi.multimesh = mm
-	mmi.visibility_range_begin = level["begin"]
+	if level.get("tree", false):
+		_tree_levels[mmi] = level
+	_set_range(mmi, level)
 	mmi.visibility_range_begin_margin = level["begin_margin"]
-	mmi.visibility_range_end = level["end"]
 	mmi.visibility_range_end_margin = level["end_margin"]
 	var shadows: bool = level["shadows"]
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -340,6 +362,26 @@ func _add_level_multimesh(node: Node3D, node_name: String, level: Dictionary, pl
 			mmi.material_override = FarHaze.billboard_material(own.resource_path)
 	node.add_child(mmi)
 	multimesh_total += 1
+
+
+## Begin and end of `level` at the player's Graphics level. The coarse shift is in metres and comes off afterwards.
+func _set_range(mmi: MultiMeshInstance3D, level: Dictionary) -> void:
+	var begin: float = level["begin"]
+	var end: float = level["end"]
+	if level.get("tree", false):
+		var k: float = GraphicsQuality.tuning().tree_range[Settings.graphics_level]
+		var shift: float = level.get("shift", 0.0)
+		begin = maxf(0.0, begin * k - shift)
+		var slot: int = level["slot"]
+		if slot != LEVEL_NODES.find("Billboard"):
+			end *= k
+	mmi.visibility_range_begin = begin
+	mmi.visibility_range_end = end
+
+
+func _apply_tree_ranges() -> void:
+	for mmi: MultiMeshInstance3D in _tree_levels:
+		_set_range(mmi, _tree_levels[mmi])
 
 
 func _add_colliders(body: StaticBody3D, species_name: String, info: Dictionary, placed: Array) -> void:
@@ -369,7 +411,7 @@ func _add_colliders(body: StaticBody3D, species_name: String, info: Dictionary, 
 			if not _shape_cache.has(hull_key):
 				var convex: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
 				convex.points = Transform3D(Basis.from_scale(Vector3.ONE * (steps / 20.0)), Vector3.ZERO) * hull
-				convex.set_meta(NavSolids.ROUND_META, true)
+				convex.set_meta(ROUND_META, true)
 				_shape_cache[hull_key] = convex
 			col.shape = _shape_cache[hull_key]
 			col.position = xf.origin            # the hull's points are in the rock's own frame

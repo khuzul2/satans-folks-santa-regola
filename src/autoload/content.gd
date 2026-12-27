@@ -51,7 +51,8 @@ func ids() -> Array[StringName]:
 func all_of(script: Script) -> Array[Resource]:
 	var out: Array[Resource] = []
 	var keys: Array[StringName] = ids()
-	keys.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))      # by name: StringName's own order is where it happens to lie in memory
+	# A StringName sorts by its address in memory, which any new file or class may change: sort by the letters.
+	keys.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
 	for k: StringName in keys:
 		var res: Resource = _defs[k]
 		if _is_script(res, script):

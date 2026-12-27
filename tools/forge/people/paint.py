@@ -116,7 +116,7 @@ class Painter:
 
     # ---- skin, scalp, hose
     def skin(self, t) -> None:
-        K = {"tone": ["#6d5344", "#7d6250"], "age": 0.6, "beard": 0.0, "red": 1.0, "dirt": 1.0, "lips": "#6a4338", "hairline": 0.0, "hair": "#1d1612", "bald": 0.0,
+        K = {"tone": ["#6d5344", "#7d6250"], "age": 0.6, "beard": 0.0, "red": 1.0, "dirt": 1.0, "spots": 1.0, "lips": "#6a4338", "hairline": 0.0, "hair": "#1d1612", "bald": 0.0,
              **self.rec.get("skin", {})}
         P, Q, N, ao, n = t.P, t.Q, t.N, t.ao, t.n
         x, y, z = P.T
@@ -136,7 +136,7 @@ class Painter:
         t.mul(1 - sock[:, None] * np.array([0.33, 0.42, 0.36], np.float32))
         t.mul(1 - 0.22 * K["age"] / 0.6 * g(0.05, -0.07, 1.60, 0.022))
         spots = sm(0.66, 0.86, value(Q, 330, 3)) * sm(0.45, 0.7, big) * live
-        t.mul(1 - 0.20 * spots[:, None] * np.array([0.6, 1, 1.1], np.float32))
+        t.mul(1 - 0.20 * K["spots"] * spots[:, None] * np.array([0.6, 1, 1.1], np.float32))
         if K["age"] > 0.8:                         # the brown spots of old skin
             old = sm(0.70, 0.80, value(Q, 120, 63)) * live * (K["age"] - 0.8) * 2.5
             t.mul(1 - 0.3 * np.clip(old, 0, 1)[:, None] * np.array([0.7, 1, 1.15], np.float32))
@@ -235,13 +235,19 @@ class Painter:
         t.mask[hid] = [0.45, 0, 0, 0.4]
 
     def extra(self, name) -> dict:
-        """The recipe's entry of a thing that hangs at the belt (extras.py)."""
+        """The recipe's entry of a thing that hangs at the belt (extras.py) or of a piece of gear (gear.py); `parts` there holds its small pieces."""
+        if name == "strap_b":
+            return next((e for e in self.rec.get("gear", []) if e["kind"] == "baldric"), {})
+        if name.startswith("gear_"):
+            e = next((e for e in self.rec.get("gear", []) if name[5:].startswith(e["kind"])), {})
+            part = name[5 + len(e.get("kind", "")):].lstrip("_")
+            return e if part in ("", "l", "r") else e.get("parts", {}).get(part, {})
         return next((e for e in self.rec.get("extras", []) if name.startswith("tail_" + e["kind"])), {})
 
     # ---- wool and linen
     def cloth(self, t, name) -> None:
         g = self.garment.get(name) or self.rec.get("legs" if name.startswith("wrap") else "belt" if name in ("belt", "tail") else "", None) or self.extra(name)
-        if name.startswith(("strap", "roll")):
+        if name.startswith(("strap", "roll")):               # (a baldric is leather)
             g = next(q for q in self.rec["garments"] if q["kind"] == ("apron" if name.startswith("strap") else "dress"))
         linen = self.mat[name] == "linen"
         c = g.get("colour", ["#7a705c", "#8d836e"] if linen else ["#4c4333", "#5d5241"])
@@ -265,7 +271,7 @@ class Painter:
             felt = 0.35 * sm(0.35, 0.7, fbm(Q, 30, 3, 12))
         else:
             tw = (0.5 + 0.5 * np.sin(2 * np.pi * (uu + vv) / per)) * 0.6 + (0.5 + 0.5 * np.sin(2 * np.pi * vv / (per * 0.62))) * 0.4
-            felt = sm(0.35, 0.7, fbm(Q, 30, 3, 12))
+            felt = np.ones(t.n, np.float32) if g.get("kind") == "hat" else sm(0.35, 0.7, fbm(Q, 30, 3, 12))
         amp = 1 - 0.65 * felt
         weave = tw * amp + 0.5 * (1 - amp)
         th = (warp + weft) / 2

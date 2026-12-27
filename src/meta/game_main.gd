@@ -49,6 +49,7 @@ var is_ready_to_play: bool = false
 var in_yard: bool = false
 var yard: CombatArena
 var yard_controller: YardController
+var character_menu: CharacterMenu
 var curtain: RunCurtain                  # not null: the run has ended
 var loading: LoadingScreen               # covers the picture while the valley is built; null again once it has faded
 ## Set before entering the tree: show the loading screen also where it is left out (tests and tool runs).
@@ -95,6 +96,7 @@ func _ready() -> void:
 	if _wants_loading_screen():
 		_show_loading_screen(saves != null and saves.resumed)
 	_build_valley(back)
+	SnowLine.make(self)                                  # LORE-4: the snow on the walls comes down with the Shadow
 	if back:
 		player.set_look(_stash_yaw, saves.look_pitch())
 	_begin.call_deferred()
@@ -195,6 +197,7 @@ func _on_run_ended(_cause: Enums.RunEnd) -> void:
 		player.feed(PlayerCommand.new())
 	opening.halted = true
 	pause_menu.close()
+	character_menu.close()
 	pause_menu.run_over = true
 	pause_menu.yard_button.disabled = true
 	curtain = RunCurtain.new()
@@ -358,7 +361,12 @@ func _build_player(back: bool = false) -> void:
 	PauseMenu.apply_fov(get_tree())
 	MicletDirector.make(world, player, opening)          # MOOD-14: the grey wolf of the night (game-design.md 8.7)
 	VillageDirector.make(world, player)                  # M3-06: the people of the village and their day
+	NamedStones.watch(player)                             # LORE-1: Pontirol may move and is remembered where seen
 	VillageWatch.make(world)                              # M3-05: who sees, what follows, the bodies nobody has found yet
+	AllSoulsCandles.make(world)                           # LORE-5: the candles for the dead on the graves
+	SkyHunt.make(world, player, opening)                 # the hunt in the sky (game-design.md 8.7)
+	Arsenal.arm(player)                                   # what is owned, nothing drawn
+	WeaponSpots.make(world, player)                       # the weapons still to be found
 
 
 ## The bed of the inn (poi_inn, M1-09) is the opening bed; the temporary spot near the inn is the
@@ -388,6 +396,14 @@ func _wire_menu() -> void:
 	if hud != null:
 		pause_menu.opened.connect(func() -> void: hud.visible = false)
 		pause_menu.closed.connect(func() -> void: hud.visible = true)
+	character_menu = CharacterMenu.new()
+	character_menu.name = "CharacterMenu"
+	character_menu.main = self
+	add_child(character_menu)
+	if hud != null:
+		character_menu.opened.connect(func() -> void: hud.visible = false)
+		character_menu.closed.connect(func() -> void: hud.visible = true)
+	pause_menu.character_requested.connect(character_menu.open)
 	pause_menu.opened.connect(func() -> void: pause_menu.yard_button.disabled = _run_over())
 	pause_menu.yard_requested.connect(enter_yard)
 	pause_menu.valley_requested.connect(leave_yard)

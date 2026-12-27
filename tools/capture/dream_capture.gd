@@ -1,6 +1,6 @@
 extends Node
 ## M1-12: captures of the Dream World as the player sees it: the real game, the bed, the fade, the Dream.
-## `python tools/gd.py capture dream_capture --out captures/d1/mirror --dream-look=mirror` (or `smoke`)
+## `python tools/gd.py capture dream_capture --out captures/d1/dream`
 ## `--software` (a software renderer): nothing is drawn while loading or settling; the frame times mean nothing.
 
 const MAIN: String = "res://scenes/main.tscn"
@@ -97,22 +97,8 @@ func _run() -> void:
 	await _shot("6_looking_at_water")
 	await _stand(Vector3(2.0, 0.0, -2.0), 3.0, 0.2)
 	await _shot("7_looking_back_to_entry")
-	if _dream.dressing != null and not _dream.dressing.fragments.is_empty():
-		var fr: DreamDressing.Fragment = _dream.dressing.fragments[0]
-		var p: Player = _main.player
-		p.velocity = Vector3.ZERO
-		p.global_position = fr.node.global_position + Vector3(0.0, 0.0, 4.0)
-		var d: Vector3 = fr.node.global_position - p.camera.global_position
-		p.rotation.y = atan2(-d.x, -d.z)
-		p.head.rotation.x = atan2(d.y, Vector2(d.x, d.z).length())
-		await _frames(1)
-		await _shot("8_debug_fragment")
 	var post_up: bool = get_tree().get_nodes_in_group(DreamPost.GROUP).size() > 0
-	print("[CAPTURE] fragments=%d" % _dream.dressing.fragments.size())
-	for fr: DreamDressing.Fragment in _dream.dressing.fragments.slice(0, 4):
-		var mi: MeshInstance3D = fr.node as MeshInstance3D
-		print("[CAPTURE] frag gpos=%s surfaces=%d aabb=%s vis=%s" % [fr.node.global_position, mi.mesh.get_surface_count(), mi.mesh.get_aabb(), mi.is_visible_in_tree()])
-	print("[CAPTURE] post_process_up=%s look=%s" % [post_up, DreamLook.kind_name(_dream.look)])
+	print("[CAPTURE] post_process_up=%s candles=%d out=%d" % [post_up, _dream.candles.candles.size(), _dream.candles.snuffed()])
 	_frame_ms.sort()
 	if not _frame_ms.is_empty():
 		print("[CAPTURE] dream frame_ms p50=%.2f p95=%.2f max=%.2f n=%d" % [_frame_ms[_frame_ms.size() / 2], _frame_ms[int(_frame_ms.size() * 0.95)], _frame_ms[-1], _frame_ms.size()])

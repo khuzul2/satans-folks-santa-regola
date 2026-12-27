@@ -154,6 +154,16 @@ func test_high_keeps_the_shadows_and_fog_of_the_project() -> void:
 	assert_true(t.ssil[1], "SSIL as before")
 
 
+func test_cinematic_is_high_plus_only_what_shows() -> void:
+	var t: GraphicsTuning = GraphicsQuality.tuning()
+	for same: Variant in [t.scaling_3d_scale, t.ssr_steps, t.fog_volume_size, t.fog_volume_depth]:
+		assert_eq(same[2], same[1], "costs and does not show: %s" % [same])
+	for more: Variant in [t.lamp_shadows, t.tree_range]:
+		assert_eq(more[0], more[1], "Low as High: %s" % [more])
+		var above: bool = more[2] > more[1]
+		assert_true(above, "Cinematic more: %s" % [more])
+
+
 func test_the_button_goes_round_and_applies_at_once() -> void:
 	var quality: GraphicsQuality = GraphicsQuality.new()
 	_tree().root.add_child(quality)
@@ -208,9 +218,9 @@ func test_a_new_environment_starts_on_the_players_level() -> void:
 		other.free()
 
 
-## Low has no screen-space reflections; High and Cinematic have them, with more steps, and the puddles mirror only then.
+## Low has no screen-space reflections; High and Cinematic have them, and the puddles mirror only then.
 func _reflects(controller: WorldEnvironmentController, level: int) -> void:
-	var steps: int = [0, 48, 96][level]
+	var steps: int = [0, 48, 48][level]
 	var env: Environment = controller.environment
 	assert_eq(GraphicsQuality.tuning().ssr_steps[level], steps, "tuning %d" % level)
 	assert_eq(env.ssr_enabled, steps > 0, "ssr %d" % level)
@@ -228,11 +238,10 @@ func test_the_dream_has_no_reflections_and_the_puddles_know_it() -> void:
 	controller.follow_clock = false
 	controller.grass_on = false
 	_tree().root.add_child(env)
-	for kind: DreamLook.Kind in [DreamLook.Kind.MIRROR, DreamLook.Kind.SMOKE]:
-		var dream: Environment = DreamLook.environment(kind)
-		assert_false(dream.ssr_enabled, "the Dream's own environment")
-		controller.push_override(dream)
-		assert_almost(controller.puddle_mirror, 0.0, 0.0001, "while the Dream is shown")
-		controller.pop_override()
-		assert_almost(controller.puddle_mirror, 1.0, 0.0001, "back in the valley")
+	var dream: Environment = DreamLook.environment()
+	assert_false(dream.ssr_enabled, "the Dream's own environment")
+	controller.push_override(dream)
+	assert_almost(controller.puddle_mirror, 0.0, 0.0001, "while the Dream is shown")
+	controller.pop_override()
+	assert_almost(controller.puddle_mirror, 1.0, 0.0001, "back in the valley")
 	env.free()

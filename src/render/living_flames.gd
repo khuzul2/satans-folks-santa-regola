@@ -7,7 +7,8 @@ extends Node
 const CANDLE_SHADER: String = "res://shaders/candle_flame.gdshader"
 ## Window panes and forge coals move in their shader (glow.gdshader): held still with everything else for captures.
 const GLOW_MATERIALS: Array[String] = ["res://scenes/world/buildings/window_glow.tres", "res://scenes/world/buildings/forge_glow.tres",
-		"res://scenes/world/buildings/belfry_glow.tres"]
+		"res://scenes/world/buildings/belfry_glow.tres", "res://scenes/world/buildings/clear_window_glow.tres",
+		"res://scenes/world/buildings/inn_window_glow.tres"]
 ## The glass of the lanterns in baked places moves with their lamps through this material (iron_lantern.gdshader).
 const LANTERN_GLASS: String = "res://scenes/world/buildings/iron_lantern_glow.tres"
 const LANTERN_GLASS_FLAMES: int = 32     # the shader's array length

@@ -26,6 +26,7 @@ static var _stand_in: ShaderMaterial
 static var _billboards: Dictionary = {}  # the plain material's path -> ShaderMaterial
 static var _trunks: Dictionary = {}      # a master_world material -> its copy that takes the foot mist
 static var _meshes: Dictionary = {}      # a mesh -> its copy whose surfaces take the foot mist
+static var _followers: Array[ShaderMaterial] = []    # other far materials (the Nardis fall), fed like the rest
 
 var controller: WorldEnvironmentController
 var _tuning: FarLandTuning
@@ -72,6 +73,12 @@ static func billboard_material(path: String = BILLBOARD_MATERIAL) -> ShaderMater
 		_copy_billboard_colour(path)
 	var found: ShaderMaterial = _billboards[path]
 	return found
+
+
+## A far material that is made elsewhere takes the same fog and mist.
+static func follow(material: ShaderMaterial) -> void:
+	if not _followers.has(material):
+		_followers.append(material)
 
 
 ## `mesh` as it is drawn far off (VegetationField, the trees of one level): the same, with the foot mist on its bark and
@@ -187,6 +194,7 @@ func sync() -> void:
 		mist = mist + moon
 	var drift: float = sin(hour / 24.0 * TAU) * _tuning.mist_drift_m
 	var fed: Array[ShaderMaterial] = _materials.duplicate()
+	fed.append_array(_followers)
 	for copies: Dictionary in [_billboards, _trunks]:
 		for copy: ShaderMaterial in copies.values():
 			fed.append(copy)
