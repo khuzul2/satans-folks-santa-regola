@@ -98,32 +98,48 @@ func add_infant(def: ActorDef) -> void:
 ## one house in different colours. Of DEALS dealings the best is taken.
 func deal_dyes(world_seed: int) -> void:
 	var rng: RandomNumberGenerator = director._own_rng(world_seed, &"child_dyes")
-	var best: Array[VillageLooks.Look] = []
+	# what every dealing asks again, once: each child's dyes, their keys and their house
+	var dyes: Array[Array] = []
+	var keys: Array[Array] = []
+	var houses: Array[String] = []
+	for p: VillageDirector.Person in kids:
+		var mine: Array[StringName] = director.looks.dyes_of_child(p.wear.body)
+		dyes.append(mine)
+		var named: Array[StringName] = []
+		for dye: StringName in mine:
+			named.append(VillageLooks.child_dyed(p.wear, dye, 0).key())
+		keys.append(named)
+		houses.append(house_of(p.own_home))
+	var best: PackedInt32Array = []
 	var best_cost: int = 1 << 30
+	var dealt: PackedInt32Array = []
+	dealt.resize(kids.size())
 	for deal: int in range(DEALS):
-		var looks: Array[VillageLooks.Look] = []
+		for i: int in range(dealt.size()):
+			dealt[i] = rng.randi_range(0, dyes[i].size() - 1)   # all drawn: the next dealing starts at the same number
 		var worn: Dictionary[StringName, int] = {}
-		var in_house: Dictionary[String, Array] = {}
+		var in_house: Dictionary[String, int] = {}         # "house/dye" -> how many
 		var cost: int = 0
-		for p: VillageDirector.Person in kids:
-			var dyes: Array[StringName] = director.looks.dyes_of_child(p.wear.body)
-			var house: String = house_of(p.own_home)
-			var there: Array = in_house.get(house, [])
-			var k: int = rng.randi_range(0, dyes.size() - 1)
-			var look: VillageLooks.Look = VillageLooks.child_dyed(p.wear, dyes[k], k)
-			cost += worn.get(look.key(), 0) * 100 + there.count(dyes[k])
-			looks.append(look)
-			worn[look.key()] = worn.get(look.key(), 0) + 1
-			there.append(dyes[k])
-			in_house[house] = there
+		for i: int in range(dealt.size()):
+			var key: StringName = keys[i][dealt[i]]
+			var there: String = "%s/%s" % [houses[i], dyes[i][dealt[i]]]
+			var same: int = worn.get(key, 0)
+			var alike: int = in_house.get(there, 0)
+			cost += same * 100 + alike
+			if cost >= best_cost:
+				break                                      # this dealing cannot be the best any more
+			worn[key] = same + 1
+			in_house[there] = alike + 1
 		if cost < best_cost:
 			best_cost = cost
-			best = looks
+			best = dealt.duplicate()
 		if cost == 0:
 			break
 	for i: int in range(best.size()):
-		kids[i].wear = best[i]
-		kids[i].look = best[i].index
+		var k: int = best[i]
+		var dye: StringName = dyes[i][k]
+		kids[i].wear = VillageLooks.child_dyed(kids[i].wear, dye, k)
+		kids[i].look = kids[i].wear.index
 
 
 # --- the parent ------------------------------------------------------------------------------------------------------
