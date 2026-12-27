@@ -47,7 +47,7 @@ static var _tuning: ExactCuts = null
 	&"en_villager_f": PackedInt32Array([108, 12]),
 	&"en_villager_f_b": PackedInt32Array([108, 12]),
 	&"en_watchman": PackedInt32Array([108, 12]),
-	&"en_villager_film_light": PackedInt32Array([192, 50]),                     # belt and its hanging tail, on the light body that is cut
+	&"en_villager_film_light": PackedInt32Array([165, 42]),                     # belt and its hanging tail, on the light body that is cut
 	&"en_folk_f_light": PackedInt32Array([191]),                                # belt and what hangs from it
 	&"en_folk_watch_light": PackedInt32Array([156, 110, 44, 40, 16]),           # belt and what hangs from it
 	&"en_folk_oldw_light": PackedInt32Array([192]),                             # belt and what hangs from it
