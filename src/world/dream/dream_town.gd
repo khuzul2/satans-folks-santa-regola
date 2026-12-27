@@ -39,11 +39,11 @@ const SKY_GROUND: Color = Color(1.05, 1.45, 1.95)
 const SKY_SUNK_M: float = 21.0
 ## How much the water still mirrors when looked at from above (the Dream's 0.32 turns the open square grey).
 const MIRROR_FLOOR: float = 0.2
-const DEFAULT_LOUD: StringName = &"poi_square_row_5"
 ## Between the church's tower and the one hanging over it.
 const TOWER_GAP_M: float = 4.0
-const MET_FLAG: StringName = &"dream_met_mestema"
-const MESTEMA_LINES: int = 6
+const MET_FLAG: StringName = &"dream_met_mestema"      # set by his talk once the story is told
+const ANSWERED_FLAG: StringName = &"mestema_answered"  # one answer a visit
+const HEARD_FLAG: String = "dream_heard_"              # + the sleeper's actor id: heard to the last line
 const GLOWS_MAX: int = 24
 const LOOK_DOT: float = 0.96
 const LOOK_M: float = 14.0
@@ -62,12 +62,14 @@ var roster: Array[DreamRoster.Entry] = []  # everybody of the village, here toni
 var crowd: DreamCrowd = DreamCrowd.new()
 var prewarming: bool = false               # only a few stand-ins, for the loading
 var mestema: DreamSleeper = null
+var mestema_talk: DreamMestemaTalk = null
+var loud: DreamRoster.Loud = null          # tonight's loud house and its owner
 var well: Interactable = null
 var candle_share: float = 1.0
 var wrapped: int = 0                    # times the player has walked out of the haze and in again
 var _closing: float = -1.0
 var _out: int = 0                       # candles put out
-var _told_to: int = 0                   # the line of his story Mestema has got to
+var _speaker: DreamSleeper = null        # whose speech was begun last
 
 
 func _ready() -> void:
@@ -80,16 +82,20 @@ func _ready() -> void:
 	_build_town()
 	_build_floor()
 	var there: Array[DreamRoster.Entry] = _who_is_there()
+	loud = _tonights_loud()
 	_build_well()
 	_build_light(there)
 	_build_people(there)
 	_build_sky()
 	_build_ui()
+	speech.line_started.connect(_on_line_started)
 	_apply_level()
 	Settings.graphics_changed.connect(_apply_level)
 
 
 func enter(p_player: Player) -> void:
+	if not inside and not prewarming:
+		Game.set_flag(ANSWERED_FLAG, false)       # a visit begins
 	player = p_player
 	inside = true
 	is_finished = false
@@ -108,6 +114,7 @@ func enter(p_player: Player) -> void:
 
 ## Undoes everything `enter` did; the player stays where they are (the caller places them).
 func leave() -> void:
+	mestema_talk.close()
 	inside = false
 	if player != null and is_instance_valid(player):
 		player.velocity = Vector3.ZERO
@@ -115,6 +122,12 @@ func leave() -> void:
 	_end_look()
 	_restore_lights()
 	_show_world()
+
+
+func _exit_tree() -> void:
+	if mestema_talk != null:
+		mestema_talk.close()
+	super()
 
 
 ## `share` 1..0 of the visit is left: below a quarter the candles go out one by one and the haze comes in.
@@ -127,12 +140,15 @@ func fade_out_candle(share: float) -> void:
 		lights.candles.put_out(order.slice(_out, want))
 		_out = want
 	lights.dim(1.0 - gone)
+	if candle_share <= 0.0:
+		mestema_talk.close()
 
 
 ## One house burns more than the others: a POI id, with or without its "poi_".
 func set_loud_house(id: StringName) -> void:
-	var full: StringName = id if String(id).begins_with("poi_") else StringName("poi_" + String(id))
+	var full: StringName = id if id == &"" or String(id).begins_with("poi_") else StringName("poi_" + String(id))
 	lights.set_loud_house(full, town)
+	_show_glows()
 
 
 ## How far out the haze closes, toward `dir` (unit, town xz).
@@ -216,37 +232,32 @@ func _process(delta: float) -> void:
 	if not inside:
 		return
 	crowd.step(delta, _calm, lights.candles, player.camera, player.global_position, dream_environment.fog_depth_end)
-	mestema.set_talking(speech.speaking_id() in [mestema.id, &"TOWN_MESTEMA_AGAIN"])
-	_follow_story()
-
-
-## His story counts as heard once its last line has begun.
-func _follow_story() -> void:
-	if speech.speaking_id() != mestema.id:
-		return
-	_told_to = speech.index
-	if _told_to == speech.keys.size() - 1 and not Game.flag(MET_FLAG):
-		Game.set_flag(MET_FLAG)
 
 
 func _on_sleeper(s: DreamSleeper) -> void:
-	if is_finished:
+	if is_finished or candle_share <= 0.0 or mestema_talk.is_open():
 		return
-	if speech.speaking_id() == s.id or speech.speaking_id() == StringName(String(s.id) + "_AGAIN"):
+	if s == mestema:
+		if mestema_talk.open():
+			speech.stop()
+	elif s == _speaker and speech.is_speaking():
 		speech.advance()
-		_follow_story()
-	elif s == mestema:
-		if Game.flag(MET_FLAG):
-			speech.say(&"TOWN_MESTEMA_AGAIN", [&"DREAM_TOWN_MESTEMA_AGAIN"] as Array[StringName])
-		else:
-			speech.say(s.id, s.line_keys(), _told_to)
 	else:
-		speech.say(s.id, s.line_keys())
+		_speaker = s
+		var says: StringName = loud.says if loud != null and loud.who == s.actor_id else s.id
+		speech.say(says, DreamSpeech.line_keys(says, DreamRoster.lines_of(says)))
+
+
+## A sleeper counts as heard once the last line of their speech has begun.
+func _on_line_started(_id: StringName, index: int) -> void:
+	if _speaker != null and index == speech.keys.size() - 1:
+		Game.set_flag(StringName(HEARD_FLAG + String(_speaker.actor_id)))
 
 
 func _on_well(_actor: Node) -> void:
 	if is_finished:
 		return
+	mestema_talk.close()
 	is_finished = true
 	well.enabled = false
 	finished.emit()
@@ -355,6 +366,14 @@ func _who_is_there() -> Array[DreamRoster.Entry]:
 	return out
 
 
+## Without a village (tests, the loading) the first of the valley's order.
+func _tonights_loud() -> DreamRoster.Loud:
+	var list: Array[DreamRoster.Loud] = DreamRoster.load_loud(roster)
+	var village: VillageDirector = null if prewarming else VillageDirector.current()
+	return DreamRoster.loud_of(list, Game.state.valley.world_seed, Clock.day() if village != null else 0, _is_dead,
+			village.on_watch if village != null else Callable())
+
+
 static func _is_dead(who: StringName) -> bool:
 	return Game.state.valley.dead_npcs.has(who) or (Game.state.npcs.has(who) and not Game.npc(who).alive)
 
@@ -375,11 +394,14 @@ func _build_people(there: Array[DreamRoster.Entry]) -> void:
 		sleepers.append(s)
 		crowd.add(s)
 	var his: VillageLooks.Look = VillageLooks.load_default().looks_for(&"npc_madman")[0]
-	mestema = _sleeper_node(&"TOWN_MESTEMA", &"npc_madman", his, DreamSleeperPose.Act.SIT, MESTEMA_LINES,
+	mestema = _sleeper_node(&"TOWN_MESTEMA", &"npc_madman", his, DreamSleeperPose.Act.SIT, 0,
 			&"PROMPT_DREAM_TOWN_MESTEMA")
 	mestema.position = MESTEMA_AT
 	mestema.rotation.y = atan2(MESTEMA_AT.x, MESTEMA_AT.z)
 	crowd.add(mestema)
+	mestema_talk = DreamMestemaTalk.new()
+	mestema_talk.sitter = mestema
+	add_child(mestema_talk)
 
 
 static func _candle_holders(there: Array[DreamRoster.Entry]) -> int:
@@ -422,13 +444,15 @@ func _build_light(there: Array[DreamRoster.Entry]) -> void:
 		if h.panes != null:
 			lights.panes[h.id] = _mesh(get_node("Houses") as Node3D, String(h.id) + "_panes", h.panes,
 					NO_MIRROR_LAYER if h.far_from_well > 70.0 and h.id != &"poi_inn" else RENDER_LAYER)
-	lights.set_loud_house(DEFAULT_LOUD, town)
-	var glows: PackedVector4Array = PackedVector4Array()
-	for g: Vector4 in lights.drowned:
-		if glows.size() < GLOWS_MAX:
-			glows.append(g + Vector4(0.0, DEPTH_M, 0.0, 0.0))
-	water_material.set_shader_parameter(&"glow_count", glows.size())
-	water_material.set_shader_parameter(&"glow_at", glows)
+	set_loud_house(loud.house if loud != null else &"")
+
+
+## The windows under the water, as the water glows with them.
+func _show_glows() -> void:
+	var glows: DreamTownLight.Glows = lights.glows(GLOWS_MAX, DEPTH_M)
+	water_material.set_shader_parameter(&"glow_count", glows.at.size())
+	water_material.set_shader_parameter(&"glow_loud", glows.loud_count)
+	water_material.set_shader_parameter(&"glow_at", glows.at)
 
 
 ## The village hung upside down, and over the church the church itself, its tower reaching down for the tower below.

@@ -18,6 +18,7 @@ var _port: SubViewport
 
 
 func before_each() -> void:
+	Game.new_game(1)
 	_tree = Engine.get_main_loop() as SceneTree
 	_port = SubViewport.new()
 	_port.own_world_3d = true
@@ -28,7 +29,6 @@ func before_each() -> void:
 		if _main.is_ready_to_play:
 			break
 		await _tree.physics_frame
-	Game.set_flag(DreamTown.MET_FLAG, false)
 
 
 func after_each() -> void:
@@ -39,6 +39,7 @@ func after_each() -> void:
 		_port = null
 		_main = null
 		await _frames(3)
+	Game.new_game(1)
 
 
 func _frames(n: int) -> void:
@@ -222,12 +223,11 @@ func test_every_sleeper_speaks_and_holds_a_candle() -> void:
 				"%s: the flame is in the hand, at %s" % [one.actor_id, flame])
 		one.interactable.trigger(_main.player)
 		await _frames(2)
-		assert_eq(town.subtitle.text, tr(one.line_keys()[0]), String(one.actor_id))
+		var first: StringName = one.line_keys()[0]
+		if one.actor_id == town.loud.who:
+			first = StringName("DREAM_%s_1" % town.loud.says)
+		assert_eq(town.subtitle.text, tr(first), String(one.actor_id))
 	assert_eq(town.mestema.interactable.prompt_key, &"PROMPT_DREAM_TOWN_MESTEMA")
-	town.mestema.interactable.trigger(_main.player)
-	await _frames(2)
-	assert_eq(town.subtitle.text, tr(&"DREAM_TOWN_MESTEMA_1"))
-	assert_false(Game.flag(DreamTown.MET_FLAG), "his story is not heard yet")
 
 
 func test_the_whole_village_is_there_but_the_watch() -> void:
@@ -339,31 +339,225 @@ func s_trigger(s: DreamSleeper) -> void:
 	s.interactable.trigger(_main.player)
 
 
-func test_mestemas_story_counts_only_when_told_to_the_end() -> void:
+func _sleeper(town: DreamTown, who: StringName) -> DreamSleeper:
+	for one: DreamSleeper in town.sleepers:
+		if one.actor_id == who:
+			return one
+	return null
+
+
+## The player steps up to Mestema and uses him.
+func _sit(town: DreamTown) -> Talk:
+	await _put(town, Vector3(2.2, 0.15, 0.4))
+	s_trigger(town.mestema)
+	await _frames(2)
+	return _main.talks.talk
+
+
+## Goes on to the next answers or to the end; the lines said on the way, without their prefix.
+func _listen(talk: Talk) -> PackedStringArray:
+	var out: PackedStringArray = []
+	for i: int in range(20):
+		if not talk.is_open():
+			break
+		out.append(String(talk.line.text_key).trim_prefix("DLG_DREAM_MESTEMA_"))
+		if not talk.line.choice_keys.is_empty():
+			break
+		talk.confirm()
+	return out
+
+
+func _hands(town: DreamTown) -> StringName:
+	return (town.mestema.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer).current_animation
+
+
+func _leave(town: DreamTown) -> void:
+	town.leave()
+	town.queue_free()
+	await _frames(5)
+
+
+func test_mestema_talks_and_answers_one_question_a_visit() -> void:
 	var town: DreamTown = await _enter()
-	var q: DreamSleeper = town.mestema
-	s_trigger(q)
+	s_trigger(town.sleepers[5])
 	await _frames(2)
-	s_trigger(q)
-	s_trigger(q)
+	assert_true(town.speech.is_speaking())
+	var talk: Talk = await _sit(town)
+	assert_not_null(talk, "the talk is open")
+	if talk == null:
+		return
+	assert_false(town.speech.is_speaking(), "the sleeper is silenced")
+	assert_eq(talk.line.name_key, &"NPC_MESTEMA_NAME")
+	assert_eq(talk.line.npc_id, &"npc_madman")
+	assert_eq(_main.player.state_id, PlayerFsm.Id.DIALOGUE)
+	assert_eq(_hands(town), DreamSleeper.SEATED_TALK)
+	await _frames(ceili(DreamSpeech.hold_s(tr(talk.line.text_key)) * 60.0) + 10)
+	assert_eq(_hands(town), DreamSleeper.SEATED_IDLE, "the hands rest once the line is read")
+	talk.confirm()
 	await _frames(2)
-	assert_eq(town.subtitle.text, tr(&"DREAM_TOWN_MESTEMA_3"))
-	s_trigger(town.sleepers[0])                      # cut off
+	assert_eq(_hands(town), DreamSleeper.SEATED_TALK, "and go again with the next")
+	var said: PackedStringArray = _listen(talk)
+	assert_eq(said[said.size() - 1], "ASK_1", str(said))
+	assert_true(said.has("STORY_6") and Game.flag(DreamTown.MET_FLAG), "the story is told")
+	talk.choose(0)
+	said = _listen(talk)
+	assert_eq(said, PackedStringArray(["CAVE_1", "CAVE_2", "WANT_GARLIC"]))
+	assert_false(talk.is_open())
+	assert_eq(_main.player.state_id, PlayerFsm.Id.FREE)
 	await _frames(2)
-	assert_false(Game.flag(DreamTown.MET_FLAG))
-	s_trigger(q)
-	await _frames(2)
-	assert_eq(town.subtitle.text, tr(&"DREAM_TOWN_MESTEMA_3"), "on from the line he was cut off at")
-	for i: int in range(DreamTown.MESTEMA_LINES - 3):
-		assert_false(Game.flag(DreamTown.MET_FLAG), "not before the last line")
-		s_trigger(q)
+	assert_eq(_hands(town), DreamSleeper.SEATED_IDLE)
+	talk = await _sit(town)
+	assert_eq(_listen(talk), PackedStringArray(["CANDLE"]), "one answer a visit")
+	town.enter(_main.player)
+	assert_true(Game.flag(&"mestema_answered"), "entering twice begins no new visit")
+	await _leave(town)
+	# the next visit, the pocket empty
+	town = await _enter()
+	assert_false(Game.flag(&"mestema_answered"))
+	talk = await _sit(town)
+	assert_eq(_listen(talk), PackedStringArray(["GREET", "GARLIC_NO", "ASK_1"]))
+	talk.choose(talk.line.choice_keys.size() - 1)        # not now
+	assert_false(talk.is_open())
+	await _leave(town)
+	# and with the garlic
+	Game.add_item(&"itm_garlic", 1)
+	town = await _enter()
+	talk = await _sit(town)
+	assert_eq(_listen(talk), PackedStringArray(["GREET", "GARLIC_YES", "GARLIC_WHY", "ASK_1"]))
+	assert_true(Game.flag(&"mestema_had_garlic"))
+
+
+func test_the_talk_ends_with_the_well_the_candle_and_the_town() -> void:
+	for way: String in ["well", "candle", "leave", "gone", "walked"]:
+		Game.new_game(1)
+		var town: DreamTown = await _enter()
+		assert_not_null(await _sit(town), way)
+		if way == "well":
+			town.well.trigger(_main.player)
+		elif way == "candle":
+			town.fade_out_candle(0.0)
+		elif way == "leave":
+			town.leave()
+		elif way == "gone":
+			_main.remove_child(town)
+		else:
+			await _put(town, Vector3(6.0, 0.15, 6.0))
 		await _frames(2)
-	assert_true(Game.flag(DreamTown.MET_FLAG), "the last line has begun")
-	s_trigger(town.sleepers[0])
-	await _frames(2)
-	s_trigger(q)
-	await _frames(2)
-	assert_eq(town.subtitle.text, tr(&"DREAM_TOWN_MESTEMA_AGAIN"), "the second time he says less")
+		assert_null(_main.talks.talk, way)
+		assert_eq(_main.player.state_id, PlayerFsm.Id.FREE, way)
+		if way == "candle":
+			assert_null(await _sit(town), "nothing begins once the candle is out")
+		if way == "gone":
+			town.free()
+		else:
+			await _leave(town)
+
+
+func test_the_keys_alone_get_through_the_talk_and_the_eye_finds_his_face() -> void:
+	var town: DreamTown = await _enter()
+	Game.set_flag(DreamTown.MET_FLAG)
+	await _put(town, Vector3(2.2, 0.15, 0.4))
+	var to: Vector3 = town.mestema.global_position + Vector3.UP * 0.9 - _main.player.camera.global_position
+	_main.player.set_look(atan2(-to.x, -to.z), atan2(to.y, Vector2(to.x, to.z).length()))
+	await _frames(5)
+	var press: PlayerCommand = PlayerCommand.make(Vector2.ZERO, [], [InputActions.INTERACT])
+	_main.player.feed(press)
+	await _frames(40)
+	assert_not_null(_main.talks.talk, "opened by the key")
+	if _main.talks.talk == null:
+		return
+	var head: Vector3 = town.mestema.skeleton.global_transform \
+			* town.mestema.skeleton.get_bone_global_pose(town.mestema.skeleton.find_bone("Head")).origin
+	assert_true(head.y - town.mestema.global_position.y < 1.45, "he sits: %.2f" % (head.y - town.mestema.global_position.y))
+	var eye: Camera3D = _main.player.camera
+	assert_true((-eye.global_basis.z).dot(eye.global_position.direction_to(head)) > 0.995, "looking at his face")
+	for i: int in range(12):
+		if _main.talks.talk == null:
+			break
+		if not _main.talks.talk.line.choice_keys.is_empty():
+			_main.talks.talk.selected = _main.talks.talk.line.choice_keys.size() - 1
+		_main.player.feed(PlayerCommand.make(Vector2.ZERO, [], [InputActions.INTERACT]))
+		await _frames(3)
+	assert_null(_main.talks.talk, "to the end")
+	assert_eq(_main.player.state_id, PlayerFsm.Id.FREE)
+
+
+func test_a_sleeper_is_heard_once_the_last_line_has_begun() -> void:
+	var town: DreamTown = await _enter()
+	town.loud = null
+	var smith: DreamSleeper = _sleeper(town, &"npc_blacksmith")
+	var herbalist: DreamSleeper = _sleeper(town, &"npc_herbalist")
+	s_trigger(smith)
+	s_trigger(smith)
+	assert_false(Game.flag(&"dream_heard_npc_blacksmith"), "not before the last line")
+	s_trigger(smith)                                     # pressed on as fast as one can
+	assert_true(Game.flag(&"dream_heard_npc_blacksmith"))
+	s_trigger(herbalist)
+	s_trigger(smith)                                     # cut off
+	for i: int in range(300):
+		town.speech.tick(0.1)
+	assert_false(Game.flag(&"dream_heard_npc_herbalist"))
+	s_trigger(herbalist)
+	for i: int in range(300):
+		town.speech.tick(0.1)
+	assert_true(Game.flag(&"dream_heard_npc_herbalist"), "told by time")
+	s_trigger(_sleeper(town, &"amb_01"))
+	assert_true(Game.flag(&"dream_heard_amb_01"), "one line is the last")
+
+
+func test_the_owner_of_the_loud_house_has_more_to_tell() -> void:
+	var town: DreamTown = await _enter()
+	var smiths: DreamRoster.Loud = DreamRoster.load_loud(town.roster)[0]
+	assert_eq(smiths.who, &"npc_blacksmith")
+	town.loud = smiths
+	var smith: DreamSleeper = _sleeper(town, smiths.who)
+	for i: int in range(3):
+		s_trigger(smith)
+		assert_eq(town.subtitle.text, tr("DREAM_TOWN_LOUD_SMITH_%d" % (i + 1)))
+	assert_true(Game.flag(&"dream_heard_npc_blacksmith"))
+
+
+func test_tonights_house_follows_the_day_and_skips_the_dead() -> void:
+	var houses: Dictionary[StringName, bool] = {}
+	var list: Array[DreamRoster.Loud] = DreamRoster.load_loud(DreamRoster.load_default())
+	var none: Callable = func(_w: StringName) -> bool: return false
+	for day: int in [0, 1]:
+		Game.state.time.day = day
+		var town: DreamTown = await _enter()
+		assert_eq(town.loud.who, DreamRoster.loud_of(list, 1, day, none).who, "day %d" % day)
+		assert_eq(town.lights.loud, town.loud.house)
+		houses[town.loud.house] = true
+		await _leave(town)
+	assert_eq(houses.size(), 2, "another house the next night")
+	var first: StringName = DreamRoster.loud_of(list, 1, 1, none).who
+	Game.kill_npc(first, &"", 0)
+	await _frames(3)
+	var after: DreamTown = await _enter()
+	assert_ne(after.loud.who, first)
+
+
+func test_every_loud_house_can_be_seen_to_burn() -> void:
+	var town: DreamTown = await _enter()
+	for l: DreamRoster.Loud in DreamRoster.load_loud(town.roster):
+		town.set_loud_house(l.house)
+		await _frames(1)
+		var house: DreamTownBuild.House = town.town.house(l.house)
+		var bright: int = 0
+		for lamp: OmniLight3D in town.lights.lamps:
+			if is_equal_approx(lamp.light_energy, DreamTownLight.LOUD_ENERGY) and lamp.position.y > 0.0 \
+					and Vector2(lamp.position.x - house.at.x, lamp.position.z - house.at.z).length() < 16.0:
+				bright += 1
+		assert_true(bright >= 1, "%s: a bright lamp over the water" % l.house)
+		var lit: bool = town.lights.panes.has(l.house)
+		if lit:
+			assert_eq(town.lights.panes[l.house].get_instance_shader_parameter(&"night_level"), 1.0, String(l.house))
+		var under: int = town.water_material.get_shader_parameter(&"glow_loud")
+		assert_true(lit or under > 0, "%s: its windows burn, over the water or under it" % l.house)
+		if l.house == &"poi_inn":
+			assert_true(under >= 8, "the drowned inn glows: %d" % under)
+			var glows: PackedVector4Array = town.water_material.get_shader_parameter(&"glow_at")
+			for i: int in range(under):
+				assert_true(Vector2(glows[i].x - house.at.x, glows[i].z - house.at.z).length() < 16.0, "its own panes first")
 
 
 func test_the_well_ends_the_visit_once() -> void:

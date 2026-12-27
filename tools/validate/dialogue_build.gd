@@ -94,7 +94,7 @@ func _objects(d: Dictionary, key: String) -> Array[Dictionary]:
 
 
 func _dialogue(d: Dictionary) -> void:
-	_only(d, ["id", "npc", "start", "dream", "nodes", "fallout"], "the file")
+	_only(d, ["id", "npc", "start", "name", "dream", "nodes", "fallout"], "the file")
 	var id: String = _id(d.get("id", ""), "`id`")
 	var npc: String = _id(d.get("npc", ""), "`npc`")
 	var start: String = _id(d.get("start", ""), "`start`")
@@ -127,9 +127,19 @@ func _dialogue(d: Dictionary) -> void:
 	out += "\n[resource]\nscript = ExtResource(\"dialogue_def\")\nid = &\"%s\"\nnpc_id = &\"%s\"\nstart_id = &\"%s\"\n" % [id, npc, start]
 	if dream:
 		out += "dream = true\n"
+	if d.has("name"):
+		out += "name_key = &\"%s\"\n" % _name_key(d["name"])
 	out += "nodes = Array[ExtResource(\"dialogue_node\")]([%s])\n" % ", ".join(refs)
 	out += _fallout(d, id, dream)
 	files[id + ".tres"] = out
+
+
+## `name`: the key of the speaker's name in this talk, a word of another table; the content check looks it up.
+func _name_key(value: Variant) -> String:
+	var s: String = str(value)
+	if not (value is String) or not s.is_valid_ascii_identifier() or s != s.to_upper():
+		_fail("`name` must be a text key in capitals, got `%s`" % s)
+	return s
 
 
 ## The lines of the bell (studio/talk/plan.md, "The price of sin in play"): the `fallout` line of the .tres, or nothing.

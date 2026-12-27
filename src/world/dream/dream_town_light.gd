@@ -29,12 +29,20 @@ const LIT: Array[StringName] = [&"poi_rectory", &"poi_smith", &"poi_inn", &"poi_
 const LIT_LEVEL: float = 0.55
 const WINDOW_ENERGY: float = 0.9
 const LOUD_ENERGY: float = 2.8
+const ROOF_TOWARD_M: float = 6.0                 # from a drowned house's middle toward the well
+const ROOF_LAMP_Y: float = 3.0
+
+
+class Glows extends RefCounted:
+	var at: PackedVector4Array = PackedVector4Array()
+	var loud_count: int = 0
 
 var moon: DirectionalLight3D = null
 var mist: Array[FogVolume] = []
 var candles: DreamCandles = null
 var lamps: Array[OmniLight3D] = []
 var drowned: Array[Vector4] = []                 # the panes under the water, town space: xyz, and the way they face
+var drowned_place: Array[StringName] = []        # whose each of them is
 var panes: Dictionary[StringName, MeshInstance3D] = {}
 var loud: StringName = &""
 var _window_lamps: Dictionary[StringName, Array] = {}
@@ -62,11 +70,15 @@ func build(town: DreamTownBuild.Town, keep_clear: PackedVector2Array, held: int)
 	candles = DreamCandles.new()
 	add_child(candles)
 	candles.build(list)
+	var under: Array[DreamTownBuild.Pane] = []
 	for w: DreamTownBuild.Pane in town.windows:
 		if w.at.y < -0.25 and w.at.y > -6.5 and Vector2(w.at.x, w.at.z).length() < 100.0:
-			drowned.append(Vector4(w.at.x, w.at.y, w.at.z, atan2(w.out.x, w.out.z)))
-	drowned.sort_custom(func(a: Vector4, b: Vector4) -> bool:
-		return Vector2(a.x, a.z).length_squared() < Vector2(b.x, b.z).length_squared())
+			under.append(w)
+	under.sort_custom(func(a: DreamTownBuild.Pane, b: DreamTownBuild.Pane) -> bool:
+		return Vector2(a.at.x, a.at.z).length_squared() < Vector2(b.at.x, b.at.z).length_squared())
+	for w: DreamTownBuild.Pane in under:
+		drowned.append(Vector4(w.at.x, w.at.y, w.at.z, atan2(w.out.x, w.out.z)))
+		drowned_place.append(w.place)
 
 
 ## The candles the fading of the player's own takes with it, farthest first.
@@ -74,7 +86,7 @@ func order() -> PackedInt32Array:
 	return _order
 
 
-## Lights one building's windows more than all others.
+## Lights one building's windows more than all others. One whose windows are all under the water (the inn) burns above it.
 func set_loud_house(id: StringName, town: DreamTownBuild.Town) -> void:
 	loud = id
 	for house: StringName in panes:
@@ -98,6 +110,22 @@ func set_loud_house(id: StringName, town: DreamTownBuild.Town) -> void:
 		if not _window_lamps.has(w.place):
 			_window_lamps[w.place] = []
 		_window_lamps[w.place].append(lamp)
+	var home: DreamTownBuild.House = town.house(id)
+	if home != null and not per_house.has(id):
+		var toward: Vector2 = -Vector2(home.at.x, home.at.z).normalized() * ROOF_TOWARD_M
+		_window_lamps[id] = [_omni(Vector3(home.at.x + toward.x, ROOF_LAMP_Y, home.at.z + toward.y), LOUD_ENERGY, 14.0)]
+
+
+## The drowned panes for the water to glow with, at most `most`: the loud house's first, then the nearest the well.
+## `loud_count` in the answer's x is how many of them are the loud house's.
+func glows(most: int, depth: float) -> Glows:
+	var out: Glows = Glows.new()
+	for pass_: int in range(2):
+		for i: int in range(drowned.size()):
+			if (drowned_place[i] == loud) == (pass_ == 0) and out.at.size() < most:
+				out.at.append(drowned[i] + Vector4(0.0, depth, 0.0, 0.0))
+				out.loud_count += 1 if pass_ == 0 else 0
+	return out
 
 
 ## Everything warm that is not a candle goes down with the candles: `left` is 1..0.

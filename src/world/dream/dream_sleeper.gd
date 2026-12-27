@@ -119,7 +119,7 @@ func watch(player_at: Vector3, looked: bool, delta: float) -> void:
 	pose.lift = move_toward(pose.lift, 1.0 if near else 0.0, delta * TURN_PER_S)
 
 
-## Mestema's hands go with his words.
+## Mestema's hands go with his words (DreamMestemaTalk).
 func set_talking(value: bool) -> void:
 	var want: StringName = SEATED_TALK if value else SEATED_IDLE
 	if pose.act == DreamSleeperPose.Act.SIT and _clips.current_animation != want:
