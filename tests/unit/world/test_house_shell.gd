@@ -5,7 +5,7 @@ extends TestCase
 const DIR: String = "res://content_src/houses/"
 const BAKED: String = "res://scenes/world/buildings/%s_mesh.res"
 const MAX_SURFACES: int = 9
-const OPEN_ROOM: Dictionary[String, int] = {"poi_smith": 11}      # its room is part of what one sees from outside
+const OPEN_ROOM: Dictionary[String, int] = {"poi_smith": 11, "poi_church": 10}      # a room one sees into; the nave with its tower
 
 
 func _shells() -> PackedStringArray:
@@ -69,3 +69,42 @@ func test_no_light_comes_through_the_doors() -> void:
 						hit = true
 						break
 				assert_true(hit, "%s is closed at %.2f, %.2f" % [id, x, y])
+
+
+## The great doors, the gables and the walls between the windows: no ray gets into the nave but through a pane.
+func test_the_church_is_closed() -> void:
+	var faces: PackedVector3Array = HouseShell.of("poi_church").mesh().get_faces()
+	for at: Vector2 in [Vector2(0.0, 1.2), Vector2(-0.8, 0.6), Vector2(0.8, 2.0), Vector2(0.0, 3.2), Vector2(0.0, 6.35), Vector2(-2.6, 2.5), Vector2(2.6, 5.2), Vector2(0.0, 8.6)]:
+		assert_true(_hit(faces, Vector3(at.x, at.y, 1.0), Vector3(at.x, at.y, -2.0)), "the front is closed at %s" % at)
+	for z: float in [-2.0, -5.5, -9.0, -10.9, -14.6]:
+		assert_true(_hit(faces, Vector3(6.0, 3.2, z), Vector3(2.0, 3.2, z)), "the right wall is closed at z %.1f" % z)
+
+
+func test_the_market_cross_fills_what_stops_the_player() -> void:
+	var seen: AABB = AABB()
+	for part: HouseShell.Part in HouseShell.of("poi_square").parts:
+		if part.material == "mat_house_stone":
+			seen = part_box(part.verts)
+	var body: Node3D = (load("res://scenes/props/forged/market_cross.tscn") as PackedScene).instantiate() as Node3D
+	var solid: PackedVector3Array = PackedVector3Array()
+	for shape: CollisionShape3D in body.find_children("*", "CollisionShape3D", true, false):
+		for p: Vector3 in (shape.shape as ConvexPolygonShape3D).points:
+			solid.append(shape.transform * p * 0.93)                                     # MARKET_CROSS_SCALE
+	body.free()
+	var box: AABB = part_box(solid)
+	assert_true(absf(seen.size.y + seen.position.y - box.end.y) < 0.4, "as high as its collision")
+	assert_true(maxf(seen.size.x, seen.size.z) < maxf(box.size.x, box.size.z) + 0.3, "its steps are no wider than what stops the player")
+
+
+func part_box(verts: PackedVector3Array) -> AABB:
+	var box: AABB = AABB(verts[0], Vector3.ZERO)
+	for v: Vector3 in verts:
+		box = box.expand(v)
+	return box
+
+
+func _hit(faces: PackedVector3Array, from: Vector3, to: Vector3) -> bool:
+	for i: int in range(0, faces.size(), 3):
+		if Geometry3D.segment_intersects_triangle(from, to, faces[i], faces[i + 1], faces[i + 2]) != null:
+			return true
+	return false

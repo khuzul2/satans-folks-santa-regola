@@ -35,7 +35,7 @@ class Opening:
 
     @property
     def round(self):
-        return self.kind.endswith("round")
+        return self.kind.endswith("round") or "gothic" in self.kind
 
     def outline(self, grow=0.0):
         """The whole outline as a closed ring (u, v), counter-clockwise from the lower left corner."""

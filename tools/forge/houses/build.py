@@ -12,7 +12,9 @@ import shapely
 from shapely.geometry import LineString, Polygon
 from shapely.ops import unary_union
 
+import church
 import layout
+import market_cross
 import masonry
 import roof
 from layout import AGE_CHIMNEY, AGE_DOOR, AGE_PLAIN, AGE_WINDOW, DOOR_HEAD, MODULE_M, STOREY_M, WINDOW_HEAD
@@ -116,8 +118,8 @@ class Forge:
             stone(self.stone, frame, poly, float(self.rng.uniform(*tall)), self.rng, mark(c.x, c.y) if mark else self.mark(wall, c.x, c.y), base=depth,
                   tone=float(np.exp(self.rng.uniform(*np.log(tone)))), tilt=tilt, edge=0.013, rough=0.007)
 
-    def skin(self, frame, region, dressed, marks):
-        """The rubble of `region`, sunk behind the `dressed` stones that stand before it."""
+    def skin(self, frame, region, dressed, marks, limits=None, shade=1.0):
+        """The rubble of `region`, sunk behind the `dressed` stones that stand before it; `limits(u, v)`: how deep and how far out it may lie there."""
         rng = self.rng
         du, dv, seed = rng.uniform(0, RUBBLE.metres), rng.uniform(0, RUBBLE.metres), int(rng.integers(1 << 28))
         front = unary_union([p[0] if isinstance(p, tuple) else p for p in dressed]) if dressed else Polygon()
@@ -125,10 +127,11 @@ class Forge:
 
         def height(u, v):
             h = np.clip(RUBBLE.at(u + du, v + dv), -0.09, 0.055) + 0.012 * fbm(u * 0.6, v * 0.6, seed)
+            h = h if limits is None else np.clip(h, *limits(u, v))
             if front.is_empty:
                 return h
             return np.minimum(h, BEHIND + 2.2 * shapely.distance(front, shapely.points(u, v)))
-        tone = lambda u, v: 1 + 0.16 * fbm(u * 0.8, v * 0.8, seed + 21)
+        tone = lambda u, v: shade + 0.16 * fbm(u * 0.8, v * 0.8, seed + 21)
         sheet(self.rubble, frame, region, height, tone, marks, rng, points=bends(region, height, STRAYS),
               uv_of=lambda u, v: np.column_stack([(u + du) / RUBBLE.metres, -(v + dv) / RUBBLE.metres]))
 
@@ -626,10 +629,17 @@ def write(path, surfaces):
     return head
 
 
+# What has no plan of a house: its own module builds it.
+OWN = {"poi_church": lambda: church.build(Forge(church.house())), "poi_square": lambda: market_cross.build(Forge(layout.House("poi_square", [], 0, [], 0.0, None, 902)))}
+
+
 def main(ids):
     for i in ids:
         path = os.path.join(ROOT, "content_src/houses", i + ".shell")
-        head = write(path, door_leaf(i == "door_round") if i.startswith("door_") else Forge(layout.read(os.path.join(ROOT, "content_src/buildings", i + ".tscn"), i)).run())
+        if i in OWN:
+            head = write(path, OWN[i]())
+        else:
+            head = write(path, door_leaf(i == "door_round") if i.startswith("door_") else Forge(layout.read(os.path.join(ROOT, "content_src/buildings", i + ".tscn"), i)).run())
         print(i, " ".join("%s %s" % (e["material"], "/".join(map(str, e["tris"]))) for e in head), "%.2f MB" % (os.path.getsize(path) / 1e6))
 
 

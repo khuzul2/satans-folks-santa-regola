@@ -716,9 +716,10 @@ func _add_mesh(mesh_node: MeshInstance3D, xf: Transform3D, merge: Merge, no_shad
 			continue
 		var at: Transform3D = xf
 		if merge.shell != null:
-			if HouseShell.replaces(mesh_node, piece.path, mat):
+			if merge.shell.replaces(mesh_node, piece.path, mat):
 				continue
-			at.origin += piece.inverse.basis.inverse() * HouseShell.shift(mat)
+			at.origin += piece.inverse.basis.inverse() * merge.shell.shift(mat)
+			mat = merge.shell.material(mat)
 		if merge.worn and WORN_KIN.has(mat.resource_path.get_file().get_basename()):
 			mat = VillageBuilder.material(mat.resource_path.get_file().get_basename() + "_worn")
 		var key: String = mat.resource_path if mat.resource_path != "" else str(mat.get_instance_id())
@@ -796,7 +797,7 @@ func _add_mesh(mesh_node: MeshInstance3D, xf: Transform3D, merge: Merge, no_shad
 			var idx: PackedInt32Array = index_in
 			var n: int = idx.size()
 			for i: int in range(0, n, 3):
-				if merge.shell != null and HouseShell.outside(piece.path, piece.inverse * xf * ((verts[idx[i]] + verts[idx[i + 1]] + verts[idx[i + 2]]) / 3.0)):
+				if merge.shell != null and merge.shell.outside(piece.path, piece.inverse * xf * ((verts[idx[i]] + verts[idx[i + 1]] + verts[idx[i + 2]]) / 3.0)):
 					continue
 				if flip:
 					group.indices.append(base + idx[i])

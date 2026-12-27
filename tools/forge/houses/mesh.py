@@ -5,6 +5,7 @@ from scipy.ndimage import gaussian_filter
 from scipy.spatial import Delaunay
 import shapely
 from PIL import Image
+from shapely.affinity import scale
 from shapely.geometry import Polygon
 
 LEVELS = 3
@@ -117,9 +118,10 @@ def _resample(ring, step):
     return np.concatenate(out)
 
 
-def stone(surface, frame, poly, height, rng, mark, base=-0.02, tone=1.0, edge=0.016, step=0.11, tilt=0.05, lift=0.0, rough=0.005):
+def stone(surface, frame, poly, height, rng, mark, base=-0.02, tone=1.0, edge=0.016, step=0.11, tilt=0.05, lift=0.0, rough=0.005,
+          hollow=False):
     """One roughly dressed stone: `poly` its outline on the wall, `height` how far it stands out; its sides go back to `base`. Its edge is worn round and
-    chipped, its face dented and uneven."""
+    chipped, its face dented and uneven. `hollow`: the outline has corners that point inwards."""
     ring = np.asarray(poly.exterior.coords)[:-1]
     if not poly.exterior.is_ccw:
         ring = ring[::-1]
@@ -164,11 +166,59 @@ def stone(surface, frame, poly, height, rng, mark, base=-0.02, tone=1.0, edge=0.
     k = len(few)
     nxt = np.roll(few, -1)
     fan = np.stack([np.full(k - 2, 3 * n + few[0]), 3 * n + few[1:-1], 3 * n + few[2:]], 1)
+    if hollow:
+        fan = Delaunay(f[few]).simplices
+        fan = 3 * n + few[fan[_inside(flat.buffer(1e-4), f[few][fan].mean(1))]]
     middle = np.concatenate([np.stack([few, nxt, 3 * n + nxt], 1), np.stack([few, 3 * n + nxt, 3 * n + few], 1), fan])
     coarse = middle if base < -0.1 else fan            # its side is seen: at a corner or in an opening
     shade = np.concatenate([np.full(n, 0.3 if base > -0.1 else 0.7), np.full(n, 0.55), np.full(n, 0.85), np.full(n, 1.0),
                             np.clip(1 + 0.12 * noise(grid[:, 0] * 6, grid[:, 1] * 6, seed + 2), 0.8, 1.2)])
     surface.add(frame, pts, normal, tone * shade, mark, [fine, middle, coarse])
+
+
+def block(surface, frame, poly, half, rng, mark, **how):
+    """A stone that stands free, seen from both sides: the wall's plane runs through its middle."""
+    back = Frame(frame.o, -frame.m[0], -frame.m[2], up=frame.m[1])
+    for side, shape in ((frame, poly), (back, scale(poly, xfact=-1, origin=(0, 0)))):
+        stone(surface, side, shape, half, rng, mark, base=-0.03, **{"tilt": 0.01, **how})
+
+
+def post(surface, frame, profile, sides, rng, mark, tone=1.0, turn=0.0, soft=0.1, rough=0.006, chips=0.02, step=0.05, level_top=True):
+    """An upright stone of `sides` flat faces: `profile` = (height, half its width from face to face) from the foot up. Its edges are rounded by `soft` of the
+    width and chipped, its faces dented. The frame's `up` is its axis."""
+    h, w = np.asarray(profile, float).T
+    at = [h[0]]
+    for a, b in zip(h[:-1], h[1:]):
+        at += list(np.linspace(a, b, max(1, int(round((b - a) / step))) + 1)[1:])
+    at = np.array(at)
+    wide = np.interp(at, h, w)
+    m = 6 * sides
+    a = turn + 2 * np.pi * np.arange(m) / m
+    off = (a - turn + np.pi / sides) % (2 * np.pi / sides) - np.pi / sides
+    flat = 1 / np.cos(off)                                          # a sharp prism; its corners are cut by `soft`
+    flat = np.minimum(flat, 1 + (1 / np.cos(np.pi / sides) - 1) * (1 - soft) - 0.15 * soft * (np.abs(off) > 0.8 * np.pi / sides))
+    seed = int(rng.integers(1 << 28))
+    around = np.stack([np.cos(a), np.sin(a)], 1)
+    corner = np.abs(off) * sides / np.pi
+    pts, shade = [], []
+    for y, r in zip(at, wide):
+        q = around * 3.0
+        v = np.full(m, y)
+        dent = sum(k * (noise(q[:, 0] * f, v * 4 * f, seed + i) + noise(q[:, 1] * f, v * 4 * f + 5, seed + 9 + i)) for i, (k, f) in enumerate(((0.6, 1.0), (0.4, 2.7))))
+        chip = chips * np.clip(0.5 * (noise(q[:, 0] * 1.5, v * 7, seed + 2) + noise(q[:, 1] * 1.5, v * 7, seed + 3)) - 0.2, 0, 1) * corner ** 3 * 2.0
+        pts.append(np.column_stack([around[:, 0] * (r * flat + rough * dent - chip), np.full(m, y), around[:, 1] * (r * flat + rough * dent - chip)]))
+        shade.append(np.clip(1 + 0.12 * dent - 4 * chip, 0.6, 1.2))
+    k = len(at)
+    pts = np.concatenate(pts + [np.array([[0, at[-1] + 0.004, 0]])])
+    rows = lambda ys, xs: np.concatenate([np.stack([np.stack([y0 * m + xs, y0 * m + np.roll(xs, -1), y1 * m + np.roll(xs, -1)], 1), np.stack([y0 * m + xs, y1 * m + np.roll(xs, -1), y1 * m + xs], 1)]).reshape(-1, 3)
+                                          for y0, y1 in zip(ys[:-1], ys[1:])] + [np.stack([(k - 1) * m + xs, (k - 1) * m + np.roll(xs, -1), np.full(len(xs), k * m)], 1)] * level_top)
+    bends = np.unique([int(np.argmin(np.abs(at - y))) for y in h])
+    fine = rows(np.arange(k), np.arange(m))
+    normal = smooth_normals(pts, fine)
+    if np.sum(normal[:m] * np.column_stack([around[:, 0], np.zeros(m), around[:, 1]])) < 0:
+        normal = -normal
+    middle = np.unique(np.concatenate([bends, np.arange(0, k, 4)]))
+    surface.add(frame, pts, normal, tone * np.concatenate(shade + [np.ones(1)]), mark, [fine, rows(middle, np.arange(0, m, 2)), rows(bends, np.arange(0, m, 3))])
 
 
 def beam(surface, frame, a, b, wide, deep, out, rng, mark, chamfer=0.014, seg=0.24, rough=0.004, bow=0.006, tone=1.0, tile=0.8,

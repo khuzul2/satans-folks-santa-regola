@@ -15,7 +15,15 @@ const ROOF: String = "_roof-round-tiles-"
 const TILES: String = "mat_slate_roof"
 const WALL: String = "_wall-"
 const STONE_BOX: String = "mat_church_stone"
+## The church is built of another kit: its walls, its great doors and its buttresses. Its tower with door and frame stays, and so do its panes.
+const CHURCH: String = "poi_church"
+const CHURCH_WHOLE: PackedStringArray = ["_doors-gothic-arch", "_roof-front-"]
+const CHURCH_WALL: String = "-ruins_wall"
+const BUTTRESS_BOX: String = "mat_ruin_stone"
 const POST_BOX: String = "mat_timber"
+## Of the square only the market cross is forged.
+const SQUARE: String = "poi_square"
+const MARKET_CROSS: String = "/market_cross"
 
 ## One surface: arrays for ArrayMesh and its levels of detail.
 class Part:
@@ -45,11 +53,12 @@ class Part:
 
 
 var parts: Array[Part] = []
+var id: String = ""
 
 
 ## The shell of a house, null where none is forged.
-static func of(id: String) -> HouseShell:
-	var path: String = DIR + id + ".shell"
+static func of(house: String) -> HouseShell:
+	var path: String = DIR + house + ".shell"
 	if not FileAccess.file_exists(path):
 		return null
 	var raw: PackedByteArray = FileAccess.get_file_as_bytes(path).decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
@@ -59,6 +68,7 @@ static func of(id: String) -> HouseShell:
 	var start: int = 4 + raw.decode_u32(0)
 	var head: Array = JSON.parse_string(raw.slice(4, start).get_string_from_utf8())
 	var out: HouseShell = HouseShell.new()
+	out.id = house
 	for entry: Dictionary in head:
 		out.parts.append(_part(entry, raw, start))
 	return out
@@ -104,30 +114,41 @@ static func _part(entry: Dictionary, raw: PackedByteArray, start: int) -> Part:
 
 
 ## Whether the shell stands in the place of this whole mesh of the kit's house.
-static func replaces(mesh_node: MeshInstance3D, piece_path: String, mat: Material) -> bool:
+func replaces(mesh_node: MeshInstance3D, piece_path: String, mat: Material) -> bool:
 	var name: String = mat.resource_path.get_file().get_basename()
 	var box: BoxMesh = mesh_node.mesh as BoxMesh
+	if id == SQUARE:
+		return piece_path.contains(MARKET_CROSS)
 	if box != null:
+		if name == BUTTRESS_BOX:
+			return id == CHURCH and box.size.y > 3.5
 		if name == POST_BOX:
 			return box.size.x > 6.5 or box.size.y > 3.0                          # the smithy's open front
-		return name == STONE_BOX and (box.size.x > 3.0 or box.size.y > 2.9)      # the plinth and the corners of brick
+		return name == STONE_BOX and (box.size.x > 3.0 or box.size.y > 2.9 or box.size.z > 10.0)      # the plinth, the corners of brick, the last course
 	if mat.resource_path.ends_with(VillageBuilder.GLASS):
 		return false
 	if piece_path.contains(ROOF):
 		return name == TILES
-	for part: String in WHOLE:
+	for part: String in CHURCH_WHOLE if id == CHURCH else WHOLE:
 		if piece_path.contains(part):
 			return true
 	return false
 
 
 ## Whether a triangle of a wall piece belongs to its outside; `middle` in the piece's own frame.
-static func outside(piece_path: String, middle: Vector3) -> bool:
-	return piece_path.contains(WALL) and middle.z > INNER_FACE_Z
+func outside(piece_path: String, middle: Vector3) -> bool:
+	return id != SQUARE and (piece_path.contains(WALL) or piece_path.contains(CHURCH_WALL)) and middle.z > INNER_FACE_Z
 
 
 ## How far this mesh moves within its piece: panes and glass sit deeper in a forged wall.
-static func shift(mat: Material) -> Vector3:
+func shift(mat: Material) -> Vector3:
+	if id == CHURCH or id == SQUARE:
+		return Vector3.ZERO
 	if mat.resource_path.ends_with("window_glow.tres") or mat.resource_path.ends_with(VillageBuilder.GLASS):
 		return Vector3(0.0, 0.0, -PANE_IN_M)
 	return Vector3.ZERO
+
+
+## What a kit piece is drawn with: the wicks of the church's candles share the iron of its doors, one draw call less.
+func material(mat: Material) -> Material:
+	return VillageBuilder.material("mat_iron") if id == CHURCH and mat.resource_path.ends_with("/mat_black.tres") else mat
