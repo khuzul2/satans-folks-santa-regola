@@ -36,6 +36,7 @@ const STEP_IN: float = 0.09
 const HEAD_ON_CHEST: float = 1.2           # the furthest the head turns on the chest
 
 var act: Act = Act.SIT
+var bare: bool = false              # WATCH with nothing to lean on: the right arm hangs (DreamTownShadow)
 var time: float = 0.0
 var turn: float = 0.0               # where the head is turned (radians, left positive)
 var lift: float = 0.0               # ...and how far it comes up out of the bow
@@ -205,6 +206,14 @@ func _pose_whole(sk: Skeleton3D) -> void:
 		work = DreamSleeperWork.new()
 	var w: DreamSleeperWork = work
 	w.set_to(act, phase + time * pace, lift)
+	var hanging: bool = bare and act == Act.WATCH
+	if hanging:
+		w.flat = true
+		w.hand = Vector3(-0.045, -0.088, 0.03)
+		w.fingers = Vector3(0.03, -1.0, 0.1)
+		w.axis = Vector3(1.0, 0.0, -0.25)
+		w.elbow = Vector3(-0.35, 0.0, -1.0)
+		w.gaze.x = 0.0
 	var awake: bool = act == Act.AWAKE
 	# the back
 	var t_hips: Basis = _turned(w.tilt)
@@ -217,7 +226,7 @@ func _pose_whole(sk: Skeleton3D) -> void:
 	var t_right: Basis = t_3 * Basis(Vector3.BACK, -w.shrug)
 	var shoulder: Vector3 = at_3 + t_3 * _way[Bone.CLAVICLE_R] + t_right * _way[Bone.UPPER_R]
 	# whose arm is too short for it goes nearer with the whole body
-	var nearer: Vector3 = Vector3.ZERO if awake else _nearer(shoulder, w)
+	var nearer: Vector3 = Vector3.ZERO if awake or hanging else _nearer(shoulder, w)
 	var hips: Vector3 = w.hips + nearer
 	shoulder += nearer
 	at_2 += nearer
@@ -238,7 +247,7 @@ func _pose_whole(sk: Skeleton3D) -> void:
 	# the arms
 	strain = 0.0
 	_carry(sk, Bone.CLAVICLE_R, Bone.SPINE_3, t_3, t_right)
-	if awake:
+	if awake or hanging:
 		w.hand += shoulder + Vector3.DOWN * (_length[Bone.LOWER_R] + _length[Bone.HAND_R]) * HANGING
 	var held: Vector3 = _hand(sk, Bone.UPPER_R, t_right, shoulder, w.hand, w.axis, w.fingers, w.flat, w.elbow, FIST)
 	hand_r = _wrist

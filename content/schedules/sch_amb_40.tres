@@ -19,7 +19,7 @@ place_id = &"plc_mass_14"
 
 [sub_resource type="Resource" id="e3"]
 script = ExtResource("2")
-from_hour = 9.27
+from_hour = 9.29
 activity = &"market"
 place_id = &"plc_sell_4"
 leaves = true

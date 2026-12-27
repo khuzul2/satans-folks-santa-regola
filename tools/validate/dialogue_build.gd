@@ -144,7 +144,7 @@ func _objects(d: Dictionary, key: String) -> Array[Dictionary]:
 
 
 func _dialogue(d: Dictionary) -> void:
-	_only(d, ["id", "npc", "start", "dream", "nodes", "fallout", "enough", "shut", "last"], "the file")
+	_only(d, ["id", "npc", "start", "name", "dream", "nodes", "fallout", "enough", "shut", "last"], "the file")
 	var id: String = _id(d.get("id", ""), "`id`")
 	var npc: String = _id(d.get("npc", ""), "`npc`")
 	var start: String = _id(d.get("start", ""), "`start`")
@@ -185,6 +185,8 @@ func _dialogue(d: Dictionary) -> void:
 	out += "\n[resource]\nscript = ExtResource(\"dialogue_def\")\nid = &\"%s\"\nnpc_id = &\"%s\"\nstart_id = &\"%s\"\n" % [id, npc, start]
 	if dream:
 		out += "dream = true\n"
+	if d.has("name"):
+		out += "name_key = &\"%s\"\n" % _name_key(d["name"])
 	out += "nodes = Array[ExtResource(\"dialogue_node\")]([%s])\n" % ", ".join(refs)
 	out += _fallout(d, id, dream)
 	for field: String in outside:
@@ -203,6 +205,14 @@ func _collect_spoken(value: Variant) -> void:
 			_spoken.append(str(d["speak_truth"]))
 		for item: Variant in d.values():
 			_collect_spoken(item)
+
+
+## `name`: the key of the speaker's name in this talk, a word of another table; the content check looks it up.
+func _name_key(value: Variant) -> String:
+	var s: String = str(value)
+	if not (value is String) or not s.is_valid_ascii_identifier() or s != s.to_upper():
+		_fail("`name` must be a text key in capitals, got `%s`" % s)
+	return s
 
 
 ## `enough`, `shut` and `last`: what a waking talk says besides its lines. A dream talk has none of them.
@@ -432,8 +442,8 @@ func _silence(node: Dictionary, fields: Array[String], node_ids: Array[String], 
 	if not node.has("silence"):
 		return
 	var to: String = str(node["silence"])
-	if dream or not (node.has("choices") or node.has("answers_of")):
-		_fail("%s: `silence` is for a line with answers in a waking talk" % what)
+	if not (node.has("choices") or node.has("answers_of")):
+		_fail("%s: `silence` is for a line with answers" % what)
 	if not node_ids.has(to):
 		_fail("%s: `silence` is no node: `%s`" % [what, to])
 	fields.append("silence_id = &\"%s\"" % to)

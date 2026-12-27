@@ -16,6 +16,13 @@ class Entry extends RefCounted:
 	var awake: bool = false             # dead in the waking world (DreamTown decides)
 
 
+## A house that may burn brightest in a night, and what its owner tells then (the json's "loud").
+class Loud extends RefCounted:
+	var house: StringName = &""         # POI id
+	var who: StringName = &""           # actor id, one of the sleepers
+	var says: StringName = &""          # DREAM_<says>_1 ...
+
+
 static func load_default() -> Array[Entry]:
 	var errors: Array[String] = []
 	var out: Array[Entry] = parse(JSON.parse_string(FileAccess.get_file_as_string(PATH)), errors)
@@ -54,6 +61,61 @@ static func parse(data: Variant, errors: Array[String]) -> Array[Entry]:
 		e.turn = JsonUtil.get_float(d, "turn")
 		out.append(e)
 	return out
+
+
+static func load_loud(sleepers: Array[Entry]) -> Array[Loud]:
+	var errors: Array[String] = []
+	var out: Array[Loud] = parse_loud(JSON.parse_string(FileAccess.get_file_as_string(PATH)), sleepers, errors)
+	for e: String in errors:
+		push_error("DreamRoster: " + e)
+	return out
+
+
+## The loud houses of `data`; a faulty one is left out and told in `errors`.
+static func parse_loud(data: Variant, sleepers: Array[Entry], errors: Array[String]) -> Array[Loud]:
+	var out: Array[Loud] = []
+	if not data is Dictionary:
+		errors.append("not a json object")
+		return out
+	var root: Dictionary = data
+	for item: Variant in JsonUtil.get_array(root, "loud"):
+		if not item is Dictionary:
+			errors.append("loud: not an object: %s" % str(item))
+			continue
+		var d: Dictionary = item
+		var l: Loud = Loud.new()
+		l.house = JsonUtil.get_sname(d, "house")
+		l.who = JsonUtil.get_sname(d, "who")
+		l.says = JsonUtil.get_sname(d, "says")
+		if l.house == &"" or not sleepers.any(func(e: Entry) -> bool: return e.who == l.who):
+			errors.append("loud: a house and a sleeper are needed: %s" % str(d))
+		elif out.any(func(o: Loud) -> bool: return o.house == l.house or o.who == l.who):
+			errors.append("loud: twice: %s" % str(d))
+		elif l.says == &"" or lines_of(l.says) == 0:
+			errors.append("loud: no text for %s" % str(d))
+		else:
+			out.append(l)
+	return out
+
+
+## The house of the night of `day`: an order shuffled by the valley's seed, one a day, so that everybody has a turn before
+## anybody has a second. The dead leave the round; who is `away` tonight (on watch) is passed over to the next. Null:
+## nobody is left.
+static func loud_of(list: Array[Loud], world_seed: int, day: int, dead: Callable, away: Callable = Callable()) -> Loud:
+	var order: Array[Loud] = list.duplicate()
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = hash([world_seed, "dream_loud"])
+	for i: int in range(order.size() - 1, 0, -1):
+		var j: int = rng.randi_range(0, i)
+		var held: Loud = order[i]
+		order[i] = order[j]
+		order[j] = held
+	order = order.filter(func(l: Loud) -> bool: return not dead.call(l.who))
+	for k: int in range(order.size()):
+		var l: Loud = order[posmod(day + k, order.size())]
+		if not away.is_valid() or not away.call(l.who):
+			return l
+	return null
 
 
 static func lines_of(says: StringName) -> int:

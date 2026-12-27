@@ -19,7 +19,7 @@ place_id = &"plc_mass_09"
 
 [sub_resource type="Resource" id="e3"]
 script = ExtResource("2")
-from_hour = 9.21
+from_hour = 9.19
 activity = &"draw"
 place_id = &"plc_church_wood"
 leaves = true

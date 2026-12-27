@@ -19,7 +19,7 @@ const NOT_FOLLOWED: Array[StringName] = [&"drink", &"watch", &"sleep"]
 const SCORE_STEP_H: float = 0.1
 const BESIDE_R: float = 0.24
 const BESIDE_APART_M: float = 0.62             # from any standing spot
-const BESIDE_RINGS: Array[float] = [0.75, 0.95, 1.2, 1.5]
+const BESIDE_RINGS: Array[float] = [0.95, 1.2, 1.5]     # both stop up to 0.2 m short of their spot, and half a metre has to stay between them
 const BESIDE_PER_RING: int = 16
 
 const ACTS: Dictionary[StringName, Array] = {

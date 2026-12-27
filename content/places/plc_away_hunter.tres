@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"plc_away_hunter"
 chunk = Vector2i(7, 6)
-position = Vector3(-4, 25.810131, -97.75)
-facing = -3.1007000000000002
+position = Vector3(-1.5, 25.00877, -96.5)
+facing = -3.1260000000000003
 indoors = true
-outside = Vector3(-4, 25.810131, -97.75)
+outside = Vector3(-1.5, 25.00877, -96.5)

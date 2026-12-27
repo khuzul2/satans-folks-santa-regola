@@ -375,12 +375,14 @@ func _ease_look(delta: float) -> void:
 	_player.set_look(lerp_angle(_yaw_from, atan2(-to.x, -to.z), k), lerpf(_pitch_from, atan2(to.y, Vector2(to.x, to.z).length()), k))
 
 
+## The head bone of a speaker that has a `skeleton` (a CombatActor, a figure of the dream: one may sit), or a standing height.
 func _face_of(speaker: Node3D) -> Vector3:
-	var actor: CombatActor = speaker as CombatActor
-	if actor != null and actor.skeleton != null:
-		var bone: int = actor.skeleton.find_bone("Head")
+	var held: Variant = speaker.get(&"skeleton")
+	if held is Skeleton3D:
+		var skeleton: Skeleton3D = held
+		var bone: int = skeleton.find_bone("Head")
 		if bone >= 0:
-			return actor.skeleton.global_transform * actor.skeleton.get_bone_global_pose(bone).origin
+			return skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin
 	return speaker.global_position + Vector3.UP * tuning.face_height_m
 
 
