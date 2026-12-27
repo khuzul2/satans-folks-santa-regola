@@ -19,6 +19,8 @@ func test_the_committed_files_are_what_the_sources_build() -> void:
 		assert_eq(FileAccess.get_file_as_string(DialogueBuild.OUT_DIR.path_join(f)), build.files[f],
 				f + " (run tools/validate/build_dialogue.tscn)")
 	assert_eq(FileAccess.get_file_as_string(DialogueBuild.CSV_PATH), build.csv, "dialogue.csv")
+	assert_true(build.files.has("small_talk.tres"), "small talk is built too")
+	assert_eq(FileAccess.get_file_as_string(DialogueBuild.SMALL_CSV_PATH), build.small_csv, "small_talk.csv")
 	assert_ne(tr(&"DLG_INNKEEPER_FIRST"), "DLG_INNKEEPER_FIRST", "the words are loaded")
 	assert_ne(tr(&"PROMPT_TALK"), "PROMPT_TALK")
 
