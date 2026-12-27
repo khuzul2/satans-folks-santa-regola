@@ -9,5 +9,6 @@ extends Resource
 @export var choices: Array[DialogueChoice] = []
 @export var bark_ids: Array[StringName] = []
 @export var next_id: StringName = &""                # used when there are no choices; at a counter, where its last row leads
+@export var silence_id: StringName = &""             # where "Say nothing..." leads; empty: the person has had enough
 @export var shop_id: StringName = &""                # not empty: this node is a counter
 @export var poor_id: StringName = &""                # the node for an offer the player cannot pay

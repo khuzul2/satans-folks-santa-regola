@@ -11,3 +11,6 @@ const ROBBED: int = -1                               # key of `fallout`: a theft
 @export var name_key: StringName = &""                # the speaker's name in this talk; &"" = the actor's
 @export var nodes: Array[DialogueNode] = []
 @export var fallout: Dictionary[int, StringName] = {}    # Enums.Sin or ROBBED -> what they say at the bell about it
+@export var enough_key: StringName = &""             # the last line after a silence they will not bear
+@export var shut_key: StringName = &""               # said to a press until the next bell
+@export var last: Array[DialogueChoice] = []         # last words (text and conditions only): the first that holds

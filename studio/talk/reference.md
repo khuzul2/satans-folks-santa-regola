@@ -1,0 +1,253 @@
+# Dialogue: the full reference
+
+How talking works in the game and what each mechanic does exactly. Read this before any work on dialogue, and keep it true: whoever changes a mechanic changes its
+entry here in the same commit. The contracts the code was built from are in `plan.md` beside this file; the game's rules are in game-design.md (GD).
+
+**State:** each entry says **built** or **planned**. Planned entries hold what the human picked on 2026-12-27; numbers in them are proposals until built.
+
+| # | Mechanic | State | Step |
+|---|---|---|---|
+| 1 | Talks: lines, answers, forks | built | |
+| 2 | Conditions and effects | built | |
+| 3 | "Say nothing..." and "Leave..." | built | 1 |
+| 4 | Temptation in a talk (Cede) | built | |
+| 5 | Counters, trade, healing | built | |
+| 6 | Aftermath: humbled, robbed, Obsessed | built | |
+| 7 | Small talk and greetings | built | |
+| 8 | Talks of the dream | built | |
+| 9 | Last words | built | 1 |
+| 10 | What must survive a death | partly built | 1, 3 |
+| 11 | What was said (memory) | built, read by nothing yet | 1 |
+| 12 | Your own mouth: the sin words an answer | planned | 2 |
+| 13 | Satan as company | planned | 2 |
+| 14 | Full talks for six more people | planned | 3 |
+| 15 | Lies: two stories that don't fit | planned | 4 |
+| 16 | Carried words, and things on the counter | planned | 4 |
+| 17 | Rumours and the village's name for you | planned | 5 |
+| 18 | The confessional | planned | 6 |
+| 19 | The Regola | planned | 7 |
+| 20 | Vigilio's table | planned | 8 |
+
+## Who can be spoken to
+
+- Press the interact key at a person within 3.5 m (`TalkTuning.reach_m`). `TalkSpot` sits on every villager's body.
+- **People with a talk of their own** (`TalkService.dialogue_for`): Brucius the innkeeper, Odorico the blacksmith, Lucinda the housekeeper, Fringilla the herbalist. Pressing opens it.
+- **Everybody else** answers with one line of small talk (7). Infants say nothing.
+- Nobody talks who is asleep, on the way through a door, fleeing, cowering, provoked, bleeding, hostile, in a fight or alarmed (`speaker_ready`). The player cannot while in a fight, in Ire,
+  climbing or dead. A drawn weapon is put away.
+- **Shut:** somebody who has had enough (3) only says their `shut` words until the next bell.
+
+## 1. Talks: lines, answers, forks
+
+- A talk is a graph of nodes. A node with words is a line of the person. It has answers, or goes on by a press, or ends the talk. A node without words is a fork: the first branch whose
+  conditions hold is taken, unseen.
+- At most four plain answers on a line. Answers whose conditions fail are not shown.
+- While a talk is open the clock runs at a quarter of its speed (GD 2), the player may walk slowly, and temptation checks wait.
+- **Input:** wheel, up and down or the pad choose; interact or attack confirms; the number keys answer directly; holding the Cede key 0.4 s gives in.
+- **It ends** with a reason: `end` (the words are over), `left` (the player leaves or walks off further than 3.5 m), `enough` (3), `harm` (somebody is hurt or attacks), `surrender`, `forced` (the
+  run ends, the speaker is called away).
+- **Saves:** person and line are saved. After a load the talk resumes on the same line, and what the line does is not done twice.
+- **Words** are read, never voiced. Short sentences, concrete nouns, no modern idiom, no mock-archaic, no long speeches.
+
+## 2. Conditions and effects
+
+Conditions (`if`): all must hold; `"not": true` turns one round.
+
+| Key | Holds when |
+|---|---|
+| `flag` (+`min`) | a story flag of this run is set (or at least `min`) |
+| `item` (+`count`) | the player carries it |
+| `pennies` | the player has at least this many |
+| `status`: [from, to] | Status, -2 to 2 |
+| `shadow`: [from, to] | Shadow, 1 to 6 |
+| `truth` (+`spoken`) | a Truth is found (or spoken) |
+| `blood` | at least this bloody, 0 to 1 |
+| `hours`: [from, to] | the hour of the day; may cross midnight |
+| `weather` | one of these |
+| `npc_dead` | this person is dead |
+| `obsessed` | the speaker is Obsessed at least to this stage |
+| `deed` | the deed was done at least once in this run |
+| `by_hand` | the player killed the speaker (last words only) |
+
+Effects (`do`), on a line or an answer: `flag` (+`value`), `item` (+`count`, negative takes), `pennies`, `standing`, `deed` (+`subject`), `find_truth`, `speak_truth` (to the speaker).
+
+Flags that talks use: `met_<role>`; `dream_heard_<npc id>` (heard them in the dream), `robbed_<role>`, `innkeeper_told_of_brother`, `asked_innkeeper_bed`, `heard_of_the_chains`.
+`speak_truth` works in code, but no talk uses it yet: Truths cannot be spoken to an elder until the talks of step 3.
+
+## 3. "Say nothing..." and "Leave..."
+
+- Both stand under the answers of **every** line that has answers, always last and in this order. Not at counters, not while being healed, not in the dream, not on lines that only go on.
+- **Leave** ends the talk at once. It costs nothing.
+- **Say nothing** is followed by a pause of 1.6 s, always the same, in which nothing can be done. Then one of three things happens, and the game never hints which:
+  1. They can't bear it and say more.
+  2. They say something about the silence and the same answers stand there again (`answers_of`).
+  3. The line has no `silence`: they have had enough. They say their `enough` words, the talk ends, and they are shut until the next bell. Trade and healing are shut with them.
+- Silence can be chained: the next line may have a silence of its own.
+- **Character:** Brucius has a bad conscience and talks on. Odorico respects silence when there is nothing to ask and shuts when there is. Lucinda remarks on it. Fringilla reads you by it.
+- Having had enough counts as a refusal for Pride: a line that tempted with Pride may set off its check afterwards (GD 4).
+
+## 4. Temptation in a talk
+
+- An answer can belong to a sin. It is never in the list: it is the red prompt, with a whisper of Satan's above the plate. At most one per line, only where the person refuses something.
+- Holding the Cede key gives the answer, adds +1 to the sin for good, and has its effect. It is offered only when it would do something.
+- **Pride** breaks a refusal by intimidation. **Lust** gets one confession, key or favour, and the person becomes Obsessed. **Avarice** forces a sale at half price.
+- **Ire** is not used in talks so far.
+- Nobody under 17 tempts or is tempted with, whatever the sin (`CedeRules.talk_target_allowed`), checked in the content and again in play.
+- At the Brink the same prompt means Surrender.
+
+## 5. Counters, trade, healing
+
+- A line can be a counter: the shop's goods stand in place of answers, with today's price, and a last row that leaves. Buying keeps it open.
+- Price = list price times the factor of Status, whole pennies, at least 1. At Status -2 nobody trades but the inn.
+- What is too dear leads to the seller's `poor` line, where Avarice may force it.
+- Fringilla's healing costs 6 pennies and holds the player 15 s. Stopping early costs nothing.
+
+## 6. Aftermath
+
+- Whoever was humbled, robbed or used complains aloud at the next bell, if the player is near enough to hear it (`fallout`).
+- The Obsessed gossip once, follow by day at stage 2 and come to the inn's door by night at stage 3. Grown people only.
+
+## 7. Small talk and greetings
+
+- One line from who has no talk, 4 s apart. Lines with conditions weigh three times one without; `first` lines go before all others; the last 12 said in the village are left out.
+- Greetings: somebody who sees the player walk past within 3 m. Each person once in 6 game hours, the village once in 25 s. Never in a fight, a talk, at Mass or in church. The shut don't greet.
+- Children only ever have their own lines, and grown people never get a child's.
+
+## 8. Talks of the dream
+
+- `"dream": true`. No temptation, deed, Standing or Truth, nothing saved, no standing rows, nobody can be shut. What is heard there sets `dream_heard_<npc id>`, which opens answers by day.
+
+## 9. Last words
+
+- Everybody with a talk has a few last sentences (`last`). The first whose conditions hold is said 0.6 s after death, once, whoever killed them.
+- Only if the player is within 8 m and conscious, and the head is on and whole. A blunt killing blow to the head leaves no words.
+- They show even with subtitles off, because there is no voice.
+- Rule of writing: they know what stood between the two. The most intimate condition stands first, the one without conditions last.
+
+## 10. What must survive a death
+
+The human's limit: only sentences that are absolutely needed to finish the game are passed on. Everything else dies with the person.
+
+| Sentence | From | If dead | State |
+|---|---|---|---|
+| The cave's seal hangs on three chains that can be broken | Odorico | Brucius | built (`heard_of_the_chains`) |
+| Only silver or fire kills the Baron for good | Odorico | Romedio | step 3 |
+| An altar lies under the Baron's crypt, and where the way down is | Mestema | Timonio | step 3 |
+| A Truth does nothing until it is said to an elder | Lucinda | Fringilla | step 3, with speaking itself |
+
+If both are dead it stands in a book or letter in the dead person's house (planned, step 3). The seven Truths have second sources of their own (GD 12.1).
+
+## 11. What was said
+
+- `RunState.said`: every answer given in a waking talk, silences and forced answers included, with the plain answers that were on screen and **not** chosen, and when. Newest 300.
+- For the Regola (19), Vigilio's table (20) and Satan's memory (13). Text keys are numbered by an answer's place: put new answers at the end of a line's list where possible, or old saves
+  quote the wrong sentence. A key without words must be skipped by whoever reads this.
+
+# Planned
+
+## 12. Your own mouth
+
+Picked: the sin rewrites **one** answer. Not picked: answers taken away, the sin speaking first.
+
+- From level 3 of a sin (the highest; a tie goes to the one ceded last) one answer in a talk is worded by it. The player reads it before choosing. People react to the tone.
+- It never replaces the only decent answer. Pride commands, Avarice asks what it costs, Ire threatens, Lust flatters. (The game has four sins: Ire, Lust, Avarice, Pride.)
+
+## 13. Satan as company
+
+Picked: all three ways, mixed, children included. At most three times a day in all.
+
+- **In your ear**, once a day, free: one true and private thing about the person before you.
+- **From memory:** he quotes a choice (11) when the player is about to repeat it or do the opposite.
+- **Through a mouth**, from Shadow 4: one sentence in ordinary talk. The speaker does not know it happened. Asked, they repeat the harmless sentence they think they said.
+- **What gives him away:** the pupils give back a dull red light for half a second, and every flame nearby leans towards the speaker, against the draught. His line keeps the speaker's name, and the
+  world's sounds go on: those two were offered and not picked.
+- **Children:** he only knows things through a child. No offer, no temptation, nothing of Lust.
+
+## 14. Full talks for six more people
+
+Antonius the priest, Timonio the sacristan, Adelperio the baker, Romedio the hunter, Gandolfo the captain, Sven the carter. With them: speaking a Truth to an elder, and the rest of (10).
+
+## 15. Lies
+
+Picked: caught by a second story. Not picked: the body or Satan giving a lie away.
+
+- Each of the main people tells one lie that matters. Somebody else contradicts it without knowing. With both heard, the liar has a new answer waiting. The journal notes both, never which is false.
+
+## 16. Carried words, and things on the counter
+
+Picked: only where it fits, and things as well as words. Not picked: a pocket of three sentences to use anywhere.
+
+- A sentence heard stands among the answers in quotation marks where it matters.
+- "Lay it on the counter..." where a thing matters and the player really has it. Some people keep it. It can ruin whoever trusted the player.
+
+## 17. Rumours and the name
+
+Picked: all three, as one system.
+
+- A rumour starts from a deed done before people, or from one thing a day told to the baker about one of the main people. It moves on at each bell and grows, three times at most, and is heard in small talk.
+- The strongest rumour about the player becomes their name at the next dawn: greetings, the watch and the Regola use it. It may be wrong.
+- A rumour the player started can be traced: the victim asks the baker and comes to the player.
+
+## 18. The confessional
+
+Asked for by the human: a box in the church to enter and wait in.
+
+- **By day, Antonius alive:** he comes after a while. *Truth:* no temptation until the next dawn, never used in his letter to Trento, and a small penance that helps Standing. *Lie:* people hear that you are
+  devout, or, if he already senses the sins (total 6 or more), his letter goes a day sooner. *Silence:* he may start to talk himself. *The right words or thing:* he confesses Truth 7.
+- **By night:** after a longer wait the Unholy, once a night. *A true deed:* one rumour or piece of evidence is gone by morning, and its sin rises by one. *A lie:* by morning it is true. *Silence:* one true thing
+  about Antonius. At the Brink he sends the player away.
+- **By day, Antonius dead or gone** (picked): the player is taken for the priest, and a grown villager confesses to them.
+- No sin is ever lowered (GD 4).
+
+## 19. The Regola
+
+GD 6, "The stranger's four days". Three to five people speak, only from what happened (deeds, 11, 17). The player may answer one.
+
+## 20. Vigilio's table
+
+Needs the Inquisitor (M5-12). From Shadow 4, at the manor.
+
+- **Picked:** he sends a summons once. Who does not come loses Standing and is fetched the next day, is asked more and may ask less. After that he is visited at will.
+- He asks one question, then the player may ask one, three rounds at most. His questions are the player's own sentences (11). Answers: stand by one, take one back, lay a thing down, silence, leave.
+- He ends satisfied (no patrols for a night), in doubt (the room is searched) or convinced (his men are at the door).
+- His madness shows more at each visit: the straight paper, the answer to nobody's question, the third chair, and a sentence the player saw and never chose. **Picked:** he is right, and it is never explained.
+
+# For whoever works on it
+
+## Writing a talk
+
+Edit only `content_src/dialogue/<name>.json`, then run `tools/validate/build_dialogue.tscn` and import. Shape:
+
+```json
+{"id": "dlg_x", "npc": "npc_x", "start": "in",
+  "enough": "said when they have had enough", "shut": "said until the next bell",
+  "last": [{"say": "...", "if": [{"flag": "met_x"}]}, {"say": "..."}],
+  "fallout": {"pride": "...", "robbed": "..."},
+  "nodes": [
+    {"id": "in", "fork": [{"to": "again", "if": [{"flag": "met_x"}]}, {"to": "first"}]},
+    {"id": "first", "say": "...", "silence": "quiet", "do": [{"flag": "met_x"}], "choices": [
+      {"say": "...", "to": "refuses"}]},
+    {"id": "quiet", "say": "...", "answers_of": "first"},
+    {"id": "refuses", "say": "...", "choices": [
+      {"cede": "pride", "whisper": "...", "say": "...", "to": "breaks"}, {"say": "..."}]}]}
+```
+
+- Don't write "Good day." as an answer that only ends the talk: "Leave..." does that. Keep a closing answer only when it says something.
+- Shops: `content_src/shops.json`. Small talk: `content_src/small_talk.json`. Fields of counters: `plan.md`, "Trade inside a talk".
+
+## Where things are
+
+| What | File |
+|---|---|
+| One conversation, no scene | `src/social/talk.gd`, what is on screen: `talk_line.gd` |
+| Opening, closing, input, saving | `src/social/talk_service.gd` |
+| Which line, which answers | `src/rules/dialogue_rules.gd` (pure), facts: `src/social/talk_facts.gd` |
+| The press on a body | `src/social/talk_spot.gd` |
+| Last words | `src/social/last_words.gd` |
+| Small talk | `src/social/small_talk.gd`, `src/rules/small_talk_rules.gd` |
+| Aftermath | `src/social/fallout*.gd` |
+| The plate; words outside a talk | `src/ui/dialogue_view.gd`; `src/ui/speech_line.gd` |
+| Building and checking content | `tools/validate/dialogue_build.gd`, `content_check.gd` |
+| Numbers | `content/rules/talk.tres`, `small_talk.tres`, `fallout.tres`, `economy.tres` |
+| Pictures | `tools/capture/talk_shots.tscn` (`--npc= --picks= --last`) |
+| Tests | `tests/unit/social`, `tests/integration/social`, `tests/integration/ui/test_dialogue_view.gd` |

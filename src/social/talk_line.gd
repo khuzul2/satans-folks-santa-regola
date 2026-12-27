@@ -11,6 +11,8 @@ var whisper_key: StringName = &""                    # Satan's line beside the r
 var counter: bool = false                            # the answers are a shop's rows (choice_keys: names, then the way out)
 var counts: Array[int] = []                          # of the rows that are goods, in the order of choice_keys
 var prices: Array[int] = []                          # pennies today, likewise
+var standing: int = 0                                # how many rows at the end are "Say nothing..." and "Leave..."
+var paused: bool = false                             # a silence: the answers are dimmed and nothing counts
 
 
 ## The words of an answer, or of a row of a counter with its count and price.

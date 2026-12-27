@@ -15,6 +15,7 @@ var weather: int = Enums.Weather.CLEAR
 var dead: Dictionary[StringName, bool] = {}
 var obsessed_stage: int = 0                  # of the speaker
 var deeds: Dictionary[StringName, bool] = {}     # committed at least once in this run
+var by_hand: bool = false                     # the player killed the speaker: set for last words alone
 
 
 static func gather(npc_id: StringName) -> TalkFacts:
