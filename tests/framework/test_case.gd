@@ -14,6 +14,14 @@ func after_each() -> void:
 	pass
 
 
+## A value for a failure message. Never var_to_str on an object or what may hold one: it writes out every property, node by node,
+## until the engine crashes (signal 11, seen with a CombatActor).
+static func _say(v: Variant) -> String:
+	if typeof(v) == TYPE_OBJECT or typeof(v) == TYPE_ARRAY or typeof(v) == TYPE_DICTIONARY:
+		return str(v)
+	return var_to_str(v)
+
+
 func fail(msg: String = "") -> void:
 	failures.append(msg if msg != "" else "failed")
 
@@ -30,12 +38,12 @@ func assert_false(cond: bool, msg: String = "") -> void:
 
 func assert_eq(a: Variant, b: Variant, msg: String = "") -> void:
 	if typeof(a) != typeof(b) or a != b:
-		fail("assert_eq: %s != %s %s" % [var_to_str(a), var_to_str(b), msg])
+		fail("assert_eq: %s != %s %s" % [_say(a), _say(b), msg])
 
 
 func assert_ne(a: Variant, b: Variant, msg: String = "") -> void:
 	if typeof(a) == typeof(b) and a == b:
-		fail("assert_ne: both are %s %s" % [var_to_str(a), msg])
+		fail("assert_ne: both are %s %s" % [_say(a), msg])
 
 
 func assert_almost(a: float, b: float, eps: float = 0.0001, msg: String = "") -> void:
@@ -45,7 +53,7 @@ func assert_almost(a: float, b: float, eps: float = 0.0001, msg: String = "") ->
 
 func assert_null(v: Variant, msg: String = "") -> void:
 	if v != null:
-		fail("assert_null: got %s %s" % [var_to_str(v), msg])
+		fail("assert_null: got %s %s" % [_say(v), msg])
 
 
 func assert_not_null(v: Variant, msg: String = "") -> void:

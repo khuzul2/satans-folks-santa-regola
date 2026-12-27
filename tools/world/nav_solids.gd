@@ -21,7 +21,6 @@ const ROUND_GROW: float = 0.3
 const CIRCLE_SIDES: int = 10
 const CIRCLE_SIDES_SMALL: int = 6   # a trunk: fewer corners, far fewer polygons in the woods
 const WIDE_ROUND_M: float = 0.8
-const ROUND_META: StringName = &"round_solid"   # set on a convex shape that stands in the open like a trunk: a boulder
 
 ## One entry per shape: {box: AABB (world), faces: PackedVector3Array (world), hull: PackedVector3Array, from: float, height: float}
 var entries: Array[Dictionary] = []
@@ -85,7 +84,7 @@ func _add(shape: Shape3D, xf: Transform3D) -> void:
 		walls.append(box)
 	var entry: Dictionary = {"box": box.grow(ROUND_GROW), "faces": faces, "hull": PackedVector3Array(), "from": 0.0, "height": 0.0}
 	if not points.is_empty():
-		_obstruction(entry, points, box, ROUND_GROW if shape is CylinderShape3D or shape.has_meta(ROUND_META) else FOOTPRINT_GROW)
+		_obstruction(entry, points, box, ROUND_GROW if shape is CylinderShape3D or shape.has_meta(VegetationField.ROUND_META) else FOOTPRINT_GROW)
 	entries.append(entry)
 
 

@@ -25,3 +25,11 @@ const PATH: String = "res://content/light/graphics_tuning.tres"
 @export var fog_volume_size: PackedInt32Array
 @export var fog_volume_depth: PackedInt32Array
 @export var focus_blur: Array[bool] = []                   # the close-moment focus (FocusBlur)
+@export var lamp_shadows: PackedInt32Array                 # lamps that cast shadows at once (LampRegistry)
+@export var tree_range: PackedFloat32Array                 # factor on the trees' level distances, not the billboard's far end (VegetationField)
+
+@export_group("The Dream")
+@export var dream_mirror_scale: PackedFloat32Array         # the water's mirror, as a share of the window's width
+@export var dream_moon_shadow: Array[bool] = []            # the moon behind the altar casts shadows: the shafts
+@export var dream_mist: Array[bool] = []                   # the volumetric mist inside the church
+@export var dream_ssao: Array[bool] = []

@@ -107,6 +107,10 @@ float ground_y(vec2 xz) {
 	return textureLod(height_tex, (xz - world_origin + 0.5) / height_texels, 0.0).r;
 }
 
+// LORE-5: stubble fields carry no turf; rime before dawn
+#include "res://shaders/inc/autumn.gdshaderinc"
+varying float v_frost;
+
 void vertex() {
 	float seed = fract(CUSTOM0.w + INSTANCE_CUSTOM.x);
 	mat3 rot = mat3(MODEL_MATRIX);
@@ -162,14 +166,16 @@ void vertex() {
 	c *= 1.0 - smoothstep(0.3, 0.6, msk.g);
 	// bare trodden patches and slow clearings
 	c *= mix(0.55, 1.0, smoothstep(0.25, 0.6, gn(rxz * 0.33 + 17.0)));
-	float dens = clamp(c, 0.0, 1.0);
+	float unsown = 1.0 - au_field(rxz).x;
+	float dens = clamp(c, 0.0, 1.0) * unsown;
+	v_frost = g_frost > 0.0 ? au_frost(msk.a * (1.0 - 0.6 * forest_k), gn(rxz * 0.23 + 29.0)) : 0.0;
 	bool alive = seed < dens * lodk && inside_k < 0.5;
 
 	// ---- the sward underlay: a few clumps carry one big flat turf card, so the soil between the rosettes reads as grass.
 	// Meadow and forest floor: nearly continuous; trodden yards, verges, roads, paving and floors: bare or a thin edge.
 	bool is_sward = COLOR.g > 0.5;
 	float sd = sward_density(meadow, forest_k, sw.b, verge, sward_patches(noise_tex, rxz), yard_k, cobble, ring_k, inside_k,
-			msk.g);
+			msk.g) * unsown;
 	// VIS-36: the patch the rosette stands in; shorter towards its edge, a few single tufts just outside
 	float margin = sward_margin(rxz, sward_cover(sd, lodk));
 	float edge_size = mix(0.6, 1.0, smoothstep(0.0, edge_band, margin));
@@ -328,6 +334,7 @@ void fragment() {
 	// the rim of a leaf is lit, the heart of the rosette sits in its own shade
 	col *= mix(0.62, 1.0, smoothstep(0.0, 0.8, v_rim));
 	col = mix(col, v_terrain * (0.75 + 0.4 * clamp(v_rim, 0.0, 1.0)), v_far * 0.7);
+	col = au_rime(col, v_frost * clamp(v_rim, 0.3, 1.0) * (1.0 - v_far), g_time_of_day, 0.03, 2.2);   // LORE-5: rime
 	ALBEDO = col;
 	ROUGHNESS = mix(0.85, 0.5, wet);
 	SPECULAR = 0.12;

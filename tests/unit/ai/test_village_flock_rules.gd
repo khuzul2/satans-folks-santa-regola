@@ -7,10 +7,14 @@ const STEP_H: float = 0.05
 
 var _flock: VillageFlockTuning = load(VillageFlockTuning.PATH) as VillageFlockTuning
 var _village: VillageTuning = load(VillageTuning.PATH) as VillageTuning
+var _flock_was: bool = false
+var _children_was: bool = false
 var _made: Array[VillageDirector] = []
 
 
 func before_each() -> void:
+	_flock_was = _flock.flock_present
+	_children_was = _village.children_present
 	_flock.flock_present = true
 	_village.children_present = true
 	Game.new_game(1)
@@ -20,8 +24,8 @@ func after_each() -> void:
 	for d: VillageDirector in _made:
 		d.free()
 	_made.clear()
-	_flock.flock_present = false
-	_village.children_present = false
+	_flock.flock_present = _flock_was
+	_village.children_present = _children_was
 	Game.new_game(1)
 
 
@@ -233,3 +237,77 @@ func test_coats_are_dealt_by_the_valley_and_kept() -> void:
 		assert_true(brown_sheep >= 1 and brown_sheep <= 2, "brown sheep %s" % str(first))
 		assert_true(polled > 0 and polled < first.size(), "horned and polled %s" % str(first))
 	assert_true(deals.size() > 1, "not the same in every valley")
+
+
+func test_definitions_and_marks_come_by_name() -> void:
+	var names: Array[String] = []
+	for def: ActorDef in Content.all_of(ActorDef as Script):
+		names.append(String(def.id))
+	var sorted: Array[String] = names.duplicate()
+	sorted.sort()
+	assert_true(names.size() > 20, "%d actors" % names.size())
+	assert_eq(names, sorted, "all_of is in the order of the names, not of memory")
+	# names made in the other order than they read
+	var defs: Dictionary[StringName, MarkDef] = {}
+	for word: String in ["zz_late_%d" % Time.get_ticks_usec(), "aa_early_%d" % Time.get_ticks_usec()]:
+		var mark: MarkDef = MarkDef.new()
+		mark.id = StringName(word)
+		defs[mark.id] = mark
+	var first: StringName = MarkRules.random_grant({} as Dictionary[StringName, int], defs, 0)["id"]
+	assert_true(String(first).begins_with("aa_"), "the first of them by name: %s" % first)
+
+
+func test_a_failed_assert_on_a_node_says_little() -> void:
+	var probe: TestCase = TestCase.new()
+	var node: Node3D = Node3D.new()
+	probe.assert_null(node)
+	node.free()
+	assert_eq(probe.failures.size(), 1)
+	assert_true(probe.failures[0].length() < 200, "%d characters" % probe.failures[0].length())
+
+
+func test_a_pursuer_who_comes_on_is_fled_from_anew() -> void:
+	var d: VillageDirector = _director()
+	d.flock.present = true
+	var from: Vector3 = d.flock.animals[0].at + Vector3(12.0, 0.0, 0.0)
+	d.flock.frighten(from)
+	d.flock.frighten(from + Vector3(0.5, 0.0, 0.0))
+	assert_eq(d.flock.flights, 1, "much the same place: the way stands")
+	for i: int in range(1, 25):
+		d.flock.frighten(from + Vector3(0.0, 0.0, 0.5 * float(i)))       # twelve metres, half a metre at a time
+	assert_true(d.flock.flights >= 4, "%d ways for twelve metres of pursuit" % d.flock.flights)
+
+
+func test_fire_looks_for_witnesses_twice_a_second_at_most() -> void:
+	var d: VillageDirector = _director()
+	var a: VillageFlock.Animal = d.flock.animals[0]
+	for i: int in range(60):
+		d.flock.hurt(a, 0.01, &"player")
+	assert_eq(d.flock.witness_searches, 1)
+	for i: int in range(31):
+		await (Engine.get_main_loop() as SceneTree).physics_frame
+	d.flock.hurt(a, 0.01, &"player")
+	assert_eq(d.flock.witness_searches, 2)
+
+
+func test_a_dead_beast_keeps_its_zones_where_they_are() -> void:
+	var d: VillageDirector = _director()
+	var beast: FlockBeast = FlockBeast.make(d.flock, d.flock.animals[0])
+	var was: Vector3 = beast.zones()[0].position
+	beast.no_more_hits()
+	assert_eq(beast.zones()[0].collision_layer, 0)
+	assert_eq(beast.zones()[0].position, was, "a bolt stuck in it stays with it")
+	beast.free()
+
+
+## The two flock test files leave the switches as they found them (flock_present ships on).
+func test_the_flock_tests_put_the_switches_back() -> void:
+	for script: Script in [TestVillageFlockRules as Script, TestVillageFlock as Script]:
+		_flock.flock_present = true
+		_village.children_present = false
+		@warning_ignore("unsafe_cast")
+		var other: TestCase = (script as GDScript).new() as TestCase
+		other.before_each()
+		await other.after_each()
+		assert_true(_flock.flock_present, script.resource_path)
+		assert_false(_village.children_present, script.resource_path)

@@ -30,6 +30,11 @@ const DOOR_ROUND: String = "res://scenes/world/props/village_door_round.tscn"
 
 const GLASS: String = "/mat_glass.tres"
 const PANE_OUT: float = 0.01
+## GLASS-1: glass one looks through. The first glows from afar at night, the second stays dark there.
+const CLEAR_LIT: String = BUILDING_MATERIAL_DIR + "clear_window_glow.tres"
+const CLEAR_DIM: String = BUILDING_MATERIAL_DIR + "dim_window_glow.tres"
+## Meta of a kit window whose own painted glass the bake leaves out: a clear pane stands there.
+const CLEAR_META: StringName = &"clear_glass"
 ## The stone that fills the kit's 4 x 4 m arch wall: its faces inside the thickness of that wall, its reach behind the stones, the steps of an arch.
 const ARCH_FRONT: float = -0.05
 const ARCH_BACK: float = -0.18
@@ -365,6 +370,16 @@ func window_pane(key: String, pos: Vector3, yaw_deg: float, mat: Material) -> Me
 	return _sheet(glass, "glow", pos, yaw_deg, mat, false)
 
 
+## GLASS-1: a clear pane in the kit window `frame` (the piece `key`, placed at `pos`), seen from both sides. A lit one takes a running
+## number, as lit panes always did; the others take none.
+func clear_pane(frame: Node3D, key: String, pos: Vector3, yaw_deg: float, lit: bool) -> void:
+	frame.set_meta(CLEAR_META, true)
+	var had: bool = extra
+	extra = had or not lit
+	window_pane(key, pos, yaw_deg, material(CLEAR_LIT if lit else CLEAR_DIM))
+	extra = had
+
+
 ## Half the outline of a pointed arch, from the sill up: (half width, height). The kit's arch wall, its windows and its doors share the form.
 static func arch_profile(half: float, sill: float, spring: float, apex: float) -> PackedVector2Array:
 	var rise: float = apex - spring
@@ -411,18 +426,15 @@ func arch_wall(inner: PackedVector2Array, splay: float, pos: Vector3, yaw_deg: f
 	extra = false
 
 
-## A glowing pane behind an arch_wall with the opening `inner`: the same outline, a hand wider all round. Its back is dark glass.
+## A pane of clear glass behind an arch_wall with the opening `inner`: the same outline, a hand wider all round.
 func arch_pane(inner: PackedVector2Array, pos: Vector3, yaw_deg: float, mat: Material) -> void:
-	for front: bool in [true, false]:
-		var tris: PackedVector3Array = PackedVector3Array()
-		var z: float = ARCH_BACK - (0.003 if front else 0.006)
-		for i: int in range(inner.size() - 1):
-			var low: Vector2 = inner[i] + Vector2(ARCH_LAP, -ARCH_LAP if i == 0 else 0.0)
-			var high: Vector2 = inner[i + 1] + Vector2(ARCH_LAP, ARCH_LAP if i + 2 == inner.size() else 0.0)
-			_quad(tris, [Vector3(-low.x, low.y, z), Vector3(low.x, low.y, z), Vector3(high.x, high.y, z), Vector3(-high.x, high.y, z)], not front)
-		extra = not front
-		_sheet(tris, "glow" if front else "glass_back", pos, yaw_deg, mat if front else material("mat_glass"), false)
-	extra = false
+	var tris: PackedVector3Array = PackedVector3Array()
+	var z: float = ARCH_BACK - 0.003
+	for i: int in range(inner.size() - 1):
+		var low: Vector2 = inner[i] + Vector2(ARCH_LAP, -ARCH_LAP if i == 0 else 0.0)
+		var high: Vector2 = inner[i + 1] + Vector2(ARCH_LAP, ARCH_LAP if i + 2 == inner.size() else 0.0)
+		_quad(tris, [Vector3(-low.x, low.y, z), Vector3(low.x, low.y, z), Vector3(high.x, high.y, z), Vector3(-high.x, high.y, z)], false)
+	_sheet(tris, "glow", pos, yaw_deg, mat, false)
 
 
 ## One side of an arch_wall: a rectangle as large as the kit wall, less the opening `hole`.
@@ -462,6 +474,15 @@ func _sheet(tris: PackedVector3Array, label: String, pos: Vector3, yaw_deg: floa
 	node.material_override = mat
 	if not shadow:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_place(node, label, pos, yaw_deg, 1.0)
+	return node
+
+
+## A ready mesh with one shared material, merged by the bake like any other piece.
+func sheet(mesh: ArrayMesh, label: String, pos: Vector3, yaw_deg: float, mat_name: String) -> MeshInstance3D:
+	var node: MeshInstance3D = MeshInstance3D.new()
+	node.mesh = mesh
+	node.material_override = material(mat_name)
 	_place(node, label, pos, yaw_deg, 1.0)
 	return node
 

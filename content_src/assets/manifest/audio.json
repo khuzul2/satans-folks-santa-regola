@@ -202,6 +202,19 @@
       "purpose": "River or mill race: broad rush with gurgling bands."
     },
     {
+      "id": "waterfall",
+      "source": "made",
+      "script": "tools/audio/synth_ambience.py",
+      "recipe": {
+        "loop_seconds": 40.0,
+        "seed": 3006,
+        "target_lufs": -30.0,
+        "method": "FFT-shaped periodic noise, wrapped events",
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "purpose": "The Nardis Waterfall from afar: a low surging roar with little hiss."
+    },
+    {
       "id": "rumble",
       "source": "made",
       "script": "tools/audio/synth_drone.py",

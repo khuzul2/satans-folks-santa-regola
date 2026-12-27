@@ -33,6 +33,7 @@ var weapon: WeaponDef
 var profile: MeleeProfile = MeleeProfile.new()    # P2-B: what sets the weapon apart (zones, poise, knock-back, cancel windows)
 var ranged: PlayerRanged               # M2-06: drives the grip pose of bow, crossbow and knives
 var slot: int = -1
+var key_ids: Array[StringName] = []   # the valley: what number key n draws is key_ids[n - 1]. Empty (the yard, tests): by position
 var _shift_keys: Dictionary[StringName, Array] = {}
 var phase: Phase = Phase.NONE
 var move: MoveDef
@@ -94,6 +95,7 @@ var _draw_from: Transform3D = Transform3D.IDENTITY   # where the drawn weapon wa
 var _tug: float = 0.0                  # 0..1: the small further pull as the charge becomes full (drawn only)
 var _prev_frame: Transform3D = Transform3D.IDENTITY
 var _first_active_tick: bool = false
+var _low: HitZone = null              # the low target (a beast) this blow is aimed at
 var _from_rest: bool = false           # this strike was let go from a held pose (HOLD, CHARGE): the blade was not moving yet
 var _wants_heavy: bool = false
 var charge: float = 1.0                # P3-98: the strength of the heavy in progress, 0 = the light blow's values, 1 = the full heavy
@@ -129,22 +131,63 @@ func has_weapon() -> bool:
 ## Sets the weapons the number keys switch between and draws the one at `start`.
 func set_loadout(list: Array[WeaponDef], start: int = 0) -> void:
 	weapons = list
+	key_ids = []
 	if weapons.is_empty():
-		player.attack_wanted = false
-		cancel()                      # a blow that runs ends as any other does: the move, the off hand's dip and the rest are taken off
-		weapon = null
-		slot = -1
-		phase = Phase.NONE
-		chain_index = -1
-		if rig != null:
-			rig.unequip()
-		weapon_changed.emit(null)
-		if player.off_hand != null:
-			player.off_hand.on_weapon_changed(null)
+		_unhand()
 		return
 	equip_slot(clampi(start, 0, weapons.size() - 1))
 	if rig != null:
 		rig.prewarm(weapons)          # P3-V: the mesh walks of the whole loadout, now
+
+
+## The valley's loadout: the owned weapons, each on its fixed key. Draws nothing; what is drawn stays drawn.
+func set_owned(list: Array[WeaponDef]) -> void:
+	key_ids = Arsenal.ORDER
+	weapons = list
+	slot = -1
+	for i: int in range(weapons.size()):
+		if weapon != null and weapons[i].id == weapon.id:
+			slot = i
+	if weapon != null and slot < 0:
+		_unhand()
+	if not weapons.is_empty():
+		_ensure_rig()
+		rig.prewarm(weapons)
+
+
+func _unhand() -> void:
+	player.attack_wanted = false
+	cancel()                      # a blow that runs ends as any other does: the move, the off hand's dip and the rest are taken off
+	weapon = null
+	slot = -1
+	phase = Phase.NONE
+	chain_index = -1
+	if rig != null:
+		rig.unequip()
+	weapon_changed.emit(null)
+	if player.off_hand != null:
+		player.off_hand.on_weapon_changed(null)
+
+
+## Bare hands again, the weapons kept. False in the middle of a swing or while the crossbow winds.
+func put_away() -> bool:
+	if weapon == null or phase != Phase.NONE or scripted_pose_on or (ranged != null and ranged.locks_switch()):
+		return false
+	_unhand()
+	return true
+
+
+## Draws the weapon `id` of the loadout, or puts it away when it is the one in hand.
+func toggle(id: StringName) -> void:
+	if phase != Phase.NONE or scripted_pose_on or (ranged != null and ranged.locks_switch()):
+		return
+	if weapon != null and weapon.id == id:
+		put_away()
+		return
+	for i: int in range(weapons.size()):
+		if weapons[i].id == id:
+			equip_slot(i)
+			return
 
 
 func equip_slot(index: int) -> void:
@@ -172,14 +215,21 @@ func equip_slot(index: int) -> void:
 
 ## Mouse wheel: the next or previous weapon of the loadout.
 func cycle(step_by: int) -> void:
-	if weapons.size() > 1:
+	if not key_ids.is_empty() and weapon == null:
+		if not weapons.is_empty():
+			equip_slot(0 if step_by > 0 else weapons.size() - 1)
+	elif weapons.size() > 1:
 		equip_slot(posmod(slot + step_by, weapons.size()))
 
 
 ## Switches by a number key: 1-based slot from PlayerCommand.slot (0 = none).
 func switch_to(number: int) -> void:
-	if number >= 1:
+	if number < 1:
+		return
+	if key_ids.is_empty():
 		equip_slot(number - 1)
+	elif number <= key_ids.size():
+		toggle(key_ids[number - 1])
 
 
 func _ensure_rig() -> void:
@@ -537,6 +587,8 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 	_apply_pose(delta, cmd)
 	if phase == Phase.ACTIVE:
 		_sweep()
+	if phase == Phase.ACTIVE and move != null:         # the sweep may have ended the move
+		_strike_low()
 	if late_head.waiting():
 		late_head.tick()
 	return PlayerFsm.NO_CHANGE
@@ -561,7 +613,8 @@ func _ready_a_foe() -> void:
 const LUNGE_RECOVER_FRAC: float = 0.4
 
 func lunge_speed() -> float:
-	if (phase != Phase.ACTIVE and phase != Phase.RECOVER) or move == null or hit_stop_left > 0.0 or hits_this_move > 0 or late_head.waiting():
+	if (phase != Phase.ACTIVE and phase != Phase.RECOVER) or move == null or hit_stop_left > 0.0 or hits_this_move > 0 or late_head.waiting() \
+			or _low != null:
 		return 0.0
 	var m: float = profile.lunge_for(0 if move.kind == Enums.MoveKind.HEAVY and charge < 1.0 else _move_idx)
 	if m <= 0.0:
@@ -586,6 +639,7 @@ func move_factor() -> float:
 func _enter_active() -> void:
 	phase = Phase.ACTIVE
 	_first_active_tick = true
+	_aim_low()
 	_from_rest = false
 	if ExactCuts.enabled:
 		BladePlane.start_strike()
@@ -1033,6 +1087,51 @@ func _sweep() -> void:
 	if solid != null and move != null:
 		_hit_solid(solid, tip_dir_n)
 	_prev_frame = now
+
+
+## A blow aimed at one of the flock (a receiver with `is_low_target`) lands on it when it is within the weapon's reach, though the blade,
+## swung at a standing man's height, passes over its back: in the view it crosses what is looked at. What is aimed at is taken as the blow
+## starts, before the lunge (which then does not carry the player over the beast); the blow lands this far into it, and only when the
+## swing has met nobody else. Nobody else's blows are touched.
+const LOW_AT: float = 0.5
+const LOW_REACH_SPARE_M: float = 0.1
+
+func _aim_low() -> void:
+	_low = null
+	var eye: Vector3 = player.camera.global_position
+	var sight: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(eye, eye - player.head.global_basis.z * head_reach.tuning.sight_m,
+			Layers.HURTBOX | Layers.WORLD | Layers.DOOR, [player.get_rid()])
+	sight.collide_with_areas = true
+	var met: Object = player.get_world_3d().direct_space_state.intersect_ray(sight).get("collider", null)
+	var zone: HitZone = met as HitZone
+	if zone == null:
+		return
+	var recv: Node = zone.receiver()
+	if recv == null or not recv.has_method(&"is_low_target"):
+		return
+	var heads: Array[HitZone] = _heads_looked_at(recv)
+	if not heads.is_empty():
+		zone = heads[0]
+	var at: Vector3 = AimedPart.surface_point(zone, eye)
+	if Vector2(at.x - eye.x, at.z - eye.z).length() <= weapon.reach + LOW_REACH_SPARE_M:
+		_low = zone
+
+
+func _strike_low() -> void:
+	if _low == null or t_move < move.windup_s + move.active_s * LOW_AT:
+		return
+	var zone: HitZone = _low
+	if not is_instance_valid(zone) or zone.collision_layer == 0 or _single_hits > 0:
+		_low = null
+		return
+	var c: WeaponSweep.Contact = WeaponSweep.Contact.new()
+	c.collider = zone
+	c.zone = zone
+	c.point = AimedPart.surface_point(zone, player.camera.global_position)
+	c.t = 1.0
+	c.frame = rig.hit_frame()
+	c.aimed = true
+	_hit(c, -player.head.global_basis.z)          # `_low` stays until the next blow: the lunge is held
 
 
 ## The contact a blow on a body is counted on. The hit zones overlap (the head sits in the top of the torso's capsule) and the blade meets

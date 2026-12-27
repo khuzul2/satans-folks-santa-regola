@@ -18,7 +18,7 @@ const FRIGHT_TICKS: int = 6
 const JUMP_HOURS: float = 0.1
 const SNAP_REACH_M: float = 6.0
 const STEP_UP_M: float = 0.5
-const AHEAD_M: float = 0.15
+const AHEAD_M: float = 0.3               # free ground this far past a step: the head stays out of fences
 const TURNS_DEG: Array[float] = [0.0, 35.0, -35.0, 70.0, -70.0, 110.0, -110.0]
 const ARRIVE_M: float = 0.35
 const WAYPOINT_M: float = 0.4
@@ -36,6 +36,10 @@ const DEATH_DOWN_FROM: float = 0.65      # one struck dead lying down takes the 
 const POST_STEP_M: float = 3.5           # a herder's next place is at most this far off (a light body walks no farther)
 const POST_EVERY_S: float = 1.0
 const TURN_BACK_S: float = 5.0
+const REPLAN_M: float = 3.0              # one who drives them on has moved this far: a new way out
+const LOOK_AGAIN_S: float = 0.5          # who saw a blow is looked for no oftener than this, per animal (fire strikes every tick)
+const STILL_MPS: float = 0.3             # an enemy slower than this stands
+const WALKERS_M: float = 16.0            # villagers this near the flock's middle are stepped aside for
 
 
 ## One goat or sheep.
@@ -67,6 +71,7 @@ class Animal:
 	var hit_s: float = 0.0
 	var dead_s: float = 0.0
 	var turned_s: float = 0.0            # a herder has turned this stray back
+	var looked_tick: int = -1000         # when a witness was last looked for
 	var anim_s: float = 0.0
 	var placed: bool = false
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -89,6 +94,8 @@ var anchor: Vector3 = Vector3.ZERO           # the middle of the flock's ground 
 var present: bool = false                    # bodies and going; false: the rule places them
 var fright: Fright = Fright.NONE
 
+var flights: int = 0                         # ways of escape planned
+var witness_searches: int = 0                # times somebody was looked for who saw an animal hurt
 var relocations: int = 0                     # an animal that found no way was set down nearer (out of view)
 var last_usec: int = 0
 var max_usec: int = 0
@@ -97,9 +104,11 @@ var _folds: Array[StringName] = []
 var _way: PackedVector3Array = PackedVector3Array()
 var _way_m: float = 0.0
 var _fright_s: float = 0.0
-var _threat: Vector3 = Vector3.ZERO
+var _threat: Vector3 = Vector3.ZERO              # where the last fright came from (they look back at it)
+var _planned: Vector3 = Vector3.ZERO             # ...and where it was when the flight was planned
 var _flee_to: Vector3 = Vector3.ZERO
 var _posts: Dictionary[StringName, Post] = {}
+var _walkers: Array[CombatActor] = []         # villagers on their way through, near the flock
 var _post_s: float = 0.0
 var _violence: Dictionary[StringName, float] = {}
 var _violence_at: Dictionary[StringName, Vector3] = {}
@@ -336,6 +345,7 @@ func _physics_process(delta: float) -> void:
 	if present:
 		if _tick_n % FRIGHT_TICKS == 0:
 			_look_out()
+			_find_walkers()
 		_pass_fright(delta)
 		_mind_herders(delta)
 		var from: Vector3 = director.player.global_position if director.player != null else anchor
@@ -610,7 +620,16 @@ func _spot_near(a: Animal, middle: Vector3, roam: float) -> Vector3:
 	return best
 
 
-## Away from whoever is too near: the others, the player and the herders.
+func _find_walkers() -> void:
+	_walkers.clear()
+	var middle: Vector3 = _flock_middle()
+	for p: VillageDirector.Person in director._people:
+		if p.body != null and p.body.is_inside_tree() and not rule.herders.has(p.id) and _flat(p.body.global_position, middle) < WALKERS_M \
+				and p.body.horizontal_speed() > STILL_MPS:
+			_walkers.append(p.body)
+
+
+## Away from whoever is too near: the others, the player, the herders and whoever walks through.
 func _push_off(a: Animal) -> Vector3:
 	var out: Vector3 = Vector3.ZERO
 	for other: Animal in animals:
@@ -620,7 +639,10 @@ func _push_off(a: Animal) -> Vector3:
 		out += _away(a.at, director.player.global_position, tuning.player_apart_m, a.index) * 2.0
 	for id: StringName in rule.herders:
 		var body: CombatActor = director.body_of(id)
-		if body != null:
+		if body != null and body.is_inside_tree():
+			out += _away(a.at, body.global_position, tuning.player_apart_m, a.index)
+	for body: CombatActor in _walkers:
+		if is_instance_valid(body) and body.is_inside_tree():
 			out += _away(a.at, body.global_position, tuning.player_apart_m, a.index)
 	return out.limit_length(1.0)
 
@@ -807,9 +829,22 @@ func _look_out() -> void:
 			frighten(at)
 	for n: Node in get_tree().get_nodes_in_group(GroupNames.HOSTILE):
 		var foe: CombatActor = n as CombatActor
-		if foe != null and not foe.is_dead() and _nearest_animal_m(foe.global_position) < tuning.hostile_scare_m:
+		if foe != null and not foe.is_dead() and _nearest_animal_m(foe.global_position) < tuning.hostile_scare_m \
+				and not _holds_off(foe):
 			frighten(foe.global_position)
 			return
+
+
+## At the fold (or lying there for the night) they settle again in spite of an enemy that only stands a way off, or has a fence or a
+## wall between: else they would run, come back and run again as long as it is there.
+func _holds_off(foe: CombatActor) -> bool:
+	if rule.mode != FlockRules.Mode.FOLD and rule.mode != FlockRules.Mode.NIGHT:
+		return false
+	if foe.horizontal_speed() < STILL_MPS and _nearest_animal_m(foe.global_position) > tuning.run_scare_m:
+		return true
+	var line: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(foe.global_position + Vector3.UP * 0.5,
+			_flock_middle() + Vector3.UP * 0.5, Layers.WORLD | Layers.DOOR)
+	return not get_world_3d().direct_space_state.intersect_ray(line).is_empty()
 
 
 func _hook_shooter() -> void:
@@ -846,12 +881,14 @@ func _nearest_animal_m(at: Vector3) -> float:
 func frighten(threat: Vector3) -> void:
 	if not present:
 		return
-	var fresh: bool = fright != Fright.FLEE or _threat.distance_to(threat) > 3.0
+	var fresh: bool = fright != Fright.FLEE or _planned.distance_to(threat) > REPLAN_M
 	_threat = threat
 	fright = Fright.FLEE
 	_fright_s = tuning.flee_s
 	if not fresh:
 		return
+	_planned = threat
+	flights += 1
 	var middle: Vector3 = _flock_middle()
 	var away: Vector3 = _level(middle - threat).normalized()
 	if away == Vector3.ZERO:
@@ -912,8 +949,7 @@ func hurt(a: Animal, damage: float, attacker: StringName) -> void:
 	a.hit_s = HIT_S
 	var at: Vector3 = a.at
 	if attacker == &"player":
-		var witness: WitnessService = WitnessService.current()
-		var seen: int = witness.witnesses(at, Enums.WitnessKind.SIGHT).size() if witness != null else 0
+		var seen: int = _look_for_witnesses(a)
 		var before: int = _violence_seen[a.id] if _violence_seen.has(a.id) else 0
 		_violence[a.id] = (load(VillageTuning.PATH) as VillageTuning).violence_settle_s
 		_violence_at[a.id] = at
@@ -921,6 +957,23 @@ func hurt(a: Animal, damage: float, attacker: StringName) -> void:
 	if a.health <= 0.0:
 		_kill(a)
 	frighten(director.player.global_position if director.player != null else at)
+
+
+## Who saw it, at most every LOOK_AGAIN_S for one animal. Who did is alarmed as by a blow on one of their own, and remembers it
+## as such (VillageWatch.beast_struck): never as a killing, so it counts for no muster.
+func _look_for_witnesses(a: Animal) -> int:
+	var now: int = Engine.get_physics_frames()
+	if now - a.looked_tick < ceili(LOOK_AGAIN_S * float(Engine.physics_ticks_per_second)):
+		return 0                                          # the count already held for this victim stands
+	a.looked_tick = now
+	witness_searches += 1
+	var witness: WitnessService = WitnessService.current()
+	if witness == null:
+		return 0
+	var seers: Array[StringName] = witness.witnesses(a.at, Enums.WitnessKind.SIGHT)
+	if witness.watch != null:
+		witness.watch.beast_struck(a.id, a.at, seers)
+	return seers.size()
 
 
 func _kill(a: Animal) -> void:

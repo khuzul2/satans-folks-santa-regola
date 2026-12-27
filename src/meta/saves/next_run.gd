@@ -21,6 +21,7 @@ static func make(old: GameState, start_hour: float) -> GameState:
 		out.valley.ended_by = int(Enums.RunEnd.DEATH)
 	out.time.day = old.time.day + 1
 	out.time.hour = start_hour
+	out.run.flags[ValleyCalendar.RUN_START] = out.time.day     # every run opens on 3 October (game-design.md 2)
 	for id: StringName in old.npcs:
 		if not old.npcs[id].alive:
 			out.npcs[id] = NpcState.from_dict(old.npcs[id].to_dict())

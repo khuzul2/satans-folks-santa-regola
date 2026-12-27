@@ -287,6 +287,13 @@ func violence(victim: CombatActor) -> void:
 	_alarm(seers, victim.global_position, id)
 
 
+## The player hurt or killed one of the flock and `seers` saw it: they take it as a blow (the watch in sight comes), and tell of it.
+## Not a killing: no body to find, nothing that counts for a muster. The deed is booked by the flock.
+func beast_struck(id: StringName, at: Vector3, seers: Array[StringName]) -> void:
+	_remember(seers, StringName(VillageRules.FACT_VIOLENCE + String(id)))
+	_alarm(seers, at, id)
+
+
 ## Books at once what is still waiting to be left alone (the game is being left: it must be in the save).
 func settle_now() -> void:
 	for id: StringName in _violence.keys():
@@ -384,6 +391,7 @@ func lay_out_bodies() -> void:
 			continue
 		body.add_to_group(CombatActor.KEPT_CORPSE_GROUP)
 		body.lie_dead()
+		get_tree().call_group(WeaponSpots.GROUP, &"offer_dead", body)
 
 
 ## A body for somebody who is not of the director's roster (a mourner).

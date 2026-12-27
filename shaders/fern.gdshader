@@ -16,6 +16,8 @@ uniform float value_gain : hint_range(0.0, 1.5) = 0.78;
 uniform float translucency : hint_range(0.0, 3.0) = 1.0;
 uniform float mesh_height = 1.0;
 
+#include "res://shaders/inc/autumn.gdshaderinc"
+
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float ws = length(g_wind.xz);
@@ -27,6 +29,10 @@ void vertex() {
 	float flutter = sin(TIME * (3.0 + 3.0 * ws) + dot(MODEL_MATRIX[3].xz, vec2(1.7, 2.3)) + VERTEX.x * 3.0);
 	w.xz += wdir * (gust * 0.8 + 0.2 * flutter) * (0.02 + 0.16 * clamp(ws, 0.0, 1.4)) * k;
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
+	// LORE-5: a stubble field was mown: no plant stands in it
+	if (au_field(MODEL_MATRIX[3].xz).x > 0.4) {
+		VERTEX *= 0.0;
+	}
 }
 
 void fragment() {

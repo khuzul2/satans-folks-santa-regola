@@ -9,7 +9,7 @@ from base import *
 from scipy.interpolate import PchipInterpolator
 from scipy.ndimage import map_coordinates
 
-from extras import grid, merge
+from extras import grid, merge, pipe
 
 BONE_SEGMENT = {"Head": 1, "clavicle_l": 0, "clavicle_r": 0, "spine_03": 0, "spine_02": 0, "pelvis": 2, "upperarm_l": 3, "lowerarm_l": 4,
                 "upperarm_r": 6, "lowerarm_r": 7, "calf_l": 10, "calf_r": 12}
@@ -36,9 +36,9 @@ def look_up(a, s, t):
 class Smith:
     """Puts pieces on one wearer."""
 
-    def __init__(self, M) -> None:
+    def __init__(self, M, over=("dress", "hood", "wrap")) -> None:
         self.M, self.P, self.u = M, M.P, M.u
-        worn = [o for n, o in M.hi.items() if n in M.kind and M.kind[n] in ("dress", "hood", "wrap")] + [M.hi["body"]]
+        worn = [o for n, o in M.hi.items() if n in M.kind and M.kind[n] in over] + [M.hi["body"]]
         self.trees = [tree(baked(o), self.quads(o)) for o in worn]
 
     @staticmethod
@@ -137,15 +137,28 @@ def dents(seed, n, deep, wide):
     return lambda s, t: -sum(d * np.exp(-((s - a) ** 2 + (t - b) ** 2) / w ** 2) for a, b, d, w in q)
 
 
+def on_head(M, e, sits, room):
+    """The outline of the head at the height where a hat sits: its middle, half its width and half its depth."""
+    P, u = M.P, M.u
+    H = M.fine[M.fine[:, 2] > M.neck + 0.05 * u]
+    zb = P.z(e.get("sits", sits))
+    q = H[abs(H[:, 2] - zb - 0.02 * u) < 0.02 * u]
+    room = e.get("room", room) * u
+    return np.array([0.0, (q[:, 1].min() + q[:, 1].max()) / 2, zb]), abs(q[:, 0]).max() + room, float(np.ptp(q[:, 1])) / 2 + room
+
+
+def tipped(p, c, tilt, side):
+    """Points round the middle of the head, tilted back (negative) and to one side, put on it."""
+    ct, st, cs, sn = math.cos(tilt), math.sin(tilt), math.cos(side), math.sin(side)
+    p = np.stack([p[:, 0], ct * p[:, 1] - st * p[:, 2], st * p[:, 1] + ct * p[:, 2]], 1)
+    return np.stack([cs * p[:, 0] + sn * p[:, 2], p[:, 1], -sn * p[:, 0] + cs * p[:, 2]], 1) + c
+
+
 def helm(M, e) -> None:
     """An iron kettle hat: a riveted band, a low crown with a ridge and a bent brim. The eyes stay free."""
     S, P, u = Smith(M), M.P, M.u
-    H = M.fine[M.fine[:, 2] > M.neck + 0.05 * u]
-    zb = P.z(e.get("sits", 1.692))
-    q = H[abs(H[:, 2] - zb - 0.02 * u) < 0.02 * u]
-    c = np.array([0.0, (q[:, 1].min() + q[:, 1].max()) / 2, zb])
-    room = e.get("room", 0.016) * u
-    ax, ay = abs(q[:, 0]).max() + room, float(np.ptp(q[:, 1])) / 2 + room
+    c, ax, ay = on_head(M, e, 1.692, 0.016)
+    zb = c[2]
     top = P.top + 0.020 * u - zb
     brim, drop = e.get("brim", 0.036) * u, e.get("drop", 0.013) * u
     tilt, side = math.radians(e.get("tilt", -12)), math.radians(e.get("lean", 3))
@@ -167,10 +180,7 @@ def helm(M, e) -> None:
         lip = 0.0028 * u * np.exp(-((s - 1) / 0.018) ** 2)
         d = band + hit(s, t) * (1 - w)
         x, y = (ax * rr + d + brim * w) * np.sin(a), -(ay * rr + d + brim * w * 1.05) * np.cos(a)
-        p = np.stack([x, y, zz + lip + ridge * (rr < .97)], 1)
-        ct, st, cs, sn = math.cos(tilt), math.sin(tilt), math.cos(side), math.sin(side)
-        p = np.stack([p[:, 0], ct * p[:, 1] - st * p[:, 2], st * p[:, 1] + ct * p[:, 2]], 1)
-        return np.stack([cs * p[:, 0] + sn * p[:, 2], p[:, 1], -sn * p[:, 0] + cs * p[:, 2]], 1) + c
+        return tipped(np.stack([x, y, zz + lip + ridge * (rr < .97)], 1), c, tilt, side)
     core = lambda p: np.broadcast_to(c + [0, 0, 0.03], p.shape)
     lo, _, _ = S.sheet(fn, [0, .06, .13, .21, .30, .40, .50, .562, .578, .66, .752, .768, .80, .86, .93, .978, 1], 36, 0.004 * u, core, True)
     hi, p, n = S.sheet(fn, 150, 420, 0.003 * u, core, True)
@@ -188,13 +198,60 @@ def helm(M, e) -> None:
     o = M.lo[(set(M.lo) - before).pop()]
     W = np.zeros((len(o.data.vertices), len(P.names)))
     W[:, M.ix["Head"]] = 1.0
+    o.vertex_groups.clear()
     weights(o, P.names, W)
     o["bone"] = "Head"
 
 
-def torso(M, e) -> None:
-    """Breastplate and backplate, joined by leather over the shoulders and at the sides."""
+def hat(M, e) -> None:
+    """A wide felt hat that has lost its shape in the rain: a dented crown with a cord, a sagging brim. Worn tilted back, the eyes stay free."""
     S, P, u = Smith(M), M.P, M.u
+    c, ax, ay = on_head(M, e, 1.700, 0.012)
+    top = P.top + 0.030 * u - c[2]
+    brim = e.get("brim", 0.115) * u
+    tilt, side = math.radians(e.get("tilt", -13)), math.radians(e.get("lean", 5))
+    R = np.random.default_rng(e.get("seed", 7))
+    ph = R.uniform(0, 2 * np.pi, 8)
+    hit = dents(e.get("seed", 7), 8, 0.010 * u, 0.10)
+    k = np.array([0, .10, .20, .30, .38, .44, .49, .53, .58, .68, .84, 1.0])
+    curve = [PchipInterpolator(k, q) for q in (
+        [.02, .40, .72, .90, .97, 1.0, 1.015, 1.03, 1.03, 1.03, 1.03, 1.03],         # round
+        [1.0, .995, .93, .74, .44, .18, .04, 0, 0, 0, 0, 0],                         # high
+        [0, 0, 0, 0, 0, 0, 0, .02, .12, .36, .71, 1.0])]                             # out over the brim
+
+    def fn(s, t):
+        a = 2 * np.pi * t
+        rr, zz, w = (q(s) for q in curve)
+        w = np.maximum(w, 0)
+        wide = brim * (1 + 0.05 * np.sin(3 * a + ph[0]) + 0.02 * np.sin(7 * a + ph[1]) + 0.008 * np.sin(23 * a + ph[2]))
+        z = zz * top - 0.021 * u * np.exp(-(rr * np.sin(a + .1) / .24) ** 2) * ss(.36, .08, s)              # pinched along the top
+        z -= brim * (0.05 * w + 0.13 * w ** 2 * (1 + 0.8 * np.cos(2 * a)))                                   # it sags before and behind
+        z += w ** 1.5 * brim * (0.13 * np.sin(2 * a + ph[3]) + 0.09 * np.sin(3 * a + ph[4]) + 0.02 * np.sin(5 * a + ph[5]))
+        z += w ** 2 * brim * 0.42 * np.exp(-(np.angle(np.exp(1j * (a - e.get("up", 1.9)))) / .55) ** 2)      # one side turned up
+        z += 0.0015 * u * w * np.sin(17 * a + ph[6] + 6 * w)
+        d = hit(s, t) * (1 - w) + 0.004 * u * np.sin(4 * a + ph[7]) * ss(.45, .2, s)
+        return tipped(np.stack([(ax * rr + d + wide * w) * np.sin(a), -(ay * rr + d + wide * w) * np.cos(a), z], 1), c, tilt, side)
+    core = lambda p: np.broadcast_to(c + [0, 0, 0.03], p.shape)
+    lo, _, _ = S.sheet(fn, [0, .05, .11, .17, .23, .30, .37, .44, .50, .56, .66, .78, .90, 1], 34, 0.005 * u, core, True)
+    hi, _, _ = S.sheet(fn, 150, 420, 0.004 * u, core, True)
+    S.put("hat", lo, hi, "wool", "Head")
+
+    def cord(na, nb, fine):
+        a = np.linspace(0, 1, na, endpoint=False)
+        ring = fn(np.full(na, .455), a) + 0.0045 * u * np.stack([np.sin(2 * np.pi * a), -np.cos(2 * np.pi * a), 0 * a], 1)
+        r = 0.0052 * u * np.ones(na)
+        v, f = pipe(ring, r, nb, True)
+        if fine:                                             # two strands laid round each other
+            q = np.linspace(0, 2 * np.pi, nb, endpoint=False)
+            swell = 0.72 + 0.34 * abs(np.cos(q[None] + 2 * np.pi * 34 * a[:, None]))
+            v = (np.repeat(ring, nb, 0) + (v - np.repeat(ring, nb, 0)) * swell.reshape(-1, 1))
+        return v, f
+    S.put("hatcord", cord(34, 5, False), cord(900, 14, True), "rope", "Head")
+
+
+def torso(M, e) -> None:
+    """Breastplate and backplate, joined by leather over the shoulders and at the sides. `only` breast: the straps end behind, under a cloak."""
+    S, P, u = Smith(M, ("dress", "hood")), M.P, M.u
     cy = float(M.P.head["spine_03"][1])
     z0, z1 = P.z(e.get("low", 1.160)), P.z(e.get("high", 1.44))
     wide = lambda z: np.interp(z, [P.z(1.10), P.z(1.27), P.z(1.34), P.z(1.40), P.z(1.47)], np.radians([84, 80, 58, 45, 40]))
@@ -215,7 +272,8 @@ def torso(M, e) -> None:
                 a, z = place(np.array([s]), np.array([t]))
                 d = (math.sin(a[0]), way * math.cos(a[0]), 0.0)
                 g[i, j] = S.reach((0, cy, z[0]), d, 0.26 * u)
-        g = spread(np.maximum(g, np.quantile(g, .1)), 4 if front else 9) + (0.007 if front else 0.0095) * u
+        bare = which not in e.get("only", ("breast", "back"))
+        g = spread(np.maximum(g, np.quantile(g, .1)), 4 if front else 9) + (0.002 if bare else 0.007 if front else 0.0095) * u
         hit = dents(e.get("seed", 3) + way, 12, 0.0055 * u, 0.075)
 
         def fn(s, t, g=g, hit=hit, way=way, front=front, place=place):
@@ -227,10 +285,12 @@ def torso(M, e) -> None:
             return np.stack([r * np.sin(a), cy + way * r * np.cos(a), z], 1)
         core = lambda p: np.stack([0 * p[..., 0], 0 * p[..., 0] + cy, p[..., 2]], -1)
         lo, p, q = S.sheet(fn, 11, 19, 0.004 * u, core)
-        S.cover(p, q, 0.004 * u, "spine_03")
+        if not bare:
+            S.cover(p, q, 0.004 * u, "spine_03")
         hi, p, q = S.sheet(fn, 170, 260, 0.003 * u, core)
         at = [(12, j) for j in range(16, 250, 38)] + [(80, 7), (80, 253), (45, 7), (45, 253)]
-        S.put(which, lo, merge([hi, *S.studs([(p[i, j], q[i, j]) for i, j in at], 0.0045 * u)]), "iron", "spine_03")
+        if not bare:
+            S.put(which, lo, merge([hi, *S.studs([(p[i, j], q[i, j]) for i, j in at], 0.0045 * u)]), "iron", "spine_03")
         on = lambda i, j, p=p, q=q: (p[i, j] + q[i, j] * 0.0012 * u, q[i, j])            # the strap's end lies on the plate
         ends[which] = {1: on(np.linspace(138, 169, 6).astype(int), 226), -1: on(np.linspace(138, 169, 6).astype(int), 33)}
         ends[which + "_side"] = {1: on(62, np.linspace(236, 259, 6).astype(int)), -1: on(62, np.linspace(23, 0, 6).astype(int))}
@@ -256,11 +316,27 @@ def torso(M, e) -> None:
             o = M.lo[(set(M.lo) - before).pop()]
             W = np.zeros((len(o.data.vertices), len(P.names)))
             W[:, M.ix["spine_03"]] = 1.0
+            o.vertex_groups.clear()
             weights(o, P.names, W)
             o["bone"] = "spine_03"
             if tag == "top":
                 hold = [(q[k] + N[k] * 0.0035 * u, N[k]) for k in (1, len(q) - 2)]
                 S.put(f"hold_{side}", merge(S.studs(hold, 0.007 * u)), merge(S.studs(hold, 0.007 * u)), "iron", "spine_03")
+
+
+def nail(c, n, long, m, up):
+    """A forged spike on a plate: a flattened foot, four soft edges, the point blunted and a little bent upwards."""
+    n = np.asarray(n) / np.linalg.norm(n)
+    a = np.cross(n, up)
+    a /= np.linalg.norm(a)
+    b = np.cross(a, n)
+    v = []
+    for h, r in ((-.06, .30), (.02, .30), (.05, .175), (.30, .130), (.62, .080), (.90, .036), (1.0, .012)):
+        for x in np.linspace(0, 2 * np.pi, m, endpoint=False):
+            sq = 1 + 0.10 * math.cos(4 * x) * (h > .04)
+            v.append(c + n * h * long + b * 0.10 * long * max(h, 0) ** 2 + (a * math.cos(x) + b * math.sin(x)) * r * long * sq)
+    k = 7 * m
+    return v, grid(7, m) + [tuple(range(m))[::-1], tuple(k - m + i for i in range(m))]
 
 
 def shoulder(M, e) -> None:
@@ -305,12 +381,15 @@ def shoulder(M, e) -> None:
         S.cover(p, q, 0.004 * u, ("clavicle_" if k == 0 else "upperarm_") + side)
         hi, p, q = S.sheet(fn, 90, 260, 0.003 * u, core)
         studs = S.studs([(p[i, j], q[i, j]) for i, j in ((14, 14), (14, 245), (76, 14), (76, 245), (14, 90), (14, 170))], 0.0042 * u)
-        S.put(f"plate{k}_{side}", lo, merge([hi, *studs]), mat, ("clavicle_" if k == 0 else "upperarm_") + side)
+        # `spikes`: [plate, along it, round it, length in metres], forged nails driven through from below
+        nails = [(p[int(s_ * 89), int(t_ * 259)], q[int(s_ * 89), int(t_ * 259)], long_) for k_, s_, t_, long_ in e.get("spikes", []) if k_ == k]
+        lo = merge([lo, *(nail(c, w, l * u, 6, up) for c, w, l in nails)])
+        S.put(f"plate{k}_{side}", lo, merge([hi, *studs, *(nail(c, w, l * u, 28, up) for c, w, l in nails)]), mat, ("clavicle_" if k == 0 else "upperarm_") + side)
 
 
 def buckler(M, e) -> None:
     """A small round shield of planks with an iron rim and boss, strapped to the back of the forearm."""
-    S, P, u, side = Smith(M), M.P, M.u, e.get("side", "l")
+    S, P, u, side = Smith(M, ("dress", "hood")), M.P, M.u, e.get("side", "l")
     J, E = P.head["lowerarm_" + side], P.head["hand_" + side]
     d = (E - J) / np.linalg.norm(E - J)
     up = np.array([0, 0, 1.0]) - d * d[2]
@@ -382,3 +461,195 @@ def buckler(M, e) -> None:
             out.append((v, [(i * na + j, i * na + (j + 1) % na, ((i + 1) % 4) * na + (j + 1) % na, ((i + 1) % 4) * na + j) for i in range(4) for j in range(na)]))
         return merge(out)
     S.put("grip", straps(12, 4), straps(120, 4), "leather", "lowerarm_" + side)
+
+
+def behind(S, line, wide, far, at_least=0.0):
+    """The straight line behind the wearer that clears all that is worn along `line` (points in the body): the points, moved back."""
+    y = np.array([max(S.reach(p + [x, 0, 0], (0, 1, 0), far) for x in (-wide, 0, wide)) for p in line])
+    k = np.linspace(-1, 1, len(line))
+    lean = float(np.clip(np.polyfit(k, y, 1)[0], -0.05, 0.05))
+    off = float((y - lean * k).max()) + at_least
+    return line + np.stack([0 * k, off + lean * k, 0 * k], 1)
+
+
+def quiver(M, e) -> None:
+    """A leather quiver with arrows, on the back behind the right shoulder."""
+    S, P, u = Smith(M), M.P, M.u
+    R = np.random.default_rng(e.get("seed", 5))
+    lean, long, r0 = math.radians(e.get("lean", -16)), 0.50 * u, 0.043 * u
+    d = np.array([math.sin(lean), 0, math.cos(lean)])
+    mid = np.array([e.get("x", -0.075) * u, P.head["spine_03"][1], P.z(e.get("at", 1.235))])
+    line = behind(S, mid + np.linspace(-.5, .5, 8)[:, None] * long * d, r0 * .7, 0.32 * u, r0 * 0.86 + 0.003 * u)
+    a0, a1 = line[0], line[-1]
+    d = (a1 - a0) / np.linalg.norm(a1 - a0)
+    x = np.cross(d, [0, 1.0, 0])
+    x /= np.linalg.norm(x)
+    y = np.cross(x, d)
+
+    def bag(rows, m, fine):
+        v = []
+        for k in rows:
+            r = np.interp(k, [0, .015, .06, .5, .93, .945, .985, 1.0], [.62, .74, .80, .88, 1.0, 1.10, 1.10, 1.02]) * r0
+            for q in np.linspace(0, 2 * np.pi, m, endpoint=False):
+                w = r * (1 + (0.022 * math.sin(3 * q + 5 * k) + 0.018 * math.sin(2 * q + 13 * k + 1)))
+                if fine:
+                    w += 0.0016 * u * math.exp(-(math.sin((q - 1.2) / 2) * 2 / .10) ** 2)                      # the seam
+                    w -= 0.0014 * u * sum(math.exp(-((k - z) / .004) ** 2) for z in (.10, .13, .80, .83))        # tooled lines
+                v.append(a0 + d * k * long + x * w * math.cos(q) + y * w * 0.84 * math.sin(q))
+        n = len(rows)
+        for k, w in ((.995, .84), (.90, .80)):                                                                   # the mouth
+            v += [a0 + d * k * long + (x * math.cos(q) + y * .84 * math.sin(q)) * r0 * w for q in np.linspace(0, 2 * np.pi, m, endpoint=False)]
+        return v, grid(n + 2, m) + [tuple(range(m))[::-1], tuple((n + 1) * m + i for i in range(m))]
+    S.put("quiver", bag([0, .02, .08, .5, .925, .945, .985, 1.0], 12, False), bag(np.linspace(0, 1, 260), 120, True), "leather", "spine_03")
+    shafts, vanes, fine = [], [], []
+    for i in range(e.get("arrows", 8)):
+        q, w = 2 * math.pi * i / 8 + R.uniform(-.2, .2), R.uniform(.25, .62) * r0
+        foot = a1 - d * 0.045 * u + (x * math.cos(q) + y * .8 * math.sin(q)) * w
+        way = d + (x * math.cos(q) + y * .8 * math.sin(q)) * R.uniform(.02, .11) + x * R.normal(0, .03)
+        way /= np.linalg.norm(way)
+        out = R.uniform(.150, .205) * u
+        shafts.append(pipe([foot, foot + way * out], 0.0040 * u, 5))
+        fine.append(pipe([foot, foot + way * out * .5, foot + way * out], 0.0040 * u, 12))
+        s0 = np.cross(way, [.3, .8, .5])
+        s0 /= np.linalg.norm(s0)
+        s1, turn = np.cross(way, s0), R.uniform(0, 2)
+        for j in range(3):                                   # the feathers: cut slanting, frayed
+            o = s0 * math.cos(turn + 2.094 * j) + s1 * math.sin(turn + 2.094 * j)
+            t = np.cross(way, o) * 0.0007 * u
+            h = R.uniform(.0085, .0115) * u
+            pts = [(out - .078 * u, .003 * u), (out - .060 * u, h * .75), (out - .024 * u, h), (out - .012 * u, h * R.uniform(.5, .9)), (out - .012 * u, .003 * u)]
+            v = [foot + way * z + o * k + t for z, k in pts] + [foot + way * z + o * k - t for z, k in pts]
+            f = [(0, 1, 2, 3, 4), (9, 8, 7, 6, 5)] + [(k, 5 + k, 5 + (k + 1) % 5, (k + 1) % 5) for k in range(5)]
+            vanes.append((v, f))
+    S.put("quiver_shafts", merge(shafts), merge(fine), "wood", "spine_03")
+    S.put("quiver_vanes", merge(vanes), merge(vanes), "straw", "spine_03")
+
+
+def bow(M, e) -> None:
+    """A short hunting bow of yew, strung, across the back outside of everything else."""
+    S, P, u = Smith(M), M.P, M.u
+    for n, o in M.hi.items():
+        if n == "gear_quiver":
+            S.trees.append(tree(co(o), [q.vertices[:] for q in o.data.polygons]))
+    lean, long, deep = math.radians(e.get("lean", 30)), e.get("long", 1.36) * u, e.get("deep", 0.15) * u
+    d = np.array([math.sin(lean), 0, math.cos(lean)])
+    b = np.array([math.cos(lean), 0, -math.sin(lean)]) * e.get("side", 1)
+    mid = np.array([e.get("x", 0.0) * u, P.head["spine_03"][1], P.z(e.get("at", 1.26))]) - b * deep * .6
+    k = np.linspace(-.5, .5, 25)
+    bend = lambda k: deep * (1 - (2 * np.abs(k)) ** 2.1)
+    limb = mid + k[:, None] * long * d + bend(k)[:, None] * b
+    cord = mid + k[:, None] * long * d
+    trunk = abs(limb[:, 0]) < P.x(0.19)
+    reach = lambda p: S.reach(p, (0, 1, 0), 0.36 * u) if P.z(.7) < p[2] < P.z(1.52) and abs(p[0]) < P.x(.2) else 0.0
+    y = np.maximum([reach(p) for p in limb], [reach(p) for p in cord])
+    near = y > 0
+    slope = float(np.clip(np.polyfit(k[near], y[near], 1)[0], -.10, .10))
+    off = float((y - slope * k)[near].max()) + 0.013 * u
+    lift = (off + slope * k)[:, None] * [0, 1.0, 0]
+    limb, cord = limb + lift, cord + lift
+
+    def stave(n, m, fine):
+        kk = np.linspace(-.5, .5, n)
+        c = np.stack([np.interp(kk, k, limb[:, j]) for j in range(3)], 1)
+        for _ in range(3 if fine else 0):
+            c[1:-1] = (c[:-2] + 2 * c[1:-1] + c[2:]) / 4
+        t = np.gradient(c, axis=0)
+        t /= np.linalg.norm(t, axis=1)[:, None]
+        o = np.cross(t, [0, 1.0, 0])
+        o /= np.linalg.norm(o, axis=1)[:, None]
+        p = np.cross(t, o)
+        v = []
+        for i, a in enumerate(kk):
+            w = (0.0150 - 0.0085 * (2 * abs(a)) ** 1.6) * u * (1 + (0.03 * math.sin(41 * a) + 0.02 * math.sin(97 * a + 1) if fine else 0))
+            if fine and abs(abs(a) - .488) < .004:           # the nock
+                w *= 0.8
+            for x in np.linspace(0, 2 * np.pi, m, endpoint=False):
+                v.append(c[i] + (o[i] * math.cos(x) + p[i] * math.sin(x) * 1.12) * w)
+        return (v, grid(n, m) + [tuple(range(m))[::-1], tuple((n - 1) * m + i for i in range(m))]), c, o, p
+    lo, *_ = stave(20, 6, False)
+    hi, c, o, p = stave(500, 32, True)
+    S.put("bow", lo, hi, "wood", "spine_03")
+
+    def grip(n, m, fine):
+        i = np.linspace(222, 278, n).astype(int)
+        return pipe(c[i], [(0.0172 + (0.0011 * abs(math.sin(j * math.pi * 9 / n)) if fine else 0)) * u for j in range(n)], m)
+    S.put("bow_grip", grip(3, 7, False), grip(57, 40, True), "leather", "spine_03")
+    ends = [c[4], c[-5]]
+    S.put("bow_string", pipe(ends, 0.0022 * u, 4), pipe([ends[0], (ends[0] + ends[1]) / 2, ends[1]], 0.0022 * u, 10), "rope", "spine_03")
+
+
+def baldric(M, e) -> None:
+    """A broad strap over one shoulder, across chest and back to the other hip, laid over the garments `over` with the arms hanging.
+
+    At the hip it lies on the first of them: a cloak falls over arm and strap there. What is named in `under` lies over the strap, as a hood
+    does whose loose neck it would cut through."""
+    P, u = M.P, M.u
+    s = 1 if e.get("side", "l") == "l" else -1
+    over, w = e["over"], e.get("wide", 0.050) * u
+    low = P.z(e.get("low", 1.13))
+    loop = [(-0.17 * s, 0.03, low - 0.012), (-0.13 * s, -0.13, low + 0.012), (0.0, -0.17, P.z(1.275)), (0.075 * s, -0.12, P.z(1.44)), (0.105 * s, 0.0, P.z(1.56)),
+            (0.085 * s, 0.12, P.z(1.46)), (0.0, 0.17, P.z(1.30)), (-0.13 * s, 0.14, low + 0.02), (-0.17 * s, 0.03, low - 0.006)]
+    above = [k for k in M.lo if (M.kind.get(k) == "wrap" and k not in over) or k in e.get("under", [])]
+    with M.arms_down(over + above) as hang:
+        (q, N), (a, b) = (M.over_shoulder(loop, 64, e.get("lift", 0.002) * u, k, (0.03 * s, 0.02, P.z(1.33))) for k in (over, over[:1]))
+        t = ss(P.x(0.10), P.x(0.15), -s * a[:, 0])[:, None]
+        q, N = q + (a - q) * t, N + (b - N) * t
+        M.band_along("strap_b", q, N, w, 0.0038 * u, "leather", over)
+        for k in above:
+            M.lift_over(k, "strap_b")
+        hang("strap_b", over)
+    buckle = e.get("buckle")
+    if buckle:
+        S = Smith(M)
+        a = M.lo["strap_b"]
+        v = co(a)
+        at = np.array([buckle[0] * s, -0.4, P.z(buckle[1])])
+        t = tree(v, [f.vertices[:] for f in a.data.polygons])
+        c, n, _, _ = t.ray_cast(Vector(at), Vector((0, 1, 0)))
+        if c is not None:
+            n = np.array(n) * (1 if n[1] < 0 else -1)
+            f = np.array([s * .62, 0, .78]) - n * (np.array([s * .62, 0, .78]) @ n)
+            f /= np.linalg.norm(f)
+            g = np.cross(n, f)
+            ring = lambda m: [np.array(c) + n * 0.004 * u + (f * math.copysign(abs(math.cos(x)) ** .5, math.cos(x)) * .024 + g * math.copysign(abs(math.sin(x)) ** .5, math.sin(x)) * .034) * u
+                              for x in np.linspace(0, 2 * np.pi, m, endpoint=False)]
+            pin = [np.array(c) + n * 0.005 * u - f * .024 * u, np.array(c) + n * 0.009 * u, np.array(c) + n * 0.005 * u + f * .028 * u]
+            S.put("buckle", merge([pipe(ring(12), 0.0036 * u, 5, True), pipe(pin, 0.0026 * u, 4)]),
+                  merge([pipe(ring(90), 0.0036 * u, 14, True), pipe(pin, 0.0026 * u, 12)]), "metal", "spine_03")
+
+
+def vambrace(M, e) -> None:
+    """Hard leather round a forearm, laced on the inner side; a cloak falls over it."""
+    S, P, u, side = Smith(M, ("dress",)), M.P, M.u, e["side"]
+    J, E = P.head["lowerarm_" + side], P.head["hand_" + side]
+    long = float(np.linalg.norm(E - J))
+    d = (E - J) / long
+    up = np.array([0, 0, 1.0]) - d * d[2]
+    up /= np.linalg.norm(up)
+    ac = np.cross(up, d)
+    k0, k1 = e.get("from", 0.24), e.get("to", 0.86)
+    half, n, m = math.radians(163), 8, 24
+    g = np.zeros((n, m))
+    for i, s in enumerate(np.linspace(0, 1, n)):
+        for j, t in enumerate(np.linspace(-1, 1, m)):
+            g[i, j] = S.reach(J + (E - J) * (k0 + (k1 - k0) * s), up * math.cos(t * half) + ac * math.sin(t * half), 0.11 * u)
+    g = spread(np.maximum(g, np.quantile(g, .15)), 5) + 0.0035 * u
+    hit = dents(e.get("seed", 2), 5, 0.0016 * u, 0.12)
+
+    def fn(s, t):
+        a = (2 * t - 1) * half
+        r = look_up(g, s, t) + 0.0016 * u * edge(s, t, .05) + hit(s, t)
+        k = k0 + (k1 - k0) * s + 0.035 * (s > .5) * np.cos(a) * (s - .5) * 2 - 0.03 * (s < .5) * np.cos(a) * (.5 - s) * 2
+        return J + (E - J) * k[:, None] + (up * np.cos(a)[:, None] + ac * np.sin(a)[:, None]) * r[:, None]
+    core = lambda p: J + d * ((p - J) @ d)[..., None]
+    bone = "lowerarm_" + side
+    lo, p, q = S.sheet(fn, 6, 16, 0.004 * u, core)
+    S.cover(p, q, 0.004 * u, bone)
+    hi, p, q = S.sheet(fn, 150, 300, 0.003 * u, core)
+    S.put("vambrace_" + side, lo, hi, "leather", bone)
+    n = 7
+    a = [p[int(i), 9] + q[int(i), 9] * 0.0022 * u for i in np.linspace(10, 139, n)]
+    b = [p[int(i), 290] + q[int(i), 290] * 0.0022 * u for i in np.linspace(10, 139, n)]
+    zig = [x for i in range(n) for x in ((a[i], b[i]) if i % 2 == 0 else (b[i], a[i]))]
+    fine = np.concatenate([np.linspace(x, y, 12, endpoint=False) for x, y in zip(zig, zig[1:])] + [zig[-1:]])
+    S.put("lace_" + side, pipe(zig, 0.0022 * u, 4), pipe(fine, 0.0022 * u, 10), "rope", bone)

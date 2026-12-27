@@ -1,7 +1,7 @@
 // Dream post-process (Dream only; the node that owns it is freed on waking). One full-screen pass over the 3D
 // scene: slow breathing/warp of the image, soft blur and fringing towards the edges, a faint ghost of the bright
-// lights (cheap stand-in for frame feedback: the bright parts are sampled again from a slowly drifting offset),
-// desaturation everywhere except the amber, a dark vignette and film grain. Amplitudes are small and are
+// lights (cheap stand-in for frame feedback: the bright parts are sampled again from a slowly drifting offset), a
+// slight desaturation everywhere except the amber, a dark vignette and film grain. Amplitudes are small and are
 // scaled by `motion` (0 = reduced motion: no warp, no breathing).
 shader_type canvas_item;
 render_mode unshaded;
@@ -10,12 +10,12 @@ uniform sampler2D screen_tex : hint_screen_texture, repeat_disable, filter_linea
 uniform float motion : hint_range(0.0, 1.0) = 1.0;
 uniform float warp = 0.0022;
 uniform float breathe = 0.006;
-uniform float vignette = 0.55;
-uniform float edge_blur = 1.6;                  // mip levels at the very edge
+uniform float vignette = 0.45;
+uniform float edge_blur = 1.2;                  // mip levels at the very edge
 uniform float fringe = 0.0006;
-uniform float ghost = 0.12;
+uniform float ghost = 0.22;
 uniform float grain = 0.045;
-uniform float desat = 0.55;
+uniform float desat = 0.12;
 uniform vec3 amber : source_color = vec3(1.0, 0.62, 0.26);
 uniform vec3 shadow_tint : source_color = vec3(0.92, 0.95, 1.05);
 uniform float intensity : hint_range(0.0, 1.0) = 1.0;   // fades the whole effect in and out

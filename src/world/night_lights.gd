@@ -7,6 +7,7 @@ extends Node
 ## building at a start drawn from the hash of its node path. Without exports it finds the `lamp` lights below its
 ## parent and the parent's `Glow` mesh itself. A light with meta `day_floor` keeps that share by day (the forge fire).
 
+const GROUP: StringName = &"night_lights"
 const CURVE_PATH: String = "res://content/world/night_lights.tres"
 const GLOW_PARAM: StringName = &"night_level"
 const DAWN_PARAM: StringName = &"dawn_level"
@@ -21,6 +22,7 @@ const REFRESH_S: float = 0.25
 var level: float = -1.0
 var key01: float = 0.0
 var dawn: float = -1.0
+var hush: float = 0.0                   # share of the window glow shut away (SkyHunt); lamps are not touched
 var _curve: NightLightsCurve
 var _base_energy: Array[float] = []
 var _day_floor: Array[float] = []
@@ -29,6 +31,7 @@ var _left: float = 0.0
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	_curve = load(CURVE_PATH) as NightLightsCurve
 	if _curve == null:
 		_curve = NightLightsCurve.new()
@@ -85,7 +88,15 @@ func apply(value: float) -> void:
 	for i: int in range(materials.size()):
 		materials[i].emission_energy_multiplier = _base_emission[i] * value
 	for g: GeometryInstance3D in glow_meshes:
-		g.set_instance_shader_parameter(GLOW_PARAM, value)
+		g.set_instance_shader_parameter(GLOW_PARAM, value * (1.0 - hush))
+
+
+func set_hush(amount: float) -> void:
+	if is_equal_approx(amount, hush):
+		return
+	hush = amount
+	for g: GeometryInstance3D in glow_meshes:
+		g.set_instance_shader_parameter(GLOW_PARAM, level * (1.0 - hush))
 
 
 func _discover(root: Node) -> void:

@@ -238,3 +238,37 @@ func test_the_far_road_is_taken_from_the_whole_track() -> void:
 				if best < 0.75:
 					holes += 1
 	assert_eq(holes, 0, "the track has no gap along the south road")
+
+
+## LORE-3: a corner of the terrain 130 m from the well's west side stood out as a pale slab, for the far tone was only half laid on
+## there. At the terrain's edge it is whole wherever the village sees that edge, and the ground and its stand-in agree on it.
+func test_the_terrains_edge_has_the_far_tone_before_the_backdrop_shows() -> void:
+	var ground: String = FileAccess.get_file_as_string("res://shaders/master_world.gdshader")
+	var stand_in: String = FileAccess.get_file_as_string("res://shaders/far_terrain.gdshader")
+	for head: String in ["float far_edge_k(vec2 xz) {", "float far_hill_near(float dist, float edge_k) {"] as Array[String]:
+		var body: String = ground.get_slice(head, 1).get_slice("\n}", 0)
+		assert_true(ground.contains(head) and body.contains("return"), head)
+		assert_eq(stand_in.get_slice(head, 1).get_slice("\n}", 0), body, "the same in both: " + head)
+	for code: String in [ground, stand_in] as Array[String]:
+		assert_false(code.contains("smoothstep(far_hill_dist"), "the plain distance is not used past far_hill_near")
+		var band: PackedFloat64Array = code.get_slice("uniform vec2 far_edge_dist = vec2(", 1).get_slice(")", 0).split_floats(", ")
+		assert_true(band.size() == 2 and band[0] > 0.0 and band[0] < band[1], "a soft start, got %s" % band)
+		# the north-west corner, and the houses nearest to it
+		assert_true(band.size() == 2 and band[1] < Vector2(-128.0, -128.0).distance_to(Vector2(-74.0, -10.0)), "whole at the corner, got %s" % band)
+	assert_true((load(GroundMaterials.TERRAIN) as ShaderMaterial).get_shader_parameter(&"far_edge_dist") == null, "the terrain keeps the shader's own")
+
+
+## LORE-3: and beyond a certain distance that edge is drawn as the backdrop's wood itself, by the same colours and the same sums.
+func test_the_terrains_far_edge_is_the_backdrops_wood() -> void:
+	var backdrop: String = FileAccess.get_file_as_string("res://src/world/backdrop_rock.gdshader")
+	var copy: String = FileAccess.get_file_as_string("res://shaders/inc/far_canopy.gdshaderinc")
+	for pair: Array in [["forest_dark : source_color = ", "far_canopy_dark : source_color = "], ["forest_light : source_color = ", "far_canopy_light : source_color = "],
+			["float crowns = ", "float crowns = "], ["vec3 canopy = mix(forest_dark, forest_light, ", "return mix(far_canopy_dark, far_canopy_light, "]]:
+		var there: String = pair[0]
+		var here: String = pair[1]
+		var want: String = backdrop.get_slice(there, 1).get_slice(";", 0)
+		assert_true(backdrop.contains(there), there)
+		assert_eq(copy.get_slice(here, 1).get_slice(";", 0).replace("far_canopy_noise(", "vnoise("), want, here)
+	for path: String in ["res://shaders/master_world.gdshader", "res://shaders/far_terrain.gdshader"] as Array[String]:
+		var code: String = FileAccess.get_file_as_string(path)
+		assert_true(code.contains("far_canopy(v_world_pos)") and code.contains("(1.0 - far_wood)"), path + " takes its colour and loses its gloss")

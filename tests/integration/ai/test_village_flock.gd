@@ -12,9 +12,13 @@ var _slice: VillageSlice
 var _cam: Camera3D
 var _flock: VillageFlockTuning = load(VillageFlockTuning.PATH) as VillageFlockTuning
 var _village: VillageTuning = load(VillageTuning.PATH) as VillageTuning
+var _flock_was: bool = false
+var _children_was: bool = false
 
 
 func before_each() -> void:
+	_flock_was = _flock.flock_present
+	_children_was = _village.children_present
 	_tree = Engine.get_main_loop() as SceneTree
 	_flock.flock_present = true
 	_village.children_present = true
@@ -27,8 +31,8 @@ func after_each() -> void:
 		_slice.queue_free()
 		_slice = null
 	await _ticks(5)
-	_flock.flock_present = false
-	_village.children_present = false
+	_flock.flock_present = _flock_was
+	_village.children_present = _children_was
 	Game.new_game(1)
 
 
@@ -319,3 +323,40 @@ func test_cost() -> void:
 		print("[FLOCK] cost %s: mean %.3f ms, median %.3f, p99 %.3f, max %.3f ms a tick" % [part, mean, all[300] / 1000.0, all[594] / 1000.0,
 				all[599] / 1000.0])
 		assert_true(mean < 1.5, "%s costs %.3f ms" % [part, mean])
+
+
+func test_ground_asked_while_the_world_streams_in_is_not_held_blocked() -> void:
+	var d: VillageDirector = await _village_at(8.0)
+	var at: Vector3 = d.flock.living()[0].at
+	var ground: FlockGround = FlockGround.new(d.flock, _flock)
+	var loading: WorldStreamer = WorldStreamer.new()            # not yet settled: the village's chunks are wanted and not there
+	loading.process_mode = Node.PROCESS_MODE_DISABLED
+	_slice.world.add_child(loading)
+	assert_false(loading.is_settled())
+	assert_true(is_nan(ground.height(at, true)), "not known yet")
+	loading.set_focus(Vector3.ZERO)
+	_slice.world.remove_child(loading)
+	assert_true(is_finite(ground.height(at, true)), "asked again once the world is there, and free")
+	_slice.world.add_child(loading)                             # chunks streamed later freeze nobody
+	assert_true(is_finite(ground.height(at + Vector3(0.5, 0.0, 0.0), true)) or is_inf(ground.height(at + Vector3(0.5, 0.0, 0.0), true)))
+	loading.queue_free()
+
+
+func test_an_enemy_that_only_stands_by_the_fold_lets_them_settle() -> void:
+	var d: VillageDirector = await _village_at(22.0)
+	var f: VillageFlock = d.flock
+	await _ticks(120)
+	var foe: Node3D = (load("res://scenes/actors/en_wolf.tscn") as PackedScene).instantiate() as Node3D
+	foe.process_mode = Node.PROCESS_MODE_DISABLED
+	_slice.world.add_child(foe)
+	foe.add_to_group(GroupNames.HOSTILE)
+	foe.global_position = _middle(f) + Vector3(11.0, 0.0, 0.0)
+	var frights: int = 0
+	for i: int in range(1800):
+		await _ticks(1)
+		frights += 1 if f.fright == VillageFlock.Fright.FLEE else 0
+	assert_eq(frights, 0, "it stands a way off: they stay")
+	foe.global_position = f.living()[0].at + Vector3(2.0, 0.0, 0.0)
+	await _ticks(12)
+	assert_eq(f.fright, VillageFlock.Fright.FLEE, "upon them it frightens them all the same")
+	foe.queue_free()

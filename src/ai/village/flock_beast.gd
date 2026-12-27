@@ -148,8 +148,7 @@ func lie_dead() -> void:
 
 func no_more_hits() -> void:
 	for zone: HitZone in _zones:
-		zone.collision_layer = 0
-		zone.position.y = -1000.0
+		zone.collision_layer = 0                # where they are they stay, with whatever is stuck in them
 
 
 func zones() -> Array[HitZone]:
@@ -160,6 +159,11 @@ func zones() -> Array[HitZone]:
 
 func is_dead() -> bool:
 	return animal.dead
+
+
+## The player's swing comes down to one that is aimed at (HeadReach).
+func is_low_target() -> bool:
+	return true
 
 
 func defender_state() -> DefenderState:

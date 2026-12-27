@@ -1248,6 +1248,23 @@
       "source_licence": "CC0"
     },
     {
+      "id": "tex_dance",
+      "source": "made",
+      "purpose": "The Dance of Death on the church's outside wall (LORE-2, game-design.md 12.4): 9.6 x 2.1 m band of weathered wall painting (washes gone to the grey drawing, runs of rain and lime, damp, cracks, scratches, plaster fallen to the stones), 13 key figures, a child and a devil led by skeletons; albedo and normal 4096 x 896, roughness 2048 x 448; dance.json gives the place of the panel and of every breast (the arrows), edge.json the torn sheet of plaster: its outline, and the mesh with its holes and thinned rims that tools/world/author_village.gd builds, so that the wall's own stones show; worn by mat_dance",
+      "script": "tools/forge/paint_dance.py",
+      "recipe": "python tools/forge/paint_dance.py (drawn by script with skia, numpy, scipy and Pillow: splines and numbers in paint_dance.py, dance_brush.py, dance_death.py, dance_people.py, dance_wash.py, dance_age.py; seed 1564; no source image, nothing copied, traced or generated)",
+      "files": [
+        "assets/forged/textures/tex_dance/albedo.png",
+        "assets/forged/textures/tex_dance/normal.png",
+        "assets/forged/textures/tex_dance/roughness.png",
+        "assets/forged/textures/tex_dance/dance.json",
+        "assets/forged/textures/tex_dance/edge.json",
+        "assets/forged/textures/tex_dance/report.json"
+      ],
+      "source_material": "procedural, drawn by script",
+      "source_licence": "CC0"
+    },
+    {
       "id": "tex_inn_plaster",
       "source": "made",
       "purpose": "Aged inn interior plaster (PM1-R4-F): 6 m tile of two 3 m storeys; damp low band, scuffs, yellowed and smoke-stained plaster darkening to the ceiling, hairline cracks, small patches of exposed wattle (PM1-R5-F: 2048 px albedo and normal, 1024 px roughness and AO); aligned to the baked inn by world height (mat_inn_plaster, tile_metres 6)",
@@ -1993,6 +2010,63 @@
         "assets/forged/characters/en_child_g3/en_child_g3_ao.png",
         "assets/forged/characters/en_child_g3/en_child_g3_mask.png",
         "assets/forged/materials/characters/mat_en_child_g3_skin.tres"
+      ]
+    },
+    {
+      "id": "en_brigand_hat",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_brigand_hat",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_brigand_hat/en_brigand_hat.glb",
+        "assets/forged/characters/en_brigand_hat/en_brigand_hat_light.glb",
+        "assets/forged/characters/en_brigand_hat/en_brigand_hat_albedo.webp",
+        "assets/forged/characters/en_brigand_hat/en_brigand_hat_normal.webp",
+        "assets/forged/characters/en_brigand_hat/en_brigand_hat_rough.png",
+        "assets/forged/characters/en_brigand_hat/en_brigand_hat_ao.png",
+        "assets/forged/characters/en_brigand_hat/en_brigand_hat_mask.png",
+        "assets/forged/materials/characters/mat_en_brigand_hat_skin.tres"
+      ]
+    },
+    {
+      "id": "en_brigand_bow",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_brigand_bow",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_brigand_bow/en_brigand_bow.glb",
+        "assets/forged/characters/en_brigand_bow/en_brigand_bow_light.glb",
+        "assets/forged/characters/en_brigand_bow/en_brigand_bow_albedo.webp",
+        "assets/forged/characters/en_brigand_bow/en_brigand_bow_normal.webp",
+        "assets/forged/characters/en_brigand_bow/en_brigand_bow_rough.png",
+        "assets/forged/characters/en_brigand_bow/en_brigand_bow_ao.png",
+        "assets/forged/characters/en_brigand_bow/en_brigand_bow_mask.png",
+        "assets/forged/materials/characters/mat_en_brigand_bow_skin.tres"
+      ]
+    },
+    {
+      "id": "en_brigand_cap",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_brigand_cap",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_brigand_cap/en_brigand_cap.glb",
+        "assets/forged/characters/en_brigand_cap/en_brigand_cap_light.glb",
+        "assets/forged/characters/en_brigand_cap/en_brigand_cap_albedo.webp",
+        "assets/forged/characters/en_brigand_cap/en_brigand_cap_normal.webp",
+        "assets/forged/characters/en_brigand_cap/en_brigand_cap_rough.png",
+        "assets/forged/characters/en_brigand_cap/en_brigand_cap_ao.png",
+        "assets/forged/characters/en_brigand_cap/en_brigand_cap_mask.png",
+        "assets/forged/materials/characters/mat_en_brigand_cap_skin.tres"
       ]
     },
     {
@@ -2868,6 +2942,121 @@
       "files": [
         "assets/forged/props/bell_tower.glb",
         "assets/forged/props/bell_tower.json"
+      ]
+    },
+    {
+      "id": "tex_tonalite",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "LORE-1 painted pale granite of the Adamello (tonalite) for the five named stones, tiling: salt-and-pepper grains, lichen, dark streaks of water; tex_tonalite_moss is the same rock under cushions of moss (each albedo, OpenGL normal, roughness, ao)",
+      "script": "tools/forge/paint_tonalite.py",
+      "recipe": "python tools/forge/paint_tonalite.py",
+      "source_material": "painted by formula from seeded noise, no source image",
+      "files": [
+        "assets/forged/textures/tex_tonalite/albedo.png",
+        "assets/forged/textures/tex_tonalite/normal.png",
+        "assets/forged/textures/tex_tonalite/roughness.png",
+        "assets/forged/textures/tex_tonalite/ao.png",
+        "assets/forged/textures/tex_tonalite_moss/albedo.png",
+        "assets/forged/textures/tex_tonalite_moss/normal.png",
+        "assets/forged/textures/tex_tonalite_moss/roughness.png",
+        "assets/forged/textures/tex_tonalite_moss/ao.png"
+      ]
+    },
+    {
+      "id": "named_stones",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "LORE-1 the five named stones of the valley (Zampa da Gal, Schena da Mul, Calcarot, Manarot, Pontirol): granite boulders that people take for devils turned to stone; the hand-written mat_tonalite (tex_tonalite) is their pale rock, theirs alone, and mat_stone_moss (tex_tonalite_moss) the moss of their north side; the .json hold the convex pieces for the collision",
+      "script": "tools/forge/forge_named_stones.py",
+      "recipe": "python tools/gd.py forge tools/forge/forge_named_stones.py content_src/models/named_stones.json; python tools/import/prop_materials.py; python tools/gd.py import",
+      "source_material": "sculpted by formulas and seeded noise (tools/forge/rock_sdf.py, content_src/models/named_stones.json), no source mesh",
+      "files": [
+        "assets/forged/props/named_stones/stone_zampa_da_gal.glb",
+        "assets/forged/props/named_stones/stone_zampa_da_gal.json",
+        "assets/forged/props/named_stones/stone_schena_da_mul.glb",
+        "assets/forged/props/named_stones/stone_schena_da_mul.json",
+        "assets/forged/props/named_stones/stone_calcarot.glb",
+        "assets/forged/props/named_stones/stone_calcarot.json",
+        "assets/forged/props/named_stones/stone_manarot.glb",
+        "assets/forged/props/named_stones/stone_manarot.json",
+        "assets/forged/props/named_stones/stone_pontirol.glb",
+        "assets/forged/props/named_stones/stone_pontirol.json"
+      ]
+    },
+    {
+      "id": "nardis",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "LORE-3 the Nardis Waterfall on the west wall: a granite spur with a bay, the strands of water that slide down it, and where they stand (nardis.json)",
+      "script": "tools/forge/forge_nardis.py",
+      "recipe": "python tools/gd.py forge tools/forge/forge_nardis.py content_src/models/nardis.json; python tools/gd.py import; python tools/import/nardis_materials.py; python tools/gd.py import",
+      "source_material": "built from formulas and seeded noise (content_src/models/nardis.json) over this project's own heights (content_src/world/out/backdrop.r32), no source mesh",
+      "files": [
+        "assets/forged/world/nardis/nardis_cliff.glb",
+        "assets/forged/world/nardis/nardis_water.glb",
+        "assets/forged/world/nardis/nardis.json"
+      ]
+    },
+    {
+      "id": "dream_church",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "The Dream's church, upside down over the water: columns, leaf capitals, arches, vault ribs, tracery, rose, spire, broken paving, altar, font and pews",
+      "script": "tools/forge/forge_dream_church.py",
+      "recipe": "python tools/gd.py forge tools/forge/forge_dream_church.py content_src/models/dream_church.json; python tools/import/prop_materials.py; python tools/gd.py import",
+      "source_material": "carved from formulas and seeded noise (tools/forge/sdf_kit.py, content_src/models/dream_church.json), no source mesh; its stone is assets/forged/materials/mat_dream_stone.tres and mat_dream_ashlar.tres, over textures already in the game",
+      "files": [
+        "assets/forged/props/dream_altar.glb",
+        "assets/forged/props/dream_altar.json",
+        "assets/forged/props/dream_arch.glb",
+        "assets/forged/props/dream_arch.json",
+        "assets/forged/props/dream_arch_broken.glb",
+        "assets/forged/props/dream_arch_broken.json",
+        "assets/forged/props/dream_boss.glb",
+        "assets/forged/props/dream_boss.json",
+        "assets/forged/props/dream_capital.glb",
+        "assets/forged/props/dream_capital.json",
+        "assets/forged/props/dream_capital_far.glb",
+        "assets/forged/props/dream_capital_far.json",
+        "assets/forged/props/dream_column.glb",
+        "assets/forged/props/dream_column.json",
+        "assets/forged/props/dream_end_wall.glb",
+        "assets/forged/props/dream_end_wall.json",
+        "assets/forged/props/dream_font.glb",
+        "assets/forged/props/dream_font.json",
+        "assets/forged/props/dream_paving_a.glb",
+        "assets/forged/props/dream_paving_a.json",
+        "assets/forged/props/dream_paving_b.glb",
+        "assets/forged/props/dream_paving_b.json",
+        "assets/forged/props/dream_paving_edge.glb",
+        "assets/forged/props/dream_paving_edge.json",
+        "assets/forged/props/dream_paving_loose.glb",
+        "assets/forged/props/dream_paving_loose.json",
+        "assets/forged/props/dream_pew.glb",
+        "assets/forged/props/dream_pew.json",
+        "assets/forged/props/dream_pew_far.glb",
+        "assets/forged/props/dream_pew_far.json",
+        "assets/forged/props/dream_pew_sunk.glb",
+        "assets/forged/props/dream_pew_sunk.json",
+        "assets/forged/props/dream_pier.glb",
+        "assets/forged/props/dream_pier.json",
+        "assets/forged/props/dream_rib.glb",
+        "assets/forged/props/dream_rib.json",
+        "assets/forged/props/dream_rib_broken.glb",
+        "assets/forged/props/dream_rib_broken.json",
+        "assets/forged/props/dream_rose.glb",
+        "assets/forged/props/dream_rose.json",
+        "assets/forged/props/dream_spire.glb",
+        "assets/forged/props/dream_spire.json",
+        "assets/forged/props/dream_wall.glb",
+        "assets/forged/props/dream_wall.json",
+        "assets/forged/props/dream_wall_broken.glb",
+        "assets/forged/props/dream_wall_broken.json",
+        "assets/forged/props/dream_window.glb",
+        "assets/forged/props/dream_window.json",
+        "assets/forged/props/dream_window_broken.glb",
+        "assets/forged/props/dream_window_broken.json"
       ]
     }
   ]

@@ -115,6 +115,7 @@ static func ring_cells(ground: BackdropGround, t: FarLandTuning) -> Dictionary:
 	ragged.seed = NOISE_SEED + 1
 	ragged.frequency = 0.02
 	var area: Rect2 = RECTS[0].merge(RECTS[1]).grow(t.ring_reach)
+	NardisFall.outline()                      # read before the worker threads ask for it
 	return _by_columns(floori(area.position.x / t.ring_step), ceili(area.end.x / t.ring_step),
 			_ring_column.bind(area, ground, t, noise, ragged))
 
@@ -205,6 +206,8 @@ static func slice_distance(at: Vector2) -> float:
 
 
 static func _free_ground(at: Vector2, t: FarLandTuning) -> bool:
+	if Geometry2D.is_point_in_polygon(at, NardisFall.outline()):    # the Nardis cliff and the sight of its fall
+		return false
 	if at.length() < t.village_radius or t.village_rect.has_point(at):
 		return false
 	return absf(at.x) >= t.road_clear or at.y <= t.road_clear_from_z or at.y >= t.road_clear_to_z

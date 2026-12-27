@@ -1,0 +1,303 @@
+{
+ "sex": "male",
+ "fights": true,
+ "ages": {
+  "young": 0.8,
+  "old": 0.2
+ },
+ "muscle": 0.4,
+ "weight": -0.25,
+ "own": 1.0,
+ "height": 1.79,
+ "seed": 47,
+ "light": 0.73,
+ "atlas": 4096,
+ "targets": {
+  "head/head-rectangular": 0.6,
+  "head/head-scale-vert-incr": 0.45,
+  "head/head-scale-horiz-decr": 0.35,
+  "head/head-age-incr": 0.25,
+  "chin/chin-width-decr": 0.4,
+  "chin/chin-height-incr": 0.35,
+  "nose/nose-scale-vert-incr": 0.4,
+  "nose/nose-width1-decr": 0.3,
+  "nose/nose-hump-incr": 0.3,
+  "asym/asym-eye-2-r": 0.9,
+  "asym/asym-brown-1-r": 0.8,
+  "asym/asym-mouth-2-l": 0.8,
+  "asym/asym-jaw-2-r": 0.6,
+  "cheek/*-cheek-volume-decr": 0.9,
+  "cheek/*-cheek-bones-incr": 0.6,
+  "mouth/mouth-upperlip-height-decr": 0.5,
+  "mouth/mouth-lowerlip-height-decr": 0.4,
+  "mouth/mouth-angles-down": 0.4,
+  "eyes/*-eye-bag-incr": 0.6,
+  "eyes/*-eye-trans-in": 0.25,
+  "eyebrows/eyebrows-trans-down": 0.5
+ },
+ "garments": [
+  {
+   "kind": "dress",
+   "name": "coat",
+   "hem": 0.66,
+   "hem_ease": 0.085,
+   "ease": {
+    "hip": 0.06,
+    "waist": 0.045,
+    "chest": 0.03
+   },
+   "belt": 1.05,
+   "belt_ease": 0.016,
+   "sleeve": [
+    [
+     0.1,
+     0.108
+    ],
+    [
+     0.2,
+     0.1
+    ],
+    [
+     0.3,
+     0.09
+    ],
+    [
+     0.46,
+     0.074
+    ],
+    [
+     0.6,
+     0.062
+    ],
+    [
+     0.72,
+     0.055
+    ]
+   ],
+   "sleeve_end": 0.7,
+   "neck": 1.545,
+   "neck_front": 0.03,
+   "neck_wide": 0.112,
+   "shrink": -0.055,
+   "bend": 9,
+   "tone": 0.75,
+   "colour": [
+    "#443f31",
+    "#585240"
+   ],
+   "wear": 1.1,
+   "splash": "#2f281e",
+   "patches": [
+    [
+     -0.1,
+     0.82,
+     -1,
+     0.04,
+     0.05,
+     -0.12,
+     "#33302a"
+    ]
+   ],
+   "ragged": [
+    0.02,
+    0.014,
+    0.01
+   ]
+  },
+  {
+   "kind": "kerchief",
+   "name": "scarf",
+   "scarf": [
+    -0.036,
+    0.066
+   ],
+   "hem": 1.475,
+   "hem_back": 1.45,
+   "ease": 0.012,
+   "shrink": -0.08,
+   "bend": 4,
+   "neck_wide": 0.84,
+   "mat": "linen",
+   "colour": [
+    "#6e6552",
+    "#837a64"
+   ],
+   "tone": 1.1,
+   "thread": 0.0026
+  },
+  {
+   "kind": "wrap",
+   "name": "cloak",
+   "from": 100,
+   "to": 276,
+   "top": 1.54,
+   "hem_front": 0.8,
+   "hem_back": 0.72,
+   "ease": 0.03,
+   "flare": 0.06,
+   "collar": 0.034,
+   "clasp": 0.06,
+   "cols": 130,
+   "bend": 10,
+   "ragged": [
+    0.03,
+    0.02,
+    0.014
+   ],
+   "colour": [
+    "#2d3427",
+    "#3f4835"
+   ],
+   "tone": 0.7
+  },
+  {
+   "kind": "kerchief",
+   "name": "hood",
+   "face": [
+    0.08,
+    -0.02,
+    0.008
+   ],
+   "open": true,
+   "forward": 0.024,
+   "peak": 0.055,
+   "hem": 1.4,
+   "hem_back": 1.33,
+   "ease": 0.024,
+   "shrink": -0.07,
+   "bend": 5,
+   "neck_wide": 1.02,
+   "mat": "wool",
+   "colour": [
+    "#2d3427",
+    "#3f4835"
+   ],
+   "tone": 0.7
+  }
+ ],
+ "belt": {
+  "kind": "leather",
+  "wide": 0.045,
+  "tail": 0.2,
+  "over": "coat",
+  "colour": [
+   "#231912",
+   "#3a2b20"
+  ]
+ },
+ "legs": {
+  "wraps": true,
+  "colour": [
+   "#30332c",
+   "#444838"
+  ]
+ },
+ "hair": {
+  "style": "short",
+  "colour": "#4a3a28",
+  "grey": 0.0,
+  "length": 1.4,
+  "amount": 0.28,
+  "eyes_free": true
+ },
+ "beard": {
+  "length": 0.5,
+  "amount": 1.0,
+  "chin": 1.2,
+  "moustache": 0.75,
+  "grey": 0.0,
+  "wide": 0.4
+ },
+ "skin": {
+  "age": 0.4,
+  "red": 1.1,
+  "beard": 0.75,
+  "hair": "#3a2d1f"
+ },
+ "brows": {
+  "amount": 240,
+  "thick": 0.95
+ },
+ "eyes": {
+  "iris": "#4e5a48",
+  "blind": "r"
+ },
+ "extras": [
+  {
+   "kind": "pouch",
+   "at": 52
+  },
+  {
+   "kind": "sheath",
+   "at": -78,
+   "size": 0.9
+  }
+ ],
+ "gear": [
+  {
+   "kind": "baldric",
+   "side": "l",
+   "over": [
+    "coat",
+    "cloak"
+   ],
+   "under": [
+    "hood"
+   ],
+   "wide": 0.04,
+   "low": 1.12,
+   "buckle": [
+    0.03,
+    1.3
+   ],
+   "colour": [
+    "#2a1d14",
+    "#453222"
+   ]
+  },
+  {
+   "kind": "quiver",
+   "colour": [
+    "#2c2018",
+    "#46341f"
+   ],
+   "parts": {
+    "shafts": {
+     "colour": [
+      "#5a4a33",
+      "#7a6748"
+     ]
+    },
+    "vanes": {
+     "colour": [
+      "#4f4b43",
+      "#8f8a7e"
+     ]
+    }
+   }
+  },
+  {
+   "kind": "bow",
+   "colour": [
+    "#3a2716",
+    "#6b4a2b"
+   ],
+   "parts": {
+    "grip": {
+     "colour": [
+      "#1f1712",
+      "#32261c"
+     ]
+    }
+   }
+  },
+  {
+   "kind": "vambrace",
+   "side": "l",
+   "colour": [
+    "#2a1d14",
+    "#453222"
+   ]
+  }
+ ]
+}

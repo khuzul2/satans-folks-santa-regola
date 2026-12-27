@@ -5,7 +5,9 @@ extends TestCase
 const HOUSES: Array[String] = ["poi_baker", "poi_priest_house", "poi_housekeeper", "poi_rectory", "poi_herbalist",
 		"poi_house_1", "poi_house_2", "poi_house_3", "poi_house_4", "poi_house_5", "poi_house_6", "poi_house_7", "poi_house_8"]
 const OTHERS: Array[String] = ["poi_square", "poi_church", "poi_smith"]
-const HOUSE_SURFACE_LIMIT: int = 12
+const HOUSE_SURFACE_LIMIT: int = 14      # GLASS-1: 12 before, clear panes of unlit windows have a material of their own
+const ROOM_SURFACE_LIMIT: int = 16      # GLASS-1: what stands behind the windows, drawn near the house only
+const ROOM_SEEN_M: float = 28.0        # 18 m from the walls, measured from the middle of the house
 const PLACE_SURFACE_LIMIT: int = 16
 const PART_SURFACE_LIMIT: int = 20
 const POIS_PATH: String = "res://content_src/world/pois.json"
@@ -51,6 +53,8 @@ func after_each() -> void:
 
 func _surfaces(node: Node) -> int:
 	var total: int = 0
+	if node.name == &"Room":
+		return 0
 	var mesh_node: MeshInstance3D = node as MeshInstance3D
 	if mesh_node != null and mesh_node.mesh != null and mesh_node.visible \
 			and mesh_node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:     # VIS-17: not a camera draw
@@ -158,6 +162,12 @@ func test_draw_call_budget_per_building() -> void:
 		var surfaces: int = _surfaces(_building(place))
 		var limit: int = HOUSE_SURFACE_LIMIT if HOUSES.has(id) else PLACE_SURFACE_LIMIT
 		assert_true(surfaces <= limit, "%s: %d surfaces (limit %d)" % [id, surfaces, limit])
+		var room: MeshInstance3D = _building(place).get_node_or_null("Room") as MeshInstance3D
+		if room != null:
+			var inside: int = room.mesh.get_surface_count()
+			assert_true(inside <= ROOM_SURFACE_LIMIT, "%s: %d surfaces in the room (limit %d)" % [id, inside, ROOM_SURFACE_LIMIT])
+			assert_true(room.visibility_range_end > 0.0 and room.visibility_range_end <= ROOM_SEEN_M, "%s: the room is drawn up to %.0f m" % [id, room.visibility_range_end])
+		assert_true(room != null or not HOUSES.has(id), "%s has a room behind its windows" % id)
 		for child: Node in place.get_children():
 			if child.name != &"Building":
 				var part: int = _surfaces(child)
@@ -428,7 +438,7 @@ func test_the_dawn_reaches_house_windows_and_not_the_forge() -> void:
 			fed_level = fed
 		assert_almost(fed_level, curve.dawn(hour), 0.001, "%s: fed at %.1f h" % [id, hour])
 		var mesh: MeshInstance3D = pane as MeshInstance3D
-		var wanted: String = "forge_glow" if id == "poi_smith" else "window_glow"
+		var wanted: String = "forge_glow" if id == "poi_smith" else "clear_window_glow"
 		var mat: ShaderMaterial = null
 		for s: int in range(mesh.mesh.get_surface_count()):
 			var found: ShaderMaterial = mesh.get_active_material(s) as ShaderMaterial

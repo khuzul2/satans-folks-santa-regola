@@ -71,6 +71,10 @@ const FIRST_SQUARE_LANTERN: int = 5
 const ALTAR_LIGHT: int = 68
 const FIRST_TOWER_PIECE: int = 73
 const PORCH_LAMP: int = 189
+## The Dance of Death on the long wall towards the graves (tools/forge/paint_dance.py): the picture, where it hangs and its torn sheet.
+const DANCE: String = "res://assets/forged/textures/tex_dance/"
+const DANCE_BAYS: int = 2                  # window bays closed for it, counted from the front
+const DANCE_DEEP: float = 0.10             # the plaster's edge runs back this far, into the stones
 const FIRST_YARD_LANTERN: int = 112
 ## The posts' iron lantern is smaller than the inn's, which guides from the road: about the size of the kit's candle lantern it took the place of.
 const POST_LANTERN_SCALE: float = 0.75
@@ -392,7 +396,7 @@ func _hides(b: VillageBuilder) -> void:
 func _church_window(b: VillageBuilder, pos: Vector3, yaw: float) -> void:
 	var inner: PackedVector2Array = VillageBuilder.arch_profile(1.15, 0.85, 2.0, 3.45)
 	b.arch_wall(inner, 0.12, pos, yaw, "mat_church_stone")
-	b.arch_pane(inner, pos, yaw, VillageBuilder.material(VillageBuilder.BUILDING_MATERIAL_DIR + "window_glow.tres"))
+	b.arch_pane(inner, pos, yaw, VillageBuilder.material(VillageBuilder.CLEAR_LIT))
 	_window_bar(b, pos, yaw, Vector2(0.0, 0.8), Vector2(0.0, 2.36), 0.12, "mat_church_stone")
 	for side: float in [-1.0, 1.0]:
 		_window_bar(b, pos, yaw, Vector2(0.0, 2.3), Vector2(side * 0.24, 2.84), 0.10, "mat_church_stone")
@@ -421,17 +425,82 @@ func _great_doors(b: VillageBuilder, pos: Vector3) -> void:
 	b.extra = false
 
 
-func _church_bays_side(b: VillageBuilder, x: float, yaw: float, z_from: float, z_to: float) -> void:
-	# Along a long wall: one plain bay, then gothic arch windows 4 m wide, a buttress column between.
+func _church_bays_side(b: VillageBuilder, x: float, yaw: float, z_from: float, z_to: float, closed: int = 0) -> void:
+	# Along a long wall: one plain bay, then gothic arch windows 4 m wide, a buttress column between. The first `closed` of them are
+	# plain wall without columns between: the numbers of their arch, pane and column are left out.
 	var z: float = z_from
 	b.mod("ru/wall", Vector3(x, 0.0, z - 1.0), yaw)
 	b.mod("ru/wall", Vector3(x, 2.0, z - 1.0), yaw)
 	z -= 2.0
+	var bay: int = 0
 	while z - 4.0 >= z_to - 0.01:
-		b.mod("ru/wall-arch-gothic", Vector3(x, 0.0, z - 2.0), yaw)
-		_church_window(b, Vector3(x, 0.0, z - 2.0), yaw)
+		bay += 1
+		if bay <= closed:
+			b.extra = true
+			for along: float in [1.0, 3.0]:
+				for up: float in [0.0, 2.0]:
+					b.mod("ru/wall", Vector3(x, up, z - along), yaw)
+			# A body of stone inside the wall: the joints of the kit's plain wall let a thin ray through.
+			b.box(Vector3(0.13, 3.97, 4.0), Vector3(x - signf(x) * 0.115, 1.985, z - 2.0), "mat_church_stone")
+			b.extra = false
+			b.skip(2)
+		else:
+			b.mod("ru/wall-arch-gothic", Vector3(x, 0.0, z - 2.0), yaw)
+			_church_window(b, Vector3(x, 0.0, z - 2.0), yaw)
 		z -= 4.0
+		if bay < closed:
+			b.skip()
+			continue
 		b.box(Vector3(0.5, 4.0, 0.5), Vector3(x + (0.22 if x > 0.0 else -0.22), 2.0, z), "mat_ruin_stone")
+
+
+## The painted plaster of the Dance of Death: one torn sheet a few centimetres before the stones, with holes down to them; its rims thin
+## out over the stones or stand up thick, and go back into them. The picture's own dance.json says where it hangs and how large it is, as
+## for whatever is put on it later; its mesh comes from edge.json, made together with the picture.
+func _dance_of_death(b: VillageBuilder) -> void:
+	var made: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DANCE + "dance.json"))
+	var panel: Dictionary = JsonUtil.get_dict(made, "panel")
+	var size: Vector2 = Vector2(JsonUtil.get_float(panel, "width_m"), JsonUtil.get_float(panel, "height_m"))
+	var at: Array = JsonUtil.get_array(panel, "origin")
+	var right: Array = JsonUtil.get_array(panel, "right")
+	var yaw: float = rad_to_deg(atan2(-JsonUtil.to_float(right[2]), JsonUtil.to_float(right[0])))
+	var torn: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DANCE + "edge.json"))
+	var points: PackedVector3Array = PackedVector3Array()
+	for entry: Variant in JsonUtil.get_array(torn, "points_m"):
+		var point: Array = entry
+		points.append(Vector3(JsonUtil.to_float(point[0]), JsonUtil.to_float(point[1]), JsonUtil.to_float(point[2])))
+	var corners: Array = JsonUtil.get_array(torn, "corners")
+	if points.is_empty() or corners.is_empty() or corners.size() % 3 != 0:
+		push_error("author_village: the painting has no sheet")
+		_failed = true
+		return
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(0)
+	for i: int in range(0, corners.size(), 3):
+		for k: int in [0, 2, 1]:                          # counter-clockwise in the file, clockwise from the front here
+			_dance_corner(tool, points[JsonUtil.to_int(corners[i + k])], size)
+	tool.set_smooth_group(-1)
+	for entry: Variant in JsonUtil.get_array(torn, "rims"):      # the plaster is on the left of the way round
+		var rim: Array = entry
+		for i: int in range(rim.size()):
+			var a: Vector3 = points[JsonUtil.to_int(rim[i])]
+			var c: Vector3 = points[JsonUtil.to_int(rim[(i + 1) % rim.size()])]
+			var deep_a: Vector3 = Vector3(a.x, a.y, -DANCE_DEEP)
+			var deep_c: Vector3 = Vector3(c.x, c.y, -DANCE_DEEP)
+			for corner: Vector3 in [a, c, deep_c, a, deep_c, deep_a]:
+				_dance_corner(tool, corner, size)
+	tool.generate_normals()
+	tool.generate_tangents()
+	tool.index()
+	b.extra = true
+	b.sheet(tool.commit(), "dance_of_death", Vector3(JsonUtil.to_float(at[0]), JsonUtil.to_float(at[1]), JsonUtil.to_float(at[2])), yaw, "mat_dance")
+	b.extra = false
+
+
+func _dance_corner(tool: SurfaceTool, p: Vector3, size: Vector2) -> void:
+	tool.set_uv(Vector2(p.x / size.x, 1.0 - p.y / size.y))
+	tool.add_vertex(p)
 
 
 func _church(b: VillageBuilder, y: VillageBuilder) -> void:
@@ -445,8 +514,9 @@ func _church(b: VillageBuilder, y: VillageBuilder) -> void:
 			b.mod("mk/floor-uneven-brick", Vector3(-3.0 + 2.0 * ix, 0.12, z0 - 1.0 - 2.0 * iz))
 	# Nave walls: ruins stone, 4 m high.
 	b.inside(Vector3(0.0, 3.0, (z0 + nave_end) * 0.5), Vector3(7.5, 6.0, z0 - nave_end - 0.5))
-	_church_bays_side(b, 4.0, 90.0, z0, nave_end)
+	_church_bays_side(b, 4.0, 90.0, z0, nave_end, DANCE_BAYS)
 	_church_bays_side(b, -4.0, 270.0, z0, nave_end)
+	_dance_of_death(b)
 	# East wall behind the altar, with one arch window.
 	b.mod("ru/wall", Vector3(3.0, 0.0, nave_end), 180.0)
 	b.mod("ru/wall", Vector3(3.0, 2.0, nave_end), 180.0)
@@ -695,10 +765,7 @@ func _smith(b: VillageBuilder, y: VillageBuilder) -> void:
 		b.mod("mk/wall-uneven-brick-straight" if i != 1 else "mk/wall-uneven-brick-window-wide-flat", Vector3(3.0, 0.0, zz), 90.0)
 		b.mod("mk/wall-uneven-brick-straight", Vector3(-3.0, 0.0, zz), 270.0)
 		if i == 1:
-			b.mod("mk/window-wide-flat1", Vector3(3.0, 0.0, zz), 90.0)
-			b.extra = true          # the kit's glass has one side; in the open smithy one stands behind it
-			b.window_pane("mk/window-wide-flat1", Vector3(3.0, 0.0, zz), 270.0, VillageBuilder.material("mat_glass"))
-			b.extra = false
+			b.clear_pane(b.mod("mk/window-wide-flat1", Vector3(3.0, 0.0, zz), 90.0), "mk/window-wide-flat1", Vector3(3.0, 0.0, zz), 90.0, false)
 	b.box(Vector3(0.5, 3.06, 0.5), Vector3(3.0, 1.53, zb), "mat_church_stone", 0.0, false)
 	b.box(Vector3(0.5, 3.06, 0.5), Vector3(-3.0, 1.53, zb), "mat_church_stone", 0.0, false)
 	for sx: float in [-3.0, 3.0]:

@@ -58,6 +58,8 @@ var puddle_mirror: float = 0.0
 
 var tuning: LightTuning
 var mood: MoodTuning
+var autumn: AutumnTuning
+var frost: float = 0.0                    # LORE-5: the g_frost written last
 var inside_weight: float = 0.0           # MOOD-16: 0 outside, 1 indoors (InsideColours)
 var leaf: LeafGreenTuning
 var grass: GrassField = null
@@ -104,6 +106,7 @@ func _exit_tree() -> void:
 	if _current == self:
 		_current = null
 		RenderingServer.global_shader_parameter_set(&"g_puddle_mirror", 0.0)
+		RenderingServer.global_shader_parameter_set(&"g_frost", 0.0)
 		if leaf != null:
 			LeafGreen.apply(0.0, leaf)   # the materials are shared resources: give them back as authored
 
@@ -112,6 +115,7 @@ func _ready() -> void:
 	tuning = load(TUNING_PATH) as LightTuning
 	mood = load(MoodTuning.PATH) as MoodTuning
 	leaf = load(LeafGreenTuning.PATH) as LeafGreenTuning
+	autumn = load(AutumnTuning.PATH) as AutumnTuning
 	for path: String in KEY_PATHS:
 		_keys.append(load(path) as LightKey)
 	LightBlend.sort_keys(_keys)
@@ -658,6 +662,9 @@ func _write_globals(hour_value: float, layer: LightKey) -> void:
 	_wind = Vector3(cos(angle), 0.0, sin(angle)) * strength
 	RenderingServer.global_shader_parameter_set(&"g_wind", _wind)
 	LeafGreen.apply(LeafGreen.weight(hour_value, _wetness, leaf), leaf)
+	# LORE-5: white frost before a dry dawn; none while it rains or drizzles (by Enums.Weather) or the ground is wet
+	frost = AutumnFrost.amount(hour_value, _wetness, weather_mix(PackedFloat32Array([0.0, 0.0, 1.0, 1.0, 1.0])), autumn)
+	RenderingServer.global_shader_parameter_set(&"g_frost", frost)
 
 
 func _build_environment() -> void:
