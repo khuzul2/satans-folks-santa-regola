@@ -5,6 +5,8 @@ extends AiTestBase
 ## And 3 of the 720 blows (P3-113, two of the knife, one of the club): at the hip the blade gets into torso and leg within the same 3 cm, and the engine's
 ## listing had decided for the torso; now the zone the blade is deeper in counts, the leg.
 ## And 2 of the pitchfork's full heavies at the end of its reach, on purpose: the thrust now lunges 0.4 m, like the club's and the hand axe's.
+## The villager wears one of the slim bodies he had then (`models`): the detailed ones that came later have other heights and stoop, so other
+## blows reach them at the edge of a weapon's range.
 ## The player is stepped by hand while no frame passes, so the villager stands perfectly still and every run is the same.
 
 const TABLE: String = "res://tests/integration/combat/hit_path_main.json"
@@ -15,12 +17,24 @@ const AIM_DROP_M: float = 0.45
 const HEALTH: float = 9999.0
 
 var _villagers: Array[CombatActor] = []
+var _later: Array[String] = []            # the villager's detailed bodies, back after each test
 
 
 func _step(n: int) -> void:
 	for i: int in range(n):
 		player.feed(PlayerCommand.new())
 		player._physics_process(DT)
+
+
+func before_each() -> void:
+	var villager: ArchetypeDef = Content.get_def(&"arch_villager") as ArchetypeDef
+	_later = villager.model_candidates
+	villager.model_candidates = [] as Array[String]
+
+
+func after_each() -> void:
+	(Content.get_def(&"arch_villager") as ArchetypeDef).model_candidates = _later
+	super()
 
 
 func _blow(index: int, axis: Vector2, dist: float, offset: float) -> float:
