@@ -5,7 +5,7 @@ the blend shapes.
 `python3 check.py <id> look <out.png> '<json shots>' [parts] [flat] [plain] [light] [columns]`: a fast look in Cycles. A shot is
 [clip, share of the clip, yaw_deg, view_height_m, centre_z_m, centre_x_m, elevation_rad], from yaw on optional; clip "" is the rest pose.
 `parts` colours the parts, `flat` shows the painted colour alone without light, `plain` leaves the skirt's blend shapes off,
-`fear`, `pain`, `scream` or `blink` moves the face.
+`fear`, `pain`, `scream` or `blink` moves the face, `sway_back:0.8` (also `sway_fore`, `sway_left`, `sway_right`) lets what hangs swing.
 """
 import json
 import math
@@ -137,8 +137,9 @@ def material(pid: str, flat: bool = False) -> "bpy.types.Material":
 
 
 def split_shapes(G: dict) -> tuple:
-    """The names of the skirt's blend shapes and of the face's (face.py puts them last)."""
-    return [n for n in G["shapes"] if n not in FACES], [n for n in G["shapes"] if n in FACES]
+    """The names of the skirt's blend shapes and of the others: the face's (face.py) and the swing (sway.py)."""
+    other = lambda n: n in FACES or n.startswith("sway_")
+    return [n for n in G["shapes"] if not other(n)], [n for n in G["shapes"] if other(n)]
 
 
 def view(pid: str, out: str, shots: list, opt: list) -> None:
@@ -154,7 +155,8 @@ def view(pid: str, out: str, shots: list, opt: list) -> None:
     files = []
     tmp = tempfile.TemporaryDirectory(prefix="look_")
     for k, s in enumerate(shots):
-        y = V + sum(G["shapes"][n] for n in moves if n in opt)
+        much = {o.split(":")[0]: float((o + ":1").split(":")[1]) for o in opt}
+        y = V + sum(G["shapes"][n] * much[n] for n in moves if n in much)
         if s[0]:
             M = fk(G, pose_at(poses, s[0], s[1])["m"])
             x = y.copy()

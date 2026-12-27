@@ -239,6 +239,7 @@ func _build_gear() -> void:
 	PaleDetail.mount(self)
 	BodyDistance.mount(self, model_root)
 	SkirtBend.mount(self, model_root)
+	ClothSway.mount(self, model_root)
 	FaceMoves.mount(self, model_root)
 
 

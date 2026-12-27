@@ -467,6 +467,8 @@ Verified in a prototype. Each character is one mesh with one surface:
 - Slicing a mesh, a club's wound and its dent run on `WorkerThreadPool` with plain data only: no node, no `RenderingServer`. A dent that takes longer than `dent_late_s` is not shown; a broken limb always is.
 - A broken limb is handed to the fall through the actor's meta `ExactBody.BROKEN_META`.
 
+**Swinging cloth** (`src/ai/cloth_sway.gd`, numbers in `content/rules/cloth_sway.tres`): cloaks, shawls, veils, braids and long gowns of film-quality bodies carry four shapes, `sway_back`, `sway_fore`, `sway_left` and `sway_right` (skeleton space: +Z ahead, +X left), in the detailed and the light mesh alike. `ClothSway`, a child of the actor made only for such a body, drives them as a damped pendulum from how a point behind the chest moves and from the world's wind (none inside an `InsideVolume`); looks only.
+
 ### 6.5 Animation
 
 - `assets/library` holds the two files `mannequin-animations` once (not the `-root-motion` versions). `tools/import/anim_library.gd` saves them as one shared `AnimationLibrary` resource with a marker track for footsteps and hit windows.
