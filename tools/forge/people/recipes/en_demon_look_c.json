@@ -5,8 +5,8 @@
   "young": 0.6,
   "old": 0.4
  },
- "muscle": -0.2,
- "weight": -0.95,
+ "muscle": 0.45,
+ "weight": -1.0,
  "own": 1.0,
  "height": 2.0,
  "seed": 839,
@@ -49,50 +49,36 @@
   "expression/units/caucasian/mouth-open": 1.0,
   "asym/asym-mouth-1-l": 0.6,
   "asym/asym-jaw-2-r": 0.7,
-  "asym/asym-eye-4-l": 0.5
+  "asym/asym-eye-4-l": 0.5,
+  "torso/torso-vshape-incr": 0.5,
+  "torso/measure-shoulder-dist-incr": 0.8,
+  "arms/*-upperarm-shoulder-muscle-incr": 0.5,
+  "stomach/stomach-tone-incr": 1.0
  },
  "garments": [
   {
    "kind": "dress",
-   "name": "rag",
-   "hem": 0.62,
-   "hem_ease": 0.09,
+   "name": "skirt",
+   "skirt": 0.03,
+   "hem": 0.66,
+   "hem_ease": 0.1,
    "ease": {
-    "hip": 0.06,
-    "waist": 0.045,
-    "chest": 0.03
+    "hip": 0.055,
+    "waist": 0.04
    },
    "belt": 1.0,
-   "belt_ease": 0.012,
-   "sleeve": [
-    [
-     0.1,
-     0.09
-    ],
-    [
-     0.2,
-     0.085
-    ],
-    [
-     0.3,
-     0.08
-    ]
-   ],
-   "sleeve_end": 0.28,
-   "neck": 1.46,
-   "neck_front": 0.15,
-   "neck_wide": 0.15,
+   "belt_ease": 0.006,
    "shrink": -0.05,
-   "mat": "wool",
-   "thread": 0.0034,
    "ragged": [
     0.18,
     0.1,
     0.07
    ],
+   "mat": "wool",
+   "thread": 0.0034,
    "colour": [
-    "#0f0e0d",
-    "#262320"
+    "#202225",
+    "#44474b"
    ],
    "tone": 0.5,
    "wear": 1.8,
@@ -103,11 +89,11 @@
  "belt": {
   "kind": "rope",
   "tail": 0.2,
-  "over": "rag",
+  "over": "skirt",
   "sit": 0.5,
   "grey": [
-   "#1b1814",
-   "#38322a"
+   "#2a2c2f",
+   "#565a5d"
   ]
  },
  "legs": {
@@ -143,20 +129,21 @@
    "legs": "goat",
    "char": 1.0,
    "colour": [
-    "#0c0b0a",
-    "#282321"
+    "#0e1012",
+    "#292d31"
    ],
    "glow": [
     "#4a1304",
     "#c65a1e"
    ],
    "crust": "#6f6a63",
-   "cracks": 0.72,
+   "cracks": 0.85,
    "plates": 26.0,
    "fur": "#15120f",
    "head_fire": 0.6,
    "wide": 0.55,
-   "mouth": 0.7
+   "mouth": 0.7,
+   "ribs": 1.0
   },
   "dead": 0.6
  },

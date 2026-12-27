@@ -135,7 +135,7 @@ func _line_depth(eye: Vector3, feet: Vector3, max_m: float) -> float:
 	var p: Vector3 = feet + Vector3(0.0, BODY_HEIGHTS[0], 0.0)
 	var dir: Vector3 = (p - eye).normalized()
 	var clear_m: float = max_m
-	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(p + dir * 0.8, p + dir * max_m, Layers.WORLD)
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(p + dir * 0.8, p + dir * max_m, Layers.WORLD | Layers.SIGHT)
 	var hit: Dictionary = world.direct_space_state.intersect_ray(q)
 	if not hit.is_empty():
 		var at: Vector3 = hit["position"]
@@ -150,7 +150,7 @@ func _line_depth(eye: Vector3, feet: Vector3, max_m: float) -> float:
 
 
 func _ray(from: Vector3, to: Vector3) -> bool:
-	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, Layers.WORLD)
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, Layers.WORLD | Layers.SIGHT)
 	return not world.direct_space_state.intersect_ray(q).is_empty()
 
 

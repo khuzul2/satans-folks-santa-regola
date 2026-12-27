@@ -1,7 +1,7 @@
 extends Node
 ## The village houses (MOOD-7): fixed views of the REAL game through the player's own camera, the same before and after a change.
 ##   python tools/gd.py capture house_capture --out DIR [--only=square,lane__noon] [--size=2560x1440] [--gpu] [--cams=cross_yard_cams.json]
-## --shadow=N starts the run at that Shadow level (the hides in the square, MOOD-8).
+## --level=0..2 is the player's Graphics level (Low, High, Cinematic). --shadow=N starts the run at that Shadow level (the hides in the square, MOOD-8).
 ## Every view of tools/capture/house_cams.json is taken in every condition (`--only` keeps the shots whose name starts so).
 ## A view may name pieces that are not in the game yet: "props": [[id, x, z, yaw], ...] puts assets/forged/props/<id>.glb on the ground for that shot.
 ## Each shot prints its peak draw calls and triangles, shadow passes included. --gpu saves no picture: it prints the median
@@ -44,6 +44,8 @@ func _ready() -> void:
 			_cams = a.substr(7)
 		elif a.begins_with("--shadow="):
 			_shadow = a.substr(9).to_int()
+		elif a.begins_with("--level="):
+			Settings.graphics_level = a.substr(8).to_int()
 		elif a == "--gpu":
 			_gpu = true
 	DirAccess.make_dir_recursive_absolute(_out)

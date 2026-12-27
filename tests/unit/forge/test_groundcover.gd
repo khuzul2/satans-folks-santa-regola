@@ -36,14 +36,14 @@ func test_cover_shader_and_atlas_load() -> void:
 
 
 func test_fern_is_small_and_arches() -> void:
-	var t: GrassTuning = load(GrassField.TUNING_PATH) as GrassTuning
-	var mesh: ArrayMesh = GrassMeshBuilder.build_fern(t.fern_fronds, t.fern_segments, t.fern_radius_m, t.fern_frond_half_width_m)
-	var box: AABB = mesh.get_aabb()
-	assert_true(box.size.x > 1.8 and box.size.x < 3.4 and box.size.z < 3.4, "a full clump like the kit fern (2.8 m across before the 1.2-2.2 scale), not a tuft (%s)" % str(box.size))
-	assert_true(box.size.y > 0.4 and box.size.y < 1.0, "arching, not flat (%f)" % box.size.y)
-	assert_true(mesh.get_faces().size() / 3 < 260, "light")
-	assert_true(t.fern_fronds >= 12, "many fronds: lacy, not an agave")
+	for path: String in GrassField.FERN_MODELS:
+		var mesh: Mesh = GrassField.fern_mesh(path)
+		var box: AABB = mesh.get_aabb()
+		assert_true(maxf(box.size.x, box.size.z) > 1.2 and maxf(box.size.x, box.size.z) < 1.5, "a full clump before the 1.2-2.2 scale, not a tuft (%s)" % str(box.size))
+		assert_true(box.size.y > 0.4 and box.size.y < 1.0, "arching, not flat (%f)" % box.size.y)
+		assert_true(mesh.get_faces().size() / 3 < 450, "light")
 	assert_not_null(load(GrassField.FERN_SHADER_PATH) as Shader)
+	assert_not_null(load(GrassField.FERN_TEXTURE_PATH) as Texture2D)
 
 
 func test_building_footprints_reach_past_the_walls() -> void:
