@@ -11,6 +11,7 @@
     "robbed": "There was a braid on that table. I counted it, and I count well."},
   "nodes": [
     {"id": "in", "fork": [
+      {"to": "traced", "if": [{"rumour": "rum_witch", "traced": true}, {"flag": "answered_for_rum_witch", "not": true}]},
       {"to": "shut", "if": [{"status": [-2, -2]}]},
       {"to": "after", "if": [{"truth": "tru_dose"}]},
       {"to": "again", "if": [{"flag": "met_herbalist"}]},
@@ -70,6 +71,12 @@
     {"id": "jug", "say": "Does he say that? He held the lantern for me, so that I wouldn't spill any.", "to": "dose"},
     {"id": "cloth", "say": "That is her hem. The baker's mother. I gave her the cup myself, and she said thank you.", "to": "cloth_2", "do": [{"item": "itm_cloth", "count": -1}, {"flag": "herbalist_has_cloth"}]},
     {"id": "cloth_2", "say": "It is folded. Who folds a thing in the dark, for thirty years? Leave it here. I want to have it in front of me when I say that I wanted to believe him."},
+    {"id": "traced", "say": "Yesterday a child threw a stone at my shutter, and its mother held its coat for it. The baker gave me your name before I had asked.", "silence": "traced_quiet", "do": [{"flag": "answered_for_rum_witch"}], "choices": [
+      {"say": "It was a lie. I will tell them so.", "to": "traced_takes", "do": [{"end_rumour": "rum_witch"}, {"standing": -10}]},
+      {"say": "People talk.", "to": "traced_talk", "do": [{"standing": -25}]}]},
+    {"id": "traced_quiet", "say": "I know what people do when they talk like that for long enough. So do you, by now."},
+    {"id": "traced_takes", "say": "Tell the mother first. Then the child. The child will believe you."},
+    {"id": "traced_talk", "say": "They do. Thirty years ago they talked for a week, and then they raised their hands."},
     {"id": "garlic", "say": "They smell of garlic. It helps against that, too.", "to": "goods"}
   ]
 }

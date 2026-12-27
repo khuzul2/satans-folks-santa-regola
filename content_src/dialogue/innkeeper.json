@@ -13,6 +13,7 @@
     "robbed": "Somebody drinks here and does not pay. I will find out who."},
   "nodes": [
     {"id": "in", "fork": [
+      {"to": "traced", "if": [{"rumour": "rum_bed", "traced": true}, {"flag": "answered_for_rum_bed", "not": true}]},
       {"to": "sore", "if": [{"flag": "innkeeper_told_of_brother"}]},
       {"to": "again", "if": [{"flag": "met_innkeeper"}]},
       {"to": "first"}]},
@@ -62,6 +63,12 @@
     {"id": "hear_chain", "say": "For everybody. Then a third of it is mine. I will put it with the other debts.", "do": [{"speak_truth": "tru_chain"}]},
     {"id": "hear_letters", "say": "The Baron drank here. In your chair. He always asked after my brother, by name.", "do": [{"speak_truth": "tru_letters"}]},
     {"id": "nobody", "say": "Nobody. Yes, he would say that. He was nineteen, my nobody, and he snored.", "to": "breaks", "do": [{"flag": "innkeeper_told_of_brother"}]},
+    {"id": "traced", "say": "They stand under the window and count the candles. The baker says that he has it from you.", "silence": "traced_quiet", "do": [{"flag": "answered_for_rum_bed"}], "choices": [
+      {"say": "It was a lie. I will tell them so.", "to": "traced_takes", "do": [{"end_rumour": "rum_bed"}, {"standing": -10}]},
+      {"say": "People talk.", "to": "traced_talk", "do": [{"standing": -25}]}]},
+    {"id": "traced_quiet", "say": "I went up and looked. God help me. I went up and looked whether somebody was lying there."},
+    {"id": "traced_takes", "say": "Tell them. They will go on looking up at the window. But tell them."},
+    {"id": "traced_talk", "say": "Yes. I have a bed upstairs because people talked."},
     {"id": "best", "say": "You said good day when you came. I liked you better then.", "to": "goods"}
   ]
 }

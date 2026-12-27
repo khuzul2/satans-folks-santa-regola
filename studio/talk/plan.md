@@ -286,3 +286,35 @@ coordinator's; code does not change them (report a line that breaks a check inst
 4. `aftermath`/`fallout` works for them as for the four. Last words too.
 5. Tests: a walk through every line of all ten talks (no dead end, no wrong Truth), speaking each of the four Truths to each of the four elders books `deed_truth` once, the row disappears when nothing is left
    to say, the flags `heard_of_silver`, `heard_of_the_altar`, `heard_to_speak` can be had both ways (first person alive, first person dead).
+
+## Step 5: rumours and the name
+
+One system for all three kinds. Words: `content_src/rumours.json` and new nodes in `baker`, `blacksmith`, `innkeeper`, `herbalist`, `sacristan`. Numbers in `content/rules/rumours.tres`.
+
+**State** (`RunState`, left out of the save while empty): `rumours`: id -> {`stage` 0 to 2, `at` (absolute hours of the last move), `told_by_player`, `heard` (last stage the player heard, -1 = none), `traced`};
+`known_as` (rumour id or empty); `rumour_told_day` (the day the player last told one).
+
+**Start.** A `Bus.deed_committed` with at least one witness and a deed in a rumour's `from` starts it at stage 0. Already running: `at` is renewed, the stage stays. `{"rumour": id}` as an effect starts it as
+told by the player and writes `rumour_told_day`. Deeds without witnesses start nothing; for `deed_truth` the elder is the witness.
+
+**Moving on.** At each bell but Midnight every rumour that has stood for at least 2 hours goes up one stage, to 2 at most. At stage 2 it runs for 48 more hours, then it is gone (a name stays, below).
+`{"end_rumour": id}` ends it at once. A bell jumped over by setting the clock moves nothing.
+
+**Heard.** In small talk (not in greetings), when a rumour runs and the person is `folk` (or `youth`), one press in two gives the line of a running rumour's stage in place of the usual line: first one whose
+present stage the player has not heard, else any at random (stream `rumour`). `first` lines, `shut`, Satan's voice and nobody-to-talk rules come before it. Nobody tells a rumour about the player to
+their face twice at the same stage. Children and infants tell none; the watch tells none. A rumour about a dead person is over.
+
+**The name.** At `Bus.day_started` the running rumour about the player with the greatest `weight` x (stage + 1), stage 2 only, becomes `known_as`; a tie keeps the name there is. A name stays until another takes
+it. While there is one, `folk` greet with one of its `greets` two times in three, whatever their Standing line would be; the usual greetings remain for the rest. The name is a text key
+(`RUM_..._NAME`), shown on the character page under the player's heading as "The village calls you: %s", for later use by the watch and the Regola.
+
+**Traced.** 6 hours after a rumour told by the player reaches stage 2 it is `traced`, if the baker lives. Then the victim's talk opens with `traced` once (flag `answered_for_...`). When the player passes the victim
+before that, they get no greeting.
+
+**What it does to the victim** while the rumour runs at stage 1 or 2: a shopkeeper's prices are 20 % lower (`rumour_price` 0.8; nobody buys, so they give way). The sacristan sells nothing; for him nothing.
+
+**New in the talk format:** conditions `{"rumour": id}` (running), with `"traced": true`; `{"known_as": id}`; `{"may_tell_rumour": true}` (none told today). Effects `{"rumour": id}`, `{"end_rumour": id}`.
+Not in dream talks. The build checks that ids exist, that every rumour has three `tells`, that one about the player has `name`, `greets`, `from` and `weight`, and one about a person has `ask`, `baker`, `about`.
+
+**Tests:** start with and without witness, the bells, end, dead victim, name with a tie, budget of one told a day, traced and answered, save and load, prices, the walk through all lines of the ten talks (new
+worlds: `traced`, `news`), the text on the character page.

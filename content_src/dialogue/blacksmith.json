@@ -12,6 +12,7 @@
     "robbed": "It hung there this morning. I know my own hook when it is empty."},
   "nodes": [
     {"id": "in", "fork": [
+      {"to": "traced", "if": [{"rumour": "rum_smith", "traced": true}, {"flag": "answered_for_rum_smith", "not": true}]},
       {"to": "bloody", "if": [{"blood": 0.5}]},
       {"to": "shut", "if": [{"status": [-2, -2]}]},
       {"to": "after", "if": [{"truth": "tru_chain"}]},
@@ -75,6 +76,12 @@
     {"id": "hear_letters", "say": "The Baron paid me in silver for the third chain. I thought it was too much. I thought he was sorry.", "do": [{"speak_truth": "tru_letters"}]},
     {"id": "silver", "say": "Nothing I sell. I was asked to make a silver nail once, for the Baron's chest. I said there was no silver. There was. Silver or fire, and nothing else, or he gets up again.", "do": [{"flag": "heard_of_silver"}]},
     {"id": "counted", "say": "They heard it. All of them? And not one of them has ever said a word to me. Thirty years I thought that I was the only one who couldn't sleep.", "to": "tells"},
+    {"id": "traced", "say": "I water my iron. Eleven people have asked me how. I asked the baker who told him, and he was so pleased to be asked.", "silence": "traced_quiet", "do": [{"flag": "answered_for_rum_smith"}], "choices": [
+      {"say": "It was a lie. I will tell them so.", "to": "traced_takes", "do": [{"end_rumour": "rum_smith"}, {"standing": -10}]},
+      {"say": "People talk.", "to": "traced_talk", "do": [{"standing": -25}]}]},
+    {"id": "traced_quiet", "say": "Forty years at this fire. And you needed one morning."},
+    {"id": "traced_takes", "say": "Then say it as loudly as the other thing. It won't travel as far."},
+    {"id": "traced_talk", "say": "No. You talk. People repeat."},
     {"id": "anvil", "say": "You could. I have the hammer, and you have a loud mouth."}
   ]
 }

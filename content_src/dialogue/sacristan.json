@@ -9,6 +9,7 @@
   "fallout": {"pride": "I said yes, my lord. To a stranger, on the stairs. I must be more tired than I thought."},
   "nodes": [
     {"id": "in", "fork": [
+      {"to": "traced", "if": [{"rumour": "rum_bell", "traced": true}, {"flag": "answered_for_rum_bell", "not": true}]},
       {"to": "bloody", "if": [{"blood": 0.3}]},
       {"to": "cold", "if": [{"status": [-2, -2]}]},
       {"to": "vacant", "if": [{"npc_dead": "npc_priest"}]},
@@ -57,6 +58,12 @@
     {"id": "stones", "say": "If you want to know about him, ask his housekeeper. She says that she can't read. On Sundays she stands in the old graveyard and reads the stones aloud. With the dates.", "do": [{"flag": "heard_she_reads"}]},
     {"id": "robe", "say": "She notices a great deal, for somebody who only sweeps.", "to": "robe_2"},
     {"id": "robe_2", "say": "Well, then. His keys, his chair, and his place at the head of the table on feast days. There. It sounds smaller when one says it.", "to": "wants_2", "do": [{"flag": "sacristan_told_his_wish"}]},
+    {"id": "traced", "say": "A quarter of an hour, from each of them. It is good, I will say that. I would have thought of something with money. The baker sends his regards.", "silence": "traced_quiet", "do": [{"flag": "answered_for_rum_bell"}], "choices": [
+      {"say": "It was a lie. I will tell them so.", "to": "traced_takes", "do": [{"end_rumour": "rum_bell"}, {"standing": -10}]},
+      {"say": "People talk.", "to": "traced_talk", "do": [{"standing": -25}]}]},
+    {"id": "traced_quiet", "say": "I use that trick myself. Now I know what it is like from below."},
+    {"id": "traced_takes", "say": "No, leave a little of it. They have never been so punctual."},
+    {"id": "traced_talk", "say": "They do, and I ring for them. Go down slowly. The seventh step."},
     {"id": "shutters", "say": "You close your shutters. The left one doesn't close well.", "to": "sees"}
   ]
 }
