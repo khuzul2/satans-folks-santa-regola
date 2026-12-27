@@ -105,20 +105,21 @@ const BOW_HAND_BACK_S: float = 0.12       # P3-V: the string hand from a full dr
 ## P3-Y: how far a blow's HIT path is carried past the arm's reach clamp (metres, level with the ground: y up, -z forward): the body goes with a short blade.
 ## By move id, or "<move id>|<direction>" for one direction of it (forward, right, left, back). The drawn weapon does not move.
 ## The knife: without this its light blows landed only to about 0.70 m (weapon reach 0.9). A right blow is rolled low and, seen from above, near the
-## player, so it needs more; light_2 and light_3 to the right need 0.30 and 0.33 m to land at 0.88 m. The heavy to the
+## player, so it needs more; light_2 and light_3 to the right need 0.36 and 0.33 m to land at 0.88 m
+## (measured on the slightest of the mob's bodies: the women's are about 5 cm slimmer than the men's). The heavy to the
 ## right, left and back passed a body at 0.62 m by; their shifts also carry that blow's far limit about 0.1 m further in those three directions, which
 ## closes its misses at 0.65 to 0.70 m.
 @export var hit_shift_m: Dictionary[StringName, Vector3] = {
 	&"mv_knife_light_1": Vector3(0.0, 0.0, -0.15),
 	&"mv_knife_light_2": Vector3(0.0, 0.0, -0.15),
 	&"mv_knife_light_3": Vector3(0.0, 0.0, -0.15),
-	&"mv_knife_light_1|right": Vector3(0.0, 0.15, -0.18),
-	&"mv_knife_light_1|left": Vector3(0.0, 0.0, -0.18),
+	&"mv_knife_light_1|right": Vector3(0.0, 0.15, -0.24),
+	&"mv_knife_light_1|left": Vector3(0.0, 0.0, -0.24),
 	&"mv_knife_light_1|back": Vector3(0.0, 0.10, -0.15),
-	&"mv_knife_light_2|right": Vector3(0.0, 0.15, -0.30),
+	&"mv_knife_light_2|right": Vector3(0.0, 0.15, -0.36),
 	&"mv_knife_light_3|right": Vector3(0.0, 0.15, -0.33),
-	&"mv_knife_heavy|right": Vector3(0.0, 0.0, -0.06),
-	&"mv_knife_heavy|left": Vector3(0.0, 0.0, -0.04),
+	&"mv_knife_heavy|right": Vector3(0.0, 0.0, -0.10),
+	&"mv_knife_heavy|left": Vector3(0.0, 0.0, -0.08),
 	&"mv_knife_heavy|back": Vector3(0.0, 0.0, -0.10),
 }
 ## A blow aimed at a head that first meets another part of that body counts on the head, if the blade touches the head in that swing
