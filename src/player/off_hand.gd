@@ -40,6 +40,7 @@ var shield_broken_left: float = 0.0
 var since_hit_s: float = 99.0
 var guard_t: float = 0.0              # 0 carried, 1 raised in a block
 var dropped: Array[DroppedLight] = []
+var candle: Node3D                      # the dream village's candle: while it is here it is all the hand holds
 var _rig: FpRig
 var _stashed: Kind = Kind.NONE
 var _tuning: PlayerTuning
@@ -232,14 +233,26 @@ func cycle() -> bool:
 
 
 func _apply_visibility() -> void:
-	player.lantern.held = kind == Kind.LANTERN
+	var own: bool = candle == null
+	player.lantern.held = own and kind == Kind.LANTERN
 	if torch != null:
-		torch.held = kind == Kind.TORCH
+		torch.held = own and kind == Kind.TORCH
 	if ward_node != null:
-		ward_node.visible = kind == Kind.WARD
+		ward_node.visible = own and kind == Kind.WARD
 	if shield_node != null:
-		shield_node.visible = kind == Kind.SHIELD
+		shield_node.visible = own and kind == Kind.SHIELD
 	_refresh_rig()
+
+
+## The dream village (DreamVisit): the candle takes the hand. What the hand held is untouched and comes back with `release_candle`.
+func hold_candle(node: Node3D) -> void:
+	candle = node
+	_apply_visibility()
+
+
+func release_candle() -> void:
+	candle = null
+	_apply_visibility()
 
 
 func _refresh_rig() -> void:
@@ -248,6 +261,11 @@ func _refresh_rig() -> void:
 	_rig.lantern = held_light()
 	_rig.off_item = null
 	_rig.off_item_id = &""
+	if candle != null:
+		_rig.lantern = null
+		_rig.off_item = candle
+		_rig.off_item_grip = Vector3.ZERO
+		return
 	if kind == Kind.WARD and ward_node != null:
 		_rig.off_item = ward_node
 		_rig.off_item_grip = GRIP_WARD

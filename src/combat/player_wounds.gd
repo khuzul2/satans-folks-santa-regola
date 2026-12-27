@@ -83,7 +83,7 @@ func in_combat() -> bool:
 ## A blow of `severity` lands (after blocking). With `damage` >= 0 the blood bars decide how many points it is worth (WoundBlood);
 ## without it the blow is worth `severity` whole points. `points_max` >= 0: it takes nobody past that many. Returns the new wound points.
 func hurt(severity: int, damage: float = -1.0, points_max: int = -1) -> int:
-	if dead:
+	if dead or player.dreaming:          # nothing wounds in the dream village
 		return points()
 	note_combat()
 	_fade_t = 0.0

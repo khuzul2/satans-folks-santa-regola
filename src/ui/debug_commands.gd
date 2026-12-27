@@ -38,6 +38,8 @@ const HELP: Array[String] = [
 	"dream_skip          leave it again",
 	"dream_town          enter the dream village for testing",
 	"dream_town_skip     leave it again",
+	"dream_visit         go into the dream village now, at any hour",
+	"dream_candle SHARE  set what is left of its candle, 0 to 1",
 	"music               what plays, the layers, missing files",
 	"music play <id> | music stop",
 	"quit                quit the game",
@@ -108,6 +110,10 @@ func run(cmd: String) -> Array[String]:
 			return _dream_town(true)
 		"dream_town_skip":
 			return _dream_town(false)
+		"dream_visit":
+			return _dream_visit()
+		"dream_candle":
+			return _dream_candle(args)
 		"quit":
 			quit_requested = true
 			if tree != null:
@@ -249,6 +255,26 @@ func _dream(enter: bool) -> Array[String]:
 	if line.begins_with("error: "):
 		return _fail(line.substr(7))
 	return [line]
+
+
+func _dream_visit() -> Array[String]:
+	var visit: DreamVisit = DreamVisit.current(tree) if tree != null else null
+	if visit == null:
+		return _fail("no dream village in this scene")
+	var why: StringName = visit.start(true)
+	if why != &"":
+		return _fail("refused (%s)" % why)
+	return ["dream_visit: going in"]
+
+
+func _dream_candle(args: PackedStringArray) -> Array[String]:
+	var visit: DreamVisit = DreamVisit.current(tree) if tree != null else null
+	if args.is_empty() or not args[0].is_valid_float():
+		return _fail("usage: dream_candle <share 0..1>")
+	if visit == null or visit.phase != DreamVisit.Phase.THERE:
+		return _fail("not in the dream village")
+	visit.set_share(args[0].to_float())
+	return ["candle = %.2f" % visit.share()]
 
 
 func _weather(args: PackedStringArray) -> Array[String]:
