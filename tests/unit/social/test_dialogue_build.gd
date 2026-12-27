@@ -19,6 +19,8 @@ func test_the_committed_files_are_what_the_sources_build() -> void:
 		assert_eq(FileAccess.get_file_as_string(DialogueBuild.OUT_DIR.path_join(f)), build.files[f],
 				f + " (run tools/validate/build_dialogue.tscn)")
 	assert_eq(FileAccess.get_file_as_string(DialogueBuild.CSV_PATH), build.csv, "dialogue.csv")
+	assert_true(build.files.has("small_talk.tres"), "small talk is built too")
+	assert_eq(FileAccess.get_file_as_string(DialogueBuild.SMALL_CSV_PATH), build.small_csv, "small_talk.csv")
 	assert_ne(tr(&"DLG_INNKEEPER_FIRST"), "DLG_INNKEEPER_FIRST", "the words are loaded")
 	assert_ne(tr(&"PROMPT_TALK"), "PROMPT_TALK")
 
@@ -30,7 +32,10 @@ func _errors(json: String) -> String:
 	return "; ".join(build.errors)
 
 
-func _file(nodes: String, extra: String = "") -> String:
+const OUTSIDE: String = "\"enough\":\"e\",\"shut\":\"h\",\"last\":[{\"say\":\"k\"}],"
+
+
+func _file(nodes: String, extra: String = OUTSIDE) -> String:
 	return "{\"id\":\"dlg_a\",\"npc\":\"npc_a\",\"start\":\"a\",%s\"nodes\":[%s]}" % [extra, nodes]
 
 
@@ -58,3 +63,63 @@ func test_the_validator_catches_what_a_talk_must_not_have() -> void:
 		for f: String in check.failures:
 			fired.append(f.get_slice(" ", 1))
 		assert_eq(fired, [cases[folder]] as Array[String], "%s: %s" % [folder, str(check.failures)])
+
+
+func test_silence_answers_of_and_the_words_outside_a_talk_are_refused_when_wrong() -> void:
+	var line: String = "{\"id\":\"a\",\"say\":\"x\",\"choices\":[{\"say\":\"y\"}]}"
+	var cases: Array = [
+		[_file(line, "\"shut\":\"h\",\"last\":[{\"say\":\"k\"}],"), "`enough`"],
+		[_file(line, "\"enough\":\"e\",\"last\":[{\"say\":\"k\"}],"), "`shut`"],
+		[_file(line, "\"enough\":\"e\",\"shut\":\"h\","), "`last`"],
+		[_file(line, "\"enough\":\"e\",\"shut\":\"h\",\"last\":[{\"say\":\"k\",\"if\":[{\"flag\":\"f\"}]}],"), "no `if`"],
+		[_file("{\"id\":\"a\",\"say\":\"x\"}", "\"dream\":true,\"last\":[{\"say\":\"k\"}],"), "dream"],
+		[_file("{\"id\":\"a\",\"say\":\"x\",\"silence\":\"a\"}"), "`silence`"],
+		[_file("{\"id\":\"a\",\"say\":\"x\",\"silence\":\"z\",\"choices\":[{\"say\":\"y\"}]}"), "no node"],
+		[_file("{\"id\":\"a\",\"say\":\"x\",\"silence\":\"a\",\"choices\":[{\"say\":\"y\"}]}", "\"dream\":true,"), "waking"],
+		[_file(line + ",{\"id\":\"b\",\"say\":\"z\",\"answers_of\":\"c\"}"), "`answers_of`"],
+		[_file(line + ",{\"id\":\"b\",\"say\":\"z\",\"answers_of\":\"a\",\"choices\":[{\"say\":\"y\"}]}"), "`answers_of`"],
+		[_file("{\"id\":\"a\",\"say\":\"x\",\"choices\":[{\"say\":\"y\",\"if\":[{\"by_hand\":false}]}]}"), "`by_hand`"]]
+	for case: Array in cases:
+		var source: String = case[0]
+		var words: String = case[1]
+		assert_true(_errors(source).contains(words), "%s: %s" % [words, _errors(source)])
+	assert_eq(_errors(_file(line + ",{\"id\":\"b\",\"say\":\"z\",\"answers_of\":\"a\",\"silence\":\"a\"}")), "")
+
+
+## In a waking talk "Leave..." is the way out; a dream still needs a free answer of its own.
+func test_the_validator_knows_the_standing_rows() -> void:
+	var def: DialogueDef = DialogueDef.new()
+	def.id = &"dlg_a"
+	def.npc_id = &"npc_a"
+	def.start_id = &"a"
+	var told: CondFlag = CondFlag.new()
+	told.flag = &"x"
+	var round_again: DialogueChoice = DialogueChoice.new()
+	round_again.next_id = &"a"
+	round_again.conditions.append(told)
+	var a: DialogueNode = DialogueNode.new()
+	a.id = &"a"
+	a.text_key = &"FX_OK"
+	a.choices.append(round_again)
+	def.nodes.append(a)
+	var waking: ContentCheck = ContentCheck.new()
+	waking._check_dialogue(def)
+	assert_eq(waking.failures.size(), 0, str(waking.failures))
+	def.dream = true
+	var dreaming: ContentCheck = ContentCheck.new()
+	dreaming._check_dialogue(def)
+	var said: String = "; ".join(dreaming.failures)
+	assert_true(said.contains("dialogue_no_exit") and said.contains("dialogue_no_free_choice"), said)
+	def.dream = false
+	a.silence_id = &"gone"
+	var lost: ContentCheck = ContentCheck.new()
+	lost._check_dialogue(def)
+	assert_true("; ".join(lost.failures).contains("dialogue_dangling"), str(lost.failures))
+	a.silence_id = &"b"
+	var b: DialogueNode = DialogueNode.new()
+	b.id = &"b"
+	b.text_key = &"FX_OK"
+	def.nodes.append(b)
+	var reached: ContentCheck = ContentCheck.new()
+	reached._check_dialogue(def)
+	assert_eq(reached.failures.size(), 0, "a `silence` target is reachable: %s" % str(reached.failures))

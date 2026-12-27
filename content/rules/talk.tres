@@ -10,3 +10,7 @@ turn_s = 0.5
 walk_mps = 1.6
 resume_wait_s = 5.0
 face_height_m = 1.6
+silence_s = 1.6
+shut_again_s = 4.0
+last_words_m = 8.0
+last_words_after_s = 0.6

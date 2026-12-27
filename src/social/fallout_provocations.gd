@@ -46,7 +46,7 @@ func _on_ceded(sin_id: Enums.Sin, _value: int, _forced: bool) -> void:
 func _on_talk_ended(_npc_id: StringName, reason: StringName) -> void:
 	var by: StringName = _refused_by
 	_refused_by = &""
-	if by != &"" and (reason == &"end" or reason == &"left"):
+	if by != &"" and (reason == &"end" or reason == &"left" or reason == &"enough"):
 		var player: Node3D = get_tree().get_first_node_in_group(GroupNames.PLAYER) as Node3D
 		_provoke(Enums.Sin.PRIDE, by, player.global_position if player != null else Vector3.ZERO)
 

@@ -11,15 +11,22 @@ const CSV_PATH: String = "res://content_src/text/dialogue.csv"
 const CONTRACTS: String = "res://src/contracts/"
 const SINS: Dictionary[String, int] = {"ire": Enums.Sin.IRE, "lust": Enums.Sin.LUST, "avarice": Enums.Sin.AVARICE, "pride": Enums.Sin.PRIDE}
 
+const SMALL_TALK_FILE: String = "small_talk.json"      # beside the folder of the talks
+const SMALL_CSV_PATH: String = "res://content_src/text/small_talk.csv"
+const WEATHERS: Array[String] = ["clear", "fog", "rain", "storm", "drizzle"]     # order of Enums.Weather
+
 var errors: Array[String] = []
 var files: Dictionary[String, String] = {}      # "<dialogue id>.tres" -> text
 var csv: String = ""
+var small_csv: String = ""                      # "" = no small talk source beside the folder
 
 var _rows: Dictionary[String, String] = {}      # text key -> words
 var _subs: Array[String] = []
 var _scripts: Array[String] = []                # contract scripts the file in hand needs, by file name
 var _where: String = ""
 var _n: int = 0
+var _by_id: Dictionary[String, Dictionary] = {}      # node id -> its source, of the talk in hand
+var _answers: Dictionary[String, Array] = {}         # node id -> the sub ids of its choices, built once
 
 
 ## Every .json of a folder. Returns false when something was refused (`errors`).
@@ -28,11 +35,12 @@ func build_dir(dir_path: String) -> bool:
 	for f: String in DirAccess.get_files_at(dir_path):
 		if f.ends_with(".json"):
 			sources[f] = FileAccess.get_file_as_string(dir_path.path_join(f))
-	return build(sources)
+	var small_path: String = dir_path.get_base_dir().path_join(SMALL_TALK_FILE)
+	return build(sources, FileAccess.get_file_as_string(small_path) if FileAccess.file_exists(small_path) else "")
 
 
-## `sources`: file name -> JSON text.
-func build(sources: Dictionary[String, String]) -> bool:
+## `sources`: file name -> JSON text. `small_talk`: the text of small_talk.json, "" = none.
+func build(sources: Dictionary[String, String], small_talk: String = "") -> bool:
 	errors.clear()
 	files.clear()
 	_rows.clear()
@@ -47,13 +55,23 @@ func build(sources: Dictionary[String, String]) -> bool:
 			_dialogue(whole)
 		else:
 			_fail("is not a JSON object")
+	csv = _table()
+	small_csv = ""
+	if not small_talk.is_empty():
+		_rows.clear()
+		_small_talk(small_talk)
+		small_csv = _table()
+	return errors.is_empty()
+
+
+func _table() -> String:
 	var keys: Array[String] = []
 	keys.assign(_rows.keys())
 	keys.sort()
-	csv = "keys,en\n"
+	var out: String = "keys,en\n"
 	for key: String in keys:
-		csv += "%s,%s\n" % [key, _cell(_rows[key])]
-	return errors.is_empty()
+		out += "%s,%s\n" % [key, _cell(_rows[key])]
+	return out
 
 
 func _fail(what: String) -> void:
@@ -94,7 +112,7 @@ func _objects(d: Dictionary, key: String) -> Array[Dictionary]:
 
 
 func _dialogue(d: Dictionary) -> void:
-	_only(d, ["id", "npc", "start", "dream", "nodes", "fallout"], "the file")
+	_only(d, ["id", "npc", "start", "dream", "nodes", "fallout", "enough", "shut", "last"], "the file")
 	var id: String = _id(d.get("id", ""), "`id`")
 	var npc: String = _id(d.get("npc", ""), "`npc`")
 	var start: String = _id(d.get("start", ""), "`start`")
@@ -107,8 +125,11 @@ func _dialogue(d: Dictionary) -> void:
 	_scripts = ["dialogue_def", "dialogue_node", "dialogue_choice", "cond", "eff"]
 	_n = 0
 	var node_ids: Array[String] = []
+	_by_id.clear()
+	_answers.clear()
 	for node: Dictionary in _objects(d, "nodes"):
 		node_ids.append(_id(node.get("id", ""), "a node `id`"))
+		_by_id[str(node.get("id", ""))] = node
 	var refs: Array[String] = []
 	var seen: Array[String] = []
 	for node: Dictionary in _objects(d, "nodes"):
@@ -119,6 +140,7 @@ func _dialogue(d: Dictionary) -> void:
 		refs.append("SubResource(\"%s\")" % _node(id, nid, node, node_ids, dream))
 	if not node_ids.has(start):
 		_fail("`start` names no node: `%s`" % start)
+	var outside: Array[String] = _outside_the_talk(d, id, dream)      # its sub resources go before [resource]
 	var out: String = "[gd_resource type=\"Resource\" script_class=\"DialogueDef\" format=3]\n\n"
 	for script: String in _scripts:
 		out += "[ext_resource type=\"Script\" path=\"%s%s.gd\" id=\"%s\"]\n" % [CONTRACTS, script, script]
@@ -129,7 +151,119 @@ func _dialogue(d: Dictionary) -> void:
 		out += "dream = true\n"
 	out += "nodes = Array[ExtResource(\"dialogue_node\")]([%s])\n" % ", ".join(refs)
 	out += _fallout(d, id, dream)
+	for field: String in outside:
+		out += field + "\n"
 	files[id + ".tres"] = out
+
+
+## `enough`, `shut` and `last`: what a waking talk says besides its lines. A dream talk has none of them.
+func _outside_the_talk(d: Dictionary, id: String, dream: bool) -> Array[String]:
+	var out: Array[String] = []
+	if dream:
+		for k: String in ["enough", "shut", "last"]:
+			if d.has(k):
+				_fail("`%s` is not for a dream talk" % k)
+		return out
+	out.append("enough_key = &\"%s\"" % _text(id.to_upper() + DialogueRules.ENOUGH_SUFFIX, d.get("enough"), "`enough`"))
+	out.append("shut_key = &\"%s\"" % _text(id.to_upper() + DialogueRules.SHUT_SUFFIX, d.get("shut"), "`shut`"))
+	var lines: Array[Dictionary] = _objects(d, "last")
+	if lines.is_empty() or lines[lines.size() - 1].has("if"):
+		_fail("`last` must be a list whose last entry has no `if`")
+	var refs: Array[String] = []
+	var index: int = 0
+	for line: Dictionary in lines:
+		index += 1
+		var what: String = "`last` %d" % index
+		_only(line, ["say", "if"], what)
+		var key: String = "%s%s%d" % [id.to_upper(), DialogueRules.LAST_MARK, index]
+		var fields: Array[String] = ["text_key = &\"%s\"" % _text(key, line.get("say"), what)]
+		_conditions(line, fields, what)
+		refs.append("SubResource(\"%s\")" % _sub("dialogue_choice", fields))
+	out.append("last = Array[ExtResource(\"dialogue_choice\")]([%s])" % ", ".join(refs))
+	return out
+
+
+## Small talk (studio/talk/plan.md "Small talk"): one SmallTalkDef and its own table. A key stands for who and words, not for
+## the place in the file, so that a new line does not rename the others.
+func _small_talk(text: String) -> void:
+	_where = SMALL_TALK_FILE
+	var parsed: Variant = JSON.parse_string(text)
+	if not (parsed is Dictionary):
+		_fail("is not a JSON object")
+		return
+	var d: Dictionary = parsed
+	_only(d, ["_comment", "lines"], "the file")
+	_subs.clear()
+	_scripts = ["small_talk_def", "small_talk_line", "cond"]
+	_n = 0
+	var refs: Array[String] = []
+	var said: Dictionary[String, Array] = {}      # words -> everybody who has them
+	var plain: Dictionary[String, bool] = {}      # class -> has a line without conditions to be spoken to with
+	var index: int = 0
+	for line: Dictionary in _objects(d, "lines"):
+		index += 1
+		var what: String = "line %d" % index
+		_only(line, ["who", "greet", "first", "if", "say"], what)
+		var who: Array[String] = _who(line.get("who"), what)
+		var words: String = str(line.get("say", ""))
+		var others: Array = said.get_or_add(words, [])
+		if who.any(func(w: String) -> bool: return others.has(w)):
+			_fail("%s is there twice for the same people: %s" % [what, words])
+		others.append_array(who)
+		var greet: bool = _flag(line, "greet", what)
+		var fields: Array[String] = ["who = Array[StringName]([%s])" % ", ".join(who.map(func(w: String) -> String: return "&\"%s\"" % w))]
+		if greet:
+			fields.append("greet = true")
+		if _flag(line, "first", what):
+			fields.append("first = true")
+		var before: int = fields.size()
+		_conditions(line, fields, what)
+		for w: String in who:
+			plain[w] = plain.get(w, false) or (not greet and fields.size() == before)
+		var sorted: Array[String] = who.duplicate()
+		sorted.sort()
+		var key: String = "%s%d" % [SmallTalkRules.KEY_PREFIX, ("%s|%s" % [",".join(sorted), words]).hash()]
+		fields.append("text_key = &\"%s\"" % _text(key, line.get("say"), what))
+		refs.append("SubResource(\"%s\")" % _sub("small_talk_line", fields))
+	for w: String in plain:
+		if not plain[w]:
+			_fail("`%s` has no line without conditions to be spoken to with" % w)
+	var out: String = "[gd_resource type=\"Resource\" script_class=\"SmallTalkDef\" format=3]\n\n"
+	for script: String in _scripts:
+		out += "[ext_resource type=\"Script\" path=\"%s%s.gd\" id=\"%s\"]\n" % [CONTRACTS, script, script]
+	for sub: String in _subs:
+		out += "\n" + sub
+	out += "\n[resource]\nscript = ExtResource(\"small_talk_def\")\nid = &\"%s\"\n" % SmallTalkDef.ID
+	out += "lines = Array[ExtResource(\"small_talk_line\")]([%s])\n" % ", ".join(refs)
+	files["%s.tres" % SmallTalkDef.ID] = out
+
+
+## The classes and npc ids of a line. Nobody shares a line between children and grown people.
+func _who(value: Variant, what: String) -> Array[String]:
+	var out: Array[String] = []
+	var list: Array = value if value is Array else []
+	if list.is_empty():
+		_fail("%s: `who` must be a list of classes or npc ids" % what)
+	var young: int = 0
+	for item: Variant in list:
+		var w: String = str(item)
+		var is_child: bool = SmallTalkRules.CHILD_CLASSES.has(StringName(w))
+		if not (is_child or SmallTalkRules.GROWN_CLASSES.has(StringName(w)) \
+				or (w.begins_with(SmallTalkRules.NPC) and ResourceLoader.exists("res://content/actors/%s.tres" % w))):
+			_fail("%s: nobody is `%s`" % [what, w])
+		young += 1 if is_child else 0
+		out.append(w)
+	if young > 0 and young < out.size():
+		_fail("%s is said by children and by grown people" % what)
+	return out
+
+
+func _flag(d: Dictionary, key: String, what: String) -> bool:
+	var v: Variant = d.get(key, false)
+	if not (v is bool):
+		_fail("%s: `%s` is true or false" % [what, key])
+		return false
+	return v
 
 
 ## The lines of the bell (studio/talk/plan.md, "The price of sin in play"): the `fallout` line of the .tres, or nothing.
@@ -195,16 +329,14 @@ func _node(dialogue: String, nid: String, node: Dictionary, node_ids: Array[Stri
 			_conditions(branch, lines, what)
 			choices.append(_sub("dialogue_choice", lines))
 	else:
-		_only(node, ["id", "say", "do", "choices", "to", "trade", "poor"], what)
+		_only(node, ["id", "say", "do", "choices", "to", "trade", "poor", "silence", "answers_of"], what)
 		if node.has("choices") and node.has("to"):
 			_fail("%s has both `choices` and `to`" % what)
 		fields.append("text_key = &\"%s\"" % _text(base, node.get("say"), what))
 		_effects(node, fields, dream, what)
 		_counter(node, fields, node_ids, dream, what)
-		var index: int = 0
-		for choice: Dictionary in _objects(node, "choices"):
-			index += 1
-			choices.append(_choice("%s_C%d" % [base, index], "%s_W%d" % [base, index], choice, node_ids, dream, "%s choice %d" % [what, index]))
+		choices.append_array(_choices_of(dialogue, _answering(node, nid, what), node_ids, dream))
+		_silence(node, fields, node_ids, dream, what)
 		var next: String = _target(node, node_ids, what)
 		if not next.is_empty():
 			fields.append("next_id = &\"%s\"" % next)
@@ -214,6 +346,44 @@ func _node(dialogue: String, nid: String, node: Dictionary, node_ids: Array[Stri
 			refs.append("SubResource(\"%s\")" % sid)
 		fields.append("choices = Array[ExtResource(\"dialogue_choice\")]([%s])" % ", ".join(refs))
 	return _sub("dialogue_node", fields)
+
+
+## Whose answers this node shows: its own, or with `answers_of` another node's.
+func _answering(node: Dictionary, nid: String, what: String) -> String:
+	if not node.has("answers_of"):
+		return nid
+	var from: String = str(node["answers_of"])
+	if node.has("choices") or node.has("to") or node.has("trade"):
+		_fail("%s has `answers_of` and also `choices`, `to` or `trade`" % what)
+	if not _by_id.has(from) or not _by_id[from].has("choices"):
+		_fail("%s: `answers_of` names no node with `choices`: `%s`" % [what, from])
+		return nid
+	return from
+
+
+func _choices_of(dialogue: String, nid: String, node_ids: Array[String], dream: bool) -> Array:
+	if not _answers.has(nid):
+		var base: String = "%s_%s" % [dialogue.to_upper(), nid.to_upper()]
+		var out: Array[String] = []
+		var index: int = 0
+		var source: Dictionary = _by_id.get(nid, {})
+		for choice: Dictionary in _objects(source, "choices"):
+			index += 1
+			out.append(_choice("%s_C%d" % [base, index], "%s_W%d" % [base, index], choice, node_ids, dream,
+					"node `%s` choice %d" % [nid, index]))
+		_answers[nid] = out
+	return _answers[nid]
+
+
+func _silence(node: Dictionary, fields: Array[String], node_ids: Array[String], dream: bool, what: String) -> void:
+	if not node.has("silence"):
+		return
+	var to: String = str(node["silence"])
+	if dream or not (node.has("choices") or node.has("answers_of")):
+		_fail("%s: `silence` is for a line with answers in a waking talk" % what)
+	if not node_ids.has(to):
+		_fail("%s: `silence` is no node: `%s`" % [what, to])
+	fields.append("silence_id = &\"%s\"" % to)
 
 
 ## `trade` makes the node a counter of that shop; `to` is then its last row, `poor` the node for what cannot be paid.
@@ -276,7 +446,8 @@ func _condition(c: Dictionary, what: String) -> String:
 	var script: String = ""
 	var extra: Array[String] = ["not"]
 	var kind: String = ""
-	for k: String in ["flag", "item", "status", "shadow", "truth", "pennies", "blood", "hours", "npc_dead", "obsessed", "deed"]:
+	for k: String in ["flag", "item", "status", "shadow", "truth", "pennies", "blood", "hours", "npc_dead", "obsessed", "deed", "weather",
+			"by_hand"]:
 		if c.has(k):
 			kind = k
 			break
@@ -325,6 +496,21 @@ func _condition(c: Dictionary, what: String) -> String:
 		"deed":
 			script = "cond_deed"
 			lines.append("deed_id = &\"%s\"" % _id(c[kind], what + " deed"))
+		"by_hand":
+			script = "cond_by_hand"
+			if not (c[kind] is bool and c[kind] == true):
+				_fail("%s: `by_hand` is only `true` (with `not` for the other way)" % what)
+		"weather":
+			script = "cond_weather"
+			var numbers: Array[String] = []
+			var names: Array = c[kind] if c[kind] is Array else []
+			if names.is_empty():
+				_fail("%s: `weather` must be a list of names" % what)
+			for item: Variant in names:
+				if not WEATHERS.has(str(item)):
+					_fail("%s: no such weather `%s`" % [what, item])
+				numbers.append(str(WEATHERS.find(str(item))))
+			lines.append("weathers = Array[int]([%s])" % ", ".join(numbers))
 		_:
 			_fail("%s has a condition of no known kind: %s" % [what, str(c)])
 			return ""
