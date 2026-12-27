@@ -305,7 +305,7 @@ func _settle() -> void:
 		await PaleDetail.prewarm(self)             # and the pale detail of the night's enemies, which else stalls the first one seen
 		_load_progress(0.9)
 		await LivingFlames.prewarm(self)           # and the flames: candles, wax, forge sparks, the torch
-		await DreamTown.prewarm(self)              # and the dream village
+		await DreamTown.prewarm(self, func(share: float) -> void: _load_progress(0.9 + 0.09 * share))   # and the dream village
 	Clock.hold(LOADING, false)
 	player.input.capture_mouse(true)
 	if loading != null:
@@ -410,7 +410,7 @@ func _wire_menu() -> void:
 		character_menu.opened.connect(func() -> void: hud.visible = false)
 		character_menu.closed.connect(func() -> void: hud.visible = true)
 	pause_menu.character_requested.connect(character_menu.open)
-	pause_menu.opened.connect(func() -> void: pause_menu.yard_button.disabled = _run_over())
+	pause_menu.opened.connect(func() -> void: pause_menu.yard_button.disabled = _run_over() or visit.is_active())
 	pause_menu.yard_requested.connect(enter_yard)
 	pause_menu.valley_requested.connect(leave_yard)
 	pause_menu.fights_requested.connect(_open_fights)

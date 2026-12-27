@@ -48,7 +48,7 @@ const LOOK_M: float = 14.0
 ## On the rim of the well, under its roof: the seat his clips are made for (tools/forge/seat_clips.py).
 const QUESTEMA_AT: Vector3 = Vector3(0.571, -0.07, 0.101)
 
-static var _held: Array[Shader] = []
+static var _held: Array[Resource] = []      # what the prewarm loaded: freed, it would load and compile again
 static var _prewarmed: bool = false
 
 var inside: bool = false
@@ -62,6 +62,7 @@ var candle_share: float = 1.0
 var wrapped: int = 0                    # times the player has walked out of the haze and in again
 var _closing: float = -1.0
 var _out: int = 0                       # candles put out
+var _told_to: int = 0                   # the line of his story Questema has got to
 
 
 func _ready() -> void:
@@ -176,6 +177,7 @@ func _wrap(dir: Vector2, height: float) -> void:
 	player.global_position = global_position + Vector3(to.x, maxf(y, height - 1.0) + 0.05, to.y)
 	player.set_look(atan2(to.x, to.y), player.head.rotation.x)
 	player.velocity = Vector3(-to.normalized().x, 0.0, -to.normalized().y) * speed
+	player.reset_physics_interpolation()     # a jump, not a walk across the village (the camera goes with it)
 	wrapped += 1
 
 
@@ -212,6 +214,16 @@ func _process(delta: float) -> void:
 		s.tick(delta * _calm, lights.candles)
 	questema.tick(delta * _calm, lights.candles)
 	questema.set_talking(speech.speaking_id() in [questema.id, &"TOWN_QUESTEMA_AGAIN"])
+	_follow_story()
+
+
+## His story counts as heard once its last line has begun.
+func _follow_story() -> void:
+	if speech.speaking_id() != questema.id:
+		return
+	_told_to = speech.index
+	if _told_to == speech.keys.size() - 1 and not Game.flag(MET_FLAG):
+		Game.set_flag(MET_FLAG)
 
 
 func _on_sleeper(s: DreamSleeper) -> void:
@@ -219,12 +231,12 @@ func _on_sleeper(s: DreamSleeper) -> void:
 		return
 	if speech.speaking_id() == s.id or speech.speaking_id() == StringName(String(s.id) + "_AGAIN"):
 		speech.advance()
+		_follow_story()
 	elif s == questema:
 		if Game.flag(MET_FLAG):
 			speech.say(&"TOWN_QUESTEMA_AGAIN", [&"DREAM_TOWN_QUESTEMA_AGAIN"] as Array[StringName])
 		else:
-			Game.set_flag(MET_FLAG)
-			speech.say(s.id, s.line_keys())
+			speech.say(s.id, s.line_keys(), _told_to)
 	else:
 		speech.say(s.id, s.line_keys())
 
@@ -443,14 +455,20 @@ func _build_sky() -> void:
 	village.build()
 
 
-## Builds the village's meshes once and compiles their shaders off screen, while the game is loading.
-static func prewarm(host: Node) -> void:
+## Builds the village's meshes once, place by place, and compiles its shaders off screen, while the game is loading.
+## `progress` (share 0..1) is told how far it is.
+static func prewarm(host: Node, progress: Callable = Callable()) -> void:
 	if host == null or not host.is_inside_tree() or _prewarmed:
 		return
 	_prewarmed = true
+	if not await DreamTownBuild.build_spread(host, progress):
+		_prewarmed = false
+		return
 	for path: String in [DreamSleeper.SHADER, DreamWater.SHADER, DreamLook.SKY_SHADER, DreamPost.SHADER,
-			DreamCandles.FLAME_SHADER, DreamCandles.HALO_SHADER, DreamCandles.WAX_SHADER]:
-		_held.append(load(path) as Shader)
+			DreamCandles.FLAME_SHADER, DreamCandles.HALO_SHADER, DreamCandles.WAX_SHADER, DreamCandle.WAX_SHADER,
+			DreamCandle.FLAME_SHADER, DreamCandle.SMOKE_SHADER, DreamSleeper.SEATED_LIBRARY, DreamCandle.HOLDER_PATH]:
+		if ResourceLoader.exists(path):
+			_held.append(load(path))
 	var port: SubViewport = SubViewport.new()
 	port.own_world_3d = true
 	port.size = Vector2i(96, 64)
@@ -459,6 +477,8 @@ static func prewarm(host: Node) -> void:
 	host.add_child(port)
 	var place: DreamTown = (load(SCENE_PATH) as PackedScene).instantiate() as DreamTown
 	port.add_child(place)
+	for s: DreamSleeper in place.sleepers + ([place.questema] as Array[DreamSleeper]):
+		_held.append(load(s.body_path))
 	var cam: Camera3D = Camera3D.new()
 	cam.far = 500.0
 	cam.environment = place.dream_environment
@@ -469,6 +489,12 @@ static func prewarm(host: Node) -> void:
 	place.reflection.water_y = place.global_position.y
 	var post_warm: DreamPost = DreamPost.new()
 	port.add_child(post_warm)
+	# the player's candle in front of the eye, with the smoke and the ember it shows only when it dies
+	var candle: DreamCandle = DreamCandle.new()
+	cam.add_child(candle)
+	candle.setup(null, load(VisitTuning.PATH) as VisitTuning)
+	candle.position = Vector3(0.0, -0.1, -0.5)
+	candle.show_smoke()
 	var tree: SceneTree = host.get_tree()
 	for i: int in range(4):
 		await tree.process_frame

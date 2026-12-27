@@ -175,15 +175,38 @@ func test_every_sleeper_speaks_and_stands_in_the_water() -> void:
 	town.questema.interactable.trigger(_main.player)
 	await _frames(2)
 	assert_eq(town.subtitle.text, tr(&"DREAM_TOWN_QUESTEMA_1"))
-	s_trigger(town.sleepers[0])
-	await _frames(2)
-	town.questema.interactable.trigger(_main.player)
-	await _frames(2)
-	assert_eq(town.subtitle.text, tr(&"DREAM_TOWN_QUESTEMA_AGAIN"), "the second time he says less")
+	assert_false(Game.flag(DreamTown.MET_FLAG), "his story is not heard yet")
 
 
 func s_trigger(s: DreamSleeper) -> void:
 	s.interactable.trigger(_main.player)
+
+
+func test_questemas_story_counts_only_when_told_to_the_end() -> void:
+	var town: DreamTown = await _enter()
+	var q: DreamSleeper = town.questema
+	s_trigger(q)
+	await _frames(2)
+	s_trigger(q)
+	s_trigger(q)
+	await _frames(2)
+	assert_eq(town.subtitle.text, tr(&"DREAM_TOWN_QUESTEMA_3"))
+	s_trigger(town.sleepers[0])                      # cut off
+	await _frames(2)
+	assert_false(Game.flag(DreamTown.MET_FLAG))
+	s_trigger(q)
+	await _frames(2)
+	assert_eq(town.subtitle.text, tr(&"DREAM_TOWN_QUESTEMA_3"), "on from the line he was cut off at")
+	for i: int in range(DreamTown.QUESTEMA_LINES - 3):
+		assert_false(Game.flag(DreamTown.MET_FLAG), "not before the last line")
+		s_trigger(q)
+		await _frames(2)
+	assert_true(Game.flag(DreamTown.MET_FLAG), "the last line has begun")
+	s_trigger(town.sleepers[0])
+	await _frames(2)
+	s_trigger(q)
+	await _frames(2)
+	assert_eq(town.subtitle.text, tr(&"DREAM_TOWN_QUESTEMA_AGAIN"), "the second time he says less")
 
 
 func test_the_well_ends_the_visit_once() -> void:
@@ -247,11 +270,54 @@ func test_the_low_level_costs_less() -> void:
 
 func test_prewarming_leaves_nothing_behind() -> void:
 	var before: int = _main.get_child_count()
-	await DreamTown.prewarm(_main)
+	var whole: DreamTownBuild.Town = DreamTownBuild.town()
+	DreamTown._prewarmed = false              # the game's own loading has prewarmed already
+	DreamTownBuild._town = null
+	var shares: Array[float] = []
+	var at_frame: Array[int] = []
+	await DreamTown.prewarm(_main, func(share: float) -> void:
+		shares.append(share)
+		at_frame.append(Engine.get_process_frames()))
 	await _frames(3)
+	var spread: DreamTownBuild.Town = DreamTownBuild.town()
+	assert_eq(spread.houses.size(), whole.houses.size(), "the same village, built in steps")
+	assert_eq(spread.windows.size(), whole.windows.size())
+	assert_eq(shares.size(), spread.houses.size() + 1, "a step a place, and the ground")
+	assert_almost(shares[shares.size() - 1], 1.0, 0.001)
+	for i: int in range(1, at_frame.size()):
+		assert_true(at_frame[i] > at_frame[i - 1], "a frame between places")
 	assert_eq(_main.get_child_count(), before)
 	assert_eq(_tree.get_nodes_in_group(DreamTown.GROUP).size(), 0)
 	assert_true(_main.world.visible)
+
+
+func test_the_village_is_a_dream_to_the_ears() -> void:
+	Clock.set_hour(22.0)
+	var music: MusicWorld = MusicWorld.new(_tree)
+	var beds: AmbienceDirector = AmbienceDirector.new()
+	beds.setup(Audio.tuning, Audio.pool)
+	_main.add_child(beds)
+	beds.refresh()
+	beds.advance(30.0)
+	assert_false(music.dreaming())
+	assert_true(beds.active_layers().has(&"cue_bed_wind"))
+	assert_true(beds.active_layers().has(&"cue_bed_night_crickets"))
+	var town: DreamTown = await _enter()
+	assert_true(music.dreaming(), "the music knows: its Shadow bed and village cues are silent")
+	beds.advance(30.0)
+	beds.refresh()                                   # a change of weather or hour inside changes nothing
+	beds.advance(30.0)
+	assert_eq(beds.active_layers(), [] as Array[StringName], "no wind, no crickets, no drone")
+	assert_false(beds.is_playing(&"cue_bed_wind"))
+	var accents: int = beds.accents_played
+	beds.advance(100000.0)
+	assert_eq(beds.accents_played, accents, "no dog")
+	town.leave()
+	beds.advance(30.0)
+	assert_false(music.dreaming())
+	assert_true(beds.active_layers().has(&"cue_bed_wind"), "the night is back")
+	town.queue_free()
+	beds.queue_free()
 
 
 func test_the_console_commands_enter_and_come_back() -> void:

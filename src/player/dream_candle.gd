@@ -115,13 +115,18 @@ func snuff() -> void:
 		return
 	out = true
 	_smoke_age = 0.0
-	_smoke.visible = true
-	_ember.visible = true
+	show_smoke()
 	_flame.visible = false
 	_halo.visible = false
 	flame_light.visible = false
 	fill_light.visible = false
 	_set_wax_lit(0.0)
+
+
+## The thread of smoke and the ember, also beside the living flame (the prewarm, so that their shaders compile).
+func show_smoke() -> void:
+	_smoke.visible = true
+	_ember.visible = true
 
 
 ## 0 calm .. 1 at the very end of the candle.

@@ -51,6 +51,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var visit: DreamVisit = DreamVisit.current(get_tree())
+	if visit != null and visit.is_active():
+		return                              # the dream village: timers are as they were on waking (game-design.md 12.5)
 	if Clock.is_held():
 		_run().effect_held_s += delta
 	update_effects()

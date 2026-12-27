@@ -140,13 +140,51 @@ class Town extends RefCounted:
 static var _town: Town = null
 
 
-## The town, built once: meshes and shapes are shared by every DreamTown.
+## The town, built once: meshes and shapes are shared by every DreamTown. All in one go.
 static func town() -> Town:
 	if _town != null:
 		return _town
+	var t: Town = _new_town()
+	for poi: Dictionary in _wanted():
+		_build_poi(t, poi)
+	_build_ground(t)
+	_town = t
+	return _town
+
+
+## The same town, a frame between one place and the next, for the loading screen; `progress` is told the share done.
+## False when `host` left the tree meanwhile.
+static func build_spread(host: Node, progress: Callable = Callable()) -> bool:
+	if _town != null:
+		return true
+	var tree: SceneTree = host.get_tree()
+	var t: Town = _new_town()
+	var wanted: Array[Dictionary] = _wanted()
+	for i: int in range(wanted.size() + 1):
+		await tree.process_frame
+		if not is_instance_valid(host) or not host.is_inside_tree():
+			return false
+		if _town != null:
+			return true                          # someone needed it at once and built it whole
+		if i < wanted.size():
+			_build_poi(t, wanted[i])
+		else:
+			_build_ground(t)
+		if progress.is_valid():
+			progress.call(float(i + 1) / float(wanted.size() + 1))
+	_town = t
+	return true
+
+
+static func _new_town() -> Town:
 	var t: Town = Town.new()
-	var field: HeightField = HeightField.shared()
-	t.water_h = field.height_at(0.0, 0.0) + WATER_ABOVE_WELL_M
+	t.water_h = HeightField.shared().height_at(0.0, 0.0) + WATER_ABOVE_WELL_M
+	return t
+
+
+## The points of interest that stand in the village.
+static func _wanted() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(POIS_PATH))
 	var root: Dictionary = data
 	for poi: Dictionary in JsonUtil.get_array(root, "pois"):
@@ -155,11 +193,14 @@ static func town() -> Town:
 		if at.length() > REACH_M or SKIP_TYPES.has(JsonUtil.get_string(poi, "type")) \
 				or not ResourceLoader.exists(SCENE_DIR + id + ".tscn"):
 			continue
-		_build_place(t, StringName(id), Vector3(at.x, height(at.x, at.y, t.water_h), at.y),
-				deg_to_rad(JsonUtil.get_float(poi, "yaw")))
-	_build_ground(t)
-	_town = t
-	return _town
+		out.append(poi)
+	return out
+
+
+static func _build_poi(t: Town, poi: Dictionary) -> void:
+	var at: Vector2 = Vector2(JsonUtil.get_float(poi, "x"), JsonUtil.get_float(poi, "z"))
+	_build_place(t, StringName(JsonUtil.get_string(poi, "id")), Vector3(at.x, height(at.x, at.y, t.water_h), at.y),
+			deg_to_rad(JsonUtil.get_float(poi, "yaw")))
 
 
 static func height(x: float, z: float, water_h: float) -> float:

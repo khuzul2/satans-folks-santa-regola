@@ -310,3 +310,57 @@ func test_a_death_from_outside_takes_the_dream_with_it() -> void:
 	assert_false(_main.visit.is_active())
 	assert_false(Clock.is_held())
 	assert_null(_main.player.off_hand.candle)
+
+
+func test_sin_effects_do_not_run_out_in_the_dream() -> void:
+	await _open()
+	var effect: StringName = CedeRules.PRIDE_NOTICE     # any timed effect but Ire, which the bed refuses
+	Game.state.run.effects.append(CedeRules.window(effect, Soul.effect_seconds(), Soul.effect_seconds() + 0.5))
+	_lie_down()
+	assert_true(await _there())
+	var held: float = Game.state.run.effect_held_s
+	var left: float = Soul.effect_time_left(effect)
+	await _frames(90)                        # longer than it had left
+	assert_eq(Game.state.run.effect_held_s, held, "nothing counts")
+	_main.visit.town.finished.emit()
+	assert_true(await _back())
+	assert_true(left > 0.0, "it was running on the way in")
+	assert_almost(Soul.effect_time_left(effect), left, 0.1, "and runs on from there")
+
+
+func test_no_way_to_the_yard_from_the_dream() -> void:
+	await _open()
+	_lie_down()
+	assert_true(await _there())
+	_main.pause_menu.opened.emit()
+	assert_true(_main.pause_menu.yard_button.disabled)
+	_main.visit.town.finished.emit()
+	assert_true(await _back())
+	_main.pause_menu.opened.emit()
+	assert_false(_main.pause_menu.yard_button.disabled)
+
+
+func test_the_dead_stay_held_when_the_dream_is_broken_off() -> void:
+	await _open()
+	_lie_down()
+	assert_true(await _there())
+	var p: Player = _main.player
+	p.feed(PlayerCommand.new())              # death has taken the body
+	p.wounds.dead = true
+	_main.visit.abort()
+	assert_true(p.scripted, "not handed back to the devices")
+	p.wounds.dead = false
+
+
+func test_a_lie_down_refused_at_the_last_moment_is_saved_as_no_visit() -> void:
+	await _open(22.0, true)
+	var p: Player = _main.player
+	Game.add_item(&"wpn_knife", 1)
+	Arsenal.arm(p)
+	p.combat.toggle(&"wpn_knife")
+	await _frames(30)
+	p.combat.scripted_pose_on = true         # the weapon cannot be put away just now
+	assert_eq(_main.visit.start(), &"BED_DEAD_FIGHT")
+	p.combat.scripted_pose_on = false
+	var saved: GameState = GameState.from_dict(SaveStore.new(_dir).read(SLOT).data)
+	assert_false(saved.run.flags.has(DreamVisit.USED) and saved.run.flags[DreamVisit.USED] != 0, "the night is not used")

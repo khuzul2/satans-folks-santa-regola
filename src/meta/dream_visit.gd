@@ -32,7 +32,6 @@ var _pitch: float = 0.0
 var _stamina: float = 0.0
 var _weapon: StringName = &""
 var _scripted: bool = false
-var _effect_held: float = 0.0
 var _stopped: Dictionary[Node, Node.ProcessMode] = {}
 
 
@@ -143,6 +142,7 @@ func start(any_time: bool = false) -> StringName:
 		drawn = p.combat.weapon.id
 		if not p.combat.put_away():                  # in the middle of a swing, or winding the crossbow
 			flags[USED] = before
+			Saves.save_now()                         # or a quit now would find the night used
 			say(&"BED_DEAD_FIGHT")
 			return &"BED_DEAD_FIGHT"
 	_go(drawn)
@@ -203,7 +203,6 @@ func _go(drawn: StringName) -> void:
 	_yaw = p.rotation.y
 	_pitch = p.head.rotation.x
 	_stamina = p.stamina.value
-	_effect_held = Game.state.run.effect_held_s
 	p.dreaming = true
 	p.held_still = true
 	p.velocity = Vector3.ZERO
@@ -234,7 +233,11 @@ func _go(drawn: StringName) -> void:
 	_show_candle()
 	entered.emit()
 	Log.info(&"meta", &"visit_enter", {"day": Clock.day(), "hour": Clock.now_hours()})
-	await main.fade.fade_to(0.0, tuning.fade_in_s)
+	# entering stalls a frame: let it pass in the black, or the fade-in spends itself in it
+	for i: int in range(2):
+		await get_tree().process_frame
+	if serial == _serial and phase != Phase.COMING:
+		await main.fade.fade_to(0.0, tuning.fade_in_s)
 
 
 func _on_town_finished(serial: int) -> void:
@@ -291,6 +294,7 @@ func _come_back(spent: bool) -> void:
 func _restore() -> void:
 	var p: Player = main.player
 	_start_the_night()
+	var held_by_death: bool = p != null and is_instance_valid(p) and p.scripted
 	if town != null and is_instance_valid(town):
 		town.leave()
 		town.queue_free()
@@ -304,13 +308,12 @@ func _restore() -> void:
 		p.off_hand.release_candle()
 		p.dreaming = false
 		p.held_still = false
-		p.scripted = _scripted
+		p.scripted = held_by_death if p.wounds.dead else _scripted      # the dead stay as death left them
 		if _weapon != &"":
 			p.combat.toggle(_weapon)
 		p.stamina.value = _stamina
 		Game.state.player.stamina = _stamina
 		Game.state.player.position = _position
-	Game.state.run.effect_held_s = _effect_held
 	if candle != null and is_instance_valid(candle):
 		candle.queue_free()
 	candle = null
