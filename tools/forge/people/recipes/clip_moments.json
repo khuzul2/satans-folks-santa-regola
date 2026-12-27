@@ -96,5 +96,9 @@
  ["Sister_Tear", 0.5],
  ["Sister_Tear", 0.67],
  ["Penitent_Death", 0.95],
- ["TreeChopping", 0.45]
+ ["TreeChopping", 0.45],
+ ["mestema_sit_idle", 0],
+ ["mestema_sit_idle", 0.5],
+ ["mestema_sit_talk", 0.25],
+ ["mestema_sit_talk", 0.7]
 ]}

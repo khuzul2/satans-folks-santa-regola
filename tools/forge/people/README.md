@@ -24,6 +24,13 @@ Another face for the same clothes: `like` and `face_of` name the wearer's recipe
 eyes (`recipes/en_folk_f_b.json`). Only `head` and `export` run (about 15 s); textures and materials are the wearer's.
 Another colour: `dyes` in the wearer's recipe makes one more material each.
 
+One person's own body: `actor` names who wears it (`own_body` in the scene, `scene` in `content_src/village/people.json`).
+`recipes/en_folk_madman.json` also shows what the kit has for him alone: `hides`, `moss` and `fern` on a wrap (`mantle.py`: a mantle of
+sewn skins with cards of wool, hair and dry fern on it), `points` of its hem, `free_sleeves` under it; `gear` of the kinds `leg` (a hanging
+foreleg), `thong` and `find` (bark, bone, thread knotted into beard or plait); `ear_cut`; `legs.rags`; `extras` `chisel` and `parchment`;
+`skin.ink` and `skin.stone`; `belt.cuts`; `sits` (a seat with trunk, arms and stone in
+the simulation: `well`, out of the clips of `tools/forge/seat_clips.py`).
+
 The bodies of children have no cuts (`"caps": false`) and are never rendered unclothed.
 
 A bake at 4096 (`atlas`) takes about 9 minutes on 4 cores and up to 5 GB, painting at 4096 about 4 GB: two at once, or one beside the

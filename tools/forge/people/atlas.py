@@ -13,7 +13,7 @@ import bmesh
 from scipy.ndimage import distance_transform_edt
 
 TOP = 0.9
-DENSE = {"wool": 1.0, "linen": 1.0, "quilt": 1.0, "leather": 0.9, "rope": 1.0, "straw": 1.0, "metal": 1.0, "iron": 1.0, "wood": 0.8}
+DENSE = {"wool": 1.0, "linen": 1.0, "quilt": 1.0, "leather": 0.9, "rope": 1.0, "straw": 1.0, "metal": 1.0, "iron": 1.0, "wood": 0.8, "hide": 1.0, "bone": 1.4, "bark": 1.4, "parchment": 1.4, "horn": 1.2, "thread": 1.4}
 
 
 def corner(o):
@@ -83,6 +83,14 @@ class Atlas:
             elif k != "shoe" and k != "dress":
                 cx = math.copysign(P.head["calf_l"][0], a[0]) if name in ("wrap_l", "wrap_r") else 0
                 e.seam = bool(a[1] > 0.045 and b[1] > 0.045 and (a[0] - cx) * (b[0] - cx) < 0)
+        cuts = self.rec["belt"].get("cuts") if k == "belt" and self.rec["belt"]["kind"] == "rope" else 0
+        if cuts:                                           # two ropes, 5 faces round and 36 along (geo.belt): slit open and cut into pieces, or they span the map
+            bm.faces.ensure_lookup_table()
+            lane = lambda f: (f.index // 36 % 5, f.index % 36 * cuts // 36)
+            for e in bm.edges:
+                if len(e.link_faces) == 2:
+                    (a, i), (b, j) = map(lane, e.link_faces)
+                    e.seam = i != j or {a, b} == {0, 4}
         bm.to_mesh(o.data)
         bm.free()
         return True

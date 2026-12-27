@@ -12,6 +12,7 @@ from base import *
 import bmesh
 from scipy.spatial import cKDTree
 
+import mantle
 from cloth import tube, waves
 
 TRIS = {"dress": 17000, "apron": 3500, "hood": 7000, "wrap": 7000, "kerchief": 6500}      # of the detailed body
@@ -146,17 +147,20 @@ class Maker:
             M = self.roll_as_one(v, M)
         if g.get("fall"):
             v = self.fall(v, M, e, g["fall"])
-        setco(o, self.unpose(v, M))
-        self.own(o, init)
-        if g.get("quilt"):
-            self.quilt(o, init, g["quilt"])
-        lo = self.copy(o, n)
-        weights(lo, self.P.names, M)
-        m = o.modifiers.new("s", "SUBSURF")
-        m.levels = m.render_levels = 1
         hangs = self.kind[n] == "wrap"                        # reduced in the T-pose, triangles would span the folds that a cloak has below the arms
-        if hangs:
-            setco(lo, v)
+        if g.get("hides"):
+            lo = mantle.skins(self, g, o, v, M, init)
+        else:
+            setco(o, self.unpose(v, M))
+            self.own(o, init)
+            if g.get("quilt"):
+                self.quilt(o, init, g["quilt"])
+            lo = self.copy(o, n)
+            weights(lo, self.P.names, M)
+            m = o.modifiers.new("s", "SUBSURF")
+            m.levels = m.render_levels = 1
+            if hangs:
+                setco(lo, v)
         self.decimate(lo, g.get("tris", TRIS[g["kind"]]) / sum(len(q) - 2 for q in f))
         self.unfold(lo)
         if hangs:
@@ -364,8 +368,27 @@ class Maker:
             self.decimate(lo, 900 / (2 * len(o.data.polygons)))
             m = o.modifiers.new("s", "SUBSURF")
             m.levels = m.render_levels = 1
+            if rec.get("rags"):
+                for q in (lo, o):
+                    self.rags(q, s)
             self.bind(lo, 1)
-            self.put("shoe_" + side, lo, o, "leather")
+            self.put("shoe_" + side, lo, o, "wool" if rec.get("rags") else "leather")
+
+    def rags(self, o, s) -> None:
+        """Strips of cloth wound round the foot instead of a shoe: each lies half over the last, from the toes to the ankle and up."""
+        if o.modifiers:
+            bpy.context.view_layer.objects.active = o
+            bpy.ops.object.modifier_apply(modifier=o.modifiers[0].name)
+        u, p, n = self.u, co(o), normals(o)
+        cx = float(np.median(p[:, 0]))
+        ankle = ss(.045 * u, .085 * u, p[:, 2])
+        round_ = np.arctan2(p[:, 0] - cx, p[:, 2] - .035 * u) * s
+        q = (p[:, 1] / (.034 * u) + .5 * round_ / math.pi) * (1 - ankle) + (p[:, 2] / (.030 * u) + 6.3) * ankle
+        q = q + .16 * np.sin(2.3 * round_ + 1.1 * s) + .10 * np.sin(p[:, 1] * 41 + 2 * round_)
+        k, f = np.floor(q), q - np.floor(q)
+        h = .0028 + .0062 * (1 - f) ** .8 + .0024 * np.sin(k * 2.4 + s) + .0012 * np.sin(6 * round_ + k * 5) * f
+        flat = ss(.004, .014, p[:, 2] - p[:, 2].min())                # the sole is trodden flat
+        setco(o, p + n * (h * u * (.25 + .75 * flat))[:, None])
 
     def belts(self) -> None:
         b = self.rec.get("belt")
@@ -678,6 +701,7 @@ class Maker:
             if self.kind[name] not in kinds:
                 continue
             hangs = self.kind[name] == "wrap"
+            free = next(g for g in self.rec["garments"] if g["name"] == name).get("free_sleeves")
             o = self.lo[name]
             v, f = co(o), [q.vertices[:] for q in o.data.polygons]
             W = read_weights(o, self.P.names)
@@ -696,6 +720,9 @@ class Maker:
                         continue
                     w = np.array([1 / (1e-4 + (Vector(v[a]) - at).length) for a in f[j]])
                     c[i], T[i] = 1, (w[:, None] * W[list(f[j])]).sum(0) / w.sum()
+                if free:      # long sleeves come out from under it: from the elbow on they go with the arm
+                    own = was[:, [self.ix[f"{b}_{s}"] for b in ("lowerarm", "hand") for s in "lr"]].sum(1, keepdims=True)
+                    c, T = c * ss(.6, .15, own), T * ss(.6, .15, own)
                 if not c.any():
                     continue
                 c, T = lap(c, e, 4), lap(T, e, 4)                 # T fades with c, so T / c is the mean of what lies near

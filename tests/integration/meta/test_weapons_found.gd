@@ -328,7 +328,7 @@ func test_a_body_laid_out_again_still_holds_its_weapon() -> void:
 	info.attacker_id = &"player"
 	info.part = Enums.BodyPart.TORSO
 	body.die(info)
-	await _frames(30)
+	await _frames(2)                                     # saved before a passer-by finds the body: one found is not laid out again
 	assert_true(Saves.save_now())
 	await _close()
 	await _open()

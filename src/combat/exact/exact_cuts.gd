@@ -75,6 +75,7 @@ static var _tuning: ExactCuts = null
 	&"en_brigand_hat_light": PackedInt32Array([704, 152, 142, 134, 124, 114, 102, 94, 50, 46, 44, 42, 40, 36, 30, 28, 26, 20, 12]), # belt and what hangs from it
 	&"en_brigand_bow_light": PackedInt32Array([140, 138, 104, 86, 48, 44, 38, 36, 26, 24, 22, 18, 12]), # belt and what hangs from it
 	&"en_brigand_cap_light": PackedInt32Array([306, 142, 140, 110, 106, 102, 94, 60, 50, 40, 38, 36, 33, 32, 30, 28, 26, 24, 23, 22, 20, 19, 18, 17, 12, 8, 6]), # belt and what hangs from it
+	&"en_folk_madman_light": PackedInt32Array([120, 110, 106, 78, 74, 42, 40, 36, 28, 24, 18]), # belt and what hangs from it
 	&"en_penitent_film_light": PackedInt32Array([116, 114, 64, 60, 40, 36, 28, 14]), # belt and what hangs from it
 	&"en_cross_bearer_film_light": PackedInt32Array([116, 114, 94, 68, 66, 64, 46, 42, 40, 38]), # belt and what hangs from it
 	&"en_sister_film_light": PackedInt32Array([116, 114, 40, 32, 30]),          # belt and what hangs from it

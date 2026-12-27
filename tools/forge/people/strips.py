@@ -1,6 +1,7 @@
 """The strip above the parts in every atlas: hair and beard cards, brows and lashes, and the eye (read by head.py)."""
 from base import *
 
+import mantle
 from noise3 import value
 
 S0, ROW = 0.895, 0.0244                       # where the cards start, and their height
@@ -31,7 +32,8 @@ def paint(p) -> np.ndarray:
     rng = np.random.default_rng(p.seed + 2)
     fine = S / 4096
 
-    def card(rect, ns, clumps, wave, amp, tip, grey, thick) -> None:
+    def card(rect, ns, clumps, wave, amp, tip, grey, thick, tones=None, root=.38, point=0.0) -> None:
+        dark, light = tones or (hair["colour"], hair["grey_colour"])
         x0, x1, y0, y1 = [int(round(q * S)) for q in rect]
         W, H = x1 - x0, y1 - y0
         x = np.arange(W) / (W - 1)
@@ -48,13 +50,14 @@ def paint(p) -> np.ndarray:
             path = path + amp * np.clip(x * 2.2, 0, 1) * (np.sin(6.283 * cw[c] * x + cp[c, 0]) * .8 + .35 * np.sin(6.283 * cw[c] * 2.1 * x + cp[c, 1]))
             path = path + rng.normal(0, .012) * np.sin(6.283 * rng.uniform(2, 6) * x + rng.uniform(0, 6.28))
             L, r1 = rng.beta(5, 1.6) * (1 - tip) + tip, rng.beta(1.2, 4) * .16
+            path = .5 + (path - .5) * (1 - point * x ** 1.6)
             path = .04 + .92 * np.clip(path, 0, 1)
             w = max(.42, thick * fine) * rng.uniform(.6, 1.25) * np.clip((L - x) / .18, 0, 1) ** .6 * np.clip((x - r1) / .05, 0, 1)
             d = abs(yy - path * H)
             cov = np.clip(w + .5 - d, 0, 1) * (x < L) * (x > r1)
             z = rng.random()
             m = (cov > .25) & (z > D)
-            base = rgb(hair["grey_colour"]) if rng.random() < grey else rgb(hair["colour"])
+            base = rgb(light) if rng.random() < grey else rgb(dark)
             sh = (.55 + .55 * np.clip(1 - d / (w + .6), 0, 1)) * rng.uniform(.78, 1.2)
             D[m] = z
             T[m] = (base[None, None] * sh[..., None])[m]
@@ -67,8 +70,8 @@ def paint(p) -> np.ndarray:
                 sh, dq = np.roll(T, q, 0), np.roll(D, q, 0)
                 m = (D < 0) & (dq >= 0)
                 T[m], D[m] = sh[m], 0
-        T[D < 0] = rgb(hair["colour"]) * .5
-        T *= (.38 + .62 * ss(0, .22, x))[None, :, None]
+        T[D < 0] = rgb(dark) * .5
+        T *= (root + (1 - root) * ss(0, .22, x))[None, :, None]
         gy = np.gradient(Ht, axis=0) * .45
         n = np.stack([0 * gy, -gy.clip(-1, 1), np.ones_like(gy)], -1)
         n /= np.linalg.norm(n, axis=-1)[..., None]
@@ -88,6 +91,9 @@ def paint(p) -> np.ndarray:
     for k in range(6):
         card(cell("hair", k), [170, 145, 125, 105, 85, 60][k], [5, 4, 5, 3, 4, 3][k], (1.6, 3.2), .085, [.45, .4, .35, .3, .25, .2][k], hair["grey"], .62)
         card(cell("beard", k), [105, 92, 82, 72, 58, 44][k], [5, 4, 4, 3, 3, 3][k], (1.0, 2.6), .09, .25, beard["grey"], .68)
+    if mantle.has(p.rec):
+        p.alpha = alpha
+        mantle.strips(p, card)
     e = {"iris": "#494744", "ring": "#4d361f", "white": "#807362", "red": 1.0, **p.rec.get("eyes", {})}
     eye(p, EYE, e)
     if e.get("blind"):
