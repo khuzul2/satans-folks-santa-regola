@@ -33,7 +33,7 @@ var body_path: String = ""
 var candle_index: int = -1             # its flame in DreamTown's candles
 var _clips: AnimationPlayer = null
 var _candle_wax: Node3D = null
-var _tool: Node3D = null
+var _tools: DreamSleeperTools = null
 var _candles: DreamCandles = null
 
 
@@ -80,7 +80,7 @@ func build(p_id: StringName, p_actor: StringName, bodies: Array[String], act: Dr
 	SkirtBend.mount(self, model)
 	if act != DreamSleeperPose.Act.SIT:
 		_build_candle()
-	_build_tool(act)
+	_tools = DreamSleeperTools.equip(self)
 	_build_body()
 	interactable = Interactable.new()
 	interactable.name = "Interactable"
@@ -133,14 +133,7 @@ func _hold() -> void:
 	_candle_wax.global_position = foot
 	if candle_index >= 0 and _candles != null:
 		_candles.move(candle_index, _candles.to_local(foot + Vector3(0.0, WAX_H, 0.0)))
-	if _tool != null:
-		var right: Vector3 = frame * pose.hand_r
-		var fore: Vector3 = (right - frame * pose.elbow_r).normalized()
-		if pose.act == DreamSleeperPose.Act.SWEEP:
-			var head_at: Vector3 = global_position + global_basis * Vector3(0.45 * sin(pose.time * 0.9), 0.12, 0.62)
-			_tool.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, (right - head_at).normalized())), head_at)
-		else:
-			_tool.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, fore.cross(global_basis.x).normalized())), right)
+	_tools.follow()
 
 
 func _build_candle() -> void:
@@ -166,47 +159,6 @@ func _build_candle() -> void:
 	light.position.y = WAX_H + 0.1
 	light.light_cull_mask = DreamPlace.RENDER_LAYER
 	_candle_wax.add_child(light)
-
-
-func _build_tool(act: DreamSleeperPose.Act) -> void:
-	var wood: Material = load("res://assets/forged/materials/mat_timber.tres") as Material
-	var iron: Material = load("res://assets/forged/materials/mat_iron.tres") as Material
-	if act == DreamSleeperPose.Act.HAMMER:
-		_tool = Node3D.new()
-		add_child(_tool)
-		_part(_tool, _box(Vector3(0.035, 0.34, 0.035)), wood, Vector3(0.0, 0.11, 0.0))
-		_part(_tool, _box(Vector3(0.07, 0.08, 0.17)), iron, Vector3(0.0, 0.29, 0.0))
-		_part(self, _box(Vector3(0.36, 0.55, 0.3)), wood, Vector3(-0.1, 0.27, 0.62))
-		_part(self, _box(Vector3(0.4, 0.13, 0.2)), iron, Vector3(-0.06, 0.62, 0.62))
-		var horn: CylinderMesh = CylinderMesh.new()
-		horn.top_radius = 0.005
-		horn.bottom_radius = 0.065
-		horn.height = 0.26
-		_part(self, horn, iron, Vector3(-0.39, 0.62, 0.62))
-		(get_child(get_child_count() - 1) as Node3D).rotation.z = PI * 0.5
-	elif act == DreamSleeperPose.Act.SWEEP:
-		_tool = Node3D.new()
-		add_child(_tool)
-		_part(_tool, _box(Vector3(0.035, 1.25, 0.035)), wood, Vector3(0.0, 0.62, 0.0))
-		var straw: CylinderMesh = CylinderMesh.new()
-		straw.top_radius = 0.035
-		straw.bottom_radius = 0.13
-		straw.height = 0.34
-		_part(_tool, straw, load("res://assets/forged/materials/mat_hay.tres") as Material, Vector3(0.0, 0.06, 0.0))
-	elif act == DreamSleeperPose.Act.KNEAD:
-		_part(self, _box(Vector3(0.85, 0.2, 0.42)), wood, Vector3(-0.1, 0.78, 0.55))
-		for x: float in [-0.45, 0.25]:
-			_part(self, _box(Vector3(0.07, 0.75, 0.3)), wood, Vector3(x, 0.34, 0.55))
-		var dough: SphereMesh = SphereMesh.new()
-		dough.radius = 0.16
-		dough.height = 0.15
-		_part(self, dough, load("res://assets/forged/materials/mat_plaster.tres") as Material, Vector3(-0.12, 0.9, 0.55))
-
-
-func _box(size: Vector3) -> BoxMesh:
-	var mesh: BoxMesh = BoxMesh.new()
-	mesh.size = size
-	return mesh
 
 
 func _part(parent: Node3D, mesh: Mesh, mat: Material, at: Vector3) -> void:
