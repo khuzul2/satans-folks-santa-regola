@@ -12,6 +12,7 @@ var _moves: Array[Vector2i] = []
 
 func before_each() -> void:
 	Game.new_game(SEED)
+	Audio.combat.set_combat(false)      # a fight in the test file before this one counts for some seconds more
 	_moves = []
 	_stones = (load("res://scenes/world/poi/poi_named_stones.tscn") as PackedScene).instantiate() as NamedStones
 	(Engine.get_main_loop() as SceneTree).root.add_child(_stones)
