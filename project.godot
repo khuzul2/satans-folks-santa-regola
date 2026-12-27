@@ -249,6 +249,7 @@ locale/translations=PackedStringArray("res://content_src/text/integrator.en.tran
 3d_physics/layer_5="debris"
 3d_physics/layer_6="door"
 3d_physics/layer_7="water"
+3d_physics/layer_25="sight"
 
 [physics]
 

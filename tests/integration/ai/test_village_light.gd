@@ -7,6 +7,8 @@ const FAST: float = 4.0
 const STEP_M: float = 0.05                 # no change of level may move anybody farther than this beyond their walk
 const LIGHT_STEP_M: float = 0.35          # one tick of a light body (seen or not)
 const FAR_EYE: Vector3 = Vector3(0.0, 1.6, 60.0)
+const WALL_BESIDE_M: float = 0.45         # from the middle of the way to the face of a wall or a bench
+const BODY_R_M: float = 0.18              # as VillageProbe's INSIDE_R: nearer to a wall than this is in it
 
 var _tree: SceneTree
 var _port: SubViewport
@@ -288,6 +290,55 @@ func test_a_walker_does_not_halt_at_a_change() -> void:
 	assert_false(_director.is_light(walker))
 	var went: float = _flat(from, body.global_position)
 	assert_true(went > 0.45, "%.2f m in half a second" % went)
+
+
+## Stepped aside for somebody, and a wall begins beside the way, or a bench (the inn's room): the step itself never goes into it, and
+## they go on. The look ahead, which has the full body slide round what it finds, is left out: it asks for one point every few ticks.
+func test_a_light_walker_aside_of_their_way_does_not_walk_into_a_wall() -> void:
+	await _walk_past(3.0)
+
+
+func test_nor_into_a_bench() -> void:
+	await _walk_past(0.45)
+
+
+## A light walker, as far aside of their way as they go, passes a box `high` metres high that stands beside the way.
+func _walk_past(high: float) -> void:
+	_make_village(10.6, FAR_EYE)
+	await _settle()
+	var p: VillageDirector.Person = null
+	for id: StringName in _light_ones():
+		var one: VillageDirector.Person = _director._by_id[id]
+		if one.slot.from_place != one.slot.to_place and one.in_m - one.walked_m > 12.0 and not one.free:
+			p = one
+			break
+	assert_not_null(p)
+	_director.set_physics_process(false)
+	p.way = PackedVector3Array([Vector3(200.0, 0.0, 0.0), Vector3(200.0, 0.0, 100.0)])
+	p.out_m = 0.0
+	p.in_m = 100.0
+	p.walked_m = 2.0
+	p.read_tick = -100000                                          # the rule has them far ahead: they walk
+	p.aside = Vector3(VillageLight.ASIDE_MAX_M, 0.0, 0.0)
+	var body: CombatActor = p.body
+	body.global_position = Vector3(200.0 + VillageLight.ASIDE_MAX_M, 0.0, 2.0)
+	var wall: StaticBody3D = StaticBody3D.new()
+	wall.collision_layer = Layers.WORLD
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(1.0, high, 2.0)
+	shape.shape = box
+	wall.add_child(shape)
+	_stage.add_child(wall)
+	wall.global_position = Vector3(200.0 + WALL_BESIDE_M + 0.5, high * 0.5, 4.0)
+	await _frames(2)
+	var nearest: float = INF
+	for i: int in range(60):
+		_director.levels._move(p, body, 0.1)
+		if absf(body.global_position.z - 4.0) < 1.0:
+			nearest = minf(nearest, 200.0 + WALL_BESIDE_M - body.global_position.x)
+	assert_true(nearest >= BODY_R_M, "%.2f m from the wall's face" % nearest)
+	assert_true(body.global_position.z > 6.0, "stuck at %.1f" % body.global_position.z)
 
 
 func test_after_ten_minutes_light_everybody_is_where_the_day_says() -> void:
