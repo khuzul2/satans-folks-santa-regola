@@ -1,11 +1,11 @@
 extends TestCase
 ## The ten talks of the waking world (studio/talk/plan.md step 3): every line is walked by presses in worlds that open the
-## different ways, the four Truths are spoken to the four elders, and the leads can be had from a second person.
+## different ways, the five Truths are spoken to the four elders, and the leads can be had from a second person.
 
 const TALKERS: Array[StringName] = [&"npc_innkeeper", &"npc_blacksmith", &"npc_herbalist", &"npc_housekeeper", &"npc_priest",
 		&"npc_sacristan", &"npc_baker", &"npc_hunter", &"npc_captain", &"npc_carter"]
 const ELDERS: Array[StringName] = [&"npc_priest", &"npc_blacksmith", &"npc_herbalist", &"npc_innkeeper"]
-const TRUTHS: Array[StringName] = [&"tru_chain", &"tru_dose", &"tru_letters", &"tru_names"]
+const TRUTHS: Array[StringName] = [&"tru_chain", &"tru_dose", &"tru_letters", &"tru_names", &"tru_voices"]
 const HEAR_ROW: String = "There is something you should hear."
 ## What has been told or shown: each talk has other lines from then on.
 const TOLD: Array[StringName] = [&"innkeeper_told_of_brother", &"priest_told_of_ledger", &"sacristan_told_his_wish",
@@ -100,6 +100,9 @@ func _world(world: String) -> void:
 			Game.set_flag(&"betrayed_hunter")
 		"bloody":
 			Game.state.player.blood = 1.0
+		"burned":                            # the morning after the lie about the flour
+			_met()
+			Game.set_flag(&"flour_burned")
 		"ire", "lust", "avarice", "pride":
 			_met()
 			Soul.debug_set_sin(DialogueBuild.SINS[world] as Enums.Sin, 3)
@@ -159,7 +162,7 @@ func _walk(npc_id: StringName, world: String) -> void:
 
 func test_every_line_of_the_ten_talks_is_reached_and_none_is_a_dead_end() -> void:
 	var worlds: Array[String] = ["fresh", "met", "told", "dead", "manners", "broke", "hated", "bloody", "heard", "carrying", "betrayed",
-			"traced", "news",
+			"traced", "news", "burned",
 			"ire", "lust", "avarice", "pride"]
 	for truth: StringName in TRUTHS:
 		worlds.append(String(truth))
@@ -217,14 +220,14 @@ func test_each_truth_is_spoken_to_each_elder_and_books_once() -> void:
 				again.close(&"left")
 
 
-func test_all_four_truths_one_after_the_other() -> void:
+func test_all_the_truths_one_after_the_other() -> void:
 	_met()
 	_find(TRUTHS)
-	for elder: StringName in ELDERS:
-		var t: Talk = _talk(elder)
+	for i: int in range(TRUTHS.size()):
+		var t: Talk = _talk(ELDERS[i % ELDERS.size()])
 		t.choose(_row(t, HEAR_ROW))
 		t.close(&"left")
-	assert_eq(Game.state.run.truths_spoken.size(), 4)
+	assert_eq(Game.state.run.truths_spoken.size(), TRUTHS.size())
 	for truth: StringName in TRUTHS:
 		assert_eq(Game.state.run.deed_counts.get("deed_truth:" + String(truth), 0), 1, String(truth))
 	var last: Talk = _talk(&"npc_priest")

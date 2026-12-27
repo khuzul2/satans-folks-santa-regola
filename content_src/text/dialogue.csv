@@ -21,6 +21,7 @@ DLG_BAKER_BASKET_C3,Lucky foxes.
 DLG_BAKER_BASKET_V1,"He counts the loaves as he sets them down. He always sets down one too few, and goes back."
 DLG_BAKER_BISHOP,"With stones first. The bread was afterwards, when they'd run out. Nobody tells that part."
 DLG_BAKER_BLOODY,You've blood on you. I didn't see it. I'll say I didn't see it to everybody I meet.
+DLG_BAKER_BURNT,"There's no bread. The flour went up in the night, and somebody saw you with the light in your hand. I've told eleven people that it can't have been you. I'm the only one who says so."
 DLG_BAKER_CLOTH,"It's clean. It's always clean when it comes back. Don't call out, up there. I called once, and it went so quiet."
 DLG_BAKER_COLD,I don't talk to you. I talk about you. That's all day's work as it is.
 DLG_BAKER_COUGH,"No cough. Well, that's a disappointment. Don't worry, I'll say you were pale."
@@ -104,6 +105,7 @@ DLG_BLACKSMITH_HEAR_CHAIN,"Say it again. Louder. For everybody. Yes. That is how
 DLG_BLACKSMITH_HEAR_DOSE,"Asleep. They told me the knocking was the wind, and then they told me there was no knocking. Now you tell me they were asleep. So they woke up."
 DLG_BLACKSMITH_HEAR_LETTERS,The Baron paid me in silver for the third chain. I thought it was too much. I thought he was sorry.
 DLG_BLACKSMITH_HEAR_NAMES,"My father's hand was up. You needn't look for it. He always raised it first, so as not to be asked twice."
+DLG_BLACKSMITH_HEAR_VOICES,Then my chain holds something in. All these years I told myself that it only holds something shut.
 DLG_BLACKSMITH_LAST_1,Write it down. Write: for everybody.
 DLG_BLACKSMITH_LAST_2,You could have paid.
 DLG_BLACKSMITH_LAST_3,I sold you the edge. I should have asked what for.
@@ -134,6 +136,120 @@ DLG_BLACKSMITH_WEIGHT_C2,"Nails, then."
 DLG_BLACKSMITH_WORTH,"If I knew that, I would ask more for it."
 DLG_BLACKSMITH__ENOUGH,Then don't. The iron talks more than you do.
 DLG_BLACKSMITH__SHUT,You had nothing to say. Now I have work.
+DLG_BOX_GUEST_BED,"Is that you, Father? You sound younger through the wood."
+DLG_BOX_GUEST_BED_2,I don't make the bed for the dead any more. I put the washing on it. And on Thursday the washing was folded.
+DLG_BOX_GUEST_BED_2_C1,Then make it again tonight.
+DLG_BOX_GUEST_BED_2_C2,Who folded it?
+DLG_BOX_GUEST_BED_2_C3,That costs four pennies.
+DLG_BOX_GUEST_BED_ABS,With the good sheet? Yes. I thought it would be the good sheet.
+DLG_BOX_GUEST_BED_PRESS,"I live alone, Father. That's why I'm telling you."
+DLG_BOX_GUEST_BED_USE,I had them in my hand already. I thought it would be more.
+DLG_BOX_GUEST_GATE,"Don't open the shutter, Father. You'd know my voice, and I'd know that you knew it."
+DLG_BOX_GUEST_GATE_2,"I let somebody in at the gate, by night. There was no face under the hood. He thanked me, by my name."
+DLG_BOX_GUEST_GATE_2_C1,You did your duty.
+DLG_BOX_GUEST_GATE_2_C2,When was that?
+DLG_BOX_GUEST_GATE_2_C3,I shall have to tell the captain.
+DLG_BOX_GUEST_GATE_ABS,That's what he said. In those words.
+DLG_BOX_GUEST_GATE_PRESS,The night before the stranger came. I've thought about that. I've thought about it a good deal.
+DLG_BOX_GUEST_GATE_USE,"Then tell him I was asleep. That is also true, most nights."
+DLG_BOX_GUEST_HAND,"You needn't say anything, Father. I've practised this for thirty years, and I don't want to be put off."
+DLG_BOX_GUEST_HAND_2,"I put my hand up. I was the last. I looked round first, to see whether it was still needed, and it wasn't. And I put it up all the same."
+DLG_BOX_GUEST_HAND_2_C1,God forgives you.
+DLG_BOX_GUEST_HAND_2_C2,What did you hear afterwards?
+DLG_BOX_GUEST_HAND_2_C3,I'll tell the others what you said.
+DLG_BOX_GUEST_HAND_ABS,Don't say it so fast. Say it as if you'd thought about it.
+DLG_BOX_GUEST_HAND_PRESS,"Singing. We agreed that it was the wind. But I knew the tune, Father. I was humming it before I noticed."
+DLG_BOX_GUEST_HAND_USE,"They know. They were looking round, too."
+DLG_BOX_GUEST_STONE,"Father? I didn't know that there was anybody in there. They said you were gone, and I thought, then it's easier."
+DLG_BOX_GUEST_STONE_2,"I moved the boundary stone, by the upper field. One hand's breadth every spring. It's eleven years now."
+DLG_BOX_GUEST_STONE_2_C1,God forgives you.
+DLG_BOX_GUEST_STONE_2_C2,Whose field is it?
+DLG_BOX_GUEST_STONE_2_C3,"Eight pennies on the sill, and go in peace."
+DLG_BOX_GUEST_STONE_ABS,That was quick. The other one always sighed first.
+DLG_BOX_GUEST_STONE_PRESS,"My brother-in-law's. He paces it out every autumn, and every autumn he blames his legs."
+DLG_BOX_GUEST_STONE_USE,Eight? It used to be three Our Fathers. Here. Here they are.
+DLG_BOX_PRIEST_ABSOLVED,I can forgive it. I can't make it not have happened.
+DLG_BOX_PRIEST_ABSOLVED_2,"Nothing will pull at you until morning. After that you are on your own again, like the rest of us."
+DLG_BOX_PRIEST_AGAIN,You again. Good. It's the ones who come once that I worry about.
+DLG_BOX_PRIEST_ASK,What have you done?
+DLG_BOX_PRIEST_ASK_C1,I have something to confess.
+DLG_BOX_PRIEST_ASK_C2,"Nothing, Father. I come out of habit."
+DLG_BOX_PRIEST_ASK_C3,Why do you stop before the first line?
+DLG_BOX_PRIEST_ASK_C4,Push the Baron's letter through the lattice...
+DLG_BOX_PRIEST_BELIEVED,Nothing. Well. People will be glad to hear it. They like to think that it's possible.
+DLG_BOX_PRIEST_BLOOD,"Then somebody is lying in the cold, and you are sitting in the dry. Three Masses. To the end, and stand where I can see you."
+DLG_BOX_PRIEST_FIRST,"The steps are mine. The box is Trento's. They sent it after the Council, with a bill. Kneel, if you can find room."
+DLG_BOX_PRIEST_HAND,"Then go and stand in front of them with your hands open. No. You won't. One Mass, to the end."
+DLG_BOX_PRIEST_HONEST,Then you are the first. Sit a moment. It's dry in here.
+DLG_BOX_PRIEST_LETTER,I know that hand. I can't burn it in here. There's no candle on my side.
+DLG_BOX_PRIEST_LETTER_2,"So you have read that I knew. You haven't read what came after. That is in my ledger, in the first line. I never read them the first line."
+DLG_BOX_PRIEST_NIGHT,"Don't tell me the words. I know the words. I have had thirty years to forget them. Three Masses, to the end."
+DLG_BOX_PRIEST_OWES,"You still owe me a Mass. I hear them go by outside every morning, and I count."
+DLG_BOX_PRIEST_PEN_LINE,Aloud. Up there. Yes. I was afraid that you would be good at this.
+DLG_BOX_PRIEST_PEN_MASS,They would only look at their shoes. They have been looking at their shoes for thirty years. They must know them very well.
+DLG_BOX_PRIEST_PEN_NONE,"No. I looked, too."
+DLG_BOX_PRIEST_PEN_SILENCE,"Yes. That is what they do, too, just before."
+DLG_BOX_PRIEST_SMELLS,"I can smell it through the wood. You had one thing to do in here, and it wasn't that."
+DLG_BOX_PRIEST_SMELLS_2,There is a letter to Trento on my desk. I was going to sleep on it.
+DLG_BOX_PRIEST_STOP,Who told you that I stop?
+DLG_BOX_PRIEST_STOP_2,No. Don't say a name in here. Something might answer to it.
+DLG_BOX_PRIEST_TAKEN,"Put it back by night. People here forgive a thing that lies on the step in the morning. And one Mass, to the end."
+DLG_BOX_PRIEST_TURN,It's from the first night. It says that they were singing. I wrote it down before I understood what it meant.
+DLG_BOX_PRIEST_TURNED,You know what I am now. It doesn't break the box. I asked Trento.
+DLG_BOX_PRIEST_TURN_2,"I read to them so that they would be quiet. And when I stop, they go on. They know the next line. They have always known the next line."
+DLG_BOX_PRIEST_TURN_3,Now give me a penance. Go on. You are on the right side of the wood for it.
+DLG_BOX_PRIEST_TURN_3_C1,Read them the first line.
+DLG_BOX_PRIEST_TURN_3_C2,"Say it at Mass, in front of everybody."
+DLG_BOX_PRIEST_TURN_3_C3,There is none for this.
+DLG_BOX_PRIEST_WAIT,It can. You can't. Nobody has ever told me that in here and come back the next day.
+DLG_BOX_PRIEST_WAITS,You're waiting for me to ask again. I used to do that to the bishop.
+DLG_BOX_PRIEST_WAITS_2,Thirty years I have sat and listened. Nobody asks whether I have anything to say.
+DLG_BOX_PRIEST_WAITS_3,"I go up there, you know. Every All Souls, with my ledger. I read them one line for every year, who was born and what the wax cost. I stop before the first. Somebody ought to tell them things."
+DLG_BOX_PRIEST_WHICH_BLOOD,Say it plainly. God knows the rest.
+DLG_BOX_PRIEST_WHICH_BLOOD_C1,I have killed.
+DLG_BOX_PRIEST_WHICH_BLOOD_C2,I took what wasn't mine.
+DLG_BOX_PRIEST_WHICH_BLOOD_C3,I did something at night that is written in a book.
+DLG_BOX_PRIEST_WHICH_BLOOD_C4,"It can wait, Father."
+DLG_BOX_PRIEST_WHICH_HAND,Say it plainly. God knows the rest.
+DLG_BOX_PRIEST_WHICH_HAND_C1,I have hurt somebody.
+DLG_BOX_PRIEST_WHICH_HAND_C2,I took what wasn't mine.
+DLG_BOX_PRIEST_WHICH_HAND_C3,I did something at night that is written in a book.
+DLG_BOX_PRIEST_WHICH_HAND_C4,"It can wait, Father."
+DLG_BOX_UNHOLY_AGAIN,"Bless me, stranger. It has been a while since our last confession. Mine or yours, I forget."
+DLG_BOX_UNHOLY_ASK,Tell me something. I know it already. I like to hear it in your voice.
+DLG_BOX_UNHOLY_ASK_C1,I'll tell you what I did.
+DLG_BOX_UNHOLY_ASK_C2,I burned the baker's flour.
+DLG_BOX_UNHOLY_ASK_C3,I robbed the smith.
+DLG_BOX_UNHOLY_ASK_C4,I killed a man.
+DLG_BOX_UNHOLY_BELIEVED_YOU,"You see, I believed you. Nobody else does that."
+DLG_BOX_UNHOLY_BORED,"You came in here to be quiet. He does that, too. Then I'll go first."
+DLG_BOX_UNHOLY_BORED_COLLAR,"He irons his own collar, because she burned one once. He thinks about it during the Creed."
+DLG_BOX_UNHOLY_BORED_DEAD,It's roomy in here without him. He apologised to the wood every time he sat down.
+DLG_BOX_UNHOLY_BORED_LETTERS,He has written to the bishop thirty times to say what he did. He has a drawer for them.
+DLG_BOX_UNHOLY_BORED_READS,"Every All Souls he climbs up to the cave with his ledger and reads to them, one line for every year. He stops before the first. Ask him in here why he stops."
+DLG_BOX_UNHOLY_CARRY,You will. You have such patient shoulders.
+DLG_BOX_UNHOLY_EMPTY,You have nothing left to tell me. Go to bed.
+DLG_BOX_UNHOLY_FIRST,"Bless me, stranger. It has been thirty years since anybody knelt in this church and meant it."
+DLG_BOX_UNHOLY_FIRST_2,I was here before you pulled the curtain. You breathe more quietly than he does.
+DLG_BOX_UNHOLY_FLOUR,"Did you? He is asleep above it now, with his mouth open. It smells of nothing at all."
+DLG_BOX_UNHOLY_GIVEN,"There. Now you will sleep. And a little more of you sits on this side, with me."
+DLG_BOX_UNHOLY_GOOD_NIGHT,"Good night. Sleep in, if you can. It will be true by the time you wake."
+DLG_BOX_UNHOLY_MAN,A man. Which one?
+DLG_BOX_UNHOLY_MAN_BACK,As you like. It's close in here. People say things.
+DLG_BOX_UNHOLY_MAN_C1,Nobody anybody would miss.
+DLG_BOX_UNHOLY_MAN_C2,None. I made it up.
+DLG_BOX_UNHOLY_MAN_DONE,There is always one. Leave him with me.
+DLG_BOX_UNHOLY_MAN_QUIET,You don't know yet. That is honest. Come back when you know.
+DLG_BOX_UNHOLY_SMITH,"The smith. He counts his pennies aloud, so that they know he's there. How many was it? Let us say six."
+DLG_BOX_UNHOLY_TAKES,It sticks to you. Shall I take it off your hands? I charge what I always charge.
+DLG_BOX_UNHOLY_TAKES_C1,Take the blood.
+DLG_BOX_UNHOLY_TAKES_C2,Take the blows.
+DLG_BOX_UNHOLY_TAKES_C3,Take what I stole.
+DLG_BOX_UNHOLY_TAKES_C4,No. I'll carry it.
+DLG_BOX_UNHOLY_TOOK_BLOOD,The left hand did most of it. The right one is only ashamed. By morning nobody will remember which door you came out of.
+DLG_BOX_UNHOLY_TOOK_HAND,"It was quick, wasn't it? You were surprised how quick. By morning he will have walked into a gate."
+DLG_BOX_UNHOLY_TOOK_TAKEN,Keep the thing itself. I only want the weight. By morning they will have mislaid it.
+DLG_BOX_UNHOLY_UNSEEN,Nobody is whispering about you yet. Come back when it hurts.
 DLG_CAPTAIN_AFTER,"You have read my orders. That makes you one of my men, or a problem. Stand up straight."
 DLG_CAPTAIN_AFTER_C1,Lay the letter on the table...
 DLG_CAPTAIN_AFTER_C2,Whose peace do you keep here?
@@ -273,6 +389,7 @@ DLG_HERBALIST_HEAR_CHAIN,I heard him that night. All night. I thought: he is mak
 DLG_HERBALIST_HEAR_DOSE,There. Now it has been said in daylight. I thought the roof would come down. It is only a roof.
 DLG_HERBALIST_HEAR_LETTERS,"So he wrote to the Baron, and on Sunday he preached against me. I wondered why he shouted so."
 DLG_HERBALIST_HEAR_NAMES,"Is mine there? No, don't tell me. I was not asked to vote. I was only asked how much they would need."
+DLG_HERBALIST_HEAR_VOICES,I know. Why do you think all my shutters are on the south side?
 DLG_HERBALIST_JUG,"Does he say that? He held the lantern for me, so that I wouldn't spill any."
 DLG_HERBALIST_LAST_1,No poppy. I want to be awake for it.
 DLG_HERBALIST_LAST_2,"Press here. No, harder. Ah. You won't."
@@ -435,6 +552,7 @@ DLG_INNKEEPER_HEAR_CHAIN,For everybody. Then a third of it is mine. I will put i
 DLG_INNKEEPER_HEAR_DOSE,"He yawned. On the way up. I said: see, you are only tired. I said that to him."
 DLG_INNKEEPER_HEAR_LETTERS,"The Baron drank here. In your chair. He always asked after my brother, by name."
 DLG_INNKEEPER_HEAR_NAMES,I know what is on the back. I had one hand up. With the other I was holding his sleeve.
+DLG_INNKEEPER_HEAR_VOICES,It answers? In what voice? No. Don't tell me in what voice.
 DLG_INNKEEPER_LAST_1,Make the bed.
 DLG_INNKEEPER_LAST_2,It was my brother's. The bed. It was my brother's.
 DLG_INNKEEPER_LAST_3,You never asked whose it was.
@@ -491,6 +609,7 @@ DLG_PRIEST_HEAR_CHAIN,For everybody. Is that what he wrote? Then the smith is th
 DLG_PRIEST_HEAR_DOSE,I called it mercy. I have called it that every night since. Say it often enough and it is only a word.
 DLG_PRIEST_HEAR_LETTERS,Where did you find it? No. Which one did you find? He wrote so many. I answered them all.
 DLG_PRIEST_HEAR_NAMES,"You have read the back of it, then. I counted those hands. Mine was not up. I was holding the pen."
+DLG_PRIEST_HEAR_VOICES,"Out here, where the birds can hear it. Then it isn't mine alone any more. I had thought that would feel lighter."
 DLG_PRIEST_JUG,"You buy your garlic from that woman, I suppose. Ask her who carried the jug up the hill that evening. I only blessed it."
 DLG_PRIEST_KNEELS,It is colder than I thought.
 DLG_PRIEST_KNEELS_2,"They asked me whether it was a sin. Forty people, with their hats in their hands. I said: it is a sin if we enjoy it. So everybody wept, and we did it."

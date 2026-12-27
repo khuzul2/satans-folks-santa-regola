@@ -75,23 +75,33 @@ greet_keys = Array[StringName]([&"RUM_ASKER_GREET1", &"RUM_ASKER_GREET2", &"RUM_
 
 [sub_resource type="Resource" id="rumour_def_8"]
 script = ExtResource("rumour_def")
+id = &"rum_flour"
+about = &"player"
+tell_keys = Array[StringName]([&"RUM_FLOUR_TELL1", &"RUM_FLOUR_TELL2", &"RUM_FLOUR_TELL3"])
+weight = 3
+from = Array[StringName]([])
+name_key = &"RUM_FLOUR_NAME"
+greet_keys = Array[StringName]([&"RUM_FLOUR_GREET1", &"RUM_FLOUR_GREET2", &"RUM_FLOUR_GREET3"])
+
+[sub_resource type="Resource" id="rumour_def_9"]
+script = ExtResource("rumour_def")
 id = &"rum_smith"
 about = &"npc_blacksmith"
 tell_keys = Array[StringName]([&"RUM_SMITH_TELL1", &"RUM_SMITH_TELL2", &"RUM_SMITH_TELL3"])
 
-[sub_resource type="Resource" id="rumour_def_9"]
+[sub_resource type="Resource" id="rumour_def_10"]
 script = ExtResource("rumour_def")
 id = &"rum_bed"
 about = &"npc_innkeeper"
 tell_keys = Array[StringName]([&"RUM_BED_TELL1", &"RUM_BED_TELL2", &"RUM_BED_TELL3"])
 
-[sub_resource type="Resource" id="rumour_def_10"]
+[sub_resource type="Resource" id="rumour_def_11"]
 script = ExtResource("rumour_def")
 id = &"rum_witch"
 about = &"npc_herbalist"
 tell_keys = Array[StringName]([&"RUM_WITCH_TELL1", &"RUM_WITCH_TELL2", &"RUM_WITCH_TELL3"])
 
-[sub_resource type="Resource" id="rumour_def_11"]
+[sub_resource type="Resource" id="rumour_def_12"]
 script = ExtResource("rumour_def")
 id = &"rum_bell"
 about = &"npc_sacristan"
@@ -100,4 +110,4 @@ tell_keys = Array[StringName]([&"RUM_BELL_TELL1", &"RUM_BELL_TELL2", &"RUM_BELL_
 [resource]
 script = ExtResource("rumours_def")
 id = &"rumours"
-rumours = Array[ExtResource("rumour_def")]([SubResource("rumour_def_1"), SubResource("rumour_def_2"), SubResource("rumour_def_3"), SubResource("rumour_def_4"), SubResource("rumour_def_5"), SubResource("rumour_def_6"), SubResource("rumour_def_7"), SubResource("rumour_def_8"), SubResource("rumour_def_9"), SubResource("rumour_def_10"), SubResource("rumour_def_11")])
+rumours = Array[ExtResource("rumour_def")]([SubResource("rumour_def_1"), SubResource("rumour_def_2"), SubResource("rumour_def_3"), SubResource("rumour_def_4"), SubResource("rumour_def_5"), SubResource("rumour_def_6"), SubResource("rumour_def_7"), SubResource("rumour_def_8"), SubResource("rumour_def_9"), SubResource("rumour_def_10"), SubResource("rumour_def_11"), SubResource("rumour_def_12")])

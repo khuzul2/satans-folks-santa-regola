@@ -61,7 +61,7 @@ func test_the_content_is_there() -> void:
 			assert_ne(tr(key), String(key))
 			assert_true(RumourRules.is_rumour(key))
 		assert_eq(d.name_key != &"", d.about == RumourDef.PLAYER, String(d.id))
-	assert_eq(ids.size(), 11)
+	assert_eq(ids.size(), 12)
 
 
 func test_a_seen_deed_starts_one_and_an_unseen_one_does_not() -> void:

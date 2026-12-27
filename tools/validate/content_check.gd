@@ -8,6 +8,7 @@ extends RefCounted
 const MAX_PLAIN_CHOICES: int = 4
 const MAX_OFFERS: int = 7                # with the way out, eight rows: the number keys 1 to 8
 const SERVICES: Array[StringName] = [&"heal"]
+const BODILESS_VOICES: Array[String] = ["npc_unholy", "npc_box_guest"]     # who speaks in the confessional and is no actor
 ## Property -> what the id refers to. A reference may name any definition (`any`).
 const REF_SINGLE: Array[String] = [
 	"combat_profile", "schedule_id", "weapon_id", "item_id", "truth_id", "deed_id", "place_id",
@@ -171,7 +172,7 @@ func _walk(res: Resource, owner: String) -> void:
 		var v: Variant = res.get(name)
 		if name.ends_with("_key"):
 			_check_text_key(str(v), owner, name)
-		elif name in REF_SINGLE:
+		elif name in REF_SINGLE and not (name == "npc_id" and _is_bodiless(res, str(v))):
 			_check_ref(str(v), owner, name)
 		if v is Array:
 			var arr: Array = v
@@ -189,6 +190,10 @@ func _walk(res: Resource, owner: String) -> void:
 		elif v is Resource:
 			var child: Resource = v
 			_walk(child, owner)
+
+
+static func _is_bodiless(res: Resource, npc_id: String) -> bool:
+	return res is DialogueDef and (res as DialogueDef).box != &"" and BODILESS_VOICES.has(npc_id)
 
 
 func _check_text_key(key: String, owner: String, field: String) -> void:

@@ -1,0 +1,79 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/forged/props/confessional.glb" id="1_mesh"]
+[ext_resource type="Material" path="res://assets/forged/materials/mat_confessional_wood.tres" id="2_wood"]
+[ext_resource type="Material" path="res://assets/forged/materials/mat_confessional_cloth.tres" id="3_cloth"]
+
+[sub_resource type="BoxShape3D" id="Box_WallLeft"]
+size = Vector3(0.04, 2.35, 1.05)
+
+[sub_resource type="BoxShape3D" id="Box_WallBack"]
+size = Vector3(1.0, 2.35, 0.03)
+
+[sub_resource type="BoxShape3D" id="Box_PostLeft"]
+size = Vector3(0.075, 2.35, 0.06)
+
+[sub_resource type="BoxShape3D" id="Box_PriestHalf"]
+size = Vector3(1.016, 2.35, 1.05)
+
+[sub_resource type="BoxShape3D" id="Box_PostMiddle"]
+size = Vector3(0.04, 2.35, 0.06)
+
+[sub_resource type="BoxShape3D" id="Box_Top"]
+size = Vector3(1.0, 0.42, 1.05)
+
+[node name="ConfessionalModel" instance=ExtResource("1_mesh")]
+
+[node name="Body" parent="." index="0"]
+surface_material_override/0 = ExtResource("2_wood")
+
+[node name="CurtainOpen" parent="." index="1"]
+surface_material_override/0 = ExtResource("3_cloth")
+
+[node name="CurtainShut" parent="." index="2"]
+visible = false
+surface_material_override/0 = ExtResource("3_cloth")
+
+[node name="ShutterOpen" parent="." index="3"]
+visible = false
+surface_material_override/0 = ExtResource("2_wood")
+
+[node name="ShutterShut" parent="." index="4"]
+surface_material_override/0 = ExtResource("2_wood")
+
+[node name="Solid" type="StaticBody3D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="WallLeft" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-0.98, 1.175, 0.525)
+shape = SubResource("Box_WallLeft")
+
+[node name="WallBack" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-0.5, 1.175, 0.017)
+shape = SubResource("Box_WallBack")
+
+[node name="PostLeft" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-0.9625, 1.175, 1.02)
+shape = SubResource("Box_PostLeft")
+
+[node name="PriestHalf" type="CollisionShape3D" parent="Solid"]
+position = Vector3(0.492, 1.175, 0.525)
+shape = SubResource("Box_PriestHalf")
+
+[node name="PostMiddle" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-0.02, 1.175, 1.02)
+shape = SubResource("Box_PostMiddle")
+
+[node name="Top" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-0.5, 2.14, 0.525)
+shape = SubResource("Box_Top")
+
+[node name="Seat" type="Node3D" parent="."]
+position = Vector3(-0.52, 0, 0.5)
+
+[node name="Speaker" type="Node3D" parent="."]
+position = Vector3(0.24, 1.58, 0.5)
+
+[node name="Exit" type="Node3D" parent="."]
+position = Vector3(-0.48, 0, 1.65)

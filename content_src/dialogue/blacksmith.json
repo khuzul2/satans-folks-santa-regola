@@ -66,10 +66,12 @@
     {"id": "worth", "say": "If I knew that, I would ask more for it.", "to": "goods"},
     {"id": "burns", "say": "Burns, mostly.", "to": "goods"},
     {"id": "hear", "fork": [
+      {"to": "hear_voices", "if": [{"truth": "tru_voices"}, {"truth": "tru_voices", "spoken": true, "not": true}]},
       {"to": "hear_chain", "if": [{"truth": "tru_chain"}, {"truth": "tru_chain", "spoken": true, "not": true}]},
       {"to": "hear_names", "if": [{"truth": "tru_names"}, {"truth": "tru_names", "spoken": true, "not": true}]},
       {"to": "hear_dose", "if": [{"truth": "tru_dose"}, {"truth": "tru_dose", "spoken": true, "not": true}]},
       {"to": "hear_letters"}]},
+    {"id": "hear_voices", "say": "Then my chain holds something in. All these years I told myself that it only holds something shut.", "do": [{"speak_truth": "tru_voices"}]},
     {"id": "hear_chain", "say": "Say it again. Louder. For everybody. Yes. That is how it sounds, then, when somebody else says it.", "do": [{"speak_truth": "tru_chain"}]},
     {"id": "hear_names", "say": "My father's hand was up. You needn't look for it. He always raised it first, so as not to be asked twice.", "do": [{"speak_truth": "tru_names"}]},
     {"id": "hear_dose", "say": "Asleep. They told me the knocking was the wind, and then they told me there was no knocking. Now you tell me they were asleep. So they woke up.", "do": [{"speak_truth": "tru_dose"}]},

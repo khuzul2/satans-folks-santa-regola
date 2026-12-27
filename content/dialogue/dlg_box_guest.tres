@@ -1,0 +1,299 @@
+[gd_resource type="Resource" script_class="DialogueDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/dialogue_def.gd" id="dialogue_def"]
+[ext_resource type="Script" path="res://src/contracts/dialogue_node.gd" id="dialogue_node"]
+[ext_resource type="Script" path="res://src/contracts/dialogue_choice.gd" id="dialogue_choice"]
+[ext_resource type="Script" path="res://src/contracts/cond.gd" id="cond"]
+[ext_resource type="Script" path="res://src/contracts/eff.gd" id="eff"]
+[ext_resource type="Script" path="res://src/contracts/cond_flag.gd" id="cond_flag"]
+[ext_resource type="Script" path="res://src/contracts/eff_flag.gd" id="eff_flag"]
+[ext_resource type="Script" path="res://src/contracts/eff_standing.gd" id="eff_standing"]
+[ext_resource type="Script" path="res://src/contracts/eff_pennies.gd" id="eff_pennies"]
+
+[sub_resource type="Resource" id="cond_flag_1"]
+script = ExtResource("cond_flag")
+negate = true
+flag = &"box_heard_stone"
+
+[sub_resource type="Resource" id="dialogue_choice_2"]
+script = ExtResource("dialogue_choice")
+next_id = &"stone"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_1")])
+
+[sub_resource type="Resource" id="cond_flag_3"]
+script = ExtResource("cond_flag")
+negate = true
+flag = &"box_heard_bed"
+
+[sub_resource type="Resource" id="dialogue_choice_4"]
+script = ExtResource("dialogue_choice")
+next_id = &"bed"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_3")])
+
+[sub_resource type="Resource" id="cond_flag_5"]
+script = ExtResource("cond_flag")
+negate = true
+flag = &"box_heard_gate"
+
+[sub_resource type="Resource" id="dialogue_choice_6"]
+script = ExtResource("dialogue_choice")
+next_id = &"gate"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_5")])
+
+[sub_resource type="Resource" id="dialogue_choice_7"]
+script = ExtResource("dialogue_choice")
+next_id = &"hand"
+
+[sub_resource type="Resource" id="dialogue_node_8"]
+script = ExtResource("dialogue_node")
+id = &"in"
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_2"), SubResource("dialogue_choice_4"), SubResource("dialogue_choice_6"), SubResource("dialogue_choice_7")])
+
+[sub_resource type="Resource" id="eff_flag_9"]
+script = ExtResource("eff_flag")
+flag = &"box_heard_stone"
+
+[sub_resource type="Resource" id="dialogue_node_10"]
+script = ExtResource("dialogue_node")
+id = &"stone"
+text_key = &"DLG_BOX_GUEST_STONE"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_9")])
+next_id = &"stone_2"
+
+[sub_resource type="Resource" id="eff_standing_11"]
+script = ExtResource("eff_standing")
+delta_hundredths = 5
+
+[sub_resource type="Resource" id="dialogue_choice_12"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BOX_GUEST_STONE_2_C1"
+next_id = &"stone_abs"
+effects = Array[ExtResource("eff")]([SubResource("eff_standing_11")])
+
+[sub_resource type="Resource" id="dialogue_choice_13"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BOX_GUEST_STONE_2_C2"
+next_id = &"stone_press"
+
+[sub_resource type="Resource" id="eff_pennies_14"]
+script = ExtResource("eff_pennies")
+delta = 8
+
+[sub_resource type="Resource" id="eff_standing_15"]
+script = ExtResource("eff_standing")
+delta_hundredths = -5
+
+[sub_resource type="Resource" id="dialogue_choice_16"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BOX_GUEST_STONE_2_C3"
+next_id = &"stone_use"
+effects = Array[ExtResource("eff")]([SubResource("eff_pennies_14"), SubResource("eff_standing_15")])
+
+[sub_resource type="Resource" id="dialogue_node_17"]
+script = ExtResource("dialogue_node")
+id = &"stone_2"
+text_key = &"DLG_BOX_GUEST_STONE_2"
+silence_id = &"stone_press"
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_12"), SubResource("dialogue_choice_13"), SubResource("dialogue_choice_16")])
+
+[sub_resource type="Resource" id="dialogue_node_18"]
+script = ExtResource("dialogue_node")
+id = &"stone_abs"
+text_key = &"DLG_BOX_GUEST_STONE_ABS"
+
+[sub_resource type="Resource" id="dialogue_node_19"]
+script = ExtResource("dialogue_node")
+id = &"stone_press"
+text_key = &"DLG_BOX_GUEST_STONE_PRESS"
+
+[sub_resource type="Resource" id="dialogue_node_20"]
+script = ExtResource("dialogue_node")
+id = &"stone_use"
+text_key = &"DLG_BOX_GUEST_STONE_USE"
+
+[sub_resource type="Resource" id="eff_flag_21"]
+script = ExtResource("eff_flag")
+flag = &"box_heard_bed"
+
+[sub_resource type="Resource" id="dialogue_node_22"]
+script = ExtResource("dialogue_node")
+id = &"bed"
+text_key = &"DLG_BOX_GUEST_BED"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_21")])
+next_id = &"bed_2"
+
+[sub_resource type="Resource" id="eff_standing_23"]
+script = ExtResource("eff_standing")
+delta_hundredths = 5
+
+[sub_resource type="Resource" id="dialogue_choice_24"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BOX_GUEST_BED_2_C1"
+next_id = &"bed_abs"
+effects = Array[ExtResource("eff")]([SubResource("eff_standing_23")])
+
+[sub_resource type="Resource" id="dialogue_choice_25"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BOX_GUEST_BED_2_C2"
+next_id = &"bed_press"
+
+[sub_resource type="Resource" id="eff_pennies_26"]
+script = ExtResource("eff_pennies")
+delta = 4
+
+[sub_resource type="Resource" id="eff_standing_27"]
+script = ExtResource("eff_standing")
+delta_hundredths = -5
+
+[sub_resource type="Resource" id="dialogue_choice_28"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BOX_GUEST_BED_2_C3"
+next_id = &"bed_use"
+effects = Array[ExtResource("eff")]([SubResource("eff_pennies_26"), SubResource("eff_standing_27")])
+
+[sub_resource type="Resource" id="dialogue_node_29"]
+script = ExtResource("dialogue_node")
+id = &"bed_2"
+text_key = &"DLG_BOX_GUEST_BED_2"
+silence_id = &"bed_press"
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_24"), SubResource("dialogue_choice_25"), SubResource("dialogue_choice_28")])
+
+[sub_resource type="Resource" id="dialogue_node_30"]
+script = ExtResource("dialogue_node")
+id = &"bed_abs"
+text_key = &"DLG_BOX_GUEST_BED_ABS"
+
+[sub_resource type="Resource" id="dialogue_node_31"]
+script = ExtResource("dialogue_node")
+id = &"bed_press"
+text_key = &"DLG_BOX_GUEST_BED_PRESS"
+
+[sub_resource type="Resource" id="dialogue_node_32"]
+script = ExtResource("dialogue_node")
+id = &"bed_use"
+text_key = &"DLG_BOX_GUEST_BED_USE"
+
+[sub_resource type="Resource" id="eff_flag_33"]
+script = ExtResource("eff_flag")
+flag = &"box_heard_gate"
+
+[sub_resource type="Resource" id="dialogue_node_34"]
+script = ExtResource("dialogue_node")
+id = &"gate"
+text_key = &"DLG_BOX_GUEST_GATE"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_33")])
+next_id = &"gate_2"
+
+[sub_resource type="Resource" id="eff_standing_35"]
+script = ExtResource("eff_standing")
+delta_hundredths = 5
+
+[sub_resource type="Resource" id="dialogue_choice_36"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BOX_GUEST_GATE_2_C1"
+next_id = &"gate_abs"
+effects = Array[ExtResource("eff")]([SubResource("eff_standing_35")])
+
+[sub_resource type="Resource" id="dialogue_choice_37"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BOX_GUEST_GATE_2_C2"
+next_id = &"gate_press"
+
+[sub_resource type="Resource" id="eff_standing_38"]
+script = ExtResource("eff_standing")
+delta_hundredths = -5
+
+[sub_resource type="Resource" id="dialogue_choice_39"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BOX_GUEST_GATE_2_C3"
+next_id = &"gate_use"
+effects = Array[ExtResource("eff")]([SubResource("eff_standing_38")])
+
+[sub_resource type="Resource" id="dialogue_node_40"]
+script = ExtResource("dialogue_node")
+id = &"gate_2"
+text_key = &"DLG_BOX_GUEST_GATE_2"
+silence_id = &"gate_press"
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_36"), SubResource("dialogue_choice_37"), SubResource("dialogue_choice_39")])
+
+[sub_resource type="Resource" id="dialogue_node_41"]
+script = ExtResource("dialogue_node")
+id = &"gate_abs"
+text_key = &"DLG_BOX_GUEST_GATE_ABS"
+
+[sub_resource type="Resource" id="dialogue_node_42"]
+script = ExtResource("dialogue_node")
+id = &"gate_press"
+text_key = &"DLG_BOX_GUEST_GATE_PRESS"
+
+[sub_resource type="Resource" id="dialogue_node_43"]
+script = ExtResource("dialogue_node")
+id = &"gate_use"
+text_key = &"DLG_BOX_GUEST_GATE_USE"
+
+[sub_resource type="Resource" id="eff_flag_44"]
+script = ExtResource("eff_flag")
+flag = &"box_heard_hand"
+
+[sub_resource type="Resource" id="dialogue_node_45"]
+script = ExtResource("dialogue_node")
+id = &"hand"
+text_key = &"DLG_BOX_GUEST_HAND"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_44")])
+next_id = &"hand_2"
+
+[sub_resource type="Resource" id="eff_standing_46"]
+script = ExtResource("eff_standing")
+delta_hundredths = 5
+
+[sub_resource type="Resource" id="dialogue_choice_47"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BOX_GUEST_HAND_2_C1"
+next_id = &"hand_abs"
+effects = Array[ExtResource("eff")]([SubResource("eff_standing_46")])
+
+[sub_resource type="Resource" id="dialogue_choice_48"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BOX_GUEST_HAND_2_C2"
+next_id = &"hand_press"
+
+[sub_resource type="Resource" id="eff_standing_49"]
+script = ExtResource("eff_standing")
+delta_hundredths = -5
+
+[sub_resource type="Resource" id="dialogue_choice_50"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BOX_GUEST_HAND_2_C3"
+next_id = &"hand_use"
+effects = Array[ExtResource("eff")]([SubResource("eff_standing_49")])
+
+[sub_resource type="Resource" id="dialogue_node_51"]
+script = ExtResource("dialogue_node")
+id = &"hand_2"
+text_key = &"DLG_BOX_GUEST_HAND_2"
+silence_id = &"hand_press"
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_47"), SubResource("dialogue_choice_48"), SubResource("dialogue_choice_50")])
+
+[sub_resource type="Resource" id="dialogue_node_52"]
+script = ExtResource("dialogue_node")
+id = &"hand_abs"
+text_key = &"DLG_BOX_GUEST_HAND_ABS"
+
+[sub_resource type="Resource" id="dialogue_node_53"]
+script = ExtResource("dialogue_node")
+id = &"hand_press"
+text_key = &"DLG_BOX_GUEST_HAND_PRESS"
+
+[sub_resource type="Resource" id="dialogue_node_54"]
+script = ExtResource("dialogue_node")
+id = &"hand_use"
+text_key = &"DLG_BOX_GUEST_HAND_USE"
+
+[resource]
+script = ExtResource("dialogue_def")
+id = &"dlg_box_guest"
+npc_id = &"npc_box_guest"
+start_id = &"in"
+name_key = &"NPC_BOX_GUEST"
+nodes = Array[ExtResource("dialogue_node")]([SubResource("dialogue_node_8"), SubResource("dialogue_node_10"), SubResource("dialogue_node_17"), SubResource("dialogue_node_18"), SubResource("dialogue_node_19"), SubResource("dialogue_node_20"), SubResource("dialogue_node_22"), SubResource("dialogue_node_29"), SubResource("dialogue_node_30"), SubResource("dialogue_node_31"), SubResource("dialogue_node_32"), SubResource("dialogue_node_34"), SubResource("dialogue_node_40"), SubResource("dialogue_node_41"), SubResource("dialogue_node_42"), SubResource("dialogue_node_43"), SubResource("dialogue_node_45"), SubResource("dialogue_node_51"), SubResource("dialogue_node_52"), SubResource("dialogue_node_53"), SubResource("dialogue_node_54")])
+box = &"guest"

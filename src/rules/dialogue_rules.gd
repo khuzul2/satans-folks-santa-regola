@@ -59,6 +59,22 @@ static func _raw(cond: Cond, f: TalkFacts) -> bool:
 		return f.known_as == (cond as CondKnownAs).rumour_id
 	if cond is CondMayTellRumour:
 		return f.may_tell_rumour
+	if cond is CondGuilt:
+		var guilt: CondGuilt = cond as CondGuilt
+		return not f.guilt.is_empty() if guilt.kind == ConfessionalRules.ANY else f.guilt.has(guilt.kind)
+	if cond is CondStain:
+		var stain: CondStain = cond as CondStain
+		return not f.stains.is_empty() if stain.kind == ConfessionalRules.ANY else f.stains.has(stain.kind)
+	if cond is CondSins:
+		var sins: CondSins = cond as CondSins
+		var total: int = 0
+		for level: int in f.sins:
+			total += level
+		return total >= sins.min_total and total <= sins.max_total
+	if cond is CondBrink:
+		return f.brink
+	if cond is CondPenance:
+		return f.penance > 0
 	if cond is CondSaid:
 		return _said(cond as CondSaid, f.said)
 	push_error("DialogueRules: unknown condition %s" % cond.get_class())

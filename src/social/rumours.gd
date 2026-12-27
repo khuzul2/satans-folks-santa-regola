@@ -71,7 +71,12 @@ static func start(id: StringName, by_player: bool) -> void:
 		rumours[id]["told_by_player"] = true
 
 
+## By the player. One about the player themselves (the priest's "Nothing") starts as if it had been seen: nobody told it.
 static func tell(id: StringName) -> void:
+	var def: RumourDef = def_of(id)
+	if def != null and def.about == RumourDef.PLAYER:
+		start(id, false)
+		return
 	Game.state.run.rumour_told_day = Clock.day()
 	start(id, true)
 

@@ -47,10 +47,12 @@
       {"say": "There is something you should hear.", "to": "hear", "if": [{"truth": "any"}]},
       {"say": "Why was a page cut from the parish register?", "to": "register"}]},
     {"id": "hear", "fork": [
+      {"to": "hear_voices", "if": [{"truth": "tru_voices"}, {"truth": "tru_voices", "spoken": true, "not": true}]},
       {"to": "hear_letters", "if": [{"truth": "tru_letters"}, {"truth": "tru_letters", "spoken": true, "not": true}]},
       {"to": "hear_names", "if": [{"truth": "tru_names"}, {"truth": "tru_names", "spoken": true, "not": true}]},
       {"to": "hear_dose", "if": [{"truth": "tru_dose"}, {"truth": "tru_dose", "spoken": true, "not": true}]},
       {"to": "hear_chain"}]},
+    {"id": "hear_voices", "say": "Out here, where the birds can hear it. Then it isn't mine alone any more. I had thought that would feel lighter.", "do": [{"speak_truth": "tru_voices"}]},
     {"id": "hear_letters", "say": "Where did you find it? No. Which one did you find? He wrote so many. I answered them all.", "do": [{"speak_truth": "tru_letters"}]},
     {"id": "hear_names", "say": "You have read the back of it, then. I counted those hands. Mine was not up. I was holding the pen.", "do": [{"speak_truth": "tru_names"}]},
     {"id": "hear_dose", "say": "I called it mercy. I have called it that every night since. Say it often enough and it is only a word.", "do": [{"speak_truth": "tru_dose"}]},

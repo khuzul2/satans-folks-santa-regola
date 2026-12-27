@@ -24,6 +24,10 @@ var rumours: Array[StringName] = []           # running
 var traced: Array[StringName] = []            # ...and traced to the player
 var known_as: StringName = &""
 var may_tell_rumour: bool = true
+var guilt: Array[StringName] = []             # kinds done and not yet told to the priest
+var stains: Array[StringName] = []            # kinds said about the player
+var brink: bool = false
+var penance: int = 0                          # Masses owed
 
 
 static func gather(npc_id: StringName) -> TalkFacts:
@@ -60,4 +64,8 @@ static func gather(npc_id: StringName) -> TalkFacts:
 				f.traced.append(id)
 	f.known_as = state.run.known_as
 	f.may_tell_rumour = Rumours.may_tell()
+	f.guilt = Confessions.guilt()
+	f.stains = Confessions.stains()
+	f.brink = state.run.sins.any(func(s: int) -> bool: return SinRules.is_brink(s, Soul.sin_tuning))
+	f.penance = state.run.penance
 	return f

@@ -9,11 +9,13 @@
   "fallout": {"pride": "Somebody gave me orders in my own bakery. I have told eleven people, and I'm not finished."},
   "nodes": [
     {"id": "in", "fork": [
+      {"to": "burnt", "if": [{"flag": "flour_burned"}]},
       {"to": "bloody", "if": [{"blood": 0.3}]},
       {"to": "cold", "if": [{"status": [-2, -2]}]},
       {"to": "after", "if": [{"flag": "baker_told_of_loaves"}]},
       {"to": "again", "if": [{"flag": "met_baker"}]},
       {"to": "first"}]},
+    {"id": "burnt", "say": "There's no bread. The flour went up in the night, and somebody saw you with the light in your hand. I've told eleven people that it can't have been you. I'm the only one who says so."},
     {"id": "bloody", "say": "You've blood on you. I didn't see it. I'll say I didn't see it to everybody I meet.", "to": "bloody_on"},
     {"id": "bloody_on", "fork": [
       {"to": "cold", "if": [{"status": [-2, -2]}]},

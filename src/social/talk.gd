@@ -157,7 +157,7 @@ func close(reason: StringName) -> void:
 	_pending = null
 	healing_left_s = 0.0                     # left early: nothing was paid
 	_service = null
-	if not _def.dream and Game.state.dialogue.npc_id == _def.npc_id:
+	if not _def.dream and _def.box == &"" and Game.state.dialogue.npc_id == _def.npc_id:
 		Game.state.dialogue = DialogueState.new()
 	closed.emit(reason)
 
@@ -199,6 +199,9 @@ func _end_silence() -> void:
 	_record(SILENCE_KEY)
 	if _node.silence_id != &"":
 		_go(_node.silence_id)
+		return
+	if _def.box != &"":                                  # a voice in the box is not shut: it is over
+		close(&"end")
 		return
 	Game.npc(_def.npc_id).shut_until = DialogueRules.next_bell(Clock.absolute_hours(), Clock.now_hours(), Clock.tuning)
 	_had_enough = true
@@ -316,7 +319,9 @@ func _show(node: DialogueNode) -> void:
 		_pending = null
 	var shown: TalkLine = TalkLine.new()
 	shown.npc_id = _def.npc_id
-	if Content.has_def(_def.npc_id):
+	if _def.name_key != &"":
+		shown.name_key = _def.name_key
+	elif Content.has_def(_def.npc_id):
 		shown.name_key = Content.actor(_def.npc_id).name_key
 	shown.text_key = node.text_key
 	if node.shop_id != &"":
@@ -341,7 +346,7 @@ func _show(node: DialogueNode) -> void:
 	line = shown
 	if _had_enough:                                      # they are shut now: nothing to take up after a load
 		Game.state.dialogue = DialogueState.new()
-	elif not _def.dream:
+	elif not _def.dream and _def.box == &"":             # a talk in the box is not taken up after a load
 		Game.state.dialogue.npc_id = _def.npc_id
 		Game.state.dialogue.node_id = node.id
 		Game.state.dialogue.voice_key = voice
@@ -352,7 +357,7 @@ func _show(node: DialogueNode) -> void:
 func _word_one(facts: TalkFacts) -> void:
 	_worded = null
 	_worded_sin = -1
-	if _def.dream:
+	if _def.dream or _def.box != &"":                 # through the lattice the sins word nothing
 		return
 	var sin_id: int = DialogueRules.speaking_sin(facts)
 	if sin_id < 0 or (sin_id == Enums.Sin.LUST and not _may_flatter()):
@@ -404,7 +409,7 @@ func _fill_counter(node: DialogueNode, shown: TalkLine) -> void:
 
 
 func _may_tempt() -> bool:
-	return Content.has_def(_def.npc_id) and CedeRules.talk_target_allowed(Content.actor(_def.npc_id))
+	return _def.box == &"" and Content.has_def(_def.npc_id) and CedeRules.talk_target_allowed(Content.actor(_def.npc_id))
 
 
 func _context(choice: DialogueChoice) -> CedeContext:
@@ -438,6 +443,16 @@ func _apply(effects: Array[Eff]) -> void:
 			Game.change_pennies((e as EffPennies).delta)
 		elif _def.dream:
 			continue
+		elif e is EffConfess:
+			Confessions.confess((e as EffConfess).kind)
+		elif e is EffGrace:
+			Confessions.grant_grace()
+		elif e is EffPenance:
+			Confessions.owe((e as EffPenance).masses)
+		elif e is EffUnburden:
+			Confessions.unburden((e as EffUnburden).kind)
+		elif e is EffByMorning:
+			Confessions.by_morning((e as EffByMorning).lie)
 		elif e is EffRumour:
 			Rumours.tell((e as EffRumour).rumour_id)
 		elif e is EffEndRumour:

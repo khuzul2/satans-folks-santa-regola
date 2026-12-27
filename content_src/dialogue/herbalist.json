@@ -59,10 +59,12 @@
     {"id": "break_one", "say": "Break one. The expensive ones are on the left.", "to": "goods"},
     {"id": "price", "say": "You haven't heard the price yet, and it is already too high.", "to": "goods"},
     {"id": "hear", "fork": [
+      {"to": "hear_voices", "if": [{"truth": "tru_voices"}, {"truth": "tru_voices", "spoken": true, "not": true}]},
       {"to": "hear_dose", "if": [{"truth": "tru_dose"}, {"truth": "tru_dose", "spoken": true, "not": true}]},
       {"to": "hear_names", "if": [{"truth": "tru_names"}, {"truth": "tru_names", "spoken": true, "not": true}]},
       {"to": "hear_chain", "if": [{"truth": "tru_chain"}, {"truth": "tru_chain", "spoken": true, "not": true}]},
       {"to": "hear_letters"}]},
+    {"id": "hear_voices", "say": "I know. Why do you think all my shutters are on the south side?", "do": [{"speak_truth": "tru_voices"}]},
     {"id": "hear_dose", "say": "There. Now it has been said in daylight. I thought the roof would come down. It is only a roof.", "do": [{"speak_truth": "tru_dose"}]},
     {"id": "hear_names", "say": "Is mine there? No, don't tell me. I was not asked to vote. I was only asked how much they would need.", "do": [{"speak_truth": "tru_names"}]},
     {"id": "hear_chain", "say": "I heard him that night. All night. I thought: he is making something for the plough.", "do": [{"speak_truth": "tru_chain"}]},

@@ -318,3 +318,49 @@ Not in dream talks. The build checks that ids exist, that every rumour has three
 
 **Tests:** start with and without witness, the bells, end, dead victim, name with a tie, budget of one told a day, traced and answered, save and load, prices, the walk through all lines of the ten talks (new
 worlds: `traced`, `news`), the text on the character page.
+
+## Step 6: the confessional, and Mass
+
+A wooden box in the nave: enter, draw the curtain, wait. By day Antonius comes, by night the Unholy, and by day without Antonius a villager who takes the player for the priest. Words:
+`content_src/dialogue/box_priest.json`, `box_unholy.json`, `box_guest.json`; `tru_voices` in the four elders' talks; `burnt` in the baker's; `rum_flour`. Numbers in `content/rules/confessional.tres`.
+
+**The box** (`src/world/confessional.gd` `Confessional`, scene `scenes/props/forged/confessional.tscn`): model by a separate job (`confessional.glb`: origin at the middle of the back at floor level, front +Z, the
+player's half on the left as seen from the front; parts `Body`, `CurtainOpen`, `CurtainShut`, `ShutterOpen`, `ShutterShut`; markers `Seat` = the player's feet, looking at the lattice along +X, `Speaker` = the
+height of a head behind the lattice, `Exit` = where the player stands afterwards). Until the model is there, plain boxes with the same names. It is NOT put into the church in this step: the church is being rebuilt elsewhere.
+Its position goes into one constant of a loader hook (as for `BurialDirector` in `PlaceLoader`), switched off until the nave can be entered.
+
+- An `Interactable` in front of it ("Enter the confessional"). Refused in a fight, in Ire, bleeding, or while a talk is open. The player goes into a new state `CONFESS` of `PlayerFsm` (from FREE; to FREE, DIALOGUE, DOWN;
+  DIALOGUE may go to CONFESS and back to FREE), stands at `Seat`, may look round, cannot walk. Weapon put away, curtain shut. Interact leaves again.
+- Nobody outside sees the player inside; whoever hunts them loses them as behind any wall. A hostile within 4 m, or a hit, throws the player out. Night watch and curfew rules do not change.
+- **Who comes** (`ConfessionalRules.who`, pure): Mass hours (8:00 to 9:15): nobody. Day (5:00 to 20:00): the priest if alive and not ousted, else the guest. Night: the Unholy. Each at most once per in-game day
+  (night: per night, noon to noon). The priest not while he is fleeing, fighting or bleeding, or within 12 m of the player's last seen crime. The guest only while one of the four is unheard.
+- **The wait** in real seconds: priest 12, guest 16, Unholy 25. In the last 4 s steps on stone and the shutter are heard (priest, guest); for the Unholy no steps: 5 s before he speaks one breath, very low. Nobody comes = nothing
+  happens, ever, and the game does not say so.
+- Then the talk opens with `Speaker` as its speaker. `"box"` at the top of a talk marks it: a Node3D speaks, no body and no reach test, no turning of a villager. `enough`, `shut` and `last` are not for a box talk, `cede`, `trade` and `voice` neither. A
+  silence without a node ends the talk without shutting anybody. "Leave..." ends it; after the Unholy the curtain takes 1.5 s longer. A talk that has begun counts as this day's or night's, however it ends. After it the player
+  is still in the box and leaves by interact. Sins word no answers here.
+- A save inside the box: the player is put at `Exit` on loading, the talk is dropped and counts as had.
+- The sign at the Unholy's first line: two dull red points behind the lattice for half a second, and the flames near the box lean to it (`VoiceSign`, made to take a Node3D).
+
+**New conditions:** `{"guilt": kind}` (blood, hand, taken, night or any): a deed of the kind was done and not yet told to the priest. `{"stain": kind}` (blood, hand, taken or any): a rumour about the player of that kind runs, or for blood
+an unfound body is evidence. `{"sins": [from, to]}`: the total of the four. `{"brink": true}`. `{"penance": true}`: a Mass is owed. Kinds and their deeds stand in `confessional.tres`: blood = murder, murder_key, murder_child; hand = violence;
+taken = theft, trespass, relic_taken, book_taken; night = the rituals, offering, crypt_opened, cave_unsealed, cultist_awakened, miclet_*. A rumour is of the kind of its `from`; `rum_red` is blood; `rum_flour`, `rum_asker` and `rum_bishop` are of none.
+**New effects:** `{"confess": kind}` (all of the kind so far is told), `{"grace": true}` (no temptation check starts until the next dawn; a Cede by one's own will stays possible), `{"penance": n}` (Masses owed, the greater of old and new), `{"unburden": kind}`,
+`{"by_morning": "flour"|"smith"|"man"}`. `{"rumour": id}` may name one about the player: it starts as if a deed had been seen, not as told by the player.
+
+**Unburden.** At once the sin of the kind rises by one (blood and hand: Ire, taken: Avarice; through `Soul`, as a sin gained without a Cede's effect). At the next dawn the heaviest rumour of the kind is gone, and with it the name if it was that
+rumour's. For blood without a rumour, one unfound body is no evidence any more.
+
+**By morning.** At the next dawn, once: *flour*: `flour_burned` until the dawn after (the baker says `burnt`, sells and tells nothing), `rum_flour` starts, Standing -0.25. *smith*: `deed_theft` against him, seen by one, `robbed_blacksmith`, 6 pennies in the
+player's purse. *man*: one grown man without a role, chosen by the stream `confession`, who is alive and neither of the watch nor the father of a child in the village, dies as killed by the player and seen by one (`Game.kill_npc`; the
+body is not laid out, the burial is the next morning's as always). Each sets `lie_came_true`. Nobody of the key cast can die of it, and never anybody under 17.
+
+**Never lowered:** no sin falls by anything here (GD 4).
+
+**The letter.** `priest_letter_sooner` and what was confessed are only kept: the letter to Trento is not built yet (M5). Whoever builds it reads them (reference 18).
+
+**Mass** (`src/social/mass.gd`): villagers hear it in the yard, 8:00 to 9:00. The player attends by being within 14 m of `plc_church_door` in the yard, or in the nave, for at least 80 % of the time, there at the end, with no trait exposed and nobody hurt by
+them. At 9:00 it books `deed_mass`, seen by those who are there. No priest, no Mass. Clock jumps count as absence. A Mass heard takes one off the penance; the last one gives Standing +0.10. Nothing is shown but what the deed shows anyway.
+
+**Tests:** who comes at which hour, and once; each condition and effect; the walk through all lines of the three talks without a dead end; no child and no key cast by `man`; grace over a dawn; unburden with the name; the three mornings;
+Mass whole, half, late, and with a jump of the clock; penance; save and load inside the box, in the wait and with a morning still to come; `tru_voices` spoken to each of the four elders.

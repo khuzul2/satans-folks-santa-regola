@@ -54,10 +54,12 @@
     {"id": "can_count", "say": "That was twice. I can count.", "to": "refuses"},
     {"id": "warm", "say": "Nobody. That is why I use two blankets.", "to": "refuses"},
     {"id": "hear", "fork": [
+      {"to": "hear_voices", "if": [{"truth": "tru_voices"}, {"truth": "tru_voices", "spoken": true, "not": true}]},
       {"to": "hear_names", "if": [{"truth": "tru_names"}, {"truth": "tru_names", "spoken": true, "not": true}]},
       {"to": "hear_dose", "if": [{"truth": "tru_dose"}, {"truth": "tru_dose", "spoken": true, "not": true}]},
       {"to": "hear_chain", "if": [{"truth": "tru_chain"}, {"truth": "tru_chain", "spoken": true, "not": true}]},
       {"to": "hear_letters"}]},
+    {"id": "hear_voices", "say": "It answers? In what voice? No. Don't tell me in what voice.", "do": [{"speak_truth": "tru_voices"}]},
     {"id": "hear_names", "say": "I know what is on the back. I had one hand up. With the other I was holding his sleeve.", "do": [{"speak_truth": "tru_names"}]},
     {"id": "hear_dose", "say": "He yawned. On the way up. I said: see, you are only tired. I said that to him.", "do": [{"speak_truth": "tru_dose"}]},
     {"id": "hear_chain", "say": "For everybody. Then a third of it is mine. I will put it with the other debts.", "do": [{"speak_truth": "tru_chain"}]},

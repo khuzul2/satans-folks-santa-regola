@@ -24,7 +24,7 @@ entry here in the same commit. The contracts the code was built from are in `pla
 | 15 | Lies: two stories that don't fit | built | 4 |
 | 16 | Carried words, and things on the counter | built | 4 |
 | 17 | Rumours and the village's name for you | built | 5 |
-| 18 | The confessional | planned | 6 |
+| 18 | The confessional | built, but not placed in the church | 6 |
 | 19 | The Regola | planned | 7 |
 | 20 | Vigilio's table | planned | 8 |
 
@@ -70,12 +70,19 @@ Conditions (`if`): all must hold; `"not": true` turns one round.
 | `obsessed` | the speaker is Obsessed at least to this stage |
 | `rumour` (+`traced`), `known_as`, `may_tell_rumour` | rumours (17) |
 | `deed` | the deed was done at least once in this run |
+| `guilt`: kind | a deed of this kind (blood, hand, taken, night, `any`) was done and not yet told to the priest (18) |
+| `stain`: kind | a rumour about the player of this kind (blood, hand, taken, `any`) runs, or for blood an unfound victim lies somewhere (18) |
+| `sins`: [from, to] | the four sins added up |
+| `brink` | one of the sins is at the Brink |
+| `penance` | a Mass is owed (18) |
 | `by_hand` | the player killed the speaker (last words only) |
 | `said`: "file/node/answer" | this answer was given in this run, in any wording (answer = its number from 1, `cede` or `silence`) |
 | `unsaid`: the same | it was on screen, passed over, and never given |
 
 Effects (`do`), on a line or an answer: `flag` (+`value`), `item` (+`count`, negative takes), `pennies`, `standing`, `deed` (+`subject`), `find_truth`, `speak_truth` (to the speaker),
-`rumour`, `end_rumour` (17).
+`rumour`, `end_rumour` (17), `confess`, `grace`, `penance`, `unburden`, `by_morning` (18; none of the new ones in a dream). Standing is in whole hundredths.
+
+Two keys at the top of a talk: `name` (a text key shown for a speaker who is nobody in the content) and `box` (18).
 
 Flags that talks use: `met_<role>`; `dream_heard_<npc id>` (heard them in the dream), `robbed_<role>`, `innkeeper_told_of_brother`, `asked_innkeeper_bed`, `heard_of_the_chains`.
 `speak_truth` is on the `hear` lines of the four elders (14).
@@ -225,26 +232,45 @@ Picked: all three, as one system. Words: `content_src/rumours.json` (7 about the
 - **Traced.** 6 hours after a told rumour reaches stage 2, if the baker lives, the victim knows. They give no greeting, and their talk opens once with `traced`: take it back (ends it, Standing -0.10),
   shrug (-0.25) or say nothing.
 - **The victim** of a rumour at stage 1 or 2 who keeps a shop asks 20 % less. The sacristan sells nothing.
-- **Known gap:** nothing books `deed_mass` yet, so "Little Bishop" cannot start.
+- **Mass** books `deed_mass` (18), so "Little Bishop" can start from a deed; the priest can also start it in the box.
 
 In a talk: conditions `{"rumour": id}` (running), with `"traced": true`; `{"known_as": id}` (about the player); `{"may_tell_rumour": true}`. Effects `{"rumour": id}` (the player tells it),
-`{"end_rumour": id}`. Not in dream talks. In `rumours.json` a rumour about the player has `id`, `about: "player"`, `weight`, `from`, `name`, three `tells` and `greets`; one about a person has `id`, `about`
+`{"end_rumour": id}`. A `rumour` effect that names one about the player starts it as if a deed had been seen, not as told by the player. Not in dream talks. In `rumours.json` a rumour about the player has `id`, `about: "player"`, `weight`, `from`, `name`, three `tells` and `greets`; one about a person has `id`, `about`
 (npc id), `traced`, `ask`, `baker` and three `tells` (`ask` and `baker` repeat the words of the baker's talk, which is what is shown).
 
 State: `RunState.rumours` (id -> `stage`, `at`, `told_by_player`, `heard`, `traced`), `known_as`, `rumour_told_day`; left out of the save while empty.
 
-# Planned
-
 ## 18. The confessional
 
-Asked for by the human: a box in the church to enter and wait in.
+Words: `content_src/dialogue/box_priest.json`, `box_unholy.json`, `box_guest.json`. Numbers: `content/rules/confessional.tres`. **The box is not in the church yet:** `PlaceLoader.CONFESSIONAL_AT` is
+`Vector3.INF`, which is off. Set it (under `poi_church`) when the nave can be entered. The scene (`scenes/props/forged/confessional.tscn`)
+holds the forged model (`confessional_model.tscn`, made by `tools/forge/forge_confessional.py`: `Body`, `CurtainOpen`, `CurtainShut`, `ShutterOpen`, `ShutterShut`, markers `Seat`, `Speaker`, `Exit`) and a small
+candle on the sill, which leans to the Unholy like every flame. Pictures: `tools/capture/confessional_shots.tscn` (`--hour=`, `--who=`, `--out=`); it puts a box into the nave when there is none.
 
-- **By day, Antonius alive:** he comes after a while. *Truth:* no temptation until the next dawn, never used in his letter to Trento, and a small penance that helps Standing. *Lie:* people hear that you are
-  devout, or, if he already senses the sins (total 6 or more), his letter goes a day sooner. *Silence:* he may start to talk himself. *The right words or thing:* he confesses Truth 7.
-- **By night:** after a longer wait the Unholy, once a night. *A true deed:* one rumour or piece of evidence is gone by morning, and its sin rises by one. *A lie:* by morning it is true. *Silence:* one true thing
-  about Antonius. At the Brink he sends the player away.
-- **By day, Antonius dead or gone** (picked): the player is taken for the priest, and a grown villager confesses to them.
-- No sin is ever lowered (GD 4).
+- **In and out.** "Enter the confessional". Refused in a fight, in Ire, bleeding, in a talk or with a hostile within 4 m. State `CONFESS`: the player stays at `Seat`, may look round, cannot walk; weapon, lantern and torch away (`OffHand.put_aside`), curtain shut,
+  unseen by anyone outside. Interact leaves. A hit or a hostile within 4 m throws the player out. A save in the box puts the player before it on loading; the talk is gone and counts as had.
+- **Who comes** (`ConfessionalRules.who`): 8:00 to 9:15 nobody. 5:00 to 20:00 the priest, or, if he is dead (or `priest_ousted`, which nothing sets yet), a villager. Night: the Unholy. Each once a day (the
+  Unholy once a night, noon to noon). The priest not while fleeing, fighting or bleeding, nor within 12 m of the last seen crime of the kinds below, for 24 hours. The villager only while one of four is unheard.
+- **The wait:** priest 12 s, villager 16 s (steps and shutter at the end), Unholy 25 s (no steps, one low breath). Nobody due means nothing happens. The priest's voice comes from behind the lattice; his body
+  in the village is not moved.
+- **The talk** (`"box": "priest"|"unholy"|"guest"`): no body, no reach test; no `enough`, `shut`, `last`, `cede`, `trade`, `voice`; sins word no answers; a silence without a node ends it and shuts nobody.
+  After the Unholy the curtain takes 1.5 s longer. At the Unholy's first line two dull red points stand in two neighbouring gaps of the lattice (marker `Eyes`) and the flames near lean to them.
+- **Kinds of deeds:** blood = murder, murder of the key cast or a child; hand = violence; taken = theft, trespass, relic, book; night = rituals, offering, crypt, cave, cultists, bargaining with the Baron or waking him.
+- **Priest:** `confess` tells all of one kind so far; `grace` stops temptation checks until the next dawn (a Cede by one's own will stays); `penance` is Masses owed, the greater of old and new.
+  **Truth 7** (`tru_voices`): he has to have been heard to read (`heard_he_reads`, from his own silences or the Unholy's), then "Why do you stop...", or push the Baron's letter through the lattice
+  (under the seal, so Romedio is not betrayed by it as in 16). He confesses (`priest_confessed`); each of the four elders can then be told (14). The second source is the plague cave.
+- **Unholy.** `unburden`: the sin rises at once (blood, hand: Ire; taken: Avarice); at dawn the heaviest rumour of the kind is gone, and the name with it if it was that one. Blood without a rumour: the
+  oldest unfound victim is evidence no more (and is not laid out again after a load).
+  `by_morning`: *flour*: `flour_burned` for a day (the baker only says so), `rum_flour`, Standing -0.25. *smith*: a theft seen by one, `robbed_blacksmith`, 6 pennies. *man*: a grown man of the village
+  without a role, by the stream `confession`, dies as killed by the player. Never the key cast, the watch, a child, or a man who is not young and shares a roof with a child (fathers are not recorded).
+  Somebody with a body in the world at that moment is left out; if none is left, nothing happens. Each lie that comes true sets `lie_came_true`.
+- **No sin is ever lowered** (GD 4).
+- **For the letter to Trento** (not built, M5): read the flag `priest_letter_sooner` and `RunState.confessed`.
+- **Mass** (`Mass`): 8:00 to 9:00, within 14 m of the church door or in the nave for 80 % of the hour, there at the end, no trait exposed, nobody hurt by the player. Then `deed_mass`, seen by those there;
+  one Mass of penance is paid, the last gives Standing +0.10. No priest, no Mass. Jumps of the clock count as absence.
+- State in `RunState`: `confessed`, `penance`, `grace_day`, `unburdens`, `lies`, `box_had`, `box_inside`, `crime`, `mass_day`, `mass_heard_h`, `mass_spoiled`; left out of the save while empty.
+
+# Planned
 
 ## 19. The Regola
 
@@ -297,8 +323,9 @@ Edit only `content_src/dialogue/<name>.json`, then run `tools/validate/build_dia
 | Small talk | `src/social/small_talk.gd`, `src/rules/small_talk_rules.gd` |
 | Aftermath | `src/social/fallout*.gd` |
 | Rumours and the name | `src/social/rumours.gd`, `src/rules/rumour_rules.gd`; words `content_src/rumours.json` |
+| The box; who comes; what comes of it; Mass | `src/world/confessional.gd`; `src/rules/confessional_rules.gd`; `src/social/confession.gd` (`Confessions`), `confessional_tuning.gd`; `mass.gd`; `src/player/states/player_state_confess.gd` |
 | The plate; words outside a talk | `src/ui/dialogue_view.gd`; `src/ui/speech_line.gd` |
 | Building and checking content | `tools/validate/dialogue_build.gd`, `content_check.gd` |
-| Numbers | `content/rules/talk.tres`, `small_talk.tres`, `fallout.tres`, `economy.tres`, `voice.tres`, `rumours.tres` |
+| Numbers | `content/rules/talk.tres`, `small_talk.tres`, `fallout.tres`, `economy.tres`, `voice.tres`, `rumours.tres`, `confessional.tres` |
 | Pictures | `tools/capture/talk_shots.tscn` (`--npc= --picks= --last --known-as=`), `voice_sign_shots.tscn` (`--npc=`) |
 | Tests | `tests/unit/social`, `tests/integration/social`, `tests/integration/ui/test_dialogue_view.gd` |

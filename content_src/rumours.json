@@ -44,6 +44,13 @@
         "They say you were in the cave with the others, thirty years ago, and that you have come back to ask us why."],
       "greets": ["I don't know anything, Asker. I wasn't there. I was ill. I was at my aunt's.", "You look like somebody, Asker. My mother says so, and then she cries.", "Ask me something easy, Asker."]},
 
+    {"id": "rum_flour", "about": "player", "weight": 3, "from": [], "name": "the Candle",
+      "tells": [
+        "The baker's flour burned in the night. Flour! It went up like a prayer.",
+        "They say somebody stood in front of it and held out both hands, as one does at a stove.",
+        "They say it was done for a wager, and that the next one is about the mill."],
+      "greets": ["No light in here, Candle, if it's all the same to you.", "Good morning, Candle. We've filled the buckets.", "The Candle is up early. Or still up."]},
+
     {"id": "rum_smith", "about": "npc_blacksmith", "traced": "smith",
       "ask": "The smith waters his iron.", "baker": "Waters it! How does one water iron? No, don't tell me, I'll find out as I tell it.",
       "tells": [

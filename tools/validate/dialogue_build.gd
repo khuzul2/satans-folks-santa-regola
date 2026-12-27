@@ -18,6 +18,9 @@ const VOICE_FILE: String = "voice.json"                # beside the folder of th
 const VOICE_CSV_PATH: String = "res://content_src/text/voice.csv"
 const RUMOURS_FILE: String = "rumours.json"            # beside the folder of the talks
 const RUMOURS_CSV_PATH: String = "res://content_src/text/rumours.csv"
+const BOX_KINDS: Array[String] = ["guilt", "stain", "sins", "brink", "penance"]        # conditions of the confessional
+const BOX_EFFECTS: Array[String] = ["confess", "grace", "penance", "unburden", "by_morning"]
+const STARTED_OTHERWISE: Array[String] = ["rum_flour"]     # a rumour about the player that no deed starts
 const WEATHERS: Array[String] = ["clear", "fog", "rain", "storm", "drizzle"]     # order of Enums.Weather
 
 var errors: Array[String] = []
@@ -38,6 +41,7 @@ var _talks: Dictionary[String, Dictionary] = {}      # file name without .json -
 var _spoken: Array[String] = []                      # the truths the talk in hand speaks, for `truth: any`
 var _rumour_about: Dictionary[String, String] = {}   # rumour id -> `about`
 var _dream: bool = false                             # the talk in hand is one of the dream
+var _box: bool = false                               # ...or one heard in the confessional
 
 
 ## Every .json of a folder. Returns false when something was refused (`errors`).
@@ -83,6 +87,7 @@ func build(sources: Dictionary[String, String], small_talk: String = "", voice: 
 		_dialogue(_talks[stem])
 	csv = _table()
 	_dream = false
+	_box = false
 	small_csv = ""
 	if not small_talk.is_empty():
 		_rows.clear()
@@ -118,7 +123,7 @@ func _cell(words: String) -> String:
 
 func _only(d: Dictionary, keys: Array[String], what: String) -> void:
 	for k: Variant in d:
-		if not keys.has(str(k)):
+		if not keys.has(str(k)) and not (what == "the file" and str(k) == "box"):
 			_fail("%s has an unknown key `%s`" % [what, k])
 
 
@@ -144,12 +149,15 @@ func _objects(d: Dictionary, key: String) -> Array[Dictionary]:
 
 
 func _dialogue(d: Dictionary) -> void:
-	_only(d, ["id", "npc", "start", "dream", "nodes", "fallout", "enough", "shut", "last"], "the file")
+	_only(d, ["id", "npc", "start", "name", "dream", "nodes", "fallout", "enough", "shut", "last"], "the file")
 	var id: String = _id(d.get("id", ""), "`id`")
 	var npc: String = _id(d.get("npc", ""), "`npc`")
 	var start: String = _id(d.get("start", ""), "`start`")
 	var dream: bool = d.get("dream", false) == true
 	_dream = dream
+	_box = d.has("box")
+	if _box and (dream or not ConfessionalRules.VOICES.has(StringName(str(d["box"])))):
+		_fail("`box` is `priest`, `unholy` or `guest`, and no dream")
 	if not id.begins_with("dlg_"):
 		_fail("`id` must begin with dlg_")
 	if files.has(id + ".tres"):
@@ -185,10 +193,14 @@ func _dialogue(d: Dictionary) -> void:
 	out += "\n[resource]\nscript = ExtResource(\"dialogue_def\")\nid = &\"%s\"\nnpc_id = &\"%s\"\nstart_id = &\"%s\"\n" % [id, npc, start]
 	if dream:
 		out += "dream = true\n"
+	if d.has("name"):
+		out += "name_key = &\"%s\"\n" % _name_key(d["name"])
 	out += "nodes = Array[ExtResource(\"dialogue_node\")]([%s])\n" % ", ".join(refs)
 	out += _fallout(d, id, dream)
 	for field: String in outside:
 		out += field + "\n"
+	if _box:
+		out += "box = &\"%s\"\n" % d["box"]
 	files[id + ".tres"] = out
 
 
@@ -205,13 +217,21 @@ func _collect_spoken(value: Variant) -> void:
 			_collect_spoken(item)
 
 
+## `name`: the key of the speaker's name in this talk, a word of another table; the content check looks it up.
+func _name_key(value: Variant) -> String:
+	var s: String = str(value)
+	if not (value is String) or not s.is_valid_ascii_identifier() or s != s.to_upper():
+		_fail("`name` must be a text key in capitals, got `%s`" % s)
+	return s
+
+
 ## `enough`, `shut` and `last`: what a waking talk says besides its lines. A dream talk has none of them.
 func _outside_the_talk(d: Dictionary, id: String, dream: bool) -> Array[String]:
 	var out: Array[String] = []
-	if dream:
-		for k: String in ["enough", "shut", "last"]:
+	if dream or _box:
+		for k: String in ["enough", "shut", "last"] + (["fallout"] if _box else []):
 			if d.has(k):
-				_fail("`%s` is not for a dream talk" % k)
+				_fail("`%s` is not for a %s talk" % [k, "dream" if dream else "box"])
 		return out
 	out.append("enough_key = &\"%s\"" % _text(id.to_upper() + DialogueRules.ENOUGH_SUFFIX, d.get("enough"), "`enough`"))
 	out.append("shut_key = &\"%s\"" % _text(id.to_upper() + DialogueRules.SHUT_SUFFIX, d.get("shut"), "`shut`"))
@@ -389,6 +409,8 @@ func _node(dialogue: String, nid: String, node: Dictionary, node_ids: Array[Stri
 		_counter(node, fields, node_ids, dream, what)
 		choices.append_array(_choices_of(dialogue, _answering(node, nid, what), node_ids, dream))
 		_silence(node, fields, node_ids, dream, what)
+		if _box and (node.has("voice") or node.has("trade")):
+			_fail("%s: `voice` and `trade` are not for a box talk" % what)
 		_voice(node, base, fields, dream, what)
 		var next: String = _target(node, node_ids, what)
 		if not next.is_empty():
@@ -465,6 +487,8 @@ func _choice(key: String, whisper_key: String, choice: Dictionary, node_ids: Arr
 		fields.append("next_id = &\"%s\"" % to)
 	_conditions(choice, fields, what)
 	_effects(choice, fields, dream, what)
+	if choice.has("cede") and _box:
+		_fail("%s: `cede` is not for a box talk" % what)
 	if choice.has("cede"):
 		var sin_name: String = str(choice["cede"])
 		if not SINS.has(sin_name):
@@ -629,7 +653,7 @@ func _rumours(text: String) -> void:
 					_fail("%s: no such deed `%s`" % [what, deed])
 				deeds.append(str(deed))
 			var greets: Array = r.get("greets", []) if r.get("greets") is Array else []
-			if deeds.is_empty() or greets.is_empty() or not r.has("weight") or not r.has("name"):
+			if (deeds.is_empty() and not (STARTED_OTHERWISE.has(id) and r.has("from"))) or greets.is_empty() or not r.has("weight") or not r.has("name"):
 				_fail("%s needs `name`, `greets`, `from` and `weight`" % what)
 			fields.append("weight = %d" % _whole(r.get("weight", 0), what))
 			fields.append("from = %s" % _name_list(deeds))
@@ -680,7 +704,7 @@ func _condition(c: Dictionary, what: String) -> String:
 	var extra: Array[String] = ["not"]
 	var kind: String = ""
 	for k: String in ["flag", "item", "status", "shadow", "truth", "pennies", "blood", "hours", "npc_dead", "obsessed", "deed", "weather",
-			"by_hand", "said", "unsaid", "rumour", "known_as", "may_tell_rumour"]:
+			"by_hand", "said", "unsaid", "rumour", "known_as", "may_tell_rumour"] + BOX_KINDS:
 		if c.has(k):
 			kind = k
 			break
@@ -767,10 +791,26 @@ func _condition(c: Dictionary, what: String) -> String:
 			script = "cond_may_tell_rumour"
 			if not (c[kind] is bool and c[kind] == true):
 				_fail("%s: `may_tell_rumour` is only `true` (with `not` for the other way)" % what)
+		"guilt", "stain":
+			script = "cond_" + kind
+			var allowed: Array[StringName] = ConfessionalRules.KINDS if kind == "guilt" else ConfessionalRules.STAINS
+			var value: StringName = StringName(str(c[kind]))
+			if value != ConfessionalRules.ANY and not allowed.has(value):
+				_fail("%s: no such kind of %s `%s`" % [what, kind, value])
+			lines.append("kind = &\"%s\"" % value)
+		"sins":
+			script = "cond_sins"
+			var total: Array = _pair(c[kind], what)
+			lines.append("min_total = %d" % _whole(total[0], what))
+			lines.append("max_total = %d" % _whole(total[1], what))
+		"brink", "penance":
+			script = "cond_" + kind
+			if not (c[kind] is bool and c[kind] == true):
+				_fail("%s: `%s` is only `true` (with `not` for the other way)" % [what, kind])
 		_:
 			_fail("%s has a condition of no known kind: %s" % [what, str(c)])
 			return ""
-	if _dream and kind in ["rumour", "known_as", "may_tell_rumour"]:
+	if _dream and kind in ["rumour", "known_as", "may_tell_rumour"] + BOX_KINDS:
 		_fail("%s: `%s` is not for a dream talk" % [what, kind])
 	extra.append(kind)
 	_only(c, extra, what + " condition")
@@ -839,7 +879,7 @@ func _effect(e: Dictionary, dream: bool, what: String) -> String:
 	var script: String = ""
 	var extra: Array[String] = []
 	var kind: String = ""
-	for k: String in ["flag", "item", "standing", "deed", "pennies", "find_truth", "speak_truth", "rumour", "end_rumour"]:
+	for k: String in ["flag", "item", "standing", "deed", "pennies", "find_truth", "speak_truth", "rumour", "end_rumour"] + BOX_EFFECTS:
 		if e.has(k):
 			kind = k
 			break
@@ -874,10 +914,26 @@ func _effect(e: Dictionary, dream: bool, what: String) -> String:
 		"rumour", "end_rumour":
 			script = "eff_" + kind
 			lines.append("rumour_id = &\"%s\"" % _rumour(e[kind], what))
+		"confess", "unburden", "by_morning":
+			script = "eff_" + kind
+			var allowed: Array[StringName] = ConfessionalRules.LIES
+			if kind != "by_morning":
+				allowed = ConfessionalRules.KINDS if kind == "confess" else ConfessionalRules.STAINS
+			var value: StringName = StringName(str(e[kind]))
+			if not allowed.has(value):
+				_fail("%s: `%s` knows no `%s`" % [what, kind, value])
+			lines.append("%s = &\"%s\"" % ["lie" if kind == "by_morning" else "kind", value])
+		"grace":
+			script = "eff_grace"
+			if not (e[kind] is bool and e[kind] == true):
+				_fail("%s: `grace` is only `true`" % what)
+		"penance":
+			script = "eff_penance"
+			lines.append("masses = %d" % _whole(e[kind], what))
 		_:
 			_fail("%s has an effect of no known kind: %s" % [what, str(e)])
 			return ""
-	if dream and kind in ["standing", "deed", "find_truth", "speak_truth", "rumour", "end_rumour"]:
+	if dream and kind in ["standing", "deed", "find_truth", "speak_truth", "rumour", "end_rumour"] + BOX_EFFECTS:
 		_fail("%s: `%s` does nothing in a dream talk" % [what, kind])
 	extra.append(kind)
 	_only(e, extra, what + " effect")

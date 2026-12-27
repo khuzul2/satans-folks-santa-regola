@@ -1158,6 +1158,27 @@
       "license": "CC0 (Quaternius)"
     },
     {
+      "id": "confessional",
+      "source": "made",
+      "script": "tools/forge/forge_confessional.py",
+      "recipe": "python3 tools/forge/forge_confessional.py (Blender 5.3 as the Python module bpy: boards with rounded sections unrolled with the grain upright, curtains simulated as cloth, occlusion baked with Cycles) -> paint_confessional.py (wood as a solid with year rings, wear, damp, soot; wool; numpy noise); fixed seeds",
+      "purpose": "Confessional of the village church: a plain joiner's box from Trento that the valley has worked on; Body, CurtainOpen, CurtainShut, ShutterOpen, ShutterShut. Wood 2048, cloth 1024",
+      "files": [
+        "assets/forged/props/confessional.glb",
+        "assets/forged/props/confessional.json",
+        "assets/forged/props/confessional/wood_albedo.webp",
+        "assets/forged/props/confessional/wood_normal.webp",
+        "assets/forged/props/confessional/wood_rough.png",
+        "assets/forged/props/confessional/wood_ao.png",
+        "assets/forged/props/confessional/cloth_albedo.webp",
+        "assets/forged/props/confessional/cloth_normal.webp",
+        "assets/forged/props/confessional/cloth_rough.png"
+      ],
+      "source_material": "own modelling and painting (procedural), no source image",
+      "source_licence": "original (CC0)",
+      "license": "CC0"
+    },
+    {
       "id": "wayside-cross",
       "source": "made",
       "script": "tools/forge/build_wayside_cross.py",
