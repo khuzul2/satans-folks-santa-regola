@@ -14,6 +14,8 @@ const BAKER: StringName = &"npc_baker"
 const PLAYER_ID: StringName = &"player"
 const SEEN_BY_ONE: int = 1
 
+static var _tuning: ConfessionalTuning
+
 
 func _ready() -> void:
 	Bus.day_started.connect(on_day)
@@ -26,8 +28,11 @@ func _exit_tree() -> void:
 		Bus.deed_committed.disconnect(on_deed)
 
 
+## Held: Godot reads a resource nobody holds from the disk each time it is loaded.
 static func tuning() -> ConfessionalTuning:
-	return load(ConfessionalTuning.PATH) as ConfessionalTuning
+	if _tuning == null:
+		_tuning = load(ConfessionalTuning.PATH) as ConfessionalTuning
+	return _tuning
 
 
 ## Kinds of which something was done and not yet told to the priest.

@@ -27,6 +27,8 @@ built files differ from the JSON.
 }
 ```
 
+- `name` at the top (optional): the text key of the speaker's name in this talk (`DialogueDef.name_key`), else the actor's.
+  Mestema is "Mestema" in the dream and "Madman" by day.
 - A node with `say` is a line of the person. Without `choices` it goes on to `to`, or ends the talk.
 - A node with `fork` says nothing: the first branch whose conditions hold is taken; the last branch has none (checked). In the
   `.tres` a fork is a node with an empty `text_key`, its branches are choices with an empty `text_key`.
@@ -110,7 +112,8 @@ func cede_fraction() -> float              # 0 to 1, for the prompt's bar
 - Saving: `Game.state.dialogue` holds npc_id and node_id while a talk is open; it is written after the node's effects. On load the service
   waits until the speaker has a body near the player and resumes there; if that has not happened after a few seconds it clears the state.
 - Dream talk (`dream: true`): no Cede, no deed, Standing or truth effects (the builder refuses them), `Game.state.dialogue` stays empty, the
-  Clock is left as it is. Speakers are any Node3D. The owner of the dream opens and closes it.
+  Clock is left as it is. Speakers are any Node3D; the look finds the `Head` bone of a speaker with a `skeleton`. The owner of
+  the dream opens and closes it (`DreamMestemaTalk`: `dlg_dream_mestema`).
 
 # Trade, theft and the price of sin (M3-10, M3-18, M3-24): contract
 
@@ -191,8 +194,8 @@ Order of the whole round and what the human picked: `studio/talk/reference.md`. 
 
 ## "Say nothing..." and "Leave..."
 
-- Every line of a waking talk that has answers ends its list with two standing rows, always in this order: "Say nothing..." and "Leave...". Not at
-  counters, not while being healed, not on lines that only go on, not in the dream (its talks stay exactly as they are). Keys `TALK_SILENCE`, `TALK_LEAVE`
+- Every line that has answers ends its list with two standing rows, always in this order: "Say nothing..." and "Leave...". Not at
+  counters, not while being healed, not on lines that only go on. Keys `TALK_SILENCE`, `TALK_LEAVE`
   in a text file of their own. They are no `DialogueChoice`: `TalkLine` marks them (`standing: int`, how many rows at the end), so that `choose`,
   the wheel, the number keys and the view treat them as rows. A fresh line never has them highlighted when there is any other answer.
 - The view sets them apart by a slightly larger gap above them, nothing else. No hint of what silence will do.
@@ -204,8 +207,8 @@ Order of the whole round and what the human picked: `studio/talk/reference.md`. 
   stays; pressing it says the talk's `shut` words through `Bus.line_said`, 4 s apart at the earliest. Shops and healing are part of the talk and shut with it.
 - JSON: top level `"enough": "words"`, `"shut": "words"` (both needed in a waking talk), node `"silence": "node id"`, and node
   `"answers_of": "node id"` = the same answers as that node (same text keys, conditions, effects), instead of `choices`; its own `silence` still counts.
-- Checks: a waking talk needs no plain answer without conditions any more where a line has at least one answer (the standing rows are the way out); a dream
-  still does. At most four plain answers as before. `silence` targets exist and count as reachable. The way-out check knows the standing rows.
+- Checks: a waking talk needs no plain answer without conditions any more where a line has at least one answer (the standing rows are the way out). In a dream
+  every line with answers has a `silence`, because nobody is shut out there. At most four plain answers as before. `silence` targets exist and count as reachable. The way-out check knows the standing rows.
 - Save in the middle of the pause: the talk resumes on the same line, nothing has happened.
 
 ## Last words

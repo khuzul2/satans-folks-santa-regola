@@ -2,6 +2,8 @@ class_name TalkFacts
 extends RefCounted
 ## A value copy of what the conditions of a conversation may ask (studio/talk/plan.md). DialogueRules reads only this.
 
+static var _tuning: TalkTuning = load(TalkTuning.PATH) as TalkTuning      # held: one that nobody holds is read from the disk each time
+
 var flags: Dictionary[StringName, int] = {}
 var items: Dictionary[StringName, int] = {}
 var status: int = 0
@@ -39,7 +41,7 @@ static func gather(npc_id: StringName) -> TalkFacts:
 	f.shadow = Soul.shadow()
 	f.sins = state.run.sins.duplicate()
 	f.last_ceded = state.run.last_ceded.duplicate()
-	f.mouth_level = (load(TalkTuning.PATH) as TalkTuning).own_mouth_level
+	f.mouth_level = _tuning.own_mouth_level
 	f.said = state.run.said.duplicate()
 	f.truths_found.assign(state.run.truths_found)
 	f.truths_spoken.assign(state.run.truths_spoken)

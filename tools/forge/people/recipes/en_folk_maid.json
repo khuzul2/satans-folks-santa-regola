@@ -1,4 +1,5 @@
 {
+ "bends": ["stand", "walk_l", "walk_r", "run_l", "run_r", "sit", "kneel", "half", "stoop", "guard", "plant", "lunge", "claw", "sidle", "sidle_r", "hew", "jab"],
  "sex": "female",
  "moving_face": true,
  "ages": {

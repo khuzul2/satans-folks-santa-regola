@@ -39,16 +39,18 @@ const SKY_GROUND: Color = Color(1.05, 1.45, 1.95)
 const SKY_SUNK_M: float = 21.0
 ## How much the water still mirrors when looked at from above (the Dream's 0.32 turns the open square grey).
 const MIRROR_FLOOR: float = 0.2
-const DEFAULT_LOUD: StringName = &"poi_square_row_5"
 ## Between the church's tower and the one hanging over it.
 const TOWER_GAP_M: float = 4.0
-const MET_FLAG: StringName = &"dream_met_mestema"
-const MESTEMA_LINES: int = 6
+const MET_FLAG: StringName = &"dream_met_mestema"      # set by his talk once the story is told
+const ANSWERED_FLAG: StringName = &"mestema_answered"  # one answer a visit
+const QUIET_FLAG: StringName = &"mestema_quiet"        # he has fallen silent for the rest of the visit
+const HEARD_FLAG: String = "dream_heard_"              # + the sleeper's actor id: heard to the last line
 const GLOWS_MAX: int = 24
 const LOOK_DOT: float = 0.96
 const LOOK_M: float = 14.0
 ## On the rim of the well, under its roof: the seat his clips are made for (tools/forge/seat_clips.py).
 const MESTEMA_AT: Vector3 = Vector3(0.571, -0.07, 0.101)
+const MESTEMA_DEAD_AT: Vector3 = Vector3(1.9, -0.1, 0.336)
 
 static var _held: Array[Resource] = []      # what the prewarm loaded: freed, it would load and compile again
 static var _prewarmed: bool = false
@@ -62,12 +64,16 @@ var roster: Array[DreamRoster.Entry] = []  # everybody of the village, here toni
 var crowd: DreamCrowd = DreamCrowd.new()
 var prewarming: bool = false               # only a few stand-ins, for the loading
 var mestema: DreamSleeper = null
+var mestema_talk: DreamMestemaTalk = null
+var loud: DreamRoster.Loud = null          # tonight's loud house and its owner
 var well: Interactable = null
 var candle_share: float = 1.0
+var shadow_override: int = -1           # set before it enters the tree; below 1: the run's Shadow
+var shade: DreamTownShadow = null
 var wrapped: int = 0                    # times the player has walked out of the haze and in again
 var _closing: float = -1.0
 var _out: int = 0                       # candles put out
-var _told_to: int = 0                   # the line of his story Mestema has got to
+var _speaker: DreamSleeper = null        # whose speech was begun last
 
 
 func _ready() -> void:
@@ -75,21 +81,27 @@ func _ready() -> void:
 	top_level = true
 	global_position = Vector3(0.0, DEPTH_M, 0.0)
 	town = DreamTownBuild.town()
+	shade = DreamTownShadow.read(shadow_override, prewarming)
 	_build_environment()
 	_build_water()
 	_build_town()
 	_build_floor()
 	var there: Array[DreamRoster.Entry] = _who_is_there()
+	loud = _tonights_loud()
 	_build_well()
 	_build_light(there)
 	_build_people(there)
 	_build_sky()
 	_build_ui()
+	speech.line_started.connect(_on_line_started)
 	_apply_level()
 	Settings.graphics_changed.connect(_apply_level)
 
 
 func enter(p_player: Player) -> void:
+	if not inside and not prewarming:
+		Game.set_flag(ANSWERED_FLAG, false)       # a visit begins
+		Game.set_flag(QUIET_FLAG, false)
 	player = p_player
 	inside = true
 	is_finished = false
@@ -108,6 +120,7 @@ func enter(p_player: Player) -> void:
 
 ## Undoes everything `enter` did; the player stays where they are (the caller places them).
 func leave() -> void:
+	mestema_talk.close()
 	inside = false
 	if player != null and is_instance_valid(player):
 		player.velocity = Vector3.ZERO
@@ -115,6 +128,12 @@ func leave() -> void:
 	_end_look()
 	_restore_lights()
 	_show_world()
+
+
+func _exit_tree() -> void:
+	if mestema_talk != null:
+		mestema_talk.close()
+	super()
 
 
 ## `share` 1..0 of the visit is left: below a quarter the candles go out one by one and the haze comes in.
@@ -127,12 +146,15 @@ func fade_out_candle(share: float) -> void:
 		lights.candles.put_out(order.slice(_out, want))
 		_out = want
 	lights.dim(1.0 - gone)
+	if candle_share <= 0.0:
+		mestema_talk.close()
 
 
 ## One house burns more than the others: a POI id, with or without its "poi_".
 func set_loud_house(id: StringName) -> void:
-	var full: StringName = id if String(id).begins_with("poi_") else StringName("poi_" + String(id))
+	var full: StringName = id if id == &"" or String(id).begins_with("poi_") else StringName("poi_" + String(id))
 	lights.set_loud_house(full, town)
+	_show_glows()
 
 
 ## How far out the haze closes, toward `dir` (unit, town xz).
@@ -216,37 +238,32 @@ func _process(delta: float) -> void:
 	if not inside:
 		return
 	crowd.step(delta, _calm, lights.candles, player.camera, player.global_position, dream_environment.fog_depth_end)
-	mestema.set_talking(speech.speaking_id() in [mestema.id, &"TOWN_MESTEMA_AGAIN"])
-	_follow_story()
-
-
-## His story counts as heard once its last line has begun.
-func _follow_story() -> void:
-	if speech.speaking_id() != mestema.id:
-		return
-	_told_to = speech.index
-	if _told_to == speech.keys.size() - 1 and not Game.flag(MET_FLAG):
-		Game.set_flag(MET_FLAG)
 
 
 func _on_sleeper(s: DreamSleeper) -> void:
-	if is_finished:
+	if is_finished or candle_share <= 0.0 or mestema_talk.is_open():
 		return
-	if speech.speaking_id() == s.id or speech.speaking_id() == StringName(String(s.id) + "_AGAIN"):
+	if s == mestema:
+		if mestema_talk.open():
+			speech.stop()
+	elif s == _speaker and speech.is_speaking():
 		speech.advance()
-		_follow_story()
-	elif s == mestema:
-		if Game.flag(MET_FLAG):
-			speech.say(&"TOWN_MESTEMA_AGAIN", [&"DREAM_TOWN_MESTEMA_AGAIN"] as Array[StringName])
-		else:
-			speech.say(s.id, s.line_keys(), _told_to)
 	else:
-		speech.say(s.id, s.line_keys())
+		_speaker = s
+		var says: StringName = loud.says if loud != null and loud.who == s.actor_id else s.id
+		speech.say(says, s.opening + DreamSpeech.line_keys(says, DreamRoster.lines_of(says)))
+
+
+## A sleeper counts as heard once the last line of their speech has begun.
+func _on_line_started(_id: StringName, index: int) -> void:
+	if _speaker != null and index == speech.keys.size() - 1:
+		Game.set_flag(StringName(HEARD_FLAG + String(_speaker.actor_id)))
 
 
 func _on_well(_actor: Node) -> void:
 	if is_finished:
 		return
+	mestema_talk.close()
 	is_finished = true
 	well.enabled = false
 	finished.emit()
@@ -322,7 +339,6 @@ func _build_floor() -> void:
 	body.name = "Collision"
 	body.collision_layer = Layers.WORLD
 	body.collision_mask = 0
-	add_child(body)
 	for i: int in range(town.shapes.size()):
 		var solid: CollisionShape3D = CollisionShape3D.new()
 		solid.shape = town.shapes[i]
@@ -337,6 +353,7 @@ func _build_floor() -> void:
 	floor_.shape = box
 	floor_.position.y = FLOOR_Y - 0.5
 	body.add_child(floor_)
+	add_child(body)          # last: a body already in the world is made anew with every shape that joins it
 
 
 ## The dead stand there awake; whoever has the watch at the held hour is not there. Decided once, as the visit
@@ -349,37 +366,51 @@ func _who_is_there() -> Array[DreamRoster.Entry]:
 	DreamRoster.dress(roster, village.wear_of if village != null else Callable())
 	var out: Array[DreamRoster.Entry] = []
 	for e: DreamRoster.Entry in roster:
-		e.awake = _is_dead(e.who)
+		e.awake = is_dead(e.who)
 		if e.awake or village == null or not village.on_watch(e.who):
 			out.append(e)
 	return out
 
 
-static func _is_dead(who: StringName) -> bool:
+## Without a village (tests, the loading) the first of the valley's order.
+func _tonights_loud() -> DreamRoster.Loud:
+	var list: Array[DreamRoster.Loud] = DreamRoster.load_loud(roster)
+	var village: VillageDirector = null if prewarming else VillageDirector.current()
+	return DreamRoster.loud_of(list, Game.state.valley.world_seed, Clock.day() if village != null else 0, is_dead,
+			village.on_watch if village != null else Callable())
+
+
+static func is_dead(who: StringName) -> bool:
 	return Game.state.valley.dead_npcs.has(who) or (Game.state.npcs.has(who) and not Game.npc(who).alive)
 
 
 func _build_people(there: Array[DreamRoster.Entry]) -> void:
-	var candle: int = lights.candles.candles.size() - _candle_holders(there)
+	var candle: int = lights.candles.candles.size() - _candle_holders(there) - shade.extra_holders()
 	for e: DreamRoster.Entry in there:
-		var act: DreamSleeperPose.Act = e.act
-		if e.awake:
-			act = DreamSleeperPose.Act.AWAKE
-		var s: DreamSleeper = _sleeper_node(StringName(e.says), e.who, e.wear, act, DreamRoster.lines_of(e.says),
-				&"PROMPT_DREAM_TOWN_SLEEPER", e.awake)
+		var s: DreamSleeper = _sleeper_node(StringName(e.says), e.who, e.wear, shade.act_of(e), DreamRoster.lines_of(e.says),
+				&"PROMPT_DREAM_TOWN_SLEEPER", e.awake, shade.prepare.bind(e.who, e.awake))
+		shade.settle(s)
 		s.position = Vector3(e.at.x, maxf(town.ground_y(e.at.x, e.at.y), -0.12), e.at.y)
-		s.rotation.y = atan2(-e.at.x, -e.at.y) + e.turn          # toward the well, `turn` from it
+		s.rotation.y = shade.yaw_of(e)
 		if not e.awake:
 			s.candle_index = candle
 			candle += 1
 		sleepers.append(s)
 		crowd.add(s)
+	var praying: DreamSleeper = shade.build_vigilio(self, lights.candles.candles.size() - 1)
+	if praying != null:
+		praying.interactable.interacted.connect(func(_actor: Node) -> void: _on_sleeper(praying))
+		crowd.add(praying)
 	var his: VillageLooks.Look = VillageLooks.load_default().looks_for(&"npc_madman")[0]
-	mestema = _sleeper_node(&"TOWN_MESTEMA", &"npc_madman", his, DreamSleeperPose.Act.SIT, MESTEMA_LINES,
-			&"PROMPT_DREAM_TOWN_MESTEMA")
-	mestema.position = MESTEMA_AT
+	var gone: bool = not prewarming and is_dead(&"npc_madman")      # then he stands before his seat like all the dead
+	mestema = _sleeper_node(&"TOWN_MESTEMA", &"npc_madman", his, DreamSleeperPose.Act.AWAKE if gone else DreamSleeperPose.Act.SIT, 0,
+			&"PROMPT_DREAM_TOWN_MESTEMA", gone)
+	mestema.position = MESTEMA_DEAD_AT if gone else MESTEMA_AT
 	mestema.rotation.y = atan2(MESTEMA_AT.x, MESTEMA_AT.z)
 	crowd.add(mestema)
+	mestema_talk = DreamMestemaTalk.new()
+	mestema_talk.sitter = mestema
+	add_child(mestema_talk)
 
 
 static func _candle_holders(there: Array[DreamRoster.Entry]) -> int:
@@ -387,9 +418,11 @@ static func _candle_holders(there: Array[DreamRoster.Entry]) -> int:
 
 
 func _sleeper_node(id: StringName, actor: StringName, wear: VillageLooks.Look, act: DreamSleeperPose.Act, lines: int,
-		prompt: StringName, awake: bool = false) -> DreamSleeper:
+		prompt: StringName, awake: bool = false, prepare: Callable = Callable()) -> DreamSleeper:
 	var s: DreamSleeper = DreamSleeper.new()
 	add_child(s)
+	if prepare.is_valid():
+		prepare.call(s)
 	s.build(id, actor, wear, act, lines, prompt, awake)
 	if s.interactable != null:
 		s.interactable.interacted.connect(func(_actor: Node) -> void: _on_sleeper(s))
@@ -416,28 +449,32 @@ func _build_light(there: Array[DreamRoster.Entry]) -> void:
 	for e: DreamRoster.Entry in there:
 		clear.append(e.at)
 	lights = DreamTownLight.new()
-	lights.build(town, clear, _candle_holders(there))
+	lights.build(town, clear, _candle_holders(there) + shade.extra_holders(), shade.candle_share(), shade.bare_spots())
 	add_child(lights)
 	for h: DreamTownBuild.House in town.houses:
 		if h.panes != null:
 			lights.panes[h.id] = _mesh(get_node("Houses") as Node3D, String(h.id) + "_panes", h.panes,
 					NO_MIRROR_LAYER if h.far_from_well > 70.0 and h.id != &"poi_inn" else RENDER_LAYER)
-	lights.set_loud_house(DEFAULT_LOUD, town)
-	var glows: PackedVector4Array = PackedVector4Array()
-	for g: Vector4 in lights.drowned:
-		if glows.size() < GLOWS_MAX:
-			glows.append(g + Vector4(0.0, DEPTH_M, 0.0, 0.0))
-	water_material.set_shader_parameter(&"glow_count", glows.size())
-	water_material.set_shader_parameter(&"glow_at", glows)
+	set_loud_house(loud.house if loud != null else &"")
+
+
+## The windows under the water, as the water glows with them.
+func _show_glows() -> void:
+	var glows: DreamTownLight.Glows = lights.glows(GLOWS_MAX, DEPTH_M)
+	water_material.set_shader_parameter(&"glow_count", glows.at.size())
+	water_material.set_shader_parameter(&"glow_loud", glows.loud_count)
+	water_material.set_shader_parameter(&"glow_at", glows.at)
 
 
 ## The village hung upside down, and over the church the church itself, its tower reaching down for the tower below.
 func _build_sky() -> void:
 	var church: DreamTownBuild.House = town.house(&"poi_church")
 	var tip: Vector3 = Vector3(0.0, -INF, 0.0)
-	for v: Vector3 in church.mesh.get_faces():
-		if v.y > tip.y:
-			tip = v
+	for surface: int in range(church.mesh.get_surface_count()):       # get_faces would build a search tree as well
+		var verts: PackedVector3Array = church.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+		for v: Vector3 in verts:
+			if v.y > tip.y:
+				tip = v
 	var flip: Transform3D = Transform3D(Basis(Vector3.RIGHT, PI), Vector3(tip.x, tip.y + TOWER_GAP_M, tip.z)) \
 			* Transform3D(Basis.IDENTITY, -tip)
 	for part: Mesh in [church.mesh, church.panes]:
@@ -460,8 +497,10 @@ func _build_sky() -> void:
 	village.lit_fraction = 0.6
 	village.clear_at = Vector2(church.at.x, church.at.z)
 	village.clear_m = 36.0
+	shade.clear_sky(village)
 	add_child(village)
 	village.build()
+	shade.populate(self, village.ground_y)
 
 
 ## Builds the village's meshes once, place by place, and compiles its shaders off screen, while the game is loading.
@@ -475,7 +514,8 @@ static func prewarm(host: Node, progress: Callable = Callable()) -> void:
 		return
 	for path: String in [DreamSleeper.SHADER, DreamWater.SHADER, DreamLook.SKY_SHADER, DreamPost.SHADER,
 			DreamCandles.FLAME_SHADER, DreamCandles.HALO_SHADER, DreamCandles.WAX_SHADER, DreamCandle.WAX_SHADER,
-			DreamCandle.FLAME_SHADER, DreamCandle.SMOKE_SHADER, DreamSleeper.SEATED_LIBRARY, DreamCandle.HOLDER_PATH]:
+			DreamCandle.FLAME_SHADER, DreamCandle.SMOKE_SHADER, DreamSleeper.SEATED_LIBRARY, DreamCandle.HOLDER_PATH,
+			DreamShadowTuning.PATH, DreamTownShadow.CROSS_SHADER]:
 		if ResourceLoader.exists(path):
 			_held.append(load(path))
 	var port: SubViewport = SubViewport.new()
@@ -517,8 +557,9 @@ static func active(tree: SceneTree) -> DreamTown:
 	return tree.get_first_node_in_group(GROUP) as DreamTown
 
 
-## `dream_town`: enters the dream village for testing; leaves, back where the player stood, when the well is touched.
-static func debug_enter(tree: SceneTree) -> String:
+## `dream_town [shadow]`: enters the dream village for testing, as it is at that Shadow if one is given; leaves, back
+## where the player stood, when the well is touched.
+static func debug_enter(tree: SceneTree, shadow: int = -1) -> String:
 	if active(tree) != null or DreamWorld.active(tree) != null:
 		return "error: a dream is already running"
 	var p: Player = tree.get_first_node_in_group(GroupNames.PLAYER) as Player
@@ -527,6 +568,7 @@ static func debug_enter(tree: SceneTree) -> String:
 	var from: Vector3 = p.global_position
 	var yaw: float = p.rotation.y
 	var place: DreamTown = (load(SCENE_PATH) as PackedScene).instantiate() as DreamTown
+	place.shadow_override = shadow
 	p.get_parent().add_child(place)
 	place.enter(p)
 	place.finished.connect(func() -> void:

@@ -175,22 +175,7 @@ func test_every_line_of_the_ten_talks_is_reached_and_none_is_a_dead_end() -> voi
 			if node.text_key != &"" and not _shown.has(String(node.text_key)):
 				missed.append(String(node.text_key))
 		missed.sort()
-		assert_eq(missed, _out_of_reach(npc_id), String(npc_id))
-
-
-## Behind Lust's wording of an answer to somebody Lust may not be used on (a line no press reaches).
-func _out_of_reach(npc_id: StringName) -> Array[String]:
-	var def: DialogueDef = _def(npc_id)
-	var out: Array[String] = []
-	if not CedeRules.lust_target_allowed(Content.actor(npc_id)):
-		for node: DialogueNode in def.nodes:
-			for c: DialogueChoice in node.choices:
-				var to: StringName = c.by_sin_next.get(Enums.Sin.LUST, &"")
-				var key: String = String(DialogueRules.node_of(def, to).text_key) if to != &"" else ""
-				if key != "" and not out.has(key):
-					out.append(key)
-	out.sort()
-	return out
+		assert_eq(missed, [] as Array[String], String(npc_id))
 
 
 func _row(t: Talk, words: String) -> int:

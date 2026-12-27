@@ -18,6 +18,7 @@ extends Node3D
 ## pair swaps as a whole, up to 22 m off for an instance); ferns, grass and rocks pop by cell (ground cover, 38-130 m).
 ## A tree with the recipe key `light_shadow` casts the shadow of its LOD1 mesh, drawn for the shadow alone, where LOD0 stands: its
 ## levels are the same boughs with fewer faces, and lamps and sun draw every shadow again.
+## A single mesh with the recipe key `far_meshes` (the old bare trees) gives way to lighter ones with distance, in the same 32 m cells.
 ## The player's Graphics level stretches the distances between a tree's levels (GraphicsTuning.tree_range), also on the nodes
 ## already built; the billboard's far end and the single-level species stay.
 ## A species with the recipe key `sight_radius` (the firs) has low boughs that hide who stands behind them: two upright faces crossed in the
@@ -161,9 +162,41 @@ func _load_species(species_name: String, info: Dictionary) -> void:
 				"shadows": kind == "rock" and JsonUtil.get_bool(info, "shadow", true),
 				"slot": 0,
 			})
+			_add_far_meshes(levels, JsonUtil.get_array(info, "far_meshes"))
+			if not JsonUtil.get_array(info, "far_meshes").is_empty():
+				shape_offset = Vector3(0.0, shape_offset.y, 0.0)     # an old tree's crown reaches further to one side: its trunk stands on the axis
 		mesh_root.free()
 	species[species_name] = {"kind": kind, "levels": levels, "radius": radius, "height": height, "offset": shape_offset,
 			"lean": JsonUtil.get_float(info, "lean_deg"), "hull": hull, "sight_radius": JsonUtil.get_float(info, "sight_radius", 0.0)}
+
+
+## Recipe key `far_meshes` of a single mesh: [[path, from this many metres on], ...], lighter meshes that take over with distance. The first of
+## them casts the shadow of the near one too.
+func _add_far_meshes(levels: Array[Dictionary], far: Array) -> void:
+	for i: int in range(far.size()):
+		var entry: Array = far[i]
+		var packed: PackedScene = load(str(entry[0])) as PackedScene
+		if packed == null:
+			push_error("VegetationField: cannot load %s" % str(entry[0]))
+			return
+		var root: Node3D = packed.instantiate() as Node3D
+		var mi: MeshInstance3D = _first_mesh(root)
+		var level: Dictionary = levels[-1].duplicate()
+		level["mesh"] = FarHaze.misted_mesh(mi.mesh)
+		level["xform"] = _relative_transform(mi, root)
+		level["begin"] = JsonUtil.to_float(entry[1])
+		level["slot"] = LEVEL_NODES.size() - 1 if i == far.size() - 1 else i + 1
+		level["shadows"] = i == 0
+		root.free()
+		for near: Dictionary in [levels[-1], level] as Array[Dictionary]:
+			near["tree"] = true                                # the player's Graphics level stretches these distances like the other trees'
+		levels[-1]["end"] = level["begin"]
+		levels[-1]["end_margin"] = 0.0
+		if i == 0:
+			levels[0]["shadows"] = false
+			levels[0]["shadow_mesh"] = level["mesh"]
+			levels[0]["shadow_xform"] = level["xform"]
+		levels.append(level)
 
 
 static func _first_mesh(node: Node) -> MeshInstance3D:
@@ -309,7 +342,7 @@ func _build_coarse() -> void:
 		var shifted: Dictionary = level.duplicate()
 		if info["kind"] == "tree" and li == 1:
 			shifted["shift"] = COARSE_BEGIN_SHIFT
-		_add_level_multimesh(coarse_node, "%s_L%d_%d_%d" % [species_name, li, key.x, key.y], shifted, list)
+		_add_level(coarse_node, "%s_L%d_%d_%d" % [species_name, li, key.x, key.y], shifted, list)
 
 
 func _add_multimeshes(node: Node3D, species_name: String, info: Dictionary, placed: Array) -> void:
@@ -331,13 +364,19 @@ func _add_multimeshes(node: Node3D, species_name: String, info: Dictionary, plac
 				coarse_list.append(placed_xf)
 			continue
 		var level: Dictionary = raw[li]
-		_add_level_multimesh(node, "%s_L%d" % [species_name, li], level, placed)
-		if level.has("shadow_mesh"):
-			var caster: Dictionary = level.duplicate()
-			caster["mesh"] = level["shadow_mesh"]
-			caster["xform"] = level["shadow_xform"]
-			caster["shadows_only"] = true
-			_add_level_multimesh(node, "%s_Shadow" % species_name, caster, placed)
+		_add_level(node, "%s_L%d" % [species_name, li], level, placed)
+
+
+## A level, and where a lighter mesh casts its shadow, that one, drawn for the shadow alone.
+func _add_level(node: Node3D, node_name: String, level: Dictionary, placed: Array) -> void:
+	_add_level_multimesh(node, node_name, level, placed)
+	if level.has("shadow_mesh"):
+		var caster: Dictionary = level.duplicate()
+		caster["mesh"] = level["shadow_mesh"]
+		caster["xform"] = level["shadow_xform"]
+		caster["shadows"] = true
+		caster["shadows_only"] = true
+		_add_level_multimesh(node, node_name + "_Shadow", caster, placed)
 
 
 func _add_level_multimesh(node: Node3D, node_name: String, level: Dictionary, placed: Array) -> void:

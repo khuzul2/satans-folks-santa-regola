@@ -134,8 +134,8 @@ func test_lust_words_only_what_may_be_said() -> void:
 	_sin(Enums.Sin.LUST, 3)
 	var speaker: ActorDef = Content.actor(&"npc_baker")
 	var could: bool = speaker.can_lust
-	speaker.can_lust = false
-	assert_eq(_keys(_talk()), _plain([1, 2, 3]))
+	speaker.can_lust = false                    # words only: they go to every grown person, ceding does not
+	assert_eq(_keys(_talk()), _plain([1, "2_LUST", 3]))
 	speaker.can_lust = true
 	assert_eq(_keys(_talk()), _plain([1, "2_LUST", 3]))
 	speaker.age_years = 16
@@ -244,7 +244,7 @@ func test_a_dream_talk_is_never_worded() -> void:
 	_sin(Enums.Sin.IRE, 5)
 	var t: Talk = Talk.new(def)
 	t.begin()
-	assert_eq(t.line.choice_keys, _plain([1, 2, 3]))
+	assert_eq(t.line.choice_keys.slice(0, -t.line.standing), _plain([1, 2, 3]))
 
 
 # --- over a line: in the ear and from memory ---

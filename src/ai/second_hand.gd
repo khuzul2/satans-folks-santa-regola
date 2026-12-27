@@ -76,7 +76,7 @@ static func of(sk: Skeleton3D, stance: Animation, weapon: Transform3D, steps: Ar
 	if out._l.has(-1) or out._r.has(-1) or sk.find_bone(THUMB) < 0 or sk.get_bone_parent(out._l[0]) != sk.get_bone_parent(out._r[0]):
 		return null
 	out._weapon = Transform3D(weapon.basis.orthonormalized(), weapon.origin)
-	out._palm = _palm_of(sk)
+	out._palm = palm_of(sk)
 	out._knuckles = sk.get_bone_rest(sk.find_bone(KNUCKLES[1])).origin.normalized()
 	var turns: Dictionary[int, Quaternion] = {}
 	for i: int in range(stance.get_track_count()):
@@ -110,7 +110,7 @@ static func _under(sk: Skeleton3D, bone: int, above: int) -> bool:
 	return at == above
 
 
-static func _palm_of(sk: Skeleton3D) -> Vector3:
+static func palm_of(sk: Skeleton3D) -> Vector3:
 	var mid: Vector3 = Vector3.ZERO
 	for n: StringName in KNUCKLES:
 		mid += sk.get_bone_rest(sk.find_bone(n)).origin * 0.25

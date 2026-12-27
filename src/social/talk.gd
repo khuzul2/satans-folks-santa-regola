@@ -13,7 +13,7 @@ const SPENT_BY_THE_ANSWER: Array[StringName] = [CedeRules.LUST_FORCE, CedeRules.
 const DEED_WITNESSES: int = 1                # the one spoken to
 const LEAVE_KEY: StringName = &"SHOP_LEAVE"  # the last row of every counter
 const STOP_KEY: StringName = &"SHOP_STOP"    # the only row while the player is being healed
-const SILENCE_KEY: StringName = &"TALK_SILENCE"      # the two standing rows under the answers of a waking talk
+const SILENCE_KEY: StringName = &"TALK_SILENCE"      # the two standing rows under the answers of a line
 const WALK_KEY: StringName = &"TALK_LEAVE"
 const STANDING_ROWS: int = 2
 const SAID_KEPT: int = 300                   # answers remembered in a run
@@ -203,6 +203,9 @@ func _end_silence() -> void:
 	if _def.box != &"":                                  # a voice in the box is not shut: it is over
 		close(&"end")
 		return
+	if _def.dream:                           # nobody is shut out in a dream, and its people by day know nothing of it
+		close(&"enough")
+		return
 	Game.npc(_def.npc_id).shut_until = DialogueRules.next_bell(Clock.absolute_hours(), Clock.now_hours(), Clock.tuning)
 	_had_enough = true
 	if _def.enough_key == &"":
@@ -328,7 +331,7 @@ func _show(node: DialogueNode) -> void:
 		_fill_counter(node, shown)
 	else:
 		shown.choice_keys.append_array(_on_screen)
-		if not _def.dream and not node.choices.is_empty():     # the way out, even when no answer's conditions hold
+		if not node.choices.is_empty():     # the way out, even when no answer's conditions hold
 			shown.choice_keys.append(SILENCE_KEY)
 			shown.choice_keys.append(WALK_KEY)
 			shown.standing = STANDING_ROWS
@@ -360,18 +363,13 @@ func _word_one(facts: TalkFacts) -> void:
 	if _def.dream or _def.box != &"":                 # through the lattice the sins word nothing
 		return
 	var sin_id: int = DialogueRules.speaking_sin(facts)
-	if sin_id < 0 or (sin_id == Enums.Sin.LUST and not _may_flatter()):
+	if sin_id < 0 or (sin_id == Enums.Sin.LUST and not _may_tempt()):
 		return
 	for c: DialogueChoice in _choices:
 		if c.by_sin.has(sin_id):
 			_worded = c
 			_worded_sin = sin_id
 			return
-
-
-## Lust words nothing that is said to who may never be part of it.
-func _may_flatter() -> bool:
-	return _may_tempt() and CedeRules.lust_target_allowed(Content.actor(_def.npc_id))
 
 
 ## What Satan says over this line, or &"". A line shown again, or taken up after a load, has the same and costs nothing.

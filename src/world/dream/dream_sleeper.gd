@@ -7,6 +7,7 @@ extends Node3D
 
 const LIBRARY: String = "res://assets/forged/characters/humanoid_animations.res"
 const SHADER: String = "res://shaders/dream_sleeper.gdshader"
+const SKIN_SHADER: String = "res://shaders/film_skin.gdshader"
 const SEATED_LIBRARY: String = "res://assets/forged/characters/clips/mestema_clips.res"
 const SEATED_IDLE: StringName = &"mestema_sit_idle"
 const SEATED_TALK: StringName = &"mestema_sit_talk"
@@ -38,6 +39,12 @@ var body_path: String = ""
 var candle_index: int = -1             # its flame in DreamTown's candles
 var awake: bool = false
 var notice_m: float = NOTICE_M
+# set before `build`, where the Shadow changes them (DreamTownShadow)
+var eyes_open: bool = false
+var bare_handed: bool = false            # no work in the hands: the right arm hangs
+var follows: bool = true                 # the head turns after the visitor
+var cloth: Color = Color(0.0, 0.0, 0.0, 0.0)      # a dye of its own for the clothes; no alpha: none
+var opening: Array[StringName] = []      # said before the own lines
 var _clips: AnimationPlayer = null
 var _candle_wax: Node3D = null
 var _tools: DreamSleeperTools = null
@@ -58,13 +65,15 @@ func build(p_id: StringName, p_actor: StringName, wear: VillageLooks.Look, act: 
 	var model: Node3D = (load(body_path) as PackedScene).instantiate() as Node3D
 	add_child(model)
 	VillageLooks.dye(model, wear.material())
+	if cloth.a > 0.0:
+		_dye_cloth(model)
 	for found: Node in model.find_children("*", "Skeleton3D", true, false):
 		skeleton = found as Skeleton3D
 	for found: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = found as MeshInstance3D
 		mi.layers = DreamPlace.RENDER_LAYER
-		if not seated and not awake:
-			_shut_eyes(mi, wear.key())
+		if not seated and not awake and not eyes_open:
+			_shut_eyes(mi, wear.key() if cloth.a <= 0.0 else StringName("%s%s" % [wear.key(), cloth.to_html()]))
 	var player_: AnimationPlayer = AnimationPlayer.new()
 	model.add_child(player_)
 	_clips = player_
@@ -80,6 +89,7 @@ func build(p_id: StringName, p_actor: StringName, wear: VillageLooks.Look, act: 
 	player_.seek(float(absi(hash(p_actor)) % 100) / 40.0, true)      # no two breathe in step
 	pose = DreamSleeperPose.new()
 	pose.act = act
+	pose.bare = bare_handed
 	pose.time = float(absi(hash(p_actor)) % 100) / 17.0
 	skeleton.add_child(pose)
 	pose.modification_processed.connect(_hold)      # the hands are only there while the modifiers run
@@ -106,11 +116,13 @@ func build(p_id: StringName, p_actor: StringName, wear: VillageLooks.Look, act: 
 
 
 func line_keys() -> Array[StringName]:
-	return DreamSpeech.line_keys(id, lines)
+	return opening + DreamSpeech.line_keys(id, lines)
 
 
 ## The head follows `player_at` when near or looked at; `looked` is whether the player is looking.
 func watch(player_at: Vector3, looked: bool, delta: float) -> void:
+	if not follows:
+		return
 	var to: Vector3 = to_local(player_at)
 	var near: bool = Vector2(to.x, to.z).length() < notice_m or looked
 	var most: float = DreamSleeperPose.turn_max(pose.act)
@@ -119,7 +131,7 @@ func watch(player_at: Vector3, looked: bool, delta: float) -> void:
 	pose.lift = move_toward(pose.lift, 1.0 if near else 0.0, delta * TURN_PER_S)
 
 
-## Mestema's hands go with his words.
+## Mestema's hands go with his words (DreamMestemaTalk).
 func set_talking(value: bool) -> void:
 	var want: StringName = SEATED_TALK if value else SEATED_IDLE
 	if pose.act == DreamSleeperPose.Act.SIT and _clips.current_animation != want:
@@ -206,13 +218,25 @@ func _build_body() -> void:
 	add_child(body)
 
 
+func _dye_cloth(model: Node3D) -> void:
+	for found: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = found as MeshInstance3D
+		var own: ShaderMaterial = mi.get_active_material(0) as ShaderMaterial if mi.mesh != null else null
+		if own == null:
+			continue
+		var mat: ShaderMaterial = own.duplicate() as ShaderMaterial
+		mat.set_shader_parameter(&"cloth_a", cloth)
+		mat.set_shader_parameter(&"cloth_b", cloth)
+		mi.set_surface_override_material(0, mat)
+
+
 ## A film villager's body gets the sleeper's skin (eyes shut); any other keeps its own and only bows its head.
 func _shut_eyes(mi: MeshInstance3D, look: StringName) -> void:
 	if mi.mesh == null:
 		return
 	for s: int in range(mi.mesh.get_surface_count()):
 		var own: ShaderMaterial = mi.get_active_material(s) as ShaderMaterial
-		if own == null or own.shader.resource_path != "res://shaders/film_skin.gdshader":
+		if own == null or own.shader.resource_path != SKIN_SHADER:
 			continue
 		var key: String = "%s:%d" % [look, s]
 		if _lids.has(key):
@@ -232,10 +256,38 @@ func _shut_eyes(mi: MeshInstance3D, look: StringName) -> void:
 		_lids[key] = mat
 
 
-## The skin just under an eye, read from the body's own albedo: the colour of its lids.
+## The colour of a body's lids: from the table (DreamLidColors), or for a body not in it read here and now.
 func _lid_color(mesh: Mesh, surface: int, albedo: Texture2D) -> Color:
 	if _lid_colors.has(body_path):
 		return _lid_colors[body_path]
+	var table: DreamLidColors = load(DreamLidColors.PATH) as DreamLidColors \
+			if ResourceLoader.exists(DreamLidColors.PATH) else null
+	var body: StringName = StringName(body_path.get_file().get_basename())
+	var color: Color = table.colors[body] if table != null and table.colors.has(body) \
+			else read_lid_color(mesh, surface, albedo)
+	_lid_colors[body_path] = color
+	return color
+
+
+## The lid colour of a body as `_shut_eyes` would read it, from its model; no alpha: it has no film skin to shut.
+static func body_lid_color(body: StringName) -> Color:
+	var model: Node = (load(BODY_DIR % [body, body]) as PackedScene).instantiate()
+	var color: Color = Color(0.0, 0.0, 0.0, 0.0)
+	for found: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = found as MeshInstance3D
+		for s: int in range(mi.mesh.get_surface_count() if mi.mesh != null else 0):
+			var own: ShaderMaterial = mi.get_active_material(s) as ShaderMaterial
+			if color.a <= 0.0 and own != null and own.shader.resource_path == SKIN_SHADER:
+				var albedo: Texture2D = null
+				if own.get_shader_parameter(&"albedo_tex") is Texture2D:
+					albedo = own.get_shader_parameter(&"albedo_tex")
+				color = read_lid_color(mi.mesh, s, albedo)
+	model.free()
+	return color
+
+
+## The skin just under an eye, read from the body's own albedo.
+static func read_lid_color(mesh: Mesh, surface: int, albedo: Texture2D) -> Color:
 	var color: Color = Color(0.45, 0.3, 0.24)
 	var arrays: Array = mesh.surface_get_arrays(surface)
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
@@ -257,5 +309,4 @@ func _lid_color(mesh: Mesh, surface: int, albedo: Texture2D) -> Color:
 				best = verts[i].distance_squared_to(want)
 				color = image.get_pixel(clampi(int(uvs[i].x * image.get_width()), 0, image.get_width() - 1),
 						clampi(int(uvs[i].y * image.get_height()), 0, image.get_height() - 1))
-	_lid_colors[body_path] = color
 	return color

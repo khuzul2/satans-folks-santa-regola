@@ -6,6 +6,8 @@ extends Node
 
 const STREAM: StringName = &"rumour"
 
+static var _tuning: RumourTuning
+
 
 func _ready() -> void:
 	Bus.deed_committed.connect(on_deed)
@@ -24,8 +26,11 @@ func _physics_process(_delta: float) -> void:
 	settle()
 
 
+## Held: Godot reads a resource nobody holds from the disk each time it is loaded.
 static func tuning() -> RumourTuning:
-	return load(RumourTuning.PATH) as RumourTuning
+	if _tuning == null:
+		_tuning = load(RumourTuning.PATH) as RumourTuning
+	return _tuning
 
 
 static func defs() -> Array[RumourDef]:
