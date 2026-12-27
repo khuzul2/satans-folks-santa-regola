@@ -76,7 +76,7 @@ Flags that talks use: `met_<role>`; `dream_heard_<npc id>` (heard them in the dr
 
 ## 3. "Say nothing..." and "Leave..."
 
-- Both stand under the answers of **every** line that has answers, always last and in this order. Not at counters, not while being healed, not in the dream, not on lines that only go on.
+- Both stand under the answers of **every** line that has answers, always last and in this order. Not at counters, not while being healed, not on lines that only go on.
 - **Leave** ends the talk at once. It costs nothing.
 - **Say nothing** is followed by a pause of 1.6 s, always the same, in which nothing can be done. Then one of three things happens, and the game never hints which:
   1. They can't bear it and say more.
@@ -115,7 +115,7 @@ Flags that talks use: `met_<role>`; `dream_heard_<npc id>` (heard them in the dr
 
 ## 8. Talks of the dream
 
-- `"dream": true`. No temptation, deed, Standing or Truth, nothing saved, no standing rows, nobody can be shut. What is heard there sets `dream_heard_<npc id>`, which opens answers by day.
+- `"dream": true`. No temptation, deed, Standing or Truth, nothing saved. "Say nothing..." and "Leave..." stand under the answers as by day, but nobody can be shut: every line with answers needs a `silence` (`dialogue_dream_silence`). Mestema remarks on the first silence and falls silent for the rest of the visit at the second; no question is lost. What is heard there sets `dream_heard_<npc id>`, which opens answers by day.
 
 ## 9. Last words
 

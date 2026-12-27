@@ -389,8 +389,8 @@ func _silence(node: Dictionary, fields: Array[String], node_ids: Array[String], 
 	if not node.has("silence"):
 		return
 	var to: String = str(node["silence"])
-	if dream or not (node.has("choices") or node.has("answers_of")):
-		_fail("%s: `silence` is for a line with answers in a waking talk" % what)
+	if not (node.has("choices") or node.has("answers_of")):
+		_fail("%s: `silence` is for a line with answers" % what)
 	if not node_ids.has(to):
 		_fail("%s: `silence` is no node: `%s`" % [what, to])
 	fields.append("silence_id = &\"%s\"" % to)

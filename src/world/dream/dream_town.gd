@@ -43,6 +43,7 @@ const MIRROR_FLOOR: float = 0.2
 const TOWER_GAP_M: float = 4.0
 const MET_FLAG: StringName = &"dream_met_mestema"      # set by his talk once the story is told
 const ANSWERED_FLAG: StringName = &"mestema_answered"  # one answer a visit
+const QUIET_FLAG: StringName = &"mestema_quiet"        # he has fallen silent for the rest of the visit
 const HEARD_FLAG: String = "dream_heard_"              # + the sleeper's actor id: heard to the last line
 const GLOWS_MAX: int = 24
 const LOOK_DOT: float = 0.96
@@ -100,6 +101,7 @@ func _ready() -> void:
 func enter(p_player: Player) -> void:
 	if not inside and not prewarming:
 		Game.set_flag(ANSWERED_FLAG, false)       # a visit begins
+		Game.set_flag(QUIET_FLAG, false)
 	player = p_player
 	inside = true
 	is_finished = false

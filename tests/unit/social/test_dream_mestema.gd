@@ -5,6 +5,9 @@ extends TestCase
 
 const ID: StringName = &"dlg_dream_mestema"
 const ANSWERED: StringName = &"mestema_answered"
+const QUIET: StringName = &"mestema_quiet"
+const LEAVE: int = -1                         # picks: the two standing rows
+const SILENCE: int = -2
 const ERRANDS: PackedStringArray = ["garlic", "bed", "dose", "chain", "hands"]
 const PEOPLE: Array[StringName] = [&"npc_innkeeper", &"npc_herbalist", &"npc_blacksmith"]
 const ASKED: Array[StringName] = [&"asked_innkeeper_bed", &"asked_herbalist_dose", &"asked_blacksmith_chain"]
@@ -29,6 +32,7 @@ func _def() -> DialogueDef:
 ## One visit: `pick` of the answers on screen at the first choice. The keys of the lines said.
 func _visit(pick: int) -> Array[StringName]:
 	Game.set_flag(ANSWERED, false)
+	Game.set_flag(QUIET, false)
 	return _talk(pick)
 
 
@@ -45,8 +49,10 @@ func _talk(pick: int) -> Array[StringName]:
 		if t.line.choice_keys.is_empty():
 			t.confirm()
 		else:
-			assert_eq(tr(t.line.choice_keys[t.line.choice_keys.size() - 1]), "Not now.", "a way out")
-			t.choose(mini(pick, t.line.choice_keys.size() - 1))
+			var rows: int = t.line.choice_keys.size()
+			assert_eq(t.line.choice_keys.slice(rows - 2), [Talk.SILENCE_KEY, Talk.WALK_KEY] as Array[StringName])
+			t.choose(rows + pick if pick < 0 else mini(pick, rows - 1))
+			t.tick(5.0)
 	assert_false(t.is_open(), "the talk ends: %s" % str(out))
 	assert_eq(Game.state.dialogue.npc_id, &"", "nothing of it is saved")
 	return out
@@ -72,8 +78,31 @@ func test_twelve_visits_and_more_until_he_has_nothing_left() -> void:
 		assert_true(_visit(0).has(&"DLG_DREAM_MESTEMA_EMPTY"), "and he still sits there to be sat with")
 
 
-func test_not_now_costs_no_answer() -> void:
-	_visit(3)
+func test_two_silences_end_the_visit_and_cost_no_question() -> void:
+	var said: Array[StringName] = _visit(SILENCE)
+	assert_eq(said.slice(-3), [&"DLG_DREAM_MESTEMA_ASK_1", &"DLG_DREAM_MESTEMA_HUSH_1", &"DLG_DREAM_MESTEMA_QUIET"] as Array[StringName])
+	assert_eq(_talk(0), [&"DLG_DREAM_MESTEMA_STILL"] as Array[StringName], "not another word in this visit")
+	assert_eq(Game.npc(&"npc_madman").shut_until, -1.0, "by day he knows nothing of it")
+	assert_eq(_answers(), 0)
+	assert_true(_visit(0).has(&"DLG_DREAM_MESTEMA_CAVE_2"), "the question is still there the next night")
+
+
+func test_a_question_can_be_asked_after_one_silence() -> void:
+	Game.set_flag(&"dream_met_mestema")
+	var t: Talk = Talk.new(_def())
+	t.begin()
+	t.confirm()
+	var asked: Array[StringName] = t.line.choice_keys.duplicate()
+	t.choose(asked.size() + SILENCE)
+	t.tick(5.0)
+	assert_eq(t.line.text_key, &"DLG_DREAM_MESTEMA_HUSH_1")
+	assert_eq(t.line.choice_keys.size(), asked.size(), "the same answers")
+	t.choose(0)
+	assert_eq(t.line.text_key, &"DLG_DREAM_MESTEMA_CAVE_1")
+
+
+func test_leaving_costs_no_answer() -> void:
+	_visit(LEAVE)
 	assert_false(Game.flag(ANSWERED))
 	assert_true(_talk(0).has(&"DLG_DREAM_MESTEMA_CAVE_1"), "asked after all")
 
@@ -82,7 +111,7 @@ func test_not_now_costs_no_answer() -> void:
 func _state_key(flags: Dictionary, dead: Array) -> String:
 	var names: PackedStringArray = []
 	for f: Variant in flags:
-		if str(f) != String(ANSWERED):
+		if str(f) != String(ANSWERED) and str(f) != String(QUIET):
 			names.append(str(f))
 	names.sort()
 	return "%s|%s" % [",".join(names), str(dead)]
@@ -106,7 +135,7 @@ func test_every_order_of_visits_reaches_every_line_and_runs_dry() -> void:
 		var flags: Dictionary = entry[0]
 		var were_dead: Array = entry[1]
 		for night: String in ["done", "left", "dead", "known", "shut", "late"]:
-			for pick: int in range(4):
+			for pick: int in [SILENCE, LEAVE, 0, 1, 2] as Array[int]:
 				for shadow: int in ([1, 3, 4, 5] if flags.size() == 4 else [1]):
 					Game.state.run.flags.assign(flags.duplicate())
 					Game.state.run.shadow_start = shadow
@@ -144,6 +173,8 @@ func test_every_order_of_visits_reaches_every_line_and_runs_dry() -> void:
 						assert_eq(after, before + 1, "%s: the first answer on screen is a question: %s" % [night, str(said)])
 					if after > before:
 						assert_eq(_talk(0), [&"DLG_DREAM_MESTEMA_CANDLE"] as Array[StringName])
+					elif Game.flag(QUIET):
+						assert_eq(_talk(0), [&"DLG_DREAM_MESTEMA_STILL"] as Array[StringName])
 					var key: String = _state_key(Game.state.run.flags, dead)
 					if not known.has(key):
 						known[key] = true

@@ -46,17 +46,14 @@ DLG_DREAM_MESTEMA_ASK_1,One question. What do you want to know?
 DLG_DREAM_MESTEMA_ASK_1_C1,What is in the northern cave?
 DLG_DREAM_MESTEMA_ASK_1_C2,What does Satan want with me?
 DLG_DREAM_MESTEMA_ASK_1_C3,What is this place?
-DLG_DREAM_MESTEMA_ASK_1_C4,Not now.
 DLG_DREAM_MESTEMA_ASK_2,You keep coming back. Then you can have the questions that hurt. One of them.
 DLG_DREAM_MESTEMA_ASK_2_C1,What went wrong with your circle?
 DLG_DREAM_MESTEMA_ASK_2_C2,Is the Baron dead?
 DLG_DREAM_MESTEMA_ASK_2_C3,Whom can I trust up there?
-DLG_DREAM_MESTEMA_ASK_2_C4,Not now.
 DLG_DREAM_MESTEMA_ASK_3,There is not much left in me that you have not had. Ask.
 DLG_DREAM_MESTEMA_ASK_3_C1,Why are you mad by day?
 DLG_DREAM_MESTEMA_ASK_3_C2,Where were you when they voted?
 DLG_DREAM_MESTEMA_ASK_3_C3,How does it end?
-DLG_DREAM_MESTEMA_ASK_3_C4,Not now.
 DLG_DREAM_MESTEMA_BARON_1,"He was carried to his grave, and he let them. That is all I will say about dead."
 DLG_DREAM_MESTEMA_BARON_2,Go there by day if you must go. By day he keeps still. And do not give him anything that is warm.
 DLG_DREAM_MESTEMA_BED_DEAD,The innkeeper is standing over there with his eyes open. Now nobody can tell you whose bed it was. Now it is his.
@@ -93,13 +90,18 @@ DLG_DREAM_MESTEMA_GREET_4,There is a man here tonight who does not belong to the
 DLG_DREAM_MESTEMA_GREET_5,"Do not look at their eyes. They are not looking at you, and you should be glad of that."
 DLG_DREAM_MESTEMA_HANDS_NO,"There is blood on you. It does not wash off in here, whatever it looks like. Out there it does. Try that first."
 DLG_DREAM_MESTEMA_HANDS_YES,"Let me see your hands. Clean. You would not believe how seldom I see that, from down here."
+DLG_DREAM_MESTEMA_HUSH_1,You do not ask. For thirty years nobody has. I had hoped that you would be the one.
+DLG_DREAM_MESTEMA_HUSH_2,Careful. Whoever is quiet in here begins to hear the water. After a while it says names.
+DLG_DREAM_MESTEMA_HUSH_3,I can be quiet too. I was quiet when they shut the cave. I have never been so good at anything.
 DLG_DREAM_MESTEMA_MAD_1,"I know a number. I scratched it into my wall, so that I would not have to carry it in my head. It came back in at the window."
 DLG_DREAM_MESTEMA_MAD_2,"If you come to my hut, I will talk of birds and bones. Do not listen to me. Read the wall."
 DLG_DREAM_MESTEMA_NO_WISH,I want nothing from you tonight. Go and look at them while your candle lasts.
 DLG_DREAM_MESTEMA_PLACE_1,It is the village on the evening when it decided. It has never got past that evening. So they come back every night and work.
 DLG_DREAM_MESTEMA_PLACE_2,The water came later. I think that it is only what they never said. It has to go somewhere.
+DLG_DREAM_MESTEMA_QUIET,Then we will both listen. I shall not say another word tonight. You will still have your question tomorrow.
 DLG_DREAM_MESTEMA_SATAN_1,"Hands. He has no hands of his own. He has to borrow them, one after the other, and he always says please."
 DLG_DREAM_MESTEMA_SATAN_2,"What he gives you is real, and so is the price. He never lies about it. He only waits until you have stopped asking."
+DLG_DREAM_MESTEMA_STILL,Listen.
 DLG_DREAM_MESTEMA_STORY_1,"You are awake in here. Good. So am I. Out there I am not, so listen now."
 DLG_DREAM_MESTEMA_STORY_2,They call me Mestema. I sold the Baron his books. I cut his stone and drew his circle.
 DLG_DREAM_MESTEMA_STORY_3,A thing that is opened like that does not close by itself. You are standing in the gap.

@@ -2,6 +2,7 @@
   "id": "dlg_dream_mestema", "npc": "npc_madman", "name": "NPC_MESTEMA_NAME", "dream": true, "start": "in",
   "nodes": [
     {"id": "in", "fork": [
+      {"to": "still", "if": [{"flag": "mestema_quiet"}]},
       {"to": "candle", "if": [{"flag": "mestema_answered"}]},
       {"to": "greet_5", "if": [{"flag": "dream_met_mestema"}, {"shadow": [5, 6]}]},
       {"to": "greet_4", "if": [{"flag": "dream_met_mestema"}, {"shadow": [4, 4]}]},
@@ -80,21 +81,23 @@
       {"to": "ask_3", "if": [{"flag": "mestema_said_vote", "not": true}]},
       {"to": "ask_3", "if": [{"flag": "mestema_said_end", "not": true}]},
       {"to": "empty"}]},
-    {"id": "ask_1", "say": "One question. What do you want to know?", "choices": [
+    {"id": "ask_1", "say": "One question. What do you want to know?", "silence": "hush_1", "choices": [
       {"say": "What is in the northern cave?", "to": "cave_1", "if": [{"flag": "mestema_said_cave", "not": true}]},
       {"say": "What does Satan want with me?", "to": "satan_1", "if": [{"flag": "mestema_said_satan", "not": true}]},
-      {"say": "What is this place?", "to": "place_1", "if": [{"flag": "mestema_said_place", "not": true}]},
-      {"say": "Not now."}]},
-    {"id": "ask_2", "say": "You keep coming back. Then you can have the questions that hurt. One of them.", "choices": [
+      {"say": "What is this place?", "to": "place_1", "if": [{"flag": "mestema_said_place", "not": true}]}]},
+    {"id": "ask_2", "say": "You keep coming back. Then you can have the questions that hurt. One of them.", "silence": "hush_2", "choices": [
       {"say": "What went wrong with your circle?", "to": "circle_1", "if": [{"flag": "mestema_said_circle", "not": true}]},
       {"say": "Is the Baron dead?", "to": "baron_1", "if": [{"flag": "mestema_said_baron", "not": true}]},
-      {"say": "Whom can I trust up there?", "to": "trust_1", "if": [{"flag": "mestema_said_trust", "not": true}]},
-      {"say": "Not now."}]},
-    {"id": "ask_3", "say": "There is not much left in me that you have not had. Ask.", "choices": [
+      {"say": "Whom can I trust up there?", "to": "trust_1", "if": [{"flag": "mestema_said_trust", "not": true}]}]},
+    {"id": "ask_3", "say": "There is not much left in me that you have not had. Ask.", "silence": "hush_3", "choices": [
       {"say": "Why are you mad by day?", "to": "mad_1", "if": [{"flag": "mestema_said_mad", "not": true}]},
       {"say": "Where were you when they voted?", "to": "vote_1", "if": [{"flag": "mestema_said_vote", "not": true}]},
-      {"say": "How does it end?", "to": "end_1", "if": [{"flag": "mestema_said_end", "not": true}]},
-      {"say": "Not now."}]},
+      {"say": "How does it end?", "to": "end_1", "if": [{"flag": "mestema_said_end", "not": true}]}]},
+    {"id": "hush_1", "say": "You do not ask. For thirty years nobody has. I had hoped that you would be the one.", "silence": "quiet", "answers_of": "ask_1"},
+    {"id": "hush_2", "say": "Careful. Whoever is quiet in here begins to hear the water. After a while it says names.", "silence": "quiet", "answers_of": "ask_2"},
+    {"id": "hush_3", "say": "I can be quiet too. I was quiet when they shut the cave. I have never been so good at anything.", "silence": "quiet", "answers_of": "ask_3"},
+    {"id": "quiet", "say": "Then we will both listen. I shall not say another word tonight. You will still have your question tomorrow.", "do": [{"flag": "mestema_quiet"}]},
+    {"id": "still", "say": "Listen."},
 
     {"id": "cave_1", "say": "People. They were sick, and the village was afraid. It put them in and shut it behind them.", "do": [{"flag": "mestema_answered"}], "to": "cave_2"},
     {"id": "cave_2", "say": "Everybody up there will tell you that they were dead already. Ask how many. Then watch who starts to count.", "do": [{"flag": "mestema_said_cave"}], "to": "wish"},
