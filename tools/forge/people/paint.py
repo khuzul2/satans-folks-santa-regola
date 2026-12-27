@@ -637,11 +637,12 @@ class Painter:
     def rope(self, t, name) -> None:
         Q = t.Q
         fib, mid = fbm(Q, [900, 900, 500], 2, 31), fbm(Q, 42, 3, 9)
-        c = self.extra(name).get("colour", ["#45452f", "#7b7353"] if self.mat[name] == "straw" else ["#4a3f2c", "#7a6a4c"])
+        old = self.rec.get("belt", {}).get("grey") if name in ("belt", "tail") else None      # a dead man's cord: two colours, and darker
+        c = old or self.extra(name).get("colour", ["#45452f", "#7b7353"] if self.mat[name] == "straw" else ["#4a3f2c", "#7a6a4c"])
         t.col[:] = lerp(rgb(c[0]), rgb(c[1]), (0.5 * fib + 0.5 * mid)[:, None])
         t.h += 0.0004 * (fib - 0.5)
         t.mul((0.45 + 0.6 * sm(0.1, 0.9, t.ao)) * (1 - 0.3 * sm(0.5, 0.75, fbm(Q, 20, 3, 90))))
-        t.mask[:, 0] = np.clip(0.135 * 1.1 / (t.col ** 2.2 * [0.04, 0.56, 0.40]).sum(1).mean() / 6, 0.03, 1)
+        t.mask[:, 0] = np.clip((0.135 * 1.1 if not old else 0.085) / (t.col ** 2.2 * [0.04, 0.56, 0.40]).sum(1).mean() / 6, 0.03, 1)
 
     straw = rope
 

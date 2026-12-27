@@ -207,5 +207,15 @@
   "white": "#726f65",
   "red": 0.6
  },
- "chest": 0.7
+ "chest": 0.7,
+ "material": {
+  "day_warmth": -1.0,
+  "porosity": 0.9,
+  "sss_color": [
+   0.2275,
+   0.2902,
+   0.3529
+  ],
+  "sss_strength": 0.04
+ }
 }

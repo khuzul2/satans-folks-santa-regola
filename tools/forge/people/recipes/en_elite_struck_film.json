@@ -325,7 +325,10 @@
   "tail": 0.3,
   "over": "rag",
   "sit": 0.5,
-  "tone": 0.7
+  "grey": [
+   "#302e2a",
+   "#57534a"
+  ]
  },
  "legs": {
   "bare": true
@@ -374,5 +377,15 @@
   "white": "#6b6550",
   "red": 1.4
  },
- "chest": 0.2
+ "chest": 0.2,
+ "material": {
+  "day_warmth": -1.0,
+  "porosity": 0.9,
+  "sss_color": [
+   0.3529,
+   0.4157,
+   0.251
+  ],
+  "sss_strength": 0.15
+ }
 }

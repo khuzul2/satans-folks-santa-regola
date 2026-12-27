@@ -17,5 +17,5 @@ finger_deg = Dictionary[StringName, Vector3]({
 })
 offset = Vector3(-0.0372, 0.0770, -0.0115)
 rotation_deg = Vector3(-21.1, 108.9, 46.5)
-wrist_deg = Vector3(0, -4, 8)
+wrist_deg = Vector3(13, -4, 8)
 raises_arm = false

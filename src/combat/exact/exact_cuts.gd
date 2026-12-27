@@ -84,7 +84,7 @@ static var _tuning: ExactCuts = null
 	&"en_revived_digger_light": PackedInt32Array([760, 192, 136, 118, 112, 40, 16]), # belt and what hangs from it
 	&"en_elite_struck_film_light": PackedInt32Array([118, 112, 78, 62, 60, 58, 54, 42, 40, 34, 28, 26]), # belt and what hangs from it
 	&"en_struck_sack_light": PackedInt32Array([116, 114, 40]),                  # belt and what hangs from it
-	&"en_elite_revived_film_light": PackedInt32Array([274, 153, 44, 42, 24, 20]), # belt and what hangs from it
+	&"en_elite_revived_film_light": PackedInt32Array([274, 117, 44, 42, 24, 20]), # belt and what hangs from it
 	&"en_struck_linen_light": PackedInt32Array([398, 326, 310, 304, 302, 300, 298, 292, 192, 116, 114, 40]), # belt and what hangs from it
 	&"en_revived_bound_light": PackedInt32Array([342, 234, 194, 180, 172, 128, 120, 116, 114, 42, 40, 22, 18]), # belt and what hangs from it
 }

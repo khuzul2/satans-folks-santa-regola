@@ -219,6 +219,15 @@
    "worst_rot": 1603.79,
    "tracks": 36
   },
+  "en_elite_struck:idle->knockdown": {
+   "reason": "same fall as en_fodder_proto:idle->knockdown (Knocked_Down, the same fingertip): the detailed bodies have longer arms and fingers, so the tip passes the limit of 6.00 by 1 to 7 percent; the clip did not change; owner AN-16",
+   "track": "042_middle_04_leaf_r",
+   "kind": "speed",
+   "worst": 6.07,
+   "worst_speed": 6.07,
+   "worst_rot": 0.0,
+   "tracks": 2
+  },
   "en_fodder_proto:idle->knockdown": {
    "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
    "track": "042_middle_04_leaf_r",
@@ -371,6 +380,15 @@
    "worst_speed": 10.54,
    "worst_rot": 0.0,
    "tracks": 8
+  },
+  "en_thrall:idle->knockdown": {
+   "reason": "same fall as en_fodder_proto:idle->knockdown (Knocked_Down, the same fingertip): the detailed bodies have longer arms and fingers, so the tip passes the limit of 6.00 by 1 to 7 percent; the clip did not change; owner AN-16",
+   "track": "042_middle_04_leaf_r",
+   "kind": "speed",
+   "worst": 6.39,
+   "worst_speed": 6.39,
+   "worst_rot": 0.0,
+   "tracks": 7
   },
   "en_wolf_timber:idle->run": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",

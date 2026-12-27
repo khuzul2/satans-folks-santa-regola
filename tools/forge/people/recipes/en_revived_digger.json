@@ -141,7 +141,10 @@
   "tail": 0.2,
   "over": "smock",
   "sit": 0.45,
-  "tone": 0.6
+  "grey": [
+   "#302e2a",
+   "#57534a"
+  ]
  },
  "legs": {
   "bare": true
@@ -233,5 +236,15 @@
   "white": "#6a665a",
   "red": 0.6
  },
- "chest": 0.6
+ "chest": 0.6,
+ "material": {
+  "day_warmth": -1.0,
+  "porosity": 0.9,
+  "sss_color": [
+   0.2275,
+   0.2902,
+   0.3529
+  ],
+  "sss_strength": 0.04
+ }
 }
