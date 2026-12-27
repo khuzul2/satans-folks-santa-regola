@@ -3454,6 +3454,25 @@
       ]
     },
     {
+      "id": "en_zealot_film",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_zealot_film",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_zealot_film/en_zealot_film.glb",
+        "assets/forged/characters/en_zealot_film/en_zealot_film_light.glb",
+        "assets/forged/characters/en_zealot_film/en_zealot_film_albedo.webp",
+        "assets/forged/characters/en_zealot_film/en_zealot_film_normal.webp",
+        "assets/forged/characters/en_zealot_film/en_zealot_film_rough.png",
+        "assets/forged/characters/en_zealot_film/en_zealot_film_ao.png",
+        "assets/forged/characters/en_zealot_film/en_zealot_film_mask.png",
+        "assets/forged/materials/characters/mat_en_zealot_film_skin.tres"
+      ]
+    },
+    {
       "id": "en_demon_film",
       "source": "made",
       "source_licence": "CC0",

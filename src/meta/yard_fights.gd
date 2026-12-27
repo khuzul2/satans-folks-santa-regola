@@ -45,13 +45,13 @@ const VILLAGER: StringName = &"en_villager"
 const WATCHMAN: StringName = &"en_watchman"
 const WOLF: StringName = &"en_wolf"
 const ARCHETYPE_VILLAGER: StringName = &"arch_villager"
-## All five villager bodies (assets/forged/characters); the archetype file lists two of them, so the yard widens its own copy.
+## Five villager bodies, three men and two women; the archetype file lists more of them, so the yard narrows its own copy.
 const VILLAGER_BODIES: Array[String] = [
-	"res://assets/forged/characters/en_villager/en_villager.glb",
-	"res://assets/forged/characters/en_villager_b/en_villager_b.glb",
-	"res://assets/forged/characters/en_villager_c/en_villager_c.glb",
-	"res://assets/forged/characters/en_villager_f/en_villager_f.glb",
-	"res://assets/forged/characters/en_villager_f_b/en_villager_f_b.glb",
+	"res://assets/forged/characters/en_villager_film/en_villager_film.glb",
+	"res://assets/forged/characters/en_folk_lad_b/en_folk_lad_b.glb",
+	"res://assets/forged/characters/en_folk_lad_c/en_folk_lad_c.glb",
+	"res://assets/forged/characters/en_folk_f/en_folk_f.glb",
+	"res://assets/forged/characters/en_folk_maid_b/en_folk_maid_b.glb",
 ]
 
 const MIN_DISTANCE_M: float = 8.0
@@ -146,18 +146,12 @@ static func spawn_one(arena: Node3D, actor_id: StringName, where: Vector3, face_
 	return a
 
 
-## The villager archetype with all five bodies (a copy: the resource on disk is not touched).
+## The villager archetype with the yard's five bodies (a copy: the resource on disk is not touched).
 static func villager_archetype() -> ArchetypeDef:
 	if _villager_archetype == null:
 		var base: ArchetypeDef = Content.get_def(ARCHETYPE_VILLAGER) as ArchetypeDef
 		var copy: ArchetypeDef = base.duplicate() as ArchetypeDef
-		var models: Array[PackedScene] = []
-		for path: String in VILLAGER_BODIES:
-			var scene: PackedScene = load(path) as PackedScene
-			if scene != null:
-				models.append(scene)
-		if not models.is_empty():
-			copy.models = models
+		copy.model_candidates = VILLAGER_BODIES
 		_villager_archetype = copy
 	return _villager_archetype
 

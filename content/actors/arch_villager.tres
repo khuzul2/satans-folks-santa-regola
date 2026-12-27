@@ -103,6 +103,7 @@ flee_on_disarm = true
 cue_pain = &"villager_pain"
 cue_death = &"villager_death"
 cue_flee = &"villager_flee"
+model_candidates = Array[String](["res://assets/forged/characters/en_villager_film/en_villager_film.glb", "res://assets/forged/characters/en_folk_lad/en_folk_lad.glb", "res://assets/forged/characters/en_folk_lad_b/en_folk_lad_b.glb", "res://assets/forged/characters/en_folk_lad_c/en_folk_lad_c.glb", "res://assets/forged/characters/en_folk_f/en_folk_f.glb", "res://assets/forged/characters/en_folk_f_b/en_folk_f_b.glb", "res://assets/forged/characters/en_folk_f_c/en_folk_f_c.glb", "res://assets/forged/characters/en_folk_maid/en_folk_maid.glb", "res://assets/forged/characters/en_folk_maid_b/en_folk_maid_b.glb", "res://assets/forged/characters/en_folk_maid_c/en_folk_maid_c.glb"])
 hand_bone = &"hand_r"
 hand_offset = Vector3(0.0, 0.0, 0.0)
 hand_rotation_deg = Vector3(0.0, 0.0, 0.0)

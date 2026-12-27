@@ -15,8 +15,8 @@ const VILLAGER_ID: StringName = &"en_villager"
 const OTHER_IDS: Array[StringName] = [&"en_watchman", &"en_brigand", &"en_elite_brigand", &"en_zealot", &"en_penitent",
 		&"en_cross_bearer"]
 
-## Villager bodies by index (YardFights.VILLAGER_BODIES): two men in dark clothes and one in pale linen, a woman in dark
-## clothes and one in pale linen.
+## Villager bodies by index (YardFights.VILLAGER_BODIES): three men and two women; the third man and the second woman wear the
+## lightest wool, the first woman a kerchief.
 const BODY_COUNT: int = 5
 const PALE_BODIES: Array[int] = [2, 4]
 const MEN: Array[int] = [0, 1, 2]
@@ -42,7 +42,7 @@ const MIN_APART_M: float = 0.65
 const CROWDED_APART_M: float = 0.52          # shoulder to shoulder, where the room is short
 const SIDE_BY_SIDE_M: float = 1.2                         # nearer than this, two never wear the same body
 const WEST_LIMIT_X: float = -12.45                        # the fence is at -13
-const HOODED_BODIES: Array[int] = [1, 3]                  # a raised hood: the head turns less inside it
+const HOODED_BODIES: Array[int] = [3]                     # a cloth over the head: the head turns less inside it
 ## The village's film bodies (tools/forge/people/recipes) with a cloth drawn over the head, open at the face.
 const HOODED_LOOKS: Array[StringName] = [&"en_folk_f", &"en_folk_keeper", &"en_folk_oldw"]
 const TURN_NEAR_M: float = 5.0
