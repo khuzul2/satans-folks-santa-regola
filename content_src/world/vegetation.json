@@ -35,6 +35,8 @@
   "pine-1": {
    "kind": "tree",
    "scene": "res://scenes/props/nature/pine-1.tscn",
+   "light_shadow": true,
+   "sight_radius": 0.3,
    "scale": [
     0.9,
     1.7
@@ -55,6 +57,8 @@
   "pine-2": {
    "kind": "tree",
    "scene": "res://scenes/props/nature/pine-2.tscn",
+   "light_shadow": true,
+   "sight_radius": 0.3,
    "scale": [
     0.9,
     1.7
@@ -75,6 +79,8 @@
   "pine-3": {
    "kind": "tree",
    "scene": "res://scenes/props/nature/pine-3.tscn",
+   "light_shadow": true,
+   "sight_radius": 1.0,
    "scale": [
     0.9,
     1.7
@@ -95,6 +101,8 @@
   "pine-4": {
    "kind": "tree",
    "scene": "res://scenes/props/nature/pine-4.tscn",
+   "light_shadow": true,
+   "sight_radius": 1.0,
    "scale": [
     0.9,
     1.7
@@ -115,6 +123,8 @@
   "pine-5": {
    "kind": "tree",
    "scene": "res://scenes/props/nature/pine-5.tscn",
+   "light_shadow": true,
+   "sight_radius": 0.55,
    "scale": [
     0.9,
     1.7
@@ -302,7 +312,7 @@
   },
   "sapling-pine-1": {
    "kind": "small",
-   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_pine-1_unrigged.glb",
+   "mesh": "res://assets/forged/nature/sapling-pine-1.glb",
    "scale": [
     0.22,
     0.5
@@ -314,7 +324,7 @@
   },
   "sapling-pine-2": {
    "kind": "small",
-   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_pine-2_unrigged.glb",
+   "mesh": "res://assets/forged/nature/sapling-pine-2.glb",
    "scale": [
     0.22,
     0.5
