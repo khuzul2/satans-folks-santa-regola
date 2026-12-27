@@ -23,6 +23,7 @@ class Look:
 	var dye: StringName
 	var owner: StringName                            # whose textures and materials the face wears
 	var index: int = 0
+	var _dyed: Material = null
 
 	func key() -> StringName:
 		return StringName("%s/%s" % [body, dye])
@@ -30,8 +31,12 @@ class Look:
 	func scene() -> PackedScene:
 		return load(SCENES % (WATCH_SCENE if body == WATCH_BODY else String(body))) as PackedScene
 
+	## Held here, not by its wearers alone: a body made and thrown away between two pictures (VillageDirector._prewarm) would else
+	## take the last hold on its dye along, and the renderer, which still lists it, says 'Parameter "material" is null'.
 	func material() -> Material:
-		return null if dye == &"" else load(MATERIALS % [owner, "_" + dye]) as Material
+		if _dyed == null and dye != &"":
+			_dyed = load(MATERIALS % [owner, "_" + dye]) as Material
+		return _dyed
 
 
 var _all: Array[Look] = []
