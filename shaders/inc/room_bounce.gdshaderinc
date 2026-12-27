@@ -32,6 +32,6 @@ vec4 room_bounce(vec3 at, vec3 n) {
 	vec3 fire = s.r * g_room_hearth + s.g * g_room_lamps;
 	float y = dot(fire, vec3(0.2126, 0.7152, 0.0722));
 	vec3 light = mix(vec3(y), fire, smoothstep(0.12, 0.85, y)) + s.b * g_room_window;
-	float flat_kept = g_room_ambient.x * mix(1.0, clamp(s.a * 2.6, 0.0, 1.6), g_room_ambient.y);
+	float flat_kept = min(g_room_ambient.x * mix(1.0, clamp(s.a * 2.6, 0.0, 1.6), g_room_ambient.y), 1.0);      // over 1 the AO's own maths breaks
 	return vec4(light * inside, mix(1.0, flat_kept, inside));
 }

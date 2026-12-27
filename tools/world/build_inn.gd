@@ -982,7 +982,7 @@ func _inn_nodes(root: Node3D) -> void:
 	_node(root, root, indoors, "InsideVolume")
 
 	var bounce: RoomBounce = RoomBounce.new()           # the taproom's baked bounced light (grid in the inn's frame)
-	bounce.def = load("res://content/light/bounce_inn_taproom.tres") as RoomBounceDef
+	bounce.def = load("res://content/light/bounce_inn.tres") as RoomBounceDef
 	_node(root, root, bounce, "RoomBounce")
 
 	var zone: IndoorZone = IndoorZone.new()

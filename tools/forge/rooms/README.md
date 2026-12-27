@@ -1,0 +1,20 @@
+# Bounced light of a room
+
+A room with one strong light (the inn's taproom, the church, the smithy) carries the light that its walls and floor
+throw back: worked out once with Blender's Cycles, read by the materials (`shaders/inc/room_bounce.gdshaderinc`) and
+driven by what the room's lamps give in this frame (`src/render/room_bounce.gd`), so it flickers with the fire.
+Rooms without such a light gain nothing from it: the inn's upper floor was tried and left out.
+
+1. `godot --headless --path . res://tools/forge/rooms/room_geometry.tscn -- --scene=<the recipe's scene> --out=<folder>`
+   writes the building's triangles and lamps.
+2. `python3 tools/forge/rooms/bake_room.py tools/forge/rooms/recipes/<name>.json <folder> <out.bin>`
+   (needs `pip install bpy`, about 15 seconds a room).
+3. `godot --path . --script res://tools/forge/rooms/pack_room.gd -- <name> <out.bin>` writes `content/light/bounce_<name>.tres`
+   and its texture. Not with `--headless`: the texture would be saved empty.
+
+A new room also needs its `RoomBounce` node: `b.bounce("<name>")` in the village's recipes, or by hand in its scene.
+
+Recipe: `box` stays inside the walls, from 0.1 m above the floor to 0.1 m below the ceiling; cells of `grid` about half a
+metre apart; `hearth` is the lamp that flickers most and `lamps` the others, whose bounce follows their mean energy;
+`fire`, `sky` and `ambient` weigh the lamps' bounce, the daylight and the flat light that stays against `content/light/room_bounce.tres`.
+Bake again after walls, windows or the main lamp have moved. What a wall gives back is set in `ALBEDO` in bake_room.py.

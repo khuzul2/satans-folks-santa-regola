@@ -1,0 +1,7 @@
+{
+ "scene": "res://scenes/world/poi/poi_inn.tscn",
+ "box": [[-5.9, 0.1, -7.9], [3.9, 2.6, -0.1]],
+ "grid": [20, 6, 16],
+ "hearth": "Lamps/Hearth",
+ "lamps": ["Lamps/TableA", "Lamps/TableB", "Lamps/StairFoot"]
+}

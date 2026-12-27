@@ -527,7 +527,7 @@ void fragment() {
 		vec2 nm = NORMAL_MAP.xy * 2.0 - 1.0;
 		vec3 bent = normalize((TANGENT * nm.x + BINORMAL * nm.y) * NORMAL_MAP_DEPTH + NORMAL * sqrt(max(1.0 - dot(nm, nm), 0.09)));
 		vec4 room = room_bounce((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, mat3(INV_VIEW_MATRIX) * bent);
-		if (room.w != 1.0) {
+		if (room != vec4(0.0, 0.0, 0.0, 1.0)) {
 			EMISSION += ALBEDO * (1.0 - METALLIC) * ao_v * room.rgb;
 			AO_LIGHT_AFFECT = AO_LIGHT_AFFECT * (1.0 - AO) / max(1.0 - AO * room.w, 0.0001);
 			AO *= room.w;

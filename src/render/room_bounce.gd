@@ -101,7 +101,7 @@ func _write(hour: float) -> void:
 	var lamps: Vector3 = Vector3.ZERO
 	for path: NodePath in def.lamps:
 		lamps += _light_of(root, path) / float(def.lamps.size())
-	var sky: Color = _tuning.sky_color * (_tuning.sky_day * day)
+	var sky: Color = _tuning.sky_color * (_tuning.sky_day * def.sky * day)
 	_held = def.texture
 	_set_global(&"g_room_bounce", _held.get_rid())
 	_set_global(&"g_room_from_world", Projection(to_box))
@@ -109,7 +109,7 @@ func _write(hour: float) -> void:
 	_set_global(&"g_room_hearth", _light_of(root, def.hearth))
 	_set_global(&"g_room_lamps", lamps)
 	_set_global(&"g_room_window", Vector3(sky.r, sky.g, sky.b))
-	_set_global(&"g_room_ambient", Vector2(lerpf(_tuning.ambient_kept_night, _tuning.ambient_kept_day, day), _tuning.follow))
+	_set_global(&"g_room_ambient", Vector2(lerpf(_tuning.ambient_kept_night, _tuning.ambient_kept_day, day) * def.ambient, _tuning.follow))
 
 
 ## Colour times energy of the lamp at `path`, now; a missing or hidden lamp gives nothing. The energy is weighed by the
@@ -125,4 +125,4 @@ func _light_of(root: Node3D, path: NodePath) -> Vector3:
 	if not _colors.has(path):
 		_colors[path] = Color.WHITE.lerp(linear * (1.0 / y), _tuning.warmth)
 	var hue: Color = _colors[path]
-	return Vector3(hue.r, hue.g, hue.b) * (lamp.light_energy * _tuning.gain * y)
+	return Vector3(hue.r, hue.g, hue.b) * (lamp.light_energy * _tuning.gain * def.fire * y)

@@ -27,7 +27,7 @@
 [ext_resource type="Resource" path="res://content/light/day_room_loft.tres" id="25_4daia"]
 [ext_resource type="Resource" path="res://content/light/day_room_corridor.tres" id="26_q1bs2"]
 [ext_resource type="Script" path="res://src/render/room_bounce.gd" id="27_rmbnc"]
-[ext_resource type="Resource" path="res://content/light/bounce_inn_taproom.tres" id="28_bntap"]
+[ext_resource type="Resource" path="res://content/light/bounce_inn.tres" id="28_bntap"]
 
 [sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_i2klc"]
 points = PackedVector3Array(-5.68, 0.09, -3.3, -5.68, 3.03, -7.2, -5.68, -0.2, -3.3, -5.68, -0.2, -7.2, -3.92, 0.09, -3.3, -3.92, 3.03, -7.2, -3.92, -0.2, -3.3, -3.92, -0.2, -7.2)

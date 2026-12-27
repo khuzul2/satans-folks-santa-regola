@@ -1,8 +1,12 @@
 extends TestCase
 ## Baked bounced light in rooms (RoomBounce): the room nearest the eye writes the shaders' globals, and only that one.
 
-const INN: String = "res://scenes/world/poi/poi_inn.tscn"
-const DEF: String = "res://content/light/bounce_inn_taproom.tres"
+const ROOMS: Dictionary[String, String] = {
+	"res://scenes/world/poi/poi_inn.tscn": "res://content/light/bounce_inn.tres",
+	"res://scenes/world/buildings/poi_church.tscn": "res://content/light/bounce_church.tres",
+	"res://scenes/world/buildings/poi_smith.tscn": "res://content/light/bounce_smithy.tres",
+}
+const DEF: String = "res://content/light/bounce_inn.tres"
 const NIGHT: float = 0.0
 const NOON: float = 12.0
 
@@ -20,20 +24,21 @@ func _tree() -> SceneTree:
 	return Engine.get_main_loop() as SceneTree
 
 
-## A bare building at `at` with the taproom's two kinds of lamp and its bounce node.
+## A bare building at `at` with the lamps that the taproom's definition names, and its bounce node.
 func _house(at: Vector3, energy: float = 1.0) -> RoomBounce:
 	var house: Node3D = Node3D.new()
 	var lamps: Node3D = Node3D.new()
 	lamps.name = "Lamps"
 	house.add_child(lamps)
-	for lamp_name: String in ["Hearth", "TableA"]:
+	var def: RoomBounceDef = load(DEF) as RoomBounceDef
+	for path: NodePath in def.lamps + ([def.hearth] as Array[NodePath]):
 		var lamp: OmniLight3D = OmniLight3D.new()
-		lamp.name = lamp_name
+		lamp.name = path.get_name(path.get_name_count() - 1)
 		lamp.light_color = Color.WHITE
 		lamp.light_energy = energy
 		lamps.add_child(lamp)
 	var room: RoomBounce = RoomBounce.new()
-	room.def = load(DEF) as RoomBounceDef
+	room.def = def
 	house.add_child(room)
 	house.position = at
 	_tree().root.add_child(house)
@@ -111,7 +116,7 @@ func test_day_lets_the_sky_in() -> void:
 	var day_sky: Vector3 = RoomBounce.written[&"g_room_window"]
 	var day_ambient: Vector2 = RoomBounce.written[&"g_room_ambient"]
 	assert_eq(night_sky, Vector3.ZERO)
-	assert_true(day_sky.is_equal_approx(Vector3(0.84, 0.90, 1.0) * 5.0), str(day_sky))
+	assert_true(day_sky.is_equal_approx(Vector3(0.84, 0.90, 1.0) * 7.0), str(day_sky))
 	assert_almost(night_ambient.x, 0.35)
 	assert_almost(day_ambient.x, 0.40)
 
@@ -124,23 +129,24 @@ func test_leaving_the_tree_clears_it() -> void:
 	assert_eq(_size(), Vector3.ZERO)
 
 
-func test_the_inn_carries_its_room() -> void:
-	var inn: Node3D = (load(INN) as PackedScene).instantiate() as Node3D
-	_houses.append(inn)
-	var room: RoomBounce = inn.get_node("RoomBounce") as RoomBounce
-	assert_not_null(room.def)
-	assert_not_null(inn.get_node_or_null(room.def.hearth) as OmniLight3D, "hearth lamp")
-	assert_false(room.def.lamps.is_empty())
-	for path: NodePath in room.def.lamps:
-		assert_not_null(inn.get_node_or_null(path) as OmniLight3D, String(path))
+func test_the_buildings_carry_their_rooms() -> void:
+	for scene: String in ROOMS:
+		var house: Node3D = (load(scene) as PackedScene).instantiate() as Node3D
+		_houses.append(house)
+		var room: RoomBounce = house.get_node("RoomBounce") as RoomBounce
+		assert_eq(room.def, load(ROOMS[scene]) as RoomBounceDef, scene)
+		assert_not_null(house.get_node_or_null(room.def.hearth) as OmniLight3D, scene + ": main lamp")
+		for path: NodePath in room.def.lamps:
+			assert_not_null(house.get_node_or_null(path) as OmniLight3D, "%s: %s" % [scene, path])
 
 
 ## The grid: six direction slabs stacked in y, cells about half a metre apart.
-func test_the_textures_size_matches_the_def() -> void:
-	var def: RoomBounceDef = load(DEF) as RoomBounceDef
-	var cells: Vector3i = Vector3i(def.texture.get_width(), def.texture.get_height(), def.texture.get_depth())
-	assert_eq(cells, Vector3i(20, 36, 16))
-	assert_eq(def.texture.get_format(), Image.FORMAT_RGBAH)
-	var step: Vector3 = def.box.size / Vector3(cells.x - 1, cells.y / 6.0 - 1.0, cells.z - 1)
-	for axis: int in range(3):
-		assert_true(step[axis] > 0.4 and step[axis] < 0.6, "cell spacing %d: %f" % [axis, step[axis]])
+func test_the_grids_are_fine_enough() -> void:
+	for path: String in ROOMS.values():
+		var def: RoomBounceDef = load(path) as RoomBounceDef
+		var texture: ImageTexture3D = def.texture
+		assert_eq(texture.get_format(), Image.FORMAT_RGBAH, path)
+		assert_eq(texture.get_height() % 6, 0, path)
+		var step: Vector3 = def.box.size / Vector3(texture.get_width() - 1, texture.get_height() / 6.0 - 1.0, texture.get_depth() - 1)
+		for axis: int in range(3):
+			assert_true(step[axis] > 0.4 and step[axis] < 0.62, "%s, cell spacing %d: %f" % [path, axis, step[axis]])

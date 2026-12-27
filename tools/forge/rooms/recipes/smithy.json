@@ -1,0 +1,9 @@
+{
+ "scene": "res://scenes/world/buildings/poi_smith.tscn",
+ "box": [[-2.8, 0.1, -6.8], [2.8, 2.8, -1.1]],
+ "grid": [12, 6, 12],
+ "hearth": "forge_fire_34",
+ "lamps": [],
+ "fire": 0.35,
+ "sky": 0.2
+}
