@@ -124,7 +124,7 @@ func replaces(mesh_node: MeshInstance3D, piece_path: String, mat: Material) -> b
 			return id == CHURCH and box.size.y > 3.5
 		if name == POST_BOX:
 			return box.size.x > 6.5 or box.size.y > 3.0                          # the smithy's open front
-		return name == STONE_BOX and (box.size.x > 3.0 or box.size.y > 2.9 or box.size.z > 10.0)      # the plinth, the corners of brick, the last course
+		return name == STONE_BOX and (box.size.x > 3.0 or box.size.y > 2.9)      # the plinth and the corners of brick
 	if mat.resource_path.ends_with(VillageBuilder.GLASS):
 		return false
 	if piece_path.contains(ROOF):

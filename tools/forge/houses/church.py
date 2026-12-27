@@ -9,7 +9,7 @@ import masonry
 import roof
 from layout import AGE_PLAIN
 from masonry import rect
-from mesh import Frame, block, lining, panel, stone, torus
+from mesh import Frame, Surface, block, lining, panel, stone, torus
 
 FRONT, BACK, HALF, EAVE = -1.0, -15.0, 4.0, 4.6
 TOWER = (-8.0, -5.0)                      # its left side and its back; it stands against the nave's left wall
@@ -53,6 +53,7 @@ def house():
 
 def build(f):
     h = f.h
+    f.inside = Surface("mat_church_stone")
     frames = [Frame(w.origin, w.along, w.out) for w in h.walls]
     foot(f)
     stones, taken = f.corners(h.walls, (0.04, EAVE - 0.05), low=0.24, high=0.42, long=(0.5, 0.8), short=(0.24, 0.36))
@@ -75,7 +76,7 @@ def build(f):
     doors(f, h.walls[0], frames[0])
     roof.cover(f)
     cross(f)
-    return [f.rubble, f.stone, f.plaster, f.wood, f.iron]
+    return [f.rubble, f.stone, f.wood, f.iron, f.inside]
 
 
 def face(f, wall, frame, region, corner, taken, round_ones):
@@ -104,12 +105,13 @@ def face(f, wall, frame, region, corner, taken, round_ones):
         for o in wall.openings:
             near |= (np.abs(u - o.u) < 1.62) & (v < 3.85)
         on = painted & (u > PAINTING[0]) & (u < PAINTING[2]) & (v > PAINTING[1]) & (v < PAINTING[3])
-        return np.where(near, -0.044, -0.06), np.where(on, 0.012, 0.1)
+        course = (abs(wall.out[0]) > 0.5) & (v > EAVE - 0.7)      # the kit's last course shows inside, it lies right behind
+        return np.where(near, -0.044, np.where(course, 0.0, -0.06)), np.where(on, 0.012, 0.1)
     f.skin(frame, free, corner + dressed, lambda mid: ([0] * len(mid), lambda key, p: PLAIN), limits, shade=0.72)
     for way, n in ((-1, -0.13), (1, -0.115)):
         panel(f.rubble, frame, free.buffer(-0.01), n, way, 0.3, PLAIN)
     if abs(wall.out[2]) > 0.5:                                         # the gable as one sees it from the nave
-        panel(f.rubble, frame, region.intersection(rect(0, EAVE - 0.6, wall.width, 20)), -0.24, -1, 0.8, PLAIN)
+        panel(f.inside, frame, region.intersection(rect(0, EAVE - 0.6, wall.width, 20)), -0.24, -1, 1.0, PLAIN)
 
 
 def eye(f, wall, frame, mid):
@@ -181,8 +183,10 @@ def doors(f, wall, frame):
         f.strap(frame, at + (0, -0.12, 0.004), at + (0, 0.14, 0.004), OUT, PLAIN, wide=0.08)
         torus(f.iron, frame, at + (0, -0.05, 0.026), 0.085, 0.011, 0.16, PLAIN)
     f.board(frame, (mid, foot + 0.02, face_at + 0.012), (mid, top(0) - 0.03, face_at + 0.012), 0.075, 0.03, OUT, PLAIN, tone=0.75)
-    panel(f.wood, frame, Polygon(np.vstack([[(mid + 1.12, 0.03)], [(mid + 1.12, 1.9)], np.column_stack([mid + head[::-1][:, 0] * 1.03, head[::-1][:, 1] + 0.03]),
-                                           np.column_stack([mid - head[:, 0] * 1.03, head[:, 1] + 0.03]), [(mid - 1.12, 1.9)], [(mid - 1.12, 0.03)]])).buffer(0), face_at - 0.06, 1, 0.05, PLAIN)
+    behind = Polygon(np.vstack([[(mid + 1.12, 0.03)], [(mid + 1.12, 1.9)], np.column_stack([mid + head[::-1][:, 0] * 1.03, head[::-1][:, 1] + 0.03]),
+                                np.column_stack([mid - head[:, 0] * 1.03, head[:, 1] + 0.03]), [(mid - 1.12, 1.9)], [(mid - 1.12, 0.03)]])).buffer(0)
+    for way in (1, -1):                                                 # darkness between the boards, seen from outside and from the nave
+        panel(f.wood, frame, behind, face_at - 0.03 + 0.004 * way, way, 0.05, PLAIN)
 
 
 def foot(f):
