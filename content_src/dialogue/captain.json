@@ -1,0 +1,48 @@
+{
+  "id": "dlg_captain", "npc": "npc_captain", "start": "in",
+  "enough": "I have stood opposite quieter men than you. They had been hanged. Move on.",
+  "shut": "Tomorrow. Or in the cell, if it can't wait.",
+  "last": [
+    {"say": "Tell the count it was forty. He won't send flowers for one.", "if": [{"by_hand": true}]},
+    {"say": "Twelve men, and not one of them here.", "if": [{"flag": "met_captain"}]},
+    {"say": "Boots. Take my boots off."}],
+  "fallout": {
+    "avarice": "I have sold a paper. I have never sold a paper before. It was cheap, too."},
+  "nodes": [
+    {"id": "in", "fork": [
+      {"to": "cold", "if": [{"status": [-2, -2]}]},
+      {"to": "after", "if": [{"flag": "captain_showed_the_paper"}]},
+      {"to": "again", "if": [{"flag": "met_captain"}]},
+      {"to": "first"}]},
+    {"id": "cold", "say": "Give me one reason, a small one. I have a cell with a dry floor, and it has been empty since Easter."},
+    {"id": "first", "say": "Name, trade, how long you mean to stay. You needn't answer. I only ask so that people see me asking.", "silence": "seen", "do": [{"flag": "met_captain"}], "choices": [
+      {"say": "Whose peace do you keep here?", "to": "peace"},
+      {"say": "What does the Count of Lodron want in this valley?", "to": "count"}]},
+    {"id": "again", "say": "Still here. That is a crime in some places.", "voice": [{"kind": "memory", "if": [{"said": "blacksmith/too_dear/cede"}], "say": "His sergeant couldn't get that price from the smith. You did. He would like to know how."}], "silence": "hand", "choices": [
+      {"say": "Whose peace do you keep here?", "to": "peace"},
+      {"say": "What does the Count of Lodron want in this valley?", "as": {"pride": "You answer to a count. Now answer to me.", "ire": "What does your count want? I'll ask him through you.", "avarice": "What does the count pay you, and is it enough?", "lust": "Does the count know what he keeps up here in the cold?"}, "as_to": {"pride": "answer_to", "ire": "through", "avarice": "enough", "lust": "cold_feet"}, "to": "count"}]},
+    {"id": "peace", "say": "The count's. It is a particular sort of peace. You hear it best at night, when nobody opens."},
+    {"id": "count", "say": "Tolls, and quiet. The Miclets had the valley, then the Lodron had it. The tolls stayed. Only the banner had to be sewn.", "silence": "banner", "choices": [
+      {"say": "Your men don't go to the northern cave.", "to": "cave"},
+      {"say": "It is a fine banner."}]},
+    {"id": "cave", "say": "My men go where I send them. I don't send them there.", "voice": [{"kind": "ear", "say": "The seal is still whole. He opened it from the side, with a hot knife, and then he wished he hadn't."}], "silence": "orders", "choices": [
+      {"say": "Because you have orders?", "to": "refuses"},
+      {"say": "Very wise."}]},
+    {"id": "refuses", "say": "I have a paper. I also have a wife in Storo and seven years to my pension. You have a good evening.", "choices": [
+      {"cede": "avarice", "whisper": "Seven years, for a man who pays in winter what he owes in spring. Everything here has its price.", "say": "I'll give you nothing for it, and you will think it a good price.", "to": "shows", "do": [{"flag": "captain_showed_the_paper"}]},
+      {"say": "And you, captain."}]},
+    {"id": "shows", "say": "Fair. It says: nothing has been seen at the northern cave, and nothing will be. It is dated ahead. He sends one every year.", "to": "shows_2"},
+    {"id": "shows_2", "say": "This year he sent two."},
+    {"id": "after", "say": "You have read my orders. That makes you one of my men, or a problem. Stand up straight.", "silence": "straight", "choices": [
+      {"say": "Whose peace do you keep here?", "to": "peace"}]},
+    {"id": "seen", "say": "Good. Now they have seen me ask, and you refuse. We both come out of it well.", "answers_of": "first"},
+    {"id": "hand", "say": "Your hand is where I can see it. Most people have to be told.", "answers_of": "again"},
+    {"id": "banner", "say": "It hangs crooked. I know. If I hang it straight, they will think something has happened.", "answers_of": "count"},
+    {"id": "orders", "say": "You don't ask why. The last sergeant asked why. He keeps pigs now.", "answers_of": "cave"},
+    {"id": "straight", "say": "Better. No, that was a joke. You really did it."},
+    {"id": "answer_to", "say": "The count also stands like that. He has forty horses behind him when he does it.", "to": "count"},
+    {"id": "through", "say": "Through me. Many have tried it. I have the holes, if you want to see.", "to": "count"},
+    {"id": "enough", "say": "In spring he owes it, in winter he pays it. In between I am an idealist.", "to": "count"},
+    {"id": "cold_feet", "say": "He knows it to the penny. He charges us for the firewood.", "to": "count"}
+  ]
+}

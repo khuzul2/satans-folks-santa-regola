@@ -28,7 +28,12 @@
       {"cede": "lust", "whisper": "Eleven years in that house, and nobody has asked her to sit down. Ask her as if you meant it.", "say": "Stay. Let him count. I would like to look at you a little longer.", "to": "stays"}]},
     {"id": "stays", "say": "You should not say that out here. Say it again.", "to": "tells"},
     {"id": "tells", "say": "It was on the floor, and I swept it up. It lies under my linen. There are names on it. Every Saturday I iron on top of them.", "do": [{"find_truth": "tru_names"}]},
-    {"id": "after", "say": "You came past here again. I saw you from the window. I was at the window anyway."},
+    {"id": "after", "say": "You came past here again. I saw you from the window. I was at the window anyway.", "silence": "window", "choices": [
+      {"say": "I know something now. What do I do with it?", "to": "say_it", "if": [{"truth": "any"}, {"flag": "heard_to_speak", "not": true}]},
+      {"say": "Do you still iron on Saturdays?", "to": "irons"}]},
+    {"id": "say_it", "say": "Nothing happens as long as only the two of us know it. I have ironed over it for years, and nothing happened. Say it aloud, to one of the old ones. The smith, the innkeeper, the herbalist. Even him.", "do": [{"flag": "heard_to_speak"}]},
+    {"id": "irons", "say": "On Fridays now. I couldn't bear the wait."},
+    {"id": "window", "say": "Stay there a moment. In the light. Now I can say that somebody was here.", "answers_of": "after"},
     {"id": "breathe", "say": "You may breathe in here. He is out.", "answers_of": "first"},
     {"id": "step", "say": "If you have come to watch me scrub, the step comes next. It takes an hour.", "answers_of": "again"},
     {"id": "surprised", "say": "You are not surprised. Everybody else is surprised when I say that.", "answers_of": "page"},

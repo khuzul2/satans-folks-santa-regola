@@ -120,6 +120,7 @@
     {"who": ["npc_hunter"], "say": "Everything that goes missing here, they come and look in my hut. Be glad you have a room at the inn."},
     {"who": ["npc_madman"], "say": "I drew it round. It was round! Somebody has made a corner in it."},
     {"who": ["npc_madman"], "say": "Three hoofs, three hoofs, and never a goat."},
+    {"who": ["npc_madman"], "say": "Under the Baron there is a stair, and under the stair a table. Not for eating! They put his coffin on the lid."},
     {"who": ["npc_madman"], "say": "I know my name. It is under the last stone. Don't lift it."},
     {"who": ["npc_madman"], "if": [{"flag": "dream_met_mestema"}], "say": "You smell of water. Did you walk there, too? Did I let you in?"},
     {"who": ["small"], "say": "I have a stick."},

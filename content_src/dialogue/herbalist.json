@@ -21,9 +21,13 @@
       {"say": "Why would the priest send me?", "to": "priest"},
       {"say": "Please. It hurts.", "to": "goods", "do": [{"flag": "said_please_herbalist"}]}]},
     {"id": "again", "say": "Still on your feet. Good.", "voice": [{"kind": "memory", "if": [{"said": "blacksmith/too_dear/cede"}], "say": "The smith let you have it for half. She is poorer. Go on."}], "silence": "counting", "choices": [
+      {"say": "There is something you should hear.", "to": "hear", "if": [{"truth": "any"}]},
+      {"say": "I know something now. What do I do with it?", "to": "say_it", "if": [{"truth": "any"}, {"npc_dead": "npc_housekeeper"}, {"flag": "heard_to_speak", "not": true}]},
       {"say": "What do you have?", "as": {"pride": "You will see to my wounds.", "ire": "Give me something, before I break a jar.", "avarice": "What do you have, and what will you take for it?", "lust": "It was your hands I came back for."}, "as_to": {"pride": "will_i", "ire": "break_one", "avarice": "price", "lust": "garlic"}, "to": "goods"},
       {"say": "Thirty years ago, what did you give the sick?", "to": "asks"}]},
     {"id": "after", "say": "Now two of us know it. It weighs the same.", "silence": "quiet_too", "choices": [
+      {"say": "There is something you should hear.", "to": "hear", "if": [{"truth": "any"}]},
+      {"say": "I know something now. What do I do with it?", "to": "say_it", "if": [{"truth": "any"}, {"npc_dead": "npc_housekeeper"}, {"flag": "heard_to_speak", "not": true}]},
       {"say": "What do you have?", "to": "goods"}]},
     {"id": "goods", "say": "Garlic is five pennies. A wound is six. Sit still if it is the wound.", "trade": "shop_herbalist", "poor": "too_dear", "to": "leave"},
     {"id": "too_dear", "say": "I was paid in promises once. Come back with pennies.", "choices": [
@@ -51,6 +55,16 @@
     {"id": "lordship", "say": "Will I. Then sit down, your lordship, and mind the bucket.", "to": "goods"},
     {"id": "break_one", "say": "Break one. The expensive ones are on the left.", "to": "goods"},
     {"id": "price", "say": "You haven't heard the price yet, and it is already too high.", "to": "goods"},
+    {"id": "hear", "fork": [
+      {"to": "hear_dose", "if": [{"truth": "tru_dose"}, {"truth": "tru_dose", "spoken": true, "not": true}]},
+      {"to": "hear_names", "if": [{"truth": "tru_names"}, {"truth": "tru_names", "spoken": true, "not": true}]},
+      {"to": "hear_chain", "if": [{"truth": "tru_chain"}, {"truth": "tru_chain", "spoken": true, "not": true}]},
+      {"to": "hear_letters"}]},
+    {"id": "hear_dose", "say": "There. Now it has been said in daylight. I thought the roof would come down. It is only a roof.", "do": [{"speak_truth": "tru_dose"}]},
+    {"id": "hear_names", "say": "Is mine there? No, don't tell me. I was not asked to vote. I was only asked how much they would need.", "do": [{"speak_truth": "tru_names"}]},
+    {"id": "hear_chain", "say": "I heard him that night. All night. I thought: he is making something for the plough.", "do": [{"speak_truth": "tru_chain"}]},
+    {"id": "hear_letters", "say": "So he wrote to the Baron, and on Sunday he preached against me. I wondered why he shouted so.", "do": [{"speak_truth": "tru_letters"}]},
+    {"id": "say_it", "say": "Keep it in your head and it is worth nothing. I know, I have tried for thirty years. Say it to somebody old enough to have been there: the priest, the smith, the innkeeper. Or me. Then watch the sky.", "do": [{"flag": "heard_to_speak"}]},
     {"id": "garlic", "say": "They smell of garlic. It helps against that, too.", "to": "goods"}
   ]
 }

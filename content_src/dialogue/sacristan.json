@@ -1,0 +1,51 @@
+{
+  "id": "dlg_sacristan", "npc": "npc_sacristan", "start": "in",
+  "enough": "You are good at that. I use it myself. Not on me, please.",
+  "shut": "The hour has to be rung. Any hour.",
+  "last": [
+    {"say": "I would have been better at it than he was.", "if": [{"npc_dead": "npc_priest"}]},
+    {"say": "You could have asked for the key.", "if": [{"by_hand": true}]},
+    {"say": "Who rings now?"}],
+  "fallout": {"pride": "I said yes, my lord. To a stranger, on the stairs. I must be more tired than I thought."},
+  "nodes": [
+    {"id": "in", "fork": [
+      {"to": "cold", "if": [{"status": [-2, -2]}]},
+      {"to": "vacant", "if": [{"npc_dead": "npc_priest"}]},
+      {"to": "again", "if": [{"flag": "met_sacristan"}]},
+      {"to": "first"}]},
+    {"id": "cold", "say": "From up there I saw what you did. I see everybody. I don't greet everybody."},
+    {"id": "first", "say": "You came up the south road on a Tuesday, with one shoe undone. The tower is high, and I have nothing else to look at.", "silence": "shoe", "do": [{"flag": "met_sacristan"}], "choices": [
+      {"say": "What else do you see from up there?", "to": "sees"},
+      {"say": "What is the priest like?", "to": "priest"}]},
+    {"id": "again", "say": "Careful on the steps. The seventh is loose. I know, because I loosened it.", "voice": [{"kind": "memory", "if": [{"said": "priest/refuses/cede"}], "say": "You put his master on his knees. Look how politely he moves aside for you."}], "silence": "seventh", "choices": [
+      {"say": "What lies under the Baron's crypt?", "to": "under", "if": [{"npc_dead": "npc_madman"}, {"flag": "heard_of_the_altar", "not": true}]},
+      {"say": "What do you see from up there?", "as": {"pride": "Tell me what you see from my tower.", "ire": "What did you see? Think before you answer.", "avarice": "What is it worth to people that you see it?", "lust": "Did you watch me undress for the night, too?"}, "as_to": {"pride": "my_tower", "avarice": "worth", "lust": "shutters"}, "to": "sees"},
+      {"say": "What is the priest like?", "to": "priest"}]},
+    {"id": "sees", "say": "Lamps. Who puts his out late, and whose goes on again at three. The baker walks up the north path with a basket and comes back with it empty.", "silence": "basket", "choices": [
+      {"say": "Who does he carry it to?", "to": "carries"},
+      {"say": "You should sleep more."}]},
+    {"id": "carries", "say": "Ask him. He will say foxes. Ask him what foxes do with a cloth folded in four."},
+    {"id": "priest", "say": "Punctual. God could set the sun by him. I ring, he prays, and the wax goes down.", "voice": [{"kind": "ear", "say": "He has tried on the priest's robe. It is a little long. He has already marked the hem."}], "silence": "wax", "choices": [
+      {"say": "You would like to stand where he stands.", "to": "refuses"},
+      {"say": "Somebody has to ring."}]},
+    {"id": "refuses", "say": "I would like to sit down now and then. That is all a sacristan ever wants.", "choices": [
+      {"cede": "pride", "whisper": "He is waiting for somebody to give him an order he likes. Be that somebody.", "say": "Say what you want. Say it standing straight, and call me my lord.", "to": "wants", "do": [{"flag": "sacristan_told_his_wish"}]},
+      {"say": "Then sit."}]},
+    {"id": "wants", "say": "His keys, my lord. His chair, and his place at the head of the table on feast days.", "to": "wants_2"},
+    {"id": "wants_2", "say": "I wouldn't push him. But the seventh step is loose, and he has never once thanked me for the light."},
+    {"id": "vacant", "say": "Quiet in the rectory. I went through his cupboards. Forty candles! He told me there were six.", "silence": "chair", "choices": [
+      {"say": "What lies under the Baron's crypt?", "to": "under", "if": [{"npc_dead": "npc_madman"}, {"flag": "heard_of_the_altar", "not": true}]},
+      {"say": "And who says the Mass now?", "to": "mass"}]},
+    {"id": "mass", "say": "I know all the words. I have stood behind him for nineteen years and moved my lips."},
+    {"id": "under", "say": "The madman told you too, then. Under the Baron's crypt there is an altar, older than the Baron. The way down is under his own coffin. They built the stair first and put the coffin on it.", "to": "under_2", "do": [{"flag": "heard_of_the_altar"}]},
+    {"id": "under_2", "say": "I carried the lamp for the mason who closed it. He never took another job in this valley."},
+    {"id": "shoe", "say": "The left one. You are looking down. Everybody looks down when I say that.", "answers_of": "first"},
+    {"id": "seventh", "say": "The one you are standing on. No, it holds, if one doesn't argue on it.", "answers_of": "again"},
+    {"id": "basket", "say": "I never said it to anybody. One keeps a thing like that until it is needed.", "answers_of": "sees"},
+    {"id": "wax", "say": "You hold your tongue about him. That is what I do, and look how far I have come.", "answers_of": "priest"},
+    {"id": "chair", "say": "I sat in his chair. It creaks. He always said it was me."},
+    {"id": "my_tower", "say": "Yours. Then you will want to carry the oil up.", "to": "sees"},
+    {"id": "worth", "say": "More every year. Nobody has ever paid, but they greet me very kindly.", "to": "sees"},
+    {"id": "shutters", "say": "You close your shutters. The left one doesn't close well.", "to": "sees"}
+  ]
+}

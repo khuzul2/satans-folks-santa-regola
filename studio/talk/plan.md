@@ -267,3 +267,22 @@ What was picked and why: `reference.md`, 12 and 13. Words are written by somebod
 - Children through whom he speaks are never offered anything, never tempt, and nothing here is of Lust. The person is not harmed and nothing of theirs changes.
 
 Files: talk*.gd, dialogue_rules.gd, dialogue_build.gd, content_check.gd, dialogue_view.gd, speech_line.gd, small_talk.gd, new satan_voice.gd, voice_rules.gd, voice_sign (eyes), `living_flames.gd` and the held flame for the lean.
+
+## Step 3: full talks for six more people, and speaking a Truth
+
+The words are written: `content_src/dialogue/{priest,sacristan,baker,hunter,captain,carter}.json`, new nodes in the four older talks, one line of the madman's in `small_talk.json`. Words are the
+coordinator's; code does not change them (report a line that breaks a check instead).
+
+1. **`{"truth": "any"}`**: true while at least one Truth is found and not yet spoken in this run. With `"not"` as usual; `"spoken"` beside `any` is an error. `CondTruth.truth_id == &"any"` or a field
+   of its own, whichever is plainer; content check included. The row "There is something you should hear." uses it; the node `hear` is a fork to the first unspoken Truth, and its lines carry `speak_truth`.
+   A Truth without a line in a person's `hear` must not lead to a wrong line: the last branch of each `hear` has no condition today and so needs one Truth of the four to be the only one left. When the build
+   sees a `speak_truth` fork whose last branch has no condition, it is accepted as long as `any` counts only the Truths that this person's talk can speak. So: `any` = found, unspoken, **and spoken somewhere in
+   this talk** (the build writes the list of ids into the condition).
+   In talks that speak none (Lucinda, `say_it`) `any` counts all found, unspoken Truths.
+2. **`tru_letters`** (GD 12.1, T5): `content/truths/tru_letters.tres`, witness `npc_hunter`, second source the Baron's desk (an id that exists, or the manor's place id), journal text in `core.csv`:
+   "The hunter found a letter from the Baron to the priest. The priest answered it. He knew what was being done, and he said the Mass on Sunday."
+3. The six people get their talk like the four: E opens it, small talk no longer answers for them, their greetings stay. Who sleeps, works out of the village (Sven's trip south) or is on watch behaves as the
+   four do. Their first-lines about blood and Standing -2 in `small_talk.json` that a talk now replaces may stay unused; say which are.
+4. `aftermath`/`fallout` works for them as for the four. Last words too.
+5. Tests: a walk through every line of all ten talks (no dead end, no wrong Truth), speaking each of the four Truths to each of the four elders books `deed_truth` once, the row disappears when nothing is left
+   to say, the flags `heard_of_silver`, `heard_of_the_altar`, `heard_to_speak` can be had both ways (first person alive, first person dead).

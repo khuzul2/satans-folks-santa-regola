@@ -26,10 +26,13 @@
       {"say": "What do you sell?", "to": "goods"},
       {"say": "Who forged the chain on the northern cave?", "to": "chain"}]},
     {"id": "again", "say": "You again. Buy something or hold the bellows.", "voice": [{"kind": "memory", "if": [{"said": "innkeeper/refuses/cede"}], "say": "The innkeeper broke when you raised your voice. This one has a hammer."}], "silence": "bellows", "choices": [
+      {"say": "There is something you should hear.", "to": "hear", "if": [{"truth": "any"}]},
+      {"say": "What kills a thing that is already dead?", "to": "silver", "if": [{"shadow": [2, 6]}, {"flag": "heard_of_silver", "not": true}]},
       {"say": "What do you sell?", "as": {"pride": "Show me your best. I won't look at the rest.", "ire": "Something that goes in deep.", "avarice": "What hangs here that is worth more than you ask?", "lust": "Show me what those hands make."}, "as_to": {"pride": "best", "ire": "deep", "avarice": "worth", "lust": "burns"}, "to": "goods"},
       {"say": "Who forged the chain on the northern cave?", "to": "chain"},
       {"say": "You have a book in the loft.", "to": "book", "if": [{"flag": "dream_heard_npc_blacksmith"}]}]},
     {"id": "after", "say": "You know the rest of it. The iron still costs the same.", "silence": "father", "choices": [
+      {"say": "There is something you should hear.", "to": "hear", "if": [{"truth": "any"}]},
       {"say": "Show me what you sell.", "to": "goods"}]},
     {"id": "goods", "say": "Look, then. Mind the edges.", "trade": "shop_blacksmith", "poor": "too_dear", "to": "leave"},
     {"id": "too_dear", "say": "Then it stays where it is. The count's sergeant offered me less than I ask, and he had six men with him.", "choices": [
@@ -58,6 +61,16 @@
     {"id": "deep", "say": "They all go in. It is the coming out that people forget.", "to": "goods"},
     {"id": "worth", "say": "If I knew that, I would ask more for it.", "to": "goods"},
     {"id": "burns", "say": "Burns, mostly.", "to": "goods"},
+    {"id": "hear", "fork": [
+      {"to": "hear_chain", "if": [{"truth": "tru_chain"}, {"truth": "tru_chain", "spoken": true, "not": true}]},
+      {"to": "hear_names", "if": [{"truth": "tru_names"}, {"truth": "tru_names", "spoken": true, "not": true}]},
+      {"to": "hear_dose", "if": [{"truth": "tru_dose"}, {"truth": "tru_dose", "spoken": true, "not": true}]},
+      {"to": "hear_letters"}]},
+    {"id": "hear_chain", "say": "Say it again. Louder. For everybody. Yes. That is how it sounds, then, when somebody else says it.", "do": [{"speak_truth": "tru_chain"}]},
+    {"id": "hear_names", "say": "My father's hand was up. You needn't look for it. He always raised it first, so as not to be asked twice.", "do": [{"speak_truth": "tru_names"}]},
+    {"id": "hear_dose", "say": "Asleep. They told me the knocking was the wind, and then they told me there was no knocking. Now you tell me they were asleep. So they woke up.", "do": [{"speak_truth": "tru_dose"}]},
+    {"id": "hear_letters", "say": "The Baron paid me in silver for the third chain. I thought it was too much. I thought he was sorry.", "do": [{"speak_truth": "tru_letters"}]},
+    {"id": "silver", "say": "Nothing I sell. I was asked to make a silver nail once, for the Baron's chest. I said there was no silver. There was. Silver or fire, and nothing else, or he gets up again.", "do": [{"flag": "heard_of_silver"}]},
     {"id": "anvil", "say": "You could. I have the hammer, and you have a loud mouth."}
   ]
 }
