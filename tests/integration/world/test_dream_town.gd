@@ -190,12 +190,17 @@ func test_every_sleeper_has_room_and_stands_in_the_water() -> void:
 	for one: DreamSleeper in town.sleepers + ([town.mestema] as Array[DreamSleeper]):
 		bodies.append((one.get_node("Body") as StaticBody3D).get_rid())
 	query.exclude = bodies
+	var stalls: TriangleMesh = town.town.house(&"poi_square").mesh.generate_triangle_mesh()
 	for i: int in range(town.roster.size()):
 		var e: DreamRoster.Entry = town.roster[i]
 		var y: float = town.town.ground_y(e.at.x, e.at.y)
 		query.transform = Transform3D(Basis.IDENTITY, town.global_position + Vector3(e.at.x, maxf(y, 0.0) + 1.0, e.at.y))
-		if e.who != &"npc_priest":                   # his place at the water's edge is as it was
-			assert_true(space.intersect_shape(query, 1).is_empty(), "%s: clear of the walls" % e.who)
+		assert_true(space.intersect_shape(query, 1).is_empty(), "%s: clear of the walls" % e.who)
+		# the square's stalls and posts are not all solid: feel round for them
+		for k: int in range(48):
+			var spoke: Vector3 = Vector3(0.7, 0.0, 0.0).rotated(Vector3.UP, TAU * float(k % 16) / 16.0)
+			var from: Vector3 = Vector3(e.at.x, maxf(y, 0.0) + 0.5 + 0.6 * float(k / 16), e.at.y)
+			assert_true(stalls.intersect_segment(from, from + spoke).is_empty(), "%s: clear of the stalls" % e.who)
 		assert_true(e.at.length() <= DreamTown.edge_at(e.at.normalized()) - 12.0, "%s: this side of the haze" % e.who)
 		assert_true(y <= 0.05 or DRY.has(e.who), "%s: in the water" % e.who)
 		for k: int in range(i):
