@@ -2329,6 +2329,63 @@
       ]
     },
     {
+      "id": "en_straw_film",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_straw_film",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_straw_film/en_straw_film.glb",
+        "assets/forged/characters/en_straw_film/en_straw_film_light.glb",
+        "assets/forged/characters/en_straw_film/en_straw_film_albedo.webp",
+        "assets/forged/characters/en_straw_film/en_straw_film_normal.webp",
+        "assets/forged/characters/en_straw_film/en_straw_film_rough.png",
+        "assets/forged/characters/en_straw_film/en_straw_film_ao.png",
+        "assets/forged/characters/en_straw_film/en_straw_film_mask.png",
+        "assets/forged/materials/characters/mat_en_straw_film_skin.tres"
+      ]
+    },
+    {
+      "id": "en_shade_film",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_shade_film",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_shade_film/en_shade_film.glb",
+        "assets/forged/characters/en_shade_film/en_shade_film_light.glb",
+        "assets/forged/characters/en_shade_film/en_shade_film_albedo.webp",
+        "assets/forged/characters/en_shade_film/en_shade_film_normal.webp",
+        "assets/forged/characters/en_shade_film/en_shade_film_rough.png",
+        "assets/forged/characters/en_shade_film/en_shade_film_ao.png",
+        "assets/forged/characters/en_shade_film/en_shade_film_mask.png",
+        "assets/forged/materials/characters/mat_en_shade_film_skin.tres"
+      ]
+    },
+    {
+      "id": "en_shade_hair",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_shade_hair",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_shade_hair/en_shade_hair.glb",
+        "assets/forged/characters/en_shade_hair/en_shade_hair_light.glb",
+        "assets/forged/characters/en_shade_hair/en_shade_hair_albedo.webp",
+        "assets/forged/characters/en_shade_hair/en_shade_hair_normal.webp",
+        "assets/forged/characters/en_shade_hair/en_shade_hair_rough.png",
+        "assets/forged/characters/en_shade_hair/en_shade_hair_ao.png",
+        "assets/forged/characters/en_shade_hair/en_shade_hair_mask.png",
+        "assets/forged/materials/characters/mat_en_shade_hair_skin.tres"
+      ]
+    },
+    {
       "id": "en_villager_f_skin",
       "source": "made",
       "source_licence": "CC0",
