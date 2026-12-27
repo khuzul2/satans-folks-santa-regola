@@ -630,7 +630,8 @@ def write(path, surfaces):
 
 
 # What has no plan of a house: its own module builds it.
-OWN = {"poi_church": lambda: church.build(Forge(church.house())), "poi_square": lambda: market_cross.build(Forge(layout.House("poi_square", [], 0, [], 0.0, None, 902)))}
+OWN = {"poi_church": lambda: church.build(Forge(church.house())), "door_church": lambda: church.moving_door(Forge(layout.House("door", [], 1, [], 0.0, (), 118))),
+       "poi_square": lambda: market_cross.build(Forge(layout.House("poi_square", [], 0, [], 0.0, None, 902)))}
 
 
 def main(ids):

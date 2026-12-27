@@ -1,9 +1,10 @@
 class_name HouseDoors
 extends Node
-## Writes the village doors' leaves (scenes/world/props/village_door_*.tscn) from their forged shells.
+## Writes the village doors' leaves (scenes/world/props/village_door_*.tscn, church_door.tscn) from their forged shells.
 ## Run: godot --headless --path . res://tools/world/house_doors.tscn
 
 const LEAVES: Dictionary[String, String] = {
+	"door_church": "res://scenes/world/props/church_door_leaf.res",
 	"door_flat": "res://scenes/world/props/village_door_flat_leaf.res",
 	"door_round": "res://scenes/world/props/village_door_round_leaf.res",
 }

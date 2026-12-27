@@ -15,9 +15,9 @@ const ROOF: String = "_roof-round-tiles-"
 const TILES: String = "mat_slate_roof"
 const WALL: String = "_wall-"
 const STONE_BOX: String = "mat_church_stone"
-## The church is built of another kit: its walls, its great doors and its buttresses. Its tower with door and frame stays, and so do its panes.
+## The church is built of another kit: its walls, its gables and its buttresses. Its tower with door and frame stays, and so do its panes.
 const CHURCH: String = "poi_church"
-const CHURCH_WHOLE: PackedStringArray = ["_doors-gothic-arch", "_roof-front-"]
+const CHURCH_WHOLE: PackedStringArray = ["_roof-front-"]
 const CHURCH_WALL: String = "-ruins_wall"
 const BUTTRESS_BOX: String = "mat_ruin_stone"
 const POST_BOX: String = "mat_timber"

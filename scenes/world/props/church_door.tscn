@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/world/props/door.tscn" id="1_door"]
+[ext_resource type="ArrayMesh" path="res://scenes/world/props/church_door_leaf.res" id="2_leaf"]
+
+[sub_resource type="BoxShape3D" id="Panel"]
+size = Vector3(1.05, 3.2, 0.1)
+
+[node name="ChurchDoor" instance=ExtResource("1_door")]
+one_way = true
+
+[node name="Shape" parent="." index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.535, 1.75, 0)
+shape = SubResource("Panel")
+
+[node name="Mesh" parent="." index="1"]
+visible = false
+
+; The left leaf of the church's great doors (tools/forge/houses/church.py, tools/world/house_doors.gd).
+[node name="Leaf" type="MeshInstance3D" parent="."]
+mesh = ExtResource("2_leaf")

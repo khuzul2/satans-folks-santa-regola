@@ -74,6 +74,8 @@ func test_no_light_comes_through_the_doors() -> void:
 ## The great doors, the gables and the walls between the windows: no ray gets into the nave but through a pane.
 func test_the_church_is_closed() -> void:
 	var faces: PackedVector3Array = HouseShell.of("poi_church").mesh().get_faces()
+	for corner: Vector3 in HouseShell.of("door_church").mesh().get_faces():
+		faces.append(corner + Vector3(-1.085, 0.0, -1.28))                  # its left leaf opens (tools/world/author_village.gd)
 	for at: Vector2 in [Vector2(0.0, 1.2), Vector2(0.217, 1.5), Vector2(-0.435, 1.5), Vector2(-0.8, 0.6), Vector2(0.8, 2.0), Vector2(0.0, 3.2), Vector2(0.0, 6.35), Vector2(-2.6, 2.5), Vector2(2.6, 5.2), Vector2(0.0, 8.6)]:
 		assert_true(_hit(faces, Vector3(at.x, at.y, 1.0), Vector3(at.x, at.y, -2.0)), "the front is closed at %s" % at)
 		assert_true(_hit(faces, Vector3(at.x, at.y, -2.0), Vector3(at.x, at.y, 1.0)), "it is closed at %s from the nave too" % at)
