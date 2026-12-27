@@ -23,6 +23,8 @@ const CORPSE_LIMIT: int = 8
 const KEPT_CORPSE_GROUP: StringName = &"kept_corpse"    # evidence nobody has seen: the limit passes it over
 const MIN_FLINCH_DAMAGE: float = 1.0
 const LOCOMOTION_LOGICAL: Array[StringName] = [&"idle", &"walk", &"run", &"flee", &"block", &"cower", &"kneel", &"strafe_l", &"strafe_r", &"walk_back", &"guard", &"advance"]    # long crossfades into these (fade_locomotion_s)
+const WALK_AGAIN: float = 1.05               # a running child walks again once this near the walk clip's full rate
+const CHILD_GAIT_SMOOTH: float = 0.05         # how much of each tick's speed goes into the one a child's gait is picked by
 const STANCE_STEPS: Array[StringName] = [&"advance", &"strafe_l", &"strafe_r", &"walk_back", &"run"]    # steps in a fight: the hands hold as they do in the stance (SecondHand)
 const REACTION_LOGICAL: Array[StringName] = [&"stagger", &"stagger_head", &"stagger_l", &"stagger_r", &"knockdown"]    # the poise breaks (fade_poise_break_s)
 const KILLER_FIRE: StringName = &"fire"
@@ -298,6 +300,7 @@ var space: ActorSpaceTuning
 var capsule_radius: float = 0.32           # of the scene's own capsule (archetype.body_radius is the AI's round number)
 var walk_rate_max: float = 1.4              # the walk clip is played at most this fast (a child's small steps come quicker)
 var stride: float = 1.0                     # legs as a share of the library's: the run clip covers that much less ground a step
+var _child_mps: float = 0.0                     # a calm child's speed, smoothed, for walk or run
 
 
 func _scene_capsule_radius() -> float:
@@ -1300,9 +1303,15 @@ func play_locomotion() -> void:
 	var local: Vector3 = global_transform.basis.inverse() * Vector3(velocity.x, 0.0, velocity.z)
 	_gait = gait_for(rad_to_deg(atan2(local.x, -local.z)), _gait)
 	var logical: StringName = _gait
+	var calm_child: bool = is_child() and not is_fighting()
+	var pick_mps: float = s
+	if calm_child:                       # a child held up jerks about: walk or run is picked by the speed of the last moment
+		_child_mps = s if _loco_now == &"" else lerpf(_child_mps, s, CHILD_GAIT_SMOOTH)
+		pick_mps = _child_mps
 	if _gait_speed(logical) <= 0.0:
-		if s >= (archetype.walk_speed + archetype.run_speed) * 0.55:
-			logical = &"run"
+		if pick_mps >= (archetype.walk_speed + archetype.run_speed) * 0.55 \
+				or (calm_child and _loco_now == &"run" and pick_mps > archetype.walk_speed * walk_rate_max * WALK_AGAIN):
+			logical = &"run"                  # a child at about their parent's pace does not flicker between the two
 		elif _gait_speed(&"advance") > 0.0 and is_fighting():
 			logical = &"advance"
 		else:

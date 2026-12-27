@@ -263,6 +263,7 @@ func _mourner(m: BurialRules.Mourner, look: VillageLooks.Look) -> CombatActor:
 	else:
 		arch.models = [] as Array[PackedScene]
 		VillageDirector.dress_body(a, look)
+		m.worn = look.body
 	var clips: Dictionary[StringName, StringName] = arch.clips.duplicate()
 	clips[&"mourn"] = m.pose                              # the animator takes only the clips its archetype names
 	arch.clips = clips
@@ -370,8 +371,8 @@ func _tick_heads(delta: float) -> void:
 			if BurialRules.turns_at_all(angle):
 				want = 1.0
 				var ease: float = minf(delta * 4.0, 1.0) if turn.weight > 0.0 else 1.0
-				turn.yaw_deg = lerpf(turn.yaw_deg, BurialRules.head_yaw_deg(angle, _plan[i].body), ease)
-				turn.spine_deg = lerpf(turn.spine_deg, BurialRules.spine_yaw_deg(angle, _plan[i].body), ease)
+				turn.yaw_deg = lerpf(turn.yaw_deg, BurialRules.head_yaw_deg(angle, _plan[i].body, _plan[i].worn), ease)
+				turn.spine_deg = lerpf(turn.spine_deg, BurialRules.spine_yaw_deg(angle, _plan[i].body, _plan[i].worn), ease)
 		turn.weight = move_toward(turn.weight, want, delta / BurialRules.TURN_ONE_S)
 
 

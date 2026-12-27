@@ -497,9 +497,14 @@ func _load_roster() -> void:
 		if String(p.id).begins_with("amb_") and not p.watch:
 			villagers.append(p)
 	_dress(world_seed)                             # before the departures are spaced: the body sets the pace
-	_space_departures()
+	var young: Array[Person] = []
 	for def: ActorDef in kin:
-		var p: Person = _make_person(def, Content.schedule(def.schedule_id), world_seed)
+		young.append(_make_person(def, Content.schedule(def.schedule_id), world_seed))
+	children.pace_the_grown(young, _people)        # ...and so do the little ones at a grown one's side
+	_space_departures()
+	for i: int in range(kin.size()):
+		var def: ActorDef = kin[i]
+		var p: Person = young[i]
 		p.dead = not Game.npc(def.id).alive or Game.state.valley.dead_npcs.has(def.id)
 		_people.append(p)
 		_by_id[p.id] = p
@@ -1407,6 +1412,8 @@ func _route(p: Person, delta: float) -> void:
 		brain.goal = carrot
 		brain.passing = true
 		brain.goal_speed = p.pace * clampf(1.0 + behind * CATCH_UP_PER_M, 1.0, CATCH_UP_MAX)
+		if p.child:
+			brain.goal_speed = children.calm_speed(p, brain.goal_speed, behind)
 		brain.acts = []
 		if walking or flat.distance_to(Vector2(carrot.x, carrot.z)) >= lead:
 			if p.walked_m >= due_m and flat.distance_to(Vector2(carrot.x, carrot.z)) < AT_M:
@@ -1438,21 +1445,16 @@ func _route(p: Person, delta: float) -> void:
 	var spot: Vector3 = _spot(p, place)
 	brain.goal = spot
 	brain.passing = false
-	brain.goal_speed = p.pace * (CATCH_UP_MAX if flat.distance_to(Vector2(spot.x, spot.z)) > 2.0 else 1.0)
+	var away_m: float = flat.distance_to(Vector2(spot.x, spot.z))
+	brain.goal_speed = p.pace * (CATCH_UP_MAX if away_m > 2.0 else 1.0)
+	if p.child:
+		brain.goal_speed = children.calm_speed(p, brain.goal_speed, away_m)
 	brain.face_yaw = _face(p, place, a.global_position)
-	brain.acts = _arms_free(p, _acts(p, place, walking))
+	brain.acts = _acts(p, place, walking)
 
 
-## Without the folded arms where a thumb would come through the shoulder cape.
-func _arms_free(p: Person, acts: Array[StringName]) -> Array[StringName]:
-	if p.wear != null and NO_FOLDED_ARMS.has(p.wear.body) and acts.has(&"act_arms"):
-		acts.erase(&"act_arms")
-		if acts.is_empty():
-			acts.append(&"idle")
-	return acts
-
-
-## The clips of what one does at this place now; none on the way.
+## The clips of what one does at this place now; none on the way. Without the folded arms where a thumb would come through the
+## shoulder cape.
 func _acts(p: Person, place: PlaceDef, walking: bool) -> Array[StringName]:
 	var activity: StringName = p.slot.activity
 	if flock != null and p.child and not walking and activity == flock.tuning.herd_activity and flock.is_herding(p.id, place.id):
@@ -1461,12 +1463,16 @@ func _acts(p: Person, place: PlaceDef, walking: bool) -> Array[StringName]:
 		activity = &"watch_night"
 	var acts: Array[StringName] = []
 	if not walking and p.child:
-		return children.acts(p, activity)
-	if not walking:
+		acts = children.acts(p, activity)
+	elif not walking:
 		var listed: Array = ACTS.get(activity, [&"idle"])
 		acts.assign(listed)
 		if activity == &"talk" and String(place.id).ends_with("b"):
 			acts.reverse()                  # one listens while the other talks
+	if p.wear != null and NO_FOLDED_ARMS.has(p.wear.body) and acts.has(&"act_arms"):
+		acts.erase(&"act_arms")
+		if acts.is_empty():
+			acts.append(&"idle")
 	return acts
 
 
