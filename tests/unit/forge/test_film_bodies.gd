@@ -1,7 +1,7 @@
 extends TestCase
 ## The film bodies: people made in tools/forge/film/ and tools/forge/people/, so with no recipe in content_src/characters (every
 ## such folder is found by itself). The recipe bodies' tests (test_faces, test_hair) skip them; this one holds them and their light siblings to the same contract as the game needs:
-## one surface on en_villager's skeleton, whole weights, the thirteen segments with their stump caps, a budget, eyes that
+## one surface (lit eyes are a second) on en_villager's skeleton, whole weights, the thirteen segments with their stump caps, a budget, eyes that
 ## stay in the head, a material and the gear list of the light body.
 
 const BODY_DIR: String = "res://assets/forged/characters/"
@@ -83,8 +83,20 @@ func _check_rig(body: MeshInstance3D, rig: Skeleton3D, lengths: bool, label: Str
 	assert_eq(off.size(), 0, "%s: bones unlike %s's: %s" % [label, RIG, off])
 
 
+## What the recipe of a body from tools/forge/people says of its eyes.
+func _eyes_of(id: String) -> Dictionary:
+	var path: String = PEOPLE_DIR + id + ".json"
+	if not FileAccess.file_exists(path):
+		return {}
+	var recipe: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return recipe["eyes"] if recipe.has("eyes") else {}
+
+
 func _check_mesh(id: String, body: MeshInstance3D, budget: int, label: String) -> void:
-	assert_eq(body.mesh.get_surface_count(), 1, label + ": one surface")
+	var lit: bool = _eyes_of(id).get("lit", false)          # a shade: its glow is a surface of its own (tools/forge/people/lit_eyes.py)
+	assert_eq(body.mesh.get_surface_count(), 2 if lit else 1, label + ": surfaces")
+	if lit and body.mesh.get_surface_count() == 2:
+		assert_true(body.mesh.surface_get_material(1).resource_name.ends_with("_eyes"), label + ": the second surface is its lit eyes")
 	assert_not_null(body.mesh.surface_get_material(0), label + ": a material")
 	var a: Array = body.mesh.surface_get_arrays(0)
 	var pos: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
@@ -134,7 +146,9 @@ func _check_mesh(id: String, body: MeshInstance3D, budget: int, label: String) -
 		for k: int in range(3):
 			var v: int = idx[t + k]
 			loose += 1 if head_w[v] < HEAD_MIN or int(floorf(uv2[v].x * 16.0)) != HEAD_SEGMENT else 0
-	assert_true(eyes[0] > 0 and eyes[1] > 0, "%s: triangles of both eyes (%s)" % [label, eyes])
+	var only: Variant = _eyes_of(id).get("only")           # a sack or a skull hides one eye or both
+	if only == null:
+		assert_true(eyes[0] > 0 and eyes[1] > 0, "%s: triangles of both eyes (%s)" % [label, eyes])
 	assert_eq(loose, 0, label + ": eye corners not of the head segment and the Head bone alone")
 
 

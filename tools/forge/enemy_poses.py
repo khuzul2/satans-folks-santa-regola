@@ -175,6 +175,7 @@ def struck() -> list:
 
 # ------------------------------------------------------------------------------------------------ SHADE: low skitter, lunge from the dark, retreat
 def shade() -> list:
+    """It stoops and holds its head up: the glowing eyes look at you from under the brow, not at the ground."""
     out = []
     crouch = {"spine": 36}
 
@@ -186,19 +187,19 @@ def shade() -> list:
         b.update(leg("r", -10, 58, 14))
         b.update(arm("l", 12 + 5 * w, 62, 0, 30))
         b.update(arm("r", 8 - 5 * w, 62, 0, 36))
-        b = merge(b, torso(32 + 3 * w, 3 * w, 4 * flick, 22 + 6 * flick, 8 * flick, 10 * flick, pelvis_turn=3 * w))
+        b = merge(b, torso(32 + 3 * w, 3 * w, 4 * flick, -14 + 6 * flick, 8 * flick, 10 * flick, pelvis_turn=3 * w))
         return b, [0.0, 0.0, -0.20 + 0.01 * w]
     out.append(cycle("Shade_Idle", 2.6, 8, idle))
 
     def creep(ph: float) -> tuple:
-        b, pel = gait(ph, stride=20, knee=66, arm_swing=26, bob=0.025, pitch=34, twist=7, elbow=22, down=60, head=22, spread=10,
+        b, pel = gait(ph, stride=20, knee=66, arm_swing=26, bob=0.025, pitch=34, twist=7, elbow=22, down=60, head=-14, spread=10,
                       extra={"Head": [0, 0, 6 * math.sin(TAU * 2 * ph)]})
         return b, [pel[0], 0.0, pel[2] - 0.22]
     out.append(cycle("Shade_Walk", 1.1, 8, creep, steps=[0.05, 0.6]))
 
     def skitter(ph: float) -> tuple:
         sl = math.sin(TAU * ph)
-        b, pel = gait(ph, stride=48, knee=82, arm_swing=0, bob=0.04, pitch=52, twist=5, elbow=24, down=50, head=-12, spread=14,
+        b, pel = gait(ph, stride=48, knee=82, arm_swing=0, bob=0.04, pitch=52, twist=5, elbow=24, down=50, head=-28, spread=14,
                       arms_fixed=(arm("l", 55 + 38 * sl, 50, 0, 18), arm("r", 55 - 38 * sl, 50, 0, 18)))
         return b, [pel[0], 0.0, pel[2] - 0.38]
     out.append(cycle("Shade_Skitter", 0.46, 8, skitter, steps=[0.03, 0.26]))
@@ -219,7 +220,7 @@ def shade() -> list:
 
     def retreat(ph: float) -> tuple:
         sl = math.sin(TAU * ph)
-        b, pel = gait(ph, stride=-38, knee=74, arm_swing=0, bob=0.05, pitch=40, twist=4, elbow=22, down=70, head=10, spread=12,
+        b, pel = gait(ph, stride=-38, knee=74, arm_swing=0, bob=0.05, pitch=40, twist=4, elbow=22, down=70, head=-12, spread=12,
                       arms_fixed=(arm("l", 40 + 20 * sl, 62, 0, 40), arm("r", 40 - 20 * sl, 62, 0, 40)))
         return b, [pel[0], 0.0, pel[2] - 0.3]
     out.append(cycle("Shade_Retreat", 0.5, 8, retreat, steps=[0.03, 0.28]))
