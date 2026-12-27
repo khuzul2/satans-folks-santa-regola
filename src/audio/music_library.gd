@@ -32,7 +32,7 @@ func _init(table_path: String = TABLE_PATH) -> void:
 func ids() -> Array[StringName]:
 	var out: Array[StringName] = []
 	out.assign(_tracks.keys())
-	out.sort()
+	out.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))      # by name: StringName's own order is where it happens to lie in memory
 	return out
 
 

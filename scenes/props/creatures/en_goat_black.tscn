@@ -1,0 +1,23 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/forged/creatures/en_goat.glb" id="1_mesh"]
+[ext_resource type="Material" path="res://assets/forged/materials/creatures/cr_goat_hide_black.tres" id="2_hide"]
+[ext_resource type="Material" path="res://assets/forged/materials/creatures/cr_goat_coat_black.tres" id="3_coat"]
+
+[node name="en_goat_black" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("1_mesh")]
+
+[node name="en_goat_lod0" parent="Model/Armature/Skeleton3D" index="0"]
+surface_material_override/0 = ExtResource("2_hide")
+surface_material_override/1 = ExtResource("3_coat")
+
+[node name="en_goat_lod1" parent="Model/Armature/Skeleton3D" index="1"]
+surface_material_override/0 = ExtResource("2_hide")
+surface_material_override/1 = ExtResource("3_coat")
+
+[node name="en_goat_lod2" parent="Model/Armature/Skeleton3D" index="2"]
+surface_material_override/0 = ExtResource("2_hide")
+surface_material_override/1 = ExtResource("3_coat")
+
+[editable path="Model"]

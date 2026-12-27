@@ -99,6 +99,64 @@
       ],
       "source_material": "built by script",
       "source_licence": "CC0"
+    },
+    {
+      "id": "en_goat",
+      "source": "made",
+      "purpose": "Goat of the village herd: small, lean, long-haired alpine goat with swept horns and a beard. Three skinned levels of detail, hide and coat of solid locks, coats brown, grey and black by material, horns as segment 13 so that a scene can leave them off",
+      "script": "tools/forge/forge_hoofed.py",
+      "recipe": "python tools/forge/forge_hoofed.py en_goat (bpy 5, numpy, scipy, numba, scikit-image, pillow), then the Godot import and tools/import/hoofed_scenes.py; shape, coat and clips from content_src/models/creatures/en_goat.json, materials from the hoofed block of content_src/materials/skin_materials.json",
+      "files": [
+        "assets/forged/creatures/en_goat.glb",
+        "assets/forged/creatures/en_goat.json",
+        "assets/forged/creatures/en_goat.glb.import",
+        "assets/forged/creatures/en_goat/en_goat_coat_ao.png",
+        "assets/forged/creatures/en_goat/en_goat_coat_black.png",
+        "assets/forged/creatures/en_goat/en_goat_coat_brown.png",
+        "assets/forged/creatures/en_goat/en_goat_coat_grey.png",
+        "assets/forged/creatures/en_goat/en_goat_coat_normal.png",
+        "assets/forged/creatures/en_goat/en_goat_hide_ao.png",
+        "assets/forged/creatures/en_goat/en_goat_hide_black.png",
+        "assets/forged/creatures/en_goat/en_goat_hide_brown.png",
+        "assets/forged/creatures/en_goat/en_goat_hide_grey.png",
+        "assets/forged/creatures/en_goat/en_goat_hide_normal.png",
+        "assets/forged/creatures/en_goat/en_goat_hide_rough.png",
+        "assets/forged/materials/creatures/cr_goat_coat_black.tres",
+        "assets/forged/materials/creatures/cr_goat_coat_brown.tres",
+        "assets/forged/materials/creatures/cr_goat_coat_grey.tres",
+        "assets/forged/materials/creatures/cr_goat_hide_black.tres",
+        "assets/forged/materials/creatures/cr_goat_hide_brown.tres",
+        "assets/forged/materials/creatures/cr_goat_hide_grey.tres"
+      ],
+      "source_material": "none: mesh, textures, rig and clips are computed by the script",
+      "source_licence": "CC0"
+    },
+    {
+      "id": "en_sheep",
+      "source": "made",
+      "purpose": "Sheep of the village herd: small, coarse-woolled mountain sheep, matted fleece in locks, bare legs and face. Three skinned levels of detail, coats cream and brown by material, horns as segment 13 so that a scene can leave them off",
+      "script": "tools/forge/forge_hoofed.py",
+      "recipe": "python tools/forge/forge_hoofed.py en_sheep (bpy 5, numpy, scipy, numba, scikit-image, pillow), then the Godot import and tools/import/hoofed_scenes.py; shape, coat and clips from content_src/models/creatures/en_sheep.json, materials from the hoofed block of content_src/materials/skin_materials.json",
+      "files": [
+        "assets/forged/creatures/en_sheep.glb",
+        "assets/forged/creatures/en_sheep.json",
+        "assets/forged/creatures/en_sheep.glb.import",
+        "assets/forged/creatures/en_sheep/en_sheep_coat_ao.png",
+        "assets/forged/creatures/en_sheep/en_sheep_coat_brown.png",
+        "assets/forged/creatures/en_sheep/en_sheep_coat_cream.png",
+        "assets/forged/creatures/en_sheep/en_sheep_coat_normal.png",
+        "assets/forged/creatures/en_sheep/en_sheep_hide_ao.png",
+        "assets/forged/creatures/en_sheep/en_sheep_hide_brown.png",
+        "assets/forged/creatures/en_sheep/en_sheep_hide_cream.png",
+        "assets/forged/creatures/en_sheep/en_sheep_hide_normal.png",
+        "assets/forged/creatures/en_sheep/en_sheep_hide_rough.png",
+        "assets/forged/materials/creatures/cr_sheep_coat_brown.tres",
+        "assets/forged/materials/creatures/cr_sheep_coat_cream.tres",
+        "assets/forged/materials/creatures/cr_sheep_hide_brown.tres",
+        "assets/forged/materials/creatures/cr_sheep_hide_cream.tres"
+      ],
+      "source_material": "none: mesh, textures, rig and clips are computed by the script",
+      "source_licence": "CC0"
     }
   ]
 }

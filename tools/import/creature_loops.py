@@ -16,6 +16,8 @@ def main() -> int:
     n = 0
     for rep in sorted((ROOT / "assets" / "forged" / "creatures").glob("*.json")):
         data = json.loads(rep.read_text(encoding="utf-8"))
+        if data.get("kind") == "hoofed":                     # goat and sheep: tools/import/hoofed_scenes.py
+            continue
         imp = rep.with_suffix(".glb.import")
         if not imp.exists() or "clips" not in data:
             print(f"skip {rep.name}: no .import yet")

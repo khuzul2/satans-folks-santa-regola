@@ -67,7 +67,9 @@ def manifest(pid: str) -> None:
     if at is None:
         after = max(i for i, e in enumerate(entries) if e["id"] == SCENE_OF or e.get("script", "").startswith("tools/forge/people/"))
         entries.insert(after + 1, entry)
-    else:
+    else:                                      # what was added by hand stays: the purpose, and dyes that are materials of their own
+        entry["purpose"] = entries[at]["purpose"]
+        entry["files"] += [f for f in entries[at]["files"] if f not in entry["files"] and (ROOT / f).exists()]
         entries[at] = entry
     MANIFEST.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     print(f"{MANIFEST.relative_to(ROOT)}: {pid}")

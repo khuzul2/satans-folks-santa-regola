@@ -245,11 +245,11 @@
   {"id": "plc_gather_3", "poi": "poi_square", "at": [1.9, 5.3], "face": [1.6, 4.6], "room_for": 1},
   {"id": "plc_gather_4", "poi": "poi_square", "at": [0.6, 4.9], "face": [1.6, 4.6], "room_for": 1},
   {"id": "plc_flock_fold_1", "poi": "poi_house_1", "at": [-4.0, -6.0], "face": [-4.0, -9.0], "room_for": 1},
-  {"id": "plc_flock_edge_1", "poi": "poi_house_1", "at": [-4.0, -17.0], "face": [-4.0, -20.0], "room_for": 1},
-  {"id": "plc_flock_edge_1b", "poi": "poi_house_1", "at": [4.0, -18.0], "face": [4.0, -21.0], "room_for": 1},
+  {"id": "plc_flock_edge_1", "poi": "poi_house_1", "at": [-15.24, 0.9], "face": [-17.96, -0.37], "room_for": 1},
+  {"id": "plc_flock_edge_1b", "poi": "poi_house_1", "at": [-21.63, 0.49], "face": [-24.35, -0.77], "room_for": 1},
   {"id": "plc_flock_fold_2", "poi": "poi_house_1", "at": [-5.19, -5.65], "face": [-5.8, -9.0], "room_for": 1},
-  {"id": "plc_flock_edge_2", "poi": "poi_house_1", "at": [-6.0, -17.0], "face": [-6.0, -20.0], "room_for": 1},
-  {"id": "plc_flock_edge_2b", "poi": "poi_house_1", "at": [6.21, -17.72], "face": [6.0, -21.0], "room_for": 1}
+  {"id": "plc_flock_edge_2", "poi": "poi_house_1", "at": [-16.99, -0.55], "face": [-19.71, -1.82], "room_for": 1},
+  {"id": "plc_flock_edge_2b", "poi": "poi_house_1", "at": [-21.28, 3.43], "face": [-24.0, 2.16], "room_for": 1}
  ],
  "passages": [
   {"poi": "poi_church", "from": [1.5, 14.0], "to": [1.5, 10.0]},

@@ -9,7 +9,7 @@ its targets and `game_engine` weights (CC0). Unpack https://github.com/makehuman
 
 `python3 tools/forge/people/make.py <id> [id ...] [--from=<step>] [--jobs=N]` runs, each with its log in `<work>/<id>/<step>.log`:
 `cloth` (the clothes simulated), `bend` (long skirts in the leg poses of `recipes/leg_poses.json`), `geo`, `atlas`, `head`, `shade` (how open
-to the light each place is in the poses people are seen in), `paint`, `export`.
+to the light each place is in the poses people are seen in), `paint`, `export`, and `face` for recipes with `"moving_face": true`.
 
 ## A new person
 
@@ -36,6 +36,15 @@ The bodies of children have no cuts (`"caps": false`) and are never rendered unc
 A bake at 4096 (`atlas`) takes about 9 minutes on 4 cores and up to 5 GB, painting at 4096 about 4 GB: two at once, or one beside the
 running game, can run out of memory. Persons with `"atlas": 2048` need a quarter.
 
+## A face that moves
+
+`face.py`, the last step for recipes with `"moving_face": true`, adds the blend shapes fear, pain, scream and blink, teeth, gums and a
+tongue to the finished files (a few seconds, no bake); in the game `FaceMoves` plays them. `python3 face.py <id>` alone does it to a body
+fresh from `export`, not a second time. Short hair, brows and lashes follow the skin they grow from; the locks of a long beard hang from
+the jaw and stay in front of the collar, and a moustache draws up when the mouth opens below it. The mouth's colours lie in the strip
+above the atlas where a blind eye has its place (`strips.MOUTH`), so nobody has both. `tools/capture/face_film` films the faces, `python
+tools/capture/face_speed.py` measures their cost on a graphics card.
+
 ## Check
 
 The clip poses come from the game: `godot --headless --path . res://tools/forge/people/clip_poses.tscn` writes `<work>/poses.json`
@@ -46,3 +55,10 @@ The clip poses come from the game: `godot --headless --path . res://tools/forge/
 - `python3 leg_poses.py` adds poses that are missing in `recipes/leg_poses.json`, `python3 leg_poses.py guard` makes one again after its
   clip has changed; then `bend` and `export` again for every body that has it. A recipe with `"fights": true` gets the fighters' poses.
   `SkirtBendTuning` in the game holds the same angles.
+
+**A straw man** (`straw.py`, `recipes/en_straw_film.json`): `skin.sack` turns all skin into sackcloth except where it has torn off the face,
+`straw` sets the cards of stalks, `gear` of the kinds `cowl` and `stake`.
+
+**A demon** (`beast.py`): `skin.beast` bends the legs backwards, takes the face away or draws a goat's skull over it and paints burnt hide with
+fire in its cracks (kept in the blue channel of the roughness map); `fur` sets hair on legs and neck; `gear` of the kinds `horns`, `spikes` and
+`hooves`. `arm_long` and `hand_long` stretch arms and fingers beyond human measure (the shades).
