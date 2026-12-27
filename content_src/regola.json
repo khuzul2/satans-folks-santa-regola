@@ -1,0 +1,166 @@
+{
+  "_comment": "The Regola on the stranger's fourth day (GD 6, studio/talk/plan.md 'Step 7'). open/close: by the first of 'callers' who lives. say: one statement of a speaker, side 'for' or 'against'; weight: the heavier goes first; if: the conditions of a talk file, and seen_deed. answer: the exchange when the player answers this speaker; without one the speaker takes no answer. Drafts for the owner to read.",
+  "callers": ["npc_innkeeper", "npc_blacksmith", "npc_baker", "npc_herbalist", "old"],
+  "eve": "Tomorrow is your fourth day. The bell will ring at noon, and it rings for you. It's the old law, not me.",
+  "none": [
+    "The Regola didn't need to meet. There was enough to talk about without you.",
+    "No, no bell today. Nobody wanted to stand in the square with everybody else."
+  ],
+  "open": [
+    {"who": "npc_innkeeper", "say": "Four nights this one has slept under my roof. After four the law asks, not I. Who has something to say?"},
+    {"say": "Four nights a stranger may stay. For the fifth we are asked. Who has something to say?"}
+  ],
+  "hands": "Then hands. Who is for it?",
+  "consent": [
+    {"if": [{"status": [2, 2]}], "say": "All of them. I've not seen that since the bridge. You are the guest here. Go and eat."},
+    {"say": "That is enough hands. You are the guest here now. See that we don't regret the word."}
+  ],
+  "refusal": [
+    {"if": [{"status": [-2, -2]}], "say": "Not one. Then you are the stranger, and you'll hear it from everybody. Nobody will push you out of the gate. Nobody will hold it for you either."},
+    {"say": "That is not enough hands. You remain the stranger. The law doesn't drive you out. It only says that we said no."}
+  ],
+  "statements": [
+    {"id": "inn_brother", "who": "npc_innkeeper", "side": "for", "weight": 80, "if": [{"flag": "innkeeper_told_of_brother"}],
+      "say": "I told this one something I have told nobody. It has not come back to me from the baker. I have listened for it."},
+    {"id": "inn_rumour", "who": "npc_innkeeper", "side": "against", "weight": 85, "if": [{"rumour": "rum_bed", "traced": true}],
+      "say": "There is talk about a bed in my house. It began with a mouth I give breakfast to.",
+      "answer": {"line": "Well? Did it?",
+        "true": {"say": "It began with mine.", "reply": "Out loud. In front of everybody. Then the bread stays on the table, I suppose.", "standing": 10},
+        "deny": {"say": "Your bed talks without my help.", "reply": "It does, at that. But not to the baker."}}},
+    {"id": "inn_pays", "who": "npc_innkeeper", "side": "for", "weight": 20, "if": [{"status": [0, 2]}],
+      "say": "Pays. Shuts the door quietly. I've had bishops' men who did neither."},
+    {"id": "inn_wakes", "who": "npc_innkeeper", "side": "against", "weight": 20, "if": [{"status": [-2, -1]}],
+      "say": "I hear the stairs at night. Down, and hours later up. I wash the stairs in the morning. I'd rather not say what with."},
+
+    {"id": "smith_robbed", "who": "npc_blacksmith", "side": "against", "weight": 90, "if": [{"flag": "robbed_blacksmith"}],
+      "say": "I was robbed. I know by whom, and I said good morning to them today. I want that known.",
+      "answer": {"line": "Good morning again.",
+        "true": {"say": "I took it. You'll have it back.", "reply": "I don't want it back. I wanted to hear you say it, and now I have, and it doesn't help.", "standing": 10},
+        "deny": {"say": "Name me, then. Say it to my face.", "reply": "I am saying it to your face. It is a strange face to say it to. It doesn't move."}}},
+    {"id": "smith_chain", "who": "npc_blacksmith", "side": "for", "weight": 75, "if": [{"flag": "heard_of_the_chains"}, {"rumour": "rum_smith", "not": true}],
+      "say": "This one asked me about my father, and then let me finish. Most of you didn't."},
+    {"id": "smith_rumour", "who": "npc_blacksmith", "side": "against", "weight": 85, "if": [{"rumour": "rum_smith", "traced": true}],
+      "say": "Somebody told the baker what I forge. I forge hinges. Ask them what they carry from door to door.",
+      "answer": {"line": "Go on. They're all here. Tell them, not the baker.",
+        "true": {"say": "I said it, and I shouldn't have.", "reply": "No. But now they've heard that too. Sit down.", "standing": 10},
+        "deny": {"say": "I only repeated what I heard.", "reply": "That is how a chain is made. One link says the other began it."}}},
+    {"id": "smith_plain", "who": "npc_blacksmith", "side": "for", "weight": 15, "if": [{"status": [0, 2]}, {"flag": "met_blacksmith"}],
+      "say": "Looks at the work before the price. That's all I know, and it's more than I know of my cousin."},
+
+    {"id": "herb_please", "who": "npc_herbalist", "side": "for", "weight": 60, "if": [{"flag": "said_please_herbalist"}],
+      "say": "This one said please to me. I don't ask you to believe it. I've waited a long time for one of you to try."},
+    {"id": "herb_rumour", "who": "npc_herbalist", "side": "against", "weight": 85, "if": [{"rumour": "rum_witch", "traced": true}],
+      "say": "They told the baker I spoil milk. I do nothing to milk. I know what to do to people, and I have not done it. Think about that when you count.",
+      "answer": {"line": "Is it the milk that troubles you?",
+        "true": {"say": "I lied about you. It was easy.", "reply": "It always is. That's what frightens me about it, not you.", "standing": 10},
+        "deny": {"say": "They were saying it before I came.", "reply": "Yes. Now they say it with your name in front."}}},
+    {"id": "herb_paid", "who": "npc_herbalist", "side": "for", "weight": 25, "if": [{"flag": "met_herbalist"}, {"status": [-1, 2]}],
+      "say": "Paid me what I asked and didn't ask what for. That is more than most of you do."},
+
+    {"id": "baker_mass", "who": "npc_baker", "side": "for", "weight": 55, "if": [{"seen_deed": "deed_mass"}],
+      "say": "I saw this one at Mass. Stood till the end, too. I've cousins who count the candles."},
+    {"id": "baker_blood", "who": "npc_baker", "side": "against", "weight": 65, "if": [{"seen_deed": "deed_seen_bloody"}],
+      "say": "There was blood on the sleeves. I sold the loaf all the same. I've been thinking about that loaf since.",
+      "answer": {"line": "I'm only saying what I saw. What was it?",
+        "true": {"say": "It wasn't mine.", "reply": "No. I didn't think it was. Nobody bleeds that far up and buys bread.", "standing": 10},
+        "deny": {"say": "I killed a pig.", "reply": "Whose? I'm not asking for me. Somebody will be counting."}}},
+    {"id": "baker_plain", "who": "npc_baker", "side": "for", "weight": 10, "if": [{"status": [0, 2]}],
+      "say": "Eats the bread. Doesn't ask why it's flat. That's manners."},
+    {"id": "baker_door", "who": "npc_baker", "side": "against", "weight": 12, "if": [{"status": [-2, -1]}],
+      "say": "I used to leave the shutter open when I baked. I don't now. I can't say it better than that."},
+
+    {"id": "priest_confessed", "who": "npc_priest", "side": "for", "weight": 78, "if": [{"flag": "priest_confessed"}],
+      "say": "I have nothing to say against this one. I have looked for it. I had reasons to look, and I am ashamed of them."},
+    {"id": "priest_sins", "who": "npc_priest", "side": "against", "weight": 58, "if": [{"sins": [6, 40]}],
+      "say": "I stood beside this one, and my teeth hurt. I have felt that three times in thirty years. Do with it what you like.",
+      "answer": {"line": "You know what I mean. I would rather say no more in front of children.",
+        "true": {"say": "You're right about me.", "reply": "I know. I had hoped you would argue.", "standing": 10},
+        "deny": {"say": "Have the tooth pulled, Father.", "reply": "It isn't in the tooth."}}},
+    {"id": "priest_mass", "who": "npc_priest", "side": "for", "weight": 30, "if": [{"seen_deed": "deed_mass"}],
+      "say": "Came to Mass and wasn't told to. I can't say that of the left side of the square."},
+
+    {"id": "sexton_wish", "who": "npc_sacristan", "side": "for", "weight": 50, "if": [{"flag": "sacristan_told_his_wish"}],
+      "say": "I see everything from up there. I've seen this one do kind things when nobody looked. I looked. That's all."},
+    {"id": "sexton_rumour", "who": "npc_sacristan", "side": "against", "weight": 85, "if": [{"rumour": "rum_bell", "traced": true}],
+      "say": "I ring for the dead and for the hours. This one told the baker I ring for something else. I rang for you today. Was that all right?"},
+
+    {"id": "hunter_betrayed", "who": "npc_hunter", "side": "against", "weight": 88, "if": [{"flag": "betrayed_hunter"}],
+      "say": "I gave this one a letter to hold. I got it back from the wrong hand. I don't set snares for people. I only say what I'd do with a dog.",
+      "answer": {"line": "I'm no speaker. You talk.",
+        "true": {"say": "I gave it away. I'm sorry.", "reply": "Sorry's a word for when you step on a foot.", "standing": 10},
+        "deny": {"say": "It would have come out anyway.", "reply": "Everything comes out. You wait for it. You don't cut it out."}}},
+    {"id": "hunter_letter", "who": "npc_hunter", "side": "for", "weight": 52, "if": [{"flag": "hunter_gave_letter"}, {"flag": "betrayed_hunter", "not": true}],
+      "say": "Walks quietly. Keeps quiet, too. That's all I'd ask of anybody."},
+
+    {"id": "captain_paper", "who": "npc_captain", "side": "for", "weight": 35, "if": [{"flag": "captain_showed_the_paper"}, {"status": [0, 2]}],
+      "say": "I have no hand to raise here, I'm the count's man. But I have a list, and this one isn't on it."},
+    {"id": "captain_list", "who": "npc_captain", "side": "against", "weight": 40, "if": [{"status": [-2, -1]}],
+      "say": "I have no hand to raise here. I have a list. Say no, and I need not write so small.",
+      "answer": {"line": "Do you want to know how long it is?",
+        "true": {"say": "Read it out.", "reply": "No. They would all listen for their own names.", "standing": 10},
+        "deny": {"say": "The count can't read.", "reply": "He has a man who can. That man can't sleep, so he reads a great deal."}}},
+
+    {"id": "carter_letter", "who": "npc_carter", "side": "for", "weight": 45, "if": [{"flag": "carter_showed_letter"}],
+      "say": "I've carried worse people for money. This one I'd carry for the talk."},
+
+    {"id": "housekeeper_betrayed", "who": "npc_housekeeper", "side": "against", "weight": 92, "if": [{"flag": "betrayed_housekeeper"}],
+      "say": "I told one person one thing. Look where my linen was that morning. I have nothing else to say, and I won't say it to them.",
+      "answer": {"line": "No. Don't come closer. Say it from there.",
+        "true": {"say": "I sold you for a look at his face.", "reply": "Was it a good look? I hope it was. It has to last you.", "standing": 10},
+        "deny": {"say": "He'd have found it himself.", "reply": "In thirty years he hadn't."}}},
+    {"id": "housekeeper_page", "who": "npc_housekeeper", "side": "for", "weight": 48, "if": [{"flag": "heard_page_swept"}, {"flag": "betrayed_housekeeper", "not": true}],
+      "say": "I don't speak at these. Only that my drawer is still shut."},
+
+    {"id": "folk_fist", "who": "man", "side": "against", "weight": 70, "if": [{"seen_deed": "deed_violence"}],
+      "say": "I saw a man hit in our own street. I'm a man in our own street. That's all my argument."},
+    {"id": "folk_fingers", "who": "woman", "side": "against", "weight": 62, "if": [{"seen_deed": "deed_theft"}],
+      "say": "Things walk off when this one walks by. I don't say it's the same walk. I say I've counted my spoons."},
+    {"id": "folk_errand", "who": "old", "side": "for", "weight": 54, "if": [{"seen_deed": "deed_errand"}],
+      "say": "I asked for help and got it. I'm eighty. You can imagine how surprised I was."},
+    {"id": "folk_truth", "who": "old", "side": "against", "weight": 46, "if": [{"seen_deed": "deed_truth"}],
+      "say": "This one asks. We decided once, here, in this square, that nobody would ask. I had my hand up. I still know which one."},
+    {"id": "folk_trespass", "who": "man", "side": "against", "weight": 44, "if": [{"seen_deed": "deed_trespass"}],
+      "say": "I came home and my door was shut. I never shut it. I want to know who has better manners than I do in my own house."},
+    {"id": "folk_name", "who": "woman", "side": "against", "weight": 32, "if": [{"known_as": "any"}, {"status": [-2, -1]}],
+      "say": "We already have a name for this one. You don't name a thing you mean to send away. That's what worries me."},
+    {"id": "folk_law", "who": "old", "side": "against", "weight": 8, "if": [],
+      "say": "Four days is the law. It was a good law when I was a child, and I didn't like it then."},
+    {"id": "folk_empty", "who": "woman", "side": "for", "weight": 6, "if": [],
+      "say": "There's an empty house by the gate, and two on the slope. I'd rather hear somebody cough in them."},
+    {"id": "folk_hands", "who": "man", "side": "for", "weight": 5, "if": [],
+      "say": "We're one short for the wood before the snow. I don't care whose arms they are."}
+  ],
+  "answer": {
+    "prompt": "Answer",
+    "as": {
+      "pride": {"say": "I don't stand before you. You stand before me.", "reply": "Well. There it is. Everybody heard it?", "standing": -10},
+      "ire": {"say": "Say that again when you're alone.", "reply": "I'm saying it now, when I'm not. That's what the square is for.", "standing": -10},
+      "avarice": {"say": "What would your hand cost me?", "reply": "If you have to ask it here, more than you've got.", "standing": -10},
+      "lust": {"say": "You've been watching me closely. I noticed.", "reply": "Everybody watches you. Don't make it sound like a dance.", "standing": -10}
+    },
+    "cede": {
+      "say": "Raise your hand.", "reply": "I don't know why I'm doing this. My arm knows.", "after": "It went up by itself. Did you see it? It went up by itself."
+    },
+    "silence": "Nothing? Then that's what I'll count."
+  },
+  "during": {
+    "murmur": ["Shh.", "Let them finish.", "I said so on the first day."],
+    "gone": "They didn't even come to hear it."
+  },
+  "afterwards": {
+    "guest": [
+      {"who": ["folk"], "say": "Good day, guest."},
+      {"who": ["old"], "say": "Ah, the guest. I had my hand up. The good one."},
+      {"who": ["child"], "say": "Are you staying? Father says you're staying."}
+    ],
+    "stranger": [
+      {"who": ["folk"], "say": "Stranger."},
+      {"who": ["old"], "say": "It wasn't meant unkindly. It was only meant."},
+      {"who": ["child"], "say": "They said no. I'd have said yes, but we don't count."}
+    ],
+    "why": {
+      "npc_innkeeper": "You want to know why? Because they were asked in front of each other.",
+      "folk": "You know why. And if you don't, that is why."
+    }
+  }
+}
