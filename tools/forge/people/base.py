@@ -198,6 +198,50 @@ class Person:
         bv = self.v[self.used]
         self.top = float(bv[:, 2].max())
         self.stature = rec["height"] / (self.top - float(bv[:, 2].min())) if "height" in rec else 1.0
+        if "chest" in rec:
+            self._chest(rec["chest"])
+
+    def _chest(self, lean: float) -> None:
+        """A bare chest: the mix leaves it hanging over the belly like a shelf, which no shirt shows. Its front is laid back onto the broad curve
+        of the trunk and gets flat chest muscles again, `lean` 0..1 how flat."""
+        from scipy.interpolate import griddata
+        from scipy.ndimage import gaussian_filter
+        pairs = np.unique(np.sort(np.concatenate([np.stack([q, np.roll(q, 1)], 1) for q in self.f]), axis=1), axis=0)
+        i, j = np.r_[pairs[:, 0], pairs[:, 1]], np.r_[pairs[:, 1], pairs[:, 0]]
+        many = np.maximum(np.bincount(i, minlength=len(self.v)), 1)[:, None]
+
+        def step(x, a, b):
+            t = np.clip((x - a) / (b - a), 0, 1)
+            return t * t * (3 - 2 * t)
+        h, middle = self.top, float(self.head["spine_03"][1])
+        used = np.zeros(len(self.v), bool)
+        used[self.used] = True
+        x, y, z = self.v.T
+        k = used * step(z, 0.60 * h, 0.66 * h) * step(z, 0.835 * h, 0.78 * h) * step(abs(x), 0.25, 0.20) * step(y, middle + 0.01, middle - 0.05)
+
+        def smooth(times) -> None:
+            for _ in range(times):
+                mean = np.zeros_like(self.v)
+                np.add.at(mean, i, self.v[j])
+                self.v = self.v + (0.5 * k)[:, None] * (mean / many - self.v)
+        smooth(30)                                     # no fold is left: the front is one depth over x and z
+        x, y, z = self.v.T
+        front = used & (y < middle) & (abs(x) < 0.30) & (z > 0.5 * h) & (z < 0.87 * h)
+        gx, gz = np.meshgrid(np.arange(-0.28, 0.281, 0.005), np.arange(0.52 * h, 0.86 * h, 0.005), indexing="ij")
+        depth = griddata(np.c_[x, z][front], y[front], (gx, gz), "linear")
+        depth = np.where(np.isnan(depth), griddata(np.c_[x, z][front], y[front], (gx, gz), "nearest"), depth)
+        broad = gaussian_filter(depth, (5, 14), mode="nearest")
+        a = np.clip((x + 0.28) / 0.005, 0, gx.shape[0] - 1.001)
+        b = np.clip((z - 0.52 * h) / 0.005, 0, gx.shape[1] - 1.001)
+        ia, ib = a.astype(int), b.astype(int)
+        fa, fb = a - ia, b - ib
+        at = (broad[ia, ib] * (1 - fa) + broad[ia + 1, ib] * fa) * (1 - fb) + (broad[ia, ib + 1] * (1 - fa) + broad[ia + 1, ib + 1] * fa) * fb
+        low = 0.733 * h + 0.10 * np.clip(abs(x) - 0.09, 0, 1) - 0.015 * np.clip(0.05 - abs(x), 0, 1) / 0.05      # the muscle's lower edge
+        muscle = step(z, low - 0.012, low + 0.022) * step(z, low + 0.13, low + 0.04) * step(abs(x), 0.004, 0.035) * step(abs(x), 0.19, 0.11)
+        at = at - (0.016 - 0.009 * lean) * muscle + 0.004 * lean * np.exp(-(x / 0.012) ** 2)
+        self.v[:, 1] = y + k * np.clip(at - y, -0.012, 1)
+        k = k * 0.6
+        smooth(3)
 
     def _own_rest(self, src: dict, parent: dict) -> dict:
         lib, own = self.library, self.rec.get("own", 1.0)

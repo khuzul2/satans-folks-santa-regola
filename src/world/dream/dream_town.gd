@@ -3,7 +3,7 @@ extends DreamPlace
 ## The dream village: Santa Regola drowned, pulled out of shape and hung over with itself, far below the world. The
 ## real buildings stand round the well (DreamTownBuild), the water is at the well's height so the south is under it,
 ## the village hangs upside down overhead (DreamVillage) with the church's tower hanging down to the church's tower,
-## six sleepers work without a sound (DreamSleeper), Questema sits at the well, and past the haze all roads lead to
+## six sleepers work without a sound (DreamSleeper), Mestema sits at the well, and past the haze all roads lead to
 ## the well: who walks out of one side walks in at the other. Touching the water of the well ends the visit.
 ##
 ## Contract (DreamVisit): `enter(player)` moves the player to the well facing the church and pushes the look,
@@ -40,13 +40,13 @@ const MIRROR_FLOOR: float = 0.2
 const DEFAULT_LOUD: StringName = &"poi_square_row_5"
 ## Between the church's tower and the one hanging over it.
 const TOWER_GAP_M: float = 4.0
-const MET_FLAG: StringName = &"dream_met_questema"
-const QUESTEMA_LINES: int = 6
+const MET_FLAG: StringName = &"dream_met_mestema"
+const MESTEMA_LINES: int = 6
 const GLOWS_MAX: int = 24
 const LOOK_DOT: float = 0.96
 const LOOK_M: float = 14.0
 ## On the rim of the well, under its roof: the seat his clips are made for (tools/forge/seat_clips.py).
-const QUESTEMA_AT: Vector3 = Vector3(0.571, -0.07, 0.101)
+const MESTEMA_AT: Vector3 = Vector3(0.571, -0.07, 0.101)
 
 static var _held: Array[Resource] = []      # what the prewarm loaded: freed, it would load and compile again
 static var _prewarmed: bool = false
@@ -56,13 +56,13 @@ var is_finished: bool = false
 var town: DreamTownBuild.Town = null
 var lights: DreamTownLight = null
 var sleepers: Array[DreamSleeper] = []
-var questema: DreamSleeper = null
+var mestema: DreamSleeper = null
 var well: Interactable = null
 var candle_share: float = 1.0
 var wrapped: int = 0                    # times the player has walked out of the haze and in again
 var _closing: float = -1.0
 var _out: int = 0                       # candles put out
-var _told_to: int = 0                   # the line of his story Questema has got to
+var _told_to: int = 0                   # the line of his story Mestema has got to
 
 
 func _ready() -> void:
@@ -199,7 +199,7 @@ func _watch(delta: float) -> void:
 	var eye: Vector3 = player.camera.global_position
 	var ahead: Vector3 = -player.camera.global_basis.z
 	var all: Array[DreamSleeper] = sleepers.duplicate()
-	all.append(questema)
+	all.append(mestema)
 	for s: DreamSleeper in all:
 		var to: Vector3 = s.global_position + Vector3(0.0, 1.55, 0.0) - eye
 		var looked: bool = to.length() < LOOK_M and ahead.dot(to.normalized()) > LOOK_DOT
@@ -212,14 +212,14 @@ func _process(delta: float) -> void:
 		return
 	for s: DreamSleeper in sleepers:
 		s.tick(delta * _calm, lights.candles)
-	questema.tick(delta * _calm, lights.candles)
-	questema.set_talking(speech.speaking_id() in [questema.id, &"TOWN_QUESTEMA_AGAIN"])
+	mestema.tick(delta * _calm, lights.candles)
+	mestema.set_talking(speech.speaking_id() in [mestema.id, &"TOWN_MESTEMA_AGAIN"])
 	_follow_story()
 
 
 ## His story counts as heard once its last line has begun.
 func _follow_story() -> void:
-	if speech.speaking_id() != questema.id:
+	if speech.speaking_id() != mestema.id:
 		return
 	_told_to = speech.index
 	if _told_to == speech.keys.size() - 1 and not Game.flag(MET_FLAG):
@@ -232,9 +232,9 @@ func _on_sleeper(s: DreamSleeper) -> void:
 	if speech.speaking_id() == s.id or speech.speaking_id() == StringName(String(s.id) + "_AGAIN"):
 		speech.advance()
 		_follow_story()
-	elif s == questema:
+	elif s == mestema:
 		if Game.flag(MET_FLAG):
-			speech.say(&"TOWN_QUESTEMA_AGAIN", [&"DREAM_TOWN_QUESTEMA_AGAIN"] as Array[StringName])
+			speech.say(&"TOWN_MESTEMA_AGAIN", [&"DREAM_TOWN_MESTEMA_AGAIN"] as Array[StringName])
 		else:
 			speech.say(s.id, s.line_keys(), _told_to)
 	else:
@@ -353,11 +353,11 @@ func _build_people() -> void:
 			Vector2(-21.0, 1.0), _facing(Vector2(-21.0, 1.0), 0.7))
 	_sleeper(&"TOWN_BAKER", &"npc_baker", ["en_folk_oldm", "en_villager_c"], DreamSleeperPose.Act.KNEAD, 3,
 			Vector2(-19.5, 13.5), _facing(Vector2(-19.5, 13.5), -0.45))
-	questema = _sleeper_node(&"TOWN_QUESTEMA", &"npc_madman",
-			["en_folk_madman"], DreamSleeperPose.Act.SIT, QUESTEMA_LINES,
-			&"PROMPT_DREAM_TOWN_QUESTEMA")
-	questema.position = QUESTEMA_AT
-	questema.rotation.y = atan2(QUESTEMA_AT.x, QUESTEMA_AT.z)
+	mestema = _sleeper_node(&"TOWN_MESTEMA", &"npc_madman",
+			["en_folk_madman"], DreamSleeperPose.Act.SIT, MESTEMA_LINES,
+			&"PROMPT_DREAM_TOWN_MESTEMA")
+	mestema.position = MESTEMA_AT
+	mestema.rotation.y = atan2(MESTEMA_AT.x, MESTEMA_AT.z)
 
 
 ## The yaw at which someone at `xz` faces the well, `turned` from it.
@@ -477,7 +477,7 @@ static func prewarm(host: Node, progress: Callable = Callable()) -> void:
 	host.add_child(port)
 	var place: DreamTown = (load(SCENE_PATH) as PackedScene).instantiate() as DreamTown
 	port.add_child(place)
-	for s: DreamSleeper in place.sleepers + ([place.questema] as Array[DreamSleeper]):
+	for s: DreamSleeper in place.sleepers + ([place.mestema] as Array[DreamSleeper]):
 		_held.append(load(s.body_path))
 	var cam: Camera3D = Camera3D.new()
 	cam.far = 500.0

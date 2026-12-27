@@ -1,6 +1,6 @@
 extends TestCase
 ## The dream village (DreamTown): entering hides the valley and leaving undoes everything, the player has a floor
-## everywhere inside the haze, walks to every sleeper, to Questema and to the well, is brought back to the well's side
+## everywhere inside the haze, walks to every sleeper, to Mestema and to the well, is brought back to the well's side
 ## when walking out, hears every line, and the Low graphics level costs less.
 
 const MAIN: String = "res://scenes/main.tscn"
@@ -138,11 +138,11 @@ func test_walking_out_of_the_haze_comes_back_toward_the_well() -> void:
 	assert_eq(town.wrapped - before, 8)
 
 
-func test_every_sleeper_questema_and_the_well_are_reached_on_foot() -> void:
+func test_every_sleeper_mestema_and_the_well_are_reached_on_foot() -> void:
 	var town: DreamTown = await _enter()
 	assert_eq(town.sleepers.size(), 6)
 	var all: Array[DreamSleeper] = town.sleepers.duplicate()
-	all.append(town.questema)
+	all.append(town.mestema)
 	for s: DreamSleeper in all:
 		var target: Vector2 = Vector2(s.position.x, s.position.z)
 		await _put(town, DreamTown.SPAWN)
@@ -171,10 +171,10 @@ func test_every_sleeper_speaks_and_stands_in_the_water() -> void:
 		s.interactable.trigger(_main.player)
 		await _frames(2)
 		assert_eq(town.subtitle.text, tr(s.line_keys()[0]), String(s.actor_id))
-	assert_eq(town.questema.interactable.prompt_key, &"PROMPT_DREAM_TOWN_QUESTEMA")
-	town.questema.interactable.trigger(_main.player)
+	assert_eq(town.mestema.interactable.prompt_key, &"PROMPT_DREAM_TOWN_MESTEMA")
+	town.mestema.interactable.trigger(_main.player)
 	await _frames(2)
-	assert_eq(town.subtitle.text, tr(&"DREAM_TOWN_QUESTEMA_1"))
+	assert_eq(town.subtitle.text, tr(&"DREAM_TOWN_MESTEMA_1"))
 	assert_false(Game.flag(DreamTown.MET_FLAG), "his story is not heard yet")
 
 
@@ -182,22 +182,22 @@ func s_trigger(s: DreamSleeper) -> void:
 	s.interactable.trigger(_main.player)
 
 
-func test_questemas_story_counts_only_when_told_to_the_end() -> void:
+func test_mestemas_story_counts_only_when_told_to_the_end() -> void:
 	var town: DreamTown = await _enter()
-	var q: DreamSleeper = town.questema
+	var q: DreamSleeper = town.mestema
 	s_trigger(q)
 	await _frames(2)
 	s_trigger(q)
 	s_trigger(q)
 	await _frames(2)
-	assert_eq(town.subtitle.text, tr(&"DREAM_TOWN_QUESTEMA_3"))
+	assert_eq(town.subtitle.text, tr(&"DREAM_TOWN_MESTEMA_3"))
 	s_trigger(town.sleepers[0])                      # cut off
 	await _frames(2)
 	assert_false(Game.flag(DreamTown.MET_FLAG))
 	s_trigger(q)
 	await _frames(2)
-	assert_eq(town.subtitle.text, tr(&"DREAM_TOWN_QUESTEMA_3"), "on from the line he was cut off at")
-	for i: int in range(DreamTown.QUESTEMA_LINES - 3):
+	assert_eq(town.subtitle.text, tr(&"DREAM_TOWN_MESTEMA_3"), "on from the line he was cut off at")
+	for i: int in range(DreamTown.MESTEMA_LINES - 3):
 		assert_false(Game.flag(DreamTown.MET_FLAG), "not before the last line")
 		s_trigger(q)
 		await _frames(2)
@@ -206,7 +206,7 @@ func test_questemas_story_counts_only_when_told_to_the_end() -> void:
 	await _frames(2)
 	s_trigger(q)
 	await _frames(2)
-	assert_eq(town.subtitle.text, tr(&"DREAM_TOWN_QUESTEMA_AGAIN"), "the second time he says less")
+	assert_eq(town.subtitle.text, tr(&"DREAM_TOWN_MESTEMA_AGAIN"), "the second time he says less")
 
 
 func test_the_well_ends_the_visit_once() -> void:

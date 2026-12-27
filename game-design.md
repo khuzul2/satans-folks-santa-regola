@@ -82,10 +82,10 @@ The valley is 1024 × 1024 m. The origin (0, 0) is the well in the village squar
 | `poi_manor` | Baron Miclet's manor and library | (296, 288) | Prohibited books, other half of every formula. From Shadow 4 the Inquisitor lodges here (§8.6). Its cellar holds the collapsed tunnel to the altar (human, 2026-12-18) |
 | `poi_barracks` | Guards' barracks of the Lord of the Valley | (236, 330) | Tier 3 salvage. Seat of the captain, Brucius (§12.2), and of the Lord's pact (§10) |
 | `poi_miclet_crypt` | Forgotten Miclet family crypt | (372, 352) | The Baron's coffin and unfinished circle. Its door is hidden behind brambles that must be cut or burnt |
-| `poi_miclet_altar` | The altar beneath the crypt | under the crypt | The Baron's pact stone, carved by Questema. Reached through the crypt floor where T6 is read; a collapsed tunnel, cleared from either side by 10 s of blows (noise 25 m) ◆, joins it to the manor cellar. Endings 2 and 3 begin here (§13) (human, 2026-12-18) |
+| `poi_miclet_altar` | The altar beneath the crypt | under the crypt | The Baron's pact stone, carved by Mestema. Reached through the crypt floor where T6 is read; a collapsed tunnel, cleared from either side by 10 s of blows (noise 25 m) ◆, joins it to the manor cellar. Endings 2 and 3 begin here (§13) (human, 2026-12-18) |
 | `poi_hunter` | Hunter's hut | (292, −268) | Bow, crossbow, traps, bait |
 | `poi_plague_cave` | Plague Cave, the Missing Place | (28, −432) | Sealed horror |
-| `poi_madman` | Questema's hut (the madman) | (−332, −306) | Witness, grimoire decoding. Charts, bones, a broken altar stone |
+| `poi_madman` | Mestema's hut (the madman) | (−332, −306) | Witness, grimoire decoding. Charts, bones, a broken altar stone |
 | `poi_burned_house` ◆ | A burned plague house | a free plot inside the village, chosen by WORLD | Blackened ruin of a house burned in the plague thirty years ago; the elders tell its story differently (human, 2026-12-18) |
 | `poi_graveyard` ◆ | The old graveyard | (−20, −150) | Burial ground of the plague dead and the unshriven, put in the earth without rites, 110 m north of the church on the path toward the cave and outside the consecrated circle. The Revived rise here (§8.8) (human, 2026-12-19) |
 | `poi_arrival` ◆ | South road, player arrival | (0, 470) | Opening walk |
@@ -408,7 +408,7 @@ Nights bring **ambushes**: packs that come out of the dark and the mist for a sh
 **Where** ◆
 
 - Never in the inn, in any interior, or on consecrated ground, until Shadow 6. A wave spawns 25–40 m away, out of sight and outside every lamp's light. The Revived come from the graveyard and the Mob from the square instead.
-- The valley is split into regions (village core, village edge and fields, graveyard, south road and crossroads, south-east woods and manor, north woods and cave path, north-west woods and Questema's hut, east and the hunter's hut). Each gives a weight per wave type in `ambush_tuning.tres`.
+- The valley is split into regions (village core, village edge and fields, graveyard, south road and crossroads, south-east woods and manor, north woods and cave path, north-west woods and Mestema's hut, east and the hunter's hut). Each gives a weight per wave type in `ambush_tuning.tres`.
 
 **The tell** ◆ lasts 20–60 s in three steps: faint, clear, close. The first meeting with a wave type always gets the full 60 s and a smaller wave. During the tell the player can prepare, strike first and choose the ground, or reach safety: then the wave dissolves and its slot is spent. Every sound in a tell has a visual twin and a subtitle (§14).
 
@@ -416,7 +416,7 @@ Nights bring **ambushes**: packs that come out of the dark and the mist for a sh
 
 | ID | Wave | Enemies ◆ | Tell | Where | From Shadow | Perk |
 |---|---|---|---|---|---:|---|
-| `wave_straw` | The Straw Men | 10–13 `en_straw_man`, in three bursts | Crows burst from a field and flee; then straw men stand where there were none | Fields, the herbalist's garden, the woods by Questema's hut | 2 | They move only while unseen and freeze in the player's view. One held still for a moment that is let go (the player looks away) within 8 m springs at the player, and the blow it sprang for stings for 2 wound points (P3-Q). A held flame at under a metre sets one alight: it burns down in about 2.6 s and runs at the holder meanwhile (P3-N), and the field takes fire. A severed piece keeps crawling |
+| `wave_straw` | The Straw Men | 10–13 `en_straw_man`, in three bursts | Crows burst from a field and flee; then straw men stand where there were none | Fields, the herbalist's garden, the woods by Mestema's hut | 2 | They move only while unseen and freeze in the player's view. One held still for a moment that is let go (the player looks away) within 8 m springs at the player, and the blow it sprang for stings for 2 wound points (P3-Q). A held flame at under a metre sets one alight: it burns down in about 2.6 s and runs at the holder meanwhile (P3-N), and the field takes fire. A severed piece keeps crawling |
 | `wave_penitents` | The Penitents | 6–10 `en_penitent`, 1 `en_cross_bearer` | Whips and a chanted Miserere, and between its verses calls to beat harder and more willingly; a line of candles in the trees. They flail themselves, then notice the player and turn on them, screaming "Sinner!", "Repent!" | Roads to the church, the crossroads, village lanes | 3 | Below half health they hit harder and faster. More of them and wider notice with higher total sin and after a Cede. A raised relic makes the weak ones kneel 5 s; kill the cross-bearer and all kneel 10 s |
 | `wave_mob` | The Mob | 8–12 villagers (`en_villager`), 1 zealot | The church bell rung out of hours; the player's name shouted; torches gathering in the square | Inside the village | 1 | Caused, not rolled: Status below 0, an exposed trait, or evidence found against the player. Every kill is murder. The zealot urges from behind; his fall shakes the mob but does not end it (rules below). Indoors, they search for 60 s. An awakened quiet cultist can hide the player; with the Lord's pact the watch disperses them |
 | `wave_revived` | The Revived | 6–10 `en_revived` | The church bell tolls on its own; spades and breaking earth | Rise in the graveyard and walk toward the player | 2 | Rise again unless beheaded, burned, salted (salt is sold by the baker) or killed by a strong melee blow to the head (a heavy blow, a riposte, or one whose own damage, before Ire and the head multiplier, is 27 or more; in Ire or not; an edged one takes the head off). Sink into the earth at dawn. One that reaches its family's house stops at the door, because a bed is kept for it inside (§12.4), and that house's mood darkens the next day |
@@ -608,7 +608,7 @@ Reaching any ending closes the valley and records it in the main menu ◆.
 
 **The name** (human, 2026-12-26). *Regola* is the assembly, and also the rule it makes. *Santa* came after the vote: a rule holier than any other, never to be broken and never spoken of. When older people are pressed they say "the Regola decided" and stop talking.
 
-**Campaign lore** (human, 2026-12-18). The madman is **Questema**, the forest sorcerer: he sold the Baron his books, carved the pact stone under the crypt and drew the circle, then fled into the woods when the cave was sealed. His madness is guilt and knowledge. Questema is the name the valley uses; his true name is the last line of his riddles and is never spoken. The herbalist is the village's witch in the villagers' mouths; the priest made her dose the sick and has preached against her since, so she will help against him first. The Inquisitor has hunted the thing in the manor in other valleys and is already breaking; his lines and his findable journal lose order as the Shadow rises. A three-hooked mark, the sign of the **Cult of the Three Witches**, appears at the crossroads, on the crypt door and in the herbalist's shed; Questema fears it; the game never explains it.
+**Campaign lore** (human, 2026-12-18). The madman is **Mestema**, the forest sorcerer: he sold the Baron his books, carved the pact stone under the crypt and drew the circle, then fled into the woods when the cave was sealed. His madness is guilt and knowledge. Mestema is the name the valley uses; his true name is the last line of his riddles and is never spoken. The herbalist is the village's witch in the villagers' mouths; the priest made her dose the sick and has preached against her since, so she will help against him first. The Inquisitor has hunted the thing in the manor in other valleys and is already breaking; his lines and his findable journal lose order as the Shadow rises. A three-hooked mark, the sign of the **Cult of the Three Witches**, appears at the crossroads, on the crypt door and in the herbalist's shed; Mestema fears it; the game never explains it.
 
 **The world outside** (human, 2026-12-26). It is 1564 ◆. Accuracy comes second to the story: tools, clothes and weapons stay as medieval as they are, and the valley is a place where time runs late.
 
@@ -638,7 +638,7 @@ The investigation spine. A Truth is first **found**, then **spoken** to an elder
 
 ### 12.2 Cast
 
-**Names, faces and biographies are intentionally open** for the tabletop campaign. Build everything against the role ID. Never invent a proper name in data; use the role as display name until the human supplies one. The fixed names are Baron Miclet and, from the campaign (human, 2026-12-18), Questema, Timonio, Brucius and Sven, and (human, 2026-12-26) Vigilio, the Inquisitor. Timonio, Brucius and Sven are NPCs key to the story, not the player: the player stays an unnamed outsider (C15). Their roles in the table are ◆.
+**Names, faces and biographies are intentionally open** for the tabletop campaign. Build everything against the role ID. Never invent a proper name in data; use the role as display name until the human supplies one. The fixed names are Baron Miclet and, from the campaign (human, 2026-12-18), Mestema, Timonio, Brucius and Sven, and (human, 2026-12-26) Vigilio, the Inquisitor. Timonio, Brucius and Sven are NPCs key to the story, not the player: the player stays an unnamed outsider (C15). Their roles in the table are ◆.
 
 | ID | Role | By day ◆ | What they give | Pressure points |
 |---|---|---|---|---|
@@ -649,7 +649,7 @@ The investigation spine. A Truth is first **found**, then **spoken** to an elder
 | `npc_blacksmith` | Blacksmith | Forge 08:00–17:00 | Steel, bolts, filings, T2 | Avarice, T2 |
 | `npc_baker` | Baker | Bakery from 05:00 | Food, tallow, village mood | Gossip |
 | `npc_hunter` | Hunter | Hut; village at noon | Bow, crossbow, traps, T5 letter. Watches the northern path to the cave | Fear of the cave |
-| `npc_madman` | **Questema**, the madman | Hut | T4; decodes Miclet's Latin; knows the altar | Riddles change with Shadow; fear of the three-hooked sign |
+| `npc_madman` | **Mestema**, the madman | Hut | T4; decodes Miclet's Latin; knows the altar | Riddles change with Shadow; fear of the three-hooked sign |
 | `npc_miclet` | Baron Miclet | Asleep in the earth | Bargain, T6 | – |
 | `npc_inquisitor` | **Vigilio**, Inquisitor, sent by the prince-bishop of Trento | From Shadow 4: manor by night, square by day | Interrogations; his journal; the warrant with Madruzzo's seal | Evidence, exposed traits, his obsession with the Baron |
 | `npc_sacristan` | **Timonio**, sacristan ◆ | Rings the bells; church and rectory; bell tower | Church keys, the priest's habits; ally in ousting him; curate if the priest goes | Pride, Avarice |
@@ -816,7 +816,7 @@ Work proceeds on the default. Changing one later costs what the last column says
 | # | Question | Default | Cost of changing later |
 |---|---|---|---|
 | Q3 | What are "Scapegoat punishments", the "Fate Roll" and the "Temptation Resistance Check" in the tabletop rules? | The definitions in §6, §11 and §4 | Medium |
-| Q4 | Names and stories for the key roles still unnamed (priest, housekeeper, innkeeper, herbalist, blacksmith, baker, hunter) | Role names. Questema, Timonio, Brucius and Sven are named (§19), and Vigilio, the Inquisitor (§22) | Low: data only |
+| Q4 | Names and stories for the key roles still unnamed (priest, housekeeper, innkeeper, herbalist, blacksmith, baker, hunter) | Role names. Mestema, Timonio, Brucius and Sven are named (§19), and Vigilio, the Inquisitor (§22) | Low: data only |
 | Q5 | Are the seven rituals in §9.3 and the seven Truths in §12.1 acceptable? | Yes | Medium after Milestone 5 |
 | Q6 | Minimum PC | RTX 2060 class at 1080p, 60 FPS | High after Milestone 5 |
 | Q10 | How much may Tripo3D cost in total, on a paid account that the human opens? | Nothing: the route stays closed | Low |
@@ -827,7 +827,7 @@ The human reviewed a proposal that maps the tabletop campaign *Satan's Folks* on
 
 | # | Decision | Where |
 |---|---|---|
-| F1 | The madman is Questema, the forest sorcerer tied to the Miclets and the altar | §12, §12.2 |
+| F1 | The madman is Mestema, the forest sorcerer tied to the Miclets and the altar | §12, §12.2 |
 | F2 | The herbalist is the village's witch, the priest's enemy | §12, §12.2 |
 | F3 | The Baron is seen as a grey wolf at Shadow 1–2 | §8.7, §16 |
 | F4 | The Inquisitor is already breaking; his journal | §12 |

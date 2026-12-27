@@ -16,13 +16,16 @@ from scipy.spatial import cKDTree
 from cloth import clothe, collider, relax
 
 SHAPES = json.loads((HERE / "recipes/leg_poses.json").read_text(encoding="utf-8"))
-MOVE, REST, AT_ONCE = 24, {"sit": 66, "kneel": 66, "half": 66, "stoop": 60, "guard": 60, "well": 74}, 4      # frames: the legs move, the cloth has come to rest
+AT_ONCE, REST = 4, {"sit": 66, "kneel": 66, "half": 66, "stoop": 60, "guard": 60, "claw": 90, "rake": 90, "reap": 90, "rend": 90, "well": 74}      # frames: until the cloth has come to rest
 # The stone he sits on (frame, metres below its place). It comes from below and only once the legs are up, so the skirt lies between it and the
 # thighs and falls before it, and what hangs from the shoulders falls behind it into the well.
 GROUND_BY = 60
 UNDER_SKIRT, UNDER_CLOAK = ((1, 0.60), (28, 0.60), (GROUND_BY, 0)), ((1, 0.60), (12, 0.60), (44, 0))
 ONE = ("well",)                                            # the whole body's pose out of one clip: only for a recipe that names it in "sits"
+SMALL = ("stand", "walk_l", "walk_r")                      # a tunic above the knee needs no shape for these
 FIGHT = ("run_l", "run_r", "guard", "smash", "lunge", "brace", "slash")       # for a recipe that says "fights"; the last four only for these
+OWN = ("claw", "rake", "reap", "rend")                             # only for a recipe that names them in "bends": strides so wide that quicker legs slip out of the hem
+MOVE = {n: 60 if n in OWN else 24 for n in SHAPES}         # frames the legs take
 COARSE = 0.42                                              # of the cloth's polygons: the light mesh it is read from is no finer
 
 
@@ -111,7 +114,8 @@ def run(rec: dict, name: str) -> None:
     rig(body, P.arm)
     relax(P, 1)
     pose(P, 1, None, S["turn"])
-    pose(P, MOVE, S["turn"], S["turn"])
+    move = MOVE[name]
+    pose(P, move, S["turn"], S["turn"])
     collider(body, 0.018 if rec.get("fights") else 0.008, 6)          # fighters are seen between these poses more than in them
     # the hips stay where they are: it is the plumb line that tips, and the ground comes up to the feet or knees
     down = np.array(S["down"])
@@ -122,7 +126,7 @@ def run(rec: dict, name: str) -> None:
     late = 0.35 if "rim" in S else 0.0                        # sat down low, the hem would stand on the ground and hold the skirt back from the knees
     collider(floor, 0.004, 20 if not late else 5)
     used, hip = P.used, np.array(P.head["pelvis"])
-    for fr in range(1, MOVE + 1, 3):
+    for fr in range(1, move + 1, 3):
         bpy.context.scene.frame_set(fr)
         floor.location = tuple(hip + down * (float(((baked(body)[used] - hip) @ down).max()) + 0.004 + late))
         floor.keyframe_insert("location", frame=fr)
@@ -131,7 +135,8 @@ def run(rec: dict, name: str) -> None:
         floor.keyframe_insert("location", frame=GROUND_BY)
     bpy.context.scene.frame_set(1)
     last = REST.get(name, 48)
-    skirt.fall((skirt.start[:, 2] > belt - 0.012) | (skirt.sewn > belt - 0.012), max(70, last), bend=5, mass=0.35, quality=6)
+    skirt.fall((skirt.start[:, 2] > belt - 0.012) | (skirt.sewn > belt - 0.012), max(70, last), bend=5, mass=0.35, quality=12 if name in OWN else 6,
+               touch=5 if name in OWN else 2)
     layers = [skirt]
     for g in rec["garments"]:                              # what hangs over the skirt falls with it
         v = C[g["name"] + ".v"]
@@ -169,7 +174,7 @@ if __name__ == "__main__":
             with open(WORK / R["id"] / f"bend_{n}.log", "w") as log:
                 return subprocess.call([sys.executable, __file__, R["id"], "=", n], stdout=log, stderr=log)
         short = next(g for g in R["garments"] if g["kind"] == "dress")["hem"] > 0.5 and all(g["kind"] != "wrap" or g["hem_back"] > 0.8 for g in R["garments"])
-        names = sys.argv[2:] or (list(FIGHT) if R.get("fights") else [n for n in SHAPES if n not in FIGHT[3:] + ONE and not (short and n in SMALL)]) + R.get("sits", [])
+        names = sys.argv[2:] or R.get("bends") or (list(FIGHT) if R.get("fights") else [n for n in SHAPES if n not in FIGHT[3:] + OWN + ONE and not (short and n in SMALL)]) + R.get("sits", [])
         for old in (WORK / R["id"]).glob("bend_*.npz"):
             if old.stem[5:] not in (SHAPES if sys.argv[2:] else names):
                 old.unlink()

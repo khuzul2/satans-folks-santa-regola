@@ -2,14 +2,14 @@ class_name DreamSleeper
 extends Node3D
 ## One who sleeps in the drowned village (DreamTown): a villager's body standing ankle deep in the water with eyes
 ## shut, at the slow work of their day, a candle in the left hand. A look only: no brain, nothing to hit, nothing to
-## kill. Used, they say their lines. Questema sits instead, on the rim of the well, awake: eyes open, hands free, with
+## kill. Used, they say their lines. Mestema sits instead, on the rim of the well, awake: eyes open, hands free, with
 ## clips of his own (Act.SIT).
 
 const LIBRARY: String = "res://assets/forged/characters/humanoid_animations.res"
 const SHADER: String = "res://shaders/dream_sleeper.gdshader"
-const SEATED_LIBRARY: String = "res://assets/forged/characters/clips/questema_clips.res"
-const SEATED_IDLE: StringName = &"questema_sit_idle"
-const SEATED_TALK: StringName = &"questema_sit_talk"
+const SEATED_LIBRARY: String = "res://assets/forged/characters/clips/mestema_clips.res"
+const SEATED_IDLE: StringName = &"mestema_sit_idle"
+const SEATED_TALK: StringName = &"mestema_sit_talk"
 const SEATED_BLEND_S: float = 0.8
 const BODY_DIR: String = "res://assets/forged/characters/%s/%s.glb"
 const CLIP_PACE: float = 0.3
@@ -108,7 +108,7 @@ func watch(player_at: Vector3, looked: bool, delta: float) -> void:
 	pose.lift = move_toward(pose.lift, 1.0 if near else 0.0, delta * TURN_PER_S)
 
 
-## Questema's hands go with his words.
+## Mestema's hands go with his words.
 func set_talking(value: bool) -> void:
 	var want: StringName = SEATED_TALK if value else SEATED_IDLE
 	if pose.act == DreamSleeperPose.Act.SIT and _clips.current_animation != want:

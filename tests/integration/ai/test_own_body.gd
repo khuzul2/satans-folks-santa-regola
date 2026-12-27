@@ -1,9 +1,9 @@
 extends TestCase
-## Questema (npc_madman) wears his own film body, whatever bodies the village deals out, and his seated clips play on it with the
+## Mestema (npc_madman) wears his own film body, whatever bodies the village deals out, and his seated clips play on it with the
 ## feet on the ground, the hips over the stone and the skirt's shape for that seat fully on.
 
 const BODY: String = "res://assets/forged/characters/en_folk_madman/en_folk_madman.glb"
-const CLIPS: String = "res://assets/forged/characters/clips/questema_clips.res"
+const CLIPS: String = "res://assets/forged/characters/clips/mestema_clips.res"
 const SHAPE: StringName = &"well"
 const RIM_M: float = 0.265                  # the well's rim above the ground (tools/forge/seat_clips.py, SEAT)
 const HIPS_OVER_RIM_M: float = 0.2
@@ -48,7 +48,7 @@ func test_he_sits_on_the_rim() -> void:
 	var skeleton: Skeleton3D = body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	var skirt: SkirtBend = SkirtBend.mount(_stage, body)
 	assert_true(skirt != null)
-	for clip: StringName in [&"questema_sit_idle", &"questema_sit_talk"]:
+	for clip: StringName in [&"mestema_sit_idle", &"mestema_sit_talk"]:
 		assert_true(library.has_animation(clip), clip)
 		assert_eq(library.get_animation(clip).loop_mode, Animation.LOOP_LINEAR, clip)
 		player.play(clip)

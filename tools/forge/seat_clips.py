@@ -1,7 +1,7 @@
-"""Authored seated clips of Questema on the rim of the square's well. Plain numpy, no Blender, deterministic.
+"""Authored seated clips of Mestema on the rim of the square's well. Plain numpy, no Blender, deterministic.
 
-Run: python3 tools/forge/seat_clips.py                                                    (writes assets/forged/characters/clips/questema_seated.json)
-     godot --headless --path . res://tools/import/enemy_clip_libraries.tscn -- --seated    (makes questema_clips.res of it)
+Run: python3 tools/forge/seat_clips.py                                                    (writes assets/forged/characters/clips/mestema_seated.json)
+     godot --headless --path . res://tools/import/enemy_clip_libraries.tscn -- --seated    (makes mestema_clips.res of it)
 Needs the finished body (its own arm and spine lengths) and recipes of tools/forge/people for reading it.
 
 Space: the skeleton's, metres; x to the body's own left, y up, z forward. The origin is on the ground under the middle of the rim, the water
@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "people"))
 from poses import clip_poses, fk, glb, glb_path, pose_at, quat_matrix, rest_heads  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "assets/forged/characters/clips/questema_seated.json"
+OUT = ROOT / "assets/forged/characters/clips/mestema_seated.json"
 BODY = "en_folk_madman"
 HZ = 15
 LENGTH_S = 12.0
@@ -238,7 +238,7 @@ def talk(t: float) -> dict:
     return p
 
 
-POSES = {"questema_sit_idle": idle, "questema_sit_talk": talk}
+POSES = {"mestema_sit_idle": idle, "mestema_sit_talk": talk}
 
 
 def main() -> None:

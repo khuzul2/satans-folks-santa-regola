@@ -171,7 +171,9 @@ class Atlas:
             s = root[p] == r
             c = pc[root == r].mean(0)
             kind = "head" if c[2] > 1.50 and abs(c[0]) < 0.2 else "hand" if abs(c[0]) > 0.66 else "hid" if c[2] > 0.6 else "leg"
-            d = {"head": 2.6 / self.P.stature ** 0.5, "hand": 1.9, "hid": 0.8 if bare and abs(c[0]) > 0.3 else 0.2, "leg": 0.2}[kind]
+            trunk = any("skirt" in g for g in self.rec["garments"])
+            d = {"head": 2.6 / self.P.stature ** 0.5, "hand": 1.9, "hid": 1.15 if trunk else 0.8 if bare and abs(c[0]) > 0.3 else 0.2,
+                 "leg": 0.9 if self.rec.get("legs", {}).get("bare") else 0.2}[kind]
             if A[s].sum() > 0.01:
                 print(kind, c.round(2), "area", round(A[s].sum(), 3))
             ls = np.unique(lp[s])

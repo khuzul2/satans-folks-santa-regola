@@ -2,7 +2,7 @@
 
 How a swarm of AI agents builds the game, in which order, and how each piece proves it is finished. Behaviour: [game-design.md](game-design.md) (GD). Assets and look: [art-direction.md](art-direction.md) (AD). Code: [architecture.md](architecture.md) (AR).
 
-**2026-12-18, campaign lore:** the human approved the decisions in GD §19 (Questema, the herbalist witch, the wolf, ousting the priest, framing, the creeping plague, the Inquisitor at the manor, the Lord's pact, the heir, Timonio, Brucius and Sven, the altar, the Mitre epilogue). They are folded into the tasks below: new tasks M3-25, M3-26, M5-21 … M5-24 and M6-11 … M6-13, and wider *Task* or *Done when* text on M3-08, M3-14, M3-15, M3-16, M5-05, M5-06, M5-08, M5-11, M5-12, M6-01, M6-03, M6-06 … M6-10. Nothing changes in M2 or in the order of milestones.
+**2026-12-18, campaign lore:** the human approved the decisions in GD §19 (Mestema, the herbalist witch, the wolf, ousting the priest, framing, the creeping plague, the Inquisitor at the manor, the Lord's pact, the heir, Timonio, Brucius and Sven, the altar, the Mitre epilogue). They are folded into the tasks below: new tasks M3-25, M3-26, M5-21 … M5-24 and M6-11 … M6-13, and wider *Task* or *Done when* text on M3-08, M3-14, M3-15, M3-16, M5-05, M5-06, M5-08, M5-11, M5-12, M6-01, M6-03, M6-06 … M6-10. Nothing changes in M2 or in the order of milestones.
 
 **2026-12-19, night ambushes:** the human approved GD §8.8 and §20. New tasks M2-18, M3-27 … M3-31, M5-25 … M5-30; wider *Task* or *Done when* text on M4-01, M4-04 and M7-01. The order of milestones does not change.
 
@@ -245,7 +245,7 @@ Runs beside M1 in `scenes/arenas/combat_arena.tscn`, a grey-box yard with a wall
 | M5-05 | WORLD | Manor, library, barracks; the Inquisitor's rooms in the manor; the cellar end of the altar tunnel; the Lord's banners at the barracks | M5-01 | Tier 3 weapons; formula halves; T5; R1 can put the manor to sleep |
 | M5-06 | WORLD | Forgotten Crypt and the altar beneath it (`poi_miclet_altar`), the collapsed tunnel to the manor cellar (GD §3) | M5-01, M5-05 | Opening it is a deed; coffin; T6 circle; the altar reached from the crypt floor and, once cleared, from the manor |
 | M5-07 | WORLD | Plague Cave as a place, the seal with three chains, sealed and open | M5-01, M5-19 | T7 audible at the mouth in both states; seal breaks as in GD §3; burnable |
-| M5-08 | WORLD | Hunter's hut, Questema's hut (charts, bones, a broken altar stone), crossroads | M5-01 | Supplies and T4 in place |
+| M5-08 | WORLD | Hunter's hut, Mestema's hut (charts, bones, a broken altar stone), crossroads | M5-01 | Supplies and T4 in place |
 | M5-09 | FORGE | Bear, goat, cat, sheep, pig, cow, deer, stag, squirrel, small birds, blighted variants | M1-06, M2-16, M4-08 | Each animation checked in a filmstrip |
 | M5-10 | AI | Wildlife ecology: blood attraction, weather, flight, bear territory | M5-09, M5-01 | Simulated week keeps numbers within ±30% |
 | M5-11 | FORGE | Inquisitor, men-at-arms, 3 abominations, demon; Timonio, Brucius and Sven (with his son among the children), Sven's cart | M1-06, M4-08 | **TG6** second part; the three campaign NPCs recognisable at 20 m in fog |
@@ -276,7 +276,7 @@ Places are separate scenes, so M5-02 to M5-08 can run in parallel.
 
 | ID | Owner | Task | Needs | Done when |
 |---|---|---|---|---|
-| M6-01 | NARRATIVE | Full dialogue for the 13 key roles, per Act and Status, with the campaign lore of GD §12 (Questema, the witch, the breaking Inquisitor, Timonio, Brucius, Sven) | M5 | 2,200 words each ± 20%; validator clean |
+| M6-01 | NARRATIVE | Full dialogue for the 13 key roles, per Act and Status, with the campaign lore of GD §12 (Mestema, the witch, the breaking Inquisitor, Timonio, Brucius, Sven) | M5 | 2,200 words each ± 20%; validator clean |
 | M6-02 | NARRATIVE | Seven Truths: finding, speaking, reactions, journal; balance bot `bot_quiet` | M6-01 | Every Truth solvable with its witness dead; `bot_quiet` reaches Shadow 5 with any six Truths |
 | M6-03 | NARRATIVE | 22 ambient villagers, 4 quiet cultists, children; talk of the rival villages, the plague crosses and the three-hooked sign | M6-01 | No line repeats within one cycle |
 | M6-04 | AI | Obsession, cultist allies, stand-ins for dead NPCs | M6-01 | One test each |
@@ -287,7 +287,7 @@ Places are separate scenes, so M5-02 to M5-08 can run in parallel.
 | M6-09 | SYSTEMS | Legacy over the whole valley, 5 deaths, fresh valley; the heir's letter marks one found Truth | M6-05, M6-02 | `bot_legacy` with all scars; the letter never marks a Truth as spoken |
 | M6-11 | NARRATIVE, SYSTEMS | Ousting the priest: the three routes (T5 at Mass, the swapped letter, the draught), Timonio as curate (GD §10) | M6-01, M6-02, M5-23 | Each route played through by an agent; the Inquisition comes a cycle late with 4 pairs |
 | M6-12 | NARRATIVE, SYSTEMS | The Lord's pact with Brucius, its favour, its effects and its breaking (GD §10) | M6-01, M5-12, M5-23 | One test per rule; the sergeant offers it if Brucius is dead |
-| M6-13 | NARRATIVE | Documents of the lore: the Inquisitor's journal, Questema's riddles and his never-spoken name, the burned house's stories, three hints of the Three Witches that never resolve | M6-01 | Each findable; the journal states no answer to the Three Witches |
+| M6-13 | NARRATIVE | Documents of the lore: the Inquisitor's journal, Mestema's riddles and his never-spoken name, the burned house's stories, three hints of the Three Witches that never resolve | M6-01 | Each findable; the journal states no answer to the Three Witches |
 | M6-10 | – | **Story review** with the human: names, tone, endings | M6-08, M6-13 | Q4 answered or role names confirmed for the 7 still unnamed |
 
 ## 11. M7: Finish

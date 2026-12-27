@@ -20,7 +20,7 @@ SCENE_OF = "en_villager_film"
 MANIFEST = ROOT / "content_src/assets/manifest/forge.json"
 EXACT_CUTS = ROOT / "src/combat/exact/exact_cuts.gd"
 WELD_PER_M = 20000.0                       # MeshSlicer.WELD_PER_M
-GEAR_PARTS = ("belt", "tail", "gear")
+GEAR_PARTS = ("belt", "tail", "gear", "rope")
 ENDS = (".glb", "_light.glb", "_albedo.webp", "_normal.webp", "_rough.png", "_ao.png", "_mask.png")
 
 

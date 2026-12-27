@@ -73,6 +73,6 @@ skin_saturation = 0.25
 skin_value_gain = 1.0
 skin_wear_amount = 0.2
 hand_bone = &"hand_r"
-model_candidates = Array[String](["res://assets/forged/characters/en_sister/en_sister.glb"])
+model_candidates = Array[String](["res://assets/forged/characters/en_sister_film/en_sister_film.glb"])
 clip_library = "res://assets/forged/characters/clips/sister_clips.res"
 stagger_step_m = 0.3
