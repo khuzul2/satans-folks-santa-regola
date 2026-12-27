@@ -51,22 +51,26 @@ func _say_robbed() -> void:
 	for flag: StringName in _run.flags:
 		if String(flag).begins_with(ROBBED) and not _heard_robbed.has(flag):
 			_heard_robbed[flag] = true
-			say_fallout(StringName(NPC + String(flag).trim_prefix(ROBBED)), Enums.Sin.AVARICE)
+			_say_line(StringName(NPC + String(flag).trim_prefix(ROBBED)), DialogueDef.ROBBED)
 
 
-## The line of this person about what `sin_id` did to them, &"" when their talk file has none.
-static func line_key(npc_id: StringName, sin_id: Enums.Sin) -> StringName:
+## The line of this person about `what` was done to them (Enums.Sin, or DialogueDef.ROBBED), &"" when their talk file has none.
+static func line_key(npc_id: StringName, what: int) -> StringName:
 	var id: StringName = TalkService.dialogue_for(npc_id)
 	if id == &"":
 		return &""
 	var def: DialogueDef = Content.get_def(id) as DialogueDef
-	return def.fallout.get(int(sin_id), &"")
+	return def.fallout.get(what, &"")
 
 
 func say_fallout(npc_id: StringName, sin_id: Enums.Sin) -> void:
 	if sin_id == Enums.Sin.LUST and not CedeRules.lust_target_allowed(ChildRules.def_of(npc_id)):
 		return
-	var key: StringName = line_key(npc_id, sin_id)
+	_say_line(npc_id, sin_id)
+
+
+func _say_line(npc_id: StringName, what: int) -> void:
+	var key: StringName = line_key(npc_id, what)
 	if key != &"":
 		say(npc_id, key)
 

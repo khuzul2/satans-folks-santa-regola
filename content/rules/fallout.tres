@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+valuable_prompt_m = 3.0
 valuable_reach_m = 12.0
 obsessed_near_m = 2.0
 valuable_near_m = 2.0

@@ -27,7 +27,7 @@ func context() -> CedeContext:
 	return ctx
 
 
-## A locked thing under the eye that would have to be picked, or something of value within the glow's reach.
+## A locked thing under the eye that would have to be picked, or something of value close by. Not within the whole reach of the glow: in the village that is nearly everywhere.
 func would_do_something() -> bool:
 	if _interactor == null:
 		var found: Array[Node] = player.find_children("*", "PlayerInteractor", true, false)
@@ -39,7 +39,7 @@ func would_do_something() -> bool:
 	for n: Node in player.get_tree().get_nodes_in_group(VALUABLE):
 		var thing: Node3D = n as Node3D
 		if thing != null and thing.is_visible_in_tree() \
-				and thing.global_position.distance_to(player.global_position) <= tuning.valuable_reach_m:
+				and thing.global_position.distance_to(player.global_position) <= tuning.valuable_prompt_m:
 			return true
 	return false
 

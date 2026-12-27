@@ -147,7 +147,7 @@ A node may be a counter: `{"id": "goods", "say": "Look, then.", "trade": "shop_b
 
 - Needle: `Soul` already runs the check (`temptation_*`); it needs its picture, its input and the setting "single timed press".
 - Avarice outside talks, 20 s: locks open at once, everything in the group `&"valuable"` within 12 m glows. A Cede prompt for it appears only
-  when it would do something: at a locked door or lock, or with something valuable near.
+  when it would do something: at a locked door or lock, or within 3 m of something valuable (within 12 m it would show in half the village).
 - The provocations of GD 4 that are not there yet (Lust near an Obsessed person, Avarice at unguarded valuables, Pride when refused or kneeling).
 - Obsessed: gossip once, follows by day at stage 2, comes to the player's door at night at stage 3. Words, looks and standing about only.
   Nobody under 17, ever: `CedeRules.lust_target_allowed`.

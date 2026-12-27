@@ -1,12 +1,14 @@
 extends Node
-## Pictures of a talk in the running game: the innkeeper at his counter, his first line and the line that tempts.
-## Arguments: --out=<folder> --hour=<h>. Nothing is saved; the 3D picture stays off until it is wanted (software rendering).
+## Pictures of a talk in the running game: the first line, then after each answer of --picks (numbers from 1).
+## With --sins also the Avarice marks and the needle. Arguments: --out=<folder> --hour=<h> --npc=<id> --picks=1,1 --sins. Nothing is saved; the 3D picture stays off until it is wanted (software rendering).
 
-const NPC: StringName = &"npc_innkeeper"
 const SETTLE: int = 14
 
-var _out: String = "user://talk_in_inn"
+var _out: String = "user://talk_shots"
 var _hour: float = 9.0
+var _npc: StringName = &"npc_innkeeper"
+var _picks: Array[int] = [1, 1]
+var _sins: bool = false
 
 
 func _ready() -> void:
@@ -15,6 +17,14 @@ func _ready() -> void:
 			_out = a.trim_prefix("--out=")
 		elif a.begins_with("--hour="):
 			_hour = a.trim_prefix("--hour=").to_float()
+		elif a.begins_with("--npc="):
+			_npc = StringName(a.trim_prefix("--npc="))
+		elif a.begins_with("--picks="):
+			_picks.clear()
+			for n: String in a.trim_prefix("--picks=").split(","):
+				_picks.append(n.to_int())
+		elif a == "--sins":
+			_sins = true
 	DirAccess.make_dir_recursive_absolute(_out)
 	RenderingServer.render_loop_enabled = false
 	get_viewport().disable_3d = true
@@ -31,18 +41,18 @@ func _run() -> void:
 	var p: Player = main.player
 	p.feed(PlayerCommand.new())
 	var village: VillageDirector = VillageDirector.current()
-	p.global_position = village.rule_position(NPC) + Vector3(0.0, 0.1, 5.0)
+	p.global_position = village.rule_position(_npc) + Vector3(0.0, 0.1, 5.0)
 	var tries: int = 0
-	while (village.body_of(NPC) == null or not village.may_talk(NPC)) and tries < 1800:
+	while (village.body_of(_npc) == null or not village.may_talk(_npc)) and tries < 1800:
 		tries += 1
 		await get_tree().physics_frame
-	var man: CombatActor = village.body_of(NPC)
+	var man: CombatActor = village.body_of(_npc)
 	var ahead: Vector3 = man.forward()
 	var best: Vector3 = man.global_position + ahead * 1.6
 	p.global_position = best + Vector3.UP * 0.1
 	for i: int in range(40):
 		await get_tree().physics_frame
-	var talk: Talk = main.talks.open(TalkService.dialogue_for(NPC), man)
+	var talk: Talk = main.talks.open(TalkService.dialogue_for(_npc), man)
 	if talk == null:
 		print("[TALKSHOT] refused at %.2f m" % p.global_position.distance_to(man.global_position))
 		get_tree().quit(1)
@@ -50,11 +60,24 @@ func _run() -> void:
 	for i: int in range(45):
 		await get_tree().physics_frame
 	await _shot("first")
-	while talk.is_open() and talk.line.cede_sin < 0:
-		talk.choose(0)
-	for i: int in range(20):
+	for i: int in range(_picks.size()):
+		talk.choose(_picks[i] - 1)
+		for k: int in range(20):
+			await get_tree().physics_frame
+		await _shot("pick_%d" % (i + 1))
+	if _sins:
+		talk.close(&"left")
 		await get_tree().physics_frame
-	await _shot("tempted")
+		var ctx: CedeContext = CedeContext.new()
+		ctx.situation = Enums.CedeSituation.EXPLORE
+		Soul.cede(Enums.Sin.AVARICE, ctx)
+		await _shot("avarice")
+		Soul.debug_set_shadow(3)
+		Soul.debug_set_sin(Enums.Sin.AVARICE, 2)
+		Soul.begin_temptation(Enums.Sin.AVARICE, ctx)
+		for k: int in range(10):
+			await get_tree().physics_frame
+		await _shot("needle")
 	print("[TALKSHOT] done")
 	get_tree().quit()
 

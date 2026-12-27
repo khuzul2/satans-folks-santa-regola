@@ -4,6 +4,7 @@ extends Resource
 
 const PATH: String = "res://content/rules/fallout.tres"
 
+@export var valuable_prompt_m: float = 0.0       # Avarice: the prompt comes only this near to a thing of value
 @export var valuable_reach_m: float = 0.0        # Avarice: things of value glow within this
 # provocations (GD 4)
 @export var obsessed_near_m: float = 0.0         # Lust: this near somebody Obsessed

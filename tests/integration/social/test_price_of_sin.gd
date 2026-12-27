@@ -185,10 +185,10 @@ func test_avarice_prompt_only_where_it_would_do_something() -> void:
 	await _set_up()
 	await frames(5)
 	assert_false(player.avarice.offered, "nothing near")
-	var far: Node3D = _thing(Vector3(0.0, 0.0, -13.0))
+	var far: Node3D = _thing(Vector3(0.0, 0.0, -4.0))
 	await frames(5)
-	assert_false(player.avarice.offered, "13 m is too far")
-	far.global_position = Vector3(0.0, 0.0, -11.0)
+	assert_false(player.avarice.offered, "4 m is too far, though it would glow")
+	far.global_position = Vector3(0.0, 0.0, -2.5)
 	await frames(5)
 	assert_true(player.avarice.offered)
 	assert_eq(offers, [int(Enums.Sin.AVARICE)] as Array[int])
@@ -266,7 +266,7 @@ func test_avarice_blow_from_behind_is_marked() -> void:
 
 func test_a_fight_always_wins_over_avarice() -> void:
 	await _set_up()
-	_thing(Vector3(0.0, 0.0, -5.0))
+	_thing(Vector3(0.0, 0.0, -2.5))
 	await frames(5)
 	assert_true(player.avarice.offered)
 	player.avarice.hold_s = 0.0
@@ -384,7 +384,8 @@ func test_fallout_line_is_not_heard_far() -> void:
 func test_the_robbed_are_heard_once() -> void:
 	await _set_up()
 	await _body(SPEAKER, Vector3(0.0, 0.05, -3.0))
-	(Content.get_def(&"dlg_test") as DialogueDef).fallout = {int(Enums.Sin.AVARICE): &"FALLOUT_FOLLOW"}
+	(Content.get_def(&"dlg_test") as DialogueDef).fallout = {int(Enums.Sin.AVARICE): &"FALLOUT_DOOR",
+			DialogueDef.ROBBED: &"FALLOUT_FOLLOW"}
 	Game.set_flag(&"robbed_baker")
 	Bus.bell_rang.emit(Enums.Bell.SEXT)
 	await frames(2)
