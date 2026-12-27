@@ -293,7 +293,7 @@ falls = Dictionary[StringName, ExtResource("3")]({
 &"none": SubResource("f_none")
 })
 thrust_move_prefixes = PackedStringArray("mv_pitchfork", "mv_knife", "stab_")
-long_skirt_models = PackedStringArray("en_villager_b", "en_villager_c", "en_villager_f", "en_villager_f_b", "en_sister", "en_sister_film", "en_folk_f", "en_folk_f_b", "en_folk_f_c", "en_folk_maid", "en_folk_maid_b", "en_folk_maid_c", "en_folk_oldw", "en_folk_herbs", "en_folk_keeper", "en_folk_priest", "en_child_g2", "en_child_g3", "en_elite_revived", "en_elite_revived_film", "en_thrall", "en_thrall_film", "en_revived_film", "en_revived_bound", "en_shade_hair")
+long_skirt_models = PackedStringArray("en_villager_b", "en_villager_c", "en_villager_f", "en_villager_f_b", "en_sister", "en_sister_film", "en_folk_f", "en_folk_f_b", "en_folk_f_c", "en_folk_maid", "en_folk_maid_b", "en_folk_maid_c", "en_folk_oldw", "en_folk_herbs", "en_folk_keeper", "en_folk_priest", "en_child_g2", "en_child_g3", "en_elite_revived", "en_elite_revived_film", "en_thrall", "en_thrall_film", "en_revived_film", "en_revived_bound", "en_shade_hair", "en_zealot_film")
 lever_max_m = 0.2
 leg_push_shin_share = 0.65
 counter_head_share = 0.25
