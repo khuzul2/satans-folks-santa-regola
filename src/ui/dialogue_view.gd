@@ -30,6 +30,7 @@ const RULE_W: float = 2.0
 const WHISPER_OUTLINE: float = 5.0
 const WHISPER_REACH: float = 0.25              # of the font size: how far an italic letter may lean past its measured box
 const ITALIC: String = "res://assets/ui/fonts/ebgaramond/EBGaramond-Italic[wght].ttf"
+const LONG_LIST: int = 4                       # more answers than this may use the prompt's empty place
 const FADE_IN_S: float = 0.2
 const NAME_COLOUR: Color = Color(0.71, 0.66, 0.56, 1.0)
 const LINE_COLOUR: Color = Color(0.95, 0.91, 0.8, 1.0)
@@ -183,7 +184,9 @@ func _refresh() -> void:
 	if key == _key:
 		return
 	_key = key
-	box = layout(size, line, cede_size.y)
+	# A long list of goods takes the prompt's place where no sin tempts: otherwise it covers the seller's face.
+	var long_list: bool = line.cede_sin < 0 and line.choice_keys.size() > LONG_LIST
+	box = layout(size, line, 0.0 if long_list else cede_size.y)
 	if _cede != null:
 		_cede.dock(box.cede_slot.position.y)
 	queue_redraw()
