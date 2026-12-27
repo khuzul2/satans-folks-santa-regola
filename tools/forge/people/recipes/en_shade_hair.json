@@ -11,11 +11,11 @@
  "height": 2.0,
  "seed": 733,
  "light": 0.8,
- "atlas": 2048,
+ "atlas": 4096,
  "targets": {
   "head/head-oval": 0.5,
   "head/head-fat-decr": 1.5,
-  "head/head-scale-vert-incr": 0.5,
+  "head/head-scale-vert-incr": 0.1,
   "head/head-scale-horiz-decr": 0.5,
   "cheek/*-cheek-volume-decr": 1.5,
   "cheek/*-cheek-inner-decr": 1.2,
@@ -34,7 +34,7 @@
   "eyes/*-eye-scale-incr": 0.4,
   "eyes/*-eye-bag-incr": 0.7,
   "forehead/forehead-temple-decr": 1.4,
-  "forehead/forehead-scale-vert-incr": 0.5,
+  "forehead/forehead-scale-vert-decr": 0.4,
   "neck/neck-scale-horiz-decr": 1.0,
   "neck/neck-scale-vert-incr": 0.8,
   "arms/*-upperarm-scale-vert-incr": 0.9,
@@ -128,11 +128,13 @@
   "colour": "#0f0e10",
   "grey": 0.1,
   "grey_colour": "#242326",
-  "length": 3.2,
-  "amount": 1.15,
+  "length": 2.9,
+  "amount": 1.2,
   "hang": true,
   "part": -0.034,
-  "wide": 0.9
+  "wide": 0.9,
+  "bowed": 36,
+  "back": 0.8
  },
  "beard": null,
  "brows": {
@@ -153,7 +155,7 @@
   ],
   "dead": 0.7,
   "ribs": 0.6,
-  "crop": 0.0,
+  "crop": 1.0,
   "bald": 0.0,
   "earth": 0.3
  },

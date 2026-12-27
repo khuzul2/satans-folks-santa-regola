@@ -48,16 +48,22 @@ def iron_map(d):
     return d["I"] if "I" in d.files and d["I"].any() else None
 
 
+def has_fire(d) -> bool:
+    """Whether fire glows anywhere in the body's hide: the blue channel of the roughness map, above 0.02."""
+    return "G" in d.files and bool((d["G"] > 0.02 * 255).any())
+
+
 def settings(rec: dict) -> None:
     """Material and import settings, taken from the first film villager."""
     pid, like, own = rec["id"], "en_villager_film", wearer(rec) == rec["id"]
     iron = {} if not own or iron_map(np.load(WORK / pid / "tex.npz")) is None else {"iron_amount": 1.0}
+    fire = {} if not own or not has_fire(np.load(WORK / pid / "tex.npz")) else {"ember_amount": 1.0}
     mats = ROOT / "assets/forged/materials/characters"
     for name, dyes in ({"": {}, **rec.get("dyes", {})} if own else {}).items():
         t = (mats / f"mat_{like}_skin.tres").read_text(encoding="utf-8").replace(like, pid)
         full = f"mat_{pid}{'_' + name if name else ''}_skin"
         t = t.replace(f'resource_name = "mat_{pid}_skin"', f'resource_name = "{full}"')
-        for k, c in {**iron, **rec.get("material", {}), **dyes}.items():
+        for k, c in {**iron, **fire, **rec.get("material", {}), **dyes}.items():
             v = c if isinstance(c, (int, float)) else "Color(%s, 1)" % ", ".join("%.4f" % x for x in c)
             t = "\n".join(q for q in t.split("\n") if not q.startswith(f"shader_parameter/{k} ="))
             t = t.rstrip("\n") + f"\nshader_parameter/{k} = {v}\n"

@@ -75,10 +75,10 @@ def cowl(M, e) -> None:
     rng = np.random.default_rng(M.rec.get("seed", 3) + 60)
     C = np.array([0.0, P.head["Head"][1] + 0.012 * u, P.top - 0.105 * u])
     for s, side in ((1, "l"), (-1, "r")):                                     # a bag's two corners
-        way = np.array([0.72 * s, 0.24, 0.64])
+        way = np.array([0.80 * s, 0.30, 0.52])
         way /= np.linalg.norm(way)
         at = C + way * (S.reach(C, way, 0.3 * u) - 0.020 * u)
-        long, droop = e.get("corner", [0.088, 0.066])[s < 0] * u, e.get("droop", [1.15, 0.85])[s < 0]
+        long, droop = e.get("corner", [0.084, 0.034])[s < 0] * u, e.get("droop", [1.7, 0.4])[s < 0]
         wide = np.cross(way, [0, 1.0, 0])
         wide /= np.linalg.norm(wide)
         deep = np.cross(way, wide)
@@ -90,7 +90,7 @@ def cowl(M, e) -> None:
             g = t / (long + 0.020 * u)
             bend = droop * np.clip(g - 0.35, 0, 1) ** 2 * long * 1.9
             p = at + way * (t - 0.55 * bend)[:, None] + np.array([s * 0.8, 0.25, -0.75]) * bend[:, None]
-            w = (0.046 * (1 - g) ** 0.85 + 0.010 * (1 - g ** 6)) * u
+            w = (0.038 * (1 - g) ** 0.85 + 0.010 * (1 - g ** 6)) * u
             d = (0.030 * (1 - g) ** 1.1 + 0.0055 * (1 - g ** 6)) * u
             if fine:                                                              # it is gathered at the root and wrung towards the tip
                 f = 0.13 * np.sin(7 * q + 3.2 * g + ph[0]) * ss(0.0, 0.3, g) + 0.07 * np.sin(13 * q - 4 * g + ph[1])

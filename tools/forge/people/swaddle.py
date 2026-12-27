@@ -162,9 +162,9 @@ def export(rec: dict) -> None:
         for o in lo:
             bpy.context.view_layer.objects.active = o
             o.modifiers.clear()
-            if light:
+            if light or o["part"] == "swaddle":                  # the bundle is smooth: a body that is carried has at most 16,000 triangles
                 m = o.modifiers.new("d", "DECIMATE")
-                m.ratio, m.use_collapse_triangulate = .25, True
+                m.ratio, m.use_collapse_triangulate = .25 if light else .72, True
                 bpy.ops.object.modifier_apply(modifier="d")
             while len(o.data.uv_layers) > 1:
                 o.data.uv_layers.remove(o.data.uv_layers[1])

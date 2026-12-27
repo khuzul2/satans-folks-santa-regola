@@ -11,7 +11,7 @@
  "height": 2.12,
  "seed": 701,
  "light": 0.8,
- "atlas": 2048,
+ "atlas": 4096,
  "targets": {
   "head/head-oval": 0.5,
   "head/head-fat-decr": 1.5,
@@ -201,11 +201,14 @@
   "colour": "#111012",
   "grey": 0.2,
   "grey_colour": "#2a292c",
-  "length": 2.6,
-  "amount": 0.55,
+  "length": 2.2,
+  "amount": 0.6,
   "hang": true,
   "part": 0.01,
-  "wide": 0.7
+  "wide": 0.5,
+  "bowed": 38,
+  "back": 0.3,
+  "curl": 1
  },
  "beard": null,
  "brows": {

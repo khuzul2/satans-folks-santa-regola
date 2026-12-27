@@ -290,7 +290,9 @@
  },
  "bends": [],
  "fur": {
-  "legs": 520
+  "legs": 520,
+  "mane": 460,
+  "mane_top": 1.8
  },
  "gear": [
   {

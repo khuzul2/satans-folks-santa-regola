@@ -126,7 +126,7 @@ def material(pid: str, flat: bool = False) -> "bpy.types.Material":
         ch = N.nodes.new("ShaderNodeSeparateColor")
         gain = N.nodes.new("ShaderNodeMath")
         gain.operation = "MULTIPLY"
-        gain.inputs[1].default_value = 3.0
+        gain.inputs[1].default_value = 1.6
         N.links.new(ro.outputs[0], ch.inputs[0])
         N.links.new(ch.outputs[2], gain.inputs[0])
         N.links.new(im.outputs[0], b.inputs["Emission Color"])

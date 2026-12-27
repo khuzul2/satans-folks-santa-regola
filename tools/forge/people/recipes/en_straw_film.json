@@ -9,7 +9,7 @@
  "head_scale": 1.05,
  "seed": 611,
  "light": 0.8,
- "atlas": 2048,
+ "atlas": 4096,
  "targets": {
   "head/head-oval": 0.5,
   "head/head-fat-decr": 0.9,

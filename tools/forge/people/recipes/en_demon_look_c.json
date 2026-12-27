@@ -143,18 +143,20 @@
    "legs": "goat",
    "char": 1.0,
    "colour": [
-    "#0e0d0c",
-    "#2c2724"
+    "#0c0b0a",
+    "#282321"
    ],
    "glow": [
-    "#7a1c06",
-    "#ff8a24"
+    "#4a1304",
+    "#c65a1e"
    ],
    "crust": "#6f6a63",
-   "cracks": 1.25,
+   "cracks": 0.72,
    "plates": 26.0,
    "fur": "#15120f",
-   "head_fire": 0.42
+   "head_fire": 0.6,
+   "wide": 0.55,
+   "mouth": 0.7
   },
   "dead": 0.6
  },

@@ -66,6 +66,9 @@ def shape(P, e) -> None:
         P.v[:, 2] -= (0.046 - 0.35 * np.clip(oz - 1.60, -0.03, 0.05)) * long * u
         P.v[:, 0] *= 1 - 0.26 * long
         P.v = lap(P.v, pairs, 5, lock=~(face & (long > 0.02)))
+        ear = used & (abs(ox) > 0.0690) & (oy > -0.035) & (oy < 0.075) & (oz > 1.585) & (oz < 1.735)       # none: hair covers the place
+        P.v[ear, 0] -= np.sign(ox[ear]) * (abs(ox[ear]) - 0.0690) * u
+        P.v = lap(P.v, pairs, 6, lock=~ear)
         d = -0.019 * g(0.041, 1.678, 0.0155, 0.0145) + 0.008 * g(0.040, 1.702, 0.024, 0.008) + 0.005 * g(0.062, 1.660, 0.014, 0.012) - 0.010 * g(0.054, 1.622, 0.018, 0.026)
         P.v[:, 1] -= d * u
 
@@ -284,10 +287,11 @@ def fur(H) -> None:
     if e.get("mane"):
         own = canon()[P.used]
         o = np.array([own[list(q)].mean(0) for q in H.polys]) if max(max(q) for q in H.polys) < len(own) and len(own) == len(v) else mid / [1, 1, P.top / 1.83]
-        k = (o[:, 1] > 0.03) & (abs(o[:, 0]) < 0.085 + 0.9 * np.clip(1.5 - o[:, 2], 0, 0.06)) & (o[:, 2] > 1.12) & (o[:, 2] < 1.74)
+        k = (o[:, 1] > 0.03 - 0.045 * ss(1.56, 1.62, o[:, 2])) & (abs(o[:, 0]) < 0.085 + 0.9 * np.clip(1.5 - o[:, 2], 0, 0.06)) & (o[:, 2] > 1.12) & (o[:, 2] < e.get("mane_top", 1.74))
         dens = area * k
         for i in R.choice(len(mid), e["mane"], p=dens / dens.sum()):
-            lock(i, np.array([R.normal(0, 0.35), 0.55, -0.8]), R.uniform(0.09, 0.19) * u, 0.034 * R.uniform(0.7, 1.2) * u, 0.35, 3, R.uniform(0.3, 0.8))
+            up = float(ss(1.52, 1.66, o[i, 2]))                                     # shorter and flatter on the head
+            lock(i, np.array([R.normal(0, 0.35), 0.55, -0.8]), R.uniform(0.09, 0.19) * (1 - 0.45 * up) * u, 0.034 * R.uniform(0.7, 1.2) * u, 0.35, 3, R.uniform(0.3, 0.8) * (1 - 0.5 * up))
     o = obj("straw", V, F)
     uv = o.data.uv_layers.new(name="uv")
     li = np.empty(len(o.data.loops), int)
@@ -329,7 +333,7 @@ def hide(p, t, e) -> None:
     where = e.get("cracks", 1.0) * (0.55 * np.exp(-((z - 1.33) / 0.16) ** 2) * (ax < 0.24) * sm(0.06, -0.03, y) + 0.42 * (ax > 0.24) * sm(0.86, 0.35, ax) + 0.38 * np.exp(-((z - 1.52) / 0.06) ** 2)
                                     + 0.30 * np.exp(-((z - 1.02) / 0.14) ** 2) * (ax < 0.24) + 0.34 * (z < 0.9) * (ax < 0.24) + e.get("head_fire", 0.25) * head)
     where = np.clip(where + 1.1 * (fbm(Q, 9, 4, 310, 0.6) - 0.52), 0, 1)
-    wide = 0.030 + 0.085 * where
+    wide = (0.030 + 0.085 * where) * e.get("wide", 1.0)
     core = sm(wide * 0.55, wide * 0.10, gap) * sm(0.22, 0.42, where)
     warm = sm(wide * 2.6, wide * 0.4, gap) * sm(0.18, 0.45, where)
     glow = core * (0.45 + 0.55 * value(Q, 34, 311)) + 0.10 * warm
@@ -341,6 +345,10 @@ def hide(p, t, e) -> None:
         t.h = t.h * (1 - hairy) + hairy * 0.0010 * strand
         glow, crust = glow * (1 - hairy), crust * (1 - hairy)
     fire = [rgb(q) for q in e.get("glow", ["#7a1c06", "#ff8a24"])]
+    if e.get("mouth"):                                                               # an open mouth with embers down the throat
+        deep = e["mouth"] * (ax < 0.034) * np.exp(-((z - 1.596) / 0.030) ** 4) * sm(-0.084, -0.048, y) * (y < 0.03)
+        glow = np.maximum(glow, deep * (0.35 + 0.65 * value(Q, 70, 318)))
+        warm = np.maximum(warm, deep)
     if e.get("face") == "none":
         s = e.get("slit", [1.722, 1.548])
         off = 0.0016 * np.sin(z * 170) + 0.0035 * (value(np.stack([0 * z, 0 * z, z], 1).astype(np.float32), 60, 313) - 0.5)

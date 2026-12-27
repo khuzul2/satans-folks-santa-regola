@@ -2,7 +2,9 @@
 
 Where they grow is written in the first villager's coordinates (`own` of the body), so every other face takes them over.
 Recipe: hair {style, length, amount, front (only the front half, under a hood), ...}, beard {length, chin, amount, moustache, wide} or null, brows {amount, thick, long, up, lift, most}, eyes {off, blind: side or "both", only: one side}, skin.bald.
-Hair that reaches the shoulders and more says `hang`: it falls on the clothes as they hang, and goes half with the chest. `ear_free` l or r: it is
+Hair that reaches the shoulders and more says `hang`: it falls on the clothes as they hang, and goes half with the chest.
+`bowed` (degrees) is for wearers who stoop in all they do: what grows before the ears hangs plumb when the head is bowed that far, and goes
+with the head alone; `back` shortens the rest. `ear_free` l or r: it is
 tucked behind that ear. `plait` {side, length, thick}: a thin one before the shoulder. A long beard has `locks` [[x at the chin, x at the end, length], ...]
 (metres): it parts into these. What is knotted in are the finds of mantle.py.
 Styles: loose (parted, to the ears), short, combed (back to the nape, for braids and buns), covered (only wisps under a headcloth), none.
@@ -161,7 +163,7 @@ class Head:
     def ribbon(self, pts, w, lane, outn, tipw=.1, rootw=1) -> None:
         self.card(pts, w, (*((.1, .4) if lane == "brow" else (.58, .78)), *SOLID), outn, cols=2, arc=0, rootw=rootw, tipw=tipw)
 
-    def strand(self, p, n, L, seg, off, curl, wl, ph, stiff, comb, trees, lift=.55, fall=.75, to=None):
+    def strand(self, p, n, L, seg, off, curl, wl, ph, stiff, comb, trees, lift=.55, fall=.75, to=None, down=DOWN):
         """`to`: a point that the strand is combed to over the head (a braid, a bun); it ends there, one on the other."""
         hs = self.hs
         d = (n * lift + comb * .8).normalized()
@@ -170,7 +172,7 @@ class Head:
         for i in range(seg * sub):
             f = i / (seg * sub)
             if to is None:
-                d = (d * (1 - stiff) + (DOWN * fall + comb * .35 * (1 - f)) * stiff).normalized()
+                d = (d * (1 - stiff) + (down * fall + comb * .35 * (1 - f)) * stiff).normalized()
             else:
                 gap = to - q
                 pull = min(.75, .12 + 1.1 * f + (.4 if gap.length < .03 * hs else 0))
@@ -293,6 +295,8 @@ class Head:
             s = 1 if c[0] > part else -1
             if style == "combed":
                 return Vector((s * .35, .95, -.35 if c[1] > .03 else .05)).normalized()
+            if h.get("bowed") and c[1] < -.005:   # a curtain that opens in the middle, the face stays to be seen
+                return Vector((s * 1.1, .05, -.35)).normalized()
             if self.long:                       # it hangs by its own weight, close to head and neck
                 return Vector((s * (.55 if c[1] < 0 else .30), .30, -.65)).normalized()
             if style == "short":
@@ -306,14 +310,19 @@ class Head:
                   "combed": ((120, .0110, .15, .030, (.002, .004)), (120, .0100, .15, .024, (.004, .007)), (60, .012, .14, .012, (.006, .009)))}[style]
         for num, mind, l0, wd, off in layers:
             for p, n, c in self.sample(polys, one, int(num * h["amount"]), mind):
+                if h.get("bowed") and c[1] < -.035 and abs(c[0] - part) < .024:
+                    continue
                 top = max(0, min(1, (c[2] - 1.66) / .12))
                 L = (l0 + (.05 * top if style == "loose" else .012 * top)) * hs * R.uniform(.8, 1.2) * h["length"]
                 if style == "combed":           # round the head to where the braid or bun begins
                     gap = (knot - p).length
                     L = (gap * (1 + .35 * min(1, gap / (.20 * hs))) + .012 * hs) * R.uniform(.96, 1.04)
+                stoop = math.radians(h.get("bowed", 0)) if c[1] < -.005 else 0
+                L *= 1 if stoop or not h.get("bowed") else h.get("back", 1)
                 s = self.strand(p, n, L, 11 if style != "short" else 6, R.uniform(*off) * hs, R.uniform(.0015, .0045) * h["curl"] * (.4 if style == "combed" else 1), R.uniform(.075, .12),
                                 R.uniform(0, 6.28), .30 if not self.long else .40, comb(c), trees, lift=.10 if self.long else .28 if style == "loose" else .15 if knot is None else .04,
-                                fall=1.1 if self.long else .75 if style != "combed" else .30, to=knot)
+                                fall=1.1 if self.long else .75 if style != "combed" else .30, to=knot,
+                                down=Vector((0, -math.sin(stoop), -math.cos(stoop))) if stoop else DOWN)
                 if h.get("eyes_free") and len(s := self.off_the_eyes(whole := s)) < (3 if h["eyes_free"] != "bare" else len(whole)):
                     continue                    # "bare": no fringe at all, the forehead stays open
                 if h.get("ear_free") and self.by_the_ear(s, h["ear_free"]):
@@ -322,7 +331,7 @@ class Head:
                 tw = R.normal(0, .35 if style != "combed" else .12)
                 self.card(s, wd * hs * R.uniform(.75, 1.2) * h["wide"], cell("hair", R.integers(0, 6)),
                           lambda i, s=s, tw=tw: (self.out(s[i]) + tw * i / 11 * self.out(s[i]).cross(Vector((0, 0, 1)))).normalized(), flip=R.random() < .5, tipw=(.9 if not self.long else .35) if knot is None else .45,
-                          bones=self.falls if self.long else None)
+                          bones=self.falls if self.long and not stoop else None)
         if h.get("tuck"):                       # the side of the head above the free ear
             k = 1 if h["ear_free"] == "l" else -1
             side = [q for q in self.near if (lambda c: c[0] * k > .04 and -.058 < c[1] < .030 and 1.706 < c[2] < 1.748)(self.centre(q))]
@@ -333,7 +342,7 @@ class Head:
         # thin strands over the parting, so that no bare scalp shows from the front
         fp = [q for q in polys if abs(self.centre(q)[0] - part) < .022 and self.centre(q)[1] < .02]
         for p, n, c in self.sample(fp, np.ones(len(fp)), 46, .005) if fp else []:
-            s = self.strand(p, n, layers[0][2] * hs * R.uniform(.8, 1.15) * h["length"] if knot is None else (knot - p).length * 1.38, 11, R.uniform(.002, .006) * hs, R.uniform(.001, .003), R.uniform(.075, .12), R.uniform(0, 6.28), .30, comb(c), trees, lift=.1 if knot is None else .03,
+            s = self.strand(p, n, layers[0][2] * hs * R.uniform(.8, 1.15) * h["length"] * (.22 if h.get("bowed") else 1) if knot is None else (knot - p).length * 1.38, 11, R.uniform(.002, .006) * hs, R.uniform(.001, .003), R.uniform(.075, .12), R.uniform(0, 6.28), .30, comb(c), trees, lift=.1 if knot is None else .03,
                             fall=.75 if style != "combed" else .30, to=knot)
             if h.get("eyes_free") and len(s := self.off_the_eyes(whole := s)) < (3 if h["eyes_free"] != "bare" else len(whole)):
                 continue
