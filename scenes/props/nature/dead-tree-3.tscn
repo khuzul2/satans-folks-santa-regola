@@ -204,9 +204,9 @@ shadow_mesh = SubResource("ArrayMesh_sicve")
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_trvx8"]
 height = 4.0
-radius = 0.4966004
+radius = 0.24185374
 
-[node name="dead-tree-3" type="Node3D" unique_id=1501748605]
+[node name="dead-tree-3" type="Node3D" unique_id=1952012471]
 
 [node name="Lod0" parent="." unique_id=1877451295 instance=ExtResource("1_srear")]
 
@@ -240,11 +240,11 @@ visibility_range_begin = 110.0
 visibility_range_begin_margin = 3.0
 mesh = SubResource("ArrayMesh_dk1gm")
 
-[node name="Trunk" type="StaticBody3D" parent="." unique_id=1290796206]
+[node name="Trunk" type="StaticBody3D" parent="." unique_id=1434382424]
 collision_mask = 0
 
-[node name="Shape" type="CollisionShape3D" parent="Trunk" unique_id=1263016956]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.20548376, 2, 0.15072405)
+[node name="Shape" type="CollisionShape3D" parent="Trunk" unique_id=66832655]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.011253953, 2, -0.002587229)
 shape = SubResource("CylinderShape3D_trvx8")
 
 [editable path="Lod0"]

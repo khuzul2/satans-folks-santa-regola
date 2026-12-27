@@ -47,7 +47,6 @@
   "dead-tree-1": {
    "kind": "tree",
    "scene": "res://scenes/props/nature/dead-tree-1.tscn",
-   "light_shadow": true,
    "sight_radius": 0.7,
    "scale": [
     0.8,
@@ -71,7 +70,6 @@
   "dead-tree-2": {
    "kind": "tree",
    "scene": "res://scenes/props/nature/dead-tree-2.tscn",
-   "light_shadow": true,
    "sight_radius": 0.7,
    "scale": [
     0.8,
@@ -95,7 +93,6 @@
   "dead-tree-3": {
    "kind": "tree",
    "scene": "res://scenes/props/nature/dead-tree-3.tscn",
-   "light_shadow": true,
    "sight_radius": 0.7,
    "scale": [
     0.8,
@@ -119,7 +116,6 @@
   "dead-tree-4": {
    "kind": "tree",
    "scene": "res://scenes/props/nature/dead-tree-4.tscn",
-   "light_shadow": true,
    "sight_radius": 0.7,
    "scale": [
     0.8,
@@ -170,7 +166,6 @@
   "dead-tree-5": {
    "kind": "tree",
    "scene": "res://scenes/props/nature/dead-tree-5.tscn",
-   "light_shadow": true,
    "sight_radius": 0.7,
    "scale": [
     0.8,
