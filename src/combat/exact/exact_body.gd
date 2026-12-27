@@ -24,7 +24,13 @@ const BONY: Array[int] = [DismemberRules.HEAD, DismemberRules.ARM_LO_L, Dismembe
 const GASH_REACH_M: float = 0.35         # skin farther than this from the blow is not wounded
 const GASH_STEP_M: float = 0.04
 const GASH_JUMP_M: float = 0.12          # a gash does not step from one surface to another this far behind it
-const RUN_SLACK_M: float = 0.001         # a run's posed box is taken this much wider (rounding)
+const GASH_LOWER_M: float = 0.02         # a torso gash that would lie above the chest's top is tried this much lower ...
+const GASH_LOWER_TRIES: int = 5          # ... at most this many times
+const WEDGE_SKIN_M: float = 0.05         # a wedge's point is looked for on skin this far in front of its line or behind it
+const WEDGE_EDGE_M: float = 0.1          # ... on triangles with a corner this much farther off than the wedge reaches
+const RUN_SLACK_M: float = 0.001         # a run's box at rest is taken this much wider (rounding)
+const ON_BODY_MARGIN_M: float = 0.05
+const COVER_GROUP: int = 12              # triangles with one box round them in a search for what lies in the way
 var under_gear: int = 0                # wounds that fell wholly under gear (for tests only)
 var moved_m: float = 0.0               # how far the last wound under gear was moved (for tests only)
 var cover_tests: int = 0               # triangles tried in looking for gear and flesh in the way (for tests only)
@@ -98,6 +104,7 @@ class Crush extends RefCounted:
 		smash = planner._plan_smash(src, by, info, result, segment, to_skel)
 		if smash != null:
 			MeshSlicer.index_runs(smash.src)          # here, not in the first cut of the dented body (it has a deadline)
+			smash.src.follow(src)                     # its blocks, for the next blow on it
 		usec = Time.get_ticks_usec() - start
 
 
@@ -158,6 +165,8 @@ var _skeleton: Skeleton3D
 var _body: MeshInstance3D
 var _job: Job = null
 var _head_axis: PackedVector3Array = PackedVector3Array()   # while a blow aimed at the head is placed: neck and crown;
+# while a blow is placed: the pose it is skinned in, block by block as it is looked at (null: the `posed` given is whole)
+var _lazy: MeshSlicer.Posed = null
 var _fork_blows: Array[Landing] = []     # fork blows counted and not yet landed
 var _late: Array[Job] = []               # slices given up on: collected when their task ends
 var _parted: bool = false                # the trunk is in two already
@@ -181,7 +190,8 @@ static func record(stage: String, usec: int) -> void:
 class Landing extends RefCounted:
 	var src: MeshSlicer.Source
 	var posed: PackedVector3Array
-	var seen: Array[Transform3D] = []   # the pose `posed` was skinned in
+	var lazy: MeshSlicer.Posed = null   # of `posed`, all of it skinned: its blocks' boxes (null: the mesh has none)
+	var seen: Array[Transform3D] = []   # the pose `posed` is skinned in
 	var to_skel: Transform3D
 	var found: Anchor
 	var blow: BladePlane.Blow
@@ -217,6 +227,7 @@ static func prewarm(cutter: Dismemberment) -> void:
 	var start: int = Time.get_ticks_usec()
 	var mesh: ArrayMesh = cut_mesh(cutter.body_mesh())
 	MeshSlicer.read(mesh).gear()
+	MeshSlicer.read(mesh).blocked()
 	SegmentMap.for_mesh(mesh, cutter.body_mesh().skin)
 	_warm_pipelines(cutter, mesh)
 	record("prewarm", Time.get_ticks_usec() - start)
@@ -316,7 +327,7 @@ func _prepare() -> void:
 	wounds = ExactWounds.new()
 	wounds.setup(_skeleton, _body)
 	_cutter.bind(_skeleton, _body)
-	MeshSlicer.read(mesh)
+	MeshSlicer.read(mesh).blocked()
 	record("prepare", Time.get_ticks_usec() - start)
 
 
@@ -324,8 +335,10 @@ func _prepare() -> void:
 func _land(landing: Landing) -> void:
 	_spots.clear()
 	_head_axis = _bone_line(DismemberRules.HEAD) if landing.blow.aimed != Vector3.ZERO else PackedVector3Array()
+	_lazy = landing.lazy
 	var made: ExactWound = _points(landing.src, landing.posed, landing.blow.wound, landing.found, landing.to_skel, landing.blow,
 			landing.info, landing.result)
+	_lazy = null
 	_head_axis = PackedVector3Array()
 	if made == null:
 		if _actor is CombatActor:          # no place for the holes: the usual blood, as for a club
@@ -443,11 +456,12 @@ func _start_crush() -> void:
 func _work(crush: Crush) -> void:
 	var src: MeshSlicer.Source = crush.src
 	var blow: BladePlane.Blow = crush.blow
-	var posed: PackedVector3Array = MeshSlicer.skin(src, crush.pose)
+	var posed: PackedVector3Array = _skinned(src, crush.pose)
 	var aimed: bool = blow.aimed != Vector3.ZERO and crush.result.part == Enums.BodyPart.HEAD
 	_head_axis = _bone_line(DismemberRules.HEAD) if aimed else PackedVector3Array()
 	var found: Anchor = _aim_anchor(blow, src, posed, crush.to_skel) if aimed else crush.found
 	if found == null:
+		_lazy = null
 		return
 	var line: Plane = crush.to_skel * _seen_line(blow, found)
 	line = line.normalized()
@@ -460,6 +474,7 @@ func _work(crush: Crush) -> void:
 		made = _uncovered(made, src, posed, line, crush.struck, found.segment, crush.to_skel, blow, crush.info, crush.result)
 	if made != null:
 		crush.again = _crush(made, src, posed, crush.to_skel, blow, crush.info, crush.result)
+	_lazy = null
 	_head_axis = PackedVector3Array()
 	crush.made = made
 	crush.struck_gear = struck_gear
@@ -620,7 +635,7 @@ func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
 		_book_crush(crush)
 		record("hit_main", Time.get_ticks_usec() - start)
 		return true
-	var posed: PackedVector3Array = MeshSlicer.skin(src, pose)
+	var posed: PackedVector3Array = _skinned(src, pose)
 	record("pose_skin", Time.get_ticks_usec() - start)
 	# a blow aimed at the head: from here on only the head's own skin is looked at, whatever hangs or is held before it
 	_head_axis = _bone_line(DismemberRules.HEAD) if aimed else PackedVector3Array()
@@ -628,6 +643,7 @@ func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
 		found = _aim_anchor(blow, src, posed, to_skel) if aimed else _anchor(blow, struck)
 		if found == null:
 			_head_axis = PackedVector3Array()
+			_lazy = null
 			return false
 		segment = found.segment
 		var anchor: Vector3 = to_skel * found.at
@@ -638,7 +654,9 @@ func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
 	if blow.wound.tines and not blow.ray and found != null:
 		var landing: Landing = Landing.new()
 		landing.src = src
+		_all_posed()                          # (a landing's `posed` is whole: it is read, and may be landed at once)
 		landing.posed = posed
+		landing.lazy = _lazy
 		landing.seen = pose
 		landing.to_skel = to_skel
 		landing.found = found
@@ -646,6 +664,7 @@ func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
 		landing.info = info
 		landing.result = result
 		_fork_blows.append(landing)
+		_lazy = null
 		_head_axis = PackedVector3Array()
 		record("hit_main", Time.get_ticks_usec() - start)
 		return true
@@ -677,7 +696,7 @@ func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
 			# (one that was moved out from under gear keeps the line it was found on: straightened, it could slip back)
 			var plain_points: PackedVector3Array = made.points
 			var plain_normals: PackedVector3Array = made.normals
-			_wedge(made, under_gear == hidden_before)
+			_wedge(made, src, under_gear == hidden_before)
 			# a straightened line that would run under gear goes back to the one found on the skin
 			if not src.gear().is_empty() and is_covered(made, struck, blow.eye):
 				made.points = plain_points
@@ -696,6 +715,7 @@ func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
 			_smash(made, info, result, segment, to_skel)
 	elif struck_gear != null:
 		_smash(struck_gear, info, result, segment, to_skel)
+	_lazy = null
 	_head_axis = PackedVector3Array()
 	record("gash", Time.get_ticks_usec() - t1)
 	var cut_started: bool = sever and _start_cut(plane, segment, contact, info, result)
@@ -744,6 +764,7 @@ func _aim_anchor(blow: BladePlane.Blow, src: MeshSlicer.Source, posed: PackedVec
 	var spot: Spot = _meet(src, posed, eye, (aim - eye).normalized(), BESIDE_M)
 	var at: Vector3 = spot.posed if spot != null else Vector3.INF
 	if spot == null:
+		_all_posed()
 		for t: int in range(src.tri_seg.size()):
 			if src.tri_cap[t] >= 0 or _off_target(src, posed, t) or src.colors[src.indices[t * 3]].a < 0.5:
 				continue
@@ -908,7 +929,10 @@ func _physics_process(delta: float) -> void:
 		landing.ticks += 1
 		if landing.ticks == 1:           # the body as it is drawn with the blow (the animation has run since it was counted)
 			landing.seen = _seen_pose()
-			landing.posed = MeshSlicer.skin(landing.src, landing.seen)
+			landing.posed = _skinned(landing.src, landing.seen)
+			_all_posed()
+			landing.lazy = _lazy
+			_lazy = null
 	_land_forks(false)
 	_burst_on(false)
 	_move_crushes()
@@ -1394,7 +1418,6 @@ class Spot extends RefCounted:
 	var normal: Vector3 = Vector3.BACK   # rest
 	var vertex: int = 0
 	var segment: int = -1
-	var nearby: PackedInt32Array = PackedInt32Array()   # of a place found for a wound under gear: the triangles round it
 	var tri: int = -1
 	var gear: bool = false
 
@@ -1411,39 +1434,52 @@ func _meet(src: MeshSlicer.Source, posed: PackedVector3Array, from: Vector3, dir
 	var gear_at: float = INF
 	var near: float = beside_m * beside_m
 	var near_t: int = -1
-	for n: int in range(src.tri_seg.size() if only.is_empty() else only.size()):
-		var t: int = n if only.is_empty() else only[n]
-		var i0: int = src.indices[t * 3]
-		var a: Vector3 = posed[i0]
-		var v: Vector3 = a - from
-		var along: float = v.dot(dir)
-		var off: float = (v - dir * along).length_squared()
-		if (off > 0.09 and _far(posed[src.indices[t * 3 + 1]], from, dir) and _far(posed[src.indices[t * 3 + 2]], from, dir)) \
-				or along < -0.6:
-			continue
-		if src.tri_cap[t] >= 0 or ((hidden >> src.tri_seg[t]) & 1) == 1 or _off_target(src, posed, t):
-			continue
-		var b: Vector3 = posed[src.indices[t * 3 + 1]]
-		var c: Vector3 = posed[src.indices[t * 3 + 2]]
-		# front faces are clockwise: (c - a) x (b - a) points out of the body
-		if (c - a).cross(b - a).dot(-dir) <= 0.0:
-			continue
-		var gear: bool = src.colors[i0].a < 0.5
-		var hit: Variant = Geometry3D.ray_intersects_triangle(from, dir, a, b, c)
-		if hit != null:
-			var at: Vector3 = hit
-			var d: float = (at - from).dot(dir)
-			if gear:
-				gear_at = minf(gear_at, d)
-			elif d < best:
-				best = d
-				best_t = t
-		elif not gear and near_t != -2:
-			var middle: Vector3 = (a + b + c) / 3.0 - from
-			var miss: float = (middle - dir * middle.dot(dir)).length_squared()
-			if miss < near:
-				near = miss
-				near_t = t
+	var looked: PackedInt32Array = only
+	var whole: bool = only.is_empty() and _lazy == null
+	# a lazy pose looks first only at what the ray itself meets: the near miss counts only when it meets nothing at all
+	var widths: PackedFloat32Array = PackedFloat32Array([beside_m])
+	if only.is_empty() and _lazy != null:
+		widths = PackedFloat32Array([0.001, beside_m] if beside_m > 0.001 else [0.001])
+	for width: float in widths:
+		if best_t >= 0 or gear_at != INF:
+			break
+		near = beside_m * beside_m
+		near_t = -1
+		if only.is_empty() and _lazy != null:
+			looked = _lazy.along(from, dir, width)
+		for n: int in range(src.tri_seg.size() if whole else looked.size()):
+			var t: int = n if whole else looked[n]
+			var i0: int = src.indices[t * 3]
+			var a: Vector3 = posed[i0]
+			var v: Vector3 = a - from
+			var along: float = v.dot(dir)
+			var off: float = (v - dir * along).length_squared()
+			if (off > 0.09 and _far(posed[src.indices[t * 3 + 1]], from, dir) and _far(posed[src.indices[t * 3 + 2]], from, dir)) \
+					or along < -0.6:
+				continue
+			if src.tri_cap[t] >= 0 or ((hidden >> src.tri_seg[t]) & 1) == 1 or _off_target(src, posed, t):
+				continue
+			var b: Vector3 = posed[src.indices[t * 3 + 1]]
+			var c: Vector3 = posed[src.indices[t * 3 + 2]]
+			# front faces are clockwise: (c - a) x (b - a) points out of the body
+			if (c - a).cross(b - a).dot(-dir) <= 0.0:
+				continue
+			var gear: bool = src.colors[i0].a < 0.5
+			var hit: Variant = Geometry3D.ray_intersects_triangle(from, dir, a, b, c)
+			if hit != null:
+				var at: Vector3 = hit
+				var d: float = (at - from).dot(dir)
+				if gear:
+					gear_at = minf(gear_at, d)
+				elif d < best:
+					best = d
+					best_t = t
+			elif not gear and near_t != -2:
+				var middle: Vector3 = (a + b + c) / 3.0 - from
+				var miss: float = (middle - dir * middle.dot(dir)).length_squared()
+				if miss < near:
+					near = miss
+					near_t = t
 	if best_t < 0 and gear_at == INF and near_t >= 0:
 		var middle: Vector3 = (posed[src.indices[near_t * 3]] + posed[src.indices[near_t * 3 + 1]] + posed[src.indices[near_t * 3 + 2]]) / 3.0
 		return _spot(src, posed, near_t, middle)
@@ -1575,6 +1611,12 @@ func _round_paths(src: MeshSlicer.Source, posed: PackedVector3Array, paths: Arra
 			box = box.expand(path[i + 1] + (path[i] - path[i + 1]).limit_length(long))
 	box = box.grow(0.01)
 	var out: PackedInt32Array = PackedInt32Array()
+	var looked: PackedInt32Array = PackedInt32Array()
+	if _lazy != null:
+		for k: int in range(_lazy.boxes.size()):
+			if box.intersects(_lazy.boxes[k]):
+				looked.append_array(_lazy.blocks.tris[k])
+		return looked                       # (`_meet_any` finds its own there: this only says whether there is any)
 	for t: int in range(src.tri_seg.size()):
 		var a: Vector3 = posed[src.indices[t * 3]]
 		var b: Vector3 = posed[src.indices[t * 3 + 1]]
@@ -1644,6 +1686,7 @@ func _shifted(src: MeshSlicer.Source, posed: PackedVector3Array, eye: Vector3, p
 	var grid: PackedByteArray = PackedByteArray()
 	grid.resize(side * side)
 	var hidden: int = _hidden()
+	_all_posed()                         # (every side of the body as seen down the shaft)
 	var parts: Array[int] = [struck]
 	if struck == DismemberRules.TORSO or struck == DismemberRules.PELVIS:
 		parts = [DismemberRules.TORSO, DismemberRules.PELVIS]
@@ -1752,8 +1795,11 @@ func _meet_any(src: MeshSlicer.Source, posed: PackedVector3Array, from: Vector3,
 	var hidden: int = _hidden()
 	var best: float = far
 	var best_t: int = -1
-	for n: int in range(src.tri_seg.size() if only.is_empty() else only.size()):
-		var t: int = n if only.is_empty() else only[n]
+	# (a lazy pose: `only` is what the drawn tines can reach, and whatever this stretch meets is in it)
+	var looked: PackedInt32Array = only if _lazy == null else _lazy.across(from, from + dir * far)
+	var whole: bool = only.is_empty() and _lazy == null
+	for n: int in range(src.tri_seg.size() if whole else looked.size()):
+		var t: int = n if whole else looked[n]
 		var i0: int = src.indices[t * 3]
 		var a: Vector3 = posed[i0]
 		var v: Vector3 = a - from
@@ -1785,7 +1831,14 @@ func _meet_any(src: MeshSlicer.Source, posed: PackedVector3Array, from: Vector3,
 ## Flesh or cloth lies within gear_reach_m of `at`: the gear there lies on the body.
 func _on_body(src: MeshSlicer.Source, posed: PackedVector3Array, at: Vector3) -> bool:
 	var reach: float = ExactCuts.tuning().gear_reach_m
-	for t: int in range(src.tri_seg.size()):
+	var looked: PackedInt32Array = PackedInt32Array()
+	if _lazy != null:
+		for b: int in range(_lazy.boxes.size()):
+			# (a triangle counts from a little past its own edge)
+			if _lazy.near(b, at, reach + ON_BODY_MARGIN_M):
+				_lazy.take(b, looked)
+	for n: int in range(src.tri_seg.size() if _lazy == null else looked.size()):
+		var t: int = n if _lazy == null else looked[n]
 		var i0: int = src.indices[t * 3]
 		if src.colors[i0].a < 0.5 or src.tri_cap[t] >= 0 or at.distance_squared_to(posed[i0]) > 0.25:
 			continue
@@ -1845,7 +1898,7 @@ func _slit(made: ExactWound, src: MeshSlicer.Source, posed: PackedVector3Array, 
 
 
 ## An axe's chop: one straight wedge between the gash's ends.
-func _wedge(made: ExactWound, straighten: bool) -> void:
+func _wedge(made: ExactWound, src: MeshSlicer.Source, straighten: bool) -> void:
 	made.shape = ExactWound.Shape.WEDGE
 	if not straighten:
 		return
@@ -1862,9 +1915,57 @@ func _wedge(made: ExactWound, straighten: bool) -> void:
 	var half: float = clampf(from.distance_to(to), sizes.length_m.x * k, sizes.length_m.y * k) * 0.5
 	var along: Vector3 = (to - from).normalized()
 	along = (along - normal * along.dot(normal)).normalized()
-	made.points = PackedVector3Array([centre - along * half, centre, centre + along * half])
-	made.normals = PackedVector3Array([normal, normal, normal])
+	# (a point halfway to each end too: a chord over a curved chest would dip under the skin)
+	var points: PackedVector3Array = PackedVector3Array()
+	var normals: PackedVector3Array = PackedVector3Array()
+	var near: PackedInt32Array = PackedInt32Array()
+	for share: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+		points.append(centre if share == 0.0 else _on_skin(src, centre + along * half * share, centre, normal, near))
+		normals.append(normal)
+	made.points = points
+	made.normals = normals
 	made.soak_scale = 0.8
+
+
+## `point` of a wedge's straight line (rest space) brought to the skin along the wedge's `normal` only, so that seen from
+## the front the line stays straight. Where there is no skin that way (past the side of a limb) it is drawn in toward `centre`.
+func _on_skin(src: MeshSlicer.Source, point: Vector3, centre: Vector3, normal: Vector3, near: PackedInt32Array) -> Vector3:
+	# the flesh and cloth round the wedge, listed once
+	if near.is_empty():
+		var reach: float = point.distance_to(centre) + WEDGE_SKIN_M + WEDGE_EDGE_M
+		var looked: PackedInt32Array = PackedInt32Array()
+		if src.has_blocks():
+			var blocks: MeshSlicer.Blocks = src.blocked()
+			for k: int in range(blocks.rest.size()):
+				var box: AABB = blocks.rest[k]
+				if centre.clamp(box.position, box.end).distance_squared_to(centre) <= reach * reach:
+					looked.append_array(blocks.tris[k])
+		else:
+			looked = PackedInt32Array(range(src.tri_seg.size()))
+		for t: int in looked:
+			var i0: int = src.indices[t * 3]
+			if src.colors[i0].a >= 0.5 and src.tri_cap[t] < 0 and _rest(src, i0).distance_squared_to(centre) <= reach * reach:
+				near.append(t)
+	var at: Vector3 = point
+	for i: int in range(4):
+		var a: Vector3 = at + normal * WEDGE_SKIN_M
+		var b: Vector3 = at - normal * WEDGE_SKIN_M
+		var found: Vector3 = Vector3.INF
+		for t: int in near:
+			var x: Vector3 = _rest(src, src.indices[t * 3])
+			var y: Vector3 = _rest(src, src.indices[t * 3 + 1])
+			var z: Vector3 = _rest(src, src.indices[t * 3 + 2])
+			if (z - x).cross(y - x).dot(normal) <= 0.0:
+				continue
+			var hit: Variant = Geometry3D.segment_intersects_triangle(a, b, x, y, z)
+			if hit != null:
+				var on: Vector3 = hit
+				if on.distance_squared_to(at) < found.distance_squared_to(at):
+					found = on
+		if found != Vector3.INF:
+			return found
+		at = at.lerp(centre, 0.25)
+	return centre
 
 
 # ------------------------------------------------------------------------------------------------ the club
@@ -1922,16 +2023,18 @@ func _crush(made: ExactWound, src: MeshSlicer.Source, posed: PackedVector3Array,
 ## The triangles with a corner within `reach_m` of the line of sight (and the large ones that may cross that band): what
 ## rays spread a little round that line can meet.
 func _along_ray(src: MeshSlicer.Source, posed: PackedVector3Array, from: Vector3, dir: Vector3, reach_m: float) -> PackedInt32Array:
-	var close: PackedByteArray = PackedByteArray()
-	close.resize(posed.size())
 	var far: float = (reach_m + ExactDent.LONGEST_M * 0.5) * (reach_m + ExactDent.LONGEST_M * 0.5)
-	for v: int in range(posed.size()):
-		var to: Vector3 = posed[v] - from
-		close[v] = 1 if to.length_squared() - to.dot(dir) * to.dot(dir) < far else 0
+	var looked: PackedInt32Array = PackedInt32Array()
+	if _lazy != null:
+		looked = _lazy.along(from, dir, sqrt(far))
 	var out: PackedInt32Array = PackedInt32Array()
-	for t: int in range(src.tri_seg.size()):
-		if close[src.indices[t * 3]] == 1 or close[src.indices[t * 3 + 1]] == 1 or close[src.indices[t * 3 + 2]] == 1:
-			out.append(t)
+	for n: int in range(src.tri_seg.size() if _lazy == null else looked.size()):
+		var t: int = n if _lazy == null else looked[n]
+		for j: int in range(3):
+			var to: Vector3 = posed[src.indices[t * 3 + j]] - from
+			if to.length_squared() - to.dot(dir) * to.dot(dir) < far:
+				out.append(t)
+				break
 	return out
 
 
@@ -2085,6 +2188,7 @@ func _wear(src: MeshSlicer.Source, map: SegmentMap = null) -> void:
 	var cut_material: Material = skin_material
 	if _body.mesh.get_surface_count() > 1:
 		cut_material = _body.get_active_material(1)
+	src.follow(MeshSlicer.read(_body.mesh as ArrayMesh))     # (a break's bent copy: a dent's was done on the worker)
 	var mesh: ArrayMesh = ExactDent.mesh_of(src, skin_material, cut_material)
 	var overridden: bool = _body.material_override != null
 	_body.mesh = mesh
@@ -2123,21 +2227,22 @@ func _uncovered(made: ExactWound, src: MeshSlicer.Source, posed: PackedVector3Ar
 	var spread: float = 0.0
 	for p: Vector3 in last_posed:
 		spread = maxf(spread, p.distance_to(mid))
-	var gear: PackedVector3Array = _near(src, posed, src.gear(), mid, spread + tuning.gear_cover_m)
+	var groups: Groups = Groups.new()
+	var gear: PackedVector3Array = _near(src, posed, src.gear(), mid, spread + tuning.gear_cover_m, groups)
 	if blow.ray:
-		return _bare_of_shot(made, gear, eye)
+		return _bare_of_shot(made, gear, eye, groups)
 	var axes: Array[PackedVector3Array] = []
 	for s: int in struck:
 		var bone: PackedVector3Array = _bone_line(s)
 		if not bone.is_empty():
 			axes.append(bone)
 	if made.kind == ExactWound.Kind.GASH:
-		if not _covered(gear, last_posed, axes, eye):
+		if not _covered(gear, last_posed, axes, eye, groups):
 			return made
 	else:
 		var seen: PackedInt32Array = PackedInt32Array()
 		for i: int in range(last_posed.size()):
-			if not _covered(gear, PackedVector3Array([last_posed[i]]), axes, eye):
+			if not _covered(gear, PackedVector3Array([last_posed[i]]), axes, eye, groups):
 				seen.append(i)
 		if not seen.is_empty():
 			return _only(made, seen)
@@ -2146,12 +2251,14 @@ func _uncovered(made: ExactWound, src: MeshSlicer.Source, posed: PackedVector3Ar
 	if spot == null:
 		return null
 	if made.kind == ExactWound.Kind.GASH:
-		# the one full gash: round the chosen place, on the flesh already gathered near the blow
-		made = _gash(src, posed, Plane(line.normal, spot.posed), struck, spot.posed, segment, to_skel, blow, info, result, spot.nearby)
+		# the one full gash: round the chosen place, on the flesh near the blow
+		made = _gash(src, posed, Plane(line.normal, spot.posed), struck, spot.posed, segment, to_skel, blow, info, result, mid,
+				tuning.gear_move_max_m * 0.85 + tuning.gear_sight_m)
 		if made == null:
 			return null
-		gear = _near(src, posed, src.gear(), spot.posed, GASH_REACH_M + tuning.gear_cover_m)
-		if _covered(gear, last_posed, axes, eye):
+		groups = Groups.new()
+		gear = _near(src, posed, src.gear(), spot.posed, GASH_REACH_M + tuning.gear_cover_m, groups)
+		if _covered(gear, last_posed, axes, eye, groups):
 			return null
 	else:
 		made.points = PackedVector3Array([spot.rest])
@@ -2181,12 +2288,12 @@ func _only(made: ExactWound, keep: PackedInt32Array) -> ExactWound:
 
 ## A shot's wound stays where the shot sticks: a puncture with gear close in front of it (toward where the shot came from, as
 ## far as a shot reaches through gear) is left out, and with none left there is no wound.
-func _bare_of_shot(made: ExactWound, gear: PackedVector3Array, eye: Vector3) -> ExactWound:
+func _bare_of_shot(made: ExactWound, gear: PackedVector3Array, eye: Vector3, groups: Groups = null) -> ExactWound:
 	var reach: float = ExactCuts.tuning().gear_reach_m
 	var seen: PackedInt32Array = PackedInt32Array()
 	for i: int in range(last_posed.size()):
 		var toward: Vector3 = (eye - last_posed[i]).normalized()
-		if not _crosses(gear, last_posed[i] + toward * 0.002, last_posed[i] + toward * reach):
+		if not _crosses(gear, last_posed[i] + toward * 0.002, last_posed[i] + toward * reach, groups):
 			seen.append(i)
 	if seen.is_empty():
 		under_gear += 1
@@ -2194,11 +2301,42 @@ func _bare_of_shot(made: ExactWound, gear: PackedVector3Array, eye: Vector3) -> 
 	return _only(made, seen)
 
 
-## The corners (posed, three per triangle) of those of `tris` that come within `reach_m` of `centre`.
-func _near(src: MeshSlicer.Source, posed: PackedVector3Array, tris: PackedInt32Array, centre: Vector3, reach_m: float) -> PackedVector3Array:
+## The boxes round every COVER_GROUP triangles of a list of corners, so that a ray is tried only against what it can meet.
+class Groups extends RefCounted:
+	var boxes: Array[AABB] = []
+	var _count: int = 0
+	var _lo: Vector3 = Vector3.ZERO
+	var _hi: Vector3 = Vector3.ZERO
+
+	func add(a: Vector3, b: Vector3, c: Vector3) -> void:
+		var lo: Vector3 = a.min(b).min(c)
+		var hi: Vector3 = a.max(b).max(c)
+		if _count % COVER_GROUP == 0:
+			_lo = lo
+			_hi = hi
+			boxes.append(AABB())
+		else:
+			_lo = _lo.min(lo)
+			_hi = _hi.max(hi)
+		_count += 1
+		# (a little wider: a flat group has no depth)
+		boxes[boxes.size() - 1] = AABB(_lo, _hi - _lo).grow(0.001)
+
+
+## The corners (posed, three per triangle) of those of `tris` that come within `reach_m` of `centre`, and their `groups`.
+## (`tris` is the gear of `src`: a lazy pose looks it up block by block.)
+func _near(src: MeshSlicer.Source, posed: PackedVector3Array, tris: PackedInt32Array, centre: Vector3, reach_m: float,
+		groups: Groups = null) -> PackedVector3Array:
+	var looked: PackedInt32Array = tris
+	if _lazy != null:
+		looked = PackedInt32Array()
+		for k: int in range(_lazy.boxes.size()):
+			if not _lazy.blocks.gear[k].is_empty() and _lazy.near(k, centre, reach_m):
+				_lazy.need(k)
+				looked.append_array(_lazy.blocks.gear[k])
 	var out: PackedVector3Array = PackedVector3Array()
 	var limit: float = reach_m * reach_m
-	for t: int in tris:
+	for t: int in looked:
 		var a: Vector3 = posed[src.indices[t * 3]]
 		var b: Vector3 = posed[src.indices[t * 3 + 1]]
 		var c: Vector3 = posed[src.indices[t * 3 + 2]]
@@ -2206,6 +2344,8 @@ func _near(src: MeshSlicer.Source, posed: PackedVector3Array, tris: PackedInt32A
 			out.append(a)
 			out.append(b)
 			out.append(c)
+			if groups != null:
+				groups.add(a, b, c)
 	return out
 
 
@@ -2217,27 +2357,26 @@ func _clear_spot(src: MeshSlicer.Source, posed: PackedVector3Array, struck: Arra
 	# a place may be this far off: a little short of the most, as the gash round it need not be centred on it
 	var reach: float = tuning.gear_move_max_m * 0.85
 	var sight: float = tuning.gear_sight_m
-	var flesh: PackedVector3Array = PackedVector3Array()
 	var found: Array[Vector2] = []                        # (distance squared to mid, triangle)
-	var nearby: PackedInt32Array = PackedInt32Array()
-	for t: int in range(src.tri_seg.size()):
-		var i0: int = src.indices[t * 3]
-		var a: Vector3 = posed[i0]
-		if a.distance_squared_to(mid) > (reach + sight) * (reach + sight) or src.tri_cap[t] >= 0 or src.colors[i0].a < 0.5 \
-				or ((hidden >> src.tri_seg[t]) & 1) == 1:
+	var looked: PackedInt32Array = PackedInt32Array()
+	if _lazy != null:
+		for k: int in range(_lazy.boxes.size()):
+			if _lazy.near(k, mid, reach):
+				_lazy.take(k, looked)
+	for n: int in range(src.tri_seg.size() if _lazy == null else looked.size()):
+		var t: int = n if _lazy == null else looked[n]
+		if not struck.has(src.tri_seg[t]) or not _flesh_at(src, posed, t, hidden, mid, reach + sight) or _off_target(src, posed, t):
 			continue
+		var a: Vector3 = posed[src.indices[t * 3]]
 		var b: Vector3 = posed[src.indices[t * 3 + 1]]
 		var c: Vector3 = posed[src.indices[t * 3 + 2]]
-		flesh.append(a)
-		flesh.append(b)
-		flesh.append(c)
-		nearby.append(t)
 		var centre: Vector3 = (a + b + c) / 3.0
 		var far: float = centre.distance_squared_to(mid)
-		if far <= reach * reach and struck.has(src.tri_seg[t]) and not _off_target(src, posed, t) and (c - a).cross(b - a).dot(eye - centre) > 0.0:
+		if far <= reach * reach and (c - a).cross(b - a).dot(eye - centre) > 0.0:
 			found.append(Vector2(far, t))
-	found.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
-	var gear: PackedVector3Array = _near(src, posed, src.gear(), mid, reach + tuning.gear_cover_m)
+	found.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x or (a.x == b.x and a.y < b.y))
+	var groups: Groups = Groups.new()
+	var gear: PackedVector3Array = _near(src, posed, src.gear(), mid, reach + tuning.gear_cover_m, groups)
 	var tried: PackedVector3Array = PackedVector3Array()
 	var apart: float = tuning.gear_move_apart_m * tuning.gear_move_apart_m
 	for f: Vector2 in found:
@@ -2252,15 +2391,42 @@ func _clear_spot(src: MeshSlicer.Source, posed: PackedVector3Array, struck: Arra
 			continue
 		tried.append(centre)
 		var toward: Vector3 = (eye - centre).normalized()
-		if not _covered(gear, PackedVector3Array([centre]), axes, eye) and not _crosses(flesh, centre + toward * 0.01, centre + toward * sight):
-			var out: Spot = _spot(src, posed, t, centre)
-			out.nearby = nearby
-			return out
+		if not _covered(gear, PackedVector3Array([centre]), axes, eye, groups) \
+				and not _behind_flesh(src, posed, centre + toward * 0.01, centre + toward * sight, hidden, mid, reach + sight):
+			return _spot(src, posed, t, centre)
 	return null
 
 
+## Triangle `t` is skin or cloth still on the body, its first corner within `reach_m` of `mid`.
+func _flesh_at(src: MeshSlicer.Source, posed: PackedVector3Array, t: int, hidden: int, mid: Vector3, reach_m: float) -> bool:
+	var i0: int = src.indices[t * 3]
+	return posed[i0].distance_squared_to(mid) <= reach_m * reach_m and src.tri_cap[t] < 0 and src.colors[i0].a >= 0.5 \
+			and ((hidden >> src.tri_seg[t]) & 1) == 0
+
+
+## Whether the segment a..b meets skin or cloth (as `_flesh_at` has it).
+func _behind_flesh(src: MeshSlicer.Source, posed: PackedVector3Array, a: Vector3, b: Vector3, hidden: int, mid: Vector3,
+		reach_m: float) -> bool:
+	var looked: PackedInt32Array = PackedInt32Array() if _lazy == null else _lazy.across(a, b)
+	for n: int in range(src.tri_seg.size() if _lazy == null else looked.size()):
+		var t: int = n if _lazy == null else looked[n]
+		# (the bounds first: far cheaper than the ray, and they leave few to try)
+		var x: Vector3 = posed[src.indices[t * 3]]
+		var y: Vector3 = posed[src.indices[t * 3 + 1]]
+		var z: Vector3 = posed[src.indices[t * 3 + 2]]
+		var lo: Vector3 = x.min(y).min(z)
+		var hi: Vector3 = x.max(y).max(z)
+		if AABB(lo, hi - lo).grow(0.001).intersects_segment(a, b) == null or not _flesh_at(src, posed, t, hidden, mid, reach_m):
+			continue
+		cover_tests += 1
+		if Geometry3D.segment_intersects_triangle(a, b, x, y, z) != null:
+			return true
+	return false
+
+
 ## Every one of `points` (skeleton space) has gear close over it: straight out from its bone, or toward the eye.
-func _covered(gear: PackedVector3Array, points: PackedVector3Array, axes: Array[PackedVector3Array], eye: Vector3) -> bool:
+func _covered(gear: PackedVector3Array, points: PackedVector3Array, axes: Array[PackedVector3Array], eye: Vector3,
+		groups: Groups = null) -> bool:
 	var cover: float = ExactCuts.tuning().gear_cover_m
 	for p: Vector3 in points:
 		var axis: Vector3 = p
@@ -2272,79 +2438,100 @@ func _covered(gear: PackedVector3Array, points: PackedVector3Array, axes: Array[
 				axis = q
 		var out: Vector3 = (p - axis).normalized()
 		var toward: Vector3 = (eye - p).normalized()
-		if not (_crosses(gear, p + out * 0.002, p + out * cover) or _crosses(gear, p + toward * 0.002, p + toward * cover)):
+		if not (_crosses(gear, p + out * 0.002, p + out * cover, groups) or _crosses(gear, p + toward * 0.002, p + toward * cover, groups)):
 			return false
 	return not points.is_empty()
 
 
-## Whether the segment a..b meets one of the triangles (three corners each).
-func _crosses(corners: PackedVector3Array, a: Vector3, b: Vector3) -> bool:
-	for k: int in range(0, corners.size(), 3):
-		if Geometry3D.segment_intersects_triangle(a, b, corners[k], corners[k + 1], corners[k + 2]) != null:
-			cover_tests += floori(float(k) / 3.0) + 1
-			return true
-	cover_tests += floori(float(corners.size()) / 3.0)
+## Whether the segment a..b meets one of the triangles (three corners each). `groups`: those of the same corners.
+func _crosses(corners: PackedVector3Array, a: Vector3, b: Vector3, groups: Groups = null) -> bool:
+	var size: int = corners.size() if groups == null else COVER_GROUP * 3
+	for g: int in range(1 if groups == null else groups.boxes.size()):
+		if groups != null and groups.boxes[g].intersects_segment(a, b) == null:
+			continue
+		for k: int in range(g * size, mini((g + 1) * size, corners.size()), 3):
+			cover_tests += 1
+			if Geometry3D.segment_intersects_triangle(a, b, corners[k], corners[k + 1], corners[k + 2]) != null:
+				return true
 	return false
 
 
 ## Whether all of `wound` lies under gear as the body stands now.
 func is_covered(wound: ExactWound, segments: Array[int], eye: Vector3) -> bool:
 	var src: MeshSlicer.Source = MeshSlicer.read(_body.mesh as ArrayMesh)
+	# only what is looked at is skinned: a detailed body has too many triangles to go through them all at a blow
+	var held: MeshSlicer.Posed = _lazy
 	var pose: Array[Transform3D] = _pose()
-	# only what is looked at is skinned, and a run of triangles too far to hold a nearer one is passed over: a detailed body
-	# has too many triangles to go through them all at a blow
-	var posed: PackedVector3Array = PackedVector3Array()
-	posed.resize(src.verts.size())
-	var gear_corners: PackedInt32Array = PackedInt32Array()
-	for t: int in src.gear():
-		gear_corners.append_array(src.indices.slice(t * 3, t * 3 + 3))
-	MeshSlicer.skin_some(src, pose, gear_corners, posed)
-	var boxes: Array[AABB] = src.boxes_at_rest()
+	var posed: PackedVector3Array = _skinned(src, pose)
+	var lazy: MeshSlicer.Posed = _lazy
+	_lazy = held
+	var rest_boxes: Array[AABB] = []
+	var lots: Array[PackedInt32Array] = []                   # the triangles in each of those boxes
+	if lazy != null:
+		rest_boxes = lazy.blocks.rest
+		lots = lazy.blocks.tris
+	else:
+		rest_boxes = [AABB(Vector3.ONE * -100.0, Vector3.ONE * 200.0)]
+		lots = [PackedInt32Array(range(src.tri_seg.size()))]
 	var at: PackedVector3Array = PackedVector3Array()
+	var off: PackedFloat32Array = PackedFloat32Array()       # per block: how far (squared) its box at rest is from the point
+	off.resize(rest_boxes.size())
 	for rest: Vector3 in wound.points:
 		# the point of the rest mesh's skin and cloth nearest it, and the same place in the pose
 		var best: float = INF
 		var nearest: int = -1
 		var shares: Vector3 = Vector3.ZERO
-		var runs: int = src.runs.size()
-		for n: int in range(maxi(runs, 1)):
-			if runs > 0:
-				var box: AABB = boxes[n].grow(RUN_SLACK_M * 2.0)
-				if rest.clamp(box.position, box.end).distance_squared_to(rest) >= best:
+		for k: int in range(off.size()):
+			var box: AABB = rest_boxes[k].grow(RUN_SLACK_M * 2.0)
+			off[k] = rest.clamp(box.position, box.end).distance_squared_to(rest)
+		# the blocks round the point first: what is found in them rules out nearly all the others
+		for pass_: int in range(2):
+			for k: int in range(off.size()):
+				if (off[k] > 0.0) != (pass_ == 1) or off[k] > best:
 					continue
-			var from: int = src.runs[n].start if runs > 0 else 0
-			var to: int = from + src.runs[n].count if runs > 0 else src.tri_seg.size()
-			for t: int in range(from, to):
-				var i0: int = src.indices[t * 3]
-				var a: Vector3 = _rest(src, i0)
-				if src.colors[i0].a < 0.5 or a.distance_squared_to(rest) > 0.25:
-					continue
-				var b: Vector3 = _rest(src, src.indices[t * 3 + 1])
-				var c: Vector3 = _rest(src, src.indices[t * 3 + 2])
-				var normal: Vector3 = (c - a).cross(b - a)
-				if normal.length_squared() < 1e-14:
-					continue
-				var on: Vector3 = Plane(normal.normalized(), a).project(rest)
-				var share: Vector3 = Geometry3D.get_triangle_barycentric_coords(on, a, b, c)
-				var d: float = rest.distance_squared_to(on)
-				if minf(share.x, minf(share.y, share.z)) >= -0.001 and d < best:
-					best = d
-					nearest = t
-					shares = share
+				for t: int in lots[k]:
+					var i0: int = src.indices[t * 3]
+					var a: Vector3 = _rest(src, i0)
+					if src.colors[i0].a < 0.5 or a.distance_squared_to(rest) > 0.25:
+						continue
+					var b: Vector3 = _rest(src, src.indices[t * 3 + 1])
+					var c: Vector3 = _rest(src, src.indices[t * 3 + 2])
+					var normal: Vector3 = (c - a).cross(b - a)
+					if normal.length_squared() < 1e-14:
+						continue
+					var on: Vector3 = Plane(normal.normalized(), a).project(rest)
+					var share: Vector3 = Geometry3D.get_triangle_barycentric_coords(on, a, b, c)
+					var d: float = rest.distance_squared_to(on)
+					# (of triangles equally near, the first of the mesh)
+					if minf(share.x, minf(share.y, share.z)) >= -0.001 and (d < best or (d == best and t < nearest)):
+						best = d
+						nearest = t
+						shares = share
 		var place: Vector3 = Vector3.ZERO
 		if nearest >= 0:
 			var corners: PackedInt32Array = src.indices.slice(nearest * 3, nearest * 3 + 3)
-			MeshSlicer.skin_some(src, pose, corners, posed)
+			if lazy != null:
+				MeshSlicer.skin_some(src, pose, corners, posed)
 			place = posed[corners[0]] * shares.x + posed[corners[1]] * shares.y + posed[corners[2]] * shares.z
 		at.append(place)
-	var all: PackedVector3Array = _near(src, posed, src.gear(), Vector3.ZERO, 100.0)
+	# only gear within the cover's reach of the points can hide them
+	var middle: Vector3 = Vector3.ZERO
+	for p: Vector3 in at:
+		middle += p / float(at.size())
+	var spread: float = 0.0
+	for p: Vector3 in at:
+		spread = maxf(spread, p.distance_to(middle))
+	var groups: Groups = Groups.new()
+	_lazy = lazy
+	var gear: PackedVector3Array = _near(src, posed, src.gear(), middle, spread + ExactCuts.tuning().gear_cover_m, groups)
+	_lazy = held
 	var axes: Array[PackedVector3Array] = []
 	for s: int in segments:
 		var bone: PackedVector3Array = _bone_line(s)
 		if not bone.is_empty():
 			axes.append(bone)
 	var spent: int = cover_tests
-	var out: bool = _covered(all, at, axes, _skeleton.global_transform.affine_inverse() * eye)
+	var out: bool = _covered(gear, at, axes, _skeleton.global_transform.affine_inverse() * eye, groups)
 	cover_tests = spent
 	return out
 
@@ -2354,7 +2541,7 @@ func is_covered(wound: ExactWound, segments: Array[int], eye: Vector3) -> bool:
 ## positions. Skin means body and cloth: gear (rigid: hat, shield, pauldron) takes no flesh wound.
 func _gash(src: MeshSlicer.Source, posed: PackedVector3Array, plane: Plane, struck: Array[int], centre: Vector3,
 		segment: int, to_skel: Transform3D, blow: BladePlane.Blow, info: HitInfo, result: HitResult,
-		only: PackedInt32Array = PackedInt32Array()) -> ExactWound:
+		from: Vector3 = Vector3.ZERO, within_m: float = INF, lowered: int = 0) -> ExactWound:
 	var tuning: ExactCuts = ExactCuts.tuning()
 	var eye: Vector3 = to_skel * blow.eye
 	var along: Vector3 = to_skel.basis * (blow.sweep if blow.sweep != Vector3.ZERO and not blow.stab else blow.along)
@@ -2384,24 +2571,23 @@ func _gash(src: MeshSlicer.Source, posed: PackedVector3Array, plane: Plane, stru
 	var heights: PackedVector2Array = PackedVector2Array()  # per mark: its ends' share of hips to neck
 	var half: float = length * 0.5
 	# the whole mesh: only the runs of the struck parts (and the head, for what drapes from it) need looking at
-	var looked: PackedInt32Array = only if not only.is_empty() else PackedInt32Array()
-	if only.is_empty() and not src.runs.is_empty():
+	var looked: PackedInt32Array = PackedInt32Array()
+	var whole: bool = _lazy == null
+	if _lazy != null:
 		var wanted: int = allowed | ((1 << DismemberRules.HEAD) if upward != Vector3.ZERO else 0)
-		for run: MeshSlicer.Run in src.runs:
-			if ((wanted >> run.seg) & 1) == 1 and ((hidden >> run.seg) & 1) == 0 and run.cap < 0 \
-					and _run_meets(run, posed, plane, along, centre, half):
-				for t: int in range(run.start, run.start + run.count):
-					looked.append(t)
-		if looked.is_empty():
-			return null
-	var tris: int = src.tri_seg.size() if looked.is_empty() else looked.size()
+		for k: int in range(_lazy.boxes.size()):
+			if (_lazy.blocks.segments[k] & wanted & ~hidden) != 0 and _box_meets(_lazy.boxes[k], plane, along, centre, half):
+				_lazy.take(k, looked)
+		looked.sort()
+	var tris: int = src.tri_seg.size() if whole else looked.size()
 	for n: int in range(tris):
-		var t: int = n if looked.is_empty() else looked[n]
+		var t: int = n if whole else looked[n]
 		var seg: int = src.tri_seg[t]
 		# (a robe or veil hung from the head lies over the chest: below the neck it takes the chest's wound)
 		var drape: bool = seg == DismemberRules.HEAD and upward != Vector3.ZERO
 		if (((allowed >> seg) & 1) == 0 and not drape) or ((hidden >> seg) & 1) == 1 or src.tri_cap[t] >= 0 \
-				or src.colors[src.indices[t * 3]].a < 0.5 or _off_target(src, posed, t):
+				or src.colors[src.indices[t * 3]].a < 0.5 or posed[src.indices[t * 3]].distance_squared_to(from) > within_m * within_m \
+				or _off_target(src, posed, t):
 			continue
 		var i0: int = src.indices[t * 3]
 		var i1: int = src.indices[t * 3 + 1]
@@ -2452,6 +2638,7 @@ func _gash(src: MeshSlicer.Source, posed: PackedVector3Array, plane: Plane, stru
 		return null
 	var count: int = clampi(ceili((hi - lo) / GASH_STEP_M) + 1, 2, 8)
 	var picks: PackedVector3Array = PackedVector3Array()    # (mark, share along it, depth)
+	var too_high: bool = false                             # skin was passed over for lying above the chest's top
 	for i: int in range(count):
 		var s: float = lerpf(lo, hi, float(i) / float(count - 1))
 		var found: Vector3 = Vector3(-1.0, 0.0, INF)
@@ -2461,8 +2648,12 @@ func _gash(src: MeshSlicer.Source, posed: PackedVector3Array, plane: Plane, stru
 				continue
 			var k: float = (s - span.x) / (span.z - span.x)
 			var depth: float = lerpf(span.y, span.w, k)
-			if depth < found.z and lerpf(heights[m].x, heights[m].y, k) <= tuning.gash_torso_top:
+			if depth >= found.z:
+				continue
+			if lerpf(heights[m].x, heights[m].y, k) <= tuning.gash_torso_top:
 				found = Vector3(m, k, depth)
+			else:
+				too_high = true
 		if found.x >= 0.0:
 			picks.append(found)
 	# the longest run without a jump in depth, nearest the blow
@@ -2476,7 +2667,12 @@ func _gash(src: MeshSlicer.Source, posed: PackedVector3Array, plane: Plane, stru
 				best_count = i - run_from
 			run_from = i
 	if best_count < 2:
-		return null
+		# a blow high on the chest still marks it: the same line, a little lower down the trunk
+		if not too_high or upward == Vector3.ZERO or lowered >= GASH_LOWER_TRIES:
+			return null
+		var down: Vector3 = (trunk[0] - trunk[1]).normalized() * GASH_LOWER_M
+		return _gash(src, posed, Plane(plane.normal, plane.project(centre) + down), struck, centre + down, segment, to_skel, blow,
+				info, result, from, within_m, lowered + 1)
 	var wound: ExactWound = ExactWound.new()
 	last_posed = PackedVector3Array()
 	last_plane = plane
@@ -2506,19 +2702,14 @@ func _gash(src: MeshSlicer.Source, posed: PackedVector3Array, plane: Plane, stru
 	return wound
 
 
-## Whether a run of triangles, as posed, can hold a piece of the gash: its box meets the plane, the stretch of the gash's
+## Whether the triangles in `box` (posed) can hold a piece of the gash: it meets the plane, the stretch of the gash's
 ## length and the reach round the blow. Only saves time on a detailed body: no triangle outside can leave a mark.
-static func _run_meets(run: MeshSlicer.Run, posed: PackedVector3Array, plane: Plane, along: Vector3, centre: Vector3, half: float) -> bool:
-	var lo: Vector3 = posed[run.verts[0]]
-	var hi: Vector3 = lo
-	for v: int in run.verts:
-		lo = lo.min(posed[v])
-		hi = hi.max(posed[v])
-	var middle: Vector3 = (lo + hi) * 0.5
-	var extent: Vector3 = (hi - lo) * 0.5 + Vector3.ONE * RUN_SLACK_M
+static func _box_meets(box: AABB, plane: Plane, along: Vector3, centre: Vector3, half: float) -> bool:
+	var middle: Vector3 = box.get_center()
+	var extent: Vector3 = box.size * 0.5
 	return absf(plane.distance_to(middle)) <= plane.normal.abs().dot(extent) \
 			and absf((middle - centre).dot(along)) <= half + along.abs().dot(extent) \
-			and centre.clamp(middle - extent, middle + extent).distance_squared_to(centre) <= GASH_REACH_M * GASH_REACH_M
+			and centre.clamp(box.position, box.end).distance_squared_to(centre) <= GASH_REACH_M * GASH_REACH_M
 
 
 static func _rest(src: MeshSlicer.Source, v: int) -> Vector3:
@@ -2558,6 +2749,21 @@ static func pose_of(skeleton: Skeleton3D, map: SegmentMap) -> Array[Transform3D]
 		var bone: int = skeleton.find_bone(map.bind_names[i])
 		out.append(skeleton.get_bone_global_pose(bone) * map.bind_pose(i) if bone >= 0 else Transform3D.IDENTITY)
 	return out
+
+
+## `src` posed for a blow: block by block where the mesh has its blocks (`_lazy` then skins what is looked at), else whole.
+func _skinned(src: MeshSlicer.Source, pose: Array[Transform3D]) -> PackedVector3Array:
+	if not src.has_blocks():
+		_lazy = null
+		return MeshSlicer.skin(src, pose)
+	_lazy = MeshSlicer.Posed.of(src, pose)
+	return _lazy.verts
+
+
+## The whole of a lazy pose, for what looks all over the body.
+func _all_posed() -> void:
+	if _lazy != null:
+		_lazy.all()
 
 
 func _bone_line(segment: int) -> PackedVector3Array:

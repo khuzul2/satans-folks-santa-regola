@@ -7,6 +7,10 @@ const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
 const DT: float = 1.0 / 60.0
 const APART_MIN_M: float = 0.7          # measured 1.05; with the old upward push 0.40
 const SWORD_SLOT: int = 4
+# en_brigand's bodies (arch_brigand model_candidates): each case takes the one, and the place, where its situation occurs
+const PLATED: int = 0                   # iron helm, breast and back plate, shoulder plates, buckler
+const HATTED: int = 1                   # felt hat, buckler
+const BARE: int = 2                     # cloth hood: nothing on chest or head
 
 var _root: Node
 var _arena: CombatArena
@@ -68,9 +72,9 @@ func _step(n: int, cmd: PlayerCommand = null) -> void:
 		_p._physics_process(DT)
 
 
-func _brigand(health: float, parts: Array[Enums.BodyPart]) -> CombatActor:
-	var a: CombatActor = EnemySpawner.spawn(_arena, &"en_brigand", _p.global_position + Vector3(0.0, 0.0, -1.0), true,
-			_p.global_position, 0)
+func _brigand(health: float, parts: Array[Enums.BodyPart], variant: int = PLATED, away: float = 1.0) -> CombatActor:
+	var a: CombatActor = EnemySpawner.spawn(_arena, &"en_brigand", _p.global_position + Vector3(0.0, 0.0, -away), true,
+			_p.global_position, variant)
 	await _tree.physics_frame
 	await _tree.physics_frame
 	a.set_physics_process(false)
@@ -446,10 +450,11 @@ func test_a_blow_leaves_a_gash_on_the_skin_along_the_plane() -> void:
 
 func test_killing_limb_blow_severs_outside_ire() -> void:
 	await _setup()
-	var a: CombatActor = await _brigand(1.0, [Enums.BodyPart.ARM_L, Enums.BodyPart.ARM_R])
+	# (on the plated body the blow at this spot runs along the arm: a stab, which never severs)
+	var a: CombatActor = await _brigand(1.0, [Enums.BodyPart.ARM_L, Enums.BodyPart.ARM_R], HATTED)
 	assert_false(Soul.is_in_ire())
 	var d: Dismemberment = a.get_node("Dismemberment") as Dismemberment
-	var whole: int = MeshSlicer.read(MeshSlicer.with_rest(d.body_mesh().mesh)).verts.size()
+	var whole: int = MeshSlicer.read(ExactBody.cut_mesh(d.body_mesh())).verts.size()     # the mesh that is cut, not the detailed one
 	assert_true(await _swing(a), "hit")
 	assert_true(a.is_dead(), "dead")
 	var e: ExactBody = _exact(a)
@@ -511,7 +516,8 @@ func test_killing_torso_blow_outside_ire_is_a_deep_gash() -> void:
 
 func test_killing_torso_blow_in_ire_parts_the_body() -> void:
 	await _setup()
-	var a: CombatActor = await _brigand(1.0, [Enums.BodyPart.TORSO])
+	# (at 1.0 m the blade's plane crosses these bodies steeply and the halves fall in one heap: 0.66, 0.58 m after 15, 60 ticks)
+	var a: CombatActor = await _brigand(1.0, [Enums.BodyPart.TORSO], PLATED, 1.1)
 	_cede()
 	assert_true(Soul.is_in_ire(), "Ire")
 	assert_true(await _swing(a, 6, true), "hit")
@@ -541,7 +547,7 @@ func _exact_skins(node: Node) -> Array[ShaderMaterial]:
 		if mi.mesh == null or mi.get_parent().name == ExactBody.WARM_NAME:      # the speck that warms the shaders is no skin
 			continue
 		var mat: ShaderMaterial = mi.get_active_material(0) as ShaderMaterial
-		if mat != null and mat.shader != null and mat.shader.resource_path == ExactWounds.SHADER_PATH:
+		if mat != null and mat.shader != null and mat.shader.resource_path in [ExactWounds.SHADER_PATH, ExactWounds.FILM_SHADER_PATH]:
 			out.append(mat)
 	return out
 
@@ -569,6 +575,7 @@ func test_only_a_sliced_body_has_the_inside_pass() -> void:
 	assert_true(worn.size() >= 2, "body and piece are drawn: %d" % worn.size())
 	for mat: ShaderMaterial in worn:
 		assert_eq(mat.next_pass, inside)
+	assert_eq(cut.piece_wounds.material().shader, cut.wounds.material().shader, "the piece wears the skin of the body it came from")
 	assert_null(e.wounds.material().next_pass, "the other body is left alone")
 
 
@@ -710,7 +717,7 @@ func _under(src: MeshSlicer.Source, point: Vector3) -> Vector2i:
 func test_a_torso_blow_marks_the_trunk_never_the_neck() -> void:
 	await _setup()
 	for pitch: float in [0.05, -0.12, -0.3]:
-		var a: CombatActor = await _brigand(1000.0, [Enums.BodyPart.TORSO])
+		var a: CombatActor = await _brigand(1000.0, [Enums.BodyPart.TORSO], BARE)     # (under a breastplate a low blow leaves none)
 		_p.set_look(0.0, pitch)
 		if await _swing(a):
 			var e: ExactBody = _exact(a)
@@ -732,7 +739,7 @@ func test_a_torso_blow_marks_the_trunk_never_the_neck() -> void:
 ## A blow drawn across the hat: the gash goes to the skin under it, and hat and shield carry the gear mark.
 func test_gear_takes_no_flesh_wound() -> void:
 	await _setup()
-	var a: CombatActor = await _brigand(1000.0, [Enums.BodyPart.HEAD])
+	var a: CombatActor = await _brigand(1000.0, [Enums.BodyPart.HEAD], HATTED)
 	var e: ExactBody = ExactBody.of(a)
 	var src: MeshSlicer.Source = MeshSlicer.read(_body(a).mesh as ArrayMesh)
 	var hat: int = 0
@@ -781,8 +788,8 @@ func test_a_wound_under_gear_moves_into_sight() -> void:
 	var tuning: ExactCuts = ExactCuts.tuning()
 	var arm: int = DismemberRules.ARM_UP_L
 	# [actor, variant, segment, part, turned by]
-	var cases: Array[Array] = [[&"en_brigand", 1, arm, Enums.BodyPart.ARM_L, 90.0],
-			[&"en_brigand", 1, arm, Enums.BodyPart.ARM_L, -90.0],
+	var cases: Array[Array] = [[&"en_brigand", PLATED, arm, Enums.BodyPart.ARM_L, 90.0],
+			[&"en_brigand", PLATED, arm, Enums.BodyPart.ARM_L, -90.0],
 			[&"en_elite_struck", 0, arm, Enums.BodyPart.ARM_L, 90.0],
 			[&"en_elite_struck", 0, arm, Enums.BodyPart.ARM_L, -90.0]]
 	for leg: int in [DismemberRules.LEG_UP_L, DismemberRules.LEG_UP_R]:

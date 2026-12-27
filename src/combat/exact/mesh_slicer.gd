@@ -28,6 +28,9 @@ const CAP_NEAR_M: float = 0.12       # a limb's cut face this near the wanted po
 const CAP_RINGS: Array[float] = [0.82, 0.45]
 const SPLIT_PIECE: int = -10000000
 const RUN_MAX: int = 48              # triangles in one run of the index (see `Run`)
+const BLOCK: int = 24                # most triangles in one block of `Blocks`
+const BLOCK_SLACK_M: float = 0.001   # a block's posed box is taken this much wider (rounding)
+const LOOSE_BIND: int = 1024         # past every bind of a skin
 
 
 ## Triangles that follow one another and share segment, loose piece and joint cap: what a cut does not cross is handled
@@ -46,6 +49,119 @@ class Run extends RefCounted:
 	var one_bone: int = 0                                    # corners wholly on one bone
 	var lo: Vector3 = Vector3(INF, INF, INF)
 	var hi: Vector3 = Vector3(-INF, -INF, -INF)
+
+
+## The triangles of a mesh in blocks of at most BLOCK that lie together on one bone, each with the box of its vertices per
+## bone, so that a blow skins and looks at only the blocks that can lie where it looks (see `Posed`). Made once per Source.
+## (Grouped by place, not by their order in the mesh: a decimated mesh's triangles that follow one another lie far apart.)
+class Blocks extends RefCounted:
+	var tris: Array[PackedInt32Array] = []                   # per block: its triangles
+	var verts: Array[PackedInt32Array] = []                  # per block: its vertices, each once
+	var gear: Array[PackedInt32Array] = []                   # per block: its gear triangles
+	var segments: PackedInt32Array = PackedInt32Array()      # per block: bit s: it has a triangle of segment s
+	var ends: PackedInt32Array = PackedInt32Array()          # per block: its boxes end here
+	var binds: PackedInt32Array = PackedInt32Array()         # per box: the bind that moves it, -1: none
+	var boxes: Array[AABB] = []                              # per box: of the block's vertices that bind weighs on, in mesh space
+	var rest: Array[AABB] = []                               # per block: of all its vertices at rest (CUSTOM0)
+
+	## These blocks for the vertices moved from `was` to `now`.
+	func moved(was: PackedVector3Array, now: PackedVector3Array) -> Blocks:
+		var out: Blocks = Blocks.new()
+		out.tris = tris
+		out.verts = verts
+		out.gear = gear
+		out.segments = segments
+		out.ends = ends
+		out.binds = binds
+		out.rest = rest
+		out.boxes = boxes.duplicate()
+		var from: int = 0
+		for b: int in range(ends.size()):
+			var far: float = 0.0
+			for v: int in verts[b]:
+				far = maxf(far, was[v].distance_squared_to(now[v]))
+			if far > 0.0:
+				for k: int in range(from, ends[b]):
+					out.boxes[k] = boxes[k].grow(sqrt(far))
+			from = ends[b]
+		return out
+
+
+## A mesh in one pose (skeleton space), skinned block by block as it is looked at. `verts` holds only what was asked for.
+class Posed extends RefCounted:
+	var src: Source
+	var pose: Array[Transform3D] = []
+	var verts: PackedVector3Array = PackedVector3Array()
+	var blocks: Blocks
+	var boxes: Array[AABB] = []                              # per block: holds it in this pose
+	var _done: PackedByteArray = PackedByteArray()           # per block: skinned
+	var _have: PackedByteArray = PackedByteArray()           # per vertex: skinned
+
+	static func of(mesh: Source, in_pose: Array[Transform3D]) -> Posed:
+		var out: Posed = Posed.new()
+		out.src = mesh
+		out.pose = in_pose
+		out.verts.resize(mesh.verts.size())
+		out.blocks = mesh.blocked()
+		var count: int = out.blocks.ends.size()
+		out.boxes.resize(count)
+		out._done.resize(count)
+		out._have.resize(mesh.verts.size())
+		var from: int = 0
+		for b: int in range(count):
+			var to: int = out.blocks.ends[b]
+			# (a skinned vertex is a weighted mean of its bones' places for it, so the union of their boxes holds it)
+			var box: AABB = AABB()
+			for k: int in range(from, to):
+				var bind: int = out.blocks.binds[k]
+				var moved: AABB = out.blocks.boxes[k] if bind < 0 else in_pose[bind] * out.blocks.boxes[k]
+				box = moved if k == from else box.merge(moved)
+			out.boxes[b] = box.grow(BLOCK_SLACK_M)
+			from = to
+		return out
+
+	## Skins block `b`.
+	func need(b: int) -> void:
+		if _done[b] == 1:
+			return
+		_done[b] = 1
+		var fresh: PackedInt32Array = PackedInt32Array()
+		for v: int in blocks.verts[b]:
+			if _have[v] == 0:
+				_have[v] = 1
+				fresh.append(v)
+		MeshSlicer.skin_some(src, pose, fresh, verts)
+
+	## The triangles of block `b`, skinned, onto `out`. A caller whose result depends on their order sorts `out` after.
+	func take(b: int, out: PackedInt32Array) -> void:
+		need(b)
+		out.append_array(blocks.tris[b])
+
+	func all() -> void:
+		for b: int in range(boxes.size()):
+			need(b)
+
+	## The triangles, in their order, of every block that the ray from `from` along `dir` comes within `reach_m` of.
+	func along(from: Vector3, dir: Vector3, reach_m: float) -> PackedInt32Array:
+		var out: PackedInt32Array = PackedInt32Array()
+		for b: int in range(boxes.size()):
+			if boxes[b].grow(reach_m).intersects_ray(from, dir) != null:
+				take(b, out)
+		out.sort()
+		return out
+
+	## ... and of every block that the segment a..b meets.
+	func across(a: Vector3, b: Vector3) -> PackedInt32Array:
+		var out: PackedInt32Array = PackedInt32Array()
+		for k: int in range(boxes.size()):
+			if boxes[k].intersects_segment(a, b) != null:
+				take(k, out)
+		out.sort()
+		return out
+
+	## Whether block `b` comes within `reach_m` of `point`.
+	func near(b: int, point: Vector3, reach_m: float) -> bool:
+		return point.clamp(boxes[b].position, boxes[b].end).distance_squared_to(point) <= reach_m * reach_m
 
 
 ## What is read from a mesh once.
@@ -80,23 +196,26 @@ class Source extends RefCounted:
 	var key_of_weld: PackedInt32Array = PackedInt32Array()
 	var runs: Array[Run] = []                                # the index for `slice`, made by `index_runs`
 	var same: PackedInt32Array = PackedInt32Array()          # 0 .. weld_count-1: a fresh union-find
-	var rest_boxes: Array[AABB] = []                         # per run: its box at rest (`boxes_at_rest`)
 	var bind_seg: Dictionary[int, int] = {}                  # bind -> segment, listed once (see `_old_caps`)
 	var _gear: PackedInt32Array = PackedInt32Array()
 	var _gear_listed: bool = false
+	var _blocks: Blocks = null
 
-	## Each run's box at rest, made once. (`Run.lo` is of the mesh as it stands, dents and all.)
-	func boxes_at_rest() -> Array[AABB]:
-		if rest_boxes.size() != runs.size():
-			rest_boxes.clear()
-			for run: Run in runs:
-				var box: AABB = AABB()
-				for k: int in range(run.verts.size()):
-					var v: int = run.verts[k] * 3
-					var p: Vector3 = Vector3(rest[v], rest[v + 1], rest[v + 2])
-					box = AABB(p, Vector3.ZERO) if k == 0 else box.expand(p)
-				rest_boxes.append(box)
-		return rest_boxes
+	## The blocks of the mesh, made once: where an actor is made ready for a blow. A half left by a cut has none (they take
+	## as long to make as a blow may cost), and a blow on it skins the whole of it.
+	func blocked() -> Blocks:
+		if _blocks == null:
+			_blocks = MeshSlicer.make_blocks(self)
+		return _blocks
+
+	func has_blocks() -> bool:
+		return _blocks != null
+
+	## For a copy of `of_mesh` whose vertices were moved (a dent, a break): the same blocks, each box widened by the
+	## farthest that a vertex of it went.
+	func follow(of_mesh: Source) -> void:
+		if _blocks == null and of_mesh.has_blocks() and verts.size() == of_mesh.verts.size() and indices.size() == of_mesh.indices.size():
+			_blocks = of_mesh.blocked().moved(of_mesh.verts, verts)
 
 	## The triangles that are gear (hat, shield, pauldron: vertex alpha below a half), listed once and kept.
 	func gear() -> PackedInt32Array:
@@ -469,6 +588,121 @@ static func _kinds(src: Source) -> void:
 			src.comp_kind[c] = KIND_CLOTH
 
 
+## See `Blocks`; a Source keeps what this gives.
+static func make_blocks(src: Source) -> Blocks:
+	var out: Blocks = Blocks.new()
+	var tris: int = src.tri_seg.size()
+	# by segment and main bone, then each such lot halved across its longest side until it is small enough
+	var lots: Dictionary[int, PackedInt32Array] = {}
+	var middles: PackedVector3Array = PackedVector3Array()
+	middles.resize(tris)
+	for t: int in range(tris):
+		var i0: int = src.indices[t * 3]
+		var main_at: int = i0 * src.stride
+		for j: int in range(i0 * src.stride + 1, (i0 + 1) * src.stride):
+			if src.weights[j] > src.weights[main_at]:
+				main_at = j
+		middles[t] = (src.verts[i0] + src.verts[src.indices[t * 3 + 1]] + src.verts[src.indices[t * 3 + 2]]) / 3.0
+		var lot: int = (src.tri_seg[t] << 8) | (src.bones[main_at] & 255)
+		if not lots.has(lot):
+			lots[lot] = PackedInt32Array()
+		lots[lot].append(t)
+	var parts: Array[PackedInt32Array] = []
+	for lot: int in lots:
+		_halve(lots[lot], middles, parts)
+	var listed: PackedInt32Array = PackedInt32Array()        # per vertex: the last block that has it (+1)
+	listed.resize(src.verts.size())
+	var places: PackedVector3Array = src.verts
+	var rest: PackedFloat32Array = src.rest
+	var bones: PackedInt32Array = src.bones
+	var weights: PackedFloat32Array = src.weights
+	var stride: int = src.stride
+	# per bind, of the block being made (the last place is for a vertex that no bone weighs on)
+	var lo: PackedVector3Array = PackedVector3Array()
+	var hi: PackedVector3Array = PackedVector3Array()
+	var held_by: PackedInt32Array = PackedInt32Array()      # the last block that has it (+1)
+	lo.resize(LOOSE_BIND + 1)
+	hi.resize(LOOSE_BIND + 1)
+	held_by.resize(LOOSE_BIND + 1)
+	for p: int in range(parts.size()):
+		var serial: int = p + 1
+		var verts: PackedInt32Array = PackedInt32Array()
+		var gear: PackedInt32Array = PackedInt32Array()
+		var used: PackedInt32Array = PackedInt32Array()
+		var segments: int = 0
+		var rest_low: Vector3 = Vector3(INF, INF, INF)
+		var rest_high: Vector3 = Vector3(-INF, -INF, -INF)
+		for t: int in parts[p]:
+			segments |= 1 << src.tri_seg[t]
+			if src.colors[src.indices[t * 3]].a < 0.5:
+				gear.append(t)
+			for corner: int in range(t * 3, t * 3 + 3):
+				var v: int = src.indices[corner]
+				if listed[v] == serial:
+					continue
+				listed[v] = serial
+				verts.append(v)
+				var at: Vector3 = places[v]
+				var still: Vector3 = Vector3(rest[v * 3], rest[v * 3 + 1], rest[v * 3 + 2])
+				rest_low = rest_low.min(still)
+				rest_high = rest_high.max(still)
+				var weighed: bool = false
+				for j: int in range(v * stride, v * stride + stride + 1):
+					var bind: int = LOOSE_BIND
+					if j < v * stride + stride:
+						if weights[j] <= 0.0:
+							continue
+						weighed = true
+						bind = bones[j]
+					elif weighed:
+						break
+					if held_by[bind] != serial:
+						held_by[bind] = serial
+						used.append(bind)
+						lo[bind] = at
+						hi[bind] = at
+					else:
+						lo[bind] = lo[bind].min(at)
+						hi[bind] = hi[bind].max(at)
+		for bind: int in used:
+			out.binds.append(-1 if bind == LOOSE_BIND else bind)
+			out.boxes.append(AABB(lo[bind], hi[bind] - lo[bind]))
+		out.rest.append(AABB(rest_low, rest_high - rest_low))
+		out.tris.append(parts[p])
+		out.verts.append(verts)
+		out.gear.append(gear)
+		out.segments.append(segments)
+		out.ends.append(out.binds.size())
+	return out
+
+
+## Puts `lot` (triangle numbers) on `out` in parts of at most BLOCK that lie together.
+static func _halve(lot: PackedInt32Array, middles: PackedVector3Array, out: Array[PackedInt32Array]) -> void:
+	if lot.size() <= BLOCK:
+		out.append(lot)
+		return
+	var low: Vector3 = middles[lot[0]]
+	var high: Vector3 = low
+	for t: int in lot:
+		low = low.min(middles[t])
+		high = high.max(middles[t])
+	var axis: int = (high - low).max_axis_index()
+	# the place along that side in the high bits (in 0.01 mm), the triangle's number in the low ones
+	var keys: PackedInt64Array = PackedInt64Array()
+	keys.resize(lot.size())
+	for i: int in range(lot.size()):
+		keys[i] = (roundi((middles[lot[i]][axis] - low[axis]) * 100000.0) << 32) | lot[i]
+	keys.sort()
+	var sorted: PackedInt32Array = PackedInt32Array()
+	sorted.resize(lot.size())
+	for i: int in range(lot.size()):
+		sorted[i] = keys[i] & 0x7FFFFFFF
+	# (whole blocks on the first side: fewer of them, and full)
+	var cut: int = floori(float(ceili(float(lot.size()) / float(BLOCK))) / 2.0) * BLOCK
+	_halve(sorted.slice(0, cut), middles, out)
+	_halve(sorted.slice(cut), middles, out)
+
+
 ## Makes the runs of `src`, once. `read` does it on the main thread; a dented copy of a Source gets them at its first cut.
 static func index_runs(src: Source) -> void:
 	if not src.runs.is_empty():
@@ -633,14 +867,18 @@ static func skin(src: Source, pose: Array[Transform3D]) -> PackedVector3Array:
 
 ## The same for the vertices `which` only, written into `out` (sized to the mesh).
 static func skin_some(src: Source, pose: Array[Transform3D], which: PackedInt32Array, out: PackedVector3Array) -> void:
+	var verts: PackedVector3Array = src.verts
+	var bones: PackedInt32Array = src.bones
+	var weights: PackedFloat32Array = src.weights
+	var stride: int = src.stride
 	for v: int in which:
 		var p: Vector3 = Vector3.ZERO
-		var at: Vector3 = src.verts[v]
+		var at: Vector3 = verts[v]
 		var total: float = 0.0
-		for j: int in range(v * src.stride, (v + 1) * src.stride):
-			var w: float = src.weights[j]
+		for j: int in range(v * stride, v * stride + stride):
+			var w: float = weights[j]
 			if w > 0.0:
-				p += (pose[src.bones[j]] * at) * w
+				p += (pose[bones[j]] * at) * w
 				total += w
 		out[v] = p / total if total > 0.0 else at
 
