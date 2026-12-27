@@ -234,7 +234,8 @@ func test_no_child_of_the_village_is_ever_a_lust_target() -> void:
 	var seen: int = 0
 	for res: Resource in Content.all_of(ActorDef):
 		var def: ActorDef = res as ActorDef
-		if def.age_group != Enums.AgeGroup.CHILD or not String(def.id).begins_with("amb_"):
+		if def.age_group != Enums.AgeGroup.CHILD or not String(def.id).begins_with("amb_") \
+				or not def.resource_path.begins_with("res://content/"):               # other tests leave their made-up people behind
 			continue
 		seen += 1
 		for harm: bool in [false, true]:
