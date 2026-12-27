@@ -51,6 +51,7 @@ void fragment() {
 	vec3 c = mix(col_base, col_tip, clamp(grey * 3.0, 0.0, 1.0)) * mix(0.55, 1.25, clamp(grey * 2.7, 0.0, 1.0));
 	c = leaf_green(c, green_amount);
 	c = mix(c, col_dry * (0.4 + 2.0 * grey), v_dry * 0.8);
+	c *= mix(0.3, 1.0, smoothstep(0.45, 0.95, t.a)); // the gaps between leaflets close in the smaller mips: they stay as dark lines
 	c *= 0.75 + 0.45 * v_tone;
 	c *= mix(1.0, 0.6, clamp(g_wetness, 0.0, 1.0));
 	ALBEDO = c;
