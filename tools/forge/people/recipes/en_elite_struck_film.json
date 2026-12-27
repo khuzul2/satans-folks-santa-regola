@@ -363,7 +363,7 @@
   ],
   "dead": 0.55,
   "earth": 0.45,
-  "bald": 1.0,
+  "bald": 1.0, "crop": 0.7,
   "hands_earth": 0.08
  },
  "beard": null,

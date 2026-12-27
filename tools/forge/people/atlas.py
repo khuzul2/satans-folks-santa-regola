@@ -13,6 +13,7 @@ import bmesh
 from scipy.ndimage import distance_transform_edt
 
 TOP = 0.9
+BELT_PIECES = 6
 DENSE = {"wool": 1.0, "linen": 1.0, "quilt": 1.0, "leather": 0.9, "rope": 1.0, "straw": 1.0, "metal": 1.0, "iron": 1.0, "wood": 0.8}
 
 
@@ -77,6 +78,8 @@ class Atlas:
                 lab[f] = 0 if z < P.z(1.50) else 2 if f.normal.z > 0.55 and z > P.top - 0.10 / P.stature else 1
             elif k == "shoe":
                 lab[f] = f.normal.z > -0.7
+            elif k == "belt":                          # in short pieces: one long strip across the map squeezed all else into a corner
+                lab[f] = int((math.atan2(y, x) / (2 * math.pi) + 0.5) * BELT_PIECES), f.normal.x * x + f.normal.y * y > 0
             else:
                 lab[f] = 0
         for e in bm.edges:
@@ -89,7 +92,7 @@ class Atlas:
             a, b = c[p], c[q]
             if k == "dress" and lab[p][0] == "s":
                 e.seam = bool(a[2] < az and b[2] < az and (a[1] - ay) * (b[1] - ay) < 0)
-            elif k != "shoe" and k != "dress":
+            elif k not in ("shoe", "dress", "belt"):
                 cx = math.copysign(P.head["calf_l"][0], a[0]) if name in ("wrap_l", "wrap_r") else 0
                 e.seam = bool(a[1] > 0.045 and b[1] > 0.045 and (a[0] - cx) * (b[0] - cx) < 0)
         bm.to_mesh(o.data)
@@ -139,15 +142,18 @@ class Atlas:
         bpy.ops.uv.select_all(action="SELECT")
         bpy.ops.uv.pack_islands(udim_source="CLOSEST_UDIM", rotate=True, scale=True, margin_method="FRACTION", margin=0.0016, shape_method="CONCAVE")
         bpy.ops.object.mode_set(mode="OBJECT")
-        dense = {}
+        dense, filled = {}, 0.0
         for n, o in self.lo.items():
             A, B, _, _, u = corner(o)
+            filled += B.sum()
             o.data.uv_layers[0].data.foreach_set("uv", (u * [TOP, TOP * 0.982]).ravel())
             o.data.uv_layers[0].name = "uv"
             dense[n] = round(TOP * math.sqrt(B.sum() / A.sum()) / self.P.stature, 3)
             if u.min() < -0.001 or u.max() > 1.001:
                 raise SystemExit(f"{n}: uv outside {u.min()} {u.max()}")
-        print("uv per real metre", dense)
+        print("uv per real metre", dense, "map filled", round(filled, 2))
+        if filled < 0.3:
+            raise SystemExit("two thirds of the map are empty: one long piece squeezes the rest, give it more seams")
         (self.d / "parts.json").write_text(json.dumps({"parts": sorted(self.lo), "mat": {n: o["mat"] for n, o in self.lo.items()}, "uv_per_m": dense}))
 
     def islands(self, o) -> None:

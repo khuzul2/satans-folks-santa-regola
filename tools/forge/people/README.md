@@ -8,8 +8,8 @@ its targets and `game_engine` weights (CC0). Unpack https://github.com/makehuman
 ## Steps
 
 `python3 tools/forge/people/make.py <id> [id ...] [--from=<step>] [--jobs=N]` runs, each with its log in `<work>/<id>/<step>.log`:
-`cloth` (the clothes simulated), `bend` (long skirts in the leg poses of `recipes/leg_poses.json`), `geo`, `atlas`, `head` and `paint`
-(side by side), `export`.
+`cloth` (the clothes simulated), `bend` (long skirts in the leg poses of `recipes/leg_poses.json`), `geo`, `atlas`, `head`, `shade` (how open
+to the light each place is in the poses people are seen in), `paint`, `export`.
 
 ## A new person
 

@@ -1,4 +1,4 @@
-"""Step 6: textures, material and the two glbs of a person: `<id>.glb` (close up) and `<id>_light.glb` (from 7 m on; wounds and cuts are made in it).
+"""Step 8: textures, material and the two glbs of a person: `<id>.glb` (close up) and `<id>_light.glb` (from 7 m on; wounds and cuts are made in it).
 
 One surface, the library's 65 bones, UV2.x the segment, stump caps where a body can be cut (not on children: recipe "caps": false), COLOR_0 the
 share of the two dyes (film_skin's cloth_a and cloth_b). Long skirts get the blend shapes of bend.py. `python3 export.py <id> [mesh]`: `mesh` leaves the textures as they are.

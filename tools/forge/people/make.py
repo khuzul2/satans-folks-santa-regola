@@ -1,8 +1,8 @@
-"""Makes one or more persons from their recipes: cloth, bend, geo, atlas, then head and paint side by side, then export.
+"""Makes one or more persons from their recipes: cloth, bend, geo, atlas, head, shade, paint, export.
 
-`python3 make.py <id> [id ...] [--from=cloth|bend|geo|atlas|head|paint|export] [--jobs=N]`
+`python3 make.py <id> [id ...] [--from=cloth|bend|geo|atlas|head|shade|paint|export] [--jobs=N]`
 Each step is a process of its own, its output in <work>/<id>/<step>.log. A person stops at the first step that fails; the last lines of
-that log are printed. --from skips the steps before the named one (head and paint count as one place: naming either runs both).
+that log are printed. --from skips the steps before the named one. Another face on a finished body (`face_of`) needs head and export only.
 --jobs persons are made at once (default 1; cloth simulation and baking already use every core).
 """
 import contextlib
@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from base import HERE, WORK, recipe
 
-STAGES = (("cloth",), ("bend",), ("geo",), ("atlas",), ("head", "paint"), ("export",))
+STAGES = ("cloth", "bend", "geo", "atlas", "head", "shade", "paint", "export")
 HUNGRY = ("atlas",)                          # several gigabytes at 4096: one at a time, also across several runs of this script
 TAIL = 25
 
@@ -42,21 +42,17 @@ def step(pid: str, name: str) -> bool:
 
 def person(pid: str, first: int) -> bool:
     (WORK / pid).mkdir(parents=True, exist_ok=True)
-    stages = STAGES[first:] if "face_of" not in recipe(pid) else [("head",), ("export",)][max(0, first - 4):]     # another face: the rest is made
-    for stage in stages:
-        with ThreadPoolExecutor(len(stage)) as pool:
-            if not all(list(pool.map(lambda name: step(pid, name), stage))):
-                return False
-    return True
+    mine = STAGES if "face_of" not in recipe(pid) else ("head", "export")               # another face: the rest is made
+    return all(step(pid, name) for name in STAGES[first:] if name in mine)
 
 
 def main(argv: list) -> int:
     ids, first, jobs = [], 0, 1
     for a in argv:
         if a.startswith("--from="):
-            first = next((i for i, s in enumerate(STAGES) if a[7:] in s), None)
+            first = next((i for i, s in enumerate(STAGES) if a[7:] == s), None)
             if first is None:
-                raise SystemExit(f"no step {a[7:]}: one of {', '.join(n for s in STAGES for n in s)}")
+                raise SystemExit(f"no step {a[7:]}: one of {', '.join(STAGES)}")
         elif a.startswith("--jobs="):
             jobs = max(1, int(a[7:]))
         elif a.startswith("--"):

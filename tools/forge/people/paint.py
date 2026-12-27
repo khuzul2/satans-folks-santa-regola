@@ -1,4 +1,4 @@
-"""Step 4: colour, relief, roughness and class mask of every part, painted per texel in the parts' own coordinates. Writes <work>/tex.npz.
+"""Step 7: colour, relief, roughness and class mask of every part, painted per texel in the parts' own coordinates. Writes <work>/tex.npz.
 
 Skin is painted in the first villager's coordinates (base.canon), so a face carries its creases, lips and stubble wherever the person's own
 face has them. Cloth is painted on the flat garment, before it fell into folds. Mask: r cloth (gain / 6), g bare skin, b leather, a tone.
@@ -116,7 +116,7 @@ class Painter:
 
     # ---- skin, scalp, hose
     def skin(self, t) -> None:
-        K = {"tone": ["#6d5344", "#7d6250"], "age": 0.6, "beard": 0.0, "red": 1.0, "dirt": 1.0, "spots": 1.0, "lips": "#6a4338", "hairline": 0.0, "hair": "#1d1612", "bald": 0.0,
+        K = {"tone": ["#6d5344", "#7d6250"], "age": 0.6, "beard": 0.0, "red": 1.0, "dirt": 1.0, "spots": 1.0, "lips": "#6a4338", "hairline": 0.0, "hair": "#1d1612", "bald": 0.0, "crop": 0.0,
              **self.rec.get("skin", {})}
         P, Q, N, ao, n = t.P, t.Q, t.N, t.ao, t.n
         x, y, z = P.T
@@ -127,7 +127,7 @@ class Painter:
         trunk = np.zeros(n, bool)                    # bare above the belt and below the hem (a skirt alone)
         if any("skirt" in g for g in self.rec["garments"]):
             pz = t.pos[:, 2]
-            trunk = ~live & ((pz > self.belt - 0.03) | (pz < self.hem + 0.14) & bool(self.rec.get("legs", {}).get("bare")))
+            trunk = ~live & ((pz > self.belt - 0.03) | bool(self.rec.get("legs", {}).get("bare")))
         elif self.rec.get("legs", {}).get("bare"):  # no hose under the clothes: skin wherever they are torn, short or cut
             trunk = ~live
         live |= trunk
@@ -215,6 +215,11 @@ class Painter:
         hl *= head * (1 - sm(0.3, 0.6, g(0.085, 0.018, 1.655, 0.032)))
         if K["bald"]:
             hl *= 1 - K["bald"] * sm(1.700, 1.722, z + 0.012 * (value(Q, 40, 4) - 0.5)) * sm(0.075, 0.045, y)
+        if K["crop"]:                                                 # shorn, and coming out in tufts: no edge drawn with a ruler
+            ring = sm(0.000, 0.055, y + 0.030 * (fbm(Q, 26, 4, 5) - 0.5)) * sm(1.555, 1.600, z + 0.020 * (value(Q, 60, 6) - 0.5)) * head
+            ring *= 1 - sm(0.3, 0.6, g(0.085, 0.018, 1.655, 0.032))
+            ring *= 1 - 0.85 * K["bald"] * sm(1.705, 1.740, z + 0.020 * (value(Q, 40, 4) - 0.5))
+            hl = np.maximum(hl * (1 - K["crop"]), ring * K["crop"] * sm(0.30, 0.62, fbm(Q, 34, 5, 7, 0.62)) * (0.45 + 0.55 * sm(0.35, 0.7, value(Q, 1100, 22))))
         t.mix(K["hair"], hl * 0.92)
         t.col[live] *= 0.86
         # dirt: soot in smears, ground into the creases; brown hands
@@ -305,7 +310,7 @@ class Painter:
         edge = fbm(Q, 21, 5, 172, 0.62) + 0.10 * (fbm(Q, 6, 2, 173) - 0.5)
         off = sm(0.715, 0.735, edge) * k
         rim = np.exp(-((edge - 0.712) / 0.010) ** 2) * k
-        t.mix("#2c1d19", 0.80 * off)
+        t.mix("#4a3a35", (0.50 + 0.35 * value(Q, 140, 174)) * off)                       # any darker, it read as a hole by day
         t.mix("#8d8778", 0.40 * rim)
         t.h += 0.0006 * rim - 0.0006 * off
         t.rough = np.clip(t.rough + 0.14 * dry * k + 0.05 * off - 0.06 * blot * k, 0.35, 0.95).astype(np.float32)
@@ -544,7 +549,7 @@ class Painter:
             if g.get("spatter") == "fine":               # drops of every size with ragged edges
                 far = fbm(Q, 26, 5, 74, 0.7) + 0.10 * (value(Q, 170, 75) - 0.5)
                 spl = sm(0.66, 0.72, far) * sm(low + reach + 0.15, low + 0.05, zr) + sm(0.72, 0.77, fbm(Q, 95, 3, 76, 0.7)) * sm(low + reach + 0.25, low + 0.12, zr)
-            t.mix("#2f271d", np.clip(mud * 0.72, 0, 1))
+            t.mix("#2f271d", np.clip(mud * 0.72, 0, 0.86) * (1 - 0.22 * weave))      # it sits between the threads and never hides them
             t.mix(g.get("splash", "#4a4131"), np.clip(spl * 0.5 * wear, 0, 0.6))
             t.h += 0.0005 * mud * fbm(Q, 120, 3, 73) + 0.0007 * np.clip(spl * wear, 0, 1)
         if g.get("crosses"):                         # sewn on at the breast and above both ends (gear.stole)
@@ -560,7 +565,9 @@ class Painter:
             sweat = np.exp(-(((abs(x) - self.P.x(0.19)) / 0.07) ** 2 + ((z - self.P.z(1.33)) / 0.09) ** 2))
             t.mul(1 - 0.28 * sweat * wear)
             end = self.P.x(g.get("sleeve_end", 0.7))      # (a skirt has none)
-            t.mul(1 - 0.40 * sm(end - 0.075, end - 0.01, abs(x)) * (z > self.P.z(1.2)) * (0.6 + 0.6 * mid) * wear)
+            cuff = sm(end - 0.075, end - 0.01, abs(x)) * sm(self.P.z(1.2), self.P.z(1.3), z)
+            cuff *= 1 if end > self.P.x(0.30) else 0.35       # (without sleeves the whole flank lies that far out)
+            t.mul(1 - np.minimum(0.40 * cuff * (0.6 + 0.6 * mid) * wear, 0.5))
         if kind == "apron":                          # wiped hands, soup and soot
             f = np.exp(-((x / 0.20) ** 2 + ((z - self.P.z(0.86)) / 0.16) ** 2))
             t.mix("#3a2f23", np.clip(f * sm(0.42, 0.68, fbm(Q, 26, 4, 101)) * 0.75 * wear, 0, 0.8))
@@ -715,11 +722,25 @@ class Painter:
         w = 1 / (far + 1e-4)
         return sm(1.2, 1.7, ((a / (b + 1e-12))[near] * w).sum(1) / w.sum(1))
 
+    def opened(self, t, k) -> None:
+        """Where the T-pose is much darker than the poses people are seen in (shade.py), those poses' shade."""
+        if not (self.d / "shade.npz").exists():            # the infant: one bundle, always as it was baked
+            return
+        z = np.load(self.d / "shade.npz")
+        on = z["part"] == k
+        side = 0.02                                        # metres; keeps the inside of a cloth apart from its outside
+        far, near = cKDTree(np.c_[z["pos"][on], z["n"][on] * side]).query(np.c_[t.pos, t.N * side], 4, workers=-1)
+        w = 1 / (far + 1e-4)
+        w /= w.sum(1, keepdims=True)
+        flat, seen = (((z[q][on])[near] * w).sum(1).astype(np.float32) for q in ("flat", "seen"))
+        t.ao += np.maximum(seen ** 0.7 - t.ao, 0) * sm(0.05, 0.25, seen - flat)
+
     def run(self) -> None:
         import strips
         for k, n in enumerate(self.parts):
             t0 = time.time()
             t = Texels(self.d, [k + 1], self.S, self.P.stature, self.off)
+            self.opened(t, k)
             if n.startswith("gear"):           # plates slide on each other: no hard shadow of how they lay in the T-pose
                 t.ao = 0.72 + 0.28 * t.ao
             m = self.mat[n]
