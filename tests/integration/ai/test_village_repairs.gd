@@ -183,7 +183,9 @@ func test_a_little_one_beside_a_parent_keeps_one_gait_and_slides_no_foot() -> vo
 				if was.get(led, &"") != &"" and was[led] != now:
 					swaps[led] = swaps.get(led, 0) + 1
 				was[led] = now
-				if now == &"Villager_Walk_Rec" and p.body.horizontal_speed() > p.arch.walk_speed * VillageChildren.WALK_RATE_MAX * 1.05:
+				var s: float = p.body.horizontal_speed()       # feet slide where the clip at its end rate is 10 % off the ground
+				if (now == &"Villager_Walk_Rec" and s > p.arch.walk_speed * VillageChildren.WALK_RATE_MAX * 1.1) \
+						or (now == &"Villager_Run_Rec" and s > 0.3 and s < p.arch.run_speed * p.body.stride * 0.8 * 0.9):
 					over[led] = over.get(led, 0) + 1
 	for id: StringName in ids:
 		print("[REPAIR] %s: %d ticks moving, %d walk/run swaps, %d over the clip's rate" % [id, walked.get(id, 0), swaps.get(id, 0), over.get(id, 0)])
@@ -193,10 +195,6 @@ func test_a_little_one_beside_a_parent_keeps_one_gait_and_slides_no_foot() -> vo
 		assert_true(moving > 100, "%s was seen on the way" % id)
 		assert_true(changed * 200 <= moving, "%s: %d swaps in %d ticks" % [id, changed, moving])
 		assert_true(slid * 50 <= moving, "%s slides for %d of %d ticks" % [id, slid, moving])
-	for p: VillageDirector.Person in d.children.kids:
-		var parent: VillageDirector.Person = d._person(d.parent_of(p.id))
-		if p.age < VillageChildren.LITTLE_UNDER and parent != null:
-			assert_true(parent.speed <= p.arch.walk_speed * VillageChildren.WALK_RATE_MAX + 0.001, "%s walks too fast for %s" % [parent.id, p.id])
 
 
 func test_a_mourner_turns_the_head_by_the_body_worn() -> void:

@@ -13,7 +13,6 @@ const BIG_FROM: int = 13
 const YOUNGEST: int = 3                        # the youngest who has a body
 const RUNS: Array[StringName] = [&"play", &"home_run"]
 const WALK_RATE_MAX: float = 1.8               # small legs at a grown person's pace: quick little steps, not sliding feet
-const ESCORT_PACE: float = 0.93                # the grown beside a little one leave this much of its walk to catch up with
 const RUN_BEHIND_M: float = 3.0                # a little one farther behind than this runs after; else it walks
 const NOT_FOLLOWED_PLACES: Array[String] = ["plc_inn_", "plc_watch_", "plc_captain_", "plc_away_"]
 const NOT_FOLLOWED: Array[StringName] = [&"drink", &"watch", &"sleep"]
@@ -212,39 +211,12 @@ func _followed(place_id: StringName, activity: StringName) -> bool:
 
 # --- the pace beside them ----------------------------------------------------------------------------------------
 
-## The grown of a house with little ones, and of the kin who would take them in, walk no quicker than the smallest of those
-## can at the walk clip's full rate: else the child at their side slides or keeps breaking into a run. Before departures are
-## spaced and before any score is read; the hurried way home late at night (they are in bed by then) stays as it is.
-func pace_the_grown(little: Array[VillageDirector.Person], grown: Array[VillageDirector.Person]) -> void:
-	var most: Dictionary[String, float] = {}
-	for child: VillageDirector.Person in little:
-		if child.age >= LITTLE_UNDER:
-			continue
-		var house: String = house_of(child.home)
-		var tried: Array[String] = []
-		while house != "" and not tried.has(house):
-			tried.append(house)
-			var so_far: float = most.get(house, INF)
-			most[house] = minf(so_far, child.arch.walk_speed * WALK_RATE_MAX * ESCORT_PACE)
-			house = kin_of(_tuning, house)
-	for p: VillageDirector.Person in grown:
-		var cap: float = most.get(house_of(p.home), INF)
-		if p.speed <= cap:
-			continue
-		for leg: ScheduleRules.Leg in p.day:
-			if leg.travel_s > 0.0 and not p.runs.has(StringName("%s>%s" % [leg.from_place, leg.to_place])):
-				leg.travel_s = _walk_s(leg.from_place, leg.to_place, cap)
-		p.speed = cap
-		p.pace = cap
-		p.own_speed = cap
-
-
-## The speed a little one asks for when it would hurry `wanted`: no quicker than the walk clip carries, unless it has fallen
-## well behind (`behind_m`); then it runs, as wanted.
+## The speed a little one asks for when it would hurry `wanted`: no quicker than its walk clip carries or the way itself asks
+## (a grown person's side is all it keeps to), unless it has fallen well behind (`behind_m`); then it runs, as wanted.
 func calm_speed(p: VillageDirector.Person, wanted: float, behind_m: float) -> float:
 	if p.age >= LITTLE_UNDER or behind_m > RUN_BEHIND_M:
 		return wanted
-	return minf(wanted, p.arch.walk_speed * WALK_RATE_MAX)
+	return minf(wanted, maxf(p.arch.walk_speed * WALK_RATE_MAX, p.pace))
 
 
 # --- their days ------------------------------------------------------------------------------------------------------

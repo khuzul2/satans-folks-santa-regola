@@ -497,14 +497,9 @@ func _load_roster() -> void:
 		if String(p.id).begins_with("amb_") and not p.watch:
 			villagers.append(p)
 	_dress(world_seed)                             # before the departures are spaced: the body sets the pace
-	var young: Array[Person] = []
-	for def: ActorDef in kin:
-		young.append(_make_person(def, Content.schedule(def.schedule_id), world_seed))
-	children.pace_the_grown(young, _people)        # ...and so do the little ones at a grown one's side
 	_space_departures()
-	for i: int in range(kin.size()):
-		var def: ActorDef = kin[i]
-		var p: Person = young[i]
+	for def: ActorDef in kin:
+		var p: Person = _make_person(def, Content.schedule(def.schedule_id), world_seed)
 		p.dead = not Game.npc(def.id).alive or Game.state.valley.dead_npcs.has(def.id)
 		_people.append(p)
 		_by_id[p.id] = p
@@ -1453,8 +1448,7 @@ func _route(p: Person, delta: float) -> void:
 	brain.acts = _acts(p, place, walking)
 
 
-## The clips of what one does at this place now; none on the way. Without the folded arms where a thumb would come through the
-## shoulder cape.
+## The clips of what one does at this place now; none on the way.
 func _acts(p: Person, place: PlaceDef, walking: bool) -> Array[StringName]:
 	var activity: StringName = p.slot.activity
 	if flock != null and p.child and not walking and activity == flock.tuning.herd_activity and flock.is_herding(p.id, place.id):
@@ -1469,6 +1463,11 @@ func _acts(p: Person, place: PlaceDef, walking: bool) -> Array[StringName]:
 		acts.assign(listed)
 		if activity == &"talk" and String(place.id).ends_with("b"):
 			acts.reverse()                  # one listens while the other talks
+	return _arms_free(p, acts)
+
+
+## Without the folded arms where a thumb would come through the shoulder cape.
+func _arms_free(p: Person, acts: Array[StringName]) -> Array[StringName]:
 	if p.wear != null and NO_FOLDED_ARMS.has(p.wear.body) and acts.has(&"act_arms"):
 		acts.erase(&"act_arms")
 		if acts.is_empty():
