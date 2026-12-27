@@ -64,6 +64,8 @@ def seen(pid: str, light: bool) -> None:
     legs = np.nonzero(lv & (Y < top) & (Y > hem + min(.28, .35 * (top - hem))) & (abs(V[:, 0]) < .4))[0]
     legs = np.random.default_rng(1).choice(legs, min(1200, len(legs)), replace=False)
     for q in clip_poses():
+        if q["clip"].startswith("mestema") and "well" not in names:
+            continue                                        # that seat is one man's own
         M = fk(G, q["m"])
         a = angles7(M, head)
         w = weights(a, P, C)

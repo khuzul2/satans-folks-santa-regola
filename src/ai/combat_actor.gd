@@ -48,6 +48,7 @@ static var _corpses: Array[CombatActor] = []
 @export var actor_def: ActorDef
 @export var archetype: ArchetypeDef
 @export var variant: int = -1
+@export var own_body: bool = false                  # the Model of this scene is this one person: no other body is put in its place
 @export var start_aware: bool = false
 
 var fixed_id: StringName = &""         # M3-06: a named person (amb_07, npc_baker) keeps this id; set before it enters the tree
@@ -392,6 +393,9 @@ func _apply_skin_look() -> void:
 
 
 func _pick_variant() -> void:
+	if own_body:
+		_wears_forged = true
+		return
 	var forged: Array[PackedScene] = _forged_bodies()
 	var list: Array[PackedScene] = forged if not forged.is_empty() else archetype.models
 	_wears_forged = not forged.is_empty()

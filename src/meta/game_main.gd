@@ -44,6 +44,7 @@ var world: Node3D
 var streamer: WorldStreamer
 var player: Player
 var sleep_spot: SleepSpot
+var visit: DreamVisit                    # the way into the dream village and back
 var _wake_marker: Marker3D
 var is_ready_to_play: bool = false
 var in_yard: bool = false
@@ -85,6 +86,9 @@ func _ready() -> void:
 	Clock.hold(LOADING, true)
 	_field = HeightField.shared()
 	_wire_menu()
+	visit = DreamVisit.new()
+	visit.main = self
+	add_child(visit)
 	var back: bool = false
 	if saves != null:
 		saves.apply_opening()
@@ -301,6 +305,7 @@ func _settle() -> void:
 		await PaleDetail.prewarm(self)             # and the pale detail of the night's enemies, which else stalls the first one seen
 		_load_progress(0.9)
 		await LivingFlames.prewarm(self)           # and the flames: candles, wax, forge sparks, the torch
+		await DreamTown.prewarm(self, func(share: float) -> void: _load_progress(0.9 + 0.09 * share))   # and the dream village
 	Clock.hold(LOADING, false)
 	player.input.capture_mouse(true)
 	if loading != null:
@@ -318,6 +323,7 @@ func _build_valley(back: bool) -> void:
 	_build_player(back)
 	_build_sleep_spot()
 	_wire_opening()
+	visit.use_bed(sleep_spot)
 
 
 func _build_world() -> void:
@@ -404,7 +410,7 @@ func _wire_menu() -> void:
 		character_menu.opened.connect(func() -> void: hud.visible = false)
 		character_menu.closed.connect(func() -> void: hud.visible = true)
 	pause_menu.character_requested.connect(character_menu.open)
-	pause_menu.opened.connect(func() -> void: pause_menu.yard_button.disabled = _run_over())
+	pause_menu.opened.connect(func() -> void: pause_menu.yard_button.disabled = _run_over() or visit.is_active())
 	pause_menu.yard_requested.connect(enter_yard)
 	pause_menu.valley_requested.connect(leave_yard)
 	pause_menu.fights_requested.connect(_open_fights)
@@ -460,7 +466,7 @@ func _configure_window() -> void:
 
 ## Pause menu "The combat yard": the valley is put away (its place is kept), the yard takes its place at night.
 func enter_yard() -> void:
-	if in_yard or _switching or not is_ready_to_play or _run_over():
+	if in_yard or _switching or not is_ready_to_play or _run_over() or visit.is_active():
 		return
 	if opening.stage != OpeningDirector.Stage.ARRIVAL and opening.stage != OpeningDirector.Stage.DONE:
 		return

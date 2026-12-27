@@ -11,7 +11,8 @@ extends Node
 ##   <set>_stance.json         fighting stances of tools/forge/mocap/stance.py, in the same form
 ##   <set>_blows.json          authored blows of tools/forge/enemy_blows.py, added last: hit markers, a key every 1/60 s.
 ##                             shared_blows.json goes into the shared humanoid library instead (AnimLibraryBuilder puts it there too).
-## With `-- --blows` the present <set>_clips.res are loaded and only the clips of the <set>_blows.json files are put in: every other clip
+##   <set>_seated.json         authored seated clips of tools/forge/seat_clips.py, in the form of the blows; a clip that says so loops.
+## With `-- --seated` only the libraries of the <set>_seated.json files are built. With `-- --blows` the present <set>_clips.res are loaded and only the clips of the <set>_blows.json files are put in: every other clip
 ## stays as it is. Without it the libraries are built anew from all three sources.
 ## Saves <set>_clips.res. An archetype names the .res in `clip_library`; ActorAnimator adds its clips to the shared humanoid library for
 ## that actor only.
@@ -25,6 +26,10 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--blows"):
 		_blows_only()
 		return
+	if OS.get_cmdline_user_args().has("--seated"):
+		var amiss: int = _build_seated()
+		get_tree().quit(0 if amiss == 0 else 1)
+		return
 	var names: PackedStringArray = PackedStringArray()
 	for f: String in DirAccess.get_files_at(DIR):
 		for suffix: String in ["_clips.json", "_recorded.json"]:
@@ -34,6 +39,7 @@ func _ready() -> void:
 	var failed: int = 0
 	for set_name: String in names:
 		failed += _build(set_name)
+	failed += _build_seated()
 	failed += _build_shared()
 	print("[ENEMYCLIPS] sets=", names.size(), " failed=", failed)
 	get_tree().quit(0 if failed == 0 else 1)
@@ -51,6 +57,20 @@ func _build(set_name: String) -> int:
 	var err: Error = ResourceSaver.save(lib, path)
 	print("[ENEMYCLIPS] ", set_name, " clips=", lib.get_animation_list().size(), " err=", err)
 	return 0 if err == OK else 1
+
+
+func _build_seated() -> int:
+	var failed: int = 0
+	for f: String in DirAccess.get_files_at(DIR):
+		if not f.ends_with("_seated.json"):
+			continue
+		var set_name: String = f.trim_suffix("_seated.json")
+		var lib: AnimationLibrary = AnimationLibrary.new()
+		_add_authored(lib, DIR + f)
+		var err: Error = ResourceSaver.save(lib, DIR + set_name + "_clips.res")
+		failed += 0 if err == OK else 1
+		print("[ENEMYCLIPS] ", set_name, " clips=", lib.get_animation_list().size(), " err=", err)
+	return failed
 
 
 func _build_shared() -> int:
@@ -83,8 +103,11 @@ func _blows_only() -> void:
 
 static func add_blows(lib: AnimationLibrary, set_name: String) -> void:
 	var path: String = DIR + set_name + "_blows.json"
-	if not FileAccess.file_exists(path):
-		return
+	if FileAccess.file_exists(path):
+		_add_authored(lib, path)
+
+
+static func _add_authored(lib: AnimationLibrary, path: String) -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	var hz: float = data["hz"]
 	var clips: Dictionary = data["clips"]
@@ -95,11 +118,14 @@ static func add_blows(lib: AnimationLibrary, set_name: String) -> void:
 		lib.add_animation(clip, blow_clip(cm, hz))
 
 
-## One clip of a <set>_blows.json: pelvis position and bone rotations with a key every 1 / hz seconds (one key for a bone that never moves).
+## One clip of a <set>_blows.json or <set>_seated.json: pelvis position and bone rotations with a key every 1 / hz seconds (one key for a
+## bone that never moves).
 static func blow_clip(cm: Dictionary, hz: float) -> Animation:
 	var anim: Animation = Animation.new()
 	var length: float = cm["length"]
 	anim.length = length
+	if cm.has("loop"):
+		anim.loop_mode = Animation.LOOP_LINEAR
 	var track: int = anim.add_track(Animation.TYPE_POSITION_3D)
 	anim.track_set_path(track, TRACK_ROOT + "pelvis")
 	var pelvis: Array = cm["pelvis"]

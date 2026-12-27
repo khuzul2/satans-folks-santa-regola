@@ -11,6 +11,7 @@ from scipy.spatial import ConvexHull, cKDTree
 from scipy.ndimage import gaussian_filter1d, map_coordinates, maximum_filter, median_filter
 
 from extras import grid, merge, pipe
+from mantle import find, leg, thong          # noqa: F401  (kinds of a recipe's "gear")
 from noise3 import value
 
 BONE_SEGMENT = {"Head": 1, "clavicle_l": 0, "clavicle_r": 0, "spine_03": 0, "spine_02": 0, "pelvis": 2, "upperarm_l": 3, "lowerarm_l": 4,

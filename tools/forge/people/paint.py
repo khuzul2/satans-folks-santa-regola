@@ -116,7 +116,7 @@ class Painter:
 
     # ---- skin, scalp, hose
     def skin(self, t) -> None:
-        K = {"tone": ["#6d5344", "#7d6250"], "age": 0.6, "beard": 0.0, "red": 1.0, "dirt": 1.0, "spots": 1.0, "lips": "#6a4338", "hairline": 0.0, "hair": "#1d1612", "bald": 0.0, "crop": 0.0,
+        K = {"tone": ["#6d5344", "#7d6250"], "age": 0.6, "beard": 0.0, "red": 1.0, "dirt": 1.0, "spots": 1.0, "lips": "#6a4338", "hairline": 0.0, "hair": "#1d1612", "bald": 0.0, "crop": 0.0, "sides": 0.0, "ink": 0.0, "stone": 0.0,
              **self.rec.get("skin", {})}
         P, Q, N, ao, n = t.P, t.Q, t.N, t.ao, t.n
         x, y, z = P.T
@@ -212,6 +212,8 @@ class Painter:
         lift = K["hairline"] - 0.055 * K["bald"]
         hl = sm(1.742 - lift, 1.752 - lift, z + 0.010 * (value(Q, 50, 3) - 0.5) + 0.25 * np.maximum(y + 0.03, 0) + 0.10 * np.maximum(ax - 0.035, 0))
         hl = np.maximum(hl, sm(0.045, 0.06, y) * sm(1.58, 1.6, z) * sm(0.0, 0.02, 0.088 - ax * 0))
+        if K["sides"]:                          # thin hair: its ground reaches down to the ears
+            hl = np.maximum(hl, K["sides"] * sm(1.684, 1.700, z + 0.012 * (value(Q, 50, 3) - 0.5)) * sm(-0.060, -0.040, y) * sm(0.045, 0.055, ax))
         hl *= head * (1 - sm(0.3, 0.6, g(0.085, 0.018, 1.655, 0.032)))
         if K["bald"]:
             hl *= 1 - K["bald"] * sm(1.700, 1.722, z + 0.012 * (value(Q, 40, 4) - 0.5)) * sm(0.075, 0.045, y)
@@ -240,6 +242,11 @@ class Painter:
                 t.mix("#120d0a", np.clip((rim * 0.8 + m * sm(0.35, 0.9, (ax - a[0] - 0.004) / 0.0085) * 0.8) * min(1.0, K["dirt"]), 0, 0.9))
                 t.h -= 0.0003 * rim
                 t.rough = np.where(m > 0.5, 0.55, t.rough)
+        if hand.any() and (K["ink"] or K["stone"]):        # a writer's and a carver's hands: ink about the pen's fingers, stone flour in the creases
+            pen = sm(0.012, 0.004, np.min([abs(y - lib[f"{f}_02_l"][1]) for f in ("index", "middle")], 0)) * sm(0.835, 0.865, ax) * (x < 0)
+            crease = np.clip(1.3 * kn * near + 0.5 * net + 0.8 * sm(0.75, 0.4, ao), 0, 1) * hand
+            t.mix("#8f8c84", np.clip(crease * 0.75 + 0.22 * sm(0.42, 0.7, fbm(Q, 60, 3, 83)), 0, 1) * hand * sm(0.70, 0.76, ax) * (1 - 0.8 * pen) * K["stone"])
+            t.mix("#12141a", np.clip(crease * 0.9 + 0.7 * sm(0.50, 0.66, value(Q, 110, 81)), 0, 0.9) * pen * K["ink"])
         if trunk.any():
             self.bare_trunk(t, trunk, K, mid)
         if K.get("ribs"):
@@ -490,7 +497,8 @@ class Painter:
 
     # ---- wool and linen
     def cloth(self, t, name) -> None:
-        g = self.garment.get(name) or self.rec.get("legs" if name.startswith("wrap") else "belt" if name in ("belt", "tail") else "", None) or self.extra(name)
+        limb = name.startswith(("wrap_", "shoe"))            # (a foot in rags)
+        g = self.garment.get(name) or self.rec.get("legs" if limb else "belt" if name in ("belt", "tail") else "", None) or self.extra(name)
         if name.startswith(("strap", "roll")):               # (a baldric is leather)
             g = next(q for q in self.rec["garments"] if q["kind"] == ("apron" if name.startswith("strap") else "dress"))
         linen = self.mat[name] == "linen"
@@ -539,7 +547,7 @@ class Painter:
         t.mul(1 - 0.14 * grease)
         low = self.hem * st                          # the ground side of the longest garment, real metres
         zr = z * st
-        kind = g.get("kind", "legs" if name.startswith("wrap") else "")
+        kind = g.get("kind", "legs" if limb else "")
         if kind in ("dress", "apron", "wrap", "legs"):
             reach = g.get("mud", max(0.30, 0.62 - 0.25 * low))
             wet = zr + 0.22 * (fbm(Q, 14, 4, 70) - 0.5)
@@ -704,6 +712,44 @@ class Painter:
         t.mask[:, 2] = 0.95
         t.mul(0.4 + 0.6 * sm(0.1, 0.8, t.ao))
 
+    def hide(self, t, name) -> None:
+        import mantle
+        mantle.paint(self, t, name)
+
+    def bone(self, t, name) -> None:
+        self.plain(t, name, ["#6f6652", "#a59a80"], [40, 40, 300], .55, 0.10)
+
+    def horn(self, t, name) -> None:
+        self.plain(t, name, ["#1b1612", "#41362b"], [50, 50, 400], .5, 0.2)
+
+    def thread(self, t, name) -> None:
+        """Once red."""
+        self.plain(t, name, ["#33201c", "#57352e"], [500, 500, 500], .9, 0.2)
+
+    def bark(self, t, name) -> None:
+        """Birch: pale and papery outside, with dark slits across."""
+        self.plain(t, name, ["#6b655a", "#a8a294"], [60, 60, 60], .75, 0.30)
+        slit = sm(0.66, 0.74, fbm(t.Q, [70, 70, 420], 2, 58))
+        t.mix("#241d17", 0.8 * slit)
+        t.h -= 0.0003 * slit
+
+    def parchment(self, t, name) -> None:
+        """Folded, handled for years, close written; nothing of it can be read."""
+        self.plain(t, name, ["#7a6d54", "#a0917a"], [18, 18, 18], .70, 0.25)
+        x, z = t.Q[:, 0] + 0.25 * t.Q[:, 2], t.Q[:, 2] - 0.25 * t.Q[:, 0]
+        ink = lines(z / 0.0062, 0.42) * sm(0.40, 0.56, value(np.stack([x, np.floor(z / 0.0062), 0 * x], 1).astype(np.float32), [420, 1, 1], 59))
+        ink *= sm(0.30, 0.42, value(np.stack([x, np.floor(z / 0.0062), 0 * x], 1).astype(np.float32), [75, 1, 1], 60))
+        t.mix("#2a2119", 0.75 * ink)
+
+    def plain(self, t, name, tones, grain, rough, dirt) -> None:
+        c, Q = self.extra(name).get("colour", tones), t.Q
+        t.col[:] = lerp(rgb(c[0]), rgb(c[1]), (0.55 * fbm(Q, grain, 3, 56) + 0.45 * fbm(Q, 30, 3, 57))[:, None])
+        t.h += 0.0002 * (fbm(Q, [6 * g for g in grain], 2, 5) - 0.5)
+        t.mix("#2a221a", dirt * sm(0.4, 0.7, fbm(Q, 60, 4, 55)) + 0.5 * sm(0.8, 0.4, t.ao))
+        t.rough[:] = rough
+        t.mask[:, 0] = np.clip(0.135 * 1.2 / (t.col ** 2.2 * [0.04, 0.56, 0.40]).sum(1).mean() / 6, 0.03, 1)
+        t.mul(0.5 + 0.5 * sm(0.1, 0.8, t.ao))
+
     def crushed(self, t, name) -> np.ndarray:
         """0..1: how much the cloth here is pushed together in the T-pose and opens again when the arms hang, as it was sewn."""
         C = np.load(self.d / "cloth.npz")
@@ -746,7 +792,7 @@ class Painter:
             m = self.mat[n]
             if m == "skin":
                 self.skin(t)
-            elif m in ("wool", "linen", "quilt"):
+            elif m in ("wool", "linen", "quilt", "hide"):
                 # Creases of the T-pose open in motion: a steep baked slope at the bottom of one would face away from the sky, a black sliver.
                 t.B[:, :2] *= (0.2 + 0.8 * sm(0.25, 0.75, t.ao))[:, None]
                 t.B[:, :2] *= np.minimum(1, 0.9 * t.B[:, 2] / np.maximum(np.linalg.norm(t.B[:, :2], axis=1), 1e-6))[:, None]
@@ -756,7 +802,7 @@ class Painter:
                 t.B /= np.linalg.norm(t.B, axis=1)[:, None]
                 shade = t.ao + (1 - t.ao) * 0.85 * opens
                 t.ao = np.cbrt(shade ** 3 + 0.42 ** 3).clip(0, 1)               # what the dirt goes by
-                self.cloth(t, n)
+                (self.hide if m == "hide" else self.cloth)(t, n)
                 t.ao = np.cbrt(shade ** 3 + 0.6 ** 3).clip(0, 1)
             else:
                 getattr(self, m)(t, n)

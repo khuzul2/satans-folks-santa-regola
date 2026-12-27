@@ -102,7 +102,7 @@ func is_open() -> bool:
 
 func can_open() -> bool:
 	var menu: PauseMenu = main.pause_menu
-	return not _open and main.is_ready_to_play and main.player != null and not main.in_yard and not menu.is_open() \
+	return not _open and main.is_ready_to_play and main.player != null and not main.in_yard and not main.visit.is_active() and not menu.is_open() \
 			and not menu.blocked and not menu.run_over and not get_tree().paused
 
 

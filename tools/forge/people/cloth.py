@@ -7,7 +7,9 @@ library skeleton's metres (`Person.z`, `Person.x`), eases in real metres. Kinds:
             it hangs in front below the chest, see geo.py). `skirt` [metres above the belt]: only a skirt, the body above it stays bare
   apron     top, hem, width, gather (share of the width left at the band), bib (height or null), bib_width: hangs from the belt line
   hood      rings [[rx, ry, y, z], ...] and hem: a cape with a loose collar (hood down)
-  wrap      shawl or cloak: from, to (degrees round the body, 0 = front, going left), top, hem_front, hem_back, ease, lay
+  wrap      shawl or cloak: from, to (degrees round the body, 0 = front, going left), top, hem_front, hem_back, ease, lay,
+            points ([[degrees, half its width in degrees, metres], ...]: where a tongue of the hem hangs lower). With `hides` it is sewn of
+            skins (mantle.py)
   kerchief  face [half width, chin height, brow height], hem, ease, forward: a cloth or a hood over the head, open at the face.
             With `eyes` [half width, half height] and `lip` [half width, height] instead: two holes for the eyes, and open below the nose.
             `peak`: a hood with a corner at the back. `ragged` as on a dress, `holes` [[x, height, 1 back or -1 front, half width, half height], ...].
@@ -450,6 +452,8 @@ class Tailor:
         lay = np.clip(abs(ang) - math.pi, 0, 1) * 0 + (g.get("lay", 0.0) * u) * (np.arange(cols) / cols)
         wav = waves(self.rng, tuple(np.array(g.get("ragged", (0.010, 0.006, 0.004))) * u))
         hem = P.z(g["hem_front"]) * (1 - back ** g.get("point", 1.0)) + P.z(g["hem_back"]) * back ** g.get("point", 1.0)
+        for at, half, deep in g.get("points", []):         # the legs and necks of the skins it is sewn of
+            hem -= deep * u * np.exp(-(abs(ang - math.radians(at)) / math.radians(half)) ** 2.6)
         # arc length from the neck: over the shoulder first, then straight down
         lengths = []
         for c in range(cols):

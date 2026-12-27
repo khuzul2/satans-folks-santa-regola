@@ -96,6 +96,19 @@ def morph(rec: dict) -> np.ndarray:
     for n, k in rec.get("targets", {}).items():
         for name in ([n.replace("*", s) for s in "lr"] if "*" in n else [n]):
             add_target(v, name, k)
+    return cut_ear(v, **rec["ear_cut"]) if "ear_cut" in rec else v
+
+
+def cut_ear(v: np.ndarray, side="l", share=0.3, tilt=0.3) -> np.ndarray:
+    """An old wound: the upper `share` of one ear is gone, healed to a thick uneven edge that falls off backwards by `tilt`."""
+    was = np.zeros_like(v)
+    add_target(was, f"ears/{side}-ear-wing-incr", 1.0)     # (moves the shell of the ear and nothing of the skull)
+    i = np.nonzero(np.linalg.norm(was, axis=1) > 0.25 * np.linalg.norm(was, axis=1).max())[0]
+    y, z = v[i, 1], v[i, 2]                                # MakeHuman's own axes: y up, z forward
+    high = np.ptp(y)
+    edge = y.max() - share * high + tilt * (z - (z.min() + z.max()) / 2) + 0.03 * high * np.sin(z / high * 19 + 1.0)
+    v = v.copy()
+    v[i, 1] = np.where(y > edge, edge + 0.10 * (y - edge), y)
     return v
 
 

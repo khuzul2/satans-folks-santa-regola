@@ -377,6 +377,7 @@ Visual (render) layers. A lamp's `light_cull_mask` leaves a layer out; everythin
 | 10 (9) | `RoomFlames.FIREPLACE_LAYER` | The inn's fireplace, coals and logs |
 | 12 (11) | `FpArms.LAYER_MASK` | First-person arms and the held lantern |
 | 13 (12) | `FpRig.WEAPON_LAYER` | First-person weapon |
+| 16 (15) | `DreamTown.NO_MIRROR_LAYER` | What the dream village's mirror water leaves out: the square's stalls and the far houses |
 | 17 (16) | `PlayerLantern.PANE_LAYER` | The held lantern's horn panes |
 | 18 (17) | `DreamWorld.VILLAGE_LAYER` | The village over the Dream; the Dream's moon leaves it out |
 | 19 (18) | `DreamWorld.WATER_LAYER` | The Dream's water |
@@ -582,6 +583,8 @@ GameState
 - **When:** every 60 s, at each bell, after each deed, Cede, wound tier change, death and sale, and on quit. Serialise on the main thread (at most 2 ms), write on a worker thread.
 - On death the Legacy result is computed and saved **before** the death screen appears. Closing the game cannot undo a death.
 - `version` grows with each change; `src/meta/migrations/` holds one pure function per step, and a golden save per version is kept in `tests/golden/saves/`.
+
+**The dream village (P3-151, game-design.md 12.5).** `DreamVisit` (`src/meta/`, a child of `GameMain`) owns the bed for the dead (`DreamBed` on the inn's `SleepSpot`) and the visit: it holds `Clock` with the reason `visit`, stops the streamed world's children (all but the environment) and the lights on the ground with `PROCESS_MODE_DISABLED`, sets `Player.dreaming` (walk, look and interact only; wounds, blood and Ire do not tick), hands the left hand to a `DreamCandle` (`OffHand.hold_candle`), and tells `SaveSession.visiting` so that a file written meanwhile holds the bedside. The used night is the RunState flag `visit_night` (day + 1); no save format change. Numbers: `content/rules/dream_visit.tres` (`VisitTuning`). The place keeps this contract: `class_name DreamTown extends Node3D`, `SCENE_PATH`, `enter(player)`, `leave()`, `signal finished`, `fade_out_candle(share)` (1..0 of the visit left, every tick), `static prewarm(host)`.
 
 ## 10. Content data
 

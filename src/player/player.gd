@@ -42,6 +42,8 @@ var invulnerable_left: float = 0.0
 var time_since_grounded: float = 0.0
 var last_command: PlayerCommand = PlayerCommand.new()
 var scripted: bool = false
+var dreaming: bool = false     # the dream village (DreamVisit): walk and look and touch only; the body's timers stand
+var held_still: bool = false   # ... and not even that while the picture is dark
 var visited: Dictionary[Vector2i, bool] = {}
 
 var _states: Dictionary[int, PlayerStateBase] = {}
@@ -118,6 +120,24 @@ func _exit_tree() -> void:
 		ire.release()
 
 
+## What is left of a command in a dream: the legs, the eyes and the hand that touches. No weapon, no light of one's own,
+## no bandage, no Cede.
+func _dream_command(cmd: PlayerCommand) -> PlayerCommand:
+	var out: PlayerCommand = PlayerCommand.new()
+	if held_still:
+		return out
+	out.move = cmd.move
+	out.look = cmd.look
+	for action: StringName in [InputActions.INTERACT, InputActions.JUMP_MANTLE, InputActions.SPRINT, InputActions.CROUCH]:
+		if cmd.pressed.has(action):
+			out.pressed[action] = true
+		if cmd.held.has(action):
+			out.held[action] = true
+		if cmd.released.has(action):
+			out.released[action] = true
+	return out
+
+
 ## Tests: from now on this node takes commands from here instead of the devices. Held actions and
 ## movement persist from frame to frame; presses and look are used once.
 func feed(cmd: PlayerCommand) -> void:
@@ -132,6 +152,8 @@ func _physics_process(delta: float) -> void:
 		_fed = cmd.carried()
 	else:
 		cmd = input.poll(delta)
+	if dreaming:
+		cmd = _dream_command(cmd)
 	input.ingest(cmd, delta)
 	last_command = cmd
 	_apply_look(cmd.look)
@@ -147,9 +169,10 @@ func _physics_process(delta: float) -> void:
 		if cmd.is_pressed(OffHand.ACTION_CYCLE):
 			off_hand.cycle()
 	off_hand.tick(delta)
-	wounds.tick(delta)
-	blood_on.tick(delta)
-	if state_id != PlayerFsm.Id.DOWN:
+	if not dreaming:
+		wounds.tick(delta)
+		blood_on.tick(delta)
+	if state_id != PlayerFsm.Id.DOWN and not dreaming:
 		ire.tick(delta, cmd.is_held(InputActions.CEDE))
 		execution.tick()
 		if input.buffer.has(PlayerExecution.ACTION):

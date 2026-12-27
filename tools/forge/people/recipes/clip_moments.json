@@ -156,5 +156,9 @@
  ["Struck_Elite_Walk_Rec", 0.25],
  ["Struck_Elite_Walk_Rec", 0.75],
  ["Struck_Elite_Run_Rec", 0.25],
- ["Struck_Elite_Run_Rec", 0.75]
+ ["Struck_Elite_Run_Rec", 0.75],
+ ["mestema_sit_idle", 0],
+ ["mestema_sit_idle", 0.5],
+ ["mestema_sit_talk", 0.25],
+ ["mestema_sit_talk", 0.7]
 ]}

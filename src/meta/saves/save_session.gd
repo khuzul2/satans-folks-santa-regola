@@ -27,6 +27,9 @@ var unreadable: Array[String] = []             # nothing of the valley can be re
 var newer: bool = false                        # a newer game wrote the valley: its files stay as they are, nothing is saved
 var _bed_position: Vector3 = Vector3.ZERO
 var _bed_yaw: float = 0.0
+var _visiting: bool = false                    # the dream village is up: the file holds the player beside the bed
+var _visit_position: Vector3 = Vector3.ZERO
+var _visit_yaw: float = 0.0
 
 
 ## The folder to save in, or "" for no saving. `is_game`: the scene is the running program's main scene.
@@ -220,11 +223,20 @@ func on_stage(stage: OpeningDirector.Stage) -> void:
 	Saves.service.request()
 
 
+## DreamVisit: from now (or no longer) the player is in a dream. What was written as they lay down stands meanwhile.
+func visiting(value: bool, at: Vector3, yaw: float) -> void:
+	_visiting = value
+	_visit_position = at
+	_visit_yaw = yaw
+
+
 func prepare() -> void:
 	Game.state.run.flags[STAGE] = int(main.opening.stage)
 	var p: Player = main.player
 	if p == null or not p.is_inside_tree() or p.combat == null:
 		return                                          # on the way out: what the last tick wrote stands
+	if _visiting:
+		return                                          # hands, lights and view are as they were at the bed
 	var state: PlayerState = Game.state.player
 	state.position = p.global_position
 	state.yaw = p.rotation.y
@@ -234,6 +246,10 @@ func prepare() -> void:
 
 ## The Dream lies far from the valley: a file written while it is up holds the bed.
 func gather(d: Dictionary) -> void:
+	if _visiting:
+		var dreamer: Dictionary = d["player"]
+		dreamer["position"] = JsonUtil.from_vec3(_visit_position)
+		dreamer["yaw"] = _visit_yaw
 	if main.opening.stage == OpeningDirector.Stage.DREAM:
 		var player: Dictionary = d["player"]
 		player["position"] = JsonUtil.from_vec3(_bed_position)
