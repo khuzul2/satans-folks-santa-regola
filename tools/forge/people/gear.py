@@ -657,8 +657,8 @@ def vambrace(M, e) -> None:
 
 
 def scourge(M, e) -> None:
-    """A scourge in the fist: a wooden grip bound with cord, and knotted cords that hang and splay. Stiff, on the hand's bone: the blows of the clips
-    were made for a stiff one."""
+    """A scourge in the fist: a wooden grip bound with cord, and knotted cords that hang as they do while the wearer stands, a little splayed.
+    All of it follows the hand's bone: the blows of the clips were made for a stiff one."""
     P, u, side = M.P, M.u, e.get("side", "r")
     s, H, F = (1 if side == "l" else -1), P.head["hand_" + side], P.head["middle_01_" + side]
     rng = np.random.default_rng(e.get("seed", 7))
@@ -687,15 +687,21 @@ def scourge(M, e) -> None:
     bone = "hand_" + side
     S.put("haft", haft(7, 7, False), haft(160, 40, True), "wood", bone)
     S.put("bind", pipe([b - d * 0.05 * u, b - d * 0.03 * u, b - d * 0.004 * u], 0.0175 * u, 7), binding(700, 10), "rope", bone)
-    lo, hi, tips = [], [], []
+    lo, hi = [], []
+    hang = np.array(e.get("hang", [0.93, 0.30, -0.20])) * [s, 1, 1]      # where down is for this hand when the wearer stands or walks
+    aside = np.cross(d, hang)
+    aside /= np.linalg.norm(aside)
     for k in range(e.get("cords", 5)):
-        splay, drop, l = rng.normal(0, 0.24), rng.uniform(0.10, 0.20), rng.uniform(0.30, 0.40)
+        splay, bend, l = rng.normal(0, 0.16), rng.uniform(0.25, 0.45), rng.uniform(0.30, 0.40)
+        x = np.linspace(0, 1, 200)
+        f = np.clip(x / bend, 0, 1)
+        f = f * f * (3 - 2 * f)
+        way = d * (1 - f)[:, None] + (hang + aside * splay) * f[:, None] + aside * (0.10 * np.sin(6 * x + 2 * k))[:, None]
+        way /= np.linalg.norm(way, axis=1)[:, None]                # out of the grip along it, then over it and down
+        way = np.concatenate([[[0, 0, 0]], np.cumsum((way[1:] + way[:-1]) / 2, axis=0) / 199]) * l * u
 
         def cord(t):
-            p = b + d * (l * u * (t - 0.10 * t ** 2))[:, None]
-            aside = np.cross(d, [0, 0, 1.0])
-            p = p + aside * (splay * l * u * t ** 1.5 + 0.007 * u * np.sin(5 * t + k))[:, None]
-            return p + np.array([0, 0, -1.0]) * (drop * u * t ** 2.1 + 0.010 * u * t * np.sin(7 * t + 2 * k))[:, None]
+            return b + np.stack([np.interp(t, x, way[:, c]) for c in range(3)], axis=1)
         knots = np.sort(rng.uniform(0.35, 0.92, 2)).tolist() + [0.985]
         thick = lambda t: (0.0031 + sum(0.0052 * np.exp(-((t - q) / (0.014 if len(t) > 50 else 0.05)) ** 2) for q in knots)) * u
         t = np.sort(np.r_[np.linspace(0, 1, 7), knots])

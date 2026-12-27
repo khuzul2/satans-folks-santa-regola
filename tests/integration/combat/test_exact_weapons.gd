@@ -249,21 +249,14 @@ func test_a_robe_hung_from_the_head_takes_the_chests_gash() -> void:
 	var w: ExactWound = _exact(a).wounds.wounds()[0]          # the chest gash
 	var on_robe: int = 0
 	for point: Vector3 in w.points:
-		var best: float = INF
-		var seg: int = -1
+		var over: float = -INF                                # how far in front of the point the outermost cloth lies
 		for t: int in range(src.tri_seg.size()):
-			var x: Vector3 = src.verts[src.indices[t * 3]]
-			var y: Vector3 = src.verts[src.indices[t * 3 + 1]]
-			var z: Vector3 = src.verts[src.indices[t * 3 + 2]]
-			var n: Vector3 = (y - x).cross(z - x)
-			if n.length_squared() < 1e-14:
-				continue
-			var on: Vector3 = Plane(n.normalized(), x).project(point)
-			var bary: Vector3 = Geometry3D.get_triangle_barycentric_coords(on, x, y, z)
-			if minf(bary.x, minf(bary.y, bary.z)) >= -0.001 and point.distance_to(on) < best:
-				best = point.distance_to(on)
-				seg = src.tri_seg[t]
-		if seg == DismemberRules.HEAD and best < 0.002:
+			var hit: Variant = Geometry3D.ray_intersects_triangle(Vector3(point.x, point.y, point.z + 0.6), Vector3.FORWARD,
+					src.verts[src.indices[t * 3]], src.verts[src.indices[t * 3 + 1]], src.verts[src.indices[t * 3 + 2]])
+			if hit != null:
+				var at: Vector3 = hit
+				over = maxf(over, at.z - point.z)
+		if absf(over) < 0.002:
 			on_robe += 1
 	assert_true(on_robe >= w.points.size() - 1, "the gash lies on the robe, not under it: %d of %d" % [on_robe, w.points.size()])
 

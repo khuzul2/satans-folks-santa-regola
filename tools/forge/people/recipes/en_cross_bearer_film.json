@@ -1,0 +1,139 @@
+{
+ "sex": "male",
+ "fights": true,
+ "ages": {
+  "young": 0.3,
+  "old": 0.7
+ },
+ "muscle": 0.25,
+ "weight": -0.45,
+ "own": 1.0,
+ "height": 1.87,
+ "seed": 87,
+ "light": 0.8,
+ "atlas": 4096,
+ "targets": {
+  "head/head-invertedtriangular": 0.4,
+  "head/head-scale-vert-incr": 0.7,
+  "head/head-age-incr": 0.7,
+  "cheek/*-cheek-volume-decr": 1.0,
+  "cheek/*-cheek-bones-incr": 0.9,
+  "nose/nose-hump-incr": 0.8,
+  "nose/nose-scale-vert-incr": 0.4,
+  "eyes/*-eye-bag-incr": 0.8,
+  "eyes/*-eye-scale-incr": 0.4,
+  "asym/asym-mouth-1-r": 0.8,
+  "asym/asym-eye-3-l": 0.7,
+  "asym/asym-nose-1-l": 0.5,
+  "mouth/mouth-scale-horiz-decr": 0.5,
+  "mouth/mouth-angles-down": 0.8,
+  "eyebrows/eyebrows-trans-up": 0.3,
+  "torso/measure-shoulder-dist-incr": 0.2,
+  "stomach/stomach-tone-incr": 0.3
+ },
+ "garments": [
+  {
+   "kind": "dress",
+   "name": "skirt",
+   "skirt": 0.03,
+   "hem": 0.46,
+   "hem_ease": 0.1,
+   "ease": {
+    "hip": 0.055,
+    "waist": 0.04
+   },
+   "belt": 1.0,
+   "belt_ease": 0.006,
+   "shrink": -0.05,
+   "ragged": [
+    0.07,
+    0.03,
+    0.03
+   ],
+   "tone": 0.7,
+   "colour": [
+    "#2c2822",
+    "#3b352c"
+   ],
+   "wear": 1.4,
+   "patches": [
+    [
+     -0.1,
+     0.66,
+     -1,
+     0.06,
+     0.05,
+     0.1,
+     "#231f1a"
+    ]
+   ]
+  },
+  {
+   "kind": "kerchief",
+   "name": "hood",
+   "face": [
+    0.082,
+    -0.05,
+    0.062
+   ],
+   "forward": 0.022,
+   "peak": 0.03,
+   "hem": 1.46,
+   "hem_back": 1.4,
+   "ease": 0.02,
+   "mat": "wool",
+   "tone": 0.7,
+   "colour": [
+    "#25211d",
+    "#322d27"
+   ],
+   "wear": 1.2
+  }
+ ],
+ "belt": {
+  "kind": "rope",
+  "tail": 0.34,
+  "over": "skirt",
+  "sit": 0.5
+ },
+ "legs": {
+  "bare": true
+ },
+ "hair": {
+  "style": "short",
+  "colour": "#3a332b",
+  "grey": 0.75,
+  "length": 0.9,
+  "eyes_free": true
+ },
+ "beard": {
+  "length": 0.55,
+  "amount": 0.5,
+  "chin": 0.8,
+  "grey": 0.8,
+  "wide": 0.5,
+  "moustache": 0.7
+ },
+ "skin": {
+  "age": 0.95,
+  "red": 0.8,
+  "beard": 0.7,
+  "dirt": 1.5,
+  "hair": "#3a332b",
+  "lashes": 12,
+  "spots": 0.4
+ },
+ "brows": {
+  "amount": 220,
+  "thick": 1.1
+ },
+ "eyes": {
+  "iris": "#6a6a5a"
+ },
+ "gear": [
+  {
+   "kind": "cross"
+  }
+ ],
+ "chest": 0.9
+}
