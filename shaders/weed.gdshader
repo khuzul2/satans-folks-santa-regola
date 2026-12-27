@@ -11,9 +11,9 @@ global uniform float g_wetness;
 uniform float green_amount : hint_range(0.0, 1.0) = 1.0;
 
 uniform sampler2D leaf_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
-uniform float value = 0.050;                                  // grey a leaf of middling brightness comes to (linear)
+uniform float value = 0.035;                                  // grey a leaf of middling brightness comes to (linear)
 uniform float evening : hint_range(0.0, 1.0) = 0.75;          // how far pale and dark leaves are drawn together
-uniform float dry_value : hint_range(0.0, 2.0) = 0.8;         // withered leaves and stalks beside the green ones
+uniform float dry_value : hint_range(0.0, 2.0) = 1.1;         // withered leaves and stalks beside the green ones
 uniform float translucency : hint_range(0.0, 3.0) = 1.0;
 uniform float mesh_height = 0.5;
 
