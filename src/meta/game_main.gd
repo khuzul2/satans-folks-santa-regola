@@ -319,6 +319,7 @@ func _settle() -> void:
 	_load_progress(0.6)
 	if not _prewarmed:
 		_prewarmed = true
+		DreamTownBuild.request_bake()              # read beside what follows
 		await DreamWorld.prewarm(self)             # the Dream's meshes and shaders, before the first minute is played
 		_load_progress(0.75)
 		await MicletDirector.prewarm(self)         # and the grey wolf's, so its first coming costs nothing

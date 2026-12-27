@@ -336,7 +336,6 @@ func _build_floor() -> void:
 	body.name = "Collision"
 	body.collision_layer = Layers.WORLD
 	body.collision_mask = 0
-	add_child(body)
 	for i: int in range(town.shapes.size()):
 		var solid: CollisionShape3D = CollisionShape3D.new()
 		solid.shape = town.shapes[i]
@@ -351,6 +350,7 @@ func _build_floor() -> void:
 	floor_.shape = box
 	floor_.position.y = FLOOR_Y - 0.5
 	body.add_child(floor_)
+	add_child(body)          # last: a body already in the world is made anew with every shape that joins it
 
 
 ## The dead stand there awake; whoever has the watch at the held hour is not there. Decided once, as the visit
@@ -466,9 +466,11 @@ func _show_glows() -> void:
 func _build_sky() -> void:
 	var church: DreamTownBuild.House = town.house(&"poi_church")
 	var tip: Vector3 = Vector3(0.0, -INF, 0.0)
-	for v: Vector3 in church.mesh.get_faces():
-		if v.y > tip.y:
-			tip = v
+	for surface: int in range(church.mesh.get_surface_count()):       # get_faces would build a search tree as well
+		var verts: PackedVector3Array = church.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+		for v: Vector3 in verts:
+			if v.y > tip.y:
+				tip = v
 	var flip: Transform3D = Transform3D(Basis(Vector3.RIGHT, PI), Vector3(tip.x, tip.y + TOWER_GAP_M, tip.z)) \
 			* Transform3D(Basis.IDENTITY, -tip)
 	for part: Mesh in [church.mesh, church.panes]:

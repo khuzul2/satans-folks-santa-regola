@@ -297,16 +297,17 @@ func _roof(town: DreamTownBuild.Town, list: Array[DreamCandles.Candle]) -> void:
 	if inn == null:
 		return
 	var toward: Vector2 = -Vector2(inn.at.x, inn.at.z).normalized()
+	# the engine's own search of the shell's triangles: tried one by one in script they took a sixth of a second
+	var shell: TriangleMesh = TriangleMesh.new()
+	shell.create_from_faces(town.inn_faces)
 	for k: int in range(14):
 		var xz: Vector2 = Vector2(inn.at.x, inn.at.z) + toward * (6.0 - 0.75 * float(k)) \
 				+ Vector2(_rng.randf_range(-3.0, 3.0), _rng.randf_range(-3.0, 3.0))
+		var hit: Dictionary = shell.intersect_ray(Vector3(xz.x, 30.0, xz.y), Vector3.DOWN)     # the first from above
 		var top: float = -INF
-		for i: int in range(0, town.inn_faces.size(), 3):
-			var hit: Variant = Geometry3D.ray_intersects_triangle(Vector3(xz.x, 30.0, xz.y), Vector3.DOWN,
-					town.inn_faces[i], town.inn_faces[i + 1], town.inn_faces[i + 2])
-			if hit != null:
-				var point: Vector3 = hit
-				top = maxf(top, point.y)
+		if not hit.is_empty():
+			var point: Vector3 = hit["position"]
+			top = point.y
 		if top > 0.1:
 			list.append(DreamCandles.Candle.new(DreamCandles.Where.STEP, Vector3(xz.x, top - 0.02, xz.y),
 					_rng.randf_range(0.1, 0.22), 0.05))

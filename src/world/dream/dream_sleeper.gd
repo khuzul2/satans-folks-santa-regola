@@ -7,6 +7,7 @@ extends Node3D
 
 const LIBRARY: String = "res://assets/forged/characters/humanoid_animations.res"
 const SHADER: String = "res://shaders/dream_sleeper.gdshader"
+const SKIN_SHADER: String = "res://shaders/film_skin.gdshader"
 const SEATED_LIBRARY: String = "res://assets/forged/characters/clips/mestema_clips.res"
 const SEATED_IDLE: StringName = &"mestema_sit_idle"
 const SEATED_TALK: StringName = &"mestema_sit_talk"
@@ -235,7 +236,7 @@ func _shut_eyes(mi: MeshInstance3D, look: StringName) -> void:
 		return
 	for s: int in range(mi.mesh.get_surface_count()):
 		var own: ShaderMaterial = mi.get_active_material(s) as ShaderMaterial
-		if own == null or own.shader.resource_path != "res://shaders/film_skin.gdshader":
+		if own == null or own.shader.resource_path != SKIN_SHADER:
 			continue
 		var key: String = "%s:%d" % [look, s]
 		if _lids.has(key):
@@ -255,10 +256,38 @@ func _shut_eyes(mi: MeshInstance3D, look: StringName) -> void:
 		_lids[key] = mat
 
 
-## The skin just under an eye, read from the body's own albedo: the colour of its lids.
+## The colour of a body's lids: from the table (DreamLidColors), or for a body not in it read here and now.
 func _lid_color(mesh: Mesh, surface: int, albedo: Texture2D) -> Color:
 	if _lid_colors.has(body_path):
 		return _lid_colors[body_path]
+	var table: DreamLidColors = load(DreamLidColors.PATH) as DreamLidColors \
+			if ResourceLoader.exists(DreamLidColors.PATH) else null
+	var body: StringName = StringName(body_path.get_file().get_basename())
+	var color: Color = table.colors[body] if table != null and table.colors.has(body) \
+			else read_lid_color(mesh, surface, albedo)
+	_lid_colors[body_path] = color
+	return color
+
+
+## The lid colour of a body as `_shut_eyes` would read it, from its model; no alpha: it has no film skin to shut.
+static func body_lid_color(body: StringName) -> Color:
+	var model: Node = (load(BODY_DIR % [body, body]) as PackedScene).instantiate()
+	var color: Color = Color(0.0, 0.0, 0.0, 0.0)
+	for found: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = found as MeshInstance3D
+		for s: int in range(mi.mesh.get_surface_count() if mi.mesh != null else 0):
+			var own: ShaderMaterial = mi.get_active_material(s) as ShaderMaterial
+			if color.a <= 0.0 and own != null and own.shader.resource_path == SKIN_SHADER:
+				var albedo: Texture2D = null
+				if own.get_shader_parameter(&"albedo_tex") is Texture2D:
+					albedo = own.get_shader_parameter(&"albedo_tex")
+				color = read_lid_color(mi.mesh, s, albedo)
+	model.free()
+	return color
+
+
+## The skin just under an eye, read from the body's own albedo.
+static func read_lid_color(mesh: Mesh, surface: int, albedo: Texture2D) -> Color:
 	var color: Color = Color(0.45, 0.3, 0.24)
 	var arrays: Array = mesh.surface_get_arrays(surface)
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
@@ -280,5 +309,4 @@ func _lid_color(mesh: Mesh, surface: int, albedo: Texture2D) -> Color:
 				best = verts[i].distance_squared_to(want)
 				color = image.get_pixel(clampi(int(uvs[i].x * image.get_width()), 0, image.get_width() - 1),
 						clampi(int(uvs[i].y * image.get_height()), 0, image.get_height() - 1))
-	_lid_colors[body_path] = color
 	return color

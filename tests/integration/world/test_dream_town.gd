@@ -621,6 +621,8 @@ func test_the_low_level_costs_less() -> void:
 
 func test_prewarming_leaves_nothing_behind() -> void:
 	var before: int = _main.get_child_count()
+	DreamTownBuild.use_bake = false           # without a bake the town is built here, in steps
+	DreamTownBuild._town = null
 	var whole: DreamTownBuild.Town = DreamTownBuild.town()
 	DreamTown._prewarmed = false              # the game's own loading has prewarmed already
 	DreamTownBuild._town = null
@@ -640,6 +642,22 @@ func test_prewarming_leaves_nothing_behind() -> void:
 	assert_eq(_main.get_child_count(), before)
 	assert_eq(_tree.get_nodes_in_group(DreamTown.GROUP).size(), 0)
 	assert_true(_main.world.visible)
+	DreamTownBuild.use_bake = true
+
+
+func test_prewarming_reads_the_bake() -> void:
+	var before: int = _main.get_child_count()
+	DreamTown._prewarmed = false
+	DreamTownBuild._town = null
+	var shares: Array[float] = []
+	await DreamTown.prewarm(_main, func(share: float) -> void: shares.append(share))
+	await _frames(3)
+	assert_eq(shares, [1.0] as Array[float], "read in one step, not built")
+	var town: DreamTownBuild.Town = DreamTownBuild.town()
+	for h: DreamTownBuild.House in town.houses:
+		if h.panes != null:
+			assert_true(h.panes.surface_get_material(0) == DreamTownBuild.pane_material(), "%s: the windows' own material" % h.id)
+	assert_eq(_main.get_child_count(), before)
 
 
 func test_the_village_is_a_dream_to_the_ears() -> void:
