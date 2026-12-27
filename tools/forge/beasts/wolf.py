@@ -247,14 +247,14 @@ def skin(F, p, n) -> tuple:
     ao = 0.35 + 0.65 * F.open(p, n, 0.10)
     # mud on legs and belly, wet clumps
     mud = sm(0.52, 0.72, fbm(q, 24, 3, 3) + 0.42 * sm(0.30, 0.02, z) + 0.12 * sm(0.60, 0.45, z) - 0.10)
-    col = col + (rgb("#3a3531") * (0.8 + 0.4 * hair)[:, None] - col) * (0.75 * mud)[:, None]
+    col = col + (rgb("#2f3133") * (0.8 + 0.4 * hair)[:, None] - col) * (0.75 * mud)[:, None]
     # mange: bare grey skin with scabs on hip, flank and shoulder
     bald = 0
     for c, r in (((0.10, -0.20, 0.66), 0.060), ((-0.095, 0.16, 0.62), 0.050), ((-0.10, 0.40, 0.56), 0.038), ((0.05, 0.62, 0.79), 0.022)):
         far = np.sqrt(((p - c) ** 2).sum(1)) / r + 0.9 * (fbm(q, 55, 3, 7) - .5)
         bald = np.maximum(bald, sm(1.05, 0.80, far))
     scab = sm(0.60, 0.72, fbm(q, 160, 2, 13))
-    hide = rgb("#625a56") * (0.85 + 0.3 * fbm(q, 300, 2, 4))[:, None]
+    hide = rgb("#56555a") * (0.85 + 0.3 * fbm(q, 300, 2, 4))[:, None]
     hide = hide + (rgb("#2e2422") - hide) * (0.8 * scab)[:, None]
     col = col + (hide - col) * bald[:, None]
     slope = slope * (1 - .8 * bald)
@@ -282,9 +282,10 @@ def skin(F, p, n) -> tuple:
     col, slope = col + (rgb("#161617") - col) * lid[:, None], slope * (1 - lid)
     rough = rough + (0.45 - rough) * lid
     cup = (z > 0.838) * (n[:, 1] > 0.15) * (y > 0.655) * sm(0.0, 0.35, n[:, 1])
-    col = col + (rgb("#4a4341") * (0.55 + 0.6 * hair)[:, None] - col) * (0.8 * cup)[:, None]
+    col = col + (rgb("#1f2329") * (0.55 + 0.6 * hair)[:, None] - col) * (0.8 * cup)[:, None]
     pad = sm(0.35, 0.75, -n[:, 2]) * (z < 0.014)
     col, slope = col + (rgb("#1c1b1c") - col) * pad[:, None], slope * (1 - pad)
+    col = col * (1 + np.array([-0.10, -0.01, 0.10]) * (sm(0.46, 0.34, z) * (1 - pad))[:, None])      # short hair by the lantern turns to rust unless it is cold
     out = unit(n + side * (-slope)[:, None].clip(-1.1, 1.1))
     kls = np.zeros((len(p), 4), np.float32)
     kls[:, 0], kls[:, 3] = .35, .5
@@ -448,7 +449,7 @@ def locks(F, M: dict) -> coat.Locks:
     under = np.degrees(np.arctan2(z - JAW[2], y - JAW[1])) < -GAPE - 5
     grow(under * (y > 0.64) * (n[:, 2] < 0.1), 90, 0.022, 0.011, 0.22, .3, 2, .3)                                      # under the jaw
     grow((y > 0.60) * (y < 0.70) * (z > 0.80) * (z < 0.848), 80, 0.032, 0.017, 0.3, .2, 2)
-    grow((z > 0.835) * (z < 0.90) * (n[:, 1] > 0.1) * (y > 0.62), 34, 0.026, 0.009, 0.25, 0, 2, .3)                     # in the ears
+    grow((z > 0.835) * (z < 0.90) * (n[:, 1] > 0.1) * (y > 0.62), 34, 0.026, 0.009, 0.25, 0, 2, -1.7)                    # in the ears
     return L
 
 
