@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/props/village/infant_in_arms.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/props/village/infant.tscn" id="2_infant"]
+[ext_resource type="ArrayMesh" path="res://assets/forged/characters/clips/infant_sleeves.res" id="3_sleeves"]
+
+[node name="InfantInArms" type="Node3D"]
+script = ExtResource("1_script")
+at = Vector3(-0.01004, 0.35578, 0.05184)
+turn = Quaternion(-0.10096, -0.70542, -0.69692, 0.08059)
+fit = Dictionary[StringName, Vector3]({
+&"en_folk_f": Vector3(0, 0.003, 0),
+&"en_folk_f_b": Vector3(0, 0.003, 0),
+&"en_folk_f_c": Vector3(0, 0.003, 0),
+&"en_folk_maid": Vector3(0, 0.005, 0),
+&"en_folk_maid_b": Vector3(0, 0.005, 0),
+&"en_folk_maid_c": Vector3(0, 0.005, 0)
+})
+sleeved = Array[StringName]([&"en_folk_f", &"en_folk_f_b", &"en_folk_f_c"])
+
+[node name="Mount" type="BoneAttachment3D" parent="."]
+
+[node name="Infant" parent="Mount" instance=ExtResource("2_infant")]
+
+[node name="Sleeves" type="MeshInstance3D" parent="."]
+visibility_range_end = 14.0
+visibility_range_end_margin = 1.0
+mesh = ExtResource("3_sleeves")

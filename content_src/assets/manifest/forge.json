@@ -1593,7 +1593,7 @@
       "source": "made",
       "source_licence": "CC0",
       "script": "tools/forge/people/swaddle.py",
-      "purpose": "Film-quality infant, asleep in swaddling (not used by anyone yet): one still mesh without bones",
+      "purpose": "Film-quality infant, asleep in swaddling: one still mesh without bones",
       "recipe": "python3 tools/forge/people/swaddle.py en_infant",
       "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
       "files": [
@@ -1605,6 +1605,56 @@
         "assets/forged/characters/en_infant/en_infant_ao.png",
         "assets/forged/characters/en_infant/en_infant_mask.png",
         "assets/forged/materials/characters/mat_en_infant_skin.tres"
+      ]
+    },
+    {
+      "id": "infant_sleeves",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/forge_infant_sleeves.py",
+      "recipe": "python3 tools/forge/forge_infant_sleeves.py; godot --headless --path . res://tools/import/infant_sleeves.tscn",
+      "purpose": "Two pieces of sleeve over the upper arms of en_folk_f, _f_b and _f_c while they hold an infant: there the skinned gown folds in on itself (scenes/props/village/infant_in_arms.tscn)",
+      "source_material": "computed from the posed gown of en_folk_f; it wears that body's own material",
+      "files": [
+        "assets/forged/characters/clips/infant_sleeves.json",
+        "assets/forged/characters/clips/infant_sleeves.res"
+      ]
+    },
+    {
+      "id": "clips_infant_held",
+      "source": "mocap",
+      "script": "tools/forge/hold_infant_clips.py",
+      "recipe": "python3 tools/forge/hold_infant_clips.py; godot --headless --path . res://tools/import/enemy_clip_libraries.tscn -- --held",
+      "purpose": "A village woman with an infant in her arms: Hold_Infant (standing, 12 s loop), Hold_Infant_Walk and Hold_Infant_Look (6 s, once). Trunk, arms and hands are written by hand as key poses with inverse kinematics; hips and legs of the walk, and what is left of its trunk's movement, are the recorded Villager_Walk_Rec (entry recorded_moves). villager_clips.res contains them too",
+      "recordings": [
+        {
+          "page": "http://mocap.cs.cmu.edu",
+          "author": "Carnegie Mellon University Graphics Lab",
+          "license": "CMU",
+          "credit_line": "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.",
+          "takes": [
+            "07_04"
+          ],
+          "bvh_conversion": "https://github.com/una-dinosauria/cmu-mocap"
+        }
+      ],
+      "files": [
+        "assets/forged/characters/clips/villager_held.json"
+      ]
+    },
+    {
+      "id": "village_cradle",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/forge_cradle.py",
+      "purpose": "Rocking cradle of the village: hewn boards pegged to four posts, two rockers, straw, and a coarse blanket over the infant or thrown back (scenes/props/village/cradle.tscn)",
+      "recipe": "content_src/models/cradle/village_cradle.json",
+      "source_material": "written by hand; seeded numpy noise and a small cloth solver in the script; no outside source. Its two materials (mat_cradle_wood, mat_cradle_blanket) use the project's own painted textures tex_timber and tex_cloth",
+      "files": [
+        "assets/forged/props/village_cradle.glb",
+        "assets/forged/props/village_cradle.json",
+        "assets/forged/props/village_cradle_blanket.glb",
+        "assets/forged/props/village_cradle_blanket_empty.glb"
       ]
     },
     {

@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/props/village/infant_body.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://assets/forged/characters/en_infant/en_infant.glb" id="2_near"]
+[ext_resource type="PackedScene" path="res://assets/forged/characters/en_infant/en_infant_light.glb" id="3_light"]
+
+[node name="Infant" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Near" parent="." instance=ExtResource("2_near")]
+
+[node name="Light" parent="." instance=ExtResource("3_light")]
+visible = false
