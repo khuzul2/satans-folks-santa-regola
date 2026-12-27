@@ -27,6 +27,8 @@ var clear_m: float = 0.0
 var reach_m: Vector2 = Vector2(26.0, 150.0)
 var ground_tone: Color = GROUND_TONE
 var lit_fraction: float = LIT_FRACTION
+var size_range: Vector2 = Vector2(1.5, 2.1)
+var sag: float = 1.0                        # how far a house may hang above or below the underside
 
 
 class Item extends RefCounted:
@@ -52,9 +54,9 @@ func build() -> void:
 			type_name = CHURCH
 			ang = -2.5
 			dist = 130.0
-		var at: Vector3 = Vector3(cos(ang) * dist, ground_y + rng.randf_range(-1.0, 1.0), -20.0 + sin(ang) * dist)
+		var at: Vector3 = Vector3(cos(ang) * dist, ground_y + rng.randf_range(-1.0, 1.0) * sag, -20.0 + sin(ang) * dist)
 		var basis: Basis = Basis(Vector3.RIGHT, PI) * Basis(Vector3.UP, rng.randf_range(0.0, TAU))
-		basis = basis.scaled(Vector3.ONE * rng.randf_range(1.5, 2.1))
+		basis = basis.scaled(Vector3.ONE * rng.randf_range(size_range.x, size_range.y))
 		var item: Item = Item.new()
 		item.xf = Transform3D(basis, at)
 		item.lit = rng.randf() < lit_fraction
