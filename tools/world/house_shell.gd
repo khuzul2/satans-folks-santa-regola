@@ -8,9 +8,14 @@ const DIR: String = "res://content_src/houses/"
 const PANE_IN_M: float = 0.09           # PANE_IN in tools/forge/houses/build.py
 const INNER_FACE_Z: float = -0.19       # a kit wall's inner plaster lies 0.2 behind its outer face, z = 0
 ## Pieces the shell replaces whole; of a window its glass stays.
-const WHOLE: PackedStringArray = ["_corner-exterior-", "_window-shutters-", "_door-frame-", "_prop-chimney", "_window-wide-", "_window-thin-"]
+const WHOLE: PackedStringArray = ["_corner-exterior-", "_window-shutters-", "_door-frame-", "_prop-chimney", "_window-wide-", "_window-thin-", "_roof-front-",
+		"_overhang-roof-"]
+## Of a tiled roof only the tiles go: the boards and rafters under them are still seen from below the eaves.
+const ROOF: String = "_roof-round-tiles-"
+const TILES: String = "mat_slate_roof"
 const WALL: String = "_wall-"
 const STONE_BOX: String = "mat_church_stone"
+const POST_BOX: String = "mat_timber"
 
 ## One surface: arrays for ArrayMesh and its levels of detail.
 class Part:
@@ -103,9 +108,13 @@ static func replaces(mesh_node: MeshInstance3D, piece_path: String, mat: Materia
 	var name: String = mat.resource_path.get_file().get_basename()
 	var box: BoxMesh = mesh_node.mesh as BoxMesh
 	if box != null:
+		if name == POST_BOX:
+			return box.size.x > 6.5 or box.size.y > 3.0                          # the smithy's open front
 		return name == STONE_BOX and (box.size.x > 3.0 or box.size.y > 2.9)      # the plinth and the corners of brick
 	if mat.resource_path.ends_with(VillageBuilder.GLASS):
 		return false
+	if piece_path.contains(ROOF):
+		return name == TILES
 	for part: String in WHOLE:
 		if piece_path.contains(part):
 			return true
@@ -119,6 +128,6 @@ static func outside(piece_path: String, middle: Vector3) -> bool:
 
 ## How far this mesh moves within its piece: panes and glass sit deeper in a forged wall.
 static func shift(mat: Material) -> Vector3:
-	if mat.resource_path.ends_with("_glow.tres") or mat.resource_path.ends_with(VillageBuilder.GLASS):
+	if mat.resource_path.ends_with("window_glow.tres") or mat.resource_path.ends_with(VillageBuilder.GLASS):
 		return Vector3(0.0, 0.0, -PANE_IN_M)
 	return Vector3.ZERO

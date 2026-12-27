@@ -5,6 +5,7 @@ extends TestCase
 const DIR: String = "res://content_src/houses/"
 const BAKED: String = "res://scenes/world/buildings/%s_mesh.res"
 const MAX_SURFACES: int = 9
+const OPEN_ROOM: Dictionary[String, int] = {"poi_smith": 11}      # its room is part of what one sees from outside
 
 
 func _shells() -> PackedStringArray:
@@ -41,7 +42,7 @@ func test_the_baked_houses_show_their_shells() -> void:
 		if not id.begins_with("poi_"):
 			continue
 		var mesh: ArrayMesh = load(BAKED % id)
-		assert_true(mesh.get_surface_count() <= MAX_SURFACES, "%s takes %d draw calls" % [id, mesh.get_surface_count()])
+		assert_true(mesh.get_surface_count() <= (OPEN_ROOM[id] if OPEN_ROOM.has(id) else MAX_SURFACES), "%s takes %d draw calls" % [id, mesh.get_surface_count()])
 		for part: HouseShell.Part in HouseShell.of(id).parts:
 			var found: bool = false
 			for s: int in range(mesh.get_surface_count()):

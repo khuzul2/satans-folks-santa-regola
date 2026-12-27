@@ -251,6 +251,7 @@ static func _lay_shell(merge: Merge) -> void:
 			merge.groups[key] = _only(group, group.indices)
 	for part: HouseShell.Part in merge.shell.parts:
 		var material: Material = VillageBuilder.material(part.material)
+		part.marks = _shell_marks(part, merge)
 		if merge.groups.has(material.resource_path):
 			_join_part(merge.groups[material.resource_path], part)
 			continue
@@ -268,6 +269,17 @@ static func _lay_shell(merge: Merge) -> void:
 		group.indices = part.indices
 		group.lods = part.lods
 		merge.groups["shell:" + part.material] = group
+
+
+## The shell's marks as this house bears them: none in an open room, with the minus of a house that ages by day only (house_age.gdshaderinc).
+static func _shell_marks(part: HouseShell.Part, merge: Merge) -> PackedVector2Array:
+	var out: PackedVector2Array = part.marks.duplicate()
+	for i: int in range(out.size()):
+		if _in_room(part.verts[i], part.normals[i], merge.room):
+			out[i] = Vector2.ZERO
+		elif merge.worn:
+			out[i].x = -out[i].x
+	return out
 
 
 ## A part of the shell joins what the house has of the same material already, its iron: one draw call less. The kit's pieces stay whole at

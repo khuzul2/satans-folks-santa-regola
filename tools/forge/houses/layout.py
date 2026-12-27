@@ -64,6 +64,14 @@ class Wall:
 
 
 @dataclass
+class Roof:
+    """The kit's roof over the house, its ridge along Z: the middle of its foot, how broad and how long the walls below it are."""
+    at: np.ndarray
+    span: int
+    length: float
+
+
+@dataclass
 class House:
     id: str
     walls: list
@@ -72,6 +80,8 @@ class House:
     chimney_top: float
     plinth: tuple            # centre x, z, size x, z, top
     seed: int
+    roof: Roof = None        # None under thatch
+    pents: list = field(default_factory=list)      # the x at which a small roof hangs over the door
 
 
 def parse(path):
@@ -150,6 +160,7 @@ def read(path, house_id):
             if kind:
                 wall.openings.append(Opening(kind, (i + 0.5) * MODULE_M, storey, shut))
         walls.append(wall)
+    walls.sort(key=lambda w: [(0, 1), (1, 0), (0, -1), (-1, 0)].index((int(w.out[0]), int(w.out[2]))))      # round the house: each one's right end meets the next
     chimneys, chimney_top, stacks = [], 0.0, {}
     for n in top:
         if not _piece(n).startswith("prop-chimney"):
@@ -167,4 +178,11 @@ def read(path, house_id):
     sx, sy, sz = [float(x) for x in subs[size]["size"][len("Vector3("):-1].split(",")]
     at = base["xf"][9:]
     seed = sum(ord(c) * (i + 7) * 31 for i, c in enumerate(house_id))
-    return House(house_id, walls, storeys, chimneys, chimney_top, (at[0], at[2], sx, sz, at[1] + 0.5 * sy), seed)
+    roof, pents = None, []
+    for n in top:
+        m = re.match(r"roof-round-tiles-(\d+)x(\d+)$", _piece(n))
+        if m:
+            roof = Roof(n["xf"][9:], int(m[1]), float(m[2]))
+        if _piece(n).startswith("overhang-roof"):
+            pents.append(float(n["xf"][9]))
+    return House(house_id, walls, storeys, chimneys, chimney_top, (at[0], at[2], sx, sz, at[1] + 0.5 * sy), seed, roof, pents)

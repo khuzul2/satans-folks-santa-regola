@@ -14,6 +14,7 @@ from shapely.ops import unary_union
 
 import layout
 import masonry
+import roof
 from layout import AGE_CHIMNEY, AGE_DOOR, AGE_PLAIN, AGE_WINDOW, DOOR_HEAD, MODULE_M, STOREY_M, WINDOW_HEAD
 from masonry import rect
 from mesh import Frame, Relief, Surface, beam, bends, fbm, lining, noise, panel, sheet, stone, sweep, torus
@@ -28,6 +29,8 @@ PLAIN = (AGE_PLAIN, 0.0)
 RUBBLE = Relief(os.path.join(ROOT, "content_src/houses/rubble_height.png"), 3.0, 0.24, 0.80)    # broken_wall is 3 m wide
 STRAYS = (0.012, 0.028, 0.055)            # metres the rubble's three levels of detail may stray from the photograph's relief
 BEHIND = -0.024                          # how deep the skin of rubble lies behind the dressed stones
+LIMED = ("poi_rectory", "poi_priest_house")      # their walls are masonry under lime plaster where the kit's are plain
+TIMBER_GABLE = ("poi_baker",)              # the others close theirs with boards
 
 
 class Forge:
@@ -84,10 +87,16 @@ class Forge:
             j = (i + 1) % len(walls)
             at = masonry.corner_courses(*zones, self.rng, low, high)
             turn = self.rng.random() < 0.5
+            meet = np.linalg.norm(wall.origin + wall.along * wall.width - walls[j].origin) < 0.3
             for a, b in zip(at[:-1], at[1:]):
                 l, s = self.rng.uniform(*long), self.rng.uniform(*short)
                 a2, b2 = a + 0.006, b - 0.006
                 w = wall.width
+                if not meet:                                    # an open front: both walls end there
+                    for k, x0, x1 in ((i, w - l, w), (j, 0, s + 0.16)):
+                        stones[k].append((rect(x0, a2, x1, b2), -0.21))
+                        taken[k].append(rect(x0, a, x1, b))
+                    continue
                 room = self.pier(wall, True, a, b) if turn else self.pier(walls[j], False, a, b)
                 if room < l + 0.16:                             # a narrow pier: one stone from the corner to the opening
                     l = room
@@ -147,6 +156,11 @@ class Forge:
         a, b = (*a, front - 0.5 * deep), (*b, front - 0.5 * deep)
         beam(self.wood, frame, a, b, wide, deep, OUT, self.rng, mark, tone=float(self.rng.uniform(0.78, 1.12)), **more)
 
+    def timber_beam(self, frame, a, b, wide, deep, out, mark, **more):
+        """A beam that stands free, by its axis."""
+        more = {"tone": float(self.rng.uniform(0.75, 1.1)), "chamfer": 0.013, "rough": 0.005} | more
+        beam(self.wood, frame, a, b, wide, deep, out, self.rng, mark, whole=True, caps=True, **more)
+
     def timbered(self, wall, frame, storey):
         """Plaster between hewn posts, rails and braces."""
         rng, b = self.rng, storey * STOREY_M
@@ -204,14 +218,10 @@ class Forge:
             beam(self.wood, frame, (wall.width - 0.085, v0, -0.085), (wall.width - 0.085, v1, -0.085), 0.25, 0.25, OUT, self.rng, PLAIN, chamfer=0.022,
                  rough=0.006, whole=True, tone=float(self.rng.uniform(0.8, 1.05)))
 
-    def infill(self, wall, frame, v0, v1):
-        """Old lime plaster on wattle; where it has fallen, the laths."""
-        seed = int(self.rng.integers(1 << 28))
-        region = rect(0, v0, wall.width, v1)
-        holes = [Polygon(o.outline(0.02)) for o in wall.openings]
-        region = region.difference(unary_union(holes)) if holes else region
+    def bare(self, region, wall, v0, v1, count, seed):
+        """Where the plaster has fallen, and points along the edges of what is left."""
         broken = []
-        for _ in range(int(self.rng.integers(1, 3)) + int(wall.width / 4)):
+        for _ in range(count):
             c = np.array([self.rng.uniform(0.4, wall.width - 0.4), v0 + (v1 - v0) * self.rng.beta(1.1, 2.0)])
             r = self.rng.uniform(0.14, 0.4)
             t = np.linspace(0, 2 * np.pi, 40, endpoint=False)
@@ -227,6 +237,48 @@ class Forge:
                 for l in (line.geoms if hasattr(line, "geoms") else [line]):
                     rims.append(np.array([l.interpolate(s).coords[0] for s in np.arange(0, l.length, 0.03)]))
         shapely.prepare(gone)
+        return gone, np.concatenate(rims) if rims else None
+
+    def limed(self, wall, frame, v0, v1, corner, taken):
+        """A masonry wall under lime plaster: its dressed stones stand out of it, and where it has fallen the rubble shows."""
+        rng = self.rng
+        seed = int(rng.integers(1 << 28))
+        holes, dressed = [], []
+        for o in wall.openings:
+            ring = o.outline()
+            if ring[:, 1].min() >= v1 or ring[:, 1].max() <= v0:
+                continue
+            holes.append(Polygon(ring))
+            spring = ring[:, 1].max() if not o.round else np.sort(ring[ring[:, 0] == ring[:, 0].max()][:, 1])[-1]
+            dressed += [p.intersection(rect(0, v0, wall.width, v1)) for p in masonry.surround(ring, spring, rng, None if o.door else 0.12)]
+        hole = unary_union(holes) if holes else Polygon()
+        dressed = masonry.fit([p.difference(hole) for p in dressed], taken)
+        self.lay(wall, frame, corner, tall=(0.022, 0.042))
+        self.lay(wall, frame, [(p, -0.21) for p in dressed], tall=(0.022, 0.04), tone=(0.8, 1.2))
+        region = rect(0, v0, wall.width, v1).difference(hole)
+        gone, rims = self.bare(region, wall, v0, v1, int(rng.integers(2, 4)) + int(wall.width / 3), seed)
+        front = unary_union([p[0] for p in corner] + dressed)
+        shapely.prepare(front)
+
+        def height(u, v):
+            h = 0.013 + 0.012 * fbm(u * 0.9, v * 0.9, seed + 5) + 0.004 * noise(u * 6, v * 6, seed + 8)
+            return np.where(shapely.contains_xy(gone, u, v), -0.13, h) if not gone.is_empty else h
+
+        def tone(u, v):
+            t = 0.88 + 0.15 * fbm(u * 0.9, v * 0.7, seed + 13)
+            return np.where(shapely.contains_xy(gone, u, v), 0.5, t) if not gone.is_empty else t
+        sheet(self.plaster, frame, region, height, tone, self.sheet_marks(wall), rng, step=0.15, extra=rims)
+        for g in (gone.geoms if hasattr(gone, "geoms") else [gone]):
+            if not g.is_empty and g.geom_type == "Polygon":
+                self.skin(frame, g.buffer(0.03).intersection(region), corner + dressed, self.sheet_marks(wall))
+
+    def infill(self, wall, frame, v0, v1, region=None, count=None, marks=None):
+        """Old lime plaster on wattle; where it has fallen, the laths."""
+        seed = int(self.rng.integers(1 << 28))
+        region = rect(0, v0, wall.width, v1) if region is None else region
+        holes = [Polygon(o.outline(0.02)) for o in wall.openings]
+        region = region.difference(unary_union(holes)) if holes else region
+        gone, extra = self.bare(region, wall, v0, v1, int(self.rng.integers(1, 3)) + int(wall.width / 4) if count is None else count, seed)
 
         def height(u, v):
             h = 0.006 + 0.011 * fbm(u * 1.3, v * 1.3, seed + 5) + 0.004 * noise(u * 7, v * 7, seed + 8)
@@ -236,8 +288,7 @@ class Forge:
             t = 0.88 + 0.13 * fbm(u * 1.1, v * 0.8, seed + 13)
             return np.where(shapely.contains_xy(gone, u, v), 0.22, t) if not gone.is_empty else t
 
-        extra = np.concatenate(rims) if rims else None
-        sheet(self.plaster, frame, region, height, tone, self.sheet_marks(wall), self.rng, step=0.15, extra=extra)
+        sheet(self.plaster, frame, region, height, tone, marks or self.sheet_marks(wall), self.rng, step=0.15, extra=extra)
         if gone.is_empty:
             return
         gu0, gv0, gu1, gv1 = gone.bounds
@@ -382,6 +433,7 @@ class Forge:
                 at = end
 
     def chimney(self, at, wide, deep, high, on_ground):
+        """`on_ground`: it leans on the house from its foot; one that goes on above the walls stands free there."""
         x, y, z = at
         c = lambda dx, dz: np.array([x + dx * wide * 0.5, y, z + dz * deep * 0.5])
         walls = [layout.Wall(c(-1, 1), np.array([1.0, 0, 0]), np.array([0, 0, 1.0]), wide), layout.Wall(c(1, 1), np.array([0, 0, -1.0]), np.array([1.0, 0, 0]), deep),
@@ -390,11 +442,15 @@ class Forge:
         smoke = lambda u, v: (AGE_CHIMNEY, self.h.chimney_top - (y + v))
         stones, _ = self.corners(walls, (0.0, high), long=(0.3, 0.42), short=(0.17, 0.24))
         for w, f, corner in zip(walls, frames, stones):
+            low = 0.0
             if on_ground and w.out[2] > 0.5:
-                continue                                       # it leans on the house
+                low = self.h.storeys * STOREY_M
+                if high < low + 1:
+                    continue
+                corner = [c for c in corner if c[0].centroid.y > low]
             self.lay(w, f, corner, mark=smoke, tilt=0.02)
-            self.skin(f, rect(0, 0, w.width, high), corner, lambda mid: ([0] * len(mid), lambda key, p: smoke(p[0], p[1])))
-        if on_ground:
+            self.skin(f, rect(0, low, w.width, high), corner, lambda mid: ([0] * len(mid), lambda key, p: smoke(p[0], p[1])))
+        if on_ground and high < self.h.storeys * STOREY_M + 1:
             return
         flat = Frame(np.array([x, y + high, z]), (1, 0, 0), UP, up=(0, 0, -1))
         w, d, r = 0.5 * wide + 0.07, 0.5 * deep + 0.07, 0.24
@@ -402,7 +458,46 @@ class Forge:
                      rect(w - r, -d + r, w, d - r)):
             stone(self.stone, flat, poly.buffer(-0.005), 0.07 + self.rng.uniform(-0.012, 0.015), self.rng, smoke(0, high), base=-0.16, tone=0.8, tilt=0.03)
         flue = rect(-w + r - 0.02, -d + r - 0.02, w - r + 0.02, d - r + 0.02)
-        sheet(self.plaster, flat, flue, lambda u, v: 0 * u - 0.12, lambda u, v: 0 * u + 0.02, lambda mid: ([0] * len(mid), lambda key, p: smoke(0, high)), self.rng, step=0.4)
+        sheet(self.stone, flat, flue, lambda u, v: 0 * u - 0.12, lambda u, v: 0 * u + 0.02, lambda mid: ([0] * len(mid), lambda key, p: smoke(0, high)), self.rng, step=0.4)
+
+    def ends(self):
+        """The two sides the roof's gables stand on, front and back, and their frames; an open front has no wall in the plan."""
+        out = []
+        for way in (1.0, -1.0):
+            wall = next((w for w in self.h.walls if w.out[2] * way > 0.5), None)
+            if wall is None:
+                left = next(w for w in self.h.walls if w.out[0] * way < -0.5)
+                wall = layout.Wall(left.origin + left.along * left.width, np.array([way, 0, 0]), np.array([0, 0, way]), float(self.h.roof.span), [["open"]] * self.h.storeys)
+            out.append((wall, Frame(wall.origin, wall.along, wall.out)))
+        return out
+
+    def open_front(self, wall, frame):
+        """Two hewn posts on their stones, the lintel and its braces."""
+        top = STOREY_M * self.h.storeys
+        for u, way in ((0.0, 1), (wall.width, -1)):
+            stone(self.stone, Frame(frame.point((u, 0.0, 0.1)), wall.along, UP, up=-wall.out), rect(-0.27, -0.27, 0.27, 0.27), 0.24, self.rng, PLAIN, base=-0.3, tone=0.85, edge=0.03)
+            self.timber_beam(frame, (u, 0.2, 0.1), (u, top - 0.1, 0.1), 0.33, 0.33, OUT, PLAIN, chamfer=0.03, rough=0.008, bow=0.012)
+            self.timber_beam(frame, (u + way * 0.08, top - 1.05, 0.1), (u + way * 0.92, top - 0.12, 0.1), 0.15, 0.17, OUT, PLAIN, bow=0.02)
+        self.timber_beam(frame, (-0.32, top + 0.02, 0.1), (wall.width + 0.32, top + 0.02, 0.1), 0.32, 0.33, OUT, PLAIN, chamfer=0.028, rough=0.009, bow=0.025)
+
+    def tiled(self):
+        """All that thatch hides on the other houses: shingles, gables and the beams under the eaves."""
+        h = self.h
+        base = STOREY_M * h.storeys
+        roof.cover(self)
+        for wall, frame in self.ends():
+            open_front = wall.styles[0] == ["open"]
+            if open_front:
+                self.open_front(wall, frame)
+            roof.gable(self, wall, frame, base, "timber" if h.id in TIMBER_GABLE else "boards")
+            if wall.out[2] > 0.5:
+                for x in h.pents:
+                    roof.pent(self, wall, frame, float((x - wall.origin[0]) * wall.along[0]))
+        for wall in h.walls:
+            if abs(wall.out[0]) > 0.5:
+                frame = Frame(wall.origin, wall.along, wall.out)
+                for v, front in ((base + 0.12, 0.05), (base + 0.37, 0.075)):
+                    self.timber(frame, (-0.03, v), (wall.width + 0.03, v), 0.265, front, PLAIN, deep=0.24, rough=0.008, bow=0.014)
 
     def run(self):
         h = self.h
@@ -416,6 +511,8 @@ class Forge:
             else:
                 top = max(top, BASE_TOP if s == 0 else 0.0)
                 break
+        if h.id in LIMED:
+            return self.masoned(frames, top if solid[0] else 0.0)
         stones, taken = self.corners(h.walls, (0.04, top))
         for wall, frame, corner, hold in zip(h.walls, frames, stones, taken):
             self.stone_wall(wall, frame, 0.04, top, corner, hold)
@@ -434,8 +531,29 @@ class Forge:
             for o in wall.openings:
                 (self.door_frame if o.door else self.window)(wall, frame, o)
                 self.reveal(wall, frame, o, solid[o.storey])
-        for at, wide, deep, high in h.chimneys:
+        return self.closed()
+
+    def masoned(self, frames, bare):
+        """The walls of a house of masonry: rubble up to `bare`, lime plaster above."""
+        h = self.h
+        high = h.storeys * STOREY_M
+        stones, taken = self.corners(h.walls, (0.04, high))
+        for wall, frame, corner, hold in zip(h.walls, frames, stones, taken):
+            low = [c for c in corner if c[0].centroid.y < bare]
+            if bare:
+                self.stone_wall(wall, frame, 0.04, bare, low, hold)
+                self.timber(frame, (-0.04, bare), (wall.width + 0.04, bare), 0.2, 0.05, PLAIN, bow=0.012)
+            self.limed(wall, frame, max(bare, 0.04), high, [c for c in corner if c[0].centroid.y >= bare], hold)
+            for o in wall.openings:
+                (self.door_frame if o.door else self.window)(wall, frame, o)
+                self.reveal(wall, frame, o, True)
+        return self.closed()
+
+    def closed(self):
+        for at, wide, deep, high in self.h.chimneys:
             self.chimney(at, wide, deep, high, at[1] < 0.5)
+        if self.h.roof is not None:
+            self.tiled()
         return [self.rubble, self.stone, self.plaster, self.wood, self.iron]
 
 
