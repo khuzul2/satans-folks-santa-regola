@@ -5,4 +5,5 @@ extends Resource
 @export var id: StringName
 @export var npc_id: StringName
 @export var start_id: StringName
+@export var dream: bool = false                      # a talk in the dream village (studio/talk/plan.md)
 @export var nodes: Array[DialogueNode] = []

@@ -45,6 +45,7 @@ var streamer: WorldStreamer
 var player: Player
 var sleep_spot: SleepSpot
 var visit: DreamVisit                    # the way into the dream village and back
+var talks: TalkService                   # conversations; outside the streamed world, so it runs while that stands still
 var _wake_marker: Marker3D
 var is_ready_to_play: bool = false
 var in_yard: bool = false
@@ -89,6 +90,9 @@ func _ready() -> void:
 	visit = DreamVisit.new()
 	visit.main = self
 	add_child(visit)
+	talks = TalkService.new()
+	talks.name = "Talks"
+	add_child(talks)
 	var back: bool = false
 	if saves != null:
 		saves.apply_opening()
@@ -168,6 +172,7 @@ func _reload(prepared_signal: Signal) -> void:
 		get_tree().paused = false
 		for i: int in range(2):
 			await get_tree().process_frame
+	talks.close(&"forced")
 	ProjectilePool.reset()
 	DismemberGuard.clear()
 	BloodFx.smear_pending = 0
@@ -472,6 +477,8 @@ func enter_yard() -> void:
 		return
 	_switching = true
 	pause_menu.blocked = true
+	talks.close(&"forced")
+	Game.state.dialogue = DialogueState.new()
 	await fade.fade_to(1.0, SWITCH_FADE_S)
 	if _run_over():                          # killed while the picture faded
 		await fade.fade_to(0.0, SWITCH_FADE_S)

@@ -1,0 +1,358 @@
+class_name TalkService
+extends Node
+## Opens and closes talks in the game (studio/talk/plan.md). A child of GameMain, never of the streamed world, so that it runs
+## while the world stands still (the dream). Everything a talk takes (the clock's speed, the player's state, the speaker's day)
+## is given back in one place, `_on_closed`, whatever ends it. StateDialogue hands it the player's commands.
+
+signal opened(talk: Talk)
+signal ended(npc_id: StringName, reason: StringName)
+
+const CHECK: StringName = &"dialogue"        # Soul: a provoked temptation waits for the end of the talk
+const LAST_REACTION: int = VillageRules.Reaction.STARE     # who only looks or listens can still be spoken to
+
+static var _current: TalkService = null
+
+var talk: Talk = null
+var tuning: TalkTuning = load(TalkTuning.PATH) as TalkTuning
+
+var _npc: StringName = &""
+var _dream: bool = false
+var _speaker: Node3D = null
+var _brain: VillagerBrain = null
+var _player: Player = null
+var _health: float = 0.0
+var _wounds: int = 0
+var _open_frame: int = 0
+var _hold_s: float = 0.0
+var _cede_armed: bool = false                # the Cede key has been up since this line appeared
+var _turn_s: float = 0.0
+var _yaw_from: float = 0.0
+var _pitch_from: float = 0.0
+var _waited_s: float = 0.0                   # for the speaker of a saved talk
+
+
+static func current() -> TalkService:
+	return _current if is_instance_valid(_current) else null
+
+
+## The conversation of this person in the waking world, or &"".
+static func dialogue_for(npc_id: StringName) -> StringName:
+	for res: Resource in Content.all_of(DialogueDef):
+		var def: DialogueDef = res as DialogueDef
+		if def.npc_id == npc_id and not def.dream:
+			return def.id
+	return &""
+
+
+func _enter_tree() -> void:
+	_current = self
+
+
+func _exit_tree() -> void:
+	# The game is being left: the talk is dropped, not closed, so that the last save still holds it.
+	if talk != null:
+		_disconnect()
+		talk = null
+		Clock.set_dialogue(false)
+		Soul.withdraw_cede()
+		Soul.set_check_blocked(CHECK, false)
+	if _current == self:
+		_current = null
+
+
+func _ready() -> void:
+	Bus.run_ended.connect(_on_run_ended)
+	Bus.player_wounded.connect(_on_wounded)
+
+
+## Whether the prompt on this person's body would open a talk now.
+func can_open(npc_id: StringName) -> bool:
+	var id: StringName = dialogue_for(npc_id)
+	if talk != null or id == &"":
+		return false
+	var speaker: CombatActor = _body_of(npc_id)
+	var p: Player = _find_player()
+	return speaker != null and p != null and _player_ready(p) and speaker_ready(speaker) and _flat(p, speaker) <= tuning.reach_m
+
+
+## Whether this person is in a state to be spoken to: awake, up, calm, and not on the way through a door.
+func speaker_ready(a: CombatActor) -> bool:
+	if a.dormant or a.body != CombatActor.Body.LIVE or a.bleed_left_s > 0.0 or a.is_in_group(GroupNames.HOSTILE):
+		return false
+	var brain: VillagerBrain = a.brain as VillagerBrain
+	if brain == null or brain.provoked or brain.coming_out or brain.state == Brain.S.FLEE or brain.state == Brain.S.COWER:
+		return false
+	var mood: VillageMood = brain.mood as VillageMood
+	if mood != null and (mood.is_fighting() or mood.finding_left_s > 0.0 or mood.reaction > LAST_REACTION):
+		return false
+	var director: VillageDirector = VillageDirector.current()
+	return director == null or director.body_of(a.actor_id) != a or director.may_talk(a.actor_id)
+
+
+## Null = refused. A talk of the dream takes any Node3D for a speaker; its owner opens and closes it.
+func open(dialogue_id: StringName, speaker: Node3D) -> Talk:
+	return _open(dialogue_id, speaker, &"")
+
+
+func close(reason: StringName = &"forced") -> void:
+	if talk != null:
+		talk.close(reason)
+
+
+## 0 to 1: how much of the hold the Cede key has made.
+func cede_fraction() -> float:
+	if talk == null or talk.line == null or talk.line.cede_sin < 0:
+		return 0.0
+	return clampf(_hold_s / maxf(tuning.cede_hold_s, 0.01), 0.0, 1.0)
+
+
+func _open(dialogue_id: StringName, speaker: Node3D, at_node: StringName) -> Talk:
+	var p: Player = _find_player()
+	if talk != null or p == null or speaker == null or not speaker.is_inside_tree() or not Content.has_def(dialogue_id):
+		return null
+	var def: DialogueDef = Content.get_def(dialogue_id) as DialogueDef
+	if def == null or not _player_ready(p):
+		return null
+	var actor: CombatActor = speaker as CombatActor
+	if not def.dream and (actor == null or actor.actor_id != def.npc_id or not speaker_ready(actor) or _flat(p, speaker) > tuning.reach_m):
+		return null
+	var first: StringName = at_node if at_node != &"" else def.start_id
+	if DialogueRules.resolve(def, first, TalkFacts.gather(def.npc_id)) == null:
+		return null
+	if p.combat.weapon != null and not p.combat.put_away():
+		return null
+	p.ire.withdraw()
+	if not p.request_state(PlayerFsm.Id.DIALOGUE):
+		return null
+	_player = p
+	_speaker = speaker
+	_npc = def.npc_id
+	_dream = def.dream
+	_wounds = Game.state.player.wound_points
+	_open_frame = Engine.get_physics_frames()
+	_turn_s = 0.0
+	_yaw_from = p.rotation.y
+	_pitch_from = p.head.rotation.x
+	_waited_s = 0.0
+	var opening: Talk = Talk.new(def, speaker.global_position)
+	talk = opening
+	opening.line_shown.connect(_on_line)
+	opening.closed.connect(_on_closed)
+	if actor != null:
+		_health = actor.health
+		actor.damaged.connect(_on_speaker_hurt)
+		actor.died.connect(_on_speaker_died)
+		_hold_speaker(actor.brain as VillagerBrain)
+	if not _dream:
+		Clock.set_dialogue(true)
+	Soul.set_check_blocked(CHECK, true)
+	Bus.dialogue_started.emit(_npc)
+	opened.emit(opening)
+	opening.begin(at_node)
+	return opening
+
+
+func _hold_speaker(brain: VillagerBrain) -> void:
+	_brain = brain
+	if brain == null:
+		return
+	var mood: VillageMood = brain.mood as VillageMood
+	if mood != null and mood.reaction != VillageRules.Reaction.NONE:
+		mood.end()
+	brain.routine_paused = true
+	brain.talking = true
+
+
+## The speaker's day goes on, unless a fright or a fight has them now.
+func _release_speaker() -> void:
+	if _brain == null:
+		return
+	_brain.talking = false
+	var mood: VillageMood = _brain.mood as VillageMood
+	if not _brain.provoked and (mood == null or (mood.reaction == VillageRules.Reaction.NONE and not mood.is_fighting())):
+		_brain.resume_routine()
+	_brain = null
+
+
+func _on_line(line: TalkLine) -> void:
+	_hold_s = 0.0
+	_cede_armed = false
+	Soul.withdraw_cede()                     # another line, another temptation or none
+	if line.cede_sin >= 0:
+		Soul.offer_cede(line.cede_sin as Enums.Sin, talk.cede_context())
+
+
+func _on_closed(reason: StringName) -> void:
+	if talk == null:
+		return
+	var npc: StringName = _npc
+	_disconnect()
+	_release_speaker()
+	talk = null
+	_speaker = null
+	_hold_s = 0.0
+	Soul.withdraw_cede()
+	if not _dream:
+		Clock.set_dialogue(false)
+	if is_instance_valid(_player):
+		_player.attack_wanted = false
+		_player.input.buffer.clear()         # the press that ended it does nothing else
+		if _player.state_id == PlayerFsm.Id.DIALOGUE:
+			_player.request_state(PlayerFsm.Id.FREE)
+	Soul.set_check_blocked(CHECK, false)
+	Log.info(&"social", &"talk_closed", {"npc": npc, "reason": reason})
+	Bus.dialogue_ended.emit(npc)
+	ended.emit(npc, reason)
+
+
+func _disconnect() -> void:
+	if talk != null:
+		talk.line_shown.disconnect(_on_line)
+		talk.closed.disconnect(_on_closed)
+	if not is_instance_valid(_speaker):
+		return
+	var actor: CombatActor = _speaker as CombatActor
+	if actor != null:
+		actor.damaged.disconnect(_on_speaker_hurt)
+		actor.died.disconnect(_on_speaker_died)
+
+
+## StateDialogue is being left by somebody else (the player went down, a scripted state).
+func state_left(to_id: int) -> void:
+	close(&"harm" if to_id == PlayerFsm.Id.DOWN else &"forced")
+
+
+func _on_run_ended(_cause: Enums.RunEnd) -> void:
+	close(&"forced")
+
+
+func _on_speaker_hurt(_info: HitInfo, _result: HitResult) -> void:
+	close(&"harm")
+
+
+func _on_speaker_died(_actor: CombatActor, _info: HitInfo) -> void:
+	close(&"harm")
+
+
+func _on_wounded(points: int, _tier: Enums.WoundTier) -> void:
+	if points > _wounds:
+		close(&"harm")
+
+
+## One physics frame of the player's command, from StateDialogue. The press that opened the talk is not an answer.
+func drive(cmd: PlayerCommand, delta: float) -> void:
+	if talk == null or talk.line == null or Engine.get_physics_frames() <= _open_frame:
+		return
+	if talk.line.cede_sin >= 0:
+		if not cmd.is_held(InputActions.CEDE):
+			_cede_armed = true
+			_hold_s = 0.0
+		elif _cede_armed:
+			_hold_s += delta
+			if _hold_s >= tuning.cede_hold_s - 0.0001:
+				_hold_s = 0.0
+				_cede_armed = false
+				talk.cede()
+				return
+	if cmd.nav != 0:
+		talk.select(cmd.nav)
+	elif cmd.cycle != 0:
+		talk.select(cmd.cycle)
+	if cmd.slot > 0 and not cmd.from_pad:
+		talk.choose(cmd.slot - 1)
+	elif cmd.is_pressed(InputActions.INTERACT) or cmd.is_pressed(InputActions.ATTACK):
+		talk.confirm()
+
+
+func _physics_process(delta: float) -> void:
+	if talk == null:
+		_take_up_saved(delta)
+		return
+	var why: StringName = _reason_to_end()
+	if why != &"":
+		close(why)
+		return
+	_ease_look(delta)
+	if talk.line != null and talk.line.cede_sin >= 0:
+		Soul.offer_cede(talk.line.cede_sin as Enums.Sin, talk.cede_context())
+
+
+func _reason_to_end() -> StringName:
+	# A speaker taken out of the world is seen here and not by a signal: while the game is being left no tick runs, so
+	# that the talk is still in the last save.
+	if not is_instance_valid(_player) or not is_instance_valid(_speaker) or not _speaker.is_inside_tree():
+		return &"forced"
+	if _player.wounds.dead or _player.wounds.in_combat() or _player.state_id != PlayerFsm.Id.DIALOGUE:
+		return &"harm"                       # in_combat: somebody has set on the player
+	var actor: CombatActor = _speaker as CombatActor
+	if actor != null:
+		if actor.is_dead() or actor.health < _health:
+			return &"harm"
+		if _brain != null:
+			var mood: VillageMood = _brain.mood as VillageMood
+			if _brain.provoked or actor.brain != _brain \
+					or (mood != null and (mood.is_fighting() or mood.reaction != VillageRules.Reaction.NONE)):
+				return &"harm"
+		var director: VillageDirector = VillageDirector.current()
+		if director != null and director.body_of(actor.actor_id) == actor and director.is_called_away(actor.actor_id):
+			return &"forced"
+	return &"left" if _flat(_player, _speaker) > tuning.reach_m else &""
+
+
+func _ease_look(delta: float) -> void:
+	if _turn_s >= tuning.turn_s:
+		return
+	_turn_s += delta
+	var to: Vector3 = _face_of(_speaker) - _player.camera.global_position
+	var k: float = smoothstep(0.0, 1.0, _turn_s / maxf(tuning.turn_s, 0.01))
+	_player.set_look(lerp_angle(_yaw_from, atan2(-to.x, -to.z), k), lerpf(_pitch_from, atan2(to.y, Vector2(to.x, to.z).length()), k))
+
+
+func _face_of(speaker: Node3D) -> Vector3:
+	var actor: CombatActor = speaker as CombatActor
+	if actor != null and actor.skeleton != null:
+		var bone: int = actor.skeleton.find_bone("Head")
+		if bone >= 0:
+			return actor.skeleton.global_transform * actor.skeleton.get_bone_global_pose(bone).origin
+	return speaker.global_position + Vector3.UP * tuning.face_height_m
+
+
+## After a load in the middle of a talk: the same line again, once the speaker stands near; after a while it is let go.
+func _take_up_saved(delta: float) -> void:
+	var saved: DialogueState = Game.state.dialogue
+	var p: Player = _find_player()
+	if saved.npc_id == &"" or p == null or not p.can_process():
+		_waited_s = 0.0
+		return
+	var id: StringName = dialogue_for(saved.npc_id)
+	var speaker: CombatActor = _body_of(saved.npc_id)
+	if id != &"" and speaker != null and _open(id, speaker, saved.node_id) != null:
+		return
+	_waited_s += delta
+	if id == &"" or _waited_s >= tuning.resume_wait_s:
+		_waited_s = 0.0
+		Game.state.dialogue = DialogueState.new()
+
+
+func _player_ready(p: Player) -> bool:
+	return not p.wounds.dead and not p.wounds.in_combat() and not Soul.is_in_ire() and not p.is_mantling() \
+			and PlayerFsm.allowed(p.state_id, PlayerFsm.Id.DIALOGUE)
+
+
+func _find_player() -> Player:
+	return get_tree().get_first_node_in_group(GroupNames.PLAYER) as Player
+
+
+func _body_of(npc_id: StringName) -> CombatActor:
+	var director: VillageDirector = VillageDirector.current()
+	if director != null and director.body_of(npc_id) != null:
+		return director.body_of(npc_id)
+	for n: Node in get_tree().get_nodes_in_group(&"combat_actor"):
+		var a: CombatActor = n as CombatActor
+		if a != null and a.actor_id == npc_id and not a.is_dead():
+			return a
+	return null
+
+
+static func _flat(a: Node3D, b: Node3D) -> float:
+	return Vector2(a.global_position.x - b.global_position.x, a.global_position.z - b.global_position.z).length()

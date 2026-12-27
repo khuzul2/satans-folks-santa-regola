@@ -135,6 +135,13 @@ func _dream_command(cmd: PlayerCommand) -> PlayerCommand:
 			out.held[action] = true
 		if cmd.released.has(action):
 			out.released[action] = true
+	if state_id == PlayerFsm.Id.DIALOGUE:     # what a talk needs besides: confirm, the numbers and the wheel
+		if cmd.pressed.has(InputActions.ATTACK):
+			out.pressed[InputActions.ATTACK] = true
+		out.slot = cmd.slot
+		out.cycle = cmd.cycle
+		out.nav = cmd.nav
+		out.from_pad = cmd.from_pad
 	return out
 
 
@@ -159,7 +166,8 @@ func _physics_process(delta: float) -> void:
 	_apply_look(cmd.look)
 	if state_id == PlayerFsm.Id.DOWN or wounds.dead:
 		ire.withdraw()                                  # a downed or dead player is not offered the Cede
-	if state_id != PlayerFsm.Id.DOWN:
+	var talking: bool = state_id == PlayerFsm.Id.DIALOGUE      # its keys are the talk's: no weapon, light, bandage or Ire
+	if state_id != PlayerFsm.Id.DOWN and not talking:
 		if cmd.is_pressed(InputActions.TOGGLE_LIGHT):
 			var held: PlayerLantern = off_hand.held_light()
 			if held != null:
@@ -172,7 +180,9 @@ func _physics_process(delta: float) -> void:
 	if not dreaming:
 		wounds.tick(delta)
 		blood_on.tick(delta)
-	if state_id != PlayerFsm.Id.DOWN and not dreaming:
+	if talking:
+		ire.withdraw()
+	elif state_id != PlayerFsm.Id.DOWN and not dreaming:
 		ire.tick(delta, cmd.is_held(InputActions.CEDE))
 		execution.tick()
 		if input.buffer.has(PlayerExecution.ACTION):
@@ -187,7 +197,7 @@ func _physics_process(delta: float) -> void:
 	# Ire is only offered from wounds that cap the bar, so the cap waits until it ends: the rampage starts full.
 	var cap_factor: float = 1.0 if Soul.is_in_ire() else PlayerRules.max_stamina_factor(tuning, wounds)
 	stamina.tick(delta, held_back * Soul.modifier(&"stamina_regen") * PlayerRules.regen_factor(tuning, wounds), cap_factor)
-	if cmd.is_pressed(InputActions.BANDAGE) and state_id != PlayerFsm.Id.BANDAGE:
+	if cmd.is_pressed(InputActions.BANDAGE) and state_id != PlayerFsm.Id.BANDAGE and not talking:
 		bandage_wanted = true
 	elif not cmd.is_held(InputActions.BANDAGE):
 		bandage_wanted = false
@@ -196,7 +206,7 @@ func _physics_process(delta: float) -> void:
 		attack_wanted = false
 	elif cmd.is_pressed(InputActions.ATTACK):
 		attack_wanted = true
-	var may_switch: bool = not ranged.locks_switch()       # the crossbow is winding: no switching (PlayerRanged)
+	var may_switch: bool = not ranged.locks_switch() and not talking # the crossbow is winding: no switching (PlayerRanged)
 	if cmd.slot > 0 and may_switch:
 		combat.switch_to(cmd.slot)
 	if cmd.cycle != 0 and may_switch:

@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://src/ui/interact_prompt.gd" id="1"]
 [ext_resource type="Script" path="res://src/ui/stamina_indicator.gd" id="2"]
@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://src/ui/ranged_hud.gd" id="ranged_hud"]
 [ext_resource type="Script" path="res://src/ui/action_ring.gd" id="7"]
 [ext_resource type="Script" path="res://src/ui/weapon_notice.gd" id="weapon_notice"]
+[ext_resource type="Script" path="res://src/ui/dialogue_view.gd" id="dialogue_view"]
 
 [node name="Hud" type="CanvasLayer"]
 layer = 10
@@ -75,3 +76,10 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("weapon_notice")
+
+[node name="DialogueView" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("dialogue_view")

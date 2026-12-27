@@ -17,6 +17,7 @@ const SQUEEZE_ALONE_M: float = 0.55         # ...unless another is this near in 
 var mood: RefCounted = null                 # M3-05: `tick(delta) -> bool`, true while a reaction owns the body; null = none
 var routine_paused: bool = false            # set by whoever takes the body; `resume_routine` gives it back
 var coming_out: bool = false                # called out of a house (P3-140): nothing takes the body until it is through the door
+var talking: bool = false                   # in a conversation with the player (TalkService): stands or sits, and faces them
 
 # The order of the VillageDirector for this tick.
 var goal: Vector3 = Vector3.INF             # INF = stand where you are
@@ -90,7 +91,7 @@ func on_recovered() -> void:
 func tick(delta: float) -> void:
 	if state == S.DEAD:
 		return
-	if mood != null and not coming_out and mood.call(&"tick", delta) == true:
+	if mood != null and not coming_out and not talking and mood.call(&"tick", delta) == true:
 		actor.holds_place = false
 		return
 	if provoked:
@@ -103,10 +104,27 @@ func tick(delta: float) -> void:
 	if actor.body != CombatActor.Body.LIVE:
 		return
 	state_time += delta
+	if talking:
+		_listen(delta)
+		return
 	if routine_paused:
 		actor.play_locomotion()
 		return
 	_routine(delta)
+
+
+func _listen(delta: float) -> void:
+	actor.holds_place = true
+	if actor.seated:
+		actor.play(&"act_sit")
+		return
+	var player: Node3D = actor.target()
+	if player != null:
+		actor.turn_toward(player.global_position, delta)
+	if actor.horizontal_speed() > 0.25:
+		actor.play_locomotion()
+	else:
+		actor.play(&"idle")
 
 
 ## People standing round a place push a walker back from its middle, round and round: when one has come no nearer for a moment, one

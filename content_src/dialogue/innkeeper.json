@@ -1,0 +1,17 @@
+{
+  "id": "dlg_innkeeper", "npc": "npc_innkeeper", "start": "in",
+  "nodes": [
+    {"id": "in", "fork": [
+      {"to": "again", "if": [{"flag": "met_innkeeper"}]},
+      {"to": "first"}]},
+    {"id": "first", "say": "You were up in the night.", "do": [{"flag": "met_innkeeper"}], "choices": [
+      {"say": "Whose bed is that?", "to": "refuses", "if": [{"flag": "dream_met_mestema"}]},
+      {"say": "Good day."}]},
+    {"id": "refuses", "say": "A guest's.", "choices": [
+      {"cede": "pride", "whisper": "Make him.", "say": "Look at me when you lie.", "to": "breaks"},
+      {"say": "As you like.", "to": "first"}]},
+    {"id": "breaks", "say": "My brother's.", "to": "breaks_2"},
+    {"id": "breaks_2", "say": "I made the bed that evening."},
+    {"id": "again", "say": "Good day to you."}
+  ]
+}

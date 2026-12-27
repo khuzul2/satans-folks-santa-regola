@@ -574,7 +574,7 @@ GameState
   miclet: MicletState    present, woken, dead, truce_until, murder_due, driven_off_until, garlic_left, first_seen_run, night_key, night_count, opening_over
   church: ChurchState    letter_written, letter_stolen, arrival_day, pairs_alive, inquisitor_dead
   world: WorldState      doors, containers, evidence, dropped_lights, stuck_projectiles, seal_chains_left
-  dialogue: DialogueState  npc_id, node_id (empty when not talking)
+  dialogue: DialogueState  npc_id, node_id (empty when not talking; written after the node's effects, never for a dream talk)
   rng: Dictionary[StringName, int]          state of every random stream
 ```
 
@@ -583,6 +583,8 @@ GameState
 - **When:** every 60 s, at each bell, after each deed, Cede, wound tier change, death and sale, and on quit. Serialise on the main thread (at most 2 ms), write on a worker thread.
 - On death the Legacy result is computed and saved **before** the death screen appears. Closing the game cannot undo a death.
 - `version` grows with each change; `src/meta/migrations/` holds one pure function per step, and a golden save per version is kept in `tests/golden/saves/`.
+
+**Talking (M3-01, studio/talk/plan.md).** `TalkService` (a child of `GameMain`, outside the streamed world) opens and closes a `Talk` (`src/social/`): `Clock.set_dialogue`, the player's `DIALOGUE` state, the villager's routine (`VillagerBrain.talking`) and `Bus.dialogue_started/ended` are taken and given back there. `TalkSpot` is the Interactable on the body of a villager who has a conversation. After a load the service reopens `GameState.dialogue` at its node without applying the node's effects again, or clears it after `TalkTuning.resume_wait_s`. No save format change.
 
 **The dream village (P3-151, game-design.md 12.5).** `DreamVisit` (`src/meta/`, a child of `GameMain`) owns the bed for the dead (`DreamBed` on the inn's `SleepSpot`) and the visit: it holds `Clock` with the reason `visit`, stops the streamed world's children (all but the environment) and the lights on the ground with `PROCESS_MODE_DISABLED`, sets `Player.dreaming` (walk, look and interact only; wounds, blood and Ire do not tick), hands the left hand to a `DreamCandle` (`OffHand.hold_candle`), and tells `SaveSession.visiting` so that a file written meanwhile holds the bedside. The used night is the RunState flag `visit_night` (day + 1); no save format change. Numbers: `content/rules/dream_visit.tres` (`VisitTuning`). The place keeps this contract: `class_name DreamTown extends Node3D`, `SCENE_PATH`, `enter(player)`, `leave()`, `signal finished`, `fade_out_candle(share)` (1..0 of the visit left, every tick), `static prewarm(host)`.
 
@@ -602,18 +604,18 @@ All ids are `snake_case` with a type prefix and never change once merged.
 | `PlaceDef` | `content/places/` | `poi_ plc_` | chunk, position, facing, owner, trespass hours. Exported from the scenes by a tool |
 | `ActorDef` | `content/actors/` | `npc_ en_ amb_` | `age_group`, `age_years` (0 unknown), `infant`, `can_lust`, faction, scene, brain, `combat_profile` (an `en_` id), health, armour, loot, schedule, voice |
 | `ScheduleDef` | `content/schedules/` | `sch_` | entries |
-| `DialogueDef` | `content/dialogue/` | `dlg_` | nodes, choices, conditions, effects, bark ids |
+| `DialogueDef` | `content/dialogue/` | `dlg_` | npc, start, `dream`, nodes (a node without text is a fork), choices (`cede_sin`, `whisper_key`), conditions, effects, bark ids. Built from JSON, never edited |
 | `TruthDef` | `content/truths/` | `tru_` | witness, second source, journal text |
 | `BarkSet`, `AudioCue` | `content/audio/` | `brk_ cue_` | files, volume, distance, weight, subtitle |
 | `LightKey` | `content/light/` | `lit_` | colours, energies, fog |
-| `*Tuning` | `content/rules/` | – | `combat.tres`, `sin.tres`, `shadow.tres`, `shadow_rules_slice.tres`, `standing.tres`, `detection.tres`, `clock.tres`, `economy.tres` |
+| `*Tuning` | `content/rules/` | – | `talk.tres`, `combat.tres`, `sin.tres`, `shadow.tres`, `shadow_rules_slice.tres`, `standing.tres`, `detection.tres`, `clock.tres`, `economy.tres` |
 
 Rules:
 
 - `.tres` files are written by hand as text, without `uid=` entries. Reference scripts by path. Typed arrays look like `Array[ExtResource("2")]([SubResource("a")])` (tested).
-- **Dialogue** is authored as JSON in `content_src/dialogue/<npc>.json` and compiled by `tools/validate/build_dialogue.tscn`, because graphs are painful in `.tres`. Both files are committed. A test fails if they differ.
-- **Conditions and effects** are small typed resources (`CondStatus`, `CondTruth`, `CondItem`, `CondShadow`, `EffGiveItem`, `EffStanding`, `EffDeed`, `EffFlag`…), never expressions in strings.
-- `tools/validate/content.tscn` checks: unique ids, existing references, reachable dialogue nodes, an exit from every node, every Truth with two sources, every ritual ingredient obtainable, every `can_lust` actor an adult, no child with a loot or ingredient role, all text keys present in `content_src/text/`, every deed of game-design.md §6 and §10 defined once.
+- **Dialogue** is authored as JSON in `content_src/dialogue/<npc>.json`, words included (format: studio/talk/plan.md), and compiled by `tools/validate/build_dialogue.tscn` to `content/dialogue/dlg_*.tres` and `content_src/text/dialogue.csv`, because graphs are painful in `.tres`. All are committed. A test fails if they differ.
+- **Conditions and effects** are small typed resources (`CondFlag`, `CondItem`, `CondStatus`, `CondShadow`, `CondTruth`, `CondPennies`, `CondBlood`, `CondHours`, `CondNpcDead`, `CondObsessed`, `CondDeed`; `EffFlag`, `EffGiveItem`, `EffStanding`, `EffDeed`, `EffPennies`, `EffFindTruth`, `EffSpeakTruth`), never expressions in strings. `DialogueRules` (pure) reads them against a `TalkFacts` copy.
+- `tools/validate/content.tscn` checks: unique ids, existing references, reachable dialogue nodes, an exit from every node, every dialogue fork with an unconditional last branch, every node with choices one free of conditions and sin, at most four plain choices and one forced one, nothing done in a dream talk, every Truth with two sources, every ritual ingredient obtainable, every `can_lust` actor an adult, no child with a loot or ingredient role, all text keys present in `content_src/text/`, every deed of game-design.md §6 and §10 defined once.
 
 ## 11. Shaders
 

@@ -5,6 +5,7 @@ extends RefCounted
 ## Every problem is one line `fail <rule> <detail>`; the rule names are the fixture names in
 ## tests/fixtures/validate/content/.
 
+const MAX_PLAIN_CHOICES: int = 4
 ## Property -> what the id refers to. A reference may name any definition (`any`).
 const REF_SINGLE: Array[String] = [
 	"combat_profile", "schedule_id", "weapon_id", "item_id", "truth_id", "deed_id", "place_id",
@@ -272,6 +273,50 @@ func _check_dialogue(d: DialogueDef) -> void:
 	for id: StringName in reach:
 		if not can_end.has(id):
 			fail("dialogue_no_exit", "%s node %s has no way to end the conversation" % [d.id, id])
+	_check_talk(d)
+
+
+## The rules of a conversation (studio/talk/plan.md): a fork always leads on, nobody is stuck or faced with more than four
+## answers, one temptation a line, and nothing is done in a dream. A node without a text is a fork.
+func _check_talk(d: DialogueDef) -> void:
+	var speaker: ActorDef = (defs[d.npc_id] as ActorDef) if defs.has(d.npc_id) else null
+	var child: bool = speaker != null and not CedeRules.talk_target_allowed(speaker)
+	for n: DialogueNode in d.nodes:
+		var at: String = "%s node %s" % [d.id, n.id]
+		if d.dream:
+			_check_dream_effects(n.effects, at)
+		if n.text_key == &"":
+			var last: DialogueChoice = null if n.choices.is_empty() else n.choices[n.choices.size() - 1]
+			if last == null or not last.conditions.is_empty():
+				fail("dialogue_fork", "%s is a fork without a last branch that has no conditions" % at)
+			continue
+		var plain: int = 0
+		var forced: int = 0
+		var free: bool = false
+		for c: DialogueChoice in n.choices:
+			if d.dream:
+				_check_dream_effects(c.effects, at)
+			if c.cede_sin >= 0:
+				forced += 1
+				if child or (c.cede_sin == Enums.Sin.LUST and speaker != null and not CedeRules.lust_target_allowed(speaker)):
+					fail("dialogue_tempts_forbidden", "%s tempts with a person who may never be part of it" % at)
+			else:
+				plain += 1
+				free = free or c.conditions.is_empty()
+		if not n.choices.is_empty() and not free:
+			fail("dialogue_no_free_choice", "%s has no answer without conditions and without a sin" % at)
+		if plain > MAX_PLAIN_CHOICES:
+			fail("dialogue_choice_count", "%s has %d answers, at most %d" % [at, plain, MAX_PLAIN_CHOICES])
+		if forced > 1:
+			fail("dialogue_two_cedes", "%s has %d answers that a sin forces, at most one" % [at, forced])
+		if d.dream and forced > 0:
+			fail("dialogue_dream", "%s tempts in a dream" % at)
+
+
+func _check_dream_effects(effects: Array[Eff], at: String) -> void:
+	for e: Eff in effects:
+		if e is EffDeed or e is EffStanding or e is EffFindTruth or e is EffSpeakTruth:
+			fail("dialogue_dream", "%s does a deed, Standing or a Truth in a dream" % at)
 
 
 func _nexts(n: DialogueNode) -> Array[StringName]:

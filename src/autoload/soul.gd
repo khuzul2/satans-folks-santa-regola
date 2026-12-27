@@ -133,6 +133,11 @@ func _add_shadow_points(points: int) -> void:
 		Bus.shadow_changed.emit(old_level, new_level)
 
 
+## Standing changed by something that is no deed (a line of a conversation, EffStanding).
+func add_standing(delta_hundredths: int) -> void:
+	_add_standing(delta_hundredths)
+
+
 func _add_standing(delta_hundredths: int) -> void:
 	if delta_hundredths == 0:
 		return
