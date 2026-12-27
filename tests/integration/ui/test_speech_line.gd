@@ -54,3 +54,28 @@ func test_the_lines_of_the_bell_keep_their_queue() -> void:
 	Bus.line_said.emit(&"amb_04", &"C")
 	Bus.line_said.emit(&"amb_05", &"ST_y")
 	assert_eq(_waiting(), ["B", "C", "ST_y"] as Array[String])
+
+
+func test_last_words_and_shut_words_show_without_subtitles() -> void:
+	Settings.subtitles = false
+	Bus.line_said.emit(&"amb_01", &"DLG_X_F_PRIDE")
+	assert_eq(_waiting(), [] as Array[String], "the bell's lines stay off")
+	Bus.line_said.emit(&"amb_02", &"DLG_X__SHUT")
+	_view._process(0.0)
+	assert_true(_view.label.text.ends_with("DLG_X__SHUT"))
+	Bus.line_said.emit(&"amb_03", &"DLG_X_LAST_1")
+	_view._process(0.0)
+	assert_true(_view.label.text.ends_with("DLG_X_LAST_1"), "at once")
+
+
+func test_last_words_cut_in_and_small_talk_does_not_drop_them() -> void:
+	Bus.line_said.emit(&"amb_01", &"A")
+	_view._process(0.0)
+	Bus.line_said.emit(&"amb_02", &"B")
+	Bus.line_said.emit(&"amb_03", &"DLG_X_LAST_1")
+	_view._process(0.0)
+	assert_true(_view.label.text.ends_with("DLG_X_LAST_1"), "not after the line of the bell")
+	Bus.line_said.emit(&"amb_04", &"ST_x")
+	_view._process(0.0)
+	assert_true(_view.label.text.ends_with("DLG_X_LAST_1"), "they are heard out")
+	assert_eq(_waiting(), ["B", "ST_x"] as Array[String])

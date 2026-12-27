@@ -1,5 +1,6 @@
 {
   "id": "dlg_test", "npc": "npc_baker", "start": "in",
+  "enough": "E", "shut": "H", "last": [{"say": "K"}],
   "nodes": [
     {"id": "in", "fork": [
       {"to": "again", "if": [{"flag": "test_met"}]},

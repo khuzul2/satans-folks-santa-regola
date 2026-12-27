@@ -37,7 +37,7 @@ func is_available(by: Node) -> bool:
 	if talks == null or not super(by):
 		return false
 	if TalkService.dialogue_for(actor.actor_id) != &"":
-		return talks.can_open(actor.actor_id)
+		return talks.can_address(actor.actor_id)
 	var small: SmallTalk = SmallTalk.current()
 	return small != null and small.can_speak(actor)
 
@@ -59,7 +59,10 @@ func _on_used(_by: Node) -> void:
 		return
 	var id: StringName = TalkService.dialogue_for(actor.actor_id)
 	if id != &"":
-		talks.open(id, actor)
+		if TalkService.is_shut(actor.actor_id):
+			talks.say_shut(actor.actor_id)
+		else:
+			talks.open(id, actor)
 		return
 	var small: SmallTalk = SmallTalk.current()
 	if small != null:

@@ -86,3 +86,19 @@ func test_hidden_answers_are_not_shown_and_the_forced_one_is_never_in_the_list()
 	assert_eq(DialogueRules.visible_choices(node, f).size(), 4)
 	assert_eq(DialogueRules.cede_choice(node, f).whisper_key, &"DLG_TEST_FIRST_W4")
 	assert_null(DialogueRules.cede_choice(DialogueRules.node_of(d, &"again"), f))
+
+
+func test_by_hand_the_next_bell_and_the_keys_of_words_outside_a_talk() -> void:
+	var f: TalkFacts = _facts()
+	assert_false(DialogueRules.holds(CondByHand.new(), f), "false unless last words set it")
+	f.by_hand = true
+	assert_true(DialogueRules.holds(CondByHand.new(), f))
+	var clock: ClockTuning = Clock.tuning                # bells at 7, 8, 12, 18, 20 and midnight
+	for case: Array in [[9.0, 3.0], [12.0, 6.0], [20.0, 4.0], [23.5, 0.5], [0.0, 7.0], [6.99, 0.01]]:
+		var hour: float = case[0]
+		var ahead: float = case[1]
+		assert_almost(DialogueRules.next_bell(100.0, hour, clock), 100.0 + ahead, 0.0005, "from %.2f" % hour)
+	assert_true(DialogueRules.is_shut_words(&"DLG_X__SHUT"))
+	assert_false(DialogueRules.is_shut_words(&"DLG_X_SHUT"), "a node called shut is not")
+	assert_true(DialogueRules.is_last_words(&"DLG_X_LAST_2"))
+	assert_false(DialogueRules.is_last_words(&"DLG_X_FIRST"))

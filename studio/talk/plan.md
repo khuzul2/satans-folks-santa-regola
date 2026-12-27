@@ -184,3 +184,44 @@ Rules: game-design.md 6, 12.2, 12.3. `content_src/small_talk.json` is the only f
   puts bought things straight on as before. Old saves load. The mark that a thing hides shows when it is off, and a hood indoors no longer draws looks once it is off.
 - Doors by day at Status -1 already exist (`VillageWatch`): only a test that they do, if there is none.
 - Numbers in `content/rules/small_talk.tres`. Files: `src/social/small_talk.gd` (Node under GameMain), `src/rules/small_talk_rules.gd`, `src/contracts/small_talk_*.gd`.
+
+# Dialogue that matters, step 1 (silence, leaving, last words, memory): contract
+
+Order of the whole round and what the human picked: `studio/talk/reference.md`. A writer still edits only `content_src/dialogue/<npc>.json`.
+
+## "Say nothing..." and "Leave..."
+
+- Every line of a waking talk that has answers ends its list with two standing rows, always in this order: "Say nothing..." and "Leave...". Not at
+  counters, not while being healed, not on lines that only go on, not in the dream (its talks stay exactly as they are). Keys `TALK_SILENCE`, `TALK_LEAVE`
+  in a text file of their own. They are no `DialogueChoice`: `TalkLine` marks them (`standing: int`, how many rows at the end), so that `choose`,
+  the wheel, the number keys and the view treat them as rows. A fresh line never has them highlighted when there is any other answer.
+- The view sets them apart by a slightly larger gap above them, nothing else. No hint of what silence will do.
+- "Leave..." closes the talk at once (`left`), with no words and no cost.
+- "Say nothing...": first a pause, `TalkTuning.silence_s` (1.6 s), the same whatever comes. The line stays, the answers are dimmed, no input counts, no temptation
+  is offered. Then: the node's `silence` (a node id: it is gone to like any other, forks and effects included), or, when it has none, the person has
+  had enough: the talk's `enough` line is shown as a last line (press to go on), then the talk ends with reason `enough`.
+- Having had enough, they do not talk to the player until the next bell (`NpcState.shut_until`, absolute in-game hours, -1 = open, saved, old saves load). The prompt
+  stays; pressing it says the talk's `shut` words through `Bus.line_said`, 4 s apart at the earliest. Shops and healing are part of the talk and shut with it.
+- JSON: top level `"enough": "words"`, `"shut": "words"` (both needed in a waking talk), node `"silence": "node id"`, and node
+  `"answers_of": "node id"` = the same answers as that node (same text keys, conditions, effects), instead of `choices`; its own `silence` still counts.
+- Checks: a waking talk needs no plain answer without conditions any more where a line has at least one answer (the standing rows are the way out); a dream
+  still does. At most four plain answers as before. `silence` targets exist and count as reachable. The way-out check knows the standing rows.
+- Save in the middle of the pause: the talk resumes on the same line, nothing has happened.
+
+## Last words
+
+- JSON top level `"last": [{"say": "...", "if": [...]}, ..., {"say": "..."}]`: the first whose conditions hold; the last has none (checked). Keys `DLG_<ID>_LAST_<n>`.
+  `DialogueDef.last: Array[DialogueChoice]` (text and conditions only). Never in a dream talk.
+- Said when the person dies with a body in the world, the player within `TalkTuning.last_words_m` (8 m) and conscious, and the head still on and whole (an exact cut or smash
+  of the head leaves nobody to speak). Once per person. 0.6 s after the death. Whoever killed them. No words for deaths nobody is near.
+- New condition `by_hand` (`CondByHand`, `"if": [{"by_hand": true}]`): the player killed them. `TalkFacts.by_hand`, false outside last words.
+- They go out on `Bus.line_said`. `SpeechLine` shows last words and `shut` words whatever the subtitles setting says (there is no voice) and at once, like small talk.
+
+## What was said
+
+- `RunState.said: Array[Dictionary]`, one entry per answer given in a waking talk (plain, forced by a sin, silence; not counters, not leaving):
+  `{"npc", "node", "key", "left": [keys of the other plain answers that were on screen], "at": absolute hours}`. The newest 300 stay. Saved; old saves load.
+- Nothing reads it yet. The Regola and Vigilio's table will. `Talk` writes it before the answer's effects are applied.
+
+Files: `src/social/talk.gd`, `talk_line.gd`, `talk_service.gd`, `talk_spot.gd`, `talk_tuning.gd`, new `src/social/last_words.gd` (Node under GameMain), contracts, `dialogue_view.gd`,
+`speech_line.gd`, `tools/validate/dialogue_build.gd`, `content_check.gd`.

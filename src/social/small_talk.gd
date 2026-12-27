@@ -137,6 +137,8 @@ func _may_greet(a: CombatActor, player: Player, talks: TalkService) -> bool:
 		return false
 	if _greeted_h.has(a.actor_id) and Clock.absolute_hours() - _greeted_h[a.actor_id] < tuning.greet_again_hours:
 		return false
+	if TalkService.is_shut(a.actor_id):                  # who has had enough does not greet either
+		return false
 	if not talks.speaker_ready(a) or a.perception == null or not a.perception.sees_target:
 		return false
 	var mood: VillageMood = (a.brain as VillagerBrain).mood as VillageMood

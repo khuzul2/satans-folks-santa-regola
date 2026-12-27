@@ -1,5 +1,12 @@
 {
   "id": "dlg_innkeeper", "npc": "npc_innkeeper", "start": "in",
+  "enough": "Well. Some of us have cups to wash.",
+  "shut": "Not now. I had time before, and you stood there.",
+  "last": [
+    {"say": "Make the bed.", "if": [{"flag": "innkeeper_told_of_brother"}]},
+    {"say": "It was my brother's. The bed. It was my brother's.", "if": [{"flag": "asked_about_the_bed"}]},
+    {"say": "You never asked whose it was.", "if": [{"flag": "met_innkeeper"}]},
+    {"say": "I don't even know your name."}],
   "fallout": {
     "pride": "At my own counter. In front of my own fire. Like a dog.",
     "avarice": "I gave it away for half, and I bowed. In my own house.",
@@ -9,15 +16,14 @@
       {"to": "sore", "if": [{"flag": "innkeeper_told_of_brother"}]},
       {"to": "again", "if": [{"flag": "met_innkeeper"}]},
       {"to": "first"}]},
-    {"id": "first", "say": "You were up in the night. The boards told me.", "do": [{"flag": "met_innkeeper"}], "choices": [
+    {"id": "first", "say": "You were up in the night. The boards told me.", "silence": "quiet", "do": [{"flag": "met_innkeeper"}], "choices": [
       {"say": "Whose bed is that, the one you make every evening?", "to": "guest"},
-      {"say": "What do you sell?", "to": "goods"},
-      {"say": "Good day."}]},
-    {"id": "again", "say": "Good day to you. There is porridge, if you want it.", "choices": [
+      {"say": "What do you sell?", "to": "goods"}]},
+    {"id": "again", "say": "Good day to you. There is porridge, if you want it.", "silence": "behind", "choices": [
+      {"say": "The smith is dead. Who knows those chains now?", "to": "chains", "if": [{"npc_dead": "npc_blacksmith"}, {"flag": "heard_of_the_chains", "not": true}]},
       {"say": "Whose bed is that, the one you make every evening?", "to": "guest"},
-      {"say": "What do you sell?", "to": "goods"},
-      {"say": "Good day."}]},
-    {"id": "guest", "say": "A guest's.", "choices": [
+      {"say": "What do you sell?", "to": "goods"}]},
+    {"id": "guest", "say": "A guest's.", "do": [{"flag": "asked_about_the_bed"}], "silence": "paid", "choices": [
       {"say": "Which guest?", "to": "refuses"},
       {"say": "As you like."}]},
     {"id": "refuses", "say": "One who paid. Your porridge is getting cold.", "choices": [
@@ -26,14 +32,20 @@
       {"say": "Then I will eat it."}]},
     {"id": "breaks", "say": "My brother's. He could still walk. People forget that some of them could walk. He held my sleeve all the way up to the timber.", "to": "breaks_2"},
     {"id": "breaks_2", "say": "I made the bed that same evening. I thought somebody would let him out."},
-    {"id": "sore", "say": "You have your answer. What more do you want from me?", "choices": [
-      {"say": "What do you sell?", "to": "goods"},
-      {"say": "Nothing."}]},
+    {"id": "sore", "say": "You have your answer. What more do you want from me?", "silence": "walked", "choices": [
+      {"say": "What do you sell?", "to": "goods"}]},
     {"id": "goods", "say": "A hood for the cold, wine for the rest of it.", "trade": "shop_innkeeper", "poor": "too_dear", "to": "leave"},
     {"id": "too_dear", "say": "I would give you credit, but then I would have to remember you.", "choices": [
       {"cede": "avarice", "trade": true, "whisper": "He pours for soldiers who never pay. Why should you?", "say": "Half. And you will bow when I take it.", "to": "bows"},
       {"say": "Another time.", "to": "leave"}]},
     {"id": "bows", "say": "Of course. Half. As you wish."},
-    {"id": "leave", "say": "The door sticks. Lift it a little."}
+    {"id": "leave", "say": "The door sticks. Lift it a little."},
+    {"id": "quiet", "say": "Most people say good day. You stand there and look up. Did you hear something?", "answers_of": "first"},
+    {"id": "behind", "say": "You do that at night as well. I hear you stop behind the door.", "answers_of": "again"},
+    {"id": "paid", "say": "He paid. If that is what you are asking.", "silence": "stairs", "answers_of": "guest"},
+    {"id": "stairs", "say": "Stop looking at the stairs.", "silence": "somebody", "answers_of": "guest"},
+    {"id": "somebody", "say": "Somebody has to make it. That is all. Somebody has to."},
+    {"id": "walked", "say": "He could walk. I told you that. Don't make me say it twice."},
+    {"id": "chains", "say": "Three of them, on the northern cave. He told me once that they would break, one after the other, if a man had an axe and nobody stopped him. He was drunk. I wasn't.", "do": [{"flag": "heard_of_the_chains"}]}
   ]
 }

@@ -22,6 +22,8 @@ const PAD_X: float = 26.0
 const PAD_Y: float = 12.0
 const GAP: float = 8.0                         # between the parts of the stack
 const ROW_GAP: float = 2.0
+const STANDING_GAP: float = 10.0               # more room above "Say nothing..." and "Leave..."
+const DIMMED: float = 0.35                     # the answers' opacity in a silence
 const ROW_PAD: float = 4.0                     # round an answer's words, inside its rule
 const MARK_W: float = 30.0                     # the gutter of the chosen answer's gash
 const NUMBER_W: float = 30.0
@@ -180,7 +182,7 @@ func _clear() -> void:
 func _refresh() -> void:
 	var cede_size: Vector2 = _cede.plate.get_combined_minimum_size() if _cede != null else Vector2.ZERO
 	var held: float = _service.service_fraction() if _service != null else 0.0
-	var key: Array = [line, chosen, held, size, UiTheme.user_scale, cede_size, TranslationServer.get_locale()]
+	var key: Array = [line, line.paused, chosen, held, size, UiTheme.user_scale, cede_size, TranslationServer.get_locale()]
 	if key == _key:
 		return
 	_key = key
@@ -236,6 +238,8 @@ func _build(view: Vector2, shown: TalkLine, cede_h: float, unit: float, width: f
 		var row_h: float = _text_height(font, shown.row_text(i), text_w, out.answer_fs) + ROW_PAD * 2.0 * unit
 		rows.append(row_h)
 		under += row_h + ROW_GAP * unit
+	if shown.standing > 0:
+		under += STANDING_GAP * unit
 	under = under + GAP * unit if not rows.is_empty() else (GO_ON_H + GAP) * unit
 	var h: float = ceilf(pad.y * 2.0 + name_h + line_h + under)
 	out.cede_slot = Rect2(x, floorf(view.y - bottom - cede_h), w, cede_h)
@@ -245,7 +249,10 @@ func _build(view: Vector2, shown: TalkLine, cede_h: float, unit: float, width: f
 	at.y += name_h
 	out.line_box = Rect2(at, Vector2(inner, line_h))
 	at.y += line_h + GAP * unit
-	for row_h: float in rows:
+	for i: int in range(rows.size()):
+		var row_h: float = rows[i]
+		if shown.standing > 0 and i == rows.size() - shown.standing:
+			at.y += STANDING_GAP * unit
 		out.answers.append(Rect2(at, Vector2(inner, row_h)))
 		out.answer_texts.append(Rect2(at + Vector2((MARK_W + NUMBER_W) * unit, ROW_PAD * unit), Vector2(text_w, row_h - ROW_PAD * 2.0 * unit)))
 		at.y += row_h + ROW_GAP * unit
@@ -278,8 +285,10 @@ func _draw() -> void:
 	for i: int in range(box.answers.size()):
 		var row: Rect2 = box.answers[i]
 		var words: Rect2 = box.answer_texts[i]
-		var here: bool = i == chosen
+		var here: bool = i == chosen and not line.paused
 		var colour: Color = WoodcutDraw.BONE if here else ANSWER_COLOUR
+		if line.paused:
+			colour.a = DIMMED
 		var first_mid: float = words.position.y + font.get_height(box.answer_fs) * 0.5
 		if here:
 			# Told by shape, not by colour: a rule round the answer and a chisel gash pointing at it.
@@ -297,7 +306,7 @@ func _draw() -> void:
 		var r: Rect2 = box.go_on
 		draw_colored_polygon(PackedVector2Array([r.position, Vector2(r.get_center().x, r.position.y + r.size.y * 0.3),
 				Vector2(r.end.x, r.position.y), Vector2(r.get_center().x, r.end.y)]), WoodcutDraw.BONE_DIM)
-	if box.whisper.has_area():
+	if box.whisper.has_area() and not line.paused:
 		var margin: float = _whisper_margin(box)
 		var said: Rect2 = box.whisper.grow_individual(-margin, -margin * 0.5, -margin, -margin * 0.5)
 		var at: Vector2 = said.position + Vector2(0.0, _italic.get_ascent(box.whisper_fs))
