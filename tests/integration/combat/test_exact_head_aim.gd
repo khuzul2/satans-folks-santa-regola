@@ -5,6 +5,8 @@ extends AiTestBase
 const SLOTS: Dictionary[String, int] = {"sword": 4, "club": 2, "handaxe": 3, "pitchfork": 1}
 const AT_M: Dictionary[String, Array] = {"sword": [1.1, 1.5], "club": [1.1, 1.3], "handaxe": [1.1, 1.3], "pitchfork": [1.1, 1.5]}
 const NEAR_M: float = 0.06            # of the aimed point, as seen from the eye
+const BARE: int = 2                   # en_brigand's hooded body: under an iron helm or a felt hat a chop or a club leaves no wound
+const ON_SKIN: Array[String] = ["club", "handaxe"]     # (the others land on any of its bodies)
 
 var _was_enabled: bool = false
 var _parts: Array[int] = []
@@ -103,7 +105,8 @@ func test_a_real_blow_aimed_at_the_head_wounds_the_head() -> void:
 			player.combat.equip_slot(SLOTS[weapon])
 			await frames(30)
 			player.hit_landed.connect(_on_hit)
-			var a: CombatActor = spawn(&"en_brigand", Vector3(0.0, 0.05, -dist), false)
+			var a: CombatActor = EnemySpawner.spawn(arena, &"en_brigand", Vector3(0.0, 0.05, -dist), false, player.global_position,
+					BARE if ON_SKIN.has(weapon) else -1)
 			await frames(20)
 			a.set_physics_process(false)
 			a.health = 1000.0
