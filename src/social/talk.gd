@@ -5,6 +5,7 @@ extends RefCounted
 
 signal line_shown(line: TalkLine)
 signal closed(reason: StringName)            # &"end", &"left", &"enough", &"harm", &"surrender", &"forced"
+signal answered(key: StringName)             # the player said this: an answer as it stood on screen, or the one a sin forced
 signal served(service: StringName)           # a service is done and paid for (the herbalist's healing)
 signal silence_begun                         # "Say nothing..." was taken: the line stays, nothing counts for a while
 
@@ -21,6 +22,7 @@ const SAID_KEPT: int = 300                   # answers remembered in a run
 var line: TalkLine = null
 var selected: int = 0
 var healing_left_s: float = 0.0              # > 0: the talk holds the player at a service
+var preface: StringName = &""                # said before the start of the talk, once (the Regola)
 
 var _def: DialogueDef
 var _position: Vector3
@@ -56,7 +58,13 @@ func begin(at_node: StringName = &"") -> void:
 	if _over or line != null:
 		return
 	if at_node == &"":
-		_go(_def.start_id)
+		if preface != &"":
+			var first: DialogueNode = DialogueNode.new()
+			first.text_key = preface
+			first.next_id = _def.start_id
+			_show(first)
+		else:
+			_go(_def.start_id)
 		return
 	var node: DialogueNode = DialogueRules.resolve(_def, at_node, TalkFacts.gather(_def.npc_id))
 	if node == null:
@@ -102,6 +110,7 @@ func choose(index: int) -> void:
 	if choice == _worded:
 		next = choice.by_sin_next.get(_worded_sin, next)
 	_record(_on_screen[index])
+	answered.emit(_on_screen[index])
 	_apply(choice.effects)
 	if not _over:
 		_go(next)
@@ -131,6 +140,7 @@ func cede() -> CedeResult:
 				Soul.consume_effect(r.effect_id)
 			_forced = null
 			_record(choice.text_key)
+			answered.emit(choice.text_key)
 			if choice.buys:
 				_force_sale(choice)
 			else:
@@ -157,7 +167,7 @@ func close(reason: StringName) -> void:
 	_pending = null
 	healing_left_s = 0.0                     # left early: nothing was paid
 	_service = null
-	if not _def.dream and _def.box == &"" and Game.state.dialogue.npc_id == _def.npc_id:
+	if not _def.dream and _def.box == &"" and not _def.assembly and Game.state.dialogue.npc_id == _def.npc_id:
 		Game.state.dialogue = DialogueState.new()
 	closed.emit(reason)
 
@@ -349,7 +359,7 @@ func _show(node: DialogueNode) -> void:
 	line = shown
 	if _had_enough:                                      # they are shut now: nothing to take up after a load
 		Game.state.dialogue = DialogueState.new()
-	elif not _def.dream and _def.box == &"":             # a talk in the box is not taken up after a load
+	elif not _def.dream and _def.box == &"" and not _def.assembly and node.id != &"":     # these are not taken up after a load
 		Game.state.dialogue.npc_id = _def.npc_id
 		Game.state.dialogue.node_id = node.id
 		Game.state.dialogue.voice_key = voice

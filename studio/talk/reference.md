@@ -25,7 +25,7 @@ entry here in the same commit. The contracts the code was built from are in `pla
 | 16 | Carried words, and things on the counter | built | 4 |
 | 17 | Rumours and the village's name for you | built | 5 |
 | 18 | The confessional | built, but not placed in the church | 6 |
-| 19 | The Regola | planned | 7 |
+| 19 | The Regola | built | 7 |
 | 20 | Vigilio's table | planned | 8 |
 
 ## Who can be spoken to
@@ -68,7 +68,8 @@ Conditions (`if`): all must hold; `"not": true` turns one round.
 | `weather` | one of these |
 | `npc_dead` | this person is dead |
 | `obsessed` | the speaker is Obsessed at least to this stage |
-| `rumour` (+`traced`), `known_as`, `may_tell_rumour` | rumours (17) |
+| `rumour` (+`traced`), `known_as`, `may_tell_rumour` | rumours (17); `known_as`: `any` = the village has a name for the player |
+| `seen_deed` | the deed was done in this run before at least one witness |
 | `deed` | the deed was done at least once in this run |
 | `guilt`: kind | a deed of this kind (blood, hand, taken, night, `any`) was done and not yet told to the priest (18) |
 | `stain`: kind | a rumour about the player of this kind (blood, hand, taken, `any`) runs, or for blood an unfound victim lies somewhere (18) |
@@ -271,11 +272,36 @@ candle on the sill, which leans to the Unholy like every flame. Pictures: `tools
   one Mass of penance is paid, the last gives Standing +0.10. No priest, no Mass. Jumps of the clock count as absence.
 - State in `RunState`: `confessed`, `penance`, `grace_day`, `unburdens`, `lies`, `box_had`, `box_inside`, `crime`, `mass_day`, `mass_heard_h`, `mass_spoiled`; left out of the save while empty.
 
-# Planned
-
 ## 19. The Regola
 
-GD 6, "The stranger's four days". Three to five people speak, only from what happened (deeds, 11, 17). The player may answer one.
+Words: `content_src/regola.json`, built into `content/dialogue/regola.tres` (`RegolaDef`), `content_src/text/regola.csv` and a few lines of `small_talk.tres`. Numbers: `content/rules/regola.tres`.
+
+- **When.** At the Sext bell of day 4 of the character (arrival evening = 0; an heir counts from their own), once a run. A clock set past the bell: not held, nothing said.
+- **Not held** after a murder seen in this run, while the watch musters or somebody hostile is within 30 m of the well, or at Shadow 4 (the pillory is asked for by the rule, but there is none in the game yet).
+  Then small talk says `none` until Vespers.
+- **The evening before** (from Vespers) a talk with the innkeeper begins with `eve`, once. If he is dead or was never met, a grown villager says it as small talk.
+- **Who comes:** every grown villager and the children who are awake, not dead, away, bleeding, fleeing, fighting, kept home, on watch at a gate or hiding (Obsessed 2). Their day gets one more leg to the
+  well (`VillageDirector.summon`, `dismiss`), so doors, bodies and light bodies work as on any day. The way is searched on the navigation mesh at the bell (no route is baked), one person a tick; who lives far walks
+  briskly. They stand in a half ring of rows round the caller, the speakers in front, faces to whoever speaks. It begins when the caller and 12 stand there, or after 60 s; a caller who is all but there is waited
+  for a quarter longer. A caller who has not come is stood in for by the next of `callers` who has, from where they stand.
+- **What is said** (`RegolaRules.pick`): statements whose conditions hold and whose speaker came; one each; both sides if both have one; heavier first; three when nothing is above weight 30, else up to five.
+  Said lightest first. `man`, `woman`, `old` are one grown villager without a role (stream `regola`). `baker_plain` and `inn_pays` ask only for Status 0 or better, so a fresh run can hear them without having met anybody.
+  `folk_errand` waits for `deed_errand`, which nothing commits yet.
+- **On screen:** subtitles whatever the setting, 0.06 s a letter, at least 2.5 s, 0.8 s between; now and then a murmur. Beyond 20 m nothing is shown. No greetings and no small talk on the square meanwhile.
+- **The one answer.** After a grown speaker's line, for 5 s, "[E] Answer" while within 10 m and looking at them. It opens the usual plate (`RegolaRules.talk_for`, a talk marked `assembly`): `true`, `deny` (the sin
+  words this row), "Say nothing...", "Leave...", and the red row (Pride, or Lust where allowed and further gone). A statement without an exchange of its own is said again, with a row of the player's own mouth
+  where there is one. One exchange in the whole assembly, however it ends. Standing changes at once. A Cede turns this speaker's hand to "for", and they say so after the vote.
+- **Hands** (`RegolaRules.hands`): Status -2 none, -1 about one in seven, 0 a little over half, 1 three in four, 2 nearly all; 0 and better is consent. Those who spoke vote by what they said. The watch and
+  the children raise nothing. No clip of the library reads as a raised hand, so the right arm is turned by its bones at runtime (`RaisedArm`, a `SkeletonModifier3D`).
+- **After:** `regola_guest` or `regola_stranger` adds the `afterwards` lines to small talk and greetings; `why` is said once to a refused player, by the innkeeper before his talk or by a villager. Who did not
+  come near is told `gone` once. Only words change.
+- **Broken off** by a hit on the player or somebody who came, a death in the village, a body found within 40 m, a fight or a muster: everybody goes on with their day, no verdict, not held again, `none` that afternoon.
+- **Save and load:** `RunState.regola` (the statements, who says them, the caller, the step, whether it was answered or ceded). A load in the middle stands everybody there again and goes on at that step; if that cannot
+  be (another day, after Vespers, the caller gone) it is held by the rules alone. A load during the open answer counts it as had.
+- **New conditions** (see 2): `seen_deed` (done in this run before a witness, `RunState.seen_deeds`) and `"known_as": "any"`.
+- Pictures: `tools/capture/regola_shots.tscn` (`--out=`, `--status=`). Tests: `test_regola.gd` (unit), `test_regola_assembly.gd`, `test_regola_village.gd`.
+
+# Planned
 
 ## 20. Vigilio's table
 
@@ -323,10 +349,11 @@ Edit only `content_src/dialogue/<name>.json`, then run `tools/validate/build_dia
 | Satan: budget, mouths; the sign; where eyes are | `src/social/satan_voice.gd`, `src/rules/voice_rules.gd`; `voice_sign.gd`, `voice_eyes.gd`; flames: `FlameMotion.draw_to` |
 | Small talk | `src/social/small_talk.gd`, `src/rules/small_talk_rules.gd` |
 | Aftermath | `src/social/fallout*.gd` |
+| The Regola | `src/social/regola.gd`, `src/rules/regola_rules.gd`, `regola_tuning.gd`; the leg: `VillageDirector.summon`; the arm: `src/ai/raised_arm.gd` |
 | Rumours and the name | `src/social/rumours.gd`, `src/rules/rumour_rules.gd`; words `content_src/rumours.json` |
 | The box; who comes; what comes of it; Mass | `src/world/confessional.gd`; `src/rules/confessional_rules.gd`; `src/social/confession.gd` (`Confessions`), `confessional_tuning.gd`; `mass.gd`; `src/player/states/player_state_confess.gd` |
 | The plate; words outside a talk | `src/ui/dialogue_view.gd`; `src/ui/speech_line.gd` |
 | Building and checking content | `tools/validate/dialogue_build.gd`, `content_check.gd` |
-| Numbers | `content/rules/talk.tres`, `small_talk.tres`, `fallout.tres`, `economy.tres`, `voice.tres`, `rumours.tres`, `confessional.tres` |
+| Numbers | `content/rules/talk.tres`, `small_talk.tres`, `fallout.tres`, `economy.tres`, `voice.tres`, `rumours.tres`, `confessional.tres`, `regola.tres` |
 | Pictures | `tools/capture/talk_shots.tscn` (`--npc= --picks= --last --known-as=`), `voice_sign_shots.tscn` (`--npc=`) |
 | Tests | `tests/unit/social`, `tests/integration/social`, `tests/integration/ui/test_dialogue_view.gd` |

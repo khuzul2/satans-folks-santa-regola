@@ -48,6 +48,8 @@ var crime: Dictionary = {}                           # the player's last seen cr
 var mass_day: int = -1                               # the day whose Mass the two below count
 var mass_heard_h: float = 0.0
 var mass_spoiled: bool = false
+var seen_deeds: Array[StringName] = []               # deeds done at least once before a witness
+var regola: Dictionary = {}                          # the Regola (studio/talk/plan.md step 7), written by Regola; {} = not yet
 
 
 func to_dict() -> Dictionary:
@@ -117,6 +119,10 @@ func to_dict() -> Dictionary:
 	if rumour_told_day >= 0:
 		out["rumour_told_day"] = rumour_told_day
 	_confessional_to(out)
+	if not seen_deeds.is_empty():
+		out["seen_deeds"] = JsonUtil.names_to_array(seen_deeds)
+	if not regola.is_empty():
+		out["regola"] = regola.duplicate(true)
 	return out
 
 
@@ -215,4 +221,6 @@ static func from_dict(d: Dictionary) -> RunState:
 	out.mass_day = JsonUtil.get_int(d, "mass_day", -1)
 	out.mass_heard_h = JsonUtil.get_float(d, "mass_heard_h")
 	out.mass_spoiled = JsonUtil.get_bool(d, "mass_spoiled")
+	out.seen_deeds = JsonUtil.names_from_array(JsonUtil.get_array(d, "seen_deeds"))
+	out.regola = JsonUtil.get_dict(d, "regola").duplicate(true)
 	return out

@@ -18,6 +18,7 @@ var talk: Talk = null
 var tuning: TalkTuning = load(TalkTuning.PATH) as TalkTuning
 
 var _npc: StringName = &""
+var _reach_m: float = 0.0
 var _dream: bool = false
 var _box: bool = false                        # a voice in the confessional: a Node3D speaks, the player sits
 var _speaker: Node3D = null
@@ -89,7 +90,7 @@ func can_open(npc_id: StringName) -> bool:
 ## Whether this person can be turned to now: they have a talk and are near and calm, shut or not.
 func can_address(npc_id: StringName) -> bool:
 	var id: StringName = dialogue_for(npc_id)
-	if talk != null or id == &"":
+	if talk != null or id == &"" or Regola.busy_with(npc_id):
 		return false
 	var speaker: CombatActor = _body_of(npc_id)
 	var p: Player = _find_player()
@@ -127,6 +128,12 @@ func open(dialogue_id: StringName, speaker: Node3D) -> Talk:
 	return _open(dialogue_id, speaker, &"")
 
 
+## A talk made at runtime (an exchange of the Regola): from as far as one answers there, whatever the speaker has had of
+## the player before. Null = refused.
+func open_def(def: DialogueDef, speaker: Node3D) -> Talk:
+	return _begin(def, speaker, &"")
+
+
 func close(reason: StringName = &"forced") -> void:
 	if talk != null:
 		talk.close(reason)
@@ -140,15 +147,18 @@ func cede_fraction() -> float:
 
 
 func _open(dialogue_id: StringName, speaker: Node3D, at_node: StringName) -> Talk:
+	return _begin(Content.get_def(dialogue_id) as DialogueDef, speaker, at_node) if Content.has_def(dialogue_id) else null
+
+
+func _begin(def: DialogueDef, speaker: Node3D, at_node: StringName) -> Talk:
 	var p: Player = _find_player()
-	if talk != null or p == null or speaker == null or not speaker.is_inside_tree() or not Content.has_def(dialogue_id):
+	if talk != null or p == null or speaker == null or not speaker.is_inside_tree():
 		return null
-	var def: DialogueDef = Content.get_def(dialogue_id) as DialogueDef
 	var bodiless: bool = def != null and (def.dream or def.box != &"")
-	if def == null or not _player_ready(p) or (not bodiless and is_shut(def.npc_id)):
+	if def == null or not _player_ready(p) or (not bodiless and not def.assembly and is_shut(def.npc_id)):
 		return null
 	var actor: CombatActor = speaker as CombatActor
-	if not bodiless and (actor == null or actor.actor_id != def.npc_id or not speaker_ready(actor) or _flat(p, speaker) > tuning.reach_m):
+	if not bodiless and (actor == null or actor.actor_id != def.npc_id or not speaker_ready(actor) or _flat(p, speaker) > _reach(def)):
 		return null
 	var first: StringName = at_node if at_node != &"" else def.start_id
 	if DialogueRules.resolve(def, first, TalkFacts.gather(def.npc_id)) == null:
@@ -169,7 +179,13 @@ func _open(dialogue_id: StringName, speaker: Node3D, at_node: StringName) -> Tal
 	_yaw_from = p.rotation.y
 	_pitch_from = p.head.rotation.x
 	_waited_s = 0.0
+	_reach_m = _reach(def)
 	var opening: Talk = Talk.new(def, speaker.global_position)
+	var regola: Regola = Regola.current()
+	if at_node == &"" and not bodiless and not def.assembly and regola != null:
+		opening.preface = regola.preface_for(def.npc_id)
+		if opening.preface != &"":
+			regola.prefaced(opening.preface)
 	talk = opening
 	opening.line_shown.connect(_on_line)
 	opening.closed.connect(_on_closed)
@@ -187,6 +203,10 @@ func _open(dialogue_id: StringName, speaker: Node3D, at_node: StringName) -> Tal
 	opened.emit(opening)
 	opening.begin(at_node)
 	return opening
+
+
+func _reach(def: DialogueDef) -> float:
+	return Regola.tuning().answer_m + 1.0 if def.assembly else tuning.reach_m
 
 
 func _hold_speaker(brain: VillagerBrain) -> void:
@@ -371,7 +391,7 @@ func _reason_to_end() -> StringName:
 		var director: VillageDirector = VillageDirector.current()
 		if director != null and director.body_of(actor.actor_id) == actor and director.is_called_away(actor.actor_id):
 			return &"forced"
-	return &"left" if not _box and _flat(_player, _speaker) > tuning.reach_m else &""
+	return &"left" if not _box and _flat(_player, _speaker) > _reach_m else &""
 
 
 func _ease_look(delta: float) -> void:

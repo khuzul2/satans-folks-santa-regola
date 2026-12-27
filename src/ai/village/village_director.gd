@@ -42,6 +42,11 @@ const DOOR_LEAD_S: float = 4.0              # somebody indoors gets up this long
 const JUMP_HOURS: float = 0.1               # the clock moved more than this in one tick: set, not passed
 const MOURNERS: int = 9
 const SPEED_SPREAD: float = 0.06
+const ERRAND: StringName = &"regola"        # the activity of one more leg that is no part of anybody's day (the Regola)
+const ERRAND_PREFIX: String = "plc_errand_"
+const ERRAND_STEP_M: float = 1.5            # no two points of an errand's way are farther apart, as in the baked routes
+const ERRAND_REACH_M: float = 0.6           # a mesh path that ends farther than this from where it should is no path
+const ERRAND_AT_M: float = 1.2              # this near the spot one has come
 const VERTEX_M: float = 0.3                 # a route's point this near a place's `outside` is that point
 const SPOT_CLEAR_R: float = 0.36
 const SPOT_GAP_M: float = 0.8               # between two who stand at one place
@@ -167,6 +172,7 @@ class Person:
 	var with_parent: bool = false           # a little one at their parent's side...
 	var beside: int = 0                     # ...who has this spot of...
 	var beside_place: StringName = &""      # ...this place
+	var errand: ScheduleRules.Leg           # not null: one more leg, to a spot set at runtime, in place of the day until dismissed
 
 
 static var _current: VillageDirector = null
@@ -308,6 +314,12 @@ func is_asleep(id: StringName) -> bool:
 	return is_indoors(id) and slot_of(id).activity == ScheduleRules.ACTIVITY_SLEEP
 
 
+## True for who is of the watch.
+func is_watch(id: StringName) -> bool:
+	var p: Person = _person(id)
+	return p != null and p.watch
+
+
 ## True while their day has them on watch duty, at the post or on the way to it.
 func on_watch(id: StringName) -> bool:
 	var p: Person = _person(id)
@@ -319,6 +331,131 @@ func on_watch(id: StringName) -> bool:
 		if leg.from_place == p.slot.from_place and leg.to_place == p.slot.to_place:
 			return leg.activity == &"watch"
 	return false
+
+
+## One more leg for this person, from where they are to `spot`, walked like any other (summon = the Regola). The way is found
+## on the navigation mesh now: no route is baked for it. It begins inside their house with the door, as any leg does. With
+## `arrived` they are there already (a load). Who has far to go to be there `within_s` seconds walks briskly, as far as the walk
+## clip goes. False while they are going through a door: ask again.
+func summon(id: StringName, spot: Vector3, facing: float, arrived: bool = false, within_s: float = 0.0) -> bool:
+	var p: Person = _person(id)
+	if p == null or p.dead or p.slot == null or (p.body != null and (p.phase != Phase.OUT or p.broke_off != &"" or p.gate != &"")):
+		return false
+	_unseat(p)
+	var to_id: StringName = StringName(ERRAND_PREFIX + String(id))
+	_places[to_id] = _errand_place(to_id, spot, facing)
+	var from_id: StringName = p.slot.to_place
+	var from: PlaceDef = _places.get(from_id)
+	var way: PackedVector3Array = PackedVector3Array()
+	if p.body == null and from != null and _standing_indoors(p) and _has_door(from):
+		way = PackedVector3Array([from.position, _inside_of(from), from.outside])
+		way.append_array(_mesh_way(from.outside, spot))
+	else:
+		var start: Vector3 = position_of(id)
+		from_id = StringName(ERRAND_PREFIX + "from_" + String(id))
+		var door: Door = _doors.get(from.door_id) if from != null and from.door_id != &"" else null
+		if door != null and _behind(start, door, _inside_of(from), from.position):      # in a room: out by its door
+			way = _mesh_way(start, _inside_of(from))
+			way.append(from.outside)
+			way.append_array(_mesh_way(from.outside, spot))
+		else:
+			way = _mesh_way(start, spot)
+		_places[from_id] = _errand_place(from_id, start, 0.0)
+	var leg: ScheduleRules.Leg = ScheduleRules.Leg.new()
+	leg.from_place = from_id
+	leg.to_place = to_id
+	leg.activity = ERRAND
+	var pace: float = p.speed if within_s <= 0.0 else clampf(_length(way) / within_s, p.speed, p.speed * CATCH_UP_MAX)
+	p.runs[StringName("%s>%s" % [from_id, to_id])] = pace
+	leg.travel_s = maxf(_length(way) / pace, 0.1)
+	var now_s: float = ClockRules.seconds_of_hour(Clock.now_hours(), Clock.tuning)
+	leg.depart_s = fposmod(now_s - (leg.travel_s + 1.0 if arrived else 0.0), Clock.tuning.cycle_real_s)
+	p.errand = leg
+	_ways[StringName("%s>%s" % [from_id, to_id])] = way
+	p.from_id = &""
+	p.to_id = &""
+	if arrived:
+		p.placed = false
+	_read_rule(p, now_s)
+	return true
+
+
+## Back to their day from wherever the errand has them.
+func dismiss(id: StringName) -> void:
+	var p: Person = _person(id)
+	if p == null or p.errand == null:
+		return
+	_ways.erase(StringName("%s>%s" % [p.errand.from_place, p.errand.to_place]))
+	p.runs.erase(StringName("%s>%s" % [p.errand.from_place, p.errand.to_place]))
+	var from_id: StringName = p.errand.from_place
+	var to_id: StringName = p.errand.to_place
+	p.errand = null
+	p.from_id = &""
+	p.to_id = &""
+	_read_rule(p, ClockRules.seconds_of_hour(Clock.now_hours(), Clock.tuning))
+	_places.erase(to_id)
+	if String(from_id).begins_with(ERRAND_PREFIX):
+		_places.erase(from_id)
+
+
+## The yaw to stand with at the errand's spot.
+func face_summoned(id: StringName, facing: float) -> void:
+	var p: Person = _person(id)
+	if p != null and p.errand != null and _places.has(p.errand.to_place):
+		_places[p.errand.to_place].facing = facing
+
+
+func is_summoned(id: StringName) -> bool:
+	var p: Person = _person(id)
+	return p != null and p.errand != null
+
+
+## True when somebody who was summoned stands where they were called to (with no body: the rule has them there).
+func has_come(id: StringName) -> bool:
+	var p: Person = _person(id)
+	if p == null or p.errand == null or p.slot == null or p.slot.from_place != p.slot.to_place:
+		return false
+	var at: PlaceDef = _places.get(p.errand.to_place)
+	return at != null and (body_of(id) == null or _flat(p.body.global_position, at.position) <= ERRAND_AT_M)
+
+
+func _errand_place(id: StringName, at: Vector3, facing: float) -> PlaceDef:
+	var place: PlaceDef = PlaceDef.new()
+	place.id = id
+	place.position = at
+	place.outside = at
+	place.facing = facing
+	return place
+
+
+## The walk from `from` to `to` over the navigation mesh, set on the ground as a baked route is; the two points in a straight
+## line where the mesh does not get there.
+func _mesh_way(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var query: NavigationPathQueryParameters3D = NavigationPathQueryParameters3D.new()
+	query.map = get_world_3d().navigation_map
+	query.start_position = from
+	query.target_position = to
+	query.path_search_max_polygons = 0        # a long way through the woods is not cut off half way
+	var result: NavigationPathQueryResult3D = NavigationPathQueryResult3D.new()
+	NavigationServer3D.query_path(query, result)
+	var points: PackedVector3Array = result.path
+	if points.size() < 2 or _flat(points[points.size() - 1], to) > ERRAND_REACH_M:
+		return PackedVector3Array([from, to])
+	points[0] = from
+	points[points.size() - 1] = to
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var out: PackedVector3Array = PackedVector3Array([from])
+	for i: int in range(1, points.size()):
+		var steps: int = maxi(1, ceili(_flat(points[i - 1], points[i]) / ERRAND_STEP_M))
+		for k: int in range(1, steps + 1):
+			var at: Vector3 = points[i - 1].lerp(points[i], float(k) / float(steps))
+			var down: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.8, at + Vector3.DOWN * 1.0, Layers.WORLD)
+			var hit: Dictionary = space.intersect_ray(down)
+			if not hit.is_empty():
+				var floor_point: Vector3 = hit["position"]
+				at.y = floor_point.y
+			out.append(at)
+	return out
 
 
 ## True while this person is in the village: they have a body, or their day has them somewhere in it (not out of it).
@@ -942,7 +1079,11 @@ func _physics_process(delta: float) -> void:
 func _read_rule(p: Person, now_s: float) -> void:
 	p.read_tick = _tick_n
 	var was: PlaceSlot = p.slot
-	if Game.state.run.flags.get(p.flag, 0) == 1:
+	if p.errand != null:
+		var one: Array[ScheduleRules.Leg] = [p.errand]
+		p.slot = ScheduleRules.slot_at(one, now_s, Clock.tuning.cycle_real_s)
+		p.with_parent = false
+	elif Game.state.run.flags.get(p.flag, 0) == 1:
 		p.slot = _kept_home(p)
 		p.with_parent = false
 	else:
@@ -1177,6 +1318,8 @@ func _fits_from(space: PhysicsDirectSpaceState3D, body: PhysicsShapeQueryParamet
 
 ## The yaw to stand with: talking pairs face each other, a group faces its middle, else as the place says.
 func _face(p: Person, place: PlaceDef, at: Vector3) -> float:
+	if p.errand != null and place.id == p.errand.to_place:
+		return place.facing
 	var name: String = String(place.id)
 	var other: Vector3 = place.position
 	if flock != null and p.child and flock.is_herding(p.id, place.id):
