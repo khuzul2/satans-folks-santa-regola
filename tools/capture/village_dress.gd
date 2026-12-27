@@ -370,8 +370,23 @@ func _flock_at(director: VillageDirector, hour: float) -> Vector3:
 	return director.flock.anchor
 
 
+## The middle of the animals that have a body (the ground's middle may lie well off them).
+func _beasts(director: VillageDirector) -> Vector3:
+	var sum: Vector3 = Vector3.ZERO
+	var at: PackedStringArray = []
+	var n: int = 0
+	for animal: VillageFlock.Animal in director.flock.animals:
+		if is_instance_valid(animal.body):
+			sum += animal.body.global_position
+			at.append("(%.0f, %.0f)" % [animal.body.global_position.x, animal.body.global_position.z])
+			n += 1
+	print("[SHOT] %d beasts %s" % [n, " ".join(at)])
+	return sum / n if n > 0 else director.flock.anchor
+
+
 func _herders(director: VillageDirector) -> void:
-	var mid: Vector3 = await _flock_at(director, _arg("hour", "11.5").to_float())
+	await _flock_at(director, _arg("hour", "11.5").to_float())
+	var mid: Vector3 = _beasts(director)
 	for id: StringName in director.herders():
 		print("[SHOT] herder %s %s flock %s" % [id, director.position_of(id), mid])
 	for id: StringName in director.herders():
@@ -426,6 +441,17 @@ func _children(director: VillageDirector, label: String, hour: float) -> void:
 			if space.intersect_ray(PhysicsRayQueryParameters3D.create(chest + Vector3.UP * 0.5, from, 1)).is_empty():
 				eye = from
 				break
+		if label == "small":                          # from the side of the two, or the grown one hides the little one
+			var grown: CombatActor = director.body_of(director.parent_of(id))
+			if grown != null:
+				var between: Vector3 = grown.global_position - body.global_position
+				between.y = 0.0
+				chest = body.global_position + between * 0.5 + Vector3.UP * 0.8
+				var side: Vector3 = between.normalized().rotated(Vector3.UP, PI * 0.5)
+				eye = chest + side * 3.4 + Vector3.UP * 0.6
+				if not space.intersect_ray(PhysicsRayQueryParameters3D.create(chest, eye, 1)).is_empty():
+					eye = chest - side * 3.4 + Vector3.UP * 0.6
+				print("[SHOT] %s is %.1f m from %s" % [id, between.length(), director.parent_of(id)])
 		await _aim(eye, chest)
 		for i: int in range(5):
 			await get_tree().physics_frame
@@ -435,7 +461,8 @@ func _children(director: VillageDirector, label: String, hour: float) -> void:
 
 ## The flock and its herders going about, seen from the side.
 func _flockfilm(director: VillageDirector) -> void:
-	var mid: Vector3 = await _flock_at(director, _arg("hour", "10.85").to_float())
+	await _flock_at(director, _arg("hour", "10.85").to_float())
+	var mid: Vector3 = _beasts(director)
 	var near: Vector3 = mid + Vector3(7.0, 0.0, 5.0)
 	for id: StringName in director.herders():
 		if director.body_of(id) != null:
