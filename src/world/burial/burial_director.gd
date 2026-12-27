@@ -262,6 +262,7 @@ func _mourner(m: BurialRules.Mourner, look: VillageLooks.Look) -> CombatActor:
 		arch.model_candidates = [BODIES[m.body]] as Array[String]
 	else:
 		arch.models = [] as Array[PackedScene]
+		arch.model_candidates = [] as Array[String]
 		VillageDirector.dress_body(a, look)
 		m.worn = look.body
 	var clips: Dictionary[StringName, StringName] = arch.clips.duplicate()
