@@ -1,9 +1,12 @@
 extends Node
 ## Pictures of the village's people in their film bodies, in the game's own light (GameMain) by day.
-##   Godot --rendering-driver vulkan --path . res://tools/capture/village_dress.tscn -- --out=<dir> [--only=market,inn,smithy,church,lineup,film]
+##   Godot --rendering-driver vulkan --path . res://tools/capture/village_dress.tscn -- --out=<dir> [--only=market,inn,smithy,church,lineup,film,
+##                                                                                     ages,herders,play,small,flockfilm]
 ##   [--hour=10.25] [--frames=90] [--fps=10, the same as --fixed-fps]
 ## market, inn, smithy and church look at whoever stands at those places at their hours; lineup puts every body and dye of the wardrobe in
-## rows in the square; film takes the square for `frames` pictures while the village goes about. Prints [MEM] and [NEAR] lines.
+## rows in the square; film takes the square for `frames` pictures while the village goes about. ages puts the six child bodies, the
+## youngest and the oldest of each, beside two grown people; herders, play and small look at the children with the flock, at play and at a
+## parent's side; flockfilm takes `frames` pictures of the flock and its herders. Prints [MEM] and [NEAR] lines.
 
 const MAIN: String = "res://scenes/main.tscn"
 const EYE: float = 1.6
@@ -37,6 +40,7 @@ func _ready() -> void:
 func _run() -> void:
 	RenderingServer.render_loop_enabled = false
 	get_viewport().disable_3d = true
+	Settings.graphics_level = _arg("graphics", str(Settings.graphics_level)).to_int()
 	_field = HeightField.load_default()
 	_main = (load(MAIN) as PackedScene).instantiate() as GameMain
 	add_child(_main)
@@ -70,6 +74,16 @@ func _run() -> void:
 				await _lineup(director)
 			"film":
 				await _film(director)
+			"ages":
+				await _ages(director)
+			"herders":
+				await _herders(director)
+			"play":
+				await _children(director, "play", 14.9)
+			"small":
+				await _children(director, "small", 10.5)
+			"flockfilm":
+				await _flockfilm(director)
 	print("[CAPTURE] done")
 	get_tree().quit()
 
@@ -110,7 +124,7 @@ func _shoot(label: String) -> void:
 		var c: Camera3D = get_viewport().get_camera_3d()
 		(gn as GrassField).update_cells(Vector2(c.global_position.x, c.global_position.z), true)
 	RenderingServer.render_loop_enabled = true                  # drawn only around a picture: drawing is what costs
-	for i: int in range(12):
+	for i: int in range(_arg("draw", "12").to_int()):
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_out, label])
@@ -282,4 +296,161 @@ func _film(director: VillageDirector) -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/film_%03d.png" % [_out, i])
 	_stats("film")
+	Clock.hold(HOLD, true)
+
+
+## The child bodies at their youngest and oldest, in a row with a grown man and woman, on open ground by day.
+func _ages(director: VillageDirector) -> void:
+	var base: Vector3 = Vector3(0.0, 0.0, -6.0)
+	await _weather_at(11.0, _ground(base.x, base.z + 4.0, EYE), _ground(base.x, base.z, 1.0))
+	director.process_mode = Node.PROCESS_MODE_DISABLED
+	for id: StringName in director.people():
+		if director.body_of(id) != null:
+			director.body_of(id).visible = false
+	var row: Array = [["amb_01", 0]]
+	for pair: Array in [["amb_64", 3], ["amb_59", 6], ["amb_57", 7], ["amb_68", 12], ["amb_66", 13], ["amb_72", 15]]:
+		row.append(pair)
+	row.append(["amb_02", 0])
+	for pair: Array in [["amb_61", 3], ["amb_65", 6], ["amb_63", 7], ["amb_58", 12], ["amb_56", 14], ["amb_73", 16]]:
+		row.append(pair)
+	var made: Array[CombatActor] = []
+	for page: int in range(2):
+		var x: float = base.x - 2.4
+		for i: int in range(7):
+			var entry: Array = row[page * 7 + i]
+			var id: StringName = entry[0]
+			var age: int = entry[1]
+			var look: VillageLooks.Look = director.wear_of(id)
+			if age > 0:
+				look = director.looks.child_look(id, VillageChildren.band_of(age))
+				if id == &"amb_65":
+					look.body = &"en_child_b1"
+			var a: CombatActor = look.scene().instantiate() as CombatActor
+			var arch: ArchetypeDef = (Content.get_def(&"arch_villager") as ArchetypeDef).duplicate() as ArchetypeDef
+			if age > 0:
+				director.children.size_archetype(arch, look.body, age)
+			else:
+				VillageDirector.fit_archetype(arch, look.body)
+			a.archetype = arch
+			a.actor_def = (Content.actor(id) as ActorDef).duplicate() as ActorDef
+			a.fixed_id = StringName("amb_row%d_%d" % [page, i])
+			a.civil = true
+			a.variant = 0
+			VillageDirector.dress_body(a, look)
+			if age > 0:
+				director.children.fit(a, age)
+			add_child(a)
+			a.global_position = _ground(x + i * 0.8, base.z, 0.02)
+			a.rotation.y = PI
+			a.staged = true
+			a.play(&"idle")
+			made.append(a)
+		await _aim(_ground(base.x, base.z + 3.6, 1.2), _ground(base.x, base.z, 0.8))
+		for i: int in range(30):
+			await get_tree().physics_frame
+		await _shoot("ages_%d" % page)
+		var near: Vector3 = made[3].global_position
+		await _aim(near + Vector3(0.6, 1.3, 1.8), near + Vector3.UP * 0.8)
+		for i: int in range(20):
+			await get_tree().physics_frame
+		await _shoot("ages_%d_close" % page)
+		for a: CombatActor in made:
+			a.free()
+		made.clear()
+	director.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+## Where the flock is at this hour, with everybody settled.
+func _flock_at(director: VillageDirector, hour: float) -> Vector3:
+	Clock.set_hour(hour)
+	for i: int in range(20):
+		await get_tree().physics_frame
+	var mid: Vector3 = director.flock.anchor
+	await _weather_at(hour, mid + Vector3(7.0, EYE, 7.0), mid + Vector3.UP)
+	return director.flock.anchor
+
+
+func _herders(director: VillageDirector) -> void:
+	var mid: Vector3 = await _flock_at(director, _arg("hour", "11.5").to_float())
+	for id: StringName in director.herders():
+		print("[SHOT] herder %s %s flock %s" % [id, director.position_of(id), mid])
+	for id: StringName in director.herders():
+		if director.body_of(id) == null:
+			continue
+		var at: Vector3 = director.body_of(id).global_position
+		var back: Vector3 = Vector3(at.x - mid.x, 0.0, at.z - mid.z).normalized()
+		var eye: Vector3 = at + back.rotated(Vector3.UP, 0.5) * 3.0
+		eye.y = maxf(_field.height_at(eye.x, eye.z), at.y) + 1.6
+		await _aim(eye, at.lerp(mid, 0.3) + Vector3.UP * 0.7)
+		for i: int in range(20):
+			await get_tree().physics_frame
+		await _still(director, "herder_%s" % id)
+
+
+## A picture with everybody held still: the drawn frames would else move them out of it.
+func _still(director: VillageDirector, label: String) -> void:
+	director.process_mode = Node.PROCESS_MODE_DISABLED
+	await _shoot(label)
+	director.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+## `play`: two of those running about; `small`: two little ones at a parent's side.
+func _children(director: VillageDirector, label: String, hour: float) -> void:
+	await _weather_at(hour, _ground(5.0, 9.0, EYE), _ground(0.0, 0.0, 1.0))
+	Clock.hold(HOLD, false)
+	for i: int in range(240):
+		await get_tree().physics_frame
+	Clock.hold(HOLD, true)
+	var picked: Array[StringName] = []
+	for p: VillageDirector.Person in director.children.kids:
+		var wanted: bool = p.with_parent if label == "small" else String(p.slot.to_place).begins_with("plc_play_")
+		if wanted:
+			picked.append(p.id)
+	print("[SHOT] %s %s" % [label, picked])
+	var k: int = 0
+	for id: StringName in picked:
+		if k >= 3:
+			break
+		var at: Vector3 = director.position_of(id)
+		await _aim(at + Vector3(2.5, 1.5, 2.5), at + Vector3.UP * 0.7)
+		for i: int in range(60):
+			await get_tree().physics_frame
+		var body: CombatActor = director.body_of(id)
+		if body == null:
+			continue
+		var chest: Vector3 = body.global_position + Vector3.UP * 0.7
+		var eye: Vector3 = chest + Vector3(2.4, 0.8, 2.4)
+		var space: PhysicsDirectSpaceState3D = get_viewport().world_3d.direct_space_state
+		for turn: float in [0.0, 0.7, -0.7, 1.4, -1.4, 2.3, -2.3, PI]:
+			var from: Vector3 = chest + (-body.global_basis.z).rotated(Vector3.UP, turn) * 3.0 + Vector3.UP * 0.7
+			if space.intersect_ray(PhysicsRayQueryParameters3D.create(chest + Vector3.UP * 0.5, from, 1)).is_empty():
+				eye = from
+				break
+		await _aim(eye, chest)
+		for i: int in range(5):
+			await get_tree().physics_frame
+		await _still(director, "%s_%d" % [label, k])
+		k += 1
+
+
+## The flock and its herders going about, seen from the side.
+func _flockfilm(director: VillageDirector) -> void:
+	var mid: Vector3 = await _flock_at(director, _arg("hour", "10.85").to_float())
+	var near: Vector3 = mid + Vector3(7.0, 0.0, 5.0)
+	for id: StringName in director.herders():
+		if director.body_of(id) != null:
+			near = director.body_of(id).global_position
+			break
+	var back: Vector3 = Vector3(near.x - mid.x, 0.0, near.z - mid.z).normalized()
+	var eye: Vector3 = near + back.rotated(Vector3.UP, _arg("turn", "0.6").to_float()) * _arg("back", "4.0").to_float()
+	eye.y = maxf(_field.height_at(eye.x, eye.z), near.y) + 1.9
+	await _aim(eye, near.lerp(mid, 0.4) + Vector3.UP * 0.6)
+	Clock.hold(HOLD, false)
+	RenderingServer.render_loop_enabled = true
+	for i: int in range(18):
+		await get_tree().process_frame
+	for i: int in range(_frames_n):
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/flock_%03d.png" % [_out, i])
+	_stats("flockfilm")
 	Clock.hold(HOLD, true)
