@@ -14,5 +14,5 @@ void fragment() {
 	if (eye_level <= 0.0 || (severed_mask & head_mask) != 0) {
 		discard;
 	}
-	ALBEDO = glow.rgb * energy * eye_level;
+	ALBEDO = glow.rgb * energy * eye_level * COLOR.rgb;     // the surface may be painted: iris bright, pupil dark (tools/forge/people/lit_eyes.py)
 }

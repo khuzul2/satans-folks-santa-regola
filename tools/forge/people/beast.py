@@ -313,6 +313,11 @@ def hide(p, t, e) -> None:
     ax, pz = abs(x), t.pos[:, 2]
     head = (z > 1.45) & (ax < 0.2)
     front = head & (y < 0.0)
+    if e.get("face") in ("none", "skull"):                                           # the lips and lids below the drawn-over skin leave no dark line
+        over = np.clip(np.exp(-((z - 1.598) / 0.020) ** 4) * (ax < 0.052) + np.exp(-(((ax - 0.033) / 0.031) ** 4 + ((z - 1.668) / 0.022) ** 4)), 0, 1) * front
+        ao = t.ao = ao + np.maximum(0.94 - ao, 0) * over
+        t.B[:, :2] *= (1 - 0.85 * over)[:, None]
+        t.B /= np.linalg.norm(t.B, axis=1)[:, None]
     char = e.get("char", 1.0)
     c = [rgb(q) for q in e.get("colour", ["#131110", "#2f2a27"])]
     big, mid, fine = fbm(Q, 7, 4, 301), fbm(Q, 42, 4, 302, 0.6), fbm(Q, 420, 3, 303)
@@ -320,7 +325,7 @@ def hide(p, t, e) -> None:
     much = np.clip(char * (0.72 + 0.7 * big), 0, 1)
     t.col += (coal - t.col) * much[:, None]
     # burnt wood breaks into plates; the plates lift at their edges
-    W = Q + 0.012 * np.stack([fbm(Q, 26, 3, s) - 0.5 for s in (304, 305, 306)], 1) * 2
+    W = Q + 0.024 * np.stack([fbm(Q, 26, 3, s) - 0.5 for s in (304, 305, 306)], 1) + 0.075 * np.stack([fbm(Q, 8, 2, s) - 0.5 for s in (320, 321, 322)], 1)
     plate = np.full(3, e.get("plates", 30.0)) * [1.0, 1.0, 0.62]
     a, b = cells(W, plate, 307)
     a2, b2 = cells(W, plate * 3.1, 308)
@@ -329,11 +334,17 @@ def hide(p, t, e) -> None:
     t.mul(1 - 0.45 * char * sm(0.16, 0.0, gap2))
     ash = sm(0.56, 0.74, fbm(Q, 17, 5, 309, 0.6)) * sm(-0.2, 0.7, N[:, 2] + 0.6 * (mid - 0.5))
     t.mix(e.get("ash", "#5b5752"), 0.45 * char * ash)
+    if e.get("ribs"):                                                                # the hide hides the skin's shading, so they are drawn again
+        p.ribs(t, (z < 1.55) & (ax < 0.3), e["ribs"])
+    ridge = np.exp(-((ax - 0.055 - 0.02 * np.sin(z * 9)) / 0.016) ** 2) * sm(1.0, 1.06, z) * sm(1.22, 1.14, z) * (y < 0.0)      # the belly's cords
+    t.mul(1 - 0.22 * ridge * char)
     # where there is fire under it
     where = e.get("cracks", 1.0) * (0.55 * np.exp(-((z - 1.33) / 0.16) ** 2) * (ax < 0.24) * sm(0.06, -0.03, y) + 0.42 * (ax > 0.24) * sm(0.86, 0.35, ax) + 0.38 * np.exp(-((z - 1.52) / 0.06) ** 2)
                                     + 0.30 * np.exp(-((z - 1.02) / 0.14) ** 2) * (ax < 0.24) + 0.34 * (z < 0.9) * (ax < 0.24) + e.get("head_fire", 0.25) * head)
-    where = np.clip(where + 1.1 * (fbm(Q, 9, 4, 310, 0.6) - 0.52), 0, 1)
-    wide = (0.030 + 0.085 * where) * e.get("wide", 1.0)
+    where = np.clip(where + 2.3 * (fbm(Q, 7, 4, 310, 0.6) - 0.56), 0, 1)              # in fields of its own, with cold hide between them
+    burst = np.clip(1.9 * fbm(Q, 13, 3, 323) - 0.45, 0.08, 1.3) ** 1.6                   # a hair here, torn open there: no net of even lines
+    wide = (0.030 + 0.085 * where) * e.get("wide", 1.0) * (0.3 + 1.9 * burst)
+    where = where * sm(0.06, 0.24, burst) * min(1.0, 4.0 * e.get("cracks", 1.0))
     core = sm(wide * 0.55, wide * 0.10, gap) * sm(0.22, 0.42, where)
     warm = sm(wide * 2.6, wide * 0.4, gap) * sm(0.18, 0.45, where)
     glow = core * (0.45 + 0.55 * value(Q, 34, 311)) + 0.10 * warm
@@ -347,8 +358,9 @@ def hide(p, t, e) -> None:
     fire = [rgb(q) for q in e.get("glow", ["#7a1c06", "#ff8a24"])]
     if e.get("mouth"):                                                               # an open mouth with embers down the throat
         deep = e["mouth"] * (ax < 0.034) * np.exp(-((z - 1.596) / 0.030) ** 4) * sm(-0.084, -0.048, y) * (y < 0.03)
-        glow = np.maximum(glow, deep * (0.35 + 0.65 * value(Q, 70, 318)))
-        warm = np.maximum(warm, deep)
+        t.mix("#050302", np.clip(deep * 1.4, 0, 1))
+        glow = np.maximum(glow * (1 - np.clip(deep * 1.4, 0, 1)), deep * sm(0.46, 0.72, fbm(Q, 60, 4, 318, 0.6)))
+        warm = np.maximum(warm * (1 - deep), 0.25 * deep)
     if e.get("face") == "none":
         s = e.get("slit", [1.722, 1.548])
         off = 0.0016 * np.sin(z * 170) + 0.0035 * (value(np.stack([0 * z, 0 * z, z], 1).astype(np.float32), 60, 313) - 0.5)
@@ -376,12 +388,13 @@ def hide(p, t, e) -> None:
         crack = sm(0.022, 0.0, abs(value(W, 30, 315) - 0.5)) * sm(0.45, 0.6, value(Q, 19, 316)) + sm(0.0012, 0.0003, abs(x - 0.002 * np.sin(z * 260)))
         bone = bone * (1 - 0.65 * np.clip(crack, 0, 1))[:, None] * (0.85 + 0.3 * fine)[:, None]
         g = lambda x0, z0, rx, rz: np.exp(-(((ax - x0) / rx) ** 2 + ((z - z0) / rz) ** 2) ** 2)
-        holes = np.clip(g(0.040, 1.673, 0.0165, 0.0150) + g(0.0095, 1.622, 0.0065, 0.016), 0, 1)
+        holes = np.clip(g(0.040, 1.673, 0.0165, 0.0150) + g(0.027, 1.6695, 0.0125, 0.0100) + g(0.0095, 1.622, 0.0065, 0.016), 0, 1)
         teeth = sm(1.6015, 1.5985, z) * sm(1.583, 1.586, z) * (ax < 0.046)
         q = ax / 0.0068
         t.col += (bone - t.col) * skull[:, None]
         t.mix("#2a241c", skull * 0.6 * sm(0.45, 0.7, fbm(Q, 24, 4, 317)))
         t.mix("#040303", skull * sm(0.30, 0.62, holes))
+        t.ao = t.ao * (1 - 0.9 * skull * sm(0.30, 0.62, holes))                      # and no light finds its way in
         t.mix("#b0a488", skull * teeth * 0.6)
         t.mix("#0c0906", skull * teeth * np.clip(sm(0.16, 0.04, abs(q - np.round(q))) + sm(0.0010, 0.0003, abs(z - 1.5935)), 0, 1))
         t.h += skull * (-0.0008 * np.clip(crack, 0, 1) + 0.0012 * teeth * sm(0.0, 0.3, abs(q - np.round(q))) - 0.004 * sm(0.3, 0.7, holes))

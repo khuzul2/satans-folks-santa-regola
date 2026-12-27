@@ -29,6 +29,7 @@ VARIED = {"struck": ev.struck, "brigand": ev.brigand, "revived": ev.revived, "th
 
 OUT = fc.ROOT / "assets" / "forged" / "characters" / "clips"
 FPS = 30
+FPS_OF = {"shade": 60}                    # sets with moves too fast for a key every 1/30 s: they jerk from key to key (animation/fps in the .glb.import too)
 
 
 def import_armature() -> bpy.types.Object:
@@ -74,14 +75,14 @@ def apply_pose(arm: bpy.types.Object, deltas: dict, pelvis_offset: list) -> None
         pel.location = pel.bone.matrix_local.to_3x3().inverted() @ off
 
 
-def build_clip(arm: bpy.types.Object, spec: dict) -> dict:
+def build_clip(arm: bpy.types.Object, spec: dict, fps: int) -> dict:
     name = spec["clip"]
     act = bpy.data.actions.new(name)
     arm.animation_data_create()
     arm.animation_data.action = act
     times = []
     for k in spec["keys"]:
-        frame = 1 + round(k["t"] * FPS)
+        frame = 1 + round(k["t"] * fps)
         deltas = {b: euler(b, e) for b, e in k.get("bones", {}).items()}
         apply_pose(arm, deltas, k.get("pelvis_offset", [0, 0, 0]))
         for pb in arm.pose.bones:
@@ -106,20 +107,20 @@ def main() -> None:
     sets = list(ep.SETS) if want == "all" else [want]
     OUT.mkdir(parents=True, exist_ok=True)
     for sname in sets:
-        arm = import_armature()
+        arm, fps = import_armature(), FPS_OF.get(sname, FPS)
         bpy.context.view_layer.objects.active = arm
-        report: dict = {"set": sname, "clips": {}, "skeleton_bones": len(arm.data.bones), "fps": FPS}
+        report: dict = {"set": sname, "clips": {}, "skeleton_bones": len(arm.data.bones), "fps": fps}
         clip_list = ep.SETS[sname]()
         if sname in VARIED:
             clip_list = VARIED[sname](clip_list)
         for spec in clip_list:
-            report["clips"][spec["clip"]] = build_clip(arm, spec)
+            report["clips"][spec["clip"]] = build_clip(arm, spec, fps)
             arm.pose.bones["pelvis"].location = (0, 0, 0)
         for pb in arm.pose.bones:
             pb.rotation_quaternion = (1, 0, 0, 0)
         bpy.context.scene.frame_start = 1
-        bpy.context.scene.frame_end = FPS * 4
-        bpy.context.scene.render.fps = FPS
+        bpy.context.scene.frame_end = fps * 4
+        bpy.context.scene.render.fps = fps
         glb = OUT / f"{sname}_clips.glb"
         bpy.ops.export_scene.gltf(filepath=str(glb), export_format="GLB", export_yup=True, use_selection=False, export_animations=True,
                                   export_animation_mode="NLA_TRACKS", export_force_sampling=True, export_materials="NONE", export_cameras=False, export_lights=False)
