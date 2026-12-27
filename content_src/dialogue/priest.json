@@ -20,8 +20,8 @@
       {"to": "shaken", "if": [{"flag": "priest_told_of_ledger"}]},
       {"to": "again", "if": [{"flag": "met_priest"}]},
       {"to": "first"}]},
-    {"id": "cold", "say": "I pray for you. I do it from here, with the door shut."},
-    {"id": "first", "say": "You sit in the last pew and you don't sing. I notice the ones who don't sing.", "silence": "tune", "do": [{"flag": "met_priest"}], "choices": [
+    {"id": "cold", "say": "I pray for you. I do it from a distance."},
+    {"id": "first", "say": "You look at my church as if it owed you something. People who look like that seldom sing.", "silence": "tune", "do": [{"flag": "met_priest"}], "choices": [
       {"say": "What do you write in the ledger?", "to": "ledger"},
       {"say": "Why was a page cut from the parish register?", "to": "register"}]},
     {"id": "again", "say": "You have come about your soul, or about my papers?", "voice": [{"kind": "memory", "if": [{"said": "housekeeper/refuses/cede"}], "say": "Ask him who irons his linen, and what she thinks of while she does it."}], "silence": "papers", "choices": [
@@ -35,7 +35,7 @@
     {"id": "ledger", "say": "One line for every year. Births, deaths, the price of wax. It would bore you.", "voice": [{"kind": "ear", "say": "He has thirty lines and has read you twenty-nine of them, every All Souls, aloud."}], "silence": "first_line", "choices": [
       {"say": "Which year has the longest line?", "to": "refuses"},
       {"say": "Wax is dear, I hear."}]},
-    {"id": "refuses", "say": "The one in which I was young. Kneel, if you came to confess. If you didn't, there is the door.", "choices": [
+    {"id": "refuses", "say": "The one in which I was young. Kneel, if you came to confess. If you didn't, don't keep me standing.", "choices": [
       {"cede": "pride", "whisper": "Thirty years on their knees in front of him. Let him learn how cold the stone is.", "say": "You kneel. I will stand.", "to": "kneels", "do": [{"flag": "priest_told_of_ledger"}]},
       {"say": "Another time, Father."}]},
     {"id": "kneels", "say": "It is colder than I thought.", "to": "kneels_2"},

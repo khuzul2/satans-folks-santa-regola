@@ -24,7 +24,7 @@
     {"id": "first", "say": "So that's what you look like! They told me you were taller, and that you had a cough.", "silence": "cough", "do": [{"flag": "met_baker"}], "choices": [
       {"say": "Who told you that?", "to": "who"},
       {"say": "Why is the bread flat?", "to": "flat"}]},
-    {"id": "again", "say": "Come in, shut the door, tell me something. I've been up since half past four and nobody has died.", "voice": [{"kind": "memory", "if": [{"said": "innkeeper/refuses/cede"}], "say": "He knows about the innkeeper already. He has made it better in the telling."}], "silence": "something", "choices": [
+    {"id": "again", "say": "Stay a moment, tell me something. I've been up since half past four and nobody has died.", "voice": [{"kind": "memory", "if": [{"said": "innkeeper/refuses/cede"}], "say": "He knows about the innkeeper already. He has made it better in the telling."}], "silence": "something", "choices": [
       {"say": "What do they say in the village?", "to": "who"},
       {"say": "Why is the bread flat?", "as": {"pride": "I have eaten better bread off a floor. Explain yourself.", "ire": "Flat again. What are you doing to it?", "avarice": "You charge the full penny for half a loaf?", "lust": "Strong arms, and nothing to show for it."}, "as_to": {"pride": "floor", "avarice": "penny", "lust": "arms"}, "to": "flat"},
       {"say": "You carry a basket up the north path.", "to": "basket", "if": [{"said": "sacristan/sees/1"}]}]},
@@ -32,11 +32,11 @@
     {"id": "flat", "say": "It has never risen. Not mine, not my father's, not his father's. We killed a bishop with bread here once. Old bread. I think it took offence.", "silence": "bishop", "choices": [
       {"say": "You bake more than you sell.", "to": "basket"},
       {"say": "It fills the belly."}]},
-    {"id": "basket", "say": "Foxes. I feed the foxes. Put that down, it's hot.", "voice": [{"kind": "ear", "say": "He counts the loaves as he sets them down. He always sets down one too few, and goes back."}], "silence": "foxes", "choices": [
+    {"id": "basket", "say": "Foxes. I feed the foxes. Why, what have you heard?", "voice": [{"kind": "ear", "say": "He counts the loaves as he sets them down. He always sets down one too few, and goes back."}], "silence": "foxes", "choices": [
       {"say": "Foxes don't fold the cloth.", "to": "refuses"},
       {"say": "Lucky foxes."}]},
     {"id": "refuses", "say": "Then they're tidy foxes! What do you want, to spoil a man's morning?", "choices": [
-      {"cede": "pride", "whisper": "Foxes. He tells you a tale he would tell a child. Are you a child?", "say": "Put the bread down and look at me. Who eats it?", "to": "tells", "do": [{"flag": "baker_told_of_loaves"}]},
+      {"cede": "pride", "whisper": "Foxes. He tells you a tale he would tell a child. Are you a child?", "say": "Look at me when I ask you something. Who eats it?", "to": "tells", "do": [{"flag": "baker_told_of_loaves"}]},
       {"say": "Nothing. Good bread."}]},
     {"id": "tells", "say": "I don't know! I don't know who. I put it by the timber, and in the morning it's gone, and the cloth is folded.", "to": "tells_2"},
     {"id": "tells_2", "say": "My mother folded in four. She went in with the others. She took her apron with her, as if she'd be back for supper."},

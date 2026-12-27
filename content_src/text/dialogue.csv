@@ -1,7 +1,7 @@
 keys,en
 DLG_BAKER_AFTER,"You haven't told anybody. I'd have heard. I hear everything, and I haven't heard that."
 DLG_BAKER_AFTER_C1,What do they say in the village?
-DLG_BAKER_AGAIN,"Come in, shut the door, tell me something. I've been up since half past four and nobody has died."
+DLG_BAKER_AGAIN,"Stay a moment, tell me something. I've been up since half past four and nobody has died."
 DLG_BAKER_AGAIN_C1,What do they say in the village?
 DLG_BAKER_AGAIN_C2,Why is the bread flat?
 DLG_BAKER_AGAIN_C2_AVARICE,You charge the full penny for half a loaf?
@@ -11,7 +11,7 @@ DLG_BAKER_AGAIN_C2_PRIDE,I have eaten better bread off a floor. Explain yourself
 DLG_BAKER_AGAIN_C3,You carry a basket up the north path.
 DLG_BAKER_AGAIN_V1,He knows about the innkeeper already. He has made it better in the telling.
 DLG_BAKER_ARMS,"Get along with you. I've flour on, and it shows where people put their hands."
-DLG_BAKER_BASKET,"Foxes. I feed the foxes. Put that down, it's hot."
+DLG_BAKER_BASKET,"Foxes. I feed the foxes. Why, what have you heard?"
 DLG_BAKER_BASKET_C1,Foxes don't fold the cloth.
 DLG_BAKER_BASKET_C2,Lucky foxes.
 DLG_BAKER_BASKET_V1,"He counts the loaves as he sets them down. He always sets down one too few, and goes back."
@@ -33,7 +33,7 @@ DLG_BAKER_LAST_2,Wait till they hear about this.
 DLG_BAKER_LAST_3,It smells burnt. Can you smell that?
 DLG_BAKER_PENNY,"It weighs the same. The hole is what's missing, and I don't charge for the hole."
 DLG_BAKER_REFUSES,"Then they're tidy foxes! What do you want, to spoil a man's morning?"
-DLG_BAKER_REFUSES_C1,Put the bread down and look at me. Who eats it?
+DLG_BAKER_REFUSES_C1,Look at me when I ask you something. Who eats it?
 DLG_BAKER_REFUSES_C2,Nothing. Good bread.
 DLG_BAKER_REFUSES_W1,Foxes. He tells you a tale he would tell a child. Are you a child?
 DLG_BAKER_SOMETHING,Nothing? That's something too. By noon you'll have a secret.
@@ -413,8 +413,8 @@ DLG_PRIEST_BISHOP,"Only the bishop says will to me, and he puts a seal under it.
 DLG_PRIEST_BLOODY,You come to me with blood on you. Wash first. Then confess.
 DLG_PRIEST_CANDLE,"God calls me, at three, and it is always the same question. Mind your tongue in here."
 DLG_PRIEST_CLEAN_MICE,Mice with a knife. Yes. I hear myself.
-DLG_PRIEST_COLD,"I pray for you. I do it from here, with the door shut."
-DLG_PRIEST_FIRST,You sit in the last pew and you don't sing. I notice the ones who don't sing.
+DLG_PRIEST_COLD,I pray for you. I do it from a distance.
+DLG_PRIEST_FIRST,You look at my church as if it owed you something. People who look like that seldom sing.
 DLG_PRIEST_FIRST_C1,What do you write in the ledger?
 DLG_PRIEST_FIRST_C2,Why was a page cut from the parish register?
 DLG_PRIEST_FIRST_LINE,"You are waiting for the first line. So is everybody. They look at their shoes, but they wait."
@@ -433,7 +433,7 @@ DLG_PRIEST_LEDGER_C1,Which year has the longest line?
 DLG_PRIEST_LEDGER_C2,"Wax is dear, I hear."
 DLG_PRIEST_LEDGER_V1,"He has thirty lines and has read you twenty-nine of them, every All Souls, aloud."
 DLG_PRIEST_PAPERS,"About my papers, then. People who come about their soul begin at once."
-DLG_PRIEST_REFUSES,"The one in which I was young. Kneel, if you came to confess. If you didn't, there is the door."
+DLG_PRIEST_REFUSES,"The one in which I was young. Kneel, if you came to confess. If you didn't, don't keep me standing."
 DLG_PRIEST_REFUSES_C1,You kneel. I will stand.
 DLG_PRIEST_REFUSES_C2,"Another time, Father."
 DLG_PRIEST_REFUSES_W1,Thirty years on their knees in front of him. Let him learn how cold the stone is.
