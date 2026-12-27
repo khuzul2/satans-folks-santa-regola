@@ -292,6 +292,10 @@ g_room_ambient={
 "type": "vec2",
 "value": Vector2(1, 0)
 }
+g_room_eye={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
 g_frost={
 "type": "float",
 "value": 0.0

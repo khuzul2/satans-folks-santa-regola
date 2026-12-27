@@ -80,6 +80,20 @@ func test_the_nearest_room_wins() -> void:
 	assert_true(_size().is_equal_approx(a.def.box.size), "size in metres")
 
 
+## The shaders leave out the walls on the eye's side: how far it is outside, by axis and side.
+func test_an_eye_outside_is_told_by_side() -> void:
+	var room: RoomBounce = _house(Vector3(3.0, 0.0, 0.0))
+	RoomBounce.step(_tree(), _middle(room), NIGHT)
+	assert_eq(RoomBounce.written[&"g_room_eye"], Vector3.ZERO, "within")
+	var half: Vector3 = room.def.box.size * 0.5
+	RoomBounce.step(_tree(), _middle(room) + Vector3(-half.x - 2.0, 0.0, 0.0), NIGHT)
+	var beyond: Vector3 = RoomBounce.written[&"g_room_eye"]
+	assert_true(beyond.is_equal_approx(Vector3(-2.0, 0.0, 0.0)), "two metres to the left: %s" % beyond)
+	RoomBounce.step(_tree(), _middle(room) + Vector3(0.0, 0.0, half.z + 1.0), NIGHT)
+	beyond = RoomBounce.written[&"g_room_eye"]
+	assert_true(beyond.is_equal_approx(Vector3(0.0, 0.0, 1.0)), "one metre before the front: %s" % beyond)
+
+
 func test_no_room_within_reach_writes_no_room() -> void:
 	var room: RoomBounce = _house(Vector3.ZERO)
 	RoomBounce.step(_tree(), _middle(room), NIGHT)
