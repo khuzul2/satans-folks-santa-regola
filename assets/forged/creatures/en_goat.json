@@ -1,0 +1,137 @@
+{
+  "bones": 49,
+  "bounds": {
+    "size": [
+      0.4116,
+      1.103,
+      1.1054
+    ]
+  },
+  "budget_triangles": 40000,
+  "bytes": 4115276,
+  "clips": {
+    "Bleat": {
+      "frames": 48,
+      "length_s": 1.6,
+      "loop": false
+    },
+    "Death": {
+      "frames": 66,
+      "length_s": 2.2,
+      "loop": false
+    },
+    "Eat": {
+      "frames": 180,
+      "length_s": 6.0,
+      "loop": true
+    },
+    "Eat_Walk": {
+      "frames": 72,
+      "length_s": 2.4,
+      "loop": true,
+      "speed_mps": 0.14
+    },
+    "GetUp": {
+      "frames": 81,
+      "length_s": 2.7,
+      "loop": false
+    },
+    "Hit": {
+      "frames": 21,
+      "length_s": 0.7,
+      "loop": false
+    },
+    "Idle": {
+      "frames": 180,
+      "length_s": 6.0,
+      "loop": true
+    },
+    "Idle_Look": {
+      "frames": 150,
+      "length_s": 5.0,
+      "loop": true
+    },
+    "Lie": {
+      "frames": 180,
+      "length_s": 6.0,
+      "loop": true
+    },
+    "LieDown": {
+      "frames": 99,
+      "length_s": 3.3,
+      "loop": false
+    },
+    "Run": {
+      "frames": 12,
+      "length_s": 0.4,
+      "loop": true,
+      "speed_mps": 4.4
+    },
+    "Trot": {
+      "frames": 14,
+      "length_s": 0.4667,
+      "loop": true,
+      "speed_mps": 2.1
+    },
+    "Walk": {
+      "frames": 22,
+      "length_s": 0.7333,
+      "loop": true,
+      "speed_mps": 0.9
+    }
+  },
+  "coats": [
+    "brown",
+    "grey",
+    "black"
+  ],
+  "file": "assets/forged/creatures/en_goat.glb",
+  "fps": 30,
+  "graze_miss_mm": 0.019,
+  "horn_segment": 13,
+  "id": "en_goat",
+  "kind": "hoofed",
+  "levels": [
+    {
+      "budget": 40000,
+      "coat": 28890,
+      "hide": 8340,
+      "total": 37230,
+      "vertices": 35220
+    },
+    {
+      "budget": 10500,
+      "coat": 6636,
+      "hide": 2946,
+      "total": 9582,
+      "vertices": 10246
+    },
+    {
+      "budget": 2800,
+      "coat": 1800,
+      "hide": 772,
+      "total": 2572,
+      "vertices": 2890
+    }
+  ],
+  "materials": [
+    "cr_goat_hide",
+    "cr_goat_coat"
+  ],
+  "sources": "none: made by this script (CC0)",
+  "textures": [
+    "assets/forged/creatures/en_goat/en_goat_coat_ao.png",
+    "assets/forged/creatures/en_goat/en_goat_coat_black.png",
+    "assets/forged/creatures/en_goat/en_goat_coat_brown.png",
+    "assets/forged/creatures/en_goat/en_goat_coat_grey.png",
+    "assets/forged/creatures/en_goat/en_goat_coat_normal.png",
+    "assets/forged/creatures/en_goat/en_goat_hide_ao.png",
+    "assets/forged/creatures/en_goat/en_goat_hide_black.png",
+    "assets/forged/creatures/en_goat/en_goat_hide_brown.png",
+    "assets/forged/creatures/en_goat/en_goat_hide_grey.png",
+    "assets/forged/creatures/en_goat/en_goat_hide_normal.png",
+    "assets/forged/creatures/en_goat/en_goat_hide_rough.png"
+  ],
+  "triangles": 37230,
+  "withers_m": 0.689
+}

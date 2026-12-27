@@ -161,7 +161,7 @@ func active_layers() -> Array[StringName]:
 	for id: StringName in _layers:
 		if _layers[id].target_db > tuning.silent_db + 0.5:
 			out.append(id)
-	out.sort()
+	out.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))      # by name: StringName's own order is where it happens to lie in memory
 	return out
 
 

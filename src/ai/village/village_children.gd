@@ -2,16 +2,18 @@ class_name VillageChildren
 extends RefCounted
 ## The children of the village (studio/village/plan-children.md: families and their days), for VillageDirector; only there with
 ## VillageTuning.children_present. Who of a house is asked as parent (worked out per valley from who lives there), the day of the
-## little ones (made from their parent's), the place beside the parent, the stand-in body (a villager's, scaled by age) and the
-## infants, who are a record and nothing else. What children do when they see violence is not here.
+## little ones (made from their parent's), the place beside the parent, their own bodies (one by sex and age band, grown a
+## little or less by the year) and the infants, who are a record and nothing else. What children do when they see violence is not here.
 
 const HOME_PREFIX: String = "plc_home_"
 const DOOR_PREFIX: String = "plc_door_"
 const HOMES_APART: Dictionary[String, String] = {"smith": "square_row_1"}      # a second home place under one roof
 const LITTLE_UNDER: int = 7                    # they have no day of their own: they are with their parent
 const BIG_FROM: int = 13
+const YOUNGEST: int = 3                        # the youngest who has a body
 const RUNS: Array[StringName] = [&"play", &"home_run"]
 const WALK_RATE_MAX: float = 1.8               # small legs at a grown person's pace: quick little steps, not sliding feet
+const RUN_BEHIND_M: float = 3.0                # a little one farther behind than this runs after; else it walks
 const NOT_FOLLOWED_PLACES: Array[String] = ["plc_inn_", "plc_watch_", "plc_captain_", "plc_away_"]
 const NOT_FOLLOWED: Array[StringName] = [&"drink", &"watch", &"sleep"]
 const SCORE_STEP_H: float = 0.1
@@ -45,6 +47,12 @@ class Infant:
 var director: VillageDirector
 var kids: Array[VillageDirector.Person] = []
 var infants: Dictionary[StringName, Infant] = {}
+var days_built: int = 0                                  # how often a child's day has been worked out (tests)
+var _days: Dictionary[StringName, Array] = {}            # child -> their day before it is spaced among the others
+var _built_for: Dictionary[StringName, String] = {}      # child -> the parent, home and living grown of it that day was made with
+var _scores: Dictionary[StringName, float] = {}          # grown person -> _score: their day never changes
+var _grown_in: Dictionary[String, Array] = {}            # house -> its living grown, as of this refresh
+var _grown_from: Dictionary[StringName, PackedFloat32Array] = {}  # place -> when the grown set out from it: never changes
 var _parents: Dictionary[StringName, StringName] = {}
 var _beside: Dictionary[String, Vector3] = {}
 var _tuning: VillageTuning
@@ -66,10 +74,15 @@ static func house_of(home: StringName) -> String:
 	return HOMES_APART.get(name, name)
 
 
-func scale_of(age: int) -> float:
+static func band_of(age: int) -> int:
 	if age < LITTLE_UNDER:
-		return _tuning.child_scale.x
-	return _tuning.child_scale.y if age < BIG_FROM else _tuning.child_scale.z
+		return 0
+	return 1 if age < BIG_FROM else 2
+
+
+## How big the body of its band is drawn at this age (1: as built).
+func scale_of(age: int) -> float:
+	return _tuning.child_grow[clampi(age - YOUNGEST, 0, _tuning.child_grow.size() - 1)]
 
 
 func add_infant(def: ActorDef) -> void:
@@ -88,10 +101,17 @@ func parent_of(id: StringName) -> StringName:
 	return _parents.get(id, &"")
 
 
-## Parents and days worked out anew: at the start and whenever somebody dies.
+## Parents anew, and the days of the children whose parent or house has lost somebody: at the start and whenever somebody dies.
 func refresh() -> void:
 	var before: Dictionary[StringName, StringName] = _parents.duplicate()
 	_parents.clear()
+	_grown_in.clear()
+	for p: VillageDirector.Person in director._people:     # one pass: a death is a tick of the fight
+		if not p.dead and not p.child:
+			var house: String = house_of(p.home)
+			if not _grown_in.has(house):
+				_grown_in[house] = []
+			_grown_in[house].append(p)
 	for id: StringName in infants:
 		_parents[id] = _best_parent(infants[id].home)
 	for p: VillageDirector.Person in kids:
@@ -104,16 +124,42 @@ func refresh() -> void:
 		var grown: VillageDirector.Person = director._person(parent)
 		if grown != null and house_of(grown.home) != house_of(p.own_home):
 			p.home = grown.home                        # taken in
-		p.runs.clear()
-		if p.age < LITTLE_UNDER:
-			p.speed = grown.speed if grown != null else p.own_speed
-			p.day = _little_day(p, grown)
-		else:
-			p.speed = p.own_speed
-			p.day = _own_day(p)
+		var there: Array = _grown_in.get(house_of(p.home), [])
+		var made_for: String = "%s|%s|%d" % [parent, p.home, there.size()]
+		if _built_for.get(p.id, "") != made_for:
+			_built_for[p.id] = made_for
+			_days[p.id] = _build_day(p, grown)
+			days_built += 1
+		p.day = _copy(_days[p.id])                     # the spacing below moves departures
 		if before.get(p.id, &"") != parent or home_before != p.home:
 			p.with_parent = false                      # others' deaths pass them by: their way goes on
 	_space()
+
+
+func _build_day(p: VillageDirector.Person, grown: VillageDirector.Person) -> Array[ScheduleRules.Leg]:
+	p.runs.clear()
+	if p.age < LITTLE_UNDER:
+		p.speed = grown.speed if grown != null else p.own_speed
+		p.day = _little_day(p, grown)
+	else:
+		p.speed = p.own_speed
+		p.day = _own_day(p)
+		if director.flock != null:
+			director.flock.lag(p)
+	return p.day
+
+
+func _copy(day: Array) -> Array[ScheduleRules.Leg]:
+	var out: Array[ScheduleRules.Leg] = []
+	for from: ScheduleRules.Leg in day:
+		var leg: ScheduleRules.Leg = ScheduleRules.Leg.new()
+		leg.from_place = from.from_place
+		leg.to_place = from.to_place
+		leg.activity = from.activity
+		leg.depart_s = from.depart_s
+		leg.travel_s = from.travel_s
+		out.append(leg)
+	return out
 
 
 func _best_parent(home: StringName) -> StringName:
@@ -123,9 +169,7 @@ func _best_parent(home: StringName) -> StringName:
 		tried.append(house)
 		var best: StringName = &""
 		var best_score: float = -INF
-		for p: VillageDirector.Person in director._people:
-			if p.dead or p.child or house_of(p.home) != house:
-				continue
+		for p: VillageDirector.Person in _grown_in.get(house, []):
 			var score: float = _score(p)
 			if score > best_score or (score == best_score and String(p.id) < String(best)):
 				best = p.id
@@ -138,6 +182,8 @@ func _best_parent(home: StringName) -> StringName:
 
 ## How much of a child's day this grown person could have it with them. The youngest grown of the house and the watch come last.
 func _score(p: VillageDirector.Person) -> float:
+	if _scores.has(p.id):
+		return _scores[p.id]
 	var score: float = -1000.0 if p.younger else 0.0
 	score -= 2000.0 if p.watch else 0.0
 	var hour: float = _tuning.child_wake_hour
@@ -149,6 +195,7 @@ func _score(p: VillageDirector.Person) -> float:
 	for leg: ScheduleRules.Leg in p.day:
 		if leg.activity == &"pray":
 			score += 20.0
+	_scores[p.id] = score
 	return score
 
 
@@ -160,6 +207,16 @@ func _followed(place_id: StringName, activity: StringName) -> bool:
 		if String(place_id).begins_with(prefix):
 			return false
 	return true
+
+
+# --- the pace beside them ----------------------------------------------------------------------------------------
+
+## The speed a little one asks for when it would hurry `wanted`: no quicker than its walk clip carries or the way itself asks
+## (a grown person's side is all it keeps to), unless it has fallen well behind (`behind_m`); then it runs, as wanted.
+func calm_speed(p: VillageDirector.Person, wanted: float, behind_m: float) -> float:
+	if p.age >= LITTLE_UNDER or behind_m > RUN_BEHIND_M:
+		return wanted
+	return minf(wanted, maxf(p.arch.walk_speed * WALK_RATE_MAX, p.pace))
 
 
 # --- their days ------------------------------------------------------------------------------------------------------
@@ -264,9 +321,25 @@ func _own_day(p: VillageDirector.Person) -> Array[ScheduleRules.Leg]:
 			p.runs[StringName("%s>%s" % [here, to])] = run
 		out.append(leg)
 		here = to
+	_keep_up(p, out, run)
 	for i: int in range(out.size() - 1):               # nobody sets out before the way before is walked
 		_push_on(out, i)
 	return out
+
+
+## Short legs do not make a day late: a way that would not be walked by the time the next one sets out is walked as much
+## quicker as it takes, at most at this child's run (as hurry_home does for the grown).
+func _keep_up(p: VillageDirector.Person, day: Array[ScheduleRules.Leg], run: float) -> void:
+	for i: int in range(day.size() - 1):
+		var leg: ScheduleRules.Leg = day[i]
+		var free: float = day[i + 1].depart_s - leg.depart_s
+		if free <= 0.0 or leg.travel_s <= free:
+			continue
+		var key: StringName = StringName("%s>%s" % [leg.from_place, leg.to_place])
+		var now: float = p.runs.get(key, p.speed)
+		var brisk: float = minf(now * leg.travel_s / free, maxf(run, now))
+		leg.travel_s *= now / brisk
+		p.runs[key] = brisk
 
 
 ## The legs after `from` wait for the way before them. A child's day does not run past midnight, so nothing is carried round to
@@ -301,15 +374,16 @@ func _leg_at(day: Array[ScheduleRules.Leg], now_s: float) -> ScheduleRules.Leg:
 
 ## No child sets out on the heels of somebody who leaves the same place (the grown ones' departures stay as they are).
 func _space() -> void:
-	var from: Dictionary[StringName, PackedFloat32Array] = {}
-	for p: VillageDirector.Person in director._people:
-		if p.child:
-			continue
-		for leg: ScheduleRules.Leg in p.day:
-			if leg.travel_s > 0.0:
-				var list: PackedFloat32Array = from.get(leg.from_place, PackedFloat32Array())
-				list.append(leg.depart_s)
-				from[leg.from_place] = list
+	if _grown_from.is_empty():
+		for p: VillageDirector.Person in director._people:
+			if p.child:
+				continue
+			for leg: ScheduleRules.Leg in p.day:
+				if leg.travel_s > 0.0:
+					var list: PackedFloat32Array = _grown_from.get(leg.from_place, PackedFloat32Array())
+					list.append(leg.depart_s)
+					_grown_from[leg.from_place] = list
+	var from: Dictionary[StringName, PackedFloat32Array] = _grown_from.duplicate(true)
 	var cycle: float = Clock.tuning.cycle_real_s
 	var gap: float = VillageDirector.SET_OUT_GAP_S
 	for p: VillageDirector.Person in kids:
@@ -407,17 +481,17 @@ func acts(p: VillageDirector.Person, activity: StringName) -> Array[StringName]:
 	return out
 
 
-# --- the stand-in body -----------------------------------------------------------------------------------------------
+# --- their bodies ----------------------------------------------------------------------------------------------------
 
-## The villager's body made small, before it is in the tree: the model, the capsule and the navigation agent together.
+## After the body of its band has been fitted as a grown one is (VillageDirector.dress_body): the year's size on model, capsule
+## and navigation agent together, before it is in the tree.
 func fit(a: CombatActor, age: int) -> void:
 	var k: float = scale_of(age)
 	var model: Node3D = a.get_node("Model") as Node3D
 	model.scale *= k
 	var shape: CollisionShape3D = a.get_node("Body") as CollisionShape3D
-	var capsule: CapsuleShape3D = shape.shape.duplicate() as CapsuleShape3D
+	var capsule: CapsuleShape3D = shape.shape as CapsuleShape3D
 	capsule.height *= k                                 # its radius stays the villager's: a smaller one catches on the thresholds
-	shape.shape = capsule
 	shape.position.y *= k
 	var agent: NavigationAgent3D = a.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
 	if agent != null:
@@ -425,17 +499,24 @@ func fit(a: CombatActor, age: int) -> void:
 	a.walk_rate_max = WALK_RATE_MAX
 
 
-## The archetype of a child: the villager's, at their size. The walk and run clips cover less ground, so their speeds do too.
-func size_archetype(arch: ArchetypeDef, age: int) -> void:
+## The archetype of a child in this body: walking and running by the length of its legs, heights by its head. The legs, as a
+## share of the library's, are given back. The run is slowed with them, so the run clip needs no quicker steps of its own.
+func size_archetype(arch: ArchetypeDef, body: StringName, age: int) -> float:
+	var size: Vector2 = VillageLooks.size_of(body)
 	var k: float = scale_of(age)
-	arch.walk_speed *= k
-	arch.run_speed *= k
-	arch.flee_speed *= k
-	arch.body_radius *= k
-	arch.body_height *= k
-	arch.eye_height *= k
-	arch.stagger_step_m *= k
+	var legs: float = size.x * k
+	var height: float = size.y / VillageLooks.HEAD_REF_M * k
+	arch.models = [] as Array[PackedScene]
+	arch.model_candidates = [] as Array[String]
+	arch.walk_speed *= legs
+	arch.run_speed *= legs
+	arch.flee_speed *= legs
+	arch.body_radius *= height
+	arch.body_height *= height
+	arch.eye_height *= height
+	arch.stagger_step_m *= legs
 	var gaits: Dictionary[StringName, float] = {}
 	for gait: StringName in arch.gait_speeds:
-		gaits[gait] = arch.gait_speeds[gait] * k
+		gaits[gait] = arch.gait_speeds[gait] * legs
 	arch.gait_speeds = gaits
+	return legs

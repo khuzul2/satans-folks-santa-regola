@@ -33,8 +33,42 @@ func before_each() -> void:
 				kids.append(def)
 				continue
 			people.append(def)
-			var walk: float = (Content.get_def(&"arch_watchman" if def.combat_profile == &"en_watchman" else &"arch_villager") as ArchetypeDef).walk_speed
-			days[def.id] = ScheduleRules.legs(Content.schedule(def.schedule_id), at, walk * SPEED_SPREAD, clock, routes)
+			var day: Array[ScheduleRules.Leg] = ScheduleRules.legs(Content.schedule(def.schedule_id), at, _slowest(def), clock, routes)
+			var brisk: float = (Content.get_def(&"arch_watchman" if def.combat_profile == &"en_watchman" else &"arch_villager") as ArchetypeDef).walk_speed
+			VillageDirector.hurry_home(day, ScheduleRules.home_place(Content.schedule(def.schedule_id)), brisk * SPEED_SPREAD,
+					(load(VillageTuning.PATH) as VillageTuning).hurry_from_hour, at, routes)     # as the director does
+			days[def.id] = day
+
+
+## The slowest the director makes whoever gets this day: the days are dealt out by the valley's seed among those of one roof (the grown
+## among themselves, the youngest among themselves, watchmen among watchmen), so the shortest legs of the group, the old's pace and the spread.
+func _slowest(def: ActorDef) -> float:
+	var walk: float = (Content.get_def(&"arch_watchman" if def.combat_profile == &"en_watchman" else &"arch_villager") as ArchetypeDef).walk_speed
+	var least: float = INF
+	for res: Resource in Content.all_of(ActorDef):
+		var other: ActorDef = res as ActorDef
+		if other.id == def.id or (String(def.id).begins_with("amb_") and String(other.id).begins_with("amb_") and other.age_group == def.age_group \
+				and other.schedule_id != &"" and _group(other) == _group(def)):
+			least = minf(least, _pace_of(other.id))
+	return walk * least * SPEED_SPREAD
+
+
+func _group(def: ActorDef) -> String:
+	var schedule: ScheduleDef = Content.schedule(def.schedule_id)
+	var younger: bool = false
+	for e: ScheduleEntry in schedule.entries:
+		var v: VillageEntry = e as VillageEntry
+		younger = younger or (v != null and v.younger)
+	return "%s|%s|%s" % [ScheduleRules.home_place(schedule), def.combat_profile, younger]
+
+
+## The share of the archetype's walk this person's body can have at least.
+func _pace_of(id: StringName) -> float:
+	var looks: VillageLooks = VillageLooks.load_default()
+	var stride: float = INF
+	for look: VillageLooks.Look in looks.looks_for(id):
+		stride = minf(stride, VillageLooks.size_of(look.body).x)
+	return stride * ((load(VillageTuning.PATH) as VillageTuning).old_pace if looks.family_of(id).ends_with("_old") else 1.0)
 
 
 func _slot(id: StringName, hour: float) -> PlaceSlot:
@@ -105,7 +139,7 @@ func test_no_place_holds_more_than_it_has_room_for() -> void:
 func test_nobody_is_late_for_want_of_time() -> void:
 	var late: Array[String] = []
 	for def: ActorDef in people:
-		var walk: float = (Content.get_def(&"arch_watchman" if def.combat_profile == &"en_watchman" else &"arch_villager") as ArchetypeDef).walk_speed
+		var walk: float = _slowest(def)
 		var entries: Array[ScheduleEntry] = Content.schedule(def.schedule_id).entries.duplicate()
 		entries.sort_custom(func(a: ScheduleEntry, b: ScheduleEntry) -> bool: return a.from_hour < b.from_hour)
 		var day: Array[ScheduleRules.Leg] = []
@@ -114,7 +148,7 @@ func test_nobody_is_late_for_want_of_time() -> void:
 			var written: float = ClockRules.seconds_of_hour(entries[i].from_hour, clock)
 			var v: VillageEntry = entries[i] as VillageEntry
 			if v == null or not v.leaves:
-				written = fposmod(written - ScheduleRules.walk_length(day[i].from_place, day[i].to_place, at, routes) / (walk * SPEED_SPREAD), clock.cycle_real_s)
+				written = fposmod(written - ScheduleRules.walk_length(day[i].from_place, day[i].to_place, at, routes) / walk, clock.cycle_real_s)
 			var pushed: float = fposmod(day[i].depart_s - written, clock.cycle_real_s)
 			if pushed > LATE_S and pushed < clock.cycle_real_s - 1.0:
 				late.append("%s %s>%s %.0f s" % [def.id, day[i].from_place, day[i].to_place, pushed])
@@ -245,7 +279,7 @@ func test_the_children_of_the_households() -> void:
 ## Every household with a child names kin that can take it in.
 func test_kin_households() -> void:
 	var tuning: VillageTuning = load(VillageTuning.PATH) as VillageTuning
-	assert_false(tuning.children_present, "no bodies yet: off")
+	assert_true(tuning.children_present, "the children have their bodies: on")
 	var homes: Dictionary[String, bool] = {}
 	for def: ActorDef in people:
 		homes[VillageChildren.house_of(ScheduleRules.home_place(Content.schedule(def.schedule_id)))] = true
