@@ -79,3 +79,39 @@ func test_last_words_cut_in_and_small_talk_does_not_drop_them() -> void:
 	_view._process(0.0)
 	assert_true(_view.label.text.ends_with("DLG_X_LAST_1"), "they are heard out")
 	assert_eq(_waiting(), ["B", "ST_x"] as Array[String])
+
+
+func test_a_mouths_three_stand_for_their_times_and_only_last_words_cut_in() -> void:
+	Settings.subtitles = false
+	Bus.line_said.emit(&"amb_01", &"VOICE_1_B")
+	_view._process(0.0)
+	assert_true(_view.label.text.ends_with("VOICE_1_B"), "whatever the setting")
+	Bus.line_said.emit(&"amb_02", &"ST_x")
+	Bus.line_said.emit(&"amb_03", &"DLG_X__SHUT")
+	_view._process(1.6)
+	assert_true(_view.label.text.ends_with("VOICE_1_B"), "nothing slips in before the next part")
+	Bus.line_said.emit(&"amb_01", &"VOICE_1_S")
+	_view._process(0.0)
+	assert_true(_view.label.text.ends_with("VOICE_1_S"))
+	assert_almost(_view.left_s, 2.8 + 0.5, 0.01)
+	_view._process(2.8)
+	Bus.line_said.emit(&"amb_01", &"VOICE_1_A")
+	_view._process(0.0)
+	assert_true(_view.label.text.ends_with("VOICE_1_A"))
+	assert_almost(_view.left_s, 2.2, 0.01)
+	_view._process(2.1)
+	assert_true(_view.label.text.ends_with("VOICE_1_A"))
+	_view._process(0.2)
+	assert_true(_view.label.text.ends_with("DLG_X__SHUT"), "then what waited")
+
+
+func test_last_words_cut_into_a_mouth() -> void:
+	Bus.line_said.emit(&"amb_01", &"VOICE_1_B")
+	_view._process(0.0)
+	Bus.line_said.emit(&"amb_02", &"DLG_X_LAST_1")
+	_view._process(0.0)
+	assert_true(_view.label.text.ends_with("DLG_X_LAST_1"))
+	Bus.line_said.emit(&"amb_01", &"VOICE_1_S")
+	_view._process(0.0)
+	assert_true(_view.label.text.ends_with("DLG_X_LAST_1"), "they are heard out")
+	assert_eq(_waiting(), ["VOICE_1_S"] as Array[String])
