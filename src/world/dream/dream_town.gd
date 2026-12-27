@@ -3,8 +3,8 @@ extends DreamPlace
 ## The dream village: Santa Regola drowned, pulled out of shape and hung over with itself, far below the world. The
 ## real buildings stand round the well (DreamTownBuild), the water is at the well's height so the south is under it,
 ## the village hangs upside down overhead (DreamVillage) with the church's tower hanging down to the church's tower,
-## the village sleeps and works without a sound (DreamRoster, DreamSleeper, DreamCrowd), Mestema sits at the well, and past the haze all roads lead to
-## the well: who walks out of one side walks in at the other. Touching the water of the well ends the visit.
+## the village sleeps and works without a sound (DreamRoster, DreamSleeper, DreamCrowd), Mestema sits at the well, and
+## past the haze all roads lead to the well: who walks out of one side walks in at the other. Touching the water of the well ends the visit.
 ##
 ## Contract (DreamVisit): `enter(player)` moves the player to the well facing the church and pushes the look,
 ## `leave()` undoes everything without moving the player, `finished` is emitted when the well is touched,
@@ -347,7 +347,7 @@ func _who_is_there() -> Array[DreamRoster.Entry]:
 	if prewarming:
 		return DreamRoster.samples(roster)
 	var village: VillageDirector = VillageDirector.current()
-	DreamRoster.dress(roster, village.look_of if village != null else Callable())
+	DreamRoster.dress(roster, village.wear_of if village != null else Callable())
 	var out: Array[DreamRoster.Entry] = []
 	for e: DreamRoster.Entry in roster:
 		e.awake = _is_dead(e.who)
@@ -365,8 +365,8 @@ func _build_people(there: Array[DreamRoster.Entry]) -> void:
 	for e: DreamRoster.Entry in there:
 		var act: DreamSleeperPose.Act = e.act
 		if e.awake:
-			act = DreamRoster.act_of("awake", DreamSleeperPose.Act.SIT)
-		var s: DreamSleeper = _sleeper_node(StringName(e.says), e.who, e.bodies, act, DreamRoster.lines_of(e.says),
+			act = DreamSleeperPose.Act.AWAKE
+		var s: DreamSleeper = _sleeper_node(StringName(e.says), e.who, e.wear, act, DreamRoster.lines_of(e.says),
 				&"PROMPT_DREAM_TOWN_SLEEPER", e.awake)
 		s.position = Vector3(e.at.x, maxf(town.ground_y(e.at.x, e.at.y), -0.12), e.at.y)
 		s.rotation.y = atan2(-e.at.x, -e.at.y) + e.turn          # toward the well, `turn` from it
@@ -375,8 +375,8 @@ func _build_people(there: Array[DreamRoster.Entry]) -> void:
 			candle += 1
 		sleepers.append(s)
 		crowd.add(s)
-	mestema = _sleeper_node(&"TOWN_MESTEMA", &"npc_madman",
-			["en_folk_madman"], DreamSleeperPose.Act.SIT, MESTEMA_LINES,
+	var his: VillageLooks.Look = VillageLooks.load_default().looks_for(&"npc_madman")[0]
+	mestema = _sleeper_node(&"TOWN_MESTEMA", &"npc_madman", his, DreamSleeperPose.Act.SIT, MESTEMA_LINES,
 			&"PROMPT_DREAM_TOWN_MESTEMA")
 	mestema.position = MESTEMA_AT
 	mestema.rotation.y = atan2(MESTEMA_AT.x, MESTEMA_AT.z)
@@ -387,13 +387,11 @@ static func _candle_holders(there: Array[DreamRoster.Entry]) -> int:
 	return there.reduce(func(n: int, e: DreamRoster.Entry) -> int: return n if e.awake else n + 1, 0)
 
 
-func _sleeper_node(id: StringName, actor: StringName, bodies: Array, act: DreamSleeperPose.Act, lines: int,
+func _sleeper_node(id: StringName, actor: StringName, wear: VillageLooks.Look, act: DreamSleeperPose.Act, lines: int,
 		prompt: StringName, awake: bool = false) -> DreamSleeper:
-	var names: Array[String] = []
-	names.assign(bodies)
 	var s: DreamSleeper = DreamSleeper.new()
 	add_child(s)
-	s.build(id, actor, names, act, lines, prompt, awake)
+	s.build(id, actor, wear, act, lines, prompt, awake)
 	if s.interactable != null:
 		s.interactable.interacted.connect(func(_actor: Node) -> void: _on_sleeper(s))
 	return s

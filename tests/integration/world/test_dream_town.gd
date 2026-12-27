@@ -256,6 +256,7 @@ func test_the_dead_stand_awake_and_say_nothing() -> void:
 	if dead == null:
 		return
 	assert_true(dead.awake)
+	assert_eq(dead.pose.act, DreamSleeperPose.Act.AWAKE)
 	assert_null(dead.interactable, "nothing to use")
 	assert_eq(dead.candle_index, -1, "no candle")
 	assert_null(dead.get_node_or_null("CandleWax"))
@@ -267,14 +268,13 @@ func test_the_dead_stand_awake_and_say_nothing() -> void:
 	assert_true(dead.pose.turn > 0.5, "turned to the player: %s" % dead.pose.turn)
 
 
-func test_neighbours_do_not_wear_the_same_body() -> void:
+func test_everybody_wears_what_they_wear_by_day() -> void:
 	var town: DreamTown = await _enter()
-	var near: Array[PackedInt32Array] = DreamRoster.neighbours(town.roster)
-	for i: int in range(town.roster.size()):
-		var mine: String = town.roster[i].bodies[0]
-		for k: int in near[i]:
-			if mine != DreamRoster.WATCH_BODY:
-				assert_ne(mine, town.roster[k].bodies[0], "%s and %s" % [town.roster[i].who, town.roster[k].who])
+	var village: VillageDirector = VillageDirector.current()
+	assert_not_null(village)
+	for s: DreamSleeper in town.sleepers:
+		var by_day: VillageLooks.Look = village.wear_of(s.actor_id)
+		assert_eq(s.body_path.get_file().get_basename(), String(by_day.body), String(s.actor_id))
 
 
 func test_the_far_cost_less_and_never_show_the_bare_pose() -> void:
@@ -286,7 +286,7 @@ func test_the_far_cost_less_and_never_show_the_bare_pose() -> void:
 		var sk: Skeleton3D = s.skeleton
 		var pose: DreamSleeperPose = s.pose
 		sk.skeleton_updated.connect(func() -> void:
-			if sk.get_bone_global_pose(sk.find_bone("hand_l")).origin.distance_to(pose.hand_l) > 0.001:
+			if sk.get_bone_global_pose(sk.find_bone("hand_l")).origin.distance_to(pose.hand_l) > 0.25:      # hanging, not at the candle
 				bare[0] += 1)
 	one.pose.modification_processed.connect(func() -> void: moves[0] += 1)
 	var mesh: MeshInstance3D = one.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D

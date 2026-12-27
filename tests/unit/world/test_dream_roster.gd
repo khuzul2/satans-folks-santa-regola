@@ -31,9 +31,9 @@ func test_everybody_has_a_line() -> void:
 func test_faults_are_told_and_left_out() -> void:
 	var errors: Array[String] = []
 	var good: Dictionary = {"who": "amb_01", "says": "X", "act": "pray", "at": [1, 2], "turn": 0.5}
-	var list: Array[DreamRoster.Entry] = DreamRoster.parse({"sleepers": [good, good, {"who": "amb_02"}, 7]}, errors)
+	var list: Array[DreamRoster.Entry] = DreamRoster.parse({"sleepers": [good, good, {"who": "amb_02"}, {"who": "amb_03", "says": "X", "act": "fly", "at": [1, 2]}, 7]}, errors)
 	assert_eq(list.size(), 1)
-	assert_eq(errors.size(), 3, str(errors))
+	assert_eq(errors.size(), 4, str(errors))
 	assert_eq(list[0].act, DreamSleeperPose.Act.PRAY)
 	assert_eq(list[0].at, Vector2(1.0, 2.0))
 	errors.clear()
@@ -41,31 +41,30 @@ func test_faults_are_told_and_left_out() -> void:
 	assert_eq(errors.size(), 1)
 
 
-func test_dressed_by_sex_and_the_same_every_time() -> void:
-	var men: Callable = func(_who: StringName) -> int: return 0
-	var a: Array[DreamRoster.Entry] = DreamRoster.load_default()
-	var b: Array[DreamRoster.Entry] = DreamRoster.load_default()
-	DreamRoster.dress(a, men)
-	DreamRoster.dress(b, men)
-	for i: int in range(a.size()):
-		assert_eq(a[i].bodies, b[i].bodies, String(a[i].who))
-		var body: String = a[i].bodies[0]
-		if a[i].body != "":
-			assert_eq(body, a[i].body, String(a[i].who))
-		elif body != DreamRoster.WATCH_BODY:
-			assert_true(DreamRoster.MEN.has(body), "%s wears %s" % [a[i].who, body])
-		assert_ne(DreamSleeper.body_of(a[i].bodies), "", String(a[i].who))
+func test_dressed_as_by_day_and_the_same_every_time() -> void:
+	var smith: VillageLooks.Look = VillageLooks.load_default().looks_for(&"npc_blacksmith")[0]
+	var worn: Array[DreamRoster.Entry] = DreamRoster.load_default()
+	DreamRoster.dress(worn, func(who: StringName) -> VillageLooks.Look: return smith if who == &"amb_01" else null)
+	var again: Array[DreamRoster.Entry] = DreamRoster.load_default()
+	DreamRoster.dress(again)
+	for i: int in range(worn.size()):
+		if worn[i].who == &"amb_01":
+			assert_eq(worn[i].wear.body, smith.body, "what the village gave them")
+		else:
+			assert_eq(worn[i].wear.key(), again[i].wear.key(), String(worn[i].who))
+			assert_true(VillageLooks.load_default().looks_for(worn[i].who).any(
+					func(l: VillageLooks.Look) -> bool: return l.key() == worn[i].wear.key()), String(worn[i].who))
 
 
 func test_the_stand_ins_wear_every_body() -> void:
 	var list: Array[DreamRoster.Entry] = DreamRoster.load_default()
-	var bodies: Dictionary[String, bool] = {}
+	var bodies: Dictionary[StringName, bool] = {}
 	var acts: Dictionary[int, bool] = {}
 	for e: DreamRoster.Entry in DreamRoster.samples(list):
-		bodies[e.bodies[0]] = true
+		bodies[e.wear.body] = true
 		acts[e.act] = true
-	for body: String in DreamRoster.MEN + DreamRoster.WOMEN:
-		assert_true(bodies.has(body), body)
+	for look: VillageLooks.Look in VillageLooks.load_default().all_looks():
+		assert_true(bodies.has(look.body), look.body)
 	for e: DreamRoster.Entry in list:
 		assert_true(acts.has(e.act), "act %d" % e.act)
 	assert_true(bodies.size() < 24, "few: %d" % bodies.size())

@@ -56,7 +56,9 @@ func _sleeper(act: DreamSleeperPose.Act, who: StringName, body: String = MAN) ->
 	var out: DreamSleeper = DreamSleeper.new()
 	(Engine.get_main_loop() as SceneTree).root.add_child(out)
 	_made.append(out)
-	out.build(&"TEST", who, [body] as Array[String], act, 1, &"UI_PROMPT_TALK")
+	var wear: VillageLooks.Look = VillageLooks.Look.new()
+	wear.body = StringName(body)
+	out.build(&"TEST", who, wear, act, 1, &"UI_PROMPT_TALK")
 	return out
 
 

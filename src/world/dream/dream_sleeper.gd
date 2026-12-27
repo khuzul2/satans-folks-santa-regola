@@ -21,7 +21,8 @@ const HELD_UP_M: float = 0.11
 const WAX_H: float = 0.09
 const WAX_R: float = 0.019
 
-static var _lids: Dictionary[String, ShaderMaterial] = {}      # one skin with shut eyes for all who wear a body
+static var _lids: Dictionary[String, ShaderMaterial] = {}      # one skin with shut eyes for all in one look
+static var _lid_colors: Dictionary[String, Color] = {}         # by body
 static var _wax: CylinderMesh = null
 static var _wax_mat: StandardMaterial3D = null
 static var _reach: CapsuleShape3D = null        # what the eye finds...
@@ -43,16 +44,7 @@ var _tools: DreamSleeperTools = null
 var _candles: DreamCandles = null
 
 
-## The first of `bodies` (folder names under assets/forged/characters) that exists.
-static func body_of(bodies: Array[String]) -> String:
-	for name_: String in bodies:
-		var path: String = BODY_DIR % [name_, name_]
-		if ResourceLoader.exists(path):
-			return path
-	return ""
-
-
-func build(p_id: StringName, p_actor: StringName, bodies: Array[String], act: DreamSleeperPose.Act, p_lines: int,
+func build(p_id: StringName, p_actor: StringName, wear: VillageLooks.Look, act: DreamSleeperPose.Act, p_lines: int,
 		prompt: StringName, p_awake: bool = false) -> void:
 	awake = p_awake
 	if awake:
@@ -62,16 +54,17 @@ func build(p_id: StringName, p_actor: StringName, bodies: Array[String], act: Dr
 	actor_id = p_actor
 	lines = p_lines
 	name = String(p_actor)
-	body_path = body_of(bodies)
+	body_path = BODY_DIR % [wear.body, wear.body]
 	var model: Node3D = (load(body_path) as PackedScene).instantiate() as Node3D
 	add_child(model)
+	VillageLooks.dye(model, wear.material())
 	for found: Node in model.find_children("*", "Skeleton3D", true, false):
 		skeleton = found as Skeleton3D
 	for found: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = found as MeshInstance3D
 		mi.layers = DreamPlace.RENDER_LAYER
 		if not seated and not awake:
-			_shut_eyes(mi)
+			_shut_eyes(mi, wear.key())
 	var player_: AnimationPlayer = AnimationPlayer.new()
 	model.add_child(player_)
 	_clips = player_
@@ -120,7 +113,8 @@ func line_keys() -> Array[StringName]:
 func watch(player_at: Vector3, looked: bool, delta: float) -> void:
 	var to: Vector3 = to_local(player_at)
 	var near: bool = Vector2(to.x, to.z).length() < notice_m or looked
-	var want: float = clampf(atan2(to.x, to.z), -DreamSleeperPose.TURN_MAX, DreamSleeperPose.TURN_MAX) if near else 0.0
+	var most: float = DreamSleeperPose.turn_max(pose.act)
+	var want: float = clampf(atan2(to.x, to.z), -most, most) if near else 0.0
 	pose.turn = move_toward(pose.turn, want, delta * TURN_PER_S)
 	pose.lift = move_toward(pose.lift, 1.0 if near else 0.0, delta * TURN_PER_S)
 
@@ -211,14 +205,14 @@ func _build_body() -> void:
 
 
 ## A film villager's body gets the sleeper's skin (eyes shut); any other keeps its own and only bows its head.
-func _shut_eyes(mi: MeshInstance3D) -> void:
+func _shut_eyes(mi: MeshInstance3D, look: StringName) -> void:
 	if mi.mesh == null:
 		return
 	for s: int in range(mi.mesh.get_surface_count()):
 		var own: ShaderMaterial = mi.get_active_material(s) as ShaderMaterial
 		if own == null or own.shader.resource_path != "res://shaders/film_skin.gdshader":
 			continue
-		var key: String = "%s:%d" % [body_path, s]
+		var key: String = "%s:%d" % [look, s]
 		if _lids.has(key):
 			mi.set_surface_override_material(s, _lids[key])
 			continue
@@ -238,6 +232,8 @@ func _shut_eyes(mi: MeshInstance3D) -> void:
 
 ## The skin just under an eye, read from the body's own albedo: the colour of its lids.
 func _lid_color(mesh: Mesh, surface: int, albedo: Texture2D) -> Color:
+	if _lid_colors.has(body_path):
+		return _lid_colors[body_path]
 	var color: Color = Color(0.45, 0.3, 0.24)
 	var arrays: Array = mesh.surface_get_arrays(surface)
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
@@ -259,4 +255,5 @@ func _lid_color(mesh: Mesh, surface: int, albedo: Texture2D) -> Color:
 				best = verts[i].distance_squared_to(want)
 				color = image.get_pixel(clampi(int(uvs[i].x * image.get_width()), 0, image.get_width() - 1),
 						clampi(int(uvs[i].y * image.get_height()), 0, image.get_height() - 1))
+	_lid_colors[body_path] = color
 	return color
