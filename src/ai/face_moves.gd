@@ -25,6 +25,7 @@ var _want: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0]
 var _left: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0]       # seconds a move that was asked for still holds
 var _next_blink_s: float = 1.0
 var _blink_t: float = -1.0                 # into the blink, -1: none
+var _open_s: float = 0.0                   # seconds more without a blink
 var _next_cry_s: float = 0.0
 var _dead: bool = false
 var _seen: bool = true
@@ -63,6 +64,16 @@ func is_stopped() -> bool:
 ## Holds a move for `seconds`: what a scene or a test asks of the face.
 func act(move: Move, seconds: float) -> void:
 	_left[move] = maxf(_left[move], seconds)
+
+
+## The face of a body; null when it does not move.
+static func of(host: Node3D) -> FaceMoves:
+	return host.get_node_or_null(NodePath(NODE_NAME)) as FaceMoves
+
+
+## No blink for `seconds`: the lids open at once and stay so.
+func keep_open(seconds: float) -> void:
+	_open_s = maxf(_open_s, seconds)
 
 
 ## How far a move shows. One tightens faster than another lets go; together they never add up to more than one whole face, or the inside of the
@@ -144,6 +155,10 @@ func _feel(delta: float) -> void:
 func _blink(delta: float) -> float:
 	if _dead:
 		return move_toward(_now[Move.BLINK], tuning.dead_lids, delta / tuning.fall_s)
+	if _open_s > 0.0:
+		_open_s -= delta
+		_blink_t = -1.0
+		return move_toward(_now[Move.BLINK], 0.0, delta / tuning.blink_open_s)
 	if _left[Move.BLINK] > 0.0:
 		return move_toward(_now[Move.BLINK], 1.0, delta / tuning.blink_close_s)
 	if _blink_t < 0.0:

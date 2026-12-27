@@ -17,9 +17,9 @@ hold_s = 0.5
 eye_rise_s = 0.1
 eye_fall_s = 0.15
 eye_total_s = 0.5
-eye_radius_m = 0.0032
+eye_radius_m = 0.0055
 eye_forward_m = 0.0015
-eye_colour = Color(0.42, 0.035, 0.02, 1)
+eye_colour = Color(0.75, 0.05, 0.03, 1)
 eye_facing_cos = 0.35
 eyes = Dictionary[StringName, PackedVector3Array]({
 &"en_villager": PackedVector3Array(0.034, 1.6919, 0.0749, -0.034, 1.6988, 0.0748),

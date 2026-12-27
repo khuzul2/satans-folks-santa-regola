@@ -1,7 +1,7 @@
 extends Node
 ## Pictures of Satan's sign (studio/talk/plan.md step 2) in the running game: the player 1.6 m before a person, one picture
 ## without the sign and one with the eyes and the leaning flames held at their height. Arguments: --out=<folder> --hour=<h>
-## --npc=<id>. Nothing is saved; the 3D picture stays off until it is wanted (software rendering).
+## --npc=<id> --fov=<degrees>. Nothing is saved; the 3D picture stays off until it is wanted (software rendering).
 
 const SETTLE: int = 14
 const NEAR_M: float = 1.6
@@ -10,6 +10,7 @@ const SENTENCE_S: float = 2.8
 var _out: String = "user://voice_sign_shots"
 var _hour: float = 21.0
 var _npc: StringName = &"npc_innkeeper"
+var _fov: float = 0.0                        # a narrower view, to look at the eyes; 0 = the game's
 
 
 func _ready() -> void:
@@ -18,6 +19,8 @@ func _ready() -> void:
 			_out = a.trim_prefix("--out=")
 		elif a.begins_with("--hour="):
 			_hour = a.trim_prefix("--hour=").to_float()
+		elif a.begins_with("--fov="):
+			_fov = a.trim_prefix("--fov=").to_float()
 		elif a.begins_with("--npc="):
 			_npc = StringName(a.trim_prefix("--npc="))
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -57,6 +60,8 @@ func _run() -> void:
 	p.set_look(atan2(-to.x, -to.z), atan2(to.y, Vector2(to.x, to.z).length()))
 	for i: int in range(20):
 		await get_tree().physics_frame
+	if _fov > 0.0:
+		p.camera.fov = _fov
 	await _shot("without")
 	var sign_node: VoiceSign = SatanVoice.current().start_sign(man, SENTENCE_S)
 	sign_node.pin()

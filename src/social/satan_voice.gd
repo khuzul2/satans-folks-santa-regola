@@ -106,6 +106,7 @@ func through(speaker: CombatActor, classes: Array[StringName]) -> float:
 ## His sign on this person for `seconds`: the eyes, and the flames round them.
 func start_sign(speaker: CombatActor, seconds: float) -> VoiceSign:
 	_end_sign()
+	_keep_lids_open(speaker, seconds)
 	sign_now = VoiceSign.new()
 	sign_now.setup(speaker, seconds, tuning)
 	add_child(sign_now)
@@ -118,7 +119,15 @@ func _begin(speaker: CombatActor, parts: Array, length_s: float) -> void:
 	_parts.assign(parts)
 	_part_t = 0.0
 	_length_s = length_s
+	if parts.any(func(part: Dictionary) -> bool: return part["sign"] == true):
+		_keep_lids_open(speaker, length_s)          # from the first word on: open before the eyes give back light
 	_say_due()
+
+
+func _keep_lids_open(speaker: CombatActor, seconds: float) -> void:
+	var face: FaceMoves = FaceMoves.of(speaker)
+	if face != null:
+		face.keep_open(seconds)
 
 
 func _say_due() -> void:

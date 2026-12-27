@@ -4,6 +4,7 @@ extends Node
 ## half a second, and every candle, lamp flame and held flame near leans towards them (FlameMotion.draw_to, which the flames'
 ## own writers read). It casts no light and frees itself; nothing of it runs while no sentence does. Made by SatanVoice.
 
+const EYE_FLATNESS: float = 0.3              # a dot lies on the eye: this much of its width thick
 const SPEAKER_HEIGHT_M: float = 1.4          # the flames are drawn to about the speaker's head
 
 var tuning: VoiceTuning
@@ -104,6 +105,8 @@ func _mount_eyes() -> void:
 		dot.mesh = sphere
 		dot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		dot.position = eyes[i] + _forward * (tuning.eye_forward_m / scale)
+		var side: Vector3 = _forward.cross(Vector3.UP if absf(_forward.y) < 0.9 else Vector3.RIGHT).normalized()
+		dot.basis = Basis(side, _forward.cross(side), _forward * EYE_FLATNESS)
 		dot.visible = false
 		_holder.add_child(dot)
 		dots.append(dot)
