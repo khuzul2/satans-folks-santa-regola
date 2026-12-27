@@ -1549,9 +1549,9 @@
       "id": "en_villager_film",
       "source": "made",
       "source_licence": "CC0",
-      "script": "tools/forge/film/export.py",
+      "script": "tools/forge/people/export.py",
       "purpose": "Trial (not worn by anyone yet): one villager at film quality, draped wool, hair cards, 4096 textures; same 65 bones, 13 segments, stump caps and UV2 as en_villager",
-      "recipe": "tools/forge/film/README.md",
+      "recipe": "python3 tools/forge/people/make.py en_villager_film",
       "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
       "files": [
         "assets/forged/characters/en_villager_film/en_villager_film.glb",
