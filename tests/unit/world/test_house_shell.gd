@@ -1,0 +1,70 @@
+extends TestCase
+## The forged outsides of the village houses (tools/forge/houses): every shell can be read, carries its levels of detail, and is
+## what the baked house shows, within the draw calls a place may take.
+
+const DIR: String = "res://content_src/houses/"
+const BAKED: String = "res://scenes/world/buildings/%s_mesh.res"
+const MAX_SURFACES: int = 9
+
+
+func _shells() -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	for file: String in DirAccess.get_files_at(DIR):
+		if file.ends_with(".shell"):
+			out.append(file.get_basename())
+	return out
+
+
+func test_every_shell_has_whole_surfaces_and_coarser_levels() -> void:
+	var ids: PackedStringArray = _shells()
+	assert_true(ids.size() >= 4, "two houses and two door leaves at least")
+	for id: String in ids:
+		var shell: HouseShell = HouseShell.of(id)
+		assert_true(shell != null and not shell.parts.is_empty(), id + " can be read")
+		for part: HouseShell.Part in shell.parts:
+			var name: String = "%s %s" % [id, part.material]
+			var count: int = part.verts.size()
+			assert_true(count > 0 and part.normals.size() == count and part.colors.size() == count and part.marks.size() == count, name + " is whole")
+			assert_true(part.uvs.is_empty() or part.uvs.size() == count and part.tangents.size() == 4 * count, name + " has its mapping")
+			assert_true(ResourceLoader.exists("res://assets/forged/materials/%s.tres" % part.material), name + " has a material")
+			var least: int = part.indices.size()
+			for edge: float in part.lods:
+				var coarser: PackedInt32Array = part.lods[edge]
+				assert_true(not coarser.is_empty() and coarser.size() < part.indices.size(), name + " gets simpler with distance")
+				least = mini(least, coarser.size())
+			if part.indices.size() > 30000:
+				assert_true(least * 4 <= part.indices.size(), name + " is at most a quarter as heavy from afar")
+
+
+func test_the_baked_houses_show_their_shells() -> void:
+	for id: String in _shells():
+		if not id.begins_with("poi_"):
+			continue
+		var mesh: ArrayMesh = load(BAKED % id)
+		assert_true(mesh.get_surface_count() <= MAX_SURFACES, "%s takes %d draw calls" % [id, mesh.get_surface_count()])
+		for part: HouseShell.Part in HouseShell.of(id).parts:
+			var found: bool = false
+			for s: int in range(mesh.get_surface_count()):
+				found = found or mesh.surface_get_material(s).resource_path.ends_with("/%s.tres" % part.material) and _ends_with(mesh, s, part.verts)
+			assert_true(found, "%s was baked again after its %s was forged" % [id, part.material])
+
+
+## The shell's part lies in the surface behind what the kit's own pieces bring of the same material (iron).
+func _ends_with(mesh: ArrayMesh, surface: int, part: PackedVector3Array) -> bool:
+	var verts: PackedVector3Array = mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+	var from: int = verts.size() - part.size()
+	return from >= 0 and verts[from].is_equal_approx(part[0]) and verts[-1].is_equal_approx(part[-1])
+
+
+func test_no_light_comes_through_the_doors() -> void:
+	for id: String in ["door_flat", "door_round"]:
+		var shell: HouseShell = HouseShell.of(id)
+		var faces: PackedVector3Array = shell.mesh().get_faces()
+		for x: float in [0.1, 0.25, 0.4, 0.56, 0.7, 0.9, 1.05]:
+			for y: float in [0.1, 0.7, 1.4, 2.05]:
+				var hit: bool = false
+				for i: int in range(0, faces.size(), 3):
+					if Geometry3D.segment_intersects_triangle(Vector3(x, y, 1.0), Vector3(x, y, -1.0), faces[i], faces[i + 1], faces[i + 2]) != null:
+						hit = true
+						break
+				assert_true(hit, "%s is closed at %.2f, %.2f" % [id, x, y])

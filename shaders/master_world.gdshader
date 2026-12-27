@@ -58,6 +58,7 @@ uniform float ambient_door_share : hint_range(0.0, 1.0) = 1.0;  // the share at 
 uniform vec3 uv_scale = vec3(1.0, 1.0, 1.0);
 uniform vec3 uv_offset = vec3(0.0);
 uniform float macro_variation : hint_range(0.0, 1.0) = 0.2; // slow brightness drift that hides tiling
+uniform bool tone_from_color = false;                       // the houses' forged shells: COLOR.r is the tone of a single stone or board, 0.5 = as it is
 group_uniforms;
 
 // ---- Triplanar -------------------------------------------------------------------------------------------
@@ -234,6 +235,7 @@ varying vec3 v_obj_n;
 varying float v_held_blood;                    // VIS-26: blood cover of a held piece, 0 everywhere else
 varying float v_gloss;   // share of a lamp's mirror this pixel keeps
 varying float v_lamp_diffuse;   // share of a lamp's diffuse light this pixel keeps
+varying float v_tone;
 
 void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -241,6 +243,7 @@ void vertex() {
 	v_obj_pos = VERTEX;
 	v_obj_n = NORMAL;
 	UV = UV * uv_scale.xy + uv_offset.xy;
+	v_tone = tone_from_color ? 2.0 * COLOR.r : 1.0;
 	if (vm_params.x > 0.0) {
 		PROJECTION_MATRIX = viewmodel_projection(PROJECTION_MATRIX, MODELVIEW_MATRIX, VERTEX, vm_params);
 	}
@@ -776,7 +779,7 @@ void fragment() {
 		NORMAL_MAP_DEPTH = normal_scale;
 	}
 	if (!splat_mode) {
-		albedo *= tint.rgb;
+		albedo *= tint.rgb * v_tone;
 	}
 
 	// macro variation: low-frequency brightness drift, world space, hides tiling

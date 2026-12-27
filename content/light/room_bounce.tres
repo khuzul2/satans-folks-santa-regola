@@ -4,3 +4,5 @@
 
 [resource]
 script = ExtResource("1")
+gain = 1.0
+sky_day = 3.5

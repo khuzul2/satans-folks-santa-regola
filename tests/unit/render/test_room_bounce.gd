@@ -3,8 +3,6 @@ extends TestCase
 
 const ROOMS: Dictionary[String, String] = {
 	"res://scenes/world/poi/poi_inn.tscn": "res://content/light/bounce_inn.tres",
-	"res://scenes/world/buildings/poi_church.tscn": "res://content/light/bounce_church.tres",
-	"res://scenes/world/buildings/poi_smith.tscn": "res://content/light/bounce_smithy.tres",
 }
 const DEF: String = "res://content/light/bounce_inn.tres"
 const NIGHT: float = 0.0
@@ -116,7 +114,7 @@ func test_day_lets_the_sky_in() -> void:
 	var day_sky: Vector3 = RoomBounce.written[&"g_room_window"]
 	var day_ambient: Vector2 = RoomBounce.written[&"g_room_ambient"]
 	assert_eq(night_sky, Vector3.ZERO)
-	assert_true(day_sky.is_equal_approx(Vector3(0.84, 0.90, 1.0) * 7.0), str(day_sky))
+	assert_true(day_sky.is_equal_approx(Vector3(0.84, 0.90, 1.0) * 3.5), str(day_sky))
 	assert_almost(night_ambient.x, 0.35)
 	assert_almost(day_ambient.x, 0.40)
 

@@ -1,0 +1,124 @@
+class_name HouseShell
+extends RefCounted
+## The forged outside of a village house (tools/forge/houses): single stones, uneven plaster, hewn beams and boards, each surface with
+## its own levels of detail. The bake lays it over the kit's house: of the kit only what one sees from inside stays, with the doors,
+## the panes (set a little deeper) and all collision.
+
+const DIR: String = "res://content_src/houses/"
+const PANE_IN_M: float = 0.09           # PANE_IN in tools/forge/houses/build.py
+const INNER_FACE_Z: float = -0.19       # a kit wall's inner plaster lies 0.2 behind its outer face, z = 0
+## Pieces the shell replaces whole; of a window its glass stays.
+const WHOLE: PackedStringArray = ["_corner-exterior-", "_window-shutters-", "_door-frame-", "_prop-chimney", "_window-wide-", "_window-thin-"]
+const WALL: String = "_wall-"
+const STONE_BOX: String = "mat_church_stone"
+
+## One surface: arrays for ArrayMesh and its levels of detail.
+class Part:
+	extends RefCounted
+	var material: String = ""
+	var verts: PackedVector3Array
+	var normals: PackedVector3Array
+	var colors: PackedColorArray
+	var marks: PackedVector2Array
+	var uvs: PackedVector2Array
+	var tangents: PackedFloat32Array
+	var indices: PackedInt32Array
+	var lods: Dictionary = {}
+
+	func arrays() -> Array:
+		var out: Array = []
+		out.resize(Mesh.ARRAY_MAX)
+		out[Mesh.ARRAY_VERTEX] = verts
+		out[Mesh.ARRAY_NORMAL] = normals
+		out[Mesh.ARRAY_COLOR] = colors
+		out[Mesh.ARRAY_TEX_UV2] = marks
+		if not uvs.is_empty():
+			out[Mesh.ARRAY_TEX_UV] = uvs
+			out[Mesh.ARRAY_TANGENT] = tangents
+		out[Mesh.ARRAY_INDEX] = indices
+		return out
+
+
+var parts: Array[Part] = []
+
+
+## The shell of a house, null where none is forged.
+static func of(id: String) -> HouseShell:
+	var path: String = DIR + id + ".shell"
+	if not FileAccess.file_exists(path):
+		return null
+	var raw: PackedByteArray = FileAccess.get_file_as_bytes(path).decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
+	if raw.size() < 8:
+		push_error("HouseShell: cannot read %s" % path)
+		return null
+	var start: int = 4 + raw.decode_u32(0)
+	var head: Array = JSON.parse_string(raw.slice(4, start).get_string_from_utf8())
+	var out: HouseShell = HouseShell.new()
+	for entry: Dictionary in head:
+		out.parts.append(_part(entry, raw, start))
+	return out
+
+
+## The shell alone as one mesh, a surface for each part.
+func mesh() -> ArrayMesh:
+	var out: ArrayMesh = ArrayMesh.new()
+	for part: Part in parts:
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, part.arrays(), [], part.lods)
+		out.surface_set_material(out.get_surface_count() - 1, VillageBuilder.material(part.material))
+	return out
+
+
+static func _bytes(entry: Dictionary, raw: PackedByteArray, start: int, name: String) -> PackedByteArray:
+	var at: Dictionary = entry["at"]
+	var place: Array = at[name]
+	var from: float = place[0]
+	var size: float = place[1]
+	return raw.slice(start + int(from), start + int(from) + int(size))
+
+
+static func _part(entry: Dictionary, raw: PackedByteArray, start: int) -> Part:
+	var part: Part = Part.new()
+	part.material = entry["material"]
+	part.verts = _bytes(entry, raw, start, "p").to_vector3_array()
+	part.normals = _bytes(entry, raw, start, "n").to_vector3_array()
+	part.marks = _bytes(entry, raw, start, "mark").to_vector2_array()
+	for tone: int in _bytes(entry, raw, start, "tone"):
+		part.colors.append(Color8(tone, tone, tone))
+	if entry["grain"]:
+		part.uvs = _bytes(entry, raw, start, "uv").to_vector2_array()
+		part.tangents = _bytes(entry, raw, start, "t").to_float32_array()
+	part.indices = _bytes(entry, raw, start, "i0").to_int32_array()
+	# Nothing may vanish from afar altogether: a level without triangles is left out.
+	var edges: Array = entry["lod_edge"]
+	for i: int in range(edges.size()):
+		var edge: float = edges[i]
+		var coarser: PackedInt32Array = _bytes(entry, raw, start, "i%d" % (i + 1)).to_int32_array()
+		if not coarser.is_empty() and coarser.size() < part.indices.size():
+			part.lods[edge] = coarser
+	return part
+
+
+## Whether the shell stands in the place of this whole mesh of the kit's house.
+static func replaces(mesh_node: MeshInstance3D, piece_path: String, mat: Material) -> bool:
+	var name: String = mat.resource_path.get_file().get_basename()
+	var box: BoxMesh = mesh_node.mesh as BoxMesh
+	if box != null:
+		return name == STONE_BOX and (box.size.x > 3.0 or box.size.y > 2.9)      # the plinth and the corners of brick
+	if mat.resource_path.ends_with(VillageBuilder.GLASS):
+		return false
+	for part: String in WHOLE:
+		if piece_path.contains(part):
+			return true
+	return false
+
+
+## Whether a triangle of a wall piece belongs to its outside; `middle` in the piece's own frame.
+static func outside(piece_path: String, middle: Vector3) -> bool:
+	return piece_path.contains(WALL) and middle.z > INNER_FACE_Z
+
+
+## How far this mesh moves within its piece: panes and glass sit deeper in a forged wall.
+static func shift(mat: Material) -> Vector3:
+	if mat.resource_path.ends_with("_glow.tres") or mat.resource_path.ends_with(VillageBuilder.GLASS):
+		return Vector3(0.0, 0.0, -PANE_IN_M)
+	return Vector3.ZERO

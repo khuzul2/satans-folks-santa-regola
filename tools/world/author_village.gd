@@ -514,7 +514,6 @@ func _church(b: VillageBuilder, y: VillageBuilder) -> void:
 			b.mod("mk/floor-uneven-brick", Vector3(-3.0 + 2.0 * ix, 0.12, z0 - 1.0 - 2.0 * iz))
 	# Nave walls: ruins stone, 4 m high.
 	b.inside(Vector3(0.0, 3.0, (z0 + nave_end) * 0.5), Vector3(7.5, 6.0, z0 - nave_end - 0.5))
-	b.bounce("church")
 	_church_bays_side(b, 4.0, 90.0, z0, nave_end, DANCE_BAYS)
 	_church_bays_side(b, -4.0, 270.0, z0, nave_end)
 	_dance_of_death(b)
@@ -758,7 +757,6 @@ func _smith(b: VillageBuilder, y: VillageBuilder) -> void:
 		for iz: int in range(3):
 			b.mod("mk/floor-brick", Vector3(-2.0 + 2.0 * ix, 0.12, z0 - 1.0 - 2.0 * iz))
 	b.inside(Vector3(0.0, 1.55, z0 - depth * 0.5), Vector3(5.7, 3.1, depth - 0.3))
-	b.bounce("smithy")
 	# Brick back and side walls; the front stays open between two heavy posts.
 	for i: int in range(3):
 		b.mod("mk/wall-uneven-brick-straight", Vector3(-2.0 + 2.0 * i, 0.0, zb), 180.0)
