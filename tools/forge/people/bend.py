@@ -16,7 +16,7 @@ from scipy.spatial import cKDTree
 from cloth import clothe, collider, relax
 
 SHAPES = json.loads((HERE / "recipes/leg_poses.json").read_text(encoding="utf-8"))
-AT_ONCE, REST = 4, {"sit": 66, "kneel": 66, "half": 66, "stoop": 60, "guard": 60, "claw": 90, "rake": 90, "reap": 90, "rend": 90, "zeal": 90, "heave": 90, "scythe": 90, "swing": 90, "crouch": 90, "well": 74}      # frames: until the cloth has come to rest
+AT_ONCE, REST = 4, {"sit": 66, "kneel": 66, "half": 66, "stoop": 60, "guard": 60, "claw": 90, "rake": 90, "reap": 90, "rend": 90, "zeal": 90, "heave": 90, "scythe": 90, "swing": 90, "crouch": 90, "sidle": 90, "sidle_r": 90, "hew": 90, "jab": 90, "well": 74}      # frames: until the cloth has come to rest
 # The stone he sits on (frame, metres below its place). It comes from below and only once the legs are up, so the skirt lies between it and the
 # thighs and falls before it, and what hangs from the shoulders falls behind it into the well.
 GROUND_BY = 60
@@ -24,7 +24,7 @@ UNDER_SKIRT, UNDER_CLOAK = ((1, 0.60), (28, 0.60), (GROUND_BY, 0)), ((1, 0.60), 
 ONE = ("well",)                                            # the whole body's pose out of one clip: only for a recipe that names it in "sits"
 SMALL = ("stand", "walk_l", "walk_r")                      # a tunic above the knee needs no shape for these
 FIGHT = ("run_l", "run_r", "guard", "smash", "lunge", "brace", "slash")       # for a recipe that says "fights"; the last four only for these
-OWN = ("claw", "rake", "reap", "rend", "zeal", "heave", "scythe", "swing", "crouch")         # only for a recipe that names them in "bends": strides so wide that quicker legs slip out of the hem
+OWN = ("claw", "rake", "reap", "rend", "zeal", "heave", "scythe", "swing", "crouch", "sidle", "sidle_r", "hew", "jab")         # only for a recipe that names them in "bends": strides so wide that quicker legs slip out of the hem
 MOVE = {n: 60 if n in OWN else 24 for n in SHAPES}         # frames the legs take
 COARSE = 0.42                                              # of the cloth's polygons: the light mesh it is read from is no finer
 

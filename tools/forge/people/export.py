@@ -435,6 +435,11 @@ class Export:
         far = self.rec.get("elbows", 0.13) * ss(P.z(1.27), P.z(1.17), hang[:, 2])
         M = nearest_weights(hang + np.outer(far, [0, 0, 1]), hang, F, W)
         M = top4(np.where(far[:, None] > 0, M, W))
+        if self.rec.get("cloak_even"):                 # neighbours that follow arm and back in one step tear apart in wide blows
+            e = np.array([[own[i] for i in q.vertices] for q in B.data.edges if all(i in own for i in q.vertices)])
+            low = ss(P.z(1.44), P.z(1.32), hang[:, 2])[:, None]
+            M = top4((1 - low) * M + low * lap(M, e, self.rec["cloak_even"]))
+            M = self.under_cape(B, part, at, hang, F, M, e, mats, back)
         turn = np.linalg.inv(np.einsum("vb,bij->vij", M, mats))
         new = np.einsum("vij,vj->vi", turn, np.c_[hang, np.ones(len(T))])[:, :3]
         turn = turn[:, :3, :3] @ old[:, :3, :3]
@@ -461,6 +466,34 @@ class Export:
                 g = B.vertex_groups.get(P.names[b]) or B.vertex_groups.new(name=P.names[b])
                 g.add([v.index], float(row[b]), "REPLACE")
         print("elbows", len(at), "moved in the T-pose by at most", round(float(np.linalg.norm(new - T, axis=1).max()), 3))
+
+    def under_cape(self, B, part, at, hang, F, M, e, mats, back) -> np.ndarray:
+        """Where a shoulder cape lies on the cloak, the cloak takes the cape's weights: two layers that move apart come through each other."""
+        for k, n in enumerate(list(self.lo)):
+            if self.kind.get(n) not in ("hood", "kerchief"):
+                continue
+            its = np.nonzero(part == k)[0]
+            mine = {int(v): i for i, v in enumerate(its)}
+            W = np.zeros((len(its), len(self.P.names)))
+            for i, v in enumerate(its):
+                for q in B.data.vertices[int(v)].groups:
+                    W[i, back[q.group]] = q.weight
+            W /= W.sum(1, keepdims=True)
+            cape = np.einsum("vij,vj->vi", np.einsum("vb,bij->vij", W, mats), np.c_[co(B)[its], np.ones(len(its))])[:, :3]
+            G = [[mine[i] for i in q.vertices] for q in B.data.polygons if all(i in mine for i in q.vertices)]
+            out, t = np.zeros_like(hang), tree(cape, G)
+            for f in F:
+                out[f] += np.cross(hang[f[1]] - hang[f[0]], hang[f[2]] - hang[f[0]])
+            out /= np.maximum(np.linalg.norm(out, axis=1), 1e-12)[:, None]
+            near = [t.find_nearest(Vector(p)) for p in hang]
+            far = np.array([q[3] if q[0] is not None and (np.array(q[0]) - p) @ m > -0.004 else 1.0 for q, p, m in zip(near, hang, out)])
+            share = 1 - ss(0.03, 0.08, far)
+            if share.max() == 0:
+                continue
+            N = (1 - share[:, None]) * M + share[:, None] * nearest_weights(hang, cape, G, W)
+            M = top4(lap(N, e, 4, lock=(share == 0) | (share == 1)))
+            print("under", n, int((share > 0.5).sum()), "of", len(at), "take its weights")
+        return M
 
     def twist(self, B) -> None:
         """The clips share a turn of the hand between forearm and hand, so the forearm passes into the hand's turn little by little.
