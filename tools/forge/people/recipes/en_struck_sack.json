@@ -1,0 +1,371 @@
+{
+ "sex": "male",
+ "fights": true,
+ "ages": {
+  "young": 0.35,
+  "old": 0.65
+ },
+ "muscle": -0.5,
+ "weight": -0.35,
+ "own": 1.0,
+ "height": 1.7,
+ "seed": 251,
+ "light": 0.8,
+ "atlas": 4096,
+ "targets": {
+  "head/head-round": 0.6,
+  "head/head-age-incr": 0.4,
+  "head/head-scale-vert-decr": 0.3,
+  "stomach/stomach-pregnant-incr": 1.2,
+  "stomach/stomach-tone-decr": 0.8,
+  "arms/*-upperarm-fat-decr": 0.8,
+  "arms/*-lowerarm-fat-decr": 0.7,
+  "arms/*-upperarm-muscle-decr": 0.6,
+  "legs/*-upperleg-fat-decr": 0.8,
+  "legs/*-lowerleg-fat-decr": 0.7,
+  "cheek/*-cheek-volume-incr": 0.4,
+  "nose/nose-scale-horiz-incr": 0.6,
+  "nose/nose-width2-incr": 0.7,
+  "nose/nose-point-width-incr": 0.6,
+  "mouth/mouth-lowerlip-volume-incr": 0.9,
+  "mouth/mouth-upperlip-volume-incr": 0.4,
+  "mouth/mouth-angles-down": 0.9,
+  "chin/chin-height-decr": 0.5,
+  "chin/chin-prominent-decr": 0.6,
+  "eyes/*-eye-bag-incr": 1.2,
+  "eyes/l-eye-height2-decr": 1.0,
+  "eyes/r-eye-scale-incr": 0.4,
+  "asym/asym-mouth-1-l": 0.9,
+  "asym/asym-cheek-2-r": 0.9,
+  "asym/asym-jaw-1-r": 0.9,
+  "asym/asym-nose-1-l": 0.6,
+  "asym/asym-brown-1-r": 0.7,
+  "ears/*-ear-scale-incr": 0.5,
+  "neck/neck-scale-horiz-decr": 0.4,
+  "expression/units/caucasian/mouth-part-later": 0.12
+ },
+ "swellings": [
+  {
+   "at": [
+    0.06,
+    0.02,
+    1.545
+   ],
+   "r": 0.04,
+   "h": 0.036,
+   "ripe": 0.6
+  },
+  {
+   "at": [
+    -0.062,
+    0.0,
+    1.55
+   ],
+   "r": 0.034,
+   "h": 0.032,
+   "ripe": 0.8
+  },
+  {
+   "at": [
+    -0.045,
+    -0.03,
+    1.52
+   ],
+   "r": 0.022,
+   "h": 0.016,
+   "ripe": 0.3
+  },
+  {
+   "at": [
+    0.05,
+    0.05,
+    1.755
+   ],
+   "r": 0.02,
+   "h": 0.009,
+   "ripe": 0.5
+  },
+  {
+   "at": [
+    -0.055,
+    -0.04,
+    1.7349999999999999
+   ],
+   "r": 0.02,
+   "h": 0.009,
+   "ripe": 0.7
+  },
+  {
+   "at": [
+    0.058,
+    -0.055,
+    1.66
+   ],
+   "r": 0.02,
+   "h": 0.012,
+   "ripe": 0.4
+  },
+  {
+   "at": [
+    0.25,
+    0.0,
+    1.48
+   ],
+   "r": 0.034,
+   "h": 0.026,
+   "ripe": 0.7
+  },
+  {
+   "at": [
+    0.3,
+    -0.03,
+    1.47
+   ],
+   "r": 0.024,
+   "h": 0.018,
+   "ripe": 0.3
+  },
+  {
+   "at": [
+    -0.24,
+    -0.02,
+    1.475
+   ],
+   "r": 0.03,
+   "h": 0.02,
+   "ripe": 0.4
+  },
+  {
+   "at": [
+    -0.36,
+    0.0,
+    1.48
+   ],
+   "r": 0.036,
+   "h": 0.03,
+   "ripe": 0.8
+  },
+  {
+   "at": [
+    -0.42,
+    0.02,
+    1.475
+   ],
+   "r": 0.022,
+   "h": 0.016,
+   "ripe": 0.4
+  },
+  {
+   "at": [
+    0.53,
+    -0.01,
+    1.475
+   ],
+   "r": 0.024,
+   "h": 0.016,
+   "ripe": 0.6
+  },
+  {
+   "at": [
+    0.03,
+    0.13,
+    1.36
+   ],
+   "r": 0.07,
+   "h": 0.05,
+   "ripe": 0.6
+  },
+  {
+   "at": [
+    -0.07,
+    0.12,
+    1.22
+   ],
+   "r": 0.055,
+   "h": 0.04,
+   "ripe": 0.5
+  },
+  {
+   "at": [
+    0.13,
+    -0.08,
+    0.62
+   ],
+   "r": 0.036,
+   "h": 0.026,
+   "ripe": 0.7
+  },
+  {
+   "at": [
+    0.1,
+    -0.09,
+    0.55
+   ],
+   "r": 0.022,
+   "h": 0.014,
+   "ripe": 0.3
+  },
+  {
+   "at": [
+    -0.14,
+    0.0,
+    0.36
+   ],
+   "r": 0.034,
+   "h": 0.024,
+   "ripe": 0.8
+  },
+  {
+   "at": [
+    -0.11,
+    -0.05,
+    0.3
+   ],
+   "r": 0.02,
+   "h": 0.012,
+   "ripe": 0.4
+  },
+  {
+   "at": [
+    0.12,
+    0.06,
+    0.33
+   ],
+   "r": 0.026,
+   "h": 0.018,
+   "ripe": 0.5
+  }
+ ],
+ "garments": [
+  {
+   "kind": "dress",
+   "name": "sack",
+   "hem": 0.72,
+   "hem_ease": 0.075,
+   "ease": {
+    "hip": 0.055,
+    "waist": 0.035,
+    "chest": 0.03
+   },
+   "belt": 0.98,
+   "belt_ease": 0.012,
+   "sleeve": [
+    [
+     0.1,
+     0.096
+    ],
+    [
+     0.2,
+     0.09
+    ],
+    [
+     0.26,
+     0.09
+    ]
+   ],
+   "sleeve_end": 0.205,
+   "neck": 1.525,
+   "neck_front": 0.05,
+   "neck_wide": 0.14,
+   "shrink": -0.05,
+   "mat": "linen",
+   "thread": 0.0034,
+   "ragged": [
+    0.06,
+    0.04,
+    0.035
+   ],
+   "colour": [
+    "#31302c",
+    "#47443d"
+   ],
+   "tone": 0.85,
+   "wear": 1.8,
+   "splash": "#2f271d",
+   "spatter": "fine",
+   "patches": [
+    [
+     0.09,
+     1.12,
+     -1,
+     0.05,
+     0.045,
+     0.12,
+     "#38322a"
+    ],
+    [
+     -0.1,
+     0.86,
+     -1,
+     0.05,
+     0.055,
+     -0.1,
+     "#4a4232"
+    ]
+   ]
+  }
+ ],
+ "belt": {
+  "kind": "rope",
+  "tail": 0.24,
+  "over": "sack",
+  "sit": 0.5,
+  "grey": [
+   "#302e2a",
+   "#57534a"
+  ]
+ },
+ "legs": {
+  "bare": true
+ },
+ "bare_arms": 0.16,
+ "hair": {
+  "style": "loose",
+  "colour": "#2c271f",
+  "grey": 0.4,
+  "length": 0.7,
+  "amount": 0.12,
+  "eyes_free": true,
+  "wide": 0.6,
+  "grey_colour": "#3c3e3f"
+ },
+ "skin": {
+  "age": 0.6,
+  "red": 0.0,
+  "beard": 0.3,
+  "dirt": 1.2,
+  "spots": 1.6,
+  "hair": "#1f1c18",
+  "lips": "#4a3d3a",
+  "tone": [
+   "#5e6350",
+   "#787d66"
+  ],
+  "dead": 0.55,
+  "earth": 0.45,
+  "bald": 1.0, "crop": 0.7,
+  "hands_earth": 0.08
+ },
+ "beard": null,
+ "brows": {
+  "amount": 70,
+  "thick": 0.8
+ },
+ "eyes": {
+  "blind": "l",
+  "iris": "#77773f",
+  "white": "#6b6550",
+  "red": 1.4
+ },
+ "chest": 0.0,
+ "material": {
+  "day_warmth": -1.0, "day_skin_gain": 1.7,
+  "porosity": 0.9,
+  "sss_color": [
+   0.3529,
+   0.4157,
+   0.251
+  ],
+  "sss_strength": 0.15
+ }
+}

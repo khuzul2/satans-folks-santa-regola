@@ -238,6 +238,9 @@ class Maker:
         own = canon()[used]
         trunk = (v[:, 2] > min(knee, 0.62)) & ((v[:, 2] < self.neck - 0.045 * u) | (abs(own[:, 0]) > 0.125)) & (abs(v[:, 0]) < self.sleeve - 0.075)
         trunk &= v[:, 2] > self.hem + 0.09
+        dress = next(q for q in self.rec["garments"] if q["kind"] == "dress")
+        shoulder = P.opening(dress, v, 0.03, 0.04) if dress.get("one_shoulder") else np.zeros(len(v), bool)
+        trunk &= ~shoulder
         if self.bare:
             trunk &= (v[:, 2] < self.belt - 0.02 * u) & (abs(v[:, 0]) < 0.4)
         barefoot = self.rec.get("legs", {}).get("bare")
@@ -265,6 +268,8 @@ class Maker:
                 pick = (vv[:, 2] > self.hem + 0.10) & ((vv[:, 2] < self.neck - 0.06 * u) | (abs(vv[:, 0]) > P.x(0.14))) & (abs(vv[:, 0]) < self.sleeve - 0.09)
                 if self.bare:
                     pick &= vv[:, 2] < self.belt - 0.04 * u
+                if dress.get("one_shoulder"):
+                    pick &= ~P.opening(dress, vv, 0.04, 0.05)
             elif tag == "hose":
                 pick = (vv[:, 2] < self.hem + 0.08) & (abs(vv[:, 0]) < 0.4)
             else:
@@ -785,6 +790,8 @@ class Maker:
                         push[i] = -np.array(nn) * (s + 0.003 * self.u)
             setco(h, v + np.where(push.any(1)[:, None], push, lap(push, edges(h), 9)))
             print("strapped down", n, int(must.any(1).sum()))
+        if self.bare:                              # nothing is worn on the trunk
+            return
         coat = next(self.lo[g["name"]] for g in self.rec["garments"] if g["kind"] == "dress")
         W, at = read_weights(coat, self.P.names), cKDTree(co(coat))
         o = self.lo["body"]                                # and so does the trunk below, a little drawn in, or it comes through where the back bends

@@ -302,7 +302,7 @@ func test_the_prewarmed_skin_shader_stays_in_memory() -> void:
 		await _tree.process_frame
 	assert_null(a.get_node_or_null(ExactBody.WARM_NAME), "the speck is gone")
 	assert_null(a.get_node_or_null(ExactBody.NAME), "never wounded")
-	assert_true(ResourceLoader.has_cached(ExactWounds.SHADER_PATH),
+	assert_true(ResourceLoader.has_cached(ExactWounds.FILM_SHADER_PATH),       # the shader of the brigands' bodies
 			"held: a freed shader is compiled again at the first wound, and the picture stops")
 
 
@@ -790,8 +790,8 @@ func test_a_wound_under_gear_moves_into_sight() -> void:
 	# [actor, variant, segment, part, turned by]
 	var cases: Array[Array] = [[&"en_brigand", PLATED, arm, Enums.BodyPart.ARM_L, 90.0],
 			[&"en_brigand", PLATED, arm, Enums.BodyPart.ARM_L, -90.0],
-			[&"en_elite_struck", 0, arm, Enums.BodyPart.ARM_L, 90.0],
-			[&"en_elite_struck", 0, arm, Enums.BodyPart.ARM_L, -90.0]]
+			[&"en_elite_brigand", 0, arm, Enums.BodyPart.ARM_L, 90.0],
+			[&"en_elite_brigand", 0, arm, Enums.BodyPart.ARM_L, -90.0]]
 	for leg: int in [DismemberRules.LEG_UP_L, DismemberRules.LEG_UP_R]:
 		cases.append([&"en_elite_revived", 0, leg, Enums.BodyPart.LEG_L if leg == DismemberRules.LEG_UP_L else Enums.BodyPart.LEG_R, 0.0])
 	var hidden_of: Dictionary[StringName, int] = {}
@@ -841,10 +841,10 @@ func test_a_wound_under_gear_moves_into_sight() -> void:
 			a.queue_free()
 			await _tree.physics_frame
 	var brigands: int = hidden_of.get(&"en_brigand", 0)
-	var strucks: int = hidden_of.get(&"en_elite_struck", 0)
+	var captains: int = hidden_of.get(&"en_elite_brigand", 0)
 	print("[EXACT] under gear %s: %d moved (most %.3f m), %d not made; most triangles tried %d" % [hidden_of, moved, most_moved,
 			dropped, most_tests])
-	assert_true(brigands > 0 and strucks > 0, "both fell under gear: %s" % hidden_of)
+	assert_true(brigands > 0 and captains > 0, "both fell under gear: %s" % hidden_of)
 	assert_true(moved > 0, "one moved into sight")
 	assert_true(dropped > 0, "one was too far from anything bare")
 	assert_true(most_tests <= 12000, "the search is bounded: %d triangles" % most_tests)

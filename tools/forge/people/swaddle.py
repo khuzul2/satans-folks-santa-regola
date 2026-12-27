@@ -174,7 +174,8 @@ def export(rec: dict) -> None:
             for a in [a.name for a in o.data.attributes if a.name.startswith("own")]:
                 o.data.attributes.remove(o.data.attributes[a])
             o.data.materials.clear()
-            o.data.materials.append(bpy.data.materials.get("m") or bpy.data.materials.new("m"))
+            plain = f"mat_{rec['id']}_plain"                    # the name the import settings give the material by
+            o.data.materials.append(bpy.data.materials.get(plain) or bpy.data.materials.new(plain))
         bpy.ops.object.select_all(action="DESELECT")
         for o in lo:
             o.select_set(True)

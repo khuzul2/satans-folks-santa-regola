@@ -1,4 +1,4 @@
-"""Step 6: textures, material and the two glbs of a person: `<id>.glb` (close up) and `<id>_light.glb` (from 7 m on; wounds and cuts are made in it).
+"""Step 8: textures, material and the two glbs of a person: `<id>.glb` (close up) and `<id>_light.glb` (from 7 m on; wounds and cuts are made in it).
 
 One surface, the library's 65 bones, UV2.x the segment, stump caps where a body can be cut (not on children: recipe "caps": false), COLOR_0 the
 share of the two dyes (film_skin's cloth_a and cloth_b). Long skirts get the blend shapes of bend.py. `python3 export.py <id> [mesh]`: `mesh` leaves the textures as they are.
@@ -267,6 +267,35 @@ class Export:
             up[who] = n * np.clip(least - h, 0, .05 * u)[:, None]
             x += np.where(np.linalg.norm(up, axis=1)[:, None] > 0, up, lap(up, e, 4))
         return x
+
+    def below_the_stole(self) -> None:
+        """Takes away what a priest's stole hides of the cloth below it, or its folds come through in a deep stoop. A seam's width stays below its edges."""
+        P, u, s = self.P, 1.0 / self.P.stature, self.lo["belt_stole"]
+        v = co(s)
+        t, low = tree(v, [q.vertices[:] for q in s.data.polygons]), v[:, 2].min() + 0.02 * u
+        for k in [*next(e for e in self.rec["gear"] if e["kind"] == "stole")["over"], "belt"]:
+            o = self.lo.get(k)
+            if o is None:
+                continue
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            bm.normal_update()
+            gone = []
+            for f in bm.faces:
+                c = f.calc_center_median()
+                free = c.z < P.z(1.40)                     # there it hangs, further up it lies on the shoulders
+                if c.z < low or abs(c.x) > 0.17 * u or free and c.y > 0:
+                    continue
+                n = Vector((0, -1, 0)) if free else f.normal.copy()
+                side = Vector((1, 0, 0))
+                along = n.cross(side).normalized()
+                near = (c + n * 0.0005 * u + (side * a + along * b) * 0.011 * u for a, b in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)))
+                if all(t.ray_cast(x, n, (0.16 if free else 0.05) * u)[0] is not None for x in near):
+                    gone.append(f)
+            print("below the stole", k, len(gone), "of", len(bm.faces), "faces gone")
+            bmesh.ops.delete(bm, geom=gone, context="FACES")
+            bm.to_mesh(o.data)
+            bm.free()
 
     def under_cloak(self, dv, v, W, who, Z, cloaks, e) -> None:
         """Sleeves and back of a coat stay below the cloak that fell anew over them."""
@@ -567,6 +596,8 @@ class Export:
 
     def run(self) -> None:
         self.settle()
+        if "belt_stole" in self.lo:
+            self.below_the_stole()
         count = {}
         for n, o in self.lo.items():
             self.part(n, o)
