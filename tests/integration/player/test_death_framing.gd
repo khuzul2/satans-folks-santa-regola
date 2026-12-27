@@ -60,6 +60,27 @@ func test_death_sinks_to_the_ground_and_turns_to_the_killer() -> void:
 	assert_true(player.head.rotation.x > 0.2, "looks up at the chest")
 
 
+func test_the_hands_open_and_the_light_burns_on_beside_the_head() -> void:
+	await make_world()
+	var a: CombatActor = await _killer(Vector3(-2.0, 0.05, -2.0))
+	player.set_lantern_lit(true)
+	await frames(2)
+	assert_true(player.off_hand.carries_lit_light(), "a lit lantern in the hand")
+	await _kill(a.actor_id)
+	await _lie()
+	var fallen: Array[DroppedLight] = []
+	for n: Node in player.get_parent().get_children():
+		if n is DroppedLight:
+			fallen.append(n as DroppedLight)
+	assert_eq(fallen.size(), 1)
+	assert_true(fallen[0].lit, "it burns on")
+	assert_true(fallen[0].global_position.distance_to(player.camera.global_position) < 2.0, "beside the head")
+	assert_false(player.lantern.visible, "no longer in the hand")
+	assert_almost(player.combat.rig.slump, 1.0, 0.001)
+	assert_true(player.off_hand.dropped.is_empty(), "a save knows nothing of it")
+	assert_true(player.off_hand.owned.has(OffHand.Kind.LANTERN))
+
+
 func test_the_turn_is_limited_and_a_crouched_death_stays_over_the_floor() -> void:
 	await make_world()
 	var a: CombatActor = await _killer(Vector3(0.3, 0.05, 2.0))

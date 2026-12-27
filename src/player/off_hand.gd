@@ -40,6 +40,7 @@ var shield_broken_left: float = 0.0
 var since_hit_s: float = 99.0
 var guard_t: float = 0.0              # 0 carried, 1 raised in a block
 var dropped: Array[DroppedLight] = []
+var _open: bool = false                 # the player is dead and holds nothing any more
 var candle: Node3D                      # the dream village's candle: while it is here it is all the hand holds
 var _rig: FpRig
 var _stashed: Kind = Kind.NONE
@@ -233,7 +234,7 @@ func cycle() -> bool:
 
 
 func _apply_visibility() -> void:
-	var own: bool = candle == null
+	var own: bool = candle == null and not _open
 	player.lantern.held = own and kind == Kind.LANTERN
 	if torch != null:
 		torch.held = own and kind == Kind.TORCH
@@ -261,6 +262,9 @@ func _refresh_rig() -> void:
 	_rig.lantern = held_light()
 	_rig.off_item = null
 	_rig.off_item_id = &""
+	if _open:
+		_rig.lantern = null
+		return
 	if candle != null:
 		_rig.lantern = null
 		_rig.off_item = candle
@@ -313,6 +317,28 @@ func drop_light() -> DroppedLight:
 	_apply_visibility()
 	light_dropped.emit(d)
 	changed.emit(kind)
+	return d
+
+
+## The hand of a dying player opens (DeathFraming): what it held is gone from the view, and a light falls from `from`
+## (camera space) and burns on beside the head. Nothing of it is kept: the run is over, so neither `owned` nor `dropped` (a save reads both) knows of it.
+func let_fall(from: Vector3, speed: float) -> DroppedLight:
+	if candle != null or _open:
+		return null
+	var light: PlayerLantern = held_light()
+	_open = true
+	_apply_visibility()
+	if light == null or not light.lit:
+		return null
+	var d: DroppedLight = DroppedLight.make(light.kind, true, light.burn_left_s, _tuning, Callable())
+	d.from_foe = true
+	d.last = true
+	d.remove_child(d.interactable)
+	d.interactable.queue_free()
+	player.get_parent().add_child(d)
+	var cam: Transform3D = player.camera.global_transform
+	d.global_position = cam.origin + cam.basis * from
+	d.linear_velocity = -cam.basis.z * speed
 	return d
 
 

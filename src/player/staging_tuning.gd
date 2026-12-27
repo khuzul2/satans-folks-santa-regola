@@ -33,3 +33,6 @@ const PATH: String = "res://content/rules/staging.tres"
 @export var death_turn_max_deg: float = 100.0
 @export var death_pitch_max_deg: float = 60.0
 @export var death_killer_range_m: float = 8.0
+@export var death_hands_s: float = 0.6             # the weapon sinks out of the view
+@export var death_light_at: Vector3 = Vector3(-0.65, -0.45, -0.25)     # where the light leaves the hand (camera space): beside the head, clear of the killer
+@export var death_light_speed: float = 0.2

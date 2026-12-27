@@ -1,7 +1,7 @@
 class_name DeathFraming
 extends RefCounted
 ## The player's death as a film shot (StateDown): the head sinks on to the ground, the view rolls and turns slowly to whoever
-## struck the last blow, and holds. It ends well before the end screen comes (RunCurtain, YardController). With Head bob off
+## struck the last blow, and holds. The hands open: the weapon sinks out of the view and a light burns on beside the head. It ends well before the end screen comes (RunCurtain, YardController). With Head bob off
 ## (the motion setting) the view neither rolls further nor turns. Numbers: StagingTuning.
 
 const PROBE_BELOW_M: float = 0.6
@@ -27,11 +27,14 @@ func begin() -> void:
 	_turning = killer != null and Settings.head_bob_scale() > 0.0
 	_from = Vector2(player.rotation.y, player.head.rotation.x)
 	_to = _from
+	player.off_hand.let_fall(tuning.death_light_at, tuning.death_light_speed)
 
 
 ## One physics frame. `fall` is StateDown's 0..1 of the drop, `drop_m` and `roll` its knock-down values (metres, radians with sign).
 func update(delta: float, fall: float, drop_m: float, roll_side: float, knock_roll_deg: float) -> void:
 	dead_s += delta
+	if player.combat.rig != null:
+		player.combat.rig.slump = StagingRules.ease_of(dead_s / maxf(tuning.death_hands_s, 0.01))
 	var k: float = StagingRules.death_sink(dead_s, tuning)
 	var base: float = player.eye_base_y()
 	var lying: float = StagingRules.death_eye_height(player.global_position.y, _floor_y(base), tuning) - base

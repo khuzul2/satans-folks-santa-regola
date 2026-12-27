@@ -25,6 +25,7 @@ var flame: HeldFlame
 var _mesh: Node3D
 var fire_started: bool = false
 var from_foe: bool = false        # P3-46: a torch that fell from a cut hand (make_fallen): not to be picked up, sets nothing on fire
+var last: bool = false            # a dying player's (OffHand.let_fall): as from_foe, and no foot puts it out
 var tuning: PlayerTuning
 var _rain_t: float = 0.0
 var _rested_t: float = 0.0
@@ -243,6 +244,8 @@ func _sheltered() -> bool:
 
 
 func _trampled() -> bool:
+	if last:
+		return false
 	var sph: SphereShape3D = SphereShape3D.new()
 	sph.radius = tuning.trample_radius_m
 	var q: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
