@@ -2070,6 +2070,25 @@
       ]
     },
     {
+      "id": "en_folk_madman",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "Film-quality body of npc_madman: 65 bones with their own lengths, 13 segments, stump caps and UV2 as en_villager",
+      "recipe": "python3 tools/forge/people/make.py en_folk_madman",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_folk_madman/en_folk_madman.glb",
+        "assets/forged/characters/en_folk_madman/en_folk_madman_light.glb",
+        "assets/forged/characters/en_folk_madman/en_folk_madman_albedo.webp",
+        "assets/forged/characters/en_folk_madman/en_folk_madman_normal.webp",
+        "assets/forged/characters/en_folk_madman/en_folk_madman_rough.png",
+        "assets/forged/characters/en_folk_madman/en_folk_madman_ao.png",
+        "assets/forged/characters/en_folk_madman/en_folk_madman_mask.png",
+        "assets/forged/materials/characters/mat_en_folk_madman_skin.tres"
+      ]
+    },
+    {
       "id": "en_villager_f_skin",
       "source": "made",
       "source_licence": "CC0",
@@ -2588,6 +2607,19 @@
         "assets/forged/characters/clips/struck_clips.glb",
         "assets/forged/characters/clips/struck_clips.json",
         "assets/forged/characters/clips/struck_clips.res"
+      ]
+    },
+    {
+      "id": "clips_questema",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/seat_clips.py",
+      "purpose": "Questema on the rim of the square's well: questema_sit_idle and questema_sit_talk, 12 s loops for en_folk_madman",
+      "recipe": "python3 tools/forge/seat_clips.py; godot --headless --path . res://tools/import/enemy_clip_libraries.tscn -- --seated",
+      "source_material": "written by hand as key poses with inverse kinematics; the fingers at rest are those of the library clip Sitting_Idle; no recording",
+      "files": [
+        "assets/forged/characters/clips/questema_seated.json",
+        "assets/forged/characters/clips/questema_clips.res"
       ]
     },
     {
