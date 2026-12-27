@@ -341,6 +341,52 @@ func _walk_past(high: float) -> void:
 	assert_true(body.global_position.z > 6.0, "stuck at %.1f" % body.global_position.z)
 
 
+## Two who go the same way, the one behind a little faster, through a passage with no room to step aside (the church door): never one inside
+## the other for longer than a moment, and both come out.
+func test_in_a_narrow_doorway_the_one_behind_waits() -> void:
+	_make_village(10.6, FAR_EYE)
+	await _settle()
+	var two: Array[VillageDirector.Person] = []
+	for id: StringName in _light_ones():
+		var one: VillageDirector.Person = _director._by_id[id]
+		if two.size() < 2 and one.slot.from_place != one.slot.to_place and not one.free:
+			two.append(one)
+	assert_eq(two.size(), 2)
+	_director.set_physics_process(false)
+	for i: int in range(2):
+		var p: VillageDirector.Person = two[i]
+		p.way = PackedVector3Array([Vector3(200.0, 0.0, 0.0), Vector3(200.0, 0.0, 100.0)])
+		p.out_m = 0.0
+		p.in_m = 100.0
+		p.walked_m = 2.0 + 0.6 * i
+		p.pace = 1.19 - 0.06 * i
+		p.read_tick = -100000                                      # the rule has them far ahead: they walk
+		p.aside = Vector3.ZERO
+		p.body.global_position = Vector3(200.0, 0.0, p.walked_m)
+	for side: float in [-1.0, 1.0]:
+		var wall: StaticBody3D = StaticBody3D.new()
+		wall.collision_layer = Layers.WORLD
+		var shape: CollisionShape3D = CollisionShape3D.new()
+		var box: BoxShape3D = BoxShape3D.new()
+		box.size = Vector3(1.0, 3.0, 16.0)
+		shape.shape = box
+		wall.add_child(shape)
+		_stage.add_child(wall)
+		wall.global_position = Vector3(200.0 + side * (WALL_BESIDE_M + 0.5), 1.5, 9.0)
+	await _frames(2)
+	var inside_s: float = 0.0
+	var longest_s: float = 0.0
+	for i: int in range(120):
+		_director.levels.begin_tick(0.1, 100001 + i, _director._people)
+		for p: VillageDirector.Person in two:
+			_director.levels._move(p, p.body, 0.1)
+		inside_s = inside_s + 0.1 if _flat(two[0].body.global_position, two[1].body.global_position) < 0.5 else 0.0
+		longest_s = maxf(longest_s, inside_s)
+	assert_true(longest_s < 1.0, "one inside the other for %.1f s" % longest_s)
+	for p: VillageDirector.Person in two:
+		assert_true(p.body.global_position.z > 14.0, "%s stuck at %.1f" % [p.id, p.body.global_position.z])
+
+
 func test_after_ten_minutes_light_everybody_is_where_the_day_says() -> void:
 	_make_village(8.0, FAR_EYE)
 	await _settle()
