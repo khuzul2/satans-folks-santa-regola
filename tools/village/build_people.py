@@ -74,6 +74,7 @@ entries = Array[ExtResource("3")]([{", ".join(names)}])
 def looks(doc):
     """Who wears which film body (VillageLooks): the wardrobe, and sex, stage and own body of every grown person."""
     rows = {p["id"]: {"sex": p["sex"], "stage": p["stage"], "wears": p.get("wears", "")} for p in doc["people"] if not p.get("child")}
+    children = {p["id"]: p["sex"] for p in doc["people"] if p.get("child")}
     return f'''[gd_resource type="Resource" script_class="VillageLooks" format=3]
 
 [ext_resource type="Script" path="res://src/ai/village/village_looks.gd" id="1"]
@@ -82,6 +83,8 @@ def looks(doc):
 script = ExtResource("1")
 wardrobe = {json.dumps(doc["wardrobe"])}
 people = {json.dumps(rows)}
+child_bodies = {json.dumps(doc["child_bodies"])}
+child_sex = {json.dumps(children)}
 '''
 
 
@@ -98,6 +101,7 @@ def check(doc):
             assert 0 <= p["age"] <= 16, f"{pid}: age"
             assert bool(p.get("infant")) == (p["age"] < 3), f"{pid}: who is under three is an infant, and nobody else"
             assert p["profile"] == "en_villager" and not p.get("younger"), f"{pid}: a child is no watchman and no grown one"
+            assert p.get("sex") in ("m", "f") and len(doc["child_bodies"][p["sex"]]) == 3, f"{pid}: sex, and a body for each age"
             assert p["name_key"] in ("AMB_CHILD_NAME", "AMB_INFANT_NAME"), f"{pid}: no proper names"
             assert any(o["house"] == p["house"] and not o.get("child") for o in people), f"{pid}: no grown person in the house"
         else:

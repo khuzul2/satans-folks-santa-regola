@@ -2,14 +2,15 @@ class_name VillageChildren
 extends RefCounted
 ## The children of the village (studio/village/plan-children.md: families and their days), for VillageDirector; only there with
 ## VillageTuning.children_present. Who of a house is asked as parent (worked out per valley from who lives there), the day of the
-## little ones (made from their parent's), the place beside the parent, the stand-in body (a villager's, scaled by age) and the
-## infants, who are a record and nothing else. What children do when they see violence is not here.
+## little ones (made from their parent's), the place beside the parent, their own bodies (one by sex and age band, grown a
+## little or less by the year) and the infants, who are a record and nothing else. What children do when they see violence is not here.
 
 const HOME_PREFIX: String = "plc_home_"
 const DOOR_PREFIX: String = "plc_door_"
 const HOMES_APART: Dictionary[String, String] = {"smith": "square_row_1"}      # a second home place under one roof
 const LITTLE_UNDER: int = 7                    # they have no day of their own: they are with their parent
 const BIG_FROM: int = 13
+const YOUNGEST: int = 3                        # the youngest who has a body
 const RUNS: Array[StringName] = [&"play", &"home_run"]
 const WALK_RATE_MAX: float = 1.8               # small legs at a grown person's pace: quick little steps, not sliding feet
 const NOT_FOLLOWED_PLACES: Array[String] = ["plc_inn_", "plc_watch_", "plc_captain_", "plc_away_"]
@@ -66,10 +67,15 @@ static func house_of(home: StringName) -> String:
 	return HOMES_APART.get(name, name)
 
 
-func scale_of(age: int) -> float:
+static func band_of(age: int) -> int:
 	if age < LITTLE_UNDER:
-		return _tuning.child_scale.x
-	return _tuning.child_scale.y if age < BIG_FROM else _tuning.child_scale.z
+		return 0
+	return 1 if age < BIG_FROM else 2
+
+
+## How big the body of its band is drawn at this age (1: as built).
+func scale_of(age: int) -> float:
+	return _tuning.child_grow[clampi(age - YOUNGEST, 0, _tuning.child_grow.size() - 1)]
 
 
 func add_infant(def: ActorDef) -> void:
@@ -409,17 +415,17 @@ func acts(p: VillageDirector.Person, activity: StringName) -> Array[StringName]:
 	return out
 
 
-# --- the stand-in body -----------------------------------------------------------------------------------------------
+# --- their bodies ----------------------------------------------------------------------------------------------------
 
-## The villager's body made small, before it is in the tree: the model, the capsule and the navigation agent together.
+## After the body of its band has been fitted as a grown one is (VillageDirector.dress_body): the year's size on model, capsule
+## and navigation agent together, before it is in the tree.
 func fit(a: CombatActor, age: int) -> void:
 	var k: float = scale_of(age)
 	var model: Node3D = a.get_node("Model") as Node3D
 	model.scale *= k
 	var shape: CollisionShape3D = a.get_node("Body") as CollisionShape3D
-	var capsule: CapsuleShape3D = shape.shape.duplicate() as CapsuleShape3D
+	var capsule: CapsuleShape3D = shape.shape as CapsuleShape3D
 	capsule.height *= k                                 # its radius stays the villager's: a smaller one catches on the thresholds
-	shape.shape = capsule
 	shape.position.y *= k
 	var agent: NavigationAgent3D = a.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
 	if agent != null:
@@ -427,17 +433,24 @@ func fit(a: CombatActor, age: int) -> void:
 	a.walk_rate_max = WALK_RATE_MAX
 
 
-## The archetype of a child: the villager's, at their size. The walk and run clips cover less ground, so their speeds do too.
-func size_archetype(arch: ArchetypeDef, age: int) -> void:
+## The archetype of a child in this body: walking and running by the length of its legs, heights by its head. The legs, as a
+## share of the library's, are given back. The run is slowed with them, so the run clip needs no quicker steps of its own.
+func size_archetype(arch: ArchetypeDef, body: StringName, age: int) -> float:
+	var size: Vector2 = VillageLooks.size_of(body)
 	var k: float = scale_of(age)
-	arch.walk_speed *= k
-	arch.run_speed *= k
-	arch.flee_speed *= k
-	arch.body_radius *= k
-	arch.body_height *= k
-	arch.eye_height *= k
-	arch.stagger_step_m *= k
+	var legs: float = size.x * k
+	var height: float = size.y / VillageLooks.HEAD_REF_M * k
+	arch.models = [] as Array[PackedScene]
+	arch.model_candidates = [] as Array[String]
+	arch.walk_speed *= legs
+	arch.run_speed *= legs
+	arch.flee_speed *= legs
+	arch.body_radius *= height
+	arch.body_height *= height
+	arch.eye_height *= height
+	arch.stagger_step_m *= legs
 	var gaits: Dictionary[StringName, float] = {}
 	for gait: StringName in arch.gait_speeds:
-		gaits[gait] = arch.gait_speeds[gait] * k
+		gaits[gait] = arch.gait_speeds[gait] * legs
 	arch.gait_speeds = gaits
+	return legs

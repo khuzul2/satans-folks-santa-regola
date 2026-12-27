@@ -52,6 +52,8 @@ func test_everybody_wears_the_body_of_their_sex_age_and_trade() -> void:
 	var bodies: Dictionary[StringName, int] = {}
 	var grown: int = 0
 	for p: VillageDirector.Person in d._people:
+		if p.child:
+			continue                                  # their bodies are not of the wardrobe (test_village_child_bodies)
 		assert_not_null(p.wear, "%s is dressed" % p.id)
 		if p.wear == null:
 			continue
@@ -77,7 +79,7 @@ func test_everybody_wears_the_body_of_their_sex_age_and_trade() -> void:
 	var near: Array[String] = []
 	for a: VillageDirector.Person in d._people:
 		for b: VillageDirector.Person in d._people:
-			if a.id >= b.id or a.watch or b.watch or a.wear.key() != b.wear.key():
+			if a.id >= b.id or a.watch or b.watch or a.child or b.child or a.wear.key() != b.wear.key():
 				continue
 			if a.home == b.home:
 				roof.append("%s %s in %s" % [a.id, b.id, a.wear.key()])
@@ -104,6 +106,8 @@ func test_the_body_in_the_world_is_the_one_dealt_and_walks_at_the_pace_of_its_le
 		await _tree.physics_frame
 	var seen: int = 0
 	for p: VillageDirector.Person in d._people:
+		if p.child:
+			continue
 		var size: Vector2 = VillageLooks.size_of(p.wear.body)
 		var base: float = (Content.get_def(&"arch_watchman" if p.watch else &"arch_villager") as ArchetypeDef).walk_speed
 		assert_almost(p.arch.walk_speed, base * size.x, 0.001, "%s: stride" % p.id)

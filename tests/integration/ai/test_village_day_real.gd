@@ -285,8 +285,8 @@ func test_the_full_limit_holds_in_a_massacre() -> void:
 	assert_true(over <= OVER_TICKS, "%d ticks over" % over)
 
 
-## A save really written by the village of 24 (main at c74aa3de: two of them killed, two hiding after it) goes on with the 66: the
-## dead stay dead, what people know stays, the new ones live.
+## A save really written by the village of 24 (main at c74aa3de: two of them killed, two hiding after it) goes on with the 66 and
+## the fifteen children who walk: the dead stay dead, what people know stays, the new ones live.
 func test_a_save_of_the_village_of_24_loads_with_the_66() -> void:
 	var data: Dictionary = SaveStore.parse(FileAccess.get_file_as_string(OLD_SAVE))
 	assert_false(data.is_empty(), "read")
@@ -297,7 +297,10 @@ func test_a_save_of_the_village_of_24_loads_with_the_66() -> void:
 	await _village(Game.state.time.hour)
 	await _ticks(BUILD_TICKS * 2)
 	var d: VillageDirector = _slice.director
-	assert_eq(d.people().size(), 66 - dead.size())
+	assert_eq(d.people().size(), 66 + 15 - dead.size())
+	for p: VillageDirector.Person in d.children.kids:
+		assert_false(p.dead, "%s: a child the old save never knew" % p.id)
+	assert_eq(d.infants().size(), 3)
 	for id: StringName in dead:
 		assert_false(d.people().has(id), String(id))
 		var body: CombatActor = d.body_of(id)

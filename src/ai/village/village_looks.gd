@@ -1,7 +1,7 @@
 class_name VillageLooks
 extends Resource
-## Who wears which film body in the village: the wardrobe (faces and dyes by sex and stage of life) and each grown person's sex, stage and,
-## for who has their own, body. Written by tools/village/build_people.py from content_src/village/people.json. The director deals faces and
+## Who wears which film body in the village: the wardrobe (faces and dyes by sex and stage of life), each grown person's sex, stage and,
+## for who has their own, body; and each child's sex, with a body by sex and age (they are not of the wardrobe: no dyes, never cut). Written by tools/village/build_people.py from content_src/village/people.json. The director deals faces and
 ## dyes by the valley's seed (VillageDirector._dress); nothing of it is saved.
 
 const PATH: String = "res://content/rules/village_looks.tres"
@@ -9,10 +9,13 @@ const SCENES: String = "res://scenes/actors/%s.tscn"
 const MATERIALS: String = "res://assets/forged/materials/characters/mat_%s%s_skin.tres"
 const WATCH_BODY: StringName = &"en_folk_watch"
 const WATCH_SCENE: String = "en_folk_watchman"       # the watchman's scene (lantern and bell on the hips) round the watch's body
+const CHILD_INDEX: int = 1000                        # ...of the children's looks, clear of the wardrobe's
 const HEAD_REF_M: float = 1.6                        # the head bone of the body the archetypes were tuned on (en_villager)
 
 @export var wardrobe: Dictionary = {}                # family -> {"faces": [body ids, the first owns the textures], "dyes": ["", ...]}
 @export var people: Dictionary = {}                  # actor id -> {"sex": "m"/"f", "stage": "young"/"grown"/"old", "wears": body id or ""}
+@export var child_bodies: Dictionary = {}            # sex -> [body of 3 to 6, of 7 to 12, of 13 to 16]
+@export var child_sex: Dictionary = {}               # child actor id -> "m"/"f"
 
 ## One look: a body (face) and a dye of its clothes.
 class Look:
@@ -66,7 +69,21 @@ func looks_for(id: StringName) -> Array:
 	return _by_family.get(family_of(id), [])
 
 
-## Every look of the village, in a fixed order: a person's `index` is their place in it.
+## The body of a child of this age: `band` 0 the little ones, 1 the middle, 2 the big ones; null for who is not listed.
+func child_look(id: StringName, band: int) -> Look:
+	var sex: String = child_sex.get(String(id), "")
+	if sex == "":
+		return null
+	var bodies: Array = child_bodies[sex]
+	var look: Look = Look.new()
+	look.body = StringName(str(bodies[band]))
+	look.dye = &""
+	look.owner = look.body
+	look.index = CHILD_INDEX + band * 2 + (1 if sex == "f" else 0)
+	return look
+
+
+## Every grown look of the village, in a fixed order: a person's `index` is their place in it.
 func all_looks() -> Array[Look]:
 	_index()
 	return _all

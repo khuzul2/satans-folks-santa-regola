@@ -279,7 +279,7 @@ func test_the_children_of_the_households() -> void:
 ## Every household with a child names kin that can take it in.
 func test_kin_households() -> void:
 	var tuning: VillageTuning = load(VillageTuning.PATH) as VillageTuning
-	assert_false(tuning.children_present, "no bodies yet: off")
+	assert_true(tuning.children_present, "the children have their bodies: on")
 	var homes: Dictionary[String, bool] = {}
 	for def: ActorDef in people:
 		homes[VillageChildren.house_of(ScheduleRules.home_place(Content.schedule(def.schedule_id)))] = true

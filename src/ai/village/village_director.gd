@@ -57,6 +57,7 @@ const NEAR_WEIGHT: float = 10.0             # ...or a quarter of an hour side by
 const SAME_FACE_SHARE: float = 0.02         # the same face in another dye costs this share of it
 const DRESS_PASSES: int = 4
 const OFF_WORK: Array[StringName] = [&"sleep", &"eat", &"rest", &"pray", &"talk", &"drink"]
+const NO_FOLDED_ARMS: Array[StringName] = [&"en_villager_film", &"en_child_b3"]
 const SIT_HIP_M: float = 0.54               # the pelvis of Sitting_Idle over the floor, on the library's legs
 const TOGETHER_S: float = 10.0              # set out this near in time from one place: one beside the other
 const TOGETHER_WEIGHT: float = 12.0         # ...which counts as much as this many quarter hours standing near
@@ -114,8 +115,8 @@ class Person:
 	var walked_m: float = 0.0               # how far along `way` the body has come
 	var out_m: float = 0.0                  # where the way comes out of the house it starts in
 	var in_m: float = 0.0                   # where it reaches the door of the house it ends in; else its length
-	var look: int = 0                       # which look (VillageLooks.all_looks); a child: which of the villager bodies
-	var wear: VillageLooks.Look             # the film body and dye of a grown one; null: the stand-in
+	var look: int = 0                       # which look (VillageLooks.all_looks; a child: VillageLooks.child_look)
+	var wear: VillageLooks.Look             # the film body (and dye, of a grown one); null: the content's own body
 	var stride: float = 1.0                 # the body's legs as a share of the library's: it covers that much ground a step
 	var height: float = 1.0                 # ...and its height as a share of the villager body's
 	var old: bool = false
@@ -503,8 +504,6 @@ func _load_roster() -> void:
 		_people.append(p)
 		_by_id[p.id] = p
 		children.kids.append(p)
-		p.look = _own_rng(world_seed, StringName("look %s" % p.id)).randi_range(0, YardFights.VILLAGER_BODIES.size() - 1)
-		p.arch.model_candidates = [YardFights.VILLAGER_BODIES[p.look]] as Array[String]     # the stand-in, until there are child bodies
 	children.refresh()
 	var order: RandomNumberGenerator = _own_rng(world_seed, &"burial")
 	while not villagers.is_empty():
@@ -784,7 +783,7 @@ func _make_person(def: ActorDef, schedule: ScheduleDef, world_seed: int) -> Pers
 	p.age = def.age_years
 	p.younger = _younger_day(schedule)
 	if p.child:
-		children.size_archetype(p.arch, p.age)
+		_dress_child(p)
 	p.speed = p.arch.walk_speed * (_village.child_haste if p.child else 1.0) * (1.0 + spread)
 	p.pace = p.speed
 	p.own_speed = p.speed
@@ -795,6 +794,16 @@ func _make_person(def: ActorDef, schedule: ScheduleDef, world_seed: int) -> Pers
 	p.own_home = p.home
 	p.schedule = schedule
 	return p
+
+
+## A child's own body by sex and age, and pace and size with it (before the pace and the day are worked out).
+func _dress_child(p: Person) -> void:
+	p.wear = looks.child_look(p.id, VillageChildren.band_of(p.age))
+	assert(p.wear != null, "%s has no sex in village_looks.tres" % p.id)
+	p.look = p.wear.index
+	p.def.scene = p.wear.scene()
+	p.stride = children.size_archetype(p.arch, p.wear.body, p.age)
+	p.height = VillageLooks.size_of(p.wear.body).y / VillageLooks.HEAD_REF_M * children.scale_of(p.age)
 
 
 ## The doors of the valley, looked for once: the places' scenes stay loaded as long as the valley.
@@ -835,11 +844,11 @@ func _new_body(p: Person) -> CombatActor:
 	a.dormant = true
 	a.visible = false
 	a.process_mode = Node.PROCESS_MODE_DISABLED
+	if p.wear != null:
+		dress_body(a, p.wear)
+		a.stride = 1.0 if p.child else p.stride       # a child's run is already slowed to its legs
 	if p.child:
 		children.fit(a, p.age)
-	elif p.wear != null:
-		dress_body(a, p.wear)
-		a.stride = p.stride
 	add_child(a)
 	return a
 
@@ -1431,7 +1440,16 @@ func _route(p: Person, delta: float) -> void:
 	brain.passing = false
 	brain.goal_speed = p.pace * (CATCH_UP_MAX if flat.distance_to(Vector2(spot.x, spot.z)) > 2.0 else 1.0)
 	brain.face_yaw = _face(p, place, a.global_position)
-	brain.acts = _acts(p, place, walking)
+	brain.acts = _arms_free(p, _acts(p, place, walking))
+
+
+## Without the folded arms where a thumb would come through the shoulder cape.
+func _arms_free(p: Person, acts: Array[StringName]) -> Array[StringName]:
+	if p.wear != null and NO_FOLDED_ARMS.has(p.wear.body) and acts.has(&"act_arms"):
+		acts.erase(&"act_arms")
+		if acts.is_empty():
+			acts.append(&"idle")
+	return acts
 
 
 ## The clips of what one does at this place now; none on the way.

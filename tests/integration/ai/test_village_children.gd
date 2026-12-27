@@ -16,10 +16,12 @@ var _tree: SceneTree
 var _slice: VillageSlice
 var _cam: Camera3D
 var _tuning: VillageTuning = load(VillageTuning.PATH) as VillageTuning
+var _children_was: bool = false
 
 
 func before_each() -> void:
 	_tree = Engine.get_main_loop() as SceneTree
+	_children_was = _tuning.children_present
 	_tuning.children_present = true
 	Game.new_game(1)
 
@@ -30,7 +32,7 @@ func after_each() -> void:
 		_slice.queue_free()
 		_slice = null
 	await _ticks(5)
-	_tuning.children_present = false
+	_tuning.children_present = _children_was
 	Game.new_game(1)
 
 
@@ -162,12 +164,12 @@ func test_their_days_by_the_rule() -> void:
 		d.free()
 
 
-## The stand-in bodies in the real village: small, with capsule and pace to match, their parent's side or their door, nothing of
+## Their bodies in the real village: small, with capsule and pace to match, their parent's side or their door, nothing of
 ## a grown person's work; and no crossing, no two in one, no stall.
 func test_the_children_about_the_village() -> void:
 	var d: VillageDirector = await _village(8.0)
 	var probe: VillageProbe = VillageProbe.new(_slice)
-	var sizes: Dictionary[float, int] = {}
+	var sizes: Dictionary[StringName, int] = {}
 	for hour: float in [8.0, 10.5, 15.6, 17.0]:
 		_cam.global_position = AWAY
 		Clock.set_hour(hour)
@@ -182,12 +184,13 @@ func test_the_children_about_the_village() -> void:
 					if not is_instance_valid(p.body) or p.body.animator == null:
 						continue
 					var k: float = d.children.scale_of(p.age)
-					sizes[k] = sizes.get(k, 0) + 1
+					sizes[p.wear.body] = sizes.get(p.wear.body, 0) + 1
 					assert_true(p.body.is_child(), String(p.id))
 					var capsule: CapsuleShape3D = (p.body.get_node("Body") as CollisionShape3D).shape as CapsuleShape3D
-					assert_almost(capsule.height, HEIGHT_M * k, 0.001)
+					var tall: float = HEIGHT_M * VillageLooks.size_of(p.wear.body).y / VillageLooks.HEAD_REF_M * k
+					assert_almost(capsule.height, tall, 0.001)
 					assert_almost(p.body.model_root.scale.y, k, 0.001)
-					assert_almost((p.body.get_node("Body") as CollisionShape3D).position.y, HEIGHT_M * 0.5 * k, 0.001)
+					assert_almost((p.body.get_node("Body") as CollisionShape3D).position.y, tall * 0.5, 0.001)
 		Engine.time_scale = 1.0
 	# only what a child is part of: the grown alone are test_village_day_real's and the whole day's
 	var ids: Array[String] = []
@@ -198,7 +201,7 @@ func test_the_children_about_the_village() -> void:
 		var theirs: Array = lines.filter(func(line: String) -> bool:
 			return kind.begins_with("door_") or ids.any(func(id: String) -> bool: return line.contains(id)))
 		assert_true(theirs.is_empty(), "%s: %s" % [kind, str(theirs)])
-	assert_eq(sizes.size(), 3, str(sizes))
+	assert_true(sizes.size() >= 4, str(sizes))
 	assert_true(probe.beside_n > 0 and probe.beside_max < VillageProbe.REACH_M, "beside %d max %.2f" % [probe.beside_n, probe.beside_max])
 
 
@@ -234,7 +237,8 @@ func test_saves_with_and_without_children() -> void:
 	assert_eq(d.people().size(), 80)
 	var body: CombatActor = d.remake_body(&"amb_57", Vector3.ZERO)
 	assert_not_null(body)
-	assert_almost(body.model_root.scale.y, _tuning.child_scale.y, 0.001)
+	assert_almost(body.model_root.scale.y, d.children.scale_of(8), 0.001)
+	assert_eq(body.model_root.scene_file_path.get_file(), "en_child_g2.glb")
 	d.free()
 
 
