@@ -571,6 +571,7 @@ func _stab_hit() -> void:
 	info.stagger = t.stab_stagger
 	info.severity = t.stab_severity
 	info.tags = Enums.TAG_PIERCE
+	HitBuilder.mark_avarice(info)
 	info.part = zone.part
 	info.point = zone.global_position
 	info.direction = fwd
@@ -631,6 +632,7 @@ func _info(w: WeaponDef, k: Enums.MoveKind, damage: float, stagger: float) -> Hi
 	h.stagger = stagger
 	h.severity = t.shot_severity
 	h.tags = w.tags
+	HitBuilder.mark_avarice(h)
 	return h
 
 

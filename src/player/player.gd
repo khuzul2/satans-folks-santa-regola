@@ -31,6 +31,8 @@ var off_hand: OffHand
 var wounds: PlayerWounds
 var blood_on: PlayerBlood
 var ire: PlayerIre
+var avarice: PlayerAvarice
+var temptation: PlayerTemptation
 var execution: PlayerExecution
 var trail: BloodTrail
 var view_drop: float = 0.0     # metres the eye is lowered (knock-down, death); written by StateDown
@@ -91,6 +93,8 @@ func _ready() -> void:
 	wounds = PlayerWounds.new(self)
 	wounds.bind_trail(trail)
 	ire = PlayerIre.new(self, wounds, trail)
+	avarice = PlayerAvarice.new(self)
+	temptation = PlayerTemptation.new(self)
 	off_hand = OffHand.new(self)
 	combat = PlayerCombat.new(self)
 	ranged = PlayerRanged.new(self)
@@ -161,11 +165,13 @@ func _physics_process(delta: float) -> void:
 		cmd = input.poll(delta)
 	if dreaming:
 		cmd = _dream_command(cmd)
+	temptation.tick(delta, cmd)                          # first: what steers the needle steers nothing else
 	input.ingest(cmd, delta)
 	last_command = cmd
 	_apply_look(cmd.look)
 	if state_id == PlayerFsm.Id.DOWN or wounds.dead:
 		ire.withdraw()                                  # a downed or dead player is not offered the Cede
+		avarice.withdraw()
 	var talking: bool = state_id == PlayerFsm.Id.DIALOGUE      # its keys are the talk's: no weapon, light, bandage or Ire
 	if state_id != PlayerFsm.Id.DOWN and not talking:
 		if cmd.is_pressed(InputActions.TOGGLE_LIGHT):
@@ -182,8 +188,10 @@ func _physics_process(delta: float) -> void:
 		blood_on.tick(delta)
 	if talking:
 		ire.withdraw()
+		avarice.drop()
 	elif state_id != PlayerFsm.Id.DOWN and not dreaming:
 		ire.tick(delta, cmd.is_held(InputActions.CEDE))
+		avarice.tick(delta, cmd.is_held(InputActions.CEDE))     # after Ire: a fight always wins
 		execution.tick()
 		if input.buffer.has(PlayerExecution.ACTION):
 			if execution.can_start():

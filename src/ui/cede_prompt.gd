@@ -145,7 +145,10 @@ func _process(_delta: float) -> void:
 		fill.value = talks.cede_fraction()
 		return
 	var player: Player = get_tree().get_first_node_in_group(GroupNames.PLAYER) as Player
-	fill.value = player.ire.hold_fraction() if player != null and player.ire != null else 0.0
+	if player == null or player.ire == null:
+		fill.value = 0.0
+		return
+	fill.value = maxf(player.ire.hold_fraction(), player.avarice.hold_fraction())
 
 
 func is_showing() -> bool:

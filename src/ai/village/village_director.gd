@@ -365,6 +365,11 @@ func is_out(id: StringName) -> bool:
 	return p != null and not p.dead and body_of(id) != null and p.phase == Phase.OUT and p.broke_off == &""
 
 
+## A place of the village by its id, or null.
+func place_def(id: StringName) -> PlaceDef:
+	return _places.get(id)
+
+
 ## Where somebody lives, or null (M3-05: whither they flee).
 func home_of(id: StringName) -> PlaceDef:
 	var p: Person = _person(id)

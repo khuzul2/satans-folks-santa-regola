@@ -19,6 +19,7 @@ var wounds: PlayerWounds
 var tuning: WoundTuning
 var offered: bool = false
 var hold_s: float = 0.0                 # how long the Cede key has been held while the prompt is up
+var needs_release: bool = false         # the Cede key was down for another sin's prompt: it must come up first
 var surges: int = 0
 var exhaustions: int = 0
 var _trail: BloodTrail
@@ -88,7 +89,9 @@ func _tick_offer(delta: float, cede_held: bool) -> void:
 	elif offered:
 		offered = false
 		Soul.withdraw_cede()
-	if offered and cede_held:
+	if not cede_held:
+		needs_release = false
+	if offered and cede_held and not needs_release:
 		hold_s += delta
 		if hold_s >= tuning.ire_cede_hold_s:
 			hold_s = 0.0
