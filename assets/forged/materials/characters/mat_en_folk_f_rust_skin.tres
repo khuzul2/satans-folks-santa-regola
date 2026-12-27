@@ -38,4 +38,4 @@ shader_parameter/sss_strength = 0.3
 shader_parameter/sss_wrap = 0.5
 shader_parameter/value_gain = 1.0
 shader_parameter/wear_amount = 0.0
-shader_parameter/cloth_a = Color(1.0000, 0.7800, 0.6600, 1)
+shader_parameter/cloth_a = Color(0.4200, 0.3400, 0.2850, 1)
