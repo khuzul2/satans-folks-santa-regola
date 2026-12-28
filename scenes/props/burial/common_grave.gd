@@ -37,6 +37,7 @@ const THICK_M: float = 0.04                              # earth over a body
 var _lying: Array[WrappedDead] = []
 var _shape: Vector2i = Vector2i(-1, -1)                  # covered and dead the layer was last made for
 var _uneven: FastNoiseLite
+var _layer_mat: ShaderMaterial
 
 @onready var layer: MeshInstance3D = $Layer
 
@@ -107,6 +108,7 @@ func _lay_dead() -> void:
 		one.transform = landing(first + i)
 		one.position.y += DEEP_M - metres(depth)
 		one.light = light_at(-one.position.y - 0.1)
+		one.soiled = lerpf(WrappedDead.SOILED_THROWN, 1.0, earth)
 
 
 func _lay_layer() -> void:
@@ -115,10 +117,14 @@ func _lay_layer() -> void:
 	layer.position.y = DEEP_M - metres(depth)
 	if not layer.visible:
 		return
+	if _layer_mat == null:
+		_layer_mat = layer.material_override.duplicate() as ShaderMaterial
+		layer.material_override = _layer_mat
 	if _shape != Vector2i(under, dead):
 		_shape = Vector2i(under, dead)
 		layer.mesh = _made(_heights(under), _heights(dead))
 	layer.set_blend_shape_value(0, earth)
+	_dim(_layer_mat, -layer.position.y - lerpf(LYING.level(under), LYING.level(dead), earth))
 
 
 ## The top of lime and earth, once the first `n` are covered, on the grid: between them as high as LyingDead says, over them as thin as it is thrown.

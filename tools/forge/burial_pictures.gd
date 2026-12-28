@@ -5,6 +5,7 @@ extends CaptureRunner
 ##   godot --path . res://tools/forge/burial_pictures.tscn -- --out=<dir> --size=640x480 --shot=pits,common,props [--hour=10] [--rise=0.05,0.03]
 ## pits: a man's grave at each of --states=depth:fill:dead,...   common: the common grave at each of --states=depth:dead:earth[:covered],...
 ## props: wrapped dead, bier with four, spades.   --views=yaw:height:distance:fov:aim_height:aim_x:aim_z,...  (yaw 0 from the foot, 90 from the heap's side)
+## --shade=1: in the shadow of something big, as the common grave is in the church's
 ## clips: --clips=Dig,... at --times=0,0.5,... on --id=en_villager_film,..., seen as `views` say; --pit=depth:fill puts them where GravePit.stand has them
 ## pairs: --acts=Lift,Carry,Lower,Swing at --times on --id=<head's>:<feet's>,...; --raised=0.5: the dead lies so high (a bier)
 ## film: --parts=dig,pit,carry,lower,swing, 20 pictures a second (film_<part>_0000.jpg); --from=, --till= seconds of the part
@@ -44,6 +45,13 @@ func _build_scene() -> void:
 	_ground = MeshInstance3D.new()
 	world_root.add_child(_ground)
 	camera.make_current()
+	if arg("shade", "0") == "1":                         # as in the church's shadow
+		var roof: MeshInstance3D = MeshInstance3D.new()
+		roof.mesh = BoxMesh.new()
+		(roof.mesh as BoxMesh).size = Vector3(26.0, 0.5, 26.0)
+		roof.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		roof.position = sun.global_basis.z * 14.0
+		world_root.add_child(roof)
 	if arg("lamp", "0").to_float() > 0.0:                # to look at a thing, not to show it
 		var lamp: OmniLight3D = OmniLight3D.new()
 		lamp.light_energy = arg("lamp").to_float()
@@ -373,8 +381,8 @@ func _open_ground(holes: Array[Rect2]) -> void:
 	made.generate_normals()
 	_ground.mesh = made.commit()
 	var mat: ShaderMaterial = (load("res://assets/forged/materials/mat_grave_soil.tres") as ShaderMaterial).duplicate() as ShaderMaterial
-	for map: String in ["albedo", "normal", "roughness", "ao"]:
-		mat.set_shader_parameter(StringName(map + "_tex"), load("res://assets/forged/textures/tex_forest_floor/%s.png" % map))
+	for map: String in ["albedo.webp", "normal.webp", "roughness.png", "ao.png"]:
+		mat.set_shader_parameter(StringName(map.get_basename() + "_tex"), load("res://assets/forged/textures/tex_forest_floor/" + map))
 	mat.set_shader_parameter(&"tint", Color(1.1, 1.15, 0.95))
 	_ground.material_override = mat
 

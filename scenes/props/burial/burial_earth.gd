@@ -9,6 +9,8 @@ const KNEE: float = 0.40
 const WAIST: float = 0.70
 const RIM_FLAT: float = 0.35                             # the rim's shape `flat`: this share of its height
 const STEPS: Array[float] = [0.0, 0.12, 0.35, 0.66, 1.0]  # the heap's shapes, by the share of its earth (heap_steps of the recipe)
+const FLOOR_GAIN: float = 0.60                           # the floor's own tone where no light is left
+const FLOOR_MIRROR: float = 0.35                         # how much it mirrors the sky at the top (`specular` of its earth): down there it does so less, or it shone paler than linen
 const DARK: Array[Vector2] = [Vector2(0.0, 1.0), Vector2(0.15, 0.94), Vector2(0.55, 0.72), Vector2(1.0, 0.54), Vector2(1.6, 0.42)]      # metres down -> light on the floor
 
 @export_range(0.0, 1.0) var depth: float = 0.0:
@@ -111,7 +113,14 @@ func _leaning() -> Basis:
 func _lay_bed(shape: Transform3D, level: float, tilted: float) -> void:
 	var on: Basis = Basis(Vector3(1.0, slope.x * tilted, 0.0), Vector3.UP, Vector3(0.0, slope.y * tilted, 1.0))
 	bed.transform = Transform3D(_leaning().inverse(), Vector3.ZERO) * Transform3D(on, Vector3.UP * level) * shape
-	_floor_mat.set_shader_parameter(&"value_gain", light_at(-level))
+	_dim(_floor_mat, -level)
+
+
+## Earth that lies so far down.
+static func _dim(earth_mat: ShaderMaterial, metres_down: float) -> void:
+	var lit: float = light_at(metres_down)
+	earth_mat.set_shader_parameter(&"value_gain", lerpf(FLOOR_GAIN, 1.0, lit))
+	earth_mat.set_shader_parameter(&"specular", FLOOR_MIRROR * lit)
 
 
 func _pile(earth_share: float) -> void:
