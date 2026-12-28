@@ -1243,7 +1243,7 @@ func _separation() -> Vector3:
 		var d: float = away.length()
 		if d < 1.1 and d > 0.001:
 			push += away / d * (1.1 - d) * 3.0
-	return push
+	return push + CarterMare.push_on(global_position)
 
 
 func horizontal_speed() -> float:

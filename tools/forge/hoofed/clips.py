@@ -26,6 +26,9 @@ def flick(t, at):
 
 
 class Clips:
+    swing: dict = {}                                                       # more loose parts: bone -> (stiffness, damping, gain)
+    hangs: dict = {}                                                       # ... and how far each keeps hanging down when what carries it pitches
+
     def __init__(self, A, solver: motion.Solver) -> None:
         self.A, self.S, self.r = A, solver, A.r
         self.m = A.r["motion"]
@@ -439,7 +442,7 @@ class Clips:
         sub, rounds = 4, (3 if loop else 1)
         dt = 1 / FPS / sub
         spec = {"Beard": (7.0, .22, 1.0), "Skirt.L": (9.0, .20, .55), "Skirt.R": (9.0, .20, .55), "Ear1.L": (13.0, .25, .22), "Ear1.R": (13.0, .25, .22),
-                "Tail2": (9.0, .25, .30)}
+                "Tail2": (9.0, .25, .30), **self.swing}
         extra = [dict() for _ in range(n + 1)]
         for b, (w, z, gain) in spec.items():
             tip = self.S.t[b]
@@ -482,6 +485,8 @@ class Clips:
                     extra[i][b] = R.T @ lag @ M
                 else:
                     extra[i][b] = R.T @ (M @ R)
+                    if b in self.hangs:
+                        extra[i][b] = extra[i][b] @ motion.rx(-self.hangs[b] * math.degrees(math.atan2(R[2, 1], R[1, 1])))
         frames = [self.S.solve(p, extra[i]) for i, p in enumerate(poses)]
         if loop:
             frames[-1] = frames[0]

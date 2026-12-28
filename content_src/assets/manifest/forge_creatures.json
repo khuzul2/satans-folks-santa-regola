@@ -150,6 +150,38 @@
       "source_licence": "CC0"
     },
     {
+      "id": "en_mare",
+      "source": "made",
+      "purpose": "The carter's mare: an old dappled grey draught horse, sway-backed, harness-rubbed and blind in her left eye, in a rope halter. Three skinned levels of detail, mane, tail and feather as hair cards, 56 bones, one sheet of textures for hide, hair and rope",
+      "script": "tools/forge/forge_horse.py",
+      "recipe": "python tools/forge/forge_horse.py (bpy 5, numpy, scipy, numba, scikit-image, pillow), then the Godot import, tools/import/mare_scene.py and the import again; shape, coat and clips from content_src/models/creatures/en_mare.json",
+      "files": [
+        "assets/forged/creatures/en_mare/en_mare.glb",
+        "assets/forged/creatures/en_mare/en_mare.glb.import",
+        "assets/forged/creatures/en_mare/en_mare_albedo.webp",
+        "assets/forged/creatures/en_mare/en_mare_ao.webp",
+        "assets/forged/creatures/en_mare/en_mare_mask.webp",
+        "assets/forged/creatures/en_mare/en_mare_normal.webp",
+        "assets/forged/creatures/en_mare/en_mare_rough.webp",
+        "assets/forged/materials/creatures/mat_en_mare_skin.tres"
+      ],
+      "source_material": "none: mesh, textures, rig and clips are computed by the script",
+      "source_licence": "CC0"
+    },
+    {
+      "id": "hay_wisps",
+      "source": "made",
+      "purpose": "A forkful of hay on the ground for the carter's mare: loose bent stalks, pulled apart at the rim; metres, origin at the foot, material of the village props",
+      "script": "tools/forge/hoofed/hay.py",
+      "recipe": "python tools/forge/hoofed/hay.py, then the Godot import",
+      "files": [
+        "assets/forged/props/village/hay_wisps.glb",
+        "assets/forged/props/village/hay_wisps.glb.import"
+      ],
+      "source_material": "none: shaped by the script",
+      "source_licence": "CC0"
+    },
+    {
       "id": "en_sheep",
       "source": "made",
       "purpose": "Sheep of the village herd: small, coarse-woolled mountain sheep, matted fleece in locks, bare legs and face. Three skinned levels of detail, coats cream and brown by material, horns as segment 13 so that a scene can leave them off",

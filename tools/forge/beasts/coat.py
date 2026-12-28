@@ -53,8 +53,9 @@ def strands(p, n, d, coarse: float, seed: int = 11) -> tuple:
     return out[0], out[1], slope, s
 
 
-def paint_cards(A, AL, N, O, R, tones: list, seed: int = 5) -> None:
-    """Draws the cards of every tone into the strip: `tones` are pairs (dark, light)."""
+def paint_cards(A, AL, N, O, R, tones: list, seed: int = 5, full: float = 1.0, split: float = 1.25) -> None:
+    """Draws the cards of every tone into the strip: `tones` are pairs (dark, light); full: share of the strands; split: how soon a card
+    parts into its locks (over 1.25: nearer the root, as long loose hair does)."""
     S = A.shape[0]
     rng = np.random.default_rng(seed)
     top = int(STRIP * S)
@@ -70,10 +71,10 @@ def paint_cards(A, AL, N, O, R, tones: list, seed: int = 5) -> None:
             tips = (np.arange(3 + k) + .5) / (3 + k) + rng.normal(0, .05, 3 + k)       # locks end in points
             ends = rng.uniform(.58, 1.0, 3 + k)
             wave, phase = rng.uniform(.6, 1.6, 3 + k), rng.uniform(0, 6.28, 3 + k)
-            for _ in range(int(150 * (H / 70) ** .5)):
+            for _ in range(int(150 * full * (H / 70) ** .5)):
                 c = rng.integers(3 + k)
                 r0 = np.clip(tips[c] + rng.normal(0, .17), .03, .97)
-                come = np.clip(x * 1.25, 0, 1) ** 1.3
+                come = np.clip(x * split, 0, 1) ** 1.3
                 path = r0 * (1 - come) + (tips[c] + (r0 - tips[c]) * .12) * come + .07 * np.sin(6.283 * wave[c] * x + phase[c]) * x + rng.normal(0, .010) * np.sin(6.283 * rng.uniform(1, 4) * x)
                 path = np.clip(path, .02, .98) * H
                 L = ends[c] * rng.uniform(.55, 1)

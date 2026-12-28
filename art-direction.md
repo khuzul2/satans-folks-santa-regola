@@ -360,6 +360,7 @@ The library has no bear, goat, realistic hen, crow, squirrel, cat, werewolf, pla
 | Deer, stag, cow | `deer`, `stag`, `cow` | Scale, paint |
 | Sheep, pig | `cow` mesh and clips | Reshape body, head and legs. Sheep 0.75 m, pig 0.80 m. The library's own sheep and pig have only Idle and Jump |
 | Goat | `deer` | Shorten legs, beard, swept horns. 0.75 m |
+| Horse | New, by script (`tools/forge/forge_horse.py`) | One old draught mare, 1.5 m at the withers, sway back, rubbed sores, one blind eye, rope halter. Mane, tail and feather are hair cards |
 | Cat | `fox` | Scale 0.13, shorten muzzle and tail. 0.28 m |
 | Brown bear | `wolf` | Heavy body, hump, short muzzle and tail, flat feet, slower clips. **1.15 m at the shoulder, 2.0 m long** |
 | Squirrel | `fox` at 0.06 | One scurry path, never closer than 5 m |

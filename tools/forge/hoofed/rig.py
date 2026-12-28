@@ -70,6 +70,8 @@ def bones(A: Animal) -> dict:
         b["FFB." + s] = (J["fetlock_h"] * m, J["pastern_h"] * m, "BackLowerLeg." + s)
         toe = V(J["pastern_h"][0], J["hoof_h"][1] + .03, .004)
         b["BackHoof." + s] = (J["pastern_h"] * m, toe * m, "FFB." + s)
+    if hasattr(A, "own_bones"):                                                  # what only this animal has: a mane, a halter
+        b.update(A.own_bones(b))
     return b
 
 

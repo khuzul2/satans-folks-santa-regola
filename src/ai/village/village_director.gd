@@ -188,6 +188,7 @@ var levels: VillageLight
 var children: VillageChildren
 var nursing: VillageInfants               # who carries an infant, and the cradles
 var flock: VillageFlock                     # the goats and sheep, or null (VillageFlockTuning.flock_present)
+var mare: CarterMare                        # the carter's horse, or null (CarterMareTuning.present)
 
 var last_usec: int = 0
 var max_usec: int = 0
@@ -258,6 +259,10 @@ func _ready() -> void:
 	_load_roster()
 	if flock != null:
 		add_child(flock)
+	var mare_tuning: CarterMareTuning = load(CarterMareTuning.PATH) as CarterMareTuning
+	if mare_tuning.present and _by_id.has(mare_tuning.owner_id):
+		mare = CarterMare.new(self, mare_tuning)
+		add_child(mare)
 	_prewarm()
 
 

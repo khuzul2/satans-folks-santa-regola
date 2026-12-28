@@ -1,0 +1,39 @@
+{
+  "clips": {
+    "Eat": {
+      "frames": 210,
+      "length_s": 7.0,
+      "loop": true
+    },
+    "Hit": {
+      "frames": 30,
+      "length_s": 1.0,
+      "loop": false
+    },
+    "Idle": {
+      "frames": 300,
+      "length_s": 10.0,
+      "loop": true
+    },
+    "Idle_Look": {
+      "frames": 180,
+      "length_s": 6.0,
+      "loop": true
+    },
+    "Snort": {
+      "frames": 54,
+      "length_s": 1.8,
+      "loop": false
+    },
+    "Walk": {
+      "frames": 36,
+      "length_s": 1.2,
+      "loop": true,
+      "speed_mps": 1.242
+    }
+  },
+  "fps": 30,
+  "id": "en_mare",
+  "model": "assets/forged/creatures/en_mare/en_mare.glb",
+  "note": "speed_mps: the ground speed at which no foot slides at playback speed 1"
+}

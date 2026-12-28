@@ -58,6 +58,7 @@ const LAST_STEPS_M: float = 4.0           # this near their spot the full body d
 const NEAREST_STEP_M: float = 0.5
 const MIND_FULL: int = 4                  # of those who only mind something, away from the player and any enemy, this many are full
 const HELD_M: float = 3.0                 # who is full already keeps their place against somebody this much nearer
+const MARE_POINTS: Array[float] = [0.0, 0.5, 1.0]    # where along the carter's mare room is made for her
 const TURNS_DEG: Array[float] = [0.0, 50.0, -50.0, 100.0, -100.0]
 
 enum Need { NONE, WISH, MUST }
@@ -130,6 +131,9 @@ func begin_tick(delta: float, tick: int, people: Array[VillageDirector.Person]) 
 	for p: VillageDirector.Person in people:
 		if not p.dead and is_instance_valid(p.body):
 			_put(p.body.global_position, p.body.velocity)
+	if director.mare != null and director.mare.shown:
+		for share: float in MARE_POINTS:
+			_put(director.mare.spine_point(share), Vector3.ZERO)
 	if director.player != null:
 		_put(director.player.global_position, Vector3.ZERO)
 	if tick % RANK_EVERY == 0:
