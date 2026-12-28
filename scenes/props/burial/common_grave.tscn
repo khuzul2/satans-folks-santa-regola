@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/props/burial/common_grave.gd" id="1_script"]
+[ext_resource type="Material" path="res://assets/forged/materials/mat_grave_soil.tres" id="3_soil"]
+
+[sub_resource type="BoxMesh" id="Box"]
+material = ExtResource("3_soil")
+flip_faces = true
+size = Vector3(4.5, 1, 2.2)
+
+[sub_resource type="SphereMesh" id="Heap"]
+material = ExtResource("3_soil")
+radius = 0.8
+height = 0.9
+is_hemisphere = true
+
+[sub_resource type="PlaneMesh" id="Layer"]
+material = ExtResource("3_soil")
+size = Vector2(4.5, 2.2)
+
+[node name="CommonGrave" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="StandIn" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.25, 0, 0)
+
+[node name="Box" type="MeshInstance3D" parent="StandIn"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.25, -0.5, 0)
+mesh = SubResource("Box")
+
+[node name="Heap" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2)
+mesh = SubResource("Heap")
+
+[node name="Layer" type="MeshInstance3D" parent="."]
+visible = false
+mesh = SubResource("Layer")

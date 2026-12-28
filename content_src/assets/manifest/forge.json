@@ -1662,6 +1662,17 @@
       ]
     },
     {
+      "id": "clips_burial",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/burial_clips.py",
+      "recipe": "python3 tools/forge/burial_clips.py; godot --headless --path . res://tools/import/enemy_clip_libraries.tscn -- --burial",
+      "purpose": "Villagers who dig a grave, fill it, and lift, carry, lower and swing a wrapped dead in pairs (stand-ins for now)",
+      "files": [
+        "assets/forged/characters/clips/villager_burial.json"
+      ]
+    },
+    {
       "id": "village_cradle",
       "source": "made",
       "source_licence": "CC0",
