@@ -439,6 +439,9 @@ def form_top(form: dict, R: np.ndarray) -> np.ndarray:
 
 
 # ------------------------------------------------------------------------------------------------------------ and the rest
+RIM_FLAT = .35                                             # how high it stands when only the turf is cut (BurialEarth.RIM_FLAT)
+
+
 def build(rec: dict) -> dict:
     p = rec["params"]
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -447,6 +450,7 @@ def build(rec: dict) -> dict:
     made["Walls"] = walls(p, rng)
     made["Floor"] = floor(p, rng)
     made["Rim"] = rim(p, rng)
+    made["Rim"].shapes["flat"] = [(0, np.array(made["Rim"].v) * [1, RIM_FLAT, 1])]          # a shape, not a scale: a scale turns the normals the wrong way, and with them the texture
     made["Heap"], about = heap(p, rng)
     objs, parts = [], {}
     for name, m in made.items():
