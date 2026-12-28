@@ -1,9 +1,9 @@
 [gd_resource type="ShaderMaterial" load_steps=7 format=3]
 
 [ext_resource type="Shader" path="res://shaders/master_skin.gdshader" id="1"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/forged/creatures/en_goat/en_goat_hide_grey.png" id="3"]
-[ext_resource type="Texture2D" path="res://assets/forged/creatures/en_goat/en_goat_hide_normal.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.webp" id="2"]
+[ext_resource type="Texture2D" path="res://assets/forged/creatures/en_goat/en_goat_hide_grey.webp" id="3"]
+[ext_resource type="Texture2D" path="res://assets/forged/creatures/en_goat/en_goat_hide_normal.webp" id="4"]
 [ext_resource type="Texture2D" path="res://assets/forged/creatures/en_goat/en_goat_hide_ao.png" id="5"]
 [ext_resource type="Texture2D" path="res://assets/forged/creatures/en_goat/en_goat_hide_rough.png" id="6"]
 

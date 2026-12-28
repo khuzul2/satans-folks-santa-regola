@@ -4,7 +4,7 @@
     python tools/forge/fern_source.py <folder with fern_02.gltf, its .bin, textures/ at 1k and alpha.png>
 
 Writes assets/forged/nature/fern-wood-1.glb and -2.glb (about 400 triangles instead of 2,300, the fronds' outline is in the picture) and
-assets/forged/textures/tex_fern/albedo.png. The source is not in the repository. Runs where `import bpy` works.
+assets/forged/textures/tex_fern/albedo.webp. The source is not in the repository. Runs where `import bpy` works.
 Size: SPREAD metres across at scale 1. Vertex colour for shaders/grass_fern.gdshader: red the tone of the frond, green its own number,
 blue how far out it is, 0 in the crown to 1 at the tips.
 """
@@ -84,7 +84,7 @@ def main() -> None:
     a = np.asarray(alpha.resize(leaf.size, Image.LANCZOS))
     rgb = np.asarray(leaf).copy()
     rgb[a < 6] = rgb[a > 128].mean(0)                                               # far mips keep the leaf's colour at the rim
-    path = ROOT / "assets/forged/textures/tex_fern/albedo.png"
+    path = ROOT / "assets/forged/textures/tex_fern/albedo.webp"
     path.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(np.dstack([rgb, a]), "RGBA").save(path.with_suffix(".png"))
 

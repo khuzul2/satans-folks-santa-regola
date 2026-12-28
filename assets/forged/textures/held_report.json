@@ -6,9 +6,9 @@
       0.264
     ],
     "outputs_sha256": {
-      "albedo.png": "a3a43d913210cdb37e874e0534e356b85b03f15df2fc13b5065e570145a31053",
+      "albedo.webp": "eba60b039475b55a0b8001f220833ad0dcaa33c5fa88a6714bd093b1daf64754",
       "ao.png": "b698b5b4ab8ab205fa16725323c4fdb3a4c68483a9305a760754025a2aec30b0",
-      "normal.png": "ad56632eb2f8d28d65c76006c143f6b05d0b41a879ce09555d2e0117bcf64c2a",
+      "normal.webp": "86207ebe3652690f6c7736e80910c954bf52a848b92b53513d22606b838dcd82",
       "roughness.png": "342d46f8afc00235f7650cdfce5f56f8d487c382653b49f5455fdb6abf5ad5df"
     },
     "size": 512,
@@ -21,9 +21,9 @@
       0.164
     ],
     "outputs_sha256": {
-      "albedo.png": "0f83d5837386ca181144a56a0105b682ab1208cb536053753b6419a2d9d809b2",
+      "albedo.webp": "f69aa519afeed5f137c3213b0230460abf41564c07d5f08290b1e363d090fff1",
       "ao.png": "4e4d92b90c0c342a281f6f4f5a4c2258bceb667c1e8d58ea27fd3a8d60391a1c",
-      "normal.png": "e54ab4d30d5b15ba9387c2e756bb5862dbe9e6abd76a88331a4573c57a81ffaf",
+      "normal.webp": "af1aaa572ac36d6d42c9779bd6ad3425df724f9535f954923adeefece875d970",
       "roughness.png": "92667450b1776f15ec162db70f56f168ae3cd22a2395125368d6cb59bf7cbf4f"
     },
     "size": 512,

@@ -3,7 +3,7 @@ extends RefCounted
 ## Builds a master_skin ShaderMaterial (architecture.md 11): hatch texture set, character-scale hatching.
 
 const SHADER_PATH: String = "res://shaders/master_skin.gdshader"
-const HATCH_PATH: String = "res://assets/forged/textures/tex_hatch/hatch.png"
+const HATCH_PATH: String = "res://assets/forged/textures/tex_hatch/hatch.webp"
 
 
 ## params: any shader parameter by name (tint, roughness, albedo_tex ...).

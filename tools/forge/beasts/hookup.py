@@ -35,7 +35,7 @@ def sheet(kind: str, end: str) -> str:
 
 def material(kind: str) -> str:
     out = f"assets/forged/materials/creatures/mat_en_{kind}_film_skin.tres"
-    ext = [("Shader", "shaders/film_skin.gdshader"), ("Texture2D", "assets/forged/textures/tex_hatch/hatch.png")]
+    ext = [("Shader", "shaders/film_skin.gdshader"), ("Texture2D", "assets/forged/textures/tex_hatch/hatch.webp")]
     ext += [("Texture2D", sheet(kind, end)) for end in SHEETS.values()]
     lines = [f'[gd_resource type="ShaderMaterial" load_steps={len(ext) + 1} format=3]', ""]
     lines += [f'[ext_resource type="{t}" path="res://{p}" id="{i}"]' for i, (t, p) in enumerate(ext, 1)]

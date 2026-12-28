@@ -120,13 +120,13 @@
   "sources": "none: made by this script (CC0)",
   "textures": [
     "assets/forged/creatures/en_sheep/en_sheep_coat_ao.png",
-    "assets/forged/creatures/en_sheep/en_sheep_coat_brown.png",
-    "assets/forged/creatures/en_sheep/en_sheep_coat_cream.png",
+    "assets/forged/creatures/en_sheep/en_sheep_coat_brown.webp",
+    "assets/forged/creatures/en_sheep/en_sheep_coat_cream.webp",
     "assets/forged/creatures/en_sheep/en_sheep_coat_normal.png",
     "assets/forged/creatures/en_sheep/en_sheep_hide_ao.png",
-    "assets/forged/creatures/en_sheep/en_sheep_hide_brown.png",
-    "assets/forged/creatures/en_sheep/en_sheep_hide_cream.png",
-    "assets/forged/creatures/en_sheep/en_sheep_hide_normal.png",
+    "assets/forged/creatures/en_sheep/en_sheep_hide_brown.webp",
+    "assets/forged/creatures/en_sheep/en_sheep_hide_cream.webp",
+    "assets/forged/creatures/en_sheep/en_sheep_hide_normal.webp",
     "assets/forged/creatures/en_sheep/en_sheep_hide_rough.png"
   ],
   "triangles": 41900,

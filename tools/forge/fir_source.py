@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Turns Poly Haven's fir saplings (CC0, polyhaven.com/a/fir_sapling_medium, 2.3 million triangles) into what tools/forge/build_firs.py needs:
 
-  assets/forged/textures/tex_fir_boughs/albedo.png    nine real branches, each pulled straight and seen from above and from the side, with alpha
+  assets/forged/textures/tex_fir_boughs/albedo.webp    nine real branches, each pulled straight and seen from above and from the side, with alpha
   content_src/models/fir_skeleton.json                the trunks and branch lines of the three trees, and where each branch picture lies
 
     python tools/forge/fir_source.py <folder with m.gltf, its .bin, textures/ and twigs_alpha.png at 2k>
@@ -24,7 +24,7 @@ from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT_TEX = ROOT / "assets/forged/textures/tex_fir_boughs/albedo.png"
+OUT_TEX = ROOT / "assets/forged/textures/tex_fir_boughs/albedo.webp"
 OUT_JSON = ROOT / "content_src/models/fir_skeleton.json"
 UP = np.array([0.0, 1.0, 0.0])
 SIZE, PPM, PAD = 2048, 350, 8                    # atlas pixels, pixels per metre of branch, pixels between two pictures

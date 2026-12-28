@@ -2,10 +2,10 @@
   "cloth_median_saturation": 0.2018,
   "cloth_median_value": 0.2681,
   "files": [
-    "en_struck_b_albedo.png",
-    "en_struck_b_rough.png",
-    "en_struck_b_normal.png",
-    "en_struck_b_mask.png"
+    "en_struck_b_albedo.webp",
+    "en_struck_b_rough.webp",
+    "en_struck_b_normal.webp",
+    "en_struck_b_mask.webp"
   ],
   "fill_ratio": 0.712,
   "filled_texels": 746637,

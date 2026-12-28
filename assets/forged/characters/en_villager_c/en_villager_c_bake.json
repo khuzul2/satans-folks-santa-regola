@@ -2,10 +2,10 @@
   "cloth_median_saturation": 0.0401,
   "cloth_median_value": 0.2935,
   "files": [
-    "en_villager_c_albedo.png",
-    "en_villager_c_rough.png",
-    "en_villager_c_normal.png",
-    "en_villager_c_mask.png"
+    "en_villager_c_albedo.webp",
+    "en_villager_c_rough.webp",
+    "en_villager_c_normal.webp",
+    "en_villager_c_mask.webp"
   ],
   "fill_ratio": 0.7098,
   "filled_texels": 744237,

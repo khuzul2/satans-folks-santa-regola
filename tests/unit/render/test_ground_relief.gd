@@ -3,7 +3,7 @@ extends TestCase
 ## graphics level's reach of the relief comes to every material that draws the ground.
 
 const MUD_DIR: String = "res://assets/forged/textures/tex_ground_mud/"
-const COBBLE_HEIGHT: String = "res://assets/forged/textures/tex_cobble/height.png"
+const COBBLE_HEIGHT: String = "res://assets/forged/textures/tex_cobble/height.webp"
 const MUD_TILE_M: float = 8.0        # tools/forge/ground/mud.py's TILE_M
 
 var _was: int = 1

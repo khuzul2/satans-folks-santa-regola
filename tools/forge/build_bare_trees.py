@@ -26,7 +26,7 @@ from stored import stored  # noqa: E402
 WOOD, TWIGS = {"fir": "Bark_Snag", "old": "Bark_Old"}, "Twigs_Bare"
 UP = np.array([0.0, 1.0, 0.0])
 PICTURES = json.loads((ROOT / "content_src/models/bare_twigs.json").read_text())
-SOLID = np.asarray(Image.open(stored(ROOT / "assets/forged/textures/tex_bare_twigs/albedo.png")).getchannel("A")) > 40
+SOLID = np.asarray(Image.open(stored(ROOT / "assets/forged/textures/tex_bare_twigs/albedo.webp")).getchannel("A")) > 40
 BARK_M = 1.0                                     # one tile of the bark, metres
 SIDES = ((11, 7, 5, 3), (7, 5, 3, 3), (5, 3, 3, 3))          # by level: for wood over 14, 6 and 2.5 cm of radius, and thinner
 SLACK = (0.022, 0.05, 0.10)                      # how far a tube may leave the grown line, metres

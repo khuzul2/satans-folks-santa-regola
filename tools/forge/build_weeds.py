@@ -3,7 +3,7 @@
 
     python -I tools/forge/build_weeds.py <folder with weed_plant_02/ and shrub_03/, each with diff.jpg and alpha.png at 1K>
 
-Writes assets/forged/textures/tex_weeds/albedo.png (single leaves, foot down, and two seed stalks) and assets/forged/nature/<id>.glb:
+Writes assets/forged/textures/tex_weeds/albedo.webp (single leaves, foot down, and two seed stalks) and assets/forged/nature/<id>.glb:
   weed-burdock  a low wide rosette      weed-dock   narrower leaves round two seed stalks
   weed-balm     stems with pairs of heart-shaped leaves, a few of them yellow      weed-stalks   what stands of a flower in autumn
 GrassField puts them in place of the kit's plants. The sources are not in the repository. numpy, scipy and PIL; deterministic.
@@ -191,7 +191,7 @@ def stalks(p: Plant, rng: np.random.Generator) -> None:
 
 def main() -> None:
     atlas, cells = pictures(Path(sys.argv[1]))
-    path = ROOT / "assets/forged/textures/tex_weeds/albedo.png"
+    path = ROOT / "assets/forged/textures/tex_weeds/albedo.webp"
     path.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray((np.clip(atlas, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(path.with_suffix(".png"))
     for i, (name, make) in enumerate((("weed-burdock", burdock), ("weed-dock", dock), ("weed-balm", balm), ("weed-stalks", stalks))):

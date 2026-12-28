@@ -113,7 +113,7 @@ def col(c) -> str:
 
 
 SHADER = "res://shaders/master_world.gdshader"
-HATCH = "res://assets/forged/textures/tex_hatch/hatch.png"
+HATCH = "res://assets/forged/textures/tex_hatch/hatch.webp"
 
 
 def shader_tres(name: str, ext: list, params: list) -> str:

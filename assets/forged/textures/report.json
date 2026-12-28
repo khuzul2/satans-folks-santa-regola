@@ -19,11 +19,11 @@
     "tex_church_stone": {
       "material": "medieval-blocks-03",
       "outputs_sha256": {
-        "albedo.png": "5d97bbf5cdecb5b0a777f9ca91d19985dbdf4695e8ee5587eaae5074cb2440f0",
-        "ao.png": "e8d4a60540435b3eaf3218bd7d73309179fc13f2e3ff22907e0cab27ee4eec53",
-        "metallic.png": "43343c5502bb8d2e02dfbbca4f2fdfd60c2e2513be6c203ca5c1c49f3110b648",
-        "normal.png": "2d85b720b6119a8a5445bdab6bc526cd1fff4b5014daf5969c7e0c2ec3251de3",
-        "roughness.png": "101f0897f151a2fe53d9354463872960697b492547e7587158b3990bbd7fc441"
+        "albedo.webp": "1371d79c711ff400e49050e54480288342540fed010c3f484be1099e99e0e294",
+        "ao.webp": "1ca1c4264e0576780c936b9dc51b3389fe78ad7ef71fe865d656905286d4e0f1",
+        "metallic.webp": "a4b1df3bf2c955ad237c52f15cbba047c0996774406bd2da6d9b34f408ca5d55",
+        "normal.webp": "12fb0a886ea30dcb135f6cfc44f36eef1c34e7d2d63e045f75df50a8cded8fad",
+        "roughness.webp": "6bd94bdbaefa8b077f5350cbebefbc23b6fda8f7d6a7851c68fd244968523cbc"
       },
       "roughness": {
         "equal": true,
@@ -44,10 +44,10 @@
     "tex_cloth": {
       "material": "fabric-030",
       "outputs_sha256": {
-        "albedo.png": "9c0b42506fede32f93500f46120db7bea9007dc262293fe45a119a1962564b18",
+        "albedo.webp": "c266b9f06854431e99449983ca289ee5af92b22cb067ba8532385ff3cb5301fb",
         "ao.png": "e2f2b38d476a84c11075e110edce98af2fce4e0810db8cdcadc4295c17146cbd",
-        "metallic.png": "634571758aab35b8131275fc701f30bedc1cd5c554f5f4ee4f127efd2a5f0c30",
-        "normal.png": "a4debd4d504d97f6401ec4766fb63b5b226fafffded6e26c0efe655618215219",
+        "metallic.webp": "fe0bb23ca4bf329b7211896d4255b497e24b9f0d904ac93318538e27c2bd6870",
+        "normal.webp": "2a276af6fb257dcf10752e54d64eea1d282ea1332741e1b9ddff6bb6302867bf",
         "roughness.png": "6de4727003508a16600e6544763d712346a6416eeebc80bd26941849b9668a3c"
       },
       "roughness": {
@@ -69,10 +69,10 @@
     "tex_cobble": {
       "material": "cobblestone-floor-08",
       "outputs_sha256": {
-        "albedo.png": "76d3b11f9b7337fc09790fadbc19ec236541ee99d57c34a7c82b8ffebd64118e",
+        "albedo.webp": "333d83d4d7a4961f2deb355605c17b09be27af1d8de557b942d1cd409969c181",
         "ao.png": "ef12a3718adba684942a8e1cf24f1d7623ecd463dbcdc41c638f530255f6764e",
-        "metallic.png": "a7d9896459e3a4d2104fb64bacc634c223bccbb7e41fe349e4ed74ac03e6600e",
-        "normal.png": "122858ae4ca5c0b4640d6884007e4a6af450cc7cfcd548daff8b0adf720fd0d8",
+        "metallic.webp": "1314374dbc94be3f45890ebbb2f263f95fcf140171735cc1917cc0a0be583f9f",
+        "normal.webp": "4a93b65d4a97284bcd7cc58ac3af70eabed283fbf3ed91c9f815208fa9ae0481",
         "roughness.png": "67a5f9152e778463390f6fbb2cabbc5a12c99f274e58b8497b0fff9a88934860"
       },
       "roughness": {
@@ -94,10 +94,10 @@
     "tex_cobble_moss": {
       "material": "mossy-cobblestone",
       "outputs_sha256": {
-        "albedo.png": "51f89b70b7f45feadf21c82d025713b7236eb81c8ac1e7d6b745d445e05ce371",
+        "albedo.webp": "e26179e78a35d59f2a147f401d572488fbbf549c599b49727c2d305dbae82c7b",
         "ao.png": "28b834c93ddd34f4bc8da102fd70cb8f0001160afa8513fd387385dc0daaba0f",
         "metallic.png": "d7c4425aa8d56f8b22a7974333589bf1448758add9922a9721a3f64a28ade77d",
-        "normal.png": "a98461b9471e697e3eee2238afbf7451608d38ad23446cadee630ec19c944c16",
+        "normal.webp": "ae0f1ab5aea15342bae9c3a2d29740859a901a7c6faa5b4261ea16301501e580",
         "roughness.png": "f7664bf6537bdc6c41536e6c63f81a747aa22cc28ddf3052c5cafde5d411faac"
       },
       "roughness": {
@@ -119,10 +119,10 @@
     "tex_forest_floor": {
       "material": "forrest-ground-01",
       "outputs_sha256": {
-        "albedo.png": "3175d6adbf25aa0e9e7f2dcc9c372c68bd4c019912f0f8357fca4a6792810388",
+        "albedo.webp": "a656180b5c1a975b3b717ca28cd8703cecad1dc640a95491bb2dab4088f45b33",
         "ao.png": "22b92af567f30c8d3cd6559119d7d9663d134ca898280cc61547a4ffa4b17bda",
-        "metallic.png": "f040df9791114bb84f159e1f0729cb020e537d6e7224d52938a0dadc99c53ac0",
-        "normal.png": "2ae5d63887ca6b557147e45c2716c703ded0f5e25d444a936ecce6c8971352da",
+        "metallic.webp": "815315e93123c136f590f4b8eafd6862bfcc17e8c1a2fab2e6d59788f6e574cc",
+        "normal.webp": "83a82aaf833bda87a250390b5f05447ce492b17d94c7f21704ab920da55729bf",
         "roughness.png": "a3a783edf846babc09ffc9d9edbe0b1cb2737bc7f1cabe6358f1e0c007b25119"
       },
       "roughness": {
@@ -144,10 +144,10 @@
     "tex_forest_floor_b": {
       "material": "forest-ground-04",
       "outputs_sha256": {
-        "albedo.png": "df276f7e2cebe2e122d0aff2846e6c63d7ee4705a5f5ab20068954068d8eb1b6",
+        "albedo.webp": "2c2e01e1d394369a4a0dc54bec36502cb67f81becfa642b008034c1217017e3e",
         "ao.png": "8bd87428a4801c84bf9384ec951f5e8a4a13a10f111c3214861171b80ddd0122",
         "metallic.png": "d0b86fdaada495ec201c3b8b2336c4a01fad231341add532d39afeffadf8a495",
-        "normal.png": "f2eb1deecaf8564470eed4b82b852dee49e7a09509318ef57e7b3075e8dc909c",
+        "normal.webp": "fba24a2c44aa3c7537b3b31b9bae9ccf2e1bf00f632d885779004aeebcc1e9a5",
         "roughness.png": "5a631bdccd1ee41a206012664131140699e44a989717a4c7d4350c6239454588"
       },
       "roughness": {
@@ -170,7 +170,7 @@
       "layout": "RGBA = 4 nested densities (R sparsest, A densest), 255 = stroke",
       "material": null,
       "outputs_sha256": {
-        "hatch.png": "755f7ebc777ab14d5a2f4be15c8540c971cb29cd208751c8b06cecc14d13d379"
+        "hatch.webp": "438bd77b5da146b8b31523c3fe7eb5098ab512462e87db59d594b4ced96f4f52"
       },
       "size": [
         1024,
@@ -181,9 +181,9 @@
     "tex_iron": {
       "material": "metal-032",
       "outputs_sha256": {
-        "albedo.png": "eda646ab69f7237eb48c9b8e3ab9565357f0549786b0d7762f15b868717c0ef3",
-        "ao.png": "ca9c0f422646d88e3c6900dc6e1e4b6ee3747638ca9c22321c7f57a852e32524",
-        "metallic.png": "108f25ad62bba6ae7c8a0c1d87ea6ec145d036ad2faae0f842a9b197febd6dbf",
+        "albedo.webp": "9861786bf9b0b0d1478cccffcfb8c369f646c6668948f6831192e5023417a601",
+        "ao.webp": "ce834af1408e1e098c7d9bca6580df8112f7d8c5de57806a528de53d82bd9ce1",
+        "metallic.webp": "a2db52fe7f7428db1715da9707a15301a5e58bea59d4921d1d3984de2bbb7f1e",
         "normal.png": "5ffe03496575074fd6a6fb8561c7ac7e1b69c69d1219ada6598594545375b931",
         "roughness.png": "50947003a53bd8ff478941529c873883a37dc10b1a0c997502f175deb402f97d"
       },
@@ -206,9 +206,9 @@
     "tex_mud": {
       "material": "brown-mud-dry",
       "outputs_sha256": {
-        "albedo.png": "c31f05f640e220ba9b87a5f1d53b308a3632dc71543b4aa043998e86b070e04f",
+        "albedo.webp": "48645158e1f4d4083340601cad450dee0af14f8a5743a6af11dbbe0b8a0a235a",
         "ao.png": "f879593c14f9b4c7e42f20a017530d73be2798671a4218f5f15b1606dd5b5865",
-        "metallic.png": "2ea61ad291e844cba226db74dc4e35858ef7e188d4e33d6f3c96c67fb242e7af",
+        "metallic.webp": "72a24b9682d933ff768da782073effbff334c4f0d5d1398bc373ac226ec44371",
         "normal.png": "c656a2d07f4b198472dfd3bf3380f070a0fc222e773fdee55893b5329c53f801",
         "roughness.png": "765d1ccc77972dd7a3006d393774ff10dbbf9857461ed6104086f87697a74c1d"
       },
@@ -231,10 +231,10 @@
     "tex_mud_leaves": {
       "material": "brown-mud-leaves-01",
       "outputs_sha256": {
-        "albedo.png": "635a3c996cb25110ce3da06ac6aa37829ef14cc167d4fb6b411009bf488e8287",
+        "albedo.webp": "997346bd2c585241118377e5f01dbced0f8319f11dc945c63cda56b618976ede",
         "ao.png": "682f40a74ae0836d16cebafcaae82b696efa76b77c41d5924781aad28a754034",
-        "metallic.png": "0446adf6a6d614569c17d7d270139df9c76c2758d13911d7edd2495ad3680a50",
-        "normal.png": "fd0812ea0075f014569feb5d56779acee26c6ea2e1e54d47eb50b2cdbdd84a17",
+        "metallic.webp": "81ef0f7ea70555ef51477e415ce17cdd6863c2223a817e78dfb5cecd2fd4fb50",
+        "normal.webp": "340b61f165529f15467f2135feeb3168536d84527756c5c1317822055f85004a",
         "roughness.png": "9754680083469daf285357fd0e596276d0292b713d0287df0766d3b43c09b451"
       },
       "roughness": {
@@ -256,10 +256,10 @@
     "tex_needles": {
       "material": "forest-leaves-02",
       "outputs_sha256": {
-        "albedo.png": "c8a26e0db6c2ca3ff5c0be6b231ce675e4ba5c5403bc1fdfe44bc49fa1f5bff6",
+        "albedo.webp": "6c3c1ce659c127fc27902cdc745a9c4ef561233d0053ad85916b770d1cb198e7",
         "ao.png": "5fad4b7963310b4ab2a9c0f164c54927bf432da229184519f5c16479c1dc8d89",
-        "metallic.png": "8052a4e5c948ec44940afeb725c0280e49cf4799bb6c9b3c7f92f91c8956f802",
-        "normal.png": "5de3618f0cf01e80244b4c27e4c7fe23c0f0c7155a3eb2be717f942a9cc2109c",
+        "metallic.webp": "879cc43cd2a1695534eadc97a114a3fbab5b9ed4aab4e85f9ae194dab8f1abfb",
+        "normal.webp": "5059a04043d23fbaa71cc7dd0f401a15c92c311664b65474c7c492bdcb6096db",
         "roughness.png": "3083f04542389b0bd056e9dcd0023884aafb8764e672e037ae1e7c7a67be32cf"
       },
       "roughness": {
@@ -281,10 +281,10 @@
     "tex_planks": {
       "material": "weathered-brown-planks",
       "outputs_sha256": {
-        "albedo.png": "d34c6a055dea20b1dc12f55872ca6d34fdcfe4fb13581470bccfd30ea0cb72b6",
+        "albedo.webp": "a2d3f7adccddd692b3685bedd6182485a3fa4a3aa3e01123cb8e7c1d0fee2c9f",
         "ao.png": "6f84e1e30ef66976a7610e5b028bf7fc91ed773edc74f5223ba9e1bb5a6170fa",
         "metallic.png": "13e83a810a72d1ce11fcccc1de35a5f0897a89b2b453ae067acf5549ad9df00c",
-        "normal.png": "0572b014c9b73e54152017e81c0bcf87ee546348a45fb33f8c23bd6a1146476f",
+        "normal.webp": "15c978e1b41dedb0f18c5c2261777b2faedf28b6cc5b8ce3fa0488ca017bdabd",
         "roughness.png": "f716dc02368ba663b1e2707821895637da7878db372f54d4d1bde5803e0f84b0"
       },
       "roughness": {
@@ -306,11 +306,11 @@
     "tex_rock": {
       "material": "rocky-terrain-02",
       "outputs_sha256": {
-        "albedo.png": "c904872435689a737d90a702bc34512d36c4d07c849d1515294ea6a3e066dbf6",
-        "ao.png": "f484b3fda6be6069e76d1cc3c3b0faaecb663f4f1a39423da0315fa9f5b46b5a",
+        "albedo.webp": "ec85c58d7f71e31c051f5211cc3f7133e08e3d51681fb0e66bd2f4c6426361e7",
+        "ao.webp": "2f7f8098c1acb4dbdaa4ca30c32521e30dc85d44af0551842138aaf7cb1620b2",
         "metallic.png": "8172eacf1f570ce1e7807af7548e1dff9888098be1cbe41408ba0edce60f89a5",
-        "normal.png": "64ef32d30aded7117107d0e9fc933336b8545c0b42acfaa84054aa0377b8d999",
-        "roughness.png": "6dce6a0757b78cd1552abd25f7de0d93ab7102b932338e9c52ea1ce968c4121a"
+        "normal.webp": "3b4e74a8c4f90f0d768a0fb1d6be78b77286460d14075f6cc0270c07467bd39b",
+        "roughness.webp": "adbc2f0e0382aaa7281be690c3444de4bb7e211aa2c010b8cc22bdc0bb823824"
       },
       "roughness": {
         "equal": true,
@@ -331,10 +331,10 @@
     "tex_rock_aerial": {
       "material": "aerial-rocks-02",
       "outputs_sha256": {
-        "albedo.png": "a514d090569e0a1cb9fc5c4c5b1335148aa5a25c35d512820f6047cfd267ae52",
+        "albedo.webp": "5896ac9958c3b41f757728e7c95b085f049fbaf5f4aae09a7880b0f460930878",
         "ao.png": "a9ff82031d6da54bd7b63e62341148196ef7606e3d852e950a089748ba92a82c",
-        "metallic.png": "12e6e4b395a9fbeba5e0ed897ae5605f8f6ffeaddf62a6d23b39571fcc216689",
-        "normal.png": "43e927de46a2d1355d80d66075627d0101d6df7833b0e462dd05b5e21fb8fe4d",
+        "metallic.webp": "a01b1965638db64e9dead9208696d8f39aceaef887b7582b8c721a271772be27",
+        "normal.webp": "a24b7e908450d04d3210c5eb1288e0178d9ef9cc33678f60d61bd4cee3ba1147",
         "roughness.png": "b7bb4dbf7c26a919e2c8aad8c0f10bb8146400f6fd111178efc231d7d7437e9d"
       },
       "roughness": {
@@ -356,10 +356,10 @@
     "tex_rock_moss": {
       "material": "mossy-rock",
       "outputs_sha256": {
-        "albedo.png": "5ccae61f8216cdfae8e80f9d4232ba637c672c8425bbc0f706ebb4b46480e317",
+        "albedo.webp": "2b1fa7f51b7022a32d0101d9680bf9dae592d687ecea5296cea91d3d9c9e33b5",
         "ao.png": "056d1d3f16a2095a2e8ad1bd915a12dc7906b27a5e38af2534bb631f28036012",
         "metallic.png": "bfa7504fe79039f4abde0cf41322d20ed50b191d6e936fddc9121fae33a33da7",
-        "normal.png": "02352570e567d2a3bebea2948d639da2dc4bdedd059a6d2bc13ef3c983399484",
+        "normal.webp": "0ea0bb6b37ffee3467a1c102a47abdbe3b05840269a9622555aa8ac1ffd3c90e",
         "roughness.png": "c5b5672abadc258431e1640be01df15783eacc11aa022a8cba4d4925d6cac124"
       },
       "roughness": {
@@ -381,10 +381,10 @@
     "tex_ruin_stone": {
       "material": "castle-wall-slates",
       "outputs_sha256": {
-        "albedo.png": "f4400f49292aac1b13330ea71d304f289d2f743b819043afafafba7066a17684",
+        "albedo.webp": "6dd15db08f6b03de7764661d6a5457266590d82769e7b285c87af418820b24f3",
         "ao.png": "c3eef43d9364e0ece9eccab22f43db0aeb25512ceebd5c018a3c1a0aaf11bc61",
-        "metallic.png": "45df2dd9d5f30ae5d51e69719f2cd08d384f6cf828d277d80e2ab11d21f548fd",
-        "normal.png": "ed67e03652514500a0f4fcf369d81e20190f96d59103aaf063eb3c5f6c3d0847",
+        "metallic.webp": "2f20fc65dcf39cd0ed4ef8d70105c4c824ab04ec4956e8ec257244079edd1250",
+        "normal.webp": "30989bf337e01740079cc1005370474721204093f35982be9211786ff57750f9",
         "roughness.png": "5eff6018e8aaf8963d99e9320765a87ef2bad9416ffeb190fd421fec92cfe8c3"
       },
       "roughness": {
@@ -406,11 +406,11 @@
     "tex_rust": {
       "material": "rusty-metal-02",
       "outputs_sha256": {
-        "albedo.png": "7baaa2298bd154c7f96b8c8ca34136713192b93d46ee8e77e8ccb9b7baa7be5e",
-        "ao.png": "cec197443b1dc07021c2919d43fcf14c6bb8c77d146809ef59b0d561b744c020",
-        "metallic.png": "63b80bff4ab8fca1899c0dc20a7a16d59f978882b11cc79f8a8aae0ae52302be",
-        "normal.png": "33c03edffade24c6932866d9e8afe5b493558e3653847758edc487051dc98ad8",
-        "roughness.png": "b306299814f7d0c6c84133aed5b1e0bc0bc7ef02a339e096f9906e8fd1fc52bc"
+        "albedo.webp": "315b4e43fc1601e339f8647aadf879149157cd985a72b786870b6043be7f30c8",
+        "ao.webp": "3177440510bc78208fe260255fab00bc9b99b71f0f13e17da4f4a8ef870f5d64",
+        "metallic.webp": "e8bad24333ce94c2142b03ec943e8073b5a848b083fdf3b093583d2f5b30a5b7",
+        "normal.webp": "5330c7949d12897e66bd14ab53f5a7381a5da449f3f1b1e4f54d2844fb718fd0",
+        "roughness.webp": "0dbffa98d7a943520f306133081c13e97fe2a5278e592cec5e1be0d4d5e6f5d4"
       },
       "roughness": {
         "equal": true,
@@ -431,10 +431,10 @@
     "tex_snow": {
       "material": "snow-02",
       "outputs_sha256": {
-        "albedo.png": "de458f542e55342b70d66a4c228b71c482924bea2af300f72b9a5d8d2869cb1b",
-        "ao.png": "bc66d3bf62cbb0d9f761e1fdf7d3a013969e4da4f9f13618cb0ac573fa087560",
+        "albedo.webp": "2e3229d7fd9aad1a1ce69a84dd544c4f419b3e19b993c8ac37c5d0254f92f83a",
+        "ao.webp": "4afb33652b2bafb064d274cc6abafdf2f18bad4769110b965487a6108f3ec3ca",
         "metallic.png": "82a927eeeca8b63e4ec97443575c3f7c7132b8f07733ff5130cd20ec3737c6db",
-        "normal.png": "2b878525a0ddc83b184f61ccf9ab0e7bb8b65fe5da4fc0b9217bfd002b533ac4",
+        "normal.webp": "eac15de9f4fa015f78b305420560569e2b773555a405fb7638045413796c5afc",
         "roughness.png": "c6c4e53ce957f86178671a1f499037778841ac3b0fdf6bf1580166349f239e02"
       },
       "roughness": {
@@ -456,10 +456,10 @@
     "tex_timber": {
       "material": "rough-wood",
       "outputs_sha256": {
-        "albedo.png": "0e33159c3c3c8a7e6824603bdd83126ead590c74404ca66ca8311efbfb20fe52",
+        "albedo.webp": "e815e77d4c5e1c983a085206a0f412b4563b2fb1abfea7c76dd0a01a20c91d89",
         "ao.png": "b0fb855c6b7fba3594b232a45d7d613b25063e1f9e469f24cbf39c5b8f52d67e",
         "metallic.png": "246c831342e7b36cbebf2dc3a1872719120ed2dc4821c0bc030eda82045f1a1f",
-        "normal.png": "7dc51bf8bfa0c9cc2580d858663687f1a7dd7a5f871edde737ea68ea38c3640f",
+        "normal.webp": "1f56f25617d0fcff4e8e0e6519d6b828ee7e2b5f331e83e8eb2cf1978dbb0e7f",
         "roughness.png": "de17d76bcf598b8a3f3a501796ff032147c16cca6fcd62ee7d078b75cf18df5b"
       },
       "roughness": {

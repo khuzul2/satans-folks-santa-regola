@@ -2,10 +2,10 @@
   "cloth_median_saturation": 0.1619,
   "cloth_median_value": 0.2127,
   "files": [
-    "en_revived_c_albedo.png",
-    "en_revived_c_rough.png",
-    "en_revived_c_normal.png",
-    "en_revived_c_mask.png"
+    "en_revived_c_albedo.webp",
+    "en_revived_c_rough.webp",
+    "en_revived_c_normal.webp",
+    "en_revived_c_mask.webp"
   ],
   "fill_ratio": 0.7576,
   "filled_texels": 794352,

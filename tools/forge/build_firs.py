@@ -34,7 +34,7 @@ SIDES = (8, 6, 4)
 RINGS = (12, 6, 3)
 PARTS = (4, 2, 1)                                # pieces along a card
 SKEL = json.loads((ROOT / "content_src/models/fir_skeleton.json").read_text())
-ALPHA = np.asarray(Image.open(stored(ROOT / "assets/forged/textures/tex_fir_boughs/albedo.png")).getchannel("A"))
+ALPHA = np.asarray(Image.open(stored(ROOT / "assets/forged/textures/tex_fir_boughs/albedo.webp")).getchannel("A"))
 
 
 def unit(v: np.ndarray) -> np.ndarray:

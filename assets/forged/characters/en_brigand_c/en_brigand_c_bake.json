@@ -2,10 +2,10 @@
   "cloth_median_saturation": 0.1397,
   "cloth_median_value": 0.1777,
   "files": [
-    "en_brigand_c_albedo.png",
-    "en_brigand_c_rough.png",
-    "en_brigand_c_normal.png",
-    "en_brigand_c_mask.png"
+    "en_brigand_c_albedo.webp",
+    "en_brigand_c_rough.webp",
+    "en_brigand_c_normal.webp",
+    "en_brigand_c_mask.webp"
   ],
   "fill_ratio": 0.6732,
   "filled_texels": 705951,

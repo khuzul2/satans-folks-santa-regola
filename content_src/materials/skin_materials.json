@@ -1,7 +1,7 @@
 {
   "note": "master_skin materials for the M2 bodies and creatures (M2-E). tools/import/skin_materials.py writes the .tres files under assets/forged/materials/{characters,creatures} and the _subresources remap of each .glb.import. Colours are sRGB hex (source_color). M2-U: the body textures carry the value and saturation themselves (cloth <= 0.25 / 0.30), so the shader lift (value_gain, saturation) is 1.0.",
   "shader": "res://shaders/master_skin.gdshader",
-  "hatch": "res://assets/forged/textures/tex_hatch/hatch.png",
+  "hatch": "res://assets/forged/textures/tex_hatch/hatch.webp",
   "bodies": {
     "glb_material_template": "mat_{id}_plain",
     "ids": [

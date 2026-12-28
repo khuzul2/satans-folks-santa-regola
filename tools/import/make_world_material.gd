@@ -12,7 +12,7 @@ const SHADER_PATH: String = "res://shaders/master_world.gdshader"
 const SET_DIR: String = "res://assets/forged/textures/"
 const TERRAIN_PATH: String = "res://scenes/world/terrain_master.tres"
 const SPLAT_PATH: String = "res://assets/forged/world/splat.png"
-const HATCH_PATH: String = "res://assets/forged/textures/tex_hatch/hatch.png"
+const HATCH_PATH: String = "res://assets/forged/textures/tex_hatch/hatch.webp"
 const MAPS: Dictionary = {
 	"albedo": "albedo_tex",
 	"normal": "normal_tex",

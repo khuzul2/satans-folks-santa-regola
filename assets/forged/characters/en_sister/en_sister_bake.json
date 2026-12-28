@@ -2,10 +2,10 @@
   "cloth_median_saturation": 0.1651,
   "cloth_median_value": 0.0684,
   "files": [
-    "en_sister_albedo.png",
-    "en_sister_rough.png",
-    "en_sister_normal.png",
-    "en_sister_mask.png"
+    "en_sister_albedo.webp",
+    "en_sister_rough.webp",
+    "en_sister_normal.webp",
+    "en_sister_mask.webp"
   ],
   "fill_ratio": 0.7014,
   "filled_texels": 735501,

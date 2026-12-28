@@ -808,9 +808,9 @@
       "script": "tools/forge/paint_textures.py",
       "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
       "files": [
-        "assets/forged/textures/tex_mud/albedo.png",
+        "assets/forged/textures/tex_mud/albedo.webp",
         "assets/forged/textures/tex_mud/ao.png",
-        "assets/forged/textures/tex_mud/metallic.png",
+        "assets/forged/textures/tex_mud/metallic.webp",
         "assets/forged/textures/tex_mud/normal.png",
         "assets/forged/textures/tex_mud/roughness.png"
       ],
@@ -824,10 +824,10 @@
       "script": "tools/forge/paint_textures.py",
       "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
       "files": [
-        "assets/forged/textures/tex_mud_leaves/albedo.png",
+        "assets/forged/textures/tex_mud_leaves/albedo.webp",
         "assets/forged/textures/tex_mud_leaves/ao.png",
-        "assets/forged/textures/tex_mud_leaves/metallic.png",
-        "assets/forged/textures/tex_mud_leaves/normal.png",
+        "assets/forged/textures/tex_mud_leaves/metallic.webp",
+        "assets/forged/textures/tex_mud_leaves/normal.webp",
         "assets/forged/textures/tex_mud_leaves/roughness.png"
       ],
       "source_material": "polyhaven/brown-mud-leaves-01",
@@ -840,10 +840,10 @@
       "script": "tools/forge/paint_textures.py",
       "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
       "files": [
-        "assets/forged/textures/tex_forest_floor/albedo.png",
+        "assets/forged/textures/tex_forest_floor/albedo.webp",
         "assets/forged/textures/tex_forest_floor/ao.png",
-        "assets/forged/textures/tex_forest_floor/metallic.png",
-        "assets/forged/textures/tex_forest_floor/normal.png",
+        "assets/forged/textures/tex_forest_floor/metallic.webp",
+        "assets/forged/textures/tex_forest_floor/normal.webp",
         "assets/forged/textures/tex_forest_floor/roughness.png"
       ],
       "source_material": "polyhaven/forrest-ground-01",
@@ -856,10 +856,10 @@
       "script": "tools/forge/paint_textures.py",
       "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
       "files": [
-        "assets/forged/textures/tex_forest_floor_b/albedo.png",
+        "assets/forged/textures/tex_forest_floor_b/albedo.webp",
         "assets/forged/textures/tex_forest_floor_b/ao.png",
         "assets/forged/textures/tex_forest_floor_b/metallic.png",
-        "assets/forged/textures/tex_forest_floor_b/normal.png",
+        "assets/forged/textures/tex_forest_floor_b/normal.webp",
         "assets/forged/textures/tex_forest_floor_b/roughness.png"
       ],
       "source_material": "polyhaven/forest-ground-04",
@@ -872,10 +872,10 @@
       "script": "tools/forge/paint_textures.py",
       "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
       "files": [
-        "assets/forged/textures/tex_needles/albedo.png",
+        "assets/forged/textures/tex_needles/albedo.webp",
         "assets/forged/textures/tex_needles/ao.png",
-        "assets/forged/textures/tex_needles/metallic.png",
-        "assets/forged/textures/tex_needles/normal.png",
+        "assets/forged/textures/tex_needles/metallic.webp",
+        "assets/forged/textures/tex_needles/normal.webp",
         "assets/forged/textures/tex_needles/roughness.png"
       ],
       "source_material": "polyhaven/forest-leaves-02",
@@ -888,10 +888,10 @@
       "script": "tools/forge/paint_textures.py",
       "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
       "files": [
-        "assets/forged/textures/tex_cobble/albedo.png",
+        "assets/forged/textures/tex_cobble/albedo.webp",
         "assets/forged/textures/tex_cobble/ao.png",
-        "assets/forged/textures/tex_cobble/metallic.png",
-        "assets/forged/textures/tex_cobble/normal.png",
+        "assets/forged/textures/tex_cobble/metallic.webp",
+        "assets/forged/textures/tex_cobble/normal.webp",
         "assets/forged/textures/tex_cobble/roughness.png"
       ],
       "source_material": "polyhaven/cobblestone-floor-08",
@@ -904,10 +904,10 @@
       "script": "tools/forge/paint_textures.py",
       "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
       "files": [
-        "assets/forged/textures/tex_cobble_moss/albedo.png",
+        "assets/forged/textures/tex_cobble_moss/albedo.webp",
         "assets/forged/textures/tex_cobble_moss/ao.png",
         "assets/forged/textures/tex_cobble_moss/metallic.png",
-        "assets/forged/textures/tex_cobble_moss/normal.png",
+        "assets/forged/textures/tex_cobble_moss/normal.webp",
         "assets/forged/textures/tex_cobble_moss/roughness.png"
       ],
       "source_material": "polyhaven/mossy-cobblestone",
@@ -920,11 +920,11 @@
       "script": "tools/forge/paint_textures.py",
       "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
       "files": [
-        "assets/forged/textures/tex_rock/albedo.png",
-        "assets/forged/textures/tex_rock/ao.png",
+        "assets/forged/textures/tex_rock/albedo.webp",
+        "assets/forged/textures/tex_rock/ao.webp",
         "assets/forged/textures/tex_rock/metallic.png",
-        "assets/forged/textures/tex_rock/normal.png",
-        "assets/forged/textures/tex_rock/roughness.png"
+        "assets/forged/textures/tex_rock/normal.webp",
+        "assets/forged/textures/tex_rock/roughness.webp"
       ],
       "source_material": "polyhaven/rocky-terrain-02",
       "source_licence": "CC0"
@@ -936,10 +936,10 @@
       "script": "tools/forge/paint_textures.py",
       "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
       "files": [
-        "assets/forged/textures/tex_rock_aerial/albedo.png",
+        "assets/forged/textures/tex_rock_aerial/albedo.webp",
         "assets/forged/textures/tex_rock_aerial/ao.png",
-        "assets/forged/textures/tex_rock_aerial/metallic.png",
-        "assets/forged/textures/tex_rock_aerial/normal.png",
+        "assets/forged/textures/tex_rock_aerial/metallic.webp",
+        "assets/forged/textures/tex_rock_aerial/normal.webp",
         "assets/forged/textures/tex_rock_aerial/roughness.png"
       ],
       "source_material": "polyhaven/aerial-rocks-02",
@@ -952,10 +952,10 @@
       "script": "tools/forge/paint_textures.py",
       "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged); OVERRIDE for this set: Kuwahara r1 x1, 128 colours, palette pull 0.10 (PM1-L1: the r4 x2 look posterised granite into camouflage)",
       "files": [
-        "assets/forged/textures/tex_rock_moss/albedo.png",
+        "assets/forged/textures/tex_rock_moss/albedo.webp",
         "assets/forged/textures/tex_rock_moss/ao.png",
         "assets/forged/textures/tex_rock_moss/metallic.png",
-        "assets/forged/textures/tex_rock_moss/normal.png",
+        "assets/forged/textures/tex_rock_moss/normal.webp",
         "assets/forged/textures/tex_rock_moss/roughness.png"
       ],
       "source_material": "polyhaven/mossy-rock",
@@ -968,11 +968,11 @@
       "script": "tools/forge/paint_textures.py",
       "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
       "files": [
-        "assets/forged/textures/tex_church_stone/albedo.png",
-        "assets/forged/textures/tex_church_stone/ao.png",
-        "assets/forged/textures/tex_church_stone/metallic.png",
-        "assets/forged/textures/tex_church_stone/normal.png",
-        "assets/forged/textures/tex_church_stone/roughness.png"
+        "assets/forged/textures/tex_church_stone/albedo.webp",
+        "assets/forged/textures/tex_church_stone/ao.webp",
+        "assets/forged/textures/tex_church_stone/metallic.webp",
+        "assets/forged/textures/tex_church_stone/normal.webp",
+        "assets/forged/textures/tex_church_stone/roughness.webp"
       ],
       "source_material": "polyhaven/medieval-blocks-03",
       "source_licence": "CC0"
@@ -984,10 +984,10 @@
       "script": "tools/forge/paint_textures.py",
       "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
       "files": [
-        "assets/forged/textures/tex_ruin_stone/albedo.png",
+        "assets/forged/textures/tex_ruin_stone/albedo.webp",
         "assets/forged/textures/tex_ruin_stone/ao.png",
-        "assets/forged/textures/tex_ruin_stone/metallic.png",
-        "assets/forged/textures/tex_ruin_stone/normal.png",
+        "assets/forged/textures/tex_ruin_stone/metallic.webp",
+        "assets/forged/textures/tex_ruin_stone/normal.webp",
         "assets/forged/textures/tex_ruin_stone/roughness.png"
       ],
       "source_material": "polyhaven/castle-wall-slates",
@@ -1000,10 +1000,10 @@
       "script": "tools/forge/paint_textures.py",
       "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
       "files": [
-        "assets/forged/textures/tex_timber/albedo.png",
+        "assets/forged/textures/tex_timber/albedo.webp",
         "assets/forged/textures/tex_timber/ao.png",
         "assets/forged/textures/tex_timber/metallic.png",
-        "assets/forged/textures/tex_timber/normal.png",
+        "assets/forged/textures/tex_timber/normal.webp",
         "assets/forged/textures/tex_timber/roughness.png"
       ],
       "source_material": "polyhaven/rough-wood",
@@ -1016,10 +1016,10 @@
       "script": "tools/forge/paint_textures.py",
       "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
       "files": [
-        "assets/forged/textures/tex_planks/albedo.png",
+        "assets/forged/textures/tex_planks/albedo.webp",
         "assets/forged/textures/tex_planks/ao.png",
         "assets/forged/textures/tex_planks/metallic.png",
-        "assets/forged/textures/tex_planks/normal.png",
+        "assets/forged/textures/tex_planks/normal.webp",
         "assets/forged/textures/tex_planks/roughness.png"
       ],
       "source_material": "polyhaven/weathered-brown-planks",
@@ -1032,9 +1032,9 @@
       "script": "tools/forge/paint_textures.py",
       "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
       "files": [
-        "assets/forged/textures/tex_iron/albedo.png",
-        "assets/forged/textures/tex_iron/ao.png",
-        "assets/forged/textures/tex_iron/metallic.png",
+        "assets/forged/textures/tex_iron/albedo.webp",
+        "assets/forged/textures/tex_iron/ao.webp",
+        "assets/forged/textures/tex_iron/metallic.webp",
         "assets/forged/textures/tex_iron/normal.png",
         "assets/forged/textures/tex_iron/roughness.png"
       ],
@@ -1048,11 +1048,11 @@
       "script": "tools/forge/paint_textures.py",
       "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
       "files": [
-        "assets/forged/textures/tex_rust/albedo.png",
-        "assets/forged/textures/tex_rust/ao.png",
-        "assets/forged/textures/tex_rust/metallic.png",
-        "assets/forged/textures/tex_rust/normal.png",
-        "assets/forged/textures/tex_rust/roughness.png"
+        "assets/forged/textures/tex_rust/albedo.webp",
+        "assets/forged/textures/tex_rust/ao.webp",
+        "assets/forged/textures/tex_rust/metallic.webp",
+        "assets/forged/textures/tex_rust/normal.webp",
+        "assets/forged/textures/tex_rust/roughness.webp"
       ],
       "source_material": "polyhaven/rusty-metal-02",
       "source_licence": "CC0"
@@ -1064,10 +1064,10 @@
       "script": "tools/forge/paint_textures.py",
       "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
       "files": [
-        "assets/forged/textures/tex_snow/albedo.png",
-        "assets/forged/textures/tex_snow/ao.png",
+        "assets/forged/textures/tex_snow/albedo.webp",
+        "assets/forged/textures/tex_snow/ao.webp",
         "assets/forged/textures/tex_snow/metallic.png",
-        "assets/forged/textures/tex_snow/normal.png",
+        "assets/forged/textures/tex_snow/normal.webp",
         "assets/forged/textures/tex_snow/roughness.png"
       ],
       "source_material": "polyhaven/snow-02",
@@ -1080,10 +1080,10 @@
       "script": "tools/forge/paint_textures.py",
       "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
       "files": [
-        "assets/forged/textures/tex_cloth/albedo.png",
+        "assets/forged/textures/tex_cloth/albedo.webp",
         "assets/forged/textures/tex_cloth/ao.png",
-        "assets/forged/textures/tex_cloth/metallic.png",
-        "assets/forged/textures/tex_cloth/normal.png",
+        "assets/forged/textures/tex_cloth/metallic.webp",
+        "assets/forged/textures/tex_cloth/normal.webp",
         "assets/forged/textures/tex_cloth/roughness.png"
       ],
       "source_material": "ambientcg/fabric-030",
@@ -1096,7 +1096,7 @@
       "script": "tools/forge/paint_textures.py",
       "recipe": "drawn strokes, seed 20261218, 4 nested densities in RGBA (R sparsest, A densest), ~-30deg +-4 jitter, seamless, 1024x1024",
       "files": [
-        "assets/forged/textures/tex_hatch/hatch.png"
+        "assets/forged/textures/tex_hatch/hatch.webp"
       ],
       "source_material": null,
       "source_licence": "original (CC0)"
@@ -1121,7 +1121,7 @@
         "assets/forged/materials/*[!l]l.tres",
         "assets/forged/materials/*[!a]ll.tres",
         "assets/forged/materials/*[!t]all.tres",
-        "assets/forged/textures/foliage/*.png",
+        "assets/forged/textures/foliage/*.png", "assets/forged/textures/foliage/*.webp",
         "assets/forged/materials/report.json"
       ],
       "license": "CC0 (Quaternius)",
@@ -1134,7 +1134,7 @@
       "recipe": "content_src/models/trees.json",
       "purpose": "The far cards' picture and the triangle report of the forged trees: firs (firs-polyhaven), dead firs (bare-trees) and tall pines (tall-pines, own work)",
       "outputs": [
-        "assets/forged/textures/billboards/tree_atlas.png",
+        "assets/forged/textures/billboards/tree_atlas.webp",
         "assets/forged/nature/report.json"
       ],
       "license": "CC0 (Quaternius)"
@@ -1184,8 +1184,8 @@
       "recipe": "forge_wayside_cross.py (Blender 5.3, bmesh rounded-box blocks, seeded noise) -> paint_wayside_cross.py (UV-space painting from world position, wayside_noise.py) ; fixed seeds, deterministic",
       "purpose": "PM1-A1 crossroads monument: 17th-century Apennine wayside cross (stepped stone base, pedestal with votive niche and incised MDCXX, tapered shaft, forged iron cross); replaces the Kenney cross-column x5. Unique non-tiling textures, 2048 stone / 1024 iron",
       "inputs": [
-        "assets/forged/textures/tex_rock_moss/albedo.png",
-        "assets/forged/textures/tex_rust/albedo.png"
+        "assets/forged/textures/tex_rock_moss/albedo.webp",
+        "assets/forged/textures/tex_rust/albedo.webp"
       ],
       "files": [
         "assets/forged/props/wayside_cross.glb",
@@ -1243,9 +1243,9 @@
       "script": "tools/forge/forge_inn_aging.py",
       "recipe": "python tools/forge/forge_inn_aging.py (numpy/PIL on assets/forged/textures/tex_planks, seed 31, 13 boards)",
       "files": [
-        "assets/forged/textures/tex_inn_planks/albedo.png",
-        "assets/forged/textures/tex_inn_planks/normal.png",
-        "assets/forged/textures/tex_inn_planks/roughness.png",
+        "assets/forged/textures/tex_inn_planks/albedo.webp",
+        "assets/forged/textures/tex_inn_planks/normal.webp",
+        "assets/forged/textures/tex_inn_planks/roughness.webp",
         "assets/forged/textures/tex_inn_planks/ao.png"
       ],
       "source_material": "derived from tex_planks (polyhaven/rough-wood family, CC0)",
@@ -1258,9 +1258,9 @@
       "script": "tools/forge/forge_inn_aging.py",
       "recipe": "python tools/forge/forge_inn_aging.py (numpy/PIL on assets/forged/textures/tex_timber, seed 57, 9 boards)",
       "files": [
-        "assets/forged/textures/tex_inn_timber/albedo.png",
-        "assets/forged/textures/tex_inn_timber/normal.png",
-        "assets/forged/textures/tex_inn_timber/roughness.png",
+        "assets/forged/textures/tex_inn_timber/albedo.webp",
+        "assets/forged/textures/tex_inn_timber/normal.webp",
+        "assets/forged/textures/tex_inn_timber/roughness.webp",
         "assets/forged/textures/tex_inn_timber/ao.png"
       ],
       "source_material": "derived from tex_timber (polyhaven/rough-wood, CC0)",
@@ -1273,8 +1273,8 @@
       "script": "tools/forge/paint_dance.py",
       "recipe": "python tools/forge/paint_dance.py (drawn by script with skia, numpy, scipy and Pillow: splines and numbers in paint_dance.py, dance_brush.py, dance_death.py, dance_people.py, dance_wash.py, dance_age.py; seed 1564; no source image, nothing copied, traced or generated)",
       "files": [
-        "assets/forged/textures/tex_dance/albedo.png",
-        "assets/forged/textures/tex_dance/normal.png",
+        "assets/forged/textures/tex_dance/albedo.webp",
+        "assets/forged/textures/tex_dance/normal.webp",
         "assets/forged/textures/tex_dance/roughness.png",
         "assets/forged/textures/tex_dance/dance.json",
         "assets/forged/textures/tex_dance/edge.json",
@@ -1290,8 +1290,8 @@
       "script": "tools/forge/forge_inn_plaster.py",
       "recipe": "python tools/forge/forge_inn_plaster.py (procedural numpy/PIL, seeds 101 and 202; no source image)",
       "files": [
-        "assets/forged/textures/tex_inn_plaster/albedo.png",
-        "assets/forged/textures/tex_inn_plaster/normal.png",
+        "assets/forged/textures/tex_inn_plaster/albedo.webp",
+        "assets/forged/textures/tex_inn_plaster/normal.webp",
         "assets/forged/textures/tex_inn_plaster/roughness.png",
         "assets/forged/textures/tex_inn_plaster/ao.png",
         "assets/forged/textures/tex_inn_plaster/report.json"
@@ -1376,12 +1376,12 @@
       "recipe": "python tools/gd.py forge tools/forge/bake_body_albedo.py content_src/characters/en_struck.json ; python tools/import/skin_materials.py",
       "source_material": "procedural (seeded numpy noise) over the vertex tint of en_struck.glb",
       "files": [
-        "assets/forged/characters/en_struck/en_struck_albedo.png",
-        "assets/forged/characters/en_struck/en_struck_rough.png",
-        "assets/forged/characters/en_struck/en_struck_normal.png",
+        "assets/forged/characters/en_struck/en_struck_albedo.webp",
+        "assets/forged/characters/en_struck/en_struck_rough.webp",
+        "assets/forged/characters/en_struck/en_struck_normal.webp",
         "assets/forged/characters/en_struck/en_struck_bake.json",
         "assets/forged/materials/characters/mat_en_struck_skin.tres",
-        "assets/forged/characters/en_struck/en_struck_mask.png"
+        "assets/forged/characters/en_struck/en_struck_mask.webp"
       ]
     },
     {
@@ -1407,9 +1407,9 @@
       "recipe": "python tools/gd.py forge tools/forge/bake_body_albedo.py content_src/characters/en_shade.json ; python tools/import/skin_materials.py",
       "source_material": "procedural (seeded numpy noise) over the vertex tint of en_shade.glb",
       "files": [
-        "assets/forged/characters/en_shade/en_shade_albedo.png",
-        "assets/forged/characters/en_shade/en_shade_rough.png",
-        "assets/forged/characters/en_shade/en_shade_normal.png",
+        "assets/forged/characters/en_shade/en_shade_albedo.webp",
+        "assets/forged/characters/en_shade/en_shade_rough.webp",
+        "assets/forged/characters/en_shade/en_shade_normal.webp",
         "assets/forged/characters/en_shade/en_shade_bake.json",
         "assets/forged/materials/characters/mat_en_shade_skin.tres",
         "assets/forged/materials/characters/mat_en_shade_eyes.tres",
@@ -1439,9 +1439,9 @@
       "recipe": "python tools/gd.py forge tools/forge/bake_body_albedo.py content_src/characters/en_demon.json ; python tools/import/skin_materials.py",
       "source_material": "procedural (seeded numpy noise) over the vertex tint of en_demon.glb",
       "files": [
-        "assets/forged/characters/en_demon/en_demon_albedo.png",
-        "assets/forged/characters/en_demon/en_demon_rough.png",
-        "assets/forged/characters/en_demon/en_demon_normal.png",
+        "assets/forged/characters/en_demon/en_demon_albedo.webp",
+        "assets/forged/characters/en_demon/en_demon_rough.webp",
+        "assets/forged/characters/en_demon/en_demon_normal.webp",
         "assets/forged/characters/en_demon/en_demon_bake.json",
         "assets/forged/materials/characters/mat_en_demon_skin.tres",
         "assets/forged/materials/characters/mat_en_demon_eyes.tres",
@@ -1471,13 +1471,13 @@
       "recipe": "python tools/gd.py forge tools/forge/bake_body_albedo.py content_src/characters/en_brigand.json ; python tools/import/skin_materials.py",
       "source_material": "procedural (seeded numpy noise) over the vertex tint of en_brigand.glb",
       "files": [
-        "assets/forged/characters/en_brigand/en_brigand_albedo.png",
-        "assets/forged/characters/en_brigand/en_brigand_rough.png",
-        "assets/forged/characters/en_brigand/en_brigand_normal.png",
+        "assets/forged/characters/en_brigand/en_brigand_albedo.webp",
+        "assets/forged/characters/en_brigand/en_brigand_rough.webp",
+        "assets/forged/characters/en_brigand/en_brigand_normal.webp",
         "assets/forged/characters/en_brigand/en_brigand_bake.json",
         "assets/forged/materials/characters/mat_en_brigand_skin.tres",
         "assets/forged/materials/characters/mat_en_brigand_eyes.tres",
-        "assets/forged/characters/en_brigand/en_brigand_mask.png"
+        "assets/forged/characters/en_brigand/en_brigand_mask.webp"
       ]
     },
     {
@@ -1503,12 +1503,12 @@
       "recipe": "python tools/gd.py forge tools/forge/bake_body_albedo.py content_src/characters/en_revived.json ; python tools/import/skin_materials.py",
       "source_material": "procedural (seeded numpy noise) over the vertex tint of en_revived.glb",
       "files": [
-        "assets/forged/characters/en_revived/en_revived_albedo.png",
-        "assets/forged/characters/en_revived/en_revived_rough.png",
-        "assets/forged/characters/en_revived/en_revived_normal.png",
+        "assets/forged/characters/en_revived/en_revived_albedo.webp",
+        "assets/forged/characters/en_revived/en_revived_rough.webp",
+        "assets/forged/characters/en_revived/en_revived_normal.webp",
         "assets/forged/characters/en_revived/en_revived_bake.json",
         "assets/forged/materials/characters/mat_en_revived_skin.tres",
-        "assets/forged/characters/en_revived/en_revived_mask.png"
+        "assets/forged/characters/en_revived/en_revived_mask.webp"
       ]
     },
     {
@@ -1556,12 +1556,12 @@
       "recipe": "python tools/gd.py forge tools/forge/bake_body_albedo.py content_src/characters/en_villager.json ; python tools/import/skin_materials.py",
       "source_material": "procedural (seeded numpy noise) over the vertex tint of en_villager.glb",
       "files": [
-        "assets/forged/characters/en_villager/en_villager_albedo.png",
-        "assets/forged/characters/en_villager/en_villager_rough.png",
-        "assets/forged/characters/en_villager/en_villager_normal.png",
+        "assets/forged/characters/en_villager/en_villager_albedo.webp",
+        "assets/forged/characters/en_villager/en_villager_rough.webp",
+        "assets/forged/characters/en_villager/en_villager_normal.webp",
         "assets/forged/characters/en_villager/en_villager_bake.json",
         "assets/forged/materials/characters/mat_en_villager_skin.tres",
-        "assets/forged/characters/en_villager/en_villager_mask.png"
+        "assets/forged/characters/en_villager/en_villager_mask.webp"
       ]
     },
     {
@@ -1577,9 +1577,9 @@
         "assets/forged/characters/en_villager_film/en_villager_film_light.glb",
         "assets/forged/characters/en_villager_film/en_villager_film_albedo.webp",
         "assets/forged/characters/en_villager_film/en_villager_film_normal.webp",
-        "assets/forged/characters/en_villager_film/en_villager_film_rough.png",
-        "assets/forged/characters/en_villager_film/en_villager_film_ao.png",
-        "assets/forged/characters/en_villager_film/en_villager_film_mask.png",
+        "assets/forged/characters/en_villager_film/en_villager_film_rough.webp",
+        "assets/forged/characters/en_villager_film/en_villager_film_ao.webp",
+        "assets/forged/characters/en_villager_film/en_villager_film_mask.webp",
         "assets/forged/materials/characters/mat_en_villager_film_skin.tres",
         "assets/forged/materials/characters/mat_en_villager_film_slate_skin.tres",
         "assets/forged/materials/characters/mat_en_villager_film_rust_skin.tres"
@@ -1598,9 +1598,9 @@
         "assets/forged/characters/en_folk_f/en_folk_f_light.glb",
         "assets/forged/characters/en_folk_f/en_folk_f_albedo.webp",
         "assets/forged/characters/en_folk_f/en_folk_f_normal.webp",
-        "assets/forged/characters/en_folk_f/en_folk_f_rough.png",
-        "assets/forged/characters/en_folk_f/en_folk_f_ao.png",
-        "assets/forged/characters/en_folk_f/en_folk_f_mask.png",
+        "assets/forged/characters/en_folk_f/en_folk_f_rough.webp",
+        "assets/forged/characters/en_folk_f/en_folk_f_ao.webp",
+        "assets/forged/characters/en_folk_f/en_folk_f_mask.webp",
         "assets/forged/materials/characters/mat_en_folk_f_skin.tres",
         "assets/forged/materials/characters/mat_en_folk_f_rust_skin.tres",
         "assets/forged/materials/characters/mat_en_folk_f_slate_skin.tres",
@@ -1622,7 +1622,7 @@
         "assets/forged/characters/en_infant/en_infant_normal.webp",
         "assets/forged/characters/en_infant/en_infant_rough.png",
         "assets/forged/characters/en_infant/en_infant_ao.png",
-        "assets/forged/characters/en_infant/en_infant_mask.png",
+        "assets/forged/characters/en_infant/en_infant_mask.webp",
         "assets/forged/materials/characters/mat_en_infant_skin.tres"
       ]
     },
@@ -1691,7 +1691,7 @@
         "assets/forged/characters/en_folk_watch/en_folk_watch_normal.webp",
         "assets/forged/characters/en_folk_watch/en_folk_watch_rough.png",
         "assets/forged/characters/en_folk_watch/en_folk_watch_ao.png",
-        "assets/forged/characters/en_folk_watch/en_folk_watch_mask.png",
+        "assets/forged/characters/en_folk_watch/en_folk_watch_mask.webp",
         "assets/forged/materials/characters/mat_en_folk_watch_skin.tres"
       ]
     },
@@ -1710,7 +1710,7 @@
         "assets/forged/characters/en_folk_oldw/en_folk_oldw_normal.webp",
         "assets/forged/characters/en_folk_oldw/en_folk_oldw_rough.png",
         "assets/forged/characters/en_folk_oldw/en_folk_oldw_ao.png",
-        "assets/forged/characters/en_folk_oldw/en_folk_oldw_mask.png",
+        "assets/forged/characters/en_folk_oldw/en_folk_oldw_mask.webp",
         "assets/forged/materials/characters/mat_en_folk_oldw_skin.tres"
       ]
     },
@@ -1727,9 +1727,9 @@
         "assets/forged/characters/en_folk_keeper/en_folk_keeper_light.glb",
         "assets/forged/characters/en_folk_keeper/en_folk_keeper_albedo.webp",
         "assets/forged/characters/en_folk_keeper/en_folk_keeper_normal.webp",
-        "assets/forged/characters/en_folk_keeper/en_folk_keeper_rough.png",
+        "assets/forged/characters/en_folk_keeper/en_folk_keeper_rough.webp",
         "assets/forged/characters/en_folk_keeper/en_folk_keeper_ao.png",
-        "assets/forged/characters/en_folk_keeper/en_folk_keeper_mask.png",
+        "assets/forged/characters/en_folk_keeper/en_folk_keeper_mask.webp",
         "assets/forged/materials/characters/mat_en_folk_keeper_skin.tres"
       ]
     },
@@ -1748,7 +1748,7 @@
         "assets/forged/characters/en_folk_priest/en_folk_priest_normal.webp",
         "assets/forged/characters/en_folk_priest/en_folk_priest_rough.png",
         "assets/forged/characters/en_folk_priest/en_folk_priest_ao.png",
-        "assets/forged/characters/en_folk_priest/en_folk_priest_mask.png",
+        "assets/forged/characters/en_folk_priest/en_folk_priest_mask.webp",
         "assets/forged/materials/characters/mat_en_folk_priest_skin.tres"
       ]
     },
@@ -1765,9 +1765,9 @@
         "assets/forged/characters/en_folk_maid/en_folk_maid_light.glb",
         "assets/forged/characters/en_folk_maid/en_folk_maid_albedo.webp",
         "assets/forged/characters/en_folk_maid/en_folk_maid_normal.webp",
-        "assets/forged/characters/en_folk_maid/en_folk_maid_rough.png",
-        "assets/forged/characters/en_folk_maid/en_folk_maid_ao.png",
-        "assets/forged/characters/en_folk_maid/en_folk_maid_mask.png",
+        "assets/forged/characters/en_folk_maid/en_folk_maid_rough.webp",
+        "assets/forged/characters/en_folk_maid/en_folk_maid_ao.webp",
+        "assets/forged/characters/en_folk_maid/en_folk_maid_mask.webp",
         "assets/forged/materials/characters/mat_en_folk_maid_skin.tres",
         "assets/forged/materials/characters/mat_en_folk_maid_madder_skin.tres",
         "assets/forged/materials/characters/mat_en_folk_maid_slate_skin.tres"
@@ -1788,7 +1788,7 @@
         "assets/forged/characters/en_folk_host/en_folk_host_normal.webp",
         "assets/forged/characters/en_folk_host/en_folk_host_rough.png",
         "assets/forged/characters/en_folk_host/en_folk_host_ao.png",
-        "assets/forged/characters/en_folk_host/en_folk_host_mask.png",
+        "assets/forged/characters/en_folk_host/en_folk_host_mask.webp",
         "assets/forged/materials/characters/mat_en_folk_host_skin.tres"
       ]
     },
@@ -1807,7 +1807,7 @@
         "assets/forged/characters/en_folk_herbs/en_folk_herbs_normal.webp",
         "assets/forged/characters/en_folk_herbs/en_folk_herbs_rough.png",
         "assets/forged/characters/en_folk_herbs/en_folk_herbs_ao.png",
-        "assets/forged/characters/en_folk_herbs/en_folk_herbs_mask.png",
+        "assets/forged/characters/en_folk_herbs/en_folk_herbs_mask.webp",
         "assets/forged/materials/characters/mat_en_folk_herbs_skin.tres"
       ]
     },
@@ -1824,9 +1824,9 @@
         "assets/forged/characters/en_folk_lad/en_folk_lad_light.glb",
         "assets/forged/characters/en_folk_lad/en_folk_lad_albedo.webp",
         "assets/forged/characters/en_folk_lad/en_folk_lad_normal.webp",
-        "assets/forged/characters/en_folk_lad/en_folk_lad_rough.png",
-        "assets/forged/characters/en_folk_lad/en_folk_lad_ao.png",
-        "assets/forged/characters/en_folk_lad/en_folk_lad_mask.png",
+        "assets/forged/characters/en_folk_lad/en_folk_lad_rough.webp",
+        "assets/forged/characters/en_folk_lad/en_folk_lad_ao.webp",
+        "assets/forged/characters/en_folk_lad/en_folk_lad_mask.webp",
         "assets/forged/materials/characters/mat_en_folk_lad_skin.tres",
         "assets/forged/materials/characters/mat_en_folk_lad_slate_skin.tres",
         "assets/forged/materials/characters/mat_en_folk_lad_madder_skin.tres"
@@ -1847,7 +1847,7 @@
         "assets/forged/characters/en_folk_oldm/en_folk_oldm_normal.webp",
         "assets/forged/characters/en_folk_oldm/en_folk_oldm_rough.png",
         "assets/forged/characters/en_folk_oldm/en_folk_oldm_ao.png",
-        "assets/forged/characters/en_folk_oldm/en_folk_oldm_mask.png",
+        "assets/forged/characters/en_folk_oldm/en_folk_oldm_mask.webp",
         "assets/forged/materials/characters/mat_en_folk_oldm_skin.tres"
       ]
     },
@@ -1866,7 +1866,7 @@
         "assets/forged/characters/en_folk_smith/en_folk_smith_normal.webp",
         "assets/forged/characters/en_folk_smith/en_folk_smith_rough.png",
         "assets/forged/characters/en_folk_smith/en_folk_smith_ao.png",
-        "assets/forged/characters/en_folk_smith/en_folk_smith_mask.png",
+        "assets/forged/characters/en_folk_smith/en_folk_smith_mask.webp",
         "assets/forged/materials/characters/mat_en_folk_smith_skin.tres"
       ]
     },
@@ -1961,9 +1961,9 @@
         "assets/forged/characters/en_brigand_film/en_brigand_film_light.glb",
         "assets/forged/characters/en_brigand_film/en_brigand_film_albedo.webp",
         "assets/forged/characters/en_brigand_film/en_brigand_film_normal.webp",
-        "assets/forged/characters/en_brigand_film/en_brigand_film_rough.png",
-        "assets/forged/characters/en_brigand_film/en_brigand_film_ao.png",
-        "assets/forged/characters/en_brigand_film/en_brigand_film_mask.png",
+        "assets/forged/characters/en_brigand_film/en_brigand_film_rough.webp",
+        "assets/forged/characters/en_brigand_film/en_brigand_film_ao.webp",
+        "assets/forged/characters/en_brigand_film/en_brigand_film_mask.webp",
         "assets/forged/materials/characters/mat_en_brigand_film_skin.tres"
       ]
     },
@@ -1980,9 +1980,9 @@
         "assets/forged/characters/en_child_b1/en_child_b1_light.glb",
         "assets/forged/characters/en_child_b1/en_child_b1_albedo.webp",
         "assets/forged/characters/en_child_b1/en_child_b1_normal.webp",
-        "assets/forged/characters/en_child_b1/en_child_b1_rough.png",
+        "assets/forged/characters/en_child_b1/en_child_b1_rough.webp",
         "assets/forged/characters/en_child_b1/en_child_b1_ao.png",
-        "assets/forged/characters/en_child_b1/en_child_b1_mask.png",
+        "assets/forged/characters/en_child_b1/en_child_b1_mask.webp",
         "assets/forged/materials/characters/mat_en_child_b1_skin.tres",
         "assets/forged/materials/characters/mat_en_child_b1_slate_skin.tres",
         "assets/forged/materials/characters/mat_en_child_b1_rust_skin.tres"
@@ -2003,7 +2003,7 @@
         "assets/forged/characters/en_child_g1/en_child_g1_normal.webp",
         "assets/forged/characters/en_child_g1/en_child_g1_rough.png",
         "assets/forged/characters/en_child_g1/en_child_g1_ao.png",
-        "assets/forged/characters/en_child_g1/en_child_g1_mask.png",
+        "assets/forged/characters/en_child_g1/en_child_g1_mask.webp",
         "assets/forged/materials/characters/mat_en_child_g1_skin.tres",
         "assets/forged/materials/characters/mat_en_child_g1_slate_skin.tres",
         "assets/forged/materials/characters/mat_en_child_g1_rust_skin.tres"
@@ -2024,7 +2024,7 @@
         "assets/forged/characters/en_child_b2/en_child_b2_normal.webp",
         "assets/forged/characters/en_child_b2/en_child_b2_rough.png",
         "assets/forged/characters/en_child_b2/en_child_b2_ao.png",
-        "assets/forged/characters/en_child_b2/en_child_b2_mask.png",
+        "assets/forged/characters/en_child_b2/en_child_b2_mask.webp",
         "assets/forged/materials/characters/mat_en_child_b2_skin.tres",
         "assets/forged/materials/characters/mat_en_child_b2_slate_skin.tres",
         "assets/forged/materials/characters/mat_en_child_b2_moss_skin.tres"
@@ -2045,7 +2045,7 @@
         "assets/forged/characters/en_child_g2/en_child_g2_normal.webp",
         "assets/forged/characters/en_child_g2/en_child_g2_rough.png",
         "assets/forged/characters/en_child_g2/en_child_g2_ao.png",
-        "assets/forged/characters/en_child_g2/en_child_g2_mask.png",
+        "assets/forged/characters/en_child_g2/en_child_g2_mask.webp",
         "assets/forged/materials/characters/mat_en_child_g2_skin.tres",
         "assets/forged/materials/characters/mat_en_child_g2_rust_skin.tres",
         "assets/forged/materials/characters/mat_en_child_g2_moss_skin.tres"
@@ -2066,7 +2066,7 @@
         "assets/forged/characters/en_child_b3/en_child_b3_normal.webp",
         "assets/forged/characters/en_child_b3/en_child_b3_rough.png",
         "assets/forged/characters/en_child_b3/en_child_b3_ao.png",
-        "assets/forged/characters/en_child_b3/en_child_b3_mask.png",
+        "assets/forged/characters/en_child_b3/en_child_b3_mask.webp",
         "assets/forged/materials/characters/mat_en_child_b3_skin.tres",
         "assets/forged/materials/characters/mat_en_child_b3_rust_skin.tres",
         "assets/forged/materials/characters/mat_en_child_b3_moss_skin.tres"
@@ -2087,7 +2087,7 @@
         "assets/forged/characters/en_child_g3/en_child_g3_normal.webp",
         "assets/forged/characters/en_child_g3/en_child_g3_rough.png",
         "assets/forged/characters/en_child_g3/en_child_g3_ao.png",
-        "assets/forged/characters/en_child_g3/en_child_g3_mask.png",
+        "assets/forged/characters/en_child_g3/en_child_g3_mask.webp",
         "assets/forged/materials/characters/mat_en_child_g3_skin.tres",
         "assets/forged/materials/characters/mat_en_child_g3_slate_skin.tres",
         "assets/forged/materials/characters/mat_en_child_g3_moss_skin.tres"
@@ -2106,9 +2106,9 @@
         "assets/forged/characters/en_brigand_hat/en_brigand_hat_light.glb",
         "assets/forged/characters/en_brigand_hat/en_brigand_hat_albedo.webp",
         "assets/forged/characters/en_brigand_hat/en_brigand_hat_normal.webp",
-        "assets/forged/characters/en_brigand_hat/en_brigand_hat_rough.png",
-        "assets/forged/characters/en_brigand_hat/en_brigand_hat_ao.png",
-        "assets/forged/characters/en_brigand_hat/en_brigand_hat_mask.png",
+        "assets/forged/characters/en_brigand_hat/en_brigand_hat_rough.webp",
+        "assets/forged/characters/en_brigand_hat/en_brigand_hat_ao.webp",
+        "assets/forged/characters/en_brigand_hat/en_brigand_hat_mask.webp",
         "assets/forged/materials/characters/mat_en_brigand_hat_skin.tres"
       ]
     },
@@ -2125,9 +2125,9 @@
         "assets/forged/characters/en_brigand_bow/en_brigand_bow_light.glb",
         "assets/forged/characters/en_brigand_bow/en_brigand_bow_albedo.webp",
         "assets/forged/characters/en_brigand_bow/en_brigand_bow_normal.webp",
-        "assets/forged/characters/en_brigand_bow/en_brigand_bow_rough.png",
-        "assets/forged/characters/en_brigand_bow/en_brigand_bow_ao.png",
-        "assets/forged/characters/en_brigand_bow/en_brigand_bow_mask.png",
+        "assets/forged/characters/en_brigand_bow/en_brigand_bow_rough.webp",
+        "assets/forged/characters/en_brigand_bow/en_brigand_bow_ao.webp",
+        "assets/forged/characters/en_brigand_bow/en_brigand_bow_mask.webp",
         "assets/forged/materials/characters/mat_en_brigand_bow_skin.tres"
       ]
     },
@@ -2144,9 +2144,9 @@
         "assets/forged/characters/en_brigand_cap/en_brigand_cap_light.glb",
         "assets/forged/characters/en_brigand_cap/en_brigand_cap_albedo.webp",
         "assets/forged/characters/en_brigand_cap/en_brigand_cap_normal.webp",
-        "assets/forged/characters/en_brigand_cap/en_brigand_cap_rough.png",
-        "assets/forged/characters/en_brigand_cap/en_brigand_cap_ao.png",
-        "assets/forged/characters/en_brigand_cap/en_brigand_cap_mask.png",
+        "assets/forged/characters/en_brigand_cap/en_brigand_cap_rough.webp",
+        "assets/forged/characters/en_brigand_cap/en_brigand_cap_ao.webp",
+        "assets/forged/characters/en_brigand_cap/en_brigand_cap_mask.webp",
         "assets/forged/materials/characters/mat_en_brigand_cap_skin.tres"
       ]
     },
@@ -2163,9 +2163,9 @@
         "assets/forged/characters/en_folk_madman/en_folk_madman_light.glb",
         "assets/forged/characters/en_folk_madman/en_folk_madman_albedo.webp",
         "assets/forged/characters/en_folk_madman/en_folk_madman_normal.webp",
-        "assets/forged/characters/en_folk_madman/en_folk_madman_rough.png",
-        "assets/forged/characters/en_folk_madman/en_folk_madman_ao.png",
-        "assets/forged/characters/en_folk_madman/en_folk_madman_mask.png",
+        "assets/forged/characters/en_folk_madman/en_folk_madman_rough.webp",
+        "assets/forged/characters/en_folk_madman/en_folk_madman_ao.webp",
+        "assets/forged/characters/en_folk_madman/en_folk_madman_mask.webp",
         "assets/forged/materials/characters/mat_en_folk_madman_skin.tres"
       ]
     },
@@ -2182,9 +2182,9 @@
         "assets/forged/characters/en_penitent_film/en_penitent_film_light.glb",
         "assets/forged/characters/en_penitent_film/en_penitent_film_albedo.webp",
         "assets/forged/characters/en_penitent_film/en_penitent_film_normal.webp",
-        "assets/forged/characters/en_penitent_film/en_penitent_film_rough.png",
-        "assets/forged/characters/en_penitent_film/en_penitent_film_ao.png",
-        "assets/forged/characters/en_penitent_film/en_penitent_film_mask.png",
+        "assets/forged/characters/en_penitent_film/en_penitent_film_rough.webp",
+        "assets/forged/characters/en_penitent_film/en_penitent_film_ao.webp",
+        "assets/forged/characters/en_penitent_film/en_penitent_film_mask.webp",
         "assets/forged/materials/characters/mat_en_penitent_film_skin.tres"
       ]
     },
@@ -2201,9 +2201,9 @@
         "assets/forged/characters/en_cross_bearer_film/en_cross_bearer_film_light.glb",
         "assets/forged/characters/en_cross_bearer_film/en_cross_bearer_film_albedo.webp",
         "assets/forged/characters/en_cross_bearer_film/en_cross_bearer_film_normal.webp",
-        "assets/forged/characters/en_cross_bearer_film/en_cross_bearer_film_rough.png",
-        "assets/forged/characters/en_cross_bearer_film/en_cross_bearer_film_ao.png",
-        "assets/forged/characters/en_cross_bearer_film/en_cross_bearer_film_mask.png",
+        "assets/forged/characters/en_cross_bearer_film/en_cross_bearer_film_rough.webp",
+        "assets/forged/characters/en_cross_bearer_film/en_cross_bearer_film_ao.webp",
+        "assets/forged/characters/en_cross_bearer_film/en_cross_bearer_film_mask.webp",
         "assets/forged/materials/characters/mat_en_cross_bearer_film_skin.tres"
       ]
     },
@@ -2220,9 +2220,9 @@
         "assets/forged/characters/en_sister_film/en_sister_film_light.glb",
         "assets/forged/characters/en_sister_film/en_sister_film_albedo.webp",
         "assets/forged/characters/en_sister_film/en_sister_film_normal.webp",
-        "assets/forged/characters/en_sister_film/en_sister_film_rough.png",
-        "assets/forged/characters/en_sister_film/en_sister_film_ao.png",
-        "assets/forged/characters/en_sister_film/en_sister_film_mask.png",
+        "assets/forged/characters/en_sister_film/en_sister_film_rough.webp",
+        "assets/forged/characters/en_sister_film/en_sister_film_ao.webp",
+        "assets/forged/characters/en_sister_film/en_sister_film_mask.webp",
         "assets/forged/materials/characters/mat_en_sister_film_skin.tres"
       ]
     },
@@ -2239,9 +2239,9 @@
         "assets/forged/characters/en_struck_film/en_struck_film_light.glb",
         "assets/forged/characters/en_struck_film/en_struck_film_albedo.webp",
         "assets/forged/characters/en_struck_film/en_struck_film_normal.webp",
-        "assets/forged/characters/en_struck_film/en_struck_film_rough.png",
-        "assets/forged/characters/en_struck_film/en_struck_film_ao.png",
-        "assets/forged/characters/en_struck_film/en_struck_film_mask.png",
+        "assets/forged/characters/en_struck_film/en_struck_film_rough.webp",
+        "assets/forged/characters/en_struck_film/en_struck_film_ao.webp",
+        "assets/forged/characters/en_struck_film/en_struck_film_mask.webp",
         "assets/forged/materials/characters/mat_en_struck_film_skin.tres"
       ]
     },
@@ -2258,9 +2258,9 @@
         "assets/forged/characters/en_thrall_film/en_thrall_film_light.glb",
         "assets/forged/characters/en_thrall_film/en_thrall_film_albedo.webp",
         "assets/forged/characters/en_thrall_film/en_thrall_film_normal.webp",
-        "assets/forged/characters/en_thrall_film/en_thrall_film_rough.png",
-        "assets/forged/characters/en_thrall_film/en_thrall_film_ao.png",
-        "assets/forged/characters/en_thrall_film/en_thrall_film_mask.png",
+        "assets/forged/characters/en_thrall_film/en_thrall_film_rough.webp",
+        "assets/forged/characters/en_thrall_film/en_thrall_film_ao.webp",
+        "assets/forged/characters/en_thrall_film/en_thrall_film_mask.webp",
         "assets/forged/materials/characters/mat_en_thrall_film_skin.tres"
       ]
     },
@@ -2277,9 +2277,9 @@
         "assets/forged/characters/en_revived_film/en_revived_film_light.glb",
         "assets/forged/characters/en_revived_film/en_revived_film_albedo.webp",
         "assets/forged/characters/en_revived_film/en_revived_film_normal.webp",
-        "assets/forged/characters/en_revived_film/en_revived_film_rough.png",
-        "assets/forged/characters/en_revived_film/en_revived_film_ao.png",
-        "assets/forged/characters/en_revived_film/en_revived_film_mask.png",
+        "assets/forged/characters/en_revived_film/en_revived_film_rough.webp",
+        "assets/forged/characters/en_revived_film/en_revived_film_ao.webp",
+        "assets/forged/characters/en_revived_film/en_revived_film_mask.webp",
         "assets/forged/materials/characters/mat_en_revived_film_skin.tres"
       ]
     },
@@ -2296,9 +2296,9 @@
         "assets/forged/characters/en_revived_digger/en_revived_digger_light.glb",
         "assets/forged/characters/en_revived_digger/en_revived_digger_albedo.webp",
         "assets/forged/characters/en_revived_digger/en_revived_digger_normal.webp",
-        "assets/forged/characters/en_revived_digger/en_revived_digger_rough.png",
-        "assets/forged/characters/en_revived_digger/en_revived_digger_ao.png",
-        "assets/forged/characters/en_revived_digger/en_revived_digger_mask.png",
+        "assets/forged/characters/en_revived_digger/en_revived_digger_rough.webp",
+        "assets/forged/characters/en_revived_digger/en_revived_digger_ao.webp",
+        "assets/forged/characters/en_revived_digger/en_revived_digger_mask.webp",
         "assets/forged/materials/characters/mat_en_revived_digger_skin.tres"
       ]
     },
@@ -2315,9 +2315,9 @@
         "assets/forged/characters/en_elite_struck_film/en_elite_struck_film_light.glb",
         "assets/forged/characters/en_elite_struck_film/en_elite_struck_film_albedo.webp",
         "assets/forged/characters/en_elite_struck_film/en_elite_struck_film_normal.webp",
-        "assets/forged/characters/en_elite_struck_film/en_elite_struck_film_rough.png",
-        "assets/forged/characters/en_elite_struck_film/en_elite_struck_film_ao.png",
-        "assets/forged/characters/en_elite_struck_film/en_elite_struck_film_mask.png",
+        "assets/forged/characters/en_elite_struck_film/en_elite_struck_film_rough.webp",
+        "assets/forged/characters/en_elite_struck_film/en_elite_struck_film_ao.webp",
+        "assets/forged/characters/en_elite_struck_film/en_elite_struck_film_mask.webp",
         "assets/forged/materials/characters/mat_en_elite_struck_film_skin.tres"
       ]
     },
@@ -2334,9 +2334,9 @@
         "assets/forged/characters/en_struck_sack/en_struck_sack_light.glb",
         "assets/forged/characters/en_struck_sack/en_struck_sack_albedo.webp",
         "assets/forged/characters/en_struck_sack/en_struck_sack_normal.webp",
-        "assets/forged/characters/en_struck_sack/en_struck_sack_rough.png",
-        "assets/forged/characters/en_struck_sack/en_struck_sack_ao.png",
-        "assets/forged/characters/en_struck_sack/en_struck_sack_mask.png",
+        "assets/forged/characters/en_struck_sack/en_struck_sack_rough.webp",
+        "assets/forged/characters/en_struck_sack/en_struck_sack_ao.webp",
+        "assets/forged/characters/en_struck_sack/en_struck_sack_mask.webp",
         "assets/forged/materials/characters/mat_en_struck_sack_skin.tres"
       ]
     },
@@ -2353,9 +2353,9 @@
         "assets/forged/characters/en_elite_revived_film/en_elite_revived_film_light.glb",
         "assets/forged/characters/en_elite_revived_film/en_elite_revived_film_albedo.webp",
         "assets/forged/characters/en_elite_revived_film/en_elite_revived_film_normal.webp",
-        "assets/forged/characters/en_elite_revived_film/en_elite_revived_film_rough.png",
-        "assets/forged/characters/en_elite_revived_film/en_elite_revived_film_ao.png",
-        "assets/forged/characters/en_elite_revived_film/en_elite_revived_film_mask.png",
+        "assets/forged/characters/en_elite_revived_film/en_elite_revived_film_rough.webp",
+        "assets/forged/characters/en_elite_revived_film/en_elite_revived_film_ao.webp",
+        "assets/forged/characters/en_elite_revived_film/en_elite_revived_film_mask.webp",
         "assets/forged/materials/characters/mat_en_elite_revived_film_skin.tres"
       ]
     },
@@ -2372,9 +2372,9 @@
         "assets/forged/characters/en_struck_linen/en_struck_linen_light.glb",
         "assets/forged/characters/en_struck_linen/en_struck_linen_albedo.webp",
         "assets/forged/characters/en_struck_linen/en_struck_linen_normal.webp",
-        "assets/forged/characters/en_struck_linen/en_struck_linen_rough.png",
-        "assets/forged/characters/en_struck_linen/en_struck_linen_ao.png",
-        "assets/forged/characters/en_struck_linen/en_struck_linen_mask.png",
+        "assets/forged/characters/en_struck_linen/en_struck_linen_rough.webp",
+        "assets/forged/characters/en_struck_linen/en_struck_linen_ao.webp",
+        "assets/forged/characters/en_struck_linen/en_struck_linen_mask.webp",
         "assets/forged/materials/characters/mat_en_struck_linen_skin.tres"
       ]
     },
@@ -2391,9 +2391,9 @@
         "assets/forged/characters/en_revived_bound/en_revived_bound_light.glb",
         "assets/forged/characters/en_revived_bound/en_revived_bound_albedo.webp",
         "assets/forged/characters/en_revived_bound/en_revived_bound_normal.webp",
-        "assets/forged/characters/en_revived_bound/en_revived_bound_rough.png",
-        "assets/forged/characters/en_revived_bound/en_revived_bound_ao.png",
-        "assets/forged/characters/en_revived_bound/en_revived_bound_mask.png",
+        "assets/forged/characters/en_revived_bound/en_revived_bound_rough.webp",
+        "assets/forged/characters/en_revived_bound/en_revived_bound_ao.webp",
+        "assets/forged/characters/en_revived_bound/en_revived_bound_mask.webp",
         "assets/forged/materials/characters/mat_en_revived_bound_skin.tres"
       ]
     },
@@ -2471,12 +2471,12 @@
       "recipe": "python tools/gd.py forge tools/forge/bake_body_albedo.py content_src/characters/en_villager_f.json ; python tools/import/skin_materials.py",
       "source_material": "procedural (seeded numpy noise) over the vertex tint of en_villager_f.glb",
       "files": [
-        "assets/forged/characters/en_villager_f/en_villager_f_albedo.png",
-        "assets/forged/characters/en_villager_f/en_villager_f_rough.png",
-        "assets/forged/characters/en_villager_f/en_villager_f_normal.png",
+        "assets/forged/characters/en_villager_f/en_villager_f_albedo.webp",
+        "assets/forged/characters/en_villager_f/en_villager_f_rough.webp",
+        "assets/forged/characters/en_villager_f/en_villager_f_normal.webp",
         "assets/forged/characters/en_villager_f/en_villager_f_bake.json",
         "assets/forged/materials/characters/mat_en_villager_f_skin.tres",
-        "assets/forged/characters/en_villager_f/en_villager_f_mask.png"
+        "assets/forged/characters/en_villager_f/en_villager_f_mask.webp"
       ]
     },
     {
@@ -2488,12 +2488,12 @@
       "recipe": "python tools/gd.py forge tools/forge/bake_body_albedo.py content_src/characters/en_watchman.json ; python tools/import/skin_materials.py",
       "source_material": "procedural (seeded numpy noise) over the vertex tint of en_watchman.glb",
       "files": [
-        "assets/forged/characters/en_watchman/en_watchman_albedo.png",
-        "assets/forged/characters/en_watchman/en_watchman_rough.png",
-        "assets/forged/characters/en_watchman/en_watchman_normal.png",
+        "assets/forged/characters/en_watchman/en_watchman_albedo.webp",
+        "assets/forged/characters/en_watchman/en_watchman_rough.webp",
+        "assets/forged/characters/en_watchman/en_watchman_normal.webp",
         "assets/forged/characters/en_watchman/en_watchman_bake.json",
         "assets/forged/materials/characters/mat_en_watchman_skin.tres",
-        "assets/forged/characters/en_watchman/en_watchman_mask.png"
+        "assets/forged/characters/en_watchman/en_watchman_mask.webp"
       ]
     },
     {
@@ -2584,12 +2584,12 @@
       "recipe": "python tools/gd.py forge tools/forge/bake_body_albedo.py content_src/characters/en_villager_b.json ; python tools/import/skin_materials.py",
       "source_material": "procedural (seeded numpy noise) over the vertex tint of en_villager_b.glb",
       "files": [
-        "assets/forged/characters/en_villager_b/en_villager_b_albedo.png",
-        "assets/forged/characters/en_villager_b/en_villager_b_rough.png",
-        "assets/forged/characters/en_villager_b/en_villager_b_normal.png",
+        "assets/forged/characters/en_villager_b/en_villager_b_albedo.webp",
+        "assets/forged/characters/en_villager_b/en_villager_b_rough.webp",
+        "assets/forged/characters/en_villager_b/en_villager_b_normal.webp",
         "assets/forged/characters/en_villager_b/en_villager_b_bake.json",
         "assets/forged/materials/characters/mat_en_villager_b_skin.tres",
-        "assets/forged/characters/en_villager_b/en_villager_b_mask.png"
+        "assets/forged/characters/en_villager_b/en_villager_b_mask.webp"
       ]
     },
     {
@@ -2601,12 +2601,12 @@
       "recipe": "python tools/gd.py forge tools/forge/bake_body_albedo.py content_src/characters/en_villager_c.json ; python tools/import/skin_materials.py",
       "source_material": "procedural (seeded numpy noise) over the vertex tint of en_villager_c.glb",
       "files": [
-        "assets/forged/characters/en_villager_c/en_villager_c_albedo.png",
-        "assets/forged/characters/en_villager_c/en_villager_c_rough.png",
-        "assets/forged/characters/en_villager_c/en_villager_c_normal.png",
+        "assets/forged/characters/en_villager_c/en_villager_c_albedo.webp",
+        "assets/forged/characters/en_villager_c/en_villager_c_rough.webp",
+        "assets/forged/characters/en_villager_c/en_villager_c_normal.webp",
         "assets/forged/characters/en_villager_c/en_villager_c_bake.json",
         "assets/forged/materials/characters/mat_en_villager_c_skin.tres",
-        "assets/forged/characters/en_villager_c/en_villager_c_mask.png"
+        "assets/forged/characters/en_villager_c/en_villager_c_mask.webp"
       ]
     },
     {
@@ -2618,12 +2618,12 @@
       "recipe": "python tools/gd.py forge tools/forge/bake_body_albedo.py content_src/characters/en_villager_f_b.json ; python tools/import/skin_materials.py",
       "source_material": "procedural (seeded numpy noise) over the vertex tint of en_villager_f_b.glb",
       "files": [
-        "assets/forged/characters/en_villager_f_b/en_villager_f_b_albedo.png",
-        "assets/forged/characters/en_villager_f_b/en_villager_f_b_rough.png",
-        "assets/forged/characters/en_villager_f_b/en_villager_f_b_normal.png",
+        "assets/forged/characters/en_villager_f_b/en_villager_f_b_albedo.webp",
+        "assets/forged/characters/en_villager_f_b/en_villager_f_b_rough.webp",
+        "assets/forged/characters/en_villager_f_b/en_villager_f_b_normal.webp",
         "assets/forged/characters/en_villager_f_b/en_villager_f_b_bake.json",
         "assets/forged/materials/characters/mat_en_villager_f_b_skin.tres",
-        "assets/forged/characters/en_villager_f_b/en_villager_f_b_mask.png"
+        "assets/forged/characters/en_villager_f_b/en_villager_f_b_mask.webp"
       ]
     },
     {
@@ -2658,13 +2658,13 @@
       "files": [
         "assets/forged/characters/en_struck_b/en_struck_b.glb",
         "assets/forged/characters/en_struck_b/en_struck_b.json",
-        "assets/forged/characters/en_struck_b/en_struck_b_albedo.png",
+        "assets/forged/characters/en_struck_b/en_struck_b_albedo.webp",
         "assets/forged/characters/en_struck_b/en_struck_b_bake.json",
-        "assets/forged/characters/en_struck_b/en_struck_b_normal.png",
-        "assets/forged/characters/en_struck_b/en_struck_b_rough.png",
+        "assets/forged/characters/en_struck_b/en_struck_b_normal.webp",
+        "assets/forged/characters/en_struck_b/en_struck_b_rough.webp",
         "content_src/characters/en_struck_b.json",
         "assets/forged/materials/characters/mat_en_struck_b_skin.tres",
-        "assets/forged/characters/en_struck_b/en_struck_b_mask.png"
+        "assets/forged/characters/en_struck_b/en_struck_b_mask.webp"
       ]
     },
     {
@@ -2678,10 +2678,10 @@
       "files": [
         "assets/forged/characters/en_struck_c/en_struck_c.glb",
         "assets/forged/characters/en_struck_c/en_struck_c.json",
-        "assets/forged/characters/en_struck_c/en_struck_c_albedo.png",
+        "assets/forged/characters/en_struck_c/en_struck_c_albedo.webp",
         "assets/forged/characters/en_struck_c/en_struck_c_bake.json",
-        "assets/forged/characters/en_struck_c/en_struck_c_normal.png",
-        "assets/forged/characters/en_struck_c/en_struck_c_rough.png",
+        "assets/forged/characters/en_struck_c/en_struck_c_normal.webp",
+        "assets/forged/characters/en_struck_c/en_struck_c_rough.webp",
         "content_src/characters/en_struck_c.json",
         "assets/forged/materials/characters/mat_en_struck_c_skin.tres",
         "assets/forged/characters/en_struck_c/en_struck_c_mask.png"
@@ -2698,13 +2698,13 @@
       "files": [
         "assets/forged/characters/en_elite_struck/en_elite_struck.glb",
         "assets/forged/characters/en_elite_struck/en_elite_struck.json",
-        "assets/forged/characters/en_elite_struck/en_elite_struck_albedo.png",
+        "assets/forged/characters/en_elite_struck/en_elite_struck_albedo.webp",
         "assets/forged/characters/en_elite_struck/en_elite_struck_bake.json",
-        "assets/forged/characters/en_elite_struck/en_elite_struck_normal.png",
-        "assets/forged/characters/en_elite_struck/en_elite_struck_rough.png",
+        "assets/forged/characters/en_elite_struck/en_elite_struck_normal.webp",
+        "assets/forged/characters/en_elite_struck/en_elite_struck_rough.webp",
         "content_src/characters/en_elite_struck.json",
         "assets/forged/materials/characters/mat_en_elite_struck_skin.tres",
-        "assets/forged/characters/en_elite_struck/en_elite_struck_mask.png"
+        "assets/forged/characters/en_elite_struck/en_elite_struck_mask.webp"
       ]
     },
     {
@@ -2718,10 +2718,10 @@
       "files": [
         "assets/forged/characters/en_shade_b/en_shade_b.glb",
         "assets/forged/characters/en_shade_b/en_shade_b.json",
-        "assets/forged/characters/en_shade_b/en_shade_b_albedo.png",
+        "assets/forged/characters/en_shade_b/en_shade_b_albedo.webp",
         "assets/forged/characters/en_shade_b/en_shade_b_bake.json",
-        "assets/forged/characters/en_shade_b/en_shade_b_normal.png",
-        "assets/forged/characters/en_shade_b/en_shade_b_rough.png",
+        "assets/forged/characters/en_shade_b/en_shade_b_normal.webp",
+        "assets/forged/characters/en_shade_b/en_shade_b_rough.webp",
         "content_src/characters/en_shade_b.json",
         "assets/forged/materials/characters/mat_en_shade_b_eyes.tres",
         "assets/forged/materials/characters/mat_en_shade_b_skin.tres",
@@ -2739,10 +2739,10 @@
       "files": [
         "assets/forged/characters/en_demon_b/en_demon_b.glb",
         "assets/forged/characters/en_demon_b/en_demon_b.json",
-        "assets/forged/characters/en_demon_b/en_demon_b_albedo.png",
+        "assets/forged/characters/en_demon_b/en_demon_b_albedo.webp",
         "assets/forged/characters/en_demon_b/en_demon_b_bake.json",
-        "assets/forged/characters/en_demon_b/en_demon_b_normal.png",
-        "assets/forged/characters/en_demon_b/en_demon_b_rough.png",
+        "assets/forged/characters/en_demon_b/en_demon_b_normal.webp",
+        "assets/forged/characters/en_demon_b/en_demon_b_rough.webp",
         "content_src/characters/en_demon_b.json",
         "assets/forged/materials/characters/mat_en_demon_b_eyes.tres",
         "assets/forged/materials/characters/mat_en_demon_b_skin.tres",
@@ -2760,13 +2760,13 @@
       "files": [
         "assets/forged/characters/en_brigand_b/en_brigand_b.glb",
         "assets/forged/characters/en_brigand_b/en_brigand_b.json",
-        "assets/forged/characters/en_brigand_b/en_brigand_b_albedo.png",
+        "assets/forged/characters/en_brigand_b/en_brigand_b_albedo.webp",
         "assets/forged/characters/en_brigand_b/en_brigand_b_bake.json",
-        "assets/forged/characters/en_brigand_b/en_brigand_b_normal.png",
-        "assets/forged/characters/en_brigand_b/en_brigand_b_rough.png",
+        "assets/forged/characters/en_brigand_b/en_brigand_b_normal.webp",
+        "assets/forged/characters/en_brigand_b/en_brigand_b_rough.webp",
         "content_src/characters/en_brigand_b.json",
         "assets/forged/materials/characters/mat_en_brigand_b_skin.tres",
-        "assets/forged/characters/en_brigand_b/en_brigand_b_mask.png"
+        "assets/forged/characters/en_brigand_b/en_brigand_b_mask.webp"
       ]
     },
     {
@@ -2780,13 +2780,13 @@
       "files": [
         "assets/forged/characters/en_brigand_c/en_brigand_c.glb",
         "assets/forged/characters/en_brigand_c/en_brigand_c.json",
-        "assets/forged/characters/en_brigand_c/en_brigand_c_albedo.png",
+        "assets/forged/characters/en_brigand_c/en_brigand_c_albedo.webp",
         "assets/forged/characters/en_brigand_c/en_brigand_c_bake.json",
-        "assets/forged/characters/en_brigand_c/en_brigand_c_normal.png",
-        "assets/forged/characters/en_brigand_c/en_brigand_c_rough.png",
+        "assets/forged/characters/en_brigand_c/en_brigand_c_normal.webp",
+        "assets/forged/characters/en_brigand_c/en_brigand_c_rough.webp",
         "content_src/characters/en_brigand_c.json",
         "assets/forged/materials/characters/mat_en_brigand_c_skin.tres",
-        "assets/forged/characters/en_brigand_c/en_brigand_c_mask.png"
+        "assets/forged/characters/en_brigand_c/en_brigand_c_mask.webp"
       ]
     },
     {
@@ -2800,13 +2800,13 @@
       "files": [
         "assets/forged/characters/en_elite_brigand/en_elite_brigand.glb",
         "assets/forged/characters/en_elite_brigand/en_elite_brigand.json",
-        "assets/forged/characters/en_elite_brigand/en_elite_brigand_albedo.png",
+        "assets/forged/characters/en_elite_brigand/en_elite_brigand_albedo.webp",
         "assets/forged/characters/en_elite_brigand/en_elite_brigand_bake.json",
-        "assets/forged/characters/en_elite_brigand/en_elite_brigand_normal.png",
-        "assets/forged/characters/en_elite_brigand/en_elite_brigand_rough.png",
+        "assets/forged/characters/en_elite_brigand/en_elite_brigand_normal.webp",
+        "assets/forged/characters/en_elite_brigand/en_elite_brigand_rough.webp",
         "content_src/characters/en_elite_brigand.json",
         "assets/forged/materials/characters/mat_en_elite_brigand_skin.tres",
-        "assets/forged/characters/en_elite_brigand/en_elite_brigand_mask.png"
+        "assets/forged/characters/en_elite_brigand/en_elite_brigand_mask.webp"
       ]
     },
     {
@@ -2820,13 +2820,13 @@
       "files": [
         "assets/forged/characters/en_revived_b/en_revived_b.glb",
         "assets/forged/characters/en_revived_b/en_revived_b.json",
-        "assets/forged/characters/en_revived_b/en_revived_b_albedo.png",
+        "assets/forged/characters/en_revived_b/en_revived_b_albedo.webp",
         "assets/forged/characters/en_revived_b/en_revived_b_bake.json",
-        "assets/forged/characters/en_revived_b/en_revived_b_normal.png",
-        "assets/forged/characters/en_revived_b/en_revived_b_rough.png",
+        "assets/forged/characters/en_revived_b/en_revived_b_normal.webp",
+        "assets/forged/characters/en_revived_b/en_revived_b_rough.webp",
         "content_src/characters/en_revived_b.json",
         "assets/forged/materials/characters/mat_en_revived_b_skin.tres",
-        "assets/forged/characters/en_revived_b/en_revived_b_mask.png"
+        "assets/forged/characters/en_revived_b/en_revived_b_mask.webp"
       ]
     },
     {
@@ -2840,13 +2840,13 @@
       "files": [
         "assets/forged/characters/en_revived_c/en_revived_c.glb",
         "assets/forged/characters/en_revived_c/en_revived_c.json",
-        "assets/forged/characters/en_revived_c/en_revived_c_albedo.png",
+        "assets/forged/characters/en_revived_c/en_revived_c_albedo.webp",
         "assets/forged/characters/en_revived_c/en_revived_c_bake.json",
-        "assets/forged/characters/en_revived_c/en_revived_c_normal.png",
-        "assets/forged/characters/en_revived_c/en_revived_c_rough.png",
+        "assets/forged/characters/en_revived_c/en_revived_c_normal.webp",
+        "assets/forged/characters/en_revived_c/en_revived_c_rough.webp",
         "content_src/characters/en_revived_c.json",
         "assets/forged/materials/characters/mat_en_revived_c_skin.tres",
-        "assets/forged/characters/en_revived_c/en_revived_c_mask.png"
+        "assets/forged/characters/en_revived_c/en_revived_c_mask.webp"
       ]
     },
     {
@@ -2860,13 +2860,13 @@
       "files": [
         "assets/forged/characters/en_elite_revived/en_elite_revived.glb",
         "assets/forged/characters/en_elite_revived/en_elite_revived.json",
-        "assets/forged/characters/en_elite_revived/en_elite_revived_albedo.png",
+        "assets/forged/characters/en_elite_revived/en_elite_revived_albedo.webp",
         "assets/forged/characters/en_elite_revived/en_elite_revived_bake.json",
-        "assets/forged/characters/en_elite_revived/en_elite_revived_normal.png",
-        "assets/forged/characters/en_elite_revived/en_elite_revived_rough.png",
+        "assets/forged/characters/en_elite_revived/en_elite_revived_normal.webp",
+        "assets/forged/characters/en_elite_revived/en_elite_revived_rough.webp",
         "content_src/characters/en_elite_revived.json",
         "assets/forged/materials/characters/mat_en_elite_revived_skin.tres",
-        "assets/forged/characters/en_elite_revived/en_elite_revived_mask.png"
+        "assets/forged/characters/en_elite_revived/en_elite_revived_mask.webp"
       ]
     },
     {
@@ -2880,13 +2880,13 @@
       "files": [
         "assets/forged/characters/en_straw_man/en_straw_man.glb",
         "assets/forged/characters/en_straw_man/en_straw_man.json",
-        "assets/forged/characters/en_straw_man/en_straw_man_albedo.png",
+        "assets/forged/characters/en_straw_man/en_straw_man_albedo.webp",
         "assets/forged/characters/en_straw_man/en_straw_man_bake.json",
-        "assets/forged/characters/en_straw_man/en_straw_man_normal.png",
-        "assets/forged/characters/en_straw_man/en_straw_man_rough.png",
+        "assets/forged/characters/en_straw_man/en_straw_man_normal.webp",
+        "assets/forged/characters/en_straw_man/en_straw_man_rough.webp",
         "content_src/characters/en_straw_man.json",
         "assets/forged/materials/characters/mat_en_straw_man_skin.tres",
-        "assets/forged/characters/en_straw_man/en_straw_man_mask.png"
+        "assets/forged/characters/en_straw_man/en_straw_man_mask.webp"
       ]
     },
     {
@@ -2900,13 +2900,13 @@
       "files": [
         "assets/forged/characters/en_penitent/en_penitent.glb",
         "assets/forged/characters/en_penitent/en_penitent.json",
-        "assets/forged/characters/en_penitent/en_penitent_albedo.png",
+        "assets/forged/characters/en_penitent/en_penitent_albedo.webp",
         "assets/forged/characters/en_penitent/en_penitent_bake.json",
-        "assets/forged/characters/en_penitent/en_penitent_normal.png",
-        "assets/forged/characters/en_penitent/en_penitent_rough.png",
+        "assets/forged/characters/en_penitent/en_penitent_normal.webp",
+        "assets/forged/characters/en_penitent/en_penitent_rough.webp",
         "content_src/characters/en_penitent.json",
         "assets/forged/materials/characters/mat_en_penitent_skin.tres",
-        "assets/forged/characters/en_penitent/en_penitent_mask.png"
+        "assets/forged/characters/en_penitent/en_penitent_mask.webp"
       ]
     },
     {
@@ -2920,13 +2920,13 @@
       "files": [
         "assets/forged/characters/en_cross_bearer/en_cross_bearer.glb",
         "assets/forged/characters/en_cross_bearer/en_cross_bearer.json",
-        "assets/forged/characters/en_cross_bearer/en_cross_bearer_albedo.png",
+        "assets/forged/characters/en_cross_bearer/en_cross_bearer_albedo.webp",
         "assets/forged/characters/en_cross_bearer/en_cross_bearer_bake.json",
-        "assets/forged/characters/en_cross_bearer/en_cross_bearer_normal.png",
-        "assets/forged/characters/en_cross_bearer/en_cross_bearer_rough.png",
+        "assets/forged/characters/en_cross_bearer/en_cross_bearer_normal.webp",
+        "assets/forged/characters/en_cross_bearer/en_cross_bearer_rough.webp",
         "content_src/characters/en_cross_bearer.json",
         "assets/forged/materials/characters/mat_en_cross_bearer_skin.tres",
-        "assets/forged/characters/en_cross_bearer/en_cross_bearer_mask.png"
+        "assets/forged/characters/en_cross_bearer/en_cross_bearer_mask.webp"
       ]
     },
     {
@@ -2940,13 +2940,13 @@
       "files": [
         "assets/forged/characters/en_sister/en_sister.glb",
         "assets/forged/characters/en_sister/en_sister.json",
-        "assets/forged/characters/en_sister/en_sister_albedo.png",
+        "assets/forged/characters/en_sister/en_sister_albedo.webp",
         "assets/forged/characters/en_sister/en_sister_bake.json",
-        "assets/forged/characters/en_sister/en_sister_normal.png",
-        "assets/forged/characters/en_sister/en_sister_rough.png",
+        "assets/forged/characters/en_sister/en_sister_normal.webp",
+        "assets/forged/characters/en_sister/en_sister_rough.webp",
         "content_src/characters/en_sister.json",
         "assets/forged/materials/characters/mat_en_sister_skin.tres",
-        "assets/forged/characters/en_sister/en_sister_mask.png"
+        "assets/forged/characters/en_sister/en_sister_mask.webp"
       ]
     },
     {
@@ -2960,13 +2960,13 @@
       "files": [
         "assets/forged/characters/en_thrall/en_thrall.glb",
         "assets/forged/characters/en_thrall/en_thrall.json",
-        "assets/forged/characters/en_thrall/en_thrall_albedo.png",
+        "assets/forged/characters/en_thrall/en_thrall_albedo.webp",
         "assets/forged/characters/en_thrall/en_thrall_bake.json",
-        "assets/forged/characters/en_thrall/en_thrall_normal.png",
-        "assets/forged/characters/en_thrall/en_thrall_rough.png",
+        "assets/forged/characters/en_thrall/en_thrall_normal.webp",
+        "assets/forged/characters/en_thrall/en_thrall_rough.webp",
         "content_src/characters/en_thrall.json",
         "assets/forged/materials/characters/mat_en_thrall_skin.tres",
-        "assets/forged/characters/en_thrall/en_thrall_mask.png"
+        "assets/forged/characters/en_thrall/en_thrall_mask.webp"
       ]
     },
     {
@@ -3131,10 +3131,10 @@
       "recipe": "python tools/forge/paint_mood_textures.py thatch",
       "source_material": "painted by formula (straws, courses and stains from seeded noise, no source image)",
       "files": [
-        "assets/forged/textures/tex_thatch/albedo.png",
+        "assets/forged/textures/tex_thatch/albedo.webp",
         "assets/forged/textures/tex_thatch/normal.png",
         "assets/forged/textures/tex_thatch/roughness.png",
-        "assets/forged/textures/tex_thatch/ao.png"
+        "assets/forged/textures/tex_thatch/ao.webp"
       ]
     },
     {
@@ -3177,10 +3177,10 @@
       "recipe": "python tools/forge/paint_mood_textures.py hide",
       "source_material": "painted by formula from the outline in tools/forge/hide_shape.py and seeded noise, no source image",
       "files": [
-        "assets/forged/textures/tex_hide/albedo.png",
-        "assets/forged/textures/tex_hide/normal.png",
-        "assets/forged/textures/tex_hide/roughness.png",
-        "assets/forged/textures/tex_hide/ao.png"
+        "assets/forged/textures/tex_hide/albedo.webp",
+        "assets/forged/textures/tex_hide/normal.webp",
+        "assets/forged/textures/tex_hide/roughness.webp",
+        "assets/forged/textures/tex_hide/ao.webp"
       ]
     },
     {
@@ -3306,7 +3306,7 @@
         "assets/forged/nature/pine-5_lod2.glb",
         "assets/forged/nature/sapling-pine-1.glb",
         "assets/forged/nature/sapling-pine-2.glb",
-        "assets/forged/textures/tex_fir_boughs/albedo.png"
+        "assets/forged/textures/tex_fir_boughs/albedo.webp"
       ]
     },
     {
@@ -3320,7 +3320,7 @@
       "files": [
         "assets/forged/nature/fern-wood-1.glb",
         "assets/forged/nature/fern-wood-2.glb",
-        "assets/forged/textures/tex_fern/albedo.png"
+        "assets/forged/textures/tex_fern/albedo.webp"
       ]
     },
     {
@@ -3378,11 +3378,11 @@
       "recipe": "python tools/forge/paint_mood_textures.py pine_bark needles",
       "source_material": "painted by formulas and seeded noise, no source picture",
       "files": [
-        "assets/forged/textures/tex_pine_bark/albedo.png",
+        "assets/forged/textures/tex_pine_bark/albedo.webp",
         "assets/forged/textures/tex_pine_bark/normal.png",
         "assets/forged/textures/tex_pine_bark/roughness.png",
-        "assets/forged/textures/tex_pine_bark/ao.png",
-        "assets/forged/textures/tex_pine_needles/albedo.png"
+        "assets/forged/textures/tex_pine_bark/ao.webp",
+        "assets/forged/textures/tex_pine_needles/albedo.webp"
       ]
     },
     {
@@ -3407,14 +3407,14 @@
       "recipe": "python tools/forge/paint_tonalite.py",
       "source_material": "painted by formula from seeded noise, no source image",
       "files": [
-        "assets/forged/textures/tex_tonalite/albedo.png",
-        "assets/forged/textures/tex_tonalite/normal.png",
+        "assets/forged/textures/tex_tonalite/albedo.webp",
+        "assets/forged/textures/tex_tonalite/normal.webp",
         "assets/forged/textures/tex_tonalite/roughness.png",
-        "assets/forged/textures/tex_tonalite/ao.png",
-        "assets/forged/textures/tex_tonalite_moss/albedo.png",
-        "assets/forged/textures/tex_tonalite_moss/normal.png",
+        "assets/forged/textures/tex_tonalite/ao.webp",
+        "assets/forged/textures/tex_tonalite_moss/albedo.webp",
+        "assets/forged/textures/tex_tonalite_moss/normal.webp",
         "assets/forged/textures/tex_tonalite_moss/roughness.png",
-        "assets/forged/textures/tex_tonalite_moss/ao.png"
+        "assets/forged/textures/tex_tonalite_moss/ao.webp"
       ]
     },
     {
@@ -3526,9 +3526,9 @@
         "assets/forged/characters/en_straw_film/en_straw_film_light.glb",
         "assets/forged/characters/en_straw_film/en_straw_film_albedo.webp",
         "assets/forged/characters/en_straw_film/en_straw_film_normal.webp",
-        "assets/forged/characters/en_straw_film/en_straw_film_rough.png",
-        "assets/forged/characters/en_straw_film/en_straw_film_ao.png",
-        "assets/forged/characters/en_straw_film/en_straw_film_mask.png",
+        "assets/forged/characters/en_straw_film/en_straw_film_rough.webp",
+        "assets/forged/characters/en_straw_film/en_straw_film_ao.webp",
+        "assets/forged/characters/en_straw_film/en_straw_film_mask.webp",
         "assets/forged/materials/characters/mat_en_straw_film_skin.tres"
       ]
     },
@@ -3545,9 +3545,9 @@
         "assets/forged/characters/en_shade_film/en_shade_film_light.glb",
         "assets/forged/characters/en_shade_film/en_shade_film_albedo.webp",
         "assets/forged/characters/en_shade_film/en_shade_film_normal.webp",
-        "assets/forged/characters/en_shade_film/en_shade_film_rough.png",
-        "assets/forged/characters/en_shade_film/en_shade_film_ao.png",
-        "assets/forged/characters/en_shade_film/en_shade_film_mask.png",
+        "assets/forged/characters/en_shade_film/en_shade_film_rough.webp",
+        "assets/forged/characters/en_shade_film/en_shade_film_ao.webp",
+        "assets/forged/characters/en_shade_film/en_shade_film_mask.webp",
         "assets/forged/materials/characters/mat_en_shade_film_skin.tres"
       ]
     },
@@ -3564,9 +3564,9 @@
         "assets/forged/characters/en_shade_hair/en_shade_hair_light.glb",
         "assets/forged/characters/en_shade_hair/en_shade_hair_albedo.webp",
         "assets/forged/characters/en_shade_hair/en_shade_hair_normal.webp",
-        "assets/forged/characters/en_shade_hair/en_shade_hair_rough.png",
-        "assets/forged/characters/en_shade_hair/en_shade_hair_ao.png",
-        "assets/forged/characters/en_shade_hair/en_shade_hair_mask.png",
+        "assets/forged/characters/en_shade_hair/en_shade_hair_rough.webp",
+        "assets/forged/characters/en_shade_hair/en_shade_hair_ao.webp",
+        "assets/forged/characters/en_shade_hair/en_shade_hair_mask.webp",
         "assets/forged/materials/characters/mat_en_shade_hair_skin.tres"
       ]
     },
@@ -3583,9 +3583,9 @@
         "assets/forged/characters/en_zealot_film/en_zealot_film_light.glb",
         "assets/forged/characters/en_zealot_film/en_zealot_film_albedo.webp",
         "assets/forged/characters/en_zealot_film/en_zealot_film_normal.webp",
-        "assets/forged/characters/en_zealot_film/en_zealot_film_rough.png",
-        "assets/forged/characters/en_zealot_film/en_zealot_film_ao.png",
-        "assets/forged/characters/en_zealot_film/en_zealot_film_mask.png",
+        "assets/forged/characters/en_zealot_film/en_zealot_film_rough.webp",
+        "assets/forged/characters/en_zealot_film/en_zealot_film_ao.webp",
+        "assets/forged/characters/en_zealot_film/en_zealot_film_mask.webp",
         "assets/forged/materials/characters/mat_en_zealot_film_skin.tres"
       ]
     },
@@ -3602,9 +3602,9 @@
         "assets/forged/characters/en_demon_film/en_demon_film_light.glb",
         "assets/forged/characters/en_demon_film/en_demon_film_albedo.webp",
         "assets/forged/characters/en_demon_film/en_demon_film_normal.webp",
-        "assets/forged/characters/en_demon_film/en_demon_film_rough.png",
-        "assets/forged/characters/en_demon_film/en_demon_film_ao.png",
-        "assets/forged/characters/en_demon_film/en_demon_film_mask.png",
+        "assets/forged/characters/en_demon_film/en_demon_film_rough.webp",
+        "assets/forged/characters/en_demon_film/en_demon_film_ao.webp",
+        "assets/forged/characters/en_demon_film/en_demon_film_mask.webp",
         "assets/forged/materials/characters/mat_en_demon_film_skin.tres"
       ]
     },
@@ -3617,7 +3617,7 @@
       "recipe": "python3 tools/forge/houses/surfaces.py tex_house_rubble",
       "source_material": "https://polyhaven.com/a/broken_wall (CC0), 2K",
       "files": [
-        "assets/forged/textures/tex_house_rubble/albedo.png",
+        "assets/forged/textures/tex_house_rubble/albedo.webp",
         "assets/forged/textures/tex_house_rubble/normal.png",
         "assets/forged/textures/tex_house_rubble/roughness.png",
         "assets/forged/textures/tex_house_rubble/ao.png"
@@ -3632,8 +3632,8 @@
       "recipe": "python3 tools/forge/houses/surfaces.py tex_house_stone",
       "source_material": "https://polyhaven.com/a/rock_boulder_dry (CC0), 1K",
       "files": [
-        "assets/forged/textures/tex_house_stone/albedo.png",
-        "assets/forged/textures/tex_house_stone/normal.png",
+        "assets/forged/textures/tex_house_stone/albedo.webp",
+        "assets/forged/textures/tex_house_stone/normal.webp",
         "assets/forged/textures/tex_house_stone/roughness.png",
         "assets/forged/textures/tex_house_stone/ao.png"
       ]
@@ -3647,10 +3647,10 @@
       "recipe": "python3 tools/forge/houses/surfaces.py tex_house_plaster",
       "source_material": "https://polyhaven.com/a/worn_mossy_plasterwall (CC0), 1K",
       "files": [
-        "assets/forged/textures/tex_house_plaster/albedo.png",
-        "assets/forged/textures/tex_house_plaster/normal.png",
+        "assets/forged/textures/tex_house_plaster/albedo.webp",
+        "assets/forged/textures/tex_house_plaster/normal.webp",
         "assets/forged/textures/tex_house_plaster/roughness.png",
-        "assets/forged/textures/tex_house_plaster/ao.png"
+        "assets/forged/textures/tex_house_plaster/ao.webp"
       ]
     },
     {
@@ -3662,7 +3662,7 @@
       "recipe": "python3 tools/forge/houses/surfaces.py tex_house_wood",
       "source_material": "https://polyhaven.com/a/rough_wood (CC0), 1K",
       "files": [
-        "assets/forged/textures/tex_house_wood/albedo.png",
+        "assets/forged/textures/tex_house_wood/albedo.webp",
         "assets/forged/textures/tex_house_wood/normal.png",
         "assets/forged/textures/tex_house_wood/roughness.png",
         "assets/forged/textures/tex_house_wood/ao.png"
@@ -3675,9 +3675,9 @@
       "script": "tools/forge/paint_nave.py",
       "recipe": "python3 tools/forge/paint_nave.py (drawn by script with skia, numpy, scipy and Pillow: splines and numbers in the script)",
       "files": [
-        "assets/forged/textures/tex_nave_saints/albedo.png",
-        "assets/forged/textures/tex_nave_saints/normal.png",
-        "assets/forged/textures/tex_nave_saints/roughness.png"
+        "assets/forged/textures/tex_nave_saints/albedo.webp",
+        "assets/forged/textures/tex_nave_saints/normal.webp",
+        "assets/forged/textures/tex_nave_saints/roughness.webp"
       ]
     },
     {
@@ -3692,8 +3692,8 @@
         "assets/forged/textures/tex_village_props/albedo.webp",
         "assets/forged/textures/tex_village_props/normal.webp",
         "assets/forged/textures/tex_village_props/roughness.png",
-        "assets/forged/textures/tex_village_props/metallic.png",
-        "assets/forged/textures/tex_village_props/ao.png"
+        "assets/forged/textures/tex_village_props/metallic.webp",
+        "assets/forged/textures/tex_village_props/ao.webp"
       ]
     },
     {
@@ -3790,7 +3790,7 @@
         "assets/forged/nature/bare-tree-5.glb",
         "assets/forged/nature/bare-tree-5_lod1.glb",
         "assets/forged/nature/bare-tree-5_lod2.glb",
-        "assets/forged/textures/tex_bare_twigs/albedo.png"
+        "assets/forged/textures/tex_bare_twigs/albedo.webp"
       ]
     },
     {
@@ -3802,10 +3802,10 @@
       "recipe": "python tools/forge/bark_source.py <folder of the source>",
       "source_material": "Poly Haven bark_brown_02 (https://polyhaven.com/a/bark_brown_02), CC0, moss and stains drawn to the bark's own grey brown",
       "files": [
-        "assets/forged/textures/tex_bark_old/albedo.png",
+        "assets/forged/textures/tex_bark_old/albedo.webp",
         "assets/forged/textures/tex_bark_old/normal.png",
         "assets/forged/textures/tex_bark_old/roughness.png",
-        "assets/forged/textures/tex_bark_old/ao.png"
+        "assets/forged/textures/tex_bark_old/ao.webp"
       ]
     },
     {
@@ -3821,7 +3821,7 @@
         "assets/forged/nature/weed-burdock.glb",
         "assets/forged/nature/weed-dock.glb",
         "assets/forged/nature/weed-stalks.glb",
-        "assets/forged/textures/tex_weeds/albedo.png"
+        "assets/forged/textures/tex_weeds/albedo.webp"
       ]
     },
     {
@@ -3847,7 +3847,7 @@
       "recipe": "python -I tools/forge/ground/mud.py <folder of the scans>: integrated from tex_cobble/normal.png",
       "source_material": "tex_cobble (polyhaven/cobblestone-floor-08, CC0)",
       "files": [
-        "assets/forged/textures/tex_cobble/height.png"
+        "assets/forged/textures/tex_cobble/height.webp"
       ]
     },
     {
@@ -3872,8 +3872,8 @@
       "recipe": "python -I tools/forge/ivy_leaves.py",
       "source_material": "none: drawn by the script from the way an ivy leaf is built",
       "files": [
-        "assets/forged/textures/tex_ivy/albedo.png",
-        "assets/forged/textures/tex_ivy/normal.png"
+        "assets/forged/textures/tex_ivy/albedo.webp",
+        "assets/forged/textures/tex_ivy/normal.webp"
       ]
     },
     {

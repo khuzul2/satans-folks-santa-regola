@@ -2,10 +2,10 @@
   "cloth_median_saturation": 0.0,
   "cloth_median_value": 0.1155,
   "files": [
-    "en_elite_brigand_albedo.png",
-    "en_elite_brigand_rough.png",
-    "en_elite_brigand_normal.png",
-    "en_elite_brigand_mask.png"
+    "en_elite_brigand_albedo.webp",
+    "en_elite_brigand_rough.webp",
+    "en_elite_brigand_normal.webp",
+    "en_elite_brigand_mask.webp"
   ],
   "fill_ratio": 0.667,
   "filled_texels": 699422,

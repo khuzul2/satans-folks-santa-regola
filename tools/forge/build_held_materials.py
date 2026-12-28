@@ -35,7 +35,7 @@ MATS = {
 
 def tres(cls: str, tex: str | None, params: dict) -> str:
     ext = ['[ext_resource type="Shader" path="res://shaders/master_world.gdshader" id="1"]',
-           '[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.png" id="2"]']
+           '[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.webp" id="2"]']
     body = ['shader = ExtResource("1")', 'shader_parameter/tex_hatch = ExtResource("2")']
     if tex:
         for i, (slot, f) in enumerate([("albedo_tex", "albedo"), ("roughness_tex", "roughness"), ("normal_tex", "normal"), ("ao_tex", "ao"),

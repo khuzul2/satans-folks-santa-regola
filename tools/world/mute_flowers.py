@@ -1,4 +1,4 @@
-"""One-off (PM1-R2-V): mutes the petals of assets/forged/textures/foliage/Flowers.png to the palette of art-direction.md 1
+"""One-off (PM1-R2-V): mutes the petals of assets/forged/textures/foliage/Flowers.webp to the palette of art-direction.md 1
 (no flat saturated colour: saturation x0.42, value x0.58, a faint warm cast). Reads the original from git (HEAD) when run
 again, so it is idempotent: python tools/world/mute_flowers.py"""
 import io

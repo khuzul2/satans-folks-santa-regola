@@ -27,7 +27,7 @@ HELD = ROOT / "assets" / "forged" / "held"
 OUT = ROOT / "assets" / "forged" / "materials" / "held"
 TEX = ROOT / "assets" / "forged" / "textures"
 SHADER = "res://shaders/master_world.gdshader"
-HATCH = "res://assets/forged/textures/tex_hatch/hatch.png"
+HATCH = "res://assets/forged/textures/tex_hatch/hatch.webp"
 KIT = "res://assets/forged/materials/held/%s.tres"
 
 # slot -> (material file, painted set, target albedo sRGB, shader parameters)

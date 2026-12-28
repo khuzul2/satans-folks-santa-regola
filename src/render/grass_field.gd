@@ -35,10 +35,10 @@ const COVER_ATLAS_PATH: String = "res://assets/forged/groundcover/cover_atlas.pn
 const COVER_SWARD_PATH: String = "res://assets/forged/groundcover/cover_sward.png"
 const FERN_SHADER_PATH: String = "res://shaders/grass_fern.gdshader"
 const FERN_MODELS: Array[String] = ["res://assets/forged/nature/fern-wood-1.glb", "res://assets/forged/nature/fern-wood-2.glb"]
-const FERN_TEXTURE_PATH: String = "res://assets/forged/textures/tex_fern/albedo.png"
+const FERN_TEXTURE_PATH: String = "res://assets/forged/textures/tex_fern/albedo.webp"
 const BUSH_SHADER_PATH: String = "res://shaders/bush.gdshader"
 const WEED_SHADER_PATH: String = "res://shaders/weed.gdshader"
-const WEED_TEXTURE_PATH: String = "res://assets/forged/textures/tex_weeds/albedo.png"
+const WEED_TEXTURE_PATH: String = "res://assets/forged/textures/tex_weeds/albedo.webp"
 ## What stands in for the kit's low plants and flowers (P3-155, tools/forge/build_weeds.py), by the first of these names that theirs begins
 ## with: every MultiMesh gets one of the models. Rosettes of real dock leaves, stems of heart-shaped leaves, dry stalks where flowers were.
 const WEED_MODELS: Dictionary[String, Array] = {

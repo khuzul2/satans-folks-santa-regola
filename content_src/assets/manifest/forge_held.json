@@ -115,12 +115,12 @@
       "credit_line": "Rough Wood by Poly Haven (https://polyhaven.com/a/rough_wood), CC0",
       "purpose": "P3-X wood and leather of the sleepers' tools in the Dream",
       "files": [
-        "assets/forged/textures/tex_ash/albedo.png",
-        "assets/forged/textures/tex_ash/normal.png",
+        "assets/forged/textures/tex_ash/albedo.webp",
+        "assets/forged/textures/tex_ash/normal.webp",
         "assets/forged/textures/tex_ash/roughness.png",
         "assets/forged/textures/tex_ash/ao.png",
-        "assets/forged/textures/tex_leather/albedo.png",
-        "assets/forged/textures/tex_leather/normal.png",
+        "assets/forged/textures/tex_leather/albedo.webp",
+        "assets/forged/textures/tex_leather/normal.webp",
         "assets/forged/textures/tex_leather/roughness.png",
         "assets/forged/textures/tex_leather/ao.png",
         "assets/forged/textures/held_report.json"
@@ -191,13 +191,13 @@
         "assets/forged/materials/held/mat_lantern_horn.tres",
         "assets/forged/materials/held/mat_lantern_horn_dark.tres",
         "assets/forged/textures/tex_lantern/horn_albedo.webp",
-        "assets/forged/textures/tex_lantern/horn_light.png",
+        "assets/forged/textures/tex_lantern/horn_light.webp",
         "assets/forged/textures/tex_lantern/horn_normal.webp",
         "assets/forged/textures/tex_lantern/iron_albedo.webp",
         "assets/forged/textures/tex_lantern/iron_ao.png",
-        "assets/forged/textures/tex_lantern/iron_metallic.png",
+        "assets/forged/textures/tex_lantern/iron_metallic.webp",
         "assets/forged/textures/tex_lantern/iron_normal.webp",
-        "assets/forged/textures/tex_lantern/iron_roughness.png"
+        "assets/forged/textures/tex_lantern/iron_roughness.webp"
       ]
     },
     {

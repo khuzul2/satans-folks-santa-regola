@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Pictures of bare twigs for tools/forge/build_bare_trees.py:
 
-  assets/forged/textures/tex_bare_twigs/albedo.png    dead fir branches and sprays of a bare broad-leaved tree, from above and from the side
+  assets/forged/textures/tex_bare_twigs/albedo.webp    dead fir branches and sprays of a bare broad-leaved tree, from above and from the side
   content_src/models/bare_twigs.json                  where each picture lies and what it spans in metres
 
     python tools/forge/bare_source.py
@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bare_growth import Noise, chains, grow, radii, unit  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT_TEX = ROOT / "assets/forged/textures/tex_bare_twigs/albedo.png"
+OUT_TEX = ROOT / "assets/forged/textures/tex_bare_twigs/albedo.webp"
 OUT_JSON = ROOT / "content_src/models/bare_twigs.json"
 SIZE, PPM, PAD, FINE = 2048, 360, 8, 4           # atlas pixels, pixels per metre, pixels between two pictures, supersampling
 THIN = 2.6                                       # pixels
