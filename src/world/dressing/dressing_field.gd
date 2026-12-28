@@ -127,6 +127,9 @@ func build() -> void:
 		if solids.has(ck):
 			solid_cell = solids[ck]
 		_build_cell(ck, per_cell, solid_cell)
+	var ivy: WallIvy = WallIvy.new()
+	add_child(ivy)
+	ivy.build(poi_pose, field, origin)
 
 
 func _read_pois() -> Dictionary:

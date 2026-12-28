@@ -3862,6 +3862,44 @@
       "files": [
         "assets/forged/world/ground_litter.glb"
       ]
+    },
+    {
+      "id": "tex_ivy",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "P3-156: ivy leaves, sprigs for the distance, old bark and thin shoots for the ivy on the village's walls (albedo with alpha, OpenGL normal)",
+      "script": "tools/forge/ivy_leaves.py",
+      "recipe": "python -I tools/forge/ivy_leaves.py",
+      "source_material": "none: drawn by the script from the way an ivy leaf is built",
+      "files": [
+        "assets/forged/textures/tex_ivy/albedo.png",
+        "assets/forged/textures/tex_ivy/normal.png"
+      ]
+    },
+    {
+      "id": "ivy-walls",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "P3-156: the old ivy on the village's walls, 14 plants, each grown on the stones of its own house, with four levels of detail",
+      "script": "tools/forge/build_ivy.py",
+      "recipe": "godot --headless --path . res://tools/world/dump_walls.tscn; python tools/forge/build_ivy.py; godot --headless --path . res://tools/world/bake_ivy.tscn (again after a house's walls change)",
+      "source_material": "none: grown by the script from content_src/world/ivy.json and the baked houses",
+      "files": [
+        "assets/forged/nature/ivy/ivy_tower.res",
+        "assets/forged/nature/ivy/ivy_nave.res",
+        "assets/forged/nature/ivy/ivy_inn.res",
+        "assets/forged/nature/ivy/ivy_row_1.res",
+        "assets/forged/nature/ivy/ivy_row_2.res",
+        "assets/forged/nature/ivy/ivy_row_3.res",
+        "assets/forged/nature/ivy/ivy_row_5.res",
+        "assets/forged/nature/ivy/ivy_priest.res",
+        "assets/forged/nature/ivy/ivy_baker.res",
+        "assets/forged/nature/ivy/ivy_house_1.res",
+        "assets/forged/nature/ivy/ivy_house_4.res",
+        "assets/forged/nature/ivy/ivy_house_6.res",
+        "assets/forged/nature/ivy/ivy_house_7.res",
+        "assets/forged/nature/ivy/ivy_herbalist.res"
+      ]
     }
   ]
 }
