@@ -1,0 +1,7 @@
+{
+  "comment": "Recipes of tools/forge/forge_burial_tools.py, metres. The spade: shoulder and tip below its cross grip.",
+  "items": [
+    {"id": "grave_spade", "builder": "spade", "budget_triangles": 1600, "params": {"seed": 5, "shoulder": 0.80, "tip": 1.14, "wide": 0.185, "shoe_from": -0.93}},
+    {"id": "hand_bier", "builder": "bier", "budget_triangles": 2500, "params": {"seed": 8, "poles_apart": 0.64, "deck": 0.25, "long": 2.7, "deck_wide": 0.88, "deck_long": 1.66, "slats": 9, "feet_at": 0.74}}
+  ]
+}

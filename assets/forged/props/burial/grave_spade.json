@@ -1,0 +1,43 @@
+{
+  "budget_triangles": 1600,
+  "bytes": 60372,
+  "id": "grave_spade",
+  "kind": "made",
+  "params": {
+    "seed": 5,
+    "shoe_from": -0.93,
+    "shoulder": 0.8,
+    "tip": 1.14,
+    "wide": 0.185
+  },
+  "parts": {
+    "Load": {
+      "high": [
+        0.1,
+        -0.853,
+        0.125
+      ],
+      "low": [
+        -0.105,
+        -1.132,
+        -0.051
+      ],
+      "triangles": 640
+    },
+    "Spade": {
+      "high": [
+        0.094,
+        0.017,
+        0.019
+      ],
+      "low": [
+        -0.094,
+        -1.142,
+        -0.02
+      ],
+      "triangles": 886
+    }
+  },
+  "triangles": 1526,
+  "units": "metres, Y up (Godot)"
+}

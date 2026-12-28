@@ -1,28 +1,14 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/props/burial/wrapped_dead.gd" id="1_script"]
-[ext_resource type="Material" path="res://assets/forged/materials/mat_nave_linen.tres" id="2_linen"]
-
-[sub_resource type="CapsuleMesh" id="Body"]
-material = ExtResource("2_linen")
-radius = 0.13
-height = 1.74
 
 [node name="WrappedDead" type="Node3D"]
 script = ExtResource("1_script")
 
 [node name="Near" type="MeshInstance3D" parent="."]
-transform = Transform3D(1.7, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
-mesh = SubResource("Body")
+visibility_range_end = 9.0
+visibility_range_end_margin = 0.5
 
-[node name="hold_head_l" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, -0.05, -0.55)
-
-[node name="hold_head_r" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, -0.05, -0.55)
-
-[node name="hold_feet_l" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 0, 0.7)
-
-[node name="hold_feet_r" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 0, 0.7)
+[node name="Far" type="MeshInstance3D" parent="."]
+visibility_range_begin = 9.0
+visibility_range_begin_margin = 0.5
