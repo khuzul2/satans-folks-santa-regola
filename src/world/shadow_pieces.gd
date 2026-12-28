@@ -40,7 +40,7 @@ static func wants(mi: MeshInstance3D) -> bool:
 
 static func _split(mi: MeshInstance3D) -> void:
 	var source: ArrayMesh = mi.mesh as ArrayMesh
-	var cut: ShadowSet = load(set_path(source.resource_path)) as ShadowSet
+	var cut: ShadowSet = load(pieces_path(source.resource_path)) as ShadowSet
 	if cut == null:
 		return                       # the building casts as one mesh
 	for i: int in cut.pieces.size():
@@ -56,7 +56,7 @@ static func _split(mi: MeshInstance3D) -> void:
 
 
 ## Where the pieces of the building mesh at `mesh_path` lie.
-static func set_path(mesh_path: String) -> String:
+static func pieces_path(mesh_path: String) -> String:
 	return mesh_path.trim_suffix(MESH_END) + SET_END
 
 
@@ -155,40 +155,42 @@ class _Surface:
 	var indices: PackedInt32Array = PackedInt32Array()
 	var _at: Dictionary[Vector3, int] = {}               # place -> vertex, over everything taken
 	var _seen: Dictionary[int, int] = {}                 # vertex of the source surface taken last -> vertex
+	var _from: PackedVector3Array = PackedVector3Array()             # that surface's own corners
+	var _from_normals: PackedVector3Array = PackedVector3Array()     # empty where the places are enough
+	var _from_uvs: PackedVector2Array = PackedVector2Array()
 
 	## Takes the triangles `index` of a source surface over. `bare`: places only, else normals and UVs too.
 	func take(arrays: Array, index: PackedInt32Array, bare: bool) -> void:
-		var from: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var from_normals: PackedVector3Array = PackedVector3Array()
-		var from_uvs: PackedVector2Array = PackedVector2Array()
-		if not bare:
-			from_normals = arrays[Mesh.ARRAY_NORMAL]
-			if arrays[Mesh.ARRAY_TEX_UV] != null:
-				from_uvs = arrays[Mesh.ARRAY_TEX_UV]
+		_from = arrays[Mesh.ARRAY_VERTEX]
+		_from_normals = PackedVector3Array() if bare else arrays[Mesh.ARRAY_NORMAL]
+		_from_uvs = PackedVector2Array() if bare or arrays[Mesh.ARRAY_TEX_UV] == null else arrays[Mesh.ARRAY_TEX_UV]
 		_seen.clear()
-		for v: int in index:
-			if not _seen.has(v):
-				var place: Vector3 = from[v]
-				if bare and _at.has(place):
-					_seen[v] = _at[place]
-				else:
-					_seen[v] = verts.size()
-					verts.append(place)
-					if bare:
-						_at[place] = _seen[v]
-					else:
-						normals.append(from_normals[v])
-						if not from_uvs.is_empty():
-							uvs.append(from_uvs[v])
-			indices.append(_seen[v])
+		indices.append_array(known(index))
 
-	## The indices of a distance level of the surface taken last, for the vertices here.
+	## The indices `index` of the surface taken last, for the vertices here. A distance level may stand on corners of its own that
+	## the full surface never uses (HouseShell's do): those are taken over with it.
 	func known(index: PackedInt32Array) -> PackedInt32Array:
 		var out: PackedInt32Array = PackedInt32Array()
 		out.resize(index.size())
 		for i: int in index.size():
-			out[i] = _seen[index[i]]
+			var v: int = index[i]
+			if not _seen.has(v):
+				_seen[v] = _vertex(v)
+			out[i] = _seen[v]
 		return out
+
+	func _vertex(v: int) -> int:
+		var place: Vector3 = _from[v]
+		if _from_normals.is_empty():
+			if not _at.has(place):
+				_at[place] = verts.size()
+				verts.append(place)
+			return _at[place]
+		verts.append(place)
+		normals.append(_from_normals[v])
+		if not _from_uvs.is_empty():
+			uvs.append(_from_uvs[v])
+		return verts.size() - 1
 
 	func add_to(mesh: ArrayMesh, material: Material, lods: Dictionary = {}) -> void:
 		var arrays: Array = []

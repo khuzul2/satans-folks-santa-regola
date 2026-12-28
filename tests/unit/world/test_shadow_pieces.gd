@@ -13,7 +13,7 @@ func test_every_baked_mesh_casts_the_same_triangles_from_its_saved_pieces() -> v
 		if not file.ends_with(ShadowPieces.MESH_END):
 			continue
 		var source: ArrayMesh = load(DIR % file) as ArrayMesh
-		var pieces: ShadowSet = load(ShadowPieces.set_path(DIR % file)) as ShadowSet
+		var pieces: ShadowSet = load(ShadowPieces.pieces_path(DIR % file)) as ShadowSet
 		assert_true(pieces != null, file + ": baked with its shadow pieces (tools/world/bake_buildings.gd)")
 		if pieces == null:
 			continue
