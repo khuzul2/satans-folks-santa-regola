@@ -141,6 +141,7 @@ class Town extends RefCounted:
 
 static var _town: Town = null
 static var use_bake: bool = true              # off: the tests of the building itself
+static var _reader: Thread = null             # reading the bake
 
 
 ## The town, made once: meshes and shapes are shared by every DreamTown. All in one go.
@@ -152,11 +153,27 @@ static func town() -> Town:
 	return _town
 
 
-## Starts reading the bake in a thread, for `town` or `build_spread` to take up.
+## Starts reading the bake in a thread, for `town` or `build_spread` to take up. A thread of its own and not
+## ResourceLoader.load_threaded_request: that reads on one of the engine's few pool threads. Meshes compile shaders that
+## were never drawn as they are read, and wait for it; the pool does the compiling. While the first pictures are drawn
+## the pool's other threads can all be waiting too, and with no shader cache (the first start of a build) the game then
+## stands still for good.
 static func request_bake() -> void:
-	if _town == null and _has_bake() \
-			and ResourceLoader.load_threaded_get_status(DreamTownBake.PATH) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-		ResourceLoader.load_threaded_request(DreamTownBake.PATH)
+	if _town == null and _reader == null and _has_bake():
+		_reader = Thread.new()
+		if _reader.start(_read) != OK:
+			_reader = null
+
+
+static func _read() -> Resource:
+	return load(DreamTownBake.PATH)
+
+
+## Waits for a read that nobody has taken up: a thread may not be running when the program ends.
+static func finish_reading() -> void:
+	if _reader != null:
+		_reader.wait_to_finish()
+		_reader = null
 
 
 static func _has_bake() -> bool:
@@ -167,9 +184,13 @@ static func _has_bake() -> bool:
 static func load_bake() -> Town:
 	if not _has_bake():
 		return null
-	var asked: bool = ResourceLoader.load_threaded_get_status(DreamTownBake.PATH) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE
-	var bake: DreamTownBake = (ResourceLoader.load_threaded_get(DreamTownBake.PATH) if asked
-			else load(DreamTownBake.PATH)) as DreamTownBake
+	var read: Resource = null
+	if _reader != null:
+		read = _reader.wait_to_finish()
+		_reader = null
+	else:
+		read = load(DreamTownBake.PATH)
+	var bake: DreamTownBake = read as DreamTownBake
 	if bake == null:
 		return null
 	return bake.to_town(pane_material(), _wet_material())
@@ -192,7 +213,7 @@ static func build_spread(host: Node, progress: Callable = Callable()) -> bool:
 	var tree: SceneTree = host.get_tree()
 	if _has_bake():
 		request_bake()
-		while ResourceLoader.load_threaded_get_status(DreamTownBake.PATH) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		while _reader != null and _reader.is_alive():
 			await tree.process_frame
 			if not is_instance_valid(host) or not host.is_inside_tree():
 				return false

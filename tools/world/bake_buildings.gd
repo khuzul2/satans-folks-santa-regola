@@ -15,6 +15,7 @@ extends Node
 ##                                                   every trimesh module plus the convex shapes of props)
 ##                                          and the kept nodes untouched (doors keep their door_id, lights their group)
 ##   scenes/world/buildings/<id>_mesh.res, _glow.res, _solid.res    the merged resources
+##   scenes/world/buildings/<id>_shadow.res                         the mesh again, cut up for the shadows (ShadowPieces)
 ##   scenes/world/poi/<id>.tscn            thin wrapper PlaceLoader instances at the POI centre
 ## Draw calls of a baked place = surfaces of Mesh + Glow + the kept nodes' own meshes (door leaves).
 ## Run: python tools/gd.py tool res://tools/world/bake_buildings.tscn [-- --only=poi_baker]
@@ -170,7 +171,8 @@ func bake(id: String) -> int:
 	if solid_mesh.get_surface_count() > 0:
 		var mesh_node: MeshInstance3D = MeshInstance3D.new()
 		mesh_node.name = "Mesh"
-		mesh_node.mesh = _save_res(solid_mesh, id + "_mesh.res")
+		mesh_node.mesh = _save_res(solid_mesh, id + ShadowPieces.MESH_END)
+		_save_res(ShadowPieces.pieces_of(solid_mesh), id + ShadowPieces.SET_END)
 		root.add_child(mesh_node)
 		mesh_node.owner = root
 		root.move_child(mesh_node, 0)
