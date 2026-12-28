@@ -147,6 +147,16 @@ uniform sampler2D tex_forest_floor_albedo : source_color, hint_default_white, fi
 uniform sampler2D tex_forest_floor_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_forest_floor_roughness : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_forest_floor_ao : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+// Under the trees another picture lies over that layer: needles, twigs, moss and old leaves (tools/forge/ground/woods.py)
+uniform bool woods_on = false;
+uniform sampler2D tex_woods_albedo : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;     // grey, only its moss is green
+uniform sampler2D tex_woods_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_woods_relief : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;      // as the mud's
+uniform float woods_tile = 8.0;                                        // metres
+uniform float woods_deep = 0.05;                                       // metres between its lowest and highest point
+uniform float woods_gain = 1.0;                                        // against the meadow's ground: under trees it is dark, as the turf beside it
+uniform float woods_matte : hint_range(0.0, 1.0) = 0.9;               // needles and moss mirror no sky: with it the bare patches lay like pools in the turf
+uniform vec3 woods_moss = vec3(0.020, 0.029, 0.012);                   // linear: half the moss of the square, which lies in the open
 uniform sampler2D tex_rock_albedo : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_rock_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_rock_roughness : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -463,6 +473,8 @@ void fragment() {
 	float mire_fine = 0.5;        // one noise sample: the grit and the pools' ragged shore
 	float lip = 0.0;              // mud pushed up beside prints and wheel tracks: it catches the sky
 	float mud_high = 0.0;         // the mud's own relief here, -0.5 its lowest hollow to 0.5 its highest clod
+	float woods = 0.0;            // the share of the woods' own floor in the forest layer
+	float woods_seen = 0.0;       // and in the ground as a whole
 	float mud_lean = 0.0;         // ... and how far it leans away from the ground's own slope
 	float earth_mud = 0.0;        // MOOD-6: the mud layer's share: bare earth by the lanes is dark too
 	float mire_act = 0.0;         // the mud's own relief and gloss: by day and on wet nights, never on a dry night
@@ -584,6 +596,9 @@ void fragment() {
 		vec4 c0 = vec4(0.0), c1 = vec4(0.0), c2 = vec4(0.0), c3 = vec4(0.0);
 		vec4 h = vec4(-1.0);
 		vec3 relief = vec3(1.0, 0.5, 0.53);    // the mud's: occlusion, height, roughness
+		vec3 woods_relief = relief;
+		vec3 p_woods = v_world_pos;
+		float moss_k = 0.0;
 		float a0 = 1.0, a1 = 1.0, a2 = 1.0, a3 = 1.0;
 		if (sw.r > 0.004) {
 			if (near_k > 0.0) {
@@ -600,12 +615,29 @@ void fragment() {
 			h.r = a0 * 0.6 + luma(c0.rgb) * 0.4;
 		}
 		if (sw.g > 0.004) {
-			c1 = flat_a(tex_forest_floor_albedo, v_world_pos, dPx, dPy, ts.y, stk);
-			if (stk < 1.0) {
-				c1.rgb = mix(c1.rgb, flat_y_far(tex_forest_floor_albedo, v_world_pos, dPx, dPy, ts.y), far_k * (1.0 - stk));
+			if (woods_on && forest_k > 0.05) {
+				float w1 = 1.0 / woods_tile;
+				if (near_k > 0.0) {
+					p_woods.xz += relief_slide(tex_woods_relief, 1, v_world_pos.xz, dPx.xz, dPy.xz, w1, woods_deep * near_k * smoothstep(0.0, 0.5, sw.g), lie);
+				}
+				woods_relief = flat_y(tex_woods_relief, p_woods, dPx, dPy, w1).rgb;
+				woods = smoothstep(0.35, 0.6, forest_k + (woods_relief.g - 0.5) * 0.6 + (nz_value(v_world_pos.xz * 0.9) - 0.5) * 0.3);
 			}
-			c1.rgb *= layer_gain.y;
-			a1 = flat_y(tex_forest_floor_ao, v_world_pos, dPx, dPy, ts.y).r;
+			if (woods < 1.0) {
+				c1 = flat_a(tex_forest_floor_albedo, v_world_pos, dPx, dPy, ts.y, stk);
+				if (stk < 1.0) {
+					c1.rgb = mix(c1.rgb, flat_y_far(tex_forest_floor_albedo, v_world_pos, dPx, dPy, ts.y), far_k * (1.0 - stk));
+				}
+				c1.rgb *= layer_gain.y;
+				a1 = flat_y(tex_forest_floor_ao, v_world_pos, dPx, dPy, ts.y).r;
+			}
+			if (woods > 0.0) {
+				vec3 floor_c = flat_y(tex_woods_albedo, p_woods, dPx, dPy, 1.0 / woods_tile).rgb;
+				floor_c = mix(floor_c, flat_y_far(tex_woods_albedo, v_world_pos, dPx, dPy, 1.0 / woods_tile), far_k * 0.6);
+				moss_k = woods * clamp((floor_c.g - floor_c.r) / max(luma(floor_c) * 0.36, 0.001), 0.0, 1.0);
+				c1.rgb = mix(c1.rgb, floor_c, woods);
+				a1 = mix(a1, woods_relief.r, woods);
+			}
 			h.g = a1 * 0.6 + luma(c1.rgb) * 0.4;
 		}
 		// Rock: triplanar, and it also takes over where the ground is steep, whatever the splat says.
@@ -638,7 +670,8 @@ void fragment() {
 		rock_w = bw.b;
 		au_soil = clamp(1.0 - bw.a - bw.b, 0.0, 1.0);
 		earth_mud = bw.r;
-		mud_high = (relief.g - 0.5) * bw.r;
+		woods_seen = bw.g * woods;
+		mud_high = (relief.g - 0.5) * bw.r + (woods_relief.g - 0.5) * woods_seen;
 		if (use_ctl) {
 			c0.rgb = retint(c0.rgb, road_color, layer_ref.x, 0.85);
 			vec3 ground = mix(scree_color, grass_color, meadow);
@@ -650,6 +683,8 @@ void fragment() {
 			ground = mix(ground, forest_color * far_hill_floor, hill_k);
 			c2.rgb *= mix(vec3(1.0), far_hill_rock, hill_k);
 			c1.rgb = retint(c1.rgb, ground, layer_ref.y, 0.88);
+			c1.rgb = mix(c1.rgb, woods_moss * (luma(c1.rgb) / max(luma(ground), 0.001)), moss_k);
+			c1.rgb *= mix(1.0, woods_gain, woods);
 			c2.rgb = retint(c2.rgb, mix(c2.rgb, scree_color * 0.8, 0.3), layer_ref.z, 0.0);
 		}
 		albedo = (c0.rgb * bw.r + c1.rgb * bw.g + c2.rgb * bw.b + c3.rgb * bw.a);
@@ -688,7 +723,7 @@ void fragment() {
 			float on_road = use_ctl ? road_k : 0.0;
 			float gg = ground_grunge;
 			albedo *= 1.0 - 0.38 * damp * gg * (1.0 - 0.8 * mire * day_k);   // by day only: the approved nights keep the stains
-			float litter_k = patch_a * (bw.g + 0.25 * bw.r) * 0.6 * gg;
+			float litter_k = patch_a * (bw.g * (1.0 - 0.8 * woods) + 0.25 * bw.r) * 0.6 * gg;      // the woods' floor has its own leaves
 			if (litter_k > 0.0) {
 				albedo = mix(albedo, vec3(0.115, 0.066, 0.030) * (0.6 + 0.9 * nz_value(gp * 7.0)), litter_k);
 			}
@@ -769,8 +804,16 @@ void fragment() {
 			rough += bw.r * 0.9;
 		}
 		if (bw.g > 0.02) {
-			rough += bw.g * flat_y(tex_forest_floor_roughness, v_world_pos, dPx, dPy, ts.y).r;
-			nsum += bw.g * (flat_y_normal_s(tex_forest_floor_normal, v_world_pos, dPx, dPy, ts.y, Ng, normal_scale, nk) - Ng);
+			if (woods < 1.0) {
+				rough += bw.g * (1.0 - woods) * flat_y(tex_forest_floor_roughness, v_world_pos, dPx, dPy, ts.y).r;
+				nsum += bw.g * (1.0 - woods) * (flat_y_normal_s(tex_forest_floor_normal, v_world_pos, dPx, dPy, ts.y, Ng, normal_scale, nk) - Ng);
+			}
+			if (woods > 0.0) {
+				rough += bw.g * woods * max(woods_relief.b, 0.6);
+				vec3 lump = flat_y_normal(tex_woods_normal, p_woods, dPx, dPy, 1.0 / woods_tile, Ng, normal_scale);
+				nsum += bw.g * woods * (lump - Ng);
+				mud_lean += bw.g * woods * (1.0 - dot(lump, Ng));
+			}
 		} else {
 			rough += bw.g * 0.9;
 		}
@@ -1275,7 +1318,7 @@ void fragment() {
 	SPECULAR *= house_gloss;
 	v_gloss *= house_gloss;
 	SPECULAR *= mix(1.0, yard_day_spec, cobble_w * min(2.0 * yard_k, 1.0) * day_k);
-	SPECULAR *= 1.0 - sward_ground_matte * sward_under;
+	SPECULAR *= 1.0 - max(sward_ground_matte * sward_under, woods_matte * woods_seen);
 	SPECULAR *= 1.0 - trunk_mist;
 	// the backdrop is matt, but takes the open sky's faint light as anything of the engine's own does
 	SPECULAR = mix(SPECULAR, 0.5, far_wood);

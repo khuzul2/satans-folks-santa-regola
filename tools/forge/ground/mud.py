@@ -112,11 +112,16 @@ def bilinear(a: np.ndarray, iu: np.ndarray, iv: np.ndarray, fu: np.ndarray, fv: 
     return (a2[i00] * (1 - fu) + a2[i10] * fu) * (1 - fv) + (a2[i01] * (1 - fu) + a2[i11] * fu) * fv
 
 
-def compose(folder: Path, n: int) -> dict[str, np.ndarray]:
-    """The tile before grading: d colour (linear), n normal, h height in metres, a occlusion, r roughness."""
+def compose(folder: Path, n: int, kinds: tuple = SCANS, shares: tuple = SHARES, ragged: float = 0.34, even: bool = False) -> dict[str, np.ndarray]:
+    """The tile before grading: d colour (linear), n normal, h height in metres, a occlusion, r roughness.
+
+    `ragged` is how far (metres) the borders of the patches wander; `even` brings the occlusion of all scans to one level.
+    """
     px = n / TILE_M
     rng = np.random.default_rng(66)
-    scans = [prepare(folder, scan, wide, px) for scan, wide in SCANS]
+    scans = [prepare(folder, scan, wide, px) for scan, wide in kinds]
+    if even:
+        scans = [(*s[:3], .6 + .14 * (s[3] - s[3].mean()) / s[3].std(), *s[4:]) for s in scans]
     yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
 
     # patch centres: a jittered hex grid on the torus
@@ -129,12 +134,12 @@ def compose(folder: Path, n: int) -> dict[str, np.ndarray]:
     cx = np.array(cx, np.float32)
     cy = np.array(cy, np.float32)
     count = len(cx)
-    wx = (fbm(n, 24, 2, 5) - .5) * 0.34 * px      # ragged borders
-    wy = (fbm(n, 24, 2, 6) - .5) * 0.34 * px
+    wx = (fbm(n, 24, 2, 5) - .5) * ragged * px      # ragged borders
+    wy = (fbm(n, 24, 2, 6) - .5) * ragged * px
     # which scan: by slow noise, so that like patches lie together, in the shares asked for
     kind = fbm(n, 4, 2, 11)
     rank = np.argsort(np.argsort(kind[cy.astype(int) % n, cx.astype(int) % n] + rng.uniform(-.03, .03, count))) / count
-    which = np.where(rank < SHARES[0], 0, np.where(rank < SHARES[1], 1, np.where(rank < SHARES[2], 2, 3)))
+    which = np.where(rank < shares[0], 0, np.where(rank < shares[1], 1, np.where(rank < shares[2], 2, 3)))
     turn = rng.uniform(0, 2 * np.pi, count)
     ox = rng.uniform(0, TURN_PX, count)
     oy = rng.uniform(0, TURN_PX, count)
@@ -245,16 +250,20 @@ def export_mud(z: dict[str, np.ndarray], out: Path) -> None:
     d *= np.exp(np.clip(fine * .5, -.6, .6))[..., None]
     d *= mean / (d @ LUMA).mean()
     Image.fromarray(bytes_of(np.clip(srgb(d), 0, 1))).save(out / "albedo.webp", quality=88, method=4)
+    export_relief(z, out, 1.45, "mud")
 
+
+def export_relief(z: dict[str, np.ndarray], out: Path, lean: float, what: str, quality: tuple[int, int] = (90, 92)) -> None:
+    """Writes normal and relief of a tile, each at its WebP quality; `lean` strengthens the slopes of the normal."""
     h = z["h"]
     lo, hi = np.percentile(h, (.3, 99.7))
     level = np.clip((h - lo) / (hi - lo), 0, 1)
-    print("height range %.3f m" % (hi - lo), "mean", level.mean().round(3))
+    print(what, "height range %.3f m" % (hi - lo), "mean", level.mean().round(3))
     n = z["n"]
     n = n / np.linalg.norm(n, axis=2, keepdims=True)
-    n[..., :2] *= 1.45
+    n[..., :2] *= lean
     n /= np.linalg.norm(n, axis=2, keepdims=True)
-    Image.fromarray(bytes_of(np.clip(n * .5 + .5, 0, 1))).save(out / "normal.webp", quality=90, method=4)
+    Image.fromarray(bytes_of(np.clip(n * .5 + .5, 0, 1))).save(out / "normal.webp", quality=quality[0], method=4)
 
     # relief, at half the size. Occlusion: the scans' own, plus the hollows of the composed ground (its height under a broad average).
     q = half(half(half(h)))
@@ -269,7 +278,7 @@ def export_mud(z: dict[str, np.ndarray], out: Path) -> None:
     rough = half(z["r"])
     rough = (rough - rough.mean()) / rough.std()
     rough = np.clip(.53 + .07 * rough - .03 * np.tanh(-cavity), .3, .85)
-    Image.fromarray(bytes_of(np.stack([ao, half(level), rough], -1))).save(out / "relief.webp", lossless=False, quality=92, method=4)
+    Image.fromarray(bytes_of(np.stack([ao, half(level), rough], -1))).save(out / "relief.webp", lossless=False, quality=quality[1], method=4)
 
 
 def cobble_height(normal: Path) -> np.ndarray:

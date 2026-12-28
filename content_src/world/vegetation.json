@@ -387,7 +387,11 @@
   },
   "fallen-log-1": {
    "kind": "small",
-   "mesh": "res://scenes/world/props/dressing/fallen_log_1.tscn",
+   "mesh": "res://assets/forged/nature/forest-log-1.glb",
+   "others": [
+    "res://assets/forged/nature/forest-log-2.glb"
+   ],
+   "lies": true,
    "scale": [
     0.9,
     1.6
@@ -399,7 +403,8 @@
   },
   "stump-1": {
    "kind": "rock",
-   "mesh": "res://scenes/world/props/dressing/stump_1.tscn",
+   "mesh": "res://assets/forged/nature/forest-stump.glb",
+   "lies": true,
    "scale": [
     0.8,
     1.6
@@ -414,7 +419,11 @@
   },
   "branch-pile": {
    "kind": "small",
-   "mesh": "res://scenes/world/props/dressing/branch_pile.tscn",
+   "mesh": "res://assets/forged/nature/forest-branches-1.glb",
+   "others": [
+    "res://assets/forged/nature/forest-branches-2.glb"
+   ],
+   "lies": true,
    "scale": [
     0.9,
     1.6

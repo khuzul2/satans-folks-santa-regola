@@ -36,6 +36,17 @@
       "shader_uses": "by day only: terrain_master.tres road_map (the sward tint), grass cover road_map (the turf cards)"
     },
     {
+      "id": "world_woods_bare",
+      "script": "tools/world/scatter_forest.py",
+      "recipe": "where needles, leaves and moss lie under the trees instead of turf: RGBA, 1 px per metre, G the bare share, A the frost weight of open ground",
+      "source_material": null,
+      "source_licence": "original (CC0)",
+      "paths": [
+        "assets/forged/world/woods_bare.png"
+      ],
+      "shader_uses": "GrassField.rebuild_mask starts from it (turf cards and the sward tint of the ground)"
+    },
+    {
       "id": "world_road_mud",
       "script": "content_src/world/splat.py",
       "recipe": "the roads of ground_road.png without the turf's edge shift: RGB, R signed distance, G half width, B area share",

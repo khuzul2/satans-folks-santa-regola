@@ -39,6 +39,12 @@ func _ready() -> void:
 	var litter: GroundLitter = GroundLitter.new()
 	litter.name = "GroundLitter"
 	add_child(litter)
+	var floor_of_the_forest: ForestFloor = ForestFloor.new()
+	floor_of_the_forest.name = "ForestFloor"
+	add_child(floor_of_the_forest)
+	var fallen: FallenTrees = FallenTrees.new()
+	fallen.name = "FallenTrees"
+	add_child(fallen)
 
 
 func build() -> void:
