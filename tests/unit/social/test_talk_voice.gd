@@ -57,6 +57,29 @@ func test_a_recording_is_named_after_its_words() -> void:
 	assert_true(ResourceLoader.exists(TalkVoice.path_of(NPC, "Mice.")), "the tool and the game name it alike")
 
 
+func test_everybody_grown_has_a_voice_that_is_there_and_no_child_has() -> void:
+	var looks: VillageLooks = VillageLooks.load_default()
+	var heard: Dictionary[StringName, int] = {}
+	for id: String in looks.people:
+		var voice: StringName = TalkVoice.voice_of(StringName(id))
+		assert_true(DirAccess.dir_exists_absolute("%s/%s" % [TalkVoice.DIR, voice]) and voice != &"", "%s speaks as '%s'" % [id, voice])
+		assert_eq(TalkVoice.voice_of(StringName(id)), voice)
+		heard[voice] = heard.get(voice, 0) + 1
+	assert_eq(heard.keys().filter(func(v: StringName) -> bool: return not String(v).begins_with("npc_")).size(), 12, "every voice is used")
+	for id: String in looks.child_sex:
+		assert_eq(TalkVoice.voice_of(StringName(id)), &"", "%s is a child" % id)
+
+
+func test_a_villager_with_a_number_behind_the_name_keeps_the_voice() -> void:
+	assert_eq(TalkVoice.voice_of(&"amb_01#2"), TalkVoice.voice_of(&"amb_01"))
+	assert_true(String(TalkVoice.voice_of(&"amb_01")).begins_with("folk_m_"))
+
+
+func test_the_subtitle_stands_as_long_as_the_voice() -> void:
+	assert_true(TalkVoice.seconds_of(NPC, MICE) > 0.1)
+	assert_eq(TalkVoice.seconds_of(NPC, ODD), 0.0)
+
+
 func test_the_answer_then_the_line_then_satan() -> void:
 	_talk.answered.emit(WOMAN)
 	_talk.line_shown.emit(_line(MICE, EAR))

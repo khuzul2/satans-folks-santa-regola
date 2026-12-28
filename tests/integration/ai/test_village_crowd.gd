@@ -15,6 +15,14 @@ class StillBrain:
 		actor.play(&"idle")
 
 
+## The day's routine and nothing else.
+class RoutineBrain:
+	extends VillagerBrain
+
+	func tick(delta: float) -> void:
+		_routine(delta)
+
+
 var watch: VillageWatch
 var people: Array[CombatActor] = []
 
@@ -32,12 +40,12 @@ func _village(hour: float) -> void:
 	watch = VillageWatch.make(arena)
 
 
-func _person(id: StringName, at: Vector3, face: Vector3, watchman: bool = false) -> CombatActor:
+func _person(id: StringName, at: Vector3, face: Vector3, watchman: bool = false, routine: bool = false) -> CombatActor:
 	var profile: ActorDef = Content.actor(&"en_watchman" if watchman else &"en_villager")
 	var a: CombatActor = profile.scene.instantiate() as CombatActor
 	a.fixed_id = id
 	a.civil = true
-	a.brain_maker = func() -> Brain: return StillBrain.new()
+	a.brain_maker = func() -> Brain: return RoutineBrain.new() if routine else StillBrain.new()
 	arena.add_child(a)
 	a.global_position = at
 	var d: Vector3 = face - at
@@ -131,3 +139,26 @@ func test_the_people_about_do_not_put_off_a_burial() -> void:
 	player.global_position = Vector3(0.0, 0.05, 60.0)
 	burial.refresh(false)
 	assert_true(burial.active, "a burial with thirty of the village out")
+
+
+## The player on the very spot somebody walks to (the Regola, plan step 7): they stop beside the player instead of walking round and
+## round, and take their spot once it is free.
+func test_who_finds_the_player_on_their_spot_waits_beside_them() -> void:
+	await _village(11.0)
+	player.global_position = Vector3(0.0, 0.05, 0.0)
+	var a: CombatActor = _person(&"amb_01", Vector3(1.2, 0.0, 3.0), Vector3.ZERO, false, true)
+	await frames(5)
+	var brain: VillagerBrain = a.brain as VillagerBrain
+	brain.goal = Vector3(-0.15, 0.0, 0.35)
+	brain.goal_speed = 1.2
+	await frames(60 * 5)
+	var stood: Vector3 = a.global_position
+	var most: float = 0.0
+	for i: int in range(60 * 3):
+		await tree.physics_frame
+		most = maxf(most, a.global_position.distance_to(stood))
+	assert_true(most < 0.05, "stands still beside the player: %.2f m" % most)
+	assert_true(a.global_position.distance_to(brain.goal) < VillagerBrain.HOLD_M, "near the spot: %.2f m" % a.global_position.distance_to(brain.goal))
+	player.global_position = Vector3(0.0, 0.05, -4.0)
+	await frames(60 * 3)
+	assert_true(a.global_position.distance_to(brain.goal) <= VillagerBrain.ARRIVE_M + 0.05, "takes it when it is free: %.2f m" % a.global_position.distance_to(brain.goal))

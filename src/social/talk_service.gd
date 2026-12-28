@@ -398,7 +398,7 @@ func _ease_look(delta: float) -> void:
 	if _turn_s >= tuning.turn_s:
 		return
 	_turn_s += delta
-	var face: Vector3 = _speaker.global_position if _box else _face_of(_speaker)     # the box's speaker is the head itself
+	var face: Vector3 = _speaker.global_position if _box else face_of(_speaker)     # the box's speaker is the head itself
 	var to: Vector3 = face - _player.camera.global_position
 	var k: float = smoothstep(0.0, 1.0, _turn_s / maxf(tuning.turn_s, 0.01))
 	# A little under the face, so that it stands above the middle, where the plate and Satan's sentence don't reach: at the end
@@ -413,11 +413,11 @@ func _ease_look(delta: float) -> void:
 func speaker_face() -> Vector3:
 	if not is_instance_valid(_speaker) or not _speaker.is_inside_tree():
 		return Vector3.INF
-	return _speaker.global_position if _box else _face_of(_speaker)
+	return _speaker.global_position if _box else face_of(_speaker)
 
 
 ## The head bone of a speaker that has a `skeleton` (a CombatActor, a figure of the dream: one may sit), or a standing height.
-func _face_of(speaker: Node3D) -> Vector3:
+func face_of(speaker: Node3D) -> Vector3:
 	var held: Variant = speaker.get(&"skeleton")
 	if held is Skeleton3D:
 		var skeleton: Skeleton3D = held

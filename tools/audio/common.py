@@ -126,7 +126,7 @@ def place_events(n: int, starts: np.ndarray, kernel_fn, amps: np.ndarray) -> np.
 
 # ---------------------------------------------------------------- export
 
-def _encode(x: np.ndarray, path: Path) -> None:
+def _encode(x: np.ndarray, path: Path, quality: int = 6, rate: int = SR) -> None:
     pcm = np.clip(x, -1.0, 1.0)
     pcm = np.round(pcm * 32767).astype("<i2")
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -140,7 +140,7 @@ def _encode(x: np.ndarray, path: Path) -> None:
         subprocess.run(
             ["ffmpeg", "-y", "-v", "error", "-i", str(wav), "-map_metadata", "-1",
              "-fflags", "+bitexact", "-flags:a", "+bitexact", "-c:a", "libvorbis",
-             "-q:a", "6", "-ar", str(SR), "-ac", "1", str(path)],
+             "-q:a", str(quality), "-ar", str(rate), "-ac", "1", str(path)],
             check=True)
 
 

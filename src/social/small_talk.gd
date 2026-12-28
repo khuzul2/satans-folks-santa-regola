@@ -90,7 +90,8 @@ func speak(actor: CombatActor) -> bool:
 	var mood: VillageMood = brain.mood as VillageMood
 	if mood != null and mood.reaction != VillageRules.Reaction.NONE:
 		mood.end()
-	brain.heed_left_s = maxf(tuning.heed_s, his_s)
+	var key: StringName = told if told != &"" else (line.text_key if line != null else &"")
+	brain.heed_left_s = maxf(tuning.heed_s, his_s if key == &"" else TalkVoice.seconds_of(actor.actor_id, key))
 	if told != &"":
 		Bus.line_said.emit(actor.actor_id, told)
 	elif line != null:
@@ -203,8 +204,8 @@ func _say(id: StringName, line: SmallTalkLine) -> void:
 	Bus.line_said.emit(id, line.text_key)
 
 
-func _on_line(_npc_id: StringName, _text_key: StringName) -> void:
-	_said_until_s = _now_s + _speech.line_s
+func _on_line(npc_id: StringName, text_key: StringName) -> void:
+	_said_until_s = _now_s + maxf(_speech.line_s, TalkVoice.seconds_of(npc_id, text_key))
 
 
 func _lines() -> Array[SmallTalkLine]:

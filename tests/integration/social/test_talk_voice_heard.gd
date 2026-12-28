@@ -37,6 +37,17 @@ func after_each() -> void:
 	Game.new_game(1)
 
 
+func test_who_is_killed_in_the_middle_does_not_finish() -> void:
+	await _set_up()
+	Bus.line_said.emit(SPEAKER, &"DLG_BAKER_NEWS_SMITH")
+	await frames(20)
+	assert_not_null(voice.speaking, "said outside a talk")
+	assert_true(voice._placed.global_position.distance_to(talks.face_of(speaker)) < 0.1, "from his head")
+	speaker.die(hit_info(500.0, 0.0, Enums.BodyPart.TORSO))
+	await frames(3)
+	assert_null(voice.speaking, "cut short")
+
+
 func test_the_baker_is_heard() -> void:
 	await _set_up()
 	var talk: Talk = talks.open(TalkService.dialogue_for(SPEAKER), speaker)
