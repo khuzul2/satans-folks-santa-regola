@@ -321,7 +321,7 @@ Rest poses differ between bodies and animation library: up to 23° at the neck a
 
 ### 5.5 First-person arms ◆
 
-The player's arms are the forearms and hands of the body, on the same skeleton: first cut from the library body, later replaced by the forged one with sleeves and gloves. Each of the four traits has two visible stages on them. **The weapon leads and the arms follow:** each move is a curve of weapon positions and rotations stored in data (architecture.md §6.2), and two-bone IK places the hands on grip markers. This suits agents, because a swing is tuned by changing numbers and looking at a filmstrip, not by hand-animating.
+The player's hands are bare: a grown worker's hands with creases, veins, broken nails and ground-in dirt, in a coarse wool sleeve with a turned, stitched cuff and a grey linen shirt showing under it (`tools/forge/arms`). No gloves, no modern cut or seam. They sit on the skeleton of the earlier arms, so every authored grip and swing still fits. Each of the four traits has two visible stages on them. **The weapon leads and the arms follow:** each move is a curve of weapon positions and rotations stored in data (architecture.md §6.2), and two-bone IK places the hands on grip markers. This suits agents, because a swing is tuned by changing numbers and looking at a filmstrip, not by hand-animating.
 
 ### 5.6 Motion ◆
 
@@ -432,7 +432,7 @@ Source sizes vary wildly, so scale per row is fixed here. **Only the forge appli
 | Longsword | `claymore`, red blade replaced | 0.19 | 1.25 m |
 | Halberd | `kaykit-fantasy-weapons` `halberd` | 0.78 | 2.14 m |
 | Buckler, heater | `shield-round`, `shield-heater` | 0.25, 0.29 | 0.50 m, 0.74 m |
-| Hand lantern | `kenney-graveyard-kit` `lantern-candle` | 0.85 | 0.33 m |
+| Hand lantern | Own forge (`tools/forge/lantern`): beaten sheet iron, sooty horn panes with the flame as a soft bright spot behind them, never an even yellow card | – | 0.33 m |
 | Torch | `quaternius-fantasy-props-megakit` `torch-metal` | 1.0 | 0.65 m |
 | Bear trap | `quaternius-modular-ruins` `bear-trap-open`, `-closed` | 0.45 | 0.64 m |
 | Garlic, relic, bandage | No usable asset | – | Blender, or Tripo for the relic: under 400 triangles |

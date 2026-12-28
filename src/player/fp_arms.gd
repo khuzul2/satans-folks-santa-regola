@@ -1,8 +1,8 @@
 class_name FpArms
 extends Node3D
-## The player's forearms and hands (assets/forged/fp_arms/fp_arms.glb, art-direction.md 5.5, P3-R): an artist's model (fingerless aged leather gloves,
-## bare fingers, a long creased wool sleeve; "First Person arms" by DJMaesen, CC BY 4.0, see CREDITS.md) rescaled and re-bone-named by
-## tools/forge/forge_fp_arms_artist.py. Its rest pose is the artist's own (a relaxed hand, arms forward).
+## The player's forearms and hands (assets/forged/fp_arms/fp_arms.glb, art-direction.md 5.5): a labourer's bare, dirty hands, the end of a linen shirt
+## and a coarse wool coat whose sleeve is turned back once, made by tools/forge/arms on the skeleton and rest pose of "First Person arms" by DJMaesen
+## (CC BY 4.0, see CREDITS.md): a relaxed hand, arms forward.
 ## P3-U: the fingers are never curled by code. Every grip is an AUTHORED pose (FpPoseTable: the rotation of each finger joint, fitted in Blender round a test
 ## cylinder of the handle's size and looked at), with a SOCKET: the handle's frame in the hand bone's space. The hand bone sits at (the weapon's grip frame) x
 ## (socket)^-1, the finger joints take the authored rotations as they are, and two-bone IK only places the elbow for that wrist. A change of pose blends
@@ -68,20 +68,15 @@ class ArmSide:
 	var sockets: Dictionary[StringName, Transform3D] = {}   # per pose: frame in the hand bone's rest space
 
 
-const SKIN_TINT: Color = Color(1.0, 1.0, 1.0)                  # the graded map set carries the colour: aged leather, wool, working skin (forge_fp_arms_artist.py)
 ## The arms are on their own render layer (the 12th): the held flame lights them through its own, capped fill light and not
 ## through the main light, which at ten centimetres from the hand would blow the skin out (PlayerLantern).
 const HIDDEN_SCALE: float = 0.0001
 const FOREARM_ROLL_SHARE: float = 0.6                   # P3-K: see aim_frame()
-const SKIN_ROUGHNESS: float = 1.0                      # times the graded roughness map: leather and wool 0.86 and up, skin 0.62 to 0.86 (nothing shines)
 const LAYER_MASK: int = 1 << 11
 const WOOL_GAIN: float = 0.5                           # the cloth texture is dark: a hand-held sleeve in firelight must read
 const WOOL_PATH: String = "res://assets/forged/materials/mat_inn_wool.tres"
 const SKIN_DIR: String = "res://assets/forged/fp_arms/"
-## P3-45: the graded colour of gloves, bare fingers and sleeve from night to day (fp_arms_grade.py, paint_hour): by day the grade takes the colour of
-## anything as dim as the hands were, so there they carry more light and more brown; the sleeve is the same in all four.
-const ALBEDO_MAPS: Array[String] = ["fp_skin_albedo.png", "fp_skin_albedo_dusk2.png", "fp_skin_albedo_dusk1.png", "fp_skin_albedo_day.png"]
-const SURFACE: int = 0                                  # the artist's mesh is one surface: gloves, skin and sleeve share one UV sheet
+const SURFACE: int = 0                                  # one surface: hands, shirt cuffs and sleeves share one UV sheet
 
 var skeleton: Skeleton3D
 var mesh: MeshInstance3D
@@ -94,8 +89,6 @@ var _wrap_mesh: MeshInstance3D
 var _wrap_bone: int = -1
 var _wrap_local: Transform3D = Transform3D.IDENTITY
 var _wrap_ratio: float = 0.01
-var _albedos: Array[Texture2D] = []
-var _day_step: int = -1
 var freeze_sleeves: bool = false   # set while the rig re-aims the hands between two physics ticks: the sleeves are nodes the engine interpolates itself
 
 
@@ -125,42 +118,26 @@ func setup(c: CombatFeel) -> void:
 	place()
 
 
-func _process(_delta: float) -> void:
-	var env: WorldEnvironmentController = WorldEnvironmentController.current()
-	show_hour(env.hour() if env != null else Clock.now_hours())
-
-
-## P3-45: which of ALBEDO_MAPS an hour shows. Inside the hours of people_day_factor (master_skin): in the dim ends of the day the warm fill of the
-## arms layer is most of their light, and the day's colours glowed orange in it.
-static func day_step(hour: float) -> int:
-	var day: float = smoothstep(6.5, 8.5, hour) * (1.0 - smoothstep(16.5, 18.2, hour))
-	return roundi(day * float(ALBEDO_MAPS.size() - 1))
-
-
-func show_hour(hour: float) -> void:
-	var step: int = day_step(hour)
-	if step == _day_step or mesh == null:
-		return
-	_day_step = step
-	(mesh.get_surface_override_material(SURFACE) as ShaderMaterial).set_shader_parameter(&"albedo_tex", _albedos[step])
-
-
 ## Puts the shoulders at feel.shoulder_mid (camera space, this node's parent space).
 func place() -> void:
 	var rot: Basis = Basis(Vector3.UP, PI)
 	position = feel.shoulder_mid - rot * (_shoulder_mid_skel * feel.arms_scale)
 
 
-## master_skin on the graded map set of the forge: albedo, normal, roughness, occlusion (forge_fp_arms_artist.py, fp_arms_grade.py).
+## The same skin and wool as the villagers wear (tools/forge/arms): by day the mask map says what is skin and what is cloth, so one colour map does for
+## every hour. Little sheen: the held flame is ten centimetres away.
 func _skin_material() -> ShaderMaterial:
-	for map: String in ALBEDO_MAPS:              # all at once: loading one at dusk would hitch
-		_albedos.append(load(SKIN_DIR + map) as Texture2D)
 	return SkinMaterial.make({
-		"tint": SKIN_TINT, "saturation": 1.0, "roughness": SKIN_ROUGHNESS, "sss_strength": 0.0, "specular": 0.05, "normal_scale": 0.8,
-		"albedo_tex": _albedos[0],
-		"normal_tex": load(SKIN_DIR + "fp_skin_normal.png") as Texture2D,
-		"roughness_tex": load(SKIN_DIR + "fp_skin_roughness.png") as Texture2D,
-		"ao_tex": load(SKIN_DIR + "fp_skin_ao.png") as Texture2D,
+		"roughness": 1.0, "specular": 0.12, "normal_scale": 1.0, "ao_strength": 0.7, "saturation": 1.0,
+		"sss_strength": 0.3, "sss_wrap": 0.5, "sss_color": Color("#b04a30"),
+		"own_arms": true, "day_warmth": 1.0, "day_cloth": 1.0, "day_cloth_gain": 0.55, "day_skin_gain": 1.9, "day_nap_rim": 0.8,
+		"day_skin_chroma": Color("#ffd8b2"), "day_leather_chroma": Color("#ffd7b0"), "day_brass_chroma": Color("#ffe49c"),
+		"porosity": 0.75,
+		"albedo_tex": load(SKIN_DIR + "fp_arms_albedo.webp") as Texture2D,
+		"normal_tex": load(SKIN_DIR + "fp_arms_normal.webp") as Texture2D,
+		"roughness_tex": load(SKIN_DIR + "fp_arms_rough.png") as Texture2D,
+		"ao_tex": load(SKIN_DIR + "fp_arms_ao.png") as Texture2D,
+		"mask_tex": load(SKIN_DIR + "fp_arms_mask.png") as Texture2D,
 	})
 
 

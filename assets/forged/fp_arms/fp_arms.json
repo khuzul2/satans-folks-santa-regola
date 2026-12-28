@@ -2,28 +2,28 @@
   "bones": 51,
   "bounds": {
     "max": [
-      0.3362,
-      0.0923,
-      0.477
+      0.3289,
+      0.0926,
+      0.4768
     ],
     "min": [
-      -0.3457,
-      -0.1177,
-      -0.1381
+      -0.3358,
+      -0.1167,
+      -0.1599
     ],
     "size": [
-      0.6819,
-      0.21,
-      0.6151
+      0.6647,
+      0.2093,
+      0.6367
     ]
   },
-  "budget_triangles": 20000,
-  "bytes": 314432,
+  "budget_triangles": 60000,
+  "bytes": 2479856,
   "file": "assets/forged/fp_arms/fp_arms.glb",
   "hand_k": 0.85,
-  "hand_scale_assumed": 1.0,
+  "hand_size_of_life": 0.98,
   "id": "fp_arms",
-  "kind": "artist_model_regraded",
+  "kind": "forged",
   "materials": [
     "arms"
   ],
@@ -34,67 +34,10 @@
     "upper_len_m": 0.2512,
     "wrist_to_tip_model_m": 0.1714
   },
-  "source": "First Person arms by DJMaesen, CC BY 4.0, library pack djmaesen-first-person-arms",
+  "source": "tools/forge/arms/arms.py: hands from the MakeHuman base mesh (CC0), sleeves simulated as cloth; skeleton and rest pose of First Person arms by DJMaesen, CC BY 4.0",
   "textures": {
-    "hours": {
-      "fp_skin_albedo.png": {
-        "glove_mean_srgb": [
-          0.247,
-          0.218,
-          0.194
-        ],
-        "skin_mean_srgb": [
-          0.265,
-          0.223,
-          0.195
-        ]
-      },
-      "fp_skin_albedo_day.png": {
-        "glove_mean_srgb": [
-          0.438,
-          0.337,
-          0.294
-        ],
-        "skin_mean_srgb": [
-          0.478,
-          0.379,
-          0.318
-        ]
-      },
-      "fp_skin_albedo_dusk1.png": {
-        "glove_mean_srgb": [
-          0.368,
-          0.291,
-          0.259
-        ],
-        "skin_mean_srgb": [
-          0.395,
-          0.319,
-          0.271
-        ]
-      },
-      "fp_skin_albedo_dusk2.png": {
-        "glove_mean_srgb": [
-          0.302,
-          0.254,
-          0.223
-        ],
-        "skin_mean_srgb": [
-          0.325,
-          0.268,
-          0.23
-        ]
-      }
-    },
-    "labels_sleeve_share": 0.381,
-    "size": 2048,
-    "skin_share": 0.206,
-    "sleeve_mean_srgb": [
-      0.252,
-      0.239,
-      0.223
-    ]
+    "size": 4096
   },
-  "triangles": 7240,
+  "triangles": 58528,
   "units": "metres, Y up, model faces +Z (the game turns it half round); the artist's posed arms are the rest pose; no hand pre-division (CombatFeel.hand_scale 1.0)"
 }

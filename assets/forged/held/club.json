@@ -2,29 +2,29 @@
   "ad_row": "Club",
   "bounds": {
     "max": [
-      0.1004,
-      0.5781,
-      0.087
+      0.0959,
+      0.5778,
+      0.0802
     ],
     "min": [
-      -0.084,
-      -0.2185,
-      -0.1038
+      -0.0834,
+      -0.2184,
+      -0.0818
     ],
     "size": [
-      0.1844,
-      0.7966,
-      0.1908
+      0.1793,
+      0.7962,
+      0.1621
     ]
   },
-  "budget_triangles": 1600,
-  "builder": "held_sculpt.club",
-  "bytes": 61292,
+  "budget_triangles": 24000,
+  "builder": "tools/forge/weapons/weapons.py",
+  "bytes": 614760,
   "file": "assets/forged/held/club.glb",
   "id": "club",
   "kind": "made",
-  "length_error_pct": 0.84,
-  "length_m": 0.7966,
+  "length_error_pct": 0.78,
+  "length_m": 0.7962,
   "length_ok": true,
   "markers": {
     "grip_main": [
@@ -34,14 +34,12 @@
     ]
   },
   "materials": [
-    "held_forged",
-    "held_leather",
-    "held_rust",
-    "held_timber"
+    "held_club_grip",
+    "held_club_metal"
   ],
-  "source": "made: Blender script tools/forge/held_sculpt.py (CC0, no third-party geometry)",
+  "source": "made: tools/forge/weapons (CC0, no third-party geometry)",
   "target_length_m": 0.79,
   "tolerance_pct": 3.0,
-  "triangles": 1428,
+  "triangles": 19304,
   "units": "metres, Y up, forward -Z (Godot)"
 }

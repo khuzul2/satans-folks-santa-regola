@@ -83,23 +83,6 @@ def sculpt_material(cls: str) -> bpy.types.Material:
     return _orig_material(cls)
 
 
-def split_class(obj: bpy.types.Object, cls: str, node_name: str) -> bpy.types.Object:
-    """Moves every face of material held_<cls> into a second mesh object `node_name`; returns the object that keeps the rest."""
-    idx = [i for i, m in enumerate(obj.data.materials) if m.name == "held_" + cls]
-    other = obj.copy()
-    other.data = obj.data.copy()
-    other.name = node_name
-    bpy.context.scene.collection.objects.link(other)
-    for ob, keep_cls in ((obj, False), (other, True)):
-        bm = bmesh.new()
-        bm.from_mesh(ob.data)
-        kill = [f for f in bm.faces if (f.material_index in idx) != keep_cls]
-        bmesh.ops.delete(bm, geom=kill, context="FACES")
-        bm.to_mesh(ob.data)
-        bm.free()
-    return obj
-
-
 def build_sculpt(rec: dict) -> dict:
     fc.material = sculpt_material                         # set_materials looks it up by name at call time
     fc._painted_cache.clear()
@@ -109,8 +92,6 @@ def build_sculpt(rec: dict) -> dict:
     fc.set_materials(obj, per_poly)
     fc.box_uv(obj)
     fc.material = _orig_material
-    if rec.get("split_class"):                   # a class that becomes its own node (the lantern's horn panes: the game puts it on a render layer of its own)
-        obj = split_class(obj, rec["split_class"], rec.get("split_name", "Panes"))
     mk = {k: Vector((v.x, -v.z, v.y)) for k, v in markers.items()}   # Godot -> Blender for finish_item
     rep = {"kind": "made", "builder": "held_sculpt." + rec["builder"], "ad_row": rec["ad_row"], "budget_triangles": rec["budget_triangles"],
            "source": rec.get("source", "made: Blender script tools/forge/held_sculpt.py (CC0, no third-party geometry)")}

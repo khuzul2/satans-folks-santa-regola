@@ -197,16 +197,16 @@ func test_first_person_arms_have_the_bones_fparms_reads() -> void:
 	assert_true(meshes.size() >= 1 and (meshes[0] as MeshInstance3D).skin != null, "skinned mesh")
 
 
-## P2-F, P3-R: the forearm and hand mesh is within the first-person budget, is one surface, has its graded map set and was forged for
-## the hand_scale the game uses (1.0: the hand is built at its final size, nothing is pre-divided).
+## The forearm and hand mesh is within the first-person budget (as much as one film villager: the hands are the nearest thing in every picture, and
+## they cast no shadow), is one surface and has its map set. The hand is forged at its final size: hand_scale is 1.0.
 func test_first_person_arms_mesh_budget_and_hand_scale() -> void:
 	var rep: Dictionary = _report("res://assets/forged/fp_arms/fp_arms.json")
 	assert_true(int(_num(rep, "triangles")) <= int(_num(rep, "budget_triangles")), "fp_arms within its triangle budget")
-	assert_true(int(_num(rep, "budget_triangles")) <= 20000, "fp_arms budget is at most 20000")
-	assert_true(is_equal_approx(_num(rep, "hand_scale_assumed"), CombatFeel.new().hand_scale), "forge hand scale equals CombatFeel.hand_scale")
-	for tex: String in ["albedo", "normal", "roughness", "ao"]:
-		assert_true(ResourceLoader.exists("res://assets/forged/fp_arms/fp_skin_%s.png" % tex), "skin " + tex)
+	assert_true(int(_num(rep, "budget_triangles")) <= 60000, "fp_arms budget is at most 60000")
+	assert_almost(CombatFeel.new().hand_scale, 1.0, 0.0001, "the hand is built at its final size")
+	for tex: String in ["albedo.webp", "normal.webp", "rough.png", "ao.png", "mask.png"]:
+		assert_true(ResourceLoader.exists("res://assets/forged/fp_arms/fp_arms_" + tex), "arms " + tex)
 	var node: Node3D = _spawn(HELD_DIR + "fp_arms.tscn")
 	var meshes: Array[Node] = node.find_children("*", "MeshInstance3D", true, false)
 	var mi: MeshInstance3D = meshes[0] as MeshInstance3D
-	assert_eq(mi.mesh.get_surface_count(), 1, "the artist's mesh is one surface")
+	assert_eq(mi.mesh.get_surface_count(), 1, "the arms are one surface")

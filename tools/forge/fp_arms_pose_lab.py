@@ -37,8 +37,11 @@ def build_rig(fa):
 
 
 def texture(obj, root: Path):
+    path = root / "content_src/models/arms/fp_skin_albedo.png"           # there only after forge_fp_arms_artist.py ran on this machine
+    if not path.exists():
+        return
     mat = obj.data.materials[0]
-    img = bpy.data.images.load(str(root / "assets/forged/fp_arms/fp_skin_albedo.png"))
+    img = bpy.data.images.load(str(path))
     nt = mat.node_tree
     tex = nt.nodes.new("ShaderNodeTexImage")
     tex.image = img

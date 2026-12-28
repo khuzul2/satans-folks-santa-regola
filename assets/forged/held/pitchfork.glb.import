@@ -41,20 +41,15 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
-"held_ash": {
+"held_pitchfork_grip": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_shaft.tres",
-"use_external/path": "res://assets/forged/materials/held/mat_held_shaft.tres"
+"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_pitchfork_grip.tres",
+"use_external/path": "res://assets/forged/materials/held/mat_held_pitchfork_grip.tres"
 },
-"held_forged": {
+"held_pitchfork_metal": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_fork.tres",
-"use_external/path": "res://assets/forged/materials/held/mat_held_fork.tres"
-},
-"held_leather": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_leather.tres",
-"use_external/path": "res://assets/forged/materials/held/mat_held_leather.tres"
+"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_pitchfork_metal.tres",
+"use_external/path": "res://assets/forged/materials/held/mat_held_pitchfork_metal.tres"
 }
 }
 }

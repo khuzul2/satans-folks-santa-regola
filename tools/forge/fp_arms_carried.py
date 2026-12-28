@@ -806,7 +806,7 @@ def measure(hand: P.Hand, w: Weapon, gr: Grip, spec: dict, arm: Arm, sol: dict, 
 
 # ---- renders --------------------------------------------------------------------------------------------------------------------------------------
 
-def material(name: str, maps: Path | None, colour=(0.3, 0.3, 0.3), metal=0.0, rough=0.6) -> bpy.types.Material:
+def material(name: str, colour=(0.3, 0.3, 0.3), metal=0.0, rough=0.6) -> bpy.types.Material:
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
@@ -814,19 +814,6 @@ def material(name: str, maps: Path | None, colour=(0.3, 0.3, 0.3), metal=0.0, ro
     bs.inputs["Base Color"].default_value = (*colour, 1.0)
     bs.inputs["Metallic"].default_value = metal
     bs.inputs["Roughness"].default_value = rough
-    if maps is not None:
-        def tex(f: str, data: bool):
-            t = nt.nodes.new("ShaderNodeTexImage")
-            t.image = bpy.data.images.load(str(maps / f), check_existing=True)
-            if data:
-                t.image.colorspace_settings.name = "Non-Color"
-            return t
-        nt.links.new(tex("fp_skin_albedo.png", False).outputs["Color"], bs.inputs["Base Color"])
-        nt.links.new(tex("fp_skin_roughness.png", True).outputs["Color"], bs.inputs["Roughness"])
-        nm = nt.nodes.new("ShaderNodeNormalMap")
-        nm.inputs["Strength"].default_value = 0.8
-        nt.links.new(tex("fp_skin_normal.png", True).outputs["Color"], nm.inputs["Color"])
-        nt.links.new(nm.outputs["Normal"], bs.inputs["Normal"])
     return m
 
 
@@ -854,7 +841,7 @@ def put_scene(res: dict, obj) -> None:
     bm.to_mesh(a.data)
     bm.free()
     a.data.materials.clear()
-    a.data.materials.append(material("carried_skin", ROOT / "assets/forged/fp_arms"))
+    a.data.materials.append(material("carried_skin", (0.42, 0.27, 0.20)))
     from mathutils import Matrix
     looks = {"held_blade": ((0.42, 0.44, 0.46), 0.8, 0.38), "held_forged": ((0.12, 0.12, 0.125), 0.7, 0.5), "held_leather": ((0.10, 0.045, 0.02), 0.0, 0.75),
              "held_rust": ((0.20, 0.09, 0.04), 0.3, 0.8), "held_timber": ((0.20, 0.12, 0.065), 0.0, 0.8), "held_ash": ((0.30, 0.20, 0.115), 0.0, 0.7), "held_horn": ((0.30, 0.22, 0.13), 0.0, 0.5),
@@ -872,11 +859,11 @@ def put_scene(res: dict, obj) -> None:
         w.data.update()
         for k, m in enumerate(list(w.data.materials)):
             c, me, ro = looks.get(m.name.split(".")[0], ((0.3, 0.3, 0.3), 0.0, 0.6))
-            w.data.materials[k] = material("carried_" + m.name, None, c, me, ro)
+            w.data.materials[k] = material("carried_" + m.name, c, me, ro)
     if res["weapon"].rods:
         me, T = bpy.data.meshes.new("carried_rods"), res["weapon"].T
         me.from_pydata(co[end:].tolist(), [], (T[(T >= end).all(axis=1)] - end).tolist())
-        me.materials.append(material("carried_string", None, (0.45, 0.40, 0.30), 0.0, 0.9))
+        me.materials.append(material("carried_string", (0.45, 0.40, 0.30), 0.0, 0.9))
         bpy.context.scene.collection.objects.link(bpy.data.objects.new("carried_rods", me))
 
 
@@ -1027,9 +1014,9 @@ def check(res: dict) -> list[str]:
 
 
 def replay(entry: dict, side: str, posed_godot: np.ndarray, rest_godot: np.ndarray) -> float:
-    """Reads the exported numbers back the way the game does (bone global = Basis(rotation) x rest basis at the origin), on the shipped fp_arms.glb with its own rest and
+    """Reads the exported numbers back the way the game does (bone global = Basis(rotation) x rest basis at the origin), on the skeleton's model fp_arms_skeleton.glb with its own rest and
     skin; returns the largest distance (metres, model) between that skin and the one that was solved."""
-    raw = (ROOT / "assets/forged/fp_arms/fp_arms.glb").read_bytes()
+    raw = (ROOT / "content_src/models/arms/fp_arms_skeleton.glb").read_bytes()
     n = struct.unpack("<I", raw[12:16])[0]
     g, binr = json.loads(raw[20:20 + n]), raw[20 + n + 8:]
 

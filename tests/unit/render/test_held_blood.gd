@@ -67,7 +67,7 @@ func test_the_stain_grows_with_the_blood_on_both_weapons() -> void:
 	assert_true(code.contains("float thr = 1.0 - cover + ragged * 0.35;"), "threshold")
 	var world: String = FileAccess.get_file_as_string("res://shaders/master_world.gdshader")
 	assert_true(world.contains("blood_zk * blood_metal, step(0.0001, blood_zone.y)"), "weapons take the held branch")
-	for weapon: Array in [["handaxe", ["held_blade", "held_forged"], true], ["arming_sword", ["held_blade"], false]]:
+	for weapon: Array in [["handaxe", ["held_handaxe_metal"], true], ["arming_sword", ["held_arming_sword_metal"], false]]:
 		var label: String = weapon[0]
 		var metal: Array = weapon[1]
 		var head: bool = weapon[2]
@@ -76,9 +76,11 @@ func test_the_stain_grows_with_the_blood_on_both_weapons() -> void:
 		var top: float = steel[1]
 		var length: float = steel[2]
 		assert_true(points.size() > 500, label + ": steel points")
-		var one_mark: float = _covered(code, points, top, length, head, 0.15)
-		var one_hit: float = _covered(code, points, top, length, head, 0.45)
-		var full: float = _covered(code, points, top, length, head, 1.0)
+		var own: Variant = (load("res://assets/forged/materials/held/mat_%s.tres" % str(metal[0])) as ShaderMaterial).get_shader_parameter(&"blood_held_reach")
+		var reach: float = _float(code, "blood_held_reach") if own == null else float(own)
+		var one_mark: float = _covered(code, points, top, length, head, 0.15, reach)
+		var one_hit: float = _covered(code, points, top, length, head, 0.45, reach)
+		var full: float = _covered(code, points, top, length, head, 1.0, reach)
 		assert_true(one_mark > 0.01 and one_mark < 0.14, "%s, 0.15: a mark, %.2f" % [label, one_mark])
 		assert_true(one_hit > 0.2 and one_hit < 0.45, "%s, one hit: shows, %.2f" % [label, one_hit])
 		assert_true(full > 0.48 and full < 0.72, "%s, full: steel stays, %.2f" % [label, full])
@@ -118,8 +120,8 @@ func _is_head(p: Vector3) -> bool:
 
 
 ## Coverage inside the zone the blood has reached from the tip (the held branch of blood_apply and blood_zone_k).
-func _covered(code: String, points: PackedVector3Array, top: float, length: float, head: bool, amount: float) -> float:
-	var cover: float = _float(code, "blood_held_reach") * maxf(minf(0.8 * (amount - 0.075), 0.42 + 0.45 * (amount - 0.6)), 0.0)
+func _covered(code: String, points: PackedVector3Array, top: float, length: float, head: bool, amount: float, share: float) -> float:
+	var cover: float = share * maxf(minf(0.8 * (amount - 0.075), 0.42 + 0.45 * (amount - 0.6)), 0.0)
 	var span: Vector2 = _pair(code, "blood_held_field_head" if head else "blood_held_field_blade")
 	var edge_x: Vector2 = _pair(code, "blood_held_edge_x")
 	var reach: float = lerpf(0.3, 0.5, clampf(amount / 0.6, 0.0, 1.0))

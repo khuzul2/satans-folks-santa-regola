@@ -24,8 +24,13 @@ const CONDS: Dictionary[String, Array] = {
 const INN_FLOOR_Y: float = -7.7
 ## material name (start) -> flat colour of the mask
 const PAINT: Dictionary[String, Vector3] = {
-	"mat_held_blade": Vector3(1.0, 0.0, 0.0), "mat_held_ash": Vector3(0.0, 1.0, 0.0), "mat_held_shaft": Vector3(0.0, 1.0, 0.0), "mat_held_knife": Vector3(1.0, 0.0, 0.0),
-	"mat_held_fork": Vector3(0.0, 1.0, 1.0), "mat_held_club": Vector3(0.0, 1.0, 0.0),
+	"mat_held_ash": Vector3(0.0, 1.0, 0.0), "mat_held_shaft": Vector3(0.0, 1.0, 0.0),
+	"held_knife_metal": Vector3(1.0, 0.0, 0.0), "held_knife_grip": Vector3(0.0, 1.0, 0.0),
+	"held_throwing_knife_metal": Vector3(1.0, 0.0, 0.0), "held_throwing_knife_grip": Vector3(0.0, 1.0, 0.0),
+	"held_handaxe_metal": Vector3(1.0, 0.0, 0.0), "held_handaxe_grip": Vector3(0.0, 1.0, 0.0),
+	"held_club_metal": Vector3(1.0, 0.0, 0.0), "held_club_grip": Vector3(0.0, 1.0, 0.0),
+	"held_arming_sword_metal": Vector3(1.0, 0.0, 0.0), "held_arming_sword_grip": Vector3(0.0, 1.0, 0.0),
+	"held_pitchfork_metal": Vector3(1.0, 0.0, 0.0), "held_pitchfork_grip": Vector3(0.0, 1.0, 0.0),
 	"mat_held_boards": Vector3(0.0, 1.0, 0.0), "mat_held_wood": Vector3(0.0, 1.0, 0.0), "mat_held_leather": Vector3(0.0, 0.0, 1.0),
 	"mat_held_forged": Vector3(0.0, 1.0, 1.0), "mat_held_steel": Vector3(0.0, 1.0, 1.0),
 }

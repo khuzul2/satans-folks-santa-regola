@@ -10,8 +10,8 @@ const MAT_DIR: String = "res://assets/forged/materials/"
 const MATERIALS: Dictionary[String, String] = {
 	"held_iron": "mat_iron.tres", "held_timber": "mat_timber.tres", "held_rust": "mat_rust.tres",
 	"held_pewter": "mat_brass.tres", "held_wax": "mat_wax.tres",
-	# P3-I: the sculpted weapons' own materials (authored dark steel, forged iron, ash, leather, horn, tow): used as authored, see make_kit
-	"held_blade": "held/mat_held_blade.tres", "held_forged": "held/mat_held_forged.tres", "held_ash": "held/mat_held_ash.tres",
+	# P3-I: the sculpted weapons' own materials (forged iron, ash, leather, horn, tow): used as authored, see make_kit
+	"held_forged": "held/mat_held_forged.tres", "held_ash": "held/mat_held_ash.tres",
 	"held_leather": "held/mat_held_leather.tres", "held_horn": "held/mat_held_horn.tres", "held_tow": "held/mat_held_tow.tres",
 }
 const HELD_STEEL_GAIN: float = 0.9          # P3-G, see make_kit
@@ -601,9 +601,6 @@ func _dress(node: Node) -> void:
 				var key: String = src.resource_name if src != null else ""
 				if MATERIALS.has(key):
 					mi.set_surface_override_material(s, _kit(MATERIALS[key]))
-				# trial "exact cuts": the hand axe's wide head has its own dark steel, a bright ground edge and its own blood
-				if ExactCuts.enabled and key == "mat_held_blade" and weapon != null and weapon.id == &"wpn_handaxe":
-					mi.set_surface_override_material(s, _kit("held/mat_held_axe.tres"))
 	for c: Node in node.get_children():
 		_dress(c)
 

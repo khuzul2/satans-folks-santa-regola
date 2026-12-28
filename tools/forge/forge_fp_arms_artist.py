@@ -5,8 +5,9 @@ in the private asset library as pack djmaesen-first-person-arms (original FBX in
 default C:\\dev\\_assets_for_games or %ASSET_LIBRARY%). The FBX is never committed; the files written here are modified copies (CREDITS.md).
 
 Run: python tools/gd.py forge tools/forge/forge_fp_arms_artist.py content_src/models/held/fp_arms.recipe.json
-(the recipe argument is only used for the name; pass any existing json). Writes assets/forged/fp_arms/: fp_arms.glb, the graded map set
-fp_skin_{albedo,albedo_dusk2,albedo_dusk1,albedo_day,normal,roughness,ao}.png and the report fp_arms.json.
+(the recipe argument is only used for the name; pass any existing json). Since the film arms (tools/forge/arms, 2026-12-28) the game no longer shows this
+model: only its skeleton, its rest pose and the hand poses solved on it are used. Writes content_src/models/arms/: fp_arms_skeleton.glb, the graded maps
+fp_skin_*.png (for the pose pictures only, not committed) and the report fp_arms_skeleton.json; and assets/forged/fp_arms/fp_arms_poses.json.
 
 Method, in order:
  1. The FBX is imported (its armature object carries scale 0.01 and a 90 degree turn: both are applied, the result is in metres). The IK
@@ -45,7 +46,7 @@ LIB = Path(os.environ.get("ASSET_LIBRARY", r"C:\dev\_assets_for_games"))
 SRC = LIB / "incoming" / "djmaesen_first_person_arms"
 FBX = SRC / "source" / "fpsarms.fbx"
 TEX = SRC / "textures"
-OUT = fc.ARMS_OUT
+OUT = fc.ROOT / "content_src" / "models" / "arms"
 
 HAND_K = 0.85                     # the artist's hand is 0.21 m from wrist to middle fingertip, 0.08 m across the palm: x1.25 (arms_scale) x0.85 = 0.22 / 0.085 m
 UPPER_LEN_M = 0.2512              # model metres before arms_scale; with LOWER_LEN_M they sum to BuildCombatContent.ARM_LENGTH_M 0.4947
@@ -432,9 +433,9 @@ def main() -> None:
     tex = forge_textures(src)
     fc.log(f"textures: {tex}")
     lo, hi = fc.bounds(obj)
-    glb = OUT / "fp_arms.glb"
+    glb = OUT / "fp_arms_skeleton.glb"
     fc.export_glb(glb)
-    table = poses.write_all({side: poses.Hand(arm, obj, side) for side in ("r", "l")}, OUT / "fp_arms_poses.json", fc.log)       # P3-U: the authored grips (slow the first time: cached)
+    table = poses.write_all({side: poses.Hand(arm, obj, side) for side in ("r", "l")}, fc.ARMS_OUT / "fp_arms_poses.json", fc.log)       # P3-U: the authored grips (slow the first time: cached)
     fc.log(f"poses: {sorted(table['poses'])}")
     rep = {"id": "fp_arms", "kind": "artist_model_regraded", "bones": bones, "triangles": tris, "budget_triangles": TRI_BUDGET,
            "hand_scale_assumed": 1.0, "hand_k": HAND_K, "measures": meas, "textures": tex,
@@ -442,7 +443,7 @@ def main() -> None:
            "source": "First Person arms by DJMaesen, CC BY 4.0, library pack djmaesen-first-person-arms",
            "units": "metres, Y up, model faces +Z (the game turns it half round); the artist's posed arms are the rest pose; "
                     "no hand pre-division (CombatFeel.hand_scale 1.0)"}
-    fc.write_report(OUT / "fp_arms.json", rep)
+    fc.write_report(OUT / "fp_arms_skeleton.json", rep)
     fc.log(f"fp_arms: tris={tris} bones={bones} bytes={rep['bytes']}")
 
 
@@ -450,7 +451,7 @@ def textures_only() -> None:
     """P3-X: only the graded maps and their numbers in the report; the model and the poses stay byte for byte (run with FP_ARMS_TEXTURES_ONLY=1)."""
     tex = forge_textures(read_source())
     fc.log(f"textures: {tex}")
-    path = OUT / "fp_arms.json"
+    path = OUT / "fp_arms_skeleton.json"
     rep = json.loads(path.read_text(encoding="utf-8"))
     rep["textures"] = tex
     fc.write_report(path, rep)
@@ -462,9 +463,9 @@ def model_only() -> None:
     sides = {p: Side(src, p) for p in ("L_", "R_")}
     co = deform(src, sides)
     make_mesh(src, co, build_armature(src, sides))
-    glb = OUT / "fp_arms.glb"
+    glb = OUT / "fp_arms_skeleton.glb"
     fc.export_glb(glb)
-    path = OUT / "fp_arms.json"
+    path = OUT / "fp_arms_skeleton.json"
     rep = json.loads(path.read_text(encoding="utf-8"))
     rep["bytes"] = glb.stat().st_size
     fc.write_report(path, rep)
