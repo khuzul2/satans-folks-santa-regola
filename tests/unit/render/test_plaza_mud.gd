@@ -99,7 +99,7 @@ func test_the_shader_says_the_same_rule() -> void:
 ## stones lie where that texture's stones are.
 func test_the_stone_map_lies_on_the_cobble_texture() -> void:
 	var code: String = FileAccess.get_file_as_string(INCLUDE)
-	var ground: String = FileAccess.get_file_as_string("res://shaders/master_world.gdshader")
+	var ground: String = FileAccess.get_file_as_string("res://shaders/inc/master_world.gdshaderinc")
 	assert_true(code.contains("uniform sampler2D cobble_stones : filter_nearest, repeat_enable;"), "read nearest")
 	assert_true(code.contains("vec2 uv = xz / splat_tile.w;") and code.contains("textureLod(cobble_stones, uv, 0.0)"))
 	assert_true(ground.contains("vec4 ts = 1.0 / splat_tile;") and ground.contains("flat_y(tex_cobble_ao, p_stone, dPx, dPy, ts.w)"),
@@ -169,6 +169,6 @@ func _number(named: String) -> float:
 	var rx: RegEx = RegEx.create_from_string("uniform float %s\\b[^=;]*= *(-?[0-9.]+)" % named)
 	var found: RegExMatch = rx.search(FileAccess.get_file_as_string(INCLUDE))
 	if found == null:
-		found = rx.search(FileAccess.get_file_as_string("res://shaders/master_world.gdshader"))
+		found = rx.search(FileAccess.get_file_as_string("res://shaders/inc/master_world.gdshaderinc"))
 	assert_true(found != null, named)
 	return found.get_string(1).to_float() if found != null else 0.0

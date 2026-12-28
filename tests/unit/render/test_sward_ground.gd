@@ -96,7 +96,7 @@ func test_all_paving_lies_inside_the_box_the_ground_looks_in() -> void:
 
 func test_everything_new_is_by_day_only() -> void:
 	var cards: String = FileAccess.get_file_as_string(CARDS)
-	var world: String = (load("res://shaders/master_world.gdshader") as Shader).code
+	var world: String = FileAccess.get_file_as_string("res://shaders/inc/master_world.gdshaderinc")
 	assert_true(world.contains("sward_ground_value < 1.0 && day_k > 0.0"), "the tint")
 	assert_true(cards.contains("col *= mix(1.0, turf_day_lift, day_k);"), "the lift")
 	assert_true(cards.contains("day_k > 0.0 && margin < edge_band"), "the bitten rim")

@@ -9,6 +9,7 @@ extends Node
 ## Every key of the params dictionary is set as a shader parameter of the same name.
 
 const SHADER_PATH: String = "res://shaders/master_world.gdshader"
+const GROUND_SHADER_PATH: String = "res://shaders/master_ground.gdshader"
 const SET_DIR: String = "res://assets/forged/textures/"
 const TERRAIN_PATH: String = "res://scenes/world/terrain_master.tres"
 const SPLAT_PATH: String = "res://assets/forged/world/splat.png"
@@ -73,7 +74,7 @@ const TERRAIN_LAYERS: Dictionary[String, Array] = {
 const TERRAIN_PRIORITY: int = 1
 
 
-## The terrain ShaderMaterial: master_world in splat mode with the four ground sets (scenes/world/terrain_master.tres).
+## The terrain ShaderMaterial: master_ground with its four ground sets (scenes/world/terrain_master.tres).
 static func make_terrain() -> ShaderMaterial:
 	# layer_gain is hand-tuned in the saved terrain material: keep the current value, never a stale constant here
 	var gain: Vector4 = Vector4(1.0, 1.0, 1.45, 0.42)
@@ -82,7 +83,8 @@ static func make_terrain() -> ShaderMaterial:
 		var stored: Variant = current.get_shader_parameter(&"layer_gain")
 		if stored is Vector4:
 			gain = stored
-	var mat: ShaderMaterial = make("", {"splat_mode": true, "saturation": 1.0, "layer_gain": gain})
+	var mat: ShaderMaterial = make("", {"saturation": 1.0, "layer_gain": gain})
+	mat.shader = load(GROUND_SHADER_PATH) as Shader
 	mat.resource_name = "terrain_master"
 	mat.render_priority = TERRAIN_PRIORITY
 	mat.set_shader_parameter(&"splat_map", load(SPLAT_PATH) as Texture2D)

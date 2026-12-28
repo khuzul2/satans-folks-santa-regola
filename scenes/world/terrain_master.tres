@@ -1,6 +1,6 @@
 [gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Shader" path="res://shaders/master_world.gdshader" id="1_lpgp1"]
+[ext_resource type="Shader" path="res://shaders/master_ground.gdshader" id="1_lpgp1"]
 [ext_resource type="Texture2D" path="res://assets/forged/world/splat.png" id="2_f0jbo"]
 [ext_resource type="Texture2D" path="res://assets/forged/textures/tex_cobble/albedo.webp" id="3_fb56n"]
 [ext_resource type="Texture2D" path="res://assets/forged/textures/tex_cobble/ao.png" id="4_s4jgh"]
@@ -39,7 +39,6 @@ shader_parameter/cobble_stones = ExtResource("22_stones")
 shader_parameter/inn_bake = ExtResource("23_inn")
 shader_parameter/tex_hatch = ExtResource("11_120u0")
 shader_parameter/saturation = 1.0
-shader_parameter/splat_mode = true
 shader_parameter/layer_gain = Vector4(1, 1, 1.45, 0.42)
 shader_parameter/use_ctl = true
 shader_parameter/tex_mud_albedo = ExtResource("17_dyfbw")

@@ -6,7 +6,7 @@ extends TestCase
 const MUD_PATH: String = "res://assets/forged/world/road_mud.png"
 const SPLAT_PATH: String = "res://assets/forged/world/splat.png"
 const PUDDLE_PATH: String = "res://shaders/inc/puddle.gdshaderinc"
-const GROUND_PATH: String = "res://shaders/master_world.gdshader"
+const GROUND_PATH: String = "res://shaders/inc/master_world.gdshaderinc"
 const STEP_M: float = 0.5
 const MOST_PER_STEP: float = 0.2
 const LEAST_MUD: float = 0.85

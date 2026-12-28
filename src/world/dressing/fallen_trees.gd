@@ -8,6 +8,10 @@ extends Node3D
 const TREES_PATH: String = "res://scenes/props/nature/%s.tscn"
 const LEVELS: Array[String] = ["Lod0", "Lod1", "Lod2"]
 const FAR_M: float = 110.0
+const SHADE_BY: Dictionary[String, float] = {"Lod1": 25.0, "Lod2": 60.0}   # the trunk's shadow is cast by this level up to so many metres
+const ROOTS_SHADE_M: float = 25.0
+const EARTH_SHADE_M: float = 45.0
+const EARTH_SHADE_BIAS: float = 0.15     # the plate's shadow from its coarse levels: every shadow map draws it again
 const ROOTS_FIT_M: float = 0.30      # the trunk's radius roots and earth are made for (floor.py)
 const ROOTS: Array[String] = ["roots_a", "roots_c"]
 const EARTH: Array[String] = ["plate_a", "plate_b"]
@@ -76,6 +80,7 @@ func _lay(item: Array, bark: Material, soil: Material) -> void:
 	add_child(root)
 	root.transform = at
 	var begin: float = 0.0
+	var shade_from: float = 0.0
 	var tall: float = 0.0
 	for level: String in LEVELS:
 		var from: MeshInstance3D = VegetationField._first_mesh(source.get_node(level))
@@ -83,10 +88,9 @@ func _lay(item: Array, bark: Material, soil: Material) -> void:
 		show.visibility_range_begin = begin
 		show.visibility_range_end = FAR_M if level == LEVELS[-1] else from.visibility_range_end
 		show.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if level == "Lod1":
-			var shade: MeshInstance3D = _show(root, from.mesh, show.transform)
-			shade.visibility_range_end = from.visibility_range_end
-			shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		if SHADE_BY.has(level):
+			_shade(root, from.mesh, show.transform, SHADE_BY[level]).visibility_range_begin = shade_from
+			shade_from = SHADE_BY[level]
 		begin = show.visibility_range_end
 		tall = maxf(tall, (show.transform * from.mesh.get_aabb()).end.y)
 	var fit: Transform3D = Transform3D(Basis.from_scale(Vector3.ONE * trunk.radius / ROOTS_FIT_M), Vector3.ZERO)
@@ -97,6 +101,9 @@ func _lay(item: Array, bark: Material, soil: Material) -> void:
 	earth.material_override = soil
 	for part: MeshInstance3D in [roots, earth] as Array[MeshInstance3D]:
 		part.visibility_range_end = FAR_M
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_shade(root, roots.mesh, fit, ROOTS_SHADE_M)
+	_shade(root, earth.mesh, fit, EARTH_SHADE_M).lod_bias = EARTH_SHADE_BIAS
 	_make_solid(at, radius, tall * size)
 
 
@@ -119,6 +126,14 @@ func _show(root: Node3D, mesh: Mesh, at: Transform3D) -> MeshInstance3D:
 	show.transform = at
 	root.add_child(show)
 	return show
+
+
+## A mesh drawn for the shadows alone, up to `end` metres.
+func _shade(root: Node3D, mesh: Mesh, at: Transform3D, end: float) -> MeshInstance3D:
+	var shade: MeshInstance3D = _show(root, mesh, at)
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	shade.visibility_range_end = end
+	return shade
 
 
 func _make_solid(at: Transform3D, radius: float, tall: float) -> void:

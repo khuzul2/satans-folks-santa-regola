@@ -58,7 +58,7 @@ func test_the_day_is_brighter_to_the_eye_outdoors() -> void:
 func test_the_mud_reads_the_road_in_one_place() -> void:
 	var map: String = FileAccess.get_file_as_string("res://shaders/inc/road_map.gdshaderinc")
 	assert_true(map.contains("uniform sampler2D ground_ctl") and map.contains("uniform sampler2D road_mud"))
-	for path: String in ["res://shaders/master_world.gdshader", "res://shaders/far_terrain.gdshader",
+	for path: String in ["res://shaders/inc/master_world.gdshaderinc", "res://shaders/far_terrain.gdshader",
 			"res://shaders/inc/puddle.gdshaderinc"]:
 		var code: String = FileAccess.get_file_as_string(path)
 		assert_false(code.contains("uniform sampler2D ground_ctl"), path)
@@ -68,7 +68,7 @@ func test_the_mud_reads_the_road_in_one_place() -> void:
 
 ## The approved nights: a road outside the square keeps its gloss, its flat face and no relief of mud.
 func test_a_road_by_night_takes_no_gloss_or_relief_of_the_mud() -> void:
-	var code: String = FileAccess.get_file_as_string("res://shaders/master_world.gdshader")
+	var code: String = FileAccess.get_file_as_string("res://shaders/inc/master_world.gdshaderinc")
 	for line: String in ["float road_night = road_w * (1.0 - day_k) * (1.0 - smoothstep(0.1, 0.6, plaza_mud));",
 			"mire * 0.8 * mire_act * (1.0 - road_night)", "mix(0.25 * (2.0 - mire), 0.5, road_night)",
 			"mire_relief * mire_act * (1.0 - road_k * (1.0 - day_k) * (1.0 - smoothstep(0.1, 0.6, plaza_mud)));"]:
@@ -102,7 +102,7 @@ func test_the_day_begins_and_ends_alike_everywhere() -> void:
 ## MOOD-6: a pool that spills into the stone-mud transition (mire .3 to .5) keeps its share of the sky by day. Below .5
 ## it used to get 16 % of the ground's colour and no reflection: a black hole.
 func test_no_pool_between_stone_and_mud_lies_without_sky() -> void:
-	var code: String = FileAccess.get_file_as_string("res://shaders/master_world.gdshader")
+	var code: String = FileAccess.get_file_as_string("res://shaders/inc/master_world.gdshaderinc")
 	for mire: float in [0.31, 0.4, 0.49, 0.6]:
 		for day_k: float in [0.05, 0.5, 1.0]:
 			var muddy: float = smoothstep(0.3, 0.7, mire)
@@ -116,7 +116,7 @@ func test_no_pool_between_stone_and_mud_lies_without_sky() -> void:
 
 ## MOOD-6: the day's water and stone changes all vanish at day_k 0, where the nights were approved.
 func test_the_days_water_leaves_the_night_alone() -> void:
-	var code: String = FileAccess.get_file_as_string("res://shaders/master_world.gdshader")
+	var code: String = FileAccess.get_file_as_string("res://shaders/inc/master_world.gdshaderinc")
 	var night: Dictionary = {"day_k": 0.0, "cobble_w": 1.0, "mire": 0.4, "yard_k": 1.0, "pool": 1.0, "jointed": 0.0,
 			"hollow": 0.0, "level": 0.6, "shore": 0.009, "cart_rut": 0.4, "cart_fray": 0.9, "g_wetness": 1.0,
 			"mire_shore_day": 0.022, "square_stone_darken": 0.55, "yard_stone_darken": 0.4}

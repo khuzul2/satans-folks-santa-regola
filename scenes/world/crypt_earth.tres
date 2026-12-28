@@ -1,6 +1,6 @@
 [gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Shader" path="res://shaders/master_world.gdshader" id="1_ivd3h"]
+[ext_resource type="Shader" path="res://shaders/master_ground.gdshader" id="1_ivd3h"]
 [ext_resource type="Texture2D" path="res://assets/forged/world/cobble_stones.png" id="2_lelyk"]
 [ext_resource type="Texture2D" path="res://assets/forged/world/ground_ctl.png" id="3_y8lk7"]
 [ext_resource type="Texture2D" path="res://assets/forged/world/inn_stones.png" id="4_0dkg6"]
@@ -224,7 +224,6 @@ shader_parameter/mud_color = null
 shader_parameter/soot_amount = null
 shader_parameter/soot_color = null
 shader_parameter/takes_far_mist = null
-shader_parameter/splat_mode = true
 shader_parameter/layer_gain = Vector4(1, 1, 1.45, 0.42)
 shader_parameter/splat_height_contrast = null
 shader_parameter/use_ctl = true
