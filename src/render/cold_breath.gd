@@ -95,6 +95,7 @@ static func _make_draw(mesh: MultiMesh, t: ColdBreathTuning) -> MultiMeshInstanc
 	material.set_shader_parameter(&"near_from_m", t.near_from_m)
 	material.set_shader_parameter(&"near_full_m", t.near_full_m)
 	var draw: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	draw.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF     # the puffs are written from _process
 	draw.multimesh = mesh
 	draw.material_override = material
 	draw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
