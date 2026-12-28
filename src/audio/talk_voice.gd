@@ -18,7 +18,7 @@ const SQUARE_UNIT_SIZE: float = 10.0          # who speaks up in the Regola is h
 const SQUARE_MAX_DISTANCE: float = 50.0
 const NAMED: String = "npc_"
 const BODIES: StringName = &"combat_actor"
-## How many voices each kind has (as in tools/audio/make_talk_voices.py). Children have none.
+## How many voices each kind has (as in tools/audio/make_talk_voices.py). Children have one for boys and one for girls of each age.
 const KINDS: Dictionary[StringName, int] = {&"folk_m": 3, &"folk_f": 3, &"old_m": 1, &"old_f": 2, &"watch": 3}
 ## Closed for one of these, the talk still lets the player finish the words they left with.
 const PARTINGS: Array[StringName] = [&"end", &"left", &"enough"]
@@ -65,7 +65,7 @@ static func player_voice() -> StringName:
 	return PLAYER[clampi(Settings.player_voice, 0, PLAYER.size() - 1)]
 
 
-## Whose voice this person speaks with: their own if they have a name, else one of their kind, or &"" (a child).
+## Whose voice this person speaks with: their own if they have a name, else one of their kind, or &"" (an infant).
 static func voice_of(npc_id: StringName) -> StringName:
 	if String(npc_id).begins_with(NAMED):
 		return npc_id
@@ -98,6 +98,12 @@ static func _deal() -> void:
 		var n: int = next.get(kind, 0)
 		next[kind] = n + 1
 		_dealt[StringName(id)] = StringName("%s_%d" % [kind, n % KINDS[kind] + 1])
+	for id: String in looks.child_sex:
+		if not Content.has_def(StringName(id)):
+			continue
+		for age: StringName in SmallTalkRules.classes_of(Content.actor(StringName(id)), &"", &""):       # an infant has no class
+			if SmallTalkRules.CHILD_CLASSES.has(age):
+				_dealt[StringName(id)] = StringName("%s_%s_1" % [age, looks.child_sex[id]])
 
 
 static func _kind_of(classes: Array[StringName]) -> StringName:
@@ -228,7 +234,7 @@ func _on_line_said(npc_id: StringName, key: StringName) -> void:
 	var body: Node3D = _body_of(npc_id)
 	if body == null:
 		return
-	hush()                                        # also for a line without a voice: a child's cuts in as well
+	hush()                                        # also for a line without a recording
 	if said == null:
 		return
 	said.who = npc_id

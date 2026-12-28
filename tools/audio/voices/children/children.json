@@ -1,0 +1,32 @@
+{
+ "small_m_1": {
+  "file": "small_m_1.wav",
+  "says": "Oh, my tooth came out. I buried it. It's a grave.",
+  "described": "A five-year-old boy. Small, high, clear natural child's voice with a slight lisp. Proud and completely serious, speaks slowly, as if explaining something important."
+ },
+ "small_f_1": {
+  "file": "small_f_1.wav",
+  "says": "The hen has a name, but it's a secret. It's Hen.",
+  "described": "A four-year-old girl with a tiny, soft, breathy voice. Careful, uneven speech of a very young child, shy and delighted."
+ },
+ "child_m_1": {
+  "file": "child_m_1.wav",
+  "says": "We dared Tonio to touch the church painting. He touched the skeleton. Now he has to be the skeleton.",
+  "described": "An eight-year-old boy, clear high natural voice, serious and matter-of-fact, a little eerie in his calm. Light Italian accent in English."
+ },
+ "child_f_1": {
+  "file": "child_f_1.wav",
+  "says": "If you count the dead men on the church wall you always get one more. Try it.",
+  "described": "A nine-year-old girl, natural clear child's voice, low and pleased, daring a stranger, a little eerie. Light Italian accent in English."
+ },
+ "youth_m_1": {
+  "file": "youth_m_1.wav",
+  "says": "Nobody tells us what is behind the timber up there. They only tell us not to ask.",
+  "described": "A fourteen-year-old boy in the middle of his voice change: no longer a child, not yet a man. Light, thin, slightly hoarse voice, uneasy and quiet, half complaining. Light Italian accent in English."
+ },
+ "youth_f_1": {
+  "file": "youth_f_1.wav",
+  "says": "My father kills pigs and comes home cleaner than you.",
+  "described": "A sixteen-year-old girl, calm low young voice, cool, wary and proud. Light Italian accent in English."
+ }
+}

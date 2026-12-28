@@ -285,7 +285,9 @@ candle on the sill, which leans to the Unholy like every flame. Pictures: `tools
   (`folk`, `man`, `woman`, `old`, `watch`) is recorded in every voice of that kind, so one new shared line costs up to nine recordings.
 - Voiced: the ten talks, last words, `fallout`, small talk, rumours, Satan through a mouth (in the villager's own voice), the confessional, Mestema's dream and the Regola. Not yet: Vigilio's table.
 - A subtitle, a part of Satan's three and a line of the Regola stand at least as long as their recording (`TalkVoice.seconds_of`). Who is killed in the middle of a sentence breaks off; last words are said by the dead.
-- Nobody under age is voiced: ElevenLabs refuses voices of children, and their lines stay text.
+- **Children and youths** have one voice for boys and one for girls of each age (`small_m_1` 3 to 6, `child_f_1` 7 to 12, `youth_m_1` 13 to 16). ElevenLabs makes no children's voices, so they come from the open model Qwen3-TTS (Apache 2.0),
+  which runs on the machine that records: `make_talk_voices.py --record --takes <folder> --model <folder of Qwen3-TTS-12Hz-1.7B-Base>` (`child_voices.py`). Each voice is taken from one recording in `tools/audio/voices/children/`, made from the
+  description beside it, so it stays the same in every line; acting directions don't reach it. Youths tell rumours as text only.
 - Settings: "Voices volume" (`voice_volume`, the bus Voice) and "Your voice" (`player_voice`: a man's or a woman's).
 
 ## 19. The Regola

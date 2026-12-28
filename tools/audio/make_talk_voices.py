@@ -1,17 +1,19 @@
-"""Everything that is said aloud in the village, recorded with ElevenLabs (text to speech, model eleven_v4).
+"""Everything that is said aloud in the village, recorded with ElevenLabs (text to speech, model eleven_v4); who is under 17
+with the open model Qwen3-TTS on this machine (child_voices.py), because ElevenLabs makes no children's voices.
 
 The words come from content_src/dialogue/*.json (talks, the confessional, the dream, last words), small_talk.json, voice.json,
 rumours.json and regola.json; the acting from tools/audio/voices/directions.json, the voices from
 tools/audio/voices/cast.json: designed from descriptions, nobody's voice is cloned. A recording is named after its voice
 and its words, assets/audio/talk/<voice>/<first 12 of the words' md5>.ogg, so a line whose words change has no recording
 until it is made anew, and never a wrong one. Who has no name speaks with one of the voices of their kind (KINDS): what all
-of a kind may say is recorded in each of its voices. Nobody under age has a voice here.
+of a kind may say is recorded in each of its voices.
 
 Run: python tools/audio/make_talk_voices.py                        what is missing, and what no talk says any more
      python tools/audio/make_talk_voices.py --record --takes DIR    records what is missing, checks its words, levels it
      ... --only npc_priest satan                                   these voices only
      ... --again "Mice."                                           these words once more
      python tools/audio/make_talk_voices.py --level --takes DIR     writes the game's files anew from the kept takes
+     ... --model DIR                                               the folder of Qwen3-TTS-12Hz-1.7B-Base: the children too
      ... --prune                                                   removes what no talk says any more
 Recording costs characters of the ElevenLabs plan. The API key is not read here: the machine's proxy adds it.
 DIR keeps the takes as they came (not in the repository). -> also content_src/assets/manifest/talk_voices_audio.json
@@ -46,6 +48,7 @@ GUEST = "npc_box_guest"     # who confesses to the player: another voice for eac
 KINDS = {"folk_m": ("folk", "man"), "folk_f": ("folk", "woman"), "old_m": ("folk", "old", "man"),
          "old_f": ("folk", "old", "woman"), "watch": ("watch",)}       # the classes of SmallTalkRules
 VOICES_OF_A_KIND = {"folk_m": 3, "folk_f": 3, "old_m": 1, "old_f": 2, "watch": 3}     # as in src/audio/talk_voice.gd
+CHILDREN = {"small_m": "small", "small_f": "small", "child_m": "child", "child_f": "child", "youth_m": "youth", "youth_f": "youth"}
 KIND_RATE = 24000           # Hz: many recordings of few words, heard in passing, kept small
 UNSPOKEN = ("...", "Push the Baron's letter through the lattice...")      # silence, and a thing done
 LUFS = -20.0
@@ -53,12 +56,14 @@ LUFS_SATAN = -23.0          # a whisper at the ear
 PEAK_DB = -3.0
 TRIES = 3                   # takes of a line whose words come out wrong
 KIND_TRIES = 2
+CHILD_TRIES = 4
 AT_ONCE = 3
 UNITS = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
          "seventeen eighteen nineteen twenty").split()
 FIGURES = {str(i): w for i, w in enumerate(UNITS)} | {"30": "thirty", "40": "forty"}
 SPELT = {"practiced": "practised", "practicing": "practising", "apologized": "apologised", "neighbor": "neighbour", "neighbors": "neighbours",
          "plowshare": "ploughshare", "offense": "offence", "honor": "honour", "color": "colour", "gray": "grey", "honorable": "honourable"}
+PASSING = (*KINDS, *CHILDREN)
 TAG = re.compile(r"\[[^\]]*\]")
 
 
@@ -67,7 +72,11 @@ class Line:
     voice: str
     words: str
     directed: str
-    voice_id: str
+    voice_id: str           # of a child: the recording that the voice is taken from, designed from a description like the others
+
+    @property
+    def child(self) -> bool:
+        return self.voice.startswith(tuple(CHILDREN))
 
     @property
     def name(self) -> str:
@@ -111,7 +120,7 @@ class Script:
             self.said.setdefault((v, words), Line(v, words, directed, voice_id))
 
     def add_for(self, who: list[str], words: str | None, manner: str = "") -> None:
-        """`who`: named people and classes, as in the content. Those under age are passed over."""
+        """`who`: named people and classes, as in the content."""
         for w in who:
             if w in self.cast:
                 self.add(w, words, manner)
@@ -121,6 +130,10 @@ class Script:
                 for i in range(1, VOICES_OF_A_KIND[kind] + 1):
                     v = f"{kind}_{i}"
                     self.said.setdefault((v, words), Line(v, words, directed, self.cast[v]))
+        for kind, age in CHILDREN.items():
+            v = f"{kind}_1"
+            if age in who and words and v in self.cast:
+                self.said.setdefault((v, words), Line(v, words, words, self.cast[v]))      # no acting tags: the manner is the voice's
 
     def talk(self, talk: dict) -> None:
         npc = talk.get("npc", "")
@@ -272,7 +285,7 @@ def level(take: Path, line: Line) -> float:
     for _ in range(4):                       # the limiter takes a little loudness away
         y = limited(x * 10 ** (gain / 20), ceiling)
         gain += target - loudness(y)
-    C._encode(y, line.path, *((3, KIND_RATE) if line.voice.startswith(tuple(KINDS)) else ()))
+    C._encode(y, line.path, *((3, KIND_RATE) if line.voice.startswith(PASSING) else ()))
     return loudness(C.decode(line.path))
 
 
@@ -295,14 +308,35 @@ def make(line: Line, takes: Path) -> tuple[Line, str, int]:
     return line, f"heard as: {got}", used
 
 
+def make_children(todo: list[Line], takes: Path, model: Path) -> list[tuple[Line, str]]:
+    """One after the other: the model has the whole machine. Returns the lines whose words came out wrong."""
+    from child_voices import ChildVoices           # needs torch, which nothing else here does
+    speaker = ChildVoices(model, DATA / "children")
+    out: list[tuple[Line, str]] = []
+    for line in todo:
+        take = takes / line.voice / f"{line.name}.wav"
+        take.parent.mkdir(parents=True, exist_ok=True)
+        got = ""
+        for n in range(CHILD_TRIES):
+            speaker.say(line.voice_id, line.words, take, n)
+            got = heard(take)
+            if plain(got) == plain(line.words):
+                break
+        else:
+            out.append((line, f"heard as: {got}"))
+        level(take, line)
+    return out
+
+
 def write_manifest(lines: list[Line], cast: dict) -> None:
     entries = []
     for voice in cast:
         files = [ln.path.relative_to(C.ROOT).as_posix() for ln in lines if ln.voice == voice and ln.path.exists()]
         if files:
+            made = ({"service": "none, run by ourselves (Apache 2.0)", "model": "Qwen3-TTS-12Hz-1.7B"} if voice.startswith(tuple(CHILDREN))
+                    else {"service": "ElevenLabs text to speech, paid plan", "model": MODEL})
             entries.append({"id": f"talk_voice_{voice}", "source": "made", "script": SCRIPT,
-                            "recipe": {"service": "ElevenLabs text to speech, paid plan", "model": MODEL,
-                                       "voice": "designed from a written description, no person's voice"},
+                            "recipe": made | {"voice": "designed from a written description, no person's voice"},
                             "files": sorted(files), "purpose": "Spoken lines (AI-generated voice)."})
     MANIFEST.write_text(json.dumps({"role": "audio", "entries": entries}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
@@ -311,6 +345,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--record", action="store_true")
     ap.add_argument("--takes", type=Path)
+    ap.add_argument("--model", type=Path)
     ap.add_argument("--only", nargs="*", default=[])
     ap.add_argument("--again", nargs="*", default=[])
     ap.add_argument("--level", action="store_true")
@@ -327,8 +362,14 @@ def main() -> int:
         if a.takes is None:
             ap.error("--record needs --takes")
         used = 0
+        young = [ln for ln in todo if ln.child]
+        if young and a.model is None:
+            print(f"{len(young)} lines of children left out: they need --model")
+        for line, fault in make_children(young, a.takes, a.model) if young and a.model else []:
+            wrong += 1
+            print(f"{line.voice} {line.name} | {line.words} | {fault}", flush=True)
         with ThreadPoolExecutor(AT_ONCE) as pool:
-            for line, fault, n in pool.map(lambda ln: make(ln, a.takes), todo):
+            for line, fault, n in pool.map(lambda ln: make(ln, a.takes), [ln for ln in todo if not ln.child]):
                 used += n
                 if fault:
                     wrong += 1
@@ -340,7 +381,7 @@ def main() -> int:
     if a.level:
         if a.takes is None:
             ap.error("--level needs --takes")
-        kept = [(t, ln) for ln in lines if (t := a.takes / ln.voice / f"{ln.name}.mp3").exists() and (not a.only or ln.voice in a.only)]
+        kept = [(t, ln) for ln in lines if (t := a.takes / ln.voice / f"{ln.name}.{'wav' if ln.child else 'mp3'}").exists() and (not a.only or ln.voice in a.only)]
         with ThreadPoolExecutor(AT_ONCE) as pool:
             got = list(pool.map(lambda k: level(*k), kept))
         print(f"{len(got)} levelled, {min(got):.1f} to {max(got):.1f} LUFS")
