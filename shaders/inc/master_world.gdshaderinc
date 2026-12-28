@@ -319,20 +319,22 @@ vec3 flat_y_normal(sampler2D t, vec3 p, vec3 dx, vec3 dy, float s, vec3 n, float
 
 // The ground's relief: how far (metres, xz) the point the eye really sees lies from the one on the flat ground. `lie` is
 // the way to the eye, its y above the ground. The flat ground is the picture's middle height. The heights are read plain at one
-// mip level, not anisotropic, and a short way takes fewer steps: this loop is the dearest part of the ground.
-vec2 relief_slide(sampler2D t, int channel, vec2 xz, vec2 dx, vec2 dy, float s, float deep, vec3 lie) {
+// mip level, not anisotropic, and a short way takes fewer steps: this loop is the dearest part of the ground. `height` picks the
+// channel (1 there, 0 else). Not by [index]: Godot's shader optimiser (re-spirv) then passes the whole
+// shader on as it is ("OpVectorExtractDynamic is not supported yet"); what that costs on a real card is not measured.
+vec2 relief_slide(sampler2D t, vec4 height, vec2 xz, vec2 dx, vec2 dy, float s, float deep, vec3 lie) {
 	vec2 run = -lie.xz / max(lie.y, 0.18) * deep;
 	vec2 from = xz - run * 0.5;
 	vec2 texel = vec2(textureSize(t, 0)) * s;
 	float lod = 0.25 * log2(max(dot(dx * texel, dx * texel) * dot(dy * texel, dy * texel), 0.000001));
 	float stride = 1.0 / clamp(ceil(length(run) / relief_step_m), 3.0, relief_steps);
 	float depth = 0.0;
-	float gap = 1.0 - textureLod(t, from * s, lod)[channel];
+	float gap = 1.0 - dot(textureLod(t, from * s, lod), height);
 	float before = gap;
 	while (gap > 0.0 && depth < 0.999) {
 		before = gap;
 		depth += stride;
-		gap = 1.0 - textureLod(t, (from + run * depth) * s, lod)[channel] - depth;
+		gap = 1.0 - dot(textureLod(t, (from + run * depth) * s, lod), height) - depth;
 	}
 	depth -= stride * clamp(-gap / max(before - gap, 0.0001), 0.0, 1.0);
 	return run * (depth - 0.5);
@@ -525,7 +527,7 @@ void fragment() {
 			lie = normalize(CAMERA_POSITION_WORLD - v_world_pos);
 			lie.y = dot(lie, Ng);
 			if (sw.a > 0.004 || (use_ctl && mud_near_inn(v_world_pos.xz))) {
-				p_stone.xz += relief_slide(tex_cobble_height, 0, v_world_pos.xz, dPx.xz, dPy.xz, 1.0 / splat_tile.w, cobble_deep * near_k, lie);
+				p_stone.xz += relief_slide(tex_cobble_height, vec4(1.0, 0.0, 0.0, 0.0), v_world_pos.xz, dPx.xz, dPy.xz, 1.0 / splat_tile.w, cobble_deep * near_k, lie);
 			}
 		}
 		if (use_ctl) {
@@ -607,7 +609,7 @@ void fragment() {
 		float a0 = 1.0, a1 = 1.0, a2 = 1.0, a3 = 1.0;
 		if (sw.r > 0.004) {
 			if (near_k > 0.0) {
-				p_mud.xz += relief_slide(tex_mud_relief, 1, v_world_pos.xz, dPx.xz, dPy.xz, ts.x, mud_deep * near_k * smoothstep(0.0, 0.5, sw.r), lie);
+				p_mud.xz += relief_slide(tex_mud_relief, vec4(0.0, 1.0, 0.0, 0.0), v_world_pos.xz, dPx.xz, dPy.xz, ts.x, mud_deep * near_k * smoothstep(0.0, 0.5, sw.r), lie);
 			}
 			// one tap: the tile is 8 m wide, and what it shows close up is gone where it would repeat
 			c0 = flat_y(tex_mud_albedo, p_mud, dPx, dPy, ts.x);
@@ -623,7 +625,7 @@ void fragment() {
 			if (woods_on && forest_k > 0.05) {
 				float w1 = 1.0 / woods_tile;
 				if (near_k > 0.0) {
-					p_woods.xz += relief_slide(tex_woods_relief, 1, v_world_pos.xz, dPx.xz, dPy.xz, w1, woods_deep * near_k * smoothstep(0.0, 0.5, sw.g), lie);
+					p_woods.xz += relief_slide(tex_woods_relief, vec4(0.0, 1.0, 0.0, 0.0), v_world_pos.xz, dPx.xz, dPy.xz, w1, woods_deep * near_k * smoothstep(0.0, 0.5, sw.g), lie);
 				}
 				woods_relief = flat_y(tex_woods_relief, p_woods, dPx, dPy, w1).rgb;
 				woods = smoothstep(0.35, 0.6, forest_k + (woods_relief.g - 0.5) * 0.6 + (nz_value(v_world_pos.xz * 0.9) - 0.5) * 0.3);
