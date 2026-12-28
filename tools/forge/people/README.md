@@ -5,6 +5,9 @@ Builds `assets/forged/characters/<id>/` (`<id>.glb`, `<id>_light.glb`, textures,
 its targets and `game_engine` weights (CC0). Unpack https://github.com/makehumancommunity/mpfb2 and set `MPFB_DATA` to its
 `src/mpfb/data`; none of its code is used. Work files go to `/tmp/people` (`PEOPLE_WORK`).
 
+The textures are saved as `.png` here. Run `python tools/import/lossless_webp.py --apply` afterwards: it stores those that save enough as lossless
+`.webp` (the same pixels) and renames every reference.
+
 ## Steps
 
 `python3 tools/forge/people/make.py <id> [id ...] [--from=<step>] [--jobs=N]` runs, each with its log in `<work>/<id>/<step>.log`:

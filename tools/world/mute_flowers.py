@@ -7,7 +7,7 @@ import subprocess
 from PIL import Image
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-REL = "assets/forged/textures/foliage/Flowers.png"
+REL = "assets/forged/textures/foliage/Flowers" + ".png"      # the name in git's history, and what it writes
 SRC = os.environ.get("FLOWERS_ORIGINAL", "")
 raw = subprocess.run(["git", "show", "9b7a795:" + REL], cwd=ROOT, capture_output=True).stdout if not SRC else open(SRC, "rb").read()
 if raw.startswith(b"version https://git-lfs"):

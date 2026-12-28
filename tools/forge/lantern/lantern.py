@@ -15,6 +15,7 @@ sys.path.insert(0, str(HERE.parent / "arms"))
 sys.path.insert(0, str(HERE.parent / "people"))
 import shape  # noqa: E402
 from sheet import Mesh, open_sky, raster, spread  # noqa: E402
+from stored import stored  # noqa: E402
 
 HELD, MAPS = ROOT / "assets/forged/held", ROOT / "assets/forged/textures/tex_lantern"
 IRON, HORN = 2048, 1024
@@ -214,7 +215,7 @@ def run(look: bool) -> None:
             t, s = m.node_tree, m.node_tree.nodes["Principled BSDF"]
             def pic(f, data):
                 i = t.nodes.new("ShaderNodeTexImage")
-                i.image = bpy.data.images.load(str(MAPS / f))
+                i.image = bpy.data.images.load(str(stored(MAPS / f)))
                 i.image.colorspace_settings.name = "Non-Color" if data else "sRGB"
                 return i.outputs[0]
             t.links.new(pic(f"{kind}_albedo.webp", False), s.inputs["Base Color"])

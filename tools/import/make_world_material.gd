@@ -22,6 +22,13 @@ const MAPS: Dictionary = {
 }
 
 
+## A picture under the ending it has now: tools/import/lossless_webp.py stores many of the .png as .webp.
+static func stored_path(path: String) -> String:
+	if ResourceLoader.exists(path):
+		return path
+	return path.get_basename() + (".webp" if path.get_extension() == "png" else ".png")
+
+
 ## A new ShaderMaterial for the set (empty set name = flat colour, no maps). The hatch texture is always set.
 static func make(set_name: String, params: Dictionary = {}) -> ShaderMaterial:
 	var shader: Shader = load(SHADER_PATH) as Shader
@@ -32,7 +39,7 @@ static func make(set_name: String, params: Dictionary = {}) -> ShaderMaterial:
 	mat.set_shader_parameter("tex_hatch", hatch)
 	if set_name != "":
 		for key: String in MAPS:
-			var path: String = SET_DIR + set_name + "/" + key + ".png"
+			var path: String = stored_path(SET_DIR + set_name + "/" + key + ".png")
 			if ResourceLoader.exists(path):
 				var tex: Texture2D = load(path) as Texture2D
 				var uniform_name: String = MAPS[key]
@@ -84,7 +91,7 @@ static func make_terrain() -> ShaderMaterial:
 			mat.set_shader_parameter(name, current.get_shader_parameter(name))
 	for layer: String in TERRAIN_LAYERS:
 		for key: String in TERRAIN_LAYERS[layer]:
-			mat.set_shader_parameter(StringName("tex_" + layer + "_" + key.get_basename()), load(SET_DIR + TERRAIN_SETS[layer] + "/" + key) as Texture2D)
+			mat.set_shader_parameter(StringName("tex_" + layer + "_" + key.get_basename()), load(stored_path(SET_DIR + TERRAIN_SETS[layer] + "/" + key)) as Texture2D)
 	return mat
 
 

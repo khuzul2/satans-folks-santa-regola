@@ -193,7 +193,7 @@ def main() -> None:
     atlas, cells = pictures(Path(sys.argv[1]))
     path = ROOT / "assets/forged/textures/tex_weeds/albedo.png"
     path.parent.mkdir(parents=True, exist_ok=True)
-    Image.fromarray((np.clip(atlas, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(path)
+    Image.fromarray((np.clip(atlas, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(path.with_suffix(".png"))
     for i, (name, make) in enumerate((("weed-burdock", burdock), ("weed-dock", dock), ("weed-balm", balm), ("weed-stalks", stalks))):
         plant = Plant(cells)
         make(plant, np.random.default_rng(700 + i))

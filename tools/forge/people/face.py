@@ -15,6 +15,8 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates
 from scipy.spatial import cKDTree
+sys.path.insert(0, str(HERE.parent))
+from stored import picture  # noqa: E402
 
 UNIT = "expression/units/caucasian/"
 MOVES = {
@@ -572,7 +574,7 @@ def patch(rec: dict, lid: tuple) -> None:
         return                                                  # done before: a .webp loses a little each time it is saved
     for n, kw in (("albedo.webp", {"quality": 95, "method": 2, "exact": True, "alpha_quality": 100}), ("normal.webp", {"quality": 95, "method": 2}), ("rough.png", {}), ("ao.png", {}), ("mask.png", {})):
         kind = n.split(".")[0]
-        a = np.array(Image.open(stem + n))[::-1].copy()
+        a = np.array(picture(stem + n))[::-1].copy()
         mouth_patch(a, kind)
         a = a[::-1].copy()
         if kind in ("ao", "albedo"):

@@ -24,6 +24,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import hold_infant_clips as hold  # noqa: E402
 from poses import fk, glb, glb_path  # noqa: E402
+from stored import stored  # noqa: E402
 
 BODY = "en_folk_f"                       # its two sisters have the same gown and shawl
 SCALE = .8405660390853882                # metres per unit of the body's mesh
@@ -102,7 +103,7 @@ def ridge_line(x, r) -> np.ndarray:
 
 def painted(name: str, size: int) -> np.ndarray:
     """A texture of the body at `size` squared, 0 .. 1, rows from the top like the uv of a glb."""
-    a = np.asarray(Image.open(glb_path(BODY).parent / f"{BODY}_{name}").convert("RGB").resize((size, size), Image.Resampling.BOX), float) / 255
+    a = np.asarray(Image.open(stored(glb_path(BODY).parent / f"{BODY}_{name}")).convert("RGB").resize((size, size), Image.Resampling.BOX), float) / 255
     return a
 
 

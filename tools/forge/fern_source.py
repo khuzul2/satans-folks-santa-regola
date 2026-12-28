@@ -86,7 +86,7 @@ def main() -> None:
     rgb[a < 6] = rgb[a > 128].mean(0)                                               # far mips keep the leaf's colour at the rim
     path = ROOT / "assets/forged/textures/tex_fern/albedo.png"
     path.parent.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(np.dstack([rgb, a]), "RGBA").save(path)
+    Image.fromarray(np.dstack([rgb, a]), "RGBA").save(path.with_suffix(".png"))
 
 
 main()

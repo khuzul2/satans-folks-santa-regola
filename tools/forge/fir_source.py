@@ -289,7 +289,7 @@ def main() -> None:
         atlas.paste(side, tuple(g["side_px"][:2]))
     out = recolour(np.asarray(atlas))
     OUT_TEX.parent.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(out, "RGBA").save(OUT_TEX)
+    Image.fromarray(out, "RGBA").save(OUT_TEX.with_suffix(".png"))
     rows = [{"trunk": np.round(t["trunk"], 4).tolist(), "branches": [np.round(dense(b["line"], 7), 4).tolist() for b in t["lines"]]} for t in trees]
     OUT_JSON.write_text(json.dumps({"_comment": "Written by tools/forge/fir_source.py from Poly Haven's fir_sapling_medium (CC0). Metres, Y up. trunk: x, y, z, radius; "
                                     "branches: points from the trunk outward; boughs: the pictures in tex_fir_boughs, in pixels, and what they span in metres.",

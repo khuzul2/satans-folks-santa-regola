@@ -151,7 +151,7 @@ def main() -> None:
     col = np.where((a > 0.02)[..., None], col, MEAN * 0.8)                       # far mips keep the wood's colour at the rim
     out = np.where(col <= 0.0031308, col * 12.92, 1.055 * np.clip(col, 0, 1) ** (1 / 2.4) - 0.055)
     OUT_TEX.parent.mkdir(parents=True, exist_ok=True)
-    Image.fromarray((np.dstack([np.clip(out, 0, 1), a]) * 255 + 0.5).astype(np.uint8), "RGBA").save(OUT_TEX)
+    Image.fromarray((np.dstack([np.clip(out, 0, 1), a]) * 255 + 0.5).astype(np.uint8), "RGBA").save(OUT_TEX.with_suffix(".png"))
     OUT_JSON.write_text(json.dumps({"_comment": "Written by tools/forge/bare_source.py: the pictures in tex_bare_twigs, in pixels, and what they span in metres.",
                                     "atlas": SIZE, "boughs": rows}, indent=1) + "\n", newline="\n")
     print("rows end at %d, cover %.3f" % (y + tall, (a > 0.42).mean()))

@@ -14,6 +14,8 @@ from scipy.sparse.csgraph import connected_components
 from scipy.sparse.linalg import lsqr
 
 from base import ROOT, recipe, wearer
+sys.path.insert(0, str(ROOT / "tools/forge"))
+from stored import picture  # noqa: E402
 
 ASSETS = ROOT / "assets/forged/characters"
 
@@ -166,7 +168,7 @@ def main(pid: str) -> None:
         print(f.name, "patches moved:", len(darts), "taken by something else:", taken)
     for name in ("albedo.webp", "normal.webp", "rough.png", "ao.png", "mask.png"):
         path = maps / f"{maps.name}_{name}"
-        im = Image.open(path)
+        im = picture(path)                            # saved as the .png it names, also where it was read from a .webp
         a = np.asarray(im)
         S = a.shape[0]
         draw = lambda s, tri: polygons(s.U * S, tri, S)

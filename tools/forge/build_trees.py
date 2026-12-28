@@ -25,6 +25,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_kit_materials as K  # noqa: E402
+from stored import stored  # noqa: E402
 
 ROOT = K.ROOT
 FIRS = ["pine-%d" % i for i in range(1, 6)]                           # from tools/forge/build_firs.py, with their levels
@@ -47,7 +48,7 @@ ATLAS_PATH = ROOT / "assets/forged/textures/billboards/tree_atlas.png"
 
 
 def recipe() -> dict:
-    timber = np.asarray(Image.open(ROOT / "assets/forged/textures/tex_timber/albedo.png").convert("RGB"), dtype=np.float32).mean(axis=(0, 1)) / 255.0
+    timber = np.asarray(Image.open(stored(ROOT / "assets/forged/textures/tex_timber/albedo.png")).convert("RGB"), dtype=np.float32).mean(axis=(0, 1)) / 255.0
 
     def bark(tint):
         # sRGB mean x tint = what the textured shared material shows on average
@@ -89,7 +90,7 @@ def dilate(rgb: np.ndarray, a: np.ndarray, iters: int = 6) -> np.ndarray:
 def pack(rec: dict, keep: bool = False) -> None:
     """keep: only the cells of the recipe's trees are written, into the atlas that is there."""
     cw, ch = CELL
-    whole = np.asarray(Image.open(ATLAS_PATH).convert("RGBA")) if keep else np.zeros((ATLAS[1], ATLAS[0], 4), dtype=np.uint8)
+    whole = np.asarray(Image.open(stored(ATLAS_PATH)).convert("RGBA")) if keep else np.zeros((ATLAS[1], ATLAS[0], 4), dtype=np.uint8)
     whole = whole.copy()
     cols = ATLAS[0] // cw
     for t in rec["trees"]:
@@ -104,7 +105,7 @@ def pack(rec: dict, keep: bool = False) -> None:
             x0, y0 = (cell % cols) * cw, (cell // cols) * ch
             whole[y0:y0 + ch, x0:x0 + cw] = (np.dstack([rgb, a]) * 255 + 0.5).astype(np.uint8)
     ATLAS_PATH.parent.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(whole, "RGBA").save(ATLAS_PATH)
+    Image.fromarray(whole, "RGBA").save(ATLAS_PATH.with_suffix(".png"))
     if keep:
         return
     tres = ('[gd_resource type="StandardMaterial3D" load_steps=2 format=3]\n\n'

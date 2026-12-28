@@ -13,6 +13,7 @@ import json
 import math
 import sys
 import tempfile
+from pathlib import Path
 
 import bpy
 import numpy as np
@@ -22,6 +23,8 @@ from mathutils.bvhtree import BVHTree
 import look
 from base import WORK, Person, recipe, wearer
 from poses import angles7, clip_poses, fk, glb, glb_path, pose_at, rbf, rest_heads, weights
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from stored import stored  # noqa: E402
 
 DIRS = [Vector((np.cos(a) * np.cos(e), np.sin(e), np.sin(a) * np.cos(e))) for a in np.arange(0, 2 * np.pi, np.pi / 6) for e in (.05, .4)]
 PART_COLOURS = [(.75, .7, .6), (.2, .5, .2), (.8, .1, .08), (.15, .25, .6), (.7, .6, .2), (.3, .1, .4), (.3, .1, .4), (.1, .6, .6),
@@ -152,7 +155,7 @@ def material(pid: str, flat: bool = False) -> "bpy.types.Material":
     N.links.new(nn.outputs[0], b.inputs["Normal"])
     if recipe(pid).get("skin", {}).get("beast"):          # fire in the cracks
         ro = N.nodes.new("ShaderNodeTexImage")
-        ro.image = bpy.data.images.load(stem + "_rough.png")
+        ro.image = bpy.data.images.load(stored(stem + "_rough.png"))
         ro.image.colorspace_settings.name = "Non-Color"
         ch = N.nodes.new("ShaderNodeSeparateColor")
         gain = N.nodes.new("ShaderNodeMath")
