@@ -1,6 +1,5 @@
 keys,en
 ST_1071748507,"Ah, it's you. Good."
-ST_1080546913,They didn't even come to hear it.
 ST_1081356239,If you count the dead men on the church wall you always get one more. Try it.
 ST_1084518340,The man from Trento writes everything down. He asked me how to spell my own name.
 ST_1085134232,My cousin married into Pertinego. We don't speak of it. We don't speak of her either.
@@ -17,7 +16,6 @@ ST_1224639419,"If you have something to confess, the church is open. If you have
 ST_124679067,I bolt the door at dusk now. My father never had a bolt. I had to have one made.
 ST_1315677169,"Say it again. No, louder. No, don't bother."
 ST_1324900734,"The inn has its shutters closed. I walked past it twice, to be sure."
-ST_1376794166,"Good day, guest."
 ST_1476448334,"I hunt the Ancient Father. I should say that he hunts, and I walk behind."
 ST_1494421055,I set nine snares and found ten. I did not go near the tenth.
 ST_149691228,Listen to it. The whole mountain is coming down in buckets.
@@ -33,9 +31,7 @@ ST_1837273670,"You are the one from the inn. Which room? No, I was only asking."
 ST_1854843471,Under the Miclets we were afraid of one house. Now it is a whole barracks. Lower your voice.
 ST_1861987050,The snow has come lower. It never comes lower in one night.
 ST_1869602319,I drew it round. It was round! Somebody has made a corner in it.
-ST_1872547105,Stranger.
 ST_1875806606,"No baker, no bread. It was bad bread. I would give a great deal for it now."
-ST_1918010757,"Tomorrow is your fourth day. The bell will ring at noon, and it rings for you. It's the old law, not me."
 ST_1926516911,I was promised a cloak. That was two winters ago.
 ST_1949280809,I see you.
 ST_1997139906,Good day.
@@ -45,7 +41,6 @@ ST_2097848314,A wolf leaves four prints. Remember that when you count two.
 ST_2128194381,I don't believe half of what they say about you. The other half is enough.
 ST_2130928155,Say what you want from over there.
 ST_2151724304,Nobody tells us what is behind the timber up there. They only tell us not to ask.
-ST_2196871280,"Ah, the guest. I had my hand up. The good one."
 ST_2199496511,The Lodron count our sheep. They have never once counted our graves.
 ST_2207349902,Move along.
 ST_2216905137,Sit down a moment. You look as if nobody has told you to.
@@ -57,7 +52,6 @@ ST_2273105051,We rang a bell for people like you once. We can ring it again.
 ST_228390820,I have made up the bed. I don't know for whom.
 ST_2325656489,The rye is dark this year. People see things after supper. I tell them to eat slower.
 ST_2338306168,You have an honest walk. I had a husband once with an honest walk.
-ST_2359534892,The Regola didn't need to meet. There was enough to talk about without you.
 ST_2365430682,The count pays us at Michaelmas. He has not said which.
 ST_2376862898,Vespers soon. I want to be inside before the bell has finished.
 ST_2458310834,"Eight of us, two spears that are straight. Sleep well."
@@ -87,7 +81,6 @@ ST_2989578512,There is fog on the south road that was not there last year. I dri
 ST_3037873914,"Mass is at eight. God notices who is missing, and so do I."
 ST_3062227766,Go to the well. Please. The children are watching.
 ST_3079313151,The prince-bishop has a new seal. We have the old roof.
-ST_3156288239,It wasn't meant unkindly. It was only meant.
 ST_3186826108,They shut the Council in Trento and shook out the rug over us.
 ST_3223406026,You have to say good day to the stone. Not that one. That one's just a stone.
 ST_325788454,I counted my hens after you walked by. I will count them again now.
@@ -110,17 +103,13 @@ ST_3621657442,The captain says I have a talent for standing. He did not mean it 
 ST_3637184367,My father kills pigs and comes home cleaner than you.
 ST_36777592,No.
 ST_3683527480,The sheep know more about this valley than I do. They don't go to the north end either.
-ST_3750244769,"No, no bell today. Nobody wanted to stand in the square with everybody else."
 ST_379395683,I'm not cold. You're cold.
-ST_3801077993,"You know why. And if you don't, that is why."
 ST_3859540803,Good evening. Mind the step.
-ST_3879214843,"They said no. I'd have said yes, but we don't count."
 ST_3893261690,"I have nothing for you. Not bread, not a word."
 ST_3925086347,The devil teaches you to steal the yarn. He never teaches you where to hide it.
 ST_3934096375,"All quiet. I say it every night, and most nights I'm right."
 ST_3947358156,I can spit as far as the trough. Ask anybody.
 ST_3972711602,"I greet the Cock's Foot every morning. It costs nothing, and it has never answered."
-ST_3994701786,Are you staying? Father says you're staying.
 ST_3999011556,"I would sell you my brother's cart, but my brother is awake."
 ST_4060624823,Frost already. My knees knew before I did.
 ST_4070968550,It did not rise. It has never risen. Do you want it or not?

@@ -22,7 +22,6 @@ const SAID_KEPT: int = 300                   # answers remembered in a run
 var line: TalkLine = null
 var selected: int = 0
 var healing_left_s: float = 0.0              # > 0: the talk holds the player at a service
-var preface: StringName = &""                # said before the start of the talk, once (the Regola)
 
 var _def: DialogueDef
 var _position: Vector3
@@ -58,13 +57,7 @@ func begin(at_node: StringName = &"") -> void:
 	if _over or line != null:
 		return
 	if at_node == &"":
-		if preface != &"":
-			var first: DialogueNode = DialogueNode.new()
-			first.text_key = preface
-			first.next_id = _def.start_id
-			_show(first)
-		else:
-			_go(_def.start_id)
+		_go(_def.start_id)
 		return
 	var node: DialogueNode = DialogueRules.resolve(_def, at_node, TalkFacts.gather(_def.npc_id))
 	if node == null:
@@ -167,7 +160,7 @@ func close(reason: StringName) -> void:
 	_pending = null
 	healing_left_s = 0.0                     # left early: nothing was paid
 	_service = null
-	if not _def.dream and _def.box == &"" and not _def.assembly and Game.state.dialogue.npc_id == _def.npc_id:
+	if not _def.dream and _def.box == &"" and Game.state.dialogue.npc_id == _def.npc_id:
 		Game.state.dialogue = DialogueState.new()
 	closed.emit(reason)
 
@@ -359,7 +352,7 @@ func _show(node: DialogueNode) -> void:
 	line = shown
 	if _had_enough:                                      # they are shut now: nothing to take up after a load
 		Game.state.dialogue = DialogueState.new()
-	elif not _def.dream and _def.box == &"" and not _def.assembly and node.id != &"":     # these are not taken up after a load
+	elif not _def.dream and _def.box == &"":             # a talk in the box is not taken up after a load
 		Game.state.dialogue.npc_id = _def.npc_id
 		Game.state.dialogue.node_id = node.id
 		Game.state.dialogue.voice_key = voice

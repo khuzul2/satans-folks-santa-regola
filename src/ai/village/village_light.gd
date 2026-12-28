@@ -658,12 +658,6 @@ func _move(p: VillageDirector.Person, a: CombatActor, dt: float) -> void:
 		else:
 			brain.acts = director._acts(p, place, walking)
 			yaw = director._face(p, place, at)
-	if p.errand != null and p.walked_m >= p.in_m - 0.01 and p.phase == VillageDirector.Phase.OUT:
-		# come to where one was called: the last of the step aside is taken back, onto the very spot
-		var spot: Vector3 = director._places[p.errand.to_place].position
-		var rest: Vector3 = Vector3(spot.x - at.x, 0.0, spot.z - at.z)
-		if rest.length() <= VillageDirector.ERRAND_AT_M:
-			to = at + rest.limit_length(p.pace * dt)
 	var moved: Vector3 = Vector3(to.x - at.x, 0.0, to.z - at.z).limit_length(p.pace * VillageDirector.CATCH_UP_MAX * dt + JOIN_M)     # never a jump
 	to = Vector3(at.x + moved.x, to.y, at.z + moved.z)
 	a.velocity = moved / dt

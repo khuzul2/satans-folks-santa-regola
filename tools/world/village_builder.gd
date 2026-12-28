@@ -394,8 +394,8 @@ static func arch_profile(half: float, sill: float, spring: float, apex: float) -
 
 ## Fills the opening of ru/wall-arch-gothic with a dressed stone wall that stands inside the thickness of the kit wall and reaches behind
 ## its stones on all sides: no gap from any angle. It leaves the opening `inner` (at the back) free; the sides splay out by `splay`.
-## Its collider closes the whole arch.
-func arch_wall(inner: PackedVector2Array, splay: float, pos: Vector3, yaw_deg: float, mat_name: String) -> void:
+## Its collider closes the whole arch, unless one can walk through it (`shut` false: the caller sets what stops the player).
+func arch_wall(inner: PackedVector2Array, splay: float, pos: Vector3, yaw_deg: float, mat_name: String, shut: bool = true) -> void:
 	var outer: PackedVector2Array = PackedVector2Array()
 	for i: int in range(inner.size()):
 		var up: float = float(i) / (inner.size() - 1)
@@ -411,6 +411,9 @@ func arch_wall(inner: PackedVector2Array, splay: float, pos: Vector3, yaw_deg: f
 			Vector3(inner[0].x, inner[0].y, ARCH_BACK), Vector3(-inner[0].x, inner[0].y, ARCH_BACK)], false)
 	extra = true
 	_sheet(tris, "arch_wall", pos, yaw_deg, material(mat_name), true)
+	if not shut:
+		extra = false
+		return
 	var body: StaticBody3D = StaticBody3D.new()
 	body.collision_layer = 1
 	body.collision_mask = 0
@@ -527,7 +530,12 @@ func lamp(pos: Vector3, color: Color, energy: float, light_range: float, label: 
 
 ## A hinged door, closed. `rounded` for the arched frame. Hinge at `pos`, panel runs along local +X.
 func door(door_id: StringName, pos: Vector3, yaw_deg: float, rounded: bool, locked: bool = true) -> Node3D:
-	var packed: PackedScene = load(DOOR_ROUND if rounded else DOOR_FLAT) as PackedScene
+	return hang(DOOR_ROUND if rounded else DOOR_FLAT, door_id, pos, yaw_deg, locked)
+
+
+## A door of its own make: any scene that is a Door.
+func hang(path: String, door_id: StringName, pos: Vector3, yaw_deg: float, locked: bool) -> Node3D:
+	var packed: PackedScene = load(path) as PackedScene
 	var node: Node3D = packed.instantiate() as Node3D
 	_place(node, String(door_id), pos, yaw_deg, 1.0)
 	node.set(&"door_id", door_id)
@@ -545,6 +553,15 @@ func inside(centre: Vector3, box: Vector3) -> void:
 	volume.name = "InsideVolume" if have == 0 else "InsideVolume%d" % (have + 1)
 	root.add_child(volume)
 	volume.owner = root
+
+
+## The baked bounced light of this building's room (RoomBounce; content/light/bounce_<name>.tres, made by tools/forge/rooms).
+func bounce(name: String) -> void:
+	var room: RoomBounce = RoomBounce.new()
+	room.def = load("res://content/light/bounce_%s.tres" % name) as RoomBounceDef
+	room.name = "RoomBounce"
+	root.add_child(room)
+	room.owner = root
 
 
 ## Plain grouping node (a named empty), for tidiness of the source scene.

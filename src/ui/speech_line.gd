@@ -6,8 +6,6 @@ extends Control
 ## Fallout is off with the subtitles setting, like the night's lines; small talk, rumours, `shut` words and last words always show.
 ## The three subtitles of a sentence that comes through a mouth (VOICE_) show whatever the setting, each for its own time,
 ## and nothing but last words cuts in between them.
-## What is said in the Regola (REG_) shows whatever the setting, stands as long as it takes to read, and takes the place of
-## what is showing.
 
 const FONT_PX: float = 30.0                  # design px at 1080p
 const FROM_BOTTOM_PER_HEIGHT: float = 0.14
@@ -54,8 +52,7 @@ func _on_line(npc_id: StringName, text_key: StringName) -> void:
 	var small: bool = SmallTalkRules.is_small_talk(text_key) or DialogueRules.is_shut_words(text_key) \
 			or RumourRules.is_rumour(text_key)
 	var voice: bool = VoiceRules.is_voice(text_key)
-	var assembly: bool = RegolaRules.is_regola(text_key)
-	if not Settings.subtitles and not small and not last and not voice and not assembly:     # these have no other form: there is no voice
+	if not Settings.subtitles and not small and not last and not voice:     # these have no other form: there is no voice
 		return
 	var words: String = tr(text_key)
 	if Content.has_def(npc_id):
@@ -65,13 +62,6 @@ func _on_line(npc_id: StringName, text_key: StringName) -> void:
 	said.words = words
 	said.small = small
 	said.last = last
-	if assembly:
-		said.seconds = RegolaRules.line_seconds(tr(text_key), Regola.tuning())
-		waiting = waiting.filter(func(w: Said) -> bool: return w.last)
-		waiting.append(said)
-		if showing == null or not showing.last:
-			left_s = 0.0
-		return
 	if voice:
 		# The next part comes to take this one's place: it stands a little longer, so that nothing waiting slips in between.
 		said.seconds = VoiceRules.part_seconds(text_key, voice_tuning)

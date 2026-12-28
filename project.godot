@@ -238,7 +238,7 @@ debug_console={
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://content_src/text/integrator.en.translation", "res://content_src/text/world.en.translation", "res://content_src/text/ui.en.translation", "res://content_src/text/dream.en.translation", "res://content_src/text/dream_town.en.translation", "res://content_src/text/combat.en.translation", "res://content_src/text/core.en.translation", "res://content_src/text/dialogue.en.translation", "res://content_src/text/shop.en.translation", "res://content_src/text/temptation.en.translation", "res://content_src/text/small_talk.en.translation", "res://content_src/text/talk.en.translation", "res://content_src/text/voice.en.translation", "res://content_src/text/rumours.en.translation", "res://content_src/text/regola.en.translation")
+locale/translations=PackedStringArray("res://content_src/text/integrator.en.translation", "res://content_src/text/world.en.translation", "res://content_src/text/ui.en.translation", "res://content_src/text/dream.en.translation", "res://content_src/text/dream_town.en.translation", "res://content_src/text/combat.en.translation", "res://content_src/text/core.en.translation", "res://content_src/text/dialogue.en.translation", "res://content_src/text/shop.en.translation", "res://content_src/text/temptation.en.translation", "res://content_src/text/small_talk.en.translation", "res://content_src/text/talk.en.translation", "res://content_src/text/voice.en.translation", "res://content_src/text/rumours.en.translation")
 
 [layer_names]
 
@@ -264,6 +264,38 @@ limits/global_shader_variables/buffer_size=262144
 
 [shader_globals]
 
+g_room_bounce={
+"type": "sampler3D",
+"value": ""
+}
+g_room_from_world={
+"type": "mat4",
+"value": Projection(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
+}
+g_room_size={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+g_room_hearth={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+g_room_lamps={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+g_room_window={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+g_room_ambient={
+"type": "vec2",
+"value": Vector2(1, 0)
+}
+g_room_eye={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
 g_frost={
 "type": "float",
 "value": 0.0

@@ -100,8 +100,6 @@ func commit_deed(id: StringName, position: Vector3, witnesses: int, subject_id: 
 		return
 	var def: DeedDef = Content.deed(id)
 	var seen: bool = witnesses > 0
-	if seen and not run.seen_deeds.has(id):              # whether or not it is booked again: it was done before somebody
-		run.seen_deeds.append(id)
 	var b: DeedBooking = DeedRules.book(def, subject_id, seen, Clock.day(), Clock.absolute_hours(),
 			run.deed_last, run.cap_totals)
 	if not b.booked:

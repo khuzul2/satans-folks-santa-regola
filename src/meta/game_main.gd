@@ -112,9 +112,6 @@ func _ready() -> void:
 	var mass: Mass = Mass.new()
 	mass.name = "Mass"
 	add_child(mass)
-	var regola: Regola = Regola.new()                    # after Talks: it hears when an exchange ends
-	regola.name = "Regola"
-	add_child(regola)
 	var last_words: LastWords = LastWords.new()
 	last_words.name = "LastWords"
 	add_child(last_words)

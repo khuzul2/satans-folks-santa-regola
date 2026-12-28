@@ -66,7 +66,6 @@ func test_the_scene_has_the_models_names() -> void:
 		assert_not_null(box.find_child(part, true, false), part)
 	assert_eq(box.spot.prompt_key, &"PROMPT_CONFESS")
 	assert_ne(tr(box.spot.prompt_key), String(box.spot.prompt_key))
-	assert_false(PlaceLoader.CONFESSIONAL_AT.is_finite(), "not put into the church yet")
 
 
 func test_in_wait_talk_out() -> void:
@@ -85,6 +84,8 @@ func test_in_wait_talk_out() -> void:
 	assert_eq(player.state_id, PlayerFsm.Id.DIALOGUE)
 	assert_eq(talks.talk.line.text_key, &"DLG_BOX_PRIEST_FIRST")
 	assert_eq(Game.state.run.box_had.get(&"priest", -1), Clock.day())
+	await frames(20)
+	assert_eq(player.framing.push, 0.0, "no push-in and no light on the one behind the lattice")
 	talks.close(&"left")
 	await frames(2)
 	assert_eq(player.state_id, PlayerFsm.Id.CONFESS, "still in the box")

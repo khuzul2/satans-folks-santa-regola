@@ -15,4 +15,3 @@ const ROBBED: int = -1                               # key of `fallout`: a theft
 @export var shut_key: StringName = &""               # said to a press until the next bell
 @export var last: Array[DialogueChoice] = []         # last words (text and conditions only): the first that holds
 @export var box: StringName = &""                     # "priest", "unholy" or "guest": a voice in the confessional, no body
-@export var assembly: bool = false                   # an answer to a speaker of the Regola: made as it is needed, never saved

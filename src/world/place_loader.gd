@@ -11,8 +11,10 @@ const POIS_PATH: String = "res://content_src/world/pois.json"
 const POI_SCENE_DIR: String = "res://scenes/world/poi/"
 const GROUP: StringName = &"place_loader"
 const CONFESSIONAL_SCENE: String = "res://scenes/props/forged/confessional.tscn"
-## Where the confessional stands, from the church's origin. Vector3.INF = nowhere: it is put in once the nave can be entered.
-const CONFESSIONAL_AT: Vector3 = Vector3.INF
+## Where the middle of the confessional's back stands, from the church's origin: seven metres in from the great door, a hand's breadth
+## off the right-hand wall, where the painted dance outside leaves no window. The nave has no walking ground for villagers, so no bake knows of it.
+const CONFESSIONAL_AT: Vector3 = Vector3(3.75, 0.13, -8.0)
+const CONFESSIONAL_YAW_DEG: float = -90.0      # its front to the nave
 
 var placed: Dictionary[StringName, Node3D] = {}
 
@@ -62,10 +64,10 @@ func load_places() -> void:
 		if id == "poi_church":
 			node.add_child(BurialDirector.new())     # LOOK-5: the churchyard's burials (the Dream's church gets none)
 			node.add_child(DanceOfDeath.new())       # LORE-2: the arrows in the painted dance (the same)
-			if CONFESSIONAL_AT.is_finite():
-				var box: Node3D = (load(CONFESSIONAL_SCENE) as PackedScene).instantiate() as Node3D
-				box.position = CONFESSIONAL_AT
-				node.add_child(box)
+			var box: Node3D = (load(CONFESSIONAL_SCENE) as PackedScene).instantiate() as Node3D
+			box.position = CONFESSIONAL_AT
+			box.rotation.y = deg_to_rad(CONFESSIONAL_YAW_DEG)
+			node.add_child(box)                      # not in the Dream's church, which builds its own nave
 		placed[StringName(id)] = node
 
 
