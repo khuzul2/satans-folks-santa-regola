@@ -6,6 +6,7 @@ const CHURCH: String = "res://scenes/world/buildings/poi_church.tscn"
 const BODY_RADIUS: float = 0.35
 const BODY_HEIGHT: float = 1.8
 const FLOOR: float = 0.13
+const ALTAR_STEP_Z: float = -12.7          # where the step in front of the altar begins
 const BOX: Vector3 = Vector3(1.2, 2.6, 2.2)
 const BOX_WALL: Vector3 = Vector3(3.45, 0.0, PlaceLoader.CONFESSIONAL_AT.z)
 
@@ -142,5 +143,5 @@ func test_the_confessional_is_reached_and_left() -> void:
 	query.transform = Transform3D(Basis.IDENTITY, inside + lift)
 	query.motion = out - inside
 	assert_true(space.cast_motion(query)[0] > 0.999, "a free way to it from the door")
-	query.motion = Vector3(0.0, 0.0, -9.5)
-	assert_true(space.cast_motion(query)[0] > 0.999, "and past it to the altar")
+	query.motion = Vector3(0.0, 0.0, ALTAR_STEP_Z + BODY_RADIUS + 0.02 - inside.z)
+	assert_true(space.cast_motion(query)[0] > 0.999, "and past it to the altar's step")

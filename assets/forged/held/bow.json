@@ -19,7 +19,7 @@
   },
   "budget_triangles": 24000,
   "builder": "tools/forge/weapons/weapons.py",
-  "bytes": 549572,
+  "bytes": 549736,
   "file": "assets/forged/held/bow.glb",
   "id": "bow",
   "kind": "made",
