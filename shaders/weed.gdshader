@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
-// Weeds of the vegetation field (P3-155, tools/forge/build_weeds.py): dock, burdock, a balm and dry flower stalks, their leaves cut out of
+// Weeds of the vegetation field (P3-155, tools/forge/build_weeds.py) and its bushes (P3-157, tools/forge/build_bushes.py): dock, burdock, a balm and dry flower stalks, their leaves cut out of
 // pictures of real ones. The pictures' light and dark come closer together, green leaves take the day's leaf green, withered ones and dry
 // stalks keep their brown; a gentle sway from g_wind and light through the leaf. Applied by GrassField to the kit's low plants, so the
 // vegetation recipe is untouched. Vertex colour: r the tone of the leaf, g its own number, b how far out it is.
@@ -16,6 +16,7 @@ uniform float evening : hint_range(0.0, 1.0) = 0.75;          // how far pale an
 uniform float dry_value : hint_range(0.0, 2.0) = 1.1;         // withered leaves and stalks beside the green ones
 uniform float translucency : hint_range(0.0, 3.0) = 1.0;
 uniform float mesh_height = 0.5;
+uniform bool round_shape = false;                             // bushes: the light goes by the shape of the whole, not by the side of a leaf one sees
 
 varying vec3 v_leaf;
 
@@ -40,6 +41,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (round_shape && !FRONT_FACING) {
+		NORMAL = -NORMAL;
+	}
 	vec4 t = texture(leaf_tex, UV);
 	ALPHA = clamp(t.a * (1.0 + max(textureQueryLod(leaf_tex, UV).y, 0.0) * 0.12), 0.0, 1.0);
 	ALPHA_SCISSOR_THRESHOLD = 0.45;

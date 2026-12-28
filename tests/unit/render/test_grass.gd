@@ -91,14 +91,12 @@ func test_height_texture_follows_the_field() -> void:
 ## grade as fire and showed as a yellow star by the road).
 func test_flowers_are_grey_and_quiet() -> void:
 	var grass: String = FileAccess.get_file_as_string("res://shaders/grass.gdshader")
-	var bush: String = FileAccess.get_file_as_string("res://shaders/bush.gdshader")
 	var tip_max: float = maxf(_weighted(_vec3(grass, "col_tip").srgb_to_linear()), _weighted(_vec3(grass, "col_dry_tip").srgb_to_linear()))
 	var colours: Array[Color] = []
 	for key: String in ["c0", "c1", "c2", "c3"]:
 		var c: Color = _vec3(grass, key)
 		# the shader's own pow(2.2), at the top of its per-flower brightness
 		colours.append(Color(pow(c.r, 2.2), pow(c.g, 2.2), pow(c.b, 2.2)) * 1.2)
-	colours.append(_vec3(bush, "col_blossom").srgb_to_linear())
 	for c: Color in colours:
 		var top: float = maxf(c.r, maxf(c.g, c.b))
 		var low: float = minf(c.r, minf(c.g, c.b))
