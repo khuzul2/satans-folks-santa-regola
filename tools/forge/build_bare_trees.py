@@ -345,18 +345,14 @@ def pollard(rec: dict, level: int) -> tuple[Surface, Surface]:
             # a rod starts out sideways, turns up to the light and nods a little at its tip
             line = foot + d * long * u + UP * long * (0.20 * u - 0.20 * u ** 2.6) * (1 - d[1]) * 2.2 + noise(foot + d * long * u, 1.1) * 0.05 * long * u
             r0 = 0.0075 + 0.0060 * long * own.uniform(0.75, 1.15)
-            if level < 2:
-                keep = ((0, 1, 2, 4, 6), (0, 3, 6))[level]
-                q = line[list(keep)]
-                tube(wood, q, np.maximum(r0 * (1 - 0.86 * u[list(keep), 0]), 0.0028), 2, a, light=0.55)
-            if long < 0.8 or (level == 2 and count % 3):
+            if level < 2 or count % 2:
+                keep = list(((0, 1, 2, 4, 6), (0, 3, 6), (0, 6))[level])
+                tube(wood, line[keep], np.maximum(r0 * (1 - 0.86 * u[keep, 0]), 0.0028), 2, a, light=0.55)
+            if long < 0.8 or (level == 2 and count % 2 == 0):
                 continue
-            g, k = pick("spray", 1.3, own), long * own.uniform(0.34, 0.46)
-            if level == 2:                                                      # from afar a whole tuft is one picture
-                g, k, line = g, long * 0.95, line
-                cards(twigs, line, g, k, level, shade, unit(np.cross(np.cross(d, UP + d[[2, 1, 0]]), d) + 1e-6), bool(own.integers(0, 2)))
-                continue
-            path = along(line, np.linspace(0.56 * long, 0.56 * long + 1.25 * k, 6))
+            # near, two pictures cross at each rod's end; further off one larger one, and from afar one for two rods
+            g, start, k = pick("spray", 1.3, own), (0.56, 0.52, 0.40)[level] * long, long * own.uniform(0.34, 0.46) * (1.0, 1.32, 1.8)[level]
+            path = along(line, np.linspace(start, start + 1.25 * k, 6))
             over = unit(np.cross(np.cross(d, own.normal(size=3)), d) + 1e-6)
             cards(twigs, path, g, k, max(level, 1), shade, over, bool(own.integers(0, 2)), level == 0)
     return wood, twigs
