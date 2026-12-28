@@ -56,6 +56,8 @@ func run(content_dir: String, text_dir: String, deeds_file: String, waivers_file
 			_check_shop(res as ShopDef)
 		elif res is RitualDef:
 			_check_ritual(res as RitualDef)
+		elif res is RegolaDef:
+			_check_regola(res as RegolaDef)
 	_check_motion()
 
 
@@ -388,6 +390,34 @@ func _check_shop(s: ShopDef) -> void:
 			fail("shop_offer", "%s has price %d, forced %d, count %d" % [at, o.price, o.forced_price, o.count])
 		if o.stock < 0 or (o.stock > 0 and o.restock_cycles < 1):
 			fail("shop_offer", "%s has a stock of %d that comes back after %d days" % [at, o.stock, o.restock_cycles])
+
+
+## The words of the assembly: the lists of keys, who says each statement, an answer that is whole, and a sentence for any
+## caller where one is needed.
+func _check_regola(d: RegolaDef) -> void:
+	for key: StringName in d.none_keys + d.murmur_keys + d.sin_keys.values() + d.sin_reply_keys.values():
+		_check_text_key(str(key), str(d.id), "keys")
+	for npc: StringName in d.callers:
+		if npc != Regola.OLD_CALLER:
+			_check_ref(str(npc), str(d.id), "callers")
+	for list: Array in [d.open, d.consent, d.refusal]:
+		if not list.any(func(l: RegolaLine) -> bool: return l.who == &"" and l.conditions.is_empty()):
+			fail("regola_caller", "%s has a sentence without one for any caller at any time" % d.id)
+	for sin_id: int in [Enums.Sin.PRIDE, Enums.Sin.IRE, Enums.Sin.AVARICE, Enums.Sin.LUST]:
+		if not d.sin_keys.has(sin_id) or not d.sin_reply_keys.has(sin_id):
+			fail("regola_answer", "%s has no words of sin %d" % [d.id, sin_id])
+	var seen: Dictionary[StringName, bool] = {}
+	for st: RegolaStatement in d.statements:
+		var at: String = "%s %s" % [d.id, st.id]
+		if st.id == &"" or seen.has(st.id):
+			fail("regola_statement", "%s: no id, or one twice" % at)
+		seen[st.id] = true
+		if st.side != RegolaRules.FOR and st.side != RegolaRules.AGAINST:
+			fail("regola_statement", "%s is on the side '%s'" % [at, st.side])
+		if not RegolaRules.is_class_who(st.who):
+			_check_ref(str(st.who), at, "who")
+		if st.text_key == &"" or (st.line_key != &"" and [st.true_key, st.true_reply_key, st.deny_key, st.deny_reply_key].has(&"")):
+			fail("regola_statement", "%s lacks words" % at)
 
 
 func _nexts(n: DialogueNode) -> Array[StringName]:

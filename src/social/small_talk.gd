@@ -60,7 +60,7 @@ func has_words(actor: CombatActor) -> bool:
 ## Whether the prompt on this person's body would get a word out of them now.
 func can_speak(actor: CombatActor) -> bool:
 	var talks: TalkService = TalkService.current()
-	if talks == null or talks.talk != null or TalkService.dialogue_for(actor.actor_id) != &"" or not talks.speaker_ready(actor):
+	if talks == null or talks.talk != null or Regola.busy_with(actor.actor_id) or Regola.on_square(actor.global_position) or TalkService.dialogue_for(actor.actor_id) != &"" or not talks.speaker_ready(actor):
 		return false
 	var player: Player = _player()
 	if player == null or player.wounds.dead or player.wounds.in_combat() or Soul.is_in_ire():
@@ -151,7 +151,7 @@ func _fight_near(player: Player) -> bool:
 
 
 func _may_greet(a: CombatActor, player: Player, talks: TalkService) -> bool:
-	if not a.civil or not a.is_alive():
+	if not a.civil or not a.is_alive() or Regola.busy_with(a.actor_id) or Regola.on_square(a.global_position):
 		return false
 	var to: Vector3 = a.global_position - player.global_position
 	if absf(to.y) > SAME_FLOOR_M or Vector2(to.x, to.z).length() > tuning.greet_m:
