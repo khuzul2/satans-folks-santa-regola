@@ -51,8 +51,3 @@ extends Resource
 @export var sward_ground_value_far: float = 0.55  # and from 30 m out
 @export var sward_ground_matte: float = 0.95      # and the gloss that ground loses
 @export var sward_ground_green: float = 0.9       # leaf hue of that ground
-## Scrub bushes (PM1-R5-F, replace the kit bush models): leaf-cluster cards over a dome, metres.
-@export var bush_cards: int = 80
-@export var bush_radius_m: float = 0.78
-@export var bush_height_m: float = 1.0
-@export var bush_card_m: float = 0.5

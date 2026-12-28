@@ -3813,6 +3813,26 @@
       ]
     },
     {
+      "id": "bushes-polyhaven",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "P3-157: eight shrubs of the woods and the village edges in late autumn and the picture of their bark and leafy twigs",
+      "script": "tools/forge/build_bushes.py",
+      "recipe": "python tools/forge/build_bushes.py <folder of the sources>",
+      "source_material": "Poly Haven shrub_02 (https://polyhaven.com/a/shrub_02) and shrub_03 (https://polyhaven.com/a/shrub_03), CC0: pictures of single leaves, set on our own drawn twigs and light meshes; bark from tex_bark_old",
+      "files": [
+        "assets/forged/nature/bush-bare-a.glb",
+        "assets/forged/nature/bush-bare-b.glb",
+        "assets/forged/nature/bush-bramble-a.glb",
+        "assets/forged/nature/bush-bramble-b.glb",
+        "assets/forged/nature/bush-dogwood-a.glb",
+        "assets/forged/nature/bush-dogwood-b.glb",
+        "assets/forged/nature/bush-hazel-a.glb",
+        "assets/forged/nature/bush-hazel-b.glb",
+        "assets/forged/textures/tex_bushes/albedo.png"
+      ]
+    },
+    {
       "id": "tex_ivy",
       "source": "made",
       "source_licence": "CC0",
