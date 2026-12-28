@@ -6,11 +6,7 @@
 uniform sampler2D ground_ctl : filter_linear, repeat_disable;
 uniform sampler2D road_mud : hint_default_white, filter_linear, repeat_disable;
 #include "res://shaders/inc/road_jag.gdshaderinc"
-
-// 1 by day, 0 by night, at the hour of the day: the hours of the turf's day_k (grass_cover.gdshader).
-float mud_day_k(float hour) {
-	return smoothstep(5.2, 7.5, hour) * (1.0 - smoothstep(18.0, 20.0, hour));
-}
+#include "res://shaders/inc/day_k.gdshaderinc"
 
 // The day's road at `uv`, its four texels blended here with float weights: the filtering unit's weights and results go in
 // steps, stairs of millimetres to centimetres in the distance, and the mud's relief (the screen slope of its height) drew

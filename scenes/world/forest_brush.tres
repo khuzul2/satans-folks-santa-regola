@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" load_steps=4 format=3]
+
+[ext_resource type="Shader" path="res://shaders/litter.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_tonalite/albedo.webp" id="2"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_tonalite/normal.webp" id="3"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1")
+shader_parameter/grain_tex = ExtResource("2")
+shader_parameter/grain_normal = ExtResource("3")
+shader_parameter/grain_tile = 0.3
+shader_parameter/grain_mean = 0.325
+shader_parameter/value = 1.0
+shader_parameter/night_value = 0.6
+shader_parameter/wet_value = 0.4
+shader_parameter/fold = true
+shader_parameter/blade_px = 0.0006

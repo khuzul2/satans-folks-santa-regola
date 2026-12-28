@@ -4,7 +4,7 @@
 
 An ivy leaf is a hand: five veins leave the foot of the blade, each ends in the point of a lobe, side veins leave them in pairs, and the
 blade swells between them. Each leaf here has its own lobes, veins, blemishes and light, and its height gives the normal map.
-Writes assets/forged/textures/tex_ivy/albedo.png and normal.png (1024 x 1024). The left edge holds the bark of the old stems, which repeats
+Writes assets/forged/textures/tex_ivy/albedo.webp and normal.png (1024 x 1024). The left edge holds the bark of the old stems, which repeats
 upwards, and a thin shoot with its rootlets; then single leaves, foot down; below them sprigs for the plant seen from afar, put together
 from the same leaves. numpy, scipy and PIL; deterministic.
 """

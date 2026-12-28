@@ -421,10 +421,10 @@ def bends(region, height, strays, sample=0.016, coarse=0.5):
     return out[::-1]
 
 
-def sheet(surface, frame, region, height, tone, marks, rng, step=0.12, extra=None, far=0.5, points=None, uv_of=None):
+def sheet(surface, frame, region, height, tone, marks, rng, step=0.12, extra=None, far=0.5, points=None, uv_of=None, along=None):
     """An uneven skin over `region`: `height(u, v)` out of the wall, `tone(u, v)`, `marks(u, v of a triangle's middle)`, which gives a
     key per triangle and the marks of a triangle's corner. `extra`: points that must be in it (the edges of broken plaster). `points`: its corners for each level
-    of detail (`bends`), in place of an even net. `uv_of(u, v)`: where they lie in the picture."""
+    of detail (`bends`), in place of an even net. `uv_of(u, v)`: where they lie in the picture; `along`: the way its u runs, in the frame."""
     sets = points
     if sets is None:
         sets = []
@@ -470,4 +470,5 @@ def sheet(surface, frame, region, height, tone, marks, rng, step=0.12, extra=Non
                 out[i, j] = key_of[k]
         new_levels.append(out)
     take = np.array(new_p)
-    surface.add(frame, p[take], normal[take], shade[take], np.array(marks_out), new_levels, None if uv_of is None else uv_of(at[take, 0], at[take, 1]))
+    surface.add(frame, p[take], normal[take], shade[take], np.array(marks_out), new_levels, None if uv_of is None else uv_of(at[take, 0], at[take, 1]),
+                None if along is None else np.tile(np.asarray(along, float), (len(take), 1)))

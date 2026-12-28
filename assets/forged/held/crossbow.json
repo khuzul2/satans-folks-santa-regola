@@ -2,30 +2,30 @@
   "ad_row": "Crossbow",
   "bounds": {
     "max": [
-      0.368,
-      0.044,
-      -0.15
+      0.3609,
+      0.0412,
+      -0.1484
     ],
     "min": [
-      -0.368,
+      -0.3611,
       -0.1812,
-      -1.0121
+      -1.0147
     ],
     "size": [
-      0.736,
-      0.2252,
-      0.8621
+      0.7219,
+      0.2224,
+      0.8663
     ]
   },
-  "budget_triangles": 1600,
-  "builder": "held_sculpt.crossbow",
-  "bytes": 55220,
+  "budget_triangles": 24000,
+  "builder": "tools/forge/weapons/weapons.py",
+  "bytes": 793596,
   "file": "assets/forged/held/crossbow.glb",
   "id": "crossbow",
   "kind": "made",
-  "length_error_pct": 0.24,
-  "length_m": 0.8621,
-  "length_ok": true,
+  "length_error_pct": -74.14,
+  "length_m": 0.2224,
+  "length_ok": false,
   "markers": {
     "grip_main": [
       0.0,
@@ -39,14 +39,12 @@
     ]
   },
   "materials": [
-    "held_ash",
-    "held_forged",
-    "held_horn",
-    "held_leather"
+    "held_crossbow_grip",
+    "held_crossbow_metal"
   ],
-  "source": "made: Blender script tools/forge/held_sculpt.py (CC0, no third-party geometry)",
+  "source": "made: tools/forge/weapons (CC0, no third-party geometry)",
   "target_length_m": 0.86,
   "tolerance_pct": 3.0,
-  "triangles": 1222,
+  "triangles": 23512,
   "units": "metres, Y up, forward -Z (Godot)"
 }

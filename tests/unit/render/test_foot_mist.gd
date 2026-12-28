@@ -84,9 +84,9 @@ func test_no_step_over_the_hours() -> void:
 
 
 func test_every_far_shader_takes_it_and_near_ones_do_not() -> void:
-	for path: String in ["res://shaders/far_tree.gdshader", "res://shaders/far_terrain.gdshader", "res://shaders/master_world.gdshader",
+	for path: String in ["res://shaders/far_tree.gdshader", "res://shaders/far_terrain.gdshader", "res://shaders/inc/master_world.gdshaderinc",
 			"res://src/world/backdrop_rock.gdshader", "res://shaders/far_billboard.gdshader"]:
-		assert_true((load(path) as Shader).code.contains("far_fog.gdshaderinc"), path)
+		assert_true(FileAccess.get_file_as_string(path).contains("far_fog.gdshaderinc"), path)
 	assert_true(load("res://assets/forged/materials/mat_pine.tres") is StandardMaterial3D, "the near trees' crowns take no mist")
 	assert_true(_tuning().mist_near_m >= 110.0, "no mist where the trees are still meshes, so no jump at the billboard switch")
 

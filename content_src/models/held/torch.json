@@ -1,9 +1,0 @@
-{
-  "id": "torch",
-  "kind": "sculpt",
-  "builder": "torch",
-  "params": {},
-  "ad_row": "Torch",
-  "budget_triangles": 1600,
-  "target_length_m": 0.65
-}

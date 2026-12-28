@@ -14,7 +14,7 @@ const MAT_DIR: String = "res://assets/forged/materials/"
 const MATERIALS: Dictionary[String, String] = {
 	"held_iron": "mat_iron.tres", "held_pewter": "mat_brass.tres", "held_wax": "mat_wax.tres",
 }
-const PANE_DARK: String = "held/mat_held_pane_dark.tres"     # P3-X: the panes of a lantern that is out; lit, the model's own glowing panes
+const PANE_DARK: String = "held/mat_lantern_horn_dark.tres"     # P3-X: the panes of a lantern that is out; lit, the model's own glowing panes
 
 var kind: StringName = PlayerLantern.KIND_LANTERN
 var lit: bool = true

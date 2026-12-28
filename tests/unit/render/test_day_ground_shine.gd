@@ -3,7 +3,7 @@ extends TestCase
 ## ruled lines. P3-96: by night too the tracks break off and the wet track's sheen lies in patches; the day stays as it
 ## was. The sums are done here over the same noise as the shaders'.
 
-const GROUND_PATH: String = "res://shaders/master_world.gdshader"
+const GROUND_PATH: String = "res://shaders/inc/master_world.gdshaderinc"
 const FLOOR: String = "uniform float mire_day_rough : hint_range(0.0, 1.0) = "
 const LEAST_FLOOR: float = 0.45
 const RUN_M: float = 30.0

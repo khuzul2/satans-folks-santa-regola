@@ -32,6 +32,10 @@ static var _current: WorldEnvironmentController = null
 ## The sun's size for its soft shadow. At .5 the few samples half miss between a hat's brim and the forehead under it and
 ## draw a net of dots on the skin (VIS-29); the moon keeps its own.
 const SUN_ANGLE_DEG: float = 0.3
+const FOG_ANISOTROPY: float = 0.2      # the engine's own
+## Visual layer of small things on the ground (GroundLitter): lit like all else, but only lamps draw their shadows. The sun and the moon
+## would draw them once for each of their four maps, for shadows no wider than a hand.
+const SMALL_THINGS_LAYER: int = 1 << 10
 
 @export var world_environment: WorldEnvironment
 @export var sun: DirectionalLight3D
@@ -313,7 +317,8 @@ func apply_hour(hour: float, delta: float = 0.0) -> void:
 	var grade: LightKey = _current_grade()
 	_shown_grade = grade
 	var eff: LightKey = _combine(base, layer, grade)
-	eff.ambient_energy *= drizzle_ambient_mul(hour) * rain_ambient_mul(hour)
+	eff.ambient_energy *= drizzle_ambient_mul(hour) * rain_ambient_mul(hour) * rain_sky_mul(hour)
+	eff.exposure *= lerpf(day_exposure(hour), 1.0, inside_weight)
 	last = eff
 	_write_globals(hour, layer)
 	if not _overrides.is_empty():
@@ -396,6 +401,17 @@ func rain_ambient_mul(hour: float) -> float:
 	return _day_ambient_mul(hour, Enums.Weather.RAIN, tuning.rain_day_ambient_mul)
 
 
+## Outdoors a rainy day's light comes from the whole sky: what the sun lost (lit_w_rain) is in the ambient light, not in shadows.
+func rain_sky_mul(hour: float) -> float:
+	return lerpf(_day_ambient_mul(hour, Enums.Weather.RAIN, tuning.rain_day_sky_mul), 1.0, inside_weight)
+
+
+## How much brighter the eye sees the day outdoors than its keys alone, by weather; dawn, dusk, night and rooms keep theirs.
+func day_exposure(hour: float) -> float:
+	var h: Vector4 = tuning.day_exposure_hours
+	return lerpf(1.0, weather_mix(tuning.day_exposure), smoothstep(h.x, h.y, hour) * (1.0 - smoothstep(h.z, h.w, hour)))
+
+
 func _day_ambient_mul(hour: float, weather: int, mul: float) -> float:
 	var from_w: float = 1.0 if _weather_from == weather else 0.0
 	var to_w: float = 1.0 if _weather_to == weather else 0.0
@@ -457,6 +473,17 @@ func _write_lights(hour_value: float, eff: LightKey) -> void:
 	var sun_share: float = 0.0 if total <= 0.00001 else eff.sun_energy / total
 	_shadow_state(sun, sun_share, eff.sun_energy)
 	_shadow_state(moon, 1.0 - sun_share, eff.moon_energy)
+	var haze: float = moon_haze_weight(hour_value)
+	moon.light_volumetric_fog_energy = 1.0 + tuning.moon_haze * haze
+	environment.volumetric_fog_anisotropy = lerpf(FOG_ANISOTROPY, tuning.moon_haze_forward, haze)
+
+
+## 0-1: how much of the moon's glow in the mist is shown: all of it on a moonlit night, a share on the others. A combat mist
+## and an ambush's darkness keep the air they were tuned in.
+func moon_haze_weight(hour_value: float) -> float:
+	var moon_share: float = lerpf(tuning.moon_haze_dark, 1.0, moonlit_weight())
+	var open_air: float = (1.0 - combat_mist_strength()) * (1.0 - _darkness_amount())
+	return night_glow_weight(hour_value, tuning) * weather_mix(tuning.moon_haze_weather) * moon_share * open_air
 
 
 func _shadow_state(light: DirectionalLight3D, share: float, energy: float) -> void:
@@ -704,3 +731,4 @@ func _build_environment() -> void:
 		light.light_angular_distance = SUN_ANGLE_DEG if light == sun else 0.5
 		light.directional_shadow_max_distance = tuning.sun_shadow_max_distance
 		light.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+		light.shadow_caster_mask &= ~SMALL_THINGS_LAYER

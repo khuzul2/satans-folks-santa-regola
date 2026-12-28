@@ -4,7 +4,7 @@
   1. writes content_src/models/trees.json (recipe; tints come from build_kit_materials.py, one source of truth)
   2. runs tools/forge/forge_trees.py in Blender through tools/gd.py forge: LOD1/LOD2 glbs, side renders, crossed-card glbs
      -> assets/forged/nature/<tree>_{lod1,lod2,bb}.glb
-  3. packs the renders into assets/forged/textures/billboards/tree_atlas.png (colour bleed into transparent texels,
+  3. packs the renders into assets/forged/textures/billboards/tree_atlas.webp (colour bleed into transparent texels,
      a soft vertical gradient for volume), writes assets/forged/materials/mat_billboard_tree.tres
   4. assets/forged/nature/report.json: triangles per level, card size
 Usage: python tools/forge/build_trees.py [--skip-blender] [--only=PREFIX]
@@ -25,6 +25,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_kit_materials as K  # noqa: E402
+from stored import stored  # noqa: E402
 
 ROOT = K.ROOT
 FIRS = ["pine-%d" % i for i in range(1, 6)]                           # from tools/forge/build_firs.py, with their levels
@@ -33,21 +34,21 @@ TREES = FIRS + SNAGS
 FORGED_TREES = ["pine-tall-%d" % i for i in range(1, 4)]            # their cells follow the others
 FORGED_SRC = "assets/forged/nature/%s.glb"
 # what the forged trees wear: slot, image, tint on their cards (the bark is a picture too: its pale side shows from afar)
-FORGED_MATS = [("Needles_Tall", "assets/forged/textures/tex_pine_needles/albedo.png", [0.55, 0.62, 0.52]),
-               ("Needles_Fir", "assets/forged/textures/tex_fir_boughs/albedo.png", [0.42, 0.66, 0.25]),
-               ("Bark_Tall", "assets/forged/textures/tex_pine_bark/albedo.png", [0.40, 0.33, 0.27]),
-               ("Bark_Snag", "assets/forged/textures/tex_bark_old/albedo.png", [0.364, 0.398, 0.615]),
-               ("Twigs_Bare", "assets/forged/textures/tex_bare_twigs/albedo.png", [0.32, 0.32, 0.32])]
+FORGED_MATS = [("Needles_Tall", "assets/forged/textures/tex_pine_needles/albedo.webp", [0.55, 0.62, 0.52]),
+               ("Needles_Fir", "assets/forged/textures/tex_fir_boughs/albedo.webp", [0.42, 0.66, 0.25]),
+               ("Bark_Tall", "assets/forged/textures/tex_pine_bark/albedo.webp", [0.40, 0.33, 0.27]),
+               ("Bark_Snag", "assets/forged/textures/tex_bark_old/albedo.webp", [0.364, 0.398, 0.615]),
+               ("Twigs_Bare", "assets/forged/textures/tex_bare_twigs/albedo.webp", [0.32, 0.32, 0.32])]
 CELL = (256, 512)
 ATLAS = (2048, 2048)
 LOD_RATIOS = [0.55, 0.28]
 RAW = "captures/m0-13/raw"
 OUT_DIR = "assets/forged/nature"
-ATLAS_PATH = ROOT / "assets/forged/textures/billboards/tree_atlas.png"
+ATLAS_PATH = ROOT / "assets/forged/textures/billboards/tree_atlas.webp"
 
 
 def recipe() -> dict:
-    timber = np.asarray(Image.open(ROOT / "assets/forged/textures/tex_timber/albedo.png").convert("RGB"), dtype=np.float32).mean(axis=(0, 1)) / 255.0
+    timber = np.asarray(Image.open(stored(ROOT / "assets/forged/textures/tex_timber/albedo.webp")).convert("RGB"), dtype=np.float32).mean(axis=(0, 1)) / 255.0
 
     def bark(tint):
         # sRGB mean x tint = what the textured shared material shows on average
@@ -89,7 +90,7 @@ def dilate(rgb: np.ndarray, a: np.ndarray, iters: int = 6) -> np.ndarray:
 def pack(rec: dict, keep: bool = False) -> None:
     """keep: only the cells of the recipe's trees are written, into the atlas that is there."""
     cw, ch = CELL
-    whole = np.asarray(Image.open(ATLAS_PATH).convert("RGBA")) if keep else np.zeros((ATLAS[1], ATLAS[0], 4), dtype=np.uint8)
+    whole = np.asarray(Image.open(stored(ATLAS_PATH)).convert("RGBA")) if keep else np.zeros((ATLAS[1], ATLAS[0], 4), dtype=np.uint8)
     whole = whole.copy()
     cols = ATLAS[0] // cw
     for t in rec["trees"]:
@@ -104,11 +105,11 @@ def pack(rec: dict, keep: bool = False) -> None:
             x0, y0 = (cell % cols) * cw, (cell // cols) * ch
             whole[y0:y0 + ch, x0:x0 + cw] = (np.dstack([rgb, a]) * 255 + 0.5).astype(np.uint8)
     ATLAS_PATH.parent.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(whole, "RGBA").save(ATLAS_PATH)
+    Image.fromarray(whole, "RGBA").save(ATLAS_PATH.with_suffix(".png"))
     if keep:
         return
     tres = ('[gd_resource type="StandardMaterial3D" load_steps=2 format=3]\n\n'
-            '[ext_resource type="Texture2D" path="res://assets/forged/textures/billboards/tree_atlas.png" id="1_a"]\n\n[resource]\n'
+            '[ext_resource type="Texture2D" path="res://assets/forged/textures/billboards/tree_atlas.webp" id="1_a"]\n\n[resource]\n'
             'resource_name = "mat_billboard_tree"\ntransparency = 2\nalpha_scissor_threshold = 0.5\ncull_mode = 2\n'
             'albedo_texture = ExtResource("1_a")\nroughness = 1.0\ntexture_filter = 5\n')
     (ROOT / "assets/forged/materials/mat_billboard_tree.tres").write_text(tres, newline="\n")

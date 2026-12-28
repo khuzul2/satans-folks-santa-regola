@@ -156,6 +156,7 @@ func _glows(node: Node) -> Array[float]:
 
 func test_the_panes_follow_the_flame_lit_put_out_and_lit_again() -> void:
 	await _setup()
+	_p.lantern.flame.set_process(false)          # the horn flickers with the flame: a still one, to compare two moments
 	await _frames(30)
 	var full: Array[float] = _glows(_p.lantern)
 	assert_true(full.size() > 0 and full[full.size() - 1] > 0.0, "lit: the panes glow %s" % str(full))

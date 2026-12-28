@@ -357,3 +357,15 @@ func test_a_dream_line_without_a_silence_ends_the_talk_and_shuts_nobody_out() ->
 	t.tick(SILENCE_S + 0.1)
 	assert_eq(reasons, [&"enough"] as Array[StringName])
 	assert_true(Game.npc(def.npc_id).shut_until <= 0.0)
+
+
+func test_what_is_answered_is_told_as_it_stood_on_screen() -> void:
+	var keys: Array[StringName] = []
+	var t: Talk = _talk()
+	t.answered.connect(func(k: StringName) -> void: keys.append(k))
+	t.begin()
+	var first: StringName = t.line.choice_keys[0]
+	t.choose(0)
+	assert_eq(keys, [first] as Array[StringName])
+	t.choose(t.line.choice_keys.size() - 1)
+	assert_eq(keys.size(), 1, "going away is no answer")

@@ -34,17 +34,17 @@ func _material(set_name: String, flat: Color, params: Dictionary) -> Material:
 		sm.roughness = 0.9
 		if set_name != "":
 			var base: String = "res://assets/forged/textures/" + set_name + "/"
-			sm.albedo_texture = load(base + "albedo.png") as Texture2D
+			sm.albedo_texture = load(MakeWorldMaterial.stored_path(base + "albedo.png")) as Texture2D
 			sm.normal_enabled = true
-			sm.normal_texture = load(base + "normal.png") as Texture2D
-			sm.roughness_texture = load(base + "roughness.png") as Texture2D
+			sm.normal_texture = load(MakeWorldMaterial.stored_path(base + "normal.png")) as Texture2D
+			sm.roughness_texture = load(MakeWorldMaterial.stored_path(base + "roughness.png")) as Texture2D
 			sm.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
 			sm.ao_enabled = true
-			sm.ao_texture = load(base + "ao.png") as Texture2D
+			sm.ao_texture = load(MakeWorldMaterial.stored_path(base + "ao.png")) as Texture2D
 			sm.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
 			if params.has("metallic"):
 				sm.metallic = 1.0
-				sm.metallic_texture = load(base + "metallic.png") as Texture2D
+				sm.metallic_texture = load(MakeWorldMaterial.stored_path(base + "metallic.png")) as Texture2D
 				sm.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
 			if params.has("use_triplanar"):
 				sm.uv1_triplanar = true

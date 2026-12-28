@@ -15,6 +15,8 @@ import numpy as np
 
 from base import HERE, ROOT, WORK, recipe, wearer
 from poses import glb, glb_path
+sys.path.insert(0, str(HERE.parent))
+from stored import stored  # noqa: E402
 
 SCENE_OF = "en_villager_film"
 MANIFEST = ROOT / "content_src/assets/manifest/forge.json"
@@ -47,6 +49,7 @@ def manifest(pid: str) -> None:
     mats = [f"assets/forged/materials/characters/mat_{pid}{'_' + n if n else ''}_skin.tres" for n in ("", *rec.get("dyes", {}))]
     face = wearer(rec) != pid                               # another face: the material and the textures are the wearer's
     files = [f"assets/forged/characters/{pid}/{pid}{end}" for end in (ENDS[:2] if face else ENDS)] + ([] if face else mats)
+    files = [stored(ROOT / f).relative_to(ROOT).as_posix() for f in files]
     missing = [f for f in files if not (ROOT / f).exists()]
     if missing:
         raise SystemExit(f"{pid}: not exported yet, no {', '.join(missing)}")

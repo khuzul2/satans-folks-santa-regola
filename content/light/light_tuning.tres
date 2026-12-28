@@ -5,4 +5,8 @@
 [resource]
 script = ExtResource("1")
 rain_day_ambient_mul = 1.35
+rain_day_sky_mul = 1.35
+day_exposure = PackedFloat32Array(1.4, 1.2, 2.1, 1.4, 1.7)
+moon_haze = 120.0
+moon_haze_forward = 0.65
 drizzle_day_ambient_mul = 1.15

@@ -22,15 +22,13 @@ const CONDS: Dictionary[String, Array] = {
 	"inn": [21.0, false, Vector2(16.76, 89.12), Vector3(23.5, -0.3, 90.0)],
 }
 const INN_FLOOR_Y: float = -7.7
-## material name (start) -> flat colour of the mask
+## end of the material name -> flat colour of the mask
 const PAINT: Dictionary[String, Vector3] = {
-	"mat_held_blade": Vector3(1.0, 0.0, 0.0), "mat_held_ash": Vector3(0.0, 1.0, 0.0), "mat_held_shaft": Vector3(0.0, 1.0, 0.0), "mat_held_knife": Vector3(1.0, 0.0, 0.0),
-	"mat_held_fork": Vector3(0.0, 1.0, 1.0), "mat_held_club": Vector3(0.0, 1.0, 0.0),
-	"mat_held_boards": Vector3(0.0, 1.0, 0.0), "mat_held_wood": Vector3(0.0, 1.0, 0.0), "mat_held_leather": Vector3(0.0, 0.0, 1.0),
-	"mat_held_forged": Vector3(0.0, 1.0, 1.0), "mat_held_steel": Vector3(0.0, 1.0, 1.0),
+	"_metal": Vector3(1.0, 0.0, 0.0), "_grip": Vector3(0.0, 1.0, 0.0),
+	"mat_held_wood": Vector3(0.0, 1.0, 0.0), "mat_held_forged": Vector3(0.0, 1.0, 1.0), "mat_held_steel": Vector3(0.0, 1.0, 1.0),
 }
 const PAINT_ARM: Vector3 = Vector3(1.0, 0.0, 1.0)
-const PAINT_OTHER: Vector3 = Vector3(1.0, 1.0, 0.0)      # brass, horn, string, rust, tow
+const PAINT_OTHER: Vector3 = Vector3(1.0, 1.0, 0.0)      # brass, string, rust
 const FLAT: String = """shader_type spatial;
 render_mode unshaded, fog_disabled;
 #include "res://shaders/inc/viewmodel.gdshaderinc"
@@ -233,6 +231,6 @@ func _paint_of(m: Material) -> Vector3:
 	if mat.shader.resource_path.ends_with("master_skin.gdshader"):
 		return PAINT_ARM
 	for key: String in PAINT:
-		if mat.resource_name.begins_with(key):
+		if mat.resource_name.ends_with(key):
 			return PAINT[key]
 	return PAINT_OTHER if mat.shader.resource_path.contains("master_world") or mat.shader.resource_path.contains("viewmodel_cord") else Vector3.ZERO

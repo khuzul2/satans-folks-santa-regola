@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" path="res://assets/forged/held/crossbow.glb" id="1_mesh"]
 
 [sub_resource type="BoxShape3D" id="Box"]
-size = Vector3(0.736, 0.239, 0.8621)
+size = Vector3(0.7219, 0.2224, 0.8663)
 
 [node name="Crossbow" type="RigidBody3D"]
 collision_layer = 16
@@ -13,7 +13,7 @@ mass = 3
 [node name="Mesh" parent="." instance=ExtResource("1_mesh")]
 
 [node name="Shape" type="CollisionShape3D" parent="."]
-position = Vector3(0, -0.0755, -0.581)
+position = Vector3(-0.0001, -0.07, -0.5816)
 shape = SubResource("Box")
 
 [node name="grip_main" type="Marker3D" parent="."]

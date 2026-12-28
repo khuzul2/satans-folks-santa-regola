@@ -17,4 +17,5 @@ ammo_item = &"itm_throwing_knife"
 throw_count = 1
 idle_pose = PackedFloat32Array(0.36692, -0.25423, -0.19798, -21.40176, -6.55488, -1.06173)
 hit_idle = PackedFloat32Array()
+hit_box = AABB(-0.029, -0.061, -0.011888206, 0.058, 0.2795, 0.023776412)
 grip = PackedFloat32Array(10, 0, 0, 0, 0, 0)

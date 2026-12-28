@@ -1,11 +1,11 @@
 [gd_resource type="ShaderMaterial" load_steps=8 format=3]
 
 [ext_resource type="Shader" path="res://shaders/film_skin.gdshader" id="1"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.webp" id="2"]
 [ext_resource type="Texture2D" path="res://assets/forged/characters/en_folk_keeper/en_folk_keeper_albedo.webp" id="3"]
-[ext_resource type="Texture2D" path="res://assets/forged/characters/en_folk_keeper/en_folk_keeper_rough.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/forged/characters/en_folk_keeper/en_folk_keeper_rough.webp" id="4"]
 [ext_resource type="Texture2D" path="res://assets/forged/characters/en_folk_keeper/en_folk_keeper_normal.webp" id="5"]
-[ext_resource type="Texture2D" path="res://assets/forged/characters/en_folk_keeper/en_folk_keeper_mask.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/forged/characters/en_folk_keeper/en_folk_keeper_mask.webp" id="6"]
 
 [ext_resource type="Texture2D" path="res://assets/forged/characters/en_folk_keeper/en_folk_keeper_ao.png" id="7"]
 

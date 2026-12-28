@@ -54,7 +54,8 @@ func test_the_pack_has_read_its_body_before_the_first_wound() -> void:
 	var ready: int = await wait_for(func() -> bool: return SegmentMap.cached(coat), 60 * 3)
 	assert_true(ready >= 0, "read before they are here (%d frames)" % ready)
 	assert_eq(MeshSlicer.readbacks - before, 1, "once for the three of them")
-	assert_true(ExactBody._warming.is_empty(), "and nothing is left being read")
+	var done: int = await wait_for(func() -> bool: return ExactBody._warming.is_empty(), 60)     # the map is there a step before its reader is put away
+	assert_true(done >= 0, "and nothing is left being read")
 	# gone again before it was read: no task stays behind
 	SegmentMap.clear_cache()
 	var left: CombatActor = spawn(&"en_wolf", Vector3(0.0, 0.05, -6.0), false)

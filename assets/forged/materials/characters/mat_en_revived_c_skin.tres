@@ -1,11 +1,11 @@
 [gd_resource type="ShaderMaterial" load_steps=7 format=3]
 
 [ext_resource type="Shader" path="res://shaders/master_skin.gdshader" id="1"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/forged/characters/en_revived_c/en_revived_c_albedo.png" id="3"]
-[ext_resource type="Texture2D" path="res://assets/forged/characters/en_revived_c/en_revived_c_rough.png" id="4"]
-[ext_resource type="Texture2D" path="res://assets/forged/characters/en_revived_c/en_revived_c_normal.png" id="5"]
-[ext_resource type="Texture2D" path="res://assets/forged/characters/en_revived_c/en_revived_c_mask.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.webp" id="2"]
+[ext_resource type="Texture2D" path="res://assets/forged/characters/en_revived_c/en_revived_c_albedo.webp" id="3"]
+[ext_resource type="Texture2D" path="res://assets/forged/characters/en_revived_c/en_revived_c_rough.webp" id="4"]
+[ext_resource type="Texture2D" path="res://assets/forged/characters/en_revived_c/en_revived_c_normal.webp" id="5"]
+[ext_resource type="Texture2D" path="res://assets/forged/characters/en_revived_c/en_revived_c_mask.webp" id="6"]
 
 [resource]
 resource_name = "mat_en_revived_c_skin"

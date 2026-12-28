@@ -287,9 +287,9 @@ func _measures(label: String, people: Array[CombatActor]) -> void:
 			if not found is Texture2D:
 				continue
 			var albedo: Texture2D = found
-			if not albedo.resource_path.ends_with("_albedo.png"):
+			if not albedo.resource_path.get_basename().ends_with("_albedo"):
 				continue
-			var path: String = albedo.resource_path.replace("_albedo.png", "_mask.png")
+			var path: String = MakeWorldMaterial.stored_path(albedo.resource_path.get_basename().trim_suffix("_albedo") + "_mask.png")
 			if not ResourceLoader.exists(path):
 				continue
 			var id_mat: ShaderMaterial = ShaderMaterial.new()

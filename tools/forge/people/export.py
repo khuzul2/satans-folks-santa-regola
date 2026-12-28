@@ -19,6 +19,7 @@ from slim import slim
 
 sys.path.insert(0, str(HERE.parent))
 import forge_common as fc  # noqa: E402
+from stored import stored  # noqa: E402
 
 CUTS = ((0, 1), (0, 3), (0, 6), (3, 4), (4, 5), (6, 7), (7, 8), (0, 2), (2, 9), (2, 11), (9, 10), (11, 12))
 UPRIGHT = {(0, 1), (0, 2), (2, 9), (2, 11), (9, 10), (11, 12)}
@@ -71,9 +72,9 @@ def settings(rec: dict) -> None:
     src, dst = str(ROOT / STEM.format(like)), str(ROOT / STEM.format(pid))
     for end in (".glb", "_light.glb", *(("_albedo.webp", "_normal.webp", "_rough.png", "_ao.png", "_mask.png") if own else ())):
         to = Path(dst + end + ".import")
-        if to.exists():
+        if stored(to).exists():
             continue
-        text = Path(src + end + ".import").read_text(encoding="utf-8").replace(like, pid).replace(f"mat_{pid}_skin", f"mat_{wearer(rec)}_skin")
+        text = stored(Path(src + end + ".import")).read_text(encoding="utf-8").replace(like, pid).replace(f"mat_{pid}_skin", f"mat_{wearer(rec)}_skin")
         head, params = text.split("[params]", 1)                   # Godot gives it an id and a path of its own
         keep = [q for q in head.split("\n") if q.startswith(("importer", "type="))]
         to.write_text("[remap]\n\n" + "\n".join(keep) + "\n\n[params]" + params, encoding="utf-8", newline="\n")

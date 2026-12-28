@@ -34,10 +34,31 @@ func test_rain_is_lighter_by_day_only() -> void:
 	env.free()
 
 
+## By day the eye opens up outdoors, most in rain, whose light comes from the whole sky; dawn, dusk and night keep their own.
+func test_the_day_is_brighter_to_the_eye_outdoors() -> void:
+	var env: WorldEnvironmentController = WorldEnvironmentController.new()
+	env.tuning = load(WorldEnvironmentController.TUNING_PATH)
+	env.set("_weather_t", 1.0)
+	for weather: Enums.Weather in [Enums.Weather.CLEAR, Enums.Weather.FOG, Enums.Weather.RAIN, Enums.Weather.STORM, Enums.Weather.DRIZZLE]:
+		env.set("_weather_from", weather)
+		env.set("_weather_to", weather)
+		assert_almost(env.day_exposure(12.0), env.tuning.day_exposure[weather], 0.0001, "noon in weather %d" % weather)
+		assert_true(env.day_exposure(12.0) > 1.0)
+		for hour: float in [18.5, 23.0, 0.0, 3.0, 6.0]:
+			assert_almost(env.day_exposure(hour), 1.0, 0.0001, "the approved light at %.1f" % hour)
+			if weather != Enums.Weather.RAIN:
+				assert_almost(env.rain_sky_mul(hour), 1.0, 0.0001)
+	env.set("_weather_from", Enums.Weather.RAIN)
+	env.set("_weather_to", Enums.Weather.RAIN)
+	assert_almost(env.rain_sky_mul(12.0), env.tuning.rain_day_sky_mul, 0.0001)
+	assert_almost(env.rain_sky_mul(23.0), 1.0, 0.0001, "the approved rain night")
+	env.free()
+
+
 func test_the_mud_reads_the_road_in_one_place() -> void:
 	var map: String = FileAccess.get_file_as_string("res://shaders/inc/road_map.gdshaderinc")
 	assert_true(map.contains("uniform sampler2D ground_ctl") and map.contains("uniform sampler2D road_mud"))
-	for path: String in ["res://shaders/master_world.gdshader", "res://shaders/far_terrain.gdshader",
+	for path: String in ["res://shaders/inc/master_world.gdshaderinc", "res://shaders/far_terrain.gdshader",
 			"res://shaders/inc/puddle.gdshaderinc"]:
 		var code: String = FileAccess.get_file_as_string(path)
 		assert_false(code.contains("uniform sampler2D ground_ctl"), path)
@@ -47,7 +68,7 @@ func test_the_mud_reads_the_road_in_one_place() -> void:
 
 ## The approved nights: a road outside the square keeps its gloss, its flat face and no relief of mud.
 func test_a_road_by_night_takes_no_gloss_or_relief_of_the_mud() -> void:
-	var code: String = FileAccess.get_file_as_string("res://shaders/master_world.gdshader")
+	var code: String = FileAccess.get_file_as_string("res://shaders/inc/master_world.gdshaderinc")
 	for line: String in ["float road_night = road_w * (1.0 - day_k) * (1.0 - smoothstep(0.1, 0.6, plaza_mud));",
 			"mire * 0.8 * mire_act * (1.0 - road_night)", "mix(0.25 * (2.0 - mire), 0.5, road_night)",
 			"mire_relief * mire_act * (1.0 - road_k * (1.0 - day_k) * (1.0 - smoothstep(0.1, 0.6, plaza_mud)));"]:
@@ -71,7 +92,8 @@ func test_the_day_begins_and_ends_alike_everywhere() -> void:
 			found += 1
 			assert_true(said == "mud_day_k(g_time_of_day)" or formula.search(said) != null, "%s: %s" % [path, said])
 	assert_true(found >= 6, "found %d" % found)
-	var shared: String = FileAccess.get_file_as_string("res://shaders/inc/road_map.gdshaderinc")
+	assert_true(FileAccess.get_file_as_string("res://shaders/inc/road_map.gdshaderinc").contains('#include "res://shaders/inc/day_k.gdshaderinc"'))
+	var shared: String = FileAccess.get_file_as_string("res://shaders/inc/day_k.gdshaderinc")
 	assert_true(shared.contains("return smoothstep(5.2, 7.5, hour) * (1.0 - smoothstep(18.0, 20.0, hour));"))
 	assert_almost(GrassField.TURF_DAY_FROM_H, 5.2, 0.001)
 	assert_almost(GrassField.TURF_DAY_TO_H, 20.0, 0.001)
@@ -80,7 +102,7 @@ func test_the_day_begins_and_ends_alike_everywhere() -> void:
 ## MOOD-6: a pool that spills into the stone-mud transition (mire .3 to .5) keeps its share of the sky by day. Below .5
 ## it used to get 16 % of the ground's colour and no reflection: a black hole.
 func test_no_pool_between_stone_and_mud_lies_without_sky() -> void:
-	var code: String = FileAccess.get_file_as_string("res://shaders/master_world.gdshader")
+	var code: String = FileAccess.get_file_as_string("res://shaders/inc/master_world.gdshaderinc")
 	for mire: float in [0.31, 0.4, 0.49, 0.6]:
 		for day_k: float in [0.05, 0.5, 1.0]:
 			var muddy: float = smoothstep(0.3, 0.7, mire)
@@ -94,7 +116,7 @@ func test_no_pool_between_stone_and_mud_lies_without_sky() -> void:
 
 ## MOOD-6: the day's water and stone changes all vanish at day_k 0, where the nights were approved.
 func test_the_days_water_leaves_the_night_alone() -> void:
-	var code: String = FileAccess.get_file_as_string("res://shaders/master_world.gdshader")
+	var code: String = FileAccess.get_file_as_string("res://shaders/inc/master_world.gdshaderinc")
 	var night: Dictionary = {"day_k": 0.0, "cobble_w": 1.0, "mire": 0.4, "yard_k": 1.0, "pool": 1.0, "jointed": 0.0,
 			"hollow": 0.0, "level": 0.6, "shore": 0.009, "cart_rut": 0.4, "cart_fray": 0.9, "g_wetness": 1.0,
 			"mire_shore_day": 0.022, "square_stone_darken": 0.55, "yard_stone_darken": 0.4}

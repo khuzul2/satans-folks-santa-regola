@@ -367,3 +367,45 @@ them. At 9:00 it books `deed_mass`, seen by those who are there. No priest, no M
 
 **Tests:** who comes at which hour, and once; each condition and effect; the walk through all lines of the three talks without a dead end; no child and no key cast by `man`; grace over a dawn; unburden with the name; the three mornings;
 Mass whole, half, late, and with a jump of the clock; penance; save and load inside the box, in the wait and with a morning still to come; `tru_voices` spoken to each of the four elders.
+
+## Step 7: the Regola
+
+GD 6, "The stranger's four days". On the character's fourth day the bell calls the village to the square at Sext; three to five speak about the player, only from what happened; the player may answer one; hands go up. Words:
+`content_src/regola.json` (the coordinator's; report a line that breaks a check, don't change it). Numbers in `content/rules/regola.tres`.
+
+**When.** Day 4 of the character (day of arrival evening = 0, the first morning is day 1; use what `Clock.day()` and the run already have, an heir counts from their own arrival), at Sext. Once per run. **Not held** (`none` is said by
+small talk instead that afternoon) after a murder seen in this run, while the watch musters or a fight is on in the village, in the pillory, at Shadow 4 or more, or in the slice. If the clock is set past it, it was not held and no `none` is said.
+- The evening before (from Vespers, or whenever they talk after it) the innkeeper says `eve` before anything else, once; if he is dead or was never met, any grown villager does as `first` small talk. If nobody could say it, it is held all the same.
+
+**Who comes.** Every grown villager and the children who are awake, not dead, fleeing, on gate watch, away, bleeding or Obsessed-hiding. For that hour their day has one more leg to the square, so that ways, doors, bodies and the light bodies work as on
+any day (`ScheduleRules.Leg`, `VillageDirector`); it is not a teleport. **No new place that needs the routes baked again, and neither `author_village.gd` nor `poi_church` nor the baked routes may be changed** (another thread rebuilds the church and the houses): use a place of the
+square that every day already reaches, and set the standing spots at runtime: a half ring round the caller, 2 to 3 rows, faces to whoever speaks, nobody in a wall, a stall or the well. Work stops for it; afterwards everybody goes on with their day.
+
+**How it runs** (`src/social/regola.gd` `Regola`, Node under GameMain; pure rules in `src/rules/regola_rules.gd`):
+1. The bell. It begins when the caller and at least 12 stand there, or 60 s of real time after the bell; whoever is late comes in quietly.
+2. `open` by the caller (first of `callers` who is alive and there).
+3. Three to five statements. `RegolaRules.pick(statements, facts, present)`: those whose conditions hold and whose speaker is there; one per person and class; the heavier first; both sides at least once when both have one, the rest by weight; a class (`man`,
+   `woman`, `old`) is cast with one grown villager without a role, by the stream `regola`. The order on the square: the lightest first, the heaviest last. Three when nothing above weight 30 holds, else up to five.
+4. After a statement with an `answer`, or any statement of a grown speaker (without `answer`: `line` and answers fall away and only the common ones stand), the prompt "[E] Answer" stands for 5 s while the player is within 10 m of the speaker and looks towards them.
+   Taking it opens the exchange: the ordinary talk view with the speaker's name, the `line` (or the statement again), then the rows `true`, `deny`, "Say nothing..." and "Leave...", Pride or Lust offered as a Cede (`cede`; Lust only where `lust_target_allowed`), and the player's own mouth
+   (`as`: from level 3 the highest sin words one row, here the `deny` row, or a row of its own when there is no `answer`). One answer in the whole assembly; after it no more prompt. `standing` goes through `Soul.add_standing` in hundredths. A Cede costs what it costs anywhere and turns this
+   speaker's hand to "for". Silence says `silence` and counts as nothing. It is kept in `RunState.said` like any answer (npc = the speaker, node = the statement's id).
+   Build it as a `DialogueDef` made from the JSON by the builder where that is plain (a talk marked `"assembly"`), not as a second talk system.
+5. `hands`, then hands go up: Status 0 or better is consent, below is refusal (GD). The number of hands follows Status (2: nearly all, 1: most, 0: a little over half, -1: a few, -2: none), those who spoke by what they said. A raised arm needs a pose: use a clip that is in the
+   library or in the game if there is one that reads as a raised hand; if there is none, raise the arm by bones at runtime (as other poses do) and say so.
+6. `consent` or `refusal` by the caller. Flags `regola_guest` or `regola_stranger`. Then the people go back.
+- Lines are subtitles over the plate like small talk, shown whatever the subtitles setting says, long enough to read (0.06 s a letter, at least 2.5 s), 0.8 s between them. `during.murmur` now and then from the rows. Nothing else talks over it: greetings and small talk pause on the square.
+- **The player** may stand there, listen from afar, or stay away. Beyond 20 m the lines are not shown. Away the whole time: it is held by the rules alone (same pick, no answer), `during.gone` replaces nothing but is said once in greeting afterwards, and the flag is set.
+- **Broken off** by a fight, a hit, a murder or a corpse found near: everybody does what they do today; no flag, not held again, `none` that afternoon.
+- **After it** `afterwards.guest` or `stranger` join the small talk and greetings of those classes for the rest of the run (as lines with a condition on the flag, weight as other conditioned lines); `why` answers once when a refused player speaks to them. **Only words change**: rooms, prices, Status and the Shadow do
+  not, and nobody is driven out.
+- In every place that shows the player as "the stranger" or "the guest" by name today, nothing changes in this step.
+
+**New condition** `{"seen_deed": id}`: done in this run with at least one witness. If the run doesn't keep that yet, keep it (`RunState`, left out of the save while empty). `{"known_as": "any"}`: the village has a name for the player. Both work in every `if`.
+
+**Save and load.** Loading in the middle: it is taken up at the statement it was at, or, when that is not plain, counts as held by the rules alone. Old saves load.
+
+**Children** stand there and say nothing during it. None is ever a speaker, nor asked, nor ceded to.
+
+**Tests:** the day and the hour, the reasons for not holding it, the evening before with and without the innkeeper; `pick` (one per person, both sides, order, three to five, nothing said that did not happen: a fresh run brings only `folk_law`, `folk_empty`, `folk_hands` and what a met person says); every statement reachable in some world;
+answers with and without `answer`, each sin's wording, the Cede, one answer only, silence; Standing changed by an answer can turn the vote; hands by Status; away; broken off; save and load; only words change; no child speaks; and one run in the real village: people arrive by their own ways, stand clear of each other and go back to work.

@@ -176,12 +176,10 @@ The library mixes many styles. Use only these packs; anything else needs an entr
 | `quaternius-universal-base-characters` (10) | Every human and humanoid body, hair, beards | Textured | Forge (§5) |
 | `quaternius-universal-animation-library`, `-2` (43 clips each) | All humanoid animation | – | Use the file `mannequin-animations`, **not** `mannequin-animations-root-motion`, which has the same clip names. Imported once, shared |
 | `quaternius-animated-animals` (12) | Wolf, dog, deer, stag, cow; seeds for bear, goat, cat | Flat colour | Forge (§6) |
-| `quaternius-medieval-weapons` (24) | Most weapons | Flat colour | Triplanar metal and wood, scale |
+| `quaternius-medieval-weapons` (24) | Falchion, war hammer, longsword, heater; the weapons the player holds are our own (§8) | Flat colour | Triplanar metal and wood, scale |
 | `quaternius-medieval-village` (44) | `bell`, `well`, `market-stand-1`, `market-stand-2` only | Flat colour | Its whole buildings are miniatures: do not use |
 | `kenney-graveyard-kit` (91) | Altar, hay bales, cross, coffins, gravestones, iron fence, crypt shells, hand lantern | Palette texture | Replace material, scale |
-| `kaykit-fantasy-weapons`, `kaykit-adventurers` | Halberd; crossbow, bolts, quiver | Palette texture | Replace material |
-| `kenney-animated-characters-bundle` | `accessory-pitchfork` only | Flat colour | Replace material |
-| `quaternius-animated-knight` | `club` only | Flat colour | Replace material |
+| `kaykit-fantasy-weapons`, `kaykit-adventurers` | Halberd; quiver | Palette texture | Replace material |
 | `quaternius-medieval-dungeon` | `bones` and similar crypt dressing | Flat colour | Triplanar |
 | `kaykit-resource-bits`, `kaykit-restaurant` | Small food and ore items | Palette texture | Replace material |
 | `kaykit-mixed-bag-2` | `ornate-mirror` only | Palette texture | Replace material, scale |
@@ -194,13 +192,16 @@ The library mixes many styles. Use only these packs; anything else needs an entr
 
 ### 4.3 The paint filter ◆
 
-The GDD forbids photo noise on low-poly meshes, and every tiling material in the library is a photo scan. `tools/forge/paint_textures.py` converts them: an edge-preserving Kuwahara filter on albedo, posterised to about 24 values with palette pull; normals low-passed and then sharpened along strong edges; **roughness left untouched**, as the GDD requires. Needles, fronds and leaves taken from Poly Haven plants (`tex_fir_boughs`, `tex_fern`, `tex_weeds`, `tex_bushes`) do not go through it: under the grade they need their fine edges (human, 2026-12-27). The bark of the bare trees (`tex_bark_old`) takes the lightest pass, and its moss is drawn to grey brown.
+The GDD forbids photo noise on low-poly meshes, and every tiling material in the library is a photo scan. `tools/forge/paint_textures.py` converts them: an edge-preserving Kuwahara filter on albedo, posterised to about 24 values with palette pull; normals low-passed and then sharpened along strong edges; **roughness left untouched**, as the GDD requires. Needles, fronds and leaves taken from Poly Haven plants (`tex_fir_boughs`, `tex_fern`, `tex_weeds`, `tex_bushes`) do not go through it: under the grade they need their fine edges (human, 2026-12-27). The bark of the bare trees (`tex_bark_old`) takes the lightest pass, and its moss is drawn to grey brown. Forged textures are stored as lossless `.webp` where that saves enough: after a forge run, `python tools/import/lossless_webp.py --apply`.
 
 **Ivy on the walls** (P3-156): old, half bare and grim, never a cottage garden. A few gnarled stems come out of the ground at the foot of the wall and carry leaves only from knee height or higher; two of the fourteen plants are nearly dead. Each is grown on the stones of its own house (`content_src/world/ivy.json`, `tools/forge/build_ivy.py`), keeps clear of panes, shutters, doors and lamps, and is made anew when that house's walls change. None grows on the church's painted wall. No free library has scanned ivy, so its leaves are drawn (`tools/forge/ivy_leaves.py`) with the veins, tears and brown rims of real ones. They hold still in the wind: a moving plant that casts shadows makes every lamp near it draw its shadows anew in each frame.
 
 | Output set | Source materials |
 |---|---|
 | `tex_mud`, `tex_mud_leaves` | `brown-mud-dry`, `brown-mud-leaves-01` |
+| `tex_ground_mud` (the terrain's mud; `tools/forge/ground/mud.py`, not the paint filter) | Poly Haven `brown_mud_03`, `brown_mud_02`, `brown_mud_rocks_01`, `forest_ground_04` |
+| `tex_ground_woods` (the terrain's floor under the trees; `tools/forge/ground/woods.py`, not the paint filter) | Poly Haven `forest_leaves_04`, `forrest_ground_03`, `forrest_ground_01`, `dry_decay_leaves` |
+| `tex_forest_wood` (fallen trunks, stump, dead branches; `tools/forge/forest/wood.py`, not the paint filter) | Poly Haven models `dead_tree_trunk`, `dead_tree_trunk_02`, `tree_stump_01`, `dry_branches_medium_01` |
 | `tex_forest_floor`, `tex_needles` | `forrest-ground-01`, `forest-ground-04`, `forest-leaves-02` |
 | `tex_cobble`, `tex_cobble_moss` | `cobblestone-floor-08`, `mossy-cobblestone` |
 | `tex_rock`, `tex_rock_moss` | `rocky-terrain-02`, `aerial-rocks-02`, `mossy-rock` |
@@ -320,7 +321,7 @@ Rest poses differ between bodies and animation library: up to 23° at the neck a
 
 ### 5.5 First-person arms ◆
 
-The player's arms are the forearms and hands of the body, on the same skeleton: first cut from the library body, later replaced by the forged one with sleeves and gloves. Each of the four traits has two visible stages on them. **The weapon leads and the arms follow:** each move is a curve of weapon positions and rotations stored in data (architecture.md §6.2), and two-bone IK places the hands on grip markers. This suits agents, because a swing is tuned by changing numbers and looking at a filmstrip, not by hand-animating.
+The player's hands are bare: a grown worker's hands with creases, veins, broken nails and ground-in dirt, in a coarse wool sleeve with a turned, stitched cuff and a grey linen shirt showing under it (`tools/forge/arms`). No gloves, no modern cut or seam. They sit on the skeleton of the earlier arms, so every authored grip and swing still fits. Each of the four traits has two visible stages on them. **The weapon leads and the arms follow:** each move is a curve of weapon positions and rotations stored in data (architecture.md §6.2), and two-bone IK places the hands on grip markers. This suits agents, because a swing is tuned by changing numbers and looking at a filmstrip, not by hand-animating.
 
 ### 5.6 Motion ◆
 
@@ -390,7 +391,7 @@ Miclet, the abominations and the demon are the highest art risk in the project. 
 | Herbalist's garden | `plant-1`, `plant-7`, `flower-3-group`, `bush-common-flowers`; forged herb rows and hanging bundles |
 | Crossroads | Two ruts crossing, `cross-column`, one `dead-tree-*`, forged mandrake |
 | Forge | Megakit open ground floor; `anvil-log`, `whetstone`, `bucket-metal`, `weapon-stand`, `workbench` |
-| Church | Nave forged outside (`tools/forge/houses/church.py`): rubble, dressed stones round doors and windows, buttresses, shingles, a great door of heavy boards on iron straps. Inside ruins: `wall`, `wall-arch-gothic`, `window-open-double`, `column-round`, `arch-gothic`, `doors-gothic-arch`; megakit roof. No opening shows a gap: every kit arch is filled by a splayed stone frame inside the wall (`VillageBuilder.arch_wall`), with the pane or the great doors set behind it; a lit house pane has the shape of its window's glass and burns behind the bars, never before the wall. Tower (`bell_tower`, tools/forge/forge_bell_tower.py; chosen by the owner, 2026-12-25): a plain slender village bell tower of rough stone, two slit windows, paired round arches at the top with the bell in sight, a steep shingle roof with a small iron cross; never a wide flat top, battlements or buttresses (a low square tower looked like a castle). Altar: `altar-stone` ×2 from the graveyard kit |
+| Church | Nave forged outside (`tools/forge/houses/church.py`): rubble, dressed stones round doors and windows, buttresses, shingles, a great door of heavy boards on iron straps. Nave forged inside too (`tools/forge/houses/nave.py`): uneven limewash fallen from the stones in places, deep splayed windows, worn slabs, an open timber roof, few benches and an empty middle; the altar candles are its one main light at night (MOOD-3), a candle wheel and the votive block only glimmer, and a small oil lamp before the carved Christ reaches him and nothing else. Wall paintings half under the whitewash (`tools/forge/paint_nave.py`): the bishop stoned by the people of the valley, the vote, Santa Regola without a face, Saint Michael; every face but the bishop's and one more is scratched out. Over the altar hangs an old carved Christ in a long robe, eyes open, pale limewood on dark boards. No opening shows a gap: every kit arch is filled by a splayed stone frame inside the wall (`VillageBuilder.arch_wall`), with the pane or the great doors set behind it; a lit house pane has the shape of its window's glass and burns behind the bars, never before the wall. Tower (`bell_tower`, tools/forge/forge_bell_tower.py; chosen by the owner, 2026-12-25): a plain slender village bell tower of rough stone, two slit windows, paired round arches at the top with the bell in sight, a steep shingle roof with a small iron cross; never a wide flat top, battlements or buttresses (a low square tower looked like a castle). Altar: rough stone block under a stained linen cloth |
 | Churchyard | Churned mud with sunken cobbles (MOOD-6), no paved path (MOOD-9). Six kinds of poor wooden cross (`grave_cross_a` to `_f`), crooked and in broken rows, six old `gravestone-*`, `cross-column`, `iron-fence-*`, repainted. Layout in `content_src/world/graves.json`; the free plots there wait for later graves, two places (`kept_free`) stay empty. A wooden cross with its mound has at most 700 triangles, a mound (`grave_mound_a`, `_b`) at most 400, the open grave (`open_grave`, it lies on the ground and needs no hole) at most 1,400 |
 | Manor | Ruins: `wall-broken`, `wall-hole`, `wall-overgrown`, `bookcase-full`, `statue-stag`, `stairs`; `prop-vine*` |
 | Barracks | Megakit timber with ruins stone base; `shield-wooden`, `crate-metal`, `weapon-stand` |
@@ -417,22 +418,23 @@ Source sizes vary wildly, so scale per row is fixed here. **Only the forge appli
 
 | Item | Library asset | Scale | Result |
 |---|---|---:|---|
-| Knife | `quaternius-medieval-weapons` `dagger` | 0.13 | 0.34 m |
-| Throwing knife | `dagger-2` | 0.09 | 0.28 m |
-| Pitchfork | `kenney-animated-characters-bundle` `accessory-pitchfork` | 0.42 | 1.69 m |
-| Club | `quaternius-animated-knight` `club` | 0.28 | 0.79 m |
-| Handaxe | `quaternius-medieval-weapons` `axe-small` | 0.175 | 0.52 m |
-| Bow, arrow | `bow-wooden`, `arrow` | 0.28 | 1.52 m, 0.77 m |
-| Crossbow | `kaykit-adventurers` `crossbow-2handed` | 0.60 | 0.86 m |
-| Bolt | `arrow-crossbow` | 0.50 | 0.37 m |
-| Arming sword | `quaternius-medieval-weapons` `sword` | 0.175 | 0.95 m |
-| Falchion | `sword-2` | 0.165 | 0.88 m |
+| Knife | Own forge (`tools/forge/weapons`), as every row without a pack name below: iron with hammer marks, black scale and nicked edges, split and greasy wood, wound leather | – | 0.34 m |
+| Throwing knife | Own forge | – | 0.28 m |
+| Pitchfork | Own forge | – | 1.69 m |
+| Club | Own forge | – | 0.79 m |
+| Handaxe | Own forge | – | 0.52 m |
+| Bow, arrow | Own forge: a yew stave with horn tips, bound with thread; goose feathers | – | 1.0 m, 0.70 m |
+| Crossbow | Own forge | – | 0.86 m |
+| Bolt | Own forge | – | 0.37 m |
+| Arming sword | Own forge | – | 0.95 m |
+| Falchion | `quaternius-medieval-weapons` `sword-2` | 0.165 | 0.88 m |
 | War hammer | `hammer-small` | 0.175 | 0.76 m |
 | Longsword | `claymore`, red blade replaced | 0.19 | 1.25 m |
 | Halberd | `kaykit-fantasy-weapons` `halberd` | 0.78 | 2.14 m |
-| Buckler, heater | `shield-round`, `shield-heater` | 0.25, 0.29 | 0.50 m, 0.74 m |
-| Hand lantern | `kenney-graveyard-kit` `lantern-candle` | 0.85 | 0.33 m |
-| Torch | `quaternius-fantasy-props-megakit` `torch-metal` | 1.0 | 0.65 m |
+| Buckler | Own forge: hide over boards, an iron boss and rim | – | 0.50 m |
+| Heater | `shield-heater` | 0.29 | 0.74 m |
+| Hand lantern | Own forge (`tools/forge/lantern`): beaten sheet iron, sooty horn panes with the flame as a soft bright spot behind them, never an even yellow card | – | 0.33 m |
+| Torch | Own forge: tow and pitch bound with wire on a rough stave | – | 0.65 m |
 | Bear trap | `quaternius-modular-ruins` `bear-trap-open`, `-closed` | 0.45 | 0.64 m |
 | Garlic, relic, bandage | No usable asset | – | Blender, or Tripo for the relic: under 400 triangles |
 | Staff and hand bell (watchman) | No usable asset | – | Forge: 1.7 m staff, 0.12 m bell |

@@ -7,13 +7,13 @@ const VEGETATION_SHADERS: PackedStringArray = ["far_tree.gdshader", "grass.gdsha
 		"grass_cover.gdshader", "grass_fern.gdshader", "ivy.gdshader", "weed.gdshader"]
 ## Engine materials with a leaf texture (or none): its path, to judge the colour the albedo makes of it.
 const TEXTURES: Dictionary = {
-	"mat_needles_tall": "res://assets/forged/textures/tex_pine_needles/albedo.png",
-	"mat_needles_fir": "res://assets/forged/textures/tex_fir_boughs/albedo.png",
+	"mat_needles_tall": "res://assets/forged/textures/tex_pine_needles/albedo.webp",
+	"mat_needles_fir": "res://assets/forged/textures/tex_fir_boughs/albedo.webp",
 	"mat_pine": "res://assets/forged/textures/foliage/Leaves_Pine.png",
-	"mat_billboard_tree": "res://assets/forged/textures/billboards/tree_atlas.png",
-	"mat_billboard_tall": "res://assets/forged/textures/billboards/tree_atlas.png",
-	"mat_leaves": "res://assets/forged/textures/foliage/Leaves.png",
-	"mat_leaves_tree": "res://assets/forged/textures/foliage/Leaves_NormalTree.png",
+	"mat_billboard_tree": "res://assets/forged/textures/billboards/tree_atlas.webp",
+	"mat_billboard_tall": "res://assets/forged/textures/billboards/tree_atlas.webp",
+	"mat_leaves": "res://assets/forged/textures/foliage/Leaves.webp",
+	"mat_leaves_tree": "res://assets/forged/textures/foliage/Leaves_NormalTree.webp",
 }
 
 

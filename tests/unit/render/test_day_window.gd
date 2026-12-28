@@ -257,7 +257,7 @@ func test_the_rented_room_is_always_lit_and_the_loft_from_the_stair_up() -> void
 ## The new shader values change nothing anywhere else: their defaults are off, and only the rooms' own copies of the
 ## materials carry them.
 func test_the_doorway_ramp_is_off_by_default_and_stays_in_its_rooms() -> void:
-	var code: String = (load("res://shaders/master_world.gdshader") as Shader).code
+	var code: String = FileAccess.get_file_as_string("res://shaders/inc/master_world.gdshaderinc")
 	assert_true(code.contains("uniform float ambient_share : hint_range(0.0, 1.0) = 1.0;"))
 	assert_true(code.contains("uniform vec4 ambient_door = vec4(0.0);"))
 	assert_true(code.contains("uniform float ambient_door_share : hint_range(0.0, 1.0) = 1.0;"))

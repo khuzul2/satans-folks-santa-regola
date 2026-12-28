@@ -9,10 +9,11 @@ extends Node
 ## Every key of the params dictionary is set as a shader parameter of the same name.
 
 const SHADER_PATH: String = "res://shaders/master_world.gdshader"
+const GROUND_SHADER_PATH: String = "res://shaders/master_ground.gdshader"
 const SET_DIR: String = "res://assets/forged/textures/"
 const TERRAIN_PATH: String = "res://scenes/world/terrain_master.tres"
 const SPLAT_PATH: String = "res://assets/forged/world/splat.png"
-const HATCH_PATH: String = "res://assets/forged/textures/tex_hatch/hatch.png"
+const HATCH_PATH: String = "res://assets/forged/textures/tex_hatch/hatch.webp"
 const MAPS: Dictionary = {
 	"albedo": "albedo_tex",
 	"normal": "normal_tex",
@@ -20,6 +21,13 @@ const MAPS: Dictionary = {
 	"ao": "ao_tex",
 	"metallic": "metallic_tex",
 }
+
+
+## A picture under the ending it has now: tools/import/lossless_webp.py stores many of the .png as .webp.
+static func stored_path(path: String) -> String:
+	if ResourceLoader.exists(path):
+		return path
+	return path.get_basename() + (".webp" if path.get_extension() == "png" else ".png")
 
 
 ## A new ShaderMaterial for the set (empty set name = flat colour, no maps). The hatch texture is always set.
@@ -32,7 +40,7 @@ static func make(set_name: String, params: Dictionary = {}) -> ShaderMaterial:
 	mat.set_shader_parameter("tex_hatch", hatch)
 	if set_name != "":
 		for key: String in MAPS:
-			var path: String = SET_DIR + set_name + "/" + key + ".png"
+			var path: String = stored_path(SET_DIR + set_name + "/" + key + ".png")
 			if ResourceLoader.exists(path):
 				var tex: Texture2D = load(path) as Texture2D
 				var uniform_name: String = MAPS[key]
@@ -47,13 +55,26 @@ static func make(set_name: String, params: Dictionary = {}) -> ShaderMaterial:
 const TERRAIN_KEPT: Array[StringName] = [&"use_ctl", &"ground_ctl", &"road_mud", &"cobble_stones", &"inn_bake"]
 
 
+## The ground's four sets: the folder of each and its pictures, named as the shader names them. The mud is the terrain's own
+## (tools/forge/ground/mud.py); its relief picture holds occlusion, height and roughness.
+const TERRAIN_SETS: Dictionary[String, String] = {
+	"mud": "tex_ground_mud", "forest_floor": "tex_forest_floor", "rock": "tex_rock", "cobble": "tex_cobble",
+}
+const TERRAIN_LAYERS: Dictionary[String, Array] = {
+	"mud": ["albedo.webp", "normal.webp", "relief.webp"],
+	"forest_floor": ["albedo.png", "normal.png", "roughness.png", "ao.png"],
+	"rock": ["albedo.png", "normal.png", "roughness.png", "ao.png"],
+	"cobble": ["albedo.png", "normal.png", "roughness.png", "ao.png", "height.png"],
+}
+
+
 ## P3-97: the ground is drawn after the other opaque things, so that what stands in front of it spares its costly shading.
 ## Measured (2560x1440, two rounds, ten views): 1.6 to 17 % less GPU time than without it, pictures the same; why is not
 ## proven. The copy for the crypt cover has it too.
 const TERRAIN_PRIORITY: int = 1
 
 
-## The terrain ShaderMaterial: master_world in splat mode with the four ground sets (scenes/world/terrain_master.tres).
+## The terrain ShaderMaterial: master_ground with its four ground sets (scenes/world/terrain_master.tres).
 static func make_terrain() -> ShaderMaterial:
 	# layer_gain is hand-tuned in the saved terrain material: keep the current value, never a stale constant here
 	var gain: Vector4 = Vector4(1.0, 1.0, 1.45, 0.42)
@@ -62,20 +83,17 @@ static func make_terrain() -> ShaderMaterial:
 		var stored: Variant = current.get_shader_parameter(&"layer_gain")
 		if stored is Vector4:
 			gain = stored
-	var mat: ShaderMaterial = make("", {"splat_mode": true, "saturation": 1.0, "layer_gain": gain})
+	var mat: ShaderMaterial = make("", {"saturation": 1.0, "layer_gain": gain})
+	mat.shader = load(GROUND_SHADER_PATH) as Shader
 	mat.resource_name = "terrain_master"
 	mat.render_priority = TERRAIN_PRIORITY
 	mat.set_shader_parameter(&"splat_map", load(SPLAT_PATH) as Texture2D)
 	if current != null:
 		for name: StringName in TERRAIN_KEPT:
 			mat.set_shader_parameter(name, current.get_shader_parameter(name))
-	var layers: PackedStringArray = ["mud", "forest_floor", "rock", "cobble"]
-	for layer: String in layers:
-		for key: String in ["albedo", "normal", "roughness", "ao"]:
-			var path: String = SET_DIR + "tex_" + layer + "/" + key + ".png"
-			var tex: Texture2D = load(path) as Texture2D
-			var uniform_name: String = "tex_" + layer + "_" + key
-			mat.set_shader_parameter(StringName(uniform_name), tex)
+	for layer: String in TERRAIN_LAYERS:
+		for key: String in TERRAIN_LAYERS[layer]:
+			mat.set_shader_parameter(StringName("tex_" + layer + "_" + key.get_basename()), load(stored_path(SET_DIR + TERRAIN_SETS[layer] + "/" + key)) as Texture2D)
 	return mat
 
 

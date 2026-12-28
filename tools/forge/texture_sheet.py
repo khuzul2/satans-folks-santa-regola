@@ -2,8 +2,11 @@
 """Contact sheets for the paint filter. Writes captures/m0-08/before_after.png (per set: source albedo,
 painted albedo, source normal, painted normal, labelled) and tiled_2x2.png (2x2 tiling of three sets
 for a seam check) and hatch.png preview."""
-import json, os
+import json, os, sys
 from PIL import Image, ImageDraw
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from stored import stored  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "assets", "forged", "textures")
@@ -13,7 +16,7 @@ LAB = 18
 
 
 def load(p, s=T):
-    return Image.open(p).convert("RGB").resize((s, s), Image.LANCZOS)
+    return Image.open(stored(p)).convert("RGB").resize((s, s), Image.LANCZOS)
 
 
 def main():
@@ -48,7 +51,7 @@ def main():
     t = t.resize((t.width, t.height))
     t.save(os.path.join(CAP, "tiled_2x2.png"))
     # tile the painted-albedo of 3 sets 2x2 full-res crop for close look
-    h = Image.open(os.path.join(OUT, "tex_hatch", "hatch.png"))
+    h = Image.open(stored(os.path.join(OUT, "tex_hatch", "hatch.png")))
     ch = [h.getchannel(i).resize((384, 384)) for i in range(4)]
     hs = Image.new("L", (4 * 384, 384))
     for i, c in enumerate(ch):

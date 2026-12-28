@@ -244,7 +244,7 @@ static func wax_meshes(place: Node3D, wicks: PackedVector3Array, radius_m: float
 	box = box.grow(maxf(radius_m, 0.5))      # a tall side's lower corner lies well under the wick
 	for node: Node in place.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = node as MeshInstance3D
-		if mi.mesh == null or mi.mesh is QuadMesh:
+		if mi.mesh == null or mi.mesh is QuadMesh or mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 			continue
 		var frame: Transform3D = Transform3D.IDENTITY
 		var up: Node = mi

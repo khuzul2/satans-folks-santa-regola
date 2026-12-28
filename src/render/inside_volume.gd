@@ -1,7 +1,7 @@
 class_name InsideVolume
 extends Node3D
 ## MOOD-16: the space inside a building's walls, all storeys and stairs. It only says where the inside colours are
-## (InsideColours); no sound, weather or rule reads it. The builders place one per building.
+## (InsideColours) and where no wind moves cloaks (ClothSway); no sound, weather or rule reads it. The builders place one per building.
 
 const GROUP: StringName = &"inside_volume"
 

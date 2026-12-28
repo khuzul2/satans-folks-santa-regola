@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""held_materials.py (M2-U): dark, pitted, slightly wet metal and greasy wood for every held item (art-direction.md 8).
+"""held_materials.py (M2-U): dark, pitted, slightly wet metal and greasy wood for the plain held items: staff, hand bell, relic (art-direction.md 8).
 
 Usage: python tools/import/held_materials.py [--check]
 Writes assets/forged/materials/held/mat_held_{steel,rust,wood}.tres (master_world, object-space triplanar because the things move) and
 sets the external-material remap of the three glTF slots (held_iron, held_rust, held_timber) in every assets/forged/held/*.glb.import that
-has them, so the weapon looks the same in the hand, on the ground, in a scene and on a display. The remapped materials carry another
+has them, so the thing looks the same in the hand, on the ground, in a scene and on a display. The remapped materials carry another
 name than the glTF slot, so the first-person rig's kit lookup (FpRig.MATERIALS, keyed on the slot name) leaves them alone and these are what
-is seen. The hand lantern keeps its kit (it is not a weapon). Tints are solved from the painted albedo sets so that the final albedo is the
+is seen. The weapons and the lantern have painted sheets of their own. Tints are solved from the painted albedo sets so that the final albedo is the
 target colour in `TARGETS` (steel 0.18-0.22, rust and wood dark, saturation under 15 % since P3-X3: the picture is black and white). Idempotent; --check exits 1 on a change.
 """
 from __future__ import annotations
@@ -21,21 +21,14 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT / "tools/forge"))
+from stored import stored, stored_res  # noqa: E402
 HELD = ROOT / "assets" / "forged" / "held"
 OUT = ROOT / "assets" / "forged" / "materials" / "held"
 TEX = ROOT / "assets" / "forged" / "textures"
 SHADER = "res://shaders/master_world.gdshader"
-HATCH = "res://assets/forged/textures/tex_hatch/hatch.png"
-SKIP = {"hand_lantern"}
+HATCH = "res://assets/forged/textures/tex_hatch/hatch.webp"
 KIT = "res://assets/forged/materials/held/%s.tres"
-# P3-X: models whose slots do not take the shared material (tools/forge/build_held_materials.py writes these; it reads this table too)
-PER_ITEM = {
-    "club": {"held_timber": "mat_held_club"},                      # mat_held_wood is also on the knife, the arrow, the torch, the bell and the watchman's staff
-    "pitchfork": {"held_forged": "mat_held_fork", "held_ash": "mat_held_shaft"},
-    "knife": {"held_pewter": "mat_held_forged", "held_blade": "mat_held_knife"},      # P3-X3: iron rivets, the kit's brass read as yellow dots
-    "crossbow": {"held_leather": "mat_held_strap"},
-    "buckler": {"held_timber": "mat_held_boards", "held_leather": "mat_held_leather", "held_iron": "mat_held_forged"},
-}
 
 # slot -> (material file, painted set, target albedo sRGB, shader parameters)
 MATS = {
@@ -61,7 +54,7 @@ def to_srgb(c: np.ndarray) -> np.ndarray:
 
 def solve_tint(tex_set: str, target: tuple[float, float, float], sat: float) -> np.ndarray:
     """sRGB tint so that mix(luma, texture_mean * tint, sat) equals the target (texture mean over the painted albedo)."""
-    im = np.asarray(Image.open(TEX / tex_set / "albedo.png").convert("RGB"), dtype=np.float64) / 255.0
+    im = np.asarray(Image.open(stored(TEX / tex_set / "albedo.png")).convert("RGB"), dtype=np.float64) / 255.0
     tex = to_lin(im).reshape(-1, 3).mean(axis=0)
     t = to_lin(np.array(target))
     lum = np.array([0.2126, 0.7152, 0.0722])
@@ -72,7 +65,7 @@ def solve_tint(tex_set: str, target: tuple[float, float, float], sat: float) -> 
 
 def tres(name: str, set_name: str, tint: np.ndarray, params: dict) -> str:
     files = ["albedo", "roughness", "normal", "ao"] + (["metallic"] if params["metallic"] > 0.5 else [])
-    ext = [("Shader", SHADER), ("Texture2D", HATCH)] + [("Texture2D", "res://assets/forged/textures/%s/%s.png" % (set_name, f)) for f in files]
+    ext = [("Shader", SHADER), ("Texture2D", HATCH)] + [("Texture2D", stored_res(ROOT, "res://assets/forged/textures/%s/%s.png" % (set_name, f))) for f in files]
     lines = ['[gd_resource type="ShaderMaterial" load_steps=%d format=3]' % (len(ext) + 1), ""]
     for i, (typ, path) in enumerate(ext, 1):
         lines.append('[ext_resource type="%s" path="%s" id="%d"]' % (typ, path, i))
@@ -123,9 +116,7 @@ def main() -> int:
         report[name] = {"slot": slot, "tint": [round(float(x), 4) for x in tint], "target_albedo_srgb": list(target)}
     for jpath in sorted(HELD.glob("*.json")):
         item = json.loads(jpath.read_text(encoding="utf-8"))
-        if jpath.stem in SKIP:
-            continue
-        own = {**{s: m[0] for s, m in MATS.items()}, **PER_ITEM.get(jpath.stem, {})}
+        own = {s: m[0] for s, m in MATS.items()}
         mapping = {s: KIT % own[s] for s in item.get("materials", []) if s in own}
         if not mapping:
             continue

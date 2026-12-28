@@ -286,11 +286,18 @@ func test_cord_and_sores_are_grey() -> void:
 	assert_true(cord.x + cord.y <= MAX_AMBER, "the thrall's baked texture has %d red and orange texels (stale bake?)" % (cord.x + cord.y))
 
 
+## A body's baked colour as it lies in the repository, .png or .webp, not as imported.
+func _load_albedo(img: Image, id: String) -> Error:
+	var path: String = MakeWorldMaterial.stored_path(BODY_DIR + id + "/" + id + "_albedo.png")
+	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
+	return img.load_webp_from_buffer(bytes) if path.get_extension() == "webp" else img.load_png_from_buffer(bytes)
+
+
 ## Baked colour of the modelled pieces and body parts whose vertices wear these colours: mean saturation (x), highest
 ## saturation of a triangle (y), mean brightness (z), and the number of triangles (w).
 func _baked(b: Body, keys: Array) -> Vector4:
 	var img: Image = Image.new()
-	var err: Error = img.load_png_from_buffer(FileAccess.get_file_as_bytes(BODY_DIR + b.id + "/" + b.id + "_albedo.png"))
+	var err: Error = _load_albedo(img, b.id)
 	assert_eq(err, OK, "%s: the baked texture loads" % b.id)
 	var out: Vector4 = Vector4.ZERO
 	if err != OK:
@@ -333,7 +340,7 @@ func test_leader_and_straw_man_are_grey() -> void:
 		assert_true(men.w >= 10.0 and cloak > men.z * CLOAK_LIFT, "the leader's cloak (%.2f) is paler than the clothes of %s (%.2f)" % [cloak, id, men.z])
 	var man: Body = _body("en_straw_man")
 	var img: Image = Image.new()
-	assert_eq(img.load_png_from_buffer(FileAccess.get_file_as_bytes(BODY_DIR + "en_straw_man/en_straw_man_albedo.png")), OK, "the straw man's texture loads")
+	assert_eq(_load_albedo(img, "en_straw_man"), OK, "the straw man's texture loads")
 	var hot: float = 0.0
 	for y: int in range(0, img.get_height(), TEXEL_STEP):
 		for x: int in range(0, img.get_width(), TEXEL_STEP):
@@ -372,7 +379,7 @@ func test_tells_keep_colour_for_fire() -> void:
 func test_the_demons_loincloth_is_not_dyed() -> void:
 	var b: Body = _body("en_demon")
 	var img: Image = Image.new()
-	assert_eq(img.load_png_from_buffer(FileAccess.get_file_as_bytes(BODY_DIR + "en_demon/en_demon_albedo.png")), OK, "the texture loads")
+	assert_eq(_load_albedo(img, "en_demon"), OK, "the texture loads")
 	var found: int = 0
 	var hot: float = 0.0
 	for t: int in range(0, b.idx.size(), 3):
@@ -389,7 +396,7 @@ func test_the_demons_loincloth_is_not_dyed() -> void:
 ## Sampled texels of a body's baked colour that are blood red (x) and orange or yellow (y).
 func _red_and_amber(id: String) -> Vector2i:
 	var img: Image = Image.new()
-	var err: Error = img.load_png_from_buffer(FileAccess.get_file_as_bytes(BODY_DIR + id + "/" + id + "_albedo.png"))
+	var err: Error = _load_albedo(img, id)
 	assert_eq(err, OK, "%s: the baked texture loads" % id)
 	var out: Vector2i = Vector2i.ZERO
 	if err != OK:

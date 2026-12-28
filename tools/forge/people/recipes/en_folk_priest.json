@@ -100,7 +100,8 @@
   "style": "short",
   "colour": "#5d5850",
   "grey": 0.8,
-  "length": 0.8
+  "length": 0.8,
+  "temple": -0.04
  },
  "skin": {
   "age": 0.95,

@@ -17,6 +17,11 @@ const WALL: String = "_wall-"
 const STONE_BOX: String = "mat_church_stone"
 ## The church is built of another kit: its walls, its gables and its buttresses. Its tower with door and frame stays, and so do its panes.
 const CHURCH: String = "poi_church"
+## A house may have its inside forged as well (tools/forge/houses/nave.py): drawn near it only, as its "Room". The part of this material is never
+## seen: it is what of it casts a shadow, coarse.
+const INSIDE_END: String = "_nave"
+const SHADOW: String = "shadow"
+const CHURCH_FLOOR: String = "_floor-uneven-brick"      # lies below the forged slabs, for its collision alone
 const CHURCH_WHOLE: PackedStringArray = ["_roof-front-"]
 const CHURCH_WALL: String = "-ruins_wall"
 const BUTTRESS_BOX: String = "mat_ruin_stone"
@@ -78,9 +83,27 @@ static func of(house: String) -> HouseShell:
 func mesh() -> ArrayMesh:
 	var out: ArrayMesh = ArrayMesh.new()
 	for part: Part in parts:
+		if part.material == SHADOW:
+			continue
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, part.arrays(), [], part.lods)
 		out.surface_set_material(out.get_surface_count() - 1, VillageBuilder.material(part.material))
 	return out
+
+
+## What casts the shadow of the shell where that is a part of its own, else null: places and triangles only.
+func shadow_mesh() -> ArrayMesh:
+	for part: Part in parts:
+		if part.material != SHADOW:
+			continue
+		var arrays: Array = []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = part.verts
+		arrays[Mesh.ARRAY_INDEX] = part.indices
+		var out: ArrayMesh = ArrayMesh.new()
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		out.surface_set_material(0, load(ShadowPieces.PLAIN[BaseMaterial3D.CULL_DISABLED]) as Material)
+		return out
+	return null
 
 
 static func _bytes(entry: Dictionary, raw: PackedByteArray, start: int, name: String) -> PackedByteArray:
@@ -129,6 +152,8 @@ func replaces(mesh_node: MeshInstance3D, piece_path: String, mat: Material) -> b
 		return false
 	if piece_path.contains(ROOF):
 		return name == TILES
+	if id == CHURCH and piece_path.contains(CHURCH_FLOOR):
+		return true
 	for part: String in CHURCH_WHOLE if id == CHURCH else WHOLE:
 		if piece_path.contains(part):
 			return true

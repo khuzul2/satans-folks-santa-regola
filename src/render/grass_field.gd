@@ -35,9 +35,9 @@ const COVER_ATLAS_PATH: String = "res://assets/forged/groundcover/cover_atlas.pn
 const COVER_SWARD_PATH: String = "res://assets/forged/groundcover/cover_sward.png"
 const FERN_SHADER_PATH: String = "res://shaders/grass_fern.gdshader"
 const FERN_MODELS: Array[String] = ["res://assets/forged/nature/fern-wood-1.glb", "res://assets/forged/nature/fern-wood-2.glb"]
-const FERN_TEXTURE_PATH: String = "res://assets/forged/textures/tex_fern/albedo.png"
+const FERN_TEXTURE_PATH: String = "res://assets/forged/textures/tex_fern/albedo.webp"
 const WEED_SHADER_PATH: String = "res://shaders/weed.gdshader"
-const WEED_TEXTURE_PATH: String = "res://assets/forged/textures/tex_weeds/albedo.png"
+const WEED_TEXTURE_PATH: String = "res://assets/forged/textures/tex_weeds/albedo.webp"
 ## What stands in for the kit's low plants and flowers (P3-155, tools/forge/build_weeds.py), by the first of these names that theirs begins
 ## with: every MultiMesh gets one of the models. Rosettes of real dock leaves, stems of heart-shaped leaves, dry stalks where flowers were.
 const WEED_MODELS: Dictionary[String, Array] = {
@@ -46,6 +46,8 @@ const WEED_MODELS: Dictionary[String, Array] = {
 	"plant-7": ["res://assets/forged/nature/weed-balm.glb"],
 	"flower-": ["res://assets/forged/nature/weed-stalks.glb"],
 }
+## The mask before anything is painted on it: where leaves, needles and moss lie under the trees instead of turf (tools/world/scatter_forest.py).
+const WOODS_BARE_PATH: String = "res://assets/forged/world/woods_bare.png"
 const KIT_NATURE_KEY: String = "_nature_quaternius-stylized-nature-megakit_"
 ## Shrubs in place of the kit's bushes (P3-157, tools/forge/build_bushes.py); those with flowers stand bare in this season.
 const BUSHES: Array[String] = [
@@ -54,7 +56,7 @@ const BUSHES: Array[String] = [
 	"res://assets/forged/nature/bush-bare-a.glb",
 ]
 const BARE_BUSHES: Array[String] = ["res://assets/forged/nature/bush-bare-a.glb", "res://assets/forged/nature/bush-bare-b.glb"]
-const BUSH_TEXTURE_PATH: String = "res://assets/forged/textures/tex_bushes/albedo.png"
+const BUSH_TEXTURE_PATH: String = "res://assets/forged/textures/tex_bushes/albedo.webp"
 const BUSH_SWAY_M: float = 1.5                    # at this height a bush sways as far as a weed does at its tip
 const BUSH_VALUE: float = 0.030                   # darker than the weeds and with more of the leaves' own light and dark:
 const BUSH_EVENING: float = 0.55                  # a bush is a mass, and its leaves would run together
@@ -260,11 +262,12 @@ static func _make_height_texture(field: HeightField) -> ImageTexture:
 
 
 ## Footprints of the buildings (their IndoorZone boxes) and the holes, painted at 1 m: R 1 inside (a hair outside the
-## walls), 0.5 in a ring around the walls where tufts may grow; G the holes. B and A are the autumn's (AutumnGround).
+## walls), 0.5 in a ring around the walls where tufts may grow; G the holes and the bare floor under the trees (WOODS_BARE_PATH).
+## B and A are the autumn's (AutumnGround).
 func rebuild_mask() -> void:
 	if mask_image == null:
 		return
-	mask_image.fill(Color(0.0, 0.0, 0.0, AutumnGround.OPEN_FROST))
+	mask_image.copy_from((load(WOODS_BARE_PATH) as Texture2D).get_image())
 	var root: Node = get_tree().root if is_inside_tree() else null
 	if root != null:
 		for zone: IndoorZone in _find_zones(root):

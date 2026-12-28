@@ -25,7 +25,7 @@ entry here in the same commit. The contracts the code was built from are in `pla
 | 16 | Carried words, and things on the counter | built | 4 |
 | 17 | Rumours and the village's name for you | built | 5 |
 | 18 | The confessional | built | 6 |
-| 19 | The Regola | planned | 7 |
+| 19 | The Regola | built | 7 |
 | 20 | Vigilio's table | planned | 8 |
 
 ## Who can be spoken to
@@ -68,7 +68,8 @@ Conditions (`if`): all must hold; `"not": true` turns one round.
 | `weather` | one of these |
 | `npc_dead` | this person is dead |
 | `obsessed` | the speaker is Obsessed at least to this stage |
-| `rumour` (+`traced`), `known_as`, `may_tell_rumour` | rumours (17) |
+| `rumour` (+`traced`), `known_as`, `may_tell_rumour` | rumours (17); `known_as`: `any` = the village has a name for the player |
+| `seen_deed` | the deed was done in this run before at least one witness |
 | `deed` | the deed was done at least once in this run |
 | `guilt`: kind | a deed of this kind (blood, hand, taken, night, `any`) was done and not yet told to the priest (18) |
 | `stain`: kind | a rumour about the player of this kind (blood, hand, taken, `any`) runs, or for blood an unfound victim lies somewhere (18) |
@@ -274,21 +275,49 @@ candle on the sill, which leans to the Unholy like every flame. Pictures: `tools
 ## 18b. Voices
 
 - `TalkVoice` (`src/audio/talk_voice.gd`, a child of `GameMain`) says aloud: the answer the player gave, then the person's line from where their head is, then Satan, flat and whispering. It listens to
-  `TalkService.opened`, `Talk.answered`, `Talk.line_shown` and `Talk.closed`, and to `Bus.line_said` for the `shut` words. A talk never waits for it: the next line cuts it short.
+  `TalkService.opened`, `Talk.answered`, `Talk.line_shown` and `Talk.closed`, and to `Bus.line_said` for everything said outside a talk. A talk never waits for it: the next line cuts it short.
 - A line shown again (a counter after a sale) is not said again. When the player ends a talk with an answer, that answer is still finished; harm breaks everything off.
-- **A recording is found by its words**: `assets/audio/talk/<voice>/<first 12 of the words' md5>.ogg`, voice = the npc's id, `player_man`, `player_woman` or `satan`. Keys and node ids may change freely. Changed words are
+- **A recording is found by its words**: `assets/audio/talk/<voice>/<first 12 of the words' md5>.ogg`, voice = the npc's id, `player_man`, `player_woman`, `satan` or, for who has no name, one of their kind (`folk_m_1`). Keys and node ids may change freely. Changed words are
   silent until they are recorded again, never wrong. Words are taken after `tr()`, so another language would need its own recordings.
 - **After changing words of a talk**: `python tools/audio/make_talk_voices.py` lists what is missing and what nobody says any more; `--record --takes <folder>` records it (it needs the ElevenLabs key of the
   cloud environment and costs characters of the plan), checks each recording's words by speech to text and levels it. How a line is to be acted stands in `tools/audio/voices/directions.json`.
-- Voiced: the ten talks with the sins' wordings, the temptations, what Satan says over a line, `enough` and `shut`. Not yet: last words, small talk, rumours, the confessional, the dream, Satan through a mouth.
+- **Who has no name** keeps one voice for good (`TalkVoice.voice_of`): three voices each for grown men, grown women and the watch, two for old women and one for the only old man, dealt in the order of the ids. What a kind may say
+  (`folk`, `man`, `woman`, `old`, `watch`) is recorded in every voice of that kind, so one new shared line costs up to nine recordings.
+- Voiced: the ten talks, last words, `fallout`, small talk, rumours, Satan through a mouth (in the villager's own voice), the confessional, Mestema's dream and the Regola. Not yet: Vigilio's table.
+- A subtitle, a part of Satan's three and a line of the Regola stand at least as long as their recording (`TalkVoice.seconds_of`). Who is killed in the middle of a sentence breaks off; last words are said by the dead.
 - Nobody under age is voiced: ElevenLabs refuses voices of children, and their lines stay text.
 - Settings: "Voices volume" (`voice_volume`, the bus Voice) and "Your voice" (`player_voice`: a man's or a woman's).
 
-# Planned
-
 ## 19. The Regola
 
-GD 6, "The stranger's four days". Three to five people speak, only from what happened (deeds, 11, 17). The player may answer one.
+Words: `content_src/regola.json`, built into `content/dialogue/regola.tres` (`RegolaDef`), `content_src/text/regola.csv` and a few lines of `small_talk.tres`. Numbers: `content/rules/regola.tres`.
+
+- **When.** At the Sext bell of day 4 of the character (arrival evening = 0; an heir counts from their own), once a run. A clock set past the bell: not held, nothing said.
+- **Not held** after a murder seen in this run, while the watch musters or somebody hostile is within 30 m of the well, or at Shadow 4 (the pillory is asked for by the rule, but there is none in the game yet).
+  Then small talk says `none` until Vespers.
+- **The evening before** (from Vespers) a talk with the innkeeper begins with `eve`, once. If he is dead or was never met, a grown villager says it as small talk.
+- **Who comes:** every grown villager and the children who are awake, not dead, away, bleeding, fleeing, fighting, kept home, on watch at a gate, hiding (Obsessed 2) or carrying an infant. Their day gets one more leg to the
+  well (`VillageDirector.summon`, `dismiss`), so doors, bodies and light bodies work as on any day. The way is searched on the navigation mesh at the bell (no route is baked), one person a tick; who lives far walks
+  briskly. They stand in a half ring of rows round the caller, the speakers in front, faces to whoever speaks. It begins when the caller and 12 stand there, or after 60 s; a caller who is all but there is waited
+  for a quarter longer. A caller who has not come is stood in for by the next of `callers` who has, from where they stand.
+- **What is said** (`RegolaRules.pick`): statements whose conditions hold and whose speaker came; one each; both sides if both have one; heavier first; three when nothing is above weight 30, else up to five.
+  Said lightest first. `man`, `woman`, `old` are one grown villager without a role (stream `regola`). `baker_plain` and `inn_pays` ask only for Status 0 or better, so a fresh run can hear them without having met anybody.
+  `folk_errand` waits for `deed_errand`, which nothing commits yet.
+- **On screen:** subtitles whatever the setting, 0.06 s a letter, at least 2.5 s, 0.8 s between; now and then a murmur. Beyond 20 m nothing is shown. No greetings and no small talk on the square meanwhile.
+- **The one answer.** After a grown speaker's line, for 5 s, "[E] Answer" while within 10 m and looking at them. It opens the usual plate (`RegolaRules.talk_for`, a talk marked `assembly`): `true`, `deny` (the sin
+  words this row), "Say nothing...", "Leave...", and the red row (Pride, or Lust where allowed and further gone). A statement without an exchange of its own is said again, with a row of the player's own mouth
+  where there is one. One exchange in the whole assembly, however it ends. Standing changes at once. A Cede turns this speaker's hand to "for", and they say so after the vote.
+- **Hands** (`RegolaRules.hands`): Status -2 none, -1 about one in seven, 0 a little over half, 1 three in four, 2 nearly all; 0 and better is consent. Those who spoke vote by what they said. The watch and
+  the children raise nothing. No clip of the library reads as a raised hand, so the right arm is turned by its bones at runtime (`RaisedArm`, a `SkeletonModifier3D`).
+- **After:** `regola_guest` or `regola_stranger` adds the `afterwards` lines to small talk and greetings; `why` is said once to a refused player, by the innkeeper before his talk or by a villager. Who did not
+  come near is told `gone` once. Only words change.
+- **Broken off** by a hit on the player or somebody who came, a death in the village, a body found within 40 m, a fight or a muster: everybody goes on with their day, no verdict, not held again, `none` that afternoon.
+- **Save and load:** `RunState.regola` (the statements, who says them, the caller, the step, whether it was answered or ceded). A load in the middle stands everybody there again and goes on at that step; if that cannot
+  be (another day, after Vespers, the caller gone) it is held by the rules alone. A load during the open answer counts it as had.
+- **New conditions** (see 2): `seen_deed` (done in this run before a witness, `RunState.seen_deeds`) and `"known_as": "any"`.
+- Pictures: `tools/capture/regola_shots.tscn` (`--out=`, `--status=`). Tests: `test_regola.gd` (unit), `test_regola_assembly.gd`, `test_regola_village.gd`.
+
+# Planned
 
 ## 20. Vigilio's table
 
@@ -298,6 +327,11 @@ Needs the Inquisitor (M5-12). From Shadow 4, at the manor.
 - He asks one question, then the player may ask one, three rounds at most. His questions are the player's own sentences (11). Answers: stand by one, take one back, lay a thing down, silence, leave.
 - He ends satisfied (no patrols for a night), in doubt (the room is searched) or convinced (his men are at the door).
 - His madness shows more at each visit: the straight paper, the answer to nobody's question, the third chair, and a sentence the player saw and never chose. **Picked:** he is right, and it is never explained.
+- **Words:** written, in `content_src/vigilio.json` (nothing reads it yet): 16 questions, 11 of them on answers the player really gave (`quote`, as in 11), 9 questions the player may ask, what each visit shows, the summons, the ends.
+- **How it is meant to be built:** the exchange as an `assembly`-like talk made at runtime (as `RegolaRules.talk_for`); `weigh` of all answers adds up over the visits: 2 or less = satisfied, 3 to 5 = in doubt, 6 or more = convinced
+  (first guesses). A question is asked once in a run; one whose quote was never said doesn't come up; `plain` ones fill the gaps. `{1}` is the answer as it stood on screen, with a sin's wording if it had one. The unspoken sentence of the fourth visit is
+  one of `left` in `RunState.said`, from a talk with one of the ten, never a row that was given later.
+- **What is missing for it:** the manor as a place with a room (`poi_manor` is only a point on the map), his body (M5-11), his arrival at Shadow 4 and his men (M5-12).
 
 # For whoever works on it
 
@@ -336,10 +370,11 @@ Edit only `content_src/dialogue/<name>.json`, then run `tools/validate/build_dia
 | Satan: budget, mouths; the sign; where eyes are | `src/social/satan_voice.gd`, `src/rules/voice_rules.gd`; `voice_sign.gd`, `voice_eyes.gd`; flames: `FlameMotion.draw_to` |
 | Small talk | `src/social/small_talk.gd`, `src/rules/small_talk_rules.gd` |
 | Aftermath | `src/social/fallout*.gd` |
+| The Regola | `src/social/regola.gd`, `src/rules/regola_rules.gd`, `regola_tuning.gd`; the leg: `VillageDirector.summon`; the arm: `src/ai/raised_arm.gd` |
 | Rumours and the name | `src/social/rumours.gd`, `src/rules/rumour_rules.gd`; words `content_src/rumours.json` |
 | The box; who comes; what comes of it; Mass | `src/world/confessional.gd`; `src/rules/confessional_rules.gd`; `src/social/confession.gd` (`Confessions`), `confessional_tuning.gd`; `mass.gd`; `src/player/states/player_state_confess.gd` |
 | The plate; words outside a talk | `src/ui/dialogue_view.gd`; `src/ui/speech_line.gd` |
 | Building and checking content | `tools/validate/dialogue_build.gd`, `content_check.gd` |
-| Numbers | `content/rules/talk.tres`, `small_talk.tres`, `fallout.tres`, `economy.tres`, `voice.tres`, `rumours.tres`, `confessional.tres` |
+| Numbers | `content/rules/talk.tres`, `small_talk.tres`, `fallout.tres`, `economy.tres`, `voice.tres`, `rumours.tres`, `confessional.tres`, `regola.tres` |
 | Pictures | `tools/capture/talk_shots.tscn` (`--npc= --picks= --last --known-as=`), `voice_sign_shots.tscn` (`--npc=`) |
 | Tests | `tests/unit/social`, `tests/integration/social`, `tests/integration/ui/test_dialogue_view.gd` |

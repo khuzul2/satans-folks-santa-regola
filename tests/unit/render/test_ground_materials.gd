@@ -61,7 +61,7 @@ func test_rain_and_night_reach_the_cover_as_they_reach_the_ground() -> void:
 		mists.append(mist)
 		_assert_alike("weather %d at %.0f h" % [weather, hour])
 	assert_true(mists[0] > 0.0, "a foggy noon lays mist on the cover: %s" % str(mists))
-	assert_true(cover.shader.code.contains("global uniform float g_wetness;"), "wetness is the world's, not a material's")
+	assert_true(FileAccess.get_file_as_string("res://shaders/inc/master_world.gdshaderinc").contains("global uniform float g_wetness;"), "wetness is the world's, not a material's")
 	field._exit_tree()     # never in the tree: put the terrain material back
 	field.free()
 	for name: StringName in GrassField.GROUND_PARAMS:

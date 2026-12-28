@@ -24,7 +24,7 @@ uniform float splat_warp = 2.5;        // metres of noise warp on the splat look
 uniform float ground_grunge : hint_range(0.0, 1.0) = 0.8;        // terrain: mud, litter and gravel patches, damp stains, dirt in the cobbles
 uniform float puddle_amount : hint_range(0.0, 1.0) = 1.0;
 uniform sampler2D tex_cobble_ao : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform vec4 splat_tile = vec4(3.0, 3.5, 5.0, 2.2);   // metres per tile: mud, forest floor, rock, cobble
+uniform vec4 splat_tile = vec4(8.0, 3.5, 5.0, 2.2);   // metres per tile: mud, forest floor, rock, cobble
 uniform float mud_cover : hint_range(0.0, 1.0) = 1.0;            // share of the cobbles under mud between the patches that show (below 1 every
                                                                   // muddy pixel pays for the stone layer too)
 uniform float cobble_patch = 0.67;                                // noise level above which stones show (higher = fewer)
