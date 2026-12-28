@@ -140,6 +140,51 @@ func test_the_fist_is_closed_on_the_handle_in_every_clip() -> void:
 		await tree.process_frame
 
 
+## The penitent's scourge is part of his body, not a mounted weapon: his fist closes round it all the same. The line is its grip in the frame of the hand bone,
+## counted out on the mesh first, so that a rebuilt body with the scourge elsewhere fails here.
+func test_the_penitent_holds_his_scourge() -> void:
+	const AT: Vector3 = Vector3(-0.0246, 0.0823, 0.0142)
+	const ALONG: Vector3 = Vector3(-0.0222, 0.6462, 0.7628)
+	const R_M: float = 0.0145
+	await make_world(54)
+	var a: CombatActor = _body(&"en_penitent", 0)
+	var on_it: int = 0
+	for node: Node in a.model_root.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node as MeshInstance3D
+		var hand: int = -1
+		for b: int in range(mi.skin.get_bind_count() if mi.skin != null else 0):
+			if mi.skin.get_bind_name(b) == &"hand_r" or mi.skin.get_bind_bone(b) == a.skeleton.find_bone(&"hand_r"):
+				hand = b
+		if hand < 0:
+			continue
+		var arrays: Array = mi.mesh.surface_get_arrays(0)
+		var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		@warning_ignore("integer_division")
+		var per: int = bones.size() / at.size()
+		var count: int = 0
+		for v: int in range(at.size()):
+			if bones[v * per] == hand and weights[v * per] > 0.98:
+				var d: float = _off(mi.skin.get_bind_pose(hand) * at[v], AT, ALONG).length()
+				count += 1 if d > R_M - 0.004 and d < R_M + 0.004 else 0
+		on_it = maxi(on_it, count)
+	assert_true(on_it > 60, "the grip of the scourge lies where the fist expects it (%d points)" % on_it)
+	var clips: Array[StringName] = [a.clip_of(&"idle"), a.clip_of(&"walk")]
+	for atk: AttackDef in a.archetype.attacks:
+		clips.append(atk.clip)
+	for clip: StringName in clips:
+		await _show(a, clip, 0.5)
+		var hand: Transform3D = _probes["hand_r"].global_transform.orthonormalized()
+		var low: Vector3 = hand * AT
+		var axis: Vector3 = (hand.basis * ALONG).normalized()
+		for f: String in FINGERS + (["thumb"] as Array[String]):
+			var pad: float = _off(_seen(a, f + "_04_leaf_r").lerp(_seen(a, f + "_03_r"), 0.5), low, axis).length()
+			assert_true(pad < R_M + PAD_REACH_M and pad > R_M * 0.9, "%s: %s pad %.3f from the axis" % [clip, f, pad])
+	a.queue_free()
+	await tree.process_frame
+
+
 func test_a_disarmed_hand_opens_without_a_snap() -> void:
 	await make_world(51)
 	for id: StringName in [&"en_brigand", &"en_zealot", &"en_watchman", &"en_elite_struck"]:

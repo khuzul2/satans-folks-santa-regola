@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://content/actors/manners/bruiser.tres" id="m_bruiser"]
 [ext_resource type="Resource" path="res://content/actors/manners/stalker.tres" id="m_stalker"]
 [ext_resource type="Resource" path="res://content/actors/manners/rusher.tres" id="m_rusher"]
+[ext_resource type="Resource" path="res://content/actors/grips/grip_scourge_penitent_r.tres" id="hold"]
 
 [sub_resource type="Resource" id="Atk0"]
 script = ExtResource("atk")
@@ -82,6 +83,7 @@ kneel_range_m = 11.0
 kneel_weak_frac = 0.5
 kneel_s = 5.0
 hand_bone = &"hand_r"
+weapon_grip = ExtResource("hold")
 model_candidates = Array[String](["res://assets/forged/characters/en_penitent_film/en_penitent_film.glb"])
 clip_library = "res://assets/forged/characters/clips/penitent_clips.res"
 pale_strength = 1.0

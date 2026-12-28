@@ -524,7 +524,10 @@ func _build_animator() -> void:
 
 
 func _mount_weapon() -> void:
-	if weapon_def == null or weapon_def.model == null or skeleton.find_bone(archetype.hand_bone) < 0:
+	if weapon_def == null:
+		weapon_grip = ActorGrip.hold_weapon(skeleton, archetype.weapon_grip, self)      # the thing in the fist is part of the body (the penitent's scourge)
+		return
+	if weapon_def.model == null or skeleton.find_bone(archetype.hand_bone) < 0:
 		return
 	var attach: BoneAttachment3D = BoneAttachment3D.new()
 	attach.name = "HandMount"
