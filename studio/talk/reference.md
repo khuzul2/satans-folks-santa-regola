@@ -24,7 +24,7 @@ entry here in the same commit. The contracts the code was built from are in `pla
 | 15 | Lies: two stories that don't fit | built | 4 |
 | 16 | Carried words, and things on the counter | built | 4 |
 | 17 | Rumours and the village's name for you | built | 5 |
-| 18 | The confessional | built, but not placed in the church | 6 |
+| 18 | The confessional | built | 6 |
 | 19 | The Regola | planned | 7 |
 | 20 | Vigilio's table | planned | 8 |
 
@@ -171,7 +171,7 @@ Picked: the sin rewrites **one** answer. Not picked: answers taken away, the sin
 
 Picked: all three ways, mixed, children included. Three sentences a day at most, one of them in the ear, a minute of real time apart, each once in a run (`content/rules/voice.tres`).
 
-- **In your ear:** something true and private about the person before you. Stands above the plate in his italic while that line is on screen. Free, asks for nothing.
+- **In your ear:** something true and private about the person before you. Stands above the plate in his italic while that line is on screen. The look rests a little under the face (`TalkTuning.face_at`), so the face stands above the plate and his sentence; over a very tall plate the sentence goes above the head (`DialogueView._clear_of_face`). Free, asks for nothing.
 - **From memory:** the same place; he brings up what the player did elsewhere (`said`).
 - **Through a mouth**, from Shadow 4, one press in four on somebody with small talk: a harmless start (1.6 s), his sentence (2.8 s), a harmless end (2.2 s). Pressed again within 30 s, they say only their own two
   halves. Never in a greeting, a full talk, the dream or near a fight.
@@ -243,10 +243,10 @@ State: `RunState.rumours` (id -> `stage`, `at`, `told_by_player`, `heard`, `trac
 
 ## 18. The confessional
 
-Words: `content_src/dialogue/box_priest.json`, `box_unholy.json`, `box_guest.json`. Numbers: `content/rules/confessional.tres`. **The box is not in the church yet:** `PlaceLoader.CONFESSIONAL_AT` is
-`Vector3.INF`, which is off. Set it (under `poi_church`) when the nave can be entered. The scene (`scenes/props/forged/confessional.tscn`)
+Words: `content_src/dialogue/box_priest.json`, `box_unholy.json`, `box_guest.json`. Numbers: `content/rules/confessional.tres`. The box stands in the nave at the right-hand wall, seven metres in from the great door (`PlaceLoader.CONFESSIONAL_AT`). Villagers cannot walk in the nave (the navigation mesh ends at the door), so nobody meets the box on their way.
+The scene (`scenes/props/forged/confessional.tscn`)
 holds the forged model (`confessional_model.tscn`, made by `tools/forge/forge_confessional.py`: `Body`, `CurtainOpen`, `CurtainShut`, `ShutterOpen`, `ShutterShut`, markers `Seat`, `Speaker`, `Exit`) and a small
-candle on the sill, which leans to the Unholy like every flame. Pictures: `tools/capture/confessional_shots.tscn` (`--hour=`, `--who=`, `--out=`); it puts a box into the nave when there is none.
+candle on the sill, which leans to the Unholy like every flame. Pictures: `tools/capture/confessional_shots.tscn` (`--hour=`, `--who=`, `--out=`).
 
 - **In and out.** "Enter the confessional". Refused in a fight, in Ire, bleeding, in a talk or with a hostile within 4 m. State `CONFESS`: the player stays at `Seat`, may look round, cannot walk; weapon, lantern and torch away (`OffHand.put_aside`), curtain shut,
   unseen by anyone outside. Interact leaves. A hit or a hostile within 4 m throws the player out. A save in the box puts the player before it on loading; the talk is gone and counts as had.
