@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The bare trees (P3-155): dead firs (dead-tree-1..5) and old broad-leaved trees without leaves (bare-tree-1..5), from content_src/models/bare_trees.json.
+"""The bare trees, from content_src/models/bare_trees.json: dead firs (dead-tree-1..5) and old broad-leaved trees without leaves (bare-tree-1..5; P3-155),
+and the village's pollards (pollard-1..4; P3-159).
 
     python tools/forge/build_bare_trees.py [id prefix]      writes assets/forged/nature/<id>.glb and its levels as <id>_lod1, _lod2
 
@@ -23,7 +24,7 @@ from bare_growth import Noise, chains, grow, radii, thin_out, unit  # noqa: E402
 from build_firs import OUT, ROOT, Surface, along, card_area, write_glb  # noqa: E402
 from stored import stored  # noqa: E402
 
-WOOD, TWIGS = {"fir": "Bark_Snag", "old": "Bark_Old"}, "Twigs_Bare"
+WOOD, TWIGS = {"fir": "Bark_Snag", "old": "Bark_Old", "pollard": "Bark_Old"}, "Twigs_Bare"
 UP = np.array([0.0, 1.0, 0.0])
 PICTURES = json.loads((ROOT / "content_src/models/bare_twigs.json").read_text())
 SOLID = np.asarray(Image.open(stored(ROOT / "assets/forged/textures/tex_bare_twigs/albedo.webp")).getchannel("A")) > 40
@@ -32,7 +33,7 @@ SIDES = ((11, 7, 5, 3), (7, 5, 3, 3), (5, 3, 3, 3))          # by level: for woo
 SLACK = (0.022, 0.05, 0.10)                      # how far a tube may leave the grown line, metres
 
 
-def tube(s: Surface, line: np.ndarray, r: np.ndarray, level: int, seed: float, lumps: float = 0.0, root: float = 0.0) -> None:
+def tube(s: Surface, line: np.ndarray, r: np.ndarray, level: int, seed: float, lumps: float = 0.0, root: float = 0.0, light: float = 1.0) -> None:
     n = SIDES[level][0 if r[0] > 0.14 else 1 if r[0] > 0.06 else 2 if r[0] > 0.025 else 3]
     way = unit(np.gradient(line, axis=0))
     a = np.linspace(0, math.tau, n + 1)
@@ -50,7 +51,7 @@ def tube(s: Surface, line: np.ndarray, r: np.ndarray, level: int, seed: float, l
         near = np.exp(-np.maximum(far - 0.2, 0.0) / root)[:, None]
         wide = wide * (1 + near * (0.38 + 0.34 * np.cos(5 * a[None] + seed) + 0.16 * np.cos(2 * a[None] + seed * 3)))
     uv = np.stack(np.broadcast_arrays(a[None] / math.tau * max(1, round(math.tau * r[0] / BARK_M)) + seed, far[:, None] / BARK_M), -1)
-    s.grid(line[:, None] + out * wide[..., None], out, uv, np.ones(wide.shape))
+    s.grid(line[:, None] + out * wide[..., None], out, uv, np.full(wide.shape, light))
 
 
 def trim(px: list[int], s: np.ndarray, end: float) -> np.ndarray:
@@ -231,6 +232,136 @@ def old_tree(rec: dict, level: int) -> tuple[Surface, Surface]:
     return wood, twigs
 
 
+def bole(s: Surface, rec: dict, level: int, noise: Noise, fists: np.ndarray) -> None:
+    """Trunk and head of a pollard in one skin: `fists` are the knuckles of old cuts, each x, y, z, size. The top is closed."""
+    high, girth, head = rec["height"], rec["girth"], rec["head"]
+    n, rows = ((30, 34), (16, 16), (9, 8))[level]
+    # half of a cut through the tree: height and width from the foot, over the head, to the middle of its top
+    t = np.array([0.0, 0.10, 0.22, 0.45, 0.62, 0.72, 0.80, 0.87, 0.93, 1.0])
+    tall = np.array([-0.25, 0.10, 0.45, 0.98, 1.32, 1.52, 1.68, 1.80, 1.86, 1.85]) / 1.86 * high
+    wide = np.array([1.12, 1.03, 0.97, 0.94, 0.98, head * 0.88, head, head * 0.86, head * 0.50, 0.0]) * girth
+    at = np.linspace(0, 1, rows) ** 0.92
+    y, r = np.interp(at, t, tall), np.interp(at, t, wide)
+    a = np.linspace(0, math.tau, n + 1)
+    turn = a[None] + rec.get("twist", 0.5) * y[:, None]                          # the ribs wind up the trunk
+    seed = rec["seed"]
+    near = np.exp(-np.maximum(y, 0.0) / 0.32)[:, None]
+    up = np.clip(y / high, 0, 1)[:, None]
+    rib = 0.095 * np.cos(3 * turn + seed) + 0.070 * np.cos(5 * turn + seed * 2.1) + 0.03 * np.cos(9 * turn + seed * 0.7)
+    root = near * (0.20 + 0.26 * np.cos(5 * a[None] + seed) + 0.12 * np.cos(2 * a[None] + seed * 3))
+    flat = np.stack([np.cos(a), np.zeros(n + 1), -np.sin(a)], 1)
+    lean = np.array([rec["lean"][0], 0.0, rec["lean"][1]]) * up[..., None] ** 1.5
+    pos = lean + flat[None] * (r[:, None] * (1 + rib * (1 - 0.5 * up) + root))[..., None] + np.array([0.0, 1.0, 0.0]) * y[:, None, None]
+    way = unit(pos - (lean + UP * np.minimum(y, high * 0.86)[:, None, None]))
+    for x0, y0, z0, size in fists:                                               # each old cut has grown over to a knuckle
+        d = np.linalg.norm(pos - np.array([x0, y0, z0]), axis=2)
+        pos = pos + way * (0.95 * size * np.exp(-(d / (0.80 * size)) ** 2))[..., None]
+    pos = pos + way * (noise(pos, 0.55)[..., :1] * 0.022 + noise(pos + 5.0, 0.21)[..., :1] * (0.013 if level == 0 else 0.0))
+    if "hollow" in rec:                                                          # rotted open on one side
+        turned = np.abs((a[None] - rec["hollow"] + math.pi) % math.tau - math.pi)
+        pos = pos - way * (0.24 * np.exp(-(turned / 0.30) ** 2) * np.exp(-((y[:, None] - 0.55 * high) / (0.27 * high)) ** 2))[..., None]
+    pos[:, -1], pos[-1] = pos[:, 0], pos[-1].mean(0)
+    du, dv = np.gradient(pos, axis=1), np.gradient(pos, axis=0)
+    du[:, 0] = du[:, -1] = (pos[:, 1] - pos[:, -2]) / 2
+    nor = unit(np.cross(du, dv) + way * 1e-5)
+    nor[-1] = UP
+    far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.stack([r, y], 1), axis=0), axis=1))]
+    uv = np.stack(np.broadcast_arrays(a[None] / math.tau * 2.0 + seed * 0.13, far[:, None] / BARK_M), -1)
+    deep = np.min([np.linalg.norm(pos - f[:3], axis=2) / f[3] for f in fists], 0)                # dark between the knuckles
+    col = 1.0 - 0.38 * np.clip(deep - 0.75, 0, 1) * np.clip((y[:, None] / high - 0.80) / 0.1, 0, 1)
+    s.grid(pos, nor, uv, col * (1 - 0.35 * near))
+
+
+def knob(s: Surface, at: np.ndarray, way: np.ndarray, size: float, level: int, rng: np.random.Generator) -> list[np.ndarray]:
+    """The knuckle at the end of a limb: a ball of overgrown cuts. Returns the ways its lumps point."""
+    n, rows = ((14, 9), (9, 6), (6, 4))[level]
+    x = unit(np.cross(way, [0.3, 0.1, 0.9]))
+    y = np.cross(way, x)
+    a, b = np.linspace(0, math.tau, n + 1), np.linspace(0.06, math.pi, rows)
+    out = np.cos(b)[:, None, None] * -way + np.sin(b)[:, None, None] * (np.cos(a)[None, :, None] * x + np.sin(a)[None, :, None] * y)
+    lumps = [unit(way * (1.1 - 0.22 * i) + (math.cos(i * 2.4 + size) * x + math.sin(i * 2.4 + size) * y) * (0.25 + 0.22 * i)) for i in range(6)]
+    r = np.full(out.shape[:2], 0.80)
+    for v in lumps:
+        r = r + rng.uniform(0.26, 0.48) * np.exp(-(np.arccos(np.clip(out @ v, -1, 1)) / 0.40) ** 2)
+    pos = at + out * (r * size)[..., None]
+    pos[:, -1] = pos[:, 0]
+    du, dv = np.gradient(pos, axis=1), np.gradient(pos, axis=0)
+    du[:, 0] = du[:, -1] = (pos[:, 1] - pos[:, -2]) / 2
+    nor = unit(np.cross(dv, du) + out * 1e-5)
+    nor *= np.sign((nor * out).sum(-1, keepdims=True) + 1e-9)
+    uv = np.stack(np.broadcast_arrays(a[None] / math.tau * max(1, round(math.tau * size)) + size * 7, b[:, None] * size * 1.3), -1)
+    s.grid(pos, nor, uv, 0.62 + 0.38 * np.clip((r - 0.80) / 0.25, 0, 1))
+    return lumps
+
+
+def pollard(rec: dict, level: int) -> tuple[Surface, Surface]:
+    """A tree whose head has been cut back for a hundred years: a thick short trunk, knuckles where the cuts healed over, and from each a tuft of
+    straight rods, a few summers old. `arms` are the short thick limbs a lime keeps, each with knuckles of its own."""
+    rng = np.random.default_rng(rec["seed"])
+    noise, high, girth, head = Noise(rng), rec["height"], rec["girth"], rec["head"]
+    top = np.array([rec["lean"][0], high, rec["lean"][1]])
+    wood, twigs = Surface(), Surface()
+    fists, tufts = [], []                                                       # knuckles in the head's skin; where rods stand: place, way, size
+    turn = rng.uniform(0, math.tau)
+    for i in range(rec["fists"]):
+        a = turn + i * 2.39996                                                  # the golden angle: no two stand in line
+        rise = (i + 0.5) / rec["fists"]
+        out = np.array([math.cos(a), 0.0, math.sin(a)])
+        size = girth * rng.uniform(0.34, 0.60)
+        p = top + out * girth * head * (1.0 - 0.72 * rise ** 1.3) * 0.94 + UP * girth * (-0.62 + 0.72 * rise ** 0.7 + rng.uniform(-0.10, 0.10))
+        fists.append([*p, size])
+        if level < 2:                                                           # and its scars stand out of the skin
+            knob(wood, p + (out * (1 - rise) + UP * 0.35) * size * 1.0, unit(out * (1.15 - rise) + UP * 0.8), size * rng.uniform(0.58, 0.85), level + 1, rng)
+        tufts.append((p + (out * (1 - rise) + UP * (0.3 + rise)) * size * 1.15, unit(out * (1.05 - 0.75 * rise) + UP * 1.0), size, 1.0))
+    bole(wood, rec, level, noise, np.array(fists))
+    for i in range(rec.get("arms", 0)):
+        a = turn + 0.5 + (i + rng.uniform(-0.18, 0.18)) * math.tau / rec["arms"]
+        out, own = np.array([math.cos(a), 0.0, math.sin(a)]), np.random.default_rng(rec["seed"] * 100 + i)
+        long, thick = own.uniform(0.45, 0.85) * rec["reach"], girth * own.uniform(0.34, 0.46)
+        u = np.linspace(0, 1, 9)[:, None]
+        base = top + out * girth * head * 0.55 - UP * girth * 0.30
+        line = base + out * long * (u * 0.95 - 0.12 * u * u) + UP * long * (0.10 * u + 0.62 * u ** 2.2) + noise(base + out * long * u, 0.8) * 0.07 * u
+        fist = thick * own.uniform(1.25, 1.55)
+        r = np.interp(u[:, 0], [0, 0.25, 0.7, 1.0], [thick * 1.5, thick * 1.05, thick * 0.84, thick * 0.95])
+        keep = (np.arange(9), np.array([0, 2, 5, 8]), np.array([0, 5, 8]))[level]
+        tube(wood, line[keep], r[keep], level, a, 0.13, 0.0)
+        for v in knob(wood, line[8], unit(line[8] - line[6] + UP * 0.25 * long), fist, level, own)[:5]:
+            tufts.append((line[8] + v * fist * 0.85, unit(v * 0.8 + out * 0.10 + UP * 0.95), fist * 0.8, 0.92))
+    middle = top + UP * 0.8
+
+    def shade(p: np.ndarray) -> np.ndarray:
+        return 0.58 + 0.42 * np.clip(np.linalg.norm(p - middle, axis=-1) / 1.9, 0, 1)
+
+    count = 0
+    for at, way, size, much in tufts:
+        for j in range(int(rng.integers(*rec["rods"]))):
+            own = np.random.default_rng(int(rng.integers(1 << 30)))
+            count += 1
+            a = own.uniform(0, math.tau)
+            d = unit(way + np.array([math.cos(a), 0.15, math.sin(a)]) * own.uniform(0.05, 0.42))
+            long = rec["long"] * much * own.triangular(0.35, 0.85, 1.12)
+            foot = at + np.array([math.cos(a), 0.0, math.sin(a)]) * size * own.uniform(0.0, 0.45) - d * size * 0.25
+            u = np.linspace(0, 1, 7)[:, None]
+            # a rod starts out sideways, turns up to the light and nods a little at its tip
+            line = foot + d * long * u + UP * long * (0.20 * u - 0.20 * u ** 2.6) * (1 - d[1]) * 2.2 + noise(foot + d * long * u, 1.1) * 0.05 * long * u
+            r0 = 0.0075 + 0.0060 * long * own.uniform(0.75, 1.15)
+            if level < 2:
+                keep = ((0, 1, 2, 4, 6), (0, 3, 6))[level]
+                q = line[list(keep)]
+                tube(wood, q, np.maximum(r0 * (1 - 0.86 * u[list(keep), 0]), 0.0028), 2, a, light=0.55)
+            if long < 0.8 or (level == 2 and count % 3):
+                continue
+            g, k = pick("spray", 1.3, own), long * own.uniform(0.34, 0.46)
+            if level == 2:                                                      # from afar a whole tuft is one picture
+                g, k, line = g, long * 0.95, line
+                cards(twigs, line, g, k, level, shade, unit(np.cross(np.cross(d, UP + d[[2, 1, 0]]), d) + 1e-6), bool(own.integers(0, 2)))
+                continue
+            path = along(line, np.linspace(0.56 * long, 0.56 * long + 1.25 * k, 6))
+            over = unit(np.cross(np.cross(d, own.normal(size=3)), d) + 1e-6)
+            cards(twigs, path, g, k, max(level, 1), shade, over, bool(own.integers(0, 2)), level == 0)
+    return wood, twigs
+
+
 def main() -> None:
     recipe = json.loads((ROOT / "content_src/models/bare_trees.json").read_text())
     for rec in recipe["items"]:
@@ -238,7 +369,7 @@ def main() -> None:
             continue
         for level in range(3):
             name = rec["id"] + ("_lod%d" % level if level else "")
-            wood, twigs = {"fir": dead_fir, "old": old_tree}[rec["kind"]](rec, level)
+            wood, twigs = {"fir": dead_fir, "old": old_tree, "pollard": pollard}[rec["kind"]](rec, level)
             info = write_glb(OUT / (name + ".glb"), name, [(WOOD[rec["kind"]], wood), (TWIGS, twigs)])
             print(name, info, "wood %d, twig cards %.1f m2" % (wood.triangles(), card_area(twigs) / rec.get("size", 1.0) ** 2))
             if info["triangles"] > recipe["budget_triangles"][rec["kind"]][level]:

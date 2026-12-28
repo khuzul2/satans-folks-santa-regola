@@ -188,14 +188,14 @@ func test_rock_colliders_are_no_taller_than_their_mesh() -> void:
 		var info: Dictionary = _field.species[species_name]
 		if info["kind"] != "rock":
 			continue
-		var packed: PackedScene = load(JsonUtil.get_string(JsonUtil.get_dict(infos, str(species_name)), "mesh")) as PackedScene
-		var root: Node3D = packed.instantiate() as Node3D
-		var mi: MeshInstance3D = VegetationField._first_mesh(root)
-		var mesh_h: float = (VegetationField._relative_transform(mi, root) * mi.mesh.get_aabb()).size.y
-		root.free()
-		var scale_range: Array = JsonUtil.get_array(JsonUtil.get_dict(infos, str(species_name)), "scale")
+		var levels: Array[Dictionary] = info["levels"]
+		var near: Mesh = levels[0]["mesh"]
+		var stands: Transform3D = levels[0]["xform"]
+		var mesh_h: float = (stands * near.get_aabb()).size.y
+		var planted: String = str(species_name).get_slice("~", 0)     # another shape of a species has no colliders of its own name
+		var scale_range: Array = JsonUtil.get_array(JsonUtil.get_dict(infos, planted), "scale")
 		var max_scale: float = 1.0 if scale_range.size() < 2 else JsonUtil.to_float(scale_range[1])
-		var tallest: float = _field.collider_max_height.get(species_name, 0.0)
+		var tallest: float = _field.collider_max_height.get(planted, 0.0)
 		assert_true(tallest > 0.0, "%s has colliders" % species_name)
 		assert_true(tallest <= mesh_h * max_scale + 0.1, "%s collider %.2f m vs mesh %.2f m x %.2f" % [species_name, tallest, mesh_h, max_scale])
 		checked += 1
@@ -251,7 +251,6 @@ func test_tree_colliders_follow_the_trunk_shape_offset() -> void:
 	assert_true(got.distance_to(want) < 0.001, "collider offset %s matches the Trunk/Shape node %s" % [got, want])
 
 
-## The firs' solid trunks are thin; their low boughs still hide who stands behind them, and stop nobody's way.
 ## The trees' scenes hold copies of the forged meshes. A new atlas with old scenes shows torn boughs and bare tops, and nothing else tells.
 func test_tree_scenes_hold_the_forged_meshes_as_they_are() -> void:
 	for tree: String in BuildTreeScenes.TREES:
@@ -283,6 +282,33 @@ func _uvs(root: Node) -> PackedVector2Array:
 	return out
 
 
+## The village's pollards (P3-159) are solid where their trunk is seen, not beside it, and each shape has lighter levels of its own.
+func test_pollards_are_solid_at_their_trunk_and_bring_their_own_levels() -> void:
+	for tree: String in ["pollard", "pollard-bare"]:
+		var one: Dictionary = _field.species[tree]
+		var other: Dictionary = _field.species[VegetationField.OTHER_NAME % [tree, 1]]
+		var first: Array[Dictionary] = one["levels"]
+		var second: Array[Dictionary] = other["levels"]
+		assert_eq(first.size(), 3, "%s: levels" % tree)
+		assert_eq(second.size(), 3, "%s: levels of its other shape" % tree)
+		for k: int in range(mini(first.size(), second.size())):
+			assert_ne(first[k]["mesh"], second[k]["mesh"], "%s: level %d of the other shape is its own" % [tree, k])
+	var space: PhysicsDirectSpaceState3D = _prover.world.get_world_3d().direct_space_state
+	var places: PackedVector3Array = _field.positions_of("pollard")
+	assert_eq(places.size(), 12, "pollards in the village")
+	for p: Vector3 in places:
+		var at: Vector3 = Vector3(p.x, _prover.field.height_at(p.x, p.z) + 1.0, p.z)
+		for way: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+			var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(at + way * 0.9, at, Layers.WORLD))
+			assert_false(hit.is_empty(), "pollard at %s: nothing solid from %s" % [p, way])
+			if hit.is_empty():
+				continue
+			var there: Vector3 = hit["position"]
+			var out: float = at.distance_to(there)
+			assert_true(out > 0.3 and out < 0.6, "pollard at %s: solid %.2f m from its middle, from %s" % [p, out, way])
+
+
+## The firs' solid trunks are thin; their low boughs still hide who stands behind them, and stop nobody's way.
 func test_low_boughs_stop_eyes_and_nothing_else() -> void:
 	var space: PhysicsDirectSpaceState3D = _prover.world.get_world_3d().direct_space_state
 	var tried: int = 0
