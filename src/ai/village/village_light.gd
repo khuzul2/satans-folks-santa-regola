@@ -666,7 +666,8 @@ func _move(p: VillageDirector.Person, a: CombatActor, dt: float) -> void:
 			to = at + rest.limit_length(p.pace * dt)
 	var moved: Vector3 = Vector3(to.x - at.x, 0.0, to.z - at.z).limit_length(p.pace * VillageDirector.CATCH_UP_MAX * dt + JOIN_M)     # never a jump
 	to = Vector3(at.x + moved.x, to.y, at.z + moved.z)
-	a.velocity = moved / dt
+	# the way it goes, not the few centimetres it is set right by: a full body would go on at that speed, sliding
+	a.velocity = (moved / dt).limit_length(p.pace * VillageDirector.CATCH_UP_MAX)
 	if moved.length_squared() > 0.000001:
 		_floor_query.from = Vector3(to.x, at.y + FLOOR_UP_M, to.z)
 		_floor_query.to = Vector3(to.x, at.y - FLOOR_DOWN_M, to.z)
