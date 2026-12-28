@@ -10,6 +10,8 @@ const GATHER_TICKS: int = 4200           # wait_s and a little over
 const TALK_TICKS: int = 7200
 const BACK_TICKS: int = 900
 const APART_M: float = 0.55
+const LOOK_TICKS: int = 15
+const PASS_TICKS: int = 120              # who comes late walks past the others: nearer than that for longer is standing in them
 const WELL_M: float = 14.0
 
 var _tree: SceneTree
@@ -96,7 +98,13 @@ func test_they_come_vote_and_go_back() -> void:
 	var hands: Array[int] = [0]
 	var over: Dictionary[StringName, bool] = {}      # seen with the hand above the head, as the modifier left it
 	var watched: Dictionary[StringName, bool] = {}
+	var near: Dictionary[String, int] = {}           # pairs too near each other, and for how long now
+	var stuck: Dictionary[String, String] = {}
+	var tick: Array[int] = [0]
 	var last: int = await _until(func() -> bool:
+		tick[0] += 1
+		if tick[0] % LOOK_TICKS == 0:
+			_look_for_pairs(director, called, near, stuck)
 		hands[0] = maxi(hands[0], _regola.raised.size())
 		for id: StringName in _regola.raised:
 			var body: CombatActor = director.body_of(id)
@@ -109,7 +117,6 @@ func test_they_come_vote_and_go_back() -> void:
 		return _regola.phase == Regola.Phase.LEAVE or _regola.phase == Regola.Phase.OFF, TALK_TICKS)
 	assert_true(last >= 0, "it ends")
 	var late: int = 0
-	var close: Array[String] = []
 	var away: Array[String] = []
 	var there: Array[StringName] = []
 	for id: StringName in called:
@@ -121,14 +128,8 @@ func test_they_come_vote_and_go_back() -> void:
 		var a: Vector3 = director.position_of(there[i])
 		if a.distance_to(well) > WELL_M:
 			away.append("%s %.1f" % [there[i], a.distance_to(well)])
-		for k: int in range(i + 1, there.size()):
-			var b: Vector3 = director.position_of(there[k])
-			if Vector2(a.x - b.x, a.z - b.z).length() < APART_M:
-				close.append("%s %s %.2f (off spot %.1f %.1f)" % [there[i], there[k], Vector2(a.x - b.x, a.z - b.z).length(),
-						a.distance_to(director.place_def(director.slot_of(there[i]).to_place).position),
-						b.distance_to(director.place_def(director.slot_of(there[k]).to_place).position)])
 	print("at the end %d there, %d not; hands %d with arms %d, seen up %d; tick max %d us" % [there.size(), late, hands[0], watched.size(), over.size(), _regola.max_usec])
-	assert_true(close.is_empty(), "clear of each other: %s" % str(close))
+	assert_true(stuck.is_empty(), "clear of each other: %s" % str(stuck.values()))
 	assert_true(away.is_empty(), "at the well: %s" % str(away))
 	assert_true(hands[0] > 0 and over.size() > watched.size() / 2, "hands over heads: %d of %d" % [over.size(), watched.size()])
 	assert_eq(Game.state.run.regola.get("state", ""), "done")
@@ -147,6 +148,32 @@ func test_they_come_vote_and_go_back() -> void:
 		gone += 1 if director.position_of(id).distance_to(before[id]) > 2.0 else 0
 	print("gone on: %d of %d" % [gone, there.size()])
 	assert_true(gone >= there.size() / 2, "they go back to their day: %d of %d" % [gone, there.size()])
+
+
+## Notes the pairs of those who have come that are too near each other for longer than it takes to walk past.
+func _look_for_pairs(director: VillageDirector, called: Array[StringName], near: Dictionary[String, int], stuck: Dictionary[String, String]) -> void:
+	var there: Array[StringName] = []
+	var at: PackedVector2Array = PackedVector2Array()
+	for id: StringName in called:
+		if director.has_come(id):
+			var p: Vector3 = director.position_of(id)
+			there.append(id)
+			at.append(Vector2(p.x, p.z))
+	for i: int in range(there.size()):
+		for k: int in range(i + 1, there.size()):
+			var pair: String = "%s %s" % [there[i], there[k]]
+			var apart: float = at[i].distance_to(at[k])
+			if apart >= APART_M:
+				near.erase(pair)
+				continue
+			var so_far: int = near.get(pair, 0)
+			near[pair] = so_far + LOOK_TICKS
+			if so_far >= PASS_TICKS:
+				stuck[pair] = "%s %.2f (off spot %.1f %.1f)" % [pair, apart, _off_spot(director, there[i]), _off_spot(director, there[k])]
+
+
+func _off_spot(director: VillageDirector, id: StringName) -> float:
+	return director.position_of(id).distance_to(director.place_def(director.slot_of(id).to_place).position)
 
 
 static func _hand_over_head(body: CombatActor) -> bool:
