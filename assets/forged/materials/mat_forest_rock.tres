@@ -1,0 +1,25 @@
+[gd_resource type="ShaderMaterial" load_steps=7 format=3]
+
+[ext_resource type="Shader" path="res://shaders/forest_wood.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_forest_rock/albedo.webp" id="2"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_forest_rock/normal.webp" id="3"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_forest_rock/ao.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_forest_rock/roughness.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_house_stone/normal.webp" id="6"]
+
+[resource]
+resource_name = "mat_forest_rock"
+render_priority = 0
+shader = ExtResource("1")
+shader_parameter/albedo_tex = ExtResource("2")
+shader_parameter/normal_tex = ExtResource("3")
+shader_parameter/ao_tex = ExtResource("4")
+shader_parameter/roughness_tex = ExtResource("5")
+shader_parameter/grain_tex = ExtResource("6")
+shader_parameter/grain = 1.2
+shader_parameter/earthy_m = 0.5
+shader_parameter/value = 2.0
+shader_parameter/dry_specular = 0.1
+shader_parameter/moss = 0.9
+shader_parameter/moss_low = 1.0
+shader_parameter/moss_color = Vector3(0.018, 0.034, 0.009)

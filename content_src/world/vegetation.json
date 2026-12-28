@@ -176,9 +176,9 @@
   },
   "rock-medium-1": {
    "kind": "rock",
-   "let_into_slope": true,
+   "lies": true,
    "collision_hull": true,
-   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_rock-medium-1_unrigged.glb",
+   "mesh": "res://assets/forged/nature/forest-boulder-1a.glb", "others": ["res://assets/forged/nature/forest-boulder-1b.glb"],
    "scale": [
     0.9,
     2.4
@@ -191,9 +191,9 @@
   },
   "rock-medium-2": {
    "kind": "rock",
-   "let_into_slope": true,
+   "lies": true,
    "collision_hull": true,
-   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_rock-medium-2_unrigged.glb",
+   "mesh": "res://assets/forged/nature/forest-boulder-2a.glb", "others": ["res://assets/forged/nature/forest-boulder-2b.glb"],
    "scale": [
     0.9,
     2.4
@@ -206,9 +206,9 @@
   },
   "rock-medium-3": {
    "kind": "rock",
-   "let_into_slope": true,
+   "lies": true,
    "collision_hull": true,
-   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_rock-medium-3_unrigged.glb",
+   "mesh": "res://assets/forged/nature/forest-boulder-3a.glb", "others": ["res://assets/forged/nature/forest-boulder-3b.glb"],
    "scale": [
     0.9,
     2.4
@@ -305,7 +305,7 @@
   },
   "pebble-round-1": {
    "kind": "small",
-   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_pebble-round-1_unrigged.glb",
+   "mesh": "res://assets/forged/nature/forest-stone-1.glb",
    "scale": [
     1.2,
     2.6
@@ -387,7 +387,11 @@
   },
   "fallen-log-1": {
    "kind": "small",
-   "mesh": "res://scenes/world/props/dressing/fallen_log_1.tscn",
+   "mesh": "res://assets/forged/nature/forest-log-1.glb",
+   "others": [
+    "res://assets/forged/nature/forest-log-2.glb"
+   ],
+   "lies": true,
    "scale": [
     0.9,
     1.6
@@ -399,7 +403,8 @@
   },
   "stump-1": {
    "kind": "rock",
-   "mesh": "res://scenes/world/props/dressing/stump_1.tscn",
+   "mesh": "res://assets/forged/nature/forest-stump.glb",
+   "lies": true,
    "scale": [
     0.8,
     1.6
@@ -414,7 +419,11 @@
   },
   "branch-pile": {
    "kind": "small",
-   "mesh": "res://scenes/world/props/dressing/branch_pile.tscn",
+   "mesh": "res://assets/forged/nature/forest-branches-1.glb",
+   "others": [
+    "res://assets/forged/nature/forest-branches-2.glb"
+   ],
+   "lies": true,
    "scale": [
     0.9,
     1.6
@@ -507,7 +516,24 @@
   },
   "pollard": {
    "kind": "rock",
-   "mesh": "res://scenes/world/props/dressing/pollard.tscn",
+   "mesh": "res://assets/forged/nature/pollard-2.glb",
+   "own_shadow": true,
+   "far_meshes": [
+    [
+     "res://assets/forged/nature/pollard-2_lod1.glb",
+     25
+    ],
+    [
+     "res://assets/forged/nature/pollard-2_lod2.glb",
+     60
+    ]
+   ],
+   "others": [
+    {
+     "mesh": "res://assets/forged/nature/pollard-1.glb",
+     "far_meshes": [["res://assets/forged/nature/pollard-1_lod1.glb", 25], ["res://assets/forged/nature/pollard-1_lod2.glb", 60]]
+    }
+   ],
    "scale": [
     0.95,
     1.35
@@ -521,7 +547,24 @@
   },
   "pollard-bare": {
    "kind": "rock",
-   "mesh": "res://scenes/world/props/dressing/pollard_bare.tscn",
+   "mesh": "res://assets/forged/nature/pollard-3.glb",
+   "own_shadow": true,
+   "far_meshes": [
+    [
+     "res://assets/forged/nature/pollard-3_lod1.glb",
+     25
+    ],
+    [
+     "res://assets/forged/nature/pollard-3_lod2.glb",
+     60
+    ]
+   ],
+   "others": [
+    {
+     "mesh": "res://assets/forged/nature/pollard-4.glb",
+     "far_meshes": [["res://assets/forged/nature/pollard-4_lod1.glb", 25], ["res://assets/forged/nature/pollard-4_lod2.glb", 60]]
+    }
+   ],
    "scale": [
     0.95,
     1.35

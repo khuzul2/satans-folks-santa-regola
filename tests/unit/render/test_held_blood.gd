@@ -53,7 +53,7 @@ func test_the_stain_replaces_the_steel_under_it() -> void:
 
 ## The world shader's light() takes the engine's specular and part of a lamp away from held blood (the first showed as copper).
 func test_the_world_shader_dulls_lamps_on_held_blood() -> void:
-	var code: String = FileAccess.get_file_as_string("res://shaders/master_world.gdshader")
+	var code: String = FileAccess.get_file_as_string("res://shaders/inc/master_world.gdshaderinc")
 	assert_true(code.contains("v_held_blood = blood_cov * step(0.0001, blood_zone.y);"), "held pieces only")
 	assert_true(code.contains("LIGHT_COLOR * mix(1.0, blood_held_lamp, v_held_blood)"), "a lamp is dulled")
 	assert_true(code.contains("SPECULAR_AMOUNT * (1.0 - v_held_blood)"), "no engine sheen")
@@ -65,7 +65,7 @@ func test_the_stain_grows_with_the_blood_on_both_weapons() -> void:
 	assert_true(code.contains("if (held > 0.5) {") and code.contains("return held_cov;"), "the held branch runs")
 	assert_true(code.contains("float cover = blood_held_reach * max(min(0.8 * (amount - 0.075), 0.42 + 0.45 * (amount - 0.6)), 0.0);"), "curve")
 	assert_true(code.contains("float thr = 1.0 - cover + ragged * 0.35;"), "threshold")
-	var world: String = FileAccess.get_file_as_string("res://shaders/master_world.gdshader")
+	var world: String = FileAccess.get_file_as_string("res://shaders/inc/master_world.gdshaderinc")
 	assert_true(world.contains("blood_zk * blood_metal, step(0.0001, blood_zone.y)"), "weapons take the held branch")
 	for weapon: Array in [["handaxe", ["held_handaxe_metal"], true], ["arming_sword", ["held_arming_sword_metal"], false]]:
 		var label: String = weapon[0]

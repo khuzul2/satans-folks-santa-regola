@@ -209,7 +209,7 @@ func test_after_rain_a_drizzle_dries_as_clear_does() -> void:
 
 ## The rings and the ground read their water from the same code and the same mud textures.
 func test_rain_rings_read_the_ground_water() -> void:
-	var ground_code: String = (load("res://shaders/master_world.gdshader") as Shader).code
+	var ground_code: String = FileAccess.get_file_as_string("res://shaders/inc/master_world.gdshaderinc")
 	var splash: GPUParticles3D = _weather.get("_splash")
 	var quad: QuadMesh = splash.draw_pass_1
 	var ring: ShaderMaterial = quad.material

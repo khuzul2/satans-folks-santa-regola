@@ -3322,7 +3322,7 @@
       "source_licence": "CC0",
       "purpose": "MOOD-9 six poor wooden crosses for the churchyard, an open grave that lies on the ground (rim, pit, spoil heap, spade), two old mounds and the sealed stone over the crypt stair",
       "script": "tools/forge/forge_mood.py",
-      "recipe": "python tools/gd.py forge tools/forge/forge_mood.py content_src/models/graves.json; python tools/import/prop_materials.py; python tools/gd.py import",
+      "recipe": "python tools/gd.py forge tools/forge/forge_mood.py content_src/models/graves.json; python3 tools/forge/houses/grave_crosses.py (the wood of the crosses); python tools/import/prop_materials.py; python tools/gd.py import",
       "source_material": "built from formulas and seeded noise (content_src/models/graves.json), no source mesh",
       "files": [
         "assets/forged/props/grave_cross_a.glb",
@@ -3354,7 +3354,7 @@
       "purpose": "Five young firs (pine-1..5) with two lower levels and far cards, and two saplings, from the branches of a scanned-quality fir",
       "script": "tools/forge/build_firs.py",
       "recipe": "python tools/forge/fir_source.py <folder of the source>; python tools/forge/build_firs.py; python tools/forge/build_trees.py --only=pine-; python tools/gd.py import; python tools/gd.py tool res://tools/import/build_tree_scenes.tscn",
-      "source_material": "Poly Haven fir_sapling_medium (https://polyhaven.com/a/fir_sapling_medium), CC0: branch lines and pictures of eight branches; content_src/models/firs.json",
+      "source_material": "Poly Haven fir_sapling_medium (https://polyhaven.com/a/fir_sapling_medium), CC0: branch lines and pictures of seven branches, their needles set anew, finer, from twelve of its own (fir_source.py); content_src/models/firs.json",
       "files": [
         "assets/forged/nature/pine-1.glb",
         "assets/forged/nature/pine-1_bb.glb",
@@ -3813,6 +3813,10 @@
         "assets/forged/props/village/trough.glb",
         "assets/forged/props/village/tub.glb",
         "assets/forged/props/village/wagon.glb",
+        "assets/forged/props/village/wattle_fence_a.glb",
+        "assets/forged/props/village/wattle_fence_b.glb",
+        "assets/forged/props/village/wattle_fence_broken.glb",
+        "assets/forged/props/village/wattle_fence_end.glb",
         "assets/forged/props/village/well.glb",
         "assets/forged/props/village/wheelbarrow.glb",
         "assets/forged/props/village/woodshed.glb"
@@ -3822,7 +3826,7 @@
       "id": "bare-trees",
       "source": "made",
       "source_licence": "CC0",
-      "purpose": "P3-155: five dead firs and five old broad-leaved trees without leaves, each with two lighter levels (the dead firs also with far cards), and the picture of their twigs",
+      "purpose": "P3-155: five dead firs and five old broad-leaved trees without leaves, P3-159: four pollards of the village, each with two lighter levels (the dead firs also with far cards), and the picture of their twigs",
       "script": "tools/forge/build_bare_trees.py",
       "recipe": "python tools/forge/bare_source.py; python tools/forge/build_bare_trees.py; python tools/forge/build_trees.py --only=dead-; python tools/gd.py import; python tools/gd.py tool res://tools/import/build_tree_scenes.tscn",
       "source_material": "grown by formulas and seeded noise, no source model or picture; content_src/models/bare_trees.json",
@@ -3862,6 +3866,18 @@
         "assets/forged/nature/bare-tree-5.glb",
         "assets/forged/nature/bare-tree-5_lod1.glb",
         "assets/forged/nature/bare-tree-5_lod2.glb",
+        "assets/forged/nature/pollard-1.glb",
+        "assets/forged/nature/pollard-1_lod1.glb",
+        "assets/forged/nature/pollard-1_lod2.glb",
+        "assets/forged/nature/pollard-2.glb",
+        "assets/forged/nature/pollard-2_lod1.glb",
+        "assets/forged/nature/pollard-2_lod2.glb",
+        "assets/forged/nature/pollard-3.glb",
+        "assets/forged/nature/pollard-3_lod1.glb",
+        "assets/forged/nature/pollard-3_lod2.glb",
+        "assets/forged/nature/pollard-4.glb",
+        "assets/forged/nature/pollard-4_lod1.glb",
+        "assets/forged/nature/pollard-4_lod2.glb",
         "assets/forged/textures/tex_bare_twigs/albedo.webp"
       ]
     },
@@ -3936,6 +3952,54 @@
       ]
     },
     {
+      "id": "bushes-polyhaven",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "P3-157: eight shrubs of the woods and the village edges in late autumn and the picture of their bark and leafy twigs",
+      "script": "tools/forge/build_bushes.py",
+      "recipe": "python tools/forge/build_bushes.py <folder of the sources>",
+      "source_material": "Poly Haven shrub_02 (https://polyhaven.com/a/shrub_02) and shrub_03 (https://polyhaven.com/a/shrub_03), CC0: pictures of single leaves, set on our own drawn twigs and light meshes; bark from tex_bark_old",
+      "files": [
+        "assets/forged/nature/bush-bare-a.glb",
+        "assets/forged/nature/bush-bare-b.glb",
+        "assets/forged/nature/bush-bramble-a.glb",
+        "assets/forged/nature/bush-bramble-b.glb",
+        "assets/forged/nature/bush-dogwood-a.glb",
+        "assets/forged/nature/bush-dogwood-b.glb",
+        "assets/forged/nature/bush-hazel-a.glb",
+        "assets/forged/nature/bush-hazel-b.glb",
+        "assets/forged/textures/tex_bushes/albedo.webp"
+      ]
+    },
+    {
+      "id": "tex_fur",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "P3-162: under-fur and 16 locks of long hair for the hides (albedo with alpha, OpenGL normal)",
+      "script": "tools/forge/furs/hair.py",
+      "recipe": "python3 tools/forge/furs/build.py picture",
+      "source_material": "none: drawn by the script hair by hair",
+      "files": [
+        "assets/forged/textures/tex_fur/albedo.webp",
+        "assets/forged/textures/tex_fur/normal.webp"
+      ]
+    },
+    {
+      "id": "furs",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "P3-162: shaggy hides over the inn's rented bed, two benches, a stool and the floor by the hearth",
+      "script": "tools/forge/furs/build.py",
+      "recipe": "python3 tools/forge/furs/build.py --fall",
+      "source_material": "none: a drawn pelt that falls as cloth (Blender) over the inn's own furniture; its locks are grown by the script",
+      "files": [
+        "assets/forged/props/hide_bed.glb",
+        "assets/forged/props/hide_bench.glb",
+        "assets/forged/props/hide_stool.glb",
+        "assets/forged/props/hide_floor.glb"
+      ]
+    },
+    {
       "id": "tex_ivy",
       "source": "made",
       "source_licence": "CC0",
@@ -3971,6 +4035,99 @@
         "assets/forged/nature/ivy/ivy_house_6.res",
         "assets/forged/nature/ivy/ivy_house_7.res",
         "assets/forged/nature/ivy/ivy_herbalist.res"
+      ]
+    },
+    {
+      "id": "tex_ground_woods",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "The floor of the woods on the terrain, one 8 m tile: needles, twigs, moss and old leaves; albedo, OpenGL normal, relief (r occlusion, g height, b roughness)",
+      "script": "tools/forge/ground/woods.py",
+      "recipe": "python -I tools/forge/ground/woods.py <folder of the scans>",
+      "source_material": "Poly Haven forest_leaves_04 (https://polyhaven.com/a/forest_leaves_04), forrest_ground_03 (https://polyhaven.com/a/forrest_ground_03), forrest_ground_01 (https://polyhaven.com/a/forrest_ground_01), dry_decay_leaves (https://polyhaven.com/a/dry_decay_leaves), 2K, CC0: patches of the four composed into one tile over humps of our own; grey but for the moss, the shader tints it",
+      "files": [
+        "assets/forged/textures/tex_ground_woods/albedo.webp",
+        "assets/forged/textures/tex_ground_woods/normal.webp",
+        "assets/forged/textures/tex_ground_woods/relief.webp"
+      ]
+    },
+    {
+      "id": "forest_floor",
+      "source": "made",
+      "source_licence": "original (CC0)",
+      "purpose": "Beds of leaves, cones, moss and twigs, fallen boughs, brushwood, roots at the trunks and the earth on a fallen tree's roots, one mesh for each patch",
+      "script": "tools/forge/forest/floor.py",
+      "recipe": "python -I tools/forge/forest/floor.py",
+      "source_material": "own modelling (procedural, numpy), no source image",
+      "license": "CC0",
+      "files": [
+        "assets/forged/world/forest_floor.glb"
+      ]
+    },
+    {
+      "id": "forest_wood",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "Two fallen trunks, a rotten stump and two heaps of dead branches for the woods, on one sheet",
+      "script": "tools/forge/forest/wood.py",
+      "recipe": "python3 tools/forge/forest/wood.py",
+      "source_material": "Poly Haven dead_tree_trunk (https://polyhaven.com/a/dead_tree_trunk), dead_tree_trunk_02 (https://polyhaven.com/a/dead_tree_trunk_02), tree_stump_01 (https://polyhaven.com/a/tree_stump_01), dry_branches_medium_01 (https://polyhaven.com/a/dry_branches_medium_01), CC0: reduced to 1,700 to 2,900 triangles and baked onto one sheet",
+      "files": [
+        "assets/forged/nature/forest-branches-1.glb",
+        "assets/forged/nature/forest-branches-2.glb",
+        "assets/forged/nature/forest-log-1.glb",
+        "assets/forged/nature/forest-log-2.glb",
+        "assets/forged/nature/forest-stump.glb",
+        "assets/forged/textures/tex_forest_wood/albedo.webp",
+        "assets/forged/textures/tex_forest_wood/ao.png",
+        "assets/forged/textures/tex_forest_wood/normal.webp",
+        "assets/forged/textures/tex_forest_wood/roughness.png"
+      ]
+    },
+    {
+      "id": "forest_rock",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "Six boulders for the woods and a small stone, on one sheet",
+      "script": "tools/forge/forest/rocks.py",
+      "recipe": "python3 tools/forge/forest/rocks.py",
+      "source_material": "Poly Haven rock_moss_set_01 (https://polyhaven.com/a/rock_moss_set_01), rock_moss_set_02 (https://polyhaven.com/a/rock_moss_set_02), CC0: cut off below the ground, reduced to 260 to 3,000 triangles and baked onto one sheet",
+      "files": [
+        "assets/forged/nature/forest-boulder-1a.glb",
+        "assets/forged/nature/forest-boulder-1b.glb",
+        "assets/forged/nature/forest-boulder-2a.glb",
+        "assets/forged/nature/forest-boulder-2b.glb",
+        "assets/forged/nature/forest-boulder-3a.glb",
+        "assets/forged/nature/forest-boulder-3b.glb",
+        "assets/forged/nature/forest-stone-1.glb",
+        "assets/forged/textures/tex_forest_rock/albedo.webp",
+        "assets/forged/textures/tex_forest_rock/ao.png",
+        "assets/forged/textures/tex_forest_rock/normal.webp",
+        "assets/forged/textures/tex_forest_rock/roughness.png"
+      ]
+    },
+    {
+      "id": "sky_clouds",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "The heavy, torn cloud cover over the valley by day",
+      "script": "tools/forge/sky/clouds.py",
+      "recipe": "python3 -I tools/forge/sky/clouds.py",
+      "source_material": "Poly Haven overcast_soil_puresky (https://polyhaven.com/a/overcast_soil_puresky), CC0: the upper half as grey, divided by the mean brightness at each height",
+      "files": [
+        "assets/forged/textures/tex_sky_clouds/clouds.webp"
+      ]
+    },
+    {
+      "id": "sky_moon",
+      "source": "made",
+      "source_licence": "Public domain (NASA)",
+      "purpose": "The moon's face behind the clouds of a moonlit night",
+      "script": "tools/forge/sky/moon.py",
+      "recipe": "python3 -I tools/forge/sky/moon.py",
+      "source_material": "LROC WAC mosaic of the near side, NASA/GSFC/Arizona State University, public domain (https://www.usgs.gov/media/images/moon-lroc-wac-nearside-mosaic): reduced to 256 pixels, grey",
+      "files": [
+        "assets/forged/textures/tex_sky_moon/moon.webp"
       ]
     }
   ]

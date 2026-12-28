@@ -24,6 +24,8 @@ extends Node3D
 ## A species with the recipe key `sight_radius` (the firs) has low boughs that hide who stands behind them: two upright faces crossed in the
 ## trunk, that far to each side at scale 1 and as high as the trunk's body, on the layer Layers.SIGHT. Eyes stop there; bodies and things pass
 ## and meet the thin trunk alone. Faces and not a solid, so that whoever stands in the boughs is hidden by the trunk's far side only.
+## A single mesh with the recipe key `others` (fallen logs, heaps of branches) comes in more shapes, one to a square; one with `lies` leans
+## with the ground under it instead of standing upright. An entry is a path, or {mesh, far_meshes} where the shape has levels of its own (the pollards).
 ## Delivered as scenes/world/poi/poi_vegetation.tscn (PlaceLoader puts its origin on the ground at (0, 0);
 ## data holds absolute world coordinates, so children are offset by the node's global position).
 
@@ -32,8 +34,12 @@ const DATA_PATH: String = "res://content_src/world/out/vegetation.json"
 const LEVEL_NODES: Array[String] = ["Lod0", "Lod1", "Lod2", "Billboard"]
 const MISTED_FROM_M: float = 150.0   # single-level species drawn this far or further: the gnarled trees and pollards
 const FLOATS_PER_INSTANCE: int = 12
+const OTHER_NAME: String = "%s~%d"   # species, which of its other shapes
 const ROUND_META: StringName = &"round_solid"   # on a convex shape that stands in the open like a trunk: a boulder (read by the navigation bake)
 const TRUNK_HEIGHT: float = 4.0
+const LIES_M: float = 0.9   # the ground is measured at least this far to each side of what lies on it
+const RIM: float = 1.35                  # a forged boulder reaches this far from its middle at scale 1
+const MOST_SUNK: float = 0.45            # of the rim: a boulder never goes under altogether
 ## Coarse cell size in metres for tree levels 2 and 3 (LEVEL_NODES) and for single-level species.
 const COARSE_SIZE: float = 32.0
 ## A 16 m cell centre lies at most this far from the centre of the 32 m cell that holds it (8 * sqrt(2)).
@@ -82,7 +88,17 @@ func build() -> void:
 	var names: Array = JsonUtil.get_array(data, "species")
 	var infos: Dictionary = JsonUtil.get_dict(_recipe, "species")
 	for n: Variant in names:
-		_load_species(str(n), JsonUtil.get_dict(infos, str(n)))
+		var info: Dictionary = JsonUtil.get_dict(infos, str(n))
+		_load_species(str(n), info)
+		var others: Array = JsonUtil.get_array(info, "others")
+		for k: int in range(others.size()):
+			var shape: Dictionary = info.duplicate()
+			if others[k] is Dictionary:
+				var own: Dictionary = others[k]                    # a tree brings its own lighter levels
+				shape.merge(own, true)
+			else:
+				shape["mesh"] = others[k]
+			_load_species(OTHER_NAME % [n, k + 1], shape)
 	var origin: Vector3 = global_position if is_inside_tree() else position
 	for entry: Variant in JsonUtil.get_array(data, "cells"):
 		_build_cell(entry, names, origin)
@@ -162,17 +178,17 @@ func _load_species(species_name: String, info: Dictionary) -> void:
 				"shadows": kind == "rock" and JsonUtil.get_bool(info, "shadow", true),
 				"slot": 0,
 			})
-			_add_far_meshes(levels, JsonUtil.get_array(info, "far_meshes"))
+			_add_far_meshes(levels, JsonUtil.get_array(info, "far_meshes"), JsonUtil.get_bool(info, "own_shadow", false))
 			if not JsonUtil.get_array(info, "far_meshes").is_empty():
 				shape_offset = Vector3(0.0, shape_offset.y, 0.0)     # an old tree's crown reaches further to one side: its trunk stands on the axis
 		mesh_root.free()
 	species[species_name] = {"kind": kind, "levels": levels, "radius": radius, "height": height, "offset": shape_offset,
-			"lean": JsonUtil.get_float(info, "lean_deg"), "hull": hull, "sight_radius": JsonUtil.get_float(info, "sight_radius", 0.0)}
+			"lean": JsonUtil.get_float(info, "lean_deg"), "hull": hull, "lies": JsonUtil.get_bool(info, "lies", false), "others": JsonUtil.get_array(info, "others").size(), "sight_radius": JsonUtil.get_float(info, "sight_radius", 0.0)}
 
 
 ## Recipe key `far_meshes` of a single mesh: [[path, from this many metres on], ...], lighter meshes that take over with distance. The first of
-## them casts the shadow of the near one too.
-func _add_far_meshes(levels: Array[Dictionary], far: Array) -> void:
+## them casts the shadow of the near one too, unless `own_shadow` is set: a few single trees save a node each that way (the pollards).
+func _add_far_meshes(levels: Array[Dictionary], far: Array, own_shadow: bool) -> void:
 	for i: int in range(far.size()):
 		var entry: Array = far[i]
 		var packed: PackedScene = load(str(entry[0])) as PackedScene
@@ -192,7 +208,7 @@ func _add_far_meshes(levels: Array[Dictionary], far: Array) -> void:
 			near["tree"] = true                                # the player's Graphics level stretches these distances like the other trees'
 		levels[-1]["end"] = level["begin"]
 		levels[-1]["end_margin"] = 0.0
-		if i == 0:
+		if i == 0 and not own_shadow:
 			levels[0]["shadows"] = false
 			levels[0]["shadow_mesh"] = level["mesh"]
 			levels[0]["shadow_xform"] = level["xform"]
@@ -280,9 +296,14 @@ func _build_cell(entry: Variant, names: Array, origin: Vector3) -> void:
 			var pxf: Transform3D = pl
 			world_list.append(pxf.origin + origin)
 		_positions[species_name] = world_list
-		_add_multimeshes(node, species_name, info, placed)
-		var kind: String = info["kind"]
 		var radius: float = info["radius"]
+		if info["lies"]:
+			var hull: PackedVector3Array = info["hull"]
+			_lay_down(placed, origin, radius, 0.0 if hull.is_empty() else RIM)
+		var shape_name: String = _shape_in(species_name, placed)
+		var shape: Dictionary = species[shape_name]
+		_add_multimeshes(node, shape_name, shape, placed)
+		var kind: String = info["kind"]
 		if (kind == "tree" or kind == "rock") and radius > 0.0:
 			if body == null:
 				body = StaticBody3D.new()
@@ -290,7 +311,7 @@ func _build_cell(entry: Variant, names: Array, origin: Vector3) -> void:
 				body.collision_layer = Layers.WORLD
 				body.collision_mask = 0
 				node.add_child(body)
-			_add_colliders(body, species_name, info, placed)
+			_add_colliders(body, shape_name, shape, placed)
 			if kind == "tree":
 				tree_total += placed.size()
 			var sight: float = JsonUtil.get_float(info, "sight_radius", 0.0)
@@ -302,6 +323,43 @@ func _build_cell(entry: Variant, names: Array, origin: Vector3) -> void:
 					boughs.collision_mask = 0
 					node.add_child(boughs)
 				_add_boughs(boughs, sight, info, placed)
+
+
+## Leans what lies on the ground with it: a trunk, and a boulder too, whose downhill side would hang in the air if it stood upright (P3-89).
+func _lay_down(placed: Array, origin: Vector3, radius: float, rim: float) -> void:
+	var field: HeightField = HeightField.shared()
+	for i: int in range(placed.size()):
+		var at: Transform3D = placed[i]
+		var x: float = at.origin.x + origin.x
+		var z: float = at.origin.z + origin.z
+		var far: float = maxf(LIES_M, radius * at.basis.get_scale().x)
+		var up: Vector3 = Vector3(field.height_at(x - far, z) - field.height_at(x + far, z), 2.0 * far,
+				field.height_at(x, z - far) - field.height_at(x, z + far)).normalized()
+		var leant: Transform3D = Transform3D(Basis(Quaternion(Vector3.UP, up)) * at.basis, at.origin)
+		if rim > 0.0:
+			leant.origin.y -= _hangs_over(leant.origin + origin, up, rim * at.basis.get_scale().x)
+		placed[i] = leant
+
+
+## How far the ground falls away under the rim of a boulder, `rim` metres from its middle, that leans with the slope: on the edge
+## of a bank the slope alone does not say it.
+static func _hangs_over(at: Vector3, up: Vector3, rim: float) -> float:
+	var over: float = 0.0
+	for k: int in range(8):
+		var side: Vector2 = Vector2.from_angle(TAU * k / 8.0) * rim
+		var plane: float = at.y - (up.x * side.x + up.z * side.y) / up.y
+		over = maxf(over, plane - HeightField.shared().height_at(at.x + side.x, at.z + side.y))
+	return minf(over, rim * MOST_SUNK)
+
+
+## The shape a species has in a cell. One for all of a coarse square, so that more shapes are not drawn in more goes.
+func _shape_in(species_name: String, placed: Array) -> String:
+	var others: int = species[species_name]["others"]
+	if others == 0:
+		return species_name
+	var at: Transform3D = placed[0]
+	var k: int = posmod(floori(at.origin.x / COARSE_SIZE) * 7919 + floori(at.origin.z / COARSE_SIZE) * 104729, 1000003) % (others + 1)
+	return species_name if k == 0 else OTHER_NAME % [species_name, k]
 
 
 ## True for a plant or rock that would stand between a named stone and the way it is seen from (LORE-1).

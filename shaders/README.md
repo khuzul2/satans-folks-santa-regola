@@ -4,7 +4,8 @@ One opaque world surface family (art-direction.md 3, architecture.md 11). Includ
 
 | File | What |
 |---|---|
-| `master_world.gdshader` | PBR + woodcut + wetness + grime; UV, triplanar (world or object space) or four-layer **splat** terrain mode |
+| `master_world.gdshader` | PBR + woodcut + wetness + grime; UV or triplanar (world or object space). The body is `inc/master_world.gdshaderinc` |
+| `master_ground.gdshader` | the same body with `GROUND` defined: the four-layer **splat** terrain mode. Only the terrain and its copies (`GroundMaterials`) wear it; walls do not pay for its layers |
 | `inc/woodcut.gdshaderinc` | hatch uniforms, stroke selection, `woodcut_light()` (replaces the default light model: Lambert + GGX + hatching) |
 | `inc/house_age.gdshaderinc` | `house_age()`: stains, damp, soot and moss of the village houses, and the wear of thatch (MOOD-7). Ages only vertices that carry the UV2 mark written by `tools/world/bake_buildings.gd`, and what stands outside `age_box` (the inn) |
 | `inc/autumn.gdshaderinc` | LORE-5: stubble fields (`au_field`, const list of patches), fallen leaves (`au_leaves`), white frost (`au_frost`, global `g_frost`). Used by master_world (splat mode), grass and grass_cover; leaves under trees and the frost weight come from B and A of `GrassField`'s mask (`AutumnGround`) |
@@ -17,6 +18,8 @@ One opaque world surface family (art-direction.md 3, architecture.md 11). Includ
 | `film.gdshader` | the film pass (`FilmPass`): soft edges, the wide glow (`glow`, `glow_lo`, `glow_hi`, `glow_spread`; mips 2 to 6; `fire_warm` and `fire_not_red` tell firelight from grey light (`grey_glow`) and blood), dark corners, grain |
 | `water.gdshader` | dark rippled water; `pool_black` = the Dream's black pool |
 | `flame.gdshader` | additive amber flame card, upright billboard; instance uniform `flame_phase` |
+| `fur.gdshader` | hides with their hair on (`tools/forge/furs`, `mat_fur`): a draped sheet of under-fur and locks as cards from one picture (`tex_fur`), light wrapped round the hair, a faint sheen across it; takes the room's bounced light |
+| `cold_breath.gdshader` | one puff of breath in cold air (`ColdBreath`, one MultiMesh for all): a soft card torn by noise, lit by the lamps near it, fading at surfaces and close to the eye |
 | `billboard_tree.gdshader` | far-LOD tree impostor, alpha scissor, turns around Y, procedural conifer if no texture |
 
 Global shader parameters read: `g_wetness` (0..1), `g_shadow_level` (1..6, desaturates from 4), `g_frost` (0..1, the autumn ground). Written only by `WorldEnvironmentController`.
@@ -31,7 +34,7 @@ Global shader parameters read: `g_wetness` (0..1), `g_shadow_level` (1..6, desat
 **Wetness** `porosity` (0..1, scales `g_wetness`), `puddle_amount`. Where water stands (noise scale and threshold) is `inc/puddle.gdshaderinc`, shared with the rain rings. Standing water (master_world): `puddle_edge`, `puddle_body`, `puddle_body_night`, `puddle_roughness`, and the mirrored sky by view angle `puddle_sky_day`, `puddle_sky_low` (dawn and dusk), `puddle_sky_underfoot`, `puddle_sky_power`, `puddle_treeline` and `puddle_treeline_start` (far puddles mirror the dark surroundings), `puddle_sky_evening` (dims the sky from 17 h), `puddle_line`, `puddle_line_width` and `puddle_line_metres` (lit water line), `puddle_line_probe` (no line on a sliver that barely holds water), `puddle_ripple`, `puddle_ripple_scale`, `puddle_ripple_drift`; no sky at night. While screen-space reflections are on (global `g_puddle_mirror` 1, set by `WorldEnvironmentController`), puddles are real mirrors by night (`puddle_mirror_night`, `puddle_mirror_roughness`, `puddle_mirror_from`); by day they keep the painted sky.
 **Grime** `mud_line_height` (0 = off), `mud_line_noise`, `mud_color`, `soot_amount`, `soot_color`, and the **instance uniform** `ground_y` (world height of the ground at this object; the mud line starts there).
 **Worn** (PM1-L1) `stochastic` (hex-tiled albedo on ground layers and triplanar surfaces), `grime_amount` (stains, vertical streaks, soot on undersides, crevice dirt, scuffed floors, per-object hue/value), `rough_floor` (nothing indoors shines), `ground_grunge` (terrain mud/litter/gravel/damp patches, dirt and moss in cobbles, ragged road edge). Glass and ember must keep default grime: at 0 they turn into mirrors.
-**Splat** `splat_mode`, `splat_map` (R mud, G forest floor, B rock, A cobble), `splat_origin`, `splat_size`, `splat_tile` (metres per tile per layer), `layer_gain` (brightness per layer), `splat_warp`, `splat_height_contrast`, `tex_<layer>_{albedo,normal,roughness,ao}` for mud, forest_floor, rock, cobble. Rock also takes over on steep faces.
+**Splat** (master_ground only) `splat_map` (R mud, G forest floor, B rock, A cobble), `splat_origin`, `splat_size`, `splat_tile` (metres per tile per layer), `layer_gain` (brightness per layer), `splat_warp`, `splat_height_contrast`, `tex_<layer>_{albedo,normal,roughness,ao}` for mud, forest_floor, rock, cobble. Rock also takes over on steep faces.
 
 Hatching: strokes show only where a light's `shadow x N.L x energy` is below 0.35, in world (or object) space so they stay glued to the surface, fading out with the ink distances. Directional lights are hatched with a sky-hue fill, local lights thin their own weak light.
 

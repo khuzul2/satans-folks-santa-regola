@@ -33,7 +33,7 @@ func _ready() -> void:
 		"drying_rack": _drying_rack, "wall_pegs": _wall_pegs, "plank_stack": _plank_stack, "grave_mound": _grave_mound,
 		"low_wall": _low_wall, "rubble": _rubble, "cart_broken": _cart_broken, "puddle_mud": _puddle_mud,
 		"nettles": _nettles, "boards_leaning": _boards_leaning,
-		"pollard": _pollard, "pollard_bare": _pollard_bare, "hen_coop": _hen_coop, "midden": _midden, "dirt_path": _dirt_path,
+		"hen_coop": _hen_coop, "midden": _midden, "dirt_path": _dirt_path,
 		"dirt_path_long": _dirt_path_long, "bean_poles": _bean_poles, "cabbage_rows": _cabbage_rows, "woodshed": _woodshed,
 	}
 	var ok: bool = true
@@ -992,89 +992,6 @@ func _nettles() -> void:
 
 
 # ------------------------------------------------------------------------------------------------ plots (PM1-R2-V)
-## One shoot or twig as a chain of short tapered cylinders: it starts along `dir` (unit), the heading turns by `bend_deg` in total
-## towards `bend_to` (a unit vector: up for a rising shoot, down for a drooping tip) and the radius runs from `r0` to `r1`.
-## Returns the tip position and, in `_tip_dir`, the final heading.
-var _tip_dir: Vector3 = Vector3.UP
-
-
-func _branch(mat: String, start: Vector3, dir: Vector3, length: float, r0: float, r1: float, bend_deg: float, bend_to: Vector3, segs: int, sides: int) -> Vector3:
-	var pos: Vector3 = start
-	var d: Vector3 = dir.normalized()
-	var seg_len: float = length / float(segs)
-	for k: int in range(segs):
-		var ra: float = lerpf(r0, r1, float(k) / float(segs))
-		var rb: float = lerpf(r0, r1, float(k + 1) / float(segs))
-		var q: Quaternion = Quaternion(Vector3.UP, d)
-		var eul: Vector3 = Basis(q).get_euler()
-		cyl(mat, pos, ra, rb, seg_len * 1.08, Vector3(rad_to_deg(eul.x), rad_to_deg(eul.y), rad_to_deg(eul.z)), sides, false)
-		pos += d * seg_len
-		var axis: Vector3 = d.cross(bend_to)
-		if axis.length() > 0.001:
-			d = d.rotated(axis.normalized(), deg_to_rad(bend_deg) / float(segs) * minf(axis.length() * 1.5, 1.0)).normalized()
-	_tip_dir = d
-	return pos
-
-
-## A pollarded willow or lime: a fat trunk with a knotted, knuckled head, and a crown of curved, tapering shoots of different
-## length and lean, each with thin twig ends; the leafy one carries a few sparse long leaves, the bare one none.
-func _pollard_tree(seed_v: int, leaves: bool) -> void:
-	cyl("mat_timber", Vector3.ZERO, 0.46, 0.34, 2.1, Vector3(2.0, 0.0, -3.0), 9, false, 0.22, seed_v)
-	for i: int in range(5):
-		var a: float = float(i) * 1.25 + h01(seed_v, i) * 0.4
-		cyl("mat_timber", Vector3(cos(a) * 0.38, 0.05, sin(a) * 0.38), 0.12, 0.05, 0.9, Vector3(sin(a) * 40.0, 0.0, -cos(a) * 40.0), 5, false)
-	# the knotted head: a swollen cap with knuckles round its rim and a few scars where old shoots were cut
-	blob("mat_timber", Vector3(0.0, 2.2, 0.0), Vector3(0.54, 0.3, 0.54), Vector3.ZERO, 3, 9, 0.3, seed_v + 3)
-	for i: int in range(9):
-		var ka: float = TAU * (float(i) + 0.5 * h01(seed_v + 20, i)) / 9.0
-		var kr: float = 0.34 + 0.14 * h01(seed_v + 21, i)
-		var ks: float = 0.11 + 0.1 * h01(seed_v + 22, i)
-		blob("mat_timber", Vector3(cos(ka) * kr, 2.16 + 0.17 * h01(seed_v + 23, i), sin(ka) * kr), Vector3(ks, ks * 0.8, ks), Vector3(0.0, h01(seed_v + 24, i) * 360.0, 0.0), 2, 6, 0.35, seed_v + i)
-	for i: int in range(4):
-		var sa: float = h01(seed_v + 25, i) * TAU
-		blob("mat_black", Vector3(cos(sa) * 0.5, 1.7 + 0.3 * h01(seed_v + 26, i), sin(sa) * 0.5), Vector3(0.08, 0.14, 0.03), Vector3(0.0, -rad_to_deg(sa), 0.0), 2, 6, 0.2, i)
-	var shoots: int = 19
-	for i: int in range(shoots):
-		var a2: float = TAU * (float(i) + 0.8 * h01(seed_v + 1, i)) / float(shoots)
-		var d: float = 0.10 + 0.34 * h01(seed_v + 2, i)
-		var lean: float = deg_to_rad(10.0 + 40.0 * h01(seed_v + 3, i))
-		var l: float = 0.9 + 1.7 * h01(seed_v + 4, i)
-		var base: Vector3 = Vector3(cos(a2) * d, 2.3 + 0.1 * h01(seed_v + 7, i), sin(a2) * d)
-		var out: Vector3 = Vector3(cos(a2), 0.0, sin(a2))
-		var dir: Vector3 = (Vector3.UP * cos(lean) + out * sin(lean)).normalized()
-		# the long ones arch over and droop at the tip, the short ones keep rising
-		var droop: bool = l > 1.7 and h01(seed_v + 8, i) > 0.35
-		var bend_to: Vector3 = Vector3.DOWN if droop else Vector3.UP
-		var bend: float = (55.0 + 40.0 * h01(seed_v + 9, i)) if droop else (14.0 + 20.0 * h01(seed_v + 9, i))
-		var tip: Vector3 = _branch("mat_timber", base, dir, l, 0.05 - 0.012 * h01(seed_v + 10, i), 0.007, bend, bend_to, 5, 4)
-		var tdir: Vector3 = _tip_dir
-		# thin twig ends: two or three fine side twigs on the upper half, and a fork at the tip
-		for t: int in range(3):
-			var f: float = 0.5 + 0.18 * float(t) + 0.06 * h01(seed_v + 11, i * 4 + t)
-			var along: Vector3 = base + dir * l * f + (bend_to * bend * 0.004 * l * f * f)
-			var ta: float = a2 + (1.0 if t % 2 == 0 else -1.0) * (0.9 + 0.8 * h01(seed_v + 12, i * 4 + t))
-			var tdirn: Vector3 = (Vector3(cos(ta), 0.35, sin(ta)) + dir * 0.6).normalized()
-			var tl: float = 0.32 + 0.3 * h01(seed_v + 13, i * 4 + t)
-			var ttip: Vector3 = _branch("mat_timber", along, tdirn, tl, 0.011, 0.003, 30.0, Vector3.DOWN if droop else Vector3.UP, 2, 3)
-			if leaves and (i + t) % 3 != 0:
-				for k: int in range(3):
-					var lp: Vector3 = along + (ttip - along) * (0.45 + 0.28 * float(k))
-					blob("mat_leaves_twist", lp + Vector3(0.0, -0.04, 0.0), Vector3(0.018, 0.006, 0.07), Vector3(0.0, rad_to_deg(-ta) + 40.0 * float(k - 1), 22.0), 2, 5, 0.12, i * 7 + t + k)
-		var fork_a: float = a2 + 0.7
-		var fork_dir: Vector3 = (tdir + Vector3(cos(fork_a), 0.2, sin(fork_a)) * 0.9).normalized()
-		_branch("mat_timber", tip, fork_dir, 0.28 + 0.2 * h01(seed_v + 14, i), 0.008, 0.002, 35.0, Vector3.DOWN if droop else Vector3.UP, 2, 3)
-		if leaves and i % 2 == 0:
-			blob("mat_leaves_twist", tip + tdir * 0.03, Vector3(0.025, 0.007, 0.09), Vector3(0.0, rad_to_deg(-a2), 20.0), 2, 5, 0.12, i)
-
-
-func _pollard() -> void:
-	_pollard_tree(301, true)
-
-
-func _pollard_bare() -> void:
-	_pollard_tree(311, false)
-
-
 ## A hen coop: a plank box on four legs under a pitched lid, a ramp and a perch, 1.5 x 0.9 m.
 func _hen_coop() -> void:
 	for sx: float in [-0.65, 0.65]:

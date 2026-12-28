@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Turns Poly Haven's fir saplings (CC0, polyhaven.com/a/fir_sapling_medium, 2.3 million triangles) into what tools/forge/build_firs.py needs:
 
-  assets/forged/textures/tex_fir_boughs/albedo.webp    nine real branches, each pulled straight and seen from above and from the side, with alpha
+  assets/forged/textures/tex_fir_boughs/albedo.webp   seven real branches, each pulled straight and seen from above and from the side, with alpha
   content_src/models/fir_skeleton.json                the trunks and branch lines of the three trees, and where each branch picture lies
 
     python tools/forge/fir_source.py <folder with m.gltf, its .bin, textures/ and twigs_alpha.png at 2k>
 
 The source (about 90 MB) is not in the repository; its results are. Runs where `import bpy` works (pip install bpy scipy), about a minute.
 Every needle belongs to the branch it grows on: needle -> nearest twig -> the branch or twig that one starts from.
+The source's needles are ten centimetres long, four times life, which shows right in front of the face. So every few of them
+become a shoot of the same direction, set with fine needles, and the twigs get such needles too (`shoots`). These are a little longer than
+life: at true size (2.4 cm) they run together from a few metres on, and the outlines go soft.
 """
 from __future__ import annotations
 
@@ -27,10 +30,15 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT_TEX = ROOT / "assets/forged/textures/tex_fir_boughs/albedo.webp"
 OUT_JSON = ROOT / "content_src/models/fir_skeleton.json"
 UP = np.array([0.0, 1.0, 0.0])
-SIZE, PPM, PAD = 2048, 350, 8                    # atlas pixels, pixels per metre of branch, pixels between two pictures
-ROWS = [[(0, 35), (0, 0)], [(0, 33), (0, 52), (0, 75)], [(0, 16), (0, 32), (1, 24)]]     # (tree, branch) of each picture
-SHADE, SHADE_REACH = 0.36, 0.12                  # how dark a needle deep inside the branch gets, and how far that is felt (m)
-THICK = 1.10                                     # needles a touch wider than life: at true width they fall through the alpha cut
+SIZE, PPM, PAD = (4096, 2048), 535, 8            # atlas pixels, pixels per metre of branch, pixels between two pictures
+BOUGHS = [(0, 35), (0, 33), (0, 52), (0, 75), (0, 16), (0, 32), (1, 24)]                      # (tree, branch) of each pair of pictures
+ROWS = {"top_px": [(0, 1, 5), (2, 6, 4, 3)], "side_px": [(0, 1, 3), (2, 4, 6, 5)]}             # how they lie in the atlas, by their place in BOUGHS
+SHADE, SHADE_REACH = 0.36, 0.07                  # how dark a needle deep inside the branch gets, and how far that is felt (m)
+NEEDLE, WIDE = 0.036, 1.1                        # length of a needle (m), and how much wider than the source's in proportion
+THIN = 0.5                                       # the source's wood is as thick as a thumb: the long needles no longer hide that
+ROOT_DARK, TIP_LIGHT, UNEVEN = 0.45, 1.2, 0.25    # the light on a needle from foot to tip, and how much one differs from the next: seen from two steps this keeps them apart
+EVERY, SHOOT, PER_M = 9, (0.9, 1.4), 215         # every how many of the source's needles becomes a shoot, how long against the needle, and needles on a metre
+AROUND, OLD = 0.35, 1.4                          # on stem and twigs: the share of needles combed to the sides, and how much closer they stand than on a shoot
 MEAN = np.array([0.0540, 0.0660, 0.0405])        # linear mean of the needles, as in tex_pine_needles: the materials' tints are made for it
 KEEP = 0.70                                      # share of the scan's own colour differences that stays
 CT = {5126: np.float32, 5125: np.uint32, 5123: np.uint16}
@@ -124,8 +132,8 @@ def owners(twigs: dict, trunk: np.ndarray, branches: list[dict]) -> np.ndarray:
     return out
 
 
-def straight(pos: np.ndarray, line: np.ndarray, whole: np.ndarray | None = None) -> np.ndarray:
-    """The branch pulled straight: along it, to its side, above it. `whole` numbers the pieces that move as one (needles)."""
+def straight(pos: np.ndarray, line: np.ndarray, held: np.ndarray | None = None) -> np.ndarray:
+    """The branch pulled straight: along it, to its side, above it. `held`: for each place the point that carries it, so that a twig moves as one."""
     p = dense(line, 160)
     k = np.hanning(41)
     k /= k.sum()
@@ -137,26 +145,129 @@ def straight(pos: np.ndarray, line: np.ndarray, whole: np.ndarray | None = None)
     side = np.cross(along, UP)
     side /= np.linalg.norm(side, axis=1)[:, None]
     over = np.cross(side, along)
-    at = pos
-    if whole is not None:
-        cnt = np.bincount(whole)
-        at = np.stack([np.bincount(whole, pos[:, i]) / cnt for i in range(3)], 1)[whole]
+    at = pos if held is None else held
     i = cKDTree(p).query(at, workers=-1)[1]
     d = pos - p[i]
     return np.stack([t[i] + (d * along[i]).sum(1), (d * side[i]).sum(1), (d * over[i]).sum(1)], 1)
 
 
-def thicken(q: np.ndarray, whole: np.ndarray) -> np.ndarray:
-    cnt = np.bincount(whole)
-    mid = np.stack([np.bincount(whole, q[:, i]) / cnt for i in range(3)], 1)
-    rel = q - mid[whole]
-    far = np.zeros(len(cnt), int)
-    order = np.argsort(np.linalg.norm(rel, axis=1), kind="stable")
-    far[whole[order]] = order
-    way = rel[far]
-    way /= np.linalg.norm(way, axis=1)[:, None] + 1e-9
-    lengthwise = (rel * way[whole]).sum(1)[:, None] * way[whole]
-    return np.where((cnt[whole] < 13)[:, None], mid[whole] + lengthwise + (rel - lengthwise) * THICK, q)
+def twig_lines(pos: np.ndarray, piece: np.ndarray, small: np.ndarray) -> np.ndarray:
+    """120 points along each twig, from its foot; the source has it as rings of six vertices and a tip."""
+    out = []
+    for k in np.unique(piece[~small]):
+        v = pos[piece == k]
+        out.append(dense(np.concatenate([v[:len(v) // 6 * 6].reshape(-1, 6, 3).mean(1), v[len(v) // 6 * 6:][-1:]]), 120))
+    return np.array(out)
+
+
+def carried(pos: np.ndarray, piece: np.ndarray, small: np.ndarray, line: np.ndarray) -> np.ndarray:
+    """For each vertex the point of the branch's own wood that carries its twig, over the twigs between."""
+    lines = twig_lines(pos, piece, small)
+    foot, todo = np.zeros((len(lines), 3)), list(range(len(lines)))
+    pts, own = dense(line, 300), np.full(300, -1)
+    while todo:                                                             # the nearest first: a twig on a twig is held where that one is
+        d, i = cKDTree(pts).query(lines[todo, 0])
+        k = todo.pop(int(d.argmin()))
+        at = int(i[d.argmin()])
+        foot[k] = pts[at] if own[at] < 0 else foot[own[at]]
+        pts, own = np.concatenate([pts, lines[k]]), np.r_[own, np.full(120, k)]
+    names = np.unique(piece[~small])
+    out = foot[np.searchsorted(names, np.where(small, names[0], piece))]
+    mid = np.stack([np.bincount(piece, pos[:, i]) / np.bincount(piece) for i in range(3)], 1)[piece[small]]
+    out[small] = foot[cKDTree(lines.reshape(-1, 3)).query(mid)[1] // 120]
+    return out
+
+
+def shoots(q: np.ndarray, tri: np.ndarray, uv: np.ndarray, piece: np.ndarray, small: np.ndarray, length_of: float, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """The branch with fine needles. q is pulled straight: along the branch, to its side, up. Returns places, triangles, picture places and light."""
+    order = np.argsort(piece[small], kind="stable")
+    own = np.where(small)[0][order].reshape(-1, 10)                         # a needle: ten vertices, the same way round in all of them
+    lines = twig_lines(q, piece, small)
+    d, near = cKDTree(lines.reshape(-1, 3)).query(q[own].reshape(-1, 3))
+    d, near = d.reshape(-1, 10), near.reshape(-1, 10)
+    n, foot = np.arange(len(own)), d.argmin(1)
+    base, on, at_line = q[own][n, foot], near[n, foot] // 120, near[n, foot] % 120
+    way = q[own][n, np.linalg.norm(q[own] - base[:, None], axis=2).argmax(1)] - base
+    length = np.linalg.norm(way, axis=1)
+    # model needles, straight along x from their foot, one unit long: a dozen of the source's own with their pictures, whose greens differ
+    models = np.argsort(length)[(np.linspace(0.3, 0.7, 12) * len(length)).astype(int)]
+    model, back = [], np.full(len(q), -1)
+    for i in models:
+        rel, ex = q[own[i]] - base[i], way[i] / length[i]
+        ey = np.linalg.svd(rel - (rel @ ex)[:, None] * ex)[2][0]
+        model.append(np.stack([rel @ ex, (rel @ ey - np.median(rel @ ey)) * WIDE, (rel @ np.cross(ex, ey)) * 0.5], 1) / length[i])
+    model = np.array(model)
+    back[own[models[0]]] = np.arange(10)
+    model_tri = back[tri[(back[tri] >= 0).all(1)]]
+    twig = np.where(~small)[0]
+    q = q.copy()
+    for k in np.unique(piece[twig]):
+        v = np.where(piece == k)[0]
+        v = v[:len(v) // 6 * 6].reshape(-1, 6)
+        q[v] = q[v].mean(1, keepdims=True) + (q[v] - q[v].mean(1, keepdims=True)) * THIN
+    back[:] = -1
+    back[twig] = np.arange(len(twig))
+    out_p, out_t, out_uv, out_l, count = [q[twig]], [back[tri[(back[tri] >= 0).all(1)]]], [uv[twig]], [np.ones(len(twig))], len(twig)
+    bark = uv[twig[len(twig) // 2]]
+
+    def add_on(p: np.ndarray, t: np.ndarray, c: np.ndarray, light: np.ndarray) -> None:
+        nonlocal count
+        out_p.append(p)
+        out_t.append(t + count)
+        out_uv.append(c)
+        out_l.append(light)
+        count += len(p)
+
+    def clothe(line: np.ndarray, start: float, thick: tuple[float, float] | None) -> None:
+        """Needles along a line, combed to both sides with some on top; with `thick` also the wood it needs, from foot to tip."""
+        run = np.gradient(line, axis=0)
+        run /= np.linalg.norm(run, axis=1)[:, None]
+        side = np.cross(run, [0.0, 0.0, 1.0])
+        side /= np.linalg.norm(side, axis=1)[:, None] + 1e-9
+        up = np.cross(side, run)
+        t = np.linspace(0, 1, len(line))
+        if thick:
+            a = np.arange(3) * math.tau / 3
+            r = np.linspace(*thick, len(line))[:, None, None]
+            i, j = (np.arange(len(line) - 1)[:, None] * 3 + np.arange(3)).ravel(), (np.arange(len(line) - 1)[:, None] * 3 + (np.arange(3) + 1) % 3).ravel()
+            add_on((line[:, None] + r * (np.cos(a)[None, :, None] * side[:, None] + np.sin(a)[None, :, None] * up[:, None])).reshape(-1, 3),
+                   np.concatenate([np.stack([i, j, j + 3], 1), np.stack([i, j + 3, i + 3], 1)]), np.tile(bark, (3 * len(line), 1)), np.ones(3 * len(line)))
+        m = max(int(np.linalg.norm(np.diff(line, axis=0), axis=1).sum() * PER_M * (1 if thick else OLD) * (1 - start)), 8)
+        at = start + (1 - start) * (np.arange(m) + rng.uniform(0, 1, m)) / m
+        f, s, u, where = (np.stack([np.interp(at, t, v[:, j]) for j in range(3)], 1) for v in (run, side, up, line))
+        flat, lowest = (0.72, 60) if thick else (AROUND, 150)                                       # on old wood they stand all round and hide it from the side too
+        turn = np.where(rng.random(m) < flat, rng.normal(math.radians(82), 0.22, m), rng.uniform(0, math.radians(lowest), m)) * np.where(np.arange(m) % 2, 1, -1)
+        lean = np.radians(rng.normal(58, 7, m)) * (1 - 0.55 * np.clip((at - 0.8) / 0.2, 0, 1))      # toward the tip they lean forward
+        x = np.cos(lean)[:, None] * f + np.sin(lean)[:, None] * (np.sin(turn)[:, None] * s + np.cos(turn)[:, None] * u)
+        y = np.cross(u, x)                                                                          # their broad side looks up
+        y /= np.linalg.norm(y, axis=1)[:, None] + 1e-9
+        size = NEEDLE * rng.uniform(0.82, 1.1, m) * np.clip(0.6 + (at - start) * 3, 0, 1) * np.clip(1.25 - 0.45 * at, 0, 1)
+        kind = rng.integers(len(models), size=m)
+        g = model[kind] * size[:, None, None]
+        p = where[:, None] + g[..., :1] * x[:, None] + g[..., 1:2] * y[:, None] + g[..., 2:] * np.cross(x, y)[:, None]
+        light = np.exp(rng.normal(0, UNEVEN, m))[:, None] * (ROOT_DARK + (TIP_LIGHT - ROOT_DARK) * np.clip(model[kind, :, 0], 0, 1))
+        add_on(p.reshape(-1, 3), (model_tri[None] + np.arange(m)[:, None, None] * 10).reshape(-1, 3), uv[own[models[kind]]].reshape(-1, 2), light.ravel())
+
+    def shoot(at: np.ndarray, to: np.ndarray, l: float) -> None:
+        to = to * np.array([1.0, 1.0, 0.55]) + rng.normal(0, 0.10, 3)       # the sprays of a fir lie flat
+        bend = np.array([0.25, 0.0, -0.10]) + rng.normal(0, 0.06, 3)        # its tip turns outward along the branch and sinks a little
+        t = np.linspace(0, 1, 6)[:, None]
+        clothe(at + (to / np.linalg.norm(to) * t + bend * t * t * 0.5) * l, 0.04, (0.0016, 0.0007))
+
+    first = min(line[0, 0] for line in lines)                               # the branch's own wood, from where its first twig stands
+    stem = np.stack([np.linspace(first, length_of, 60), np.zeros(60), np.zeros(60)], 1)
+    clothe(stem, 0.0, None)
+    for j, x in enumerate(np.arange(first + 0.03, length_of, 0.05)):
+        shoot(np.array([x, 0.0, 0.0]), np.array([0.6, 1.0 if j % 2 else -1.0, rng.uniform(0.0, 0.5)]) / 1.2, rng.uniform(0.07, 0.13))
+    for k, line in enumerate(lines):
+        clothe(line, 0.12, None)                                            # old wood near the foot of a twig is bare
+        i = np.where((on == k) & (length > 0.03))[0]
+        left = np.cross(line[-1] - line[0], [0.0, 0.0, 1.0])
+        for j, half in enumerate((i[way[i] @ left > 0], i[way[i] @ left <= 0])):            # each side of the twig in even steps
+            half = half[np.argsort(at_line[half], kind="stable")]
+            for i in half[j * EVERY // 2::EVERY]:
+                shoot(line[at_line[i]], way[i] / length[i], length[i] * rng.uniform(*SHOOT))
+    return np.concatenate(out_p), np.concatenate(out_t), np.concatenate(out_uv), np.concatenate(out_l)
 
 
 def material(name: str, picture: Path, alpha: Path | None) -> bpy.types.Material:
@@ -173,7 +284,11 @@ def material(name: str, picture: Path, alpha: Path | None) -> bpy.types.Material
     link(ao.outputs["AO"], rng.inputs["Value"])
     link(tex.outputs["Color"], mul.inputs[6])
     link(rng.outputs[0], mul.inputs[7])
-    link(mul.outputs[2], emit.inputs["Color"])
+    lit, own = new("ShaderNodeMix"), new("ShaderNodeVertexColor")
+    own.layer_name, lit.data_type, lit.blend_type, lit.inputs[0].default_value = "light", "RGBA", "MULTIPLY", 1.0
+    link(mul.outputs[2], lit.inputs[6])
+    link(own.outputs["Color"], lit.inputs[7])
+    link(lit.outputs[2], emit.inputs["Color"])
     if alpha is None:
         link(emit.outputs[0], out.inputs[0])
         return m
@@ -187,12 +302,16 @@ def material(name: str, picture: Path, alpha: Path | None) -> bpy.types.Material
     return m
 
 
-def add(pos: np.ndarray, tri: np.ndarray, uv: np.ndarray, mat: bpy.types.Material) -> bpy.types.Object:
+def add(pos: np.ndarray, tri: np.ndarray, uv: np.ndarray, mat: bpy.types.Material, light: np.ndarray | None = None) -> bpy.types.Object:
     me = bpy.data.meshes.new("m")
     me.from_pydata(pos.tolist(), [], tri.tolist())
     q = uv[tri.ravel()].copy()
     q[:, 1] = 1 - q[:, 1]
     me.uv_layers.new(name="UVMap").data.foreach_set("uv", q.astype(np.float32).ravel())
+    grey = np.ones((len(pos), 4), np.float32)
+    if light is not None:
+        grey[:, :3] = light[:, None]
+    me.color_attributes.new(name="light", type="FLOAT_COLOR", domain="POINT").data.foreach_set("color", grey.ravel())
     me.materials.append(mat)
     ob = bpy.data.objects.new("m", me)
     bpy.context.scene.collection.objects.link(ob)
@@ -252,32 +371,33 @@ def main() -> None:
         twigs, branches = src.part(i, "twigs"), src.part(i, "branches")
         trunk, lines = skeleton(branches)
         trees.append({"twigs": twigs, "branches": branches, "trunk": trunk, "lines": lines, "own": owners(twigs, trunk, lines)})
-    boughs, jobs, y = [], [], 0
-    for row in ROWS:                                                        # lay everything out before the slow part
-        x, tallest = 0, 0
-        for ti, k in row:
-            t, b = trees[ti], trees[ti]["lines"][k]
-            u, tri = compact(t["twigs"], t["own"][t["twigs"]["label"][t["twigs"]["tri"][:, 0]]] == k)
-            piece = np.unique(t["twigs"]["label"][u], return_inverse=True)[1].ravel()
-            small = np.bincount(piece)[piece] < 13
-            q = np.where(small[:, None], straight(t["twigs"]["pos"][u], b["line"], piece), straight(t["twigs"]["pos"][u], b["line"]))
-            pulled = [np.linalg.norm(at[tri] - at[np.roll(tri, 1, axis=1)], axis=2).max(1) for at in (q, t["twigs"]["pos"][u])]
-            tri = tri[pulled[0] < 1.5 * pulled[1] + 0.005]                  # far out in a bend a twig would be drawn into a thread
-            q = thicken(q, piece)
-            wu, wtri = compact(t["branches"], t["branches"]["label"][t["branches"]["tri"][:, 0]] == b["island"])
-            end, half = float(q[:, 0].max()) + 0.01, float(np.abs(q[:, 1]).max()) + 0.01
-            low, high = float(q[:, 2].min()) - 0.01, float(q[:, 2].max()) + 0.01
-            w, h_top, h_side = (round(v * PPM) for v in (end, 2 * half, high - low))
-            boughs.append({"length": round(b["len"], 4), "end": round(end, 4), "half": round(half, 4), "low": round(low, 4), "high": round(high, 4),
-                           "leaves_from": round(float(np.quantile(q[:, 0], 0.005)), 4), "top_px": [x, y, w, h_top], "side_px": [x, y + h_top + PAD, w, h_side]})
-            jobs.append(((q, tri, t["twigs"]["uv"][u], leaf), (straight(t["branches"]["pos"][wu], b["line"]), wtri, t["branches"]["uv"][wu], wood)))
-            x += w + PAD
-            tallest = max(tallest, h_top + h_side + 2 * PAD)
-        print("row ends at x %d, y %d" % (x - PAD, y + tallest - PAD))
-        if x - PAD > SIZE or y + tallest - PAD > SIZE:
-            raise SystemExit("the pictures do not fit into %d" % SIZE)
-        y += tallest
-    atlas = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    boughs, jobs = [], []
+    for ti, k in BOUGHS:
+        t, b = trees[ti], trees[ti]["lines"][k]
+        u, tri = compact(t["twigs"], t["own"][t["twigs"]["label"][t["twigs"]["tri"][:, 0]]] == k)
+        piece = np.unique(t["twigs"]["label"][u], return_inverse=True)[1].ravel()
+        small = np.bincount(piece)[piece] < 13
+        pos = t["twigs"]["pos"][u]
+        q, tri, uv, light = shoots(straight(pos, b["line"], carried(pos, piece, small, b["line"])), tri, t["twigs"]["uv"][u], piece, small, b["len"], np.random.default_rng(1000 * ti + k))
+        wu, wtri = compact(t["branches"], t["branches"]["label"][t["branches"]["tri"][:, 0]] == b["island"])
+        end, half = float(q[:, 0].max()) + 0.01, float(np.abs(q[:, 1]).max()) + 0.01
+        boughs.append({"length": round(b["len"], 4), "end": round(end, 4), "half": round(half, 4), "low": round(float(q[:, 2].min()) - 0.01, 4),
+                       "high": round(float(q[:, 2].max()) + 0.01, 4), "leaves_from": round(float(np.quantile(q[:, 0], 0.005)), 4)})
+        jobs.append(((q, tri, uv, leaf, light), (straight(t["branches"]["pos"][wu], b["line"]) * np.array([1.0, THIN, THIN]), wtri, t["branches"]["uv"][wu], wood)))
+    y = 0
+    for view, rows in ROWS.items():                                         # lay everything out before the slow part
+        for row in rows:
+            x, tallest = 0, 0
+            for i in row:
+                g = boughs[i]
+                w, h = round(g["end"] * PPM), round((2 * g["half"] if view == "top_px" else g["high"] - g["low"]) * PPM)
+                g[view] = [x, y, w, h]
+                x, tallest = x + w + PAD, max(tallest, h + PAD)
+            y += tallest
+            print("row ends at x %d, y %d" % (x - PAD, y - PAD))
+            if x - PAD > SIZE[0] or y - PAD > SIZE[1]:
+                raise SystemExit("the pictures do not fit into %d x %d" % SIZE)
+    atlas = Image.new("RGBA", SIZE, (0, 0, 0, 0))
     for g, parts in zip(boughs, jobs):
         obs = [add(*p) for p in parts]
         mid = g["end"] / 2

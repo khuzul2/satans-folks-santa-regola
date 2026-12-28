@@ -28,6 +28,7 @@ const PATH: String = "res://content/light/graphics_tuning.tres"
 @export var lamp_shadows: PackedInt32Array                 # lamps that cast shadows at once (LampRegistry)
 @export var tree_range: PackedFloat32Array                 # factor on the trees' level distances, not the billboard's far end (VegetationField)
 @export var litter_reach_m: PackedFloat32Array             # how far stones, straw and twigs lie on the ground (GroundLitter)
+@export var forest_reach_m: PackedFloat32Array             # the same for the forest's floor: roots, leaves, boughs, brushwood (ForestFloor)
 @export var litter_shadows: Array[bool] = []               # and whether the solid ones cast shadows
 @export var ground_relief_m: PackedFloat32Array            # how far mud and paving show real depth (master_world's relief_reach), 0 off
 

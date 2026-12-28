@@ -62,6 +62,7 @@ hit_cue = &"hit_flesh_blunt"
 [resource]
 script = ExtResource("arch")
 id = &"arch_cross_bearer"
+breathes = true
 manners = Array[ExtResource("fm")]([ExtResource("m_bruiser")])
 brain = 7
 clips = Dictionary[StringName, StringName]({&"idle": &"Cross_Idle", &"walk": &"Cross_Walk_Rec", &"run": &"Cross_Run_Rec", &"stagger": &"Cross_Reel_L", &"stagger_head": &"Hit_Head", &"knockdown": &"Knocked_Down", &"cower": &"Cower", &"flinch": &"Cross_Hit", &"death": &"Cross_Death", &"flee": &"Jog_Fwd", &"flail": &"TreeChopping", &"kneel": &"Kneel_Pray", &"block": &"Guard_Block", &"strafe_l": &"Cross_StrafeL_Rec", &"strafe_r": &"Cross_StrafeR_Rec", &"walk_back": &"Cross_Back_Rec", &"stagger_l": &"Cross_Reel_L", &"stagger_r": &"Cross_Reel_R"})

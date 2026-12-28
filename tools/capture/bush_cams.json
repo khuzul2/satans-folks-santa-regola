@@ -1,0 +1,86 @@
+{
+ "_comment": "The bushes (P3-157): four places where several stand together, two in the wood and two at the village's edges.",
+ "conditions": [
+  {
+   "name": "night_lantern",
+   "hour": 23.0,
+   "lantern": true
+  },
+  {
+   "name": "noon",
+   "hour": 12.0
+  }
+ ],
+ "views": [
+  {
+   "name": "wood_a",
+   "pos": [
+    17.28,
+    1.62,
+    241.14
+   ],
+   "look": [
+    14.88,
+    0.75,
+    243.54
+   ],
+   "fov": 70
+  },
+  {
+   "name": "wood_b",
+   "pos": [
+    9.6,
+    1.62,
+    294.1
+   ],
+   "look": [
+    9.52,
+    0.75,
+    297.0
+   ],
+   "fov": 70
+  },
+  {
+   "name": "edge_w",
+   "pos": [
+    -68.48,
+    1.62,
+    10.9
+   ],
+   "look": [
+    -71.88,
+    0.75,
+    10.9
+   ],
+   "fov": 70
+  },
+  {
+   "name": "edge_e",
+   "pos": [
+    88.55,
+    1.62,
+    106.1
+   ],
+   "look": [
+    91.69,
+    0.75,
+    107.4
+   ],
+   "fov": 70
+  },
+  {
+   "name": "close",
+   "pos": [
+    89.75,
+    1.62,
+    106.6
+   ],
+   "look": [
+    91.69,
+    0.7,
+    107.4
+   ],
+   "fov": 70
+  }
+ ]
+}

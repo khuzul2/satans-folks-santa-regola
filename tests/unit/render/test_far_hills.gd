@@ -243,7 +243,7 @@ func test_the_far_road_is_taken_from_the_whole_track() -> void:
 ## LORE-3: a corner of the terrain 130 m from the well's west side stood out as a pale slab, for the far tone was only half laid on
 ## there. At the terrain's edge it is whole wherever the village sees that edge, and the ground and its stand-in agree on it.
 func test_the_terrains_edge_has_the_far_tone_before_the_backdrop_shows() -> void:
-	var ground: String = FileAccess.get_file_as_string("res://shaders/master_world.gdshader")
+	var ground: String = FileAccess.get_file_as_string("res://shaders/inc/master_world.gdshaderinc")
 	var stand_in: String = FileAccess.get_file_as_string("res://shaders/far_terrain.gdshader")
 	for head: String in ["float far_edge_k(vec2 xz) {", "float far_hill_near(float dist, float edge_k) {"] as Array[String]:
 		var body: String = ground.get_slice(head, 1).get_slice("\n}", 0)
@@ -269,6 +269,6 @@ func test_the_terrains_far_edge_is_the_backdrops_wood() -> void:
 		var want: String = backdrop.get_slice(there, 1).get_slice(";", 0)
 		assert_true(backdrop.contains(there), there)
 		assert_eq(copy.get_slice(here, 1).get_slice(";", 0).replace("far_canopy_noise(", "vnoise("), want, here)
-	for path: String in ["res://shaders/master_world.gdshader", "res://shaders/far_terrain.gdshader"] as Array[String]:
+	for path: String in ["res://shaders/inc/master_world.gdshaderinc", "res://shaders/far_terrain.gdshader"] as Array[String]:
 		var code: String = FileAccess.get_file_as_string(path)
 		assert_true(code.contains("far_canopy(v_world_pos)") and code.contains("(1.0 - far_wood)"), path + " takes its colour and loses its gloss")

@@ -188,12 +188,12 @@ func test_rock_colliders_are_no_taller_than_their_mesh() -> void:
 		var info: Dictionary = _field.species[species_name]
 		if info["kind"] != "rock":
 			continue
-		var packed: PackedScene = load(JsonUtil.get_string(JsonUtil.get_dict(infos, str(species_name)), "mesh")) as PackedScene
-		var root: Node3D = packed.instantiate() as Node3D
-		var mi: MeshInstance3D = VegetationField._first_mesh(root)
-		var mesh_h: float = (VegetationField._relative_transform(mi, root) * mi.mesh.get_aabb()).size.y
-		root.free()
-		var scale_range: Array = JsonUtil.get_array(JsonUtil.get_dict(infos, str(species_name)), "scale")
+		var levels: Array[Dictionary] = info["levels"]
+		var near: Mesh = levels[0]["mesh"]
+		var stands: Transform3D = levels[0]["xform"]
+		var mesh_h: float = (stands * near.get_aabb()).size.y
+		var planted: String = str(species_name).get_slice("~", 0)     # another shape of a species has no entry of its own
+		var scale_range: Array = JsonUtil.get_array(JsonUtil.get_dict(infos, planted), "scale")
 		var max_scale: float = 1.0 if scale_range.size() < 2 else JsonUtil.to_float(scale_range[1])
 		var tallest: float = _field.collider_max_height.get(species_name, 0.0)
 		assert_true(tallest > 0.0, "%s has colliders" % species_name)
@@ -240,6 +240,32 @@ func test_nobody_walks_into_a_boulder() -> void:
 	assert_true(deepest < 0.12, "a ray gets %.2f m into a boulder" % deepest)
 
 
+## P3-89: a boulder leans with the slope it lies on, so that the ground hides its lower rim on every side.
+func test_no_boulder_hangs_over_the_slope() -> void:
+	var rims: int = 0
+	var worst: float = 0.0
+	for child: Node in _field.coarse_node.get_children():
+		var mmi: MultiMeshInstance3D = child as MultiMeshInstance3D
+		if not str(mmi.name).begins_with("rock-medium-"):
+			continue
+		var rim: PackedVector3Array = PackedVector3Array()
+		for corner: Vector3 in mmi.multimesh.mesh.get_faces():
+			if corner.y < -0.4:
+				rim.append(corner)
+		assert_true(rim.size() > 0, "%s has a part in the ground" % mmi.name)
+		for i: int in range(mmi.multimesh.instance_count):
+			var at: Transform3D = mmi.global_transform * mmi.multimesh.get_instance_transform(i)
+			for corner: Vector3 in rim:
+				var there: Vector3 = at * corner
+				var over: float = there.y - _prover.field.height_at(there.x, there.z)
+				if over > 0.15:
+					print("boulder ", mmi.name, " ", at.origin, " s ", at.basis.get_scale().x, " over ", over)
+				worst = maxf(worst, over)
+				rims += 1
+	assert_true(rims > 2000, "corners looked at (%d)" % rims)
+	assert_true(worst < 0.15, "a boulder's rim is %.2f m over the ground" % worst)
+
+
 func test_tree_colliders_follow_the_trunk_shape_offset() -> void:
 	var packed: PackedScene = load("res://scenes/props/nature/pine-1.tscn") as PackedScene
 	var root: Node3D = packed.instantiate() as Node3D
@@ -249,6 +275,63 @@ func test_tree_colliders_follow_the_trunk_shape_offset() -> void:
 	var info: Dictionary = _field.species["pine-1"]
 	var got: Vector3 = info["offset"]
 	assert_true(got.distance_to(want) < 0.001, "collider offset %s matches the Trunk/Shape node %s" % [got, want])
+
+
+## The trees' scenes hold copies of the forged meshes. A new atlas with old scenes shows torn boughs and bare tops, and nothing else tells.
+func test_tree_scenes_hold_the_forged_meshes_as_they_are() -> void:
+	for tree: String in BuildTreeScenes.TREES:
+		var kept: Node = (load("res://scenes/props/nature/%s.tscn" % tree) as PackedScene).instantiate()
+		var forged: Node = (load(BuildTreeScenes.FORGED_LOD0 % tree) as PackedScene).instantiate()
+		var have: PackedVector2Array = _uvs(kept.get_node("Lod0"))
+		var want: PackedVector2Array = _uvs(forged)
+		assert_eq(have.size(), want.size(), "%s: corners in the scene; run tools/import/build_tree_scenes.tscn" % tree)
+		var off: float = _mean(have).distance_to(_mean(want))        # the import may put the corners in another order
+		assert_true(off < 0.001, "%s: picture places in the scene are %.4f off on average; run tools/import/build_tree_scenes.tscn" % [tree, off])
+		kept.free()
+		forged.free()
+
+
+func _mean(places: PackedVector2Array) -> Vector2:
+	var sum: Vector2 = Vector2.ZERO
+	for p: Vector2 in places:
+		sum += p
+	return sum / maxf(places.size(), 1.0)
+
+
+func _uvs(root: Node) -> PackedVector2Array:
+	var out: PackedVector2Array = PackedVector2Array()
+	for n: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var mesh: Mesh = (n as MeshInstance3D).mesh
+		for s: int in mesh.get_surface_count():
+			var uv: PackedVector2Array = mesh.surface_get_arrays(s)[Mesh.ARRAY_TEX_UV]
+			out.append_array(uv)
+	return out
+
+
+## The village's pollards (P3-159) are solid where their trunk is seen, not beside it, and each shape has lighter levels of its own.
+func test_pollards_are_solid_at_their_trunk_and_bring_their_own_levels() -> void:
+	for tree: String in ["pollard", "pollard-bare"]:
+		var one: Dictionary = _field.species[tree]
+		var other: Dictionary = _field.species[VegetationField.OTHER_NAME % [tree, 1]]
+		var first: Array[Dictionary] = one["levels"]
+		var second: Array[Dictionary] = other["levels"]
+		assert_eq(first.size(), 3, "%s: levels" % tree)
+		assert_eq(second.size(), 3, "%s: levels of its other shape" % tree)
+		for k: int in range(mini(first.size(), second.size())):
+			assert_ne(first[k]["mesh"], second[k]["mesh"], "%s: level %d of the other shape is its own" % [tree, k])
+	var space: PhysicsDirectSpaceState3D = _prover.world.get_world_3d().direct_space_state
+	var places: PackedVector3Array = _field.positions_of("pollard")
+	assert_eq(places.size(), 12, "pollards in the village")
+	for p: Vector3 in places:
+		var at: Vector3 = Vector3(p.x, _prover.field.height_at(p.x, p.z) + 1.0, p.z)
+		for way: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+			var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(at + way * 0.9, at, Layers.WORLD))
+			assert_false(hit.is_empty(), "pollard at %s: nothing solid from %s" % [p, way])
+			if hit.is_empty():
+				continue
+			var there: Vector3 = hit["position"]
+			var out: float = at.distance_to(there)
+			assert_true(out > 0.3 and out < 0.6, "pollard at %s: solid %.2f m from its middle, from %s" % [p, out, way])
 
 
 ## The firs' solid trunks are thin; their low boughs still hide who stands behind them, and stop nobody's way.

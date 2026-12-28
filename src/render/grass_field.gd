@@ -36,7 +36,6 @@ const COVER_SWARD_PATH: String = "res://assets/forged/groundcover/cover_sward.pn
 const FERN_SHADER_PATH: String = "res://shaders/grass_fern.gdshader"
 const FERN_MODELS: Array[String] = ["res://assets/forged/nature/fern-wood-1.glb", "res://assets/forged/nature/fern-wood-2.glb"]
 const FERN_TEXTURE_PATH: String = "res://assets/forged/textures/tex_fern/albedo.webp"
-const BUSH_SHADER_PATH: String = "res://shaders/bush.gdshader"
 const WEED_SHADER_PATH: String = "res://shaders/weed.gdshader"
 const WEED_TEXTURE_PATH: String = "res://assets/forged/textures/tex_weeds/albedo.webp"
 ## What stands in for the kit's low plants and flowers (P3-155, tools/forge/build_weeds.py), by the first of these names that theirs begins
@@ -47,8 +46,20 @@ const WEED_MODELS: Dictionary[String, Array] = {
 	"plant-7": ["res://assets/forged/nature/weed-balm.glb"],
 	"flower-": ["res://assets/forged/nature/weed-stalks.glb"],
 }
+## The mask before anything is painted on it: where leaves, needles and moss lie under the trees instead of turf (tools/world/scatter_forest.py).
+const WOODS_BARE_PATH: String = "res://assets/forged/world/woods_bare.png"
 const KIT_NATURE_KEY: String = "_nature_quaternius-stylized-nature-megakit_"
-## Kit meshes swapped for procedural foliage (PM1-R5-F): the two-tone card bushes become scrub made of many small soft leaves.
+## Shrubs in place of the kit's bushes (P3-157, tools/forge/build_bushes.py); those with flowers stand bare in this season.
+const BUSHES: Array[String] = [
+	"res://assets/forged/nature/bush-hazel-a.glb", "res://assets/forged/nature/bush-dogwood-a.glb", "res://assets/forged/nature/bush-bramble-a.glb",
+	"res://assets/forged/nature/bush-hazel-b.glb", "res://assets/forged/nature/bush-dogwood-b.glb", "res://assets/forged/nature/bush-bramble-b.glb",
+	"res://assets/forged/nature/bush-bare-a.glb",
+]
+const BARE_BUSHES: Array[String] = ["res://assets/forged/nature/bush-bare-a.glb", "res://assets/forged/nature/bush-bare-b.glb"]
+const BUSH_TEXTURE_PATH: String = "res://assets/forged/textures/tex_bushes/albedo.webp"
+const BUSH_SWAY_M: float = 1.5                    # at this height a bush sways as far as a weed does at its tip
+const BUSH_VALUE: float = 0.030                   # darker than the weeds and with more of the leaves' own light and dark:
+const BUSH_EVENING: float = 0.55                  # a bush is a mass, and its leaves would run together
 const BUSH_MESH_KEY: String = "_nature_quaternius-stylized-nature-megakit_bush-common"
 const GROUP: StringName = &"grass_field"
 const MASK_SIZE: int = 1024
@@ -91,8 +102,7 @@ var _player: Node3D = null
 var _has_cells: bool = false
 var _fern_meshes: Array[Mesh] = []
 var _fern_material: ShaderMaterial = null
-var _bush_mesh: ArrayMesh = null
-var _bush_materials: Dictionary = {}
+var _bush_material: ShaderMaterial = null
 var _weed_meshes: Dictionary[String, Mesh] = {}
 var _weed_material: ShaderMaterial = null
 
@@ -252,11 +262,12 @@ static func _make_height_texture(field: HeightField) -> ImageTexture:
 
 
 ## Footprints of the buildings (their IndoorZone boxes) and the holes, painted at 1 m: R 1 inside (a hair outside the
-## walls), 0.5 in a ring around the walls where tufts may grow; G the holes. B and A are the autumn's (AutumnGround).
+## walls), 0.5 in a ring around the walls where tufts may grow; G the holes and the bare floor under the trees (WOODS_BARE_PATH).
+## B and A are the autumn's (AutumnGround).
 func rebuild_mask() -> void:
 	if mask_image == null:
 		return
-	mask_image.fill(Color(0.0, 0.0, 0.0, AutumnGround.OPEN_FROST))
+	mask_image.copy_from((load(WOODS_BARE_PATH) as Texture2D).get_image())
 	var root: Node = get_tree().root if is_inside_tree() else null
 	if root != null:
 		for zone: IndoorZone in _find_zones(root):
@@ -678,22 +689,27 @@ func _restyle_node(mmi: MultiMeshInstance3D) -> void:
 			return
 
 
-## Kit bushes (hard two-tone card blotches) become scrub: a dome of many small, soft-edged leaf clusters in dark green-brown.
+## The shrub that stands at a place (the names of its cell and node).
+static func bush_model(place: String, flowers: bool) -> String:
+	var models: Array[String] = BARE_BUSHES if flowers else BUSHES
+	return models[posmod(place.hash(), models.size())]
+
+
+## The kit's bushes become shrubs of the late autumn. A cell of the vegetation field has one kind of them, its neighbours others.
 func _restyle_bush(mmi: MultiMeshInstance3D, flowers: bool) -> void:
-	if _bush_mesh == null:
-		_bush_mesh = FoliageMeshBuilder.build_bush(tuning.bush_cards, tuning.bush_radius_m, tuning.bush_height_m, tuning.bush_card_m)
-	var key: int = 1 if flowers else 0
-	var mat: ShaderMaterial = null
-	if _bush_materials.has(key):
-		mat = _bush_materials[key]
-	if mat == null:
-		mat = ShaderMaterial.new()
-		mat.shader = load(BUSH_SHADER_PATH) as Shader
-		mat.set_shader_parameter(&"blossom", 1.0 if flowers else 0.0)
-		mat.set_shader_parameter(&"mesh_height", maxf(_bush_mesh.get_aabb().size.y, 0.05))
-		_bush_materials[key] = mat
-	mmi.multimesh.mesh = _bush_mesh
-	mmi.material_override = mat
+	var path: String = bush_model(String(mmi.get_parent().name) + String(mmi.name), flowers)
+	if not _weed_meshes.has(path):
+		_weed_meshes[path] = model_mesh(path)
+	if _bush_material == null:
+		_bush_material = ShaderMaterial.new()
+		_bush_material.shader = load(WEED_SHADER_PATH) as Shader
+		_bush_material.set_shader_parameter(&"leaf_tex", load(BUSH_TEXTURE_PATH) as Texture2D)
+		_bush_material.set_shader_parameter(&"mesh_height", BUSH_SWAY_M)
+		_bush_material.set_shader_parameter(&"round_shape", true)
+		_bush_material.set_shader_parameter(&"value", BUSH_VALUE)
+		_bush_material.set_shader_parameter(&"evening", BUSH_EVENING)
+	mmi.multimesh.mesh = _weed_meshes[path]
+	mmi.material_override = _bush_material
 
 
 ## The kit's low plants become weeds with real leaves; the material tells green leaves from withered ones by their picture.

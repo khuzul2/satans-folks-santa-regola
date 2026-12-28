@@ -174,3 +174,38 @@ func test_the_console_pins_the_moon() -> void:
 	assert_eq(MoonRules.forced, -1)
 	commands.run("moon full")
 	assert_eq(commands.errors, 1)
+
+
+func _moon_seen(hour: float, weather: int) -> float:
+	_env.force_state(weather, 1)
+	_env.apply_hour(hour)
+	return _env.sky_moon.w
+
+
+func test_the_moon_stands_in_the_sky_of_a_moonlit_night_only() -> void:
+	MoonRules.forced = 1
+	assert_almost(_moon_seen(23.0, Enums.Weather.CLEAR), 1.0, 0.0001)
+	for weather: int in [Enums.Weather.FOG, Enums.Weather.RAIN, Enums.Weather.STORM, Enums.Weather.DRIZZLE]:
+		assert_almost(_moon_seen(23.0, weather), 0.0, 0.0001, "weather %d" % weather)
+	assert_almost(_moon_seen(12.0, Enums.Weather.CLEAR), 0.0, 0.0001, "by day")
+	MoonRules.forced = 0
+	assert_almost(_moon_seen(23.0, Enums.Weather.CLEAR), 0.0, 0.0001, "a dark night")
+
+
+func test_the_moon_is_where_its_light_comes_from() -> void:
+	MoonRules.forced = 1
+	for hour: float in [20.0, 23.0, 3.0]:
+		_moon_seen(hour, Enums.Weather.CLEAR)
+		var toward: Vector3 = _env.moon.global_basis.z
+		assert_true(Vector3(_env.sky_moon.x, _env.sky_moon.y, _env.sky_moon.z).is_equal_approx(toward), "%.0f" % hour)
+		assert_true(toward.y > 0.0, "above the horizon at %.0f" % hour)
+
+
+func test_the_moon_is_gone_at_the_highest_shadow() -> void:
+	assert_almost(SkyDome.moon_shown(1.0, 5.0), 1.0)
+	assert_almost(SkyDome.moon_shown(1.0, 6.0), 0.0)
+
+
+func test_the_moon_in_the_sky_lights_nothing() -> void:
+	var code: String = (load(SkyDome.SHADER) as Shader).code
+	assert_true(code.contains("!AT_CUBEMAP_PASS && g_sky_moon.w > 0.0"), "kept out of the reflections, which are the sky's light")

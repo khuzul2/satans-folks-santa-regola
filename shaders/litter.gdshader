@@ -19,6 +19,7 @@ uniform float dry_soil : hint_range(0.0, 4.0) = 1.9;           // soil on dry gr
 uniform float wet_value : hint_range(0.0, 1.0) = 0.27;         // soaked by rain, as the mud round them darkens
 uniform float reach = 26.0;                                    // metres from the eye where the last piece has gone into the ground
 uniform float sink = 0.13;                                     // how deep: the tallest stone
+uniform bool fold = false;                                     // tall things bow down to the ground instead: brushwood, boughs
 uniform float blade_px = 0.0011;                               // half a pixel at 1 m: a straw is never drawn thinner, or it flickers
 
 varying vec3 v_local;
@@ -37,7 +38,7 @@ void vertex() {
 	float day_k = mud_day_k(g_time_of_day);
 	v_tone = value * mix(1.0, wet_value, clamp(g_wetness, 0.0, 1.0)) * mix(night_value, 1.0, day_k) * mix(1.0, dry_soil, UV2.x * INSTANCE_CUSTOM.x * day_k * (1.0 - g_wetness));
 	VERTEX += TANGENT * UV.x * max(blade_px * dist - 0.0022, 0.0);
-	VERTEX.y -= sink * gone;
+	VERTEX.y = fold ? mix(VERTEX.y, min(VERTEX.y, 0.0) - 0.01, gone) : VERTEX.y - sink * gone;
 	if (gone >= 1.0 || au_in_pit(org.xz, 0.3)) {
 		VERTEX = vec3(0.0);                                     // all corners in one point: nothing is drawn (never 0/0: what a card does with that is its own affair)
 	}

@@ -1,0 +1,72 @@
+{
+ "_comment": "Firs from close by (P3-158): right in front of the face, young ones at the roadside, and two wider views of the forest road.",
+ "conditions": [
+  {
+   "name": "night_lantern",
+   "hour": 23.0,
+   "lantern": true
+  },
+  {
+   "name": "noon",
+   "hour": 12.0
+  }
+ ],
+ "views": [
+  {
+   "name": "face",
+   "pos": [
+    -1.75,
+    1.65,
+    170.6
+   ],
+   "look": [
+    -4.05,
+    1.75,
+    170.83
+   ],
+   "fov": 70
+  },
+  {
+   "name": "saplings",
+   "pos": [
+    -2.6,
+    1.6,
+    166.6
+   ],
+   "look": [
+    -4.91,
+    0.75,
+    167.36
+   ],
+   "fov": 70
+  },
+  {
+   "name": "firs_east",
+   "pos": [
+    0.0,
+    1.7,
+    216.0
+   ],
+   "look": [
+    8.66,
+    2.4,
+    211.0
+   ],
+   "fov": 70
+  },
+  {
+   "name": "road",
+   "pos": [
+    0.0,
+    1.7,
+    230.0
+   ],
+   "look": [
+    0.0,
+    2.2,
+    215.0
+   ],
+   "fov": 70
+  }
+ ]
+}

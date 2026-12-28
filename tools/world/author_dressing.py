@@ -96,6 +96,8 @@ CLS = {
     "dr/rubble": dict(SMALL, end=44, flat=True), "dr/cart_broken": dict(BIG, end=110, solid=True, box=(3.6, 1.0, 1.5), r=1.8),
     "dr/puddle_mud": dict(SMALL, end=40, flat=True), "dr/nettles": dict(SMALL, end=44), "dr/boards_leaning": dict(SMALL, end=44),
     "forged/hanging_bundles": dict(TINY, end=34),
+    "forged/hide_bed": dict(SMALL, end=26, shadow=True), "forged/hide_bench": dict(SMALL, end=26, shadow=True),      # tools/forge/furs
+    "forged/hide_stool": dict(SMALL, end=26, shadow=True), "forged/hide_floor": dict(SMALL, end=26),
     "dr/hen_coop": dict(SMALL, end=60, solid=True, box=(1.6, 1.0, 0.9), r=0.7), "dr/midden": dict(SMALL, end=50, r=0.0),
     "dr/dirt_path": dict(TINY, end=40, flat=True), "dr/dirt_path_long": dict(TINY, end=40, flat=True),
     "dr/bean_poles": dict(SMALL, end=50, r=0.0), "dr/cabbage_rows": dict(SMALL, end=44, r=0.0),
@@ -140,7 +142,7 @@ def mesh_path(key):
     alias, piece = key.split("/", 1)
     if alias == "dr":
         return "res://scenes/world/props/dressing/%s.tscn" % piece
-    if alias == "forged" and not piece.startswith(("wattle_", "dry_wall_", "shed_", "fallen_trunk_")):
+    if alias == "forged" and not piece.startswith(("wattle_", "dry_wall_", "shed_", "fallen_trunk_", "hide_b", "hide_s", "hide_fl")):
         return "res://scenes/props/forged/%s.tscn" % piece
     if alias == "forged":
         return "res://assets/forged/props/%s.glb" % piece
@@ -876,6 +878,11 @@ def dress_inn_interior():
         f("dr/droppings", x, z, r.uniform(0, 360), 1.0, y=FY + 0.012, fl=FLOAT)
     for (x, z) in [(0.2, -4.2), (-2.7, -5.1), (2.2, -6.6), (-3.2, -2.8), (3.0, -1.6)]:
         f("dr/crockery_shards", x, z, r.uniform(0, 360), 1.0, y=FY + 0.012, fl=FLOAT)
+    # shaggy hides, each fallen over just this piece of furniture (tools/forge/furs/build.py): where nobody sits, and by the fire
+    f("forged/hide_bench", 1.2, -4.5, 0.0, 1.0, y=FY)
+    f("forged/hide_bench", -1.25, -4.2, 180.0, 1.0, y=FY)
+    f("forged/hide_stool", 2.2, -1.5, -20.0, 1.0, y=FY)
+    f("forged/hide_floor", 2.0, -2.95, 70.0, 1.0, y=FY + 0.015, fl=FLOAT)
     f("dr/firewood_stack", 3.84, -0.95, 270.0, 1.0, y=FY)
     f("dr/firewood_stack", 3.84, -7.1, 270.0, 1.0, y=FY, fl=0) if False else None
     f("dr/sacks", -3.3, -7.4, 15.0, 1.0, y=FY)
@@ -913,6 +920,7 @@ def dress_inn_interior():
     f("dr/web_corner", -5.9, -7.88, 0.0, 1.0, y=UY + 2.95)
     # ---- the player's room (x 0..4, z -6..0, floor UY)
     f("dr/straw_mattress", 2.75, -4.45, 0.0, 1.0, y=UY + 0.29)
+    f("forged/hide_bed", 2.75, -4.45, 0.0, 1.0, y=UY + 0.29)
     r2 = random.Random(231)          # R2-I: scattered straw under and around the bed, drifts against the walls (own stream: nothing above shifts)
     for (x, z, sc) in [(2.0, -3.6, 1.3), (3.45, -3.5, 1.1), (2.1, -5.3, 1.2), (3.5, -5.2, 1.0), (1.5, -4.5, 1.1), (2.75, -2.2, 1.0)]:
         f("dr/straw_floor", x + r2.uniform(-0.15, 0.15), z + r2.uniform(-0.15, 0.15), r2.uniform(0, 360), sc, y=UY + 0.009, fl=FLOAT)

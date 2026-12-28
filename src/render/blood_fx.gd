@@ -34,6 +34,7 @@ const STAIN_UNIFORM_AMOUNT: StringName = &"blood_amount"
 const STAIN_UNIFORM_DRY: StringName = &"blood_dry"
 const WOUND_UNIFORMS: Array[StringName] = [&"wound_a", &"wound_b", &"wound_c", &"wound_d"]
 const ZONE_UNIFORM: StringName = &"blood_zone"
+const WORLD_BODY: String = "res://shaders/inc/master_world.gdshaderinc"     # a shader that includes it takes blood in a zone, as weapons do
 const BLUNT_FLAG: float = 10.0                   # added to the zone's length: blood on wood too (master_world)
 const WOUND_AGE_UNIFORM: StringName = &"wound_age"
 const MAX_SPLATS: int = 4
@@ -1734,7 +1735,7 @@ func _has_zone_uniform(mi: MeshInstance3D) -> bool:
 			mats.append(m)
 	for m: Material in mats:
 		var sm: ShaderMaterial = m as ShaderMaterial
-		if sm != null and sm.shader != null and sm.shader.code.contains("blood_zone_k("):
+		if sm != null and sm.shader != null and (sm.shader.code.contains("blood_zone_k(") or sm.shader.code.contains(WORLD_BODY)):
 			return true
 	return false
 
@@ -1788,4 +1789,4 @@ func _has_blood_uniform(mi: MeshInstance3D) -> bool:
 
 
 func _includes_blood(code: String) -> bool:
-	return code.contains("blood.gdshaderinc")
+	return code.contains("blood.gdshaderinc") or code.contains(WORLD_BODY)

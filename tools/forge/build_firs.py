@@ -8,6 +8,8 @@ seen from the side. Level 0 also gets the bare wood near the trunk as a stick. R
 time too. numpy and PIL only, deterministic.
 Heights and feet are those of the firs they stand in for, so the places in vegetation.json, their scales and their solid trunks hold.
 Vertex colour red is the shade inside the crown (needles.gdshader).
+Afterwards: tools/forge/build_trees.py for the far cards, an import, and tools/import/build_tree_scenes.tscn, because scenes/props/nature/pine-*.tscn hold
+their own copies of these meshes: with old scenes and a new tex_fir_boughs the game shows torn boughs and bare tops.
 """
 from __future__ import annotations
 
@@ -116,7 +118,7 @@ def branch(leaf: Surface, bark: Surface, line: np.ndarray, stretch: float, level
     side = unit(np.cross(way, UP))
     over = np.cross(side, way)
     out = unit((p - axis) * np.array([1.0, 0.0, 1.0]))
-    px = SKEL["atlas"]
+    px = np.array(SKEL["atlas"])
     # seen from above: a shallow roof, its edges a little lower than the branch
     x, y, w, h = g["top_px"]
     first, last = trim(g["top_px"], s, g["end"])
@@ -138,7 +140,7 @@ def branch(leaf: Surface, bark: Surface, line: np.ndarray, stretch: float, level
     leaf.grid(pos, nor, uv, shade(pos))
     if s0 > 0.0:
         t = np.linspace(0, g["leaves_from"] + 0.35, 3) * k
-        tube(bark, along(line, t), np.array([0.017, 0.012, 0.005]) * stretch, 3)
+        tube(bark, along(line, t), np.array([0.011, 0.009, 0.004]) * stretch, 3)
 
 
 def build(rec: dict, level: int) -> tuple[Surface, Surface]:

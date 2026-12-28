@@ -102,11 +102,10 @@ extends Resource
 @export var cloud_day_out_from: float = 16.5         # ... and fall to the dusk share between these
 @export var cloud_day_out_to: float = 18.5
 @export var cloud_twilight: float = 0.45             # their share at dawn and dusk
-@export var cloud_scale: float = 1.9                 # noise cells across the dome: larger makes smaller clouds
-@export var cloud_depth: float = 1.0                # brightness of a cloud over a gap, as a share of the sky
-@export var cloud_mean: float = 0.35                  # the pattern's mean: keeps the sky's average as it was
+@export var cloud_depth: float = 3.0                # how strongly the clouds stand out: 1 as they were photographed, more against the haze before them
 @export var cloud_step_h: float = 0.05               # the clouds move in steps of this many game hours ...
-@export var cloud_cells_per_hour: float = 0.35       # ... this far per game hour
+@export var cloud_turns_per_hour: float = 0.008      # ... this share of a whole turn round the valley per game hour
+@export var cloud_noon_turn: float = 0.154           # at noon the brightest part of the cover stands in the south, before the sun
 @export var rain_day_ambient_mul: float = 1.0      # LOOK-2: ambient light of a rainy day against the rain layer; never at night
 @export var rain_day_sky_mul: float = 1.0          # the same again outdoors only: the light of a sky full of rain comes from everywhere
 @export var drizzle_day_ambient_mul: float = 1.0   # MOOD-6: ambient light of a drizzly day against the overcast layer; never at night

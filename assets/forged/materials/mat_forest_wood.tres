@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" load_steps=6 format=3]
+
+[ext_resource type="Shader" path="res://shaders/forest_wood.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_forest_wood/albedo.webp" id="2"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_forest_wood/normal.webp" id="3"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_forest_wood/ao.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_forest_wood/roughness.png" id="5"]
+
+[resource]
+resource_name = "mat_forest_wood"
+render_priority = 0
+shader = ExtResource("1")
+shader_parameter/albedo_tex = ExtResource("2")
+shader_parameter/normal_tex = ExtResource("3")
+shader_parameter/ao_tex = ExtResource("4")
+shader_parameter/roughness_tex = ExtResource("5")
+shader_parameter/moss = 0.55
+shader_parameter/moss_low = 0.5
