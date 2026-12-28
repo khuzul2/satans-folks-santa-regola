@@ -43,9 +43,11 @@ func test_who_is_killed_in_the_middle_does_not_finish() -> void:
 	await frames(20)
 	assert_not_null(voice.speaking, "said outside a talk")
 	assert_true(voice._placed.global_position.distance_to(talks.face_of(speaker)) < 0.1, "from his head")
+	assert_eq(voice.speaker(), speaker, "his mouth moves")
 	speaker.die(hit_info(500.0, 0.0, Enums.BodyPart.TORSO))
 	await frames(3)
 	assert_null(voice.speaking, "cut short")
+	assert_null(voice.speaker())
 
 
 func test_the_baker_is_heard() -> void:
@@ -57,10 +59,13 @@ func test_the_baker_is_heard() -> void:
 	assert_eq(voice.speaking.voice, SPEAKER)
 	assert_true(voice._placed.playing)
 	assert_true(voice._placed.global_position.distance_to(talks.speaker_face()) < 0.1, "from where his head is")
+	assert_eq(voice.speaker(), speaker, "in a talk too")
+	assert_true(voice.heard_s() > 0.0, "%.2f s in" % voice.heard_s())
 	assert_true(voice._placed.global_position.y > 1.0, "at %.2f m" % voice._placed.global_position.y)
 	talk.choose(0)
 	await frames(20)
 	assert_eq(voice.speaking.voice, TalkVoice.player_voice(), "the answer first")
+	assert_null(voice.speaker(), "nobody's mouth moves for the player")
 	assert_true(voice._flat.playing)
 	assert_eq(voice._queue[0].voice, SPEAKER, "then his next line")
 	talks.close(&"harm")
