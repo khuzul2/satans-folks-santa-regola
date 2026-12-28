@@ -45,7 +45,7 @@ func _ready() -> void:
 
 
 func _mesh(house: Node3D, node: MeshInstance3D, bin: FileAccess, surfaces: Array[Dictionary]) -> void:
-	if node.mesh == null:
+	if node.mesh == null or node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 		return
 	var to_house: Transform3D = house.global_transform.affine_inverse() * node.global_transform
 	for s: int in node.mesh.get_surface_count():

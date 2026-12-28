@@ -5,6 +5,8 @@ extends TestCase
 const MASTER: String = "res://shaders/master_world.gdshader"
 const HIDE: String = "mat_hide"             # the raw hides in the square keep their red at every Shadow level: a shader of their own
 const HIDE_SHADER: String = "res://shaders/raw_hide.gdshader"
+const IVY: String = "mat_ivy"               # the ivy on the walls takes the day's leaf green (test_leaf_green.gd): leaves, bark and shoots from one picture
+const IVY_SHADER: String = "res://shaders/ivy.gdshader"
 ## The Nardis Waterfall stands in the far valley wall: its rock wears that wall's shader, and nardis_fall.gd lays the moving water
 ## over a plain stand-in.
 const FAR_ROCK: String = "mat_nardis_rock"
@@ -35,7 +37,7 @@ func test_kit_materials_use_the_master_shader() -> void:
 		assert_true(mat is ShaderMaterial, base + " is a ShaderMaterial")
 		if mat is ShaderMaterial:
 			var sm: ShaderMaterial = mat
-			var want: String = HIDE_SHADER if base == HIDE else FAR_ROCK_SHADER if base == FAR_ROCK else MASTER
+			var want: String = HIDE_SHADER if base == HIDE else IVY_SHADER if base == IVY else FAR_ROCK_SHADER if base == FAR_ROCK else MASTER
 			assert_eq(sm.shader.resource_path, want, base + " uses its shader")
 	assert_true(seen >= 35, "all kit materials found")
 

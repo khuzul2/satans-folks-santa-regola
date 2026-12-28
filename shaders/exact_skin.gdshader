@@ -110,6 +110,7 @@ uniform float day_nap_rim : hint_range(0.0, 3.0) = 0.8;        // soft light on 
 uniform float day_skin_gain : hint_range(1.0, 3.0) = 1.0;       // the living: skin is the brightest thing of a person
 uniform float day_skin_top : hint_range(0.1, 1.0) = 0.62;       // lifted skin stays under this (about 0.55 on screen at noon)
 uniform float day_blotch : hint_range(0.0, 1.0) = 0.7;          // share of the large blotches taken out of the wool
+uniform bool own_arms = false;                                   // the player's arms: held things, and still a person by day
 group_uniforms;
 
 // Skin up close, the living only (day_warmth above 0; head and hands): pores and oily patches on bare skin, and wet eyes (the
@@ -323,7 +324,7 @@ void fragment() {
 	float day_blood = 0.0;       // 0-1: blood here takes its day colours (people's cloth, never skin)
 	float weave = 1.0;
 	// uniforms only in the condition: animals, demons, shades, the player's arms and every body at night read no mask
-	if (vm_params.x <= 0.0 && (day_cloth > 0.0 || day_warmth != 0.0) && people_day_factor(g_time_of_day) > 0.0) {
+	if ((vm_params.x <= 0.0 || own_arms) && (day_cloth > 0.0 || day_warmth != 0.0) && people_day_factor(g_time_of_day) > 0.0) {
 		float day = people_day_factor(g_time_of_day) * float(v_cap < 0.5);
 		vec4 cls = texture(mask_tex, UV);
 		// cloth and leather only: not skin, not the hands, not an eyeball (the head's part without any class)

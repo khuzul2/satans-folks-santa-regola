@@ -2,29 +2,29 @@
   "ad_row": "Hand lantern",
   "bounds": {
     "max": [
-      0.102,
-      0.061,
-      0.102
+      0.1011,
+      0.0606,
+      0.1022
     ],
     "min": [
-      -0.102,
-      -0.269,
-      -0.102
+      -0.1017,
+      -0.2693,
+      -0.1015
     ],
     "size": [
-      0.204,
-      0.33,
-      0.204
+      0.2027,
+      0.3299,
+      0.2038
     ]
   },
-  "budget_triangles": 1600,
-  "builder": "held_sculpt.hand_lantern",
-  "bytes": 40492,
+  "budget_triangles": 24000,
+  "builder": "tools/forge/lantern/lantern.py",
+  "bytes": 527244,
   "file": "assets/forged/held/hand_lantern.glb",
   "id": "hand_lantern",
   "kind": "made",
-  "length_error_pct": 0.0,
-  "length_m": 0.33,
+  "length_error_pct": -0.03,
+  "length_m": 0.3299,
   "length_ok": true,
   "markers": {
     "flame": [
@@ -39,14 +39,12 @@
     ]
   },
   "materials": [
-    "held_flame",
-    "held_forged",
-    "held_pane",
-    "held_wax"
+    "held_lantern",
+    "held_pane"
   ],
-  "source": "made: Blender script tools/forge/held_sculpt.py (CC0, no third-party geometry)",
+  "source": "made: tools/forge/lantern (CC0, no third-party geometry)",
   "target_length_m": 0.33,
   "tolerance_pct": 3.0,
-  "triangles": 674,
+  "triangles": 14812,
   "units": "metres, Y up, forward -Z (Godot)"
 }

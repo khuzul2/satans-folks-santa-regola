@@ -505,16 +505,17 @@ func test_a_stuck_shaft_keeps_its_flight() -> void:
 
 
 # --- what comes with the switch, and only with it ------------------------------------------------
-const AXE_MAT: String = "mat_held_axe"
+const FROM_EDGE: StringName = &"blood_held_from_edge"
 
 
+## Surfaces on which the blood of a blow gathers from the ground edge: the hand axe's wide head, with the switch on or off.
 func _axe_heads() -> int:
 	var out: int = 0
 	for node: Node in _p.combat.rig.model.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = node as MeshInstance3D
 		for s: int in range(mi.mesh.get_surface_count()):
 			var worn: ShaderMaterial = mi.get_active_material(s) as ShaderMaterial
-			if worn != null and worn.resource_name == AXE_MAT:
+			if worn != null and worn.get_shader_parameter(FROM_EDGE) == 1.0:
 				out += 1
 	return out
 
@@ -533,7 +534,7 @@ func test_the_switch_off_keeps_the_game_as_it_was() -> void:
 	for on: bool in [false, true]:
 		ExactCuts.enabled = on
 		await _setup(AXE)
-		assert_eq(_axe_heads() > 0, on, "the hand axe's own head, switch %s" % on)
+		assert_eq(_axe_heads(), 1, "the hand axe's head takes blood from its edge, switch %s" % on)
 		assert_eq(_gore_entry(), on, "the gore row in the pause menu, switch %s" % on)
 		var a: CombatActor = await _foe(&"en_brigand", 2.0, [])
 		a._on_severed(DismemberRules.HAND_R)

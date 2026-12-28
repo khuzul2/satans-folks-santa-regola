@@ -20,7 +20,7 @@ faint = Dictionary[String, float]({
 "poi_inn/Corridor": 0.1,
 "poi_inn/StairFoot": 0.12,
 "poi_inn/StairTop": 0.1,
-"poi_church/nave_light": 0.12
+"poi_church/nave_light": 0.15
 })
 day = Dictionary[String, float]({
 "poi_inn/RoomBed": 0.07,

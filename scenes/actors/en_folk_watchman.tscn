@@ -7,7 +7,6 @@
 [ext_resource type="PackedScene" path="res://assets/forged/held/hand_lantern.glb" id="4"]
 [ext_resource type="PackedScene" path="res://assets/forged/held/hand_bell.glb" id="5"]
 [ext_resource type="Script" path="res://scenes/props/held/held_flame.gd" id="6"]
-[ext_resource type="Material" path="res://assets/forged/materials/held/mat_held_steel.tres" id="7"]
 
 [sub_resource type="CapsuleShape3D" id="Shape"]
 radius = 0.34
@@ -46,10 +45,12 @@ transform = Transform3D(1, 0, 0, 0, 0.95947, 0.28183, 0, -0.28183, 0.95947, 0.27
 [node name="Lantern" parent="Model/Armature/Skeleton3D/HipLantern/Hang" instance=ExtResource("4")]
 
 [node name="hand_lantern" parent="Model/Armature/Skeleton3D/HipLantern/Hang/Lantern" index="0"]
-surface_material_override/1 = ExtResource("7")
 cast_shadow = 0
 
-[node name="Panes" parent="Model/Armature/Skeleton3D/HipLantern/Hang/Lantern" index="1"]
+[node name="Pan" parent="Model/Armature/Skeleton3D/HipLantern/Hang/Lantern" index="1"]
+cast_shadow = 0
+
+[node name="Panes" parent="Model/Armature/Skeleton3D/HipLantern/Hang/Lantern" index="2"]
 cast_shadow = 0
 
 [node name="Flame" type="OmniLight3D" parent="Model/Armature/Skeleton3D/HipLantern/Hang" groups=["lamp"]]

@@ -9,7 +9,8 @@ its targets and `game_engine` weights (CC0). Unpack https://github.com/makehuman
 
 `python3 tools/forge/people/make.py <id> [id ...] [--from=<step>] [--jobs=N]` runs, each with its log in `<work>/<id>/<step>.log`:
 `cloth` (the clothes simulated), `bend` (long skirts in the leg poses of `recipes/leg_poses.json`), `geo`, `atlas`, `head`, `shade` (how open
-to the light each place is in the poses people are seen in), `paint`, `export`, and `face` for recipes with `"moving_face": true`.
+to the light each place is in the poses people are seen in), `paint`, `export`, `face` for recipes with `"moving_face": true`, `lit_eyes`
+for `"eyes": {"lit": true}`, `drape` for cloaks and shawls, and `sway`.
 
 ## A new person
 
@@ -47,13 +48,31 @@ the jaw and stay in front of the collar, and a moustache draws up when the mouth
 above the atlas where a blind eye has its place (`strips.MOUTH`), so nobody has both. `tools/capture/face_film` films the faces, `python
 tools/capture/face_speed.py` measures their cost on a graphics card.
 
+## Cloaks and the legs behind them
+
+`drape.py` stands the finished body in about sixty poses of its own clips, as the game draws it, and lets the cloak go out over every calf,
+shoe and piece of skirt that comes through it, hanging straight down from there. The least change of the leg shapes that does this in all the
+poses is written into them (about 5 s a person, no bake); for fighters, whose stand has no shape, also into the cloak itself. Kneeling and
+sitting keep the shapes of `bend.py`. It works on files fresh from `export`, `face` and `lit_eyes`, and `sway` has to follow it. A second
+run changes little. `"drapes": false` leaves a person out (the shade's rags, the demon's pelt, shawls that end above the legs).
+
+## What hangs loose
+
+`sway.py`, the last step, adds the blend shapes `sway_back`, `sway_fore`, `sway_left` and `sway_right` to cloaks, shawls, veils, hoods, long
+hair, aprons and floor-length skirts (about 5 s a person, no bake); in the game `ClothSway` swings them by the body's own movement and the
+wind. Each shape is worked out in the stance the person mostly has (`"stands"` in the recipe: a clip and a frame, else `Idle`), and stops at
+what lies below it. Who wears nothing loose gets no shapes. The files need the `all.blend` of their own work folder (for `face_of`, the
+wearer's) and `<work>/poses.json`. Every surface of a mesh gets the same shapes, also burning eyes that never move, or the import splits the
+body. `"sways": false` leaves a person out.
+
 ## Check
 
 The clip poses come from the game: `godot --headless --path . res://tools/forge/people/clip_poses.tscn` writes `<work>/poses.json`
 (moments: `recipes/clip_moments.json`). Then, from this folder:
 
 - `python3 check.py <id> [light]`: per pose the share of leg vertices seen through the skirt, with bones alone and with the shapes.
-- `python3 check.py <id> look out.png '[["Sitting_Idle", 0, 30]]' [parts] [plain] [light] [columns]`: a quick Cycles picture.
+- `python3 check.py <id> cloak [light]`: per pose the area of leg, shoe and skirt that shows in front of the cloak, seen from behind.
+- `python3 check.py <id> look out.png '[["Sitting_Idle", 0, 30]]' [parts] [plain] [light] [columns]`: a quick Cycles picture. Among the parts, `sway_back:0.8` puts a swing on.
 - `python3 leg_poses.py` adds poses that are missing in `recipes/leg_poses.json`, `python3 leg_poses.py guard` makes one again after its
   clip has changed; then `bend` and `export` again for every body that has it. A recipe with `"fights": true` gets the fighters' poses,
   `"bends"` names every shape a body gets, also those only for wide strides (`bend.OWN`). `SkirtBendTuning` in the game holds the same angles.

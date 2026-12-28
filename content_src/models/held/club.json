@@ -1,9 +1,0 @@
-{
-  "id": "club",
-  "kind": "sculpt",
-  "builder": "club",
-  "params": {},
-  "ad_row": "Club",
-  "budget_triangles": 1600,
-  "target_length_m": 0.79
-}

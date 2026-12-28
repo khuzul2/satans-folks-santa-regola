@@ -10,9 +10,7 @@ const MAT_DIR: String = "res://assets/forged/materials/"
 const MATERIALS: Dictionary[String, String] = {
 	"held_iron": "mat_iron.tres", "held_timber": "mat_timber.tres", "held_rust": "mat_rust.tres",
 	"held_pewter": "mat_brass.tres", "held_wax": "mat_wax.tres",
-	# P3-I: the sculpted weapons' own materials (authored dark steel, forged iron, ash, leather, horn, tow): used as authored, see make_kit
-	"held_blade": "held/mat_held_blade.tres", "held_forged": "held/mat_held_forged.tres", "held_ash": "held/mat_held_ash.tres",
-	"held_leather": "held/mat_held_leather.tres", "held_horn": "held/mat_held_horn.tres", "held_tow": "held/mat_held_tow.tres",
+	"held_forged": "held/mat_held_forged.tres",       # P3-I: used as authored, see make_kit
 }
 const HELD_STEEL_GAIN: float = 0.9          # P3-G, see make_kit
 const HELD_STEEL_METAL_MULT: float = 0.9
@@ -33,7 +31,7 @@ const OFF_HAND: StringName = &"l"
 ## P3-U: the authored poses the rig picks itself (a weapon's own come from WeaponDef.grip, see GripSpec).
 const POSE_OPEN: StringName = &"relaxed"
 const POSE_BAIL: StringName = &"lantern_bail"
-const POSE_TORCH: StringName = &"pole_38"
+const POSE_TORCH: StringName = &"fist_30"
 const POSE_ITEM: StringName = &"fist_30"
 const POSE_CRANK: StringName = &"fist_30"
 ## P3-V: with an authored carried arm, the fists that leave it for an action: the bow's string hand, the crank of the crossbow.
@@ -277,7 +275,7 @@ func has_weapon() -> bool:
 	return weapon != null
 
 
-## Draws a weapon: loads its model, finds the grip markers, builds the sweep from the mesh bounds, raises it.
+## Draws a weapon: loads its model, finds the grip markers, builds the sweep from the weapon's hit box, raises it.
 func equip(w: WeaponDef, idle: Transform3D, animate: bool = true) -> void:
 	_off_t = 0.0 if animate and weapon != null and weapon.hands >= 2 and w.hands < 2 else 1.0
 	_off_from = _off_grip
@@ -331,7 +329,7 @@ func equip(w: WeaponDef, idle: Transform3D, animate: bool = true) -> void:
 	_butt_y = bounds.position.y
 	_surface = geometry.surface
 	_clusters = geometry.clusters
-	sweep = WeaponSweep.for_bounds(bounds, feel)
+	sweep = WeaponSweep.for_bounds(model.transform * w.hit_box if w.hit_box.has_volume() else bounds, feel)
 	_draw_t = 0.0 if animate else 1.0
 	visible = true
 	final_pose = _compose(idle, 0.0)
@@ -601,9 +599,6 @@ func _dress(node: Node) -> void:
 				var key: String = src.resource_name if src != null else ""
 				if MATERIALS.has(key):
 					mi.set_surface_override_material(s, _kit(MATERIALS[key]))
-				# trial "exact cuts": the hand axe's wide head has its own dark steel, a bright ground edge and its own blood
-				if ExactCuts.enabled and key == "mat_held_blade" and weapon != null and weapon.id == &"wpn_handaxe":
-					mi.set_surface_override_material(s, _kit("held/mat_held_axe.tres"))
 	for c: Node in node.get_children():
 		_dress(c)
 
@@ -1500,8 +1495,9 @@ func _aim_off_hand() -> void:
 		var grip: Vector3 = feel.torch_grip if torch else feel.lantern_grip
 		var handle: Vector3 = lantern.global_transform.basis * (feel.torch_handle_dir if torch else feel.lantern_handle_dir)   # the bail swings with the lantern
 		var up: Vector3 = lantern.global_transform.basis.y if not torch else -lantern.global_transform.basis.z
-		_aim(OFF_HAND, _frame_along(lantern.global_transform * grip, handle, up, feel.torch_roll_deg if torch else feel.lantern_roll_deg),
-			POSE_TORCH if torch else POSE_BAIL, _pole_world(OFF_HAND))
+		var fist: Transform3D = _frame_along(lantern.global_transform * grip, handle, up, feel.torch_roll_deg if torch else feel.lantern_roll_deg)
+		# the elbow gives way before the wrist leaves its range, as with the authored holds
+		_aim(OFF_HAND, fist, POSE_TORCH if torch else POSE_BAIL, arms.wrist_pole(OFF_HAND, fist, _pole_world(OFF_HAND), lantern.animation_progress() > 0.0) if torch else _pole_world(OFF_HAND))
 		return
 	if _off_t < 1.0:           # P3-V: the hand that let go of a haft travels to where a free hand hangs
 		_aim_between(OFF_HAND, global_transform * _off_from, _off_from_socket, _loose_frame(OFF_HAND), arms.socket_for(OFF_HAND, POSE_OPEN), smoothstep(0.0, 1.0, _off_t), POSE_OPEN,

@@ -2,29 +2,29 @@
   "ad_row": "Arming sword",
   "bounds": {
     "max": [
-      0.1,
+      0.0915,
       0.811,
-      0.0235
+      0.0236
     ],
     "min": [
-      -0.1,
-      -0.1433,
+      -0.0914,
+      -0.143,
       -0.0235
     ],
     "size": [
-      0.2,
-      0.9543,
-      0.047
+      0.1829,
+      0.954,
+      0.0471
     ]
   },
-  "budget_triangles": 1600,
-  "builder": "held_sculpt.sword",
-  "bytes": 61056,
+  "budget_triangles": 24000,
+  "builder": "tools/forge/weapons/weapons.py",
+  "bytes": 700096,
   "file": "assets/forged/held/arming_sword.glb",
   "id": "arming_sword",
   "kind": "made",
-  "length_error_pct": 0.45,
-  "length_m": 0.9543,
+  "length_error_pct": 0.42,
+  "length_m": 0.954,
   "length_ok": true,
   "markers": {
     "grip_main": [
@@ -34,13 +34,12 @@
     ]
   },
   "materials": [
-    "held_blade",
-    "held_forged",
-    "held_leather"
+    "held_arming_sword_grip",
+    "held_arming_sword_metal"
   ],
-  "source": "made: Blender script tools/forge/held_sculpt.py (CC0, no third-party geometry)",
+  "source": "made: tools/forge/weapons (CC0, no third-party geometry)",
   "target_length_m": 0.95,
   "tolerance_pct": 3.0,
-  "triangles": 1478,
+  "triangles": 22360,
   "units": "metres, Y up, forward -Z (Godot)"
 }

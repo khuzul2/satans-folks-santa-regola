@@ -436,7 +436,7 @@ class_name MoveDef extends Resource
 - The HIT path is `hit_path`, `hit_rotation`, `hit_timing` (falling back to the grip ones), carried past the arm's reach clamp by `CombatFeel.hit_shift_m` where a move has an entry (the knife). The sweep, reach and damage follow only it, and `tests/integration/combat/test_hit_path_main.gd` holds 720 blows to recorded values.
 - The DRAWN path of a melee move is the authored track in `assets/forged/fp_arms/fp_arms_swings.json` (`SwingTrack`, one per move and direction: weapon frame, elbow pole and shoulder offset over the move's time), read once with the player. A move without a track is drawn on `grip_path`. A blend into a track moves the arm (wrist place, elbow, shoulder, wrist angles) and the weapon follows the hand (`FpRig.blend_arm`).
 - The two are checked against each other: a blow that lands is seen over the body (`tools/validate/contact_check.gd`). `tools/validate/track_lint.tscn` and `contact_check.tscn` judge a swings file before it goes in.
-- `WeaponDef.idle_pose` is the drawn carried pose; `hit_idle` is where the hit path rests between swings (empty: `idle_pose`); `hit_wrist` is where the arm's reach is measured for the hit path (grip frame; zero: the drawn hand's).
+- `WeaponDef.idle_pose` is the drawn carried pose; `hit_idle` is where the hit path rests between swings (empty: `idle_pose`); `hit_wrist` is where the arm's reach is measured for the hit path (grip frame; zero: the drawn hand's); `hit_box` is the box a blow strikes with and an enemy's telegraph is measured by (the model's own space; empty: the box of its meshes), so that a new model changes no fight.
 - The ranged weapons' arms (crossbow raise, shot and crank, bow raise, knife throw) are authored tracks too (`RangedArms`, `assets/forged/fp_arms/fp_arms_ranged.json`), drawn only: a shot leaves from the written frame (`FpRig.shot_point`), drawn back from walls as the carried weapon is, and never starts beyond something solid.
 - `WeaponDef.grip` (per hand: pose, slide, roll, shifts, axis; see `GripSpec`) places the hands on weapons without an authored carried arm (`fp_arms_carried.json`).
 
@@ -466,6 +466,8 @@ Verified in a prototype. Each character is one mesh with one surface:
 - Wounds are kept in the rest pose (`CUSTOM0`), so they move with the skin. At most six per body; the oldest goes.
 - Slicing a mesh, a club's wound and its dent run on `WorkerThreadPool` with plain data only: no node, no `RenderingServer`. A dent that takes longer than `dent_late_s` is not shown; a broken limb always is.
 - A broken limb is handed to the fall through the actor's meta `ExactBody.BROKEN_META`.
+
+**Swinging cloth** (`src/ai/cloth_sway.gd`, numbers in `content/rules/cloth_sway.tres`): cloaks, shawls, veils, braids and long gowns of film-quality bodies carry four shapes, `sway_back`, `sway_fore`, `sway_left` and `sway_right` (skeleton space: +Z ahead, +X left), in the detailed and the light mesh alike. `ClothSway`, a child of the actor made only for such a body, drives them as a damped pendulum from how a point behind the chest moves and from the world's wind (none inside an `InsideVolume`); looks only.
 
 ### 6.5 Animation
 

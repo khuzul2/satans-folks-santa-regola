@@ -30,6 +30,7 @@ var guilt: Array[StringName] = []             # kinds done and not yet told to t
 var stains: Array[StringName] = []            # kinds said about the player
 var brink: bool = false
 var penance: int = 0                          # Masses owed
+var seen_deeds: Array[StringName] = []          # done at least once before a witness
 
 
 static func gather(npc_id: StringName) -> TalkFacts:
@@ -70,4 +71,5 @@ static func gather(npc_id: StringName) -> TalkFacts:
 	f.stains = Confessions.stains()
 	f.brink = state.run.sins.any(func(s: int) -> bool: return SinRules.is_brink(s, Soul.sin_tuning))
 	f.penance = state.run.penance
+	f.seen_deeds = state.run.seen_deeds.duplicate()
 	return f

@@ -11,6 +11,7 @@ const SWORD_SLOT: int = 4
 const SCREEN_TOL: float = 0.015          # of the screen height
 const ASPECT: float = 16.0 / 9.0
 const INSIDE_TOL_M: float = 0.001        # a vertex this deep under the weapon's surface is inside it (skinning in floats; the authored grips keep 0.4 mm outside)
+const KNUCKLE_MAX_M: float = 0.045       # a finger's middle joint this far from the middle of a stave 3.3 cm thick is closed round it
 const EVERY: int = 4
 const FRAMES: Dictionary[String, int] = {"carried": 1, "light": 60, "heavy": 130, "chain": 140}
 
@@ -60,6 +61,15 @@ func _equip(id: StringName) -> void:
 		_p.off_hand.select(OffHand.Kind.SHIELD)
 		for i: int in range(50):
 			await _tree.physics_frame
+
+
+## The torch, beside the sword.
+func _take_torch() -> void:
+	await _setup(SWORD_SLOT)
+	_p.off_hand.grant(OffHand.Kind.TORCH)
+	_p.off_hand.select(OffHand.Kind.TORCH)
+	for i: int in range(80):
+		await _tree.physics_frame
 
 
 ## What the hand of `data` holds: the weapon's grip frame, or the lantern's or buckler's node.
@@ -232,6 +242,71 @@ func _closest(p: Vector3, a: Vector3, b: Vector3, c: Vector3) -> Vector3:
 	return best
 
 
+## The faces of a part sorted into columns along x of the held thing's frame: a point that no face lies before or behind of an odd number of times is outside.
+## Only the points it leaves over are measured with _winding (a film-quality weapon has 20,000 faces).
+class Rays:
+	const CELL: float = 0.008
+	const REACH: int = 4
+	var faces: PackedVector3Array = PackedVector3Array()
+	var columns: Dictionary[Vector2i, PackedInt32Array] = {}
+
+	func _init(local: Transform3D, part: PackedVector3Array) -> void:
+		faces.resize(part.size())
+		for i: int in range(part.size()):
+			faces[i] = local * part[i]
+		for i: int in range(0, faces.size(), 3):
+			var a: Vector3 = faces[i]
+			var b: Vector3 = faces[i + 1]
+			var c: Vector3 = faces[i + 2]
+			for y: int in range(floori(minf(a.y, minf(b.y, c.y)) / CELL), floori(maxf(a.y, maxf(b.y, c.y)) / CELL) + 1):
+				for z: int in range(floori(minf(a.z, minf(b.z, c.z)) / CELL), floori(maxf(a.z, maxf(b.z, c.z)) / CELL) + 1):
+					var at: Vector2i = Vector2i(y, z)
+					if not columns.has(at):
+						columns[at] = PackedInt32Array()
+					columns[at].append(i)
+
+	## True when the way out of `p` along +x or -x meets the surface oftener from one side than from the other.
+	func crosses(p: Vector3) -> bool:
+		var ahead: int = 0
+		var behind: int = 0
+		var q: Vector2 = Vector2(p.y + 1.3e-6, p.z + 1.7e-6)              # never along an edge
+		var at: Vector2i = Vector2i(floori(q.x / CELL), floori(q.y / CELL))
+		if not columns.has(at):
+			return false
+		for i: int in columns[at]:
+			var a: Vector2 = Vector2(faces[i].y, faces[i].z) - q
+			var b: Vector2 = Vector2(faces[i + 1].y, faces[i + 1].z) - q
+			var c: Vector2 = Vector2(faces[i + 2].y, faces[i + 2].z) - q
+			var u: float = b.cross(c)
+			var v: float = c.cross(a)
+			var w: float = a.cross(b)
+			if (u > 0.0 and v > 0.0 and w > 0.0) or (u < 0.0 and v < 0.0 and w < 0.0):
+				var x: float = (faces[i].x * u + faces[i + 1].x * v + faces[i + 2].x * w) / (u + v + w)
+				var way: int = 1 if u > 0.0 else -1
+				if x > p.x:
+					ahead += way
+				else:
+					behind += way
+		return ahead != 0 or behind != 0
+
+	## The triangles of `part` (in its own space) within 3 cm of `p`; all of them where there are none.
+	func faces_near(part: PackedVector3Array, p: Vector3) -> PackedVector3Array:
+		var seen: Dictionary[int, bool] = {}
+		var out: PackedVector3Array = PackedVector3Array()
+		var at: Vector2i = Vector2i(floori(p.y / CELL), floori(p.z / CELL))
+		for y: int in range(at.x - REACH, at.x + REACH + 1):
+			for z: int in range(at.y - REACH, at.y + REACH + 1):
+				var cell: Vector2i = Vector2i(y, z)
+				if columns.has(cell):
+					for i: int in columns[cell]:
+						if not seen.has(i):
+							seen[i] = true
+							out.append(part[i])
+							out.append(part[i + 1])
+							out.append(part[i + 2])
+		return out if not out.is_empty() else part
+
+
 ## [vertices inside the weapon, the deepest (m)]
 func _inside(id: StringName) -> Array[float]:
 	var parts: Array[PackedVector3Array] = _weapon_parts(id)
@@ -248,6 +323,9 @@ func _inside(id: StringName) -> Array[float]:
 			box = box.expand(local * p)
 		boxes.append(box)
 	var skin: PackedVector3Array = _arm_skin()
+	var rays: Array[Rays] = []
+	for part: PackedVector3Array in parts:
+		rays.append(Rays.new(local, part))
 	var count: float = 0.0
 	var deepest: float = 0.0
 	for v: Vector3 in skin:
@@ -256,12 +334,20 @@ func _inside(id: StringName) -> Array[float]:
 		var near: PackedInt32Array = PackedInt32Array()
 		for i: int in range(parts.size()):
 			if boxes[i].has_point(here):
-				winding += _winding(v, parts[i])
 				near.append(i)
+		if near.is_empty():
+			continue
+		var maybe: bool = false
+		for i: int in near:
+			maybe = maybe or rays[i].crosses(here)
+		if not maybe:
+			continue
+		for i: int in near:
+			winding += _winding(v, parts[i])
 		if absf(winding) > 0.5:
 			var d: float = 1.0e9
 			for i: int in near:
-				d = minf(d, _depth(v, parts[i]))
+				d = minf(d, _depth(v, rays[i].faces_near(parts[i], here)))
 			if d > INSIDE_TOL_M:
 				count += 1.0
 				deepest = maxf(deepest, d)
@@ -323,3 +409,24 @@ func test_the_inside_check_finds_a_weapon_pushed_into_the_hand() -> void:
 		assert_true(found > 0.0, "%s: a haft 2 cm inside the fist is not seen" % id)
 		after_each()
 		await _tree.physics_frame
+
+
+## The torch is held by no authored pose: its place must lie within the arm's reach, and the fist must close round the stave, in rest and in a blow.
+func test_the_torch_stands_in_the_fist() -> void:
+	await _take_torch()
+	var rig: FpRig = _p.combat.rig
+	assert_eq(rig.lantern.kind, PlayerLantern.KIND_TORCH, "the torch is in the hand")
+	for f: int in range(FRAMES["light"]):
+		_p.feed(_command("light", f))
+		await _tree.physics_frame
+		if f % EVERY != 0:
+			continue
+		var grip: Vector3 = rig.lantern.to_global(rig.feel.torch_grip)
+		var axis: Vector3 = (rig.lantern.global_transform.basis * rig.feel.torch_handle_dir).normalized()
+		var knuckle: Vector3 = rig.arms.bone_world(&"l", "middle_02") - grip
+		var off: float = (knuckle - axis * knuckle.dot(axis)).length()
+		var up: Vector3 = rig.arms.skeleton.global_transform.basis.inverse() * rig.arms.global_transform.basis.y
+		assert_eq(FpWrist.problem(FpWrist.measure(rig.arms.sides[&"l"], up.normalized())), "", "frame %d: the wrist under the torch" % f)
+		assert_true(off < KNUCKLE_MAX_M, "frame %d: the middle finger closes %.1f cm from the stave's middle" % [f, off * 100.0])
+		var got: Array[float] = _inside(&"off_lantern")
+		assert_true(got[0] == 0.0, "frame %d: %d vertices of the hand inside the torch, %.1f mm" % [f, int(got[0]), got[1] * 1000.0])

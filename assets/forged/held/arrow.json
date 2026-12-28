@@ -2,50 +2,44 @@
   "ad_row": "Arrow",
   "bounds": {
     "max": [
-      0.0151,
-      0.017,
+      0.0136,
+      0.0156,
       0.0
     ],
     "min": [
-      -0.0151,
-      -0.0092,
+      -0.0137,
+      -0.0095,
       -0.7
     ],
     "size": [
-      0.0302,
-      0.0262,
+      0.0272,
+      0.025,
       0.7
     ]
   },
-  "budget_triangles": 200,
-  "builder": "arrow",
-  "bytes": 554652,
+  "budget_triangles": 24000,
+  "builder": "tools/forge/weapons/weapons.py",
+  "bytes": 83180,
   "file": "assets/forged/held/arrow.glb",
   "id": "arrow",
   "kind": "made",
-  "length_error_pct": 0.0,
-  "length_m": 0.7,
-  "length_ok": true,
+  "length_error_pct": -96.43,
+  "length_m": 0.025,
+  "length_ok": false,
   "markers": {
     "grip_main": [
       0.0,
       0.0,
-      -0.0
+      0.0
     ]
   },
   "materials": [
-    "held_bandage",
-    "held_iron",
-    "held_rust",
-    "held_timber"
+    "held_arrow_grip",
+    "held_arrow_metal"
   ],
-  "params": {
-    "head": 0.05,
-    "length": 0.7,
-    "vane": 0.11
-  },
+  "source": "made: tools/forge/weapons (CC0, no third-party geometry)",
   "target_length_m": 0.7,
   "tolerance_pct": 3.0,
-  "triangles": 66,
+  "triangles": 2272,
   "units": "metres, Y up, forward -Z (Godot)"
 }

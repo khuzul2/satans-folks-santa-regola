@@ -90,7 +90,7 @@ group_uniforms;
 // People by day, after the owner's reference (VIS-29): grey felted wool a step or two lighter with a weave that reads,
 // a faint warmth in the skin of the living, a trace of brown in leather. Where is what comes from <id>_mask.png
 // (tools/forge/cloth_mask.py). It has its own day fade (people_day_factor), exactly 0 from 19:00 on, so the approved
-// night is not touched; nothing on the player's arms, and no mask read at all on a material without the two switches. Of the chromas only the ratios of their linear channels count: the grade's own grey of the
+// night is not touched; on the player's arms only with `own_arms`, and no mask read at all on a material without the two switches. Of the chromas only the ratios of their linear channels count: the grade's own grey of the
 // painted colour is kept (GREY_W, content/light/mood_tuning.tres), so no tone moves with the hue. The chromas are far
 // stronger than what is meant to be seen because the grade takes most of a colour away again.
 group_uniforms people_day;
@@ -108,6 +108,7 @@ uniform float day_nap_rim : hint_range(0.0, 3.0) = 0.8;        // soft light on 
 uniform float day_skin_gain : hint_range(1.0, 3.0) = 1.0;       // the living: skin is the brightest thing of a person
 uniform float day_skin_top : hint_range(0.1, 1.0) = 0.62;       // lifted skin stays under this (about 0.55 on screen at noon)
 uniform float day_blotch : hint_range(0.0, 1.0) = 0.7;          // share of the large blotches taken out of the wool
+uniform bool own_arms = false;                                   // the player's arms: held things, and still a person by day
 group_uniforms;
 
 // Skin up close, the living only (day_warmth above 0; head and hands): pores and oily patches on bare skin, and wet eyes (the
@@ -305,8 +306,8 @@ void fragment() {
 	v_day_figure = day_k * float(vm_params.x <= 0.0);
 	float day_blood = 0.0;       // 0-1: blood here takes its day colours (people's cloth, never skin)
 	float weave = 1.0;
-	// uniforms only in the condition: animals, demons, shades, the player's arms and every body at night read no mask
-	if (vm_params.x <= 0.0 && (day_cloth > 0.0 || day_warmth != 0.0) && people_day_factor(g_time_of_day) > 0.0) {
+	// uniforms only in the condition: animals, demons, shades and every body at night read no mask
+	if ((vm_params.x <= 0.0 || own_arms) && (day_cloth > 0.0 || day_warmth != 0.0) && people_day_factor(g_time_of_day) > 0.0) {
 		float day = people_day_factor(g_time_of_day) * float(v_cap < 0.5);
 		vec4 cls = texture(mask_tex, UV);
 		// cloth and leather only: not skin, not the hands, not an eyeball (the head's part without any class)

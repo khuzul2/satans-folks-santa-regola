@@ -41,20 +41,15 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
-"held_iron": {
+"held_arrow_grip": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_steel.tres",
-"use_external/path": "res://assets/forged/materials/held/mat_held_steel.tres"
+"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_arrow_grip.tres",
+"use_external/path": "res://assets/forged/materials/held/mat_held_arrow_grip.tres"
 },
-"held_rust": {
+"held_arrow_metal": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_rust.tres",
-"use_external/path": "res://assets/forged/materials/held/mat_held_rust.tres"
-},
-"held_timber": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_wood.tres",
-"use_external/path": "res://assets/forged/materials/held/mat_held_wood.tres"
+"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_arrow_metal.tres",
+"use_external/path": "res://assets/forged/materials/held/mat_held_arrow_metal.tres"
 }
 }
 }

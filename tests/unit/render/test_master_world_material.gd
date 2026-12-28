@@ -65,9 +65,12 @@ func test_terrain_master_has_splat_and_four_sets() -> void:
 	assert_not_null(mat.get_shader_parameter(&"splat_map"))
 	var on: bool = mat.get_shader_parameter(&"splat_mode")
 	assert_true(on)
-	for layer: String in ["mud", "forest_floor", "rock", "cobble"]:
+	for layer: String in ["forest_floor", "rock", "cobble"]:
 		for key: String in ["albedo", "normal", "roughness", "ao"]:
 			assert_not_null(mat.get_shader_parameter(StringName("tex_%s_%s" % [layer, key])), layer + " " + key)
+	# the terrain's mud packs its occlusion and roughness with its height in one relief picture; the paving has its height besides
+	for name_part: String in ["mud_albedo", "mud_normal", "mud_relief", "cobble_height"]:
+		assert_not_null(mat.get_shader_parameter(StringName("tex_" + name_part)), name_part)
 
 
 ## Puddles mirror only through g_puddle_mirror, which is 0 unless reflections are on: every change is scaled by it.

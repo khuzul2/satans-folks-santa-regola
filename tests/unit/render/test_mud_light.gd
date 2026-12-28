@@ -71,7 +71,8 @@ func test_the_day_begins_and_ends_alike_everywhere() -> void:
 			found += 1
 			assert_true(said == "mud_day_k(g_time_of_day)" or formula.search(said) != null, "%s: %s" % [path, said])
 	assert_true(found >= 6, "found %d" % found)
-	var shared: String = FileAccess.get_file_as_string("res://shaders/inc/road_map.gdshaderinc")
+	assert_true(FileAccess.get_file_as_string("res://shaders/inc/road_map.gdshaderinc").contains('#include "res://shaders/inc/day_k.gdshaderinc"'))
+	var shared: String = FileAccess.get_file_as_string("res://shaders/inc/day_k.gdshaderinc")
 	assert_true(shared.contains("return smoothstep(5.2, 7.5, hour) * (1.0 - smoothstep(18.0, 20.0, hour));"))
 	assert_almost(GrassField.TURF_DAY_FROM_H, 5.2, 0.001)
 	assert_almost(GrassField.TURF_DAY_TO_H, 20.0, 0.001)

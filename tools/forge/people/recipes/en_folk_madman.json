@@ -6,6 +6,7 @@
  "own": 1.0,
  "height": 1.87,
  "seed": 61,
+ "sways": false,
  "actor": "npc_madman",
  "atlas": 4096,
  "light": 0.84,

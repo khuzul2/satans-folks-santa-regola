@@ -175,3 +175,18 @@ func test_no_spikes_on_any_swing() -> void:
 		assert_true(_worst_blend <= MAX_BLEND_M, "%s: a vertex is %.3f m from where its strongest bone carries it (at %s)" % [id, _worst_blend, _where])
 		after_each()
 		await _tree.physics_frame
+
+
+## Blood sticks to the hands by the map of their skin, which needs the segment ids in UV2. It is read before anybody is struck: read at the first
+## blow, the picture stood still for a tenth of a second.
+func test_the_skin_is_ready_for_blood() -> void:
+	SegmentMap.clear_cache()
+	await _setup(0)
+	var mesh: ArrayMesh = _p.combat.rig.arms.mesh.mesh as ArrayMesh
+	assert_true(mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV2 != 0, "the arms have no segment ids")
+	for i: int in range(600):
+		if SegmentMap.cached(mesh):
+			break
+		await _tree.process_frame
+	assert_true(SegmentMap.cached(mesh), "the map of the skin was not read ahead")
+	assert_true(not SegmentMap.for_mesh(mesh, _p.combat.rig.arms.mesh.skin).patch_bind.is_empty(), "it finds no skin for the blood")

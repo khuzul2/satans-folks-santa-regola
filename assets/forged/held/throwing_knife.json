@@ -2,29 +2,29 @@
   "ad_row": "Throwing knife",
   "bounds": {
     "max": [
-      0.029,
-      0.2185,
-      0.0119
+      0.0291,
+      0.2183,
+      0.0117
     ],
     "min": [
-      -0.029,
-      -0.061,
-      -0.0119
+      -0.0293,
+      -0.0625,
+      -0.0113
     ],
     "size": [
-      0.058,
-      0.2795,
-      0.0238
+      0.0584,
+      0.2808,
+      0.023
     ]
   },
-  "budget_triangles": 1600,
-  "builder": "held_sculpt.throwing_knife",
-  "bytes": 22916,
+  "budget_triangles": 24000,
+  "builder": "tools/forge/weapons/weapons.py",
+  "bytes": 282184,
   "file": "assets/forged/held/throwing_knife.glb",
   "id": "throwing_knife",
   "kind": "made",
-  "length_error_pct": -0.18,
-  "length_m": 0.2795,
+  "length_error_pct": 0.29,
+  "length_m": 0.2808,
   "length_ok": true,
   "markers": {
     "grip_main": [
@@ -34,13 +34,12 @@
     ]
   },
   "materials": [
-    "held_blade",
-    "held_forged",
-    "held_leather"
+    "held_throwing_knife_grip",
+    "held_throwing_knife_metal"
   ],
-  "source": "made: Blender script tools/forge/held_sculpt.py (CC0, no third-party geometry)",
+  "source": "made: tools/forge/weapons (CC0, no third-party geometry)",
   "target_length_m": 0.28,
   "tolerance_pct": 3.0,
-  "triangles": 504,
+  "triangles": 8844,
   "units": "metres, Y up, forward -Z (Godot)"
 }

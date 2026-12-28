@@ -3669,6 +3669,18 @@
       ]
     },
     {
+      "id": "tex_nave_saints",
+      "source": "made",
+      "purpose": "The wall paintings inside the church, come to light where the whitewash flaked off: the bishop stoned for breaking the idol, the assembly's vote, Santa Regola without a face and Saint Michael (albedo, OpenGL normal, roughness); content_src/houses/nave_painting.json gives their places on the walls for tools/forge/houses/nave.py; worn by mat_nave_saints",
+      "script": "tools/forge/paint_nave.py",
+      "recipe": "python3 tools/forge/paint_nave.py (drawn by script with skia, numpy, scipy and Pillow: splines and numbers in the script)",
+      "files": [
+        "assets/forged/textures/tex_nave_saints/albedo.png",
+        "assets/forged/textures/tex_nave_saints/normal.png",
+        "assets/forged/textures/tex_nave_saints/roughness.png"
+      ]
+    },
+    {
       "id": "tex_village_props",
       "source": "made",
       "source_licence": "CC0",
@@ -3810,6 +3822,83 @@
         "assets/forged/nature/weed-dock.glb",
         "assets/forged/nature/weed-stalks.glb",
         "assets/forged/textures/tex_weeds/albedo.png"
+      ]
+    },
+    {
+      "id": "tex_ground_mud",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "The terrain's trodden mud, one 8 m tile: albedo, OpenGL normal, relief (r occlusion, g height, b roughness)",
+      "script": "tools/forge/ground/mud.py",
+      "recipe": "python -I tools/forge/ground/mud.py <folder of the scans>",
+      "source_material": "Poly Haven brown_mud_03 (https://polyhaven.com/a/brown_mud_03), brown_mud_02 (https://polyhaven.com/a/brown_mud_02), brown_mud_rocks_01 (https://polyhaven.com/a/brown_mud_rocks_01) and forest_ground_04 (https://polyhaven.com/a/forest_ground_04), 2K, CC0: patches of the four composed into one tile; brightness, colour and contrast matched to tex_mud",
+      "files": [
+        "assets/forged/textures/tex_ground_mud/albedo.webp",
+        "assets/forged/textures/tex_ground_mud/normal.webp",
+        "assets/forged/textures/tex_ground_mud/relief.webp"
+      ]
+    },
+    {
+      "id": "tex_cobble_height",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "The paving's height for its relief up close",
+      "script": "tools/forge/ground/mud.py",
+      "recipe": "python -I tools/forge/ground/mud.py <folder of the scans>: integrated from tex_cobble/normal.png",
+      "source_material": "tex_cobble (polyhaven/cobblestone-floor-08, CC0)",
+      "files": [
+        "assets/forged/textures/tex_cobble/height.png"
+      ]
+    },
+    {
+      "id": "ground_litter",
+      "source": "made",
+      "source_licence": "original (CC0)",
+      "purpose": "Field stones, gravel, clods, straw, twigs and household scraps lying on the ground, one mesh for each patch",
+      "script": "tools/forge/ground/litter.py",
+      "recipe": "python -I tools/forge/ground/litter.py",
+      "source_material": "own modelling (procedural, numpy), no source image",
+      "license": "CC0",
+      "files": [
+        "assets/forged/world/ground_litter.glb"
+      ]
+    },
+    {
+      "id": "tex_ivy",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "P3-156: ivy leaves, sprigs for the distance, old bark and thin shoots for the ivy on the village's walls (albedo with alpha, OpenGL normal)",
+      "script": "tools/forge/ivy_leaves.py",
+      "recipe": "python -I tools/forge/ivy_leaves.py",
+      "source_material": "none: drawn by the script from the way an ivy leaf is built",
+      "files": [
+        "assets/forged/textures/tex_ivy/albedo.png",
+        "assets/forged/textures/tex_ivy/normal.png"
+      ]
+    },
+    {
+      "id": "ivy-walls",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "P3-156: the old ivy on the village's walls, 14 plants, each grown on the stones of its own house, with four levels of detail",
+      "script": "tools/forge/build_ivy.py",
+      "recipe": "godot --headless --path . res://tools/world/dump_walls.tscn; python tools/forge/build_ivy.py; godot --headless --path . res://tools/world/bake_ivy.tscn (again after a house's walls change)",
+      "source_material": "none: grown by the script from content_src/world/ivy.json and the baked houses",
+      "files": [
+        "assets/forged/nature/ivy/ivy_tower.res",
+        "assets/forged/nature/ivy/ivy_nave.res",
+        "assets/forged/nature/ivy/ivy_inn.res",
+        "assets/forged/nature/ivy/ivy_row_1.res",
+        "assets/forged/nature/ivy/ivy_row_2.res",
+        "assets/forged/nature/ivy/ivy_row_3.res",
+        "assets/forged/nature/ivy/ivy_row_5.res",
+        "assets/forged/nature/ivy/ivy_priest.res",
+        "assets/forged/nature/ivy/ivy_baker.res",
+        "assets/forged/nature/ivy/ivy_house_1.res",
+        "assets/forged/nature/ivy/ivy_house_4.res",
+        "assets/forged/nature/ivy/ivy_house_6.res",
+        "assets/forged/nature/ivy/ivy_house_7.res",
+        "assets/forged/nature/ivy/ivy_herbalist.res"
       ]
     }
   ]

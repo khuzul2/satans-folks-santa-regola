@@ -203,6 +203,9 @@ func blade_top(w: WeaponDef) -> float:
 					if c3 != null:
 						todo.append([c3, at * c3.transform])
 			model.free()
+			if w.hit_box.has_volume():
+				bounds = base * w.hit_box
+				found = true
 			if found:
 				var sweep: WeaponSweep = WeaponSweep.for_bounds(bounds, feel)
 				top = sweep.centre.y + sweep.box.size.y * 0.5

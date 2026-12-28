@@ -1,9 +1,0 @@
-{
-  "id": "throwing_knife",
-  "kind": "sculpt",
-  "builder": "throwing_knife",
-  "params": {},
-  "ad_row": "Throwing knife",
-  "budget_triangles": 1600,
-  "target_length_m": 0.28
-}

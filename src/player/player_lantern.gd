@@ -16,10 +16,11 @@ const MAT_DIR: String = "res://assets/forged/materials/"
 ## glTF material name of the forged mesh -> the shared kit material it takes (iron cage, pewter cap, wax).
 const MATERIALS: Dictionary[String, String] = {
 	"held_iron": "mat_iron.tres", "held_pewter": "mat_brass.tres", "held_wax": "mat_wax.tres",
-	"held_forged": "held/mat_held_forged.tres",      # P3-I: the iron cage of the sculpted lantern, blackened
-	"held_timber": "mat_timber.tres", "held_tow": "held/mat_held_tow.tres",     # P3-I: the stave and the pitch-soaked head of the sculpted torch
+	"held_lantern": "held/mat_held_lantern.tres",    # the lantern's iron with its bail and grip, one painted sheet (tools/forge/lantern)
 }
+const HORN: String = "held/mat_lantern_horn.tres"
 const PANE_GLOW: float = 0.55       # the horn panes glow at this share of the flame's emission (P3-I)
+const FLAME_LEAN: float = 0.05      # metres the candle's flame trails behind per radian of the lantern's swing
 const PANE_LAYER: int = 1 << 16     # the horn panes sit on a layer the flame and the fill do not light (the flame is 4 cm behind them): they show their own glow
 const SWAY_FOLLOW: float = 6.0
 const BAIL_RADIUS: float = 0.026    # metres, viewmodel scale: the ring the hand holds
@@ -45,6 +46,8 @@ var hand_offset: Vector3 = Vector3.ZERO:  # the off hand pushes (a shove) or rai
 		hand_offset = value
 var burn_left_s: float = -1.0        # torches: seconds of pitch left (negative = burns for ever, the lantern)
 var _glows: Dictionary[ShaderMaterial, float] = {}    # P3-V: the glowing panes and flame -> their full emission; it follows the flame
+var _horn: ShaderMaterial
+var _flame_rest: Vector3 = Vector3.ZERO
 var lit: bool = true
 var _t: float = 1.0                  # 0 lowered and dark, 1 raised and burning
 var range_scale: float = 1.0         # the reach of the light, as a share of its own: a thick mist (AmbushMist) shortens it
@@ -133,10 +136,11 @@ func _hang_clear() -> void:
 
 
 ## The body of the light is lit like the arms: by the capped fill, not by the flame in its middle (which would white the horn out).
+## Its pan, a hand below the fill, would stand there as a white plate: no lamp of the lantern's own lights it.
 func _on_arms_layer(node: Node) -> void:
 	var gi: GeometryInstance3D = node as GeometryInstance3D
 	if gi != null:
-		gi.layers = PANE_LAYER if gi.name == "Panes" else FpArms.LAYER_MASK
+		gi.layers = PANE_LAYER if gi.name == "Panes" or gi.name == "Pan" else FpArms.LAYER_MASK
 	for c: Node in node.get_children():
 		_on_arms_layer(c)
 
@@ -182,12 +186,14 @@ func _dress(node: Node) -> void:
 				elif key == "held_flame":
 					mi.set_surface_override_material(s, _glow_material())
 				elif key == "held_pane":
-					mi.set_surface_override_material(s, _glow_material(PANE_GLOW))
+					mi.set_surface_override_material(s, _horn_material())
 	for c: Node in node.get_children():
 		_dress(c)
 
 
 func _kit(file: String) -> Material:
+	if file == MATERIALS["held_lantern"]:
+		return load(MAT_DIR + file) as Material          # painted for the firelight already
 	var m: ShaderMaterial = (load(MAT_DIR + file) as ShaderMaterial).duplicate() as ShaderMaterial
 	var tint: Variant = m.get_shader_parameter(&"tint")
 	if tint is Color:
@@ -196,16 +202,23 @@ func _kit(file: String) -> Material:
 	return m
 
 
-## Horn/glass and flame: amber emission, no more than lantern_glow_energy so the bloom never clips it.
-func _glow_material(share: float = 1.0) -> Material:
+## The horn sheets: shaders/horn_pane.gdshader draws the flame that stands behind them.
+func _horn_material() -> Material:
+	var m: ShaderMaterial = (load(MAT_DIR + HORN) as ShaderMaterial).duplicate() as ShaderMaterial
+	m.set_shader_parameter(&"emission_energy", _tuning.lantern_glow_energy * PANE_GLOW)
+	_glows[m] = _tuning.lantern_glow_energy * PANE_GLOW
+	_horn = m
+	_flame_rest = m.get_shader_parameter(&"flame_at") if m.get_shader_parameter(&"flame_at") is Vector3 else Vector3(0.0, -0.1244, 0.0)
+	return m
+
+
+## An open flame: amber emission, no more than lantern_glow_energy so the bloom never clips it.
+func _glow_material() -> Material:
 	var m: ShaderMaterial = (load(MAT_DIR + "mat_ember.tres") as ShaderMaterial).duplicate() as ShaderMaterial
-	m.set_shader_parameter(&"tint", Color(0.55, 0.32, 0.12) if share >= 1.0 else Color(0.03, 0.017, 0.006))   # a pane is lit by the flame 4 cm away: almost no albedo, the amber is its own
-	if share < 1.0:
-		m.set_shader_parameter(&"specular", 0.0)
-		m.set_shader_parameter(&"roughness", 1.0)
+	m.set_shader_parameter(&"tint", Color(0.55, 0.32, 0.12))
 	m.set_shader_parameter(&"emission_color", Color(1.0, 0.55, 0.16))
-	m.set_shader_parameter(&"emission_energy", _tuning.lantern_glow_energy * share)
-	_glows[m] = _tuning.lantern_glow_energy * share
+	m.set_shader_parameter(&"emission_energy", _tuning.lantern_glow_energy)
+	_glows[m] = _tuning.lantern_glow_energy
 	return m
 
 
@@ -298,7 +311,9 @@ func _apply() -> void:
 	mult *= range_scale
 	flame.omni_range = _base_range * mult
 	for glow: ShaderMaterial in _glows:
-		glow.set_shader_parameter(&"emission_energy", _glows[glow] * _t)
+		glow.set_shader_parameter(&"emission_energy", _glows[glow] * _t * flame.motion)
+	if _horn != null:
+		_horn.set_shader_parameter(&"flame_at", _flame_rest + Vector3(_pend.y, 0.0, -_pend.x) * FLAME_LEAN)
 	var on: bool = _t > 0.001
 	if flame.lit != on:
 		flame.lit = on

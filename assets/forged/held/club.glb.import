@@ -41,25 +41,15 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
-"held_forged": {
+"held_club_grip": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_forged.tres",
-"use_external/path": "res://assets/forged/materials/held/mat_held_forged.tres"
+"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_club_grip.tres",
+"use_external/path": "res://assets/forged/materials/held/mat_held_club_grip.tres"
 },
-"held_leather": {
+"held_club_metal": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_leather.tres",
-"use_external/path": "res://assets/forged/materials/held/mat_held_leather.tres"
-},
-"held_rust": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_rust.tres",
-"use_external/path": "res://assets/forged/materials/held/mat_held_rust.tres"
-},
-"held_timber": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_club.tres",
-"use_external/path": "res://assets/forged/materials/held/mat_held_club.tres"
+"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_club_metal.tres",
+"use_external/path": "res://assets/forged/materials/held/mat_held_club_metal.tres"
 }
 }
 }
