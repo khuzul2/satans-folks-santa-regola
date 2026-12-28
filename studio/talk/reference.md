@@ -288,6 +288,10 @@ candle on the sill, which leans to the Unholy like every flame. Pictures: `tools
 - **Children and youths** have one voice for boys and one for girls of each age (`small_m_1` 3 to 6, `child_f_1` 7 to 12, `youth_m_1` 13 to 16). ElevenLabs makes no children's voices, so they come from the open model Qwen3-TTS (Apache 2.0),
   which runs on the machine that records: `make_talk_voices.py --record --takes <folder> --model <folder of Qwen3-TTS-12Hz-1.7B-Base>` (`child_voices.py`). Each voice is taken from one recording in `tools/audio/voices/children/`, made from the
   description beside it, so it stays the same in every line; acting directions don't reach it. Youths tell rumours as text only.
+- **Lips**: every recording said by a villager has a track of mouths in `content/audio/mouths/<voice>.json` (`src/audio/mouth_track.gd`), named like the recording. After recording new lines run
+  `python tools/audio/make_mouths.py --rhubarb <path>` ([Rhubarb Lip Sync](https://github.com/DanielSWolf/rhubarb-lip-sync), MIT); without `--rhubarb` it only says what is missing. A line without a track is said with closed lips. The mouth itself is moved by
+  `FaceMoves` with the shapes `say_open`, `say_wide` and `say_round` that `tools/forge/people/face.py` puts into every body with a face; a body that has been cut open keeps its face but no longer speaks.
+- **Eyes and head** (`src/ai/gaze.gd`, numbers in `content/rules/gaze.tres`): who talks to the player, is passed by them or fights them looks at them, first with the eyes, then with the head, and away again now and then.
 - Settings: "Voices volume" (`voice_volume`, the bus Voice) and "Your voice" (`player_voice`: a man's or a woman's).
 
 ## 19. The Regola
@@ -370,6 +374,7 @@ Edit only `content_src/dialogue/<name>.json`, then run `tools/validate/build_dia
 | The press on a body | `src/social/talk_spot.gd` |
 | Last words | `src/social/last_words.gd` |
 | Satan: budget, mouths; the sign; where eyes are | `src/social/satan_voice.gd`, `src/rules/voice_rules.gd`; `voice_sign.gd`, `voice_eyes.gd`; flames: `FlameMotion.draw_to` |
+| Lips; eyes and head | `src/audio/mouth_track.gd`, `src/ai/face_moves.gd`; `src/ai/gaze.gd` |
 | Small talk | `src/social/small_talk.gd`, `src/rules/small_talk_rules.gd` |
 | Aftermath | `src/social/fallout*.gd` |
 | The Regola | `src/social/regola.gd`, `src/rules/regola_rules.gd`, `regola_tuning.gd`; the leg: `VillageDirector.summon`; the arm: `src/ai/raised_arm.gd` |

@@ -1,0 +1,186 @@
+extends TestCase
+## Gaze: head and eyes turn to the player in a talk, in a fight and for a while as they pass; the eyes are there first.
+
+const DT: float = 1.0 / 60.0
+const HEAD_Y: float = 1.6 - Gaze.EYES_ABOVE_M      # so that the eyes are level with the player's
+
+
+## A CombatActor that is nothing but where it stands, its brain and its life.
+class Still extends CombatActor:
+	func _ready() -> void:
+		pass
+
+	func _physics_process(_delta: float) -> void:
+		pass
+
+
+var _made: Array[Node3D] = []
+
+
+func after_each() -> void:
+	for n: Node3D in _made:
+		n.free()
+	_made.clear()
+
+
+func _add(n: Node3D) -> void:
+	(Engine.get_main_loop() as SceneTree).root.add_child(n)
+	_made.append(n)
+
+
+func _host(brain: Brain) -> Still:
+	var host: Still = Still.new()
+	host.brain = brain
+	_add(host)
+	var sk: Skeleton3D = Skeleton3D.new()
+	sk.add_bone(Gaze.NECK)
+	sk.add_bone(Gaze.HEAD)
+	sk.set_bone_parent(1, 0)
+	sk.set_bone_rest(0, Transform3D(Basis.IDENTITY, Vector3(0.0, HEAD_Y - 0.1, 0.0)))
+	sk.set_bone_rest(1, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.1, 0.0)))
+	sk.reset_bone_poses()
+	host.add_child(sk)
+	host.skeleton = sk
+	var skin: MeshInstance3D = MeshInstance3D.new()
+	sk.add_child(skin)
+	return host
+
+
+## A villager in a talk who never glances aside, unless `brain` says otherwise.
+func _gaze(host: Still) -> Gaze:
+	var gaze: Gaze = Gaze.mount(host)
+	gaze._starer = true
+	gaze._skin = host.skeleton.get_child(0) as MeshInstance3D
+	return gaze
+
+
+func _talker() -> VillagerBrain:
+	var brain: VillagerBrain = VillagerBrain.new()
+	brain.talking = true
+	return brain
+
+
+## A player `degrees` to the left of the host's front, `far` metres off.
+func _player(host: Still, degrees: float, far: float = 2.0) -> Node3D:
+	var player: Node3D = Node3D.new()
+	_add(player)
+	var a: float = deg_to_rad(degrees)
+	player.global_position = Vector3(-sin(a) * far, 0.0, -cos(a) * far)
+	host._target = player
+	return player
+
+
+## The clip poses the skeleton anew, then the gaze turns it, as in the game.
+func _run(gaze: Gaze, seconds: float) -> void:
+	for i: int in range(roundi(seconds / DT)):
+		gaze.think(DT)
+		gaze.get_skeleton().reset_bone_poses()
+		if gaze.active:
+			gaze.turn(DT)
+
+
+## Degrees the face is turned to the left.
+func _yaw(host: Still) -> float:
+	var face: Vector3 = host.skeleton.get_bone_global_pose(1).basis * Vector3.FORWARD
+	return rad_to_deg(atan2(-face.x, -face.z))
+
+
+func test_no_gaze_without_a_neck() -> void:
+	var host: Still = Still.new()
+	_add(host)
+	assert_null(Gaze.mount(host), "no skeleton")
+	var sk: Skeleton3D = Skeleton3D.new()
+	sk.add_bone(Gaze.HEAD)
+	host.add_child(sk)
+	host.skeleton = sk
+	assert_null(Gaze.mount(host), "no neck")
+
+
+func test_the_head_turns_to_one_at_40_degrees() -> void:
+	var host: Still = _host(_talker())
+	var gaze: Gaze = _gaze(host)
+	_player(host, 40.0)
+	_run(gaze, 2.0)
+	assert_eq(gaze.why, Gaze.Why.TALK)
+	assert_almost(_yaw(host), 40.0 * gaze.tuning.head_share, 1.0, "its share of the way")
+	assert_almost(_yaw(host) + rad_to_deg(gaze.eyes.x), 40.0, 1.5, "the eyes do the rest")
+
+
+func test_one_behind_it_does_not_twist_the_head_off() -> void:
+	var host: Still = _host(_talker())
+	var gaze: Gaze = _gaze(host)
+	_player(host, -150.0)
+	var most: float = 0.0
+	var most_eyes: float = 0.0
+	for i: int in range(120):
+		_run(gaze, DT)
+		most = maxf(most, absf(_yaw(host)))
+		most_eyes = maxf(most_eyes, absf(rad_to_deg(gaze.eyes.x)))
+	assert_true(_yaw(host) < -30.0, "to their side: %.1f" % _yaw(host))
+	assert_true(most <= gaze.tuning.head_yaw_deg, "head %.1f" % most)
+	assert_true(most_eyes <= gaze.tuning.eyes_yaw_deg + 0.01, "eyes %.1f" % most_eyes)
+
+
+func test_the_eyes_are_there_before_the_head() -> void:
+	var host: Still = _host(_talker())
+	var gaze: Gaze = _gaze(host)
+	_player(host, 40.0)
+	_run(gaze, 0.05)
+	var eyes: float = rad_to_deg(gaze.eyes.x)
+	assert_true(eyes > 10.0 and eyes > 4.0 * _yaw(host), "eyes %.1f, head %.1f" % [eyes, _yaw(host)])
+
+
+func test_a_fighter_watches_as_far_as_the_reach_and_no_farther() -> void:
+	var host: Still = _host(Brain.new())
+	host.brain.state = Brain.S.APPROACH
+	var gaze: Gaze = _gaze(host)
+	var player: Node3D = _player(host, 40.0, gaze.tuning.fight_m + 1.0)
+	_run(gaze, 1.0)
+	assert_eq(gaze.why, Gaze.Why.NOTHING)
+	assert_almost(_yaw(host), 0.0, 0.01, "beyond the reach")
+	player.global_position *= (gaze.tuning.fight_m - 1.0) / (gaze.tuning.fight_m + 1.0)
+	_run(gaze, 1.0)
+	assert_eq(gaze.why, Gaze.Why.FIGHT)
+	assert_almost(_yaw(host), 40.0 * gaze.tuning.fight_share, 1.0, "within it")
+
+
+func test_a_passer_by_gets_a_look_for_a_while_and_the_head_comes_back() -> void:
+	var host: Still = _host(VillagerBrain.new())
+	var gaze: Gaze = _gaze(host)
+	gaze._starer = false
+	_player(host, 40.0, gaze.tuning.notice_m + 1.0)
+	_run(gaze, gaze.tuning.away_min_s + 0.5)
+	assert_eq(gaze.why, Gaze.Why.NOTHING, "too far to be noticed")
+	assert_almost(_yaw(host), 0.0, 0.01)
+	_player(host, 40.0)
+	_run(gaze, 1.0)
+	assert_eq(gaze.why, Gaze.Why.PASSING)
+	assert_true(_yaw(host) > 20.0, "looks: %.1f" % _yaw(host))
+	for i: int in range(roundi(gaze.tuning.look_max_s / DT)):
+		_run(gaze, DT)
+		if gaze.why == Gaze.Why.NOTHING:
+			break
+	assert_eq(gaze.why, Gaze.Why.NOTHING, "the look ends")
+	_run(gaze, 2.0)
+	assert_almost(_yaw(host), 0.0, 0.1, "the clip has the head again")
+	assert_true(gaze.turned.length() < Gaze.REST * 2.0, "nothing left over: %s" % gaze.turned)
+
+
+func test_the_dead_the_staggered_and_the_cowering_look_at_nobody() -> void:
+	var host: Still = _host(_talker())
+	var gaze: Gaze = _gaze(host)
+	_player(host, 40.0)
+	for posture: CombatActor.Body in [CombatActor.Body.DEAD, CombatActor.Body.STAGGER, CombatActor.Body.KNOCKDOWN]:
+		host.body = CombatActor.Body.LIVE
+		_run(gaze, 1.0)
+		assert_true(_yaw(host) > 20.0, "looking first")
+		host.body = posture
+		_run(gaze, DT)
+		assert_false(gaze.active, "posture %d" % posture)
+		assert_true(gaze.turned == Vector2.ZERO and gaze.eyes == Vector2.ZERO, "let go")
+		assert_almost(_yaw(host), 0.0, 0.01, "the clip's pose")
+	host.body = CombatActor.Body.LIVE
+	host.brain.state = Brain.S.COWER
+	_run(gaze, 1.0)
+	assert_eq(gaze.why, Gaze.Why.NOTHING, "cowering")
+	assert_almost(_yaw(host), 0.0, 0.01)
