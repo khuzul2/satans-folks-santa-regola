@@ -6,8 +6,6 @@ extends AiTestBase
 ## listing had decided for the torso; now the zone the blade is deeper in counts, the leg.
 ## And 4 more of the knife's, on purpose: its light blows from the side now land at arm's length on the mob's women too, who are slimmer.
 ## And 2 of the pitchfork's full heavies at the end of its reach, on purpose: the thrust now lunges 0.4 m, like the club's and the hand axe's.
-## And 1 of the pitchfork's with the film-quality weapons: a light blow from the side at the end of its reach takes the arm (12.6), as the blows beside it do, no
-## longer the chest. Every blow goes by the first models' boxes (WeaponDef.hit_box); how near the eye a swing comes still goes by the drawn model.
 ## The villager wears one of the slim bodies he had then (`models`): the detailed ones that came later have other heights and stoop, so other
 ## blows reach them at the edge of a weapon's range.
 ## The player is stepped by hand while no frame passes, so the villager stands perfectly still and every run is the same.
