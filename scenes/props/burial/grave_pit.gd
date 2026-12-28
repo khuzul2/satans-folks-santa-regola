@@ -14,6 +14,11 @@ const CLOSED: float = 0.97                               # from this fill on the
 const MOUND_M: float = 0.24
 const HEAP: Rect2 = Rect2(0.5, -1.8, 1.75, 3.6)          # what heap and rim take of the ground, at most (x, z)
 const RIM: Rect2 = Rect2(-1.05, -1.65, 2.1, 3.25)
+## Where a man stands for a clip and looks (x, z, yaw of his CombatActor), so that his spade meets the earth and it lands on the heap or in the pit.
+const STANDS: Dictionary[StringName, Vector3] = {
+	&"Dig": Vector3(0.0, -1.72, 180.0), &"Dig_R": Vector3(0.0, 1.72, 0.0), &"Dig_Lean": Vector3(-0.15, -1.78, 180.0), &"Dig_In_Pit": Vector3(0.0, -0.38, 180.0), &"Dig_In_Pit_R": Vector3(0.0, 0.38, 0.0),
+	&"Pit_Climb_Out": Vector3(0.0, 0.58, 180.0), &"Fill_In": Vector3(0.95, 2.15, 0.0), &"Fill_In_R": Vector3(0.95, -2.15, 180.0),
+}
 
 @export_range(0.0, 1.0) var fill: float = 0.0:
 	set(value):
@@ -44,6 +49,13 @@ func floor_y() -> float:
 	return _bed_y() + MOUND_M * _mound()
 
 
+## A digger's place for `clip` in this node's own frame: on the ground, or on the floor for the clips that are played in the pit.
+func stand(clip: StringName) -> Transform3D:
+	var at: Vector3 = STANDS.get(clip, Vector3(0.0, -1.72, 180.0))
+	var inside: bool = clip == &"Pit_Climb_Out" or String(clip).begins_with("Dig_In_Pit")
+	return Transform3D(Basis(Vector3.UP, deg_to_rad(at.z)), Vector3(at.x, floor_y() if inside else 0.0, at.y))
+
+
 func _bed_y() -> float:
 	return -metres(depth) * (1.0 - fill)
 
@@ -63,8 +75,8 @@ func _show() -> void:
 	var open: float = maxf(opened(), 0.001)
 	var from_head: Vector3 = Vector3(0.0, 0.0, -HALF.y * (1.0 - open))
 	walls.transform = Transform3D(Basis.from_scale(Vector3(1.0, 1.0, open)), from_head)
-	rim.transform = Transform3D(Basis.from_scale(Vector3(1.0, lerpf(0.35, 1.0, smoothstep(0.0, KNEE, depth)), open)), from_head + Vector3.DOWN * 0.24 * smoothstep(0.80, 1.0, fill))
-	_lay_bed(Transform3D(Basis.from_scale(Vector3(1.0, 1.0, open)), from_head), _bed_y(), maxf(fill, 1.0 - smoothstep(0.0, KNEE, depth)))
+	rim.transform = Transform3D(Basis.from_scale(Vector3(1.0, lerpf(0.35, 1.0, smoothstep(0.0, KNEE, depth)) * _raised(), open)), from_head + Vector3.DOWN * 0.24 * smoothstep(0.80, 1.0, fill))
+	_lay_bed(Transform3D(Basis.from_scale(Vector3(1.0, _raised(), open)), from_head), _bed_y(), maxf(fill, 1.0 - smoothstep(0.0, KNEE, depth)))
 	bed.set_blend_shape_value(0, sin(PI * clampf(fill * 1.15, 0.0, 1.0)) * (1.0 - _mound()))
 	bed.set_blend_shape_value(1, _mound())
 	walls.visible = fill < 1.0

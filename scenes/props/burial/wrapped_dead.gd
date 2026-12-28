@@ -12,7 +12,7 @@ const FAR_M: float = 9.0
 const FOLDER: String = "res://assets/forged/props/burial/wrapped_dead_%s.glb"
 const NAMES: Array[String] = ["a", "b", "c"]
 ## Where two men take hold, by variant: the linen at the shoulders and at the feet, right hand and left hand mirror each other in x.
-const HOLD_HEAD: Array[Vector3] = [Vector3(0.185, -0.055, -0.60), Vector3(0.165, -0.055, -0.58), Vector3(0.20, -0.055, -0.61)]
+const HOLD_HEAD: Array[Vector3] = [Vector3(0.205, -0.060, -0.60), Vector3(0.175, -0.060, -0.57), Vector3(0.22, -0.060, -0.60)]
 const HOLD_FEET: Array[Vector3] = [Vector3(0.085, -0.005, 0.86), Vector3(0.080, 0.0, 0.82), Vector3(0.09, -0.005, 0.87)]
 
 static var _meshes: Dictionary[String, Mesh] = {}
