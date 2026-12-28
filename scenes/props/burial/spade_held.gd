@@ -4,6 +4,7 @@ extends Node3D
 ## hands: in the clips of villager_burial.json it goes where they say and both arms are solved to it, with earth on the blade from the lift to the
 ## throw; in any other clip he carries it on his right shoulder. Anywhere else it lies on the ground along Z, or stands stuck in the earth (`rest`)
 ## with its origin where the blade goes in. Free it and his arms are his own again.
+## Tell it with `pit_m` how deep the pit is that he steps into (Pit_Step_Down): feet and blade then meet its floor.
 
 enum Rest { LYING, STUCK }
 
@@ -17,6 +18,7 @@ const FADE_S: float = 0.3
 		rest = value
 		_lay()
 
+var pit_m: float = 0.0                                   # of Pit_Step_Down: metres; 0: as deep as the clip was made for
 var animator: ActorAnimator
 var skeleton: Skeleton3D
 var hands: BurialHands
@@ -100,6 +102,10 @@ func _solve(delta: float) -> void:
 		_t = t
 	_fade_t += delta
 	var to: Array[Transform3D] = [tracks.pose(clip, "spade", t), tracks.pose(clip, "hand_l", t), tracks.pose(clip, "hand_r", t)]
+	var tall: float = skeleton.global_transform.basis.get_scale().y
+	to[0].origin += tracks.stays(clip, 2, t, tall, pit_m)
+	for side: int in range(2):
+		hands.feet[side] = tracks.stays(clip, side, t, tall, pit_m)
 	var firm: Vector2 = Vector2(tracks.value(clip, "hand_l", t, 7), tracks.value(clip, "hand_r", t, 7))
 	if clip == CARRIED:
 		to[0] = hands.turn_of(skeleton, skeleton.find_bone(CHEST)) * to[0]

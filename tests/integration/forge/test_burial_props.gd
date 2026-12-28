@@ -6,16 +6,18 @@ const BODIES: Array[String] = ["en_villager_film", "en_folk_lad", "en_folk_oldm"
 const PAIRS: Array[Array] = [["en_villager_film", "en_villager_film"], ["en_folk_smith", "en_folk_lad"], ["en_folk_oldm", "en_folk_hunter"], ["en_folk_f", "en_folk_keeper"]]
 const DT: float = 1.0 / 60.0
 const OFF_M: float = 0.03                                # a fist from the middle of the shaft, a hand from where it holds the linen
-const SLIP_M: float = 0.02                               # of a foot that bears weight, from where it was put
-const SLIP_SMALL_M: float = 0.06                         # ...of a smaller body, whose steps are shorter than the way he is moved
+const SLIP_M: float = 0.006                              # of a foot that bears weight, from where it was put, on a body of any size
+const FLAT_M: float = 0.0035                             # a foot no higher than this over how it stands is on the ground
+const DEPTHS: Array[float] = [0.35, 0.5, 0.75]           # of the pit a man steps down into, metres
 const JUMP_M: float = 0.035                              # of any point of the earth when the work goes on by one of STEPS
 const STEPS: int = 2500
 const DIR: String = "res://scenes/props/burial/"
 const LIBRARY: String = "res://assets/forged/characters/clips/villager_clips.res"
 const LOOPS: Array[StringName] = [&"Dig", &"Dig_R", &"Dig_In_Pit", &"Dig_In_Pit_R", &"Dig_Lean", &"Fill_In", &"Fill_In_R", &"Carry_Head", &"Carry_Feet"]
-const ONCE: Array[StringName] = [&"Pit_Climb_Out", &"Lift_Head", &"Lift_Feet", &"Lower_Head", &"Lower_Feet", &"Swing_Head", &"Swing_Feet"]
+const ONCE: Array[StringName] = [&"Pit_Climb_Out", &"Pit_Step_Down", &"Pit_Step_Down_R", &"Lift_Head", &"Lift_Feet", &"Lower_Head", &"Lower_Feet", &"Swing_Head", &"Swing_Feet"]
 const MARKERS: Dictionary[StringName, Array] = {&"Dig": [&"bite", &"throw"], &"Dig_In_Pit": [&"bite", &"throw"], &"Fill_In": [&"bite", &"throw"],
 		&"Dig_R": [&"bite", &"throw"], &"Dig_In_Pit_R": [&"bite", &"throw"], &"Fill_In_R": [&"bite", &"throw"], &"Pit_Climb_Out": [&"out"],
+		&"Pit_Step_Down": [&"foot_down", &"in"], &"Pit_Step_Down_R": [&"foot_down", &"in"],
 		&"Lower_Head": [&"down"], &"Lower_Feet": [&"down"], &"Swing_Head": [&"release"], &"Swing_Feet": [&"release"]}
 
 
@@ -38,6 +40,13 @@ class Man:
 
 	func world(bone: StringName) -> Vector3:
 		return skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(bone)).origin
+
+	func tall() -> float:
+		return skeleton.global_transform.basis.get_scale().y
+
+	## How high a bone is over the ground when he stands.
+	func stands(bone: StringName) -> float:
+		return skeleton.get_bone_global_rest(skeleton.find_bone(bone)).origin.y * tall()
 
 
 var _tree: SceneTree
@@ -270,7 +279,7 @@ func test_the_hands_are_on_the_spade() -> void:
 		m.spade.animator = m.animator
 		m.spade.skeleton = m.skeleton
 		m.root.add_child(m.spade)
-	for clip: StringName in [&"Dig", &"Dig_R", &"Dig_In_Pit", &"Dig_In_Pit_R", &"Dig_Lean", &"Fill_In", &"Fill_In_R", &"Pit_Climb_Out"] as Array[StringName]:
+	for clip: StringName in [&"Dig", &"Dig_R", &"Dig_In_Pit", &"Dig_In_Pit_R", &"Dig_Lean", &"Fill_In", &"Fill_In_R", &"Pit_Climb_Out", &"Pit_Step_Down", &"Pit_Step_Down_R"] as Array[StringName]:
 		var stands_on: StringName = &"foot_r" if String(clip).ends_with("_R") else &"foot_l"
 		var worst: Dictionary[String, float] = {}
 		var feet: Dictionary[String, float] = {}
@@ -296,7 +305,95 @@ func test_the_hands_are_on_the_spade() -> void:
 		print("[BURIAL] %s: a fist off the shaft at most %s; the foot he stands on moves %.4f" % [clip, worst, feet[BODIES[0]]])
 		for m: Man in _men:
 			assert_true(worst[m.id] < OFF_M, "%s on %s: a hand %.3f m off the shaft" % [clip, m.id, worst[m.id]])
-			assert_true(clip == &"Pit_Climb_Out" or feet[m.id] < 0.006, "%s on %s: the foot he stands on goes %.3f m" % [clip, m.id, feet[m.id]])
+			assert_true(ONCE.has(clip) or feet[m.id] < 0.006, "%s on %s: the foot he stands on goes %.3f m" % [clip, m.id, feet[m.id]])
+
+
+## Pit_Step_Down begins as Dig stands and ends as Dig_In_Pit begins, body and spade, and leaves him where GravePit wants him for it.
+func test_the_step_down_joins_the_digging() -> void:
+	var library: AnimationLibrary = load(LIBRARY) as AnimationLibrary
+	var pit: GravePit = _add("grave_pit.tscn") as GravePit
+	for other: String in ["", "_R"] as Array[String]:
+		var step: StringName = StringName("Pit_Step_Down" + other)
+		var a: Animation = library.get_animation(step)
+		for end: int in range(2):
+			var clip: StringName = StringName(("Dig" if end == 0 else "Dig_In_Pit") + other)
+			var b: Animation = library.get_animation(clip)
+			var t: float = a.length * end
+			var most: Vector2 = Vector2.ZERO                 # degrees of any bone, metres of the hips
+			for i: int in range(a.get_track_count()):
+				var j: int = b.find_track(a.track_get_path(i), a.track_get_type(i))
+				assert_true(j >= 0, "%s has no %s" % [clip, a.track_get_path(i)])
+				if a.track_get_type(i) == Animation.TYPE_ROTATION_3D:
+					most.x = maxf(most.x, rad_to_deg(a.rotation_track_interpolate(i, t).angle_to(b.rotation_track_interpolate(j, 0.0))))
+				elif a.track_get_type(i) == Animation.TYPE_POSITION_3D:
+					most.y = maxf(most.y, a.position_track_interpolate(i, t).distance_to(b.position_track_interpolate(j, 0.0)))
+			var spade: float = BurialTracks.all().pose(step, "spade", t).origin.distance_to(BurialTracks.all().pose(clip, "spade", 0.0).origin)
+			print("[BURIAL] %s at %.1f s against %s: a bone %.2f degrees, the hips %.4f m, the spade %.4f m" % [step, t, clip, most.x, most.y, spade])
+			assert_true(most.x < 0.5 and most.y < 0.003 and spade < 0.003, "%s at %.1f s is not %s: %s, spade %.3f" % [step, t, clip, most, spade])
+		for share: float in [0.26, 0.363, 0.533] as Array[float]:
+			pit.depth = share
+			var there: Transform3D = pit.stand(step) * BurialTracks.moved(step, a.length, GravePit.metres(share))
+			var wanted: Transform3D = pit.stand(StringName("Dig_In_Pit" + other))
+			assert_true(there.origin.distance_to(wanted.origin) < 0.002 and there.basis.is_equal_approx(wanted.basis), "%s, %.2f m deep: he ends at %s, not %s" % [step, GravePit.metres(share), there.origin, wanted.origin])
+	pit.queue_free()
+	await _tree.process_frame
+
+
+## Into pits of any depth, on every body: what stands does not slide, on the edge or on the floor, and nothing goes through either.
+func test_he_steps_down_without_a_slide() -> void:
+	var floors: Dictionary[StringName, Vector2] = {&"Pit_Step_Down": Vector2(1.0, 0.0), &"Pit_Step_Down_R": Vector2(-1.0, 0.0)}
+	for id: String in BODIES:
+		var m: Man = _man(id)
+		m.spade = (load(DIR + "spade_held.tscn") as PackedScene).instantiate() as SpadeHeld
+		m.spade.animator = m.animator
+		m.spade.skeleton = m.skeleton
+		m.root.add_child(m.spade)
+	for clip: StringName in floors:
+		var first: String = "l" if clip == &"Pit_Step_Down" else "r"        # the foot on the edge, and the one that goes down before it
+		var then: String = "r" if first == "l" else "l"
+		var marks: Animation = (load(LIBRARY) as AnimationLibrary).get_animation(clip)
+		var lands: float = marks.get_marker_time(&"foot_down")
+		var stands: float = marks.get_marker_time(&"in")
+		# foot, from, till, whether it is on the pit's floor (else on the ground, or on the edge)
+		var plants: Array[Array] = [[first, 0.52, 1.40, false], [then, 0.20, 0.60, false], [then, lands + 0.02, 2.60, true], [first, stands + 0.02, marks.length, true], [then, 3.08, marks.length, true]]
+		for deep: float in DEPTHS:
+			var worst: Array[float] = [0.0, 0.0, 0.0]     # a slide, a planted foot off the floor, a foot under the floor
+			for m: Man in _men:
+				m.look = Callable()
+				m.root.transform = Transform3D.IDENTITY
+				m.spade.pit_m = deep
+				m.animator.play(&"Dig" if clip == &"Pit_Step_Down" else &"Dig_R", 1.0, true)
+			await _ticks(0.5)
+			for m: Man in _men:
+				m.animator.play(clip, 1.0, true)
+				var was: Array[Vector3] = []
+				was.resize(plants.size())
+				was.fill(Vector3.INF)
+				m.look = func() -> void:                 # he is moved by the pose that is shown, as whoever plays it has to
+					var t: float = BurialTracks.time_of(m.animator)
+					m.root.transform = BurialTracks.moved(clip, t, deep)
+					for i: int in range(plants.size()):
+						var from: float = plants[i][1]
+						var till: float = plants[i][2]
+						if t < from or t > till:
+							continue
+						var foot: String = plants[i][0]
+						var bone: StringName = StringName("ball_" + foot)
+						var at: Vector3 = m.world(bone)
+						if not was[i].is_finite():
+							was[i] = at
+						worst[0] = maxf(worst[0], at.distance_to(was[i]))
+						if plants[i][3]:
+							worst[1] = maxf(worst[1], absf(at.y + deep - m.stands(bone)))
+					if t > lands:                        # both are over the pit or on their way into it
+						for side: String in ["l", "r"] as Array[String]:
+							var bone: StringName = StringName("ball_" + side)
+							worst[2] = maxf(worst[2], m.stands(bone) - deep - m.world(bone).y)
+			await _ticks(marks.length + 0.05)
+			print("[BURIAL] %s, %.2f m deep: a standing foot goes %.4f m, is %.4f m off the floor; none is more than %.4f m under it" % [clip, deep, worst[0], worst[1], worst[2]])
+			assert_true(worst[0] < 0.003, "%s, %.2f m deep: a standing foot goes %.4f m" % [clip, deep, worst[0]])
+			assert_true(worst[1] < 0.003, "%s, %.2f m deep: a foot stands %.4f m off the floor" % [clip, deep, worst[1]])
+			assert_true(worst[2] < 0.003, "%s, %.2f m deep: a foot goes %.4f m under the floor" % [clip, deep, worst[2]])
 
 
 ## What they throw comes down on the heap, or in the pit, from where GravePit wants them to stand.
@@ -316,6 +413,44 @@ func test_the_earth_falls_where_it_should() -> void:
 
 func length_of(clip: StringName) -> float:
 	return (load(LIBRARY) as AnimationLibrary).get_animation(clip).length
+
+
+## Where they lie there is less light, and still linen is paler than the earth under it, which must not mirror the sky up to the player: the earth
+## they throw in soils them, more and more.
+func test_the_dead_are_seen_where_they_lie() -> void:
+	var common: CommonGrave = _add("common_grave.tscn") as CommonGrave
+	common.depth = 1.0
+	common.dead = 4
+	var down: ShaderMaterial = common.bed.get_active_material(0) as ShaderMaterial
+	var mirrors: float = down.get_shader_parameter(&"specular")
+	var floor_gain: float = down.get_shader_parameter(&"value_gain")
+	assert_true(mirrors < 0.15, "the floor mirrors %.2f of the sky" % mirrors)
+	var gains: Array[float] = []
+	for earth: float in [0.0, 0.8] as Array[float]:
+		common.earth = earth
+		var least: float = INF
+		var lying: int = 0
+		for node: Node in common.find_children("*", "", true, false):
+			var one: WrappedDead = node as WrappedDead
+			if one == null or not one.visible:
+				continue
+			lying += 1
+			var linen: ShaderMaterial = one.near.get_active_material(0) as ShaderMaterial
+			var gain: float = linen.get_shader_parameter(&"value_gain")
+			var ground: float = one.near.get_instance_shader_parameter(&"ground_y")
+			least = minf(least, gain)
+			assert_true(gain >= floor_gain * 0.9, "linen %.2f against earth %.2f" % [gain, floor_gain])
+			assert_almost(ground, one.global_position.y - WrappedDead.RESTS_M, 0.001, "the earth goes up its sides from where it lies")
+			assert_true(absf(one.soiled - lerpf(WrappedDead.SOILED_THROWN, 1.0, earth)) < 0.001, "soiled %.2f with %.1f earth" % [one.soiled, earth])
+		assert_eq(lying, 4, "all four are there with %.1f earth" % earth)
+		gains.append(least)
+	assert_true(gains[1] < gains[0], "darker with the earth on it: %s" % [gains])
+	var level: float = -CommonGrave.DEEP_M
+	for i: int in range(4):
+		var over: float = common.landing(i).origin.y - level
+		assert_true(over > 0.08 and over < 0.45, "dead %d lies %.2f m over the floor" % [i, over])
+	common.queue_free()
+	await _tree.process_frame
 
 
 ## Two of any size, and the dead between them: their hands are where they hold it, it moves without a jerk, their feet do not slide.
@@ -342,8 +477,10 @@ func test_the_two_hold_the_dead() -> void:
 				if marks.has_marker(marker):
 					until = marks.get_marker_time(marker) - 0.02
 			await _ticks(0.36)
-			var said: Array[float] = [0.0, 0.0, 0.0]          # a hand off, a foot's slip, the dead's step
-			var was: Array[Vector3] = [dead.global_position, Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]
+			var said: Array[float] = [0.0, 0.0, 0.0, 0.0]     # a hand off, a standing ankle's way, the dead's step, a standing ball's slip
+			var was: Array[Vector3] = [dead.global_position]
+			for i: int in range(8):
+				was.append(Vector3.INF)
 			var scales: Array[float] = [two[0].skeleton.global_transform.basis.get_scale().y, two[1].skeleton.global_transform.basis.get_scale().y]
 			var went: Array[float] = [0.0]
 			for end: int in range(2):
@@ -354,24 +491,28 @@ func test_the_two_hold_the_dead() -> void:
 						if BurialTracks.all().value(clips[end], "hand_l" if side == 0 else "hand_r", t, 7) > 0.999:
 							var goal: Transform3D = dead.global_transform * BurialTracks.all().pose(clips[end], "hand_l" if side == 0 else "hand_r", t)
 							said[0] = maxf(said[0], (m.skeleton.global_transform * m.hand(side).origin).distance_to(goal.origin))
-						var foot: Vector3 = m.world(&"foot_l" if side == 0 else &"foot_r")
-						var k: int = 1 + end * 2 + side
-						if act == &"Carry":                  # as if they went on over the ground
-							foot.z += BurialPair.CARRY_MPS * scales[end] * went[0]
-						if foot.y < 0.0895 * scales[end]:
-							if not was[k].is_finite():
-								was[k] = foot
-							said[1] = maxf(said[1], Vector2(foot.x - was[k].x, foot.z - was[k].z).length())
-						else:
-							was[k] = Vector3.INF
+						for part: int in range(2):
+							var bone: StringName = StringName(("foot_" if part == 0 else "ball_") + ("l" if side == 0 else "r"))
+							var foot: Vector3 = m.world(bone)
+							var k: int = 1 + end * 4 + side * 2 + part
+							if act == &"Carry":              # as if they went on over the ground
+								foot.z += BurialPair.CARRY_MPS * scales[end] * went[0]
+							if foot.y < m.stands(bone) + FLAT_M * scales[end]:
+								if not was[k].is_finite():
+									was[k] = foot
+								var into: int = 1 if part == 0 else 3
+								said[into] = maxf(said[into], Vector2(foot.x - was[k].x, foot.z - was[k].z).length())
+							else:
+								was[k] = Vector3.INF
 			for i: int in range(floori((until - 0.40) / DT)):
 				await _ticks(DT)
 				went[0] += DT
 				said[2] = maxf(said[2], dead.global_position.distance_to(was[0]))
 				was[0] = dead.global_position
-			print("[BURIAL] %s, %s and %s: a hand %.3f m off, a standing foot goes %.3f m, the dead goes %.3f m in a frame" % [act, ids[0], ids[1], said[0], said[1], said[2]])
+			print("[BURIAL] %s, %s and %s: a hand %.3f m off, a standing foot's ankle goes %.4f m, its ball %.4f m, the dead goes %.3f m in a frame" % [act, ids[0], ids[1], said[0], said[1], said[3], said[2]])
 			assert_true(said[0] < OFF_M, "%s: %s, %s: a hand %.3f m from the linen it holds" % [act, ids[0], ids[1], said[0]])
-			assert_true(said[1] < (SLIP_M if names == PAIRS[0] else SLIP_SMALL_M), "%s: %s, %s: a foot that stands goes %.3f m" % [act, ids[0], ids[1], said[1]])
+			assert_true(said[1] < SLIP_M, "%s: %s, %s: the ankle of a foot that stands goes %.4f m" % [act, ids[0], ids[1], said[1]])
+			assert_true(said[3] < SLIP_M, "%s: %s, %s: the ball of a foot that stands goes %.4f m" % [act, ids[0], ids[1], said[3]])
 			assert_true(said[2] < 0.10, "%s: the dead jumps %.3f m" % [act, said[2]])
 			assert_true(two[0].world(&"pelvis").distance_to(two[1].world(&"pelvis")) > 1.6, "%s: not into one another" % act)
 		pair.let_go()

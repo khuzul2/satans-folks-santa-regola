@@ -18,7 +18,8 @@ const RIM: Rect2 = Rect2(-1.05, -1.65, 2.1, 3.25)
 ## Where a man stands for a clip and looks (x, z, yaw of his CombatActor), so that his spade meets the earth and it lands on the heap or in the pit.
 const STANDS: Dictionary[StringName, Vector3] = {
 	&"Dig": Vector3(0.0, -1.72, 180.0), &"Dig_R": Vector3(0.0, 1.72, 0.0), &"Dig_Lean": Vector3(-0.15, -1.78, 180.0), &"Dig_In_Pit": Vector3(0.0, -0.38, 180.0), &"Dig_In_Pit_R": Vector3(0.0, 0.38, 0.0),
-	&"Pit_Climb_Out": Vector3(0.0, 0.58, 180.0), &"Fill_In": Vector3(0.95, 2.15, 0.0), &"Fill_In_R": Vector3(0.95, -2.15, 180.0),
+	&"Pit_Climb_Out": Vector3(0.0, 0.58, 180.0), &"Pit_Step_Down": Vector3(0.0, -1.72, 180.0), &"Pit_Step_Down_R": Vector3(0.0, 1.72, 0.0),
+	&"Fill_In": Vector3(0.95, 2.15, 0.0), &"Fill_In_R": Vector3(0.95, -2.15, 180.0),
 }
 
 @export_range(0.0, 1.0) var fill: float = 0.0:

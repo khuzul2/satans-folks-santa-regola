@@ -248,6 +248,7 @@ func _reach(_delta: float, man: Bearer) -> void:
 	var share: float = 1.0 if _gone_s < 0.0 else 1.0 - clampf(_gone_s / LET_GO_S, 0.0, 1.0)
 	for side: int in range(2):
 		man.hands.want(side as BurialHands.Hand, man.goal[side], man.firm[side] * share)
+		man.hands.feet[side] = BurialTracks.all().stays(man.clip, side, BurialTracks.time_of(man.animator), _scale_of(man)) if man.animator.current == man.clip else Vector3.ZERO
 	if _raised_m > 0.01 and man.clip == clip_of(&"Lift", man.end as End):
 		var sk: Skeleton3D = man.skeleton
 		var pelvis: int = sk.find_bone(&"pelvis")
