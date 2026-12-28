@@ -799,16 +799,20 @@ func _move(d: Digger, at: Vector2, floor_y: float, delta: float, gait: StringNam
 	if d.y < -0.05 and floor_y >= -0.05:               # out of the pit first
 		_start_climb(d, delta)
 		return false
+	_walk_on(d, now, at, floor_y < 0.0, delta, gait)
+	d.y = 0.0
+	return false
+
+
+## A step on the ground from `now` toward `at`, round what stands in the way.
+func _walk_on(d: Digger, now: Vector2, at: Vector2, into_pit: bool, delta: float, gait: StringName) -> void:
 	var goal: Vector2 = at
-	var way: PackedVector2Array = BurialRules.around(PackedVector2Array([now, at]), _dir.rects_to_avoid(floor_y < 0.0), 0.25)
+	var way: PackedVector2Array = BurialRules.around(PackedVector2Array([now, at]), _dir.rects_to_avoid(into_pit), 0.25)
 	if way.size() > 2:
 		goal = way[1]
-	var next: Vector2 = now.move_toward(goal, BurialRules.tuning().work_walk_mps * delta)
-	a.global_position = _dir.world(next)
-	d.y = 0.0
+	d.body.global_position = _dir.world(now.move_toward(goal, BurialRules.tuning().work_walk_mps * delta))
 	_face(d, goal, delta)
 	_play(d, gait)
-	return false
 
 
 ## From the rim down into the pit by the clip's own way, where the library has it: to where it must begin so as to end at `at`,
@@ -821,8 +825,11 @@ func _start_step_down(d: Digger, at: Vector2, floor_y: float, delta: float) -> b
 	if by == Transform3D.IDENTITY:
 		return false
 	var share: float = -floor_y / maxf(absf(by.origin.y), 0.1)
-	var yaw: float = d.body.rotation.y
-	var ends: Transform3D = Transform3D(Basis(Vector3.UP, yaw + _dir.global_rotation.y), _dir.world(at) + Vector3.UP * floor_y)
+	# he comes down looking as he will dig: by the way he happens to walk, the place to begin from would turn as he nears it
+	var v: Vector3 = _stand(&"dig_in", d.in_common)
+	var turn: float = deg_to_rad(v.z)
+	var yaw: float = _dir.facing(d.site.to_yard(Vector2(v.x, v.y)), d.site.to_yard(Vector2(v.x, v.y) + Vector2(-sin(turn), -cos(turn))))
+	var ends: Transform3D = Transform3D(Basis(Vector3.UP, yaw), _dir.world(at) + Vector3.UP * floor_y)
 	var flat: Transform3D = by
 	flat.origin.y *= share
 	d.stood = ends * flat.affine_inverse()
@@ -830,9 +837,7 @@ func _start_step_down(d: Digger, at: Vector2, floor_y: float, delta: float) -> b
 	var here: Vector3 = _dir.to_local(d.body.global_position)
 	var from: Vector2 = Vector2(start.x, start.z)
 	if Vector2(here.x, here.z).distance_to(from) > 0.05:
-		d.body.global_position = _dir.world(Vector2(here.x, here.z).move_toward(from, BurialRules.tuning().work_walk_mps * delta))
-		_face(d, from, delta)
-		_play(d, &"walk")
+		_walk_on(d, Vector2(here.x, here.z), from, false, delta, &"walk")
 		return true
 	d.deep_m = -floor_y
 	d.downs_s = 0.0
