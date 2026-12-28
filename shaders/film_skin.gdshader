@@ -69,6 +69,8 @@ uniform vec3 sss_color : source_color = vec3(0.62, 0.20, 0.12);
 uniform float porosity : hint_range(0.0, 1.0) = 0.6;        // rain darkens cloth and skin by g_wetness x porosity
 // rain also lays a water film on the surface: it keeps a wet figure apart from the wet wall behind it at night (not on a stain)
 uniform float wet_albedo : hint_range(0.0, 1.0) = 0.7;          // albedo factor of a soaked surface
+uniform float wet_albedo_day : hint_range(0.0, 1.0) = 0.2;      // ... by day: soaked wool is dark
+uniform float wet_film_day : hint_range(0.0, 1.0) = 0.15;       // share of the film left by day: whole, it turned people into pale stone
 uniform float wet_film_specular : hint_range(0.0, 1.0) = 1.0;   // the moon on the film; above real water (about 0.25), for readability
 uniform float wet_film_lamp : hint_range(0.0, 1.0) = 0.4;       // share of the film's shine under lamps close up: full shine reads as brass there
 uniform float wet_film_porosity : hint_range(0.01, 1.0) = 0.75; // porosity that takes the full film; less porous takes less, eyes (0) none
@@ -372,7 +374,7 @@ void fragment() {
 	// rain: darker, glossier
 	float wet = clamp(g_wetness * porosity, 0.0, 1.0);
 	float red_here = blood_cov * day_blood;      // darkened by rain or ink, the stain would fall out of the red window
-	albedo *= mix(1.0, wet_albedo, wet * (1.0 - red_here));
+	albedo *= mix(1.0, mix(wet_albedo, wet_albedo_day, v_day_figure), wet * (1.0 - red_here));
 	v_blood_lamp = 1.0;
 	if (red_here > 0.0) {
 		// threads about 5 mm, gone with distance: the lit stain keeps the cloth's grain and no flat face
@@ -382,6 +384,7 @@ void fragment() {
 	// no film on a stain, nor on the player's own hands (viewmodel): rain must never make those brighter
 	float film = clamp(g_wetness, 0.0, 1.0) * (1.0 - blood_cov) * float(vm_params.x <= 0.0);
 	film *= clamp(porosity / wet_film_porosity, 0.0, 1.0);
+	film *= mix(1.0, wet_film_day, v_day_figure);
 	float near = 1.0 - smoothstep(wet_film_near, wet_film_far, dist);
 	if (film * near > 0.0) {
 		// from the UV, not from P: VERTEX arrives skinned, so patches taken from it would slide over a moving figure
