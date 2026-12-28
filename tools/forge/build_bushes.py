@@ -3,7 +3,7 @@
 
     python -I tools/forge/build_bushes.py <folder with shrub_02/ and shrub_03/, each with diff.jpg and alpha.png at 1K> [--only=bush-hazel]
 
-Writes assets/forged/textures/tex_bushes/albedo.png (a strip of bark and ten twigs with leaves, foot down) and assets/forged/nature/<id>.glb:
+Writes assets/forged/textures/tex_bushes/albedo.webp (a strip of bark and ten twigs with leaves, foot down) and assets/forged/nature/<id>.glb:
   bush-hazel-a, -b   tall and thin, half its leaves gone, the rest withered     bush-dogwood-a, -b   low and dense, dark narrow leaves
   bush-bramble-a, -b  arching canes that come back to the ground                 bush-bare-a, -b      nothing but wood
 The leaves are cut out of Poly Haven's shrub_02 and shrub_03 (CC0) and set on drawn twigs. GrassField puts the bushes in place of the kit's.
@@ -178,7 +178,7 @@ def picture(folder: Path) -> tuple[np.ndarray, dict]:
     raw = sprites(folder)
     leaves = {key: tinted(raw[key[0]], key[1], key[2]) for k in KINDS.values() for key in k["leaves"]}
     atlas = np.zeros((HIGH, WIDE, 4), np.float32)
-    bark = np.asarray(Image.open(ROOT / "assets/forged/textures/tex_bark_old/albedo.png").convert("RGB"), np.float32) / 255
+    bark = np.asarray(Image.open(ROOT / "assets/forged/textures/tex_bark_old/albedo.webp").convert("RGB"), np.float32) / 255
     x, y, w, h = BARK
     strip = np.asarray(Image.fromarray((bark * 255).astype(np.uint8)).resize((w * 2, h)).crop((0, 0, w + 8, h)), np.float32) / 255
     grey = strip.mean(2, keepdims=True)
@@ -321,7 +321,7 @@ def bushes(cells: dict) -> dict:
 def main() -> None:
     only = next((a[7:] for a in sys.argv[2:] if a.startswith("--only=")), "")
     atlas, cells = picture(Path(sys.argv[1]))
-    path = ROOT / "assets/forged/textures/tex_bushes/albedo.png"
+    path = ROOT / "assets/forged/textures/tex_bushes/albedo.webp"
     path.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray((np.clip(atlas, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(path)
     for name, b in bushes(cells).items():

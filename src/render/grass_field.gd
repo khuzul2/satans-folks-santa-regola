@@ -56,7 +56,7 @@ const BUSHES: Array[String] = [
 	"res://assets/forged/nature/bush-bare-a.glb",
 ]
 const BARE_BUSHES: Array[String] = ["res://assets/forged/nature/bush-bare-a.glb", "res://assets/forged/nature/bush-bare-b.glb"]
-const BUSH_TEXTURE_PATH: String = "res://assets/forged/textures/tex_bushes/albedo.png"
+const BUSH_TEXTURE_PATH: String = "res://assets/forged/textures/tex_bushes/albedo.webp"
 const BUSH_SWAY_M: float = 1.5                    # at this height a bush sways as far as a weed does at its tip
 const BUSH_VALUE: float = 0.030                   # darker than the weeds and with more of the leaves' own light and dark:
 const BUSH_EVENING: float = 0.55                  # a bush is a mass, and its leaves would run together
