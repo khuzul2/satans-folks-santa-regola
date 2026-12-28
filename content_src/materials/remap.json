@@ -500,7 +500,7 @@
         "Bark_Snag": "mat_bark_snag",
         "Bark_Old": "mat_bark_old",
         "Twigs_Bare": "mat_twigs_bare",
-        "Fern_Wood": "mat_leaves",
+        "mat_forest_wood": "mat_forest_wood", "Fern_Wood": "mat_leaves",
         "Weed": "mat_leaves",
         "Leaves_Pine": "mat_pine",
         "Leaves": "mat_leaves",

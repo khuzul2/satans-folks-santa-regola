@@ -46,6 +46,12 @@ const STANDS_IN: Dictionary[String, String] = {
 	"/straw_heap": "straw_heap",
 	"/straw_patch": "straw_patch",
 }
+## The same for the forest's dead wood (tools/forge/forest/wood.py), which wears the forest's own material.
+const DEAD_WOOD: Dictionary[String, String] = {
+	"/fallen_log_1": "res://assets/forged/nature/forest-log-1.glb",
+	"/fallen_log_2": "res://assets/forged/nature/forest-log-2.glb",
+	"/branch_pile": "res://assets/forged/nature/forest-branches-1.glb",
+}
 const TROUGH: String = "res://scenes/world/props/village_trough.tscn"      # the forged one with its water
 
 static var _meshes: Dictionary[String, Mesh] = {}
@@ -59,6 +65,9 @@ static func scene_for(path: String) -> String:
 	for end: String in STANDS_IN:
 		if name.ends_with(end):
 			return DIR % STANDS_IN[end]
+	for end: String in DEAD_WOOD:
+		if name.ends_with(end):
+			return DEAD_WOOD[end]
 	return path
 
 

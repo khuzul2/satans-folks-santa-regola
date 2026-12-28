@@ -24,6 +24,8 @@ extends Node3D
 ## A species with the recipe key `sight_radius` (the firs) has low boughs that hide who stands behind them: two upright faces crossed in the
 ## trunk, that far to each side at scale 1 and as high as the trunk's body, on the layer Layers.SIGHT. Eyes stop there; bodies and things pass
 ## and meet the thin trunk alone. Faces and not a solid, so that whoever stands in the boughs is hidden by the trunk's far side only.
+## A single mesh with the recipe key `others` (fallen logs, heaps of branches) comes in more shapes, one to a square; one with `lies` leans
+## with the ground under it instead of standing upright.
 ## Delivered as scenes/world/poi/poi_vegetation.tscn (PlaceLoader puts its origin on the ground at (0, 0);
 ## data holds absolute world coordinates, so children are offset by the node's global position).
 
@@ -32,8 +34,10 @@ const DATA_PATH: String = "res://content_src/world/out/vegetation.json"
 const LEVEL_NODES: Array[String] = ["Lod0", "Lod1", "Lod2", "Billboard"]
 const MISTED_FROM_M: float = 150.0   # single-level species drawn this far or further: the gnarled trees and pollards
 const FLOATS_PER_INSTANCE: int = 12
+const OTHER_NAME: String = "%s~%d"   # species, which of its other shapes
 const ROUND_META: StringName = &"round_solid"   # on a convex shape that stands in the open like a trunk: a boulder (read by the navigation bake)
 const TRUNK_HEIGHT: float = 4.0
+const LIES_M: float = 0.9   # the ground is measured this far to each side of what lies on it
 ## Coarse cell size in metres for tree levels 2 and 3 (LEVEL_NODES) and for single-level species.
 const COARSE_SIZE: float = 32.0
 ## A 16 m cell centre lies at most this far from the centre of the 32 m cell that holds it (8 * sqrt(2)).
@@ -82,7 +86,13 @@ func build() -> void:
 	var names: Array = JsonUtil.get_array(data, "species")
 	var infos: Dictionary = JsonUtil.get_dict(_recipe, "species")
 	for n: Variant in names:
-		_load_species(str(n), JsonUtil.get_dict(infos, str(n)))
+		var info: Dictionary = JsonUtil.get_dict(infos, str(n))
+		_load_species(str(n), info)
+		var others: Array = JsonUtil.get_array(info, "others")
+		for k: int in range(others.size()):
+			var shape: Dictionary = info.duplicate()
+			shape["mesh"] = others[k]
+			_load_species(OTHER_NAME % [n, k + 1], shape)
 	var origin: Vector3 = global_position if is_inside_tree() else position
 	for entry: Variant in JsonUtil.get_array(data, "cells"):
 		_build_cell(entry, names, origin)
@@ -167,7 +177,7 @@ func _load_species(species_name: String, info: Dictionary) -> void:
 				shape_offset = Vector3(0.0, shape_offset.y, 0.0)     # an old tree's crown reaches further to one side: its trunk stands on the axis
 		mesh_root.free()
 	species[species_name] = {"kind": kind, "levels": levels, "radius": radius, "height": height, "offset": shape_offset,
-			"lean": JsonUtil.get_float(info, "lean_deg"), "hull": hull, "sight_radius": JsonUtil.get_float(info, "sight_radius", 0.0)}
+			"lean": JsonUtil.get_float(info, "lean_deg"), "hull": hull, "lies": JsonUtil.get_bool(info, "lies", false), "others": JsonUtil.get_array(info, "others").size(), "sight_radius": JsonUtil.get_float(info, "sight_radius", 0.0)}
 
 
 ## Recipe key `far_meshes` of a single mesh: [[path, from this many metres on], ...], lighter meshes that take over with distance. The first of
@@ -280,7 +290,11 @@ func _build_cell(entry: Variant, names: Array, origin: Vector3) -> void:
 			var pxf: Transform3D = pl
 			world_list.append(pxf.origin + origin)
 		_positions[species_name] = world_list
-		_add_multimeshes(node, species_name, info, placed)
+		if info["lies"]:
+			_lay_down(placed, origin)
+		var shape_name: String = _shape_in(species_name, placed)
+		var shape: Dictionary = species[shape_name]
+		_add_multimeshes(node, shape_name, shape, placed)
 		var kind: String = info["kind"]
 		var radius: float = info["radius"]
 		if (kind == "tree" or kind == "rock") and radius > 0.0:
@@ -302,6 +316,28 @@ func _build_cell(entry: Variant, names: Array, origin: Vector3) -> void:
 					boughs.collision_mask = 0
 					node.add_child(boughs)
 				_add_boughs(boughs, sight, info, placed)
+
+
+## Leans what lies on the ground with it.
+func _lay_down(placed: Array, origin: Vector3) -> void:
+	var field: HeightField = HeightField.shared()
+	for i: int in range(placed.size()):
+		var at: Transform3D = placed[i]
+		var x: float = at.origin.x + origin.x
+		var z: float = at.origin.z + origin.z
+		var up: Vector3 = Vector3(field.height_at(x - LIES_M, z) - field.height_at(x + LIES_M, z), 2.0 * LIES_M,
+				field.height_at(x, z - LIES_M) - field.height_at(x, z + LIES_M)).normalized()
+		placed[i] = Transform3D(Basis(Quaternion(Vector3.UP, up)) * at.basis, at.origin)
+
+
+## The shape a species has in a cell. One for all of a coarse square, so that more shapes are not drawn in more goes.
+func _shape_in(species_name: String, placed: Array) -> String:
+	var others: int = species[species_name]["others"]
+	if others == 0:
+		return species_name
+	var at: Transform3D = placed[0]
+	var k: int = posmod(floori(at.origin.x / COARSE_SIZE) * 7919 + floori(at.origin.z / COARSE_SIZE) * 104729, 1000003) % (others + 1)
+	return species_name if k == 0 else OTHER_NAME % [species_name, k]
 
 
 ## True for a plant or rock that would stand between a named stone and the way it is seen from (LORE-1).
