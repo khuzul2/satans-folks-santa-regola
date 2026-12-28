@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="ConfessionalTuning" format=3]
+
+[ext_resource type="Script" path="res://src/social/confessional_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nobody_from_hour = 8.0
+nobody_until_hour = 9.25
+day_from_hour = 5.0
+day_until_hour = 20.0
+priest_wait_s = 12.0
+guest_wait_s = 16.0
+unholy_wait_s = 25.0
+crime_near_m = 12.0
+crime_fresh_h = 24.0
+thrown_out_m = 4.0
+steps_before_s = 4.0
+step_every_s = 0.9
+shutter_before_s = 1.0
+breath_before_s = 5.0
+breath_db = -14.0
+curtain_slow_s = 1.5
+eyes_apart_m = 0.056
+sign_s = 2.8
+deeds = Dictionary[StringName, Array]({
+&"blood": [&"deed_murder", &"deed_murder_key", &"deed_murder_child"],
+&"hand": [&"deed_violence"],
+&"taken": [&"deed_theft", &"deed_trespass", &"deed_relic_taken", &"deed_book_taken"],
+&"night": [&"deed_ritual_first", &"deed_ritual_new", &"deed_ritual_repeat", &"deed_offering", &"deed_crypt_opened", &"deed_cave_unsealed", &"deed_cultist_awakened", &"deed_miclet_bargain", &"deed_miclet_woken"]
+})
+rumour_kinds = Dictionary[StringName, StringName]({&"rum_red": &"blood"})
+unburden_sins = Dictionary[StringName, int]({&"blood": 0, &"hand": 0, &"taken": 2})
+murder_deeds = Array[StringName]([&"deed_murder", &"deed_murder_key", &"deed_murder_child"])
+smith_pennies = 6
+flour_standing = -25
+mass_from_hour = 8.0
+mass_to_hour = 9.0
+mass_near_m = 14.0
+mass_share = 0.8
+mass_jump_h = 0.1
+mass_trait_m = 2.0
+mass_standing = 10

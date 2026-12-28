@@ -5,6 +5,7 @@ extends RefCounted
 
 signal line_shown(line: TalkLine)
 signal closed(reason: StringName)            # &"end", &"left", &"enough", &"harm", &"surrender", &"forced"
+signal answered(key: StringName)             # the player said this: an answer as it stood on screen, or the one a sin forced
 signal served(service: StringName)           # a service is done and paid for (the herbalist's healing)
 signal silence_begun                         # "Say nothing..." was taken: the line stays, nothing counts for a while
 
@@ -102,6 +103,7 @@ func choose(index: int) -> void:
 	if choice == _worded:
 		next = choice.by_sin_next.get(_worded_sin, next)
 	_record(_on_screen[index])
+	answered.emit(_on_screen[index])
 	_apply(choice.effects)
 	if not _over:
 		_go(next)
@@ -131,6 +133,7 @@ func cede() -> CedeResult:
 				Soul.consume_effect(r.effect_id)
 			_forced = null
 			_record(choice.text_key)
+			answered.emit(choice.text_key)
 			if choice.buys:
 				_force_sale(choice)
 			else:
@@ -157,7 +160,7 @@ func close(reason: StringName) -> void:
 	_pending = null
 	healing_left_s = 0.0                     # left early: nothing was paid
 	_service = null
-	if not _def.dream and Game.state.dialogue.npc_id == _def.npc_id:
+	if not _def.dream and _def.box == &"" and Game.state.dialogue.npc_id == _def.npc_id:
 		Game.state.dialogue = DialogueState.new()
 	closed.emit(reason)
 
@@ -200,6 +203,9 @@ func _end_silence() -> void:
 	if _node.silence_id != &"":
 		_go(_node.silence_id)
 		return
+	if _def.box != &"":                                  # a voice in the box is not shut: it is over
+		close(&"end")
+		return
 	if _def.dream:                           # nobody is shut out in a dream, and its people by day know nothing of it
 		close(&"enough")
 		return
@@ -234,7 +240,7 @@ func _choose_row(index: int) -> void:
 		return
 	var offer: ShopOffer = _offers[index]
 	var shop: ShopDef = Shop.def(_node.shop_id)
-	var cost: int = Shop.price_today(offer)
+	var cost: int = Shop.price_today(offer, shop.npc_id)
 	if Game.state.player.pennies >= cost:
 		selected = index
 		_sell(shop, offer, cost)
@@ -274,7 +280,7 @@ func _stop_service() -> void:
 func _force_sale(choice: DialogueChoice) -> void:
 	var offer: ShopOffer = _pending
 	var shop: ShopDef = _pending_shop
-	var cost: int = Shop.forced_today(offer)
+	var cost: int = Shop.forced_today(offer, shop.npc_id)
 	_pending = null
 	_apply(choice.effects)
 	if _over:
@@ -292,7 +298,7 @@ func _force_sale(choice: DialogueChoice) -> void:
 ## A sale can be forced only of what is still pending here, and only with the money for it.
 func _can_force() -> bool:
 	return _pending != null and _node.id == _pending_node and Shop.offered(_pending_shop, _pending) \
-			and not Shop.refuses(_pending_shop) and Game.state.player.pennies >= Shop.forced_today(_pending)
+			and not Shop.refuses(_pending_shop) and Game.state.player.pennies >= Shop.forced_today(_pending, _pending_shop.npc_id)
 
 
 func _go(node_id: StringName) -> void:
@@ -346,7 +352,7 @@ func _show(node: DialogueNode) -> void:
 	line = shown
 	if _had_enough:                                      # they are shut now: nothing to take up after a load
 		Game.state.dialogue = DialogueState.new()
-	elif not _def.dream:
+	elif not _def.dream and _def.box == &"":             # a talk in the box is not taken up after a load
 		Game.state.dialogue.npc_id = _def.npc_id
 		Game.state.dialogue.node_id = node.id
 		Game.state.dialogue.voice_key = voice
@@ -357,21 +363,16 @@ func _show(node: DialogueNode) -> void:
 func _word_one(facts: TalkFacts) -> void:
 	_worded = null
 	_worded_sin = -1
-	if _def.dream:
+	if _def.dream or _def.box != &"":                 # through the lattice the sins word nothing
 		return
 	var sin_id: int = DialogueRules.speaking_sin(facts)
-	if sin_id < 0 or (sin_id == Enums.Sin.LUST and not _may_flatter()):
+	if sin_id < 0 or (sin_id == Enums.Sin.LUST and not _may_tempt()):
 		return
 	for c: DialogueChoice in _choices:
 		if c.by_sin.has(sin_id):
 			_worded = c
 			_worded_sin = sin_id
 			return
-
-
-## Lust words nothing that is said to who may never be part of it.
-func _may_flatter() -> bool:
-	return _may_tempt() and CedeRules.lust_target_allowed(Content.actor(_def.npc_id))
 
 
 ## What Satan says over this line, or &"". A line shown again, or taken up after a load, has the same and costs nothing.
@@ -404,12 +405,12 @@ func _fill_counter(node: DialogueNode, shown: TalkLine) -> void:
 	for o: ShopOffer in _offers:
 		shown.choice_keys.append(Shop.name_key(o))
 		shown.counts.append(o.count)
-		shown.prices.append(Shop.price_today(o))
+		shown.prices.append(Shop.price_today(o, shop.npc_id))
 	shown.choice_keys.append(LEAVE_KEY)
 
 
 func _may_tempt() -> bool:
-	return Content.has_def(_def.npc_id) and CedeRules.talk_target_allowed(Content.actor(_def.npc_id))
+	return _def.box == &"" and Content.has_def(_def.npc_id) and CedeRules.talk_target_allowed(Content.actor(_def.npc_id))
 
 
 func _context(choice: DialogueChoice) -> CedeContext:
@@ -443,6 +444,20 @@ func _apply(effects: Array[Eff]) -> void:
 			Game.change_pennies((e as EffPennies).delta)
 		elif _def.dream:
 			continue
+		elif e is EffConfess:
+			Confessions.confess((e as EffConfess).kind)
+		elif e is EffGrace:
+			Confessions.grant_grace()
+		elif e is EffPenance:
+			Confessions.owe((e as EffPenance).masses)
+		elif e is EffUnburden:
+			Confessions.unburden((e as EffUnburden).kind)
+		elif e is EffByMorning:
+			Confessions.by_morning((e as EffByMorning).lie)
+		elif e is EffRumour:
+			Rumours.tell((e as EffRumour).rumour_id)
+		elif e is EffEndRumour:
+			Rumours.end((e as EffEndRumour).rumour_id)
 		elif e is EffStanding:
 			Soul.add_standing((e as EffStanding).delta_hundredths)
 		elif e is EffDeed:

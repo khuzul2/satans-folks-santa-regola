@@ -3,7 +3,7 @@ extends Control
 ## A few words somebody says outside a talk (Bus.line_said), as a subtitle low on the screen with the speaker's name. One
 ## after the other. Small talk never piles up: one word or greeting waits at most, and a new one takes the place of the
 ## one that is showing. Who has had enough answers a press the same way. Last words cut in at once and are never dropped.
-## Fallout is off with the subtitles setting, like the night's lines; small talk, `shut` words and last words always show.
+## Fallout is off with the subtitles setting, like the night's lines; small talk, rumours, `shut` words and last words always show.
 ## The three subtitles of a sentence that comes through a mouth (VOICE_) show whatever the setting, each for its own time,
 ## and nothing but last words cuts in between them.
 
@@ -49,7 +49,8 @@ func _exit_tree() -> void:
 
 func _on_line(npc_id: StringName, text_key: StringName) -> void:
 	var last: bool = DialogueRules.is_last_words(text_key)
-	var small: bool = SmallTalkRules.is_small_talk(text_key) or DialogueRules.is_shut_words(text_key)
+	var small: bool = SmallTalkRules.is_small_talk(text_key) or DialogueRules.is_shut_words(text_key) \
+			or RumourRules.is_rumour(text_key)
 	var voice: bool = VoiceRules.is_voice(text_key)
 	if not Settings.subtitles and not small and not last and not voice:     # these have no other form: there is no voice
 		return

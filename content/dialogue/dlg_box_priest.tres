@@ -1,0 +1,504 @@
+[gd_resource type="Resource" script_class="DialogueDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/dialogue_def.gd" id="dialogue_def"]
+[ext_resource type="Script" path="res://src/contracts/dialogue_node.gd" id="dialogue_node"]
+[ext_resource type="Script" path="res://src/contracts/dialogue_choice.gd" id="dialogue_choice"]
+[ext_resource type="Script" path="res://src/contracts/cond.gd" id="cond"]
+[ext_resource type="Script" path="res://src/contracts/eff.gd" id="eff"]
+[ext_resource type="Script" path="res://src/contracts/cond_flag.gd" id="cond_flag"]
+[ext_resource type="Script" path="res://src/contracts/cond_penance.gd" id="cond_penance"]
+[ext_resource type="Script" path="res://src/contracts/eff_flag.gd" id="eff_flag"]
+[ext_resource type="Script" path="res://src/contracts/cond_guilt.gd" id="cond_guilt"]
+[ext_resource type="Script" path="res://src/contracts/cond_item.gd" id="cond_item"]
+[ext_resource type="Script" path="res://src/contracts/eff_confess.gd" id="eff_confess"]
+[ext_resource type="Script" path="res://src/contracts/eff_penance.gd" id="eff_penance"]
+[ext_resource type="Script" path="res://src/contracts/eff_grace.gd" id="eff_grace"]
+[ext_resource type="Script" path="res://src/contracts/cond_sins.gd" id="cond_sins"]
+[ext_resource type="Script" path="res://src/contracts/eff_rumour.gd" id="eff_rumour"]
+[ext_resource type="Script" path="res://src/contracts/eff_give_item.gd" id="eff_give_item"]
+[ext_resource type="Script" path="res://src/contracts/eff_find_truth.gd" id="eff_find_truth"]
+
+[sub_resource type="Resource" id="cond_flag_1"]
+script = ExtResource("cond_flag")
+negate = true
+flag = &"met_box_priest"
+
+[sub_resource type="Resource" id="dialogue_choice_2"]
+script = ExtResource("dialogue_choice")
+next_id = &"first"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_1")])
+
+[sub_resource type="Resource" id="cond_flag_3"]
+script = ExtResource("cond_flag")
+flag = &"priest_confessed"
+
+[sub_resource type="Resource" id="dialogue_choice_4"]
+script = ExtResource("dialogue_choice")
+next_id = &"turned"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_3")])
+
+[sub_resource type="Resource" id="cond_penance_5"]
+script = ExtResource("cond_penance")
+
+[sub_resource type="Resource" id="dialogue_choice_6"]
+script = ExtResource("dialogue_choice")
+next_id = &"owes"
+conditions = Array[ExtResource("cond")]([SubResource("cond_penance_5")])
+
+[sub_resource type="Resource" id="dialogue_choice_7"]
+script = ExtResource("dialogue_choice")
+next_id = &"again"
+
+[sub_resource type="Resource" id="dialogue_node_8"]
+script = ExtResource("dialogue_node")
+id = &"in"
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_2"), SubResource("dialogue_choice_4"), SubResource("dialogue_choice_6"), SubResource("dialogue_choice_7")])
+
+[sub_resource type="Resource" id="eff_flag_9"]
+script = ExtResource("eff_flag")
+flag = &"met_box_priest"
+
+[sub_resource type="Resource" id="dialogue_node_10"]
+script = ExtResource("dialogue_node")
+id = &"first"
+text_key = &"DLG_BOX_PRIEST_FIRST"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_9")])
+next_id = &"ask"
+
+[sub_resource type="Resource" id="dialogue_node_11"]
+script = ExtResource("dialogue_node")
+id = &"again"
+text_key = &"DLG_BOX_PRIEST_AGAIN"
+next_id = &"ask"
+
+[sub_resource type="Resource" id="dialogue_node_12"]
+script = ExtResource("dialogue_node")
+id = &"owes"
+text_key = &"DLG_BOX_PRIEST_OWES"
+next_id = &"ask"
+
+[sub_resource type="Resource" id="dialogue_node_13"]
+script = ExtResource("dialogue_node")
+id = &"turned"
+text_key = &"DLG_BOX_PRIEST_TURNED"
+next_id = &"ask"
+
+[sub_resource type="Resource" id="cond_guilt_14"]
+script = ExtResource("cond_guilt")
+kind = &"any"
+
+[sub_resource type="Resource" id="dialogue_choice_15"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BOX_PRIEST_ASK_C1"
+next_id = &"which"
+conditions = Array[ExtResource("cond")]([SubResource("cond_guilt_14")])
+
+[sub_resource type="Resource" id="dialogue_choice_16"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BOX_PRIEST_ASK_C2"
+next_id = &"nothing"
+
+[sub_resource type="Resource" id="cond_flag_17"]
+script = ExtResource("cond_flag")
+flag = &"heard_he_reads"
+
+[sub_resource type="Resource" id="cond_flag_18"]
+script = ExtResource("cond_flag")
+negate = true
+flag = &"priest_confessed"
+
+[sub_resource type="Resource" id="dialogue_choice_19"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BOX_PRIEST_ASK_C3"
+next_id = &"stop"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_17"), SubResource("cond_flag_18")])
+
+[sub_resource type="Resource" id="cond_item_20"]
+script = ExtResource("cond_item")
+item_id = &"itm_baron_letter"
+
+[sub_resource type="Resource" id="cond_flag_21"]
+script = ExtResource("cond_flag")
+negate = true
+flag = &"priest_confessed"
+
+[sub_resource type="Resource" id="dialogue_choice_22"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BOX_PRIEST_ASK_C4"
+next_id = &"letter"
+conditions = Array[ExtResource("cond")]([SubResource("cond_item_20"), SubResource("cond_flag_21")])
+
+[sub_resource type="Resource" id="dialogue_node_23"]
+script = ExtResource("dialogue_node")
+id = &"ask"
+text_key = &"DLG_BOX_PRIEST_ASK"
+silence_id = &"waits"
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_15"), SubResource("dialogue_choice_16"), SubResource("dialogue_choice_19"), SubResource("dialogue_choice_22")])
+
+[sub_resource type="Resource" id="dialogue_node_24"]
+script = ExtResource("dialogue_node")
+id = &"waits"
+text_key = &"DLG_BOX_PRIEST_WAITS"
+silence_id = &"waits_2"
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_15"), SubResource("dialogue_choice_16"), SubResource("dialogue_choice_19"), SubResource("dialogue_choice_22")])
+
+[sub_resource type="Resource" id="dialogue_node_25"]
+script = ExtResource("dialogue_node")
+id = &"waits_2"
+text_key = &"DLG_BOX_PRIEST_WAITS_2"
+next_id = &"waits_3"
+
+[sub_resource type="Resource" id="eff_flag_26"]
+script = ExtResource("eff_flag")
+flag = &"heard_he_reads"
+
+[sub_resource type="Resource" id="dialogue_node_27"]
+script = ExtResource("dialogue_node")
+id = &"waits_3"
+text_key = &"DLG_BOX_PRIEST_WAITS_3"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_26")])
+
+[sub_resource type="Resource" id="cond_guilt_28"]
+script = ExtResource("cond_guilt")
+kind = &"blood"
+
+[sub_resource type="Resource" id="dialogue_choice_29"]
+script = ExtResource("dialogue_choice")
+next_id = &"which_blood"
+conditions = Array[ExtResource("cond")]([SubResource("cond_guilt_28")])
+
+[sub_resource type="Resource" id="dialogue_choice_30"]
+script = ExtResource("dialogue_choice")
+next_id = &"which_hand"
+
+[sub_resource type="Resource" id="dialogue_node_31"]
+script = ExtResource("dialogue_node")
+id = &"which"
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_29"), SubResource("dialogue_choice_30")])
+
+[sub_resource type="Resource" id="dialogue_choice_32"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BOX_PRIEST_WHICH_BLOOD_C1"
+next_id = &"blood"
+
+[sub_resource type="Resource" id="cond_guilt_33"]
+script = ExtResource("cond_guilt")
+kind = &"taken"
+
+[sub_resource type="Resource" id="dialogue_choice_34"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BOX_PRIEST_WHICH_BLOOD_C2"
+next_id = &"taken"
+conditions = Array[ExtResource("cond")]([SubResource("cond_guilt_33")])
+
+[sub_resource type="Resource" id="cond_guilt_35"]
+script = ExtResource("cond_guilt")
+kind = &"night"
+
+[sub_resource type="Resource" id="dialogue_choice_36"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BOX_PRIEST_WHICH_BLOOD_C3"
+next_id = &"night"
+conditions = Array[ExtResource("cond")]([SubResource("cond_guilt_35")])
+
+[sub_resource type="Resource" id="dialogue_choice_37"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BOX_PRIEST_WHICH_BLOOD_C4"
+next_id = &"wait"
+
+[sub_resource type="Resource" id="dialogue_node_38"]
+script = ExtResource("dialogue_node")
+id = &"which_blood"
+text_key = &"DLG_BOX_PRIEST_WHICH_BLOOD"
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_32"), SubResource("dialogue_choice_34"), SubResource("dialogue_choice_36"), SubResource("dialogue_choice_37")])
+
+[sub_resource type="Resource" id="cond_guilt_39"]
+script = ExtResource("cond_guilt")
+kind = &"hand"
+
+[sub_resource type="Resource" id="dialogue_choice_40"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BOX_PRIEST_WHICH_HAND_C1"
+next_id = &"hand"
+conditions = Array[ExtResource("cond")]([SubResource("cond_guilt_39")])
+
+[sub_resource type="Resource" id="cond_guilt_41"]
+script = ExtResource("cond_guilt")
+kind = &"taken"
+
+[sub_resource type="Resource" id="dialogue_choice_42"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BOX_PRIEST_WHICH_HAND_C2"
+next_id = &"taken"
+conditions = Array[ExtResource("cond")]([SubResource("cond_guilt_41")])
+
+[sub_resource type="Resource" id="cond_guilt_43"]
+script = ExtResource("cond_guilt")
+kind = &"night"
+
+[sub_resource type="Resource" id="dialogue_choice_44"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BOX_PRIEST_WHICH_HAND_C3"
+next_id = &"night"
+conditions = Array[ExtResource("cond")]([SubResource("cond_guilt_43")])
+
+[sub_resource type="Resource" id="dialogue_choice_45"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BOX_PRIEST_WHICH_HAND_C4"
+next_id = &"wait"
+
+[sub_resource type="Resource" id="dialogue_node_46"]
+script = ExtResource("dialogue_node")
+id = &"which_hand"
+text_key = &"DLG_BOX_PRIEST_WHICH_HAND"
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_40"), SubResource("dialogue_choice_42"), SubResource("dialogue_choice_44"), SubResource("dialogue_choice_45")])
+
+[sub_resource type="Resource" id="dialogue_node_47"]
+script = ExtResource("dialogue_node")
+id = &"wait"
+text_key = &"DLG_BOX_PRIEST_WAIT"
+
+[sub_resource type="Resource" id="eff_confess_48"]
+script = ExtResource("eff_confess")
+kind = &"blood"
+
+[sub_resource type="Resource" id="eff_penance_49"]
+script = ExtResource("eff_penance")
+masses = 3
+
+[sub_resource type="Resource" id="dialogue_node_50"]
+script = ExtResource("dialogue_node")
+id = &"blood"
+text_key = &"DLG_BOX_PRIEST_BLOOD"
+effects = Array[ExtResource("eff")]([SubResource("eff_confess_48"), SubResource("eff_penance_49")])
+next_id = &"absolved"
+
+[sub_resource type="Resource" id="eff_confess_51"]
+script = ExtResource("eff_confess")
+kind = &"hand"
+
+[sub_resource type="Resource" id="eff_penance_52"]
+script = ExtResource("eff_penance")
+masses = 1
+
+[sub_resource type="Resource" id="dialogue_node_53"]
+script = ExtResource("dialogue_node")
+id = &"hand"
+text_key = &"DLG_BOX_PRIEST_HAND"
+effects = Array[ExtResource("eff")]([SubResource("eff_confess_51"), SubResource("eff_penance_52")])
+next_id = &"absolved"
+
+[sub_resource type="Resource" id="eff_confess_54"]
+script = ExtResource("eff_confess")
+kind = &"taken"
+
+[sub_resource type="Resource" id="eff_penance_55"]
+script = ExtResource("eff_penance")
+masses = 1
+
+[sub_resource type="Resource" id="dialogue_node_56"]
+script = ExtResource("dialogue_node")
+id = &"taken"
+text_key = &"DLG_BOX_PRIEST_TAKEN"
+effects = Array[ExtResource("eff")]([SubResource("eff_confess_54"), SubResource("eff_penance_55")])
+next_id = &"absolved"
+
+[sub_resource type="Resource" id="eff_confess_57"]
+script = ExtResource("eff_confess")
+kind = &"night"
+
+[sub_resource type="Resource" id="eff_penance_58"]
+script = ExtResource("eff_penance")
+masses = 3
+
+[sub_resource type="Resource" id="dialogue_node_59"]
+script = ExtResource("dialogue_node")
+id = &"night"
+text_key = &"DLG_BOX_PRIEST_NIGHT"
+effects = Array[ExtResource("eff")]([SubResource("eff_confess_57"), SubResource("eff_penance_58")])
+next_id = &"absolved"
+
+[sub_resource type="Resource" id="eff_grace_60"]
+script = ExtResource("eff_grace")
+
+[sub_resource type="Resource" id="dialogue_node_61"]
+script = ExtResource("dialogue_node")
+id = &"absolved"
+text_key = &"DLG_BOX_PRIEST_ABSOLVED"
+effects = Array[ExtResource("eff")]([SubResource("eff_grace_60")])
+next_id = &"absolved_2"
+
+[sub_resource type="Resource" id="dialogue_node_62"]
+script = ExtResource("dialogue_node")
+id = &"absolved_2"
+text_key = &"DLG_BOX_PRIEST_ABSOLVED_2"
+
+[sub_resource type="Resource" id="cond_guilt_63"]
+script = ExtResource("cond_guilt")
+negate = true
+kind = &"any"
+
+[sub_resource type="Resource" id="cond_sins_64"]
+script = ExtResource("cond_sins")
+min_total = 0
+max_total = 0
+
+[sub_resource type="Resource" id="dialogue_choice_65"]
+script = ExtResource("dialogue_choice")
+next_id = &"honest"
+conditions = Array[ExtResource("cond")]([SubResource("cond_guilt_63"), SubResource("cond_sins_64")])
+
+[sub_resource type="Resource" id="cond_sins_66"]
+script = ExtResource("cond_sins")
+min_total = 6
+max_total = 24
+
+[sub_resource type="Resource" id="dialogue_choice_67"]
+script = ExtResource("dialogue_choice")
+next_id = &"smells"
+conditions = Array[ExtResource("cond")]([SubResource("cond_sins_66")])
+
+[sub_resource type="Resource" id="dialogue_choice_68"]
+script = ExtResource("dialogue_choice")
+next_id = &"believed"
+
+[sub_resource type="Resource" id="dialogue_node_69"]
+script = ExtResource("dialogue_node")
+id = &"nothing"
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_65"), SubResource("dialogue_choice_67"), SubResource("dialogue_choice_68")])
+
+[sub_resource type="Resource" id="eff_grace_70"]
+script = ExtResource("eff_grace")
+
+[sub_resource type="Resource" id="dialogue_node_71"]
+script = ExtResource("dialogue_node")
+id = &"honest"
+text_key = &"DLG_BOX_PRIEST_HONEST"
+effects = Array[ExtResource("eff")]([SubResource("eff_grace_70")])
+
+[sub_resource type="Resource" id="eff_flag_72"]
+script = ExtResource("eff_flag")
+flag = &"priest_letter_sooner"
+
+[sub_resource type="Resource" id="dialogue_node_73"]
+script = ExtResource("dialogue_node")
+id = &"smells"
+text_key = &"DLG_BOX_PRIEST_SMELLS"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_72")])
+next_id = &"smells_2"
+
+[sub_resource type="Resource" id="dialogue_node_74"]
+script = ExtResource("dialogue_node")
+id = &"smells_2"
+text_key = &"DLG_BOX_PRIEST_SMELLS_2"
+
+[sub_resource type="Resource" id="eff_rumour_75"]
+script = ExtResource("eff_rumour")
+rumour_id = &"rum_bishop"
+
+[sub_resource type="Resource" id="dialogue_node_76"]
+script = ExtResource("dialogue_node")
+id = &"believed"
+text_key = &"DLG_BOX_PRIEST_BELIEVED"
+effects = Array[ExtResource("eff")]([SubResource("eff_rumour_75")])
+
+[sub_resource type="Resource" id="dialogue_node_77"]
+script = ExtResource("dialogue_node")
+id = &"stop"
+text_key = &"DLG_BOX_PRIEST_STOP"
+next_id = &"stop_2"
+
+[sub_resource type="Resource" id="dialogue_node_78"]
+script = ExtResource("dialogue_node")
+id = &"stop_2"
+text_key = &"DLG_BOX_PRIEST_STOP_2"
+next_id = &"turn"
+
+[sub_resource type="Resource" id="eff_give_item_79"]
+script = ExtResource("eff_give_item")
+item_id = &"itm_baron_letter"
+count = -1
+
+[sub_resource type="Resource" id="dialogue_node_80"]
+script = ExtResource("dialogue_node")
+id = &"letter"
+text_key = &"DLG_BOX_PRIEST_LETTER"
+effects = Array[ExtResource("eff")]([SubResource("eff_give_item_79")])
+next_id = &"letter_2"
+
+[sub_resource type="Resource" id="dialogue_node_81"]
+script = ExtResource("dialogue_node")
+id = &"letter_2"
+text_key = &"DLG_BOX_PRIEST_LETTER_2"
+next_id = &"turn"
+
+[sub_resource type="Resource" id="dialogue_node_82"]
+script = ExtResource("dialogue_node")
+id = &"turn"
+text_key = &"DLG_BOX_PRIEST_TURN"
+next_id = &"turn_2"
+
+[sub_resource type="Resource" id="eff_find_truth_83"]
+script = ExtResource("eff_find_truth")
+truth_id = &"tru_voices"
+
+[sub_resource type="Resource" id="eff_flag_84"]
+script = ExtResource("eff_flag")
+flag = &"priest_confessed"
+
+[sub_resource type="Resource" id="dialogue_node_85"]
+script = ExtResource("dialogue_node")
+id = &"turn_2"
+text_key = &"DLG_BOX_PRIEST_TURN_2"
+effects = Array[ExtResource("eff")]([SubResource("eff_find_truth_83"), SubResource("eff_flag_84")])
+next_id = &"turn_3"
+
+[sub_resource type="Resource" id="dialogue_choice_86"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BOX_PRIEST_TURN_3_C1"
+next_id = &"pen_line"
+
+[sub_resource type="Resource" id="dialogue_choice_87"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BOX_PRIEST_TURN_3_C2"
+next_id = &"pen_mass"
+
+[sub_resource type="Resource" id="dialogue_choice_88"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_BOX_PRIEST_TURN_3_C3"
+next_id = &"pen_none"
+
+[sub_resource type="Resource" id="dialogue_node_89"]
+script = ExtResource("dialogue_node")
+id = &"turn_3"
+text_key = &"DLG_BOX_PRIEST_TURN_3"
+silence_id = &"pen_silence"
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_86"), SubResource("dialogue_choice_87"), SubResource("dialogue_choice_88")])
+
+[sub_resource type="Resource" id="dialogue_node_90"]
+script = ExtResource("dialogue_node")
+id = &"pen_line"
+text_key = &"DLG_BOX_PRIEST_PEN_LINE"
+
+[sub_resource type="Resource" id="dialogue_node_91"]
+script = ExtResource("dialogue_node")
+id = &"pen_mass"
+text_key = &"DLG_BOX_PRIEST_PEN_MASS"
+
+[sub_resource type="Resource" id="dialogue_node_92"]
+script = ExtResource("dialogue_node")
+id = &"pen_none"
+text_key = &"DLG_BOX_PRIEST_PEN_NONE"
+
+[sub_resource type="Resource" id="dialogue_node_93"]
+script = ExtResource("dialogue_node")
+id = &"pen_silence"
+text_key = &"DLG_BOX_PRIEST_PEN_SILENCE"
+
+[resource]
+script = ExtResource("dialogue_def")
+id = &"dlg_box_priest"
+npc_id = &"npc_priest"
+start_id = &"in"
+nodes = Array[ExtResource("dialogue_node")]([SubResource("dialogue_node_8"), SubResource("dialogue_node_10"), SubResource("dialogue_node_11"), SubResource("dialogue_node_12"), SubResource("dialogue_node_13"), SubResource("dialogue_node_23"), SubResource("dialogue_node_24"), SubResource("dialogue_node_25"), SubResource("dialogue_node_27"), SubResource("dialogue_node_31"), SubResource("dialogue_node_38"), SubResource("dialogue_node_46"), SubResource("dialogue_node_47"), SubResource("dialogue_node_50"), SubResource("dialogue_node_53"), SubResource("dialogue_node_56"), SubResource("dialogue_node_59"), SubResource("dialogue_node_61"), SubResource("dialogue_node_62"), SubResource("dialogue_node_69"), SubResource("dialogue_node_71"), SubResource("dialogue_node_73"), SubResource("dialogue_node_74"), SubResource("dialogue_node_76"), SubResource("dialogue_node_77"), SubResource("dialogue_node_78"), SubResource("dialogue_node_80"), SubResource("dialogue_node_81"), SubResource("dialogue_node_82"), SubResource("dialogue_node_85"), SubResource("dialogue_node_89"), SubResource("dialogue_node_90"), SubResource("dialogue_node_91"), SubResource("dialogue_node_92"), SubResource("dialogue_node_93")])
+box = &"priest"

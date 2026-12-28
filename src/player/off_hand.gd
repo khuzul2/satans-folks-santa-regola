@@ -42,6 +42,7 @@ var guard_t: float = 0.0              # 0 carried, 1 raised in a block
 var dropped: Array[DroppedLight] = []
 var _open: bool = false                 # the player is dead and holds nothing any more
 var candle: Node3D                      # the dream village's candle: while it is here it is all the hand holds
+var put_by: bool = false              # the hands are empty for now (put_aside)
 var _rig: FpRig
 var _stashed: Kind = Kind.NONE
 var _tuning: PlayerTuning
@@ -234,7 +235,7 @@ func cycle() -> bool:
 
 
 func _apply_visibility() -> void:
-	var own: bool = candle == null and not _open
+	var own: bool = candle == null and not _open and not put_by
 	player.lantern.held = own and kind == Kind.LANTERN
 	if torch != null:
 		torch.held = own and kind == Kind.TORCH
@@ -253,6 +254,12 @@ func hold_candle(node: Node3D) -> void:
 
 func release_candle() -> void:
 	candle = null
+	_apply_visibility()
+
+
+## In the confessional the hands are empty: what the off hand held goes out of sight as it is, lit or not, and comes back.
+func put_aside(aside: bool) -> void:
+	put_by = aside
 	_apply_visibility()
 
 

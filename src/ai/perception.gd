@@ -110,7 +110,7 @@ func _evaluate(dt: float, target: Node3D) -> void:
 		in_cone = fwd.dot(flat.normalized()) >= cos(deg_to_rad(cone * 0.5))
 	if beast and distance <= _rules.beast_smell_m:
 		in_cone = true                                    # smell has no cone
-	if in_cone and distance < sight and _line_clear(target):
+	if in_cone and distance < sight and not (target is Player and (target as Player).boxed) and _line_clear(target):
 		sees_target = true
 		var stance: DetectionRules.Stance = DetectionRules.Stance.STAND
 		if target is Player:

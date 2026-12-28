@@ -32,6 +32,10 @@ UI_WINDOW_FULL,Full screen
 UI_VOLUME,Volume
 UI_VOLUME_MUSIC,Music volume
 UI_VOLUME_SFX,Effects volume
+UI_VOLUME_VOICE,Voices volume
+UI_PLAYER_VOICE,Your voice
+UI_PLAYER_VOICE_MAN,A man's
+UI_PLAYER_VOICE_WOMAN,A woman's
 UI_GAMEPLAY,Gameplay
 UI_DIFFICULTY,Difficulty
 UI_DIFFICULTY_EASY,Easy
@@ -171,5 +175,7 @@ UI_LOADING_TITLE,Santa Regola
 UI_LOADING_NEW,The south road
 UI_LOADING_RESUME,"Returning to the valley, day %d"
 PROMPT_TALK,Talk
+PROMPT_CONFESS,Enter the confessional
 UI_WORN,Worn
 UI_TAKEN_OFF,Taken off
+UI_VILLAGE_CALLS,The village calls you: %s

@@ -5,225 +5,313 @@
 [ext_resource type="Script" path="res://src/contracts/dialogue_choice.gd" id="dialogue_choice"]
 [ext_resource type="Script" path="res://src/contracts/cond.gd" id="cond"]
 [ext_resource type="Script" path="res://src/contracts/eff.gd" id="eff"]
+[ext_resource type="Script" path="res://src/contracts/cond_flag.gd" id="cond_flag"]
 [ext_resource type="Script" path="res://src/contracts/cond_status.gd" id="cond_status"]
 [ext_resource type="Script" path="res://src/contracts/cond_truth.gd" id="cond_truth"]
-[ext_resource type="Script" path="res://src/contracts/cond_flag.gd" id="cond_flag"]
 [ext_resource type="Script" path="res://src/contracts/eff_flag.gd" id="eff_flag"]
 [ext_resource type="Script" path="res://src/contracts/cond_said.gd" id="cond_said"]
 [ext_resource type="Script" path="res://src/contracts/voice_line.gd" id="voice_line"]
 [ext_resource type="Script" path="res://src/contracts/eff_find_truth.gd" id="eff_find_truth"]
 [ext_resource type="Script" path="res://src/contracts/cond_obsessed.gd" id="cond_obsessed"]
 
-[sub_resource type="Resource" id="cond_status_1"]
+[sub_resource type="Resource" id="cond_flag_1"]
+script = ExtResource("cond_flag")
+flag = &"betrayed_housekeeper"
+
+[sub_resource type="Resource" id="dialogue_choice_2"]
+script = ExtResource("dialogue_choice")
+next_id = &"linen"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_1")])
+
+[sub_resource type="Resource" id="cond_status_3"]
 script = ExtResource("cond_status")
 min_status = -2
 max_status = -1
 
-[sub_resource type="Resource" id="dialogue_choice_2"]
+[sub_resource type="Resource" id="dialogue_choice_4"]
 script = ExtResource("dialogue_choice")
 next_id = &"cold"
-conditions = Array[ExtResource("cond")]([SubResource("cond_status_1")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_status_3")])
 
-[sub_resource type="Resource" id="cond_truth_3"]
+[sub_resource type="Resource" id="cond_truth_5"]
 script = ExtResource("cond_truth")
 truth_id = &"tru_names"
 
-[sub_resource type="Resource" id="dialogue_choice_4"]
+[sub_resource type="Resource" id="dialogue_choice_6"]
 script = ExtResource("dialogue_choice")
 next_id = &"after"
-conditions = Array[ExtResource("cond")]([SubResource("cond_truth_3")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_truth_5")])
 
-[sub_resource type="Resource" id="cond_flag_5"]
+[sub_resource type="Resource" id="cond_flag_7"]
 script = ExtResource("cond_flag")
 flag = &"met_housekeeper"
 
-[sub_resource type="Resource" id="dialogue_choice_6"]
+[sub_resource type="Resource" id="dialogue_choice_8"]
 script = ExtResource("dialogue_choice")
 next_id = &"again"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_5")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_7")])
 
-[sub_resource type="Resource" id="dialogue_choice_7"]
+[sub_resource type="Resource" id="dialogue_choice_9"]
 script = ExtResource("dialogue_choice")
 next_id = &"first"
 
-[sub_resource type="Resource" id="dialogue_node_8"]
+[sub_resource type="Resource" id="dialogue_node_10"]
 script = ExtResource("dialogue_node")
 id = &"in"
-choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_2"), SubResource("dialogue_choice_4"), SubResource("dialogue_choice_6"), SubResource("dialogue_choice_7")])
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_2"), SubResource("dialogue_choice_4"), SubResource("dialogue_choice_6"), SubResource("dialogue_choice_8"), SubResource("dialogue_choice_9")])
 
-[sub_resource type="Resource" id="dialogue_node_9"]
+[sub_resource type="Resource" id="dialogue_node_11"]
 script = ExtResource("dialogue_node")
 id = &"cold"
 text_key = &"DLG_HOUSEKEEPER_COLD"
 
-[sub_resource type="Resource" id="eff_flag_10"]
+[sub_resource type="Resource" id="eff_flag_12"]
 script = ExtResource("eff_flag")
 flag = &"met_housekeeper"
 
-[sub_resource type="Resource" id="dialogue_choice_11"]
+[sub_resource type="Resource" id="dialogue_choice_13"]
 script = ExtResource("dialogue_choice")
 text_key = &"DLG_HOUSEKEEPER_FIRST_C1"
 next_id = &"page"
 
-[sub_resource type="Resource" id="dialogue_choice_12"]
+[sub_resource type="Resource" id="dialogue_choice_14"]
 script = ExtResource("dialogue_choice")
 text_key = &"DLG_HOUSEKEEPER_FIRST_C2"
 next_id = &"work"
 
-[sub_resource type="Resource" id="dialogue_node_13"]
+[sub_resource type="Resource" id="dialogue_node_15"]
 script = ExtResource("dialogue_node")
 id = &"first"
 text_key = &"DLG_HOUSEKEEPER_FIRST"
-effects = Array[ExtResource("eff")]([SubResource("eff_flag_10")])
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_12")])
 silence_id = &"breathe"
-choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_11"), SubResource("dialogue_choice_12")])
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_13"), SubResource("dialogue_choice_14")])
 
-[sub_resource type="Resource" id="dialogue_choice_14"]
+[sub_resource type="Resource" id="dialogue_choice_16"]
 script = ExtResource("dialogue_choice")
 text_key = &"DLG_HOUSEKEEPER_AGAIN_C1"
 next_id = &"page"
 
-[sub_resource type="Resource" id="cond_said_15"]
+[sub_resource type="Resource" id="cond_said_17"]
 script = ExtResource("cond_said")
 npc_id = &"npc_innkeeper"
 node_id = &"guest"
 text_key = &"TALK_SILENCE"
 
-[sub_resource type="Resource" id="voice_line_16"]
+[sub_resource type="Resource" id="voice_line_18"]
 script = ExtResource("voice_line")
 kind = &"memory"
 text_key = &"DLG_HOUSEKEEPER_AGAIN_V1"
-conditions = Array[ExtResource("cond")]([SubResource("cond_said_15")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_said_17")])
 
-[sub_resource type="Resource" id="dialogue_node_17"]
+[sub_resource type="Resource" id="dialogue_node_19"]
 script = ExtResource("dialogue_node")
 id = &"again"
 text_key = &"DLG_HOUSEKEEPER_AGAIN"
 silence_id = &"step"
-voice = Array[ExtResource("voice_line")]([SubResource("voice_line_16")])
-choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_14")])
+voice = Array[ExtResource("voice_line")]([SubResource("voice_line_18")])
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_16")])
 
-[sub_resource type="Resource" id="dialogue_node_18"]
+[sub_resource type="Resource" id="dialogue_node_20"]
 script = ExtResource("dialogue_node")
 id = &"work"
 text_key = &"DLG_HOUSEKEEPER_WORK"
+next_id = &"work_2"
 
-[sub_resource type="Resource" id="dialogue_choice_19"]
+[sub_resource type="Resource" id="cond_flag_21"]
+script = ExtResource("cond_flag")
+flag = &"heard_she_reads"
+
+[sub_resource type="Resource" id="dialogue_choice_22"]
 script = ExtResource("dialogue_choice")
 text_key = &"DLG_HOUSEKEEPER_PAGE_C1"
-next_id = &"refuses"
-by_sin = Dictionary[int, StringName]({0: &"DLG_HOUSEKEEPER_PAGE_C1_IRE", 1: &"DLG_HOUSEKEEPER_PAGE_C1_LUST", 2: &"DLG_HOUSEKEEPER_PAGE_C1_AVARICE", 3: &"DLG_HOUSEKEEPER_PAGE_C1_PRIDE"})
-by_sin_next = Dictionary[int, StringName]({1: &"mouth", 2: &"spoons"})
+next_id = &"stones"
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_21")])
 
-[sub_resource type="Resource" id="dialogue_choice_20"]
+[sub_resource type="Resource" id="dialogue_choice_23"]
 script = ExtResource("dialogue_choice")
 text_key = &"DLG_HOUSEKEEPER_PAGE_C2"
+next_id = &"refuses"
+by_sin = Dictionary[int, StringName]({0: &"DLG_HOUSEKEEPER_PAGE_C2_IRE", 1: &"DLG_HOUSEKEEPER_PAGE_C2_LUST", 2: &"DLG_HOUSEKEEPER_PAGE_C2_AVARICE", 3: &"DLG_HOUSEKEEPER_PAGE_C2_PRIDE"})
+by_sin_next = Dictionary[int, StringName]({1: &"mouth", 2: &"spoons"})
 
-[sub_resource type="Resource" id="voice_line_21"]
+[sub_resource type="Resource" id="dialogue_choice_24"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_HOUSEKEEPER_PAGE_C3"
+
+[sub_resource type="Resource" id="voice_line_25"]
 script = ExtResource("voice_line")
 kind = &"ear"
 text_key = &"DLG_HOUSEKEEPER_PAGE_V1"
 
-[sub_resource type="Resource" id="dialogue_node_22"]
+[sub_resource type="Resource" id="dialogue_node_26"]
 script = ExtResource("dialogue_node")
 id = &"page"
 text_key = &"DLG_HOUSEKEEPER_PAGE"
 silence_id = &"surprised"
-voice = Array[ExtResource("voice_line")]([SubResource("voice_line_21")])
-choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_19"), SubResource("dialogue_choice_20")])
+voice = Array[ExtResource("voice_line")]([SubResource("voice_line_25")])
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_22"), SubResource("dialogue_choice_23"), SubResource("dialogue_choice_24")])
 
-[sub_resource type="Resource" id="dialogue_choice_23"]
+[sub_resource type="Resource" id="dialogue_choice_27"]
 script = ExtResource("dialogue_choice")
 text_key = &"DLG_HOUSEKEEPER_REFUSES_C1"
 next_id = &"stays"
 cede_sin = 1
 whisper_key = &"DLG_HOUSEKEEPER_REFUSES_W1"
 
-[sub_resource type="Resource" id="dialogue_node_24"]
+[sub_resource type="Resource" id="dialogue_node_28"]
 script = ExtResource("dialogue_node")
 id = &"refuses"
 text_key = &"DLG_HOUSEKEEPER_REFUSES"
-choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_23")])
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_27")])
 
-[sub_resource type="Resource" id="dialogue_node_25"]
+[sub_resource type="Resource" id="dialogue_node_29"]
 script = ExtResource("dialogue_node")
 id = &"stays"
 text_key = &"DLG_HOUSEKEEPER_STAYS"
 next_id = &"tells"
 
-[sub_resource type="Resource" id="eff_find_truth_26"]
+[sub_resource type="Resource" id="eff_find_truth_30"]
 script = ExtResource("eff_find_truth")
 truth_id = &"tru_names"
 
-[sub_resource type="Resource" id="dialogue_node_27"]
+[sub_resource type="Resource" id="eff_flag_31"]
+script = ExtResource("eff_flag")
+flag = &"heard_page_swept"
+
+[sub_resource type="Resource" id="dialogue_node_32"]
 script = ExtResource("dialogue_node")
 id = &"tells"
 text_key = &"DLG_HOUSEKEEPER_TELLS"
-effects = Array[ExtResource("eff")]([SubResource("eff_find_truth_26")])
+effects = Array[ExtResource("eff")]([SubResource("eff_find_truth_30"), SubResource("eff_flag_31")])
 
-[sub_resource type="Resource" id="dialogue_node_28"]
+[sub_resource type="Resource" id="cond_truth_33"]
+script = ExtResource("cond_truth")
+any = true
+
+[sub_resource type="Resource" id="cond_flag_34"]
+script = ExtResource("cond_flag")
+negate = true
+flag = &"heard_to_speak"
+
+[sub_resource type="Resource" id="dialogue_choice_35"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_HOUSEKEEPER_AFTER_C1"
+next_id = &"say_it"
+conditions = Array[ExtResource("cond")]([SubResource("cond_truth_33"), SubResource("cond_flag_34")])
+
+[sub_resource type="Resource" id="dialogue_choice_36"]
+script = ExtResource("dialogue_choice")
+text_key = &"DLG_HOUSEKEEPER_AFTER_C2"
+next_id = &"irons"
+
+[sub_resource type="Resource" id="dialogue_node_37"]
 script = ExtResource("dialogue_node")
 id = &"after"
 text_key = &"DLG_HOUSEKEEPER_AFTER"
+silence_id = &"window"
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_35"), SubResource("dialogue_choice_36")])
 
-[sub_resource type="Resource" id="dialogue_node_29"]
+[sub_resource type="Resource" id="eff_flag_38"]
+script = ExtResource("eff_flag")
+flag = &"heard_to_speak"
+
+[sub_resource type="Resource" id="dialogue_node_39"]
+script = ExtResource("dialogue_node")
+id = &"say_it"
+text_key = &"DLG_HOUSEKEEPER_SAY_IT"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_38")])
+
+[sub_resource type="Resource" id="dialogue_node_40"]
+script = ExtResource("dialogue_node")
+id = &"irons"
+text_key = &"DLG_HOUSEKEEPER_IRONS"
+
+[sub_resource type="Resource" id="dialogue_node_41"]
+script = ExtResource("dialogue_node")
+id = &"window"
+text_key = &"DLG_HOUSEKEEPER_WINDOW"
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_35"), SubResource("dialogue_choice_36")])
+
+[sub_resource type="Resource" id="dialogue_node_42"]
 script = ExtResource("dialogue_node")
 id = &"breathe"
 text_key = &"DLG_HOUSEKEEPER_BREATHE"
-choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_11"), SubResource("dialogue_choice_12")])
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_13"), SubResource("dialogue_choice_14")])
 
-[sub_resource type="Resource" id="dialogue_node_30"]
+[sub_resource type="Resource" id="dialogue_node_43"]
 script = ExtResource("dialogue_node")
 id = &"step"
 text_key = &"DLG_HOUSEKEEPER_STEP"
-choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_14")])
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_16")])
 
-[sub_resource type="Resource" id="dialogue_node_31"]
+[sub_resource type="Resource" id="dialogue_node_44"]
 script = ExtResource("dialogue_node")
 id = &"surprised"
 text_key = &"DLG_HOUSEKEEPER_SURPRISED"
-choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_19"), SubResource("dialogue_choice_20")])
+choices = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_22"), SubResource("dialogue_choice_23"), SubResource("dialogue_choice_24")])
 
-[sub_resource type="Resource" id="dialogue_node_32"]
+[sub_resource type="Resource" id="dialogue_node_45"]
 script = ExtResource("dialogue_node")
 id = &"spoons"
 text_key = &"DLG_HOUSEKEEPER_SPOONS"
 next_id = &"refuses"
 
-[sub_resource type="Resource" id="dialogue_node_33"]
+[sub_resource type="Resource" id="eff_flag_46"]
+script = ExtResource("eff_flag")
+flag = &"heard_robe_warm"
+
+[sub_resource type="Resource" id="dialogue_node_47"]
+script = ExtResource("dialogue_node")
+id = &"work_2"
+text_key = &"DLG_HOUSEKEEPER_WORK_2"
+effects = Array[ExtResource("eff")]([SubResource("eff_flag_46")])
+
+[sub_resource type="Resource" id="dialogue_node_48"]
+script = ExtResource("dialogue_node")
+id = &"stones"
+text_key = &"DLG_HOUSEKEEPER_STONES"
+next_id = &"tells"
+
+[sub_resource type="Resource" id="dialogue_node_49"]
+script = ExtResource("dialogue_node")
+id = &"linen"
+text_key = &"DLG_HOUSEKEEPER_LINEN"
+
+[sub_resource type="Resource" id="dialogue_node_50"]
 script = ExtResource("dialogue_node")
 id = &"mouth"
 text_key = &"DLG_HOUSEKEEPER_MOUTH"
 next_id = &"refuses"
 
-[sub_resource type="Resource" id="cond_obsessed_34"]
+[sub_resource type="Resource" id="cond_obsessed_51"]
 script = ExtResource("cond_obsessed")
 min_stage = 1
 
-[sub_resource type="Resource" id="dialogue_choice_35"]
+[sub_resource type="Resource" id="dialogue_choice_52"]
 script = ExtResource("dialogue_choice")
 text_key = &"DLG_HOUSEKEEPER_LAST_1"
-conditions = Array[ExtResource("cond")]([SubResource("cond_obsessed_34")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_obsessed_51")])
 
-[sub_resource type="Resource" id="cond_truth_36"]
+[sub_resource type="Resource" id="cond_truth_53"]
 script = ExtResource("cond_truth")
 truth_id = &"tru_names"
 
-[sub_resource type="Resource" id="dialogue_choice_37"]
+[sub_resource type="Resource" id="dialogue_choice_54"]
 script = ExtResource("dialogue_choice")
 text_key = &"DLG_HOUSEKEEPER_LAST_2"
-conditions = Array[ExtResource("cond")]([SubResource("cond_truth_36")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_truth_53")])
 
-[sub_resource type="Resource" id="cond_flag_38"]
+[sub_resource type="Resource" id="cond_flag_55"]
 script = ExtResource("cond_flag")
 flag = &"met_housekeeper"
 
-[sub_resource type="Resource" id="dialogue_choice_39"]
+[sub_resource type="Resource" id="dialogue_choice_56"]
 script = ExtResource("dialogue_choice")
 text_key = &"DLG_HOUSEKEEPER_LAST_3"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_38")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_55")])
 
-[sub_resource type="Resource" id="dialogue_choice_40"]
+[sub_resource type="Resource" id="dialogue_choice_57"]
 script = ExtResource("dialogue_choice")
 text_key = &"DLG_HOUSEKEEPER_LAST_4"
 
@@ -232,8 +320,8 @@ script = ExtResource("dialogue_def")
 id = &"dlg_housekeeper"
 npc_id = &"npc_housekeeper"
 start_id = &"in"
-nodes = Array[ExtResource("dialogue_node")]([SubResource("dialogue_node_8"), SubResource("dialogue_node_9"), SubResource("dialogue_node_13"), SubResource("dialogue_node_17"), SubResource("dialogue_node_18"), SubResource("dialogue_node_22"), SubResource("dialogue_node_24"), SubResource("dialogue_node_25"), SubResource("dialogue_node_27"), SubResource("dialogue_node_28"), SubResource("dialogue_node_29"), SubResource("dialogue_node_30"), SubResource("dialogue_node_31"), SubResource("dialogue_node_32"), SubResource("dialogue_node_33")])
+nodes = Array[ExtResource("dialogue_node")]([SubResource("dialogue_node_10"), SubResource("dialogue_node_11"), SubResource("dialogue_node_15"), SubResource("dialogue_node_19"), SubResource("dialogue_node_20"), SubResource("dialogue_node_26"), SubResource("dialogue_node_28"), SubResource("dialogue_node_29"), SubResource("dialogue_node_32"), SubResource("dialogue_node_37"), SubResource("dialogue_node_39"), SubResource("dialogue_node_40"), SubResource("dialogue_node_41"), SubResource("dialogue_node_42"), SubResource("dialogue_node_43"), SubResource("dialogue_node_44"), SubResource("dialogue_node_45"), SubResource("dialogue_node_47"), SubResource("dialogue_node_48"), SubResource("dialogue_node_49"), SubResource("dialogue_node_50")])
 fallout = Dictionary[int, StringName]({1: &"DLG_HOUSEKEEPER_F_LUST"})
 enough_key = &"DLG_HOUSEKEEPER__ENOUGH"
 shut_key = &"DLG_HOUSEKEEPER__SHUT"
-last = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_35"), SubResource("dialogue_choice_37"), SubResource("dialogue_choice_39"), SubResource("dialogue_choice_40")])
+last = Array[ExtResource("dialogue_choice")]([SubResource("dialogue_choice_52"), SubResource("dialogue_choice_54"), SubResource("dialogue_choice_56"), SubResource("dialogue_choice_57")])

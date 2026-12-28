@@ -13,6 +13,7 @@
     "robbed": "Somebody drinks here and does not pay. I will find out who."},
   "nodes": [
     {"id": "in", "fork": [
+      {"to": "traced", "if": [{"rumour": "rum_bed", "traced": true}, {"flag": "answered_for_rum_bed", "not": true}]},
       {"to": "sore", "if": [{"flag": "innkeeper_told_of_brother"}]},
       {"to": "again", "if": [{"flag": "met_innkeeper"}]},
       {"to": "first"}]},
@@ -20,10 +21,12 @@
       {"say": "Whose bed is that, the one you make every evening?", "to": "guest"},
       {"say": "What do you sell?", "to": "goods"}]},
     {"id": "again", "say": "Good day to you. There is porridge, if you want it.", "voice": [{"kind": "memory", "if": [{"said": "housekeeper/refuses/cede"}], "say": "You asked the woman so softly. You only shout at men."}], "silence": "behind", "choices": [
+      {"say": "There is something you should hear.", "to": "hear", "if": [{"truth": "any"}]},
       {"say": "The smith is dead. Who knows those chains now?", "to": "chains", "if": [{"npc_dead": "npc_blacksmith"}, {"flag": "heard_of_the_chains", "not": true}]},
       {"say": "Whose bed is that, the one you make every evening?", "to": "guest"},
       {"say": "What do you sell?", "as": {"pride": "Bring me the best you have.", "ire": "Show me what you sell, before I look for it.", "avarice": "What do you sell, and what is it really worth?", "lust": "What do you keep for the guests you like?"}, "as_to": {"pride": "best"}, "to": "goods"}]},
     {"id": "guest", "say": "A guest's.", "voice": [{"kind": "ear", "say": "He makes the left side of the bed. His brother slept on the left."}], "do": [{"flag": "asked_innkeeper_bed"}, {"flag": "knows_innkeeper_bed"}], "silence": "paid", "choices": [
+      {"say": "The baker says that you make it for nobody.", "to": "nobody", "if": [{"flag": "heard_bed_for_nobody"}]},
       {"say": "Which guest?", "as": {"pride": "You will tell me which guest.", "ire": "Which guest? I don't ask three times.", "avarice": "What did he pay for it?", "lust": "And who keeps him warm?"}, "as_to": {"ire": "can_count", "lust": "warm"}, "to": "refuses"},
       {"say": "As you like."}]},
     {"id": "refuses", "say": "One who paid. Your porridge is getting cold.", "choices": [
@@ -33,6 +36,7 @@
     {"id": "breaks", "say": "My brother's. He could still walk. People forget that some of them could walk. He held my sleeve all the way up to the timber.", "to": "breaks_2"},
     {"id": "breaks_2", "say": "I made the bed that same evening. I thought somebody would let him out."},
     {"id": "sore", "say": "You have your answer. What more do you want from me?", "silence": "walked", "choices": [
+      {"say": "There is something you should hear.", "to": "hear", "if": [{"truth": "any"}]},
       {"say": "What do you sell?", "to": "goods"}]},
     {"id": "goods", "say": "A hood for the cold, wine for the rest of it.", "trade": "shop_innkeeper", "poor": "too_dear", "to": "leave"},
     {"id": "too_dear", "say": "I would give you credit, but then I would have to remember you.", "voice": [{"kind": "memory", "if": [{"said": "blacksmith/too_dear/cede"}], "say": "The smith thanked you for it. Shall we see whether this one does?"}], "choices": [
@@ -49,6 +53,24 @@
     {"id": "chains", "say": "Three of them, on the northern cave. He told me once that they would break, one after the other, if a man had an axe and nobody stopped him. He was drunk. I wasn't.", "do": [{"flag": "heard_of_the_chains"}]},
     {"id": "can_count", "say": "That was twice. I can count.", "to": "refuses"},
     {"id": "warm", "say": "Nobody. That is why I use two blankets.", "to": "refuses"},
+    {"id": "hear", "fork": [
+      {"to": "hear_voices", "if": [{"truth": "tru_voices"}, {"truth": "tru_voices", "spoken": true, "not": true}]},
+      {"to": "hear_names", "if": [{"truth": "tru_names"}, {"truth": "tru_names", "spoken": true, "not": true}]},
+      {"to": "hear_dose", "if": [{"truth": "tru_dose"}, {"truth": "tru_dose", "spoken": true, "not": true}]},
+      {"to": "hear_chain", "if": [{"truth": "tru_chain"}, {"truth": "tru_chain", "spoken": true, "not": true}]},
+      {"to": "hear_letters"}]},
+    {"id": "hear_voices", "say": "It answers? In what voice? No. Don't tell me in what voice.", "do": [{"speak_truth": "tru_voices"}]},
+    {"id": "hear_names", "say": "I know what is on the back. I had one hand up. With the other I was holding his sleeve.", "do": [{"speak_truth": "tru_names"}]},
+    {"id": "hear_dose", "say": "He yawned. On the way up. I said: see, you are only tired. I said that to him.", "do": [{"speak_truth": "tru_dose"}]},
+    {"id": "hear_chain", "say": "For everybody. Then a third of it is mine. I will put it with the other debts.", "do": [{"speak_truth": "tru_chain"}]},
+    {"id": "hear_letters", "say": "The Baron drank here. In your chair. He always asked after my brother, by name.", "do": [{"speak_truth": "tru_letters"}]},
+    {"id": "nobody", "say": "Nobody. Yes, he would say that. He was nineteen, my nobody, and he snored.", "to": "breaks", "do": [{"flag": "innkeeper_told_of_brother"}]},
+    {"id": "traced", "say": "They stand under the window and count the candles. The baker says that he has it from you.", "silence": "traced_quiet", "do": [{"flag": "answered_for_rum_bed"}], "choices": [
+      {"say": "It was a lie. I will tell them so.", "to": "traced_takes", "do": [{"end_rumour": "rum_bed"}, {"standing": -10}]},
+      {"say": "People talk.", "to": "traced_talk", "do": [{"standing": -25}]}]},
+    {"id": "traced_quiet", "say": "I went up and looked. God help me. I went up and looked whether somebody was lying there."},
+    {"id": "traced_takes", "say": "Tell them. They will go on looking up at the window. But tell them."},
+    {"id": "traced_talk", "say": "Yes. I have a bed upstairs because people talked."},
     {"id": "best", "say": "You said good day when you came. I liked you better then.", "to": "goods"}
   ]
 }

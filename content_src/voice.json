@@ -14,7 +14,7 @@
     {"who": ["woman"], "before": "I have soup on the fire.", "say": "You talk in your sleep. I answer.", "after": "Cabbage. It's always cabbage."},
     {"who": ["man"], "before": "The mule won't take the hill.", "say": "He can smell who walks behind you.", "after": "I'll have to carry it myself."},
     {"who": ["watch"], "before": "Quiet night.", "say": "I put out the lamp for you. You're welcome.", "after": "Too quiet, if you ask me."},
-    {"who": ["npc_baker"], "before": "The dough won't rise.", "say": "Nothing rises here unless I say so.", "after": "It's the water. I always say it's the water."},
-    {"who": ["npc_priest"], "before": "The Mass is at eight.", "say": "He kneels beautifully. Nobody is listening.", "after": "Don't be late."}
+    {"who": ["woman"], "before": "The dough won't rise.", "say": "Nothing rises here unless I say so.", "after": "It's the water. I always say it's the water."},
+    {"who": ["old"], "before": "The Mass is at eight.", "say": "The priest kneels beautifully. Nobody is listening.", "after": "Don't be late."}
   ]
 }

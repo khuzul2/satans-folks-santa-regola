@@ -270,3 +270,100 @@ What was picked and why: `reference.md`, 12 and 13. Words are written by somebod
 - Children through whom he speaks are never offered anything, never tempt, and nothing here is of Lust. The person is not harmed and nothing of theirs changes.
 
 Files: talk*.gd, dialogue_rules.gd, dialogue_build.gd, content_check.gd, dialogue_view.gd, speech_line.gd, small_talk.gd, new satan_voice.gd, voice_rules.gd, voice_sign (eyes), `living_flames.gd` and the held flame for the lean.
+
+## Step 3: full talks for six more people, and speaking a Truth
+
+The words are written: `content_src/dialogue/{priest,sacristan,baker,hunter,captain,carter}.json`, new nodes in the four older talks, one line of the madman's in `small_talk.json`. Words are the
+coordinator's; code does not change them (report a line that breaks a check instead).
+
+1. **`{"truth": "any"}`**: true while at least one Truth is found and not yet spoken in this run. With `"not"` as usual; `"spoken"` beside `any` is an error. `CondTruth.truth_id == &"any"` or a field
+   of its own, whichever is plainer; content check included. The row "There is something you should hear." uses it; the node `hear` is a fork to the first unspoken Truth, and its lines carry `speak_truth`.
+   A Truth without a line in a person's `hear` must not lead to a wrong line: the last branch of each `hear` has no condition today and so needs one Truth of the four to be the only one left. When the build
+   sees a `speak_truth` fork whose last branch has no condition, it is accepted as long as `any` counts only the Truths that this person's talk can speak. So: `any` = found, unspoken, **and spoken somewhere in
+   this talk** (the build writes the list of ids into the condition).
+   In talks that speak none (Lucinda, `say_it`) `any` counts all found, unspoken Truths.
+2. **`tru_letters`** (GD 12.1, T5): `content/truths/tru_letters.tres`, witness `npc_hunter`, second source the Baron's desk (an id that exists, or the manor's place id), journal text in `core.csv`:
+   "The hunter found a letter from the Baron to the priest. The priest answered it. He knew what was being done, and he said the Mass on Sunday."
+3. The six people get their talk like the four: E opens it, small talk no longer answers for them, their greetings stay. Who sleeps, works out of the village (Sven's trip south) or is on watch behaves as the
+   four do. Their first-lines about blood and Standing -2 in `small_talk.json` that a talk now replaces may stay unused; say which are.
+4. `aftermath`/`fallout` works for them as for the four. Last words too.
+5. Tests: a walk through every line of all ten talks (no dead end, no wrong Truth), speaking each of the four Truths to each of the four elders books `deed_truth` once, the row disappears when nothing is left
+   to say, the flags `heard_of_silver`, `heard_of_the_altar`, `heard_to_speak` can be had both ways (first person alive, first person dead).
+
+## Step 5: rumours and the name
+
+One system for all three kinds. Words: `content_src/rumours.json` and new nodes in `baker`, `blacksmith`, `innkeeper`, `herbalist`, `sacristan`. Numbers in `content/rules/rumours.tres`.
+
+**State** (`RunState`, left out of the save while empty): `rumours`: id -> {`stage` 0 to 2, `at` (absolute hours of the last move), `told_by_player`, `heard` (last stage the player heard, -1 = none), `traced`};
+`known_as` (rumour id or empty); `rumour_told_day` (the day the player last told one).
+
+**Start.** A `Bus.deed_committed` with at least one witness and a deed in a rumour's `from` starts it at stage 0. Already running: `at` is renewed, the stage stays. `{"rumour": id}` as an effect starts it as
+told by the player and writes `rumour_told_day`. Deeds without witnesses start nothing; for `deed_truth` the elder is the witness.
+
+**Moving on.** At each bell but Midnight every rumour that has stood for at least 2 hours goes up one stage, to 2 at most. At stage 2 it runs for 48 more hours, then it is gone (a name stays, below).
+`{"end_rumour": id}` ends it at once. A bell jumped over by setting the clock moves nothing.
+
+**Heard.** In small talk (not in greetings), when a rumour runs and the person is `folk` (or `youth`), one press in two gives the line of a running rumour's stage in place of the usual line: first one whose
+present stage the player has not heard, else any at random (stream `rumour`). `first` lines, `shut`, Satan's voice and nobody-to-talk rules come before it. Nobody tells a rumour about the player to
+their face twice at the same stage. Children and infants tell none; the watch tells none. A rumour about a dead person is over.
+
+**The name.** At `Bus.day_started` the running rumour about the player with the greatest `weight` x (stage + 1), stage 2 only, becomes `known_as`; a tie keeps the name there is. A name stays until another takes
+it. While there is one, `folk` greet with one of its `greets` two times in three, whatever their Standing line would be; the usual greetings remain for the rest. The name is a text key
+(`RUM_..._NAME`), shown on the character page under the player's heading as "The village calls you: %s", for later use by the watch and the Regola.
+
+**Traced.** 6 hours after a rumour told by the player reaches stage 2 it is `traced`, if the baker lives. Then the victim's talk opens with `traced` once (flag `answered_for_...`). When the player passes the victim
+before that, they get no greeting.
+
+**What it does to the victim** while the rumour runs at stage 1 or 2: a shopkeeper's prices are 20 % lower (`rumour_price` 0.8; nobody buys, so they give way). The sacristan sells nothing; for him nothing.
+
+**New in the talk format:** conditions `{"rumour": id}` (running), with `"traced": true`; `{"known_as": id}`; `{"may_tell_rumour": true}` (none told today). Effects `{"rumour": id}`, `{"end_rumour": id}`.
+Not in dream talks. The build checks that ids exist, that every rumour has three `tells`, that one about the player has `name`, `greets`, `from` and `weight`, and one about a person has `ask`, `baker`, `about`.
+
+**Tests:** start with and without witness, the bells, end, dead victim, name with a tie, budget of one told a day, traced and answered, save and load, prices, the walk through all lines of the ten talks (new
+worlds: `traced`, `news`), the text on the character page.
+
+## Step 6: the confessional, and Mass
+
+A wooden box in the nave: enter, draw the curtain, wait. By day Antonius comes, by night the Unholy, and by day without Antonius a villager who takes the player for the priest. Words:
+`content_src/dialogue/box_priest.json`, `box_unholy.json`, `box_guest.json`; `tru_voices` in the four elders' talks; `burnt` in the baker's; `rum_flour`. Numbers in `content/rules/confessional.tres`.
+
+**The box** (`src/world/confessional.gd` `Confessional`, scene `scenes/props/forged/confessional.tscn`): model by a separate job (`confessional.glb`: origin at the middle of the back at floor level, front +Z, the
+player's half on the left as seen from the front; parts `Body`, `CurtainOpen`, `CurtainShut`, `ShutterOpen`, `ShutterShut`; markers `Seat` = the player's feet, looking at the lattice along +X, `Speaker` = the
+height of a head behind the lattice, `Exit` = where the player stands afterwards). Until the model is there, plain boxes with the same names. It is NOT put into the church in this step: the church is being rebuilt elsewhere.
+Its position goes into one constant of a loader hook (as for `BurialDirector` in `PlaceLoader`), switched off until the nave can be entered.
+
+- An `Interactable` in front of it ("Enter the confessional"). Refused in a fight, in Ire, bleeding, or while a talk is open. The player goes into a new state `CONFESS` of `PlayerFsm` (from FREE; to FREE, DIALOGUE, DOWN;
+  DIALOGUE may go to CONFESS and back to FREE), stands at `Seat`, may look round, cannot walk. Weapon put away, curtain shut. Interact leaves again.
+- Nobody outside sees the player inside; whoever hunts them loses them as behind any wall. A hostile within 4 m, or a hit, throws the player out. Night watch and curfew rules do not change.
+- **Who comes** (`ConfessionalRules.who`, pure): Mass hours (8:00 to 9:15): nobody. Day (5:00 to 20:00): the priest if alive and not ousted, else the guest. Night: the Unholy. Each at most once per in-game day
+  (night: per night, noon to noon). The priest not while he is fleeing, fighting or bleeding, or within 12 m of the player's last seen crime. The guest only while one of the four is unheard.
+- **The wait** in real seconds: priest 12, guest 16, Unholy 25. In the last 4 s steps on stone and the shutter are heard (priest, guest); for the Unholy no steps: 5 s before he speaks one breath, very low. Nobody comes = nothing
+  happens, ever, and the game does not say so.
+- Then the talk opens with `Speaker` as its speaker. `"box"` at the top of a talk marks it: a Node3D speaks, no body and no reach test, no turning of a villager. `enough`, `shut` and `last` are not for a box talk, `cede`, `trade` and `voice` neither. A
+  silence without a node ends the talk without shutting anybody. "Leave..." ends it; after the Unholy the curtain takes 1.5 s longer. A talk that has begun counts as this day's or night's, however it ends. After it the player
+  is still in the box and leaves by interact. Sins word no answers here.
+- A save inside the box: the player is put at `Exit` on loading, the talk is dropped and counts as had.
+- The sign at the Unholy's first line: two dull red points behind the lattice for half a second, and the flames near the box lean to it (`VoiceSign`, made to take a Node3D).
+
+**New conditions:** `{"guilt": kind}` (blood, hand, taken, night or any): a deed of the kind was done and not yet told to the priest. `{"stain": kind}` (blood, hand, taken or any): a rumour about the player of that kind runs, or for blood
+an unfound body is evidence. `{"sins": [from, to]}`: the total of the four. `{"brink": true}`. `{"penance": true}`: a Mass is owed. Kinds and their deeds stand in `confessional.tres`: blood = murder, murder_key, murder_child; hand = violence;
+taken = theft, trespass, relic_taken, book_taken; night = the rituals, offering, crypt_opened, cave_unsealed, cultist_awakened, miclet_*. A rumour is of the kind of its `from`; `rum_red` is blood; `rum_flour`, `rum_asker` and `rum_bishop` are of none.
+**New effects:** `{"confess": kind}` (all of the kind so far is told), `{"grace": true}` (no temptation check starts until the next dawn; a Cede by one's own will stays possible), `{"penance": n}` (Masses owed, the greater of old and new), `{"unburden": kind}`,
+`{"by_morning": "flour"|"smith"|"man"}`. `{"rumour": id}` may name one about the player: it starts as if a deed had been seen, not as told by the player.
+
+**Unburden.** At once the sin of the kind rises by one (blood and hand: Ire, taken: Avarice; through `Soul`, as a sin gained without a Cede's effect). At the next dawn the heaviest rumour of the kind is gone, and with it the name if it was that
+rumour's. For blood without a rumour, one unfound body is no evidence any more.
+
+**By morning.** At the next dawn, once: *flour*: `flour_burned` until the dawn after (the baker says `burnt`, sells and tells nothing), `rum_flour` starts, Standing -0.25. *smith*: `deed_theft` against him, seen by one, `robbed_blacksmith`, 6 pennies in the
+player's purse. *man*: one grown man without a role, chosen by the stream `confession`, who is alive and neither of the watch nor the father of a child in the village, dies as killed by the player and seen by one (`Game.kill_npc`; the
+body is not laid out, the burial is the next morning's as always). Each sets `lie_came_true`. Nobody of the key cast can die of it, and never anybody under 17.
+
+**Never lowered:** no sin falls by anything here (GD 4).
+
+**The letter.** `priest_letter_sooner` and what was confessed are only kept: the letter to Trento is not built yet (M5). Whoever builds it reads them (reference 18).
+
+**Mass** (`src/social/mass.gd`): villagers hear it in the yard, 8:00 to 9:00. The player attends by being within 14 m of `plc_church_door` in the yard, or in the nave, for at least 80 % of the time, there at the end, with no trait exposed and nobody hurt by
+them. At 9:00 it books `deed_mass`, seen by those who are there. No priest, no Mass. Clock jumps count as absence. A Mass heard takes one off the penance; the last one gives Standing +0.10. Nothing is shown but what the deed shows anyway.
+
+**Tests:** who comes at which hour, and once; each condition and effect; the walk through all lines of the three talks without a dead end; no child and no key cast by `man`; grace over a dawn; unburden with the name; the three mornings;
+Mass whole, half, late, and with a jump of the clock; penance; save and load inside the box, in the wait and with a morning still to come; `tru_voices` spoken to each of the four elders.
