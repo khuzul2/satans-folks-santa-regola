@@ -6,7 +6,6 @@ const DIR: String = "res://content_src/houses/"
 const BAKED: String = "res://scenes/world/buildings/%s_mesh.res"
 const MAX_SURFACES: int = 9
 const OPEN_ROOM: Dictionary[String, int] = {"poi_smith": 11, "poi_church": 10}      # a room one sees into; the nave with its tower
-const NAVE: String = "poi_church_nave"
 const NAVE_BAKED: String = "res://scenes/world/buildings/poi_church_nave.res"
 const NAVE_SURFACES: int = 10
 
