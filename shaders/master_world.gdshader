@@ -142,8 +142,7 @@ uniform float rut_depth : hint_range(0.0, 1.0) = 0.55;
 uniform float ground_macro : hint_range(0.0, 1.0) = 0.6;                // tonal drift over tens of metres: hides tiling
 uniform sampler2D tex_mud_albedo : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_mud_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D tex_mud_roughness : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D tex_mud_ao : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_mud_relief : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;      // r occlusion, g height, b roughness
 uniform sampler2D tex_forest_floor_albedo : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_forest_floor_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_forest_floor_roughness : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -155,6 +154,14 @@ uniform sampler2D tex_rock_ao : hint_default_white, filter_linear_mipmap_anisotr
 uniform sampler2D tex_cobble_albedo : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_cobble_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_cobble_roughness : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_cobble_height : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+// Relief up close: the eye's ray is followed into the layer's height picture, so clods and stones hide what lies behind them
+uniform float relief_reach : hint_range(0.0, 20.0) = 9.0;              // metres from the eye to which it is drawn (0 = flat); it fades out over the last third
+uniform float relief_steps : hint_range(1.0, 24.0, 1.0) = 10.0;
+uniform float mud_deep = 0.05;                                        // metres between the mud's lowest and highest point
+uniform float cobble_deep = 0.035;                                     // ... and the paving's
+uniform float mud_slopes : hint_range(0.0, 2.0) = 0.6;                 // by day: how much darker clods get that lean away from the open sky
+uniform float mud_shore : hint_range(0.0, 0.2) = 0.07;                 // how far clods stand out of a pool's shallows, in its own noise units
 group_uniforms;
 
 // ---- Autumn (LORE-5, inc/autumn.gdshaderinc) -------------------------------------------------------------
@@ -291,6 +298,24 @@ vec3 tri_normal(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 w, float s, vec3 n, 
 vec3 flat_y_normal(sampler2D t, vec3 p, vec3 dx, vec3 dy, float s, vec3 n, float depth) {
 	vec2 tn = (textureGrad(t, p.xz * s, dx.xz * s, dy.xz * s).xy * 2.0 - 1.0) * depth;
 	return normalize(n + vec3(tn.x, 0.0, tn.y));
+}
+
+// The ground's relief: how far (metres, xz) the point the eye really sees lies from the one on the flat ground. `lie` is
+// the way to the eye, its y above the ground. The flat ground is the picture's middle height.
+vec2 relief_slide(sampler2D t, int channel, vec2 xz, vec2 dx, vec2 dy, float s, float deep, vec3 lie) {
+	vec2 run = -lie.xz / max(lie.y, 0.18) * deep;
+	vec2 from = xz - run * 0.5;
+	float stride = 1.0 / relief_steps;
+	float depth = 0.0;
+	float gap = 1.0 - textureGrad(t, from * s, dx * s, dy * s)[channel];
+	float before = gap;
+	for (float i = 0.0; i < relief_steps && gap > 0.0; i += 1.0) {
+		before = gap;
+		depth += stride;
+		gap = 1.0 - textureGrad(t, (from + run * depth) * s, dx * s, dy * s)[channel] - depth;
+	}
+	depth -= stride * clamp(-gap / max(before - gap, 0.0001), 0.0, 1.0);
+	return run * (depth - 0.5);
 }
 
 // Second, rotated and rescaled albedo sample for the far field: breaks the repeat of the tile.
@@ -432,6 +457,8 @@ void fragment() {
 	float mire_clod = 0.0;
 	float mire_fine = 0.5;        // one noise sample: the grit and the pools' ragged shore
 	float lip = 0.0;              // mud pushed up beside prints and wheel tracks: it catches the sky
+	float mud_high = 0.0;         // the mud's own relief here, -0.5 its lowest hollow to 0.5 its highest clod
+	float mud_lean = 0.0;         // ... and how far it leans away from the ground's own slope
 	float earth_mud = 0.0;        // MOOD-6: the mud layer's share: bare earth by the lanes is dark too
 	float mire_act = 0.0;         // the mud's own relief and gloss: by day and on wet nights, never on a dry night
 	float rut_night = 0.0;        // the road's own wheel tracks by night, apart from the carts'
@@ -468,6 +495,17 @@ void fragment() {
 		float meadow = 0.5;
 		float forest_k = 0.0;
 		float road_c = 0.0;     // 0 at the centre line, 1 at the edge
+		vec3 p_mud = v_world_pos;       // where the mud and the paving are read: moved by their relief close to the eye
+		vec3 p_stone = v_world_pos;
+		float near_k = 1.0 - smoothstep(relief_reach * 0.67, max(relief_reach, 0.001), dist);
+		vec3 lie = vec3(0.0, 1.0, 0.0);
+		if (near_k > 0.0) {
+			lie = normalize(CAMERA_POSITION_WORLD - v_world_pos);
+			lie.y = dot(lie, Ng);
+			if (sw.a > 0.004 || (use_ctl && mud_near_inn(v_world_pos.xz))) {
+				p_stone.xz += relief_slide(tex_cobble_height, 0, v_world_pos.xz, dPx.xz, dPy.xz, 1.0 / splat_tile.w, cobble_deep * near_k, lie);
+			}
+		}
 		if (use_ctl) {
 			vec2 cuv = (v_world_pos.xz - splat_origin) / splat_size;
 			vec4 ctl = road_texel(cuv, day_k);
@@ -486,7 +524,7 @@ void fragment() {
 			vec2 xz = v_world_pos.xz;
 			if (sw.a > 0.004) {
 				paved_here = true;
-				plaza_mud = mud_plaza(sw.a, xz, stone_far);
+				plaza_mud = mud_plaza(sw.a, p_stone.xz, stone_far);
 				sw.r += plaza_mud;
 				sw.a -= plaza_mud;
 			}
@@ -495,7 +533,7 @@ void fragment() {
 			if (mud_near_inn(xz)) {
 				paved_here = true;
 				// stones on the path to the door, churned mud round them
-				float stones = mud_inn_stones(xz, inn_far);
+				float stones = mud_inn_stones(p_stone.xz, inn_far);
 				float fringe = mud_inn(xz, yard, stones);
 				sw = mix(sw, vec4(1.0, 0.0, 0.0, 0.0), fringe);
 				sw = mix(sw, vec4(0.0, 0.0, 0.0, 1.0), stones);
@@ -540,16 +578,20 @@ void fragment() {
 		float nk = stochastic ? 1.0 - smoothstep(12.0, 28.0, dist) : 0.0;
 		vec4 c0 = vec4(0.0), c1 = vec4(0.0), c2 = vec4(0.0), c3 = vec4(0.0);
 		vec4 h = vec4(-1.0);
+		vec3 relief = vec3(1.0, 0.5, 0.53);    // the mud's: occlusion, height, roughness
 		float a0 = 1.0, a1 = 1.0, a2 = 1.0, a3 = 1.0;
 		if (sw.r > 0.004) {
-			// the square's mud takes one tap: its darkness and pools hide the repeat of the tile
-			float mstk = stk * (1.0 - smoothstep(0.3, 0.7, plaza_mud));
-			c0 = flat_a(tex_mud_albedo, v_world_pos, dPx, dPy, ts.x, mstk);
-			if (mstk < 1.0 && plaza_mud < 0.7) {
-				c0.rgb = mix(c0.rgb, flat_y_far(tex_mud_albedo, v_world_pos, dPx, dPy, ts.x), far_k * (1.0 - stk) * (1.0 - smoothstep(0.3, 0.7, plaza_mud)));
+			if (near_k > 0.0) {
+				p_mud.xz += relief_slide(tex_mud_relief, 1, v_world_pos.xz, dPx.xz, dPy.xz, ts.x, mud_deep * near_k * smoothstep(0.0, 0.5, sw.r), lie);
+			}
+			// one tap: the tile is 8 m wide, and what it shows close up is gone where it would repeat
+			c0 = flat_y(tex_mud_albedo, p_mud, dPx, dPy, ts.x);
+			if (plaza_mud < 0.7) {
+				c0.rgb = mix(c0.rgb, flat_y_far(tex_mud_albedo, v_world_pos, dPx, dPy, ts.x), far_k * (1.0 - smoothstep(0.3, 0.7, plaza_mud)));
 			}
 			c0.rgb *= layer_gain.x;
-			a0 = flat_y(tex_mud_ao, v_world_pos, dPx, dPy, ts.x).r;
+			relief = flat_y(tex_mud_relief, p_mud, dPx, dPy, ts.x).rgb;
+			a0 = relief.r;
 			h.r = a0 * 0.6 + luma(c0.rgb) * 0.4;
 		}
 		if (sw.g > 0.004) {
@@ -575,9 +617,9 @@ void fragment() {
 			h.b = a2 * 0.6 + luma(c2.rgb) * 0.4;
 		}
 		if (sw.a > 0.004) {
-			c3 = flat_y(tex_cobble_albedo, v_world_pos, dPx, dPy, ts.w);   // plain: hex blending smears the stones
+			c3 = flat_y(tex_cobble_albedo, p_stone, dPx, dPy, ts.w);   // plain: hex blending smears the stones
 			c3.rgb = mix(c3.rgb, flat_y_far(tex_cobble_albedo, v_world_pos, dPx, dPy, ts.w), far_k * 0.5) * layer_gain.w;
-			a3 = flat_y(tex_cobble_ao, v_world_pos, dPx, dPy, ts.w).r;
+			a3 = flat_y(tex_cobble_ao, p_stone, dPx, dPy, ts.w).r;
 			h.a = a3 * 0.6 + luma(c3.rgb) * 0.4;
 		}
 		// A little noise on the weights so layer borders are not ruler-straight.
@@ -591,6 +633,7 @@ void fragment() {
 		rock_w = bw.b;
 		au_soil = clamp(1.0 - bw.a - bw.b, 0.0, 1.0);
 		earth_mud = bw.r;
+		mud_high = (relief.g - 0.5) * bw.r;
 		if (use_ctl) {
 			c0.rgb = retint(c0.rgb, road_color, layer_ref.x, 0.85);
 			vec3 ground = mix(scree_color, grass_color, meadow);
@@ -713,8 +756,10 @@ void fragment() {
 		rough = 0.0;
 		vec3 nsum = Ng;
 		if (bw.r > 0.02) {
-			rough += bw.r * flat_y(tex_mud_roughness, v_world_pos, dPx, dPy, ts.x).r;
-			nsum += bw.r * (flat_y_normal_s(tex_mud_normal, v_world_pos, dPx, dPy, ts.x, Ng, normal_scale, nk * (1.0 - smoothstep(0.3, 0.7, plaza_mud))) - Ng);
+			rough += bw.r * relief.b;
+			vec3 clod = flat_y_normal(tex_mud_normal, p_mud, dPx, dPy, ts.x, Ng, normal_scale);
+			nsum += bw.r * (clod - Ng);
+			mud_lean = bw.r * (1.0 - dot(clod, Ng));
 		} else {
 			rough += bw.r * 0.9;
 		}
@@ -731,8 +776,8 @@ void fragment() {
 			rough += bw.b * 0.9;
 		}
 		if (bw.a > 0.02) {
-			rough += bw.a * flat_y(tex_cobble_roughness, v_world_pos, dPx, dPy, ts.w).r;
-			nsum += bw.a * (flat_y_normal(tex_cobble_normal, v_world_pos, dPx, dPy, ts.w, Ng, normal_scale) - Ng);
+			rough += bw.a * flat_y(tex_cobble_roughness, p_stone, dPx, dPy, ts.w).r;
+			nsum += bw.a * (flat_y_normal(tex_cobble_normal, p_stone, dPx, dPy, ts.w, Ng, normal_scale) - Ng);
 		} else {
 			rough += bw.a * 0.9;
 		}
@@ -749,7 +794,9 @@ void fragment() {
 			// lies: a road's ruts keep theirs (flattened, a steep one caught the sky as a pale line).
 			vec2 rise = vec2(dFdx(mire_h), dFdy(mire_h));
 			vec2 steep = abs(rise) / max(vec2(length(dPx), length(dPy)), vec2(0.000001));
-			rise *= 1.0 - (paved_here ? day_k : 0.0) * smoothstep(vec2(1.0), vec2(2.0), steep);
+			// The paving's own relief moves that edge from one pixel to the next, so close to the eye gentler steps count too.
+			vec2 cliff = mix(vec2(1.0, 2.0), vec2(0.4, 0.9), near_k);
+			rise *= 1.0 - (paved_here ? max(day_k, near_k) : 0.0) * smoothstep(vec2(cliff.x), vec2(cliff.y), steep);
 			n_world = normalize(abs(det) * n_world - sign(det) * relief_k * (rise.x * r1 + rise.y * r2));
 		}
 		if (use_ctl) {
@@ -882,7 +929,8 @@ void fragment() {
 		float night_ground = (by_track < 1.0 || day_k < 1.0) ? mud_hollow(v_world_pos.xz, mire_clod, mire_fine) : 0.0;
 		float day_ground = day_k > 0.0 ? mud_day_ground(v_world_pos.xz, night_ground, by_track, track_frame, mire_clod, mire_fine) : night_ground;
 		float low_ground = mix(night_ground, day_ground, day_k);
-		float hollow = low_ground + mix(cart_rut, cart_fray, day_k) * mire_rut_water;
+		float clods = -mud_high * mud_shore;      // the mud's own clods stand out of the shallows
+		float hollow = low_ground + mix(cart_rut, cart_fray, day_k) * mire_rut_water + clods;
 		// (a derivative under the branch: at its edge the water's strength (muddy) is nought, so nothing shows of it)
 		float shore = max(max(0.006, fwidth(hollow) * 0.7), mire_shore_day * day_k);
 		float level = mud_level(g_wetness);
@@ -890,10 +938,10 @@ void fragment() {
 		float road_share = use_ctl ? smoothstep(0.3, 0.7, road_w) : 0.0;
 		on *= mix(1.0, max(day_k, smoothstep(0.0, 0.35, g_wetness)), road_share);   // no water stands in a road's ruts on a dry night
 		on *= mud_edge_dry(road_w, road_share, plaza_mud, day_k);
-		float water = mud_water(v_world_pos.xz, day_ground + (day_k > 0.0 ? cart_fray : cart_rut) * mire_rut_water, level, shore, road_share, day_k > 0.0 ? rut_day : rut_night, day_k > 0.0);
+		float water = mud_water(v_world_pos.xz, day_ground + (day_k > 0.0 ? cart_fray : cart_rut) * mire_rut_water + clods, level, shore, road_share, day_k > 0.0 ? rut_day : rut_night, day_k > 0.0);
 		if (day_k > 0.0 && day_k < 1.0) {
 			// the night's water and the day's, one fading into the other at dusk and dawn
-			water = mix(mud_water(v_world_pos.xz, night_ground + cart_rut * mire_rut_water, level, shore, road_share, rut_night, false), water, day_k);
+			water = mix(mud_water(v_world_pos.xz, night_ground + cart_rut * mire_rut_water + clods, level, shore, road_share, rut_night, false), water, day_k);
 		}
 		pool = water * on * (1.0 - stone_top);
 		// the wet lip of the shore: a thin dark line round the water
@@ -917,6 +965,8 @@ void fragment() {
 	float open_square = mire_square_evening * (1.0 - smoothstep(14.0, 18.0, length(v_world_pos.xz)));
 	albedo = mix(albedo, vec3(mire_tone * (1.0 + mire_tone_rain * smoothstep(0.72, 1.0, g_wetness))), (1.0 - (1.0 - mire_even) * (1.0 - open_square)) * mire * day_k);
 	albedo = max(albedo, vec3(mire_floor * mire * day_k));
+	// the overcast sky lights a clod by how much of it the clod faces, and packed earth is paler on its crowns
+	albedo *= 1.0 + day_k * (mud_high * 0.9 - mud_slopes * mud_lean * 2.0 + 0.1 * mud_slopes * earth_mud - 0.25 * mud_slopes * cobble_w);
 	// the mud creeps over the square's patches of cobble through the joints: ragged islands, not pale stains
 	float creep = cobble_w * (1.0 - min(2.0 * yard_k, 1.0)) * day_k;
 	if (creep > 0.0) {

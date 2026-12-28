@@ -3823,6 +3823,45 @@
         "assets/forged/nature/weed-stalks.glb",
         "assets/forged/textures/tex_weeds/albedo.png"
       ]
+    },
+    {
+      "id": "tex_ground_mud",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "The terrain's trodden mud, one 8 m tile: albedo, OpenGL normal, relief (r occlusion, g height, b roughness)",
+      "script": "tools/forge/ground/mud.py",
+      "recipe": "python -I tools/forge/ground/mud.py <folder of the scans>",
+      "source_material": "Poly Haven brown_mud_03 (https://polyhaven.com/a/brown_mud_03), brown_mud_02 (https://polyhaven.com/a/brown_mud_02), brown_mud_rocks_01 (https://polyhaven.com/a/brown_mud_rocks_01) and forest_ground_04 (https://polyhaven.com/a/forest_ground_04), 2K, CC0: patches of the four composed into one tile; brightness, colour and contrast matched to tex_mud",
+      "files": [
+        "assets/forged/textures/tex_ground_mud/albedo.webp",
+        "assets/forged/textures/tex_ground_mud/normal.webp",
+        "assets/forged/textures/tex_ground_mud/relief.webp"
+      ]
+    },
+    {
+      "id": "tex_cobble_height",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "The paving's height for its relief up close",
+      "script": "tools/forge/ground/mud.py",
+      "recipe": "python -I tools/forge/ground/mud.py <folder of the scans>: integrated from tex_cobble/normal.png",
+      "source_material": "tex_cobble (polyhaven/cobblestone-floor-08, CC0)",
+      "files": [
+        "assets/forged/textures/tex_cobble/height.png"
+      ]
+    },
+    {
+      "id": "ground_litter",
+      "source": "made",
+      "source_licence": "original (CC0)",
+      "purpose": "Field stones, gravel, clods, straw, twigs and household scraps lying on the ground, one mesh for each patch",
+      "script": "tools/forge/ground/litter.py",
+      "recipe": "python -I tools/forge/ground/litter.py",
+      "source_material": "own modelling (procedural, numpy), no source image",
+      "license": "CC0",
+      "files": [
+        "assets/forged/world/ground_litter.glb"
+      ]
     }
   ]
 }
