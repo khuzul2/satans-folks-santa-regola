@@ -152,6 +152,11 @@ func _ready() -> void:
 	var living: LivingFlames = LivingFlames.new()
 	living.name = "LivingFlames"
 	add_child(living)
+	# Breath in the cold air is part of the running game, as the film texture below is.
+	if follow_clock:
+		var breath: ColdBreath = ColdBreath.new()
+		breath.controller = self
+		add_child(breath)
 	var inside: InsideColours = InsideColours.new()
 	inside.name = "InsideColours"
 	inside.controller = self

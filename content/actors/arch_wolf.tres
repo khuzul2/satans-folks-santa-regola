@@ -28,6 +28,7 @@ hit_cue = &"wolf_bite"
 [resource]
 script = ExtResource("arch")
 id = &"arch_wolf"
+breathes = true
 brain = 2
 clips = Dictionary[StringName, StringName]({&"idle": &"Idle", &"walk": &"Walk", &"run": &"Run", &"stagger": &"Hit", &"knockdown": &"Hit_Heavy", &"death": &"Death", &"flinch": &"Hit"})
 attacks = Array[ExtResource("atk")]([SubResource("Atk0")])

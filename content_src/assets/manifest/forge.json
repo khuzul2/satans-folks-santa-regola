@@ -3900,6 +3900,34 @@
       ]
     },
     {
+      "id": "tex_fur",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "P3-162: under-fur and 16 locks of long hair for the hides (albedo with alpha, OpenGL normal)",
+      "script": "tools/forge/furs/hair.py",
+      "recipe": "python3 tools/forge/furs/build.py picture",
+      "source_material": "none: drawn by the script hair by hair",
+      "files": [
+        "assets/forged/textures/tex_fur/albedo.webp",
+        "assets/forged/textures/tex_fur/normal.webp"
+      ]
+    },
+    {
+      "id": "furs",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "P3-162: shaggy hides over the inn's rented bed, two benches, a stool and the floor by the hearth",
+      "script": "tools/forge/furs/build.py",
+      "recipe": "python3 tools/forge/furs/build.py --fall",
+      "source_material": "none: a drawn pelt that falls as cloth (Blender) over the inn's own furniture; its locks are grown by the script",
+      "files": [
+        "assets/forged/props/hide_bed.glb",
+        "assets/forged/props/hide_bench.glb",
+        "assets/forged/props/hide_stool.glb",
+        "assets/forged/props/hide_floor.glb"
+      ]
+    },
+    {
       "id": "tex_ivy",
       "source": "made",
       "source_licence": "CC0",
