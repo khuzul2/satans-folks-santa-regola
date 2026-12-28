@@ -98,6 +98,11 @@ def build_walls(folder, recipe):
             mats[key] = material(key, colour(e))
         me.materials.append(mats[key])
         bpy.context.scene.collection.objects.link(bpy.data.objects.new(e["node"], me))
+    if "ground" in recipe:                       # the earth under the house: without it daylight comes in from below
+        me = bpy.data.meshes.new("ground")
+        me.from_pydata([(x, y, recipe["ground"]) for x, y in ((-60, -60), (60, -60), (60, 60), (-60, 60))], [], [(0, 1, 2, 3)])
+        me.materials.append(material("ground", (0.05, 0.045, 0.04)))
+        bpy.context.scene.collection.objects.link(bpy.data.objects.new("ground", me))
     return {lamp["node"]: lamp for lamp in geo["lamps"]}
 
 

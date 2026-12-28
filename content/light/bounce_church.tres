@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1_vk2v3")
 texture = ExtResource("2_xjrsb")
-box = AABB(-3.7, 0.1, -14.7, 7.4, 9.2, 13.4)
+box = AABB(-3.7, 0.23, -14.7, 7.4, 9.070001, 13.4)
 hearth = NodePath("altar_light_68")
 lamps = Array[NodePath]([NodePath("nave_light_69")])
-sky = 2.2
+sky = 7.0
 ambient = 1.7

@@ -3669,6 +3669,18 @@
       ]
     },
     {
+      "id": "tex_nave_saints",
+      "source": "made",
+      "purpose": "The wall paintings inside the church, come to light where the whitewash flaked off: the bishop stoned for breaking the idol, the assembly's vote, Santa Regola without a face and Saint Michael (albedo, OpenGL normal, roughness); content_src/houses/nave_painting.json gives their places on the walls for tools/forge/houses/nave.py; worn by mat_nave_saints",
+      "script": "tools/forge/paint_nave.py",
+      "recipe": "python3 tools/forge/paint_nave.py (drawn by script with skia, numpy, scipy and Pillow: splines and numbers in the script)",
+      "files": [
+        "assets/forged/textures/tex_nave_saints/albedo.png",
+        "assets/forged/textures/tex_nave_saints/normal.png",
+        "assets/forged/textures/tex_nave_saints/roughness.png"
+      ]
+    },
+    {
       "id": "tex_village_props",
       "source": "made",
       "source_licence": "CC0",

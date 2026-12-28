@@ -6,6 +6,8 @@ const DIR: String = "res://content_src/houses/"
 const BAKED: String = "res://scenes/world/buildings/%s_mesh.res"
 const MAX_SURFACES: int = 9
 const OPEN_ROOM: Dictionary[String, int] = {"poi_smith": 11, "poi_church": 10}      # a room one sees into; the nave with its tower
+const NAVE_BAKED: String = "res://scenes/world/buildings/poi_church_nave.res"
+const NAVE_SURFACES: int = 10
 
 
 func _shells() -> PackedStringArray:
@@ -27,7 +29,7 @@ func test_every_shell_has_whole_surfaces_and_coarser_levels() -> void:
 			var count: int = part.verts.size()
 			assert_true(count > 0 and part.normals.size() == count and part.colors.size() == count and part.marks.size() == count, name + " is whole")
 			assert_true(part.uvs.is_empty() or part.uvs.size() == count and part.tangents.size() == 4 * count, name + " has its mapping")
-			assert_true(ResourceLoader.exists("res://assets/forged/materials/%s.tres" % part.material), name + " has a material")
+			assert_true(part.material == HouseShell.SHADOW or ResourceLoader.exists("res://assets/forged/materials/%s.tres" % part.material), name + " has a material")
 			var least: int = part.indices.size()
 			for edge: float in part.lods:
 				var coarser: PackedInt32Array = part.lods[edge]
@@ -41,9 +43,12 @@ func test_the_baked_houses_show_their_shells() -> void:
 	for id: String in _shells():
 		if not id.begins_with("poi_"):
 			continue
-		var mesh: ArrayMesh = load(BAKED % id)
-		assert_true(mesh.get_surface_count() <= (OPEN_ROOM[id] if OPEN_ROOM.has(id) else MAX_SURFACES), "%s takes %d draw calls" % [id, mesh.get_surface_count()])
+		var inside: bool = id.ends_with(HouseShell.INSIDE_END)
+		var mesh: ArrayMesh = load(NAVE_BAKED if inside else BAKED % id)
+		assert_true(mesh.get_surface_count() <= (NAVE_SURFACES if inside else OPEN_ROOM[id] if OPEN_ROOM.has(id) else MAX_SURFACES), "%s takes %d draw calls" % [id, mesh.get_surface_count()])
 		for part: HouseShell.Part in HouseShell.of(id).parts:
+			if part.material == HouseShell.SHADOW:
+				continue
 			var found: bool = false
 			for s: int in range(mesh.get_surface_count()):
 				found = found or mesh.surface_get_material(s).resource_path.ends_with("/%s.tres" % part.material) and _ends_with(mesh, s, part.verts)

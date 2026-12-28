@@ -180,6 +180,9 @@ func bake(id: String) -> int:
 	if room_mesh.get_surface_count() > 0:
 		root.add_child(_room_node(room_mesh, id))
 		root.get_node(^"Room").owner = root
+	var inside: HouseShell = HouseShell.of(id + HouseShell.INSIDE_END)
+	if inside != null:
+		_lay_inside(inside, root, id)
 	if glow_mesh.get_surface_count() > 0:
 		var glow_node: MeshInstance3D = MeshInstance3D.new()
 		glow_node.name = "Glow"
@@ -647,14 +650,32 @@ static func _only(group: MeshGroup, triangles: PackedInt32Array) -> MeshGroup:
 
 ## Drawn only as near as the panes are clear, without a shadow of its own (the outer walls cast the house's), on the layer of HouseRoom's
 ## light besides the usual one.
-func _room_node(mesh: ArrayMesh, id: String) -> MeshInstance3D:
+func _room_node(mesh: ArrayMesh, id: String, end: String = "_room.res") -> MeshInstance3D:
 	var node: MeshInstance3D = MeshInstance3D.new()
 	node.name = "Room"
-	node.mesh = _save_res(mesh, id + "_room.res")
+	node.mesh = _save_res(mesh, id + end)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.layers = 1 | HouseRoom.RENDER_LAYER
 	node.visibility_range_end = (load(HouseRoomTuning.PATH) as HouseRoomTuning).seen_m + mesh.get_aabb().size.length() * 0.5
 	return node
+
+
+## The forged inside of a house as its "Room", with what of it casts below it: only near the house, like any room.
+func _lay_inside(inside: HouseShell, root: Node3D, id: String) -> void:
+	var room: MeshInstance3D = _room_node(inside.mesh(), id, HouseShell.INSIDE_END + ".res")
+	room.layers = 1                                      # its own lamps light it, no HouseRoom
+	root.add_child(room)
+	room.owner = root
+	var casts: ArrayMesh = inside.shadow_mesh()
+	if casts == null:
+		return
+	var shade: MeshInstance3D = MeshInstance3D.new()
+	shade.name = "RoomShadow"
+	shade.mesh = _save_res(casts, id + HouseShell.INSIDE_END + "_shadow.res")
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	shade.visibility_range_end = room.visibility_range_end
+	room.add_child(shade)
+	shade.owner = root
 
 
 ## Thatch is dense and most of it is seen from across the square: its surface carries levels of detail. The kit's walls are
