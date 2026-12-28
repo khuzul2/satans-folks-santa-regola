@@ -381,7 +381,10 @@ func _ease_look(delta: float) -> void:
 	var face: Vector3 = _speaker.global_position if _box else _face_of(_speaker)     # the box's speaker is the head itself
 	var to: Vector3 = face - _player.camera.global_position
 	var k: float = smoothstep(0.0, 1.0, _turn_s / maxf(tuning.turn_s, 0.01))
-	_player.set_look(lerp_angle(_yaw_from, atan2(-to.x, -to.z), k), lerpf(_pitch_from, atan2(to.y, Vector2(to.x, to.z).length()), k))
+	# A little under the face, so that it stands above the middle, where the plate and Satan's sentence don't reach.
+	var under: float = 0.0 if _box else atan((1.0 - 2.0 * tuning.face_at) * tan(deg_to_rad(_player.camera.fov) * 0.5))
+	var pitch: float = atan2(to.y, Vector2(to.x, to.z).length()) - under
+	_player.set_look(lerp_angle(_yaw_from, atan2(-to.x, -to.z), k), lerpf(_pitch_from, pitch, k))
 
 
 ## Where the person who is being talked to has their mouth, for TalkVoice and TalkFraming; Vector3.INF without one.
