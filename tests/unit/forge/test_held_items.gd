@@ -89,6 +89,13 @@ func test_every_item_has_a_grip_marker_at_its_origin_and_a_drop_body() -> void:
 		assert_not_null(node.get_node_or_null("grip_off") as Marker3D, id + " grip_off")
 
 
+## The player's hands take the model alone, without the thing's own scene: a stab with the crossbow asks it where the other hand goes.
+func test_the_models_of_two_handed_weapons_carry_the_other_hands_place() -> void:
+	for id: String in TWO_HANDED:
+		var model: Node3D = _spawn("res://assets/forged/held/%s.glb" % id)
+		assert_not_null(model.get_node_or_null("grip_off") as Node3D, id + ".glb grip_off")
+
+
 func test_painted_materials_have_textures() -> void:
 	for id: String in ["knife", "club", "crossbow", "pillory"]:
 		var path: String = (PROPS_DIR if id == "pillory" else HELD_DIR) + id + ".tscn"
