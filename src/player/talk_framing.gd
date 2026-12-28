@@ -28,10 +28,11 @@ func fov_factor() -> float:
 
 ## One physics frame, after the player's state.
 func tick(delta: float) -> void:
-	var talking: bool = player.state_id == PlayerFsm.Id.DIALOGUE
+	var service: TalkService = TalkService.current()
+	# not in the confessional: who sits behind its lattice is not to be seen
+	var talking: bool = player.state_id == PlayerFsm.Id.DIALOGUE and (service == null or not service.in_box())
 	if not talking and push <= 0.0:
 		return
-	var service: TalkService = TalkService.current()
 	var face: Vector3 = service.speaker_face() if talking and service != null else Vector3.INF
 	if face.is_finite():
 		if not _face.is_finite():
