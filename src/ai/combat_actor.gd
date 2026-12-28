@@ -54,6 +54,7 @@ static var _corpses: Array[CombatActor] = []
 
 var fixed_id: StringName = &""         # M3-06: a named person (amb_07, npc_baker) keeps this id; set before it enters the tree
 var civil: bool = false                # M3-06: lives in the village: not in the HOSTILE group; set before it enters the tree
+var infant_held: bool = false               # an infant in the arms (VillageInfants): nothing may hurt who has it
 var brain_maker: Callable = Callable() # M3-06: () -> Brain instead of the archetype's own brain; set before it enters the tree
 
 var actor_id: StringName = &""
@@ -674,7 +675,7 @@ func is_child() -> bool:
 ## Nothing takes health from this body, moves it by force or kills it, and no blood (the setting, ChildRules). Its hit zones
 ## answer nobody (HitZone.receiver); the checks here catch whatever calls the body directly.
 func is_protected() -> bool:
-	return Settings.protects(actor_def)
+	return infant_held or Settings.protects(actor_def)
 
 
 ## The village may move a calm body with its own tick asleep (plan-66 A): whatever is done to it wakes it first.
