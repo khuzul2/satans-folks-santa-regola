@@ -276,10 +276,15 @@ class Export:
             x += np.where(np.linalg.norm(up, axis=1)[:, None] > 0, up, lap(up, e, 4))
         return x
 
+    PRESSED = 0.025                                     # metres, below the stole
+
     def below_the_stole(self) -> None:
-        """Takes away what a priest's stole hides of the cloth below it, or its folds come through in a deep stoop. A seam's width stays below its edges."""
+        """Presses back what a priest's stole hides of the cloth below it, or its folds come through in a deep stoop. A seam's width stays as it lies.
+        Taken away altogether, it left a black gap down to the body beside the stole whenever that swung off. The light body, never seen that
+        close and too coarse to be pressed, goes without it."""
         P, u, s = self.P, 1.0 / self.P.stature, self.lo["belt_stole"]
-        v = co(s)
+        v, b = co(s), self.lo["body"]
+        skin = tree(co(b), [q.vertices[:] for q in b.data.polygons])
         t, low = tree(v, [q.vertices[:] for q in s.data.polygons]), v[:, 2].min() + 0.02 * u
         for k in [*next(e for e in self.rec["gear"] if e["kind"] == "stole")["over"], "belt"]:
             o = self.lo.get(k)
@@ -300,8 +305,24 @@ class Export:
                 near = (c + n * 0.0005 * u + (side * a + along * b) * 0.011 * u for a, b in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)))
                 if all(t.ray_cast(x, n, (0.16 if free else 0.05) * u)[0] is not None for x in near):
                     gone.append(f)
-            print("below the stole", k, len(gone), "of", len(bm.faces), "faces gone")
-            bmesh.ops.delete(bm, geom=gone, context="FACES")
+            if self.light:
+                print("below the stole", k, len(gone), "of", len(bm.faces), "faces gone")
+                bmesh.ops.delete(bm, geom=gone, context="FACES")
+                bm.to_mesh(o.data)
+                bm.free()
+                continue
+            hidden, push = set(gone), np.zeros((len(bm.verts), 3))
+            for w in bm.verts:
+                if w.link_faces and all(f in hidden for f in w.link_faces):
+                    back = Vector((0, 1, 0)) if w.co.z < P.z(1.40) else -w.normal
+                    room = skin.ray_cast(w.co, back, 0.06 * u)[3]
+                    push[w.index] = np.array(back) * min(self.PRESSED * u, max(0.0, room - 0.004 * u) if room is not None else 1.0)
+            deep = np.linalg.norm(push, axis=1) > 0
+            soft = lap(push, np.array([[q.index for q in e.verts] for e in bm.edges]), 3)
+            for w in bm.verts:
+                if deep[w.index]:
+                    w.co += Vector(soft[w.index])
+            print("below the stole", k, int(deep.sum()), "of", len(bm.verts), "vertices pressed back")
             bm.to_mesh(o.data)
             bm.free()
 
