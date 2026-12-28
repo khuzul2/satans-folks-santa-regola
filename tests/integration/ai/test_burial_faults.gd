@@ -497,3 +497,8 @@ func test_a_second_digger_who_comes_late_is_not_set_into_the_carry() -> void:
 		jump = maxf(jump, a.global_position.distance_to(last))
 		last = a.global_position
 	assert_true(jump < 0.3, "no jump: %.2f" % jump)
+
+
+func test_the_cut_shader_is_compiled_while_the_valley_loads() -> void:
+	await _make(9.0)
+	assert_true(PitCuts.ready_to_cut(), "built with the church, and held")

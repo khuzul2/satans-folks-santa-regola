@@ -317,10 +317,26 @@ func test_the_sixteen_graves_lie_apart_and_inside_the_yard() -> void:
 
 func test_every_grave_has_room_for_its_mourners() -> void:
 	var props: Array[Rect2] = BurialDirector.props()
+	var olds: Array[Rect2] = BurialDirector.old_graves()
 	for k: int in range(-1, BurialRules.tuning().plots):
 		for seed_value: int in range(10):
 			var plan: Array[BurialRules.Mourner] = BurialRules.plan(seed_value, 2, BurialRules.Kind.VILLAGER, k, props)
-			assert_true(plan.size() >= 5, "grave %d seed %d: %d" % [k, seed_value, plan.size()])
+			assert_true(plan.size() >= (7 if k >= 3 else 5), "grave %d seed %d: %d" % [k, seed_value, plan.size()])
+			for m: BurialRules.Mourner in plan:
+				assert_false(olds.any(func(r: Rect2) -> bool: return r.has_point(m.spot)), "grave %d: a mourner on an old grave at %s" % [k, m.spot])
+
+
+## ...and nobody who digs stands in an old cross or mound, at graves 4 to 12 (the last four fill a full yard: there one may).
+func test_the_diggers_stand_clear_of_the_old_graves() -> void:
+	var olds: Array[Rect2] = BurialDirector.old_graves()
+	for k: int in range(3, 12):
+		var s: BurialRules.Site = BurialRules.site(k)
+		var spots: Array[Vector2] = [BurialCrew.REST_A, BurialCrew.REST_B, Vector2(-1.15, -0.6), Vector2(-1.15, 0.6)]
+		for stand: Vector3 in GravePit.STANDS.values():
+			spots.append(Vector2(stand.x, stand.y))
+		for spot: Vector2 in spots:
+			var at: Vector2 = s.to_yard(spot)
+			assert_false(olds.any(func(r: Rect2) -> bool: return r.has_point(at)), "grave %d: a digger in an old grave at %s" % [k + 1, spot])
 
 
 func test_a_walk_goes_round_an_open_pit() -> void:

@@ -62,6 +62,7 @@ class Digger:
 	var deep_m: float = 0.0
 	var in_common: bool = false              # which pit he went down into
 	var team: int = 0                        # 0: the grave of its own (and all, when there is no second pair); 1: the common grave
+	var site: BurialRules.Site              # ...where it is (the morning may be taken down while he is still in it)
 	var downs_s: float = -1.0                # stepping down into the pit
 	var calm: bool = true                    # let go: climbs out, else is pulled out in a hurry...
 	var scared: bool = false                 # ...and runs
@@ -268,6 +269,7 @@ func _let_off(d: Digger, scared: bool = false, calm: bool = true) -> void:
 		out.body = body
 		out.y = d.y
 		out.in_common = d.in_common
+		out.site = d.site
 		out.calm = calm
 		out.scared = scared
 		out.climbs_s = d.climbs_s
@@ -307,7 +309,7 @@ func _finish(d: Digger) -> void:
 func _place_out(d: Digger) -> void:
 	if d.body == null or not is_instance_valid(d.body):
 		return
-	d.body.global_position = _dir.world(_dir.rim_spot(_dir.to_local(d.body.global_position), d.in_common))
+	d.body.global_position = _dir.world(_dir.rim_spot(_dir.to_local(d.body.global_position), d.site, d.in_common))
 	d.y = 0.0
 
 
@@ -317,7 +319,7 @@ func tick_leaving(delta: float) -> void:
 		var d: Digger = leaving[i]
 		if d.body == null or not is_instance_valid(d.body) or d.body.is_dead():
 			if d.body != null and is_instance_valid(d.body):
-				_dir.lies_in(d.body, d.in_common)
+				_dir.lies_in(d.body, d.site, d.in_common)
 			leaving.remove_at(i)
 			continue
 		if _dir.unseen(d.body.global_position, 1.0):
@@ -330,8 +332,8 @@ func tick_leaving(delta: float) -> void:
 					_start_climb(d, delta)
 				continue
 			var here: Vector3 = _dir.to_local(d.body.global_position)
-			var rim: Vector2 = _dir.rim_spot(here, d.in_common)
-			if _dir.in_pit_block(here, d.in_common):
+			var rim: Vector2 = _dir.rim_spot(here, d.site, d.in_common)
+			if _dir.in_pit_block(here, d.site, d.in_common):
 				var next: Vector2 = Vector2(here.x, here.z).move_toward(rim, BurialRules.tuning().work_walk_mps * delta)
 				d.body.global_position = _dir.world(next)
 				_play(d, &"walk")
@@ -340,7 +342,7 @@ func tick_leaving(delta: float) -> void:
 			d.out_s += delta
 			var k: float = minf(d.out_s / LIFT_OUT_S, 1.0)
 			var from: Vector2 = Vector2(d.out_from.x, d.out_from.z)
-			var rim: Vector2 = _dir.rim_spot(Vector3(from.x, 0.0, from.y), d.in_common)
+			var rim: Vector2 = _dir.rim_spot(Vector3(from.x, 0.0, from.y), d.site, d.in_common)
 			var at: Vector2 = from.lerp(rim, smoothstep(0.35, 1.0, k))       # up first, then over the edge
 			d.y = d.out_from.y * (1.0 - ease(minf(k * 2.0, 1.0), 0.5))
 			d.body.global_position = _dir.world(at) + Vector3.UP * d.y
@@ -353,7 +355,7 @@ func tick_leaving(delta: float) -> void:
 func _drop(i: int, scared: bool = false, calm: bool = true) -> void:
 	var d: Digger = diggers[i]
 	if d.body != null and is_instance_valid(d.body) and d.body.is_dead() and d.y < -DEEP_IN_M:
-		_dir.lies_in(d.body, d.in_common)
+		_dir.lies_in(d.body, d.site, d.in_common)
 	_let_off(d, scared, calm)
 	diggers.remove_at(i)
 
@@ -777,6 +779,7 @@ func _move(d: Digger, at: Vector2, floor_y: float, delta: float, gait: StringNam
 	a.lies_in_hole = d.y < -DEEP_IN_M
 	if floor_y < -DEEP_IN_M:
 		d.in_common = common
+		d.site = BurialRules.common_site() if common else _dir.site_now()
 	if d.climbs_s >= 0.0:
 		_climb(d, delta)
 		return false
@@ -853,7 +856,7 @@ func _step_down(d: Digger, delta: float) -> void:
 
 ## To the pit's climbing place, then up and out by the clip's own way.
 func _start_climb(d: Digger, delta: float) -> void:
-	var s: BurialRules.Site = BurialRules.common_site() if d.in_common else _dir.site_now()
+	var s: BurialRules.Site = d.site
 	var v: Vector3 = _stand(&"pit_climb", d.in_common)
 	var here: Vector3 = _dir.to_local(d.body.global_position)
 	var at: Vector2 = s.to_yard(Vector2(v.x, v.y))

@@ -97,6 +97,7 @@ var _common_block: StaticBody3D
 var _left_pit: Node3D                  # a filled grave's model, until it may be swapped for the mound
 var _cut_key: String = ""
 var _in_pit: Array[CombatActor] = [null, null]    # one of the diggers lying dead in the grave [0], in the common grave [1]
+var _in_pit_site: Array[BurialRules.Site] = [null, null]
 
 
 func _ready() -> void:
@@ -662,8 +663,7 @@ func put_back(carried: Node3D) -> void:
 # --- in the pits ----------------------------------------------------------------------------------------------------
 
 ## A digger has died down in a pit: he lies on its floor, and nothing is dug or filled over him while anybody looks.
-func lies_in(body: CombatActor, in_common: bool) -> void:
-	var s: BurialRules.Site = BurialRules.common_site() if in_common else site_now()
+func lies_in(body: CombatActor, s: BurialRules.Site, in_common: bool) -> void:
 	var yaw: float = s.yaw + global_rotation.y + (PI * 0.5 if in_common else 0.0)     # along the pit
 	var off: Vector2 = Vector2(-1.3, 0.0) if in_common else Vector2.ZERO
 	var at: Vector3 = world(s.to_yard(off)) + Vector3.UP * floor_of(in_common)
@@ -674,6 +674,7 @@ func lies_in(body: CombatActor, in_common: bool) -> void:
 	body.velocity = Vector3.ZERO
 	body.global_transform = Transform3D(Basis(Vector3.UP, yaw), at - Basis(Vector3.UP, yaw) * DEATH_REACH)
 	_in_pit[int(in_common)] = body
+	_in_pit_site[int(in_common)] = s
 
 
 func fouled(in_common: bool) -> bool:
@@ -687,16 +688,15 @@ func _haul_out(seen_matters: bool) -> void:
 		var body: CombatActor = _in_pit[k]
 		if body == null or not is_instance_valid(body):
 			continue
-		var s: BurialRules.Site = BurialRules.common_site() if k == 1 else site_now()
+		var s: BurialRules.Site = _in_pit_site[k]
 		if not seen_matters or unseen(world(s.at), SCENE_RADIUS_M):
-			body.global_position = world(rim_spot(to_local(body.global_position), k == 1))
+			body.global_position = world(rim_spot(to_local(body.global_position), s, k == 1))
 			body.lies_in_hole = false
 			_in_pit[k] = null
 
 
 ## The nearest spot on the ground beside a pit (churchyard x, z), from `local` (this node's frame): clear of the pit and its heap.
-func rim_spot(local: Vector3, in_common: bool) -> Vector2:
-	var s: BurialRules.Site = BurialRules.common_site() if in_common else site_now()
+func rim_spot(local: Vector3, s: BurialRules.Site, in_common: bool) -> Vector2:
 	var p: Vector2 = s.to_grave(Vector2(local.x, local.z))
 	var spots: Array[Vector2] = []
 	if in_common:
@@ -714,8 +714,7 @@ func rim_spot(local: Vector3, in_common: bool) -> Vector2:
 
 
 ## True while `local` is still within the wall round that pit.
-func in_pit_block(local: Vector3, in_common: bool) -> bool:
-	var s: BurialRules.Site = BurialRules.common_site() if in_common else site_now()
+func in_pit_block(local: Vector3, s: BurialRules.Site, in_common: bool) -> bool:
 	var rect: Rect2 = COMMON_OPEN if in_common else PIT_OPEN
 	return rect.grow(0.45).has_point(s.to_grave(Vector2(local.x, local.z)))
 
