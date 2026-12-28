@@ -2,7 +2,7 @@ class_name DialogueView
 extends Control
 ## The picture of a conversation (M3-01; game-design.md 4 and 14, art-direction.md 12; studio/talk/plan.md): the person's line on a
 ## dark plate at the bottom centre with their name above it, the numbered answers under it, and, where a sin tempts, Satan's whisper
-## above the plate (the same place and italic hold what he says over a line with no temptation). No letterbox and no portrait: the village stays in sight. The red Cede prompt is docked under the plate (the
+## above the plate, or above the speaker's head where the plate is so tall that it would lie across the face (the same place and italic hold what he says over a line with no temptation). No letterbox and no portrait: the village stays in sight. The red Cede prompt is docked under the plate (the
 ## space is always kept, so that the plate does not jump from line to line). Nothing here is red.
 ## Reads TalkService and the open Talk; owns no state of the conversation. `selected` may change without a signal.
 
@@ -10,6 +10,8 @@ const DESIGN_W: float = 1020.0                 # design px at 1080p; narrower wh
 const NARROW_SHARE: float = 0.42               # of the screen's width: never narrower than this
 const WIDE_SHARES: Array[float] = [0.72, 0.94] # taken when the plate would reach too high at its own width
 const CALM_TOP: float = 0.38                   # at its own width the stack stays below this share of the screen: faces stay clear
+const HEAD_TOP: float = 0.2                     # and a whisper above the head stays over this share (TalkTuning.face_at)
+const OVERHEAD: float = 0.04                   # its top there
 const EDGE: float = 0.015                      # nothing closer to the top or bottom edge than this share of the height
 const SHRINKS: Array[float] = [1.0, 0.92, 0.84, 0.76, 0.68]      # last resort for very large text on a small screen
 const NAME_FS: float = 24.0
@@ -30,6 +32,7 @@ const NUMBER_W: float = 30.0
 const GO_ON_H: float = 16.0
 const RULE_W: float = 2.0
 const WHISPER_OUTLINE: float = 5.0
+const WHISPER_SHADE: float = 18.0              # a wider, weaker dark round the words: they stand on lit clothes too
 const WHISPER_REACH: float = 0.25              # of the font size: how far an italic letter may lean past its measured box
 const ITALIC: String = "res://assets/ui/fonts/ebgaramond/EBGaramond-Italic[wght].ttf"
 const LONG_LIST: int = 4                       # more answers than this may use the prompt's empty place
@@ -49,6 +52,7 @@ class Layout:
 	var answer_texts: Array[Rect2] = []
 	var go_on: Rect2                           # empty when there are answers
 	var whisper: Rect2                         # empty without a temptation
+	var overhead: bool = false                 # the whisper stands above the head
 	var cede_slot: Rect2                       # the room kept for the red prompt
 	var name_fs: int = 0
 	var line_fs: int = 0
@@ -203,18 +207,30 @@ func layout(view: Vector2, shown: TalkLine, cede_h: float) -> Layout:
 		for bottom: float in floors:
 			var side: float = (WoundIndicator.MARGIN_X * 2.0 + WoundIndicator.PLATE_W) * maxf(UiTheme.pixel_scale(view.y), 0.8)
 			var own: float = minf(clampf(view.x - side * 2.0, view.x * NARROW_SHARE, DESIGN_W * unit), view.x * WIDE_SHARES[1])
-			out = _build(view, shown, cede_h, unit, own, bottom)
+			out = _clear_of_face(view, _build(view, shown, cede_h, unit, own, bottom))
 			if _top_of(out) >= view.y * CALM_TOP:
 				return out
 			for share: float in WIDE_SHARES:
-				out = _build(view, shown, cede_h, unit, maxf(own, minf(view.x * share, DESIGN_W * 1.8 * unit)), bottom)
+				out = _clear_of_face(view, _build(view, shown, cede_h, unit, maxf(own, minf(view.x * share, DESIGN_W * 1.8 * unit)), bottom))
 				if _top_of(out) >= view.y * EDGE:
 					return out
 	return out
 
 
+## The higher edge of what stands under the face.
 static func _top_of(l: Layout) -> float:
-	return l.whisper.position.y if l.whisper.has_area() else l.plate.position.y
+	return l.whisper.position.y if l.whisper.has_area() and not l.overhead else l.plate.position.y
+
+
+## Over a tall plate the whisper would lie across the face: then it stands above the head, if it has room there.
+static func _clear_of_face(view: Vector2, l: Layout) -> Layout:
+	if not l.whisper.has_area() or l.whisper.position.y >= view.y * CALM_TOP:
+		return l
+	var top: float = floorf(view.y * OVERHEAD)
+	if top + l.whisper.size.y <= view.y * HEAD_TOP and l.plate.position.y >= view.y * HEAD_TOP:
+		l.whisper.position.y = top
+		l.overhead = true
+	return l
 
 
 func _build(view: Vector2, shown: TalkLine, cede_h: float, unit: float, width: float, bottom: float) -> Layout:
@@ -311,6 +327,8 @@ func _draw() -> void:
 		var said: Rect2 = box.whisper.grow_individual(-margin, -margin * 0.5, -margin, -margin * 0.5)
 		var at: Vector2 = said.position + Vector2(0.0, _italic.get_ascent(box.whisper_fs))
 		var text: String = tr(line.whisper_key)
+		draw_multiline_string_outline(_italic, at, text, HORIZONTAL_ALIGNMENT_CENTER, said.size.x, box.whisper_fs, -1,
+				roundi(WHISPER_SHADE * u), Color(0.0, 0.0, 0.0, 0.5), WRAP)
 		draw_multiline_string_outline(_italic, at, text, HORIZONTAL_ALIGNMENT_CENTER, said.size.x, box.whisper_fs, -1,
 				maxi(roundi(WHISPER_OUTLINE * u), 4), Color(0.0, 0.0, 0.0, 0.92), WRAP)
 		draw_multiline_string(_italic, at, text, HORIZONTAL_ALIGNMENT_CENTER, said.size.x, box.whisper_fs, -1, WoodcutDraw.BONE, WRAP)

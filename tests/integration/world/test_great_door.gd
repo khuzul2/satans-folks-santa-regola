@@ -7,7 +7,7 @@ const BODY_RADIUS: float = 0.35
 const BODY_HEIGHT: float = 1.8
 const FLOOR: float = 0.13
 const BOX: Vector3 = Vector3(1.2, 2.6, 2.2)
-const BOX_WALL: Vector3 = Vector3(3.87, 0.0, -7.0)
+const BOX_WALL: Vector3 = Vector3(3.87, 0.0, PlaceLoader.CONFESSIONAL_AT.z)
 
 var _tree: SceneTree
 var _church: Node3D
@@ -115,3 +115,32 @@ func test_the_confessional_has_room_at_the_right_wall() -> void:
 			if not hit.is_empty():
 				var foot: Vector3 = hit["position"]
 				assert_almost(foot.y, FLOOR, 0.02, "level with the nave's")
+
+
+## The real box where PlaceLoader puts it: off the wall, reached from the open door, and room to stand where one steps out of it.
+func test_the_confessional_is_reached_and_left() -> void:
+	await _setup()
+	var box: Node3D = (load(PlaceLoader.CONFESSIONAL_SCENE) as PackedScene).instantiate() as Node3D
+	box.position = PlaceLoader.CONFESSIONAL_AT
+	box.rotation.y = deg_to_rad(PlaceLoader.CONFESSIONAL_YAW_DEG)
+	_church.add_child(box)
+	await _use(_door(), 0.6)
+	var body: CapsuleShape3D = CapsuleShape3D.new()
+	body.radius = BODY_RADIUS
+	body.height = BODY_HEIGHT
+	var space: PhysicsDirectSpaceState3D = _tree.root.world_3d.direct_space_state
+	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	query.shape = body
+	query.collision_mask = Layers.WORLD | Layers.DOOR
+	var lift: Vector3 = Vector3.UP * (0.03 + BODY_HEIGHT * 0.5)
+	var out: Vector3 = (box.find_child("Exit", true, false) as Node3D).global_position
+	assert_almost(out.y, FLOOR, 0.05, "on the floor")
+	assert_true(out.x < PlaceLoader.CONFESSIONAL_AT.x - 1.0, "on the nave's side: %s" % out)
+	query.transform = Transform3D(Basis.IDENTITY, out + lift)
+	assert_true(space.intersect_shape(query, 2).is_empty(), "room to stand at %s" % out)
+	var inside: Vector3 = Vector3(-0.5, FLOOR, -3.0)
+	query.transform = Transform3D(Basis.IDENTITY, inside + lift)
+	query.motion = out - inside
+	assert_true(space.cast_motion(query)[0] > 0.999, "a free way to it from the door")
+	query.motion = Vector3(0.0, 0.0, -9.5)
+	assert_true(space.cast_motion(query)[0] > 0.999, "and past it to the altar")
