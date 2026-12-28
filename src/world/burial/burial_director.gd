@@ -37,7 +37,6 @@ const JUMP_HOURS: float = 0.1
 const HEAP_RECT: Rect2 = Rect2(0.65, -1.15, 1.05, 2.3)   # the spoil heap in the pit's own frame (x mirrored by the side)
 const HEAP_HIGH_M: float = 0.6
 const BLOCK_HIGH_M: float = 2.4
-const BIER_LOCAL: Vector2 = Vector2(0.0, 3.1)             # beside the common grave, on the church's side of it
 const LAY_OUT_NEAR_M: float = 3.0
 const THROW_DEPTH: float = 0.12                           # what one spadeful may add while looked at, at most
 const THROW_FILL: float = 0.2
@@ -95,6 +94,7 @@ var _bier: Node3D
 var _block: StaticBody3D
 var _common_block: StaticBody3D
 var _left_pit: Node3D                  # a filled grave's model, until it may be swapped for the mound
+var _left_site: BurialRules.Site       # ...and where it is: the ground stays open under it as long as it stands
 var _cut_key: String = ""
 var _in_pit: Array[CombatActor] = [null, null]    # one of the diggers lying dead in the grave [0], in the common grave [1]
 var _in_pit_site: Array[BurialRules.Site] = [null, null]
@@ -109,6 +109,11 @@ func _ready() -> void:
 	crew = BurialCrew.new(self)
 	Bus.actor_damaged.connect(_on_actor_damaged)
 	PitCuts.prewarm(self)
+	process_priority = 100                                 # after the diggers' clips have moved on (BurialCrew.pose_steps)
+
+
+func _process(_delta: float) -> void:
+	crew.pose_steps()
 
 
 func _child(n: String) -> Node3D:
@@ -401,11 +406,12 @@ func _set_up(f: BurialRules.Facts) -> void:
 			_own_dead.visible = false
 	if f.extras > 0:
 		var c: BurialRules.Site = BurialRules.common_site()
-		_bier = _prop(_dead_root, bier_scene, c.to_yard(BIER_LOCAL), c.yaw + PI * 0.5)
+		var bier_at: Vector2 = c.to_yard(BurialSpots.bier(self))
+		_bier = _prop(_dead_root, bier_scene, bier_at, c.yaw + PI * 0.5)
 		if _bier != null:
 			_bier.visible = false
 		for i: int in range(mini(f.extras, BurialRules.tuning().watched_common)):
-			var body: Node3D = _prop(_dead_root, dead_scene, c.to_yard(BIER_LOCAL), c.yaw)
+			var body: Node3D = _prop(_dead_root, dead_scene, bier_at, c.yaw)
 			if body != null:
 				body.set(&"variant", i % 3)
 				body.visible = false
@@ -440,7 +446,11 @@ func _retire_pit(seen_matters: bool) -> void:
 		_block = null
 	if pit == null:
 		return
+	if _left_pit != null:
+		_left_pit.get_parent().remove_child(_left_pit)
+		_left_pit.queue_free()
 	_left_pit = pit
+	_left_site = site_now()
 	pit = null
 	if not seen_matters or not _left_pit.visible:
 		_left_pit.get_parent().remove_child(_left_pit)
@@ -596,6 +606,7 @@ func on_dug() -> void:
 	if pit != null:
 		pit.visible = true
 	_set_pit()
+	_open_ground()                               # the wall follows the opening at once
 
 
 func on_common_dug() -> void:
@@ -604,6 +615,7 @@ func on_common_dug() -> void:
 		return
 	_common_depth = minf(want, _common_depth + THROW_COMMON)      # loose and shallow: it goes faster
 	_keep_common(true, hour())
+	_open_ground()
 
 
 func on_filled() -> void:
@@ -611,6 +623,7 @@ func on_filled() -> void:
 		return
 	fill = maxf(fill, minf(BurialRules.pit_fill(hour()), fill + THROW_FILL))
 	_set_pit()
+	_open_ground()
 
 
 func on_own_released() -> void:
@@ -682,7 +695,7 @@ func fouled(in_common: bool) -> bool:
 	return body != null and is_instance_valid(body)
 
 
-## Unseen he is lifted out and laid beside it, and the work can go on.
+## Unseen he is lifted out and laid beside it (the whole of him on the ground, BurialSpots), and the work can go on.
 func _haul_out(seen_matters: bool) -> void:
 	for k: int in range(2):
 		var body: CombatActor = _in_pit[k]
@@ -690,27 +703,42 @@ func _haul_out(seen_matters: bool) -> void:
 			continue
 		var s: BurialRules.Site = _in_pit_site[k]
 		if not seen_matters or unseen(world(s.at), SCENE_RADIUS_M):
-			body.global_position = world(rim_spot(to_local(body.global_position), s, k == 1))
+			var here: Vector3 = to_local(body.global_position)
+			var lie: BurialSpots.Lie = BurialSpots.lie(self, Vector2(here.x, here.z), s, k == 1, body)
+			var basis_of: Basis = Basis(Vector3.UP, atan2(lie.way.x, lie.way.y) + global_rotation.y)
+			body.global_transform = Transform3D(basis_of, world(lie.mid) - basis_of * DEATH_REACH)
 			body.lies_in_hole = false
 			_in_pit[k] = null
 
 
-## The nearest spot on the ground beside a pit (churchyard x, z), from `local` (this node's frame): clear of the pit and its heap.
-func rim_spot(local: Vector3, s: BurialRules.Site, in_common: bool) -> Vector2:
-	var p: Vector2 = s.to_grave(Vector2(local.x, local.z))
-	var spots: Array[Vector2] = []
-	if in_common:
-		var x: float = clampf(p.x, -1.9, 1.9)
-		spots = [Vector2(x, 1.14 + RIM_OUT_M), Vector2(-2.29 - RIM_OUT_M, 0.0), Vector2(2.29 + RIM_OUT_M, 0.0)]
-	else:
-		var z: float = clampf(p.y, -1.0, 1.0)
-		var x: float = clampf(p.x, -0.3, 0.3)
-		spots = [Vector2(-s.heap * (0.54 + RIM_OUT_M), z), Vector2(x, 1.14 + RIM_OUT_M), Vector2(x, -1.14 - RIM_OUT_M)]
-	var best: Vector2 = spots[0]
-	for q: Vector2 in spots:
-		if q.distance_to(p) < best.distance_to(p):
-			best = q
-	return s.to_yard(best)
+## The nearest free ground beside a pit (churchyard x, z) for `who`, from `local` (this node's frame).
+func rim_spot(local: Vector3, s: BurialRules.Site, in_common: bool, who: Node3D = null) -> Vector2:
+	return BurialSpots.stand(self, Vector2(local.x, local.z), s, in_common, who)
+
+
+## The ground the wrapped dead and the hand bier take (churchyard, squared).
+func dead_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var lying: Array[Node3D] = _rest_dead.duplicate()
+	if _own_dead != null:
+		lying.append(_own_dead)
+	for n: Node3D in lying:
+		if is_instance_valid(n) and n.visible:
+			out.append(_node_rect(n, Vector2(0.35, 1.0)))
+	if _bier != null and _bier.visible:
+		out.append(_node_rect(_bier, Vector2(BurialSpots.BIER_HALF.y, BurialSpots.BIER_HALF.x)))
+	return out
+
+
+func _node_rect(n: Node3D, half: Vector2) -> Rect2:
+	var at: Vector3 = to_local(n.global_position)
+	return PitCuts.world_rect(Transform3D(Basis(Vector3.UP, n.global_rotation.y - global_rotation.y), Vector3(at.x, 0.0, at.z)),
+			Rect2(-half, half * 2.0))
+
+
+## True for one of the village who is, or is to be, at the grave as a mourner.
+func is_mourner(id: StringName) -> bool:
+	return _called.has(id) or _mourner_ids.has(id)
 
 
 ## True while `local` is still within the wall round that pit.
@@ -849,6 +877,13 @@ func _plan_now() -> Array[BurialRules.Mourner]:
 		var s: BurialRules.Site = site_now()
 		for spot: Vector2 in [Vector2(OWN_DEAD_X, -0.6), Vector2(OWN_DEAD_X, 0.6), BurialCrew.REST_A, BurialCrew.REST_B]:
 			blocked.append(Rect2(s.to_yard(spot), Vector2.ZERO))       # where the dead lie and the two stand
+	if facts.extras > 0:                                               # the bier, the second pair, and the bearers' swing
+		var c: BurialRules.Site = BurialRules.common_site()
+		if _bier != null:
+			blocked.append(_node_rect(_bier, Vector2(BurialSpots.BIER_HALF.y, BurialSpots.BIER_HALF.x)))
+		for spot: Vector2 in BurialCrew.COMMON_REST:
+			blocked.append(Rect2(c.to_yard(spot), Vector2.ZERO))
+		blocked.append(BurialSpots.yard_rect(c, BurialSpots.SWING_AREA))
 	return BurialRules.plan(Game.state.valley.world_seed, _day, facts.kind as BurialRules.Kind, plot, blocked)
 
 
@@ -1083,6 +1118,9 @@ func _open_ground() -> void:
 	var pit_open: bool = pit != null and pit.visible and depth > 0.05
 	if pit_open and _pit_rect().has_area():
 		cuts.append(_cut(site_now(), _pit_rect()))
+	if _left_pit != null and _left_pit.visible:
+		var left: Rect2 = _left_pit.call(&"cut_rect") if _left_pit.has_method(&"cut_rect") else Rect2()
+		cuts.append(_cut(_left_site, left if left.has_area() else PIT_OPEN))
 	var common_open: bool = common != null and common.visible and _common_rect().has_area()
 	if common_open:
 		cuts.append(_cut(BurialRules.common_site(), _common_rect()))
@@ -1094,7 +1132,7 @@ func _open_ground() -> void:
 		_cut_key = key
 		PitCuts.set_open(cuts)
 	var walls: Array[Rect2] = [_pit_rect().grow(0.08), _heap_rect(site_now())]
-	_block = _keep_block(_block, pit_open and fill < 1.0 and depth > 0.12, site_now(), walls, false)
+	_block = _keep_block(_block, pit_open and fill < 1.0, site_now(), walls, false)
 	_common_block = _keep_block(_common_block, common_open, BurialRules.common_site(), [_common_rect().grow(0.08)] as Array[Rect2], true)
 
 
@@ -1152,14 +1190,12 @@ func _keep_block(have: StaticBody3D, want: bool, s: BurialRules.Site, parts: Arr
 func rects_to_avoid(inside: bool) -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	if pit != null and depth > 0.05 and fill < 1.0 and not inside:
-		out.append(_yard_rect(site_now(), _pit_rect()))
+		out.append(BurialSpots.yard_rect(site_now(), _pit_rect()))
 	if common != null and _common_depth > 0.05 and not inside:
-		out.append(_yard_rect(BurialRules.common_site(), _common_rect()))
+		out.append(BurialSpots.yard_rect(BurialRules.common_site(), _common_rect()))
+	if _bier != null and _bier.visible:
+		out.append(_node_rect(_bier, Vector2(BurialSpots.BIER_HALF.y, BurialSpots.BIER_HALF.x)))
 	return out
-
-
-func _yard_rect(s: BurialRules.Site, rect: Rect2) -> Rect2:
-	return PitCuts.world_rect(Transform3D(Basis(Vector3.UP, s.yaw), Vector3(s.at.x, 0.0, s.at.y)), rect)
 
 
 ## The yaw with which somebody at `from` faces `to` (churchyard points).

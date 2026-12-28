@@ -32,7 +32,6 @@ const DOWN_S: float = 7.0
 const RELEASE_S: float = 3.8
 const AFTER_THROW_S: float = 0.6     # of Swing after the release, then they go for the next
 const BLEND_S: float = 0.6           # from the end of the carry onto the place of the set-down
-const CLIMBS_M: float = 1.5          # how high Pit_Climb_Out takes a man
 const DEEP_IN_M: float = 0.05        # lower than this below the ground a man is in the pit
 const LIFT_OUT_S: float = 0.8        # pulled out in a hurry: up to the rim
 const COMMON_REST: Array[Vector2] = [Vector2(-2.1, 2.3), Vector2(2.1, 2.3)]      # in the common grave's frame
@@ -41,6 +40,7 @@ const COMMON_REST: Array[Vector2] = [Vector2(-2.1, 2.3), Vector2(2.1, 2.3)]     
 const COMMON_STANDS: Dictionary[StringName, Vector3] = {
 	&"Dig": Vector3(-2.9, 0.0, -90.0), &"Dig_R": Vector3(2.9, 0.0, 90.0), &"Dig_Lean": Vector3(-2.95, 0.35, -90.0),
 	&"Dig_In_Pit": Vector3(-1.3, 0.0, -90.0), &"Pit_Climb_Out": Vector3(-1.3, 0.0, 90.0),
+	&"Pit_Step_Down": Vector3(-2.87, 0.0, -90.0),           # the pit's edge 0.62 m ahead: he comes down at -1.53
 }
 
 
@@ -68,6 +68,7 @@ class Digger:
 	var scared: bool = false                 # ...and runs
 	var out_s: float = 0.0
 	var out_from: Vector3                    # churchyard x, z and below the ground
+	var rim: Vector2 = Vector2.INF           # ...where to, once chosen
 
 
 ## What one pair (or one man alone) has in hand.
@@ -204,6 +205,8 @@ func _replace(team: int) -> void:
 	for id: StringName in order:
 		if used.has(id) or ran.has(id):
 			continue
+		if _dir.is_mourner(id):
+			continue                                   # called to the grave, or standing at it
 		var body: CombatActor = village.body_of(id)
 		if body != null and body.brain is VillagerBrain and (body.brain as VillagerBrain).provoked:
 			continue                                   # still running from something
@@ -261,6 +264,12 @@ func _is_leaving(id: StringName) -> bool:
 ## Lets a digger go. One down in the pit is got out of it first: he has no floor under him there.
 func _let_off(d: Digger, scared: bool = false, calm: bool = true) -> void:
 	_take_spade(d)
+	for out: Digger in leaving:                  # already on the way out: he is let go there, and not before
+		if out.id == d.id:
+			if scared:
+				out.scared = true
+				out.calm = false
+			return
 	var body: CombatActor = d.body
 	if d.held and body != null and is_instance_valid(body) and not body.is_dead() and d.y < -DEEP_IN_M:
 		var out: Digger = Digger.new()
@@ -289,6 +298,7 @@ func _let_off(d: Digger, scared: bool = false, calm: bool = true) -> void:
 	d.climbs_s = -1.0
 	d.downs_s = -1.0
 	d.y = 0.0
+	d.rim = Vector2.INF
 	d.body = null
 	d.clip = &""
 
@@ -296,7 +306,7 @@ func _let_off(d: Digger, scared: bool = false, calm: bool = true) -> void:
 ## Back into the village's hands.
 func _finish(d: Digger) -> void:
 	var village: VillageDirector = VillageDirector.current()
-	if d.body != null and is_instance_valid(d.body):
+	if d.body != null and is_instance_valid(d.body) and not d.body.is_dead():     # the dead stay as they lie
 		d.body.lies_in_hole = false
 	if village != null:
 		village.release(d.id)
@@ -309,7 +319,7 @@ func _finish(d: Digger) -> void:
 func _place_out(d: Digger) -> void:
 	if d.body == null or not is_instance_valid(d.body):
 		return
-	d.body.global_position = _dir.world(_dir.rim_spot(_dir.to_local(d.body.global_position), d.site, d.in_common))
+	d.body.global_position = _dir.world(_dir.rim_spot(_dir.to_local(d.body.global_position), d.site, d.in_common, d.body))
 	d.y = 0.0
 
 
@@ -332,9 +342,10 @@ func tick_leaving(delta: float) -> void:
 					_start_climb(d, delta)
 				continue
 			var here: Vector3 = _dir.to_local(d.body.global_position)
-			var rim: Vector2 = _dir.rim_spot(here, d.site, d.in_common)
+			if d.rim == Vector2.INF:
+				d.rim = _dir.rim_spot(here, d.site, d.in_common, d.body)
 			if _dir.in_pit_block(here, d.site, d.in_common):
-				var next: Vector2 = Vector2(here.x, here.z).move_toward(rim, BurialRules.tuning().work_walk_mps * delta)
+				var next: Vector2 = Vector2(here.x, here.z).move_toward(d.rim, BurialRules.tuning().work_walk_mps * delta)
 				d.body.global_position = _dir.world(next)
 				_play(d, &"walk")
 				continue
@@ -342,8 +353,9 @@ func tick_leaving(delta: float) -> void:
 			d.out_s += delta
 			var k: float = minf(d.out_s / LIFT_OUT_S, 1.0)
 			var from: Vector2 = Vector2(d.out_from.x, d.out_from.z)
-			var rim: Vector2 = _dir.rim_spot(Vector3(from.x, 0.0, from.y), d.site, d.in_common)
-			var at: Vector2 = from.lerp(rim, smoothstep(0.35, 1.0, k))       # up first, then over the edge
+			if d.rim == Vector2.INF:
+				d.rim = _dir.rim_spot(Vector3(from.x, 0.0, from.y), d.site, d.in_common, d.body)
+			var at: Vector2 = from.lerp(d.rim, smoothstep(0.35, 1.0, k))       # up first, then over the edge
 			d.y = d.out_from.y * (1.0 - ease(minf(k * 2.0, 1.0), 0.5))
 			d.body.global_position = _dir.world(at) + Vector3.UP * d.y
 			if k < 1.0:
@@ -538,7 +550,7 @@ func _dig(held: Array[Digger], delta: float, s: BurialRules.Site, depth: float, 
 	for i: int in range(held.size()):
 		var d: Digger = held[i]
 		_give_spade(d)
-		var inside: bool = i == 0 and depth >= t.one_in_pit_depth
+		var inside: bool = i == 0 and depth >= t.one_in_pit_depth and _may_go_down(d, _dir.floor_of(common))
 		var leaning: bool = fmod(_lean_clock_s + float(i) * period * 0.5, period) > t.lean_every_s
 		var clip: StringName = &"dig_in" if inside else (&"dig" if i == 0 else &"dig_r")
 		var stand_for: StringName = clip
@@ -571,6 +583,12 @@ func _fill(held: Array[Digger], delta: float) -> void:
 		if _passed(d, clip, &"throw", false):
 			Audio.play_at(&"cue_" + EARTH_CUE, _dir.world(s.at))
 			_dir.on_filled()
+
+
+## Down in it already, or it is shallow enough to step down into, or nobody sees him get there.
+func _may_go_down(d: Digger, floor_y: float) -> bool:
+	return d.y < -DEEP_IN_M or -floor_y <= BurialRules.tuning().step_down_most_m or d.downs_s >= 0.0 \
+			or _dir.unseen(d.body.global_position, 1.0)
 
 
 ## Walks a digger to where the clip is played from and turns him as it needs; true once he is there.
@@ -789,8 +807,22 @@ func _move(d: Digger, at: Vector2, floor_y: float, delta: float, gait: StringNam
 	var here: Vector3 = _dir.to_local(a.global_position)
 	var now: Vector2 = Vector2(here.x, here.z)
 	var gap: float = now.distance_to(at)
-	if floor_y < -DEEP_IN_M and d.y > -DEEP_IN_M and _start_step_down(d, at, floor_y, delta):
-		return false
+	if floor_y < -DEEP_IN_M and d.y > -DEEP_IN_M:
+		if -floor_y > BurialRules.tuning().step_down_most_m and _dir.unseen(a.global_position, 1.0):
+			d.y = floor_y                              # too deep to step: he is down when somebody looks
+			a.global_position = _dir.world(at) + Vector3.UP * d.y
+			return true
+		if _start_step_down(d, floor_y, delta):
+			return false
+	if floor_y < -DEEP_IN_M and d.y < -DEEP_IN_M:       # along the floor
+		d.y = move_toward(d.y, floor_y, delta * 1.5)
+		var arrived: bool = gap <= BurialRules.tuning().work_reach_m * 0.3
+		a.global_position = _dir.world(at if arrived else now.move_toward(at, BurialRules.tuning().work_walk_mps * delta)) + Vector3.UP * d.y
+		a.velocity = Vector3.ZERO
+		if not arrived:
+			_face(d, at, delta)
+			_play(d, &"walk")
+		return arrived
 	if gap <= BurialRules.tuning().work_reach_m * 0.3:
 		d.y = move_toward(d.y, floor_y, delta * 1.5)
 		a.global_position = _dir.world(at) + Vector3.UP * d.y
@@ -815,48 +847,79 @@ func _walk_on(d: Digger, now: Vector2, at: Vector2, into_pit: bool, delta: float
 	_play(d, gait)
 
 
-## From the rim down into the pit by the clip's own way, where the library has it: to where it must begin so as to end at `at`,
-## then by its root motion (as Pit_Climb_Out, the other way). False: no clip, they glide down.
-func _start_step_down(d: Digger, at: Vector2, floor_y: float, delta: float) -> bool:
+## From the rim down into the pit by the clip's own way, where the library has it: to where it must begin (the rim 0.62 m ahead
+## of him, `Pit_Step_Down` in STANDS), then by its root motion (as Pit_Climb_Out, the other way). False: no clip, they glide down.
+func _start_step_down(d: Digger, floor_y: float, delta: float) -> bool:
 	var clip: StringName = d.body.clip_of(&"pit_down")
-	if d.body.animator == null or not d.body.animator.has_clip(clip):
+	if d.body.animator == null or not d.body.animator.has_clip(clip) or BurialTracks.moved(clip, INF) == Transform3D.IDENTITY:
 		return false
-	var by: Transform3D = BurialTracks.moved(clip, _length_of(d, &"pit_down", 1.5))
-	if by == Transform3D.IDENTITY:
-		return false
-	var share: float = -floor_y / maxf(absf(by.origin.y), 0.1)
-	# he comes down looking as he will dig: by the way he happens to walk, the place to begin from would turn as he nears it
-	var v: Vector3 = _stand(&"dig_in", d.in_common)
+	var v: Vector3 = _stand(&"pit_down", d.in_common)
 	var turn: float = deg_to_rad(v.z)
-	var yaw: float = _dir.facing(d.site.to_yard(Vector2(v.x, v.y)), d.site.to_yard(Vector2(v.x, v.y) + Vector2(-sin(turn), -cos(turn))))
-	var ends: Transform3D = Transform3D(Basis(Vector3.UP, yaw), _dir.world(at) + Vector3.UP * floor_y)
-	var flat: Transform3D = by
-	flat.origin.y *= share
-	d.stood = ends * flat.affine_inverse()
-	var start: Vector3 = _dir.to_local(d.stood.origin)
+	var from: Vector2 = d.site.to_yard(Vector2(v.x, v.y))
+	var yaw: float = _dir.facing(from, d.site.to_yard(Vector2(v.x, v.y) + Vector2(-sin(turn), -cos(turn))))
 	var here: Vector3 = _dir.to_local(d.body.global_position)
-	var from: Vector2 = Vector2(start.x, start.z)
 	if Vector2(here.x, here.z).distance_to(from) > 0.05:
 		_walk_on(d, Vector2(here.x, here.z), from, false, delta, &"walk")
 		return true
+	d.stood = Transform3D(Basis(Vector3.UP, yaw), _dir.world(from))
 	d.deep_m = -floor_y
 	d.downs_s = 0.0
 	d.body.global_transform = d.stood
 	_play(d, &"pit_down")
+	_tell_spade(d, d.deep_m)
 	return true
 
 
 func _step_down(d: Digger, delta: float) -> void:
 	d.downs_s += delta
-	var long: float = _length_of(d, &"pit_down", 1.5)
+	if not _clip_done(d, &"pit_down", d.downs_s):
+		return
 	var clip: StringName = d.body.clip_of(&"pit_down")
-	var by: Transform3D = BurialTracks.moved(clip, minf(d.downs_s, long))
-	by.origin.y *= d.deep_m / maxf(absf(BurialTracks.moved(clip, long).origin.y), 0.1)
+	d.body.global_transform = d.stood * BurialTracks.moved(clip, INF, d.deep_m)
+	d.downs_s = -1.0
+	d.y = -d.deep_m
+	_tell_spade(d, 0.0)
+
+
+## The clip's own clock says when it has played out; `waited` s is only the way out where it does not run.
+func _clip_done(d: Digger, logical: StringName, waited: float) -> bool:
+	var long: float = _length_of(d, logical, 1.5)
+	var clip: StringName = d.body.clip_of(logical)
+	if d.body.animator != null and d.body.animator.current == clip:
+		return BurialTracks.time_of(d.body.animator) >= long - 0.02 or waited > long + 0.5
+	return waited >= long
+
+
+func _tell_spade(d: Digger, deep_m: float) -> void:
+	if d.spade != null and is_instance_valid(d.spade):
+		d.spade.set(&"pit_m", deep_m)                # feet and blade meet the floor there is
+
+
+## After the clips have moved on (BurialDirector._process): those stepping into a pit or climbing out are put where the pose that
+## is on the skeleton now has got to. A timer of our own would run ahead of what is drawn, and the feet would slide.
+func pose_steps() -> void:
+	for d: Digger in diggers + leaving:
+		if d.body == null or not is_instance_valid(d.body) or d.body.is_dead():
+			continue
+		if d.downs_s >= 0.0:
+			_pose(d, &"pit_down", 0.0)
+		elif d.climbs_s >= 0.0:
+			_pose(d, &"pit_climb", -d.deep_m)
+
+
+func _pose(d: Digger, logical: StringName, from_y: float) -> void:
+	var animator: ActorAnimator = d.body.animator
+	var clip: StringName = d.body.clip_of(logical)
+	var long: float = _length_of(d, logical, 1.5)
+	var waited: float = d.downs_s if d.downs_s >= 0.0 else d.climbs_s
+	var t: float = minf(waited, long)
+	if animator != null and animator.has_clip(clip):
+		t = minf(BurialTracks.time_of(animator), long) if animator.current == clip else 0.0
+	var by: Transform3D = BurialTracks.moved(clip, t, d.deep_m)
+	if by == Transform3D.IDENTITY and logical == &"pit_climb":      # no clip to say how: straight up
+		by.origin.y = d.deep_m * t / long
 	d.body.global_transform = d.stood * by
-	d.y = by.origin.y
-	if d.downs_s >= long:
-		d.downs_s = -1.0
-		d.y = -d.deep_m
+	d.y = from_y + by.origin.y
 
 
 ## To the pit's climbing place, then up and out by the clip's own way.
@@ -881,21 +944,21 @@ func _start_climb(d: Digger, delta: float) -> void:
 	d.deep_m = -floor_m
 	d.climbs_s = 0.0
 	_play(d, &"pit_climb")
+	_tell_spade(d, d.deep_m)
 
 
 func _climb(d: Digger, delta: float) -> void:
 	d.climbs_s += delta
-	var long: float = _length_of(d, &"pit_climb", 1.5)
-	var by: Transform3D = BurialTracks.moved(d.body.clip_of(&"pit_climb"), minf(d.climbs_s, long))
-	var share: float = d.deep_m / CLIMBS_M
-	if by == Transform3D.IDENTITY:                     # no clip to say how: straight up
-		by.origin.y = CLIMBS_M * minf(d.climbs_s / long, 1.0)
-	by.origin.y *= share
+	if not _clip_done(d, &"pit_climb", d.climbs_s):
+		return
+	var clip: StringName = d.body.clip_of(&"pit_climb")
+	var by: Transform3D = BurialTracks.moved(clip, INF, d.deep_m)
+	if by == Transform3D.IDENTITY:
+		by.origin.y = d.deep_m
 	d.body.global_transform = d.stood * by
-	d.y = -d.deep_m + by.origin.y
-	if d.climbs_s >= long:
-		d.climbs_s = -1.0
-		d.y = 0.0
+	d.climbs_s = -1.0
+	d.y = 0.0
+	_tell_spade(d, 0.0)
 
 
 func _face(d: Digger, at: Vector2, delta: float) -> void:

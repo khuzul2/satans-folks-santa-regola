@@ -19,6 +19,7 @@ const PATH: String = "res://content/rules/burial.tres"
 @export_group("Digging")
 @export var depth_stages: PackedFloat32Array = PackedFloat32Array([0.0, 0.1, 0.35, 0.65, 1.0])   # turf off, knee, waist, done: evenly over the digging
 @export var one_in_pit_depth: float = 0.35     # from this depth on one digs in the pit and one above
+@export var step_down_most_m: float = 0.8      # into a deeper pit nobody steps while looked at: he digs from above
 @export var lean_every_s: float = 17.0         # now and then one leans on the spade...
 @export var lean_for_s: float = 3.5            # ...this long
 @export var throw_every_s: float = 2.4         # without a clip that has the marker
