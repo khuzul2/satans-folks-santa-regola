@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://shaders/master_world.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.png" id="2_hatch"]
+
+[resource]
+resource_name = "mat_nave_rood"
+shader = ExtResource("1_shader")
+shader_parameter/tex_hatch = ExtResource("2_hatch")
+shader_parameter/tint = Color(0.4400, 0.3400, 0.2350, 1)
+shader_parameter/saturation = 1.0
+shader_parameter/roughness = 0.80
+shader_parameter/specular = 0.30
+shader_parameter/macro_variation = 0.1
+shader_parameter/grime_amount = 0.4
+shader_parameter/rough_floor = 0.0
+shader_parameter/puddle_amount = 0.0
+shader_parameter/tone_from_color = true
