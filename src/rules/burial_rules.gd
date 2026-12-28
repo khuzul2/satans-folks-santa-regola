@@ -108,6 +108,7 @@ class Candidate:
 	var mother: bool = false       # of an infant
 	var watch: bool = false
 	var house: StringName = &""
+	var walk_m: float = 0.0        # from home to the churchyard
 
 
 class Mourner:
@@ -305,7 +306,8 @@ static func common_earth(f: Facts, hour: float) -> float:
 
 
 ## Who may dig, best first: grown, without a name, not the mother of an infant, not of the watch; men, and only when there is no
-## man, women; those of a dead one's house only after everybody else. The same for the same save and day.
+## man, women; those of a dead one's house only after everybody else, and among each those who live near enough to be there
+## in time before those who do not. The same for the same save and day.
 static func choose_diggers(all: Array[Candidate], dead_houses: Array[StringName], world_seed: int, day: int) -> Array[StringName]:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = hash("diggers|%d|%d" % [world_seed, day])
@@ -314,22 +316,19 @@ static func choose_diggers(all: Array[Candidate], dead_houses: Array[StringName]
 	for c: Candidate in all:
 		if c.grown and not c.named and not c.mother and not c.watch:
 			(men if c.male else women).append(c)
-	var pool: Array[Candidate] = men if not men.is_empty() else women
-	var free: Array[StringName] = []
-	var mourning: Array[StringName] = []
-	for c: Candidate in pool:
-		if dead_houses.has(c.house):
-			mourning.append(c.id)
-		else:
-			free.append(c.id)
-	for list: Array[StringName] in [free, mourning]:
+	var tiers: Array[Array] = [[], [], [], []]
+	for c: Candidate in men if not men.is_empty() else women:
+		tiers[(2 if dead_houses.has(c.house) else 0) + (1 if c.walk_m > tuning().digger_near_m else 0)].append(c.id)
+	var out: Array[StringName] = []
+	for list: Array in tiers:
 		for i: int in range(list.size() - 1, 0, -1):
 			var j: int = rng.randi_range(0, i)
 			var keep: StringName = list[i]
 			list[i] = list[j]
 			list[j] = keep
-	free.append_array(mourning)
-	return free
+		for id: StringName in list:
+			out.append(id)
+	return out
 
 
 ## A walk that does not lead through any of `rects`: where a leg of it crosses one, it goes round by the corners.

@@ -6,7 +6,7 @@ extends Resource
 const PATH: String = "res://content/rules/burial.tres"
 
 @export_group("Hours")
-@export var leave_home_hour: float = 6.0       # the diggers set out with their spades
+@export var leave_home_hour: float = 5.0       # the diggers set out with their spades
 @export var dig_start_hour: float = 6.4
 @export var dig_end_hour: float = 9.0
 @export var mass_out_hour: float = 9.0         # the mourners walk over from church
@@ -26,10 +26,10 @@ const PATH: String = "res://content/rules/burial.tres"
 
 @export_group("Common grave")
 @export var common_at: Vector2 = Vector2(-9.3, -13.6)     # its middle, in the church's frame
-@export var common_yaw_deg: float = 90.0                  # its long side runs along +X
+@export var common_yaw_deg: float = 0.0                   # its long side along X, the heap toward the wall (-Z)
 @export var watched_common: int = 4            # more than this many in one morning: the rest are in when nobody looks
 @export var plots: int = 16                    # graves of their own, the three of old among them
-@export var later_sites: PackedVector4Array = PackedVector4Array()   # graves 4 to 16: x, z (middle of the pit), yaw deg, heap side (+1 +X, -1 -X)
+@export var later_sites: PackedVector4Array = PackedVector4Array()   # graves 4 to 16: x, z (middle of the pit), yaw deg, heap side (+1: +X)
 
 @export_group("Where")
 @export var head_of_grave_old: float = 1.85    # the cross stands this far behind the middle of a pit of the old three...
@@ -38,9 +38,10 @@ const PATH: String = "res://content/rules/burial.tres"
 @export var nave: Rect2 = Rect2(-4.6, -15.8, 9.2, 15.6)       # the church itself
 
 @export_group("People")
+@export var digger_near_m: float = 75.0        # who lives farther than this digs only when nobody nearer is free
 @export var walk_late_share: float = 0.8       # of the time there is: who lives far walks briskly, so as to be there
 @export var bearer_apart_m: float = 1.6        # between the two who carry, head and feet
 @export var work_reach_m: float = 0.5          # this near their place they work
-@export var work_walk_mps: float = 1.0         # between the places of the churchyard, with or without a load
+@export var work_walk_mps: float = 1.2         # between the places of the churchyard, with or without a load
 @export var flee_fight_m: float = 30.0
 

@@ -17,13 +17,17 @@ const STAND_INS: Dictionary[StringName, StringName] = {
 	&"lift_head": &"act_pick", &"lift_feet": &"act_pick", &"carry_head": &"walk", &"carry_feet": &"walk",
 	&"lower_head": &"act_pick", &"lower_feet": &"act_pick", &"swing_head": &"act_reach", &"swing_feet": &"act_reach",
 }
+const REST_A: Vector2 = Vector2(-0.45, 1.85)     # in the grave's frame: where the two wait, at its foot
+const REST_B: Vector2 = Vector2(0.45, 1.85)
 const SPADE: String = "res://scenes/props/burial/spade_held.tscn"
 const DIG_CUE: StringName = &"burial_dig"
 const EARTH_CUE: StringName = &"burial_earth"
-const HANDS_Y: float = 0.65          # the body hangs this high between the two
-const LIFT_S: float = 1.2            # where the clips are missing
-const LOWER_S: float = 2.2
-const SWING_S: float = 1.8
+const LIFT_S: float = 2.6            # where the clips are missing
+const LOWER_S: float = 9.0
+const SWING_S: float = 5.6
+const DOWN_S: float = 7.0
+const RELEASE_S: float = 3.8
+const BLEND_S: float = 0.6           # from the end of the carry onto the place of the set-down
 
 
 class Digger:
@@ -47,8 +51,13 @@ var off: bool = false                        # nobody more comes: the rest is do
 
 var _dir: BurialDirector
 var _carry_t: float = 0.0
-var _carry_step: int = 0                     # 0 go to it, 1 lift, 2 walk, 3 let go
-var _carried: int = -1                       # -2 the dead of the own grave, >= 0 one of the common grave's
+var _carry_step: int = 0                     # 0 go to it, 1 lift, 2 walk, 3 onto the place, 4 set down
+var _own_carry: bool = false
+var _mid: Transform3D                        # the pair's frame while carried
+var _from_at: Array[Transform3D] = []        # where the two stood as the carry ended
+var _done_release: bool = false
+var _thrown_s: float = -1.0
+var _pair: BurialPair
 var _lean_clock_s: float = 0.0
 
 
@@ -70,6 +79,8 @@ func candidates() -> Array[BurialRules.Candidate]:
 		c.mother = village.has_infant(id)
 		c.watch = village.is_watch(id)
 		c.house = village.house_of(id)
+		var home: PlaceDef = village.home_of(id)
+		c.walk_m = home.position.distance_to(_dir.world(BurialRules.common_site().at)) if home != null else 0.0
 		out.append(c)
 	return out
 
@@ -141,8 +152,7 @@ func flee() -> void:
 		_drop(i)
 		if was_held and body != null and is_instance_valid(body) and body.body != CombatActor.Body.DEAD:
 			BurialDirector.scare(body)
-	_carry_step = 0
-	_carried = -1
+	_end_carry(true)
 	_replace()
 
 
@@ -150,16 +160,13 @@ func flee() -> void:
 func dismiss() -> void:
 	for i: int in range(diggers.size() - 1, -1, -1):
 		_drop(i)
-	_carry_step = 0
-	_carried = -1
+	_end_carry(true)
 
 
 func _drop(i: int) -> void:
 	var d: Digger = diggers[i]
 	var village: VillageDirector = VillageDirector.current()
-	if d.spade != null and is_instance_valid(d.spade):
-		d.spade.queue_free()
-	d.spade = null
+	_take_spade(d)
 	if village != null:
 		village.release(d.id)
 		village.dismiss(d.id)
@@ -185,6 +192,11 @@ func tick(delta: float) -> void:
 	if village == null:
 		return
 	_lean_clock_s += delta
+	if _thrown_s >= 0.0:
+		_thrown_s -= delta
+		if _thrown_s < 0.0:
+			_thrown_s = 0.0
+			_land()
 	for i: int in range(diggers.size() - 1, -1, -1):
 		var d: Digger = diggers[i]
 		if d.held:
@@ -202,14 +214,17 @@ func tick(delta: float) -> void:
 
 
 func _give_spade(d: Digger) -> void:
-	if not ResourceLoader.exists(SPADE) or d.body.skeleton == null:
+	if d.spade != null or not ResourceLoader.exists(SPADE):
 		return
-	var hand: BoneAttachment3D = BoneAttachment3D.new()
-	hand.name = "SpadeHand"
-	d.body.skeleton.add_child(hand)
-	hand.bone_name = "hand_r"
-	hand.add_child((load(SPADE) as PackedScene).instantiate())
-	d.spade = hand
+	d.spade = (load(SPADE) as PackedScene).instantiate() as Node3D
+	d.body.add_child(d.spade)              # the spade finds his hands itself (SpadeHeld)
+
+
+func _take_spade(d: Digger) -> void:
+	if d.spade != null and is_instance_valid(d.spade):
+		d.spade.get_parent().remove_child(d.spade)
+		d.spade.queue_free()
+	d.spade = null
 
 
 func _wait_spot(index: int) -> Vector2:
@@ -229,42 +244,48 @@ func _work(delta: float) -> void:
 	var hour: float = _dir.hour()
 	var t: BurialTuning = BurialRules.tuning()
 	var stage: BurialRules.Stage = BurialRules.stage(hour)
-	var f: BurialRules.Facts = _dir.facts
-	if _dir.grave_index() >= 0 and stage == BurialRules.Stage.LOWER and hour >= t.gather_end_hour and not _dir.own_down:
-		_carry(held, delta, -2)
+	if _carry_step > 0:                        # hands full: the set-down is finished whatever the hour says
+		_carry(held, delta, _own_carry)
 		return
-	if stage == BurialRules.Stage.DIG:
-		if _dir.grave_index() < 0:
-			if f.extras > 0 and not f.common_existed:
-				_dig(held, delta, BurialRules.common_site(), _dir.common_depth_now(), true)
-			else:
-				_rest(held, delta)
-		elif _dir.grave_index() >= BurialRules.PLOTS.size() and hour >= t.dig_start_hour:
+	var f: BurialRules.Facts = _dir.facts
+	var own: int = _dir.grave_index()
+	# the grave comes first: dug (to the end, however late), the dead into it, filled
+	if own >= 0 and not _dir.own_down and _dir.fill <= 0.0 and hour >= t.gather_end_hour:
+		if _dir.depth < 1.0 and hour < t.mourners_leave_hour:
+			_dig(held, delta, _dir.site_now(), _dir.depth, false)
+			return
+		if _dir.dead_to_carry(true) != null and _dir.depth > 0.0:
+			_carry(held, delta, true)
+			return
+	if own >= 0 and hour >= t.mourners_leave_hour and _dir.fill < 1.0 and _dir.depth > 0.0:
+		_fill(held, delta)
+		return
+	if own >= 0 and hour < t.mourners_leave_hour:
+		if hour >= t.dig_start_hour and _dir.depth < minf(BurialRules.pit_depth(own, hour), 1.0):
 			_dig(held, delta, _dir.site_now(), _dir.depth, false)
 		else:
 			_rest(held, delta)
-	elif stage == BurialRules.Stage.GATHER or (stage == BurialRules.Stage.LOWER and _dir.grave_index() >= 0):
+		return
+	var common_due: bool = f.extras > 0 and hour >= t.dig_start_hour and hour < t.end_hour
+	if common_due and own < 0 and stage == BurialRules.Stage.DIG and f.common_existed:
+		common_due = false
+	if not common_due:
 		_rest(held, delta)
-	elif stage == BurialRules.Stage.FILL and _dir.grave_index() >= 0:
-		_fill(held, delta)
-	elif f.extras > 0 and hour < t.end_hour:
-		if _dir.common_depth_now() < 1.0:
-			_dig(held, delta, BurialRules.common_site(), _dir.common_depth_now(), true)
-		elif _dir.common_wanted() > 0 and hour >= BurialRules.common_ready_hour(f):
-			_carry(held, delta, maxi(_carried, 0))
-		else:
-			_rest(held, delta)
+	elif _dir.common_depth_now() < 1.0:
+		_dig(held, delta, BurialRules.common_site(), _dir.common_depth_now(), true)
+	elif _dir.common_wanted() > 0 and hour >= BurialRules.common_ready_hour(f):
+		_carry(held, delta, false)
 	else:
 		_rest(held, delta)
 
 
-## Beside the grave, leaning on the spade.
+## At the foot of the grave, leaning on the spade.
 func _rest(held: Array[Digger], delta: float) -> void:
 	for i: int in range(held.size()):
 		var d: Digger = held[i]
 		var s: BurialRules.Site = _dir.site_now()
-		var at: Vector2 = s.to_yard(Vector2(-1.35 * s.heap, -0.9 if i == 0 else 0.9))
-		if _move(d, at, 0.0, delta, &"walk"):
+		_give_spade(d)
+		if _move(d, s.to_yard(REST_A if i == 0 else REST_B), 0.0, delta, &"walk"):
 			_face(d, s.at, delta)
 			_play(d, &"dig_lean" if _dir.hour() < BurialRules.tuning().gather_end_hour else &"idle")
 
@@ -272,18 +293,21 @@ func _rest(held: Array[Digger], delta: float) -> void:
 func _dig(held: Array[Digger], delta: float, s: BurialRules.Site, depth: float, common: bool) -> void:
 	var t: BurialTuning = BurialRules.tuning()
 	var period: float = t.lean_every_s + t.lean_for_s
+	# above ground: at the two ends of a grave, along the near side of the common one
+	var spots: Array[Vector2] = [Vector2(0.0, -1.7), Vector2(0.0, 1.7)]
+	if common:
+		spots = [Vector2(-0.8, 1.6), Vector2(0.9, 1.6)]
 	for i: int in range(held.size()):
 		var d: Digger = held[i]
-		var inside: bool = i == 0 and depth >= t.one_in_pit_depth and held.size() > 0
-		var at: Vector2 = s.to_yard(Vector2(0.0, 0.35) if inside else Vector2(-1.05 * s.heap, -0.6 if i == 0 else 0.6))
+		_give_spade(d)
+		var inside: bool = i == 0 and depth >= t.one_in_pit_depth
+		var in_at: Vector2 = Vector2(-1.0, 0.0) if common else Vector2(0.0, 0.35)
+		var at: Vector2 = s.to_yard(in_at if inside else spots[i])
 		var floor_y: float = _dir.floor_of(common) if inside else 0.0
 		if not _move(d, at, floor_y, delta, &"walk"):
 			continue
 		var leaning: bool = fmod(_lean_clock_s + float(i) * period * 0.5, period) > t.lean_every_s
-		if inside:
-			_face(d, s.to_yard(Vector2(0.0, -1.0)), delta)
-		else:
-			_face(d, s.at, delta)
+		_face(d, s.to_yard(Vector2(-2.5, 0.0) if common else Vector2(0.0, -1.0)) if inside else s.to_yard(Vector2(at.x - s.at.x, 0.0) if common else Vector2.ZERO), delta)
 		if leaning:
 			_play(d, &"dig_lean")
 			continue
@@ -302,9 +326,8 @@ func _fill(held: Array[Digger], delta: float) -> void:
 	var s: BurialRules.Site = _dir.site_now()
 	for i: int in range(held.size()):
 		var d: Digger = held[i]
-		var at: Vector2 = s.to_yard(Vector2(1.05 * s.heap if i == 0 else -1.05 * s.heap, 0.75 if i == 0 else -0.6))
-		if i == 0:
-			at = s.to_yard(Vector2(1.9 * s.heap, 0.0))              # behind the heap, the earth between them and the pit
+		_give_spade(d)
+		var at: Vector2 = s.to_yard(Vector2(2.05, 0.0) if i == 0 else Vector2(-1.0, -0.4))
 		if not _move(d, at, 0.0, delta, &"walk"):
 			continue
 		_face(d, s.at, delta)
@@ -314,79 +337,171 @@ func _fill(held: Array[Digger], delta: float) -> void:
 			_dir.on_filled()
 
 
-## One dead between the two (or dragged by one): to them, up, over, and into the earth. `which` -2: the own grave's.
-func _carry(held: Array[Digger], delta: float, which: int) -> void:
-	if _carried != which:
-		_carried = which
-		_carry_step = 0
-		_carry_t = 0.0
-	var own: bool = which == -2
-	var s: BurialRules.Site = _dir.site_now() if own else BurialRules.common_site()
-	var from: Vector2 = _dir.dead_spot(own, which)
-	var from_axis: Vector2 = _dir.dead_axis(own)
-	# head toward the pit's head (-Z); the two stand at the dead's ends
-	var apart: float = BurialRules.tuning().bearer_apart_m
-	var to: Vector2 = s.at if own else s.to_yard(Vector2(1.35 * s.heap, 0.0))
-	var to_axis: Vector2 = (s.to_yard(Vector2(0.0, -1.0)) - s.at).normalized()
+## One dead between the two (BurialPair), or dragged along by one: to them, up, over, and into the earth.
+func _carry(held: Array[Digger], delta: float, own: bool) -> void:
 	var head: Digger = held[0]
 	var feet: Digger = held[1] if held.size() > 1 else null
+	if _carry_step == 0:
+		var found: Node3D = _dir.dead_to_carry(own)
+		if found == null:
+			_rest(held, delta)
+			return
+		_own_carry = own
+		var frame: Transform3D = _dir.frame_of(found)
+		var there: bool = _go(head, BurialPair.place(&"Lift", BurialPair.End.HEAD, frame), delta)
+		if feet != null:
+			there = _go(feet, BurialPair.place(&"Lift", BurialPair.End.FEET, frame), delta) and there
+		if there:
+			_take_spade(head)
+			if feet != null:
+				_take_spade(feet)
+			_dir.carried = found
+			_mid = frame
+			_carry_step = 1
+			_carry_t = 0.0
+			_play_pair(head, feet, &"lift")
+		return
+	var body: Node3D = _dir.carried
+	if body == null or not is_instance_valid(body):
+		_end_carry(false)
+		return
+	_carry_t += delta
+	var goal: Transform3D = _dir.goal_frame(_own_carry)
 	match _carry_step:
-		0:
-			var there: bool = _move(head, from + from_axis * apart * 0.5, 0.0, delta, &"walk")
-			if feet != null:
-				there = _move(feet, from - from_axis * apart * 0.5, 0.0, delta, &"walk") and there
-			if there:
-				_carry_step = 1
-				_carry_t = 0.0
 		1:
-			_face(head, from, delta)
-			_play(head, &"lift_head")
-			if feet != null:
-				_face(feet, from, delta)
-				_play(feet, &"lift_feet")
-			_carry_t += delta
 			var long: float = _length_of(head, &"lift_head", LIFT_S)
-			_dir.carry_dead(own, which, from, from_axis, HANDS_Y * smoothstep(0.2, 1.0, _carry_t / long))
+			if _carry_t >= long * 0.5:
+				_hold_between(head, feet, body)
 			if _carry_t >= long:
 				_carry_step = 2
+				_play_pair(head, feet, &"carry")
 		2:
-			var head_at: Vector2 = to + to_axis * apart * 0.5
-			var feet_at: Vector2 = to - to_axis * apart * 0.5
-			if own:                                  # over the pit: one on each end of it
-				head_at = to + to_axis * apart * 0.85
-				feet_at = to - to_axis * apart * 0.85
-			var there: bool = _move(head, head_at, 0.0, delta, &"carry_head")
+			# the dead goes feet first: +Z of the frame is the way they walk
+			var here: Vector2 = _flat(_dir.to_local(_mid.origin))
+			var end: Vector2 = _flat(_dir.to_local(goal.origin))
+			var way: PackedVector2Array = BurialRules.around(PackedVector2Array([here, end]), _dir.rects_to_avoid(false), 0.6)
+			var next: Vector2 = here.move_toward(way[1], BurialRules.tuning().work_walk_mps * delta)
+			var step: Vector2 = way[1] - here
+			var yaw: float = _mid.basis.get_euler().y
+			if step.length() > 0.02:
+				yaw = rotate_toward(yaw, atan2(step.x, step.y) + _dir.global_rotation.y, delta * 2.5)
+			_mid = Transform3D(Basis(Vector3.UP, yaw), _dir.world(next))
+			head.body.global_transform = BurialPair.place(&"Carry", BurialPair.End.HEAD, _mid)
 			if feet != null:
-				there = _move(feet, feet_at, 0.0, delta, &"carry_feet") and there
-			var a: Vector2 = Vector2(_dir.to_local(head.body.global_position).x, _dir.to_local(head.body.global_position).z)
-			var b: Vector2 = a - to_axis * apart if feet == null \
-					else Vector2(_dir.to_local(feet.body.global_position).x, _dir.to_local(feet.body.global_position).z)
-			_dir.carry_dead(own, which, (a + b) * 0.5, (a - b).normalized(), HANDS_Y)
-			if there:
+				feet.body.global_transform = BurialPair.place(&"Carry", BurialPair.End.FEET, _mid)
+			else:
+				_drag(head, body)
+			if next.distance_to(end) < 0.1:
 				_carry_step = 3
 				_carry_t = 0.0
+				_from_at = [head.body.global_transform, feet.body.global_transform if feet != null else head.body.global_transform]
 		3:
-			var clip: StringName = &"lower_head" if own else &"swing_head"
-			_face(head, to, delta)
-			_play(head, clip)
+			var act: StringName = &"Lower" if _own_carry else &"Swing"
+			var k: float = smoothstep(0.0, 1.0, _carry_t / BLEND_S)
+			head.body.global_transform = _from_at[0].interpolate_with(BurialPair.place(act, BurialPair.End.HEAD, goal), k)
 			if feet != null:
-				_face(feet, to, delta)
-				_play(feet, &"lower_feet" if own else &"swing_feet")
-			_carry_t += delta
-			var long: float = _length_of(head, clip, LOWER_S if own else SWING_S)
-			var release: float = long * 0.75
-			if head.body.animator != null and head.body.animator.marker_time(head.body.clip_of(clip), &"release") >= 0.0:
-				release = head.body.animator.marker_time(head.body.clip_of(clip), &"release")
-			var k: float = clampf(_carry_t / release, 0.0, 1.0)
-			_dir.let_down_dead(own, which, to, to_axis, HANDS_Y, k)
-			if _carry_t >= release:
-				Audio.play_at(&"cue_" + EARTH_CUE, _dir.world(s.at))
-				if own:
-					_dir.on_own_released()
-				else:
-					_dir.on_common_released()
-				_carried = -1
-				_carry_step = 0
+				feet.body.global_transform = _from_at[1].interpolate_with(BurialPair.place(act, BurialPair.End.FEET, goal), k)
+			else:
+				_drag(head, body)
+			if _carry_t >= BLEND_S:
+				_carry_step = 4
+				_carry_t = 0.0
+				_done_release = false
+				_play_pair(head, feet, &"lower" if _own_carry else &"swing")
+		4:
+			var clip: StringName = &"lower_head" if _own_carry else &"swing_head"
+			var long: float = _length_of(head, clip, LOWER_S if _own_carry else SWING_S)
+			var mark: float = _marker_of(head, clip, &"down" if _own_carry else &"release", DOWN_S if _own_carry else RELEASE_S)
+			if feet == null:
+				_drag(head, body)
+			if not _done_release and _carry_t >= mark:
+				_done_release = true
+				_let_go_of(body)
+			if _carry_t >= long:
+				_end_carry(false)
+
+
+## Down it goes: into the grave, or swung into the common one.
+func _let_go_of(body: Node3D) -> void:
+	if _pair != null:
+		_pair.let_go()
+	Audio.play_at(&"cue_" + EARTH_CUE, _dir.world(_dir.grave() if _own_carry else BurialRules.common_site().at))
+	if _own_carry:
+		_dir.on_own_released()
+		return
+	var to: Transform3D = _dir.landing()
+	var parent: Node3D = body.get_parent() as Node3D
+	if body.has_method(&"throw"):
+		var seconds: float = body.call(&"throw", parent.global_transform.affine_inverse() * to)
+		_thrown_s = seconds
+	else:
+		_thrown_s = 0.01
+
+
+func _end_carry(broken: bool) -> void:
+	if _pair != null:
+		_pair.let_go()
+	if _thrown_s >= 0.0:                     # in the air: it lands whatever happens to the two
+		_land()
+	elif broken and _carry_step > 0 and not _done_release:
+		_dir.put_back()
+	_dir.carried = null
+	_carry_step = 0
+	_done_release = false
+
+
+func _land() -> void:
+	_thrown_s = -1.0
+	var body: Node3D = _dir.carried
+	_dir.on_common_released()
+	if body != null and is_instance_valid(body):
+		body.visible = false
+	_dir.carried = null
+
+
+func _hold_between(head: Digger, feet: Digger, body: Node3D) -> void:
+	if feet == null:
+		_drag(head, body)
+		return
+	if _pair == null or not is_instance_valid(_pair):
+		_pair = BurialPair.new()
+		_dir.add_child(_pair)
+	if _pair.dead != body:
+		_pair.take(head.body, feet.body, body as WrappedDead)
+
+
+## One alone drags it by the shoulders.
+func _drag(d: Digger, body: Node3D) -> void:
+	var back: Vector3 = d.body.global_transform.basis.z
+	body.global_transform = Transform3D(Basis.looking_at(-back, Vector3.UP), d.body.global_position + back * 1.1 + Vector3.UP * 0.2)
+
+
+func _play_pair(head: Digger, feet: Digger, act: StringName) -> void:
+	head.clip = &""
+	_play(head, StringName("%s_head" % act))
+	if feet != null:
+		feet.clip = &""
+		_play(feet, StringName("%s_feet" % act))
+
+
+## Walks a held body onto a world transform; true once it stands there.
+func _go(d: Digger, to: Transform3D, delta: float) -> bool:
+	var at: Vector2 = _flat(_dir.to_local(to.origin))
+	if not _move(d, at, 0.0, delta, &"walk"):
+		return false
+	var yaw: float = to.basis.get_euler().y
+	d.body.rotation.y = rotate_toward(d.body.rotation.y, yaw, delta * 6.0)
+	return absf(angle_difference(d.body.rotation.y, yaw)) < 0.05
+
+
+static func _flat(v: Vector3) -> Vector2:
+	return Vector2(v.x, v.z)
+
+
+func _marker_of(d: Digger, logical: StringName, marker: StringName, otherwise: float) -> float:
+	var animator: ActorAnimator = d.body.animator
+	var at: float = -1.0 if animator == null else animator.marker_time(d.body.clip_of(logical), marker)
+	return at if at >= 0.0 else otherwise
 
 
 # --- moving and playing ---------------------------------------------------------------------------------------------
