@@ -709,7 +709,7 @@ func _hearth() -> void:
 	var stone: Material = _m("mat_inn_hearth_stone")   # PM1-R4-F: sooted
 	var timber: Material = _m("mat_inn_wood_aged")
 	var black: Material = _m("mat_black")
-	var z0: float = -3.0
+	var z0: float = -3.0      # these boxes are the core and what one walks into; its stones, logs and beam are assets/forged/props/hearth_inn.glb (InnDressing)
 	_box(Vector3(3.30, FY + 0.10, z0), Vector3(0.80, 0.20, 2.60), stone)
 	_box(Vector3(3.30, FY + 0.70, z0 + 1.1), Vector3(0.80, 1.00, 0.40), stone)
 	_box(Vector3(3.30, FY + 0.70, z0 - 1.1), Vector3(0.80, 1.00, 0.40), stone)
@@ -717,8 +717,6 @@ func _hearth() -> void:
 	_box(Vector3(3.35, FY + 1.62, z0), Vector3(0.95, 0.14, 2.90), timber)
 	_box(Vector3(3.41, FY + 2.24, z0), Vector3(0.56, 1.24, 1.90), stone)
 	_box(Vector3(3.64, FY + 0.72, z0), Vector3(0.05, 1.0, 1.8), black, 0.0, false)
-	_box(Vector3(3.25, FY + 0.27, z0 - 0.25), Vector3(0.11, 0.11, 0.9), timber, 20.0, false)
-	_box(Vector3(3.25, FY + 0.27, z0 + 0.25), Vector3(0.11, 0.11, 0.9), timber, -15.0, false)
 	var flame: StandardMaterial3D = _emissive(Color(1.0, 0.3, 0.05), 1.3)
 	flame.resource_name = "mat_hearth_flame"
 	_special_box(&"HearthFire", flame, Vector3(3.3, FY + 0.62, z0), Vector3(0.14, 0.62, 0.14))

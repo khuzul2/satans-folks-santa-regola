@@ -3913,6 +3913,19 @@
       ]
     },
     {
+      "id": "hearth_inn",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "P3-165: the inn's fireplace: rough burnt stones inside, a heap of ash, iron firedogs and split logs charred through in the middle; rubble over the outside and a hewn beam for the mantel",
+      "script": "tools/forge/hearth/build.py",
+      "recipe": "python3 tools/forge/hearth/build.py, then the Godot import",
+      "source_material": "none: shaped by the script; the stones and the bark take the inn's and the houses' own textures",
+      "files": [
+        "assets/forged/props/hearth_inn.glb",
+        "assets/forged/props/hearth_inn.glb.import"
+      ]
+    },
+    {
       "id": "furs",
       "source": "made",
       "source_licence": "CC0",
