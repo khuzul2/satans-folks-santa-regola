@@ -175,6 +175,27 @@ static func _add_held(lib: AnimationLibrary, set_name: String, kind: String) -> 
 			var when: float = markers[marker]
 			anim.add_marker(StringName(marker), when)
 		lib.add_animation(clip, anim)
+	if data.has("tables"):
+		var tables: Dictionary = data["tables"]
+		_save_tables(tables, path.trim_suffix(".json") + "_tracks.res")
+
+
+## What the hands hold in those clips, for the solver in the game (BurialTracks).
+static func _save_tables(tables: Dictionary, path: String) -> void:
+	var out: BurialTracks = BurialTracks.new()
+	for clip: String in tables:
+		var named: Dictionary = tables[clip]
+		for table: String in named:
+			var rows: Array = named[table]
+			var first: Array = rows[0]
+			var keys: PackedFloat32Array = PackedFloat32Array()
+			for row: Array in rows:
+				for number: float in row:
+					keys.append(number)
+			out.tables["%s/%s" % [clip, table]] = keys
+			out.widths["%s/%s" % [clip, table]] = first.size()
+	var err: Error = ResourceSaver.save(out, path)
+	print("[ENEMYCLIPS] tables ", out.tables.size(), " err=", err)
 
 
 static func add_blows(lib: AnimationLibrary, set_name: String) -> void:

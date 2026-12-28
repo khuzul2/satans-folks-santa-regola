@@ -5,6 +5,8 @@ extends CaptureRunner
 ##   godot --path . res://tools/forge/burial_pictures.tscn -- --out=<dir> --size=640x480 --shot=pits,common,props [--hour=10] [--rise=0.05,0.03]
 ## pits: a man's grave at each of --states=depth:fill:dead,...   common: the common grave at each of --states=depth:dead:earth[:covered],...
 ## props: wrapped dead, bier with four, spades.   --views=yaw:height:distance:fov:aim_height:aim_x,...  (yaw 0 from the foot, 90 from the heap's side)
+## clips: --clips=Dig,... at --times=0,0.5,... on --id=en_villager_film,..., seen as `views` say; --pit=depth:fill puts them where GravePit.stand has them
+## pairs: --acts=Lift,Carry,Lower,Swing at --times on --id=<head's>:<feet's>,...; --raised=0.5: the dead lies so high (a bier)
 ## Files: <shot>_<state>_<view>.png.
 
 const PIT: PackedScene = preload("res://scenes/props/burial/grave_pit.tscn")
@@ -13,10 +15,14 @@ const DEAD: PackedScene = preload("res://scenes/props/burial/wrapped_dead.tscn")
 const BIER: PackedScene = preload("res://scenes/props/burial/hand_bier.tscn")
 const SPADE: PackedScene = preload("res://scenes/props/burial/spade_held.tscn")
 const WIDE_M: float = 14.0
+const ALL: Array[String] = ["Dig", "Dig_R", "Dig_In_Pit", "Dig_In_Pit_R", "Dig_Lean", "Pit_Climb_Out", "Fill_In", "Fill_In_R", "Lift_Head", "Lift_Feet", "Carry_Head", "Carry_Feet", "Lower_Head", "Lower_Feet",
+	"Swing_Head", "Swing_Feet"]
 
 var _ground: MeshInstance3D
 var _rise: Vector2
 var _subject: Node3D
+var _climbs: Transform3D = Transform3D(Basis.IDENTITY, Vector3.INF)      # from where
+var _look: Transform3D = Transform3D.IDENTITY             # the views turn about this
 
 
 func _build_scene() -> void:
@@ -27,9 +33,22 @@ func _build_scene() -> void:
 	apply_hour(hour)
 	var rise: PackedStringArray = arg("rise", "0,0").split(",")
 	_rise = Vector2(rise[0].to_float(), rise[1].to_float())
+	var kind: ArchetypeDef = load("res://content/actors/arch_villager.tres") as ArchetypeDef
+	kind.models.clear()                                 # in memory only: the body of the scene is worn...
+	kind.model_candidates.clear()
+	for clip: String in ALL:
+		kind.clips[StringName("burial_" + clip)] = StringName(clip)
+	(Content.actor(&"en_villager") as ActorDef).weapon_id = &""      # ...with nothing in its hand
 	_ground = MeshInstance3D.new()
 	world_root.add_child(_ground)
 	camera.make_current()
+	if arg("lamp", "0").to_float() > 0.0:                # to look at a thing, not to show it
+		var lamp: OmniLight3D = OmniLight3D.new()
+		lamp.light_energy = arg("lamp").to_float()
+		lamp.omni_range = 12.0
+		lamp.light_specular = 0.0
+		lamp.position = Vector3(0.6, 0.8, 0.0)
+		camera.add_child(lamp)
 
 
 func _run_shots() -> void:
@@ -41,6 +60,10 @@ func _run_shots() -> void:
 				await _common()
 			"props":
 				await _props()
+			"clips":
+				await _clips()
+			"pairs":
+				await _pairs()
 
 
 # ------------------------------------------------------------------------------------------------------------ the graves
@@ -99,6 +122,123 @@ func _props() -> void:
 	_subject.free()
 
 
+# ------------------------------------------------------------------------------------------------------------ the villagers
+## A villager who does nothing of his own accord: `play` and `_run` move him.
+func _man(id: String, at: Transform3D) -> CombatActor:
+	var who: CombatActor = (load("res://scenes/actors/%s.tscn" % id) as PackedScene).instantiate() as CombatActor
+	who.brain_maker = func() -> Brain: return VillagerBrain.new()
+	who.civil = true
+	world_root.add_child(who)
+	who.set_physics_process(false)
+	who.global_transform = at
+	return who
+
+
+func _run(men: Array[CombatActor], seconds: float) -> void:
+	for i: int in range(roundi(seconds * 60.0)):
+		for who: CombatActor in men:
+			who.animator.tick(1.0 / 60.0)
+			if _climbs.is_finite() and who.animator.current == &"Pit_Climb_Out":
+				who.global_transform = _climbs * BurialTracks.moved(who.animator.current, who.animator.playhead())
+		await get_tree().process_frame
+
+
+func _clips() -> void:
+	var state: PackedStringArray = arg("pit", "0:0").split(":")
+	for id: String in arg("id", "en_villager_film").split(","):
+		for clip: String in arg("clips", "Dig").split(","):
+			var pit: GravePit = PIT.instantiate() as GravePit
+			world_root.add_child(pit)
+			pit.depth = state[0].to_float()
+			pit.fill = state[1].to_float()
+			_open_ground([pit.cut_rect()])
+			var who: CombatActor = _man(id, _place(pit, clip))
+			_climbs = who.global_transform
+			who.animator.play(StringName(clip))
+			var spade: SpadeHeld = SPADE.instantiate() as SpadeHeld
+			who.add_child(spade)
+			var men: Array[CombatActor] = [who]
+			_look = who.global_transform if arg("follow", "1") == "1" else Transform3D.IDENTITY
+			var now: float = 0.0
+			await _run(men, 0.1)
+			now = who.animator.playhead()
+			for time: String in arg("times", "0.1,0.5,0.95,1.45,1.95,2.42,2.7").split(","):
+				var ahead: float = time.to_float() - now
+				await _run(men, maxf(ahead, 0.0))
+				now = who.animator.playhead()
+				Engine.time_scale = 0.0
+				await _views("%s_%s_%s" % [id, clip, time])
+				Engine.time_scale = 1.0
+			_look = Transform3D.IDENTITY
+			who.free()
+			pit.free()
+
+
+## Where he stands for it: `at`=x:z:yaw, else GravePit.stand, or the middle of the meadow when there is no pit.
+func _place(pit: GravePit, clip: String) -> Transform3D:
+	if arg("at", "") == "":
+		return pit.stand(StringName(clip)) if arg("pit", "0:0") != "0:0" else Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
+	var at: PackedStringArray = arg("at").split(":")
+	var y: float = pit.floor_y() if arg("inside", "0") == "1" else 0.0
+	return Transform3D(Basis(Vector3.UP, deg_to_rad(at[2].to_float())), Vector3(at[0].to_float(), y, at[1].to_float()))
+
+
+func _pairs() -> void:
+	for ids: String in arg("id", "en_villager_film:en_villager_film").split(","):
+		for act: String in arg("acts", "Lift,Carry,Lower,Swing").split(","):
+			var grave: BurialEarth = null
+			if act == "Lower":
+				grave = PIT.instantiate() as GravePit
+			elif act == "Swing":
+				grave = COMMON.instantiate() as CommonGrave
+				(grave as CommonGrave).dead = 7
+				grave.transform = (grave as CommonGrave).swing_from(7).affine_inverse()
+			var hole: Rect2 = Rect2()
+			if grave != null:
+				world_root.add_child(grave)
+				grave.depth = 1.0
+				hole = _turned(grave.transform, grave.cut_rect())
+			_open_ground([hole])
+			var men: Array[CombatActor] = []
+			for end: int in range(2):
+				men.append(_man(ids.split(":")[end], BurialPair.place(StringName(act), end as BurialPair.End, Transform3D.IDENTITY)))
+			var dead: WrappedDead = DEAD.instantiate() as WrappedDead
+			world_root.add_child(dead)
+			dead.position.y = WrappedDead.RESTS_M + arg("raised", "0").to_float()
+			var pair: BurialPair = BurialPair.new()
+			world_root.add_child(pair)
+			for end: int in range(2):
+				men[end].animator.play(BurialPair.clip_of(StringName(act), end as BurialPair.End))
+			pair.take(men[0], men[1], dead)
+			await _run(men, 0.1)
+			var now: float = men[0].animator.playhead()
+			for time: String in arg("times", "0.1,0.6,1.2,1.7,2.3").split(","):
+				var to: float = time.to_float()
+				var mark: float = men[0].animator.marker_time(men[0].animator.current, &"release" if act == "Swing" else &"down")
+				if mark > 0.0 and now < mark and to >= mark:
+					await _run(men, mark - now + 0.02)
+					now = men[0].animator.playhead()
+					pair.let_go()
+					if act == "Swing":
+						dead.throw(grave.transform * (grave as CommonGrave).landing(7))
+				await _run(men, maxf(to - now, 0.0))
+				now = men[0].animator.playhead()
+				Engine.time_scale = 0.0
+				await _views("%s_%s_%s" % [ids.replace(":", "_"), act, time])
+				Engine.time_scale = 1.0
+			for thing: Node in [pair, dead, men[0], men[1]]:
+				thing.free()
+			if grave != null:
+				grave.free()
+
+
+## A rectangle on the ground, moved and turned by a quarter.
+static func _turned(by: Transform3D, r: Rect2) -> Rect2:
+	var a: Vector3 = by * Vector3(r.position.x, 0.0, r.position.y)
+	var b: Vector3 = by * Vector3(r.end.x, 0.0, r.end.y)
+	return Rect2(a.x, a.z, b.x - a.x, b.z - a.z).abs()
+
+
 # ------------------------------------------------------------------------------------------------------------ ground, light, camera
 func _height(x: float, z: float) -> float:
 	return _rise.x * x + _rise.y * z + arg("bumps", "0").to_float() * sin(x * 2.1 + 1.0) * sin(z * 1.7)
@@ -149,7 +289,7 @@ func _views(base: String) -> void:
 			v.append(q.to_float())
 		var yaw: float = deg_to_rad(v[0])
 		var aim: Vector3 = Vector3(v[5] if v.size() > 5 else 0.0, v[4] if v.size() > 4 else 0.0, 0.0)
-		point_camera(Vector3(sin(yaw) * v[2], v[1], cos(yaw) * v[2]), aim, v[3] if v.size() > 3 else 50.0)
+		point_camera(_look * Vector3(-sin(yaw) * v[2] if _look != Transform3D.IDENTITY else sin(yaw) * v[2], v[1], -cos(yaw) * v[2] if _look != Transform3D.IDENTITY else cos(yaw) * v[2]), _look * aim, v[3] if v.size() > 3 else 50.0)
 		await _keep("%s_%d.png" % [base, n])
 		n += 1
 

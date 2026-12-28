@@ -2,6 +2,13 @@ extends TestCase
 ## The graves of the village, their dead and the clips of those who bury them (scenes/props/burial/, tools/forge/forge_graves.py,
 ## forge_wrapped_dead.py, burial_clips.py): the names and properties the game works with.
 
+const BODIES: Array[String] = ["en_villager_film", "en_folk_lad", "en_folk_oldm", "en_folk_smith", "en_folk_carter", "en_folk_baker", "en_folk_hunter", "en_folk_f", "en_folk_maid", "en_folk_keeper"]
+const PAIRS: Array[Array] = [["en_villager_film", "en_villager_film"], ["en_folk_smith", "en_folk_lad"], ["en_folk_oldm", "en_folk_hunter"], ["en_folk_f", "en_folk_keeper"]]
+const DT: float = 1.0 / 60.0
+const OFF_M: float = 0.03                                # a fist from the middle of the shaft, a hand from where it holds the linen
+const SLIP_MPS: float = 0.2                              # of a foot that bears weight
+const JUMP_M: float = 0.035                              # of any point of the earth when the work goes on by one of STEPS
+const STEPS: int = 2500
 const DIR: String = "res://scenes/props/burial/"
 const LIBRARY: String = "res://assets/forged/characters/clips/villager_clips.res"
 const LOOPS: Array[StringName] = [&"Dig", &"Dig_In_Pit", &"Dig_Lean", &"Fill_In", &"Carry_Head", &"Carry_Feet"]
@@ -9,11 +16,65 @@ const ONCE: Array[StringName] = [&"Pit_Climb_Out", &"Lift_Head", &"Lift_Feet", &
 const MARKERS: Dictionary[StringName, Array] = {&"Dig": [&"bite", &"throw"], &"Dig_In_Pit": [&"bite", &"throw"], &"Fill_In": [&"bite", &"throw"],
 		&"Lower_Head": [&"down"], &"Lower_Feet": [&"down"], &"Swing_Head": [&"release"], &"Swing_Feet": [&"release"]}
 
+
+class Man:
+	var id: String
+	var root: Node3D
+	var skeleton: Skeleton3D
+	var animator: ActorAnimator
+	var spade: SpadeHeld
+	var look: Callable                                   # called where the pose is the one that is drawn
+
+	func hand(side: int) -> Transform3D:
+		var bone: int = skeleton.find_bone(&"hand_l" if side == 0 else &"hand_r")
+		var now: Transform3D = skeleton.get_bone_global_pose(bone)
+		return Transform3D(now.basis.orthonormalized() * skeleton.get_bone_global_rest(bone).basis.orthonormalized().inverse(), now.origin)
+
+	## The middle of what the fist holds, in the skeleton's space.
+	func fist(side: int) -> Vector3:
+		return hand(side) * Vector3(BurialPair.FIST.x * (1.0 if side == 0 else -1.0), BurialPair.FIST.y, 0.0)
+
+	func world(bone: StringName) -> Vector3:
+		return skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(bone)).origin
+
+
 var _tree: SceneTree
+var _men: Array[Man] = []
 
 
 func before_each() -> void:
 	_tree = Engine.get_main_loop() as SceneTree
+
+
+func after_each() -> void:
+	for m: Man in _men:
+		m.root.queue_free()
+	_men.clear()
+	await _tree.process_frame
+
+
+func _man(id: String) -> Man:
+	var m: Man = Man.new()
+	m.id = id
+	m.root = Node3D.new()
+	var model: Node3D = (load("res://assets/forged/characters/%s/%s.glb" % [id, id]) as PackedScene).instantiate() as Node3D
+	model.rotation.y = PI                                # as a CombatActor wears it: he looks along -Z
+	m.root.add_child(model)
+	_tree.root.add_child(m.root)
+	m.skeleton = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	m.animator = ActorAnimator.new(m.root, model, null, LOOPS + ONCE, LIBRARY)
+	m.skeleton.skeleton_updated.connect(func() -> void:
+		if m.look.is_valid():
+			m.look.call())
+	_men.append(m)
+	return m
+
+
+func _ticks(seconds: float) -> void:
+	for i: int in range(ceili(seconds / DT)):
+		for m: Man in _men:
+			m.animator.tick(DT)
+		await _tree.process_frame
 
 
 func _add(file: String) -> Node3D:
@@ -83,3 +144,240 @@ func test_the_rest_is_there() -> void:
 	for n: Node in [dead, bier, spade, pair] as Array[Node]:
 		n.queue_free()
 	await _tree.process_frame
+
+
+## A part of the earth with some of its points: where they are for the depth and fill of the moment.
+class Part:
+	var node: MeshInstance3D
+	var places: PackedVector3Array = PackedVector3Array()
+	var shapes: Array[PackedVector3Array] = []
+
+	func _init(of: MeshInstance3D, every: int) -> void:
+		node = of
+		for s: int in range(of.mesh.get_surface_count()):
+			var all: PackedVector3Array = of.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+			var morphs: Array[Array] = of.mesh.surface_get_blend_shape_arrays(s)
+			while shapes.size() < morphs.size():
+				shapes.append(PackedVector3Array())
+			for v: int in range(0, all.size(), every):
+				places.append(all[v])
+				for k: int in range(morphs.size()):
+					var there: PackedVector3Array = morphs[k][Mesh.ARRAY_VERTEX]
+					shapes[k].append(there[v])
+
+	func now() -> PackedVector3Array:
+		var out: PackedVector3Array = PackedVector3Array()
+		var relative: bool = (node.mesh as ArrayMesh).blend_shape_mode == Mesh.BLEND_SHAPE_MODE_RELATIVE
+		for v: int in range(places.size()):
+			var at: Vector3 = places[v]
+			for k: int in range(shapes.size()):
+				var w: float = node.get_blend_shape_value(k)
+				at += (shapes[k][v] if relative else shapes[k][v] - places[v]) * w
+			out.append(node.global_transform * at)
+		return out
+
+
+## The earth changes without a jump, however slowly they dig, and nothing that still stands over the ground comes or goes at once.
+func _check_smooth(grave: BurialEarth, what: String, change: Callable) -> void:
+	var parts: Array[Part] = []
+	for node: MeshInstance3D in [grave.walls, grave.bed, grave.rim, grave.heap] as Array[MeshInstance3D]:
+		parts.append(Part.new(node, 41))
+	var was: Array[PackedVector3Array] = []
+	var seen: Array[bool] = []
+	var worst: Dictionary[String, Vector2] = {}
+	for i: int in range(STEPS + 1):
+		change.call(i / float(STEPS))
+		for p: int in range(parts.size()):
+			var now: PackedVector3Array = parts[p].now()
+			var on: bool = grave.visible and parts[p].node.visible
+			var most: float = 0.0
+			if i > 0:
+				if on and seen[p]:
+					for v: int in range(now.size()):
+						if now[v].y > -1.55 or was[p][v].y > -1.55:
+							most = maxf(most, now[v].distance_to(was[p][v]))
+				elif on != seen[p]:
+					for at: Vector3 in now:
+						most = maxf(most, at.y - 0.03)
+				var name_of: String = parts[p].node.name
+				if not worst.has(name_of) or most > worst[name_of].x:
+					worst[name_of] = Vector2(most, i / float(STEPS))
+				was[p] = now
+				seen[p] = on
+			else:
+				was.append(now)
+				seen.append(on)
+	print("[BURIAL] %s: farthest a point goes in a 1/%d of it (at): %s" % [what, STEPS, worst])
+	for name_of: String in worst:
+		assert_true(worst[name_of].x < JUMP_M, "%s: %s jumps %.3f m at %.3f" % [what, name_of, worst[name_of].x, worst[name_of].y])
+
+
+func test_the_earth_moves_without_a_jump() -> void:
+	var pit: GravePit = _add("grave_pit.tscn") as GravePit
+	_check_smooth(pit, "a grave dug", func(x: float) -> void: pit.depth = x)
+	_check_smooth(pit, "a grave filled", func(x: float) -> void: pit.fill = x)
+	pit.queue_free()
+	var common: CommonGrave = _add("common_grave.tscn") as CommonGrave
+	_check_smooth(common, "the common grave dug", func(x: float) -> void: common.depth = x)
+	common.queue_free()
+	await _tree.process_frame
+
+
+func test_the_rim_covers_the_edge_of_the_cut_on_a_slope() -> void:
+	var pit: GravePit = _add("grave_pit.tscn") as GravePit
+	pit.depth = 1.0
+	for lean: Vector2 in [Vector2.ZERO, Vector2(0.1, 0.03)] as Array[Vector2]:
+		pit.fit_ground(func(at: Vector2) -> float: return lean.x * at.x + lean.y * at.y)
+		var rim: PackedVector3Array = Part.new(pit.rim, 1).now()
+		var cut: Rect2 = pit.cut_rect()
+		for i: int in range(48):                         # round the edge: earth over the ground within a hand's breadth on both sides of it
+			var u: float = i / 48.0 * 4.0
+			var on: Vector2 = [Vector2(u, 0.0), Vector2(1.0, u - 1.0), Vector2(3.0 - u, 1.0), Vector2(0.0, 4.0 - u)][floori(u)]
+			var at: Vector2 = cut.position + cut.size * on
+			var inner: float = INF
+			var outer: float = -INF
+			var out: Vector2 = Vector2(signf(at.x) if absf(at.x) > 0.53 else 0.0, signf(at.y) if absf(at.y) > 1.13 else 0.0).normalized()
+			var high: float = -INF
+			for p: Vector3 in rim:
+				var d: Vector2 = Vector2(p.x, p.z) - at
+				if absf(d.dot(out.orthogonal())) < 0.06 and absf(d.dot(out)) < 0.35:
+					inner = minf(inner, d.dot(out))
+					outer = maxf(outer, d.dot(out))
+					if absf(d.dot(out)) < 0.06:
+						high = maxf(high, p.y - lean.x * p.x - lean.y * p.z)
+			assert_true(inner < -0.01 and outer > 0.04, "the rim at %s: from %.2f to %.2f m of the edge" % [at, inner, outer])
+			assert_true(high > 0.0, "it lies over the edge at %s (%.3f)" % [at, high])
+	pit.queue_free()
+	await _tree.process_frame
+
+
+## Both fists on the shaft (or its cross grip), over every frame, on every body; his feet stay where he stands.
+func test_the_hands_are_on_the_spade() -> void:
+	for id: String in BODIES:
+		var m: Man = _man(id)
+		m.spade = (load(DIR + "spade_held.tscn") as PackedScene).instantiate() as SpadeHeld
+		m.spade.animator = m.animator
+		m.spade.skeleton = m.skeleton
+		m.root.add_child(m.spade)
+	for clip: StringName in [&"Dig", &"Dig_In_Pit", &"Dig_Lean", &"Fill_In", &"Pit_Climb_Out"] as Array[StringName]:
+		var worst: Dictionary[String, float] = {}
+		var feet: Dictionary[String, float] = {}
+		for m: Man in _men:
+			m.look = Callable()
+			m.animator.play(clip)
+		await _ticks(0.5)
+		for m: Man in _men:
+			worst[m.id] = 0.0
+			feet[m.id] = 0.0
+			var stands: Vector3 = m.world(&"foot_l")
+			m.look = func() -> void:
+				var shaft: Transform3D = m.spade.shaft()
+				for side: int in range(2):
+					var at: Vector3 = shaft.affine_inverse() * m.fist(side)
+					if clip == &"Dig_Lean" and side == 0:
+						at.y = minf(at.y, 0.0)          # it lies on the other hand
+					var off: float = Vector3(at.x, at.y - clampf(at.y, -0.85, 0.0), at.z).length()
+					off = minf(off, Vector3(at.x - clampf(at.x, -0.09, 0.09), at.y, at.z).length())
+					worst[m.id] = maxf(worst[m.id], off * m.skeleton.global_transform.basis.get_scale().y)
+				feet[m.id] = maxf(feet[m.id], m.world(&"foot_l").distance_to(stands))
+		await _ticks(length_of(clip) * (1.3 if LOOPS.has(clip) else 1.0) - 0.55)       # and into the second round
+		print("[BURIAL] %s: a fist off the shaft at most %s; the left foot moves %.4f" % [clip, worst, feet[BODIES[0]]])
+		for m: Man in _men:
+			assert_true(worst[m.id] < OFF_M, "%s on %s: a hand %.3f m off the shaft" % [clip, m.id, worst[m.id]])
+			assert_true(clip == &"Pit_Climb_Out" or feet[m.id] < 0.006, "%s on %s: the foot he stands on goes %.3f m" % [clip, m.id, feet[m.id]])
+
+
+func length_of(clip: StringName) -> float:
+	return (load(LIBRARY) as AnimationLibrary).get_animation(clip).length
+
+
+## Two of any size, and the dead between them: their hands are where they hold it, it moves without a jerk, their feet do not slide.
+func test_the_two_hold_the_dead() -> void:
+	for names: Array in PAIRS:
+		var ids: Array[String] = []
+		ids.assign(names)
+		var two: Array[Man] = [_man(ids[0]), _man(ids[1])]
+		var dead: WrappedDead = _add("wrapped_dead.tscn") as WrappedDead
+		dead.position.y = WrappedDead.RESTS_M
+		var pair: BurialPair = _add("burial_pair.tscn") as BurialPair
+		for act: StringName in BurialPair.ACTS:
+			var clips: Array[StringName] = [BurialPair.clip_of(act, BurialPair.End.HEAD), BurialPair.clip_of(act, BurialPair.End.FEET)]
+			if act == &"Lift":
+				dead.transform = Transform3D(Basis.IDENTITY, Vector3(0.0, WrappedDead.RESTS_M, 0.0))
+			for end: int in range(2):
+				two[end].look = Callable()
+				two[end].root.global_transform = BurialPair.place(act, end as BurialPair.End, Transform3D.IDENTITY)
+				two[end].animator.play(clips[end])
+			pair.take_bodies(two[0].root, two[0].animator, two[0].skeleton, two[1].root, two[1].animator, two[1].skeleton, dead)
+			var marks: Animation = (load(LIBRARY) as AnimationLibrary).get_animation(clips[0])
+			var until: float = marks.length - 0.05
+			for marker: StringName in [&"release", &"down"] as Array[StringName]:
+				if marks.has_marker(marker):
+					until = marks.get_marker_time(marker) - 0.02
+			await _ticks(0.36)
+			var said: Array[float] = [0.0, 0.0, 0.0]          # a hand off, a foot's slip, the dead's step
+			var was: Array[Vector3] = [dead.global_position, Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]
+			var scales: Array[float] = [two[0].skeleton.global_transform.basis.get_scale().y, two[1].skeleton.global_transform.basis.get_scale().y]
+			for end: int in range(2):
+				var m: Man = two[end]
+				m.look = func() -> void:
+					var t: float = BurialTracks.time_of(m.animator)
+					for side: int in range(2):
+						if BurialTracks.all().value(clips[end], "hand_l" if side == 0 else "hand_r", t, 7) > 0.999:
+							var goal: Transform3D = dead.global_transform * BurialTracks.all().pose(clips[end], "hand_l" if side == 0 else "hand_r", t)
+							said[0] = maxf(said[0], (m.skeleton.global_transform * m.hand(side).origin).distance_to(goal.origin))
+						var foot: Vector3 = m.world(&"foot_l" if side == 0 else &"foot_r")
+						var k: int = 1 + end * 2 + side
+						if foot.y < 0.0895 * scales[end] and was[k].is_finite():
+							var slip: Vector3 = (foot - was[k]) / DT
+							if act == &"Carry":
+								slip.z += BurialPair.CARRY_MPS * scales[end]
+							said[1] = maxf(said[1], Vector2(slip.x, slip.z).length())
+						was[k] = foot if foot.y < 0.0895 * scales[end] else Vector3.INF
+			for i: int in range(floori((until - 0.40) / DT)):
+				await _ticks(DT)
+				said[2] = maxf(said[2], dead.global_position.distance_to(was[0]))
+				was[0] = dead.global_position
+			print("[BURIAL] %s, %s and %s: a hand %.3f m off, a standing foot slides at %.2f m/s, the dead goes %.3f m in a frame" % [act, ids[0], ids[1], said[0], said[1], said[2]])
+			assert_true(said[0] < OFF_M, "%s: %s, %s: a hand %.3f m from the linen it holds" % [act, ids[0], ids[1], said[0]])
+			assert_true(said[1] < SLIP_MPS, "%s: %s, %s: a foot slides %.2f m/s" % [act, ids[0], ids[1], said[1]])
+			assert_true(said[2] < 0.10, "%s: the dead jumps %.3f m" % [act, said[2]])
+			assert_true(two[0].world(&"pelvis").distance_to(two[1].world(&"pelvis")) > 1.6, "%s: not into one another" % act)
+		pair.let_go()
+		pair.queue_free()
+		dead.queue_free()
+		await after_each()
+
+
+## Where the hands take hold there is linen, on all three, hanging through as when carried.
+func test_there_is_linen_where_they_hold() -> void:
+	var dead: WrappedDead = _add("wrapped_dead.tscn") as WrappedDead
+	for v: int in range(WrappedDead.VARIANTS):
+		dead.variant = v
+		dead.sag = 1.0
+		var part: Part = Part.new(dead.near, 1)
+		var linen: PackedVector3Array = part.now()
+		for spot: Vector3 in [WrappedDead.HOLD_HEAD[v], WrappedDead.HOLD_FEET[v]] as Array[Vector3]:
+			for m: float in [1.0, -1.0] as Array[float]:
+				var nearest: float = INF
+				for p: Vector3 in linen:
+					nearest = minf(nearest, p.distance_to(Vector3(spot.x * m, spot.y, spot.z)))
+				assert_true(nearest < 0.045, "dead %d: %.3f m from the linen at %s" % [v, nearest, spot])
+	dead.queue_free()
+	await _tree.process_frame
+
+
+func test_the_weight_of_the_things() -> void:
+	var most: Dictionary[String, int] = {"grave_pit": 21000, "common_grave": 33000, "wrapped_dead_a": 9000, "wrapped_dead_b": 9000, "wrapped_dead_c": 9000, "wrapped_dead_a_light": 1300, "wrapped_dead_b_light": 1300,
+			"wrapped_dead_c_light": 1300, "grave_spade": 1800, "hand_bier": 1800}
+	for id: String in most:
+		var model: Node = (load("res://assets/forged/props/burial/%s.glb" % id) as PackedScene).instantiate()
+		var n: int = 0
+		for node: Node in model.find_children("*", "MeshInstance3D", true, false):
+			var mesh: Mesh = (node as MeshInstance3D).mesh
+			for s: int in range(mesh.get_surface_count()):
+				var index: PackedInt32Array = mesh.surface_get_arrays(s)[Mesh.ARRAY_INDEX]
+				@warning_ignore("integer_division")
+				n += index.size() / 3
+		model.free()
+		assert_true(n > 300 and n <= most[id], "%s: %d triangles" % [id, n])

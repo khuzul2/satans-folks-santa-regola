@@ -49,9 +49,24 @@ func fit_ground(height_at: Callable) -> void:
 	slope = Vector2(s.x / (out.size.x * out.size.x * 0.125 * 25.0), s.y / (out.size.y * out.size.y * 0.125 * 25.0))
 
 
+## The hole the ground needs under it (x, z in its own frame); no size where there is none.
+func cut_rect() -> Rect2:
+	return Rect2()
+
+
+## Where the feet of a man in it are (its own frame).
+func floor_y() -> float:
+	return 0.0
+
+
 ## How much of its length is open: the turf is cut first.
 func opened() -> float:
 	return smoothstep(0.0, TURF, depth)
+
+
+## The first crumbs grow out of the ground.
+func _raised() -> float:
+	return maxf(smoothstep(0.0, 0.03, depth), 0.001)
 
 
 ## Straight lines between the points of `table`.
