@@ -1,0 +1,212 @@
+extends Node
+## Pictures of the graves dug by day (studio/village/plan-graves.md) in the game itself (GameMain). One part a run: the whole game
+## rendered in software takes most of the memory.
+##   Godot --rendering-driver vulkan --fixed-fps 10 --path . res://tools/capture/graves.tscn -- --out=<dir>
+##        --only=dig66|dig75|dig87|burial|fill|common|yard|digfilm|swingfilm [--frames=80] [--draw=12]
+## The deaths are booked as the player's would be: graves 1 to 3 on the three days before, and then the morning's (--dead=N).
+
+const MAIN: String = "res://scenes/main.tscn"
+const EYE: float = 1.6
+const HOLD: StringName = &"graves_capture"
+const CHURCH: Vector2 = Vector2(0.0, -38.0)
+
+var _main: GameMain
+var _field: HeightField
+var _out: String = ""
+var _burial: BurialDirector
+
+
+func _arg(key: String, fallback: String) -> String:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--%s=" % key):
+			return a.substr(key.length() + 3)
+	return fallback
+
+
+func _ready() -> void:
+	_out = _arg("out", "/tmp/graves")
+	DirAccess.make_dir_recursive_absolute(_out)
+	_run.call_deferred()
+
+
+func _run() -> void:
+	RenderingServer.render_loop_enabled = false
+	get_viewport().disable_3d = true
+	_field = HeightField.load_default()
+	_main = (load(MAIN) as PackedScene).instantiate() as GameMain
+	add_child(_main)
+	while not _main.is_ready_to_play:
+		await get_tree().process_frame
+	var size: Vector2i = Vector2i(1280, 720)
+	get_window().size = size
+	get_window().content_scale_size = size
+	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+	_main.player.set_physics_process(false)
+	for n: Node in _main.player.camera.get_children():
+		if n is Node3D:
+			(n as Node3D).visible = false
+	_main.player.set_lantern_lit(false)
+	if _main.player.lantern != null:
+		_main.player.lantern.visible = false
+	for n: Node in _main.find_children("*", "CanvasLayer", true, false):
+		if not n.is_in_group(&"film_pass"):
+			(n as CanvasLayer).visible = false
+	Clock.hold(HOLD, true)
+	_burial = get_tree().get_first_node_in_group(BurialDirector.GROUP) as BurialDirector
+	var part: String = _arg("only", "dig75")
+	match part:
+		"dig66":
+			await _morning(3, 6.6, 4)
+			await _grave_shots(part)
+		"dig75":
+			await _morning(3, 7.5, 4)
+			await _grave_shots(part)
+		"dig87":
+			await _morning(3, 8.7, 4)
+			await _grave_shots(part)
+		"burial":
+			await _morning(3, 9.9, 1)
+			await _grave_shots(part)
+		"fill":
+			await _morning(3, 10.45, 1)
+			await _grave_shots(part)
+		"common":
+			await _morning(3, 10.92, _arg("dead", "5").to_int())
+			await _common_shots(part)
+		"yard":
+			await _morning(6, 12.5, 0)
+			await _yard_shots(part)
+		"digfilm":
+			await _morning(3, 7.9, 1)
+			await _film(part, _grave_at(), Vector3(3.6, 1.9, 2.6))
+		"swingfilm":
+			await _morning(3, 10.85, 5)
+			await _film(part, _common_at(), Vector3(2.0, 2.3, 4.6))
+	print("[CAPTURE] done")
+	get_tree().quit()
+
+
+## `before` graves of the days before, then `dead` this morning, the clock at `hour`, clear weather, everybody at their place.
+func _morning(before: int, hour: float, dead: int) -> void:
+	var v: ValleyState = Game.state.valley
+	v.burial_days.clear()
+	v.burial_counts.clear()
+	var today: int = before + 2
+	for day: int in range(1, before + 1):
+		BurialRules.count_death(v.burial_days, v.burial_counts, day, BurialRules.Kind.VILLAGER)
+		BurialRules.record(v.burial_days, day, BurialRules.Kind.VILLAGER)
+	for k: int in range(dead):
+		BurialRules.count_death(v.burial_days, v.burial_counts, today - 1, BurialRules.Kind.VILLAGER)
+		BurialRules.record(v.burial_days, today - 1, BurialRules.Kind.VILLAGER)
+	Game.state.time.day = today
+	Clock.set_hour(hour)
+	var weather: WeatherSystem = get_tree().get_first_node_in_group(WeatherSystem.GROUP) as WeatherSystem
+	Clock.debug_set_weather(Enums.Weather.CLEAR)
+	WorldEnvironmentController.current().force_state(Enums.Weather.CLEAR, 0)
+	weather.force_weather(Enums.Weather.CLEAR)
+	await _aim(_ground(0.0, 30.0, EYE), _ground(1.0, 31.0, 9.0))      # far off, looking away: all is set where it belongs
+	await _wait(40)
+	_burial.refresh(false)
+	await _wait(400)
+	WorldEnvironmentController.current().snap()
+	weather.snap()
+	print("[SHOT] active %s depth %.2f fill %.2f down %s common %.2f/%d held %d mourners %d grave %d" % [_burial.active, _burial.depth,
+			_burial.fill, _burial.own_down, _burial.common_depth_now(), _burial.common_in, _burial.crew.held_count(), _burial.mourners.size(), _burial.plot])
+
+
+func _wait(n: int) -> void:
+	for i: int in range(n):
+		await get_tree().physics_frame
+
+
+func _aim(eye: Vector3, target: Vector3) -> void:
+	var d: Vector3 = target - eye
+	_main.player.global_position = eye - Vector3(0.0, EYE, 0.0)
+	_main.player.velocity = Vector3.ZERO
+	_main.player.rotation.y = atan2(-d.x, -d.z)
+	_main.player.head.rotation.x = atan2(d.y, Vector2(d.x, d.z).length())
+	for i: int in range(120):
+		if _main.streamer.is_settled():
+			break
+		await get_tree().physics_frame
+
+
+func _ground(x: float, z: float, up: float) -> Vector3:
+	return Vector3(x, _field.height_at(x, z) + up, z)
+
+
+func _grave_at() -> Vector3:
+	var at: Vector2 = CHURCH + _burial.grave()
+	return _ground(at.x, at.y, 0.0)
+
+
+func _common_at() -> Vector3:
+	var at: Vector2 = CHURCH + BurialRules.common_site().at
+	return _ground(at.x, at.y, 0.0)
+
+
+func _shoot(label: String) -> void:
+	for gn: Node in _main.find_children("*", "GrassField", true, false):
+		var c: Camera3D = get_viewport().get_camera_3d()
+		(gn as GrassField).update_cells(Vector2(c.global_position.x, c.global_position.z), true)
+	get_viewport().disable_3d = false
+	RenderingServer.render_loop_enabled = true
+	for i: int in range(_arg("draw", "10").to_int()):
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_out, label])
+	print("[SHOT] %s draws=%d" % [label, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+	RenderingServer.render_loop_enabled = false
+
+
+## Looked at from each offset (from the thing, over the ground), the work going on a moment first so that bodies are in their pose.
+func _views(label: String, at: Vector3, offsets: Array[Vector3]) -> void:
+	for k: int in range(offsets.size()):
+		var eye: Vector3 = at + offsets[k]
+		eye.y = maxf(_field.height_at(eye.x, eye.z), at.y) + offsets[k].y
+		await _aim(eye, at + Vector3.UP * 0.4)
+		Clock.hold(HOLD, false)
+		await _wait(45)
+		Clock.hold(HOLD, true)
+		await _shoot("%s_%d" % [label, k])
+
+
+func _grave_shots(label: String) -> void:
+	await _views(label, _grave_at(), [Vector3(3.2, 1.9, 3.4), Vector3(0.6, 2.2, 4.2), Vector3(7.0, 2.4, -1.0)] as Array[Vector3])
+
+
+func _common_shots(label: String) -> void:
+	await _views(label, _common_at(), [Vector3(1.0, 2.6, 4.6), Vector3(4.6, 2.2, 2.0), Vector3(-0.4, 3.6, 3.0)] as Array[Vector3])
+
+
+func _yard_shots(label: String) -> void:
+	var yard: Vector3 = _ground(CHURCH.x, CHURCH.y - 4.0, 0.0)
+	var k: int = 0
+	for row: Array in [[Vector3(16.0, 7.0, -2.0), Vector3(7.0, 0.0, -4.0)], [Vector3(-16.0, 7.0, 6.0), Vector3(-8.0, 0.0, 4.0)],
+			[Vector3(14.0, 6.0, -22.0), Vector3(-2.0, 0.0, -10.0)]]:
+		var off: Vector3 = row[0]
+		var look: Vector3 = row[1]
+		var eye: Vector3 = _ground(CHURCH.x + off.x, CHURCH.y + off.z, off.y)
+		var to: Vector3 = _ground(CHURCH.x + look.x, CHURCH.y + look.z, 0.3)
+		await _aim(eye, to)
+		await _wait(30)
+		await _shoot("%s_%d" % [label, k])
+		k += 1
+	print("[SHOT] yard at %s crosses %d" % [yard, _burial.crosses_shown])
+
+
+## Some seconds of the work, the clock running.
+func _film(label: String, at: Vector3, off: Vector3) -> void:
+	var eye: Vector3 = at + off
+	eye.y = maxf(_field.height_at(eye.x, eye.z), at.y) + off.y
+	await _aim(eye, at + Vector3.UP * 0.5)
+	Clock.hold(HOLD, false)
+	await _wait(60)
+	get_viewport().disable_3d = false
+	RenderingServer.render_loop_enabled = true
+	for i: int in range(8):
+		await get_tree().process_frame
+	for i: int in range(_arg("frames", "80").to_int()):
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/%s_%03d.png" % [_out, label, i])
+	Clock.hold(HOLD, true)

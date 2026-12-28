@@ -15,18 +15,20 @@ var ended_by: int = -1                               # Enums.RunEnd of the last 
 
 
 func to_dict() -> Dictionary:
-	return {
+	var out: Dictionary = {
 		"seed": JsonUtil.big_to_json(world_seed),
 		"run_number": run_number,
 		"deaths": deaths,
 		"dead_npcs": JsonUtil.int_dict_to_json(dead_npcs),
 		"burial_days": JsonUtil.int_dict_to_json(burial_days),
-		"burial_counts": JsonUtil.int_dict_to_json(burial_counts),
 		"persistent_deeds": JsonUtil.names_to_array(persistent_deeds),
 		"scars": JsonUtil.names_to_array(scars),
 		"hollow": hollow.duplicate(true),
 		"ended_by": ended_by,
 	}
+	if not burial_counts.is_empty():                       # an older file stays as it was
+		out["burial_counts"] = JsonUtil.int_dict_to_json(burial_counts)
+	return out
 
 
 static func from_dict(d: Dictionary) -> ValleyState:
