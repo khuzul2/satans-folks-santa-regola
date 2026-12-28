@@ -47,6 +47,8 @@ const WEED_MODELS: Dictionary[String, Array] = {
 	"plant-7": ["res://assets/forged/nature/weed-balm.glb"],
 	"flower-": ["res://assets/forged/nature/weed-stalks.glb"],
 }
+## The mask before anything is painted on it: where leaves, needles and moss lie under the trees instead of turf (tools/world/scatter_forest.py).
+const WOODS_BARE_PATH: String = "res://assets/forged/world/woods_bare.png"
 const KIT_NATURE_KEY: String = "_nature_quaternius-stylized-nature-megakit_"
 ## Kit meshes swapped for procedural foliage (PM1-R5-F): the two-tone card bushes become scrub made of many small soft leaves.
 const BUSH_MESH_KEY: String = "_nature_quaternius-stylized-nature-megakit_bush-common"
@@ -252,11 +254,12 @@ static func _make_height_texture(field: HeightField) -> ImageTexture:
 
 
 ## Footprints of the buildings (their IndoorZone boxes) and the holes, painted at 1 m: R 1 inside (a hair outside the
-## walls), 0.5 in a ring around the walls where tufts may grow; G the holes. B and A are the autumn's (AutumnGround).
+## walls), 0.5 in a ring around the walls where tufts may grow; G the holes and the bare floor under the trees (WOODS_BARE_PATH).
+## B and A are the autumn's (AutumnGround).
 func rebuild_mask() -> void:
 	if mask_image == null:
 		return
-	mask_image.fill(Color(0.0, 0.0, 0.0, AutumnGround.OPEN_FROST))
+	mask_image.copy_from((load(WOODS_BARE_PATH) as Texture2D).get_image())
 	var root: Node = get_tree().root if is_inside_tree() else null
 	if root != null:
 		for zone: IndoorZone in _find_zones(root):

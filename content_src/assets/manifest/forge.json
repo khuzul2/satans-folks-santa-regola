@@ -3900,6 +3900,53 @@
         "assets/forged/nature/ivy/ivy_house_7.res",
         "assets/forged/nature/ivy/ivy_herbalist.res"
       ]
+    },
+    {
+      "id": "tex_ground_woods",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "The floor of the woods on the terrain, one 8 m tile: needles, twigs, moss and old leaves; albedo, OpenGL normal, relief (r occlusion, g height, b roughness)",
+      "script": "tools/forge/ground/woods.py",
+      "recipe": "python -I tools/forge/ground/woods.py <folder of the scans>",
+      "source_material": "Poly Haven forest_leaves_04 (https://polyhaven.com/a/forest_leaves_04), forrest_ground_03 (https://polyhaven.com/a/forrest_ground_03), forrest_ground_01 (https://polyhaven.com/a/forrest_ground_01), dry_decay_leaves (https://polyhaven.com/a/dry_decay_leaves), 2K, CC0: patches of the four composed into one tile over humps of our own; grey but for the moss, the shader tints it",
+      "files": [
+        "assets/forged/textures/tex_ground_woods/albedo.webp",
+        "assets/forged/textures/tex_ground_woods/normal.webp",
+        "assets/forged/textures/tex_ground_woods/relief.webp"
+      ]
+    },
+    {
+      "id": "forest_floor",
+      "source": "made",
+      "source_licence": "original (CC0)",
+      "purpose": "Beds of leaves, cones, moss and twigs, fallen boughs, brushwood, roots at the trunks and the earth on a fallen tree's roots, one mesh for each patch",
+      "script": "tools/forge/forest/floor.py",
+      "recipe": "python -I tools/forge/forest/floor.py",
+      "source_material": "own modelling (procedural, numpy), no source image",
+      "license": "CC0",
+      "files": [
+        "assets/forged/world/forest_floor.glb"
+      ]
+    },
+    {
+      "id": "forest_wood",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "Two fallen trunks, a rotten stump and two heaps of dead branches for the woods, on one sheet",
+      "script": "tools/forge/forest/wood.py",
+      "recipe": "python3 tools/forge/forest/wood.py",
+      "source_material": "Poly Haven dead_tree_trunk (https://polyhaven.com/a/dead_tree_trunk), dead_tree_trunk_02 (https://polyhaven.com/a/dead_tree_trunk_02), tree_stump_01 (https://polyhaven.com/a/tree_stump_01), dry_branches_medium_01 (https://polyhaven.com/a/dry_branches_medium_01), CC0: reduced to 1,700 to 2,900 triangles and baked onto one sheet",
+      "files": [
+        "assets/forged/nature/forest-branches-1.glb",
+        "assets/forged/nature/forest-branches-2.glb",
+        "assets/forged/nature/forest-log-1.glb",
+        "assets/forged/nature/forest-log-2.glb",
+        "assets/forged/nature/forest-stump.glb",
+        "assets/forged/textures/tex_forest_wood/albedo.webp",
+        "assets/forged/textures/tex_forest_wood/ao.png",
+        "assets/forged/textures/tex_forest_wood/normal.webp",
+        "assets/forged/textures/tex_forest_wood/roughness.png"
+      ]
     }
   ]
 }

@@ -23,6 +23,9 @@
 [ext_resource type="Texture2D" path="res://assets/forged/world/road_mud.png" id="21_mud"]
 [ext_resource type="Texture2D" path="res://assets/forged/world/cobble_stones.png" id="22_stones"]
 [ext_resource type="Texture2D" path="res://assets/forged/world/inn_stones.png" id="23_inn"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_ground_woods/albedo.webp" id="24_woods"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_ground_woods/normal.webp" id="25_woods"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_ground_woods/relief.webp" id="26_woods"]
 
 [resource]
 resource_name = "terrain_master"
@@ -46,6 +49,11 @@ shader_parameter/tex_forest_floor_albedo = ExtResource("7_6hpbr")
 shader_parameter/tex_forest_floor_normal = ExtResource("9_g6pjf")
 shader_parameter/tex_forest_floor_roughness = ExtResource("10_do2oy")
 shader_parameter/tex_forest_floor_ao = ExtResource("8_8cx5b")
+shader_parameter/woods_on = true
+shader_parameter/woods_gain = 0.8
+shader_parameter/tex_woods_albedo = ExtResource("24_woods")
+shader_parameter/tex_woods_normal = ExtResource("25_woods")
+shader_parameter/tex_woods_relief = ExtResource("26_woods")
 shader_parameter/tex_rock_albedo = ExtResource("16_kpflt")
 shader_parameter/tex_rock_normal = ExtResource("18_c64dn")
 shader_parameter/tex_rock_roughness = ExtResource("19_xom4u")
