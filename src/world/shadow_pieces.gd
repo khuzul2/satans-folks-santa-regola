@@ -65,14 +65,14 @@ static func pieces_of(source: ArrayMesh) -> ShadowSet:
 	var box: AABB = source.get_aabb()
 	var nx: int = maxi(1, ceili(box.size.x / PIECE_M))
 	var nz: int = maxi(1, ceili(box.size.z / PIECE_M))
-	var buckets: Dictionary = {}       # Vector2i cell -> {Material -> _Surface}
+	var buckets: Dictionary[Vector2i, Dictionary] = {}       # cell -> {Material -> _Surface}
 	var whole: ArrayMesh = ArrayMesh.new()
 	for s: int in source.get_surface_count():
 		var arrays: Array = source.surface_get_arrays(s)
 		var material: Material = source.surface_get_material(s)
 		var depth: Material = _depth_material(material)
 		var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-		var lods: Dictionary = _lods_of(source, s)
+		var lods: Dictionary[float, PackedInt32Array] = _lods_of(source, s)
 		if not lods.is_empty():
 			var all: _Surface = _Surface.new()
 			all.take(arrays, index, depth != material)
@@ -81,7 +81,7 @@ static func pieces_of(source: ArrayMesh) -> ShadowSet:
 			all.add_to(whole, depth, lods)
 			continue
 		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var parts: Dictionary = {}     # cell -> PackedInt32Array: the indices of its triangles
+		var parts: Dictionary[Vector2i, PackedInt32Array] = {}     # cell -> the indices of its triangles
 		for t: int in range(0, index.size(), 3):
 			var mid: Vector3 = (verts[index[t]] + verts[index[t + 1]] + verts[index[t + 2]]) / 3.0 - box.position
 			var cell: Vector2i = Vector2i(clampi(int(mid.x / box.size.x * nx) if box.size.x > 0.0 else 0, 0, nx - 1),
@@ -92,15 +92,19 @@ static func pieces_of(source: ArrayMesh) -> ShadowSet:
 			part.append_array(index.slice(t, t + 3))
 			parts[cell] = part
 		for cell: Vector2i in parts:
-			var per: Dictionary = buckets.get_or_add(cell, {})
-			var out: _Surface = per.get_or_add(depth, _Surface.new())
-			out.take(arrays, parts[cell], depth != material)
+			if not buckets.has(cell):
+				var none: Dictionary[Material, _Surface] = {}
+				buckets[cell] = none
+			var per: Dictionary[Material, _Surface] = buckets[cell]
+			if not per.has(depth):
+				per[depth] = _Surface.new()
+			per[depth].take(arrays, parts[cell], depth != material)
 	var result: ShadowSet = ShadowSet.new()
 	for cell: Vector2i in buckets:
 		var mesh: ArrayMesh = ArrayMesh.new()
-		var per: Dictionary = buckets[cell]
+		var per: Dictionary[Material, _Surface] = buckets[cell]
 		for depth: Material in per:
-			(per[depth] as _Surface).add_to(mesh, depth)
+			per[depth].add_to(mesh, depth)
 		result.pieces.append(mesh)
 	if whole.get_surface_count() > 0:
 		result.whole = result.pieces.size()
@@ -122,9 +126,9 @@ static func _depth_material(material: Material) -> Material:
 
 
 ## The distance levels of one surface, as add_surface_from_arrays takes them (the engine gives them back only as bytes).
-static func _lods_of(mesh: ArrayMesh, surface: int) -> Dictionary:
+static func _lods_of(mesh: ArrayMesh, surface: int) -> Dictionary[float, PackedInt32Array]:
 	var data: Dictionary = RenderingServer.mesh_get_surface(mesh.get_rid(), surface)
-	var out: Dictionary = {}
+	var out: Dictionary[float, PackedInt32Array] = {}
 	var count: int = data.get("vertex_count", 0)
 	var short: bool = count <= 65536
 	for entry: Variant in data.get("lods", []):
@@ -155,6 +159,12 @@ class _Surface:
 	## Takes the triangles `index` of a source surface over. `bare`: places only, else normals and UVs too.
 	func take(arrays: Array, index: PackedInt32Array, bare: bool) -> void:
 		var from: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var from_normals: PackedVector3Array = PackedVector3Array()
+		var from_uvs: PackedVector2Array = PackedVector2Array()
+		if not bare:
+			from_normals = arrays[Mesh.ARRAY_NORMAL]
+			if arrays[Mesh.ARRAY_TEX_UV] != null:
+				from_uvs = arrays[Mesh.ARRAY_TEX_UV]
 		_seen.clear()
 		for v: int in index:
 			if not _seen.has(v):
@@ -167,9 +177,9 @@ class _Surface:
 					if bare:
 						_at[place] = _seen[v]
 					else:
-						normals.append((arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array)[v])
-						if arrays[Mesh.ARRAY_TEX_UV] != null:
-							uvs.append((arrays[Mesh.ARRAY_TEX_UV] as PackedVector2Array)[v])
+						normals.append(from_normals[v])
+						if not from_uvs.is_empty():
+							uvs.append(from_uvs[v])
 			indices.append(_seen[v])
 
 	## The indices of a distance level of the surface taken last, for the vertices here.
