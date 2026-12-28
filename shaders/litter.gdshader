@@ -37,7 +37,7 @@ void vertex() {
 	VERTEX += TANGENT * UV.x * max(blade_px * dist - 0.0022, 0.0);
 	VERTEX.y -= sink * gone;
 	if (gone >= 1.0) {
-		VERTEX = vec3(0.0 / 0.0);
+		VERTEX = vec3(0.0);                                     // all corners in one point: nothing is drawn (never 0/0: what a card does with that is its own affair)
 	}
 }
 
