@@ -93,15 +93,18 @@ func _run() -> void:
 			await _yard_shots(part)
 		"digfilm":                                       # one steps down into the pit and digs
 			await _morning(3, 8.2, 1)
-			await _put_on_the_rim()
-			await _film(part, _grave_at(), Vector3(3.0, 1.65, -0.6), Vector3(0.0, 0.2, -0.3))
+			await _film(part, _grave_at(), Vector3(-2.0, 2.2, 0.2), Vector3(0.0, -0.3, -0.6))
 		"burialfilm":                                    # lifted, carried, lowered, the mourners round it
 			await _morning(3, 9.55, 1)
-			await _film(part, _grave_at(), Vector3(-2.6, 1.65, 2.6), Vector3(0.0, 0.2, 0.0))
+			_burial.crew.call(&"_end_carries", true)     # still far off and looking away: the dead is back beside the grave
+			for m: CombatActor in _burial.mourners:       # where they stand from the grave: for --from
+				var off: Vector3 = m.global_position - _grave_at()
+				print("[SHOT] mourner %.1f %.1f" % [off.x, off.z])
+			await _film(part, _grave_at(), Vector3(-1.1, 1.65, 2.8), Vector3(0.0, 0.0, -0.1))
 		"commonfilm":                                    # from the bier into the common grave
 			await _morning(3, 10.75, 5)
 			await _until_one_lands()
-			await _film(part, _common_at(), Vector3(2.2, 2.4, 4.2), Vector3(0.0, 0.0, 1.0))
+			await _film(part, _common_at(), Vector3(1.6, 2.3, 3.5), Vector3(0.0, 0.0, 1.0))
 		"swingfilm":
 			await _morning(3, 10.85, 5)
 			await _until_carrying(1)
@@ -246,17 +249,18 @@ func _put_on_the_rim() -> void:
 	d.y = 0.0
 	d.downs_s = -1.0
 	d.climbs_s = -1.0
+	_burial.crew.set(&"_lean_clock_s", 0.0)              # he does not lean on his spade first
 	d.body.global_position = _burial.world(s.to_yard(Vector2(v.x, v.y)))
 	d.body.rotation.y = _burial.facing(s.to_yard(Vector2(v.x, v.y)), s.at)
 	print("[SHOT] on the rim, pit %.2f m" % -_burial.floor_of(false))
 
 
-## The clock runs until one has been thrown in: the two turn back to the bier for the next.
+## The clock runs until one has been thrown in and no hands are full: they turn back to the bier for the next.
 func _until_one_lands() -> void:
 	Clock.hold(HOLD, false)
 	var had: int = _burial.common_in
 	for i: int in range(2400):
-		if _burial.common_in > had:
+		if _burial.common_in > had and not _burial.crew.busy():
 			break
 		await get_tree().physics_frame
 	Clock.hold(HOLD, true)
@@ -281,6 +285,8 @@ func _film(label: String, at: Vector3, from: Vector3, look: Vector3) -> void:
 	var every: int = clampi(_arg("every", "1").to_int(), 1, 2)
 	for i: int in range(8):
 		await get_tree().process_frame
+	if label == "digfilm":                               # only now, so that the step down is in the film from its start
+		_put_on_the_rim()
 	var pick: PackedFloat64Array = _arg("pick", "").split_floats(",", false)
 	for i: int in range(_arg("frames", "60").to_int()):
 		if not pick.is_empty() and not pick.has(float(i)):     # stepped, not drawn
