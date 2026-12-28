@@ -74,6 +74,8 @@ def run() -> None:
     F, U, V, N = (np.concatenate(a) for a in (F, U, V, N))
     me.from_pydata(V.tolist(), [], F.tolist())
     me.uv_layers.new(name="UVMap").data.foreach_set("uv", U.reshape(-1))
+    # the mesh contract of a skinned body (shaders/README.md): one segment, no wear. Without it no blood sticks to the hands
+    me.uv_layers.new(name="segment").data.foreach_set("uv", np.tile([0.5 / 16, 1.0], len(F) * 4))
     me.polygons.foreach_set("use_smooth", [True] * len(F))
     me.normals_split_custom_set_from_vertices(N.tolist())
     mat = bpy.data.materials.new("arms")

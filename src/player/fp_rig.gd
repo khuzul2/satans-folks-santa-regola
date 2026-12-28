@@ -275,7 +275,7 @@ func has_weapon() -> bool:
 	return weapon != null
 
 
-## Draws a weapon: loads its model, finds the grip markers, builds the sweep from the mesh bounds, raises it.
+## Draws a weapon: loads its model, finds the grip markers, builds the sweep from the weapon's hit box, raises it.
 func equip(w: WeaponDef, idle: Transform3D, animate: bool = true) -> void:
 	_off_t = 0.0 if animate and weapon != null and weapon.hands >= 2 and w.hands < 2 else 1.0
 	_off_from = _off_grip
@@ -329,7 +329,7 @@ func equip(w: WeaponDef, idle: Transform3D, animate: bool = true) -> void:
 	_butt_y = bounds.position.y
 	_surface = geometry.surface
 	_clusters = geometry.clusters
-	sweep = WeaponSweep.for_bounds(bounds, feel)
+	sweep = WeaponSweep.for_bounds(model.transform * w.hit_box if w.hit_box.has_volume() else bounds, feel)
 	_draw_t = 0.0 if animate else 1.0
 	visible = true
 	final_pose = _compose(idle, 0.0)

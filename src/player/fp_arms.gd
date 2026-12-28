@@ -89,7 +89,20 @@ var _wrap_mesh: MeshInstance3D
 var _wrap_bone: int = -1
 var _wrap_local: Transform3D = Transform3D.IDENTITY
 var _wrap_ratio: float = 0.01
+var _blood: ExactBody.Warm = null    # the map of the skin that blood binds to, read ahead: at the first blow it would take 0.1 s
 var freeze_sleeves: bool = false   # set while the rig re-aims the hands between two physics ticks: the sleeves are nodes the engine interpolates itself
+
+
+func _process(_delta: float) -> void:
+	if _blood == null or _blood.step():
+		_blood = null
+		set_process(false)
+
+
+func _exit_tree() -> void:
+	if _blood != null:
+		_blood.drop()
+		_blood = null
 
 
 func setup(c: CombatFeel) -> void:
@@ -104,6 +117,7 @@ func setup(c: CombatFeel) -> void:
 		mesh.layers = LAYER_MASK
 		mesh.extra_cull_margin = 4.0
 		mesh.set_surface_override_material(SURFACE, _skin_material())
+		_blood = ExactBody.warm(mesh.mesh, mesh.skin, true)
 	for s: StringName in SIDES:
 		sides[s] = _build_side(s)
 		sleeves[s] = []

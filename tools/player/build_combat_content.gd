@@ -197,6 +197,16 @@ const HIT_WRIST: Dictionary[String, Vector3] = {
 }
 
 
+## WeaponDef.hit_box: the boxes of the first models, which the fights were balanced on.
+const HIT_BOX: Dictionary[String, AABB] = {
+	"knife": AABB(Vector3(-0.03292, -0.0745, -0.0176), Vector3(0.05892, 0.33949998, 0.0352)),
+	"pitchfork": AABB(Vector3(-0.17943697, -0.4745, -0.023300884), Vector3(0.35887393, 1.6965001, 0.04660177)),
+	"club": AABB(Vector3(-0.08396072, -0.2185, -0.10383633), Vector3(0.18438809, 0.7965857, 0.19084604)),
+	"handaxe": AABB(Vector3(-0.03793432, -0.20386495, -0.022), Vector3(0.21893431, 0.5238649, 0.044)),
+	"sword": AABB(Vector3(-0.1, -0.1433, -0.0235), Vector3(0.2, 0.9543, 0.047)),
+}
+
+
 ## The style of `key`; with a carried arm authored for the weapon (fp_arms_carried.json) every swing starts and ends in that pose ("carried_idle").
 ## The waypoints between keep their paths: "rig_idle" / "keep_idle" stay as the pose they were authored from.
 static func carried_style(key: String) -> Dictionary:
@@ -484,6 +494,7 @@ func _write_weapon(key: String, style: Dictionary, move_ids: Array[StringName]) 
 	w.grip = grip_of(key)
 	if HIT_WRIST.has(key):
 		w.hit_wrist = HIT_WRIST[key]
+	w.hit_box = HIT_BOX[key]
 	var err: Error = ResourceSaver.save(w, WEAPONS_DIR + "%s.tres" % w.id)
 	print("[BUILD] weapon %s -> %s" % [w.id, error_string(err)])
 
