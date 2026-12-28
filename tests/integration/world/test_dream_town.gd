@@ -478,7 +478,10 @@ func test_the_keys_alone_get_through_the_talk_and_the_eye_finds_his_face() -> vo
 			* town.mestema.skeleton.get_bone_global_pose(town.mestema.skeleton.find_bone("Head")).origin
 	assert_true(head.y - town.mestema.global_position.y < 1.45, "he sits: %.2f" % (head.y - town.mestema.global_position.y))
 	var eye: Camera3D = _main.player.camera
-	assert_true((-eye.global_basis.z).dot(eye.global_position.direction_to(head)) > 0.995, "looking at his face")
+	# In the middle from side to side, and a little above it: the plate and Satan's sentence stand below (TalkTuning.face_at).
+	var seen: Vector2 = eye.unproject_position(head) / eye.get_viewport().get_visible_rect().size
+	assert_almost(seen.x, 0.5, 0.03, "looking at his face")
+	assert_true(seen.y > 0.25 and seen.y < 0.45, "and it stands clear of the plate: %.2f" % seen.y)
 	for i: int in range(12):
 		if _main.talks.talk == null:
 			break
