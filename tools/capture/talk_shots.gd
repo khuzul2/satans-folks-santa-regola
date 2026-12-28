@@ -2,7 +2,7 @@ extends Node
 ## Pictures of a talk in the running game: the first line, then after each answer of --picks (numbers from 1).
 ## With --words=<id>,<id> instead: a word of small talk from each, and the character page with a hood on.
 ## A silence is taken in its pause too. With --last the person dies at the end, for their last words.
-## With --sins also the Avarice marks and the needle. Arguments: --out=<folder> --hour=<h> --npc=<id> --picks=1,1 --sins --last. Nothing is saved; the 3D picture stays off until it is wanted (software rendering).
+## With --sins also the Avarice marks and the needle. Arguments: --out=<folder> --hour=<h> --npc=<id> --picks=1,1 --sins --last --known-as=<rumour id>. Nothing is saved; the 3D picture stays off until it is wanted (software rendering).
 
 const SETTLE: int = 14
 
@@ -13,6 +13,7 @@ var _picks: Array[int] = [1, 1]
 var _sins: bool = false
 var _last: bool = false
 var _words: PackedStringArray = []
+var _known_as: StringName = &""              # the village's name, with its rumour at the last stage
 
 
 func _ready() -> void:
@@ -29,6 +30,8 @@ func _ready() -> void:
 				_picks.append(n.to_int())
 		elif a.begins_with("--words="):
 			_words = a.trim_prefix("--words=").split(",")
+		elif a.begins_with("--known-as="):
+			_known_as = StringName(a.trim_prefix("--known-as="))
 		elif a == "--last":
 			_last = true
 		elif a == "--sins":
@@ -49,6 +52,11 @@ func _run() -> void:
 	var p: Player = main.player
 	p.feed(PlayerCommand.new())
 	var village: VillageDirector = VillageDirector.current()
+	if _known_as != &"":
+		Rumours.start(_known_as, false)
+		if Game.state.run.rumours.has(_known_as):
+			Game.state.run.rumours[_known_as]["stage"] = RumourRules.LAST_STAGE
+			Game.state.run.known_as = _known_as
 	if not _words.is_empty():
 		for id: String in _words:
 			var who: CombatActor = await _go_to(StringName(id), p, village)

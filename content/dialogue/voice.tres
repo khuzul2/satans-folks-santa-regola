@@ -110,17 +110,17 @@ after_key = &"VOICE_592825124_A"
 
 [sub_resource type="Resource" id="voice_mouth_line_16"]
 script = ExtResource("voice_mouth_line")
-who = Array[StringName]([&"npc_baker"])
-before_key = &"VOICE_1647576999_B"
-say_key = &"VOICE_1647576999_S"
-after_key = &"VOICE_1647576999_A"
+who = Array[StringName]([&"woman"])
+before_key = &"VOICE_2270817348_B"
+say_key = &"VOICE_2270817348_S"
+after_key = &"VOICE_2270817348_A"
 
 [sub_resource type="Resource" id="voice_mouth_line_17"]
 script = ExtResource("voice_mouth_line")
-who = Array[StringName]([&"npc_priest"])
-before_key = &"VOICE_1419190141_B"
-say_key = &"VOICE_1419190141_S"
-after_key = &"VOICE_1419190141_A"
+who = Array[StringName]([&"old"])
+before_key = &"VOICE_966391088_B"
+say_key = &"VOICE_966391088_S"
+after_key = &"VOICE_966391088_A"
 
 [resource]
 script = ExtResource("voice_def")

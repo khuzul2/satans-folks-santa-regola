@@ -1,0 +1,74 @@
+{
+  "id": "dlg_priest", "npc": "npc_priest", "start": "in",
+  "enough": "Silence is a prayer when God is asked. I asked you myself. Go.",
+  "shut": "The church is open. I am not.",
+  "last": [
+    {"say": "The first line. I never read them the first line.", "if": [{"flag": "priest_told_of_ledger"}]},
+    {"say": "Not you. I will not be absolved by you.", "if": [{"by_hand": true}]},
+    {"say": "Ring. Somebody ring for me."}],
+  "fallout": {"pride": "I knelt. In my own church, and not to the altar."},
+  "nodes": [
+    {"id": "in", "fork": [
+      {"to": "bloody", "if": [{"blood": 0.3}]},
+      {"to": "cold", "if": [{"status": [-2, -2]}]},
+      {"to": "shaken", "if": [{"flag": "priest_told_of_ledger"}]},
+      {"to": "again", "if": [{"flag": "met_priest"}]},
+      {"to": "first"}]},
+    {"id": "bloody", "say": "You come to me with blood on you. Wash first. Then confess.", "to": "bloody_on"},
+    {"id": "bloody_on", "fork": [
+      {"to": "cold", "if": [{"status": [-2, -2]}]},
+      {"to": "shaken", "if": [{"flag": "priest_told_of_ledger"}]},
+      {"to": "again", "if": [{"flag": "met_priest"}]},
+      {"to": "first"}]},
+    {"id": "cold", "say": "I pray for you. I do it from a distance."},
+    {"id": "first", "say": "You look at my church as if it owed you something. People who look like that seldom sing.", "silence": "tune", "do": [{"flag": "met_priest"}], "choices": [
+      {"say": "What do you write in the ledger?", "to": "ledger"},
+      {"say": "Why was a page cut from the parish register?", "to": "register"}]},
+    {"id": "again", "say": "You have come about your soul, or about my papers?", "voice": [{"kind": "memory", "if": [{"said": "housekeeper/refuses/cede"}], "say": "Ask him who irons his linen, and what she thinks of while she does it."}], "silence": "papers", "choices": [
+      {"say": "Lay the letter on the table...", "to": "laid", "if": [{"item": "itm_baron_letter"}]},
+      {"say": "There is something you should hear.", "to": "hear", "if": [{"truth": "any"}]},
+      {"say": "What do you write in the ledger?", "as": {"pride": "You will show me the ledger.", "ire": "Open the ledger, or I'll open the desk.", "avarice": "What is that ledger worth to Trento?", "lust": "You write late. Does nobody call you to bed?"}, "as_to": {"pride": "bishop", "avarice": "trento", "lust": "candle"}, "to": "ledger"},
+      {"say": "Why was a page cut from the parish register?", "to": "register"}]},
+    {"id": "register", "say": "Mice.", "silence": "clean_mice", "choices": [
+      {"say": "It was swept up off your floor, and somebody kept it.", "to": "swept", "if": [{"flag": "heard_page_swept"}, {"flag": "betrayed_housekeeper", "not": true}]},
+      {"say": "Mice don't cut straight.", "to": "straight"},
+      {"say": "Of course. Mice.", "to": "jug"}]},
+    {"id": "straight", "say": "Then they were pious mice. Leave the register where it lies.", "to": "jug"},
+    {"id": "ledger", "say": "One line for every year. Births, deaths, the price of wax. It would bore you.", "voice": [{"kind": "ear", "say": "He has thirty lines and has read you twenty-nine of them, every All Souls, aloud."}], "silence": "first_line", "choices": [
+      {"say": "Which year has the longest line?", "to": "refuses"},
+      {"say": "Wax is dear, I hear."}]},
+    {"id": "refuses", "say": "The one in which I was young. Kneel, if you came to confess. If you didn't, don't keep me standing.", "choices": [
+      {"cede": "pride", "whisper": "Thirty years on their knees in front of him. Let him learn how cold the stone is.", "say": "You kneel. I will stand.", "to": "kneels", "do": [{"flag": "priest_told_of_ledger"}]},
+      {"say": "Another time, Father."}]},
+    {"id": "kneels", "say": "It is colder than I thought.", "to": "kneels_2"},
+    {"id": "kneels_2", "say": "They asked me whether it was a sin. Forty people, with their hats in their hands. I said: it is a sin if we enjoy it. So everybody wept, and we did it."},
+    {"id": "shaken", "say": "Stand somewhere else. Not there. That is where I knelt.", "silence": "stone", "choices": [
+      {"say": "Lay the letter on the table...", "to": "laid", "if": [{"item": "itm_baron_letter"}]},
+      {"say": "There is something you should hear.", "to": "hear", "if": [{"truth": "any"}]},
+      {"say": "Why was a page cut from the parish register?", "to": "register"}]},
+    {"id": "hear", "fork": [
+      {"to": "hear_voices", "if": [{"truth": "tru_voices"}, {"truth": "tru_voices", "spoken": true, "not": true}]},
+      {"to": "hear_letters", "if": [{"truth": "tru_letters"}, {"truth": "tru_letters", "spoken": true, "not": true}]},
+      {"to": "hear_names", "if": [{"truth": "tru_names"}, {"truth": "tru_names", "spoken": true, "not": true}]},
+      {"to": "hear_dose", "if": [{"truth": "tru_dose"}, {"truth": "tru_dose", "spoken": true, "not": true}]},
+      {"to": "hear_chain"}]},
+    {"id": "hear_voices", "say": "Out here, where the birds can hear it. Then it isn't mine alone any more. I had thought that would feel lighter.", "do": [{"speak_truth": "tru_voices"}]},
+    {"id": "hear_letters", "say": "Where did you find it? No. Which one did you find? He wrote so many. I answered them all.", "do": [{"speak_truth": "tru_letters"}]},
+    {"id": "hear_names", "say": "You have read the back of it, then. I counted those hands. Mine was not up. I was holding the pen.", "do": [{"speak_truth": "tru_names"}]},
+    {"id": "hear_dose", "say": "I called it mercy. I have called it that every night since. Say it often enough and it is only a word.", "do": [{"speak_truth": "tru_dose"}]},
+    {"id": "hear_chain", "say": "For everybody. Is that what he wrote? Then the smith is the only honest man in my parish.", "do": [{"speak_truth": "tru_chain"}]},
+    {"id": "tune", "say": "You hummed it, just now. Do you know what you were humming? Nobody taught you that here.", "answers_of": "first"},
+    {"id": "papers", "say": "About my papers, then. People who come about their soul begin at once.", "answers_of": "again"},
+    {"id": "clean_mice", "say": "Mice with a knife. Yes. I hear myself.", "answers_of": "register"},
+    {"id": "first_line", "say": "You are waiting for the first line. So is everybody. They look at their shoes, but they wait.", "answers_of": "ledger"},
+    {"id": "stone", "say": "There is no mark on the stone. I looked for one."},
+    {"id": "bishop", "say": "Only the bishop says will to me, and he puts a seal under it.", "to": "ledger"},
+    {"id": "trento", "say": "Trento has shelves full of ledgers. They would thank you, and then they would ask your name.", "to": "ledger"},
+    {"id": "swept", "say": "Swept. Only one person sweeps there. Thank you. No, truly. Thank you.", "to": "swept_2", "do": [{"flag": "betrayed_housekeeper"}]},
+    {"id": "swept_2", "say": "I cut it out myself, since you ask. The knife slipped, and I bled on the margin. I was almost glad of that."},
+    {"id": "jug", "say": "You buy your garlic from that woman, I suppose. Ask her who carried the jug up the hill that evening. I only blessed it.", "do": [{"flag": "heard_of_the_jug"}]},
+    {"id": "laid", "say": "The bird's foot. I would know it in the dark. And below it, that is my own hand. How young it looks.", "to": "laid_2", "do": [{"item": "itm_baron_letter", "count": -1}, {"flag": "betrayed_hunter"}]},
+    {"id": "laid_2", "say": "It burns well. Old paper does. You had it from the hunter? You needn't say. He never could read, poor man, so he will not miss it."},
+    {"id": "candle", "say": "God calls me, at three, and it is always the same question. Mind your tongue in here.", "to": "ledger"}
+  ]
+}

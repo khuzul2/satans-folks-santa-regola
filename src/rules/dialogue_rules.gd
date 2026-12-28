@@ -29,6 +29,9 @@ static func _raw(cond: Cond, f: TalkFacts) -> bool:
 		return f.shadow >= shadow.min_level and f.shadow <= shadow.max_level
 	if cond is CondTruth:
 		var truth: CondTruth = cond as CondTruth
+		if truth.any:
+			return f.truths_found.any(func(id: StringName) -> bool:
+				return not f.truths_spoken.has(id) and (truth.among.is_empty() or truth.among.has(id)))
 		return (f.truths_spoken if truth.spoken else f.truths_found).has(truth.truth_id)
 	if cond is CondPennies:
 		return f.pennies >= (cond as CondPennies).amount
@@ -49,6 +52,29 @@ static func _raw(cond: Cond, f: TalkFacts) -> bool:
 		return (cond as CondWeather).weathers.has(f.weather)
 	if cond is CondByHand:
 		return f.by_hand
+	if cond is CondRumour:
+		var rumour: CondRumour = cond as CondRumour
+		return (f.traced if rumour.traced else f.rumours).has(rumour.rumour_id)
+	if cond is CondKnownAs:
+		return f.known_as == (cond as CondKnownAs).rumour_id
+	if cond is CondMayTellRumour:
+		return f.may_tell_rumour
+	if cond is CondGuilt:
+		var guilt: CondGuilt = cond as CondGuilt
+		return not f.guilt.is_empty() if guilt.kind == ConfessionalRules.ANY else f.guilt.has(guilt.kind)
+	if cond is CondStain:
+		var stain: CondStain = cond as CondStain
+		return not f.stains.is_empty() if stain.kind == ConfessionalRules.ANY else f.stains.has(stain.kind)
+	if cond is CondSins:
+		var sins: CondSins = cond as CondSins
+		var total: int = 0
+		for level: int in f.sins:
+			total += level
+		return total >= sins.min_total and total <= sins.max_total
+	if cond is CondBrink:
+		return f.brink
+	if cond is CondPenance:
+		return f.penance > 0
 	if cond is CondSaid:
 		return _said(cond as CondSaid, f.said)
 	push_error("DialogueRules: unknown condition %s" % cond.get_class())

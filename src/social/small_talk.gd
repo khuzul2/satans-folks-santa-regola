@@ -84,13 +84,16 @@ func speak(actor: CombatActor) -> bool:
 	var line: SmallTalkLine = null if his_s > 0.0 else _pick(actor, false)
 	if line == null and his_s <= 0.0:
 		return false
+	var told: StringName = &"" if line == null or line.first else Rumours.tell_line(classes_of(actor))
 	_spoken_s[actor.actor_id] = _now_s
 	var brain: VillagerBrain = actor.brain as VillagerBrain
 	var mood: VillageMood = brain.mood as VillageMood
 	if mood != null and mood.reaction != VillageRules.Reaction.NONE:
 		mood.end()
 	brain.heed_left_s = maxf(tuning.heed_s, his_s)
-	if line != null:
+	if told != &"":
+		Bus.line_said.emit(actor.actor_id, told)
+	elif line != null:
 		_say(actor.actor_id, line)
 	return true
 
@@ -131,7 +134,11 @@ func _greet_somebody() -> void:
 			continue
 		_greeted_h[a.actor_id] = Clock.absolute_hours()
 		_village_until_s = _now_s + tuning.greet_village_s
-		_say(a.actor_id, line)
+		var by_name: StringName = &"" if line.first else Rumours.greet_line(classes_of(a))
+		if by_name != &"":
+			Bus.line_said.emit(a.actor_id, by_name)
+		else:
+			_say(a.actor_id, line)
 		return
 
 
@@ -151,7 +158,7 @@ func _may_greet(a: CombatActor, player: Player, talks: TalkService) -> bool:
 		return false
 	if _greeted_h.has(a.actor_id) and Clock.absolute_hours() - _greeted_h[a.actor_id] < tuning.greet_again_hours:
 		return false
-	if TalkService.is_shut(a.actor_id):                  # who has had enough does not greet either
+	if TalkService.is_shut(a.actor_id) or Rumours.snubs(a.actor_id):      # who has had enough does not greet either
 		return false
 	if not talks.speaker_ready(a) or a.perception == null or not a.perception.sees_target:
 		return false

@@ -8,13 +8,15 @@ extends RefCounted
 const MAX_PLAIN_CHOICES: int = 4
 const MAX_OFFERS: int = 7                # with the way out, eight rows: the number keys 1 to 8
 const SERVICES: Array[StringName] = [&"heal"]
+const BODILESS_VOICES: Array[String] = ["npc_unholy", "npc_box_guest"]     # who speaks in the confessional and is no actor
 ## Property -> what the id refers to. A reference may name any definition (`any`).
 const REF_SINGLE: Array[String] = [
 	"combat_profile", "schedule_id", "weapon_id", "item_id", "truth_id", "deed_id", "place_id",
 	"output_id", "ammo_item", "npc_id", "witness_id", "second_source_id", "shop_id",
 ]
-const REF_ARRAY: Array[String] = ["loot", "move_ids", "next_moves"]
+const REF_ARRAY: Array[String] = ["loot", "move_ids", "next_moves", "among"]
 const REF_DICT_KEYS: Array[String] = ["ingredients", "inputs"]
+const POIS_PATH: String = "res://content_src/world/pois.json"     # a Truth's second source may be such a place
 const SCRIPT_VARIABLE: int = 4096     # PROPERTY_USAGE_SCRIPT_VARIABLE
 
 var failures: Array[String] = []
@@ -170,7 +172,7 @@ func _walk(res: Resource, owner: String) -> void:
 		var v: Variant = res.get(name)
 		if name.ends_with("_key"):
 			_check_text_key(str(v), owner, name)
-		elif name in REF_SINGLE:
+		elif name in REF_SINGLE and not (name == "npc_id" and _is_bodiless(res, str(v))):
 			_check_ref(str(v), owner, name)
 		if v is Array:
 			var arr: Array = v
@@ -190,6 +192,10 @@ func _walk(res: Resource, owner: String) -> void:
 			_walk(child, owner)
 
 
+static func _is_bodiless(res: Resource, npc_id: String) -> bool:
+	return res is DialogueDef and (res as DialogueDef).box != &"" and BODILESS_VOICES.has(npc_id)
+
+
 func _check_text_key(key: String, owner: String, field: String) -> void:
 	if key.is_empty() or text_keys.has(key):
 		return
@@ -204,10 +210,21 @@ func _check_ref(target: String, owner: String, field: String) -> void:
 	if target.is_empty():
 		return
 	if not defs.has(StringName(target)):
+		if field == "second_source_id" and _is_poi(target):
+			return
 		if target in waived_refs:
 			waived_used += 1
 			return
 		fail("missing_reference", "%s.%s -> %s" % [owner, field, target])
+
+
+func _is_poi(id: String) -> bool:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(POIS_PATH))
+	if not (parsed is Dictionary):
+		return false
+	var file: Dictionary = parsed
+	var list: Array = file.get("pois", [])
+	return list.any(func(p: Dictionary) -> bool: return str(p.get("id", "")) == id)
 
 
 func _check_actor(a: ActorDef) -> void:

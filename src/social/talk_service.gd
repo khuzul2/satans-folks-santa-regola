@@ -19,6 +19,7 @@ var tuning: TalkTuning = load(TalkTuning.PATH) as TalkTuning
 
 var _npc: StringName = &""
 var _dream: bool = false
+var _box: bool = false                        # a voice in the confessional: a Node3D speaks, the player sits
 var _speaker: Node3D = null
 var _brain: VillagerBrain = null
 var _player: Player = null
@@ -46,7 +47,7 @@ static func dialogue_for(npc_id: StringName) -> StringName:
 		_table.clear()
 		for res: Resource in Content.all_of(DialogueDef):
 			var def: DialogueDef = res as DialogueDef
-			if not def.dream and not _table.has(def.npc_id):
+			if not def.dream and def.box == &"" and not _table.has(def.npc_id):
 				_table[def.npc_id] = def.id
 	return _table.get(npc_id, &"")
 
@@ -121,7 +122,7 @@ func speaker_ready(a: CombatActor) -> bool:
 	return director == null or director.body_of(a.actor_id) != a or director.may_talk(a.actor_id)
 
 
-## Null = refused. A talk of the dream takes any Node3D for a speaker; its owner opens and closes it.
+## Null = refused. A talk of the dream or of the box takes any Node3D for a speaker; its owner opens and closes it.
 func open(dialogue_id: StringName, speaker: Node3D) -> Talk:
 	return _open(dialogue_id, speaker, &"")
 
@@ -143,10 +144,11 @@ func _open(dialogue_id: StringName, speaker: Node3D, at_node: StringName) -> Tal
 	if talk != null or p == null or speaker == null or not speaker.is_inside_tree() or not Content.has_def(dialogue_id):
 		return null
 	var def: DialogueDef = Content.get_def(dialogue_id) as DialogueDef
-	if def == null or not _player_ready(p) or (not def.dream and is_shut(def.npc_id)):
+	var bodiless: bool = def != null and (def.dream or def.box != &"")
+	if def == null or not _player_ready(p) or (not bodiless and is_shut(def.npc_id)):
 		return null
 	var actor: CombatActor = speaker as CombatActor
-	if not def.dream and (actor == null or actor.actor_id != def.npc_id or not speaker_ready(actor) or _flat(p, speaker) > tuning.reach_m):
+	if not bodiless and (actor == null or actor.actor_id != def.npc_id or not speaker_ready(actor) or _flat(p, speaker) > tuning.reach_m):
 		return null
 	var first: StringName = at_node if at_node != &"" else def.start_id
 	if DialogueRules.resolve(def, first, TalkFacts.gather(def.npc_id)) == null:
@@ -160,6 +162,7 @@ func _open(dialogue_id: StringName, speaker: Node3D, at_node: StringName) -> Tal
 	_speaker = speaker
 	_npc = def.npc_id
 	_dream = def.dream
+	_box = def.box != &""
 	_wounds = Game.state.player.wound_points
 	_open_frame = Engine.get_physics_frames()
 	_turn_s = 0.0
@@ -239,7 +242,7 @@ func _on_closed(reason: StringName) -> void:
 		_player.attack_wanted = false
 		_player.input.buffer.clear()         # the press that ended it does nothing else
 		if _player.state_id == PlayerFsm.Id.DIALOGUE:
-			_player.request_state(PlayerFsm.Id.FREE)
+			_player.request_state(PlayerFsm.Id.CONFESS if _box else PlayerFsm.Id.FREE)
 	Soul.set_check_blocked(CHECK, false)
 	Log.info(&"social", &"talk_closed", {"npc": npc, "reason": reason})
 	Bus.dialogue_ended.emit(npc)
@@ -287,6 +290,11 @@ func _on_served(service: StringName) -> void:
 	if service == Shop.HEAL and is_instance_valid(_player):
 		_player.wounds.apply_true_healing(0)
 		_wounds = 0                          # a new wound, however small, ends the talk
+
+
+## Whether the talk that is on is heard through the lattice: the player sits.
+func in_box() -> bool:
+	return talk != null and _box
 
 
 ## True while the talk keeps the player where they are (a service).
@@ -363,16 +371,24 @@ func _reason_to_end() -> StringName:
 		var director: VillageDirector = VillageDirector.current()
 		if director != null and director.body_of(actor.actor_id) == actor and director.is_called_away(actor.actor_id):
 			return &"forced"
-	return &"left" if _flat(_player, _speaker) > tuning.reach_m else &""
+	return &"left" if not _box and _flat(_player, _speaker) > tuning.reach_m else &""
 
 
 func _ease_look(delta: float) -> void:
 	if _turn_s >= tuning.turn_s:
 		return
 	_turn_s += delta
-	var to: Vector3 = _face_of(_speaker) - _player.camera.global_position
+	var face: Vector3 = _speaker.global_position if _box else _face_of(_speaker)     # the box's speaker is the head itself
+	var to: Vector3 = face - _player.camera.global_position
 	var k: float = smoothstep(0.0, 1.0, _turn_s / maxf(tuning.turn_s, 0.01))
 	_player.set_look(lerp_angle(_yaw_from, atan2(-to.x, -to.z), k), lerpf(_pitch_from, atan2(to.y, Vector2(to.x, to.z).length()), k))
+
+
+## Where the person who is being talked to has their mouth, for TalkVoice.
+func speaker_face() -> Vector3:
+	if not is_instance_valid(_speaker) or not _speaker.is_inside_tree():
+		return Vector3.ZERO
+	return _speaker.global_position if _box else _face_of(_speaker)
 
 
 ## The head bone of a speaker that has a `skeleton` (a CombatActor, a figure of the dream: one may sit), or a standing height.

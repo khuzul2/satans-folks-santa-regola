@@ -14,14 +14,16 @@ var eye_level: float = 0.0                   # as last drawn
 var flame_weight: float = 0.0                # as last drawn
 var dots: Array[MeshInstance3D] = []
 
-var _speaker: CombatActor
-var _holder: BoneAttachment3D = null
+var eyes_apart_m: float = 0.0               # of a speaker without a body (the lattice of the confessional)
+
+var _speaker: Node3D                        # a CombatActor, or the spot where a head would be, looking along its -x
+var _holder: Node3D = null
 var _forward: Vector3 = Vector3.ZERO         # out of the face, in the head bone's frame
 var _material: StandardMaterial3D
 var _pinned: bool = false
 
 
-func setup(speaker: CombatActor, seconds: float, p_tuning: VoiceTuning) -> void:
+func setup(speaker: Node3D, seconds: float, p_tuning: VoiceTuning) -> void:
 	_speaker = speaker
 	length_s = seconds
 	tuning = p_tuning
@@ -66,7 +68,8 @@ func _process(delta: float) -> void:
 func _show() -> void:
 	eye_level = 1.0 if _pinned else VoiceRules.eye_level(t, tuning)
 	flame_weight = 1.0 if _pinned else VoiceRules.flame_weight(t, length_s, tuning)
-	FlameMotion.draw_to(_speaker.global_position + Vector3.UP * SPEAKER_HEIGHT_M, flame_weight, tuning.flame_radius_m,
+	var up: float = SPEAKER_HEIGHT_M if _speaker is CombatActor else 0.0
+	FlameMotion.draw_to(_speaker.global_position + Vector3.UP * up, flame_weight, tuning.flame_radius_m,
 			tuning.flame_lean, tuning.flame_move_m)
 	if not is_instance_valid(_holder):
 		return
@@ -80,14 +83,24 @@ func _show() -> void:
 
 ## Two small points where this body's pupils are; a body whose eyes are not known shows none.
 func _mount_eyes() -> void:
-	var eyes: PackedVector3Array = VoiceEyes.of(_speaker, tuning)
-	if eyes.size() < 3:
-		return
+	var actor: CombatActor = _speaker as CombatActor
+	var eyes: PackedVector3Array = PackedVector3Array()
+	if actor == null:
+		var half: Vector3 = Vector3(0.0, 0.0, eyes_apart_m * 0.5)
+		eyes = PackedVector3Array([half, -half, Vector3.LEFT])
+		_holder = Node3D.new()
+		_holder.name = "VoiceEyes"
+		_speaker.add_child(_holder)
+	else:
+		eyes = VoiceEyes.of(actor, tuning)
+		if eyes.size() < 3:
+			return
+		var bone: BoneAttachment3D = BoneAttachment3D.new()
+		bone.name = "VoiceEyes"
+		bone.bone_name = VoiceEyes.HEAD
+		actor.skeleton.add_child(bone)
+		_holder = bone
 	_forward = eyes[2]
-	_holder = BoneAttachment3D.new()
-	_holder.name = "VoiceEyes"
-	_holder.bone_name = VoiceEyes.HEAD
-	_speaker.skeleton.add_child(_holder)
 	_material = StandardMaterial3D.new()
 	_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

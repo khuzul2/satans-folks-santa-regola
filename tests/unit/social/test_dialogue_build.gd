@@ -19,6 +19,9 @@ func test_the_committed_files_are_what_the_sources_build() -> void:
 		assert_eq(FileAccess.get_file_as_string(DialogueBuild.OUT_DIR.path_join(f)), build.files[f],
 				f + " (run tools/validate/build_dialogue.tscn)")
 	assert_eq(FileAccess.get_file_as_string(DialogueBuild.CSV_PATH), build.csv, "dialogue.csv")
+	assert_eq(FileAccess.get_file_as_string(DialogueBuild.VOICE_CSV_PATH), build.voice_csv, "voice.csv")
+	assert_eq(FileAccess.get_file_as_string(DialogueBuild.RUMOURS_CSV_PATH), build.rumours_csv, "rumours.csv")
+	assert_true(build.files.has("rumours.tres"), "the rumours are built too")
 	assert_true(build.files.has("small_talk.tres"), "small talk is built too")
 	assert_eq(FileAccess.get_file_as_string(DialogueBuild.SMALL_CSV_PATH), build.small_csv, "small_talk.csv")
 	assert_ne(tr(&"DLG_INNKEEPER_FIRST"), "DLG_INNKEEPER_FIRST", "the words are loaded")
@@ -140,3 +143,14 @@ func test_the_validator_knows_the_standing_rows() -> void:
 	var reached: ContentCheck = ContentCheck.new()
 	reached._check_dialogue(def)
 	assert_eq(reached.failures.size(), 0, "a `silence` target is reachable: %s" % str(reached.failures))
+
+
+## `truth: any` is written with the truths the talk speaks, and takes no `spoken`.
+func test_any_truth_counts_what_the_talk_speaks() -> void:
+	var nodes: String = "{\"id\":\"a\",\"say\":\"x\",\"choices\":[{\"say\":\"y\",\"to\":\"b\",\"if\":[{\"truth\":\"any\"%s}]}]},"
+	nodes += "{\"id\":\"b\",\"say\":\"z\",\"do\":[{\"speak_truth\":\"tru_names\"}]}"
+	var build: DialogueBuild = DialogueBuild.new()
+	var sources: Dictionary[String, String] = {"a.json": _file(nodes % "")}
+	assert_true(build.build(sources), str(build.errors))
+	assert_true(build.files["dlg_a.tres"].contains("any = true\namong = Array[StringName]([&\"tru_names\"])"), build.files["dlg_a.tres"])
+	assert_true(_errors(_file(nodes % ",\"spoken\":true")).contains("unknown key"))

@@ -1,0 +1,69 @@
+keys,en
+RUM_ASKER_GREET1,"I don't know anything, Asker. I wasn't there. I was ill. I was at my aunt's."
+RUM_ASKER_GREET2,"You look like somebody, Asker. My mother says so, and then she cries."
+RUM_ASKER_GREET3,"Ask me something easy, Asker."
+RUM_ASKER_NAME,the Asker
+RUM_ASKER_TELL1,Somebody said a thing aloud that isn't said aloud here. The old ones have gone very quiet.
+RUM_ASKER_TELL2,"They say you have a list, and that we are all on it, the dead as well."
+RUM_ASKER_TELL3,"They say you were in the cave with the others, thirty years ago, and that you have come back to ask us why."
+RUM_BED_TELL1,There is somebody in that bed at the inn. One isn't supposed to ask.
+RUM_BED_TELL2,"The innkeeper carries soup upstairs in the evening, and the bowl comes down empty."
+RUM_BED_TELL3,"They say it's a man with no hair and very long nails, and that the innkeeper cuts them for him on Saturdays."
+RUM_BELL_TELL1,The bell was late yesterday. Or we were early. They say he does it on purpose.
+RUM_BELL_TELL2,"They say the sacristan has stolen a quarter of an hour from each of us, every day, and keeps them up in the tower."
+RUM_BELL_TELL3,"My father died at noon, by the bell. Now I ask myself whether he need have died yet."
+RUM_BISHOP_GREET1,"God keep you, Little Bishop. We kneel every day. Both knees."
+RUM_BISHOP_GREET2,Little Bishop! Write to them that it was only the once.
+RUM_BISHOP_GREET3,"Would you bless the cow, Little Bishop? It doesn't have to be a long one."
+RUM_BISHOP_NAME,Little Bishop
+RUM_BISHOP_TELL1,"You were at Mass. People turned round, so they missed the blessing."
+RUM_BISHOP_TELL2,"They say you know the Latin better than the priest, and that he has noticed."
+RUM_BISHOP_TELL3,They say Trento sent you to see whether we kneel properly. My neighbour has been practising since Sunday.
+RUM_BUTCHER_GREET1,Butcher. We have nothing that needs killing today.
+RUM_BUTCHER_GREET2,"Mind the children, it's the Butcher."
+RUM_BUTCHER_GREET3,"Good day, Butcher. Good day. Good day."
+RUM_BUTCHER_NAME,the Butcher
+RUM_BUTCHER_TELL1,"Somebody was killed, and somebody saw it. That is all I'm going to say, and I didn't say it to you."
+RUM_BUTCHER_TELL2,"They say it was two. Two at least, and that afterwards the hands were wiped on the washing."
+RUM_BUTCHER_TELL3,"Seven, they say. And that one of them was still talking when he was already dead. People don't make up a thing like that."
+RUM_DRAUGHT_GREET1,I thought I felt a Draught.
+RUM_DRAUGHT_GREET2,"We've put a second bolt on, Draught. I'm telling you so that you needn't come and look."
+RUM_DRAUGHT_GREET3,"The Draught goes out by the door today. Well, well."
+RUM_DRAUGHT_NAME,the Draught
+RUM_DRAUGHT_TELL1,Somebody was in a house where nobody had asked them in.
+RUM_DRAUGHT_TELL2,They say you don't take anything. You only stand by the bed for a while.
+RUM_DRAUGHT_TELL3,"Ours was shut and bolted, and in the morning the chair was warm. We burned the chair."
+RUM_FINGERS_GREET1,"Morning, Light-Fingers. My hands are in my pockets, as you see."
+RUM_FINGERS_GREET2,"Ah, Light-Fingers. We're poor here. All of us. Very."
+RUM_FINGERS_GREET3,"I have counted the hens, Light-Fingers."
+RUM_FINGERS_NAME,Light-Fingers
+RUM_FINGERS_TELL1,Something is missing at a neighbour's. I'm not saying who was in the room.
+RUM_FINGERS_TELL2,"First it was a small thing. Now it's the spoons, the good ham and a wedding ring."
+RUM_FINGERS_TELL3,"They say you can take a ring off a finger while the finger is counting its beads. Show me your hands. No, don't."
+RUM_FIST_GREET1,"Nobody has said anything, Fist. Nobody has said anything at all."
+RUM_FIST_GREET2,"It's a quarter past, Fist. In case you were going to ask."
+RUM_FIST_GREET3,"Go ahead, Fist. You first. No, really."
+RUM_FIST_NAME,the Fist
+RUM_FIST_TELL1,"There was a fight, and it was over very quickly. One of them hadn't known yet that it was a fight."
+RUM_FIST_TELL2,They say he was only asked what time it was.
+RUM_FIST_TELL3,"They say you hit a horse, and that the horse apologised."
+RUM_FLOUR_GREET1,"No light in here, Candle, if it's all the same to you."
+RUM_FLOUR_GREET2,"Good morning, Candle. We've filled the buckets."
+RUM_FLOUR_GREET3,The Candle is up early. Or still up.
+RUM_FLOUR_NAME,the Candle
+RUM_FLOUR_TELL1,The baker's flour burned in the night. Flour! It went up like a prayer.
+RUM_FLOUR_TELL2,"They say somebody stood in front of it and held out both hands, as one does at a stove."
+RUM_FLOUR_TELL3,"They say it was done for a wager, and that the next one is about the mill."
+RUM_RED_GREET1,The Red Guest. You are nearly clean today.
+RUM_RED_GREET2,There goes the Red Guest. Look at the shoes. I always look at the shoes.
+RUM_RED_GREET3,"Not on my step, Red Guest. I've just scrubbed it."
+RUM_RED_NAME,the Red Guest
+RUM_RED_TELL1,Somebody at the inn doesn't wash. And it isn't mud.
+RUM_RED_TELL2,"They say the water ran red out of the inn yard, and that the cat wouldn't go near it."
+RUM_RED_TELL3,They say you wash every night and that it comes back. Like damp in a wall.
+RUM_SMITH_TELL1,"The smith waters his iron, they say. I don't know how. That's what is so clever about it."
+RUM_SMITH_TELL2,"A ploughshare of the smith's broke, and there was a hole in it. A hole! He sells us holes."
+RUM_SMITH_TELL3,"They say that the smith's own hammer broke in his hand, and that he laughed."
+RUM_WITCH_TELL1,The herbalist talks to her jars. My sister heard it through the shutter.
+RUM_WITCH_TELL2,"One of the jars answers. It has the voice of the old miller, my sister says, and he owes her money."
+RUM_WITCH_TELL3,"They say that there is one jar for each of us, and that mine is nearly full."

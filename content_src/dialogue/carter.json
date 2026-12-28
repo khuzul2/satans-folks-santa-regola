@@ -1,0 +1,59 @@
+{
+  "id": "dlg_carter", "npc": "npc_carter", "start": "in",
+  "enough": "The horse talks more. Mind the wheel.",
+  "shut": "I'm loading. When I'm not loading, I'm late.",
+  "last": [
+    {"say": "My boy knows the horse. Tell him the horse knows the way.", "if": [{"flag": "met_carter"}]},
+    {"say": "There is a letter. In the. No. It doesn't matter now."}],
+  "fallout": {"avarice": "I let somebody hold a letter up to my own lamp. Twenty years, and I never held it that long."},
+  "nodes": [
+    {"id": "in", "fork": [
+      {"to": "bloody", "if": [{"blood": 0.3}]},
+      {"to": "cold", "if": [{"status": [-2, -2]}]},
+      {"to": "after", "if": [{"flag": "carter_showed_letter"}]},
+      {"to": "again", "if": [{"flag": "met_carter"}]},
+      {"to": "first"}]},
+    {"id": "bloody", "say": "There's blood on you. Don't touch the horse, she knows what it is.", "to": "bloody_on"},
+    {"id": "bloody_on", "fork": [
+      {"to": "cold", "if": [{"status": [-2, -2]}]},
+      {"to": "after", "if": [{"flag": "carter_showed_letter"}]},
+      {"to": "again", "if": [{"flag": "met_carter"}]},
+      {"to": "first"}]},
+    {"id": "cold", "say": "No room on the cart. It's empty, yes. There's no room."},
+    {"id": "first", "say": "Don't stand behind her, she kicks. She doesn't mean it. She means it a little.", "silence": "horse", "do": [{"flag": "met_carter"}], "choices": [
+      {"say": "What is new in Trento?", "to": "trento"},
+      {"say": "Would you take me south?", "to": "south"}]},
+    {"id": "again", "say": "You're still here. People who come up with me usually ask by now when I'm going down.", "voice": [{"kind": "memory", "if": [{"said": "priest/refuses/cede"}], "say": "He'll be carrying a letter about you soon. Two pages. The priest's hand shook at the word knees."}], "silence": "going", "choices": [
+      {"say": "What is new in Trento?", "to": "trento"},
+      {"say": "Would you take me south?", "to": "south"},
+      {"say": "What do you carry for the priest?", "as": {"pride": "You will tell me what the priest sends.", "ire": "Which bag is the priest's? I can empty them all.", "avarice": "What does the priest pay you for silence?", "lust": "You have a warm voice. What does the priest whisper to you?"}, "as_to": {"ire": "bags", "avarice": "silence_price", "lust": "whispers"}, "to": "priest"}]},
+    {"id": "trento", "say": "The bishops have finished talking, after eighteen years. Now everybody knows what is a sin again. At the inns they drank to it for three days.", "to": "trento_2"},
+    {"id": "south", "say": "I would. I have taken three. Every time there's fog at the second bridge, and when we're through it, there's your church tower again.", "silence": "bridge", "choices": [
+      {"say": "But you get through.", "to": "through"},
+      {"say": "Then I'll stay a while."}]},
+    {"id": "through", "say": "I get through. I've thought about that. I think I'm let through, because somebody has to bring the flour."},
+    {"id": "priest", "say": "Letters down, letters up. I don't read them. It's a matter of honour, and of not being able to break a seal properly.", "voice": [{"kind": "ear", "say": "He reads well. He taught his boy with other people's letters."}], "silence": "honour", "choices": [
+      {"say": "You congratulated the captain before he had broken the seal.", "to": "caught", "if": [{"flag": "heard_carter_reads"}]},
+      {"say": "But you hold them up to the light.", "to": "refuses"},
+      {"say": "An honest man."}]},
+    {"id": "refuses", "say": "Everybody holds things up to the light. That's what light is for. Pass me that strap.", "choices": [
+      {"cede": "avarice", "whisper": "Everything on that cart belongs to somebody else. So why not to you, for as long as a lamp burns?", "say": "Then hold it up again. I want to have it too.", "to": "shows", "do": [{"flag": "carter_showed_letter"}]},
+      {"say": "Here is your strap."}]},
+    {"id": "shows", "say": "Here. There, you see it, backwards. \"The faithful are calm.\" He writes that every time. It's the only line he ever presses hard.", "to": "shows_2"},
+    {"id": "shows_2", "say": "And under it, small: \"How many more years?\" That he doesn't press at all."},
+    {"id": "after", "say": "I've looked at my lamp differently since. Don't ask me for another one.", "silence": "lamp", "choices": [
+      {"say": "What is new in Trento?", "to": "trento"},
+      {"say": "Would you take me south?", "to": "south"}]},
+    {"id": "horse", "say": "She likes you. She likes people who don't talk. I've been a disappointment to her.", "answers_of": "first"},
+    {"id": "going", "say": "At noon, if you wanted to know. You didn't ask. They always ask.", "answers_of": "again"},
+    {"id": "bridge", "say": "You've already tried it, on foot. I can see it by your boots. That mud is only there.", "answers_of": "south"},
+    {"id": "honour", "say": "All right. Mostly of the seal.", "answers_of": "priest"},
+    {"id": "lamp", "say": "My boy asked me what I see in it. I said: the wick."},
+    {"id": "bags", "say": "The grey one. There's a cheese in it for my boy. Leave the cheese.", "to": "priest"},
+    {"id": "silence_price", "say": "Nothing. That's how I know that he doesn't trust me.", "to": "priest"},
+    {"id": "trento_2", "say": "And your hunter asked me what it means when there is a bird's foot in the wax. I told him: that the letter isn't for you.", "do": [{"flag": "heard_wax_foot"}]},
+    {"id": "caught", "say": "That was stupid of me. My boy learns his letters from them. What else should he learn from, the horse?", "to": "caught_2"},
+    {"id": "caught_2", "say": "You want to know what the priest writes. \"The faithful are calm.\" Every time. It's the only line he ever presses hard.", "to": "shows_2", "do": [{"flag": "carter_showed_letter"}]},
+    {"id": "whispers", "say": "Mostly: be on time.", "to": "priest"}
+  ]
+}
