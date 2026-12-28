@@ -77,7 +77,7 @@ func test_the_stain_grows_with_the_blood_on_both_weapons() -> void:
 		var length: float = steel[2]
 		assert_true(points.size() > 500, label + ": steel points")
 		var own: Variant = (load("res://assets/forged/materials/held/mat_%s.tres" % str(metal[0])) as ShaderMaterial).get_shader_parameter(&"blood_held_reach")
-		var reach: float = _float(code, "blood_held_reach") if own == null else float(own)
+		var reach: float = _float(code, "blood_held_reach") if own == null else JsonUtil.to_float(own)
 		var one_mark: float = _covered(code, points, top, length, head, 0.15, reach)
 		var one_hit: float = _covered(code, points, top, length, head, 0.45, reach)
 		var full: float = _covered(code, points, top, length, head, 1.0, reach)
