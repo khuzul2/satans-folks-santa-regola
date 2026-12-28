@@ -37,6 +37,7 @@ const JUMP_HOURS: float = 0.1
 const HEAP_RECT: Rect2 = Rect2(0.65, -1.15, 1.05, 2.3)   # the spoil heap in the pit's own frame (x mirrored by the side)
 const HEAP_HIGH_M: float = 0.6
 const BLOCK_HIGH_M: float = 2.4
+const BIER_LOCAL: Vector2 = Vector2(0.0, 3.1)             # beside the common grave, on the church's side of it (BurialSpots moves it)
 const LAY_OUT_NEAR_M: float = 3.0
 const THROW_DEPTH: float = 0.12                           # what one spadeful may add while looked at, at most
 const THROW_FILL: float = 0.2

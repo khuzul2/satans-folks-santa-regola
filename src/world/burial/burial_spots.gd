@@ -11,7 +11,7 @@ const STEP_M: float = 0.3
 const STEPS: int = 9
 const ALONG: Array[float] = [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5, 2.0, -2.0, 2.6, -2.6]
 const BIER_HALF: Vector2 = Vector2(1.2, 0.55)        # in the common grave's frame: it lies along the pit
-const BIER_PLACES: Array[Vector2] = [Vector2(0.0, 3.1), Vector2(2.2, 3.1), Vector2(-2.2, 3.1), Vector2(0.0, 4.2), Vector2(2.2, 4.2),
+const BIER_PLACES: Array[Vector2] = [BurialDirector.BIER_LOCAL, Vector2(2.2, 3.1), Vector2(-2.2, 3.1), Vector2(0.0, 4.2), Vector2(2.2, 4.2),
 		Vector2(-2.2, 4.2), Vector2(3.9, 2.2), Vector2(-3.0, 2.2)]
 const SWING_AREA: Rect2 = Rect2(-2.2, 1.1, 4.4, 1.3)     # where the two stand to swing one in, in the common grave's frame
 
