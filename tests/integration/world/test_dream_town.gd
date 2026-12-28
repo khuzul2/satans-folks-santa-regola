@@ -668,6 +668,25 @@ func test_prewarming_reads_the_bake() -> void:
 	assert_eq(_main.get_child_count(), before)
 
 
+## On a pool thread the read can bring the first start of a build to a standstill (DreamTownBuild.request_bake).
+func test_the_bake_is_read_on_a_thread_of_its_own() -> void:
+	DreamTownBuild._town = null
+	DreamTownBuild.request_bake()
+	assert_not_null(DreamTownBuild._reader)
+	var pooled: ResourceLoader.ThreadLoadStatus = ResourceLoader.load_threaded_get_status(DreamTownBake.PATH)
+	assert_eq(pooled, ResourceLoader.THREAD_LOAD_INVALID_RESOURCE, "not asked of the pool")
+	var reader: Thread = DreamTownBuild._reader
+	DreamTownBuild.request_bake()
+	assert_true(DreamTownBuild._reader == reader, "asked twice, read once")
+	assert_true(DreamTownBuild.town().houses.size() > 20, "taken up by who needs it")
+	assert_null(DreamTownBuild._reader)
+	DreamTownBuild._town = null
+	DreamTownBuild.request_bake()
+	DreamTownBuild.finish_reading()                      # the game is left while it reads
+	assert_null(DreamTownBuild._reader)
+	assert_true(DreamTownBuild.town().houses.size() > 20)
+
+
 func test_the_village_is_a_dream_to_the_ears() -> void:
 	Clock.set_hour(22.0)
 	var music: MusicWorld = MusicWorld.new(_tree)
