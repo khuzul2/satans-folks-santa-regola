@@ -1,0 +1,86 @@
+{
+ "_comment": "The village's pollards (P3-159) from the player's eyes, for house_capture.gd --cams=pollard_cams.json: at the church, on the square, by the smithy, beside a house. pos and look are [x, metres above the ground, z].",
+ "conditions": [
+  {
+   "name": "night_lantern",
+   "hour": 23.0,
+   "lantern": true
+  },
+  {
+   "name": "noon",
+   "hour": 12.0
+  }
+ ],
+ "views": [
+  {
+   "name": "church",
+   "pos": [
+    -21.21,
+    1.65,
+    -34.25
+   ],
+   "look": [
+    -15.8,
+    2.3,
+    -32.8
+   ],
+   "fov": 66
+  },
+  {
+   "name": "church_near",
+   "pos": [
+    -18.43,
+    1.65,
+    -34.03
+   ],
+   "look": [
+    -15.8,
+    1.9,
+    -32.8
+   ],
+   "fov": 68
+  },
+  {
+   "name": "square",
+   "pos": [
+    -9.9,
+    1.65,
+    8.2
+   ],
+   "look": [
+    -15.77,
+    2.4,
+    10.53
+   ],
+   "fov": 68
+  },
+  {
+   "name": "smith",
+   "pos": [
+    33.1,
+    1.65,
+    34.67
+   ],
+   "look": [
+    37.7,
+    2.2,
+    30.81
+   ],
+   "fov": 66
+  },
+  {
+   "name": "house",
+   "pos": [
+    76.6,
+    1.65,
+    39.2
+   ],
+   "look": [
+    76.33,
+    2.3,
+    45.38
+   ],
+   "fov": 66
+  }
+ ]
+}

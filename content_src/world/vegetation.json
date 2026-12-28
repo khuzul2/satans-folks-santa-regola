@@ -516,7 +516,24 @@
   },
   "pollard": {
    "kind": "rock",
-   "mesh": "res://scenes/world/props/dressing/pollard.tscn",
+   "mesh": "res://assets/forged/nature/pollard-2.glb",
+   "own_shadow": true,
+   "far_meshes": [
+    [
+     "res://assets/forged/nature/pollard-2_lod1.glb",
+     25
+    ],
+    [
+     "res://assets/forged/nature/pollard-2_lod2.glb",
+     60
+    ]
+   ],
+   "others": [
+    {
+     "mesh": "res://assets/forged/nature/pollard-1.glb",
+     "far_meshes": [["res://assets/forged/nature/pollard-1_lod1.glb", 25], ["res://assets/forged/nature/pollard-1_lod2.glb", 60]]
+    }
+   ],
    "scale": [
     0.95,
     1.35
@@ -530,7 +547,24 @@
   },
   "pollard-bare": {
    "kind": "rock",
-   "mesh": "res://scenes/world/props/dressing/pollard_bare.tscn",
+   "mesh": "res://assets/forged/nature/pollard-3.glb",
+   "own_shadow": true,
+   "far_meshes": [
+    [
+     "res://assets/forged/nature/pollard-3_lod1.glb",
+     25
+    ],
+    [
+     "res://assets/forged/nature/pollard-3_lod2.glb",
+     60
+    ]
+   ],
+   "others": [
+    {
+     "mesh": "res://assets/forged/nature/pollard-4.glb",
+     "far_meshes": [["res://assets/forged/nature/pollard-4_lod1.glb", 25], ["res://assets/forged/nature/pollard-4_lod2.glb", 60]]
+    }
+   ],
    "scale": [
     0.95,
     1.35

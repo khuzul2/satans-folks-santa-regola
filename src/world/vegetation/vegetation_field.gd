@@ -25,7 +25,7 @@ extends Node3D
 ## trunk, that far to each side at scale 1 and as high as the trunk's body, on the layer Layers.SIGHT. Eyes stop there; bodies and things pass
 ## and meet the thin trunk alone. Faces and not a solid, so that whoever stands in the boughs is hidden by the trunk's far side only.
 ## A single mesh with the recipe key `others` (fallen logs, heaps of branches) comes in more shapes, one to a square; one with `lies` leans
-## with the ground under it instead of standing upright.
+## with the ground under it instead of standing upright. An entry is a path, or {mesh, far_meshes} where the shape has levels of its own (the pollards).
 ## Delivered as scenes/world/poi/poi_vegetation.tscn (PlaceLoader puts its origin on the ground at (0, 0);
 ## data holds absolute world coordinates, so children are offset by the node's global position).
 
@@ -91,7 +91,11 @@ func build() -> void:
 		var others: Array = JsonUtil.get_array(info, "others")
 		for k: int in range(others.size()):
 			var shape: Dictionary = info.duplicate()
-			shape["mesh"] = others[k]
+			if others[k] is Dictionary:
+				var own: Dictionary = others[k]                    # a tree brings its own lighter levels
+				shape.merge(own, true)
+			else:
+				shape["mesh"] = others[k]
 			_load_species(OTHER_NAME % [n, k + 1], shape)
 	var origin: Vector3 = global_position if is_inside_tree() else position
 	for entry: Variant in JsonUtil.get_array(data, "cells"):
@@ -172,7 +176,7 @@ func _load_species(species_name: String, info: Dictionary) -> void:
 				"shadows": kind == "rock" and JsonUtil.get_bool(info, "shadow", true),
 				"slot": 0,
 			})
-			_add_far_meshes(levels, JsonUtil.get_array(info, "far_meshes"))
+			_add_far_meshes(levels, JsonUtil.get_array(info, "far_meshes"), JsonUtil.get_bool(info, "own_shadow", false))
 			if not JsonUtil.get_array(info, "far_meshes").is_empty():
 				shape_offset = Vector3(0.0, shape_offset.y, 0.0)     # an old tree's crown reaches further to one side: its trunk stands on the axis
 		mesh_root.free()
@@ -181,8 +185,8 @@ func _load_species(species_name: String, info: Dictionary) -> void:
 
 
 ## Recipe key `far_meshes` of a single mesh: [[path, from this many metres on], ...], lighter meshes that take over with distance. The first of
-## them casts the shadow of the near one too.
-func _add_far_meshes(levels: Array[Dictionary], far: Array) -> void:
+## them casts the shadow of the near one too, unless `own_shadow` is set: a few single trees save a node each that way (the pollards).
+func _add_far_meshes(levels: Array[Dictionary], far: Array, own_shadow: bool) -> void:
 	for i: int in range(far.size()):
 		var entry: Array = far[i]
 		var packed: PackedScene = load(str(entry[0])) as PackedScene
@@ -202,7 +206,7 @@ func _add_far_meshes(levels: Array[Dictionary], far: Array) -> void:
 			near["tree"] = true                                # the player's Graphics level stretches these distances like the other trees'
 		levels[-1]["end"] = level["begin"]
 		levels[-1]["end_margin"] = 0.0
-		if i == 0:
+		if i == 0 and not own_shadow:
 			levels[0]["shadows"] = false
 			levels[0]["shadow_mesh"] = level["mesh"]
 			levels[0]["shadow_xform"] = level["xform"]
