@@ -34,6 +34,7 @@ class Digger:
 	var id: StringName
 	var body: CombatActor
 	var held: bool = false
+	var late: bool = false                   # the clock was set: to be put there at once, when the village can
 	var clip: StringName = &""
 	var at: Vector2 = Vector2.ZERO           # churchyard point they are sent to
 	var y: float = 0.0                       # below the ground in the pit
@@ -117,11 +118,13 @@ func muster(arrived: bool, within_s: float) -> void:
 		_drop(i)                                       # dead
 		_replace()
 	for d: Digger in diggers:
+		d.late = d.late or (arrived and not d.held)
 		if not d.held and not village.is_summoned(d.id):
 			var at: Vector2 = _wait_spot(diggers.find(d))
 			var to: Vector3 = _dir.world(at)
-			if village.summon(d.id, to, _dir.facing(at, _dir.grave()), arrived, within_s):
+			if village.summon(d.id, to, _dir.facing(at, _dir.grave()), d.late, within_s):
 				d.at = at
+				d.late = false
 
 
 func _add(id: StringName) -> void:
@@ -156,20 +159,27 @@ func flee() -> void:
 	_replace()
 
 
-## Everybody back to their day.
+## Everybody back to their day, for now: the morning's two are sent for again when it goes on (after an ambush, or when the
+## player comes near).
 func dismiss() -> void:
-	for i: int in range(diggers.size() - 1, -1, -1):
-		_drop(i)
+	for d: Digger in diggers:
+		_let_off(d)
 	_end_carry(true)
 
 
-func _drop(i: int) -> void:
-	var d: Digger = diggers[i]
+func _let_off(d: Digger) -> void:
 	var village: VillageDirector = VillageDirector.current()
 	_take_spade(d)
 	if village != null:
 		village.release(d.id)
 		village.dismiss(d.id)
+	d.held = false
+	d.body = null
+	d.clip = &""
+
+
+func _drop(i: int) -> void:
+	_let_off(diggers[i])
 	diggers.remove_at(i)
 
 

@@ -112,6 +112,9 @@ func _child(n: String) -> Node3D:
 
 
 func _exit_tree() -> void:
+	if VillageDirector.current() != null:                  # nobody stays in our hands
+		_release_mourners()
+		crew.dismiss()
 	PitCuts.set_open([] as Array[PitCuts.Cut])
 	if Bus.actor_damaged.is_connected(_on_actor_damaged):
 		Bus.actor_damaged.disconnect(_on_actor_damaged)
@@ -179,8 +182,8 @@ func refresh(seen_matters: bool = true) -> void:
 	if active:
 		facts = f
 		plot = f.grave
-		if not fled and _fight_near():
-			flee_all()
+		if not fled and (_fight_near() or mourners.any(_is_dead)):
+			flee_all()                        # a death at the grave scatters them
 		_bring_up(seen_matters, h)
 		_people(seen_matters, h, jumped)
 		if fled:
@@ -318,6 +321,10 @@ func _room() -> bool:
 		if a.body != CombatActor.Body.DEAD and not a.civil:    # the village's people have a limit of their own (VillageDirector)
 			live += 1
 	return live + 9 <= ACTOR_LIMIT
+
+
+static func _is_dead(a: CombatActor) -> bool:
+	return is_instance_valid(a) and a.body == CombatActor.Body.DEAD
 
 
 func _fight_near() -> bool:
@@ -598,7 +605,7 @@ func dead_to_carry(own: bool) -> Node3D:
 
 ## Put down again where it lay (the two ran off).
 func put_back() -> void:
-	if carried == null or not is_instance_valid(carried):
+	if carried == null or not is_instance_valid(carried) or not carried.is_inside_tree():
 		return
 	if carried == _own_dead:
 		var s: BurialRules.Site = site_now()
@@ -913,13 +920,17 @@ static func scare(a: CombatActor) -> void:
 func _pit_rect() -> Rect2:
 	var own: Rect2 = Rect2(-0.55, -1.15, 1.1, 2.3)
 	if pit != null and pit.has_method(&"cut_rect"):
-		own = pit.call(&"cut_rect")
+		var cut: Rect2 = pit.call(&"cut_rect")
+		if cut.has_area():                       # none while it is not dug: the ground it will take
+			own = cut
 	return own
 
 
 func _common_rect() -> Rect2:
 	if common != null and common.has_method(&"cut_rect"):
-		return common.call(&"cut_rect")
+		var cut: Rect2 = common.call(&"cut_rect")
+		if cut.has_area():
+			return cut
 	return Rect2(-2.29, -1.14, 4.58, 2.28)
 
 
