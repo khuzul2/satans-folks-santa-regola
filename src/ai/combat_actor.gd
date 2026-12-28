@@ -169,6 +169,8 @@ func _ready() -> void:
 	space = ActorSpaceTuning.load_default()
 	capsule_radius = _scene_capsule_radius()
 	nav = get_node_or_null("NavigationAgent3D") as NavigationAgent3D
+	_repath_ticks = REPATH_TICKS + _bodies_made % REPATH_SPREAD
+	_bodies_made += 1
 	if not dormant:
 		finish_build()
 		_join()
@@ -779,6 +781,11 @@ func lunge(dir: Vector3, speed: float) -> void:
 
 const REPATH_M: float = 0.1
 const REPATH_TICKS: int = 15           # ...and no longer than this: the mesh under it may have changed (streaming)
+const REPATH_SPREAD: int = 6           # ...each body a little later than the next, or all who set out together search in one tick for good
+const REPATH_LOST_TICKS: int = 120     # there is no way to it: such a search goes through the whole valley (3 to 5 ms)
+const REPATH_SHORT_M: float = 1.0      # a path that ends farther than this from the goal does not lead there
+static var _bodies_made: int = 0
+var _repath_ticks: int = REPATH_TICKS
 var _repath_at: int = 0
 
 ## Toward a point, by the navigation mesh when the map has one, straight otherwise (with feelers when the archetype has them).
@@ -788,7 +795,10 @@ func go_to(point: Vector3, speed: float) -> void:
 		# set anew, the path is searched anew (a millisecond in the village): a standing goal keeps its path a moment
 		if nav.target_position.distance_squared_to(point) > REPATH_M * REPATH_M or Engine.get_physics_frames() >= _repath_at:
 			nav.target_position = point
-			_repath_at = Engine.get_physics_frames() + REPATH_TICKS
+			_repath_at = Engine.get_physics_frames() + _repath_ticks
+			nav.get_next_path_position()          # searched here
+			if _path_falls_short(point):
+				_repath_at += REPATH_LOST_TICKS
 		if not nav.is_navigation_finished():
 			dest = _next_corner()
 	elif archetype.feeler_steering:
@@ -796,6 +806,14 @@ func go_to(point: Vector3, speed: float) -> void:
 		wish(way, speed)
 		return
 	wish(dest - global_position, speed)
+
+
+func _path_falls_short(point: Vector3) -> bool:
+	var path: PackedVector3Array = nav.get_current_navigation_path()
+	if path.is_empty():
+		return false                              # no map yet: asked again as usual
+	var end: Vector3 = path[path.size() - 1]
+	return Vector2(end.x - point.x, end.z - point.z).length() > REPATH_SHORT_M
 
 
 ## P3-101: the corner to walk to. The baked ground lies up to a metre off the true one between its samples (BakeNav), and the agent counts a
