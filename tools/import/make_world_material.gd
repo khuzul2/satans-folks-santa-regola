@@ -47,6 +47,19 @@ static func make(set_name: String, params: Dictionary = {}) -> ShaderMaterial:
 const TERRAIN_KEPT: Array[StringName] = [&"use_ctl", &"ground_ctl", &"road_mud", &"cobble_stones", &"inn_bake"]
 
 
+## The ground's four sets: the folder of each and its pictures, named as the shader names them. The mud is the terrain's own
+## (tools/forge/ground/mud.py); its relief picture holds occlusion, height and roughness.
+const TERRAIN_SETS: Dictionary[String, String] = {
+	"mud": "tex_ground_mud", "forest_floor": "tex_forest_floor", "rock": "tex_rock", "cobble": "tex_cobble",
+}
+const TERRAIN_LAYERS: Dictionary[String, Array] = {
+	"mud": ["albedo.webp", "normal.webp", "relief.webp"],
+	"forest_floor": ["albedo.png", "normal.png", "roughness.png", "ao.png"],
+	"rock": ["albedo.png", "normal.png", "roughness.png", "ao.png"],
+	"cobble": ["albedo.png", "normal.png", "roughness.png", "ao.png", "height.png"],
+}
+
+
 ## P3-97: the ground is drawn after the other opaque things, so that what stands in front of it spares its costly shading.
 ## Measured (2560x1440, two rounds, ten views): 1.6 to 17 % less GPU time than without it, pictures the same; why is not
 ## proven. The copy for the crypt cover has it too.
@@ -69,13 +82,9 @@ static func make_terrain() -> ShaderMaterial:
 	if current != null:
 		for name: StringName in TERRAIN_KEPT:
 			mat.set_shader_parameter(name, current.get_shader_parameter(name))
-	var layers: PackedStringArray = ["mud", "forest_floor", "rock", "cobble"]
-	for layer: String in layers:
-		for key: String in ["albedo", "normal", "roughness", "ao"]:
-			var path: String = SET_DIR + "tex_" + layer + "/" + key + ".png"
-			var tex: Texture2D = load(path) as Texture2D
-			var uniform_name: String = "tex_" + layer + "_" + key
-			mat.set_shader_parameter(StringName(uniform_name), tex)
+	for layer: String in TERRAIN_LAYERS:
+		for key: String in TERRAIN_LAYERS[layer]:
+			mat.set_shader_parameter(StringName("tex_" + layer + "_" + key.get_basename()), load(SET_DIR + TERRAIN_SETS[layer] + "/" + key) as Texture2D)
 	return mat
 
 

@@ -1,9 +1,0 @@
-{
-  "id": "handaxe",
-  "kind": "sculpt",
-  "builder": "handaxe",
-  "params": {},
-  "ad_row": "Handaxe",
-  "budget_triangles": 1600,
-  "target_length_m": 0.52
-}

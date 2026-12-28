@@ -9,22 +9,24 @@ const WEAPON_DIR: String = "res://content/weapons/"
 static var _cache: Dictionary[StringName, Vector3] = {}
 
 
-## The tip offset for an archetype: its actor's weapon model, placed by the archetype's hand mount, farthest corner from the grip.
+## The tip offset for an archetype: its actor's weapon (WeaponDef.hit_box), placed by the archetype's hand mount, farthest corner from the grip.
 static func of(arch: ArchetypeDef) -> Vector3:
 	if _cache.has(arch.id):
 		return _cache[arch.id]
 	var offset: Vector3 = Vector3.ZERO
 	var weapon: WeaponDef = _weapon_of(arch)
 	if weapon != null and weapon.model != null:
-		var node: Node3D = weapon.model.instantiate() as Node3D
-		var box: AABB = _local_bounds(node, Transform3D.IDENTITY)
+		var box: AABB = weapon.hit_box
+		if not box.has_volume():
+			var node: Node3D = weapon.model.instantiate() as Node3D
+			box = _local_bounds(node, Transform3D.IDENTITY)
+			node.free()
 		var best: Vector3 = Vector3.ZERO
 		for i: int in range(8):
 			var corner: Vector3 = box.get_endpoint(i)
 			if corner.length() > best.length():
 				best = corner
 		offset = ActorGrip.weapon_place_in_clip(arch) * best
-		node.free()
 	_cache[arch.id] = offset
 	return offset
 

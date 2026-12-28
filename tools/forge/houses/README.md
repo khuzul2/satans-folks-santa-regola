@@ -10,6 +10,12 @@ and doors of single boards with iron straps. Rooms, roofs, panes, lamps, collisi
 2. `godot --headless --path . res://tools/world/bake_buildings.tscn -- --only=<id>` bakes the house. Where a shell
    exists, `HouseShell` (tools/world/house_shell.gd) says which of the kit's pieces and triangles give way to it.
 
+The church has its inside forged too: `build.py poi_church_nave` writes `poi_church_nave.shell` and `nave_things.json` (the
+wicks and what stops the player). `author_village.tscn -- --only=poi_church` builds the solids from it, the bake hangs the shell
+into the church as its "Room", drawn from nearby only, and a coarse part of it ("shadow") casts its shadows. After a change,
+bring the church's wicks in `content/light/living_flames.tres` to those of `nave_things.json`, then run
+`bake_candle_wax.tscn` and the bounced light (`tools/forge/rooms`).
+
 The two door leaves: `build.py door_flat door_round`, then `godot --headless --path . res://tools/world/house_doors.tscn`.
 The surfaces: `surfaces.py` fetches the scans from Poly Haven (CC0) and the height picture that bends the rubble.
 
@@ -20,6 +26,9 @@ The surfaces: `surfaces.py` fetches the scans from Poly Haven (CC0) and the heig
 | `mesh.py` | the shapes, each with its levels of detail |
 | `roof.py` | split shingles, purlins and gables of the better houses |
 | `church.py` | the church's nave: stone gables, round windows, buttresses, the great door |
+| `nave.py` | the church's inside: limewashed walls with deep window splays, floor slabs, the open roof |
+| `nave_things.py` | altar with its cloth and candles, candle wheel, votive lights, benches, holy water stoup |
+| `rood.py` | the carved Christ in his robe over the altar |
 | `market_cross.py` | the cross in the square on its steps |
 | `build.py` | puts a house together and writes the shell |
 

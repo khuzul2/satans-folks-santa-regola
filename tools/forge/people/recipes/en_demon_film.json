@@ -1,7 +1,9 @@
 {
+ "stands": "Demon_Idle",
  "cloak_even": 14,
  "sex": "male",
  "fights": true,
+ "drapes": false,
  "ages": {
   "young": 0.5,
   "old": 0.5

@@ -2,29 +2,29 @@
   "ad_row": "Pitchfork",
   "bounds": {
     "max": [
-      0.1794,
-      1.222,
-      0.0233
+      0.1791,
+      1.2215,
+      0.023
     ],
     "min": [
-      -0.1794,
-      -0.4745,
-      -0.0233
+      -0.1788,
+      -0.4748,
+      -0.0234
     ],
     "size": [
-      0.3588,
-      1.6965,
-      0.0466
+      0.358,
+      1.6963,
+      0.0464
     ]
   },
-  "budget_triangles": 1600,
-  "builder": "held_sculpt.pitchfork",
-  "bytes": 57364,
+  "budget_triangles": 24000,
+  "builder": "tools/forge/weapons/weapons.py",
+  "bytes": 549076,
   "file": "assets/forged/held/pitchfork.glb",
   "id": "pitchfork",
   "kind": "made",
-  "length_error_pct": 0.38,
-  "length_m": 1.6965,
+  "length_error_pct": 0.37,
+  "length_m": 1.6963,
   "length_ok": true,
   "markers": {
     "grip_main": [
@@ -39,13 +39,12 @@
     ]
   },
   "materials": [
-    "held_ash",
-    "held_forged",
-    "held_leather"
+    "held_pitchfork_grip",
+    "held_pitchfork_metal"
   ],
-  "source": "made: Blender script tools/forge/held_sculpt.py (CC0, no third-party geometry)",
+  "source": "made: tools/forge/weapons (CC0, no third-party geometry)",
   "target_length_m": 1.69,
   "tolerance_pct": 3.0,
-  "triangles": 1324,
+  "triangles": 17048,
   "units": "metres, Y up, forward -Z (Godot)"
 }

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ClothSwayTuning" format=3]
+
+[ext_resource type="Script" path="res://src/ai/cloth_sway_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+omega_rad_s = 4.2
+zeta = 0.35
+drag_per_mps = 0.185
+inertia = 0.08
+behind_m = 0.2
+velocity_smooth_s = 0.08
+most_speed_mps = 8.0
+wind_share = 1.6
+breeze_per_wind = 0.25
+limit_from = 0.7
+upright_dot = 0.85
+lying_dot = 0.5
+gap_s = 0.5
+teleport_m = 2.0
+roof_check_s = 0.5
+roof_fade_s = 1.0
+far_fade_s = 0.3
+full_under_m = 8.0
+half_under_m = 15.0
+quarter_under_m = 25.0

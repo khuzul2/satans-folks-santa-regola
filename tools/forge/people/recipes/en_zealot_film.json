@@ -1,4 +1,5 @@
 {
+ "stands": "Zealot_Guard",
  "sex": "male",
  "fights": true,
  "bends": ["run_l", "run_r", "guard", "smash", "lunge", "brace", "slash", "zeal", "heave", "scythe", "swing", "crouch", "sidle"],

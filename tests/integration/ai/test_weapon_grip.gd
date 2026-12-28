@@ -63,7 +63,10 @@ func _seen(a: CombatActor, bone: String) -> Vector3:
 
 ## The handle as it is drawn: [a point low on its axis, a point high on it, (its radius, 0, 0)], in the world.
 func _handle(a: CombatActor) -> Array[Vector3]:
-	var mi: MeshInstance3D = a.weapon_node.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var faces: PackedVector3Array = PackedVector3Array()          # of all its parts, in the weapon's frame
+	for part: Node in a.weapon_node.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = part as MeshInstance3D
+		faces.append_array(a.weapon_node.global_transform.affine_inverse() * mi.global_transform * mi.mesh.get_faces())
 	var ends: Array[Vector3] = []
 	var radius: float = 0.0
 	var spans: Array[Vector2] = [Vector2(-0.155, -0.12), Vector2(-0.03, 0.02)]
@@ -72,11 +75,11 @@ func _handle(a: CombatActor) -> Array[Vector3]:
 	for span: Vector2 in spans:
 		var box: AABB = AABB()
 		var first: bool = true
-		for v: Vector3 in mi.mesh.get_faces():
+		for v: Vector3 in faces:
 			if v.y > span.x and v.y < span.y:
 				box = AABB(v, Vector3.ZERO) if first else box.expand(v)
 				first = false
-		ends.append(mi.global_transform * box.get_center())
+		ends.append(a.weapon_node.global_transform * box.get_center())
 		radius = maxf(radius, box.size.x * 0.5)
 	ends.append(Vector3(radius, 0.0, 0.0))
 	return ends

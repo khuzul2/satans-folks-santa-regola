@@ -20,3 +20,4 @@ butler_creds
 .claude/settings.local.json
 .claude/worktrees/
 content_src/world/out/preview*.png
+content_src/models/arms/fp_skin_*.png

@@ -163,7 +163,7 @@ func tick(_delta: float, tick_n: int, now_s: float, resync: bool) -> void:
 	for id: StringName in mothers:
 		var mother: Mother = mothers[id]
 		var p: VillageDirector.Person = director._person(id)
-		if p.dead or not director._places.has(p.home):
+		if p.dead or not director._places.has(p.home) or p.errand != null:      # called to the well: the infant stays in its cradle
 			continue
 		if resync or tick_n % CALM_EVERY == 0:
 			mother.calm = _calm(p)

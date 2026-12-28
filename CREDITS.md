@@ -10,7 +10,7 @@ Everything in this game is CC0, public domain, or made for the game, with the ex
 - Author: DJMaesen
 - Source: https://sketchfab.com/3d-models/first-person-arms-e3c42c05b22944e5839deb8e003f0987
 - Licence: Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
-- Changes: the meshes and textures were modified for this game: the model was rescaled and its upper arm and forearm lengthened, its bones were renamed and reduced to the game's skeleton, its normals were rebuilt, and its colour, roughness and ambient occlusion maps were colour graded (black gloves and sleeve to aged leather and wool, a working man's skin tone, matte surfaces). The modified files are `assets/forged/fp_arms/`. The original files are not part of this repository.
+- Changes: only the skeleton and its rest pose are used, rescaled, its upper arm and forearm lengthened, its bones renamed and reduced. The hands, the sleeves and all textures on it were made for this game. The files are `assets/forged/fp_arms/` and `content_src/models/arms/fp_arms_skeleton.glb` (the skeleton with an earlier, modified state of the artist's hands, to which the grips were fitted).
 
 "First Person arms" by DJMaesen (https://sketchfab.com/3d-models/first-person-arms-e3c42c05b22944e5839deb8e003f0987), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
 

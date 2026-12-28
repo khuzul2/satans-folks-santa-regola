@@ -3,28 +3,28 @@
   "bounds": {
     "max": [
       0.181,
-      0.32,
-      0.022
+      0.322,
+      0.0195
     ],
     "min": [
-      -0.0379,
-      -0.2039,
-      -0.022
+      -0.0389,
+      -0.2037,
+      -0.0197
     ],
     "size": [
-      0.2189,
-      0.5239,
-      0.044
+      0.2199,
+      0.5257,
+      0.0391
     ]
   },
-  "budget_triangles": 1600,
-  "builder": "held_sculpt.handaxe",
-  "bytes": 37996,
+  "budget_triangles": 24000,
+  "builder": "tools/forge/weapons/weapons.py",
+  "bytes": 584012,
   "file": "assets/forged/held/handaxe.glb",
   "id": "handaxe",
   "kind": "made",
-  "length_error_pct": 0.75,
-  "length_m": 0.5239,
+  "length_error_pct": 1.1,
+  "length_m": 0.5257,
   "length_ok": true,
   "markers": {
     "grip_main": [
@@ -34,14 +34,12 @@
     ]
   },
   "materials": [
-    "held_ash",
-    "held_blade",
-    "held_forged",
-    "held_leather"
+    "held_handaxe_grip",
+    "held_handaxe_metal"
   ],
-  "source": "made: Blender script tools/forge/held_sculpt.py (CC0, no third-party geometry)",
+  "source": "made: tools/forge/weapons (CC0, no third-party geometry)",
   "target_length_m": 0.52,
   "tolerance_pct": 3.0,
-  "triangles": 848,
+  "triangles": 18776,
   "units": "metres, Y up, forward -Z (Godot)"
 }

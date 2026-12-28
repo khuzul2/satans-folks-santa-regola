@@ -13,7 +13,7 @@ const GROUP: StringName = &"place_loader"
 const CONFESSIONAL_SCENE: String = "res://scenes/props/forged/confessional.tscn"
 ## Where the middle of the confessional's back stands, from the church's origin: seven metres in from the great door, a hand's breadth
 ## off the right-hand wall, where the painted dance outside leaves no window. The nave has no walking ground for villagers, so no bake knows of it.
-const CONFESSIONAL_AT: Vector3 = Vector3(3.75, 0.13, -8.0)
+const CONFESSIONAL_AT: Vector3 = Vector3(3.33, 0.13, -8.0)
 const CONFESSIONAL_YAW_DEG: float = -90.0      # its front to the nave
 
 var placed: Dictionary[StringName, Node3D] = {}

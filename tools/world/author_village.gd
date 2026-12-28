@@ -70,6 +70,8 @@ const GRAVE_CROSS_SOLID: Vector3 = Vector3(0.5, 0.95, 0.22)
 ## Running numbers of the pieces whose names saves, rules and tests know.
 const FIRST_SQUARE_LANTERN: int = 5
 const ALTAR_LIGHT: int = 68
+const NAVE_THINGS: String = "res://content_src/houses/nave_things.json"
+const OIL_LAMP_AT: Vector3 = Vector3(0.56, 2.45, -9.78)      # over its flame (OIL_LAMP_AT in tools/forge/houses/nave_things.py)
 const FIRST_TOWER_PIECE: int = 73
 const PORCH_LAMP: int = 189
 ## The Dance of Death on the long wall towards the graves (tools/forge/paint_dance.py): the picture, where it hangs and its torn sheet.
@@ -551,14 +553,14 @@ func _church(b: VillageBuilder, y: VillageBuilder) -> void:
 	b.mod("ru/wall-arch-gothic", Vector3(0.0, 0.0, z0), 0.0)
 	_great_doors(b, Vector3(0.0, 0.0, z0))
 	b.box(Vector3(4.4, 0.16, 1.6), Vector3(0.0, 0.0, z0 + 0.55), "mat_church_stone")
-	# Altar and candles inside, seen through the windows.
-	b.mod("gy/altar-stone", Vector3(0.0, 0.1, nave_end + 1.4), 0.0, 2.0)
-	b.mod("ru/candles-1", Vector3(-0.7, 1.0, nave_end + 1.4), 0.0)
+	# The inside is forged (tools/forge/houses/nave.py) and comes with the bake; here only what of it is solid.
+	_nave_solids(b)
 	b.number(ALTAR_LIGHT)
 	b.lamp(Vector3(0.0, 2.2, nave_end + 2.5), LAMP_WARM, 3.5, 14.0, "altar_light")
 	b.lamp(Vector3(0.0, 2.6, -6.0), LAMP_WARM, 3.0, 14.0, "nave_light")
-	# Roof and gables. A last course of stone closes the walls up to the tiles: the nave's light showed under the eaves.
 	b.extra = true
+	b.lamp(OIL_LAMP_AT, LAMP_WARM, 2.2, 2.6, "oil_lamp").omni_attenuation = 1.0      # it reaches the carved Christ and no wall
+	# Roof and gables. A last course of stone closes the walls up to the tiles: the nave's light showed under the eaves.
 	for side: float in [-1.0, 1.0]:
 		b.box(Vector3(0.24, 0.66, z0 - nave_end), Vector3(side * 3.87, 4.29, (z0 + nave_end) * 0.5), "mat_church_stone", 0.0, false)
 	b.extra = false
@@ -572,6 +574,27 @@ func _church(b: VillageBuilder, y: VillageBuilder) -> void:
 	b.lamp(Vector3(2.2, 3.2, 2.5), LAMP_WARM, 4.8, 16.0, "porch_lamp")
 	b.mod("fp/lantern-wall", Vector3(2.2, 2.2, z0 - 0.1), 0.0)
 	b.hang(CHURCH_DOOR, &"door_church", Vector3(-1.085, 0.0, z0 - 0.28), 0.0, false)
+
+
+## What stops a body in the forged nave, as its forge wrote it down: the walls that stand before the kit's, altar, benches, stoup.
+func _nave_solids(b: VillageBuilder) -> void:
+	var things: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(NAVE_THINGS))
+	var body: StaticBody3D = StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.name = "extra_nave_solid"
+	b.root.add_child(body)
+	body.owner = b.root
+	for entry: Variant in JsonUtil.get_array(things, "solids"):
+		var solid: Dictionary = entry
+		var shape: BoxShape3D = BoxShape3D.new()
+		shape.size = JsonUtil.get_vec3(solid, "size")
+		var shape_node: CollisionShape3D = CollisionShape3D.new()
+		shape_node.shape = shape
+		shape_node.position = JsonUtil.get_vec3(solid, "at")
+		shape_node.rotation_degrees.y = JsonUtil.get_float(solid, "turn_deg")
+		body.add_child(shape_node)
+		shape_node.owner = b.root
 
 
 ## The bell tower: a forged campanile (tools/forge/forge_bell_tower.py), hollow, with the kit's round door, the bell in its open

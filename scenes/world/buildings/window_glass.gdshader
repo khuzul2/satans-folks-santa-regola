@@ -37,7 +37,7 @@ void vertex() {
 }
 
 void fragment() {
-	float shut = smoothstep(clear_m.x, clear_m.y, length(VERTEX));
+	float shut = FRONT_FACING ? smoothstep(clear_m.x, clear_m.y, length(VERTEX)) : 0.0;      // from inside a long room a pane stays glass
 	float on = night_level * lit;
 	float now = hold_time >= 0.0 ? hold_time : TIME;
 	float wob = 1.0 + flicker * (nz_value(vec2(now * 1.6 + flame_seat * 1.7, UV.x * 1.5)) + nz_value(vec2(now * 0.7 + 31.0 + flame_seat, UV.y * 1.5)) - 1.0);
@@ -59,5 +59,5 @@ void fragment() {
 	ALBEDO = mix(dirt_color * (1.0 - mirror_share), mix(vec3(0.025, 0.035, 0.045), glow_color * 0.25, on), shut);
 	ROUGHNESS = mix(0.45, mix(0.08, 0.8, on), shut);
 	SPECULAR = mix(0.3, 0.5, shut);
-	EMISSION = mix(sky_mirror * g_sky_water * mirror_share * (0.85 + 0.6 * uneven.x) + (FRONT_FACING ? glow * dirt_glow : vec3(0.0)), FRONT_FACING ? glow : vec3(0.0), shut);
+	EMISSION = mix(sky_mirror * g_sky_water * mirror_share * (0.85 + 0.6 * uneven.x) + (FRONT_FACING ? glow * dirt_glow : vec3(0.0)), glow, shut);
 }

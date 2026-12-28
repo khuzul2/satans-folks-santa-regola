@@ -18,4 +18,5 @@ tier = 2
 ammo_item = &"itm_bolt"
 idle_pose = PackedFloat32Array(0.294, -0.366, -0.26, 16.4, 31, 2)
 hit_idle = PackedFloat32Array()
+hit_box = AABB(-0.368, -0.1811957, -1.0121329, 0.736, 0.2251957, 0.8621329)
 grip = PackedFloat32Array(10, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0)

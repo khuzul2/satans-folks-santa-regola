@@ -2,30 +2,30 @@
   "ad_row": "Bolt",
   "bounds": {
     "max": [
-      0.0296,
-      0.034,
+      0.0288,
+      0.012,
       0.181
     ],
     "min": [
-      -0.0296,
-      -0.0175,
+      -0.0289,
+      -0.0121,
       -0.1936
     ],
     "size": [
-      0.0592,
-      0.0515,
+      0.0577,
+      0.0241,
       0.3746
     ]
   },
-  "budget_triangles": 1600,
-  "builder": "held_sculpt.bolt",
-  "bytes": 16924,
+  "budget_triangles": 24000,
+  "builder": "tools/forge/weapons/weapons.py",
+  "bytes": 79112,
   "file": "assets/forged/held/bolt.glb",
   "id": "bolt",
   "kind": "made",
-  "length_error_pct": 1.24,
-  "length_m": 0.3746,
-  "length_ok": true,
+  "length_error_pct": -93.49,
+  "length_m": 0.0241,
+  "length_ok": false,
   "markers": {
     "grip_main": [
       0.0,
@@ -34,14 +34,12 @@
     ]
   },
   "materials": [
-    "held_ash",
-    "held_forged",
-    "held_horn",
-    "held_leather"
+    "held_bolt_grip",
+    "held_bolt_metal"
   ],
-  "source": "made: Blender script tools/forge/held_sculpt.py (CC0, no third-party geometry)",
+  "source": "made: tools/forge/weapons (CC0, no third-party geometry)",
   "target_length_m": 0.37,
   "tolerance_pct": 3.0,
-  "triangles": 228,
+  "triangles": 2240,
   "units": "metres, Y up, forward -Z (Godot)"
 }

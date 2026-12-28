@@ -41,10 +41,15 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
-"held_forged": {
+"held_lantern": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_forged.tres",
-"use_external/path": "res://assets/forged/materials/held/mat_held_forged.tres"
+"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_lantern.tres",
+"use_external/path": "res://assets/forged/materials/held/mat_held_lantern.tres"
+},
+"held_pane": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/forged/materials/held/mat_lantern_horn.tres",
+"use_external/path": "res://assets/forged/materials/held/mat_lantern_horn.tres"
 }
 }
 }

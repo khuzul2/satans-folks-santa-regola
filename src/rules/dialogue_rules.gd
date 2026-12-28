@@ -56,7 +56,10 @@ static func _raw(cond: Cond, f: TalkFacts) -> bool:
 		var rumour: CondRumour = cond as CondRumour
 		return (f.traced if rumour.traced else f.rumours).has(rumour.rumour_id)
 	if cond is CondKnownAs:
-		return f.known_as == (cond as CondKnownAs).rumour_id
+		var name: StringName = (cond as CondKnownAs).rumour_id
+		return f.known_as != &"" if name == CondKnownAs.ANY else f.known_as == name
+	if cond is CondSeenDeed:
+		return f.seen_deeds.has((cond as CondSeenDeed).deed_id)
 	if cond is CondMayTellRumour:
 		return f.may_tell_rumour
 	if cond is CondGuilt:

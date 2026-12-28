@@ -7,7 +7,7 @@ const BODY_RADIUS: float = 0.35
 const BODY_HEIGHT: float = 1.8
 const FLOOR: float = 0.13
 const BOX: Vector3 = Vector3(1.2, 2.6, 2.2)
-const BOX_WALL: Vector3 = Vector3(3.87, 0.0, PlaceLoader.CONFESSIONAL_AT.z)
+const BOX_WALL: Vector3 = Vector3(3.45, 0.0, PlaceLoader.CONFESSIONAL_AT.z)
 
 var _tree: SceneTree
 var _church: Node3D
