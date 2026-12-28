@@ -421,3 +421,28 @@ func test_the_standing_rows_stand_apart_and_all_fits() -> void:
 		_view.queue_free()
 		_view = null
 		await _frames(2)
+
+
+## Satan over a line with no temptation: the whisper's place and italic, above four answers and the two standing rows.
+func test_a_voice_fits_over_the_longest_list() -> void:
+	_service()
+	for screen: Vector2 in [Vector2(1280, 720), Vector2(1920, 1080)]:
+		await _make(screen)
+		var said: TalkLine = _said(6, false)
+		said.standing = 2
+		said.whisper_key = StringName(_words(90))
+		_open(said)
+		await _frames(3)
+		var box: DialogueView.Layout = _picture().box
+		var at: String = "%dx%d" % [int(screen.x), int(screen.y)]
+		assert_true(box.whisper.has_area() and Rect2(Vector2.ZERO, screen).encloses(box.whisper), "on screen, %s: %s" % [at, box.whisper])
+		assert_true(Rect2(Vector2.ZERO, screen).encloses(box.plate), "%s: %s" % [at, box.plate])
+		assert_false(box.whisper.intersects(box.plate), "above the plate, " + at)
+		assert_eq(box.answers.size(), 6)
+		for row: Rect2 in box.answers:
+			assert_true(box.plate.encloses(row), "%s: %s" % [at, row])
+		assert_false(_cede().is_showing(), "no red prompt")
+		_close()
+		_view.queue_free()
+		_view = null
+		await _frames(2)

@@ -2,7 +2,7 @@ class_name DialogueView
 extends Control
 ## The picture of a conversation (M3-01; game-design.md 4 and 14, art-direction.md 12; studio/talk/plan.md): the person's line on a
 ## dark plate at the bottom centre with their name above it, the numbered answers under it, and, where a sin tempts, Satan's whisper
-## above the plate. No letterbox and no portrait: the village stays in sight. The red Cede prompt is docked under the plate (the
+## above the plate (the same place and italic hold what he says over a line with no temptation). No letterbox and no portrait: the village stays in sight. The red Cede prompt is docked under the plate (the
 ## space is always kept, so that the plate does not jump from line to line). Nothing here is red.
 ## Reads TalkService and the open Talk; owns no state of the conversation. `selected` may change without a signal.
 
@@ -258,7 +258,7 @@ func _build(view: Vector2, shown: TalkLine, cede_h: float, unit: float, width: f
 		at.y += row_h + ROW_GAP * unit
 	if rows.is_empty():
 		out.go_on = Rect2(out.plate.get_center().x - GO_ON_H * unit, at.y, GO_ON_H * 2.0 * unit, GO_ON_H * unit)
-	if shown.cede_sin >= 0 and shown.whisper_key != &"":
+	if shown.whisper_key != &"":       # beside the red prompt, or Satan's voice over the line with none
 		var margin: float = _whisper_margin(out)
 		var said_h: float = _text_height(_italic, tr(shown.whisper_key), w - margin * 2.0, out.whisper_fs) + margin
 		out.whisper = Rect2(x, floorf(out.plate.position.y - GAP * unit - said_h), w, said_h)
@@ -306,7 +306,7 @@ func _draw() -> void:
 		var r: Rect2 = box.go_on
 		draw_colored_polygon(PackedVector2Array([r.position, Vector2(r.get_center().x, r.position.y + r.size.y * 0.3),
 				Vector2(r.end.x, r.position.y), Vector2(r.get_center().x, r.end.y)]), WoodcutDraw.BONE_DIM)
-	if box.whisper.has_area() and not line.paused:
+	if box.whisper.has_area() and (not line.paused or line.cede_sin < 0):     # a voice stays as long as its line
 		var margin: float = _whisper_margin(box)
 		var said: Rect2 = box.whisper.grow_individual(-margin, -margin * 0.5, -margin, -margin * 0.5)
 		var at: Vector2 = said.position + Vector2(0.0, _italic.get_ascent(box.whisper_fs))

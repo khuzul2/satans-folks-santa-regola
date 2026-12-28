@@ -7,6 +7,7 @@ global uniform vec3 g_room_hearth;       // colour times energy, now
 global uniform vec3 g_room_lamps;
 global uniform vec3 g_room_window;
 global uniform vec2 g_room_ambient;      // share of the flat ambient light kept, and how much of that follows the openness
+global uniform vec3 g_room_eye;          // metres the eye is outside the box, by axis and side; 0 within
 
 // xyz: light to add to albedo; w: what to multiply the ambient occlusion with
 vec4 room_bounce(vec3 at, vec3 n) {
@@ -16,6 +17,10 @@ vec4 room_bounce(vec3 at, vec3 n) {
 	vec3 box = (g_room_from_world * vec4(at, 1.0)).xyz;
 	vec3 out_m = max(max(-box, box - 1.0), vec3(0.0)) * g_room_size;
 	float inside = 1.0 - smoothstep(0.12, 0.22, max(out_m.x, max(out_m.y, out_m.z)));
+	// Seen from outside, what stands in the thickness of that wall (window frames, reveals) belongs to the open air: the grid's
+	// last cells hold the full light of the sky there.
+	vec3 in_wall = smoothstep(vec3(-0.02), vec3(0.05), (sign(g_room_eye) * (box - 0.5) - 0.5) * g_room_size) * smoothstep(vec3(0.0), vec3(0.6), abs(g_room_eye));
+	inside *= 1.0 - max(in_wall.x, max(in_wall.y, in_wall.z));
 	if (inside <= 0.0) {
 		return vec4(0.0, 0.0, 0.0, 1.0);
 	}

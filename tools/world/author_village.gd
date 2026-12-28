@@ -11,6 +11,7 @@ extends Node
 const SRC_DIR: String = "res://content_src/buildings/"
 const LAMP_WARM: Color = Color(1.0, 0.68, 0.34)
 const FORGE_FIRE: Color = Color(1.0, 0.42, 0.14)
+const CHURCH_DOOR: String = "res://scenes/world/props/church_door.tscn"
 const TOWER_MODEL: String = "res://assets/forged/props/bell_tower"
 const TOWER_BEAM: Vector3 = Vector3(3.3, 0.2, 0.2)
 ## The opening behind the kit's round door frame, and the thickness of the walls round the bell (forge_bell_tower.py).
@@ -416,13 +417,30 @@ func _window_bar(b: VillageBuilder, pos: Vector3, yaw: float, from: Vector2, to:
 	b.extra = false
 
 
-## The great doors, shut for good: the leaves stand behind a splayed stone frame that laps over their edges, boards behind them.
+## The great doors behind a splayed stone frame that laps over their edges: the right leaf is barred for good and belongs to the forged front
+## (tools/forge/houses/church.py), the left one opens into the nave.
 func _great_doors(b: VillageBuilder, pos: Vector3) -> void:
-	b.arch_wall(VillageBuilder.arch_profile(1.04, 0.08, 1.9, 3.42), 0.14, pos, 0.0, "mat_church_stone")
-	b.mod("ru/doors-gothic-arch", pos + Vector3(0.0, 0.0, VillageBuilder.ARCH_BACK - 0.075), 0.0, 1.1)
-	b.extra = true
-	b.box(Vector3(2.7, 3.6, 0.06), pos + Vector3(0.0, 1.8, VillageBuilder.ARCH_BACK - 0.19), "mat_timber", 0.0, false)
-	b.extra = false
+	b.arch_wall(VillageBuilder.arch_profile(1.04, 0.08, 1.9, 3.42), 0.14, pos, 0.0, "mat_church_stone", false)
+	b.skip()
+	var body: StaticBody3D = StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.name = "extra_great_door_solid"
+	body.position = pos
+	b.root.add_child(body)
+	body.owner = b.root
+	var front: float = VillageBuilder.ARCH_FRONT
+	var back: float = VillageBuilder.ARCH_BACK - 0.13                                  # the leaves' own back
+	var blocks: Array[AABB] = [_span(Vector3(-1.5, 0.0, back), Vector3(-1.04, 3.7, front)), _span(Vector3(-0.025, 0.0, back), Vector3(1.5, 3.7, front)),
+		_span(Vector3(-1.04, 2.3, VillageBuilder.ARCH_BACK), Vector3(-0.9, 3.7, front)), _span(Vector3(-0.9, 2.6, VillageBuilder.ARCH_BACK), Vector3(0.0, 3.7, front))]
+	for block: AABB in blocks:
+		var shape_node: CollisionShape3D = CollisionShape3D.new()
+		var shape: BoxShape3D = BoxShape3D.new()
+		shape.size = block.size
+		shape_node.shape = shape
+		shape_node.position = block.get_center()
+		body.add_child(shape_node)
+		shape_node.owner = b.root
 
 
 func _church_bays_side(b: VillageBuilder, x: float, yaw: float, z_from: float, z_to: float, closed: int = 0) -> void:
@@ -525,7 +543,7 @@ func _church(b: VillageBuilder, y: VillageBuilder) -> void:
 	b.mod("ru/wall", Vector3(-3.0, 2.0, nave_end), 180.0)
 	b.mod("ru/wall-arch-gothic", Vector3(0.0, 0.0, nave_end), 180.0)
 	_church_window(b, Vector3(0.0, 0.0, nave_end), 180.0)
-	# West front with the great doors, closed.
+	# West front with the great doors.
 	b.mod("ru/wall", Vector3(3.0, 0.0, z0), 0.0)
 	b.mod("ru/wall", Vector3(3.0, 2.0, z0), 0.0)
 	b.mod("ru/wall", Vector3(-3.0, 0.0, z0), 0.0)
@@ -553,6 +571,7 @@ func _church(b: VillageBuilder, y: VillageBuilder) -> void:
 	b.number(PORCH_LAMP)
 	b.lamp(Vector3(2.2, 3.2, 2.5), LAMP_WARM, 4.8, 16.0, "porch_lamp")
 	b.mod("fp/lantern-wall", Vector3(2.2, 2.2, z0 - 0.1), 0.0)
+	b.hang(CHURCH_DOOR, &"door_church", Vector3(-1.085, 0.0, z0 - 0.28), 0.0, false)
 
 
 ## The bell tower: a forged campanile (tools/forge/forge_bell_tower.py), hollow, with the kit's round door, the bell in its open

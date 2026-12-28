@@ -1,0 +1,29 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/master_world.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.png" id="2_hatch"]
+[ext_resource type="Texture2D" path="res://assets/forged/props/confessional/wood_albedo.webp" id="3_albedo"]
+[ext_resource type="Texture2D" path="res://assets/forged/props/confessional/wood_normal.webp" id="4_normal"]
+[ext_resource type="Texture2D" path="res://assets/forged/props/confessional/wood_rough.png" id="5_rough"]
+[ext_resource type="Texture2D" path="res://assets/forged/props/confessional/wood_ao.png" id="6_ao"]
+
+[resource]
+resource_name = "mat_confessional_wood"
+shader = ExtResource("1_shader")
+shader_parameter/tex_hatch = ExtResource("2_hatch")
+shader_parameter/albedo_tex = ExtResource("3_albedo")
+shader_parameter/normal_tex = ExtResource("4_normal")
+shader_parameter/roughness_tex = ExtResource("5_rough")
+shader_parameter/ao_tex = ExtResource("6_ao")
+shader_parameter/ink_crevice = 0.2
+shader_parameter/hatch_strength = 0.22
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/saturation = 0.9
+shader_parameter/specular = 0.3
+shader_parameter/normal_scale = 1.0
+shader_parameter/macro_variation = 0.0
+shader_parameter/grime_amount = 0.15
+shader_parameter/rough_floor = 0.6
+shader_parameter/porosity = 0.0
+shader_parameter/puddle_amount = 0.0
+shader_parameter/use_triplanar = false

@@ -939,15 +939,20 @@ func _knife_target(_delta: float) -> Transform3D:
 	return carried.interpolate_with(transform_of(t.knife_cock).interpolate_with(carried, 0.7), smoothstep(0.0, 1.0, aim_t) * 0.35)
 
 
+## True while a ranged weapon in hand writes the camera's field of view (on top of Player.base_fov).
+func holds_fov() -> bool:
+	return _fov_set
+
+
 func _update_fov() -> void:
-	var fov: float = Settings.fov * lerpf(1.0, t.aim_fov_factor, steady_t)
+	var fov: float = player.base_fov() * lerpf(1.0, t.aim_fov_factor, steady_t)
 	player.camera.fov = fov
 	_fov_set = true
 
 
 func _restore_fov() -> void:
 	if _fov_set:
-		player.camera.fov = Settings.fov
+		player.camera.fov = player.base_fov()
 		_fov_set = false
 	steady_t = 0.0
 

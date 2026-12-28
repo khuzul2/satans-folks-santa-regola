@@ -18,7 +18,11 @@ func _process(_delta: float) -> void:
 		_light = _find_light()
 	emitting = _light == null or (_light.lit and _light.is_visible_in_tree())
 	if _light != null:     # MOOD-17: the flames lean as their light moves
-		direction = (_home_direction + Vector3(_light.drawn.lean.x, 0.0, _light.drawn.lean.y)).normalized()
+		var lean: Vector3 = Vector3(_light.drawn.lean.x, 0.0, _light.drawn.lean.y)
+		direction = (_home_direction + lean).normalized()
+		if FlameMotion.towards(global_position) != Vector3.ZERO:     # drawn: a way of the world, whatever way the hand is turned
+			var own: Vector3 = global_basis.orthonormalized().inverse() * (Vector3.UP + lean).normalized()
+			direction = direction.slerp(own, FlameMotion.drawn_now()).normalized()
 
 
 func _find_light() -> HeldFlame:

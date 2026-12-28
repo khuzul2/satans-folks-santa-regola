@@ -5,6 +5,7 @@ extends RefCounted
 
 signal line_shown(line: TalkLine)
 signal closed(reason: StringName)            # &"end", &"left", &"enough", &"harm", &"surrender", &"forced"
+signal answered(key: StringName)             # the player said this: an answer as it stood on screen, or the one a sin forced
 signal served(service: StringName)           # a service is done and paid for (the herbalist's healing)
 signal silence_begun                         # "Say nothing..." was taken: the line stays, nothing counts for a while
 
@@ -13,7 +14,7 @@ const SPENT_BY_THE_ANSWER: Array[StringName] = [CedeRules.LUST_FORCE, CedeRules.
 const DEED_WITNESSES: int = 1                # the one spoken to
 const LEAVE_KEY: StringName = &"SHOP_LEAVE"  # the last row of every counter
 const STOP_KEY: StringName = &"SHOP_STOP"    # the only row while the player is being healed
-const SILENCE_KEY: StringName = &"TALK_SILENCE"      # the two standing rows under the answers of a waking talk
+const SILENCE_KEY: StringName = &"TALK_SILENCE"      # the two standing rows under the answers of a line
 const WALK_KEY: StringName = &"TALK_LEAVE"
 const STANDING_ROWS: int = 2
 const SAID_KEPT: int = 300                   # answers remembered in a run
@@ -40,6 +41,10 @@ var _service_cost: int = 0
 var _tuning: TalkTuning = load(TalkTuning.PATH) as TalkTuning
 var _silence_left_s: float = 0.0
 var _had_enough: bool = false                # the line on screen is the last one: they have had enough
+var _worded: DialogueChoice = null           # the one answer on screen that a sin words, and
+var _worded_sin: int = -1                    # ...which
+var _on_screen: Array[StringName] = []       # the keys of the answers as they are shown, in the order of _choices
+var _voiced: Dictionary[StringName, StringName] = {}    # node id -> what Satan said over it in this talk
 
 
 func _init(def: DialogueDef, at: Vector3 = Vector3.ZERO) -> void:
@@ -94,10 +99,14 @@ func choose(index: int) -> void:
 			close(&"left")
 		return
 	var choice: DialogueChoice = _choices[index]
-	_record(choice.text_key)
+	var next: StringName = choice.next_id
+	if choice == _worded:
+		next = choice.by_sin_next.get(_worded_sin, next)
+	_record(_on_screen[index])
+	answered.emit(_on_screen[index])
 	_apply(choice.effects)
 	if not _over:
-		_go(choice.next_id)
+		_go(next)
 
 
 ## Why the red prompt is up, for Soul; null when this line tempts nobody.
@@ -124,6 +133,7 @@ func cede() -> CedeResult:
 				Soul.consume_effect(r.effect_id)
 			_forced = null
 			_record(choice.text_key)
+			answered.emit(choice.text_key)
 			if choice.buys:
 				_force_sale(choice)
 			else:
@@ -143,12 +153,14 @@ func close(reason: StringName) -> void:
 		reason = &"surrender"                # the run ended under the Cede itself
 	line = null
 	_choices.clear()
+	_on_screen.clear()
+	_worded = null
 	_offers.clear()
 	_forced = null
 	_pending = null
 	healing_left_s = 0.0                     # left early: nothing was paid
 	_service = null
-	if not _def.dream and Game.state.dialogue.npc_id == _def.npc_id:
+	if not _def.dream and _def.box == &"" and Game.state.dialogue.npc_id == _def.npc_id:
 		Game.state.dialogue = DialogueState.new()
 	closed.emit(reason)
 
@@ -191,6 +203,12 @@ func _end_silence() -> void:
 	if _node.silence_id != &"":
 		_go(_node.silence_id)
 		return
+	if _def.box != &"":                                  # a voice in the box is not shut: it is over
+		close(&"end")
+		return
+	if _def.dream:                           # nobody is shut out in a dream, and its people by day know nothing of it
+		close(&"enough")
+		return
 	Game.npc(_def.npc_id).shut_until = DialogueRules.next_bell(Clock.absolute_hours(), Clock.now_hours(), Clock.tuning)
 	_had_enough = true
 	if _def.enough_key == &"":
@@ -206,9 +224,9 @@ func _record(key: StringName) -> void:
 	if _def.dream:
 		return
 	var others: Array[String] = []
-	for c: DialogueChoice in _choices:
-		if c.text_key != key:
-			others.append(String(c.text_key))
+	for shown: StringName in _on_screen:
+		if shown != key:
+			others.append(String(shown))
 	var said: Array[Dictionary] = Game.state.run.said
 	said.append({"npc": String(_def.npc_id), "node": String(_node.id), "key": String(key), "left": others,
 			"at": Clock.absolute_hours()})
@@ -222,7 +240,7 @@ func _choose_row(index: int) -> void:
 		return
 	var offer: ShopOffer = _offers[index]
 	var shop: ShopDef = Shop.def(_node.shop_id)
-	var cost: int = Shop.price_today(offer)
+	var cost: int = Shop.price_today(offer, shop.npc_id)
 	if Game.state.player.pennies >= cost:
 		selected = index
 		_sell(shop, offer, cost)
@@ -262,7 +280,7 @@ func _stop_service() -> void:
 func _force_sale(choice: DialogueChoice) -> void:
 	var offer: ShopOffer = _pending
 	var shop: ShopDef = _pending_shop
-	var cost: int = Shop.forced_today(offer)
+	var cost: int = Shop.forced_today(offer, shop.npc_id)
 	_pending = null
 	_apply(choice.effects)
 	if _over:
@@ -280,7 +298,7 @@ func _force_sale(choice: DialogueChoice) -> void:
 ## A sale can be forced only of what is still pending here, and only with the money for it.
 func _can_force() -> bool:
 	return _pending != null and _node.id == _pending_node and Shop.offered(_pending_shop, _pending) \
-			and not Shop.refuses(_pending_shop) and Game.state.player.pennies >= Shop.forced_today(_pending)
+			and not Shop.refuses(_pending_shop) and Game.state.player.pennies >= Shop.forced_today(_pending, _pending_shop.npc_id)
 
 
 func _go(node_id: StringName) -> void:
@@ -299,19 +317,24 @@ func _show(node: DialogueNode) -> void:
 	_choices = DialogueRules.visible_choices(node, facts)
 	_offers.clear()
 	selected = 0
+	_word_one(facts)
+	_on_screen.clear()
+	for c: DialogueChoice in _choices:
+		_on_screen.append(c.by_sin[_worded_sin] if c == _worded else c.text_key)
 	if node.id != _pending_node:
 		_pending = null
 	var shown: TalkLine = TalkLine.new()
 	shown.npc_id = _def.npc_id
-	if Content.has_def(_def.npc_id):
+	if _def.name_key != &"":
+		shown.name_key = _def.name_key
+	elif Content.has_def(_def.npc_id):
 		shown.name_key = Content.actor(_def.npc_id).name_key
 	shown.text_key = node.text_key
 	if node.shop_id != &"":
 		_fill_counter(node, shown)
 	else:
-		for c: DialogueChoice in _choices:
-			shown.choice_keys.append(c.text_key)
-		if not _def.dream and not node.choices.is_empty():     # the way out, even when no answer's conditions hold
+		shown.choice_keys.append_array(_on_screen)
+		if not node.choices.is_empty():     # the way out, even when no answer's conditions hold
 			shown.choice_keys.append(SILENCE_KEY)
 			shown.choice_keys.append(WALK_KEY)
 			shown.standing = STANDING_ROWS
@@ -323,13 +346,51 @@ func _show(node: DialogueNode) -> void:
 		_forced = forced
 		shown.cede_sin = forced.cede_sin
 		shown.whisper_key = forced.whisper_key
+	var voice: StringName = &"" if _def.dream or _had_enough or _forced != null else _voice_over(node, facts)
+	if voice != &"":
+		shown.whisper_key = voice                        # no red prompt: cede_sin stays -1
 	line = shown
 	if _had_enough:                                      # they are shut now: nothing to take up after a load
 		Game.state.dialogue = DialogueState.new()
-	elif not _def.dream:
+	elif not _def.dream and _def.box == &"":             # a talk in the box is not taken up after a load
 		Game.state.dialogue.npc_id = _def.npc_id
 		Game.state.dialogue.node_id = node.id
+		Game.state.dialogue.voice_key = voice
 	line_shown.emit(shown)
+
+
+## The sin that words an answer (DialogueRules.speaking_sin) takes the first answer on screen that has its words.
+func _word_one(facts: TalkFacts) -> void:
+	_worded = null
+	_worded_sin = -1
+	if _def.dream or _def.box != &"":                 # through the lattice the sins word nothing
+		return
+	var sin_id: int = DialogueRules.speaking_sin(facts)
+	if sin_id < 0 or (sin_id == Enums.Sin.LUST and not _may_tempt()):
+		return
+	for c: DialogueChoice in _choices:
+		if c.by_sin.has(sin_id):
+			_worded = c
+			_worded_sin = sin_id
+			return
+
+
+## What Satan says over this line, or &"". A line shown again, or taken up after a load, has the same and costs nothing.
+func _voice_over(node: DialogueNode, facts: TalkFacts) -> StringName:
+	if node.voice.is_empty():
+		return &""
+	if not _voiced.has(node.id):
+		var saved: DialogueState = Game.state.dialogue
+		var key: StringName = &""
+		if saved.npc_id == _def.npc_id and saved.node_id == node.id \
+				and node.voice.any(func(v: VoiceLine) -> bool: return v.text_key == saved.voice_key):
+			key = saved.voice_key
+		elif SatanVoice.current() != null:
+			key = SatanVoice.current().for_line(node.voice, facts)
+		if key == &"":
+			return &""
+		_voiced[node.id] = key
+	return _voiced[node.id]
 
 
 ## The rows of a counter: what the shop sells today, then the way out. While a service runs, only the way to stop it.
@@ -344,12 +405,12 @@ func _fill_counter(node: DialogueNode, shown: TalkLine) -> void:
 	for o: ShopOffer in _offers:
 		shown.choice_keys.append(Shop.name_key(o))
 		shown.counts.append(o.count)
-		shown.prices.append(Shop.price_today(o))
+		shown.prices.append(Shop.price_today(o, shop.npc_id))
 	shown.choice_keys.append(LEAVE_KEY)
 
 
 func _may_tempt() -> bool:
-	return Content.has_def(_def.npc_id) and CedeRules.talk_target_allowed(Content.actor(_def.npc_id))
+	return _def.box == &"" and Content.has_def(_def.npc_id) and CedeRules.talk_target_allowed(Content.actor(_def.npc_id))
 
 
 func _context(choice: DialogueChoice) -> CedeContext:
@@ -383,6 +444,20 @@ func _apply(effects: Array[Eff]) -> void:
 			Game.change_pennies((e as EffPennies).delta)
 		elif _def.dream:
 			continue
+		elif e is EffConfess:
+			Confessions.confess((e as EffConfess).kind)
+		elif e is EffGrace:
+			Confessions.grant_grace()
+		elif e is EffPenance:
+			Confessions.owe((e as EffPenance).masses)
+		elif e is EffUnburden:
+			Confessions.unburden((e as EffUnburden).kind)
+		elif e is EffByMorning:
+			Confessions.by_morning((e as EffByMorning).lie)
+		elif e is EffRumour:
+			Rumours.tell((e as EffRumour).rumour_id)
+		elif e is EffEndRumour:
+			Rumours.end((e as EffEndRumour).rumour_id)
 		elif e is EffStanding:
 			Soul.add_standing((e as EffStanding).delta_hundredths)
 		elif e is EffDeed:

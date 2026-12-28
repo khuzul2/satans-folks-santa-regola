@@ -63,8 +63,72 @@ func test_the_stand_ins_wear_every_body() -> void:
 	for e: DreamRoster.Entry in DreamRoster.samples(list):
 		bodies[e.wear.body] = true
 		acts[e.act] = true
+	var village: Dictionary[StringName, bool] = {}
 	for look: VillageLooks.Look in VillageLooks.load_default().all_looks():
 		assert_true(bodies.has(look.body), look.body)
+		village[look.body] = true
 	for e: DreamRoster.Entry in list:
 		assert_true(acts.has(e.act), "act %d" % e.act)
-	assert_true(bodies.size() < 24, "few: %d" % bodies.size())
+	assert_eq(DreamRoster.samples(list).size(), maxi(village.size(), acts.size()), "few: one stand-in a body, none a second time")
+	assert_true(village.size() * 2 < list.size(), "%d bodies for %d sleepers" % [village.size(), list.size()])
+
+
+func test_the_loud_houses_are_read_and_their_faults_told() -> void:
+	var sleepers: Array[DreamRoster.Entry] = DreamRoster.load_default()
+	var list: Array[DreamRoster.Loud] = DreamRoster.load_loud(sleepers)
+	assert_eq(list.size(), 10)
+	for l: DreamRoster.Loud in list:
+		assert_true(DreamRoster.lines_of(l.says) >= 2, String(l.says))
+	var errors: Array[String] = []
+	var good: Dictionary = {"house": "poi_smith", "who": "npc_blacksmith", "says": "TOWN_LOUD_SMITH"}
+	var faulty: Array = [good,
+			{"house": "poi_smith", "who": "npc_baker", "says": "TOWN_LOUD_BAKER"},
+			{"house": "poi_baker", "who": "npc_blacksmith", "says": "TOWN_LOUD_BAKER"},
+			{"house": "poi_inn", "who": "npc_nobody", "says": "TOWN_LOUD_INNKEEPER"},
+			{"house": "poi_inn", "who": "npc_innkeeper", "says": "TOWN_LOUD_NOBODY"}, 7]
+	assert_eq(DreamRoster.parse_loud({"loud": faulty}, sleepers, errors).size(), 1)
+	assert_eq(errors.size(), 5, str(errors))
+
+
+func _whose(world_seed: int, day: int, dead: Array[StringName] = [], away: Array[StringName] = []) -> StringName:
+	var list: Array[DreamRoster.Loud] = DreamRoster.load_loud(DreamRoster.load_default())
+	return DreamRoster.loud_of(list, world_seed, day, func(w: StringName) -> bool: return dead.has(w),
+			func(w: StringName) -> bool: return away.has(w)).who
+
+
+func test_one_loud_house_a_night_everybody_in_turn() -> void:
+	var nights: Array[StringName] = []
+	for day: int in range(30):
+		nights.append(_whose(7, day))
+		assert_eq(_whose(7, day), nights[day], "the same from seed and day")
+	for round_: int in range(3):
+		var ten: Dictionary[StringName, bool] = {}
+		for day: int in range(10):
+			ten[nights[round_ * 10 + day]] = true
+		assert_eq(ten.size(), 10, "nobody twice before all had their turn")
+	for day: int in range(10, 30):
+		assert_eq(nights[day], nights[day - 10])
+	var orders: Dictionary[String, bool] = {}
+	for world_seed: int in range(1, 6):
+		var order: String = ""
+		for day: int in range(10):
+			order += String(_whose(world_seed, day)) + " "
+		orders[order] = true
+	assert_true(orders.size() >= 4, "the valley's seed shuffles")
+
+
+func test_the_dead_and_the_watch_are_passed_over() -> void:
+	var gone: StringName = _whose(7, 3)
+	var next: StringName = _whose(7, 4)
+	assert_eq(_whose(7, 3, [], [gone]), next, "on watch: the next one, for that night")
+	var nine: Dictionary[StringName, bool] = {}
+	for day: int in range(9):
+		var who: StringName = _whose(7, day, [gone])
+		assert_ne(who, gone, "never the dead")
+		nine[who] = true
+	assert_eq(nine.size(), 9, "the living still take turns")
+	var all: Array[StringName] = []
+	for l: DreamRoster.Loud in DreamRoster.load_loud(DreamRoster.load_default()):
+		all.append(l.who)
+	assert_null(DreamRoster.loud_of(DreamRoster.load_loud(DreamRoster.load_default()), 7, 0,
+			func(w: StringName) -> bool: return all.has(w)), "nobody left")

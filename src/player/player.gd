@@ -25,6 +25,7 @@ var stamina: PlayerStamina
 var lantern: PlayerLantern
 var combat: PlayerCombat
 var ranged: PlayerRanged
+var framing: TalkFraming
 var bandage_wanted: bool = false      # the bandage key was pressed and not yet answered; kept while the key is down (StateFree)
 var attack_wanted: bool = false       # the same for attack: a press not yet served starts when the player is free, while the button is still down
 var off_hand: OffHand
@@ -46,6 +47,7 @@ var last_command: PlayerCommand = PlayerCommand.new()
 var scripted: bool = false
 var dreaming: bool = false     # the dream village (DreamVisit): walk and look and touch only; the body's timers stand
 var held_still: bool = false   # ... and not even that while the picture is dark
+var boxed: bool = false        # behind the curtain of the confessional: nobody outside sees the player (Perception)
 var visited: Dictionary[Vector2i, bool] = {}
 
 var _states: Dictionary[int, PlayerStateBase] = {}
@@ -100,6 +102,8 @@ func _ready() -> void:
 	ranged = PlayerRanged.new(self)
 	combat.ranged = ranged
 	blood_on = PlayerBlood.new(self)
+	framing = TalkFraming.new(self)
+	add_child(framing)
 	execution = PlayerExecution.new(self, wounds)
 	_states[PlayerFsm.Id.FREE] = StateFree.new(self)
 	_states[PlayerFsm.Id.ATTACK] = StateAttack.new(self)
@@ -114,6 +118,7 @@ func _ready() -> void:
 	_states[PlayerFsm.Id.DOWN] = StateDown.new(self)
 	_states[PlayerFsm.Id.SHOVE] = StateShove.new(self)
 	_states[PlayerFsm.Id.EXECUTE] = StateExecute.new(self)
+	_states[PlayerFsm.Id.CONFESS] = StateConfess.new(self)
 	_states[state_id].enter(state_id)
 
 
@@ -172,7 +177,7 @@ func _physics_process(delta: float) -> void:
 	if state_id == PlayerFsm.Id.DOWN or wounds.dead:
 		ire.withdraw()                                  # a downed or dead player is not offered the Cede
 		avarice.withdraw()
-	var talking: bool = state_id == PlayerFsm.Id.DIALOGUE      # its keys are the talk's: no weapon, light, bandage or Ire
+	var talking: bool = state_id == PlayerFsm.Id.DIALOGUE or state_id == PlayerFsm.Id.CONFESS    # its keys are the talk's or the box's: no weapon, light, bandage or Ire
 	if state_id != PlayerFsm.Id.DOWN and not talking:
 		if cmd.is_pressed(InputActions.TOGGLE_LIGHT):
 			var held: PlayerLantern = off_hand.held_light()
@@ -209,8 +214,8 @@ func _physics_process(delta: float) -> void:
 		bandage_wanted = true
 	elif not cmd.is_held(InputActions.BANDAGE):
 		bandage_wanted = false
-	if state_id == PlayerFsm.Id.DIALOGUE or state_id == PlayerFsm.Id.RITUAL or state_id == PlayerFsm.Id.INTERACT \
-			or not cmd.is_held(InputActions.ATTACK):
+	if state_id == PlayerFsm.Id.DIALOGUE or state_id == PlayerFsm.Id.CONFESS or state_id == PlayerFsm.Id.RITUAL \
+			or state_id == PlayerFsm.Id.INTERACT or not cmd.is_held(InputActions.ATTACK):
 		attack_wanted = false
 	elif cmd.is_pressed(InputActions.ATTACK):
 		attack_wanted = true
@@ -226,6 +231,7 @@ func _physics_process(delta: float) -> void:
 	if state_id != PlayerFsm.Id.ATTACK:
 		combat.idle_tick(delta, cmd)
 	combat.tick_camera(delta)
+	framing.tick(delta)
 	_sync_state()
 
 
@@ -367,6 +373,16 @@ func set_look(yaw: float, pitch: float) -> void:
 	rotation.y = yaw
 	_pitch = clampf(pitch, -limit, limit)
 	head.rotation.x = _pitch
+
+
+## The camera's field of view before anything narrows it further (aiming): the setting, pushed in during a talk.
+func base_fov() -> float:
+	return Settings.fov * (framing.fov_factor() if framing != null else 1.0)
+
+
+## The head's height over the feet before view_drop.
+func eye_base_y() -> float:
+	return _eye_h + head_motion.offset.y + _step_lag
 
 
 func update_head(delta: float, horizontal_speed: float) -> void:

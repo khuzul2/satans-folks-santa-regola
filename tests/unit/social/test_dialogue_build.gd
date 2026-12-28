@@ -19,6 +19,9 @@ func test_the_committed_files_are_what_the_sources_build() -> void:
 		assert_eq(FileAccess.get_file_as_string(DialogueBuild.OUT_DIR.path_join(f)), build.files[f],
 				f + " (run tools/validate/build_dialogue.tscn)")
 	assert_eq(FileAccess.get_file_as_string(DialogueBuild.CSV_PATH), build.csv, "dialogue.csv")
+	assert_eq(FileAccess.get_file_as_string(DialogueBuild.VOICE_CSV_PATH), build.voice_csv, "voice.csv")
+	assert_eq(FileAccess.get_file_as_string(DialogueBuild.RUMOURS_CSV_PATH), build.rumours_csv, "rumours.csv")
+	assert_true(build.files.has("rumours.tres"), "the rumours are built too")
 	assert_true(build.files.has("small_talk.tres"), "small talk is built too")
 	assert_eq(FileAccess.get_file_as_string(DialogueBuild.SMALL_CSV_PATH), build.small_csv, "small_talk.csv")
 	assert_ne(tr(&"DLG_INNKEEPER_FIRST"), "DLG_INNKEEPER_FIRST", "the words are loaded")
@@ -48,11 +51,29 @@ func test_what_cannot_be_built_is_refused() -> void:
 	assert_true(_errors(_file("{\"id\":\"a\",\"say\":\"x\",\"choices\":[{\"say\":\"y\",\"cede\":\"pride\",\"whisper\":\"w\"}]}",
 			"\"dream\":true,")).contains("dream"))
 	assert_true(_errors("[").contains("JSON"))
+	assert_true(_errors(_file("{\"id\":\"a\",\"say\":\"x\"}", "\"name\":\"Mestema\",")).contains("name"))
+
+
+func test_a_talk_may_give_its_speaker_another_name() -> void:
+	var def: DialogueDef = Content.get_def(&"dlg_dream_mestema") as DialogueDef
+	assert_eq(def.name_key, &"NPC_MESTEMA_NAME")
+	assert_eq(tr(def.name_key), "Mestema")
+	var named: Talk = Talk.new(def)
+	named.begin()
+	assert_eq(named.line.name_key, &"NPC_MESTEMA_NAME")
+	var by_day: Talk = Talk.new(Content.get_def(&"dlg_innkeeper") as DialogueDef)
+	by_day.begin()
+	assert_eq(by_day.line.name_key, Content.actor(&"npc_innkeeper").name_key)
+	var check: ContentCheck = ContentCheck.new()
+	def = def.duplicate() as DialogueDef
+	def.name_key = &"NPC_NOBODY_NAME"
+	check._walk(def, "it")
+	assert_true(check.failures.any(func(f: String) -> bool: return f.contains("NPC_NOBODY_NAME")), "the key must exist")
 
 
 func test_the_validator_catches_what_a_talk_must_not_have() -> void:
 	var cases: Dictionary[String, String] = {
-		"dialogue_fork": "dialogue_fork", "dialogue_no_free_choice": "dialogue_no_free_choice",
+		"dialogue_fork": "dialogue_fork", "dialogue_dream_silence": "dialogue_dream_silence",
 		"dialogue_choice_count": "dialogue_choice_count", "dialogue_two_cedes": "dialogue_two_cedes", "dialogue_dream": "dialogue_dream",
 	}
 	for folder: String in cases:
@@ -75,7 +96,6 @@ func test_silence_answers_of_and_the_words_outside_a_talk_are_refused_when_wrong
 		[_file("{\"id\":\"a\",\"say\":\"x\"}", "\"dream\":true,\"last\":[{\"say\":\"k\"}],"), "dream"],
 		[_file("{\"id\":\"a\",\"say\":\"x\",\"silence\":\"a\"}"), "`silence`"],
 		[_file("{\"id\":\"a\",\"say\":\"x\",\"silence\":\"z\",\"choices\":[{\"say\":\"y\"}]}"), "no node"],
-		[_file("{\"id\":\"a\",\"say\":\"x\",\"silence\":\"a\",\"choices\":[{\"say\":\"y\"}]}", "\"dream\":true,"), "waking"],
 		[_file(line + ",{\"id\":\"b\",\"say\":\"z\",\"answers_of\":\"c\"}"), "`answers_of`"],
 		[_file(line + ",{\"id\":\"b\",\"say\":\"z\",\"answers_of\":\"a\",\"choices\":[{\"say\":\"y\"}]}"), "`answers_of`"],
 		[_file("{\"id\":\"a\",\"say\":\"x\",\"choices\":[{\"say\":\"y\",\"if\":[{\"by_hand\":false}]}]}"), "`by_hand`"]]
@@ -86,7 +106,7 @@ func test_silence_answers_of_and_the_words_outside_a_talk_are_refused_when_wrong
 	assert_eq(_errors(_file(line + ",{\"id\":\"b\",\"say\":\"z\",\"answers_of\":\"a\",\"silence\":\"a\"}")), "")
 
 
-## In a waking talk "Leave..." is the way out; a dream still needs a free answer of its own.
+## "Leave..." is the way out; in a dream a silence must lead to a line, because nobody is shut out there.
 func test_the_validator_knows_the_standing_rows() -> void:
 	var def: DialogueDef = DialogueDef.new()
 	def.id = &"dlg_a"
@@ -109,7 +129,7 @@ func test_the_validator_knows_the_standing_rows() -> void:
 	var dreaming: ContentCheck = ContentCheck.new()
 	dreaming._check_dialogue(def)
 	var said: String = "; ".join(dreaming.failures)
-	assert_true(said.contains("dialogue_no_exit") and said.contains("dialogue_no_free_choice"), said)
+	assert_true(not said.contains("dialogue_no_exit") and said.contains("dialogue_dream_silence"), said)
 	def.dream = false
 	a.silence_id = &"gone"
 	var lost: ContentCheck = ContentCheck.new()
@@ -123,3 +143,14 @@ func test_the_validator_knows_the_standing_rows() -> void:
 	var reached: ContentCheck = ContentCheck.new()
 	reached._check_dialogue(def)
 	assert_eq(reached.failures.size(), 0, "a `silence` target is reachable: %s" % str(reached.failures))
+
+
+## `truth: any` is written with the truths the talk speaks, and takes no `spoken`.
+func test_any_truth_counts_what_the_talk_speaks() -> void:
+	var nodes: String = "{\"id\":\"a\",\"say\":\"x\",\"choices\":[{\"say\":\"y\",\"to\":\"b\",\"if\":[{\"truth\":\"any\"%s}]}]},"
+	nodes += "{\"id\":\"b\",\"say\":\"z\",\"do\":[{\"speak_truth\":\"tru_names\"}]}"
+	var build: DialogueBuild = DialogueBuild.new()
+	var sources: Dictionary[String, String] = {"a.json": _file(nodes % "")}
+	assert_true(build.build(sources), str(build.errors))
+	assert_true(build.files["dlg_a.tres"].contains("any = true\namong = Array[StringName]([&\"tru_names\"])"), build.files["dlg_a.tres"])
+	assert_true(_errors(_file(nodes % ",\"spoken\":true")).contains("unknown key"))

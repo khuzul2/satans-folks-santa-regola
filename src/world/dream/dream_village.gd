@@ -29,6 +29,9 @@ var ground_tone: Color = GROUND_TONE
 var lit_fraction: float = LIT_FRACTION
 var size_range: Vector2 = Vector2(1.5, 2.1)
 var sag: float = 1.0                        # how far a house may hang above or below the underside
+var lane_at: Vector2 = Vector2.ZERO         # a round way left free of houses (they hang beyond it) (DreamSkyWolf): its middle...
+var lane_m: float = 0.0                     # ...radius...
+var lane_half_m: float = 0.0                # ...and half width; 0: none
 
 
 class Item extends RefCounted:
@@ -62,11 +65,24 @@ func build() -> void:
 		item.lit = rng.randf() < lit_fraction
 		if clear_m > 0.0 and Vector2(at.x, at.z).distance_to(clear_at) < clear_m:
 			continue
+		if lane_half_m > 0.0:
+			item.xf.origin = _off_lane(at)
 		if not per_type.has(type_name):
 			per_type[type_name] = []
 		per_type[type_name].append(item)
 	for type_name: String in per_type:
 		_add_type(type_name, per_type[type_name])
+
+
+## A house that would hang in the way goes out beyond it, where it hides nothing that walks there; the sky stays full.
+func _off_lane(at: Vector3) -> Vector3:
+	var out: Vector2 = Vector2(at.x, at.z) - lane_at
+	var far: float = out.length()
+	var inner: float = lane_m - lane_half_m
+	if far <= inner or far >= lane_m + lane_half_m:
+		return at
+	var to: Vector2 = lane_at + out.normalized() * (lane_m + lane_half_m + (far - inner) * 0.5)
+	return Vector3(to.x, at.y, to.y)
 
 
 func _add_type(type_name: String, items: Array) -> void:

@@ -71,10 +71,14 @@ func show_at(evening: float, sky: float, t: float) -> void:
 	var warm: Color = FlameMotion.tint(tuning.hearth_color if hearth else tuning.candle_color, _sample.energy)
 	light_color = tuning.day_color.lerp(warm, fire / maxf(fire + day, 0.0001))
 	var above: Vector3 = Vector3(0.0, 0.35 if hearth else 0.16, 0.0)
-	position = day_at.lerp(flame_at + above, burns) + _sample.offset * burns
+	var travel: Vector3 = _sample.offset
+	if flame == Flame.CANDLE and FlameMotion.drawn_now() > 0.0:
+		travel = FlameMotion.pulled_offset(global_position, travel, get_parent() as Node3D)
+	position = day_at.lerp(flame_at + above, burns) + travel * burns
 	for card: MeshInstance3D in _cards:
 		card.visible = burns > LIT_FROM
-		card.set_instance_shader_parameter(&"flame_lean", _sample.lean)
+		card.set_instance_shader_parameter(&"flame_lean",
+				_sample.lean if hearth else FlameMotion.pulled_lean(card.global_position, _sample.lean))
 		card.set_instance_shader_parameter(&"flame_stretch", _sample.height * lerpf(0.4, 1.0, burns))
 
 

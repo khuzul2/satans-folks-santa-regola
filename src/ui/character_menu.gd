@@ -1,6 +1,6 @@
 class_name CharacterMenu
 extends CanvasLayer
-## The character page (`character`, or the pause menu): the blood on the player, what is worn and the weapons found, as a
+## The character page (`character`, or the pause menu): the village's name for the player, the blood on them, what is worn and the weapons found, as a
 ## woodcut panel on the UiTheme. A found weapon's row draws it or puts it away; a worn thing's row takes it off or puts it on. It pauses the tree while open; not in the yard.
 
 signal opened
@@ -21,6 +21,7 @@ const BLOOD_KEYS: Array[StringName] = [&"UI_BLOOD_CLEAN", &"UI_BLOOD_DROPS", &"U
 var main: GameMain
 var root: Control
 var drops: Control
+var name_label: Label
 var blood_label: Label
 var blood_note: Label
 var count_label: Label
@@ -65,6 +66,7 @@ func _ready() -> void:
 	var title: Label = _label(box, tr(&"UI_CHARACTER"))
 	title.theme_type_variation = UiTheme.TITLE_VARIATION
 	title.add_theme_font_size_override(&"font_size", TITLE_SIZE)
+	name_label = _label(box, "")
 	drops = Control.new()
 	drops.custom_minimum_size = Vector2(0.0, DROP_SIZE * 2.4)
 	drops.draw.connect(_draw_drops)
@@ -135,6 +137,9 @@ func close() -> void:
 
 
 func refresh() -> void:
+	var named: RumourDef = Rumours.def_of(Game.state.run.known_as)
+	name_label.visible = named != null
+	name_label.text = "" if named == null else tr(&"UI_VILLAGE_CALLS") % tr(named.name_key)
 	_level = blood_level(Game.state.player.blood)
 	drops.queue_redraw()
 	blood_label.text = tr(BLOOD_KEYS[_level])

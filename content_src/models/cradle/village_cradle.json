@@ -1,0 +1,39 @@
+{
+  "id": "village_cradle",
+  "infant": "assets/forged/characters/en_infant/en_infant_light.glb",
+  "budget_triangles": 9000,
+  "origin": "ground, middle of the footprint; the head at -z",
+  "params": {
+    "seed": 60,
+    "length": 0.74,
+    "floor": 0.105,
+    "side_top": 0.325,
+    "head_top": 0.4,
+    "foot_top": 0.335,
+    "head_post": 0.405,
+    "foot_post": 0.355,
+    "bottom_half_width": 0.14,
+    "top_half_width": 0.2,
+    "board": 0.016,
+    "post": 0.034,
+    "rocker_length": 0.54,
+    "rocker_radius": 0.72,
+    "wood_tile": 0.55,
+    "straw": 0.185,
+    "stalks": 440,
+    "stalks_over": 46,
+    "infant_at": [
+      0.0,
+      0.168,
+      0.045
+    ],
+    "chest_z": -0.085,
+    "thrown_z": 0.05,
+    "blanket_across": 0.54,
+    "blanket_along": 0.47,
+    "blanket_thick": 0.007,
+    "fold_rows": 3,
+    "wool_tile": 0.2,
+    "cloth_steps": 420
+  }
+}

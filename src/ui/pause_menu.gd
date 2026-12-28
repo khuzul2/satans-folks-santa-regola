@@ -70,6 +70,8 @@ var edges_slider: HSlider
 var volume_slider: HSlider
 var music_slider: HSlider
 var sfx_slider: HSlider
+var voice_slider: HSlider
+var player_voice_button: Button
 ## Plays the effects preview: a child of the menu, so it sounds while the tree is paused.
 var sfx_preview: AudioStreamPlayer
 var sfx_previews: int = 0            # times the preview was asked for (tests)
@@ -168,6 +170,9 @@ func _ready() -> void:
 	sfx_slider = _slider(settings_list, &"UI_VOLUME_SFX", 0.0, 1.0, VOLUME_STEP, Settings.sfx_volume, _on_sfx_volume)
 	sfx_slider.drag_started.connect(_on_sfx_drag_started)
 	sfx_slider.drag_ended.connect(_on_sfx_drag_ended)
+	voice_slider = _slider(settings_list, &"UI_VOLUME_VOICE", 0.0, 1.0, VOLUME_STEP, Settings.voice_volume, _on_voice_volume)
+	player_voice_button = _button(settings_list, &"UI_PLAYER_VOICE", _on_player_voice)
+	player_voice_button.text = _player_voice_text()
 	sfx_preview = AudioStreamPlayer.new()
 	add_child(sfx_preview)
 	gameplay_button = _button(settings_list, &"UI_GAMEPLAY", _show_gameplay)
@@ -635,6 +640,20 @@ func _on_sfx_volume(v: float) -> void:
 		_preview_sfx()
 
 
+func _on_voice_volume(v: float) -> void:
+	Settings.voice_volume = v
+	apply_volume()
+
+
+func _on_player_voice() -> void:
+	Settings.player_voice = (Settings.player_voice + 1) % TalkVoice.PLAYER.size()
+	player_voice_button.text = _player_voice_text()
+
+
+func _player_voice_text() -> String:
+	return "%s:  %s" % [tr(&"UI_PLAYER_VOICE"), tr(&"UI_PLAYER_VOICE_WOMAN" if Settings.player_voice == 1 else &"UI_PLAYER_VOICE_MAN")]
+
+
 func _on_sfx_drag_started() -> void:
 	_sfx_dragging = true
 
@@ -715,7 +734,7 @@ func _film_text() -> String:
 static func apply_fov(tree: SceneTree) -> void:
 	var p: Player = tree.get_first_node_in_group(GroupNames.PLAYER) as Player
 	if p != null and p.camera != null:
-		p.camera.fov = Settings.fov
+		p.camera.fov = p.base_fov()
 
 
 static func window_mode_of(setting: int) -> Window.Mode:
@@ -760,15 +779,16 @@ static func apply_window_mode(window: Window) -> void:
 	window.position = rect.position
 
 
-## Master, then the two buses every other one sends to (default_bus_layout.tres). CombatAudio ducks the buses under
+## Master, then the three buses every other one sends to (default_bus_layout.tres). CombatAudio ducks the buses under
 ## them, so its offsets and these never write over each other.
 static func apply_volume() -> void:
 	_set_bus_volume(&"Master", Settings.master_volume)
 	_set_bus_volume(&"Music", Settings.music_volume)
 	_set_bus_volume(&"Sfx", Settings.sfx_volume)
+	_set_bus_volume(&"Voice", Settings.voice_volume)
 
 
-## At 0 Music and Sfx are muted as well. Master is never muted or unmuted here: the capture tools mute it themselves.
+## At 0 Music, Sfx and Voice are muted as well. Master is never muted or unmuted here: the capture tools mute it themselves.
 static func _set_bus_volume(bus_name: StringName, volume: float) -> void:
 	var idx: int = AudioServer.get_bus_index(bus_name)
 	if idx < 0:

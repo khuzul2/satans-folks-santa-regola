@@ -41,6 +41,15 @@ Sources: recorded CC0 layers from `kenney-impact-sounds` (hits), `kenney-rpg-aud
 (whooshes, bow and crossbow, blood, heartbeat, Ire surge, wolf and villager voices as formant placeholders). The cue list and the playback
 API (`Audio.play_cue`, `set_combat`, `combat_ping`, `set_heartbeat`) are in `content/audio/COMBAT_CUES.md`; the logic is in `src/audio/combat_audio.gd`.
 
+## Spoken talks
+
+```
+python tools/audio/make_talk_voices.py                            # what is missing, and what no talk says any more
+python tools/audio/make_talk_voices.py --record --takes <folder>  # assets/audio/talk/<voice>/<words' md5>.ogg, manifest talk_voices_audio.json
+```
+ElevenLabs text to speech (not deterministic; costs characters of the plan). Acting: `voices/directions.json`; voices: `voices/cast.json`. -20 LUFS, Satan -23.
+How the game finds and plays them: `studio/talk/reference.md`, "Voices".
+
 ## Recorded animals and voices (M1-20)
 
 ```

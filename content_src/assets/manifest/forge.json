@@ -1157,6 +1157,27 @@
       "license": "CC0 (Quaternius)"
     },
     {
+      "id": "confessional",
+      "source": "made",
+      "script": "tools/forge/forge_confessional.py",
+      "recipe": "python3 tools/forge/forge_confessional.py (Blender 5.3 as the Python module bpy: boards with rounded sections unrolled with the grain upright, curtains simulated as cloth, occlusion baked with Cycles) -> paint_confessional.py (wood as a solid with year rings, wear, damp, soot; wool; numpy noise); fixed seeds",
+      "purpose": "Confessional of the village church: a plain joiner's box from Trento that the valley has worked on; Body, CurtainOpen, CurtainShut, ShutterOpen, ShutterShut. Wood 2048, cloth 1024",
+      "files": [
+        "assets/forged/props/confessional.glb",
+        "assets/forged/props/confessional.json",
+        "assets/forged/props/confessional/wood_albedo.webp",
+        "assets/forged/props/confessional/wood_normal.webp",
+        "assets/forged/props/confessional/wood_rough.png",
+        "assets/forged/props/confessional/wood_ao.png",
+        "assets/forged/props/confessional/cloth_albedo.webp",
+        "assets/forged/props/confessional/cloth_normal.webp",
+        "assets/forged/props/confessional/cloth_rough.png"
+      ],
+      "source_material": "own modelling and painting (procedural), no source image",
+      "source_licence": "original (CC0)",
+      "license": "CC0"
+    },
+    {
       "id": "wayside-cross",
       "source": "made",
       "script": "tools/forge/build_wayside_cross.py",
@@ -1591,7 +1612,7 @@
       "source": "made",
       "source_licence": "CC0",
       "script": "tools/forge/people/swaddle.py",
-      "purpose": "Film-quality infant, asleep in swaddling (not used by anyone yet): one still mesh without bones",
+      "purpose": "Film-quality infant, asleep in swaddling: one still mesh without bones",
       "recipe": "python3 tools/forge/people/swaddle.py en_infant",
       "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
       "files": [
@@ -1603,6 +1624,56 @@
         "assets/forged/characters/en_infant/en_infant_ao.png",
         "assets/forged/characters/en_infant/en_infant_mask.png",
         "assets/forged/materials/characters/mat_en_infant_skin.tres"
+      ]
+    },
+    {
+      "id": "infant_sleeves",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/forge_infant_sleeves.py",
+      "recipe": "python3 tools/forge/forge_infant_sleeves.py; godot --headless --path . res://tools/import/infant_sleeves.tscn",
+      "purpose": "Two pieces of sleeve over the upper arms of en_folk_f, _f_b and _f_c while they hold an infant: there the skinned gown folds in on itself (scenes/props/village/infant_in_arms.tscn)",
+      "source_material": "computed from the posed gown of en_folk_f; it wears that body's own material",
+      "files": [
+        "assets/forged/characters/clips/infant_sleeves.json",
+        "assets/forged/characters/clips/infant_sleeves.res"
+      ]
+    },
+    {
+      "id": "clips_infant_held",
+      "source": "mocap",
+      "script": "tools/forge/hold_infant_clips.py",
+      "recipe": "python3 tools/forge/hold_infant_clips.py; godot --headless --path . res://tools/import/enemy_clip_libraries.tscn -- --held",
+      "purpose": "A village woman with an infant in her arms: Hold_Infant (standing, 12 s loop), Hold_Infant_Walk and Hold_Infant_Look (6 s, once). Trunk, arms and hands are written by hand as key poses with inverse kinematics; hips and legs of the walk, and what is left of its trunk's movement, are the recorded Villager_Walk_Rec (entry recorded_moves). villager_clips.res contains them too",
+      "recordings": [
+        {
+          "page": "http://mocap.cs.cmu.edu",
+          "author": "Carnegie Mellon University Graphics Lab",
+          "license": "CMU",
+          "credit_line": "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.",
+          "takes": [
+            "07_04"
+          ],
+          "bvh_conversion": "https://github.com/una-dinosauria/cmu-mocap"
+        }
+      ],
+      "files": [
+        "assets/forged/characters/clips/villager_held.json"
+      ]
+    },
+    {
+      "id": "village_cradle",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/forge_cradle.py",
+      "purpose": "Rocking cradle of the village: hewn boards pegged to four posts, two rockers, straw, and a coarse blanket over the infant or thrown back (scenes/props/village/cradle.tscn)",
+      "recipe": "content_src/models/cradle/village_cradle.json",
+      "source_material": "written by hand; seeded numpy noise and a small cloth solver in the script; no outside source. Its two materials (mat_cradle_wood, mat_cradle_blanket) use the project's own painted textures tex_timber and tex_cloth",
+      "files": [
+        "assets/forged/props/village_cradle.glb",
+        "assets/forged/props/village_cradle.json",
+        "assets/forged/props/village_cradle_blanket.glb",
+        "assets/forged/props/village_cradle_blanket_empty.glb"
       ]
     },
     {
@@ -3538,122 +3609,6 @@
       ]
     },
     {
-      "id": "bare-trees",
-      "source": "made",
-      "source_licence": "CC0",
-      "purpose": "P3-155: five dead firs and five old broad-leaved trees without leaves, each with two lighter levels (the dead firs also with far cards), and the picture of their twigs",
-      "script": "tools/forge/build_bare_trees.py",
-      "recipe": "python tools/forge/bare_source.py; python tools/forge/build_bare_trees.py; python tools/forge/build_trees.py --only=dead-; python tools/gd.py import; python tools/gd.py tool res://tools/import/build_tree_scenes.tscn",
-      "source_material": "grown by formulas and seeded noise, no source model or picture; content_src/models/bare_trees.json",
-      "files": [
-        "assets/forged/nature/dead-tree-1.glb",
-        "assets/forged/nature/dead-tree-1_bb.glb",
-        "assets/forged/nature/dead-tree-1_lod1.glb",
-        "assets/forged/nature/dead-tree-1_lod2.glb",
-        "assets/forged/nature/dead-tree-2.glb",
-        "assets/forged/nature/dead-tree-2_bb.glb",
-        "assets/forged/nature/dead-tree-2_lod1.glb",
-        "assets/forged/nature/dead-tree-2_lod2.glb",
-        "assets/forged/nature/dead-tree-3.glb",
-        "assets/forged/nature/dead-tree-3_bb.glb",
-        "assets/forged/nature/dead-tree-3_lod1.glb",
-        "assets/forged/nature/dead-tree-3_lod2.glb",
-        "assets/forged/nature/dead-tree-4.glb",
-        "assets/forged/nature/dead-tree-4_bb.glb",
-        "assets/forged/nature/dead-tree-4_lod1.glb",
-        "assets/forged/nature/dead-tree-4_lod2.glb",
-        "assets/forged/nature/dead-tree-5.glb",
-        "assets/forged/nature/dead-tree-5_bb.glb",
-        "assets/forged/nature/dead-tree-5_lod1.glb",
-        "assets/forged/nature/dead-tree-5_lod2.glb",
-        "assets/forged/nature/bare-tree-1.glb",
-        "assets/forged/nature/bare-tree-1_lod1.glb",
-        "assets/forged/nature/bare-tree-1_lod2.glb",
-        "assets/forged/nature/bare-tree-2.glb",
-        "assets/forged/nature/bare-tree-2_lod1.glb",
-        "assets/forged/nature/bare-tree-2_lod2.glb",
-        "assets/forged/nature/bare-tree-3.glb",
-        "assets/forged/nature/bare-tree-3_lod1.glb",
-        "assets/forged/nature/bare-tree-3_lod2.glb",
-        "assets/forged/nature/bare-tree-4.glb",
-        "assets/forged/nature/bare-tree-4_lod1.glb",
-        "assets/forged/nature/bare-tree-4_lod2.glb",
-        "assets/forged/nature/bare-tree-5.glb",
-        "assets/forged/nature/bare-tree-5_lod1.glb",
-        "assets/forged/nature/bare-tree-5_lod2.glb",
-        "assets/forged/textures/tex_bare_twigs/albedo.png"
-      ]
-    },
-    {
-      "id": "tex_bark_old",
-      "source": "made",
-      "source_licence": "CC0",
-      "purpose": "P3-155: furrowed bark of the bare trees",
-      "script": "tools/forge/bark_source.py",
-      "recipe": "python tools/forge/bark_source.py <folder of the source>",
-      "source_material": "Poly Haven bark_brown_02 (https://polyhaven.com/a/bark_brown_02), CC0, moss and stains drawn to the bark's own grey brown",
-      "files": [
-        "assets/forged/textures/tex_bark_old/albedo.png",
-        "assets/forged/textures/tex_bark_old/normal.png",
-        "assets/forged/textures/tex_bark_old/roughness.png",
-        "assets/forged/textures/tex_bark_old/ao.png"
-      ]
-    },
-    {
-      "id": "weeds-polyhaven",
-      "source": "made",
-      "source_licence": "CC0",
-      "purpose": "P3-155: four weeds of the forest floor and the village edges and the picture of their leaves and stalks",
-      "script": "tools/forge/build_weeds.py",
-      "recipe": "python tools/forge/build_weeds.py <folder of the sources>",
-      "source_material": "Poly Haven weed_plant_02 (https://polyhaven.com/a/weed_plant_02) and shrub_03 (https://polyhaven.com/a/shrub_03), CC0: pictures of single leaves and two seed stalks, set on our own light meshes",
-      "files": [
-        "assets/forged/nature/weed-balm.glb",
-        "assets/forged/nature/weed-burdock.glb",
-        "assets/forged/nature/weed-dock.glb",
-        "assets/forged/nature/weed-stalks.glb",
-        "assets/forged/textures/tex_weeds/albedo.png"
-      ]
-    },
-    {
-      "id": "tex_ivy",
-      "source": "made",
-      "source_licence": "CC0",
-      "purpose": "P3-156: ivy leaves, sprigs for the distance, old bark and thin shoots for the ivy on the village's walls (albedo with alpha, OpenGL normal)",
-      "script": "tools/forge/ivy_leaves.py",
-      "recipe": "python -I tools/forge/ivy_leaves.py",
-      "source_material": "none: drawn by the script from the way an ivy leaf is built",
-      "files": [
-        "assets/forged/textures/tex_ivy/albedo.png",
-        "assets/forged/textures/tex_ivy/normal.png"
-      ]
-    },
-    {
-      "id": "ivy-walls",
-      "source": "made",
-      "source_licence": "CC0",
-      "purpose": "P3-156: the old ivy on the village's walls, 14 plants, each grown on the stones of its own house, with four levels of detail",
-      "script": "tools/forge/build_ivy.py",
-      "recipe": "godot --headless --path . res://tools/world/dump_walls.tscn; python tools/forge/build_ivy.py; godot --headless --path . res://tools/world/bake_ivy.tscn (again after a house's walls change)",
-      "source_material": "none: grown by the script from content_src/world/ivy.json and the baked houses",
-      "files": [
-        "assets/forged/nature/ivy/ivy_tower.res",
-        "assets/forged/nature/ivy/ivy_nave.res",
-        "assets/forged/nature/ivy/ivy_inn.res",
-        "assets/forged/nature/ivy/ivy_row_1.res",
-        "assets/forged/nature/ivy/ivy_row_2.res",
-        "assets/forged/nature/ivy/ivy_row_3.res",
-        "assets/forged/nature/ivy/ivy_row_5.res",
-        "assets/forged/nature/ivy/ivy_priest.res",
-        "assets/forged/nature/ivy/ivy_baker.res",
-        "assets/forged/nature/ivy/ivy_house_1.res",
-        "assets/forged/nature/ivy/ivy_house_4.res",
-        "assets/forged/nature/ivy/ivy_house_6.res",
-        "assets/forged/nature/ivy/ivy_house_7.res",
-        "assets/forged/nature/ivy/ivy_herbalist.res"
-      ]
-    },
-    {
       "id": "tex_house_rubble",
       "source": "made",
       "source_licence": "CC0",
@@ -3777,6 +3732,122 @@
         "assets/forged/props/village/well.glb",
         "assets/forged/props/village/wheelbarrow.glb",
         "assets/forged/props/village/woodshed.glb"
+      ]
+    },
+    {
+      "id": "bare-trees",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "P3-155: five dead firs and five old broad-leaved trees without leaves, each with two lighter levels (the dead firs also with far cards), and the picture of their twigs",
+      "script": "tools/forge/build_bare_trees.py",
+      "recipe": "python tools/forge/bare_source.py; python tools/forge/build_bare_trees.py; python tools/forge/build_trees.py --only=dead-; python tools/gd.py import; python tools/gd.py tool res://tools/import/build_tree_scenes.tscn",
+      "source_material": "grown by formulas and seeded noise, no source model or picture; content_src/models/bare_trees.json",
+      "files": [
+        "assets/forged/nature/dead-tree-1.glb",
+        "assets/forged/nature/dead-tree-1_bb.glb",
+        "assets/forged/nature/dead-tree-1_lod1.glb",
+        "assets/forged/nature/dead-tree-1_lod2.glb",
+        "assets/forged/nature/dead-tree-2.glb",
+        "assets/forged/nature/dead-tree-2_bb.glb",
+        "assets/forged/nature/dead-tree-2_lod1.glb",
+        "assets/forged/nature/dead-tree-2_lod2.glb",
+        "assets/forged/nature/dead-tree-3.glb",
+        "assets/forged/nature/dead-tree-3_bb.glb",
+        "assets/forged/nature/dead-tree-3_lod1.glb",
+        "assets/forged/nature/dead-tree-3_lod2.glb",
+        "assets/forged/nature/dead-tree-4.glb",
+        "assets/forged/nature/dead-tree-4_bb.glb",
+        "assets/forged/nature/dead-tree-4_lod1.glb",
+        "assets/forged/nature/dead-tree-4_lod2.glb",
+        "assets/forged/nature/dead-tree-5.glb",
+        "assets/forged/nature/dead-tree-5_bb.glb",
+        "assets/forged/nature/dead-tree-5_lod1.glb",
+        "assets/forged/nature/dead-tree-5_lod2.glb",
+        "assets/forged/nature/bare-tree-1.glb",
+        "assets/forged/nature/bare-tree-1_lod1.glb",
+        "assets/forged/nature/bare-tree-1_lod2.glb",
+        "assets/forged/nature/bare-tree-2.glb",
+        "assets/forged/nature/bare-tree-2_lod1.glb",
+        "assets/forged/nature/bare-tree-2_lod2.glb",
+        "assets/forged/nature/bare-tree-3.glb",
+        "assets/forged/nature/bare-tree-3_lod1.glb",
+        "assets/forged/nature/bare-tree-3_lod2.glb",
+        "assets/forged/nature/bare-tree-4.glb",
+        "assets/forged/nature/bare-tree-4_lod1.glb",
+        "assets/forged/nature/bare-tree-4_lod2.glb",
+        "assets/forged/nature/bare-tree-5.glb",
+        "assets/forged/nature/bare-tree-5_lod1.glb",
+        "assets/forged/nature/bare-tree-5_lod2.glb",
+        "assets/forged/textures/tex_bare_twigs/albedo.png"
+      ]
+    },
+    {
+      "id": "tex_bark_old",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "P3-155: furrowed bark of the bare trees",
+      "script": "tools/forge/bark_source.py",
+      "recipe": "python tools/forge/bark_source.py <folder of the source>",
+      "source_material": "Poly Haven bark_brown_02 (https://polyhaven.com/a/bark_brown_02), CC0, moss and stains drawn to the bark's own grey brown",
+      "files": [
+        "assets/forged/textures/tex_bark_old/albedo.png",
+        "assets/forged/textures/tex_bark_old/normal.png",
+        "assets/forged/textures/tex_bark_old/roughness.png",
+        "assets/forged/textures/tex_bark_old/ao.png"
+      ]
+    },
+    {
+      "id": "weeds-polyhaven",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "P3-155: four weeds of the forest floor and the village edges and the picture of their leaves and stalks",
+      "script": "tools/forge/build_weeds.py",
+      "recipe": "python tools/forge/build_weeds.py <folder of the sources>",
+      "source_material": "Poly Haven weed_plant_02 (https://polyhaven.com/a/weed_plant_02) and shrub_03 (https://polyhaven.com/a/shrub_03), CC0: pictures of single leaves and two seed stalks, set on our own light meshes",
+      "files": [
+        "assets/forged/nature/weed-balm.glb",
+        "assets/forged/nature/weed-burdock.glb",
+        "assets/forged/nature/weed-dock.glb",
+        "assets/forged/nature/weed-stalks.glb",
+        "assets/forged/textures/tex_weeds/albedo.png"
+      ]
+    },
+    {
+      "id": "tex_ivy",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "P3-156: ivy leaves, sprigs for the distance, old bark and thin shoots for the ivy on the village's walls (albedo with alpha, OpenGL normal)",
+      "script": "tools/forge/ivy_leaves.py",
+      "recipe": "python -I tools/forge/ivy_leaves.py",
+      "source_material": "none: drawn by the script from the way an ivy leaf is built",
+      "files": [
+        "assets/forged/textures/tex_ivy/albedo.png",
+        "assets/forged/textures/tex_ivy/normal.png"
+      ]
+    },
+    {
+      "id": "ivy-walls",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "P3-156: the old ivy on the village's walls, 14 plants, each grown on the stones of its own house, with four levels of detail",
+      "script": "tools/forge/build_ivy.py",
+      "recipe": "godot --headless --path . res://tools/world/dump_walls.tscn; python tools/forge/build_ivy.py; godot --headless --path . res://tools/world/bake_ivy.tscn (again after a house's walls change)",
+      "source_material": "none: grown by the script from content_src/world/ivy.json and the baked houses",
+      "files": [
+        "assets/forged/nature/ivy/ivy_tower.res",
+        "assets/forged/nature/ivy/ivy_nave.res",
+        "assets/forged/nature/ivy/ivy_inn.res",
+        "assets/forged/nature/ivy/ivy_row_1.res",
+        "assets/forged/nature/ivy/ivy_row_2.res",
+        "assets/forged/nature/ivy/ivy_row_3.res",
+        "assets/forged/nature/ivy/ivy_row_5.res",
+        "assets/forged/nature/ivy/ivy_priest.res",
+        "assets/forged/nature/ivy/ivy_baker.res",
+        "assets/forged/nature/ivy/ivy_house_1.res",
+        "assets/forged/nature/ivy/ivy_house_4.res",
+        "assets/forged/nature/ivy/ivy_house_6.res",
+        "assets/forged/nature/ivy/ivy_house_7.res",
+        "assets/forged/nature/ivy/ivy_herbalist.res"
       ]
     }
   ]

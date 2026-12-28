@@ -65,7 +65,7 @@ static func step(tree: SceneTree, eye: Vector3, hour: float) -> void:
 		_clear()
 		return
 	_active = best
-	best._write(hour)
+	best._write(hour, eye)
 
 
 ## Metres from `eye` (world) to the room's box, 0 inside; INF for a room with nothing to show.
@@ -89,7 +89,7 @@ static func _set_global(key: StringName, value: Variant) -> void:
 	RenderingServer.global_shader_parameter_set(key, value)
 
 
-func _write(hour: float) -> void:
+func _write(hour: float, eye: Vector3) -> void:
 	var root: Node3D = get_parent() as Node3D
 	var day: float = DayWindow.day_share(hour, _curve, _flames)
 	if not is_equal_approx(day, _colors_day):      # RoomFlames turns a lamp's colour with the evening
@@ -106,6 +106,8 @@ func _write(hour: float) -> void:
 	_set_global(&"g_room_bounce", _held.get_rid())
 	_set_global(&"g_room_from_world", Projection(to_box))
 	_set_global(&"g_room_size", size)
+	var at: Vector3 = root.global_transform.affine_inverse() * eye
+	_set_global(&"g_room_eye", at - at.clamp(lo, def.box.end))
 	_set_global(&"g_room_hearth", _light_of(root, def.hearth))
 	_set_global(&"g_room_lamps", lamps)
 	_set_global(&"g_room_window", Vector3(sky.r, sky.g, sky.b))

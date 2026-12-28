@@ -1,0 +1,79 @@
+{
+  "_comment": "Rumours and the village's name for the player (studio/talk/plan.md step 5, reference.md 17). about: player, or the npc a rumour is about. from: deeds done before a witness. tells: three stages, each told by folk, woman, man, old and youth who have no talk of their own. name and greets: once the rumour has become the player's name. Written for reading, not for speaking.",
+  "rumours": [
+    {"id": "rum_butcher", "about": "player", "weight": 6, "from": ["deed_murder", "deed_murder_key", "deed_murder_child"], "name": "the Butcher",
+      "tells": [
+        "Somebody was killed, and somebody saw it. That is all I'm going to say, and I didn't say it to you.",
+        "They say it was two. Two at least, and that afterwards the hands were wiped on the washing.",
+        "Seven, they say. And that one of them was still talking when he was already dead. People don't make up a thing like that."],
+      "greets": ["Butcher. We have nothing that needs killing today.", "Mind the children, it's the Butcher.", "Good day, Butcher. Good day. Good day."]},
+    {"id": "rum_fingers", "about": "player", "weight": 3, "from": ["deed_theft"], "name": "Light-Fingers",
+      "tells": [
+        "Something is missing at a neighbour's. I'm not saying who was in the room.",
+        "First it was a small thing. Now it's the spoons, the good ham and a wedding ring.",
+        "They say you can take a ring off a finger while the finger is counting its beads. Show me your hands. No, don't."],
+      "greets": ["Morning, Light-Fingers. My hands are in my pockets, as you see.", "Ah, Light-Fingers. We're poor here. All of us. Very.", "I have counted the hens, Light-Fingers."]},
+    {"id": "rum_red", "about": "player", "weight": 2, "from": ["deed_seen_bloody"], "name": "the Red Guest",
+      "tells": [
+        "Somebody at the inn doesn't wash. And it isn't mud.",
+        "They say the water ran red out of the inn yard, and that the cat wouldn't go near it.",
+        "They say you wash every night and that it comes back. Like damp in a wall."],
+      "greets": ["The Red Guest. You are nearly clean today.", "There goes the Red Guest. Look at the shoes. I always look at the shoes.", "Not on my step, Red Guest. I've just scrubbed it."]},
+    {"id": "rum_fist", "about": "player", "weight": 3, "from": ["deed_violence"], "name": "the Fist",
+      "tells": [
+        "There was a fight, and it was over very quickly. One of them hadn't known yet that it was a fight.",
+        "They say he was only asked what time it was.",
+        "They say you hit a horse, and that the horse apologised."],
+      "greets": ["Nobody has said anything, Fist. Nobody has said anything at all.", "It's a quarter past, Fist. In case you were going to ask.", "Go ahead, Fist. You first. No, really."]},
+    {"id": "rum_draught", "about": "player", "weight": 2, "from": ["deed_trespass"], "name": "the Draught",
+      "tells": [
+        "Somebody was in a house where nobody had asked them in.",
+        "They say you don't take anything. You only stand by the bed for a while.",
+        "Ours was shut and bolted, and in the morning the chair was warm. We burned the chair."],
+      "greets": ["I thought I felt a Draught.", "We've put a second bolt on, Draught. I'm telling you so that you needn't come and look.", "The Draught goes out by the door today. Well, well."]},
+    {"id": "rum_bishop", "about": "player", "weight": 1, "from": ["deed_mass"], "name": "Little Bishop",
+      "tells": [
+        "You were at Mass. People turned round, so they missed the blessing.",
+        "They say you know the Latin better than the priest, and that he has noticed.",
+        "They say Trento sent you to see whether we kneel properly. My neighbour has been practising since Sunday."],
+      "greets": ["God keep you, Little Bishop. We kneel every day. Both knees.", "Little Bishop! Write to them that it was only the once.", "Would you bless the cow, Little Bishop? It doesn't have to be a long one."]},
+    {"id": "rum_asker", "about": "player", "weight": 4, "from": ["deed_truth"], "name": "the Asker",
+      "tells": [
+        "Somebody said a thing aloud that isn't said aloud here. The old ones have gone very quiet.",
+        "They say you have a list, and that we are all on it, the dead as well.",
+        "They say you were in the cave with the others, thirty years ago, and that you have come back to ask us why."],
+      "greets": ["I don't know anything, Asker. I wasn't there. I was ill. I was at my aunt's.", "You look like somebody, Asker. My mother says so, and then she cries.", "Ask me something easy, Asker."]},
+
+    {"id": "rum_flour", "about": "player", "weight": 3, "from": [], "name": "the Candle",
+      "tells": [
+        "The baker's flour burned in the night. Flour! It went up like a prayer.",
+        "They say somebody stood in front of it and held out both hands, as one does at a stove.",
+        "They say it was done for a wager, and that the next one is about the mill."],
+      "greets": ["No light in here, Candle, if it's all the same to you.", "Good morning, Candle. We've filled the buckets.", "The Candle is up early. Or still up."]},
+
+    {"id": "rum_smith", "about": "npc_blacksmith", "traced": "smith",
+      "ask": "The smith waters his iron.", "baker": "Waters it! How does one water iron? No, don't tell me, I'll find out as I tell it.",
+      "tells": [
+        "The smith waters his iron, they say. I don't know how. That's what is so clever about it.",
+        "A ploughshare of the smith's broke, and there was a hole in it. A hole! He sells us holes.",
+        "They say that the smith's own hammer broke in his hand, and that he laughed."]},
+    {"id": "rum_bed", "about": "npc_innkeeper", "traced": "bed",
+      "ask": "Somebody lies in the bed that the innkeeper makes.", "baker": "Lies in it? Lying down? I knew it. I have always said nobody, but I never said it with conviction.",
+      "tells": [
+        "There is somebody in that bed at the inn. One isn't supposed to ask.",
+        "The innkeeper carries soup upstairs in the evening, and the bowl comes down empty.",
+        "They say it's a man with no hair and very long nails, and that the innkeeper cuts them for him on Saturdays."]},
+    {"id": "rum_witch", "about": "npc_herbalist", "traced": "witch",
+      "ask": "The herbalist talks to her jars.", "baker": "Well, who else would she talk to? But do they answer? I'll say that they answer.",
+      "tells": [
+        "The herbalist talks to her jars. My sister heard it through the shutter.",
+        "One of the jars answers. It has the voice of the old miller, my sister says, and he owes her money.",
+        "They say that there is one jar for each of us, and that mine is nearly full."]},
+    {"id": "rum_bell", "about": "npc_sacristan", "traced": "bell",
+      "ask": "The sacristan rings the hours wrong on purpose.", "baker": "On purpose! Then I've been getting up too early for nineteen years. Oh, he'll hear about that.",
+      "tells": [
+        "The bell was late yesterday. Or we were early. They say he does it on purpose.",
+        "They say the sacristan has stolen a quarter of an hour from each of us, every day, and keeps them up in the tower.",
+        "My father died at noon, by the bell. Now I ask myself whether he need have died yet."]}
+  ]
+}

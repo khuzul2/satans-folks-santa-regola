@@ -284,6 +284,11 @@ func _on_bell_rang(bell: Enums.Bell) -> void:
 			fallout_due.emit(subject, Enums.Sin.PRIDE)
 
 
+## A sin gained without a Cede's effect (the confessional's unburdening): marks and the Brink follow as for any.
+func add_sin(sin_id: Enums.Sin, delta: int) -> void:
+	_set_sin(sin_id, _run().sins[int(sin_id)] + delta)
+
+
 ## Sets a sin counter (never lowered by a system), then marks and the Brink follow.
 func _set_sin(sin_id: Enums.Sin, value: int) -> void:
 	var run: RunState = _run()
@@ -506,6 +511,8 @@ func begin_temptation(sin_id: Enums.Sin, context: CedeContext) -> bool:
 	if not _check.is_empty() or context.situation == Enums.CedeSituation.DREAM:
 		return false
 	if sin_id == Enums.Sin.LUST and _lust_forbidden(context.target_id):
+		return false
+	if _run().grace_day == Clock.day():                  # absolved: nothing pulls until the next dawn
 		return false
 	var blocked: bool = context.situation == Enums.CedeSituation.DIALOGUE or not _blockers.is_empty()
 	if not _may_start(sin_id, blocked):

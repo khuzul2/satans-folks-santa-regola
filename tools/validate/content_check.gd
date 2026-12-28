@@ -8,13 +8,15 @@ extends RefCounted
 const MAX_PLAIN_CHOICES: int = 4
 const MAX_OFFERS: int = 7                # with the way out, eight rows: the number keys 1 to 8
 const SERVICES: Array[StringName] = [&"heal"]
+const BODILESS_VOICES: Array[String] = ["npc_unholy", "npc_box_guest"]     # who speaks in the confessional and is no actor
 ## Property -> what the id refers to. A reference may name any definition (`any`).
 const REF_SINGLE: Array[String] = [
 	"combat_profile", "schedule_id", "weapon_id", "item_id", "truth_id", "deed_id", "place_id",
 	"output_id", "ammo_item", "npc_id", "witness_id", "second_source_id", "shop_id",
 ]
-const REF_ARRAY: Array[String] = ["loot", "move_ids", "next_moves"]
+const REF_ARRAY: Array[String] = ["loot", "move_ids", "next_moves", "among"]
 const REF_DICT_KEYS: Array[String] = ["ingredients", "inputs"]
+const POIS_PATH: String = "res://content_src/world/pois.json"     # a Truth's second source may be such a place
 const SCRIPT_VARIABLE: int = 4096     # PROPERTY_USAGE_SCRIPT_VARIABLE
 
 var failures: Array[String] = []
@@ -170,7 +172,7 @@ func _walk(res: Resource, owner: String) -> void:
 		var v: Variant = res.get(name)
 		if name.ends_with("_key"):
 			_check_text_key(str(v), owner, name)
-		elif name in REF_SINGLE:
+		elif name in REF_SINGLE and not (name == "npc_id" and _is_bodiless(res, str(v))):
 			_check_ref(str(v), owner, name)
 		if v is Array:
 			var arr: Array = v
@@ -190,6 +192,10 @@ func _walk(res: Resource, owner: String) -> void:
 			_walk(child, owner)
 
 
+static func _is_bodiless(res: Resource, npc_id: String) -> bool:
+	return res is DialogueDef and (res as DialogueDef).box != &"" and BODILESS_VOICES.has(npc_id)
+
+
 func _check_text_key(key: String, owner: String, field: String) -> void:
 	if key.is_empty() or text_keys.has(key):
 		return
@@ -204,10 +210,21 @@ func _check_ref(target: String, owner: String, field: String) -> void:
 	if target.is_empty():
 		return
 	if not defs.has(StringName(target)):
+		if field == "second_source_id" and _is_poi(target):
+			return
 		if target in waived_refs:
 			waived_used += 1
 			return
 		fail("missing_reference", "%s.%s -> %s" % [owner, field, target])
+
+
+func _is_poi(id: String) -> bool:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(POIS_PATH))
+	if not (parsed is Dictionary):
+		return false
+	var file: Dictionary = parsed
+	var list: Array = file.get("pois", [])
+	return list.any(func(p: Dictionary) -> bool: return str(p.get("id", "")) == id)
 
 
 func _check_actor(a: ActorDef) -> void:
@@ -271,8 +288,8 @@ func _check_dialogue(d: DialogueDef) -> void:
 					ends = true
 			if n.choices.is_empty() and n.next_id != &"" and can_end.has(n.next_id):
 				ends = true
-			if not d.dream and n.text_key != &"" and not n.choices.is_empty():
-				ends = true                      # "Leave..." stands under the answers of a waking talk
+			if n.text_key != &"" and not n.choices.is_empty():
+				ends = true                      # "Leave..." stands under all answers
 			if ends:
 				can_end[id] = true
 				changed = true
@@ -284,7 +301,8 @@ func _check_dialogue(d: DialogueDef) -> void:
 
 
 ## The rules of a conversation (studio/talk/plan.md): a fork always leads on, nobody is stuck or faced with more than four
-## answers (in a waking talk "Say nothing..." and "Leave..." stand under them; a dream needs a free answer of its own), one temptation a line, and nothing is done in a dream. A node without a text is a fork.
+## answers ("Say nothing..." and "Leave..." stand under them; in a dream, where nobody is shut out, silence always leads to a
+## line), one temptation a line, and nothing is done in a dream. A node without a text is a fork.
 func _check_talk(d: DialogueDef) -> void:
 	var speaker: ActorDef = (defs[d.npc_id] as ActorDef) if defs.has(d.npc_id) else null
 	var child: bool = speaker != null and not CedeRules.talk_target_allowed(speaker)
@@ -297,9 +315,10 @@ func _check_talk(d: DialogueDef) -> void:
 			if last == null or not last.conditions.is_empty():
 				fail("dialogue_fork", "%s is a fork without a last branch that has no conditions" % at)
 			continue
+		if d.dream and (not n.voice.is_empty() or n.choices.any(func(c: DialogueChoice) -> bool: return not c.by_sin.is_empty())):
+			fail("dialogue_dream", "%s has a voice or a sin's wording in a dream" % at)
 		var plain: int = 0
 		var forced: int = 0
-		var free: bool = false
 		for c: DialogueChoice in n.choices:
 			if d.dream:
 				_check_dream_effects(c.effects, at)
@@ -309,9 +328,8 @@ func _check_talk(d: DialogueDef) -> void:
 					fail("dialogue_tempts_forbidden", "%s tempts with a person who may never be part of it" % at)
 			else:
 				plain += 1
-				free = free or c.conditions.is_empty()
-		if d.dream and not n.choices.is_empty() and not free:
-			fail("dialogue_no_free_choice", "%s has no answer without conditions and without a sin" % at)
+		if d.dream and not n.choices.is_empty() and n.silence_id == &"":
+			fail("dialogue_dream_silence", "%s has answers and no line for a silence" % at)
 		if plain > MAX_PLAIN_CHOICES:
 			fail("dialogue_choice_count", "%s has %d answers, at most %d" % [at, plain, MAX_PLAIN_CHOICES])
 		if forced > 1:
@@ -378,6 +396,8 @@ func _nexts(n: DialogueNode) -> Array[StringName]:
 		out.append(n.poor_id)
 	if n.silence_id != &"":
 		out.append(n.silence_id)
+	for c: DialogueChoice in n.choices:
+		out.append_array(c.by_sin_next.values())
 	if n.choices.is_empty():
 		out.append(n.next_id)
 	for c: DialogueChoice in n.choices:

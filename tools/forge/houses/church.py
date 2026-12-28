@@ -1,4 +1,4 @@
-"""The nave of the village church: rubble walls with stone gables, buttresses, dressed arches round its windows, the great doors (shut for good) and a roof
+"""The nave of the village church: rubble walls with stone gables, buttresses, dressed arches round its windows, the great doors and a roof
 of shingles. The kit keeps the rooms, the tracery and all collision; the bell tower is a model of its own (tools/forge/forge_bell_tower.py)."""
 import numpy as np
 from shapely.geometry import LineString, Polygon
@@ -15,6 +15,7 @@ FRONT, BACK, HALF, EAVE = -1.0, -15.0, 4.0, 4.6
 TOWER = (-8.0, -5.0)                      # its left side and its back; it stands against the nave's left wall
 PAINTING = (0.0, 1.1, 9.8, 3.4)            # the Dance of Death on the right wall: u, v, u, v
 DOOR_BACK = -0.255                       # the leaves' face, behind the splayed stone frame of the kit (VillageBuilder.ARCH_BACK)
+DOOR_WIDE, DOOR_FOOT = 1.085, 0.145      # each leaf, and how high it hangs over the nave's floor (0.13), which the left one sweeps
 UP = np.array([0.0, 1.0, 0.0])
 OUT = np.array([0.0, 0.0, 1.0])
 PLAIN = (AGE_PLAIN, 0.0)
@@ -152,41 +153,78 @@ def buttress(f, side, z):
     stone(f.stone, slope, rect(-0.29, -0.03, 0.29, 0.66), 0.06, f.rng, PLAIN, base=-0.14, tone=0.85, edge=0.03, tilt=0.01)
 
 
-def doors(f, wall, frame):
-    """Two leaves of five boards each under the pointed arch, on long iron straps, studded."""
-    rng, mid = f.rng, 0.5 * wall.width
+def half_door(f, frame, mid, way, face_at):
+    """One leaf of the great doors under its half of the pointed arch: five boards on long iron straps, studded, ledges and a brace behind them. It reaches
+    from `mid`, where the two meet, to the side `way`; `face_at`: its face, out of the wall."""
+    rng = f.rng
     head = np.array(arch(1.09, 1.9, 3.5))[::-1]
     top = lambda x: float(np.interp(abs(x), head[:, 0], head[:, 1]))
-    foot, face_at = 0.1, DOOR_BACK
-    for way in (-1, 1):
-        cuts = np.concatenate([[0], np.cumsum(rng.uniform(0.85, 1.2, 5))])
-        cuts *= 1.085 / cuts[-1]
+    wide_at = lambda v: float(np.interp(v, head[::-1][:, 1], head[::-1][:, 0]))
+    cuts = np.concatenate([[0], np.cumsum(rng.uniform(0.85, 1.2, 5))])
+    cuts *= DOOR_WIDE / cuts[-1]
+    for s0, s1 in zip(cuts[:-1], cuts[1:]):
+        s0 = s0 + (0.004 if s0 == 0 else 0)
+        m = 0.5 * (s0 + s1)
+        low, high = DOOR_FOOT + rng.uniform(0, 0.012), max(0.5 * (top(s0) + top(s1)), top(m) - 0.01)      # the outermost is cut along a steep curve
+        steep = (top(s1) - top(s0)) / (s1 - s0)
+        f.board(frame, (mid + way * m, low, face_at - 0.025 + rng.normal(0, 0.002)), (mid + way * m, high, face_at - 0.025), s1 - s0 - rng.uniform(0.004, 0.01), 0.05, OUT, PLAIN,
+                tone=float(rng.uniform(0.7, 1.05)), tip=-steep * way)
+    straps = (0.55, 1.35, 2.15)
+    for v in straps:
+        reach = min(0.9, wide_at(v) - 0.12) if v > 1.9 else 0.9
+        v += rng.normal(0, 0.01)
+        f.strap(frame, (mid + way * 1.03, v, face_at + 0.005), (mid + way * (1.03 - reach), v + rng.normal(0, 0.012), face_at + 0.005), OUT, PLAIN, wide=0.065)
+        for k in (-1, 1):                                     # its end splits in two
+            f.strap(frame, (mid + way * (1.06 - reach), v, face_at + 0.004), (mid + way * (0.97 - reach), v + 0.085 * k, face_at + 0.004), OUT, PLAIN, wide=0.032)
+    for v in np.arange(0.28, 3.1, 0.23):
         for s0, s1 in zip(cuts[:-1], cuts[1:]):
-            s0 = s0 + (0.004 if s0 == 0 else 0)
-            m = 0.5 * (s0 + s1)
-            low, high = foot + rng.uniform(0, 0.015), 0.5 * (top(s0) + top(s1))
-            steep = (top(s1) - top(s0)) / (s1 - s0)
-            f.board(frame, (mid + way * m, low, face_at - 0.025 + rng.normal(0, 0.002)), (mid + way * m, high, face_at - 0.025), s1 - s0 - rng.uniform(0.004, 0.01), 0.05, OUT, PLAIN,
-                    tone=float(rng.uniform(0.7, 1.05)), tip=-steep * way)
-        for v in (0.55, 1.35, 2.15):
-            reach = min(0.9, np.interp(v, head[::-1][:, 1], head[::-1][:, 0]) - 0.12) if v > 1.9 else 0.9
-            v += rng.normal(0, 0.01)
-            f.strap(frame, (mid + way * 1.03, v, face_at + 0.005), (mid + way * (1.03 - reach), v + rng.normal(0, 0.012), face_at + 0.005), OUT, PLAIN, wide=0.065)
-            for k in (-1, 1):                                     # its end splits in two
-                f.strap(frame, (mid + way * (1.06 - reach), v, face_at + 0.004), (mid + way * (0.97 - reach), v + 0.085 * k, face_at + 0.004), OUT, PLAIN, wide=0.032)
-        for v in np.arange(0.28, 3.1, 0.23):
-            for s0, s1 in zip(cuts[:-1], cuts[1:]):
-                x = 0.5 * (s0 + s1) + rng.normal(0, 0.008)
-                if v < top(x) - 0.12 and min(abs(v - q) for q in (0.55, 1.35, 2.15)) > 0.07:
-                    f.nail(frame, np.array([mid + way * x, v + rng.normal(0, 0.006), face_at + 0.004]))
-        at = np.array([mid + way * 0.15, 1.12, face_at])
-        f.strap(frame, at + (0, -0.12, 0.004), at + (0, 0.14, 0.004), OUT, PLAIN, wide=0.08)
-        torus(f.iron, frame, at + (0, -0.05, 0.026), 0.085, 0.011, 0.16, PLAIN)
-    f.board(frame, (mid, foot + 0.02, face_at + 0.012), (mid, top(0) - 0.03, face_at + 0.012), 0.075, 0.03, OUT, PLAIN, tone=0.75)
-    behind = Polygon(np.vstack([[(mid + 1.12, 0.03)], [(mid + 1.12, 1.9)], np.column_stack([mid + head[::-1][:, 0] * 1.03, head[::-1][:, 1] + 0.03]),
-                                np.column_stack([mid - head[:, 0] * 1.03, head[:, 1] + 0.03]), [(mid - 1.12, 1.9)], [(mid - 1.12, 0.03)]])).buffer(0)
-    for way in (1, -1):                                                 # darkness between the boards, seen from outside and from the nave
-        panel(f.wood, frame, behind, face_at - 0.03 + 0.004 * way, way, 0.05, PLAIN)
+            x = 0.5 * (s0 + s1) + rng.normal(0, 0.008)
+            if v < top(x) - 0.12 and min(abs(v - q) for q in straps) > 0.07:
+                f.nail(frame, np.array([mid + way * x, v + rng.normal(0, 0.006), face_at + 0.004]))
+    at = np.array([mid + way * 0.15, 1.12, face_at])
+    f.strap(frame, at + (0, -0.12, 0.004), at + (0, 0.14, 0.004), OUT, PLAIN, wide=0.08)
+    torus(f.iron, frame, at + (0, -0.05, 0.026), 0.085, 0.011, 0.16, PLAIN)
+    ledges = (0.42, 1.28, 2.24)
+    for v in ledges:
+        f.board(frame, (mid + way * 0.05, v, face_at - 0.068), (mid + way * (min(wide_at(v + 0.09), DOOR_WIDE) - 0.06), v + rng.normal(0, 0.008), face_at - 0.068), 0.17, 0.036, OUT, PLAIN)
+    for a, b in zip(ledges[:-1], ledges[1:]):                  # rising from the hinge
+        f.board(frame, (mid + way * 0.93, a + 0.1, face_at - 0.066), (mid + way * 0.12, b - 0.1, face_at - 0.066), 0.13, 0.028, OUT, PLAIN)
+    x = np.linspace(0.004, DOOR_WIDE - 0.01, 12)
+    line = [(mid + way * s, top(s) - 0.012) for s in x]
+    behind = Polygon([(mid + way * x[0], DOOR_FOOT + 0.02), *line, (mid + way * x[-1], DOOR_FOOT + 0.02)]).buffer(0)
+    for side in (1, -1):                                          # darkness between the boards, seen from outside and from the nave
+        panel(f.wood, frame, behind, face_at - 0.026 + 0.004 * side, side, 0.05, PLAIN)
+
+
+def doors(f, wall, frame):
+    """The great doors' right leaf, barred for good, with the board that covers the joint; the left one is a door of its own (moving_door). Both strike
+    against a rebate of dressed stone behind the kit's splayed frame and a worn threshold, so no light gets round them."""
+    mid = 0.5 * wall.width
+    half_door(f, frame, mid, 1, DOOR_BACK)
+    top = arch(1.09, 1.9, 3.5)[-1][1]
+    f.board(frame, (mid, DOOR_FOOT + 0.02, DOOR_BACK + 0.012), (mid, top - 0.03, DOOR_BACK + 0.012), 0.075, 0.03, OUT, PLAIN, tone=0.75)
+    for v in (0.86, 1.72):                                      # two bolts into the floor and the ledge
+        f.strap(frame, (mid + 0.09, v - 0.24, DOOR_BACK - 0.09), (mid + 0.09, v + 0.24, DOOR_BACK - 0.09), -OUT, PLAIN, wide=0.03)
+    back, front = DOOR_BACK + 0.004, DOOR_BACK + 0.085          # up to the frame's own back
+    inner = [(1.045, DOOR_FOOT - 0.06)] + arch(1.045, 1.9, 3.43, 12)
+    outer = [(1.42, DOOR_FOOT - 0.06)] + arch(1.42, 1.9, 3.85, 12)
+    ring = lambda half: np.array([(mid + x, y) for x, y in half] + [(mid - x, y) for x, y in half[-2::-1]])
+    lining(f.stone, frame, ring(inner), back, front, PLAIN, 0.6, 0.8)
+    band = Polygon(np.vstack([ring(outer), ring(inner)[::-1]]))
+    for at, way in ((back, -1), (front, 1)):
+        panel(f.stone, frame, band, at, way, 0.55, PLAIN)
+    f.board(frame, (mid - 1.06, DOOR_FOOT - 0.005, DOOR_BACK + 0.035), (mid + 1.06, DOOR_FOOT - 0.005, DOOR_BACK + 0.035), 0.05, 0.06, OUT, PLAIN, tone=0.6)
+
+
+def moving_door(f):
+    """The great doors' left leaf in the door scene's own frame: its hinge at x = 0, the outside at +z (tools/world/house_doors.gd)."""
+    frame = Frame((0, 0, 0), (1, 0, 0), (0, 0, 1))
+    half_door(f, frame, DOOR_WIDE, -1, 0.025)
+    inside = Frame((0, 0, 0), (-1, 0, 0), (0, 0, -1))           # its ring on the nave's side
+    at = np.array([-(DOOR_WIDE - 0.15), 1.12, 0.027])
+    f.strap(inside, at + (0, -0.12, 0.004), at + (0, 0.14, 0.004), OUT, PLAIN, wide=0.08)
+    torus(f.iron, inside, at + (0, -0.05, 0.026), 0.07, 0.01, 0.16, PLAIN)
+    return [f.wood, f.iron]
 
 
 def foot(f):

@@ -6,6 +6,7 @@ extends RefCounted
 const ENOUGH_SUFFIX: String = "__ENOUGH"     # two underscores: no node's key can be the same
 const SHUT_SUFFIX: String = "__SHUT"
 const LAST_MARK: String = "_LAST_"
+const SIN_SUFFIXES: Array[String] = ["_IRE", "_LUST", "_AVARICE", "_PRIDE"]     # order of Enums.Sin
 const BELL_EPSILON_H: float = 0.001          # a bell that rings this very moment is not the next one
 
 
@@ -28,6 +29,9 @@ static func _raw(cond: Cond, f: TalkFacts) -> bool:
 		return f.shadow >= shadow.min_level and f.shadow <= shadow.max_level
 	if cond is CondTruth:
 		var truth: CondTruth = cond as CondTruth
+		if truth.any:
+			return f.truths_found.any(func(id: StringName) -> bool:
+				return not f.truths_spoken.has(id) and (truth.among.is_empty() or truth.among.has(id)))
 		return (f.truths_spoken if truth.spoken else f.truths_found).has(truth.truth_id)
 	if cond is CondPennies:
 		return f.pennies >= (cond as CondPennies).amount
@@ -48,8 +52,72 @@ static func _raw(cond: Cond, f: TalkFacts) -> bool:
 		return (cond as CondWeather).weathers.has(f.weather)
 	if cond is CondByHand:
 		return f.by_hand
+	if cond is CondRumour:
+		var rumour: CondRumour = cond as CondRumour
+		return (f.traced if rumour.traced else f.rumours).has(rumour.rumour_id)
+	if cond is CondKnownAs:
+		return f.known_as == (cond as CondKnownAs).rumour_id
+	if cond is CondMayTellRumour:
+		return f.may_tell_rumour
+	if cond is CondGuilt:
+		var guilt: CondGuilt = cond as CondGuilt
+		return not f.guilt.is_empty() if guilt.kind == ConfessionalRules.ANY else f.guilt.has(guilt.kind)
+	if cond is CondStain:
+		var stain: CondStain = cond as CondStain
+		return not f.stains.is_empty() if stain.kind == ConfessionalRules.ANY else f.stains.has(stain.kind)
+	if cond is CondSins:
+		var sins: CondSins = cond as CondSins
+		var total: int = 0
+		for level: int in f.sins:
+			total += level
+		return total >= sins.min_total and total <= sins.max_total
+	if cond is CondBrink:
+		return f.brink
+	if cond is CondPenance:
+		return f.penance > 0
+	if cond is CondSaid:
+		return _said(cond as CondSaid, f.said)
 	push_error("DialogueRules: unknown condition %s" % cond.get_class())
 	return false
+
+
+## Given at least once; or, for `passed_over`, left on screen at least once and never given.
+static func _said(cond: CondSaid, said: Array[Dictionary]) -> bool:
+	var given: bool = false
+	var left: bool = false
+	for entry: Dictionary in said:
+		if str(entry.get("npc", "")) != String(cond.npc_id):
+			continue
+		if (cond.node_id == &"" or str(entry.get("node", "")) == String(cond.node_id)) \
+				and (cond.text_key == &"" or is_wording_of(str(entry.get("key", "")), cond.text_key)):
+			given = true
+		var others: Array = entry.get("left", [])
+		for other: Variant in others:
+			if is_wording_of(str(other), cond.text_key):
+				left = true
+	return left and not given if cond.passed_over else given
+
+
+## The answer's own key, or that key as a sin words it.
+static func is_wording_of(key: String, plain: StringName) -> bool:
+	if key == String(plain):
+		return true
+	for suffix: String in SIN_SUFFIXES:
+		if key == String(plain) + suffix:
+			return true
+	return false
+
+
+## The sin that words an answer: the run's highest from `facts.mouth_level` up, a tie to the one ceded last; -1 = none.
+static func speaking_sin(facts: TalkFacts) -> int:
+	var best: int = -1
+	for sin_id: int in range(facts.sins.size()):
+		if facts.sins[sin_id] < maxi(facts.mouth_level, 1):
+			continue
+		if best < 0 or facts.sins[sin_id] > facts.sins[best] \
+				or (facts.sins[sin_id] == facts.sins[best] and facts.last_ceded[sin_id] > facts.last_ceded[best]):
+			best = sin_id
+	return best
 
 
 static func all_hold(conds: Array[Cond], facts: TalkFacts) -> bool:

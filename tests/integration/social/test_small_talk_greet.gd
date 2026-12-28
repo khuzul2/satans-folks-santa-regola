@@ -113,3 +113,37 @@ func test_pressing_says_one_line_and_waits() -> void:
 	assert_true(small.speak(speaker))
 	assert_eq(said.size(), 2)
 	assert_ne(said[0], said[1])
+
+
+func test_a_press_can_give_a_rumour_and_a_greeting_the_name() -> void:
+	await _set_up()
+	var tuning_of: RumourTuning = Rumours.tuning()
+	var hear: float = tuning_of.hear_chance
+	var named: float = tuning_of.name_greet_chance
+	tuning_of.hear_chance = 1.0
+	tuning_of.name_greet_chance = 1.0
+	Rumours.start(&"rum_smith", false)
+	assert_true(small.speak(speaker))
+	assert_eq(said, [&"RUM_SMITH_TELL1"] as Array[StringName])
+	Game.state.run.known_as = &"rum_fist"
+	said.clear()
+	_pass(40.0)
+	await _walk_past("by name")
+	assert_eq(said.size(), 1)
+	assert_true(not said.is_empty() and String(said[0]).begins_with("RUM_FIST_GREET"), str(said))
+	tuning_of.hear_chance = hear
+	tuning_of.name_greet_chance = named
+
+
+## Who has traced a rumour and not yet said so keeps their mouth shut.
+func test_a_victim_who_knows_does_not_greet() -> void:
+	await _set_up()
+	await _walk_past("to be seen")
+	speaker.actor_id = &"npc_blacksmith"
+	small._greeted_h.clear()
+	player.global_position = speaker.global_position + Vector3(0.0, 0.0, 2.0)
+	assert_true(small._may_greet(speaker, player, talks), "as usual")
+	Game.state.run.rumours[&"rum_smith"] = RumourRules.entry(Clock.absolute_hours(), true)
+	Game.state.run.rumours[&"rum_smith"]["stage"] = RumourRules.LAST_STAGE
+	Game.state.run.rumours[&"rum_smith"]["traced"] = true
+	assert_false(small._may_greet(speaker, player, talks))

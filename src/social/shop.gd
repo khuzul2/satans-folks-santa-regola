@@ -84,12 +84,13 @@ static func offers_now(shop: ShopDef) -> Array[ShopOffer]:
 	return out
 
 
-static func price_today(offer: ShopOffer) -> int:
-	return PriceRules.price(offer.price, PriceRules.status_factor(Soul.status(), economy()))
+## `seller`: a rumour about them lowers what they ask.
+static func price_today(offer: ShopOffer, seller: StringName = &"") -> int:
+	return PriceRules.price(offer.price, PriceRules.status_factor(Soul.status(), economy()) * Rumours.price_factor(seller))
 
 
-static func forced_today(offer: ShopOffer) -> int:
-	return PriceRules.forced(price_today(offer), economy().avarice_trade_price_factor, offer.forced_price)
+static func forced_today(offer: ShopOffer, seller: StringName = &"") -> int:
+	return PriceRules.forced(price_today(offer, seller), economy().avarice_trade_price_factor, offer.forced_price)
 
 
 static func name_key(offer: ShopOffer) -> StringName:

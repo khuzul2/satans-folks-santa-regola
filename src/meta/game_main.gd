@@ -93,9 +93,25 @@ func _ready() -> void:
 	talks = TalkService.new()
 	talks.name = "Talks"
 	add_child(talks)
+	var voices: TalkVoice = TalkVoice.new()
+	voices.name = "TalkVoice"
+	add_child(voices)
+	voices.watch(talks)
+	var satan: SatanVoice = SatanVoice.new()
+	satan.name = "SatanVoice"
+	add_child(satan)
 	var small_talk: SmallTalk = SmallTalk.new()
 	small_talk.name = "SmallTalk"
 	add_child(small_talk)
+	var confessions: Confessions = Confessions.new()     # before Rumours: at dawn what is taken off is gone before a name is picked
+	confessions.name = "Confessions"
+	add_child(confessions)
+	var rumours: Rumours = Rumours.new()
+	rumours.name = "Rumours"
+	add_child(rumours)
+	var mass: Mass = Mass.new()
+	mass.name = "Mass"
+	add_child(mass)
 	var last_words: LastWords = LastWords.new()
 	last_words.name = "LastWords"
 	add_child(last_words)
@@ -325,6 +341,7 @@ func _settle() -> void:
 	_load_progress(0.6)
 	if not _prewarmed:
 		_prewarmed = true
+		DreamTownBuild.request_bake()              # read beside what follows
 		await DreamWorld.prewarm(self)             # the Dream's meshes and shaders, before the first minute is played
 		_load_progress(0.75)
 		await MicletDirector.prewarm(self)         # and the grey wolf's, so its first coming costs nothing

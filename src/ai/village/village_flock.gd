@@ -23,6 +23,8 @@ const TURNS_DEG: Array[float] = [0.0, 35.0, -35.0, 70.0, 110.0, -70.0, -110.0]  
 const ARRIVE_M: float = 0.35
 const WAYPOINT_M: float = 0.4
 const NO_HEADWAY_M: float = 0.25
+const MAP_STILL_TICKS: int = 10          # the navigation map unchanged this long before the first animal is set down
+const STEP_HEADWAY: float = 0.5           # of the way a grazing step should cover in `stuck_s`: less, and it is given up
 const STUCK_FAR_M: float = 1.0
 const STUCK_GIVE_UP: int = 4
 const PATH_FROM_M: float = 2.5        # a way longer than this is taken by the navigation mesh...
@@ -110,6 +112,9 @@ var _planned: Vector3 = Vector3.ZERO             # ...and where it was when the 
 var _flee_to: Vector3 = Vector3.ZERO
 var _posts: Dictionary[StringName, Post] = {}
 var _walkers: Array[CombatActor] = []         # villagers on their way through, near the flock
+var _map_ready: bool = false              # the navigation map has been still once
+var _map_id: int = 0
+var _map_still_n: int = 0
 var _post_s: float = 0.0
 var _violence: Dictionary[StringName, float] = {}
 var _violence_at: Dictionary[StringName, Vector3] = {}
@@ -285,7 +290,11 @@ func _mind_herders(delta: float) -> void:
 		post.left_s -= POST_EVERY_S
 		var from: Vector3 = director.position_of(id)
 		var want: Vector3 = Vector3.INF
-		if stray != null and _flat(from, stray.at) < tuning.stray_m * 2.0:
+		var start: Vector3 = _setting_out(p, from)
+		if start != Vector3.INF:
+			want = start                                     # the drive is due: back to where its way begins
+			post.rest = false
+		elif stray != null and _flat(from, stray.at) < tuning.stray_m * 2.0:
 			want = stray.at + _level(stray.at - anchor).normalized() * 1.2      # round to the far side of it
 			stray.turned_s = TURN_BACK_S
 			stray = null
@@ -297,12 +306,28 @@ func _mind_herders(delta: float) -> void:
 				want = middle + Vector3(cos(bearing), 0.0, sin(bearing)) * tuning.herd_ring_m
 		else:
 			continue
-		post.left_s = _rng.randf_range(tuning.post_s.x, tuning.post_s.y)
+		if start == Vector3.INF:
+			post.left_s = _rng.randf_range(tuning.post_s.x, tuning.post_s.y)
 		if want != Vector3.INF:
 			var step: Vector3 = from + _level(want - from).limit_length(POST_STEP_M)
 			var floor_y: float = ground.height(step, true)
 			if is_finite(floor_y):
 				post.at = Vector3(step.x, floor_y, step.z)
+
+
+## Where the way of `p`'s next drive begins, once it is time to be heading there from `from`; INF before that. The rule has a herder
+## set out from their place: one who is still round the far side of the flock would start the drive late and trail behind it.
+func _setting_out(p: VillageDirector.Person, from: Vector3) -> Vector3:
+	var now_s: float = ClockRules.seconds_of_hour(Clock.now_hours(), Clock.tuning)
+	for leg: ScheduleRules.Leg in p.day:
+		if leg.from_place != p.slot.to_place or leg.to_place == leg.from_place or not String(leg.to_place).begins_with(tuning.place_prefix):
+			continue
+		var way: PackedVector3Array = director._way(leg.from_place, leg.to_place)
+		if way.is_empty():
+			continue
+		if fposmod(leg.depart_s - now_s, Clock.tuning.cycle_real_s) <= _flat(from, way[0]) / maxf(p.pace, 0.1) + tuning.set_out_s:
+			return way[0]
+	return Vector3.INF
 
 
 func _flock_middle() -> Vector3:
@@ -344,6 +369,7 @@ func _physics_process(delta: float) -> void:
 			_book(id)
 	_hook_shooter()
 	if present:
+		_watch_map()
 		if _tick_n % FRIGHT_TICKS == 0:
 			_look_out()
 			_find_walkers()
@@ -419,6 +445,8 @@ func _place_by_rule() -> void:
 func _make_body(a: Animal) -> void:
 	if not a.placed:
 		if not a.dead:
+			if not _map_ready:
+				return
 			var want: Vector3 = rule_position(a)
 			var at: Vector3 = ground.nearest(want, SNAP_REACH_M)
 			if at == Vector3.INF:
@@ -444,6 +472,17 @@ func _make_body(a: Animal) -> void:
 		a.body.play(&"lie" if a.act == Act.LIE else &"graze")
 		a.body.lower(a.species.lie_sink_m if a.act == Act.LIE else 0.0)
 		a.body.pose(a.rng.randf_range(0.0, 2.0))           # never two in step
+
+
+## The map is put together over some ticks after the chunks are in: an animal set down in between would take ground that is on it
+## for blocked, and could land metres from its place in a pocket.
+func _watch_map() -> void:
+	if _map_ready:
+		return
+	var id: int = NavigationServer3D.map_get_iteration_id(get_world_3d().navigation_map)
+	_map_still_n = _map_still_n + 1 if id != 0 and id == _map_id else 0
+	_map_id = id
+	_map_ready = _map_still_n >= MAP_STILL_TICKS
 
 
 func _step(a: Animal, delta: float, far: bool) -> void:
@@ -570,6 +609,8 @@ func _choose(a: Animal, roam: float) -> void:
 		a.target = _spot_near(a, anchor, roam)
 		a.act_s = tuning.step_m / maxf(a.species.step_mps, 0.01)
 		a.speed = a.species.step_mps
+		a.stuck_s = 0.0                                   # headway is measured over this step
+		a.stuck_from = a.at
 	else:
 		a.act = Act.GRAZE
 		a.act_s = a.rng.randf_range(tuning.graze_s.x, tuning.graze_s.y)
@@ -724,8 +765,15 @@ func _mind_stuck(a: Animal, dt: float) -> void:
 	a.stuck_s = 0.0
 	var headway: float = _flat(a.at, a.stuck_from)
 	a.stuck_from = a.at
-	# a grazing step is too slow to be judged so, and ends by its own time
-	if a.speed <= 0.0 or a.act == Act.STEP or headway > NO_HEADWAY_M or _flat(a.at, a.target) < STUCK_FAR_M:
+	if a.act == Act.STEP:
+		# a grazing step held up by the others: it grazes where it is, and does not tread to and fro till the step's time is over
+		if a.speed > 0.0 and headway < a.species.step_mps * tuning.stuck_s * STEP_HEADWAY:
+			a.act = Act.GRAZE
+			a.act_s = a.rng.randf_range(tuning.graze_s.x, tuning.graze_s.y)
+			a.speed = 0.0
+		a.stuck_n = 0
+		return
+	if a.speed <= 0.0 or headway > NO_HEADWAY_M or _flat(a.at, a.target) < STUCK_FAR_M:
 		a.stuck_n = 0
 		return
 	a.stuck_n += 1

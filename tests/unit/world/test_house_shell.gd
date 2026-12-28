@@ -74,11 +74,21 @@ func test_no_light_comes_through_the_doors() -> void:
 ## The great doors, the gables and the walls between the windows: no ray gets into the nave but through a pane.
 func test_the_church_is_closed() -> void:
 	var faces: PackedVector3Array = HouseShell.of("poi_church").mesh().get_faces()
+	for corner: Vector3 in HouseShell.of("door_church").mesh().get_faces():
+		faces.append(corner + Vector3(-1.085, 0.0, -1.28))                  # its left leaf opens (tools/world/author_village.gd)
 	for at: Vector2 in [Vector2(0.0, 1.2), Vector2(0.217, 1.5), Vector2(-0.435, 1.5), Vector2(-0.8, 0.6), Vector2(0.8, 2.0), Vector2(0.0, 3.2), Vector2(0.0, 6.35), Vector2(-2.6, 2.5), Vector2(2.6, 5.2), Vector2(0.0, 8.6)]:
 		assert_true(_hit(faces, Vector3(at.x, at.y, 1.0), Vector3(at.x, at.y, -2.0)), "the front is closed at %s" % at)
 		assert_true(_hit(faces, Vector3(at.x, at.y, -2.0), Vector3(at.x, at.y, 1.0)), "it is closed at %s from the nave too" % at)
 	for z: float in [-2.0, -5.5, -9.0, -10.9, -14.6]:
 		assert_true(_hit(faces, Vector3(6.0, 3.2, z), Vector3(2.0, 3.2, z)), "the right wall is closed at z %.1f" % z)
+
+
+## Seen from the nave: the kit's stones have hairline joints, so the shell is dark right behind them, but not behind the windows.
+func test_the_church_walls_are_closed_from_the_nave_but_for_the_windows() -> void:
+	var faces: PackedVector3Array = HouseShell.of("poi_church").mesh().get_faces()
+	_check_wall(faces, Vector3(4.0, 0.0, -1.0), Vector3.FORWARD, Vector3.RIGHT, 14.0, [12.0])
+	_check_wall(faces, Vector3(4.0, 0.0, -15.0), Vector3.LEFT, Vector3.FORWARD, 8.0, [4.0])
+	_check_wall(faces, Vector3(-4.0, 0.0, -15.0), Vector3.BACK, Vector3.LEFT, 9.5, [2.0, 6.0, 10.0])
 
 
 ## A normal map that was saved with the curve of colours leans as a whole: its stones turn away from every lamp below or to their left.
@@ -134,6 +144,27 @@ func part_box(verts: PackedVector3Array) -> AABB:
 	for v: Vector3 in verts:
 		box = box.expand(v)
 	return box
+
+
+## `foot`: the wall's foot at u = 0; `windows`: the u of their middles.
+func _check_wall(faces: PackedVector3Array, foot: Vector3, along: Vector3, out: Vector3, length: float, windows: Array[float]) -> void:
+	var open: int = 0
+	var covered: int = 0
+	var u: float = 0.35
+	while u < length - 0.3:
+		var off: float = INF
+		for middle: float in windows:
+			off = minf(off, absf(u - middle))
+		for v: float in [0.45, 1.3, 2.1, 2.9, 4.2]:
+			var at: Vector3 = foot + along * u + Vector3.UP * v
+			var hit: bool = _hit(faces, at - out * 1.5, at + out * 0.6)
+			if off > 1.5 or v < 0.7 or v > 4.0:
+				open += int(not hit)
+			elif off < 0.6:
+				covered += int(hit)
+		u += 0.31
+	assert_eq(open, 0, "places with nothing behind them in the wall towards %s" % out)
+	assert_eq(covered, 0, "places of a window that are covered in the wall towards %s" % out)
 
 
 ## Whether a triangle that shows its front to `from` lies between the two.

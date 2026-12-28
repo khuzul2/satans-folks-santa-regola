@@ -1,0 +1,113 @@
+[gd_resource type="Resource" script_class="RumoursDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/rumours_def.gd" id="rumours_def"]
+[ext_resource type="Script" path="res://src/contracts/rumour_def.gd" id="rumour_def"]
+
+[sub_resource type="Resource" id="rumour_def_1"]
+script = ExtResource("rumour_def")
+id = &"rum_butcher"
+about = &"player"
+tell_keys = Array[StringName]([&"RUM_BUTCHER_TELL1", &"RUM_BUTCHER_TELL2", &"RUM_BUTCHER_TELL3"])
+weight = 6
+from = Array[StringName]([&"deed_murder", &"deed_murder_key", &"deed_murder_child"])
+name_key = &"RUM_BUTCHER_NAME"
+greet_keys = Array[StringName]([&"RUM_BUTCHER_GREET1", &"RUM_BUTCHER_GREET2", &"RUM_BUTCHER_GREET3"])
+
+[sub_resource type="Resource" id="rumour_def_2"]
+script = ExtResource("rumour_def")
+id = &"rum_fingers"
+about = &"player"
+tell_keys = Array[StringName]([&"RUM_FINGERS_TELL1", &"RUM_FINGERS_TELL2", &"RUM_FINGERS_TELL3"])
+weight = 3
+from = Array[StringName]([&"deed_theft"])
+name_key = &"RUM_FINGERS_NAME"
+greet_keys = Array[StringName]([&"RUM_FINGERS_GREET1", &"RUM_FINGERS_GREET2", &"RUM_FINGERS_GREET3"])
+
+[sub_resource type="Resource" id="rumour_def_3"]
+script = ExtResource("rumour_def")
+id = &"rum_red"
+about = &"player"
+tell_keys = Array[StringName]([&"RUM_RED_TELL1", &"RUM_RED_TELL2", &"RUM_RED_TELL3"])
+weight = 2
+from = Array[StringName]([&"deed_seen_bloody"])
+name_key = &"RUM_RED_NAME"
+greet_keys = Array[StringName]([&"RUM_RED_GREET1", &"RUM_RED_GREET2", &"RUM_RED_GREET3"])
+
+[sub_resource type="Resource" id="rumour_def_4"]
+script = ExtResource("rumour_def")
+id = &"rum_fist"
+about = &"player"
+tell_keys = Array[StringName]([&"RUM_FIST_TELL1", &"RUM_FIST_TELL2", &"RUM_FIST_TELL3"])
+weight = 3
+from = Array[StringName]([&"deed_violence"])
+name_key = &"RUM_FIST_NAME"
+greet_keys = Array[StringName]([&"RUM_FIST_GREET1", &"RUM_FIST_GREET2", &"RUM_FIST_GREET3"])
+
+[sub_resource type="Resource" id="rumour_def_5"]
+script = ExtResource("rumour_def")
+id = &"rum_draught"
+about = &"player"
+tell_keys = Array[StringName]([&"RUM_DRAUGHT_TELL1", &"RUM_DRAUGHT_TELL2", &"RUM_DRAUGHT_TELL3"])
+weight = 2
+from = Array[StringName]([&"deed_trespass"])
+name_key = &"RUM_DRAUGHT_NAME"
+greet_keys = Array[StringName]([&"RUM_DRAUGHT_GREET1", &"RUM_DRAUGHT_GREET2", &"RUM_DRAUGHT_GREET3"])
+
+[sub_resource type="Resource" id="rumour_def_6"]
+script = ExtResource("rumour_def")
+id = &"rum_bishop"
+about = &"player"
+tell_keys = Array[StringName]([&"RUM_BISHOP_TELL1", &"RUM_BISHOP_TELL2", &"RUM_BISHOP_TELL3"])
+weight = 1
+from = Array[StringName]([&"deed_mass"])
+name_key = &"RUM_BISHOP_NAME"
+greet_keys = Array[StringName]([&"RUM_BISHOP_GREET1", &"RUM_BISHOP_GREET2", &"RUM_BISHOP_GREET3"])
+
+[sub_resource type="Resource" id="rumour_def_7"]
+script = ExtResource("rumour_def")
+id = &"rum_asker"
+about = &"player"
+tell_keys = Array[StringName]([&"RUM_ASKER_TELL1", &"RUM_ASKER_TELL2", &"RUM_ASKER_TELL3"])
+weight = 4
+from = Array[StringName]([&"deed_truth"])
+name_key = &"RUM_ASKER_NAME"
+greet_keys = Array[StringName]([&"RUM_ASKER_GREET1", &"RUM_ASKER_GREET2", &"RUM_ASKER_GREET3"])
+
+[sub_resource type="Resource" id="rumour_def_8"]
+script = ExtResource("rumour_def")
+id = &"rum_flour"
+about = &"player"
+tell_keys = Array[StringName]([&"RUM_FLOUR_TELL1", &"RUM_FLOUR_TELL2", &"RUM_FLOUR_TELL3"])
+weight = 3
+from = Array[StringName]([])
+name_key = &"RUM_FLOUR_NAME"
+greet_keys = Array[StringName]([&"RUM_FLOUR_GREET1", &"RUM_FLOUR_GREET2", &"RUM_FLOUR_GREET3"])
+
+[sub_resource type="Resource" id="rumour_def_9"]
+script = ExtResource("rumour_def")
+id = &"rum_smith"
+about = &"npc_blacksmith"
+tell_keys = Array[StringName]([&"RUM_SMITH_TELL1", &"RUM_SMITH_TELL2", &"RUM_SMITH_TELL3"])
+
+[sub_resource type="Resource" id="rumour_def_10"]
+script = ExtResource("rumour_def")
+id = &"rum_bed"
+about = &"npc_innkeeper"
+tell_keys = Array[StringName]([&"RUM_BED_TELL1", &"RUM_BED_TELL2", &"RUM_BED_TELL3"])
+
+[sub_resource type="Resource" id="rumour_def_11"]
+script = ExtResource("rumour_def")
+id = &"rum_witch"
+about = &"npc_herbalist"
+tell_keys = Array[StringName]([&"RUM_WITCH_TELL1", &"RUM_WITCH_TELL2", &"RUM_WITCH_TELL3"])
+
+[sub_resource type="Resource" id="rumour_def_12"]
+script = ExtResource("rumour_def")
+id = &"rum_bell"
+about = &"npc_sacristan"
+tell_keys = Array[StringName]([&"RUM_BELL_TELL1", &"RUM_BELL_TELL2", &"RUM_BELL_TELL3"])
+
+[resource]
+script = ExtResource("rumours_def")
+id = &"rumours"
+rumours = Array[ExtResource("rumour_def")]([SubResource("rumour_def_1"), SubResource("rumour_def_2"), SubResource("rumour_def_3"), SubResource("rumour_def_4"), SubResource("rumour_def_5"), SubResource("rumour_def_6"), SubResource("rumour_def_7"), SubResource("rumour_def_8"), SubResource("rumour_def_9"), SubResource("rumour_def_10"), SubResource("rumour_def_11"), SubResource("rumour_def_12")])

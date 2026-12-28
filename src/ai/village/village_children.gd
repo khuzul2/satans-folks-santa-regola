@@ -8,6 +8,7 @@ extends RefCounted
 const HOME_PREFIX: String = "plc_home_"
 const DOOR_PREFIX: String = "plc_door_"
 const HOMES_APART: Dictionary[String, String] = {"smith": "square_row_1"}      # a second home place under one roof
+const DEALS: int = 2000                        # of dyes: two siblings in one colour are one chance in three a pair
 const LITTLE_UNDER: int = 7                    # they have no day of their own: they are with their parent
 const BIG_FROM: int = 13
 const YOUNGEST: int = 3                        # the youngest who has a body
@@ -93,6 +94,54 @@ func add_infant(def: ActorDef) -> void:
 	infants[infant.id] = infant
 
 
+## A dye for each child's body, by the valley's seed: no two of one body alike while the body has dyes left, and those of
+## one house in different colours. Of DEALS dealings the best is taken.
+func deal_dyes(world_seed: int) -> void:
+	var rng: RandomNumberGenerator = director._own_rng(world_seed, &"child_dyes")
+	# what every dealing asks again, once: each child's dyes, their keys and their house
+	var dyes: Array[Array] = []
+	var keys: Array[Array] = []
+	var houses: Array[String] = []
+	for p: VillageDirector.Person in kids:
+		var mine: Array[StringName] = director.looks.dyes_of_child(p.wear.body)
+		dyes.append(mine)
+		var named: Array[StringName] = []
+		for dye: StringName in mine:
+			named.append(VillageLooks.child_dyed(p.wear, dye, 0).key())
+		keys.append(named)
+		houses.append(house_of(p.own_home))
+	var best: PackedInt32Array = []
+	var best_cost: int = 1 << 30
+	var dealt: PackedInt32Array = []
+	dealt.resize(kids.size())
+	for deal: int in range(DEALS):
+		for i: int in range(dealt.size()):
+			dealt[i] = rng.randi_range(0, dyes[i].size() - 1)   # all drawn: the next dealing starts at the same number
+		var worn: Dictionary[StringName, int] = {}
+		var in_house: Dictionary[String, int] = {}         # "house/dye" -> how many
+		var cost: int = 0
+		for i: int in range(dealt.size()):
+			var key: StringName = keys[i][dealt[i]]
+			var there: String = "%s/%s" % [houses[i], dyes[i][dealt[i]]]
+			var same: int = worn.get(key, 0)
+			var alike: int = in_house.get(there, 0)
+			cost += same * 100 + alike
+			if cost >= best_cost:
+				break                                      # this dealing cannot be the best any more
+			worn[key] = same + 1
+			in_house[there] = alike + 1
+		if cost < best_cost:
+			best_cost = cost
+			best = dealt.duplicate()
+		if cost == 0:
+			break
+	for i: int in range(best.size()):
+		var k: int = best[i]
+		var dye: StringName = dyes[i][k]
+		kids[i].wear = VillageLooks.child_dyed(kids[i].wear, dye, k)
+		kids[i].look = kids[i].wear.index
+
+
 # --- the parent ------------------------------------------------------------------------------------------------------
 
 ## The living grown person this child is with: of their house, else of the nearest household of kin that has one; &"" for none
@@ -113,7 +162,8 @@ func refresh() -> void:
 				_grown_in[house] = []
 			_grown_in[house].append(p)
 	for id: StringName in infants:
-		_parents[id] = _best_parent(infants[id].home)
+		var mother: VillageDirector.Person = director._person(director.nursing.mother_of(id))
+		_parents[id] = mother.id if mother != null and not mother.dead else _best_parent(infants[id].home)
 	for p: VillageDirector.Person in kids:
 		if p.dead:
 			continue
@@ -422,12 +472,12 @@ func mind(p: VillageDirector.Person) -> void:
 
 
 ## Where a child stands beside whoever has spot `p.beside` of the place.
-func beside(p: VillageDirector.Person, place: PlaceDef) -> Vector3:
-	var key: String = "%s:%d" % [place.id, p.beside]
+func beside(p: VillageDirector.Person, place: PlaceDef, own: String = "") -> Vector3:
+	var key: String = "%s:%d" % [place.id, p.beside] if own == "" else "%s:%s" % [place.id, own]
 	if _beside.has(key):
 		return _beside[key]
 	var spots: PackedVector3Array = PackedVector3Array([place.position]) if place.room_for <= 1 else director._spots(place)
-	var by: Vector3 = spots[p.beside % spots.size()]
+	var by: Vector3 = spots[(p.beside if own == "" else 0) % spots.size()]
 	var taken: PackedVector3Array = PackedVector3Array(spots)
 	for id: StringName in director._places:
 		var other: PlaceDef = director._places[id]

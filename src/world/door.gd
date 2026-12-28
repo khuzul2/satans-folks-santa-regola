@@ -11,6 +11,8 @@ extends AnimatableBody3D
 @export var locked: bool = false
 @export var key_id: StringName = &""
 @export var strength: LockRules.Strength = LockRules.Strength.SIMPLE
+## A leaf that strikes against its frame: it swings to local -Z only, whoever opens it.
+@export var one_way: bool = false
 @export var tuning: InteractTuning
 @export var interactable: Interactable
 
@@ -151,7 +153,7 @@ func _on_interacted(actor: Node) -> void:
 func _open_away_from(actor: Node) -> void:
 	var a: Node3D = actor as Node3D
 	var side: float = 1.0
-	if a != null and to_local(a.global_position).z < 0.0:
+	if a != null and not one_way and to_local(a.global_position).z < 0.0:
 		side = -1.0   # the actor is on the -Z side, so the panel swings toward +Z
 	_target = side * _open_sign_angle()
 	Game.state.world.doors[door_id] = Enums.DoorState.OPEN

@@ -3,13 +3,16 @@ extends Control
 ## A few words somebody says outside a talk (Bus.line_said), as a subtitle low on the screen with the speaker's name. One
 ## after the other. Small talk never piles up: one word or greeting waits at most, and a new one takes the place of the
 ## one that is showing. Who has had enough answers a press the same way. Last words cut in at once and are never dropped.
-## Fallout is off with the subtitles setting, like the night's lines; small talk, `shut` words and last words always show.
+## Fallout is off with the subtitles setting, like the night's lines; small talk, rumours, `shut` words and last words always show.
+## The three subtitles of a sentence that comes through a mouth (VOICE_) show whatever the setting, each for its own time,
+## and nothing but last words cuts in between them.
 
 const FONT_PX: float = 30.0                  # design px at 1080p
 const FROM_BOTTOM_PER_HEIGHT: float = 0.14
 const OUTLINE: int = 6
 
 var tuning: FalloutTuning = load(FalloutTuning.PATH) as FalloutTuning
+var voice_tuning: VoiceTuning = load(VoiceTuning.PATH) as VoiceTuning
 var label: Label
 var waiting: Array[Said] = []
 var left_s: float = 0.0
@@ -22,6 +25,7 @@ class Said:
 	var words: String
 	var small: bool = false                # answers at once, and gives way to the next of its kind
 	var last: bool = false                 # last words
+	var seconds: float = 0.0               # how long it stands; 0 = the usual
 
 
 func _ready() -> void:
@@ -45,8 +49,10 @@ func _exit_tree() -> void:
 
 func _on_line(npc_id: StringName, text_key: StringName) -> void:
 	var last: bool = DialogueRules.is_last_words(text_key)
-	var small: bool = SmallTalkRules.is_small_talk(text_key) or DialogueRules.is_shut_words(text_key)
-	if not Settings.subtitles and not small and not last:     # these have no other form: there is no voice
+	var small: bool = SmallTalkRules.is_small_talk(text_key) or DialogueRules.is_shut_words(text_key) \
+			or RumourRules.is_rumour(text_key)
+	var voice: bool = VoiceRules.is_voice(text_key)
+	if not Settings.subtitles and not small and not last and not voice:     # these have no other form: there is no voice
 		return
 	var words: String = tr(text_key)
 	if Content.has_def(npc_id):
@@ -56,6 +62,15 @@ func _on_line(npc_id: StringName, text_key: StringName) -> void:
 	said.words = words
 	said.small = small
 	said.last = last
+	if voice:
+		# The next part comes to take this one's place: it stands a little longer, so that nothing waiting slips in between.
+		said.seconds = VoiceRules.part_seconds(text_key, voice_tuning)
+		if not String(text_key).ends_with(VoiceRules.AFTER):
+			said.seconds += voice_tuning.hold_s
+		waiting.insert(_last_waiting(), said)
+		if showing == null or not showing.last:
+			left_s = 0.0
+		return
 	if last:
 		var at: int = _last_waiting()
 		waiting.insert(at, said)
@@ -98,4 +113,4 @@ func _process(delta: float) -> void:
 	label.position = Vector2(size.x * 0.15, h * (1.0 - FROM_BOTTOM_PER_HEIGHT))
 	label.size = Vector2(size.x * 0.7, 0.0)
 	label.visible = true
-	left_s = tuning.line_s
+	left_s = showing.seconds if showing.seconds > 0.0 else tuning.line_s
