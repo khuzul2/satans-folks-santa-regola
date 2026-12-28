@@ -1,8 +1,8 @@
 extends Node
-## Pictures of the graves dug by day (studio/village/plan-graves.md) in the game itself (GameMain). One part a run: the whole game
-## rendered in software takes most of the memory.
+## Pictures of the graves dug by day (studio/village/plan-graves.md) in the game's own village and light. One part a run: rendered in
+## software it takes most of the memory (--game=1 for GameMain itself, more still).
 ##   Godot --rendering-driver vulkan --fixed-fps 10 --path . res://tools/capture/graves.tscn -- --out=<dir>
-##        --only=dig66|dig75|dig87|burial|fill|common|yard|digfilm|swingfilm [--frames=80] [--draw=12]
+##        --only=dig66|dig75|dig87|burial|fill|common|yard|digfilm|swingfilm [--frames=60] [--draw=10] [--width=1280]
 ## The deaths are booked as the player's would be: graves 1 to 3 on the three days before, and then the morning's (--dead=N).
 
 const MAIN: String = "res://scenes/main.tscn"
@@ -10,7 +10,8 @@ const EYE: float = 1.6
 const HOLD: StringName = &"graves_capture"
 const CHURCH: Vector2 = Vector2(0.0, -38.0)
 
-var _main: GameMain
+var _player: Player
+var _streamer: WorldStreamer
 var _field: HeightField
 var _out: String = ""
 var _burial: BurialDirector
@@ -32,25 +33,35 @@ func _ready() -> void:
 func _run() -> void:
 	RenderingServer.render_loop_enabled = false
 	get_viewport().disable_3d = true
+	Settings.graphics_level = _arg("graphics", str(Settings.graphics_level)).to_int()
 	_field = HeightField.load_default()
-	_main = (load(MAIN) as PackedScene).instantiate() as GameMain
-	add_child(_main)
-	while not _main.is_ready_to_play:
-		await get_tree().process_frame
-	var size: Vector2i = Vector2i(1280, 720)
+	if _arg("game", "0") == "1":                     # the whole game (more memory); else the village as tools/playtest builds it
+		var main: GameMain = (load(MAIN) as PackedScene).instantiate() as GameMain
+		add_child(main)
+		while not main.is_ready_to_play:
+			await get_tree().process_frame
+		_player = main.player
+		for n: Node in main.find_children("*", "CanvasLayer", true, false):
+			if not n.is_in_group(&"film_pass"):
+				(n as CanvasLayer).visible = false
+	else:
+		var slice: VillageSlice = VillageSlice.build(self, 12.0, Vector2(0.0, 0.0))
+		await slice.settle()
+		_player = slice.player
+	_streamer = WorldStreamer.current()
+	@warning_ignore("integer_division")
+	var size: Vector2i = Vector2i(_arg("width", "1280").to_int(), _arg("width", "1280").to_int() * 9 / 16)
 	get_window().size = size
 	get_window().content_scale_size = size
 	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
-	_main.player.set_physics_process(false)
-	for n: Node in _main.player.camera.get_children():
+	_player.set_physics_process(false)
+	_player.camera.make_current()
+	for n: Node in _player.camera.get_children():
 		if n is Node3D:
 			(n as Node3D).visible = false
-	_main.player.set_lantern_lit(false)
-	if _main.player.lantern != null:
-		_main.player.lantern.visible = false
-	for n: Node in _main.find_children("*", "CanvasLayer", true, false):
-		if not n.is_in_group(&"film_pass"):
-			(n as CanvasLayer).visible = false
+	_player.set_lantern_lit(false)
+	if _player.lantern != null:
+		_player.lantern.visible = false
 	Clock.hold(HOLD, true)
 	_burial = get_tree().get_first_node_in_group(BurialDirector.GROUP) as BurialDirector
 	var part: String = _arg("only", "dig75")
@@ -81,6 +92,7 @@ func _run() -> void:
 			await _film(part, _grave_at(), Vector3(3.6, 1.9, 2.6))
 		"swingfilm":
 			await _morning(3, 10.85, 5)
+			await _until_carrying(1)
 			await _film(part, _common_at(), Vector3(2.0, 2.3, 4.6))
 	print("[CAPTURE] done")
 	get_tree().quit()
@@ -121,12 +133,12 @@ func _wait(n: int) -> void:
 
 func _aim(eye: Vector3, target: Vector3) -> void:
 	var d: Vector3 = target - eye
-	_main.player.global_position = eye - Vector3(0.0, EYE, 0.0)
-	_main.player.velocity = Vector3.ZERO
-	_main.player.rotation.y = atan2(-d.x, -d.z)
-	_main.player.head.rotation.x = atan2(d.y, Vector2(d.x, d.z).length())
+	_player.global_position = eye - Vector3(0.0, EYE, 0.0)
+	_player.velocity = Vector3.ZERO
+	_player.rotation.y = atan2(-d.x, -d.z)
+	_player.head.rotation.x = atan2(d.y, Vector2(d.x, d.z).length())
 	for i: int in range(120):
-		if _main.streamer.is_settled():
+		if _streamer.is_settled():
 			break
 		await get_tree().physics_frame
 
@@ -146,7 +158,7 @@ func _common_at() -> Vector3:
 
 
 func _shoot(label: String) -> void:
-	for gn: Node in _main.find_children("*", "GrassField", true, false):
+	for gn: Node in find_children("*", "GrassField", true, false):
 		var c: Camera3D = get_viewport().get_camera_3d()
 		(gn as GrassField).update_cells(Vector2(c.global_position.x, c.global_position.z), true)
 	get_viewport().disable_3d = false
@@ -176,6 +188,7 @@ func _grave_shots(label: String) -> void:
 
 
 func _common_shots(label: String) -> void:
+	await _until_carrying(4)                             # the two at the swing
 	await _views(label, _common_at(), [Vector3(1.0, 2.6, 4.6), Vector3(4.6, 2.2, 2.0), Vector3(-0.4, 3.6, 3.0)] as Array[Vector3])
 
 
@@ -195,18 +208,32 @@ func _yard_shots(label: String) -> void:
 	print("[SHOT] yard at %s crosses %d" % [yard, _burial.crosses_shown])
 
 
+## The clock runs until the two have got to that step of a carry (BurialCrew), or long enough.
+func _until_carrying(step: int) -> void:
+	Clock.hold(HOLD, false)
+	for i: int in range(1200):
+		if _burial.crew._carry_step >= step:
+			break
+		await get_tree().physics_frame
+	Clock.hold(HOLD, true)
+	print("[SHOT] carry step %d common %d hour %.2f" % [_burial.crew._carry_step, _burial.common_in, Clock.now_hours()])
+
+
 ## Some seconds of the work, the clock running.
 func _film(label: String, at: Vector3, off: Vector3) -> void:
 	var eye: Vector3 = at + off
 	eye.y = maxf(_field.height_at(eye.x, eye.z), at.y) + off.y
 	await _aim(eye, at + Vector3.UP * 0.5)
 	Clock.hold(HOLD, false)
-	await _wait(60)
+	await _wait(2)
 	get_viewport().disable_3d = false
 	RenderingServer.render_loop_enabled = true
 	for i: int in range(8):
 		await get_tree().process_frame
-	for i: int in range(_arg("frames", "80").to_int()):
+	for i: int in range(_arg("frames", "60").to_int()):          # every other frame is drawn: 5 pictures a second at --fixed-fps 10
+		RenderingServer.render_loop_enabled = true
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%s_%03d.png" % [_out, label, i])
+		RenderingServer.render_loop_enabled = false
+		await get_tree().process_frame
 	Clock.hold(HOLD, true)
