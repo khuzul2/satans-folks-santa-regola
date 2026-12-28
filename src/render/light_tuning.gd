@@ -90,6 +90,12 @@ extends Resource
 @export var night_fog_curve: float = 1.0
 @export var night_fog_max: float = 0.92
 @export var night_glow_weather: PackedFloat32Array = PackedFloat32Array([1.0, 0.0, 0.7, 0.4, 1.0])    # by Enums.Weather: clear, fog, rain, storm, drizzle
+## The moon shines through the mist from behind: against it the trees stand black. A share of the volumetric fog's own light;
+## the ground takes no more of the moon than before.
+@export var moon_haze: float = 0.0                  # the moon's extra light in the air on a clear night
+@export var moon_haze_forward: float = 0.2          # how much of it goes on toward the eye (anisotropy; 0.2 = the engine's own)
+@export var moon_haze_dark: float = 0.4             # its share on the nights that are not moonlit (LOOK-6, about two in three)
+@export var moon_haze_weather: PackedFloat32Array = PackedFloat32Array([1.0, 0.1, 0.25, 0.1, 0.5])    # by Enums.Weather, as above
 # LOOK-7: clouds by day instead of the plain gradient (shaders/valley_sky.gdshader); none at night.
 @export var cloud_day_in_from: float = 6.5           # the clouds grow from their dawn share to the full between these hours ...
 @export var cloud_day_in_to: float = 8.5
@@ -102,4 +108,7 @@ extends Resource
 @export var cloud_step_h: float = 0.05               # the clouds move in steps of this many game hours ...
 @export var cloud_cells_per_hour: float = 0.35       # ... this far per game hour
 @export var rain_day_ambient_mul: float = 1.0      # LOOK-2: ambient light of a rainy day against the rain layer; never at night
+@export var rain_day_sky_mul: float = 1.0          # the same again outdoors only: the light of a sky full of rain comes from everywhere
 @export var drizzle_day_ambient_mul: float = 1.0   # MOOD-6: ambient light of a drizzly day against the overcast layer; never at night
+@export var day_exposure: PackedFloat32Array = PackedFloat32Array([1.0, 1.0, 1.0, 1.0, 1.0])      # the outdoor day to the eye, by Enums.Weather, as above
+@export var day_exposure_hours: Vector4 = Vector4(7.0, 9.0, 16.0, 18.0)     # it comes and goes between these hours; dusk has its own (lit_dusk)

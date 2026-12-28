@@ -34,6 +34,27 @@ func test_rain_is_lighter_by_day_only() -> void:
 	env.free()
 
 
+## By day the eye opens up outdoors, most in rain, whose light comes from the whole sky; dawn, dusk and night keep their own.
+func test_the_day_is_brighter_to_the_eye_outdoors() -> void:
+	var env: WorldEnvironmentController = WorldEnvironmentController.new()
+	env.tuning = load(WorldEnvironmentController.TUNING_PATH)
+	env.set("_weather_t", 1.0)
+	for weather: Enums.Weather in [Enums.Weather.CLEAR, Enums.Weather.FOG, Enums.Weather.RAIN, Enums.Weather.STORM, Enums.Weather.DRIZZLE]:
+		env.set("_weather_from", weather)
+		env.set("_weather_to", weather)
+		assert_almost(env.day_exposure(12.0), env.tuning.day_exposure[weather], 0.0001, "noon in weather %d" % weather)
+		assert_true(env.day_exposure(12.0) > 1.0)
+		for hour: float in [18.5, 23.0, 0.0, 3.0, 6.0]:
+			assert_almost(env.day_exposure(hour), 1.0, 0.0001, "the approved light at %.1f" % hour)
+			if weather != Enums.Weather.RAIN:
+				assert_almost(env.rain_sky_mul(hour), 1.0, 0.0001)
+	env.set("_weather_from", Enums.Weather.RAIN)
+	env.set("_weather_to", Enums.Weather.RAIN)
+	assert_almost(env.rain_sky_mul(12.0), env.tuning.rain_day_sky_mul, 0.0001)
+	assert_almost(env.rain_sky_mul(23.0), 1.0, 0.0001, "the approved rain night")
+	env.free()
+
+
 func test_the_mud_reads_the_road_in_one_place() -> void:
 	var map: String = FileAccess.get_file_as_string("res://shaders/inc/road_map.gdshaderinc")
 	assert_true(map.contains("uniform sampler2D ground_ctl") and map.contains("uniform sampler2D road_mud"))
