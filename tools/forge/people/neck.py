@@ -8,7 +8,7 @@ import sys
 
 import numpy as np
 from PIL import Image, ImageDraw
-from scipy.ndimage import binary_dilation, distance_transform_edt, gaussian_filter, zoom
+from scipy.ndimage import binary_dilation, distance_transform_edt, gaussian_filter
 from scipy.sparse import coo_matrix, lil_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.sparse.linalg import lsqr
