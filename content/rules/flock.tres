@@ -118,5 +118,6 @@ herd_ring_m = 3.5
 post_s = Vector2(8, 20)
 stray_m = 6.0
 rest_chance = 0.4
+set_out_s = 8.0
 rest_acts = Array[StringName]([&"act_fix"])
 stand_acts = Array[StringName]([&"idle", &"act_talk"])

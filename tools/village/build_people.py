@@ -73,7 +73,8 @@ entries = Array[ExtResource("3")]([{", ".join(names)}])
 
 def looks(doc):
     """Who wears which film body (VillageLooks): the wardrobe, and sex, stage and own body of every grown person."""
-    rows = {p["id"]: {"sex": p["sex"], "stage": p["stage"], "wears": p.get("wears", "")} for p in doc["people"] if not p.get("child")}
+    rows = {p["id"]: {"sex": p["sex"], "stage": p["stage"], "wears": p.get("wears", ""),
+                      **{k: p[k] for k in ("dye", "dye_of") if k in p}} for p in doc["people"] if not p.get("child")}
     children = {p["id"]: p["sex"] for p in doc["people"] if p.get("child")}
     return f'''[gd_resource type="Resource" script_class="VillageLooks" format=3]
 
@@ -85,11 +86,22 @@ wardrobe = {json.dumps(doc["wardrobe"])}
 people = {json.dumps(rows)}
 child_bodies = {json.dumps(doc["child_bodies"])}
 child_sex = {json.dumps(children)}
+child_dyes = {json.dumps(doc["child_dyes"])}
 '''
+
+
+def material(body, dye):
+    return ROOT / "assets" / "forged" / "materials" / "characters" / f"mat_{body}_{dye}_skin.tres"
 
 
 def check(doc):
     """What must hold of the source before anything is written."""
+    for family, row in doc["wardrobe"].items():
+        for dye in row["dyes"]:
+            assert not dye or material(row["faces"][0], dye).is_file(), f"{family}: no material of dye {dye}"
+    for body, dyes in doc["child_dyes"].items():
+        for dye in dyes:
+            assert not dye or material(body, dye).is_file(), f"{body}: no material of dye {dye}"
     people = doc["people"]
     houses = {h["house"] for h in doc["households"]}
     ids = [p["id"] for p in people]
@@ -108,6 +120,10 @@ def check(doc):
             assert "age" not in p and "infant" not in p, f"{pid}: a grown person with a child's mark"
             assert p.get("sex") in ("m", "f") and p.get("stage") in ("young", "grown", "old"), f"{pid}: sex and stage"
             family = f"{p['sex']}_{p['stage']}"
+            if "dye" in p or "dye_of" in p:
+                assert p.get("wears") and p.get("dye"), f"{pid}: a dye goes with a body of one's own"
+                cloth = p.get("dye_of", p["wears"])
+                assert material(cloth, p["dye"]).is_file(), f"{pid}: no material of {cloth} in {p['dye']}"
             assert p.get("wears") or family in doc["wardrobe"], f"{pid}: no wardrobe for {family}"
 
 

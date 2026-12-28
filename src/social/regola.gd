@@ -172,6 +172,8 @@ func _gather_attendees(director: VillageDirector) -> void:
 func _may_come(director: VillageDirector, id: StringName) -> bool:
 	if Rumours.is_dead(id) or director.is_called_away(id) or not director.in_village(id) or director.is_asleep(id):
 		return false
+	if director.carries(id):                       # a mother with her infant in her arms stays at her door
+		return false
 	var slot: PlaceSlot = director.slot_of(id)
 	if slot == null or slot.activity == ScheduleRules.ACTIVITY_STAY_HOME:
 		return false

@@ -75,8 +75,8 @@ func on_ally_died(ally: CombatActor) -> void:
 		if not witness.noticers(ally.global_position, Enums.WitnessKind.SIGHT, ally.actor_id).has(actor.actor_id) \
 				and not witness.noticers(ally.global_position, Enums.WitnessKind.SOUND, ally.actor_id).has(actor.actor_id):
 			return
-	if actor.is_child():
-		_run_off()
+	if actor.is_child() or actor.infant_held:
+		_run_off()                               # home, not HumanoidBrain's flight straight away from the dead
 		return
 	super.on_ally_died(ally)
 	if state == S.FLEE or (state == S.DISABLED and fled):

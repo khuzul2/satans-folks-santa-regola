@@ -879,6 +879,7 @@ def curtain(name: str, P: np.ndarray, UV: np.ndarray, target: int, mat: bpy.type
             extra_n.append(side)
             extra_u.append(np.clip(U[q], 0.002, 0.998))
         FF.append([b, b + 3, b + 2, b + 1])
+    sheet = len(FF)                                                              # both sides and the rim run round the cloth the same way already
     # loops of the same cloth over the rod
     for c in loop_columns(nu):
         q = P[c, nv - 1]
@@ -917,7 +918,7 @@ def curtain(name: str, P: np.ndarray, UV: np.ndarray, target: int, mat: bpy.type
     VV = np.concatenate([VV, np.array(extra_v)])
     NN = np.concatenate([NN, np.array(extra_n)])
     UU = np.concatenate([UU, np.array(extra_u)])
-    for f in FF:
+    for f in FF[sheet:]:                                                         # turned one by one, the tight folds of the sheet would be torn
         g = np.cross(VV[f[1]] - VV[f[0]], VV[f[2]] - VV[f[0]])
         if np.dot(g, NN[f].sum(0)) < 0:
             f.reverse()

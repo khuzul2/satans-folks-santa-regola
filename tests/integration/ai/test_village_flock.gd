@@ -45,7 +45,13 @@ func _ticks(n: int) -> void:
 
 func _village_at(hour: float) -> VillageDirector:
 	_slice = VillageSlice.build(_tree.root, hour, SPOT)
+	# nobody stirs and no time passes while the ground streams in: how many ticks that takes differs from run to run, and the whole
+	# day after it would too
+	Clock.hold(&"loading", true)
+	_slice.director.process_mode = Node.PROCESS_MODE_DISABLED
 	await _slice.settle()
+	_slice.director.process_mode = Node.PROCESS_MODE_INHERIT
+	Clock.hold(&"loading", false)
 	_cam = Camera3D.new()
 	_slice.add_child(_cam)
 	_cam.global_position = AWAY

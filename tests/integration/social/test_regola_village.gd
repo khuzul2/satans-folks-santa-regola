@@ -79,11 +79,18 @@ func test_they_come_vote_and_go_back() -> void:
 	var here: Vector3 = _regola.centre
 	print("called %d caller %s speakers %s" % [called.size(), _regola.caller, str(_regola.speakers)])
 	assert_true(called.size() >= 30, "most of the village is called: %d" % called.size())
+	var with_infant: int = 0
+	for id: StringName in director.people():
+		with_infant += 1 if director.carries(id) else 0
+	print("carrying an infant at the bell: %d" % with_infant)
+	for id: StringName in called:
+		assert_false(director.carries(id), "called with an infant in her arms: %s" % id)
 	var came: int = await _until(func() -> bool: return _regola.phase != Regola.Phase.GATHER, GATHER_TICKS)
 	assert_true(came >= 0, "it begins")
 	var arrived: int = 0
 	for id: StringName in called:
 		arrived += 1 if director.has_come(id) else 0
+		assert_false(director.carries(id), "took an infant up on the way: %s" % id)
 	print("began after %d ticks, %d of %d there, centre %s well %s" % [came, arrived, called.size(), here, well])
 	assert_true(arrived >= Regola.tuning().needed, "enough stand there: %d" % arrived)
 	var hands: Array[int] = [0]

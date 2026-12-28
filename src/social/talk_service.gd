@@ -404,6 +404,13 @@ func _ease_look(delta: float) -> void:
 	_player.set_look(lerp_angle(_yaw_from, atan2(-to.x, -to.z), k), lerpf(_pitch_from, atan2(to.y, Vector2(to.x, to.z).length()), k))
 
 
+## Where the person who is being talked to has their mouth, for TalkVoice.
+func speaker_face() -> Vector3:
+	if not is_instance_valid(_speaker) or not _speaker.is_inside_tree():
+		return Vector3.ZERO
+	return _speaker.global_position if _box else _face_of(_speaker)
+
+
 ## The head bone of a speaker that has a `skeleton` (a CombatActor, a figure of the dream: one may sit), or a standing height.
 func _face_of(speaker: Node3D) -> Vector3:
 	var held: Variant = speaker.get(&"skeleton")

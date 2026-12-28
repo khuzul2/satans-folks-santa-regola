@@ -48,7 +48,7 @@ entry here in the same commit. The contracts the code was built from are in `pla
 - **It ends** with a reason: `end` (the words are over), `left` (the player leaves or walks off further than 3.5 m), `enough` (3), `harm` (somebody is hurt or attacks), `surrender`, `forced` (the
   run ends, the speaker is called away).
 - **Saves:** person and line are saved. After a load the talk resumes on the same line, and what the line does is not done twice.
-- **Words** are read, never voiced. Short sentences, concrete nouns, no modern idiom, no mock-archaic, no long speeches.
+- **Words** are read, and spoken where there is a recording ("Voices", before the planned things). Short sentences, concrete nouns, no modern idiom, no mock-archaic, no long speeches.
 
 ## 2. Conditions and effects
 
@@ -135,7 +135,7 @@ Flags that talks use: `met_<role>`; `dream_heard_<npc id>` (heard them in the dr
 
 - Everybody with a talk has a few last sentences (`last`). The first whose conditions hold is said 0.6 s after death, once, whoever killed them.
 - Only if the player is within 8 m and conscious, and the head is on and whole. A blunt killing blow to the head leaves no words.
-- They show even with subtitles off, because there is no voice.
+- They show even with subtitles off, because they have no recording yet.
 - Rule of writing: they know what stood between the two. The most intimate condition stands first, the one without conditions last.
 
 ## 10. What must survive a death
@@ -272,6 +272,19 @@ candle on the sill, which leans to the Unholy like every flame. Pictures: `tools
   one Mass of penance is paid, the last gives Standing +0.10. No priest, no Mass. Jumps of the clock count as absence.
 - State in `RunState`: `confessed`, `penance`, `grace_day`, `unburdens`, `lies`, `box_had`, `box_inside`, `crime`, `mass_day`, `mass_heard_h`, `mass_spoiled`; left out of the save while empty.
 
+## 18b. Voices
+
+- `TalkVoice` (`src/audio/talk_voice.gd`, a child of `GameMain`) says aloud: the answer the player gave, then the person's line from where their head is, then Satan, flat and whispering. It listens to
+  `TalkService.opened`, `Talk.answered`, `Talk.line_shown` and `Talk.closed`, and to `Bus.line_said` for the `shut` words. A talk never waits for it: the next line cuts it short.
+- A line shown again (a counter after a sale) is not said again. When the player ends a talk with an answer, that answer is still finished; harm breaks everything off.
+- **A recording is found by its words**: `assets/audio/talk/<voice>/<first 12 of the words' md5>.ogg`, voice = the npc's id, `player_man`, `player_woman` or `satan`. Keys and node ids may change freely. Changed words are
+  silent until they are recorded again, never wrong. Words are taken after `tr()`, so another language would need its own recordings.
+- **After changing words of a talk**: `python tools/audio/make_talk_voices.py` lists what is missing and what nobody says any more; `--record --takes <folder>` records it (it needs the ElevenLabs key of the
+  cloud environment and costs characters of the plan), checks each recording's words by speech to text and levels it. How a line is to be acted stands in `tools/audio/voices/directions.json`.
+- Voiced: the ten talks with the sins' wordings, the temptations, what Satan says over a line, `enough` and `shut`. Not yet: last words, small talk, rumours, the confessional, the dream, Satan through a mouth.
+- Nobody under age is voiced: ElevenLabs refuses voices of children, and their lines stay text.
+- Settings: "Voices volume" (`voice_volume`, the bus Voice) and "Your voice" (`player_voice`: a man's or a woman's).
+
 ## 19. The Regola
 
 Words: `content_src/regola.json`, built into `content/dialogue/regola.tres` (`RegolaDef`), `content_src/text/regola.csv` and a few lines of `small_talk.tres`. Numbers: `content/rules/regola.tres`.
@@ -280,7 +293,7 @@ Words: `content_src/regola.json`, built into `content/dialogue/regola.tres` (`Re
 - **Not held** after a murder seen in this run, while the watch musters or somebody hostile is within 30 m of the well, or at Shadow 4 (the pillory is asked for by the rule, but there is none in the game yet).
   Then small talk says `none` until Vespers.
 - **The evening before** (from Vespers) a talk with the innkeeper begins with `eve`, once. If he is dead or was never met, a grown villager says it as small talk.
-- **Who comes:** every grown villager and the children who are awake, not dead, away, bleeding, fleeing, fighting, kept home, on watch at a gate or hiding (Obsessed 2). Their day gets one more leg to the
+- **Who comes:** every grown villager and the children who are awake, not dead, away, bleeding, fleeing, fighting, kept home, on watch at a gate, hiding (Obsessed 2) or carrying an infant. Their day gets one more leg to the
   well (`VillageDirector.summon`, `dismiss`), so doors, bodies and light bodies work as on any day. The way is searched on the navigation mesh at the bell (no route is baked), one person a tick; who lives far walks
   briskly. They stand in a half ring of rows round the caller, the speakers in front, faces to whoever speaks. It begins when the caller and 12 stand there, or after 60 s; a caller who is all but there is waited
   for a quarter longer. A caller who has not come is stood in for by the next of `callers` who has, from where they stand.
