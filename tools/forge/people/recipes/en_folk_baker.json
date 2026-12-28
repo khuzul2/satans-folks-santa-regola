@@ -17,7 +17,7 @@
   "chin/chin-prominent-incr": 0.0, "chin/chin-prominent-decr": 0.4, "neck/neck-double-incr": 0.9
  },
  "hair": {"style": "short", "length": 1.0, "eyes_free": true},
- "beard": {"length": 0.36, "amount": 1.3, "chin": 0.5, "moustache": 0.8, "wide": 0.42},
+ "beard": {"cheeks": "fine", "length": 0.36, "amount": 1.3, "chin": 0.5, "moustache": 0.8, "wide": 0.42},
  "brows": {"amount": 220, "thick": 1.0, "long": 0.9, "lift": 0.001},
  "seed": 131
 }

@@ -155,8 +155,9 @@
  },
  "beard": {
   "length": 0.45,
-  "amount": 0.9,
-  "chin": 0.5
+  "amount": 0.81,
+  "chin": 0.5,
+  "cheeks": "fine"
  },
  "skin": {
   "age": 0.35,

@@ -23,6 +23,8 @@ to the light each place is in the poses people are seen in), `paint`, `export`, 
 Another face for the same clothes: `like` and `face_of` name the wearer's recipe, the rest only changes face, hair, beard, brows and
 eyes (`recipes/en_folk_f_b.json`). Only `head`, `export` and `face` run (about 25 s); textures and materials are the wearer's, so the
 wearer's own work folder has to be there: one rebuilt from the recipe can lay the map out differently.
+Who then shows a bare neck gets `neck.py <id>` after `face`: it gives the two plain patches at its sides real skin, also in the wearer's maps.
+The sacristan has it; build him again and it has to run again.
 Another colour: `dyes` in the wearer's recipe makes one more material each.
 
 One person's own body: `actor` names who wears it (`own_body` in the scene, `scene` in `content_src/village/people.json`).
