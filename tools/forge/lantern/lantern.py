@@ -19,6 +19,7 @@ from sheet import Mesh, open_sky, raster, spread  # noqa: E402
 HELD, MAPS = ROOT / "assets/forged/held", ROOT / "assets/forged/textures/tex_lantern"
 IRON, HORN = 2048, 1024
 GAP = 5
+READ_IN_THE_GLB = ("grip_off", "string_top", "string_bottom")          # the marks the player's hands look for in the model itself, not in the thing that lies about
 
 
 def pack(sizes: np.ndarray, side: int) -> tuple:
@@ -160,7 +161,12 @@ def thing(name: str, parts: list, mat, only=None) -> object:
 
 def save(name: str, things: list, marks: dict, length: float, builder: str = "tools/forge/lantern/lantern.py", budget: int = 24000) -> None:
     bpy.ops.object.select_all(action="DESELECT")
-    for o in things:
+    empties = [bpy.data.objects.new(k, None) for k in READ_IN_THE_GLB if k in marks]
+    for e in empties:
+        x, y, z = marks[e.name]
+        e.location = (x, -z, y)
+        bpy.context.scene.collection.objects.link(e)
+    for o in things + empties:
         o.select_set(True)
     path = HELD / f"{name}.glb"
     bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", use_selection=True, export_yup=True, export_tangents=True, export_animations=False)
