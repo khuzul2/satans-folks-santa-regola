@@ -12,7 +12,7 @@ const MOUND_TRIANGLES: int = 400
 const OPEN_GRAVE_TRIANGLES: int = 1400
 const SOIL: String = "mat_grave_soil.tres"
 const SOIL_DEPTH: float = -0.05          # the earth goes at least this far into the ground, or a gap shows
-const MATERIALS: Array[String] = ["mat_timber.tres", "mat_grave_soil.tres", "mat_grave_pit.tres"]
+const MATERIALS: Array[String] = ["mat_timber.tres", "mat_house_wood.tres", "mat_grave_soil.tres", "mat_grave_pit.tres"]
 
 
 ## The bounds of a piece in its own frame; its materials, its triangles and the foot of its earth are checked on the way.

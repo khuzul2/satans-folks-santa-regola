@@ -26,6 +26,7 @@ ROOT = os.path.abspath(os.path.join(HERE, "../../.."))
 SHEET = os.path.join(ROOT, "assets/forged/textures/tex_forest_wood")
 NATURE = os.path.join(ROOT, "assets/forged/nature")
 SIZE = 2048
+MATERIAL = "mat_forest_wood"
 # piece: scan, part of it, triangles kept, share of the sheet beside the others, tone, colour kept
 PIECES = {
     "trunk_a": ("dead_tree_trunk", None, 1500, 0.8, 0.62, 0.55),
@@ -252,7 +253,7 @@ def write(name, thing):
         blob.append(0)
     doc = {"asset": {"version": "2.0", "generator": "tools/forge/forest/wood.py"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0, "name": name}],
            "meshes": [{"name": name, "primitives": [{"attributes": {"POSITION": 0, "NORMAL": 1, "TEXCOORD_0": 2}, "indices": 3, "material": 0}]}],
-           "materials": [{"name": "mat_forest_wood"}], "accessors": accs, "bufferViews": views, "buffers": [{"byteLength": len(blob)}]}
+           "materials": [{"name": MATERIAL}], "accessors": accs, "bufferViews": views, "buffers": [{"byteLength": len(blob)}]}
     head = json.dumps(doc, separators=(",", ":")).encode()
     head += b" " * (-len(head) % 4)
     with open(os.path.join(NATURE, name + ".glb"), "wb") as f:

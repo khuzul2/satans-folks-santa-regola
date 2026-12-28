@@ -176,9 +176,9 @@
   },
   "rock-medium-1": {
    "kind": "rock",
-   "let_into_slope": true,
+   "lies": true,
    "collision_hull": true,
-   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_rock-medium-1_unrigged.glb",
+   "mesh": "res://assets/forged/nature/forest-boulder-1a.glb", "others": ["res://assets/forged/nature/forest-boulder-1b.glb"],
    "scale": [
     0.9,
     2.4
@@ -191,9 +191,9 @@
   },
   "rock-medium-2": {
    "kind": "rock",
-   "let_into_slope": true,
+   "lies": true,
    "collision_hull": true,
-   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_rock-medium-2_unrigged.glb",
+   "mesh": "res://assets/forged/nature/forest-boulder-2a.glb", "others": ["res://assets/forged/nature/forest-boulder-2b.glb"],
    "scale": [
     0.9,
     2.4
@@ -206,9 +206,9 @@
   },
   "rock-medium-3": {
    "kind": "rock",
-   "let_into_slope": true,
+   "lies": true,
    "collision_hull": true,
-   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_rock-medium-3_unrigged.glb",
+   "mesh": "res://assets/forged/nature/forest-boulder-3a.glb", "others": ["res://assets/forged/nature/forest-boulder-3b.glb"],
    "scale": [
     0.9,
     2.4
@@ -305,7 +305,7 @@
   },
   "pebble-round-1": {
    "kind": "small",
-   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_pebble-round-1_unrigged.glb",
+   "mesh": "res://assets/forged/nature/forest-stone-1.glb",
    "scale": [
     1.2,
     2.6

@@ -188,12 +188,14 @@ func test_rock_colliders_are_no_taller_than_their_mesh() -> void:
 		var info: Dictionary = _field.species[species_name]
 		if info["kind"] != "rock":
 			continue
-		var packed: PackedScene = load(JsonUtil.get_string(JsonUtil.get_dict(infos, str(species_name)), "mesh")) as PackedScene
-		var root: Node3D = packed.instantiate() as Node3D
+		var parts: PackedStringArray = str(species_name).split("~")       # VegetationField.OTHER_NAME: a species' other shapes
+		var own: Dictionary = JsonUtil.get_dict(infos, parts[0])
+		var path: String = JsonUtil.get_string(own, "mesh") if parts.size() == 1 else str(JsonUtil.get_array(own, "others")[parts[1].to_int() - 1])
+		var root: Node3D = (load(path) as PackedScene).instantiate() as Node3D
 		var mi: MeshInstance3D = VegetationField._first_mesh(root)
 		var mesh_h: float = (VegetationField._relative_transform(mi, root) * mi.mesh.get_aabb()).size.y
 		root.free()
-		var scale_range: Array = JsonUtil.get_array(JsonUtil.get_dict(infos, str(species_name)), "scale")
+		var scale_range: Array = JsonUtil.get_array(own, "scale")
 		var max_scale: float = 1.0 if scale_range.size() < 2 else JsonUtil.to_float(scale_range[1])
 		var tallest: float = _field.collider_max_height.get(species_name, 0.0)
 		assert_true(tallest > 0.0, "%s has colliders" % species_name)
@@ -238,6 +240,32 @@ func test_nobody_walks_into_a_boulder() -> void:
 					seen += 1
 	assert_true(seen > 200, "rays at boulders (%d)" % seen)
 	assert_true(deepest < 0.12, "a ray gets %.2f m into a boulder" % deepest)
+
+
+## P3-89: a boulder leans with the slope it lies on, so that the ground hides its lower rim on every side.
+func test_no_boulder_hangs_over_the_slope() -> void:
+	var rims: int = 0
+	var worst: float = 0.0
+	for child: Node in _field.coarse_node.get_children():
+		var mmi: MultiMeshInstance3D = child as MultiMeshInstance3D
+		if not str(mmi.name).begins_with("rock-medium-"):
+			continue
+		var rim: PackedVector3Array = PackedVector3Array()
+		for corner: Vector3 in mmi.multimesh.mesh.get_faces():
+			if corner.y < -0.4:
+				rim.append(corner)
+		assert_true(rim.size() > 0, "%s has a part in the ground" % mmi.name)
+		for i: int in range(mmi.multimesh.instance_count):
+			var at: Transform3D = mmi.global_transform * mmi.multimesh.get_instance_transform(i)
+			for corner: Vector3 in rim:
+				var there: Vector3 = at * corner
+				var over: float = there.y - _prover.field.height_at(there.x, there.z)
+				if over > 0.15:
+					print("boulder ", mmi.name, " ", at.origin, " s ", at.basis.get_scale().x, " over ", over)
+				worst = maxf(worst, over)
+				rims += 1
+	assert_true(rims > 2000, "corners looked at (%d)" % rims)
+	assert_true(worst < 0.15, "a boulder's rim is %.2f m over the ground" % worst)
 
 
 func test_tree_colliders_follow_the_trunk_shape_offset() -> void:

@@ -31,7 +31,7 @@ colors = Dictionary[StringName, Color]({
 &"en_folk_oldm": Color(0.36078432, 0.2509804, 0.20392157, 1),
 &"en_folk_oldw": Color(0.4392157, 0.33333334, 0.26666668, 1),
 &"en_folk_priest": Color(0.38039216, 0.3019608, 0.25882354, 1),
-&"en_folk_sacristan": Color(0.34117648, 0.23921569, 0.18431373, 1),
+&"en_folk_sacristan": Color(0.33333334, 0.23921569, 0.1764706, 1),
 &"en_folk_smith": Color(0.41960785, 0.29411766, 0.23529412, 1),
 &"en_folk_watch": Color(0.35686275, 0.25882354, 0.20392157, 1),
 &"en_villager_film": Color(0.4117647, 0.3019608, 0.23921569, 1)

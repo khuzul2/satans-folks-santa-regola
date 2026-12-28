@@ -37,7 +37,9 @@ const FLOATS_PER_INSTANCE: int = 12
 const OTHER_NAME: String = "%s~%d"   # species, which of its other shapes
 const ROUND_META: StringName = &"round_solid"   # on a convex shape that stands in the open like a trunk: a boulder (read by the navigation bake)
 const TRUNK_HEIGHT: float = 4.0
-const LIES_M: float = 0.9   # the ground is measured this far to each side of what lies on it
+const LIES_M: float = 0.9   # the ground is measured at least this far to each side of what lies on it
+const RIM: float = 1.35                  # a forged boulder reaches this far from its middle at scale 1
+const MOST_SUNK: float = 0.45            # of the rim: a boulder never goes under altogether
 ## Coarse cell size in metres for tree levels 2 and 3 (LEVEL_NODES) and for single-level species.
 const COARSE_SIZE: float = 32.0
 ## A 16 m cell centre lies at most this far from the centre of the 32 m cell that holds it (8 * sqrt(2)).
@@ -290,13 +292,14 @@ func _build_cell(entry: Variant, names: Array, origin: Vector3) -> void:
 			var pxf: Transform3D = pl
 			world_list.append(pxf.origin + origin)
 		_positions[species_name] = world_list
+		var radius: float = info["radius"]
 		if info["lies"]:
-			_lay_down(placed, origin)
+			var hull: PackedVector3Array = info["hull"]
+			_lay_down(placed, origin, radius, 0.0 if hull.is_empty() else RIM)
 		var shape_name: String = _shape_in(species_name, placed)
 		var shape: Dictionary = species[shape_name]
 		_add_multimeshes(node, shape_name, shape, placed)
 		var kind: String = info["kind"]
-		var radius: float = info["radius"]
 		if (kind == "tree" or kind == "rock") and radius > 0.0:
 			if body == null:
 				body = StaticBody3D.new()
@@ -304,7 +307,7 @@ func _build_cell(entry: Variant, names: Array, origin: Vector3) -> void:
 				body.collision_layer = Layers.WORLD
 				body.collision_mask = 0
 				node.add_child(body)
-			_add_colliders(body, species_name, info, placed)
+			_add_colliders(body, shape_name, shape, placed)
 			if kind == "tree":
 				tree_total += placed.size()
 			var sight: float = JsonUtil.get_float(info, "sight_radius", 0.0)
@@ -318,16 +321,31 @@ func _build_cell(entry: Variant, names: Array, origin: Vector3) -> void:
 				_add_boughs(boughs, sight, info, placed)
 
 
-## Leans what lies on the ground with it.
-func _lay_down(placed: Array, origin: Vector3) -> void:
+## Leans what lies on the ground with it: a trunk, and a boulder too, whose downhill side would hang in the air if it stood upright (P3-89).
+func _lay_down(placed: Array, origin: Vector3, radius: float, rim: float) -> void:
 	var field: HeightField = HeightField.shared()
 	for i: int in range(placed.size()):
 		var at: Transform3D = placed[i]
 		var x: float = at.origin.x + origin.x
 		var z: float = at.origin.z + origin.z
-		var up: Vector3 = Vector3(field.height_at(x - LIES_M, z) - field.height_at(x + LIES_M, z), 2.0 * LIES_M,
-				field.height_at(x, z - LIES_M) - field.height_at(x, z + LIES_M)).normalized()
-		placed[i] = Transform3D(Basis(Quaternion(Vector3.UP, up)) * at.basis, at.origin)
+		var far: float = maxf(LIES_M, radius * at.basis.get_scale().x)
+		var up: Vector3 = Vector3(field.height_at(x - far, z) - field.height_at(x + far, z), 2.0 * far,
+				field.height_at(x, z - far) - field.height_at(x, z + far)).normalized()
+		var leant: Transform3D = Transform3D(Basis(Quaternion(Vector3.UP, up)) * at.basis, at.origin)
+		if rim > 0.0:
+			leant.origin.y -= _hangs_over(leant.origin + origin, up, rim * at.basis.get_scale().x)
+		placed[i] = leant
+
+
+## How far the ground falls away under the rim of a boulder, `rim` metres from its middle, that leans with the slope: on the edge
+## of a bank the slope alone does not say it.
+static func _hangs_over(at: Vector3, up: Vector3, rim: float) -> float:
+	var over: float = 0.0
+	for k: int in range(8):
+		var side: Vector2 = Vector2.from_angle(TAU * k / 8.0) * rim
+		var plane: float = at.y - (up.x * side.x + up.z * side.y) / up.y
+		over = maxf(over, plane - HeightField.shared().height_at(at.x + side.x, at.z + side.y))
+	return minf(over, rim * MOST_SUNK)
 
 
 ## The shape a species has in a cell. One for all of a coarse square, so that more shapes are not drawn in more goes.

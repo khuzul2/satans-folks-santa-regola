@@ -3250,7 +3250,7 @@
       "source_licence": "CC0",
       "purpose": "MOOD-9 six poor wooden crosses for the churchyard, an open grave that lies on the ground (rim, pit, spoil heap, spade), two old mounds and the sealed stone over the crypt stair",
       "script": "tools/forge/forge_mood.py",
-      "recipe": "python tools/gd.py forge tools/forge/forge_mood.py content_src/models/graves.json; python tools/import/prop_materials.py; python tools/gd.py import",
+      "recipe": "python tools/gd.py forge tools/forge/forge_mood.py content_src/models/graves.json; python3 tools/forge/houses/grave_crosses.py (the wood of the crosses); python tools/import/prop_materials.py; python tools/gd.py import",
       "source_material": "built from formulas and seeded noise (content_src/models/graves.json), no source mesh",
       "files": [
         "assets/forged/props/grave_cross_a.glb",
@@ -3741,6 +3741,10 @@
         "assets/forged/props/village/trough.glb",
         "assets/forged/props/village/tub.glb",
         "assets/forged/props/village/wagon.glb",
+        "assets/forged/props/village/wattle_fence_a.glb",
+        "assets/forged/props/village/wattle_fence_b.glb",
+        "assets/forged/props/village/wattle_fence_broken.glb",
+        "assets/forged/props/village/wattle_fence_end.glb",
         "assets/forged/props/village/well.glb",
         "assets/forged/props/village/wheelbarrow.glb",
         "assets/forged/props/village/woodshed.glb"
@@ -3966,6 +3970,28 @@
         "assets/forged/textures/tex_forest_wood/ao.png",
         "assets/forged/textures/tex_forest_wood/normal.webp",
         "assets/forged/textures/tex_forest_wood/roughness.png"
+      ]
+    },
+    {
+      "id": "forest_rock",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "Six boulders for the woods and a small stone, on one sheet",
+      "script": "tools/forge/forest/rocks.py",
+      "recipe": "python3 tools/forge/forest/rocks.py",
+      "source_material": "Poly Haven rock_moss_set_01 (https://polyhaven.com/a/rock_moss_set_01), rock_moss_set_02 (https://polyhaven.com/a/rock_moss_set_02), CC0: cut off below the ground, reduced to 260 to 3,000 triangles and baked onto one sheet",
+      "files": [
+        "assets/forged/nature/forest-boulder-1a.glb",
+        "assets/forged/nature/forest-boulder-1b.glb",
+        "assets/forged/nature/forest-boulder-2a.glb",
+        "assets/forged/nature/forest-boulder-2b.glb",
+        "assets/forged/nature/forest-boulder-3a.glb",
+        "assets/forged/nature/forest-boulder-3b.glb",
+        "assets/forged/nature/forest-stone-1.glb",
+        "assets/forged/textures/tex_forest_rock/albedo.webp",
+        "assets/forged/textures/tex_forest_rock/ao.png",
+        "assets/forged/textures/tex_forest_rock/normal.webp",
+        "assets/forged/textures/tex_forest_rock/roughness.png"
       ]
     }
   ]
