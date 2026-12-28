@@ -2,7 +2,11 @@ extends Node
 ## Pictures of the graves dug by day (studio/village/plan-graves.md) in the game's own village and light. One part a run: rendered in
 ## software it takes most of the memory (--game=1 for GameMain itself, more still).
 ##   Godot --rendering-driver vulkan --fixed-fps 10 --path . res://tools/capture/graves.tscn -- --out=<dir>
-##        --only=dig66|dig75|dig87|burial|fill|common|yard|digfilm|swingfilm [--frames=60] [--draw=10] [--width=1280]
+##        --only=dig66|dig75|dig87|burial|fill|common|yard|digfilm|swingfilm|burialfilm|commonfilm [--frames=60] [--draw=10]
+##        [--width=1280]
+## Films: --every=1 draws every frame (10 pictures a second at --fixed-fps 10), 2 every other one. --from=x,y,z is where the
+## camera stands from the thing (metres; y: the eye over the ground), --look=x,y,z what it looks at, from the thing.
+## --pick=0,30,90 draws only those frames of the film (to try a camera before the whole film is rendered).
 ## The deaths are booked as the player's would be: graves 1 to 3 on the three days before, and then the morning's (--dead=N).
 
 const MAIN: String = "res://scenes/main.tscn"
@@ -87,13 +91,21 @@ func _run() -> void:
 		"yard":
 			await _morning(6, 12.5, 0)
 			await _yard_shots(part)
-		"digfilm":
-			await _morning(3, 7.9, 1)
-			await _film(part, _grave_at(), Vector3(3.6, 1.9, 2.6))
+		"digfilm":                                       # one steps down into the pit and digs
+			await _morning(3, 8.2, 1)
+			await _put_on_the_rim()
+			await _film(part, _grave_at(), Vector3(3.0, 1.65, -0.6), Vector3(0.0, 0.2, -0.3))
+		"burialfilm":                                    # lifted, carried, lowered, the mourners round it
+			await _morning(3, 9.55, 1)
+			await _film(part, _grave_at(), Vector3(-2.6, 1.65, 2.6), Vector3(0.0, 0.2, 0.0))
+		"commonfilm":                                    # from the bier into the common grave
+			await _morning(3, 10.75, 5)
+			await _until_one_lands()
+			await _film(part, _common_at(), Vector3(2.2, 2.4, 4.2), Vector3(0.0, 0.0, 1.0))
 		"swingfilm":
 			await _morning(3, 10.85, 5)
 			await _until_carrying(1)
-			await _film(part, _common_at(), Vector3(2.0, 2.3, 4.6))
+			await _film(part, _common_at(), Vector3(2.0, 2.3, 4.6), Vector3.UP * 0.5)
 	print("[CAPTURE] done")
 	get_tree().quit()
 
@@ -219,21 +231,68 @@ func _until_carrying(step: int) -> void:
 	print("[SHOT] carry step %d common %d hour %.2f" % [_burial.crew._carry_step, _burial.common_in, Clock.now_hours()])
 
 
+## The pit at knee depth and the first digger up at its end again, so that he steps down into it in view.
+func _put_on_the_rim() -> void:
+	var d: BurialCrew.Digger = null
+	for one: BurialCrew.Digger in _burial.crew.diggers:
+		if one.held and d == null:
+			d = one
+	if d == null:
+		return
+	var s: BurialRules.Site = _burial.site_now()
+	_burial.depth = 0.45
+	_burial.call(&"_set_pit")
+	var v: Vector3 = GravePit.STANDS[&"Pit_Step_Down"]
+	d.y = 0.0
+	d.downs_s = -1.0
+	d.climbs_s = -1.0
+	d.body.global_position = _burial.world(s.to_yard(Vector2(v.x, v.y)))
+	d.body.rotation.y = _burial.facing(s.to_yard(Vector2(v.x, v.y)), s.at)
+	print("[SHOT] on the rim, pit %.2f m" % -_burial.floor_of(false))
+
+
+## The clock runs until one has been thrown in: the two turn back to the bier for the next.
+func _until_one_lands() -> void:
+	Clock.hold(HOLD, false)
+	var had: int = _burial.common_in
+	for i: int in range(2400):
+		if _burial.common_in > had:
+			break
+		await get_tree().physics_frame
+	Clock.hold(HOLD, true)
+	print("[SHOT] one in: %d, hour %.2f" % [_burial.common_in, Clock.now_hours()])
+
+
+func _offset(key: String, fallback: Vector3) -> Vector3:
+	var parts: PackedFloat64Array = _arg(key, "").split_floats(",", false)
+	return Vector3(parts[0], parts[1], parts[2]) if parts.size() == 3 else fallback
+
+
 ## Some seconds of the work, the clock running.
-func _film(label: String, at: Vector3, off: Vector3) -> void:
+func _film(label: String, at: Vector3, from: Vector3, look: Vector3) -> void:
+	var off: Vector3 = _offset("from", from)
 	var eye: Vector3 = at + off
 	eye.y = maxf(_field.height_at(eye.x, eye.z), at.y) + off.y
-	await _aim(eye, at + Vector3.UP * 0.5)
+	await _aim(eye, at + _offset("look", look))
 	Clock.hold(HOLD, false)
 	await _wait(2)
 	get_viewport().disable_3d = false
 	RenderingServer.render_loop_enabled = true
+	var every: int = clampi(_arg("every", "1").to_int(), 1, 2)
 	for i: int in range(8):
 		await get_tree().process_frame
-	for i: int in range(_arg("frames", "60").to_int()):          # every other frame is drawn: 5 pictures a second at --fixed-fps 10
+	var pick: PackedFloat64Array = _arg("pick", "").split_floats(",", false)
+	for i: int in range(_arg("frames", "60").to_int()):
+		if not pick.is_empty() and not pick.has(float(i)):     # stepped, not drawn
+			RenderingServer.render_loop_enabled = false
+			for k: int in range(every):
+				await get_tree().process_frame
+			continue
 		RenderingServer.render_loop_enabled = true
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%s_%03d.png" % [_out, label, i])
-		RenderingServer.render_loop_enabled = false
-		await get_tree().process_frame
+		print("[SHOT] frame %d hour %.2f carry %d in %d pit %.2f" % [i, Clock.now_hours(), _burial.crew._carry_step, _burial.common_in, _burial.depth])
+		if every == 2:                                  # the frame between is stepped and not drawn
+			RenderingServer.render_loop_enabled = false
+			await get_tree().process_frame
 	Clock.hold(HOLD, true)
