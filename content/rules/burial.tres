@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="BurialTuning" format=3]
+
+[ext_resource type="Script" path="res://src/rules/burial_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+later_sites = PackedVector4Array(3.43, 6.19, -6.6, -1, 6.33, -1.49, -2.4, 1, 7.86, -4.2, 5.3, 1, 6.16, -7.07, -3.5, 1, -11.52, -4.16, 6, 1, -8.91, 7.64, -11.3, 1, -11.07, 7.83, -6.4, -1, 8.44, -6.78, -3.1, -1, 12.19, 10.6, 4.2, -1, 8.69, -1.45, -5.1, -1, 9.08, -4.05, -0.2, 1, 6.8, -12.2, -4, 1, 10.4, -12.4, 3, 1)

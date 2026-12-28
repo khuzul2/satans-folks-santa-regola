@@ -1,68 +1,113 @@
 class_name BurialDirector
 extends Node3D
-## LOOK-5: the burial in the churchyard (rules: BurialRules). A child of the church POI, in its own coordinates. Sets the scene
-## up on the morning of a burial and takes it down afterwards, both only when nobody is looking; leaves the mound and one cross
-## for each burial. The mourners are villagers held still in a pose (CombatActor.staged); struck, or with a fight close by,
-## they flee as villagers do. With the player near they turn their heads, one after another.
+## LOOK-5 and studio/village/plan-graves.md: the graves in the churchyard (rules: BurialRules; hours: BurialTuning). A child of
+## the church POI, in its own coordinates. On the morning after the player has killed, two of the village come with spades
+## (BurialCrew), dig the grave, the mourners walk over from church, the dead are lowered, the grave filled, and the others swung
+## into the common grave behind the church. Everything is a function of the hour: while anybody looks only a body's work changes
+## the graves; what lags behind is made good when nobody looks, and nothing appears or goes in view. The mourners and diggers are
+## villagers in their own bodies (VillageDirector.summon/hold); without a village (arenas) the mourners are stand-ins set up
+## unseen. Struck, or with a fight close by, everybody flees.
 
 const GROUP: StringName = &"burial_director"
 const MOURNER_GROUP: StringName = &"burial_mourner"
 const BODIES: Array[String] = YardFights.VILLAGER_BODIES
-const OPEN_GRAVE: String = "res://assets/forged/props/open_grave.glb"
 const CROSS: String = "res://assets/forged/props/grave_cross_%s.glb"
 const KIT: String = "res://assets/library/kenney-graveyard-kit/models/props/kenney-graveyard-kit/lowpoly_prop_kenney-graveyard-kit_%s_unrigged.glb"
-const STAND_IN_GRAVE: String = "coffin"
 const STAND_IN_CROSS: String = "gravestone-cross"
 const MOUND: String = "res://scenes/world/props/dressing/grave_mound.tscn"
 ## The low earth mounds under the crosses that bring none; grave_mound.tscn stands in where they are missing.
 const BARE_MOUNDS: Array[String] = ["res://assets/forged/props/grave_mound_a.glb", "res://assets/forged/props/grave_mound_b.glb"]
 const CROSS_LETTERS: String = "abcdef"
-const HEAD_OF_GRAVE: Vector2 = Vector2(0.0, -1.85)   # the foot of the cross; the grave runs from it to +Z
 const BARE_CROSSES: String = "cdf"                  # these models bring no mound of their own
-const HEAP_AT: Vector3 = Vector3(1.4, 0.3, 0.0)     # from the middle of the pit
-const HEAP_SIZE: Vector3 = Vector3(1.4, 0.6, 3.2)
 const DRESSING: String = "res://content_src/world/out/dressing.json"
 ## The old graves, built into the yard: author_village.gd lays them by the same list.
 const GRAVES: String = "res://content_src/world/graves.json"
 const OLD_GRAVE: Rect2 = Rect2(-0.55, -0.2, 1.1, 2.4)    # cross and mound, from the foot of the cross; the grave runs to its +Z
 ## The stone cross on its round base (churchyard x, z), which is part of the built yard and not of the dressing.
 const COLUMN: Rect2 = Rect2(-7.7, 5.3, 1.4, 1.4)
+const PRIEST: StringName = &"npc_priest"
 const FAR_M: float = 45.0              # beyond this nothing is noticed
 const NEVER_NEAR_M: float = 12.0       # nearer than this the scene is never changed, seen or not
 const SCENE_RADIUS_M: float = 4.0
-const FIGHT_M: float = 30.0
+const CUT_NEAR_M: float = 80.0         # farther from the eye the ground is not opened: nobody could tell
+const PEOPLE_FAR_M: float = 125.0      # farther the village takes bodies away: nobody is held
 const ACTOR_LIMIT: int = 24
 const CHECK_S: float = 0.25
+const JUMP_HOURS: float = 0.1
+const HEAP_RECT: Rect2 = Rect2(0.65, -1.15, 1.05, 2.3)   # the spoil heap in the pit's own frame (x mirrored by the side)
+const HEAP_HIGH_M: float = 0.6
+const BLOCK_HIGH_M: float = 2.4
+const BIER_LOCAL: Vector2 = Vector2(-2.7, 0.0)            # beside the common grave, on the church's side of it
+const OWN_DEAD_X: float = -1.05                           # the wrapped dead beside their grave, away from the heap
+const DEAD_HIGH_M: float = 0.25                           # where a body lies on the bier
+const PIT_DEPTH_M: float = 1.4                            # floor of a pit without the model to ask
 
-var active: bool = false               # the open grave and the mourners are there
+## The props (tools/forge); tests put their own stand-ins here.
+static var pit_scene: String = "res://scenes/props/burial/grave_pit.tscn"
+static var common_scene: String = "res://scenes/props/burial/common_grave.tscn"
+static var dead_scene: String = "res://scenes/props/burial/wrapped_dead.tscn"
+static var bier_scene: String = "res://scenes/props/burial/hand_bier.tscn"
+
+var active: bool = false               # a morning is on
+var facts: BurialRules.Facts = BurialRules.Facts.new()
 var mourners: Array[CombatActor] = []
 var fled: bool = false
 var head_turns: Array[MournerHeadTurn] = []
 var crosses_shown: int = -1
-var plot: int = 0                      # the plot of the burial that is on, or of the next one
+var plot: int = 0                      # the grave of the morning that is on, or of the next one (-1: all are taken)
 var ground_from_field: bool = true    # off where there is no terrain (tests on the arena floor)
+var crew: BurialCrew
+## What is there to see (the rule may be ahead of it while looked at).
+var depth: float = 0.0
+var fill: float = 0.0
+var own_down: bool = false
+var common_in: int = 0
+var pit: Node3D
+var common: Node3D
 
 var _plan: Array[BurialRules.Mourner] = []
+var _mourner_ids: Array[StringName] = []          # parallel: the villager, &"" for a stand-in
+var _called: Dictionary[StringName, BurialRules.Mourner] = {}
+var _mourners_over: bool = false
+var _common_depth: float = 0.0
+var _day: int = -1
 var _day_done: int = -1
+var _last_hours: float = -1.0
 var _check_left_s: float = 0.0
 var _near_s: float = 0.0
 var _turn_s: float = -1.0              # since the player stayed long enough; -1: heads down
 var _grave_root: Node3D
 var _cross_root: Node3D
+var _common_root: Node3D
+var _dead_root: Node3D
+var _own_dead: Node3D
+var _rest_dead: Array[Node3D] = []
+var _bier: Node3D
+var _block: StaticBody3D
+var _common_block: StaticBody3D
+var _left_pit: Node3D                  # a filled grave's model, until it may be swapped for the mound
+var _cut_key: String = ""
 
 
 func _ready() -> void:
 	add_to_group(GROUP)
-	_grave_root = Node3D.new()
-	_grave_root.name = "Grave"
-	add_child(_grave_root)
-	_cross_root = Node3D.new()
-	_cross_root.name = "Crosses"
-	add_child(_cross_root)
+	_grave_root = _child("Grave")
+	_cross_root = _child("Crosses")
+	_common_root = _child("Common")
+	_dead_root = _child("Dead")
+	crew = BurialCrew.new(self)
 	Bus.actor_damaged.connect(_on_actor_damaged)
 
 
+func _child(n: String) -> Node3D:
+	var out: Node3D = Node3D.new()
+	out.name = n
+	add_child(out)
+	return out
+
+
 func _exit_tree() -> void:
+	PitCuts.set_open([] as Array[PitCuts.Cut])
 	if Bus.actor_damaged.is_connected(_on_actor_damaged):
 		Bus.actor_damaged.disconnect(_on_actor_damaged)
 
@@ -73,35 +118,104 @@ func _physics_process(delta: float) -> void:
 		_check_left_s = CHECK_S
 		refresh()
 	if active:
+		if not fled:
+			crew.tick(delta)
+			_hold_mourners()
 		_tick_heads(delta)
+
+
+## The hour the morning is read at: the clock's, or the console's. Before the day begins it is the evening of the day before.
+func hour() -> float:
+	if BurialRules.forced == 1 and BurialRules.forced_hour >= 0.0:
+		return BurialRules.forced_hour
+	var h: float = Clock.now_hours()
+	return h + 24.0 if h < Clock.tuning.day_start_hour else h
+
+
+func _facts_now() -> BurialRules.Facts:
+	var f: BurialRules.Facts = BurialRules.facts(Game.state.valley.burial_days, Game.state.valley.burial_counts, Clock.day())
+	if BurialRules.forced == 1:
+		if f.kind == BurialRules.Kind.NONE:
+			f.kind = BurialRules.Kind.VILLAGER
+			f.count = 1
+			f.grave = BurialRules.burials_before(Game.state.valley.burial_days, Clock.day())
+			if f.grave >= BurialRules.tuning().plots:
+				f.grave = -1
+		if BurialRules.forced_count > 0:
+			f.count = BurialRules.forced_count
+		if BurialRules.forced_plot >= 0:
+			f.grave = BurialRules.forced_plot if BurialRules.forced_plot < BurialRules.tuning().plots else -1
+		f.extras = maxi(f.count - (1 if f.grave >= 0 else 0), 0)
+		f.common_existed = f.common_before > 0
+	return f
 
 
 ## Brings the churchyard up to date with the clock. `seen_matters` false sets it at once (console, loading, tests).
 func refresh(seen_matters: bool = true) -> void:
 	var day: int = Clock.day()
-	var hour: float = Clock.now_hours()
+	var h: float = hour()
+	var absolute: float = float(day) * 24.0 + h
+	var jumped: bool = _last_hours < 0.0 or absolute < _last_hours - 0.001 or absolute - _last_hours > JUMP_HOURS
+	_last_hours = absolute
+	if active and (day != _day or not seen_matters and BurialRules.forced == 1):
+		_take_down(seen_matters)
+	var f: BurialRules.Facts = _facts_now()
 	var deaths: Dictionary[StringName, int] = Game.state.valley.burial_days
-	var forced: int = BurialRules.forced
-	var room: bool = BurialRules.burials_before(deaths, day) < BurialRules.PLOTS.size()   # no burial once every plot is filled
-	var want: bool = (forced == 1 and room) or (forced == -1 and BurialRules.is_time(deaths, day, hour) and _day_done != day)
-	var may: bool = forced != -1 or not seen_matters or unseen(_world(grave()), SCENE_RADIUS_M)
-	if want and not active and may and (forced == 1 or _quiet()):
-		_set_up(day, _kind(deaths, day))
-	elif not want and active and may:
-		_take_down()
+	var want: bool = (BurialRules.forced == 1) or (BurialRules.forced == -1 and BurialRules.is_time(deaths, day, h) and _day_done != day)
+	want = want and f.kind != BurialRules.Kind.NONE and h < BurialRules.tuning().end_hour
+	if want and not active:
+		_set_up(f)
+		jumped = true
+	elif not want and active:
+		_take_down(seen_matters)
 	if active:
+		facts = f
+		plot = f.grave
 		if not fled and _fight_near():
 			flee_all()
+		_bring_up(seen_matters, h)
+		_people(seen_matters, h, jumped)
 		if fled:
 			_remove_unseen_runners(seen_matters)
-	var n: int = BurialRules.crosses(deaths, day, hour, Clock.tuning.day_start_hour)
-	if n != crosses_shown and (crosses_shown < 0 or may):
+	else:
+		facts = f
+		plot = f.grave
+	_keep_common(seen_matters, h)
+	_tidy(seen_matters)
+	var n: int = _graves_filled(h)
+	if n != crosses_shown and (crosses_shown < 0 or not seen_matters or _crosses_may_change()):
 		_show_crosses(n)
+	_open_ground()
 
 
-## The middle of the pit of the burial in hand.
+## The graves with a cross: those of the mornings before, and this one once its pit is filled.
+func _graves_filled(h: float) -> int:
+	var before: int = mini(BurialRules.burials_before(Game.state.valley.burial_days, Clock.day()), BurialRules.tuning().plots)
+	var today: int = facts.grave
+	if facts.kind == BurialRules.Kind.NONE or today < 0:
+		return before
+	var done: bool = fill >= 1.0 if active else (h >= BurialRules.tuning().filled_hour and BurialRules.forced != 0)
+	return maxi(before, today + 1) if done else before
+
+
+## A cross appears with the diggers' work, or unseen.
+func _crosses_may_change() -> bool:
+	if active and fill >= 1.0 and crew.held_count() > 0:
+		return true
+	return unseen(world(grave()), SCENE_RADIUS_M)
+
+
+## The middle of the pit of the grave in hand (the common grave when all others are taken).
 func grave() -> Vector2:
-	return BurialRules.PLOTS[mini(plot, BurialRules.PLOTS.size() - 1)]
+	return site_now().at
+
+
+func grave_index() -> int:
+	return facts.grave
+
+
+func site_now() -> BurialRules.Site:
+	return BurialRules.common_site() if plot < 0 else BurialRules.site(plot)
 
 
 ## Everything in the churchyard nobody may stand on: the old graves, the solid dressing and the stone column.
@@ -158,11 +272,6 @@ static func old_graves() -> Array[Rect2]:
 	return out
 
 
-func _kind(deaths: Dictionary[StringName, int], day: int) -> BurialRules.Kind:
-	var k: BurialRules.Kind = BurialRules.kind_for(deaths, day)
-	return k if k != BurialRules.Kind.NONE else BurialRules.Kind.VILLAGER
-
-
 ## True when the player cannot see a change within `radius` of `centre`: far away, or not looking there.
 func unseen(centre: Vector3, radius: float) -> bool:
 	var cam: Camera3D = get_viewport().get_camera_3d()
@@ -182,11 +291,19 @@ func unseen(centre: Vector3, radius: float) -> bool:
 	return off > half_wide + asin(clampf(radius / dist, 0.0, 1.0)) + deg_to_rad(8.0)
 
 
-## No ambush running and room for the mourners among the animated actors.
+## No ambush, muster or Regola running.
 func _quiet() -> bool:
 	var wave: WaveDirector = get_tree().get_first_node_in_group(WaveDirector.GROUP) as WaveDirector
 	if wave != null and wave.phase != WaveDirector.Phase.IDLE:
 		return false
+	var watch: WitnessService = WitnessService.current()
+	if watch != null and watch.watch != null and watch.watch.muster.active:
+		return false
+	return not Regola.is_on()
+
+
+## ...and room for stand-in mourners among the animated actors.
+func _room() -> bool:
 	var live: int = 0
 	for n: Node in get_tree().get_nodes_in_group(&"combat_actor"):
 		var a: CombatActor = n as CombatActor
@@ -196,92 +313,463 @@ func _quiet() -> bool:
 
 
 func _fight_near() -> bool:
-	var at: Vector3 = _world(grave())
+	var at: Vector3 = world(grave())
+	var near_m: float = BurialRules.tuning().flee_fight_m
 	var wave: WaveDirector = get_tree().get_first_node_in_group(WaveDirector.GROUP) as WaveDirector
-	if wave != null and wave.phase != WaveDirector.Phase.IDLE and wave.player != null and wave.player.global_position.distance_to(at) < FIGHT_M:
+	if wave != null and wave.phase != WaveDirector.Phase.IDLE and wave.player != null and wave.player.global_position.distance_to(at) < near_m:
 		return true
 	for n: Node in get_tree().get_nodes_in_group(&"combat_actor"):
 		var a: CombatActor = n as CombatActor
-		if mourners.has(a) or a.body == CombatActor.Body.DEAD or a.brain == null or a.staged:
+		if mourners.has(a) or crew.holds(a) or a.body == CombatActor.Body.DEAD or a.brain == null or a.staged:
 			continue
-		if a.brain.state >= Brain.S.APPROACH and a.brain.state <= Brain.S.BLOCK and a.global_position.distance_to(at) < FIGHT_M:
+		if a.brain.state >= Brain.S.APPROACH and a.brain.state <= Brain.S.BLOCK and a.global_position.distance_to(at) < near_m:
 			return true
 	return false
 
 
-func _set_up(day: int, kind: BurialRules.Kind) -> void:
+# --- setting up and taking down -------------------------------------------------------------------------------------
+
+func _set_up(f: BurialRules.Facts) -> void:
 	active = true
+	facts = f
+	plot = f.grave
+	_day = Clock.day()
 	fled = false
+	_mourners_over = false
 	_near_s = 0.0
 	_turn_s = -1.0
 	_day_done = -1
-	plot = BurialRules.burials_before(Game.state.valley.burial_days, day)
-	_plan = BurialRules.plan(Game.state.valley.world_seed, day, kind, plot, props())
-	_clear(_grave_root)
-	_place(_grave_root, _model(OPEN_GRAVE, STAND_IN_GRAVE), grave(), 0.0)
-	_add_heap()
+	depth = 0.0
+	fill = 0.0
+	own_down = false
+	common_in = f.common_before
+	_common_depth = 1.0 if f.common_existed else 0.0
+	crew = BurialCrew.new(self)
+	_retire_pit(false)
+	if plot >= 0:
+		var s: BurialRules.Site = site_now()
+		pit = _prop(_grave_root, pit_scene, s.at, s.yaw)
+		if pit != null:
+			pit.scale.x = s.heap
+			pit.visible = false
+			_set_pit()
+		_own_dead = _prop(_dead_root, dead_scene, s.to_yard(Vector2(OWN_DEAD_X * s.heap, 0.0)), s.yaw)
+		if _own_dead != null:
+			_own_dead.visible = false
+	if f.extras > 0:
+		var c: BurialRules.Site = BurialRules.common_site()
+		_bier = _prop(_dead_root, bier_scene, c.to_yard(BIER_LOCAL), c.yaw)
+		if _bier != null:
+			_bier.visible = false
+		for i: int in range(mini(f.extras, BurialRules.tuning().watched_common)):
+			var body: Node3D = _prop(_dead_root, dead_scene, dead_spot(false, i), c.yaw)
+			if body != null:
+				body.set(&"variant", i % 3)
+				body.position.y += DEAD_HIGH_M
+				body.visible = false
+				_rest_dead.append(body)
+	_show_crosses(_graves_filled(hour()))
+
+
+func _take_down(seen_matters: bool) -> void:
+	_release_mourners()
+	crew.dismiss()
+	active = false
+	_day_done = _day
+	_retire_pit(seen_matters)
+	for c: Node in _dead_root.get_children():
+		c.set_meta(&"gone", true)
+		if not seen_matters or unseen((c as Node3D).global_position, 1.5):
+			_dead_root.remove_child(c)
+			c.queue_free()
+	_own_dead = null
+	_bier = null
+	_rest_dead.clear()
 	crosses_shown = -1
-	_show_crosses(BurialRules.crosses(Game.state.valley.burial_days, day, Clock.now_hours(), Clock.tuning.day_start_hour))
-	var director: VillageDirector = VillageDirector.current()
-	var people: Array[StringName] = []
-	if director != null:
-		people = director.mourner_ids(_plan.size())
-	for m: BurialRules.Mourner in _plan:
-		var a: CombatActor = _mourner(m, _look_for(director, people, m))
-		if a != null:
-			for other: CombatActor in mourners:          # shoulder to shoulder: they do not push each other off their places
-				a.add_collision_exception_with(other)
-				other.add_collision_exception_with(a)
-			mourners.append(a)
 
 
-## The look of one of the villagers who are away from their day for this burial, a man or a woman as the mourner's pose wants (else any);
-## null without a village.
-func _look_for(director: VillageDirector, people: Array[StringName], m: BurialRules.Mourner) -> VillageLooks.Look:
-	if people.is_empty():
+## The model of a grave that is done with: gone at once when it may, else when nobody looks.
+func _retire_pit(seen_matters: bool) -> void:
+	if _block != null:
+		_block.queue_free()
+		_block = null
+	if pit == null:
+		return
+	_left_pit = pit
+	pit = null
+	if not seen_matters or not _left_pit.visible:
+		_left_pit.get_parent().remove_child(_left_pit)
+		_left_pit.queue_free()
+		_left_pit = null
+
+
+func _tidy(seen_matters: bool) -> void:
+	if _left_pit != null and (not seen_matters or unseen(_left_pit.global_position, SCENE_RADIUS_M)):
+		_left_pit.get_parent().remove_child(_left_pit)
+		_left_pit.queue_free()
+		_left_pit = null
+		crosses_shown = -1
+	if active:
+		return
+	for c: Node in _dead_root.get_children():
+		if not seen_matters or unseen((c as Node3D).global_position, 1.5):
+			_dead_root.remove_child(c)
+			c.queue_free()
+
+
+func _prop(root: Node3D, path: String, spot: Vector2, yaw: float) -> Node3D:
+	if not ResourceLoader.exists(path):
 		return null
-	var sex: String = "m" if BurialRules.MEN.has(m.body) else "f"
-	var pick: int = 0
-	for i: int in range(people.size()):
-		if director.looks.sex_of(people[i]) == sex:
-			pick = i
+	var n: Node3D = (load(path) as PackedScene).instantiate() as Node3D
+	root.add_child(n)
+	n.global_position = world(spot)
+	n.rotation.y = yaw
+	return n
+
+
+# --- what is to be seen ---------------------------------------------------------------------------------------------
+
+## What nobody sees change follows the rule; what is looked at waits for the diggers' work.
+func _bring_up(seen_matters: bool, h: float) -> void:
+	var site: BurialRules.Site = site_now()
+	var here: bool = not seen_matters or unseen(world(site.at), SCENE_RADIUS_M)
+	if plot >= 0 and here:
+		var want: float = BurialRules.pit_depth(plot, h)
+		if want > depth and (depth > 0.05 or not _occupied(_pit_rect())):
+			depth = want
+		if want > 0.0 and depth > 0.0 and pit != null:
+			pit.visible = true
+		fill = maxf(fill, BurialRules.pit_fill(h))
+		own_down = own_down or BurialRules.lowered(h)
+		if _own_dead != null and not own_down:
+			_own_dead.visible = true
+	var at_common: bool = not seen_matters or unseen(world(BurialRules.common_site().at), SCENE_RADIUS_M)
+	if at_common and facts.extras + facts.common_before > 0:
+		var want_depth: float = BurialRules.common_depth(facts, h)
+		if want_depth > _common_depth and (_common_depth > 0.05 or not _occupied(_common_rect())):
+			_common_depth = want_depth
+		common_in = maxi(common_in, BurialRules.common_dead(facts, h))
+		if _bier != null:
+			_bier.visible = true
+		var left: int = facts.common_before + facts.extras - common_in
+		for i: int in range(_rest_dead.size()):
+			_rest_dead[i].visible = i < left
+			if i < left:
+				_rest_dead[i].global_position = world(dead_spot(false, i)) + Vector3.UP * DEAD_HIGH_M
+	_set_pit()
+
+
+func _set_pit() -> void:
+	if pit == null:
+		return
+	pit.set(&"depth", depth)
+	pit.set(&"fill", fill)
+	pit.set(&"dead", 1 if own_down else 0)
+	if own_down and _own_dead != null:
+		_own_dead.visible = false
+
+
+## The common grave is there from the first morning it is needed, for good.
+func _keep_common(seen_matters: bool, h: float) -> void:
+	var total: int = facts.common_before
+	var needed: bool = facts.common_existed
+	var want_depth: float = 1.0 if needed else 0.0
+	if facts.kind != BurialRules.Kind.NONE and facts.extras > 0 and BurialRules.forced != 0:
+		if active:
+			needed = needed or _common_depth > 0.0
+			want_depth = _common_depth
+			total = common_in
+		elif h >= BurialRules.tuning().leave_home_hour:
+			needed = true
+			want_depth = 1.0 if h >= BurialRules.tuning().end_hour else BurialRules.common_depth(facts, h)
+			total = BurialRules.common_dead(facts, h)
+	if not needed or want_depth <= 0.0:
+		if common != null and (not seen_matters or unseen(common.global_position, SCENE_RADIUS_M)) and not facts.common_existed:
+			_drop_common()
+		return
+	var site: BurialRules.Site = BurialRules.common_site()
+	if common == null:
+		common = _prop(_common_root, common_scene, site.at, site.yaw)
+		if common == null:
+			return
+		common.visible = false
+	if not common.visible:
+		if seen_matters and not unseen(common.global_position, SCENE_RADIUS_M) and not (active and crew.held_count() > 0):
+			return
+		common.visible = true
+	common.set(&"depth", want_depth)
+	common.set(&"dead", mini(total, 60))
+	common.set(&"earth", BurialRules.common_earth(facts, h) if active else 1.0)
+
+
+func _drop_common() -> void:
+	common.get_parent().remove_child(common)
+	common.queue_free()
+	common = null
+
+
+func common_depth_now() -> float:
+	return _common_depth
+
+
+## How many of this morning's are still to be carried into the common grave by hand.
+func common_wanted() -> int:
+	return maxi(mini(facts.extras, BurialRules.tuning().watched_common) - (common_in - facts.common_before), 0)
+
+
+# --- the diggers' work (BurialCrew) ----------------------------------------------------------------------------------
+
+func on_dug() -> void:
+	var want: float = BurialRules.pit_depth(plot, hour())
+	if want <= depth or (depth <= 0.05 and _occupied(_pit_rect())):
+		return
+	depth = want
+	if pit != null:
+		pit.visible = true
+	_set_pit()
+
+
+func on_common_dug() -> void:
+	var want: float = BurialRules.common_depth(facts, hour())
+	if want <= _common_depth or (_common_depth <= 0.05 and _occupied(_common_rect())):
+		return
+	_common_depth = want
+	_keep_common(true, hour())
+
+
+func on_filled() -> void:
+	fill = maxf(fill, BurialRules.pit_fill(hour()))
+	_set_pit()
+
+
+func on_own_released() -> void:
+	own_down = true
+	_set_pit()
+
+
+func on_common_released() -> void:
+	var index: int = common_in - facts.common_before
+	common_in = mini(common_in + 1, facts.common_before + facts.extras)
+	if index >= 0 and index < _rest_dead.size():
+		_rest_dead[index].visible = false
+	_keep_common(true, hour())
+
+
+## How far below the ground the floor of a pit is (negative).
+func floor_of(of_common: bool) -> float:
+	var node: Node3D = common if of_common else pit
+	if node != null and node.has_method(&"floor_y"):
+		return node.call(&"floor_y")
+	return -PIT_DEPTH_M * (_common_depth if of_common else depth)
+
+
+## Where the dead lie before they are carried: the own grave's beside it, the others on the bier.
+func dead_spot(own: bool, index: int) -> Vector2:
+	if own:
+		var s: BurialRules.Site = site_now()
+		return s.to_yard(Vector2(OWN_DEAD_X * s.heap, 0.0))
+	var c: BurialRules.Site = BurialRules.common_site()
+	return c.to_yard(BIER_LOCAL + Vector2((float(index % 4) - 1.5) * 0.42, 0.0))
+
+
+## Along which way (churchyard) the dead lie there, toward their head.
+func dead_axis(own: bool) -> Vector2:
+	var s: BurialRules.Site = site_now() if own else BurialRules.common_site()
+	return (s.to_yard(Vector2(0.0, -1.0)) - s.at).normalized()
+
+
+func _dead_node(own: bool, _which: int) -> Node3D:
+	if own:
+		return _own_dead
+	var index: int = common_in - facts.common_before
+	return _rest_dead[index] if index >= 0 and index < _rest_dead.size() else null
+
+
+## The body between the two, `high` over the ground.
+func carry_dead(own: bool, which: int, at: Vector2, axis: Vector2, high: float) -> void:
+	var node: Node3D = _dead_node(own, which)
+	if node == null:
+		return
+	node.visible = true
+	node.global_position = world(at) + Vector3.UP * high
+	node.global_rotation.y = atan2(-axis.x, -axis.y) + global_rotation.y       # the head is toward -Z
+
+
+## Lowered into the grave, or swung into the common one; `k` 0..1.
+func let_down_dead(own: bool, which: int, from: Vector2, axis: Vector2, high: float, k: float) -> void:
+	var node: Node3D = _dead_node(own, which)
+	if node == null:
+		return
+	var start: Vector3 = world(from) + Vector3.UP * high
+	var end: Vector3 = world(grave()) + Vector3.UP * (floor_of(false) + 0.2)
+	if not own and common != null:
+		var spot: Vector2 = BurialRules.common_site().at
+		end = world(spot) + Vector3.UP * (floor_of(true) + 0.2)
+		if common.has_method(&"landing"):
+			var landing: Transform3D = common.call(&"landing", common_in)
+			end = (common.global_transform * landing).origin
+	var arc: float = 0.0 if own else sin(k * PI) * 0.45
+	node.global_position = start.lerp(end, k) + Vector3.UP * arc
+	node.global_rotation.y = atan2(-axis.x, -axis.y) + global_rotation.y
+
+
+# --- the people -----------------------------------------------------------------------------------------------------
+
+func _people(seen_matters: bool, h: float, jumped: bool) -> void:
+	var t: BurialTuning = BurialRules.tuning()
+	var village: VillageDirector = VillageDirector.current()
+	if not _quiet():
+		_release_mourners()
+		crew.dismiss()
+		return
+	var gathering: bool = h >= t.mass_out_hour and h < t.mourners_leave_hour
+	if not gathering and h >= t.mourners_leave_hour and not fled:
+		_release_mourners()
+		_mourners_over = true
+	if fled and crew.replaced and crew.diggers.is_empty():
+		return
+	if village == null:
+		if gathering and not fled and mourners.is_empty() and _room() and (not seen_matters or unseen(world(grave()), SCENE_RADIUS_M)):
+			_stand_in_mourners()
+		return
+	var player: Node3D = get_tree().get_first_node_in_group(GroupNames.PLAYER) as Node3D
+	if player != null and player.global_position.distance_to(world(grave())) > PEOPLE_FAR_M:
+		_release_mourners()
+		crew.dismiss()                        # far off nothing is to be seen: the rule does the work
+		return
+	if (not fled or not _fight_near()) and h >= t.leave_home_hour:
+		var late: bool = jumped and h > t.dig_start_hour
+		crew.muster(late, _seconds_to(h, t.dig_start_hour) * t.walk_late_share)
+	if gathering and not fled and not _mourners_over:
+		if _called.is_empty() and mourners.is_empty():
+			_call_mourners(village)
+		for id: StringName in _called:
+			if not village.is_summoned(id):
+				var m: BurialRules.Mourner = _called[id]
+				village.summon(id, world(m.spot), facing(m.spot, grave()), jumped and h >= t.gather_end_hour,
+						_seconds_to(h, t.gather_end_hour) * t.walk_late_share)
+
+
+func _seconds_to(from_hour: float, to_hour: float) -> float:
+	return maxf(ClockRules.seconds_of_hour(to_hour, Clock.tuning) - ClockRules.seconds_of_hour(from_hour, Clock.tuning), 0.0)
+
+
+## Who stands at the grave: the priest at its head, then those of the village who are not digging.
+func _call_mourners(village: VillageDirector) -> void:
+	var plan: Array[BurialRules.Mourner] = _plan_now()
+	var busy: Array[StringName] = crew.used.duplicate()
+	var pool: Array[StringName] = []
+	for id: StringName in village.mourner_ids(plan.size() + 8):
+		if not busy.has(id) and id != PRIEST and village.is_grown(id) and pool.size() < plan.size():
+			pool.append(id)
+	if village.people().has(PRIEST):
+		var s: BurialRules.Site = site_now()
+		var head: BurialRules.Mourner = BurialRules.Mourner.new()
+		head.spot = s.to_yard(Vector2(0.0, -1.95))
+		head.pose = &"Mourn"
+		head.turn_order = plan.size()
+		_called[PRIEST] = head
+		plan = plan.filter(func(m: BurialRules.Mourner) -> bool: return m.spot.distance_to(head.spot) > 0.55)
+	for m: BurialRules.Mourner in plan:
+		if pool.is_empty():
 			break
-	var id: StringName = people[pick]
-	people.remove_at(pick)
-	return director.wear_of(id)
+		var pick: int = 0
+		var sex: String = "m" if BurialRules.MEN.has(m.body) else "f"
+		for i: int in range(pool.size()):
+			if village.looks.sex_of(pool[i]) == sex:
+				pick = i
+				break
+		var id: StringName = pool[pick]
+		pool.remove_at(pick)
+		var look: VillageLooks.Look = village.wear_of(id)
+		m.worn = look.body if look != null else &""
+		if m.pose == BurialRules.POSE_MEN and village.looks.sex_of(id) != "m":
+			m.pose = &"Mourn"
+		_called[id] = m
 
 
-func _mourner(m: BurialRules.Mourner, look: VillageLooks.Look) -> CombatActor:
+func _plan_now() -> Array[BurialRules.Mourner]:
+	var blocked: Array[Rect2] = props()
+	if facts.extras > 0 or facts.common_before > 0:
+		blocked.append(PitCuts.world_rect(Transform3D(Basis(Vector3.UP, BurialRules.common_site().yaw),
+				Vector3(BurialRules.common_site().at.x, 0.0, BurialRules.common_site().at.y)), Rect2(-1.1, -2.25, 2.2, 4.5)))
+	if plot >= 0:
+		var dead_at: Vector2 = dead_spot(true, 0)
+		blocked.append(Rect2(dead_at - Vector2(0.3, 0.9), Vector2(0.6, 1.8)))
+	return BurialRules.plan(Game.state.valley.world_seed, _day, facts.kind as BurialRules.Kind, plot, blocked)
+
+
+## Those who have come are held by the grave, heads down.
+func _hold_mourners() -> void:
+	if _called.is_empty() or _mourners_over:
+		return
+	var village: VillageDirector = VillageDirector.current()
+	if village == null:
+		return
+	for id: StringName in _called.keys():
+		if not village.has_come(id):
+			continue
+		var a: CombatActor = village.hold(id)
+		if a == null:
+			continue
+		var m: BurialRules.Mourner = _called[id]
+		_called.erase(id)
+		a.global_position = world(m.spot)
+		a.rotation.y = facing(m.spot, grave())
+		_pose(a, m)
+		mourners.append(a)
+		_mourner_ids.append(id)
+		_plan.append(m)
+
+
+func _stand_in_mourners() -> void:
+	_plan = _plan_now()
+	for m: BurialRules.Mourner in _plan:
+		var a: CombatActor = _mourner(m)
+		for other: CombatActor in mourners:          # shoulder to shoulder: they do not push each other off their places
+			a.add_collision_exception_with(other)
+			other.add_collision_exception_with(a)
+		mourners.append(a)
+		_mourner_ids.append(&"")
+
+
+func _mourner(m: BurialRules.Mourner) -> CombatActor:
 	var def: ActorDef = Content.actor(BurialRules.VILLAGER_ID)
-	var scene: PackedScene = def.scene if look == null else look.scene()
-	var a: CombatActor = scene.instantiate() as CombatActor
+	var a: CombatActor = def.scene.instantiate() as CombatActor
 	var unarmed: ActorDef = def.duplicate() as ActorDef
 	unarmed.weapon_id = &""                              # nobody brings a pitchfork to a grave
 	var arch: ArchetypeDef = (Content.get_def(&"arch_villager") as ArchetypeDef).duplicate() as ArchetypeDef
-	if look == null:
-		arch.model_candidates = [BODIES[m.body]] as Array[String]
-	else:
-		arch.models = [] as Array[PackedScene]
-		arch.model_candidates = [] as Array[String]
-		VillageDirector.dress_body(a, look)
-		m.worn = look.body
+	arch.model_candidates = [BODIES[m.body]] as Array[String]
 	var clips: Dictionary[StringName, StringName] = arch.clips.duplicate()
 	clips[&"mourn"] = m.pose                              # the animator takes only the clips its archetype names
 	arch.clips = clips
 	a.actor_def = unarmed
 	a.archetype = arch
 	a.variant = 0
-	var at: Vector3 = _world(m.spot)
+	var at: Vector3 = world(m.spot)
 	add_child(a)
 	a.global_position = at
-	var to: Vector3 = _world(grave()) - at
-	a.rotation.y = atan2(-to.x, -to.z) - global_rotation.y
+	a.rotation.y = facing(m.spot, grave()) - global_rotation.y
 	a.staged = true
 	a.holds_place = true
 	a.add_to_group(MOURNER_GROUP)            # still a person who sees, once they have fled
 	for z: HitZone in a.zones:
 		(z.get_parent() as ZoneMount).sync_zone()
 	a.play(&"mourn", 1.0, true)
+	_add_head_turn(a, m.body if BurialRules.HOODED_BODIES.has(m.body) else -1)
+	return a
+
+
+func _pose(a: CombatActor, m: BurialRules.Mourner) -> void:
+	for z: HitZone in a.zones:
+		(z.get_parent() as ZoneMount).sync_zone()
+	a.add_to_group(MOURNER_GROUP)
+	var logical: StringName = &"mourn_c" if m.pose == &"Mourn_C" else (&"mourn_b" if m.pose == &"Mourn_B" else &"mourn")
+	a.play(logical, 1.0, true)
+	_add_head_turn(a, -1)
+
+
+func _add_head_turn(a: CombatActor, hooded_stand_in: int) -> void:
 	var turn: MournerHeadTurn = null
 	if a.skeleton != null:
 		turn = MournerHeadTurn.new()
@@ -290,40 +778,57 @@ func _mourner(m: BurialRules.Mourner, look: VillageLooks.Look) -> CombatActor:
 		if not turn.setup(a, a.skeleton):
 			turn.queue_free()
 			turn = null
-		elif look == null and BurialRules.HOODED_BODIES.has(m.body):
+		elif hooded_stand_in >= 0:
 			turn.lift_deg = MournerHeadTurn.LIFT_HOODED_DEG
 	head_turns.append(turn)
-	return a
 
 
-func _take_down() -> void:
-	for a: CombatActor in mourners:
-		if is_instance_valid(a) and a.body != CombatActor.Body.DEAD:     # the dead stay where they fell
+## The service is over (or broken off): villagers go back to their day, stand-ins are gone.
+func _release_mourners() -> void:
+	var village: VillageDirector = VillageDirector.current()
+	for i: int in range(mourners.size()):
+		var a: CombatActor = mourners[i]
+		if head_turns[i] != null and is_instance_valid(head_turns[i]):
+			head_turns[i].queue_free()
+		if not is_instance_valid(a):
+			continue
+		a.remove_from_group(MOURNER_GROUP)
+		if _mourner_ids[i] != &"":
+			if village != null:
+				village.release(_mourner_ids[i])
+				village.dismiss(_mourner_ids[i])
+		elif a.body != CombatActor.Body.DEAD:     # the dead stay where they fell
 			a.queue_free()
+	if village != null:
+		for id: StringName in _called:
+			village.dismiss(id)
+	_called.clear()
 	mourners.clear()
 	head_turns.clear()
+	_mourner_ids.clear()
 	_plan.clear()
-	active = false
-	_day_done = Clock.day()
-	_clear(_grave_root)
-	crosses_shown = -1
-	_show_crosses(BurialRules.crosses(Game.state.valley.burial_days, Clock.day(), Clock.now_hours(), Clock.tuning.day_start_hour))
 
 
-## Those who ran and are out of sight are gone home.
+## Those who ran and are out of sight are gone home (stand-ins); villagers go on with their day.
 func _remove_unseen_runners(seen_matters: bool) -> void:
 	for i: int in range(mourners.size() - 1, -1, -1):
 		var a: CombatActor = mourners[i]
-		if is_instance_valid(a) and a.body != CombatActor.Body.DEAD and (not seen_matters or unseen(a.global_position, 1.0)):
+		if is_instance_valid(a) and _mourner_ids[i] == &"" and a.body != CombatActor.Body.DEAD \
+				and (not seen_matters or unseen(a.global_position, 1.0)):
 			a.queue_free()
 			mourners.remove_at(i)
 			head_turns.remove_at(i)
+			_mourner_ids.remove_at(i)
 			_plan.remove_at(i)
 
 
 func _on_actor_damaged(actor_id: StringName, _hit: HitResult) -> void:
 	for a: CombatActor in mourners:
 		if is_instance_valid(a) and a.actor_id == actor_id:
+			flee_all()
+			return
+	for d: BurialCrew.Digger in crew.diggers:
+		if d.held and is_instance_valid(d.body) and d.body.actor_id == actor_id:
 			flee_all()
 			return
 
@@ -333,15 +838,150 @@ func flee_all() -> void:
 		return
 	fled = true
 	_turn_s = -1.0
+	var village: VillageDirector = VillageDirector.current()
 	for i: int in range(mourners.size()):
 		var a: CombatActor = mourners[i]
-		if not is_instance_valid(a) or a.body == CombatActor.Body.DEAD:
-			continue
-		a.staged = false
-		a.holds_place = false
 		if head_turns[i] != null:
 			head_turns[i].weight = 0.0
-		(a.brain as HumanoidBrain).panic()
+		if not is_instance_valid(a) or a.body == CombatActor.Body.DEAD:
+			continue
+		if _mourner_ids[i] != &"" and village != null:
+			village.release(_mourner_ids[i])
+			village.dismiss(_mourner_ids[i])
+		scare(a)
+	if village != null:
+		for id: StringName in _called:
+			village.dismiss(id)
+	_called.clear()
+	crew.flee()
+
+
+## Lets go of a held body and sends it running.
+static func scare(a: CombatActor) -> void:
+	a.staged = false
+	a.holds_place = false
+	a.seated = false
+	if a.brain is VillagerBrain:
+		(a.brain as VillagerBrain).provoked = true
+	(a.brain as HumanoidBrain).panic()
+
+
+# --- the ground -----------------------------------------------------------------------------------------------------
+
+func _pit_rect() -> Rect2:
+	var own: Rect2 = Rect2(-0.55, -1.15, 1.1, 2.3)
+	if pit != null and pit.has_method(&"cut_rect"):
+		own = pit.call(&"cut_rect")
+	return own
+
+
+func _common_rect() -> Rect2:
+	if common != null and common.has_method(&"cut_rect"):
+		return common.call(&"cut_rect")
+	return Rect2(-1.1, -2.25, 2.2, 4.5)
+
+
+## True while somebody who is not at work here stands on `rect` (in the frame of the grave of `of_common`).
+func _occupied(rect: Rect2, of_common: bool = false) -> bool:
+	var s: BurialRules.Site = BurialRules.common_site() if of_common or rect.size.x > 2.0 else site_now()
+	var people: Array[Node] = get_tree().get_nodes_in_group(&"combat_actor")
+	var player: Node = get_tree().get_first_node_in_group(GroupNames.PLAYER)
+	if player != null:
+		people.append(player)
+	for n: Node in people:
+		var body: Node3D = n as Node3D
+		var actor: CombatActor = n as CombatActor
+		if actor != null and (actor.body == CombatActor.Body.DEAD or crew.holds(actor) or mourners.has(actor)):
+			continue
+		var local: Vector3 = to_local(body.global_position)
+		if rect.grow(0.4).has_point(s.to_grave(Vector2(local.x, local.z))):
+			return true
+	return false
+
+
+## The open pits the ground is cut for, and round which bodies cannot walk.
+func _open_ground() -> void:
+	var eye: Node3D = get_viewport().get_camera_3d()
+	if eye == null:
+		eye = get_tree().get_first_node_in_group(GroupNames.PLAYER) as Node3D
+	var cuts: Array[PitCuts.Cut] = []
+	var key: String = ""
+	var pit_open: bool = pit != null and pit.visible and depth > 0.05
+	if pit_open:
+		var s: BurialRules.Site = site_now()
+		cuts.append(_cut(s, _pit_rect()))
+	var common_open: bool = common != null and common.visible
+	if common_open:
+		cuts.append(_cut(BurialRules.common_site(), _common_rect()))
+	if eye != null:
+		cuts = cuts.filter(func(c: PitCuts.Cut) -> bool: return c.at.origin.distance_to(eye.global_position) < CUT_NEAR_M)
+	for c: PitCuts.Cut in cuts:
+		key += "%s%s;" % [c.at, c.rect]
+	if key != _cut_key:
+		_cut_key = key
+		PitCuts.set_open(cuts)
+	_block = _keep_block(_block, pit_open and fill < 1.0 and depth > 0.12, site_now(), _pit_rect(), true)
+	_common_block = _keep_block(_common_block, common_open, BurialRules.common_site(), _common_rect(), false)
+
+
+func _cut(s: BurialRules.Site, rect: Rect2) -> PitCuts.Cut:
+	var out: PitCuts.Cut = PitCuts.Cut.new()
+	out.at = Transform3D(Basis(Vector3.UP, s.yaw + global_rotation.y), world(s.at))
+	out.rect = rect
+	return out
+
+
+## A wall round an open pit and its heap that stops bodies only: nobody falls in or stands on air. Never shut on somebody.
+func _keep_block(have: StaticBody3D, want: bool, s: BurialRules.Site, rect: Rect2, heap: bool) -> StaticBody3D:
+	if not want:
+		if have != null:
+			have.queue_free()
+		return null
+	if have != null:
+		return have
+	if _occupied(rect, not heap):
+		return null
+	var body: StaticBody3D = StaticBody3D.new()
+	body.name = "PitBlock"
+	body.collision_layer = Layers.PIT
+	body.collision_mask = 0
+	var parts: Array[Rect2] = [rect.grow(0.08)]
+	if heap:
+		var side: Rect2 = HEAP_RECT
+		if s.heap < 0.0:
+			side.position.x = -HEAP_RECT.end.x
+		parts.append(side)
+	for part: Rect2 in parts:
+		var shape: CollisionShape3D = CollisionShape3D.new()
+		var box: BoxShape3D = BoxShape3D.new()
+		box.size = Vector3(part.size.x, BLOCK_HIGH_M, part.size.y)
+		shape.shape = box
+		shape.position = Vector3(part.get_center().x, BLOCK_HIGH_M * 0.5, part.get_center().y)
+		body.add_child(shape)
+	add_child(body)
+	body.global_position = world(s.at)
+	body.rotation.y = s.yaw
+	return body
+
+
+## The open pits (churchyard, squared), for the walk of a held body; with `inside` its own goal's pit is left out.
+func rects_to_avoid(inside: bool) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if pit != null and depth > 0.05 and fill < 1.0 and not inside:
+		out.append(_yard_rect(site_now(), _pit_rect()))
+	if common != null and _common_depth > 0.05 and not inside:
+		out.append(_yard_rect(BurialRules.common_site(), _common_rect()))
+	return out
+
+
+func _yard_rect(s: BurialRules.Site, rect: Rect2) -> Rect2:
+	return PitCuts.world_rect(Transform3D(Basis(Vector3.UP, s.yaw), Vector3(s.at.x, 0.0, s.at.y)), rect)
+
+
+## The yaw with which somebody at `from` faces `to` (churchyard points).
+func facing(from: Vector2, to: Vector2) -> float:
+	var d: Vector2 = to - from
+	return atan2(-d.x, -d.y) + global_rotation.y
 
 
 ## Heads follow the player who stays near; they go down again when the player leaves.
@@ -384,31 +1024,20 @@ static func head_angle_deg(a: Node3D, target: Vector3) -> float:
 	return rad_to_deg(Vector2(ahead.x, -ahead.z).angle_to(Vector2(to.x, -to.z)))
 
 
-## One cross on each filled plot, where it was first set; it never moves. While a burial is on, its own plot has none yet.
+## One cross on each filled grave, where it was first set; it never moves. Today's gets its mound once its pit model has gone.
 func _show_crosses(n: int) -> void:
 	crosses_shown = n
 	_clear(_cross_root)
 	for i: int in range(n):
-		var letter: String = CROSS_LETTERS[i]
-		_place(_cross_root, _model(CROSS % letter, STAND_IN_CROSS), BurialRules.PLOTS[i] + HEAD_OF_GRAVE, 0.0)
+		var letter: String = CROSS_LETTERS[i % CROSS_LETTERS.length()]
+		var site: BurialRules.Site = BurialRules.site(i)
+		_place(_cross_root, _model(CROSS % letter, STAND_IN_CROSS), BurialRules.head_of(site), rad_to_deg(site.yaw))
+		if (pit != null and i == plot and pit.visible) or (_left_pit != null and i == n - 1):
+			continue
 		if BARE_CROSSES.contains(letter) or not ResourceLoader.exists(CROSS % letter):
 			var mound: String = BARE_MOUNDS[i % BARE_MOUNDS.size()]
 			var there: bool = ResourceLoader.exists(mound)
-			_place(_cross_root, load(mound if there else MOUND) as PackedScene, BurialRules.PLOTS[i], 0.0 if there else 180.0)
-
-
-## A low box where the spoil heap of the open grave lies: nobody walks through it.
-func _add_heap() -> void:
-	var body: StaticBody3D = StaticBody3D.new()
-	body.name = "Heap"
-	body.collision_layer = Layers.WORLD
-	var shape: CollisionShape3D = CollisionShape3D.new()
-	var box: BoxShape3D = BoxShape3D.new()
-	box.size = HEAP_SIZE
-	shape.shape = box
-	body.add_child(shape)
-	_grave_root.add_child(body)
-	body.global_position = _world(grave()) + global_transform.basis * HEAP_AT
+			_place(_cross_root, load(mound if there else MOUND) as PackedScene, site.at, rad_to_deg(site.yaw) + (0.0 if there else 180.0))
 
 
 func _model(path: String, stand_in: String) -> PackedScene:
@@ -420,7 +1049,7 @@ func _place(root: Node3D, packed: PackedScene, spot: Vector2, yaw_deg: float) ->
 		return
 	var n: Node3D = packed.instantiate() as Node3D
 	root.add_child(n)
-	n.global_position = _world(spot)
+	n.global_position = world(spot)
 	n.rotation.y = deg_to_rad(yaw_deg)
 
 
@@ -431,7 +1060,7 @@ func _clear(root: Node3D) -> void:
 
 
 ## A churchyard point on the ground, in the world.
-func _world(p: Vector2) -> Vector3:
+func world(p: Vector2) -> Vector3:
 	var at: Vector3 = global_transform * Vector3(p.x, 0.0, p.y)
 	var field: HeightField = HeightField.shared()
 	if field != null and ground_from_field:

@@ -4,7 +4,7 @@ extends Node3D
 ## Where everybody is at any hour is the pure rule (ScheduleRules) over the schedules, the places and the baked routes; this gives a body to
 ## those who are out of doors and near enough, walks it where the rule says, and takes it in and out through its door.
 ## The calm ones farther off are light (VillageLight): moved along their way here, their own tick asleep.
-## Who has no body: the dead, those indoors, those too far away, those at a burial (BurialDirector has its own mourners).
+## Who has no body: the dead, those indoors, those too far away. Who digs or mourns at a grave is held by BurialDirector.
 
 const GROUP: StringName = &"village_director"
 const ROUTES_PATH: String = "res://content/world/village_routes.res"
@@ -40,7 +40,6 @@ const SPOT_R_MIN: float = 0.75
 const SPOT_R_MAX: float = 1.6
 const DOOR_LEAD_S: float = 4.0              # somebody indoors gets up this long before the hour, so as to be on the way at it
 const JUMP_HOURS: float = 0.1               # the clock moved more than this in one tick: set, not passed
-const MOURNERS: int = 9
 const SPEED_SPREAD: float = 0.06
 const ERRAND: StringName = &"regola"        # the activity of one more leg that is no part of anybody's day (the Regola)
 const ERRAND_PREFIX: String = "plc_errand_"
@@ -134,7 +133,8 @@ class Person:
 	var inside: Vector3 = Vector3.ZERO
 	var gate: StringName = &""              # a door on the way that was opened in passing
 	var dead: bool = false
-	var away: bool = false                  # at a burial
+	var away: bool = false                  # gone from the village for a while: no body
+	var held: bool = false                  # BurialDirector moves the body itself
 	var placed: bool = false                # false: the body is to be set where the rule says
 	var stagger_s: float = 0.0
 	var frozen_s: float = 0.0               # animation time not yet given to a far body
@@ -445,6 +445,7 @@ func _mesh_way(from: Vector3, to: Vector3) -> PackedVector3Array:
 		return PackedVector3Array([from, to])
 	points[0] = from
 	points[points.size() - 1] = to
+	points = _round_pits(points)
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var out: PackedVector3Array = PackedVector3Array([from])
 	for i: int in range(1, points.size()):
@@ -457,6 +458,27 @@ func _mesh_way(from: Vector3, to: Vector3) -> PackedVector3Array:
 				var floor_point: Vector3 = hit["position"]
 				at.y = floor_point.y
 			out.append(at)
+	return out
+
+
+## Nobody is walked over an open grave: round it.
+func _round_pits(points: PackedVector3Array) -> PackedVector3Array:
+	if PitCuts.open_rects.is_empty():
+		return points
+	var flat: PackedVector2Array = PackedVector2Array()
+	for at: Vector3 in points:
+		flat.append(Vector2(at.x, at.z))
+	var round: PackedVector2Array = BurialRules.around(flat, PitCuts.open_rects)
+	if round.size() == flat.size():
+		return points
+	var out: PackedVector3Array = PackedVector3Array()
+	var y: float = points[0].y
+	var k: int = 0
+	for at: Vector2 in round:
+		if k < flat.size() and at == flat[k]:
+			y = points[k].y
+			k += 1
+		out.append(Vector3(at.x, y, at.y))
 	return out
 
 
@@ -924,6 +946,59 @@ func look_of(id: StringName) -> int:
 	return -1 if p == null or p.watch else p.look
 
 
+## Takes the body of one who stands out of doors into another's hands (BurialDirector): the village neither walks nor drops it
+## until `release`. Null while there is none, or they are at a door.
+func hold(id: StringName) -> CombatActor:
+	var p: Person = _person(id)
+	if p == null or p.dead or body_of(id) == null or p.phase != Phase.OUT or p.broke_off != &"" or p.brain.provoked:
+		return null
+	_unseat(p)
+	if p.light:
+		levels.wake(p)
+	p.held = true
+	p.bound = true
+	p.brain.goal = Vector3.INF
+	p.brain.acts = []
+	p.body.staged = true
+	p.body.holds_place = true
+	p.body.seated = true                     # not moved by physics: whoever holds it places it
+	p.body.velocity = Vector3.ZERO
+	return p.body
+
+
+func release(id: StringName) -> void:
+	var p: Person = _person(id)
+	if p == null or not p.held:
+		return
+	p.held = false
+	p.bound = false
+	if is_instance_valid(p.body) and not p.body.is_dead():
+		p.body.staged = false
+		p.body.holds_place = false
+		p.body.seated = false
+		p.body._last_floor = Vector3.INF
+	p.interrupted = true
+
+
+func is_grown(id: StringName) -> bool:
+	var p: Person = _person(id)
+	return p != null and not p.child
+
+
+## The home place of somebody.
+func house_of(id: StringName) -> StringName:
+	var p: Person = _person(id)
+	return p.home if p != null else &""
+
+
+## True for the mother of a living infant.
+func has_infant(id: StringName) -> bool:
+	for infant: StringName in infants():
+		if nursing.mother_of(infant) == id:
+			return true
+	return false
+
+
 ## The body and dye of a grown person, or null.
 func wear_of(id: StringName) -> VillageLooks.Look:
 	var p: Person = _person(id)
@@ -957,6 +1032,7 @@ func _make_person(def: ActorDef, schedule: ScheduleDef, world_seed: int) -> Pers
 	var clips: Dictionary[StringName, StringName] = base.clips.duplicate()
 	clips.merge(ACT_CLIPS)
 	clips.merge(VillageMood.CLIPS)         # M3-05: the gestures of a reaction
+	clips.merge(BurialCrew.CLIPS)          # digging and mourning (plan-graves)
 	p.arch.clips = clips
 	p.child = def.age_group == Enums.AgeGroup.CHILD
 	p.age = def.age_years
@@ -1077,7 +1153,6 @@ func _physics_process(delta: float) -> void:
 		var p: Person = _people[i]
 		if not p.dead and (_resync or p.slot == null or (p.body != null and not p.light) or (_tick_n + i) % IDLE_EVERY == 0):
 			_read_rule(p, now_s)
-	_reserve_mourners()
 	levels.begin_tick(delta, _tick_n, _people)
 	for i: int in range(_people.size()):
 		_drive(_people[i], delta, i)
@@ -1372,6 +1447,9 @@ func _drive(p: Person, delta: float, index: int) -> void:
 	if p.dead or p == _making:
 		return
 	if p.body != null and p.body.is_dead():
+		return
+	if p.held and p.body != null:
+		_animate(p, delta, index)
 		return
 	if p.away:
 		if p.body != null and unseen(p.body.global_position):
@@ -2181,20 +2259,6 @@ func unseen(at: Vector3) -> bool:
 	var size: Vector2 = cam.get_viewport().get_visible_rect().size
 	var half_wide: float = atan(tan(deg_to_rad(cam.fov) * 0.5) * size.x / maxf(size.y, 1.0))
 	return (-cam.global_transform.basis.z).angle_to(to.normalized()) > half_wide + asin(clampf(1.2 / dist, 0.0, 1.0)) + deg_to_rad(8.0)
-
-
-## While a burial is due or on, its mourners (BurialDirector's own) are that many villagers less here.
-func _reserve_mourners() -> void:
-	if _tick_n % 30 != 1:
-		return
-	var burial: BurialDirector = get_tree().get_first_node_in_group(BurialDirector.GROUP) as BurialDirector
-	var want: int = 0
-	if burial != null and (burial.active or BurialRules.is_time(Game.state.valley.burial_days, Clock.day(), Clock.now_hours())):
-		want = burial.mourners.size() if burial.active else MOURNERS
-	for p: Person in _burial_order:
-		p.away = want > 0 and not p.dead
-		if p.away:
-			want -= 1
 
 
 func _person(id: StringName) -> Person:

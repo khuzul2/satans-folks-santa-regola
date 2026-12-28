@@ -164,7 +164,7 @@ func _ready() -> void:
 	poise = poise_max
 	guard = archetype.guard
 	collision_layer = Layers.BODY
-	collision_mask = Layers.WORLD
+	collision_mask = Layers.WORLD | Layers.PIT
 	floor_snap_length = 0.3
 	space = ActorSpaceTuning.load_default()
 	capsule_radius = _scene_capsule_radius()

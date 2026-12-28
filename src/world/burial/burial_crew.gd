@@ -1,0 +1,473 @@
+class_name BurialCrew
+extends RefCounted
+## The two who dig (studio/village/plan-graves.md), for BurialDirector: chosen from the village, called from home with spades,
+## held by the grave and moved about the churchyard by hand: digging, lowering, filling, and the others into the common grave.
+## Their work is what changes the graves while anybody looks (the director's `on_*`). All points are in the church's frame.
+
+## Logical clips of the work, merged into every villager's archetype (VillageDirector). Where the library lacks one, a clip of
+## the day's work stands in.
+const CLIPS: Dictionary[StringName, StringName] = {
+	&"mourn": &"Mourn", &"mourn_b": &"Mourn_B", &"mourn_c": &"Mourn_C",
+	&"dig": &"Dig", &"dig_in": &"Dig_In_Pit", &"dig_lean": &"Dig_Lean", &"pit_climb": &"Pit_Climb_Out", &"fill_in": &"Fill_In",
+	&"lift_head": &"Lift_Head", &"lift_feet": &"Lift_Feet", &"carry_head": &"Carry_Head", &"carry_feet": &"Carry_Feet",
+	&"lower_head": &"Lower_Head", &"lower_feet": &"Lower_Feet", &"swing_head": &"Swing_Head", &"swing_feet": &"Swing_Feet",
+}
+const STAND_INS: Dictionary[StringName, StringName] = {
+	&"dig": &"act_plant", &"dig_in": &"act_plant", &"fill_in": &"act_harvest", &"dig_lean": &"idle", &"pit_climb": &"idle",
+	&"lift_head": &"act_pick", &"lift_feet": &"act_pick", &"carry_head": &"walk", &"carry_feet": &"walk",
+	&"lower_head": &"act_pick", &"lower_feet": &"act_pick", &"swing_head": &"act_reach", &"swing_feet": &"act_reach",
+}
+const SPADE: String = "res://scenes/props/burial/spade_held.tscn"
+const DIG_CUE: StringName = &"burial_dig"
+const EARTH_CUE: StringName = &"burial_earth"
+const HANDS_Y: float = 0.65          # the body hangs this high between the two
+const LIFT_S: float = 1.2            # where the clips are missing
+const LOWER_S: float = 2.2
+const SWING_S: float = 1.8
+
+
+class Digger:
+	var id: StringName
+	var body: CombatActor
+	var held: bool = false
+	var clip: StringName = &""
+	var at: Vector2 = Vector2.ZERO           # churchyard point they are sent to
+	var y: float = 0.0                       # below the ground in the pit
+	var cycle: int = -1                      # of the clip in hand: a marker passed once each time
+	var bite_cycle: int = -1
+	var timer_s: float = 0.0
+	var lean_left_s: float = 0.0
+	var spade: Node3D
+
+
+var diggers: Array[Digger] = []
+var replaced: bool = false                   # one replacement a morning
+var used: Array[StringName] = []
+var off: bool = false                        # nobody more comes: the rest is done unseen
+
+var _dir: BurialDirector
+var _carry_t: float = 0.0
+var _carry_step: int = 0                     # 0 go to it, 1 lift, 2 walk, 3 let go
+var _carried: int = -1                       # -2 the dead of the own grave, >= 0 one of the common grave's
+var _lean_clock_s: float = 0.0
+
+
+func _init(director: BurialDirector) -> void:
+	_dir = director
+
+
+func candidates() -> Array[BurialRules.Candidate]:
+	var village: VillageDirector = VillageDirector.current()
+	var out: Array[BurialRules.Candidate] = []
+	if village == null:
+		return out
+	for id: StringName in village.people():
+		var c: BurialRules.Candidate = BurialRules.Candidate.new()
+		c.id = id
+		c.male = village.looks.sex_of(id) == "m"
+		c.grown = village.is_grown(id)
+		c.named = String(id).begins_with("npc_")
+		c.mother = village.has_infant(id)
+		c.watch = village.is_watch(id)
+		c.house = village.house_of(id)
+		out.append(c)
+	return out
+
+
+## The households of those who died the day before.
+func dead_houses() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for id: StringName in Game.state.valley.dead_npcs:
+		if Game.state.valley.dead_npcs[id] == Clock.day() - 1 and Content.has_def(id):
+			var def: ActorDef = Content.actor(id)
+			if def.schedule_id != &"" and Content.has_def(def.schedule_id):
+				out.append(ScheduleRules.home_place(Content.schedule(def.schedule_id)))
+	return out
+
+
+## Who digs this morning: two of the list, fewer where there are fewer.
+func pick() -> Array[StringName]:
+	var order: Array[StringName] = BurialRules.choose_diggers(candidates(), dead_houses(), Game.state.valley.world_seed, Clock.day())
+	return order.slice(0, 2)
+
+
+## Sends for the diggers, and for a replacement once, when one has been lost.
+func muster(arrived: bool, within_s: float) -> void:
+	var village: VillageDirector = VillageDirector.current()
+	if village == null or off:
+		return
+	if diggers.is_empty() and used.is_empty():
+		for id: StringName in pick():
+			_add(id)
+	for i: int in range(diggers.size() - 1, -1, -1):
+		var d: Digger = diggers[i]
+		if village.people().has(d.id):
+			continue
+		_drop(i)                                       # dead
+		_replace()
+	for d: Digger in diggers:
+		if not d.held and not village.is_summoned(d.id):
+			var at: Vector2 = _wait_spot(diggers.find(d))
+			var to: Vector3 = _dir.world(at)
+			if village.summon(d.id, to, _dir.facing(at, _dir.grave()), arrived, within_s):
+				d.at = at
+
+
+func _add(id: StringName) -> void:
+	var d: Digger = Digger.new()
+	d.id = id
+	diggers.append(d)
+	used.append(id)
+
+
+func _replace() -> void:
+	if replaced:
+		off = diggers.is_empty()
+		return
+	replaced = true
+	var order: Array[StringName] = BurialRules.choose_diggers(candidates(), dead_houses(), Game.state.valley.world_seed, Clock.day())
+	for id: StringName in order:
+		if not used.has(id):
+			_add(id)
+			return
+	off = diggers.is_empty()
+
+
+## Struck or driven off: they let go of everything and run; one of them is replaced once.
+func flee() -> void:
+	for i: int in range(diggers.size() - 1, -1, -1):
+		var body: CombatActor = diggers[i].body
+		var was_held: bool = diggers[i].held
+		_drop(i)
+		if was_held and body != null and is_instance_valid(body) and body.body != CombatActor.Body.DEAD:
+			BurialDirector.scare(body)
+	_carry_step = 0
+	_carried = -1
+	_replace()
+
+
+## Everybody back to their day.
+func dismiss() -> void:
+	for i: int in range(diggers.size() - 1, -1, -1):
+		_drop(i)
+	_carry_step = 0
+	_carried = -1
+
+
+func _drop(i: int) -> void:
+	var d: Digger = diggers[i]
+	var village: VillageDirector = VillageDirector.current()
+	if d.spade != null and is_instance_valid(d.spade):
+		d.spade.queue_free()
+	d.spade = null
+	if village != null:
+		village.release(d.id)
+		village.dismiss(d.id)
+	diggers.remove_at(i)
+
+
+func held_count() -> int:
+	var n: int = 0
+	for d: Digger in diggers:
+		n += 1 if d.held else 0
+	return n
+
+
+func holds(a: CombatActor) -> bool:
+	for d: Digger in diggers:
+		if d.held and d.body == a:
+			return true
+	return false
+
+
+func tick(delta: float) -> void:
+	var village: VillageDirector = VillageDirector.current()
+	if village == null:
+		return
+	_lean_clock_s += delta
+	for i: int in range(diggers.size() - 1, -1, -1):
+		var d: Digger = diggers[i]
+		if d.held:
+			if d.body == null or not is_instance_valid(d.body) or d.body.body == CombatActor.Body.DEAD:
+				_drop(i)
+				_replace()
+		elif village.has_come(d.id):
+			var a: CombatActor = village.hold(d.id)
+			if a != null:
+				d.held = true
+				d.body = a
+				d.at = Vector2(_dir.to_local(a.global_position).x, _dir.to_local(a.global_position).z)
+				_give_spade(d)
+	_work(delta)
+
+
+func _give_spade(d: Digger) -> void:
+	if not ResourceLoader.exists(SPADE) or d.body.skeleton == null:
+		return
+	var hand: BoneAttachment3D = BoneAttachment3D.new()
+	hand.name = "SpadeHand"
+	d.body.skeleton.add_child(hand)
+	hand.bone_name = "hand_r"
+	hand.add_child((load(SPADE) as PackedScene).instantiate())
+	d.spade = hand
+
+
+func _wait_spot(index: int) -> Vector2:
+	var s: BurialRules.Site = _dir.site_now()
+	return s.to_yard(Vector2(-1.15 * s.heap, -0.55 if index == 0 else 0.55))
+
+
+# --- the work -------------------------------------------------------------------------------------------------------
+
+func _work(delta: float) -> void:
+	var held: Array[Digger] = []
+	for d: Digger in diggers:
+		if d.held:
+			held.append(d)
+	if held.is_empty():
+		return
+	var hour: float = _dir.hour()
+	var t: BurialTuning = BurialRules.tuning()
+	var stage: BurialRules.Stage = BurialRules.stage(hour)
+	var f: BurialRules.Facts = _dir.facts
+	if _dir.grave_index() >= 0 and stage == BurialRules.Stage.LOWER and hour >= t.gather_end_hour and not _dir.own_down:
+		_carry(held, delta, -2)
+		return
+	if stage == BurialRules.Stage.DIG:
+		if _dir.grave_index() < 0:
+			if f.extras > 0 and not f.common_existed:
+				_dig(held, delta, BurialRules.common_site(), _dir.common_depth_now(), true)
+			else:
+				_rest(held, delta)
+		elif _dir.grave_index() >= BurialRules.PLOTS.size() and hour >= t.dig_start_hour:
+			_dig(held, delta, _dir.site_now(), _dir.depth, false)
+		else:
+			_rest(held, delta)
+	elif stage == BurialRules.Stage.GATHER or (stage == BurialRules.Stage.LOWER and _dir.grave_index() >= 0):
+		_rest(held, delta)
+	elif stage == BurialRules.Stage.FILL and _dir.grave_index() >= 0:
+		_fill(held, delta)
+	elif f.extras > 0 and hour < t.end_hour:
+		if _dir.common_depth_now() < 1.0:
+			_dig(held, delta, BurialRules.common_site(), _dir.common_depth_now(), true)
+		elif _dir.common_wanted() > 0 and hour >= BurialRules.common_ready_hour(f):
+			_carry(held, delta, maxi(_carried, 0))
+		else:
+			_rest(held, delta)
+	else:
+		_rest(held, delta)
+
+
+## Beside the grave, leaning on the spade.
+func _rest(held: Array[Digger], delta: float) -> void:
+	for i: int in range(held.size()):
+		var d: Digger = held[i]
+		var s: BurialRules.Site = _dir.site_now()
+		var at: Vector2 = s.to_yard(Vector2(-1.35 * s.heap, -0.9 if i == 0 else 0.9))
+		if _move(d, at, 0.0, delta, &"walk"):
+			_face(d, s.at, delta)
+			_play(d, &"dig_lean" if _dir.hour() < BurialRules.tuning().gather_end_hour else &"idle")
+
+
+func _dig(held: Array[Digger], delta: float, s: BurialRules.Site, depth: float, common: bool) -> void:
+	var t: BurialTuning = BurialRules.tuning()
+	var period: float = t.lean_every_s + t.lean_for_s
+	for i: int in range(held.size()):
+		var d: Digger = held[i]
+		var inside: bool = i == 0 and depth >= t.one_in_pit_depth and held.size() > 0
+		var at: Vector2 = s.to_yard(Vector2(0.0, 0.35) if inside else Vector2(-1.05 * s.heap, -0.6 if i == 0 else 0.6))
+		var floor_y: float = _dir.floor_of(common) if inside else 0.0
+		if not _move(d, at, floor_y, delta, &"walk"):
+			continue
+		var leaning: bool = fmod(_lean_clock_s + float(i) * period * 0.5, period) > t.lean_every_s
+		if inside:
+			_face(d, s.to_yard(Vector2(0.0, -1.0)), delta)
+		else:
+			_face(d, s.at, delta)
+		if leaning:
+			_play(d, &"dig_lean")
+			continue
+		var clip: StringName = &"dig_in" if inside else &"dig"
+		_play(d, clip)
+		if _passed(d, clip, &"bite", true):
+			Audio.play_at(&"cue_" + DIG_CUE, d.body.global_position)
+		if _passed(d, clip, &"throw", false):
+			if common:
+				_dir.on_common_dug()
+			else:
+				_dir.on_dug()
+
+
+func _fill(held: Array[Digger], delta: float) -> void:
+	var s: BurialRules.Site = _dir.site_now()
+	for i: int in range(held.size()):
+		var d: Digger = held[i]
+		var at: Vector2 = s.to_yard(Vector2(1.05 * s.heap if i == 0 else -1.05 * s.heap, 0.75 if i == 0 else -0.6))
+		if i == 0:
+			at = s.to_yard(Vector2(1.9 * s.heap, 0.0))              # behind the heap, the earth between them and the pit
+		if not _move(d, at, 0.0, delta, &"walk"):
+			continue
+		_face(d, s.at, delta)
+		_play(d, &"fill_in")
+		if _passed(d, &"fill_in", &"throw", false):
+			Audio.play_at(&"cue_" + EARTH_CUE, _dir.world(s.at))
+			_dir.on_filled()
+
+
+## One dead between the two (or dragged by one): to them, up, over, and into the earth. `which` -2: the own grave's.
+func _carry(held: Array[Digger], delta: float, which: int) -> void:
+	if _carried != which:
+		_carried = which
+		_carry_step = 0
+		_carry_t = 0.0
+	var own: bool = which == -2
+	var s: BurialRules.Site = _dir.site_now() if own else BurialRules.common_site()
+	var from: Vector2 = _dir.dead_spot(own, which)
+	var from_axis: Vector2 = _dir.dead_axis(own)
+	# head toward the pit's head (-Z); the two stand at the dead's ends
+	var apart: float = BurialRules.tuning().bearer_apart_m
+	var to: Vector2 = s.at if own else s.to_yard(Vector2(1.35 * s.heap, 0.0))
+	var to_axis: Vector2 = (s.to_yard(Vector2(0.0, -1.0)) - s.at).normalized()
+	var head: Digger = held[0]
+	var feet: Digger = held[1] if held.size() > 1 else null
+	match _carry_step:
+		0:
+			var there: bool = _move(head, from + from_axis * apart * 0.5, 0.0, delta, &"walk")
+			if feet != null:
+				there = _move(feet, from - from_axis * apart * 0.5, 0.0, delta, &"walk") and there
+			if there:
+				_carry_step = 1
+				_carry_t = 0.0
+		1:
+			_face(head, from, delta)
+			_play(head, &"lift_head")
+			if feet != null:
+				_face(feet, from, delta)
+				_play(feet, &"lift_feet")
+			_carry_t += delta
+			var long: float = _length_of(head, &"lift_head", LIFT_S)
+			_dir.carry_dead(own, which, from, from_axis, HANDS_Y * smoothstep(0.2, 1.0, _carry_t / long))
+			if _carry_t >= long:
+				_carry_step = 2
+		2:
+			var head_at: Vector2 = to + to_axis * apart * 0.5
+			var feet_at: Vector2 = to - to_axis * apart * 0.5
+			if own:                                  # over the pit: one on each end of it
+				head_at = to + to_axis * apart * 0.85
+				feet_at = to - to_axis * apart * 0.85
+			var there: bool = _move(head, head_at, 0.0, delta, &"carry_head")
+			if feet != null:
+				there = _move(feet, feet_at, 0.0, delta, &"carry_feet") and there
+			var a: Vector2 = Vector2(_dir.to_local(head.body.global_position).x, _dir.to_local(head.body.global_position).z)
+			var b: Vector2 = a - to_axis * apart if feet == null \
+					else Vector2(_dir.to_local(feet.body.global_position).x, _dir.to_local(feet.body.global_position).z)
+			_dir.carry_dead(own, which, (a + b) * 0.5, (a - b).normalized(), HANDS_Y)
+			if there:
+				_carry_step = 3
+				_carry_t = 0.0
+		3:
+			var clip: StringName = &"lower_head" if own else &"swing_head"
+			_face(head, to, delta)
+			_play(head, clip)
+			if feet != null:
+				_face(feet, to, delta)
+				_play(feet, &"lower_feet" if own else &"swing_feet")
+			_carry_t += delta
+			var long: float = _length_of(head, clip, LOWER_S if own else SWING_S)
+			var release: float = long * 0.75
+			if head.body.animator != null and head.body.animator.marker_time(head.body.clip_of(clip), &"release") >= 0.0:
+				release = head.body.animator.marker_time(head.body.clip_of(clip), &"release")
+			var k: float = clampf(_carry_t / release, 0.0, 1.0)
+			_dir.let_down_dead(own, which, to, to_axis, HANDS_Y, k)
+			if _carry_t >= release:
+				Audio.play_at(&"cue_" + EARTH_CUE, _dir.world(s.at))
+				if own:
+					_dir.on_own_released()
+				else:
+					_dir.on_common_released()
+				_carried = -1
+				_carry_step = 0
+
+
+# --- moving and playing ---------------------------------------------------------------------------------------------
+
+## Walks a held body toward `at` (churchyard), round the open graves; true once there. `floor_y` is how far below the ground
+## they stand there (in the pit).
+func _move(d: Digger, at: Vector2, floor_y: float, delta: float, gait: StringName) -> bool:
+	var a: CombatActor = d.body
+	var here: Vector3 = _dir.to_local(a.global_position)
+	var now: Vector2 = Vector2(here.x, here.z)
+	var gap: float = now.distance_to(at)
+	if gap <= BurialRules.tuning().work_reach_m * 0.3:
+		d.y = move_toward(d.y, floor_y, delta * 1.5)
+		a.global_position = _dir.world(at) + Vector3.UP * d.y
+		a.velocity = Vector3.ZERO
+		return true
+	if d.y < -0.05:                                    # out of the pit first
+		d.y = move_toward(d.y, 0.0, delta * 1.0)
+		_play(d, &"pit_climb")
+		a.global_position = _dir.world(now) + Vector3.UP * d.y
+		return false
+	var goal: Vector2 = at
+	var way: PackedVector2Array = BurialRules.around(PackedVector2Array([now, at]), _dir.rects_to_avoid(floor_y < 0.0), 0.25)
+	if way.size() > 2:
+		goal = way[1]
+	var next: Vector2 = now.move_toward(goal, BurialRules.tuning().work_walk_mps * delta)
+	a.global_position = _dir.world(next)
+	d.y = 0.0
+	_face(d, goal, delta)
+	_play(d, gait)
+	return false
+
+
+func _face(d: Digger, at: Vector2, delta: float) -> void:
+	var here: Vector3 = _dir.to_local(d.body.global_position)
+	if at.distance_to(Vector2(here.x, here.z)) < 0.05:
+		return
+	d.body.rotation.y = rotate_toward(d.body.rotation.y, _dir.facing(Vector2(here.x, here.z), at), delta * 6.0)
+
+
+func _play(d: Digger, logical: StringName) -> void:
+	var a: CombatActor = d.body
+	var use: StringName = logical
+	if a.animator != null and not a.animator.has_clip(a.clip_of(logical)):
+		use = STAND_INS.get(logical, logical)
+	a.play(use)
+	if d.clip != logical:
+		d.clip = logical
+		d.cycle = -1
+		d.bite_cycle = -1
+		d.timer_s = 0.0
+
+
+## True once each time the playhead of the clip in hand passes `marker`; without the clip, on a timer.
+func _passed(d: Digger, logical: StringName, marker: StringName, bite: bool) -> bool:
+	var animator: ActorAnimator = d.body.animator
+	var clip: StringName = d.body.clip_of(logical)
+	var at: float = -1.0 if animator == null else animator.marker_time(clip, marker)
+	if at < 0.0:
+		var every: float = BurialRules.tuning().throw_every_s
+		if not bite:
+			d.timer_s += 1.0 / 60.0
+		var shift: float = every * 0.6 if bite else 0.0
+		var cycle: int = floori((d.timer_s + shift) / every)
+		if bite:
+			var fresh: bool = cycle > maxi(d.bite_cycle, 0)
+			d.bite_cycle = maxi(d.bite_cycle, cycle)
+			return fresh
+		var fresh_t: bool = cycle > maxi(d.cycle, 0)
+		d.cycle = maxi(d.cycle, cycle)
+		return fresh_t
+	var played: int = floori((animator.playhead() - at) / maxf(animator.length_of(clip), 0.1))
+	var last: int = d.bite_cycle if bite else d.cycle
+	if bite:
+		d.bite_cycle = played
+	else:
+		d.cycle = played
+	return played > last and played >= 0
+
+
+func _length_of(d: Digger, logical: StringName, otherwise: float) -> float:
+	var animator: ActorAnimator = d.body.animator
+	var clip: StringName = d.body.clip_of(logical)
+	return animator.length_of(clip) if animator != null and animator.has_clip(clip) else otherwise

@@ -10,6 +10,7 @@ global uniform vec3 g_wind;
 global uniform float g_time_of_day;
 global uniform float g_wetness;
 #include "res://shaders/inc/sward_density.gdshaderinc"
+#include "res://shaders/inc/pit_cut.gdshaderinc"
 #include "res://shaders/inc/leaf_green.gdshaderinc"
 #define NZ_LATTICE
 #include "res://shaders/inc/noise.gdshaderinc"
@@ -187,6 +188,7 @@ void vertex() {
 	if (is_sward) {
 		alive = h11(seed * 7.3 + 1.7) < smoothstep(0.0, 0.2, sd) && lodk > 0.001 && inside_k < 0.5 && margin > -0.9; // the root; blades reach to -0.78
 	}
+	alive = alive && !au_in_pit(rxz, is_sward ? 0.8 : 0.3);     // a turf card is broad: none reaches over an open grave
 
 	// ---- which species
 	float verge_dry = smoothstep(0.4, 1.6, edge_m) * (1.0 - smoothstep(2.4, 5.0, edge_m)) * step(0.01, ctl.g);

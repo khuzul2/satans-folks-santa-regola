@@ -25,6 +25,8 @@ varying vec3 v_local;
 varying vec3 v_face;
 varying float v_tone;
 
+#include "res://shaders/inc/pit_cut.gdshaderinc"
+
 void vertex() {
 	vec3 eye = MAIN_CAM_INV_VIEW_MATRIX[3].xyz;                 // the player's eye in the lamps' shadow passes too
 	vec3 org = MODEL_MATRIX[3].xyz;
@@ -36,7 +38,7 @@ void vertex() {
 	v_tone = value * mix(1.0, wet_value, clamp(g_wetness, 0.0, 1.0)) * mix(night_value, 1.0, day_k) * mix(1.0, dry_soil, UV2.x * INSTANCE_CUSTOM.x * day_k * (1.0 - g_wetness));
 	VERTEX += TANGENT * UV.x * max(blade_px * dist - 0.0022, 0.0);
 	VERTEX.y -= sink * gone;
-	if (gone >= 1.0) {
+	if (gone >= 1.0 || au_in_pit(org.xz, 0.3)) {
 		VERTEX = vec3(0.0 / 0.0);
 	}
 }
