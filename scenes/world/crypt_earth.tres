@@ -1,44 +1,47 @@
 [gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Shader" path="res://shaders/master_ground.gdshader" id="1_ivd3h"]
-[ext_resource type="Texture2D" path="res://assets/forged/world/cobble_stones.png" id="2_lelyk"]
-[ext_resource type="Texture2D" path="res://assets/forged/world/ground_ctl.png" id="3_y8lk7"]
-[ext_resource type="Texture2D" path="res://assets/forged/world/inn_stones.png" id="4_0dkg6"]
-[ext_resource type="Texture2D" path="res://assets/forged/world/road_mud.png" id="5_axtv6"]
-[ext_resource type="Texture2D" path="res://assets/forged/world/splat.png" id="6_825nn"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_cobble/albedo.webp" id="7_rf0wi"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_cobble/ao.png" id="8_ta7tx"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_cobble/height.webp" id="9_gg6un"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_cobble/normal.webp" id="10_ehc0y"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_cobble/roughness.png" id="11_gxev2"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_forest_floor/albedo.webp" id="12_ohjhm"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_forest_floor/ao.png" id="13_sl7ot"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_forest_floor/normal.webp" id="14_ki1kp"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_forest_floor/roughness.png" id="15_i004s"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.webp" id="16_8xyyp"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_ground_mud/albedo.webp" id="17_cyagt"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_ground_mud/normal.webp" id="18_ik4qs"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_ground_mud/relief.webp" id="19_pjgsd"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_rock/albedo.webp" id="20_pfbvb"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_rock/ao.webp" id="21_x1v2h"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_rock/normal.webp" id="22_sjea3"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_rock/roughness.webp" id="23_l0nxg"]
+[ext_resource type="Shader" path="res://shaders/master_ground.gdshader" id="1_0dkg6"]
+[ext_resource type="Texture2D" path="res://assets/forged/world/cobble_stones.png" id="2_axtv6"]
+[ext_resource type="Texture2D" path="res://assets/forged/world/ground_ctl.png" id="3_825nn"]
+[ext_resource type="Texture2D" path="res://assets/forged/world/inn_stones.png" id="4_rf0wi"]
+[ext_resource type="Texture2D" path="res://assets/forged/world/road_mud.png" id="5_ta7tx"]
+[ext_resource type="Texture2D" path="res://assets/forged/world/splat.png" id="6_gg6un"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_cobble/albedo.webp" id="7_ehc0y"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_cobble/ao.png" id="8_gxev2"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_cobble/height.webp" id="9_ohjhm"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_cobble/normal.webp" id="10_sl7ot"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_cobble/roughness.png" id="11_ki1kp"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_forest_floor/albedo.webp" id="12_i004s"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_forest_floor/ao.png" id="13_8xyyp"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_forest_floor/normal.webp" id="14_cyagt"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_forest_floor/roughness.png" id="15_ik4qs"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.webp" id="16_pjgsd"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_ground_mud/albedo.webp" id="17_pfbvb"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_ground_mud/normal.webp" id="18_x1v2h"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_ground_mud/relief.webp" id="19_sjea3"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_rock/albedo.webp" id="20_l0nxg"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_rock/ao.webp" id="21_b5bwo"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_rock/normal.webp" id="22_douc4"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_rock/roughness.webp" id="23_1nyho"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_ground_woods/albedo.webp" id="24_q4pus"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_ground_woods/normal.webp" id="25_aqx8p"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_ground_woods/relief.webp" id="26_a7c5c"]
 
 [resource]
 resource_name = "crypt_earth"
 render_priority = 1
-shader = ExtResource("1_ivd3h")
-shader_parameter/ground_ctl = ExtResource("3_y8lk7")
-shader_parameter/road_mud = ExtResource("5_axtv6")
+shader = ExtResource("1_0dkg6")
+shader_parameter/ground_ctl = ExtResource("3_825nn")
+shader_parameter/road_mud = ExtResource("5_ta7tx")
 shader_parameter/road_edge_jag = null
 shader_parameter/road_cliff = null
-shader_parameter/splat_map = ExtResource("6_825nn")
+shader_parameter/splat_map = ExtResource("6_gg6un")
 shader_parameter/splat_origin = null
 shader_parameter/splat_size = null
 shader_parameter/splat_warp = null
 shader_parameter/ground_grunge = null
 shader_parameter/puddle_amount = null
-shader_parameter/tex_cobble_ao = ExtResource("8_ta7tx")
+shader_parameter/tex_cobble_ao = ExtResource("8_gxev2")
 shader_parameter/splat_tile = null
 shader_parameter/mud_cover = null
 shader_parameter/cobble_patch = null
@@ -48,13 +51,13 @@ shader_parameter/cobble_single_show = null
 shader_parameter/cobble_single_patch = null
 shader_parameter/cobble_single_rand = null
 shader_parameter/cobble_far_show = null
-shader_parameter/cobble_stones = ExtResource("2_lelyk")
+shader_parameter/cobble_stones = ExtResource("2_axtv6")
 shader_parameter/cobble_cross = null
 shader_parameter/inn_yard = null
 shader_parameter/inn_mud_bare = null
 shader_parameter/inn_door = null
 shader_parameter/inn_stone_step = null
-shader_parameter/inn_bake = ExtResource("4_0dkg6")
+shader_parameter/inn_bake = ExtResource("4_rf0wi")
 shader_parameter/inn_bake_half = null
 shader_parameter/cart_track_0 = null
 shader_parameter/cart_track_1 = null
@@ -113,7 +116,7 @@ shader_parameter/far_mist_drift = null
 shader_parameter/far_mist_high = null
 shader_parameter/far_canopy_dark = null
 shader_parameter/far_canopy_light = null
-shader_parameter/tex_hatch = ExtResource("16_8xyyp")
+shader_parameter/tex_hatch = ExtResource("16_pjgsd")
 shader_parameter/hatch_strength = null
 shader_parameter/hatch_scale = null
 shader_parameter/ink_crevice = null
@@ -245,23 +248,33 @@ shader_parameter/far_edge_dist = null
 shader_parameter/sheen_energy = null
 shader_parameter/rut_depth = null
 shader_parameter/ground_macro = null
-shader_parameter/tex_mud_albedo = ExtResource("17_cyagt")
-shader_parameter/tex_mud_normal = ExtResource("18_ik4qs")
-shader_parameter/tex_mud_relief = ExtResource("19_pjgsd")
-shader_parameter/tex_forest_floor_albedo = ExtResource("12_ohjhm")
-shader_parameter/tex_forest_floor_normal = ExtResource("14_ki1kp")
-shader_parameter/tex_forest_floor_roughness = ExtResource("15_i004s")
-shader_parameter/tex_forest_floor_ao = ExtResource("13_sl7ot")
-shader_parameter/tex_rock_albedo = ExtResource("20_pfbvb")
-shader_parameter/tex_rock_normal = ExtResource("22_sjea3")
-shader_parameter/tex_rock_roughness = ExtResource("23_l0nxg")
-shader_parameter/tex_rock_ao = ExtResource("21_x1v2h")
-shader_parameter/tex_cobble_albedo = ExtResource("7_rf0wi")
-shader_parameter/tex_cobble_normal = ExtResource("10_ehc0y")
-shader_parameter/tex_cobble_roughness = ExtResource("11_gxev2")
-shader_parameter/tex_cobble_height = ExtResource("9_gg6un")
+shader_parameter/tex_mud_albedo = ExtResource("17_pfbvb")
+shader_parameter/tex_mud_normal = ExtResource("18_x1v2h")
+shader_parameter/tex_mud_relief = ExtResource("19_sjea3")
+shader_parameter/tex_forest_floor_albedo = ExtResource("12_i004s")
+shader_parameter/tex_forest_floor_normal = ExtResource("14_cyagt")
+shader_parameter/tex_forest_floor_roughness = ExtResource("15_ik4qs")
+shader_parameter/tex_forest_floor_ao = ExtResource("13_8xyyp")
+shader_parameter/woods_on = true
+shader_parameter/tex_woods_albedo = ExtResource("24_q4pus")
+shader_parameter/tex_woods_normal = ExtResource("25_aqx8p")
+shader_parameter/tex_woods_relief = ExtResource("26_a7c5c")
+shader_parameter/woods_tile = null
+shader_parameter/woods_deep = null
+shader_parameter/woods_gain = 0.8
+shader_parameter/woods_matte = null
+shader_parameter/woods_moss = null
+shader_parameter/tex_rock_albedo = ExtResource("20_l0nxg")
+shader_parameter/tex_rock_normal = ExtResource("22_douc4")
+shader_parameter/tex_rock_roughness = ExtResource("23_1nyho")
+shader_parameter/tex_rock_ao = ExtResource("21_b5bwo")
+shader_parameter/tex_cobble_albedo = ExtResource("7_ehc0y")
+shader_parameter/tex_cobble_normal = ExtResource("10_sl7ot")
+shader_parameter/tex_cobble_roughness = ExtResource("11_ki1kp")
+shader_parameter/tex_cobble_height = ExtResource("9_ohjhm")
 shader_parameter/relief_reach = null
 shader_parameter/relief_steps = null
+shader_parameter/relief_step_m = null
 shader_parameter/mud_deep = null
 shader_parameter/cobble_deep = null
 shader_parameter/mud_slopes = null
@@ -325,3 +338,8 @@ shader_parameter/mire_water_f0 = null
 shader_parameter/mire_water_power = null
 shader_parameter/mire_water_body = null
 shader_parameter/mire_skyline = null
+shader_parameter/rain_water_beat = null
+shader_parameter/rain_mud_dark = null
+shader_parameter/rain_mud_sheen = null
+shader_parameter/rain_mud_power = null
+shader_parameter/rain_shallow_day = null
