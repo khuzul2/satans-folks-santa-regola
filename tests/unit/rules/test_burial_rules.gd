@@ -326,10 +326,10 @@ func test_every_grave_has_room_for_its_mourners() -> void:
 				assert_false(olds.any(func(r: Rect2) -> bool: return r.has_point(m.spot)), "grave %d: a mourner on an old grave at %s" % [k, m.spot])
 
 
-## ...and nobody who digs stands in an old cross or mound, at graves 4 to 12 (the last four fill a full yard: there one may).
+## ...and nobody who digs stands in an old cross or mound, at any of the later graves.
 func test_the_diggers_stand_clear_of_the_old_graves() -> void:
 	var olds: Array[Rect2] = BurialDirector.old_graves()
-	for k: int in range(3, 12):
+	for k: int in range(3, 16):
 		var s: BurialRules.Site = BurialRules.site(k)
 		var spots: Array[Vector2] = [BurialCrew.REST_A, BurialCrew.REST_B, Vector2(-1.15, -0.6), Vector2(-1.15, 0.6)]
 		for stand: Vector3 in GravePit.STANDS.values():
