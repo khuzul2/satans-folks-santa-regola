@@ -16,7 +16,7 @@ uniform float grain_mean = 0.2;                                // the mean of gr
 uniform float value : hint_range(0.0, 3.0) = 1.0;
 uniform float night_value : hint_range(0.0, 1.0) = 0.42;        // the approved nights: the ground there is darker too, pale stones glowed on it
 uniform float dry_soil : hint_range(0.0, 4.0) = 1.9;           // soil on dry ground beside that on the wet road, by day
-uniform float wet_value : hint_range(0.0, 1.0) = 0.36;         // soaked by rain, as the mud round them darkens
+uniform float wet_value : hint_range(0.0, 1.0) = 0.27;         // soaked by rain, as the mud round them darkens
 uniform float reach = 26.0;                                    // metres from the eye where the last piece has gone into the ground
 uniform float sink = 0.13;                                     // how deep: the tallest stone
 uniform float blade_px = 0.0011;                               // half a pixel at 1 m: a straw is never drawn thinner, or it flickers
@@ -54,6 +54,6 @@ void fragment() {
 	ALBEDO = c * v_tone * mix(0.45, 1.0, COLOR.a);
 	AO = COLOR.a;
 	AO_LIGHT_AFFECT = 0.35;
-	ROUGHNESS = mix(0.92, mix(0.55, 0.32, UV.y), wet);
+	ROUGHNESS = mix(0.92, mix(0.6, 0.5, UV.y), wet);
 	SPECULAR = mix(0.3, 0.4, wet);
 }
