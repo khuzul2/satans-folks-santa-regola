@@ -9,11 +9,13 @@ extends RefCounted
 const CLIPS: Dictionary[StringName, StringName] = {
 	&"mourn": &"Mourn", &"mourn_b": &"Mourn_B", &"mourn_c": &"Mourn_C",
 	&"dig": &"Dig", &"dig_in": &"Dig_In_Pit", &"dig_lean": &"Dig_Lean", &"pit_climb": &"Pit_Climb_Out", &"fill_in": &"Fill_In",
+	&"dig_r": &"Dig_R", &"dig_in_r": &"Dig_In_Pit_R", &"fill_in_r": &"Fill_In_R",        # the same, thrown to the other hand
 	&"lift_head": &"Lift_Head", &"lift_feet": &"Lift_Feet", &"carry_head": &"Carry_Head", &"carry_feet": &"Carry_Feet",
 	&"lower_head": &"Lower_Head", &"lower_feet": &"Lower_Feet", &"swing_head": &"Swing_Head", &"swing_feet": &"Swing_Feet",
 }
 const STAND_INS: Dictionary[StringName, StringName] = {
 	&"dig": &"act_plant", &"dig_in": &"act_plant", &"fill_in": &"act_harvest", &"dig_lean": &"idle", &"pit_climb": &"idle",
+	&"dig_r": &"act_plant", &"dig_in_r": &"act_plant", &"fill_in_r": &"act_harvest",
 	&"lift_head": &"act_pick", &"lift_feet": &"act_pick", &"carry_head": &"walk", &"carry_feet": &"walk",
 	&"lower_head": &"act_pick", &"lower_feet": &"act_pick", &"swing_head": &"act_reach", &"swing_feet": &"act_reach",
 }
@@ -28,6 +30,13 @@ const SWING_S: float = 5.6
 const DOWN_S: float = 7.0
 const RELEASE_S: float = 3.8
 const BLEND_S: float = 0.6           # from the end of the carry onto the place of the set-down
+const CLIMBS_M: float = 1.5          # how high Pit_Climb_Out takes a man
+## The places for the clips of the work at the common grave, in its own frame (x, z, yaw as GravePit.STANDS): at its two ends,
+## along its length, so that the earth flies to the heap on -Z.
+const COMMON_STANDS: Dictionary[StringName, Vector3] = {
+	&"Dig": Vector3(-2.9, 0.0, -90.0), &"Dig_R": Vector3(2.9, 0.0, 90.0), &"Dig_Lean": Vector3(-2.95, 0.35, -90.0),
+	&"Dig_In_Pit": Vector3(-1.3, 0.0, -90.0), &"Pit_Climb_Out": Vector3(-1.3, 0.0, 90.0),
+}
 
 
 class Digger:
@@ -43,6 +52,10 @@ class Digger:
 	var timer_s: float = 0.0
 	var lean_left_s: float = 0.0
 	var spade: Node3D
+	var climbs_s: float = -1.0               # climbing out of the pit: how long
+	var stood: Transform3D                   # ...and from where
+	var deep_m: float = 0.0
+	var in_common: bool = false              # which pit he went down into
 
 
 var diggers: Array[Digger] = []
@@ -174,6 +187,8 @@ func _let_off(d: Digger) -> void:
 		village.release(d.id)
 		village.dismiss(d.id)
 	d.held = false
+	d.climbs_s = -1.0
+	d.y = 0.0
 	d.body = null
 	d.clip = &""
 
@@ -303,25 +318,20 @@ func _rest(held: Array[Digger], delta: float) -> void:
 func _dig(held: Array[Digger], delta: float, s: BurialRules.Site, depth: float, common: bool) -> void:
 	var t: BurialTuning = BurialRules.tuning()
 	var period: float = t.lean_every_s + t.lean_for_s
-	# above ground: at the two ends of a grave, along the near side of the common one
-	var spots: Array[Vector2] = [Vector2(0.0, -1.7), Vector2(0.0, 1.7)]
-	if common:
-		spots = [Vector2(-0.8, 1.6), Vector2(0.9, 1.6)]
 	for i: int in range(held.size()):
 		var d: Digger = held[i]
 		_give_spade(d)
 		var inside: bool = i == 0 and depth >= t.one_in_pit_depth
-		var in_at: Vector2 = Vector2(-1.0, 0.0) if common else Vector2(0.0, 0.35)
-		var at: Vector2 = s.to_yard(in_at if inside else spots[i])
-		var floor_y: float = _dir.floor_of(common) if inside else 0.0
-		if not _move(d, at, floor_y, delta, &"walk"):
-			continue
 		var leaning: bool = fmod(_lean_clock_s + float(i) * period * 0.5, period) > t.lean_every_s
-		_face(d, s.to_yard(Vector2(-2.5, 0.0) if common else Vector2(0.0, -1.0)) if inside else s.to_yard(Vector2(at.x - s.at.x, 0.0) if common else Vector2.ZERO), delta)
+		var clip: StringName = &"dig_in" if inside else (&"dig" if i == 0 else &"dig_r")
+		var stand_for: StringName = clip
+		if leaning and not inside and i == 0:
+			stand_for = &"dig_lean"
+		if not _take_stand(d, s, stand_for, common, _dir.floor_of(common) if inside else 0.0, delta):
+			continue
 		if leaning:
 			_play(d, &"dig_lean")
 			continue
-		var clip: StringName = &"dig_in" if inside else &"dig"
 		_play(d, clip)
 		if _passed(d, clip, &"bite", true):
 			Audio.play_at(&"cue_" + DIG_CUE, d.body.global_position)
@@ -337,14 +347,31 @@ func _fill(held: Array[Digger], delta: float) -> void:
 	for i: int in range(held.size()):
 		var d: Digger = held[i]
 		_give_spade(d)
-		var at: Vector2 = s.to_yard(Vector2(2.05, 0.0) if i == 0 else Vector2(-1.0, -0.4))
-		if not _move(d, at, 0.0, delta, &"walk"):
+		var clip: StringName = &"fill_in" if i == 0 else &"fill_in_r"
+		if not _take_stand(d, s, clip, false, 0.0, delta):
 			continue
-		_face(d, s.at, delta)
-		_play(d, &"fill_in")
-		if _passed(d, &"fill_in", &"throw", false):
+		_play(d, clip)
+		if _passed(d, clip, &"throw", false):
 			Audio.play_at(&"cue_" + EARTH_CUE, _dir.world(s.at))
 			_dir.on_filled()
+
+
+## Walks a digger to where the clip is played from and turns him as it needs; true once he is there.
+func _take_stand(d: Digger, s: BurialRules.Site, logical: StringName, common: bool, floor_y: float, delta: float) -> bool:
+	var v: Vector3 = _stand(logical, common)
+	var at: Vector2 = Vector2(v.x, v.y)
+	var a: float = deg_to_rad(v.z)
+	if not _move(d, s.to_yard(at), floor_y, delta, &"walk", common):
+		return false
+	_face(d, s.to_yard(at + Vector2(-sin(a), -cos(a))), delta)
+	return true
+
+
+func _stand(logical: StringName, common: bool) -> Vector3:
+	var clip: StringName = CLIPS[logical]
+	if common:
+		return COMMON_STANDS.get(clip, COMMON_STANDS[&"Dig"])
+	return GravePit.STANDS.get(clip, GravePit.STANDS[&"Dig"])
 
 
 ## One dead between the two (BurialPair), or dragged along by one: to them, up, over, and into the earth.
@@ -370,6 +397,7 @@ func _carry(held: Array[Digger], delta: float, own: bool) -> void:
 			_carry_step = 1
 			_carry_t = 0.0
 			_play_pair(head, feet, &"lift")
+			_take_between(head, feet, found)        # from here the pair's clips say where it is
 		return
 	var body: Node3D = _dir.carried
 	if body == null or not is_instance_valid(body):
@@ -379,18 +407,18 @@ func _carry(held: Array[Digger], delta: float, own: bool) -> void:
 	var goal: Transform3D = _dir.goal_frame(_own_carry)
 	match _carry_step:
 		1:
-			var long: float = _length_of(head, &"lift_head", LIFT_S)
-			if _carry_t >= long * 0.5:
-				_hold_between(head, feet, body)
-			if _carry_t >= long:
+			if feet == null:
+				_drag(head, body)
+			if _carry_t >= _length_of(head, &"lift_head", LIFT_S):
 				_carry_step = 2
 				_play_pair(head, feet, &"carry")
 		2:
 			# the dead goes feet first: +Z of the frame is the way they walk
 			var here: Vector2 = _flat(_dir.to_local(_mid.origin))
-			var end: Vector2 = _flat(_dir.to_local(goal.origin))
+			var onto: Transform3D = BurialPair.arrive(&"Lower" if _own_carry else &"Swing", goal)     # beside the grave, or the swing's place
+			var end: Vector2 = _flat(_dir.to_local(onto.origin))
 			var way: PackedVector2Array = BurialRules.around(PackedVector2Array([here, end]), _dir.rects_to_avoid(false), 0.6)
-			var next: Vector2 = here.move_toward(way[1], BurialRules.tuning().work_walk_mps * delta)
+			var next: Vector2 = here.move_toward(way[1], BurialPair.CARRY_MPS * delta)
 			var step: Vector2 = way[1] - here
 			var yaw: float = _mid.basis.get_euler().y
 			if step.length() > 0.02:
@@ -469,15 +497,14 @@ func _land() -> void:
 	_dir.carried = null
 
 
-func _hold_between(head: Digger, feet: Digger, body: Node3D) -> void:
+func _take_between(head: Digger, feet: Digger, body: Node3D) -> void:
 	if feet == null:
 		_drag(head, body)
 		return
 	if _pair == null or not is_instance_valid(_pair):
 		_pair = BurialPair.new()
 		_dir.add_child(_pair)
-	if _pair.dead != body:
-		_pair.take(head.body, feet.body, body as WrappedDead)
+	_pair.take(head.body, feet.body, body as WrappedDead)
 
 
 ## One alone drags it by the shoulders.
@@ -518,8 +545,13 @@ func _marker_of(d: Digger, logical: StringName, marker: StringName, otherwise: f
 
 ## Walks a held body toward `at` (churchyard), round the open graves; true once there. `floor_y` is how far below the ground
 ## they stand there (in the pit).
-func _move(d: Digger, at: Vector2, floor_y: float, delta: float, gait: StringName) -> bool:
+func _move(d: Digger, at: Vector2, floor_y: float, delta: float, gait: StringName, common: bool = false) -> bool:
 	var a: CombatActor = d.body
+	if floor_y < -0.05:
+		d.in_common = common
+	if d.climbs_s >= 0.0:
+		_climb(d, delta)
+		return false
 	var here: Vector3 = _dir.to_local(a.global_position)
 	var now: Vector2 = Vector2(here.x, here.z)
 	var gap: float = now.distance_to(at)
@@ -528,10 +560,8 @@ func _move(d: Digger, at: Vector2, floor_y: float, delta: float, gait: StringNam
 		a.global_position = _dir.world(at) + Vector3.UP * d.y
 		a.velocity = Vector3.ZERO
 		return true
-	if d.y < -0.05:                                    # out of the pit first
-		d.y = move_toward(d.y, 0.0, delta * 1.0)
-		_play(d, &"pit_climb")
-		a.global_position = _dir.world(now) + Vector3.UP * d.y
+	if d.y < -0.05 and floor_y >= -0.05:               # out of the pit first
+		_start_climb(d, delta)
 		return false
 	var goal: Vector2 = at
 	var way: PackedVector2Array = BurialRules.around(PackedVector2Array([now, at]), _dir.rects_to_avoid(floor_y < 0.0), 0.25)
@@ -543,6 +573,45 @@ func _move(d: Digger, at: Vector2, floor_y: float, delta: float, gait: StringNam
 	_face(d, goal, delta)
 	_play(d, gait)
 	return false
+
+
+## To the pit's climbing place, then up and out by the clip's own way.
+func _start_climb(d: Digger, delta: float) -> void:
+	var s: BurialRules.Site = BurialRules.common_site() if d.in_common else _dir.site_now()
+	var v: Vector3 = _stand(&"pit_climb", d.in_common)
+	var here: Vector3 = _dir.to_local(d.body.global_position)
+	var at: Vector2 = s.to_yard(Vector2(v.x, v.y))
+	var now: Vector2 = Vector2(here.x, here.z)
+	var floor_m: float = d.y
+	if now.distance_to(at) > 0.05:
+		var next: Vector2 = now.move_toward(at, BurialRules.tuning().work_walk_mps * delta)
+		d.body.global_position = _dir.world(next) + Vector3.UP * floor_m
+		_face(d, at, delta)
+		_play(d, &"walk")
+		return
+	var a: float = deg_to_rad(v.z)
+	var to: Vector2 = s.to_yard(Vector2(v.x, v.y) + Vector2(-sin(a), -cos(a)))
+	d.body.rotation.y = _dir.facing(at, to)
+	d.body.global_position = _dir.world(at) + Vector3.UP * floor_m
+	d.stood = d.body.global_transform
+	d.deep_m = -floor_m
+	d.climbs_s = 0.0
+	_play(d, &"pit_climb")
+
+
+func _climb(d: Digger, delta: float) -> void:
+	d.climbs_s += delta
+	var long: float = _length_of(d, &"pit_climb", 1.5)
+	var by: Transform3D = BurialTracks.moved(d.body.clip_of(&"pit_climb"), minf(d.climbs_s, long))
+	var share: float = d.deep_m / CLIMBS_M
+	if by == Transform3D.IDENTITY:                     # no clip to say how: straight up
+		by.origin.y = CLIMBS_M * minf(d.climbs_s / long, 1.0)
+	by.origin.y *= share
+	d.body.global_transform = d.stood * by
+	d.y = -d.deep_m + by.origin.y
+	if d.climbs_s >= long:
+		d.climbs_s = -1.0
+		d.y = 0.0
 
 
 func _face(d: Digger, at: Vector2, delta: float) -> void:
