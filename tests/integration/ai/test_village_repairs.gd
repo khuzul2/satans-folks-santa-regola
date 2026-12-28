@@ -185,9 +185,9 @@ func test_a_little_one_beside_a_parent_keeps_one_gait_and_slides_no_foot() -> vo
 				if was.get(led, &"") != &"" and was[led] != now:
 					swaps[led] = swaps.get(led, 0) + 1
 				was[led] = now
-				var s: float = p.body.horizontal_speed()       # feet slide where the clip at its end rate is 10 % off the ground
+				var s: float = p.body.horizontal_speed()       # feet slide where the clip is 10 % off the ground (walk: at its fastest; run: as it is played)
 				if (now == &"Villager_Walk_Rec" and s > p.arch.walk_speed * VillageChildren.WALK_RATE_MAX * 1.1) \
-						or (now == &"Villager_Run_Rec" and s > 0.3 and s < p.arch.run_speed * p.body.stride * 0.8 * 0.9):
+						or (now == &"Villager_Run_Rec" and s > 0.3 and s < p.arch.run_speed * p.body.stride * p.body.legs * p.body.animator.speed * 0.9):
 					over[led] = over.get(led, 0) + 1
 	for id: StringName in ids:
 		print("[REPAIR] %s: %d ticks moving, %d walk/run swaps, %d over the clip's rate" % [id, walked.get(id, 0), swaps.get(id, 0), over.get(id, 0)])

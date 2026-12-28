@@ -1289,6 +1289,7 @@ const GAIT_RATE_MIN: float = 0.75
 const STOP_MPS: float = 0.15
 const START_MPS: float = 0.35
 const GAIT_RATE_MAX: float = 1.3
+const CHILD_RUN_RATE_MIN: float = 0.35  # setting off, a small one's first steps are as short as it is slow
 
 var _gait: StringName = &""             # the side or back step in use, or "" (forward)
 var _loco_now: StringName = &""         # the moving clip in use...
@@ -1369,8 +1370,8 @@ func play_locomotion() -> void:
 	var pick_mps: float = s
 	if calm_child and _wish.length_squared() > 0.0625:      # a child held up jerks about: walk or run is picked by what it is after
 		pick_mps = _wish.length()
-	elif calm_child and _loco_now == &"walk":
-		pick_mps = 0.0                   # coming to a stop it ends in the gait it has, instead of a step or two of running
+	elif calm_child and (_loco_now == &"walk" or _loco_now == &"run"):
+		pick_mps = 0.0 if _loco_now == &"walk" else INF       # coming to a stop it ends in the gait it has, not in a step or two of the other
 	if _gait_speed(logical) <= 0.0:
 		var runs: bool = pick_mps >= (archetype.walk_speed + archetype.run_speed) * 0.55
 		if calm_child:                   # between the fastest its walk clip carries and the slowest its run does
@@ -1395,7 +1396,10 @@ func play_locomotion() -> void:
 	if logical == &"walk":
 		play(logical, clampf(s / maxf(archetype.walk_speed * legs, 0.1), 0.7, walk_rate_max))
 	elif logical == &"run":
-		play(logical, clampf(s / maxf(archetype.run_speed * stride * legs, 0.1), 0.8, 1.3))
+		var pace: float = s
+		if calm_child:                   # as fast as it goes at the end of this tick: a small one is up to its run, or out of it, within four
+			pace = Vector2(velocity.x, velocity.z).move_toward(Vector2(_wish.x, _wish.z), archetype.accel * get_physics_process_delta_time()).length()
+		play(logical, clampf(pace / maxf(archetype.run_speed * stride * legs, 0.1), CHILD_RUN_RATE_MIN if calm_child else 0.8, 1.3))
 	else:
 		play(logical, clampf(s / maxf(_gait_speed(logical), 0.1), GAIT_RATE_MIN, GAIT_RATE_MAX))
 

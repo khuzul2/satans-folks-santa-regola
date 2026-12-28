@@ -26,6 +26,7 @@ const CARROT_LATE_M: float = 0.8           # ...and up to this much further for 
 const CARROT_NEAR_DOOR_M: float = 0.25      # by an open leaf the way is followed closely: no cutting the corner through it
 const BY_DOOR_M: float = 2.4
 const AT_M: float = 0.35
+const CHILD_WAITS_M: float = 0.65        # ...and a child who has stopped there goes on when it is this far ahead (below CARROT_M)
 const DOOR_PAST_M: float = 1.5              # how far past the door plane one stands before it is shut
 const IN_M: float = 0.25
 const DOOR_CLEAR_M: float = 1.75            # out of the reach of the swinging leaf, from the hinge
@@ -1620,7 +1621,10 @@ func _route(p: Person, delta: float) -> void:
 			brain.goal_speed = children.calm_speed(p, brain.goal_speed, behind)
 		brain.acts = []
 		if walking or flat.distance_to(Vector2(carrot.x, carrot.z)) >= lead:
-			if p.walked_m >= due_m and flat.distance_to(Vector2(carrot.x, carrot.z)) < AT_M:
+			# a small one who has caught up with the rule lets it get ahead again, instead of stopping every few steps
+			var near_m: float = CHILD_WAITS_M if p.child and brain.goal_was_met else AT_M
+			brain.goal_was_met = p.walked_m >= due_m and flat.distance_to(Vector2(carrot.x, carrot.z)) < near_m
+			if brain.goal_was_met:
 				brain.goal = Vector3.INF
 			_gate(p)
 			return
