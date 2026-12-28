@@ -1,0 +1,40 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/props/village/cradle.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://assets/forged/props/village_cradle.glb" id="2_wood"]
+[ext_resource type="PackedScene" path="res://assets/forged/props/village_cradle_blanket.glb" id="3_blanket"]
+[ext_resource type="PackedScene" path="res://assets/forged/props/village_cradle_blanket_empty.glb" id="4_empty"]
+[ext_resource type="PackedScene" path="res://scenes/props/village/infant.tscn" id="5_infant"]
+
+[sub_resource type="BoxShape3D" id="Box"]
+size = Vector3(0.44, 0.34, 0.8)
+
+[sub_resource type="BoxShape3D" id="Rockers"]
+size = Vector3(0.54, 0.08, 0.72)
+
+[node name="Cradle" type="StaticBody3D"]
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("1_script")
+
+[node name="Mesh" parent="." instance=ExtResource("2_wood")]
+
+[node name="BlanketEmpty" parent="." instance=ExtResource("4_empty")]
+visible = false
+
+[node name="Infant" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.168, 0.045)
+gizmo_extents = 0.1
+
+[node name="Bundle" parent="Infant" instance=ExtResource("5_infant")]
+
+[node name="Blanket" parent="Infant" instance=ExtResource("3_blanket")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.168, -0.045)
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.23, 0)
+shape = SubResource("Box")
+
+[node name="Rockers" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
+shape = SubResource("Rockers")

@@ -1,11 +1,12 @@
 extends TestCase
 ## The film bodies: people made in tools/forge/film/ and tools/forge/people/, so with no recipe in content_src/characters (every
 ## such folder is found by itself). The recipe bodies' tests (test_faces, test_hair) skip them; this one holds them and their light siblings to the same contract as the game needs:
-## one surface on en_villager's skeleton, whole weights, the thirteen segments with their stump caps, a budget, eyes that
+## one surface (lit eyes are a second) on en_villager's skeleton, whole weights, the thirteen segments with their stump caps, a budget, eyes that
 ## stay in the head, a material and the gear list of the light body.
 
 const BODY_DIR: String = "res://assets/forged/characters/"
 const RECIPE_DIR: String = "res://content_src/characters/"
+const PEOPLE_DIR: String = "res://tools/forge/people/recipes/"
 const RIG: String = "en_villager"
 ## Bodies with the library skeleton's bone lengths too. The others (tools/forge/people) keep its names, order and rest
 ## rotations but have their own lengths.
@@ -82,8 +83,20 @@ func _check_rig(body: MeshInstance3D, rig: Skeleton3D, lengths: bool, label: Str
 	assert_eq(off.size(), 0, "%s: bones unlike %s's: %s" % [label, RIG, off])
 
 
+## What the recipe of a body from tools/forge/people says of its eyes.
+func _eyes_of(id: String) -> Dictionary:
+	var path: String = PEOPLE_DIR + id + ".json"
+	if not FileAccess.file_exists(path):
+		return {}
+	var recipe: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return recipe["eyes"] if recipe.has("eyes") else {}
+
+
 func _check_mesh(id: String, body: MeshInstance3D, budget: int, label: String) -> void:
-	assert_eq(body.mesh.get_surface_count(), 1, label + ": one surface")
+	var lit: bool = _eyes_of(id).get("lit", false)          # a shade: its glow is a surface of its own (tools/forge/people/lit_eyes.py)
+	assert_eq(body.mesh.get_surface_count(), 2 if lit else 1, label + ": surfaces")
+	if lit and body.mesh.get_surface_count() == 2:
+		assert_true(body.mesh.surface_get_material(1).resource_name.ends_with("_eyes"), label + ": the second surface is its lit eyes")
 	assert_not_null(body.mesh.surface_get_material(0), label + ": a material")
 	var a: Array = body.mesh.surface_get_arrays(0)
 	var pos: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
@@ -133,7 +146,9 @@ func _check_mesh(id: String, body: MeshInstance3D, budget: int, label: String) -
 		for k: int in range(3):
 			var v: int = idx[t + k]
 			loose += 1 if head_w[v] < HEAD_MIN or int(floorf(uv2[v].x * 16.0)) != HEAD_SEGMENT else 0
-	assert_true(eyes[0] > 0 and eyes[1] > 0, "%s: triangles of both eyes (%s)" % [label, eyes])
+	var only: Variant = _eyes_of(id).get("only")           # a sack or a skull hides one eye or both
+	if only == null:
+		assert_true(eyes[0] > 0 and eyes[1] > 0, "%s: triangles of both eyes (%s)" % [label, eyes])
 	assert_eq(loose, 0, label + ": eye corners not of the head segment and the Head bone alone")
 
 
@@ -157,6 +172,32 @@ func test_film_bodies_and_their_light_siblings() -> void:
 			off += 1 if skin.get_bind_name(i) != light.skin.get_bind_name(i) or skin.get_bind_bone(i) != light.skin.get_bind_bone(i) \
 					or not _near_transform(skin.get_bind_pose(i), light.skin.get_bind_pose(i)) else 0
 		assert_eq(off, 0, id + ": binds that differ between the two")
+
+
+## `"moving_face": true` in a recipe of tools/forge/people, its own or that of the person it is `like`.
+func _moving_face(id: String) -> bool:
+	var path: String = PEOPLE_DIR + id + ".json"
+	if not FileAccess.file_exists(path):
+		return false
+	var recipe: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return recipe["moving_face"] if recipe.has("moving_face") else recipe.has("like") and _moving_face(str(recipe["like"]))
+
+
+## A body that is exported again without the step face.py stands there with a still face, and nothing else tells.
+func test_faces_that_move() -> void:
+	var found: int = 0
+	for id: String in _ids():
+		if not _moving_face(id):
+			continue
+		found += 1
+		for end: String in ["", "_light"]:
+			var mesh: ArrayMesh = _body(BODY_DIR + id + "/" + id + end + ".glb").mesh as ArrayMesh
+			var names: Array[StringName] = []
+			for i: int in range(mesh.get_blend_shape_count()):
+				names.append(mesh.get_blend_shape_name(i))
+			for move: StringName in FaceMoves.NAMES:
+				assert_true(names.has(move), "%s: the shape %s (tools/forge/people/face.py)" % [id + end, move])
+	assert_true(found >= 1, "%d faces that move" % found)
 
 
 func test_carried_bodies() -> void:
@@ -189,3 +230,18 @@ func test_the_light_body_lists_its_gear() -> void:
 			counts[src.tri_comp[t]] += 1
 		for want: int in gear[name]:
 			assert_true(counts.has(want), "%s: no piece of %d triangles: rebuilt? check ExactCuts.gear_tris" % [name, want])
+
+
+## The film shaders are written from the ordinary ones (tools/forge/film/make_shaders.py). A change there that nobody carried over
+## had left the film brigands' plates without their iron: only the three lines that the script replaces may be missing.
+func test_the_film_shaders_follow_their_sources() -> void:
+	for pair: Array in [["master_skin", "film_skin"], ["exact_skin", "film_exact_skin"]]:
+		var film: Dictionary[String, bool] = {}
+		for line: String in FileAccess.get_file_as_string("res://shaders/%s.gdshader" % pair[1]).split("\n"):
+			film[line.strip_edges()] = true
+		var missing: Array[String] = []
+		for line: String in FileAccess.get_file_as_string("res://shaders/%s.gdshader" % pair[0]).split("\n"):
+			var code: String = line.strip_edges()
+			if code != "" and not code.begins_with("//") and not film.has(code):
+				missing.append(code)
+		assert_eq(missing.size(), 3, "%s: run tools/forge/film/make_shaders.py, missing %s" % [pair[1], str(missing)])

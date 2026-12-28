@@ -118,7 +118,7 @@ func _is_seen() -> bool:
 	var fwd: Vector3 = -p.camera.global_transform.basis.z
 	if rad_to_deg(fwd.angle_to(to.normalized())) > _tuning.straw_seen_half_deg:
 		return false
-	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(eye, at, Layers.WORLD | Layers.DOOR)
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(eye, at, Layers.WORLD | Layers.DOOR | Layers.SIGHT)
 	return actor.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 

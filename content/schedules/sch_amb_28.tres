@@ -22,7 +22,7 @@ younger = true
 
 [sub_resource type="Resource" id="e3"]
 script = ExtResource("2")
-from_hour = 12.64
+from_hour = 12.7
 activity = &"eat"
 place_id = &"plc_home_house_7"
 younger = true

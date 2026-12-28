@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""build_trees.py (M0-13): tree LODs + billboard atlas for pine-1..5, dead-tree-1..5 and the forged pine-tall-1..3. Deterministic.
+"""build_trees.py (M0-13): tree LODs + billboard atlas for the forged firs pine-1..5, dead firs dead-tree-1..5 and pine-tall-1..3. Deterministic.
 
   1. writes content_src/models/trees.json (recipe; tints come from build_kit_materials.py, one source of truth)
   2. runs tools/forge/forge_trees.py in Blender through tools/gd.py forge: LOD1/LOD2 glbs, side renders, crossed-card glbs
@@ -27,13 +27,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_kit_materials as K  # noqa: E402
 
 ROOT = K.ROOT
-NATURE = "assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_%s_unrigged.glb"
-TREES = ["pine-%d" % i for i in range(1, 6)] + ["dead-tree-%d" % i for i in range(1, 6)]
-FORGED_TREES = ["pine-tall-%d" % i for i in range(1, 4)]            # their cells follow the library trees
+FIRS = ["pine-%d" % i for i in range(1, 6)]                           # from tools/forge/build_firs.py, with their levels
+SNAGS = ["dead-tree-%d" % i for i in range(1, 6)]                     # from tools/forge/build_bare_trees.py, with their levels
+TREES = FIRS + SNAGS
+FORGED_TREES = ["pine-tall-%d" % i for i in range(1, 4)]            # their cells follow the others
 FORGED_SRC = "assets/forged/nature/%s.glb"
 # what the forged trees wear: slot, image, tint on their cards (the bark is a picture too: its pale side shows from afar)
 FORGED_MATS = [("Needles_Tall", "assets/forged/textures/tex_pine_needles/albedo.png", [0.55, 0.62, 0.52]),
-               ("Bark_Tall", "assets/forged/textures/tex_pine_bark/albedo.png", [0.40, 0.33, 0.27])]
+               ("Needles_Fir", "assets/forged/textures/tex_fir_boughs/albedo.png", [0.42, 0.66, 0.25]),
+               ("Bark_Tall", "assets/forged/textures/tex_pine_bark/albedo.png", [0.40, 0.33, 0.27]),
+               ("Bark_Snag", "assets/forged/textures/tex_bark_old/albedo.png", [0.364, 0.398, 0.615]),
+               ("Twigs_Bare", "assets/forged/textures/tex_bare_twigs/albedo.png", [0.32, 0.32, 0.32])]
 CELL = (256, 512)
 ATLAS = (2048, 2048)
 LOD_RATIOS = [0.55, 0.28]
@@ -58,7 +62,7 @@ def recipe() -> dict:
         mats[src] = {"type": "flat", "tint": list(t), "color": bark(t)}
     for slot, image, tint in FORGED_MATS:
         mats[slot] = {"type": "foliage", "image": image, "tint": tint}
-    trees = [{"id": t, "src": (FORGED_SRC if t in FORGED_TREES else NATURE) % t, "cell_a": 2 * i, "cell_b": 2 * i + 1, **({"own_lods": True} if t in FORGED_TREES else {})}
+    trees = [{"id": t, "src": FORGED_SRC % t, "cell_a": 2 * i, "cell_b": 2 * i + 1, "own_lods": True}
              for i, t in enumerate(TREES + FORGED_TREES)]
     return {"raw_dir": RAW, "out_dir": OUT_DIR, "cell": list(CELL), "atlas": list(ATLAS), "lod_ratios": LOD_RATIOS,
             "materials": mats, "trees": trees}

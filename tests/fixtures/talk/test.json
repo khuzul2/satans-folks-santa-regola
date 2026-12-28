@@ -1,0 +1,24 @@
+{
+  "id": "dlg_test", "npc": "npc_baker", "start": "in",
+  "enough": "E", "shut": "H", "last": [{"say": "K"}],
+  "nodes": [
+    {"id": "in", "fork": [
+      {"to": "again", "if": [{"flag": "test_met"}]},
+      {"to": "first"}]},
+    {"id": "first", "say": "F, with a comma", "do": [
+      {"flag": "test_met"}, {"flag": "test_count", "value": 3}, {"item": "itm_arrow", "count": 4}, {"pennies": 5},
+      {"standing": 7}, {"find_truth": "tru_test"}], "choices": [
+      {"say": "A", "to": "second", "do": [{"item": "itm_arrow", "count": -1}, {"pennies": -2},
+        {"deed": "deed_errand", "subject": "npc_baker"}, {"speak_truth": "tru_test"}, {"flag": "test_count", "value": 0}]},
+      {"say": "B", "to": "again", "if": [{"flag": "test_hidden"}]},
+      {"say": "C", "to": "second"},
+      {"cede": "pride", "whisper": "W", "say": "P", "to": "forced", "do": [{"flag": "test_forced"}]},
+      {"say": "D"}]},
+    {"id": "second", "say": "S", "do": [{"pennies": 1}], "to": "third"},
+    {"id": "third", "say": "T"},
+    {"id": "forced", "say": "U", "choices": [{"say": "Z"}]},
+    {"id": "again", "say": "G", "choices": [{"say": "X", "to": "loop"}, {"say": "Y"}]},
+    {"id": "loop", "fork": [{"to": "loop2"}]},
+    {"id": "loop2", "fork": [{"to": "loop"}]}
+  ]
+}

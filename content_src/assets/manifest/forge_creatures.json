@@ -31,6 +31,24 @@
       "source_licence": "CC0"
     },
     {
+      "id": "en_wolf_film",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/beasts/animal.py",
+      "purpose": "Film-quality wolf: sculpted as a distance field, painted coat and fur cards, jaw and lips that move; skeleton and clips of en_wolf",
+      "recipe": "python3 tools/forge/beasts/animal.py wolf, then tools/forge/beasts/hookup.py wolf",
+      "source_material": "skeleton and clips: en_wolf in this manifest; the form and the textures are procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/creatures/en_wolf_film/en_wolf_film.glb",
+        "assets/forged/creatures/en_wolf_film/en_wolf_film_albedo.webp",
+        "assets/forged/creatures/en_wolf_film/en_wolf_film_rough.png",
+        "assets/forged/creatures/en_wolf_film/en_wolf_film_normal.webp",
+        "assets/forged/creatures/en_wolf_film/en_wolf_film_ao.png",
+        "assets/forged/creatures/en_wolf_film/en_wolf_film_mask.png",
+        "assets/forged/materials/creatures/mat_en_wolf_film_skin.tres"
+      ]
+    },
+    {
       "id": "en_dog",
       "source": "made",
       "purpose": "Village dog coat, 0.6 m withers; materials are flat PBR placeholders (cr_*), swap for master_skin when RENDER lands it",
@@ -98,6 +116,64 @@
         "assets/forged/creatures/en_crow.glb.import"
       ],
       "source_material": "built by script",
+      "source_licence": "CC0"
+    },
+    {
+      "id": "en_goat",
+      "source": "made",
+      "purpose": "Goat of the village herd: small, lean, long-haired alpine goat with swept horns and a beard. Three skinned levels of detail, hide and coat of solid locks, coats brown, grey and black by material, horns as segment 13 so that a scene can leave them off",
+      "script": "tools/forge/forge_hoofed.py",
+      "recipe": "python tools/forge/forge_hoofed.py en_goat (bpy 5, numpy, scipy, numba, scikit-image, pillow), then the Godot import and tools/import/hoofed_scenes.py; shape, coat and clips from content_src/models/creatures/en_goat.json, materials from the hoofed block of content_src/materials/skin_materials.json",
+      "files": [
+        "assets/forged/creatures/en_goat.glb",
+        "assets/forged/creatures/en_goat.json",
+        "assets/forged/creatures/en_goat.glb.import",
+        "assets/forged/creatures/en_goat/en_goat_coat_ao.png",
+        "assets/forged/creatures/en_goat/en_goat_coat_black.png",
+        "assets/forged/creatures/en_goat/en_goat_coat_brown.png",
+        "assets/forged/creatures/en_goat/en_goat_coat_grey.png",
+        "assets/forged/creatures/en_goat/en_goat_coat_normal.png",
+        "assets/forged/creatures/en_goat/en_goat_hide_ao.png",
+        "assets/forged/creatures/en_goat/en_goat_hide_black.png",
+        "assets/forged/creatures/en_goat/en_goat_hide_brown.png",
+        "assets/forged/creatures/en_goat/en_goat_hide_grey.png",
+        "assets/forged/creatures/en_goat/en_goat_hide_normal.png",
+        "assets/forged/creatures/en_goat/en_goat_hide_rough.png",
+        "assets/forged/materials/creatures/cr_goat_coat_black.tres",
+        "assets/forged/materials/creatures/cr_goat_coat_brown.tres",
+        "assets/forged/materials/creatures/cr_goat_coat_grey.tres",
+        "assets/forged/materials/creatures/cr_goat_hide_black.tres",
+        "assets/forged/materials/creatures/cr_goat_hide_brown.tres",
+        "assets/forged/materials/creatures/cr_goat_hide_grey.tres"
+      ],
+      "source_material": "none: mesh, textures, rig and clips are computed by the script",
+      "source_licence": "CC0"
+    },
+    {
+      "id": "en_sheep",
+      "source": "made",
+      "purpose": "Sheep of the village herd: small, coarse-woolled mountain sheep, matted fleece in locks, bare legs and face. Three skinned levels of detail, coats cream and brown by material, horns as segment 13 so that a scene can leave them off",
+      "script": "tools/forge/forge_hoofed.py",
+      "recipe": "python tools/forge/forge_hoofed.py en_sheep (bpy 5, numpy, scipy, numba, scikit-image, pillow), then the Godot import and tools/import/hoofed_scenes.py; shape, coat and clips from content_src/models/creatures/en_sheep.json, materials from the hoofed block of content_src/materials/skin_materials.json",
+      "files": [
+        "assets/forged/creatures/en_sheep.glb",
+        "assets/forged/creatures/en_sheep.json",
+        "assets/forged/creatures/en_sheep.glb.import",
+        "assets/forged/creatures/en_sheep/en_sheep_coat_ao.png",
+        "assets/forged/creatures/en_sheep/en_sheep_coat_brown.png",
+        "assets/forged/creatures/en_sheep/en_sheep_coat_cream.png",
+        "assets/forged/creatures/en_sheep/en_sheep_coat_normal.png",
+        "assets/forged/creatures/en_sheep/en_sheep_hide_ao.png",
+        "assets/forged/creatures/en_sheep/en_sheep_hide_brown.png",
+        "assets/forged/creatures/en_sheep/en_sheep_hide_cream.png",
+        "assets/forged/creatures/en_sheep/en_sheep_hide_normal.png",
+        "assets/forged/creatures/en_sheep/en_sheep_hide_rough.png",
+        "assets/forged/materials/creatures/cr_sheep_coat_brown.tres",
+        "assets/forged/materials/creatures/cr_sheep_coat_cream.tres",
+        "assets/forged/materials/creatures/cr_sheep_hide_brown.tres",
+        "assets/forged/materials/creatures/cr_sheep_hide_cream.tres"
+      ],
+      "source_material": "none: mesh, textures, rig and clips are computed by the script",
       "source_licence": "CC0"
     }
   ]

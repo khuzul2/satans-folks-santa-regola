@@ -31,6 +31,8 @@ var off_hand: OffHand
 var wounds: PlayerWounds
 var blood_on: PlayerBlood
 var ire: PlayerIre
+var avarice: PlayerAvarice
+var temptation: PlayerTemptation
 var execution: PlayerExecution
 var trail: BloodTrail
 var view_drop: float = 0.0     # metres the eye is lowered (knock-down, death); written by StateDown
@@ -42,6 +44,9 @@ var invulnerable_left: float = 0.0
 var time_since_grounded: float = 0.0
 var last_command: PlayerCommand = PlayerCommand.new()
 var scripted: bool = false
+var dreaming: bool = false     # the dream village (DreamVisit): walk and look and touch only; the body's timers stand
+var held_still: bool = false   # ... and not even that while the picture is dark
+var boxed: bool = false        # behind the curtain of the confessional: nobody outside sees the player (Perception)
 var visited: Dictionary[Vector2i, bool] = {}
 
 var _states: Dictionary[int, PlayerStateBase] = {}
@@ -89,6 +94,8 @@ func _ready() -> void:
 	wounds = PlayerWounds.new(self)
 	wounds.bind_trail(trail)
 	ire = PlayerIre.new(self, wounds, trail)
+	avarice = PlayerAvarice.new(self)
+	temptation = PlayerTemptation.new(self)
 	off_hand = OffHand.new(self)
 	combat = PlayerCombat.new(self)
 	ranged = PlayerRanged.new(self)
@@ -108,6 +115,7 @@ func _ready() -> void:
 	_states[PlayerFsm.Id.DOWN] = StateDown.new(self)
 	_states[PlayerFsm.Id.SHOVE] = StateShove.new(self)
 	_states[PlayerFsm.Id.EXECUTE] = StateExecute.new(self)
+	_states[PlayerFsm.Id.CONFESS] = StateConfess.new(self)
 	_states[state_id].enter(state_id)
 
 
@@ -116,6 +124,31 @@ func _exit_tree() -> void:
 		wounds.release()
 	if ire != null:
 		ire.release()
+
+
+## What is left of a command in a dream: the legs, the eyes and the hand that touches. No weapon, no light of one's own,
+## no bandage, no Cede.
+func _dream_command(cmd: PlayerCommand) -> PlayerCommand:
+	var out: PlayerCommand = PlayerCommand.new()
+	if held_still:
+		return out
+	out.move = cmd.move
+	out.look = cmd.look
+	for action: StringName in [InputActions.INTERACT, InputActions.JUMP_MANTLE, InputActions.SPRINT, InputActions.CROUCH]:
+		if cmd.pressed.has(action):
+			out.pressed[action] = true
+		if cmd.held.has(action):
+			out.held[action] = true
+		if cmd.released.has(action):
+			out.released[action] = true
+	if state_id == PlayerFsm.Id.DIALOGUE:     # what a talk needs besides: confirm, the numbers and the wheel
+		if cmd.pressed.has(InputActions.ATTACK):
+			out.pressed[InputActions.ATTACK] = true
+		out.slot = cmd.slot
+		out.cycle = cmd.cycle
+		out.nav = cmd.nav
+		out.from_pad = cmd.from_pad
+	return out
 
 
 ## Tests: from now on this node takes commands from here instead of the devices. Held actions and
@@ -132,12 +165,17 @@ func _physics_process(delta: float) -> void:
 		_fed = cmd.carried()
 	else:
 		cmd = input.poll(delta)
+	if dreaming:
+		cmd = _dream_command(cmd)
+	temptation.tick(delta, cmd)                          # first: what steers the needle steers nothing else
 	input.ingest(cmd, delta)
 	last_command = cmd
 	_apply_look(cmd.look)
 	if state_id == PlayerFsm.Id.DOWN or wounds.dead:
 		ire.withdraw()                                  # a downed or dead player is not offered the Cede
-	if state_id != PlayerFsm.Id.DOWN:
+		avarice.withdraw()
+	var talking: bool = state_id == PlayerFsm.Id.DIALOGUE or state_id == PlayerFsm.Id.CONFESS    # its keys are the talk's or the box's: no weapon, light, bandage or Ire
+	if state_id != PlayerFsm.Id.DOWN and not talking:
 		if cmd.is_pressed(InputActions.TOGGLE_LIGHT):
 			var held: PlayerLantern = off_hand.held_light()
 			if held != null:
@@ -147,10 +185,15 @@ func _physics_process(delta: float) -> void:
 		if cmd.is_pressed(OffHand.ACTION_CYCLE):
 			off_hand.cycle()
 	off_hand.tick(delta)
-	wounds.tick(delta)
-	blood_on.tick(delta)
-	if state_id != PlayerFsm.Id.DOWN:
+	if not dreaming:
+		wounds.tick(delta)
+		blood_on.tick(delta)
+	if talking:
+		ire.withdraw()
+		avarice.drop()
+	elif state_id != PlayerFsm.Id.DOWN and not dreaming:
 		ire.tick(delta, cmd.is_held(InputActions.CEDE))
+		avarice.tick(delta, cmd.is_held(InputActions.CEDE))     # after Ire: a fight always wins
 		execution.tick()
 		if input.buffer.has(PlayerExecution.ACTION):
 			if execution.can_start():
@@ -164,16 +207,16 @@ func _physics_process(delta: float) -> void:
 	# Ire is only offered from wounds that cap the bar, so the cap waits until it ends: the rampage starts full.
 	var cap_factor: float = 1.0 if Soul.is_in_ire() else PlayerRules.max_stamina_factor(tuning, wounds)
 	stamina.tick(delta, held_back * Soul.modifier(&"stamina_regen") * PlayerRules.regen_factor(tuning, wounds), cap_factor)
-	if cmd.is_pressed(InputActions.BANDAGE) and state_id != PlayerFsm.Id.BANDAGE:
+	if cmd.is_pressed(InputActions.BANDAGE) and state_id != PlayerFsm.Id.BANDAGE and not talking:
 		bandage_wanted = true
 	elif not cmd.is_held(InputActions.BANDAGE):
 		bandage_wanted = false
-	if state_id == PlayerFsm.Id.DIALOGUE or state_id == PlayerFsm.Id.RITUAL or state_id == PlayerFsm.Id.INTERACT \
-			or not cmd.is_held(InputActions.ATTACK):
+	if state_id == PlayerFsm.Id.DIALOGUE or state_id == PlayerFsm.Id.CONFESS or state_id == PlayerFsm.Id.RITUAL \
+			or state_id == PlayerFsm.Id.INTERACT or not cmd.is_held(InputActions.ATTACK):
 		attack_wanted = false
 	elif cmd.is_pressed(InputActions.ATTACK):
 		attack_wanted = true
-	var may_switch: bool = not ranged.locks_switch()       # the crossbow is winding: no switching (PlayerRanged)
+	var may_switch: bool = not ranged.locks_switch() and not talking # the crossbow is winding: no switching (PlayerRanged)
 	if cmd.slot > 0 and may_switch:
 		combat.switch_to(cmd.slot)
 	if cmd.cycle != 0 and may_switch:

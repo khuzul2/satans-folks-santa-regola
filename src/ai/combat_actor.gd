@@ -23,6 +23,7 @@ const CORPSE_LIMIT: int = 8
 const KEPT_CORPSE_GROUP: StringName = &"kept_corpse"    # evidence nobody has seen: the limit passes it over
 const MIN_FLINCH_DAMAGE: float = 1.0
 const LOCOMOTION_LOGICAL: Array[StringName] = [&"idle", &"walk", &"run", &"flee", &"block", &"cower", &"kneel", &"strafe_l", &"strafe_r", &"walk_back", &"guard", &"advance"]    # long crossfades into these (fade_locomotion_s)
+const CHILD_GAIT_BAND: float = 0.02           # m/s past the speed where a child's two clips slide alike, before it changes
 const STANCE_STEPS: Array[StringName] = [&"advance", &"strafe_l", &"strafe_r", &"walk_back", &"run"]    # steps in a fight: the hands hold as they do in the stance (SecondHand)
 const REACTION_LOGICAL: Array[StringName] = [&"stagger", &"stagger_head", &"stagger_l", &"stagger_r", &"knockdown"]    # the poise breaks (fade_poise_break_s)
 const KILLER_FIRE: StringName = &"fire"
@@ -48,10 +49,12 @@ static var _corpses: Array[CombatActor] = []
 @export var actor_def: ActorDef
 @export var archetype: ArchetypeDef
 @export var variant: int = -1
+@export var own_body: bool = false                  # the Model of this scene is this one person: no other body is put in its place
 @export var start_aware: bool = false
 
 var fixed_id: StringName = &""         # M3-06: a named person (amb_07, npc_baker) keeps this id; set before it enters the tree
 var civil: bool = false                # M3-06: lives in the village: not in the HOSTILE group; set before it enters the tree
+var infant_held: bool = false               # an infant in the arms (VillageInfants): nothing may hurt who has it
 var brain_maker: Callable = Callable() # M3-06: () -> Brain instead of the archetype's own brain; set before it enters the tree
 
 var actor_id: StringName = &""
@@ -236,6 +239,7 @@ func _build_gear() -> void:
 	PaleDetail.mount(self)
 	BodyDistance.mount(self, model_root)
 	SkirtBend.mount(self, model_root)
+	FaceMoves.mount(self, model_root)
 
 
 func _take_id() -> void:
@@ -297,6 +301,8 @@ func _set_loop_phases() -> void:
 var space: ActorSpaceTuning
 var capsule_radius: float = 0.32           # of the scene's own capsule (archetype.body_radius is the AI's round number)
 var walk_rate_max: float = 1.4              # the walk clip is played at most this fast (a child's small steps come quicker)
+var stride: float = 1.0                     # legs as a share of the library's: the run clip covers that much less ground a step
+var legs: float = 1.0                       # of a body worn from `model_candidates` (legs_of): every gait covers that much ground a step
 
 
 func _scene_capsule_radius() -> float:
@@ -392,6 +398,9 @@ func _apply_skin_look() -> void:
 
 
 func _pick_variant() -> void:
+	if own_body:
+		_wears_forged = true
+		return
 	var forged: Array[PackedScene] = _forged_bodies()
 	var list: Array[PackedScene] = forged if not forged.is_empty() else archetype.models
 	_wears_forged = not forged.is_empty()
@@ -402,14 +411,30 @@ func _pick_variant() -> void:
 	if dormant and variant < 0:
 		_ahead_of = list.size()
 		_rng.state = state
+	if _wears_forged:
+		legs = legs_of(list[idx % list.size()].resource_path, archetype.model_candidates)
 	var old: Node = get_node_or_null("Model")
 	if old != null:
-		var xf: Transform3D = (old as Node3D).transform
-		old.free()
 		var fresh: Node3D = list[idx % list.size()].instantiate() as Node3D
+		fresh.transform = (old as Node3D).transform
+		old.name = "ModelBefore"
 		fresh.name = "Model"
-		fresh.transform = xf
 		add_child(fresh)
+		_hand_on(_find_skeleton(old), _find_skeleton(fresh))
+		old.free()
+
+
+## What this scene hung on the bones of its own body (the watchman's lantern and bell) goes on to the body that takes its place.
+func _hand_on(from: Skeleton3D, to: Skeleton3D) -> void:
+	if from == null or to == null:
+		return
+	for hung: Node in from.get_children():
+		if hung is BoneAttachment3D and hung.owner == self:
+			var at: BoneAttachment3D = hung as BoneAttachment3D
+			from.remove_child(at)
+			to.add_child(at)
+			at.owner = self
+			at.bone_name = at.bone_name            # found anew: the bones may be listed in another order
 
 
 ## The bodies of `model_candidates` that exist on disk (the forge delivers them one by one); empty when none does: the archetype's own models are worn.
@@ -421,6 +446,15 @@ func _forged_bodies() -> Array[PackedScene]:
 			if packed != null:
 				out.append(packed)
 	return out
+
+
+## The legs of the body at `path` as a share of those of the first of `candidates`, which the archetype's recorded clips are fitted to
+## (recorded_moves.json).
+static func legs_of(path: String, candidates: Array[String]) -> float:
+	if candidates.is_empty() or path == candidates[0] or not candidates.has(path) or not ResourceLoader.exists(candidates[0]):
+		return 1.0
+	var own: Vector2 = VillageLooks.size_of(StringName(path.get_file().get_basename()))
+	return own.x / VillageLooks.size_of(StringName(candidates[0].get_file().get_basename())).x
 
 
 func _find_skeleton(n: Node) -> Skeleton3D:
@@ -641,7 +675,7 @@ func is_child() -> bool:
 ## Nothing takes health from this body, moves it by force or kills it, and no blood (the setting, ChildRules). Its hit zones
 ## answer nobody (HitZone.receiver); the checks here catch whatever calls the body directly.
 func is_protected() -> bool:
-	return Settings.protects(actor_def)
+	return infant_held or Settings.protects(actor_def)
 
 
 ## The village may move a calm body with its own tick asleep (plan-66 A): whatever is done to it wakes it first.
@@ -1246,7 +1280,8 @@ static func gait_for(off_deg: float, now: StringName) -> StringName:
 func _gait_speed(gait: StringName) -> float:
 	if gait == &"" or not archetype.clips.has(gait) or (gait == &"advance" and _empty_handed()):
 		return 0.0                  # the step forward of a stance holds a weapon: with none in hand it walks
-	return archetype.gait_speeds.get(gait, archetype.gait_speeds.get(archetype.clips[gait], 0.0))
+	var own: float = archetype.gait_speeds.get(gait, archetype.gait_speeds.get(archetype.clips[gait], 0.0))
+	return own * legs
 
 
 ## `speed`, held to what the clip of the side or back step can carry without the feet sliding; unchanged when the body has no such clip.
@@ -1275,9 +1310,9 @@ func standing_clip() -> StringName:
 ## The clip of the moving gait `logical` carries `s` m/s without the feet sliding.
 func _carries(logical: StringName, s: float) -> bool:
 	if logical == &"walk":
-		return s >= archetype.walk_speed * 0.7 and s <= archetype.walk_speed * 1.4
+		return s >= archetype.walk_speed * legs * 0.7 and s <= archetype.walk_speed * legs * 1.4
 	if logical == &"run":
-		return s >= archetype.run_speed * 0.8 and s <= archetype.run_speed * 1.3
+		return s >= archetype.run_speed * stride * legs * 0.8 and s <= archetype.run_speed * stride * legs * 1.3
 	var own: float = _gait_speed(logical)
 	return s >= own * GAIT_RATE_MIN * 0.5 and s <= own * GAIT_RATE_MAX        # a step may creep a little
 
@@ -1299,8 +1334,16 @@ func play_locomotion() -> void:
 	var local: Vector3 = global_transform.basis.inverse() * Vector3(velocity.x, 0.0, velocity.z)
 	_gait = gait_for(rad_to_deg(atan2(local.x, -local.z)), _gait)
 	var logical: StringName = _gait
+	var calm_child: bool = is_child() and not is_fighting()
+	var pick_mps: float = s
+	if calm_child and _wish.length_squared() > 0.0625:      # a child held up jerks about: walk or run is picked by what it is after
+		pick_mps = _wish.length()
 	if _gait_speed(logical) <= 0.0:
-		if s >= (archetype.walk_speed + archetype.run_speed) * 0.55:
+		var runs: bool = pick_mps >= (archetype.walk_speed + archetype.run_speed) * 0.55
+		if calm_child:                   # between the fastest its walk clip carries and the slowest its run does
+			var alike: float = (archetype.walk_speed * walk_rate_max + archetype.run_speed * stride * 0.8) * 0.5
+			runs = pick_mps > alike + (-CHILD_GAIT_BAND if _loco_now == &"run" else CHILD_GAIT_BAND)
+		if runs:
 			logical = &"run"
 		elif _gait_speed(&"advance") > 0.0 and is_fighting():
 			logical = &"advance"
@@ -1317,9 +1360,9 @@ func play_locomotion() -> void:
 			_loco_now = logical
 			_loco_since = now
 	if logical == &"walk":
-		play(logical, clampf(s / maxf(archetype.walk_speed, 0.1), 0.7, walk_rate_max))
+		play(logical, clampf(s / maxf(archetype.walk_speed * legs, 0.1), 0.7, walk_rate_max))
 	elif logical == &"run":
-		play(logical, clampf(s / maxf(archetype.run_speed, 0.1), 0.8, 1.3))
+		play(logical, clampf(s / maxf(archetype.run_speed * stride * legs, 0.1), 0.8, 1.3))
 	else:
 		play(logical, clampf(s / maxf(_gait_speed(logical), 0.1), GAIT_RATE_MIN, GAIT_RATE_MAX))
 

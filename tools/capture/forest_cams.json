@@ -1,0 +1,72 @@
+{
+ "_comment": "The forest road from the player's eyes, for house_capture.gd --cams=forest_cams.json: firs, saplings and ferns within a few metres. pos and look are [x, metres above the ground, z].",
+ "conditions": [
+  {
+   "name": "night_lantern",
+   "hour": 23.0,
+   "lantern": true
+  },
+  {
+   "name": "noon",
+   "hour": 12.0
+  }
+ ],
+ "views": [
+  {
+   "name": "road",
+   "pos": [
+    0.0,
+    1.7,
+    230.0
+   ],
+   "look": [
+    0.0,
+    2.2,
+    215.0
+   ],
+   "fov": 70.0
+  },
+  {
+   "name": "firs_west",
+   "pos": [
+    -3.0,
+    1.7,
+    168.0
+   ],
+   "look": [
+    -12.85,
+    2.4,
+    169.74
+   ],
+   "fov": 70.0
+  },
+  {
+   "name": "firs_east",
+   "pos": [
+    0.0,
+    1.7,
+    216.0
+   ],
+   "look": [
+    8.66,
+    2.4,
+    211.0
+   ],
+   "fov": 70.0
+  },
+  {
+   "name": "ferns",
+   "pos": [
+    36.81,
+    1.4,
+    211.04
+   ],
+   "look": [
+    39.58,
+    0.3,
+    212.64
+   ],
+   "fov": 60.0
+  }
+ ]
+}

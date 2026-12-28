@@ -3,6 +3,8 @@ extends TestCase
 
 const LEG_M: float = 0.45
 const SHARE: float = 0.02
+## The shapes a villager's body has; no body has the whole table, which also holds the fighters' and the sister's.
+const VILLAGE: PackedStringArray = ["stand", "walk_l", "walk_r", "run_l", "run_r", "sit", "kneel", "half", "stoop", "guard", "plant"]
 
 var _hosts: Array[Node3D] = []
 
@@ -119,7 +121,7 @@ func test_each_table_pose_turns_on_its_own_shape_and_rest_none() -> void:
 
 func test_between_poses_and_at_most_four() -> void:
 	var tuning: SkirtBendTuning = SkirtBendTuning.load_default()
-	var host: Node3D = _host(tuning.names)
+	var host: Node3D = _host(VILLAGE)
 	var bend: SkirtBend = SkirtBend.mount(host, host)
 	var sit: int = tuning.names.find("sit")
 	_set_legs(host, _angles(tuning, sit, 0.5))

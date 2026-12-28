@@ -1,0 +1,48 @@
+{
+  "id": "dlg_housekeeper", "npc": "npc_housekeeper", "start": "in",
+  "enough": "Then I have nothing to wait for. Mind the wet floor.",
+  "shut": "I have already stood here too long today.",
+  "last": [
+    {"say": "Look at me a little longer.", "if": [{"obsessed": 1}]},
+    {"say": "Under the linen. Don't let him have it.", "if": [{"truth": "tru_names"}]},
+    {"say": "The floor isn't finished.", "if": [{"flag": "met_housekeeper"}]},
+    {"say": "I only came out for the water."}],
+  "fallout": {"lust": "Somebody asked for me. By the wall, in daylight. No, I will not say who."},
+  "nodes": [
+    {"id": "in", "fork": [
+      {"to": "linen", "if": [{"flag": "betrayed_housekeeper"}]},
+      {"to": "cold", "if": [{"status": [-2, -1]}]},
+      {"to": "after", "if": [{"truth": "tru_names"}]},
+      {"to": "again", "if": [{"flag": "met_housekeeper"}]},
+      {"to": "first"}]},
+    {"id": "cold", "say": "I have been told not to talk to you. I was glad to be told."},
+    {"id": "first", "say": "The priest is not at home. He is never at home before noon.", "silence": "breathe", "do": [{"flag": "met_housekeeper"}], "choices": [
+      {"say": "There is a page missing from the parish register.", "to": "page"},
+      {"say": "What is it like, working for him?", "to": "work"}]},
+    {"id": "again", "say": "I have a floor to finish.", "voice": [{"kind": "memory", "if": [{"said": "innkeeper/guest/silence"}], "say": "You let the innkeeper sweat in the quiet. She lives in the quiet. It won't work here."}], "silence": "step", "choices": [
+      {"say": "There is a page missing from the parish register.", "to": "page"}]},
+    {"id": "work", "say": "Quiet. He says grace, and then he says nothing until the next grace.", "to": "work_2"},
+    {"id": "page", "say": "I sweep there. I don't read there.", "voice": [{"kind": "ear", "say": "She reads. She taught herself from gravestones."}], "silence": "surprised", "choices": [
+      {"say": "On Sundays you read the gravestones aloud.", "to": "stones", "if": [{"flag": "heard_she_reads"}]},
+      {"say": "But you know which page.", "as": {"pride": "You know which page. Say it.", "ire": "I can pull up every board in there. Which page?", "avarice": "What would it cost to know which page?", "lust": "You know. I can see it on your mouth."}, "as_to": {"avarice": "spoons", "lust": "mouth"}, "to": "refuses"},
+      {"say": "Of course."}]},
+    {"id": "refuses", "say": "I know the priest counts the candles, and the spoons, and how long I stand talking to strangers. Good day.", "choices": [
+      {"cede": "lust", "whisper": "Eleven years in that house, and nobody has asked her to sit down. Ask her as if you meant it.", "say": "Stay. Let him count. I would like to look at you a little longer.", "to": "stays"}]},
+    {"id": "stays", "say": "You should not say that out here. Say it again.", "to": "tells"},
+    {"id": "tells", "say": "It was on the floor, and I swept it up. It lies under my linen. There are names on it. Every Saturday I iron on top of them.", "do": [{"find_truth": "tru_names"}, {"flag": "heard_page_swept"}]},
+    {"id": "after", "say": "You came past here again. I saw you from the window. I was at the window anyway.", "silence": "window", "choices": [
+      {"say": "I know something now. What do I do with it?", "to": "say_it", "if": [{"truth": "any"}, {"flag": "heard_to_speak", "not": true}]},
+      {"say": "Do you still iron on Saturdays?", "to": "irons"}]},
+    {"id": "say_it", "say": "Nothing happens as long as only the two of us know it. I have ironed over it for years, and nothing happened. Say it aloud, to one of the old ones. The smith, the innkeeper, the herbalist. Even him.", "do": [{"flag": "heard_to_speak"}]},
+    {"id": "irons", "say": "On Fridays now. I couldn't bear the wait."},
+    {"id": "window", "say": "Stay there a moment. In the light. Now I can say that somebody was here.", "answers_of": "after"},
+    {"id": "breathe", "say": "You may breathe in here. He is out.", "answers_of": "first"},
+    {"id": "step", "say": "If you have come to watch me scrub, the step comes next. It takes an hour.", "answers_of": "again"},
+    {"id": "surprised", "say": "You are not surprised. Everybody else is surprised when I say that.", "answers_of": "page"},
+    {"id": "spoons", "say": "He counts the spoons. Do you think he doesn't count me?", "to": "refuses"},
+    {"id": "work_2", "say": "When he is out, the sacristan comes and takes the robe away to brush it. It comes back warm.", "do": [{"flag": "heard_robe_warm"}]},
+    {"id": "stones", "say": "Softly. I read them softly. Nobody else says their names any more.", "to": "tells"},
+    {"id": "linen", "say": "He has been through my linen. He folded it again, and he folded it badly. Only you knew. I would like you to go now."},
+    {"id": "mouth", "say": "Don't look there. Nobody looks there.", "to": "refuses"}
+  ]
+}

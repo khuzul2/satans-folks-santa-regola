@@ -155,7 +155,7 @@ func test_villagers_wear_different_bodies() -> void:
 	for a: CombatActor in made:
 		bodies[(a.get_node("Model") as Node).scene_file_path] = true
 	assert_eq(bodies.size(), 3, "three villagers, three bodies: %s" % str(bodies.keys()))
-	assert_eq(YardFights.villager_archetype().models.size(), 5, "all five bodies listed")
+	assert_eq(YardFights.villager_archetype().model_candidates.size(), 5, "all five bodies listed")
 	var seen: Dictionary[String, bool] = {}
 	for round_index: int in range(5):
 		for a: CombatActor in _yard.start_fight(YardFights.FIGHT_VILLAGERS_3):

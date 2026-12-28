@@ -5,13 +5,18 @@ extends RefCounted
 ## Every problem is one line `fail <rule> <detail>`; the rule names are the fixture names in
 ## tests/fixtures/validate/content/.
 
+const MAX_PLAIN_CHOICES: int = 4
+const MAX_OFFERS: int = 7                # with the way out, eight rows: the number keys 1 to 8
+const SERVICES: Array[StringName] = [&"heal"]
+const BODILESS_VOICES: Array[String] = ["npc_unholy", "npc_box_guest"]     # who speaks in the confessional and is no actor
 ## Property -> what the id refers to. A reference may name any definition (`any`).
 const REF_SINGLE: Array[String] = [
 	"combat_profile", "schedule_id", "weapon_id", "item_id", "truth_id", "deed_id", "place_id",
-	"output_id", "ammo_item", "npc_id", "witness_id", "second_source_id",
+	"output_id", "ammo_item", "npc_id", "witness_id", "second_source_id", "shop_id",
 ]
-const REF_ARRAY: Array[String] = ["loot", "move_ids", "next_moves"]
+const REF_ARRAY: Array[String] = ["loot", "move_ids", "next_moves", "among"]
 const REF_DICT_KEYS: Array[String] = ["ingredients", "inputs"]
+const POIS_PATH: String = "res://content_src/world/pois.json"     # a Truth's second source may be such a place
 const SCRIPT_VARIABLE: int = 4096     # PROPERTY_USAGE_SCRIPT_VARIABLE
 
 var failures: Array[String] = []
@@ -47,6 +52,8 @@ func run(content_dir: String, text_dir: String, deeds_file: String, waivers_file
 			_check_truth(res as TruthDef)
 		elif res is DialogueDef:
 			_check_dialogue(res as DialogueDef)
+		elif res is ShopDef:
+			_check_shop(res as ShopDef)
 		elif res is RitualDef:
 			_check_ritual(res as RitualDef)
 	_check_motion()
@@ -165,7 +172,7 @@ func _walk(res: Resource, owner: String) -> void:
 		var v: Variant = res.get(name)
 		if name.ends_with("_key"):
 			_check_text_key(str(v), owner, name)
-		elif name in REF_SINGLE:
+		elif name in REF_SINGLE and not (name == "npc_id" and _is_bodiless(res, str(v))):
 			_check_ref(str(v), owner, name)
 		if v is Array:
 			var arr: Array = v
@@ -185,6 +192,10 @@ func _walk(res: Resource, owner: String) -> void:
 			_walk(child, owner)
 
 
+static func _is_bodiless(res: Resource, npc_id: String) -> bool:
+	return res is DialogueDef and (res as DialogueDef).box != &"" and BODILESS_VOICES.has(npc_id)
+
+
 func _check_text_key(key: String, owner: String, field: String) -> void:
 	if key.is_empty() or text_keys.has(key):
 		return
@@ -199,10 +210,21 @@ func _check_ref(target: String, owner: String, field: String) -> void:
 	if target.is_empty():
 		return
 	if not defs.has(StringName(target)):
+		if field == "second_source_id" and _is_poi(target):
+			return
 		if target in waived_refs:
 			waived_used += 1
 			return
 		fail("missing_reference", "%s.%s -> %s" % [owner, field, target])
+
+
+func _is_poi(id: String) -> bool:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(POIS_PATH))
+	if not (parsed is Dictionary):
+		return false
+	var file: Dictionary = parsed
+	var list: Array = file.get("pois", [])
+	return list.any(func(p: Dictionary) -> bool: return str(p.get("id", "")) == id)
 
 
 func _check_actor(a: ActorDef) -> void:
@@ -266,16 +288,116 @@ func _check_dialogue(d: DialogueDef) -> void:
 					ends = true
 			if n.choices.is_empty() and n.next_id != &"" and can_end.has(n.next_id):
 				ends = true
+			if n.text_key != &"" and not n.choices.is_empty():
+				ends = true                      # "Leave..." stands under all answers
 			if ends:
 				can_end[id] = true
 				changed = true
 	for id: StringName in reach:
 		if not can_end.has(id):
 			fail("dialogue_no_exit", "%s node %s has no way to end the conversation" % [d.id, id])
+	_check_talk(d)
+	_check_counters(d, nodes)
+
+
+## The rules of a conversation (studio/talk/plan.md): a fork always leads on, nobody is stuck or faced with more than four
+## answers ("Say nothing..." and "Leave..." stand under them; in a dream, where nobody is shut out, silence always leads to a
+## line), one temptation a line, and nothing is done in a dream. A node without a text is a fork.
+func _check_talk(d: DialogueDef) -> void:
+	var speaker: ActorDef = (defs[d.npc_id] as ActorDef) if defs.has(d.npc_id) else null
+	var child: bool = speaker != null and not CedeRules.talk_target_allowed(speaker)
+	for n: DialogueNode in d.nodes:
+		var at: String = "%s node %s" % [d.id, n.id]
+		if d.dream:
+			_check_dream_effects(n.effects, at)
+		if n.text_key == &"":
+			var last: DialogueChoice = null if n.choices.is_empty() else n.choices[n.choices.size() - 1]
+			if last == null or not last.conditions.is_empty():
+				fail("dialogue_fork", "%s is a fork without a last branch that has no conditions" % at)
+			continue
+		if d.dream and (not n.voice.is_empty() or n.choices.any(func(c: DialogueChoice) -> bool: return not c.by_sin.is_empty())):
+			fail("dialogue_dream", "%s has a voice or a sin's wording in a dream" % at)
+		var plain: int = 0
+		var forced: int = 0
+		for c: DialogueChoice in n.choices:
+			if d.dream:
+				_check_dream_effects(c.effects, at)
+			if c.cede_sin >= 0:
+				forced += 1
+				if child or (c.cede_sin == Enums.Sin.LUST and speaker != null and not CedeRules.lust_target_allowed(speaker)):
+					fail("dialogue_tempts_forbidden", "%s tempts with a person who may never be part of it" % at)
+			else:
+				plain += 1
+		if d.dream and not n.choices.is_empty() and n.silence_id == &"":
+			fail("dialogue_dream_silence", "%s has answers and no line for a silence" % at)
+		if plain > MAX_PLAIN_CHOICES:
+			fail("dialogue_choice_count", "%s has %d answers, at most %d" % [at, plain, MAX_PLAIN_CHOICES])
+		if forced > 1:
+			fail("dialogue_two_cedes", "%s has %d answers that a sin forces, at most one" % [at, forced])
+		if d.dream and forced > 0:
+			fail("dialogue_dream", "%s tempts in a dream" % at)
+
+
+func _check_dream_effects(effects: Array[Eff], at: String) -> void:
+	for e: Eff in effects:
+		if e is EffDeed or e is EffStanding or e is EffFindTruth or e is EffSpeakTruth:
+			fail("dialogue_dream", "%s does a deed, Standing or a Truth in a dream" % at)
+
+
+## A counter has a shop of its speaker and no answers of its own; only a forced avarice choice buys, and only where a counter
+## sends those who cannot pay.
+func _check_counters(d: DialogueDef, nodes: Dictionary[StringName, DialogueNode]) -> void:
+	var poor: Dictionary[StringName, bool] = {}
+	for n: DialogueNode in d.nodes:
+		if n.poor_id != &"":
+			poor[n.poor_id] = true
+	for n: DialogueNode in d.nodes:
+		var at: String = "%s node %s" % [d.id, n.id]
+		if n.shop_id != &"":
+			if not n.choices.is_empty() or n.text_key == &"" or d.dream:
+				fail("dialogue_trade", "%s is a counter and has answers of its own, no words, or is in a dream" % at)
+			if defs.has(n.shop_id) and (not (defs[n.shop_id] is ShopDef) or (defs[n.shop_id] as ShopDef).npc_id != d.npc_id):
+				fail("dialogue_trade", "%s sells from %s, which is not the speaker's shop" % [at, n.shop_id])
+		elif n.poor_id != &"":
+			fail("dialogue_trade", "%s has a node for the poor and no counter" % at)
+		for c: DialogueChoice in n.choices:
+			if c.buys and (c.cede_sin != Enums.Sin.AVARICE or (nodes.has(n.id) and not poor.has(n.id) and not _branch_of(nodes, poor, n.id))):
+				fail("dialogue_trade", "%s buys without Avarice, or no counter sends the poor there" % at)
+
+
+## True when `id` is a branch of a fork that a counter sends the poor to.
+func _branch_of(nodes: Dictionary[StringName, DialogueNode], forks: Dictionary[StringName, bool], id: StringName) -> bool:
+	for f: StringName in forks:
+		if nodes.has(f) and nodes[f].text_key == &"":
+			for c: DialogueChoice in nodes[f].choices:
+				if c.next_id == id:
+					return true
+	return false
+
+
+func _check_shop(s: ShopDef) -> void:
+	if s.offers.is_empty() or s.offers.size() > MAX_OFFERS:
+		fail("shop_offer", "%s has %d offers, 1 to %d" % [s.id, s.offers.size(), MAX_OFFERS])
+	for i: int in range(s.offers.size()):
+		var o: ShopOffer = s.offers[i]
+		var at: String = "%s offer %d" % [s.id, i + 1]
+		var thing: bool = o.item_id != &"" or o.weapon_id != &""
+		if thing == (o.service != &"") or (o.service != &"" and (not SERVICES.has(o.service) or o.name_key == &"")):
+			fail("shop_offer", "%s must be an item or weapon, or a known service with a name" % at)
+		if o.price < 1 or o.count < 1 or o.forced_price < 0 or o.forced_price > o.price:
+			fail("shop_offer", "%s has price %d, forced %d, count %d" % [at, o.price, o.forced_price, o.count])
+		if o.stock < 0 or (o.stock > 0 and o.restock_cycles < 1):
+			fail("shop_offer", "%s has a stock of %d that comes back after %d days" % [at, o.stock, o.restock_cycles])
 
 
 func _nexts(n: DialogueNode) -> Array[StringName]:
 	var out: Array[StringName] = []
+	if n.poor_id != &"":
+		out.append(n.poor_id)
+	if n.silence_id != &"":
+		out.append(n.silence_id)
+	for c: DialogueChoice in n.choices:
+		out.append_array(c.by_sin_next.values())
 	if n.choices.is_empty():
 		out.append(n.next_id)
 	for c: DialogueChoice in n.choices:

@@ -18,6 +18,8 @@ var buffer: InputBuffer = InputBuffer.new()
 var tuning: PlayerTuning
 var _mouse_motion: Vector2 = Vector2.ZERO
 var _key_slot: int = 0                    # number keys 5-9 (the actions cover 1-4)
+var _nav: int = 0                         # pad d-pad up or down since the last poll
+var _dpad: bool = false                   # any d-pad press since the last poll
 
 
 func setup(t: PlayerTuning) -> void:
@@ -40,6 +42,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key: InputEventKey = event as InputEventKey
 	if key != null and key.pressed and not key.echo and key.physical_keycode >= KEY_5 and key.physical_keycode <= KEY_9:
 		_key_slot = key.physical_keycode - KEY_0
+	var pad_button: InputEventJoypadButton = event as InputEventJoypadButton
+	if pad_button != null and pad_button.pressed and pad_button.button_index >= JOY_BUTTON_DPAD_UP \
+			and pad_button.button_index <= JOY_BUTTON_DPAD_RIGHT:
+		_dpad = true
+		if pad_button.button_index == JOY_BUTTON_DPAD_UP:
+			_nav = -1
+		elif pad_button.button_index == JOY_BUTTON_DPAD_DOWN:
+			_nav = 1
 	var motion: InputEventMouseMotion = event as InputEventMouseMotion
 	if motion != null and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not BackgroundMode.active():
 		_mouse_motion += motion.relative
@@ -70,6 +80,10 @@ func poll(delta: float) -> PlayerCommand:
 			cmd.released[a] = true
 	cmd.slot = _key_slot
 	_key_slot = 0
+	cmd.nav = _nav
+	cmd.from_pad = _dpad
+	_nav = 0
+	_dpad = false
 	for i: int in range(SLOT_ACTIONS.size()):
 		if cmd.is_pressed(SLOT_ACTIONS[i]):
 			cmd.slot = i + 1

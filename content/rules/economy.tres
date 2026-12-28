@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="EconomyTuning" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/economy_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+start_pennies = 12
+rent_per_night = 2
+rent_prepaid_nights = 3
+heal_herbalist_price = 6
+heal_inn_s = 30.0
+heal_herbalist_s = 15.0
+errand_min = 3
+errand_max = 6
+pelt_min = 2
+pelt_max = 8
+avarice_trade_price_factor = 0.5
+status_price_factor = Dictionary[int, float]({
+-2: 1.25,
+-1: 1.25,
+0: 1.0,
+1: 0.9,
+2: 0.75
+})

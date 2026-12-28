@@ -2,9 +2,9 @@ extends TestCase
 ## The music and effects volume sliders: bus routing, the settings file and the pause menu.
 ## Nothing here writes user://settings.cfg: files go to their own path and the menu is never closed.
 
-const BUSES: Array[StringName] = [&"Master", &"Music", &"Sfx"]
-const EFFECT_BUSES: Array[StringName] = [&"Ambience", &"World", &"Voice", &"UI", &"Bells", &"Combat"]
-const KEYS: Array[String] = ["master_volume", "music_volume", "sfx_volume"]
+const BUSES: Array[StringName] = [&"Master", &"Music", &"Sfx", &"Voice"]
+const EFFECT_BUSES: Array[StringName] = [&"Ambience", &"World", &"UI", &"Bells", &"Combat"]
+const KEYS: Array[String] = ["master_volume", "music_volume", "sfx_volume", "voice_volume"]
 
 ## A file per process: a test run is split over several, and they share user://.
 static var TMP: String = "user://test_volume_%d.cfg" % OS.get_process_id()
@@ -65,12 +65,12 @@ func test_every_bus_reaches_master_through_sfx_or_music() -> void:
 		var send: StringName = AudioServer.get_bus_send(i)
 		var at: int = AudioServer.get_bus_index(send)
 		assert_true(at >= 0 and at < i, "%s sends to a lower index" % AudioServer.get_bus_name(i))
-	for bus_name: StringName in [&"Sfx", &"Music"]:
+	for bus_name: StringName in [&"Sfx", &"Music", &"Voice"]:
 		assert_eq(AudioServer.get_bus_send(AudioServer.get_bus_index(bus_name)), &"Master", String(bus_name))
 	for bus_name: StringName in EFFECT_BUSES:
 		assert_eq(AudioServer.get_bus_send(AudioServer.get_bus_index(bus_name)), &"Sfx", String(bus_name))
 	assert_eq(AudioServer.get_bus_send(AudioServer.get_bus_index(&"Drone")), &"Music")
-	assert_eq(AudioServer.bus_count, EFFECT_BUSES.size() + 4, "Master, Sfx, Music, Drone and the effects")
+	assert_eq(AudioServer.bus_count, EFFECT_BUSES.size() + 5, "Master, Sfx, Music, Voice, Drone and the effects")
 
 
 func test_no_cue_goes_straight_to_master() -> void:
@@ -87,7 +87,7 @@ func test_no_cue_goes_straight_to_master() -> void:
 
 func test_each_slider_moves_its_own_bus_only() -> void:
 	var menu: PauseMenu = _menu()
-	var sliders: Array[HSlider] = [menu.volume_slider, menu.music_slider, menu.sfx_slider]
+	var sliders: Array[HSlider] = [menu.volume_slider, menu.music_slider, menu.sfx_slider, menu.voice_slider]
 	for i: int in range(sliders.size()):
 		assert_almost(sliders[i].step, 0.05)
 		sliders[i].value = 0.5
@@ -206,7 +206,8 @@ func test_the_new_rows_sit_under_volume_in_the_focus_chain() -> void:
 		var menu: PauseMenu = _menu()
 		assert_eq(menu.volume_slider.get_node(menu.volume_slider.focus_neighbor_bottom), menu.music_slider)
 		assert_eq(menu.music_slider.get_node(menu.music_slider.focus_neighbor_bottom), menu.sfx_slider)
-		assert_eq(menu.sfx_slider.get_node(menu.sfx_slider.focus_neighbor_bottom), menu.gameplay_button)
+		assert_eq(menu.sfx_slider.get_node(menu.sfx_slider.focus_neighbor_bottom), menu.voice_slider)
+		assert_eq(menu.voice_slider.get_node(menu.voice_slider.focus_neighbor_bottom), menu.player_voice_button)
 		assert_eq(menu.gameplay_button.get_node(menu.gameplay_button.focus_neighbor_bottom), menu.picture_button)
 		# The gore row and the test switch are on the Gameplay page, the gore row between the mouse rows and the switch.
 		var under: Control = menu.sensitivity_slider.get_node(menu.sensitivity_slider.focus_neighbor_bottom) as Control   # invert Y
@@ -219,6 +220,8 @@ func test_the_new_rows_sit_under_volume_in_the_focus_chain() -> void:
 			assert_eq(gore.get_node(gore.focus_neighbor_top), menu.difficulty_button)
 			under = gore.get_node(gore.focus_neighbor_bottom) as Control
 		assert_true((under as Button).text.begins_with(tr("UI_CHILDREN_HARM")), "the children switch; exact %s" % exact)
+		under = under.get_node(under.focus_neighbor_bottom) as Control
+		assert_true((under as Button).text.begins_with(tr("UI_SINGLE_PRESS")), "the single timed press; exact %s" % exact)
 		under = under.get_node(under.focus_neighbor_bottom) as Control
 		var doors: Button = under as Button
 		assert_true(doors != null and doors.text.begins_with(tr("UI_TEST_DOORS")), "the test switch for doors comes next; exact %s" % exact)

@@ -17,6 +17,9 @@ const SQUEEZE_ALONE_M: float = 0.55         # ...unless another is this near in 
 var mood: RefCounted = null                 # M3-05: `tick(delta) -> bool`, true while a reaction owns the body; null = none
 var routine_paused: bool = false            # set by whoever takes the body; `resume_routine` gives it back
 var coming_out: bool = false                # called out of a house (P3-140): nothing takes the body until it is through the door
+var talking: bool = false                   # in a conversation with the player (TalkService): stands or sits, and faces them
+var heed_left_s: float = 0.0               # spoken to in passing (SmallTalk): stands this long and faces the player
+var errand: FalloutErrand = null            # moves the body while the routine is paused (an Obsessed person who follows or waits)
 
 # The order of the VillageDirector for this tick.
 var goal: Vector3 = Vector3.INF             # INF = stand where you are
@@ -72,8 +75,8 @@ func on_ally_died(ally: CombatActor) -> void:
 		if not witness.noticers(ally.global_position, Enums.WitnessKind.SIGHT, ally.actor_id).has(actor.actor_id) \
 				and not witness.noticers(ally.global_position, Enums.WitnessKind.SOUND, ally.actor_id).has(actor.actor_id):
 			return
-	if actor.is_child():
-		_run_off()
+	if actor.is_child() or actor.infant_held:
+		_run_off()                               # home, not HumanoidBrain's flight straight away from the dead
 		return
 	super.on_ally_died(ally)
 	if state == S.FLEE or (state == S.DISABLED and fled):
@@ -90,10 +93,12 @@ func on_recovered() -> void:
 func tick(delta: float) -> void:
 	if state == S.DEAD:
 		return
-	if mood != null and not coming_out and mood.call(&"tick", delta) == true:
+	if mood != null and not coming_out and not talking and mood.call(&"tick", delta) == true:
 		actor.holds_place = false
+		heed_left_s = 0.0
 		return
 	if provoked:
+		heed_left_s = 0.0
 		actor.holds_place = false
 		super.tick(delta)
 		_calm_s += delta
@@ -103,10 +108,34 @@ func tick(delta: float) -> void:
 	if actor.body != CombatActor.Body.LIVE:
 		return
 	state_time += delta
+	if talking:
+		_listen(delta)
+		return
+	if heed_left_s > 0.0:
+		heed_left_s -= delta
+		_listen(delta)
+		return
 	if routine_paused:
-		actor.play_locomotion()
+		if errand != null:
+			errand.step(actor, delta)
+		else:
+			actor.play_locomotion()
 		return
 	_routine(delta)
+
+
+func _listen(delta: float) -> void:
+	actor.holds_place = true
+	if actor.seated:
+		actor.play(&"act_sit")
+		return
+	var player: Node3D = actor.target()
+	if player != null:
+		actor.turn_toward(player.global_position, delta)
+	if actor.horizontal_speed() > 0.25:
+		actor.play_locomotion()
+	else:
+		actor.play(&"idle")
 
 
 ## People standing round a place push a walker back from its middle, round and round: when one has come no nearer for a moment, one

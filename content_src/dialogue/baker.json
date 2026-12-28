@@ -1,0 +1,73 @@
+{
+  "id": "dlg_baker", "npc": "npc_baker", "start": "in",
+  "enough": "Lovely. And who am I going to tell that to?",
+  "shut": "I've got something in the oven. It isn't rising, but it's in there.",
+  "last": [
+    {"say": "The basket. Somebody has to take the basket up.", "if": [{"flag": "baker_told_of_loaves"}]},
+    {"say": "Wait till they hear about this.", "if": [{"flag": "met_baker"}]},
+    {"say": "It smells burnt. Can you smell that?"}],
+  "fallout": {"pride": "Somebody gave me orders in my own bakery. I have told eleven people, and I'm not finished."},
+  "nodes": [
+    {"id": "in", "fork": [
+      {"to": "burnt", "if": [{"flag": "flour_burned"}]},
+      {"to": "bloody", "if": [{"blood": 0.3}]},
+      {"to": "cold", "if": [{"status": [-2, -2]}]},
+      {"to": "after", "if": [{"flag": "baker_told_of_loaves"}]},
+      {"to": "again", "if": [{"flag": "met_baker"}]},
+      {"to": "first"}]},
+    {"id": "burnt", "say": "There's no bread. The flour went up in the night, and somebody saw you with the light in your hand. I've told eleven people that it can't have been you. I'm the only one who says so."},
+    {"id": "bloody", "say": "You've blood on you. I didn't see it. I'll say I didn't see it to everybody I meet.", "to": "bloody_on"},
+    {"id": "bloody_on", "fork": [
+      {"to": "cold", "if": [{"status": [-2, -2]}]},
+      {"to": "after", "if": [{"flag": "baker_told_of_loaves"}]},
+      {"to": "again", "if": [{"flag": "met_baker"}]},
+      {"to": "first"}]},
+    {"id": "cold", "say": "I don't talk to you. I talk about you. That's all day's work as it is."},
+    {"id": "first", "say": "So that's what you look like! They told me you were taller, and that you had a cough.", "silence": "cough", "do": [{"flag": "met_baker"}], "choices": [
+      {"say": "Who told you that?", "to": "who"},
+      {"say": "Why is the bread flat?", "to": "flat"}]},
+    {"id": "again", "say": "Stay a moment, tell me something. I've been up since half past four and nobody has died.", "voice": [{"kind": "memory", "if": [{"said": "innkeeper/refuses/cede"}], "say": "He knows about the innkeeper already. He has made it better in the telling."}], "silence": "something", "choices": [
+      {"say": "Do you want to hear something?", "to": "news", "if": [{"may_tell_rumour": true}]},
+      {"say": "What do they say in the village?", "to": "who"},
+      {"say": "Why is the bread flat?", "as": {"pride": "I have eaten better bread off a floor. Explain yourself.", "ire": "Flat again. What are you doing to it?", "avarice": "You charge the full penny for half a loaf?", "lust": "Strong arms, and nothing to show for it."}, "as_to": {"pride": "floor", "avarice": "penny", "lust": "arms"}, "to": "flat"},
+      {"say": "You carry a basket up the north path.", "to": "basket", "if": [{"said": "sacristan/sees/1"}]}]},
+    {"id": "who", "say": "Everybody, and none of them, if you ask. The smith's nails are getting shorter, the innkeeper makes a bed for nobody, and the housekeeper looks out of the window. I name no names.", "do": [{"flag": "heard_bed_for_nobody"}], "to": "who_2"},
+    {"id": "flat", "say": "It has never risen. Not mine, not my father's, not his father's. We killed a bishop with bread here once. Old bread. I think it took offence.", "silence": "bishop", "choices": [
+      {"say": "You bake more than you sell.", "to": "basket"},
+      {"say": "It fills the belly."}]},
+    {"id": "basket", "say": "Foxes. I feed the foxes. Why, what have you heard?", "voice": [{"kind": "ear", "say": "He counts the loaves as he sets them down. He always sets down one too few, and goes back."}], "silence": "foxes", "choices": [
+      {"say": "Foxes don't fold a cloth in four.", "to": "in_four", "if": [{"flag": "heard_cloth_folded"}]},
+      {"say": "Foxes don't fold the cloth.", "to": "refuses"},
+      {"say": "Lucky foxes."}]},
+    {"id": "refuses", "say": "Then they're tidy foxes! What do you want, to spoil a man's morning?", "choices": [
+      {"cede": "pride", "whisper": "Foxes. He tells you a tale he would tell a child. Are you a child?", "say": "Look at me when I ask you something. Who eats it?", "to": "tells", "do": [{"flag": "baker_told_of_loaves"}]},
+      {"say": "Nothing. Good bread."}]},
+    {"id": "tells", "say": "I don't know! I don't know who. I put it by the timber, and in the morning it's gone, and the cloth is folded.", "to": "tells_2"},
+    {"id": "tells_2", "say": "My mother folded in four. She went in with the others. She took her apron with her, as if she'd be back for supper."},
+    {"id": "after", "say": "You haven't told anybody. I'd have heard. I hear everything, and I haven't heard that.", "silence": "thanks", "choices": [
+      {"say": "Do you want to hear something?", "to": "news", "if": [{"may_tell_rumour": true}]},
+      {"say": "Give me the cloth. I'll take it up there.", "to": "cloth", "if": [{"flag": "baker_gave_cloth", "not": true}]},
+      {"say": "What do they say in the village?", "to": "who"}]},
+    {"id": "cough", "say": "No cough. Well, that's a disappointment. Don't worry, I'll say you were pale.", "answers_of": "first"},
+    {"id": "something", "say": "Nothing? That's something too. By noon you'll have a secret.", "answers_of": "again"},
+    {"id": "bishop", "say": "With stones first. The bread was afterwards, when they'd run out. Nobody tells that part.", "answers_of": "flat"},
+    {"id": "foxes", "say": "Foxes, I said. Why does nobody ever answer when I say foxes?", "answers_of": "basket"},
+    {"id": "thanks", "say": "I'll give you a loaf for that. No, you're right. That's no thanks."},
+    {"id": "floor", "say": "Off a floor! Which floor? Whose? Now that I'd like to hear.", "to": "flat"},
+    {"id": "penny", "say": "It weighs the same. The hole is what's missing, and I don't charge for the hole.", "to": "flat"},
+    {"id": "who_2", "say": "And the smith says he never asks what a chain is for! My father lay awake that whole night from the hammering. He said it sounded like three.", "do": [{"flag": "heard_three_hammered"}]},
+    {"id": "in_four", "say": "Who saw that? From up there? And all these years he has let me say foxes.", "to": "tells", "do": [{"flag": "baker_told_of_loaves"}]},
+    {"id": "cloth", "say": "It's clean. It's always clean when it comes back. Don't call out, up there. I called once, and it went so quiet.", "do": [{"flag": "baker_gave_cloth"}, {"item": "itm_cloth"}]},
+    {"id": "news", "say": "Do I want to! Wait, I'll put this down. Now. Slowly, from the beginning, and don't leave out who was there.", "silence": "waiting", "choices": [
+      {"say": "The smith waters his iron.", "to": "news_smith", "if": [{"npc_dead": "npc_blacksmith", "not": true}]},
+      {"say": "Somebody lies in the bed that the innkeeper makes.", "to": "news_bed", "if": [{"npc_dead": "npc_innkeeper", "not": true}]},
+      {"say": "The herbalist talks to her jars.", "to": "news_witch", "if": [{"npc_dead": "npc_herbalist", "not": true}]},
+      {"say": "The sacristan rings the hours wrong on purpose.", "to": "news_bell", "if": [{"npc_dead": "npc_sacristan", "not": true}]}]},
+    {"id": "waiting", "say": "You're doing that on purpose. That's cruel, do you know that?"},
+    {"id": "news_smith", "say": "Waters it! How does one water iron? No, don't tell me, I'll find out as I tell it.", "do": [{"rumour": "rum_smith"}]},
+    {"id": "news_bed", "say": "Lies in it? Lying down? I knew it. I have always said nobody, but I never said it with conviction.", "do": [{"rumour": "rum_bed"}]},
+    {"id": "news_witch", "say": "Well, who else would she talk to? But do they answer? I'll say that they answer.", "do": [{"rumour": "rum_witch"}]},
+    {"id": "news_bell", "say": "On purpose! Then I've been getting up too early for nineteen years. Oh, he'll hear about that.", "do": [{"rumour": "rum_bell"}]},
+    {"id": "arms", "say": "Get along with you. I've flour on, and it shows where people put their hands.", "to": "flat"}
+  ]
+}

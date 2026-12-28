@@ -251,14 +251,16 @@ func test_up_and_down_walk_every_row_in_order() -> void:
 			seen.append(at)
 			if at == menu.back_button:
 				break
-		assert_eq(seen.size(), 14, "display mode, graphics, 4 sliders, Gameplay, gamma and contrast, the preset, 4 film sliders, Back; exact %s" % exact)
-		assert_eq(seen.slice(8, 13), [menu.film_button, menu.strength_slider, menu.size_slider, menu.corners_slider,
+		assert_eq(seen.size(), 16, "display mode, graphics, 5 sliders, the player's voice, Gameplay, gamma and contrast, the preset, 4 film sliders, Back; exact %s" % exact)
+		assert_eq(seen.slice(10, 15), [menu.film_button, menu.strength_slider, menu.size_slider, menu.corners_slider,
 				menu.edges_slider])
 		assert_eq(seen[0], menu.window_button)
 		assert_eq(seen[1], menu.graphics_button)
 		assert_eq(seen[5], menu.sfx_slider)
-		assert_eq(seen[6], menu.gameplay_button)
-		assert_eq(seen[7], menu.picture_button)
+		assert_eq(seen[6], menu.voice_slider)
+		assert_eq(seen[7], menu.player_voice_button)
+		assert_eq(seen[8], menu.gameplay_button)
+		assert_eq(seen[9], menu.picture_button)
 		var rows: Array[Control] = []
 		var row: Control = menu.gameplay_back_button
 		for i: int in range(20):
@@ -267,7 +269,7 @@ func test_up_and_down_walk_every_row_in_order() -> void:
 			if row == menu.gameplay_back_button:
 				break
 		var more: int = 1 if exact else 0
-		assert_eq(rows.size(), 6 + more, "sensitivity, invert, difficulty, gore, children, test doors, Back; exact %s" % exact)
+		assert_eq(rows.size(), 7 + more, "sensitivity, invert, difficulty, gore, children, single press, test doors, Back; exact %s" % exact)
 		assert_eq(rows[0], menu.sensitivity_slider)
 		if exact:
 			var gore: Button = rows[3] as Button

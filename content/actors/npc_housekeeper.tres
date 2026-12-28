@@ -17,3 +17,4 @@ poise_max = 100.0
 weapon_id = &""
 schedule_id = &"sch_npc_housekeeper"
 faction = 0
+can_lust = true

@@ -51,6 +51,14 @@ const SPOT_PER_RING: int = 16
 const SPOT_SHARED_M: float = 11.0           # two places this near may want the same floor
 const NEIGHBOUR_M: float = 4.5              # who stands this near at some hour should not wear the same body
 const NEIGHBOUR_STEP_H: float = 0.25
+const SAME_ROOF_WEIGHT: float = 1000.0      # two of one house in the very same look...
+const SAME_WORK_WEIGHT: float = 100.0       # ...of one place of work...
+const NEAR_WEIGHT: float = 10.0             # ...or a quarter of an hour side by side
+const SAME_FACE_SHARE: float = 0.02         # the same face in another dye costs this share of it
+const DRESS_PASSES: int = 4
+const OFF_WORK: Array[StringName] = [&"sleep", &"eat", &"rest", &"pray", &"talk", &"drink"]
+const NO_FOLDED_ARMS: Array[StringName] = [&"en_villager_film", &"en_folk_baker", &"en_folk_carter", &"en_folk_hunter", &"en_child_b3"]
+const SIT_HIP_M: float = 0.54               # the pelvis of Sitting_Idle over the floor, on the library's legs
 const TOGETHER_S: float = 10.0              # set out this near in time from one place: one beside the other
 const TOGETHER_WEIGHT: float = 12.0         # ...which counts as much as this many quarter hours standing near
 const START_SPREAD_S: float = 4.0
@@ -107,7 +115,11 @@ class Person:
 	var walked_m: float = 0.0               # how far along `way` the body has come
 	var out_m: float = 0.0                  # where the way comes out of the house it starts in
 	var in_m: float = 0.0                   # where it reaches the door of the house it ends in; else its length
-	var look: int = 0                       # which of the villager bodies
+	var look: int = 0                       # which look (VillageLooks.all_looks; a child: VillageLooks.child_look)
+	var wear: VillageLooks.Look             # the film body (and dye, of a grown one); null: the content's own body
+	var stride: float = 1.0                 # the body's legs as a share of the library's: it covers that much ground a step
+	var height: float = 1.0                 # ...and its height as a share of the villager body's
+	var old: bool = false
 	var spot: int = 0                       # which standing spot of the destination
 	var body: CombatActor
 	var brain: VillagerBrain
@@ -128,6 +140,7 @@ class Person:
 	var light: bool = false                 # VillageLight has the body; walked_m is then where on the way it is
 	var slept_tick: int = 0                 # when it last took it
 	var aside: Vector3 = Vector3.ZERO       # ...and how far off the way it has stepped for somebody
+	var behind: bool = false                # ...and is so close behind one who goes the same way that it waits a little
 	var full_until: int = 0                 # tick
 	var near: bool = false
 	var aimed: bool = false
@@ -166,6 +179,8 @@ var body_limit: int = ALL_BODIES            # bodies of all actors together
 var full_limit: int = BODY_LIMIT            # ...of which this many may be full (a blow or a door makes anybody full)
 var levels: VillageLight
 var children: VillageChildren
+var nursing: VillageInfants               # who carries an infant, and the cradles
+var flock: VillageFlock                     # the goats and sheep, or null (VillageFlockTuning.flock_present)
 
 var last_usec: int = 0
 var max_usec: int = 0
@@ -175,6 +190,7 @@ var _places: Dictionary[StringName, PlaceDef] = {}
 var _at: Dictionary[StringName, Vector3] = {}            # where the way to a place ends: its spot, or in front of its door
 var _ways: Dictionary[StringName, PackedVector3Array] = {}
 var _people: Array[Person] = []
+var looks: VillageLooks = VillageLooks.load_default()
 var _by_id: Dictionary[StringName, Person] = {}
 var _doors: Dictionary[StringName, Door] = {}
 var _door_users: Dictionary[StringName, int] = {}
@@ -224,11 +240,17 @@ func _ready() -> void:
 	Bus.noise_made.connect(_on_noise)
 	levels = VillageLight.new(self)
 	children = VillageChildren.new(self, _village)
+	nursing = VillageInfants.new(self, _village)
 	_opener = Node3D.new()
 	_opener.name = "DoorOpener"
 	add_child(_opener)
+	var flock_tuning: VillageFlockTuning = load(VillageFlockTuning.PATH) as VillageFlockTuning
+	if flock_tuning.flock_present:
+		flock = VillageFlock.new(self, flock_tuning)       # before the roster: it has a say in the herders' days
 	_load_places()
 	_load_roster()
+	if flock != null:
+		add_child(flock)
 	_prewarm()
 
 
@@ -286,6 +308,19 @@ func is_indoors(id: StringName) -> bool:
 
 func is_asleep(id: StringName) -> bool:
 	return is_indoors(id) and slot_of(id).activity == ScheduleRules.ACTIVITY_SLEEP
+
+
+## True while their day has them on watch duty, at the post or on the way to it.
+func on_watch(id: StringName) -> bool:
+	var p: Person = _person(id)
+	if p == null or p.dead or p.slot == null:
+		return false
+	if p.slot.from_place == p.slot.to_place:
+		return p.slot.activity == &"watch"
+	for leg: ScheduleRules.Leg in p.day:
+		if leg.from_place == p.slot.from_place and leg.to_place == p.slot.to_place:
+			return leg.activity == &"watch"
+	return false
 
 
 ## True while this person is in the village: they have a body, or their day has them somewhere in it (not out of it).
@@ -346,10 +381,28 @@ func _take_up(p: Person, end_m: float) -> void:
 		p.walked_m = _nearest_m(p, p.body.global_position, end_m)
 
 
+## True when this person, in the body, is at rest enough to be spoken to: at no door, not half on a bench, not called away.
+func may_talk(id: StringName) -> bool:
+	var p: Person = _person(id)
+	return p != null and not p.dead and not is_called_away(id) and p.phase == Phase.OUT and p.broke_off == &"" and p.gate == &"" \
+			and (p.seat < 0 or p.sat_s >= SIT_DOWN_S)
+
+
+## True while a burial or the muster wants this person.
+func is_called_away(id: StringName) -> bool:
+	var p: Person = _person(id)
+	return p != null and (p.away or p.turned_out)
+
+
 ## True when this person stands out of doors in the body, at no door.
 func is_out(id: StringName) -> bool:
 	var p: Person = _person(id)
 	return p != null and not p.dead and body_of(id) != null and p.phase == Phase.OUT and p.broke_off == &""
+
+
+## A place of the village by its id, or null.
+func place_def(id: StringName) -> PlaceDef:
+	return _places.get(id)
 
 
 ## Where somebody lives, or null (M3-05: whither they flee).
@@ -377,7 +430,12 @@ func infant_home(id: StringName) -> PlaceDef:
 	return _places.get(infant.home) if infant != null else null
 
 
-## The hook for the flock (not here yet): the children who are out with it now, or on their way to or from the fields.
+## True while this person has an infant in their arms.
+func carries(id: StringName) -> bool:
+	return nursing.carries(id)
+
+
+## The hook for the flock (VillageFlock): the children who are out with it now, or on their way to or from the fields.
 func herders() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for p: Person in children.kids:
@@ -477,6 +535,7 @@ func _load_roster() -> void:
 		_by_id[p.id] = p
 		if String(p.id).begins_with("amb_") and not p.watch:
 			villagers.append(p)
+	_dress(world_seed)                             # before the departures are spaced: the body sets the pace
 	_space_departures()
 	for def: ActorDef in kin:
 		var p: Person = _make_person(def, Content.schedule(def.schedule_id), world_seed)
@@ -484,8 +543,10 @@ func _load_roster() -> void:
 		_people.append(p)
 		_by_id[p.id] = p
 		children.kids.append(p)
-	_dress(world_seed)
+	children.deal_dyes(world_seed)
+	nursing.pick_mothers()
 	children.refresh()
+	nursing.build_days()
 	var order: RandomNumberGenerator = _own_rng(world_seed, &"burial")
 	while not villagers.is_empty():
 		var k: int = order.randi_range(0, villagers.size() - 1)
@@ -566,20 +627,110 @@ func _push_after(day: Array[ScheduleRules.Leg], from: int) -> void:
 		next.depart_s = fposmod(prev.depart_s + prev.travel_s, cycle)
 
 
-## Bodies for the villagers so that two who stand near each other at some hour of the day differ where five bodies allow it.
+## Bodies for the grown: sex and stage of life fix the family of faces and dyes, the valley's seed deals them out so that two of one
+## house or place of work, or who stand or walk together, are not the same face in the same dye where the wardrobe allows it. Those with a
+## body of their own (the priest, the smith, the watch...) keep it. Then each walks at the pace of their legs.
 func _dress(world_seed: int) -> void:
-	var near: Dictionary[int, float] = {}            # i * 1000 + k -> quarter hours spent near each other
+	var near: Dictionary[int, float] = _near_each_other()
+	var options: Array[Array] = []
+	var order: Array[int] = []
+	var rng: RandomNumberGenerator = _own_rng(world_seed, &"bodies")
+	var work: Array[Dictionary] = []
+	for i: int in range(_people.size()):
+		options.append(looks.looks_for(_people[i].id))
+		order.insert(rng.randi_range(0, order.size()), i)
+		work.append(_work_places(_people[i]))
+	var weight: Dictionary[int, float] = {}
+	for i: int in range(_people.size()):
+		for k: int in range(_people.size()):
+			if i == k:
+				continue
+			var w: float = near.get(mini(i, k) * 1000 + maxi(i, k), 0.0) * NEAR_WEIGHT
+			if _people[i].home == _people[k].home:
+				w += SAME_ROOF_WEIGHT
+			for place: StringName in work[i]:
+				if work[k].has(place):
+					w += SAME_WORK_WEIGHT
+					break
+			weight[i * 1000 + k] = w
+	# who has the fewest to choose from first
+	var turns: Array[int] = []
+	for size: int in range(1, looks.all_looks().size() + 1):
+		for i: int in order:
+			if options[i].size() == size:
+				turns.append(i)
+	var used: Dictionary[StringName, int] = {}
+	for turn: int in range(DRESS_PASSES):
+		for i: int in turns:
+			var p: Person = _people[i]
+			if p.wear != null:
+				used[p.wear.key()] -= 1
+				used[p.wear.body] -= 1
+			var best: VillageLooks.Look = null
+			var best_cost: float = INF
+			var first: int = rng.randi_range(0, maxi(options[i].size() - 1, 0))
+			for n: int in range(options[i].size()):
+				var look: VillageLooks.Look = options[i][(first + n) % options[i].size()]
+				var cost: float = used.get(look.key(), 0) * 1.0 + used.get(look.body, 0) * 0.3
+				for k: int in range(_people.size()):
+					var other: VillageLooks.Look = _people[k].wear
+					if k != i and other != null and other.body == look.body:
+						cost += weight[i * 1000 + k] * (1.0 if other.dye == look.dye else SAME_FACE_SHARE)
+				if cost < best_cost:
+					best_cost = cost
+					best = look
+			p.wear = best
+			if best != null:
+				used[best.key()] = used.get(best.key(), 0) + 1
+				used[best.body] = used.get(best.body, 0) + 1
+	for p: Person in _people:
+		if p.wear != null:
+			_fit_body(p)
+
+
+## An archetype (its own copy) for a body of this look: no other models, and reach of step and height of eyes as its size has them. Running
+## and fighting speeds stay as they are (CombatActor.stride quickens the steps of the run).
+static func fit_archetype(arch: ArchetypeDef, body: StringName) -> void:
+	var size: Vector2 = VillageLooks.size_of(body)
+	var height: float = size.y / VillageLooks.HEAD_REF_M
+	arch.models = [] as Array[PackedScene]
+	arch.model_candidates = [] as Array[String]
+	arch.walk_speed *= size.x
+	arch.eye_height *= height
+	arch.body_height *= height
+	var gaits: Dictionary[StringName, float] = {}
+	for gait: StringName in arch.gait_speeds:
+		gaits[gait] = arch.gait_speeds[gait] * size.x
+	arch.gait_speeds = gaits
+
+
+## Who goes home late hurries: the legs to `home` that set out from `from_hour` on are walked at `brisk` m/s (the same clip, quicker steps),
+## so that short legs are in bed by the hour as long ones are. Changes those legs and gives them back.
+static func hurry_home(day: Array[ScheduleRules.Leg], home: StringName, brisk: float, from_hour: float, places: Dictionary[StringName, Vector3],
+		baked: Resource) -> Array[ScheduleRules.Leg]:
+	var out: Array[ScheduleRules.Leg] = []
+	var from_s: float = ClockRules.seconds_of_hour(from_hour, Clock.tuning)
+	var cycle: float = Clock.tuning.cycle_real_s
+	var late_s: float = fposmod(ClockRules.seconds_of_hour(Clock.tuning.day_phase_start_hour, Clock.tuning) - from_s, cycle)
+	for leg: ScheduleRules.Leg in day:
+		if leg.to_place == home and leg.from_place != home and leg.travel_s > 0.0 and fposmod(leg.depart_s - from_s, cycle) < late_s:
+			leg.travel_s = ScheduleRules.walk_length(leg.from_place, leg.to_place, places, baked) / brisk
+			out.append(leg)
+	return out
+
+
+## i * 1000 + k (i < k) -> quarter hours two spend near each other out of doors, and the times they set out together.
+func _near_each_other() -> Dictionary[int, float]:
+	var near: Dictionary[int, float] = {}
 	var hour: float = 0.0
 	while hour < 24.0:
 		var now_s: float = ClockRules.seconds_of_hour(hour, Clock.tuning)
 		var stands: Array[Vector3] = []
 		for p: Person in _people:
-			if p.child:
-				continue                           # they stand last: the grown wear the same with them or without
 			var slot: PlaceSlot = ScheduleRules.slot_at(p.day, now_s, Clock.tuning.cycle_real_s)
 			var place: PlaceDef = _places.get(slot.to_place)
 			var out_of_doors: bool = slot.from_place == slot.to_place and place != null and not place.indoors
-			stands.append(place.position if out_of_doors and not p.watch else Vector3.INF)
+			stands.append(place.position if out_of_doors else Vector3.INF)
 		for i: int in range(stands.size()):
 			for k: int in range(i + 1, stands.size()):
 				if stands[i] != Vector3.INF and stands[k] != Vector3.INF and stands[i].distance_to(stands[k]) < NEIGHBOUR_M:
@@ -588,33 +739,35 @@ func _dress(world_seed: int) -> void:
 	for i: int in range(_people.size()):
 		for k: int in range(i + 1, _people.size()):
 			near[i * 1000 + k] = near.get(i * 1000 + k, 0.0) + TOGETHER_WEIGHT * _set_out_together(_people[i], _people[k])
-	var count: int = YardFights.VILLAGER_BODIES.size()
-	var used: PackedInt32Array = PackedInt32Array()
-	used.resize(count)
-	var rng: RandomNumberGenerator = _own_rng(world_seed, &"bodies")
-	for i: int in range(_people.size()):
-		var p: Person = _people[i]
-		if p.watch:
-			continue
-		if p.child:
-			p.look = _own_rng(world_seed, StringName("look %s" % p.id)).randi_range(0, count - 1)
-			p.arch.model_candidates = [YardFights.VILLAGER_BODIES[p.look]] as Array[String]
-			continue
-		var best: int = 0
-		var best_cost: float = INF
-		var first: int = rng.randi_range(0, count - 1)
-		for n: int in range(count):
-			var look: int = (first + n) % count
-			var cost: float = used[look] * 0.5
-			for k: int in range(i):
-				if not _people[k].watch and _people[k].look == look:
-					cost += near.get(k * 1000 + i, 0.0) * 10.0
-			if cost < best_cost:
-				best_cost = cost
-				best = look
-		p.look = best
-		used[best] += 1
-		p.arch.model_candidates = [YardFights.VILLAGER_BODIES[best]] as Array[String]
+	return near
+
+
+## The places a person works at, as a set.
+func _work_places(p: Person) -> Dictionary:
+	var out: Dictionary = {}
+	for entry: ScheduleEntry in p.schedule.entries:
+		if not OFF_WORK.has(entry.activity) and not String(entry.place_id).begins_with("plc_home"):
+			out[entry.place_id] = true
+	return out
+
+
+## Scene, pace and size of a dressed person: a shorter body covers less ground a step, so it walks slower at the same rate of steps (the
+## old slower still), and in a run it takes quicker steps (CombatActor.stride) at the same speed.
+func _fit_body(p: Person) -> void:
+	var size: Vector2 = VillageLooks.size_of(p.wear.body)
+	p.stride = size.x
+	p.height = size.y / VillageLooks.HEAD_REF_M
+	p.old = looks.family_of(p.id).ends_with("_old")
+	p.look = p.wear.index
+	p.def.scene = p.wear.scene()
+	var brisk: float = p.speed                              # the library's legs at this person's spread
+	fit_archetype(p.arch, p.wear.body)
+	p.speed *= p.stride * (_village.old_pace if p.old else 1.0)
+	p.pace = p.speed
+	p.own_speed = p.speed
+	p.day = ScheduleRules.legs(p.schedule, _at, p.speed, Clock.tuning, routes)
+	for leg: ScheduleRules.Leg in hurry_home(p.day, p.home, brisk, _village.hurry_from_hour, _at, routes):
+		p.runs[StringName("%s>%s" % [leg.from_place, leg.to_place])] = brisk
 
 
 ## How often two set out from one place at the same time: they walk side by side.
@@ -628,10 +781,25 @@ func _set_out_together(a: Person, b: Person) -> float:
 	return times
 
 
-## Which of the five villager bodies somebody wears (-1: the watch).
+## Which look somebody wears: two with one number look alike (-1: the watch, who all wear the one body).
 func look_of(id: StringName) -> int:
 	var p: Person = _person(id)
 	return -1 if p == null or p.watch else p.look
+
+
+## The body and dye of a grown person, or null.
+func wear_of(id: StringName) -> VillageLooks.Look:
+	var p: Person = _person(id)
+	return p.wear if p != null else null
+
+
+## Who of the village stands at a burial (the first `count` of the living in the valley's own order): BurialDirector's mourners.
+func mourner_ids(count: int) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for p: Person in _burial_order:
+		if out.size() < count and not p.dead:
+			out.append(p.id)
+	return out
 
 
 func _own_rng(world_seed: int, what: StringName) -> RandomNumberGenerator:
@@ -657,7 +825,7 @@ func _make_person(def: ActorDef, schedule: ScheduleDef, world_seed: int) -> Pers
 	p.age = def.age_years
 	p.younger = _younger_day(schedule)
 	if p.child:
-		children.size_archetype(p.arch, p.age)
+		_dress_child(p)
 	p.speed = p.arch.walk_speed * (_village.child_haste if p.child else 1.0) * (1.0 + spread)
 	p.pace = p.speed
 	p.own_speed = p.speed
@@ -668,6 +836,16 @@ func _make_person(def: ActorDef, schedule: ScheduleDef, world_seed: int) -> Pers
 	p.own_home = p.home
 	p.schedule = schedule
 	return p
+
+
+## A child's own body by sex and age, and pace and size with it (before the pace and the day are worked out).
+func _dress_child(p: Person) -> void:
+	p.wear = looks.child_look(p.id, VillageChildren.band_of(p.age))
+	assert(p.wear != null, "%s has no sex in village_looks.tres" % p.id)
+	p.look = p.wear.index
+	p.def.scene = p.wear.scene()
+	p.stride = children.size_archetype(p.arch, p.wear.body, p.age)
+	p.height = VillageLooks.size_of(p.wear.body).y / VillageLooks.HEAD_REF_M * children.scale_of(p.age)
 
 
 ## The doors of the valley, looked for once: the places' scenes stay loaded as long as the valley.
@@ -683,16 +861,18 @@ func _find_doors() -> void:
 				door.open_deg = _village.wide_door_deg
 
 
-## What the first body of each kind costs (its clips are made then: some 40 ms) is paid while the valley loads.
+## What the first body of each kind costs (its clips are made then, its model and textures read) is paid while the valley loads.
 func _prewarm() -> void:
-	for watch: bool in [false, true]:
-		for p: Person in _people:
-			if p.watch == watch and not p.dead:
-				var a: CombatActor = _new_body(p)
-				a.finish_build()
-				remove_child(a)
-				a.queue_free()
-				break
+	var made: Dictionary[String, bool] = {}
+	for p: Person in _people:
+		var kind: String = "%s %s %s" % [p.watch, p.wear.body if p.wear != null else &"", p.wear.dye if p.wear != null else &""]
+		if p.dead or made.has(kind):
+			continue
+		made[kind] = true
+		var a: CombatActor = _new_body(p)
+		a.finish_build()
+		remove_child(a)
+		a.queue_free()
 
 
 ## A body for this person, out of the world until `wake`.
@@ -706,10 +886,28 @@ func _new_body(p: Person) -> CombatActor:
 	a.dormant = true
 	a.visible = false
 	a.process_mode = Node.PROCESS_MODE_DISABLED
+	if p.wear != null:
+		dress_body(a, p.wear)
+		a.stride = 1.0 if p.child else p.stride       # a child's run is already slowed to its legs
 	if p.child:
 		children.fit(a, p.age)
+	TalkSpot.fit(a)
 	add_child(a)
 	return a
+
+
+## Puts a look's dye on a body of its scene and fits capsule and navigation to its height, before it enters the tree.
+static func dress_body(a: CombatActor, look: VillageLooks.Look) -> void:
+	VillageLooks.dye(a.get_node("Model"), look.material())
+	var height: float = VillageLooks.size_of(look.body).y / VillageLooks.HEAD_REF_M
+	var shape: CollisionShape3D = a.get_node("Body") as CollisionShape3D
+	var capsule: CapsuleShape3D = shape.shape.duplicate() as CapsuleShape3D
+	capsule.height *= height
+	shape.shape = capsule
+	shape.position.y *= height
+	var agent: NavigationAgent3D = a.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
+	if agent != null:
+		agent.height *= height
 
 
 # --- the tick ----------------------------------------------------------------------------------------------------------
@@ -737,6 +935,7 @@ func _physics_process(delta: float) -> void:
 		if left == null or not _player_holds(id, left):
 			_to_shut.erase(id)
 			_close_behind(id, left)
+	nursing.tick(delta, _tick_n, now_s, _resync)
 	for i: int in range(_people.size()):
 		var p: Person = _people[i]
 		if not p.dead and (_resync or p.slot == null or (p.body != null and not p.light) or (_tick_n + i) % IDLE_EVERY == 0):
@@ -746,6 +945,7 @@ func _physics_process(delta: float) -> void:
 	for i: int in range(_people.size()):
 		_drive(_people[i], delta, i)
 	_build_step()
+	nursing.show_them()
 	_resync = false
 	last_usec = Time.get_ticks_usec() - t0
 	max_usec = maxi(max_usec, last_usec)
@@ -754,13 +954,14 @@ func _physics_process(delta: float) -> void:
 func _read_rule(p: Person, now_s: float) -> void:
 	p.read_tick = _tick_n
 	var was: PlaceSlot = p.slot
-	if Game.state.run.flags.get(p.flag, 0) == 1:
+	if Game.state.run.flags.get(p.flag, 0) == 1 or nursing.keeps_home(p, now_s):
 		p.slot = _kept_home(p)
 		p.with_parent = false
 	else:
-		p.slot = ScheduleRules.slot_at(p.day, now_s, Clock.tuning.cycle_real_s)
+		var day: Array[ScheduleRules.Leg] = nursing.day_of(p)
+		p.slot = ScheduleRules.slot_at(day, now_s, Clock.tuning.cycle_real_s)
 		if _standing_indoors(p):
-			var soon: PlaceSlot = ScheduleRules.slot_at(p.day, now_s + DOOR_LEAD_S, Clock.tuning.cycle_real_s)
+			var soon: PlaceSlot = ScheduleRules.slot_at(day, now_s + DOOR_LEAD_S, Clock.tuning.cycle_real_s)
 			if soon.from_place == soon.to_place and soon.to_place != p.slot.to_place:
 				soon.from_place = p.slot.to_place  # a way shorter than the lead: already arrived by then, so it is setting out
 				soon.activity = ScheduleRules.ACTIVITY_WALK
@@ -887,6 +1088,12 @@ func _free_spot(p: Person) -> int:
 
 ## Where one of several stands at a place.
 func _spot(p: Person, place: PlaceDef) -> Vector3:
+	if flock != null and p.child:
+		var post: Vector3 = flock.post_of(p.id, place.id)
+		if post != Vector3.INF:
+			return post                                    # a herder moving round the flock
+	if nursing.stands_by_door(p, place.id):
+		return children.beside(p, place, "nurse")             # beside the spot where a little one plays
 	if p.with_parent and p.beside_place == place.id:
 		return children.beside(p, place)
 	if place.room_for <= 1:
@@ -987,6 +1194,8 @@ func _fits_from(space: PhysicsDirectSpaceState3D, body: PhysicsShapeQueryParamet
 func _face(p: Person, place: PlaceDef, at: Vector3) -> float:
 	var name: String = String(place.id)
 	var other: Vector3 = place.position
+	if flock != null and p.child and flock.is_herding(p.id, place.id):
+		other = flock.anchor                                # their eyes on the flock
 	if name.begins_with("plc_talk_"):
 		var partner: StringName = StringName(name.left(-1) + ("b" if name.ends_with("a") else "a"))
 		if _places.has(partner):
@@ -1040,6 +1249,12 @@ func _drive(p: Person, delta: float, index: int) -> void:
 	if levels.step(p, index):
 		return
 	_animate(p, delta, index)
+	if (p.brain.talking or p.brain.heed_left_s > 0.0) and not p.brain.provoked:    # a talk or a word has them; a bench keeps them as they are
+		if p.seat >= 0:
+			_sit(p, delta)
+		p.brain.goal = Vector3.INF
+		_lantern(p)
+		return
 	if p.brain.provoked or (p.brain.mood != null and p.brain.routine_paused):
 		_unseat(p)
 		_break_off(p)
@@ -1246,6 +1461,8 @@ func _route(p: Person, delta: float) -> void:
 		brain.goal = carrot
 		brain.passing = true
 		brain.goal_speed = p.pace * clampf(1.0 + behind * CATCH_UP_PER_M, 1.0, CATCH_UP_MAX)
+		if p.child:
+			brain.goal_speed = children.calm_speed(p, brain.goal_speed, behind)
 		brain.acts = []
 		if walking or flat.distance_to(Vector2(carrot.x, carrot.z)) >= lead:
 			if p.walked_m >= due_m and flat.distance_to(Vector2(carrot.x, carrot.z)) < AT_M:
@@ -1277,7 +1494,10 @@ func _route(p: Person, delta: float) -> void:
 	var spot: Vector3 = _spot(p, place)
 	brain.goal = spot
 	brain.passing = false
-	brain.goal_speed = p.pace * (CATCH_UP_MAX if flat.distance_to(Vector2(spot.x, spot.z)) > 2.0 else 1.0)
+	var away_m: float = flat.distance_to(Vector2(spot.x, spot.z))
+	brain.goal_speed = p.pace * (CATCH_UP_MAX if away_m > 2.0 else 1.0)
+	if p.child:
+		brain.goal_speed = children.calm_speed(p, brain.goal_speed, away_m)
 	brain.face_yaw = _face(p, place, a.global_position)
 	brain.acts = _acts(p, place, walking)
 
@@ -1285,16 +1505,29 @@ func _route(p: Person, delta: float) -> void:
 ## The clips of what one does at this place now; none on the way.
 func _acts(p: Person, place: PlaceDef, walking: bool) -> Array[StringName]:
 	var activity: StringName = p.slot.activity
+	if not walking and nursing.carries(p.id):
+		return [&"idle"] as Array[StringName]                 # the arms are full: the hold clips are over it
+	if flock != null and p.child and not walking and activity == flock.tuning.herd_activity and flock.is_herding(p.id, place.id):
+		return flock.herder_acts(p.id)
 	if activity == &"watch" and _night():
 		activity = &"watch_night"
 	var acts: Array[StringName] = []
 	if not walking and p.child:
-		return children.acts(p, activity)
-	if not walking:
+		acts = children.acts(p, activity)
+	elif not walking:
 		var listed: Array = ACTS.get(activity, [&"idle"])
 		acts.assign(listed)
 		if activity == &"talk" and String(place.id).ends_with("b"):
 			acts.reverse()                  # one listens while the other talks
+	return _arms_free(p, acts)
+
+
+## Without the folded arms where a thumb would come through the shoulder cape.
+func _arms_free(p: Person, acts: Array[StringName]) -> Array[StringName]:
+	if p.wear != null and NO_FOLDED_ARMS.has(p.wear.body) and acts.has(&"act_arms"):
+		acts.erase(&"act_arms")
+		if acts.is_empty():
+			acts.append(&"idle")
 	return acts
 
 
@@ -1384,7 +1617,9 @@ func _sit(p: Person, delta: float) -> bool:
 	brain.act_stagger_s = 0.0
 	a.rotation.y = rotate_toward(a.rotation.y, brain.face_yaw, delta * 6.0)
 	p.sat_s = clampf(p.sat_s + (delta if wants else -delta * SIT_DOWN_S / STAND_UP_S), 0.0, SIT_DOWN_S)
-	a.global_position = behind.lerp(_seat_at(seat, false), smoothstep(0.0, 1.0, p.sat_s / SIT_DOWN_S))
+	var down: float = smoothstep(0.0, 1.0, p.sat_s / SIT_DOWN_S)
+	# shorter legs would sit that much lower: raised to the bench
+	a.global_position = behind.lerp(_seat_at(seat, false), down) + Vector3.UP * (1.0 - p.stride) * SIT_HIP_M * down
 	var acts: Array[StringName] = [&"act_sit_down" if wants else &"act_sit_up"]
 	if p.sat_s >= SIT_DOWN_S:
 		acts.assign([&"act_sit", &"act_sit_talk"] if seat % 2 == 0 else [&"act_sit_talk", &"act_sit"])
@@ -1836,6 +2071,7 @@ func _on_actor_died(actor_id: StringName, _killer: StringName, _witnesses: int) 
 	if p == null or p.dead:
 		return
 	p.dead = true                                   # the body stays where it fell; its work stays undone
+	nursing.died(actor_id)
 	if not p.child:
 		children.refresh()                          # a child whose parent is gone is with another
 	if p.door != &"":

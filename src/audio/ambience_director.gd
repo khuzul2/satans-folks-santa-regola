@@ -23,12 +23,14 @@ var shadow: int = 1
 var accents_played: int = 0
 var last_accent: StringName = &""
 var shadow_strokes: int = 0
+var dreaming: bool = false            # in the church Dream or the dream village: no bed, no drone, no accent
 var drone_stems: bool = true          # false while the music's Shadow bed plays (the sub rumble stays)
 var quiet_dogs: bool = false          # no dog accent while the hunt in the sky passes (SkyHunt)
 
 var _layers: Dictionary[StringName, Layer] = {}
 var _accent_left: float = 0.0
 var _stroke_player: AudioStreamPlayer = null
+var _world: MusicWorld = null
 
 
 func setup(p_tuning: AudioTuning, p_pool: AudioPool) -> void:
@@ -40,6 +42,7 @@ func _ready() -> void:
 	Bus.phase_changed.connect(_on_phase)
 	Bus.weather_changed.connect(_on_weather)
 	Bus.shadow_changed.connect(_on_shadow)
+	_world = MusicWorld.new(get_tree())
 	_stroke_player = AudioStreamPlayer.new()
 	_stroke_player.name = "ShadowStroke"
 	add_child(_stroke_player)
@@ -78,6 +81,9 @@ func _apply_targets() -> void:
 	if not drone_stems:
 		for i: int in range(1, tuning.max_shadow + 1):
 			targets[AudioRules.drone_id(i)] = tuning.silent_db
+	if dreaming:
+		for id: StringName in targets:
+			targets[id] = tuning.silent_db
 	for id: StringName in targets:
 		var layer: Layer = null
 		if _layers.has(id):
@@ -117,6 +123,9 @@ func _make_layer(id: StringName) -> Layer:
 ## `presence` (an equal-power crossfade of crossfade_s seconds); a level change of a present layer (rain
 ## starts, you step indoors) glides at fade_db_per_s.
 func advance(delta: float) -> void:
+	if _world != null and _world.dreaming() != dreaming:
+		dreaming = not dreaming
+		_apply_targets()
 	var rate: float = delta / tuning.crossfade_s
 	for id: StringName in _layers:
 		var layer: Layer = _layers[id]
@@ -136,7 +145,8 @@ func advance(delta: float) -> void:
 	_accent_left -= delta
 	if _accent_left <= 0.0:
 		_accent_left = _roll_accent()
-		_play_accent()
+		if not dreaming:
+			_play_accent()
 
 
 ## A random start point so beds do not all start at zero (deterministic through the Rng stream).
@@ -151,7 +161,7 @@ func active_layers() -> Array[StringName]:
 	for id: StringName in _layers:
 		if _layers[id].target_db > tuning.silent_db + 0.5:
 			out.append(id)
-	out.sort()
+	out.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))      # by name: StringName's own order is where it happens to lie in memory
 	return out
 
 

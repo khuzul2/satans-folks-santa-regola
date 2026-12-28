@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DreamCrowdTuning" format=3]
+
+[ext_resource type="Script" path="res://src/world/dream/dream_crowd_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+full_m = 12.0
+near_m = 30.0
+near_hz = 12.0
+far_hz = 4.0
+behind_dot = -0.2
+mirror_out_m = 17.0
+mirror_in_m = 15.0
+candle_fade_from_m = 14.0
+candle_fade_m = 4.0

@@ -5,6 +5,7 @@ extends Node
 const ROOT: String = "res://content"
 
 var errors: Array[String] = []          # every failure so far, for tests and the validator
+var revision: int = 0                   # goes up with every load: for tables built once per load
 var _defs: Dictionary[StringName, Resource] = {}
 
 
@@ -22,6 +23,7 @@ func load_dir(path: String, clear: bool = true) -> int:
 	files.sort()
 	for f: String in files:
 		_index_file(f)
+	revision += 1
 	Log.info(&"content", &"loaded", {"dir": path, "count": _defs.size()})
 	return _defs.size()
 

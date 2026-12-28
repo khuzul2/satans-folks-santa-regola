@@ -219,6 +219,15 @@
    "worst_rot": 1603.79,
    "tracks": 36
   },
+  "en_elite_struck:idle->knockdown": {
+   "reason": "same fall as en_fodder_proto:idle->knockdown (Knocked_Down, the same fingertip): the detailed bodies have longer arms and fingers, so the tip passes the limit of 6.00 by 1 to 7 percent; the clip did not change; owner AN-16",
+   "track": "042_middle_04_leaf_r",
+   "kind": "speed",
+   "worst": 6.07,
+   "worst_speed": 6.07,
+   "worst_rot": 0.0,
+   "tracks": 2
+  },
   "en_fodder_proto:idle->knockdown": {
    "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
    "track": "042_middle_04_leaf_r",
@@ -227,60 +236,6 @@
    "worst_speed": 15.42,
    "worst_rot": 1509.16,
    "tracks": 56
-  },
-  "en_shade:attack_rake->flinch": {
-   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 11.4,
-   "worst_speed": 11.4,
-   "worst_rot": 0.0,
-   "tracks": 42
-  },
-  "en_shade:attack_rake->idle": {
-   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
-   "track": "042_middle_04_leaf_r",
-   "kind": "speed",
-   "worst": 12.07,
-   "worst_speed": 12.07,
-   "worst_rot": 0.0,
-   "tracks": 44
-  },
-  "en_shade:idle->run": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "057_foot_l",
-   "kind": "speed",
-   "worst": 20.55,
-   "worst_speed": 20.55,
-   "worst_rot": 2133.79,
-   "tracks": 13
-  },
-  "en_shade:run->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "057_foot_l",
-   "kind": "speed",
-   "worst": 20.93,
-   "worst_speed": 20.93,
-   "worst_rot": 2176.12,
-   "tracks": 13
-  },
-  "en_shade:run->walk": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "057_foot_l",
-   "kind": "speed",
-   "worst": 21.16,
-   "worst_speed": 21.16,
-   "worst_rot": 2193.02,
-   "tracks": 17
-  },
-  "en_shade:walk->run": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "057_foot_l",
-   "kind": "speed",
-   "worst": 20.55,
-   "worst_speed": 20.55,
-   "worst_rot": 2133.79,
-   "tracks": 13
   },
   "en_sister:attack_rend->idle": {
    "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
@@ -310,13 +265,13 @@
    "tracks": 40
   },
   "en_straw_man:attack_rake->stagger": {
-   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13 (measured again 2026-12-25: the test now stops the attack when the stagger begins, as the brain does)",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13 (measured again 2026-12-25: the test now stops the attack when the stagger begins, as the brain does) (one track more since the film body of 2026-12-27: its arms are a little longer, the clips did not change)",
    "track": "050_ring_04_leaf_r",
    "kind": "speed",
    "worst": 17.75,
    "worst_speed": 17.75,
    "worst_rot": 1736.73,
-   "tracks": 43
+   "tracks": 44
   },
   "en_straw_man:idle->attack_rake": {
    "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
@@ -337,13 +292,13 @@
    "tracks": 8
   },
   "en_straw_man:idle->stagger": {
-   "reason": "poise-break crossfade into stagger: with fades twice as long the pop disappears or most tracks stop popping (AN-5 re-audit), so the hand-over is velocity-bound; owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
+   "reason": "poise-break crossfade into stagger: with fades twice as long the pop disappears or most tracks stop popping (AN-5 re-audit), so the hand-over is velocity-bound; owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown) (one track more since the film body of 2026-12-27: its arms are a little longer, the clips did not change)",
    "track": "010_hand_l",
    "kind": "speed",
-   "worst": 5.88,
-   "worst_speed": 7.18,
+   "worst": 6.04,
+   "worst_speed": 7.47,
    "worst_rot": 0.0,
-   "tracks": 20
+   "tracks": 21
   },
   "en_straw_man:idle->walk": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -371,6 +326,15 @@
    "worst_speed": 10.54,
    "worst_rot": 0.0,
    "tracks": 8
+  },
+  "en_thrall:idle->knockdown": {
+   "reason": "same fall as en_fodder_proto:idle->knockdown (Knocked_Down, the same fingertip): the detailed bodies have longer arms and fingers, so the tip passes the limit of 6.00 by 1 to 7 percent; the clip did not change; owner AN-16",
+   "track": "042_middle_04_leaf_r",
+   "kind": "speed",
+   "worst": 6.39,
+   "worst_speed": 6.39,
+   "worst_rot": 0.0,
+   "tracks": 7
   },
   "en_wolf_timber:idle->run": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",

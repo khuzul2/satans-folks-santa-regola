@@ -3,14 +3,16 @@
 A garment is {"kind": ..., "name": ..., ...}, in the order they are put on; each lies on the ones before it. Heights and sleeve lengths are in the
 library skeleton's metres (`Person.z`, `Person.x`), eases in real metres. Kinds:
   dress     tunic, gown, cassock or padded coat: hem, hem_ease, ease {hip, waist, chest}, belt (height or null), sleeve [[x, radius], ...],
-            sleeve_end, neck (height of the neckline), neck_front (how much lower in front), fall ([[height, metres], ...]: how much fuller
-            it hangs in front below the chest, see geo.py)
+            sleeve_end, neck (height of the neckline), neck_front (how much lower in front), one_shoulder (Person.opening), fall ([[height, metres], ...]: how much fuller
+            it hangs in front below the chest, see geo.py). `skirt` [metres above the belt]: only a skirt, the body above it stays bare
   apron     top, hem, width, gather (share of the width left at the band), bib (height or null), bib_width: hangs from the belt line
   hood      rings [[rx, ry, y, z], ...] and hem: a cape with a loose collar (hood down)
-  wrap      shawl or cloak: from, to (degrees round the body, 0 = front, going left), top, hem_front, hem_back, ease, lay
+  wrap      shawl or cloak: from, to (degrees round the body, 0 = front, going left), top, hem_front, hem_back, ease, lay,
+            points ([[degrees, half its width in degrees, metres], ...]: where a tongue of the hem hangs lower). With `hides` it is sewn of
+            skins (mantle.py)
   kerchief  face [half width, chin height, brow height], hem, ease, forward: a cloth or a hood over the head, open at the face.
             With `eyes` [half width, half height] and `lip` [half width, height] instead: two holes for the eyes, and open below the nose.
-            `peak`: a hood with a corner at the back.
+            `peak`: a hood with a corner at the back. `ragged` as on a dress, `holes` [[x, height, 1 back or -1 front, half width, half height], ...].
             With `scarf` [height of the edge over the mouth, how much higher at the nape] instead: wound round neck and jaw, nothing above.
 """
 import sys
@@ -125,7 +127,7 @@ def simulate(o, frames, *a, **k) -> None:
     print("sim", o.name, len(o.data.vertices), round(time.time() - t0, 1), "s", flush=True)
 
 
-def clothe(o, frames, shrink, bend=7, stiff=25, mass=0.35, pin="", dist=0.004, quality=6, selfc=True, air=2) -> None:
+def clothe(o, frames, shrink, bend=7, stiff=25, mass=0.35, pin="", dist=0.004, quality=6, selfc=True, air=2, touch=2) -> None:
     m = o.modifiers.new("cloth", "CLOTH")
     s = m.settings
     s.quality, s.mass = quality, mass
@@ -136,7 +138,7 @@ def clothe(o, frames, shrink, bend=7, stiff=25, mass=0.35, pin="", dist=0.004, q
     if pin:
         s.vertex_group_mass = pin
     c = m.collision_settings
-    c.distance_min, c.use_self_collision, c.self_distance_min, c.collision_quality = dist, selfc, 0.0035, 2
+    c.distance_min, c.use_self_collision, c.self_distance_min, c.collision_quality = dist, selfc, 0.0035, touch
     m.point_cache.frame_end = frames
 
 
@@ -232,6 +234,8 @@ class Tailor:
             R.append(q)
         for zc, ease in ((0.88, e["hip"]), (0.98, e["waist"]), (1.08, e["waist"]), (1.2, (e["waist"] + e["chest"]) / 2), (1.33, e["chest"]), (1.43, 0.02)):
             R.append(self.ring(P.z(zc), ease * u))
+        if "skirt" in g:
+            return self.only_skirt(g, R[:-3], hem, belt, rag)
         wide = P.head["upperarm_l"][0] / P.library["upperarm_l"][0]
         t = np.linspace(0, 2 * np.pi, 48, endpoint=False)
         cy = P.head["neck_01"][1] - 0.021
@@ -252,33 +256,20 @@ class Tailor:
         top, front = P.z(g.get("neck", 1.535)), g.get("neck_front", 0.0) * u
 
         def away(p):
-            if p.z < hem + wav(math.atan2(p.y, p.x)) or abs(p.x) > end:
+            if p.z < hem + wav(math.atan2(p.y, p.x)) or abs(p.x) > end and p.z > P.z(1.15):
                 return True
-            f = float(ss(0.02, -0.07, p.y - cy)) * float(ss(0.13, 0.05, abs(p.x)))
-            return p.z > top - front * f and math.hypot(p.x, (p.y - cy) * 1.25) < g.get("neck_wide", 0.135) * wide      # (the shoulders lie higher than the neckline)
+            return bool(P.opening(g, p)[0])      # (the shoulders lie higher than the neckline)
         cut(o, away)
         init = co(o)
         W = self.surfaces_weights(init, 12, o)
         weights(o, P.names, W)
         rim = (init[:, 2] > top - front - 0.012) & (np.hypot(init[:, 0], (init[:, 1] - cy) * 1.25) < (g.get("neck_wide", 0.135) + 0.018) * wide)      # the neckline stays put
+        if g.get("one_shoulder"):                        # held on the other shoulder; the free edge lies on chest and back by itself
+            rim &= init[:, 0] * (1 if g["one_shoulder"][0] == "l" else -1) < -0.04 * wide
         if belt:
-            o.shape_key_add(name="Basis")
-            key = o.shape_key_add(name="belt")
-            pin = o.vertex_groups.new(name="pin")
-            q = self.ring(belt, g.get("belt_ease", 0.014) * u, 96)
-            by = q[:, 1].mean()
-            qa = np.arctan2(q[:, 1] - by, q[:, 0])
-            for i, p in enumerate(init):
-                if abs(p[2] - belt) < 0.016 and abs(p[0]) < P.x(0.35):
-                    k = np.argmin(abs(np.angle(np.exp(1j * (qa - math.atan2(p[1] - by, p[0]))))))
-                    key.data[i].co = (q[k, 0], q[k, 1], p[2])
-                    pin.add([i], 1.0, "REPLACE")
-                elif rim[i]:
-                    pin.add([i], 0.6, "REPLACE")
-            key.value = 0
-            key.keyframe_insert("value", frame=1)
-            key.value = 1
-            key.keyframe_insert("value", frame=25)
+            pin = self.tie(o, init, belt, g)
+            waist = (abs(init[:, 2] - belt) < 0.016) & (abs(init[:, 0]) < P.x(0.35))
+            pin.add(np.nonzero(rim & ~waist)[0].tolist(), 0.6, "REPLACE")
         else:
             pin = o.vertex_groups.new(name="pin")
             pin.add(np.nonzero(rim)[0].tolist(), 0.6, "REPLACE")
@@ -288,6 +279,43 @@ class Tailor:
         W = self.skirt(W, init, belt or P.z(1.0), hem)
         self.belt_z, self.hem_z = belt or P.z(1.0), hem
         self.finish(g["name"], o, W, init)
+
+    def only_skirt(self, g, rings, hem, belt, rag) -> None:
+        """A length of cloth tied round the hips, ragged at both ends."""
+        if not self.rec.get("caps", True):
+            raise SystemExit("a child is always dressed")
+        P, u = self.P, self.u
+        o = join_remesh([obj("t0", *tube(rings))], g["name"], g.get("voxel", 0.0105))
+        low, high = waves(self.rng, tuple(rag)), waves(self.rng, tuple(np.array((0.006, 0.005, 0.004)) * u))
+        top = belt + g["skirt"] * u
+        cut(o, lambda p: p.z < hem + low(math.atan2(p.y, p.x)) or p.z > top + high(math.atan2(p.y, p.x)))
+        init = co(o)
+        W = self.surfaces_weights(init, 12, o)
+        weights(o, P.names, W)
+        self.tie(o, init, belt, g)
+        rig(o, P.arm)
+        simulate(o, g.get("frames", FRAMES), g.get("shrink", -0.085), g.get("bend", 7), pin="pin", mass=g.get("mass", 0.35))
+        self.belt_z, self.hem_z = belt, hem
+        self.finish(g["name"], o, self.skirt(self.surfaces_weights(init, 12, o), init, belt, hem), init)
+
+    def tie(self, o, init, belt, g):
+        """A belt draws the cloth in to the body during the first frames."""
+        o.shape_key_add(name="Basis")
+        key = o.shape_key_add(name="belt")
+        pin = o.vertex_groups.new(name="pin")
+        q = self.ring(belt, g.get("belt_ease", 0.014) * self.u, 96)
+        by = q[:, 1].mean()
+        qa = np.arctan2(q[:, 1] - by, q[:, 0])
+        for i, p in enumerate(init):
+            if abs(p[2] - belt) < 0.016 and abs(p[0]) < self.P.x(0.35):
+                k = np.argmin(abs(np.angle(np.exp(1j * (qa - math.atan2(p[1] - by, p[0]))))))
+                key.data[i].co = (q[k, 0], q[k, 1], p[2])
+                pin.add([i], 1.0, "REPLACE")
+        key.value = 0
+        key.keyframe_insert("value", frame=1)
+        key.value = 1
+        key.keyframe_insert("value", frame=25)
+        return pin
 
     def posed_outline(self, zs, ang, pts, half=0.03, wide=0.16):
         """Farthest points from the axis at a height, per angle (0 = front, turning to the left)."""
@@ -424,6 +452,8 @@ class Tailor:
         lay = np.clip(abs(ang) - math.pi, 0, 1) * 0 + (g.get("lay", 0.0) * u) * (np.arange(cols) / cols)
         wav = waves(self.rng, tuple(np.array(g.get("ragged", (0.010, 0.006, 0.004))) * u))
         hem = P.z(g["hem_front"]) * (1 - back ** g.get("point", 1.0)) + P.z(g["hem_back"]) * back ** g.get("point", 1.0)
+        for at, half, deep in g.get("points", []):         # the legs and necks of the skins it is sewn of
+            hem -= deep * u * np.exp(-(abs(ang - math.radians(at)) / math.radians(half)) ** 2.6)
         # arc length from the neck: over the shoulder first, then straight down
         lengths = []
         for c in range(cols):
@@ -514,6 +544,11 @@ class Tailor:
         rings.append((0.27 * wide + e, 0.19 * wide + e, 0.035, P.z(1.48)))
         rings.append((0.31 * wide + e, 0.22 * wide + e, 0.035, P.z(1.38)))
         rings.append((0.33 * wide + e, 0.24 * wide + e, 0.035, min(hem, P.z(1.38)) - 0.05))
+        if g.get("taper"):                                # a long veil: over the arms like a shawl, close at the back, where it ends in a point
+            low = P.z(g["hem_back"]) - 0.05
+            del rings[-3:]
+            rings += [(a * wide + e, b * wide + e, 0.015, P.z(z)) for a, b, z in ((0.28, 0.18, 1.48), (0.34, 0.195, 1.38), (0.41, 0.20, 1.27), (0.46, 0.205, 1.14))]
+            rings += [(0.46 * wide + e, 0.205 * wide + e, 0.015, q) for q in np.linspace(P.z(1.14), low, 6)[1:]]
         R = [np.stack([a * np.cos(t), y + b * np.sin(t), np.full(96, z)], 1) for a, b, y, z in rings]
         if g.get("eyes") or g.get("scarf"):               # cut close: from the crown to the chin it follows the head, nose and brow too
             zs = np.linspace(zt - 0.006 * hs, zc + 0.012 * hs, 26)
@@ -527,6 +562,9 @@ class Tailor:
         fw, chin = fw * hs, zc + chin * hs
         brow = L["brow"][2] + brow * hs
         wav = waves(self.rng, tuple(np.array((0.010, 0.006)) * u), (5, 13))
+        if g.get("ragged"):                               # an old shroud: torn all along its edge, and in holes
+            wav = waves(self.rng, tuple(np.array(g["ragged"]) * u), (5, 13, 29))
+        holes, torn = g.get("holes", []), waves(np.random.default_rng(self.rec.get("seed", 3) + 9), (0.26, 0.20, 0.17), (2, 5, 11))
         hb = P.z(g.get("hem_back", g["hem"]))
         eyes = self.eyes() if g.get("eyes") else []
         fray = waves(self.rng, tuple(np.array((0.004, 0.003)) * u), (4, 9))
@@ -538,6 +576,11 @@ class Tailor:
 
         def away(p):
             k = 0.5 - 0.5 * (p.y - cy) / max(1e-6, math.hypot(p.x, p.y - cy))
+            k = k ** g.get("taper", 1.0)
+            for hx, hz, side, hw, hh in holes:
+                a, b = (p.x - hx * wide) / (hw * u), (p.z - P.z(hz)) / (hh * u)
+                if (p.y - cy) * side > 0 and math.hypot(a, b) < 1 + torn(math.atan2(b, a) + 7 * hx):
+                    return True
             if p.z < hem * k + hb * (1 - k) + wav(math.atan2(p.y, p.x)):
                 return True
             if g.get("scarf"):
@@ -587,7 +630,16 @@ class Tailor:
                 pin.add([i], 0.85 if p[1] < cy else 0.4, "REPLACE")
         simulate(o, g.get("frames", 55), g.get("shrink", 0.03), g.get("bend", 6), pin="pin", mass=0.3, dist=0.0035)
         r = baked(o)
+        if g.get("taper") and self.rec.get("belt"):        # the belt is laid on later: room for it below the veil
+            k = (np.exp(-((r[:, 2] - self.belt_z) / (0.045 * u)) ** 2) * ss(cy, cy + 0.05, r[:, 1]))[:, None]
+            r = r + k * np.array([0, 0.02 * u, 0])
+            o.modifiers.clear()
+            setco(o, r)
         W = self.surfaces_weights(r, 2, o)
+        if g.get("taper"):
+            W = self.off_the_hands(W, r)
+            if hb < P.z(0.80):
+                W = self.skirt(W, r, self.belt_z, hb)
         ix = {n: i for i, n in enumerate(P.names)}
         up = ss(zc - 0.055 * hs, zc + 0.03 * hs, r[:, 2])
         low = W.copy()
@@ -648,6 +700,7 @@ MARKS = {"nose": (0.003, -0.128, 1.623), "mouth": (0.0, -0.105, 1.5985), "chin":
          "ear": (0.083, 0.02, 1.655), "temple": (0.07, -0.03, 1.70), "crown": (0.0, 0.0, 1.79)}
 
 if __name__ == "__main__":
+    canon()                                                # (the first time it is built, in a scene of its own, which would take this person's away)
     T = Tailor(recipe(sys.argv[1]))
     T.run(next((a[5:].split(",") for a in sys.argv if a.startswith("keep=")), ()))
     if "look" in sys.argv:

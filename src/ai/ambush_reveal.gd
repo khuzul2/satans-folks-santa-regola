@@ -135,7 +135,7 @@ static func _crowded(d: WaveDirector, at: Vector3) -> bool:
 
 
 static func _clear_line(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> bool:
-	return space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, Layers.WORLD)).is_empty()
+	return space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, Layers.WORLD | Layers.SIGHT)).is_empty()
 
 
 ## The overlay of the shaft's rim, dark until its `level` is set.

@@ -1,12 +1,14 @@
 extends TestCase
 ## M2-16: forged creatures load, carry their clips with the documented loop flags, and stay inside the budgets.
 
-const IDS: Array[String] = ["en_wolf", "en_dog", "en_dog_grey", "en_dog_dark", "en_hen", "en_crow"]
+const IDS: Array[String] = ["en_wolf", "en_dog", "en_dog_grey", "en_dog_dark", "en_hen", "en_crow", "en_goat", "en_sheep"]
 const NEEDED: Dictionary[String, Array] = {
 	"en_wolf": ["Idle", "Walk", "Run", "Attack", "Hit", "Death"],
 	"en_dog": ["Idle", "Walk", "Run", "Attack", "Hit", "Death"],
 	"en_hen": ["Idle", "Peck", "Walk", "Flutter"],
 	"en_crow": ["Idle", "Hop", "Takeoff", "Fly"],
+	"en_goat": ["Idle", "Idle_Look", "Eat", "Eat_Walk", "Walk", "Trot", "Run", "LieDown", "Lie", "GetUp", "Bleat", "Hit", "Death"],
+	"en_sheep": ["Idle", "Idle_Look", "Eat", "Eat_Walk", "Walk", "Trot", "Run", "LieDown", "Lie", "GetUp", "Bleat", "Hit", "Death"],
 }
 
 

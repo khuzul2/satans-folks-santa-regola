@@ -1,0 +1,24 @@
+class_name FaceMovesTuning
+extends Resource
+## The numbers of FaceMoves: when a face blinks, cries out and calms down. Lives in content/rules/face_moves.tres.
+
+const PATH: String = "res://content/rules/face_moves.tres"
+
+@export var seen_under_m: float = 12.0          # farther from the camera than this the face is still
+@export var rise_s: float = 0.06                # time constants of a face that tightens ...
+@export var fall_s: float = 0.28                # ... and lets go
+@export var blink_every_min_s: float = 1.6
+@export var blink_every_max_s: float = 5.5
+@export var blink_close_s: float = 0.07
+@export var blink_open_s: float = 0.16
+@export var pain_s: float = 0.9
+@export var cry_s: float = 1.1
+@export var cry_every_min_s: float = 2.0        # on the run
+@export var cry_every_max_s: float = 4.5
+@export var last_cry_s: float = 0.5
+@export var dead_mouth: float = 0.22            # share of the scream that stays on a dead face
+@export var dead_lids: float = 0.45
+
+
+static func load_default() -> FaceMovesTuning:
+	return load(PATH) as FaceMovesTuning

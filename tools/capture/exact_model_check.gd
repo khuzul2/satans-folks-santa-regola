@@ -1,12 +1,11 @@
 extends Node
-## Exact cuts on each body of the brigand, the watchman and the villager: the pieces of each body (which take no flesh
+## Exact cuts on each body of every human enemy (exact_sheet.gd): the pieces of each body (which take no flesh
 ## wound), then per region 12 severing blows (how many slice cleanly, with a gap, or fail) and 12 light ones (how far a
 ## wound's points lie from the flesh). Headless:
 ## godot --headless --path . --fixed-fps 60 res://tools/capture/exact_model_check.tscn [-- --only=en_brigand]
 
+const Sheet := preload("res://tools/capture/exact_sheet.gd")
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
-const BODIES: Array[Array] = [[&"en_brigand", 0], [&"en_brigand", 1], [&"en_brigand", 2], [&"en_watchman", 0],
-		[&"en_villager", 0], [&"en_villager", 1], [&"en_villager", 2], [&"en_villager", 3], [&"en_villager", 4]]
 ## [name, segments, parts]
 const REGIONS: Array[Array] = [
 	["torso", [0], [Enums.BodyPart.TORSO]],
@@ -36,7 +35,7 @@ func _run() -> void:
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			only = a.substr(7)
-	for body: Array in BODIES:
+	for body: Array in Sheet.bodies_of(Sheet.KINDS):
 		var id: StringName = body[0]
 		var variant: int = body[1]
 		if not only.is_empty() and String(id) != only:

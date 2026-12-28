@@ -1,0 +1,63 @@
+{
+  "id": "dlg_hunter", "npc": "npc_hunter", "start": "in",
+  "enough": "Good. That's how you'd wait for a deer. Go and do it somewhere else.",
+  "shut": "You scare the birds.",
+  "last": [
+    {"say": "They'll say I did this too.", "if": [{"flag": "met_hunter"}]},
+    {"say": "Clean shot. No. No, it wasn't.", "if": [{"by_hand": true}]},
+    {"say": "Don't leave me out for the wolves."}],
+  "fallout": {"pride": "I was ordered about at my own door. I'd report it, but they'd come and look in my hut."},
+  "nodes": [
+    {"id": "in", "fork": [
+      {"to": "searched", "if": [{"flag": "betrayed_hunter"}]},
+      {"to": "bloody", "if": [{"blood": 0.3}]},
+      {"to": "cold", "if": [{"status": [-2, -2]}]},
+      {"to": "after", "if": [{"truth": "tru_letters"}]},
+      {"to": "again", "if": [{"flag": "met_hunter"}]},
+      {"to": "first"}]},
+    {"id": "bloody", "say": "That's blood, and it isn't a hen's. Stand downwind.", "to": "bloody_on"},
+    {"id": "bloody_on", "fork": [
+      {"to": "cold", "if": [{"status": [-2, -2]}]},
+      {"to": "after", "if": [{"truth": "tru_letters"}]},
+      {"to": "again", "if": [{"flag": "met_hunter"}]},
+      {"to": "first"}]},
+    {"id": "cold", "say": "I know what a thing looks like when it has killed and isn't hungry. Keep off."},
+    {"id": "first", "say": "If something's missing, it isn't here. Look if you want. They all look.", "silence": "look", "do": [{"flag": "met_hunter"}], "choices": [
+      {"say": "What do they accuse you of?", "to": "accused"},
+      {"say": "What is up on the north path?", "to": "north"}]},
+    {"id": "again", "say": "You walk loud. I had time to put the knife away.", "voice": [{"kind": "memory", "if": [{"said": "baker/refuses/cede"}], "say": "You looked down at the baker, and he talked. This one looks back."}], "silence": "listen", "choices": [
+      {"say": "What kills a thing that is already dead?", "to": "silver", "if": [{"npc_dead": "npc_blacksmith"}, {"flag": "heard_of_silver", "not": true}]},
+      {"say": "What do they accuse you of?", "to": "accused"},
+      {"say": "What is up on the north path?", "as": {"pride": "You will take me up the north path.", "ire": "What's up there? I'm done with polite.", "avarice": "What lies up there that nobody has picked up?", "lust": "Is it lonely, up on the north path?"}, "as_to": {"pride": "take_you", "avarice": "picked", "lust": "lonely"}, "to": "north"}]},
+    {"id": "accused", "say": "Two hens, a church candle, somebody's wife. The wife came home by herself. The hens didn't.", "to": "accused_2"},
+    {"id": "north", "say": "Stones. I set my traps as far as the big larch. Past that I don't set any.", "voice": [{"kind": "ear", "say": "He stood past the larch once, all night. He heard somebody singing, and he knew the song."}], "silence": "larch", "choices": [
+      {"say": "You asked the carter about a bird's foot in wax.", "to": "barn_door", "if": [{"flag": "heard_wax_foot"}]},
+      {"say": "Somebody told me you found a letter there.", "to": "letter", "if": [{"flag": "dream_heard_npc_hunter"}]},
+      {"say": "Why not past the larch?", "to": "refuses"},
+      {"say": "Then I'll stop at the larch."}]},
+    {"id": "refuses", "say": "Because nothing goes in them there. And in the morning they're sprung.", "choices": [
+      {"cede": "pride", "whisper": "Look where his hand goes. He stands still for everybody who comes to search him. He will stand still for you.", "say": "Take your hand off your shirt, and give me what is under it.", "to": "letter_2"},
+      {"say": "Strange."}]},
+    {"id": "letter", "say": "Who told you? I told nobody. I sleep alone.", "silence": "letter_2", "choices": [
+      {"say": "I can read it to you.", "to": "letter_2"},
+      {"say": "Then it was only a dream."}]},
+    {"id": "letter_2", "say": "Here. It has a wax foot on it, like a bird's. I never learned to read. I didn't want to ask the priest, because I know his hand. I've seen it on the church door.", "to": "letter_3"},
+    {"id": "letter_3", "say": "It's from the Baron to him? And he answers? So he knew. He knew what the Baron was doing up there, and he said the Mass on Sunday.", "do": [{"find_truth": "tru_letters"}]},
+    {"id": "after", "say": "You've read it to me, and now I hear it when I walk. Dear friend, dear friend.", "silence": "read_again", "choices": [
+      {"say": "Give me the letter.", "to": "gives", "if": [{"flag": "hunter_gave_letter", "not": true}]},
+      {"say": "What kills a thing that is already dead?", "to": "silver", "if": [{"npc_dead": "npc_blacksmith"}, {"flag": "heard_of_silver", "not": true}]},
+      {"say": "What is up on the north path?", "to": "north"}]},
+    {"id": "silver", "say": "I put a bolt through the Baron's wolf once. Right through. It turned round and looked at me. Iron does nothing. Silver would, or fire. The smith said so, and he wouldn't make me the bolt.", "do": [{"flag": "heard_of_silver"}]},
+    {"id": "look", "say": "Under the bed too. Go on. The last one even counted my socks.", "answers_of": "first"},
+    {"id": "listen", "say": "You hear it too. There. Something stopped because we stopped.", "answers_of": "again"},
+    {"id": "larch", "say": "It's a good larch. I don't know what else to tell you about it.", "answers_of": "north"},
+    {"id": "read_again", "say": "Read it to me again some time. Only the beginning, where he still says dear friend."},
+    {"id": "take_you", "say": "As far as the larch. Then you'll take yourself.", "to": "north"},
+    {"id": "picked", "say": "A shoe. A child's cup. Go and pick them up, if you can.", "to": "north"},
+    {"id": "accused_2", "say": "The soldiers look hardest. And I found one of their boots, up by the timber. The count's nails in it. Nobody came to look for that.", "do": [{"flag": "heard_of_the_boot"}]},
+    {"id": "barn_door", "say": "He has a mouth like a barn door. The letter wasn't for me, I know that. I kept it dry. That's all I did.", "to": "letter_2"},
+    {"id": "gives", "say": "Take it. I sleep badly on it. But it came from my hut, do you understand? Whoever sees it will know that.", "do": [{"flag": "hunter_gave_letter"}, {"item": "itm_baron_letter"}]},
+    {"id": "searched", "say": "Four men went through my hut, and they weren't looking for hens. They asked me what I can read. You showed it to somebody."},
+    {"id": "lonely", "say": "I wish it were.", "to": "north"}
+  ]
+}

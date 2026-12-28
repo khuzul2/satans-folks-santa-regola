@@ -1,0 +1,30 @@
+{
+  "id": "dlg_box_guest",
+  "npc": "npc_box_guest",
+  "name": "NPC_BOX_GUEST",
+  "box": "guest",
+  "start": "in",
+  "nodes": [
+    {"id": "in", "fork": [{"to": "stone", "if": [{"flag": "box_heard_stone", "not": true}]}, {"to": "bed", "if": [{"flag": "box_heard_bed", "not": true}]}, {"to": "gate", "if": [{"flag": "box_heard_gate", "not": true}]}, {"to": "hand"}]},
+    {"id": "stone", "say": "Father? I didn't know that there was anybody in there. They said you were gone, and I thought, then it's easier.", "to": "stone_2", "do": [{"flag": "box_heard_stone"}]},
+    {"id": "stone_2", "say": "I moved the boundary stone, by the upper field. One hand's breadth every spring. It's eleven years now.", "silence": "stone_press", "choices": [{"say": "God forgives you.", "to": "stone_abs", "do": [{"standing": 5}]}, {"say": "Whose field is it?", "to": "stone_press"}, {"say": "Eight pennies on the sill, and go in peace.", "to": "stone_use", "do": [{"pennies": 8}, {"standing": -5}]}]},
+    {"id": "stone_abs", "say": "That was quick. The other one always sighed first."},
+    {"id": "stone_press", "say": "My brother-in-law's. He paces it out every autumn, and every autumn he blames his legs."},
+    {"id": "stone_use", "say": "Eight? It used to be three Our Fathers. Here. Here they are."},
+    {"id": "bed", "say": "Is that you, Father? You sound younger through the wood.", "to": "bed_2", "do": [{"flag": "box_heard_bed"}]},
+    {"id": "bed_2", "say": "I don't make the bed for the dead any more. I put the washing on it. And on Thursday the washing was folded.", "silence": "bed_press", "choices": [{"say": "Then make it again tonight.", "to": "bed_abs", "do": [{"standing": 5}]}, {"say": "Who folded it?", "to": "bed_press"}, {"say": "That costs four pennies.", "to": "bed_use", "do": [{"pennies": 4}, {"standing": -5}]}]},
+    {"id": "bed_abs", "say": "With the good sheet? Yes. I thought it would be the good sheet."},
+    {"id": "bed_press", "say": "I live alone, Father. That's why I'm telling you."},
+    {"id": "bed_use", "say": "I had them in my hand already. I thought it would be more."},
+    {"id": "gate", "say": "Don't open the shutter, Father. You'd know my voice, and I'd know that you knew it.", "to": "gate_2", "do": [{"flag": "box_heard_gate"}]},
+    {"id": "gate_2", "say": "I let somebody in at the gate, by night. There was no face under the hood. He thanked me, by my name.", "silence": "gate_press", "choices": [{"say": "You did your duty.", "to": "gate_abs", "do": [{"standing": 5}]}, {"say": "When was that?", "to": "gate_press"}, {"say": "I shall have to tell the captain.", "to": "gate_use", "do": [{"standing": -5}]}]},
+    {"id": "gate_abs", "say": "That's what he said. In those words."},
+    {"id": "gate_press", "say": "The night before the stranger came. I've thought about that. I've thought about it a good deal."},
+    {"id": "gate_use", "say": "Then tell him I was asleep. That is also true, most nights."},
+    {"id": "hand", "say": "You needn't say anything, Father. I've practised this for thirty years, and I don't want to be put off.", "to": "hand_2", "do": [{"flag": "box_heard_hand"}]},
+    {"id": "hand_2", "say": "I put my hand up. I was the last. I looked round first, to see whether it was still needed, and it wasn't. And I put it up all the same.", "silence": "hand_press", "choices": [{"say": "God forgives you.", "to": "hand_abs", "do": [{"standing": 5}]}, {"say": "What did you hear afterwards?", "to": "hand_press"}, {"say": "I'll tell the others what you said.", "to": "hand_use", "do": [{"standing": -5}]}]},
+    {"id": "hand_abs", "say": "Don't say it so fast. Say it as if you'd thought about it."},
+    {"id": "hand_press", "say": "Singing. We agreed that it was the wind. But I knew the tune, Father. I was humming it before I noticed."},
+    {"id": "hand_use", "say": "They know. They were looking round, too."}
+  ]
+}

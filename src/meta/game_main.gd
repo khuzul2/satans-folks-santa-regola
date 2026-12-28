@@ -44,6 +44,8 @@ var world: Node3D
 var streamer: WorldStreamer
 var player: Player
 var sleep_spot: SleepSpot
+var visit: DreamVisit                    # the way into the dream village and back
+var talks: TalkService                   # conversations; outside the streamed world, so it runs while that stands still
 var _wake_marker: Marker3D
 var is_ready_to_play: bool = false
 var in_yard: bool = false
@@ -85,6 +87,35 @@ func _ready() -> void:
 	Clock.hold(LOADING, true)
 	_field = HeightField.shared()
 	_wire_menu()
+	visit = DreamVisit.new()
+	visit.main = self
+	add_child(visit)
+	talks = TalkService.new()
+	talks.name = "Talks"
+	add_child(talks)
+	var voices: TalkVoice = TalkVoice.new()
+	voices.name = "TalkVoice"
+	add_child(voices)
+	voices.watch(talks)
+	var satan: SatanVoice = SatanVoice.new()
+	satan.name = "SatanVoice"
+	add_child(satan)
+	var small_talk: SmallTalk = SmallTalk.new()
+	small_talk.name = "SmallTalk"
+	add_child(small_talk)
+	var confessions: Confessions = Confessions.new()     # before Rumours: at dawn what is taken off is gone before a name is picked
+	confessions.name = "Confessions"
+	add_child(confessions)
+	var rumours: Rumours = Rumours.new()
+	rumours.name = "Rumours"
+	add_child(rumours)
+	var mass: Mass = Mass.new()
+	mass.name = "Mass"
+	add_child(mass)
+	var last_words: LastWords = LastWords.new()
+	last_words.name = "LastWords"
+	add_child(last_words)
+	_add_price_of_sin()
 	var back: bool = false
 	if saves != null:
 		saves.apply_opening()
@@ -100,6 +131,21 @@ func _ready() -> void:
 	if back:
 		player.set_look(_stash_yaw, saves.look_pitch())
 	_begin.call_deferred()
+
+
+## What follows a Cede in the world (GD 4): the lines of the bell, the Obsessed, the provocations.
+func _add_price_of_sin() -> void:
+	var fallout: Fallout = Fallout.new()
+	fallout.name = "Fallout"
+	add_child(fallout)
+	var obsession: FalloutObsession = FalloutObsession.new()
+	obsession.name = "Obsession"
+	obsession.fallout = fallout
+	add_child(obsession)
+	var provocations: FalloutProvocations = FalloutProvocations.new()
+	provocations.name = "Provocations"
+	add_child(provocations)
+	provocations.watch_talks(talks)
 
 
 func _open_save() -> void:
@@ -164,6 +210,7 @@ func _reload(prepared_signal: Signal) -> void:
 		get_tree().paused = false
 		for i: int in range(2):
 			await get_tree().process_frame
+	talks.close(&"forced")
 	ProjectilePool.reset()
 	DismemberGuard.clear()
 	BloodFx.smear_pending = 0
@@ -294,6 +341,7 @@ func _settle() -> void:
 	_load_progress(0.6)
 	if not _prewarmed:
 		_prewarmed = true
+		DreamTownBuild.request_bake()              # read beside what follows
 		await DreamWorld.prewarm(self)             # the Dream's meshes and shaders, before the first minute is played
 		_load_progress(0.75)
 		await MicletDirector.prewarm(self)         # and the grey wolf's, so its first coming costs nothing
@@ -301,6 +349,7 @@ func _settle() -> void:
 		await PaleDetail.prewarm(self)             # and the pale detail of the night's enemies, which else stalls the first one seen
 		_load_progress(0.9)
 		await LivingFlames.prewarm(self)           # and the flames: candles, wax, forge sparks, the torch
+		await DreamTown.prewarm(self, func(share: float) -> void: _load_progress(0.9 + 0.09 * share))   # and the dream village
 	Clock.hold(LOADING, false)
 	player.input.capture_mouse(true)
 	if loading != null:
@@ -318,6 +367,7 @@ func _build_valley(back: bool) -> void:
 	_build_player(back)
 	_build_sleep_spot()
 	_wire_opening()
+	visit.use_bed(sleep_spot)
 
 
 func _build_world() -> void:
@@ -404,7 +454,7 @@ func _wire_menu() -> void:
 		character_menu.opened.connect(func() -> void: hud.visible = false)
 		character_menu.closed.connect(func() -> void: hud.visible = true)
 	pause_menu.character_requested.connect(character_menu.open)
-	pause_menu.opened.connect(func() -> void: pause_menu.yard_button.disabled = _run_over())
+	pause_menu.opened.connect(func() -> void: pause_menu.yard_button.disabled = _run_over() or visit.is_active())
 	pause_menu.yard_requested.connect(enter_yard)
 	pause_menu.valley_requested.connect(leave_yard)
 	pause_menu.fights_requested.connect(_open_fights)
@@ -460,12 +510,14 @@ func _configure_window() -> void:
 
 ## Pause menu "The combat yard": the valley is put away (its place is kept), the yard takes its place at night.
 func enter_yard() -> void:
-	if in_yard or _switching or not is_ready_to_play or _run_over():
+	if in_yard or _switching or not is_ready_to_play or _run_over() or visit.is_active():
 		return
 	if opening.stage != OpeningDirector.Stage.ARRIVAL and opening.stage != OpeningDirector.Stage.DONE:
 		return
 	_switching = true
 	pause_menu.blocked = true
+	talks.close(&"forced")
+	Game.state.dialogue = DialogueState.new()
 	await fade.fade_to(1.0, SWITCH_FADE_S)
 	if _run_over():                          # killed while the picture faded
 		await fade.fade_to(0.0, SWITCH_FADE_S)
@@ -591,6 +643,7 @@ func _free_valley() -> void:
 		if is_instance_valid(n) and n.get_parent() == self:
 			remove_child(n)
 			n.queue_free()
+	Bus.focus_changed.emit(&"")              # what the player had before them is gone: its prompt goes with it
 	world = null
 	streamer = null
 	player = null
@@ -625,6 +678,7 @@ func _free_yard() -> void:
 	if yard.get_parent() == self:
 		remove_child(yard)
 	yard.queue_free()
+	Bus.focus_changed.emit(&"")
 	yard = null
 	yard_controller = null
 	ProjectilePool.reset()

@@ -56,7 +56,7 @@ One cycle is 1,200 real seconds. The clock maps in-game hours to real time piece
 - **A new day** ◆ begins at 05:00, not at midnight. Everything "per day", "per night" or "per cycle" resets then.
 - The clock stops only in the pause menu ◆. During dialogue, in-game hours pass at 25% speed ◆, but nothing else slows down. Journal, alchemy, bandaging and looting run in full real time.
 - **All durations in this document are world seconds** ◆, unless they say "hours". Dialogue does not stretch them.
-- **Sleeping is not a game mechanic** (human, 2026-12-17). Nothing speeds up, skips or waits out time: every night lasts its full 450 s and has to be lived through. The one sleep in the game is the scripted one that opens the Dream on the first evening (§16). Beds are furniture.
+- **Sleeping is not a game mechanic** (human, 2026-12-17). Nothing speeds up, skips or waits out time: every night lasts its full 450 s and has to be lived through. The one sleep in the game is the scripted one that opens the Dream on the first evening (§16). Beds are furniture, save the bed for the dead at the inn by night (§12.5), which holds the clock and passes no time.
 - **The inn room is a refuge, not a hiding place** ◆. It is for healing, brewing, washing and storing things. From Shadow 3, spending more than 120 s of one night in it risks one break-in: 15% at Shadow 3, 30% at 4, 50% at 5, plus 25% with a *Major* wound.
 - **Weather** ◆: overcast (no clear sky), fog, drizzle, rain and storm, each spell lasting 4–10 real minutes, chosen by a seeded generator, day and night alike: overcast 25%, fog 30%, drizzle 27%, rain 10%, storm 8% (working values, not yet confirmed). Rain and storm wash exterior blood and scent trails away, put out lights lying in the open and cut the range of torches and lanterns to 70%. A light drizzle wets the ground and washes nothing: blood, trails and lights are as on an overcast day.
 
@@ -80,12 +80,12 @@ The valley is 1024 × 1024 m. The origin (0, 0) is the well in the village squar
 | `poi_house_1`…`_8` | Villager houses | (−60,−60) (64,−12) (70,52) (−12,56) (−48,84) (52,78) (−88,6) (90,18) | Homes, loot, Tier 1 gear, quiet cultists |
 | `poi_crossroads` ◆ | Crossroads south of the gate | (0, 196) | Midnight harvest, first ritual |
 | `poi_manor` | Baron Miclet's manor and library | (296, 288) | Prohibited books, other half of every formula. From Shadow 4 the Inquisitor lodges here (§8.6). Its cellar holds the collapsed tunnel to the altar (human, 2026-12-18) |
-| `poi_barracks` | Guards' barracks of the Lord of the Valley | (236, 330) | Tier 3 salvage. Seat of the captain, Brucius (§12.2), and of the Lord's pact (§10) |
+| `poi_barracks` | Guards' barracks of the Lord of the Valley | (236, 330) | Tier 3 salvage. Seat of the captain, Gandolfo (§12.2), and of the Lord's pact (§10) |
 | `poi_miclet_crypt` | Forgotten Miclet family crypt | (372, 352) | The Baron's coffin and unfinished circle. Its door is hidden behind brambles that must be cut or burnt |
-| `poi_miclet_altar` | The altar beneath the crypt | under the crypt | The Baron's pact stone, carved by Questema. Reached through the crypt floor where T6 is read; a collapsed tunnel, cleared from either side by 10 s of blows (noise 25 m) ◆, joins it to the manor cellar. Endings 2 and 3 begin here (§13) (human, 2026-12-18) |
+| `poi_miclet_altar` | The altar beneath the crypt | under the crypt | The Baron's pact stone, carved by Mestema. Reached through the crypt floor where T6 is read; a collapsed tunnel, cleared from either side by 10 s of blows (noise 25 m) ◆, joins it to the manor cellar. Endings 2 and 3 begin here (§13) (human, 2026-12-18) |
 | `poi_hunter` | Hunter's hut | (292, −268) | Bow, crossbow, traps, bait |
 | `poi_plague_cave` | Plague Cave, the Missing Place | (28, −432) | Sealed horror |
-| `poi_madman` | Questema's hut (the madman) | (−332, −306) | Witness, grimoire decoding. Charts, bones, a broken altar stone |
+| `poi_madman` | Mestema's hut (the madman) | (−332, −306) | Witness, grimoire decoding. Charts, bones, a broken altar stone |
 | `poi_burned_house` ◆ | A burned plague house | a free plot inside the village, chosen by WORLD | Blackened ruin of a house burned in the plague thirty years ago; the elders tell its story differently (human, 2026-12-18) |
 | `poi_graveyard` ◆ | The old graveyard | (−20, −150) | Burial ground of the plague dead and the unshriven, put in the earth without rites, 110 m north of the church on the path toward the cave and outside the consecrated circle. The Revived rise here (§8.8) (human, 2026-12-19) |
 | `poi_arrival` ◆ | South road, player arrival | (0, 470) | Opening walk |
@@ -408,7 +408,7 @@ Nights bring **ambushes**: packs that come out of the dark and the mist for a sh
 **Where** ◆
 
 - Never in the inn, in any interior, or on consecrated ground, until Shadow 6. A wave spawns 25–40 m away, out of sight and outside every lamp's light. The Revived come from the graveyard and the Mob from the square instead.
-- The valley is split into regions (village core, village edge and fields, graveyard, south road and crossroads, south-east woods and manor, north woods and cave path, north-west woods and Questema's hut, east and the hunter's hut). Each gives a weight per wave type in `ambush_tuning.tres`.
+- The valley is split into regions (village core, village edge and fields, graveyard, south road and crossroads, south-east woods and manor, north woods and cave path, north-west woods and Mestema's hut, east and the hunter's hut). Each gives a weight per wave type in `ambush_tuning.tres`.
 
 **The tell** ◆ lasts 20–60 s in three steps: faint, clear, close. The first meeting with a wave type always gets the full 60 s and a smaller wave. During the tell the player can prepare, strike first and choose the ground, or reach safety: then the wave dissolves and its slot is spent. Every sound in a tell has a visual twin and a subtitle (§14).
 
@@ -416,7 +416,7 @@ Nights bring **ambushes**: packs that come out of the dark and the mist for a sh
 
 | ID | Wave | Enemies ◆ | Tell | Where | From Shadow | Perk |
 |---|---|---|---|---|---:|---|
-| `wave_straw` | The Straw Men | 10–13 `en_straw_man`, in three bursts | Crows burst from a field and flee; then straw men stand where there were none | Fields, the herbalist's garden, the woods by Questema's hut | 2 | They move only while unseen and freeze in the player's view. One held still for a moment that is let go (the player looks away) within 8 m springs at the player, and the blow it sprang for stings for 2 wound points (P3-Q). A held flame at under a metre sets one alight: it burns down in about 2.6 s and runs at the holder meanwhile (P3-N), and the field takes fire. A severed piece keeps crawling |
+| `wave_straw` | The Straw Men | 10–13 `en_straw_man`, in three bursts | Crows burst from a field and flee; then straw men stand where there were none | Fields, the herbalist's garden, the woods by Mestema's hut | 2 | They move only while unseen and freeze in the player's view. One held still for a moment that is let go (the player looks away) within 8 m springs at the player, and the blow it sprang for stings for 2 wound points (P3-Q). A held flame at under a metre sets one alight: it burns down in about 2.6 s and runs at the holder meanwhile (P3-N), and the field takes fire. A severed piece keeps crawling |
 | `wave_penitents` | The Penitents | 6–10 `en_penitent`, 1 `en_cross_bearer` | Whips and a chanted Miserere, and between its verses calls to beat harder and more willingly; a line of candles in the trees. They flail themselves, then notice the player and turn on them, screaming "Sinner!", "Repent!" | Roads to the church, the crossroads, village lanes | 3 | Below half health they hit harder and faster. More of them and wider notice with higher total sin and after a Cede. A raised relic makes the weak ones kneel 5 s; kill the cross-bearer and all kneel 10 s |
 | `wave_mob` | The Mob | 8–12 villagers (`en_villager`), 1 zealot | The church bell rung out of hours; the player's name shouted; torches gathering in the square | Inside the village | 1 | Caused, not rolled: Status below 0, an exposed trait, or evidence found against the player. Every kill is murder. The zealot urges from behind; his fall shakes the mob but does not end it (rules below). Indoors, they search for 60 s. An awakened quiet cultist can hide the player; with the Lord's pact the watch disperses them |
 | `wave_revived` | The Revived | 6–10 `en_revived` | The church bell tolls on its own; spades and breaking earth | Rise in the graveyard and walk toward the player | 2 | Rise again unless beheaded, burned, salted (salt is sold by the baker) or killed by a strong melee blow to the head (a heavy blow, a riposte, or one whose own damage, before Ire and the head multiplier, is 27 or more; in Ire or not; an edged one takes the head off). Sink into the earth at dawn. One that reaches its family's house stops at the door, because a bed is kept for it inside (§12.4), and that house's mood darkens the next day |
@@ -554,7 +554,7 @@ The Shadow starts at 1 and never falls ◆. **No timer raises it.** Underneath i
 
 **Ousting the priest** ◆ (human, 2026-12-18). With the herbalist's help, or Timonio's, there are three ways: read the Baron's letters (T5) aloud at Mass; swap the priest's letter to Trento for one that names him to the prince-bishop (Sven carries it); or slip him the herbalist's draught so that he raves at the altar. He leaves the valley the next dawn. Timonio takes his place as curate after 2 cycles, knowing the church's keys but none of the priest's secrets; T7 then comes only from the cave mouth.
 
-**The Lord's pact** ◆ (human, 2026-12-18). At Status +1 or better, the captain Brucius offers the Lord's protection for one favour: oust the priest, or kill a named rival. With the pact, the Inquisition sends one pair of men-at-arms fewer, and watchmen do not fine you after curfew. It breaks for good when Status falls below 0. If Brucius is dead, his sergeant offers it at Status +2 only.
+**The Lord's pact** ◆ (human, 2026-12-18). At Status +1 or better, the captain Gandolfo offers the Lord's protection for one favour: oust the priest, or kill a named rival. With the pact, the Inquisition sends one pair of men-at-arms fewer, and watchmen do not fine you after curfew. It breaks for good when Status falls below 0. If Gandolfo is dead, his sergeant offers it at Status +2 only.
 
 **Why this works for every playstyle.** A restrained investigator must open the crypt for one of the Truths (15) and needs six of the seven (48): that makes 63 and Shadow 5 without a ritual, a Cede or a murder, with one Truth to spare. A butcher who performs R1–R5 (34) and reaches the murder cap (30) has 64 points without speaking a single Truth, even if nobody ever sees him. The headless balance test in architecture.md §12 must prove both.
 
@@ -608,7 +608,7 @@ Reaching any ending closes the valley and records it in the main menu ◆.
 
 **The name** (human, 2026-12-26). *Regola* is the assembly, and also the rule it makes. *Santa* came after the vote: a rule holier than any other, never to be broken and never spoken of. When older people are pressed they say "the Regola decided" and stop talking.
 
-**Campaign lore** (human, 2026-12-18). The madman is **Questema**, the forest sorcerer: he sold the Baron his books, carved the pact stone under the crypt and drew the circle, then fled into the woods when the cave was sealed. His madness is guilt and knowledge. Questema is the name the valley uses; his true name is the last line of his riddles and is never spoken. The herbalist is the village's witch in the villagers' mouths; the priest made her dose the sick and has preached against her since, so she will help against him first. The Inquisitor has hunted the thing in the manor in other valleys and is already breaking; his lines and his findable journal lose order as the Shadow rises. A three-hooked mark, the sign of the **Cult of the Three Witches**, appears at the crossroads, on the crypt door and in the herbalist's shed; Questema fears it; the game never explains it.
+**Campaign lore** (human, 2026-12-18). The madman is **Mestema**, the forest sorcerer: he sold the Baron his books, carved the pact stone under the crypt and drew the circle, then fled into the woods when the cave was sealed. His madness is guilt and knowledge. Mestema is the name the valley uses; his true name is the last line of his riddles and is never spoken. The herbalist is the village's witch in the villagers' mouths; the priest made her dose the sick and has preached against her since, so she will help against him first. The Inquisitor has hunted the thing in the manor in other valleys and is already breaking; his lines and his findable journal lose order as the Shadow rises. A three-hooked mark, the sign of the **Cult of the Three Witches**, appears at the crossroads, on the crypt door and in the herbalist's shed; Mestema fears it; the game never explains it.
 
 **The world outside** (human, 2026-12-26). It is 1564 ◆. Accuracy comes second to the story: tools, clothes and weapons stay as medieval as they are, and the valley is a place where time runs late.
 
@@ -638,22 +638,22 @@ The investigation spine. A Truth is first **found**, then **spoken** to an elder
 
 ### 12.2 Cast
 
-**Names, faces and biographies are intentionally open** for the tabletop campaign. Build everything against the role ID. Never invent a proper name in data; use the role as display name until the human supplies one. The fixed names are Baron Miclet and, from the campaign (human, 2026-12-18), Questema, Timonio, Brucius and Sven, and (human, 2026-12-26) Vigilio, the Inquisitor. Timonio, Brucius and Sven are NPCs key to the story, not the player: the player stays an unnamed outsider (C15). Their roles in the table are ◆.
+**Names, faces and biographies are intentionally open** for the tabletop campaign. Build everything against the role ID. Never invent a proper name in data; use the role as display name until the human supplies one. The fixed names are Baron Miclet and, from the campaign (human, 2026-12-18), Mestema, Timonio, Brucius and Sven, (human, 2026-12-26) Vigilio, the Inquisitor, and (human, 2026-12-27) the names of the villagers in the table. The game shows them as "Lucinda, the Housekeeper". Timonio, Brucius and Sven are NPCs key to the story, not the player: the player stays an unnamed outsider (C15). Their roles in the table are ◆.
 
 | ID | Role | By day ◆ | What they give | Pressure points |
 |---|---|---|---|---|
-| `npc_priest` | Priest | Mass 08:00; rectory; confession 16:00 | Rectory access, T7. Keeps the thirty-year ledger; senses high sin; calls the Inquisition (§10) | Pride, T5 |
-| `npc_housekeeper` | Housekeeper | Mass 08:00; market on the square 09:00–10:30; rectory until 13:00; home | Keys, T1 | Lust |
-| `npc_innkeeper` | Innkeeper | Inn, all day | Room, hot water, rumours | Avarice; notices blood |
-| `npc_herbalist` | Herbalist, "the witch" | Garden at dawn; shop | Healing, herbs, garlic, T3, the draught for the priest. Tended Miclet's estate thirty years ago | Guilt over T3; hatred of the priest |
-| `npc_blacksmith` | Blacksmith | Forge 08:00–17:00 | Steel, bolts, filings, T2 | Avarice, T2 |
-| `npc_baker` | Baker | Bakery from 05:00 | Food, tallow, village mood | Gossip |
-| `npc_hunter` | Hunter | Hut; village at noon | Bow, crossbow, traps, T5 letter. Watches the northern path to the cave | Fear of the cave |
-| `npc_madman` | **Questema**, the madman | Hut | T4; decodes Miclet's Latin; knows the altar | Riddles change with Shadow; fear of the three-hooked sign |
+| `npc_priest` | **Antonius**, priest | Mass 08:00; rectory; confession 16:00 | Rectory access, T7. Keeps the thirty-year ledger; senses high sin; calls the Inquisition (§10) | Pride, T5 |
+| `npc_housekeeper` | **Lucinda**, housekeeper | Mass 08:00; market on the square 09:00–10:30; rectory until 13:00; home | Keys, T1 | Lust |
+| `npc_innkeeper` | **Brucius**, innkeeper (human, 2026-12-27; before: the captain) | Inn, all day | Room, hot water, rumours | Avarice; notices blood |
+| `npc_herbalist` | **Fringilla**, herbalist, "the witch" | Garden at dawn; shop | Healing, herbs, garlic, T3, the draught for the priest. Tended Miclet's estate thirty years ago | Guilt over T3; hatred of the priest |
+| `npc_blacksmith` | **Odorico**, blacksmith | Forge 08:00–17:00 | Steel, bolts, filings, T2 | Avarice, T2 |
+| `npc_baker` | **Adelperio**, baker | Bakery from 05:00 | Food, tallow, village mood | Gossip |
+| `npc_hunter` | **Romedio**, hunter | Hut; village at noon | Bow, crossbow, traps, T5 letter. Watches the northern path to the cave | Fear of the cave |
+| `npc_madman` | **Mestema**, the madman | Hut | T4; decodes Miclet's Latin; knows the altar | Riddles change with Shadow; fear of the three-hooked sign |
 | `npc_miclet` | Baron Miclet | Asleep in the earth | Bargain, T6 | – |
 | `npc_inquisitor` | **Vigilio**, Inquisitor, sent by the prince-bishop of Trento | From Shadow 4: manor by night, square by day | Interrogations; his journal; the warrant with Madruzzo's seal | Evidence, exposed traits, his obsession with the Baron |
 | `npc_sacristan` | **Timonio**, sacristan ◆ | Rings the bells; church and rectory; bell tower | Church keys, the priest's habits; ally in ousting him; curate if the priest goes | Pride, Avarice |
-| `npc_captain` | **Brucius**, captain of the Count of Lodron's garrison ◆ | Barracks; square at Sext; rounds with the watch at dusk | The Lord's pact; the watch looks away; muscle for a plot | Ire, Avarice |
+| `npc_captain` | **Gandolfo**, captain of the Count of Lodron's garrison ◆ | Barracks; square at Sext; rounds with the watch at dusk | The Lord's pact; the watch looks away; muscle for a plot | Ire, Avarice |
 | `npc_carter` | **Sven**, carter ◆ | Inn yard from 05:00; leaves south at Sext, back the next dawn ◆ | Letters in and out (the priest's, Trento's, the Lodron's), news of Trento, Marzaniga and Pertinego | Avarice; his son |
 
 The inn's common room closes at 22:00 and the village sleeps until 05:00 ◆, except watchmen (2 on duty), the baker from 04:30 and anyone Obsessed.
@@ -690,6 +690,20 @@ Taken from the real Val Rendena and bent to the story. None of it is a mechanic:
 | **The smith and the preacher** | Vigilio's journal recalls a heretic preacher and the blacksmith who followed him. When he speaks of it, the village's smith goes quiet |
 | **Barns** | The richer houses and barns stand on larch posts set on granite blocks, with a hayloft over the stall and a hatch between the two: a second way in for a quiet thief. The thatch of the poor houses stays |
 | **Hints, not lectures** | The Council, Trento, Madruzzo and the Lodron come up in passing: a seal, a toll, a curse, a banner, a half-finished sentence. No villager explains the politics to the player in one speech |
+
+### 12.5 The dream village (human, 2026-12-26)
+
+The owner's words: "the clock is held, but the player holds a candle instead than a lantern, and the candle consumes and can be seen shortening as it burns until it's over - when it's over the player wakes up as per plan". The way in is the bed for the dead at the inn (human, 2026-12-26). The place itself is task P3-150.
+
+- **The bed.** The one bed of the player's rented room at the Moresc Inn. From Compline (20:00 ◆) to 05:00 ◆ it is made up as a bed for the dead: white linen, a bowl of water on a stool, and it offers itself ("Lie down in the bed for the dead"). By day it is furniture. It is never needed for progress.
+- **Once a night** ◆; the count starts again at 05:00.
+- **It refuses**, with one line, before the opening is over, in a fight or ambush (or in Ire), with a wound that drips (tier with a blood trail, ◆; bandage it first), and at Shadow 6 ◆ ("Nobody sleeps tonight.").
+- **The visit.** The clock is held and nothing of the night happens. No weapon can be drawn, no lantern or other light of the player's, no bandage, no Cede; walking, looking and touching remain. Nothing can hurt. Health, wounds, stamina, bleeding and other timers are as they were on waking, and the player is beside the bed at the same minute. A save or quit inside resumes beside the bed with the night's visit used.
+- **The candle** replaces the lantern in the left hand: tallow in a small holder, 16 cm ◆ down to a 1 cm ◆ stub, its length the time left, its flame and light (about 6 m ◆) on the wick, wax running down and gathering in the holder. The flame leans back with a walk and bends in a run. The visit lasts 300 s ◆. In the last 20 s ◆ it gutters; then it goes out with a thread of smoke, there is a second of darkness ◆, and the player wakes.
+- **The sleepers** ◆. All 65 grown people of the village stand in the water with shut eyes, each at the slow, silent work of their day, a candle in the hand, in the clothes they wear by day. Used, they say a line or two: leads and unease, never proof. Who has the watch at that hour is missing. Who is dead stands awake among them: eyes open, no candle, no word, and the head follows the player. Children are not there; only small lights burn in the windows.
+- **Mestema** ◆ sits awake on the rim of the well and talks (only here he goes by his name): the first time his story, then once a visit one question of the player's choosing, nine in all, and now and then an errand for the waking day that he asks after. Saying nothing to him once makes him say something about it, with the same questions still there; twice, and he falls silent for the rest of the visit. No question is ever lost by it. Killed by day, he stands beside his seat like the other dead. A sleeper heard to the last line is remembered, and some things can be asked by day only then.
+- **The loud house** ◆. Each night one of ten houses burns brightest and its owner has more to tell than usual; they take turns, in an order of the valley's own. The dead leave the round, and whoever has the watch is passed over. The drowned inn burns under the water.
+- **The village under Satan's Shadow** ◆, taken once as the visit begins. Shadow 1 and 2: as above. From 3, fewer candles (the free candles and the lamps along the lines: 60% at 3, 45% at 4, 30% at 5, thinned evenly, so the way stays readable; the candles in hands stay), every sleeper within 14 m turns the head after the player, eyes still shut, and a huge grey wolf walks upside down on the village overhead, without a sound. From 4, chalk crosses glow faintly on about every third door above the water, and **Vigilio** dreams too: by the church, his back to it, a candle in his hands, praying the wrong way round; once he is dead he is not there (until he has a body of his own, the priest's, dyed near black). At 5 the sleepers' eyes are open, their work has stopped, and all of them face the cave; their heads no longer follow. Used, they say one of four common lines first. The dead are as before, and their heads still follow. Mestema looks as before and only greets differently. At 6 the bed refuses; the console's `dream_town 6` shows the village as at 5.
 
 ## 13. Endings
 
@@ -806,7 +820,7 @@ Work proceeds on the default. Changing one later costs what the last column says
 | # | Question | Default | Cost of changing later |
 |---|---|---|---|
 | Q3 | What are "Scapegoat punishments", the "Fate Roll" and the "Temptation Resistance Check" in the tabletop rules? | The definitions in §6, §11 and §4 | Medium |
-| Q4 | Names and stories for the key roles still unnamed (priest, housekeeper, innkeeper, herbalist, blacksmith, baker, hunter) | Role names. Questema, Timonio, Brucius and Sven are named (§19), and Vigilio, the Inquisitor (§22) | Low: data only |
+| Q4 | Stories for the key roles; all of them have names since 2026-12-27 (§12.2) | What §12 says of them | Low: data only |
 | Q5 | Are the seven rituals in §9.3 and the seven Truths in §12.1 acceptable? | Yes | Medium after Milestone 5 |
 | Q6 | Minimum PC | RTX 2060 class at 1080p, 60 FPS | High after Milestone 5 |
 | Q10 | How much may Tripo3D cost in total, on a paid account that the human opens? | Nothing: the route stays closed | Low |
@@ -817,7 +831,7 @@ The human reviewed a proposal that maps the tabletop campaign *Satan's Folks* on
 
 | # | Decision | Where |
 |---|---|---|
-| F1 | The madman is Questema, the forest sorcerer tied to the Miclets and the altar | §12, §12.2 |
+| F1 | The madman is Mestema, the forest sorcerer tied to the Miclets and the altar | §12, §12.2 |
 | F2 | The herbalist is the village's witch, the priest's enemy | §12, §12.2 |
 | F3 | The Baron is seen as a grey wolf at Shadow 1–2 | §8.7, §16 |
 | F4 | The Inquisitor is already breaking; his journal | §12 |

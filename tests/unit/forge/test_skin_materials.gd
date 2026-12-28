@@ -5,7 +5,9 @@ extends TestCase
 
 const BODIES: Array[String] = ["en_villager", "en_villager_b", "en_villager_c", "en_villager_f", "en_villager_f_b", "en_watchman"]
 const CREATURES: Array[String] = ["en_wolf", "en_dog", "en_dog_grey", "en_dog_dark", "en_hen", "en_crow"]
+const FILM_CREATURES: Array[String] = ["en_wolf"]     # built by tools/forge/beasts
 const SHADER_PATH: String = "res://shaders/master_skin.gdshader"
+const FILM_SHADER_PATH: String = "res://shaders/film_skin.gdshader"
 
 var _holder: Node3D
 
@@ -130,8 +132,9 @@ func test_creatures_use_master_skin_with_safe_uv2() -> void:
 				var mat: ShaderMaterial = mi.mesh.surface_get_material(s) as ShaderMaterial
 				assert_not_null(mat, "%s surface %d: ShaderMaterial" % [id, s])
 				if mat != null:
-					assert_eq(mat.shader.resource_path, SHADER_PATH, id + ": master_skin")
-					assert_true(mat.resource_name.begins_with("cr_"), id + ": material " + mat.resource_name)
+					var film: bool = FILM_CREATURES.has(id)          # a coat of locks: cut-out hair, both faces drawn
+					assert_eq(mat.shader.resource_path, FILM_SHADER_PATH if film else SHADER_PATH, id + ": its shader")
+					assert_true(mat.resource_name.begins_with("mat_%s_film" % id if film else "cr_"), id + ": material " + mat.resource_name)
 			var arrays: Array = mi.mesh.surface_get_arrays(0)
 			var uv2: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
 			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]

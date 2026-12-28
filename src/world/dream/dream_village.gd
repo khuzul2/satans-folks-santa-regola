@@ -19,6 +19,21 @@ const LIT_FRACTION: float = 0.3
 const GROUND_TONE: Color = Color(0.72, 0.92, 1.12)
 
 
+## Another place (DreamTown) hangs its own sky: higher or lower, and clear round something of its own.
+var ground_y: float = GROUND_Y
+var count: int = COUNT
+var clear_at: Vector2 = Vector2.ZERO
+var clear_m: float = 0.0
+var reach_m: Vector2 = Vector2(26.0, 150.0)
+var ground_tone: Color = GROUND_TONE
+var lit_fraction: float = LIT_FRACTION
+var size_range: Vector2 = Vector2(1.5, 2.1)
+var sag: float = 1.0                        # how far a house may hang above or below the underside
+var lane_at: Vector2 = Vector2.ZERO         # a round way left free of houses (they hang beyond it) (DreamSkyWolf): its middle...
+var lane_m: float = 0.0                     # ...radius...
+var lane_half_m: float = 0.0                # ...and half width; 0: none
+
+
 class Item extends RefCounted:
 	var xf: Transform3D
 	var lit: bool
@@ -30,10 +45,10 @@ func build() -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = SEED
 	var per_type: Dictionary[String, Array] = {}
-	for i: int in range(COUNT):
+	for i: int in range(count):
 		var type_name: String = TYPES[rng.randi_range(0, TYPES.size() - 1)]
 		var ang: float = rng.randf_range(0.0, TAU)
-		var dist: float = rng.randf_range(26.0, 150.0)
+		var dist: float = rng.randf_range(reach_m.x, reach_m.y)
 		if i == 0:                                # the church, with its tower, ahead and to the right
 			type_name = CHURCH
 			ang = -1.15
@@ -42,17 +57,32 @@ func build() -> void:
 			type_name = CHURCH
 			ang = -2.5
 			dist = 130.0
-		var at: Vector3 = Vector3(cos(ang) * dist, GROUND_Y + rng.randf_range(-1.0, 1.0), -20.0 + sin(ang) * dist)
+		var at: Vector3 = Vector3(cos(ang) * dist, ground_y + rng.randf_range(-1.0, 1.0) * sag, -20.0 + sin(ang) * dist)
 		var basis: Basis = Basis(Vector3.RIGHT, PI) * Basis(Vector3.UP, rng.randf_range(0.0, TAU))
-		basis = basis.scaled(Vector3.ONE * rng.randf_range(1.5, 2.1))
+		basis = basis.scaled(Vector3.ONE * rng.randf_range(size_range.x, size_range.y))
 		var item: Item = Item.new()
 		item.xf = Transform3D(basis, at)
-		item.lit = rng.randf() < LIT_FRACTION
+		item.lit = rng.randf() < lit_fraction
+		if clear_m > 0.0 and Vector2(at.x, at.z).distance_to(clear_at) < clear_m:
+			continue
+		if lane_half_m > 0.0:
+			item.xf.origin = _off_lane(at)
 		if not per_type.has(type_name):
 			per_type[type_name] = []
 		per_type[type_name].append(item)
 	for type_name: String in per_type:
 		_add_type(type_name, per_type[type_name])
+
+
+## A house that would hang in the way goes out beyond it, where it hides nothing that walks there; the sky stays full.
+func _off_lane(at: Vector3) -> Vector3:
+	var out: Vector2 = Vector2(at.x, at.z) - lane_at
+	var far: float = out.length()
+	var inner: float = lane_m - lane_half_m
+	if far <= inner or far >= lane_m + lane_half_m:
+		return at
+	var to: Vector2 = lane_at + out.normalized() * (lane_m + lane_half_m + (far - inner) * 0.5)
+	return Vector3(to.x, at.y, to.y)
 
 
 func _add_type(type_name: String, items: Array) -> void:
@@ -83,7 +113,7 @@ func _multi(node_name: String, mesh: Mesh, xfs: Array[Transform3D], glow: bool) 
 	node.multimesh = mm
 	node.layers = DreamWorld.VILLAGE_LAYER
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.custom_aabb = AABB(Vector3(-400.0, GROUND_Y - 40.0, -420.0), Vector3(800.0, 60.0, 800.0))
+	node.custom_aabb = AABB(Vector3(-400.0, ground_y - 40.0, -420.0), Vector3(800.0, 60.0, 800.0))
 	if glow:
 		node.set_instance_shader_parameter(&"night_level", 1.0)
 	add_child(node)
@@ -96,7 +126,7 @@ func _build_ground() -> void:
 	plane.orientation = PlaneMesh.FACE_Y
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = GROUND_TONE
+	mat.albedo_color = ground_tone
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var noise: FastNoiseLite = FastNoiseLite.new()
 	noise.frequency = 0.012
@@ -115,7 +145,7 @@ func _build_ground() -> void:
 	node.material_override = mat
 	node.layers = DreamWorld.VILLAGE_LAYER
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.position = Vector3(0.0, GROUND_Y, -20.0)
+	node.position = Vector3(0.0, ground_y, -20.0)
 	add_child(node)
 
 

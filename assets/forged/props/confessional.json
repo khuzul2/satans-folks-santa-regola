@@ -1,0 +1,53 @@
+{
+  "bounds": {
+    "max": [
+      1.056,
+      2.35,
+      1.106
+    ],
+    "min": [
+      -1.056,
+      0.0,
+      0.0
+    ],
+    "size": [
+      2.112,
+      2.35,
+      1.106
+    ]
+  },
+  "budget_triangles": 12000,
+  "bytes": 292564,
+  "file": "assets/forged/props/confessional.glb",
+  "id": "confessional",
+  "lattice": {
+    "middle_height": 1.6,
+    "opening": [
+      0.35,
+      0.4
+    ]
+  },
+  "materials": [
+    "confessional_wood",
+    "confessional_cloth"
+  ],
+  "player_half_inside": {
+    "depth": 0.956,
+    "height": 2.07,
+    "width": 0.946
+  },
+  "script": "tools/forge/forge_confessional.py",
+  "textures": {
+    "cloth": 1024,
+    "wood": 2048
+  },
+  "triangles": 8824,
+  "triangles_per_object": {
+    "Body": 3816,
+    "CurtainOpen": 2632,
+    "CurtainShut": 2332,
+    "ShutterOpen": 22,
+    "ShutterShut": 22
+  },
+  "units": "metres, Y up, origin at the middle of the back on the floor, front +Z"
+}

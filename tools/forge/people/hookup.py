@@ -4,6 +4,8 @@ ExactCuts.gear_tris. Nobody wears the body by this: archetypes and schedules are
 `python3 hookup.py <id> [id ...]`, after make.py; needs <work>/<id>/ (parts.json, b_id.npy). Writing again replaces what it wrote before.
 gear_tris lists, per rigid piece that takes no wounds, the number of its triangles: the slicer's loose pieces (triangles joined through
 vertices at the same place) of the light body that are belt, what hangs from it or armour, by the id bake.
+A recipe with "actor" (an actor's id) is that one person's own body: the scene says so (`own_body`), and content_src/village/people.json has to
+name it as his "scene".
 """
 import json
 import re
@@ -18,7 +20,7 @@ SCENE_OF = "en_villager_film"
 MANIFEST = ROOT / "content_src/assets/manifest/forge.json"
 EXACT_CUTS = ROOT / "src/combat/exact/exact_cuts.gd"
 WELD_PER_M = 20000.0                       # MeshSlicer.WELD_PER_M
-GEAR_PARTS = ("belt", "tail", "gear")
+GEAR_PARTS = ("belt", "tail", "gear", "rope")
 ENDS = (".glb", "_light.glb", "_albedo.webp", "_normal.webp", "_rough.png", "_ao.png", "_mask.png")
 
 
@@ -33,6 +35,9 @@ def infant(pid: str) -> bool:
 def scene(pid: str) -> None:
     text = (ROOT / f"scenes/actors/{SCENE_OF}.tscn").read_text(encoding="utf-8")
     text = text.replace(SCENE_OF, pid).replace(f'name="{node_name(SCENE_OF)}"', f'name="{node_name(pid)}"')
+    who = recipe(pid).get("actor")
+    if who:
+        text = text.replace('actor_def_id = &"en_villager"', f'actor_def_id = &"{who}"').replace('archetype_id = &"arch_villager"', 'archetype_id = &"arch_villager"\nown_body = true')
     (ROOT / f"scenes/actors/{pid}.tscn").write_text(text, encoding="utf-8", newline="\n")
     print(f"scenes/actors/{pid}.tscn")
 
@@ -49,7 +54,7 @@ def manifest(pid: str) -> None:
         script, purpose = "swaddle", "Film-quality infant, asleep in swaddling (not used by anyone yet): one still mesh without bones"
     else:
         script = "export"
-        purpose = ("Film-quality villager (not worn by anyone yet): 65 bones with their own lengths, 13 segments, "
+        purpose = (f"Film-quality {'body of ' + rec['actor'] if rec.get('actor') else 'villager (not worn by anyone yet)'}: 65 bones with their own lengths, 13 segments, "
                    + ("stump caps" if rec.get("caps", True) else "no stump caps (a child)") + " and UV2 as en_villager")
     entry = {"id": pid, "source": "made", "source_licence": "CC0", "script": f"tools/forge/people/{script}.py", "purpose": purpose,
              "recipe": f"python3 tools/forge/people/{'swaddle' if infant(pid) else 'make'}.py {pid}",
@@ -62,7 +67,9 @@ def manifest(pid: str) -> None:
     if at is None:
         after = max(i for i, e in enumerate(entries) if e["id"] == SCENE_OF or e.get("script", "").startswith("tools/forge/people/"))
         entries.insert(after + 1, entry)
-    else:
+    else:                                      # what was added by hand stays: the purpose, and dyes that are materials of their own
+        entry["purpose"] = entries[at]["purpose"]
+        entry["files"] += [f for f in entries[at]["files"] if f not in entry["files"] and (ROOT / f).exists()]
         entries[at] = entry
     MANIFEST.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     print(f"{MANIFEST.relative_to(ROOT)}: {pid}")

@@ -1,5 +1,7 @@
 {
+ "bends": ["stand", "walk_l", "walk_r", "run_l", "run_r", "sit", "kneel", "half", "stoop", "guard", "plant", "lunge", "claw", "sidle", "sidle_r", "hew", "jab"],
  "sex": "female",
+ "moving_face": true,
  "ages": {
   "young": 1.0
  },
@@ -135,7 +137,7 @@
   "iris": "#5a5f58"
  },
  "dyes": {
-  "madder": {"cloth_a": [0.9, 0.68, 0.6]},
-  "slate": {"cloth_a": [0.74, 0.84, 0.95]}
+  "madder": {"cloth_a": [0.42, 0.34, 0.285]},
+  "slate": {"cloth_a": [0.56, 0.62, 0.7]}
  }
 }

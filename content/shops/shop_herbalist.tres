@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ShopDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/shop_def.gd" id="shop_def"]
+[ext_resource type="Script" path="res://src/contracts/shop_offer.gd" id="shop_offer"]
+
+[sub_resource type="Resource" id="offer_1"]
+script = ExtResource("shop_offer")
+service = &"heal"
+name_key = &"SHOP_HEALING"
+price = 6
+
+[sub_resource type="Resource" id="offer_2"]
+script = ExtResource("shop_offer")
+item_id = &"itm_garlic"
+price = 5
+stock = 1
+restock_cycles = 2
+
+[resource]
+script = ExtResource("shop_def")
+id = &"shop_herbalist"
+npc_id = &"npc_herbalist"
+offers = Array[ExtResource("shop_offer")]([SubResource("offer_1"), SubResource("offer_2")])

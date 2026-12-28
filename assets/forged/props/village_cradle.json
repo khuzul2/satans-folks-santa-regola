@@ -1,0 +1,118 @@
+{
+  "budget_triangles": 9000,
+  "id": "village_cradle",
+  "infant_at": [
+    0.0,
+    0.168,
+    0.045
+  ],
+  "kind": "made",
+  "params": {
+    "blanket_across": 0.54,
+    "blanket_along": 0.47,
+    "blanket_thick": 0.007,
+    "board": 0.016,
+    "bottom_half_width": 0.14,
+    "chest_z": -0.085,
+    "cloth_steps": 420,
+    "floor": 0.105,
+    "fold_rows": 3,
+    "foot_post": 0.355,
+    "foot_top": 0.335,
+    "head_post": 0.405,
+    "head_top": 0.4,
+    "infant_at": [
+      0.0,
+      0.168,
+      0.045
+    ],
+    "length": 0.74,
+    "post": 0.034,
+    "rocker_length": 0.54,
+    "rocker_radius": 0.72,
+    "seed": 60,
+    "side_top": 0.325,
+    "stalks": 440,
+    "stalks_over": 46,
+    "straw": 0.185,
+    "thrown_z": 0.05,
+    "top_half_width": 0.2,
+    "wood_tile": 0.55,
+    "wool_tile": 0.2
+  },
+  "parts": {
+    "village_cradle": {
+      "bounds": {
+        "max": [
+          0.2738,
+          0.4203,
+          0.3922
+        ],
+        "min": [
+          -0.2742,
+          0.0014,
+          -0.3921
+        ],
+        "size": [
+          0.548,
+          0.4189,
+          0.7843
+        ]
+      },
+      "materials": [
+        "mat_cradle_wood",
+        "mat_inn_straw",
+        "mat_inn_straw_trodden"
+      ],
+      "triangles": 5240
+    },
+    "village_cradle_blanket": {
+      "bounds": {
+        "max": [
+          0.144,
+          0.3352,
+          0.358
+        ],
+        "min": [
+          -0.1472,
+          0.1723,
+          -0.0548
+        ],
+        "size": [
+          0.2912,
+          0.1629,
+          0.4128
+        ]
+      },
+      "materials": [
+        "mat_cradle_blanket"
+      ],
+      "triangles": 3408
+    },
+    "village_cradle_blanket_empty": {
+      "bounds": {
+        "max": [
+          0.1466,
+          0.2688,
+          0.358
+        ],
+        "min": [
+          -0.1471,
+          0.1823,
+          0.0362
+        ],
+        "size": [
+          0.2937,
+          0.0865,
+          0.3218
+        ]
+      },
+      "materials": [
+        "mat_cradle_blanket"
+      ],
+      "triangles": 3408
+    }
+  },
+  "triangles": 8648,
+  "units": "metres, Y up, the head at -Z (Godot)"
+}

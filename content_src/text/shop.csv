@@ -1,0 +1,17 @@
+keys,en
+SHOP_ROW,"{name}: {price} pennies"
+SHOP_ROW_ONE,"{name}: {price} penny"
+SHOP_ROW_COUNT,"{name} ({count})"
+SHOP_LEAVE,That is all.
+SHOP_STOP,Enough. Let me go.
+SHOP_HEALING,Dress my wounds
+ITEM_HOOD_NAME,Hood
+ITEM_GLOVES_NAME,Gloves
+ITEM_GARLIC_NAME,Garlic braid
+ITEM_FILINGS_NAME,Iron filings
+ITEM_WINE_NAME,Cup of wine
+PROMPT_TAKE_COUNTER_WINE,Take the wine
+PROMPT_TAKE_COUNTER_GARLIC,Take the garlic
+PROMPT_TAKE_COUNTER_BOLTS,Take the bolts
+ITEM_CLOTH_NAME,Folded cloth
+ITEM_BARON_LETTER_NAME,The Baron's letter

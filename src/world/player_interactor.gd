@@ -12,6 +12,7 @@ var _focus: Interactable = null
 var _held: Interactable = null
 var _elapsed: float = 0.0
 var _last_prompt: StringName = &""
+var _talked: bool = false     # a talk was on: the press that ended it opens nothing
 
 
 func _ready() -> void:
@@ -62,6 +63,11 @@ func _on_wounded(_points: int, _tier: Enums.WoundTier) -> void:
 func _physics_process(delta: float) -> void:
 	if player == null or player.camera == null:
 		return
+	if player.state_id == PlayerFsm.Id.DIALOGUE or player.state_id == PlayerFsm.Id.CONFESS:      # in the box the use key leaves
+		_talked = true
+		interrupt()
+		_set_focus(null)
+		return
 	var cmd: PlayerCommand = player.last_command
 	var target: Interactable = _look_target()
 	_set_focus(target)
@@ -80,9 +86,13 @@ func _physics_process(delta: float) -> void:
 			done.complete_hold(player)
 			_set_focus(_look_target())   # the prompt may have changed (open -> close)
 		return
+	if _talked:
+		_talked = false
+		return
 	if cmd.is_pressed(InputActions.INTERACT) and target != null and target.is_available(player):
 		if target.hold_time <= 0.0:
 			target.trigger(player)
+			_talked = player.state_id == PlayerFsm.Id.DIALOGUE
 			_set_focus(_look_target())
 		else:
 			_held = target

@@ -389,6 +389,8 @@ def main() -> None:
     for path in recipes():
         r = cc.json.loads(path.read_text(encoding="utf-8"))
         kind = r["kind"]
+        if kind == "hoofed":
+            continue  # forge_hoofed.py builds the goat and the sheep
         {"quadruped": build_quadruped, "hen": build_hen, "crow": build_crow}[kind](r)
 
 

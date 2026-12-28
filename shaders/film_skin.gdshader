@@ -44,6 +44,15 @@ uniform float saturation : hint_range(0.0, 1.5) = 0.6;
 uniform float value_gain : hint_range(0.0, 3.0) = 1.0;
 uniform float roughness : hint_range(0.0, 1.0) = 0.85;   // multiplies roughness_tex
 uniform float metallic : hint_range(0.0, 1.0) = 0.0;     // mail and plate: 1.0 on a material of their own
+// Iron in the body's own map (tools/forge/iron_map.py): roughness_tex.g, 1 on worn metal, less on rust. 0: the map is read as grey.
+uniform float iron_amount : hint_range(0.0, 1.0) = 0.0;
+uniform float iron_metallic : hint_range(0.0, 1.0) = 0.6;       // never whole: dull forged plate, dirt in its pores
+uniform float iron_specular : hint_range(0.0, 1.0) = 0.5;
+uniform float iron_tone : hint_range(0.0, 1.0) = 0.65;           // of its painted grey, so the sky on it does not make a plate paler than wool
+uniform float iron_wear_roughness : hint_range(0.0, 1.0) = 0.72;   // worn cloth goes dull, a rubbed plate only a little
+// Embers in a burnt hide: roughness_tex.b, 1 where fire sits in a crack. 0: the blue channel is never used.
+uniform float ember_amount : hint_range(0.0, 4.0) = 0.0;
+uniform float ember_energy = 3.0;       // times the painted colour
 uniform float specular : hint_range(0.0, 1.0) = 0.4;
 uniform float normal_scale : hint_range(0.0, 2.0) = 1.0;
 uniform float ao_strength : hint_range(0.0, 1.0) = 1.0;
@@ -222,6 +231,7 @@ void people_day(vec4 cls, float day, float turn, int part, float calm, inout vec
 	skin *= (warmth > 0.0 && hand) ? day_hand_warmth : 1.0;
 	// pale skin times a warm chroma passes 1 in red: held there
 	vec3 bare = vec3(dot(albedo, GREY_W));
+	bare = min(bare * day_skin_gain, vec3(1.0));       // the dead: paler than their cloth, too
 	if (warmth > 0.0) {
 		// lifted, then eased under day_skin_top (soft, so dirt and shadows stay); never below what the chroma alone gives
 		vec3 lifted = hued(albedo, day_skin_chroma) * day_skin_gain;
@@ -281,15 +291,18 @@ void fragment() {
 	}
 	float l = luma3(albedo);
 	albedo = mix(vec3(l), albedo, saturation) * value_gain;
-	float rough = clamp(texture(roughness_tex, UV).r * roughness, 0.04, 1.0);
+	vec3 surface = texture(roughness_tex, UV).rgb;
+	float rough = clamp(surface.r * roughness, 0.04, 1.0);
+	float iron = surface.g * iron_amount;
 	float ao_v = texture(ao_tex, UV).r;
-	float spec = specular;
-	float metal = metallic;
+	float spec = mix(specular, iron_specular, iron);
+	float metal = max(metallic, iron_metallic * iron);
+	albedo *= mix(1.0, iron_tone, iron);
 
 	// wear: dirt and scuffing in the zones the forge painted (knees, elbows, hems, soles)
 	float wear = v_wear * wear_amount;
 	albedo = mix(albedo, wear_color * (0.7 + 0.6 * nz_value(P.xy * 31.0 + P.z * 17.0)), wear * 0.55);
-	rough = mix(rough, 0.95, wear);
+	rough = mix(rough, mix(0.95, iron_wear_roughness, iron), wear);
 	metal *= 1.0 - wear;
 
 	// bare skin by day (segments: 1 head, 5 and 8 hands); never the player's own
@@ -352,6 +365,8 @@ void fragment() {
 				vec3(UV * FILM_M_PER_UV[clamp(part, 0, 12)], 1.0 - smoothstep(BLOTCH_NEAR_M, BLOTCH_FAR_M, dist)), albedo, rough, spec);
 	}
 
+	metal *= 1.0 - blood_cov;
+
 	// rain: darker, glossier
 	float wet = clamp(g_wetness * porosity, 0.0, 1.0);
 	float red_here = blood_cov * day_blood;      // darkened by rain or ink, the stain would fall out of the red window
@@ -393,7 +408,7 @@ void fragment() {
 		albedo *= 1.0 - skin_grime * dirt;
 		rough = mix(rough, skin_grime_rough, dirt);
 		spec = mix(spec, skin_spec, flesh);
-		float eye = float(part == 1) * (1.0 - smoothstep(0.02, 0.1, max(kind.r, max(kind.g, kind.b)))) * face_near;
+		float eye = float(part == 1) * (1.0 - smoothstep(0.02, 0.1, max(kind.r, max(kind.g, kind.b)))) * face_near * (1.0 - smoothstep(0.05, 0.2, iron));      // a helmet is no eye
 		rough = mix(rough, eye_rough, eye);
 		spec = mix(spec, eye_spec, eye);
 		albedo *= mix(1.0, eye_albedo, eye);
@@ -410,6 +425,14 @@ void fragment() {
 	v_film_lamp = mix(1.0, wet_film_lamp, near);
 	AO = mix(1.0, ao_v, ao_strength);
 	AO_LIGHT_AFFECT = 0.6;
+
+	// embers: they breathe slowly and not as one; none on a stump cap, blood on top dims them
+	if (ember_amount > 0.0) {
+		float ember_phase = dot(v_obj_pos, vec3(3.1, 4.7, 2.3));
+		float ember_breath = 1.0 + 0.15 * sin(TIME * 1.7 + ember_phase) + 0.1 * sin(TIME * 0.67 + ember_phase * 1.9);   // 0.75 to 1.25
+		float ember_bare = float(v_cap < 0.5) * (1.0 - 0.7 * blood_cov);
+		EMISSION += painted * (surface.b * ember_amount * ember_breath * ember_energy * ember_bare);
+	}
 
 	v_hatch = vec4(0.0);
 	if (hatch_strength > 0.001 && fade > 0.01) {

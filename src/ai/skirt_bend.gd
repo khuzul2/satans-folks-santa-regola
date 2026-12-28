@@ -115,7 +115,7 @@ func _on_skeleton_updated() -> void:
 	if not is_instance_valid(_body):
 		_stop()
 		return
-	if not _body.is_visible_in_tree():
+	if not _body.is_inside_tree() or not _body.is_visible_in_tree():      # a body built ahead and taken out again (prewarm)
 		return
 	var every: int = 1
 	var camera: Camera3D = _body.get_viewport().get_camera_3d()
@@ -190,8 +190,8 @@ func _take_mesh() -> bool:
 		_shapes[j] = _body.find_blend_shape_by_name(_names[j])
 		if _shapes[j] < 0:
 			return false
-	for i: int in range(_body.get_blend_shape_count()):
-		_body.set_blend_shape_value(i, 0.0)          # what was carried over by index is written afresh
+	for i: int in _shapes:
+		_body.set_blend_shape_value(i, 0.0)          # what was carried over by index is written afresh (the face's by FaceMoves)
 	return true
 
 

@@ -25,6 +25,29 @@ var temptations_today: int = 0
 var effects: Array[Dictionary] = []                  # [{"id": String, "ends_at": float}]
 var effect_held_s: float = 0.0                       # real seconds the world clock was held this run; effect windows run on world seconds + this (Soul.effect_seconds)
 var ending: int = -1                                 # Enums.Ending, -1 = none chosen
+var shop_sold: Dictionary[StringName, int] = {}      # "shop:good" or "counter:id" -> how many are gone
+var shop_sold_day: Dictionary[StringName, int] = {}  # same key -> the day the first of them went
+var thefts: Array[Dictionary] = []                   # unseen, not yet missed: {"subject", "owner", "x", "y", "z", "at", "seers"}
+var said: Array[Dictionary] = []                     # answers given in talks, oldest first: {"npc", "node", "key", "left", "at"}
+var voice_day: int = 0                               # Satan's budget (VoiceRules): the day that the two below count
+var voice_count: int = 0                             # sentences of his that day
+var voice_ear: bool = false                          # one of them was in the player's ear
+var voice_said: Array[StringName] = []               # text keys heard in this run: each once
+var rumours: Dictionary[StringName, Dictionary] = {} # running: id -> RumourRules.entry
+var known_as: StringName = &""                        # the rumour whose name the village calls the player
+var rumour_told_day: int = -1                        # the day the player last told one
+# the confessional and Mass (studio/talk/plan.md step 6)
+var confessed: Dictionary[StringName, int] = {}     # kind -> how many deeds of it have been told to the priest
+var penance: int = 0                                 # Masses owed
+var grace_day: int = -1                              # the day until whose end no temptation check starts
+var unburdens: Array[StringName] = []                # kinds to be lifted at the next dawn
+var lies: Array[StringName] = []                     # lies that are true at the next dawn
+var box_had: Dictionary[StringName, int] = {}       # who came -> the day (the Unholy: the night) they last did
+var box_inside: bool = false                         # saved in the box: the player is put at its way out
+var crime: Dictionary = {}                           # the player's last seen crime: {"x", "y", "z", "at"}
+var mass_day: int = -1                               # the day whose Mass the two below count
+var mass_heard_h: float = 0.0
+var mass_spoiled: bool = false
 
 
 func to_dict() -> Dictionary:
@@ -37,13 +60,16 @@ func to_dict() -> Dictionary:
 	var fx: Array = []
 	for e: Dictionary in effects:
 		fx.append(e.duplicate(true))
+	var taken: Array = []
+	for t: Dictionary in thefts:
+		taken.append(t.duplicate(true))
 	var sin_arr: Array = []
 	for s: int in sins:
 		sin_arr.append(s)
 	var ceded_arr: Array = []
 	for t: float in last_ceded:
 		ceded_arr.append(t)
-	return {
+	var out: Dictionary = {
 		"sins": sin_arr,
 		"last_ceded": ceded_arr,
 		"marks": JsonUtil.int_dict_to_json(marks),
@@ -66,6 +92,56 @@ func to_dict() -> Dictionary:
 		"effect_held_s": effect_held_s,
 		"ending": ending,
 	}
+	if not shop_sold.is_empty():                      # only when there is something: saves stay as they were
+		out["shop_sold"] = JsonUtil.int_dict_to_json(shop_sold)
+		out["shop_sold_day"] = JsonUtil.int_dict_to_json(shop_sold_day)
+	if not taken.is_empty():
+		out["thefts"] = taken
+	if not said.is_empty():
+		var words: Array = []
+		for w: Dictionary in said:
+			words.append(w.duplicate(true))
+		out["said"] = words
+	if voice_day != 0 or not voice_said.is_empty():
+		out["voice_day"] = voice_day
+		out["voice_count"] = voice_count
+		out["voice_ear"] = voice_ear
+		out["voice_said"] = JsonUtil.names_to_array(voice_said)
+	if not rumours.is_empty():
+		var running: Dictionary = {}
+		for id: StringName in rumours:
+			running[String(id)] = rumours[id].duplicate()
+		out["rumours"] = running
+	if known_as != &"":
+		out["known_as"] = String(known_as)
+	if rumour_told_day >= 0:
+		out["rumour_told_day"] = rumour_told_day
+	_confessional_to(out)
+	return out
+
+
+## Each only when there is something: saves stay as they were.
+func _confessional_to(out: Dictionary) -> void:
+	if not confessed.is_empty():
+		out["confessed"] = JsonUtil.int_dict_to_json(confessed)
+	if penance > 0:
+		out["penance"] = penance
+	if grace_day >= 0:
+		out["grace_day"] = grace_day
+	if not unburdens.is_empty():
+		out["unburdens"] = JsonUtil.names_to_array(unburdens)
+	if not lies.is_empty():
+		out["lies"] = JsonUtil.names_to_array(lies)
+	if not box_had.is_empty():
+		out["box_had"] = JsonUtil.int_dict_to_json(box_had)
+	if box_inside:
+		out["box_inside"] = true
+	if not crime.is_empty():
+		out["crime"] = crime.duplicate()
+	if mass_day >= 0:
+		out["mass_day"] = mass_day
+		out["mass_heard_h"] = mass_heard_h
+		out["mass_spoiled"] = mass_spoiled
 
 
 static func from_dict(d: Dictionary) -> RunState:
@@ -102,4 +178,41 @@ static func from_dict(d: Dictionary) -> RunState:
 			out.effects.append(e.duplicate(true))
 	out.effect_held_s = JsonUtil.get_float(d, "effect_held_s")
 	out.ending = JsonUtil.get_int(d, "ending", -1)
+	out.shop_sold = JsonUtil.int_dict_from_json(JsonUtil.get_dict(d, "shop_sold"))
+	out.shop_sold_day = JsonUtil.int_dict_from_json(JsonUtil.get_dict(d, "shop_sold_day"))
+	for v: Variant in JsonUtil.get_array(d, "thefts"):
+		if v is Dictionary:
+			var t: Dictionary = v
+			out.thefts.append(t.duplicate(true))
+	for v: Variant in JsonUtil.get_array(d, "said"):
+		if v is Dictionary:
+			var w: Dictionary = v
+			out.said.append(w.duplicate(true))
+	out.voice_day = JsonUtil.get_int(d, "voice_day")
+	out.voice_count = JsonUtil.get_int(d, "voice_count")
+	out.voice_ear = JsonUtil.get_bool(d, "voice_ear")
+	out.voice_said = JsonUtil.names_from_array(JsonUtil.get_array(d, "voice_said"))
+	var running: Dictionary = JsonUtil.get_dict(d, "rumours")
+	for k: Variant in running:
+		if running[k] is Dictionary:
+			var r: Dictionary = running[k]
+			out.rumours[StringName(str(k))] = {"stage": JsonUtil.get_int(r, "stage"), "at": JsonUtil.get_float(r, "at"),
+					"told_by_player": JsonUtil.get_bool(r, "told_by_player"), "heard": JsonUtil.get_int(r, "heard", -1),
+					"traced": JsonUtil.get_bool(r, "traced")}
+	out.known_as = StringName(str(d.get("known_as", "")))
+	out.rumour_told_day = JsonUtil.get_int(d, "rumour_told_day", -1)
+	out.confessed = JsonUtil.int_dict_from_json(JsonUtil.get_dict(d, "confessed"))
+	out.penance = JsonUtil.get_int(d, "penance")
+	out.grace_day = JsonUtil.get_int(d, "grace_day", -1)
+	out.unburdens = JsonUtil.names_from_array(JsonUtil.get_array(d, "unburdens"))
+	out.lies = JsonUtil.names_from_array(JsonUtil.get_array(d, "lies"))
+	out.box_had = JsonUtil.int_dict_from_json(JsonUtil.get_dict(d, "box_had"))
+	out.box_inside = JsonUtil.get_bool(d, "box_inside")
+	var seen: Dictionary = JsonUtil.get_dict(d, "crime")
+	if not seen.is_empty():
+		out.crime = {"x": JsonUtil.get_float(seen, "x"), "y": JsonUtil.get_float(seen, "y"), "z": JsonUtil.get_float(seen, "z"),
+				"at": JsonUtil.get_float(seen, "at")}
+	out.mass_day = JsonUtil.get_int(d, "mass_day", -1)
+	out.mass_heard_h = JsonUtil.get_float(d, "mass_heard_h")
+	out.mass_spoiled = JsonUtil.get_bool(d, "mass_spoiled")
 	return out

@@ -110,7 +110,7 @@ func _evaluate(dt: float, target: Node3D) -> void:
 		in_cone = fwd.dot(flat.normalized()) >= cos(deg_to_rad(cone * 0.5))
 	if beast and distance <= _rules.beast_smell_m:
 		in_cone = true                                    # smell has no cone
-	if in_cone and distance < sight and _line_clear(target):
+	if in_cone and distance < sight and not (target is Player and (target as Player).boxed) and _line_clear(target):
 		sees_target = true
 		var stance: DetectionRules.Stance = DetectionRules.Stance.STAND
 		if target is Player:
@@ -162,6 +162,6 @@ func _line_clear(target: Node3D) -> bool:
 
 func _line_clear_point(point: Vector3) -> bool:
 	var from: Vector3 = _actor.global_position + Vector3.UP * _eye
-	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, point + Vector3.UP * 0.0, Layers.WORLD | Layers.DOOR)
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, point + Vector3.UP * 0.0, Layers.WORLD | Layers.DOOR | Layers.SIGHT)
 	var hit: Dictionary = _actor.get_world_3d().direct_space_state.intersect_ray(q)
 	return hit.is_empty()

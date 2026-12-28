@@ -48,6 +48,39 @@ func test_far_near_and_between() -> void:
 	assert_true(is_equal_approx(body.lod_bias, 1.0), "lod_bias %.2f" % body.lod_bias)
 
 
+func test_only_the_nearest_are_detailed_when_many_are_near() -> void:
+	var limit: int = BodyDistanceTuning.load_default().max_detailed
+	var watches: Array[BodyDistance] = []
+	var meshes: Array[MeshInstance3D] = []
+	var detailed: Mesh = null
+	for i: int in range(limit + 3):
+		var host: Node3D = _host(DETAILED)
+		meshes.append(_mesh(host))
+		detailed = meshes[i].mesh
+		watches.append(BodyDistance.mount(host, host))
+	for i: int in range(watches.size()):
+		watches[i].look_from(1.0 + 0.2 * i)
+	for i: int in range(watches.size()):
+		assert_eq(meshes[i].mesh == detailed, i < limit, "body %d of %d" % [i, watches.size()])
+	var at: Array[float] = []
+	for i: int in range(watches.size()):
+		at.append(1.0 + 0.2 * i)
+	at[0] = 30.0                                                # one walks off: the next nearest takes the place
+	for i: int in range(2):                                     # a round in the game is each body's next look
+		_look_all(watches, at, -1)
+	assert_eq(meshes[limit].mesh, detailed, "the place is free")
+	assert_false(meshes[limit + 1].mesh == detailed)
+	for i: int in range(2):
+		_look_all(watches, at, 1)                               # the second is behind the camera: last in the ranking
+	assert_eq(meshes[limit + 1].mesh, detailed, "those in front come first")
+	assert_false(meshes[1].mesh == detailed, "the one behind gives its place up")
+
+
+func _look_all(watches: Array[BodyDistance], at: Array[float], behind: int) -> void:
+	for i: int in range(watches.size()):
+		watches[i].look_from(at[i], i == behind)
+
+
 func test_a_wounded_body_stays() -> void:
 	var host: Node3D = _host(DETAILED)
 	var body: MeshInstance3D = _mesh(host)

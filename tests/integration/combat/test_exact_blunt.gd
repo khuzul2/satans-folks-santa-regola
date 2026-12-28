@@ -186,12 +186,13 @@ func test_a_dent_moves_vertices_without_a_crack_and_only_where_struck() -> void:
 func test_a_club_blow_dents_the_body_and_a_light_one_breaks_nothing() -> void:
 	await _setup(CLUB)
 	var a: CombatActor = await _foe(&"en_villager", [Enums.BodyPart.ARM_L, Enums.BodyPart.ARM_R])
-	var before: int = MeshSlicer.read(MeshSlicer.with_rest(_body(a).mesh)).verts.size()
+	var light: Mesh = ExactBody.light_mesh(_body(a))             # a detailed body is wounded on its lighter sibling
+	var before: int = MeshSlicer.read(MeshSlicer.with_rest(_body(a).mesh if light == null else light)).verts.size()
 	assert_true(await _attack(a, false))
 	var e: ExactBody = a.get_node_or_null(ExactBody.NAME) as ExactBody
 	assert_eq(e.dents, 1)
 	var src: MeshSlicer.Source = MeshSlicer.read(_body(a).mesh as ArrayMesh)
-	assert_true(src.verts.size() >= before)
+	assert_true(src.verts.size() >= before, "nothing of the body is lost: %d of %d" % [src.verts.size(), before])
 	var pushed: int = 0
 	for v: int in range(src.verts.size()):
 		if src.verts[v].distance_to(ExactBody._rest(src, v)) > 0.002:
@@ -305,7 +306,9 @@ func test_a_thrusts_slit_lies_across_the_way_the_blade_is_held() -> void:
 	var e: ExactBody = a.get_node_or_null(ExactBody.NAME) as ExactBody
 	var w: ExactWound = e.wounds.wounds()[0]
 	assert_eq(w.shape, ExactWound.Shape.SLIT)
-	var to_world: Basis = (a.get_node("Dismemberment") as Dismemberment).skeleton().global_transform.basis
+	var chest: int = a.skeleton.find_bone(&"spine_03")           # the wound lies on the body as it was made; the villager stoops
+	var stoop: Basis = (a.skeleton.get_bone_global_pose(chest) * a.skeleton.get_bone_global_rest(chest).affine_inverse()).basis.orthonormalized()
+	var to_world: Basis = a.skeleton.global_transform.basis * stoop
 	var along: Vector3 = (to_world * (w.points[w.points.size() - 1] - w.points[0])).normalized()
 	var flat: Vector3 = _p.combat.rig.weapon_frame().basis.x.normalized()
 	var normal: Vector3 = (to_world * w.normals[0]).normalized()
@@ -317,7 +320,7 @@ func test_a_thrusts_slit_lies_across_the_way_the_blade_is_held() -> void:
 ## round its shaft there, not the belly's wider puncture.
 func test_a_point_through_a_hood_or_mantle_keeps_its_small_ring() -> void:
 	await _setup(CLUB)
-	var a: CombatActor = await _foe(&"en_villager", [Enums.BodyPart.TORSO])
+	var a: CombatActor = await _foe(&"en_struck", [Enums.BodyPart.TORSO])           # what hangs from its head lies on the chest
 	var e: ExactBody = ExactBody.of(a)
 	var src: MeshSlicer.Source = MeshSlicer.read(_body(a).mesh as ArrayMesh)
 	var posed: PackedVector3Array = MeshSlicer.skin(src, e._pose())
@@ -528,10 +531,14 @@ func test_a_club_blow_throws_clots_and_wears_its_own_look() -> void:
 	var had: Array[Node] = _clots()                 # of blows before, still flying
 	_strike(a, _on_segment(a, DismemberRules.TORSO), Enums.BodyPart.TORSO, true)
 	var e: ExactBody = ExactBody.of(a)
-	await _shown(e)
-	var flying: int = 0
-	for clot: Node in _clots():
-		flying += 0 if had.has(clot) else 1
+	var flying: int = 0                             # (the most seen at a time: they land before a detailed body shows its dent)
+	var deadline: int = Time.get_ticks_msec() + 20000
+	while true:
+		var now: int = _clots().filter(func(clot: Node) -> bool: return not had.has(clot)).size()
+		flying = maxi(flying, now)
+		if not e.pending() or Time.get_ticks_msec() > deadline:
+			break
+		await _tree.physics_frame
 	assert_true(flying > 0, "clots fly")
 	var handed: Variant = e.wounds.material().get_shader_parameter(&"ew_style")
 	assert_true(handed is PackedVector4Array, "the wound's look is handed to the shader")

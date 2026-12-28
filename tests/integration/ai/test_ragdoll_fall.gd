@@ -258,7 +258,7 @@ const EACH_DEATH_MPS: float = 0.4       # one death may be this far off: hips an
 ## The walk is settled: the crossfade into it is over and the body goes at its walking pace.
 func _die_walking(phase: float) -> Vector2:
 	await make_world(6)
-	var a: CombatActor = spawn(&"en_brigand", Vector3(0.0, 0.05, -9.0), true)
+	var a: CombatActor = spawn(&"en_brigand", Vector3(1.5, 0.05, -9.0), true)       # its way leads between the arena's posts
 	a.brain = WalkBrain.new()
 	a.brain.setup(a)
 	var walk: StringName = a.clip_of(&"walk")
@@ -414,7 +414,7 @@ func test_a_long_skirt_keeps_its_legs_straight() -> void:
 	await make_world(4)
 	for kind: StringName in [RagdollTuning.CLUB_HEAD, RagdollTuning.CUT]:
 		var a: CombatActor = await _spawn_still(&"en_sister", Vector3(0.0, 0.05, -4.0))
-		assert_eq(ActorRagdoll.model_name(a.skeleton), "en_sister")
+		assert_eq(ActorRagdoll.model_name(a.skeleton), "en_sister_film")
 		_kill(a, kind)
 		await frames(REST_FRAMES)
 		for s: String in ["l", "r"]:

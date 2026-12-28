@@ -12,15 +12,17 @@ INDEX = {5121: "u1", 5123: "<u2", 5125: "<u4"}
 TURN = 0.02                               # length of a normal's change that nobody sees (1.1 degrees)
 
 
-def slim(path: Path) -> tuple[int, int]:
+def slim(path: Path, normals: dict | None = None, still=None) -> tuple[int, int]:
+    """`normals`: for each blend shape the change of the normals to store instead of what the file has. `still`: per vertex, true where
+    no shape turns the normal."""
     raw = path.read_bytes()
     n = struct.unpack("<I", raw[12:16])[0]
     j, body = json.loads(raw[20:20 + n]), raw[28 + n:]
     views, new = j["bufferViews"], []
     data = [body[v.get("byteOffset", 0):v.get("byteOffset", 0) + v["byteLength"]] for v in views]
     gone = set()
-    for q in (q for m in j["meshes"] for q in m["primitives"]):
-        for t in q.get("targets", []):
+    for m, q in ((m, q) for m in j["meshes"] for q in m["primitives"]):
+        for name, t in zip(m.get("extras", {}).get("targetNames", []), q.get("targets", [])):
             a = j["accessors"][t["NORMAL"]] if "NORMAL" in t else None
             if a is None:
                 continue
@@ -31,8 +33,14 @@ def slim(path: Path) -> tuple[int, int]:
                 i, v = old["indices"], old["values"]
                 at = np.frombuffer(data[i["bufferView"]], INDEX[i["componentType"]], old["count"], i.get("byteOffset", 0))
                 N[at] = np.frombuffer(data[v["bufferView"]], "<f4", 3 * old["count"], v.get("byteOffset", 0)).reshape(-1, 3)
+            if normals:
+                N[:] = normals[name]
+            if still is not None:
+                N[still] = 0
             on = np.flatnonzero(np.linalg.norm(N, axis=1) > TURN)
-            if not len(on) or len(on) * 16 >= len(N) * 12:
+            if normals and not len(on):
+                on = np.zeros(1, int)                              # a sparse accessor can't be empty
+            if not normals and (not len(on) or len(on) * 16 >= len(N) * 12):
                 continue
             wide = a["count"] > 65535
             gone |= {h["bufferView"] for h in ((a, old["indices"], old["values"]) if old else (a,)) if "bufferView" in h}

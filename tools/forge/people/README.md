@@ -8,8 +8,8 @@ its targets and `game_engine` weights (CC0). Unpack https://github.com/makehuman
 ## Steps
 
 `python3 tools/forge/people/make.py <id> [id ...] [--from=<step>] [--jobs=N]` runs, each with its log in `<work>/<id>/<step>.log`:
-`cloth` (the clothes simulated), `bend` (long skirts in the leg poses of `recipes/leg_poses.json`), `geo`, `atlas`, `head` and `paint`
-(side by side), `export`.
+`cloth` (the clothes simulated), `bend` (long skirts in the leg poses of `recipes/leg_poses.json`), `geo`, `atlas`, `head`, `shade` (how open
+to the light each place is in the poses people are seen in), `paint`, `export`, and `face` for recipes with `"moving_face": true`.
 
 ## A new person
 
@@ -21,13 +21,31 @@ its targets and `game_engine` weights (CC0). Unpack https://github.com/makehuman
    `tools/validate/assets.py` and `tests/unit/forge/test_film_bodies.gd`.
 
 Another face for the same clothes: `like` and `face_of` name the wearer's recipe, the rest only changes face, hair, beard, brows and
-eyes (`recipes/en_folk_f_b.json`). Only `head` and `export` run (about 15 s); textures and materials are the wearer's.
+eyes (`recipes/en_folk_f_b.json`). Only `head`, `export` and `face` run (about 25 s); textures and materials are the wearer's, so the
+wearer's own work folder has to be there: one rebuilt from the recipe can lay the map out differently.
 Another colour: `dyes` in the wearer's recipe makes one more material each.
+
+One person's own body: `actor` names who wears it (`own_body` in the scene, `scene` in `content_src/village/people.json`).
+`recipes/en_folk_madman.json` also shows what the kit has for him alone: `hides`, `moss` and `fern` on a wrap (`mantle.py`: a mantle of
+sewn skins with cards of wool, hair and dry fern on it), `points` of its hem, `free_sleeves` under it; `gear` of the kinds `leg` (a hanging
+foreleg), `thong` and `find` (bark, bone, thread knotted into beard or plait); `ear_cut`; `legs.rags`; `extras` `chisel` and `parchment`;
+`skin.ink` and `skin.stone`; `belt.cuts`; `sits` (a seat with trunk, arms and stone in
+the simulation: `well`, out of the clips of `tools/forge/seat_clips.py`).
 
 The bodies of children have no cuts (`"caps": false`) and are never rendered unclothed.
 
 A bake at 4096 (`atlas`) takes about 9 minutes on 4 cores and up to 5 GB, painting at 4096 about 4 GB: two at once, or one beside the
 running game, can run out of memory. Persons with `"atlas": 2048` need a quarter.
+
+## A face that moves
+
+`face.py`, the last step for recipes with `"moving_face": true`, adds the blend shapes fear, pain, scream and blink, teeth, gums and a
+tongue to the finished files (a few seconds, no bake); in the game `FaceMoves` plays them. `python3 face.py <id>` alone does it to a body
+fresh from `export`, not a second time. Short hair, brows and lashes follow the skin they grow from; the locks of a long beard hang from
+the jaw and stay in front of the collar, and a moustache draws up when the mouth opens below it. A collar gives way to the chin; with
+`"neckline": "slides"` the front edge of a wide shirt goes down below it instead. The mouth's colours lie in the strip
+above the atlas where a blind eye has its place (`strips.MOUTH`), so nobody has both. `tools/capture/face_film` films the faces, `python
+tools/capture/face_speed.py` measures their cost on a graphics card.
 
 ## Check
 
@@ -37,5 +55,14 @@ The clip poses come from the game: `godot --headless --path . res://tools/forge/
 - `python3 check.py <id> [light]`: per pose the share of leg vertices seen through the skirt, with bones alone and with the shapes.
 - `python3 check.py <id> look out.png '[["Sitting_Idle", 0, 30]]' [parts] [plain] [light] [columns]`: a quick Cycles picture.
 - `python3 leg_poses.py` adds poses that are missing in `recipes/leg_poses.json`, `python3 leg_poses.py guard` makes one again after its
-  clip has changed; then `bend` and `export` again for every body that has it. A recipe with `"fights": true` gets the fighters' poses.
-  `SkirtBendTuning` in the game holds the same angles.
+  clip has changed; then `bend` and `export` again for every body that has it. A recipe with `"fights": true` gets the fighters' poses,
+  `"bends"` names every shape a body gets, also those only for wide strides (`bend.OWN`). `SkirtBendTuning` in the game holds the same angles.
+- `"cloak_even"` in a recipe (rounds of smoothing, 14 for fighters) keeps a cloak whole when an arm goes up; under a shoulder cape it then
+  follows the cape, so that it does not come through.
+
+**A straw man** (`straw.py`, `recipes/en_straw_film.json`): `skin.sack` turns all skin into sackcloth except where it has torn off the face,
+`straw` sets the cards of stalks, `gear` of the kinds `cowl` and `stake`.
+
+**A demon** (`beast.py`): `skin.beast` bends the legs backwards, takes the face away or draws a goat's skull over it and paints burnt hide with
+fire in its cracks (kept in the blue channel of the roughness map); `fur` sets hair on legs and neck; `gear` of the kinds `horns`, `spikes` and
+`hooves`. `arm_long` and `hand_long` stretch arms and fingers beyond human measure (the shades).

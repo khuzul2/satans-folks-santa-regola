@@ -2,7 +2,7 @@ class_name CedePrompt
 extends Control
 ## The Cede prompt (game-design.md 4, 5; art-direction.md 12: the only red element in the interface).
 ## Shows the sin and the Cede key while Soul offers a Cede (Bus.cede_offered), hides on Bus.cede_withdrawn.
-## At the Brink the line says so. A solid dark red plate, the strongest thing on screen, plus the words, so it reads without colour too.
+## At the Brink the line says so. During a conversation DialogueView docks it under the line's plate. A solid dark red plate, the strongest thing on screen, plus the words, so it reads without colour too.
 ## Also holds the Ire state: a dark ink vignette with hatched edge while Soul.is_in_ire() (Soul.effect_started/ended).
 
 const FADE_IN_S: float = 0.2
@@ -28,6 +28,7 @@ var sin_id: Enums.Sin = Enums.Sin.IRE
 var at_brink: bool = false
 var offered: bool = false
 var fill: ProgressBar                      # the hold: fills while the Cede key is down (player_ire.gd hold_fraction)
+var docked_top: float = -1.0               # where a talk has put the plate (DialogueView); -1 = its own place
 var _tween: Tween = null
 
 
@@ -91,9 +92,33 @@ func _layout() -> void:
 	label.add_theme_font_size_override(&"font_size", maxi(roundi(h * FONT_PER_HEIGHT * UiTheme.user_scale), FONT_MIN))
 	plate.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	plate.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	plate.offset_top = h * TOP_PER_HEIGHT
-	plate.offset_bottom = h * TOP_PER_HEIGHT
+	plate.offset_top = docked_top if docked_top >= 0.0 else h * TOP_PER_HEIGHT
+	plate.offset_bottom = plate.offset_top
 	_centre()
+
+
+## Under the plate of a conversation instead of its own place.
+func dock(top: float) -> void:
+	if is_equal_approx(top, docked_top):
+		return
+	docked_top = top
+	_layout()
+
+
+func undock() -> void:
+	if docked_top < 0.0:
+		return
+	docked_top = -1.0
+	_layout()
+
+
+## Gone at once, with no fade: the talk that offered it is over.
+func drop() -> void:
+	offered = false
+	if _tween != null:
+		_tween.kill()
+	plate.modulate.a = 0.0
+	fill.value = 0.0
 
 
 ## The plate at its own size in the middle of the screen (reset_size alone keeps the left edge and grows to the right).
@@ -110,12 +135,20 @@ func _draw_inner_line() -> void:
 	plate.draw_rect(Rect2(Vector2.ZERO, plate.size).grow(-INNER_LINE_INSET), WoodcutDraw.BONE, false, INNER_LINE_W)
 
 
+## The hold is the talk's while one is open, the player's Ire otherwise.
 func _process(_delta: float) -> void:
 	if not offered:
 		fill.value = 0.0
 		return
+	var talks: TalkService = TalkService.current()
+	if talks != null and talks.talk != null:
+		fill.value = talks.cede_fraction()
+		return
 	var player: Player = get_tree().get_first_node_in_group(GroupNames.PLAYER) as Player
-	fill.value = player.ire.hold_fraction() if player != null and player.ire != null else 0.0
+	if player == null or player.ire == null:
+		fill.value = 0.0
+		return
+	fill.value = maxf(player.ire.hold_fraction(), player.avarice.hold_fraction())
 
 
 func is_showing() -> bool:

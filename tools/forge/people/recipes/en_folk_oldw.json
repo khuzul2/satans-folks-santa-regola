@@ -1,5 +1,7 @@
 {
+ "cloak_even": 14,
  "sex": "female",
+ "moving_face": true,
  "ages": {
   "young": 0.08,
   "old": 0.92

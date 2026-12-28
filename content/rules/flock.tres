@@ -1,0 +1,123 @@
+[gd_resource type="Resource" script_class="VillageFlockTuning" format=3]
+
+[ext_resource type="Script" path="res://src/ai/village/village_flock_tuning.gd" id="1"]
+[ext_resource type="Script" path="res://src/ai/village/flock_species.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/props/creatures/en_goat.tscn" id="s_en_goat"]
+[ext_resource type="PackedScene" path="res://scenes/props/creatures/en_goat_grey_polled.tscn" id="s_en_goat_grey_polled"]
+[ext_resource type="PackedScene" path="res://scenes/props/creatures/en_goat_black.tscn" id="s_en_goat_black"]
+[ext_resource type="PackedScene" path="res://scenes/props/creatures/en_goat_polled.tscn" id="s_en_goat_polled"]
+[ext_resource type="PackedScene" path="res://scenes/props/creatures/en_sheep_polled.tscn" id="s_en_sheep_polled"]
+[ext_resource type="PackedScene" path="res://scenes/props/creatures/en_sheep.tscn" id="s_en_sheep"]
+[ext_resource type="PackedScene" path="res://scenes/props/creatures/en_sheep_brown_polled.tscn" id="s_en_sheep_brown_polled"]
+[ext_resource type="PackedScene" path="res://scenes/props/creatures/en_sheep_brown.tscn" id="s_en_sheep_brown"]
+
+[sub_resource type="Resource" id="goat"]
+script = ExtResource("2")
+id = &"goat"
+count = 4
+scenes = Array[PackedScene]([ExtResource("s_en_goat"), ExtResource("s_en_goat_grey_polled"), ExtResource("s_en_goat_black"), ExtResource("s_en_goat_polled")])
+scale = 1.0
+clips = Dictionary[StringName, StringName]({&"idle": &"Idle", &"graze": &"Eat", &"look": &"Idle_Look", &"lie": &"Lie", &"lie_down": &"LieDown", &"get_up": &"GetUp", &"bleat": &"Bleat", &"graze_walk": &"Eat_Walk", &"walk": &"Walk", &"trot": &"Trot", &"run": &"Run", &"hit": &"Hit", &"death": &"Death"})
+walk_clip_mps = 0.9
+run_clip_mps = 4.4
+lie_sink_m = 0.0
+torso_radius = 0.2
+torso_length = 0.8
+torso_height = 0.53
+head_radius = 0.13
+head_height = 0.81
+head_forward = 0.47
+health = 40.0
+step_mps = 0.18
+walk_mps = 1.05
+run_mps = 3.5
+roam_m = 5.5
+climb = 0.6
+bunch = 0.0
+graze_walk_clip_mps = 0.14
+trot_clip_mps = 2.1
+rise_rate_fright = 2.4
+
+[sub_resource type="Resource" id="sheep"]
+script = ExtResource("2")
+id = &"sheep"
+count = 6
+scenes = Array[PackedScene]([ExtResource("s_en_sheep_polled"), ExtResource("s_en_sheep"), ExtResource("s_en_sheep_polled"), ExtResource("s_en_sheep_brown_polled"), ExtResource("s_en_sheep_polled"), ExtResource("s_en_sheep_brown")])
+scale = 1.0
+clips = Dictionary[StringName, StringName]({&"idle": &"Idle", &"graze": &"Eat", &"look": &"Idle_Look", &"lie": &"Lie", &"lie_down": &"LieDown", &"get_up": &"GetUp", &"bleat": &"Bleat", &"graze_walk": &"Eat_Walk", &"walk": &"Walk", &"trot": &"Trot", &"run": &"Run", &"hit": &"Hit", &"death": &"Death"})
+walk_clip_mps = 0.78
+run_clip_mps = 3.8
+lie_sink_m = 0.0
+torso_radius = 0.23
+torso_length = 0.82
+torso_height = 0.48
+head_radius = 0.13
+head_height = 0.63
+head_forward = 0.47
+health = 50.0
+step_mps = 0.15
+walk_mps = 1.0
+run_mps = 3.0
+roam_m = 3.8
+climb = 0.0
+bunch = 0.5
+graze_walk_clip_mps = 0.12
+trot_clip_mps = 1.95
+rise_rate_fright = 2.4
+
+[resource]
+script = ExtResource("1")
+flock_present = true
+species = Array[ExtResource("2")]([SubResource("goat"), SubResource("sheep")])
+place_prefix = "plc_flock_"
+fold_prefix = "plc_flock_fold_"
+herd_activity = &"herd"
+rear_lag_s = 5.0
+lead_gap_m = 1.2
+column_gap_m = 0.45
+column_side_m = 0.5
+night_from_hour = 19.5
+night_until_hour = 6.0
+fold_roam = 0.7
+rule_spread_m = 0.75
+body_m = 100.0
+drop_m = 115.0
+think_ticks = 6
+far_m = 35.0
+anim_near_ticks = 2
+anim_far_ticks = 6
+apart_m = 1.15
+player_apart_m = 1.0
+turn_rate_deg = 160.0
+graze_s = Vector2(5, 14)
+look_s = Vector2(2, 4)
+lie_s = Vector2(15, 40)
+step_m = 1.2
+lie_chance = 0.1
+look_chance = 0.2
+bleat_chance = 0.06
+night_stir_s = Vector2(1, 45)
+cell_m = 0.5
+cells_per_tick = 2
+clear_radius_m = 0.3
+roof_m = 3.2
+stuck_s = 2.0
+run_speed_mps = 4.0
+run_scare_m = 7.0
+noise_min_m = 9.0
+noise_scare_m = 10.0
+shot_scare_m = 22.0
+torch_scare_m = 5.0
+hostile_scare_m = 14.0
+flee_m = 9.0
+flee_s = 6.0
+halt_s = 4.0
+gather_s = 15.0
+leash_m = 14.0
+herd_ring_m = 3.5
+post_s = Vector2(8, 20)
+stray_m = 6.0
+rest_chance = 0.4
+set_out_s = 8.0
+rest_acts = Array[StringName]([&"act_fix"])
+stand_acts = Array[StringName]([&"idle", &"act_talk"])

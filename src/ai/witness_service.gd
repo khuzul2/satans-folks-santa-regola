@@ -68,7 +68,7 @@ func noticers(position: Vector3, kind: Enums.WitnessKind, without: StringName = 
 
 
 func clear_line(from: Vector3, to: Vector3) -> bool:
-	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, Layers.WORLD | Layers.DOOR)
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, Layers.WORLD | Layers.DOOR | Layers.SIGHT)
 	return watch.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 

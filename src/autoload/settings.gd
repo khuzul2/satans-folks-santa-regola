@@ -24,8 +24,8 @@ const CONTRAST_MAX: float = 1.5
 const SAVED: Dictionary = {
 	"input": ["mouse_sensitivity", "invert_y"],
 	"video": ["window_mode", "graphics_level", "fov", "gamma", "contrast", "film_grain", "film_base", "film_strength", "film_size_px", "film_corners", "film_edges"],
-	"audio": ["master_volume", "music_volume", "sfx_volume"],
-	"access": ["subtitles", "head_bob", "gore_level"],
+	"audio": ["master_volume", "music_volume", "sfx_volume", "voice_volume", "player_voice"],
+	"access": ["subtitles", "head_bob", "gore_level", "temptation_single_press"],
 	"gameplay": ["difficulty", "children_can_be_harmed"],
 }
 ## With a preset these follow from `film_grain`: they are the player's own choice only while Custom.
@@ -38,9 +38,12 @@ var window_mode: int = 0          # 0 Windowed, 1 Windowed full screen, 2 Full s
 var master_volume: float = 1.0
 var music_volume: float = 1.0    # the Music bus: the tracks and the Shadow layers (Drone)
 var sfx_volume: float = 1.0      # the Sfx bus: every other sound
+var voice_volume: float = 1.0    # the Voice bus: the spoken lines of the talks
+var player_voice: int = 0        # who speaks the player's answers: 0 a man, 1 a woman (TalkVoice.PLAYER)
 var gamma: float = 1.0           # DisplayAdjust: 1 leaves the picture as made
 var contrast: float = 1.0
 var subtitles: bool = true
+var temptation_single_press: bool = false    # a temptation check is one timed press instead of a held needle
 var head_bob: int = 2            # 0 Off, 1 Reduced, 2 Full (accessibility: the walking camera motion)
 var film_grain: int = FILM_STRONG    # 0 Off, 1 Fine, 2 Strong, 3 Custom (the film texture, FilmPass)
 # The Custom sliders (VIS-28), read only while film_grain is Custom: the presets live in MoodTuning.
@@ -115,9 +118,12 @@ func load_settings(path: String = PATH) -> bool:
 	master_volume = JsonUtil.to_float(cfg.get_value("audio", "master_volume", master_volume))
 	music_volume = clampf(_number(cfg, "music_volume", music_volume, "audio"), 0.0, 1.0)
 	sfx_volume = clampf(_number(cfg, "sfx_volume", sfx_volume, "audio"), 0.0, 1.0)
+	voice_volume = clampf(_number(cfg, "voice_volume", voice_volume, "audio"), 0.0, 1.0)
+	player_voice = roundi(clampf(_number(cfg, "player_voice", player_voice, "audio"), 0.0, 1.0))
 	gamma = clampf(_number(cfg, "gamma", gamma), GAMMA_MIN, GAMMA_MAX)
 	contrast = clampf(_number(cfg, "contrast", contrast), CONTRAST_MIN, CONTRAST_MAX)
 	subtitles = _b(cfg.get_value("access", "subtitles", subtitles), subtitles)
+	temptation_single_press = _b(cfg.get_value("access", "temptation_single_press", temptation_single_press), temptation_single_press)
 	head_bob = clampi(JsonUtil.to_int(cfg.get_value("access", "head_bob", head_bob)), 0, 2)
 	if ExactCuts.enabled and takes_gore_from(path):     # the gore choices come with the exact cuts for now
 		gore_level = roundi(clampf(_number(cfg, "gore_level", 0.0, "access"), 0.0, DismemberGuard.Gore.EXTREME))

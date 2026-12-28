@@ -58,6 +58,9 @@ func loading() -> bool:
 func dreaming() -> bool:
 	if tree == null:
 		return false
+	var town: DreamTown = DreamTown.active(tree)
+	if town != null and town.inside and not town.is_queued_for_deletion():
+		return true
 	for n: Node in tree.get_nodes_in_group(DreamWorld.GROUP):
 		var d: DreamWorld = n as DreamWorld
 		if d != null and d.inside and not d.is_queued_for_deletion():

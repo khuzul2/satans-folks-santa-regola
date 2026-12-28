@@ -110,6 +110,7 @@ block_budget = 4.0
 parry_window_s = 0.22
 cue_pain = &"villager_pain"
 cue_death = &"villager_death"
+model_candidates = Array[String](["res://assets/forged/characters/en_folk_watch/en_folk_watch.glb"])
 hand_bone = &"hand_r"
 weapon_grip = ExtResource("hilt")
 hand_rotation_deg = Vector3(0.0, 0.0, 0.0)

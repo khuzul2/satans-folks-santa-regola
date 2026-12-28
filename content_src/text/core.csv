@@ -11,3 +11,10 @@ MRK_SOOTFINGER_2,The prints are evidence. The watch will find them.
 MRK_GOAT_EYES_NAME,Eyes of a Goat
 MRK_GOAT_EYES_1,You see in the dark without a light.
 MRK_GOAT_EYES_2,You see further in the dark. Your eyes shine in any light.
+TRU_NAMES_JOURNAL,"A page was cut from the parish register. The housekeeper keeps it under her linen, and there are names on it."
+TRU_LETTERS_JOURNAL,"The hunter found a letter from the Baron to the priest. The priest answered it. He knew what was being done, and he said the Mass on Sunday."
+TRU_CHAIN_JOURNAL,"The blacksmith forged the three chains on the cave in one night. In his book he wrote that they were for everybody."
+TRU_DOSE_JOURNAL,"The sick were not dead when they were carried up. The herbalist gave them poppy and henbane to keep them quiet."
+NPC_BOX_GUEST,A voice
+NPC_BOX_UNHOLY,The Unholy
+TRU_VOICES_JOURNAL,"Something in the cave still answers. The priest reads to it every All Souls, and it knows the next line before he says it."

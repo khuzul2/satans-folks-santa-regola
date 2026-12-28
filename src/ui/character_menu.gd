@@ -1,7 +1,7 @@
 class_name CharacterMenu
 extends CanvasLayer
-## The character page (`character`, or the pause menu): the blood on the player and the weapons found, as a woodcut panel on
-## the UiTheme. A found weapon's row draws it or puts it away. It pauses the tree while open; not in the yard.
+## The character page (`character`, or the pause menu): the village's name for the player, the blood on them, what is worn and the weapons found, as a
+## woodcut panel on the UiTheme. A found weapon's row draws it or puts it away; a worn thing's row takes it off or puts it on. It pauses the tree while open; not in the yard.
 
 signal opened
 signal closed
@@ -21,10 +21,12 @@ const BLOOD_KEYS: Array[StringName] = [&"UI_BLOOD_CLEAN", &"UI_BLOOD_DROPS", &"U
 var main: GameMain
 var root: Control
 var drops: Control
+var name_label: Label
 var blood_label: Label
 var blood_note: Label
 var count_label: Label
 var rows: Dictionary[StringName, Button] = {}      # weapon id and the buckler, in Arsenal order
+var worn_rows: Dictionary[StringName, Button] = {}  # item id of everything that can be worn
 var close_button: Button
 var _level: int = 0
 var _open: bool = false
@@ -64,6 +66,7 @@ func _ready() -> void:
 	var title: Label = _label(box, tr(&"UI_CHARACTER"))
 	title.theme_type_variation = UiTheme.TITLE_VARIATION
 	title.add_theme_font_size_override(&"font_size", TITLE_SIZE)
+	name_label = _label(box, "")
 	drops = Control.new()
 	drops.custom_minimum_size = Vector2(0.0, DROP_SIZE * 2.4)
 	drops.draw.connect(_draw_drops)
@@ -73,6 +76,10 @@ func _ready() -> void:
 	blood_note.modulate = WoodcutDraw.BONE_DIM
 	blood_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(HSeparator.new())
+	for res: Resource in Content.all_of(ItemDef):
+		var item: ItemDef = res as ItemDef
+		if item.worn_slot != &"":
+			worn_rows[item.id] = _button(box, _toggle_worn.bind(item.id))
 	count_label = _label(box, "")
 	for id: StringName in Arsenal.ORDER:
 		rows[id] = _button(box, _press.bind(id))
@@ -102,7 +109,7 @@ func is_open() -> bool:
 
 func can_open() -> bool:
 	var menu: PauseMenu = main.pause_menu
-	return not _open and main.is_ready_to_play and main.player != null and not main.in_yard and not menu.is_open() \
+	return not _open and main.is_ready_to_play and main.player != null and not main.in_yard and not main.visit.is_active() and not menu.is_open() \
 			and not menu.blocked and not menu.run_over and not get_tree().paused
 
 
@@ -130,10 +137,14 @@ func close() -> void:
 
 
 func refresh() -> void:
+	var named: RumourDef = Rumours.def_of(Game.state.run.known_as)
+	name_label.visible = named != null
+	name_label.text = "" if named == null else tr(&"UI_VILLAGE_CALLS") % tr(named.name_key)
 	_level = blood_level(Game.state.player.blood)
 	drops.queue_redraw()
 	blood_label.text = tr(BLOOD_KEYS[_level])
 	blood_note.visible = _level > 0
+	_refresh_worn()
 	var found: int = 0
 	for id: StringName in rows:
 		var row: Button = rows[id]
@@ -169,6 +180,29 @@ func _press(id: StringName) -> void:
 		p.off_hand.select(OffHand.Kind.SHIELD)
 	elif not p.off_hand.select(OffHand.Kind.LANTERN):
 		p.off_hand.select(OffHand.Kind.NONE)
+	refresh()
+
+
+## Only what the player has, or wears.
+func _refresh_worn() -> void:
+	for id: StringName in worn_rows:
+		var row: Button = worn_rows[id]
+		var item: ItemDef = Content.item(id)
+		var worn: bool = Game.state.player.equipped.get(item.worn_slot, &"") == id
+		row.visible = worn or Game.has_item(id)
+		row.text = tr(item.name_key) + "  -  " + tr(&"UI_WORN" if worn else &"UI_TAKEN_OFF")
+
+
+## Taken off it stays among the player's things.
+func _toggle_worn(id: StringName) -> void:
+	var slot: StringName = Content.item(id).worn_slot
+	var equipped: Dictionary[StringName, StringName] = Game.state.player.equipped
+	if equipped.get(slot, &"") == id:
+		equipped.erase(slot)
+		if not Game.has_item(id):
+			Game.add_item(id, 1)
+	elif Game.has_item(id):
+		equipped[slot] = id
 	refresh()
 
 
