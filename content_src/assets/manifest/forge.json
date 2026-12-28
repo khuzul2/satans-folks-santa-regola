@@ -3993,6 +3993,18 @@
         "assets/forged/textures/tex_forest_rock/normal.webp",
         "assets/forged/textures/tex_forest_rock/roughness.png"
       ]
+    },
+    {
+      "id": "sky_clouds",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "The heavy, torn cloud cover over the valley by day",
+      "script": "tools/forge/sky/clouds.py",
+      "recipe": "python3 -I tools/forge/sky/clouds.py",
+      "source_material": "Poly Haven overcast_soil_puresky (https://polyhaven.com/a/overcast_soil_puresky), CC0: the upper half as grey, divided by the mean brightness at each height",
+      "files": [
+        "assets/forged/textures/tex_sky_clouds/clouds.webp"
+      ]
     }
   ]
 }

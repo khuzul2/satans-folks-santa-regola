@@ -5,6 +5,7 @@ extends RefCounted
 ## engine does not build the reflection radiance again for nothing.
 
 const SHADER: String = "res://shaders/valley_sky.gdshader"
+const CLOUDS: String = "res://assets/forged/textures/tex_sky_clouds/clouds.webp"
 const CURVE_FACTOR: float = 0.6    # ProceduralSkyMaterial: the shader's exponent is this over the curve
 
 var material: ShaderMaterial = ShaderMaterial.new()
@@ -13,6 +14,7 @@ var _set: Dictionary = {}          # parameter -> the value last written
 
 func _init() -> void:
 	material.shader = load(SHADER) as Shader
+	material.set_shader_parameter(&"cloud_tex", load(CLOUDS) as Texture2D)
 
 
 ## 0-1: how much cloud the hour shows (LOOK-7): full by day, fainter at dawn and dusk, none at night (`night` is the
@@ -23,9 +25,10 @@ static func cloud_weight(hour: float, night: float, t: LightTuning) -> float:
 	return lerpf(t.cloud_twilight, 1.0, day) * (1.0 - night)
 
 
-## Where the clouds stand at `hour`, in noise cells: in steps, so that the sky is not drawn anew every frame.
+## How far the clouds have turned round the valley at `hour`, in whole turns: in steps, so that the sky is not drawn anew
+## every frame.
 static func cloud_drift(hour: float, t: LightTuning) -> float:
-	return snappedf(fposmod(hour, 24.0), t.cloud_step_h) * t.cloud_cells_per_hour
+	return t.cloud_noon_turn + (snappedf(fposmod(hour, 24.0), t.cloud_step_h) - 12.0) * t.cloud_turns_per_hour
 
 
 ## `clouds` 0-1 and `drift` as above; `moon` 0-1: the moonlit night's glow at the foot of the sky (LOOK-6), numbers in `land`.
@@ -39,9 +42,7 @@ func sync(from: ProceduralSkyMaterial, clouds: float, drift: float, moon: float,
 	_put(&"inv_ground_curve", CURVE_FACTOR / from.ground_curve)
 	_put(&"cloud_weight", snappedf(clouds, 0.005))
 	_put(&"cloud_drift", drift if clouds > 0.0 else 0.0)
-	_put(&"cloud_scale", t.cloud_scale)
 	_put(&"cloud_depth", t.cloud_depth)
-	_put(&"cloud_mean", t.cloud_mean)
 	_put(&"moon_glow", moon)
 	_put(&"moon_glow_color", land.moon_sky_color)
 	_put(&"moon_glow_height", Vector2(land.moon_sky_full_y, land.moon_sky_none_y))

@@ -53,7 +53,7 @@ Amber, red and sulphur are reserved. Nothing else in the world may use them abov
 | Phase | Key light | Fog | Notes |
 |---|---|---|---|
 | Dawn | Low, `#B0AAA6` (hardly any colour), weak | Thick, 60 m visibility | Reveals last night's blood |
-| Day | Overcast, soft and weak | 220 m | Pale empty sky, the brightest thing in the frame; dark ground; no sun disc, no sun patches |
+| Day | Overcast, soft and weak | 220 m | Pale sky, the brightest thing in the frame, under a heavy, torn cloud cover (LOOK-7, from a photographed one, without colour); its mean brightness is the hour's; dark ground; no sun disc, no sun patches |
 | Dusk | `#827A77` (hardly any colour) sinking to `#3F4A5C` | 120 m | Windows light one by one |
 | Night | Moon `#7F93AD`, about 0.5% of day | 45 m, light sources to 60 m | Playable without a light, but only just; a low pale glow behind the mist (below) |
 
@@ -202,6 +202,7 @@ The GDD forbids photo noise on low-poly meshes, and every tiling material in the
 | `tex_ground_mud` (the terrain's mud; `tools/forge/ground/mud.py`, not the paint filter) | Poly Haven `brown_mud_03`, `brown_mud_02`, `brown_mud_rocks_01`, `forest_ground_04` |
 | `tex_ground_woods` (the terrain's floor under the trees; `tools/forge/ground/woods.py`, not the paint filter) | Poly Haven `forest_leaves_04`, `forrest_ground_03`, `forrest_ground_01`, `dry_decay_leaves` |
 | `tex_forest_rock` (boulders and the small stone of the woods; `tools/forge/forest/rocks.py`, not the paint filter) | Poly Haven models `rock_moss_set_01`, `rock_moss_set_02` |
+| `tex_sky_clouds` (the cloud cover by day; `tools/forge/sky/clouds.py`, not the paint filter) | Poly Haven sky `overcast_soil_puresky` |
 | `tex_forest_wood` (fallen trunks, stump, dead branches; `tools/forge/forest/wood.py`, not the paint filter) | Poly Haven models `dead_tree_trunk`, `dead_tree_trunk_02`, `tree_stump_01`, `dry_branches_medium_01` |
 | `tex_forest_floor`, `tex_needles` | `forrest-ground-01`, `forest-ground-04`, `forest-leaves-02` |
 | `tex_cobble`, `tex_cobble_moss` | `cobblestone-floor-08`, `mossy-cobblestone` |
