@@ -7,7 +7,7 @@ extends CaptureRunner
 ## props: wrapped dead, bier with four, spades.   --views=yaw:height:distance:fov:aim_height:aim_x:aim_z,...  (yaw 0 from the foot, 90 from the heap's side)
 ## clips: --clips=Dig,... at --times=0,0.5,... on --id=en_villager_film,..., seen as `views` say; --pit=depth:fill puts them where GravePit.stand has them
 ## pairs: --acts=Lift,Carry,Lower,Swing at --times on --id=<head's>:<feet's>,...; --raised=0.5: the dead lies so high (a bier)
-## film: --parts=dig,pit,carry,lower,swing, 30 pictures a second (film_<part>_0000.jpg); --from=, --till= seconds of the part
+## film: --parts=dig,pit,carry,lower,swing, 20 pictures a second (film_<part>_0000.jpg); --from=, --till= seconds of the part
 ## Files: <shot>_<state>_<view>.png.
 
 const PIT: PackedScene = preload("res://scenes/props/burial/grave_pit.tscn")
@@ -16,6 +16,7 @@ const DEAD: PackedScene = preload("res://scenes/props/burial/wrapped_dead.tscn")
 const BIER: PackedScene = preload("res://scenes/props/burial/hand_bier.tscn")
 const SPADE: PackedScene = preload("res://scenes/props/burial/spade_held.tscn")
 const WIDE_M: float = 14.0
+const FILM_HZ: float = 20.0
 const ALL: Array[String] = ["Dig", "Dig_R", "Dig_In_Pit", "Dig_In_Pit_R", "Dig_Lean", "Pit_Climb_Out", "Fill_In", "Fill_In_R", "Lift_Head", "Lift_Feet", "Carry_Head", "Carry_Feet", "Lower_Head", "Lower_Feet",
 	"Swing_Head", "Swing_Feet"]
 
@@ -252,9 +253,9 @@ func _film(part: String) -> void:
 			grave.depth = 0.30
 			men = [_digger("en_villager_film", pit, &"Dig", 0.0), _digger("en_folk_lad", pit, &"Dig_R", 1.7)]
 		"pit":
-			grave.depth = 0.86
+			grave.depth = 0.64
 			till = 3.6
-			shot = [Vector3(-2.6, 2.1, -2.3), Vector3(0.1, 0.05, 0.1), Vector3(52.0, 0.0, 0.0)]
+			shot = [Vector3(-2.3, 2.2, -2.1), Vector3(0.15, 0.25, 0.1), Vector3(52.0, 0.0, 0.0)]
 			men = [_digger("en_folk_smith", pit, &"Dig_In_Pit", 0.2), _digger("en_folk_oldm", pit, &"Dig_Lean", 1.0)]
 			men[1].global_transform = Transform3D(Basis(Vector3.UP, 0.0), Vector3(-0.2, 0.0, 1.85))
 		"carry":
@@ -272,7 +273,7 @@ func _film(part: String) -> void:
 			(grave as CommonGrave).dead = 7
 			till = 5.4
 			act = &"Swing"
-			shot = [Vector3(3.7, 1.9, 1.7), Vector3(0.35, 0.35, 0.0), Vector3(50.0, 0.0, 0.0)]
+			shot = [Vector3(4.1, 2.6, 1.9), Vector3(0.6, 0.12, 0.0), Vector3(54.0, 0.0, 0.0)]
 			grave.transform = (grave as CommonGrave).swing_from(7).affine_inverse()
 	if act == &"Carry":
 		grave.position = Vector3(2.6, 0.0, 0.6)
@@ -295,8 +296,8 @@ func _film(part: String) -> void:
 	var mark: float = maxf(men[0].animator.marker_time(men[0].animator.current, &"release"), men[0].animator.marker_time(men[0].animator.current, &"down"))
 	var let_go: bool = false
 	point_camera(shot[0], shot[1], shot[2].x)
-	for i: int in range(ceili(till * 30.0)):
-		var t: float = float(i) / 30.0
+	for i: int in range(ceili(till * FILM_HZ)):
+		var t: float = float(i) / FILM_HZ
 		if act == &"Carry":                              # from the left to the right, past the open grave
 			var frame: Transform3D = Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, -1.5 + t * BurialPair.CARRY_MPS))
 			for end: int in range(2):
@@ -313,7 +314,7 @@ func _film(part: String) -> void:
 			Engine.time_scale = 0.0
 			await _keep("film_%s_%04d.jpg" % [part, i])
 			Engine.time_scale = 1.0
-		await _run(men, 1.0 / 30.0)
+		await _run(men, 1.0 / FILM_HZ)
 	for thing: Node in men:
 		thing.free()
 	for thing: Node in [pair, dead, grave] as Array[Node]:

@@ -1,6 +1,6 @@
 {
   "budget_triangles": 21000,
-  "bytes": 1732568,
+  "bytes": 1825640,
   "heap": {
     "earth_m3": {
       "s0": 0.282,
@@ -104,7 +104,9 @@
         -0.17,
         -1.63
       ],
-      "shapes": [],
+      "shapes": [
+        "flat"
+      ],
       "triangles": 3860,
       "vertices": 3845
     },

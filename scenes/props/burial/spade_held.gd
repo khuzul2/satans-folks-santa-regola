@@ -11,7 +11,6 @@ const CARRIED: StringName = &"Spade_Shouldered"          # not a clip: how it li
 const CHEST: StringName = &"spine_03"
 const FIST_OF: StringName = &"Dig"                       # whose right fingers close round it while he carries it
 const FADE_S: float = 0.3
-const EDGE_M: float = 1.0                                # the middle of the blade, below the cross grip
 
 @export var rest: Rest = Rest.LYING:
 	set(value):
@@ -116,7 +115,7 @@ func _solve(delta: float) -> void:
 	_throw(tracks, clip, t)
 
 
-## Earth lies on the blade from the lift on; at the throw it leaves it with the speed the blade has.
+## Earth lies on the blade from the lift on; at the throw it leaves it, for the heap or for the pit.
 func _throw(tracks: BurialTracks, clip: StringName, t: float) -> void:
 	var on: bool = false
 	if tracks.has(clip, "earth"):
@@ -124,13 +123,9 @@ func _throw(tracks: BurialTracks, clip: StringName, t: float) -> void:
 		var till: float = tracks.value(clip, "earth", 0.0, 1)
 		on = t >= from and t < till
 		if _t < till and t >= till and _t > from:
-			var here: Vector3 = tracks.pose(clip, "spade", till) * Vector3(0.0, -EDGE_M, 0.0)
-			var was: Vector3 = tracks.pose(clip, "spade", till - 0.05) * Vector3(0.0, -EDGE_M, 0.0)
 			var one: ThrownEarth = ThrownEarth.new()
-			one.mesh = earth.mesh
-			one.speed = skeleton.global_transform.basis * ((here - was) / 0.05 * 0.8 + Vector3(0.0, 0.9, 0.0))
 			skeleton.get_parent().add_child(one)
-			one.global_transform = earth.global_transform
+			one.fly(earth, skeleton.global_transform * tracks.spot(clip, "lands", 0.0), tracks.value(clip, "lands", 0.0, 3))
 			for i: int in range(_flying.size() - 1, -1, -1):
 				if not is_instance_valid(_flying[i]):
 					_flying.remove_at(i)

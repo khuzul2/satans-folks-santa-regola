@@ -17,6 +17,7 @@ game needs so that hands of other bodies hold too (scenes/props/burial/burial_ha
 from __future__ import annotations
 
 import json
+import math
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -79,7 +80,8 @@ def body(k: Keys, t: float) -> dict:
 
 # ------------------------------------------------------------------------------------------------------------ with the spade
 DIG_S = 3.2
-EARTH = {"Dig": [1.35, 2.42], "Dig_In_Pit": [1.25, 2.46], "Fill_In": [.78, 1.80]}                               # seconds: from when to when there is earth on the blade
+# from when to when there is earth on the blade (seconds), where it falls (before a film man; on the heap, or into the pit) and how long it flies
+EARTH = {"Dig": ([1.35, 2.32], [1.45, .40, 1.35, .42]), "Dig_In_Pit": ([1.25, 2.38], [1.40, 1.95, .55, .52]), "Fill_In": ([.78, 1.62], [1.20, -.25, 1.60, .52])}
 
 
 def dig() -> tuple[list, list, float, dict]:
@@ -112,7 +114,7 @@ def dig() -> tuple[list, list, float, dict]:
         p["elbow_r"], p["elbow_l"] = (-.8, -.5, -.6), (.8, -.6, -.3)
         poses.append(p)
         spades.append(s)
-    return poses, spades, T, {"bite": .50, "throw": 2.42}
+    return poses, spades, T, {"bite": .50, "throw": EARTH["Dig"][0][1]}
 
 
 PIT_S = 3.4
@@ -147,7 +149,7 @@ def dig_in_pit() -> tuple[list, list, float, dict]:
         p["elbow_r"], p["elbow_l"] = (-.8, -.5, -.6), (.8, -.6, -.2)
         poses.append(p)
         spades.append(s)
-    return poses, spades, T, {"bite": .48, "throw": 2.46}
+    return poses, spades, T, {"bite": .48, "throw": EARTH["Dig_In_Pit"][0][1]}
 
 
 LEAN_S = 9.0
@@ -200,7 +202,7 @@ def fill_in() -> tuple[list, list, float, dict]:
         p["elbow_r"], p["elbow_l"] = (-.8, -.4, -.7), (.8, -.7, -.2)
         poses.append(p)
         spades.append(s)
-    return poses, spades, T, {"bite": .40, "throw": 1.80}
+    return poses, spades, T, {"bite": .40, "throw": EARTH["Fill_In"][0][1]}
 
 
 CLIMB_S, CLIMB_M, CLIMB_ON = 4.4, 1.5, 1.05
@@ -273,7 +275,8 @@ def made_with_spade(M: Man, name: str, made: tuple) -> list[tuple]:
         for side in "rl":
             table["hand_" + side] = [r + [1.0] for r in even([against(at["hand_" + side], D["hand_" + side], g, R) for (D, at), (g, R) in zip(frames, held)])]
         if name in EARTH:
-            table["earth"] = [EARTH[name]]
+            on, (x, y, z, flies) = EARTH[name]
+            table["earth"], table["lands"] = [on], [[x if n == name else -x, y, z, flies]]
         if root is not None:
             table["root"] = [[*np.round(r, 4).tolist(), 0.0] for r in root]
         out.append((n, M.clip(frames, T, loops, marks, root), table))
@@ -282,6 +285,17 @@ def made_with_spade(M: Man, name: str, made: tuple) -> list[tuple]:
 
 OTHER_SIDE = ("Dig", "Dig_In_Pit", "Fill_In")               # also made as <clip>_R, thrown to his right: for the man at the other end
 SOLO = {"Dig": dig, "Dig_In_Pit": dig_in_pit, "Dig_Lean": dig_lean, "Fill_In": fill_in, "Pit_Climb_Out": pit_climb_out}
+
+
+def pair_facts(act: str, clips: dict, tables: dict) -> dict:
+    """What a reader wants to know of a pair without its tables: where the two begin (x, z, turn in degrees; the middle of the dead is 0, 0, or the middle of the
+    grave in Lower), how far apart they are, and, for the walk, how fast it goes."""
+    head, feet = (tables[f"{act}_{end}"]["place"][0] for end in ("Head", "Feet"))
+    out = {"head": head, "feet": feet, "distance": round(math.hypot(head[0] - feet[0], head[1] - feet[1]), 3), "length": clips[f"{act}_Head"]["length"]}
+    out.update(clips[f"{act}_Head"].get("markers", {}))
+    if act == "Carry":
+        out["speed"] = burial_pairs.CARRY_MPS
+    return out
 
 
 def main() -> None:
@@ -299,6 +313,7 @@ def main() -> None:
             for n, clip, table in act(M):
                 clips[n], tables[n] = clip, table
     tables["Spade_Shouldered"] = shouldered(M)
+    data["pairs"] = {act: pair_facts(act, clips, tables) for act in burial_pairs.ACTS}
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f, separators=(",", ":"))
         f.write("\n")

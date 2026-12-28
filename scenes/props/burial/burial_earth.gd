@@ -7,6 +7,7 @@ extends Node3D
 const TURF: float = 0.12                                 # of `depth`: the turf is cut, from one end to the other
 const KNEE: float = 0.40
 const WAIST: float = 0.70
+const RIM_FLAT: float = 0.35                             # the rim's shape `flat`: this share of its height
 const STEPS: Array[float] = [0.0, 0.12, 0.35, 0.66, 1.0]  # the heap's shapes, by the share of its earth (heap_steps of the recipe)
 const DARK: Array[Vector2] = [Vector2(0.0, 1.0), Vector2(0.15, 0.94), Vector2(0.55, 0.72), Vector2(1.0, 0.54), Vector2(1.6, 0.42)]      # metres down -> light on the floor
 
@@ -75,6 +76,12 @@ static func along(table: Array[Vector2], x: float) -> float:
 		if x <= table[i].x:
 			return lerpf(table[i - 1].y, table[i].y, inverse_lerp(table[i - 1].x, table[i].x, x))
 	return table[table.size() - 1].y
+
+
+## The rim grows out of the ground, low while only the turf is cut. By its shape, not by a scale: that would turn its normals the wrong way.
+func _raise_rim() -> void:
+	var high: float = lerpf(RIM_FLAT, 1.0, smoothstep(0.0, KNEE, depth)) * _raised()
+	rim.set_blend_shape_value(0, (1.0 - high) / (1.0 - RIM_FLAT))
 
 
 ## A wrapped one down here gets this share of the light (WrappedDead.light).
