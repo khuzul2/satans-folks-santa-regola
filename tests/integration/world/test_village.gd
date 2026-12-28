@@ -365,7 +365,7 @@ func test_one_script_puts_every_building_light_on_the_clock() -> void:
 			continue
 		var nights: Array[Node] = place.find_children("*", "NightLights", true, false)
 		for node: Node in place.find_children("*", "Light3D", true, false):
-			if not node.is_in_group(GroupNames.LAMP):
+			if not node.is_in_group(GroupNames.LAMP) or node.get_parent() is Confessional:      # its candle burns day and night
 				continue
 			var found: bool = false
 			for n: Node in nights:

@@ -66,7 +66,6 @@ func test_the_scene_has_the_models_names() -> void:
 		assert_not_null(box.find_child(part, true, false), part)
 	assert_eq(box.spot.prompt_key, &"PROMPT_CONFESS")
 	assert_ne(tr(box.spot.prompt_key), String(box.spot.prompt_key))
-	assert_false(PlaceLoader.CONFESSIONAL_AT.is_finite(), "not put into the church yet")
 
 
 func test_in_wait_talk_out() -> void:
