@@ -627,6 +627,25 @@ func test_the_low_level_costs_less() -> void:
 	Settings.graphics_level = level
 
 
+## Near the well the houses' masonry cost more in the moon's shadow and in the mirror than in the picture itself.
+func test_the_moon_and_the_mirror_take_coarser_houses() -> void:
+	var town: DreamTown = await _enter()
+	var houses: Node = town.get_node("Houses")
+	var cast: int = 0
+	for house: DreamTownBuild.House in town.town.houses:
+		if house.mesh == null:
+			continue
+		var seen: MeshInstance3D = houses.get_node(String(house.id)) as MeshInstance3D
+		var shade: MeshInstance3D = houses.get_node(String(house.id) + "_shade") as MeshInstance3D
+		assert_eq(seen.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, String(house.id))
+		assert_eq(shade.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY, String(house.id))
+		assert_eq(shade.mesh, seen.mesh, "the same house")
+		assert_true(shade.lod_bias < seen.lod_bias, "in less detail")
+		cast += 1
+	assert_true(cast > 15, "%d houses throw a shadow" % cast)
+	assert_true(town.reflection.mesh_lod_threshold > _main.get_viewport().mesh_lod_threshold)
+
+
 func test_prewarming_leaves_nothing_behind() -> void:
 	var before: int = _main.get_child_count()
 	DreamTownBuild.use_bake = false           # without a bake the town is built here, in steps
