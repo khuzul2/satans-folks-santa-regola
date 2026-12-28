@@ -3282,7 +3282,7 @@
       "purpose": "Five young firs (pine-1..5) with two lower levels and far cards, and two saplings, from the branches of a scanned-quality fir",
       "script": "tools/forge/build_firs.py",
       "recipe": "python tools/forge/fir_source.py <folder of the source>; python tools/forge/build_firs.py; python tools/forge/build_trees.py --only=pine-; python tools/gd.py import; python tools/gd.py tool res://tools/import/build_tree_scenes.tscn",
-      "source_material": "Poly Haven fir_sapling_medium (https://polyhaven.com/a/fir_sapling_medium), CC0: branch lines and pictures of eight branches; content_src/models/firs.json",
+      "source_material": "Poly Haven fir_sapling_medium (https://polyhaven.com/a/fir_sapling_medium), CC0: branch lines and pictures of seven branches, their needles set anew, finer, from twelve of its own (fir_source.py); content_src/models/firs.json",
       "files": [
         "assets/forged/nature/pine-1.glb",
         "assets/forged/nature/pine-1_bb.glb",

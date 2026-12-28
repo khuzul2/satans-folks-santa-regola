@@ -252,6 +252,37 @@ func test_tree_colliders_follow_the_trunk_shape_offset() -> void:
 
 
 ## The firs' solid trunks are thin; their low boughs still hide who stands behind them, and stop nobody's way.
+## The trees' scenes hold copies of the forged meshes. A new atlas with old scenes shows torn boughs and bare tops, and nothing else tells.
+func test_tree_scenes_hold_the_forged_meshes_as_they_are() -> void:
+	for tree: String in BuildTreeScenes.TREES:
+		var kept: Node = (load("res://scenes/props/nature/%s.tscn" % tree) as PackedScene).instantiate()
+		var forged: Node = (load(BuildTreeScenes.FORGED_LOD0 % tree) as PackedScene).instantiate()
+		var have: PackedVector2Array = _uvs(kept.get_node("Lod0"))
+		var want: PackedVector2Array = _uvs(forged)
+		assert_eq(have.size(), want.size(), "%s: corners in the scene; run tools/import/build_tree_scenes.tscn" % tree)
+		var off: float = _mean(have).distance_to(_mean(want))        # the import may put the corners in another order
+		assert_true(off < 0.001, "%s: picture places in the scene are %.4f off on average; run tools/import/build_tree_scenes.tscn" % [tree, off])
+		kept.free()
+		forged.free()
+
+
+func _mean(places: PackedVector2Array) -> Vector2:
+	var sum: Vector2 = Vector2.ZERO
+	for p: Vector2 in places:
+		sum += p
+	return sum / maxf(places.size(), 1.0)
+
+
+func _uvs(root: Node) -> PackedVector2Array:
+	var out: PackedVector2Array = PackedVector2Array()
+	for n: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var mesh: Mesh = (n as MeshInstance3D).mesh
+		for s: int in mesh.get_surface_count():
+			var uv: PackedVector2Array = mesh.surface_get_arrays(s)[Mesh.ARRAY_TEX_UV]
+			out.append_array(uv)
+	return out
+
+
 func test_low_boughs_stop_eyes_and_nothing_else() -> void:
 	var space: PhysicsDirectSpaceState3D = _prover.world.get_world_3d().direct_space_state
 	var tried: int = 0
