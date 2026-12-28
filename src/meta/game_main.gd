@@ -644,6 +644,7 @@ func _free_valley() -> void:
 		if is_instance_valid(n) and n.get_parent() == self:
 			remove_child(n)
 			n.queue_free()
+	Bus.focus_changed.emit(&"")              # what the player had before them is gone: its prompt goes with it
 	world = null
 	streamer = null
 	player = null
@@ -678,6 +679,7 @@ func _free_yard() -> void:
 	if yard.get_parent() == self:
 		remove_child(yard)
 	yard.queue_free()
+	Bus.focus_changed.emit(&"")
 	yard = null
 	yard_controller = null
 	ProjectilePool.reset()
