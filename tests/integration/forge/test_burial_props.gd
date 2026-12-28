@@ -12,9 +12,10 @@ const JUMP_M: float = 0.035                              # of any point of the e
 const STEPS: int = 2500
 const DIR: String = "res://scenes/props/burial/"
 const LIBRARY: String = "res://assets/forged/characters/clips/villager_clips.res"
-const LOOPS: Array[StringName] = [&"Dig", &"Dig_In_Pit", &"Dig_Lean", &"Fill_In", &"Carry_Head", &"Carry_Feet"]
+const LOOPS: Array[StringName] = [&"Dig", &"Dig_R", &"Dig_In_Pit", &"Dig_In_Pit_R", &"Dig_Lean", &"Fill_In", &"Fill_In_R", &"Carry_Head", &"Carry_Feet"]
 const ONCE: Array[StringName] = [&"Pit_Climb_Out", &"Lift_Head", &"Lift_Feet", &"Lower_Head", &"Lower_Feet", &"Swing_Head", &"Swing_Feet"]
 const MARKERS: Dictionary[StringName, Array] = {&"Dig": [&"bite", &"throw"], &"Dig_In_Pit": [&"bite", &"throw"], &"Fill_In": [&"bite", &"throw"],
+		&"Dig_R": [&"bite", &"throw"], &"Dig_In_Pit_R": [&"bite", &"throw"], &"Fill_In_R": [&"bite", &"throw"], &"Pit_Climb_Out": [&"out"],
 		&"Lower_Head": [&"down"], &"Lower_Feet": [&"down"], &"Swing_Head": [&"release"], &"Swing_Feet": [&"release"]}
 
 
@@ -97,6 +98,15 @@ func test_the_clips_are_there() -> void:
 		var feet: Animation = library.get_animation(BurialPair.clip_of(act, BurialPair.End.FEET))
 		assert_almost(head.length, feet.length, 0.0001, "%s: both take as long" % act)
 		assert_eq(head.get_marker_names(), feet.get_marker_names(), "%s: the same markers" % act)
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/forged/characters/clips/villager_burial.json"))
+	var written: Dictionary = data["pairs"]
+	for act: StringName in BurialPair.ACTS:
+		var facts: Dictionary = written[String(act)]
+		var apart: float = facts["distance"]
+		assert_almost(BurialPair.distance(act), apart, 0.002, "%s: as far apart as its json says" % act)
+	var walk: Dictionary = written["Carry"]
+	var speed: float = walk["speed"]
+	assert_almost(speed, BurialPair.CARRY_MPS, 0.001, "the walk's speed as its json says")
 
 
 func test_the_grave_gives_what_the_game_needs() -> void:
@@ -260,7 +270,8 @@ func test_the_hands_are_on_the_spade() -> void:
 		m.spade.animator = m.animator
 		m.spade.skeleton = m.skeleton
 		m.root.add_child(m.spade)
-	for clip: StringName in [&"Dig", &"Dig_In_Pit", &"Dig_Lean", &"Fill_In", &"Pit_Climb_Out"] as Array[StringName]:
+	for clip: StringName in [&"Dig", &"Dig_R", &"Dig_In_Pit", &"Dig_In_Pit_R", &"Dig_Lean", &"Fill_In", &"Fill_In_R", &"Pit_Climb_Out"] as Array[StringName]:
+		var stands_on: StringName = &"foot_r" if String(clip).ends_with("_R") else &"foot_l"
 		var worst: Dictionary[String, float] = {}
 		var feet: Dictionary[String, float] = {}
 		for m: Man in _men:
@@ -270,7 +281,7 @@ func test_the_hands_are_on_the_spade() -> void:
 		for m: Man in _men:
 			worst[m.id] = 0.0
 			feet[m.id] = 0.0
-			var stands: Vector3 = m.world(&"foot_l")
+			var stands: Vector3 = m.world(stands_on)
 			m.look = func() -> void:
 				var shaft: Transform3D = m.spade.shaft()
 				for side: int in range(2):
@@ -280,12 +291,27 @@ func test_the_hands_are_on_the_spade() -> void:
 					var off: float = Vector3(at.x, at.y - clampf(at.y, -0.85, 0.0), at.z).length()
 					off = minf(off, Vector3(at.x - clampf(at.x, -0.09, 0.09), at.y, at.z).length())
 					worst[m.id] = maxf(worst[m.id], off * m.skeleton.global_transform.basis.get_scale().y)
-				feet[m.id] = maxf(feet[m.id], m.world(&"foot_l").distance_to(stands))
+				feet[m.id] = maxf(feet[m.id], m.world(stands_on).distance_to(stands))
 		await _ticks(length_of(clip) * (1.3 if LOOPS.has(clip) else 1.0) - 0.55)       # and into the second round
-		print("[BURIAL] %s: a fist off the shaft at most %s; the left foot moves %.4f" % [clip, worst, feet[BODIES[0]]])
+		print("[BURIAL] %s: a fist off the shaft at most %s; the foot he stands on moves %.4f" % [clip, worst, feet[BODIES[0]]])
 		for m: Man in _men:
 			assert_true(worst[m.id] < OFF_M, "%s on %s: a hand %.3f m off the shaft" % [clip, m.id, worst[m.id]])
 			assert_true(clip == &"Pit_Climb_Out" or feet[m.id] < 0.006, "%s on %s: the foot he stands on goes %.3f m" % [clip, m.id, feet[m.id]])
+
+
+## What they throw comes down on the heap, or in the pit, from where GravePit wants them to stand.
+func test_the_earth_falls_where_it_should() -> void:
+	var pit: GravePit = _add("grave_pit.tscn") as GravePit
+	pit.depth = 1.0
+	for clip: StringName in LOOPS:
+		if not BurialTracks.all().has(clip, "lands"):
+			continue
+		var at: Vector3 = pit.stand(clip) * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) * BurialTracks.all().spot(clip, "lands", 0.0)
+		if String(clip).begins_with("Fill"):
+			assert_true(pit.cut_rect().grow(-0.15).has_point(Vector2(at.x, at.z)) and at.y < 0.0, "%s: into the pit, %s" % [clip, at])
+		else:
+			assert_true(at.x > 1.1 and at.x < 1.8 and absf(at.z) < 0.7 and at.y > 0.1 and at.y < 0.9, "%s: on the heap, %s" % [clip, at])
+	pit.queue_free()
 
 
 func length_of(clip: StringName) -> float:
