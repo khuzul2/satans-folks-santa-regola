@@ -18,6 +18,7 @@ const PATH: String = "res://content/rules/face_moves.tres"
 @export var last_cry_s: float = 0.5
 @export var dead_mouth: float = 0.22            # share of the scream that stays on a dead face
 @export var dead_lids: float = 0.45
+@export var lips_ahead_s: float = 0.05          # the mouth is there before its sound
 
 
 static func load_default() -> FaceMovesTuning:

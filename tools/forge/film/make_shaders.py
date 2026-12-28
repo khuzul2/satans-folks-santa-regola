@@ -1,7 +1,8 @@
 """Writes shaders/film_skin.gdshader and film_exact_skin.gdshader from master_skin and exact_skin (trial: film-quality villager).
 
 Run: python3 tools/forge/film/make_shaders.py. The two differ from their sources only in hair cards (alpha scissor on
-albedo_tex.a), both faces drawn (open hems and hair), the dyes, the metres per UV of the 4096 atlas and the day's lift of dead skin.
+albedo_tex.a), both faces drawn (open hems and hair), the dyes, the metres per UV of the 4096 atlas, the day's lift of dead skin and
+eyes that turn (`gaze`, src/ai/gaze.gd).
 """
 from pathlib import Path
 
@@ -22,7 +23,15 @@ SWAPS = [
     ("uniform bool use_vertex_tint = false;",
      """uniform vec3 cloth_a : source_color = vec3(1.0);   // dye of the cloth marked in COLOR.r (tools/forge/people: recipe "tint"), white = as painted
 uniform vec3 cloth_b : source_color = vec3(1.0);   // the same for COLOR.g
+instance uniform vec2 gaze = vec2(0.0);            // radians the eyes are turned: to the person's left, up (after all others: the slots go by order)
+const vec2 EYE_AT = vec2(0.935, 0.055);            // both eyes' round place in the atlas (tools/forge/people/strips.py EYE) ...
+const float EYE_R = 0.047;                         // ... and its radius, which lies 1.6 radians from the middle of the ball
 uniform bool use_vertex_tint = false;"""),
+    ("	v_tint = COLOR.rgb;\n", """	v_tint = COLOR.rgb;
+	if (dot(gaze, gaze) > 0.0 && distance(UV, EYE_AT) < EYE_R * 1.01) {
+		UV += vec2(-gaze.x, gaze.y) * EYE_R / 1.6;    // the paint slides over the ball
+	}
+"""),
     ("	if (use_vertex_tint) {", "	albedo *= mix(vec3(1.0), cloth_a, v_tint.r) * mix(vec3(1.0), cloth_b, v_tint.g);\n	if (use_vertex_tint) {"),
     ("	vec3 bare = vec3(dot(albedo, GREY_W));\n", """	vec3 bare = vec3(dot(albedo, GREY_W));
 	bare = min(bare * day_skin_gain, vec3(1.0));       // the dead: paler than their cloth, too

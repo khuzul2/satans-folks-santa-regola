@@ -1,9 +1,10 @@
-"""Step 7: faces that move. Adds the blend shapes fear, pain, scream and blink, and teeth, gums and a tongue, to the finished glbs of a person.
+"""Step 7: faces that move. Adds the blend shapes fear, pain, scream and blink, those of speech (say_open, say_wide, say_round; only up close), and
+teeth, gums and a tongue, to the finished glbs of a person.
 
-The movements are MakeHuman's face units (CC0, targets/expression/units), mixed in MOVES. The skin takes them over from the nearest place of the
+The movements are MakeHuman's face units (CC0, targets/expression/units), mixed in MOVES and SPEECH. The skin takes them over from the nearest place of the
 base mesh; lashes, brows and beard are strands of their own and go, each in one piece, with the skin they grow from. The mouth's inside is made
 here and takes its colours from a patch in the strip above the atlas (strips.MOUTH). `<id>_light.glb` gets the shapes without the teeth.
-`python3 face.py <id>` works on the files as export.py leaves them and refuses one that already has a face.
+`python3 face.py <id>` works on the files as export.py leaves them, or adds what a face that moves already has not got yet.
 """
 import json
 import struct
@@ -28,9 +29,15 @@ MOVES = {
                "neck-platysma": 1.0},
     "blink": {"eye-*-closure": 1.0},
 }
+SPEECH = {
+    "say_open": {"mouth-open": .50, "mouth-depression": .12},
+    "say_wide": {"mouth-retraction": .50, "mouth-open": .09, "mouth-elevation": .28, "mouth-depression": .30},
+    "say_round": {"mouth-pursing": .85, "mouth-protusion": .20, "mouth-open": .02},
+}
 MOVED = 0.0004                               # metres: a vertex that moves less stays out of a shape
 LONG, HANGS = 0.016, 0.14                    # metres: from this length on a strand hangs; radians: so much it turns at most
-DRAWN = .3                                    # share of its length a lock of the moustache keeps at least when the mouth opens below it
+DRAWN, SAYING = .3, .85                       # share of its length a lock of the moustache keeps at least when the mouth opens below it, and in speech
+SPRING = .006                                 # metres: how far a lock may come forward off the collar with a syllable
 CHIN = .015                                   # metres behind the lower teeth: skin farther back is neck and may slip under the collar
 LID_AO = 205                                 # of 255: the skin shader inks below about 191
 KIND = {5121: "u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
@@ -163,7 +170,7 @@ class Face:
             self.head[i] = 1.0
         self.v = P.v + self.turned(shift) if "face_of" in rec else P.v
         uneven = np.random.default_rng(self.rec.get("seed", 3) + 32)      # no face moves the same on both sides
-        self.moves = {n: self.turned(sum(self.target(u, x, 0 if n == "blink" else uneven.normal(0, .14)) for u, x in mix.items())) for n, mix in MOVES.items()}
+        self.moves = {n: self.turned(sum(self.target(u, x, 0 if n == "blink" else uneven.normal(0, .14)) for u, x in mix.items())) for n, mix in {**MOVES, **SPEECH}.items()}
         tri = np.array([t for q in P.f for t in split(q)])
         self.tri = tri[(self.v[tri][:, :, 2] > P.head["neck_01"][2] - .10).all(1)]
         self.eye = {s: (self.v[self.at[f"helper-{s}-eye"]].min(0) + self.v[self.at[f"helper-{s}-eye"]].max(0)) / 2 for s in "lr"}
@@ -236,8 +243,9 @@ class Face:
             x[:, 1] += np.where(inner, np.maximum(back[:, 0], wide[:, 0]), 0)
         return x
 
-    def over_the_lip(self, y, root, moved, skin, d) -> np.ndarray:
-        """A moustache hangs over the mouth and would hide it when it opens: its locks draw up as far as the lip they grow above."""
+    def over_the_lip(self, y, root, moved, skin, d, least: float) -> np.ndarray:
+        """A moustache hangs over the mouth and would hide it when it opens: its locks draw up as far as the lip they grow above, but keep the
+        share `least` of their length. In speech they would else jump with every syllable."""
         slit = (self.v[self.at["helper-upper-teeth"]][:, 2].min() + self.v[self.at["helper-lower-teeth"]][:, 2].max()) / 2
         half = np.ptp(self.v[self.at["helper-upper-teeth"]][:, 0]) / 2
         if not slit + .001 < root[2] < slit + .03 or abs(root[0]) > half + .008:
@@ -250,7 +258,7 @@ class Face:
         low = (y + moved)[:, 2].min()
         if low >= edge:
             return moved
-        share = np.clip((at[2] - edge) / max(at[2] - low, 1e-6), DRAWN, 1)
+        share = np.clip((at[2] - edge) / max(at[2] - low, 1e-6), least, 1)
         return moved - (1 - share) * (y + moved - at)
 
     @staticmethod
@@ -309,8 +317,9 @@ class Face:
     # ---- onto a glb
     def onto(self, path: Path, mouth: bool) -> None:
         G = Glb(path)
-        if set(MOVES) & set(G.shapes):
-            raise SystemExit(f"{path.name} already has a face: run export.py first")
+        names = [n for n in ({**MOVES, **SPEECH} if mouth else MOVES) if n not in G.shapes]
+        if not names:
+            return print(path.name, "has its face already")
         turn = lambda x: np.c_[x[:, 0], -x[:, 2], x[:, 1]].astype(float)
         back = lambda x: np.c_[x[:, 0], x[:, 2], -x[:, 1]].astype("<f4")
         size_ = self.P.stature                                  # the exporter has it in the places; here everything is in skeleton space
@@ -340,14 +349,15 @@ class Face:
         inner = self.inside(x[ids], mine)
         eyes = {part[(np.linalg.norm(x - self.eye[s], axis=1) + 9.0 * (part == skin)).argmin()] for s in "lr"}
         lash = np.concatenate([self.at[f"helper-{s}-eyelashes-{k}"] for s in "lr" for k in (1, 2)])
-        strands = [k for k in np.unique(part[high]) if k != skin and k not in eyes and size[k] < 60 and x[part == k][:, 2].min() > low - .05]
+        teeth = in_the_mouth(G)                                 # of a face that moves already
+        strands = [k for k in np.unique(part[high]) if k != skin and k not in eyes and size[k] < 60 and x[part == k][:, 2].min() > low - .05 and not teeth[one[part == k][0]]]
         members = {k: np.flatnonzero(part == k) for k in strands}
         onto_skin, onto_lash = cKDTree(x[ids]), cKDTree(self.v[lash])
-        worn = (part != skin) & ~np.isin(part, [*strands, *eyes])
+        worn = (part != skin) & ~np.isin(part, [*strands, *eyes]) & ~teeth[one]
         collar = g[worn[g].all(1) & (x[g][:, :, 2].max(1) > low - .20)]
         cloth = tree(x, collar.tolist())
         G_shapes, moved = {}, {}
-        for name in MOVES:
+        for name in names:
             d = lap(lost[name], se, 2) * fade
             d = self.kept_in(self.off_the_eyes(x[ids] + d), inner, mine, se) - x[ids]
             full = np.zeros_like(x)
@@ -385,10 +395,11 @@ class Face:
                 else:                                          # a lock of the beard hangs from the jaw, and its end lies on the chest already
                     R = little(R, HANGS)
                     full[m] = (y - x[r]) @ R.T + x[r] - y + w @ (b - a) / w.sum() * (1 - .55 * ss(0, .07, away))[:, None]
-                    full[m, 1] -= self.before(cloth, y, y + full[m], away)
+                    out = self.before(cloth, y, y + full[m], away)
+                    full[m, 1] -= np.minimum(out, SPRING) if name in SPEECH else out
                 strand_n[k] = R
                 if name != "blink" and not is_lash:
-                    full[m] = self.over_the_lip(y, x[r], full[m], x[ids], d)
+                    full[m] = self.over_the_lip(y, x[r], full[m], x[ids], d, SAYING if name in SPEECH else DRAWN)
             slides = self.rec.get("neckline") == "slides"
             pressed = np.zeros(len(x)) if slides else self.pressed(cloth, collar, x[ids], x[ids] + d, len(x))
             if slides:
@@ -407,7 +418,13 @@ class Face:
             nn[np.linalg.norm(nn, axis=1) < .02] = 0
             G_shapes[name] = (full[same], nn)
             moved[name] = (int((~still).sum()), round(float(np.linalg.norm(full, axis=1).max()) * 1000, 1), len(strand_n), round(float(pressed.max()) * 1000, 1))
-        if mouth:
+        if teeth.any():
+            jaw = teeth & (np.linalg.norm(G.shapes["scream"][0], axis=1) > MOVED)
+            for name, (p, q) in G_shapes.items():
+                if self.jaw(name) is not None:
+                    R, ca, cb = self.jaw(name)
+                    p[jaw], q[jaw] = (v[jaw] - ca) @ R.T + cb - v[jaw], n[jaw] @ R.T - n[jaw]
+        elif mouth:
             self.mouth(G, G_shapes, ids[0], one, back, size_)
         for name, (p, q) in G_shapes.items():
             G.shapes[name] = (back(p * size_), back(q))
@@ -415,6 +432,12 @@ class Face:
         print(path.name, "shapes", {k: dict(zip(("places", "mm", "strands", "collar_mm"), m)) for k, m in moved.items()}, "vertices", len(G.a["POSITION"]), "triangles", len(G.f), path.stat().st_size)
 
     # ---- teeth, gums, tongue
+    def jaw(self, name: str) -> tuple | None:
+        """The turn and the move of the lower jaw in a movement, or None where it keeps still."""
+        low = self.at["helper-lower-teeth"]
+        d = self.moves[name][low]
+        return rigid(self.v[low], self.v[low] + d, np.ones(len(low))) if np.abs(d).max() > MOVED else None
+
     def mouth(self, G: Glb, shapes: dict, ref: int, one, back, size_: float) -> None:
         from strips import mouth_uv
         R, V, F, U, N, jaw = np.random.default_rng(self.rec.get("seed", 3) + 31), [], [], [], [], []
@@ -512,15 +535,22 @@ class Face:
         G.f = np.concatenate([G.f, tri + old])
         for k, (a, b) in G.shapes.items():
             G.shapes[k] = tuple(np.concatenate([y, np.zeros((len(V), 3), "<f4")]) for y in (a, b))
-        low = self.at["helper-lower-teeth"]
         for name, (a, b) in shapes.items():
             d, nd = np.zeros_like(V), np.zeros_like(V)
-            if np.abs(self.moves[name][low]).max() > MOVED:
-                R_, ca, cb = rigid(self.v[low], self.v[low] + self.moves[name][low], np.ones(len(low)))
+            if self.jaw(name) is not None:
+                R_, ca, cb = self.jaw(name)
                 m = jaw >= 1
                 d[m], nd[m] = (V[m] - ca) @ R_.T + cb - V[m], N[m] @ R_.T - N[m]
             shapes[name] = (np.concatenate([a, d]), np.concatenate([b, nd]))
         print("mouth", len(tri), "triangles")
+
+
+def in_the_mouth(G: Glb) -> np.ndarray:
+    """Which vertices of a glb are teeth, gums or tongue: they take their colours from the mouth's patch."""
+    from strips import MOUTH
+    x, y, s = MOUTH
+    u = G.a["TEXCOORD_0"]
+    return (abs(u[:, 0] - x - s / 2) < s / 2) & (abs(1 - u[:, 1] - y - s / 2) < s / 2) & bool(G.shapes.keys() & MOVES.keys())
 
 
 def lids(face: Face, path: Path) -> tuple:

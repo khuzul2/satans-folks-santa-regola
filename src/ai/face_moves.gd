@@ -2,6 +2,7 @@ class_name FaceMoves
 extends Node
 ## A face that moves: the blend shapes fear, pain, scream and blink of a film-quality body (tools/forge/people/face.py). It blinks, is afraid
 ## while its brain flees or cowers, screams now and then on the run, winces under a blow, screams under a heavy one, and goes slack in death.
+## Where the detailed mesh has the shapes of speech too, the lips move with what TalkVoice lets the body say (MouthTrack).
 ## A child of the actor, made only for a body with the shapes. Beyond `tuning.seen_under_m` from the camera the face is still and costs nothing
 ## on the graphics card. The mesh a wounded body wears keeps the shapes (MeshSlicer.with_rest); once a limb is cut off it stops for good.
 
@@ -9,6 +10,7 @@ enum Move { FEAR, PAIN, SCREAM, BLINK }
 
 const NODE_NAME: StringName = &"FaceMoves"
 const NAMES: Array[StringName] = [&"fear", &"pain", &"scream", &"blink"]     # by Move
+const SPEECH: Array[StringName] = [&"say_open", &"say_wide", &"say_round"]    # as in MouthTrack; the light mesh has none
 const STEP: float = 0.004                  # a smaller change is not sent to the renderer
 const LIDS_IN_PAIN: float = 0.6            # share of a blink that pain has done already
 
@@ -22,6 +24,11 @@ var _shapes: PackedInt32Array = [-1, -1, -1, -1]
 var _now: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0]
 var _sent: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0]
 var _want: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0]
+var _lips: PackedInt32Array = [-1, -1, -1]
+var _mouth: Vector3 = Vector3.ZERO         # of speech, now
+var _mouth_sent: Vector3 = Vector3.ZERO
+var _line: TalkVoice.Said = null           # what they are saying
+var _track: MouthTrack = null
 var _left: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0]       # seconds a move that was asked for still holds
 var _next_blink_s: float = 1.0
 var _blink_t: float = -1.0                 # into the blink, -1: none
@@ -69,6 +76,19 @@ func act(move: Move, seconds: float) -> void:
 ## The face of a body; null when it does not move.
 static func of(host: Node3D) -> FaceMoves:
 	return host.get_node_or_null(NodePath(NODE_NAME)) as FaceMoves
+
+
+func skin() -> MeshInstance3D:
+	return _body
+
+
+func is_speaking() -> bool:
+	return _line != null
+
+
+## How far the words open the mouth now, 0 to 1.
+func open_mouth() -> float:
+	return _mouth.x
 
 
 ## No blink for `seconds`: the lids open at once and stay so.
@@ -126,6 +146,31 @@ func advance(delta: float) -> void:
 		if absf(on - _sent[m]) > STEP or (on < STEP and _sent[m] != 0.0):
 			_sent[m] = on if on >= STEP else 0.0
 			_body.set_blend_shape_value(_shapes[m], _sent[m])
+	_speak()
+
+
+## The lips follow the recording a little ahead of the sound, as a mouth does; a face in fear or pain leaves them less room.
+func _speak() -> void:
+	var voice: TalkVoice = TalkVoice.current()
+	if _lips[0] < 0 or voice == null or voice.speaking == null or voice.speaker() != _host:
+		_line = null
+		if _mouth != Vector3.ZERO:
+			_mouth = Vector3.ZERO
+			_send_mouth()
+		return
+	if _line != voice.speaking:
+		_line = voice.speaking
+		_track = MouthTrack.of(_line.stream)
+	if _track != null:
+		_mouth = _track.at(voice.heard_s() + tuning.lips_ahead_s) * (1.0 - minf(weight(Move.FEAR) * 0.4 + weight(Move.PAIN) * 0.7 + weight(Move.SCREAM), 1.0))
+		_send_mouth()
+
+
+func _send_mouth() -> void:
+	for i: int in range(SPEECH.size()):
+		if _lips[i] >= 0 and (absf(_mouth[i] - _mouth_sent[i]) > STEP or _mouth[i] == 0.0 and _mouth_sent[i] != 0.0):
+			_mouth_sent[i] = _mouth[i]
+			_body.set_blend_shape_value(_lips[i], _mouth[i])
 
 
 ## What the face wants to show. The mouth is one: a scream takes the place of pain, pain that of fear.
@@ -200,6 +245,9 @@ func _take_mesh() -> bool:
 			return false
 	for m: int in range(NAMES.size()):
 		_body.set_blend_shape_value(_shapes[m], _sent[m])
+	_mouth_sent = Vector3.ZERO
+	for i: int in range(SPEECH.size()):
+		_lips[i] = _body.find_blend_shape_by_name(SPEECH[i])
 	return true
 
 
@@ -209,3 +257,6 @@ func _still() -> void:
 		if _sent[m] != 0.0:
 			_sent[m] = 0.0
 			_body.set_blend_shape_value(_shapes[m], 0.0)
+	_line = null
+	_mouth = Vector3.ZERO
+	_send_mouth()

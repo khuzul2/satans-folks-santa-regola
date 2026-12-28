@@ -59,6 +59,9 @@ uniform float normal_scale : hint_range(0.0, 2.0) = 1.0;
 uniform float ao_strength : hint_range(0.0, 1.0) = 1.0;
 uniform vec3 cloth_a : source_color = vec3(1.0);   // dye of the cloth marked in COLOR.r (tools/forge/people: recipe "tint"), white = as painted
 uniform vec3 cloth_b : source_color = vec3(1.0);   // the same for COLOR.g
+instance uniform vec2 gaze = vec2(0.0);            // radians the eyes are turned: to the person's left, up (after all others: the slots go by order)
+const vec2 EYE_AT = vec2(0.935, 0.055);            // both eyes' round place in the atlas (tools/forge/people/strips.py EYE) ...
+const float EYE_R = 0.047;                         // ... and its radius, which lies 1.6 radians from the middle of the ball
 uniform bool use_vertex_tint = false;   // multiply by COLOR.rgb (bodies forged with COLOR_0 can skip the albedo bake)
 group_uniforms;
 
@@ -179,6 +182,9 @@ void vertex() {
 	}
 	v_cap = cap ? 1.0 : 0.0;
 	v_tint = COLOR.rgb;
+	if (dot(gaze, gaze) > 0.0 && distance(UV, EYE_AT) < EYE_R * 1.01) {
+		UV += vec2(-gaze.x, gaze.y) * EYE_R / 1.6;    // the paint slides over the ball
+	}
 	v_wear = cap ? 0.0 : clamp(UV2.y / 0.9, 0.0, 1.0);
 	v_obj_pos = VERTEX;
 	v_obj_n = NORMAL;

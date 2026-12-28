@@ -248,6 +248,7 @@ func _build_gear() -> void:
 	SkirtBend.mount(self, model_root)
 	ClothSway.mount(self, model_root)
 	FaceMoves.mount(self, model_root)
+	Gaze.mount(self)
 
 
 func _take_id() -> void:
