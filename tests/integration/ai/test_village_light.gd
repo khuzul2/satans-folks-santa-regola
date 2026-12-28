@@ -292,6 +292,28 @@ func test_a_walker_does_not_halt_at_a_change() -> void:
 	assert_true(went > 0.45, "%.2f m in half a second" % went)
 
 
+## A light body set right by a few centimetres (it joins its way) does not count that as speed: turned full in that tick, it would slide
+## on at three metres a second, its feet at a walk.
+func test_a_light_one_is_never_faster_than_it_walks() -> void:
+	_make_village(10.6, FAR_EYE)
+	await _settle()
+	var walking: int = 0
+	var worst: float = 0.0
+	for hour: float in [10.6, 11.95, 12.95, 16.95]:
+		Clock.set_hour(hour)
+		for t: int in range(60 * 20):
+			await _tree.physics_frame
+			for p: VillageDirector.Person in _director._people:
+				if p.body == null or not p.light or p.free:
+					continue
+				var mps: float = p.body.horizontal_speed()
+				walking += 1 if mps > 0.5 else 0
+				worst = maxf(worst, mps - p.pace * VillageDirector.CATCH_UP_MAX)
+	print("[LIGHT] walking=%d worst over the walk=%.2f m/s" % [walking, worst])
+	assert_true(walking > 1000, "%d ticks of light walkers" % walking)
+	assert_true(worst < 0.05, "%.2f m/s faster than they walk" % worst)
+
+
 ## Stepped aside for somebody, and a wall begins beside the way, or a bench (the inn's room): the step itself never goes into it, and
 ## they go on. The look ahead, which has the full body slide round what it finds, is left out: it asks for one point every few ticks.
 func test_a_light_walker_aside_of_their_way_does_not_walk_into_a_wall() -> void:

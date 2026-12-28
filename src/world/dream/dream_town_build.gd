@@ -142,6 +142,9 @@ class Town extends RefCounted:
 static var _town: Town = null
 static var use_bake: bool = true              # off: the tests of the building itself
 static var _reader: Thread = null             # reading the bake
+## Without a display (the tests) the bake is read here first, and the thread only finds it: there the engine hands out the
+## ids of meshes unguarded, and one made here meanwhile could get that of a house being read, which then came out empty.
+static var _ahead: Resource = null
 
 
 ## The town, made once: meshes and shapes are shared by every DreamTown. All in one go.
@@ -160,6 +163,8 @@ static func town() -> Town:
 ## stands still for good.
 static func request_bake() -> void:
 	if _town == null and _reader == null and _has_bake():
+		if DisplayServer.get_name() == "headless":
+			_ahead = _read()
 		_reader = Thread.new()
 		if _reader.start(_read) != OK:
 			_reader = null
@@ -174,6 +179,7 @@ static func finish_reading() -> void:
 	if _reader != null:
 		_reader.wait_to_finish()
 		_reader = null
+	_ahead = null
 
 
 static func _has_bake() -> bool:
@@ -190,6 +196,7 @@ static func load_bake() -> Town:
 		_reader = null
 	else:
 		read = load(DreamTownBake.PATH)
+	_ahead = null
 	var bake: DreamTownBake = read as DreamTownBake
 	if bake == null:
 		return null

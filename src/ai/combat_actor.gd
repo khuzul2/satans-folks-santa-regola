@@ -169,6 +169,8 @@ func _ready() -> void:
 	space = ActorSpaceTuning.load_default()
 	capsule_radius = _scene_capsule_radius()
 	nav = get_node_or_null("NavigationAgent3D") as NavigationAgent3D
+	_repath_ticks = REPATH_TICKS + _bodies_made % REPATH_SPREAD
+	_bodies_made += 1
 	if not dormant:
 		finish_build()
 		_join()
@@ -779,6 +781,11 @@ func lunge(dir: Vector3, speed: float) -> void:
 
 const REPATH_M: float = 0.1
 const REPATH_TICKS: int = 15           # ...and no longer than this: the mesh under it may have changed (streaming)
+const REPATH_SPREAD: int = 6           # ...each body a little later than the next, or all who set out together search in one tick for good
+const REPATH_LOST_TICKS: int = 120     # there is no way to it: such a search goes through the whole valley (3 to 5 ms)
+const REPATH_SHORT_M: float = 1.0      # a path that ends farther than this from the goal does not lead there
+static var _bodies_made: int = 0
+var _repath_ticks: int = REPATH_TICKS
 var _repath_at: int = 0
 
 ## Toward a point, by the navigation mesh when the map has one, straight otherwise (with feelers when the archetype has them).
@@ -788,7 +795,10 @@ func go_to(point: Vector3, speed: float) -> void:
 		# set anew, the path is searched anew (a millisecond in the village): a standing goal keeps its path a moment
 		if nav.target_position.distance_squared_to(point) > REPATH_M * REPATH_M or Engine.get_physics_frames() >= _repath_at:
 			nav.target_position = point
-			_repath_at = Engine.get_physics_frames() + REPATH_TICKS
+			_repath_at = Engine.get_physics_frames() + _repath_ticks
+			nav.get_next_path_position()          # searched here
+			if _path_falls_short(point):
+				_repath_at += REPATH_LOST_TICKS
 		if not nav.is_navigation_finished():
 			dest = _next_corner()
 	elif archetype.feeler_steering:
@@ -796,6 +806,14 @@ func go_to(point: Vector3, speed: float) -> void:
 		wish(way, speed)
 		return
 	wish(dest - global_position, speed)
+
+
+func _path_falls_short(point: Vector3) -> bool:
+	var path: PackedVector3Array = nav.get_current_navigation_path()
+	if path.is_empty():
+		return false                              # no map yet: asked again as usual
+	var end: Vector3 = path[path.size() - 1]
+	return Vector2(end.x - point.x, end.z - point.z).length() > REPATH_SHORT_M
 
 
 ## P3-101: the corner to walk to. The baked ground lies up to a metre off the true one between its samples (BakeNav), and the agent counts a
@@ -972,6 +990,8 @@ func _integrate(delta: float) -> void:
 		var steered: Vector3 = _steer_around(_wish, horizontal, delta) + (Vector3.ZERO if holds_place else _separation())
 		if brain != null and not staged:
 			steered = brain.filter_wish(steered, delta)      # last word: a shade is never walked into the light by a crowd
+		if is_child() and not is_fighting():                 # neighbours turn a small one aside, but don't hurry it past its own steps
+			steered = steered.limit_length(maxf(_wish.length(), archetype.walk_speed * walk_rate_max))
 		var accel: float = archetype.accel
 		var easy: bool = brain != null and (brain.state == Brain.S.CIRCLE or brain.state == Brain.S.FEINT)
 		if easy and _in_fight():
@@ -1269,6 +1289,7 @@ const GAIT_RATE_MIN: float = 0.75
 const STOP_MPS: float = 0.15
 const START_MPS: float = 0.35
 const GAIT_RATE_MAX: float = 1.3
+const CHILD_RUN_RATE_MIN: float = 0.2   # setting off, a small one's first steps are as short as it is slow
 
 var _gait: StringName = &""             # the side or back step in use, or "" (forward)
 var _loco_now: StringName = &""         # the moving clip in use...
@@ -1349,6 +1370,8 @@ func play_locomotion() -> void:
 	var pick_mps: float = s
 	if calm_child and _wish.length_squared() > 0.0625:      # a child held up jerks about: walk or run is picked by what it is after
 		pick_mps = _wish.length()
+	elif calm_child and (_loco_now == &"walk" or _loco_now == &"run"):
+		pick_mps = 0.0 if _loco_now == &"walk" else INF       # coming to a stop it ends in the gait it has, not in a step or two of the other
 	if _gait_speed(logical) <= 0.0:
 		var runs: bool = pick_mps >= (archetype.walk_speed + archetype.run_speed) * 0.55
 		if calm_child:                   # between the fastest its walk clip carries and the slowest its run does
@@ -1373,7 +1396,10 @@ func play_locomotion() -> void:
 	if logical == &"walk":
 		play(logical, clampf(s / maxf(archetype.walk_speed * legs, 0.1), 0.7, walk_rate_max))
 	elif logical == &"run":
-		play(logical, clampf(s / maxf(archetype.run_speed * stride * legs, 0.1), 0.8, 1.3))
+		var pace: float = s
+		if calm_child:                   # as fast as it goes at the end of this tick: a small one is up to its run, or out of it, within four
+			pace = Vector2(velocity.x, velocity.z).move_toward(Vector2(_wish.x, _wish.z), archetype.accel * get_physics_process_delta_time()).length()
+		play(logical, clampf(pace / maxf(archetype.run_speed * stride * legs, 0.1), CHILD_RUN_RATE_MIN if calm_child else 0.8, 1.3))
 	else:
 		play(logical, clampf(s / maxf(_gait_speed(logical), 0.1), GAIT_RATE_MIN, GAIT_RATE_MAX))
 

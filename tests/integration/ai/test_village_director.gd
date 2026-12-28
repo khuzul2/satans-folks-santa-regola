@@ -340,6 +340,67 @@ func test_a_set_clock_moves_nobody_in_view() -> void:
 	assert_true(wrong.is_empty(), str(wrong))
 
 
+## Where one looks counts for nothing with a wall in between: who stood in the inn at noon was left in there at night.
+func test_a_set_clock_moves_who_stands_behind_a_wall() -> void:
+	_make_village(10.0)
+	var camera: Camera3D = Camera3D.new()
+	_eye.add_child(camera)
+	camera.position = Vector3(0.0, 0.0, 30.0)            # looks north, over the village
+	camera.make_current()
+	await _settle()
+	var wall: StaticBody3D = StaticBody3D.new()
+	wall.collision_layer = Layers.WORLD
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(60.0, 20.0, 0.2)
+	shape.shape = box
+	wall.add_child(shape)
+	_stage.add_child(wall)
+	wall.global_position = camera.global_position + Vector3(0.0, 0.0, -1.0)
+	await _frames(3)
+	var looked_at: int = 0
+	for id: StringName in _director.people():
+		var body: CombatActor = _director.body_of(id)
+		looked_at += 1 if body != null and not _director.unseen(body.global_position) and body.global_position.z < wall.global_position.z else 0
+	assert_true(looked_at > 5, "%d where the camera looks" % looked_at)
+	Clock.set_hour(15.0)
+	await _frames(20)
+	var left: Array[String] = []
+	for id: StringName in _director.people():
+		var body: CombatActor = _director.body_of(id)
+		if body != null and body.global_position.z < wall.global_position.z - VillageDirector.NEVER_UNSEEN_M \
+				and _director.rule_position(id).z < wall.global_position.z - VillageDirector.NEVER_UNSEEN_M and _gap(id) > NEAR_M:
+			left.append("%s %.1f m off" % [id, _gap(id)])
+	assert_true(left.is_empty(), str(left))
+
+
+## Who had to stay because somebody looked is put where they belong as soon as nobody does.
+func test_after_a_set_clock_they_go_once_nobody_looks() -> void:
+	_make_village(10.0)
+	var camera: Camera3D = Camera3D.new()
+	_eye.add_child(camera)
+	camera.position = Vector3(0.0, 0.0, 30.0)
+	camera.make_current()
+	await _settle()
+	Clock.set_hour(15.0)
+	await _frames(5)
+	assert_true(_far_off(camera).size() > 3, "in view they walk: %d" % _far_off(camera).size())
+	camera.rotation.y = PI
+	await _frames(VillageDirector.LATE_EVERY + 5)
+	assert_true(_far_off(camera).is_empty(), str(_far_off(camera)))
+
+
+## In front of the camera (it looked north), and not where the hour puts them.
+func _far_off(camera: Camera3D) -> Array[String]:
+	var out: Array[String] = []
+	var edge_z: float = camera.global_position.z - VillageDirector.NEVER_UNSEEN_M
+	for id: StringName in _director.people():
+		var body: CombatActor = _director.body_of(id)
+		if body != null and body.global_position.z < edge_z and _director.rule_position(id).z < edge_z and _gap(id) > NEAR_M:
+			out.append("%s %.1f m off" % [id, _gap(id)])
+	return out
+
+
 func test_the_mourners_of_a_burial_are_not_also_about_the_village() -> void:
 	Game.kill_npc(&"en_villager#700", &"player", 0)     # BurialRules books only these ids so far
 	Game.state.time.day += 1
