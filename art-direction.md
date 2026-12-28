@@ -171,7 +171,7 @@ The library mixes many styles. Use only these packs; anything else needs an entr
 |---|---|---|---|
 | `quaternius-medieval-village-megakit` (176) | All village buildings | Textured PBR trim sheets | Master shader, desaturate, darken |
 | `quaternius-fantasy-props-megakit` (94) | Interiors, props | Textured PBR trim sheets | Same |
-| `quaternius-stylized-nature-megakit` (68) | Rocks, bushes, living broad-leaved trees, mushrooms | Textured | Same. The firs, ferns, weeds and bushes (P3-157, in trial) are our own, from Poly Haven plants (below), the bare trees grown by our own tool (P3-155), and so is the ivy on the village's walls (P3-156) |
+| `quaternius-stylized-nature-megakit` (68) | Rocks, bushes, living broad-leaved trees, mushrooms | Textured | Same. The firs, ferns, weeds and bushes (P3-157) are our own, from Poly Haven plants (below), the bare trees grown by our own tool (P3-155), and so is the ivy on the village's walls (P3-156) |
 | `quaternius-modular-ruins` (91) | Church, manor, crypts, bear traps | Flat colour | Triplanar stone and wood |
 | `quaternius-universal-base-characters` (10) | Every human and humanoid body, hair, beards | Textured | Forge (§5) |
 | `quaternius-universal-animation-library`, `-2` (43 clips each) | All humanoid animation | – | Use the file `mannequin-animations`, **not** `mannequin-animations-root-motion`, which has the same clip names. Imported once, shared |
@@ -190,7 +190,7 @@ The library mixes many styles. Use only these packs; anything else needs an entr
 **Allowed 2D packs:** `kenney-splat-pack`, `kenney-particle-pack`, `kenney-smoke-particles`, `kenney-input-prompts`.
 **Allowed sound packs:** `auldhame`, `owlishmedia-sound-effects`, `artisticdude-rpg-sound-pack`, `rubberduck-80-rpg-sfx`, `rubberduck-100-sfx-2`, `wyzowl-sfx-kit`, `kenney-rpg-audio`, `kenney-foley-sounds`, `kenney-impact-sounds`, `pixelboy-western-fps-2d`.
 
-**Banned:** `quaternius-ultimate-monsters`, `-cute-monsters` and all `kenney-mini-*`, `-cube-*`, `-blocky-*`, `kaykit-*` characters (toy proportions); `quaternius-modular-men` and `-women` (modern clothes, different skeleton); Poly Haven **models** as they are (20,000 to millions of triangles of photo scan). They may be the source of light models of our own, approved from pictures in the game: so far the firs (`pine-1…5`, two saplings) and the forest ferns and the leaves of four weeds (human, 2026-12-27), and in trial the leaves of the bushes (P3-157); the **pictures** in `pixelboy-*` and other pixel-art packs; all `music/` (41 tracks from one pixel-art RPG pack. Nobody here has heard them; the GDD asks for silence and Shadow drones instead).
+**Banned:** `quaternius-ultimate-monsters`, `-cute-monsters` and all `kenney-mini-*`, `-cube-*`, `-blocky-*`, `kaykit-*` characters (toy proportions); `quaternius-modular-men` and `-women` (modern clothes, different skeleton); Poly Haven **models** as they are (20,000 to millions of triangles of photo scan). They may be the source of light models of our own, approved from pictures in the game: so far the firs (`pine-1…5`, two saplings) and the forest ferns and the leaves of four weeds (human, 2026-12-27) and the leaves of the bushes (P3-157; human, 2026-12-28); the **pictures** in `pixelboy-*` and other pixel-art packs; all `music/` (41 tracks from one pixel-art RPG pack. Nobody here has heard them; the GDD asks for silence and Shadow drones instead).
 
 ### 4.3 The paint filter ◆
 
