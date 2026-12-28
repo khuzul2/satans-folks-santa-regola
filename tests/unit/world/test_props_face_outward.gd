@@ -8,7 +8,7 @@ const WELD: float = 0.0001            # corners closer than this are one corner 
 const FLAT: float = 0.0025            # a closed shell with less volume than this share of its area^1.5 is a sheet (a hanging hide, a flat
                                       # shard): which of its two sides is drawn moves the picture by its thickness only
 const AGAINST: float = 0.25           # share of a shell's faces whose smoothed normal may lean away (the small sides of the dry walls' stones do)
-const MIN_CLOSED: int = 700           # closed shells the small village props hold: the test must not pass on nothing
+const MIN_CLOSED: int = 600           # the small village props hold 640 closed shells since the pollards are trees of their own (P3-159): the test must not pass on nothing
 
 var _closed: int = 0
 
