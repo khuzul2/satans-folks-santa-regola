@@ -1,9 +1,0 @@
-{
-  "id": "knife",
-  "kind": "sculpt",
-  "builder": "knife",
-  "params": {},
-  "ad_row": "Knife",
-  "budget_triangles": 1600,
-  "target_length_m": 0.34
-}
