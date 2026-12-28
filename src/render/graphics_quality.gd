@@ -16,6 +16,8 @@ func apply() -> void:
 	var level: int = Settings.graphics_level
 	apply_viewport(get_tree().root, t, level)
 	apply_server(t, level)
+	for ground: ShaderMaterial in GroundMaterials.all():
+		ground.set_shader_parameter(&"relief_reach", t.ground_relief_m[level])
 	var controller: WorldEnvironmentController = WorldEnvironmentController.current()
 	if controller != null:
 		controller.quality_high = t.ssil[level]

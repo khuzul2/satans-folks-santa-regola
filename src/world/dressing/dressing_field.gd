@@ -36,6 +36,9 @@ func _ready() -> void:
 	var cull: IndoorCull = IndoorCull.new()
 	cull.name = "IndoorCull"
 	add_child(cull)
+	var litter: GroundLitter = GroundLitter.new()
+	litter.name = "GroundLitter"
+	add_child(litter)
 
 
 func build() -> void:

@@ -199,6 +199,7 @@ The GDD forbids photo noise on low-poly meshes, and every tiling material in the
 | Output set | Source materials |
 |---|---|
 | `tex_mud`, `tex_mud_leaves` | `brown-mud-dry`, `brown-mud-leaves-01` |
+| `tex_ground_mud` (the terrain's mud; `tools/forge/ground/mud.py`, not the paint filter) | Poly Haven `brown_mud_03`, `brown_mud_02`, `brown_mud_rocks_01`, `forest_ground_04` |
 | `tex_forest_floor`, `tex_needles` | `forrest-ground-01`, `forest-ground-04`, `forest-leaves-02` |
 | `tex_cobble`, `tex_cobble_moss` | `cobblestone-floor-08`, `mossy-cobblestone` |
 | `tex_rock`, `tex_rock_moss` | `rocky-terrain-02`, `aerial-rocks-02`, `mossy-rock` |

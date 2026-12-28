@@ -102,8 +102,13 @@ func test_the_stone_map_lies_on_the_cobble_texture() -> void:
 	var ground: String = FileAccess.get_file_as_string("res://shaders/master_world.gdshader")
 	assert_true(code.contains("uniform sampler2D cobble_stones : filter_nearest, repeat_enable;"), "read nearest")
 	assert_true(code.contains("vec2 uv = xz / splat_tile.w;") and code.contains("textureLod(cobble_stones, uv, 0.0)"))
-	assert_true(ground.contains("vec4 ts = 1.0 / splat_tile;") and ground.contains("flat_y(tex_cobble_ao, v_world_pos, dPx, dPy, ts.w)"),
+	assert_true(ground.contains("vec4 ts = 1.0 / splat_tile;") and ground.contains("flat_y(tex_cobble_ao, p_stone, dPx, dPy, ts.w)"),
 			"the cobble texture is laid at 1 / splat_tile.w")
+	# its relief moves the place it is read at close to the eye: the stone map has to be read at the same place
+	assert_true(ground.contains("vec3 p_stone = v_world_pos;") and ground.contains("mud_plaza(sw.a, p_stone.xz, stone_far)")
+			and ground.contains("mud_inn_stones(p_stone.xz, inn_far)"), "the stone map moves with the texture")
+	assert_true(ground.contains("relief_slide(tex_cobble_height, 0, v_world_pos.xz, dPx.xz, dPy.xz, 1.0 / splat_tile.w,"),
+			"and the height that moves it is laid at the same scale")
 	var tile: RegExMatch = RegEx.create_from_string("uniform vec4 splat_tile = vec4\\([^)]*, *([0-9.]+)\\)").search(code)
 	assert_eq(tile.get_string(1).to_float(), TILE_M)
 	var import: String = FileAccess.get_file_as_string(STONES_PATH + ".import")

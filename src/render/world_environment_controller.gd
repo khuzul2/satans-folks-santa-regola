@@ -32,6 +32,9 @@ static var _current: WorldEnvironmentController = null
 ## The sun's size for its soft shadow. At .5 the few samples half miss between a hat's brim and the forehead under it and
 ## draw a net of dots on the skin (VIS-29); the moon keeps its own.
 const SUN_ANGLE_DEG: float = 0.3
+## Visual layer of small things on the ground (GroundLitter): lit like all else, but only lamps draw their shadows. The sun and the moon
+## would draw them once for each of their four maps, for shadows no wider than a hand.
+const SMALL_THINGS_LAYER: int = 1 << 10
 
 @export var world_environment: WorldEnvironment
 @export var sun: DirectionalLight3D
@@ -704,3 +707,4 @@ func _build_environment() -> void:
 		light.light_angular_distance = SUN_ANGLE_DEG if light == sun else 0.5
 		light.directional_shadow_max_distance = tuning.sun_shadow_max_distance
 		light.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+		light.shadow_caster_mask &= ~SMALL_THINGS_LAYER
