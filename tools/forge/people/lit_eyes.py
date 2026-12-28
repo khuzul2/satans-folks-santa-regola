@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 from base import *
+from packed import loose
 
 RINGS = ((0, .0), (7, .0), (10, .8), (17, 1.0), (24, .7), (29, .12), (62, .05))   # degrees from the line of sight, brightness
 AROUND = 20
@@ -84,7 +85,7 @@ def embers(P: Person, path: Path, spots: list) -> tuple:
 
 
 def light(pid: str, path: Path, mesh: tuple) -> None:
-    raw = path.read_bytes()
+    raw = loose(path.read_bytes())
     size = struct.unpack("<I", raw[12:16])[0]
     j, body = json.loads(raw[20:20 + size]), bytearray(raw[28 + size:])
     m = j["meshes"][0]
@@ -103,6 +104,7 @@ def light(pid: str, path: Path, mesh: tuple) -> None:
                                **({"min": x.min(0).tolist(), "max": x.max(0).tolist()} if box else {})})
         return len(j["accessors"]) - 1
 
+    j["materials"] = [k for k in j["materials"] if k["name"] != f"mat_{pid}_eyes"]          # face.py leaves it behind
     j["materials"].append({"name": f"mat_{pid}_eyes", "emissiveFactor": RED, "pbrMetallicRoughness": {"baseColorFactor": [*RED, 1.0], "metallicFactor": 0.0}})
     q = {"attributes": {"POSITION": acc(v, 5126, "VEC3", True), "NORMAL": acc(n, 5126, "VEC3"), "COLOR_0": acc(c, 5126, "VEC3"),
                         "TEXCOORD_0": acc(np.zeros((len(v), 2), "<f4"), 5126, "VEC2"),

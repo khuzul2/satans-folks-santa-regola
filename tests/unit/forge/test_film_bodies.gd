@@ -14,7 +14,7 @@ const LIBRARY_LENGTHS: Array[String] = ["en_villager_film"]
 ## Carried in the arms: no skeleton, never cut.
 const CARRIED: Array[String] = ["en_infant"]
 const CARRIED_TRIANGLES: int = 16000
-const DETAILED_TRIANGLES: int = 80000        # a cape, hood or armour over the clothes; most have about 60,000
+const DETAILED_TRIANGLES: int = 82000        # a cape, hood or armour over the clothes, and 2,000 for teeth and tongue; most have about 60,000
 const LIGHT_TRIANGLES: int = 16000
 const REST_M: float = 0.001                  # also the tolerance of a basis column
 const WEIGHT_OFF: float = 0.01
@@ -174,20 +174,32 @@ func test_film_bodies_and_their_light_siblings() -> void:
 		assert_eq(off, 0, id + ": binds that differ between the two")
 
 
-## `"moving_face": true` in a recipe of tools/forge/people, its own or that of the person it is `like`.
-func _moving_face(id: String) -> bool:
+## The shapes a face has by `"moving_face"` in a recipe of tools/forge/people (its own or that of the person it is `like`), as KINDS in face.py.
+func _moving_face(id: String, detailed: bool) -> Array[StringName]:
+	var out: Array[StringName] = []
 	var path: String = PEOPLE_DIR + id + ".json"
 	if not FileAccess.file_exists(path):
-		return false
+		return out
 	var recipe: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	return recipe["moving_face"] if recipe.has("moving_face") else recipe.has("like") and _moving_face(str(recipe["like"]))
+	if not recipe.has("moving_face"):
+		return _moving_face(str(recipe["like"]), detailed) if recipe.has("like") else out
+	match recipe["moving_face"]:
+		true, "speaks":
+			out.append_array([&"fear", &"pain", &"scream", &"blink"])
+			if detailed:
+				out.append_array(FaceMoves.SPEECH)
+		"fights":
+			out.append_array([&"fear", &"pain", &"scream", &"blink", &"snarl"])
+		"dead":
+			out.append_array([&"pain", &"scream", &"snarl"])
+	return out
 
 
 ## A body that is exported again without the step face.py stands there with a still face, and nothing else tells.
 func test_faces_that_move() -> void:
 	var found: int = 0
 	for id: String in _ids():
-		if not _moving_face(id):
+		if _moving_face(id, true).is_empty():
 			continue
 		found += 1
 		for end: String in ["", "_light"]:
@@ -195,9 +207,9 @@ func test_faces_that_move() -> void:
 			var names: Array[StringName] = []
 			for i: int in range(mesh.get_blend_shape_count()):
 				names.append(mesh.get_blend_shape_name(i))
-			for move: StringName in FaceMoves.NAMES:
+			for move: StringName in _moving_face(id, end.is_empty()):
 				assert_true(names.has(move), "%s: the shape %s (tools/forge/people/face.py)" % [id + end, move])
-	assert_true(found >= 1, "%d faces that move" % found)
+	assert_true(found >= 40, "%d faces that move" % found)
 
 
 func test_carried_bodies() -> void:

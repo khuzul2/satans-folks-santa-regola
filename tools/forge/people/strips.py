@@ -8,7 +8,8 @@ S0, ROW = 0.895, 0.0244                       # where the cards start, and their
 SOLID = (0.8885, 0.8915)                      # one tone: u 0.05-0.45 brows, 0.55-0.80 lashes
 EYE = (0.935, 0.945, 0.047)                   # centre and radius of the eye
 BLIND = (0.8715, 0.945, 0.0145)               # the same of a second one, clouded and coarser (eyes.blind: its side)
-MOUTH = (0.858, 0.9315, 0.027)                # corner and side of the mouth's colours (face.py), in the same place: nobody has both
+MOUTH = (0.858, 0.9315, 0.027)                # corner and side of the mouth's colours (face.py), in the same place ...
+MOUTH_BLIND = (0.854, 0.962, 0.027)           # ... and above it for who has a blind eye
 
 
 def cell(kind: str, k: int) -> tuple:
@@ -137,19 +138,23 @@ def eye(p, at, e) -> None:
     p.O[s] = 255 * np.clip(1 - .65 * ss(.25, .85, dy), 0, 1) * np.clip(1 - .35 * ss(.6, 1.2, abs(dx)), 0, 1)
 
 
-def mouth_uv(kind: str, u: float, v: float, shade: float = 0.0) -> tuple:
+def mouth_at(rec: dict) -> tuple:
+    return MOUTH_BLIND if rec.get("eyes", {}).get("blind") else MOUTH
+
+
+def mouth_uv(at: tuple, kind: str, u: float, v: float, shade: float = 0.0) -> tuple:
     """A place in the patch: teeth in the lower half (`shade` picks a cleaner or a browner column), gum and tongue above."""
-    x, y, s = MOUTH
+    x, y, s = at
     u, v = min(max(u, 0.0), 1.0), min(max(v, 0.0), 1.0)
     if kind == "tooth":
         return x + s * (.04 + .92 * ((shade * 7 // 1) + .2 + .6 * u) / 7), y + s * (.04 + .42 * v)
     return x + s * ((.04 if kind == "gum" else .54) + .42 * u), y + s * (.54 + .42 * v)
 
 
-def mouth_patch(a: np.ndarray, kind: str) -> None:
+def mouth_patch(a: np.ndarray, kind: str, at: tuple) -> None:
     """Paints the patch into one texture of any size, rows from the bottom up; `kind`: albedo, normal, rough, ao or mask."""
     S = a.shape[0]
-    x, y, s = MOUTH
+    x, y, s = at
     x0, x1, y0, y1 = int(x * S), int((x + s) * S) + 1, int(y * S), int((y + s) * S) + 1
     yy, xx = np.mgrid[y0:y1, x0:x1]
     u, v = (xx / S - x) / s, (yy / S - y) / s

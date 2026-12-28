@@ -2,6 +2,17 @@ extends TestCase
 ## A face that moves: it blinks by itself, a scream takes the place of pain, a face far from the camera is still, and a wounded body keeps it.
 
 const DT: float = 1.0 / 60.0
+const PARTIAL: Array[StringName] = [&"pain", &"scream", &"snarl"]      # a dead body: no fear, no blink
+
+
+## A CombatActor that is nothing but its brain and its life: no body is built, nothing moves it.
+class Still extends CombatActor:
+	func _ready() -> void:
+		pass
+
+	func _physics_process(_delta: float) -> void:
+		pass
+
 
 var _hosts: Array[Node3D] = []
 
@@ -34,8 +45,9 @@ func _mesh(names: Array[StringName]) -> ArrayMesh:
 	return mesh
 
 
-func _host(names: Array[StringName]) -> Node3D:
-	var host: Node3D = Node3D.new()
+func _host(names: Array[StringName], host: Node3D = null) -> Node3D:
+	if host == null:
+		host = Node3D.new()
 	(Engine.get_main_loop() as SceneTree).root.add_child(host)
 	_hosts.append(host)
 	var skeleton: Skeleton3D = Skeleton3D.new()
@@ -120,7 +132,7 @@ func test_moves_that_change_places_never_add_up_to_more_than_one_face() -> void:
 	for i: int in range(120):
 		face._process(DT)
 		var sum: float = 0.0
-		for m: int in [FaceMoves.Move.FEAR, FaceMoves.Move.PAIN, FaceMoves.Move.SCREAM]:
+		for m: int in [FaceMoves.Move.FEAR, FaceMoves.Move.PAIN, FaceMoves.Move.SCREAM, FaceMoves.Move.SNARL]:
 			sum += _body(host).get_blend_shape_value(m)
 		most = maxf(most, sum)
 	assert_true(most > 0.9 and most < 1.02, "at most one whole face: %.2f" % most)
@@ -145,7 +157,7 @@ func test_a_wounded_body_keeps_its_face_and_loses_the_skirt_shapes() -> void:
 	names.append_array(FaceMoves.NAMES)
 	var mesh: ArrayMesh = _mesh(names)
 	var worn: ArrayMesh = MeshSlicer.with_rest(mesh)
-	assert_eq(worn.get_blend_shape_count(), FaceMoves.NAMES.size(), "the four of the face")
+	assert_eq(worn.get_blend_shape_count(), FaceMoves.NAMES.size(), "every shape of the face")
 	var from: Array[Array] = mesh.surface_get_blend_shape_arrays(0)
 	var to: Array[Array] = worn.surface_get_blend_shape_arrays(0)
 	for i: int in range(FaceMoves.NAMES.size()):
@@ -163,3 +175,96 @@ func test_a_cut_mesh_without_the_shapes_stops_it() -> void:
 	_body(host).mesh = _mesh([])
 	face._process(DT)
 	assert_true(face.is_stopped(), "nothing more is written")
+
+
+func _value(host: Node3D, name: StringName) -> float:
+	var body: MeshInstance3D = _body(host)
+	return body.get_blend_shape_value(body.find_blend_shape_by_name(name))
+
+
+func test_a_face_with_only_pain_scream_and_snarl_mounts_and_moves() -> void:
+	var host: Still = Still.new()
+	_host(PARTIAL, host)
+	var face: FaceMoves = FaceMoves.mount(host, host)
+	assert_not_null(face, "the scream is enough")
+	for move: FaceMoves.Move in [FaceMoves.Move.FEAR, FaceMoves.Move.BLINK, FaceMoves.Move.PAIN]:
+		face.act(move, 1.0)
+	_run(face, 0.5)
+	assert_true(_value(host, &"pain") > 0.9, "what it has shows")
+	host.body = CombatActor.Body.DEAD
+	host.died.emit(host, null)
+	_run(face, 2.0)
+	assert_almost(_value(host, &"scream"), face.tuning.dead_mouth, 0.01, "slack in death")
+	assert_true(_value(host, &"pain") < 0.01 and _value(host, &"snarl") < 0.01, "nothing else is left")
+	assert_false(face.is_stopped())
+
+
+func test_a_windup_bares_the_teeth_and_they_are_covered_again() -> void:
+	var host: Still = Still.new()
+	_host(FaceMoves.NAMES, host)
+	host.brain = Brain.new()
+	var face: FaceMoves = FaceMoves.mount(host, host)
+	_run(face, 0.5)
+	assert_eq(_value(host, &"snarl"), 0.0, "idle: no snarl")
+	host.brain.state = Brain.S.WINDUP
+	_run(face, 0.5)
+	assert_true(_value(host, &"snarl") > 0.95, "the blow: %.2f" % _value(host, &"snarl"))
+	host.brain.state = Brain.S.IDLE
+	_run(face, 3.0)
+	assert_true(_value(host, &"snarl") < 0.01, "after it: %.2f" % _value(host, &"snarl"))
+
+
+func test_a_face_without_a_snarl_shows_a_part_of_the_pain() -> void:
+	var host: Node3D = _host([&"fear", &"pain", &"scream", &"blink"])
+	var face: FaceMoves = FaceMoves.mount(host, host)
+	face.act(FaceMoves.Move.SNARL, 2.0)
+	_run(face, 0.5)
+	assert_almost(_value(host, &"pain"), face.tuning.snarl_as_pain, 0.01, "pain stands in")
+	assert_true(_value(host, &"scream") == 0.0 and _value(host, &"fear") == 0.0, "nothing else")
+	_run(face, 5.0)
+	assert_eq(_value(host, &"pain"), 0.0, "and goes")
+
+
+func test_a_wounded_body_keeps_the_shapes_of_a_partial_face() -> void:
+	var names: Array[StringName] = [&"walk_1"]
+	names.append_array(PARTIAL)
+	var mesh: ArrayMesh = _mesh(names)
+	var worn: ArrayMesh = MeshSlicer.with_rest(mesh)
+	assert_eq(worn.get_blend_shape_count(), PARTIAL.size())
+	var from: Array[Array] = mesh.surface_get_blend_shape_arrays(0)
+	var to: Array[Array] = worn.surface_get_blend_shape_arrays(0)
+	for i: int in range(PARTIAL.size()):
+		assert_eq(worn.get_blend_shape_name(i), PARTIAL[i])
+		var a: PackedVector3Array = from[i + 1][Mesh.ARRAY_VERTEX]
+		var b: PackedVector3Array = to[i][Mesh.ARRAY_VERTEX]
+		assert_true(a[2].distance_to(b[2]) < 0.001, "shape %d moves as before" % i)
+
+
+func test_a_line_without_a_track_shuts_the_mouth() -> void:
+	var names: Array[StringName] = FaceMoves.NAMES.duplicate()
+	names.append_array(FaceMoves.SPEECH)
+	var host: Node3D = _host(names)
+	var face: FaceMoves = FaceMoves.mount(host, host)
+	var voice: TalkVoice = TalkVoice.new()
+	host.add_child(voice)
+	var first: TalkVoice.Said = TalkVoice.Said.new(&"nobody", AudioStreamWAV.new())
+	first.who = &"nobody"
+	first.body = host
+	voice.speaking = first
+	var placed: AudioStreamPlayer3D = voice._placed
+	var wave: AudioStreamWAV = AudioStreamWAV.new()
+	var silence: PackedByteArray = PackedByteArray()
+	silence.resize(44100)
+	wave.data = silence
+	placed.stream = wave
+	placed.play()
+	face._line = first
+	face._track = MouthTrack.from_text("D99D99")
+	face._process(DT)
+	assert_true(_value(host, &"say_open") > 0.3, "the lips move: %.2f" % _value(host, &"say_open"))
+	var next: TalkVoice.Said = TalkVoice.Said.new(&"nobody", AudioStreamWAV.new())    # no recording of this one is known
+	next.who = &"nobody"
+	next.body = host
+	voice.speaking = next
+	face._process(DT)
+	assert_eq(_value(host, &"say_open"), 0.0, "shut")

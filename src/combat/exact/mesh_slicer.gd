@@ -345,7 +345,7 @@ static func build_rest(mesh: Mesh, surfaces: Array[Array]) -> ArrayMesh:
 	return out
 
 
-## The blend shapes of a face that moves (FaceMoves) stay on a wounded body; those of the skirt do not. Empty without all of them.
+## The blend shapes of a face that moves (FaceMoves) stay on a wounded body; those of the skirt do not.
 static func _face_shapes(mesh: ArrayMesh) -> PackedInt32Array:
 	var out: PackedInt32Array = PackedInt32Array()
 	if mesh == null:
@@ -353,7 +353,7 @@ static func _face_shapes(mesh: ArrayMesh) -> PackedInt32Array:
 	for i: int in range(mesh.get_blend_shape_count()):
 		if mesh.get_blend_shape_name(i) in FaceMoves.NAMES:
 			out.append(i)
-	return out if out.size() == FaceMoves.NAMES.size() else PackedInt32Array()
+	return out
 
 
 ## The forged body a mesh is of: the file it was read from ("" when made in code).

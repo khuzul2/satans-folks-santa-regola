@@ -7,7 +7,7 @@ cover them, from behind and half from each side.
 `python3 check.py <id> look <out.png> '<json shots>' [parts] [flat] [plain] [light] [columns]`: a fast look in Cycles. A shot is
 [clip, share of the clip, yaw_deg, view_height_m, centre_z_m, centre_x_m, elevation_rad], from yaw on optional; clip "" is the rest pose.
 `parts` colours the parts, `flat` shows the painted colour alone without light, `plain` leaves the skirt's blend shapes off,
-`fear`, `pain`, `scream`, `blink`, `say_open:0.6`, `say_wide` or `say_round` moves the face, `sway_back:0.8` (also `sway_fore`, `sway_left`, `sway_right`) lets what hangs swing.
+`fear`, `pain`, `scream`, `blink`, `say_open:0.6`, `say_wide`, `say_round` or `snarl` moves the face, `sway_back:0.8` (also `sway_fore`, `sway_left`, `sway_right`) lets what hangs swing.
 """
 import json
 import math
@@ -29,7 +29,7 @@ from stored import stored  # noqa: E402
 DIRS = [Vector((np.cos(a) * np.cos(e), np.sin(e), np.sin(a) * np.cos(e))) for a in np.arange(0, 2 * np.pi, np.pi / 6) for e in (.05, .4)]
 PART_COLOURS = [(.75, .7, .6), (.2, .5, .2), (.8, .1, .08), (.15, .25, .6), (.7, .6, .2), (.3, .1, .4), (.3, .1, .4), (.1, .6, .6),
                 (.6, .3, .1), (.5, .5, .5), (.9, .4, .7)]
-FACES = ("fear", "pain", "scream", "blink", "say_open", "say_wide", "say_round")   # face.py
+FACES = ("fear", "pain", "scream", "blink", "say_open", "say_wide", "say_round", "snarl")   # face.py
 
 
 def skin_matrices(G: dict, M: dict) -> np.ndarray:
