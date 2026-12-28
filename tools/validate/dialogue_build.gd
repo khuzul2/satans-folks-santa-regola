@@ -18,6 +18,9 @@ const VOICE_FILE: String = "voice.json"                # beside the folder of th
 const VOICE_CSV_PATH: String = "res://content_src/text/voice.csv"
 const RUMOURS_FILE: String = "rumours.json"            # beside the folder of the talks
 const RUMOURS_CSV_PATH: String = "res://content_src/text/rumours.csv"
+const REGOLA_FILE: String = "regola.json"              # beside the folder of the talks
+const REGOLA_CSV_PATH: String = "res://content_src/text/regola.csv"
+const REGOLA_CLASSES: Array[String] = ["man", "woman", "old"]
 const BOX_KINDS: Array[String] = ["guilt", "stain", "sins", "brink", "penance"]        # conditions of the confessional
 const BOX_EFFECTS: Array[String] = ["confess", "grace", "penance", "unburden", "by_morning"]
 const STARTED_OTHERWISE: Array[String] = ["rum_flour"]     # a rumour about the player that no deed starts
@@ -29,6 +32,7 @@ var csv: String = ""
 var small_csv: String = ""                      # "" = no small talk source beside the folder
 var voice_csv: String = ""                      # "" = no voice source beside the folder
 var rumours_csv: String = ""                    # "" = no rumour source beside the folder
+var regola_csv: String = ""                     # "" = no Regola source beside the folder
 
 var _rows: Dictionary[String, String] = {}      # text key -> words
 var _subs: Array[String] = []
@@ -40,6 +44,7 @@ var _answers: Dictionary[String, Array] = {}         # node id -> the sub ids of
 var _talks: Dictionary[String, Dictionary] = {}      # file name without .json -> its source, for `said`
 var _spoken: Array[String] = []                      # the truths the talk in hand speaks, for `truth: any`
 var _rumour_about: Dictionary[String, String] = {}   # rumour id -> `about`
+var _regola_talk: Array[Dictionary] = []             # the small talk that the Regola brings
 var _dream: bool = false                             # the talk in hand is one of the dream
 var _box: bool = false                               # ...or one heard in the confessional
 
@@ -50,7 +55,8 @@ func build_dir(dir_path: String) -> bool:
 	for f: String in DirAccess.get_files_at(dir_path):
 		if f.ends_with(".json"):
 			sources[f] = FileAccess.get_file_as_string(dir_path.path_join(f))
-	return build(sources, _beside(dir_path, SMALL_TALK_FILE), _beside(dir_path, VOICE_FILE), _beside(dir_path, RUMOURS_FILE))
+	return build(sources, _beside(dir_path, SMALL_TALK_FILE), _beside(dir_path, VOICE_FILE), _beside(dir_path, RUMOURS_FILE),
+			_beside(dir_path, REGOLA_FILE))
 
 
 static func _beside(dir_path: String, file_name: String) -> String:
@@ -58,8 +64,9 @@ static func _beside(dir_path: String, file_name: String) -> String:
 	return FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
 
 
-## `sources`: file name -> JSON text. `small_talk`, `voice` and `rumours`: the text of those .json files, "" = none.
-func build(sources: Dictionary[String, String], small_talk: String = "", voice: String = "", rumours: String = "") -> bool:
+## `sources`: file name -> JSON text. `small_talk`, `voice`, `rumours` and `regola`: the text of those .json files, "" = none.
+func build(sources: Dictionary[String, String], small_talk: String = "", voice: String = "", rumours: String = "",
+		regola: String = "") -> bool:
 	errors.clear()
 	files.clear()
 	_rows.clear()
@@ -88,6 +95,12 @@ func build(sources: Dictionary[String, String], small_talk: String = "", voice: 
 	csv = _table()
 	_dream = false
 	_box = false
+	regola_csv = ""
+	_regola_talk.clear()
+	if not regola.is_empty():                   # before small talk: what is said after it joins that
+		_rows.clear()
+		_regola(regola)
+		regola_csv = _table()
 	small_csv = ""
 	if not small_talk.is_empty():
 		_rows.clear()
@@ -297,6 +310,8 @@ func _small_talk(text: String) -> void:
 		var key: String = "%s%d" % [SmallTalkRules.KEY_PREFIX, ("%s|%s" % [",".join(sorted), words]).hash()]
 		fields.append("text_key = &\"%s\"" % _text(key, line.get("say"), what))
 		refs.append("SubResource(\"%s\")" % _sub("small_talk_line", fields))
+	for line: Dictionary in _regola_talk:       # each waits for its flag, so none of them counts as a plain line
+		refs.append("SubResource(\"%s\")" % _sub("small_talk_line", _regola_line(line)))
 	for w: String in plain:
 		if not plain[w]:
 			_fail("`%s` has no line without conditions to be spoken to with" % w)
@@ -308,6 +323,29 @@ func _small_talk(text: String) -> void:
 	out += "\n[resource]\nscript = ExtResource(\"small_talk_def\")\nid = &\"%s\"\n" % SmallTalkDef.ID
 	out += "lines = Array[ExtResource(\"small_talk_line\")]([%s])\n" % ", ".join(refs)
 	files["%s.tres" % SmallTalkDef.ID] = out
+
+
+## A line of small talk that the Regola brings: {"who", "say", "flag", "greet", "first"}. The key stands for who and words,
+## as every small talk key does, and one said both ways is in the table once.
+func _regola_line(line: Dictionary) -> Array[String]:
+	var who: Array = line["who"]
+	var fields: Array[String] = ["who = Array[StringName]([%s])" % ", ".join(who.map(func(w: String) -> String: return "&\"%s\"" % w))]
+	if line.get("greet", false):
+		fields.append("greet = true")
+	if line.get("first", false):
+		fields.append("first = true")
+	_conditions({"if": [{"flag": line["flag"]}]}, fields, "a line of the Regola")
+	var key: String = _regola_key(who, str(line["say"]))
+	if not _rows.has(key):
+		_rows[key] = str(line["say"])
+	fields.append("text_key = &\"%s\"" % key)
+	return fields
+
+
+static func _regola_key(who: Array, words: String) -> String:
+	var sorted: Array = who.duplicate()
+	sorted.sort()
+	return "%s%d" % [SmallTalkRules.KEY_PREFIX, ("%s|%s" % [",".join(sorted), words]).hash()]
 
 
 ## The classes and npc ids of a line. Nobody shares a line between children and grown people.
@@ -704,7 +742,7 @@ func _condition(c: Dictionary, what: String) -> String:
 	var extra: Array[String] = ["not"]
 	var kind: String = ""
 	for k: String in ["flag", "item", "status", "shadow", "truth", "pennies", "blood", "hours", "npc_dead", "obsessed", "deed", "weather",
-			"by_hand", "said", "unsaid", "rumour", "known_as", "may_tell_rumour"] + BOX_KINDS:
+			"by_hand", "said", "unsaid", "rumour", "known_as", "may_tell_rumour", "seen_deed"] + BOX_KINDS:
 		if c.has(k):
 			kind = k
 			break
@@ -782,10 +820,18 @@ func _condition(c: Dictionary, what: String) -> String:
 			lines.append("rumour_id = &\"%s\"" % _rumour(c[kind], what))
 			if c.get("traced", false) == true:
 				lines.append("traced = true")
+		"seen_deed":
+			script = "cond_seen_deed"
+			lines.append("deed_id = &\"%s\"" % _id(c[kind], what + " seen_deed"))
+			if not ResourceLoader.exists("res://content/deeds/%s.tres" % c[kind]):
+				_fail("%s: no such deed `%s`" % [what, c[kind]])
 		"known_as":
 			script = "cond_known_as"
-			lines.append("rumour_id = &\"%s\"" % _rumour(c[kind], what))
-			if _rumour_about.get(str(c[kind]), "") != String(RumourDef.PLAYER):
+			if str(c[kind]) == String(CondKnownAs.ANY):
+				lines.append("rumour_id = &\"%s\"" % CondKnownAs.ANY)
+			else:
+				lines.append("rumour_id = &\"%s\"" % _rumour(c[kind], what))
+			if str(c[kind]) != String(CondKnownAs.ANY) and _rumour_about.get(str(c[kind]), "") != String(RumourDef.PLAYER):
 				_fail("%s: `known_as` is a rumour about the player" % what)
 		"may_tell_rumour":
 			script = "cond_may_tell_rumour"
@@ -810,7 +856,7 @@ func _condition(c: Dictionary, what: String) -> String:
 		_:
 			_fail("%s has a condition of no known kind: %s" % [what, str(c)])
 			return ""
-	if _dream and kind in ["rumour", "known_as", "may_tell_rumour"] + BOX_KINDS:
+	if _dream and kind in ["rumour", "known_as", "may_tell_rumour", "seen_deed"] + BOX_KINDS:
 		_fail("%s: `%s` is not for a dream talk" % [what, kind])
 	extra.append(kind)
 	_only(c, extra, what + " condition")
@@ -965,3 +1011,162 @@ func _pair(v: Variant, what: String) -> Array:
 			return list
 	_fail("%s: `%s` must be two numbers" % [what, v])
 	return [0, 0]
+
+
+## The Regola (studio/talk/plan.md step 7): one RegolaDef and its own table. The lines that are small talk (the evening
+## before without the innkeeper, the day it does not meet, and what is said afterwards) are kept for `_small_talk`.
+func _regola(text: String) -> void:
+	_where = REGOLA_FILE
+	var parsed: Variant = JSON.parse_string(text)
+	if not (parsed is Dictionary):
+		_fail("is not a JSON object")
+		return
+	var d: Dictionary = parsed
+	_only(d, ["_comment", "callers", "eve", "none", "open", "hands", "consent", "refusal", "statements", "answer", "during", "afterwards"], "the file")
+	_subs.clear()
+	_spoken.clear()
+	_scripts = ["regola_def", "regola_line", "regola_statement", "cond"]
+	_n = 0
+	var callers: Array[String] = []
+	for c: Variant in d.get("callers", []):
+		callers.append(_regola_who(c, "`callers`"))
+	var fields: Array[String] = ["callers = %s" % _name_list(callers)]
+	fields.append("eve_key = &\"%s\"" % _text("REG_EVE", d.get("eve"), "`eve`"))
+	fields.append("eve_folk_key = &\"%s\"" % _regola_small(["folk"], d.get("eve"), "regola_eve", false, true))
+	var none: Array = d.get("none", []) if d.get("none") is Array else []
+	var none_keys: Array[String] = []
+	for words: Variant in none:
+		none_keys.append(_regola_small(["folk"], words, "regola_none", false, true))
+	if none_keys.is_empty():
+		_fail("`none` needs a line")
+	fields.append("none_keys = %s" % _name_list(none_keys))
+	fields.append("open = %s" % _regola_lines(d, "open", "REG_OPEN"))
+	fields.append("hands_key = &\"%s\"" % _text("REG_HANDS", d.get("hands"), "`hands`"))
+	fields.append("consent = %s" % _regola_lines(d, "consent", "REG_CONSENT"))
+	fields.append("refusal = %s" % _regola_lines(d, "refusal", "REG_REFUSAL"))
+	var refs: Array[String] = []
+	var ids: Array[String] = []
+	for s: Dictionary in _objects(d, "statements"):
+		var sid: String = _id(s.get("id", ""), "a statement `id`")
+		var what: String = "statement `%s`" % sid
+		if ids.has(sid):
+			_fail("%s is there twice" % what)
+		ids.append(sid)
+		_only(s, ["id", "who", "side", "weight", "if", "say", "answer"], what)
+		var side: String = str(s.get("side", ""))
+		if side != String(RegolaRules.FOR) and side != String(RegolaRules.AGAINST):
+			_fail("%s: `side` is `for` or `against`" % what)
+		var base: String = "REG_S_%s" % sid.to_upper()
+		var lines: Array[String] = ["id = &\"%s\"" % sid, "who = &\"%s\"" % _regola_who(s.get("who"), what), "side = &\"%s\"" % side,
+				"weight = %d" % _whole(s.get("weight", 0), what), "text_key = &\"%s\"" % _text(base, s.get("say"), what)]
+		_conditions(s, lines, what)
+		if s.has("answer"):
+			_regola_answer(s["answer"], base, lines, what)
+		refs.append("SubResource(\"%s\")" % _sub("regola_statement", lines))
+	fields.append("statements = Array[ExtResource(\"regola_statement\")]([%s])" % ", ".join(refs))
+	_regola_common(d, fields)
+	var out: String = "[gd_resource type=\"Resource\" script_class=\"RegolaDef\" format=3]\n\n"
+	for script: String in _scripts:
+		out += "[ext_resource type=\"Script\" path=\"%s%s.gd\" id=\"%s\"]\n" % [CONTRACTS, script, script]
+	for sub: String in _subs:
+		out += "\n" + sub
+	out += "\n[resource]\nscript = ExtResource(\"regola_def\")\nid = &\"%s\"\n" % RegolaDef.ID
+	out += "\n".join(fields) + "\n"
+	files["%s.tres" % RegolaDef.ID] = out
+
+
+func _regola_answer(value: Variant, base: String, fields: Array[String], what: String) -> void:
+	if not (value is Dictionary):
+		_fail("%s: `answer` must be an object" % what)
+		return
+	var a: Dictionary = value
+	_only(a, ["line", "true", "deny"], what + " `answer`")
+	fields.append("line_key = &\"%s\"" % _text(base + "_LINE", a.get("line"), what + " `line`"))
+	for kind: String in ["true", "deny"]:
+		var row: Dictionary = a.get(kind, {}) if a.get(kind) is Dictionary else {}
+		_only(row, ["say", "reply", "standing"], "%s `%s`" % [what, kind])
+		var key: String = "%s_%s" % [base, kind.to_upper()]
+		fields.append("%s_key = &\"%s\"" % [kind, _text(key, row.get("say"), "%s `%s`" % [what, kind])])
+		fields.append("%s_reply_key = &\"%s\"" % [kind, _text(key + "_REPLY", row.get("reply"), "%s `%s` reply" % [what, kind])])
+		fields.append("%s_standing = %d" % [kind, _whole(row.get("standing", 0), what)])
+
+
+## `answer`, `during` and `afterwards`: what everybody shares.
+func _regola_common(d: Dictionary, fields: Array[String]) -> void:
+	var a: Dictionary = d.get("answer", {}) if d.get("answer") is Dictionary else {}
+	_only(a, ["prompt", "as", "cede", "silence"], "`answer`")
+	fields.append("prompt_key = &\"%s\"" % _text("REG_PROMPT", a.get("prompt"), "`prompt`"))
+	var words: Dictionary = a.get("as", {}) if a.get("as") is Dictionary else {}
+	var sins: Array[String] = []
+	sins.assign(SINS.keys())
+	_only(words, sins, "`as`")
+	var keys: Array[String] = []
+	var replies: Array[String] = []
+	var standing: Array[String] = []
+	for sin_name: String in sins:
+		var row: Dictionary = words.get(sin_name, {}) if words.get(sin_name) is Dictionary else {}
+		var key: String = "REG_AS_%s" % sin_name.to_upper()
+		keys.append("%d: &\"%s\"" % [SINS[sin_name], _text(key, row.get("say"), "`as` " + sin_name)])
+		replies.append("%d: &\"%s\"" % [SINS[sin_name], _text(key + "_REPLY", row.get("reply"), "`as` reply " + sin_name)])
+		standing.append("%d: %d" % [SINS[sin_name], _whole(row.get("standing", 0), "`as` " + sin_name)])
+	fields.append("sin_keys = Dictionary[int, StringName]({%s})" % ", ".join(keys))
+	fields.append("sin_reply_keys = Dictionary[int, StringName]({%s})" % ", ".join(replies))
+	fields.append("sin_standing = Dictionary[int, int]({%s})" % ", ".join(standing))
+	var cede: Dictionary = a.get("cede", {}) if a.get("cede") is Dictionary else {}
+	_only(cede, ["say", "reply", "after"], "`cede`")
+	fields.append("cede_key = &\"%s\"" % _text("REG_CEDE", cede.get("say"), "`cede` say"))
+	fields.append("cede_reply_key = &\"%s\"" % _text("REG_CEDE_REPLY", cede.get("reply"), "`cede` reply"))
+	fields.append("cede_after_key = &\"%s\"" % _text("REG_CEDE_AFTER", cede.get("after"), "`cede` after"))
+	fields.append("silence_key = &\"%s\"" % _text("REG_SILENCE", a.get("silence"), "`silence`"))
+	var during: Dictionary = d.get("during", {}) if d.get("during") is Dictionary else {}
+	_only(during, ["murmur", "gone"], "`during`")
+	var murmurs: Array = during.get("murmur", []) if during.get("murmur") is Array else []
+	fields.append("murmur_keys = %s" % _name_list(_texts("REG_MURMUR", murmurs, "`murmur`")))
+	fields.append("gone_key = &\"%s\"" % _regola_small(["folk"], during.get("gone"), "regola_gone", true, true))
+	var after: Dictionary = d.get("afterwards", {}) if d.get("afterwards") is Dictionary else {}
+	_only(after, ["guest", "stranger", "why"], "`afterwards`")
+	for verdict: String in ["guest", "stranger"]:
+		for line: Dictionary in _objects(after, verdict):
+			_only(line, ["who", "say"], "`%s`" % verdict)
+			var who: Array[String] = _who(line.get("who"), "`%s`" % verdict)
+			for greet: bool in [false, true]:
+				_regola_talk.append({"who": who, "say": str(line.get("say", "")), "flag": "regola_" + verdict, "greet": greet})
+	var why: Dictionary = after.get("why", {}) if after.get("why") is Dictionary else {}
+	_only(why, ["npc_innkeeper", "folk"], "`why`")
+	fields.append("why_innkeeper_key = &\"%s\"" % _text("REG_WHY_INNKEEPER", why.get("npc_innkeeper"), "`why` innkeeper"))
+	fields.append("why_folk_key = &\"%s\"" % _regola_small(["folk"], why.get("folk"), "regola_why", false, true))
+
+
+## One small talk line of the Regola; returns its key.
+func _regola_small(who: Array, words: Variant, flag: String, greet: bool, first: bool) -> String:
+	if not (words is String) or str(words).strip_edges().is_empty():
+		_fail("`%s` has no words" % flag)
+	_regola_talk.append({"who": who, "say": str(words), "flag": flag, "greet": greet, "first": first})
+	return _regola_key(who, str(words))
+
+
+## `who` of the Regola: a person with a talk, or a class that is cast.
+func _regola_who(value: Variant, what: String) -> String:
+	var w: String = str(value)
+	if not (REGOLA_CLASSES.has(w) or (w.begins_with(SmallTalkRules.NPC) and ResourceLoader.exists("res://content/actors/%s.tres" % w))):
+		_fail("%s: nobody is `%s`" % [what, w])
+	return w
+
+
+func _regola_lines(d: Dictionary, key: String, base: String) -> String:
+	var refs: Array[String] = []
+	var index: int = 0
+	var last: Dictionary = {}
+	for line: Dictionary in _objects(d, key):
+		index += 1
+		var what: String = "`%s` %d" % [key, index]
+		_only(line, ["who", "if", "say"], what)
+		var fields: Array[String] = ["text_key = &\"%s\"" % _text("%s_%d" % [base, index], line.get("say"), what)]
+		if line.has("who"):
+			fields.append("who = &\"%s\"" % _regola_who(line["who"], what))
+		_conditions(line, fields, what)
+		refs.append("SubResource(\"%s\")" % _sub("regola_line", fields))
+		last = line
+	if last.is_empty() or last.has("if") or last.has("who"):
+		_fail("`%s` must end with a line without `if` and `who`" % key)
+	return "Array[ExtResource(\"regola_line\")]([%s])" % ", ".join(refs)

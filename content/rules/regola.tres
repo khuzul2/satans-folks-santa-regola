@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="RegolaTuning" format=3]
+
+[ext_resource type="Script" path="res://src/social/regola_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+day = 4
+eve_from_hour = 18.0
+afternoon_end_hour = 18.0
+shadow_limit = 4
+murder_deeds = Array[StringName]([&"deed_murder", &"deed_murder_key", &"deed_murder_child"])
+heavy_weight = 30
+few = 3
+many = 5
+hub_place = &"plc_well"
+caller_offset = Vector3(0, 0, 1.6)
+toward_crowd = Vector3(0, 0, 1)
+first_row_m = 2.8
+row_gap_m = 1.0
+rows = 5
+spacing_m = 0.85
+half_angle_deg = 95.0
+needed = 12
+wait_s = 60.0
+release_gap_s = 0.25
+letter_s = 0.06
+min_line_s = 2.5
+gap_s = 0.8
+hear_m = 20.0
+answer_s = 5.0
+answer_m = 10.0
+look_deg = 35.0
+murmur_chance = 0.35
+hands_s = 4.0
+arm_rise_s = 0.9
+hand_shares = Dictionary[int, float]({
+-2: 0.0,
+-1: 0.15,
+0: 0.55,
+1: 0.75,
+2: 0.95
+})
+fight_m = 30.0
+corpse_m = 40.0
