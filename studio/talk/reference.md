@@ -172,7 +172,7 @@ Picked: the sin rewrites **one** answer. Not picked: answers taken away, the sin
 
 Picked: all three ways, mixed, children included. Three sentences a day at most, one of them in the ear, a minute of real time apart, each once in a run (`content/rules/voice.tres`).
 
-- **In your ear:** something true and private about the person before you. Stands above the plate in his italic while that line is on screen. Free, asks for nothing.
+- **In your ear:** something true and private about the person before you. Stands above the plate in his italic while that line is on screen. The look rests a little under the face (`TalkTuning.face_at`), so the face stands above the plate and his sentence; over a very tall plate the sentence goes above the head (`DialogueView._clear_of_face`). Free, asks for nothing.
 - **From memory:** the same place; he brings up what the player did elsewhere (`said`).
 - **Through a mouth**, from Shadow 4, one press in four on somebody with small talk: a harmless start (1.6 s), his sentence (2.8 s), a harmless end (2.2 s). Pressed again within 30 s, they say only their own two
   halves. Never in a greeting, a full talk, the dream or near a fight.

@@ -182,11 +182,36 @@ func test_at_the_usual_size_it_clears_the_stamina_bar_the_wound_plate_and_the_mi
 		if screen.y >= 1080.0:
 			assert_true(box.plate.position.x >= wound_right, "clear of the wound plate at %d wide: %s" % [int(screen.x), box.plate])
 		assert_true(box.cede_slot.end.y <= screen.y - StaminaIndicator.BOTTOM_GAP * s, "clear of the stamina bar")
-		assert_true(screen.y < 1080.0 or box.whisper.position.y >= screen.y * DialogueView.CALM_TOP, "below the faces: %s" % box.whisper)
+		assert_true(screen.y < 1080.0 or _off_the_face(box.whisper, screen), "off the face: %s" % box.whisper)
 		_close()
 		_view.queue_free()
 		_view = null
 		await _frames(2)
+
+
+## The usual plate with the two standing rows (Brucius, "A guest's."): Satan's sentence goes above the head, and the plate
+## leaves the face free.
+func test_satans_sentence_and_the_plate_leave_the_face_free() -> void:
+	_service()
+	for screen: Vector2 in SCREENS:
+		await _make(screen)
+		var said: TalkLine = _said(4, false, 20)
+		said.standing = 2
+		said.whisper_key = StringName(_words(62))
+		_open(said)
+		await _frames(3)
+		var box: DialogueView.Layout = _picture().box
+		var at: String = "%dx%d" % [int(screen.x), int(screen.y)]
+		assert_true(_off_the_face(box.whisper, screen), "%s: %s" % [at, box.whisper])
+		assert_true(box.plate.position.y >= screen.y * DialogueView.CALM_TOP, "%s: %s" % [at, box.plate])
+		_close()
+		_view.queue_free()
+		_view = null
+		await _frames(2)
+
+
+static func _off_the_face(r: Rect2, screen: Vector2) -> bool:
+	return r.position.y >= screen.y * DialogueView.CALM_TOP or r.end.y <= screen.y * DialogueView.HEAD_TOP
 
 
 func test_hidden_before_shown_on_a_line_gone_after_close() -> void:
@@ -438,6 +463,7 @@ func test_a_voice_fits_over_the_longest_list() -> void:
 		assert_true(box.whisper.has_area() and Rect2(Vector2.ZERO, screen).encloses(box.whisper), "on screen, %s: %s" % [at, box.whisper])
 		assert_true(Rect2(Vector2.ZERO, screen).encloses(box.plate), "%s: %s" % [at, box.plate])
 		assert_false(box.whisper.intersects(box.plate), "above the plate, " + at)
+		assert_true(_off_the_face(box.whisper, screen), "off the face, %s: %s" % [at, box.whisper])
 		assert_eq(box.answers.size(), 6)
 		for row: Rect2 in box.answers:
 			assert_true(box.plate.encloses(row), "%s: %s" % [at, row])
