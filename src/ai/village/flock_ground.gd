@@ -17,7 +17,9 @@ var _host: Node3D
 var _cells: Dictionary[Vector2i, float] = {}     # floor height, or INF: no standing there
 var _left: int = 0
 var _until: Dictionary[Vector2i, int] = {}       # "no mesh here" is asked again after this tick: it may not have been loaded
+var _off_mesh: Dictionary[Vector2i, int] = {}    # "off the mesh" holds for this state of the map only: it is built in pieces
 var _far: bool = false
+var _off: bool = false
 var _loaded: bool = false                        # the world around has been streamed in once
 var _ray: PhysicsRayQueryParameters3D
 var _shape: PhysicsShapeQueryParameters3D
@@ -42,12 +44,14 @@ func begin_tick() -> void:
 ## The floor height at `at` where one may stand, INF where one may not, NAN where it is not known yet.
 func height(at: Vector3, now: bool = false) -> float:
 	var cell: Vector2i = Vector2i(floori(at.x / _tuning.cell_m), floori(at.z / _tuning.cell_m))
-	if _cells.has(cell) and not (_until.has(cell) and Engine.get_physics_frames() > _until[cell]):
+	if _cells.has(cell) and not (_until.has(cell) and Engine.get_physics_frames() > _until[cell]) \
+			and not (_off_mesh.has(cell) and _off_mesh[cell] != NavigationServer3D.map_get_iteration_id(_host.get_world_3d().navigation_map)):
 		return _cells[cell]
 	if _left <= 0 and not now:
 		return NAN
 	_left -= 1
 	_far = false
+	_off = false
 	var y: float = _ask((float(cell.x) + 0.5) * _tuning.cell_m, (float(cell.y) + 0.5) * _tuning.cell_m)
 	if not is_nan(y):
 		_cells[cell] = y
@@ -55,6 +59,10 @@ func height(at: Vector3, now: bool = false) -> float:
 			_until[cell] = Engine.get_physics_frames() + AGAIN_TICKS
 		else:
 			_until.erase(cell)
+		if _off:
+			_off_mesh[cell] = NavigationServer3D.map_get_iteration_id(_host.get_world_3d().navigation_map)
+		else:
+			_off_mesh.erase(cell)
 	return y
 
 
@@ -97,8 +105,10 @@ func _ask(x: float, z: float) -> float:
 		if on == Vector3.ZERO:
 			return NAN                          # an empty map: the ground is not there yet
 		_far = true                             # no mesh anywhere near: not loaded yet, or deep inside a solid
+		_off = true
 		return INF
 	if off > NAV_OFF_M:
+		_off = true
 		return INF
 	var space: PhysicsDirectSpaceState3D = world.direct_space_state
 	_ray.from = Vector3(x, on.y + FLOOR_UP_M, z)

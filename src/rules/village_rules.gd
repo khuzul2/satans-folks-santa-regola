@@ -44,6 +44,17 @@ static func for_child(next: Reaction) -> Reaction:
 	return mini(next, Reaction.FLEE) as Reaction
 
 
+## What somebody with an infant in their arms does instead: no fight, muster, call or order and no coming closer; a fright
+## runs them home, and whom they would follow or stare at they keep from.
+static func for_carrying(next: Reaction) -> Reaction:
+	match next:
+		Reaction.FIGHT, Reaction.MUSTER, Reaction.CALL_WATCH, Reaction.ORDER:
+			return Reaction.FLEE
+		Reaction.STARE, Reaction.FOLLOW:
+			return Reaction.AVOID
+	return next
+
+
 ## What somebody who saw the player kill does on seeing them again, `distance` metres off (game-design.md 7: 100 acts by role,
 ## 8.6 the watch hunts who is caught red-handed). The watch orders them to stand (and fights if they stay), attacking outright where
 ## Status already says so; others keep their distance, and cry out and run when the killer is near.
