@@ -65,10 +65,11 @@ static func prewarm(host: Node) -> void:
 	_make(ground.shader)
 	var port: SubViewport = SubViewport.new()
 	port.own_world_3d = true
-	port.size = Vector2i(32, 32)
+	port.size = Vector2i(96, 64)
+	GraphicsQuality.match_view(port, host.get_tree().root)    # the pipelines of the view that will draw it
 	port.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	var patch: MeshInstance3D = MeshInstance3D.new()
-	patch.mesh = PlaneMesh.new()
+	patch.mesh = _chunk_patch()
 	var material: ShaderMaterial = ground.duplicate() as ShaderMaterial
 	material.shader = _cut
 	patch.material_override = material
@@ -78,12 +79,32 @@ static func prewarm(host: Node) -> void:
 	eye.rotation.x = -PI * 0.5
 	eye.current = true
 	port.add_child(eye)
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
+	sun.shadow_enabled = true
+	sun.rotation.x = -PI * 0.3
+	port.add_child(sun)
+	var lamp: OmniLight3D = OmniLight3D.new()
+	lamp.position = Vector3(0.4, 0.6, 0.4)
+	port.add_child(lamp)
 	host.add_child(port)
 	var tree: SceneTree = host.get_tree()
 	for i: int in range(3):
 		await tree.process_frame
 	if is_instance_valid(port):
 		port.queue_free()
+
+
+## A square of ground with the vertex format of a terrain chunk (tools/world/build_terrain.gd): a pipeline is made per format.
+static func _chunk_patch() -> ArrayMesh:
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-1.0, 0.0, -1.0), Vector3(1.0, 0.0, -1.0), Vector3(-1.0, 0.0, 1.0), Vector3(1.0, 0.0, 1.0)])
+	arrays[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
+	arrays[Mesh.ARRAY_COLOR] = PackedColorArray([Color.BLACK, Color.BLACK, Color.BLACK, Color.BLACK])
+	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 1, 3, 2])
+	var out: ArrayMesh = ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return out
 
 
 static func ready_to_cut() -> bool:
