@@ -2,7 +2,8 @@ class_name BurialHands
 extends SkeletonModifier3D
 ## Puts the hands of a villager where what they hold is, over whatever clip plays: a spade's shaft, a dead one's linen, a rope. The elbows stay on
 ## the side the clip has them. Where an arm is too short the back bends after it, and `raised` lifts the hips over feet that stay. A child of the
-## skeleton; `ask` is called first, once a frame, and says where to with `want`.
+## skeleton; `ask` is called first, once a frame, and says where to with `want`. `feet` moves the feet from where the clip has them: what stands
+## on the ground stays there though the body is not of the clip's size (BurialTracks.stays).
 
 enum Hand { LEFT, RIGHT }
 
@@ -14,6 +15,7 @@ const BEND_MAX: float = 0.6                              # radians the back give
 
 var ask: Callable
 var raised: float = 0.0                                  # metres, in the skeleton's space
+var feet: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]  # the same: left, right
 
 var _to: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
 var _firm: Array[float] = [0.0, 0.0]
@@ -36,9 +38,13 @@ func _process_modification_with_delta(delta: float) -> void:
 				_bones[bone] = sk.find_bone(bone)
 	_firm = [0.0, 0.0]
 	raised = 0.0
+	feet = [Vector3.ZERO, Vector3.ZERO]
 	ask.call(delta)
 	if absf(raised) > 0.001:
 		_raise(sk)
+	for side: int in range(2):
+		if feet[side].length_squared() > 0.0000001:
+			_limb(sk, LEGS[side], turn_of(sk, _bones[LEGS[side][2]]).translated(feet[side]), 1.0)
 	for turn: int in range(2):
 		_reach(sk)
 	for side: int in range(2):
@@ -53,14 +59,14 @@ func turn_of(sk: Skeleton3D, bone: int) -> Transform3D:
 
 
 func _raise(sk: Skeleton3D) -> void:
-	var feet: Array[Transform3D] = []
+	var stand: Array[Transform3D] = []
 	for names: Array in LEGS:
-		feet.append(turn_of(sk, _bones[names[2]]))
+		stand.append(turn_of(sk, _bones[names[2]]))
 	var pelvis: int = _bones[&"pelvis"]
 	var up: Transform3D = sk.get_bone_global_pose(sk.get_bone_parent(pelvis))
 	sk.set_bone_pose_position(pelvis, sk.get_bone_pose_position(pelvis) + up.basis.inverse() * Vector3(0.0, raised, 0.0))
 	for side: int in range(2):
-		_limb(sk, LEGS[side], feet[side], 1.0)
+		_limb(sk, LEGS[side], stand[side], 1.0)
 
 
 ## The back bends to where the arms fall short.

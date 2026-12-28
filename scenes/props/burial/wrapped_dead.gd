@@ -9,6 +9,14 @@ const RESTS_M: float = 0.13                              # the origin over the g
 const LONG_M: float = 2.0                                # with the gathered ends of the linen
 const VARIANTS: int = 3
 const FAR_M: float = 9.0
+const SOILED_THROWN: float = 0.45                        # `soiled` of one who was thrown into a grave
+const HELD_M: float = 1.0                                # so high over the ground two bearers let go of it
+const GAIN_DOWN: float = 0.85                            # of the linen's paleness left where `light` is 0...
+const SKY_DOWN: float = 0.6                              # ...of the sky's light...
+const GAIN_SOILED: float = 0.72                          # ...and of its paleness with all the earth on it
+const MUD_M: Vector2 = Vector2(0.05, 0.22)               # how high the earth goes up its sides, from a little to all of it
+const MUD_UNEVEN: float = 0.22
+const EARTH: Color = Color(0.17, 0.145, 0.12)            # what is trodden into the linen in broad patches
 const FOLDER: String = "res://assets/forged/props/burial/wrapped_dead_%s.glb"
 const NAMES: Array[String] = ["a", "b", "c"]
 ## Where two men take hold, by variant: the linen at the shoulders and at the feet, right hand and left hand mirror each other in x.
@@ -16,7 +24,7 @@ const HOLD_HEAD: Array[Vector3] = [Vector3(0.205, -0.060, -0.60), Vector3(0.175,
 const HOLD_FEET: Array[Vector3] = [Vector3(0.085, -0.005, 0.86), Vector3(0.080, 0.0, 0.82), Vector3(0.09, -0.005, 0.87)]
 
 static var _meshes: Dictionary[String, Mesh] = {}
-static var _dim: Dictionary[String, Material] = {}
+static var _materials: Dictionary[String, Material] = {}
 
 @export_range(0, 2) var variant: int = 0:
 	set(value):
@@ -26,10 +34,15 @@ static var _dim: Dictionary[String, Material] = {}
 	set(value):
 		sag = clampf(value, 0.0, 1.0)
 		_changed()
-## The share of the light that reaches it: less down in a grave (BurialEarth.light_at).
+## The share of the light that reaches it: less down in a grave (BurialEarth.light_at). Linen stays paler than the earth it lies on.
 @export_range(0.0, 1.0) var light: float = 1.0:
 	set(value):
 		light = clampf(value, 0.0, 1.0)
+		_changed()
+## How much earth is on its linen: up from the ground it lies on, and trodden into it. Set it when it lies where it stays.
+@export_range(0.0, 1.0) var soiled: float = 0.0:
+	set(value):
+		soiled = clampf(value, 0.0, 1.0)
 		_changed()
 
 var _from: Transform3D
@@ -37,6 +50,8 @@ var _to: Transform3D
 var _fly_s: float = -1.0
 var _flight_s: float = 1.0
 var _hung: float = 0.0
+var _lit: float = 1.0
+var _lit_there: float = 1.0
 
 @onready var near: MeshInstance3D = $Near
 @onready var far: MeshInstance3D = $Far
@@ -53,6 +68,8 @@ func throw(to: Transform3D) -> float:
 	_to = to
 	_fly_s = 0.0
 	_hung = sag
+	_lit = light
+	_lit_there = minf(light, BurialEarth.light_at(_from.origin.y - _to.origin.y - HELD_M))
 	_flight_s = flight_s(_from.origin.y - _to.origin.y)
 	set_process(true)
 	return _flight_s
@@ -71,8 +88,10 @@ func _process(delta: float) -> void:
 	at.y = _from.origin.y + 1.1 * _fly_s - 4.9 * _fly_s * _fly_s if share < 1.0 else _to.origin.y
 	transform = Transform3D(Basis(_from.basis.get_rotation_quaternion().slerp(_to.basis.get_rotation_quaternion(), smoothstep(0.0, 1.0, share))), at)
 	sag = _hung * (1.0 - smoothstep(0.0, 0.5, share))
+	light = lerpf(_lit, _lit_there, smoothstep(0.4, 1.0, share))
 	if share >= 1.0:
 		_fly_s = -1.0
+		soiled = maxf(soiled, SOILED_THROWN)
 		set_process(false)
 		landed.emit()
 
@@ -90,7 +109,9 @@ func _show() -> void:
 			body.mesh = mesh
 		body.set_blend_shape_value(0, sag)
 		for s: int in range(mesh.get_surface_count()):
-			body.set_surface_override_material(s, null if light > 0.99 else _dimmed(mesh.surface_get_material(s), light))
+			body.set_surface_override_material(s, null if light > 0.99 and soiled < 0.01 else _lying_there(mesh.surface_get_material(s), light, soiled))
+		if soiled > 0.0 and is_inside_tree():
+			body.set_instance_shader_parameter(&"ground_y", global_position.y - RESTS_M)
 
 
 static func _mesh_of(id: String) -> Mesh:
@@ -101,12 +122,22 @@ static func _mesh_of(id: String) -> Mesh:
 	return _meshes[id]
 
 
-## One darker material for each twentieth of the light, shared by all that lie there.
-static func _dimmed(from: Material, share: float) -> Material:
-	var step: float = snappedf(share, 0.05)
-	var key: String = "%s %.2f" % [from.resource_path, step]
-	if not _dim.has(key):
+## One material for each tenth of the light and of the earth on it, shared by all that lie so. The light of the sky comes in less down there
+## (`ambient_share`), the sun where it reaches as bright as ever: by `value_gain` alone the linen got darker than the floor, which mirrors the sky.
+static func _lying_there(from: Material, share: float, earth: float) -> Material:
+	var step: float = snappedf(share, 0.1)
+	var dirt: float = snappedf(earth, 0.1)
+	var key: String = "%s %.1f %.1f" % [from.resource_path, step, dirt]
+	if not _materials.has(key):
 		var mat: ShaderMaterial = from.duplicate() as ShaderMaterial
-		mat.set_shader_parameter(&"value_gain", step)
-		_dim[key] = mat
-	return _dim[key]
+		var worn: float = mat.get_shader_parameter(&"grime_amount")
+		mat.set_shader_parameter(&"value_gain", lerpf(GAIN_DOWN, 1.0, step) * lerpf(1.0, GAIN_SOILED, dirt))
+		mat.set_shader_parameter(&"ambient_share", lerpf(SKY_DOWN, 1.0, step))
+		mat.set_shader_parameter(&"grime_amount", lerpf(worn, 1.0, dirt))
+		if dirt > 0.0:
+			mat.set_shader_parameter(&"mud_line_height", lerpf(MUD_M.x, MUD_M.y, dirt))
+			mat.set_shader_parameter(&"mud_line_noise", MUD_UNEVEN)
+			mat.set_shader_parameter(&"soot_color", EARTH)
+			mat.set_shader_parameter(&"soot_amount", minf(dirt * 1.6, 1.0))
+		_materials[key] = mat
+	return _materials[key]

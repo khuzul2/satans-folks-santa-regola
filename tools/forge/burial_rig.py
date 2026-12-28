@@ -28,6 +28,7 @@ HOOK = {"index": (46, 62, 30, 4), "middle": (50, 66, 32, 0), "ring": (52, 66, 32
 FLAT = {"index": (8, 10, 6, 6), "middle": (8, 10, 6, 1), "ring": (8, 10, 6, -4), "pinky": (10, 12, 8, -9), "thumb": (-20, 6, 6, -4)}
 THUMB_ROUND = ([.62, -.52, .58], [.72, -.68, .02], [.42, -.80, -.42])      # its three bones round a rod, over the fingers: along the hand, up out of its back, to the thumb's side
 THUMB_BESIDE = ([.70, -.30, .64], [.88, -.30, .36], [.93, -.32, .12])       # lying along what the hand holds
+BALL = np.array([0, -.071, .143])                          # from the ankle to the ball of the foot, on which a heel rises
 PALM_ALONG, PALM_UNDER = .083, .040                        # from the wrist to the middle of what a fist holds: along the hand, out of the palm
 
 
@@ -56,6 +57,16 @@ def spade_at(tip, yaw: float, tilt: float, roll: float) -> tuple[np.ndarray, np.
     """The spade from its edge: `yaw` to the left, `tilt` 0 upright, 90 level with the grip toward him, `roll` about its shaft. (grip, axes)"""
     R = about(Y, yaw) @ about(X, -tilt) @ about(Y, roll)
     return np.asarray(tip, float) + R[:, 1] * 1.14, R
+
+
+def on_ball(ball, out: float, heel: float) -> np.ndarray:
+    """The ankle over the ball of a foot whose toes point `out` (to his left) and whose heel is `heel` degrees up."""
+    return np.asarray(ball, float) - about(Y, out) @ about(X, heel) @ BALL
+
+
+def heel_up(heel: float, out: float) -> np.ndarray:
+    """What the ankle of a standing foot moves by when its heel comes up: the ball stays."""
+    return about(Y, out) @ (BALL - about(X, heel) @ BALL)
 
 
 class Man(Mother):
@@ -284,6 +295,11 @@ def rigid(at, turn) -> np.ndarray:
     """A place and axes as seven numbers: x y z, and the turn as x y z w (Godot's order)."""
     w, x, y, z = quat(np.asarray(turn))
     return np.array([*at, x, y, z, w])
+
+
+def lag(behind) -> list:
+    """How far each foot (and the spade) stands behind the body since it was put there, three numbers each: so a smaller man's feet stay too (BurialTracks.stays)."""
+    return [round(float(v), 4) + 0.0 for q in behind for v in q]
 
 
 def against(at, turn, base_at, base_turn) -> np.ndarray:

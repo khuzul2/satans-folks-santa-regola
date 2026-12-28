@@ -11,13 +11,15 @@ const FLOORS: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(0.04, 0.10), Vector2(
 const HALF: Vector2 = Vector2(0.5, 1.1)                  # the pit
 const CUT: Vector2 = Vector2(0.54, 1.14)                 # the hole in the ground, wholly under the rim
 const CLOSED: float = 0.97                               # from this fill on the mound covers everything: no hole any more
+const SOILED_LAID: float = 0.1                           # `soiled` of the one laid down in it; what they throw in soils him more
 const MOUND_M: float = 0.24
 const HEAP: Rect2 = Rect2(0.5, -1.8, 1.75, 3.6)          # what heap and rim take of the ground, at most (x, z)
 const RIM: Rect2 = Rect2(-1.05, -1.65, 2.1, 3.25)
 ## Where a man stands for a clip and looks (x, z, yaw of his CombatActor), so that his spade meets the earth and it lands on the heap or in the pit.
 const STANDS: Dictionary[StringName, Vector3] = {
 	&"Dig": Vector3(0.0, -1.72, 180.0), &"Dig_R": Vector3(0.0, 1.72, 0.0), &"Dig_Lean": Vector3(-0.15, -1.78, 180.0), &"Dig_In_Pit": Vector3(0.0, -0.38, 180.0), &"Dig_In_Pit_R": Vector3(0.0, 0.38, 0.0),
-	&"Pit_Climb_Out": Vector3(0.0, 0.58, 180.0), &"Fill_In": Vector3(0.95, 2.15, 0.0), &"Fill_In_R": Vector3(0.95, -2.15, 180.0),
+	&"Pit_Climb_Out": Vector3(0.0, 0.58, 180.0), &"Pit_Step_Down": Vector3(0.0, -1.72, 180.0), &"Pit_Step_Down_R": Vector3(0.0, 1.72, 0.0),
+	&"Fill_In": Vector3(0.95, 2.15, 0.0), &"Fill_In_R": Vector3(0.95, -2.15, 180.0),
 }
 
 @export_range(0.0, 1.0) var fill: float = 0.0:
@@ -85,4 +87,5 @@ func _show() -> void:
 	_pile(metres(depth) / DEEP_M * opened() * (1.0 - fill))
 	lying.visible = dead > 0 and fill < 0.6
 	lying.position = Vector3(0.0, -metres(depth) + WrappedDead.RESTS_M + 0.02, 0.0)
-	lying.light = light_at(metres(depth) - 0.2)
+	lying.light = light_at(metres(depth) - 1.1)
+	lying.soiled = lerpf(SOILED_LAID, 1.0, minf(fill * 3.0, 1.0))

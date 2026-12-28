@@ -10,8 +10,9 @@ import json
 from pathlib import Path
 
 import numpy as np
+from scipy.ndimage import gaussian_filter1d
 
-from burial_rig import FIST, HOOK, HZ, LOOSE, SOLE, Keys, Man, against, even, rigid
+from burial_rig import FIST, HOOK, HZ, LOOSE, SOLE, Keys, Man, against, even, heel_up, lag, rigid
 from hold_infant_clips import RECORDED, WALK, matrix
 from seat_clips import X, Y, Z, about, soft, unit
 
@@ -58,31 +59,34 @@ class Way:
         return np.array([x, 0, z]), about(Y, yaw), yaw
 
     def home(self, s: str, t: float, ahead: float = 0.0, wide: float = 0.0) -> tuple:
-        """Where a foot belongs that stands under him at `t`: (x, z, yaw)."""
+        """Where a foot belongs that stands under him at `t`: (x, z, yaw), and where he is then (x, z)."""
         m = 1 if s == "l" else -1
         O, R, yaw = self(t)
         q = O + R @ np.array([m * (self.wide + wide), 0, self.BACK + ahead])
-        return q[0], q[2], yaw + m * self.OUT
+        return q[0], q[2], yaw + m * self.OUT, O[0], O[2]
 
     def step(self, s: str, a: float, b: float, to: tuple) -> "Way":
         self.put[s].append((a, b, *to))
         return self
 
     def foot(self, s: str, t: float, lift: float = .07) -> tuple:
-        """(ankle in his own frame, toes out, heel up)."""
+        """(ankle in his own frame, toes out, heel up, how far it stands behind him)."""
         m = 1 if s == "l" else -1
-        at, high, heel = self.put[s][0][2:], 0.0, 0.0
-        for a, b, *to in self.put[s][1:]:
+        steps = self.put[s]
+        meant = lambda i: np.array(steps[i][5:7] if len(steps[i]) > 5 else [self(steps[i][1] if i + 1 < len(steps) else self.k.length)[0][q] for q in (0, 2)])
+        at, of, high, heel = np.array(steps[0][2:5]), meant(0), 0.0, 0.0
+        for i, (a, b, *to) in enumerate(steps[1:], 1):
             if t >= a:
                 w = ease(t, a + .14 * (b - a), b - .06 * (b - a))      # up before it goes, down after it has come
                 far = np.hypot(to[0] - at[0], to[1] - at[1])
                 turn = (to[2] - at[2] + 180) % 360 - 180
-                at = (at[0] + (to[0] - at[0]) * w, at[1] + (to[1] - at[1]) * w, at[2] + turn * w)
+                at, of = at + (np.array([to[0], to[1], at[2] + turn]) - at) * w, of + (meant(i) - of) * w
                 high = lift * bell(t, a, b)
                 heel = 24 * bell(t, a - .10, a + .65 * (b - a)) * min(far / .25 + abs(turn) / 90, 1)
         O, R, yaw = self(t)
-        q = R.T @ (np.array([at[0], SOLE + high + .10 * np.sin(np.radians(heel)), at[1]]) - O)
-        return q, m * ((at[2] - yaw + 180) % 360 - 180), heel
+        q = R.T @ (np.array([at[0], SOLE + high, at[1]]) - O)
+        out = (at[2] - yaw + 180) % 360 - 180
+        return q + heel_up(heel, out), m * out, heel, R.T @ (np.array([of[0], 0, of[1]]) - O)
 
 
 class Bearer:
@@ -99,9 +103,10 @@ class Bearer:
         p = {"hips": k("hips", t), "pelvis": k("pelvis", t), "chest": k("chest", t), "head": k("head", t)}
         at, turn = R.T @ (dead[0] - O), R.T @ dead[1]
         for s in "lr":
-            q, out, heel = self.way.foot(s, t)
+            q, out, heel, _ = self.way.foot(s, t)
             extra = k("heel_" + s, t) if "heel_" + s in k.f else 0.0
-            p["foot_" + s] = (q + [0, .13 * np.sin(np.radians(extra)), .02 * np.sin(np.radians(extra))], out, heel + extra, 0)
+            turn_ = out if s == "l" else -out
+            p["foot_" + s] = (q + heel_up(heel + extra, turn_) - heel_up(heel, turn_), out, heel + extra, 0)
             w = float(np.clip(self.firm[s](t), 0, 1))
             spot = at + turn @ self.holds[s]("at", t)
             free = self.free[s](t)
@@ -148,6 +153,7 @@ def made(M: Man, name: str, T: float, loops: bool, dead: Dead, men: dict, marks:
             table["hand_" + s] = [r + [round(float(np.clip(man.firm[s](t), 0, 1)), 4)] for r, t in zip(grip, rows(times))]
         if not loops:
             O0, R0, yaw0 = ways[0]
+            table["lag"] = [lag(man.way.foot(s, t)[3] for s in "lr") for t in times]
             table["root"] = [[round(float(v), 4) for v in (*(R0.T @ (O - O0)), yaw - yaw0)] for O, _, yaw in ways]
         table |= {k: v for k, v in (extra or {}).items()}
         clip = M.clip(frames, T, loops, marks)
@@ -156,7 +162,7 @@ def made(M: Man, name: str, T: float, loops: bool, dead: Dead, men: dict, marks:
 
 
 # --------------------------------------------------------------------------------------------------------------------------- carry
-CARRY_S, CARRY_MPS = 1.10, .95
+CARRY_S, CARRY_MPS, CLEARS = 1.10, .95, .016
 HEAD_Z, FEET_Z, HIGH = -1.08, 1.15, .945                   # where the two stand, and how high the dead's middle is carried
 
 
@@ -199,6 +205,14 @@ class Gait:
             first = min(k for k in range(n) if abs(raw[k][2]) < 4 and raw[k][0][2] > self.mean[2] and raw[(k + 2) % n][0][2] < raw[k][0][2])
             for k in range(1, 4):                          # from the heel's touch on it stays where it is
                 rows[(first - k) % n][2] = max(rows[(first - k) % n][2], rows[first][2] + speed * dt * k)
+            z = np.array([r[2] for r in rows])
+            goes = (np.roll(z, -1) - np.roll(z, 1)) / (2 * dt) + speed      # over the ground: a foot on its way forward clears it by a finger's breadth
+            for r, v in zip(rows, soft(goes / speed)):
+                r[1] += CLEARS * v
+            stays = 1 - soft(goes / (.6 * speed))          # and one that has come down does not go to the side: it is brought there on its way
+            x = float(np.average([r[0] for r in rows], weights=stays))
+            for r, v in zip(rows, np.maximum(stays, soft(1.5 * gaussian_filter1d(stays, 2.5, mode="wrap")))):
+                r[0] += (x - r[0]) * v
             self.foot[s] = [(np.array(r[:3]), r[3], r[4]) for r in rows]
 
     def at(self, rows, u: float):

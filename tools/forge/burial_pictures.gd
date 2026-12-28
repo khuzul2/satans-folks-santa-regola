@@ -5,6 +5,7 @@ extends CaptureRunner
 ##   godot --path . res://tools/forge/burial_pictures.tscn -- --out=<dir> --size=640x480 --shot=pits,common,props [--hour=10] [--rise=0.05,0.03]
 ## pits: a man's grave at each of --states=depth:fill:dead,...   common: the common grave at each of --states=depth:dead:earth[:covered],...
 ## props: wrapped dead, bier with four, spades.   --views=yaw:height:distance:fov:aim_height:aim_x:aim_z,...  (yaw 0 from the foot, 90 from the heap's side)
+## --shade=1: in the shadow of something big, as the common grave is in the church's
 ## clips: --clips=Dig,... at --times=0,0.5,... on --id=en_villager_film,..., seen as `views` say; --pit=depth:fill puts them where GravePit.stand has them
 ## pairs: --acts=Lift,Carry,Lower,Swing at --times on --id=<head's>:<feet's>,...; --raised=0.5: the dead lies so high (a bier)
 ## film: --parts=dig,pit,carry,lower,swing, 20 pictures a second (film_<part>_0000.jpg); --from=, --till= seconds of the part
@@ -17,13 +18,14 @@ const BIER: PackedScene = preload("res://scenes/props/burial/hand_bier.tscn")
 const SPADE: PackedScene = preload("res://scenes/props/burial/spade_held.tscn")
 const WIDE_M: float = 14.0
 const FILM_HZ: float = 20.0
-const ALL: Array[String] = ["Dig", "Dig_R", "Dig_In_Pit", "Dig_In_Pit_R", "Dig_Lean", "Pit_Climb_Out", "Fill_In", "Fill_In_R", "Lift_Head", "Lift_Feet", "Carry_Head", "Carry_Feet", "Lower_Head", "Lower_Feet",
+const ALL: Array[String] = ["Dig", "Dig_R", "Dig_In_Pit", "Dig_In_Pit_R", "Dig_Lean", "Pit_Climb_Out", "Pit_Step_Down", "Pit_Step_Down_R", "Fill_In", "Fill_In_R", "Lift_Head", "Lift_Feet", "Carry_Head", "Carry_Feet", "Lower_Head", "Lower_Feet",
 	"Swing_Head", "Swing_Feet"]
 
 var _ground: MeshInstance3D
 var _rise: Vector2
 var _subject: Node3D
 var _climbs: Transform3D = Transform3D(Basis.IDENTITY, Vector3.INF)      # from where
+var _pit_m: float = 0.0                                   # how deep the pit is that he steps into
 var _look: Transform3D = Transform3D.IDENTITY             # the views turn about this
 
 
@@ -44,6 +46,13 @@ func _build_scene() -> void:
 	_ground = MeshInstance3D.new()
 	world_root.add_child(_ground)
 	camera.make_current()
+	if arg("shade", "0") == "1":                         # as in the church's shadow
+		var roof: MeshInstance3D = MeshInstance3D.new()
+		roof.mesh = BoxMesh.new()
+		(roof.mesh as BoxMesh).size = Vector3(26.0, 0.5, 26.0)
+		roof.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		roof.position = sun.global_basis.z * 14.0
+		world_root.add_child(roof)
 	if arg("lamp", "0").to_float() > 0.0:                # to look at a thing, not to show it
 		var lamp: OmniLight3D = OmniLight3D.new()
 		lamp.light_energy = arg("lamp").to_float()
@@ -143,9 +152,10 @@ func _run(men: Array[CombatActor], seconds: float) -> void:
 	for i: int in range(roundi(seconds * 60.0)):
 		for who: CombatActor in men:
 			who.animator.tick(1.0 / 60.0)
-			if _climbs.is_finite() and who.animator.current == &"Pit_Climb_Out":
-				who.global_transform = _climbs * BurialTracks.moved(who.animator.current, who.animator.playhead())
 		await get_tree().process_frame
+		for who: CombatActor in men:                     # by the pose that is shown now
+			if _climbs.is_finite() and BurialTracks.all().has(who.animator.current, "root"):
+				who.global_transform = _climbs * BurialTracks.moved(who.animator.current, BurialTracks.time_of(who.animator), _pit_m)
 
 
 func _clips() -> void:
@@ -159,8 +169,10 @@ func _clips() -> void:
 			_open_ground([pit.cut_rect()])
 			var who: CombatActor = _man(id, _place(pit, clip))
 			_climbs = who.global_transform
+			_pit_m = GravePit.metres(pit.depth) if clip.begins_with("Pit_Step_Down") else 0.0
 			who.animator.play(StringName(clip))
 			var spade: SpadeHeld = SPADE.instantiate() as SpadeHeld
+			spade.pit_m = _pit_m
 			who.add_child(spade)
 			var men: Array[CombatActor] = [who]
 			_look = who.global_transform if arg("follow", "1") == "1" else Transform3D.IDENTITY
@@ -373,8 +385,8 @@ func _open_ground(holes: Array[Rect2]) -> void:
 	made.generate_normals()
 	_ground.mesh = made.commit()
 	var mat: ShaderMaterial = (load("res://assets/forged/materials/mat_grave_soil.tres") as ShaderMaterial).duplicate() as ShaderMaterial
-	for map: String in ["albedo", "normal", "roughness", "ao"]:
-		mat.set_shader_parameter(StringName(map + "_tex"), load("res://assets/forged/textures/tex_forest_floor/%s.png" % map))
+	for map: String in ["albedo.webp", "normal.webp", "roughness.png", "ao.png"]:
+		mat.set_shader_parameter(StringName(map.get_basename() + "_tex"), load("res://assets/forged/textures/tex_forest_floor/" + map))
 	mat.set_shader_parameter(&"tint", Color(1.1, 1.15, 0.95))
 	_ground.material_override = mat
 
