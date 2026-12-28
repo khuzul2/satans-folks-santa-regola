@@ -55,7 +55,7 @@ Amber, red and sulphur are reserved. Nothing else in the world may use them abov
 | Dawn | Low, `#B0AAA6` (hardly any colour), weak | Thick, 60 m visibility | Reveals last night's blood |
 | Day | Overcast, soft and weak | 220 m | Pale sky, the brightest thing in the frame, under a heavy, torn cloud cover (LOOK-7, from a photographed one, without colour); its mean brightness is the hour's; dark ground; no sun disc, no sun patches |
 | Dusk | `#827A77` (hardly any colour) sinking to `#3F4A5C` | 120 m | Windows light one by one |
-| Night | Moon `#7F93AD`, about 0.5% of day | 45 m, light sources to 60 m | Playable without a light, but only just; a low pale glow behind the mist (below) |
+| Night | Moon `#7F93AD`, about 0.5% of day | 45 m, light sources to 60 m | Playable without a light, but only just; a low pale glow behind the mist (below). On a moonlit night (LOOK-6: about one in three, clear weather only) the full moon stands behind torn clouds that glow round it; it lights nothing more than before |
 
 **Night glow** (MOOD-2; `LightTuning.night_*`, 19:00 to 05:12): the depth fog begins at 15 m and thickens into a cold pale grey by 72 m, and the sky is paler at its foot, never darker than the fog before it. Trees and figures stand dark against it; the ground stays almost black and the ambient light is not raised. A dark road frame's median is about a third above the old night, no more. Less in rain (0.7), little in a storm (0.4), none in fog weather or a combat mist, which keep their own nights. "Dark enough to be scary" wins every conflict. The pale far fog of the morning stays until 9:30, fades into the plain day fog by 10:30, and never steps (`LightTuning.fog_pale_*`).
 
@@ -203,6 +203,7 @@ The GDD forbids photo noise on low-poly meshes, and every tiling material in the
 | `tex_ground_woods` (the terrain's floor under the trees; `tools/forge/ground/woods.py`, not the paint filter) | Poly Haven `forest_leaves_04`, `forrest_ground_03`, `forrest_ground_01`, `dry_decay_leaves` |
 | `tex_forest_rock` (boulders and the small stone of the woods; `tools/forge/forest/rocks.py`, not the paint filter) | Poly Haven models `rock_moss_set_01`, `rock_moss_set_02` |
 | `tex_sky_clouds` (the cloud cover by day; `tools/forge/sky/clouds.py`, not the paint filter) | Poly Haven sky `overcast_soil_puresky` |
+| `tex_sky_moon` (the moon's face; `tools/forge/sky/moon.py`, not the paint filter) | NASA/GSFC/Arizona State University, LROC WAC mosaic of the near side, public domain |
 | `tex_forest_wood` (fallen trunks, stump, dead branches; `tools/forge/forest/wood.py`, not the paint filter) | Poly Haven models `dead_tree_trunk`, `dead_tree_trunk_02`, `tree_stump_01`, `dry_branches_medium_01` |
 | `tex_forest_floor`, `tex_needles` | `forrest-ground-01`, `forest-ground-04`, `forest-leaves-02` |
 | `tex_cobble`, `tex_cobble_moss` | `cobblestone-floor-08`, `mossy-cobblestone` |

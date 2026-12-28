@@ -4005,6 +4005,18 @@
       "files": [
         "assets/forged/textures/tex_sky_clouds/clouds.webp"
       ]
+    },
+    {
+      "id": "sky_moon",
+      "source": "made",
+      "source_licence": "Public domain (NASA)",
+      "purpose": "The moon's face behind the clouds of a moonlit night",
+      "script": "tools/forge/sky/moon.py",
+      "recipe": "python3 -I tools/forge/sky/moon.py",
+      "source_material": "LROC WAC mosaic of the near side, NASA/GSFC/Arizona State University, public domain (https://www.usgs.gov/media/images/moon-lroc-wac-nearside-mosaic): reduced to 256 pixels, grey",
+      "files": [
+        "assets/forged/textures/tex_sky_moon/moon.webp"
+      ]
     }
   ]
 }

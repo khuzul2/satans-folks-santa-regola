@@ -6,6 +6,7 @@ extends RefCounted
 
 const SHADER: String = "res://shaders/valley_sky.gdshader"
 const CLOUDS: String = "res://assets/forged/textures/tex_sky_clouds/clouds.webp"
+const MOON: String = "res://assets/forged/textures/tex_sky_moon/moon.webp"
 const CURVE_FACTOR: float = 0.6    # ProceduralSkyMaterial: the shader's exponent is this over the curve
 
 var material: ShaderMaterial = ShaderMaterial.new()
@@ -15,6 +16,7 @@ var _set: Dictionary = {}          # parameter -> the value last written
 func _init() -> void:
 	material.shader = load(SHADER) as Shader
 	material.set_shader_parameter(&"cloud_tex", load(CLOUDS) as Texture2D)
+	material.set_shader_parameter(&"moon_tex", load(MOON) as Texture2D)
 
 
 ## 0-1: how much cloud the hour shows (LOOK-7): full by day, fainter at dawn and dusk, none at night (`night` is the
@@ -29,6 +31,11 @@ static func cloud_weight(hour: float, night: float, t: LightTuning) -> float:
 ## every frame.
 static func cloud_drift(hour: float, t: LightTuning) -> float:
 	return t.cloud_noon_turn + (snappedf(fposmod(hour, 24.0), t.cloud_step_h) - 12.0) * t.cloud_turns_per_hour
+
+
+## 0-1: how much of the moon is seen (`moonlit` is the moonlit night's weight): it is gone at the highest Shadow (art direction 4).
+static func moon_shown(moonlit: float, shadow_level: float) -> float:
+	return moonlit * (1.0 - clampf(shadow_level - 5.0, 0.0, 1.0))
 
 
 ## `clouds` 0-1 and `drift` as above; `moon` 0-1: the moonlit night's glow at the foot of the sky (LOOK-6), numbers in `land`.
@@ -46,6 +53,15 @@ func sync(from: ProceduralSkyMaterial, clouds: float, drift: float, moon: float,
 	_put(&"moon_glow", moon)
 	_put(&"moon_glow_color", land.moon_sky_color)
 	_put(&"moon_glow_height", Vector2(land.moon_sky_full_y, land.moon_sky_none_y))
+	_put(&"moon_radius", deg_to_rad(land.moon_radius_deg))
+	_put(&"moon_disc", land.moon_disc)
+	_put(&"moon_light_color", land.moon_light_color)
+	_put(&"moon_halo", land.moon_halo)
+	_put(&"moon_reach", deg_to_rad(land.moon_reach_deg))
+	_put(&"moon_torn", land.moon_torn)
+	_put(&"moon_thin_max", land.moon_thin_max)
+	_put(&"moon_cover", land.moon_cover)
+	_put(&"moon_follow", land.moon_follow)
 
 
 static func _scaled(c: Color, energy: float) -> Color:
