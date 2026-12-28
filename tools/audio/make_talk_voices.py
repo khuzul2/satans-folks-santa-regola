@@ -1,9 +1,11 @@
-"""The spoken words of the main talks, recorded with ElevenLabs (text to speech, model eleven_v4).
+"""Everything that is said aloud in the village, recorded with ElevenLabs (text to speech, model eleven_v4).
 
-The words come from content_src/dialogue/*.json, the acting from tools/audio/voices/directions.json, the voices from
+The words come from content_src/dialogue/*.json (talks, the confessional, the dream, last words), small_talk.json, voice.json,
+rumours.json and regola.json; the acting from tools/audio/voices/directions.json, the voices from
 tools/audio/voices/cast.json: designed from descriptions, nobody's voice is cloned. A recording is named after its voice
 and its words, assets/audio/talk/<voice>/<first 12 of the words' md5>.ogg, so a line whose words change has no recording
-until it is made anew, and never a wrong one. Nobody under age has a voice here.
+until it is made anew, and never a wrong one. Who has no name speaks with one of the voices of their kind (KINDS): what all
+of a kind may say is recorded in each of its voices. Nobody under age has a voice here.
 
 Run: python tools/audio/make_talk_voices.py                        what is missing, and what no talk says any more
      python tools/audio/make_talk_voices.py --record --takes DIR    records what is missing, checks its words, levels it
@@ -39,15 +41,24 @@ API = "https://api.elevenlabs.io/v1"
 MODEL = "eleven_v4"
 PLAYER = ("player_man", "player_woman")
 SATAN = "satan"
+UNHOLY = "npc_unholy"       # he again, in the confessional
+GUEST = "npc_box_guest"     # who confesses to the player: another voice for each of the four
+KINDS = {"folk_m": ("folk", "man"), "folk_f": ("folk", "woman"), "old_m": ("folk", "old", "man"),
+         "old_f": ("folk", "old", "woman"), "watch": ("watch",)}       # the classes of SmallTalkRules
+VOICES_OF_A_KIND = {"folk_m": 3, "folk_f": 3, "old_m": 1, "old_f": 2, "watch": 3}     # as in src/audio/talk_voice.gd
+KIND_RATE = 24000           # Hz: many recordings of few words, heard in passing, kept small
+UNSPOKEN = ("...", "Push the Baron's letter through the lattice...")      # silence, and a thing done
 LUFS = -20.0
 LUFS_SATAN = -23.0          # a whisper at the ear
 PEAK_DB = -3.0
 TRIES = 3                   # takes of a line whose words come out wrong
+KIND_TRIES = 2
 AT_ONCE = 3
 UNITS = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
          "seventeen eighteen nineteen twenty").split()
 FIGURES = {str(i): w for i, w in enumerate(UNITS)} | {"30": "thirty", "40": "forty"}
-SPELT = {"offense": "offence", "honor": "honour", "color": "colour", "gray": "grey", "honorable": "honourable"}
+SPELT = {"practiced": "practised", "practicing": "practising", "apologized": "apologised", "neighbor": "neighbour", "neighbors": "neighbours",
+         "plowshare": "ploughshare", "offense": "offence", "honor": "honour", "color": "colour", "gray": "grey", "honorable": "honourable"}
 TAG = re.compile(r"\[[^\]]*\]")
 
 
@@ -56,6 +67,7 @@ class Line:
     voice: str
     words: str
     directed: str
+    voice_id: str
 
     @property
     def name(self) -> str:
@@ -70,7 +82,7 @@ def direct(directions: dict, voice: str, words: str, manner: str = "") -> str:
     """The words with their acting tags: the longest beginning that is listed, or else the voice's usual manner."""
     listed = directions["lines"].get(voice, {})
     starts = [s for s in listed if words.startswith(s)]
-    how = listed[max(starts, key=len)] if starts else directions["defaults"].get(f"{voice}:{manner}" if manner else voice, "")
+    how = listed[max(starts, key=len)] if starts else directions["defaults"].get(f"{voice}:{manner}", directions["defaults"].get(voice, ""))
     if isinstance(how, str):
         return f"{how} {words}".strip()
     out = words
@@ -81,35 +93,119 @@ def direct(directions: dict, voice: str, words: str, manner: str = "") -> str:
     return f"{how[0]} {out}"
 
 
-def script(cast: dict[str, str]) -> list[Line]:
-    """Every line of the talks whose person has a voice, each voice and wording once."""
-    directions = json.loads((DATA / "directions.json").read_text(encoding="utf-8"))
-    said: dict[tuple[str, str], Line] = {}
+class Script:
+    """Every line that somebody with a voice may say, each voice and wording once."""
 
-    def add(voice: str, words: str | None, manner: str = "") -> None:
-        if not words:
+    def __init__(self, cast: dict) -> None:
+        self.cast = cast
+        self.directions = json.loads((DATA / "directions.json").read_text(encoding="utf-8"))
+        self.said: dict[tuple[str, str], Line] = {}
+
+    def add(self, voice: str, words: str | None, manner: str = "", part: str = "") -> None:
+        """`part`: which of the voices of a cast entry that has several."""
+        if not words or words in UNSPOKEN:
             return
-        directed = direct(directions, voice, words, manner)
+        directed = direct(self.directions, voice, words, manner)
         for v in PLAYER if voice == "player" else (voice,):
-            said.setdefault((v, words), Line(v, words, directed))
+            voice_id = self.cast[v][part] if part else self.cast[v]
+            self.said.setdefault((v, words), Line(v, words, directed, voice_id))
 
-    for f in sorted(TALKS.glob("*.json")):
-        talk = json.loads(f.read_text(encoding="utf-8"))
+    def add_for(self, who: list[str], words: str | None, manner: str = "") -> None:
+        """`who`: named people and classes, as in the content. Those under age are passed over."""
+        for w in who:
+            if w in self.cast:
+                self.add(w, words, manner)
+        for kind, classes in KINDS.items():
+            if not set(classes).isdisjoint(who) and words and words not in self.directions["not_by"].get(kind, []):
+                directed = direct(self.directions, "shared", words, manner)
+                for i in range(1, VOICES_OF_A_KIND[kind] + 1):
+                    v = f"{kind}_{i}"
+                    self.said.setdefault((v, words), Line(v, words, directed, self.cast[v]))
+
+    def talk(self, talk: dict) -> None:
         npc = talk.get("npc", "")
-        if npc not in cast or talk.get("box") or talk.get("dream"):
-            continue
-        add(npc, talk.get("enough"))
-        add(npc, talk.get("shut"))
+        if npc not in self.cast:
+            return
+        manner = "box" if talk.get("box") else ""
+        self.add(npc, talk.get("enough"))
+        self.add(npc, talk.get("shut"))
+        for row in talk.get("last", []):
+            self.add(npc, row["say"], "last")
+        for words in talk.get("fallout", {}).values():
+            self.add(npc, words)
         for node in talk["nodes"]:
-            add(npc, node.get("say"))
+            self.add(npc, node.get("say"), manner, node["id"].split("_")[0] if npc == GUEST else "")
             for v in node.get("voice", []):
-                add(SATAN, v["say"])
+                self.add(SATAN, v["say"])
             for c in node.get("choices", []):
-                add("player", c.get("say"), c.get("cede", ""))
-                add(SATAN, c.get("whisper"))
+                self.add("player", c.get("say"), c.get("cede", "") or manner)
+                self.add(SATAN, c.get("whisper"))
                 for sin, words in c.get("as", {}).items():
-                    add("player", words, sin)
-    return list(said.values())
+                    self.add("player", words, sin)
+
+    def passing(self) -> None:
+        """Small talk, Satan through somebody's mouth, rumours."""
+        for row in content("small_talk.json")["lines"]:
+            self.add_for(row["who"], row["say"])
+        for row in content("voice.json")["lines"]:
+            self.add_for(row["who"], row["before"])
+            self.add_for(row["who"], row["say"], "mouth")
+            self.add_for(row["who"], row["after"])
+        for rumour in content("rumours.json")["rumours"]:
+            for words in rumour["tells"]:
+                self.add_for(["folk"], words, "rumour")
+            for words in rumour.get("greets", []):
+                self.add_for(["folk"], words)
+            self.add("player", rumour.get("ask"))
+            self.add("npc_baker", rumour.get("baker"))
+
+    def regola(self) -> None:
+        d = content("regola.json")
+        callers = d["callers"]
+        self.add_for(["npc_innkeeper", "folk"], d["eve"])
+        for words in d["none"]:
+            self.add_for(["folk"], words)
+        for part in ("open", "consent", "refusal"):
+            for row in d[part]:
+                self.add_for([row["who"]] if "who" in row else callers, row["say"], "square")
+        self.add_for(callers, d["hands"], "square")
+        speakers = sorted({row["who"] for row in d["statements"]})
+        for row in d["statements"]:
+            self.add_for([row["who"]], row["say"], "square")
+            if own := row.get("answer"):
+                self.add_for([row["who"]], own["line"], "square")
+                for given in (own["true"], own["deny"]):
+                    self.add("player", given["say"])
+                    self.add_for([row["who"]], given["reply"], "square")
+        for sin, given in d["answer"]["as"].items():
+            self.add("player", given["say"], sin)
+            self.add_for(speakers, given["reply"], "square")
+        ceded = d["answer"]["cede"]
+        self.add("player", ceded["say"], "pride")
+        for words in (ceded["reply"], ceded["after"], d["answer"]["silence"]):
+            self.add_for(speakers, words, "square")
+        named = [v for v in self.cast if v.startswith("npc_") and v not in (UNHOLY, GUEST, "npc_madman")]
+        for words in d["during"]["murmur"]:
+            self.add_for([*named, "folk", "watch"], words, "murmur")
+        self.add_for(["folk"], d["during"]["gone"])
+        after = d["afterwards"]
+        for row in after["guest"] + after["stranger"]:
+            self.add_for(row["who"], row["say"])
+        for who, words in after["why"].items():
+            self.add_for([who], words)
+
+
+def content(name: str) -> dict:
+    return json.loads((C.ROOT / "content_src" / name).read_text(encoding="utf-8"))
+
+
+def script(cast: dict) -> list[Line]:
+    s = Script(cast)
+    for f in sorted(TALKS.glob("*.json")):
+        s.talk(json.loads(f.read_text(encoding="utf-8")))
+    s.passing()
+    s.regola()
+    return list(s.said.values())
 
 
 def curl(args: list[str], stdin: bytes | None = None) -> tuple[str, bytes]:
@@ -136,7 +232,8 @@ def heard(take: Path) -> str:
 
 def plain(words: str) -> list[str]:
     """For comparing: speech to text writes numbers as figures and spells the American way."""
-    out = re.sub(r"[^a-z0-9 ]", "", TAG.sub("", words).lower().replace("-", " ")).split()
+    out = re.sub(r"[^a-z0-9 ]", "", TAG.sub("", words).lower().replace("-", " ")
+                 .replace("any more", "anymore").replace("light fingers", "lightfingers")).split()
     return [FIGURES.get(w, SPELT.get(w, w)) for w in out]
 
 
@@ -175,18 +272,18 @@ def level(take: Path, line: Line) -> float:
     for _ in range(4):                       # the limiter takes a little loudness away
         y = limited(x * 10 ** (gain / 20), ceiling)
         gain += target - loudness(y)
-    C._encode(y, line.path)
+    C._encode(y, line.path, *((3, KIND_RATE) if line.voice.startswith(tuple(KINDS)) else ()))
     return loudness(C.decode(line.path))
 
 
-def make(line: Line, voice_id: str, takes: Path) -> tuple[Line, str, int]:
+def make(line: Line, takes: Path) -> tuple[Line, str, int]:
     """Records until the words are right, at most TRIES times. Returns what was wrong (empty = nothing) and the characters used."""
     take = takes / line.voice / f"{line.name}.mp3"
     take.parent.mkdir(parents=True, exist_ok=True)
     used, got = 0, ""
-    for _ in range(TRIES):
+    for _ in range(KIND_TRIES if line.voice.startswith(tuple(KINDS)) else TRIES):
         try:
-            take.write_bytes(record(voice_id, line.directed))
+            take.write_bytes(record(line.voice_id, line.directed))
             used += len(line.directed)
             got = heard(take)
         except RuntimeError as e:
@@ -198,7 +295,7 @@ def make(line: Line, voice_id: str, takes: Path) -> tuple[Line, str, int]:
     return line, f"heard as: {got}", used
 
 
-def write_manifest(lines: list[Line], cast: dict[str, str]) -> None:
+def write_manifest(lines: list[Line], cast: dict) -> None:
     entries = []
     for voice in cast:
         files = [ln.path.relative_to(C.ROOT).as_posix() for ln in lines if ln.voice == voice and ln.path.exists()]
@@ -206,7 +303,7 @@ def write_manifest(lines: list[Line], cast: dict[str, str]) -> None:
             entries.append({"id": f"talk_voice_{voice}", "source": "made", "script": SCRIPT,
                             "recipe": {"service": "ElevenLabs text to speech, paid plan", "model": MODEL,
                                        "voice": "designed from a written description, no person's voice"},
-                            "files": sorted(files), "purpose": "Spoken lines of the main talks (AI-generated voice)."})
+                            "files": sorted(files), "purpose": "Spoken lines (AI-generated voice)."})
     MANIFEST.write_text(json.dumps({"role": "audio", "entries": entries}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
@@ -231,7 +328,7 @@ def main() -> int:
             ap.error("--record needs --takes")
         used = 0
         with ThreadPoolExecutor(AT_ONCE) as pool:
-            for line, fault, n in pool.map(lambda ln: make(ln, cast[ln.voice], a.takes), todo):
+            for line, fault, n in pool.map(lambda ln: make(ln, a.takes), todo):
                 used += n
                 if fault:
                     wrong += 1

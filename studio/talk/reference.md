@@ -275,13 +275,16 @@ candle on the sill, which leans to the Unholy like every flame. Pictures: `tools
 ## 18b. Voices
 
 - `TalkVoice` (`src/audio/talk_voice.gd`, a child of `GameMain`) says aloud: the answer the player gave, then the person's line from where their head is, then Satan, flat and whispering. It listens to
-  `TalkService.opened`, `Talk.answered`, `Talk.line_shown` and `Talk.closed`, and to `Bus.line_said` for the `shut` words. A talk never waits for it: the next line cuts it short.
+  `TalkService.opened`, `Talk.answered`, `Talk.line_shown` and `Talk.closed`, and to `Bus.line_said` for everything said outside a talk. A talk never waits for it: the next line cuts it short.
 - A line shown again (a counter after a sale) is not said again. When the player ends a talk with an answer, that answer is still finished; harm breaks everything off.
-- **A recording is found by its words**: `assets/audio/talk/<voice>/<first 12 of the words' md5>.ogg`, voice = the npc's id, `player_man`, `player_woman` or `satan`. Keys and node ids may change freely. Changed words are
+- **A recording is found by its words**: `assets/audio/talk/<voice>/<first 12 of the words' md5>.ogg`, voice = the npc's id, `player_man`, `player_woman`, `satan` or, for who has no name, one of their kind (`folk_m_1`). Keys and node ids may change freely. Changed words are
   silent until they are recorded again, never wrong. Words are taken after `tr()`, so another language would need its own recordings.
 - **After changing words of a talk**: `python tools/audio/make_talk_voices.py` lists what is missing and what nobody says any more; `--record --takes <folder>` records it (it needs the ElevenLabs key of the
   cloud environment and costs characters of the plan), checks each recording's words by speech to text and levels it. How a line is to be acted stands in `tools/audio/voices/directions.json`.
-- Voiced: the ten talks with the sins' wordings, the temptations, what Satan says over a line, `enough` and `shut`. Not yet: last words, small talk, rumours, the confessional, the dream, Satan through a mouth.
+- **Who has no name** keeps one voice for good (`TalkVoice.voice_of`): three voices each for grown men, grown women and the watch, two for old women and one for the only old man, dealt in the order of the ids. What a kind may say
+  (`folk`, `man`, `woman`, `old`, `watch`) is recorded in every voice of that kind, so one new shared line costs up to nine recordings.
+- Voiced: the ten talks, last words, `fallout`, small talk, rumours, Satan through a mouth (in the villager's own voice), the confessional, Mestema's dream and the Regola. Not yet: Vigilio's table.
+- A subtitle, a part of Satan's three and a line of the Regola stand at least as long as their recording (`TalkVoice.seconds_of`). Who is killed in the middle of a sentence breaks off; last words are said by the dead.
 - Nobody under age is voiced: ElevenLabs refuses voices of children, and their lines stay text.
 - Settings: "Voices volume" (`voice_volume`, the bus Voice) and "Your voice" (`player_voice`: a man's or a woman's).
 

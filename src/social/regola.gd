@@ -457,8 +457,13 @@ func _say(who: StringName, key: StringName) -> void:
 	speaking = who
 	_keep()
 	_face(who)
-	_left_s = RegolaRules.line_seconds(tr(key), tuning())
+	_left_s = seconds_for(who, key)
 	_emit(who, key)
+
+
+## How long a line stands: long enough to be read, and to be said aloud.
+static func seconds_for(who: StringName, key: StringName) -> float:
+	return maxf(RegolaRules.line_seconds(String(TranslationServer.translate(key)), tuning()), TalkVoice.seconds_of(who, key))
 
 
 ## Heard only from near enough.
@@ -509,8 +514,9 @@ func _murmur() -> StringName:
 		return &""
 	var key: StringName = keys[dice.randi_range(0, keys.size() - 1)]
 	phase = Phase.SPEAK
-	_left_s = RegolaRules.line_seconds(tr(key), tuning())
-	_emit(open[dice.randi_range(0, open.size() - 1)], key)
+	var who: StringName = open[dice.randi_range(0, open.size() - 1)]
+	_left_s = seconds_for(who, key)
+	_emit(who, key)
 	return key
 
 

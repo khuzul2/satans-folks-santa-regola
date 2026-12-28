@@ -80,8 +80,7 @@ func through(speaker: CombatActor, classes: Array[StringName]) -> float:
 		return 0.0
 	if _mouths.has(id) and _now_s - _mouth_at[id] < tuning.repeat_s:     # they do not know it happened
 		var told: VoiceMouthLine = _mouths[id]
-		_begin(speaker, [{"at": 0.0, "key": told.before_key, "sign": false},
-				{"at": tuning.before_s, "key": told.after_key, "sign": false}], tuning.before_s + tuning.after_s)
+		_begin(speaker, [told.before_key, told.after_key])
 		return _length_s
 	if Soul.shadow() < tuning.mouth_shadow or not Content.has_def(VoiceDef.ID) or not _allows(VoiceRules.MOUTH):
 		return 0.0
@@ -96,11 +95,13 @@ func through(speaker: CombatActor, classes: Array[StringName]) -> float:
 	_spend(VoiceRules.MOUTH, line.say_key)
 	_mouths[id] = line
 	_mouth_at[id] = _now_s
-	_begin(speaker, [{"at": 0.0, "key": line.before_key, "sign": false},
-			{"at": tuning.before_s, "key": line.say_key, "sign": true},
-			{"at": tuning.before_s + tuning.say_s, "key": line.after_key, "sign": false}],
-			tuning.before_s + tuning.say_s + tuning.after_s)
+	_begin(speaker, [line.before_key, line.say_key, line.after_key])
 	return _length_s
+
+
+## How long a part stands: long enough to be read, and to be said aloud.
+static func part_seconds(npc_id: StringName, key: StringName, t: VoiceTuning) -> float:
+	return maxf(VoiceRules.part_seconds(key, t), TalkVoice.seconds_of(npc_id, key))
 
 
 ## His sign on this person for `seconds`: the eyes, and the flames round them.
@@ -113,14 +114,19 @@ func start_sign(speaker: CombatActor, seconds: float) -> VoiceSign:
 	return sign_now
 
 
-func _begin(speaker: CombatActor, parts: Array, length_s: float) -> void:
+## One part after the other, each for as long as it stands. The one that is his has the sign.
+func _begin(speaker: CombatActor, keys: Array[StringName]) -> void:
 	_speaker = speaker
 	_npc = speaker.actor_id
-	_parts.assign(parts)
+	_parts.clear()
 	_part_t = 0.0
-	_length_s = length_s
-	if parts.any(func(part: Dictionary) -> bool: return part["sign"] == true):
-		_keep_lids_open(speaker, length_s)          # from the first word on: open before the eyes give back light
+	_length_s = 0.0
+	for key: StringName in keys:
+		var seconds: float = part_seconds(_npc, key, tuning)
+		_parts.append({"at": _length_s, "key": key, "sign": String(key).ends_with(VoiceRules.SAY), "s": seconds})
+		_length_s += seconds
+	if keys.size() > 2:
+		_keep_lids_open(speaker, _length_s)          # from the first word on: open before the eyes give back light
 	_say_due()
 
 
@@ -140,7 +146,8 @@ func _say_due() -> void:
 		var shows_sign: bool = part["sign"]
 		Bus.line_said.emit(_npc, key)
 		if shows_sign:
-			start_sign(_speaker, tuning.say_s)
+			var seconds: float = part["s"]
+			start_sign(_speaker, seconds)
 
 
 func _allows(kind: StringName) -> bool:

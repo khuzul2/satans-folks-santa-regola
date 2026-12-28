@@ -15,7 +15,47 @@
   "player:pride": "[haughty, cold]",
   "player:ire": "[angry, through clenched teeth]",
   "player:avarice": "[shrewd]",
-  "player:lust": "[low, teasing]"
+  "player:lust": "[low, teasing]",
+  "shared": "[matter-of-fact]",
+  "shared:rumour": "[gossiping, hushed]",
+  "shared:mouth": "[low, flat, eerily calm]",
+  "shared:square": "[speaking up, to a crowd]",
+  "shared:murmur": "[murmuring]",
+  "npc_madman": "[calm, tired, lucid]",
+  "npc_unholy": "[whispering] [seductive]",
+  "npc_box_guest": "[hushed, confessing]",
+  "npc_priest:box": "[quietly, grave]",
+  "player:box": "[quietly]",
+  "npc_innkeeper:last": "[weak, fading]",
+  "npc_blacksmith:last": "[weak, gasping]",
+  "npc_housekeeper:last": "[weak, fading]",
+  "npc_herbalist:last": "[weak, strained]",
+  "npc_priest:last": "[weak, frightened]",
+  "npc_sacristan:last": "[weak, bitter]",
+  "npc_baker:last": "[weak, bewildered]",
+  "npc_hunter:last": "[weak, hoarse]",
+  "npc_captain:last": "[weak, dry]",
+  "npc_carter:last": "[weak, gentle]",
+  "npc_innkeeper:square": "[tired, speaking up to a crowd]",
+  "npc_innkeeper:murmur": "[murmuring]",
+  "npc_blacksmith:square": "[gruff, speaking up to a crowd]",
+  "npc_blacksmith:murmur": "[murmuring]",
+  "npc_housekeeper:square": "[quiet, in front of a crowd]",
+  "npc_housekeeper:murmur": "[murmuring]",
+  "npc_herbalist:square": "[low, firm, to a crowd]",
+  "npc_herbalist:murmur": "[murmuring]",
+  "npc_priest:square": "[grave, to a crowd]",
+  "npc_priest:murmur": "[murmuring]",
+  "npc_sacristan:square": "[polite, sly, to a crowd]",
+  "npc_sacristan:murmur": "[murmuring]",
+  "npc_baker:square": "[chatty, to a crowd]",
+  "npc_baker:murmur": "[murmuring]",
+  "npc_hunter:square": "[wary, to a crowd]",
+  "npc_hunter:murmur": "[murmuring]",
+  "npc_captain:square": "[dry, commanding, to a crowd]",
+  "npc_captain:murmur": "[murmuring]",
+  "npc_carter:square": "[easy, to a crowd]",
+  "npc_carter:murmur": "[murmuring]"
  },
  "lines": {
   "npc_innkeeper": {
@@ -173,7 +213,76 @@
     ]
    ],
    "Yes. I have a bed": "[bitter]",
-   "You said good day when": "[dry]"
+   "You said good day when": "[dry]",
+   "Well. There it is.": [
+    "[bitter]",
+    [
+     "There it is.",
+     "[pause]"
+    ]
+   ],
+   "I'm saying it now": "[defiant]",
+   "If you have to ask it here": "[contemptuous]",
+   "Everybody watches you.": "[scornful]",
+   "I don't know why I'm doing": [
+    "[dazed]",
+    [
+     "doing this.",
+     "[pause]"
+    ]
+   ],
+   "It went up by itself. Did": "[frightened, dazed]",
+   "Nothing? Then": [
+    "[cold]",
+    [
+     "Nothing?",
+     "[pause]"
+    ]
+   ],
+   "Shh.": "[hushed]",
+   "I said so on": "[smug, murmuring]",
+   "Then hands.": "[solemn, to a crowd]",
+   "All of them. I've not": [
+    "[moved, to a crowd]",
+    [
+     "All of them.",
+     "[pause]"
+    ]
+   ],
+   "Not one. Then": [
+    "[cold, solemn, to a crowd]",
+    [
+     "Not one.",
+     "[pause]"
+    ]
+   ],
+   "Make the bed.": "[weak, pleading]",
+   "It was my brother's. The": [
+    "[weak, weeping]",
+    [
+     "The bed.",
+     "[pause]"
+    ]
+   ],
+   "Tomorrow is your fourth day.": "[grave, weary]",
+   "You want to know why?": "[bitter, tired]",
+   "At my own counter.": [
+    "[humiliated, shaking]",
+    [
+     "At my own counter.",
+     "[pause]"
+    ]
+   ],
+   "I gave it away": "[ashamed]",
+   "Somebody drinks here": "[angry, low]",
+   "I told this one something": "[moved, to a crowd]",
+   "Out loud. In front": [
+    "[louder, stunned]",
+    [
+     "Out loud.",
+     "[long pause]"
+    ]
+   ]
   },
   "npc_blacksmith": {
    "Wash that off": "[stern]",
@@ -322,7 +431,59 @@
      "You could.",
      "[pause]"
     ]
-   ]
+   ],
+   "Well. There it is.": [
+    "[bitter]",
+    [
+     "There it is.",
+     "[pause]"
+    ]
+   ],
+   "I'm saying it now": "[defiant]",
+   "If you have to ask it here": "[contemptuous]",
+   "Everybody watches you.": "[scornful]",
+   "I don't know why I'm doing": [
+    "[dazed]",
+    [
+     "doing this.",
+     "[pause]"
+    ]
+   ],
+   "It went up by itself. Did": "[frightened, dazed]",
+   "Nothing? Then": [
+    "[cold]",
+    [
+     "Nothing?",
+     "[pause]"
+    ]
+   ],
+   "Shh.": "[hushed]",
+   "I said so on": "[smug, murmuring]",
+   "Then hands.": "[solemn, to a crowd]",
+   "All of them. I've not": [
+    "[moved, to a crowd]",
+    [
+     "All of them.",
+     "[pause]"
+    ]
+   ],
+   "Not one. Then": [
+    "[cold, solemn, to a crowd]",
+    [
+     "Not one.",
+     "[pause]"
+    ]
+   ],
+   "I took what I was given": "[furious]",
+   "It hung there": "[angry, low]",
+   "I was robbed.": [
+    "[angry, to a crowd]",
+    [
+     "I was robbed.",
+     "[pause]"
+    ]
+   ],
+   "Good morning again.": "[cold]"
   },
   "npc_housekeeper": {
    "Then I have nothing": "[cool]",
@@ -440,7 +601,58 @@
      "Don't look there.",
      "[pause]"
     ]
-   ]
+   ],
+   "Well. There it is.": [
+    "[bitter]",
+    [
+     "There it is.",
+     "[pause]"
+    ]
+   ],
+   "I'm saying it now": "[defiant]",
+   "If you have to ask it here": "[contemptuous]",
+   "Everybody watches you.": "[scornful]",
+   "I don't know why I'm doing": [
+    "[dazed]",
+    [
+     "doing this.",
+     "[pause]"
+    ]
+   ],
+   "It went up by itself. Did": "[frightened, dazed]",
+   "Nothing? Then": [
+    "[cold]",
+    [
+     "Nothing?",
+     "[pause]"
+    ]
+   ],
+   "Shh.": "[hushed]",
+   "I said so on": "[smug, murmuring]",
+   "Then hands.": "[solemn, to a crowd]",
+   "All of them. I've not": [
+    "[moved, to a crowd]",
+    [
+     "All of them.",
+     "[pause]"
+    ]
+   ],
+   "Not one. Then": [
+    "[cold, solemn, to a crowd]",
+    [
+     "Not one.",
+     "[pause]"
+    ]
+   ],
+   "Somebody asked for me.": [
+    "[flustered, quietly]",
+    [
+     "in daylight.",
+     "[pause]"
+    ]
+   ],
+   "No. Don't come closer.": "[shaking]",
+   "Was it a good look?": "[cold, wounded]"
   },
   "npc_herbalist": {
    "I have sick people": "[dismissive]",
@@ -643,7 +855,54 @@
      "They do.",
      "[pause]"
     ]
-   ]
+   ],
+   "Well. There it is.": [
+    "[bitter]",
+    [
+     "There it is.",
+     "[pause]"
+    ]
+   ],
+   "I'm saying it now": "[defiant]",
+   "If you have to ask it here": "[contemptuous]",
+   "Everybody watches you.": "[scornful]",
+   "I don't know why I'm doing": [
+    "[dazed]",
+    [
+     "doing this.",
+     "[pause]"
+    ]
+   ],
+   "It went up by itself. Did": "[frightened, dazed]",
+   "Nothing? Then": [
+    "[cold]",
+    [
+     "Nothing?",
+     "[pause]"
+    ]
+   ],
+   "Shh.": "[hushed]",
+   "I said so on": "[smug, murmuring]",
+   "Then hands.": "[solemn, to a crowd]",
+   "All of them. I've not": [
+    "[moved, to a crowd]",
+    [
+     "All of them.",
+     "[pause]"
+    ]
+   ],
+   "Not one. Then": [
+    "[cold, solemn, to a crowd]",
+    [
+     "Not one.",
+     "[pause]"
+    ]
+   ],
+   "Half! For my work": "[furious]",
+   "There was a braid": "[cold, angry]",
+   "No poppy.": "[weak, proud]",
+   "Is it the milk": "[icy]",
+   "It always is.": "[quiet, sad]"
   },
   "npc_priest": {
    "Silence is a prayer": [
@@ -800,7 +1059,96 @@
      "same question.",
      "[pause]"
     ]
-   ]
+   ],
+   "Well. There it is.": [
+    "[bitter]",
+    [
+     "There it is.",
+     "[pause]"
+    ]
+   ],
+   "I'm saying it now": "[defiant]",
+   "If you have to ask it here": "[contemptuous]",
+   "Everybody watches you.": "[scornful]",
+   "I don't know why I'm doing": [
+    "[dazed]",
+    [
+     "doing this.",
+     "[pause]"
+    ]
+   ],
+   "It went up by itself. Did": "[frightened, dazed]",
+   "Nothing? Then": [
+    "[cold]",
+    [
+     "Nothing?",
+     "[pause]"
+    ]
+   ],
+   "Shh.": "[hushed]",
+   "I said so on": "[smug, murmuring]",
+   "Then hands.": "[solemn, to a crowd]",
+   "All of them. I've not": [
+    "[moved, to a crowd]",
+    [
+     "All of them.",
+     "[pause]"
+    ]
+   ],
+   "Not one. Then": [
+    "[cold, solemn, to a crowd]",
+    [
+     "Not one.",
+     "[pause]"
+    ]
+   ],
+   "I knelt.": [
+    "[shaken, ashamed]",
+    [
+     "I knelt.",
+     "[pause]"
+    ]
+   ],
+   "What have you done?": "[quietly, grave]",
+   "I go up there, you know.": [
+    "[haunted, quietly]",
+    [
+     "you know.",
+     "[pause]"
+    ]
+   ],
+   "Then somebody is lying": "[stern, quietly]",
+   "Then you are the first.": "[surprised, soft]",
+   "I can smell it": "[cold, quietly]",
+   "Who told you": "[alarmed]",
+   "No. Don't say a name": "[frightened, whispering]",
+   "I know that hand.": [
+    "[shaken]",
+    [
+     "I know that hand.",
+     "[pause]"
+    ]
+   ],
+   "It's from the first night.": "[haunted, whispering]",
+   "I read to them so": "[haunted, whispering]",
+   "Now give me a penance.": "[desperate, quietly]",
+   "Aloud. Up there.": [
+    "[trembling]",
+    [
+     "Up there.",
+     "[pause]"
+    ]
+   ],
+   "They would only look": "[bitter, quietly]",
+   "No. I looked, too.": [
+    "[broken, quietly]",
+    [
+     "No.",
+     "[pause]"
+    ]
+   ],
+   "Yes. That is what they do": "[haunted, whispering]",
+   "I know. I had hoped": "[sad]"
   },
   "npc_sacristan": {
    "You are good at that": [
@@ -945,7 +1293,50 @@
      "your shutters.",
      "[pause]"
     ]
-   ]
+   ],
+   "Well. There it is.": [
+    "[bitter]",
+    [
+     "There it is.",
+     "[pause]"
+    ]
+   ],
+   "I'm saying it now": "[defiant]",
+   "If you have to ask it here": "[contemptuous]",
+   "Everybody watches you.": "[scornful]",
+   "I don't know why I'm doing": [
+    "[dazed]",
+    [
+     "doing this.",
+     "[pause]"
+    ]
+   ],
+   "It went up by itself. Did": "[frightened, dazed]",
+   "Nothing? Then": [
+    "[cold]",
+    [
+     "Nothing?",
+     "[pause]"
+    ]
+   ],
+   "Shh.": "[hushed]",
+   "I said so on": "[smug, murmuring]",
+   "Then hands.": "[solemn, to a crowd]",
+   "All of them. I've not": [
+    "[moved, to a crowd]",
+    [
+     "All of them.",
+     "[pause]"
+    ]
+   ],
+   "Not one. Then": [
+    "[cold, solemn, to a crowd]",
+    [
+     "Not one.",
+     "[pause]"
+    ]
+   ],
+   "I said yes, my lord.": "[bewildered, ashamed]"
   },
   "npc_baker": {
    "Lovely. And who": [
@@ -1091,7 +1482,53 @@
     ]
    ],
    "On purpose! Then": "[outraged]",
-   "Get along with you": "[flustered, laughing]"
+   "Get along with you": "[flustered, laughing]",
+   "Well. There it is.": [
+    "[bitter]",
+    [
+     "There it is.",
+     "[pause]"
+    ]
+   ],
+   "I'm saying it now": "[defiant]",
+   "If you have to ask it here": "[contemptuous]",
+   "Everybody watches you.": "[scornful]",
+   "I don't know why I'm doing": [
+    "[dazed]",
+    [
+     "doing this.",
+     "[pause]"
+    ]
+   ],
+   "It went up by itself. Did": "[frightened, dazed]",
+   "Nothing? Then": [
+    "[cold]",
+    [
+     "Nothing?",
+     "[pause]"
+    ]
+   ],
+   "Shh.": "[hushed]",
+   "I said so on": "[smug, murmuring]",
+   "Then hands.": "[solemn, to a crowd]",
+   "All of them. I've not": [
+    "[moved, to a crowd]",
+    [
+     "All of them.",
+     "[pause]"
+    ]
+   ],
+   "Not one. Then": [
+    "[cold, solemn, to a crowd]",
+    [
+     "Not one.",
+     "[pause]"
+    ]
+   ],
+   "Somebody gave me orders": "[outraged]",
+   "Waters it!": "[delighted, scandalised]",
+   "Lies in it?": "[delighted, scandalised]",
+   "On purpose!": "[outraged, delighted]"
   },
   "npc_hunter": {
    "You scare the birds": "[hushed, annoyed]",
@@ -1212,7 +1649,50 @@
      "[pause]"
     ]
    ],
-   "I wish it were": "[quietly, uneasy]"
+   "I wish it were": "[quietly, uneasy]",
+   "Well. There it is.": [
+    "[bitter]",
+    [
+     "There it is.",
+     "[pause]"
+    ]
+   ],
+   "I'm saying it now": "[defiant]",
+   "If you have to ask it here": "[contemptuous]",
+   "Everybody watches you.": "[scornful]",
+   "I don't know why I'm doing": [
+    "[dazed]",
+    [
+     "doing this.",
+     "[pause]"
+    ]
+   ],
+   "It went up by itself. Did": "[frightened, dazed]",
+   "Nothing? Then": [
+    "[cold]",
+    [
+     "Nothing?",
+     "[pause]"
+    ]
+   ],
+   "Shh.": "[hushed]",
+   "I said so on": "[smug, murmuring]",
+   "Then hands.": "[solemn, to a crowd]",
+   "All of them. I've not": [
+    "[moved, to a crowd]",
+    [
+     "All of them.",
+     "[pause]"
+    ]
+   ],
+   "Not one. Then": [
+    "[cold, solemn, to a crowd]",
+    [
+     "Not one.",
+     "[pause]"
+    ]
+   ],
+   "I was ordered about": "[resentful, low]"
   },
   "npc_captain": {
    "I have stood opposite": [
@@ -1321,7 +1801,50 @@
      "Don't look like that.",
      "[pause]"
     ]
-   ]
+   ],
+   "Well. There it is.": [
+    "[bitter]",
+    [
+     "There it is.",
+     "[pause]"
+    ]
+   ],
+   "I'm saying it now": "[defiant]",
+   "If you have to ask it here": "[contemptuous]",
+   "Everybody watches you.": "[scornful]",
+   "I don't know why I'm doing": [
+    "[dazed]",
+    [
+     "doing this.",
+     "[pause]"
+    ]
+   ],
+   "It went up by itself. Did": "[frightened, dazed]",
+   "Nothing? Then": [
+    "[cold]",
+    [
+     "Nothing?",
+     "[pause]"
+    ]
+   ],
+   "Shh.": "[hushed]",
+   "I said so on": "[smug, murmuring]",
+   "Then hands.": "[solemn, to a crowd]",
+   "All of them. I've not": [
+    "[moved, to a crowd]",
+    [
+     "All of them.",
+     "[pause]"
+    ]
+   ],
+   "Not one. Then": [
+    "[cold, solemn, to a crowd]",
+    [
+     "Not one.",
+     "[pause]"
+    ]
+   ],
+   "I have sold a paper.": "[ashamed, dry]"
   },
   "npc_carter": {
    "There's blood on": "[wary]",
@@ -1411,6 +1934,56 @@
      "priest writes.",
      "[pause]"
     ]
+   ],
+   "Well. There it is.": [
+    "[bitter]",
+    [
+     "There it is.",
+     "[pause]"
+    ]
+   ],
+   "I'm saying it now": "[defiant]",
+   "If you have to ask it here": "[contemptuous]",
+   "Everybody watches you.": "[scornful]",
+   "I don't know why I'm doing": [
+    "[dazed]",
+    [
+     "doing this.",
+     "[pause]"
+    ]
+   ],
+   "It went up by itself. Did": "[frightened, dazed]",
+   "Nothing? Then": [
+    "[cold]",
+    [
+     "Nothing?",
+     "[pause]"
+    ]
+   ],
+   "Shh.": "[hushed]",
+   "I said so on": "[smug, murmuring]",
+   "Then hands.": "[solemn, to a crowd]",
+   "All of them. I've not": [
+    "[moved, to a crowd]",
+    [
+     "All of them.",
+     "[pause]"
+    ]
+   ],
+   "Not one. Then": [
+    "[cold, solemn, to a crowd]",
+    [
+     "Not one.",
+     "[pause]"
+    ]
+   ],
+   "I let somebody hold": "[ashamed]",
+   "There is a letter.": [
+    "[weak, fading]",
+    [
+     "In the.",
+     "[pause]"
+    ]
    ]
   },
   "satan": {},
@@ -1475,6 +2048,387 @@
    "An honest man": "[ironic]",
    "Very wise": "[ironic]",
    "And you, captain": "[polite, cool]"
+  },
+  "shared": {
+   "There is blood on you.": "[hushed, uneasy]",
+   "That is not mud.": "[grim]",
+   "Go to the well. Please.": [
+    "[pleading, hushed]",
+    [
+     "Please.",
+     "[pause]"
+    ]
+   ],
+   "Whose blood is that?": [
+    "[wary]",
+    [
+     "Whose blood is that?",
+     "[pause]"
+    ]
+   ],
+   "Clean yourself, or": "[stern]",
+   "No.": "[cold]",
+   "I have nothing for you.": "[cold]",
+   "We rang a bell": "[threatening, quiet]",
+   "I have seen what this village": "[grave]",
+   "Give me a reason.": "[menacing, quiet]",
+   "We're closed.": [
+    "[curt]",
+    [
+     "We're closed.",
+     "[pause]"
+    ]
+   ],
+   "Say what you want from": "[wary]",
+   "I counted my hens": "[suspicious]",
+   "I don't believe half": [
+    "[dry, cold]",
+    [
+     "about you.",
+     "[pause]"
+    ]
+   ],
+   "I have been told to walk": "[weary, grumbling]",
+   "The watch goes by": "[conspiratorial]",
+   "If anybody asks": "[conspiratorial]",
+   "Sit down a moment.": "[kindly]",
+   "They asked about you.": "[conspiratorial, amused]",
+   "You have an honest walk.": "[wistful, warm]",
+   "I did not see you.": "[low, deadpan]",
+   "Frost already.": "[grumbling]",
+   "Rain on the hay.": [
+    "[dry, resigned]",
+    [
+     "Rain on the hay.",
+     "[pause]"
+    ]
+   ],
+   "Listen to it.": "[awed]",
+   "In a storm I count.": "[uneasy, quiet]",
+   "You can't see the church": "[dry]",
+   "My mother said never": "[hushed, superstitious]",
+   "Vespers soon.": "[nervous]",
+   "You should be indoors.": [
+    "[nervous, hushed]",
+    [
+     "You should be indoors.",
+     "[pause]"
+    ]
+   ],
+   "What do you want at this hour?": "[suspicious]",
+   "All quiet.": "[tired, dry]",
+   "Carry a light": "[gruff]",
+   "I was promised a cloak.": [
+    "[grumbling]",
+    [
+     "a cloak.",
+     "[pause]"
+    ]
+   ],
+   "The dog barks": [
+    "[uneasy, hushed]",
+    [
+     "corner of the yard.",
+     "[pause]"
+    ]
+   ],
+   "Somebody left a howl": "[uneasy, hushed]",
+   "I bolt the door": "[uneasy]",
+   "The hens lay": "[uneasy, low]",
+   "The snow has come lower.": "[uneasy]",
+   "A chalk cross": "[frightened, quiet]",
+   "The man from Trento writes": "[nervous, hushed]",
+   "They called him Vigilio.": [
+    "[hushed]",
+    [
+     "Vigilio.",
+     "[pause]"
+    ]
+   ],
+   "Thirty years, and it smells": "[grim, quiet]",
+   "I have made up the bed.": [
+    "[dazed, quiet]",
+    [
+     "the bed.",
+     "[pause]"
+    ]
+   ],
+   "The count's men": "[uneasy, low]",
+   "Don't stand behind me.": "[frightened]",
+   "They found somebody.": "[bleak]",
+   "Somebody is dead and I": "[worried]",
+   "The smithy is cold.": "[sad]",
+   "No baker, no bread.": "[sad, wry]",
+   "Who will read the Mass?": "[lost, quiet]",
+   "Now that the herbalist": "[bitter]",
+   "The inn has its shutters": "[sad, uneasy]",
+   "They shut the Council": "[wry]",
+   "The fathers in Trento": "[wry]",
+   "The prince-bishop": "[dry]",
+   "A new toll": "[bitter, dry]",
+   "The Lodron count": "[bitter]",
+   "Under the Miclets": "[hushed, afraid]",
+   "The old lord greeted": [
+    "[grim]",
+    [
+     "by name.",
+     "[pause]"
+    ]
+   ],
+   "Twenty-eight cows": "[amused]",
+   "My cousin married": [
+    "[prim, gossiping]",
+    [
+     "We don't speak of it.",
+     "[pause]"
+    ]
+   ],
+   "Bragonego did not vote.": [
+    "[dark]",
+    [
+     "did not vote.",
+     "[pause]"
+    ]
+   ],
+   "The Regola decided.": "[curt]",
+   "I keep one bed made.": [
+    "[quiet, grave]",
+    [
+     "bed made.",
+     "[pause]"
+    ]
+   ],
+   "Go left at the Mule's Back.": [
+    "[helpful]",
+    [
+     "gone wrong.",
+     "[pause]"
+    ]
+   ],
+   "I greet the Cock's Foot": "[wry]",
+   "You can hear the Nardis": "[quiet, eerie]",
+   "The bread is flat": "[resigned, amused]",
+   "Have you seen the painting": [
+    "[anxious]",
+    [
+     "No?",
+     "[pause]"
+    ]
+   ],
+   "The devil teaches": "[wise, dry]",
+   "I have linen on the line": "[brisk]",
+   "Eleven at the well": "[pointed]",
+   "The field is all stones.": "[weary]",
+   "I would sell you": "[sly]",
+   "Say it again.": "[hard of hearing, irritable]",
+   "You are the one from the inn.": [
+    "[nosy]",
+    [
+     "Which room?",
+     "[pause]"
+    ]
+   ],
+   "Eight of us": "[wry]",
+   "The captain says": "[glum]",
+   "The count pays us": [
+    "[glum, dry]",
+    [
+     "at Michaelmas.",
+     "[pause]"
+    ]
+   ],
+   "Good day.": "[polite]",
+   "God keep you.": "[warm]",
+   "Morning.": "[friendly]",
+   "Good evening.": "[friendly]",
+   "Ah, it's you.": "[warm, relieved]",
+   "You look tired.": "[kindly]",
+   "The stranger again.": "[wary, under the breath]",
+   "Don't look over there.": "[hushed, afraid]",
+   "Hold on to your purse.": "[hushed]",
+   "Is that blood?": "[alarmed]",
+   "Move along.": "[gruff]",
+   "Evening.": "[gruff, civil]",
+   "I see you.": "[menacing]",
+   "The hay is late": "[idle]",
+   "My knee says": "[grumbling]",
+   "Eggs are dear": "[grumbling]",
+   "Two for a penny.": "[indignant]",
+   "With bad nails": "[grumbling]",
+   "I had four brothers.": "[wistful]",
+   "Now I have a goat.": "[cheerful]",
+   "I have soup": "[brisk]",
+   "The mule won't": "[grumbling]",
+   "Quiet night.": "[idle]",
+   "Butcher. We have": "[nervous, polite]",
+   "Mind the children": "[frightened, hushed]",
+   "Good day, Butcher.": "[nervous, hurried]",
+   "Morning, Light-Fingers.": "[wry, wary]",
+   "Ah, Light-Fingers.": [
+    "[nervous]",
+    [
+     "All of us.",
+     "[pause]"
+    ]
+   ],
+   "I have counted the hens": "[warning]",
+   "The Red Guest.": "[uneasy, wry]",
+   "There goes the Red": "[hushed]",
+   "Not on my step": "[sharp]",
+   "Nobody has said anything, Fist.": "[frightened, hurried]",
+   "It's a quarter past, Fist.": [
+    "[nervous]",
+    [
+     "Fist.",
+     "[pause]"
+    ]
+   ],
+   "Go ahead, Fist.": [
+    "[nervous, polite]",
+    [
+     "You first.",
+     "[pause]"
+    ]
+   ],
+   "I thought I felt a Draught.": "[wry]",
+   "We've put a second bolt": "[nervous]",
+   "The Draught goes out": "[dry]",
+   "God keep you, Little Bishop.": [
+    "[eager, nervous]",
+    [
+     "every day.",
+     "[pause]"
+    ]
+   ],
+   "Little Bishop! Write": "[anxious]",
+   "Would you bless": "[hopeful]",
+   "I don't know anything, Asker.": "[panicked, hurried]",
+   "You look like somebody": "[uneasy]",
+   "Ask me something easy": "[nervous]",
+   "No light in here": "[nervous]",
+   "Good morning, Candle.": "[wary]",
+   "The Candle is up early.": [
+    "[wry]",
+    [
+     "up early.",
+     "[pause]"
+    ]
+   ],
+   "The Regola didn't need": "[dry]",
+   "No, no bell today.": "[dry]",
+   "Tomorrow is your fourth day.": "[grave]",
+   "Four nights this one": "[solemn, to a crowd]",
+   "Four nights a stranger": "[solemn, to a crowd]",
+   "Then hands.": "[solemn, to a crowd]",
+   "All of them. I've not": [
+    "[moved, to a crowd]",
+    [
+     "All of them.",
+     "[pause]"
+    ]
+   ],
+   "That is enough hands.": "[solemn, relieved, to a crowd]",
+   "Not one. Then": [
+    "[cold, solemn, to a crowd]",
+    [
+     "Not one.",
+     "[pause]"
+    ]
+   ],
+   "That is not enough hands.": "[solemn, to a crowd]",
+   "Well. There it is.": [
+    "[bitter]",
+    [
+     "There it is.",
+     "[pause]"
+    ]
+   ],
+   "I'm saying it now": "[defiant]",
+   "If you have to ask it here": "[contemptuous]",
+   "Everybody watches you.": "[scornful]",
+   "I don't know why I'm doing": [
+    "[dazed]",
+    [
+     "doing this.",
+     "[pause]"
+    ]
+   ],
+   "It went up by itself. Did": "[frightened, dazed]",
+   "Nothing? Then": [
+    "[cold]",
+    [
+     "Nothing?",
+     "[pause]"
+    ]
+   ],
+   "Shh.": "[hushed]",
+   "I said so on": "[smug, murmuring]",
+   "They didn't even": "[offended]",
+   "Good day, guest.": "[warm]",
+   "Ah, the guest.": "[warm, chuckling]",
+   "Stranger.": "[cold]",
+   "It wasn't meant": "[quiet, apologetic]",
+   "You know why.": "[cold]",
+   "I asked for help": "[touched, to a crowd]",
+   "This one asks.": [
+    "[grave, to a crowd]",
+    [
+     "would ask.",
+     "[pause]"
+    ]
+   ],
+   "Things walk off": "[prim, to a crowd]",
+   "I came home and my door": "[indignant, to a crowd]",
+   "There's an empty house": "[earnest, to a crowd]"
+  },
+  "npc_madman": {
+   "I drew it round.": "[agitated, manic]",
+   "Three hoofs": "[singsong, manic]",
+   "Under the Baron": "[manic, hushed]",
+   "I know my name.": "[frightened, manic]",
+   "You smell of water.": "[bewildered, manic]",
+   "Satan showed you": "[hushed, wary]",
+   "You brought it.": "[moved]",
+   "There is blood on you.": "[quiet, grave]",
+   "People. They were sick": [
+    "[sad, quiet]",
+    [
+     "People.",
+     "[pause]"
+    ]
+   ],
+   "Hands. He has": [
+    "[hushed]",
+    [
+     "Hands.",
+     "[pause]"
+    ]
+   ],
+   "I heard the hands": "[haunted, quiet]",
+   "And whoever does it": "[sorrowful]",
+   "Careful. Whoever": "[whispering]",
+   "I can be quiet too.": "[ashamed, quiet]"
+  },
+  "npc_unholy": {
+   "You have nothing left": "[whispering] [cold]",
+   "Bless me, stranger. It has been thirty": "[whispering] [mocking, tender]",
+   "There. Now you will": "[whispering] [satisfied]"
+  },
+  "npc_box_guest": {
+   "That's what he said.": "[frightened, hushed]",
+   "Singing. We agreed": [
+    "[haunted, hushed]",
+    [
+     "Singing.",
+     "[pause]"
+    ]
+   ],
+   "I let somebody in": "[frightened, hushed]"
   }
+ },
+ "not_by": {
+  "old_m": [
+   "You have an honest walk. I had a husband once with an honest walk."
+  ]
  }
 }
