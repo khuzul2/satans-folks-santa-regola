@@ -147,13 +147,50 @@ def report(path, doc):
         file.write("\n")
 
 
+def one_way(p, tri):
+    """The same triangles, every closed shell facing outward as a whole: `Surface.add` turns each triangle by its own normals, and on the
+    uneven end of a beam a sliver of the fan can then look the other way than its neighbours."""
+    _, corner = np.unique(np.round(p / 1e-4).astype(np.int64), axis=0, return_inverse=True)
+    corner = corner.reshape(-1)[tri]
+    sides = {}
+    for i, c in enumerate(corner):
+        for k in range(3):
+            u, v = int(c[k]), int(c[(k + 1) % 3])
+            sides.setdefault((min(u, v), max(u, v)), []).append((i, u < v))
+    beside = [[] for _ in tri]
+    for users in sides.values():
+        if len(users) == 2:
+            (i, a), (j, b) = users
+            beside[i].append((j, a == b))
+            beside[j].append((i, a == b))
+    turned, tri = np.full(len(tri), -1), tri.copy()
+    for start in range(len(tri)):
+        if turned[start] >= 0:
+            continue
+        turned[start], shell, todo = 0, [start], [start]
+        while todo:
+            i = todo.pop()
+            for j, against in beside[i]:
+                if turned[j] < 0:
+                    turned[j] = turned[i] ^ int(against)
+                    shell.append(j)
+                    todo.append(j)
+        shell = np.array(shell)
+        flip = shell[turned[shell] == 1]
+        tri[flip] = tri[flip][:, ::-1]
+        a, b, c = (p[tri[shell, k]] - p[tri[start, 0]] for k in range(3))
+        if np.einsum("ij,ij->i", a, np.cross(b, c)).sum() < 0:
+            tri[shell] = tri[shell][:, ::-1]
+    return tri
+
+
 def carried(letter):
     """Writes the wood of assets/forged/props/grave_cross_<letter>.glb anew and leaves the earth round its foot (tools/forge/forge_mood.py) as it is."""
     height, kind = KINDS[letter]
     wood = Surface("mat_house_wood", grain=True)
     cross(wood, wood, Frame((0, 0, 0), (1, 0, 0), (0, 0, 1)), kind, height, np.random.default_rng(SEEDS[letter]), (0.0, 0.0))
     p, n, tone, _, uv, t, levels = wood.arrays()
-    tri = levels[0]
+    tri = one_way(p, levels[0])
     used, index = np.unique(tri.ravel(), return_inverse=True)
     tone = np.clip(tone[used] * 0.5, 0, 1)
     arrays = {"POSITION": (p[used], "VEC3"), "NORMAL": (n[used], "VEC3"), "TANGENT": (np.column_stack([t[used] / np.linalg.norm(t[used], axis=1, keepdims=True), np.ones(len(used))]), "VEC4"),
