@@ -990,6 +990,8 @@ func _integrate(delta: float) -> void:
 		var steered: Vector3 = _steer_around(_wish, horizontal, delta) + (Vector3.ZERO if holds_place else _separation())
 		if brain != null and not staged:
 			steered = brain.filter_wish(steered, delta)      # last word: a shade is never walked into the light by a crowd
+		if is_child() and not is_fighting():                 # neighbours turn a small one aside, but don't hurry it past its own steps
+			steered = steered.limit_length(maxf(_wish.length(), archetype.walk_speed * walk_rate_max))
 		var accel: float = archetype.accel
 		var easy: bool = brain != null and (brain.state == Brain.S.CIRCLE or brain.state == Brain.S.FEINT)
 		if easy and _in_fight():
@@ -1367,6 +1369,8 @@ func play_locomotion() -> void:
 	var pick_mps: float = s
 	if calm_child and _wish.length_squared() > 0.0625:      # a child held up jerks about: walk or run is picked by what it is after
 		pick_mps = _wish.length()
+	elif calm_child and _loco_now == &"walk":
+		pick_mps = 0.0                   # coming to a stop it ends in the gait it has, instead of a step or two of running
 	if _gait_speed(logical) <= 0.0:
 		var runs: bool = pick_mps >= (archetype.walk_speed + archetype.run_speed) * 0.55
 		if calm_child:                   # between the fastest its walk clip carries and the slowest its run does

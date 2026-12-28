@@ -615,10 +615,15 @@ func _move(p: VillageDirector.Person, a: CombatActor, dt: float) -> void:
 	var at: Vector3 = a.global_position
 	var to: Vector3 = at
 	var yaw: float = INF
+	var most: float = p.pace * VillageDirector.CATCH_UP_MAX
 	if p.walked_m < p.in_m - 0.01:
 		var due: float = _due_now(p)
 		var speed: float = p.pace * clampf(1.0 + (due - p.walked_m - VillageDirector.CARROT_M) * VillageDirector.CATCH_UP_PER_M, 1.0,
-				VillageDirector.CATCH_UP_MAX) * (BEHIND_SHARE if p.behind else 1.0)
+				VillageDirector.CATCH_UP_MAX)
+		if p.child:
+			speed = director.children.calm_speed(p, speed, due - p.walked_m)       # as a full body's
+			most = director.children.calm_speed(p, most, due - p.walked_m)
+		speed *= BEHIND_SHARE if p.behind else 1.0
 		var before: float = p.walked_m                              # it trails the rule by the carrot's lead, as a full body does
 		var limit: float = due if due >= p.in_m - 0.01 else due - LAG_M
 		p.walked_m = minf(p.walked_m + speed * dt, maxf(limit, p.walked_m))
@@ -667,7 +672,7 @@ func _move(p: VillageDirector.Person, a: CombatActor, dt: float) -> void:
 	var moved: Vector3 = Vector3(to.x - at.x, 0.0, to.z - at.z).limit_length(p.pace * VillageDirector.CATCH_UP_MAX * dt + JOIN_M)     # never a jump
 	to = Vector3(at.x + moved.x, to.y, at.z + moved.z)
 	# the way it goes, not the few centimetres it is set right by: a full body would go on at that speed, sliding
-	a.velocity = (moved / dt).limit_length(p.pace * VillageDirector.CATCH_UP_MAX)
+	a.velocity = (moved / dt).limit_length(most)
 	if moved.length_squared() > 0.000001:
 		_floor_query.from = Vector3(to.x, at.y + FLOOR_UP_M, to.z)
 		_floor_query.to = Vector3(to.x, at.y - FLOOR_DOWN_M, to.z)

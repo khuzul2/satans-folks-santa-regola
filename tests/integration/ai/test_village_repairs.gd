@@ -7,6 +7,7 @@ const DEATH_REBUILDS_MOST: int = 6         # the most children one house (and wh
 const DEATH_MOST_USEC: int = 25000         # a slow machine's margin; a rebuild of all took over 50 000
 const HOODED_MAX: float = 25.0
 const BARE_MAX: float = 35.0
+const SET_OUT_S: float = 10.0              # the clock is set this long before a child's way begins
 
 var _slice: VillageSlice
 
@@ -167,9 +168,9 @@ func test_a_little_one_beside_a_parent_keeps_one_gait_and_slides_no_foot() -> vo
 			if leg.travel_s > 10.0:
 				starts.append(fposmod(Clock.tuning.day_phase_start_hour + leg.depart_s / Clock.tuning.cycle_real_s * 24.0, 24.0))
 		for hour: float in starts:
-			Clock.set_hour(hour)
-			for i: int in range(1200):
-				if i % 60 == 0 and i < 600:
+			Clock.set_hour(fposmod(hour - SET_OUT_S / Clock.tuning.cycle_real_s * 24.0, 24.0))      # where they belong before they set out
+			for i: int in range(1800):
+				if i % 60 == 0 and i < 1200:
 					d.player.global_position = d.position_of(led) + Vector3(6.0, 0.5, 0.0)
 				await tree.physics_frame
 				var p: VillageDirector.Person = d._person(led)
