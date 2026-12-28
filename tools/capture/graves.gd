@@ -100,7 +100,7 @@ func _run() -> void:
 			for m: CombatActor in _burial.mourners:       # where they stand from the grave: for --from
 				var off: Vector3 = m.global_position - _grave_at()
 				print("[SHOT] mourner %.1f %.1f" % [off.x, off.z])
-			await _film(part, _grave_at(), Vector3(-1.1, 1.65, 2.8), Vector3(0.0, 0.0, -0.1))
+			await _film(part, _grave_at(), Vector3(2.3, 1.65, 2.0), Vector3(0.0, -0.1, -0.1))
 		"commonfilm":                                    # from the bier into the common grave
 			await _morning(3, 10.75, 5)
 			await _until_one_lands()
