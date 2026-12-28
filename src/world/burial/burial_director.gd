@@ -440,6 +440,8 @@ func _prop(root: Node3D, path: String, spot: Vector2, yaw: float) -> Node3D:
 	root.add_child(n)
 	n.global_position = world(spot)
 	n.rotation.y = yaw
+	if ground_from_field and n is BurialEarth:            # rim and heap lie as the churchyard slopes
+		(n as BurialEarth).fit_ground(func(at: Vector2) -> float: return HeightField.shared().height_at(at.x, at.y))
 	return n
 
 
@@ -531,6 +533,7 @@ func _keep_common(seen_matters: bool, h: float) -> void:
 	elif not active and seen_matters and not unseen(common.global_position, SCENE_RADIUS_M):
 		return                                # the morning is over with work left: it is made good behind the player's back
 	common.set(&"depth", want_depth)
+	common.set(&"covered", mini(facts.common_before if active else total, 60))      # yesterday's lie under earth
 	common.set(&"dead", mini(total, 60))
 	common.set(&"earth", BurialRules.common_earth(facts, h) if active else 1.0)
 
@@ -649,6 +652,8 @@ func landing() -> Transform3D:
 	var base: Transform3D = Transform3D(Basis(Vector3.UP, c.yaw + global_rotation.y), world(c.at))
 	if common != null and common.has_method(&"landing"):
 		var spot: Transform3D = common.call(&"landing", common_in)
+		if common is CommonGrave:                          # its places are those of the finished grave
+			spot.origin.y += CommonGrave.DEEP_M - CommonGrave.metres(_common_depth)
 		return base * spot
 	return base.translated(Vector3.DOWN * PIT_DEPTH_M)
 

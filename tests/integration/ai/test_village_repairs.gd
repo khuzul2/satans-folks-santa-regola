@@ -209,6 +209,7 @@ func test_a_mourner_turns_the_head_by_the_body_worn() -> void:
 	if burial == null:
 		return
 	BurialRules.forced = 1
+	BurialRules.forced_hour = 9.6                              # they stand at the grave
 	await frames(120)
 	var checked: int = 0
 	for i: int in range(burial.mourners.size()):
@@ -217,5 +218,6 @@ func test_a_mourner_turns_the_head_by_the_body_worn() -> void:
 			checked += 1
 			assert_eq(model, "%s.glb" % burial._plan[i].worn, "the body the rule reads is the one worn")
 	BurialRules.forced = -1
+	BurialRules.forced_hour = -1.0
 	print("[REPAIR] %d mourners in village bodies of %d, director %s" % [checked, burial.mourners.size(), d != null])
 	assert_true(checked > 0, "mourners in village bodies")
