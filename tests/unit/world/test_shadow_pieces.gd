@@ -5,25 +5,24 @@ extends TestCase
 const DIR: String = "res://scenes/world/buildings/%s"
 
 
-func test_every_baked_mesh_casts_the_same_triangles_from_its_pieces() -> void:
+func test_every_baked_mesh_casts_the_same_triangles_from_its_saved_pieces() -> void:
 	var seen: int = 0
 	var split_up: int = 0
 	var levels: int = 0
 	for file: String in DirAccess.get_files_at(DIR % ""):
-		if not file.ends_with("_mesh.res"):
+		if not file.ends_with(ShadowPieces.MESH_END):
 			continue
 		var source: ArrayMesh = load(DIR % file) as ArrayMesh
-		var pieces: Array = ShadowPieces.pieces_of(source)
-		var meshes: Array[ArrayMesh] = []
-		for entry: Variant in pieces:
-			var piece: Dictionary = entry
-			meshes.append(piece["mesh"])
-		assert_eq(_faces(meshes), _faces([source]), file + ": same triangles, winding and culled side")
+		var pieces: ShadowSet = load(ShadowPieces.set_path(DIR % file)) as ShadowSet
+		assert_true(pieces != null, file + ": baked with its shadow pieces (tools/world/bake_buildings.gd)")
+		if pieces == null:
+			continue
+		assert_true(_faces(pieces.pieces) == _faces([source]), file + ": same triangles, winding and culled side")
 		var kept: Array[int] = _levels([source])
-		assert_eq(_levels(meshes), kept, file + ": distance levels kept")
+		assert_eq(_levels(pieces.pieces), kept, file + ": distance levels kept")
 		levels += kept.size()
 		seen += 1
-		if pieces.size() > 1:
+		if pieces.pieces.size() > 1:
 			split_up += 1
 	assert_true(seen >= 20, "baked meshes found")
 	assert_true(split_up >= 10, "wide meshes are cut up")
@@ -76,13 +75,16 @@ func _faces(meshes: Array) -> PackedStringArray:
 	return out
 
 
+## The corners of every distance level.
 func _levels(meshes: Array) -> Array[int]:
 	var out: Array[int] = []
 	for m: ArrayMesh in meshes:
 		for s: int in m.get_surface_count():
-			for lod: Variant in RenderingServer.mesh_get_surface(m.get_rid(), s).get("lods", []):
+			var surface: Dictionary = RenderingServer.mesh_get_surface(m.get_rid(), s)
+			var bytes: int = 2 if surface["vertex_count"] <= 65536 else 4
+			for lod: Variant in surface.get("lods", []):
 				var entry: Dictionary = lod
 				var data: PackedByteArray = entry["index_data"]
-				out.append(data.size())
+				out.append(data.size() / bytes)
 	out.sort()
 	return out
