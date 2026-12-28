@@ -215,3 +215,22 @@ func test_weapons_taken_away_during_a_blow_leave_nothing_of_it() -> void:
 	await _run(60)
 	assert_true(_fist().distance_to(at_rest) < SAME_M, "the fist at the lantern (%.4f m off)" % _fist().distance_to(at_rest))
 	assert_false(_p.combat.is_busy(), "the player is free again")
+
+
+## In the night the arms' own faint light is as warm as it was approved; by day it is a grey just as bright (the grade kept its warmth on the
+## side of a hand that is turned away from the sky: orange streaks with no flame near), in the player's rig too.
+func test_the_arms_own_light_is_grey_by_day() -> void:
+	var warm: Color = CombatFeel.new().arms_fill_color
+	for hour: float in [19.0, 23.0, 2.0, 5.0]:
+		assert_true(FpRig.fill_color(warm, hour).is_equal_approx(warm), "warm at %.0f" % hour)
+	for hour: float in [7.5, 12.0, 17.5]:
+		var c: Color = FpRig.fill_color(warm, hour)
+		assert_true(is_equal_approx(c.r, c.g) and is_equal_approx(c.g, c.b), "grey at %.1f: %s" % [hour, c])
+		assert_almost(MoodGrade._lum(c.srgb_to_linear()), MoodGrade._lum(warm.srgb_to_linear()), 0.002, "as bright at %.1f" % hour)
+	await _setup(false)
+	for at: Vector2 in [Vector2(12.0, 0.0), Vector2(23.0, warm.r - warm.b)]:
+		Clock.set_hour(at.x)
+		await _tree.physics_frame
+		await _tree.physics_frame
+		var now: Color = _p.combat.rig.arms_fill.light_color
+		assert_almost(now.r - now.b, at.y, 0.002, "in the rig at %.0f" % at.x)

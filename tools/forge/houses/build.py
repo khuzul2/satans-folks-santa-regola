@@ -13,6 +13,7 @@ from shapely.geometry import LineString, Polygon
 from shapely.ops import unary_union
 
 import church
+import churchyard
 import layout
 import market_cross
 import masonry
@@ -632,7 +633,8 @@ def write(path, surfaces):
 
 # What has no plan of a house: its own module builds it.
 OWN = {"poi_church": lambda: church.build(Forge(church.house())), "poi_church_nave": lambda: nave.build(Forge(layout.House("nave", [], 1, [], 0.0, (), 2210))), "door_church": lambda: church.moving_door(Forge(layout.House("door", [], 1, [], 0.0, (), 118))),
-       "poi_square": lambda: market_cross.build(Forge(layout.House("poi_square", [], 0, [], 0.0, None, 902)))}
+       "poi_square": lambda: market_cross.build(Forge(layout.House("poi_square", [], 0, [], 0.0, None, 902))),
+       "poi_church__yard": lambda: churchyard.build(Forge(layout.House("yard", [], 0, [], 0.0, None, 3311)), os.environ.get("YARD_FENCE", "wood"))}
 
 
 def main(ids):

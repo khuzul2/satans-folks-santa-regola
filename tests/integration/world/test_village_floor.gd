@@ -3,7 +3,7 @@ extends TestCase
 ## cover it: nobody may fall through the yard, and there is ground everywhere in the village.
 
 const MAIN: String = "res://scenes/main.tscn"
-const YARD: Rect2 = Rect2(-12.5, -48.0, 25.0, 22.0)          # inside the iron fence, world metres
+const YARD: Rect2 = Rect2(-12.5, -48.0, 25.0, 22.0)          # inside the fence, world metres
 const VILLAGE: Rect2 = Rect2(-60.0, -60.0, 120.0, 120.0)
 const WALK: Array[Vector2] = [Vector2(9.0, -34.0), Vector2(9.0, -28.0), Vector2(8.2, -29.6), Vector2(9.8, -26.6), Vector2(8.2, -26.6), Vector2(9.0, -33.0)]
 const WALK_FRAMES: int = 420
@@ -12,7 +12,7 @@ const COVER: Rect2 = Rect2(6.75, -31.25, 4.5, 6.27)
 const ROUND_IT: float = 0.6
 const LEDGE: float = 0.06              # what a foot does not notice
 const PROP: float = 0.3                # higher than this it is a wall or a stone, not the floor
-const FENCE_Z: float = -26.0           # the iron fence stands on a foot of its own, 0.2 m high
+const FENCE_Z: float = -26.0           # the fence stands on a low bank of its own
 const FENCE_HALF: float = 0.45
 ## The people of a burial stand here (world metres; kept_free in content_src/world/graves.json).
 const BURIAL: Rect2 = Rect2(-12.5, -37.5, 5.0, 5.0)

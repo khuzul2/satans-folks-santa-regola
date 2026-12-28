@@ -66,32 +66,6 @@ func test_what_is_set_down_lies_lower() -> void:
 	assert_almost(_scatter.out_pos[1].y, 10.0, 0.001, "the other stays")
 
 
-## P3-89: a rock on a slope is let in by the drop of the ground over its own foot, never past 60 % of its height.
-func test_rocks_are_let_into_the_slope() -> void:
-	assert_true(_scatter.scatter() > 0, "scatter")
-	var rocks: int = 0
-	var lowered: int = 0
-	for i: int in range(_scatter.out_species.size()):
-		var species: String = _scatter.species_names[_scatter.out_species[i]]
-		if not species.begins_with("rock-"):
-			continue
-		rocks += 1
-		var p: Vector3 = _scatter.out_pos[i]
-		var down: float = _field.height_at(p.x, p.z) - p.y
-		var height: float = _scatter.rock_outline(species)["height"]
-		lowered += 1 if down > 0.01 else 0
-		assert_true(down > -0.01 and down <= VegetationScatter.DEEPEST_SHARE * height * _scatter.out_scale[i] + 0.01,
-				"%s at %.2f, %.2f: %.2f m down" % [species, p.x, p.z, down])
-		# every side of the foot reaches the ground, unless the rock is in as far as it may go
-		if down < VegetationScatter.DEEPEST_SHARE * height * _scatter.out_scale[i] - 0.01:
-			var foot: PackedVector3Array = _scatter.rock_outline(species)["foot"]
-			for corner: Vector3 in foot:
-				var at: Vector3 = Basis(Vector3.UP, _scatter.out_yaw[i]) * (corner * _scatter.out_scale[i])
-				var gap: float = p.y + at.y - _field.height_at(p.x + at.x, p.z + at.z)
-				assert_true(gap <= maxf(at.y, 0.0) + 0.01, "%s at %.2f, %.2f: a side hangs %.2f m" % [species, p.x, p.z, gap])
-	assert_true(rocks > 200 and lowered > 100, "%d rocks, %d let in" % [rocks, lowered])
-
-
 ## The committed data: what the recipe moves stands at its new place on the ground, and no more at the old one.
 func test_what_is_moved_stands_at_its_new_place() -> void:
 	for entry: Variant in JsonUtil.get_array(_scatter.recipe, "move"):
@@ -109,10 +83,7 @@ func test_what_is_moved_stands_at_its_new_place() -> void:
 				there += 1
 				var ground: float = _field.height_at(goal.x, goal.y)
 				var y: float = JsonUtil.get_float(item, "y")
-				if str(a[0]).begins_with("rock-"):    # a rock on a slope stands lower (P3-89)
-					assert_true(y <= ground + 0.01 and y > ground - 4.0, "%s stands on the ground" % a[0])
-				else:
-					assert_almost(y, ground, 0.01, "%s stands on the ground" % a[0])
+				assert_almost(y, ground, 0.01, "%s stands on the ground" % a[0])
 		assert_eq(there, 1, "one %s at %s" % [a[0], goal])
 		assert_eq(left, 0, "no %s at %s any more" % [a[0], old])
 

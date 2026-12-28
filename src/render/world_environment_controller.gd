@@ -64,6 +64,7 @@ var tuning: LightTuning
 var mood: MoodTuning
 var autumn: AutumnTuning
 var frost: float = 0.0                    # LORE-5: the g_frost written last
+var sky_moon: Vector4 = Vector4(0.0, 1.0, 0.0, 0.0)   # LOOK-6: where the moon stands in the sky and, last, how much of it is seen (0-1)
 var inside_weight: float = 0.0           # MOOD-16: 0 outside, 1 indoors (InsideColours)
 var leaf: LeafGreenTuning
 var grass: GrassField = null
@@ -327,6 +328,7 @@ func apply_hour(hour: float, delta: float = 0.0) -> void:
 	_write_environment(eff)
 	_sky_dome.sync(sky_material, SkyDome.cloud_weight(hour, night_glow_weight(hour, tuning), tuning), SkyDome.cloud_drift(hour, tuning),
 			moonlit_weight(), tuning, load(FarHaze.TUNING_PATH) as FarLandTuning)
+	_write_sky_moon()
 	_write_sky_water()
 	_apply_flash(delta)
 
@@ -670,6 +672,13 @@ func _shadow_tinted(c: Color) -> Color:
 		return c
 	var t: Color = _shown_grade.fog_tint * (c.get_luminance() / maxf(_shown_grade.fog_tint.get_luminance(), 0.001))
 	return c.lerp(t, _shown_grade.fog_tint_mix)
+
+
+## LOOK-6: the moon in the sky stands where its light comes from.
+func _write_sky_moon() -> void:
+	var at: Vector3 = moon.global_basis.z
+	sky_moon = Vector4(at.x, at.y, at.z, SkyDome.moon_shown(moonlit_weight(), lerpf(_grade_from, _grade_to, _smooth(_grade_t))))
+	RenderingServer.global_shader_parameter_set(&"g_sky_moon", sky_moon)
 
 
 ## MOOD-6: how bright the sky really seen is beside an overcast noon's, for the water that mirrors it. The exposure

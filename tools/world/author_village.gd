@@ -67,6 +67,12 @@ const OWN_MOUND: Array[String] = ["grave_cross_a", "grave_cross_b", "grave_cross
 const CRYPT_AT: Vector3 = Vector3(9.0, 0.0, 9.885)
 const CRYPT_COVER: Vector3 = Vector3(4.5, 0.4, 6.27)
 const GRAVE_CROSS_SOLID: Vector3 = Vector3(0.5, 0.95, 0.22)
+## The churchyard's gate (GATE, wooden_gate and iron_gate in tools/forge/houses/churchyard.py): its posts, and where its open leaves hang (x, z).
+const GATE_POST: Vector3 = Vector3(0.36, 1.8, 0.36)
+const GATE_POST_AT: Vector2 = Vector2(2.11, 12.325)
+const GATE_HINGE: Vector2 = Vector2(2.06, 12.14)       # on the yard's side of the posts, so that the whole opening stays free
+const GATE_LEAF: Vector3 = Vector3(0.10, 1.2, 1.62)
+const GATE_LEAF_TURN: float = 0.209                    # radians past the right angle; as LEAF_OPEN in tools/forge/houses/churchyard.py
 ## Running numbers of the pieces whose names saves, rules and tests know.
 const FIRST_SQUARE_LANTERN: int = 5
 const ALTAR_LIGHT: int = 68
@@ -735,20 +741,37 @@ func _mounds(b: VillageBuilder, graves: Array) -> void:
 				yaw + (VillageBuilder.hash01(i, 7, 2) - 0.5) * 14.0 + (180.0 if VillageBuilder.hash01(i, 1, 9) < 0.5 else 0.0), 0.9 + 0.2 * VillageBuilder.hash01(i, 4, 4))
 
 
+## The solids of the churchyard's gate: its posts and its two leaves, which stand open into the yard.
+func _yard_gate(b: VillageBuilder) -> void:
+	var body: StaticBody3D = StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.name = "extra_gate_solid"
+	b.root.add_child(body)
+	body.owner = b.root
+	for way: float in [-1.0, 1.0]:
+		var pillar: BoxShape3D = BoxShape3D.new()
+		pillar.size = GATE_POST
+		_add_tower_shape(b, body, pillar, Vector3(way * GATE_POST_AT.x, GATE_POST.y * 0.5, GATE_POST_AT.y))
+		var leaf: BoxShape3D = BoxShape3D.new()
+		leaf.size = GATE_LEAF
+		var turn: float = way * GATE_LEAF_TURN
+		_add_tower_shape(b, body, leaf, Vector3(way * GATE_HINGE.x, GATE_LEAF.y * 0.5, GATE_HINGE.y) + Vector3(sin(turn), 0.0, -cos(turn)) * GATE_LEAF.z * 0.5)
+		(body.get_child(-1) as Node3D).rotation.y = -turn
+
+
 func _churchyard(b: VillageBuilder) -> void:
-	# Iron fence round the yard, a gate in front of the great doors, a path of cobbles.
+	# A fence round the yard, open before the great doors. What one sees of it is forged (tools/forge/houses/churchyard.py), the kit's
+	# pieces give the collision.
 	var x0: float = -13.0
 	var x1: float = 13.0
 	var z_front: float = 12.0
 	var x: float = x0 + 0.5
 	while x < x1:
-		var gate: bool = absf(x) < 1.6
-		if gate:
-			if absf(x) < 0.6:
-				b.mod("gy/iron-fence-border-gate", Vector3(x, 0.0, z_front), 180.0)
-		else:
+		if absf(x) > 1.6:
 			b.mod("gy/iron-fence-border", Vector3(x, 0.0, z_front), 180.0)
 		x += 1.0
+	_yard_gate(b)
 	var z: float = -9.5
 	while z < z_front:
 		b.mod("gy/iron-fence-border", Vector3(x0, 0.0, z), 90.0)

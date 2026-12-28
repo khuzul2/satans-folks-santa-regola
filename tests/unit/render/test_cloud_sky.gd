@@ -1,5 +1,5 @@
 extends TestCase
-## LOOK-7 (clouds only): soft pale clouds by day instead of the even gradient, fainter at dawn and dusk, none at night.
+## LOOK-7 (clouds only): a heavy, torn cloud cover by day instead of the even gradient, fainter at dawn and dusk, none at night.
 ## controller.sky_material stays the ProceduralSkyMaterial others read; the clouds drift with the clock's hour.
 
 const ENVIRONMENT: String = "res://scenes/world/environment.tscn"
@@ -73,3 +73,21 @@ func test_the_clouds_move_with_the_clock_in_steps_and_not_with_time() -> void:
 		code += line.get_slice("//", 0) + "\n"
 	var word: RegEx = RegEx.create_from_string("\\bTIME\\b")
 	assert_null(word.search(code))
+
+
+func test_the_cloud_cover_leaves_the_mean_light_of_the_sky_as_it_was() -> void:
+	var tex: Texture2D = _sky().get_shader_parameter(&"cloud_tex")
+	assert_not_null(tex, "the cloud picture")
+	var picture: Image = Image.load_from_file(ProjectSettings.globalize_path(SkyDome.CLOUDS))
+	picture.resize(256, 64, Image.INTERPOLATE_BILINEAR)
+	var darkest: float = 9.0
+	var brightest: float = 0.0
+	for y: int in range(2, 64, 6):
+		var row: float = 0.0
+		for x: int in 256:
+			var shade: float = pow(picture.get_pixel(x, y).r, 2.0) * 4.0
+			row += shade / 256.0
+			darkest = minf(darkest, shade)
+			brightest = maxf(brightest, shade)
+		assert_almost(row, 1.0, 0.08, "row %d" % y)
+	assert_true(darkest < 0.75 and brightest > 1.4, "torn, not even: %.2f to %.2f" % [darkest, brightest])

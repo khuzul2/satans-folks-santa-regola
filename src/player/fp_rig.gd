@@ -106,6 +106,7 @@ var crank_hand_local: Vector3 = Vector3.ZERO
 var crank_axle_local: Vector3 = Vector3.ZERO     # P2-J: the axle of the winding handle (the weapon frame); the handle prop turns about it
 var crank_prop: Node3D                           # the handle itself, drawn while the crank turns: the left fist closes round its knob
 var weapon_fill: OmniLight3D
+var arms_fill: OmniLight3D             # the arms' own faint light (fill_color)
 var viewmodel_params: Vector4 = Vector4.ZERO   # P3-G: shaders/inc/viewmodel.gdshaderinc (x = 0: off)
 ## P2-B: pressed to a wall, the weapon is drawn back toward the body and its tip raised so that it does not poke through. PlayerCombat
 ## switches it off while the blade strikes (the sweep then meets the wall and the swing stops there).
@@ -203,11 +204,11 @@ func setup(c: CombatFeel = null, player_tuning: PlayerTuning = null) -> void:
 	weapon_fill.position = feel.weapon_fill_pos
 	weapon_fill.light_energy = 0.0
 	add_child(weapon_fill)
-	var arms_fill: OmniLight3D = OmniLight3D.new()
+	arms_fill = OmniLight3D.new()
 	arms_fill.name = "ArmsFill"
 	arms_fill.light_cull_mask = FpArms.LAYER_MASK
 	arms_fill.shadow_enabled = false
-	arms_fill.light_color = feel.arms_fill_color
+	arms_fill.light_color = fill_color(feel.arms_fill_color, Clock.now_hours())
 	arms_fill.omni_range = feel.arms_fill_range
 	arms_fill.omni_attenuation = 1.0
 	arms_fill.light_energy = feel.arms_fill_energy
@@ -720,6 +721,20 @@ func _keep_anchor() -> void:
 func _physics_process(_delta: float) -> void:
 	if view != null:
 		view.transform = Transform3D.IDENTITY
+	if arms_fill != null:
+		var now: Color = fill_color(feel.arms_fill_color, Clock.now_hours())
+		if not arms_fill.light_color.is_equal_approx(now):
+			arms_fill.light_color = now
+
+
+## The arms' own faint light at `hour`: `warm` in the night, a grey just as bright by day. Where a hand turns away from the day sky this light
+## is the strongest there, and its warmth on warm skin was enough for the grade to keep it: orange streaks without any flame near. The hours
+## are those of the people's day (people_day_factor in shaders/master_skin.gdshader).
+static func fill_color(warm: Color, hour: float) -> Color:
+	var day: float = smoothstep(5.2, 7.5, hour) * (1.0 - smoothstep(17.5, 19.0, hour))
+	var linear: Color = warm.srgb_to_linear()
+	var grey: float = linear.r * 0.2126 + linear.g * 0.7152 + linear.b * 0.0722
+	return linear.lerp(Color(grey, grey, grey), day).linear_to_srgb()
 
 
 func _process(_delta: float) -> void:

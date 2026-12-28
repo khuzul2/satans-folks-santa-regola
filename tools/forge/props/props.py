@@ -725,6 +725,85 @@ def well(t):
     t.box((0, 0.27, -0.42), (1.12, 0.03, 0.42), (0, 4, 0), across=0.15)
 
 
+def rod(t, path, r, tone, sides=4):
+    """A hazel rod along `path` (n, 3), `r` thick at each of its points, with the grain of an old board."""
+    path, r = np.asarray(path, float), np.asarray(r, float)
+    p, n, uv = PIECE["plank_0"]
+    flat = n[:, 1] > 0.8
+    place, *_ = np.linalg.lstsq(np.c_[p[flat][:, [0, 2]], np.ones(flat.sum())], uv[flat], rcond=None)
+    way = np.gradient(path, axis=0)
+    way /= np.linalg.norm(way, axis=1, keepdims=True)
+    side = np.cross((0, 1, 0), way)
+    side /= np.linalg.norm(side, axis=1, keepdims=True)
+    up = np.cross(way, side)
+    a = np.arange(sides + 1) * 2 * math.pi / sides + math.pi / 4
+    out = side[:, None] * np.cos(a)[None, :, None] + up[:, None] * np.sin(a)[None, :, None]
+    ring = path[:, None] + out * r[:, None, None]
+    along = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
+    x, z = t.rng.uniform(-0.95, 0.9 - along[-1]) if along[-1] < 1.8 else -0.95, t.rng.uniform(-0.07, 0.01)
+    spot = np.array([[np.array([x + along[i] * min(1.0, 1.85 / along[-1]), z + 0.014 * j, 1]) @ place for j in range(sides + 1)] for i in range(len(path))])
+    q, m, w = [], [], []
+    for i in range(len(path) - 1):
+        for j in range(sides):
+            quad = [(i, j), (i, j + 1), (i + 1, j + 1), (i, j), (i + 1, j + 1), (i + 1, j)]
+            corner = [ring[c] for c in quad]
+            if np.cross(corner[1] - corner[0], corner[2] - corner[0]) @ (out[i, j] + out[i, j + 1]) < 0:
+                quad = quad[::-1]
+            q += [ring[c] for c in quad]
+            m += [out[c] for c in quad]
+            w += [spot[c] for c in quad]
+    for i, turned in ((0, -1), (len(path) - 1, 1)):
+        for j in range(1, sides - 1):
+            fan = [ring[i, 0], ring[i, j], ring[i, j + 1]]
+            order = (0, 1, 2) if np.cross(fan[1] - fan[0], fan[2] - fan[0]) @ (way[i] * turned) > 0 else (0, 2, 1)
+            q += [fan[o] for o in order]
+            m += [way[i] * turned] * 3
+            w += [spot[i, 0]] * 3
+    t.parts.append((np.array(q), np.array(m), np.array(w), np.full(len(q), tone)))
+
+
+def wattle(high, torn=0.0, closed=False):
+    """A panel of woven fence, 2 m along X with rods that reach into the next one: stakes driven into the ground, hazel rods in and out between them.
+    `torn`: so much of it has come undone; `closed`: it ends in a stout post at +X."""
+    def make(t):
+        rng = t.rng
+        spots = np.linspace(-0.96, 0.96, 7) + rng.normal(0, 0.012, 7)
+        lean = np.radians(rng.normal(0, 1.6, 7) + (rng.normal(0, 5, 7) if torn else 0))
+        fall = -9.0 if torn else 0.0                                                # degrees: a torn panel leans to its back
+        for k, x in enumerate(spots):
+            stout = closed and k == 6
+            thick = 0.042 if stout else rng.uniform(0.019, 0.026)
+            tall = high + rng.uniform(0.07, 0.21) + 0.25
+            basis = turn(fall, 0, 0) @ turn(rng.normal(0, 1.5), 0, 90 - np.degrees(lean[k]))
+            t.put("pole_%d" % rng.integers(2), basis @ (tall / 2 - 0.25, 0, 0) + (x, 0, 0), basis, t.tone(0.42, 0.06), (tall / 1.51, thick / 0.028, thick / 0.028))
+        steps = np.sort(np.concatenate([spots, (spots[1:] + spots[:-1]) / 2]))
+        wave = np.zeros(len(steps) + 2)
+        y, row = 0.045, 0
+        while y < high:
+            r = rng.uniform(0.0125, 0.0195)
+            full = y / high
+            wave = wave * 0.92 + np.convolve(rng.normal(0, 0.007, len(wave) + 2), (0.25, 0.5, 0.25), "valid")
+            first, last = -1.075 + rng.uniform(0, 0.05), 0.985 if closed else 1.075 - rng.uniform(0, 0.05)
+            if torn and rng.uniform() < torn * (0.35 + 1.3 * full):
+                last = rng.uniform(-0.7, 0.8)
+            elif full > 0.86 and rng.uniform() < 0.4:
+                last = rng.uniform(0.0, 0.9)
+            xs = np.r_[first, steps[(steps > first + 0.04) & (steps < last - 0.04)], last]
+            hold = np.interp(xs, spots, np.arange(7))
+            across = np.where((xs < spots[0]) | (xs > spots[-1]), 0.5, 1.0) * np.cos(math.pi * (hold + row)) * (0.021 + r)
+            ys = y + np.interp(xs, np.r_[-1.1, steps, 1.1], wave) + full * 0.012 * np.sin(2.1 * xs + 0.6)
+            shift = np.interp(xs, spots, np.tan(lean)) * y                      # the stakes lean, and the rods with them
+            ends = np.zeros(len(xs))
+            if last < 0.9 and not closed:
+                ends[-1], across[-1] = rng.normal(0.0 if not torn else -0.09, 0.03), across[-1] + rng.normal(0, 0.05)      # a loose end
+            across = across + np.tan(np.radians(fall)) * ys
+            path = np.stack([xs + shift, np.maximum(ys + ends, 0.0), across + rng.normal(0, 0.002, len(xs))], 1)
+            rod(t, path, r * np.linspace(1.14, 0.66, len(xs))[:: 1 if row % 2 else -1], t.tone(0.50, 0.14))
+            y += r * (1.62 + (0.8 * rng.uniform() if full > 0.8 else 0.0)) * (1 + 1.6 * torn * rng.uniform())
+            row += 1
+    return make
+
+
 def benchlike(t):
     t.put("stool", (0, 0, 0), None, 0.5)
 
@@ -738,7 +817,8 @@ THINGS = {
     "woodshed": woodshed, "plank_stack": plank_stack, "boards_leaning": boards_leaning, "trough": trough, "sacks": sacks,
     "sack_one": scan("sack_1", size=1.05), "sack_full": scan("sack_0"), "tool_spade": spade, "market_stall": market_stall, "stall_cart": stall_cart,
     "wagon": wagon, "cart_broken": cart_broken, "wheelbarrow": wheelbarrow, "hen_coop": hen_coop, "hay_bundle": hay_bundle, "straw_heap": straw_heap,
-    "straw_patch": lambda t: trodden(t, (0.85, 0.66), 560, 6), "well": well, "rope_coil": rope_coil}
+    "straw_patch": lambda t: trodden(t, (0.85, 0.66), 560, 6), "well": well, "rope_coil": rope_coil,
+    "wattle_fence_a": wattle(1.10), "wattle_fence_b": wattle(0.98), "wattle_fence_broken": wattle(0.92, torn=0.45), "wattle_fence_end": wattle(1.05, closed=True)}
 UNIT = {"market_stall": 1 / 2.2, "well": 1 / 2.0, "hay_bundle": 1 / 1.6}       # they stand in for pieces of the kit that are set at 2.2, 2 and 1.6 times their size
 
 
