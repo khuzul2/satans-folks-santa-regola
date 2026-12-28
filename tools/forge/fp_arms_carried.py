@@ -94,7 +94,10 @@ SCALE = 1.25                       # CombatFeel.arms_scale
 SHOULDER_MID = np.array([0.0, -0.20, 0.03])      # CombatFeel.shoulder_mid (camera space)
 FOREARM_ROLL_SHARE = 0.6           # FpArms.FOREARM_ROLL_SHARE
 REACH_MARGIN = 0.985               # CombatFeel.reach_margin
-ARROW_REST = (0.0, 0.025, 0.0)     # PlayerRanged._update_visuals: rest_point
+# PlayerRanged.ARROW_REST: beside the bow's grip. The string hand of the stored states was solved with the arrow at (0, 0.025, 0) and then turned with it about the string,
+# by 14.0, 5.4 and 4.8 degrees (nocked, half drawn, drawn), found by trying until test_fp_carried saw no skin inside the arrow anywhere in the draw; arm, screen and
+# wrist_deg of these three were read back from the game.
+ARROW_REST = (0.0255, 0.027, -0.002)
 
 # The viewmodel shader is a pinhole again: v.z is pushed back by ref * (f - 1) and xy scaled by f * VM_SCALE, f = tan(world/2) / tan(vm/2).
 _TW, _TV = math.tan(math.radians(WORLD_FOV_DEG / 2)), math.tan(math.radians(VM_FOV_DEG / 2))
@@ -105,7 +108,7 @@ CAM_TAN = _TW / (VM_F * VM_SCALE)      # half height at depth 1 of the equivalen
 SKEL_TO_CAM = np.array([[-1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, 1.0, 0.0]])      # Blender skeleton axes -> game camera axes (x right, y up, -z ahead)
 CAM_TO_BL = np.array([[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]])         # game camera axes -> Blender world axes for the renders
 MIRROR = np.array([-1.0, 1.0, 1.0])
-STRING_R = 0.0025                  # the string is a box of 3.5 mm (its corners lie 2.5 mm out)
+STRING_R = 0.0025                  # the string is a cord of 4 mm (PlayerRanged.STRING_RADIUS_M) and a little air
 LIMITS = {"flexion": 50.0, "extension": 45.0, "radial": 15.0, "ulnar": 30.0, "twist": 85.0}
 MAX_STRETCH = 3.0
 STRETCH_MIN_EDGE = 0.004           # as tests/integration/combat/test_fp_mesh_sane.gd

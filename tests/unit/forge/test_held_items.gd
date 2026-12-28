@@ -70,11 +70,6 @@ func test_lengths_match_the_art_direction_table() -> void:
 		var node: Node3D = _spawn(HELD_DIR + id + ".tscn")
 		var box: AABB = _mesh_aabb(node)
 		var want: float = AD_LENGTH[id]
-		if id == "torch":
-			want = 0.65     # measured without the flame mesh, which the report records as body_length_m
-			var body: float = _num(_report("res://assets/forged/held/torch.json"), "body_length_m")
-			assert_true(absf(body - want) / want <= TOLERANCE, "torch body %f" % body)
-			continue
 		var err: float = absf(_longest(box) - want) / want
 		assert_true(err <= TOLERANCE, "%s measured %f vs AD %f (%.1f%%)" % [id, _longest(box), want, err * 100.0])
 

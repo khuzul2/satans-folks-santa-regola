@@ -9,7 +9,7 @@ from scipy.interpolate import PchipInterpolator
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "lantern"))
 from shape import TAU, Pieces, flat, rough, sweep  # noqa: E402
-from noise3 import fbm, value  # noqa: E402
+from noise3 import fbm  # noqa: E402
 
 
 def curve(*knots):

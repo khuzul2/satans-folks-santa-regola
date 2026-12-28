@@ -3,49 +3,43 @@
   "bounds": {
     "max": [
       0.25,
-      0.25,
-      0.0235
+      0.2501,
+      0.0216
     ],
     "min": [
-      -0.25,
-      -0.25,
-      -0.181
+      -0.2496,
+      -0.2493,
+      -0.1802
     ],
     "size": [
-      0.5,
-      0.5,
-      0.2045
+      0.4996,
+      0.4993,
+      0.2017
     ]
   },
-  "budget_triangles": 1600,
-  "bytes": 403044,
+  "budget_triangles": 24000,
+  "builder": "tools/forge/weapons/weapons.py",
+  "bytes": 808580,
   "file": "assets/forged/held/buckler.glb",
   "id": "buckler",
-  "kind": "library",
-  "length_error_pct": 0.0,
-  "length_m": 0.5,
+  "kind": "made",
+  "length_error_pct": -0.14,
+  "length_m": 0.4993,
   "length_ok": true,
   "markers": {
     "grip_main": [
       0.0,
       0.0,
-      -0.0
+      0.0
     ]
   },
   "materials": [
-    "held_iron",
-    "held_leather",
-    "held_timber"
+    "held_buckler_grip",
+    "held_buckler_metal"
   ],
-  "scale": 0.25,
-  "source": "quaternius-medieval-weapons/shield-round",
-  "source_dims": [
-    2.0,
-    0.6037,
-    2.0
-  ],
+  "source": "made: tools/forge/weapons (CC0, no third-party geometry)",
   "target_length_m": 0.5,
   "tolerance_pct": 3.0,
-  "triangles": 1530,
+  "triangles": 23604,
   "units": "metres, Y up, forward -Z (Godot)"
 }

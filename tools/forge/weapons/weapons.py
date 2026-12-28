@@ -5,13 +5,14 @@ import sys
 from pathlib import Path
 
 import bpy
-import numpy as np
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "lantern"))
 sys.path.insert(0, str(HERE))
 import finish  # noqa: E402
+import offhand  # noqa: E402
+import ranged  # noqa: E402
 import wrought  # noqa: E402
 from lantern import HELD, ROOT, lay_out, maps, save, thing  # noqa: E402
 
@@ -25,7 +26,15 @@ THINGS = {
     "club": (2048, {"grip_main": [0.0, 0.0, 0.0]}, {}),
     "arming_sword": (2048, {"grip_main": [0.0, 0.0, 0.0]}, {"blood_held_reach": 0.88}),
     "pitchfork": (2048, {"grip_main": [0.0, 0.0, 0.0], "grip_off": [0.0, 0.1705, 0.0]}, {}),
+    "bow": (2048, {"grip_main": [0.0, 0.0, 0.0], "grip_off": [0.0, 0.0, 0.1], "string_top": [0.0, 0.484, 0.1], "string_bottom": [0.0, -0.484, 0.1]}, {}),
+    "arrow": (1024, {"grip_main": [0.0, 0.0, 0.0]}, {}),
+    "crossbow": (2048, {"grip_main": [0.0, 0.0, 0.0], "grip_off": [-0.0096, -0.0463, -0.1971]}, {}),
+    "bolt": (1024, {"grip_main": [0.0, 0.0, 0.0]}, {}),
+    "torch": (2048, {"grip_main": [0.0, 0.0, 0.0], "flame": [0.0003, 0.4701, 0.0645]}, {}),
+    "buckler": (2048, {"grip_main": [0.0, 0.0, 0.0]}, {}),
 }
+SHAPES = {i: getattr(m, i) for m in (wrought, ranged, offhand) for i in THINGS if hasattr(m, i)}
+PAINT = {i: getattr(finish, i) for i in THINGS if hasattr(finish, i)} | ranged.PAINT | offhand.PAINT
 USUAL = {"puddle_amount": 0.0, "macro_variation": 0.0, "roughness": 1.0, "normal_scale": 1.0, "grime_amount": 0.0, "rough_floor": 0.0}
 OF_METAL = {"tint": "Color(0.64, 0.64, 0.66, 1)", "saturation": 0.35, "metallic": 1.0, "specular": 0.5, "roughness_min": 0.30, "vm_env_gain": 0.13}
 OF_GRIP = {"tint": "Color(0.56, 0.55, 0.54, 1)", "saturation": 0.35, "metallic": 0.0, "specular": 0.22, "roughness_min": 0.55}
@@ -46,13 +55,13 @@ def material(name: str, folder: str, metal: bool, more: dict) -> str:
     return "\n".join(out) + "\n"
 
 
-def settings(name: str, folder: Path) -> None:
+def settings(name: str, folder: Path, kinds: list) -> None:
     """How Godot is to read them: the model's two slots from the .tres files, the maps compressed and with mipmaps (without, they shimmer)."""
     p = HELD / f"{name}.glb.import"
     old = p.read_text(encoding="utf-8")
     a, b = old.index("_subresources="), old.index("gltf/naming_version")
     slots = ",\n".join('"held_%s_%s": {\n"use_external/enabled": true,\n"use_external/fallback_path": "%s",\n"use_external/path": "%s"\n}' % (name, k, f, f)
-                       for k in ("grip", "metal") for f in [f"res://assets/forged/materials/held/mat_held_{name}_{k}.tres"])
+                       for k in kinds for f in [f"res://assets/forged/materials/held/mat_held_{name}_{k}.tres"])
     p.write_text(old[:a] + '_subresources={\n"materials": {\n' + slots + "\n}\n}\n" + old[b:], encoding="utf-8", newline="\n")
     for f in ("albedo", "normal", "roughness", "metallic", "ao"):
         q = folder / f"{f}.webp.import"
@@ -86,11 +95,11 @@ def look(name: str, things: list, folder: Path) -> None:
 def build(name: str, to_look: bool) -> None:
     side, marks, more = THINGS[name]
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    rows = getattr(wrought, name)().rows
+    rows = SHAPES[name]().rows
     rows.sort(key=lambda r: r[1] not in METAL)
     parts = lay_out(rows, side)
     n = sum(k in METAL for _, k, _ in rows)
-    m = maps(parts, side, [(q.v, q.f) for q, _, _ in parts], getattr(finish, name)(), 0.03)
+    m = maps(parts, side, [(q.v, q.f) for q, _, _ in parts], PAINT[name](), 0.03)
     folder = TEXTURES / f"tex_held_{name}"
     folder.mkdir(parents=True, exist_ok=True)
     for f, key in (("albedo", "A"), ("normal", "N"), ("roughness", "R"), ("metallic", "M"), ("ao", "O")):
@@ -98,13 +107,14 @@ def build(name: str, to_look: bool) -> None:
         if key == "O" and side > 1024:
             p = p.resize((side // 2, side // 2), Image.BOX)
         p.save(folder / f"{f}.webp", quality=95 if key in "AN" else 90, method=4)
-    slots = {}
-    for kind, metal in (("metal", True), ("grip", False)):
-        slots[kind] = bpy.data.materials.new(f"held_{name}_{kind}")
+    things = []
+    for kind, metal, own, called in (("metal", True, parts[:n], name), ("grip", False, parts[n:], "Grip")):
+        if not own:
+            continue
         (MATERIALS / f"mat_held_{name}_{kind}.tres").write_text(material(f"held_{name}_{kind}", folder.name, metal, more), encoding="utf-8", newline="\n")
-    things = [thing(name, parts[:n], slots["metal"]), thing("Grip", parts[n:], slots["grip"])]
+        things.append(thing(called, own, bpy.data.materials.new(f"held_{name}_{kind}")))
     save(name, things, marks, None, "tools/forge/weapons/weapons.py")
-    settings(name, folder)
+    settings(name, folder, ["grip", "metal"] if n else ["grip"])
     if to_look:
         look(name, things, folder)
 

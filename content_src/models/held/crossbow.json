@@ -1,9 +1,0 @@
-{
-  "id": "crossbow",
-  "kind": "sculpt",
-  "builder": "crossbow",
-  "params": {},
-  "ad_row": "Crossbow",
-  "budget_triangles": 1600,
-  "target_length_m": 0.86
-}

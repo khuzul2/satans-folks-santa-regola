@@ -16,9 +16,7 @@ const MAT_DIR: String = "res://assets/forged/materials/"
 ## glTF material name of the forged mesh -> the shared kit material it takes (iron cage, pewter cap, wax).
 const MATERIALS: Dictionary[String, String] = {
 	"held_iron": "mat_iron.tres", "held_pewter": "mat_brass.tres", "held_wax": "mat_wax.tres",
-	"held_forged": "held/mat_held_forged.tres",
 	"held_lantern": "held/mat_held_lantern.tres",    # the lantern's iron with its bail and grip, one painted sheet (tools/forge/lantern)
-	"held_timber": "mat_timber.tres", "held_tow": "held/mat_held_tow.tres",     # P3-I: the stave and the pitch-soaked head of the sculpted torch
 }
 const HORN: String = "held/mat_lantern_horn.tres"
 const PANE_GLOW: float = 0.55       # the horn panes glow at this share of the flame's emission (P3-I)

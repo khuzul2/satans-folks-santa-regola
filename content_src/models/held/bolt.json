@@ -1,9 +1,0 @@
-{
-  "id": "bolt",
-  "kind": "sculpt",
-  "builder": "bolt",
-  "params": {},
-  "ad_row": "Bolt",
-  "budget_triangles": 1600,
-  "target_length_m": 0.37
-}

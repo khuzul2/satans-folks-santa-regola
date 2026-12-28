@@ -2,7 +2,7 @@ extends CaptureRunner
 ## P3-X proof: what the hands hold and wear, through the player's own camera: every weapon, the lantern and the buckler, by day, at
 ## night without a light, at night with the lantern, and in a closed room by one candle. Same staging every run, so before and after compare.
 ## `python tools/gd.py capture held_look --out <dir> --size=1920x1080 [--slots=0,1,..,7,buckler,buckler_front,lantern_down] [--conds=day,night,lantern,candle] [--mask=1] [--blood=1]`
-## --mask=1 adds a `_mask` shot (arms magenta, ash green, leather blue, the rest black) for tools that measure brightness.
+## --mask=1 adds a `_mask` shot (arms magenta, wood and grips green, metal blue, the rest black) for tools that measure brightness.
 
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
 const DT: float = 1.0 / 60.0
@@ -51,7 +51,7 @@ func _build_scene() -> void:
 	_p.camera.make_current()
 	BloodFx.ensure(world_root)
 	BloodFx.instance().set_process(false)
-	for part: Array in [["arm", Vector3(1.0, 0.0, 1.0)], ["ash", Vector3(0.0, 1.0, 0.0)], ["leather", Vector3(0.0, 0.0, 1.0)], ["other", Vector3.ZERO]]:
+	for part: Array in [["arm", Vector3(1.0, 0.0, 1.0)], ["grip", Vector3(0.0, 1.0, 0.0)], ["metal", Vector3(0.0, 0.0, 1.0)], ["other", Vector3.ZERO]]:
 		var flat: Shader = Shader.new()
 		flat.code = FLAT
 		var paint: ShaderMaterial = ShaderMaterial.new()
@@ -182,10 +182,10 @@ func _mask_shot(shot: String) -> void:
 			var key: String = "other"
 			if mat != null and mat.shader != null and mat.shader.resource_path.ends_with("master_skin.gdshader"):
 				key = "arm"
-			elif mat != null and mat.resource_name.begins_with("mat_held_ash"):
-				key = "ash"
-			elif mat != null and mat.resource_name.begins_with("mat_held_leather"):
-				key = "leather"
+			elif mat != null and mat.resource_name.ends_with("_grip"):
+				key = "grip"
+			elif mat != null and mat.resource_name.ends_with("_metal"):
+				key = "metal"
 			kept.append([mi, s, mi.get_surface_override_material(s)])
 			mi.set_surface_override_material(s, _paints[key])
 		mi.material_override = null

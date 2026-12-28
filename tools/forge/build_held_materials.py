@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Writes the kit materials of the sculpted first-person weapons (P3-I): assets/forged/materials/held/mat_held_<class>.tres.
+"""Writes kit materials of forged held things: assets/forged/materials/held/mat_held_<class>.tres. They dress the sleepers' tools and the candle holder of
+the Dream; the weapons, the torch, the buckler and the lantern have painted sheets of their own (tools/forge/weapons, tools/forge/lantern).
 
 Plain Python, deterministic. Every material is the master_world shader with a CC0 texture set already in the project (tex_iron = ambientCG
-Metal032, tex_cloth = ambientCG Fabric030, tex_rust = Poly Haven rusty_metal_02) or a set of tools/forge/paint_held_textures.py (ash, leather), sampled in
+Metal032, tex_rust = Poly Haven rusty_metal_02) or a set of tools/forge/paint_held_textures.py (ash, leather), sampled in
 object-space triplanar so a swung weapon does not swim the grain. Class names are the glTF material names of the models (held_<class>).
 Usage: python tools/forge/build_held_materials.py
 """
@@ -15,8 +16,7 @@ OUT = ROOT / "assets" / "forged" / "materials" / "held"
 
 ASH = {"tint": "Color(1.0, 1.0, 1.0, 1)", "saturation": 1.0, "metallic": 0.0, "specular": 0.15, "roughness": 1.0, "roughness_min": 0.75,
        "normal_scale": 0.7, "grime_amount": 0.3, "rough_floor": 0.3, "tile_metres": 0.30, "value_gain": 0.55}
-NO_METAL = {"tex_darkwood", "tex_cloth", "tex_ash", "tex_ash_long", "tex_leather"}     # sets without a metallic map
-ALONG_Z = {"crossbow", "bolt"}                                        # held models whose wood lies along Z
+NO_METAL = {"tex_ash", "tex_leather"}     # sets without a metallic map
 
 # class -> (texture set or None, shader parameters)
 MATS = {
@@ -27,22 +27,9 @@ MATS = {
     "shaft": ("tex_ash", {**ASH, "value_gain": 1.05}),
     # aged grey ash, matt: any sky shine on a round haft reads as a steel tube. The colour is in the painted set (paint_held_textures.py)
     "ash": ("tex_ash", ASH),
-    # the same with the grain along Z, for pieces that lie along Z (ALONG_Z)
-    "ash_long": ("tex_ash_long", {**ASH, "value_gain": 0.8}),
-    # the buckler's boards, front and back: dark, dirty wood, dry; as matt as the ash
-    "boards": ("tex_darkwood", {**ASH, "tint": "Color(1.0, 0.99, 0.97, 1)", "specular": 0.1, "normal_scale": 0.9, "grime_amount": 0.4, "value_gain": 1.3, "tile_metres": 0.42}),
-    # worn dark hide: creased, darkened by grease, paler where it is rubbed; matt
-    "leather": ("tex_leather", {"tint": "Color(1.0, 1.0, 1.0, 1)", "saturation": 1.0, "metallic": 0.0, "specular": 0.15, "roughness": 1.0, "roughness_min": 0.75,
-                                "normal_scale": 0.7, "grime_amount": 0.25, "rough_floor": 0.3, "tile_metres": 0.14, "value_gain": 1.3}),
-    # the crossbow's binding: darker than its stock, or the two melt into one shape at night
+    # dark, greasy hide
     "strap": ("tex_leather", {"tint": "Color(1.0, 1.0, 1.0, 1)", "saturation": 1.0, "metallic": 0.0, "specular": 0.15, "roughness": 1.0, "roughness_min": 0.75,
                               "normal_scale": 0.7, "grime_amount": 0.25, "rough_floor": 0.3, "tile_metres": 0.14, "value_gain": 0.65}),
-    # horn (nocks, nut): dark, glossy
-    "horn": (None, {"tint": "Color(0.155, 0.147, 0.136, 1)", "saturation": 1.0, "metallic": 0.0, "specular": 0.7, "roughness": 0.45, "roughness_min": 0.25,
-                    "grime_amount": 0.2, "rough_floor": 0.0}),
-    # tow and pitch of a torch head
-    "tow": ("tex_cloth", {"tint": "Color(0.255, 0.245, 0.228, 1)", "saturation": 0.6, "metallic": 0.0, "specular": 0.15, "roughness": 1.0, "roughness_min": 0.8,
-                          "normal_scale": 1.0, "grime_amount": 0.6, "rough_floor": 0.4, "tile_metres": 0.25}),
 }
 
 
@@ -78,25 +65,16 @@ if __name__ == "__main__":
 
 def remap_imports() -> None:
     """The external-material remap of the new slots in every sculpted held .glb.import (same mechanism as tools/import/held_materials.py)."""
-    import importlib.util
     import json
     import re
     root = Path(__file__).resolve().parents[2]
-    spec = importlib.util.spec_from_file_location("held_materials", root / "tools" / "import" / "held_materials.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
     held = root / "assets" / "forged" / "held"
-    own = {"held_forged": "mat_held_forged", "held_ash": "mat_held_ash", "held_leather": "mat_held_leather",
-           "held_horn": "mat_held_horn", "held_tow": "mat_held_tow", "held_timber": "mat_held_wood", "held_rust": "mat_held_rust",
-           "held_iron": "mat_held_steel"}
+    own = {"held_forged": "mat_held_forged", "held_timber": "mat_held_wood", "held_rust": "mat_held_rust", "held_iron": "mat_held_steel"}
     for jpath in sorted(held.glob("*.json")):
         item = json.loads(jpath.read_text(encoding="utf-8"))
         if "sculpt" not in str(item.get("source", "")):
             continue
-        mine = {**own, **mod.PER_ITEM.get(jpath.stem, {})}
-        mapping = {s: "res://assets/forged/materials/held/%s.tres" % mine[s] for s in item.get("materials", []) if s in mine}
-        if jpath.stem in ALONG_Z and "held_ash" in mapping:
-            mapping["held_ash"] = mapping["held_ash"].replace("mat_held_ash", "mat_held_ash_long")
+        mapping = {s: "res://assets/forged/materials/held/%s.tres" % own[s] for s in item.get("materials", []) if s in own}
         imp = held / (jpath.stem + ".glb.import")
         if mapping and imp.exists():
             block = '_subresources={\n"materials": {\n' + ",\n".join(

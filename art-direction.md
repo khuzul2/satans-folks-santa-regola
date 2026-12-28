@@ -176,12 +176,10 @@ The library mixes many styles. Use only these packs; anything else needs an entr
 | `quaternius-universal-base-characters` (10) | Every human and humanoid body, hair, beards | Textured | Forge (§5) |
 | `quaternius-universal-animation-library`, `-2` (43 clips each) | All humanoid animation | – | Use the file `mannequin-animations`, **not** `mannequin-animations-root-motion`, which has the same clip names. Imported once, shared |
 | `quaternius-animated-animals` (12) | Wolf, dog, deer, stag, cow; seeds for bear, goat, cat | Flat colour | Forge (§6) |
-| `quaternius-medieval-weapons` (24) | Most weapons | Flat colour | Triplanar metal and wood, scale |
+| `quaternius-medieval-weapons` (24) | Falchion, war hammer, longsword, heater; the weapons the player holds are our own (§8) | Flat colour | Triplanar metal and wood, scale |
 | `quaternius-medieval-village` (44) | `bell`, `well`, `market-stand-1`, `market-stand-2` only | Flat colour | Its whole buildings are miniatures: do not use |
 | `kenney-graveyard-kit` (91) | Altar, hay bales, cross, coffins, gravestones, iron fence, crypt shells, hand lantern | Palette texture | Replace material, scale |
-| `kaykit-fantasy-weapons`, `kaykit-adventurers` | Halberd; crossbow, bolts, quiver | Palette texture | Replace material |
-| `kenney-animated-characters-bundle` | `accessory-pitchfork` only | Flat colour | Replace material |
-| `quaternius-animated-knight` | `club` only | Flat colour | Replace material |
+| `kaykit-fantasy-weapons`, `kaykit-adventurers` | Halberd; quiver | Palette texture | Replace material |
 | `quaternius-medieval-dungeon` | `bones` and similar crypt dressing | Flat colour | Triplanar |
 | `kaykit-resource-bits`, `kaykit-restaurant` | Small food and ore items | Palette texture | Replace material |
 | `kaykit-mixed-bag-2` | `ornate-mirror` only | Palette texture | Replace material, scale |
@@ -418,22 +416,23 @@ Source sizes vary wildly, so scale per row is fixed here. **Only the forge appli
 
 | Item | Library asset | Scale | Result |
 |---|---|---:|---|
-| Knife | `quaternius-medieval-weapons` `dagger` | 0.13 | 0.34 m |
-| Throwing knife | `dagger-2` | 0.09 | 0.28 m |
-| Pitchfork | `kenney-animated-characters-bundle` `accessory-pitchfork` | 0.42 | 1.69 m |
-| Club | `quaternius-animated-knight` `club` | 0.28 | 0.79 m |
-| Handaxe | `quaternius-medieval-weapons` `axe-small` | 0.175 | 0.52 m |
-| Bow, arrow | `bow-wooden`, `arrow` | 0.28 | 1.52 m, 0.77 m |
-| Crossbow | `kaykit-adventurers` `crossbow-2handed` | 0.60 | 0.86 m |
-| Bolt | `arrow-crossbow` | 0.50 | 0.37 m |
-| Arming sword | `quaternius-medieval-weapons` `sword` | 0.175 | 0.95 m |
-| Falchion | `sword-2` | 0.165 | 0.88 m |
+| Knife | Own forge (`tools/forge/weapons`), as every row without a pack name below: iron with hammer marks, black scale and nicked edges, split and greasy wood, wound leather | – | 0.34 m |
+| Throwing knife | Own forge | – | 0.28 m |
+| Pitchfork | Own forge | – | 1.69 m |
+| Club | Own forge | – | 0.79 m |
+| Handaxe | Own forge | – | 0.52 m |
+| Bow, arrow | Own forge: a yew stave with horn tips, bound with thread; goose feathers | – | 1.0 m, 0.70 m |
+| Crossbow | Own forge | – | 0.86 m |
+| Bolt | Own forge | – | 0.37 m |
+| Arming sword | Own forge | – | 0.95 m |
+| Falchion | `quaternius-medieval-weapons` `sword-2` | 0.165 | 0.88 m |
 | War hammer | `hammer-small` | 0.175 | 0.76 m |
 | Longsword | `claymore`, red blade replaced | 0.19 | 1.25 m |
 | Halberd | `kaykit-fantasy-weapons` `halberd` | 0.78 | 2.14 m |
-| Buckler, heater | `shield-round`, `shield-heater` | 0.25, 0.29 | 0.50 m, 0.74 m |
+| Buckler | Own forge: hide over boards, an iron boss and rim | – | 0.50 m |
+| Heater | `shield-heater` | 0.29 | 0.74 m |
 | Hand lantern | Own forge (`tools/forge/lantern`): beaten sheet iron, sooty horn panes with the flame as a soft bright spot behind them, never an even yellow card | – | 0.33 m |
-| Torch | `quaternius-fantasy-props-megakit` `torch-metal` | 1.0 | 0.65 m |
+| Torch | Own forge: tow and pitch bound with wire on a rough stave | – | 0.65 m |
 | Bear trap | `quaternius-modular-ruins` `bear-trap-open`, `-closed` | 0.45 | 0.64 m |
 | Garlic, relic, bandage | No usable asset | – | Blender, or Tripo for the relic: under 400 triangles |
 | Staff and hand bell (watchman) | No usable asset | – | Forge: 1.7 m staff, 0.12 m bell |

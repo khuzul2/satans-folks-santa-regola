@@ -31,7 +31,7 @@ def rust(t, wet, much: float = 1.0, seed: int = 60) -> np.ndarray:
 
 def steel(t, d: np.ndarray, along: np.ndarray, across: np.ndarray, bevel: float, root: np.ndarray, hammer: float = 1.0, seed: int = 0) -> None:
     """`d`: metres from the cutting edge; `along`, `across`: metres on the blade's face; `bevel`: how wide the edge is ground; `root`: 1 where it is seldom wiped."""
-    Q, n = t.Q, t.n
+    Q = t.Q
     A = f32(along, across, np.sign(t.P[:, 2]) * 0.37 + 0.5)
     drawn = f32(along * 0.28, across, A[:, 2])                       # everything on it was wiped, whetted and rusted along the blade
     big, mid, fine = fbm(drawn, 60, 3, seed + 1), fbm(drawn, 260, 3, seed + 2), value(Q, 1700, seed + 3)
@@ -84,7 +84,7 @@ def iron(t, wet=0.25, rub: float = 1.0, seed: int = 0) -> None:
     t.mul(0.55 + 0.45 * sm(0.1, 0.8, ao))
 
 
-def wood(t, light: str = "#7b6245", dark: str = "#4a3725", hand=0.0, coarse: float = 1.0, mid=None, seed: int = 0, cracks: int = 0) -> None:
+def wood(t, light: str = "#7b6245", dark: str = "#4a3725", hand=0.0, coarse: float = 1.0, mid=None, seed: int = 0, cracks: int = 0, pores: float = 1.0) -> None:
     """Grain along y. `hand` (0..1 or by texel): where years of palms made it dark and smooth; `mid`: the pith (x, z) by texel; `cracks`: how many it has."""
     P, Q, ao = t.P, t.Q, t.ao
     x, z = (P[:, 0], P[:, 2]) if mid is None else (P[:, 0] - mid[:, 0], P[:, 2] - mid[:, 1])
@@ -93,7 +93,7 @@ def wood(t, light: str = "#7b6245", dark: str = "#4a3725", hand=0.0, coarse: flo
     big, grain, fine = fbm(S, 95 / coarse, 3, seed + 32), fbm(S, 420 / coarse, 3, seed + 33), fbm(S, 1300 / coarse, 2, seed + 34)
     rings = 0.5 + 0.5 * np.sin(TAU * (np.hypot(x + 0.021 + way * 3, z * 0.8 + 0.007) * 330 / coarse + 1.2 * big))
     t.col[:] = lerp(rgb(dark), rgb(light), (0.38 * grain + 0.34 * big + 0.28 * rings)[:, None])
-    pore = sm(0.60, 0.74, fine)
+    pore = pores * sm(0.60, 0.74, fine)
     t.mul(1 - 0.42 * pore)
     t.h += 0.00020 * (grain - 0.5) * (1 - 0.65 * hand) - 0.00009 * pore + 0.00006 * rings
     grease = np.clip(hand * (0.55 + 0.7 * fbm(Q, 85, 3, seed + 35)), 0, 1)
@@ -149,7 +149,7 @@ def leather(t, step: float, ridge: float, lead: float = 1.0, seed: int = 0, mid=
 # ----------------------------------------------------------------------------------------------- what every weapon is painted with
 
 def knife() -> dict:
-    from wrought import KNIFE_EDGE, KNIFE_SPINE, KNIFE_TIP
+    from wrought import KNIFE_EDGE, KNIFE_TIP
 
     def blade(t):
         x, y = t.P[:, 0], t.P[:, 1]

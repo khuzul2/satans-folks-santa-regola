@@ -4,6 +4,7 @@ extends TestCase
 
 const SLOTS: GDScript = preload("res://tests/unit/render/test_instance_slots.gd")
 const TORCH: String = "res://scenes/props/held/torch.tscn"
+const TORCH_HEAD_FROM_M: float = 0.30       # above it the torch is rag and pitch, below it is stave
 const VISIBLE_ALPHA: float = 0.25      # where the flame sprite is seen to begin
 
 
@@ -87,8 +88,6 @@ func test_the_flame_stands_on_the_torch_head() -> void:
 	for node: Node in mesh.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = node as MeshInstance3D
 		for i: int in range(mi.mesh.get_surface_count()):
-			if mi.mesh.surface_get_material(i).resource_name != "mat_held_tow":
-				continue
 			var frame: Transform3D = Transform3D.IDENTITY
 			var up: Node3D = mi
 			while up != mesh:
@@ -96,7 +95,10 @@ func test_the_flame_stands_on_the_torch_head() -> void:
 				up = up.get_parent() as Node3D
 			var verts: PackedVector3Array = mi.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
 			for v: Vector3 in verts:
-				head = head.expand(frame * v) if found else AABB(frame * v, Vector3.ZERO)
+				var place: Vector3 = frame * v
+				if place.y < TORCH_HEAD_FROM_M:
+					continue
+				head = head.expand(place) if found else AABB(place, Vector3.ZERO)
 				found = true
 	assert_true(found, "the torch has its head")
 	var at: Vector3 = flame.position
