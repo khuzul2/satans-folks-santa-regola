@@ -1673,6 +1673,55 @@
       ]
     },
     {
+      "id": "burial_graves",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/forge_graves.py",
+      "purpose": "A man's grave and the common grave, dug and filled while one looks: cut walls with roots and stones, floor, crumbled rim and spoil heap with their blend shapes, and how sixty dead come to lie (scenes/props/burial/grave_pit.tscn, common_grave.tscn)",
+      "recipe": "content_src/models/burial/graves.json",
+      "source_material": "written by hand; seeded numpy noise; no outside source. Wears the project's own materials (mat_grave_earth, mat_grave_stone, held/mat_held_wood, held/mat_held_rust), which use its own painted textures",
+      "files": [
+        "assets/forged/props/burial/grave_pit.glb",
+        "assets/forged/props/burial/grave_pit.json",
+        "assets/forged/props/burial/common_grave.glb",
+        "assets/forged/props/burial/common_grave.json",
+        "assets/forged/props/burial/common_grave_lying.tres"
+      ]
+    },
+    {
+      "id": "burial_wrapped_dead",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/forge_wrapped_dead.py",
+      "purpose": "The village's dead sewn into coarse linen and tied, three bodies, each near and light, with the blend shape sag (scenes/props/burial/wrapped_dead.tscn)",
+      "recipe": "content_src/models/burial/wrapped_dead.json",
+      "source_material": "the body under the linen is en_struck_linen of this project (MakeHuman base mesh, CC0); the linen is laid out by the script and settled by Blender's cloth solver. Its two materials (mat_shroud, mat_shroud_cord) use the project's own painted texture tex_cloth",
+      "files": [
+        "assets/forged/props/burial/wrapped_dead_a.glb",
+        "assets/forged/props/burial/wrapped_dead_a_light.glb",
+        "assets/forged/props/burial/wrapped_dead_b.glb",
+        "assets/forged/props/burial/wrapped_dead_b_light.glb",
+        "assets/forged/props/burial/wrapped_dead_c.glb",
+        "assets/forged/props/burial/wrapped_dead_c_light.glb",
+        "assets/forged/props/burial/wrapped_dead.json"
+      ]
+    },
+    {
+      "id": "burial_tools",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/forge_burial_tools.py",
+      "purpose": "The gravediggers' wooden spade with its iron shoe and the earth on it, and the hand bier (scenes/props/burial/spade_held.tscn, hand_bier.tscn)",
+      "recipe": "content_src/models/burial/burial_tools.json",
+      "source_material": "written by hand; seeded numpy noise; no outside source. Wears the project's own materials (mat_grave_earth, mat_grave_stone, held/mat_held_wood, held/mat_held_rust), which use its own painted textures",
+      "files": [
+        "assets/forged/props/burial/grave_spade.glb",
+        "assets/forged/props/burial/grave_spade.json",
+        "assets/forged/props/burial/hand_bier.glb",
+        "assets/forged/props/burial/hand_bier.json"
+      ]
+    },
+    {
       "id": "village_cradle",
       "source": "made",
       "source_licence": "CC0",

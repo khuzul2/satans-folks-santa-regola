@@ -1,6 +1,6 @@
 extends TestCase
-## The graves of the village, their dead and the clips of those who bury them (scenes/props/burial/, tools/forge/forge_burial.py,
-## tools/forge/burial_clips.py): the names and properties the game works with.
+## The graves of the village, their dead and the clips of those who bury them (scenes/props/burial/, tools/forge/forge_graves.py,
+## forge_wrapped_dead.py, burial_clips.py): the names and properties the game works with.
 
 const DIR: String = "res://scenes/props/burial/"
 const LIBRARY: String = "res://assets/forged/characters/clips/villager_clips.res"
@@ -57,7 +57,13 @@ func test_the_grave_gives_what_the_game_needs() -> void:
 	for n: int in [0, 3, 12, 40, 60] as Array[int]:
 		common.dead = n
 		assert_eq(common.dead, n)
-	assert_almost(common.floor_y(), -0.5, 0.001, "never nearer to the rim")
+	for i: int in range(CommonGrave.MOST):
+		var lies: Transform3D = common.landing(i)
+		var top: float = lies.origin.y
+		for s: int in range(CommonGrave.LYING.slice_z.size()):
+			top = maxf(top, (lies * Vector3(0.0, CommonGrave.LYING.slice_top[s], CommonGrave.LYING.slice_z[s])).y)
+		assert_true(top <= -CommonGrave.TOP_M and top > -CommonGrave.DEEP_M, "dead %d: %.2f, never nearer to the rim" % [i, top])
+	assert_true(common.floor_y() < -CommonGrave.TOP_M and common.floor_y() > -1.1, "a man stands on the layer: %.2f" % common.floor_y())
 	common.earth = 1.0
 	common.queue_free()
 	await _tree.process_frame

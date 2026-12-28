@@ -27,7 +27,10 @@ SLOTS = {**{s: IRON for s in IRON_SLOTS}, "mood_thatch": MATS % "mat_thatch", "m
          "mood_glow": "res://scenes/world/buildings/window_glow.tres",
          "mood_belfry": "res://scenes/world/buildings/belfry_glow.tres",
          "stone_rock": MATS % "mat_tonalite", "stone_moss": MATS % "mat_stone_moss",      # tools/forge/forge_named_stones.py
-         "dream_stone": MATS % "mat_dream_stone", "dream_ashlar": MATS % "mat_dream_ashlar", "dream_wood": MATS % "mat_inn_wood_aged"}
+         "dream_stone": MATS % "mat_dream_stone", "dream_ashlar": MATS % "mat_dream_ashlar", "dream_wood": MATS % "mat_inn_wood_aged",
+         "burial_earth": MATS % "mat_grave_earth", "burial_stone": MATS % "mat_grave_stone",      # tools/forge/forge_graves.py
+         "mat_shroud": MATS % "mat_shroud", "mat_shroud_cord": MATS % "mat_shroud_cord",          # tools/forge/forge_wrapped_dead.py
+         "burial_wood": MATS % "held/mat_held_wood", "burial_iron": MATS % "held/mat_held_rust"}
 
 # Heaps and mounds of earth: the mud that no rain stands on (on an up-facing side of a prop, mat_ground_mud laid its puddle).
 GRAVE_EARTH = ("open_grave", "grave_mound_", "grave_cross_")

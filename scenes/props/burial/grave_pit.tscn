@@ -1,32 +1,13 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/props/burial/grave_pit.gd" id="1_script"]
-[ext_resource type="PackedScene" path="res://scenes/props/burial/wrapped_dead.tscn" id="2_dead"]
-[ext_resource type="Material" path="res://assets/forged/materials/mat_grave_soil.tres" id="3_soil"]
-
-[sub_resource type="BoxMesh" id="Box"]
-material = ExtResource("3_soil")
-flip_faces = true
-size = Vector3(1, 1, 2.2)
-
-[sub_resource type="SphereMesh" id="Heap"]
-material = ExtResource("3_soil")
-radius = 0.8
-height = 0.7
-is_hemisphere = true
+[ext_resource type="PackedScene" path="res://assets/forged/props/burial/grave_pit.glb" id="2_earth"]
+[ext_resource type="PackedScene" path="res://scenes/props/burial/wrapped_dead.tscn" id="3_dead"]
 
 [node name="GravePit" type="Node3D"]
 script = ExtResource("1_script")
 
-[node name="StandIn" type="Node3D" parent="."]
+[node name="Earth" parent="." instance=ExtResource("2_earth")]
 
-[node name="Box" type="MeshInstance3D" parent="StandIn"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 1.1)
-mesh = SubResource("Box")
-
-[node name="Heap" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.35, 0, 0)
-mesh = SubResource("Heap")
-
-[node name="Dead" parent="." instance=ExtResource("2_dead")]
+[node name="Dead" parent="." instance=ExtResource("3_dead")]
 visible = false

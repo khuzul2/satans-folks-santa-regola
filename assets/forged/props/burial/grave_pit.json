@@ -1,0 +1,129 @@
+{
+  "budget_triangles": 21000,
+  "bytes": 1732568,
+  "heap": {
+    "earth_m3": {
+      "s0": 0.282,
+      "s1": 0.669,
+      "s2": 1.122,
+      "s3": 1.605
+    },
+    "high": 0.722
+  },
+  "id": "grave_pit",
+  "kind": "made",
+  "params": {
+    "deep": 1.5,
+    "floor_clods": 60,
+    "floor_over": 0.13,
+    "floor_step": 0.052,
+    "half": [
+      0.5,
+      1.1
+    ],
+    "heap": {
+      "half_wide": 0.8,
+      "high": 0.74,
+      "middle": [
+        1.4,
+        0.0
+      ],
+      "near": 0.6,
+      "rect": [
+        0.5,
+        -1.8,
+        1.75,
+        3.6
+      ],
+      "ridge": 0.86
+    },
+    "heap_clods": 190,
+    "heap_side": "x",
+    "heap_step": 0.07,
+    "heap_steps": [
+      0.12,
+      0.35,
+      0.66,
+      1.0
+    ],
+    "mound": 0.24,
+    "rim_clods": 90,
+    "rim_step": 0.06,
+    "roots": 46,
+    "seed": 41,
+    "stones": 34,
+    "wall_step": 0.07
+  },
+  "parts": {
+    "Floor": {
+      "high": [
+        0.63,
+        0.08,
+        1.23
+      ],
+      "low": [
+        -0.63,
+        -0.025,
+        -1.23
+      ],
+      "shapes": [
+        "slope",
+        "mound"
+      ],
+      "triangles": 3456,
+      "vertices": 2880
+    },
+    "Heap": {
+      "high": [
+        2.25,
+        0.004,
+        1.8
+      ],
+      "low": [
+        0.5,
+        -0.281,
+        -1.8
+      ],
+      "shapes": [
+        "s0",
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "triangles": 6290,
+      "vertices": 8036
+    },
+    "Rim": {
+      "high": [
+        1.262,
+        0.198,
+        1.552
+      ],
+      "low": [
+        -1.11,
+        -0.17,
+        -1.63
+      ],
+      "shapes": [],
+      "triangles": 3860,
+      "vertices": 3845
+    },
+    "Walls": {
+      "high": [
+        0.591,
+        0.025,
+        1.18
+      ],
+      "low": [
+        -0.576,
+        -1.635,
+        -1.214
+      ],
+      "shapes": [],
+      "triangles": 6284,
+      "vertices": 3436
+    }
+  },
+  "triangles": 19890,
+  "units": "metres, Y up (Godot); origin: the middle of the pit, on the ground"
+}
