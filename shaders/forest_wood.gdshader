@@ -49,7 +49,7 @@ void vertex() {
 		float gone = smoothstep(reach * 0.7, reach, dist + fract(org.x * 3.7 + org.z * 5.3) * reach * 0.12);
 		VERTEX.y -= sink * gone;
 		if (gone >= 1.0) {
-			VERTEX = vec3(0.0 / 0.0);
+			VERTEX = vec3(0.0);
 		}
 	}
 	v_low = VERTEX.y;

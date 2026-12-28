@@ -38,7 +38,7 @@ void vertex() {
 	VERTEX += TANGENT * UV.x * max(blade_px * dist - 0.0022, 0.0);
 	VERTEX.y = fold ? mix(VERTEX.y, min(VERTEX.y, 0.0) - 0.01, gone) : VERTEX.y - sink * gone;
 	if (gone >= 1.0) {
-		VERTEX = vec3(0.0 / 0.0);
+		VERTEX = vec3(0.0);
 	}
 }
 
