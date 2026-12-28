@@ -11,6 +11,7 @@ const SWORD_SLOT: int = 4
 const SCREEN_TOL: float = 0.015          # of the screen height
 const ASPECT: float = 16.0 / 9.0
 const INSIDE_TOL_M: float = 0.001        # a vertex this deep under the weapon's surface is inside it (skinning in floats; the authored grips keep 0.4 mm outside)
+const KNUCKLE_MAX_M: float = 0.045       # a finger's middle joint this far from the middle of a stave 3.3 cm thick is closed round it
 const EVERY: int = 4
 const FRAMES: Dictionary[String, int] = {"carried": 1, "light": 60, "heavy": 130, "chain": 140}
 
@@ -60,6 +61,15 @@ func _equip(id: StringName) -> void:
 		_p.off_hand.select(OffHand.Kind.SHIELD)
 		for i: int in range(50):
 			await _tree.physics_frame
+
+
+## The torch, beside the sword.
+func _take_torch() -> void:
+	await _setup(SWORD_SLOT)
+	_p.off_hand.grant(OffHand.Kind.TORCH)
+	_p.off_hand.select(OffHand.Kind.TORCH)
+	for i: int in range(80):
+		await _tree.physics_frame
 
 
 ## What the hand of `data` holds: the weapon's grip frame, or the lantern's or buckler's node.
@@ -399,3 +409,24 @@ func test_the_inside_check_finds_a_weapon_pushed_into_the_hand() -> void:
 		assert_true(found > 0.0, "%s: a haft 2 cm inside the fist is not seen" % id)
 		after_each()
 		await _tree.physics_frame
+
+
+## The torch is held by no authored pose: its place must lie within the arm's reach, and the fist must close round the stave, in rest and in a blow.
+func test_the_torch_stands_in_the_fist() -> void:
+	await _take_torch()
+	var rig: FpRig = _p.combat.rig
+	assert_eq(rig.lantern.kind, PlayerLantern.KIND_TORCH, "the torch is in the hand")
+	for f: int in range(FRAMES["light"]):
+		_p.feed(_command("light", f))
+		await _tree.physics_frame
+		if f % EVERY != 0:
+			continue
+		var grip: Vector3 = rig.lantern.to_global(rig.feel.torch_grip)
+		var axis: Vector3 = (rig.lantern.global_transform.basis * rig.feel.torch_handle_dir).normalized()
+		var knuckle: Vector3 = rig.arms.bone_world(&"l", "middle_02") - grip
+		var off: float = (knuckle - axis * knuckle.dot(axis)).length()
+		var up: Vector3 = rig.arms.skeleton.global_transform.basis.inverse() * rig.arms.global_transform.basis.y
+		assert_eq(FpWrist.problem(FpWrist.measure(rig.arms.sides[&"l"], up.normalized())), "", "frame %d: the wrist under the torch" % f)
+		assert_true(off < KNUCKLE_MAX_M, "frame %d: the middle finger closes %.1f cm from the stave's middle" % [f, off * 100.0])
+		var got: Array[float] = _inside(&"off_lantern")
+		assert_true(got[0] == 0.0, "frame %d: %d vertices of the hand inside the torch, %.1f mm" % [f, int(got[0]), got[1] * 1000.0])

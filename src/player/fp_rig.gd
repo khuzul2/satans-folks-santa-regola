@@ -31,7 +31,7 @@ const OFF_HAND: StringName = &"l"
 ## P3-U: the authored poses the rig picks itself (a weapon's own come from WeaponDef.grip, see GripSpec).
 const POSE_OPEN: StringName = &"relaxed"
 const POSE_BAIL: StringName = &"lantern_bail"
-const POSE_TORCH: StringName = &"pole_38"
+const POSE_TORCH: StringName = &"fist_30"
 const POSE_ITEM: StringName = &"fist_30"
 const POSE_CRANK: StringName = &"fist_30"
 ## P3-V: with an authored carried arm, the fists that leave it for an action: the bow's string hand, the crank of the crossbow.
@@ -1495,8 +1495,9 @@ func _aim_off_hand() -> void:
 		var grip: Vector3 = feel.torch_grip if torch else feel.lantern_grip
 		var handle: Vector3 = lantern.global_transform.basis * (feel.torch_handle_dir if torch else feel.lantern_handle_dir)   # the bail swings with the lantern
 		var up: Vector3 = lantern.global_transform.basis.y if not torch else -lantern.global_transform.basis.z
-		_aim(OFF_HAND, _frame_along(lantern.global_transform * grip, handle, up, feel.torch_roll_deg if torch else feel.lantern_roll_deg),
-			POSE_TORCH if torch else POSE_BAIL, _pole_world(OFF_HAND))
+		var fist: Transform3D = _frame_along(lantern.global_transform * grip, handle, up, feel.torch_roll_deg if torch else feel.lantern_roll_deg)
+		# the elbow gives way before the wrist leaves its range, as with the authored holds
+		_aim(OFF_HAND, fist, POSE_TORCH if torch else POSE_BAIL, arms.wrist_pole(OFF_HAND, fist, _pole_world(OFF_HAND), lantern.animation_progress() > 0.0) if torch else _pole_world(OFF_HAND))
 		return
 	if _off_t < 1.0:           # P3-V: the hand that let go of a haft travels to where a free hand hangs
 		_aim_between(OFF_HAND, global_transform * _off_from, _off_from_socket, _loose_frame(OFF_HAND), arms.socket_for(OFF_HAND, POSE_OPEN), smoothstep(0.0, 1.0, _off_t), POSE_OPEN,

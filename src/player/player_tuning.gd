@@ -111,7 +111,7 @@ extends Resource
 @export var lantern_glow_energy: float = 0.75    # emission of the flame/horn surface: warm, never a white-out by day
 
 @export_group("Off hand")
-@export var torch_raised_pos: Vector3 = Vector3(-0.33, -0.22, -0.60)
+@export var torch_raised_pos: Vector3 = Vector3(-0.30, -0.24, -0.44)   # within the arm: at z -0.60 the hand hung 9 cm short of the shaft
 @export var torch_lowered_pos: Vector3 = Vector3(-0.30, -0.72, -0.50)
 @export var torch_scale: float = 0.8
 @export var torch_energy: float = 4.5

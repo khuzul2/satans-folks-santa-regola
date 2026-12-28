@@ -1,7 +1,7 @@
 extends CaptureRunner
 ## P3-X proof: what the hands hold and wear, through the player's own camera: every weapon, the lantern and the buckler, by day, at
 ## night without a light, at night with the lantern, and in a closed room by one candle. Same staging every run, so before and after compare.
-## `python tools/gd.py capture held_look --out <dir> --size=1920x1080 [--slots=0,1,..,7,buckler,buckler_front,lantern_down] [--conds=day,night,lantern,candle] [--mask=1] [--blood=1]`
+## `python tools/gd.py capture held_look --out <dir> --size=1920x1080 [--slots=0,1,..,7,buckler,torch,buckler_front,lantern_down] [--conds=day,night,lantern,candle] [--mask=1] [--blood=1]`
 ## --mask=1 adds a `_mask` shot (arms magenta, wood and grips green, metal blue, the rest black) for tools that measure brightness.
 
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
@@ -90,6 +90,10 @@ func _run_shots() -> void:
 				_p.combat.equip_slot(SWORD_SLOT)
 				_p.off_hand.grant(OffHand.Kind.SHIELD)
 				_p.off_hand.select(OffHand.Kind.SHIELD)
+			elif slot == "torch":
+				_p.combat.equip_slot(SWORD_SLOT)
+				_p.off_hand.grant(OffHand.Kind.TORCH)
+				_p.off_hand.select(OffHand.Kind.TORCH)
 			else:
 				_p.combat.equip_slot(slot.to_int())     # a two-hander sets the lantern on the ground, as in play
 				shot = NAMES[slot.to_int()]
@@ -97,7 +101,7 @@ func _run_shots() -> void:
 			if arg("blood", "") != "":
 				_bloody()
 			await _settle(30)
-			if _p.off_hand.held_light() != null:
+			if _p.off_hand.held_light() != null and slot != "torch":
 				print("[held_look] %s_%s: from the left hand to the lantern's bar %.3f m" % [cond, shot, _bar_gap()])
 			await save_shot("%s_%s" % [cond, shot])
 			if arg("mask", "") != "":
