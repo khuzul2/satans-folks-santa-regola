@@ -23,6 +23,7 @@ import numpy as np
 OUT = Path(__file__).resolve().parents[3] / "assets/forged/world/ground_litter.glb"
 MUD = np.array([0.105, 0.078, 0.052])
 STONES = np.array([[0.190, 0.165, 0.130], [0.130, 0.118, 0.100], [0.245, 0.215, 0.165], [0.100, 0.088, 0.070], [0.175, 0.140, 0.100]])   # warm greys: a neutral one stays pale beside a lantern
+COLLAR = (0.45, 0.55, 0.8)                                                  # the earth round a stone, from the stone outwards, beside MUD
 STRAW = np.array([[0.300, 0.220, 0.110], [0.230, 0.165, 0.080], [0.370, 0.285, 0.155], [0.165, 0.120, 0.065]])
 WOOD = np.array([[0.110, 0.085, 0.062], [0.140, 0.112, 0.085], [0.085, 0.066, 0.050]])
 
@@ -127,7 +128,7 @@ class Patch:
         way = np.stack([np.cos(np.arange(n) / n * math.tau), np.sin(np.arange(n) / n * math.tau)], 1)
         foot = np.maximum(((low - mid) @ way.T).max(0), size * 0.3)
         rings = []
-        for out, y in ((0.90, 0.012), (1.12, 0.007), (1.45, -0.008)):
+        for out, y in ((0.90, 0.012), (1.08, 0.006), (1.30, -0.008)):
             r = foot * out * (1 + rng.normal(0, 0.07 if out > 1 else 0.02, n))
             rings.append(np.stack([mid[0] + way[:, 0] * r, np.full(n, y) * (0.6 + size * 8) + (rng.normal(0, 0.002, n) if y > 0 else 0), mid[1] + way[:, 1] * r], 1))
         pos = np.concatenate(rings)
@@ -136,7 +137,8 @@ class Patch:
         i = np.arange(n)
         k = (i + 1) % n
         tri = np.concatenate([np.concatenate([np.stack([a + i, a + k, b + i], 1), np.stack([a + k, b + k, b + i], 1)]) for a, b in ((0, n), (n, 2 * n))])
-        self.add(pos, nor, MUD, np.repeat([0.25, 0.6, 1.0], n), np.array([0.0, 0.5]), np.zeros(3), tri, 1.0)
+        # dark and hardly drying: as pale as the dry mud it stood round the stone like the brim of a hat
+        self.add(pos, nor, MUD * np.repeat(COLLAR, n)[:, None], np.repeat([0.25, 0.6, 1.0], n), np.array([0.0, 0.5]), np.zeros(3), tri, 0.35)
 
     def blade(self, line: np.ndarray, wide: np.ndarray, rgb: np.ndarray, fold: float) -> None:
         """A straw: two strips that meet in a low ridge."""
