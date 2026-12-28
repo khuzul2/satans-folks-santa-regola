@@ -311,6 +311,11 @@ Needs the Inquisitor (M5-12). From Shadow 4, at the manor.
 - He asks one question, then the player may ask one, three rounds at most. His questions are the player's own sentences (11). Answers: stand by one, take one back, lay a thing down, silence, leave.
 - He ends satisfied (no patrols for a night), in doubt (the room is searched) or convinced (his men are at the door).
 - His madness shows more at each visit: the straight paper, the answer to nobody's question, the third chair, and a sentence the player saw and never chose. **Picked:** he is right, and it is never explained.
+- **Words:** written, in `content_src/vigilio.json` (nothing reads it yet): 16 questions, 11 of them on answers the player really gave (`quote`, as in 11), 9 questions the player may ask, what each visit shows, the summons, the ends.
+- **How it is meant to be built:** the exchange as an `assembly`-like talk made at runtime (as `RegolaRules.talk_for`); `weigh` of all answers adds up over the visits: 2 or less = satisfied, 3 to 5 = in doubt, 6 or more = convinced
+  (first guesses). A question is asked once in a run; one whose quote was never said doesn't come up; `plain` ones fill the gaps. `{1}` is the answer as it stood on screen, with a sin's wording if it had one. The unspoken sentence of the fourth visit is
+  one of `left` in `RunState.said`, from a talk with one of the ten, never a row that was given later.
+- **What is missing for it:** the manor as a place with a room (`poi_manor` is only a point on the map), his body (M5-11), his arrival at Shadow 4 and his men (M5-12).
 
 # For whoever works on it
 

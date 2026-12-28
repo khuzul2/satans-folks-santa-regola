@@ -1,18 +1,18 @@
 extends Node
 ## Pictures of the Regola (studio/talk/plan.md step 7) in the running game: the ring while somebody speaks, the open answer
 ## with its rows, the raised hands. Day four is set shortly before Sext and the people come on their own legs.
-## Arguments: --out=<folder> --status=<-2..2, how the village thinks of the player: it decides the hands>.
+## Arguments: --out=<folder> --shot=<ring, answer or hands; all without it> --status=<-2..2, how the village thinks of the player: it decides the hands>.
 ## Nothing is saved; the 3D picture stays off until it is wanted. Headless it only goes through the steps.
 
 const SETTLE: int = 14
 const HOUR: float = 11.95
 const TIMEOUT: int = 14000
-const PICTURE_SCALE: float = 0.02          # the assembly all but stands while a picture is made
-const BY_SPEAKER: Vector3 = Vector3(3.5, 0.0, 0.0)
-const BY_CALLER: Vector3 = Vector3(-6.0, 0.0, -1.0)
+const BY_SPEAKER: Vector3 = Vector3(0.9, 0.0, -2.2)
+const BY_CALLER: Vector3 = Vector3(-2.2, 0.0, -1.6)
 
 var _out: String = "user://regola_shots"
 var _status: int = 1
+var _only: String = ""                     # one picture a run: seventy people drawn twice need more than 15 GB here
 var _main: GameMain
 
 
@@ -20,6 +20,8 @@ func _ready() -> void:
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			_out = a.trim_prefix("--out=")
+		elif a.begins_with("--shot="):
+			_only = a.trim_prefix("--shot=")
 		elif a.begins_with("--status="):
 			_status = clampi(a.trim_prefix("--status=").to_int(), -2, 2)
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -39,6 +41,7 @@ func _run() -> void:
 	Game.state.run.flags[&"robbed_blacksmith"] = 1          # somebody with an exchange of their own
 	var p: Player = _main.player
 	p.feed(PlayerCommand.new())
+	p.off_hand.put_aside(true)
 	var well: Vector3 = (Content.get_def(Regola.tuning().hub_place) as PlaceDef).position
 	_stand(p, well + Vector3(-6.0, 0.0, 2.0))
 	Clock.set_hour(HOUR)
@@ -119,10 +122,16 @@ func _look(p: Player, at: Vector3) -> void:
 
 
 func _shot(shot_name: String) -> void:
+	if _only != "" and _only != shot_name:
+		return
 	if DisplayServer.get_name() == "headless":
 		print("[REGOLA] (no picture) ", shot_name)
 		return
-	Engine.time_scale = PICTURE_SCALE
+	for n: Node in get_tree().root.find_children("*", "WorldEnvironmentController", true, false):
+		var sky: WorldEnvironmentController = n as WorldEnvironmentController
+		if sky != null:
+			sky.force_state(Enums.Weather.CLEAR, 0)
+			sky.snap()
 	get_viewport().disable_3d = false
 	RenderingServer.render_loop_enabled = true
 	for i: int in range(SETTLE):
@@ -130,5 +139,6 @@ func _shot(shot_name: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(_out.path_join("%s.png" % shot_name))
 	RenderingServer.render_loop_enabled = false
-	Engine.time_scale = 1.0
 	print("[REGOLA] ", shot_name)
+	if _only != "":
+		get_tree().quit()

@@ -618,7 +618,7 @@ func _vote() -> void:
 		others.remove_at(k)
 	for id: StringName in raised:
 		var body: CombatActor = director.body_of(id)
-		var arm: RaisedArm = RaisedArm.raise(body, tuning().arm_rise_s) if body != null else null
+		var arm: RaisedArm = RaisedArm.raise(body, tuning().arm_rise_s * dice.randf_range(0.7, 1.8)) if body != null else null
 		if arm != null:
 			_arms.append(arm)
 

@@ -14,6 +14,7 @@ var weight: float = 0.0
 var rise_s: float = 0.9
 
 var _bones: Array[int] = []
+var _fingers: Array[int] = []                # everything below the hand: open, or it reads as a threat
 var _up: bool = true
 
 
@@ -32,6 +33,12 @@ static func raise(who: Node3D, p_rise_s: float) -> RaisedArm:
 	if arm._bones.has(-1):
 		arm.free()
 		return null
+	var below: Array[int] = [arm._bones[2]]
+	while not below.is_empty():
+		var bone_id: int = below.pop_back()
+		for child: int in sk.get_bone_children(bone_id):
+			arm._fingers.append(child)
+			below.append(child)
 	sk.add_child(arm)
 	return arm
 
@@ -55,6 +62,9 @@ func apply_raise() -> void:
 	var k: float = smoothstep(0.0, 1.0, weight)
 	_swing(sk, _bones[0], _bones[1], (to_skeleton * UPPER_TO).normalized(), k)
 	_swing(sk, _bones[1], _bones[2], (to_skeleton * LOWER_TO).normalized(), k)
+	for finger: int in _fingers:
+		var open: Quaternion = sk.get_bone_rest(finger).basis.get_rotation_quaternion()
+		sk.set_bone_pose_rotation(finger, sk.get_bone_pose_rotation(finger).slerp(open, k))
 
 
 ## Turns `bone` so that the line to its `child` points towards `to` (skeleton space), `k` of the way there.
