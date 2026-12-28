@@ -1,9 +1,0 @@
-{
-  "id": "pitchfork",
-  "kind": "sculpt",
-  "builder": "pitchfork",
-  "params": {},
-  "ad_row": "Pitchfork",
-  "budget_triangles": 1600,
-  "target_length_m": 1.69
-}

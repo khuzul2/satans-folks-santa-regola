@@ -18,6 +18,9 @@ import bpy
 import numpy as np
 from PIL import Image
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from stored import stored  # noqa: E402
+
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 LUMA = np.array([0.2126, 0.7152, 0.0722])
 DIRS = np.array([(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)], float)
@@ -43,7 +46,7 @@ def linear(c):
 
 def texture_mean(path, known={}):
     if path not in known:
-        im = Image.open(os.path.join(REPO, path.replace("res://", ""))).convert("RGB").resize((256, 256), Image.BOX)
+        im = Image.open(stored(os.path.join(REPO, path.replace("res://", "")))).convert("RGB").resize((256, 256), Image.BOX)
         known[path] = linear(np.asarray(im) / 255.0).reshape(-1, 3).mean(0)
     return known[path]
 
@@ -98,6 +101,11 @@ def build_walls(folder, recipe):
             mats[key] = material(key, colour(e))
         me.materials.append(mats[key])
         bpy.context.scene.collection.objects.link(bpy.data.objects.new(e["node"], me))
+    if "ground" in recipe:                       # the earth under the house: without it daylight comes in from below
+        me = bpy.data.meshes.new("ground")
+        me.from_pydata([(x, y, recipe["ground"]) for x, y in ((-60, -60), (60, -60), (60, 60), (-60, 60))], [], [(0, 1, 2, 3)])
+        me.materials.append(material("ground", (0.05, 0.045, 0.04)))
+        bpy.context.scene.collection.objects.link(bpy.data.objects.new("ground", me))
     return {lamp["node"]: lamp for lamp in geo["lamps"]}
 
 

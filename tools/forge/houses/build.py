@@ -16,6 +16,7 @@ import church
 import layout
 import market_cross
 import masonry
+import nave
 import roof
 from layout import AGE_CHIMNEY, AGE_DOOR, AGE_PLAIN, AGE_WINDOW, DOOR_HEAD, MODULE_M, STOREY_M, WINDOW_HEAD
 from masonry import rect
@@ -630,7 +631,7 @@ def write(path, surfaces):
 
 
 # What has no plan of a house: its own module builds it.
-OWN = {"poi_church": lambda: church.build(Forge(church.house())), "door_church": lambda: church.moving_door(Forge(layout.House("door", [], 1, [], 0.0, (), 118))),
+OWN = {"poi_church": lambda: church.build(Forge(church.house())), "poi_church_nave": lambda: nave.build(Forge(layout.House("nave", [], 1, [], 0.0, (), 2210))), "door_church": lambda: church.moving_door(Forge(layout.House("door", [], 1, [], 0.0, (), 118))),
        "poi_square": lambda: market_cross.build(Forge(layout.House("poi_square", [], 0, [], 0.0, None, 902)))}
 
 

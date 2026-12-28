@@ -2,10 +2,10 @@
   "cloth_median_saturation": 0.1476,
   "cloth_median_value": 0.1856,
   "files": [
-    "en_penitent_albedo.png",
-    "en_penitent_rough.png",
-    "en_penitent_normal.png",
-    "en_penitent_mask.png"
+    "en_penitent_albedo.webp",
+    "en_penitent_rough.webp",
+    "en_penitent_normal.webp",
+    "en_penitent_mask.webp"
   ],
   "fill_ratio": 0.702,
   "filled_texels": 736118,

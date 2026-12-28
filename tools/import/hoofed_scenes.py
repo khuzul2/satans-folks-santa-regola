@@ -19,12 +19,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from skin_materials import CREAT, MAT_DIR, ROOT, SRC, tres  # noqa: E402
+from stored import stored, stored_res  # noqa: E402
 
 SCENES = ROOT / "scenes" / "props" / "creatures"
 
 
 def png_import(text: str, name: str) -> str:
-    want = {"compress/mode": "2", "compress/high_quality": "true" if name.endswith("normal.png") else "false", "compress/normal_map": "1" if name.endswith("normal.png") else "2",
+    want = {"compress/mode": "2", "compress/high_quality": "true" if Path(name).stem.endswith("normal") else "false", "compress/normal_map": "1" if Path(name).stem.endswith("normal") else "2",
             "mipmaps/generate": "true", "detect_3d/compress_to": "0"}
     for k, v in want.items():
         text = re.sub(r"^%s=.*$" % re.escape(k), f"{k}={v}", text, flags=re.M)
@@ -92,9 +93,9 @@ def main() -> int:
         for coat in rep["coats"]:
             for part in ("hide", "coat"):
                 name = f"cr_{species}_{part}_{coat}"
-                tex = {"albedo_tex": f"{base}_{part}_{coat}.png", "normal_tex": f"{base}_{part}_normal.png", "ao_tex": f"{base}_{part}_ao.png"}
+                tex = {slot: stored_res(ROOT, f"{base}_{part}_{end}.png") for slot, end in (("albedo_tex", coat), ("normal_tex", "normal"), ("ao_tex", "ao"))}
                 if part == "hide":
-                    tex["roughness_tex"] = f"{base}_hide_rough.png"
+                    tex["roughness_tex"] = stored_res(ROOT, f"{base}_hide_rough.png")
                 params = dict(h[part])
                 params.update(spec.get(part, {}))
                 out[MAT_DIR / "creatures" / f"{name}.tres"] = tres(name, cfg["shader"], cfg["hatch"], tex, params, None)
@@ -102,8 +103,8 @@ def main() -> int:
         mats = {f"cr_{species}_{p}": f"res://assets/forged/materials/creatures/cr_{species}_{p}_{first}.tres" for p in ("hide", "coat")}
         imp = CREAT / f"{cid}.glb.import"
         out[imp] = glb_import(imp.read_text(encoding="utf-8"), rep, h, mats)
-        for p in sorted((CREAT / cid).glob("*.png")):
-            q = p.with_name(p.name + ".import")
+        for p in sorted([*(CREAT / cid).glob("*.png"), *(CREAT / cid).glob("*.webp")]):
+            q = stored(p.with_name(p.name + ".import"))      # a .png written again beside its .webp has one .import for both
             out[q] = png_import(q.read_text(encoding="utf-8"), p.name)
         for sid, (coat, horns) in spec["scenes"].items():
             out[SCENES / f"{sid}.tscn"] = scene(sid, cid, species, None if coat == first else coat, 0 if horns else 1 << rep["horn_segment"], len(rep["levels"]))

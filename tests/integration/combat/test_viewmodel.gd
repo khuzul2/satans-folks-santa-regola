@@ -64,39 +64,16 @@ func test_held_things_are_in_the_viewmodel_and_the_world_is_not() -> void:
 			break
 
 
-## P3-R: the graded map set of the artist's arms: the sleeve and gloves read as worn wool and leather (not the source's black), and nothing shines.
-func test_arm_maps_are_graded_warm_and_matte() -> void:
-	var albedo: Image = Image.load_from_file(ProjectSettings.globalize_path(FpArms.SKIN_DIR + "fp_skin_albedo.png"))
-	var rough: Image = Image.load_from_file(ProjectSettings.globalize_path(FpArms.SKIN_DIR + "fp_skin_roughness.png"))
-	assert_true(albedo != null and rough != null, "the graded maps exist")
-	albedo.resize(64, 64, Image.INTERPOLATE_BILINEAR)
-	rough.resize(64, 64, Image.INTERPOLATE_BILINEAR)
-	var sum: Color = Color(0.0, 0.0, 0.0)
-	var rsum: float = 0.0
-	for y: int in range(64):
-		for x: int in range(64):
-			var c: Color = albedo.get_pixel(x, y)
-			sum += c
-			rsum += rough.get_pixel(x, y).r
-	var n: float = 64.0 * 64.0
-	var mean: Color = sum / n
-	assert_true(mean.r > mean.b, "the arms are warm (brown wool, leather and skin), not the source's neutral black: %s" % str(mean))
-	assert_true(mean.get_luminance() > 0.1, "lifted out of the source's black: %f" % mean.get_luminance())
-	assert_true(rsum / n >= 0.8, "matte: mean roughness %f" % (rsum / n))
-
-
-## P3-45: areas of the arms' UV sheet (1024 to the side) that hold one thing only.
-const GLOVE_AREA: Rect2i = Rect2i(620, 440, 380, 380)
-const BARE_AREA: Rect2i = Rect2i(10, 694, 190, 190)
-const SLEEVE_AREA: Rect2i = Rect2i(70, 36, 480, 480)
-const NIGHT_GLOVE_GREY: float = 0.0338
-const NIGHT_BARE_GREY: float = 0.0407
+## Areas of the arms' UV sheet (4096 to the side, tools/forge/arms/sheet.py) that hold one thing only.
+const HAND_AREA: Rect2i = Rect2i(700, 2740, 560, 380)
+const SLEEVE_AREA: Rect2i = Rect2i(2700, 700, 1100, 1600)
+const SHEET: float = 4096.0
 
 
 func _mean(map: String, area: Rect2i) -> Color:
 	var img: Image = Image.load_from_file(ProjectSettings.globalize_path(FpArms.SKIN_DIR + map))
-	var k: int = img.get_width() / 1024
-	var part: Image = img.get_region(Rect2i(area.position * k, area.size * k))
+	var k: float = float(img.get_width()) / SHEET
+	var part: Image = img.get_region(Rect2i(Vector2i(Vector2(area.position) * k), Vector2i(Vector2(area.size) * k)))
 	part.resize(32, 32, Image.INTERPOLATE_LANCZOS)
 	var sum: Color = Color(0.0, 0.0, 0.0)
 	for y: int in range(part.get_height()):
@@ -105,59 +82,30 @@ func _mean(map: String, area: Rect2i) -> Color:
 	return sum / float(part.get_width() * part.get_height())
 
 
-## The grey the picture's grade sees in a colour.
-func _grade_grey(c: Color) -> float:
-	var w: Vector3 = (load(MoodTuning.PATH) as MoodTuning).grey_weights
-	var lin: Color = c.srgb_to_linear()
-	return lin.r * w.x + lin.g * w.y + lin.b * w.z
+## The arms are a labourer's: bare, weathered skin and undyed dark wool. Both warm, the skin with more colour than the cloth, and nothing shines.
+func test_arm_maps_are_warm_and_matte() -> void:
+	var skin: Color = _mean("fp_arms_albedo.webp", HAND_AREA)
+	var wool: Color = _mean("fp_arms_albedo.webp", SLEEVE_AREA)
+	assert_true(skin.h * 360.0 > 10.0 and skin.h * 360.0 < 35.0, "weathered skin, not pink and not yellow: hue %.0f" % (skin.h * 360.0))
+	assert_true(skin.s > 0.2 and skin.s < 0.5, "skin saturation %.2f" % skin.s)
+	assert_true(wool.r > wool.b and wool.s < 0.35, "undyed wool, a trace of brown: %s" % str(wool))
+	assert_true(skin.s > wool.s, "the skin has more colour than the wool (%.2f against %.2f)" % [skin.s, wool.s])
+	assert_true(_mean("fp_arms_rough.png", HAND_AREA).r >= 0.55, "dry skin")
+	assert_true(_mean("fp_arms_rough.png", SLEEVE_AREA).r >= 0.8, "matte wool")
 
 
-## P3-45: the gloves are aged dark leather with a trace of brown, the fingers bare skin of a stronger colour, at every hour.
-func test_gloves_are_a_trace_of_brown_and_weaker_in_colour_than_the_skin() -> void:
-	for map: String in FpArms.ALBEDO_MAPS:
-		var glove: Color = _mean(map, GLOVE_AREA)
-		var bare: Color = _mean(map, BARE_AREA)
-		assert_true(glove.h * 360.0 > 15.0 and glove.h * 360.0 < 40.0, "%s: the glove is brown, hue %.0f" % [map, glove.h * 360.0])
-		assert_true(bare.h * 360.0 > 12.0 and bare.h * 360.0 < 40.0, "%s: the skin is warm, hue %.0f" % [map, bare.h * 360.0])
-		assert_true(glove.s > 0.18 and glove.s < 0.42, "%s: a trace of brown, no orange: saturation %.2f" % [map, glove.s])
-		assert_true(bare.s > glove.s, "%s: the skin has more colour than the glove (%.2f against %.2f)" % [map, bare.s, glove.s])
-		assert_true(glove.v < 0.5, "%s: dark leather, no light tan: %.2f" % [map, glove.v])
-
-
-## P3-45: the approved night keeps its tones (numbers of the map approved before, taken with _grade_grey), by day the hands are lifted.
-func test_night_tones_of_the_hands_are_kept_and_the_day_lifts_them() -> void:
-	var night: String = FpArms.ALBEDO_MAPS[0]
-	var day: String = FpArms.ALBEDO_MAPS[FpArms.ALBEDO_MAPS.size() - 1]
-	assert_almost(_grade_grey(_mean(night, GLOVE_AREA)) / NIGHT_GLOVE_GREY, 1.0, 0.08, "the glove's grey at night")
-	assert_almost(_grade_grey(_mean(night, BARE_AREA)) / NIGHT_BARE_GREY, 1.0, 0.08, "the skin's grey at night")
-	assert_true(_grade_grey(_mean(day, GLOVE_AREA)) > 1.8 * NIGHT_GLOVE_GREY, "the glove is lifted by day")
-	assert_true(_grade_grey(_mean(day, BARE_AREA)) > _grade_grey(_mean(day, GLOVE_AREA)), "bare skin is lighter than leather by day")
-	var sleeve: Color = _mean(night, SLEEVE_AREA)
-	for map: String in FpArms.ALBEDO_MAPS:
-		assert_true(_mean(map, SLEEVE_AREA).is_equal_approx(sleeve), "%s: the sleeve is the same at every hour" % map)
-
-
-func test_the_hands_follow_the_hour() -> void:
-	var last: int = FpArms.ALBEDO_MAPS.size() - 1
-	for hour: float in [18.2, 19.0, 21.0, 0.0, 3.0, 6.5]:
-		assert_eq(FpArms.day_step(hour), 0, "the night's map at %.1f" % hour)
-	for hour: float in [8.5, 12.0, 16.5]:
-		assert_eq(FpArms.day_step(hour), last, "the day's map at %.1f" % hour)
-	var before: int = last
-	for i: int in range(31):
-		var step: int = FpArms.day_step(16.0 + 0.08 * float(i))
-		assert_true(step <= before and before - step <= 1, "dusk goes one step at a time")
-		before = step
+## master_skin lifts skin and cloth by day through the mask map, as on the villagers: hands of the same skin as theirs at every hour.
+func test_the_mask_map_says_what_is_skin_and_what_is_cloth() -> void:
+	var skin: Color = _mean("fp_arms_mask.png", HAND_AREA)
+	var wool: Color = _mean("fp_arms_mask.png", SLEEVE_AREA)
+	assert_true(skin.g > 0.95 and skin.r < 0.05, "the hand is skin: %s" % str(skin))
+	assert_true(wool.g < 0.05 and wool.r > 0.5, "the sleeve is cloth: %s" % str(wool))
 	var arms: FpArms = FpArms.new()
 	_root = arms
 	(Engine.get_main_loop() as SceneTree).root.add_child(arms)
 	arms.setup(load("res://content/moves/combat_feel.tres") as CombatFeel)
 	var mat: ShaderMaterial = arms.mesh.get_surface_override_material(FpArms.SURFACE) as ShaderMaterial
-	for row: Array in [[12.0, last], [23.0, 0]]:
-		var hour: float = row[0]
-		var index: int = row[1]
-		arms.show_hour(hour)
-		var shown: Variant = mat.get_shader_parameter(&"albedo_tex")
-		assert_true(shown is Texture2D, "a map on the arms")
-		var tex: Texture2D = shown
-		assert_eq(tex.resource_path, FpArms.SKIN_DIR + FpArms.ALBEDO_MAPS[index], "the map on the arms at %.0f" % hour)
+	assert_true(mat.get_shader_parameter(&"mask_tex") is Texture2D, "the arms wear their mask map")
+	assert_almost(float(str(mat.get_shader_parameter(&"day_cloth"))), 1.0, 0.001, "and use it for cloth")
+	assert_almost(float(str(mat.get_shader_parameter(&"day_warmth"))), 1.0, 0.001, "and for living skin")
+

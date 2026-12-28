@@ -104,4 +104,5 @@ extends Resource
 @export var crank_hand_radius: float = 0.045                        # the left hand's circle round it, in metres
 @export var crank_turns_per_s: float = 1.6
 @export var crossbow_off_hand: Vector3 = Vector3(-0.055, -0.06, -0.52)   # the fore-end the left hand cradles (model space)
-@export var crossbow_bolt_rest: Vector3 = Vector3(0.0, 0.04, -0.60)    # where the loaded bolt lies (model space, tip direction -Z)
+@export var crossbow_bolt_rest: Vector3 = Vector3(0.0, 0.0405, -0.655)    # where the loaded bolt lies (model space, tip direction -Z)
+@export var crossbow_muzzle: Vector3 = Vector3(0.0, 0.04, -0.60)       # where a bolt leaves (model space), wherever the loaded one is drawn

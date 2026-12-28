@@ -12,6 +12,9 @@ import urllib.request
 import numpy as np
 from PIL import Image
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from stored import stored  # noqa: E402
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
 OUT = os.path.join(ROOT, "assets/forged/textures")
 LIKE = os.path.join(OUT, "tex_timber")          # whose import settings they take
@@ -58,9 +61,9 @@ def main(names):
                 picture = centred(picture)
             path = os.path.join(OUT, name, ours + ".png")
             picture.save(path)
-            if not os.path.exists(path + ".import"):
-                like = open(os.path.join(LIKE, ours + ".png.import"), encoding="utf-8").read()
-                like = re.sub(r'^(uid|path[.\w]*|dest_files)=.*\n', "", like, flags=re.M).replace("tex_timber", name)
+            if not os.path.exists(stored(path + ".import")):
+                like = open(stored(os.path.join(LIKE, ours + ".png.import")), encoding="utf-8").read()
+                like = re.sub(r'^(uid|path[.\w]*|dest_files)=.*\n', "", like, flags=re.M).replace("tex_timber", name).replace(ours + ".webp", ours + ".png")
                 open(path + ".import", "w", encoding="utf-8", newline="\n").write(like)
         if name == "tex_house_rubble":
             os.makedirs(os.path.dirname(RELIEF), exist_ok=True)

@@ -6,23 +6,23 @@
 [ext_resource type="Texture2D" path="res://assets/forged/world/inn_stones.png" id="4_0dkg6"]
 [ext_resource type="Texture2D" path="res://assets/forged/world/road_mud.png" id="5_axtv6"]
 [ext_resource type="Texture2D" path="res://assets/forged/world/splat.png" id="6_825nn"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_cobble/albedo.png" id="7_rf0wi"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_cobble/albedo.webp" id="7_rf0wi"]
 [ext_resource type="Texture2D" path="res://assets/forged/textures/tex_cobble/ao.png" id="8_ta7tx"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_cobble/normal.png" id="9_gg6un"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_cobble/roughness.png" id="10_ehc0y"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_forest_floor/albedo.png" id="11_gxev2"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_forest_floor/ao.png" id="12_ohjhm"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_forest_floor/normal.png" id="13_sl7ot"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_forest_floor/roughness.png" id="14_ki1kp"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.png" id="15_i004s"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_mud/albedo.png" id="16_8xyyp"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_mud/ao.png" id="17_cyagt"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_mud/normal.png" id="18_ik4qs"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_mud/roughness.png" id="19_pjgsd"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_rock/albedo.png" id="20_pfbvb"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_rock/ao.png" id="21_x1v2h"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_rock/normal.png" id="22_sjea3"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_rock/roughness.png" id="23_l0nxg"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_cobble/height.webp" id="9_gg6un"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_cobble/normal.webp" id="10_ehc0y"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_cobble/roughness.png" id="11_gxev2"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_forest_floor/albedo.webp" id="12_ohjhm"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_forest_floor/ao.png" id="13_sl7ot"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_forest_floor/normal.webp" id="14_ki1kp"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_forest_floor/roughness.png" id="15_i004s"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.webp" id="16_8xyyp"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_ground_mud/albedo.webp" id="17_cyagt"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_ground_mud/normal.webp" id="18_ik4qs"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_ground_mud/relief.webp" id="19_pjgsd"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_rock/albedo.webp" id="20_pfbvb"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_rock/ao.webp" id="21_x1v2h"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_rock/normal.webp" id="22_sjea3"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_rock/roughness.webp" id="23_l0nxg"]
 
 [resource]
 resource_name = "crypt_earth"
@@ -111,7 +111,9 @@ shader_parameter/far_mist_height = null
 shader_parameter/far_mist_noise = null
 shader_parameter/far_mist_drift = null
 shader_parameter/far_mist_high = null
-shader_parameter/tex_hatch = ExtResource("15_i004s")
+shader_parameter/far_canopy_dark = null
+shader_parameter/far_canopy_light = null
+shader_parameter/tex_hatch = ExtResource("16_8xyyp")
 shader_parameter/hatch_strength = null
 shader_parameter/hatch_scale = null
 shader_parameter/ink_crevice = null
@@ -142,6 +144,7 @@ shader_parameter/blood_held_field_blade = null
 shader_parameter/blood_held_edge_x = null
 shader_parameter/blood_held_edge_bias = null
 shader_parameter/blood_held_poll_bias = null
+shader_parameter/blood_held_from_edge = null
 shader_parameter/blood_cover = null
 shader_parameter/blood_soak_color = null
 shader_parameter/blood_soak_dry_color = null
@@ -158,9 +161,12 @@ shader_parameter/blood_soak_roughness_dry = null
 shader_parameter/tint = null
 shader_parameter/saturation = 1.0
 shader_parameter/value_gain = null
+shader_parameter/night_value = null
+shader_parameter/side_fill = null
 shader_parameter/roughness = null
 shader_parameter/metallic = null
 shader_parameter/specular = null
+shader_parameter/honed_from_x = null
 shader_parameter/vm_env_gain = null
 shader_parameter/roughness_min = null
 shader_parameter/wet_albedo_day = null
@@ -170,9 +176,12 @@ shader_parameter/emission_energy = null
 shader_parameter/normal_scale = null
 shader_parameter/ao_strength = null
 shader_parameter/ambient_share = null
+shader_parameter/ambient_door = null
+shader_parameter/ambient_door_share = null
 shader_parameter/uv_scale = null
 shader_parameter/uv_offset = null
 shader_parameter/macro_variation = null
+shader_parameter/tone_from_color = null
 shader_parameter/use_triplanar = null
 shader_parameter/triplanar_object_space = null
 shader_parameter/tile_metres = null
@@ -196,6 +205,9 @@ shader_parameter/puddle_line_probe = null
 shader_parameter/puddle_ripple = null
 shader_parameter/puddle_ripple_scale = null
 shader_parameter/puddle_ripple_drift = null
+shader_parameter/puddle_mirror_night = null
+shader_parameter/puddle_mirror_roughness = null
+shader_parameter/puddle_mirror_from = null
 shader_parameter/age_amount = null
 shader_parameter/age_damp_metres = null
 shader_parameter/age_soot = null
@@ -230,24 +242,41 @@ shader_parameter/far_hill_rock = null
 shader_parameter/far_edge_a = null
 shader_parameter/far_edge_b = null
 shader_parameter/far_edge_m = null
+shader_parameter/far_edge_dist = null
 shader_parameter/sheen_energy = null
 shader_parameter/rut_depth = null
 shader_parameter/ground_macro = null
-shader_parameter/tex_mud_albedo = ExtResource("16_8xyyp")
+shader_parameter/tex_mud_albedo = ExtResource("17_cyagt")
 shader_parameter/tex_mud_normal = ExtResource("18_ik4qs")
-shader_parameter/tex_mud_roughness = ExtResource("19_pjgsd")
-shader_parameter/tex_mud_ao = ExtResource("17_cyagt")
-shader_parameter/tex_forest_floor_albedo = ExtResource("11_gxev2")
-shader_parameter/tex_forest_floor_normal = ExtResource("13_sl7ot")
-shader_parameter/tex_forest_floor_roughness = ExtResource("14_ki1kp")
-shader_parameter/tex_forest_floor_ao = ExtResource("12_ohjhm")
+shader_parameter/tex_mud_relief = ExtResource("19_pjgsd")
+shader_parameter/tex_forest_floor_albedo = ExtResource("12_ohjhm")
+shader_parameter/tex_forest_floor_normal = ExtResource("14_ki1kp")
+shader_parameter/tex_forest_floor_roughness = ExtResource("15_i004s")
+shader_parameter/tex_forest_floor_ao = ExtResource("13_sl7ot")
 shader_parameter/tex_rock_albedo = ExtResource("20_pfbvb")
 shader_parameter/tex_rock_normal = ExtResource("22_sjea3")
 shader_parameter/tex_rock_roughness = ExtResource("23_l0nxg")
 shader_parameter/tex_rock_ao = ExtResource("21_x1v2h")
 shader_parameter/tex_cobble_albedo = ExtResource("7_rf0wi")
-shader_parameter/tex_cobble_normal = ExtResource("9_gg6un")
-shader_parameter/tex_cobble_roughness = ExtResource("10_ehc0y")
+shader_parameter/tex_cobble_normal = ExtResource("10_ehc0y")
+shader_parameter/tex_cobble_roughness = ExtResource("11_gxev2")
+shader_parameter/tex_cobble_height = ExtResource("9_gg6un")
+shader_parameter/relief_reach = null
+shader_parameter/relief_steps = null
+shader_parameter/mud_deep = null
+shader_parameter/cobble_deep = null
+shader_parameter/mud_slopes = null
+shader_parameter/mud_shore = null
+shader_parameter/autumn_mask_on = null
+shader_parameter/au_earth_tint = null
+shader_parameter/au_straw_tint = null
+shader_parameter/au_earth_value = null
+shader_parameter/au_straw_value = null
+shader_parameter/au_straw_night = null
+shader_parameter/au_leaf_share = null
+shader_parameter/au_leaf_far = null
+shader_parameter/au_frost_night = null
+shader_parameter/au_frost_dawn = null
 shader_parameter/stochastic = null
 shader_parameter/grime_amount = null
 shader_parameter/rough_floor = null

@@ -101,6 +101,30 @@ func test_the_lights_and_the_air_of_both_nights_are_the_same() -> void:
 	assert_eq(seen[0], seen[1])
 
 
+## The moon behind the mist: most on a moonlit night, some on the others, hardly any in rain, none by day or in a fight's mist.
+func test_the_moon_glows_in_the_mist() -> void:
+	var t: LightTuning = _env.tuning
+	assert_true(t.moon_haze > 0.0 and t.moon_haze_dark > 0.0 and t.moon_haze_dark < 1.0)
+	for forced: int in [0, 1]:
+		MoonRules.forced = forced
+		_mist(23.0, Enums.Weather.CLEAR)
+		var share: float = 1.0 if forced == 1 else t.moon_haze_dark
+		assert_almost(_env.moon.light_volumetric_fog_energy, 1.0 + t.moon_haze * share, 0.001, "moon %d" % forced)
+		assert_almost(_env.environment.volumetric_fog_anisotropy, lerpf(WorldEnvironmentController.FOG_ANISOTROPY, t.moon_haze_forward, share), 0.0001)
+	_mist(12.0, Enums.Weather.CLEAR)
+	assert_almost(_env.moon.light_volumetric_fog_energy, 1.0, 0.0001, "noon")
+	assert_almost(_env.environment.volumetric_fog_anisotropy, WorldEnvironmentController.FOG_ANISOTROPY, 0.0001, "noon")
+	_mist(23.0, Enums.Weather.RAIN)
+	assert_true(_env.moon_haze_weight(23.0) < 0.3, "a rainy night keeps its dark")
+	var holder: Node3D = Node3D.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(holder)
+	var mist: AmbushMist = AmbushMist.make(holder, null, AmbushTuning.new())
+	mist.strength = 1.0
+	_mist(23.0, Enums.Weather.CLEAR)
+	assert_almost(_env.moon.light_volumetric_fog_energy, 1.0, 0.0001, "a combat mist keeps its own air")
+	holder.free()
+
+
 ## The faint glow at the foot of the sky is the moonlit night's alone; an ordinary night's sky is the plain gradient.
 func test_the_sky_glows_at_its_foot_on_a_moonlit_night_only() -> void:
 	var sky: ShaderMaterial = _env.environment.sky.sky_material as ShaderMaterial

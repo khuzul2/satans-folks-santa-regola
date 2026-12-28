@@ -76,7 +76,7 @@ static func _light_now(t: LeafGreenTuning) -> float:
 	var grade: LightKey = env._current_grade()
 	var hour: float = env.hour()
 	var sun: float = layer.sun_energy_mul * grade.sun_energy_mul
-	var ambient: float = layer.ambient_mul * grade.ambient_mul * env.drizzle_ambient_mul(hour) * env.rain_ambient_mul(hour)
+	var ambient: float = layer.ambient_mul * grade.ambient_mul * env.drizzle_ambient_mul(hour) * env.rain_ambient_mul(hour) * env.rain_sky_mul(hour)
 	return lerpf(ambient, sun, t.glow_sun_share)
 
 

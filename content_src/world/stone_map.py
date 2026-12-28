@@ -6,6 +6,7 @@ which repeats with that texture tile for tile. 512 x 512, RGB, to be read neares
   B     the stone's own random number, 1 to 255; 0 in a joint
 Run: python content_src/world/stone_map.py
 """
+import sys
 from collections import deque
 from pathlib import Path
 
@@ -13,6 +14,8 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools/forge"))
+from stored import stored  # noqa: E402
 SOURCE = ROOT / "assets/forged/textures/tex_cobble/ao.png"
 OUT = ROOT / "assets/forged/world/cobble_stones.png"
 SIZE = 512
@@ -74,7 +77,7 @@ def bake(ao, threshold=None):
 
 
 if __name__ == "__main__":
-    px, count, parts = bake(Image.open(SOURCE).convert("L"))
+    px, count, parts = bake(Image.open(stored(SOURCE)).convert("L"))
     Image.fromarray(px, "RGB").save(OUT)
     sizes = sorted(len(p) for p in parts if len(p) >= SMALLEST_PX)
     print("stones %d, pixels %d to %d, stone share %.2f" % (count, sizes[0], sizes[-1], (px[..., 2] > 0).mean()))

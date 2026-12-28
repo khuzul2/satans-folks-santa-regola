@@ -94,6 +94,7 @@ func build(p_id: StringName, p_actor: StringName, wear: VillageLooks.Look, act: 
 	skeleton.add_child(pose)
 	pose.modification_processed.connect(_hold)      # the hands are only there while the modifiers run
 	SkirtBend.mount(self, model)
+	ClothSway.mount(self, model)
 	BodyDistance.mount(self, model)
 	if not seated and not awake:
 		_build_candle()

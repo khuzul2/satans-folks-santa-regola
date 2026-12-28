@@ -2,10 +2,10 @@
   "cloth_median_saturation": 0.0845,
   "cloth_median_value": 0.1552,
   "files": [
-    "en_watchman_albedo.png",
-    "en_watchman_rough.png",
-    "en_watchman_normal.png",
-    "en_watchman_mask.png"
+    "en_watchman_albedo.webp",
+    "en_watchman_rough.webp",
+    "en_watchman_normal.webp",
+    "en_watchman_mask.webp"
   ],
   "fill_ratio": 0.7084,
   "filled_texels": 742838,

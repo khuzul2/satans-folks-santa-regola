@@ -4,10 +4,10 @@
 [ext_resource type="Script" path="res://src/combat/hit_zone.gd" id="2"]
 [ext_resource type="Material" path="res://assets/forged/materials/mat_timber.tres" id="wood"]
 [ext_resource type="Shader" path="res://shaders/master_world.gdshader" id="s_1_shader"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.png" id="s_2_hatch"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_timber/albedo.png" id="s_3_albedo"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.webp" id="s_2_hatch"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_timber/albedo.webp" id="s_3_albedo"]
 [ext_resource type="Texture2D" path="res://assets/forged/textures/tex_timber/roughness.png" id="s_4_roughness"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_timber/normal.png" id="s_5_normal"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_timber/normal.webp" id="s_5_normal"]
 [ext_resource type="Texture2D" path="res://assets/forged/textures/tex_timber/ao.png" id="s_6_ao"]
 
 [sub_resource type="ShaderMaterial" id="Sacking"]

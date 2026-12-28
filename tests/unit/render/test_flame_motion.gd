@@ -337,10 +337,11 @@ func test_the_lit_queries_use_the_resting_place() -> void:
 
 
 ## The height of each candle's modelled wick, in the order of the tuning's wicks. The inn's candelabra are the same model
-## three times (middle, left, right). Two of the church's candles are scaled up: a 2.6 cm wick, turned, its box 1.7 cm wide.
+## three times (middle, left, right). The church's: six on the altar, five votive lights, five on the wheel, the oil lamp.
 var _wick_heights: Dictionary[String, PackedFloat32Array] = {
 	"res://scenes/world/poi/poi_inn.tscn": [0.0148, 0.0124, 0.0119, 0.0148, 0.0124, 0.0119, 0.0148, 0.0124, 0.0119],
-	"res://scenes/world/buildings/poi_church.tscn": [0.0182, 0.0256, 0.0182, 0.0183, 0.0182, 0.0256, 0.0183],
+	"res://scenes/world/buildings/poi_church.tscn": [0.0205, 0.0207, 0.0213, 0.0233, 0.0221, 0.0205, 0.0213, 0.0205, 0.024, 0.0207, 0.0221,
+			0.0185, 0.0183, 0.0184, 0.0182, 0.0181, 0.0149],
 }
 
 
@@ -543,7 +544,10 @@ func test_the_candle_lights_are_look_only() -> void:
 	var altar: Light3D = church.find_child("altar_light*", true, false) as Light3D
 	altar.visible = true      # whatever hour the clock shows
 	flames._place_candles(church)
-	var fourth: OmniLight3D = church.find_children("CandleGlow*", "OmniLight3D", true, false)[0] as OmniLight3D
+	var in_church: Array[Node] = church.find_children("CandleGlow*", "OmniLight3D", true, false)
+	var fourth: OmniLight3D = in_church[0] as OmniLight3D
+	for other: Node in in_church.slice(1):
+		other.free()      # its other candles, votive lights and candle wheel: one group more is asked here
 	lights.append(fourth)
 	church.position += camera.global_position + Vector3(0.0, 0.0, 8.0) - fourth.global_position
 	assert_eq(_run_lights(flames, lights, 90, 90), 3, "three lit")

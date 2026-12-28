@@ -25,6 +25,8 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+from stored import stored
+
 ROOT = Path(__file__).resolve().parents[2]
 TEX_DIR = ROOT / "assets" / "forged" / "textures"
 LIB_DIR = ROOT / "assets" / "library"
@@ -118,7 +120,7 @@ def _write_png(path: Path, arr: np.ndarray) -> None:
 
 def _read_png(path: Path) -> np.ndarray:
     """Returns float (h, w, 4) in 0..1 exactly as the bytes are (no colour management)."""
-    img = bpy.data.images.load(str(path), check_existing=False)
+    img = bpy.data.images.load(str(stored(path)), check_existing=False)
     w, h = img.size
     arr = np.empty(w * h * 4, dtype=np.float32)
     img.pixels.foreach_get(arr)
@@ -134,7 +136,7 @@ def _shrink(a: np.ndarray, size: int) -> np.ndarray:
 
 
 def _load_image(path: Path, colorspace: str) -> bpy.types.Image:
-    img = bpy.data.images.load(str(path), check_existing=False)
+    img = bpy.data.images.load(str(stored(path)), check_existing=False)
     img.colorspace_settings.name = colorspace
     img.pack()
     return img

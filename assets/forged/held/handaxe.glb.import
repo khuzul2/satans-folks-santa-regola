@@ -41,25 +41,15 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
-"held_ash": {
+"held_handaxe_grip": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_ash.tres",
-"use_external/path": "res://assets/forged/materials/held/mat_held_ash.tres"
+"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_handaxe_grip.tres",
+"use_external/path": "res://assets/forged/materials/held/mat_held_handaxe_grip.tres"
 },
-"held_blade": {
+"held_handaxe_metal": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_blade.tres",
-"use_external/path": "res://assets/forged/materials/held/mat_held_blade.tres"
-},
-"held_forged": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_forged.tres",
-"use_external/path": "res://assets/forged/materials/held/mat_held_forged.tres"
-},
-"held_leather": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_leather.tres",
-"use_external/path": "res://assets/forged/materials/held/mat_held_leather.tres"
+"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_handaxe_metal.tres",
+"use_external/path": "res://assets/forged/materials/held/mat_held_handaxe_metal.tres"
 }
 }
 }

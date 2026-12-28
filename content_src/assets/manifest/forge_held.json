@@ -2,111 +2,11 @@
   "role": "forge_held",
   "entries": [
     {
-      "id": "quaternius-medieval-weapons",
-      "source": "library",
-      "pack": "quaternius-medieval-weapons",
-      "commit": "b632f9e",
-      "paths": [
-        "models/*/quaternius-medieval-weapons/*_dagger_unrigged.glb",
-        "models/*/quaternius-medieval-weapons/*_dagger-2_unrigged.glb",
-        "models/*/quaternius-medieval-weapons/*_axe-small_unrigged.glb",
-        "models/*/quaternius-medieval-weapons/*_sword_unrigged.glb",
-        "models/*/quaternius-medieval-weapons/*_shield-round_unrigged.glb"
-      ],
-      "purpose": "Held items: knife, throwing knife, handaxe, arming sword, buckler (art-direction 8); forge applies the scale",
-      "scale": {
-        "dagger": 0.13,
-        "dagger-2": 0.09,
-        "axe-small": 0.175,
-        "sword": 0.175,
-        "shield-round": 0.25
-      },
-      "files": {
-        "models/weapons/quaternius-medieval-weapons/lowpoly_weapon_quaternius-medieval-weapons_axe-small_unrigged.glb": "2698a86177e830a8a3e5b7098c584e3cff2d5c6ee5e1870aef1fb19e2823aff8",
-        "models/weapons/quaternius-medieval-weapons/lowpoly_weapon_quaternius-medieval-weapons_dagger-2_unrigged.glb": "7b356286efe10bc654e212410b5d47f1e47635e9728d57c122a79998265a37d3",
-        "models/weapons/quaternius-medieval-weapons/lowpoly_weapon_quaternius-medieval-weapons_dagger_unrigged.glb": "8852f36ef51afb3ee120b6054c6cddfad9425435a23f7a6db724e8551fedeff8",
-        "models/weapons/quaternius-medieval-weapons/lowpoly_weapon_quaternius-medieval-weapons_shield-round_unrigged.glb": "5b17e12152ec4129c8005241c6670d36ea446404d3f629aa5ee0b10d86639d1a",
-        "models/weapons/quaternius-medieval-weapons/lowpoly_weapon_quaternius-medieval-weapons_sword_unrigged.glb": "55537a78cf236f26831b4548a1018d6935aa75a5bbcfc26acc8a40a4719988a1"
-      }
-    },
-    {
-      "id": "kenney-animated-characters-bundle",
-      "source": "library",
-      "pack": "kenney-animated-characters-bundle",
-      "commit": "b632f9e",
-      "paths": [
-        "models/*/kenney-animated-characters-bundle/*_accessory-pitchfork_unrigged.glb"
-      ],
-      "purpose": "accessory-pitchfork only: held pitchfork (art-direction 8)",
-      "scale": {
-        "accessory-pitchfork": 0.42
-      },
-      "files": {
-        "models/weapons/kenney-animated-characters-bundle/lowpoly_weapon_kenney-animated-characters-bundle_accessory-pitchfork_unrigged.glb": "9f15776f48657d6fd33c718b0c669e1ab58d4b628f9874e131e7f8e81452bc57"
-      }
-    },
-    {
-      "id": "quaternius-animated-knight",
-      "source": "library",
-      "pack": "quaternius-animated-knight",
-      "commit": "b632f9e",
-      "paths": [
-        "models/*/quaternius-animated-knight/*_club_unrigged.glb"
-      ],
-      "purpose": "club only: held club (art-direction 8)",
-      "scale": {
-        "club": 0.28
-      },
-      "files": {
-        "models/weapons/quaternius-animated-knight/lowpoly_weapon_quaternius-animated-knight_club_unrigged.glb": "468c31e929693c5f9fadbce539e2fc56fc2f48eb472501c070f2bfabdd3adfbf"
-      }
-    },
-    {
-      "id": "kaykit-adventurers",
-      "source": "library",
-      "pack": "kaykit-adventurers",
-      "commit": "b632f9e",
-      "paths": [
-        "models/*/kaykit-adventurers/*_crossbow-2handed_unrigged.glb",
-        "models/*/kaykit-adventurers/*_arrow-crossbow_unrigged.glb"
-      ],
-      "purpose": "Held crossbow and bolt (art-direction 8)",
-      "scale": {
-        "crossbow-2handed": 0.6,
-        "arrow-crossbow": 0.5
-      },
-      "files": {
-        "models/weapons/kaykit-adventurers/lowpoly_weapon_kaykit-adventurers_arrow-crossbow_unrigged.glb": "156cca578bd57e8c3be0728f153c4c4af06e60eb72f198d110ade8ec44793ada",
-        "models/weapons/kaykit-adventurers/lowpoly_weapon_kaykit-adventurers_crossbow-2handed_unrigged.glb": "973c72d46b9a753a03152c87f7bc67886e5c27aba377dc473a7192d228f80903"
-      }
-    },
-    {
-      "id": "held_library_items",
-      "source": "made",
-      "script": "tools/forge/forge_held.py",
-      "recipe": "content_src/models/held/<id>.json (kind library): import the library glb, AD 8 scale, painted iron/rust/timber (tex_* sets, 256 px), box UVs, origin at grip_main, markers grip_main/grip_off/flame",
-      "purpose": "Held items of art-direction 8 in metres with grip markers (M0-14) (P3-I: knife..torch now built by held_sculpt, see held_sculpted_p3i)",
-      "source_assets": [
-        "quaternius-medieval-weapons",
-        "kenney-animated-characters-bundle",
-        "quaternius-animated-knight",
-        "kaykit-adventurers",
-        "kenney-graveyard-kit",
-        "quaternius-fantasy-props-megakit"
-      ],
-      "files": [
-        "assets/forged/held/buckler.glb",
-        "assets/forged/held/buckler.json"
-      ],
-      "p3v_note": "P3-V: the arm straps are dropped, the face looks along -Z, and a made centre bar (original, CC0) carries the fist.",
-      "p3x_note": "P3-X: the bare iron back of the buckler gets five boards and a leather strap, the face an iron boss (made in tools/forge/held_sculpt.py shield_back; original, CC0)."
-    },
-    {
       "id": "held_made_items",
       "source": "made",
       "script": "tools/forge/forge_held.py",
       "recipe": "content_src/models/held/<id>.json (kind made): deterministic Blender builders, under 400 triangles",
-      "purpose": "Garlic braid, relic, bandage roll, watchman staff 1.7 m, hand bell 0.12 m (M0-14, route 2); self bow 1 m and arrow 0.7 m (M2-06, made, CC0: no library source)",
+      "purpose": "Garlic braid, relic, bandage roll, watchman staff 1.7 m, hand bell 0.12 m (M0-14, route 2)",
       "files": [
         "assets/forged/held/garlic_braid.glb",
         "assets/forged/held/garlic_braid.json",
@@ -117,11 +17,9 @@
         "assets/forged/held/watchman_staff.glb",
         "assets/forged/held/watchman_staff.json",
         "assets/forged/held/hand_bell.glb",
-        "assets/forged/held/hand_bell.json",
-        "assets/forged/held/arrow.glb",
-        "assets/forged/held/arrow.json"
+        "assets/forged/held/hand_bell.json"
       ],
-      "p3k_note": "P3-K: bandage roll and the bow limb section re-forged (roll 264 tris, rounded bow limb); scripts unchanged in kind, outputs CC0 made assets."
+      "p3k_note": "P3-K: bandage roll re-forged (264 tris); script unchanged in kind, output CC0 made asset."
     },
     {
       "id": "forged_props",
@@ -185,7 +83,7 @@
       "script": "tools/import/held_materials.py",
       "recipe": "M2-U: dark pitted steel, rust and greasy wood master_world materials (tint solved from the painted tex_iron/tex_rust/tex_timber sets), external-material remap in the held .glb.import files",
       "source_licence": "original (CC0)",
-      "purpose": "M2-U: dark pitted steel, rust and greasy wood for every held weapon (art-direction 8)",
+      "purpose": "M2-U: dark pitted steel, rust and greasy wood of the plain held items: staff, hand bell, relic, candle holder (art-direction 8)",
       "files": [
         "assets/forged/materials/held/mat_held_steel.tres",
         "assets/forged/materials/held/mat_held_rust.tres",
@@ -194,116 +92,44 @@
       ]
     },
     {
-      "id": "held_sculpted_p3i",
-      "source": "made",
-      "script": "tools/forge/forge_held.py",
-      "builder": "tools/forge/held_sculpt.py",
-      "recipe": "content_src/models/held/<id>.json (kind sculpt): procedural Blender sections, sweeps and lathes (bevelled blade with fuller, wrapped grips, nails, tines, horn panes), no third-party geometry; markers and lengths kept from the earlier recipes",
-      "source_licence": "original (CC0)",
-      "purpose": "P3-I: first-person quality held weapons (art-direction 8)",
-      "files": [
-        "assets/forged/held/knife.glb",
-        "assets/forged/held/knife.json",
-        "assets/forged/held/throwing_knife.glb",
-        "assets/forged/held/throwing_knife.json",
-        "assets/forged/held/handaxe.glb",
-        "assets/forged/held/handaxe.json",
-        "assets/forged/held/arming_sword.glb",
-        "assets/forged/held/arming_sword.json",
-        "assets/forged/held/pitchfork.glb",
-        "assets/forged/held/pitchfork.json",
-        "assets/forged/held/club.glb",
-        "assets/forged/held/club.json",
-        "assets/forged/held/crossbow.glb",
-        "assets/forged/held/crossbow.json",
-        "assets/forged/held/bolt.glb",
-        "assets/forged/held/bolt.json",
-        "assets/forged/held/hand_lantern.glb",
-        "assets/forged/held/hand_lantern.json",
-        "assets/forged/held/torch.glb",
-        "assets/forged/held/torch.json",
-        "assets/forged/held/bow.glb",
-        "assets/forged/held/bow.json",
-        "assets/forged/held/lantern_bail.glb",
-        "assets/forged/held/lantern_bail.json"
-      ],
-      "p3v_note": "P3-V: grips a hand can close on, lengths and markers unchanged: slimmer club grip and pitchfork shaft, handaxe wrap with sloped ends, crossbow stock without the deep belly and with a carved grip behind the trigger; new lantern bail with a wooden bar. Same procedural route, no third-party geometry."
-    },
-    {
       "id": "held_materials_p3i",
       "source": "made",
       "script": "tools/forge/build_held_materials.py",
-      "recipe": "P3-I: worn blade steel, forged iron, ash, leather, horn and tow master_world materials; textures are the project's tex_iron, tex_rust, tex_cloth sets (painted from ambientCG Metal032 and Fabric030 and Poly Haven rusty_metal_02, all CC0) and, since P3-X, tex_ash, tex_ash_long, tex_leather and tex_darkwood (entry held_textures_p3x); since P3-X3 the pitchfork's iron and the knife's blade take the sets of entry held_textures_p3x3",
+      "recipe": "P3-I: forged iron, ash and hide master_world materials; textures are the project's tex_iron set (painted from ambientCG Metal032, CC0) and, since P3-X, tex_ash and tex_leather (entry held_textures_p3x)",
       "source_licence": "CC0 (ambientCG, Poly Haven) and original",
-      "purpose": "P3-I held material classes",
+      "purpose": "P3-I material classes: the sleepers' tools and the candle holder of the Dream",
       "files": [
-        "assets/forged/materials/held/mat_held_blade.tres",
         "assets/forged/materials/held/mat_held_forged.tres",
         "assets/forged/materials/held/mat_held_ash.tres",
-        "assets/forged/materials/held/mat_held_ash_long.tres",
-        "assets/forged/materials/held/mat_held_leather.tres",
-        "assets/forged/materials/held/mat_held_horn.tres",
-        "assets/forged/materials/held/mat_held_tow.tres",
-        "assets/forged/materials/held/mat_held_club.tres",
-        "assets/forged/materials/held/mat_held_axe.tres",
-        "assets/forged/materials/held/mat_held_boards.tres",
-        "assets/forged/materials/held/mat_held_pane_dark.tres",
-        "assets/forged/materials/held/mat_held_fork.tres",
         "assets/forged/materials/held/mat_held_shaft.tres",
-        "assets/forged/materials/held/mat_held_strap.tres",
-        "assets/forged/materials/held/mat_held_knife.tres"
+        "assets/forged/materials/held/mat_held_strap.tres"
       ]
     },
     {
       "id": "held_textures_p3x",
       "source": "made",
       "script": "tools/forge/paint_held_textures.py",
-      "recipe": "python tools/forge/paint_held_textures.py: tex_ash = Poly Haven rough_wood, light paint filter, large stains evened out, graded to aged grey ash (P3-X3: every set under 15 % saturation, the picture is black and white); tex_ash_long = the same transposed (grain along Z on the crossbow and the bolt); tex_darkwood = the same board darkened, its grain bent round painted knots, with dirt and cracks (club, buckler); tex_leather = worn dark hide from tiling noise, no source image. Deterministic, seed fixed",
-      "source_material": "polyhaven/rough-wood (tex_ash, tex_ash_long, tex_darkwood)",
+      "recipe": "python tools/forge/paint_held_textures.py: tex_ash = Poly Haven rough_wood, light paint filter, large stains evened out, graded to aged grey ash (P3-X3: every set under 15 % saturation, the picture is black and white); tex_leather = worn dark hide from tiling noise, no source image. Deterministic, seed fixed",
+      "source_material": "polyhaven/rough-wood (tex_ash)",
       "source_licence": "CC0 (Poly Haven) and original",
       "credit_line": "Rough Wood by Poly Haven (https://polyhaven.com/a/rough_wood), CC0",
-      "purpose": "P3-X wood and leather of the held weapons",
+      "purpose": "P3-X wood and leather of the sleepers' tools in the Dream",
       "files": [
-        "assets/forged/textures/tex_ash/albedo.png",
-        "assets/forged/textures/tex_ash/normal.png",
+        "assets/forged/textures/tex_ash/albedo.webp",
+        "assets/forged/textures/tex_ash/normal.webp",
         "assets/forged/textures/tex_ash/roughness.png",
         "assets/forged/textures/tex_ash/ao.png",
-        "assets/forged/textures/tex_ash_long/albedo.png",
-        "assets/forged/textures/tex_ash_long/normal.png",
-        "assets/forged/textures/tex_ash_long/roughness.png",
-        "assets/forged/textures/tex_ash_long/ao.png",
-        "assets/forged/textures/tex_leather/albedo.png",
-        "assets/forged/textures/tex_leather/normal.png",
+        "assets/forged/textures/tex_leather/albedo.webp",
+        "assets/forged/textures/tex_leather/normal.webp",
         "assets/forged/textures/tex_leather/roughness.png",
         "assets/forged/textures/tex_leather/ao.png",
-        "assets/forged/textures/tex_darkwood/albedo.png",
-        "assets/forged/textures/tex_darkwood/normal.png",
-        "assets/forged/textures/tex_darkwood/roughness.png",
-        "assets/forged/textures/tex_darkwood/ao.png",
         "assets/forged/textures/held_report.json"
-      ]
-    },
-    {
-      "id": "held_textures_p3x3",
-      "source": "made",
-      "script": "tools/forge/paint_worn_edges.py",
-      "recipe": "python tools/forge/paint_worn_edges.py: the project's tex_iron (painted from ambientCG Metal032) with the metal rubbed bare along the sharp edges of the pitchfork's tines and the knife's cutting edge, measured on the game's own models",
-      "source_material": "ambientcg/Metal032 (tex_iron)",
-      "source_licence": "CC0 (ambientCG) and original",
-      "purpose": "P3-X3 worn edges: the fork's outline reads at night with the lantern lowered; a whetted edge on the knife",
-      "files": [
-        "assets/forged/textures/tex_worn_pitchfork/albedo.png",
-        "assets/forged/textures/tex_worn_pitchfork/metallic.png",
-        "assets/forged/textures/tex_worn_knife/albedo.png",
-        "assets/forged/textures/tex_worn_knife/metallic.png",
-        "assets/forged/textures/worn_report.json"
       ]
     },
     {
       "id": "fp_arms",
       "source": "web_cc_by",
-      "script": "tools/forge/forge_fp_arms_artist.py",
-      "grade": "tools/forge/fp_arms_grade.py",
+      "script": "tools/forge/arms/arms.py",
       "carried_poses": "tools/forge/fp_arms_carried.py",
       "swings": "tools/forge/fp_arms_swings.py",
       "ranged_moves": "tools/forge/fp_arms_ranged.py",
@@ -312,14 +138,14 @@
       "title": "First Person arms",
       "license": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
       "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "credit_line": "\"First Person arms\" by DJMaesen (https://sketchfab.com/3d-models/first-person-arms-e3c42c05b22944e5839deb8e003f0987), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Rescaled, re-rigged to the game's bone names and colour graded for this game.",
+      "credit_line": "\"First Person arms\" by DJMaesen (https://sketchfab.com/3d-models/first-person-arms-e3c42c05b22944e5839deb8e003f0987), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Its skeleton and rest pose, rescaled and renamed, carry this game's own hands and sleeves.",
       "date_read": "2026-12-21",
       "pack": "djmaesen-first-person-arms",
       "library_commit": "05b1ddfe",
       "source_private": "The original FBX and maps are in the private asset library (C:\\dev\\_assets_for_games, models/characters/djmaesen-first-person-arms and incoming/djmaesen_first_person_arms) and are not committed here; only the modified files below are.",
-      "recipe": "python tools/gd.py forge tools/forge/forge_fp_arms_artist.py content_src/models/held/fp_arms.recipe.json. Blender 5.3 imports the FBX (scale 0.01 applied, IK empties dropped), keeps the artist's pose as the rest pose, scales the model by 0.85 and stretches the upper arm and forearm to the game's arm lengths by linear blend skinning of the artist's weights, builds a skeleton with the names FpArms reads (the fourth finger bones, which carry no weights, are dropped), exports one mesh with one surface. The four maps are graded by tools/forge/fp_arms_grade.py (black gloves to aged brown leather, black sleeve to grey-umber wool, both lightened in P3-X; FP_ARMS_TEXTURES_ONLY=1 regrades the maps alone, pale skin to a working man's tone with grime, matte roughness; P3-45: the colour map in four steps from night to day, the day with a trace of brown in the gloves and the people's skin tone on the fingers), deterministic, seed fixed",
-      "modified": "Rescaled and lengthened, bones renamed and reduced, one mesh normal set rebuilt (smooth), maps colour graded and roughness raised, AO kept, normal map unchanged. Not the artist's original.",
-      "purpose": "First-person forearms and hands (art-direction 5.2, 5.5; P3-R): replaces the three procedural MakeHuman attempts",
+      "recipe": "python3 tools/forge/arms/arms.py (needs pip install bpy scipy pillow and the MakeHuman data, tools/forge/people/README.md). The MakeHuman base hand is laid on the joints of the skeleton and pressed to where the gloved hand before it closed on every handle, so all authored grips stay; coat sleeve and shirt cuff are cloth simulated round the bent arm and brought back to the rest pose; skin, wool and linen are painted by seeded numpy noise; one mesh, one surface.",
+      "modified": "Of the artist's model only the skeleton with its rest pose is left (bones renamed and reduced, arm lengthened: content_src/models/arms/fp_arms_skeleton.glb); mesh, weights and maps are new.",
+      "purpose": "First-person forearms and hands (art-direction 5.2, 5.5): a labourer's bare hands in a coarse wool coat",
       "files": [
         "assets/forged/fp_arms/fp_arms.glb",
         "assets/forged/fp_arms/fp_arms.json",
@@ -327,14 +153,13 @@
         "assets/forged/fp_arms/fp_arms_carried.json",
         "assets/forged/fp_arms/fp_arms_swings.json",
         "assets/forged/fp_arms/fp_arms_ranged.json",
-        "assets/forged/fp_arms/fp_skin_albedo.png",
-        "assets/forged/fp_arms/fp_skin_albedo_dusk2.png",
-        "assets/forged/fp_arms/fp_skin_albedo_dusk1.png",
-        "assets/forged/fp_arms/fp_skin_albedo_day.png",
-        "assets/forged/fp_arms/fp_skin_normal.png",
-        "assets/forged/fp_arms/fp_skin_roughness.png",
-        "assets/forged/fp_arms/fp_skin_ao.png"
-      ]
+        "assets/forged/fp_arms/fp_arms_albedo.webp",
+        "assets/forged/fp_arms/fp_arms_normal.webp",
+        "assets/forged/fp_arms/fp_arms_rough.png",
+        "assets/forged/fp_arms/fp_arms_ao.png",
+        "assets/forged/fp_arms/fp_arms_mask.png"
+      ],
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); skeleton and rest pose: \"First Person arms\" by DJMaesen (CC BY 4.0); clothes simulated in Blender; textures procedural (seeded numpy noise)"
     },
     {
       "id": "dream_candle_holder",
@@ -347,6 +172,150 @@
       "files": [
         "assets/forged/held/dream_candle_holder.glb",
         "assets/forged/held/dream_candle_holder.json"
+      ]
+    },
+    {
+      "id": "hand_lantern_film",
+      "source": "made",
+      "script": "tools/forge/lantern/lantern.py",
+      "builder": "tools/forge/lantern/shape.py, skin.py",
+      "recipe": "python3 tools/forge/lantern/lantern.py: a beaten sheet iron lantern built from lathes, sweeps and bent sheets (dented cap with louvres, door frame with hinges and hook, guard wires, drip pan, bail with a turned wooden grip); soot, rust, hammer marks, tallow and the horn with its thin and sooty places are painted by the script; no third-party geometry or pictures",
+      "source_licence": "original (CC0)",
+      "purpose": "the lantern in the player's hand, on the watchmen's belts and on the ground at film quality; its horn is drawn by shaders/horn_pane.gdshader",
+      "files": [
+        "assets/forged/held/hand_lantern.glb",
+        "assets/forged/held/hand_lantern.json",
+        "assets/forged/held/lantern_bail.glb",
+        "assets/forged/held/lantern_bail.json",
+        "assets/forged/materials/held/mat_held_lantern.tres",
+        "assets/forged/materials/held/mat_lantern_horn.tres",
+        "assets/forged/materials/held/mat_lantern_horn_dark.tres",
+        "assets/forged/textures/tex_lantern/horn_albedo.webp",
+        "assets/forged/textures/tex_lantern/horn_light.webp",
+        "assets/forged/textures/tex_lantern/horn_normal.webp",
+        "assets/forged/textures/tex_lantern/iron_albedo.webp",
+        "assets/forged/textures/tex_lantern/iron_ao.png",
+        "assets/forged/textures/tex_lantern/iron_metallic.webp",
+        "assets/forged/textures/tex_lantern/iron_normal.webp",
+        "assets/forged/textures/tex_lantern/iron_roughness.webp"
+      ]
+    },
+    {
+      "id": "held_weapons_film",
+      "source": "made",
+      "script": "tools/forge/weapons/weapons.py",
+      "builder": "tools/forge/weapons/wrought.py, ranged.py, offhand.py, finish.py",
+      "recipe": "python3 tools/forge/weapons/weapons.py: knife, throwing knife, hand axe, nailed club, arming sword, pitchfork, bow, arrow, crossbow, bolt, torch and buckler built from lofts and sweeps in the measures the game had; hammer marks, black scale, scratches, the ground and nicked edge, rust, grain, cracks, bark, horn, feathers, hide, burnt tow and the leather winding are painted by the script; no third-party geometry or pictures",
+      "source_licence": "original (CC0)",
+      "purpose": "the weapons in the player's hand at film quality",
+      "files": [
+        "assets/forged/held/knife.glb",
+        "assets/forged/held/knife.json",
+        "assets/forged/materials/held/mat_held_knife_metal.tres",
+        "assets/forged/materials/held/mat_held_knife_grip.tres",
+        "assets/forged/textures/tex_held_knife/albedo.webp",
+        "assets/forged/textures/tex_held_knife/ao.webp",
+        "assets/forged/textures/tex_held_knife/metallic.webp",
+        "assets/forged/textures/tex_held_knife/normal.webp",
+        "assets/forged/textures/tex_held_knife/roughness.webp",
+        "assets/forged/held/throwing_knife.glb",
+        "assets/forged/held/throwing_knife.json",
+        "assets/forged/materials/held/mat_held_throwing_knife_metal.tres",
+        "assets/forged/materials/held/mat_held_throwing_knife_grip.tres",
+        "assets/forged/textures/tex_held_throwing_knife/albedo.webp",
+        "assets/forged/textures/tex_held_throwing_knife/ao.webp",
+        "assets/forged/textures/tex_held_throwing_knife/metallic.webp",
+        "assets/forged/textures/tex_held_throwing_knife/normal.webp",
+        "assets/forged/textures/tex_held_throwing_knife/roughness.webp",
+        "assets/forged/held/handaxe.glb",
+        "assets/forged/held/handaxe.json",
+        "assets/forged/materials/held/mat_held_handaxe_metal.tres",
+        "assets/forged/materials/held/mat_held_handaxe_grip.tres",
+        "assets/forged/textures/tex_held_handaxe/albedo.webp",
+        "assets/forged/textures/tex_held_handaxe/ao.webp",
+        "assets/forged/textures/tex_held_handaxe/metallic.webp",
+        "assets/forged/textures/tex_held_handaxe/normal.webp",
+        "assets/forged/textures/tex_held_handaxe/roughness.webp",
+        "assets/forged/held/club.glb",
+        "assets/forged/held/club.json",
+        "assets/forged/materials/held/mat_held_club_metal.tres",
+        "assets/forged/materials/held/mat_held_club_grip.tres",
+        "assets/forged/textures/tex_held_club/albedo.webp",
+        "assets/forged/textures/tex_held_club/ao.webp",
+        "assets/forged/textures/tex_held_club/metallic.webp",
+        "assets/forged/textures/tex_held_club/normal.webp",
+        "assets/forged/textures/tex_held_club/roughness.webp",
+        "assets/forged/held/arming_sword.glb",
+        "assets/forged/held/arming_sword.json",
+        "assets/forged/materials/held/mat_held_arming_sword_metal.tres",
+        "assets/forged/materials/held/mat_held_arming_sword_grip.tres",
+        "assets/forged/textures/tex_held_arming_sword/albedo.webp",
+        "assets/forged/textures/tex_held_arming_sword/ao.webp",
+        "assets/forged/textures/tex_held_arming_sword/metallic.webp",
+        "assets/forged/textures/tex_held_arming_sword/normal.webp",
+        "assets/forged/textures/tex_held_arming_sword/roughness.webp",
+        "assets/forged/held/pitchfork.glb",
+        "assets/forged/held/pitchfork.json",
+        "assets/forged/materials/held/mat_held_pitchfork_metal.tres",
+        "assets/forged/materials/held/mat_held_pitchfork_grip.tres",
+        "assets/forged/textures/tex_held_pitchfork/albedo.webp",
+        "assets/forged/textures/tex_held_pitchfork/ao.webp",
+        "assets/forged/textures/tex_held_pitchfork/metallic.webp",
+        "assets/forged/textures/tex_held_pitchfork/normal.webp",
+        "assets/forged/textures/tex_held_pitchfork/roughness.webp",
+        "assets/forged/held/bow.glb",
+        "assets/forged/held/bow.json",
+        "assets/forged/materials/held/mat_held_bow_grip.tres",
+        "assets/forged/textures/tex_held_bow/albedo.webp",
+        "assets/forged/textures/tex_held_bow/ao.webp",
+        "assets/forged/textures/tex_held_bow/metallic.webp",
+        "assets/forged/textures/tex_held_bow/normal.webp",
+        "assets/forged/textures/tex_held_bow/roughness.webp",
+        "assets/forged/held/arrow.glb",
+        "assets/forged/held/arrow.json",
+        "assets/forged/materials/held/mat_held_arrow_metal.tres",
+        "assets/forged/materials/held/mat_held_arrow_grip.tres",
+        "assets/forged/textures/tex_held_arrow/albedo.webp",
+        "assets/forged/textures/tex_held_arrow/ao.webp",
+        "assets/forged/textures/tex_held_arrow/metallic.webp",
+        "assets/forged/textures/tex_held_arrow/normal.webp",
+        "assets/forged/textures/tex_held_arrow/roughness.webp",
+        "assets/forged/held/crossbow.glb",
+        "assets/forged/held/crossbow.json",
+        "assets/forged/materials/held/mat_held_crossbow_metal.tres",
+        "assets/forged/materials/held/mat_held_crossbow_grip.tres",
+        "assets/forged/textures/tex_held_crossbow/albedo.webp",
+        "assets/forged/textures/tex_held_crossbow/ao.webp",
+        "assets/forged/textures/tex_held_crossbow/metallic.webp",
+        "assets/forged/textures/tex_held_crossbow/normal.webp",
+        "assets/forged/textures/tex_held_crossbow/roughness.webp",
+        "assets/forged/held/bolt.glb",
+        "assets/forged/held/bolt.json",
+        "assets/forged/materials/held/mat_held_bolt_metal.tres",
+        "assets/forged/materials/held/mat_held_bolt_grip.tres",
+        "assets/forged/textures/tex_held_bolt/albedo.webp",
+        "assets/forged/textures/tex_held_bolt/ao.webp",
+        "assets/forged/textures/tex_held_bolt/metallic.webp",
+        "assets/forged/textures/tex_held_bolt/normal.webp",
+        "assets/forged/textures/tex_held_bolt/roughness.webp",
+        "assets/forged/held/torch.glb",
+        "assets/forged/held/torch.json",
+        "assets/forged/materials/held/mat_held_torch_metal.tres",
+        "assets/forged/materials/held/mat_held_torch_grip.tres",
+        "assets/forged/textures/tex_held_torch/albedo.webp",
+        "assets/forged/textures/tex_held_torch/ao.webp",
+        "assets/forged/textures/tex_held_torch/metallic.webp",
+        "assets/forged/textures/tex_held_torch/normal.webp",
+        "assets/forged/textures/tex_held_torch/roughness.webp",
+        "assets/forged/held/buckler.glb",
+        "assets/forged/held/buckler.json",
+        "assets/forged/materials/held/mat_held_buckler_metal.tres",
+        "assets/forged/materials/held/mat_held_buckler_grip.tres",
+        "assets/forged/textures/tex_held_buckler/albedo.webp",
+        "assets/forged/textures/tex_held_buckler/ao.webp",
+        "assets/forged/textures/tex_held_buckler/metallic.webp",
+        "assets/forged/textures/tex_held_buckler/normal.webp",
+        "assets/forged/textures/tex_held_buckler/roughness.webp"
       ]
     }
   ]

@@ -2,9 +2,9 @@
   "cloth_median_saturation": NaN,
   "cloth_median_value": NaN,
   "files": [
-    "en_shade_albedo.png",
-    "en_shade_rough.png",
-    "en_shade_normal.png",
+    "en_shade_albedo.webp",
+    "en_shade_rough.webp",
+    "en_shade_normal.webp",
     "en_shade_mask.png"
   ],
   "fill_ratio": 0.703,

@@ -69,6 +69,8 @@ uniform vec3 sss_color : source_color = vec3(0.62, 0.20, 0.12);
 uniform float porosity : hint_range(0.0, 1.0) = 0.6;        // rain darkens cloth and skin by g_wetness x porosity
 // rain also lays a water film on the surface: it keeps a wet figure apart from the wet wall behind it at night (not on a stain)
 uniform float wet_albedo : hint_range(0.0, 1.0) = 0.7;          // albedo factor of a soaked surface
+uniform float wet_albedo_day : hint_range(0.0, 1.0) = 0.2;      // ... by day: soaked wool is dark
+uniform float wet_film_day : hint_range(0.0, 1.0) = 0.15;       // share of the film left by day: whole, it turned people into pale stone
 uniform float wet_film_specular : hint_range(0.0, 1.0) = 1.0;   // the moon on the film; above real water (about 0.25), for readability
 uniform float wet_film_lamp : hint_range(0.0, 1.0) = 0.4;       // share of the film's shine under lamps close up: full shine reads as brass there
 uniform float wet_film_porosity : hint_range(0.01, 1.0) = 0.75; // porosity that takes the full film; less porous takes less, eyes (0) none
@@ -94,7 +96,7 @@ group_uniforms;
 // People by day, after the owner's reference (VIS-29): grey felted wool a step or two lighter with a weave that reads,
 // a faint warmth in the skin of the living, a trace of brown in leather. Where is what comes from <id>_mask.png
 // (tools/forge/cloth_mask.py). It has its own day fade (people_day_factor), exactly 0 from 19:00 on, so the approved
-// night is not touched; nothing on the player's arms, and no mask read at all on a material without the two switches. Of the chromas only the ratios of their linear channels count: the grade's own grey of the
+// night is not touched; on the player's arms only with `own_arms`, and no mask read at all on a material without the two switches. Of the chromas only the ratios of their linear channels count: the grade's own grey of the
 // painted colour is kept (GREY_W, content/light/mood_tuning.tres), so no tone moves with the hue. The chromas are far
 // stronger than what is meant to be seen because the grade takes most of a colour away again.
 group_uniforms people_day;
@@ -112,6 +114,7 @@ uniform float day_nap_rim : hint_range(0.0, 3.0) = 0.8;        // soft light on 
 uniform float day_skin_gain : hint_range(1.0, 3.0) = 1.0;       // the living: skin is the brightest thing of a person
 uniform float day_skin_top : hint_range(0.1, 1.0) = 0.62;       // lifted skin stays under this (about 0.55 on screen at noon)
 uniform float day_blotch : hint_range(0.0, 1.0) = 0.7;          // share of the large blotches taken out of the wool
+uniform bool own_arms = false;                                   // the player's arms: held things, and still a person by day
 group_uniforms;
 
 // Skin up close, the living only (day_warmth above 0; head and hands): pores and oily patches on bare skin, and wet eyes (the
@@ -315,8 +318,8 @@ void fragment() {
 	v_day_figure = day_k * float(vm_params.x <= 0.0);
 	float day_blood = 0.0;       // 0-1: blood here takes its day colours (people's cloth, never skin)
 	float weave = 1.0;
-	// uniforms only in the condition: animals, demons, shades, the player's arms and every body at night read no mask
-	if (vm_params.x <= 0.0 && (day_cloth > 0.0 || day_warmth != 0.0) && people_day_factor(g_time_of_day) > 0.0) {
+	// uniforms only in the condition: animals, demons, shades and every body at night read no mask
+	if ((vm_params.x <= 0.0 || own_arms) && (day_cloth > 0.0 || day_warmth != 0.0) && people_day_factor(g_time_of_day) > 0.0) {
 		float day = people_day_factor(g_time_of_day) * float(v_cap < 0.5);
 		vec4 cls = texture(mask_tex, UV);
 		// cloth and leather only: not skin, not the hands, not an eyeball (the head's part without any class)
@@ -371,7 +374,7 @@ void fragment() {
 	// rain: darker, glossier
 	float wet = clamp(g_wetness * porosity, 0.0, 1.0);
 	float red_here = blood_cov * day_blood;      // darkened by rain or ink, the stain would fall out of the red window
-	albedo *= mix(1.0, wet_albedo, wet * (1.0 - red_here));
+	albedo *= mix(1.0, mix(wet_albedo, wet_albedo_day, v_day_figure), wet * (1.0 - red_here));
 	v_blood_lamp = 1.0;
 	if (red_here > 0.0) {
 		// threads about 5 mm, gone with distance: the lit stain keeps the cloth's grain and no flat face
@@ -381,6 +384,7 @@ void fragment() {
 	// no film on a stain, nor on the player's own hands (viewmodel): rain must never make those brighter
 	float film = clamp(g_wetness, 0.0, 1.0) * (1.0 - blood_cov) * float(vm_params.x <= 0.0);
 	film *= clamp(porosity / wet_film_porosity, 0.0, 1.0);
+	film *= mix(1.0, wet_film_day, v_day_figure);
 	float near = 1.0 - smoothstep(wet_film_near, wet_film_far, dist);
 	if (film * near > 0.0) {
 		// from the UV, not from P: VERTEX arrives skinned, so patches taken from it would slide over a moving figure

@@ -12,6 +12,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools/forge"))
+from stored import stored  # noqa: E402
 FILM = "assets/forged/creatures/en_{k}_film/en_{k}_film"
 SHEETS = {"albedo_tex": "_albedo.webp", "roughness_tex": "_rough.png", "normal_tex": "_normal.webp", "ao_tex": "_ao.png", "mask_tex": "_mask.png"}
 PARAMS = {"ao_strength": 0.7, "day_cloth": 0.0, "day_warmth": 0.0, "hatch_scale": 0.3, "normal_scale": 1.0, "porosity": 0.85, "roughness": 1.0,
@@ -26,10 +28,15 @@ def save(path: Path, text: str) -> None:
     print(path.relative_to(ROOT))
 
 
+def sheet(kind: str, end: str) -> str:
+    """The file of that ending as it is stored now."""
+    return stored(ROOT / (FILM.format(k=kind) + end)).relative_to(ROOT).as_posix()
+
+
 def material(kind: str) -> str:
     out = f"assets/forged/materials/creatures/mat_en_{kind}_film_skin.tres"
-    ext = [("Shader", "shaders/film_skin.gdshader"), ("Texture2D", "assets/forged/textures/tex_hatch/hatch.png")]
-    ext += [("Texture2D", FILM.format(k=kind) + end) for end in SHEETS.values()]
+    ext = [("Shader", "shaders/film_skin.gdshader"), ("Texture2D", "assets/forged/textures/tex_hatch/hatch.webp")]
+    ext += [("Texture2D", sheet(kind, end)) for end in SHEETS.values()]
     lines = [f'[gd_resource type="ShaderMaterial" load_steps={len(ext) + 1} format=3]', ""]
     lines += [f'[ext_resource type="{t}" path="res://{p}" id="{i}"]' for i, (t, p) in enumerate(ext, 1)]
     lines += ["", "[resource]", f'resource_name = "mat_en_{kind}_film_skin"', 'shader = ExtResource("1")', 'shader_parameter/tex_hatch = ExtResource("2")']
@@ -43,7 +50,7 @@ def settings(kind: str, mat: str) -> list:
     """Sets the import settings in the .import files; the ones Godot has not written yet are named."""
     missing = []
     for end in SHEETS.values():
-        f = ROOT / (FILM.format(k=kind) + end + ".import")
+        f = stored(ROOT / (FILM.format(k=kind) + end + ".import"))
         if not f.exists():
             missing.append(f.name)
             continue
@@ -70,7 +77,7 @@ def manifest(kind: str, mat: str) -> None:
              "purpose": f"Film-quality {kind}: sculpted as a distance field, painted coat and fur cards, jaw and lips that move; skeleton and clips of en_{kind}",
              "recipe": f"python3 tools/forge/beasts/animal.py {kind}, then tools/forge/beasts/hookup.py {kind}",
              "source_material": f"skeleton and clips: en_{kind} in this manifest; the form and the textures are procedural (seeded numpy noise)",
-             "files": [FILM.format(k=kind) + end for end in (".glb", *SHEETS.values())] + [mat]}
+             "files": [sheet(kind, end) for end in (".glb", *SHEETS.values())] + [mat]}
     data = json.loads(MANIFEST.read_text(encoding="utf-8"))
     rest = [e for e in data["entries"] if e["id"] != pid]
     after = max(i for i, e in enumerate(rest) if e["id"].startswith(f"en_{kind}"))

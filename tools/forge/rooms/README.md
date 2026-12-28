@@ -16,5 +16,6 @@ A new room also needs its `RoomBounce` node: `b.bounce("<name>")` in the village
 
 Recipe: `box` stays inside the walls, from 0.1 m above the floor to 0.1 m below the ceiling; cells of `grid` about half a
 metre apart; `hearth` is the lamp that flickers most and `lamps` the others, whose bounce follows their mean energy;
+`ground` (a height) lays dark earth under a building whose floor is loose slabs, so that no daylight comes in from below, and `box` then starts above the slabs;
 `fire`, `sky` and `ambient` weigh the lamps' bounce, the daylight and the flat light that stays against `content/light/room_bounce.tres`.
 Bake again after walls, windows or the main lamp have moved. What a wall gives back is set in `ALBEDO` in bake_room.py.

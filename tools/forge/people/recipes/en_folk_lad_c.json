@@ -28,7 +28,8 @@
   "chin": 0.8,
   "amount": 1.0,
   "moustache": 0.9,
-  "wide": 0.4
+  "wide": 0.4,
+  "cheeks": "fine"
  },
  "brows": {
   "amount": 210,

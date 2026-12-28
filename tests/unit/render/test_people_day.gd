@@ -104,8 +104,9 @@ func test_the_masks_mark_skin_and_cloth_apart() -> void:
 ## is weighted by the day clock, and the switches are off unless a material sets them.
 func test_the_shader_acts_by_day_only_and_only_where_switched_on() -> void:
 	var code: String = (load(SkinMaterial.SHADER_PATH) as Shader).code
-	assert_true(code.contains("if (vm_params.x <= 0.0 && (day_cloth > 0.0 || day_warmth != 0.0) && people_day_factor(g_time_of_day) > 0.0) {"),
-			"no mask read where it is off: the player's arms, a body without a switch, the night")
+	assert_true(code.contains("if ((vm_params.x <= 0.0 || own_arms) && (day_cloth > 0.0 || day_warmth != 0.0) && people_day_factor(g_time_of_day) > 0.0) {"),
+			"no mask read where it is off: things held in the hand, a body without a switch, the night")
+	assert_true(code.contains("uniform bool own_arms = false;"), "only the player's arms say that they are a person though they are held up close")
 	assert_true(code.contains("float day = people_day_factor(g_time_of_day) * float(v_cap < 0.5);"), "weighted by its own day fade")
 	# two reads, each behind its own gate: the day branch, and the skin sheen of the living up close (test_skin_sheen)
 	assert_eq(code.count("texture(mask_tex"), 2, "the mask is read in those two branches only")

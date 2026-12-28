@@ -30,6 +30,11 @@ const CUE_CROSSBOW_RELEASE: StringName = &"crossbow_release"
 const CUE_KNIFE_THROW: StringName = &"throwing_knife_throw"
 const WALL_CLEAR_M: float = 0.02           # how far this side of a wall a shot starts that would have started beyond it
 const STRING_COLOR: Color = Color(0.27, 0.27, 0.27)      # a neutral grey: seen by day, not glowing at night
+const STRING_RADIUS_M: float = 0.002
+const NOCK_RISE_M: float = 0.03
+const ARROW_REST: Vector3 = Vector3(0.0255, 0.027, -0.002)       # the arrow lies on the first knuckle, against the side of the bow's grip
+## An arrow leaves from the line through the middle of the bow, wherever the drawn one lies: how a bow shoots does not hang on its picture.
+const SHOT_REST: Vector3 = Vector3(0.0, 0.025, 0.0)
 
 var player: Player
 var t: RangedTuning
@@ -73,6 +78,7 @@ var _winding_up: bool = false             # the knife was drawn back last tick
 var _crank_w: float = 0.0
 var _throw_pose_t: float = 99.0
 var _off_rest: Vector3 = Vector3.ZERO
+var _muzzle: Vector3 = Vector3.ZERO         # where a shot leaves, in the weapon's own frame
 var _string_top: Vector3 = Vector3.ZERO
 var _string_bottom: Vector3 = Vector3.ZERO
 var _spec_arrow: ProjectileSpec
@@ -967,7 +973,7 @@ func _build_visuals() -> void:
 		Kind.BOW:
 			var gt: Node3D = rig.model.get_node_or_null("string_top") as Node3D
 			var gb: Node3D = rig.model.get_node_or_null("string_bottom") as Node3D
-			_off_rest = rig.grip_off.position + Vector3(0.0, 0.03, 0.0) if rig.grip_off != null else Vector3(0.0, 0.03, 0.1)
+			_off_rest = (rig.grip_off.position if rig.grip_off != null else Vector3(0.0, 0.0, 0.1)) + Vector3(0.0, NOCK_RISE_M, 0.0)
 			_string_top = gt.position if gt != null else Vector3(0.0, 0.485, 0.1)
 			_string_bottom = gb.position if gb != null else Vector3(0.0, -0.485, 0.1)
 			arrow_vis = ProjectileModel.build(_spec_arrow)
@@ -983,6 +989,7 @@ func _build_visuals() -> void:
 			bolt_vis = ProjectileModel.build(_spec_bolt)
 			bolt_vis.name = "LoadedBolt"
 			bolt_vis.position = t.crossbow_bolt_rest
+			_muzzle = t.crossbow_muzzle
 			rig.model.add_child(bolt_vis)
 			_refresh_bolt()
 	if kind == Kind.BOW or kind == Kind.CROSSBOW:
@@ -997,9 +1004,13 @@ func _build_visuals() -> void:
 func _make_string(node_name: String) -> MeshInstance3D:
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.name = node_name
-	var box: BoxMesh = BoxMesh.new()
-	box.size = Vector3(0.0035, 0.0035, 1.0)
-	mi.mesh = box
+	var cord: CylinderMesh = CylinderMesh.new()
+	cord.top_radius = STRING_RADIUS_M
+	cord.bottom_radius = STRING_RADIUS_M
+	cord.height = 1.0
+	cord.radial_segments = 8
+	cord.rings = 1
+	mi.mesh = cord
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
 	mat.albedo_color = STRING_COLOR
 	mat.roughness = 0.9
@@ -1058,11 +1069,11 @@ func _update_visuals() -> void:
 			rig.bow_draw = move_toward(rig.bow_draw, hand, _visual_dt / CombatFeel.BOW_HAND_BACK_S)   # P3-V: the string hand does not jump back at the release
 			rig.string_w = move_toward(rig.string_w, 1.0 if (phase == Phase.NOCK or phase == Phase.DRAW) else 0.0, _visual_dt / maxf(t.bow_nock_s, 0.01))
 			var arrow_len: float = ProjectileModel.length_of(arrow_vis) if arrow_vis != null else 0.7
+			_muzzle = nock + (SHOT_REST - nock).normalized() * arrow_len
 			if arrow_vis != null:
 				arrow_vis.visible = nocked
 				# P3-K: the arrow lies from the nock on the string to the rest on the bow (it is no longer parallel to the bow when the hand draws out)
-				var rest_point: Vector3 = Vector3(0.0, 0.025, 0.0)
-				var along: Vector3 = (rest_point - nock).normalized()
+				var along: Vector3 = (ARROW_REST - nock).normalized()
 				arrow_vis.transform = Transform3D(Basis.looking_at(along, Vector3.UP), nock + along * arrow_len)
 			_set_string(string_a, _string_top, nock)
 			_set_string(string_b, nock, _string_bottom)
@@ -1080,11 +1091,11 @@ func _arrow_muzzle() -> Vector3:
 	return _shot_from(arrow_vis)
 
 
-## Where a shot leaves: the place of `vis` (the bolt or the arrow on the weapon) on the written frame, not on the drawn one.
+## Where a shot leaves: the muzzle of the weapon that carries `vis` (the bolt or the arrow), on the written frame, not on the drawn one.
 func _shot_from(vis: Node3D) -> Vector3:
 	if vis == null:
 		return player.camera.global_position
-	return player.combat.rig.shot_point(vis.global_position)
+	return player.combat.rig.shot_point(player.combat.rig.model.global_transform * _muzzle)
 
 
 static func _set_string(mi: MeshInstance3D, a: Vector3, b: Vector3) -> void:
@@ -1094,5 +1105,5 @@ static func _set_string(mi: MeshInstance3D, a: Vector3, b: Vector3) -> void:
 	var dist: float = d.length()
 	if dist < 0.0001:
 		return
-	var turned: Basis = Basis.looking_at(d / dist, Vector3.RIGHT)
-	mi.transform = Transform3D(turned * Basis.from_scale(Vector3(1.0, 1.0, dist)), (a + b) * 0.5)
+	var turned: Basis = Basis.looking_at(d / dist, Vector3.RIGHT) * Basis(Vector3.RIGHT, PI * 0.5)     # the cord's mesh stands along Y
+	mi.transform = Transform3D(turned * Basis.from_scale(Vector3(1.0, dist, 1.0)), (a + b) * 0.5)

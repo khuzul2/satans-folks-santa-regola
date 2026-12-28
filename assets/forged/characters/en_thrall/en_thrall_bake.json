@@ -2,10 +2,10 @@
   "cloth_median_saturation": 0.0784,
   "cloth_median_value": 0.2252,
   "files": [
-    "en_thrall_albedo.png",
-    "en_thrall_rough.png",
-    "en_thrall_normal.png",
-    "en_thrall_mask.png"
+    "en_thrall_albedo.webp",
+    "en_thrall_rough.webp",
+    "en_thrall_normal.webp",
+    "en_thrall_mask.webp"
   ],
   "fill_ratio": 0.7241,
   "filled_texels": 759236,
