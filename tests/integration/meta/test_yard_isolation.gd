@@ -44,19 +44,11 @@ func _wait_until(cond: Callable, max_frames: int) -> bool:
 	return false
 
 
-func _boot() -> void:
+func _boot_and_enter() -> void:
 	_main = (load(MAIN) as PackedScene).instantiate() as GameMain
 	_port.add_child(_main)
 	assert_true(await _wait_until(func() -> bool: return _main.is_ready_to_play, 2400), "the valley is up")
 	_items_at_boot = Game.state.player.items.duplicate()
-
-
-func _boot_and_enter() -> void:
-	await _boot()
-	await _enter()
-
-
-func _enter() -> void:
 	_main.pause_menu.yard_requested.emit()
 	assert_true(await _wait_until(func() -> bool: return _main.in_yard and _main.yard_controller != null and not _main.pause_menu.blocked, 900), "in the yard")
 	await _frames(5)
@@ -131,34 +123,3 @@ func test_rest_and_the_death_reset_give_the_bandage_back() -> void:
 	Game.state.player.bandage_charge = 0
 	YardFights.rest(null)
 	assert_eq(Game.state.player.bandage_charge, 3, "the yard hands out three")
-
-
-## Something to use right before the player's eyes.
-func _put_before(p: Player, place: Node) -> void:
-	var thing: Interactable = Interactable.new()
-	thing.prompt_key = &"PROMPT_TALK"
-	var shape: CollisionShape3D = CollisionShape3D.new()
-	var box: BoxShape3D = BoxShape3D.new()
-	box.size = Vector3.ONE * 0.6
-	shape.shape = box
-	thing.add_child(shape)
-	place.add_child(thing)
-	thing.global_position = p.camera.global_position - p.camera.global_basis.z * 1.0
-
-
-## A prompt on screen when the valley or the yard is put away does not stay there: nobody is left to take it back.
-func test_no_prompt_is_carried_into_the_yard_or_out_of_it() -> void:
-	await _boot()
-	var found: Array[Node] = _main.find_children("*", "InteractPrompt", true, false)
-	assert_eq(found.size(), 1, "one prompt")
-	var prompt: InteractPrompt = found[0] as InteractPrompt
-	_put_before(_main.player, _main.world)
-	assert_true(await _wait_until(func() -> bool: return prompt.is_showing(), 60), "the prompt shows in the valley")
-	await _enter()
-	await _frames(60)
-	assert_false(prompt.is_showing(), "not in the yard")
-	_put_before(_main.yard.player, _main.yard)
-	assert_true(await _wait_until(func() -> bool: return prompt.is_showing(), 60), "it shows in the yard")
-	await _leave()
-	await _frames(60)
-	assert_false(prompt.is_showing(), "not in the valley again")

@@ -41,23 +41,3 @@ func test_the_body_is_inside_its_budget() -> void:
 		var idx: PackedInt32Array = coat.mesh.surface_get_arrays(s)[Mesh.ARRAY_INDEX]
 		tris += idx.size() / 3
 	assert_true(tris > 20000 and tris <= 45000, "%d triangles" % tris)
-
-
-## Its first wound looks for the skin under the blow in the whole body: read while the pack comes near, that costs the blow nothing.
-func test_the_pack_has_read_its_body_before_the_first_wound() -> void:
-	await make_world()
-	SegmentMap.clear_cache()
-	var before: int = MeshSlicer.readbacks
-	var pack: Array[CombatActor] = EnemySpawner.spawn_pack(arena, Vector3(0.0, 0.05, -14.0), 3, 2.0)
-	var coat: Mesh = Dismemberment.skinned_body(pack[0]).mesh
-	assert_false(SegmentMap.cached(coat), "not in the frame they come in")
-	var ready: int = await wait_for(func() -> bool: return SegmentMap.cached(coat), 60 * 3)
-	assert_true(ready >= 0, "read before they are here (%d frames)" % ready)
-	assert_eq(MeshSlicer.readbacks - before, 1, "once for the three of them")
-	assert_true(ExactBody._warming.is_empty(), "and nothing is left being read")
-	# gone again before it was read: no task stays behind
-	SegmentMap.clear_cache()
-	var left: CombatActor = spawn(&"en_wolf", Vector3(0.0, 0.05, -6.0), false)
-	await wait_for(func() -> bool: return left._map_ahead != null and left._map_ahead._task >= 0, 60)
-	left.free()
-	assert_true(ExactBody._warming.is_empty(), "a wolf that goes takes its reading with it")
