@@ -3,6 +3,7 @@
  "cloak_even": 14,
  "sex": "male",
  "fights": true,
+ "drapes": false,
  "ages": {
   "young": 0.4,
   "old": 0.6

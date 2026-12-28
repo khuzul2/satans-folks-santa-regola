@@ -1,9 +1,9 @@
 """Makes one or more persons from their recipes: cloth, bend, geo, atlas, head, shade, paint, export, then face for those whose recipe
-says `"moving_face": true`, lit_eyes for `"eyes": {"lit": true}` and sway for all but `"sways": false`.
+says `"moving_face": true`, lit_eyes for `"eyes": {"lit": true}`, drape for cloaks and shawls (not with `"drapes": false`) and sway for all but `"sways": false`.
 
-`python3 make.py <id> [id ...] [--from=cloth|bend|geo|atlas|head|shade|paint|export|face|lit_eyes|sway] [--jobs=N]`
+`python3 make.py <id> [id ...] [--from=cloth|bend|geo|atlas|head|shade|paint|export|face|lit_eyes|drape|sway] [--jobs=N]`
 Each step is a process of its own, its output in <work>/<id>/<step>.log. A person stops at the first step that fails; the last lines of
-that log are printed. --from skips the steps before the named one. Another face on a finished body (`face_of`) needs head, export, face and sway only.
+that log are printed. --from skips the steps before the named one. Another face on a finished body (`face_of`) needs head, export, face, drape and sway only.
 --jobs persons are made at once (default 1; cloth simulation and baking already use every core).
 """
 import contextlib
@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from base import HERE, WORK, recipe
 
-STAGES = ("cloth", "bend", "geo", "atlas", "head", "shade", "paint", "export", "face", "lit_eyes", "sway")
+STAGES = ("cloth", "bend", "geo", "atlas", "head", "shade", "paint", "export", "face", "lit_eyes", "drape", "sway")
 HUNGRY = ("atlas",)                          # several gigabytes at 4096: one at a time, also across several runs of this script
 TAIL = 25
 
@@ -44,8 +44,8 @@ def step(pid: str, name: str) -> bool:
 def person(pid: str, first: int) -> bool:
     (WORK / pid).mkdir(parents=True, exist_ok=True)
     rec = recipe(pid)
-    mine = STAGES if "face_of" not in rec else ("head", "export", "face", "lit_eyes", "sway")       # another face: the rest is made
-    asked = {"face": rec.get("moving_face"), "lit_eyes": rec.get("eyes", {}).get("lit"), "sway": rec.get("sways", True)}
+    mine = STAGES if "face_of" not in rec else ("head", "export", "face", "lit_eyes", "drape", "sway")       # another face: the rest is made
+    asked = {"face": rec.get("moving_face"), "lit_eyes": rec.get("eyes", {}).get("lit"), "drape": rec.get("drapes", True), "sway": rec.get("sways", True)}
     return all(step(pid, name) for name in STAGES[first:] if name in mine and asked.get(name, True))
 
 

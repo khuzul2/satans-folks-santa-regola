@@ -1,9 +1,10 @@
 """What hangs loose swings: adds the blend shapes sway_back, sway_fore, sway_left and sway_right to the finished glbs of a person.
 
 Cloaks, shawls, veils, long hair and floor-length skirts hang like a pendulum from the shoulders, the nape or the hips. Each shape is that
-hanging cloth blown one way, worked out in the pose the person mostly stands in (`stands` in the recipe, else Idle) and turned back into the
-T-pose by each vertex's own bones. The side that faces away from the pull lifts freely; the other side comes no nearer to what is worn below it than GAP. In the game
-`ClothSway` drives the four weights: shape 1.0 is a swing of SWING degrees at the hem.
+hanging cloth blown one way, worked out in the pose the person mostly stands in (`stands` in the recipe, else Idle; with the skirt's leg shapes
+as the game has them on) and turned back into the T-pose by each vertex's own bones. The side that faces away from the pull lifts freely; the
+other side comes no nearer to what is worn below it than GAP. In the game `ClothSway` drives the four weights: shape 1.0 is a swing of SWING
+degrees at the hem.
 `python3 sway.py <id> [...]` works on the files as export.py or face.py leaves them and replaces shapes it made before.
 """
 import json
@@ -15,7 +16,7 @@ from base import *
 from scipy.spatial import cKDTree
 
 import poses
-from slim import INDEX, TURN
+from slim import TURN
 
 # way of each shape: x left, z to the front
 WAYS = {"sway_back": (0, -1), "sway_fore": (0, 1), "sway_left": (1, 0), "sway_right": (-1, 0)}
@@ -67,9 +68,15 @@ class Hang:
         self.kind = np.array([kind_of(n, kinds) for n in names])[part[i]]
         M = poses.fk(G, poses.pose_at(poses.clip_poses(), rec.get("stands", "Idle"), 0.3)["m"])
         self.T = np.einsum("vk,vkij->vij", G["w"], np.stack([M[b] for b in G["bones"]])[G["j"]])
-        self.v = self.to(G["v"])
-        self.n = unit(np.einsum("vij,vj->vi", self.T[:, :, :3], G["n"]))
         head = poses.rest_heads(G)
+        table = json.loads(poses.LEG_POSES.read_text(encoding="utf-8"))
+        skirt = [n for n in G["shapes"] if n in table]
+        self.rest, self.lit = G["v"].copy(), G["n"].copy()       # with the leg shapes on that the game turns on in this pose
+        for n, a in zip(skirt, poses.weights(poses.angles7(M, head), *poses.rbf(skirt)) if skirt else ()):
+            self.rest += a * G["shapes"][n]
+            self.lit += a * G["shape_normals"][n]
+        self.v = self.to(self.rest)
+        self.n = unit(np.einsum("vij,vj->vi", self.T[:, :, :3], self.lit))
         at = {b: M[b][:, :3] @ head[b] + M[b][:, 3] for b in head}
         self.hold = {"wrap": at["upperarm_l"][1] - .06, "hood": at["neck_01"][1] - .06, "kerchief": at["neck_01"][1] + .03, "hair": at["neck_01"][1] + .05,
                      "dress": at["thigh_l"][1] - .06, "apron": at["thigh_l"][1] - .02}
@@ -150,7 +157,7 @@ def make(h: Hang) -> dict:
         d = swing(h, way)
         d[np.linalg.norm(d, axis=1) < MOVED] = 0
         n = normals(h, d)
-        turned = unit(np.einsum("vji,vj->vi", h.T[:, :, :3], n)) - h.G["n"]       # the bones only turn: the inverse is the transpose
+        turned = unit(np.einsum("vji,vj->vi", h.T[:, :, :3], n)) - h.lit          # the bones only turn: the inverse is the transpose
         near = np.zeros(h.same.max() + 1, bool)
         near[h.same[h.G["f"][(np.abs(d).max(1) > 0)[h.G["f"]].any(1)].ravel()]] = True
         turned[~near[h.same] | (np.linalg.norm(turned, axis=1) < TURN)] = 0
@@ -187,6 +194,23 @@ def write(path: Path, shapes: dict) -> None:
             other["targets"].append(target)
     names = [names[i] for i in keep] + list(shapes)
     m["extras"]["targetNames"], m["weights"] = names, [0] * len(names)
+    _pack(path, j, data)
+
+
+def move(path: Path, v: np.ndarray, n: np.ndarray) -> None:
+    """Puts new places and normals into the body's own vertices."""
+    raw = bytearray(path.read_bytes())
+    m = struct.unpack("<I", raw[12:16])[0]
+    j = json.loads(raw[20:20 + m])
+    a = j["meshes"][0]["primitives"][0]["attributes"]
+    data = [bytes(raw[28 + m:][w.get("byteOffset", 0):w.get("byteOffset", 0) + w["byteLength"]]) for w in j["bufferViews"]]
+    for key, x in (("POSITION", v), ("NORMAL", unit(n))):
+        c = j["accessors"][a[key]]
+        c["bufferView"], c["byteOffset"], x = len(data), 0, x.astype("<f4")
+        j["bufferViews"].append({"buffer": 0, "byteLength": 0})
+        data.append(x.tobytes())
+        if key == "POSITION":
+            c["min"], c["max"] = x.min(0).tolist(), x.max(0).tolist()
     _pack(path, j, data)
 
 

@@ -2,6 +2,8 @@
 
 `python3 check.py <id> [light]`: per clip pose the share of leg vertices that can be seen through the skirt, with the bones alone and with
 the blend shapes.
+`python3 check.py <id> cloak [light]`: per clip pose how many square centimetres of leg, shoe or skirt are seen in front of the cloak that should
+cover them, from behind and half from each side.
 `python3 check.py <id> look <out.png> '<json shots>' [parts] [flat] [plain] [light] [columns]`: a fast look in Cycles. A shot is
 [clip, share of the clip, yaw_deg, view_height_m, centre_z_m, centre_x_m, elevation_rad], from yaw on optional; clip "" is the rest pose.
 `parts` colours the parts, `flat` shows the painted colour alone without light, `plain` leaves the skirt's blend shapes off,
@@ -84,6 +86,33 @@ def seen(pid: str, light: bool) -> None:
             res.append(round(100 * n / len(legs), 1))
         on = {n: round(float(k), 2) for n, k in zip(names, w) if k > .01}
         print(f"{q['clip']:22s}{q['t']:.2f}  {a.round().astype(int).tolist()}  w {on}  legs seen %: bones {res[0]} shapes {res[1]}")
+
+
+def before_the_cloak(pid: str, light: bool) -> None:
+    import drape
+    import sway
+    rec, step = recipe(pid), .02
+    h = sway.Hang(rec, glb_path(pid, light), *sway.places(rec))
+    f, cloak, below = h.G["f"], np.isin(h.kind, ("wrap", "fleece")), drape.under(h)
+    skirt = [n for n in h.G["shapes"] if n in drape.LEG_SHAPES]
+    P, C = rbf(skirt)
+    outer = f[cloak[f].all(1)]
+    for q in drape.own_poses(rec):
+        s = drape.Pose(h, q, skirt, P, C)
+        y = s.y.tolist()
+        both, alone = BVHTree.FromPolygons(y, np.concatenate([outer, below]).tolist()), BVHTree.FromPolygons(y, outer.tolist())
+        lo, hi = s.y[cloak].min(0), s.y[cloak].max(0)
+        seen = []
+        for a in np.radians([180, 130, 230]) + s.ahead:
+            d, side, n = Vector((np.sin(a), 0, np.cos(a))), Vector((np.cos(a), 0, -np.sin(a))), 0
+            for v in np.arange(lo[1], hi[1] - .25, step):
+                for u in np.arange(-.6, .6, step):
+                    hit = both.ray_cast(Vector(((lo[0] + hi[0]) / 2, v, (lo[2] + hi[2]) / 2)) + side * u + d * 1.5, -d, 3.0)
+                    if hit[0] is not None and hit[2] >= len(outer):
+                        behind = alone.ray_cast(hit[0] - d * .001, -d, .22)
+                        n += behind[0] is not None and abs(behind[1].dot(d)) > .2
+            seen.append(n * step * step * 1e4)
+        print("%-28s behind %4.0f  half left %4.0f  half right %4.0f cm2" % (s.name, *seen))
 
 
 def normals(G: dict, y: np.ndarray) -> np.ndarray:
@@ -208,5 +237,7 @@ def view(pid: str, out: str, shots: list, opt: list) -> None:
 if __name__ == "__main__":
     if len(sys.argv) > 4 and sys.argv[2] == "look":
         view(sys.argv[1], sys.argv[3], json.loads(sys.argv[4]), sys.argv[5:])
+    elif "cloak" in sys.argv:
+        before_the_cloak(sys.argv[1], "light" in sys.argv)
     else:
         seen(sys.argv[1], "light" in sys.argv[2:])

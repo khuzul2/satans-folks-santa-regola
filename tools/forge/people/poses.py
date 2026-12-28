@@ -74,7 +74,9 @@ def glb(path) -> dict:
     par = {c: i for i, node in enumerate(j["nodes"]) for c in node.get("children", [])}
     out["local"] = [(np.array(j["nodes"][i].get("translation", (0, 0, 0)), float), np.array(j["nodes"][i].get("rotation", (0, 0, 0, 1)), float)) for i in js]
     out["parent"] = [js.index(par[i]) if par.get(i) in js else -1 for i in js]
-    out["shapes"] = {name: acc(t["POSITION"]) for name, t in zip(m.get("extras", {}).get("targetNames", []), q.get("targets", []))}
+    targets = list(zip(m.get("extras", {}).get("targetNames", []), q.get("targets", [])))
+    out["shapes"] = {name: acc(t["POSITION"]) for name, t in targets}
+    out["shape_normals"] = {name: acc(t["NORMAL"]) for name, t in targets if "NORMAL" in t}
     return out
 
 
