@@ -38,7 +38,7 @@ def heat(A, Q, T):
     """(weights [n, bones], names) for the bare body."""
     arm = armature(A, "heat")
     for b in arm.data.bones:
-        b.use_deform = b.name not in rig.HAIR_ONLY
+        b.use_deform = b.name not in rig.HAIR_ONLY + tuple(getattr(A, "hair_bones", ()))
     ob = view.add_mesh("skin", Q, T)
     bpy.ops.object.select_all(action="DESELECT")
     ob.select_set(True)
@@ -82,6 +82,14 @@ def body(A, Q, T, log):
     W[:, trunk] *= (1 - np.maximum(low_f, low_h))[:, None]
     # the head is one bone but for jaw and ears
     skull = _ss(.0, .035, H[:, 0] - .35 * np.maximum(0, -(H[:, 2] + .035))) * (H[:, 2] > -.12) * (Q[:, 2] > A.J["shoulder"][2] + .05)
+    if hasattr(A, "throat"):                                                     # a long neck: the head ends on the line from the poll to the crook behind the jaw,
+        poll, crook = b["Head"][0], np.asarray(A.throat[0], float)                  # or a piece of the throat swings out with the jaw when the head goes down
+        way = np.array((0, poll[2] - crook[2], crook[1] - poll[1]))
+        fore = _ss(-A.throat[1], A.throat[1], (Q - poll) @ (way / np.linalg.norm(way)))
+        skull = skull * fore
+        W[:, ix["Head"]] *= fore
+        W[:, ix["Jaw"]] *= fore
+        W[:, ix["Neck3"]] += (W.sum(1) < 1e-3) * 1e-3
     keep = W[:, ix["Head"]] * 0
     for n in ("Neck3", "Neck2", "Neck1"):
         W[:, ix[n]] *= 1 - skull
@@ -91,7 +99,7 @@ def body(A, Q, T, log):
     al = ((R.q - ear[0]) @ ea) / np.linalg.norm(ear[-1] - ear[0])
     on = _ss(.040, .028, d) * _ss(.02, .16, al)
     e2 = _ss(.38, .62, al)
-    lip = np.interp(H[:, 0], [.10, .150, .172, .192, .207, .219], [-.020, -.0270, -.0302, -.0325, -.0325, -.0312])
+    lip = np.interp(H[:, 0], *A.r["head"].get("lip_line", ([.10, .150, .172, .192, .207, .219], [-.020, -.0270, -.0302, -.0325, -.0325, -.0312])))
     jaw = _ss(.0012, -.0012, H[:, 2] - lip) * _ss(.140, .156, H[:, 0])            # below the cut of the mouth: all jaw
     back = _ss(.055, .150, H[:, 0]) * _ss(-.024, -.046, H[:, 2])                   # behind the corner it fades into the cheek
     jaw = np.where(H[:, 0] > .150, jaw, np.maximum(jaw, back * .92))

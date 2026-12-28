@@ -3138,6 +3138,180 @@
         "assets/audio/talk/watch_3/fcbcde41a482.ogg"
       ],
       "purpose": "Spoken lines (AI-generated voice)."
+    },
+    {
+      "id": "talk_voice_small_m_1",
+      "source": "made",
+      "script": "tools/audio/make_talk_voices.py",
+      "recipe": {
+        "service": "none, run by ourselves (Apache 2.0)",
+        "model": "Qwen3-TTS-12Hz-1.7B",
+        "voice": "designed from a written description, no person's voice"
+      },
+      "files": [
+        "assets/audio/talk/small_m_1/1a552fee5cfe.ogg",
+        "assets/audio/talk/small_m_1/3961cf51fd79.ogg",
+        "assets/audio/talk/small_m_1/3c09ab92c102.ogg",
+        "assets/audio/talk/small_m_1/53a238df6c01.ogg",
+        "assets/audio/talk/small_m_1/69c0f221a491.ogg",
+        "assets/audio/talk/small_m_1/7b5212d19387.ogg",
+        "assets/audio/talk/small_m_1/81a9984b9171.ogg",
+        "assets/audio/talk/small_m_1/82401e6a8ab0.ogg",
+        "assets/audio/talk/small_m_1/862e7f338265.ogg",
+        "assets/audio/talk/small_m_1/9248e77445ee.ogg",
+        "assets/audio/talk/small_m_1/a0ed5d6b8f85.ogg",
+        "assets/audio/talk/small_m_1/abf288d7cd26.ogg",
+        "assets/audio/talk/small_m_1/b125d09cf224.ogg",
+        "assets/audio/talk/small_m_1/bec87aaa9656.ogg",
+        "assets/audio/talk/small_m_1/cecbebdcca7c.ogg",
+        "assets/audio/talk/small_m_1/dec905f5b666.ogg"
+      ],
+      "purpose": "Spoken lines (AI-generated voice)."
+    },
+    {
+      "id": "talk_voice_small_f_1",
+      "source": "made",
+      "script": "tools/audio/make_talk_voices.py",
+      "recipe": {
+        "service": "none, run by ourselves (Apache 2.0)",
+        "model": "Qwen3-TTS-12Hz-1.7B",
+        "voice": "designed from a written description, no person's voice"
+      },
+      "files": [
+        "assets/audio/talk/small_f_1/1a552fee5cfe.ogg",
+        "assets/audio/talk/small_f_1/3961cf51fd79.ogg",
+        "assets/audio/talk/small_f_1/3c09ab92c102.ogg",
+        "assets/audio/talk/small_f_1/53a238df6c01.ogg",
+        "assets/audio/talk/small_f_1/69c0f221a491.ogg",
+        "assets/audio/talk/small_f_1/7b5212d19387.ogg",
+        "assets/audio/talk/small_f_1/81a9984b9171.ogg",
+        "assets/audio/talk/small_f_1/82401e6a8ab0.ogg",
+        "assets/audio/talk/small_f_1/862e7f338265.ogg",
+        "assets/audio/talk/small_f_1/9248e77445ee.ogg",
+        "assets/audio/talk/small_f_1/a0ed5d6b8f85.ogg",
+        "assets/audio/talk/small_f_1/abf288d7cd26.ogg",
+        "assets/audio/talk/small_f_1/b125d09cf224.ogg",
+        "assets/audio/talk/small_f_1/bec87aaa9656.ogg",
+        "assets/audio/talk/small_f_1/cecbebdcca7c.ogg",
+        "assets/audio/talk/small_f_1/dec905f5b666.ogg"
+      ],
+      "purpose": "Spoken lines (AI-generated voice)."
+    },
+    {
+      "id": "talk_voice_child_m_1",
+      "source": "made",
+      "script": "tools/audio/make_talk_voices.py",
+      "recipe": {
+        "service": "none, run by ourselves (Apache 2.0)",
+        "model": "Qwen3-TTS-12Hz-1.7B",
+        "voice": "designed from a written description, no person's voice"
+      },
+      "files": [
+        "assets/audio/talk/child_m_1/0c20d3bb8971.ogg",
+        "assets/audio/talk/child_m_1/1077be74f815.ogg",
+        "assets/audio/talk/child_m_1/148f2a7912c9.ogg",
+        "assets/audio/talk/child_m_1/1c5ab8e14080.ogg",
+        "assets/audio/talk/child_m_1/21cd327a19b1.ogg",
+        "assets/audio/talk/child_m_1/23bc78a9559d.ogg",
+        "assets/audio/talk/child_m_1/4d349507f2dc.ogg",
+        "assets/audio/talk/child_m_1/81a9984b9171.ogg",
+        "assets/audio/talk/child_m_1/86290577ec6f.ogg",
+        "assets/audio/talk/child_m_1/a18feec83406.ogg",
+        "assets/audio/talk/child_m_1/af4e858ce27e.ogg",
+        "assets/audio/talk/child_m_1/c6d9d75605a6.ogg",
+        "assets/audio/talk/child_m_1/c80fad3ff760.ogg",
+        "assets/audio/talk/child_m_1/c97c74bb3e96.ogg",
+        "assets/audio/talk/child_m_1/d2c48f07b3fe.ogg",
+        "assets/audio/talk/child_m_1/d5dd43ad61e1.ogg",
+        "assets/audio/talk/child_m_1/e1bc49bb65d8.ogg",
+        "assets/audio/talk/child_m_1/e751101132c6.ogg",
+        "assets/audio/talk/child_m_1/eea39c7cf8e4.ogg",
+        "assets/audio/talk/child_m_1/f85b3c6b8543.ogg"
+      ],
+      "purpose": "Spoken lines (AI-generated voice)."
+    },
+    {
+      "id": "talk_voice_child_f_1",
+      "source": "made",
+      "script": "tools/audio/make_talk_voices.py",
+      "recipe": {
+        "service": "none, run by ourselves (Apache 2.0)",
+        "model": "Qwen3-TTS-12Hz-1.7B",
+        "voice": "designed from a written description, no person's voice"
+      },
+      "files": [
+        "assets/audio/talk/child_f_1/0c20d3bb8971.ogg",
+        "assets/audio/talk/child_f_1/1077be74f815.ogg",
+        "assets/audio/talk/child_f_1/148f2a7912c9.ogg",
+        "assets/audio/talk/child_f_1/1c5ab8e14080.ogg",
+        "assets/audio/talk/child_f_1/21cd327a19b1.ogg",
+        "assets/audio/talk/child_f_1/23bc78a9559d.ogg",
+        "assets/audio/talk/child_f_1/4d349507f2dc.ogg",
+        "assets/audio/talk/child_f_1/81a9984b9171.ogg",
+        "assets/audio/talk/child_f_1/86290577ec6f.ogg",
+        "assets/audio/talk/child_f_1/a18feec83406.ogg",
+        "assets/audio/talk/child_f_1/af4e858ce27e.ogg",
+        "assets/audio/talk/child_f_1/c6d9d75605a6.ogg",
+        "assets/audio/talk/child_f_1/c80fad3ff760.ogg",
+        "assets/audio/talk/child_f_1/c97c74bb3e96.ogg",
+        "assets/audio/talk/child_f_1/d2c48f07b3fe.ogg",
+        "assets/audio/talk/child_f_1/d5dd43ad61e1.ogg",
+        "assets/audio/talk/child_f_1/e1bc49bb65d8.ogg",
+        "assets/audio/talk/child_f_1/e751101132c6.ogg",
+        "assets/audio/talk/child_f_1/eea39c7cf8e4.ogg",
+        "assets/audio/talk/child_f_1/f85b3c6b8543.ogg"
+      ],
+      "purpose": "Spoken lines (AI-generated voice)."
+    },
+    {
+      "id": "talk_voice_youth_m_1",
+      "source": "made",
+      "script": "tools/audio/make_talk_voices.py",
+      "recipe": {
+        "service": "none, run by ourselves (Apache 2.0)",
+        "model": "Qwen3-TTS-12Hz-1.7B",
+        "voice": "designed from a written description, no person's voice"
+      },
+      "files": [
+        "assets/audio/talk/youth_m_1/08f227b8dbb5.ogg",
+        "assets/audio/talk/youth_m_1/0d47f251b530.ogg",
+        "assets/audio/talk/youth_m_1/15596091f486.ogg",
+        "assets/audio/talk/youth_m_1/425b317d5c08.ogg",
+        "assets/audio/talk/youth_m_1/61cd37a13df4.ogg",
+        "assets/audio/talk/youth_m_1/7203c02875e9.ogg",
+        "assets/audio/talk/youth_m_1/bee93b60d98e.ogg",
+        "assets/audio/talk/youth_m_1/c5cf2681b9d9.ogg",
+        "assets/audio/talk/youth_m_1/d2c48f07b3fe.ogg",
+        "assets/audio/talk/youth_m_1/df001c68079c.ogg",
+        "assets/audio/talk/youth_m_1/e584a2eaa5a0.ogg",
+        "assets/audio/talk/youth_m_1/e8edd1c11066.ogg"
+      ],
+      "purpose": "Spoken lines (AI-generated voice)."
+    },
+    {
+      "id": "talk_voice_youth_f_1",
+      "source": "made",
+      "script": "tools/audio/make_talk_voices.py",
+      "recipe": {
+        "service": "none, run by ourselves (Apache 2.0)",
+        "model": "Qwen3-TTS-12Hz-1.7B",
+        "voice": "designed from a written description, no person's voice"
+      },
+      "files": [
+        "assets/audio/talk/youth_f_1/08f227b8dbb5.ogg",
+        "assets/audio/talk/youth_f_1/0d47f251b530.ogg",
+        "assets/audio/talk/youth_f_1/15596091f486.ogg",
+        "assets/audio/talk/youth_f_1/425b317d5c08.ogg",
+        "assets/audio/talk/youth_f_1/61cd37a13df4.ogg",
+        "assets/audio/talk/youth_f_1/7203c02875e9.ogg",
+        "assets/audio/talk/youth_f_1/bee93b60d98e.ogg",
+        "assets/audio/talk/youth_f_1/c5cf2681b9d9.ogg",
+        "assets/audio/talk/youth_f_1/d2c48f07b3fe.ogg",
+        "assets/audio/talk/youth_f_1/df001c68079c.ogg",
+        "assets/audio/talk/youth_f_1/e584a2eaa5a0.ogg",
+        "assets/audio/talk/youth_f_1/e8edd1c11066.ogg"
+      ],
+      "purpose": "Spoken lines (AI-generated voice)."
     }
   ]
 }

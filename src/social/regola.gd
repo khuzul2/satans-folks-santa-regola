@@ -751,12 +751,12 @@ func _on_wounded(_points: int, _tier: Enums.WoundTier) -> void:
 	break_off()
 
 
-func _on_damaged(actor_id: StringName, _hit: HitInfo) -> void:
+func _on_damaged(actor_id: StringName, _hit: HitResult) -> void:
 	if attendees.has(actor_id):
 		break_off()
 
 
-func _on_died(actor_id: StringName, _killer_id: StringName, _witnesses: Array[StringName]) -> void:
+func _on_died(actor_id: StringName, _killer_id: StringName, _witnesses: int) -> void:
 	var id: String = String(actor_id)
 	if id.begins_with("amb_") or id.begins_with("npc_"):
 		break_off()

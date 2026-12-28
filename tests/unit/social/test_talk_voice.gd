@@ -57,7 +57,7 @@ func test_a_recording_is_named_after_its_words() -> void:
 	assert_true(ResourceLoader.exists(TalkVoice.path_of(NPC, "Mice.")), "the tool and the game name it alike")
 
 
-func test_everybody_grown_has_a_voice_that_is_there_and_no_child_has() -> void:
+func test_everybody_who_can_speak_has_a_voice_that_is_there() -> void:
 	var looks: VillageLooks = VillageLooks.load_default()
 	var heard: Dictionary[StringName, int] = {}
 	for id: String in looks.people:
@@ -66,8 +66,16 @@ func test_everybody_grown_has_a_voice_that_is_there_and_no_child_has() -> void:
 		assert_eq(TalkVoice.voice_of(StringName(id)), voice)
 		heard[voice] = heard.get(voice, 0) + 1
 	assert_eq(heard.keys().filter(func(v: StringName) -> bool: return not String(v).begins_with("npc_")).size(), 12, "every voice is used")
+	var young: Dictionary[StringName, int] = {}
 	for id: String in looks.child_sex:
-		assert_eq(TalkVoice.voice_of(StringName(id)), &"", "%s is a child" % id)
+		var voice: StringName = TalkVoice.voice_of(StringName(id))
+		if Content.actor(StringName(id)).infant:
+			assert_eq(voice, &"", "%s can't speak yet" % id)
+			continue
+		assert_true(DirAccess.dir_exists_absolute("%s/%s" % [TalkVoice.DIR, voice]) and voice != &"", "%s speaks as '%s'" % [id, voice])
+		assert_true(String(voice).ends_with("_%s_1" % looks.child_sex[id]), "%s: a boy's or a girl's" % id)
+		young[voice] = young.get(voice, 0) + 1
+	assert_eq(young.size(), 6, "a boy's and a girl's voice for each of the three ages")
 
 
 func test_a_villager_with_a_number_behind_the_name_keeps_the_voice() -> void:

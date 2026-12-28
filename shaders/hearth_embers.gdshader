@@ -14,6 +14,7 @@ uniform vec3 hot_color : source_color = vec3(1.0, 0.30, 0.06);
 uniform vec3 core_color : source_color = vec3(1.0, 0.62, 0.22);
 uniform float glow : hint_range(0.0, 6.0) = 3.2;
 uniform float pulse_speed : hint_range(0.0, 6.0) = 1.3;
+uniform float grain : hint_range(0.0, 1.0) = 0.0;         // how uneven the ash is: crumbs, pale flakes, dark hollows
 group_uniforms;
 instance uniform float ember_phase = 0.0;
 
@@ -47,6 +48,8 @@ void fragment() {
 	vec3 emit = mix(hot_color, core_color, hot) * e * glow;
 	float ashy = smoothstep(0.0, 0.7, heat);
 	vec3 base = mix(ash_color, char_color, ashy * (0.5 + 0.5 * n1));
+	float crumbs = nz_fbm2(p * 150.0 + 23.0) * 0.6 + nz_fbm2(p * 46.0 + 31.0) * 0.4;
+	base *= mix(1.0, 0.25 + 2.6 * crumbs * crumbs + 0.9 * smoothstep(0.80, 0.92, nz_value(p * 210.0)), grain);
 	ALBEDO = base;
 	ROUGHNESS = 0.95;
 	EMISSION = emit;

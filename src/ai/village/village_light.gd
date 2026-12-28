@@ -58,6 +58,7 @@ const LAST_STEPS_M: float = 4.0           # this near their spot the full body d
 const NEAREST_STEP_M: float = 0.5
 const MIND_FULL: int = 4                  # of those who only mind something, away from the player and any enemy, this many are full
 const HELD_M: float = 3.0                 # who is full already keeps their place against somebody this much nearer
+const MARE_POINTS: Array[float] = [0.0, 0.5, 1.0]    # where along the carter's mare room is made for her
 const TURNS_DEG: Array[float] = [0.0, 50.0, -50.0, 100.0, -100.0]
 
 enum Need { NONE, WISH, MUST }
@@ -130,6 +131,9 @@ func begin_tick(delta: float, tick: int, people: Array[VillageDirector.Person]) 
 	for p: VillageDirector.Person in people:
 		if not p.dead and is_instance_valid(p.body):
 			_put(p.body.global_position, p.body.velocity)
+	if director.mare != null and director.mare.shown:
+		for share: float in MARE_POINTS:
+			_put(director.mare.spine_point(share), Vector3.ZERO)
 	if director.player != null:
 		_put(director.player.global_position, Vector3.ZERO)
 	if tick % RANK_EVERY == 0:
@@ -615,10 +619,15 @@ func _move(p: VillageDirector.Person, a: CombatActor, dt: float) -> void:
 	var at: Vector3 = a.global_position
 	var to: Vector3 = at
 	var yaw: float = INF
+	var most: float = p.pace * VillageDirector.CATCH_UP_MAX
 	if p.walked_m < p.in_m - 0.01:
 		var due: float = _due_now(p)
 		var speed: float = p.pace * clampf(1.0 + (due - p.walked_m - VillageDirector.CARROT_M) * VillageDirector.CATCH_UP_PER_M, 1.0,
-				VillageDirector.CATCH_UP_MAX) * (BEHIND_SHARE if p.behind else 1.0)
+				VillageDirector.CATCH_UP_MAX)
+		if p.child:
+			speed = director.children.calm_speed(p, speed, due - p.walked_m)       # as a full body's
+			most = director.children.calm_speed(p, most, due - p.walked_m)
+		speed *= BEHIND_SHARE if p.behind else 1.0
 		var before: float = p.walked_m                              # it trails the rule by the carrot's lead, as a full body does
 		var limit: float = due if due >= p.in_m - 0.01 else due - LAG_M
 		p.walked_m = minf(p.walked_m + speed * dt, maxf(limit, p.walked_m))
@@ -666,7 +675,8 @@ func _move(p: VillageDirector.Person, a: CombatActor, dt: float) -> void:
 			to = at + rest.limit_length(p.pace * dt)
 	var moved: Vector3 = Vector3(to.x - at.x, 0.0, to.z - at.z).limit_length(p.pace * VillageDirector.CATCH_UP_MAX * dt + JOIN_M)     # never a jump
 	to = Vector3(at.x + moved.x, to.y, at.z + moved.z)
-	a.velocity = moved / dt
+	# the way it goes, not the few centimetres it is set right by: a full body would go on at that speed, sliding
+	a.velocity = (moved / dt).limit_length(most)
 	if moved.length_squared() > 0.000001:
 		_floor_query.from = Vector3(to.x, at.y + FLOOR_UP_M, to.z)
 		_floor_query.to = Vector3(to.x, at.y - FLOOR_DOWN_M, to.z)

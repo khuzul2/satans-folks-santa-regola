@@ -91,6 +91,8 @@ def write(path: Path, bones: dict, rest: dict, meshes: list[dict], materials: li
                    "NORMAL": w.add((s["n"] @ C.T).astype(np.float32), "VEC3", 34962),
                    "TEXCOORD_0": w.add(np.stack((s["uv"][:, 0], 1 - s["uv"][:, 1]), 1).astype(np.float32), "VEC2", 34962),
                    "TEXCOORD_1": w.add(s["uv2"].astype(np.float32), "VEC2", 34962)}
+            if s.get("tan") is not None:
+                at_["TANGENT"] = w.add(np.concatenate((s["tan"][:, :3] @ C.T, s["tan"][:, 3:]), 1).astype(np.float32), "VEC4", 34962)
             if s.get("col") is not None:
                 c = np.clip(s["col"] * 255 + .5, 0, 255).astype(np.uint8)
                 at_["COLOR_0"] = w.add(np.concatenate((c, np.full((len(c), 1), 255, np.uint8)), 1), "VEC4", 34962, norm=True)

@@ -18,7 +18,7 @@ const SQUARE_UNIT_SIZE: float = 10.0          # who speaks up in the Regola is h
 const SQUARE_MAX_DISTANCE: float = 50.0
 const NAMED: String = "npc_"
 const BODIES: StringName = &"combat_actor"
-## How many voices each kind has (as in tools/audio/make_talk_voices.py). Children have none.
+## How many voices each kind has (as in tools/audio/make_talk_voices.py). Children have one for boys and one for girls of each age.
 const KINDS: Dictionary[StringName, int] = {&"folk_m": 3, &"folk_f": 3, &"old_m": 1, &"old_f": 2, &"watch": 3}
 ## Closed for one of these, the talk still lets the player finish the words they left with.
 const PARTINGS: Array[StringName] = [&"end", &"left", &"enough"]
@@ -27,6 +27,7 @@ const PARTINGS: Array[StringName] = [&"end", &"left", &"enough"]
 class Said:
 	var voice: StringName
 	var stream: AudioStream
+	var who: StringName = &""                 # the person whose mouth moves; nobody's for the player and Satan
 	var body: Node3D = null                   # who says it, outside a talk
 	var dying: bool = false                   # last words: said by the dead
 	var square: bool = false                  # to everybody in the square
@@ -64,7 +65,7 @@ static func player_voice() -> StringName:
 	return PLAYER[clampi(Settings.player_voice, 0, PLAYER.size() - 1)]
 
 
-## Whose voice this person speaks with: their own if they have a name, else one of their kind, or &"" (a child).
+## Whose voice this person speaks with: their own if they have a name, else one of their kind, or &"" (an infant).
 static func voice_of(npc_id: StringName) -> StringName:
 	if String(npc_id).begins_with(NAMED):
 		return npc_id
@@ -97,6 +98,12 @@ static func _deal() -> void:
 		var n: int = next.get(kind, 0)
 		next[kind] = n + 1
 		_dealt[StringName(id)] = StringName("%s_%d" % [kind, n % KINDS[kind] + 1])
+	for id: String in looks.child_sex:
+		if not Content.has_def(StringName(id)):
+			continue
+		for age: StringName in SmallTalkRules.classes_of(Content.actor(StringName(id)), &"", &""):       # an infant has no class
+			if SmallTalkRules.CHILD_CLASSES.has(age):
+				_dealt[StringName(id)] = StringName("%s_%s_1" % [age, looks.child_sex[id]])
 
 
 static func _kind_of(classes: Array[StringName]) -> StringName:
@@ -145,6 +152,22 @@ func hush() -> void:
 	_placed.stop()
 
 
+## Whose mouth moves now: null in a silence, and while the player or Satan speaks.
+func speaker() -> Node3D:
+	if speaking == null or speaking.who == &"" or not _placed.playing:
+		return null
+	if speaking.body != null:
+		return speaking.body if is_instance_valid(speaking.body) else null
+	return _body_of(speaking.who)
+
+
+## How far into the recording the ear is, in seconds.
+func heard_s() -> float:
+	if _placed.playing:
+		return _placed.get_playback_position() + AudioServer.get_time_since_last_mix()
+	return _flat.get_playback_position() + AudioServer.get_time_since_last_mix() if _flat.playing else 0.0
+
+
 func _process(delta: float) -> void:
 	if speaking != null:
 		if _cut_down(speaking):
@@ -187,7 +210,10 @@ func _on_line(line: TalkLine) -> void:
 	hush()
 	_add(_answer)
 	_answer = null
-	_add(_recorded(voice_of(line.npc_id), line.text_key))
+	var said: Said = _recorded(voice_of(line.npc_id), line.text_key)
+	if said != null:
+		said.who = line.npc_id
+	_add(said)
 	if line.whisper_key != &"":
 		_add(_recorded(SATAN, line.whisper_key))
 
@@ -208,9 +234,10 @@ func _on_line_said(npc_id: StringName, key: StringName) -> void:
 	var body: Node3D = _body_of(npc_id)
 	if body == null:
 		return
-	hush()                                        # also for a line without a voice: a child's cuts in as well
+	hush()                                        # also for a line without a recording
 	if said == null:
 		return
+	said.who = npc_id
 	said.body = body
 	said.dying = DialogueRules.is_last_words(key)
 	said.square = RegolaRules.is_regola(key) and Regola.is_on()

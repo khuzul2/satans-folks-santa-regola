@@ -373,7 +373,7 @@ size = Vector2(0.01, 0.01)
 
 [node name="Shell" type="MeshInstance3D" parent="." unique_id=1482883836]
 mesh = ExtResource("1_e8o3s")
-metadata/shell_triangles = 70662
+metadata/shell_triangles = 70638
 
 [node name="Fireplace" type="MeshInstance3D" parent="." unique_id=1044379263]
 layers = 512

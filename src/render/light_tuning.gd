@@ -69,6 +69,8 @@ extends Resource
 @export var hearth_flame_intensity: float = 1.7
 @export var hearth_embers: int = 14
 @export var hearth_glow_alpha: float = 0.32            # soft additive glow over the flames
+@export var hearth_halo_alpha: float = 0.16            # the same over a hearth with a built inside, wider and without a rim
+@export var hearth_heart_share: float = 0.22           # of the hearth lamp's energy: a small light inside the flames, on the fireplace alone
 @export var hearth_smoke: int = 8
 @export var hearth_smoke_life_s: float = 3.0
 @export var hearth_smoke_alpha: float = 0.16

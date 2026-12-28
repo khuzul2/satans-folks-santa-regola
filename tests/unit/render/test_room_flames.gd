@@ -206,6 +206,12 @@ func test_fireplace_and_ceiling_fills() -> void:
 		assert_not_null(coals, "the bed of coals")
 		if coals != null:     # VIS-24: the hearth lamp must not light the tray the coals sit in
 			assert_eq(coals.layers, RoomFlames.FIREPLACE_LAYER)
+			assert_true(coals.mesh.get_surface_count() >= 5, "stone, ash, logs, iron and the beam (tools/forge/hearth)")
+		var heart: OmniLight3D = place.find_child("HearthHeart", true, false) as OmniLight3D
+		assert_not_null(heart, "the small light inside the flames")
+		if heart != null:
+			assert_eq(heart.light_cull_mask, RoomFlames.FIREPLACE_LAYER, "it lights the fireplace alone")
+			assert_false(heart.shadow_enabled, "and costs no shadow")
 		_lintel_meets_mantel(shell, stone)
 		var parts: int = stone.layers | top.layers
 		var flames: RoomFlames = RoomFlames.new()

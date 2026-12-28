@@ -26,6 +26,7 @@ const CARROT_LATE_M: float = 0.8           # ...and up to this much further for 
 const CARROT_NEAR_DOOR_M: float = 0.25      # by an open leaf the way is followed closely: no cutting the corner through it
 const BY_DOOR_M: float = 2.4
 const AT_M: float = 0.35
+const CHILD_WAITS_M: float = 0.65        # ...and a child who has stopped there goes on when it is this far ahead (below CARROT_M)
 const DOOR_PAST_M: float = 1.5              # how far past the door plane one stands before it is shut
 const IN_M: float = 0.25
 const DOOR_CLEAR_M: float = 1.75            # out of the reach of the swinging leaf, from the hinge
@@ -40,6 +41,7 @@ const SPOT_R_MIN: float = 0.75
 const SPOT_R_MAX: float = 1.6
 const DOOR_LEAD_S: float = 4.0              # somebody indoors gets up this long before the hour, so as to be on the way at it
 const JUMP_HOURS: float = 0.1               # the clock moved more than this in one tick: set, not passed
+const LATE_EVERY: int = 15                  # whether anybody still looks at who was left where they were then (Person.late)
 const SPEED_SPREAD: float = 0.06
 const ERRAND: StringName = &"regola"        # the activity of one more leg that is no part of anybody's day (the Regola)
 const ERRAND_PREFIX: String = "plc_errand_"
@@ -48,6 +50,7 @@ const ERRAND_REACH_M: float = 0.6           # a mesh path that ends farther than
 const ERRAND_AT_M: float = 1.2              # this near the spot one has come
 const ERRAND_STAND_M: float = 0.05          # ...and walks on to this near: 0.2 m short on both sides, two neighbours would stand in each other
 const VERTEX_M: float = 0.3                 # a route's point this near a place's `outside` is that point
+const SIGHT_UP_M: Array[float] = [1.6, 0.9]  # the head and the middle of who may be seen
 const SPOT_CLEAR_R: float = 0.36
 const SPOT_GAP_M: float = 0.8               # between two who stand at one place
 const SPOT_FLOOR_M: float = 0.4
@@ -137,6 +140,7 @@ class Person:
 	var away: bool = false                  # gone from the village for a while: no body
 	var held: bool = false                  # BurialDirector moves the body itself
 	var placed: bool = false                # false: the body is to be set where the rule says
+	var late: bool = false                  # the clock was set while they were in view: put where they belong once they are not
 	var stagger_s: float = 0.0
 	var frozen_s: float = 0.0               # animation time not yet given to a far body
 	var leaf_s: float = 0.0                 # how long a door leaf has held them up
@@ -188,6 +192,7 @@ var levels: VillageLight
 var children: VillageChildren
 var nursing: VillageInfants               # who carries an infant, and the cradles
 var flock: VillageFlock                     # the goats and sheep, or null (VillageFlockTuning.flock_present)
+var mare: CarterMare                        # the carter's horse, or null (CarterMareTuning.present)
 
 var last_usec: int = 0
 var max_usec: int = 0
@@ -258,6 +263,10 @@ func _ready() -> void:
 	_load_roster()
 	if flock != null:
 		add_child(flock)
+	var mare_tuning: CarterMareTuning = load(CarterMareTuning.PATH) as CarterMareTuning
+	if mare_tuning.present and _by_id.has(mare_tuning.owner_id):
+		mare = CarterMare.new(self, mare_tuning)
+		add_child(mare)
 	_prewarm()
 
 
@@ -1468,6 +1477,11 @@ func _drive(p: Person, delta: float, index: int) -> void:
 		Game.npc(p.id).health = p.body.health   # a wound is kept while they have no body
 	if p.brain.provoked or p.brain.routine_paused:
 		p.interrupted = true
+	if p.late and (_tick_n + index) % LATE_EVERY == 0 and p.phase == Phase.OUT:
+		if _flat(p.body.global_position, rule_position(p.id)) < AT_M * 2.0:
+			p.late = false
+		elif _out_of_sight(p.body.global_position):
+			p.placed = false
 	if levels.step(p, index):
 		return
 	_animate(p, delta, index)
@@ -1487,6 +1501,7 @@ func _drive(p: Person, delta: float, index: int) -> void:
 		_take_up(p, p.in_m)
 	_lantern(p)
 	if not p.placed:
+		p.late = false
 		_snap(p)
 		if p.body == null:
 			return
@@ -1616,8 +1631,9 @@ func _drop(p: Person) -> void:
 
 ## After a jump of the clock: the body is put where the rule says when nobody sees it go or come.
 func _snap(p: Person) -> void:
-	if not unseen(p.body.global_position):
-		p.placed = true                         # in view: it walks there instead
+	if not _out_of_sight(p.body.global_position):
+		p.placed = true                         # in view: it walks there instead, until nobody looks
+		p.late = true
 		return
 	_unseat(p)
 	if _standing_indoors(p):
@@ -1626,8 +1642,9 @@ func _snap(p: Person) -> void:
 		return
 	var walked: float = _clear_m(p) if p.slot.from_place != p.slot.to_place else p.in_m
 	var at: Vector3 = _set_down_at(p, walked)
-	if not unseen(at):
+	if not _out_of_sight(at):
 		p.placed = true
+		p.late = true
 		return
 	if p.phase != Phase.OUT:
 		_use_door(p.door, -1)
@@ -1687,7 +1704,10 @@ func _route(p: Person, delta: float) -> void:
 			brain.goal_speed = children.calm_speed(p, brain.goal_speed, behind)
 		brain.acts = []
 		if walking or flat.distance_to(Vector2(carrot.x, carrot.z)) >= lead:
-			if p.walked_m >= due_m and flat.distance_to(Vector2(carrot.x, carrot.z)) < AT_M:
+			# a small one who has caught up with the rule lets it get ahead again, instead of stopping every few steps
+			var near_m: float = CHILD_WAITS_M if p.child and brain.goal_was_met else AT_M
+			brain.goal_was_met = p.walked_m >= due_m and flat.distance_to(Vector2(carrot.x, carrot.z)) < near_m
+			if brain.goal_was_met:
 				brain.goal = Vector3.INF
 			_gate(p)
 			return
@@ -2261,6 +2281,22 @@ func unseen(at: Vector3) -> bool:
 	var size: Vector2 = cam.get_viewport().get_visible_rect().size
 	var half_wide: float = atan(tan(deg_to_rad(cam.fov) * 0.5) * size.x / maxf(size.y, 1.0))
 	return (-cam.global_transform.basis.z).angle_to(to.normalized()) > half_wide + asin(clampf(1.2 / dist, 0.0, 1.0)) + deg_to_rad(8.0)
+
+
+## Unseen, or behind a wall or a shut door. For after a jump of the clock only (a ray or two for each person): who was left in the inn since
+## noon has no way home from in there (the mesh ends at the walls), and looked for one for good.
+func _out_of_sight(at: Vector3) -> bool:
+	if unseen(at):
+		return true
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null:
+		return false
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	for up: float in SIGHT_UP_M:
+		var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(cam.global_position, at + Vector3.UP * up, Layers.WORLD | Layers.DOOR)
+		if space.intersect_ray(ray).is_empty():
+			return false
+	return true
 
 
 func _person(id: StringName) -> Person:

@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://shaders/hearth_embers.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "mat_hearth_ash"
+shader = ExtResource("1_shader")
+shader_parameter/half_extent = Vector2(0.2, 0.44)
+shader_parameter/ash_color = Color(0.156, 0.153, 0.15, 1)
+shader_parameter/char_color = Color(0.084, 0.081, 0.077, 1)
+shader_parameter/glow = 2.6
+shader_parameter/grain = 1.0

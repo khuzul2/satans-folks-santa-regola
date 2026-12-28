@@ -5,6 +5,8 @@ extends HumanoidBrain
 ## The seam for reactions (M3-05) is `mood`.
 
 const ARRIVE_M: float = 0.2                 # a standing spot is reached
+const BRAKES: float = 2.5                    # m/s allowed for every metre left
+const CHILD_BRAKES: float = 7.0              # a small one runs up to the spot, it doesn't fall into a walk for the last two steps
 const OFF_ROUTE_M: float = 2.5              # further from the way than this (after a flight, a shove): by the navigation mesh
 const CALM_AFTER_S: float = 40.0            # struck: the routine comes back this long after, with the player this far off
 const CALM_FAR_M: float = 18.0
@@ -27,6 +29,7 @@ var goal: Vector3 = Vector3.INF             # INF = stand where you are
 var goal_speed: float = 0.0
 var face_yaw: float = 0.0
 var passing: bool = false                   # the goal is a point on a way: walk on, do not stop short of it
+var goal_was_met: bool = false              # it stood where the rule has it, a tick ago
 var arrive_m: float = ARRIVE_M              # this near the goal is there (less where the spots lie close together: an errand's)
 var direct: bool = false                    # through a door: straight there, however far (a house floor has no navigation mesh)
 var acts: Array[StringName] = []            # logical clips of the activity, in turn
@@ -209,7 +212,7 @@ func _routine(delta: float) -> void:
 		to.y = 0.0
 		var d: float = to.length()
 		if (d > arrive_m or (passing and d > 0.01)) and not (on_spot and _player_on_spot()):
-			var speed: float = goal_speed if passing else minf(goal_speed, maxf(d * 2.5, 0.4))
+			var speed: float = goal_speed if passing else minf(goal_speed, maxf(d * (CHILD_BRAKES if actor.is_child() else BRAKES), 0.4))
 			if d > OFF_ROUTE_M and not direct:
 				actor.go_to(goal, speed)
 				actor.turn_toward(actor.global_position + actor.velocity, delta)

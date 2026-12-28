@@ -7,6 +7,10 @@ extends Node
 
 const FLAME_SHADER: String = "res://shaders/flame.gdshader"
 const EMBER_SHADER: String = "res://shaders/hearth_embers.gdshader"
+const HEARTH_INSIDE: String = "res://assets/forged/props/hearth_inn.glb"    # tools/forge/hearth: rubble, ash, iron dogs, split logs, the mantel
+const HEARTH_FOOT_M: float = 0.11     # the hearthstone lies this far under the foot of the builder's fire boxes
+const HEART_AT: Vector3 = Vector3(-0.03, 0.46, 0.0)      # the light inside the flames, from the middle of the hearthstone
+const HEART_RANGE_M: float = 1.5
 const HEARTH_NAME: StringName = &"HearthFire"
 const MIRROR_NAME: StringName = &"Mirror"
 const HEARTH_LIGHT_NAME: StringName = &"Hearth"
@@ -26,7 +30,7 @@ const ROOM_FACING_M: float = 0.15     # a face is the room's when this far out o
 const ROOM_REACH_M: float = 0.35      # ... and no corner of it lies farther outside the box than this
 const ROOM_FOOT: float = 2.8          # ... nor lower than this (a sill beam hangs to 2.88)
 const STONE: String = "mat_inn_hearth_stone"            # all of it is the fireplace's
-const BY_PLACE: PackedStringArray = ["mat_black", "mat_inn_wood_aged"]   # the soot plate, the mantel, the laid logs
+const BY_PLACE: PackedStringArray = ["mat_black", "mat_inn_wood_aged"]   # the soot plate, the mantel
 const CEILING_ABOVE_FIRE: Vector2 = Vector2(2.2, 2.8)    # down-facing triangles this far over the fire's foot: the ceiling
 const CARD_WIDTH: float = 0.2
 const CARD_HEIGHT_MIN: float = 0.38
@@ -35,6 +39,7 @@ const CARD_HEIGHT_MAX: float = 0.82
 var tuning: LightTuning
 class Fire:
 	var light: Light3D
+	var heart: OmniLight3D     # inside the flames: rakes over the stones behind them; only a hearth with a built inside has one
 	var base: float = 0.0
 	var written: float = 0.0
 	var phase: float = 0.0
@@ -106,9 +111,14 @@ func _build_fire(src: MeshInstance3D) -> void:
 	var centre: Vector3 = box.get_center()
 	var floor_y: float = box.position.y
 	src.get_parent().add_child(root)
-	_add_bed(root, Vector3(centre.x, floor_y, centre.z), box.size.z)
+	var foot: Vector3 = Vector3(centre.x, floor_y - HEARTH_FOOT_M, centre.z)
+	var built: bool = src.get_parent().get_node_or_null(NodePath(FIREPLACE_NAME)) != null     # build_inn gave the shell parts of their own
+	if built:
+		_add_inside(root, foot)
+	else:
+		_add_bed(root, Vector3(centre.x, floor_y, centre.z), box.size.z)
 	var phase_seed: float = float(absi(String(src.get_path()).hash()) % 1000) / 1000.0
-	_add_glow(root, Vector3(centre.x, floor_y + 0.22, centre.z), box.size.z)
+	_add_glow(root, Vector3(centre.x, floor_y + 0.22, centre.z), box.size.z * (1.5 if built else 1.0), tuning.hearth_halo_alpha if built else tuning.hearth_glow_alpha)
 	var cards: Array[MeshInstance3D] = []
 	for i: int in CARD_COUNT:
 		# A cluster of small flames: the tall ones sit in the middle of the bed, the short ones toward the ends, so the
@@ -153,10 +163,40 @@ func _build_fire(src: MeshInstance3D) -> void:
 		for i: int in range(cards.size()):
 			fire.card_samples.append(FlameMotion.Sample.new())
 		_fires.append(fire)
-		if parent.get_node_or_null(NodePath(FIREPLACE_NAME)) != null:     # build_inn gave the shell parts of their own
+		if built:
+			fire.heart = _add_heart(root, foot, lamp)
 			_add_fill(lamp as OmniLight3D, RoomFlames.FIREPLACE_FILL, RoomFlames.FIREPLACE_LAYER)
 			_add_fill(lamp as OmniLight3D, RoomFlames.CEILING_FILL, RoomFlames.CEILING_LAYER)
 			_put_in_room(parent as Node3D, lamp)
+
+
+## The fireplace's inside, all of it on the fireplace's own layer: at night the room's lamp would light it from the front, far too hard.
+func _add_inside(root: Node3D, foot: Vector3) -> void:
+	var inside: Node3D = (load(HEARTH_INSIDE) as PackedScene).instantiate() as Node3D
+	inside.name = "Inside"
+	inside.position = foot
+	root.add_child(inside)
+	var coals: MeshInstance3D = inside.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D     # one mesh: stone, ash, iron, wood
+	coals.name = "Coals"
+	coals.layers = RoomFlames.FIREPLACE_LAYER
+	coals.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	coals.set_instance_shader_parameter(&"ember_phase", fposmod(float(absi(String(root.get_path()).hash()) % 1000) / 1000.0, 1.0))
+
+
+func _add_heart(root: Node3D, foot: Vector3, lamp: Light3D) -> OmniLight3D:
+	var heart: OmniLight3D = OmniLight3D.new()
+	heart.name = "HearthHeart"
+	heart.position = foot + HEART_AT
+	heart.omni_range = HEART_RANGE_M
+	heart.omni_attenuation = 1.2
+	heart.light_color = lamp.light_color
+	heart.light_energy = lamp.light_energy * tuning.hearth_heart_share
+	heart.light_specular = 0.2
+	heart.light_volumetric_fog_energy = 0.0
+	heart.shadow_enabled = false
+	heart.light_cull_mask = RoomFlames.FIREPLACE_LAYER
+	root.add_child(heart)
+	return heart
 
 
 ## A fill beside the room's lamp, out until RoomFlames lights it. It casts no shadow and is in no group.
@@ -332,10 +372,13 @@ static func _hash01(i: int, channel: int) -> float:
 
 
 ## A soft additive glow over the flames: the light the fire throws on its own smoke and on the hearth back.
-func _add_glow(root: Node3D, at: Vector3, length: float) -> void:
+func _add_glow(root: Node3D, at: Vector3, length: float, strength: float) -> void:
 	var grad: Gradient = Gradient.new()
 	grad.set_color(0, Color(1.0, 0.62, 0.22, 1.0))
 	grad.set_color(1, Color(1.0, 0.3, 0.05, 0.0))
+	if strength < tuning.hearth_glow_alpha:      # over stones the rim of a plain ramp shows: this one runs out slowly
+		grad.add_point(0.3, Color(1.0, 0.52, 0.17, 0.52))
+		grad.add_point(0.6, Color(1.0, 0.41, 0.11, 0.14))
 	var tex: GradientTexture2D = GradientTexture2D.new()
 	tex.gradient = grad
 	tex.fill = GradientTexture2D.FILL_RADIAL
@@ -349,7 +392,7 @@ func _add_glow(root: Node3D, at: Vector3, length: float) -> void:
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	mat.albedo_texture = tex
-	mat.albedo_color = Color(1.0, 1.0, 1.0, tuning.hearth_glow_alpha)
+	mat.albedo_color = Color(1.0, 1.0, 1.0, strength)
 	mat.vertex_color_use_as_albedo = false
 	mat.no_depth_test = false
 	var quad: QuadMesh = QuadMesh.new()
@@ -488,8 +531,18 @@ func _add_embers(root: Node3D, at: Vector3, length: float) -> void:
 	pm.color_ramp = tex
 	p.process_material = pm
 	var quad: QuadMesh = QuadMesh.new()
-	quad.size = Vector2(0.018, 0.018)
+	quad.size = Vector2(0.016, 0.016)
+	var spark: GradientTexture2D = GradientTexture2D.new()      # round and soft: without it a spark near the eye is a square
+	spark.width = 32
+	spark.height = 32
+	spark.fill = GradientTexture2D.FILL_RADIAL
+	spark.fill_from = Vector2(0.5, 0.5)
+	spark.fill_to = Vector2(0.5, 0.0)
+	spark.gradient = Gradient.new()
+	spark.gradient.set_color(0, Color.WHITE)
+	spark.gradient.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_texture = spark
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	mat.vertex_color_use_as_albedo = true
@@ -519,6 +572,8 @@ func _process(delta: float) -> void:
 		f.resting = false
 		var s: FlameMotion.Sample = FlameMotion.sample(_time_s, f.phase, FlameMotion.Kind.HEARTH, f.sample)
 		_move_cards(f, s)
+		if is_instance_valid(f.heart):
+			f.heart.light_energy = f.light.light_energy * tuning.hearth_heart_share     # it flickers with the lamp in the room
 		var factor: float = 1.0 + clampf(s.energy - 1.0, -tuning.hearth_flicker_amount, tuning.hearth_flicker_amount)
 		if f.light.has_meta(RoomFlames.OWNED):
 			# a room's main flame has one writer, RoomFlames (MOOD-3): hand it the fire's flicker

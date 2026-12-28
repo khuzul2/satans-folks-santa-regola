@@ -266,6 +266,67 @@ func test_a_blow_breaks_it_off() -> void:
 	assert_false(Game.flag(Regola.FLAG_NONE), "only that afternoon")
 
 
+## The bell has called them, the player is far off and nobody is alarmed.
+func _called() -> void:
+	await _village()
+	_regola.start()
+	await _frames(30)
+	assert_ne(_regola.phase, Regola.Phase.OFF, "called")
+
+
+## Somebody of the ring who neither speaks nor calls.
+func _listener() -> StringName:
+	for id: StringName in _regola.attendees:
+		if id != _regola.caller and not _regola.speakers.has(id) and _grown(id) and _director.body_of(id) != null:
+			return id
+	return &""
+
+
+func _grown(id: StringName) -> bool:
+	return Content.actor(id).age_group != Enums.AgeGroup.CHILD
+
+
+func _assert_broken_off(called: Array[StringName]) -> void:
+	assert_eq(_regola.phase, Regola.Phase.OFF, "broken off")
+	assert_true(Game.flag(Regola.FLAG_NONE))
+	assert_false(called.any(func(id: StringName) -> bool: return _director.is_summoned(id)), "all back to their day")
+
+
+## Through Bus as the game sends it: a listener with other types is refused with no more than a line in the log.
+func test_a_villager_who_is_hit_breaks_it_off() -> void:
+	await _called()
+	var called: Array[StringName] = _regola.attendees.duplicate()
+	Bus.actor_damaged.emit(&"en_wolf_grey", HitResult.new())
+	assert_ne(_regola.phase, Regola.Phase.OFF, "a wolf somewhere is none of theirs")
+	Bus.actor_damaged.emit(_listener(), HitResult.new())
+	_assert_broken_off(called)
+
+
+func test_a_death_in_the_village_breaks_it_off() -> void:
+	await _called()
+	var called: Array[StringName] = _regola.attendees.duplicate()
+	Bus.actor_died.emit(&"en_wolf_grey", &"player", 0)
+	assert_ne(_regola.phase, Regola.Phase.OFF, "a wolf somewhere is none of theirs")
+	Bus.actor_died.emit(_listener(), &"player", 0)
+	_assert_broken_off(called)
+
+
+## Nobody sees it, nobody is alarmed, no blow is told: the death alone ends it.
+func test_a_villager_killed_quietly_breaks_it_off() -> void:
+	await _called()
+	var called: Array[StringName] = _regola.attendees.duplicate()
+	var victim: StringName = _listener()
+	assert_ne(victim, &"")
+	var blow: HitInfo = HitInfo.new()
+	blow.attacker_id = &"player"
+	_director.body_of(victim).die(blow, null, &"player")
+	_assert_broken_off(called)
+	await _frames(10)
+	assert_eq(_regola.phase, Regola.Phase.OFF)
+	assert_true(Rumours.is_dead(victim), "and stays dead")
+	assert_false(Game.flag(Regola.FLAG_GUEST) or Game.flag(Regola.FLAG_STRANGER), "no verdict")
+
+
 func test_a_load_in_the_middle() -> void:
 	await _village()
 	_regola.start()

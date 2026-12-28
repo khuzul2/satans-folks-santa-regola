@@ -323,9 +323,13 @@ class Solver:
             self.leg(s + "F", L, S, R["Torso2"], body, R, X)
             H = X["BackShoulder." + s] + R["BackShoulder." + s] @ (h["BackLeg." + s] - h["BackShoulder." + s])
             self.leg(s + "H", P.leg[s + "H"], H, R["Body"], body, R, X)
+        own = [b for b in self.b if b not in R]
+        for b in own:                                                             # parents come first, so a chain swings as one
+            hang(b, extra.get(b) if extra else None)
         if extra:
             for b, M in extra.items():
-                R[b] = R[b] @ M
+                if b not in own:
+                    R[b] = R[b] @ M
         return R, X
 
     def point(self, R, X, bone, q):

@@ -1,0 +1,79 @@
+[gd_resource type="Resource" script_class="CarterMareTuning" format=3]
+
+[ext_resource type="Script" path="res://src/ai/village/carter_mare_tuning.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/props/creatures/en_mare.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://assets/forged/props/village/hay_wisps.glb" id="3"]
+
+[resource]
+script = ExtResource("1")
+present = true
+owner_id = &"npc_carter"
+yard_place = &"plc_carter_yard"
+spot_poi = &"poi_inn"
+spot_local = Vector2(5.3, 4.3)
+spot_yaw_deg = 45.0
+scene = ExtResource("2")
+hay_scene = ExtResource("3")
+hay_forward_m = 1.45
+hay_scale = 1.0
+idle_s = Vector2(8, 22)
+look_s = Vector2(4, 7)
+eat_s = Vector2(9, 21)
+look_chance = 0.25
+eat_chance = 0.35
+snort_chance = 0.08
+blend_s = 0.5
+near_m = 3.5
+near_again_s = 25.0
+gap_m = 2.2
+start_m = 0.4
+near_owner_m = 1.9
+step_m = 0.25
+lookahead_m = 0.9
+lost_m = 14.0
+break_m = 5.0
+walk_clip_mps = 1.242
+max_mps = 1.75
+speed_per_m = 2.5
+min_mps = 0.45
+turn_creep_mps = 0.25
+accel_mps2 = 1.2
+turn_rate_deg = 70.0
+arrive_m = 0.35
+approach_m = 6.0
+entry_m = 1.5
+turn_arm_m = 0.6
+player_stop_m = 2.0
+blood_min = 0.3
+blood_m = 5.0
+violence_m = 14.0
+violent_deeds = Array[StringName]([&"deed_violence", &"deed_murder", &"deed_murder_child", &"deed_murder_key", &"deed_execution_ire"])
+wary_s = 9.0
+alarm_again_s = 20.0
+snort_cue = &"cue_horse_snort"
+snort_up_m = 1.4
+appear_m = 120.0
+drop_m = 135.0
+fresh_s = 3.0
+chest_size = Vector3(0.64, 1.5, 1.7)
+chest_at = Vector3(0, 0.8, 0.12)
+neck_size = Vector3(0.34, 0.7, 0.55)
+neck_at = Vector3(0, 1.3, -0.95)
+torso_radius = 0.36
+torso_length = 1.7
+torso_at = Vector3(0, 1.15, 0.12)
+leg_radius = 0.24
+leg_length = 0.95
+front_legs_at = Vector3(0, 0.5, -0.5)
+hind_legs_at = Vector3(0, 0.5, 0.65)
+head_radius = 0.22
+head_at = Vector3(0, 1.55, -1.3)
+head_bone = &"Head"
+health = 10000.0
+tilt_span_m = 1.4
+tilt_most_deg = 18.0
+spine_from_z = -0.9
+spine_to_z = 0.85
+round_m = 0.95
+round_mps_per_m = 3.0
+round_side = 0.8

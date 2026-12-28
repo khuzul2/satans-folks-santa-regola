@@ -142,6 +142,7 @@ func test_the_player_breathes_before_the_eye_and_harder_when_spent() -> void:
 	_add(player)
 	player.set_physics_process(false)
 	player.camera.current = true
+	player.refill_stamina()                    # a player starts with what the state holds, and an earlier test may have spent it
 	var b: ColdBreath = _breath()
 	b.advance(STEP)
 	var born: Vector3 = b.newest_puff().at
