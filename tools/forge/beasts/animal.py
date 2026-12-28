@@ -22,6 +22,9 @@ from scipy.spatial import cKDTree
 import coat
 from coat import sm, unit
 
+sys.path.append(str(Path(__file__).resolve().parents[1] / "people"))
+from packed import loose  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[3]
 WORK = Path(os.environ.get("BEASTS_WORK", "/tmp/beasts"))
 to_glb = lambda p: np.stack([p[:, 0], p[:, 2], -p[:, 1]], 1)
@@ -173,7 +176,7 @@ class Rigged:
     """A .glb whose nodes, skin and clips are kept."""
 
     def __init__(self, path: Path) -> None:
-        raw = path.read_bytes()
+        raw = loose(path.read_bytes())
         n = struct.unpack("<I", raw[12:16])[0]
         self.j, self.bin = json.loads(raw[20:20 + n]), raw[28 + n:]
         self.joints = [self.j["nodes"][i]["name"] for i in self.j["skins"][0]["joints"]]

@@ -9,13 +9,17 @@ from pathlib import Path
 
 import numpy as np
 
+from people.packed import loose, pack
+
 TYPES = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 WIDTH = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 
 
 class Glb:
     def __init__(self, path: Path) -> None:
-        raw = path.read_bytes()
+        stored = path.read_bytes()
+        raw = loose(stored)
+        self.packed = raw != stored
         size = struct.unpack_from("<I", raw, 12)[0]
         self.head = raw[:20 + size]
         self.doc = json.loads(raw[20:20 + size])
@@ -32,4 +36,5 @@ class Glb:
     def save(self, path: Path) -> None:
         text = json.dumps(self.doc, separators=(",", ":")).encode()
         text += b" " * (-len(text) % 4)
-        path.write_bytes(self.head[:8] + struct.pack("<III", 20 + len(text) + len(self.data), len(text), 0x4E4F534A) + text + bytes(self.data))
+        raw = self.head[:8] + struct.pack("<III", 20 + len(text) + len(self.data), len(text), 0x4E4F534A) + text + bytes(self.data)
+        path.write_bytes(pack(raw) if self.packed else raw)

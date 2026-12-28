@@ -8,6 +8,8 @@ from pathlib import Path
 
 import numpy as np
 
+from packed import loose
+
 INDEX = {5121: "u1", 5123: "<u2", 5125: "<u4"}
 TURN = 0.02                               # length of a normal's change that nobody sees (1.1 degrees)
 
@@ -15,7 +17,7 @@ TURN = 0.02                               # length of a normal's change that nob
 def slim(path: Path, normals: dict | None = None, still=None) -> tuple[int, int]:
     """`normals`: for each blend shape the change of the normals to store instead of what the file has. `still`: per vertex, true where
     no shape turns the normal."""
-    raw = path.read_bytes()
+    raw = loose(path.read_bytes())
     n = struct.unpack("<I", raw[12:16])[0]
     j, body = json.loads(raw[20:20 + n]), raw[28 + n:]
     views, new = j["bufferViews"], []

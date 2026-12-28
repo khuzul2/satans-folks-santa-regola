@@ -16,6 +16,7 @@ from base import *
 from scipy.spatial import cKDTree
 
 import poses
+from packed import loose
 from slim import TURN
 
 # way of each shape: x left, z to the front
@@ -168,7 +169,7 @@ def make(h: Hang) -> dict:
 
 def write(path: Path, shapes: dict) -> None:
     """Puts the shapes behind those the file has; what it had under the same names goes."""
-    raw = path.read_bytes()
+    raw = loose(path.read_bytes())
     n = struct.unpack("<I", raw[12:16])[0]
     j, body = json.loads(raw[20:20 + n]), raw[28 + n:]
     data = [body[v.get("byteOffset", 0):v.get("byteOffset", 0) + v["byteLength"]] for v in j["bufferViews"]]
@@ -199,7 +200,7 @@ def write(path: Path, shapes: dict) -> None:
 
 def move(path: Path, v: np.ndarray, n: np.ndarray) -> None:
     """Puts new places and normals into the body's own vertices."""
-    raw = bytearray(path.read_bytes())
+    raw = bytearray(loose(path.read_bytes()))
     m = struct.unpack("<I", raw[12:16])[0]
     j = json.loads(raw[20:20 + m])
     a = j["meshes"][0]["primitives"][0]["attributes"]

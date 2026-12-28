@@ -9,6 +9,8 @@ from pathlib import Path
 
 import numpy as np
 
+from packed import loose
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 LEG_POSES = HERE / "recipes/leg_poses.json"
@@ -33,7 +35,7 @@ def pose_at(poses: list, clip: str, t: float) -> dict:
 
 def glb(path) -> dict:
     """The first primitive of the first mesh of a skinned glb, with its skin, skeleton and blend shapes."""
-    raw = Path(path).read_bytes()
+    raw = loose(Path(path).read_bytes())
     n = struct.unpack("<I", raw[12:16])[0]
     j, B = json.loads(raw[20:20 + n]), raw[28 + n:]
 

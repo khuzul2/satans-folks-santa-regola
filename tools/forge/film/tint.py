@@ -4,16 +4,20 @@
 """
 import json
 import struct
+import sys
 from pathlib import Path
 
 import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "people"))
+from packed import loose  # noqa: E402
 
 STEM = Path(__file__).resolve().parents[3] / "assets/forged/characters/en_villager_film/en_villager_film"
 TUNIC, CAPE = 7, 3                                        # bake.py's KEY
 
 
 def tint(path: Path, idm: np.ndarray) -> None:
-    raw = path.read_bytes()
+    raw = loose(path.read_bytes())
     n = struct.unpack("<I", raw[12:16])[0]
     j, blob = json.loads(raw[20:20 + n]), raw[28 + n:]
     done = 0

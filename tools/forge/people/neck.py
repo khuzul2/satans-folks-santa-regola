@@ -14,6 +14,7 @@ from scipy.sparse.csgraph import connected_components
 from scipy.sparse.linalg import lsqr
 
 from base import ROOT, recipe, wearer
+from packed import loose
 sys.path.insert(0, str(ROOT / "tools/forge"))
 from stored import picture  # noqa: E402
 
@@ -24,7 +25,7 @@ class Skin:
     """Places, texture places and triangles of a .glb; the texture places can be written back."""
 
     def __init__(self, path) -> None:
-        self.path, self.raw = path, bytearray(path.read_bytes())
+        self.path, self.raw = path, bytearray(loose(path.read_bytes()))
         n = struct.unpack("<I", self.raw[12:16])[0]
         self.j, self.at = json.loads(self.raw[20:20 + n]), 28 + n
         p = self.j["meshes"][0]["primitives"][0]

@@ -23,6 +23,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import hold_infant_clips as hold  # noqa: E402
+from packed import loose  # noqa: E402
 from poses import fk, glb, glb_path  # noqa: E402
 from stored import stored  # noqa: E402
 
@@ -233,7 +234,7 @@ def held_pose(k: int = 0) -> dict:
 
 def dye_and_segment(G) -> tuple:
     """COLOR_0 and TEXCOORD_1 per vertex: which cloth it is for the dyes, which segment of the body, how worn."""
-    raw = glb_path(BODY).read_bytes()
+    raw = loose(glb_path(BODY).read_bytes())
     n = struct.unpack("<I", raw[12:16])[0]
     j = json.loads(raw[20:20 + n])
     a = j["accessors"][j["meshes"][0]["primitives"][0]["attributes"]["COLOR_0"]]
