@@ -18,6 +18,7 @@ One opaque world surface family (art-direction.md 3, architecture.md 11). Includ
 | `film.gdshader` | the film pass (`FilmPass`): soft edges, the wide glow (`glow`, `glow_lo`, `glow_hi`, `glow_spread`; mips 2 to 6; `fire_warm` and `fire_not_red` tell firelight from grey light (`grey_glow`) and blood), dark corners, grain |
 | `water.gdshader` | dark rippled water; `pool_black` = the Dream's black pool |
 | `flame.gdshader` | additive amber flame card, upright billboard; instance uniform `flame_phase` |
+| `cold_breath.gdshader` | one puff of breath in cold air (`ColdBreath`, one MultiMesh for all): a soft card torn by noise, lit by the lamps near it, fading at surfaces and close to the eye |
 | `billboard_tree.gdshader` | far-LOD tree impostor, alpha scissor, turns around Y, procedural conifer if no texture |
 
 Global shader parameters read: `g_wetness` (0..1), `g_shadow_level` (1..6, desaturates from 4), `g_frost` (0..1, the autumn ground). Written only by `WorldEnvironmentController`.

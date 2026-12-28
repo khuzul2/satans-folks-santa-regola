@@ -95,6 +95,7 @@ start_cue = &"swing_club_heavy"
 [resource]
 script = ExtResource("arch")
 id = &"arch_elite_brigand"
+breathes = true
 loose_arm_l = 1.0
 hold_drift = 0.25
 manners = Array[ExtResource("fm")]([ExtResource("m_stalker"), ExtResource("m_duellist"), ExtResource("m_feinter")])
