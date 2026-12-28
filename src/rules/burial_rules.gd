@@ -266,23 +266,27 @@ static func lowered(hour: float) -> bool:
 	return hour >= tuning().lowered_hour
 
 
+## Whether the common grave gets a pair of its own: when there are more for it than the diggers of the grave can manage after
+## theirs, or when it must first be dug and theirs is still to be dug too.
+static func second_pair(f: Facts) -> bool:
+	return f.grave >= 0 and f.extras > 0 and (f.extras > tuning().pair_takes or (not f.common_existed and f.grave >= PLOTS.size()))
+
+
 ## When the common grave is there to take the dead of this morning.
 static func common_ready_hour(f: Facts) -> float:
 	var t: BurialTuning = tuning()
 	if f.grave >= 0:
-		return t.filled_hour if f.common_existed else t.common_dug_hour
+		return t.filled_hour
 	return t.gather_end_hour if f.common_existed else t.dig_end_hour
 
 
-## How deep the common grave is (0: not yet dug). It never closes.
+## How deep the common grave is (0: not yet dug). Needed for the first time it is dug at once, before Mass. It never closes.
 static func common_depth(f: Facts, hour: float) -> float:
 	if f.common_existed:
 		return 1.0
 	if f.extras <= 0:
 		return 0.0
 	var t: BurialTuning = tuning()
-	if f.grave >= 0:
-		return clampf(inverse_lerp(t.filled_hour, t.common_dug_hour, hour), 0.0, 1.0)
 	return _dug(t.depth_stages, inverse_lerp(t.dig_start_hour, t.dig_end_hour, hour))
 
 

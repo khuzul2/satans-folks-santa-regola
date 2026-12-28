@@ -101,6 +101,7 @@ var last_result: HitResult
 var exact_blow: BladePlane.Blow = null      # trial "exact cuts": the drawn blade's plane, set by PlayerCombat for this one blow
 var staged: bool = false               # LOOK-8: held by a reveal (AmbushReveal): no perception, no brain; blows land as ever
 var seated: bool = false                # M3-09: on a seat (the inn bench): not moved, not dropped by gravity; whoever seats it places it
+var lies_in_hole: bool = false          # down in an open grave, where the ground's collision still runs over him: no ragdoll, nothing moves the dead
 var holds_place: bool = false           # LOOK-5: stands where it was put (a mourner): neighbours closer than the usual room do not push it
 var light_wake: Callable = Callable()  # plan-66 A: set while the village moves this body itself with its tick asleep; wakes it
 var dormant: bool = false              # LOOK-11: built ahead and out of the world (EnemySpawner.prepare): no id, no groups, no brain until `wake`
@@ -860,7 +861,7 @@ func _feel_way(want: Vector3) -> Vector3:
 
 func _way_open(space: PhysicsDirectSpaceState3D, dir: Vector3) -> bool:
 	var from: Vector3 = global_position + Vector3.UP * 0.5
-	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from + dir * (FEEL_LOOK_M + archetype.body_radius), Layers.WORLD)
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from + dir * (FEEL_LOOK_M + archetype.body_radius), Layers.WORLD | Layers.PIT)
 	return space.intersect_ray(q).is_empty()
 
 
@@ -1142,7 +1143,7 @@ var _fallen_mps: float = 0.0
 ## move them). The speed ramps up, so nothing jumps.
 func _clear_fallen(delta: float) -> void:
 	var p: Player = target() as Player
-	if p == null or p.camera == null or skeleton == null:
+	if p == null or p.camera == null or skeleton == null or lies_in_hole:
 		return
 	var eye: Vector3 = p.camera.global_position
 	var from: Vector3 = ragdoll.bones[0].global_position if ragdoll != null and not ragdoll.bones.is_empty() else global_position
@@ -1220,7 +1221,7 @@ func clear_heading(dir: Vector3) -> Vector3:
 	for deg: float in HEADING_SWEEP_DEG:
 		var h: Vector3 = flat.rotated(Vector3.UP, deg_to_rad(deg))
 		var ahead: Vector3 = from + h * HEADING_LOOK_M
-		var wall: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, ahead, Layers.WORLD)
+		var wall: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, ahead, Layers.WORLD | Layers.PIT)
 		if not space.intersect_ray(wall).is_empty():
 			continue
 		var floor_q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(ahead, ahead + Vector3.DOWN * (0.6 + HEADING_DROP_M), Layers.WORLD)
@@ -1768,7 +1769,7 @@ func die(info: HitInfo, result: HitResult = null, by: StringName = KILLER_FIRE) 
 	var killer: StringName = info.attacker_id if info != null else by
 	Game.kill_npc(actor_id, killer, WitnessService.count_kill(self, killer))                  # books the death and emits Bus.actor_died (architecture.md 5.2)
 	died.emit(self, info)
-	if archetype.ragdoll and skeleton != null:
+	if archetype.ragdoll and skeleton != null and not lies_in_hole:
 		if model_root != null:
 			model_root.position.y = _rest_y             # one that was sinking: the physics bones start on the ground, not under it
 		_start_ragdoll(info)

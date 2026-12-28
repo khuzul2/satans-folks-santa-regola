@@ -96,7 +96,7 @@ func _init(p_director: VillageDirector) -> void:
 	shape.height = CLEAR_TOP_M - CLEAR_LOW_M
 	_clear_query = PhysicsShapeQueryParameters3D.new()
 	_clear_query.shape = shape
-	_clear_query.collision_mask = Layers.WORLD | Layers.DOOR
+	_clear_query.collision_mask = Layers.WORLD | Layers.DOOR | Layers.PIT
 
 
 func begin_tick(delta: float, tick: int, people: Array[VillageDirector.Person]) -> void:
@@ -710,7 +710,7 @@ func _give_room(p: VillageDirector.Person, at: Vector3, ahead: Vector3, on_way: 
 	if push != Vector3.ZERO:
 		var wider: Vector3 = (aside + push * PUSH_MPS_PER_M * dt).limit_length(ASIDE_MAX_M)
 		var wall: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(on_way + Vector3.UP * 0.5,
-				on_way + wider.normalized() * (wider.length() + SIDE_ROOM_M) + Vector3.UP * 0.5, Layers.WORLD | Layers.DOOR)
+				on_way + wider.normalized() * (wider.length() + SIDE_ROOM_M) + Vector3.UP * 0.5, Layers.WORLD | Layers.DOOR | Layers.PIT)
 		if p.body.get_world_3d().direct_space_state.intersect_ray(wall).is_empty() and _clear(p.body, on_way + wider):
 			aside = wider
 	p.aside = aside

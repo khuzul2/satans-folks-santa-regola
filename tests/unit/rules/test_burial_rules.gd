@@ -141,14 +141,12 @@ func test_the_old_graves_are_read_from_the_builders_list() -> void:
 	for entry: Variant in JsonUtil.get_array(data, "graves"):
 		var g: Dictionary = entry
 		var foot: Vector2 = Vector2(JsonUtil.get_float(g, "x"), JsonUtil.get_float(g, "z"))
-		if foot.x >= 0.0:
-			continue
 		west += 1
 		var yaw: float = deg_to_rad(JsonUtil.get_float(g, "yaw"))
 		for along: float in [0.0, 1.15, 2.1]:
 			var p: Vector2 = foot + Vector2(sin(yaw), cos(yaw)) * along
 			assert_true(props.any(func(r: Rect2) -> bool: return r.has_point(p)), "the grave at %s is kept free at %s" % [foot, p])
-	assert_true(west >= 5, "old graves on the burials' side (%d)" % west)
+	assert_true(west >= 25, "all the old graves of the yard (%d)" % west)
 	assert_eq(BurialDirector.old_graves().size(), west)
 	assert_false(props.any(func(r: Rect2) -> bool: return r.has_point(BurialRules.PLOTS[0])), "the first plot itself is free")
 
@@ -247,16 +245,17 @@ func test_the_common_grave_fills_one_after_another_and_never_closes() -> void:
 	var d: Dictionary[StringName, int] = {}
 	var c: Dictionary[StringName, int] = {}
 	_counts(d, c, 1, 9)
-	var f: BurialRules.Facts = BurialRules.facts(d, c, 2)      # its first morning: dug after the burial
-	assert_eq(BurialRules.common_depth(f, 10.0), 0.0)
-	assert_eq(BurialRules.common_depth(f, 10.9), 1.0)
-	assert_eq(BurialRules.common_dead(f, 10.9), 0)
+	var f: BurialRules.Facts = BurialRules.facts(d, c, 2)      # its first morning: dug at once, before Mass
+	assert_eq(BurialRules.common_depth(f, 6.0), 0.0)
+	assert_eq(BurialRules.common_depth(f, 9.0), 1.0)
+	assert_eq(BurialRules.common_dead(f, 10.6), 0)
 	var seen: Array[int] = []
-	for k: int in range(61):
-		var n: int = BurialRules.common_dead(f, 10.9 + 0.01 * float(k))
+	for k: int in range(91):
+		var n: int = BurialRules.common_dead(f, 10.6 + 0.01 * float(k))
 		if seen.is_empty() or seen[seen.size() - 1] != n:
 			seen.append(n)
 	assert_eq(seen, [0, 1, 2, 3, 4, 8], "four with somebody looking, the rest at the end")
+	assert_true(BurialRules.second_pair(f), "eight for the common grave: two more come for it")
 	assert_eq(BurialRules.common_earth(f, 11.0), 0.0)
 	assert_eq(BurialRules.common_earth(f, 11.5), 1.0)
 	_counts(d, c, 2, 2)

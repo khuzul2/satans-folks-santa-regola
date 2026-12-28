@@ -57,15 +57,52 @@ static func cutting() -> bool:
 	return _cut != null and GroundMaterials.all()[0].shader == _cut
 
 
+## Compiles the terrain's cut shader while the valley loads, so that the first open grave costs no long frame. It is held.
+static func prewarm(host: Node) -> void:
+	if _cut != null or host == null or not host.is_inside_tree():
+		return
+	var ground: ShaderMaterial = GroundMaterials.all()[0]
+	_make(ground.shader)
+	var port: SubViewport = SubViewport.new()
+	port.own_world_3d = true
+	port.size = Vector2i(32, 32)
+	port.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var patch: MeshInstance3D = MeshInstance3D.new()
+	patch.mesh = PlaneMesh.new()
+	var material: ShaderMaterial = ground.duplicate() as ShaderMaterial
+	material.shader = _cut
+	patch.material_override = material
+	port.add_child(patch)
+	var eye: Camera3D = Camera3D.new()
+	eye.position = Vector3(0.0, 2.0, 0.0)
+	eye.rotation.x = -PI * 0.5
+	eye.current = true
+	port.add_child(eye)
+	host.add_child(port)
+	var tree: SceneTree = host.get_tree()
+	for i: int in range(3):
+		await tree.process_frame
+	if is_instance_valid(port):
+		port.queue_free()
+
+
+static func ready_to_cut() -> bool:
+	return _cut != null
+
+
+static func _make(plain: Shader) -> void:
+	_plain = plain
+	_cut = Shader.new()
+	var code: String = _plain.code
+	var after: int = code.find("\n", code.find("render_mode")) + 1
+	_cut.code = code.substr(0, after) + VARIANT_MARK + code.substr(after)
+
+
 static func _swap(open: bool) -> void:
 	var ground: ShaderMaterial = GroundMaterials.all()[0]
 	if open:
 		if _cut == null:
-			_plain = ground.shader
-			_cut = Shader.new()
-			var code: String = _plain.code
-			var after: int = code.find("\n", code.find("render_mode")) + 1
-			_cut.code = code.substr(0, after) + VARIANT_MARK + code.substr(after)
+			_make(ground.shader)
 		ground.shader = _cut
 	elif _cut != null and ground.shader == _cut:
 		ground.shader = _plain

@@ -34,7 +34,7 @@ func _init(host: Node3D, tuning: VillageFlockTuning) -> void:
 	ball.radius = tuning.clear_radius_m
 	_shape = PhysicsShapeQueryParameters3D.new()
 	_shape.shape = ball
-	_shape.collision_mask = Layers.WORLD | Layers.DOOR
+	_shape.collision_mask = Layers.WORLD | Layers.DOOR | Layers.PIT
 
 
 func begin_tick() -> void:

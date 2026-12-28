@@ -548,10 +548,10 @@ func may_talk(id: StringName) -> bool:
 			and (p.seat < 0 or p.sat_s >= SIT_DOWN_S)
 
 
-## True while a burial or the muster wants this person.
+## True while a burial or the muster wants this person, and while somebody holds their body (at a grave).
 func is_called_away(id: StringName) -> bool:
 	var p: Person = _person(id)
-	return p != null and (p.away or p.turned_out)
+	return p != null and (p.away or p.turned_out or p.held)
 
 
 ## True when this person stands out of doors in the body, at no door.
@@ -1333,7 +1333,7 @@ func _spots(place: PlaceDef) -> PackedVector3Array:
 	body.height = 1.1
 	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 	query.shape = body
-	query.collision_mask = Layers.WORLD | Layers.DOOR
+	query.collision_mask = Layers.WORLD | Layers.DOOR | Layers.PIT
 	for ring: float in SPOT_RINGS:
 		var steps: int = n if is_equal_approx(ring, 1.0) else SPOT_PER_RING
 		for i: int in range(steps):

@@ -492,7 +492,7 @@ func beside(p: VillageDirector.Person, place: PlaceDef, own: String = "") -> Vec
 	body.height = 1.0
 	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 	query.shape = body
-	query.collision_mask = Layers.WORLD | Layers.DOOR
+	query.collision_mask = Layers.WORLD | Layers.DOOR | Layers.PIT
 	var found: Vector3 = by + Vector3(BESIDE_RINGS[0], 0.0, 0.0)
 	var done: bool = false
 	for ring: float in BESIDE_RINGS:

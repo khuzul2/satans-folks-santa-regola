@@ -14,7 +14,6 @@ const PATH: String = "res://content/rules/burial.tres"
 @export var lowered_hour: float = 9.9          # the body is in the grave
 @export var mourners_leave_hour: float = 10.3  # ...and the filling begins
 @export var filled_hour: float = 10.6          # the grave is filled, the cross set; the others are taken to the common grave
-@export var common_dug_hour: float = 10.9      # ...where it had to be dug first
 @export var end_hour: float = 11.5             # done, before Sext
 
 @export_group("Digging")
@@ -28,6 +27,8 @@ const PATH: String = "res://content/rules/burial.tres"
 @export var common_at: Vector2 = Vector2(-9.3, -13.6)     # its middle, in the church's frame
 @export var common_yaw_deg: float = 0.0                   # its long side along X, the heap toward the wall (-Z)
 @export var watched_common: int = 4            # more than this many in one morning: the rest are in when nobody looks
+@export var pair_takes: int = 2                # more than this many for the common grave: two more come for it
+@export var pair_lead_h: float = 0.15          # ...and take up the first this long before the hour it may be in
 @export var plots: int = 16                    # graves of their own, the three of old among them
 @export var later_sites: PackedVector4Array = PackedVector4Array()   # graves 4 to 16: x, z (middle of the pit), yaw deg, heap side (+1: +X)
 
