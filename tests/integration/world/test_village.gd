@@ -9,6 +9,7 @@ const HOUSE_SURFACE_LIMIT: int = 14      # GLASS-1: 12 before, clear panes of un
 const ROOM_SURFACE_LIMIT: int = 16      # GLASS-1: what stands behind the windows, drawn near the house only
 const ROOM_SEEN_M: float = 28.0        # 18 m from the walls, measured from the middle of the house
 const PLACE_SURFACE_LIMIT: int = 16
+const CHURCH_SURFACE_LIMIT: int = 18     # two doors that open, wood and iron each
 const PART_SURFACE_LIMIT: int = 20
 const POIS_PATH: String = "res://content_src/world/pois.json"
 ## The church tower in the frame of its place (x, z) and half its side.
@@ -160,7 +161,7 @@ func test_draw_call_budget_per_building() -> void:
 			fail("%s missing" % id)
 			continue
 		var surfaces: int = _surfaces(_building(place))
-		var limit: int = HOUSE_SURFACE_LIMIT if HOUSES.has(id) else PLACE_SURFACE_LIMIT
+		var limit: int = HOUSE_SURFACE_LIMIT if HOUSES.has(id) else CHURCH_SURFACE_LIMIT if id == "poi_church" else PLACE_SURFACE_LIMIT
 		assert_true(surfaces <= limit, "%s: %d surfaces (limit %d)" % [id, surfaces, limit])
 		var room: MeshInstance3D = _building(place).get_node_or_null("Room") as MeshInstance3D
 		if room != null:
@@ -364,7 +365,7 @@ func test_one_script_puts_every_building_light_on_the_clock() -> void:
 			continue
 		var nights: Array[Node] = place.find_children("*", "NightLights", true, false)
 		for node: Node in place.find_children("*", "Light3D", true, false):
-			if not node.is_in_group(GroupNames.LAMP):
+			if not node.is_in_group(GroupNames.LAMP) or node.get_parent() is Confessional:      # its candle burns day and night
 				continue
 			var found: bool = false
 			for n: Node in nights:

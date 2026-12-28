@@ -173,6 +173,7 @@ var _aim_tick: int = -1
 var _req_prev: Array[AimRequest] = []
 var _req_cur: Array[AimRequest] = []
 var _draw_t: float = 1.0
+var slump: float = 0.0               # 0..1: the weapon sinks out of a dying player's view (DeathFraming), as it does when put away
 var _tuning: PlayerTuning
 var _idle_pose: Transform3D = Transform3D.IDENTITY
 var _model_base: Vector3 = Vector3.ZERO     # where equip put the model (the wall pull slides it along the shaft from there)
@@ -680,7 +681,7 @@ func tick(delta: float, move_pose: Transform3D, look: Vector2, local_vel: Vector
 
 
 func _compose(move_pose: Transform3D, _ground_speed: float) -> Transform3D:
-	var drawn: float = smoothstep(0.0, 1.0, _draw_t)
+	var drawn: float = smoothstep(0.0, 1.0, _draw_t) * (1.0 - slump)
 	var lowered: Transform3D = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-55.0) * (1.0 - drawn)),
 		Vector3(0.0, -feel.draw_drop_m * (1.0 - drawn), 0.0))
 	return lowered * move_pose

@@ -264,6 +264,38 @@ limits/global_shader_variables/buffer_size=262144
 
 [shader_globals]
 
+g_room_bounce={
+"type": "sampler3D",
+"value": ""
+}
+g_room_from_world={
+"type": "mat4",
+"value": Projection(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
+}
+g_room_size={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+g_room_hearth={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+g_room_lamps={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+g_room_window={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+g_room_ambient={
+"type": "vec2",
+"value": Vector2(1, 0)
+}
+g_room_eye={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
 g_frost={
 "type": "float",
 "value": 0.0

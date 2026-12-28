@@ -141,7 +141,7 @@ func _read_pois() -> Dictionary:
 func _load_mesh(info: Dictionary) -> Dictionary:
 	var out: Dictionary = {"parts": [], "end": JsonUtil.get_float(info, "end", 60.0), "shadow": JsonUtil.get_bool(info, "shadow"),
 			"solid": JsonUtil.get_bool(info, "solid"), "box": AABB()}
-	var packed: PackedScene = load(JsonUtil.get_string(info, "path")) as PackedScene
+	var packed: PackedScene = load(VillageProps.scene_for(JsonUtil.get_string(info, "path"))) as PackedScene
 	if packed == null:
 		push_error("DressingField: cannot load %s" % JsonUtil.get_string(info, "path"))
 		return out

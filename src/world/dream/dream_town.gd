@@ -37,6 +37,11 @@ const HAZE: Color = Color(0.215, 0.262, 0.325)
 ## The underside of the village overhead, lit from nowhere: the houses must stand dark against it.
 const SKY_GROUND: Color = Color(1.05, 1.45, 1.95)
 const SKY_SUNK_M: float = 21.0
+## The moon draws its shadows from coarser levels of the houses than the eye sees: near the well their masonry in full detail
+## cost more in the shadow maps than in the picture, and no shadow looks different (compared picture by picture).
+const SHADOW_LOD_BIAS: float = 0.12
+## Pixels by which a coarser level may stray in the water's mirror, which waves and blurs what it shows anyway.
+const MIRROR_LOD_PX: float = 3.0
 ## How much the water still mirrors when looked at from above (the Dream's 0.32 turns the open square grey).
 const MIRROR_FLOOR: float = 0.2
 ## Between the church's tower and the one hanging over it.
@@ -298,6 +303,7 @@ func _build_environment() -> void:
 func _build_water() -> void:
 	reflection = DreamReflection.new()
 	reflection.setup(DreamLook.reflection_environment(dream_environment), 0.5)
+	reflection.mesh_lod_threshold = MIRROR_LOD_PX
 	add_child(reflection)
 	water = DreamWater.new()
 	water.build(reflection.get_texture())
@@ -318,11 +324,19 @@ func _build_town() -> void:
 	for h: DreamTownBuild.House in town.houses:
 		var layer: int = NO_MIRROR_LAYER if h.id == &"poi_square" else RENDER_LAYER
 		if h.mesh != null:
-			_mesh(places, String(h.id), h.mesh, layer)
+			_coarse_shadow(_mesh(places, String(h.id), h.mesh, layer))
 		if h.forge != null:
 			var forge: MeshInstance3D = _mesh(places, String(h.id) + "_forge", h.forge, RENDER_LAYER)
 			forge.set_instance_shader_parameter(&"night_level", 1.0)
 	_mesh(places, "Ground", town.ground, RENDER_LAYER)
+
+
+## `mi` casts no shadow itself any more; a copy of it does, with a coarser level of detail.
+func _coarse_shadow(mi: MeshInstance3D) -> void:
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var shade: MeshInstance3D = _mesh(mi.get_parent() as Node3D, String(mi.name) + "_shade", mi.mesh, mi.layers)
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	shade.lod_bias = SHADOW_LOD_BIAS
 
 
 func _mesh(parent: Node3D, node_name: String, mesh: Mesh, layer: int) -> MeshInstance3D:

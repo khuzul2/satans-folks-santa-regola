@@ -181,7 +181,9 @@ func _say(said: Said) -> void:
 
 func _mouth() -> Vector3:
 	if _talk != null and _service != null:
-		return _service.speaker_face()
+		var face: Vector3 = _service.speaker_face()
+		if face.is_finite():
+			return face
 	if is_instance_valid(_body) and _body.is_inside_tree():
 		return _body.global_position + Vector3.UP * HEAD_M
 	return _placed.global_position

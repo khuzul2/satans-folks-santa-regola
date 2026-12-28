@@ -8,7 +8,7 @@ const SETTLE: int = 14
 
 var _out: String = "user://confessional_shots"
 var _hour: float = 22.0
-var _at: Vector3 = Vector3(3.75, 0.13, -7.0)
+var _at: Vector3 = Vector3(3.75, 0.13, -8.0)
 var _who: StringName = &"unholy"
 
 

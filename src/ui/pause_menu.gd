@@ -734,7 +734,7 @@ func _film_text() -> String:
 static func apply_fov(tree: SceneTree) -> void:
 	var p: Player = tree.get_first_node_in_group(GroupNames.PLAYER) as Player
 	if p != null and p.camera != null:
-		p.camera.fov = Settings.fov
+		p.camera.fov = p.base_fov()
 
 
 static func window_mode_of(setting: int) -> Window.Mode:

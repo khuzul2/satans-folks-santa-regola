@@ -12,6 +12,7 @@
 shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque;
 
+#include "res://shaders/inc/room_bounce.gdshaderinc"
 #include "res://shaders/inc/noise.gdshaderinc"
 #include "res://shaders/inc/woodcut.gdshaderinc"
 #include "res://shaders/inc/blood.gdshaderinc"
@@ -432,6 +433,17 @@ void fragment() {
 		float ember_breath = 1.0 + 0.15 * sin(TIME * 1.7 + ember_phase) + 0.1 * sin(TIME * 0.67 + ember_phase * 1.9);   // 0.75 to 1.25
 		float ember_bare = float(v_cap < 0.5) * (1.0 - 0.7 * blood_cov);
 		EMISSION += painted * (surface.b * ember_amount * ember_breath * ember_energy * ember_bare);
+	}
+
+	{       // the room's bounced light in place of a part of the flat ambient light; the lamps' own light stays as it was
+		vec2 nm = NORMAL_MAP.xy * 2.0 - 1.0;
+		vec3 bent = normalize((TANGENT * nm.x + BINORMAL * nm.y) * NORMAL_MAP_DEPTH + NORMAL * sqrt(max(1.0 - dot(nm, nm), 0.09)));
+		vec4 room = room_bounce((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, mat3(INV_VIEW_MATRIX) * bent);
+		if (room != vec4(0.0, 0.0, 0.0, 1.0)) {
+			EMISSION += ALBEDO * (1.0 - METALLIC) * ao_v * room.rgb;
+			AO_LIGHT_AFFECT = AO_LIGHT_AFFECT * (1.0 - AO) / max(1.0 - AO * room.w, 0.0001);
+			AO *= room.w;
+		}
 	}
 
 	v_hatch = vec4(0.0);

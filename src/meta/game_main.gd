@@ -164,6 +164,7 @@ func _notification(what: int) -> void:
 
 
 func _exit_tree() -> void:
+	DreamTownBuild.finish_reading()
 	if saves != null:
 		saves.close()
 
@@ -341,7 +342,7 @@ func _settle() -> void:
 	_load_progress(0.6)
 	if not _prewarmed:
 		_prewarmed = true
-		DreamTownBuild.request_bake()              # read beside what follows
+		DreamTownBuild.request_bake()              # read beside what follows, in a thread of its own
 		await DreamWorld.prewarm(self)             # the Dream's meshes and shaders, before the first minute is played
 		_load_progress(0.75)
 		await MicletDirector.prewarm(self)         # and the grey wolf's, so its first coming costs nothing
@@ -643,6 +644,7 @@ func _free_valley() -> void:
 		if is_instance_valid(n) and n.get_parent() == self:
 			remove_child(n)
 			n.queue_free()
+	Bus.focus_changed.emit(&"")              # what the player had before them is gone: its prompt goes with it
 	world = null
 	streamer = null
 	player = null
@@ -677,6 +679,7 @@ func _free_yard() -> void:
 	if yard.get_parent() == self:
 		remove_child(yard)
 	yard.queue_free()
+	Bus.focus_changed.emit(&"")
 	yard = null
 	yard_controller = null
 	ProjectilePool.reset()

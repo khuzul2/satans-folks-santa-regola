@@ -221,7 +221,8 @@ func test_the_tower_door_is_reached_from_the_yard() -> void:
 		assert_true(_touches(at.x + 0.56, at.z + 0.9, BODY, FEET, HEAD).is_empty(), "one can stand before the door")
 
 
-## The church is shut: its arches are four metres wide and stand on the ground, and each is closed to a body at breast height.
+## The church is shut but for the leaf of its great doors: its arches are four metres wide and stand on the ground, and each is closed to a body
+## at breast height.
 func test_nobody_walks_into_the_nave() -> void:
 	await _setup_world(1)
 	var ways: Array[PackedVector3Array] = [PackedVector3Array([Vector3(0.0, 0.0, 1.4), Vector3(0.0, 0.0, -4.0)]),
@@ -236,7 +237,7 @@ func test_nobody_walks_into_the_nave() -> void:
 			for up: float in [0.5, 1.2]:
 				var at: Vector3 = YARD + across * aside
 				var from: Vector3 = at + way[0] + Vector3.UP * (_field.height_at((at + way[0]).x, (at + way[0]).z) + up)
-				var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from + way[1] - way[0], Layers.WORLD)
+				var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from + way[1] - way[0], Layers.WORLD | Layers.DOOR)
 				assert_false(_tree.root.world_3d.direct_space_state.intersect_ray(query).is_empty(), "a way into the nave from %s" % from)
 
 

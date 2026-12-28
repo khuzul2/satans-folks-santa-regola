@@ -107,6 +107,7 @@ var dormant: bool = false              # LOOK-11: built ahead and out of the wor
 var _ahead_of: int = 0                 # ...how many variants it drew one of while it was built: the draw is given back, and made again by `wake`
 var _built: int = 0                    # ...and how many of its BUILD_STEPS are done
 const BUILD_STEPS: int = 5
+var _map_ahead: ExactBody.Warm = null    # where the skin of a body that is never cut (a wolf) lies: read on a worker while it comes near
 
 var _wish: Vector3 = Vector3.ZERO
 var _reel_dir: Vector3 = Vector3.ZERO      # the step back of a stagger: its way, and how much of STAGGER_STEP_S has gone (-1: none)
@@ -218,6 +219,10 @@ func _bind_body() -> void:
 		cutter.bind_auto()                              # the body may have just been swapped (variants): bind to the one worn
 	if reads_exact(actor_def):
 		ExactBody.prewarm(cutter)                       # trial "exact cuts": read the mesh now, not on the first hit
+	elif cutter == null and model_root != null:
+		var skin: MeshInstance3D = Dismemberment.skinned_body(model_root)
+		if skin != null and not SegmentMap.cached(skin.mesh):
+			_map_ahead = ExactBody.warm(skin.mesh, skin.skin, true)    # null: another of the pack reads it
 	RagdollTuning.load_default()                        # read (once) at the first body, not in the tick of the first death
 	HitReactionRules.load_default()
 	if actor_def.weapon_id != &"" and Content.has_def(actor_def.weapon_id):
@@ -328,6 +333,9 @@ func bind_dismemberment(cutter: Dismemberment) -> void:
 
 func _exit_tree() -> void:
 	_corpses.erase(self)
+	if _map_ahead != null:
+		_map_ahead.drop()
+		_map_ahead = null
 	if perception != null:
 		perception.detach()
 	if Bus.actor_died.is_connected(_on_actor_died):
@@ -879,6 +887,8 @@ func facing_error_deg(point: Vector3) -> float:
 
 
 func _physics_process(delta: float) -> void:
+	if _map_ahead != null and _map_ahead.step():
+		_map_ahead = null
 	if body == Body.DEAD:
 		if animator != null and (ragdoll == null or ragdoll.handing_over()):
 			animator.set_fighting(false)          # no breath and no sway in the dead

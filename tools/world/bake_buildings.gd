@@ -15,6 +15,7 @@ extends Node
 ##                                                   every trimesh module plus the convex shapes of props)
 ##                                          and the kept nodes untouched (doors keep their door_id, lights their group)
 ##   scenes/world/buildings/<id>_mesh.res, _glow.res, _solid.res    the merged resources
+##   scenes/world/buildings/<id>_shadow.res                         the mesh again, cut up for the shadows (ShadowPieces)
 ##   scenes/world/poi/<id>.tscn            thin wrapper PlaceLoader instances at the POI centre
 ## Draw calls of a baked place = surfaces of Mesh + Glow + the kept nodes' own meshes (door leaves).
 ## Run: python tools/gd.py tool res://tools/world/bake_buildings.tscn [-- --only=poi_baker]
@@ -44,6 +45,7 @@ const TILES_FOOT: float = 0.64       # the tiles reach this far below the roof's
 const AGE_GABLE: float = 24.0        # the timbered gable under a tiled roof
 const AGE_CHIMNEY: float = 30.0
 const AGE_IRON: float = 40.0
+const ROOM_PLASTER: String = "/mat_plaster.tres"      # under a forged shell the kit's plaster is seen from inside only
 const WINDOW_HEAD: float = 2.55
 const DOOR_HEAD: float = 2.35
 ## Rooms one can walk into: they carry no mark, only the outside ages. The box runs along the walls' grid lines.
@@ -64,6 +66,7 @@ class MeshGroup:
 	var has_tangent: bool = false
 	var has_color: bool = false
 	var no_shadow: bool = false
+	var lods: Dictionary = {}               # a forged shell brings its own levels of detail
 
 
 class Merge:
@@ -79,6 +82,7 @@ class Merge:
 	var chimney_top: float = 0.0
 	var stack: Vector2 = Vector2.INF       # where a chimney comes out of the thatch (x, z)
 	var room: AABB = AABB()
+	var shell: HouseShell = null           # the forged outside, null = the kit's
 	var seen_into: AABB = AABB()           # GLASS-1: a house with a HouseRoom: the space between the inner faces of its walls
 
 
@@ -89,6 +93,8 @@ class Piece:
 	var head: float = 0.0
 	var ridge_x: bool = false              # tiles: the ridge runs along the house's X
 	var inverse: Transform3D = Transform3D.IDENTITY
+	var path: String = ""
+	var shown: bool = false                # a forged thing stands in for it and is in the bake already
 
 
 func _ready() -> void:
@@ -142,9 +148,11 @@ func bake(id: String) -> int:
 		merge.stack = _stack(root)
 		merge.room = ROOMS.get(id, AABB())
 	merge.seen_into = _seen_into(root)
+	merge.shell = HouseShell.of(id)
 	_process_children(root, root, merge)
 	_fold_small_fittings(merge)
 	var room_mesh: ArrayMesh = _take_room(merge)
+	_lay_shell(merge)
 	var key_list: Array[String] = []
 	for key: String in merge.groups:
 		key_list.append(key)
@@ -163,7 +171,8 @@ func bake(id: String) -> int:
 	if solid_mesh.get_surface_count() > 0:
 		var mesh_node: MeshInstance3D = MeshInstance3D.new()
 		mesh_node.name = "Mesh"
-		mesh_node.mesh = _save_res(solid_mesh, id + "_mesh.res")
+		mesh_node.mesh = _save_res(solid_mesh, id + ShadowPieces.MESH_END)
+		_save_res(ShadowPieces.pieces_of(solid_mesh), id + ShadowPieces.SET_END)
 		root.add_child(mesh_node)
 		mesh_node.owner = root
 		root.move_child(mesh_node, 0)
@@ -230,6 +239,90 @@ func bake(id: String) -> int:
 			glow_mesh.get_surface_count(), tris, merge.faces.size() / 3, shape_count, merge.kept])
 	root.free()
 	return surfaces + kept_surfaces
+
+
+## The forged outside goes over what is left of the kit's house, each of its surfaces as it is.
+static func _lay_shell(merge: Merge) -> void:
+	if merge.shell == null:
+		return
+	for key: String in merge.groups.keys():
+		var group: MeshGroup = merge.groups[key]
+		if group.indices.is_empty():
+			merge.groups.erase(key)
+		else:
+			merge.groups[key] = _only(group, group.indices)
+	for part: HouseShell.Part in merge.shell.parts:
+		var material: Material = VillageBuilder.material(part.material)
+		part.marks = _shell_marks(part, merge)
+		if merge.groups.has(material.resource_path):
+			_join_part(merge.groups[material.resource_path], part)
+			continue
+		var group: MeshGroup = MeshGroup.new()
+		group.material = material
+		group.verts = part.verts
+		group.normals = part.normals
+		group.colors = part.colors
+		group.has_color = true
+		group.marks = part.marks
+		group.uvs = part.uvs
+		group.has_uv = not part.uvs.is_empty()
+		group.tangents = part.tangents
+		group.has_tangent = not part.tangents.is_empty()
+		group.indices = part.indices
+		group.lods = part.lods
+		merge.groups["shell:" + part.material] = group
+
+
+## The shell's marks as this house bears them: none in an open room, with the minus of a house that ages by day only (house_age.gdshaderinc).
+static func _shell_marks(part: HouseShell.Part, merge: Merge) -> PackedVector2Array:
+	var out: PackedVector2Array = part.marks.duplicate()
+	for i: int in range(out.size()):
+		if _in_room(part.verts[i], part.normals[i], merge.room):
+			out[i] = Vector2.ZERO
+		elif merge.worn:
+			out[i].x = -out[i].x
+	return out
+
+
+## A part of the shell joins what the house has of the same material already, its iron: one draw call less. The kit's pieces stay whole at
+## every level of detail.
+static func _join_part(group: MeshGroup, part: HouseShell.Part) -> void:
+	var base: int = group.verts.size()
+	var total: int = base + part.verts.size()
+	_pad_white(group)
+	group.has_color = true
+	group.verts.append_array(part.verts)
+	group.normals.append_array(part.normals)
+	group.colors.append_array(part.colors)
+	group.marks.append_array(part.marks)
+	if group.has_uv or not part.uvs.is_empty():
+		group.has_uv = true
+		group.uvs.resize(base)
+		group.uvs.append_array(part.uvs)
+		group.uvs.resize(total)
+	if group.has_tangent or not part.tangents.is_empty():
+		group.has_tangent = true
+		_pad_tangents(group, base)
+		group.tangents.append_array(part.tangents)
+		_pad_tangents(group, total)
+	var kit: PackedInt32Array = group.indices.duplicate()
+	group.indices.append_array(_shifted(part.indices, base))
+	group.lods = {}
+	for level: Variant in part.lods:
+		var light: PackedInt32Array = part.lods[level]
+		group.lods[level] = kit + _shifted(light, base)
+
+
+static func _pad_tangents(group: MeshGroup, count: int) -> void:
+	while group.tangents.size() < count * 4:
+		group.tangents.append_array(PackedFloat32Array([1.0, 0.0, 0.0, 1.0]))
+
+
+static func _shifted(indices: PackedInt32Array, by: int) -> PackedInt32Array:
+	var out: PackedInt32Array = indices.duplicate()
+	for i: int in range(out.size()):
+		out[i] += by
+	return out
 
 
 static func _arrays_of(group: MeshGroup, marked: bool) -> Array:
@@ -452,6 +545,7 @@ static func _piece_of(node: Node, root: Node3D) -> Piece:
 		piece.kind = AGE_TILES
 		piece.ridge_x = absf(_relative(node, root).basis.z.x) > 0.5
 	piece.inverse = _relative(node, root).affine_inverse()
+	piece.path = path
 	return piece
 
 
@@ -507,7 +601,9 @@ func _take_room(merge: Merge) -> ArrayMesh:
 			continue
 		var inner: PackedInt32Array = PackedInt32Array()
 		var outer: PackedInt32Array = PackedInt32Array()
-		for i: int in range(0, group.indices.size(), 3):
+		if merge.shell != null and group.material.resource_path.ends_with(ROOM_PLASTER):
+			inner = group.indices
+		for i: int in range(0, 0 if inner == group.indices else group.indices.size(), 3):
 			var middle: Vector3 = (group.verts[group.indices[i]] + group.verts[group.indices[i + 1]] + group.verts[group.indices[i + 2]]) / 3.0
 			(inner if merge.seen_into.has_point(middle) else outer).append_array(group.indices.slice(i, i + 3))
 		if inner.is_empty():
@@ -564,6 +660,8 @@ func _room_node(mesh: ArrayMesh, id: String) -> MeshInstance3D:
 ## Thatch is dense and most of it is seen from across the square: its surface carries levels of detail. The kit's walls are
 ## too coarse to gain from it.
 static func _lods(group: MeshGroup, arrays: Array) -> Dictionary:
+	if not group.lods.is_empty():
+		return group.lods
 	if not group.material.resource_path.ends_with("/mat_thatch.tres"):
 		return {}
 	var importer: ImporterMesh = ImporterMesh.new()
@@ -595,14 +693,21 @@ func _gather(node: Node, root: Node3D, merge: Merge, no_shadow: bool = false, pi
 
 func _add_mesh(mesh_node: MeshInstance3D, xf: Transform3D, merge: Merge, no_shadow: bool, piece: Piece, root: Node = null) -> void:
 	var mesh: Mesh = mesh_node.mesh
+	var forged: Mesh = VillageProps.mesh_for(piece.path)
+	if forged != null:                     # it stands where the kit's piece stood, whatever that one was put together from
+		if piece.shown:
+			return
+		piece.shown = true
+		mesh = forged
+		xf = piece.inverse.affine_inverse()
 	var normal_basis: Basis = xf.basis.inverse().transposed()
 	var flip: bool = xf.basis.determinant() < 0.0
 	for s: int in range(mesh.get_surface_count()):
 		var array_mesh: ArrayMesh = mesh as ArrayMesh
 		if array_mesh != null and array_mesh.surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES:
 			continue
-		var mat: Material = mesh_node.material_override
-		if mat == null:
+		var mat: Material = null if forged != null else mesh_node.material_override
+		if mat == null and forged == null:
 			mat = mesh_node.get_surface_override_material(s)
 		if mat == null:
 			mat = mesh.surface_get_material(s)
@@ -611,6 +716,12 @@ func _add_mesh(mesh_node: MeshInstance3D, xf: Transform3D, merge: Merge, no_shad
 			mat = VillageBuilder.material("mat_plaster")
 		if _is_static_flame(mesh_node, root, mat) or _is_painted_glass(mesh_node, root, mat):
 			continue
+		var at: Transform3D = xf
+		if merge.shell != null:
+			if merge.shell.replaces(mesh_node, piece.path, mat):
+				continue
+			at.origin += piece.inverse.basis.inverse() * merge.shell.shift(mat)
+			mat = merge.shell.material(mat)
 		if merge.worn and WORN_KIN.has(mat.resource_path.get_file().get_basename()):
 			mat = VillageBuilder.material(mat.resource_path.get_file().get_basename() + "_worn")
 		var key: String = mat.resource_path if mat.resource_path != "" else str(mat.get_instance_id())
@@ -633,7 +744,7 @@ func _add_mesh(mesh_node: MeshInstance3D, xf: Transform3D, merge: Merge, no_shad
 		var tangents: Variant = arrays[Mesh.ARRAY_TANGENT]
 		var colors: Variant = arrays[Mesh.ARRAY_COLOR]
 		for i: int in range(count):
-			group.verts.append(xf * verts[i])
+			group.verts.append(at * verts[i])
 			if merge.aged:
 				var facing: Vector3 = Vector3.ZERO
 				if normals is PackedVector3Array:
@@ -688,6 +799,8 @@ func _add_mesh(mesh_node: MeshInstance3D, xf: Transform3D, merge: Merge, no_shad
 			var idx: PackedInt32Array = index_in
 			var n: int = idx.size()
 			for i: int in range(0, n, 3):
+				if merge.shell != null and merge.shell.outside(piece.path, piece.inverse * xf * ((verts[idx[i]] + verts[idx[i + 1]] + verts[idx[i + 2]]) / 3.0)):
+					continue
 				if flip:
 					group.indices.append(base + idx[i])
 					group.indices.append(base + idx[i + 2])

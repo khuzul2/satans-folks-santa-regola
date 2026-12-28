@@ -478,7 +478,10 @@ func test_the_keys_alone_get_through_the_talk_and_the_eye_finds_his_face() -> vo
 			* town.mestema.skeleton.get_bone_global_pose(town.mestema.skeleton.find_bone("Head")).origin
 	assert_true(head.y - town.mestema.global_position.y < 1.45, "he sits: %.2f" % (head.y - town.mestema.global_position.y))
 	var eye: Camera3D = _main.player.camera
-	assert_true((-eye.global_basis.z).dot(eye.global_position.direction_to(head)) > 0.995, "looking at his face")
+	# In the middle from side to side, and a little above it: the plate and Satan's sentence stand below (TalkTuning.face_at).
+	var seen: Vector2 = eye.unproject_position(head) / eye.get_viewport().get_visible_rect().size
+	assert_almost(seen.x, 0.5, 0.03, "looking at his face")
+	assert_true(seen.y > 0.25 and seen.y < 0.45, "and it stands clear of the plate: %.2f" % seen.y)
 	for i: int in range(12):
 		if _main.talks.talk == null:
 			break
@@ -627,6 +630,25 @@ func test_the_low_level_costs_less() -> void:
 	Settings.graphics_level = level
 
 
+## Near the well the houses' masonry cost more in the moon's shadow and in the mirror than in the picture itself.
+func test_the_moon_and_the_mirror_take_coarser_houses() -> void:
+	var town: DreamTown = await _enter()
+	var houses: Node = town.get_node("Houses")
+	var cast: int = 0
+	for house: DreamTownBuild.House in town.town.houses:
+		if house.mesh == null:
+			continue
+		var seen: MeshInstance3D = houses.get_node(String(house.id)) as MeshInstance3D
+		var shade: MeshInstance3D = houses.get_node(String(house.id) + "_shade") as MeshInstance3D
+		assert_eq(seen.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, String(house.id))
+		assert_eq(shade.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY, String(house.id))
+		assert_eq(shade.mesh, seen.mesh, "the same house")
+		assert_true(shade.lod_bias < seen.lod_bias, "in less detail")
+		cast += 1
+	assert_true(cast > 15, "%d houses throw a shadow" % cast)
+	assert_true(town.reflection.mesh_lod_threshold > _main.get_viewport().mesh_lod_threshold)
+
+
 func test_prewarming_leaves_nothing_behind() -> void:
 	var before: int = _main.get_child_count()
 	DreamTownBuild.use_bake = false           # without a bake the town is built here, in steps
@@ -666,6 +688,25 @@ func test_prewarming_reads_the_bake() -> void:
 		if h.panes != null:
 			assert_true(h.panes.surface_get_material(0) == DreamTownBuild.pane_material(), "%s: the windows' own material" % h.id)
 	assert_eq(_main.get_child_count(), before)
+
+
+## On a pool thread the read can bring the first start of a build to a standstill (DreamTownBuild.request_bake).
+func test_the_bake_is_read_on_a_thread_of_its_own() -> void:
+	DreamTownBuild._town = null
+	DreamTownBuild.request_bake()
+	assert_not_null(DreamTownBuild._reader)
+	var pooled: ResourceLoader.ThreadLoadStatus = ResourceLoader.load_threaded_get_status(DreamTownBake.PATH)
+	assert_eq(pooled, ResourceLoader.THREAD_LOAD_INVALID_RESOURCE, "not asked of the pool")
+	var reader: Thread = DreamTownBuild._reader
+	DreamTownBuild.request_bake()
+	assert_true(DreamTownBuild._reader == reader, "asked twice, read once")
+	assert_true(DreamTownBuild.town().houses.size() > 20, "taken up by who needs it")
+	assert_null(DreamTownBuild._reader)
+	DreamTownBuild._town = null
+	DreamTownBuild.request_bake()
+	DreamTownBuild.finish_reading()                      # the game is left while it reads
+	assert_null(DreamTownBuild._reader)
+	assert_true(DreamTownBuild.town().houses.size() > 20)
 
 
 func test_the_village_is_a_dream_to_the_ears() -> void:

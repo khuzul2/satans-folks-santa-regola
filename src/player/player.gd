@@ -25,6 +25,7 @@ var stamina: PlayerStamina
 var lantern: PlayerLantern
 var combat: PlayerCombat
 var ranged: PlayerRanged
+var framing: TalkFraming
 var bandage_wanted: bool = false      # the bandage key was pressed and not yet answered; kept while the key is down (StateFree)
 var attack_wanted: bool = false       # the same for attack: a press not yet served starts when the player is free, while the button is still down
 var off_hand: OffHand
@@ -101,6 +102,8 @@ func _ready() -> void:
 	ranged = PlayerRanged.new(self)
 	combat.ranged = ranged
 	blood_on = PlayerBlood.new(self)
+	framing = TalkFraming.new(self)
+	add_child(framing)
 	execution = PlayerExecution.new(self, wounds)
 	_states[PlayerFsm.Id.FREE] = StateFree.new(self)
 	_states[PlayerFsm.Id.ATTACK] = StateAttack.new(self)
@@ -228,6 +231,7 @@ func _physics_process(delta: float) -> void:
 	if state_id != PlayerFsm.Id.ATTACK:
 		combat.idle_tick(delta, cmd)
 	combat.tick_camera(delta)
+	framing.tick(delta)
 	_sync_state()
 
 
@@ -369,6 +373,16 @@ func set_look(yaw: float, pitch: float) -> void:
 	rotation.y = yaw
 	_pitch = clampf(pitch, -limit, limit)
 	head.rotation.x = _pitch
+
+
+## The camera's field of view before anything narrows it further (aiming): the setting, pushed in during a talk.
+func base_fov() -> float:
+	return Settings.fov * (framing.fov_factor() if framing != null else 1.0)
+
+
+## The head's height over the feet before view_drop.
+func eye_base_y() -> float:
+	return _eye_h + head_motion.offset.y + _step_lag
 
 
 func update_head(delta: float, horizontal_speed: float) -> void:
