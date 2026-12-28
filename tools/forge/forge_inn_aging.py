@@ -5,10 +5,14 @@ tex_inn_timber  the same treatment on tex_timber (vertical grain: stairs, posts)
 tex_web         soft dusty cobweb card, alpha-blended (quarter web: corner at the lower-left, radiating to the upper-right).
 Usage: python tools/forge/forge_inn_aging.py   -> assets/forged/textures/tex_inn_*/ and tex_web/web.png"""
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from stored import stored  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 TEX = ROOT / "assets" / "forged" / "textures"
@@ -48,9 +52,9 @@ def stamp(canvas, fn):
 
 def age(name, src, vertical, seed, boards, out_scale):
     rng = np.random.default_rng(seed)
-    alb = np.asarray(Image.open(TEX / src / "albedo.png").convert("RGB"), np.float32) / 255.0
-    nrm = np.asarray(Image.open(TEX / src / "normal.png").convert("RGB"), np.float32) / 255.0
-    rgh = np.asarray(Image.open(TEX / src / "roughness.png").convert("L"), np.float32) / 255.0
+    alb = np.asarray(Image.open(stored(TEX / src / "albedo.png")).convert("RGB"), np.float32) / 255.0
+    nrm = np.asarray(Image.open(stored(TEX / src / "normal.png")).convert("RGB"), np.float32) / 255.0
+    rgh = np.asarray(Image.open(stored(TEX / src / "roughness.png")).convert("L"), np.float32) / 255.0
     if vertical:  # work with the grain along x
         alb, nrm, rgh = alb.transpose(1, 0, 2), nrm.transpose(1, 0, 2).copy(), rgh.T
         nrm = nrm[..., [1, 0, 2]]

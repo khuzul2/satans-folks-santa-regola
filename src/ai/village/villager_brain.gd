@@ -13,6 +13,7 @@ const HEMMED_S: float = 1.0                 # no headway for this long while wan
 const HEMMED_M: float = 0.3
 const SQUEEZE_S: float = 2.0                # ...and this long one gets past them without being pushed back
 const SQUEEZE_ALONE_M: float = 0.55         # ...unless another is this near in them and doing the same
+const TOUCH_M: float = 0.05                 # this little beyond the distance kept from the player: up against them
 
 var mood: RefCounted = null                 # M3-05: `tick(delta) -> bool`, true while a reaction owns the body; null = none
 var routine_paused: bool = false            # set by whoever takes the body; `resume_routine` gives it back
@@ -26,6 +27,7 @@ var goal: Vector3 = Vector3.INF             # INF = stand where you are
 var goal_speed: float = 0.0
 var face_yaw: float = 0.0
 var passing: bool = false                   # the goal is a point on a way: walk on, do not stop short of it
+var arrive_m: float = ARRIVE_M              # this near the goal is there (less where the spots lie close together: an errand's)
 var direct: bool = false                    # through a door: straight there, however far (a house floor has no navigation mesh)
 var acts: Array[StringName] = []            # logical clips of the activity, in turn
 var act_stagger_s: float = 0.0              # so that two people never move in step
@@ -186,6 +188,17 @@ func _provoke() -> void:
 	_calm_s = 0.0
 
 
+## The player stands on this one's spot, and they are up against each other: here is near enough. (Walking on, one would circle
+## round the player for as long as they stand there.)
+func _player_on_spot() -> bool:
+	var player: Player = actor.target() as Player
+	if player == null:
+		return false
+	var keep: float = actor.keep_distance_m(player.tuning.radius)
+	var there: Vector3 = player.global_position
+	return Vector2(goal.x - there.x, goal.z - there.z).length() < keep - arrive_m and actor.distance_to_target() < keep + TOUCH_M
+
+
 func _routine(delta: float) -> void:
 	_headway(delta)
 	var at: Vector3 = actor.global_position
@@ -195,7 +208,7 @@ func _routine(delta: float) -> void:
 		var to: Vector3 = goal - actor.global_position
 		to.y = 0.0
 		var d: float = to.length()
-		if d > ARRIVE_M or (passing and d > 0.01):
+		if (d > arrive_m or (passing and d > 0.01)) and not (on_spot and _player_on_spot()):
 			var speed: float = goal_speed if passing else minf(goal_speed, maxf(d * 2.5, 0.4))
 			if d > OFF_ROUTE_M and not direct:
 				actor.go_to(goal, speed)

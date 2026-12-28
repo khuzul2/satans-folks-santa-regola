@@ -24,7 +24,7 @@ const DECAL_SHADER: String = "res://shaders/blood_decal.gdshader"
 ## The decal's w: 1 on walls, this on turf (the shader draws it over the day's turf cards), 0 on any other ground.
 const TURF_DECAL: float = 0.25
 const DROP_SHADER: String = "res://shaders/blood_drop.gdshader"
-const HATCH_PATH: String = "res://assets/forged/textures/tex_hatch/hatch.png"
+const HATCH_PATH: String = "res://assets/forged/textures/tex_hatch/hatch.webp"
 const SPURT_NODE_AMOUNT: int = 64
 const MIST_NODE_AMOUNT: int = 40
 const DRIP_NODE_AMOUNT: int = 8

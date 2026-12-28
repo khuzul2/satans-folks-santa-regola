@@ -14,7 +14,7 @@
   "mouth/mouth-angles-down": 0.55, "mouth/mouth-upperlip-volume-decr": 0.5, "mouth/mouth-laugh-lines-in": 0.7, "cheek/*-cheek-bones-incr": 0.7
  },
  "hair": {"style": "short", "length": 0.5, "eyes_free": "bare", "ear_free": "l"},
- "beard": {"length": 0.36, "amount": 1.15, "chin": 3.2, "moustache": 1.35, "wide": 0.45},
+ "beard": {"cheeks": "fine", "length": 0.36, "amount": 0.84, "chin": 3.2, "moustache": 1.35, "wide": 0.45},
  "brows": {"amount": 300, "thick": 1.5, "long": 1.2, "lift": -0.0015},
  "seed": 111
 }

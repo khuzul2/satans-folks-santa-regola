@@ -1,10 +1,10 @@
 [gd_resource type="ShaderMaterial" load_steps=7 format=3]
 
 [ext_resource type="Shader" path="res://shaders/master_world.gdshader" id="1"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_ash/albedo.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.webp" id="2"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_ash/albedo.webp" id="3"]
 [ext_resource type="Texture2D" path="res://assets/forged/textures/tex_ash/roughness.png" id="4"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_ash/normal.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_ash/normal.webp" id="5"]
 [ext_resource type="Texture2D" path="res://assets/forged/textures/tex_ash/ao.png" id="6"]
 
 [resource]

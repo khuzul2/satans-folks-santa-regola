@@ -21,6 +21,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import wayside_noise as wn  # noqa: E402
+from stored import stored  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 TEX = ROOT / "assets" / "forged" / "textures"
@@ -118,7 +119,7 @@ def blur(a: np.ndarray, sigma: float) -> np.ndarray:
 
 
 def load_tex(name: str) -> np.ndarray:
-    return np.asarray(Image.open(TEX / name / "albedo.png").convert("RGB"), dtype=np.float32) / 255.0
+    return np.asarray(Image.open(stored(TEX / name / "albedo.png")).convert("RGB"), dtype=np.float32) / 255.0
 
 
 def tri_sample(tex: np.ndarray, P: np.ndarray, N: np.ndarray, tile: float) -> np.ndarray:

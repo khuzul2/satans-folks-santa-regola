@@ -13,7 +13,7 @@
   "mouth/mouth-upperlip-volume-decr": 0.85, "mouth/mouth-lowerlip-volume-decr": 0.55, "mouth/mouth-scale-horiz-incr": 0.35, "mouth/mouth-angles-down": 0.35,
   "eyebrows/eyebrows-trans-down": 0.0, "eyebrows/eyebrows-trans-up": 0.35, "chin/chin-height-incr": 0.35, "chin/chin-width-decr": 0.5, "chin/chin-prominent-incr": 0.35
  },
- "hair": {"style": "short", "length": 0.85, "amount": 0.9},
+ "hair": {"style": "short", "length": 0.85, "amount": 0.9, "ear_free": "r"},
  "beard": null,
  "brows": {"amount": 200, "thick": 0.75, "long": 1.0, "lift": 0.002},
  "seed": 121

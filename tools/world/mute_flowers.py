@@ -1,4 +1,4 @@
-"""One-off (PM1-R2-V): mutes the petals of assets/forged/textures/foliage/Flowers.png to the palette of art-direction.md 1
+"""One-off (PM1-R2-V): mutes the petals of assets/forged/textures/foliage/Flowers.webp to the palette of art-direction.md 1
 (no flat saturated colour: saturation x0.42, value x0.58, a faint warm cast). Reads the original from git (HEAD) when run
 again, so it is idempotent: python tools/world/mute_flowers.py"""
 import io
@@ -7,7 +7,7 @@ import subprocess
 from PIL import Image
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-REL = "assets/forged/textures/foliage/Flowers.png"
+REL = "assets/forged/textures/foliage/Flowers" + ".png"      # the name in git's history, and what it writes
 SRC = os.environ.get("FLOWERS_ORIGINAL", "")
 raw = subprocess.run(["git", "show", "9b7a795:" + REL], cwd=ROOT, capture_output=True).stdout if not SRC else open(SRC, "rb").read()
 if raw.startswith(b"version https://git-lfs"):

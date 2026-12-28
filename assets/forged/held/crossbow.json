@@ -19,7 +19,7 @@
   },
   "budget_triangles": 24000,
   "builder": "tools/forge/weapons/weapons.py",
-  "bytes": 793536,
+  "bytes": 793596,
   "file": "assets/forged/held/crossbow.glb",
   "id": "crossbow",
   "kind": "made",

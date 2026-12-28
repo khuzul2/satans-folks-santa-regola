@@ -3,7 +3,7 @@
 [ext_resource type="Shader" path="res://shaders/horn_pane.gdshader" id="1"]
 [ext_resource type="Texture2D" path="res://assets/forged/textures/tex_lantern/horn_albedo.webp" id="2"]
 [ext_resource type="Texture2D" path="res://assets/forged/textures/tex_lantern/horn_normal.webp" id="3"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_lantern/horn_light.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_lantern/horn_light.webp" id="4"]
 
 [resource]
 resource_name = "held_pane"

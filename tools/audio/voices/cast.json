@@ -9,7 +9,27 @@
  "npc_hunter": "qLuDJEsRnqHBMptt8YAk",
  "npc_captain": "6L1tX71ndlbNbRQP3Dfq",
  "npc_carter": "XeUww1Wfb13ioMGpPpQe",
+ "npc_madman": "ozQ3vuJK3O1c3JhoJsXn",
  "player_man": "rZueuSGyWNx3XHm4jQyA",
  "player_woman": "20Zris0YPbXFcXyW77X0",
- "satan": "wtDFucEo3ypfnB3JipQp"
+ "satan": "wtDFucEo3ypfnB3JipQp",
+ "npc_unholy": "wtDFucEo3ypfnB3JipQp",
+ "npc_box_guest": {
+  "stone": "VNf3qPkDZdGo2iLL5TtX",
+  "bed": "B18KfzmihDpbS8XP4iZo",
+  "gate": "BHFNYQh4YDdukHxgoQ4m",
+  "hand": "xxZR192dZ6gkKi3jSeqn"
+ },
+ "folk_m_1": "Cx3V9bOWcxzK5zqSM2Qg",
+ "folk_m_2": "VNf3qPkDZdGo2iLL5TtX",
+ "folk_m_3": "bJH8sYq20FJ6lTLbvjEl",
+ "folk_f_1": "P85FwqrNhMu42k2U4Oz7",
+ "folk_f_2": "bnJNmyNMR5NE42mK6bGz",
+ "folk_f_3": "oEaHbm5mCkX0yi7Sa75X",
+ "old_m_1": "dTaMpY2eM2QdwVPfLoM0",
+ "old_f_1": "IQkgpX4Tq3gbatcpGIZj",
+ "old_f_2": "B18KfzmihDpbS8XP4iZo",
+ "watch_1": "DCa8Gi3Jgh1Vpl9xATna",
+ "watch_2": "BHFNYQh4YDdukHxgoQ4m",
+ "watch_3": "6HhUq68cyC1Mhaj73m6T"
 }

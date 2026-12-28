@@ -5,6 +5,9 @@ Builds `assets/forged/characters/<id>/` (`<id>.glb`, `<id>_light.glb`, textures,
 its targets and `game_engine` weights (CC0). Unpack https://github.com/makehumancommunity/mpfb2 and set `MPFB_DATA` to its
 `src/mpfb/data`; none of its code is used. Work files go to `/tmp/people` (`PEOPLE_WORK`).
 
+The textures are saved as `.png` here. Run `python tools/import/lossless_webp.py --apply` afterwards: it stores those that save enough as lossless
+`.webp` (the same pixels) and renames every reference.
+
 ## Steps
 
 `python3 tools/forge/people/make.py <id> [id ...] [--from=<step>] [--jobs=N]` runs, each with its log in `<work>/<id>/<step>.log`:
@@ -24,6 +27,8 @@ for `"eyes": {"lit": true}`, `drape` for cloaks and shawls, and `sway`.
 Another face for the same clothes: `like` and `face_of` name the wearer's recipe, the rest only changes face, hair, beard, brows and
 eyes (`recipes/en_folk_f_b.json`). Only `head`, `export` and `face` run (about 25 s); textures and materials are the wearer's, so the
 wearer's own work folder has to be there: one rebuilt from the recipe can lay the map out differently.
+Who then shows a bare neck gets `neck.py <id>` after `face`: it gives the two plain patches at its sides real skin, also in the wearer's maps.
+The sacristan has it; build him again and it has to run again.
 Another colour: `dyes` in the wearer's recipe makes one more material each.
 
 One person's own body: `actor` names who wears it (`own_body` in the scene, `scene` in `content_src/village/people.json`).

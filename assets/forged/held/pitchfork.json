@@ -19,7 +19,7 @@
   },
   "budget_triangles": 24000,
   "builder": "tools/forge/weapons/weapons.py",
-  "bytes": 549076,
+  "bytes": 549128,
   "file": "assets/forged/held/pitchfork.glb",
   "id": "pitchfork",
   "kind": "made",

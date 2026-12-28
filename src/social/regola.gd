@@ -12,6 +12,7 @@ const MET_INNKEEPER: StringName = &"met_innkeeper"
 const OLD_CALLER: StringName = &"old"
 const HIDING_STAGE: int = 2                  # of the Obsessed: they do not show themselves
 const SPOT_R: float = 0.3                    # a body, where somebody is to stand
+const PLAYER_ROOM_M: float = 1.0             # round the player: nobody is sent to where they stand
 const FLOOR_UP_M: float = 1.2
 const ON_MESH_M: float = 0.35
 const EYE_M: float = 1.5
@@ -266,7 +267,7 @@ func _call_them(director: VillageDirector) -> void:
 		free.clear()
 		for spot: Vector3 in RegolaRules.ring_spots(stand, t.toward_crowd, first_m, rows, t):
 			var floor_spot: Vector3 = _on_floor(world, spot, stand.y)
-			if floor_spot != Vector3.INF and _free(world, floor_spot):
+			if floor_spot != Vector3.INF and _free(world, floor_spot) and not _on_player(floor_spot):
 				free.append(floor_spot)
 		rows += 1
 	_spots.clear()
@@ -296,6 +297,11 @@ func _on_floor(world: World3D, spot: Vector3, level: float) -> Vector3:
 		return Vector3.INF
 	var point: Vector3 = hit["position"]
 	return point
+
+
+func _on_player(spot: Vector3) -> bool:
+	var player: Player = _player()
+	return player != null and Vector2(player.global_position.x - spot.x, player.global_position.z - spot.z).length() < PLAYER_ROOM_M
 
 
 ## Nothing solid where a body would stand (wall, stall, well), and somewhere one can walk to.
@@ -457,8 +463,13 @@ func _say(who: StringName, key: StringName) -> void:
 	speaking = who
 	_keep()
 	_face(who)
-	_left_s = RegolaRules.line_seconds(tr(key), tuning())
+	_left_s = seconds_for(who, key)
 	_emit(who, key)
+
+
+## How long a line stands: long enough to be read, and to be said aloud.
+static func seconds_for(who: StringName, key: StringName) -> float:
+	return maxf(RegolaRules.line_seconds(String(TranslationServer.translate(key)), tuning()), TalkVoice.seconds_of(who, key))
 
 
 ## Heard only from near enough.
@@ -509,8 +520,9 @@ func _murmur() -> StringName:
 		return &""
 	var key: StringName = keys[dice.randi_range(0, keys.size() - 1)]
 	phase = Phase.SPEAK
-	_left_s = RegolaRules.line_seconds(tr(key), tuning())
-	_emit(open[dice.randi_range(0, open.size() - 1)], key)
+	var who: StringName = open[dice.randi_range(0, open.size() - 1)]
+	_left_s = seconds_for(who, key)
+	_emit(who, key)
 	return key
 
 

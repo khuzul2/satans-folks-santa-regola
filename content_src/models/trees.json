@@ -25,7 +25,7 @@
   },
   "Leaves": {
    "type": "foliage",
-   "image": "assets/forged/textures/foliage/Leaves.png",
+   "image": "assets/forged/textures/foliage/Leaves.webp",
    "tint": [
     0.42,
     0.5,
@@ -34,7 +34,7 @@
   },
   "Leaves_NormalTree": {
    "type": "foliage",
-   "image": "assets/forged/textures/foliage/Leaves_NormalTree.png",
+   "image": "assets/forged/textures/foliage/Leaves_NormalTree.webp",
    "tint": [
     0.38,
     0.46,
@@ -91,7 +91,7 @@
   },
   "Needles_Tall": {
    "type": "foliage",
-   "image": "assets/forged/textures/tex_pine_needles/albedo.png",
+   "image": "assets/forged/textures/tex_pine_needles/albedo.webp",
    "tint": [
     0.55,
     0.62,
@@ -100,7 +100,7 @@
   },
   "Needles_Fir": {
    "type": "foliage",
-   "image": "assets/forged/textures/tex_fir_boughs/albedo.png",
+   "image": "assets/forged/textures/tex_fir_boughs/albedo.webp",
    "tint": [
     0.42,
     0.66,
@@ -109,7 +109,7 @@
   },
   "Bark_Tall": {
    "type": "foliage",
-   "image": "assets/forged/textures/tex_pine_bark/albedo.png",
+   "image": "assets/forged/textures/tex_pine_bark/albedo.webp",
    "tint": [
     0.4,
     0.33,
@@ -118,7 +118,7 @@
   },
   "Bark_Snag": {
    "type": "foliage",
-   "image": "assets/forged/textures/tex_bark_old/albedo.png",
+   "image": "assets/forged/textures/tex_bark_old/albedo.webp",
    "tint": [
     0.364,
     0.398,
@@ -127,7 +127,7 @@
   },
   "Twigs_Bare": {
    "type": "foliage",
-   "image": "assets/forged/textures/tex_bare_twigs/albedo.png",
+   "image": "assets/forged/textures/tex_bare_twigs/albedo.webp",
    "tint": [
     0.32,
     0.32,

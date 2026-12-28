@@ -21,6 +21,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from stored import stored  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "assets/forged/nature"
 UP = np.array([0.0, 1.0, 0.0])
@@ -31,7 +34,7 @@ SIDES = (8, 6, 4)
 RINGS = (12, 6, 3)
 PARTS = (4, 2, 1)                                # pieces along a card
 SKEL = json.loads((ROOT / "content_src/models/fir_skeleton.json").read_text())
-ALPHA = np.asarray(Image.open(ROOT / "assets/forged/textures/tex_fir_boughs/albedo.png").getchannel("A"))
+ALPHA = np.asarray(Image.open(stored(ROOT / "assets/forged/textures/tex_fir_boughs/albedo.webp")).getchannel("A"))
 
 
 def unit(v: np.ndarray) -> np.ndarray:

@@ -74,6 +74,7 @@
  ["Villager_Guard", 0.1],
  ["Farm_Watering", 0.75],
  ["PickUp_Table", 0.25],
+ ["PickUp_Table", 0.3],
  ["Chest_Open", 0.4],
  ["Walk_Carry", 0.4],
  ["Mourn", 0.3],

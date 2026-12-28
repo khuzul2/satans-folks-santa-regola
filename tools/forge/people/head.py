@@ -7,6 +7,9 @@ Hair that reaches the shoulders and more says `hang`: it falls on the clothes as
 with the head alone; `back` shortens the rest. `ear_free` l or r: it is
 tucked behind that ear. `plait` {side, length, thick}: a thin one before the shoulder. A long beard has `locks` [[x at the chin, x at the end, length], ...]
 (metres): it parts into these. What is knotted in are the finds of mantle.py.
+Bald men: `temple` (y before the ear, like -0.04) is where their hair begins at the temple; it then grows round a round crown and thins out toward
+the skin. Without it the hair ends in a straight edge there. beard `cheeks` "fine": several thin strands in place of each wide strip, which
+from the side looks like a patch.
 Styles: loose (parted, to the ears), short, combed (back to the nape, for braids and buns), covered (only wisps under a headcloth), none.
 """
 import sys
@@ -17,6 +20,7 @@ import mantle
 from strips import BLIND, EYE, SOLID, cell
 
 DOWN = Vector((0, 0, -1))
+CROWN = (.052, 1.735, .030)                       # a bald crown reaches back to this y and down to this z, with a corner this round (the paint of the scalp does so too)
 
 
 class Head:
@@ -242,12 +246,25 @@ class Head:
                         R.uniform(0, 6.28), .45, Vector((k * .15, .25, -.9)).normalized(), trees, lift=.05, fall=1.2)
         return a + b[1:]
 
+    def rim(self, c) -> float:
+        """How deep in the hair a place lies that grows round a bald crown (metres, below 0 it is bare): the crown is round, and at the
+        temple the hair stands back to recipe hair "temple" (y before the ear) and farther the higher it grows."""
+        x, y, z = c
+        s = 2.1 if x > 0 else 0
+        z = z + self.rec.get("skin", {}).get("hairline", 0)
+        a, b = CROWN[2] - (z - CROWN[1]), CROWN[2] - (CROWN[0] - y)
+        crown = math.hypot(max(a, 0), max(b, 0)) + min(max(a, b), 0) - CROWN[2] + .003 * math.sin(95 * y + s) + .002 * math.sin(230 * y + 2 * s)
+        front = y - self.rec["hair"]["temple"] - .8 * (z - 1.69) + .003 * math.sin(170 * z + s) + .002 * math.sin(390 * z + 2 * s)
+        return min(crown, front)
+
     def scalp(self, c) -> bool:
         x, y, z = c
         ax, bald = abs(x), self.rec.get("skin", {}).get("bald", 0)
         z = z + self.rec.get("skin", {}).get("hairline", 0)
         if ax > .082 and -.02 < y < .05 and z < 1.675:
             return False
+        if bald and self.rec["hair"].get("temple") is not None:
+            return self.rim(c) > 0 and z > (1.678 if y < .045 else 1.60)
         if bald and z > 1.735 and y < .065:
             return False
         if self.rec.get("hair", {}).get("style") == "combed" and -.06 < y < -.005:
@@ -283,7 +300,8 @@ class Head:
             grow([q for q, c in at if c[1] < -.02 and self.scalp(c) and c[2] < 1.775], 120, .004, .075, .016, .25, .05, lambda s: Vector((s * 1.0, .45, -.10)).normalized())
             grow([q for q, c in at if .050 < abs(c[0]) < .078 and -.080 < c[1] < -.035 and 1.695 < c[2] < 1.725], 14, .0015, .085 * h["length"], .010, .75, .2, lambda s: Vector((s * .2, -.1, -1)))
             return
-        polys = [q for q in self.near if self.scalp(self.centre(q))]
+        rim = h.get("temple") is not None and bool(self.rec.get("skin", {}).get("bald"))
+        polys = [q for q in self.near if self.scalp(self.centre(q)) or rim and any(self.scalp(self.own[i]) for i in q)]
         if h.get("front"):                      # under a hood: none at the nape, where it would come through the cloth when the head hangs
             polys = [q for q in polys if self.centre(q)[1] < .015]
         if h.get("nape"):                       # below a bandaged skull: only what hangs out at the back
@@ -299,6 +317,8 @@ class Head:
                 return Vector((s * 1.1, .05, -.35)).normalized()
             if self.long:                       # it hangs by its own weight, close to head and neck
                 return Vector((s * (.55 if c[1] < 0 else .30), .30, -.65)).normalized()
+            if rim:                             # what is left at the sides lies back and down
+                return Vector((s * .30, .30, -.75)).normalized()
             if style == "short":
                 return Vector((s * .45, -.15 if c[1] < -.02 else .3, -.6)).normalized()
             if c[1] < 0:
@@ -312,11 +332,17 @@ class Head:
             for p, n, c in self.sample(polys, one, int(num * h["amount"]), mind):
                 if h.get("bowed") and c[1] < -.035 and abs(c[0] - part) < .024:
                     continue
+                if rim and not self.scalp(c):
+                    continue
+                deep = float(ss(.002, .024, self.rim(c))) if rim else 1.0         # toward a bald crown and at the temples: thinner and shorter
                 top = max(0, min(1, (c[2] - 1.66) / .12))
                 L = (l0 + (.05 * top if style == "loose" else .012 * top)) * hs * R.uniform(.8, 1.2) * h["length"]
                 if style == "combed":           # round the head to where the braid or bun begins
                     gap = (knot - p).length
                     L = (gap * (1 + .35 * min(1, gap / (.20 * hs))) + .012 * hs) * R.uniform(.96, 1.04)
+                if rim and h["length"] < 1 and c[1] < .015:        # before the ear: single thin locks that end at different heights, no flap
+                    deep, L = deep * .4, L * R.uniform(.45, 1.05)
+                L *= .55 + .45 * deep
                 stoop = math.radians(h.get("bowed", 0)) if c[1] < -.005 else 0
                 L *= 1 if stoop or not h.get("bowed") else h.get("back", 1)
                 s = self.strand(p, n, L, 11 if style != "short" else 6, R.uniform(*off) * hs, R.uniform(.0015, .0045) * h["curl"] * (.4 if style == "combed" else 1), R.uniform(.075, .12),
@@ -329,9 +355,16 @@ class Head:
                     if not h.get("tuck") or self.by_the_ear(s := self.tucked(p, n, L, h, trees), h["ear_free"]):
                         continue
                 tw = R.normal(0, .35 if style != "combed" else .12)
-                self.card(s, wd * hs * R.uniform(.75, 1.2) * h["wide"], cell("hair", R.integers(0, 6)),
-                          lambda i, s=s, tw=tw: (self.out(s[i]) + tw * i / 11 * self.out(s[i]).cross(Vector((0, 0, 1)))).normalized(), flip=R.random() < .5, tipw=(.9 if not self.long else .35) if knot is None else .45,
-                          bones=self.falls if self.long and not stoop else None)
+                self.card(s, wd * hs * R.uniform(.75, 1.2) * h["wide"] * (.18 + .82 * deep), cell("hair", R.integers(0, 6)),
+                          lambda i, s=s, tw=tw: (self.out(s[i]) + tw * i / 11 * self.out(s[i]).cross(Vector((0, 0, 1)))).normalized(), flip=R.random() < .5,
+                          tipw=((.9 if not self.long else .35) if knot is None else .45) if not rim else .30 + .25 * deep, rootw=.8 if not rim else .35 + .45 * deep, bones=self.falls if self.long and not stoop else None)
+        if rim:                                 # single hairs where the skin begins
+            for p, n, c in self.sample(polys, one, int(1500 * h["amount"]), .0016):
+                e = self.rim(c)
+                if not -.005 < e < .016 or not self.scalp(np.array(c) + (0, .005, -.005)):
+                    continue
+                s = self.strand(p, n, layers[0][2] * hs * R.uniform(.35, .75) * h["length"], 5, R.uniform(.001, .004) * hs, R.uniform(.001, .003) * h["curl"], R.uniform(.04, .08), R.uniform(0, 6.28), .30, comb(c), trees, lift=.06, fall=.75)
+                self.card(s, R.uniform(.0018, .0038) * hs, cell("beard", 3 + R.integers(0, 3)), lambda i, s=s: self.out(s[i]), cols=2, arc=0, rootw=.5, tipw=.25, flip=R.random() < .5)
         if h.get("tuck"):                       # the side of the head above the free ear
             k = 1 if h["ear_free"] == "l" else -1
             side = [q for q in self.near if (lambda c: c[0] * k > .04 and -.058 < c[1] < .030 and 1.706 < c[2] < 1.748)(self.centre(q))]
@@ -483,6 +516,14 @@ class Head:
                         q = self.strand(at, n, L * R.uniform(.7, 1.25) * hs, 4, R.uniform(.001, .0035) * hs, R.uniform(.0008, .0022), R.uniform(.03, .05), R.uniform(0, 6.28), .33, way, (self.skin,))
                         self.card(q, R.uniform(.0034, .0056) * hs, cell("beard", 3 + R.integers(0, 3)),
                                   lambda i, q=q, n=n: (n * .6 + self.out(q[i]) * .6).normalized(), cols=2, arc=0, rootw=.8, flip=R.random() < .5)
+                    continue
+                if b.get("cheeks") == "fine" and not mous:             # seen from the side a strip as wide as a finger is a patch
+                    for _ in range(3 if L < .018 else 2):
+                        at = p + Vector((R.normal(0, .0012), R.normal(0, .0036), R.normal(0, .0036))) * hs
+                        way = (d + Vector((R.normal(0, .10), R.normal(0, .22), 0))).normalized()
+                        q = self.strand(at, n, L * R.uniform(.7, 1.4) * hs, 2 if L < .022 else 3 if L < .045 else 5, (R.uniform(.001, .004) + .003 * layer) * hs, R.uniform(.0008, .0022), R.uniform(.03, .05), R.uniform(0, 6.28), .33, way, (self.skin,))
+                        self.card(q, R.uniform(.0021, .0040) * (1 + 12 * L) * hs, cell("beard", R.integers(0, 6)),
+                                  lambda i, q=q, n=n: (n * .6 + self.out(q[i]) * .6).normalized(), cols=2, arc=0, rootw=.6, tipw=.30, flip=R.random() < .5)
                     continue
                 if b.get("locks") and not mous and c[2] < 1.612:
                     self.long_strand(p, c, b, ties, layer)

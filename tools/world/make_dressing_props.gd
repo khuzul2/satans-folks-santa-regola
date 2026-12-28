@@ -368,7 +368,7 @@ func _soft_tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, aa: float, a
 
 func _make_decal_materials() -> void:
 	# wet mud: the trodden ground darkened and cooled, textured with the mud albedo; water: dark sky mirror, glossy, faint
-	var tex: Texture2D = load("res://assets/forged/textures/tex_mud/albedo.png")
+	var tex: Texture2D = load("res://assets/forged/textures/tex_mud/albedo.webp")
 	var defs: Dictionary = {
 		"decal_earth": [Color(0.62, 0.55, 0.46, 0.85), 0.92, 0.1, tex],
 		"decal_mud": [Color(0.44, 0.38, 0.32, 0.7), 0.45, 0.5, tex],

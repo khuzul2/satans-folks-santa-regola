@@ -99,7 +99,7 @@ func test_the_church_walls_are_closed_from_the_nave_but_for_the_windows() -> voi
 ## A normal map that was saved with the curve of colours leans as a whole: its stones turn away from every lamp below or to their left.
 func test_the_surfaces_normals_point_out_of_the_wall() -> void:
 	for id: String in ["rubble", "stone", "plaster", "wood"]:
-		var picture: Image = Image.load_from_file(ProjectSettings.globalize_path("res://assets/forged/textures/tex_house_%s/normal.png" % id))
+		var picture: Image = Image.load_from_file(ProjectSettings.globalize_path(MakeWorldMaterial.stored_path("res://assets/forged/textures/tex_house_%s/normal.png" % id)))
 		picture.convert(Image.FORMAT_RGB8)
 		var sum: Vector2 = Vector2.ZERO
 		var count: int = 0

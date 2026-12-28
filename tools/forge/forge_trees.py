@@ -18,6 +18,9 @@ import bpy
 import bmesh
 from mathutils import Vector
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from stored import stored  # noqa: E402
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 
@@ -90,7 +93,7 @@ def emission_material(name: str, spec: dict) -> bpy.types.Material:
         nt.links.new(emi.outputs["Emission"], out.inputs["Surface"])
         return mat
     img = nt.nodes.new("ShaderNodeTexImage")
-    img.image = bpy.data.images.load(os.path.join(ROOT, spec["image"]))
+    img.image = bpy.data.images.load(stored(os.path.join(ROOT, spec["image"])))
     img.image.colorspace_settings.name = "sRGB"
     mul = nt.nodes.new("ShaderNodeMix")
     mul.data_type = "RGBA"

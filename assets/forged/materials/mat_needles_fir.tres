@@ -1,7 +1,7 @@
 [gd_resource type="ShaderMaterial" load_steps=3 format=3]
 
 [ext_resource type="Shader" path="res://shaders/needles.gdshader" id="1_shader"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_fir_boughs/albedo.png" id="2_albedo"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_fir_boughs/albedo.webp" id="2_albedo"]
 
 [resource]
 resource_name = "mat_needles_fir"

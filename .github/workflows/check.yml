@@ -36,7 +36,7 @@ jobs:
       - id: keys
         run: |
           echo "lfs=lfs-$(git lfs ls-files -l | cut -d' ' -f1 | sort | sha256sum | cut -c1-20)" >> "$GITHUB_OUTPUT"
-          echo "imported=imported-$(git ls-files -s -- '*.import' '*.glb' '*.png' '*.jpg' '*.exr' '*.ogg' '*.wav' '*.mp3' '*.csv' ':!tasks.csv' '*.gdshader' project.godot | sha256sum | cut -c1-20)" >> "$GITHUB_OUTPUT"
+          echo "imported=imported-$(git ls-files -s -- '*.import' '*.glb' '*.png' '*.webp' '*.jpg' '*.exr' '*.ogg' '*.wav' '*.mp3' '*.csv' ':!tasks.csv' '*.gdshader' project.godot | sha256sum | cut -c1-20)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6
         with:
           path: .git/lfs/objects

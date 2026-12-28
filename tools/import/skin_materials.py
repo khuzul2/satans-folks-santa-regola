@@ -16,6 +16,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT / "tools/forge"))
+from stored import stored, stored_res  # noqa: E402
 SRC = ROOT / "content_src" / "materials" / "skin_materials.json"
 MAT_DIR = ROOT / "assets" / "forged" / "materials"
 CHARS = ROOT / "assets" / "forged" / "characters"
@@ -102,13 +104,13 @@ def main() -> int:
                 params.update(group["params"])
         params.update(b.get("per_id", {}).get(cid, {}))
         rel = "res://assets/forged/materials/characters/mat_%s_skin.tres" % cid
-        tex = {"albedo_tex": "res://assets/forged/characters/%s/%s_albedo.png" % (cid, cid),
-               "roughness_tex": "res://assets/forged/characters/%s/%s_rough.png" % (cid, cid),
-               "normal_tex": "res://assets/forged/characters/%s/%s_normal.png" % (cid, cid),
-               "mask_tex": "res://assets/forged/characters/%s/%s_mask.png" % (cid, cid)}
+        tex = {"albedo_tex": stored_res(ROOT, "res://assets/forged/characters/%s/%s_albedo.png" % (cid, cid)),
+               "roughness_tex": stored_res(ROOT, "res://assets/forged/characters/%s/%s_rough.png" % (cid, cid)),
+               "normal_tex": stored_res(ROOT, "res://assets/forged/characters/%s/%s_normal.png" % (cid, cid)),
+               "mask_tex": stored_res(ROOT, "res://assets/forged/characters/%s/%s_mask.png" % (cid, cid))}
         out[MAT_DIR / "characters" / ("mat_%s_skin.tres" % cid)] = tres("mat_%s_skin" % cid, shader, hatch, tex, params, None)
         for kind in ("albedo", "rough", "normal"):
-            timp = CHARS / cid / ("%s_%s.png.import" % (cid, kind))
+            timp = stored(CHARS / cid / ("%s_%s.png.import" % (cid, kind)))
             out[timp] = texture_text(timp.read_text(encoding="utf-8"), kind)
         imp = CHARS / cid / (cid + ".glb.import")
         mapping = {b["glb_material_template"].format(id=cid): rel}

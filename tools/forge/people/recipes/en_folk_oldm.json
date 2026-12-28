@@ -159,12 +159,14 @@
   "colour": "#8a857b",
   "grey": 0.95,
   "length": 1.5,
-  "amount": 0.8
+  "amount": 0.8,
+  "temple": -0.04
  },
  "beard": {
   "length": 1.6,
-  "amount": 1.0,
-  "chin": 1.8
+  "amount": 0.72,
+  "chin": 1.8,
+  "cheeks": "fine"
  },
  "skin": {
   "age": 1.05,

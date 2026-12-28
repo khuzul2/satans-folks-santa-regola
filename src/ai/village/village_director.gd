@@ -46,6 +46,7 @@ const ERRAND_PREFIX: String = "plc_errand_"
 const ERRAND_STEP_M: float = 1.5            # no two points of an errand's way are farther apart, as in the baked routes
 const ERRAND_REACH_M: float = 0.6           # a mesh path that ends farther than this from where it should is no path
 const ERRAND_AT_M: float = 1.2              # this near the spot one has come
+const ERRAND_STAND_M: float = 0.05          # ...and walks on to this near: 0.2 m short on both sides, two neighbours would stand in each other
 const VERTEX_M: float = 0.3                 # a route's point this near a place's `outside` is that point
 const SPOT_CLEAR_R: float = 0.36
 const SPOT_GAP_M: float = 0.8               # between two who stand at one place
@@ -1715,6 +1716,7 @@ func _route(p: Person, delta: float) -> void:
 	var spot: Vector3 = _spot(p, place)
 	brain.goal = spot
 	brain.passing = false
+	brain.arrive_m = ERRAND_STAND_M if p.errand != null else VillagerBrain.ARRIVE_M
 	var away_m: float = flat.distance_to(Vector2(spot.x, spot.z))
 	brain.goal_speed = p.pace * (CATCH_UP_MAX if away_m > 2.0 else 1.0)
 	if p.child:

@@ -14,11 +14,15 @@ and contrast are matched to tex_mud, the painted mud the game was lit with. nump
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from stored import stored  # noqa: E402
 
 TEXTURES = Path(__file__).resolve().parents[3] / "assets/forged/textures"
 TILE_M = 8.0
@@ -218,7 +222,7 @@ def half(a: np.ndarray) -> np.ndarray:
 
 
 def old_mud(name: str) -> np.ndarray:
-    return np.asarray(Image.open(TEXTURES / "tex_mud" / f"{name}.png").convert("RGB"), np.float32) / 255
+    return np.asarray(Image.open(stored(TEXTURES / "tex_mud" / f"{name}.png")).convert("RGB"), np.float32) / 255
 
 
 def export_mud(z: dict[str, np.ndarray], out: Path) -> None:
@@ -293,7 +297,7 @@ def main() -> None:
     args.add_argument("--size", type=int, default=4096, help="pixels across the mud's colour and normal, 2048 or more")
     a = args.parse_args()
     (a.out / "tex_cobble").mkdir(parents=True, exist_ok=True)
-    Image.fromarray(cobble_height(TEXTURES / "tex_cobble/normal.png")).save(a.out / "tex_cobble/height.png")
+    Image.fromarray(cobble_height(stored(TEXTURES / "tex_cobble/normal.png"))).save(a.out / "tex_cobble/height.png")
     export_mud(compose(a.scans, a.size), a.out / "tex_ground_mud")
 
 

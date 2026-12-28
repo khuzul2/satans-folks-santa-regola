@@ -46,7 +46,7 @@ def material(name: str, folder: str, metal: bool, more: dict) -> str:
     if metal:
         files["metallic"] = "metallic.webp"
     out = [f'[gd_resource type="ShaderMaterial" load_steps={len(files) + 3} format=3]', "", '[ext_resource type="Shader" path="res://shaders/master_world.gdshader" id="1"]',
-           '[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.png" id="2"]']
+           '[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.webp" id="2"]']
     out += [f'[ext_resource type="Texture2D" path="res://assets/forged/textures/{folder}/{f}" id="{i}"]' for i, f in enumerate(files.values(), 3)]
     out += ["", "[resource]", f'resource_name = "{name}"', 'shader = ExtResource("1")', 'shader_parameter/tex_hatch = ExtResource("2")']
     out += [f'shader_parameter/{k}_tex = ExtResource("{i}")' for i, k in enumerate(files, 3)]

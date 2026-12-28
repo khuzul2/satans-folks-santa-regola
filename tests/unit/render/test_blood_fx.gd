@@ -310,7 +310,7 @@ func test_fresh_blood_on_cloth_by_day_stays_in_the_red_window() -> void:
 	assert_false(code.contains("nz_value(vec2(p.x + p.z, p.y)"), "no pattern from the skinned position: it crawls")
 	var skin: String = FileAccess.get_file_as_string("res://shaders/master_skin.gdshader")
 	assert_true(skin.contains("day_blood = day * (1.0 - smoothstep(0.25, 0.75, cls.g)) * (1.0 - other);"), "by day, not on skin, hands or eyes")
-	assert_true(skin.contains("albedo *= mix(1.0, wet_albedo, wet * (1.0 - red_here));"), "rain does not darken it out")
+	assert_true(skin.contains("albedo *= mix(1.0, mix(wet_albedo, wet_albedo_day, v_day_figure), wet * (1.0 - red_here));"), "rain does not darken it out")
 
 
 ## A linear albedo under `light` as a display colour.

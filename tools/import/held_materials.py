@@ -21,11 +21,13 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT / "tools/forge"))
+from stored import stored, stored_res  # noqa: E402
 HELD = ROOT / "assets" / "forged" / "held"
 OUT = ROOT / "assets" / "forged" / "materials" / "held"
 TEX = ROOT / "assets" / "forged" / "textures"
 SHADER = "res://shaders/master_world.gdshader"
-HATCH = "res://assets/forged/textures/tex_hatch/hatch.png"
+HATCH = "res://assets/forged/textures/tex_hatch/hatch.webp"
 KIT = "res://assets/forged/materials/held/%s.tres"
 
 # slot -> (material file, painted set, target albedo sRGB, shader parameters)
@@ -52,7 +54,7 @@ def to_srgb(c: np.ndarray) -> np.ndarray:
 
 def solve_tint(tex_set: str, target: tuple[float, float, float], sat: float) -> np.ndarray:
     """sRGB tint so that mix(luma, texture_mean * tint, sat) equals the target (texture mean over the painted albedo)."""
-    im = np.asarray(Image.open(TEX / tex_set / "albedo.png").convert("RGB"), dtype=np.float64) / 255.0
+    im = np.asarray(Image.open(stored(TEX / tex_set / "albedo.png")).convert("RGB"), dtype=np.float64) / 255.0
     tex = to_lin(im).reshape(-1, 3).mean(axis=0)
     t = to_lin(np.array(target))
     lum = np.array([0.2126, 0.7152, 0.0722])
@@ -63,7 +65,7 @@ def solve_tint(tex_set: str, target: tuple[float, float, float], sat: float) -> 
 
 def tres(name: str, set_name: str, tint: np.ndarray, params: dict) -> str:
     files = ["albedo", "roughness", "normal", "ao"] + (["metallic"] if params["metallic"] > 0.5 else [])
-    ext = [("Shader", SHADER), ("Texture2D", HATCH)] + [("Texture2D", "res://assets/forged/textures/%s/%s.png" % (set_name, f)) for f in files]
+    ext = [("Shader", SHADER), ("Texture2D", HATCH)] + [("Texture2D", stored_res(ROOT, "res://assets/forged/textures/%s/%s.png" % (set_name, f))) for f in files]
     lines = ['[gd_resource type="ShaderMaterial" load_steps=%d format=3]' % (len(ext) + 1), ""]
     for i, (typ, path) in enumerate(ext, 1):
         lines.append('[ext_resource type="%s" path="%s" id="%d"]' % (typ, path, i))

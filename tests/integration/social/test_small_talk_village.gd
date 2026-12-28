@@ -126,7 +126,8 @@ func test_a_press_gets_a_line_and_the_day_goes_on() -> void:
 	var brain: VillagerBrain = man.brain as VillagerBrain
 	assert_true(brain.heed_left_s > 0.0, "stands for a moment")
 	assert_false(brain.talking or brain.routine_paused)
-	await _frames(200)
+	assert_true(brain.heed_left_s >= TalkVoice.seconds_of(man.actor_id, _said[0]) - 0.2, "until it is said")
+	await _frames(ceili(brain.heed_left_s * 60.0) + 20)
 	assert_true(brain.heed_left_s <= 0.0, "takes the day up again")
 
 

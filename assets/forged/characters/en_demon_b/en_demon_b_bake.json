@@ -2,9 +2,9 @@
   "cloth_median_saturation": 0.052,
   "cloth_median_value": 0.2104,
   "files": [
-    "en_demon_b_albedo.png",
-    "en_demon_b_rough.png",
-    "en_demon_b_normal.png",
+    "en_demon_b_albedo.webp",
+    "en_demon_b_rough.webp",
+    "en_demon_b_normal.webp",
     "en_demon_b_mask.png"
   ],
   "fill_ratio": 0.6888,

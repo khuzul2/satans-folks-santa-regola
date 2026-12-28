@@ -36,7 +36,7 @@ def main() -> None:
         if i in have:
             continue
         base = ROOT / "assets" / "forged" / "characters" / i
-        files = sorted(str(p.relative_to(ROOT)).replace("\\", "/") for p in base.iterdir() if p.suffix in (".glb", ".json", ".png"))
+        files = sorted(str(p.relative_to(ROOT)).replace("\\", "/") for p in base.iterdir() if p.suffix in (".glb", ".json", ".png", ".webp"))
         files.append(f"content_src/characters/{i}.json")
         mats = ROOT / "assets" / "forged" / "materials" / "characters"
         files += sorted(str(p.relative_to(ROOT)).replace("\\", "/") for p in mats.glob(f"mat_{i}_*.tres"))
@@ -61,6 +61,7 @@ def main() -> None:
         files = e.get("files", [])
         for f in [f for f in files if f.startswith("assets/forged/characters/") and f.endswith("_bake.json")]:
             mask = f[:-len("_bake.json")] + "_mask.png"
+            mask = stored(ROOT / mask).relative_to(ROOT).as_posix()
             if mask not in files and (ROOT / mask).exists():
                 files.append(mask)
     json.dump(d, open(MAN, "w", encoding="utf-8", newline="\n"), indent=2, ensure_ascii=False)

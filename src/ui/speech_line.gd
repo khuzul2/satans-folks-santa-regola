@@ -65,8 +65,9 @@ func _on_line(npc_id: StringName, text_key: StringName) -> void:
 	said.words = words
 	said.small = small
 	said.last = last
+	said.seconds = maxf(tuning.line_s, TalkVoice.seconds_of(npc_id, text_key))
 	if assembly:
-		said.seconds = RegolaRules.line_seconds(tr(text_key), Regola.tuning())
+		said.seconds = Regola.seconds_for(npc_id, text_key)
 		waiting = waiting.filter(func(w: Said) -> bool: return w.last)
 		waiting.append(said)
 		if showing == null or not showing.last:
@@ -74,7 +75,7 @@ func _on_line(npc_id: StringName, text_key: StringName) -> void:
 		return
 	if voice:
 		# The next part comes to take this one's place: it stands a little longer, so that nothing waiting slips in between.
-		said.seconds = VoiceRules.part_seconds(text_key, voice_tuning)
+		said.seconds = SatanVoice.part_seconds(npc_id, text_key, voice_tuning)
 		if not String(text_key).ends_with(VoiceRules.AFTER):
 			said.seconds += voice_tuning.hold_s
 		waiting.insert(_last_waiting(), said)
