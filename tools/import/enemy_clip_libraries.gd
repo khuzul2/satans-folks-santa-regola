@@ -14,7 +14,9 @@ extends Node
 ##   <set>_seated.json         authored seated clips of tools/forge/seat_clips.py, in the form of the blows; a clip that says so loops.
 ##   <set>_held.json           clips of a woman with an infant in her arms, by tools/forge/hold_infant_clips.py: keys on an even grid, full bodies
 ##                             (the walk has the legs, hips and footsteps of the set's recorded walk). Added last.
-## With `-- --held` only the clips of the <set>_held.json files are put into the present <set>_clips.res.
+##   <set>_burial.json         villagers who dig, fill, carry and bury, by tools/forge/burial_clips.py: as the held clips, with markers by name.
+## With `-- --held` only the clips of the <set>_held.json files are put into the present <set>_clips.res, with `-- --burial` only those of the
+## <set>_burial.json files.
 ## With `-- --seated` only the libraries of the <set>_seated.json files are built. With `-- --blows` the present <set>_clips.res are loaded and only the clips of the <set>_blows.json files are put in: every other clip
 ## stays as it is. Without it the libraries are built anew from all three sources.
 ## Last, arms that run into the bodies wearing the set are brought out of them (arm_clearance.gd); `-- --arms [--set=<set>]` does only that.
@@ -31,7 +33,10 @@ func _ready() -> void:
 		_blows_only()
 		return
 	if OS.get_cmdline_user_args().has("--held"):
-		_held_only()
+		_held_only("_held.json")
+		return
+	if OS.get_cmdline_user_args().has("--burial"):
+		_held_only("_burial.json")
 		return
 	if OS.get_cmdline_user_args().has("--arms"):
 		_arms_only()
@@ -63,7 +68,8 @@ func _build(set_name: String) -> int:
 		if FileAccess.file_exists(DIR + set_name + kind) and not _add_recorded(lib, set_name + kind):
 			return 1
 	add_blows(lib, set_name)
-	_add_held(lib, set_name)
+	_add_held(lib, set_name, "_held.json")
+	_add_held(lib, set_name, "_burial.json")
 	var path: String = DIR + set_name + "_clips.res"
 	var moved: int = ArmClearance.clear(self, lib, path)
 	var err: Error = ResourceSaver.save(lib, path)
@@ -130,24 +136,24 @@ func _blows_only() -> void:
 	get_tree().quit(0 if failed == 0 else 1)
 
 
-func _held_only() -> void:
+func _held_only(kind: String) -> void:
 	var failed: int = 0
 	for f: String in DirAccess.get_files_at(DIR):
-		if not f.ends_with("_held.json"):
+		if not f.ends_with(kind):
 			continue
-		var set_name: String = f.trim_suffix("_held.json")
+		var set_name: String = f.trim_suffix(kind)
 		var path: String = DIR + set_name + "_clips.res"
 		var lib: AnimationLibrary = load(path) as AnimationLibrary
 		var before: int = lib.get_animation_list().size()
-		_add_held(lib, set_name)
+		_add_held(lib, set_name, kind)
 		var err: Error = ResourceSaver.save(lib, path)
 		failed += 0 if err == OK else 1
 		print("[ENEMYCLIPS] ", set_name, " clips ", before, " -> ", lib.get_animation_list().size(), " err=", err)
 	get_tree().quit(0 if failed == 0 else 1)
 
 
-static func _add_held(lib: AnimationLibrary, set_name: String) -> void:
-	var path: String = DIR + set_name + "_held.json"
+static func _add_held(lib: AnimationLibrary, set_name: String, kind: String) -> void:
+	var path: String = DIR + set_name + kind
 	if not FileAccess.file_exists(path):
 		return
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
@@ -164,6 +170,10 @@ static func _add_held(lib: AnimationLibrary, set_name: String) -> void:
 			var side: String = landing[0]
 			var at: float = landing[1]
 			anim.add_marker(StringName("footstep_" + side), at)
+		var markers: Dictionary = cm.get("markers", {})
+		for marker: String in markers:
+			var when: float = markers[marker]
+			anim.add_marker(StringName(marker), when)
 		lib.add_animation(clip, anim)
 
 
