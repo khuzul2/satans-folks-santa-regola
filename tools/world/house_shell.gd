@@ -29,6 +29,11 @@ const POST_BOX: String = "mat_timber"
 ## Of the square only the market cross is forged.
 const SQUARE: String = "poi_square"
 const MARKET_CROSS: String = "/market_cross"
+## Of the churchyard the kit's fence, stones and column are, and the wood of the crosses; the earth round their feet stays.
+const YARD: String = "poi_church__yard"
+const YARD_WHOLE: PackedStringArray = ["_iron-fence-border", "_gravestone-", "_cross-column_"]
+const YARD_CROSS: String = "/grave_cross_"
+const CROSS_WOOD: PackedStringArray = ["mat_timber", "mat_house_wood"]
 
 ## One surface: arrays for ArrayMesh and its levels of detail.
 class Part:
@@ -142,6 +147,11 @@ func replaces(mesh_node: MeshInstance3D, piece_path: String, mat: Material) -> b
 	var box: BoxMesh = mesh_node.mesh as BoxMesh
 	if id == SQUARE:
 		return piece_path.contains(MARKET_CROSS)
+	if id == YARD:
+		for part: String in YARD_WHOLE:
+			if piece_path.contains(part):
+				return true
+		return mesh_node.mesh.resource_path.contains(YARD_CROSS) and name in CROSS_WOOD     # it hangs in a body of its own, so the piece has no path
 	if box != null:
 		if name == BUTTRESS_BOX:
 			return id == CHURCH and box.size.y > 3.5
@@ -162,12 +172,12 @@ func replaces(mesh_node: MeshInstance3D, piece_path: String, mat: Material) -> b
 
 ## Whether a triangle of a wall piece belongs to its outside; `middle` in the piece's own frame.
 func outside(piece_path: String, middle: Vector3) -> bool:
-	return id != SQUARE and (piece_path.contains(WALL) or piece_path.contains(CHURCH_WALL)) and middle.z > INNER_FACE_Z
+	return id != SQUARE and id != YARD and (piece_path.contains(WALL) or piece_path.contains(CHURCH_WALL)) and middle.z > INNER_FACE_Z
 
 
 ## How far this mesh moves within its piece: panes and glass sit deeper in a forged wall.
 func shift(mat: Material) -> Vector3:
-	if id == CHURCH or id == SQUARE:
+	if id == CHURCH or id == SQUARE or id == YARD:
 		return Vector3.ZERO
 	if mat.resource_path.ends_with("window_glow.tres") or mat.resource_path.ends_with(VillageBuilder.GLASS):
 		return Vector3(0.0, 0.0, -PANE_IN_M)

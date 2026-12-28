@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="ColdBreathTuning" format=3]
+
+[ext_resource type="Script" path="res://src/render/cold_breath_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+reach_m = 9.0
+behind_dot = -0.1
+people_max = 8
+look_s = 0.25
+pool = 48
+period_rest_s = 3.8
+period_child_s = 2.8
+period_wolf_s = 1.6
+period_hard_s = 1.5
+period_jitter = 0.15
+out_share = 0.35
+puffs_least = 3
+puffs_most = 5
+mouth_person = Vector3(0, 0.02, 0.09)
+mouth_wolf = Vector3(0, 0.2, -0.04)
+player_down_m = 0.14
+player_ahead_m = 0.22
+speed_mps = 0.45
+carry = 0.5
+player_carry = 0.5
+drag_per_s = 2.5
+rise_mps = 0.1
+wobble_mps = 0.04
+wobble_hz = 0.9
+spread = 0.12
+radius_start_m = 0.03
+radius_end_m = 0.17
+life_s = 1.5
+rise_in = 0.12
+opacity = 0.26
+player_rest_opacity = 0.05
+player_hard_opacity = 0.13
+night_until_h = 7.0
+day_from_h = 10.0
+day_until_h = 15.0
+night_from_h = 19.0
+day_share = 0.35
+rain_factor = 0.7
+indoors_above = 0.5
+color = Color(0.72, 0.75, 0.78, 1)
+light_base = 0.35
+light_through = 1.2
+noise_cells = 3.0
+noise_drift = 0.6
+soft_depth_m = 0.12
+near_from_m = 0.12
+near_full_m = 0.45

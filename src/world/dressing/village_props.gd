@@ -43,11 +43,19 @@ const STANDS_IN: Dictionary[String, String] = {
 	"/cart_broken": "cart_broken",
 	"/wheelbarrow": "wheelbarrow",
 	"/hen_coop": "hen_coop",
+	"/wattle_fence_a": "wattle_fence_a",
+	"/wattle_fence_b": "wattle_fence_b",
+	"/wattle_fence_broken": "wattle_fence_broken",
+	"/wattle_fence_end": "wattle_fence_end",
 	"/straw_heap": "straw_heap",
 	"/straw_patch": "straw_patch",
 }
-## The same for the forest's dead wood (tools/forge/forest/wood.py), which wears the forest's own material.
-const DEAD_WOOD: Dictionary[String, String] = {
+## The same for the forest's dead wood and stones (tools/forge/forest), which wear the forest's own materials.
+const FOREST: Dictionary[String, String] = {
+	"_pebble-round-1_unrigged": "res://assets/forged/nature/forest-stone-1.glb",
+	"_pebble-round-3_unrigged": "res://assets/forged/nature/forest-stone-1.glb",
+	"_pebble-square-2_unrigged": "res://assets/forged/nature/forest-stone-1.glb",
+	"_pebble-square-4_unrigged": "res://assets/forged/nature/forest-stone-1.glb",
 	"/fallen_log_1": "res://assets/forged/nature/forest-log-1.glb",
 	"/fallen_log_2": "res://assets/forged/nature/forest-log-2.glb",
 	"/branch_pile": "res://assets/forged/nature/forest-branches-1.glb",
@@ -65,9 +73,9 @@ static func scene_for(path: String) -> String:
 	for end: String in STANDS_IN:
 		if name.ends_with(end):
 			return DIR % STANDS_IN[end]
-	for end: String in DEAD_WOOD:
+	for end: String in FOREST:
 		if name.ends_with(end):
-			return DEAD_WOOD[end]
+			return FOREST[end]
 	return path
 
 

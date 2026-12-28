@@ -14,7 +14,10 @@ const FAR_ROCK_SHADER: String = "res://src/world/backdrop_rock.gdshader"
 const FAR_WATER: String = "mat_nardis_water"
 ## Fallen trunks, stumps and dead branches: scans with moss on whatever faces the sky, however the piece lies.
 const FALLEN_WOOD: String = "mat_forest_wood"
+const FOREST_ROCK: String = "mat_forest_rock"            # the same shader for the boulders
 const FALLEN_WOOD_SHADER: String = "res://shaders/forest_wood.gdshader"
+const FUR: String = "mat_fur"               # hides with their hair on: light wraps round hair and shows through its tips
+const FUR_SHADER: String = "res://shaders/fur.gdshader"
 const CUTOUT: Array[String] = ["mat_pine", "mat_leaves", "mat_leaves_tree", "mat_leaves_twist", "mat_flowers", "mat_vine",
 		"mat_ivy_ruins", "mat_leaf_ruins", "mat_billboard_tree", "mat_billboard_tall", "mat_billboard_dead", "mat_needles_tall",
 		"mat_needles_fir", "mat_twigs_bare"]
@@ -40,7 +43,8 @@ func test_kit_materials_use_the_master_shader() -> void:
 		assert_true(mat is ShaderMaterial, base + " is a ShaderMaterial")
 		if mat is ShaderMaterial:
 			var sm: ShaderMaterial = mat
-			var own: Dictionary[String, String] = {HIDE: HIDE_SHADER, IVY: IVY_SHADER, FAR_ROCK: FAR_ROCK_SHADER, FALLEN_WOOD: FALLEN_WOOD_SHADER}
+			var own: Dictionary[String, String] = {HIDE: HIDE_SHADER, IVY: IVY_SHADER, FAR_ROCK: FAR_ROCK_SHADER, FALLEN_WOOD: FALLEN_WOOD_SHADER,
+				FOREST_ROCK: FALLEN_WOOD_SHADER, FUR: FUR_SHADER}
 			var want: String = own.get(base, MASTER)
 			assert_eq(sm.shader.resource_path, want, base + " uses its shader")
 	assert_true(seen >= 35, "all kit materials found")

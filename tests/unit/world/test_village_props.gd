@@ -4,6 +4,7 @@ extends TestCase
 
 const MATERIAL: String = "/mat_village_props.tres"
 const DRESSING: String = "res://scenes/world/props/dressing/%s.tscn"
+const FENCE: String = "res://assets/forged/props/%s.glb"             # the woven fences
 const MAX_TRIANGLES: int = 12000
 const ONE_SIDED: float = 0.12           # its surface lies so much to one side of its middle, as a share of half its size
 
@@ -21,7 +22,7 @@ func test_a_thing_keeps_the_place_of_the_one_it_stands_in_for() -> void:
 	for end: String in VillageProps.STANDS_IN:
 		if not end.begins_with("/"):
 			continue
-		var old: AABB = _bounds(DRESSING % end.trim_prefix("/"))
+		var old: AABB = _bounds(_old(end))
 		var new: AABB = _bounds(VillageProps.DIR % VillageProps.STANDS_IN[end])
 		assert_true(old.grow(0.35).encloses(new), "%s stands where it stood: %s, was %s" % [end, new, old])
 
@@ -31,7 +32,7 @@ func test_a_thing_faces_the_way_of_the_old_one() -> void:
 	var pairs: Dictionary[String, String] = {}
 	for end: String in VillageProps.STANDS_IN:
 		if end.begins_with("/"):
-			pairs[DRESSING % end.trim_prefix("/")] = VillageProps.DIR % VillageProps.STANDS_IN[end]
+			pairs[_old(end)] = VillageProps.DIR % VillageProps.STANDS_IN[end]
 	for key: String in ["mk/prop-wagon", "fp/stall-cart-empty"]:
 		pairs[VillageBuilder.module_path(key)] = VillageProps.scene_for(VillageBuilder.module_path(key))
 	for old_path: String in pairs:
@@ -47,6 +48,11 @@ func test_other_pieces_stay_as_they_are() -> void:
 	var path: String = "res://assets/library/somewhere/some_table_unrigged.glb"
 	assert_eq(VillageProps.scene_for(path), path)
 	assert_true(VillageProps.mesh_for(path) == null)
+
+
+func _old(end: String) -> String:
+	var name: String = end.trim_prefix("/")
+	return (FENCE if name.begins_with("wattle_fence") else DRESSING) % name
 
 
 func _mesh_of(path: String) -> Mesh:

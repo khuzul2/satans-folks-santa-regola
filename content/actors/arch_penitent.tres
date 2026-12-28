@@ -46,6 +46,7 @@ hit_cue = &"hit_flesh_blunt"
 [resource]
 script = ExtResource("arch")
 id = &"arch_penitent"
+breathes = true
 loose_arm_l = 0.6
 manners = Array[ExtResource("fm")]([ExtResource("m_bruiser"), ExtResource("m_stalker"), ExtResource("m_rusher")])
 brain = 7

@@ -80,6 +80,7 @@ start_cue = &"swing_knife_light"
 [resource]
 script = ExtResource("arch")
 id = &"arch_villager"
+breathes = true
 manners = Array[ExtResource("fm")]([ExtResource("m_bruiser"), ExtResource("m_rusher"), ExtResource("m_feinter"), ExtResource("m_waverer")])
 brain = 1
 models = Array[PackedScene]([ExtResource("m0"), ExtResource("m1")])
