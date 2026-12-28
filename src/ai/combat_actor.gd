@@ -1289,7 +1289,7 @@ const GAIT_RATE_MIN: float = 0.75
 const STOP_MPS: float = 0.15
 const START_MPS: float = 0.35
 const GAIT_RATE_MAX: float = 1.3
-const CHILD_RUN_RATE_MIN: float = 0.35  # setting off, a small one's first steps are as short as it is slow
+const CHILD_RUN_RATE_MIN: float = 0.2   # setting off, a small one's first steps are as short as it is slow
 
 var _gait: StringName = &""             # the side or back step in use, or "" (forward)
 var _loco_now: StringName = &""         # the moving clip in use...
