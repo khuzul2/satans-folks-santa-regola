@@ -6,7 +6,8 @@ const BODIES: Array[String] = ["en_villager_film", "en_folk_lad", "en_folk_oldm"
 const PAIRS: Array[Array] = [["en_villager_film", "en_villager_film"], ["en_folk_smith", "en_folk_lad"], ["en_folk_oldm", "en_folk_hunter"], ["en_folk_f", "en_folk_keeper"]]
 const DT: float = 1.0 / 60.0
 const OFF_M: float = 0.03                                # a fist from the middle of the shaft, a hand from where it holds the linen
-const SLIP_MPS: float = 0.2                              # of a foot that bears weight
+const SLIP_M: float = 0.02                               # of a foot that bears weight, from where it was put
+const SLIP_SMALL_M: float = 0.06                         # ...of a smaller body, whose steps are shorter than the way he is moved
 const JUMP_M: float = 0.035                              # of any point of the earth when the work goes on by one of STEPS
 const STEPS: int = 2500
 const DIR: String = "res://scenes/props/burial/"
@@ -318,6 +319,7 @@ func test_the_two_hold_the_dead() -> void:
 			var said: Array[float] = [0.0, 0.0, 0.0]          # a hand off, a foot's slip, the dead's step
 			var was: Array[Vector3] = [dead.global_position, Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]
 			var scales: Array[float] = [two[0].skeleton.global_transform.basis.get_scale().y, two[1].skeleton.global_transform.basis.get_scale().y]
+			var went: Array[float] = [0.0]
 			for end: int in range(2):
 				var m: Man = two[end]
 				m.look = func() -> void:
@@ -328,19 +330,22 @@ func test_the_two_hold_the_dead() -> void:
 							said[0] = maxf(said[0], (m.skeleton.global_transform * m.hand(side).origin).distance_to(goal.origin))
 						var foot: Vector3 = m.world(&"foot_l" if side == 0 else &"foot_r")
 						var k: int = 1 + end * 2 + side
-						if foot.y < 0.0895 * scales[end] and was[k].is_finite():
-							var slip: Vector3 = (foot - was[k]) / DT
-							if act == &"Carry":
-								slip.z += BurialPair.CARRY_MPS * scales[end]
-							said[1] = maxf(said[1], Vector2(slip.x, slip.z).length())
-						was[k] = foot if foot.y < 0.0895 * scales[end] else Vector3.INF
+						if act == &"Carry":                  # as if they went on over the ground
+							foot.z += BurialPair.CARRY_MPS * scales[end] * went[0]
+						if foot.y < 0.0895 * scales[end]:
+							if not was[k].is_finite():
+								was[k] = foot
+							said[1] = maxf(said[1], Vector2(foot.x - was[k].x, foot.z - was[k].z).length())
+						else:
+							was[k] = Vector3.INF
 			for i: int in range(floori((until - 0.40) / DT)):
 				await _ticks(DT)
+				went[0] += DT
 				said[2] = maxf(said[2], dead.global_position.distance_to(was[0]))
 				was[0] = dead.global_position
-			print("[BURIAL] %s, %s and %s: a hand %.3f m off, a standing foot slides at %.2f m/s, the dead goes %.3f m in a frame" % [act, ids[0], ids[1], said[0], said[1], said[2]])
+			print("[BURIAL] %s, %s and %s: a hand %.3f m off, a standing foot goes %.3f m, the dead goes %.3f m in a frame" % [act, ids[0], ids[1], said[0], said[1], said[2]])
 			assert_true(said[0] < OFF_M, "%s: %s, %s: a hand %.3f m from the linen it holds" % [act, ids[0], ids[1], said[0]])
-			assert_true(said[1] < SLIP_MPS, "%s: %s, %s: a foot slides %.2f m/s" % [act, ids[0], ids[1], said[1]])
+			assert_true(said[1] < (SLIP_M if names == PAIRS[0] else SLIP_SMALL_M), "%s: %s, %s: a foot that stands goes %.3f m" % [act, ids[0], ids[1], said[1]])
 			assert_true(said[2] < 0.10, "%s: the dead jumps %.3f m" % [act, said[2]])
 			assert_true(two[0].world(&"pelvis").distance_to(two[1].world(&"pelvis")) > 1.6, "%s: not into one another" % act)
 		pair.let_go()
@@ -363,6 +368,23 @@ func test_there_is_linen_where_they_hold() -> void:
 				for p: Vector3 in linen:
 					nearest = minf(nearest, p.distance_to(Vector3(spot.x * m, spot.y, spot.z)))
 				assert_true(nearest < 0.045, "dead %d: %.3f m from the linen at %s" % [v, nearest, spot])
+		if v > 0:
+			continue
+		var tracks: BurialTracks = BurialTracks.all()        # and wherever else a clip has a hand that holds: when he turns about, in the swing
+		for act: StringName in BurialPair.ACTS:
+			for end: int in range(2):
+				var clip: StringName = BurialPair.clip_of(act, end as BurialPair.End)
+				for name_of: String in ["hand_l", "hand_r"] as Array[String]:
+					var worst: float = 0.0
+					for i: int in range(floori(length_of(clip) * 5.0)):
+						if tracks.value(clip, name_of, i * 0.2, 7) < 0.999 or tracks.value(clip, "dead", i * 0.2, 7) < 0.6:
+							continue
+						var fist: Vector3 = tracks.pose(clip, name_of, i * 0.2) * Vector3(BurialPair.FIST.x * (1.0 if name_of == "hand_l" else -1.0), BurialPair.FIST.y, 0.0)
+						var off: float = INF
+						for p: Vector3 in linen:
+							off = minf(off, p.distance_to(fist))
+						worst = maxf(worst, off)
+					assert_true(worst < 0.05, "%s: %s is %.3f m from the linen" % [clip, name_of, worst])
 	dead.queue_free()
 	await _tree.process_frame
 

@@ -4,9 +4,10 @@ extends CaptureRunner
 ## seconds: only what is kept is drawn.
 ##   godot --path . res://tools/forge/burial_pictures.tscn -- --out=<dir> --size=640x480 --shot=pits,common,props [--hour=10] [--rise=0.05,0.03]
 ## pits: a man's grave at each of --states=depth:fill:dead,...   common: the common grave at each of --states=depth:dead:earth[:covered],...
-## props: wrapped dead, bier with four, spades.   --views=yaw:height:distance:fov:aim_height:aim_x,...  (yaw 0 from the foot, 90 from the heap's side)
+## props: wrapped dead, bier with four, spades.   --views=yaw:height:distance:fov:aim_height:aim_x:aim_z,...  (yaw 0 from the foot, 90 from the heap's side)
 ## clips: --clips=Dig,... at --times=0,0.5,... on --id=en_villager_film,..., seen as `views` say; --pit=depth:fill puts them where GravePit.stand has them
 ## pairs: --acts=Lift,Carry,Lower,Swing at --times on --id=<head's>:<feet's>,...; --raised=0.5: the dead lies so high (a bier)
+## film: --parts=dig,pit,carry,lower,swing, 30 pictures a second (film_<part>_0000.jpg); --from=, --till= seconds of the part
 ## Files: <shot>_<state>_<view>.png.
 
 const PIT: PackedScene = preload("res://scenes/props/burial/grave_pit.tscn")
@@ -64,6 +65,9 @@ func _run_shots() -> void:
 				await _clips()
 			"pairs":
 				await _pairs()
+			"film":
+				for part: String in arg("parts", "dig,pit,carry,swing").split(","):
+					await _film(part)
 
 
 # ------------------------------------------------------------------------------------------------------------ the graves
@@ -232,6 +236,99 @@ func _pairs() -> void:
 				grave.free()
 
 
+## A part of the film: who does what where, and from where it is seen (camera, aim, fov).
+func _film(part: String) -> void:
+	var grave: BurialEarth = (COMMON if part == "swing" else PIT).instantiate() as BurialEarth
+	var pit: GravePit = grave as GravePit
+	world_root.add_child(grave)
+	var men: Array[CombatActor] = []
+	var pair: BurialPair = null
+	var dead: WrappedDead = null
+	var till: float = 3.4
+	var shot: PackedVector3Array = [Vector3(-3.1, 1.7, 1.9), Vector3(0.1, 0.65, 0.0), Vector3(48.0, 0.0, 0.0)]
+	var act: StringName = &""
+	match part:
+		"dig":
+			grave.depth = 0.30
+			men = [_digger("en_villager_film", pit, &"Dig", 0.0), _digger("en_folk_lad", pit, &"Dig_R", 1.7)]
+		"pit":
+			grave.depth = 0.86
+			till = 3.6
+			shot = [Vector3(-2.6, 2.1, -2.3), Vector3(0.1, 0.05, 0.1), Vector3(52.0, 0.0, 0.0)]
+			men = [_digger("en_folk_smith", pit, &"Dig_In_Pit", 0.2), _digger("en_folk_oldm", pit, &"Dig_Lean", 1.0)]
+			men[1].global_transform = Transform3D(Basis(Vector3.UP, 0.0), Vector3(-0.2, 0.0, 1.85))
+		"carry":
+			grave.depth = 1.0
+			till = 3.3
+			act = &"Carry"
+			shot = [Vector3(-3.6, 1.45, 0.7), Vector3(0.0, 0.8, 0.0), Vector3(46.0, 0.0, 0.0)]
+		"lower":
+			grave.depth = 1.0
+			till = 11.6
+			act = &"Lower"
+			shot = [Vector3(-3.3, 2.0, 1.6), Vector3(-0.3, 0.45, 0.0), Vector3(48.0, 0.0, 0.0)]
+		"swing":
+			grave.depth = 1.0
+			(grave as CommonGrave).dead = 7
+			till = 5.4
+			act = &"Swing"
+			shot = [Vector3(3.7, 1.9, 1.7), Vector3(0.35, 0.35, 0.0), Vector3(50.0, 0.0, 0.0)]
+			grave.transform = (grave as CommonGrave).swing_from(7).affine_inverse()
+	if act == &"Carry":
+		grave.position = Vector3(2.6, 0.0, 0.6)
+	_open_ground([_turned(grave.transform, grave.cut_rect())])
+	if act != &"":
+		var ids: Array[String] = ["en_villager_film", "en_folk_smith"]
+		if act == &"Swing":
+			ids.reverse()
+		for end: int in range(2):
+			men.append(_man(ids[end], BurialPair.place(act, end as BurialPair.End, Transform3D.IDENTITY)))
+			men[end].animator.play(BurialPair.clip_of(act, end as BurialPair.End))
+		dead = DEAD.instantiate() as WrappedDead
+		world_root.add_child(dead)
+		dead.position.y = WrappedDead.RESTS_M
+		pair = BurialPair.new()
+		world_root.add_child(pair)
+		pair.take(men[0], men[1], dead)
+	var from: float = arg("from", "0").to_float()
+	till = minf(till, arg("till", "99").to_float())
+	var mark: float = maxf(men[0].animator.marker_time(men[0].animator.current, &"release"), men[0].animator.marker_time(men[0].animator.current, &"down"))
+	var let_go: bool = false
+	point_camera(shot[0], shot[1], shot[2].x)
+	for i: int in range(ceili(till * 30.0)):
+		var t: float = float(i) / 30.0
+		if act == &"Carry":                              # from the left to the right, past the open grave
+			var frame: Transform3D = Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, -1.5 + t * BurialPair.CARRY_MPS))
+			for end: int in range(2):
+				men[end].global_transform = BurialPair.place(act, end as BurialPair.End, frame)
+		if act != &"" and mark > 0.0 and not let_go and men[0].animator.playhead() >= mark:
+			let_go = true
+			pair.let_go()
+			if act == &"Swing":
+				dead.throw(grave.transform * (grave as CommonGrave).landing(7))
+			else:
+				(grave as GravePit).dead = 1
+				dead.visible = false
+		if t >= from:
+			Engine.time_scale = 0.0
+			await _keep("film_%s_%04d.jpg" % [part, i])
+			Engine.time_scale = 1.0
+		await _run(men, 1.0 / 30.0)
+	for thing: Node in men:
+		thing.free()
+	for thing: Node in [pair, dead, grave] as Array[Node]:
+		if thing != null:
+			thing.free()
+
+
+func _digger(id: String, pit: GravePit, clip: StringName, at_s: float) -> CombatActor:
+	var who: CombatActor = _man(id, pit.stand(clip))
+	who.animator.start_s[clip] = at_s
+	who.animator.play(clip)
+	who.add_child(SPADE.instantiate())
+	return who
+
+
 ## A rectangle on the ground, moved and turned by a quarter.
 static func _turned(by: Transform3D, r: Rect2) -> Rect2:
 	var a: Vector3 = by * Vector3(r.position.x, 0.0, r.position.y)
@@ -288,8 +385,9 @@ func _views(base: String) -> void:
 		for q: String in view.split(":"):
 			v.append(q.to_float())
 		var yaw: float = deg_to_rad(v[0])
-		var aim: Vector3 = Vector3(v[5] if v.size() > 5 else 0.0, v[4] if v.size() > 4 else 0.0, 0.0)
-		point_camera(_look * Vector3(-sin(yaw) * v[2] if _look != Transform3D.IDENTITY else sin(yaw) * v[2], v[1], -cos(yaw) * v[2] if _look != Transform3D.IDENTITY else cos(yaw) * v[2]), _look * aim, v[3] if v.size() > 3 else 50.0)
+		var aim: Vector3 = Vector3(v[5] if v.size() > 5 else 0.0, v[4] if v.size() > 4 else 0.0, v[6] if v.size() > 6 else 0.0)
+		var out: float = -1.0 if _look != Transform3D.IDENTITY else 1.0
+		point_camera(_look * Vector3(out * sin(yaw) * v[2] + aim.x, v[1], out * cos(yaw) * v[2] + aim.z), _look * aim, v[3] if v.size() > 3 else 50.0)
 		await _keep("%s_%d.png" % [base, n])
 		n += 1
 
