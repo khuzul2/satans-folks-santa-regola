@@ -48,6 +48,7 @@ python tools/audio/make_talk_voices.py                            # what is miss
 python tools/audio/make_talk_voices.py --record --takes <folder>  # assets/audio/talk/<voice>/<words' md5>.ogg, manifest talk_voices_audio.json
 ```
 ElevenLabs text to speech (not deterministic; costs characters of the plan). Acting: `voices/directions.json`; voices: `voices/cast.json`. -20 LUFS, Satan -23.
+Children and youths: add `--model <folder of Qwen3-TTS-12Hz-1.7B-Base>`; that model runs here on the processor, free, about 15 s a line with the machine to itself (`child_voices.py`, voices in `voices/children/`).
 How the game finds and plays them: `studio/talk/reference.md`, "Voices".
 
 ## Recorded animals and voices (M1-20)

@@ -59,6 +59,8 @@ Source: http://mocap.cs.cmu.edu (BVH conversion: https://github.com/una-dinosaur
 
 The spoken lines in `assets/audio/talk/` are AI-generated with ElevenLabs text to speech (model eleven_v4, paid plan). The voices were designed from written descriptions; no real person's voice was cloned.
 
+The children's and youths' lines (`small_*`, `child_*` and `youth_*` there) are AI-generated with Qwen3-TTS 1.7B by Alibaba's Qwen team (Apache License 2.0, https://github.com/QwenLM/Qwen3-TTS), run by ourselves. Their voices, too, were designed from written descriptions; no child was recorded or cloned.
+
 ## Recorded animals and voices
 
 The recordings in `assets/audio/voices/` are edited (cut, faded, filtered, pitched, levelled) from the originals in `assets/library/`; `content_src/assets/manifest/voices_audio.json` names the source of every file.
