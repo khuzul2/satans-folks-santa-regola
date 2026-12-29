@@ -56,6 +56,9 @@ const DEFLECT: Array[float] = [0.0, 0.4, -0.4, 0.9, -0.9, 1.5, -1.5]
 const ASIDE_TURN: Array[float] = [0.0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4]
 const STEP_UP_M: float = 0.25
 const ROOF_M: float = 3.5
+const FEET_M: float = 0.26                   # from its middle to its fore and hind feet
+const LEAN_MOST: float = 0.35
+const LEAN_RATE: float = 10.0
 
 
 class Dog:
@@ -68,6 +71,10 @@ class Dog:
 	var at: Vector3 = Vector3.ZERO
 	var yaw: float = 0.0
 	var speed: float = 0.0
+	var slope: float = 0.0                   # radians its body leans with the ground, nose up
+	var laid_at: Vector3 = Vector3.INF       # where and how the ground was last asked
+	var laid_yaw: float = INF
+	var laid: float = 0.0
 	var mode: Mode = Mode.REST
 	var stage: Stage = Stage.NONE
 	var pose: Pose = Pose.DOWN
@@ -224,6 +231,7 @@ func _physics_process(delta: float) -> void:
 		var dt: float = d.since_s
 		d.since_s = 0.0
 		_step(d, dt)
+		_lie_of_land(d, dt)
 		if out != d.bird.visible:
 			d.bird.visible = out
 		var pose: bool = out and _poses(d.bird, d.at)
@@ -231,6 +239,19 @@ func _physics_process(delta: float) -> void:
 			d.bird.posed_tick = _tick_n
 		d.bird.tick(dt, pose)
 	_spent(t0)
+
+
+## Fore and hind feet on a slope: the body leans with it, a little late.
+func _lie_of_land(d: Dog, dt: float) -> void:
+	if d.at.distance_squared_to(d.laid_at) > 0.0025 or absf(angle_difference(d.yaw, d.laid_yaw)) > 0.05:
+		d.laid_at = d.at
+		d.laid_yaw = d.yaw
+		var fwd: Vector3 = CritterRules.forward(d.yaw) * FEET_M
+		var land: HeightField = HeightField.shared()
+		d.laid = atan2(land.height_at(d.at.x + fwd.x, d.at.z + fwd.z) - land.height_at(d.at.x - fwd.x, d.at.z - fwd.z), 2.0 * FEET_M)
+		d.laid = clampf(d.laid, -LEAN_MOST, LEAN_MOST)
+	d.slope = lerpf(d.slope, d.laid, 1.0 - exp(-LEAN_RATE * dt))
+	d.bird.transform = Transform3D(Basis(Vector3.UP, d.yaw) * Basis(Vector3.RIGHT, d.slope), d.at)
 
 
 ## As the hens (VillageCritters._due), thirty times a second and every tick only running; and fifteen times beyond MID_M.
