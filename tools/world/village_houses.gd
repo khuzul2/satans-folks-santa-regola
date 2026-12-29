@@ -68,7 +68,8 @@ static func build(b: VillageBuilder, s: Spec) -> float:
 	var ridge: float = _roof(b, s, top)
 	if s.shutters != "closed" and lit_share(s) > 0.0:
 		# A warm pool on the lane in front of the lit windows, no shadow.
-		b.lamp(Vector3(0.0, 1.7, z0 + 1.8), SPILL_COLOR, 1.8 + 0.6 * s.storeys, 9.0, "window_spill")
+		var spill: OmniLight3D = b.lamp(Vector3(0.0, 1.7, z0 + 1.8), SPILL_COLOR, 1.8 + 0.6 * s.storeys, 9.0, "window_spill")
+		spill.light_cull_mask &= ~HouseRoom.RENDER_LAYER      # not back into the room, through the wall
 	if s.chimney > 0:
 		var outside: int = mini(s.storeys, s.chimney) if s.thatch else s.chimney
 		for k: int in range(outside):
@@ -81,6 +82,7 @@ static func build(b: VillageBuilder, s: Spec) -> float:
 			b.skip(s.chimney - outside - 1)
 	b.inside(Vector3(0.0, top * 0.5, z0 - s.d * 0.5), Vector3(s.w - WALL_IN, top, s.d - WALL_IN))
 	HouseRooms.furnish(b, s)
+	b.bounce("home_" + s.poi.trim_prefix("poi_"))
 	return ridge
 
 

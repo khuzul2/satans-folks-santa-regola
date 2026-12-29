@@ -35,6 +35,9 @@ func _ready() -> void:
 	for node: Node in energies:
 		var lamp: OmniLight3D = node as OmniLight3D
 		var at: Vector3 = house.to_local(lamp.global_position)
+		var home: HouseRoom = lamp as HouseRoom
+		if home != null:                              # it stands in the middle by day; the bounce is that of its flame
+			at = home.flame_at + home.above()
 		lamps.append({"node": str(house.get_path_to(lamp)), "at": [at.x, at.y, at.z], "energy": energies[node]})
 	bin.close()
 	var text: FileAccess = FileAccess.open(out.path_join("geo.json"), FileAccess.WRITE)

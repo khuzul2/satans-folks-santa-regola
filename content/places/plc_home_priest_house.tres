@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"plc_home_priest_house"
 chunk = Vector2i(7, 7)
-position = Vector3(-35.893642, 2.2332873, -42.155636)
+position = Vector3(-35.893642, 2.233287, -42.155636)
 facing = -1.6581000000000001
 owner_id = &"npc_priest"
 trespass_from = 0.0

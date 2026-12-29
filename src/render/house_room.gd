@@ -4,6 +4,8 @@ extends OmniLight3D
 ## from the middle of the room, which follows the sky; once the house's windows are lit (NightLights) a flame, at the hearth or on the table. It
 ## lights only the "Room" mesh of its house (RENDER_LAYER, split off by tools/world/bake_buildings.gd), so nothing leaks through the
 ## walls. It is no lamp of the group `lamp`: stealth, waves and shades do not know it. Drawn only as near as the panes are clear.
+## P3-169: in the house whose baked bounce the shaders hold (RoomBounce.share_of) the daylight comes from there, through the windows, and
+## the flame casts the shadows of what stands in the room.
 
 enum Flame { NONE, CANDLE, HEARTH }
 
@@ -12,6 +14,7 @@ const CANDLE_SHADER: String = "res://shaders/candle_flame.gdshader"
 const HEARTH_SHADER: String = "res://shaders/flame.gdshader"
 const LIT_FROM: float = 0.05
 const HEARTH_CARDS: int = 3
+const SHADOW_FROM: float = 0.05
 
 @export var flame: Flame = Flame.NONE
 @export var flame_at: Vector3 = Vector3.ZERO     # the foot of the flame, in the frame of the house
@@ -20,6 +23,7 @@ const HEARTH_CARDS: int = 3
 static var _materials: Dictionary[Flame, ShaderMaterial] = {}      # held: a shader nobody holds is compiled again
 
 var tuning: HouseRoomTuning
+var fire: float = 0.0                 # what the flame gives now, without the day's share
 var _night: NightLights
 var _cards: Array[MeshInstance3D] = []
 var _seed: float = 0.0
@@ -31,6 +35,7 @@ func _ready() -> void:
 	tuning = load(HouseRoomTuning.PATH) as HouseRoomTuning
 	light_cull_mask = RENDER_LAYER
 	shadow_enabled = false
+	shadow_caster_mask = WorldEnvironmentController.SMALL_THINGS_LAYER      # the room's things (RoomShadow), not the house round them
 	light_specular = 0.0
 	omni_range = tuning.light_range_m
 	omni_attenuation = tuning.light_falloff
@@ -56,30 +61,36 @@ func _process(_delta: float) -> void:
 	var sky: float = 0.0
 	if controller != null and controller.last != null:
 		sky = DayWindow.sky_of(controller.last)
-	show_at(_night.level if _night != null else 0.0, sky, Time.get_ticks_msec() * 0.001)
+	show_at(_night.level if _night != null else 0.0, sky, Time.get_ticks_msec() * 0.001, RoomBounce.share_of(get_parent()))
 
 
-## The room when the house's windows are lit to `evening` (0 to 1), under a sky of brightness `sky` (linear), at `t` seconds.
-func show_at(evening: float, sky: float, t: float) -> void:
+## The room when the house's windows are lit to `evening` (0 to 1), under a sky of brightness `sky` (linear), at `t` seconds; `baked` is
+## how much of the daylight the baked bounce gives instead.
+func show_at(evening: float, sky: float, t: float, baked: float = 0.0) -> void:
 	var burns: float = evening if flame != Flame.NONE else 0.0
 	var hearth: bool = flame == Flame.HEARTH
 	FlameMotion.sample(t, _seed, FlameMotion.Kind.HEARTH if hearth else FlameMotion.Kind.CANDLE, _sample)
-	var fire: float = (tuning.hearth_energy if hearth else tuning.candle_energy) * burns * _sample.energy
-	var day: float = tuning.day_energy * sky * (1.0 - evening)
+	fire = (tuning.hearth_energy if hearth else tuning.candle_energy) * burns * _sample.energy * lerpf(1.0, tuning.shadowed, baked)
+	var day: float = tuning.day_energy * sky * (1.0 - evening) * (1.0 - baked)
 	light_energy = fire + day
 	visible = light_energy > 0.001
+	shadow_enabled = baked > SHADOW_FROM and fire > day
 	var warm: Color = FlameMotion.tint(tuning.hearth_color if hearth else tuning.candle_color, _sample.energy)
 	light_color = tuning.day_color.lerp(warm, fire / maxf(fire + day, 0.0001))
-	var above: Vector3 = Vector3(0.0, 0.35 if hearth else 0.16, 0.0)
 	var travel: Vector3 = _sample.offset
 	if flame == Flame.CANDLE and FlameMotion.drawn_now() > 0.0:
 		travel = FlameMotion.pulled_offset(global_position, travel, get_parent() as Node3D)
-	position = day_at.lerp(flame_at + above, burns) + travel * burns
+	position = day_at.lerp(flame_at + above(), burns) + travel * burns
 	for card: MeshInstance3D in _cards:
 		card.visible = burns > LIT_FROM
 		card.set_instance_shader_parameter(&"flame_lean",
 				_sample.lean if hearth else FlameMotion.pulled_lean(card.global_position, _sample.lean))
 		card.set_instance_shader_parameter(&"flame_stretch", _sample.height * lerpf(0.4, 1.0, burns))
+
+
+## Of the flame's light from its foot: a hearth's stands forward, or the piers would keep it from half of the room.
+func above() -> Vector3:
+	return Vector3(0.0, 0.35, 0.18) if flame == Flame.HEARTH else Vector3(0.0, 0.16, 0.0)
 
 
 func _make_flame() -> void:

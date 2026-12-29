@@ -14,6 +14,7 @@ const PATH: String = "res://content/light/house_rooms.tres"
 @export_group("Evening")
 @export var candle_energy: float = 5.5
 @export var hearth_energy: float = 10.0
+@export var shadowed: float = 1.35            # times as strong where it casts shadows: they take away a good part of it
 @export var candle_color: Color = Color(1.0, 0.62, 0.28)
 @export var hearth_color: Color = Color(1.0, 0.52, 0.2)
 @export var candle_size: Vector2 = Vector2(0.036, 0.085)

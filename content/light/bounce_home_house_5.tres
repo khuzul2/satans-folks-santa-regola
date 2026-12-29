@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RoomBounceDef" format=3]
+
+[ext_resource type="Script" path="res://src/render/room_bounce_def.gd" id="1_sedji"]
+[ext_resource type="ImageTexture3D" path="res://content/light/bounce_home_house_5_texture.res" id="2_1q2c1"]
+
+[resource]
+script = ExtResource("1_sedji")
+texture = ExtResource("2_1q2c1")
+box = AABB(-4.7, 0.23, -6.7, 9.4, 2.51, 5.3999996)
+hearth = NodePath("HouseRoom0")
+fire = 2.5
+sky = 8.0
+yields_m = 3.0
+ambient = 1.3

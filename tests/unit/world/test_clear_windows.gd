@@ -49,6 +49,9 @@ func test_every_house_has_clear_panes_and_a_room_behind_them() -> void:
 		assert_true(room.mesh.get_faces().size() / 3 > 1000, "%s is furnished" % id)
 		assert_true(room.layers & HouseRoom.RENDER_LAYER != 0, "%s: the room takes the light of the room" % id)
 		assert_true(_rooms(house).size() >= 1, "%s has a light" % id)
+		var shade: MeshInstance3D = room.get_node_or_null(^"RoomShadow") as MeshInstance3D
+		assert_not_null(shade, "%s: its things cast shadows" % id)
+		assert_eq(shade.layers, WorldEnvironmentController.SMALL_THINGS_LAYER, "%s: but none for sun and moon" % id)
 		house.free()
 
 
@@ -78,4 +81,20 @@ func test_a_room_is_grey_by_day_and_warm_by_night() -> void:
 	assert_true(room.light_energy > day, "the fire is brighter than the grey day")
 	room.show_at(0.0, 0.0, 1.0)
 	assert_false(room.visible, "dark before the lamps are lit and after they are out")
+	house.free()
+
+
+## P3-169: where the shaders hold the room's baked light, the day comes from there and the flame casts shadows; elsewhere as before.
+func test_the_baked_light_takes_the_place_of_the_grey_day() -> void:
+	var house: Node3D = _house("poi_house_2")
+	(Engine.get_main_loop() as SceneTree).root.add_child(house)
+	var room: HouseRoom = _rooms(house)[0]
+	room.show_at(0.0, DAY_SKY, 1.0, 1.0)
+	assert_false(room.visible, "no grey light from the middle of the room")
+	assert_almost(room.fire, 0.0)
+	room.show_at(1.0, 0.0, 1.0, 1.0)
+	assert_true(room.visible and room.shadow_enabled, "the fire casts shadows")
+	assert_almost(room.fire, room.light_energy, 0.001, "all of it is the flame")
+	room.show_at(1.0, 0.0, 1.0, 0.0)
+	assert_false(room.shadow_enabled, "not in a house farther off")
 	house.free()

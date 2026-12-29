@@ -15,6 +15,10 @@ const SMALL_TABLE: float = 0.95
 const CANDLE_HIGH: float = 0.125
 const SHELF_UP: float = 1.55
 const HEARTH: Vector3 = Vector3(1.5, 1.15, 0.7)
+const WALL_FACE: float = 0.2                 # the plaster between the beams, from the wall's grid line
+const JOIST_UNDER: float = 0.05              # the boards' under side below the storey's line
+const THING: String = "res://assets/forged/props/village/room_%s.glb"      # tools/forge/props/room.py
+const BOWL: String = "res://assets/forged/props/village/bowl.glb"
 
 
 static func furnish(b: VillageBuilder, s: VillageHouses.Spec) -> void:
@@ -31,7 +35,7 @@ static func furnish(b: VillageBuilder, s: VillageHouses.Spec) -> void:
 	if not small and s.chimney > 0 and s.chimney_x != 0.0:
 		bed_side = -signf(s.chimney_x)
 	_ceiling(b, s)
-	_bed(b, Vector3(bed_side * (half - IN - BED.x * 0.5), FLOOR, back + BED.y * 0.5 + 0.03), s.seed)
+	_bed(b, Vector3(bed_side * (half - IN - BED.x * 0.5), FLOOR, back + BED.y * 0.5 + 0.03))
 	var table: Vector3 = Vector3(open_side * (half - IN - 0.12 - TABLE.x * 0.5), FLOOR, front - (0.1 if small else 0.25) - table_long * 0.5)
 	_table(b, table, open_side, s.seed, table_long)
 	var chest_at: Vector3 = Vector3(bed_side * (half - IN - 0.3), FLOOR, back + BED.y + 0.55)
@@ -74,47 +78,41 @@ static func _light(b: VillageBuilder, s: VillageHouses.Spec, storey: int, flame:
 	room.owner = b.root
 
 
-## Boards under the roof: through a window one looked up into the bare inside of the tiles or the straw.
+## Boards under the roof: through a window one looked up into the bare inside of the tiles or the straw. Joists under these and under every
+## upper floor, across the room.
 static func _ceiling(b: VillageBuilder, s: VillageHouses.Spec) -> void:
 	for ix: int in range(s.w >> 1):
 		for iz: int in range(s.d >> 1):
 			b.mod("mk/floor-wood-dark", Vector3(-s.w * 0.5 + 1.0 + 2.0 * ix, 3.0 * s.storeys - 0.02, s.front_z - 1.0 - 2.0 * iz), 0.0)
+	for storey: int in range(1, s.storeys + 1):
+		for i: int in range(s.d - 1):
+			var z: float = s.front_z - 1.0 - i + 0.12 * (VillageBuilder.hash01(s.seed, 77, i, storey) - 0.5)
+			b.model(THING % ("beam_%d" % s.w), Vector3(0.0, 3.0 * storey - JOIST_UNDER, z), 0.0 if i % 2 == 0 else 180.0)
 
 
-## A plank frame on short posts, a straw tick, a blanket thrown back, a sack for a pillow. The head is at the back wall.
-static func _bed(b: VillageBuilder, at: Vector3, seed_value: int) -> void:
-	b.box(Vector3(BED.x, 0.12, BED.y), at + Vector3(0.0, 0.30, 0.0), "mat_planks")
-	for x: float in [-1.0, 1.0]:
-		b.box(Vector3(0.05, 0.2, BED.y), at + Vector3(x * (BED.x * 0.5 - 0.02), 0.38, 0.0), "mat_timber", 0.0, false)
-		for z: float in [-1.0, 1.0]:
-			b.box(Vector3(0.09, 0.34 if z > 0.0 else 0.8, 0.09), at + Vector3(x * (BED.x * 0.5 - 0.04), 0.17 if z > 0.0 else 0.4, z * (BED.y * 0.5 - 0.05)), "mat_timber", 0.0, false)
-	b.box(Vector3(BED.x, 0.38, 0.05), at + Vector3(0.0, 0.56, -BED.y * 0.5 + 0.04), "mat_planks", 0.0, false)
-	b.box(Vector3(BED.x - 0.1, 0.14, BED.y - 0.12), at + Vector3(0.0, 0.42, 0.0), "mat_inn_straw_tick", 0.6, false)
-	b.box(Vector3(BED.x + 0.02, 0.07, BED.y * 0.62), at + Vector3(0.01, 0.50, BED.y * 0.17), "mat_inn_wool", (VillageBuilder.hash01(seed_value, 72) - 0.5) * 5.0, false)
-	b.box(Vector3(BED.x * 0.6, 0.12, 0.34), at + Vector3(0.03, 0.54, -BED.y * 0.5 + 0.28), "mat_inn_sack", 7.0, false)
+## Plank frame, straw tick, blanket thrown back, a sack for a pillow. The head is at the back wall.
+static func _bed(b: VillageBuilder, at: Vector3) -> void:
+	b.model(THING % "bed", at, 0.0, Vector3(BED.x, 0.5, BED.y))
 
 
 static func _table(b: VillageBuilder, at: Vector3, side: float, seed_value: int, long: float) -> void:
 	var near: float = long / TABLE.z
-	for i: int in range(3):
-		b.box(Vector3(TABLE.x / 3.0 - 0.012, 0.045, long - 0.05 * VillageBuilder.hash01(seed_value, 73, i)),
-				at + Vector3((i - 1) * TABLE.x / 3.0, TABLE.y - 0.0225, 0.0), "mat_planks", 0.0, i == 1)
-	for z: float in [-1.0, 1.0]:
-		b.box(Vector3(TABLE.x - 0.1, 0.08, 0.07), at + Vector3(0.0, TABLE.y - 0.085, z * (long * 0.5 - 0.2 * near)), "mat_timber", 0.0, false)
-		for x: float in [-1.0, 1.0]:
-			b.box(Vector3(0.07, TABLE.y - 0.08, 0.07), at + Vector3(x * (TABLE.x * 0.5 - 0.09), (TABLE.y - 0.08) * 0.5, z * (long * 0.5 - 0.2 * near)), "mat_timber", 0.0, false)
+	b.model(THING % ("table" if long == TABLE.z else "table_small"), at, 0.0 if VillageBuilder.hash01(seed_value, 73) < 0.5 else 180.0, Vector3(TABLE.x, TABLE.y, long))
 	var top: Vector3 = at + Vector3(0.0, TABLE.y, 0.0)
 	b.mod("fp/candle-1", top + Vector3(-side * 0.05, 0.0, 0.12 * near))
 	b.mod("fp/mug", top + Vector3(-side * 0.18, 0.0, -0.22 * near), 200.0 * VillageBuilder.hash01(seed_value, 74))
-	b.mod("fp/table-plate", top + Vector3(-side * 0.15, 0.0, 0.45 * near), 0.0)
+	b.model(BOWL, top + Vector3(-side * 0.17, 0.0, 0.42 * near), 40.0)
+	b.model(BOWL, top + Vector3(side * 0.12, 0.0, 0.22 * near), 160.0)
 	b.mod("fp/vase-4", top + Vector3(side * 0.18, 0.0, -0.5 * near), 0.0, 0.55)
+	if long == TABLE.z:
+		b.model(THING % "bench", at + Vector3(-side * 0.56, 0.0, 0.03), 4.0 * (VillageBuilder.hash01(seed_value, 75) - 0.5), Vector3(0.27, 0.46, 1.2))
+		return
 	for i: int in range(2):
 		b.mod("fp/stool", at + Vector3(-side * 0.72, 0.0, (0.38 - 0.85 * i) * near), 35.0 * i + 90.0 * VillageBuilder.hash01(seed_value, 75, i), 0.85)
 
 
 static func _chest(b: VillageBuilder, at: Vector3, yaw: float) -> void:
-	b.box(Vector3(0.9, 0.42, 0.46), at + Vector3(0.0, 0.25, 0.0), "mat_planks", yaw)
-	b.box(Vector3(0.94, 0.06, 0.5), at + Vector3(0.0, 0.49, 0.0), "mat_timber", yaw, false)
+	b.model(THING % "chest", at, yaw, Vector3(0.94, 0.52, 0.5))
 
 
 ## Barrels or sacks and a bucket in the front corner beside the door, if that is wide enough.
@@ -137,27 +135,19 @@ static func _shelves(b: VillageBuilder, s: VillageHouses.Spec) -> void:
 			if VillageHouses.has_window(s, side, i, 0):
 				continue
 			var z: float = s.front_z - 1.0 - 2.0 * i if side == 1 else s.front_z - s.d + 1.0 + 2.0 * i
-			var at: Vector3 = Vector3(out * (s.w * 0.5 - 0.22), FLOOR + SHELF_UP, z)
-			var yaw: float = 270.0 if side == 1 else 90.0
-			b.mod("fp/shelf-simple", at, yaw)
-			var top: Vector3 = at + Vector3(-out * 0.19, 0.115, 0.0)
-			b.mod("fp/vase-4", top + Vector3(0.0, 0.0, -0.36), 0.0, 0.5)
-			b.mod("fp/pot-1", top + Vector3(0.0, 0.0, 0.02), 40.0, 0.5)
-			b.mod("fp/bottle-1", top + Vector3(0.02 * out, 0.0, 0.34), 0.0, 0.8)
+			b.model(THING % "shelf", Vector3(out * (s.w * 0.5 - WALL_FACE), FLOOR + SHELF_UP, z), 270.0 if side == 1 else 90.0)
 			break
 
 
-## A stone hearth under a hood on the back wall, open to the room. Returns the foot of its fire.
+## A stone hearth under a plastered hood on the back wall, open to the room. Returns the foot of its fire.
 static func _hearth(b: VillageBuilder, at: Vector3, storey: float) -> Vector3:
-	var stone: String = "mat_ruin_stone"
-	b.box(Vector3(HEARTH.x, 0.22, HEARTH.z + 0.25), at + Vector3(0.0, 0.11, (HEARTH.z + 0.25) * 0.5), stone)
+	b.model(THING % "hearth", at, 0.0, Vector3(HEARTH.x, 0.22, HEARTH.z + 0.25), 1.0, Vector3(0.0, 0.0, (HEARTH.z + 0.25) * 0.5))
 	for x: float in [-1.0, 1.0]:
-		b.box(Vector3(0.24, HEARTH.y, HEARTH.z), at + Vector3(x * (HEARTH.x * 0.5 - 0.12), HEARTH.y * 0.5, HEARTH.z * 0.5), stone)
-	b.box(Vector3(HEARTH.x - 0.4, HEARTH.y, 0.06), at + Vector3(0.0, HEARTH.y * 0.5, 0.05), "mat_black", 0.0, false)
-	b.box(Vector3(HEARTH.x + 0.12, 0.14, HEARTH.z + 0.08), at + Vector3(0.0, HEARTH.y + 0.07, HEARTH.z * 0.5 + 0.02), "mat_timber", 0.0, false)
-	b.box(Vector3(HEARTH.x * 0.72, storey - HEARTH.y - 0.25, HEARTH.z * 0.66), at + Vector3(0.0, (storey + HEARTH.y - 0.05) * 0.5, HEARTH.z * 0.33), stone)
-	for i: int in range(3):
-		b.box(Vector3(0.5, 0.085, 0.085), at + Vector3(0.02 * i, 0.265 + 0.055 * (i / 2), 0.32 + 0.11 * (i % 2) + 0.05 * (i / 2)), "mat_timber", 14.0 - 21.0 * i, false)
+		var pier: StaticBody3D = b.box(Vector3(0.24, HEARTH.y, HEARTH.z), at + Vector3(x * (HEARTH.x * 0.5 - 0.12), HEARTH.y * 0.5, HEARTH.z * 0.5), "mat_black")
+		pier.get_node(^"Mesh").free()                      # the forged stones are what one sees
+	b.box(Vector3(HEARTH.x - 0.3, HEARTH.y, 0.03), at + Vector3(0.0, HEARTH.y * 0.5, -0.02), "mat_black", 0.0, false)
+	var foot: float = HEARTH.y + 0.16
+	b.box(Vector3(HEARTH.x * 0.86, storey - foot, HEARTH.z * 0.72), at + Vector3(0.0, (storey + foot) * 0.5, HEARTH.z * 0.36), "mat_plaster")
 	b.mod("fp/cauldron", at + Vector3(HEARTH.x * 0.5 + 0.35, 0.0, 0.5), 0.0, 0.5)
 	return at + Vector3(0.0, 0.29, 0.38)
 
