@@ -88,7 +88,7 @@ static func meshes_of(root: Node3D) -> Array:
 		var mi: MeshInstance3D = node as MeshInstance3D
 		var parent: String = String(mi.get_parent().name)
 		var drawn: bool = parent == "Building" and mi.name == &"Mesh"
-		drawn = drawn or (mi.get_parent() == root and (mi.name == &"Shell" or mi.name == &"Chimney"))
+		drawn = drawn or (mi.get_parent() == root and (mi.name == &"Shell" or mi.name == &"Outside"))
 		drawn = drawn or String(root.name).begins_with("HideFrame")
 		if not drawn or mi.mesh == null:
 			continue

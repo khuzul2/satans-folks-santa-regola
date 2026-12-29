@@ -83,7 +83,8 @@ func test_the_room_has_its_own_surfaces() -> void:
 	var room: MeshInstance3D = place.get_node("Room") as MeshInstance3D
 	assert_eq(room.layers, RoomFlames.ROOM_LAYER)
 	var box: AABB = room.get_aabb()
-	assert_true(box.position.x > -0.2 and box.end.x < 4.2 and box.position.z > -6.2 and box.end.z < 0.2, "inside its walls: %s" % box)
+	# a ceiling board that runs on over the wall may show the room its edge: 5 cm more towards the loft than the wall is thick
+	assert_true(box.position.x > -0.25 and box.end.x < 4.2 and box.position.z > -6.2 and box.end.z < 0.2, "inside its walls: %s" % box)
 	var hearth: OmniLight3D = place.get_node("Lamps/Hearth") as OmniLight3D
 	assert_eq(hearth.light_cull_mask & RoomFlames.ROOM_LAYER, 0)
 	_done(place)

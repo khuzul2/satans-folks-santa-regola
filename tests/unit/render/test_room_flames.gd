@@ -346,5 +346,12 @@ static func _loose_vertices(mesh: Mesh) -> int:
 		var used: Dictionary[int, bool] = {}
 		for i: int in indices:
 			used[i] = true
+		var coarser: Array = RenderingServer.mesh_get_surface(mesh.get_rid(), surface).get("lods", [])
+		for entry: Variant in coarser:                # further away it draws these corners
+			var level: Dictionary = entry
+			var bytes: PackedByteArray = level["index_data"]
+			var wide: bool = points.size() > 65535
+			for at: int in range(0, bytes.size(), 4 if wide else 2):
+				used[bytes.decode_u32(at) if wide else bytes.decode_u16(at)] = true
 		loose += points.size() - used.size()
 	return loose

@@ -41,6 +41,8 @@ const TOWER_STRETCH: float = 1.85
 const CHIMNEY_FROM_M: float = 3.2
 const GROUND_HALF: int = 112
 const WINDOW_JOIN_M: float = 0.62
+const SHINGLES: String = "mat_house_wood"
+const INN_EAVES_M: float = 6.0                     # the inn's wood above it is its roof
 
 
 ## How one building is pulled out of shape.
@@ -114,7 +116,7 @@ class Town extends RefCounted:
 	var shape_at: Array[Transform3D] = []
 	var ground: ArrayMesh = null
 	var floor_shape: HeightMapShape3D = null
-	var inn_faces: PackedVector3Array = PackedVector3Array()    # the inn's shell, for candles on its roof
+	var inn_faces: PackedVector3Array = PackedVector3Array()    # the inn's shingles, for candles on them
 	var water_h: float = 0.0                 # the world height of the water (town y = 0)
 
 	func house(id: StringName) -> House:
@@ -393,10 +395,12 @@ static func _surface(t: Town, mi: MeshInstance3D, s: int, xf: Transform3D, house
 	if pane:
 		var panes_index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 		_find_panes(verts, normals, panes_index, found)
-	if house.id == &"poi_inn" and String(mi.name) == "Shell":
+	if house.id == &"poi_inn" and String(mi.name) == "Outside" and file == SHINGLES:
 		var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-		for i: int in index:
-			t.inn_faces.append(verts[i])
+		var upright: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]       # not bent yet
+		for i: int in range(0, index.size(), 3):
+			if upright[index[i]].y > INN_EAVES_M:
+				t.inn_faces.append_array([verts[index[i]], verts[index[i + 1]], verts[index[i + 2]]])
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	_append(into[key], arrays)

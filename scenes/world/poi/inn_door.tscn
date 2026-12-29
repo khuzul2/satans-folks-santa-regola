@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/world/props/door.tscn" id="1"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/poi/inn_door_leaf.res" id="2"]
+[ext_resource type="ArrayMesh" path="res://scenes/world/props/village_door_flat_leaf.res" id="2"]
 
 [sub_resource type="BoxShape3D" id="Panel"]
 size = Vector3(1.12, 2.12, 0.1)

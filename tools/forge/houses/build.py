@@ -15,13 +15,14 @@ from shapely.ops import unary_union
 import church
 import churchyard
 import flags
+import inn
 import layout
 import market_cross
 import masonry
 import nave
 import roof
-from layout import AGE_CHIMNEY, AGE_DOOR, AGE_PLAIN, AGE_WINDOW, DOOR_HEAD, MODULE_M, STOREY_M, WINDOW_HEAD
 import village_gate
+from layout import AGE_CHIMNEY, AGE_DOOR, AGE_PLAIN, AGE_WINDOW, DOOR_HEAD, MODULE_M, STOREY_M, WINDOW_HEAD
 from masonry import rect
 from mesh import Frame, Relief, Surface, beam, bends, fbm, lining, noise, panel, sheet, stone, sweep, torus
 
@@ -36,7 +37,7 @@ RUBBLE = Relief(os.path.join(ROOT, "content_src/houses/rubble_height.png"), 3.0,
 STRAYS = (0.012, 0.028, 0.055)            # metres the rubble's three levels of detail may stray from the photograph's relief
 BEHIND = -0.024                          # how deep the skin of rubble lies behind the dressed stones
 LIMED = ("poi_rectory", "poi_priest_house")      # their walls are masonry under lime plaster where the kit's are plain
-TIMBER_GABLE = ("poi_baker",)              # the others close theirs with boards
+TIMBER_GABLE = ("poi_baker", "poi_inn")              # the others close theirs with boards
 
 
 class Forge:
@@ -48,8 +49,8 @@ class Forge:
         self.plaster = Surface("mat_house_plaster")
         self.wood = Surface("mat_house_wood", grain=True)
         self.iron = Surface("mat_iron")
-
         self.bone = Surface("mat_house_bone")
+
     # -- marks -------------------------------------------------------------------------------------------------------------------
     def mark(self, wall, u, v):
         """The age mark of what stands at (u, v): soot over the opening of its module, damp at its foot."""
@@ -562,9 +563,9 @@ class Forge:
             self.chimney(at, wide, deep, high, at[1] < 0.5)
         if self.h.roof is not None:
             self.tiled()
-        return [self.rubble, self.stone, self.plaster, self.wood, self.iron]
         if self.h.id == "poi_smith":
             flags.smithy(self)
+        return [self.rubble, self.stone, self.plaster, self.wood, self.iron]
 
 
 def door_leaf(round_top):
@@ -636,16 +637,9 @@ def write(path, surfaces):
     return head
 
 
-def inn_chimney(f):
-    """The inn is still built of the kit (tools/world/build_inn.gd), which gave its great hearth no way out: a stack over the hearth, from the loft through
-    the tiles to a metre above the ridge."""
-    f.chimney((3.22, 9.6, -3.0), 0.96, 1.25, 3.15, False)
-    return [f.rubble, f.stone]
-
-
 # What has no plan of a house: its own module builds it.
 OWN = {"poi_church": lambda: church.build(Forge(church.house())), "poi_church_nave": lambda: nave.build(Forge(layout.House("nave", [], 1, [], 0.0, (), 2210))), "door_church": lambda: church.moving_door(Forge(layout.House("door", [], 1, [], 0.0, (), 118))),
-       "poi_inn_chimney": lambda: inn_chimney(Forge(layout.House("poi_inn_chimney", [], 0, [], 12.75, None, 477))),
+       "inn_house": lambda: inn.outside(Forge), "inn_rooms": lambda: inn.inside(Forge), "inn_boards": lambda: inn.boards(Forge),
        "poi_gate": lambda: village_gate.build(Forge(layout.House("poi_gate", [], 0, [], 0.0, None, 1180))),
        "poi_square": lambda: market_cross.build(Forge(layout.House("poi_square", [], 0, [], 0.0, None, 902))),
        "poi_church__yard": lambda: churchyard.build(Forge(layout.House("yard", [], 0, [], 0.0, None, 3311)), os.environ.get("YARD_FENCE", "wood"))}

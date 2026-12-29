@@ -4,12 +4,12 @@ extends Node
 ## Run: python tools/gd.py tool res://tools/world/build_inn.tscn      (idempotent; rewrites its outputs)
 ##
 ## The layout below is data: modules on the 2 m grid (floor and wall centres on odd/even metres as in the
-## kit), props, lights. Every static module mesh is merged BY MATERIAL into one ArrayMesh (the whole inn
-## is ~12 draw calls instead of ~300) and every collision face of the modules into one trimesh; both
-## are saved next to the scene. Doors, the chest, the washbasin, the bed's SleepSpot, lamps and the
+## kit), props, lights. Of the house's modules only the collision is kept, every face in one trimesh; what one
+## sees of the house is forged (tools/forge/houses/inn.py): "Outside", and the rooms, split by the light that
+## reaches them. All is merged by material and saved next to the scene. Doors, the chest, the washbasin, the bed's SleepSpot, lamps and the
 ## indoor volume stay live nodes. Outputs, all under scenes/world/poi/:
 ##   poi_inn.tscn  poi_inn_shell.res  poi_inn_faces.res  poi_gate.tscn  poi_gate_shell.res
-##   inn_door.tscn  inn_door_leaf.res  inn_chest.tscn  poi_inn_things_*.res
+##   inn_door.tscn  inn_chest.tscn  poi_inn_things_*.res  poi_inn_outside.res  poi_inn_shadow.res  inn_window_boards.res
 ## Local frame of the inn: front (door) wall on z=0 facing +Z, building extends to z=-8, x from -6 to 4.
 ## The place is turned by "yaw" in pois.json so the door faces the lane.
 
@@ -26,6 +26,8 @@ const STAIR_X: float = -4.8
 const STAIR_Z: float = -3.3
 const FY: float = 0.06            # ground-floor level above the terrain (a 6 cm doorstep: the player steps it)
 const UY: float = 3.0             # upper floor
+const NOOK_AT: Vector3 = Vector3(-4.85, 1.39, -7.5)      # boarded up below the stair's landing
+const NOOK: Vector3 = Vector3(1.86, 2.78, 0.62)
 const AMBER: Color = Color(0.851, 0.541, 0.227)   # #D98A3A
 
 const WINDOW_GLASS: String = "res://scenes/world/buildings/inn_window_glow.tres"
@@ -35,6 +37,8 @@ const GATE_FOG_SHARE: float = 0.58     # the gate point in fog weather stands as
 const LANTERN_COLOR: Color = Color(1.0, 0.46, 0.14)    # as the village's lanterns (window_glow.tres)
 const LANTERN_HEAD: float = 0.18     # half width of the glass at its top
 const LANTERN_FOOT: float = 0.13     # and at its foot
+const FOOT_FROM: float = -0.6     # the rooms' shadow goes this far into the ground
+const FOOT_TO: float = 0.08       # and up to the floor
 const LANTERN_HIGH: float = 0.5
 const LANTERN_RING: float = 0.60      # where the first link of its chain hangs in the ring of its hat, above the middle of the glass
 const DOOR_SCENE: String = "res://scenes/world/props/door.tscn"
@@ -45,6 +49,9 @@ const WASHBASIN_SCENE: String = "res://scenes/props/forged/washbasin.tscn"
 const INN_OWN: Dictionary[String, String] = {"_bench_unrigged": "tavern_bench", "_stool_unrigged": "tavern_stool"}
 const TAPROOM: StringName = &"Taproom"
 const THINGS_END_M: float = 40.0      # beyond it no window shows them
+const ROOMS_END_M: float = 46.0       # nor the walls and floors round them
+const ROOF: String = STRUCT % "roof-round-tiles-8x10"
+const ROOF_AT: Vector3 = Vector3(-1.0, 2.0 * UY + 0.596, -4.0)
 
 # --- merge state ---
 var _surf: Dictionary = {}                  # Material -> SurfaceTool
@@ -92,9 +99,9 @@ func _xf(pos: Vector3, yaw_deg: float = 0.0) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, deg_to_rad(yaw_deg)), pos)
 
 
-## Puts one kit module (a .glb scene) into the merge: meshes by material, collision into the trimesh /
-## the convex list. `flip` turns it upside down (a floor tile used as a ceiling: no collision).
-func _put(path: String, pos: Vector3, yaw_deg: float = 0.0, flip: bool = false, collide: bool = true) -> void:
+## One kit module (a .glb scene): its collision goes into the trimesh / the convex list. A piece of furniture is drawn too, as its forged one;
+## a part of the house is not, the forged house stands in its place.
+func _put(path: String, pos: Vector3, yaw_deg: float = 0.0) -> void:
 	var packed: PackedScene = load(path) as PackedScene
 	if packed == null:
 		push_error("BuildInn: cannot load %s" % path)
@@ -102,14 +109,10 @@ func _put(path: String, pos: Vector3, yaw_deg: float = 0.0, flip: bool = false, 
 		return
 	var root: Node3D = packed.instantiate() as Node3D
 	var xf: Transform3D = _xf(pos, yaw_deg)
-	if flip:
-		xf.basis = xf.basis * Basis(Vector3.RIGHT, PI)
 	var forged: Mesh = _forged_for(path)
 	if forged != null:
 		_put_thing(forged, xf)
-		_collect(root, xf, collide, false)
-	else:
-		_collect(root, xf, collide and not flip)
+	_solids(root, xf)
 	root.free()
 
 
@@ -148,34 +151,38 @@ func _put_thing(mesh: Mesh, xf: Transform3D) -> void:
 	_tris += float(InnDressing.triangles_of(mesh))
 
 
-func _collect(node: Node, parent_xf: Transform3D, collide: bool, drawn: bool = true) -> void:
+func _solids(node: Node, parent_xf: Transform3D) -> void:
+	var xf: Transform3D = parent_xf
+	var n3: Node3D = node as Node3D
+	if n3 != null:
+		xf = parent_xf * n3.transform
+	var cs: CollisionShape3D = node as CollisionShape3D
+	if cs != null and cs.shape != null:
+		_add_shape(cs.shape, xf)
+	for c: Node in node.get_children():
+		_solids(c, xf)
+
+
+## Of the kit's roof its boards and rafters, seen from below the eaves; the shingles over them are forged.
+func _under_the_roof(node: Node, parent_xf: Transform3D, into: Dictionary) -> void:
 	var xf: Transform3D = parent_xf
 	var n3: Node3D = node as Node3D
 	if n3 != null:
 		xf = parent_xf * n3.transform
 	var mi: MeshInstance3D = node as MeshInstance3D
-	if mi != null and mi.mesh != null and drawn:
-		_tris += float(mi.mesh.get_faces().size()) / 3.0
+	if mi != null and mi.mesh != null:
 		for s: int in range(mi.mesh.get_surface_count()):
-			var mat: Material = mi.mesh.surface_get_material(s)
-			if mat == null:
-				mat = _m("mat_inn_plaster")   # PM1-R4-F: yellowed, stained, damp-footed (tools/forge/forge_inn_plaster.py)
-			if mat == _m("mat_glass"):
+			if mi.mesh.surface_get_material(s) == _m("mat_slate_roof"):
 				continue
-			if mat == _m("mat_plaster"):
-				mat = _m("mat_inn_plaster")   # PM1-R4-F: every kit wall of the inn, inside and out
-			elif mat == _m("mat_timber"):
-				mat = _m("mat_inn_wood_aged")
-			var st: SurfaceTool = _surf_for(mat)
-			if mat == _m("mat_slate_roof") and mi.mesh.resource_path.contains(WornTiles.ROOF):
-				st.append_from(WornTiles.worn(mi.mesh, s), 0, xf)   # MOOD-7: slipped and missing tiles along the eaves
-				continue
+			var wood: Material = _m("mat_inn_wood_aged")
+			if not into.has(wood):
+				var made: SurfaceTool = SurfaceTool.new()
+				made.begin(Mesh.PRIMITIVE_TRIANGLES)
+				into[wood] = made
+			var st: SurfaceTool = into[wood]
 			st.append_from(mi.mesh, s, xf)
-	var cs: CollisionShape3D = node as CollisionShape3D
-	if cs != null and collide and cs.shape != null:
-		_add_shape(cs.shape, xf)
 	for c: Node in node.get_children():
-		_collect(c, xf, collide, drawn)
+		_under_the_roof(c, xf, into)
 
 
 func _surf_for(mat: Material) -> SurfaceTool:
@@ -209,24 +216,6 @@ func _box(center: Vector3, size: Vector3, mat: Material, yaw_deg: float = 0.0, c
 		_shapes.append({"shape": bs, "xf": xf})
 
 
-func _cyl(center: Vector3, radius: float, height: float, mat: Material, collide: bool = true) -> void:
-	var cm: CylinderMesh = CylinderMesh.new()
-	cm.top_radius = radius
-	cm.bottom_radius = radius
-	cm.height = height
-	cm.radial_segments = 8
-	cm.rings = 1
-	var xf: Transform3D = _xf(center)
-	_surf_for(mat).append_from(cm, 0, xf)
-	_tris += 16.0
-	if collide:
-		var cp: CylinderShape3D = CylinderShape3D.new()
-		cp.radius = radius
-		cp.height = height
-		_shapes.append({"shape": cp, "xf": xf})
-
-
-## Geometry for an own-material mesh (emissive glass, mirror): its own MeshInstance3D, one draw call.
 func _special_for(key: StringName, mat: Material) -> SurfaceTool:
 	if not _special.has(key):
 		var st: SurfaceTool = SurfaceTool.new()
@@ -312,11 +301,8 @@ func _day_window(root: Node, room: DayWindowRoom) -> void:
 	dust.position = room.dust_at
 	_node(holder, root, dust, "Dust")
 	for at: Vector4 in room.boards:
-		var board: QuadMesh = QuadMesh.new()
-		board.size = Vector2(1.3, 1.4)
-		board.material = _m("mat_inn_wood_aged")
 		var shutter: MeshInstance3D = MeshInstance3D.new()
-		shutter.mesh = board
+		shutter.mesh = load(OUT + "inn_window_boards.res") as Mesh
 		shutter.position = Vector3(at.x, at.y, at.z)
 		shutter.rotation_degrees.y = at.w
 		shutter.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
@@ -430,24 +416,19 @@ func _report_ground() -> void:
 
 # ------------------------------------------------------------------------------ door leaf and chest
 
-## Merges every mesh of a kit scene with its node transforms baked in (the glb's own rotation included).
-func _mesh_of(path: String) -> Mesh:
-	var root: Node = (load(path) as PackedScene).instantiate()
-	var saved: Dictionary = _surf
-	_surf = {}
-	_collect(root, Transform3D.IDENTITY, false)
-	var out: ArrayMesh = _commit_surfaces()
-	_surf = saved
-	root.free()
-	return out
-
-
 func _make_leaf_and_chest() -> void:
-	_save(_mesh_of(STRUCT % "door-1-flat"), "inn_door_leaf.res")
+	var boards: ArrayMesh = ArrayMesh.new()
+	for part: Dictionary in _surfaces_of(HouseShell.of("inn_boards")):
+		var arrays: Array = part["arrays"]
+		var lods: Dictionary = part["lods"]
+		boards.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods)
+		var wears: Material = part["material"]
+		boards.surface_set_material(boards.get_surface_count() - 1, wears)
+	_save(boards, "inn_window_boards.res")
 	var door: String = """[gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/world/props/door.tscn" id="1"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/poi/inn_door_leaf.res" id="2"]
+[ext_resource type="ArrayMesh" path="res://scenes/world/props/village_door_flat_leaf.res" id="2"]
 
 [sub_resource type="BoxShape3D" id="Panel"]
 size = Vector3(1.12, 2.12, 0.1)
@@ -510,9 +491,10 @@ func _build_inn() -> bool:
 	_furniture_ground()
 	_furniture_upper()
 	_lantern_pole()
-	var shell_mesh: ArrayMesh = _commit_surfaces()
+	var core: ArrayMesh = _commit_surfaces()
 	# the fireplace, the ceiling over the taproom and the rented room are meshes of their own: the hearth lights them apart
-	var parts: Array[ArrayMesh] = InnDressing.split_shell(shell_mesh, _commit_special(&"HearthFire").get_aabb())
+	var inside: HouseShell = HouseShell.of("inn_rooms")
+	var parts: Array[ArrayMesh] = InnDressing.split_shell(core, _commit_special(&"HearthFire").get_aabb(), _surfaces_of(inside))
 	var shell: Resource = _save(parts[0], "poi_inn_shell.res")
 	var fireplace: Resource = _save(parts[1], "poi_inn_fireplace.res")
 	var ceiling: Resource = _save(parts[2], "poi_inn_ceiling.res")
@@ -524,22 +506,23 @@ func _build_inn() -> bool:
 	var faces_shape: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
 	faces_shape.set_faces(_faces)
 	var faces_res: Resource = _save(faces_shape, "poi_inn_faces.res")
-	print("[BUILD] inn triangles=%d collision_faces=%d convex_shapes=%d surfaces=%d" % [
-		_tris, float(_faces.size()) / 3.0, _shapes.size(), shell_mesh.get_surface_count()])
+	print("[BUILD] inn things' triangles=%d collision_faces=%d convex_shapes=%d" % [_tris, float(_faces.size()) / 3.0, _shapes.size()])
 
 	var root: Node3D = Node3D.new()
 	root.name = "PoiInn"
 	var shell_node: MeshInstance3D = MeshInstance3D.new()
 	shell_node.mesh = shell as Mesh
-	shell_node.set_meta(InnDressing.TRIANGLES, InnDressing.triangles_of(shell_mesh))    # the parts must add up to this
+	shell_node.set_meta(InnDressing.TRIANGLES, InnDressing.triangles_of(core) + InnDressing.triangles_of(inside.mesh()))    # the parts must add up to this
 	_node(root, root, shell_node, "Shell")
 	_shell_part(root, fireplace as Mesh, InnDressing.FIREPLACE_NAME, RoomFlames.FIREPLACE_LAYER)
 	_shell_part(root, ceiling as Mesh, InnDressing.CEILING_NAME, RoomFlames.CEILING_LAYER)
 	for i: int in range(rooms.size()):
 		_shell_part(root, room_meshes[i] as Mesh, rooms[i].part, rooms[i].layer)
-	var chimney: MeshInstance3D = MeshInstance3D.new()
-	chimney.mesh = _save(HouseShell.of("poi_inn_chimney").mesh(), "poi_inn_chimney.res") as Mesh      # python3 tools/forge/houses/build.py poi_inn_chimney
-	_node(root, root, chimney, "Chimney")
+	for n: Node in root.get_children():       # so far the rooms alone
+		var part: MeshInstance3D = n as MeshInstance3D
+		part.visibility_range_end = ROOMS_END_M
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_house(root, inside)
 	for room: StringName in _things:
 		var things: MeshInstance3D = MeshInstance3D.new()
 		things.mesh = _save(_commit_surfaces(_things[room]), "poi_inn_things_%s.res" % String(room).to_snake_case()) as Mesh
@@ -576,6 +559,71 @@ func _build_inn() -> bool:
 	err = ResourceSaver.save(packed, OUT + "poi_inn.tscn")
 	root.free()
 	return err == OK
+
+
+## What one sees of the house from the lane, and what of its rooms casts a shadow: their coarsest level, one plain mesh.
+func _house(root: Node, inside: HouseShell) -> void:
+	var walls: HouseShell = HouseShell.of("inn_house")           # python3 tools/forge/houses/build.py inn_house inn_rooms inn_boards
+	for part: HouseShell.Part in walls.parts:
+		for i: int in range(part.marks.size()):
+			part.marks[i].x = -part.marks[i].x                   # it ages by day only, like the other houses under shingles
+	var seen: ArrayMesh = walls.mesh()
+	var under: Dictionary = {}
+	var roof: Node = (load(ROOF) as PackedScene).instantiate()
+	_under_the_roof(roof, _xf(ROOF_AT, 90.0), under)
+	roof.free()
+	for wood: Material in under:
+		var st: SurfaceTool = under[wood]
+		st.index()
+		st.commit(seen)
+		seen.surface_set_material(seen.get_surface_count() - 1, wood)
+	var outside: MeshInstance3D = MeshInstance3D.new()
+	outside.mesh = _save(seen, "poi_inn_outside.res") as Mesh
+	outside.layers = InnDressing.OUTSIDE_LAYER
+	_node(root, root, outside, "Outside")
+	var points: PackedVector3Array = PackedVector3Array()
+	var indices: PackedInt32Array = PackedInt32Array()
+	for part: HouseShell.Part in inside.parts:
+		var coarse: PackedInt32Array = part.indices
+		if not part.lods.is_empty():
+			coarse = part.lods[part.lods.keys().max()]
+		var renumber: Dictionary[int, int] = {}
+		for i: int in coarse:
+			if not renumber.has(i):
+				renumber[i] = points.size()
+				points.append(part.verts[i])
+			indices.append(renumber[i])
+	# Within the walls down into the ground, or the hearth shines out under them.
+	var ring: Array[Vector2] = [Vector2(-5.9, -0.1), Vector2(3.9, -0.1), Vector2(3.9, -7.9), Vector2(-5.9, -7.9)]
+	for i: int in range(ring.size()):
+		var a: Vector2 = ring[i]
+		var b: Vector2 = ring[(i + 1) % ring.size()]
+		var first: int = points.size()
+		points.append_array([Vector3(a.x, FOOT_FROM, a.y), Vector3(b.x, FOOT_FROM, b.y), Vector3(b.x, FOOT_TO, b.y), Vector3(a.x, FOOT_TO, a.y)])
+		indices.append_array([first, first + 1, first + 2, first, first + 2, first + 3])
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var casts: ArrayMesh = ArrayMesh.new()
+	casts.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	casts.surface_set_material(0, load(ShadowPieces.PLAIN[BaseMaterial3D.CULL_DISABLED]) as Material)
+	var shade: MeshInstance3D = MeshInstance3D.new()
+	shade.mesh = _save(casts, "poi_inn_shadow.res") as Mesh
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	shade.visibility_range_end = ROOMS_END_M
+	_node(root, root, shade, "RoomShadow")
+	print("[BUILD] inn outside=%d rooms=%d their shadow=%d triangles" % [InnDressing.triangles_of(seen), InnDressing.triangles_of(inside.mesh()), indices.size() / 3])
+
+
+## The surfaces of a shell that stands indoors: without the marks of a wall in the weather (house_age.gdshaderinc).
+func _surfaces_of(shell: HouseShell) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for part: HouseShell.Part in shell.parts:
+		var arrays: Array = part.arrays()
+		arrays[Mesh.ARRAY_TEX_UV2] = null
+		out.append({"arrays": arrays, "lods": part.lods, "material": VillageBuilder.material(part.material)})
+	return out
 
 
 func _slab(center: Vector3, size: Vector3) -> void:
@@ -632,7 +680,7 @@ func _wall(kind: String, x: float, z: float, yaw: float, y: float, brick: bool) 
 func _glow(x: float, z: float, yaw: float, y: float, win: String) -> void:
 	var maker: VillageBuilder = VillageBuilder.new("Pane")
 	var pane: MeshInstance3D = maker.window_pane("mk/" + win, Vector3.ZERO, 0.0, null)
-	_special_for(&"WindowGlow", load(WINDOW_GLASS) as Material).append_from(pane.mesh, 0, _xf(Vector3(x, y, z), yaw))
+	_special_for(&"WindowGlow", load(WINDOW_GLASS) as Material).append_from(pane.mesh, 0, _xf(Vector3(x, y, z), yaw).translated_local(Vector3(0.0, 0.0, -HouseShell.PANE_IN_M)))
 	maker.root.free()
 
 
@@ -657,12 +705,6 @@ func _ground_floor() -> void:
 	for x: int in XS:
 		for z: int in ZS:
 			_put(STRUCT % "floor-uneven-brick", Vector3(x, FY, z))
-	# ceiling of the common room: the upper floor's underside (tiles turned over), open over the stair
-	for x: int in XS:
-		for z: int in ZS:
-			if x == -5 and z <= -5:
-				continue          # open above the stair
-			_put(STRUCT % "floor-wood-dark", Vector3(x, UY - 0.02, z), 0.0, true)
 	_wall_row([[-5, "window-wide-flat"], [-3, "window-wide-flat"], [-1, "door-flat"], [1, "window-wide-flat"], [3, "window-wide-flat"]], 0.0, 0.0, true, 0.0, true)
 	_wall_row([[-5, "straight"], [-3, "window-thin-round"], [-1, "straight"], [1, "window-wide-flat"], [3, "straight"]], -8.0, 180.0, true, 0.0, true)
 	_wall_row([[-7, "straight"], [-5, "straight"], [-3, "window-wide-round"], [-1, "straight"]], -6.0, -90.0, false, 0.0, true)
@@ -671,8 +713,8 @@ func _ground_floor() -> void:
 	# the stair: along the west wall rising north, stringer toward the room, foot open to the room
 	# Collision is a ramp, not the treads: the kit's treads are 0.30 m deep, too short for the player's
 	# step assist (a riser two treads ahead blocks its look-ahead). The ramp runs through the treads.
-	_put(STRUCT % "stair-interior-solid", Vector3(STAIR_X, 0.0, STAIR_Z), 0.0, false, false)
 	_stair_ramp()
+	_slab(NOOK_AT, NOOK)
 
 
 func _upper_floor() -> void:
@@ -685,10 +727,6 @@ func _upper_floor() -> void:
 	# only) keeps rays and the player from finding them. Open over the stairwell (x -6..-4, z -8..-4).
 	_slab(Vector3(0.0, UY - 0.03, -4.0), Vector3(8.0, 0.06, 8.0))
 	_slab(Vector3(-5.0, UY - 0.03, -2.0), Vector3(2.0, 0.06, 4.0))
-	# ceiling of the upper rooms: the roof space above stays closed
-	for x: int in XS:
-		for z: int in ZS:
-			_put(STRUCT % "floor-wood-dark", Vector3(x, 2.0 * UY - 0.02, z), 0.0, true)
 	# outer walls, plaster
 	_wall_row([[-5, "window-wide-flat"], [-3, "straight"], [-1, "window-wide-flat"], [1, "window-wide-flat"], [3, "window-wide-flat"]], 0.0, 0.0, true, UY, false)
 	_wall_row([[-5, "straight"], [-3, "straight"], [-1, "straight"], [1, "window-wide-flat"], [3, "straight"]], -8.0, 180.0, true, UY, false)
@@ -706,7 +744,7 @@ func _upper_floor() -> void:
 
 
 func _roof() -> void:
-	_put(STRUCT % "roof-round-tiles-6x10", Vector3(-1.0, 2.0 * UY + 0.856, -4.0), 90.0)
+	_put(ROOF, ROOF_AT, 90.0)
 	_put(STRUCT % "roof-front-brick8", Vector3(-6.0, 2.0 * UY + 0.1, -4.0), -90.0)
 	_put(STRUCT % "roof-front-brick8", Vector3(4.0, 2.0 * UY + 0.1, -4.0), 90.0)
 
@@ -802,11 +840,11 @@ func _rough_bed(at: Vector3) -> void:
 
 
 func _lantern_pole() -> void:
-	var timber: Material = _m("mat_timber")
-	var iron: Material = _m("mat_iron")
-	var base: Vector3 = Vector3(2.2, 0.0, 3.4)
-	_cyl(base + Vector3(0.0, 2.3, 0.0), 0.09, 4.6, timber)
-	_box(base + Vector3(-0.55, 4.45, 0.0), Vector3(1.2, 0.1, 0.1), timber, 0.0, false)
+	var base: Vector3 = Vector3(2.2, 0.0, 3.4)      # the trunk and its arm are forged with the house (tools/forge/houses/inn.py)
+	var trunk: CylinderShape3D = CylinderShape3D.new()
+	trunk.radius = 0.09
+	trunk.height = 4.6
+	_shapes.append({"shape": trunk, "xf": _xf(base + Vector3(0.0, 2.3, 0.0))})
 	var lamp_c: Vector3 = base + Vector3(-1.05, 3.72, 0.0)
 	# PM1-F2: it must read at 60 m on a dark road (the far card does that: _lantern_far).
 	_iron_lantern(lamp_c, 4.4)
@@ -959,6 +997,8 @@ func _inn_nodes(root: Node3D) -> void:
 	_lamp(lamps, root, "Corridor", Vector3(1.0, UY + 2.2, -7.0), 0.5, 4.5)
 	_lamp(lamps, root, "StairFoot", Vector3(-3.4, FY + 1.9, -2.6), 0.6, 5.5)
 	_lamp(lamps, root, "StairTop", Vector3(-4.2, UY + 2.0, -6.4), 0.5, 4.5)
+	for lamp: Node in lamps.get_children():       # the rooms' shadow stands for the house
+		(lamp as Light3D).shadow_caster_mask &= ~InnDressing.OUTSIDE_LAYER
 	var pole_light: OmniLight3D = _lamp(lamps, root, "LanternPole", Vector3(1.15, 3.72, 3.4), 3.2, 60.0)
 	pole_light.name = "LanternPole"
 	var far: LanternFar = _lantern_far(root, pole_light.position, Vector2(0.75, 0.9), 6.5, Vector2(26.0, 50.0))

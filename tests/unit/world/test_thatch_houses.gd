@@ -12,8 +12,8 @@ const THATCH: String = "mat_thatch"
 const TILES: String = "mat_slate_roof"
 const SHINGLES: String = "mat_house_wood"
 const SHINGLES_RISE: float = 4.8        # from the walls' top to the ridge
-const INN: String = "res://scenes/world/poi/poi_inn_shell.res"
-const KIT_ROOF: String = "res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_roof-round-tiles-6x10_unrigged.glb"
+const INN: String = "res://scenes/world/poi/poi_inn_outside.res"
+const INN_ROOMS: String = "res://scenes/world/poi/poi_inn_shell.res"
 const MATERIALS: String = "res://assets/forged/materials/"
 const ROOM: String = "res://scenes/world/buildings/%s_room.res"
 const PANE: String = "res://scenes/world/buildings/clear_window_glow.tres"
@@ -56,7 +56,8 @@ func test_the_listed_houses_and_no_others_are_thatched() -> void:
 		var wood: AABB = _box(parts[SHINGLES])
 		assert_true(wood.end.y > STOREY + SHINGLES_RISE, "%s has shingles up to its ridge (%.2f)" % [id, wood.end.y])
 	var inn: Dictionary[String, PackedVector3Array] = _parts(INN)
-	assert_true(inn.has(TILES) and not inn.has(THATCH), "the inn keeps its tiles")
+	assert_false(inn.has(TILES) or inn.has(THATCH), "the inn is shingled too")
+	assert_true(_box(inn[SHINGLES]).end.y > 2.0 * STOREY + SHINGLES_RISE, "up to its ridge")
 
 
 func test_each_roof_sits_on_its_walls() -> void:
@@ -228,7 +229,7 @@ func test_only_the_inn_ages_without_a_mark() -> void:
 
 
 func test_what_a_kit_mesh_brings_along_is_no_mark() -> void:
-	# build_inn.gd appends kit meshes as they are, with a UV2 of their own: it must lie below the threshold, every real mark above.
+	# Kit meshes bring a UV2 of their own: it must lie below the threshold, every real mark above.
 	var code: String = FileAccess.get_file_as_string("res://shaders/inc/house_age.gdshaderinc")
 	var value: RegExMatch = RegEx.create_from_string("const float AGE_MARKED = ([0-9.]+);").search(code)
 	assert_true(value != null, "the shader names its threshold")
@@ -236,7 +237,7 @@ func test_what_a_kit_mesh_brings_along_is_no_mark() -> void:
 	if value == null:
 		return
 	var threshold: float = value.get_string(1).to_float()
-	var inn: ArrayMesh = load(INN) as ArrayMesh
+	var inn: ArrayMesh = load(INN_ROOMS) as ArrayMesh
 	var highest: float = 0.0
 	for s: int in range(inn.get_surface_count()):
 		var raw: Variant = inn.surface_get_arrays(s)[Mesh.ARRAY_TEX_UV2]
@@ -244,7 +245,16 @@ func test_what_a_kit_mesh_brings_along_is_no_mark() -> void:
 			var brought: PackedVector2Array = raw
 			for m: Vector2 in brought:
 				highest = maxf(highest, absf(m.x))
-	assert_true(highest < threshold, "the inn's shell brings UV2 up to %.2f" % highest)
+	assert_true(highest < threshold, "the inn's rooms bring UV2 up to %.2f" % highest)
+	var walls: ArrayMesh = load(INN) as ArrayMesh
+	for s: int in range(walls.get_surface_count()):
+		var raw: Variant = walls.surface_get_arrays(s)[Mesh.ARRAY_TEX_UV2]
+		if raw is PackedVector2Array and String(walls.surface_get_material(s).resource_path).contains("/mat_house_"):
+			var marks: PackedVector2Array = raw
+			for m: Vector2 in marks:
+				if m.x > -threshold:
+					assert_true(false, "the inn ages by day only: %s" % m)
+					return
 	var ids: Array[String] = []
 	ids.append_array(THATCHED)
 	ids.append_array(SHINGLED)
@@ -321,41 +331,6 @@ func test_no_hard_edge_in_the_straw_at_a_hip() -> void:
 	for line: String in straw.split("\n"):
 		if line.contains("nz_") and line.contains("uv") and not line.contains("float rim"):
 			assert_true(line.contains("flank"), "faded at the hips: %s" % line.strip_edges().left(60))
-
-
-func test_the_inn_has_lost_some_tiles() -> void:
-	var kit: Mesh = null
-	var scene: Node = (load(KIT_ROOF) as PackedScene).instantiate()
-	for node: Node in scene.find_children("*", "MeshInstance3D", true, false):
-		kit = (node as MeshInstance3D).mesh
-	scene.free()
-	for s: int in range(kit.get_surface_count()):
-		if kit.surface_get_material(s).resource_path.get_file() != TILES + ".tres":
-			continue
-		var before: Array = kit.surface_get_arrays(s)
-		var after: ArrayMesh = WornTiles.worn(kit, s)
-		var was: PackedInt32Array = before[Mesh.ARRAY_INDEX]
-		var now: PackedInt32Array = after.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
-		var added: int = floori(float(now.size() - was.size()) / 3.0)
-		assert_true(added > 0 and added <= 120, "no tile of the sheet is cut out, a few loose ones are added (%d triangles)" % added)
-		# only the lower edge of the last course moves: higher up the sheet stays closed over the loft
-		var high: Dictionary[Vector3, bool] = {}
-		var old_verts: PackedVector3Array = before[Mesh.ARRAY_VERTEX]
-		for v: Vector3 in old_verts:
-			if absf(v.x) <= WornTiles.EAVE:
-				high[v.snappedf(0.001)] = true
-		var new_verts: PackedVector3Array = after.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-		for v: Vector3 in new_verts:
-			if absf(v.x) <= WornTiles.EAVE:
-				high.erase(v.snappedf(0.001))
-		assert_eq(high.size(), 0, "the sheet above the eave is untouched")
-	for side: float in [1.0, -1.0]:
-		var gone: int = 0
-		for z: float in WornTiles.CROWNS:
-			gone += 1 if WornTiles.shift_at(side, z) < -0.2 else 0
-		assert_true(gone >= 2 and gone <= 5, "a few tiles are missing at each eave (%d)" % gone)
-		for i: int in [0, 1, WornTiles.CROWNS.size() - 2, WornTiles.CROWNS.size() - 1]:
-			assert_eq(WornTiles.shift_at(side, WornTiles.CROWNS[i]), 0.0, "past the gable no board closes the gap: column %d stays" % i)
 
 
 func test_the_material_tools_know_the_ageing() -> void:

@@ -10,7 +10,7 @@
 		{"house": "poi_square_row_1", "kind": "chimney", "at": [1.5, 10.64, -7.7], "fire": "house"},
 		{"house": "poi_square_row_3", "kind": "chimney", "at": [-1.5, 10.64, -5.7], "fire": "house"},
 		{"house": "poi_square_row_5", "kind": "chimney", "at": [1.5, 10.63, -5.7], "fire": "house"},
-		{"house": "poi_inn", "kind": "chimney", "at": [3.22, 12.8, -3.0], "fire": "inn"},
+		{"house": "poi_inn", "kind": "chimney", "at": [3.22, 13.4, -3.0], "fire": "inn"},
 		{"house": "poi_house_1", "kind": "thatch", "at": [0, 6.65, -4], "half": [0, 2.4], "fire": "poor"},
 		{"house": "poi_housekeeper", "kind": "thatch", "at": [0, 6.65, -4], "half": [0, 2.4], "fire": "house"},
 		{"house": "poi_house_3", "kind": "thatch", "at": [-0.07, 7.2, -4], "half": [0, 2.2], "fire": "poor"},

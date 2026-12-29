@@ -27,11 +27,15 @@ const TRIANGLES: StringName = &"shell_triangles"      # meta on the Shell node: 
 const ROOM_NAME: StringName = &"Room"
 const ROOM_BOX: AABB = AABB(Vector3(0.05, 2.9, -5.95), Vector3(3.85, 3.2, 5.9))    # from the inn's origin
 const ROOM_FACING_M: float = 0.15     # a face is the room's when this far out of it is inside the box
+const ROOM_WITHIN_M: float = 0.08     # ... or when it lies this deep in the box, whichever way it looks
 const ROOM_REACH_M: float = 0.35      # ... and no corner of it lies farther outside the box than this
-const ROOM_FOOT: float = 2.8          # ... nor lower than this (a sill beam hangs to 2.88)
+const ROOM_FOOT: float = 2.955        # ... nor lower than this: the boards one walks on up there begin at 2.97
 const STONE: String = "mat_inn_hearth_stone"            # all of it is the fireplace's
 const BY_PLACE: PackedStringArray = ["mat_black", "mat_inn_wood_aged"]   # the soot plate, the mantel
 const CEILING_ABOVE_FIRE: Vector2 = Vector2(2.2, 2.8)    # down-facing triangles this far over the fire's foot: the ceiling
+const OUTSIDE_LAYER: int = 1 << 11      # the house from outside: the lamps in its rooms leave it out of their shadows
+const BEAM_WOOD: String = "mat_house_wood"
+const BEAMS_BELOW_M: float = 2.99       # the boards one walks on above start here
 const CARD_WIDTH: float = 0.2
 const CARD_HEIGHT_MIN: float = 0.38
 const CARD_HEIGHT_MAX: float = 0.82
@@ -241,16 +245,23 @@ static func triangles_of(mesh: Mesh) -> int:
 
 ## The shell's triangles in meshes: the rest, the fireplace, the ceiling over the room with the fire, then one for every room
 ## with a window (DayWindowRoom.all(), in that order). Each part holds only the vertices it uses. `fire` is the fire's box in the shell's frame. tools/world/build_inn.gd saves them.
-static func split_shell(mesh: ArrayMesh, fire: AABB) -> Array[ArrayMesh]:
+## `forged` are further surfaces as {arrays, lods, material}, their levels of detail split alike; of their wood all that hangs under the boards
+## belongs to the ceiling, beams and joists with it.
+static func split_shell(mesh: ArrayMesh, fire: AABB, forged: Array[Dictionary] = []) -> Array[ArrayMesh]:
 	var place: AABB = fireplace_of(fire)
 	var ceiling: Vector2 = Vector2(fire.position.y, fire.position.y) + CEILING_ABOVE_FIRE
 	var rooms: Array[DayWindowRoom] = DayWindowRoom.all()
 	var meshes: Array[ArrayMesh] = []
 	for i: int in range(3 + rooms.size()):
 		meshes.append(ArrayMesh.new())
+	var surfaces: Array[Dictionary] = []
 	for surface: int in range(mesh.get_surface_count()):
-		var material: Material = mesh.surface_get_material(surface)
-		var arrays: Array = mesh.surface_get_arrays(surface)
+		surfaces.append({"arrays": mesh.surface_get_arrays(surface), "lods": {}, "material": mesh.surface_get_material(surface)})
+	surfaces.append_array(forged)
+	for number: int in range(surfaces.size()):
+		var surface: Dictionary = surfaces[number]
+		var material: Material = surface["material"]
+		var arrays: Array = surface["arrays"]
 		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 		var indices: PackedInt32Array = PackedInt32Array()
@@ -260,35 +271,56 @@ static func split_shell(mesh: ArrayMesh, fire: AABB) -> Array[ArrayMesh]:
 			for i: int in range(points.size()):
 				indices.append(i)
 		var file: String = material.resource_path.get_file().get_basename() if material != null else ""
-		var parts: Array[PackedInt32Array] = []
-		for i: int in range(meshes.size()):
-			parts.append(PackedInt32Array())
-		for i: int in range(0, indices.size(), 3):
-			var mid: Vector3 = (points[indices[i]] + points[indices[i + 1]] + points[indices[i + 2]]) / 3.0
-			var down: float = (normals[indices[i]].y + normals[indices[i + 1]].y + normals[indices[i + 2]].y) / 3.0
-			var part: int = 0
-			if file == STONE or (BY_PLACE.has(file) and place.has_point(mid)):
-				part = 1
-			elif down < -0.7 and mid.y > ceiling.x and mid.y < ceiling.y:
-				part = 2
-			else:
-				var out: Vector3 = (normals[indices[i]] + normals[indices[i + 1]] + normals[indices[i + 2]]).normalized()
-				for room: int in range(rooms.size()):
-					if _faces_room(points[indices[i]], points[indices[i + 1]], points[indices[i + 2]], out, rooms[room]):
-						part = 3 + room
-						break
-			for k: int in range(3):
-				parts[part].append(indices[i + k])
+		var beams: bool = file == BEAM_WOOD and number >= surfaces.size() - forged.size()
+		var level_of: Dictionary = surface["lods"]
+		var levels: Array[PackedInt32Array] = [indices]
+		for edge: float in level_of:
+			levels.append(level_of[edge])
+		var split: Array[Array] = []
+		for level: PackedInt32Array in levels:
+			split.append(_split_level(level, points, normals, file, beams, place, ceiling, rooms))
 		for part: int in range(meshes.size()):
-			_add_part(meshes[part], arrays, parts[part], material)
+			var lods: Dictionary = {}
+			for i: int in range(1, levels.size()):
+				var coarser: PackedInt32Array = split[i][part]
+				if not coarser.is_empty():
+					lods[level_of.keys()[i - 1]] = coarser
+			var finest: PackedInt32Array = split[0][part]
+			_add_part(meshes[part], arrays, finest, material, lods)
 	return meshes
+
+
+## The triangles of `indices` by the part they belong to: the shell, the fireplace, the ceiling, then each room.
+static func _split_level(indices: PackedInt32Array, points: PackedVector3Array, normals: PackedVector3Array, file: String, beams: bool,
+		place: AABB, ceiling: Vector2, rooms: Array[DayWindowRoom]) -> Array[PackedInt32Array]:
+	var parts: Array[PackedInt32Array] = []
+	for i: int in range(3 + rooms.size()):
+		parts.append(PackedInt32Array())
+	for i: int in range(0, indices.size(), 3):
+		var mid: Vector3 = (points[indices[i]] + points[indices[i + 1]] + points[indices[i + 2]]) / 3.0
+		var down: float = (normals[indices[i]].y + normals[indices[i + 1]].y + normals[indices[i + 2]].y) / 3.0
+		var part: int = 0
+		if file == STONE or (BY_PLACE.has(file) and place.has_point(mid)):
+			part = 1
+		elif mid.y > ceiling.x and mid.y < ceiling.y and (down < -0.7 or (beams and down < 0.7 and mid.y < BEAMS_BELOW_M)):
+			part = 2
+		else:
+			var out: Vector3 = (normals[indices[i]] + normals[indices[i + 1]] + normals[indices[i + 2]]).normalized()
+			for room: int in range(rooms.size()):
+				if _faces_room(points[indices[i]], points[indices[i + 1]], points[indices[i + 2]], out, rooms[room]):
+					part = 3 + room
+					break
+		for k: int in range(3):
+			parts[part].append(indices[i + k])
+	return parts
 
 
 static func _faces_room(a: Vector3, b: Vector3, c: Vector3, out: Vector3, room: DayWindowRoom) -> bool:
 	var near: AABB = room.box.grow(ROOM_REACH_M)
 	if minf(a.y, minf(b.y, c.y)) < ROOM_FOOT or not (near.has_point(a) and near.has_point(b) and near.has_point(c)):
 		return false
-	return room.holds((a + b + c) / 3.0 + out * ROOM_FACING_M)
+	var mid: Vector3 = (a + b + c) / 3.0
+	return room.holds(mid, -ROOM_WITHIN_M) or room.holds(mid + out * ROOM_FACING_M)
 
 
 ## The inn's own things that lie wholly in a room with a window go on its layer. A door among them gets a layer of its
@@ -321,7 +353,7 @@ static func _on_a_door(node: Node, inn: Node3D) -> bool:
 	return false
 
 
-static func _add_part(mesh: ArrayMesh, arrays: Array, indices: PackedInt32Array, material: Material) -> void:
+static func _add_part(mesh: ArrayMesh, arrays: Array, indices: PackedInt32Array, material: Material, lods: Dictionary = {}) -> void:
 	if indices.is_empty():
 		return
 	var used: PackedInt32Array = PackedInt32Array()      # old vertex numbers, in the order first met
@@ -332,6 +364,16 @@ static func _add_part(mesh: ArrayMesh, arrays: Array, indices: PackedInt32Array,
 			renumber[i] = used.size()
 			used.append(i)
 		packed.append(renumber[i])
+	var levels: Dictionary = {}
+	for edge: float in lods:
+		var from: PackedInt32Array = lods[edge]
+		var level: PackedInt32Array = PackedInt32Array()
+		for i: int in from:
+			if not renumber.has(i):
+				renumber[i] = used.size()
+				used.append(i)
+			level.append(renumber[i])
+		levels[edge] = level
 	var part: Array = []
 	part.resize(Mesh.ARRAY_MAX)
 	for slot: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL]:
@@ -360,7 +402,7 @@ static func _add_part(mesh: ArrayMesh, arrays: Array, indices: PackedInt32Array,
 			kept.append(colours[i])
 		part[Mesh.ARRAY_COLOR] = kept
 	part[Mesh.ARRAY_INDEX] = packed
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, part)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, part, [], levels)
 	mesh.surface_set_material(mesh.get_surface_count() - 1, material)
 
 
