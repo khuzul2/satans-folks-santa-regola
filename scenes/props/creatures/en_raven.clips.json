@@ -1,0 +1,62 @@
+{
+  "clips": {
+    "Call": {
+      "frames": 48,
+      "length_s": 1.5667,
+      "loop": false
+    },
+    "Eat": {
+      "frames": 78,
+      "length_s": 2.5667,
+      "loop": false
+    },
+    "Fly": {
+      "frames": 8,
+      "length_s": 0.2667,
+      "loop": true
+    },
+    "Glide": {
+      "frames": 72,
+      "length_s": 2.4,
+      "loop": true
+    },
+    "Hop": {
+      "frames": 16,
+      "length_s": 0.5,
+      "loop": false
+    },
+    "Idle": {
+      "frames": 150,
+      "length_s": 5.0,
+      "loop": true
+    },
+    "Land": {
+      "frames": 24,
+      "length_s": 0.7667,
+      "loop": false
+    },
+    "Preen": {
+      "frames": 84,
+      "length_s": 2.7667,
+      "loop": false
+    },
+    "Ruffle": {
+      "frames": 42,
+      "length_s": 1.3667,
+      "loop": false
+    },
+    "TakeOff": {
+      "frames": 20,
+      "length_s": 0.6333,
+      "loop": false
+    },
+    "Walk": {
+      "frames": 24,
+      "length_s": 0.8,
+      "loop": true
+    }
+  },
+  "fps": 30,
+  "id": "en_raven",
+  "model": "assets/forged/creatures/en_raven/en_raven.glb"
+}

@@ -1,0 +1,70 @@
+{
+  "bones": 74,
+  "bytes": 2038400,
+  "clips": {
+    "Flutter": {
+      "frames": 10,
+      "length_s": 0.3333,
+      "loop": true
+    },
+    "Idle": {
+      "frames": 165,
+      "length_s": 5.5,
+      "loop": true
+    },
+    "Peck": {
+      "frames": 62,
+      "length_s": 2.0333,
+      "loop": false
+    },
+    "Preen": {
+      "frames": 84,
+      "length_s": 2.7667,
+      "loop": false
+    },
+    "Roost": {
+      "frames": 110,
+      "length_s": 3.6667,
+      "loop": true
+    },
+    "Run": {
+      "frames": 11,
+      "length_s": 0.3667,
+      "loop": true
+    },
+    "Scratch": {
+      "frames": 66,
+      "length_s": 2.1667,
+      "loop": false
+    },
+    "Settle": {
+      "frames": 30,
+      "length_s": 0.9667,
+      "loop": false
+    },
+    "Walk": {
+      "frames": 20,
+      "length_s": 0.6667,
+      "loop": true
+    }
+  },
+  "file": "assets/forged/creatures/en_hen_film/en_hen_film.glb",
+  "fps": 30,
+  "id": "en_hen_film",
+  "kind": "bird",
+  "levels": [
+    {
+      "triangles": 13190,
+      "vertices": 11894
+    },
+    {
+      "triangles": 5190,
+      "vertices": 4883
+    },
+    {
+      "triangles": 998,
+      "vertices": 948
+    }
+  ],
+  "sources": "none: made by this script (CC0)"
+}

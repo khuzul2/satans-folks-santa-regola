@@ -182,6 +182,44 @@
       "source_licence": "CC0"
     },
     {
+      "id": "en_hen_film",
+      "source": "made",
+      "purpose": "A hen of an old mountain landrace, small, lean and brown: three skinned levels of detail, 74 bones with one for every flight feather, clips for walking, pecking, scratching, fleeing and roosting",
+      "script": "tools/forge/birds/bird.py",
+      "recipe": "python tools/forge/birds/bird.py en_hen_film (bpy 5, numpy, scipy, numba, pillow), then the Godot import, tools/import/bird_scenes.py and the import again; shape, plumage and gait from content_src/models/creatures/en_hen_film.json",
+      "files": [
+        "assets/forged/creatures/en_hen_film/en_hen_film.glb",
+        "assets/forged/creatures/en_hen_film/en_hen_film.glb.import",
+        "assets/forged/creatures/en_hen_film/en_hen_film.json",
+        "assets/forged/creatures/en_hen_film/en_hen_film_albedo.webp",
+        "assets/forged/creatures/en_hen_film/en_hen_film_ao.webp",
+        "assets/forged/creatures/en_hen_film/en_hen_film_normal.webp",
+        "assets/forged/creatures/en_hen_film/en_hen_film_rough.webp",
+        "assets/forged/materials/creatures/mat_en_hen_film.tres"
+      ],
+      "source_material": "none: mesh, textures, rig and clips are computed by the script",
+      "source_licence": "CC0"
+    },
+    {
+      "id": "en_raven",
+      "source": "made",
+      "purpose": "The raven of the roofs and the dead: three skinned levels of detail, 74 bones with one for every flight feather, so that the wings fold and open; clips for standing, eating, calling, hopping and flying",
+      "script": "tools/forge/birds/bird.py",
+      "recipe": "python tools/forge/birds/bird.py en_raven (bpy 5, numpy, scipy, numba, pillow), then the Godot import, tools/import/bird_scenes.py and the import again; shape, plumage and gait from content_src/models/creatures/en_raven.json",
+      "files": [
+        "assets/forged/creatures/en_raven/en_raven.glb",
+        "assets/forged/creatures/en_raven/en_raven.glb.import",
+        "assets/forged/creatures/en_raven/en_raven.json",
+        "assets/forged/creatures/en_raven/en_raven_albedo.webp",
+        "assets/forged/creatures/en_raven/en_raven_ao.webp",
+        "assets/forged/creatures/en_raven/en_raven_normal.webp",
+        "assets/forged/creatures/en_raven/en_raven_rough.webp",
+        "assets/forged/materials/creatures/mat_en_raven.tres"
+      ],
+      "source_material": "none: mesh, textures, rig and clips are computed by the script",
+      "source_licence": "CC0"
+    },
+    {
       "id": "en_sheep",
       "source": "made",
       "purpose": "Sheep of the village herd: small, coarse-woolled mountain sheep, matted fleece in locks, bare legs and face. Three skinned levels of detail, coats cream and brown by material, horns as segment 13 so that a scene can leave them off",
