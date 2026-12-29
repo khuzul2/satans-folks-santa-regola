@@ -166,6 +166,55 @@ func test_a_passer_by_gets_a_look_for_a_while_and_the_head_comes_back() -> void:
 	assert_true(gaze.turned.length() < Gaze.REST * 2.0, "nothing left over: %s" % gaze.turned)
 
 
+## Frame by frame, as in the game: whoever stands before somebody is looked at again and again, and never for good.
+func test_a_passer_by_who_stays_is_looked_at_again_and_again() -> void:
+	var host: Still = _host(VillagerBrain.new())
+	var gaze: Gaze = _gaze(host)
+	gaze._starer = false
+	_player(host, 40.0)
+	gaze._away_left_s = gaze.tuning.away_max_s
+	var looks: int = 0
+	var looked_s: float = 0.0
+	var before: Gaze.Why = Gaze.Why.NOTHING
+	for i: int in range(roundi(60.0 / DT)):
+		_run(gaze, DT)
+		if gaze.why == Gaze.Why.PASSING:
+			looks += 1 if before != Gaze.Why.PASSING else 0
+			looked_s += DT
+		before = gaze.why
+	print("[GAZE] looks in a minute: %d, %.1f s" % [looks, looked_s])
+	var most: int = ceili(60.0 / (gaze.tuning.look_min_s + gaze.tuning.away_min_s))
+	assert_true(looks >= 4 and looks <= most, "looks in a minute: %d" % looks)
+	assert_true(looked_s > 5.0 and looked_s < 40.0, "seconds of them: %.1f" % looked_s)
+
+
+func test_a_wall_between_puts_the_look_off_until_it_is_gone() -> void:
+	var host: Still = _host(VillagerBrain.new())
+	var gaze: Gaze = _gaze(host)
+	gaze._starer = false
+	gaze._away_left_s = 0.0
+	_player(host, 0.0)
+	var wall: StaticBody3D = StaticBody3D.new()
+	wall.collision_layer = Layers.WORLD
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(4.0, 4.0, 0.2)
+	shape.shape = box
+	wall.add_child(shape)
+	_add(wall)
+	wall.global_position = Vector3(0.0, 1.0, -1.0)
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	await tree.physics_frame
+	await tree.physics_frame
+	_run(gaze, 3.0)
+	assert_eq(gaze.why, Gaze.Why.NOTHING, "nobody looks through a wall")
+	wall.global_position = Vector3(0.0, -50.0, 0.0)
+	await tree.physics_frame
+	await tree.physics_frame
+	_run(gaze, Gaze.BLOCKED_S + 0.1)
+	assert_eq(gaze.why, Gaze.Why.PASSING, "it is gone: they look")
+
+
 func test_the_dead_the_staggered_and_the_cowering_look_at_nobody() -> void:
 	var host: Still = _host(_talker())
 	var gaze: Gaze = _gaze(host)

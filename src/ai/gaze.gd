@@ -15,6 +15,7 @@ const EYES_ABOVE_M: float = 0.07             # over the head bone
 const EYE_HEIGHT_M: float = 1.6              # of a player without a camera
 const STEP: float = 0.004                    # radians: a smaller turn of the eyes is not sent to the renderer
 const REST: float = 0.0005                   # radians: the head is where the clip has it
+const BLOCKED_S: float = 0.25                # with something between them, they try again after this
 const FIGHTS: Array[Brain.S] = [Brain.S.ALERT, Brain.S.APPROACH, Brain.S.CIRCLE, Brain.S.WINDUP, Brain.S.ACTIVE, Brain.S.RECOVER, Brain.S.BLOCK,
 		Brain.S.RETREAT, Brain.S.FEINT]
 
@@ -141,8 +142,10 @@ func _reason(player: Node3D) -> Why:
 	if why == Why.PASSING:
 		_away_left_s = _rng.randf_range(tuning.away_min_s, tuning.away_max_s)
 		return Why.NOTHING
-	if _away_left_s > 0.0 or not _in_sight(_face_of(player)):
-		_away_left_s = maxf(_away_left_s, 0.25)
+	if _away_left_s > 0.0:
+		return Why.NOTHING
+	if not _in_sight(_face_of(player)):
+		_away_left_s = BLOCKED_S
 		return Why.NOTHING
 	_look_left_s = _rng.randf_range(tuning.look_min_s, tuning.look_max_s)
 	return Why.PASSING
