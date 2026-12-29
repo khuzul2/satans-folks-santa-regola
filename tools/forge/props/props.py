@@ -689,40 +689,55 @@ def rope_coil(t):
 
 
 def well(t):
-    """The village well: a ring of worn stones about black water, a windlass and a roof of boards on two posts; the posts stand along Z."""
-    reach, y = 0.52, -0.5
-    for course in range(5):
-        high = 0.165 if course < 4 else 0.13
-        wide = reach + (0.05 if course == 4 else t.rng.normal(0, 0.008))
-        count = 11 if course < 4 else 9
-        first = t.rng.uniform(0, 360)
+    """The village well: a curb of worn stones up to the hip about black water, a windlass and a roof of boards on two posts; the posts stand
+    along Z. The courses are laid as a mason does: every joint over the middle of a stone below, small stones wedged in where two part."""
+    reach, y, count, high = 0.55, -0.09, 11, 0.19
+    for course in range(4):
+        first = 180 / count * course + t.rng.normal(0, 1.5)
+        ends = first + 360 / count * (np.arange(count) + t.rng.uniform(-0.12, 0.12, count))
         for k in range(count):
-            a = first + 360 / count * k + t.rng.normal(0, 1.2)
+            left, right = ends[k], ends[(k + 1) % count] + (360 if k == count - 1 else 0)
+            a, long = (left + right) / 2, math.radians(right - left) * (reach + 0.05)
             name = "stone_%d" % t.rng.integers(COUNT["stone"])
             own = np.ptp(PIECE[name][0], axis=0)
-            long = 2 * math.pi * wide / count * t.rng.uniform(0.98, 1.08)
-            t.put(name, turn(0, a, 0) @ (0, 0, wide) + (0, y + high / 2 + t.rng.normal(0, 0.004), 0), turn(t.rng.normal(0, 2), a + t.rng.normal(0, 2), t.rng.normal(0, 1.5)),
-                  t.tone(0.46, 0.09), (long / own[0], high * 1.06 / own[1], t.rng.uniform(0.95, 1.1)))
+            t.put(name, turn(0, a, 0) @ (0, 0, reach + t.rng.normal(0, 0.007)) + (0, y + high / 2 + t.rng.normal(0, 0.003), 0),
+                  turn(t.rng.normal(0, 1.5), a + t.rng.normal(0, 1.5), t.rng.normal(0, 1)), t.tone(0.44, 0.09),
+                  (long * 1.06 / own[0], high * 1.09 / own[1], t.rng.uniform(1.0, 1.12)))
+            if course and k % 5 == course:
+                small = "stone_%d" % t.rng.integers(COUNT["stone"])
+                own = np.ptp(PIECE[small][0], axis=0)
+                t.put(small, turn(0, left, 0) @ (0, 0, reach + 0.075) + (0, y + 0.01, 0), turn(t.rng.normal(0, 14), left, t.rng.normal(0, 14)), t.tone(0.4, 0.08),
+                      np.array((t.rng.uniform(0.06, 0.1), t.rng.uniform(0.035, 0.055), 0.08)) / own)
         y += high
-    t.put("mound", (0, -0.35, 0), None, 0.02, (0.44, 0.02, 0.44))
+    slabs = 9
+    for k in range(slabs):
+        a, long = 360 / slabs * k + 9 + t.rng.normal(0, 1), 2 * math.pi * (reach + 0.07) / slabs
+        name = "stone_%d" % t.rng.integers(COUNT["stone"])
+        own = np.ptp(PIECE[name][0], axis=0)
+        t.put(name, turn(0, a, 0) @ (0, 0, reach + 0.005) + (0, y + 0.045, 0), turn(t.rng.normal(0, 1.2), a, t.rng.normal(0, 1)), t.tone(0.5, 0.07),
+              (long * 1.03 / own[0], 0.1 / own[1], 0.31 / own[2]))
+    rim = y + 0.095
+    t.put("mound", (0, 0.08, 0), None, 0.02, (0.47, 0.02, 0.47))
+    beam, eave, ridge = 1.2, 1.7, 2.36
     for z in (-1, 1):
-        t.bar((0, 0.62, 0.69 * z), turn(t.rng.normal(0, 0.6)), (0.1, 2.24, 0.09))
+        t.bar((0, (ridge - 0.24) / 2, 0.77 * z), turn(t.rng.normal(0, 0.6)), (0.12, ridge + 0.16, 0.11))
         for x in (-1, 1):
-            t.bar((0.27 * x, 1.5, 0.69 * z), turn(0, 0, 36 * x), (0.07, 0.98, 0.06))
-        t.bar((0, 1.17, 0.69 * z), np.eye(3), (0.94, 0.07, 0.06))
-    t.bar((0, 1.88, 0), np.eye(3), (0.07, 0.07, 1.62))
+            t.bar((0.285 * x, (eave + ridge) / 2 - 0.03, 0.77 * z), turn(0, 0, 40 * x), (0.07, 0.96, 0.06))
+            t.bar((0.2 * x, eave - 0.17, 0.77 * z), turn(0, 0, -45 * x), (0.055, 0.5, 0.05))
+        t.bar((0, eave, 0.77 * z), np.eye(3), (1.04, 0.08, 0.07))
+    t.bar((0, ridge - 0.04, 0), np.eye(3), (0.07, 0.07, 1.84))
     for x in (-1, 1):
-        t.bar((0.5 * x, 1.17, 0), np.eye(3), (0.06, 0.06, 1.56))
-        for k in range(8):
-            t.bar((0.3 * x, 1.555 + 0.012 * (k % 2), -0.7 + 0.2 * k), turn(0, 0, 36 * x) @ turn(t.rng.normal(0, 0.8)), (0.024, 1.04 * t.rng.uniform(0.94, 1.03), 0.21))
-    t.put("log_0", (0, 0.8, 0.06), turn(0, 90, 0), 0.45, (1.68 / 2.2, 0.055 / 0.16, 0.055 / 0.16))
-    t.bar((0, 0.68, 0.87), turn(8, 0, 0), (0.04, 0.3, 0.035))
-    t.put("pole_0", (0, 0.555, 0.98), turn(0, 90, 0), 0.45, (0.26 / 1.5, 0.9, 0.9))
-    a = np.arange(0, 9 * 2 * math.pi, 0.4)
-    lead = [(0.066, y, a[-1] / (2 * math.pi) * 0.026 - 0.11) for y in np.arange(0.78, 0.44, -0.025)]
-    rope(t, np.concatenate([np.stack([0.066 * np.cos(a), 0.8 - 0.066 * np.sin(a), a / (2 * math.pi) * 0.026 - 0.11], 1), lead]), 0.011, 0.55)
-    t.put("bucket", (0.066, 0.05, 0.124), turn(0, 30, 4), 0.5, (0.8,) * 3)
-    t.box((0, 0.27, -0.42), (1.12, 0.03, 0.42), (0, 4, 0), across=0.15)
+        t.bar((0.53 * x, eave + 0.03, 0), np.eye(3), (0.07, 0.07, 1.78))
+        for k in range(9):
+            t.bar((0.325 * x, (eave + ridge) / 2 + 0.03 + 0.013 * (k % 2), -0.8 + 0.2 * k), turn(0, 0, 40 * x) @ turn(t.rng.normal(0, 0.8)), (0.026, 1.06 * t.rng.uniform(0.94, 1.03), 0.215))
+    t.put("log_0", (0, beam, 0.06), turn(0, 90, 0), 0.45, (1.86 / 2.2, 0.062 / 0.16, 0.062 / 0.16))
+    t.bar((0, beam - 0.13, 0.96), turn(8, 0, 0), (0.045, 0.34, 0.04))
+    t.put("pole_0", (0, beam - 0.27, 1.08), turn(0, 90, 0), 0.45, (0.28 / 1.5, 1.0, 1.0))
+    a = np.arange(0, 7 * 2 * math.pi, 0.5)
+    lead = [(0.073, h, a[-1] / (2 * math.pi) * 0.026 - 0.11) for h in np.arange(beam - 0.02, rim + 0.2, -0.03)]
+    rope(t, np.concatenate([np.stack([0.073 * np.cos(a), beam - 0.073 * np.sin(a), a / (2 * math.pi) * 0.026 - 0.11], 1), lead]), 0.011, 0.55)
+    t.put("bucket", (0.073, rim - 0.16, 0.124), turn(0, 30, 4), 0.5, (0.8,) * 3)
+    t.box((0, rim + 0.012, -0.4), (1.2, 0.034, 0.44), (0, 4, 0), across=0.15)
 
 
 def rod(t, path, r, tone, sides=4):
