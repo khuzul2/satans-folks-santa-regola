@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 NOTE = """// %s: trial of the film-quality villager, written by tools/forge/film/make_shaders.py from %s: do not edit.
-// What differs: hair cards (alpha scissor on albedo_tex.a), both faces drawn, metres per UV of the 4096 atlas.
+// What differs: hair cards (alpha scissor on albedo_tex.a, strands from inc/hair_strands), both faces drawn, metres per UV of the 4096 atlas.
 """
 SWAPS = [
     ("render_mode cull_back, depth_draw_opaque;", "render_mode cull_disabled, depth_draw_opaque;"),
@@ -19,7 +19,33 @@ SWAPS = [
 	vec3 painted = texel.rgb;
 	// strands thin out in the smaller mipmaps: a little more of them counts as hair the farther they are
 	ALPHA = v_cap > 0.5 ? 1.0 : clamp(texel.a * (1.0 + 0.3 * max(textureQueryLod(albedo_tex, UV).x, 0.0)), 0.0, 1.0);
-	ALPHA_SCISSOR_THRESHOLD = 0.42;"""),
+	ALPHA_SCISSOR_THRESHOLD = 0.42;
+	vec3 hair_place = v_cap > 0.5 ? vec3(0.0, 0.0, -1.0) : hair_card(UV);
+	float hair_step = length(vec2(dFdx(UV.y), dFdy(UV.y))) / HAIR_ROW;
+	float hair_lod = textureQueryLod(albedo_tex, UV).x;
+	vec3 hair = vec3(0.0);
+	v_hair = vec4(0.0);
+	if (hair_cards && hair_place.z >= 0.0 && !IN_SHADOW_PASS) {       // hair and beard: strands worked out here (inc/hair_strands), the paint gives colour and gaps
+		hair = hair_at(hair_place, hair_step, textureLod(albedo_tex, UV, max(hair_lod, 2.0)).a);
+		ALPHA = hair.x;
+		ALPHA_SCISSOR_THRESHOLD = mix(0.42, clamp(hair_grain(FRAGCOORD.xy, TIME), 0.03, 0.97), hair_soft);
+		painted = textureLod(albedo_tex, UV, max(hair_lod, 2.5)).rgb * (1.0 + hair_tones * hair.y);
+		v_hair = vec4(normalize(TANGENT), 1.0 + hair.y * 0.5);
+	}"""),
+    ("varying float v_day_figure;", "varying vec4 v_hair;         // along the strands (view space); w: 0 off a hair card, else 1 and half the strand's tone\nvarying float v_day_figure;"),
+    ("	NORMAL_MAP = texture(normal_tex, UV).rgb;\n", """	NORMAL_MAP = texture(normal_tex, UV).rgb;
+	if (v_hair.w > 0.0) {
+		NORMAL_MAP = vec3(0.5, 0.5 + 0.5 * hair.z * hair_relief, 1.0);
+	}
+"""),
+    ("	woodcut_light(NORMAL, LIGHT, VIEW, light_color,", """	if (v_hair.w > 0.0) {
+		vec2 shine = hair_light(v_hair.xyz, NORMAL, LIGHT, VIEW, (v_hair.w - 1.0) * 2.0);
+		SPECULAR_LIGHT += light_color * ATTENUATION * SPECULAR_AMOUNT * (hair_shine * 0.06 * shine.x + hair_shine_deep * ALBEDO * shine.y);
+		light_spec *= 0.15;
+	}
+	woodcut_light(NORMAL, LIGHT, VIEW, light_color,"""),
+    ('#include "res://shaders/inc/viewmodel_projection.gdshaderinc"\n',
+     '#include "res://shaders/inc/viewmodel_projection.gdshaderinc"\n#include "res://shaders/inc/hair_strands.gdshaderinc"\n'),
     ("uniform bool use_vertex_tint = false;",
      """uniform vec3 cloth_a : source_color = vec3(1.0);   // dye of the cloth marked in COLOR.r (tools/forge/people: recipe "tint"), white = as painted
 uniform vec3 cloth_b : source_color = vec3(1.0);   // the same for COLOR.g

@@ -33,7 +33,7 @@ def material(cid: str, own: dict) -> str:
     ext += [("Texture2D", f"{home}{end}.webp") for end in SHEETS.values()]
     lines = [f'[gd_resource type="ShaderMaterial" load_steps={len(ext) + 1} format=3]', ""]
     lines += [f'[ext_resource type="{t}" path="res://{p}" id="{i}"]' for i, (t, p) in enumerate(ext, 1)]
-    lines += ["", "[resource]", f'resource_name = "mat_{cid}"', 'shader = ExtResource("1")', 'shader_parameter/tex_hatch = ExtResource("2")']
+    lines += ["", "[resource]", f'resource_name = "mat_{cid}"', 'shader = ExtResource("1")', 'shader_parameter/tex_hatch = ExtResource("2")', "shader_parameter/hair_cards = false"]
     lines += [f'shader_parameter/{k} = ExtResource("{i}")' for i, k in enumerate(SHEETS, 3)]
     lines += ["shader_parameter/use_vertex_tint = true"]
     lines += [f"shader_parameter/{k} = {float(v)}" for k, v in sorted((PARAMS | own).items())]

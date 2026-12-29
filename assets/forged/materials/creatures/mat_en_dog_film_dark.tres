@@ -12,6 +12,7 @@
 resource_name = "mat_en_dog_film_dark"
 shader = ExtResource("1")
 shader_parameter/tex_hatch = ExtResource("2")
+shader_parameter/hair_cards = false
 shader_parameter/albedo_tex = ExtResource("3")
 shader_parameter/roughness_tex = ExtResource("4")
 shader_parameter/normal_tex = ExtResource("5")

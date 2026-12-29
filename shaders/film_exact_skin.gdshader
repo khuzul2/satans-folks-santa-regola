@@ -1,5 +1,5 @@
 // film_exact_skin: trial of the film-quality villager, written by tools/forge/film/make_shaders.py from exact_skin: do not edit.
-// What differs: hair cards (alpha scissor on albedo_tex.a), both faces drawn, metres per UV of the 4096 atlas.
+// What differs: hair cards (alpha scissor on albedo_tex.a, strands from inc/hair_strands), both faces drawn, metres per UV of the 4096 atlas.
 // exact_skin (trial exact cuts): master_skin plus exact wounds (shaders/inc/exact_wound.gdshaderinc). A copy of master_skin:
 // whatever differs sits between "//[exact]" and "//[/exact]", with each master line it replaces as "//[master] ...".
 // tests/unit/combat/test_exact_wounds.gd strips those blocks and fails when the rest is not master_skin's code, so a change
@@ -19,6 +19,7 @@ render_mode cull_disabled, depth_draw_opaque;
 #include "res://shaders/inc/blood.gdshaderinc"
 #include "res://shaders/inc/viewmodel.gdshaderinc"
 #include "res://shaders/inc/viewmodel_projection.gdshaderinc"
+#include "res://shaders/inc/hair_strands.gdshaderinc"
 #include "res://shaders/inc/exact_wound.gdshaderinc"
 
 global uniform float g_wetness;
@@ -168,6 +169,7 @@ varying float v_film;       // how much rain film lies on this fragment
 varying float v_blood_lamp;   // by day, on a stain: the share of a lamp's light it takes, with the weave in it
 varying float v_film_lamp;  // the lamps' share of it
 varying float v_skin_day;  // 0-1: bare skin by day
+varying vec4 v_hair;         // along the strands (view space); w: 0 off a hair card, else 1 and half the strand's tone
 varying float v_day_figure;  // 0-1: by day, not the player's own: lamps cast a paler light
 
 bool seg_hidden(int seg, int sev, int keep) {
@@ -311,6 +313,18 @@ void fragment() {
 	// strands thin out in the smaller mipmaps: a little more of them counts as hair the farther they are
 	ALPHA = v_cap > 0.5 ? 1.0 : clamp(texel.a * (1.0 + 0.3 * max(textureQueryLod(albedo_tex, UV).x, 0.0)), 0.0, 1.0);
 	ALPHA_SCISSOR_THRESHOLD = 0.42;
+	vec3 hair_place = v_cap > 0.5 ? vec3(0.0, 0.0, -1.0) : hair_card(UV);
+	float hair_step = length(vec2(dFdx(UV.y), dFdy(UV.y))) / HAIR_ROW;
+	float hair_lod = textureQueryLod(albedo_tex, UV).x;
+	vec3 hair = vec3(0.0);
+	v_hair = vec4(0.0);
+	if (hair_cards && hair_place.z >= 0.0 && !IN_SHADOW_PASS) {       // hair and beard: strands worked out here (inc/hair_strands), the paint gives colour and gaps
+		hair = hair_at(hair_place, hair_step, textureLod(albedo_tex, UV, max(hair_lod, 2.0)).a);
+		ALPHA = hair.x;
+		ALPHA_SCISSOR_THRESHOLD = mix(0.42, clamp(hair_grain(FRAGCOORD.xy, TIME), 0.03, 0.97), hair_soft);
+		painted = textureLod(albedo_tex, UV, max(hair_lod, 2.5)).rgb * (1.0 + hair_tones * hair.y);
+		v_hair = vec4(normalize(TANGENT), 1.0 + hair.y * 0.5);
+	}
 	vec3 albedo = painted * tint.rgb;
 	albedo *= mix(vec3(1.0), cloth_a, v_tint.r) * mix(vec3(1.0), cloth_b, v_tint.g);
 	if (use_vertex_tint) {
@@ -508,6 +522,9 @@ void fragment() {
 	}
 
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
+	if (v_hair.w > 0.0) {
+		NORMAL_MAP = vec3(0.5, 0.5 + 0.5 * hair.z * hair_relief, 1.0);
+	}
 	//[exact]
 	//[master] NORMAL_MAP_DEPTH = normal_scale;
 	NORMAL_MAP_DEPTH = normal_scale * (1.0 - ew.open);
@@ -562,6 +579,11 @@ void light() {
 	vec3 light_color = LIGHT_COLOR;
 	if (!LIGHT_IS_DIRECTIONAL) {
 		light_color = mix(light_color, vec3(luma3(light_color)), v_day_figure * skin_day_lamp_grey) * v_blood_lamp;
+	}
+	if (v_hair.w > 0.0) {
+		vec2 shine = hair_light(v_hair.xyz, NORMAL, LIGHT, VIEW, (v_hair.w - 1.0) * 2.0);
+		SPECULAR_LIGHT += light_color * ATTENUATION * SPECULAR_AMOUNT * (hair_shine * 0.06 * shine.x + hair_shine_deep * ALBEDO * shine.y);
+		light_spec *= 0.15;
 	}
 	woodcut_light(NORMAL, LIGHT, VIEW, light_color, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, light_spec * SPECULAR_AMOUNT,
 			LIGHT_IS_DIRECTIONAL, v_hatch, DIFFUSE_LIGHT, SPECULAR_LIGHT);
