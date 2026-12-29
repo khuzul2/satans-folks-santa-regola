@@ -230,3 +230,40 @@ func test_marks_handaxe() -> void:
 
 func test_marks_sword() -> void:
 	await _weapon("sword")
+
+
+## BloodFx leaves out most of the skin when it looks for a wound's place: what it finds is still the nearest there is, and the wound of a blow
+## stays where its blood left, without a second search.
+func test_the_quick_search_finds_the_nearest_skin() -> void:
+	await make_world()
+	var fx: BloodFx = BloodFx._auto()
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 7
+	for id: StringName in [&"en_wolf", &"en_villager"]:
+		var a: CombatActor = spawn(id, Vector3(0.0, 0.05, -4.0), false)
+		await frames(20)
+		var mi: MeshInstance3D = Dismemberment.skinned_body(a)
+		var skel: Skeleton3D = mi.get_node(mi.skeleton) as Skeleton3D
+		var map: SegmentMap = SegmentMap.for_mesh(mi.mesh, mi.skin)
+		var tall: float = 0.8 if id == &"en_wolf" else 1.6
+		var found: int = 0
+		for k: int in 14:
+			var at: Vector3 = Vector3(rng.randf_range(-0.25, 0.25), rng.randf_range(0.3, tall), rng.randf_range(-0.3, 0.3))
+			var hit: BloodFx.SkinHit = fx._onto_skin(map, fx._posed(mi.skin, skel), at, Vector3.ZERO)
+			var near: float = _to_skin(mi, at)
+			assert_eq(hit != null, near < BloodFx.ONTO_SKIN_M, "%s: skin near %s" % [id, at])
+			if hit != null:
+				found += 1
+				assert_true(absf(hit.point.distance_to(at) - near) < 0.0002, "%s: the nearest to %s" % [id, at])
+		assert_true(found > 6, "%s: %d points near skin" % [id, found])
+		var point: Vector3 = a.global_position + Vector3(0.1, tall * 0.7, 0.0)
+		var left: PackedVector3Array = BloodFx.burst_point(a, point, Vector3.BACK)
+		BloodFx.stain_at(a, point, 0.6, Vector3.BACK)
+		await frames(3)
+		var mark: Dictionary = fx._stained[mi.get_instance_id()]
+		var splats: Array = mark["splats"]
+		var wound: Dictionary = splats[0]
+		var where: Vector3 = wound["pos"]
+		assert_false(wound.has("met"), "bound")
+		assert_true((mi.global_transform * where).distance_to(left[0]) < 0.05, "%s: the wound lies where its blood left" % id)
+		a.free()

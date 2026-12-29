@@ -41,6 +41,8 @@ const MAX_SPLATS: int = 4
 const NEAR_M: float = 0.15                      # vertices skinned in full when a wound is bound to the skin
 const ONTO_SKIN_M: float = 0.2                  # a wound this close to the skin is moved onto it (a hit zone's sphere stands off the drawn body)
 const PULL_MOST_M: float = 0.6                  # no skin stands further than this from where its strongest bone alone would carry it
+const CORNER_REACHES: float = 3.0               # a posed triangle lies within this many of its rest radii (and the slack) of its first corner
+const CORNER_SLACK_M: float = 0.01
 const ONTO_DETOUR_M: float = 0.08               # ... back along the blow, unless that goes this much further than the closest skin
 const RNG_STREAM: StringName = &"blood_fx"
 const GRAVITY: Vector3 = Vector3(0.0, -9.8, 0.0)
@@ -51,11 +53,15 @@ class SkinHit:
 	var point: Vector3
 	var normal: Vector3
 	var vertex: int
+	var triangle: int
+	var shares: Vector3                    # of the triangle's corners
 
-	func _init(p: Vector3, n: Vector3, v: int) -> void:
+	func _init(p: Vector3, n: Vector3, v: int, t: int, s: Vector3) -> void:
 		point = p
 		normal = n
 		vertex = v
+		triangle = t
+		shares = s
 
 
 static var _instance: BloodFx = null
@@ -86,6 +92,9 @@ var _sprays: Array[Dictionary] = []
 var _growing: Array[Dictionary] = []     # pools still spreading: {i, at, n, x, y, size, t}
 var _pools: PackedVector4Array = PackedVector4Array()   # the last pools laid: middle, radius that is blood all over once spread
 var _pool_slots: PackedInt32Array = PackedInt32Array()  # ... and their decals
+var _burst: SkinHit = null               # where on the skin the last burst left, of which mesh instance and for a blow at which point:
+var _burst_on: int = 0                   # the wound of the same blow lies there too and needs no search of its own
+var _burst_at: Vector3 = Vector3.INF
 var _stained: Dictionary = {}            # instance_id -> {node: MeshInstance3D, amount, age}
 var _followed: Dictionary = {}           # skeleton instance_id -> {skel: Skeleton3D, meshes: Array[int]} with wounds to move
 var _shader_ok: Dictionary = {}          # Shader instance_id -> bool: does it declare blood_amount
@@ -1132,6 +1141,9 @@ func skin_burst(target: Node, world_pos: Vector3, along: Vector3) -> PackedVecto
 		if met == null or met.point.distance_to(local) >= best_d:
 			continue
 		best_d = met.point.distance_to(local)
+		_burst = met
+		_burst_on = mi.get_instance_id()
+		_burst_at = world_pos
 		# on along the swing, over the skin and lifted off it; never into the body, and not back into the striker's face
 		var normal: Vector3 = (mi.global_transform.basis * met.normal).normalized()
 		var swing: Vector3 = along.normalized()
@@ -1208,6 +1220,9 @@ func _add_splat(mi: MeshInstance3D, local: Vector3, amount: float, along: Vector
 				least = i
 		slot = least
 	var wound: Dictionary = {"pos": local, "r": radius, "t": 0.0, "along": along}
+	if _burst_on == mi.get_instance_id() and _burst_at.is_equal_approx(mi.global_transform * local):
+		wound["met"] = _burst
+		wound["met_mesh"] = mi.mesh
 	_await_bind(mi, wound)
 	if slot >= 0:
 		splats[slot] = wound                            # in its place: the others keep their slot, and so their shape
@@ -1247,13 +1262,25 @@ func _bind_wound(mi: MeshInstance3D, skel: Skeleton3D, wound: Dictionary) -> voi
 	var posed: Array[Transform3D] = _posed(skin, skel)
 	var along: Vector3 = wound.get("along", Vector3.ZERO)
 	var best: int = -1
-	var on_skin: SkinHit = _onto_skin(map, posed, local, along)
-	if on_skin != null:
-		local = on_skin.point
+	var met: SkinHit = wound.get("met")
+	var met_mesh: Mesh = wound.get("met_mesh")
+	wound.erase("met")
+	wound.erase("met_mesh")
+	if met != null and met_mesh == mi.mesh:                                  # (else of a body that has been cut since)
+		var placed: Dictionary[int, Vector3] = {}
+		local = _placed(map, posed, placed, map.indices[met.triangle]) * met.shares.x \
+				+ _placed(map, posed, placed, map.indices[met.triangle + 1]) * met.shares.y \
+				+ _placed(map, posed, placed, map.indices[met.triangle + 2]) * met.shares.z
 		wound["pos"] = local
-		best = on_skin.vertex
+		best = met.vertex
 	else:
-		best = _nearest_vertex(map, posed, local)
+		var on_skin: SkinHit = _onto_skin(map, posed, local, along)
+		if on_skin != null:
+			local = on_skin.point
+			wound["pos"] = local
+			best = on_skin.vertex
+		else:
+			best = _nearest_vertex(map, posed, local)
 	if best < 0:
 		return
 	var picks: Array[Vector2] = []                      # (weight, bind)
@@ -1342,10 +1369,13 @@ func _posed(skin: Skin, skel: Skeleton3D) -> Array[Transform3D]:
 
 ## The point of the drawn skin a wound at `at` (mesh space) belongs on: back along the blow (`along`, mesh space) from `at` to the skin, or
 ## the closest skin when there is none that way. Null when no skin is within ONTO_SKIN_M. Whole patches, then triangles, are ruled out by
-## where one bone carries them and how far the other bones can pull them from there in this pose; the few left are posed in full.
+## where one bone carries them and how far the other bones can pull them from there in this pose, then by their first corner; the few left
+## are posed in full. The search starts from a triangle that is likely near: one of the patch that looks nearest.
 func _onto_skin(map: SegmentMap, posed: Array[Transform3D], at: Vector3, along: Vector3) -> SkinHit:
 	map.build_patches()
 	var order: Array[Vector3] = []                            # (how near the patch can be, patch, how far the other bones can pull)
+	var likely: int = -1
+	var likely_d: float = INF
 	for p: int in range(map.patch_bind.size()):
 		var own: Transform3D = posed[map.patch_bind[p]]
 		var centre: Vector3 = map.patch_centre[p]
@@ -1353,6 +1383,9 @@ func _onto_skin(map: SegmentMap, posed: Array[Transform3D], at: Vector3, along: 
 		var lower: float = there.distance_to(at) - map.patch_radius[p]
 		if lower > ONTO_SKIN_M + PULL_MOST_M:
 			continue
+		if lower < likely_d:
+			likely_d = lower
+			likely = p
 		var pull: float = 0.0
 		for other: int in map.patch_others[p]:
 			var with: Transform3D = posed[other]
@@ -1371,10 +1404,23 @@ func _onto_skin(map: SegmentMap, posed: Array[Transform3D], at: Vector3, along: 
 	var struck_t: int = -1
 	var struck_q: Vector3 = Vector3.ZERO
 	var struck_d: float = ONTO_SKIN_M
+	var guess: int = _nearest_of(map, likely, posed[map.patch_bind[likely]].affine_inverse() * at) if likely >= 0 else -1
+	if guess >= 0:
+		closest_q = _closest_on_triangle(at, _placed(map, posed, placed, map.indices[guess]), _placed(map, posed, placed, map.indices[guess + 1]),
+				_placed(map, posed, placed, map.indices[guess + 2]))
+		closest_d = minf(at.distance_to(closest_q), ONTO_SKIN_M)
+		closest_t = guess if closest_d < ONTO_SKIN_M else -1
 	for entry: Vector3 in order:
 		if entry.x > minf(closest_d + ONTO_DETOUR_M, ONTO_SKIN_M):
 			break
 		var p: int = int(entry.y)
+		if entry.x > closest_d:                                 # nothing nearer in it: only what the blow went through counts
+			var bound: float = map.patch_radius[p] + entry.z * map.patch_loose[p]
+			var mid: Vector3 = posed[map.patch_bind[p]] * map.patch_centre[p] - at
+			var on: float = mid.dot(way)
+			if way == Vector3.ZERO or mid.length_squared() - on * on > bound * bound or on < -bound \
+					or on > minf(struck_d, closest_d + ONTO_DETOUR_M) + bound:
+				continue
 		var home: Transform3D = posed[map.patch_bind[p]].affine_inverse()
 		var from: Vector3 = home * at
 		var back: Vector3 = (home.basis * way).normalized() if way != Vector3.ZERO else Vector3.ZERO
@@ -1394,6 +1440,14 @@ func _onto_skin(map: SegmentMap, posed: Array[Transform3D], at: Vector3, along: 
 				continue
 			var t: int = tris[k]
 			var a: Vector3 = _placed(map, posed, placed, map.indices[t])
+			var size: float = reaches[k] * CORNER_REACHES + CORNER_SLACK_M
+			off = a - at
+			far = off.length_squared()
+			ahead = off.dot(way)
+			may_be_closest = may_be_closest and far < (closest_d + size) * (closest_d + size)
+			may_be_struck = may_be_struck and far - ahead * ahead <= size * size and ahead < minf(struck_d, closest_d + ONTO_DETOUR_M) + size
+			if not may_be_closest and not may_be_struck:
+				continue
 			var b: Vector3 = _placed(map, posed, placed, map.indices[t + 1])
 			var c: Vector3 = _placed(map, posed, placed, map.indices[t + 2])
 			if may_be_closest:
@@ -1417,6 +1471,19 @@ func _onto_skin(map: SegmentMap, posed: Array[Transform3D], at: Vector3, along: 
 	if struck_t >= 0 and struck_d <= closest_d + ONTO_DETOUR_M:
 		return _skin_hit(map, placed, struck_t, struck_q)
 	return _skin_hit(map, placed, closest_t, closest_q) if closest_t >= 0 else null
+
+
+## The triangle of patch `p` whose middle is nearest to `from` (in the rest space of the patch's strongest bone).
+func _nearest_of(map: SegmentMap, p: int, from: Vector3) -> int:
+	var mids: PackedVector3Array = map.patch_mid[p]
+	var best: int = -1
+	var best_d: float = INF
+	for k: int in range(mids.size()):
+		var d: float = mids[k].distance_squared_to(from)
+		if d < best_d:
+			best_d = d
+			best = k
+	return map.patch_tris[p][best] if best >= 0 else -1
 
 
 ## Vertex `i` as the skin has it now (mesh space), kept in `placed`.
@@ -1445,7 +1512,11 @@ func _skin_hit(map: SegmentMap, placed: Dictionary[int, Vector3], t: int, q: Vec
 	for k: int in range(1, 3):
 		if placed[map.indices[t + k]].distance_squared_to(q) < placed[map.indices[t + nearest]].distance_squared_to(q):
 			nearest = k
-	return SkinHit.new(q, (c - a).cross(b - a), map.indices[t + nearest])
+	var shares: Vector3 = Geometry3D.get_triangle_barycentric_coords(q, a, b, c)
+	if absf(shares.x + shares.y + shares.z - 1.0) > 0.01:              # a triangle without an area
+		shares = Vector3.ZERO
+		shares[nearest] = 1.0
+	return SkinHit.new(q, (c - a).cross(b - a), map.indices[t + nearest], t, shares)
 
 
 func _closest_on_triangle(p: Vector3, a: Vector3, b: Vector3, c: Vector3) -> Vector3:
