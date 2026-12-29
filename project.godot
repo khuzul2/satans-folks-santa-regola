@@ -309,6 +309,22 @@ g_room_eye={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
 }
+g_sky_share={
+"type": "sampler3D",
+"value": ""
+}
+g_sky_ground={
+"type": "sampler2D",
+"value": ""
+}
+g_sky_box={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_sky_mix={
+"type": "vec3",
+"value": Vector3(0, 1.4, 16)
+}
 g_frost={
 "type": "float",
 "value": 0.0

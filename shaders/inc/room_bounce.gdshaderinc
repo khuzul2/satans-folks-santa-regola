@@ -9,10 +9,12 @@ global uniform vec3 g_room_window;
 global uniform vec2 g_room_ambient;      // share of the flat ambient light kept, and how much of that follows the openness
 global uniform vec3 g_room_eye;          // metres the eye is outside the box, by axis and side; 0 within
 
+#include "res://shaders/inc/sky_share.gdshaderinc"
+
 // xyz: light to add to albedo; w: what to multiply the ambient occlusion with
 vec4 room_bounce(vec3 at, vec3 n) {
 	if (g_room_size.x < 0.5) {
-		return vec4(0.0, 0.0, 0.0, 1.0);
+		return vec4(0.0, 0.0, 0.0, sky_share(at, n));
 	}
 	vec3 box = (g_room_from_world * vec4(at, 1.0)).xyz;
 	vec3 out_m = max(max(-box, box - 1.0), vec3(0.0)) * g_room_size;
@@ -21,8 +23,9 @@ vec4 room_bounce(vec3 at, vec3 n) {
 	// last cells hold the full light of the sky there.
 	vec3 in_wall = smoothstep(vec3(-0.02), vec3(0.05), (sign(g_room_eye) * (box - 0.5) - 0.5) * g_room_size) * smoothstep(vec3(0.0), vec3(0.6), abs(g_room_eye));
 	inside *= 1.0 - max(in_wall.x, max(in_wall.y, in_wall.z));
+	float open = inside < 1.0 ? sky_share(at, n) : 1.0;
 	if (inside <= 0.0) {
-		return vec4(0.0, 0.0, 0.0, 1.0);
+		return vec4(0.0, 0.0, 0.0, open);
 	}
 	vec3 dir = normalize((mat3(g_room_from_world) * n) * g_room_size);
 	box = clamp(box + dir * 0.12 / g_room_size, 0.0, 1.0);
@@ -38,5 +41,5 @@ vec4 room_bounce(vec3 at, vec3 n) {
 	float y = dot(fire, vec3(0.2126, 0.7152, 0.0722));
 	vec3 light = mix(vec3(y), fire, smoothstep(0.12, 0.85, y)) + s.b * g_room_window;
 	float flat_kept = min(g_room_ambient.x * mix(1.0, clamp(s.a * 2.6, 0.0, 1.6), g_room_ambient.y), 1.0);      // over 1 the AO's own maths breaks
-	return vec4(light * inside, mix(1.0, flat_kept, inside));
+	return vec4(light * inside, mix(open, flat_kept, inside));
 }

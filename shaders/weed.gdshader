@@ -19,8 +19,10 @@ uniform float mesh_height = 0.5;
 uniform bool round_shape = false;                             // bushes: the light goes by the shape of the whole, not by the side of a leaf one sees
 
 varying vec3 v_leaf;
+varying float v_sky;
 
 #include "res://shaders/inc/autumn.gdshaderinc"
+#include "res://shaders/inc/sky_share.gdshaderinc"
 
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -34,6 +36,7 @@ void vertex() {
 	w.xz += wdir * (gust * 0.8 + 0.2 * flutter) * (0.012 + 0.08 * clamp(ws, 0.0, 1.4)) * k * k;
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
 	v_leaf = COLOR.rgb;
+	v_sky = sky_share(w, vec3(0.0, 1.0, 0.0));
 	// LORE-5: a stubble field was mown: no plant stands in it
 	if (au_field(MODEL_MATRIX[3].xz).x > 0.4) {
 		VERTEX *= 0.0;
@@ -57,6 +60,8 @@ void fragment() {
 	ALBEDO = c;
 	ROUGHNESS = 0.7;
 	SPECULAR = 0.25;
+	AO = v_sky;
+	AO_LIGHT_AFFECT = 0.0;
 }
 
 void light() {

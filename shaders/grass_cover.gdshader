@@ -111,11 +111,14 @@ float ground_y(vec2 xz) {
 // LORE-5: stubble fields carry no turf; rime before dawn
 #include "res://shaders/inc/autumn.gdshaderinc"
 varying float v_frost;
+varying float v_sky;
+#include "res://shaders/inc/sky_share.gdshaderinc"
 
 void vertex() {
 	float seed = fract(CUSTOM0.w + INSTANCE_CUSTOM.x);
 	mat3 rot = mat3(MODEL_MATRIX);
 	vec3 root_w = (MODEL_MATRIX * vec4(CUSTOM0.xyz, 1.0)).xyz;
+	v_sky = sky_share(root_w, vec3(0.0, 1.0, 0.0));
 	vec2 rxz = root_w.xz;
 	float cd = length(rxz - CAMERA_POSITION_WORLD.xz);
 	float lodk = 1.0 - smoothstep(fade_out.x, fade_out.y, cd);
@@ -340,8 +343,9 @@ void fragment() {
 	ALBEDO = col;
 	ROUGHNESS = mix(0.85, 0.5, wet);
 	SPECULAR = 0.12;
-	AO = mix(0.45, 1.0, smoothstep(0.0, 0.7, v_rim));
-	AO_LIGHT_AFFECT = 0.7;
+	vec2 sky_ao = sky_share_ao(v_sky, mix(0.45, 1.0, smoothstep(0.0, 0.7, v_rim)), 0.7);
+	AO = sky_ao.x;
+	AO_LIGHT_AFFECT = sky_ao.y;
 	vec3 nv = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 	NORMAL = normalize(nv);
 }

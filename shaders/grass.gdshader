@@ -63,6 +63,8 @@ varying float v_up_mix;
 varying float v_dryk;     // share of dry straw colour: a few dead blades, some clumps more
 varying vec3 v_extra;     // x flower hue pick, y head tone, z clump tone
 varying float v_frost;
+varying float v_sky;
+#include "res://shaders/inc/sky_share.gdshaderinc"
 
 float gn(vec2 p) {
 	return textureLod(noise_tex, p * 0.125, 0.0).r;
@@ -80,6 +82,7 @@ void vertex() {
 	float seed = fract(CUSTOM0.w + INSTANCE_CUSTOM.x);
 	mat3 rot = mat3(MODEL_MATRIX);
 	vec3 root_w = (MODEL_MATRIX * vec4(CUSTOM0.xyz, 1.0)).xyz;
+	v_sky = sky_share(root_w, vec3(0.0, 1.0, 0.0));
 	vec2 rxz = root_w.xz;
 	// LORE-5: on a stubble field the clumps stand in its rows, cut short
 	vec4 field = au_field(rxz);
@@ -393,8 +396,9 @@ void fragment() {
 	ALBEDO = col;
 	ROUGHNESS = mix(0.68, 0.34, wet);
 	SPECULAR = 0.3;
-	AO = ao;
-	AO_LIGHT_AFFECT = 0.85;
+	vec2 sky_ao = sky_share_ao(v_sky, ao, 0.85);
+	AO = sky_ao.x;
+	AO_LIGHT_AFFECT = sky_ao.y;
 }
 
 void light() {

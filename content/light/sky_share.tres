@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SkyShareDef" format=3]
+
+[ext_resource type="Texture2D" path="res://content/light/sky_share_ground.res" id="1_bgdth"]
+[ext_resource type="Script" path="res://src/render/sky_share_def.gd" id="2_maw8i"]
+[ext_resource type="ImageTexture3D" path="res://content/light/sky_share_texture.res" id="3_v4881"]
+
+[resource]
+script = ExtResource("2_maw8i")
+share = ExtResource("3_v4881")
+ground = ExtResource("1_bgdth")
+box = Rect2(-108, -84, 216, 220)

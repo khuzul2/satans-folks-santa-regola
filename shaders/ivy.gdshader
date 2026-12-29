@@ -9,6 +9,7 @@ render_mode cull_disabled;
 
 global uniform float g_wetness;
 #include "res://shaders/inc/leaf_green.gdshaderinc"
+#include "res://shaders/inc/sky_share.gdshaderinc"
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -20,6 +21,12 @@ uniform float spec : hint_range(0.0, 1.0) = 0.18;
 uniform float normal_depth : hint_range(0.0, 2.0) = 0.9;
 uniform float mip_gain : hint_range(0.0, 1.0) = 0.10;         // a touch more alpha per mip level, so that a far plant keeps its cover
 const float WOOD_EDGE = 0.128;                                // bark and shoots lie left of this in the picture
+
+varying float v_sky;
+
+void vertex() {
+	v_sky = sky_share((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize(mat3(MODEL_MATRIX) * NORMAL));
+}
 
 void fragment() {
 	vec4 t = texture(albedo_tex, UV);
@@ -36,4 +43,6 @@ void fragment() {
 	NORMAL_MAP_DEPTH = normal_depth;
 	ROUGHNESS = mix(mix(0.52, 0.88, max(wood, dry)), 0.30, wet * 0.8);
 	SPECULAR = spec * mix(1.0, 0.4, wood) * COLOR.r;
+	AO = v_sky;
+	AO_LIGHT_AFFECT = 0.0;
 }

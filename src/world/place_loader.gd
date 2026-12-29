@@ -69,6 +69,8 @@ func load_places() -> void:
 			box.rotation.y = deg_to_rad(CONFESSIONAL_YAW_DEG)
 			node.add_child(box)                      # not in the Dream's church, which builds its own nave
 		placed[StringName(id)] = node
+	if ResourceLoader.exists(SkyShare.PATH):
+		add_child(SkyShare.new())     # the baked share of the sky's light under eaves, stalls and walls
 
 
 ## The placed root of a POI, or null if that place has no scene yet.

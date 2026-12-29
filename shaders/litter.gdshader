@@ -25,8 +25,10 @@ uniform float blade_px = 0.0011;                               // half a pixel a
 varying vec3 v_local;
 varying vec3 v_face;
 varying float v_tone;
+varying float v_sky;
 
 #include "res://shaders/inc/pit_cut.gdshaderinc"
+#include "res://shaders/inc/sky_share.gdshaderinc"
 
 void vertex() {
 	vec3 eye = MAIN_CAM_INV_VIEW_MATRIX[3].xyz;                 // the player's eye in the lamps' shadow passes too
@@ -35,6 +37,7 @@ void vertex() {
 	float gone = smoothstep(reach * 0.7, reach, dist + fract(org.x * 3.7 + org.z * 5.3) * reach * 0.12);
 	v_local = VERTEX + vec3(fract(org.x * 0.37), 0.0, fract(org.z * 0.41));
 	v_face = NORMAL;
+	v_sky = sky_share((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, vec3(0.0, 1.0, 0.0));
 	float day_k = mud_day_k(g_time_of_day);
 	v_tone = value * mix(1.0, wet_value, clamp(g_wetness, 0.0, 1.0)) * mix(night_value, 1.0, day_k) * mix(1.0, dry_soil, UV2.x * INSTANCE_CUSTOM.x * day_k * (1.0 - g_wetness));
 	VERTEX += TANGENT * UV.x * max(blade_px * dist - 0.0022, 0.0);
@@ -55,8 +58,9 @@ void fragment() {
 	NORMAL = normalize(NORMAL + (right * bump.x + cross(NORMAL, right) * bump.y) * 0.9);
 	float wet = clamp(g_wetness, 0.0, 1.0);
 	ALBEDO = c * v_tone * mix(0.45, 1.0, COLOR.a);
-	AO = COLOR.a;
-	AO_LIGHT_AFFECT = 0.35;
+	vec2 sky_ao = sky_share_ao(v_sky, COLOR.a, 0.35);
+	AO = sky_ao.x;
+	AO_LIGHT_AFFECT = sky_ao.y;
 	ROUGHNESS = mix(0.92, mix(0.6, 0.5, UV.y), wet);
 	SPECULAR = mix(0.3, 0.4, wet);
 }

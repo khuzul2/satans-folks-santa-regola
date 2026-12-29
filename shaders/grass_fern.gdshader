@@ -19,8 +19,10 @@ uniform float mesh_height = 0.5;
 varying float v_tone;
 varying float v_dry;
 varying float v_out;
+varying float v_sky;
 
 #include "res://shaders/inc/autumn.gdshaderinc"
+#include "res://shaders/inc/sky_share.gdshaderinc"
 
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -36,6 +38,7 @@ void vertex() {
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
 	v_tone = COLOR.r;
 	v_out = COLOR.b;
+	v_sky = sky_share(w, vec3(0.0, 1.0, 0.0));
 	v_dry = step(0.93, fract(COLOR.g * 7.3 + dot(org, vec2(0.37, 0.19))));
 	// LORE-5: a stubble field was mown: no plant stands in it
 	if (au_field(MODEL_MATRIX[3].xz).x > 0.4) {
@@ -57,7 +60,9 @@ void fragment() {
 	ALBEDO = c;
 	ROUGHNESS = 0.7;
 	SPECULAR = 0.2;
-	AO = mix(0.45, 1.0, smoothstep(0.0, 0.5, v_out));
+	vec2 sky_ao = sky_share_ao(v_sky, mix(0.45, 1.0, smoothstep(0.0, 0.5, v_out)), 0.0);
+	AO = sky_ao.x;
+	AO_LIGHT_AFFECT = sky_ao.y;
 }
 
 void light() {
