@@ -7,7 +7,8 @@ const AHEAD_M: float = 1.0
 const HELD_TICKS: int = 90          # 1.5 s
 const FULL_TICKS: int = 34
 const TURN_TICKS: int = 60
-const PITCH: float = 0.0            # level: at -0.12 the sword's sweep passes some 0.15 m under where these taller bodies are wounded
+const PITCH: float = 0.03           # level: at -0.12 the sword's sweep passes some 0.15 m under where these taller bodies are wounded;
+                                    # at 0.0 it grazes a face turned to the player where cheek or nose is a hair's breadth
 
 var _mid: Vector3 = Vector3.ZERO    # the wound's middle and way, world
 var _way: Vector3 = Vector3.ZERO
