@@ -2,6 +2,7 @@
 
 [ext_resource type="ArrayMesh" path="res://scenes/world/poi/poi_inn_shell.res" id="1_e8o3s"]
 [ext_resource type="ArrayMesh" path="res://scenes/world/poi/poi_inn_fireplace.res" id="2_873d7"]
+[ext_resource type="ArrayMesh" path="res://scenes/world/poi/poi_inn_chimney.res" id="2_chimn"]
 [ext_resource type="ArrayMesh" path="res://scenes/world/poi/poi_inn_ceiling.res" id="3_a1hdb"]
 [ext_resource type="ArrayMesh" path="res://scenes/world/poi/poi_inn_room.res" id="4_diec3"]
 [ext_resource type="ArrayMesh" path="res://scenes/world/poi/poi_inn_room1.res" id="5_jx0bo"]
@@ -394,6 +395,9 @@ mesh = ExtResource("5_jx0bo")
 [node name="CorridorRoom" type="MeshInstance3D" parent="." unique_id=1262842206]
 layers = 16384
 mesh = ExtResource("6_c10d0")
+
+[node name="Chimney" type="MeshInstance3D" parent="." unique_id=1262842311]
+mesh = ExtResource("2_chimn")
 
 [node name="ShellBody" type="StaticBody3D" parent="." unique_id=1349705391]
 collision_mask = 0
