@@ -49,6 +49,18 @@ func _village_at(hour: float) -> VillageDirector:
 	return _slice.director
 
 
+## The hens still in their coops, once all are out or `ticks` have passed. The ground and its ways load on threads: with a busy machine
+## that takes many ticks, and a hen comes out only onto ground that is there.
+func _still_in(hens: VillageHens, ticks: int) -> int:
+	var left: int = hens.hens.size()
+	for i: int in range(ticks):
+		left = hens.hens.filter(func(h: VillageHens.Hen) -> bool: return h.does == VillageHens.Do.INSIDE).size()
+		if left == 0:
+			break
+		await _tree.physics_frame
+	return left
+
+
 func _flat(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
@@ -436,8 +448,7 @@ func test_hens_about_their_coops() -> void:
 	assert_eq(hens.coops.size(), 6)
 	assert_true(hens.hens.size() >= 18 and hens.hens.size() <= 24, "%d hens" % hens.hens.size())
 	await _ticks(300)
-	var out: int = hens.hens.filter(func(h: VillageHens.Hen) -> bool: return h.does != VillageHens.Do.INSIDE).size()
-	assert_eq(out, hens.hens.size(), "all out by day")
+	assert_eq(await _still_in(hens, 3600), 0, "all out by day")
 	var space: PhysicsDirectSpaceState3D = _slice.world.get_world_3d().direct_space_state
 	var ball: SphereShape3D = SphereShape3D.new()
 	ball.radius = 0.08
@@ -483,6 +494,7 @@ func test_hens_run_go_home_and_come_out() -> void:
 	var d: VillageDirector = await _village_at(9.0)
 	var hens: VillageHens = d.hens
 	await _ticks(300)
+	assert_eq(await _still_in(hens, 3600), 0, "all out by day")
 	var h: VillageHens.Hen = hens.hens[0]
 	var from: Vector3 = h.at
 	_cam.global_position = from + Vector3(0.0, 2.0, 6.0)
@@ -509,8 +521,8 @@ func test_hens_run_go_home_and_come_out() -> void:
 	await _ticks(600)
 	# dusk: home, and gone only at the door or where nobody looks
 	Clock.set_hour(18.1)
-	await _ticks(120)
-	assert_eq(hens.hens.filter(func(o: VillageHens.Hen) -> bool: return o.does == VillageHens.Do.INSIDE).size(), 0, "set down by day after the clock was set")
+	await _ticks(10)
+	assert_eq(await _still_in(hens, 600), 0, "set down by day after the clock was set")
 	var door_far: float = 0.0
 	var was_out: PackedByteArray = PackedByteArray()
 	was_out.resize(hens.hens.size())
@@ -569,6 +581,8 @@ func test_cost() -> void:
 	var eye: Vector3 = Vector3(0.0, HeightField.shared().height_at(0.0, 0.0) + 1.7, 0.0)
 	var spent: PackedInt32Array = []
 	var plans: int = d.ravens.flights
+	var pace: VillageSlice.Pace = VillageSlice.Pace.new()
+	var space: PhysicsDirectSpaceState3D = _slice.world.get_world_3d().direct_space_state
 	for spot: Vector3 in [eye, d.hens.coops[0].door + Vector3(0.0, 1.7, 4.0)]:
 		_cam.global_position = spot
 		_cam.look_at(spot + Vector3(-1.0, 0.0, -0.2))
@@ -577,11 +591,13 @@ func test_cost() -> void:
 			if i % 300 == 100:
 				Bus.noise_made.emit(spot, 25.0, &"player")
 			spent.append(d.ravens.last_usec + d.hens.last_usec)
+			pace.measure(space)
 	spent.sort()
 	var middle: int = spent[spent.size() / 2]
 	var nearly_all: int = spent[spent.size() * 99 / 100]
-	print("[BIRDS] cost middle=%.3f ms, 99 of 100 under %.3f ms, worst=%.3f ms flights=%d" % [float(middle) / 1000.0, float(nearly_all) / 1000.0,
-			float(spent[-1]) / 1000.0, d.ravens.flights - plans])
-	# a quiet machine: 0.2 and 0.6 ms (2026-12-29); three times that, because tests share theirs
-	assert_true(middle < 200 * 3, "%d usec a tick" % middle)
-	assert_true(nearly_all < 600 * 3, "99 of 100 ticks under %d usec" % nearly_all)
+	var slow: float = pace.factor()
+	print("[BIRDS] cost middle=%.3f ms, 99 of 100 under %.3f ms, worst=%.3f ms flights=%d machine=%.2f" % [float(middle) / 1000.0,
+			float(nearly_all) / 1000.0, float(spent[-1]) / 1000.0, d.ravens.flights - plans, slow])
+	# a quiet machine: 0.2 and 0.6 ms (2026-12-29); three times that, and more only as far as the machine itself is slower now
+	assert_true(middle < 200.0 * 3.0 * slow, "%d usec a tick on a machine %.2f times as slow" % [middle, slow])
+	assert_true(nearly_all < 600.0 * 3.0 * slow, "99 of 100 ticks under %d usec on a machine %.2f times as slow" % [nearly_all, slow])

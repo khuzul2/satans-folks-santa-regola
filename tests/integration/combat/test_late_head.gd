@@ -31,6 +31,9 @@ func _posed(where: Vector3) -> CombatActor:
 	var v: CombatActor = spawn(&"en_revived", where, false)
 	v.set_physics_process(false)
 	v.health = 9999.0
+	var feet: FeetOnGround = FeetOnGround.of(v)
+	if feet != null:
+		feet.free()                    # only who is calm sets a hanging foot down, 4 cm lower: here it stands as in a fight
 	await frames(3)
 	v.animator.tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	v.animator.play(&"Revived_Idle", 1.0, true)

@@ -159,6 +159,7 @@ func test_rounds_over_free_ground() -> void:
 		was.append(dog.at)
 	var walked: float = 0.0
 	var slid: float = 0.0
+	var straight: int = 0
 	var off_rate: float = 0.0
 	var moving: int = 0
 	var seen: Dictionary[StringName, bool] = {}
@@ -168,10 +169,15 @@ func test_rounds_over_free_ground() -> void:
 			VillageDogs.RUN: dogs.tuning.run_clip_mps, VillageDogs.SNIFF_WALK: dogs.tuning.sniff_clip_mps}
 	var clip_was: Array[StringName] = [&"", &"", &""]
 	var yaw_was: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0])
-	Engine.time_scale = FAST
-	var step_s: float = 4.0 / 60.0
+	var step_s: float = FAST / 60.0
 	var waited: PackedInt32Array = PackedInt32Array([0, 0, 0])
-	for i: int in range(int(600.0 / step_s)):               # ten simulated minutes
+	var lost_was: int = dogs.lost_home
+	for i: int in range(10500):                             # some ten simulated minutes
+		# slower for a while beside each dog: there two ticks are one step of its way, so that no turn there and back within them
+		# looks like a slide
+		var slow: bool = i % 450 < 150
+		step_s = (2.0 if slow else FAST) / 60.0
+		Engine.time_scale = step_s * 60.0
 		if i % 450 == 0:                                    # the eye goes from dog to dog
 			_cam.global_position = dogs.dogs[(i / 450) % 3].at + Vector3(0.0, 5.0, 9.0)
 		await _ticks(1)
@@ -185,8 +191,10 @@ func test_rounds_over_free_ground() -> void:
 			var n: int = waited[dog.index]
 			waited[dog.index] = 0
 			var fine: bool = n <= 4                             # not one far off
-			if not fine:
+			if not fine or i % 150 < 6 and i % 450 < 160:       # nor one whose clock has just changed
 				walked += moved.length()
+				moved = Vector3.ZERO
+			if dogs.lost_home != lost_was and dog.at == dog.home:   # its way home led nowhere: put there while nobody looked
 				moved = Vector3.ZERO
 			var clip: StringName = dog.bird.clip
 			seen[clip] = true
@@ -194,7 +202,9 @@ func test_rounds_over_free_ground() -> void:
 			if moved.length() > 0.02:
 				walked += moved.length()
 				var forward: Vector3 = CritterRules.forward(dog.yaw)
-				if absf(angle_difference(yaw_was[dog.index], dog.yaw)) < 0.01:          # straight on (a turn has a chord of its own)
+				# straight on: a turn has a chord of its own
+				if step_s * float(n) <= VillageDogs.STEP_S and absf(angle_difference(yaw_was[dog.index], dog.yaw)) < 0.01:
+					straight += 1
 					slid = maxf(slid, (moved - forward * moved.dot(forward)).length())
 				# the ground covered against what the clip's feet cover
 				if clips.has(clip) and clip_was[dog.index] == clip:
@@ -219,17 +229,18 @@ func test_rounds_over_free_ground() -> void:
 							and not dog.path.is_empty() and not other.path.is_empty() \
 							and _flat(dog.target, other.target) < dogs.tuning.stop_room_m - 0.05:
 						fail("dogs %d and %d bound for one stop" % [dog.index, other.index])
+		lost_was = dogs.lost_home
 		if failures.size() > 5:
 			break
 	Engine.time_scale = 1.0
 	var mean_off: float = off_rate / maxf(float(moving), 1.0)
-	print("[DOGS] walked=%.0f m slid=%.4f off_rate=%.3f m/s over=%d far=%.1f m closest=%.2f acts=%s" % [walked, slid, mean_off,
+	print("[DOGS] walked=%.0f m straight=%d slid=%.4f off_rate=%.3f m/s over=%d far=%.1f m closest=%.2f acts=%s" % [walked, straight, slid, mean_off,
 			moving, far_from_home, close, seen.keys()])
 	assert_true(walked > 150.0, "walked %.0f m" % walked)
 	print("[DOGS] stops reached=%d ways given up=%d, of them home=%d" % [dogs.arrivals, dogs.given_up, dogs.lost_home])
 	assert_true(dogs.arrivals >= 10 and dogs.given_up <= dogs.arrivals / 3, "%d reached, %d given up" % [dogs.arrivals, dogs.given_up])
 	assert_true(dogs.lost_home <= 1, "%d times the way home led nowhere" % dogs.lost_home)
-	assert_true(slid < 0.02, "slid sideways %.3f m" % slid)
+	assert_true(straight > 60 and slid < 0.02, "slid sideways %.3f m in %d straight steps" % [slid, straight])
 	assert_true(moving > 500 and mean_off < 0.12, "feet and ground differ by %.3f m/s" % mean_off)
 	assert_true(far_from_home < 75.0, "%.0f m from home" % far_from_home)
 	assert_true(close > 0.45, "two dogs %.2f m apart" % close)
@@ -436,17 +447,21 @@ func test_cost() -> void:
 	for dog: VillageDogs.Dog in dogs.dogs:
 		dog.left_s = 1.0 + float(dog.index)
 	var spent: PackedInt32Array = []
+	var pace: VillageSlice.Pace = VillageSlice.Pace.new()
+	var space: PhysicsDirectSpaceState3D = _slice.world.get_world_3d().direct_space_state
 	for i: int in range(3600):
 		await _tree.physics_frame
 		spent.append(dogs.last_usec)
+		pace.measure(space)
 		if i % 600 == 0:
 			var dog: VillageDogs.Dog = dogs.dogs[(i / 600) % 3]
 			_cam.global_position = dog.at + Vector3(0.0, 3.0, 6.0)
 	spent.sort()
 	var middle: int = spent[spent.size() / 2]
 	var nearly_all: int = spent[spent.size() * 99 / 100]
-	print("[DOGS] cost middle=%.3f ms, 99 of 100 under %.3f ms, worst=%.3f ms" % [float(middle) / 1000.0, float(nearly_all) / 1000.0,
-			float(spent[-1]) / 1000.0])
-	# a quiet machine: 0.1 and 0.4 ms (2026-12-29); three times that, because tests share theirs
-	assert_true(middle < 100 * 3, "%d usec a tick" % middle)
-	assert_true(nearly_all < 400 * 3, "99 of 100 ticks under %d usec" % nearly_all)
+	var slow: float = pace.factor()
+	print("[DOGS] cost middle=%.3f ms, 99 of 100 under %.3f ms, worst=%.3f ms machine=%.2f" % [float(middle) / 1000.0,
+			float(nearly_all) / 1000.0, float(spent[-1]) / 1000.0, slow])
+	# a quiet machine: 0.1 and 0.4 ms (2026-12-29); three times that, and more only as far as the machine itself is slower now
+	assert_true(middle < 100.0 * 3.0 * slow, "%d usec a tick on a machine %.2f times as slow" % [middle, slow])
+	assert_true(nearly_all < 400.0 * 3.0 * slow, "99 of 100 ticks under %d usec on a machine %.2f times as slow" % [nearly_all, slow])

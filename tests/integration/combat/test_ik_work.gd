@@ -2,12 +2,14 @@ extends TestCase
 ## P3-V: the work of one tick of the first-person arms, counted in two-bone IK solves (a time would depend on the PC): the lantern lit, going down, out and
 ## coming up, beside each melee weapon. Aiming an arm is one solve, asking whether its wrist is in range is one more; a search of the elbow's swing is about
 ## sixty, and it is made only for an input not yet searched, and not at all for the lantern hand once it is out of sight.
+## The player's own body (legs and shadow) solves its limbs with the same tool and is counted by itself.
 
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
 const NAMES: Array[String] = ["knife", "pitchfork", "club", "handaxe", "sword"]
 const SETTLED: int = 4          # two arms: the aim and the wrist check
 const OUT: int = 3              # the lantern hand is not searched
 const MOVING: int = 2 + 2 + 57  # one arm may search while the lantern travels: best_swivel is 41 coarse and 15 fine steps after the first
+const OWN_BODY: int = 4         # the arms of its shadow and its feet, one solve each, no search
 
 var _root: Node
 var _tree: SceneTree
@@ -20,7 +22,7 @@ func after_each() -> void:
 		_root = null
 
 
-func _setup(slot: int) -> void:
+func _setup(slot: int, own_body: bool = false) -> void:
 	_tree = Engine.get_main_loop() as SceneTree
 	Game.new_game(1)
 	_root = Node.new()
@@ -33,6 +35,8 @@ func _setup(slot: int) -> void:
 	_p.feed(PlayerCommand.new())
 	_p.combat.equip_slot(slot)
 	_p.combat.rig.interpolate_bones = false
+	if not own_body:
+		_p.own_body.process_mode = Node.PROCESS_MODE_DISABLED
 	for i: int in range(50):
 		await _tree.physics_frame
 
@@ -74,6 +78,20 @@ func test_the_solves_of_a_tick_with_the_lantern_lit_out_and_moving() -> void:
 		assert_true(up.x <= MOVING, "%s, coming up: %d solves in a tick" % [NAMES[slot], up.x])
 		after_each()
 		await _tree.physics_frame
+
+
+func test_the_own_body_searches_nothing() -> void:
+	await _setup(0)
+	var arms: Vector2i = await _solves(30)
+	after_each()
+	await _tree.physics_frame
+	await _setup(0, true)
+	var both: Vector2i = await _solves(30)
+	assert_true(both.y > arms.y, "it is counted")
+	assert_true(both.x <= SETTLED + OWN_BODY, "standing: %d solves in a tick" % both.x)
+	_p.feed(PlayerCommand.make(Vector2(0.0, 1.0), [], []))
+	var walking: Vector2i = await _solves(60)
+	assert_true(walking.x <= SETTLED + OWN_BODY, "walking: %d solves in a tick" % walking.x)
 
 
 ## A place the wrist cannot be brought into range for is searched once, not every tick.
