@@ -13,7 +13,7 @@ The textures are saved as `.png` here. Run `python tools/import/lossless_webp.py
 `python3 tools/forge/people/make.py <id> [id ...] [--from=<step>] [--jobs=N]` runs, each with its log in `<work>/<id>/<step>.log`:
 `cloth` (the clothes simulated), `bend` (long skirts in the leg poses of `recipes/leg_poses.json`), `geo`, `atlas`, `head`, `shade` (how open
 to the light each place is in the poses people are seen in), `paint`, `export`, `face` for recipes with `"moving_face": true`, `lit_eyes`
-for `"eyes": {"lit": true}`, `drape` for cloaks and shawls, and `sway`.
+for `"eyes": {"lit": true}`, `skirts` for tunics and gowns, `drape` for cloaks and shawls, and `sway`.
 
 ## A new person
 
@@ -64,6 +64,15 @@ weights of the shoulders it lies on. A person who stands looks the same after it
 The skin under a collar is baked black too, and a turning neck brings it out. `bare_neck.py <id>`, once, gives the skin that nobody can see
 while the person stands the tone of the bare skin beside it (albedo and ao only); `bare_neck.py measure <id>` only says how much there is.
 Not done: the madman, the demon, the shades, and who shows no bare neck at all.
+
+## Skirts and the legs under them
+
+`bend.py` simulates a skirt once for every leg shape; in the game up to four of them mix, and every shape that is added later changes the
+mixture of the older ones, so a knee can come through in the middle of a step. `skirts.py` stands the finished body in every listed pose of
+its own clips and lets the skirt out where a leg stands farther out than the cloth (about 60 s a person, no bake). The hem of who sits or
+kneels stays. Aprons go with the skirt. Run it again after a new leg shape, on the file from before its last run, and look at pictures of
+walking, sitting and kneeling: `--seen` counts legs, not how the cloth hangs. `"skirts": false` leaves a person out: rags, very short tunics and fighters
+whose hem hangs clear of the legs gained nothing.
 
 ## Cloaks and the legs behind them
 
