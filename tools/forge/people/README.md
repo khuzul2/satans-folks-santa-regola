@@ -53,6 +53,14 @@ the jaw and stay in front of the collar, and a moustache draws up when the mouth
 above the atlas where a blind eye has its place (`strips.MOUTH`), so nobody has both. `tools/capture/face_film` films the faces, `python
 tools/capture/face_speed.py` measures their cost on a graphics card.
 
+## Hoods under a turned head
+
+In the game heads turn to whoever they look at (`Gaze`). A hood whose shoulder part follows the neck twists with it and bares the skin it
+covered, which is painted black. `under_hood.py <id>`, run by hand on a finished body, tries the turned head in all of the body's own clips
+and mends what comes out: the skin under the hood goes up to 12 mm deeper, and if that alone is not enough the part below the jaw takes the
+weights of the shoulders it lies on. A person who stands looks the same after it. Then `lit_eyes.py` for who has lit eyes, and `packed.py`.
+`under_hood.py measure <id>` only counts. What it leaves are raised arms.
+
 ## Cloaks and the legs behind them
 
 `drape.py` stands the finished body in about sixty poses of its own clips, as the game draws it, and lets the cloak go out over every calf,
