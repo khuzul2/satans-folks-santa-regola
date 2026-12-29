@@ -12,6 +12,8 @@ from anatomy import Animal, V, lerp
 
 def bones(A: Animal) -> dict:
     """name -> (head, tail, parent), parents first."""
+    if hasattr(A, "own"):                                                          # an animal that brings its whole skeleton (tools/forge/dogs)
+        return A.own()
     J, r = A.J, A.r
     tr = np.array(r["trunk"], float)
 

@@ -443,6 +443,7 @@ class Clips:
         dt = 1 / FPS / sub
         spec = {"Beard": (7.0, .22, 1.0), "Skirt.L": (9.0, .20, .55), "Skirt.R": (9.0, .20, .55), "Ear1.L": (13.0, .25, .22), "Ear1.R": (13.0, .25, .22),
                 "Tail2": (9.0, .25, .30), **self.swing}
+        spec = {b: v for b, v in spec.items() if b in self.S.t}                               # not every animal has them all
         extra = [dict() for _ in range(n + 1)]
         for b, (w, z, gain) in spec.items():
             tip = self.S.t[b]

@@ -91,6 +91,30 @@
       "source_licence": "CC0"
     },
     {
+      "id": "en_dog_film",
+      "source": "made",
+      "purpose": "The village dog, a lean rough-haired hound with folded ears in three coats: three skinned levels of detail, 47 bones, clips for standing, sniffing, trotting, lying, sleeping, sitting, barking and growling",
+      "script": "tools/forge/dogs/dog.py",
+      "recipe": "python tools/forge/dogs/dog.py (bpy 5, numpy, scipy, numba, pillow), then the Godot import, tools/import/dog_scenes.py and the import again",
+      "files": [
+        "assets/forged/creatures/en_dog_film/en_dog_film.glb",
+        "assets/forged/creatures/en_dog_film/en_dog_film.glb.import",
+        "assets/forged/creatures/en_dog_film/en_dog_film.json",
+        "assets/forged/creatures/en_dog_film/en_dog_film_albedo.webp",
+        "assets/forged/creatures/en_dog_film/en_dog_film_albedo_dark.webp",
+        "assets/forged/creatures/en_dog_film/en_dog_film_albedo_pied.webp",
+        "assets/forged/creatures/en_dog_film/en_dog_film_ao.webp",
+        "assets/forged/creatures/en_dog_film/en_dog_film_mask.webp",
+        "assets/forged/creatures/en_dog_film/en_dog_film_normal.webp",
+        "assets/forged/creatures/en_dog_film/en_dog_film_rough.webp",
+        "assets/forged/materials/creatures/mat_en_dog_film.tres",
+        "assets/forged/materials/creatures/mat_en_dog_film_dark.tres",
+        "assets/forged/materials/creatures/mat_en_dog_film_pied.tres"
+      ],
+      "source_material": "none: mesh, textures, rig and clips are computed by the scripts; the head follows the form of our own wolf (tools/forge/beasts)",
+      "source_licence": "CC0"
+    },
+    {
       "id": "en_hen",
       "source": "made",
       "purpose": "Hen, 228 triangles, 7 bones; clips Idle Peck Walk Flutter; materials are flat PBR placeholders (cr_*), swap for master_skin when RENDER lands it",
