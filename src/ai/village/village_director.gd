@@ -195,6 +195,7 @@ var flock: VillageFlock                     # the goats and sheep, or null (Vill
 var mare: CarterMare                        # the carter's horse, or null (CarterMareTuning.present)
 var ravens: VillageRavens                   # the ravens of the roofs, or null (VillageRavensTuning.present)
 var hens: VillageHens                       # the hens round the coops, or null (VillageHensTuning.present)
+var dogs: VillageDogs                       # the dogs of three houses, or null (VillageDogsTuning.present)
 
 var last_usec: int = 0
 var max_usec: int = 0
@@ -277,6 +278,10 @@ func _ready() -> void:
 	if hen_tuning.present:
 		hens = VillageHens.new(self, hen_tuning)
 		add_child(hens)
+	var dog_tuning: VillageDogsTuning = load(VillageDogsTuning.PATH) as VillageDogsTuning
+	if dog_tuning.present:
+		dogs = VillageDogs.new(self, dog_tuning)
+		add_child(dogs)
 	_prewarm()
 
 

@@ -1,0 +1,92 @@
+[gd_resource type="Resource" script_class="VillageDogsTuning" format=3]
+
+[ext_resource type="Script" path="res://src/ai/village/village_dogs_tuning.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/props/creatures/en_dog_film.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/props/creatures/en_dog_film_dark.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/props/creatures/en_dog_film_pied.tscn" id="4"]
+
+[resource]
+script = ExtResource("1")
+present = true
+scenes = Array[PackedScene]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
+home_doors = Array[StringName]([&"door_square_row_1_front", &"door_inn_front", &"door_square_row_5_front"])
+home_spots = PackedVector2Array(18.21, 2.26, 17.7, 93.45, 15.16, -12.69)
+home_yaws_deg = PackedFloat32Array(-13, -140, -128)
+night_from_h = 20.0
+night_till_h = 5.0
+rest_s = Vector2(60, 160)
+sleep_after_s = 25.0
+sleep_chance = 0.4
+shake_chance = 0.3
+stops = Vector2i(3, 7)
+round_m = 45.0
+stop_room_m = 2.0
+sniff_s = Vector2(3, 9)
+sit_s = Vector2(5, 14)
+look_about_s = Vector2(2, 6)
+meet_m = 3.0
+meet_s = Vector2(2, 4)
+meet_again_s = 40.0
+walk_mps = 0.95
+trot_mps = 2.1
+run_mps = 5.0
+sniff_walk_mps = 0.65
+back_mps = 0.5
+walk_clip_mps = 0.947
+trot_clip_mps = 2.109
+run_clip_mps = 5.032
+sniff_clip_mps = 0.703
+trot_from_mps = 1.4
+run_from_mps = 3.2
+trot_chance = 0.4
+sniff_walk_m = 8.0
+start_s = 0.4
+turn_radius_m = 0.55
+turn_least_deg_s = 120.0
+spot_turn_deg_s = 90.0
+spot_turn_off_deg = 100.0
+spot_clip_rate = 0.45
+cell_m = 0.25
+clear_m = 0.28
+nose_m = 0.45
+body_up_m = 0.34
+body_tall_m = 0.44
+sill_m = 0.8
+stop_door_m = 1.6
+person_m = 0.7
+aside_person_m = 1.1
+aside_m = 1.2
+look_m = 6.0
+look_deg = 75.0
+look_deg_s = 160.0
+greet_m = 2.0
+greet_s = 5.0
+greet_again_s = 25.0
+violence_m = 20.0
+loud_m = 18.0
+violent_deeds = Array[StringName]([&"deed_violence", &"deed_murder", &"deed_murder_child", &"deed_murder_key", &"deed_execution_ire"])
+charge_mps = 3.8
+charge_m = 8.0
+draw_m = 12.0
+flee_m = 25.0
+flee_barks = Vector2i(3, 6)
+calm_s = 6.0
+blood_min = 0.0
+stare_m = 8.0
+back_off_m = 3.0
+back_m = 1.5
+wake_m = 8.0
+wake_sneak_m = 5.0
+lift_s = 0.8
+growl_s = 1.5
+bout = Vector2i(2, 4)
+bout_rest_s = Vector2(1.2, 3.0)
+bark_stay_m = 12.0
+bark_most_s = 25.0
+wake_again_s = 90.0
+woods_every_s = Vector2(240, 540)
+woods_barks = Vector2i(2, 5)
+alarm_noise_m = 0.0
+bark_cue = &"cue_dog_bark"
+mouth_at_s = Vector2(0.25, 0.75)
+hush_far_s = 12.0

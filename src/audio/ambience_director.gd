@@ -26,6 +26,7 @@ var shadow_strokes: int = 0
 var dreaming: bool = false            # in the church Dream or the dream village: no bed, no drone, no accent
 var drone_stems: bool = true          # false while the music's Shadow bed plays (the sub rumble stays)
 var quiet_dogs: bool = false          # no dog accent while the hunt in the sky passes (SkyHunt)
+var near_dog_s: float = 0.0           # ...nor for this long after a dog of the village barked (VillageDogs)
 
 var _layers: Dictionary[StringName, Layer] = {}
 var _accent_left: float = 0.0
@@ -142,6 +143,7 @@ func advance(delta: float) -> void:
 				layer.player.play(_start_offset(layer))
 		elif layer.player.playing:
 			layer.player.stop()
+	near_dog_s = maxf(near_dog_s - delta, 0.0)
 	_accent_left -= delta
 	if _accent_left <= 0.0:
 		_accent_left = _roll_accent()
@@ -198,7 +200,7 @@ func _play_accent() -> void:
 	var ang: float = rng.randf_range(0.0, TAU)
 	var dist: float = rng.randf_range(tuning.accent_distance_m.x, tuning.accent_distance_m.y)
 	var pos: Vector3 = cam.global_position + Vector3(cos(ang) * dist, 6.0, sin(ang) * dist)
-	if quiet_dogs and id == AudioRules.DOG:
+	if (quiet_dogs or near_dog_s > 0.0) and id == AudioRules.DOG:
 		return
 	pool.play(cue, pos)
 	accents_played += 1
