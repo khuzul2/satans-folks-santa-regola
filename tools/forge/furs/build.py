@@ -28,17 +28,16 @@ ROOT = under.ROOT
 KEPT = Path("/tmp/furs")
 PROPS, PICTURES = ROOT / "assets/forged/props", ROOT / "assets/forged/textures/tex_fur"
 MATTRESS = "scenes/world/props/dressing/straw_mattress.tscn"
-KIT = "assets/library/quaternius-fantasy-props-megakit/models/furniture/quaternius-fantasy-props-megakit/lowpoly_furniture_quaternius-fantasy-props-megakit_%s_unrigged.glb"
+THING = "assets/forged/props/village/%s.glb"      # tools/forge/props: what stands in the inn
 MATERIAL = "mat_fur"
 
 
 def rough_bed() -> list:
-    """The inn's rented bed as tools/world/build_inn.gd nails it together, seen from the mattress' own origin 0.29 m up."""
+    """The inn's rented bed as tools/world/build_inn.gd sets it, seen from the mattress' own origin 0.29 m up."""
     w, l, d = 1.25, 2.1, -.29
-    out = [under.of_scene(MATTRESS), under.box((0, .24 + d, 0), (w, .1, l)), under.box((0, d - .05, 0), (4, .1, 4))]
-    out += [under.box((s * (w * .5 - .03), .38 + d, 0), (.06, .16, l)) for s in (-1, 1)]
-    out += [under.box((s * .52, .06, .08), (.16, .22, 1.86)) for s in (-1, 1)]     # stands in the gap beside the straw, or the pelt slumps into it
-    return out + [under.box((0, .45 + d, -l * .5 + .03), (w, .4, .07)), under.box((0, .26 + d, l * .5 - .03), (w, .18, .06))]
+    frame = under.of_glb(THING % "guest_bed") + (0, d, 0)
+    out = [frame, under.of_scene(MATTRESS), under.box((0, .24 + d, 0), (w, .1, l)), under.box((0, d - .05, 0), (4, .1, 4))]
+    return out + [under.box((s * .52, .06, .08), (.16, .22, 1.86)) for s in (-1, 1)]     # stands in the gap beside the straw, or the pelt slumps into it
 
 
 def on_floor() -> list:
@@ -46,11 +45,11 @@ def on_floor() -> list:
 
 
 def bench() -> list:
-    return [under.of_glb(KIT % "bench")] + on_floor()
+    return [under.of_glb(THING % "tavern_bench")] + on_floor()
 
 
 def stool() -> list:
-    return [under.of_glb(KIT % "stool")] + on_floor()
+    return [under.of_glb(THING % "tavern_stool")] + on_floor()
 
 
 # size of the animal; yaw and place of the pelt before it falls (its neck looks to -Z); what it falls on; colours dark and light

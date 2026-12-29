@@ -16,6 +16,7 @@ uniform float evening : hint_range(0.0, 1.0) = 0.75;          // how far pale an
 uniform float dry_value : hint_range(0.0, 2.0) = 1.1;         // withered leaves and stalks beside the green ones
 uniform float translucency : hint_range(0.0, 3.0) = 1.0;
 uniform float mesh_height = 0.5;
+uniform bool hangs = false;                                   // a bundle tied head down: its lower end sways, not what is high up
 uniform bool round_shape = false;                             // bushes: the light goes by the shape of the whole, not by the side of a leaf one sees
 
 varying vec3 v_leaf;
@@ -28,7 +29,7 @@ void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float ws = length(g_wind.xz);
 	vec2 wdir = ws > 0.001 ? g_wind.xz / ws : vec2(1.0, 0.0);
-	float k = clamp(VERTEX.y / max(mesh_height, 0.01), 0.0, 1.4);
+	float k = hangs ? COLOR.b * 0.9 : clamp(VERTEX.y / max(mesh_height, 0.01), 0.0, 1.4);
 	vec2 org = MODEL_MATRIX[3].xz;
 	float travel = dot(org, wdir);
 	float gust = 0.5 + 0.5 * sin(travel * 0.16 - TIME * (0.9 + 1.4 * ws));

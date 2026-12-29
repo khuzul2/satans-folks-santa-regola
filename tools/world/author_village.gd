@@ -12,6 +12,11 @@ const SRC_DIR: String = "res://content_src/buildings/"
 const LAMP_WARM: Color = Color(1.0, 0.68, 0.34)
 const FORGE_FIRE: Color = Color(1.0, 0.42, 0.14)
 const CHURCH_DOOR: String = "res://scenes/world/props/church_door.tscn"
+const FORGED_THINGS: String = "res://assets/forged/props/village/%s.glb"
+const HERB_BED_SOLID: Vector3 = Vector3(2.0607, 0.4655, 1.634)
+const HERB_BED_ASIDE: Vector3 = Vector3(-0.0198, 0.0, 0.019)
+const FORGE_FIRE_NUMBER: int = 34              # `forge_fire_34`: tools/forge/rooms/recipes/smithy.json and saves know it by this name
+const FORGE_FIRE_AT: Vector3 = Vector3(0.0, 1.36, 0.90)
 const TOWER_MODEL: String = "res://assets/forged/props/bell_tower"
 const TOWER_BEAM: Vector3 = Vector3(3.3, 0.2, 0.2)
 ## The opening behind the kit's round door frame, and the thickness of the walls round the bell (forge_bell_tower.py).
@@ -842,12 +847,14 @@ func _smith(b: VillageBuilder, y: VillageBuilder) -> void:
 	b.mod("mk/roof-round-tiles-6x6", Vector3(0.0, 3.6, z0 - 3.0), 0.0)
 	b.mod("mk/roof-front-brick6", Vector3(0.0, 3.1, z0), 0.0)
 	b.mod("mk/roof-front-brick6", Vector3(0.0, 3.1, zb), 180.0)
-	# The hearth on the back wall, left: a stone block with a glowing mouth, the forged brazier, the chimney.
-	b.box(Vector3(2.0, 1.1, 1.3), Vector3(-1.6, 0.65, zb + 0.75), "mat_ruin_stone")
-	b.box(Vector3(1.2, 0.6, 0.3), Vector3(-1.6, 0.75, zb + 0.12), "mat_church_stone", 0.0, false)
-	b.glow(Vector2(1.04, 0.64), Vector3(-1.6, 0.8, zb + 1.42), 0.0, "forge_glow")    # coals 0.9 x 0.5 and their soot
-	y.forged("brazier", Vector3(-1.6, 1.2, zb + 0.75), 0.0)
-	b.lamp(Vector3(-1.6, 1.8, zb + 1.8), FORGE_FIRE, 9.0, 24.0, "forge_fire", 0.25)
+	# The hearth on the back wall, left (tools/forge/props/smithy.py): walled, charcoal burning on it, a hood up to the chimney,
+	# the bellows at its right side. The fire's lamp hangs under the hood.
+	var hearth: Vector3 = Vector3(-1.6, 0.1, zb + 0.12)
+	b.model(FORGED_THINGS % "forge_hearth", hearth, 0.0, Vector3(2.04, 1.0, 1.32), 1.0, Vector3(0.0, 0.0, 0.62))
+	b.model(FORGED_THINGS % "forge_hood", hearth, 0.0)
+	b.model(FORGED_THINGS % "forge_coals", hearth, 0.0)
+	b.number(FORGE_FIRE_NUMBER)
+	b.lamp(hearth + FORGE_FIRE_AT, FORGE_FIRE, 10.5, 24.0, "forge_fire", 0.25)
 	var forge_glass: Vector3 = _arm_lantern(b, Vector3(-3.0, FORGE_ARM_UP, z0 + 0.1), -90.0, FORGE_ARM_LEN, true)
 	var brace: StaticBody3D = b.box(Vector3(Vector2(FORGE_BRACE_RUN, FORGE_BRACE_DROP).length(), 0.09, 0.09),
 			Vector3(-3.0, FORGE_ARM_UP - 0.1 - FORGE_BRACE_DROP * 0.5, z0 + 0.1 + FORGE_BRACE_RUN * 0.5), "mat_timber", -90.0, false)
@@ -856,13 +863,16 @@ func _smith(b: VillageBuilder, y: VillageBuilder) -> void:
 	for k: int in range(3):
 		b.mod("mk/prop-chimney" if k == 0 else "mk/prop-chimney2", Vector3(-1.6, 3.0 * k, zb - 0.45))
 	# Tools of the trade.
-	b.mod("fp/anvil-log", Vector3(0.6, 0.1, z0 - 3.2), 20.0, 1.2)
-	b.mod("fp/whetstone", Vector3(2.0, 0.1, z0 - 1.4), -70.0)
-	b.mod("fp/bucket-metal", Vector3(-0.6, 0.1, z0 - 3.0), 0.0)
-	b.mod("fp/weapon-stand", Vector3(1.8, 0.1, zb + 0.7), 180.0)
-	b.mod("fp/workbench", Vector3(2.5, 0.1, z0 - 3.6), 270.0)
+	b.model(FORGED_THINGS % "anvil_stump", Vector3(0.6, 0.1, z0 - 3.2), 20.0, Vector3(0.62, 0.84, 0.56))
+	b.model(FORGED_THINGS % "grindstone", Vector3(2.0, 0.1, z0 - 1.4), -70.0, Vector3(0.70, 1.08, 0.80), 1.0, Vector3(0.06, 0.0, 0.0))
+	b.model(FORGED_THINGS % "slack_tub", Vector3(-0.6, 0.1, z0 - 3.0), 0.0, Vector3(0.58, 0.40, 0.58))
+	b.model(FORGED_THINGS % "iron_stock", Vector3(1.65, 0.1, zb + 0.55), 0.0, Vector3(1.55, 1.30, 0.62), 1.0, Vector3(0.10, 0.0, -0.08))
+	b.model(FORGED_THINGS % "smith_bench", Vector3(2.42, 0.1, z0 - 3.6), 270.0, Vector3(1.88, 0.86, 0.66), 1.0, Vector3(0.0, 0.0, -0.08))
 	b.mod("fp/barrel", Vector3(-2.3, 0.1, z0 - 1.5), 0.0)
-	y.forged("hanging_chains", Vector3(-0.4, 3.0, z0 - 0.4), 0.0)
+	b.model(FORGED_THINGS % "forge_bellows", hearth + Vector3(1.10, 0.0, 0.46), 0.0, Vector3(1.32, 1.32, 0.90), 1.0, Vector3(0.62, 0.0, 0.09))
+	b.model(FORGED_THINGS % "tool_rail", Vector3(-2.80, 0.1, z0 - 2.75), 90.0)
+	for hung: Vector2 in [Vector2(-2.3, 25.0), Vector2(-0.4, 80.0), Vector2(1.35, -15.0)]:      # x along the front beam, turn
+		y.model(FORGED_THINGS % "hook_chain", Vector3(hung.x, 2.92, z0 - 0.08), hung.y)
 	# Yard: stacked crates and barrels, a cart, charcoal.
 	y.mod("fp/crate-wooden", Vector3(4.6, 0.0, z0 + 1.2), 20.0, 0.9)
 	y.mod("fp/crate-metal", Vector3(5.4, 0.0, z0 + 0.5), 80.0)
@@ -902,46 +912,41 @@ func _herbalist(b: VillageBuilder, g: VillageBuilder) -> void:
 		for row: int in range(4):
 			var rx: float = (-4.6 if col == 0 else 4.6) + (0.15 * VillageBuilder.hash01(col, row, 21))
 			var rz: float = 3.6 - 2.1 * row
-			g.forged("herb_rows", Vector3(rx, 0.0, rz), 90.0 if col == 0 else 90.0)
-			g.forged("herb_rows", Vector3(rx - 1.8 if col == 0 else rx + 1.8, 0.0, rz), 90.0)
-	g.slab(Vector2(2.0, 14.0), 0.04, Vector3(0.0, 0.02, 0.0), "mat_ground_mud")
-	# Plants and flowers between the rows and along the fence.
-	var plants: Array[String] = ["sn/plant-1", "sn/plant-7", "sn/plant-1", "sn/flower-3-group", "sn/bush-common-flowers"]
+			for far: int in range(2):
+				var bed: String = ["a", "b", "c"][(row + 2 * col + 2 * far) % 3]
+				var turned: bool = (row + far) % 2 == 1
+				g.model(FORGED_THINGS % ("herb_bed_" + bed), Vector3(rx + (0.0 if far == 0 else (-1.8 if col == 0 else 1.8)), 0.0, rz),
+						270.0 if turned else 90.0, HERB_BED_SOLID, 1.0, -HERB_BED_ASIDE if turned else HERB_BED_ASIDE)
+	g.skip()                           # the path was a slab with straight edges; the trodden ground does without it
+	# Herbs that found a place of their own between the beds and along the fence.
 	for i: int in range(16):
 		var px: float = -7.0 + 14.0 * VillageBuilder.hash01(i, 31)
 		var pz: float = -5.0 + 10.5 * VillageBuilder.hash01(i, 32)
 		if absf(px) < 1.6:
 			continue
-		var pick: int = int(VillageBuilder.hash01(i, 33) * plants.size())
-		g.mod(plants[pick], Vector3(px, 0.0, pz), VillageBuilder.hash01(i, 34) * 360.0, 0.55 + 0.35 * VillageBuilder.hash01(i, 35))
+		var clump: String = "herb_clump_a" if VillageBuilder.hash01(i, 33) < 0.5 else "herb_clump_b"
+		g.model(FORGED_THINGS % clump, Vector3(px, 0.0, pz), VillageBuilder.hash01(i, 34) * 360.0, Vector3.ZERO, 0.8 + 0.4 * VillageBuilder.hash01(i, 35))
 	# The landmark: a drying gantry two storeys tall with hanging bundles on two beams, and bundles under the eaves.
 	var gantry_z: float = 1.8
 	for sx: float in [-3.6, 3.6]:
-		g.box(Vector3(0.22, 5.4, 0.22), Vector3(sx, 2.7, gantry_z), "mat_timber")
-	g.box(Vector3(7.6, 0.2, 0.2), Vector3(0.0, 5.0, gantry_z), "mat_timber", 0.0, false)
-	g.box(Vector3(7.6, 0.2, 0.2), Vector3(0.0, 3.9, gantry_z), "mat_timber", 0.0, false)
-	for k: int in range(4):
-		var bx: float = -2.7 + 1.8 * k
-		g.forged("hanging_bundles", Vector3(bx, 5.0, gantry_z), 0.0)
-		g.forged("hanging_bundles", Vector3(bx + 0.9, 3.9, gantry_z), 0.0)
+		g.block(Vector3(0.22, 5.4, 0.22), Vector3(sx, 2.7, gantry_z))
+	g.model(FORGED_THINGS % "drying_frame", Vector3(0.0, 0.0, gantry_z), 0.0)
+	g.skip(8)                          # once a second beam and eight poles with bundles; the lantern below takes one number
+	g.extra = true
+	g.iron_lantern(Vector3(0.35, 3.16, gantry_z), 3.90, 12.0, 0.85)      # what the lamp below burns in
+	g.extra = false
 	# Two crooked poles on arms just outside the straw and below its edge; none over the door.
 	for side: float in [-1.0, 1.0]:
 		var lean: float = 3.2 if side < 0.0 else 1.7
 		g.extra = side > 0.0
-		var pole: Node3D = g.box(Vector3(2.5, 0.07, 0.07), Vector3(side * 2.05, 2.2 + 0.04 * side, s.front_z + 0.92 + 0.03 * side), "mat_timber", 0.0, false)
-		pole.rotation_degrees = Vector3(0.0, 2.5 * side, lean)
-		g.extra = false
-		var herbs: StaticBody3D = g.forged("hanging_bundles", Vector3(side * 2.05, 2.15 + 0.04 * side, s.front_z + 0.92)) as StaticBody3D
-		herbs.collision_layer = 0        # they hang at head height now: nobody bumps into herbs
+		var herbs: Node3D = g.model(FORGED_THINGS % "eaves_herbs", Vector3(side * 2.05, 2.2 + 0.04 * side, s.front_z + 0.92 + 0.03 * side), 0.0)
 		herbs.rotation_degrees = Vector3(0.0, 2.5 * side, lean)
-		g.extra = true
-		for end: float in [-1.05, 1.05]:
-			g.box(Vector3(0.07, 0.07, 0.95), Vector3(side * 2.05 + end, 2.15 + 0.04 * side + end * tan(deg_to_rad(lean)), s.front_z + 0.5), "mat_timber", 0.0, false)
 		g.extra = false
+		g.skip()                       # the bundles were a piece of their own
 	g.skip()                           # a third bundle hung over the door before the straw came down
 	# Basin, barrels, lanterns for the night.
 	g.forged("washbasin", Vector3(5.8, 0.0, -1.5), 200.0)
 	g.mod("fp/barrel", Vector3(6.6, 0.0, 0.5), 0.0)
 	g.mod("fp/cauldron", Vector3(-6.2, 0.0, -2.2), 0.0)
-	g.lamp(Vector3(0.0, 3.6, gantry_z + 1.0), LAMP_WARM, 4.5, 16.0, "gantry_lamp")
+	g.lamp(Vector3(0.35, 3.1, gantry_z + 0.55), LAMP_WARM, 4.5, 16.0, "gantry_lamp")
 	g.lamp(Vector3(0.0, 2.4, s.front_z + 1.3), LAMP_WARM, 2.5, 10.0, "door_lamp")

@@ -19,9 +19,16 @@ func test_the_forge_mouth_is_coals_not_a_white_pane() -> void:
 	assert_almost(_value(mat, &"dawn_boost"), 0.0, 0.001, "and takes no dawn")
 
 
-## The mouth round the coals is soot: black, unlit by the lamp before it, a ragged edge onto the stones.
-func test_the_mouth_round_the_coals_is_soot() -> void:
+## Between the glowing seams the charcoal is black, whatever lamp hangs over the bed, and it takes its glow from how the pieces lie.
+func test_the_charcoal_is_black_and_glows_between_its_pieces() -> void:
 	var code: String = (load(FORGE) as ShaderMaterial).shader.code
 	assert_true(code.contains("SPECULAR = 0.0;") and code.contains("ALBEDO = vec3(0.0015);"), "nothing for the lamp to light")
-	assert_true(code.contains("soot_width") and code.contains("discard;"), "a ragged edge")
-
+	var bed: Mesh = VillageProps.mesh_for_name("forge_coals")
+	assert_eq(bed.surface_get_material(0).resource_path, FORGE, "the bed wears the glow")
+	var seams: PackedColorArray = bed.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	var dark: int = 0
+	var deep: int = 0
+	for c: Color in seams:
+		dark += int(c.r < 0.2)
+		deep += int(c.r > 0.6)
+	assert_true(dark > seams.size() / 10 and deep > seams.size() / 10, "tops and seams: %d dark, %d deep of %d" % [dark, deep, seams.size()])

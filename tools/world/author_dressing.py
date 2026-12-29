@@ -765,16 +765,15 @@ def dress_church():
 def dress_smith():
     poi = "poi_smith"
     r = random.Random(13)
-    # inside: coal, a quench barrel with its bucket, sacks of charcoal, chain, tongs on the floor, soot-dark stain
-    add(poi, "dr/coal_heap", -0.4, -6.2, 0.0, 1.0, flags=INDOOR, y=0.12)
-    add(poi, "fp/barrel", 2.0, -6.0, 0.0, 1.0, flags=INDOOR, y=0.1)
+    # inside: along the left wall coal, sacks of charcoal and a barrel under the tools (author_village.gd), a bucket, a chain, soot-dark stains
+    add(poi, "dr/coal_heap", -2.2, -4.95, 0.0, 0.95, flags=INDOOR, y=0.12)
+    add(poi, "fp/barrel", -2.38, -3.28, 0.0, 1.0, flags=INDOOR, y=0.1)
     add(poi, "fp/bucket-metal", 1.0, -2.6, 0.0, 1.0, flags=INDOOR, y=0.1)
-    add(poi, "dr/sacks", -2.4, -3.9, 30.0, 1.0, flags=INDOOR, y=0.1)
-    add(poi, "fp/chain-coil", 2.2, -1.8, 10.0, 1.0, flags=INDOOR, y=0.12)
+    add(poi, "dr/sacks", -2.35, -4.08, 30.0, 0.95, flags=INDOOR, y=0.1)
+    add(poi, "fp/chain-coil", 1.0, -1.7, 10.0, 1.0, flags=INDOOR, y=0.12)
     add(poi, "dr/stain_2", 0.9, -3.8, 0.0, 1.0, flags=INDOOR | FLOAT, y=0.13)
     add(poi, "dr/stain_1", -1.0, -4.8, 40.0, 1.2, flags=INDOOR | FLOAT, y=0.13)
     add(poi, "dr/droppings", 2.6, -6.6, 0.0, 1.0, flags=INDOOR | FLOAT, y=0.13)
-    add(poi, "fp/pickaxe-bronze", 3.1, -5.6, 90.0, 1.0, flags=INDOOR, y=1.5, pitch=0, roll=0) if False else None
     # the sign on the left post
     add(poi, "dr/sign_smith", -3.25, -0.9, 0.0, 1.25, y=2.75, flags=FLOAT, check=False)
     # yard
@@ -889,8 +888,8 @@ def dress_inn_interior():
     f("dr/sack_one", -3.9, -6.6, 80.0, 1.0, y=FY)
     f("dr/inn_bucket", -3.6, -0.55, 0.0, 1.0, y=FY)
     f("dr/chamber_pot", -3.7, -1.5, 0.0, 1.0, y=FY)
-    f("dr/wall_pegs", -2.3, -7.9, 0.0, 1.0, y=0.0)
-    f("dr/wall_pegs", 1.4, 0.0 - 0.1, 180.0, 1.0, y=0.0)
+    f("dr/wall_pegs", -2.3, -7.8, 0.0, 1.0, y=0.0)
+    f("dr/wall_pegs", 1.4, 0.014, 180.0, 1.0, y=0.0)
     f("fp/rope-3", 3.3, -7.2, 30.0, 1.0, y=FY)
     # on the tables: tipped tankards, more tallow, a bone-plate
     f("dr/inn_mug", -1.0, -3.0, 40.0, 1.0, y=FY + 0.82, pitch=0.0, roll=90.0)
@@ -939,7 +938,7 @@ def dress_inn_interior():
     f("dr/crockery_shards", 1.4, -3.4, 0.0, 1.0, y=UY + 0.012, fl=FLOAT)
     f("dr/crockery_shards", 3.3, -5.6, 90.0, 1.0, y=UY + 0.012, fl=FLOAT)
     f("dr/stain_2", 1.1, -1.9, 0.0, 0.8, y=UY + 0.012, fl=FLOAT)
-    f("dr/wall_pegs", 3.9, -1.5, 270.0, 1.0, y=UY)
+    f("dr/wall_pegs", 3.8, -1.5, 270.0, 1.0, y=UY)
     f("dr/tallow_stub", 1.6, -0.8, 0.0, 1.0, y=UY + 0.89)
     f("dr/stain_1", 1.7, -0.9, 0.0, 0.5, y=UY + 0.891, fl=FLOAT)
     f("dr/sack_one", 0.5, -0.45, 20.0, 1.0, y=UY)

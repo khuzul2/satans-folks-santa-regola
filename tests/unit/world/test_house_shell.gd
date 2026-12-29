@@ -8,7 +8,8 @@ const MAX_SURFACES: int = 9
 const OPEN_ROOM: Dictionary[String, int] = {"poi_smith": 11, "poi_church": 10}      # a room one sees into; the nave with its tower
 const NAVE_BAKED: String = "res://scenes/world/buildings/poi_church_nave.res"
 const NAVE_SURFACES: int = 10
-const ELSEWHERE: Dictionary[String, String] = {"poi_church_nave": NAVE_BAKED, "poi_inn_chimney": "res://scenes/world/poi/poi_inn_chimney.res"}   # tools/world/build_inn.gd
+const ELSEWHERE: Dictionary[String, String] = {"poi_church_nave": NAVE_BAKED, "poi_inn_chimney": "res://scenes/world/poi/poi_inn_chimney.res",
+		"poi_gate": "res://scenes/world/poi/poi_gate_shell.res"}   # tools/world/build_inn.gd
 
 
 func _shells() -> PackedStringArray:

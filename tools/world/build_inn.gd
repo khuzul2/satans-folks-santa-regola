@@ -9,7 +9,7 @@ extends Node
 ## are saved next to the scene. Doors, the chest, the washbasin, the bed's SleepSpot, lamps and the
 ## indoor volume stay live nodes. Outputs, all under scenes/world/poi/:
 ##   poi_inn.tscn  poi_inn_shell.res  poi_inn_faces.res  poi_gate.tscn  poi_gate_shell.res
-##   inn_door.tscn  inn_door_leaf.res  inn_chest.tscn  inn_chest_mesh.res
+##   inn_door.tscn  inn_door_leaf.res  inn_chest.tscn  poi_inn_things_*.res
 ## Local frame of the inn: front (door) wall on z=0 facing +Z, building extends to z=-8, x from -6 to 4.
 ## The place is turned by "yaw" in pois.json so the door faces the lane.
 
@@ -17,7 +17,6 @@ const OUT: String = "res://scenes/world/poi/"
 const MAT_DIR: String = "res://assets/forged/materials/"
 const MEGA: String = "res://assets/library/quaternius-medieval-village-megakit/models/"
 const FANT: String = "res://assets/library/quaternius-fantasy-props-megakit/models/"
-const RUINS: String = "res://assets/library/quaternius-modular-ruins/models/props/quaternius-modular-ruins/lowpoly_prop_quaternius-modular-ruins_%s_unrigged.glb"
 const STRUCT: String = MEGA + "structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_%s_unrigged.glb"
 const FURN: String = FANT + "furniture/quaternius-fantasy-props-megakit/lowpoly_furniture_quaternius-fantasy-props-megakit_%s_unrigged.glb"
 const FPROP: String = FANT + "props/quaternius-fantasy-props-megakit/lowpoly_prop_quaternius-fantasy-props-megakit_%s_unrigged.glb"
@@ -37,10 +36,15 @@ const LANTERN_COLOR: Color = Color(1.0, 0.46, 0.14)    # as the village's lanter
 const LANTERN_HEAD: float = 0.18     # half width of the glass at its top
 const LANTERN_FOOT: float = 0.13     # and at its foot
 const LANTERN_HIGH: float = 0.5
+const LANTERN_RING: float = 0.60      # where the first link of its chain hangs in the ring of its hat, above the middle of the glass
 const DOOR_SCENE: String = "res://scenes/world/props/door.tscn"
 const CONTAINER_SCENE: String = "res://scenes/world/props/container.tscn"
 const SLEEP_SCENE: String = "res://scenes/ui/sleep_spot.tscn"
 const WASHBASIN_SCENE: String = "res://scenes/props/forged/washbasin.tscn"
+## The furniture and the small things are the village's forged ones (VillageProps); only a kit piece's solids are kept. In the inn two are others.
+const INN_OWN: Dictionary[String, String] = {"_bench_unrigged": "tavern_bench", "_stool_unrigged": "tavern_stool"}
+const TAPROOM: StringName = &"Taproom"
+const THINGS_END_M: float = 40.0      # beyond it no window shows them
 
 # --- merge state ---
 var _surf: Dictionary = {}                  # Material -> SurfaceTool
@@ -50,7 +54,7 @@ var _shapes: Array = []                     # [{"shape": Shape3D, "xf": Transfor
 var _tris: float = 0.0
 var _failed: bool = false
 var _mats: Dictionary = {}                  # name -> Material
-var _swap: Dictionary = {}                  # shared Material -> Material: set while a kit furniture piece is merged (PM1-R2-I: aged inn wood)
+var _things: Dictionary[StringName, Dictionary] = {}      # room -> Material -> SurfaceTool: its forged furniture and small things
 
 
 func _ready() -> void:
@@ -69,18 +73,12 @@ func _run() -> bool:
 
 # ------------------------------------------------------------------------------------------ helpers
 
-static func h01(a: int, b: int = 0) -> float:
-	var h: int = (a * 73856093) ^ (b * 19349663)
-	h = (h ^ (h >> 13)) * 1274126177
-	h = h ^ (h >> 16)
-	return float(h & 0xFFFF) / 65535.0
-
-
 func _reset() -> void:
 	_surf.clear()
 	_special.clear()
 	_faces = PackedVector3Array()
 	_shapes.clear()
+	_things.clear()
 	_tris = 0.0
 
 
@@ -106,26 +104,62 @@ func _put(path: String, pos: Vector3, yaw_deg: float = 0.0, flip: bool = false, 
 	var xf: Transform3D = _xf(pos, yaw_deg)
 	if flip:
 		xf.basis = xf.basis * Basis(Vector3.RIGHT, PI)
-	_swap = _aged_swap() if path.begins_with(FANT) else {}
-	_collect(root, xf, collide and not flip)
-	_swap = {}
+	var forged: Mesh = _forged_for(path)
+	if forged != null:
+		_put_thing(forged, xf)
+		_collect(root, xf, collide, false)
+	else:
+		_collect(root, xf, collide and not flip)
 	root.free()
 
 
-func _collect(node: Node, parent_xf: Transform3D, collide: bool) -> void:
+## The forged piece that stands in for the kit's furniture or small thing at `path`, null for a part of the building.
+func _forged_for(path: String) -> Mesh:
+	for end: String in INN_OWN:
+		if path.get_basename().ends_with(end):
+			return _forged(INN_OWN[end])
+	var forged: Mesh = VillageProps.mesh_for(path)
+	if forged == null and path.begins_with(FANT):
+		push_error("BuildInn: no forged piece for %s" % path)
+		_failed = true
+	return forged
+
+
+func _forged(thing: String) -> Mesh:
+	return VillageProps.mesh_for_name(thing)
+
+
+## One forged piece, merged by material with what else stands in its room.
+func _put_thing(mesh: Mesh, xf: Transform3D) -> void:
+	var room: StringName = TAPROOM
+	for one: DayWindowRoom in DayWindowRoom.all():
+		if one.holds(xf * mesh.get_aabb().get_center()):
+			room = one.part
+	if not _things.has(room):
+		_things[room] = {}
+	for surface: int in range(mesh.get_surface_count()):
+		var mat: Material = mesh.surface_get_material(surface)
+		if not _things[room].has(mat):
+			var made: SurfaceTool = SurfaceTool.new()
+			made.begin(Mesh.PRIMITIVE_TRIANGLES)
+			_things[room][mat] = made
+		var st: SurfaceTool = _things[room][mat]
+		st.append_from(mesh, surface, xf)
+	_tris += float(InnDressing.triangles_of(mesh))
+
+
+func _collect(node: Node, parent_xf: Transform3D, collide: bool, drawn: bool = true) -> void:
 	var xf: Transform3D = parent_xf
 	var n3: Node3D = node as Node3D
 	if n3 != null:
 		xf = parent_xf * n3.transform
 	var mi: MeshInstance3D = node as MeshInstance3D
-	if mi != null and mi.mesh != null:
+	if mi != null and mi.mesh != null and drawn:
 		_tris += float(mi.mesh.get_faces().size()) / 3.0
 		for s: int in range(mi.mesh.get_surface_count()):
 			var mat: Material = mi.mesh.surface_get_material(s)
 			if mat == null:
 				mat = _m("mat_inn_plaster")   # PM1-R4-F: yellowed, stained, damp-footed (tools/forge/forge_inn_plaster.py)
-			if _swap.has(mat):
-				mat = _swap[mat]
 			if mat == _m("mat_glass"):
 				continue
 			if mat == _m("mat_plaster"):
@@ -141,12 +175,7 @@ func _collect(node: Node, parent_xf: Transform3D, collide: bool) -> void:
 	if cs != null and collide and cs.shape != null:
 		_add_shape(cs.shape, xf)
 	for c: Node in node.get_children():
-		_collect(c, xf, collide)
-
-
-## PM1-R2-I: the inn's furniture, props and chest are old, greyed, soot-darkened wood, not the clean shared timber.
-func _aged_swap() -> Dictionary:
-	return {_m("mat_timber"): _m("mat_inn_wood_aged"), _m("mat_planks"): _m("mat_inn_planks_aged"), _m("mat_iron"): _m("mat_inn_iron")}
+		_collect(c, xf, collide, drawn)
 
 
 func _surf_for(mat: Material) -> SurfaceTool:
@@ -218,12 +247,12 @@ func _special_box(key: StringName, mat: Material, center: Vector3, size: Vector3
 	_special_for(key, mat).append_from(bm, 0, _xf(center, yaw_deg))
 
 
-func _commit_surfaces() -> ArrayMesh:
+func _commit_surfaces(surfaces: Dictionary = _surf) -> ArrayMesh:
 	var mesh: ArrayMesh = ArrayMesh.new()
-	var keys: Array = _surf.keys()
+	var keys: Array = surfaces.keys()
 	keys.sort_custom(func(a: Material, b: Material) -> bool: return a.resource_name < b.resource_name)
 	for k: Material in keys:
-		var st: SurfaceTool = _surf[k]
+		var st: SurfaceTool = surfaces[k]
 		var km: Material = k
 		st.set_material(km)
 		st.commit(mesh)
@@ -415,9 +444,6 @@ func _mesh_of(path: String) -> Mesh:
 
 func _make_leaf_and_chest() -> void:
 	_save(_mesh_of(STRUCT % "door-1-flat"), "inn_door_leaf.res")
-	_swap = _aged_swap()
-	_save(_mesh_of(RUINS % "chest"), "inn_chest_mesh.res")
-	_swap = {}
 	var door: String = """[gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/world/props/door.tscn" id="1"]
@@ -447,16 +473,15 @@ shape = SubResource("Reach")
 	var chest: String = """[gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/world/props/container.tscn" id="1"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/poi/inn_chest_mesh.res" id="2"]
+[ext_resource type="PackedScene" path="res://assets/forged/props/village/guest_chest.glb" id="2"]
 
 [node name="InnChest" instance=ExtResource("1")]
-size = Vector3(1.18, 0.91, 0.82)
+size = Vector3(1.18, 0.75, 0.76)
 
 [node name="Mesh" parent="." index="1"]
 visible = false
 
-[node name="Visual" type="MeshInstance3D" parent="." index="3"]
-mesh = ExtResource("2")
+[node name="Visual" parent="." index="3" instance=ExtResource("2")]
 """
 	_write_text("inn_chest.tscn", chest)
 
@@ -515,6 +540,11 @@ func _build_inn() -> bool:
 	var chimney: MeshInstance3D = MeshInstance3D.new()
 	chimney.mesh = _save(HouseShell.of("poi_inn_chimney").mesh(), "poi_inn_chimney.res") as Mesh      # python3 tools/forge/houses/build.py poi_inn_chimney
 	_node(root, root, chimney, "Chimney")
+	for room: StringName in _things:
+		var things: MeshInstance3D = MeshInstance3D.new()
+		things.mesh = _save(_commit_surfaces(_things[room]), "poi_inn_things_%s.res" % String(room).to_snake_case()) as Mesh
+		things.visibility_range_end = THINGS_END_M
+		_node(root, root, things, "Things%s" % room)      # InnDressing gives those of a room with a window its layer
 	var body: StaticBody3D = StaticBody3D.new()
 	body.collision_layer = Layers.WORLD
 	body.collision_mask = 0
@@ -742,13 +772,12 @@ func _furniture_upper() -> void:
 	_put(FPROP % "candle-stick", Vector3(1.0, y + 0.9, -0.9))
 	_put(FPROP % "bucket-wooden-1", Vector3(0.75, y, -1.2))
 	# mirror on the partition wall above the washbasin (own material: one extra draw call)
-	var frame: Material = _m("mat_brass")
 	var mirror_mat: StandardMaterial3D = StandardMaterial3D.new()
 	mirror_mat.resource_name = "mat_mirror"
 	mirror_mat.albedo_color = Color(0.62, 0.66, 0.66)
 	mirror_mat.metallic = 0.55
 	mirror_mat.roughness = 0.18
-	_box(Vector3(0.12, y + 1.62, -2.6), Vector3(0.05, 1.3, 0.8), frame, 0.0, false)
+	_put_thing(_forged("mirror_frame"), _xf(Vector3(0.12, y + 1.62, -2.6), 90.0))
 	_special_quad(&"Mirror", mirror_mat, Vector3(0.15, y + 1.62, -2.6), Vector2(0.66, 1.16), 90.0)
 	# --- loft / storage (x -6..0, z -6..0) ---
 	_put(FPROP % "crate-wooden", Vector3(-5.1, y, -0.95), 8.0)
@@ -759,39 +788,17 @@ func _furniture_upper() -> void:
 	_put(FPROP % "barrel", Vector3(-4.25, y, -2.8))
 	_put(FURN % "bookcase-2", Vector3(-3.0, y, -5.45))
 	_put(FPROP % "barrel", Vector3(-0.55, y, -0.55))
-	_put(FPROP % "crate-metal", Vector3(-0.9, y, -0.9), 20.0)
+	_put(FPROP % "crate-metal", Vector3(-0.55, y, -2.6), 88.0)
 	_put(FPROP % "farm-crate-empty", Vector3(-1.9, y, -0.8))
 	_put(ITEM % "bag", Vector3(-4.1, y + 0.93, -0.9))
-	_put(FPROP % "candle-stick-triple", Vector3(-2.2, y, -5.5) + Vector3(0.0, 1.0, 0.0))
+	_put(FPROP % "candle-stick-triple", Vector3(-2.75, y + 1.0, -5.5))      # on a board of the shelves
 
 
-## PM1-L2 / R2-I: a poor man's bed instead of the kit's neat one: a worn, greyed plank frame on short posts (the straw tick, blanket
-## and sack pillow are the dressing mesh dr/straw_mattress laid on it by DressingField). Same footprint centre, same SleepSpot.
-## Boards are slightly crooked and uneven so that nothing reads as new timber.
+## A poor man's bed: a worn plank frame on short posts (the straw tick, blanket and sack pillow are the dressing mesh dr/straw_mattress laid
+## on it by DressingField, the hide is forged/hide_bed). What one bumps into is one slab.
 func _rough_bed(at: Vector3) -> void:
-	var timber: Material = _m("mat_inn_wood_aged")
-	var planks: Material = _m("mat_inn_planks_aged")
-	var w: float = 1.25
-	var l: float = 2.1
-	# slats: separate boards with gaps, each a little off true; the collision is one slab under them
-	_box(at + Vector3(0.0, 0.24, 0.0), Vector3(w, 0.1, l), planks, 0.0, true)
-	for i: int in range(7):
-		var z: float = -l * 0.5 + 0.17 + float(i) * 0.29
-		var tilt: float = (h01(31, i) - 0.5) * 5.0
-		_box(at + Vector3(0.0, 0.295, z), Vector3(w - 0.1, 0.02, 0.25 - 0.02 * h01(32, i)), planks, tilt, false)
-	for sx: float in [-1.0, 1.0]:
-		_box(at + Vector3(sx * (w * 0.5 - 0.03), 0.38, 0.0), Vector3(0.06, 0.16, l), timber, 0.0, false)
-		for sz: float in [-1.0, 1.0]:
-			_box(at + Vector3(sx * (w * 0.5 - 0.04), 0.17, sz * (l * 0.5 - 0.05)), Vector3(0.09, 0.34, 0.09), timber, float(sx * sz) * 6.0, false)
-	_box(at + Vector3(0.0, 0.33, -l * 0.5 + 0.03), Vector3(w, 0.2, 0.06), timber, 0.0, false)
-	# headboard: five unequal vertical boards
-	for i: int in range(5):
-		var hgt: float = 0.30 + 0.09 * h01(33, i)
-		_box(at + Vector3(-0.5 + float(i) * 0.25, 0.26 + hgt * 0.5, -l * 0.5 + 0.03), Vector3(0.235, hgt, 0.07), planks if i % 2 == 0 else timber, (h01(34, i) - 0.5) * 4.0, false)
-	_box(at + Vector3(0.0, 0.26, l * 0.5 - 0.03), Vector3(w, 0.18, 0.06), timber, 0.0, false)
-	# a cross-brace under the slats and a split-off board end on the floor beside the bed
-	_box(at + Vector3(0.0, 0.17, 0.2), Vector3(w - 0.1, 0.05, 0.07), timber, 0.0, false)
-	_box(at + Vector3(0.78, 0.02, 0.5), Vector3(0.04, 0.03, 0.5), planks, 25.0, false)
+	_put_thing(_forged("guest_bed"), _xf(at))
+	_slab(at + Vector3(0.0, 0.24, 0.0), Vector3(1.25, 0.1, 2.1))
 
 
 func _lantern_pole() -> void:
@@ -808,37 +815,23 @@ func _lantern_pole() -> void:
 ## The iron lantern of the inn's pole and of the gate, its glass centred on `lamp_c`, its chain up to the height `hang_to`.
 ## Glass and iron are meshes of their own that cast no shadow (VIS-10): the cap and floor would darken the road.
 func _iron_lantern(lamp_c: Vector3, hang_to: float) -> void:
-	var iron: Material = _m("mat_iron")
-	# hung by a short chain clear of the arm; wider at the top than at the foot, a bar on every corner and down the
-	# middle of every side, a peaked cap: its shape says lantern where the light burns away the rest
 	_lantern_glass(lamp_c)
-	var low: float = -LANTERN_HIGH * 0.5
-	var high: float = LANTERN_HIGH * 0.5
-	var out_low: float = LANTERN_FOOT + 0.004
-	var out_high: float = LANTERN_HEAD + 0.004
-	for x: float in [-1.0, 1.0]:
-		for z: float in [-1.0, 1.0]:
-			_lantern_bar(iron, lamp_c, Vector3(x * out_low, low, z * out_low), Vector3(x * out_high, high, z * out_high), 0.048)
-		_lantern_bar(iron, lamp_c, Vector3(x * out_low, low, 0.0), Vector3(x * out_high, high, 0.0), 0.042)
-		_lantern_bar(iron, lamp_c, Vector3(0.0, low, x * out_low), Vector3(0.0, high, x * out_high), 0.042)
-	var brim: float = LANTERN_HEAD * 2.0 + 0.08
-	var sole: float = LANTERN_FOOT * 2.0 + 0.08
-	_special_box(&"LanternIron", iron, lamp_c + Vector3(0.0, high + 0.022, 0.0), Vector3(brim, 0.044, brim))
-	var cap: CylinderMesh = CylinderMesh.new()
-	cap.bottom_radius = (LANTERN_HEAD + 0.02) * sqrt(2.0)
-	cap.top_radius = 0.035 * sqrt(2.0)
-	cap.height = 0.14
-	cap.radial_segments = 4
-	cap.rings = 0
-	_special_for(&"LanternIron", iron).append_from(cap, 0, _xf(lamp_c + Vector3(0.0, high + 0.114, 0.0), 45.0))
-	_special_box(&"LanternIron", iron, lamp_c + Vector3(0.0, low - 0.022, 0.0), Vector3(sole, 0.044, sole))
-	_special_box(&"LanternIron", iron, lamp_c + Vector3(0.0, low - 0.085, 0.0), Vector3(0.08, 0.08, 0.08))
-	var at: Vector3 = lamp_c + Vector3(0.0, high + 0.21, 0.0)
+	var iron: Material = load(MAT_DIR + "mat_inn_iron.tres") as Material
+	_append_forged("lantern_cage", iron, Transform3D(Basis.IDENTITY, lamp_c))
+	var at: Vector3 = lamp_c + Vector3(0.0, LANTERN_RING, 0.0)
 	var link: int = 0
 	while at.y - 0.04 < hang_to - 0.03:    # the chain, turned by a quarter link by link
-		_special_box(&"LanternIron", iron, at, Vector3(0.05, 0.08, 0.018), 90.0 * float(link % 2))
+		_append_forged("lantern_link", iron, Transform3D(Basis(Vector3.UP, PI * 0.5 * float((link + 1) % 2)), at))
 		at.y += 0.062
 		link += 1
+
+
+## The iron that tools/forge/props/yard.py forged for the lanterns.
+func _append_forged(thing: String, iron: Material, at: Transform3D) -> void:
+	var root: Node = (load(VillageProps.DIR % thing) as PackedScene).instantiate()
+	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
+		_special_for(&"LanternIron", iron).append_from((node as MeshInstance3D).mesh, 0, at)
+	root.free()
 
 
 ## The iron lantern alone, for the places VillageBuilder authors: glass centred on the origin, chain up to `hang_to`.
@@ -862,13 +855,6 @@ func _lantern_glass(center: Vector3) -> void:
 			st.set_normal(turn * Vector3(0.0, 0.0, 1.0))
 			st.set_uv(uvs[i])
 			st.add_vertex(center + turn * corners[i])
-
-
-func _lantern_bar(mat: Material, center: Vector3, from: Vector3, to: Vector3, thick: float) -> void:
-	var bm: BoxMesh = BoxMesh.new()
-	bm.size = Vector3(thick, from.distance_to(to), thick)
-	var lean: Basis = Basis(Quaternion(Vector3.UP, from.direction_to(to)))
-	_special_for(&"LanternIron", mat).append_from(bm, 0, Transform3D(lean, center + (from + to) * 0.5))
 
 
 var _lantern_mat: StandardMaterial3D
@@ -969,7 +955,7 @@ func _inn_nodes(root: Node3D) -> void:
 	_lamp(lamps, root, "TableB", Vector3(1.2, FY + 1.35, -5.4), 0.7, 6.5)
 	_lamp(lamps, root, "RoomBed", Vector3(0.6, UY + 1.2, -5.2), 0.8, 5.5)
 	_lamp(lamps, root, "RoomBench", Vector3(1.0, UY + 1.3, -0.9), 0.7, 5.0)
-	_lamp(lamps, root, "Loft", Vector3(-2.2, UY + 1.5, -5.5), 0.7, 6.0)
+	_lamp(lamps, root, "Loft", Vector3(-2.75, UY + 1.5, -5.5), 0.7, 6.0)
 	_lamp(lamps, root, "Corridor", Vector3(1.0, UY + 2.2, -7.0), 0.5, 4.5)
 	_lamp(lamps, root, "StairFoot", Vector3(-3.4, FY + 1.9, -2.6), 0.6, 5.5)
 	_lamp(lamps, root, "StairTop", Vector3(-4.2, UY + 2.0, -6.4), 0.5, 4.5)
@@ -1007,28 +993,18 @@ func _inn_nodes(root: Node3D) -> void:
 
 func _build_gate() -> bool:
 	_reset()
-	var timber: Material = _m("mat_timber")
-	var planks: Material = _m("mat_planks")
-	var iron: Material = _m("mat_iron")
-	# two posts, a cross-beam, a lintel board, the lantern bracket. PM1-F2: the east post stands 1.2 m further out and
-	# the east palisade is left off, so that walking north through the gate the inn's lantern pole shows ahead-right.
+	# What one sees is forged (tools/forge/houses/village_gate.py, which knows these places); here is what stops the player: the two posts and the stockade.
+	# PM1-F2: the east post stands 1.2 m further out and has no stockade, so that walking north through the gate the inn's lantern pole shows ahead-right.
 	var east_post: float = 4.6
 	var mid: float = (east_post - 3.4) * 0.5
-	_box(Vector3(-3.4, 2.1, 0.0), Vector3(0.5, 5.2, 0.5), timber)
-	_box(Vector3(east_post, 2.1, 0.0), Vector3(0.5, 5.2, 0.5), timber)
-	_box(Vector3(mid, 4.35, 0.0), Vector3(east_post + 3.4 + 0.4, 0.45, 0.45), timber, 0.0, false)
-	_box(Vector3(-3.4, 4.9, 0.0), Vector3(0.65, 0.3, 0.65), iron, 0.0, false)
-	_box(Vector3(east_post, 4.9, 0.0), Vector3(0.65, 0.3, 0.65), iron, 0.0, false)
-	_iron_lantern(Vector3(mid, 3.26, 0.0), 4.125)    # up to the cross-beam
-	# palisade on the west side only: stakes (visual) and one collider
-	var side: int = -1
-	for i: int in range(8):
-		var x: float = side * (4.1 + float(i) * 0.5)
-		var h: float = 2.5 + float((i * 5) % 3) * 0.25
-		_box(Vector3(x, h * 0.5 - 0.5, 0.0), Vector3(0.34, h + 1.0, 0.34), planks, float(i * 7 % 11), false)
-	_box(Vector3(side * 6.1, 1.0, 0.0), Vector3(4.2, 3.2, 0.4), planks, 0.0, true)
-	_box(Vector3(side * 6.1, 1.5, 0.0), Vector3(4.2, 0.12, 0.5), timber, 0.0, false)
-	var shell_mesh: ArrayMesh = _commit_surfaces()
+	var solids: Dictionary[Vector3, Vector3] = {Vector3(-3.4, 2.1, 0.0): Vector3(0.5, 5.2, 0.5), Vector3(east_post, 2.1, 0.0): Vector3(0.5, 5.2, 0.5),
+			Vector3(-6.1, 1.0, 0.0): Vector3(4.2, 3.2, 0.4)}
+	for at: Vector3 in solids:
+		var box: BoxShape3D = BoxShape3D.new()
+		box.size = solids[at]
+		_shapes.append({"shape": box, "xf": _xf(at)})
+	_iron_lantern(Vector3(mid, 3.26, 0.0), 4.11)    # up to the cross-beam
+	var shell_mesh: ArrayMesh = HouseShell.of("poi_gate").mesh()      # python3 tools/forge/houses/build.py poi_gate
 	var shell: Resource = _save(shell_mesh, "poi_gate_shell.res")
 	var root: Node3D = Node3D.new()
 	root.name = "PoiGate"
@@ -1068,5 +1044,5 @@ func _build_gate() -> bool:
 		return false
 	err = ResourceSaver.save(packed, OUT + "poi_gate.tscn")
 	root.free()
-	print("[BUILD] gate triangles=%d" % _tris)
+	print("[BUILD] gate triangles=%d" % InnDressing.triangles_of(shell_mesh))
 	return err == OK

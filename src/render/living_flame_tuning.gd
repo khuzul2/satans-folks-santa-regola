@@ -40,13 +40,13 @@ const PATH: String = "res://content/light/living_flames.tres"
 ## setting if the moving shadows cost too much.
 @export var shadow_move_hz: float = 0.0
 @export var forge_lamp: String = "forge_fire"   # where the smithy's sparks rise from, near it
-@export var spark_offset: Vector3 = Vector3(0.0, -0.95, -0.3)
+@export var spark_offset: Vector3 = Vector3(0.0, -0.48, -0.42)
 @export var sparks: int = 5
 @export var spark_lifetime_s: float = 0.9
 @export var spark_speed: Vector2 = Vector2(0.5, 1.3)      # least and most, upward
 @export var spark_spread_deg: float = 25.0
 @export var spark_fall: float = 0.6                       # downward pull, m/s2
-@export var spark_bed_m: Vector3 = Vector3(0.3, 0.02, 0.05)   # half size of the bed they rise from
+@export var spark_bed_m: Vector3 = Vector3(0.3, 0.02, 0.14)   # half size of the bed they rise from
 @export var spark_size_m: float = 0.012
 @export var spark_color: Color = Color(1.6, 0.8, 0.2, 1.0)
 ## Beyond this from the camera a flame rests: nothing is computed or written for it.

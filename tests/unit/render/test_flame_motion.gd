@@ -339,7 +339,7 @@ func test_the_lit_queries_use_the_resting_place() -> void:
 ## The height of each candle's modelled wick, in the order of the tuning's wicks. The inn's candelabra are the same model
 ## three times (middle, left, right). The church's: six on the altar, five votive lights, five on the wheel, the oil lamp.
 var _wick_heights: Dictionary[String, PackedFloat32Array] = {
-	"res://scenes/world/poi/poi_inn.tscn": [0.0148, 0.0124, 0.0119, 0.0148, 0.0124, 0.0119, 0.0148, 0.0124, 0.0119],
+	"res://scenes/world/poi/poi_inn.tscn": [0.0204, 0.0204, 0.0204, 0.0204, 0.0204, 0.0204, 0.0204, 0.0204, 0.0204],
 	"res://scenes/world/buildings/poi_church.tscn": [0.0205, 0.0207, 0.0213, 0.0233, 0.0221, 0.0205, 0.0213, 0.0205, 0.024, 0.0207, 0.0221,
 			0.0185, 0.0183, 0.0184, 0.0182, 0.0181, 0.0149],
 }

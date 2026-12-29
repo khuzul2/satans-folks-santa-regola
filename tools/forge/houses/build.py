@@ -14,12 +14,14 @@ from shapely.ops import unary_union
 
 import church
 import churchyard
+import flags
 import layout
 import market_cross
 import masonry
 import nave
 import roof
 from layout import AGE_CHIMNEY, AGE_DOOR, AGE_PLAIN, AGE_WINDOW, DOOR_HEAD, MODULE_M, STOREY_M, WINDOW_HEAD
+import village_gate
 from masonry import rect
 from mesh import Frame, Relief, Surface, beam, bends, fbm, lining, noise, panel, sheet, stone, sweep, torus
 
@@ -47,6 +49,7 @@ class Forge:
         self.wood = Surface("mat_house_wood", grain=True)
         self.iron = Surface("mat_iron")
 
+        self.bone = Surface("mat_house_bone")
     # -- marks -------------------------------------------------------------------------------------------------------------------
     def mark(self, wall, u, v):
         """The age mark of what stands at (u, v): soot over the opening of its module, damp at its foot."""
@@ -308,8 +311,8 @@ class Forge:
 
     # -- openings ----------------------------------------------------------------------------------------------------------------
     def board(self, frame, a, b, wide, thick, out, mark, **more):
-        more.setdefault("tone", float(self.rng.uniform(0.72, 1.15)))
-        beam(self.wood, frame, a, b, wide, thick, out, self.rng, mark, chamfer=0.004, seg=0.5, rough=0.0018, bow=0.004, caps=True, whole=True, **more)
+        more = {"tone": float(self.rng.uniform(0.72, 1.15)), "seg": 0.5} | more
+        beam(self.wood, frame, a, b, wide, thick, out, self.rng, mark, chamfer=0.004, rough=0.0018, bow=0.004, caps=True, whole=True, **more)
 
     def strap(self, frame, a, b, out, mark, wide=0.042):
         beam(self.iron, frame, a, b, wide, 0.007, out, self.rng, mark, chamfer=0.002, seg=0.3, rough=0.0008, bow=0.002, caps=True)
@@ -560,6 +563,8 @@ class Forge:
         if self.h.roof is not None:
             self.tiled()
         return [self.rubble, self.stone, self.plaster, self.wood, self.iron]
+        if self.h.id == "poi_smith":
+            flags.smithy(self)
 
 
 def door_leaf(round_top):
@@ -641,6 +646,7 @@ def inn_chimney(f):
 # What has no plan of a house: its own module builds it.
 OWN = {"poi_church": lambda: church.build(Forge(church.house())), "poi_church_nave": lambda: nave.build(Forge(layout.House("nave", [], 1, [], 0.0, (), 2210))), "door_church": lambda: church.moving_door(Forge(layout.House("door", [], 1, [], 0.0, (), 118))),
        "poi_inn_chimney": lambda: inn_chimney(Forge(layout.House("poi_inn_chimney", [], 0, [], 12.75, None, 477))),
+       "poi_gate": lambda: village_gate.build(Forge(layout.House("poi_gate", [], 0, [], 0.0, None, 1180))),
        "poi_square": lambda: market_cross.build(Forge(layout.House("poi_square", [], 0, [], 0.0, None, 902))),
        "poi_church__yard": lambda: churchyard.build(Forge(layout.House("yard", [], 0, [], 0.0, None, 3311)), os.environ.get("YARD_FENCE", "wood"))}
 

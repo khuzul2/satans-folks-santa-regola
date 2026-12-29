@@ -23,6 +23,8 @@ const INSIDE_END: String = "_nave"
 const SHADOW: String = "shadow"
 const CHURCH_FLOOR: String = "_floor-uneven-brick"      # lies below the forged slabs, for its collision alone
 const CHURCH_WHOLE: PackedStringArray = ["_roof-front-"]
+const SMITHY: String = "poi_smith"
+const SMITHY_FLOOR: String = "_floor-brick"             # likewise
 const CHURCH_WALL: String = "-ruins_wall"
 const BUTTRESS_BOX: String = "mat_ruin_stone"
 const POST_BOX: String = "mat_timber"
@@ -162,7 +164,7 @@ func replaces(mesh_node: MeshInstance3D, piece_path: String, mat: Material) -> b
 		return false
 	if piece_path.contains(ROOF):
 		return name == TILES
-	if id == CHURCH and piece_path.contains(CHURCH_FLOOR):
+	if id == CHURCH and piece_path.contains(CHURCH_FLOOR) or id == SMITHY and piece_path.contains(SMITHY_FLOOR):
 		return true
 	for part: String in CHURCH_WHOLE if id == CHURCH else WHOLE:
 		if piece_path.contains(part):

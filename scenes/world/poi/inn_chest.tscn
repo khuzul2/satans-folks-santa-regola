@@ -1,13 +1,12 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/world/props/container.tscn" id="1"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/poi/inn_chest_mesh.res" id="2"]
+[ext_resource type="PackedScene" path="res://assets/forged/props/village/guest_chest.glb" id="2"]
 
 [node name="InnChest" instance=ExtResource("1")]
-size = Vector3(1.18, 0.91, 0.82)
+size = Vector3(1.18, 0.75, 0.76)
 
 [node name="Mesh" parent="." index="1"]
 visible = false
 
-[node name="Visual" type="MeshInstance3D" parent="." index="3"]
-mesh = ExtResource("2")
+[node name="Visual" parent="." index="3" instance=ExtResource("2")]

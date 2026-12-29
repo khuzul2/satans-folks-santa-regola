@@ -49,8 +49,9 @@ class Slope:
         return self.o + self.way * np.interp(s, self.s, self.x)[..., None] + UP * np.interp(s, self.s, self.y)[..., None] + self.along * t[..., None] + self.axes(s)[1] * h[..., None]
 
 
-def shingles(f, slope, t0, t1, show=0.23, gone=0.012, grain=0.8, tone=0.92):
-    """Courses of split shingles from the eave to the ridge, each lapped by the next; single ones have curled, slipped or gone."""
+def shingles(f, slope, t0, t1, show=0.23, gone=0.012, grain=0.8, tone=0.92, parts=1):
+    """Courses of split shingles from the eave to the ridge, each lapped by the next; single ones have curled, slipped or gone. `parts`: in how many lengths
+    what lies below them follows a ridge that is not straight."""
     rng, seed = f.rng, int(f.rng.integers(1 << 28))
     courses = max(2, int(round(slope.long / show)))
     show = slope.long / courses
@@ -97,7 +98,9 @@ def shingles(f, slope, t0, t1, show=0.23, gone=0.012, grain=0.8, tone=0.92):
     every = np.concatenate([tops, tops + 4 * k])
     f.wood.add(WORLD, points, np.concatenate([flat(normal), flat(end_n)]), np.concatenate([shade.ravel(), np.repeat(own * 0.62 * tone, 4)]), PLAIN, [every, tops, tops[:0]],
                np.concatenate([flat(uv), flat(end_uv)]), np.concatenate([flat(along), np.tile(slope.along, (4 * k, 1))]))
-    bed(f, slope, t0, t1)
+    cuts = np.linspace(t0, t1, parts + 1)
+    for a, b in zip(cuts[:-1], cuts[1:]):
+        bed(f, slope, a - (0.004 if a > t0 else 0.0), b + (0.004 if b < t1 else 0.0))
     courses_from_afar(f, slope, t0, t1, courses, show, lie, lambda s, t: 0.86 * tone * age(s, t))
 
 

@@ -373,7 +373,7 @@ func _make_decal_materials() -> void:
 		"decal_earth": [Color(0.62, 0.55, 0.46, 0.85), 0.92, 0.1, tex],
 		"decal_mud": [Color(0.44, 0.38, 0.32, 0.7), 0.45, 0.5, tex],
 		"decal_water": [Color(0.27, 0.31, 0.35, 0.5), 0.04, 0.9, null],
-		"decal_stain": [Color(0.12, 0.09, 0.07, 0.5), 0.55, 0.4, tex],
+		"decal_stain": [Color(0.12, 0.09, 0.07, 0.5), 0.95, 0.05, tex],
 	}
 	for key: String in defs.keys():
 		var d: Array = defs[key]

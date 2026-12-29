@@ -4,18 +4,28 @@ extends TestCase
 
 const MATERIAL: String = "/mat_village_props.tres"
 const DRESSING: String = "res://scenes/world/props/dressing/%s.tscn"
-const FENCE: String = "res://assets/forged/props/%s.glb"             # the woven fences and the pillory
+const FENCE: String = "res://assets/forged/props/%s.glb"             # the woven fences, the pillory, the herbs
 const MAX_TRIANGLES: int = 12000
+## What a thing of several stuffs may wear besides (props.py): each stuff is one more draw call per patch of the village.
+const ALSO: PackedStringArray = ["mat_garden_leaves", "mat_garden_linen", "mat_grave_earth", "mat_grave_stone", "mat_herbs_hung", "mat_house_stone", "mat_inn_iron", "mat_nave_wax", "mat_tavern_ware", "mat_yard_leather", "mat_yard_wool"]
+const MAX_SURFACES: int = 3
+## Those that stand only once and full of small things.
+const HEAVY: Dictionary[String, int] = {"tavern_cabinet": 13000, "tavern_shelves": 16000}
 const ONE_SIDED: float = 0.12           # its surface lies so much to one side of its middle, as a share of half its size
+const TELLS_M: float = 0.04             # less than that to one side is chance: a fork's bow, a heap of shards
 
 
-func test_every_thing_is_one_surface_of_the_one_material() -> void:
+func test_every_thing_wears_the_common_material_and_few_others() -> void:
 	for name: String in VillageProps.STANDS_IN.values():
 		assert_true(ResourceLoader.exists(VillageProps.DIR % name), name + " was forged")
 		var mesh: Mesh = _mesh_of(VillageProps.DIR % name)
-		assert_eq(mesh.get_surface_count(), 1, name + " is drawn at once")
-		assert_true(mesh.surface_get_material(0).resource_path.ends_with(MATERIAL), name + " wears the common material")
-		assert_true(mesh.get_faces().size() / 3 <= MAX_TRIANGLES, name + " is light enough")
+		assert_true(mesh.get_surface_count() <= MAX_SURFACES, name + " is drawn in few goes")
+		for i: int in mesh.get_surface_count():
+			var wears: Material = mesh.surface_get_material(i)
+			assert_true(wears != null and (wears.resource_path.ends_with(MATERIAL) or ALSO.has(wears.resource_path.get_file().get_basename())),
+					"%s wears known stuffs only, not %s" % [name, wears])
+		var most: int = HEAVY.get(name, MAX_TRIANGLES)
+		assert_true(mesh.get_faces().size() / 3 <= most, name + " is light enough")
 
 
 func test_a_thing_keeps_the_place_of_the_one_it_stands_in_for() -> void:
@@ -39,9 +49,10 @@ func test_a_thing_faces_the_way_of_the_old_one() -> void:
 		assert_true(old_path != pairs[old_path], old_path + " has a forged one in its place")
 		var old: Vector3 = _leaning(old_path)
 		var new: Vector3 = _leaning(pairs[old_path])
+		var half: Vector3 = _bounds(pairs[old_path]).size * 0.5
 		for axis: int in [Vector3.AXIS_X, Vector3.AXIS_Z]:
 			if absf(old[axis]) > ONE_SIDED:
-				assert_true(new[axis] * signf(old[axis]) > -0.5 * ONE_SIDED, "%s lies to the side of the old one: %s, was %s" % [pairs[old_path], new, old])
+				assert_true(new[axis] * signf(old[axis]) > -0.5 * ONE_SIDED or absf(new[axis]) * half[axis] < TELLS_M, "%s lies to the side of the old one: %s, was %s" % [pairs[old_path], new, old])
 
 
 func test_other_pieces_stay_as_they_are() -> void:
@@ -52,7 +63,7 @@ func test_other_pieces_stay_as_they_are() -> void:
 
 func _old(end: String) -> String:
 	var name: String = end.trim_prefix("/")
-	return (FENCE if name.begins_with("wattle_fence") or name == "pillory" else DRESSING) % name
+	return (FENCE if name.begins_with("wattle_fence") or name in ["pillory", "hanging_bundles"] else DRESSING) % name
 
 
 func _mesh_of(path: String) -> Mesh:

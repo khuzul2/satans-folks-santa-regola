@@ -50,6 +50,48 @@ const STANDS_IN: Dictionary[String, String] = {
 	"/straw_heap": "straw_heap",
 	"/straw_patch": "straw_patch",
 	"/pillory": "pillory",
+	"/garden_bed": "garden_bed",
+	"/cabbage_rows": "cabbage_rows",
+	"/bean_poles": "bean_poles",
+	"/nettles": "nettles",
+	"/midden": "midden",
+	"/laundry_line": "laundry_line",
+	"/tool_rake": "tool_rake",
+	"/tool_pitchfork": "tool_pitchfork",
+	"/sign_inn": "sign_inn",
+	"/sign_smith": "sign_smith",
+	"/milestone": "milestone",
+	"/coal_heap": "coal_heap",
+	"/chamber_pot": "chamber_pot",
+	"/crockery_shards": "crockery_shards",
+	"/wall_pegs": "wall_pegs",
+	"_bench_unrigged": "bench_long",
+	"/stile": "stile",
+	"/hanging_bundles": "herb_bundles",
+	"/drying_rack": "drying_rack",
+	"_prop-wooden-fence-single_unrigged": "rail_fence",
+	"/straw_floor": "straw_patch",
+	"_candle-1_unrigged": "candle_end",
+	"/tallow_stub": "candle_end",
+	"_candle-stick_unrigged": "candle_stick",
+	"_candle-stick-triple_unrigged": "candle_triple",
+	"_mug_unrigged": "tankard",
+	"/inn_mug": "tankard",
+	"_table-plate_unrigged": "trencher",
+	"/inn_table_plate": "trencher",
+	"_bottle-1_unrigged": "flask",
+	"_potion-1_unrigged": "salve_jar",
+	"_potion-2_unrigged": "drug_jar",
+	"_small-bottles-1_unrigged": "phials",
+	"_cauldron_unrigged": "cauldron",
+	"_table-large_unrigged": "tavern_table",
+	"_cabinet_unrigged": "tavern_cabinet",
+	"_bookcase-2_unrigged": "tavern_shelves",
+	"_workbench_unrigged": "work_table",
+	"_crate-metal_unrigged": "strongbox",
+	"_anvil_unrigged": "anvil_bare",
+	"_chain-coil_unrigged": "chain_coil",
+	"/rubble": "rubble",
 }
 ## The same for the forest's dead wood and stones (tools/forge/forest), which wear the forest's own materials.
 const FOREST: Dictionary[String, String] = {
@@ -83,8 +125,15 @@ static func scene_for(path: String) -> String:
 ## The forged mesh that stands in for the piece at `path`, null where there is none.
 static func mesh_for(path: String) -> Mesh:
 	var scene: String = scene_for(path)
-	if scene == path:
-		return null
+	return null if scene == path else _mesh_in(scene)
+
+
+## The forged thing called `thing`.
+static func mesh_for_name(thing: String) -> Mesh:
+	return _mesh_in(DIR % thing)
+
+
+static func _mesh_in(scene: String) -> Mesh:
 	if not _meshes.has(scene):
 		var root: Node = (load(scene) as PackedScene).instantiate()
 		for node: Node in root.find_children("*", "MeshInstance3D", true, false):

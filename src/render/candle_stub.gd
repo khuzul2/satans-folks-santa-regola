@@ -3,7 +3,7 @@ extends Object
 ## MOOD-17: the tallow candle in a single holder that holds a flame. It is the middle candle of the three-armed stick (same
 ## mesh, same wax and wick materials), cut out of the model at run time: no place is rebuilt for it.
 
-const MODEL: String = "res://assets/library/quaternius-fantasy-props-megakit/models/props/quaternius-fantasy-props-megakit/lowpoly_prop_quaternius-fantasy-props-megakit_candle-stick-triple_unrigged.glb"
+const MODEL: String = "res://assets/forged/props/village/candle_triple.glb"
 const BASE: Vector3 = Vector3(0.0029, 0.3578, 0.001)    # the middle candle's foot in the model
 const REACH_M: float = 0.036                            # its sides from its axis; the metal under it is narrower in height
 const WICK: Vector3 = Vector3(-0.0009, 0.0998, 0.00025) # the wick's top above that foot

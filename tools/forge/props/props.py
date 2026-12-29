@@ -34,6 +34,7 @@ class Thing:
     def __init__(self, seed):
         self.rng = np.random.default_rng(seed)
         self.parts = []
+        self.more = {}                                  # surfaces of another material: its name -> triangles (garden.py)
 
     def put(self, name, at=(0, 0, 0), basis=None, tone=0.5, size=(1, 1, 1)):
         """A piece, first sized along its own axes, then turned, then moved."""
@@ -749,6 +750,7 @@ def rod(t, path, r, tone, sides=4):
     way = np.gradient(path, axis=0)
     way /= np.linalg.norm(way, axis=1, keepdims=True)
     side = np.cross((0, 1, 0), way)
+    side[np.linalg.norm(side, axis=1) < 1e-6] = (1, 0, 0)          # a rod that stands straight up
     side /= np.linalg.norm(side, axis=1, keepdims=True)
     up = np.cross(way, side)
     a = np.arange(sides + 1) * 2 * math.pi / sides + math.pi / 4
@@ -930,17 +932,17 @@ UNIT = {"market_stall": 1 / 2.2, "well": 1 / 2.0, "hay_bundle": 1 / 1.6}       #
 
 
 # ---------------------------------------------------------------- glb
-def write(name, thing):
-    p, n, uv, tone = thing.join()
-    p = p * UNIT.get(name, 1.0)
-    rows = np.concatenate([np.round(p, 5), np.round(n, 3), np.round(uv, 5), np.round(tone, 3)[:, None]], 1).astype("f4")
+def surface(p, n, uv, colour, views, blob, places):
+    """Lays one surface's arrays behind the others and returns its glTF attributes, its index accessor and how many triangles it has."""
+    rows = np.concatenate([np.round(p, 5), np.round(n, 3), np.round(uv, 5), np.round(colour, 3)], 1).astype("f4")
     rows, index = np.unique(rows, axis=0, return_inverse=True)
     index = index.reshape(-1, 3)
     index = index[(index[:, 0] != index[:, 1]) & (index[:, 1] != index[:, 2]) & (index[:, 0] != index[:, 2])].ravel()
-    level = np.clip(rows[:, 8:9] * 65535, 0, 65535).astype("<u2")
-    colour = np.concatenate([level, level, level, np.full_like(level, 65535)], 1)
+    level = np.clip(rows[:, 8:] * 65535, 0, 65535).astype("<u2")
+    colour = np.concatenate([level, level, level] if level.shape[1] == 1 else [level], 1)
+    colour = np.concatenate([colour, np.full((len(rows), 1), 65535, "<u2")], 1)
     index = index.astype("<u2" if len(rows) < 65536 else "<u4")
-    views, blob, places = [], b"", []
+    first = len(places)
     for a, kind, shape, target in ((rows[:, :3], 5126, "VEC3", 34962), (rows[:, 3:6], 5126, "VEC3", 34962), (rows[:, 6:8], 5126, "VEC2", 34962),
                                    (colour, 5123, "VEC4", 34962), (index, 5123 if index.dtype == "<u2" else 5125, "SCALAR", 34963)):
         raw = a.astype(a.dtype.newbyteorder("<")).tobytes()
@@ -950,29 +952,58 @@ def write(name, thing):
             place["normalized"] = True
         places.append(place)
         blob += raw + b"\0" * (-len(raw) % 4)
-    places[0]["min"], places[0]["max"] = [[float(v) for v in f(rows[:, :3], axis=0)] for f in (np.min, np.max)]
+    places[first]["min"], places[first]["max"] = [[float(v) for v in f(rows[:, :3], axis=0)] for f in (np.min, np.max)]
+    return {"POSITION": first, "NORMAL": first + 1, "TEXCOORD_0": first + 2, "COLOR_0": first + 3}, first + 4, len(index) // 3
+
+
+def write(name, thing):
+    import garden
+    import herbs
+    import smithy
+    import tavern
+    import yard
+    own_materials = garden.MATERIALS | yard.MATERIALS | herbs.MATERIALS | smithy.MATERIALS | tavern.MATERIALS
+    views, blob, places, primitives, materials, counts = [], bytearray(), [], [], [], []
+    surfaces = {}
+    if thing.parts:
+        p, n, uv, tone = thing.join()
+        surfaces["village_props"] = (p * UNIT.get(name, 1.0), n, uv, tone[:, None])
+    for own, parts in thing.more.items():
+        surfaces[own] = tuple(np.concatenate([part[k] for part in parts]) for k in range(4))
+    for own, arrays in surfaces.items():
+        attributes, index, count = surface(*arrays, views, blob, places)
+        primitives.append({"attributes": attributes, "indices": index, "material": len(materials)})
+        materials.append({"name": own})
+        counts.append(count)
     doc = {"asset": {"version": "2.0", "generator": "tools/forge/props/props.py"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"name": name, "mesh": 0}],
-           "meshes": [{"name": name, "primitives": [{"attributes": {"POSITION": 0, "NORMAL": 1, "TEXCOORD_0": 2, "COLOR_0": 3}, "indices": 4, "material": 0}]}],
-           "materials": [{"name": "village_props"}], "accessors": places, "bufferViews": views, "buffers": [{"byteLength": len(blob)}]}
+           "meshes": [{"name": name, "primitives": primitives}],
+           "materials": materials, "accessors": places, "bufferViews": views, "buffers": [{"byteLength": len(blob)}]}
     head = json.dumps(doc, separators=(",", ":")).encode()
     head += b" " * (-len(head) % 4)
     os.makedirs(OUT, exist_ok=True)
     path = os.path.join(OUT, name + ".glb")
     with open(path, "wb") as f:
-        f.write(struct.pack("<4sII", b"glTF", 2, 12 + 8 + len(head) + 8 + len(blob)) + struct.pack("<I4s", len(head), b"JSON") + head + struct.pack("<I4s", len(blob), b"BIN\0") + blob)
+        f.write(struct.pack("<4sII", b"glTF", 2, 12 + 8 + len(head) + 8 + len(blob)) + struct.pack("<I4s", len(head), b"JSON") + head + struct.pack("<I4s", len(blob), b"BIN\0") + bytes(blob))
     if not os.path.exists(path + ".import"):
         like = open(LIKE, encoding="utf-8").read()
         like = re.sub(r"^(uid|path|dest_files)=.*\n", "", like, flags=re.M).replace("props/wattle_fence_a", "props/village/" + name)
-        like = like.replace("mood_timber", "village_props").replace("res://assets/forged/materials/mat_timber.tres", MATERIAL)
+        block = like[like.index('"mood_timber"'):]
+        block = block[:block.index("}") + 1]
+        like = like.replace(block, ",\n".join(block.replace("mood_timber", own).replace("res://assets/forged/materials/mat_timber.tres", own_materials.get(own, MATERIAL)) for own in surfaces))
         open(path + ".import", "w", encoding="utf-8", newline="\n").write(like)
-    lo, hi = places[0]["min"], places[0]["max"]
-    print("%-20s %6d triangles  %s .. %s  %d kB" % (name, len(index) // 3, np.round(lo, 2), np.round(hi, 2), os.path.getsize(path) // 1000), flush=True)
+    lo, hi = (f([places[p["attributes"]["POSITION"]][k] for p in primitives], axis=0) for f, k in ((np.min, "min"), (np.max, "max")))
+    print("%-20s %6d triangles %s %s .. %s  %d kB" % (name, sum(counts), counts, np.round(lo, 2), np.round(hi, 2), os.path.getsize(path) // 1000), flush=True)
 
 
 def main(names):
     global PIECE, COUNT
-    from room import ROOM                          # it needs this file's helpers
-    THINGS.update(ROOM | {"pillory": pillory})     # new ones at the very end, or those behind them are made differently
+    from garden import GARDEN                      # both need this file's helpers
+    from herbs import HERBS
+    from room import ROOM
+    from smithy import SMITHY
+    from tavern import TAVERN
+    from yard import YARD
+    THINGS.update(ROOM | {"pillory": pillory} | GARDEN | YARD | HERBS | SMITHY | TAVERN)     # new ones at the very end, or those behind them are made differently
     kept = np.load(PIECES)
     PIECE = {name: tuple(kept[name + "/" + part].astype(float) for part in ("p", "n", "uv")) for name in {k.split("/")[0] for k in kept.files}}
     COUNT = {}
@@ -989,4 +1020,5 @@ def main(names):
 
 
 if __name__ == "__main__":
+    sys.modules["props"] = sys.modules[__name__]        # room.py and garden.py ask for this very one
     main(sys.argv[1:])

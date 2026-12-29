@@ -16,10 +16,9 @@ uniform vec3 glow_color : source_color = vec3(1.0, 0.6, 0.24);
 uniform float glow_energy = 2.6;
 uniform float always_on = 0.0;
 uniform float flicker = 0.12;
-// VIS-24: the forge mouth is a bed of coals, not an even pane: glowing lumps with dark gaps, hottest low down.
+// VIS-24: the forge burns charcoal: a bed of pieces (tools/forge/props/smithy.py), black on top and glowing where they touch.
+// Its UV are metres; COLOR.r says how deep a spot lies between the pieces, COLOR.g how near it is to the heart of the fire.
 uniform float coals = 0.0;
-uniform vec2 coals_size = vec2(0.9, 0.5);    // the bed of coals in metres, so that the lumps stay round
-uniform float soot_width = 0.07;             // the pane is this much larger all round: soot on the stones, ragged
 uniform float hold_time = -1.0;              // MOOD-17: the flame's time held still for captures when 0 or more
 varying float flame_seat;                    // from the world position, so that no two windows move in step
 // Through the pale dawn fog a half-lit pane washed out to a dull mauve: at dawn the panes burn brighter (MOOD-1).
@@ -56,21 +55,15 @@ void fragment() {
 		EMISSION *= mix(0.72, 1.08, nz_fbm2(UV * vec2(5.0, 6.0) + 11.0));    // uneven like a limewashed wall
 	}
 	if (coals > 0.5) {
-		vec2 p = (UV - 0.5) * (coals_size + 2.0 * soot_width);
-		vec2 bed = p / coals_size + 0.5;    // 0-1 over the bed; bed.y runs down it
-		float out_m = length(max(abs(p) - 0.5 * coals_size, vec2(0.0)));
-		if (out_m > soot_width * smoothstep(0.2, 0.75, nz_fbm2(p * 16.0 + 3.0))) {
-			discard;    // the stones show
-		}
-		float heat = smoothstep(0.1, 0.8, bed.y + (nz_fbm2(p * 7.0) - 0.5) * 0.7);
-		float lump = smoothstep(0.44, 0.66, nz_fbm2(p * 24.0 + 7.0));
+		vec2 p = UV;
+		float heat = clamp(COLOR.g * 1.25 + (nz_fbm2(p * 8.0) - 0.5) * 0.9, 0.0, 1.0) * smoothstep(0.0, 0.25, COLOR.g);
+		float skin = smoothstep(0.52, 0.80, nz_fbm2(p * 46.0 + 7.0 + COLOR.b * 17.0)) * 0.75;    // where a piece has burnt through its black crust
 		float pulse = 0.55 + 0.45 * nz_value(p * 9.0 + vec2(now * 0.5, now * 0.31)) + 0.25 * (nz_value(vec2(now * 0.8, 3.0)) - 0.5);   // coals breathe
-		float inside = smoothstep(0.0, 0.18, min(min(bed.x, 1.0 - bed.x), min(bed.y, 1.0 - bed.y)));
-		float e = lump * heat * pulse * inside;
+		float e = heat * max(COLOR.r, skin * heat) * pulse;
 		vec3 hot = mix(glow_color, vec3(1.0, 0.44, 0.09), smoothstep(0.55, 0.9, e));    // never white: the grade greys past orange
-		ALBEDO = vec3(0.0015);    // soot: the lamp in front of the mouth finds nothing to light
+		ALBEDO = vec3(0.0015);    // charcoal: the lamp above the bed finds nothing to light
 		ROUGHNESS = 1.0;
 		SPECULAR = 0.0;
-		EMISSION = hot * glow_energy * on * wob * (e * e + 0.04 * heat * inside);
+		EMISSION = hot * glow_energy * on * wob * (e * e + 0.03 * heat);
 	}
 }

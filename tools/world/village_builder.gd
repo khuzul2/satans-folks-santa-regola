@@ -268,6 +268,21 @@ func _solid(body: StaticBody3D, points: PackedVector3Array) -> void:
 	shape_node.owner = root
 
 
+## A solid block that shows nothing: for things that are drawn together with others.
+func block(size: Vector3, pos: Vector3, label: String = "block") -> void:
+	var body: StaticBody3D = StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	_place(body, label, pos, 0.0, 1.0)
+	var shape_node: CollisionShape3D = CollisionShape3D.new()
+	var shape: BoxShape3D = BoxShape3D.new()
+	shape.size = size
+	shape_node.shape = shape
+	shape_node.name = "Shape"
+	body.add_child(shape_node)
+	shape_node.owner = root
+
+
 ## A named place that the bake keeps (a Marker3D), for things that come later. Its name is exactly `label`.
 func marker(label: String, pos: Vector3, yaw_deg: float) -> Marker3D:
 	var node: Marker3D = Marker3D.new()
