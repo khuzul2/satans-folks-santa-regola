@@ -490,6 +490,33 @@ func test_hens_about_their_coops() -> void:
 		assert_true(seen.has(act), "never did %d" % act)
 
 
+## A hen close behind the corner of its coop, from where the door can't be walked to straight, goes round it and home.
+func test_a_hen_behind_the_corner_finds_its_door() -> void:
+	var d: VillageDirector = await _village_at(18.1)
+	var hens: VillageHens = d.hens
+	await _ticks(300)
+	assert_eq(await _still_in(hens, 3600), 0, "all out")
+	var h: VillageHens.Hen = hens.hens[0]
+	var behind: Vector3 = Vector3(-56.95, h.at.y, -15.38)
+	assert_true(hens.reaches(h.coop, behind) and not hens._clear(h.coop, behind, h.coop.door), "a corner lies between")
+	Engine.time_scale = FAST
+	for i: int in range(60 * 60):
+		if hens._night:
+			break
+		await _ticks(1)
+	assert_true(hens._night, "dusk")
+	hens._come_out(h, behind, -2.86)
+	h.homing = true
+	h.homing_s = 0.0
+	_cam.global_position = behind + Vector3(0.0, 2.0, 4.0)
+	var took: int = 0
+	while h.does != VillageHens.Do.INSIDE and took < 600:
+		await _ticks(1)
+		took += 1
+	Engine.time_scale = 1.0
+	assert_true(took < 600, "home after %d ticks, else at %s" % [took, h.at])
+
+
 func test_hens_run_go_home_and_come_out() -> void:
 	var d: VillageDirector = await _village_at(9.0)
 	var hens: VillageHens = d.hens

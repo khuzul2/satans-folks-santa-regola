@@ -22,6 +22,7 @@ const TRIES: int = 8
 const RETRY_S: float = 0.5
 const NEAR_TICKS: int = 60
 const LINE_STEP_M: float = 0.02                 # fine: a way past the coop's corner is no way
+const SIDE_M: float = 0.03                      # this much free to both sides of the way home
 const LOOK_CELLS: int = 14                      # a hen looks this far along its way home
 const FIRST_MAP_USEC: int = 4000                # a tick, while the village is new (behind the fade)...
 const MAP_USEC: int = 100                       # ...and later, for a yard whose ground was not there
@@ -411,7 +412,8 @@ func _turn(h: Hen, to: Vector3, dt: float, rate: float) -> bool:
 
 func _step_walk(h: Hen, dt: float) -> void:
 	var left: float = _flat(h.at, h.target)
-	if left < (tuning.at_door_m if h.homing else 0.05) or h.left_s <= 0.0:
+	# (Only the door itself is reached from a little way off: short of a corner on the way there, the leg after it is still shut.)
+	if left < (tuning.at_door_m if h.homing and h.target == h.coop.door else 0.05) or h.left_s <= 0.0:
 		_arrived(h)
 		return
 	var rate: float = deg_to_rad(tuning.turn_deg_s) * (2.0 if h.speed >= tuning.give_way_mps else 1.0)
@@ -460,11 +462,17 @@ func _arrived(h: Hen) -> void:
 	_rest(h, 0.0 if h.homing else _between(tuning.idle_s))
 
 
-## Whether a hen can walk straight from `from` to `to`.
-func _clear(coop: Coop, from: Vector3, to: Vector3) -> bool:
+## Whether a hen can walk straight from `from` to `to`. With `wide`, the way must be free to both sides as well: a line that only
+## just cuts a corner slips between the points asked for here, and the hen, held there, would choose the same line for ever.
+## (Not near the door, which lies close by the coop.)
+func _clear(coop: Coop, from: Vector3, to: Vector3, wide: bool = false) -> bool:
 	var n: int = ceili(_flat(from, to) / LINE_STEP_M)
+	var side: Vector3 = Vector3(from.z - to.z, 0.0, to.x - from.x).normalized() * SIDE_M
 	for i: int in range(1, n + 1):
-		if not is_finite(_floor(coop, from.lerp(to, float(i) / float(n)))):
+		var at: Vector3 = from.lerp(to, float(i) / float(n))
+		if not is_finite(_floor(coop, at)):
+			return false
+		if wide and _flat(at, coop.door) > BLOCKED_IN_M and not (is_finite(_floor(coop, at + side)) and is_finite(_floor(coop, at - side))):
 			return false
 	return true
 
@@ -545,14 +553,14 @@ func _map_from(coop: Coop, cell: int) -> void:
 ## The next leg of the way to the door: as far along the mapped way as it can walk straight.
 func _step_home(h: Hen) -> void:
 	var to: Vector3 = h.coop.door
-	if not _clear(h.coop, h.at, to):
+	if not _clear(h.coop, h.at, to, true):
 		var cell: int = _cell_of(h.coop, h.at)
 		if cell >= 0 and h.coop.back_to[cell] >= 0:
 			to = _cell_middle(h.coop, cell)
 			for i: int in range(LOOK_CELLS):
 				cell = h.coop.back_to[cell]
 				var on: Vector3 = _cell_middle(h.coop, cell)
-				if not _clear(h.coop, h.at, on):
+				if not _clear(h.coop, h.at, on, true):
 					break
 				to = on
 			if _flat(h.at, to) < 0.06:
