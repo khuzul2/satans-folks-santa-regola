@@ -18,7 +18,7 @@ colors = Dictionary[StringName, Color]({
 &"en_folk_f_b": Color(0.4, 0.28235295, 0.22745098, 1),
 &"en_folk_f_c": Color(0.39607844, 0.28627452, 0.22745098, 1),
 &"en_folk_herbs": Color(0.38431373, 0.27058825, 0.21568628, 1),
-&"en_folk_host": Color(0.3764706, 0.26666668, 0.23529412, 1),
+&"en_folk_host": Color(0.3882353, 0.2627451, 0.21960784, 1),
 &"en_folk_hunter": Color(0.4117647, 0.3019608, 0.23921569, 1),
 &"en_folk_keeper": Color(0.39215687, 0.28235295, 0.21960784, 1),
 &"en_folk_lad": Color(0.4, 0.27450982, 0.22745098, 1),

@@ -804,6 +804,98 @@ def wattle(high, torn=0.0, closed=False):
     return make
 
 
+def notched(name, middle, basis, long, high, thick, holes, tone, side=1):
+    """A board on edge, `long` along x and `high` along y, with half round notches (x, radius) in its upper (side 1) or lower edge, worn dark and round."""
+    q, m, uv = PIECE[name]
+    flat = m[:, 1] > 0.95
+    place, *_ = np.linalg.lstsq(np.c_[q[flat][:, [0, 2]], np.ones(flat.sum())], uv[flat], rcond=None)
+    xs = [np.linspace(-long / 2, long / 2, 9)]
+    for x, r in holes:
+        xs.append(x - r * np.cos(np.linspace(0, math.pi, 13)))
+        xs.append([x - r - 0.012, x + r + 0.012])
+    xs = np.unique(np.round(np.concatenate(xs), 4))
+    edge = np.full(len(xs), high / 2)
+    for x, r in holes:
+        near = np.abs(xs - x) < r + 0.012
+        edge[near] = np.minimum(edge[near], high / 2 - np.sqrt(np.maximum((r + 0.004) ** 2 - (xs[near] - x) ** 2, 0)) - 0.004 * np.cos((np.abs(xs[near] - x) - r) / 0.012 * 1.57).clip(0, 1))
+    levels = lambda k: [-high / 2, -high / 2 + 0.006, (edge[k] - high / 2) / 2, edge[k] - 0.02, edge[k] - 0.006, edge[k]]
+    deep = np.array([thick / 2 - 0.005, thick / 2, thick / 2, thick / 2, thick / 2, thick / 2 - 0.005])
+    worn = np.array([0.75, 1.0, 1.0, 0.86, 0.66, 0.6])
+    hand = lambda x: 1 - 0.4 * max([math.exp(-((x - c) / (r * 1.5)) ** 2) for c, r in holes] + [0])
+    basis = np.asarray(basis, float) @ np.diag([1.0, side, 1.0])
+    p, n, u, c = [], [], [], []
+
+    def quad(a, b, d, e, way, look):
+        way = np.asarray(way, float) / np.linalg.norm(way)
+        tri = [a, b, d, a, d, e]
+        if (np.cross(b[0] - a[0], d[0] - a[0]) @ way) * side < 0:       # a mirrored basis turns every face over
+            tri = tri[::-1]
+        for at, dark in tri:
+            p.append(basis @ at + middle)
+            n.append(basis @ way)
+            x, z = look(at)
+            u.append(np.array([np.clip(x / long * 1.05, -0.96, 0.96), np.clip(z, -0.09, 0.09), 1]) @ place)
+            c.append(np.clip(tone * dark, 0.02, 1))
+    point = lambda k, j, f: (np.array([xs[k], levels(k)[j], f * deep[j]]), worn[j] * (hand(xs[k]) if j > 2 else 1.0))
+    for k in range(len(xs) - 1):
+        for f in (-1, 1):
+            for j in range(5):
+                quad(point(k, j, f), point(k + 1, j, f), point(k + 1, j + 1, f), point(k, j + 1, f), (0, 0.6 * (j == 4) - 0.6 * (j == 0), f), lambda at: (at[0], at[1] * 0.18 / high))
+        rise = (-(edge[k + 1] - edge[k]), xs[k + 1] - xs[k], 0)
+        quad(point(k, 5, -1), point(k + 1, 5, -1), point(k + 1, 5, 1), point(k, 5, 1), rise, lambda at: (at[0], at[2]))
+        quad(point(k, 0, -1), point(k + 1, 0, -1), point(k + 1, 0, 1), point(k, 0, 1), (0, -1, 0), lambda at: (at[0], at[2]))
+    for k, way in ((0, -1), (len(xs) - 1, 1)):
+        for j in range(5):
+            quad(point(k, j, -1), point(k, j, 1), point(k, j + 1, 1), point(k, j + 1, -1), (way, 0, 0), lambda at: (at[2], at[1] * 0.18 / high))
+    return tuple(np.array(v) for v in (p, n, u, c))
+
+
+def pillory(t):
+    """The pillory: a low stage of boards on stones, two posts, and between them the boards that shut round a neck and two wrists; 1.6 x 0.9 m."""
+    rng = t.rng
+    for z in (-0.33, 0.33):                                              # stones under the stage, sunk into the ground
+        x = -0.78
+        while x < 0.6:
+            long = min(rng.uniform(0.26, 0.4), 0.8 - x)
+            name = "stone_%d" % rng.integers(COUNT["stone"])
+            own = np.ptp(PIECE[name][0], axis=0)
+            t.put(name, (x + long / 2, 0.04 + rng.normal(0, 0.008), z + rng.normal(0, 0.012)), turn(rng.normal(0, 3), 180 * rng.integers(2) + rng.normal(0, 5), rng.normal(0, 3)),
+                  t.tone(0.4, 0.07), (long / own[0], 0.26 / own[1], 0.24 / own[2]))
+            x += long * 0.98
+    for x in (-0.55, 0.05, 0.58):
+        t.bar((x, 0.2, 0), turn(0, rng.normal(0, 1.2), 0), (0.1, 0.09, 0.86), t.tone(0.4, 0.05))
+    cuts = np.linspace(-0.45, 0.45, 6)
+    for k in range(5):                                                   # the stage's boards, trodden, no two ends alike
+        long = 1.6 * rng.uniform(0.955, 1.0)
+        t.bar((rng.normal(0, 0.012), 0.262 + rng.normal(0, 0.0035), (cuts[k] + cuts[k + 1]) / 2), turn(rng.normal(0, 0.7), rng.normal(0, 0.35), rng.normal(0, 0.3)),
+              (long, 0.035, 0.18 - rng.uniform(0.005, 0.014)), t.tone(0.43, 0.08))
+        for x in (-0.55, 0.05, 0.58):
+            t.nail((x + rng.normal(0, 0.008), 0.281, (cuts[k] + cuts[k + 1]) / 2 + rng.normal(0, 0.03)), (0, 1, 0))
+    for x in (-1, 1):
+        lean = turn(rng.normal(0, 0.5), rng.normal(0, 1.5), rng.normal(0, 0.45))
+        t.bar((0.64 * x, 1.07, 0), lean, (0.125, 1.72, 0.125), t.tone(0.42, 0.04), "post")
+        t.box(np.array((0.64 * x, 1.915, 0)), (0.17, 0.035, 0.17), (0, rng.normal(0, 3), 0), 0.36)
+        for z in (-1, 1):                                                # struts to the stage, before and behind
+            t.bar((0.64 * x, 0.47, 0.19 * z), turn(-34 * z, 0, 0), (0.07, 0.5, 0.06), t.tone(0.4, 0.05))
+        for z in (-1, 1):                                                # cheeks that hold the boards
+            t.bar((0.545 * x, 1.4, 0.05 * z), np.eye(3), (0.05, 0.62, 0.04), t.tone(0.4, 0.05))
+    holes = ((-0.33, 0.042), (0.0, 0.082), (0.33, 0.042))
+    seam = 1.4
+    t.parts.append(notched("plank_2", np.array((0, seam - 0.13, 0)), np.eye(3), 1.1, 0.26, 0.055, holes, 0.42))
+    t.parts.append(notched("plank_0", np.array((0.004, seam + 0.112, 0.002)), turn(0, 0, 0.5), 1.1, 0.212, 0.052, holes, 0.47, side=-1))
+    for z in (-1, 1):                                                    # iron: hinge at one end, hasp at the other
+        for x, y, long in ((-0.455, seam + 0.005, 0.3), (0.455, seam + 0.03, 0.26)):
+            t.put("strap", (x, y, 0.0315 * z), turn(90 * z, 0, 0) @ turn(0, 90, 0), 0.3, (long, 1.0, 1.05))
+            for d in (-0.4, -0.15, 0.2, 0.42):
+                t.nail((x, y + d * long, 0.0335 * z), (0, 0, z))
+    t.box((0.455, seam - 0.135, 0.056), (0.075, 0.085, 0.032), (0, 0, 4), 0.18)          # the lock
+    a = np.linspace(0, math.pi, 9)
+    rope(t, np.stack([0.455 + 0.024 * np.cos(a), seam - 0.092 + 0.05 * np.sin(a), np.full(9, 0.056)], 1), 0.006, 0.2)
+    rope(t, np.array([(0.71 + 0.012 * math.sin(k * 0.9), 1.62 - 0.026 * k, 0.03 + 0.05 * math.sin(k * 0.21)) for k in range(26)]), 0.011, 0.4)    # a cord left on the post
+    ring = np.arange(0, 2.2 * 2 * math.pi, 0.3)
+    rope(t, np.stack([0.64 + 0.079 * np.sign(np.cos(ring)) * np.abs(np.cos(ring)) ** 0.35, 1.62 + 0.004 * ring, 0.079 * np.sign(np.sin(ring)) * np.abs(np.sin(ring)) ** 0.35], 1), 0.011, 0.4)
+
+
 def benchlike(t):
     t.put("stool", (0, 0, 0), None, 0.5)
 
@@ -865,7 +957,7 @@ def write(name, thing):
 def main(names):
     global PIECE, COUNT
     from room import ROOM                          # it needs this file's helpers
-    THINGS.update(ROOM)
+    THINGS.update(ROOM | {"pillory": pillory})     # new ones at the very end, or those behind them are made differently
     kept = np.load(PIECES)
     PIECE = {name: tuple(kept[name + "/" + part].astype(float) for part in ("p", "n", "uv")) for name in {k.split("/")[0] for k in kept.files}}
     COUNT = {}

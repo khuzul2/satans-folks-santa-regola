@@ -49,6 +49,7 @@ const STANDS_IN: Dictionary[String, String] = {
 	"/wattle_fence_end": "wattle_fence_end",
 	"/straw_heap": "straw_heap",
 	"/straw_patch": "straw_patch",
+	"/pillory": "pillory",
 }
 ## The same for the forest's dead wood and stones (tools/forge/forest), which wear the forest's own materials.
 const FOREST: Dictionary[String, String] = {

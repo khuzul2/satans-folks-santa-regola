@@ -4,7 +4,7 @@ extends TestCase
 
 const MATERIAL: String = "/mat_village_props.tres"
 const DRESSING: String = "res://scenes/world/props/dressing/%s.tscn"
-const FENCE: String = "res://assets/forged/props/%s.glb"             # the woven fences
+const FENCE: String = "res://assets/forged/props/%s.glb"             # the woven fences and the pillory
 const MAX_TRIANGLES: int = 12000
 const ONE_SIDED: float = 0.12           # its surface lies so much to one side of its middle, as a share of half its size
 
@@ -52,7 +52,7 @@ func test_other_pieces_stay_as_they_are() -> void:
 
 func _old(end: String) -> String:
 	var name: String = end.trim_prefix("/")
-	return (FENCE if name.begins_with("wattle_fence") else DRESSING) % name
+	return (FENCE if name.begins_with("wattle_fence") or name == "pillory" else DRESSING) % name
 
 
 func _mesh_of(path: String) -> Mesh:
