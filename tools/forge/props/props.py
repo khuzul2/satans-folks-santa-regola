@@ -641,6 +641,13 @@ def straw_heap(t):
     trodden(t, (1.0, 0.8), 260, 5)
 
 
+def straw_clump(t):
+    """Bedding straw kicked together on a floor: low, matted in the middle, ragged all round."""
+    hay(t, (0, -0.01, 0), (0.44, 0.13, 0.27), 330, 0.30)
+    hay(t, (0.27, -0.02, 0.10), (0.25, 0.09, 0.20), 150, 0.26)
+    trodden(t, (0.72, 0.46), 300, 5)
+
+
 def rope(t, path, r=0.013, tone=0.5):
     """A rope of three strands laid along `path` (n, 3), its points about 2.5 cm apart."""
     path = np.asarray(path, float)
@@ -1003,7 +1010,7 @@ def main(names):
     from smithy import SMITHY
     from tavern import TAVERN
     from yard import YARD
-    THINGS.update(ROOM | {"pillory": pillory} | GARDEN | YARD | HERBS | SMITHY | TAVERN)     # new ones at the very end, or those behind them are made differently
+    THINGS.update(ROOM | {"pillory": pillory} | GARDEN | YARD | HERBS | SMITHY | TAVERN | {"straw_clump": straw_clump})     # new ones at the very end, or those behind them are made differently
     kept = np.load(PIECES)
     PIECE = {name: tuple(kept[name + "/" + part].astype(float) for part in ("p", "n", "uv")) for name in {k.split("/")[0] for k in kept.files}}
     COUNT = {}

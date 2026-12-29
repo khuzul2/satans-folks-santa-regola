@@ -49,6 +49,7 @@ const STANDS_IN: Dictionary[String, String] = {
 	"/wattle_fence_end": "wattle_fence_end",
 	"/straw_heap": "straw_heap",
 	"/straw_patch": "straw_patch",
+	"/straw_clump": "straw_clump",
 	"/pillory": "pillory",
 	"/garden_bed": "garden_bed",
 	"/cabbage_rows": "cabbage_rows",

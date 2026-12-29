@@ -765,9 +765,9 @@ def dress_church():
 def dress_smith():
     poi = "poi_smith"
     r = random.Random(13)
-    # inside: along the left wall coal, sacks of charcoal and a barrel under the tools (author_village.gd), a bucket, a chain, soot-dark stains
+    # inside: along the left wall coal, sacks of charcoal and a bucket under the tools (author_village.gd), another by the anvil, a chain, soot-dark stains
     add(poi, "dr/coal_heap", -2.2, -4.95, 0.0, 0.95, flags=INDOOR, y=0.12)
-    add(poi, "fp/barrel", -2.38, -3.28, 0.0, 1.0, flags=INDOOR, y=0.1)
+    add(poi, "dr/inn_bucket", -2.45, -3.28, 0.0, 1.0, flags=INDOOR, y=0.1)
     add(poi, "fp/bucket-metal", 1.0, -2.6, 0.0, 1.0, flags=INDOOR, y=0.1)
     add(poi, "dr/sacks", -2.35, -4.08, 30.0, 0.95, flags=INDOOR, y=0.1)
     add(poi, "fp/chain-coil", 1.0, -1.7, 10.0, 1.0, flags=INDOOR, y=0.12)
