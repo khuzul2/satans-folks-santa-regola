@@ -11,6 +11,7 @@ render_mode blend_mix, depth_draw_never, cull_disabled, diffuse_lambert, specula
 uniform vec3 water_colour : source_color = vec3(0.88, 0.91, 0.94);
 uniform float fall_speed = 19.0;                // m/s
 uniform float opacity = 0.95;
+uniform vec2 lost_m = vec2(1000.0, 1001.0);      // from the first to the second metre of flow it is lost to sight, among trees say
 
 varying vec4 vcol;
 varying vec3 wpos;
@@ -57,6 +58,7 @@ void fragment() {
 	float edge = smoothstep(0.0, 0.18 + 0.55 * vcol.g, side + tear * (0.35 + 0.8 * vcol.g));
 	float alpha = edge * clamp(0.5 + 0.55 * foam + (body - 0.5) * 0.9, 0.0, 1.0) * opacity;
 	alpha *= 1.0 - vcol.g * 0.35 * (1.0 - mid);
+	alpha *= 1.0 - smoothstep(lost_m.x, lost_m.y, UV.y);
 	vec3 albedo = water_colour * (0.72 + 0.34 * foam);
 	float dist = length(VERTEX);
 	EMISSION = far_fog(dist, (INV_VIEW_MATRIX * vec4(normalize(VERTEX), 0.0)).y, wpos, 0.4, albedo);

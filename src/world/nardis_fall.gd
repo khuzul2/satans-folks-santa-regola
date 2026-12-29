@@ -17,6 +17,7 @@ const FULL_M: float = 55.0                   # the roar is at its full level thi
 const INDOOR_DB: float = -30.0               # under a roof with the door shut nothing of it is left to hear
 const FADE_DB_PER_S: float = 30.0
 const SILENT_DB: float = -60.0
+const RUN_LOST_M: Vector2 = Vector2(14.0, 40.0)      # metres below the pool
 const CARDS_PER_PLACE: int = 4
 
 static var _data: Dictionary = {}
@@ -88,9 +89,11 @@ func _add_water() -> void:
 	var water: Node3D = (load(WATER_PATH) as PackedScene).instantiate() as Node3D
 	water.name = "Water"
 	add_child(water)
-	# The two falls are solid white; the run below the pool is thinner and the trickles beside them thinner still.
+	# The two falls are solid white; the run below the pool is thinner and the trickles beside them thinner still. The woods below the cliff
+	# take the run in: its lower end stood in the mist as a white splinter over the square's roofs.
 	var falls: ShaderMaterial = _water_material(0.97)
 	var run: ShaderMaterial = _water_material(0.7)
+	run.set_shader_parameter(&"lost_m", RUN_LOST_M)
 	var trickle: ShaderMaterial = _water_material(0.45)
 	_dress(water, falls)
 	for node: Node in water.find_children("water_trickle*", "MeshInstance3D", true, false):
