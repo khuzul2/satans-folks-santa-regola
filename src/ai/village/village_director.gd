@@ -193,6 +193,8 @@ var children: VillageChildren
 var nursing: VillageInfants               # who carries an infant, and the cradles
 var flock: VillageFlock                     # the goats and sheep, or null (VillageFlockTuning.flock_present)
 var mare: CarterMare                        # the carter's horse, or null (CarterMareTuning.present)
+var ravens: VillageRavens                   # the ravens of the roofs, or null (VillageRavensTuning.present)
+var hens: VillageHens                       # the hens round the coops, or null (VillageHensTuning.present)
 
 var last_usec: int = 0
 var max_usec: int = 0
@@ -267,6 +269,14 @@ func _ready() -> void:
 	if mare_tuning.present and _by_id.has(mare_tuning.owner_id):
 		mare = CarterMare.new(self, mare_tuning)
 		add_child(mare)
+	var raven_tuning: VillageRavensTuning = load(VillageRavensTuning.PATH) as VillageRavensTuning
+	if raven_tuning.present:
+		ravens = VillageRavens.new(self, raven_tuning)
+		add_child(ravens)
+	var hen_tuning: VillageHensTuning = load(VillageHensTuning.PATH) as VillageHensTuning
+	if hen_tuning.present:
+		hens = VillageHens.new(self, hen_tuning)
+		add_child(hens)
 	_prewarm()
 
 

@@ -1,0 +1,71 @@
+[gd_resource type="Resource" script_class="VillageRavensTuning" format=3]
+
+[ext_resource type="Script" path="res://src/ai/village/village_ravens_tuning.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/props/creatures/en_raven.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+present = true
+scene = ExtResource("2")
+count = 10
+extra = 4
+extra_shadow = 3
+room_m = 0.45
+stay_s = Vector2(20, 90)
+roof_weight = 0.45
+ground_weight = 0.43
+frame_weight = 0.12
+square_ring_m = Vector2(15, 22)
+area_spread_m = 2.5
+clear_of_roof_m = 1.2
+clear_of_people_m = 5.0
+near_player_m = Vector2(8, 18)
+idle_s = Vector2(2, 8)
+walk_m = Vector2(0.3, 1.4)
+walk_mps = 0.35
+walk_clip_mps = 0.345
+turn_deg_s = 300.0
+hop_m = 0.3
+hop_air = Vector2(0.125, 0.35)
+same_at_once = 2
+look_m = 25.0
+look_side_deg = 100.0
+look_down_deg = 40.0
+look_up_deg = 30.0
+look_rest_s = Vector2(0.25, 1.3)
+look_deg_s = 500.0
+shy_m = 6.0
+shy_crouched_m = 3.5
+shy_running_m = 9.0
+run_mps = 3.8
+shy_walker_m = 1.5
+follow_m = 6.0
+follow_s = Vector2(0.1, 0.5)
+violence_m = 25.0
+loud_m = 18.0
+violent_deeds = Array[StringName]([&"deed_violence", &"deed_murder", &"deed_murder_child", &"deed_murder_key", &"deed_execution_ire"])
+circle_m = 6.0
+circle_turns = Vector2(1, 2)
+circle_up_m = 4.0
+corpse_after_s = Vector2(40, 120)
+corpse_ravens = Vector2i(2, 4)
+corpse_ring_m = Vector2(0.5, 1.2)
+corpse_back_s = Vector2(15, 30)
+children_left_alone = true
+roost_from_h = 18.5
+roost_till_h = 5.0
+go_over_s = 40.0
+leave_over_s = 20.0
+row_m = 0.6
+fly_mps = Vector2(7, 9)
+takeoff_accel = 18.0
+leap_s = 0.25
+land_m = 1.5
+touch_s = 0.42
+over_m = 1.5
+bank_most_deg = 40.0
+pitch_most_deg = 50.0
+glide_s = Vector2(0.5, 1.6)
+flap_s = Vector2(0.8, 2.5)
+call_cue = &"cue_raven"
+call_every_s = Vector2(25, 60)

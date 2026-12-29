@@ -9,8 +9,11 @@ const NAV_OFF_M: float = 0.3                # the cell's middle this near the na
 const FLOOR_UP_M: float = 1.2
 const FLOOR_DOWN_M: float = 1.5
 const BODY_UP_M: float = 0.55
+const STEP_UP_M: float = 0.15               # without the mesh, a floor this far over the terrain is a thing's top
 
 var asked: int = 0
+var body_up_m: float = BODY_UP_M            # the height at which something solid is looked for
+var mesh_needed: bool = true                # off: any open floor will do, on the walking mesh or not (the village's birds)
 
 var _tuning: VillageFlockTuning
 var _host: Node3D
@@ -35,6 +38,15 @@ func _init(host: Node3D, tuning: VillageFlockTuning) -> void:
 	_shape = PhysicsShapeQueryParameters3D.new()
 	_shape.shape = ball
 	_shape.collision_mask = Layers.WORLD | Layers.DOOR
+
+
+## Solid things are looked for in an upright drum of the clear radius, `tall` high about body_up_m, and not in a ball: a small
+## body may stand anywhere in its cell.
+func use_drum(tall: float) -> void:
+	var drum: CylinderShape3D = CylinderShape3D.new()
+	drum.radius = _tuning.clear_radius_m
+	drum.height = tall
+	_shape.shape = drum
 
 
 func begin_tick() -> void:
@@ -94,22 +106,24 @@ func _ask(x: float, z: float) -> float:
 			return NAN
 		_loaded = true                          # once: chunks streamed later freeze nobody
 	var world: World3D = _host.get_world_3d()
-	var map: RID = world.navigation_map
-	if NavigationServer3D.map_get_iteration_id(map) == 0:
-		return NAN
 	asked += 1
-	var at: Vector3 = Vector3(x, HeightField.shared().height_at(x, z), z)
-	var on: Vector3 = NavigationServer3D.map_get_closest_point(map, at)
-	var off: float = Vector2(on.x - x, on.z - z).length()
-	if off > NAV_FAR_M:
-		if on == Vector3.ZERO:
-			return NAN                          # an empty map: the ground is not there yet
-		_far = true                             # no mesh anywhere near: not loaded yet, or deep inside a solid
-		_off = true
-		return INF
-	if off > NAV_OFF_M:
-		_off = true
-		return INF
+	var on: Vector3 = Vector3(x, HeightField.shared().height_at(x, z), z)
+	if mesh_needed:
+		var map: RID = world.navigation_map
+		if NavigationServer3D.map_get_iteration_id(map) == 0:
+			return NAN
+		var at: Vector3 = on
+		on = NavigationServer3D.map_get_closest_point(map, at)
+		var off: float = Vector2(on.x - x, on.z - z).length()
+		if off > NAV_FAR_M:
+			if on == Vector3.ZERO:
+				return NAN                          # an empty map: the ground is not there yet
+			_far = true                             # no mesh anywhere near: not loaded yet, or deep inside a solid
+			_off = true
+			return INF
+		if off > NAV_OFF_M:
+			_off = true
+			return INF
 	var space: PhysicsDirectSpaceState3D = world.direct_space_state
 	_ray.from = Vector3(x, on.y + FLOOR_UP_M, z)
 	_ray.to = Vector3(x, on.y - FLOOR_DOWN_M, z)
@@ -117,7 +131,9 @@ func _ask(x: float, z: float) -> float:
 	if hit.is_empty():
 		return NAN
 	var point: Vector3 = hit["position"]
-	_shape.transform = Transform3D(Basis.IDENTITY, point + Vector3.UP * BODY_UP_M)
+	if not mesh_needed and point.y > on.y + STEP_UP_M:
+		return INF                                 # the top of something, not the floor
+	_shape.transform = Transform3D(Basis.IDENTITY, point + Vector3.UP * body_up_m)
 	if not space.intersect_shape(_shape, 1).is_empty():
 		return INF
 	var r: float = _tuning.clear_radius_m

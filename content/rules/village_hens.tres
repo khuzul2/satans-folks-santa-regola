@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="VillageHensTuning" format=3]
+
+[ext_resource type="Script" path="res://src/ai/village/village_hens_tuning.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/props/creatures/en_hen_film.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+present = true
+scene = ExtResource("2")
+per_coop = Vector2i(3, 4)
+door_local = Vector2(0.45, 1.3)
+box_half = Vector2(0.95, 1.1)
+box_from_z = -0.6
+cell_m = 0.25
+clear_m = 0.22
+body_up_m = 0.35
+body_tall_m = 0.44
+range_m = Vector2(1.2, 5.0)
+room_m = 0.35
+walk_mps = 0.25
+walk_clip_mps = 0.225
+run_clip_mps = 0.586
+turn_deg_s = 180.0
+turn_arm_m = 0.06
+walk_m = Vector2(0.25, 1.1)
+idle_s = Vector2(1.5, 6)
+pecks = Vector2i(2, 4)
+back_m = 0.18
+sit_s = Vector2(12, 40)
+sit_chance = 0.05
+preen_chance = 0.1
+scratch_chance = 0.18
+peck_chance = 0.3
+give_way_m = 0.9
+give_way_mps = 0.55
+person_m = 0.45
+shy_m = 3.0
+running_mps = 2.2
+violence_m = 10.0
+loud_m = 18.0
+violent_deeds = Array[StringName]([&"deed_violence", &"deed_murder", &"deed_murder_child", &"deed_murder_key", &"deed_execution_ire"])
+flee_mps = 1.5
+flee_m = Vector2(2.5, 5.0)
+flee_most_m = 7.0
+flutter_s = 1.0
+calm_s = Vector2(3, 10)
+home_from_h = 18.4
+out_from_h = 5.0
+go_over_s = 45.0
+out_over_s = 30.0
+at_door_m = 0.2
+lost_s = 45.0
