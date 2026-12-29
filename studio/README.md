@@ -20,7 +20,11 @@ How the agents that build *Satan's Folks: Santa Regola* are organised. The four 
 | `studio-code-reviewer` | Opus | Reviews each branch against its *Done when*, architecture.md and the GDScript rules | No |
 | `studio-tester` | Opus | Plays the build, runs bots and captures, tries to break things, files bugs | Tests only |
 
-Definitions live in `.claude/agents/`. The model column is binding (human rule, 2026-12-22): 3D modelling, coordination and independent audit or review are Opus; coding is Sonnet. Always the newest version of each; the local agent files pin the exact versions.
+Definitions live in `.claude/agents/`. The model column is binding (human rule, 2026-12-22): 3D modelling, coordination and independent audit or review are Opus; coding is Sonnet. Always the newest version of each; the local agent files pin the exact versions. Modelling, rigging and animation run at extra-high effort (human, 2026-12-26).
+
+## The bar
+
+**Whatever is built from now on has all the graphics improvements directly; any new model is of that high quality (human, 2026-12-29).** What that means for a person, an animal, a thing, a building, a room, a plant or an effect, and which tool already gives it, is in art-direction.md §1.1. What it has to be connected to is in architecture.md §13.3. The director names both sections in every brief for something that can be seen, and no reviewer passes a new thing that looks older than what stands beside it.
 
 ## How work moves
 
@@ -63,7 +67,7 @@ Not in PM2: NPC schedules and village life, dialogue, saving (M3). Look A (drown
 
 ## Where models come from
 
-In this order: the asset library; a forge script; free models from the web, CC0 or, when clearly better, CC BY with a credit line (art-direction.md §4.5). For models, search Sketchfab with the library's `tools/sketchfab.py`. Downloads use the human's `SKETCHFAB_API_TOKEN`; without it, the asset creator or director asks the human to download the model and gives the link. Every new model is added to the asset library repo first, renamed by its naming rule, then copied into the game. Tripo comes last (below).
+The raw material comes from these places; the result always meets the bar above. In this order: the asset library; a forge script; free models from the web, CC0 or, when clearly better, CC BY with a credit line (art-direction.md §4.5). For models, search Sketchfab with the library's `tools/sketchfab.py`. Downloads use the human's `SKETCHFAB_API_TOKEN`; without it, the asset creator or director asks the human to download the model and gives the link. Every new model is added to the asset library repo first, renamed by its naming rule, then copied into the game. Tripo comes last (below).
 
 ## Tripo3D budget
 

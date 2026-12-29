@@ -21,6 +21,7 @@ Read this, your task brief, and only the document sections your brief names.
 
 - Add or extend tests; run `python tools/gd.py check` and quote the `[TEST] done` line.
 - **Cloud first** (the human, 2026-12-25): keep their PC free for modelling, rigging and rendering. Push the commit to your own `claude/...` branch: the workflow `check` (`.github/workflows/check.yml`) runs the whole check and the fights on GitHub's Windows machines, in about 10 minutes. Green means the job `result` is green. On the PC only what needs its graphics card, Blender, or a quick look at one test.
+- **Anything new that can be seen is of film quality from its first version** (the human, 2026-12-29): art-direction.md §1.1, connected as in architecture.md §13.3. No stand-ins in the game's world, no "better version later". Say in your report which rows of both tables it meets.
 - Anything visible: make captures with `tools/capture/` and **open the PNGs and look at them**. Describe what is wrong before what is right.
 - **The human uses this computer while you work.** Never open a visible game window: tests and builders run headless; `gd.py capture` renders in an off-screen, unfocusable window by default; bots and the playtest harness run with `gd.py play --background`. Only `gd.py play` without `--background` (a window for the human) may show. Rendering cannot run with `--headless` (no GPU renderer), so captures still use the GPU.
 - Never claim something works without running it.

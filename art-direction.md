@@ -2,7 +2,7 @@
 
 How the game looks and sounds, which library assets become what, and how the missing ones get made. Design: [game-design.md](game-design.md). Code and tools: [architecture.md](architecture.md). Order of work: [implementation-plan.md](implementation-plan.md).
 
-All asset names, sizes and triangle counts below were read from the library index at commit `b632f9e` on 2026-12-17.
+Names, sizes and triangle counts of **library** assets below were read from the library index at commit `b632f9e` on 2026-12-17. They describe the raw material, not what the game shows: that follows §1.1.
 
 **What is locked:** only §1 and the first bullets of §10 and §11 restate the GDD. Everything else is decided here and may be tuned, with or without a **◆**.
 
@@ -10,17 +10,38 @@ All asset names, sizes and triangle counts below were read from the library inde
 
 ## 1. The look
 
-**70% PBR, 30% woodcut.** Low-to-mid-poly, angular geometry lit by modern physically based light. Wet mud, cold fog, tallow amber and wet crimson do most of the work. The woodcut part is restrained: painterly albedo, chiselled normals, charcoal hatching in shadow, ink only in crevices and only up close.
+**70% PBR, 30% woodcut.** Detailed, weathered models of film quality (§1.1) lit by modern physically based light. Wet mud, cold fog, tallow amber and wet crimson do most of the work. The woodcut part is restrained: painterly albedo, chiselled normals, charcoal hatching in shadow, ink only in crevices and only up close.
 
 | Do | Never |
 |---|---|
-| Faceted bevels, readable silhouettes, sharply sculpted faces | Smooth toy shapes, big cartoon eyes, bright flat colour |
-| Roughness and wetness that behave physically | Raw photo scans on low-poly meshes |
+| Worn edges, readable silhouettes, sharply sculpted faces | Smooth toy shapes, low-poly facets, big cartoon eyes, bright flat colour |
+| Roughness and wetness that behave physically | Photo scans on crude meshes, scans left as clean and bright as they came |
 | Hatching that lives in shadow and fades with distance | Comic-book outlines around everything |
 | One warm light against cold dark | Evenly lit night scenes |
 | Damage, mud, soot, repair marks | Clean or new-looking surfaces |
 
 **Squint test:** at 25% size a frame should read as a dark engraving with one or two warm or red accents. **Silhouette test:** every enemy type is identifiable as a black shape at 20 m.
+
+### 1.1 Film quality from the first version
+
+**The human, 2026-12-29: whatever is built from now on has all the graphics improvements directly, and any new model is of that high quality.** There is no simple version first and a better one later. What the game already has is the bar: a new person, animal, thing or place stands beside today's without looking older. This replaces the low-poly budgets these documents started with.
+
+| New | Comes with, from its first version | Made with | Today's size |
+|---|---|---|---|
+| **Person or human enemy** | Skin, cloth and worn metal at 4096 px; hair and beard as fine strands; a face that blinks, fears, hurts and screams, lips that follow the voice (`TalkVoice`), head and eyes that turn (`Gaze`); skirts, cloaks and long hair that swing; feet that find the ground (`FeetOnGround`); breath in the cold; the thirteen cuts; a light body for the distance | `tools/forge/people`, one recipe per person | 60,000 triangles, 82,000 at most; light body 16,000 at most |
+| **Animal or beast** | Real fur, feathers or mane as cards, a skeleton that suits its gait, gaits and habits of its own, feet that stand still while they carry weight, wounds if it can be fought | `tools/forge/beasts`, `dogs`, `birds`, `hoofed` | Hen and raven 17,000 to 19,000, wolf 39,000, dog 63,000, horse 80,000 |
+| **Thing or weapon** | Its own shape down to nails, splits and worn edges, no box with a picture on it; surfaces from scans, dirty and used; shadow where it meets the ground | `tools/forge/props`, `weapons`, `furs`, `hearth` | 150 to 15,000; what the hand holds about 9,000, 24,000 at most |
+| **Building** | Forged walls, frames, shutters, doors and roof over the builder's grid; smoke if it has a hearth | `tools/forge/houses` | See its README |
+| **Room** | Forged furniture and hearth, and the light its walls and floor throw back, baked | `tools/forge/rooms`, `furs`, `hearth` | See its README |
+| **Ground, rock, plant** | Relief and loose things on the ground, plants from real leaves, needles and bark, lighter levels far off | `tools/forge/ground`, `forest`, the vegetation recipe | Trees up to 9,200 near |
+| **Light, weather, effect** | Seen on Low, High and Cinematic; motion blur, focus and grain left on | §2, §10 | §9 |
+
+- **A kit's piece is a place holder.** It may say where a thing stands and what is solid. What the player sees is ours.
+- **Finer is not cleaner.** Mud, soot, wear and darkness come with the detail. A model that looks new, polished or bright is not finished (§2).
+- **Reuse before building.** The tools above already hold the improvements, so a new recipe gets them without extra work. When a tool learns something new, what it made before gets it too, or a task says so.
+- **Old meets new.** Who changes a thing of the old quality for another reason brings it up to this bar in the same task, or adds a task for it to `tasks.csv`.
+- **Fine detail must pay its way:** the frame budget of §9 holds. Save with lighter levels, shadow masks and shared textures, not with a cruder model near the player.
+- **Shown before it goes in:** pictures from the game, by day and by night, close and from about 10 m, beside what stood there before (§13).
 
 ## 2. Colour and light
 
@@ -126,16 +147,16 @@ One shader family, `res://shaders/master_world.gdshader`, covers every world sur
 
 ## 4. Where assets come from
 
-Four routes are allowed (human, 2026-12-17). Try them in this order ◆, because each step costs more time, money or legal care than the one before:
+Four routes are allowed (human, 2026-12-17). Try them in this order ◆, because each step costs more time, money or legal care than the one before. The order is about where the raw material comes from; the result meets §1.1 on every route, so a library model as it came is rarely the answer for anything the player sees up close:
 
 | # | Route | Good for | Details |
 |---|---|---|---|
-| 1 | **Asset library**, used as it is or changed | Kits, props, weapons, bodies, clips | §4.1–§4.3 |
-| 2 | **Blender**: a forge script, or by hand through the Blender MCP | Everything made in numbers (script); one-off pieces (MCP) | §4.4 |
+| 1 | **Asset library**, as raw material | Building grids, collision, clips, tiling materials | §4.1–§4.3 |
+| 2 | **Blender**: a forge script, or by hand through the Blender MCP | People, animals, things, houses, plants: whatever is seen (script); one-off pieces (MCP) | §1.1, §4.4 |
 | 3 | **Free from the web: CC0, or CC BY when clearly better** (Sketchfab above all for models) | Sounds, textures, models | §4.5 |
 | 4 | **Tripo3D from a picture**, then Blender | Organic one-offs the library lacks: monsters, animals, carved and broken things | §4.6 |
 
-Whatever the route, the result goes through the same master material, the same budgets, the same skeleton and the same taste gates. A player must not be able to tell which route a thing came by.
+Whatever the route, the result has the same film quality (§1.1), the same master material, the same skeleton and the same taste gates. A player must not be able to tell which route a thing came by.
 
 ### 4.0 The library
 
@@ -193,7 +214,7 @@ The library mixes many styles. Use only these packs; anything else needs an entr
 
 ### 4.3 The paint filter ◆
 
-The GDD forbids photo noise on low-poly meshes, and every tiling material in the library is a photo scan. `tools/forge/paint_textures.py` converts them: an edge-preserving Kuwahara filter on albedo, posterised to about 24 values with palette pull; normals low-passed and then sharpened along strong edges; **roughness left untouched**, as the GDD requires. Needles, fronds and leaves taken from Poly Haven plants (`tex_fir_boughs`, `tex_fern`, `tex_weeds`, `tex_bushes`) do not go through it: under the grade they need their fine edges (human, 2026-12-27). The bark of the bare trees (`tex_bark_old`) takes the lightest pass, and its moss is drawn to grey brown. Forged textures are stored as lossless `.webp` where that saves enough: after a forge run, `python tools/import/lossless_webp.py --apply`.
+**For the library's tiling materials only.** Models of film quality do not go through it (loosened by the human, 2026-12-27): their surfaces come from CC0 scans and keep their fine edges, and are darkened, dirtied and pulled to the palette by their own forge. The GDD forbids photo noise on low-poly meshes, and every tiling material in the library is a photo scan, so `tools/forge/paint_textures.py` converts those: an edge-preserving Kuwahara filter on albedo, posterised to about 24 values with palette pull; normals low-passed and then sharpened along strong edges; **roughness left untouched**, as the GDD requires. Needles, fronds and leaves taken from Poly Haven plants (`tex_fir_boughs`, `tex_fern`, `tex_weeds`, `tex_bushes`) do not go through it: under the grade they need their fine edges (human, 2026-12-27). The bark of the bare trees (`tex_bark_old`) takes the lightest pass, and its moss is drawn to grey brown. Forged textures are stored as lossless `.webp` where that saves enough: after a forge run, `python tools/import/lossless_webp.py --apply`.
 
 **Ivy on the walls** (P3-156): old, half bare and grim, never a cottage garden. A few gnarled stems come out of the ground at the foot of the wall and carry leaves only from knee height or higher; two of the fourteen plants are nearly dead. Each is grown on the stones of its own house (`content_src/world/ivy.json`, `tools/forge/build_ivy.py`), keeps clear of panes, shutters, doors and lamps, and is made anew when that house's walls change. None grows on the church's painted wall. No free library has scanned ivy, so its leaves are drawn (`tools/forge/ivy_leaves.py`) with the veins, tears and brown rims of real ones. They hold still in the wind: a moving plant that casts shadows makes every lamp near it draw its shadows anew in each frame.
 
@@ -245,12 +266,12 @@ Tripo turns one picture, or several views, into a textured mesh. Facts read in i
 | Uniqueness | No guarantee that others do not get a similar model | Fine for props. Miclet must be reworked by hand anyway |
 | Route | Since 2026-12-18 through Tripo Studio MCP (AR §13.2), on the human's Studio credits. The developer-platform API (`tripo-cli`) has its own wallet and is unfunded | Studio MCP only, unless the human funds the API |
 | Price | Studio credits, the same per task as on the web, but **each step is billed on its own**. Example from Tripo's help page (*How Do Credits Work with Tripo Studio MCP?*, read 2026-12-18): an Ultra model with texture is 40 credits, as Single Image to Model 15 + Refine model 15 + Texture Generation 10. Free trials and free retries do not apply: a retry is a new job at full price | Budget below, counted in Studio credits. One step at a time, and look before paying for the next |
-| Size of mesh | Two routes: HD (surface detail) or Smart Mesh (clean structure for a DCC tool or engine); a separate low-poly step exists | Smart Mesh for anything that moves or will be reworked, at about twice the final triangles |
+| Size of mesh | Two routes: HD (surface detail) or Smart Mesh (clean structure for a DCC tool or engine); a separate low-poly step exists | Smart Mesh for anything that moves or will be reworked. Never the low-poly step for what the player sees up close (§1.1) |
 | Light in the texture | Baked-in light must not survive | Ask for unlit, even albedo; fix in Blender if it comes back lit. Our light moves |
 | Rig | Biped with Unreal-style bone names, quadruped, bird and more | See below |
 | Results | Not in the Studio web library: only the agent that made them can fetch them. Download links expire within minutes | Export and download at once into `content_src/`, and record the task ID |
 
-**What a Tripo mesh still needs, in Blender:** real size in metres, origin, clean topology within budget, one 1024 px atlas, then the paint filter (§4.3), because raw results look like glossy photo scans. Nothing goes from Tripo straight into the game.
+**What a Tripo mesh still needs, in Blender:** real size in metres, origin, clean topology, and the detail and surfaces of §1.1 from our own forge, because raw results look like glossy photo scans. Nothing goes from Tripo straight into the game.
 
 **Skeletons.** Humanoids are bound to our 65 bones (§5.2), never to Tripo's own rig. Quadrupeds are fitted to the skeleton of `quaternius-animated-animals`, so that its clips keep working. Only a creature that fits neither may keep a Tripo rig.
 
@@ -262,11 +283,11 @@ Tripo turns one picture, or several views, into a textured mesh. Facts read in i
 
 ## 5. Humans
 
-Bodies, clothes and skeleton stay with the forge. Faces may come from any route in §4 if they fit the head of the skeleton and the triangle budget.
+Everybody new is made by `tools/forge/people` at film quality (§1.1, §5.3). Faces may come from any route in §4 if they fit the head of the skeleton and move like the others'.
 
 ### 5.1 What was proven
 
-A prototype built on 2026-12-17 turned `superhero-male-full-body` into a clothed peasant with a Blender 5.3 script:
+*The first test, kept for what it taught about skeleton and cuts. Its triangle count is no target any more (§1.1).* A prototype built on 2026-12-17 turned `superhero-male-full-body` into a clothed peasant with a Blender 5.3 script:
 
 - Tunic, hose and boots made by copying and offsetting body faces. Body, tunic, hose and boots together: **3,699 triangles**. Eyes and eyebrows add 1,752 and must be reduced.
 - No unweighted vertices. Imported into Godot 4.7, it played `Sword_Regular_A` from the animation library with no retargeting.
@@ -280,20 +301,23 @@ All bodies, hair and both animation libraries share the **same 65 bones in the s
 
 Rest poses differ between bodies and animation library: up to 23° at the neck and 8 cm at the shoulders. Played directly, hands land within 2–4 cm and feet within 8 cm of the original. Only the pelvis has a position track. Consequence: use clips as they are, and correct feet with foot IK and weapon grips with hand IK.
 
-### 5.3 The villager forge ◆
+### 5.3 The people forge ◆
 
-`tools/forge/forge_humanoid.py`, driven by one recipe file per character (`content_src/characters/<id>.json`). Steps:
+`tools/forge/people/make.py <id>`, driven by one recipe file per person (`tools/forge/people/recipes/<id>.json`); its README has every step and key. It gives each person what §1.1 asks for:
 
-1. **Import** the male or female body. Delete stray objects.
-2. **Reshape:** smooth muscle definition on torso and limbs, then apply build parameters: height 0.90–1.08, shoulders, belly, stoop, limb thickness, age. Children: height 0.62–0.75, head ×1.15, undetailed body.
-3. **Face:** 6 shape presets per body (nose, jaw, brow, cheek, age) with a mix value. Keep at least 900 triangles in the head. Faces carry the art style.
-4. **Dress** from garments, each an offset shell: hose, tunic, long skirt, apron, cloak, hood, coif, belt, gambeson, mail, tabard, boots, gloves, priest's cassock, headscarf. Boots and gloves are closed shapes, not offset toes and fingers. Garments overlap by at least 2 cm at wrist, neck and boot.
-5. **Cull** body faces under cloth.
-6. **Slice** into 13 dismemberment segments along fixed planes, through cloth and body together, and add closed stump caps on both sides of each cut. Write segment ids, wear mask and cap markers to UV2 exactly as defined in architecture.md §6.4. **Blender's glTF export flips V (tested): write `1 − value` into the V channel.**
-7. **Hair** from the library pieces, reduced to 600 triangles or fewer.
-8. **Reduce** to budget: **≤ 4,000 triangles including clothes, hair and eyes.** LOD1 ≤ 1,800, LOD2 ≤ 600.
-9. **Bake** one 1024 px atlas per character, painted by the filter in §4.3.
-10. **Export** one mesh, one surface, one skeleton. Then render a contact sheet: front, side, back, face, and two action poses.
+1. **Body** from the MakeHuman base mesh (CC0): age, height, build, stoop, hands and face of their own. One subtle wrong thing in the face, never a mask.
+2. **Clothes** simulated as cloth on that body: wool, linen, leather, mail and plate with seams, folds, patches, mud and wear.
+3. **Hair and beard** of cards drawn as single fine strands (`hair_strands.gdshaderinc`).
+4. **Surfaces** at 4096 px for colour and 2048 px for relief: pores, dirt, veins, weave, rust. No file over 10 MB.
+5. **Face shapes** for fear, pain, scream, blink and speech; eyes with a wet edge that look at things.
+6. **Movement shapes** for skirts and gowns (`SkirtBend`) and for cloaks, shawls and long hair (`cloth_sway`).
+7. **Cuts:** thirteen dismemberment segments along fixed planes, through cloth and body together, with closed stump caps on both sides. Segment ids, wear mask and cap markers go to UV2 exactly as defined in architecture.md §6.4. **Blender's glTF export flips V (tested): write `1 − value` into the V channel.**
+8. **Light body** `<id>_light.glb`, for the distance and for cutting.
+9. **Hook-up and proof:** `hookup.py <id>`, `check.py`, `tests/unit/forge/test_film_bodies.gd` (at most 82,000 triangles, 16,000 for the light body), then pictures in the game: walking, sitting, kneeling, striking, by day and by lantern.
+
+Children and infants come from the same forge. They are never cut: every face of theirs is in segment 0, without caps.
+
+The first forge (`tools/forge/forge_humanoid.py`, recipes in `content_src/characters/`) made the bodies of up to 4,000 triangles. They remain as the contract for skeleton, segments and hit zones. **Nobody new is made with it.**
 
 **Segments:** 0 torso, 1 head, 2 pelvis, 3 upper arm L, 4 lower arm L, 5 hand L, 6 upper arm R, 7 lower arm R, 8 hand R, 9 upper leg L, 10 lower leg L with foot, 11 upper leg R, 12 lower leg R with foot. Child recipes have every face in segment 0: no cuts and no caps.
 
@@ -352,25 +376,28 @@ How everything that moves should move: the twelve principles of animation (Thoma
 
 ## 6. Creatures
 
-Each creature below has a scripted recipe as its fallback. For those named in §4.6, also make one Tripo version once the budget is open, and take the better one to the taste gate.
+Every new creature is made at film quality from its first version (§1.1), with the kits that already exist: `tools/forge/beasts` (wolf), `dogs`, `birds` (hen, raven) and `hoofed` (horse). For those named in §4.6 a Tripo version may be tried once the budget is open; the better one goes to the taste gate.
+
+The table names the first plan, kept for shapes, heights and behaviour. Where a library animal is given, it lends its proportions or clips, never its mesh.
 
 The library has no bear, goat, realistic hen, crow, squirrel, cat, werewolf, plague mutant or serious demon. Every quadruped in `quaternius-animated-animals` shares 38–51 bone names with the others, with clips for walk, gallop, attack, hit and death, so most gaps can be forged from them. **Scale for this pack: 0.32** (dogs 0.24). The target heights below are at the shoulder and decide in case of doubt.
 
 | Creature | Built from ◆ | How |
 |---|---|---|
-| Wolf | `wolf` (1,962 tris) | Scale, painted fur, gaunter ribs |
-| Village dogs | `husky` | Scale 0.24, shaggier, 3 coats |
+| Wolf | Own forge (`tools/forge/beasts`), 39,000 triangles | Gaunt, wet, matted fur |
+| Village dogs (P3-168) | Own forge (`tools/forge/dogs`), 63,000 triangles | Shaggy, lean, several coats |
 | Deer, stag, cow | `deer`, `stag`, `cow` | Scale, paint |
 | Sheep, pig | `cow` mesh and clips | Reshape body, head and legs. Sheep 0.75 m, pig 0.80 m. The library's own sheep and pig have only Idle and Jump |
 | Goat | `deer` | Shorten legs, beard, swept horns. 0.75 m |
-| Horse | New, by script (`tools/forge/forge_horse.py`) | One old draught mare, 1.5 m at the withers, sway back, rubbed sores, one blind eye, rope halter. Mane, tail and feather are hair cards |
+| Horse (P3-164) | Own forge (`tools/forge/hoofed`), 80,000 triangles | One old draught mare, 1.5 m at the withers, sway back, rubbed sores, one blind eye, rope halter. Mane, tail and feather are hair cards |
 | Cat | `fox` | Scale 0.13, shorten muzzle and tail. 0.28 m |
 | Brown bear | `wolf` | Heavy body, hump, short muzzle and tail, flat feet, slower clips. **1.15 m at the shoulder, 2.0 m long** |
 | Squirrel | `fox` at 0.06 | One scurry path, never closer than 5 m |
-| Hen | New, 250 triangles | Simple mesh, 6 bones, peck, walk and flap keyed by script |
-| Crows, small birds | New, 60 triangles | Wing flap in the vertex shader, flocks as MultiMesh |
+| Hen (P3-168) | Own forge (`tools/forge/birds`), 19,000 triangles | A bone for every flight feather; scratch, peck, walk, flee and roost |
+| Ravens (P3-168) | Own forge (`tools/forge/birds`), 17,000 triangles | Wings that fold and open feather by feather; sit, walk, tear, take off |
+| Small birds and far flocks | Light bodies of the same forge | Never closer than about 15 m, flocks as MultiMesh |
 | Blighted animals | Forged dog, goat, wolf | Split skin, sulphur eyes, missing fur, silent |
-| **Baron Miclet** | Male body | Height 2.25 m, arms ×1.35, wolf head grafted to `Head`, digitigrade legs, rotted noble coat, grave soil. Own segment set. 6,000 triangles |
+| **Baron Miclet** | Male body | Height 2.25 m, arms ×1.35, wolf head grafted to `Head`, digitigrade legs, rotted noble coat, grave soil. Own segment set. Film quality (§1.1): the player sees him closer than anybody |
 | Plague abominations (3) | Male and female bodies | Melted, fused, swollen: a body with a second torso; a crawler; a bloated one. Zombie clips at uneven speed |
 | Lesser demon | Female body | Backward-bent legs, goat horns, no face, sulphur cracks |
 | Satan (dream) | Never fully shown | A voice, a reflection, a figure seen only in the water |
@@ -384,7 +411,7 @@ Miclet, the abominations and the demon are the highest art risk in the project. 
 
 - **Standing** he is tall and bowed in a closed coat down to the ground. His own mane hangs over the bowed head and hides the face. Matted fur on the shoulders, the left sleeve wound in bands, long clawed hands. Nothing gives away the wolf.
 - **Attacking** the head comes up: a broad face with a heavy brow, small pale human eyes deep in their sockets, a short muzzle drawn up in a snarl, uneven fangs, torn ears lost in the mane. Dark hide, never a pale or smooth skull: the first head was pale and long and read as a cartoon.
-- The mane is hair cards. The look model has about 10,600 triangles against the 6,000 above: the final model (M3-15) is cut down, or its frame time is measured and the budget changed.
+- The mane is hair cards. The look model has about 10,600 triangles. The final model (M3-15) is made with the people forge's skin, cloth, strands and moving face (§1.1), not cut down from it.
 
 ## 7. Places
 
@@ -415,7 +442,7 @@ Miclet, the abominations and the demon are the highest art risk in the project. 
 | Dream ("cold moonlight", chosen by the owner, 2026-12-26) | A church upside down over a calm mirror of water in a pale blue-grey haze that sky, far water and depth fog share (#545E69 before tone mapping), the village hanging overhead, dark against it and never lit by the Dream's moon. Light: one shadowed cold moon from behind the altar (the shafts), mist only inside the church, faint cold light under the water, warm light at the altar and along the way, cold light behind the rose window. Candles afloat, on the altar and its step and hanging in the air, every flame on its own wick; flames lean a little toward the player. Drops and ash rise from the water. Standing still calms the water to a mirror; now and then a large slow shadow passes under it, never near the feet. The Dream answers each place: the way's candles behind go out one by one, the moon and window grow, and at the altar the shaft draws in on it. Low: smaller mirror, no moon shadow, mist or ambient occlusion (`GraphicsTuning`). Reduced motion is to calm it once Settings has that switch. Scene `poi_dream`, placed 300 m below the village, freed on waking |
 | Dream village (the owner, 2026-12-26) | The same cold moonlight laid over Santa Regola: flat mirror water at the height of the well, floating candles, houses that lean toward the well more with distance, the church tower too long, a second village hanging from the sky. The haze opens at 14 m and closes at 175 m so that the hanging roofs stay readable. The only warmth is the candle in the hand, the candles on the water and the lit house; the held candle shortens visibly and ends in a thread of smoke. Scene `DreamTown`, 600 m below the village |
 
-**Props to make** by route 2, 3 or 4, because the library has no usable asset: washbasin, pillory, mandrake, herb rows, hanging bundles, hanging chains, brazier, each under 600 triangles. Hay is the graveyard kit's `hay-bale` ×1.6.
+**Props to make** by route 2, 3 or 4, because the library has no usable asset: washbasin, pillory, mandrake, herb rows, hanging bundles, hanging chains, brazier, each at the bar of §1.1. Hay is the graveyard kit's `hay-bale` ×1.6.
 
 **Identity rule:** each place has one unmistakable landmark visible at 60 m, measured at dawn and by day; at night its light must carry that far (the inn's pole lantern, and the gate's, are amber glass behind iron bars, never a white slab, and dull smoked glass by day; far off a soft point in their colour carries them, and fog weather dims both as it dims all else; the forge mouth is a bed of orange coals with dark gaps in a soot-black hole, never a white or a lit pane): church tower, inn lantern pole, forge glow, herbalist's hanging bundles, manor gate stags, hut smoke.
 
@@ -443,7 +470,7 @@ Source sizes vary wildly, so scale per row is fixed here. **Only the forge appli
 | Hand lantern | Own forge (`tools/forge/lantern`): beaten sheet iron, sooty horn panes with the flame as a soft bright spot behind them, never an even yellow card | – | 0.33 m |
 | Torch | Own forge: tow and pitch bound with wire on a rough stave | – | 0.65 m |
 | Bear trap | `quaternius-modular-ruins` `bear-trap-open`, `-closed` | 0.45 | 0.64 m |
-| Garlic, relic, bandage | No usable asset | – | Blender, or Tripo for the relic: under 400 triangles |
+| Garlic, relic, bandage | No usable asset | – | Blender, or Tripo for the relic: at the bar of §1.1, since the hand holds them close to the eye |
 | Staff and hand bell (watchman) | No usable asset | – | Forge: 1.7 m staff, 0.12 m bell |
 
 ## 9. Performance budget
@@ -462,6 +489,8 @@ The player picks a Graphics level: Low (FSR 2 from 59 %, no SSIL, smaller shadow
 | GPU particles | 20,000 |
 | Texture memory | 2.5 GB |
 | Game repository assets | 1.5 GB in total, 10 MB per file |
+
+**One model:** as in §1.1. `tools/validate/assets.py` stops a single asset at 100,000 triangles and any file at 10 MB; the tests of each forge hold their own limits. A person farther than 7 m shows the light body (`content/rules/body_distance.tres`).
 
 Fog is also a tool: beyond the visibility range in §2.2 nothing needs detail. Trees switch to LOD1 at 25 m, LOD2 at 60 m, and a billboard at 110 m (Cinematic: 1.6 times these). A `MultiMesh` has one level for all its instances, so vegetation is cut into 16 m cells (architecture.md §8.1).
 
@@ -563,6 +592,8 @@ The licence was read on each linked page on 2026-12-17: CC0, or US public domain
 - **A worse wound** flashes dark, with no hue: near-black screen edges and a half-second dim of the view, under the interface (owner, 2026-12-22).
 
 ## 13. Reviews by the human
+
+**First question of every review of something new: does it stand beside today's people, houses and things without looking older (§1.1)?** If not, it goes back, whatever its task says.
 
 Agents can check budgets, not taste. Work that depends on these stops until the human answers. Each gate presents 2–3 rendered alternatives, never one.
 

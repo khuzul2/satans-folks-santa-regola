@@ -787,7 +787,7 @@ A player who stays quiet keeps Shadow 1 or 2 and never meets Miclet's ambush, th
 | C6 | Bandage once per night | Only once before real treatment | The human's ruling of 2026-12-24, which replaces the old one: three bandages for any wound, refilled by treatment |
 | C7 | Shadow rises only by player action; quiet play is valid | "Shadow 6 culminates in a choice" | Investigation deeds also raise it. The choice opens Shadow 6 instead of closing it, so Miclet can still rise there with his wards broken (§10, §13) |
 | C8 | The slice shows Miclet at Shadow 2–3 | The slice is one day long | Slice-only thresholds (§16) |
-| C9 | Characters 1.5k–4k triangles | The library's best bodies have about 14k | Reduced by script, proven at 3.7k (art-direction.md §5). Only Baron Miclet may have 6k |
+| C9 | Characters 1.5k–4k triangles | The library's best bodies have about 14k | Neither: film quality for everything new (human, 2026-12-29), about 60k for a person near the player and 16k at most farther off (art-direction.md §1.1, §5.3) |
 | C10 | Content in `.tres`, saves as "`.tres` state deltas" | Saves as versioned JSON or Resource | Content in `.tres`, saves in JSON (architecture.md §9) |
 | C11 | Two different lists of typing rules | | The union of both (architecture.md §3) |
 | C12 | Death or capture is permadeath | "Scapegoat punishments" that you survive | Scapegoating is done by villagers, once, and is not capture (§6) |

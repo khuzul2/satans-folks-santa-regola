@@ -748,7 +748,9 @@ content/*.tres                         refer to forged files only
 ```
 
 - `content_src/assets/manifest/<role>.json`, one file per role so that nobody waits for another, has one entry per asset or name pattern: library path, commit, purpose, scale, material remap. **An asset not in a manifest may not be in the repository.** Licences come along into `assets/library/licenses/`, and a credits screen is generated from them.
+- **Everything new is of film quality from its first version** (human, 2026-12-29; what that means for each kind of thing, and which tool gives it: art-direction.md §1.1). A library mesh may mark a place and be solid there; what is seen comes from `assets/forged/`. A stand-in is allowed only in `scenes/arenas/` and tests, never in the world the player walks.
 - Forge scripts are deterministic: same input, same bytes. Each writes a small `.json` report with triangles, bones, bounds and warnings. `tools/validate/assets.py` compares it with the budgets.
+- Textures are stored as lossless `.webp` where that saves enough: `python tools/import/lossless_webp.py --apply` after a forge run. No file over 10 MB.
 - Run Blender as `blender --background --factory-startup --python <script> -- <args>`. Scripts live in this repository, never next to downloaded files.
 - Library clone location: `C:\dev\_assets_for_games`, or `ASSET_LIBRARY` if set.
 
@@ -803,6 +805,20 @@ Every entry in a manifest has a `source`:
 - Both tools are young. If one fails M0-16, its route closes and the plan goes on.
 - Undo: `claude mcp remove blender -s local`, `claude mcp remove tripo -s local`, `claude mcp remove tripo-studio -s local` (and revoke it under *Authorized apps* in the Tripo account), `npm uninstall -g tripo-cli`, and disable the add-on in Blender.
 
+### 13.3 What a new thing has to be connected to
+
+The improvements live in the engine side as well, so a new model alone does not have them all. Before a task counts as done:
+
+| New | Connect it |
+|---|---|
+| Person or enemy | `hookup.py <id>` (actor scene, manifest, light body, `ExactCuts.gear_tris`); face, look and voice (`Gaze`, `TalkVoice`); `SkirtBend` and `cloth_sway` shapes; `FeetOnGround`; read ahead by `AmbushWarmup` if it can appear in a fight; `tests/unit/forge/test_film_bodies.gd` |
+| Animal | Its kit's `hookup.py`; far animals think and pose less often; its shader held by the prewarm if it can appear suddenly |
+| Thing | A row in `VillageProps.STANDS_IN` or its own scene; buildings that hold it baked again (`tools/world/bake_buildings.gd`), and the dream village if it stands outdoors (`tools/world/bake_dream_town.tscn`) |
+| Anything solid outdoors | `tools/world/bake_village.sh`, or people walk into it |
+| Room or new furniture in it | Its bounced light baked again (`tools/forge/rooms/README.md`) |
+| Roof, wall or house changed | Its smoke if it has a hearth; the ravens' perches (`tools/world/bake_perches.tscn`); its ivy (`tools/world/bake_ivy.tscn`) |
+| Shader or effect | Low, High and Cinematic looked at; prewarmed, so that its first use does not stop the picture |
+
 ## 14. Performance
 
 - `PerfProbe` logs GPU and CPU time, draw calls, triangles and active actors each second in debug builds.
@@ -813,6 +829,7 @@ Every entry in a manifest has a `source`:
 
 | Decision | Instead of | Because |
 |---|---|---|
+| Film quality from the first version for everything new (human, 2026-12-29; art-direction.md §1.1) | Simple models first, better ones later | People, houses, animals and plants were all built twice; the tools that made the second version now exist |
 | Own heightmap chunks | Terrain3D or similar | Native addon; version risk; agents cannot fix it |
 | Procedural weapon paths with IK | Hand-keyed first-person clips | Agents tune numbers well and hand-keyed animation badly |
 | One mesh with a segment mask | 13 separate meshes per character | 1 draw call instead of 13; clothes are cut with the body |
