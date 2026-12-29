@@ -61,6 +61,10 @@ and mends what comes out: the skin under the hood goes up to 12 mm deeper, and i
 weights of the shoulders it lies on. A person who stands looks the same after it. Then `lit_eyes.py` for who has lit eyes, and `packed.py`.
 `under_hood.py measure <id>` only counts. What it leaves are raised arms.
 
+The skin under a collar is baked black too, and a turning neck brings it out. `bare_neck.py <id>`, once, gives the skin that nobody can see
+while the person stands the tone of the bare skin beside it (albedo and ao only); `bare_neck.py measure <id>` only says how much there is.
+Not done: the madman, the demon, the shades, and who shows no bare neck at all.
+
 ## Cloaks and the legs behind them
 
 `drape.py` stands the finished body in about sixty poses of its own clips, as the game draws it, and lets the cloak go out over every calf,
