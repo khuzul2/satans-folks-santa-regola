@@ -136,6 +136,9 @@ func build() -> void:
 	var ivy: WallIvy = WallIvy.new()
 	add_child(ivy)
 	ivy.build(poi_pose, field, origin)
+	var smoke: HearthSmoke = HearthSmoke.new()
+	add_child(smoke)
+	smoke.build(poi_pose, field, origin)
 
 
 func _read_pois() -> Dictionary:

@@ -631,8 +631,16 @@ def write(path, surfaces):
     return head
 
 
+def inn_chimney(f):
+    """The inn is still built of the kit (tools/world/build_inn.gd), which gave its great hearth no way out: a stack over the hearth, from the loft through
+    the tiles to a metre above the ridge."""
+    f.chimney((3.22, 9.6, -3.0), 0.96, 1.25, 3.15, False)
+    return [f.rubble, f.stone]
+
+
 # What has no plan of a house: its own module builds it.
 OWN = {"poi_church": lambda: church.build(Forge(church.house())), "poi_church_nave": lambda: nave.build(Forge(layout.House("nave", [], 1, [], 0.0, (), 2210))), "door_church": lambda: church.moving_door(Forge(layout.House("door", [], 1, [], 0.0, (), 118))),
+       "poi_inn_chimney": lambda: inn_chimney(Forge(layout.House("poi_inn_chimney", [], 0, [], 12.75, None, 477))),
        "poi_square": lambda: market_cross.build(Forge(layout.House("poi_square", [], 0, [], 0.0, None, 902))),
        "poi_church__yard": lambda: churchyard.build(Forge(layout.House("yard", [], 0, [], 0.0, None, 3311)), os.environ.get("YARD_FENCE", "wood"))}
 

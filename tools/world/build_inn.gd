@@ -512,6 +512,9 @@ func _build_inn() -> bool:
 	_shell_part(root, ceiling as Mesh, InnDressing.CEILING_NAME, RoomFlames.CEILING_LAYER)
 	for i: int in range(rooms.size()):
 		_shell_part(root, room_meshes[i] as Mesh, rooms[i].part, rooms[i].layer)
+	var chimney: MeshInstance3D = MeshInstance3D.new()
+	chimney.mesh = _save(HouseShell.of("poi_inn_chimney").mesh(), "poi_inn_chimney.res") as Mesh      # python3 tools/forge/houses/build.py poi_inn_chimney
+	_node(root, root, chimney, "Chimney")
 	var body: StaticBody3D = StaticBody3D.new()
 	body.collision_layer = Layers.WORLD
 	body.collision_mask = 0

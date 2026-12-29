@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="HearthSmokeTuning" format=3]
+
+[ext_resource type="Script" path="res://src/world/dressing/hearth_smoke_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+puffs_chimney = 28
+puffs_thatch = 18
+life_s = 14.0
+life_thatch_s = 11.0
+rise_m = 11.0
+rise_thatch_m = 4.5
+radius_from_m = 0.42
+radius_to_m = 3.4
+thatch_radius_from_m = 0.7
+thatch_radius_to_m = 2.4
+wind_carry = 14.0
+meander_m = 0.7
+opacity = 1.0
+thatch_opacity = 0.65
+color = Color(0.67, 0.68, 0.70, 1.0)
+thatch_color = Color(0.66, 0.63, 0.58, 1.0)
+light_base = 1.9
+light_through = 1.4
+noise_cells = 2.2
+noise_drift = 0.12
+soft_depth_m = 0.6
+near_m = 2.0
+shade_under = 0.5
+before_sky = 0.42
+puffs_differ = 0.25
+range_m = 260.0
+refresh_s = 1.0
