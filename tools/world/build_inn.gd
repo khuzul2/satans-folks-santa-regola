@@ -39,6 +39,7 @@ const LANTERN_HEAD: float = 0.18     # half width of the glass at its top
 const LANTERN_FOOT: float = 0.13     # and at its foot
 const FOOT_FROM: float = -0.6     # the rooms' shadow goes this far into the ground
 const FOOT_TO: float = 0.08       # and up to the floor
+const HEARTH_RANK: float = 0.5    # from the yard the small lamps at the near wall took all shadows, and the hearth shone out onto the ground
 const LANTERN_HIGH: float = 0.5
 const LANTERN_RING: float = 0.60      # where the first link of its chain hangs in the ring of its hat, above the middle of the glass
 const DOOR_SCENE: String = "res://scenes/world/props/door.tscn"
@@ -989,6 +990,7 @@ func _inn_nodes(root: Node3D) -> void:
 	# the upper floor is 4 cm thick and this lamp's shadow let amber slivers through it into the rented room, whose own
 	# meshes lie on a layer of their own (InnDressing): leaving it out costs nothing
 	hearth.light_cull_mask &= ~(RoomFlames.ROOM_LAYER | RoomFlames.DOOR_LAYER)
+	hearth.set_meta(LampRegistry.RANK, HEARTH_RANK)
 	_lamp(lamps, root, "TableA", Vector3(-1.7, FY + 1.35, -3.3), 0.7, 6.5)
 	_lamp(lamps, root, "TableB", Vector3(1.2, FY + 1.35, -5.4), 0.7, 6.5)
 	_lamp(lamps, root, "RoomBed", Vector3(0.6, UY + 1.2, -5.2), 0.8, 5.5)

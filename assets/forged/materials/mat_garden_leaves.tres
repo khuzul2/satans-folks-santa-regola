@@ -8,3 +8,4 @@ resource_name = "mat_garden_leaves"
 shader = ExtResource("1_shader")
 shader_parameter/leaf_tex = ExtResource("2_leaf")
 shader_parameter/mesh_height = 1.6
+shader_parameter/planted = true

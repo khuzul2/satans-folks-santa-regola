@@ -92,6 +92,17 @@ func test_nearest_lamps_are_chosen() -> void:
 		assert_eq(_lamps[i].shadow_enabled, expected2.has(i), "after move lamp %d" % i)
 
 
+## The inn's hearth: from the yard nearer small lamps would take every slot, and its light would lie on the ground outside.
+func test_a_ranked_lamp_goes_before_nearer_ones() -> void:
+	_lamps[4].set_meta(LampRegistry.RANK, 0.5)         # x = 28, 22 m away: counts as 11
+	_camera.position = Vector3(50.0, 1.7, 3.0)
+	for frame: int in range(120):
+		_registry.update(DT)
+	var expected: Array[int] = [4, 6, 7, 8]
+	for i: int in range(20):
+		assert_eq(_lamps[i].shadow_enabled, expected.has(i), "lamp %d" % i)
+
+
 func test_switch_fades_over_half_a_second() -> void:
 	_camera.position = Vector3(0.0, 1.7, 3.0)
 	for frame: int in range(120):

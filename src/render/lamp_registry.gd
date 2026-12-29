@@ -1,7 +1,7 @@
 class_name LampRegistry
 extends Node
 ## At most GraphicsTuning.lamp_shadows lamps of the player's level (art-direction.md 9) cast shadows: the burning ones
-## nearest the camera.
+## nearest the camera (RANK can move one ahead).
 ## A lamp farther off than its own range plus lamp_shadow_far_m takes no slot: nobody sees what it would cost.
 ## Lamps are Light3D nodes in group `lamp`; they register themselves by being in the group (a rescan
 ## every lamp_rescan_s) or through register(). The registry owns Light3D.shadow_enabled of every lamp.
@@ -12,6 +12,7 @@ extends Node
 ## holders stay until they have faded out.
 
 const TUNING_PATH: String = "res://content/light/light_tuning.tres"
+const RANK: StringName = &"shadow_rank"      # a lamp's meta: its distance counts this many times (a house's hearth under 1: without a shadow it lights the ground outside)
 
 static var _current: LampRegistry = null
 
@@ -113,6 +114,8 @@ func wanted_lamps() -> Array[Light3D]:
 		var d: float = lamp.global_position.distance_to(from)
 		if cam != null and d > _reach(lamp) + tuning.lamp_shadow_far_m:
 			continue
+		var rank: float = lamp.get_meta(RANK, 1.0)
+		d *= rank
 		if _holders.has(lamp):
 			d *= tuning.lamp_hysteresis
 		scored.append({"lamp": lamp, "d": d})

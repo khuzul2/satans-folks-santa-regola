@@ -17,6 +17,7 @@ uniform float dry_value : hint_range(0.0, 2.0) = 1.1;         // withered leaves
 uniform float translucency : hint_range(0.0, 3.0) = 1.0;
 uniform float mesh_height = 0.5;
 uniform bool hangs = false;                                   // a bundle tied head down: its lower end sways, not what is high up
+uniform bool planted = false;                                 // grown by hand in a garden: it stands in a mown field too
 uniform bool round_shape = false;                             // bushes: the light goes by the shape of the whole, not by the side of a leaf one sees
 
 varying vec3 v_leaf;
@@ -38,8 +39,8 @@ void vertex() {
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
 	v_leaf = COLOR.rgb;
 	v_sky = sky_share(w, vec3(0.0, 1.0, 0.0));
-	// LORE-5: a stubble field was mown: no plant stands in it
-	if (au_field(MODEL_MATRIX[3].xz).x > 0.4) {
+	// LORE-5: a stubble field was mown: no weed stands in it
+	if (!planted && au_field(MODEL_MATRIX[3].xz).x > 0.4) {
 		VERTEX *= 0.0;
 	}
 }

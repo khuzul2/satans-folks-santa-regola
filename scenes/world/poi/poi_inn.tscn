@@ -642,6 +642,7 @@ light_cull_mask = 4294967103
 shadow_caster_mask = 4294965247
 omni_range = 11.0
 omni_attenuation = 1.4
+metadata/shadow_rank = 0.5
 
 [node name="TableA" type="OmniLight3D" parent="Lamps" unique_id=508235245 groups=["lamp"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, 1.41, -3.3)
