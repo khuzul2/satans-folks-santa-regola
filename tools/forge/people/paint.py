@@ -709,8 +709,9 @@ class Painter:
         rub = sm(0.45, 0.85, fbm(Q, 30, 6, 45, 0.66)) * sm(0.55, 0.95, t.ao)
         t.mix("#7c7870", 0.45 * rub)
         t.mix("#a09b91", 0.5 * lines(fbm(Q, [150, 60, 60], 2, 46) * 9, 0.04) * rub)
-        run = fbm(Q, [150, 150, 11], 3, 47)                                       # it creeps down from seams and dents, in streaks
-        spot = fbm(Q, 34, 6, 50, 0.68)
+        W = Q + 0.0022 * np.stack([fbm(Q, 260, 3, 81 + k) - 0.5 for k in range(3)], 1).astype(np.float32) * 2      # or the noise's cells show as squares
+        run = fbm(W, [150, 150, 11], 3, 47)                                       # it creeps down from seams and dents, in streaks
+        spot = fbm(W, 34, 6, 50, 0.68)
         rust = np.clip(sm(0.50, 0.70, 0.62 * spot + 0.38 * run) * 0.9 + 1.2 * sm(0.80, 0.40, t.ao), 0, 1) * g.get("rust", 0.75)
         t.mix("#33211a", rust * (0.45 + 0.40 * mid))
         t.mix("#4f2f1c", rust * sm(0.58, 0.80, fbm(Q, 210, 3, 48)) * 0.55)
