@@ -24,6 +24,12 @@ const ASH_SHADER: String = "res://shaders/hearth_embers.gdshader"
 const HEARTH_LOG: String = "mat_hearth_log"
 const HEARTH_BEAM: String = "mat_hearth_beam"
 const LOG_SHADER: String = "res://shaders/hearth_log.gdshader"
+## Leaves that move in the wind like the weeds, and linen on a line (tools/forge/props/garden.py).
+const GARDEN_LEAVES: String = "mat_garden_leaves"
+const HERBS_HUNG: String = "mat_herbs_hung"
+const WEED_SHADER: String = "res://shaders/weed.gdshader"
+const LINEN: String = "mat_garden_linen"
+const LINEN_SHADER: String = "res://shaders/garden_linen.gdshader"
 const CUTOUT: Array[String] = ["mat_pine", "mat_leaves", "mat_leaves_tree", "mat_leaves_twist", "mat_flowers", "mat_vine",
 		"mat_ivy_ruins", "mat_leaf_ruins", "mat_billboard_tree", "mat_billboard_tall", "mat_billboard_dead", "mat_needles_tall",
 		"mat_needles_fir", "mat_twigs_bare"]
@@ -50,7 +56,8 @@ func test_kit_materials_use_the_master_shader() -> void:
 		if mat is ShaderMaterial:
 			var sm: ShaderMaterial = mat
 			var own: Dictionary[String, String] = {HIDE: HIDE_SHADER, IVY: IVY_SHADER, FAR_ROCK: FAR_ROCK_SHADER, FALLEN_WOOD: FALLEN_WOOD_SHADER,
-				FOREST_ROCK: FALLEN_WOOD_SHADER, FUR: FUR_SHADER, ASH: ASH_SHADER, HEARTH_LOG: LOG_SHADER, HEARTH_BEAM: LOG_SHADER}
+				FOREST_ROCK: FALLEN_WOOD_SHADER, FUR: FUR_SHADER, ASH: ASH_SHADER, HEARTH_LOG: LOG_SHADER, HEARTH_BEAM: LOG_SHADER,
+				GARDEN_LEAVES: WEED_SHADER, HERBS_HUNG: WEED_SHADER, LINEN: LINEN_SHADER}
 			var want: String = own.get(base, MASTER)
 			assert_eq(sm.shader.resource_path, want, base + " uses its shader")
 	assert_true(seen >= 35, "all kit materials found")
