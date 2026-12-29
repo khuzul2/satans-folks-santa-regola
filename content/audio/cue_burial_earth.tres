@@ -9,7 +9,7 @@
 script = ExtResource("1")
 id = &"cue_burial_earth"
 streams = Array[AudioStream]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
-bus = &"SFX"
+bus = &"World"
 volume_db = -15.0
 max_distance = 22.0
 pitch_variation = 0.12
