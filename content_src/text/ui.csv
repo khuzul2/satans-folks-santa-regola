@@ -14,6 +14,7 @@ UI_GAMMA,Gamma
 UI_CONTRAST,Contrast
 UI_PICTURE_RESET,Reset to default
 UI_FILM_GRAIN,Film grain
+UI_MOTION_BLUR,Motion blur
 UI_FILM_FINE,Fine
 UI_FILM_STRONG,Strong
 UI_FILM_CUSTOM,Custom

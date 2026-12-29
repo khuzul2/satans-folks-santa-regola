@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="MotionBlurTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/render/motion_blur_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+shutter_s = 0.0208333
+rest_share = 0.004
+cap_share = 0.02
+cap_knee = 0.6
+min_px = 1.0
+taps = 8
+depth_soft_m = 0.1
+layer = 2
+warm_frames = 3
+cut_move_m = 2.0
+cut_turn_deg = 40.0

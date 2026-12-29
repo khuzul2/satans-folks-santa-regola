@@ -174,6 +174,9 @@ func _ready() -> void:
 		var focus: FocusBlur = FocusBlur.new()
 		focus.controller = self
 		add_child(focus)
+		var motion: MotionBlur = MotionBlur.new()
+		motion.controller = self
+		add_child(motion)
 
 
 ## The ground-cover field (PM1-L5) lives with the controller: every world that has light has grass. Only where there

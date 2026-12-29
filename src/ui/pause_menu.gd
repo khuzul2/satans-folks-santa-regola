@@ -164,6 +164,7 @@ func _ready() -> void:
 	graphics_note.add_theme_font_size_override(&"font_size", DIFFICULTY_NOTE_SIZE)
 	settings_list.add_child(graphics_note)
 	_refresh_graphics()
+	_toggle(settings_list, &"UI_MOTION_BLUR", Settings.motion_blur, _on_motion_blur)
 	_slider(settings_list, &"UI_FOV", FOV_MIN, FOV_MAX, 1.0, Settings.fov, _on_fov)
 	volume_slider = _slider(settings_list, &"UI_VOLUME", 0.0, 1.0, VOLUME_STEP, Settings.master_volume, _on_volume)
 	music_slider = _slider(settings_list, &"UI_VOLUME_MUSIC", 0.0, 1.0, VOLUME_STEP, Settings.music_volume, _on_music_volume)
@@ -717,6 +718,10 @@ func _on_graphics() -> void:
 func _refresh_graphics() -> void:
 	graphics_button.text = "%s:  %s" % [tr(&"UI_GRAPHICS"), tr(GRAPHICS_KEYS[Settings.graphics_level])]
 	graphics_note.text = tr(GRAPHICS_NOTE_KEYS[Settings.graphics_level])
+
+
+func _on_motion_blur(v: bool) -> void:
+	Settings.motion_blur = v
 
 
 ## Off, Fine, Strong, round again (MOOD-4). From Custom the round starts again at Off.

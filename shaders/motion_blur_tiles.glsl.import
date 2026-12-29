@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://bc0wrgxjp2hnf"
+path="res://.godot/imported/motion_blur_tiles.glsl-daa0226715c902156e6b344a47a9a6d5.res"
+
+[deps]
+
+source_file="res://shaders/motion_blur_tiles.glsl"
+dest_files=["res://.godot/imported/motion_blur_tiles.glsl-daa0226715c902156e6b344a47a9a6d5.res"]
+
+[params]
+
