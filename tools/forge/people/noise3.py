@@ -72,3 +72,17 @@ def cells(P,f,s=0):
     return np.sqrt(F1),np.sqrt(F2)
 def ss(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 def lerp(a,b,t): return a+(b-a)*t
+
+
+SKULL = np.array([0.0, 0.020, 1.660], np.float32)       # its middle, in the first villager's metres
+
+
+def combed(P: np.ndarray, seed: float = 0.0) -> np.ndarray:
+    """Hair at its roots: 0 between and 1 on the strands that run from the parting (x = 0) down both sides, at the places `P` (first villager's metres)."""
+    d = P - SKULL
+    along = np.arctan2(d[:, 1], np.maximum(d[:, 2], -.02) + .03) * .095                    # metres on the skull from brow to nape
+    side = np.sign(d[:, 0])
+    out = abs(d[:, 0])
+    q = np.c_[along + .10 * out * value(np.c_[along * 40, side * 3, out * 14] + seed, 1, 5), side * .2, out * .030].astype(np.float32)
+    fine = value(q + seed, 1300, 41) * .55 + value(q + seed, 520, 42) * .45
+    return np.clip((fine - .30) / .42, 0, 1).astype(np.float32)

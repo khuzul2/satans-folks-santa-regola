@@ -10,7 +10,7 @@ from base import *
 
 from scipy.spatial import cKDTree
 
-from noise3 import cells, fbm, lerp, value
+from noise3 import cells, combed, fbm, lerp, value
 
 NOSE = (0.003, -0.128, 1.623)          # canonical
 LIP_Z = 1.5985
@@ -225,6 +225,9 @@ class Painter:
             ring *= 1 - 0.85 * K["bald"] * sm(1.705, 1.740, z + 0.020 * (value(Q, 40, 4) - 0.5))
             hl = np.maximum(hl * (1 - K["crop"]), ring * K["crop"] * sm(0.30, 0.62, fbm(Q, 34, 5, 7, 0.62)) * (0.45 + 0.55 * sm(0.35, 0.7, value(Q, 1100, 22))))
         t.mix(K["hair"], hl * 0.92)
+        root = combed(P, self.off[0])                               # between the cards of parted hair one sees its roots, not a painted skull
+        t.mul(1 + hl * (0.42 + 0.62 * root - 1) * (1 - K["crop"]) * (1 - K["bald"]))
+        t.h += 0.0002 * hl * root * (1 - K["crop"]) * (1 - K["bald"])
         t.col[live] *= 0.86
         # dirt: soot in smears, ground into the creases; brown hands
         di = sm(0.50, 0.74, fbm(Q, 24, 4, 77)) * 0.5 + sm(0.55, 0.75, fbm(Q, 95, 3, 78)) * 0.35

@@ -65,6 +65,10 @@ The skin under a collar is baked black too, and a turning neck brings it out. `b
 while the person stands the tone of the bare skin beside it (albedo and ao only); `bare_neck.py measure <id>` only says how much there is.
 Not done: the madman, the demon, the shades, and who shows no bare neck at all.
 
+Two more for bodies finished before 2026-12-29, once each, since the pictures lose a little every time they are saved: `rust_rims.py <id>` gives
+rust on iron ragged rims instead of square cells, `scalp.py <id>` draws the roots of the hair on the scalp that shows between the cards of
+parted hair. `paint.py` does both itself since.
+
 ## Skirts and the legs under them
 
 `bend.py` simulates a skirt once for every leg shape; in the game up to four of them mix, and every shape that is added later changes the
