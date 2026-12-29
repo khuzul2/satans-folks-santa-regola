@@ -6,6 +6,7 @@ extends AiTestBase
 ## listing had decided for the torso; now the zone the blade is deeper in counts, the leg.
 ## And 4 more of the knife's, on purpose: its light blows from the side now land at arm's length on the mob's women too, who are slimmer.
 ## And 2 of the pitchfork's full heavies at the end of its reach, on purpose: the thrust now lunges 0.4 m, like the club's and the hand axe's.
+## And one of the knife's, on purpose (P3-170): who isn't fighting now stands on the floor instead of 4.5 cm in it, and a blow at the edge grazes the arm.
 ## The villager wears one of the slim bodies he had then (`models`): the detailed ones that came later have other heights and stoop, so other
 ## blows reach them at the edge of a weapon's range.
 ## The player is stepped by hand while no frame passes, so the villager stands perfectly still and every run is the same.

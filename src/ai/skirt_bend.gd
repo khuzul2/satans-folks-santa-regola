@@ -37,6 +37,7 @@ var _calves: PackedInt32Array = []
 var _feet: PackedInt32Array = []
 var _rest_inverse: Transform3D
 var _pose: PackedFloat32Array = []         # the legs now, in quarter turns
+var _level: PackedFloat32Array = []        # and as the clip had them on level ground; empty: the same
 var _far: PackedFloat32Array = []          # distance of `_pose` to each point
 var _now: PackedFloat32Array = []          # the followed weights, one per pose
 var _sent: PackedFloat32Array = []         # what the mesh instance has been given
@@ -102,6 +103,11 @@ func _bind(table: SkirtBendTuning, host: Node3D, body: MeshInstance3D, skeleton:
 	return true
 
 
+## True for a smock or gown down to the knees or farther: only those have a shape for standing.
+func is_long() -> bool:
+	return _names.has("stand")
+
+
 ## True once the body wears a mesh without the shapes (or is gone): nothing is read or written any more.
 func is_stopped() -> bool:
 	return _skeleton == null
@@ -139,6 +145,14 @@ func frames_between(distance_m: float) -> int:
 	return 4 if distance_m < tuning.quarter_under_m else 0
 
 
+## FeetOnGround is about to bend the legs for a slope: the cloth then needs both, what the clip's stance asks for and what the bent
+## leg asks for, since no shape was simulated for a stance with one foot uphill.
+func keep_level() -> void:
+	if _skeleton != null:
+		_read_legs()
+		_level = _pose.duplicate()
+
+
 ## Reads the legs and moves the weights toward what suits them, `delta` after the last time.
 func bend(delta: float) -> void:
 	if _skeleton == null:
@@ -152,20 +166,17 @@ func bend(delta: float) -> void:
 		return
 	_read_legs()
 	var count: int = _now.size()
-	for i: int in range(count + 1):
-		var sum: float = 0.0
-		for k: int in range(N):
-			var d: float = _pose[k] - _solve.points[i * N + k]
-			sum += d * d
-		_far[i] = sqrt(sum)
+	var want: PackedFloat32Array = _wanted(_pose)
+	if not _level.is_empty():
+		var level: PackedFloat32Array = _wanted(_level)
+		for j: int in range(count):
+			want[j] = maxf(want[j], level[j])
+		_level = PackedFloat32Array()
 	var share: float = 1.0 if _fresh or delta > tuning.gap_s else 1.0 - exp(-delta / maxf(tuning.follow_s, 0.001))
 	_fresh = false
 	var on: int = 0
 	for j: int in range(count):
-		var w: float = 0.0
-		for i: int in range(count + 1):
-			w += _far[i] * _solve.factors[i * count + j]
-		_now[j] = lerpf(_now[j], clampf(w, 0.0, 1.0), share)
+		_now[j] = lerpf(_now[j], want[j], share)
 		_on[j] = _now[j] if _now[j] >= LEAST else 0.0
 		if _on[j] > 0.0:
 			on += 1
@@ -181,6 +192,25 @@ func bend(delta: float) -> void:
 		if swapped or absf(_on[j] - _sent[j]) > STEP or (_on[j] == 0.0 and _sent[j] != 0.0):
 			_sent[j] = _on[j]
 			_body.set_blend_shape_value(_shapes[j], _on[j])
+
+
+## What each shape's weight should be for these legs.
+func _wanted(legs: PackedFloat32Array) -> PackedFloat32Array:
+	var count: int = _now.size()
+	for i: int in range(count + 1):
+		var sum: float = 0.0
+		for k: int in range(N):
+			var d: float = legs[k] - _solve.points[i * N + k]
+			sum += d * d
+		_far[i] = sqrt(sum)
+	var out: PackedFloat32Array = PackedFloat32Array()
+	out.resize(count)
+	for j: int in range(count):
+		var w: float = 0.0
+		for i: int in range(count + 1):
+			w += _far[i] * _solve.factors[i * count + j]
+		out[j] = clampf(w, 0.0, 1.0)
+	return out
 
 
 ## The shape indices of the mesh worn now (the light mesh may order them otherwise); false if it lacks any of them.
