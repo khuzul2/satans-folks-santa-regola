@@ -5,7 +5,7 @@ extends Node3D
 ## stays at the origin; the birds are its children and are moved by hand. No physics bodies.
 
 const JUMP_HOURS: float = 0.1
-const FAR_M: float = 40.0                # nothing of the camera this near: every FAR_TICKS
+const FAR_M: float = 40.0                # no camera this near: every FAR_TICKS
 const FAR_TICKS: int = 6
 const GONE_M: float = 90.0               # beyond this nobody sees a bird on the ground
 const SKY_GONE_M: float = 160.0          # ...nor one on a roof or in the air
@@ -69,11 +69,17 @@ func _find_eye() -> void:
 
 
 ## Whether the bird numbered `index` at `at` is worked this tick: every second one (30 a second, what its clips are made at),
-## every one while it is `quick` (flying, running), and only every FAR_TICKS with no camera within FAR_M.
+## every one while it is `quick` (flying, running), and only every FAR_TICKS with no camera within FAR_M or behind the camera's back.
 func _due(index: int, at: Vector3, quick: bool) -> bool:
-	if at.distance_squared_to(_eye) >= FAR_M * FAR_M:
+	var to: Vector3 = at - _eye
+	if to.length_squared() >= FAR_M * FAR_M or (not quick and _behind(to)):
 		return (_tick_n + index) % FAR_TICKS == 0
 	return quick or (_tick_n + index) % 2 == 0
+
+
+func _behind(to: Vector3) -> bool:
+	var d: float = to.length()
+	return d > BEHIND_M and _view != Vector3.ZERO and to.dot(_view) < d * BEHIND_DOT
 
 
 ## Whether its skeleton is posed, in a tick it is worked: every `every`th such tick, by how far off and how well seen it is.
@@ -81,7 +87,7 @@ func _poses(bird: CritterBird, at: Vector3) -> bool:
 	var to: Vector3 = at - _eye
 	var d: float = to.length()
 	var every: int = POSE_NEAR_TICKS
-	if d >= FAR_M or (d > BEHIND_M and _view != Vector3.ZERO and to.dot(_view) < d * BEHIND_DOT):
+	if d >= FAR_M or _behind(to):
 		every = POSE_UNSEEN_TICKS
 	elif d >= POSE_MID_M:
 		every = POSE_FAR_TICKS

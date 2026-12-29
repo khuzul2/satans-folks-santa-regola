@@ -175,7 +175,7 @@ func _physics_process(delta: float) -> void:
 	_find_near()
 	for h: Hen in hens:
 		h.since_s += delta
-		if not _due(h.index, h.coop.door, h.does == Do.FLEE or h.scare_s >= 0.0):
+		if not _due(h.index, h.at if h.does != Do.INSIDE else h.coop.door, h.does == Do.FLEE or h.scare_s >= 0.0):
 			continue
 		var dt: float = h.since_s
 		h.since_s = 0.0
