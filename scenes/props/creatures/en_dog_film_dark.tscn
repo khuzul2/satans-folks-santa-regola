@@ -1,0 +1,19 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/forged/creatures/en_dog_film/en_dog_film.glb" id="1_mesh"]
+[ext_resource type="Material" path="res://assets/forged/materials/creatures/mat_en_dog_film_dark.tres" id="2_coat"]
+
+[node name="en_dog_film_dark" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("1_mesh")]
+
+[node name="en_dog_film_lod0" parent="Model/Armature/Skeleton3D" index="0"]
+surface_material_override/0 = ExtResource("2_coat")
+
+[node name="en_dog_film_lod1" parent="Model/Armature/Skeleton3D" index="1"]
+surface_material_override/0 = ExtResource("2_coat")
+
+[node name="en_dog_film_lod2" parent="Model/Armature/Skeleton3D" index="2"]
+surface_material_override/0 = ExtResource("2_coat")
+
+[editable path="Model"]
