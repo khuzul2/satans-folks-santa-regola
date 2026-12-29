@@ -23,9 +23,11 @@ var _base_yaw: float = 0.0
 var _blocked: bool = false
 const BLOCKED_CUE: StringName = &"cue_door_heavy"
 const BLOCK_MARGIN_M: float = 0.0
+const GROUP: StringName = &"doors"
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	if tuning == null:
 		tuning = load("res://content/rules/interact_tuning.tres") as InteractTuning
 	collision_layer = Layers.DOOR

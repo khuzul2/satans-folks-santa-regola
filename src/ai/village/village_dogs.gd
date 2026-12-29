@@ -312,9 +312,10 @@ func _arrange() -> bool:
 ## The middle of every doorway of the valley. (Looked for by itself: the director looks once, and it must not be too early.)
 func _find_doors() -> void:
 	_doorways.clear()
-	for n: Node in director.get_parent().find_children("*", "AnimatableBody3D", true, false):
+	var valley: Node = director.get_parent()
+	for n: Node in get_tree().get_nodes_in_group(Door.GROUP):
 		var door: Door = n as Door
-		if door != null and door.is_inside_tree():
+		if door != null and valley.is_ancestor_of(door):
 			var along: Vector3 = Basis(Vector3.UP, door.global_rotation.y - (door.rotation.y - door._base_yaw)).x
 			_doorways.append(door.global_position + along * director._width(door) * 0.5)
 
