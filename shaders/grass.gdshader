@@ -13,6 +13,7 @@ global uniform float g_time_of_day;
 #include "res://shaders/inc/leaf_green.gdshaderinc"
 uniform float green_amount : hint_range(0.0, 1.0) = 0.7;
 #include "res://shaders/inc/autumn.gdshaderinc"
+#include "res://shaders/inc/pit_cut.gdshaderinc"
 uniform vec3 col_stubble : source_color = vec3(0.45, 0.39, 0.28);
 
 group_uniforms world;
@@ -164,7 +165,7 @@ void vertex() {
 	} else {
 		stubble = false;
 	}
-	bool alive = seed < dens * lodk;
+	bool alive = seed < dens * lodk && !au_in_pit(rxz, 0.25);
 
 	float verge_dry = smoothstep(0.4, 1.6, edge_m) * (1.0 - smoothstep(2.4, 5.0, edge_m)) * step(0.01, ctl.g);
 	float dry = smoothstep(0.62, 0.86, gn(rxz * 0.04 + 9.0)) * 0.6 + (1.0 - meadow) * 0.15 + verge_dry * 0.8;

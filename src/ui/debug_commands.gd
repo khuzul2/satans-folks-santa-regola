@@ -30,7 +30,7 @@ const HELP: Array[String] = [
 	"tp <poi_id | x z>   teleport the player",
 	"weather <clear|fog|rain|storm|drizzle>",
 	"moon <on|off|auto>  moonlit nights: pin them on or off, or by the calendar",
-	"burial <now|off|auto>  the churchyard burial: at once, never, or by the morning after a death",
+	"burial <now|off|auto> [hour] [count] [plot]  the churchyard burial: at once (read at that hour, with that many dead, at that grave 1-16; -1 = as it is), never, or by the deaths",
 	"kill [npc_id]       kill the player, or the named NPC",
 	"seed N              reseed the random streams",
 	"state               print the current state",
@@ -301,12 +301,18 @@ func _moon(args: PackedStringArray) -> Array[String]:
 func _burial(args: PackedStringArray) -> Array[String]:
 	var idx: int = ["auto", "off", "now"].find(args[0].to_lower()) if not args.is_empty() else -1
 	if idx < 0:
-		return _fail("usage: burial <now|off|auto>")
+		return _fail("usage: burial <now|off|auto> [hour] [count] [plot]")
 	BurialRules.forced = idx - 1
+	var hour: float = args[1].to_float() if args.size() > 1 else -1.0
+	var count: int = args[2].to_int() if args.size() > 2 else 0
+	var grave: int = args[3].to_int() if args.size() > 3 else 0
+	BurialRules.forced_hour = hour
+	BurialRules.forced_count = maxi(count, 0)
+	BurialRules.forced_plot = grave - 1 if grave > 0 else -1
 	var director: BurialDirector = tree.get_first_node_in_group(BurialDirector.GROUP) as BurialDirector if tree != null else null
 	if director != null:
 		director.refresh(false)
-	return ["burial = %s" % args[0].to_lower()]
+	return ["burial = %s" % " ".join(args).to_lower()]
 
 
 func _kill(args: PackedStringArray) -> Array[String]:

@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/props/burial/wrapped_dead.gd" id="1_script"]
+
+[node name="WrappedDead" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Near" type="MeshInstance3D" parent="."]
+visibility_range_end = 9.0
+visibility_range_end_margin = 0.5
+
+[node name="Far" type="MeshInstance3D" parent="."]
+visibility_range_begin = 9.0
+visibility_range_begin_margin = 0.5

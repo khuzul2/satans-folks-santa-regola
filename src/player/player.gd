@@ -71,7 +71,7 @@ func _ready() -> void:
 		tuning = load("res://content/moves/player_tuning.tres") as PlayerTuning
 	add_to_group(GroupNames.PLAYER)
 	collision_layer = Layers.BODY
-	collision_mask = Layers.WORLD | Layers.DOOR | Layers.BODY      # a live enemy is solid to the player: it is walked round, not through or pushed
+	collision_mask = Layers.WORLD | Layers.DOOR | Layers.BODY | Layers.PIT      # a live enemy is solid to the player: it is walked round, not through or pushed
 	floor_max_angle = deg_to_rad(tuning.floor_max_angle_deg)
 	floor_snap_length = tuning.floor_snap
 	floor_stop_on_slope = true

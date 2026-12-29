@@ -13,6 +13,9 @@
 #include "res://shaders/inc/far_canopy.gdshaderinc"
 #include "res://shaders/inc/viewmodel_projection.gdshaderinc"
 #include "res://shaders/inc/autumn.gdshaderinc"
+#ifdef PIT_CUT
+#include "res://shaders/inc/pit_cut.gdshaderinc"
+#endif
 // Held weapons: x = object-space y of the tip, y = length of the piece along y (0 = no zone: the whole surface may take blood).
 // Blood starts at the tip and creeps down the piece, never past ~50% of it (BloodFx sets this from the mesh bounds).
 // Exact-cuts trial: 10 m added to y (no piece is that long) says a club's head has crushed flesh and takes blood on its
@@ -450,6 +453,12 @@ float far_hill_near(float dist, float edge_k) {
 }
 
 void fragment() {
+#ifdef PIT_CUT
+	// Only the terrain while a grave is open (PitCuts puts this variant on it): a discard costs early depth.
+	if (au_in_pit(v_world_pos.xz, 0.0)) {
+		discard;
+	}
+#endif
 	float dist = length(VERTEX);
 	float fade = woodcut_fade(dist);
 	bool obj_space = use_triplanar && triplanar_object_space && !splat_mode;

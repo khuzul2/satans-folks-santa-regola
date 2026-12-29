@@ -14,7 +14,7 @@ func after_each() -> void:
 func _make(kind_id: StringName = &"en_villager#700") -> void:
 	await make_world(41)
 	Game.kill_npc(kind_id, &"player", 0)
-	Clock.set_hour(8.0)
+	Clock.set_hour(9.6)
 	Game.state.time.day += 1
 	var church: Node3D = Node3D.new()
 	church.position = PARENT_AT
@@ -95,8 +95,9 @@ func test_a_cross_and_a_mound_stay_after_the_morning() -> void:
 	await _make()
 	var crosses: Node = director.get_node("Crosses")
 	assert_eq(crosses.get_child_count(), 0, "an open grave and no cross yet")
-	assert_eq(director.get_node("Grave").get_child_count(), 2, "the pit and the box of its heap")
-	Clock.set_hour(10.0)
+	assert_eq(director.get_node("Grave").get_child_count(), 1, "the pit")
+	assert_true(director.pit.visible and director.depth == 1.0, "open: one of the three of old")
+	Clock.set_hour(11.6)
 	director.refresh(false)
 	await frames(3)
 	assert_false(director.active)
@@ -113,7 +114,7 @@ func test_a_cross_and_a_mound_stay_after_the_morning() -> void:
 func test_nothing_appears_while_the_player_looks() -> void:
 	await make_world(42)
 	Game.kill_npc(&"en_villager#702", &"player", 0)
-	Clock.set_hour(8.0)
+	Clock.set_hour(9.6)
 	Game.state.time.day += 1
 	var church: Node3D = Node3D.new()
 	church.position = PARENT_AT + Vector3(0.0, 0.0, -6.0)      # the grave 15 m ahead, in view
@@ -122,10 +123,11 @@ func test_nothing_appears_while_the_player_looks() -> void:
 	director.ground_from_field = false
 	church.add_child(director)
 	await frames(40)
-	assert_false(director.active, "not while looked at")
+	assert_eq(director.mourners.size(), 0, "nobody appears while looked at")
+	assert_false(director.pit.visible, "no pit either")
 	player.set_look(PI, 0.0)
 	await frames(60)
-	assert_true(director.active, "set up behind the player's back")
+	assert_true(director.mourners.size() > 0 and director.pit.visible, "set up behind the player's back")
 
 
 func test_the_console_forces_and_removes_it() -> void:
@@ -146,12 +148,12 @@ func test_the_console_forces_and_removes_it() -> void:
 
 func test_the_second_grave_leaves_the_first_where_it_is() -> void:
 	await _make()
-	Clock.set_hour(10.0)
+	Clock.set_hour(11.6)
 	director.refresh(false)
 	var first: Vector3 = (director.get_node("Crosses").get_child(0) as Node3D).global_position
 	Game.kill_npc(&"en_villager#703", &"player", 0)
 	Game.state.time.day += 1
-	Clock.set_hour(8.0)
+	Clock.set_hour(9.6)
 	director.refresh(false)
 	await frames(5)
 	assert_true(director.active)

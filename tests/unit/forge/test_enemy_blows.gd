@@ -27,7 +27,7 @@ func test_the_libraries_hold_the_blows_and_every_clip_of_the_other_sources() -> 
 		var shared: bool = set_name == "shared"          # those clips go into the library of every body
 		var lib: AnimationLibrary = load(ActorAnimator.LIBRARY_PATH) as AnimationLibrary if shared else _library(set_name)
 		var wanted: int = 0
-		for source: String in ["_clips.json", "_recorded.json", "_stance.json", "_blows.json", "_held.json"]:
+		for source: String in ["_clips.json", "_recorded.json", "_stance.json", "_blows.json", "_held.json", "_burial.json"]:
 			if not FileAccess.file_exists(DIR + set_name + source):
 				continue
 			var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + set_name + source))

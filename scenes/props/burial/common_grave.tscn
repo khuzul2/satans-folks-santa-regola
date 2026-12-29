@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/props/burial/common_grave.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://assets/forged/props/burial/common_grave.glb" id="2_earth"]
+[ext_resource type="Material" path="res://assets/forged/materials/mat_grave_earth.tres" id="3_soil"]
+
+[node name="CommonGrave" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Earth" parent="." instance=ExtResource("2_earth")]
+
+[node name="Layer" type="MeshInstance3D" parent="."]
+visible = false
+material_override = ExtResource("3_soil")
