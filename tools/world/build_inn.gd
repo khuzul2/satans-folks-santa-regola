@@ -995,10 +995,10 @@ func _inn_nodes(root: Node3D) -> void:
 	_lamp(lamps, root, "TableB", Vector3(1.2, FY + 1.35, -5.4), 0.7, 6.5)
 	_lamp(lamps, root, "RoomBed", Vector3(0.6, UY + 1.2, -5.2), 0.8, 5.5)
 	_lamp(lamps, root, "RoomBench", Vector3(1.0, UY + 1.3, -0.9), 0.7, 5.0)
-	_lamp(lamps, root, "Loft", Vector3(-2.75, UY + 1.5, -5.5), 0.7, 6.0)
+	_lamp(lamps, root, "Loft", Vector3(-2.4, UY + 1.5, -5.05), 0.7, 6.0)      # before the shelves its candle stands on, or their boards shut it in
 	_lamp(lamps, root, "Corridor", Vector3(1.0, UY + 2.2, -7.0), 0.5, 4.5)
 	_lamp(lamps, root, "StairFoot", Vector3(-3.4, FY + 1.9, -2.6), 0.6, 5.5)
-	_lamp(lamps, root, "StairTop", Vector3(-4.2, UY + 2.0, -6.4), 0.5, 4.5)
+	_lamp(lamps, root, "StairTop", Vector3(-4.6, UY + 2.0, -6.4), 0.5, 4.5)      # clear of the wall between stair and loft
 	for lamp: Node in lamps.get_children():       # the rooms' shadow stands for the house
 		(lamp as Light3D).shadow_caster_mask &= ~InnDressing.OUTSIDE_LAYER
 	var pole_light: OmniLight3D = _lamp(lamps, root, "LanternPole", Vector3(1.15, 3.72, 3.4), 3.2, 60.0)

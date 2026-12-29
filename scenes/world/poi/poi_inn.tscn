@@ -676,7 +676,7 @@ shadow_caster_mask = 4294965247
 omni_attenuation = 1.4
 
 [node name="Loft" type="OmniLight3D" parent="Lamps" unique_id=1893866403 groups=["lamp"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.75, 4.5, -5.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 4.5, -5.05)
 light_color = Color(0.851, 0.541, 0.227, 1)
 light_energy = 0.7
 shadow_caster_mask = 4294965247
@@ -700,7 +700,7 @@ omni_range = 5.5
 omni_attenuation = 1.4
 
 [node name="StairTop" type="OmniLight3D" parent="Lamps" unique_id=1756006654 groups=["lamp"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 5, -6.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.6, 5, -6.4)
 light_color = Color(0.851, 0.541, 0.227, 1)
 light_energy = 0.5
 shadow_caster_mask = 4294965247
