@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="OwnBodyTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/player/own_body_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+seen_scene = "res://assets/forged/characters/en_player/en_player.glb"
+shade_scene = "res://assets/forged/characters/en_player/en_player_light.glb"
+eye_above_head_m = 0.07
+back_m = 0.22
+neck_behind_m = 0.23
+neck_below_m = 0.12
+libraries = Array[String](["res://assets/forged/characters/humanoid_animations.res", "res://assets/forged/characters/clips/villager_clips.res"])
+idle = &"Idle"
+walk = &"Villager_Walk_Rec"
+run = &"Villager_Run_Rec"
+crouch_idle = &"Crouch_Idle"
+crouch_walk = &"Crouch_Fwd"
+air = &"Jump"
+air_at_s = 0.0
+walk_only_m_s = 1.6
+run_only_m_s = 3.2
+move_from_m_s = 0.2
+move_full_m_s = 1.0
+follow_s = 0.12
+stride_limit = 1.6
+samples = 96
+contact_m = 0.045
+settle_m = 0.012
+stand_share_min = 0.1
+toe_share = 0.2
+ground_snap_m = 0.16
+turn_deg = 40.0
+turn_s = 0.35
+settle_s = 0.8
+settle_deg = 10.0
+max_twist_deg = 90.0
+step_lift_m = 0.05
+moving_turn_deg_s = 480.0
+aside_deg = 55.0
+elbow_pole = Vector3(0.5, -0.6, -0.6)
+reach_margin = 0.999
+lantern_lights_body = true
+lantern_casts_body = true

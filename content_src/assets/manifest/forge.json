@@ -1121,7 +1121,8 @@
         "assets/forged/materials/*[!l]l.tres",
         "assets/forged/materials/*[!a]ll.tres",
         "assets/forged/materials/*[!t]all.tres",
-        "assets/forged/textures/foliage/*.png", "assets/forged/textures/foliage/*.webp",
+        "assets/forged/textures/foliage/*.png",
+        "assets/forged/textures/foliage/*.webp",
         "assets/forged/materials/report.json"
       ],
       "license": "CC0 (Quaternius)",
@@ -3678,6 +3679,25 @@
         "assets/forged/characters/en_demon_film/en_demon_film_ao.webp",
         "assets/forged/characters/en_demon_film/en_demon_film_mask.webp",
         "assets/forged/materials/characters/mat_en_demon_film_skin.tres"
+      ]
+    },
+    {
+      "id": "en_player",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/people/export.py",
+      "purpose": "The player's own body, seen when the player looks down and in the shadow it casts (OwnBody): tunic of the first-person sleeves, hose, wraps and shoes; the head is only there for the shadow. 65 bones as en_villager, no caps, never cut",
+      "recipe": "python3 tools/forge/people/make.py en_player",
+      "source_material": "MakeHuman base mesh, targets and game_engine weights from github.com/makehumancommunity/mpfb2 (CC0); clothes simulated in Blender; textures procedural (seeded numpy noise)",
+      "files": [
+        "assets/forged/characters/en_player/en_player.glb",
+        "assets/forged/characters/en_player/en_player_light.glb",
+        "assets/forged/characters/en_player/en_player_albedo.webp",
+        "assets/forged/characters/en_player/en_player_normal.webp",
+        "assets/forged/characters/en_player/en_player_rough.webp",
+        "assets/forged/characters/en_player/en_player_ao.webp",
+        "assets/forged/characters/en_player/en_player_mask.webp",
+        "assets/forged/materials/characters/mat_en_player_skin.tres"
       ]
     },
     {

@@ -373,6 +373,10 @@ Visual (render) layers. A lamp's `light_cull_mask` leaves a layer out; everythin
 | Render layer (bit) | Constant | Holds |
 |---:|---|---|
 | 1 (0) | | The world |
+| 2 (1) | `OwnBody.LAYER` | The player's own body as the player sees it (no head, no arms, no shadow); only cameras that are the player's eye may draw it |
+| 3 (2) | `OwnBody.SHADE_LAYER` | The player's whole body, shadows only; a held flame leaves it out of `shadow_caster_mask` when `lantern_casts_body` is off |
+| 14 (13) | `RoomFlames.LOFT_LAYER` | The inn's loft |
+| 15 (14) | `RoomFlames.CORRIDOR_LAYER` | The inn's upstairs corridor |
 | 8 (7) | `RoomFlames.DOOR_LAYER` | The rented room's door: the corridor's and the room's lamps light it, the hearth does not, and `DayWindow`'s weak fill lights it alone by day |
 | 6 (5) | `HouseRoom.RENDER_LAYER` | What stands in a village house: weapons that hang there (`in_room` in `weapon_spots.json`) and its "Room" mesh (inner wall faces and furniture, split off by `bake_buildings.gd`, drawn up to 18 m from the walls): the shadowless light of the room (`HouseRoom`, no lamp for stealth) lights it alone |
 | 7 (6) | `RoomFlames.ROOM_LAYER` | The inn's rented room: its shell faces, props and dressing; the hearth lamp leaves it out, and by day the window's spot (`DayWindow`) lights it alone |

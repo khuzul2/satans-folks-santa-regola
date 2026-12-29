@@ -26,6 +26,7 @@ var lantern: PlayerLantern
 var combat: PlayerCombat
 var ranged: PlayerRanged
 var framing: TalkFraming
+var own_body: OwnBody                  # legs to look down on and a shadow
 var bandage_wanted: bool = false      # the bandage key was pressed and not yet answered; kept while the key is down (StateFree)
 var attack_wanted: bool = false       # the same for attack: a press not yet served starts when the player is free, while the button is still down
 var off_hand: OffHand
@@ -120,6 +121,10 @@ func _ready() -> void:
 	_states[PlayerFsm.Id.EXECUTE] = StateExecute.new(self)
 	_states[PlayerFsm.Id.CONFESS] = StateConfess.new(self)
 	_states[state_id].enter(state_id)
+	own_body = OwnBody.new()
+	own_body.name = "OwnBody"
+	add_child(own_body)
+	own_body.setup(self)
 
 
 func _exit_tree() -> void:
@@ -378,6 +383,16 @@ func set_look(yaw: float, pitch: float) -> void:
 ## The camera's field of view before anything narrows it further (aiming): the setting, pushed in during a talk.
 func base_fov() -> float:
 	return Settings.fov * (framing.fov_factor() if framing != null else 1.0)
+
+
+## The eye's height over the feet as the crouch has it, without bob, step or view_drop.
+func eye_rest_y() -> float:
+	return _eye_h
+
+
+## What the camera's height still owes to a step just taken (m).
+func step_lag() -> float:
+	return _step_lag
 
 
 ## The head's height over the feet before view_drop.

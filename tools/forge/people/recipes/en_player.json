@@ -1,0 +1,26 @@
+{
+ "bends": ["stand", "walk_l", "walk_r", "run_l", "run_r", "half", "stoop", "guard", "crouch", "sidle", "sidle_r"],
+ "sex": "male",
+ "ages": {"young": 0.7, "old": 0.3},
+ "muscle": 0.35,
+ "weight": -0.1,
+ "own": 1.0,
+ "height": 1.77,
+ "seed": 71,
+ "light": 0.86,
+ "atlas": 4096,
+ "garments": [
+  {"kind": "dress", "name": "tunic", "hem": 0.61, "hem_ease": 0.085, "ease": {"hip": 0.06, "waist": 0.045, "chest": 0.035}, "belt": 1.05, "belt_ease": 0.014,
+   "sleeve": [[0.1, 0.108], [0.2, 0.1], [0.3, 0.09], [0.46, 0.074], [0.6, 0.062], [0.72, 0.055]], "sleeve_end": 0.675,
+   "neck": 1.535, "neck_front": 0.03, "neck_wide": 0.112, "shrink": -0.05, "colour": ["#3d362b", "#4d4335"], "wear": 1.1, "splash": "#30281d",
+   "patches": [[0.1, 0.72, -1, 0.045, 0.05, 0.12, "#5a4f3d"], [-0.09, 0.93, -1, 0.032, 0.036, -0.15, "#2f2a22"]]}
+ ],
+ "belt": {"kind": "leather", "wide": 0.05, "tail": 0.24, "over": "tunic", "colour": ["#1f1712", "#32261c"]},
+ "legs": {"wraps": true, "colour": ["#4a4234", "#5b5140"]},
+ "hose": "#332d24",
+ "extras": [{"kind": "pouch", "at": -62}, {"kind": "sheath", "at": 78}],
+ "hair": {"style": "short", "colour": "#2a2018", "grey": 0.05, "length": 1.5, "amount": 0.8},
+ "skin": {"age": 0.35, "red": 1.0, "beard": 0.3, "hair": "#241b14"},
+ "brows": {"amount": 260, "thick": 1.1},
+ "eyes": {"iris": "#5a6468"}
+}
