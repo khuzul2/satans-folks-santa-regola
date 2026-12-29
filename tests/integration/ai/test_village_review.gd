@@ -342,7 +342,7 @@ func test_a_lone_watchman_who_finds_a_body_shouts_and_stands_by_it() -> void:
 
 
 func test_a_murder_at_a_burial_is_seen_by_the_mourners() -> void:
-	await _arena(8.0)
+	await _arena(9.6)                                  # they have walked up from Mass and stand at the grave
 	Game.kill_npc(&"en_villager#700", &"player", 0)
 	Game.state.time.day += 1
 	var church: Node3D = Node3D.new()

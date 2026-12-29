@@ -184,3 +184,35 @@ func test_the_dead_the_staggered_and_the_cowering_look_at_nobody() -> void:
 	_run(gaze, 1.0)
 	assert_eq(gaze.why, Gaze.Why.NOTHING, "cowering")
 	assert_almost(_yaw(host), 0.0, 0.01)
+
+
+func test_a_look_moves_no_hit_zone() -> void:
+	var host: Still = _host(_talker())
+	var mounts: Array[ZoneMount] = []
+	for bone: StringName in [Gaze.NECK, Gaze.HEAD]:
+		var mount_of: ZoneMount = ZoneMount.new()
+		mount_of.bone_name = String(bone)
+		host.skeleton.add_child(mount_of)
+		var zone: Node3D = Node3D.new()
+		zone.top_level = true
+		mount_of.zone = zone
+		mount_of.add_child(zone)
+		mounts.append(mount_of)
+	var gaze: Gaze = _gaze(host)
+	host.global_position = Vector3(3.0, 0.5, -2.0)
+	var player: Node3D = _player(host, 60.0)
+	player.global_position += host.global_position
+	_run(gaze, 2.0)
+	assert_true(_yaw(host) > 25.0, "the head is turned: %.1f" % _yaw(host))
+	for i: int in range(2):
+		mounts[i].sync_zone()
+		var clip: Transform3D = host.skeleton.global_transform * host.skeleton.get_bone_global_rest(i)
+		assert_true(mounts[i].zone.global_transform.is_equal_approx(clip), "%s is struck where the clip has it" % mounts[i].bone_name)
+	(host.brain as VillagerBrain).talking = false
+	player.global_position = Vector3(50.0, 0.0, 0.0)
+	_run(gaze, 3.0)
+	host.skeleton.set_bone_pose_rotation(1, Quaternion(Vector3.UP, 0.4))
+	host.skeleton.force_update_all_bone_transforms()
+	mounts[1].global_transform = host.skeleton.global_transform * host.skeleton.get_bone_global_pose(1)
+	mounts[1].sync_zone()
+	assert_true(mounts[1].zone.global_transform.basis.is_equal_approx(Basis(Vector3.UP, 0.4)), "and the zone follows the bone again once nobody is looked at")

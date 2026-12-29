@@ -12,3 +12,4 @@ const PATH: String = "res://content/light/room_bounce.tres"
 @export var sky_day: float = 7.0               # sky radiance through the windows at full day
 @export var sky_color: Color = Color(0.84, 0.90, 1.0)
 @export var reach_m: float = 12.0              # a room farther than this from the camera is not lit
+@export var fade_m: float = 1.5                # it comes in over this much, before that and before the next room is as near

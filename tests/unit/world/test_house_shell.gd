@@ -8,6 +8,7 @@ const MAX_SURFACES: int = 9
 const OPEN_ROOM: Dictionary[String, int] = {"poi_smith": 11, "poi_church": 10}      # a room one sees into; the nave with its tower
 const NAVE_BAKED: String = "res://scenes/world/buildings/poi_church_nave.res"
 const NAVE_SURFACES: int = 10
+const ELSEWHERE: Dictionary[String, String] = {"poi_church_nave": NAVE_BAKED, "poi_inn_chimney": "res://scenes/world/poi/poi_inn_chimney.res"}   # tools/world/build_inn.gd
 
 
 func _shells() -> PackedStringArray:
@@ -44,7 +45,7 @@ func test_the_baked_houses_show_their_shells() -> void:
 		if not id.begins_with("poi_"):
 			continue
 		var inside: bool = id.ends_with(HouseShell.INSIDE_END)
-		var mesh: ArrayMesh = load(NAVE_BAKED if inside else BAKED % id)
+		var mesh: ArrayMesh = load(str(ELSEWHERE.get(id, BAKED % id)))
 		assert_true(mesh.get_surface_count() <= (NAVE_SURFACES if inside else OPEN_ROOM[id] if OPEN_ROOM.has(id) else MAX_SURFACES), "%s takes %d draw calls" % [id, mesh.get_surface_count()])
 		for part: HouseShell.Part in HouseShell.of(id).parts:
 			if part.material == HouseShell.SHADOW:

@@ -45,6 +45,7 @@ const TILES_FOOT: float = 0.64       # the tiles reach this far below the roof's
 const AGE_GABLE: float = 24.0        # the timbered gable under a tiled roof
 const AGE_CHIMNEY: float = 30.0
 const AGE_IRON: float = 40.0
+const ROOM_THINGS: Array[String] = ["mat_village_props", "mat_iron", "mat_timber", "mat_timber_worn"]      # what stands about in a home and casts a shadow
 const ROOM_PLASTER: String = "/mat_plaster.tres"      # under a forged shell the kit's plaster is seen from inside only
 const WINDOW_HEAD: float = 2.55
 const DOOR_HEAD: float = 2.35
@@ -178,8 +179,10 @@ func bake(id: String) -> int:
 		root.move_child(mesh_node, 0)
 		surfaces += solid_mesh.get_surface_count()
 	if room_mesh.get_surface_count() > 0:
-		root.add_child(_room_node(room_mesh, id))
-		root.get_node(^"Room").owner = root
+		var room: MeshInstance3D = _room_node(room_mesh, id)
+		root.add_child(room)
+		room.owner = root
+		_room_shadow(root, room, _things_of(room_mesh), id + "_room_shadow.res")
 	var inside: HouseShell = HouseShell.of(id + HouseShell.INSIDE_END)
 	if inside != null:
 		_lay_inside(inside, root, id)
@@ -655,7 +658,7 @@ func _room_node(mesh: ArrayMesh, id: String, end: String = "_room.res") -> MeshI
 	node.name = "Room"
 	node.mesh = _save_res(mesh, id + end)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.layers = 1 | HouseRoom.RENDER_LAYER
+	node.layers = HouseRoom.RENDER_LAYER            # the lamps on the lane leave this layer out (VillageHouses): no wall stops them
 	node.visibility_range_end = (load(HouseRoomTuning.PATH) as HouseRoomTuning).seen_m + mesh.get_aabb().size.length() * 0.5
 	return node
 
@@ -666,16 +669,44 @@ func _lay_inside(inside: HouseShell, root: Node3D, id: String) -> void:
 	room.layers = 1                                      # its own lamps light it, no HouseRoom
 	root.add_child(room)
 	room.owner = root
-	var casts: ArrayMesh = inside.shadow_mesh()
+	_room_shadow(root, room, inside.shadow_mesh(), id + HouseShell.INSIDE_END + "_shadow.res")
+
+
+## What casts a room's shadows, seen by its own lamps and the player's lantern; the sun and the moon leave this layer out in a home.
+func _room_shadow(root: Node3D, room: MeshInstance3D, casts: ArrayMesh, file: String) -> void:
 	if casts == null:
 		return
 	var shade: MeshInstance3D = MeshInstance3D.new()
 	shade.name = "RoomShadow"
-	shade.mesh = _save_res(casts, id + HouseShell.INSIDE_END + "_shadow.res")
+	shade.mesh = _save_res(casts, file)
 	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	shade.visibility_range_end = room.visibility_range_end
+	if room.layers & HouseRoom.RENDER_LAYER != 0:
+		shade.layers = WorldEnvironmentController.SMALL_THINGS_LAYER
 	room.add_child(shade)
 	shade.owner = root
+
+
+## The things in a home's room as one bare mesh: what is made of these materials. Its walls and boards cast nothing into it.
+func _things_of(room: ArrayMesh) -> ArrayMesh:
+	var corners: PackedVector3Array = PackedVector3Array()
+	for s: int in range(room.get_surface_count()):
+		if ROOM_THINGS.has(room.surface_get_material(s).resource_path.get_file().get_basename()):
+			var arrays: Array = room.surface_get_arrays(s)
+			var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var order: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			for i: int in order:
+				corners.append(points[i])
+	if corners.is_empty():
+		return null
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for corner: Vector3 in corners:
+		tool.add_vertex(corner)
+	tool.index()
+	var out: ArrayMesh = tool.commit()
+	out.surface_set_material(0, load(ShadowPieces.PLAIN[BaseMaterial3D.CULL_DISABLED]) as Material)
+	return out
 
 
 ## Thatch is dense and most of it is seen from across the square: its surface carries levels of detail. The kit's walls are

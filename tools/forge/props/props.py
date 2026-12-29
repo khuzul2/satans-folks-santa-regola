@@ -864,6 +864,8 @@ def write(name, thing):
 
 def main(names):
     global PIECE, COUNT
+    from room import ROOM                          # it needs this file's helpers
+    THINGS.update(ROOM)
     kept = np.load(PIECES)
     PIECE = {name: tuple(kept[name + "/" + part].astype(float) for part in ("p", "n", "uv")) for name in {k.split("/")[0] for k in kept.files}}
     COUNT = {}

@@ -46,6 +46,7 @@ func _init() -> void:
 	def.fire = recipe.get("fire", 1.0)
 	def.sky = recipe.get("sky", 1.0)
 	def.ambient = recipe.get("ambient", 1.0)
+	def.yields_m = recipe.get("yields", 0.0)
 	failed += ResourceSaver.save(def, path + ".tres")
 	print("[ROOM] %s saved, errors=%d" % [path, failed])
 	quit(1 if failed != OK else 0)

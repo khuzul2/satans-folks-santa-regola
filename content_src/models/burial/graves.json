@@ -1,0 +1,10 @@
+{
+  "comment": "Recipes of tools/forge/forge_graves.py. x and z in metres from the middle of the pit. heap.rect: the ground it may take (BurialRules.HEAP is the limit of a man's grave); near: where its foot at the pit's side stays.",
+  "items": [
+    {"id": "grave_pit", "budget_triangles": 21000, "params": {"seed": 41, "half": [0.5, 1.1], "deep": 1.5, "heap_side": "x", "mound": 0.24, "wall_step": 0.07, "stones": 34, "roots": 46, "floor_step": 0.052, "floor_over": 0.13, "floor_clods": 60,
+      "rim_step": 0.06, "rim_clods": 90, "heap": {"rect": [0.5, -1.8, 1.75, 3.6], "middle": [1.4, 0.0], "near": 0.60, "half_wide": 0.80, "high": 0.74, "ridge": 0.86}, "heap_step": 0.07, "heap_clods": 190, "heap_steps": [0.12, 0.35, 0.66, 1.0]}},
+    {"id": "common_grave", "budget_triangles": 34000, "params": {"seed": 57, "half": [2.25, 1.1], "deep": 1.6, "heap_side": "z", "wall_step": 0.09, "stones": 60, "roots": 70, "floor_step": 0.08, "floor_over": 0.13, "floor_clods": 110,
+      "rim_step": 0.08, "rim_clods": 150, "heap": {"rect": [-2.7, -3.75, 5.4, 2.65], "middle": [0.0, -2.4], "near": -1.24, "half_wide": 1.20, "high": 1.06, "ridge": 1.45}, "heap_step": 0.09, "heap_clods": 320, "heap_steps": [0.12, 0.35, 0.66, 1.0],
+      "lying": {"most": 60, "single": 12, "buried": 0.45, "aims": 9, "soft": 22}}}
+  ]
+}

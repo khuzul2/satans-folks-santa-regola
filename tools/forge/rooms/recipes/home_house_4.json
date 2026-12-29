@@ -1,0 +1,27 @@
+{
+ "scene": "res://scenes/world/buildings/poi_house_4.tscn",
+ "box": [
+  [
+   -1.7,
+   0.23,
+   -4.7
+  ],
+  [
+   1.7,
+   2.74,
+   -1.3
+  ]
+ ],
+ "ground": 0.05,
+ "grid": [
+  8,
+  6,
+  8
+ ],
+ "hearth": "HouseRoom0",
+ "lamps": [],
+ "fire": 2.5,
+ "sky": 8.0,
+ "ambient": 1.3,
+ "yields": 3.0
+}

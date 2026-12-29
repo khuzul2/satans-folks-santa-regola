@@ -1,0 +1,29 @@
+{
+ "scene": "res://scenes/world/buildings/poi_square_row_5.tscn",
+ "box": [
+  [
+   -2.7,
+   0.23,
+   -6.7
+  ],
+  [
+   2.7,
+   5.74,
+   -1.3
+  ]
+ ],
+ "ground": 0.05,
+ "grid": [
+  11,
+  12,
+  11
+ ],
+ "hearth": "HouseRoom0",
+ "lamps": [
+  "HouseRoom1"
+ ],
+ "fire": 2.5,
+ "sky": 8.0,
+ "ambient": 1.3,
+ "yields": 3.0
+}

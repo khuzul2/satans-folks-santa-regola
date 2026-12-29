@@ -28,6 +28,7 @@ var turned: Vector2 = Vector2.ZERO           # radians the head is off its clip:
 var eyes: Vector2 = Vector2.ZERO             # the same of the eyes in the head
 
 var _host: CombatActor
+var _clip: Dictionary[int, Transform3D] = {}   # neck and head as the clip has them, in the skeleton's space, while they are turned off it
 var _neck: int = -1
 var _head: int = -1
 var _face: Vector3 = Vector3.ZERO            # out of the face, in the head bone's space
@@ -70,7 +71,17 @@ static func mount(host: CombatActor) -> Gaze:
 	out._skin = out._moves.skin() if out._moves != null else null
 	out.active = false
 	host.skeleton.add_child(out)
+	for n: Node in host.skeleton.get_children():
+		var mount_of: ZoneMount = n as ZoneMount
+		if mount_of != null and (mount_of.bone_name == String(NECK) or mount_of.bone_name == String(HEAD)):
+			mount_of.gaze = out
 	return out
+
+
+## Where the clip has the bone while a look turns it off that (world), else `now`. Blows are judged there: a look is seen, it moves nobody
+## out of a blade's way, so fights are what they are without it.
+func unturned(bone: int, now: Transform3D) -> Transform3D:
+	return get_skeleton().global_transform * _clip[bone] if _clip.has(bone) else now
 
 
 static func of(host: CombatActor) -> Gaze:
@@ -164,6 +175,7 @@ func _eyes_at() -> Vector3:
 
 
 func _let_go() -> void:
+	_clip.clear()
 	why = Why.NOTHING
 	turned = Vector2.ZERO
 	_speed = Vector2.ZERO
@@ -203,8 +215,11 @@ func turn(delta: float) -> void:
 	if was > deg_to_rad(tuning.blink_from_deg) and _speed.length() < 0.6 and _moves != null and why != Why.FIGHT:
 		_moves.act(FaceMoves.Move.BLINK, _moves.tuning.blink_close_s)
 	_look(clip, to, looks, delta)
+	_clip.clear()
 	if turned.length() < REST:
 		return
+	_clip[_neck] = sk.get_bone_global_pose(_neck)
+	_clip[_head] = sk.get_bone_global_pose(_head)
 	var way: Vector3 = Basis(up, clip.x + turned.x) * left
 	var whole: Quaternion = (Basis(way, -turned.y) * Basis(up, turned.x)).get_rotation_quaternion()
 	var part: Basis = Basis(Quaternion.IDENTITY.slerp(whole, tuning.neck_share)) * neck

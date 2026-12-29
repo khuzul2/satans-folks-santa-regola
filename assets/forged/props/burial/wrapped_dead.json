@@ -1,0 +1,366 @@
+{
+  "bodies": {
+    "wrapped_dead_a": {
+      "params": {
+        "ankles_apart": 0.104,
+        "arm_l": [
+          [
+            -0.045,
+            0.99,
+            0.135
+          ],
+          [
+            0.9,
+            -0.35,
+            -0.35
+          ],
+          [
+            -0.9,
+            -0.35,
+            0.0
+          ],
+          [
+            0,
+            0,
+            -1
+          ]
+        ],
+        "arm_r": [
+          [
+            0.05,
+            0.945,
+            0.155
+          ],
+          [
+            -0.9,
+            -0.35,
+            -0.35
+          ],
+          [
+            0.9,
+            -0.35,
+            0.0
+          ],
+          [
+            0,
+            0,
+            -1
+          ]
+        ],
+        "bite": 0.09,
+        "body": "en_struck_linen",
+        "chest_tie": 0.13,
+        "folds": 46,
+        "held_at": [
+          -0.52,
+          0.72
+        ],
+        "keep": 0.14,
+        "keep_light": 0.026,
+        "legs_straight": 0.995,
+        "loose": 0.008,
+        "nod": 10,
+        "over_feet": 0.075,
+        "over_head": 0.055,
+        "rests": 0.13,
+        "sag": 0.105,
+        "seed": 11,
+        "size": 0.955,
+        "stiff": 0.8,
+        "stitch": 0.045,
+        "taut": 0.75,
+        "taut_head": 0.4,
+        "toes_down": 38,
+        "toes_out": 14,
+        "too_large": 0.09,
+        "turn": 0,
+        "turns": {
+          "ankles": 3,
+          "chest": 2,
+          "knees": 2
+        },
+        "weave": 0.32
+      },
+      "parts": {
+        "wrapped_dead_a": {
+          "bytes": 385976,
+          "high": [
+            0.2422,
+            0.2193,
+            1.0164
+          ],
+          "low": [
+            -0.2457,
+            -0.1481,
+            -1.0002
+          ],
+          "triangles": 8576,
+          "vertices": 4502
+        },
+        "wrapped_dead_a_light": {
+          "bytes": 53976,
+          "high": [
+            0.2425,
+            0.223,
+            0.9661
+          ],
+          "low": [
+            -0.2472,
+            -0.1427,
+            -0.9493
+          ],
+          "triangles": 1163,
+          "vertices": 591
+        }
+      },
+      "ties": {
+        "ankles": 0.6815,
+        "chest": -0.3139,
+        "knees": 0.3314
+      }
+    },
+    "wrapped_dead_b": {
+      "params": {
+        "ankles_apart": 0.104,
+        "arm_l": [
+          [
+            0.235,
+            0.83,
+            0.02
+          ],
+          [
+            0.8,
+            -0.2,
+            -0.5
+          ],
+          [
+            0.05,
+            -1,
+            0.05
+          ],
+          [
+            -1,
+            0,
+            0
+          ]
+        ],
+        "arm_r": [
+          [
+            -0.235,
+            0.84,
+            0.03
+          ],
+          [
+            -0.8,
+            -0.2,
+            -0.5
+          ],
+          [
+            -0.05,
+            -1,
+            0.05
+          ],
+          [
+            1,
+            0,
+            0
+          ]
+        ],
+        "bite": 0.09,
+        "body": "en_struck_linen",
+        "chest_tie": 0.13,
+        "folds": 46,
+        "held_at": [
+          -0.52,
+          0.72
+        ],
+        "keep": 0.14,
+        "keep_light": 0.026,
+        "legs_straight": 0.975,
+        "loose": 0.008,
+        "nod": 4,
+        "over_feet": 0.075,
+        "over_head": 0.055,
+        "rests": 0.13,
+        "sag": 0.105,
+        "seed": 23,
+        "size": 0.905,
+        "stiff": 0.5,
+        "stitch": 0.045,
+        "taut": 0.75,
+        "taut_head": 0.4,
+        "toes_down": 30,
+        "toes_out": 6,
+        "too_large": 0.08,
+        "turn": 24,
+        "turns": {
+          "ankles": 3,
+          "chest": 2,
+          "knees": 2
+        },
+        "weave": 0.32
+      },
+      "parts": {
+        "wrapped_dead_b": {
+          "bytes": 381892,
+          "high": [
+            0.2578,
+            0.2083,
+            0.9545
+          ],
+          "low": [
+            -0.274,
+            -0.1451,
+            -0.9393
+          ],
+          "triangles": 8504,
+          "vertices": 4456
+        },
+        "wrapped_dead_b_light": {
+          "bytes": 53844,
+          "high": [
+            0.2543,
+            0.2036,
+            0.9031
+          ],
+          "low": [
+            -0.2709,
+            -0.1442,
+            -0.8892
+          ],
+          "triangles": 1162,
+          "vertices": 590
+        }
+      },
+      "ties": {
+        "ankles": 0.6475,
+        "chest": -0.2735,
+        "knees": 0.3303
+      }
+    },
+    "wrapped_dead_c": {
+      "params": {
+        "ankles_apart": 0.104,
+        "arm_l": [
+          [
+            -0.1,
+            1.24,
+            0.15
+          ],
+          [
+            0.9,
+            -0.5,
+            -0.1
+          ],
+          [
+            -0.85,
+            0.5,
+            0.0
+          ],
+          [
+            0,
+            0,
+            -1
+          ]
+        ],
+        "arm_r": [
+          [
+            0.1,
+            1.2,
+            0.17
+          ],
+          [
+            -0.9,
+            -0.5,
+            -0.1
+          ],
+          [
+            0.85,
+            0.5,
+            0.0
+          ],
+          [
+            0,
+            0,
+            -1
+          ]
+        ],
+        "bite": 0.09,
+        "body": "en_struck_linen",
+        "chest_tie": 0.16,
+        "folds": 46,
+        "held_at": [
+          -0.52,
+          0.72
+        ],
+        "keep": 0.14,
+        "keep_light": 0.026,
+        "legs_straight": 0.995,
+        "loose": 0.008,
+        "nod": 14,
+        "over_feet": 0.075,
+        "over_head": 0.055,
+        "rests": 0.13,
+        "sag": 0.105,
+        "seed": 37,
+        "size": 0.975,
+        "stiff": 0.8,
+        "stitch": 0.045,
+        "taut": 0.75,
+        "taut_head": 0.4,
+        "toes_down": 44,
+        "toes_out": 20,
+        "too_large": 0.09,
+        "turn": -10,
+        "turns": {
+          "ankles": 3,
+          "chest": 2,
+          "knees": 2
+        },
+        "weave": 0.32
+      },
+      "parts": {
+        "wrapped_dead_c": {
+          "bytes": 387296,
+          "high": [
+            0.286,
+            0.2393,
+            1.0352
+          ],
+          "low": [
+            -0.2855,
+            -0.1475,
+            -1.0203
+          ],
+          "triangles": 8594,
+          "vertices": 4514
+        },
+        "wrapped_dead_c_light": {
+          "bytes": 54352,
+          "high": [
+            0.2843,
+            0.2377,
+            0.9879
+          ],
+          "low": [
+            -0.2895,
+            -0.1418,
+            -0.9703
+          ],
+          "triangles": 1162,
+          "vertices": 589
+        }
+      },
+      "ties": {
+        "ankles": 0.6968,
+        "chest": -0.2993,
+        "knees": 0.3274
+      }
+    }
+  },
+  "budget_triangles": 9000,
+  "id": "wrapped_dead",
+  "kind": "made",
+  "triangles": 8594,
+  "units": "metres, Y up, the head at -Z (Godot)"
+}

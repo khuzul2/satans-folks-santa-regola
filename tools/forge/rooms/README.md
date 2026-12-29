@@ -19,3 +19,12 @@ metre apart; `hearth` is the lamp that flickers most and `lamps` the others, who
 `ground` (a height) lays dark earth under a building whose floor is loose slabs, so that no daylight comes in from below, and `box` then starts above the slabs;
 `fire`, `sky` and `ambient` weigh the lamps' bounce, the daylight and the flat light that stays against `content/light/room_bounce.tres`.
 Bake again after walls, windows or the main lamp have moved. What a wall gives back is set in `ALBEDO` in bake_room.py.
+
+## The village's homes
+
+`python3 tools/forge/rooms/home_recipes.py` writes the recipes `home_<id>.json` of all 18 homes from the baked houses; steps 1 to 3 then
+run as above, and `tools/world/village_houses.gd` hangs the `RoomBounce` into each house when it is authored. Two storeys share one grid.
+`yields` (metres) lets a home give way to the inn, the church and the smithy for whoever stands outside, and `skip` leaves out what stands open by day (the door's leaf of a house whose
+shutters are closed). While a room has its baked light, `HouseRoom` turns its flat daylight down and lets candle or hearth cast shadows; casters
+are only the `RoomShadow` pieces on the layer of small things, which sun and moon leave out.
+After a change of a room's furniture: author and bake the houses, then steps 1 to 3, then `tools/world/bake_village.sh`.

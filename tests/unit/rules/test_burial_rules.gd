@@ -38,30 +38,25 @@ func test_the_game_books_only_the_players_kills_and_saves_them() -> void:
 func test_the_morning_after_and_only_then() -> void:
 	var d: Dictionary[StringName, int] = _deaths(2, BurialRules.Kind.OTHER)
 	assert_false(BurialRules.is_time(d, 2, 8.0), "not the same day")
-	assert_false(BurialRules.is_time(d, 3, 6.4))
-	assert_true(BurialRules.is_time(d, 3, 6.5))
-	assert_true(BurialRules.is_time(d, 3, 9.4))
-	assert_false(BurialRules.is_time(d, 3, 9.5))
+	assert_false(BurialRules.is_time(d, 3, 4.9), "the night before")
+	assert_true(BurialRules.is_time(d, 3, 5.0), "the dead laid out, the diggers set out")
+	assert_true(BurialRules.is_time(d, 3, 11.4))
+	assert_false(BurialRules.is_time(d, 3, 11.5), "all over before Sext")
 	assert_false(BurialRules.is_time(d, 4, 8.0))
 
 
-func test_one_cross_for_each_morning_and_after_three_no_more_burials() -> void:
+func test_one_cross_for_each_morning_and_sixteen_graves() -> void:
 	var d: Dictionary[StringName, int] = _deaths(1, BurialRules.Kind.OTHER)
 	BurialRules.record(d, 1, BurialRules.Kind.VILLAGER)
 	assert_eq(BurialRules.crosses(d, 2, 8.0), 0, "while they stand at the grave")
-	assert_eq(BurialRules.crosses(d, 2, 9.5), 1)
+	assert_eq(BurialRules.crosses(d, 2, 10.6), 1, "filled")
 	assert_eq(BurialRules.crosses(d, 3, 2.0), 1, "the night of the next day")
 	assert_eq(BurialRules.crosses(d, 2, 1.0), 1, "after midnight of that day")
 	assert_eq(BurialRules.crosses(d, 9, 8.0), 1, "it stays")
-	for day: int in range(2, 12):
+	for day: int in range(2, 30):
 		BurialRules.record(d, day, BurialRules.Kind.OTHER)
-	assert_eq(BurialRules.crosses(d, 30, 8.0), BurialRules.MAX_CROSSES)
-	var full: Dictionary[StringName, int] = {}
-	for day: int in range(1, 4):
-		BurialRules.record(full, day, BurialRules.Kind.VILLAGER)
-	assert_true(BurialRules.is_time(full, 4, 8.0), "the third")
-	BurialRules.record(full, 4, BurialRules.Kind.VILLAGER)
-	assert_false(BurialRules.is_time(full, 5, 8.0), "every plot is filled: no fourth")
+	assert_eq(BurialRules.crosses(d, 60, 8.0), 16)
+	assert_true(BurialRules.is_time(d, 30, 8.0), "with every plot filled the common grave still takes them")
 
 
 func test_the_same_morning_looks_the_same() -> void:
@@ -146,14 +141,12 @@ func test_the_old_graves_are_read_from_the_builders_list() -> void:
 	for entry: Variant in JsonUtil.get_array(data, "graves"):
 		var g: Dictionary = entry
 		var foot: Vector2 = Vector2(JsonUtil.get_float(g, "x"), JsonUtil.get_float(g, "z"))
-		if foot.x >= 0.0:
-			continue
 		west += 1
 		var yaw: float = deg_to_rad(JsonUtil.get_float(g, "yaw"))
 		for along: float in [0.0, 1.15, 2.1]:
 			var p: Vector2 = foot + Vector2(sin(yaw), cos(yaw)) * along
 			assert_true(props.any(func(r: Rect2) -> bool: return r.has_point(p)), "the grave at %s is kept free at %s" % [foot, p])
-	assert_true(west >= 5, "old graves on the burials' side (%d)" % west)
+	assert_true(west >= 25, "all the old graves of the yard (%d)" % west)
 	assert_eq(BurialDirector.old_graves().size(), west)
 	assert_false(props.any(func(r: Rect2) -> bool: return r.has_point(BurialRules.PLOTS[0])), "the first plot itself is free")
 
@@ -183,3 +176,174 @@ func test_heads_turn_a_little_and_the_shoulders_come_along() -> void:
 	assert_almost(BurialRules.head_yaw_deg(-150.0), 0.0)
 	assert_almost(BurialRules.turn_delay_s(0, 8), 0.0)
 	assert_almost(BurialRules.turn_delay_s(7, 8) + BurialRules.TURN_ONE_S, BurialRules.TURN_SPREAD_S)
+
+
+func _counts(deaths: Dictionary[StringName, int], counts: Dictionary[StringName, int], day: int, n: int) -> void:
+	for i: int in range(n):
+		BurialRules.count_death(deaths, counts, day, BurialRules.Kind.VILLAGER)
+		BurialRules.record(deaths, day, BurialRules.Kind.VILLAGER)
+
+
+func test_the_game_counts_the_dead_of_each_day_and_an_old_save_reads_one() -> void:
+	Game.new_game(4)
+	for i: int in range(3):
+		Game.kill_npc(StringName("en_villager#%d" % (600 + i)), &"player", 0)
+	Game.kill_npc(&"en_wolf_timber#1", &"player", 0)
+	var day: int = Clock.day()
+	assert_eq(BurialRules.count_on(Game.state.valley.burial_days, Game.state.valley.burial_counts, day), 3)
+	var back: ValleyState = ValleyState.from_dict(Game.state.valley.to_dict())
+	assert_eq(back.burial_counts, Game.state.valley.burial_counts)
+	var old: Dictionary = Game.state.valley.to_dict()
+	old.erase("burial_counts")
+	back = ValleyState.from_dict(old)
+	assert_eq(BurialRules.count_on(back.burial_days, back.burial_counts, day), 1, "one a day")
+	assert_eq(BurialRules.count_on(back.burial_days, back.burial_counts, day + 1), 0)
+	Game.state.valley.burial_counts.clear()
+	Game.kill_npc(&"en_villager#610", &"player", 0)
+	assert_eq(BurialRules.count_on(Game.state.valley.burial_days, Game.state.valley.burial_counts, day), 2, "old save, then one more")
+
+
+func test_one_has_a_grave_and_the_rest_go_to_the_common_grave() -> void:
+	var d: Dictionary[StringName, int] = {}
+	var c: Dictionary[StringName, int] = {}
+	_counts(d, c, 1, 1)
+	_counts(d, c, 2, 3)
+	_counts(d, c, 3, 8)
+	var f: BurialRules.Facts = BurialRules.facts(d, c, 2)
+	assert_eq([f.grave, f.extras, f.common_before, f.common_existed], [0, 0, 0, false])
+	f = BurialRules.facts(d, c, 3)
+	assert_eq([f.grave, f.extras, f.common_before], [1, 2, 0], "the second day, within the first three graves too")
+	f = BurialRules.facts(d, c, 4)
+	assert_eq([f.grave, f.extras, f.common_before, f.common_existed], [2, 7, 2, true])
+	for day: int in range(4, 20):
+		_counts(d, c, day, 1)
+	f = BurialRules.facts(d, c, 16 + 1)
+	assert_eq(f.grave, 15, "the sixteenth grave")
+	f = BurialRules.facts(d, c, 16 + 2)
+	assert_eq([f.grave, f.extras], [-1, 1], "all sixteen are taken: into the common grave")
+
+
+func test_digging_burial_and_filling_go_by_the_hour() -> void:
+	var t: BurialTuning = BurialRules.tuning()
+	for g: int in range(3):
+		assert_eq(BurialRules.pit_depth(g, 6.0), 1.0, "the three of old are open in the morning")
+	assert_eq(BurialRules.pit_depth(3, t.dig_start_hour), 0.0)
+	var last: float = 0.0
+	for k: int in range(1, 27):
+		var depth: float = BurialRules.pit_depth(3, 6.4 + 0.1 * float(k))
+		assert_true(depth >= last, "only deeper")
+		last = depth
+	assert_eq(last, 1.0, "done at nine")
+	assert_almost(BurialRules.pit_depth(3, lerpf(t.dig_start_hour, t.dig_end_hour, 0.5)), 0.35, 0.001, "knee deep half way")
+	assert_eq(BurialRules.pit_fill(t.mourners_leave_hour), 0.0)
+	assert_eq(BurialRules.pit_fill(t.filled_hour), 1.0)
+	assert_false(BurialRules.lowered(9.8))
+	assert_true(BurialRules.lowered(10.0))
+
+
+func test_the_common_grave_fills_one_after_another_and_never_closes() -> void:
+	var d: Dictionary[StringName, int] = {}
+	var c: Dictionary[StringName, int] = {}
+	_counts(d, c, 1, 9)
+	var f: BurialRules.Facts = BurialRules.facts(d, c, 2)      # its first morning: dug at once, before Mass
+	assert_eq(BurialRules.common_depth(f, 6.0), 0.0)
+	assert_eq(BurialRules.common_depth(f, 9.0), 1.0)
+	assert_eq(BurialRules.common_dead(f, 10.6), 0)
+	var seen: Array[int] = []
+	for k: int in range(91):
+		var n: int = BurialRules.common_dead(f, 10.6 + 0.01 * float(k))
+		if seen.is_empty() or seen[seen.size() - 1] != n:
+			seen.append(n)
+	assert_eq(seen, [0, 1, 2, 3, 4, 8], "four with somebody looking, the rest at the end")
+	assert_true(BurialRules.second_pair(f), "eight for the common grave: two more come for it")
+	assert_eq(BurialRules.common_earth(f, 11.0), 0.0)
+	assert_eq(BurialRules.common_earth(f, 11.5), 1.0)
+	_counts(d, c, 2, 2)
+	f = BurialRules.facts(d, c, 3)
+	assert_eq(BurialRules.common_depth(f, 6.0), 1.0, "open for good")
+	assert_eq(BurialRules.common_dead(f, 10.6), 8)
+	assert_eq(BurialRules.common_dead(f, 11.5), 9)
+
+
+func _cand(id: StringName, male: bool, house: StringName = &"h") -> BurialRules.Candidate:
+	var out: BurialRules.Candidate = BurialRules.Candidate.new()
+	out.id = id
+	out.male = male
+	out.house = house
+	return out
+
+
+func test_who_digs() -> void:
+	var all: Array[BurialRules.Candidate] = [_cand(&"a", true, &"mourning"), _cand(&"b", true), _cand(&"c", true), _cand(&"w", false)]
+	for bad: StringName in [&"named", &"child", &"mother", &"watch"]:
+		var x: BurialRules.Candidate = _cand(bad, true)
+		x.named = bad == &"named"
+		x.grown = bad != &"child"
+		x.mother = bad == &"mother"
+		x.watch = bad == &"watch"
+		all.append(x)
+	var dead: Array[StringName] = [&"mourning"]
+	for seed_value: int in range(30):
+		var order: Array[StringName] = BurialRules.choose_diggers(all, dead, seed_value, 3)
+		assert_eq(order.size(), 3, "men only, and no named, child, mother or watchman")
+		assert_false(order.has(&"w"))
+		assert_eq(order[2], &"a", "the mourning house last")
+		assert_eq(order, BurialRules.choose_diggers(all, dead, seed_value, 3), "the same for the same save and day")
+	var women: Array[BurialRules.Candidate] = [_cand(&"w", false), _cand(&"v", false)]
+	assert_eq(BurialRules.choose_diggers(women, dead, 1, 1).size(), 2, "women where there is no man")
+	assert_eq(BurialRules.choose_diggers([_cand(&"b", true), _cand(&"w", false)] as Array[BurialRules.Candidate], dead, 1, 1), [&"b"] as Array[StringName], "one digger")
+	assert_eq(BurialRules.choose_diggers([] as Array[BurialRules.Candidate], dead, 1, 1).size(), 0)
+
+
+func test_the_sixteen_graves_lie_apart_and_inside_the_yard() -> void:
+	var t: BurialTuning = BurialRules.tuning()
+	assert_eq(t.later_sites.size(), 13)
+	var pits: Array[Rect2] = []
+	for k: int in range(t.plots):
+		var s: BurialRules.Site = BurialRules.site(k)
+		var pit: Rect2 = BurialRules.old_ground(s)
+		for other: Rect2 in pits:
+			assert_false(other.grow(-0.02).intersects(Rect2(s.at - Vector2(0.45, 0.9), Vector2(0.9, 1.8))), "grave %d on an older one" % k)
+		if not s.old:
+			assert_true(t.yard.has_point(s.at), "grave %d inside the yard" % k)
+			assert_false(t.nave.grow(0.3).has_point(s.at), "grave %d in the church" % k)
+		pits.append(pit)
+	var c: BurialRules.Site = BurialRules.common_site()
+	var common: Rect2 = Rect2(c.at - Vector2(2.3, 1.2), Vector2(4.6, 2.4))
+	assert_true(t.yard.encloses(common), "the common grave inside the yard")
+	for k: int in range(t.plots):
+		assert_false(common.intersects(pits[k]), "grave %d and the common grave" % k)
+
+
+func test_every_grave_has_room_for_its_mourners() -> void:
+	var props: Array[Rect2] = BurialDirector.props()
+	var olds: Array[Rect2] = BurialDirector.old_graves()
+	for k: int in range(-1, BurialRules.tuning().plots):
+		for seed_value: int in range(10):
+			var plan: Array[BurialRules.Mourner] = BurialRules.plan(seed_value, 2, BurialRules.Kind.VILLAGER, k, props)
+			assert_true(plan.size() >= (7 if k >= 3 else 5), "grave %d seed %d: %d" % [k, seed_value, plan.size()])
+			for m: BurialRules.Mourner in plan:
+				assert_false(olds.any(func(r: Rect2) -> bool: return r.has_point(m.spot)), "grave %d: a mourner on an old grave at %s" % [k, m.spot])
+
+
+## ...and nobody who digs stands in an old cross or mound, at any of the later graves.
+func test_the_diggers_stand_clear_of_the_old_graves() -> void:
+	var olds: Array[Rect2] = BurialDirector.old_graves()
+	for k: int in range(3, 16):
+		var s: BurialRules.Site = BurialRules.site(k)
+		var spots: Array[Vector2] = [BurialCrew.REST_A, BurialCrew.REST_B, Vector2(-1.15, -0.6), Vector2(-1.15, 0.6)]
+		for stand: Vector3 in GravePit.STANDS.values():
+			spots.append(Vector2(stand.x, stand.y))
+		for spot: Vector2 in spots:
+			var at: Vector2 = s.to_yard(spot)
+			assert_false(olds.any(func(r: Rect2) -> bool: return r.has_point(at)), "grave %d: a digger in an old grave at %s" % [k + 1, spot])
+
+
+func test_a_walk_goes_round_an_open_pit() -> void:
+	var rect: Rect2 = Rect2(-1.0, -1.0, 2.0, 2.0)
+	var way: PackedVector2Array = BurialRules.around(PackedVector2Array([Vector2(-4.0, 0.2), Vector2(4.0, 0.2)]), [rect] as Array[Rect2])
+	assert_true(way.size() > 2)
+	for i: int in range(way.size() - 1):
+		assert_false(BurialRules.crosses_rect(way[i], way[i + 1], rect), "leg %d through the pit" % i)
+	var clear: PackedVector2Array = PackedVector2Array([Vector2(-4.0, 3.0), Vector2(4.0, 3.0)])
+	assert_eq(BurialRules.around(clear, [rect] as Array[Rect2]), clear)

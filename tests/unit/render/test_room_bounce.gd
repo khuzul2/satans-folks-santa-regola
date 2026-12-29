@@ -6,6 +6,8 @@ const ROOMS: Dictionary[String, String] = {
 	"res://scenes/world/buildings/poi_church.tscn": "res://content/light/bounce_church.tres",
 	"res://scenes/world/buildings/poi_smith.tscn": "res://content/light/bounce_smithy.tres",
 }
+const HOMES: String = "res://content/light/bounce_home_%s.tres"
+const BUILDINGS: String = "res://scenes/world/buildings/"
 const DEF: String = "res://content/light/bounce_inn.tres"
 const NIGHT: float = 0.0
 const NOON: float = 12.0
@@ -92,6 +94,41 @@ func test_an_eye_outside_is_told_by_side() -> void:
 	RoomBounce.step(_tree(), _middle(room) + Vector3(0.0, 0.0, half.z + 1.0), NIGHT)
 	beyond = RoomBounce.written[&"g_room_eye"]
 	assert_true(beyond.is_equal_approx(Vector3(0.0, 0.0, 1.0)), "one metre before the front: %s" % beyond)
+
+
+## Two rooms close together: within one all of its light shows, between them none of either, so that nothing jumps where they change.
+func test_the_light_changes_hands_between_two_rooms() -> void:
+	var a: RoomBounce = _house(Vector3.ZERO)
+	var b: RoomBounce = _house(Vector3(a.def.box.size.x + 6.0, 0.0, 0.0))
+	var between: Vector3 = (_middle(a) + _middle(b)) * 0.5
+	RoomBounce.step(_tree(), _middle(a), NIGHT)
+	assert_almost(RoomBounce.share_of(a.get_parent()), 1.0, 0.001, "in the first")
+	assert_almost(RoomBounce.share_of(b.get_parent()), 0.0, 0.001, "the other shows nothing")
+	RoomBounce.step(_tree(), between - Vector3(0.05, 0.0, 0.0), NIGHT)
+	assert_true(RoomBounce.share_of(a.get_parent()) < 0.05, "half way: %f" % RoomBounce.share_of(a.get_parent()))
+	var ambient: Vector2 = RoomBounce.written[&"g_room_ambient"]
+	assert_almost(ambient.x, 1.0, 0.05, "the flat light is back")
+	RoomBounce.step(_tree(), between - Vector3(2.0, 0.0, 0.0), NIGHT)
+	assert_almost(RoomBounce.share_of(a.get_parent()), 1.0, 0.001, "a metre before the first")
+
+
+func test_every_home_has_its_light() -> void:
+	var homes: int = 0
+	for file: String in DirAccess.get_files_at(BUILDINGS):
+		if not file.ends_with("_room.res"):
+			continue
+		homes += 1
+		var id: String = file.trim_suffix("_room.res")
+		var house: Node3D = (load(BUILDINGS + id + ".tscn") as PackedScene).instantiate() as Node3D
+		_houses.append(house)
+		var room: RoomBounce = house.get_node_or_null(^"RoomBounce") as RoomBounce
+		assert_not_null(room, id)
+		assert_eq(room.def, load(HOMES % id.trim_prefix("poi_")) as RoomBounceDef, id)
+		for path: NodePath in room.def.lamps + ([room.def.hearth] as Array[NodePath]):
+			assert_true(path.is_empty() or house.get_node_or_null(path) is HouseRoom, "%s: %s" % [id, path])
+		var volume: InsideVolume = house.get_node(^"InsideVolume") as InsideVolume
+		assert_true(AABB(volume.position - volume.size * 0.5, volume.size).encloses(room.def.box), "%s: within its walls" % id)
+	assert_true(homes >= 17, "%d homes" % homes)
 
 
 func test_no_room_within_reach_writes_no_room() -> void:

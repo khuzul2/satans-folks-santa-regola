@@ -250,6 +250,7 @@ locale/translations=PackedStringArray("res://content_src/text/integrator.en.tran
 3d_physics/layer_6="door"
 3d_physics/layer_7="water"
 3d_physics/layer_25="sight"
+3d_physics/layer_26="pit"
 
 [physics]
 
@@ -264,6 +265,18 @@ limits/global_shader_variables/buffer_size=262144
 
 [shader_globals]
 
+g_pit_box={
+"type": "mat4",
+"value": Projection(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+g_pit_turn={
+"type": "mat4",
+"value": Projection(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+g_pit_count={
+"type": "float",
+"value": 0.0
+}
 g_room_bounce={
 "type": "sampler3D",
 "value": ""

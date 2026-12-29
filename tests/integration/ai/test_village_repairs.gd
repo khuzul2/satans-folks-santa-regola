@@ -204,13 +204,18 @@ func test_a_mourner_turns_the_head_by_the_body_worn() -> void:
 		assert_almost(BurialRules.head_yaw_deg(90.0, body, &"en_folk_keeper"), HOODED_MAX)
 		assert_almost(BurialRules.head_yaw_deg(90.0, body, &"en_villager_film"), BARE_MAX)
 	assert_almost(BurialRules.spine_yaw_deg(40.0, 0, &"en_folk_keeper"), 15.0)
-	var d: VillageDirector = await _village(7.0)
+	var d: VillageDirector = await _village(9.6)        # after Mass: they walk up to the grave
 	var burial: BurialDirector = tree.get_first_node_in_group(BurialDirector.GROUP) as BurialDirector
 	assert_not_null(burial, "the village has its burial")
 	if burial == null:
 		return
 	BurialRules.forced = 1
-	await frames(120)
+	Engine.time_scale = 4.0
+	for i: int in range(900):
+		if burial.mourners.size() >= 3:
+			break
+		await frames(1)
+	Engine.time_scale = 1.0
 	var checked: int = 0
 	for i: int in range(burial.mourners.size()):
 		var model: String = burial.mourners[i].model_root.scene_file_path.get_file()

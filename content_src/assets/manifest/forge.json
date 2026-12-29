@@ -1662,6 +1662,78 @@
       ]
     },
     {
+      "id": "clips_burial",
+      "source": "mocap",
+      "script": "tools/forge/burial_clips.py",
+      "recipe": "python3 tools/forge/burial_clips.py; godot --headless --path . res://tools/import/enemy_clip_libraries.tscn -- --burial",
+      "purpose": "Villagers who dig a grave above the ground and down in it, lean on the spade, climb out and fill it in (each spade clip also thrown to the other side, <clip>_R), and who lift, carry, lower on ropes and swing a wrapped dead in pairs (<act>_Head, <act>_Feet). Written by hand: the spade and the dead are keyed, arms, legs and trunk solved to them; only the feet and the hips' sway of Carry_* are the recorded Villager_Walk_Rec (entry recorded_moves) with shorter steps. villager_clips.res contains the clips too, villager_burial_tracks.res the tables of what the hands hold",
+      "recordings": [
+        {
+          "page": "http://mocap.cs.cmu.edu",
+          "author": "Carnegie Mellon University Graphics Lab",
+          "license": "CMU",
+          "credit_line": "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.",
+          "takes": [
+            "07_04"
+          ],
+          "bvh_conversion": "https://github.com/una-dinosauria/cmu-mocap"
+        }
+      ],
+      "files": [
+        "assets/forged/characters/clips/villager_burial.json",
+        "assets/forged/characters/clips/villager_burial_tracks.res"
+      ]
+    },
+    {
+      "id": "burial_graves",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/forge_graves.py",
+      "purpose": "A man's grave and the common grave, dug and filled while one looks: cut walls with roots and stones, floor, crumbled rim and spoil heap with their blend shapes, and how sixty dead come to lie (scenes/props/burial/grave_pit.tscn, common_grave.tscn)",
+      "recipe": "content_src/models/burial/graves.json",
+      "source_material": "written by hand; seeded numpy noise; no outside source. Wears the project's own materials (mat_grave_earth, mat_grave_stone, held/mat_held_wood, held/mat_held_rust), which use its own painted textures",
+      "files": [
+        "assets/forged/props/burial/grave_pit.glb",
+        "assets/forged/props/burial/grave_pit.json",
+        "assets/forged/props/burial/common_grave.glb",
+        "assets/forged/props/burial/common_grave.json",
+        "assets/forged/props/burial/common_grave_lying.tres"
+      ]
+    },
+    {
+      "id": "burial_wrapped_dead",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/forge_wrapped_dead.py",
+      "purpose": "The village's dead sewn into coarse linen and tied, three bodies, each near and light, with the blend shape sag (scenes/props/burial/wrapped_dead.tscn)",
+      "recipe": "content_src/models/burial/wrapped_dead.json",
+      "source_material": "the body under the linen is en_struck_linen of this project (MakeHuman base mesh, CC0); the linen is laid out by the script and settled by Blender's cloth solver. Its two materials (mat_shroud, mat_shroud_cord) use the project's own painted texture tex_cloth",
+      "files": [
+        "assets/forged/props/burial/wrapped_dead_a.glb",
+        "assets/forged/props/burial/wrapped_dead_a_light.glb",
+        "assets/forged/props/burial/wrapped_dead_b.glb",
+        "assets/forged/props/burial/wrapped_dead_b_light.glb",
+        "assets/forged/props/burial/wrapped_dead_c.glb",
+        "assets/forged/props/burial/wrapped_dead_c_light.glb",
+        "assets/forged/props/burial/wrapped_dead.json"
+      ]
+    },
+    {
+      "id": "burial_tools",
+      "source": "made",
+      "source_licence": "CC0",
+      "script": "tools/forge/forge_burial_tools.py",
+      "purpose": "The gravediggers' wooden spade with its iron shoe and the earth on it, and the hand bier (scenes/props/burial/spade_held.tscn, hand_bier.tscn)",
+      "recipe": "content_src/models/burial/burial_tools.json",
+      "source_material": "written by hand; seeded numpy noise; no outside source. Wears the project's own materials (mat_grave_earth, mat_grave_stone, held/mat_held_wood, held/mat_held_rust), which use its own painted textures",
+      "files": [
+        "assets/forged/props/burial/grave_spade.glb",
+        "assets/forged/props/burial/grave_spade.json",
+        "assets/forged/props/burial/hand_bier.glb",
+        "assets/forged/props/burial/hand_bier.json"
+      ]
+    },
+    {
       "id": "village_cradle",
       "source": "made",
       "source_licence": "CC0",
@@ -3700,7 +3772,7 @@
       "id": "prop_village",
       "source": "made",
       "source_licence": "CC0",
-      "purpose": "Things of the village that stand in for the kits' crude ones (VillageProps): barrels, buckets, crates, baskets, sacks, firewood, logs, stalls, carts, sheaves and straw, the well of the square; metres, origin at the foot",
+      "purpose": "Things of the village that stand in for the kits' crude ones (VillageProps): barrels, buckets, crates, baskets, sacks, firewood, logs, stalls, carts, sheaves and straw, the well of the square, the furniture, hearth and joists of the homes (room.py); metres, origin at the foot",
       "script": "tools/forge/props/props.py",
       "recipe": "python3 tools/forge/props/props.py",
       "source_material": "https://polyhaven.com/a/wine_barrel_01; https://polyhaven.com/a/wooden_bucket_01; https://polyhaven.com/a/wooden_bucket_02; https://polyhaven.com/a/wicker_basket_01; https://polyhaven.com/a/wooden_stool_02; https://polyhaven.com/a/ceramic_vase_02; https://polyhaven.com/a/ceramic_pot; https://polyhaven.com/a/rusted_spade_01; https://polyhaven.com/a/food_apple_01; https://polyhaven.com/a/sweet_potato; https://polyhaven.com/a/wooden_bowl_02; https://polyhaven.com/a/pine_bark; https://polyhaven.com/a/rough_wood; https://polyhaven.com/a/hessian_230; https://polyhaven.com/a/rusty_metal_02; https://polyhaven.com/a/rock_boulder_dry (all CC0); boards, logs, sacks, cloth, stones and straw shaped by script",
@@ -3727,6 +3799,17 @@
         "assets/forged/props/village/market_stall.glb",
         "assets/forged/props/village/plank_stack.glb",
         "assets/forged/props/village/pot.glb",
+        "assets/forged/props/village/room_beam_10.glb",
+        "assets/forged/props/village/room_beam_4.glb",
+        "assets/forged/props/village/room_beam_6.glb",
+        "assets/forged/props/village/room_beam_8.glb",
+        "assets/forged/props/village/room_bed.glb",
+        "assets/forged/props/village/room_bench.glb",
+        "assets/forged/props/village/room_chest.glb",
+        "assets/forged/props/village/room_hearth.glb",
+        "assets/forged/props/village/room_shelf.glb",
+        "assets/forged/props/village/room_table.glb",
+        "assets/forged/props/village/room_table_small.glb",
         "assets/forged/props/village/rope_coil.glb",
         "assets/forged/props/village/sack_full.glb",
         "assets/forged/props/village/sack_one.glb",

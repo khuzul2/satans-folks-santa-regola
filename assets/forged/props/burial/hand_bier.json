@@ -1,0 +1,33 @@
+{
+  "budget_triangles": 2500,
+  "bytes": 77456,
+  "id": "hand_bier",
+  "kind": "made",
+  "params": {
+    "deck": 0.25,
+    "deck_long": 1.66,
+    "deck_wide": 0.88,
+    "feet_at": 0.74,
+    "long": 2.7,
+    "poles_apart": 0.64,
+    "seed": 8,
+    "slats": 9
+  },
+  "parts": {
+    "Bier": {
+      "high": [
+        0.468,
+        0.247,
+        1.35
+      ],
+      "low": [
+        -0.468,
+        -0.014,
+        -1.35
+      ],
+      "triangles": 1364
+    }
+  },
+  "triangles": 1364,
+  "units": "metres, Y up (Godot)"
+}

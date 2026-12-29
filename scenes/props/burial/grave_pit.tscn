@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/props/burial/grave_pit.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://assets/forged/props/burial/grave_pit.glb" id="2_earth"]
+[ext_resource type="PackedScene" path="res://scenes/props/burial/wrapped_dead.tscn" id="3_dead"]
+
+[node name="GravePit" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Earth" parent="." instance=ExtResource("2_earth")]
+
+[node name="Dead" parent="." instance=ExtResource("3_dead")]
+visible = false

@@ -6,6 +6,7 @@ extends BoneAttachment3D
 ## rotation and the mean of the bone's scale, so the shape sizes are what the zone builder baked and the scale is uniform.
 
 var zone: Node3D
+var gaze: Gaze = null                 # what turns this bone after the clip (CombatActor), or null
 
 
 func _physics_process(_delta: float) -> void:
@@ -15,7 +16,7 @@ func _physics_process(_delta: float) -> void:
 func sync_zone() -> void:
 	if zone == null or not is_instance_valid(zone) or not is_inside_tree():
 		return
-	var xf: Transform3D = global_transform
+	var xf: Transform3D = gaze.unturned(bone_idx, global_transform) if is_instance_valid(gaze) else global_transform
 	var det: float = absf(xf.basis.determinant())
 	var uniform: float = pow(det, 1.0 / 3.0) if det > 0.000001 else 1.0
 	zone.global_transform = Transform3D(xf.basis.orthonormalized().scaled(Vector3.ONE * uniform), xf.origin)
