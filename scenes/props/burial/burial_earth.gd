@@ -36,6 +36,7 @@ var _floor_mat: ShaderMaterial
 func _ready() -> void:
 	_floor_mat = bed.mesh.surface_get_material(0).duplicate() as ShaderMaterial
 	bed.set_surface_override_material(0, _floor_mat)
+	RainCover.leave_out(self)                              # its shapes are what the digging changes
 	_show()
 
 

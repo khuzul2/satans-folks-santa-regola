@@ -105,6 +105,7 @@ func _build() -> void:
 	add_child(_body)
 	_model = tuning.scene.instantiate() as Node3D
 	_body.add_child(_model)
+	RainCover.leave_out(_model)
 	var players: Array[Node] = _model.find_children("*", "AnimationPlayer", true, false)
 	if not players.is_empty():
 		_anim = players[0] as AnimationPlayer

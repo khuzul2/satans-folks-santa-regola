@@ -115,8 +115,23 @@ func _ray(from: Vector3, to: Vector3) -> Dictionary:
 	return _slice.world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, ROOFS))
 
 
+## WeatherSystem's height field (RainCover): whoever lives here is not in it, also what is added one day.
+func _no_body_keeps_the_rain_off(d: VillageDirector) -> void:
+	var skinned: int = 0
+	var left: PackedStringArray = []
+	for node: Node in d.find_children("*", "MeshInstance3D", true, false):
+		var body: MeshInstance3D = node as MeshInstance3D
+		if body.skin != null or body.get_blend_shape_count() > 0:
+			skinned += 1
+			if body.layers & RainCover.FIELD_MASK != 0:
+				left.append(String(d.get_path_to(body)))
+	assert_true(skinned > 60, "%d bodies of people and animals" % skinned)
+	assert_eq(left, PackedStringArray(), "bodies that would keep the rain off")
+
+
 func test_perches_are_on_the_ridges() -> void:
 	var d: VillageDirector = await _village_at(9.0)
+	_no_body_keeps_the_rain_off(d)
 	await _make_roofs_solid()
 	var perches: CritterPerches = d.ravens.perches
 	assert_true(perches.rails.size() >= 24, "%d rails" % perches.rails.size())

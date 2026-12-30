@@ -273,3 +273,52 @@ func test_low_quality_draws_about_a_third_of_the_rain() -> void:
 	_env.quality_high = false
 	_weather.snap()
 	assert_almost(rain.amount_ratio, full * _weather.tuning.rain_low_quality_share, 0.01)
+
+
+## Godot draws the height field that stops the drops without bringing skinned bodies up to date: one nobody has looked at yet could
+## stop the rain far around it. So people and animals are not in it, and every roof is.
+func test_no_body_keeps_the_rain_off() -> void:
+	var field: GPUParticlesCollisionHeightField3D = _weather.get_node("RainCeiling") as GPUParticlesCollisionHeightField3D
+	for layer: int in [1, InnDressing.OUTSIDE_LAYER, HouseRoom.RENDER_LAYER, RoomFlames.LOFT_LAYER, RoomFlames.ROOM_LAYER]:
+		assert_true(field.heightfield_mask & layer != 0, "layer %d keeps the rain off" % layer)
+	for layer: int in [RainCover.LIVING_LAYER, OwnBody.LAYER, OwnBody.SHADE_LAYER, FpArms.LAYER_MASK]:
+		assert_eq(field.heightfield_mask & layer, 0, "layer %d does not" % layer)
+	for id: StringName in [&"npc_innkeeper", &"en_brigand"]:
+		var a: CombatActor = Content.actor(id).scene.instantiate() as CombatActor
+		_root.add_child(a)
+		var skinned: int = 0
+		for node: Node in a.find_children("*", "MeshInstance3D", true, false):
+			var body: MeshInstance3D = node as MeshInstance3D
+			if body.skin != null:
+				skinned += 1
+				assert_eq(body.layers & field.heightfield_mask, 0, "%s: %s" % [id, body.name])
+				assert_true(body.layers & _lamps[0].light_cull_mask != 0, "%s: lamps light %s" % [id, body.name])
+		assert_true(skinned > 0, "%s has a skinned body" % id)
+
+
+func test_no_grave_keeps_the_rain_off() -> void:
+	var pit: GravePit = (load(BurialDirector.pit_scene) as PackedScene).instantiate() as GravePit
+	_root.add_child(pit)
+	var common: CommonGrave = (load(BurialDirector.common_scene) as PackedScene).instantiate() as CommonGrave
+	common.depth = 1.0
+	common.dead = 3
+	_root.add_child(common)
+	for grave: Node3D in [pit, common]:
+		var changing: int = 0
+		for node: Node in grave.find_children("*", "MeshInstance3D", true, false):
+			var it: MeshInstance3D = node as MeshInstance3D
+			if it.get_blend_shape_count() > 0:
+				changing += 1
+				assert_eq(it.layers & RainCover.FIELD_MASK, 0, "%s of a %s changes its shape" % [it.name, grave.name])
+		assert_true(changing > 0, "a %s has something that changes its shape" % grave.name)
+
+
+func test_a_room_layer_stays_on_a_body_left_out() -> void:
+	var body: MeshInstance3D = MeshInstance3D.new()
+	_root.add_child(body)
+	body.layers = RainCover.WORLD_LAYER | RoomFlames.ROOM_LAYER
+	RainCover.spare(body)
+	assert_eq(body.layers, RainCover.WORLD_LAYER | RoomFlames.ROOM_LAYER, "a thing without a skin keeps the rain off")
+	body.skin = Skin.new()
+	RainCover.leave_out(_root)
+	assert_eq(body.layers, RainCover.LIVING_LAYER | RoomFlames.ROOM_LAYER)

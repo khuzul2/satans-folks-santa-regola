@@ -364,6 +364,7 @@ func _copy_skeleton() -> Skeleton3D:
 	mi.name = "Body"
 	mi.mesh = _body.mesh
 	mi.skin = _body.skin
+	mi.layers = _body.layers
 	mi.skeleton = NodePath("..")
 	mi.material_override = _body.material_override
 	if _body.material_override == null:

@@ -21,6 +21,7 @@ var _clip_pose: Quaternion = Quaternion.IDENTITY
 func _init(scene: PackedScene, loops: Array[StringName]) -> void:
 	var model: Node3D = scene.instantiate() as Node3D
 	add_child(model)
+	RainCover.leave_out(model)
 	var players: Array[Node] = model.find_children("*", "AnimationPlayer", true, false)
 	if not players.is_empty():
 		_anim = players[0] as AnimationPlayer

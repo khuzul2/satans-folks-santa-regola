@@ -107,6 +107,7 @@ func _show() -> void:
 		var mesh: Mesh = _mesh_of(NAMES[variant] + ("" if lod == 0 else "_light"))
 		if body.mesh != mesh:
 			body.mesh = mesh
+			RainCover.spare(body)
 		body.set_blend_shape_value(0, sag)
 		for s: int in range(mesh.get_surface_count()):
 			body.set_surface_override_material(s, null if light > 0.99 and soiled < 0.01 else _lying_there(mesh.surface_get_material(s), light, soiled))

@@ -36,6 +36,7 @@ func _build() -> void:
 	_model.scale = Vector3.ONE * _species.scale
 	_model.rotation.y = deg_to_rad(_species.yaw_offset_deg)
 	add_child(_model)
+	RainCover.leave_out(_model)
 	var players: Array[Node] = _model.find_children("*", "AnimationPlayer", true, false)
 	if not players.is_empty():
 		_anim = players[0] as AnimationPlayer

@@ -245,6 +245,7 @@ func _build_gear() -> void:
 	if _eye_meshes.is_empty():
 		_mount_eyes()
 	PaleDetail.mount(self)
+	RainCover.leave_out(model_root)
 	BodyDistance.mount(self, model_root)
 	SkirtBend.mount(self, model_root)
 	FeetOnGround.mount(self)

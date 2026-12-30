@@ -500,6 +500,7 @@ func _build_rain() -> void:
 	_collider.resolution = GPUParticlesCollisionHeightField3D.RESOLUTION_512
 	_collider.update_mode = GPUParticlesCollisionHeightField3D.UPDATE_MODE_WHEN_MOVED
 	_collider.follow_camera_enabled = false
+	_collider.heightfield_mask = RainCover.FIELD_MASK
 	add_child(_collider)
 	_collider.top_level = true
 

@@ -45,6 +45,7 @@ static func make(p_tuning: MicletTuning) -> GreyWolf:
 func _build() -> void:
 	_model = tuning.body_scene.instantiate() as Node3D
 	add_child(_model)
+	RainCover.leave_out(_model)
 	_shape = ShaderMaterial.new()       # no moon, lamp, lantern or fog models it
 	_shape.shader = BODY_SHADER
 	_shape.set_shader_parameter(&"body_color", tuning.body_color)
