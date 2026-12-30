@@ -30,7 +30,7 @@ func test_fire_stays_amber() -> void:
 			assert_true(hue > 14.0 and hue < 55.0, "flame %s stays amber, hue %.0f" % [c.to_html(false), hue])
 
 
-## A colour outside the masks keeps at most about (1 - strength) of its colour on top of the grade's own tint.
+## A colour outside the masks keeps no more than a touch of its own (MOOD-21) on top of the film tone.
 func test_world_colours_turn_grey() -> void:
 	var t: MoodTuning = _t()
 	var world: Dictionary = {
@@ -43,8 +43,66 @@ func test_world_colours_turn_grey() -> void:
 		var out: Color = _through(c, false)
 		var spread: float = maxf(out.r, maxf(out.g, out.b)) - minf(out.r, minf(out.g, out.b))
 		var was: float = maxf(c.r, maxf(c.g, c.b)) - minf(c.r, minf(c.g, c.b))
-		var tint_spread: float = (t.tint_day.g - t.tint_day.r) * out.v
-		assert_true(spread <= was * 0.4 + tint_spread + 0.02, "%s turns grey: spread %.3f of %.3f" % [name, spread, was])
+		var tone_spread: float = (t.film_shadow.g - t.film_shadow.r) * out.v
+		var most: float = maxf(t.warm_hold.w, t.green_hold.w) * out.v
+		assert_true(spread <= minf(was, maxf(was * 0.4, most)) + tone_spread + 0.02, "%s keeps a touch at most: spread %.3f of %.3f" % [name, spread, was])
+
+
+## MOOD-21, the films' touch of colour outdoors: straw, wood and stone brown, firs green, the lit night mist teal, its dark
+## parts indigo; all at the brightness of the plain grade.
+func test_outdoors_keeps_a_touch_of_colour() -> void:
+	var t: MoodTuning = _t()
+	for c: Color in [Color(0.40, 0.36, 0.30), Color(0.30, 0.26, 0.21), Color(0.24, 0.21, 0.18)]:
+		var brown: Color = _through(c, false)
+		assert_true(brown.r > brown.b * 1.08 and brown.r - brown.b < 0.3 * brown.v, "%s reads as brown: %s" % [c.to_html(false), brown.to_html(false)])
+	var fir: Color = _through(Color(0.22, 0.30, 0.22), false)
+	assert_true(fir.g > fir.r * 1.08 and fir.g > fir.b * 1.05, "a fir is green: %s" % fir.to_html(false))
+	var mist: Color = _through(Color(0.26, 0.28, 0.30), true)
+	assert_true(mist.g > mist.r * 1.15 and mist.b > mist.r * 1.2, "lit mist is teal: %s" % mist.to_html(false))
+	var dark: Color = _through(Color(0.07, 0.07, 0.08), true)
+	assert_true(dark.b > dark.g * 1.08 and dark.g < dark.r * 1.2, "the dark is indigo: %s" % dark.to_html(false))
+	for v: float in [0.1, 0.25, 0.45, 0.7, 0.95]:
+		for night: float in [0.0, 1.0]:
+			var plain: Color = MoodGrade.grade(Color(v, v, v), night, t)
+			var out: Color = MoodGrade.grade_outside(Color(v, v, v), night, t)
+			assert_almost(_level(out), _level(plain), 0.004, "as bright as before at %.2f, night %d" % [v, int(night)])
+
+
+func _level(c: Color) -> float:
+	return c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722
+
+
+## The brown paint of wood and thatch is for the open sky: indoors and in the Dream the materials are as authored.
+func test_outdoor_paint_stays_outdoors() -> void:
+	var ctrl: WorldEnvironmentController = (load("res://scenes/world/environment.tscn") as PackedScene).instantiate() as WorldEnvironmentController
+	ctrl.follow_clock = false
+	var mats: Array[ShaderMaterial] = []
+	var authored: Array[Color] = []
+	for path: String in _t().outdoor_paint:
+		var mat: ShaderMaterial = load(path) as ShaderMaterial
+		var tint: Color = mat.get_shader_parameter(&"tint")
+		mats.append(mat)
+		authored.append(tint)
+	(Engine.get_main_loop() as SceneTree).root.add_child(ctrl)
+	ctrl.apply_hour(12.0, 0.0)
+	assert_true(mats.size() >= 2, "thatch and wood")
+	for i: int in range(mats.size()):
+		var tint: Color = mats[i].get_shader_parameter(&"tint")
+		assert_true(tint.r / tint.b > authored[i].r / authored[i].b * 1.1, "warmer outdoors: %s" % tint)
+	ctrl.set_inside_weight(1.0)
+	ctrl.apply_hour(12.0, 0.0)
+	for i: int in range(mats.size()):
+		assert_eq(mats[i].get_shader_parameter(&"tint"), authored[i], "as authored indoors")
+	ctrl.set_inside_weight(0.0)
+	ctrl.push_override(Environment.new())
+	ctrl.apply_hour(12.0, 0.0)
+	for i: int in range(mats.size()):
+		assert_eq(mats[i].get_shader_parameter(&"tint"), authored[i], "and in the Dream")
+	ctrl.pop_override()
+	ctrl.apply_hour(12.0, 0.0)
+	ctrl.free()
+	for i: int in range(mats.size()):
+		assert_eq(mats[i].get_shader_parameter(&"tint"), authored[i], "given back at the end")
 
 
 ## Colours measured on screen (round 2): what the inn, the lamps and the night haze put next to blood.
@@ -83,7 +141,7 @@ func test_pale_cloth_is_not_lifted_or_blue_at_night() -> void:
 		assert_true(out.b - out.r < 0.07, "%s is hardly blue: %s" % [c.to_html(false), out.to_html(false)])
 
 
-## What reaches the screen is the baked table: every sampled texel must be grade() of its input, coloured and dim warm ones
+## What reaches the screen is the baked table: every sampled texel must be grade_outside() of its input, coloured and dim warm ones
 ## included. Fails when content/light/mood_tables.res is stale (tools/capture/bake_mood_tables.tscn).
 func test_the_baked_tables_are_the_grade() -> void:
 	var t: MoodTuning = _t()
@@ -108,13 +166,13 @@ func test_the_baked_tables_are_the_grade() -> void:
 		if c.v < t.dark_value.y and c.s > 0.3 and (c.h < 0.14 or c.h > 0.95):
 			dim_warm += 1
 		for night: int in [0, 1]:
-			var want: int = MoodGrade.grade(c, float(night), t).to_abgr32()
+			var want: int = MoodGrade.grade_outside(c, float(night), t).to_abgr32()
 			var got: int = ends[night][i]
 			for shift: int in [0, 8, 16]:
 				if absi(((want >> shift) & 255) - ((got >> shift) & 255)) > 1:
 					wrong += 1
 	assert_true(dim_warm > 30, "dim warm samples: %d" % dim_warm)
-	assert_eq(wrong, 0, "texel channels that are not grade()")
+	assert_eq(wrong, 0, "texel channels that are not grade_outside()")
 
 
 ## A clock jump costs no table work: every step's texture exists as soon as one was asked for.
@@ -143,7 +201,7 @@ func test_black_and_white_hold_and_the_table_has_no_steps() -> void:
 	for i: int in range(0, 256):
 		var v: float = float(i) / 255.0
 		var out: float = _through(Color(v, v, v), false).g
-		var want: float = MoodGrade.grade(Color(v, v, v), 0.0, t).g
+		var want: float = MoodGrade.grade_outside(Color(v, v, v), 0.0, t).g
 		assert_true(out >= last - 0.001, "grey ramp never falls at %d" % i)
 		assert_almost(out, want, 0.015, "grey %d is the grade's own value" % i)
 		last = out

@@ -288,11 +288,14 @@ func test_the_night_indoors_is_as_approved() -> void:
 
 
 ## Weight 0 is main's picture: these are the outdoor grade's own values for four colours, day and night, as main has them.
+## grade() is what the indoor rules build on; what the player sees outdoors is grade_outside() (MOOD-21, the last two columns).
 func test_outdoors_is_as_it_was() -> void:
 	var t: MoodTuning = _t()
 	var want: Array = [
-		[Color(0.45, 0.32, 0.22), Color8(97, 79, 63), Color8(94, 78, 65)], [Color(0.55, 0.52, 0.48), Color8(125, 132, 128), Color8(105, 112, 111)],
-		[Color(0.12, 0.14, 0.15), Color8(34, 37, 37), Color8(33, 40, 45)], [Color(0.19, 0.06, 0.07), Color8(48, 0, 0), Color8(48, 0, 0)],
+		[Color(0.45, 0.32, 0.22), Color8(97, 79, 63), Color8(94, 78, 65), Color8(97, 79, 63), Color8(94, 78, 65)],
+		[Color(0.55, 0.52, 0.48), Color8(125, 132, 128), Color8(105, 112, 111), Color8(129, 132, 117), Color8(106, 112, 110)],
+		[Color(0.12, 0.14, 0.15), Color8(34, 37, 37), Color8(33, 40, 45), Color8(33, 37, 37), Color8(33, 40, 47)],
+		[Color(0.19, 0.06, 0.07), Color8(48, 0, 0), Color8(48, 0, 0), Color8(48, 0, 0), Color8(48, 0, 0)],
 	]
 	for row: Array in want:
 		var c: Color = row[0]
@@ -303,8 +306,9 @@ func test_outdoors_is_as_it_was() -> void:
 			var exact: Color = MoodGrade.grade(c, float(night), t)
 			assert_true(absf(exact.r - expected.r) < 0.006 and absf(exact.g - expected.g) < 0.006 and absf(exact.b - expected.b) < 0.006,
 					"%s: %s, main has %s" % [c.to_html(false), exact.to_html(false), expected.to_html(false)])
-			assert_true(absf(shown.r - expected.r) < 0.03 and absf(shown.g - expected.g) < 0.03 and absf(shown.b - expected.b) < 0.03,
-					"%s through the table: %s" % [c.to_html(false), shown.to_html(false)])
+			var outside: Color = row[night + 3]
+			assert_true(absf(shown.r - outside.r) < 0.03 and absf(shown.g - outside.g) < 0.03 and absf(shown.b - outside.b) < 0.03,
+					"%s through the table: %s, wanted %s" % [c.to_html(false), shown.to_html(false), outside.to_html(false)])
 
 ## The environment carries the outdoor texture at weight 0, takes another indoors and gives the outdoor one back.
 func test_the_environment_at_weight_zero_is_untouched() -> void:
@@ -460,13 +464,13 @@ func _check_blood(c: Color, allowed: float) -> void:
 				"night %d %s: redness %.3f, 40 table %.3f, the rule %.3f" % [night, c.to_html(false), shown, coarse, exact])
 
 
-## MOOD-18 changes indoor tables only: the outdoor ones are these bytes.
+## The outdoor tables are these bytes: those of MOOD-21, the touch of colour outdoors.
 func test_the_outdoor_tables_are_byte_for_byte_as_approved() -> void:
 	var t: MoodTuning = _t()
 	assert_eq(t.table_size, 40)
 	var want: Dictionary = {
-		0: "8f1f2c922ff0cd4fbcf3c07e12cdc23f2415ec157d306c70dd23e6aaa9bf2f26",
-		t.night_steps: "a9974061dc6644e7609d49f90fc486a5e63c3bba369c5bcf0d2b4d73bd2ea116",
+		0: "db08329ea6849dff33e28a67be3c32cc336372d7e92b8d42bfc793250817440a",
+		t.night_steps: "7b74c9dddc90e12a1d7399c7b5d2d84eaaf14977dee3e7e8a522448e44e88aa7",
 	}
 	for k: int in want:
 		var hashing: HashingContext = HashingContext.new()

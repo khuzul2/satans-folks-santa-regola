@@ -77,6 +77,39 @@ static func grade(c: Color, night: float, t: MoodTuning) -> Color:
 	return _toned(_rich(c, red, t), _grey(c, t), full * (1.0 - maxf(red, fire_mask(c, t))), night, t)
 
 
+## The grade outdoors (MOOD-21), at grade()'s brightness: the films are not grey but nearly red-blind. Day: slate shadows,
+## olive mid tones, a pale cream sky; night: indigo shadows and teal mist. Thatch, wood, stone and soil keep a touch of brown,
+## leaves one of green. Blood and fire are as in grade(). Rooms are graded by grade_inside(), which builds on grade().
+static func grade_outside(c: Color, night: float, t: MoodTuning) -> Color:
+	var plain: Color = grade(c, night, t)
+	var level: float = _lum(plain)
+	var own: float = smoothstep(t.film_fade.x, t.film_fade.y, c.v)
+	var hue: float = c.h * 360.0
+	var tone: Color = _film_tone(level, night, t)
+	var warm: float = lerpf(1.0, t.warm_pale.z, smoothstep(t.warm_pale.x, t.warm_pale.y, level)) * lerpf(1.0, t.night_hold.x, night)
+	var is_warm: float = hue_mask(hue, 8.0, 68.0, 14.0) * own
+	tone = tone.lerp(Color.WHITE, t.warm_untone * is_warm * smoothstep(0.10, 0.30, c.s) * (1.0 - night))
+	tone *= _hue_kept(hue, t.warm_hold, is_warm * warm, c.s)
+	tone *= _hue_kept(hue, t.green_hold, hue_mask(hue, 80.0, 165.0, 12.0) * own * lerpf(1.0, t.night_hold.y, night), c.s)
+	tone *= _hue_kept(hue, t.blue_hold, hue_mask(hue, 190.0, 250.0, 20.0) * own, c.s)
+	return _at_level(tone, level).lerp(plain, minf(keep_mask(c, t) * 2.0, 1.0))      # half kept blood is all grade()'s
+
+
+## The film tone of a grey of brightness `level`.
+static func _film_tone(level: float, night: float, t: MoodTuning) -> Color:
+	var at: Vector4 = t.film_day_levels
+	var day: Color = t.film_mid.lerp(t.film_light, smoothstep(at.z, at.w, level))
+	day = t.film_shadow.lerp(day, smoothstep(at.x, at.y, level))
+	var by: Vector4 = t.film_night_levels
+	var dark: Color = t.film_night_shadow.lerp(t.film_night_mist, smoothstep(by.x, by.y, level)).lerp(t.film_night_pale, smoothstep(by.z, by.w, level))
+	return day.lerp(dark, night)
+
+
+## The colour a held part of the picture is multiplied with: its hue inside the band, `amount` of its saturation.
+static func _hue_kept(hue: float, hold: Vector4, amount: float, saturation: float) -> Color:
+	return Color.from_hsv(clampf(hue, hold.x, hold.y) / 360.0, minf(saturation * hold.z, hold.w) * amount, 1.0)
+
+
 ## The grey of a colour, back in display terms.
 static func _grey(c: Color, t: MoodTuning) -> float:
 	var lin: Color = c.srgb_to_linear()
@@ -102,8 +135,8 @@ static func texel_input(i: int, size: int) -> float:
 	return at / float(size)
 
 
-## The day and the night table: RGBA8 texels, red along x, green along y, blue along z. Every texel is grade() of its
-## input, so what the tests ask of grade() is what reaches the screen. Far too slow for the game (seconds): the game reads
+## The day and the night table: RGBA8 texels, red along x, green along y, blue along z. Every texel is grade_outside() of its
+## input, so what the tests ask of it is what reaches the screen. Far too slow for the game (seconds): the game reads
 ## the baked tables (MoodTables, tools/capture/bake_mood_tables.tscn).
 static func build_tables(t: MoodTuning) -> Array[PackedInt32Array]:
 	var n: int = t.table_size
@@ -118,8 +151,8 @@ static func build_tables(t: MoodTuning) -> Array[PackedInt32Array]:
 			var vg: float = texel_input(g, n)
 			for r: int in range(n):
 				var c: Color = Color(texel_input(r, n), vg, vb)
-				day[at] = grade(c, 0.0, t).to_abgr32()
-				night[at] = grade(c, 1.0, t).to_abgr32()
+				day[at] = grade_outside(c, 0.0, t).to_abgr32()
+				night[at] = grade_outside(c, 1.0, t).to_abgr32()
 				at += 1
 	return [day, night]
 

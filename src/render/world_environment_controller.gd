@@ -114,6 +114,7 @@ func _exit_tree() -> void:
 		RenderingServer.global_shader_parameter_set(&"g_frost", 0.0)
 		if leaf != null:
 			LeafGreen.apply(0.0, leaf)   # the materials are shared resources: give them back as authored
+			OutdoorPaint.apply(0.0, mood)
 
 
 func _ready() -> void:
@@ -706,6 +707,7 @@ func _write_globals(hour_value: float, layer: LightKey) -> void:
 	_wind = Vector3(cos(angle), 0.0, sin(angle)) * strength
 	RenderingServer.global_shader_parameter_set(&"g_wind", _wind)
 	LeafGreen.apply(LeafGreen.weight(hour_value, _wetness, leaf), leaf)
+	OutdoorPaint.apply(1.0 - inside_weight if _overrides.is_empty() else 0.0, mood)      # the Dream keeps its own look
 	# LORE-5: white frost before a dry dawn; none while it rains or drizzles (by Enums.Weather) or the ground is wet
 	frost = AutumnFrost.amount(hour_value, _wetness, weather_mix(PackedFloat32Array([0.0, 0.0, 1.0, 1.0, 1.0])), autumn)
 	RenderingServer.global_shader_parameter_set(&"g_frost", frost)

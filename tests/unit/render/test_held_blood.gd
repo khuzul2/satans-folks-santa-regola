@@ -184,7 +184,7 @@ func _on_screen(albedo: Color, spec: float, light: String) -> Color:
 		lamp *= _float(FileAccess.get_file_as_string(INC), "blood_held_lamp")
 	var lin: Color = Color(minf((a.r + gloss) * lamp.r, 1.0), minf((a.g + gloss) * lamp.g, 1.0), minf((a.b + gloss) * lamp.b, 1.0))
 	var t: MoodTuning = load(MoodTuning.PATH) as MoodTuning
-	return MoodGrade.grade(lin.linear_to_srgb(), 1.0 if NIGHT.has(light) else 0.0, t)
+	return MoodGrade.grade_outside(lin.linear_to_srgb(), 1.0 if NIGHT.has(light) else 0.0, t)
 
 
 func _colour(code: String, key: String) -> Color:

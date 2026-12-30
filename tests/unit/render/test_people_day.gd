@@ -165,7 +165,7 @@ func test_the_cloth_is_raised_from_its_soot() -> void:
 		assert_true(now > was * 1.25, "%s: cloth %.3f from %.3f" % [id, now, was])
 		assert_true(now > 0.04 and now < 0.11, "%s: wool, neither soot nor linen: %.3f" % [id, now])
 		for light: float in [0.25, 0.4]:
-			var screen: Color = MoodGrade.grade(Color(now * light, now * light, now * light).linear_to_srgb(), 0.0, _mood())
+			var screen: Color = MoodGrade.grade_outside(Color(now * light, now * light, now * light).linear_to_srgb(), 0.0, _mood())
 			assert_true(screen.v > (0.1 if light < 0.3 else 0.13) and screen.v < (0.17 if light < 0.3 else 0.22),
 					"%s: wool on screen %.3f at %.2f" % [id, screen.v, light])
 			assert_true(screen.s > 0.06 and screen.s < 0.1, "%s: cool grey %.3f" % [id, screen.s])
@@ -318,7 +318,7 @@ func _screen(albedo: Color, value: float, ratio: float = LIGHT_RATIO) -> Color:
 	var hi: float = maxf(albedo.r, maxf(albedo.g, albedo.b))
 	var top: float = Color(value, value, value).srgb_to_linear().r
 	var lit: Color = Color(pow(albedo.r / hi, ratio) * top, pow(albedo.g / hi, ratio) * top, pow(albedo.b / hi, ratio) * top)
-	return MoodGrade.grade(lit.linear_to_srgb(), 0.0, _mood())
+	return MoodGrade.grade_outside(lit.linear_to_srgb(), 0.0, _mood())
 
 
 const SKIN_PAINT: Color = Color(0.15, 0.09, 0.06)
@@ -371,8 +371,8 @@ func test_leather_and_brass_on_screen() -> void:
 	var buckle: Color = _paint(mat, Color(0.04, 0.04, 0.035), BRASS_CLS, 1.0, 0)
 	for value: float in [0.3, 0.4]:
 		var out: Color = _screen(buckle, value)
-		assert_true(out.h * 360.0 >= 55.0 and out.h * 360.0 <= 80.0, "brass hue %.0f" % (out.h * 360.0))
-		assert_true(out.s > 0.08 and out.s <= 0.13, "brass saturation %.3f" % out.s)
+		assert_true(out.h * 360.0 >= 50.0 and out.h * 360.0 <= 80.0, "brass hue %.0f" % (out.h * 360.0))
+		assert_true(out.s > 0.08 and out.s <= 0.15, "brass saturation %.3f" % out.s)
 
 
 func test_a_lifted_face_stays_under_the_fire_window() -> void:

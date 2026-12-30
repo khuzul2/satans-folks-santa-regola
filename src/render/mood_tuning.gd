@@ -31,12 +31,37 @@ const STRONG_PRESET: int = 2                       # the preset the Custom slide
 @export var fire_bright_saturation: Vector2 = Vector2(0.20, 0.42)   # lit windows: without these the brightest turned white
 @export var fire_bright_value: Vector2 = Vector2(0.62, 0.80)
 @export var hue_soft_deg: float = 4.0              # a hue band fades out over this many degrees outside its limits
+## Outdoors (MOOD-21): the grey takes a film tone by its brightness, and the picture's own warm, green and blue parts keep a
+## share of their colour (hue held between the two degrees, saturation times gain, at most the cap).
+@export var film_shadow: Color = Color(0.925, 1.018, 0.985)       # day: mud and shade stay slate ...
+@export var film_mid: Color = Color(0.947, 1.019, 0.970)          # ... mist and walls lean to olive ...
+@export var film_light: Color = Color(0.975, 1.012, 0.962)        # ... and the sky to a pale cream
+@export var film_day_levels: Vector4 = Vector4(0.16, 0.36, 0.45, 0.75)   # shadow to mid, mid to light
+@export var film_night_shadow: Color = Color(0.87, 0.965, 1.14)   # night: indigo in the dark ...
+@export var film_night_mist: Color = Color(0.77, 1.025, 1.08)     # ... and teal where the mist is lit
+@export var film_night_pale: Color = Color(0.93, 1.012, 1.03)     # linen and the whites of eyes stay hardly blue
+@export var film_night_levels: Vector4 = Vector4(0.05, 0.30, 0.30, 0.40)   # dark to mist, mist to pale
+@export var film_fade: Vector2 = Vector2(0.02, 0.10)              # below the first value nothing keeps a colour of its own
+@export var warm_hold: Vector4 = Vector4(28.0, 56.0, 1.30, 0.165)  # hue from, hue to, gain, cap: thatch, wood, stone, soil
+@export var warm_pale: Vector3 = Vector3(0.30, 0.50, 0.70)        # from the first brightness to the second it falls to this share: faces stay pale
+@export var warm_untone: float = 0.7                              # a clearly warm part loses this share of the film tone, or skin turns olive
+@export var green_hold: Vector4 = Vector4(84.0, 125.0, 0.70, 0.12)
+@export var blue_hold: Vector4 = Vector4(212.0, 212.0, 0.30, 0.12)
+@export var night_hold: Vector2 = Vector2(0.45, 0.5)              # the warm and the green share left at night
 @export var table_size: int = 40                   # at 32 the dim texels were 1/32 apart and beams interpolated with pure red
 @export var night_steps: int = 12                  # tables between day and night (built once)
 @export var night_in_hour: float = 18.5            # the night tint comes in from here ...
 @export var night_full_hour: float = 20.5
 @export var day_in_hour: float = 5.0               # ... and leaves from here
 @export var day_full_hour: float = 7.0
+
+@export_group("Outdoor paint")
+## Material path -> tint (x, y, z) and saturation (w) while the camera is outdoors (OutdoorPaint): the greys these were painted
+## in for the rooms turn to brown wood and straw under the open sky. Indoors they wear what their .tres says.
+@export var outdoor_paint: Dictionary[String, Vector4] = {
+	"res://assets/forged/materials/mat_thatch.tres": Vector4(1.0, 0.90, 0.74, 1.15),
+	"res://assets/forged/materials/mat_village_props.tres": Vector4(0.66, 0.575, 0.47, 1.05),
+}
 
 @export_group("Film texture")
 # One entry per preset of Settings.film_grain: Off, Fine, Strong. Custom sliders give shares of Strong (VIS-28).
