@@ -13,6 +13,7 @@ Read this, your task brief, and only the document sections your brief names.
 - Godot 4.7, strictly typed GDScript (architecture.md §3): never `:=`, typed loop variables, no `int(variant)`, no `randf()` (use `Rng.stream(name)`), no magic balance numbers in code (they go in `content/rules/*.tres`), player-facing text through `tr()`.
 - Never call `sin`, `sign` or another built-in a variable name. `trait` is reserved: say `mark`.
 - In a fresh worktree run `git lfs pull` first (heightmaps, models and textures are LFS). Then copy the main checkout's import cache to skip a cold import of several minutes: `cp -r /c/dev/satans-folks-santa-regola/.godot ./` (Git Bash, from your worktree root; it is never committed), then `python tools/gd.py import`.
+- **Keep the disk clean** (the human, 2026-12-30). A worktree with its import cache takes over a gigabyte and an exported test version about 4 GB. Delete an exported version as soon as its measurement is reported: `python tools/disk_care.py measured <folder>`. One that still waits to be measured stays. Delete frame sequences once the clip or sheet is made. Never send a command's endless output to a log.
 - Run Godot only through `python tools/gd.py`. Never trust an exit code alone. Godot executable: `%USERPROFILE%\bin\godot47\Godot_v4.7-stable_win64_console.exe`. Blender: `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`.
 - Every script referenced by another has a `class_name`; file name is its snake_case. Commit `.uid` and `.import` files, never `.godot/`.
 - No `TODO` without a task ID.

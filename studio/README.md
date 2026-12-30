@@ -32,7 +32,8 @@ Definitions live in `.claude/agents/`. The model column is binding (human rule, 
 2. The writer works in its own git worktree on a branch `task/<ID>-<slug>`, runs `python tools/gd.py import` first, stays inside its folders, proves the result (tests, captures, numbers), commits on its branch and reports in at most 25 lines. Writers never push and never touch `main`.
 3. A reviewer who did not write it checks it: `studio-code-reviewer` for code, `studio-art-director` for anything visible, `studio-asset-qa` for assets. Review is against the task's *Done when* and the documents, not against the author's report.
 4. The director merges the branch into `main`, runs `python tools/gd.py check` on the merged tree, updates `tasks.csv`, scans the diff for personal data and secrets (the repository is public), and pushes.
-5. At each milestone exit, `studio-tester` plays the build and reports. Bugs become tasks.
+5. After each push the director runs `python tools/disk_care.py clean`, reads the list, then runs it with `--apply` (human rule, 2026-12-30: keep the disk clean). It removes agent worktrees that are merged and idle for two days, build backups older than the newest two, and runaway command logs. Branches stay, and files git does not track are moved to `sfsr-kept` beside the repository. It keeps anything it is unsure about and says why. Do the same after making a Windows build.
+6. At each milestone exit, `studio-tester` plays the build and reports. Bugs become tasks.
 
 Standing rule from the human: commit and push straight to `main`, no pull requests. Task branches are local and short-lived.
 
