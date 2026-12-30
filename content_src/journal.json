@@ -1,0 +1,118 @@
+{
+  "_comment": "The player's journal (game-design.md 14). Every word in it is the player's own hand: first person, short sentences, concrete nouns, only what the player has seen or been told. Built into content/journal/journal.tres and content_src/text/journal.csv by tools/validate/build_journal.tscn. The conditions are those of the talks (studio/talk/reference.md).",
+  "status": {
+    "-2": "They cross to the other side when I come. Nobody sells to me but the innkeeper.",
+    "-1": "They stop talking when I come near, and they go on when I have passed.",
+    "0": "I am the one from the inn. That is all they say about me, or all they say to my face.",
+    "1": "I am greeted now. One of them even used my hand to get over a puddle.",
+    "2": "They keep a place for me on the bench. I didn't ask for it."
+  },
+  "suns": {
+    "1": "One black sun. I drew it because I dreamed it.",
+    "2": "Two. The second was there in the morning, and the ink was dry.",
+    "3": "Three black suns. The dogs look up when I open this book.",
+    "4": "Four. I tore the page out, and it is here again.",
+    "5": "Five. There is hardly any white left between them.",
+    "6": "Six. I don't need to draw any more."
+  },
+  "deeds_none": "Nothing I did has made it darker yet. It was dark when I came.",
+  "deeds": [
+    {"id": "deed_murder", "once": "I killed somebody.", "more": "I have killed. More than one."},
+    {"id": "deed_murder_key", "once": "I killed somebody whom the whole village knew by name.", "more": "I have killed people whom the whole village knew by name."},
+    {"id": "deed_murder_child", "once": "I killed a child. I write it down so that it stands somewhere.", "more": "I have killed children."},
+    {"id": "deed_execution_ire", "once": "I killed a man who was already on the ground, and people saw it.", "more": "I kill them when they are already on the ground, and people see it."},
+    {"id": "deed_truth", "once": "I said aloud what they have kept quiet for thirty years. The sky went dark for it, not for them.", "more": "I keep saying aloud what they have kept quiet for thirty years, and each time it gets darker."}
+  ],
+  "leads": [
+    {"id": "lead_sleep", "if": [{"flag": "met_innkeeper", "not": true}, {"npc_dead": "npc_innkeeper", "not": true}], "say": "The innkeeper gave me the bed and asked nothing. I should say good day to him, and find out where I am."},
+    {"id": "lead_speak", "needs_elder": true, "if": [{"truth": "any"}, {"flag": "heard_to_speak"}], "say": "I know something that nobody says here. It is worth nothing until I say it aloud to one of the old ones: the priest, the smith, the innkeeper or the herbalist, whoever of them still lives."},
+    {"id": "lead_speak_unsure", "if": [{"truth": "any"}, {"flag": "heard_to_speak", "not": true}, {"npc_dead": "npc_housekeeper", "not": true}], "say": "I know something that nobody says here, and I don't know what to do with it. The housekeeper has kept such a thing for years. I could ask her."},
+    {"id": "lead_speak_unsure_2", "if": [{"truth": "any"}, {"flag": "heard_to_speak", "not": true}, {"npc_dead": "npc_housekeeper"}, {"npc_dead": "npc_herbalist", "not": true}], "say": "I know something that nobody says here, and I don't know what to do with it. The herbalist looks like somebody who has carried one of those for a long time."},
+    {"id": "lead_speak_alone", "needs_elder": true, "if": [{"truth": "any"}], "say": "I know something that nobody says here. I could say it to one of the old ones and see what happens to their face."},
+    {"id": "lead_names_ask", "if": [{"truth": "tru_names", "not": true}, {"npc_dead": "npc_housekeeper", "not": true}, {"flag": "heard_she_reads"}], "say": "The housekeeper told me that she doesn't read, and on Sundays she reads the gravestones aloud. I will ask her about the page again, and this time I will say so."},
+    {"id": "lead_chain_ask", "if": [{"truth": "tru_chain", "not": true}, {"npc_dead": "npc_blacksmith", "not": true}, {"flag": "heard_three_hammered"}], "say": "The baker's father heard three chains hammered in one night. The smith says that he never asks what a chain holds. I will tell him who lay awake."},
+    {"id": "lead_dose_ask", "if": [{"truth": "tru_dose", "not": true}, {"npc_dead": "npc_herbalist", "not": true}, {"flag": "heard_of_the_jug"}], "say": "The priest says that the herbalist carried a jug up the hill that evening. I will ask her what she gave the sick, and I will mention the jug."},
+    {"id": "lead_letters_ask", "if": [{"truth": "tru_letters", "not": true}, {"npc_dead": "npc_hunter", "not": true}, {"flag": "heard_wax_foot"}], "say": "The hunter asked the carter about a bird's foot in wax. You don't find wax on a trap. I will ask him what lies up on the north path."},
+    {"id": "lead_voices_ask", "if": [{"truth": "tru_voices", "not": true}, {"npc_dead": "npc_priest", "not": true}, {"flag": "heard_he_reads"}], "say": "The priest reads his ledger aloud, and he stops before the first line. In the confessional he can't walk away from me. I will sit down there by day and wait for him."},
+    {"id": "lead_names", "if": [{"truth": "tru_names", "not": true}, {"npc_dead": "npc_housekeeper", "not": true}], "say": "A page is missing from the parish register. The housekeeper sweeps that floor every day. She should know what lay on it."},
+    {"id": "lead_chain", "if": [{"truth": "tru_chain", "not": true}, {"npc_dead": "npc_blacksmith", "not": true}], "say": "There are chains on the cave in the north, and one smith in this village. I will ask him who forged them."},
+    {"id": "lead_dose", "if": [{"truth": "tru_dose", "not": true}, {"npc_dead": "npc_herbalist", "not": true}], "say": "Somebody gave the sick something to drink, thirty years ago. There is only one house here that smells of herbs."},
+    {"id": "lead_letters", "if": [{"truth": "tru_letters", "not": true}, {"npc_dead": "npc_hunter", "not": true}], "say": "The hunter lives nearest to the cave, far out in the north-east. He knows the north path better than he likes."},
+    {"id": "lead_voices", "if": [{"truth": "tru_voices", "not": true}, {"npc_dead": "npc_priest", "not": true}], "say": "The priest knows more than he preaches. He sits in the confessional by day. I could sit down on the other side of the wood."}
+  ],
+  "lead_none": "I don't know whom else to ask. I will keep my ears open, and my door shut at night.",
+  "notes": [
+    {"id": "note_chains", "if": [{"flag": "heard_of_the_chains"}], "say": "Three chains hold the cave shut. They would break one after the other, with an axe, if nobody stopped me."},
+    {"id": "note_silver", "if": [{"flag": "heard_of_silver"}], "say": "Silver or fire. With anything else, the Baron gets up again."},
+    {"id": "note_altar", "if": [{"flag": "heard_of_the_altar"}], "say": "Under the Baron's crypt is an altar that is older than he is. The way down is under his own coffin."},
+    {"id": "note_speak", "if": [{"flag": "heard_to_speak"}], "say": "What I know does nothing while only I know it. It has to be said aloud, to one who was there."}
+  ],
+  "stories": [
+    {"id": "story_innkeeper", "npc": "npc_innkeeper", "flag": "heard_bed_for_nobody", "one": "The innkeeper makes up a bed. It is a guest's, he says.", "two": "The baker says that he makes it for nobody."},
+    {"id": "story_blacksmith", "npc": "npc_blacksmith", "flag": "heard_three_hammered", "one": "The smith sells chain by weight. He doesn't ask what it holds.", "two": "The whole street lay awake that night and heard him hammer. The baker's father counted three."},
+    {"id": "story_baker", "npc": "npc_baker", "flag": "heard_cloth_folded", "one": "The baker carries bread up the north path. For the foxes, he says.", "two": "The sacristan says that the cloth comes back folded in four."},
+    {"id": "story_housekeeper", "npc": "npc_housekeeper", "flag": "heard_she_reads", "one": "The housekeeper sweeps the library. She doesn't read there, she says.", "two": "The sacristan has heard her read the gravestones aloud, with the dates."},
+    {"id": "story_sacristan", "npc": "npc_sacristan", "flag": "heard_robe_warm", "one": "The sacristan would only like to sit down now and then.", "two": "The housekeeper says that he takes the priest's robe away to brush it, and that it comes back warm."},
+    {"id": "story_priest", "npc": "npc_priest", "flag": "heard_page_swept", "one": "The priest says that mice ate the page.", "two": "The housekeeper swept it up off his floor. It was cut."},
+    {"id": "story_herbalist", "npc": "npc_herbalist", "flag": "heard_of_the_jug", "one": "The herbalist says that my question costs more than I have.", "two": "The priest says that she carried the jug up the hill."},
+    {"id": "story_captain", "npc": "npc_captain", "flag": "heard_of_the_boot", "one": "The captain doesn't send his men to the cave.", "two": "The hunter found a soldier's boot up by the timber, with the count's nails in it."},
+    {"id": "story_hunter", "npc": "npc_hunter", "flag": "heard_wax_foot", "one": "The hunter says that there are only stones up there.", "two": "He asked the carter what a bird's foot in the wax means."},
+    {"id": "story_carter", "npc": "npc_carter", "flag": "heard_carter_reads", "one": "The carter doesn't read the letters. It is a matter of honour.", "two": "He congratulated the captain before the captain had broken the seal."}
+  ],
+  "people": [
+    {"npc": "npc_innkeeper", "met": "Hears me on the stairs at night. Moves the porridge towards me and looks at the ceiling."},
+    {"npc": "npc_blacksmith", "met": "Black hands, a good fire. Would rather talk about nails."},
+    {"npc": "npc_herbalist", "met": "They call her the witch, and they go to her by the back door."},
+    {"npc": "npc_housekeeper", "met": "Scrubs a clean floor. Listens for a door while she talks."},
+    {"npc": "npc_baker", "met": "Tells everybody everything, except where he goes with the basket."},
+    {"npc": "npc_priest", "met": "Looks at me as if I had come about a debt."},
+    {"npc": "npc_sacristan", "met": "Sees the whole village from the tower. Knew about my shoe."},
+    {"npc": "npc_hunter", "met": "Put a knife away when I came. Is blamed for every hen."},
+    {"npc": "npc_captain", "met": "Asks questions so that people see him ask."},
+    {"npc": "npc_carter", "met": "The only one who leaves, and he always comes back."}
+  ],
+  "places": [
+    {"id": "poi_arrival", "name": "The road I came by", "short": "South road"},
+    {"id": "poi_crossroads", "name": "The crossroads"},
+    {"id": "poi_gate", "name": "The gate"},
+    {"id": "poi_inn", "name": "The inn"},
+    {"id": "poi_square", "name": "The square"},
+    {"id": "poi_church", "name": "The church"},
+    {"id": "poi_rectory", "name": "The rectory"},
+    {"id": "poi_priest_house", "name": "The priest's house"},
+    {"id": "poi_smith", "name": "The smithy", "told": [{"flag": "heard_three_hammered"}]},
+    {"id": "poi_baker", "name": "The bakery"},
+    {"id": "poi_herbalist", "name": "The herbalist's garden", "told": [{"flag": "heard_of_the_jug"}]},
+    {"id": "poi_housekeeper", "name": "The housekeeper's"},
+    {"id": "poi_hunter", "name": "The hunter's hut", "told": [{"flag": "met_hunter"}]},
+    {"id": "poi_plague_cave", "name": "The cave", "told": [{"flag": "asked_blacksmith_chain"}, {"flag": "heard_of_the_chains"}, {"flag": "met_hunter"}]},
+    {"id": "poi_madman", "name": "Mestema's hut"},
+    {"id": "poi_manor", "name": "The Baron's manor", "told": [{"flag": "heard_of_the_altar"}, {"truth": "tru_letters"}]},
+    {"id": "poi_barracks", "name": "The barracks", "told": [{"flag": "met_captain"}]},
+    {"id": "poi_miclet_crypt", "name": "The Baron's crypt", "told": [{"flag": "heard_of_the_altar"}]},
+    {"id": "poi_waterfall", "name": "The waterfall"}
+  ],
+  "days": {
+    "arrived": "I came up the south road in the evening. There was one light, and it was the inn.",
+    "met": "Spoke for the first time with {name}.",
+    "truth_found": {
+      "tru_names": "The housekeeper told me what lies under her linen.",
+      "tru_chain": "The smith told me about the three chains.",
+      "tru_dose": "The herbalist told me what was in the jug.",
+      "tru_letters": "I read the hunter his letter. He never learned to.",
+      "tru_voices": "The priest turned the confession round and confessed to me."
+    },
+    "truth_spoken": "I said it aloud. {name} had to sit down.",
+    "death_by_me": "I killed {name}.",
+    "death": "{name} is dead.",
+    "death_folk_by_me": "I killed somebody. I don't know the name.",
+    "shadow": "A bell struck once, and nobody had rung it. There is another sun in this book.",
+    "named": "They have a name for me now. They call me {name}.",
+    "place": "Found the way to a new place: {name}.",
+    "ill_news": "Somebody was carried to the graveyard today."
+  },
+  "headings": {
+    "first": "My book", "next": "What next", "truths": "What they did", "stories": "Two stories", "notes": "Worth keeping", "people": "The people here", "days": "The days", "map": "The valley",
+    "spoken": "Said aloud to {name}.", "unspoken": "Not yet said aloud.", "dead": "Dead."
+  }
+}
