@@ -221,26 +221,31 @@ func test_lantern_masks() -> void:
 	assert_true(flame.shadow_caster_mask & OwnBody.SHADE_LAYER == 0, "switched off: not shaded by it")
 
 
+## The quickest of several rounds, each over whole strides and a whole turn: what the code costs, not what else the machine does.
 func test_cost() -> void:
 	await _setup()
 	_hold_still()
 	var speed: float = _p.tuning.walk_speed
 	var travel: Vector3 = Vector3(1.0, 0.0, -1.0).normalized()          # two clips and the walk's neighbour
 	_pose(0.0, travel * speed, 30)
-	var n: int = 600
-	var from: int = Time.get_ticks_usec()
-	for i: int in range(n):
-		_pose(float(i) * 0.035, travel * speed)
-		_b.skeleton.get_bone_global_pose(0)
-		_b.shade_skeleton.get_bone_global_pose(0)
-	var ms: float = float(Time.get_ticks_usec() - from) / 1000.0 / float(n)
+	var n: int = 126                                                    # 0.05 rad a frame: once round
+	var ms: float = INF
+	for lap: int in range(6):
+		var from: int = Time.get_ticks_usec()
+		for i: int in range(n):
+			_pose(float(lap * n + i) * 0.035, travel * speed)
+			_b.skeleton.get_bone_global_pose(0)
+			_b.shade_skeleton.get_bone_global_pose(0)
+		ms = minf(ms, float(Time.get_ticks_usec() - from) / 1000.0 / float(n))
 	_pose(0.0, Vector3.ZERO, 30)
-	from = Time.get_ticks_usec()
-	for i: int in range(n):
-		_p.rotation.y = float(i) * 0.05                                  # stepping round all the time: the dearest case standing
-		_p.reset_physics_interpolation()
-		_pose(0.0, Vector3.ZERO)
-		_b.shade_skeleton.get_bone_global_pose(0)
-	var turning: float = float(Time.get_ticks_usec() - from) / 1000.0 / float(n)
+	var turning: float = INF
+	for lap: int in range(6):
+		var from: int = Time.get_ticks_usec()
+		for i: int in range(n):
+			_p.rotation.y = float(lap * n + i) * 0.05                    # stepping round all the time: the dearest case standing
+			_p.reset_physics_interpolation()
+			_pose(0.0, Vector3.ZERO)
+			_b.shade_skeleton.get_bone_global_pose(0)
+		turning = minf(turning, float(Time.get_ticks_usec() - from) / 1000.0 / float(n))
 	print("[own_body] cost a frame: walking %.3f ms, turning %.3f ms" % [ms, turning])
 	assert_true(ms < 0.15 and turning < 0.15, "under 0.15 ms: walking %.3f, turning %.3f" % [ms, turning])

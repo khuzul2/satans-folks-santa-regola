@@ -189,9 +189,11 @@ func test_a_lying_body_has_no_swing_and_a_stooping_one_keeps_most() -> void:
 	var skeleton: Skeleton3D = host.get_node("Skeleton3D") as Skeleton3D
 	var chest: int = skeleton.find_bone("spine_03")
 	var wind: Vector3 = Vector3(0.0, 0.0, -0.8)
+	sway._time = 0.0                       # the same gusts for both stances: else they depend on how many bodies came before
 	_run(sway, host, 6.0, Vector3.ZERO, 0.0, wind)
 	var upright: float = _weight(host, &"sway_back")
 	skeleton.set_bone_pose_rotation(chest, Quaternion(Vector3.RIGHT, deg_to_rad(35.0)))
+	sway._time = 0.0
 	_run(sway, host, 6.0, Vector3.ZERO, 0.0, wind)
 	assert_true(_weight(host, &"sway_back") > upright * 0.5, "stooping: %.3f of %.3f" % [_weight(host, &"sway_back"), upright])
 	skeleton.set_bone_pose_rotation(chest, Quaternion(Vector3.RIGHT, deg_to_rad(85.0)))
