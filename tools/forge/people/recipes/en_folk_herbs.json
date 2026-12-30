@@ -199,7 +199,8 @@
   "thick": 0.9
  },
  "eyes": {
-  "iris": "#66705c"
+  "iris": "#66705c",
+  "odd": true
  },
  "extras": [
   {

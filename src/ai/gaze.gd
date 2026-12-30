@@ -10,7 +10,7 @@ const NODE_NAME: StringName = &"Gaze"
 const NECK: StringName = &"neck_01"
 const HEAD: StringName = &"Head"
 const HEAD_TURN: NodePath = ^"HeadTurn"      # MournerHeadTurn has this head
-const EYES: StringName = &"gaze"             # instance uniform of film_skin
+const EYES: StringName = &"gaze"             # instance uniform of film_skin: x, y where the eyes look; z, w how light the irises are
 const EYES_ABOVE_M: float = 0.07             # over the head bone
 const EYE_HEIGHT_M: float = 1.6              # of a player without a camera
 const STEP: float = 0.004                    # radians: a smaller turn of the eyes is not sent to the renderer
@@ -47,6 +47,7 @@ var _nod: float = 0.0
 var _said_s: float = 0.0
 var _sent: Vector2 = Vector2.ZERO
 var _skin: MeshInstance3D = null
+var _light: Vector2 = Vector2.ZERO           # 1 for a light iris: of the right eye (or both, on a body without a marked left one), of the left
 var _moves: FaceMoves = null
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()     # its own: a look never moves the dice of the game
 
@@ -70,6 +71,9 @@ static func mount(host: CombatActor) -> Gaze:
 	out._away_left_s = out._rng.randf_range(0.0, out.tuning.away_min_s)
 	out._moves = FaceMoves.of(host)
 	out._skin = out._moves.skin() if out._moves != null else null
+	out._light = out.tuning.light_of(host.actor_id)
+	if out._light != Vector2.ZERO:
+		out._show()
 	out.active = false
 	host.skeleton.add_child(out)
 	for n: Node in host.skeleton.get_children():
@@ -276,4 +280,9 @@ func _look(clip: Vector2, to: Vector2, looks: bool, delta: float) -> void:
 func _send() -> void:
 	if _skin != null and is_instance_valid(_skin) and (_sent.distance_to(eyes) > STEP or eyes == Vector2.ZERO and _sent != Vector2.ZERO):
 		_sent = eyes
-		_skin.set_instance_shader_parameter(EYES, eyes)
+		_show()
+
+
+func _show() -> void:
+	if _skin != null:
+		_skin.set_instance_shader_parameter(EYES, Vector4(eyes.x, eyes.y, _light.x, _light.y))

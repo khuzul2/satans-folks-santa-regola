@@ -39,8 +39,18 @@ const PATH: String = "res://content/rules/gaze.tres"
 @export var idle_deg: Vector2 = Vector2(7.0, 3.0)      # the small jumps of eyes that look at nothing
 @export var idle_min_s: float = 0.5
 @export var idle_max_s: float = 2.8
+@export_group("light eyes")
+@export var light_eyes: Dictionary[StringName, Vector2] = {}      # by actor id: 1 for a light blue iris, right and left; bodies marked by odd_eyes.py can have two
+@export_range(0, 100) var light_every: int = 0                    # of all who have no name, one in so many has them (0: nobody)
 
 static var _shared: GazeTuning = null
+
+
+func light_of(id: StringName) -> Vector2:
+	if light_eyes.has(id):
+		return light_eyes[id]
+	var some: bool = light_every > 0 and not String(id).begins_with("npc_") and absi(("eyes " + String(id)).hash()) % light_every == 0
+	return Vector2.ONE if some else Vector2.ZERO
 
 
 static func load_default() -> GazeTuning:

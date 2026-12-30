@@ -380,7 +380,7 @@ func _copy_skeleton() -> Skeleton3D:
 	mi.cast_shadow = _body.cast_shadow
 	mi.custom_aabb = AABB(Vector3(-2.5, -1.0, -2.5), Vector3(5.0, 3.5, 5.0))
 	rig.add_child(mi)
-	for key: StringName in [&"blood_amount", &"blood_dry"]:
+	for key: StringName in [&"blood_amount", &"blood_dry", Gaze.EYES]:
 		var val: Variant = _body.get_instance_shader_parameter(key)
 		if val != null:
 			mi.set_instance_shader_parameter(key, val)

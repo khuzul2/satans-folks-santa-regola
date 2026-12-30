@@ -33,8 +33,9 @@ SWAPS = [
 		painted = textureLod(albedo_tex, UV, max(hair_lod, 2.5)).rgb * (1.0 + hair_tones * hair.y);
 		v_hair = vec4(normalize(TANGENT), 1.0 + hair.y * 0.5);
 	}"""),
-    ("varying float v_day_figure;", "varying vec4 v_hair;         // along the strands (view space); w: 0 off a hair card, else 1 and half the strand's tone\nvarying float v_eye;         // 0-1: an eyeball\nvarying float v_day_figure;"),
+    ("varying float v_day_figure;", "varying vec4 v_hair;         // along the strands (view space); w: 0 off a hair card, else 1 and half the strand's tone\nvarying float v_eye;         // 0-1: an eyeball\nvarying float v_pale;        // 0-1: how light and blue its iris is\nvarying float v_day_figure;"),
     ("uniform float eye_albedo : hint_range(0.0, 1.0) = 0.7;", """uniform float eye_iris : hint_range(0.0, 1.0) = 0.22;              // painted for the day sky, eyes were pale as skin under a lamp
+uniform vec3 eye_pale : source_color = vec3(0.34, 0.46, 0.60);     // the iris of those with light eyes (gaze.zw)
 uniform float eye_white : hint_range(0.0, 1.0) = 0.75;
 uniform float eye_pupil : hint_range(0.0, 0.4) = 0.16;             // radians: wide, as in the dark
 uniform vec3 eye_glint = vec3(1.7, 900.0, 0.8);                    // strength, sharpness, how far it is drawn to the middle of the eye
@@ -45,7 +46,10 @@ uniform float eye_albedo : hint_range(0.0, 1.0) = 0.7;"""),
 		float r = length(ball);
 		if (eye > 0.0 && r < 1.65) {     // an eye that sees, for the milky ones lie elsewhere: a wide pupil, a dark ring, the shadow of the upper lid
 			float ring = smoothstep(0.28, 0.41, r) * (1.0 - smoothstep(0.41, 0.50, r));
-			float tone = mix(eye_white * mix(1.0, 0.6, smoothstep(0.5, 0.95, r)), eye_iris, 1.0 - smoothstep(0.40, 0.46, r));
+			float iris = 1.0 - smoothstep(0.40, 0.46, r);
+			float tone = mix(eye_white * mix(1.0, 0.6, smoothstep(0.5, 0.95, r)), eye_iris, iris);
+			vec3 pale = eye_pale * clamp(0.45 + 2.2 * luma3(albedo), 0.5, 1.1);      // the painted strands in it
+			albedo = mix(albedo, pale / eye_iris, eye * v_pale * iris);
 			tone *= (1.0 - 0.55 * ring) * (1.0 - 0.97 * (1.0 - smoothstep(eye_pupil, eye_pupil + 0.045, r)));
 			albedo *= mix(1.0, tone * mix(1.0, 0.45, smoothstep(0.05, -0.5, ball.y)), eye);
 			v_eye = eye;
@@ -83,12 +87,13 @@ uniform float eye_albedo : hint_range(0.0, 1.0) = 0.7;"""),
     ("uniform bool use_vertex_tint = false;",
      """uniform vec3 cloth_a : source_color = vec3(1.0);   // dye of the cloth marked in COLOR.r (tools/forge/people: recipe "tint"), white = as painted
 uniform vec3 cloth_b : source_color = vec3(1.0);   // the same for COLOR.g
-instance uniform vec2 gaze = vec2(0.0);            // radians the eyes are turned: to the person's left, up (after all others: the slots go by order)
+instance uniform vec4 gaze = vec4(0.0);            // radians the eyes are turned: to the person's left, up; zw: 1 for a light iris, of the eyes and of the one marked in COLOR.b (after all others: the slots go by order)
 const vec2 EYE_AT = vec2(0.935, 0.055);            // both eyes' round place in the atlas (tools/forge/people/strips.py EYE) ...
 const float EYE_R = 0.047;                         // ... and its radius, which lies 1.6 radians from the middle of the ball
 uniform bool use_vertex_tint = false;"""),
     ("	v_tint = COLOR.rgb;\n", """	v_tint = COLOR.rgb;
-	if (dot(gaze, gaze) > 0.0 && distance(UV, EYE_AT) < EYE_R * 1.01) {
+	v_pale = COLOR.b > 0.5 ? gaze.w : gaze.z;
+	if (dot(gaze.xy, gaze.xy) > 0.0 && distance(UV, EYE_AT) < EYE_R * 1.01) {
 		UV += vec2(-gaze.x, gaze.y) * EYE_R / 1.6;    // the paint slides over the ball
 	}
 """),

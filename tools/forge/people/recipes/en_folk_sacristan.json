@@ -15,6 +15,7 @@
  },
  "hair": {"style": "short", "length": 0.85, "amount": 0.9, "ear_free": "r"},
  "beard": null,
+ "eyes": {"odd": true},
  "brows": {"amount": 200, "thick": 0.75, "long": 1.0, "lift": 0.002},
  "seed": 121
 }

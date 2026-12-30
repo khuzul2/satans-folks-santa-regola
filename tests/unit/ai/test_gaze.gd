@@ -265,3 +265,53 @@ func test_a_look_moves_no_hit_zone() -> void:
 	mounts[1].global_transform = host.skeleton.global_transform * host.skeleton.get_bone_global_pose(1)
 	mounts[1].sync_zone()
 	assert_true(mounts[1].zone.global_transform.basis.is_equal_approx(Basis(Vector3.UP, 0.4)), "and the zone follows the bone again once nobody is looked at")
+
+
+func test_light_eyes_belong_to_a_person() -> void:
+	var t: GazeTuning = GazeTuning.load_default()
+	assert_eq(t.light_of(&"npc_madman"), Vector2.ONE, "both of them")
+	assert_eq(t.light_of(&"npc_housekeeper"), Vector2.ZERO, "who has a name has them only by it")
+	var odd: int = 0
+	for id: StringName in t.light_eyes:
+		odd += int(t.light_eyes[id].x != t.light_eyes[id].y)
+	assert_eq(odd, 2, "two people have one eye of each colour")
+	var light: int = 0
+	for i: int in range(66):
+		var id: StringName = StringName("amb_%02d" % i)
+		light += int(t.light_of(id) == Vector2.ONE)
+		assert_eq(t.light_of(id), t.light_of(id), "always the same")
+	assert_true(light >= 5 and light <= 18, "some of the village: %d of 66" % light)
+
+
+func test_the_skin_shows_light_eyes_and_keeps_them_while_the_eyes_move() -> void:
+	var host: Still = _host(_talker())
+	_player(host, 60.0)
+	var gaze: Gaze = _gaze(host)
+	gaze._light = Vector2(0.0, 1.0)
+	_run(gaze, 1.0)
+	var sent: Vector4 = gaze._skin.get_instance_shader_parameter(Gaze.EYES)
+	assert_almost(sent.x, gaze.eyes.x, Gaze.STEP + 0.001)
+	assert_eq(Vector2(sent.z, sent.w), Vector2(0.0, 1.0))
+
+
+## film_skin tells the left eye by COLOR's blue (tools/forge/people/odd_eyes.py); on a body without it both would be the same.
+func test_bodies_of_people_with_odd_eyes_have_a_marked_left_eye() -> void:
+	var looks: VillageLooks = load("res://content/rules/village_looks.tres") as VillageLooks
+	var t: GazeTuning = GazeTuning.load_default()
+	for id: StringName in t.light_eyes:
+		if t.light_eyes[id].x == t.light_eyes[id].y:
+			continue
+		var who: Dictionary = looks.people[String(id)]
+		var body: String = who["wears"]
+		var model: Node = (load("res://assets/forged/characters/%s/%s.glb" % [body, body]) as PackedScene).instantiate()
+		var marked: int = 0
+		for n: Node in model.find_children("*", "MeshInstance3D", true, false):
+			var arrays: Array = (n as MeshInstance3D).mesh.surface_get_arrays(0)
+			var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var colours: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+			for i: int in range(colours.size()):
+				if colours[i].b > 0.5:
+					marked += 1
+					assert_true(points[i].x > 0.0, "%s: on the left" % body)
+		assert_true(marked > 100, "%s: %d points marked" % [body, marked])
+		model.free()

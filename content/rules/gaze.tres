@@ -4,3 +4,11 @@
 
 [resource]
 script = ExtResource("1")
+light_eyes = Dictionary[StringName, Vector2]({
+&"npc_herbalist": Vector2(0, 1),
+&"npc_hunter": Vector2(1, 1),
+&"npc_madman": Vector2(1, 1),
+&"npc_priest": Vector2(1, 1),
+&"npc_sacristan": Vector2(1, 0)
+})
+light_every = 6

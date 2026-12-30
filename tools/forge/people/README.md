@@ -58,7 +58,8 @@ tools/capture/face_speed.py` measures their cost on a graphics card.
 In the game heads turn to whoever they look at (`Gaze`). A hood whose shoulder part follows the neck twists with it and bares the skin it
 covered, which is painted black. `under_hood.py <id>`, run by hand on a finished body, tries the turned head in all of the body's own clips
 and mends what comes out: the skin under the hood goes up to 12 mm deeper, and if that alone is not enough the part below the jaw takes the
-weights of the shoulders it lies on. A person who stands looks the same after it. Then `lit_eyes.py` for who has lit eyes, and `packed.py`.
+weights of the shoulders it lies on. A person who stands looks the same after it. Then `lit_eyes.py` for who has lit eyes, and `packed.py`. For who has
+one eye of each colour (`"eyes": {"odd": true}`), `odd_eyes.py` comes last.
 `under_hood.py measure <id>` only counts. What it leaves are raised arms.
 
 The skin under a collar is baked black too, and a turning neck brings it out. `bare_neck.py <id>`, once, gives the skin that nobody can see
