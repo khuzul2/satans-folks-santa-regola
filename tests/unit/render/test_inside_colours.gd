@@ -469,8 +469,8 @@ func test_the_outdoor_tables_are_byte_for_byte_as_approved() -> void:
 	var t: MoodTuning = _t()
 	assert_eq(t.table_size, 40)
 	var want: Dictionary = {
-		0: "db08329ea6849dff33e28a67be3c32cc336372d7e92b8d42bfc793250817440a",
-		t.night_steps: "7b74c9dddc90e12a1d7399c7b5d2d84eaaf14977dee3e7e8a522448e44e88aa7",
+		0: "908828f8ea22a23187d3ee29978b7310656b07fa124b2235f29ba77ebceb0a31",
+		t.night_steps: "e009be45a1eaf3fef64f0f4fabb75f6554e6f90e32efd2e93ce4a12cf1fc2960",
 	}
 	for k: int in want:
 		var hashing: HashingContext = HashingContext.new()

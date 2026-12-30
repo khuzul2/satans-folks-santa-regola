@@ -33,6 +33,7 @@ const STRONG_PRESET: int = 2                       # the preset the Custom slide
 @export var hue_soft_deg: float = 4.0              # a hue band fades out over this many degrees outside its limits
 ## Outdoors (MOOD-21): the grey takes a film tone by its brightness, and the picture's own warm, green and blue parts keep a
 ## share of their colour (hue held between the two degrees, saturation times gain, at most the cap).
+@export_range(0.0, 1.0) var film_share: float = 0.65              # how much of all this is seen, OutdoorPaint and the green air too; 0: plain grey
 @export var film_shadow: Color = Color(0.925, 1.018, 0.985)       # day: mud and shade stay slate ...
 @export var film_mid: Color = Color(0.947, 1.019, 0.970)          # ... mist and walls lean to olive ...
 @export var film_light: Color = Color(0.975, 1.012, 0.962)        # ... and the sky to a pale cream

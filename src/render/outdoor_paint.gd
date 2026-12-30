@@ -16,7 +16,7 @@ static func apply(weight: float, t: MoodTuning) -> void:
 		if not _held.has(path):
 			_held[path] = load(path) as ShaderMaterial
 			_authored[path] = _read(_held[path])
-		var want: Vector4 = _authored[path].lerp(t.outdoor_paint[path], clampf(weight, 0.0, 1.0))
+		var want: Vector4 = _authored[path].lerp(t.outdoor_paint[path], clampf(weight, 0.0, 1.0) * t.film_share)
 		if not _read(_held[path]).is_equal_approx(want):
 			_held[path].set_shader_parameter(TINT, Color(want.x, want.y, want.z))
 			_held[path].set_shader_parameter(SATURATION, want.w)

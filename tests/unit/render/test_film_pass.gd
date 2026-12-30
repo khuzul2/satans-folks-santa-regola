@@ -133,7 +133,7 @@ func test_the_green_air_shows_without_the_film_grain_too() -> void:
 	film.advance(0.0, false)
 	assert_true(film.visible, "green air in the woods")
 	var air: Vector3 = film.material.get_shader_parameter(&"air")
-	assert_almost(air.x, lerpf(1.0, film.tuning.green_air.r, 0.6), 0.0001)
+	assert_almost(air.x, lerpf(1.0, film.tuning.green_air.r, 0.6 * film.tuning.film_share), 0.0001)
 	assert_almost(_param(film, &"grain_amp"), 0.0, 0.0001)
 	film.free()
 	camera.free()

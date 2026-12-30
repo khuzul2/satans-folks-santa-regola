@@ -92,7 +92,7 @@ static func grade_outside(c: Color, night: float, t: MoodTuning) -> Color:
 	tone *= _hue_kept(hue, t.warm_hold, is_warm * warm, c.s)
 	tone *= _hue_kept(hue, t.green_hold, hue_mask(hue, 80.0, 165.0, 12.0) * own * lerpf(1.0, t.night_hold.y, night), c.s)
 	tone *= _hue_kept(hue, t.blue_hold, hue_mask(hue, 190.0, 250.0, 20.0) * own, c.s)
-	return _at_level(tone, level).lerp(plain, minf(keep_mask(c, t) * 2.0, 1.0))      # half kept blood is all grade()'s
+	return plain.lerp(_at_level(tone, level), t.film_share * (1.0 - minf(keep_mask(c, t) * 2.0, 1.0)))      # half kept blood is all grade()'s
 
 
 ## The film tone of a grey of brightness `level`.

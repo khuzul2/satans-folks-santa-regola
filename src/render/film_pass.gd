@@ -86,7 +86,7 @@ func _air() -> Color:
 	if controller == null or camera == null:
 		return Color.WHITE
 	var night: float = MoodGrade.night_weight(controller.hour(), tuning)
-	return Color.WHITE.lerp(tuning.green_air, green_share(camera.global_position, night, controller.inside_weight, tuning))
+	return Color.WHITE.lerp(tuning.green_air, tuning.film_share * green_share(camera.global_position, night, controller.inside_weight, tuning))
 
 
 func advance(delta: float, paused: bool) -> void:
