@@ -4239,6 +4239,47 @@
       "files": [
         "assets/forged/textures/tex_sky_moon/moon.webp"
       ]
+    },
+    {
+      "id": "journal_map",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "The hand-drawn map of the valley in the player's journal: the land, the places and stones as seen and as told of, and where they stand",
+      "script": "tools/forge/journal/map/build.py",
+      "recipe": "python3 -I tools/forge/journal/map/build.py",
+      "source_material": "Every stroke drawn by the script; the named stones traced from assets/forged/props/named_stones; positions, heights, roads and streams from content_src/world",
+      "files": [
+        "assets/forged/journal/map.json",
+        "assets/forged/journal/map_land_ink.png",
+        "assets/forged/journal/map_land_reveal.png",
+        "assets/forged/journal/map_places.png"
+      ]
+    },
+    {
+      "id": "journal_marks",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "Small ink pictures on the journal's other pages: six black suns, the cross of the dead, a divider, the cave, and one for each of the five Truths",
+      "script": "tools/forge/journal/map/marks.py",
+      "recipe": "python3 -I tools/forge/journal/map/marks.py",
+      "source_material": "Every stroke drawn by the script",
+      "files": [
+        "assets/forged/journal/marks.json",
+        "assets/forged/journal/mark_bird_foot.png",
+        "assets/forged/journal/mark_cave.png",
+        "assets/forged/journal/mark_chain.png",
+        "assets/forged/journal/mark_cross.png",
+        "assets/forged/journal/mark_divider.png",
+        "assets/forged/journal/mark_folded_page.png",
+        "assets/forged/journal/mark_jug.png",
+        "assets/forged/journal/mark_open_mouth.png",
+        "assets/forged/journal/mark_sun_1.png",
+        "assets/forged/journal/mark_sun_2.png",
+        "assets/forged/journal/mark_sun_3.png",
+        "assets/forged/journal/mark_sun_4.png",
+        "assets/forged/journal/mark_sun_5.png",
+        "assets/forged/journal/mark_sun_6.png"
+      ]
     }
   ]
 }
