@@ -177,7 +177,6 @@ varying float v_film_lamp;  // the lamps' share of it
 varying float v_skin_day;  // 0-1: bare skin by day
 varying vec4 v_hair;         // along the strands (view space); w: 0 off a hair card, else 1 and half the strand's tone
 varying float v_eye;         // 0-1: an eyeball
-varying float v_pale;        // 0-1: how light and blue its iris is
 varying float v_day_figure;  // 0-1: by day, not the player's own: lamps cast a paler light
 
 bool seg_hidden(int seg, int sev, int keep) {
@@ -203,7 +202,6 @@ void vertex() {
 	}
 	v_cap = cap ? 1.0 : 0.0;
 	v_tint = COLOR.rgb;
-	v_pale = COLOR.b > 0.5 ? gaze.w : gaze.z;
 	if (dot(gaze.xy, gaze.xy) > 0.0 && distance(UV, EYE_AT) < EYE_R * 1.01) {
 		UV += vec2(-gaze.x, gaze.y) * EYE_R / 1.6;    // the paint slides over the ball
 	}
@@ -535,8 +533,9 @@ void fragment() {
 			float ring = smoothstep(0.28, 0.41, r) * (1.0 - smoothstep(0.41, 0.50, r));
 			float iris = 1.0 - smoothstep(0.40, 0.46, r);
 			float tone = mix(eye_white * mix(1.0, 0.6, smoothstep(0.5, 0.95, r)), eye_iris, iris);
+			float light_iris = v_tint.b > 0.5 ? gaze.w : gaze.z;      // no varying of its own: Vulkan has 32, and wounded bodies use them all
 			vec3 pale = eye_pale * clamp(0.45 + 2.2 * luma3(albedo), 0.5, 1.1);      // the painted strands in it
-			albedo = mix(albedo, pale / eye_iris, eye * v_pale * iris);
+			albedo = mix(albedo, pale / eye_iris, eye * light_iris * iris);
 			tone *= (1.0 - 0.55 * ring) * (1.0 - 0.97 * (1.0 - smoothstep(eye_pupil, eye_pupil + 0.045, r)));
 			albedo *= mix(1.0, tone * mix(1.0, 0.45, smoothstep(0.05, -0.5, ball.y)), eye);
 			v_eye = eye;
