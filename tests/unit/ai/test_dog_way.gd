@@ -30,6 +30,44 @@ func test_the_same_way_in_any_portions() -> void:
 		assert_eq(little.points, at_once.points, "%d steps at a time" % least)
 
 
+## Whether any stretch of the way, a hand's width at a time, leaves the free ground.
+func _leaves(way: DogWay, field: Callable, from: Vector3) -> bool:
+	var was: Vector3 = from
+	for p: Vector3 in way.points:
+		var n: int = ceili(was.distance_to(p) / 0.1)
+		for k: int in range(1, n + 1):
+			if not field.call(was.lerp(p, float(k) / float(n))):
+				return true
+		was = p
+	return false
+
+
+func test_no_way_leads_through_a_fence_that_cannot_be_rounded() -> void:
+	var fence: Callable = func(at: Vector3) -> bool: return at.x < 5.0 or at.x > 5.5
+	var way: DogWay = DogWay.new(FROM, TO, PackedVector3Array(), fence, PackedVector3Array(), 1.0)
+	way.work(1000000)
+	assert_true(way.done and way.points.is_empty(), "through the fence: %s" % [way.points])
+
+
+func test_a_way_past_a_place_of_the_guide_that_cannot_be_come_to() -> void:
+	# the guide leads through a pen; round the pen there is room, and the way goes there
+	var pen: Callable = func(at: Vector3) -> bool: return maxf(absf(at.x - 6.0), absf(at.z)) < 1.7 or maxf(absf(at.x - 6.0), absf(at.z)) > 2.3
+	var way: DogWay = DogWay.new(FROM, TO, PackedVector3Array(), pen, PackedVector3Array(), 1.0)
+	way.work(1000000)
+	assert_true(not way.points.is_empty(), "no way round the pen")
+	assert_true(not _leaves(way, pen, FROM), "through the pen: %s" % [way.points])
+
+
+func test_a_dog_caught_where_none_can_be_comes_out() -> void:
+	var caught: Callable = func(at: Vector3) -> bool: return Vector2(at.x - FROM.x, at.z - FROM.z).length() > 0.6
+	var way: DogWay = DogWay.new(FROM, TO, PackedVector3Array(), caught, PackedVector3Array(), 1.0)
+	way.work(1000000)
+	assert_true(not way.points.is_empty(), "no way out")
+	for p: Vector3 in way.points:
+		var out: bool = caught.call(p)
+		assert_true(out, "still caught at %s" % p)
+
+
 func test_a_slow_computer_takes_as_many_portions() -> void:
 	var way: DogWay = _way()
 	var portions: int = 0

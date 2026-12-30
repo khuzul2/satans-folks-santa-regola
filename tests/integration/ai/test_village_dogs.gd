@@ -72,7 +72,10 @@ func _near(d: VillageDogs.Dog, m: float) -> Vector3:
 
 
 func _solid(query: PhysicsShapeQueryParameters3D, at: Vector3) -> String:
-	var floor_y: float = maxf(at.y, HeightField.shared().height_at(at.x, at.z))     # a slope is not a thing in the way
+	var floor_y: float = maxf(at.y, HeightField.shared().height_at(at.x, at.z))     # a slope is not a thing in the way...
+	var step_y: float = _slice.director.dogs._floor(at)
+	if is_finite(step_y):                                                           # ...nor is a step a dog may stand on
+		floor_y = maxf(floor_y, step_y)
 	query.transform = Transform3D(Basis.IDENTITY, Vector3(at.x, floor_y + 0.3, at.z))
 	var hit: Array[Dictionary] = _slice.world.get_world_3d().direct_space_state.intersect_shape(query, 1)
 	if hit.is_empty():
@@ -282,6 +285,61 @@ func test_rounds_over_free_ground() -> void:
 	for act: StringName in [VillageDogs.LIE, VillageDogs.GET_UP, VillageDogs.LIE_DOWN, VillageDogs.WALK, VillageDogs.TROT,
 			VillageDogs.SNIFF, VillageDogs.SIT, VillageDogs.SIT_UP]:
 		assert_true(seen.has(act), "never %s" % act)
+
+
+## A post on either side of its muzzle: it can turn neither way, so it goes backwards a little and then on its way.
+func test_backs_out_of_a_corner() -> void:
+	var d: VillageDirector = await _village_at(9.0)
+	var dogs: VillageDogs = d.dogs
+	var dog: VillageDogs.Dog = dogs.dogs[0]
+	var cell: float = dogs.tuning.cell_m
+	var at: Vector3 = Vector3.INF
+	for k: int in range(400):                              # open ground, outwards from its home
+		var out: Vector3 = dog.home + CritterRules.forward(float(k) * 2.4) * (3.0 + float(k) * 0.02)
+		out = Vector3((floorf(out.x / cell) + 0.5) * cell, 0.0, (floorf(out.z / cell) + 0.5) * cell)
+		var open: bool = true
+		for x: int in range(-4, 5):
+			for z: int in range(-4, 5):
+				open = open and is_finite(dogs._floor(out + Vector3(float(x), 0.0, float(z)) * cell))
+		if open:
+			at = Vector3(out.x, dogs._floor(out), out.z)
+			break
+	assert_true(at != Vector3.INF, "open ground")
+	dogs._enter(dog, VillageDogs.Mode.HOME)
+	dog.pose = VillageDogs.Pose.STAND
+	dog.next_pose = VillageDogs.Pose.STAND
+	dog.trans_s = 0.0
+	dog.at = at
+	dog.yaw = CritterRules.yaw_to(dog.home, at)            # its back to where it is going
+	dog.bird.transform = Transform3D(Basis(Vector3.UP, dog.yaw), at)
+	var ahead: Vector3 = CritterRules.forward(dog.yaw)
+	for side: float in [-1.0, 1.0]:
+		var post: StaticBody3D = StaticBody3D.new()
+		post.collision_layer = Layers.WORLD
+		var shape: CollisionShape3D = CollisionShape3D.new()
+		var box: BoxShape3D = BoxShape3D.new()
+		box.size = Vector3(0.04, 1.6, 0.04)
+		shape.shape = box
+		post.add_child(shape)
+		_slice.world.add_child(post)
+		post.global_position = at + ahead * dogs.tuning.nose_m + Vector3(ahead.z, 0.0, -ahead.x) * side * 0.15
+	await _ticks(2)
+	dogs._rises.clear()
+	assert_false(dogs._nose_in(at, dog.yaw), "its muzzle is between the posts")
+	for turn: float in [-0.2, 0.2]:
+		assert_true(dogs._nose_in(at, dog.yaw + turn), "a post to the side %.1f" % turn)
+	_cam.global_position = at + Vector3(0.0, 4.0, 6.0)
+	var query: PhysicsShapeQueryParameters3D = _ball(0.08)
+	var backed: bool = false
+	for i: int in range(1200):
+		await _ticks(1)
+		backed = backed or dog.backing_s > 0.0
+		var inside: String = _solid(query, dog.at + CritterRules.forward(dog.yaw) * 0.4)
+		assert_eq(inside, "", "after %d ticks at %s" % [i, dog.at])
+		if _flat(dog.at, at) > 1.0 or failures.size() > 3:
+			break
+	assert_true(backed, "backwards first")
+	assert_true(_flat(dog.at, at) > 1.0, "still %.2f m from the corner" % _flat(dog.at, at))
 
 
 func test_wakes_at_night_and_stops() -> void:
