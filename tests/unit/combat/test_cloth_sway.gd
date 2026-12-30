@@ -82,9 +82,11 @@ func _run(sway: ClothSway, host: Node3D, seconds: float, velocity: Vector3 = Vec
 	return most
 
 
-## A body standing a moment, so that the sway knows where it is and that it is still.
+## A body standing a moment, so that the sway knows where it is and that it is still. Its breeze begins at the same moment in
+## every run, not after as many bodies as were made before: 2 of 200 such moments bring a lull in which the cloth swings back a hair.
 func _standing(host: Node3D) -> ClothSway:
 	var sway: ClothSway = ClothSway.mount(host, host)
+	sway._time = 0.0
 	_run(sway, host, 0.5)
 	return sway
 

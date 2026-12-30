@@ -221,24 +221,53 @@ func test_lantern_masks() -> void:
 	assert_true(flame.shadow_caster_mask & OwnBody.SHADE_LAYER == 0, "switched off: not shaded by it")
 
 
-## The quickest of several rounds, each over whole strides and a whole turn: what the code costs, not what else the machine does.
+## How much slower than a quiet machine (at least 1.0) this one turns the bones of a plain skeleton at the moment: GitHub's takes
+## twice as long for everything at times.
+func _slowness(plain: Skeleton3D) -> float:
+	const TURNS: int = 1000
+	const QUIET_MS: float = 3.55                                        # cloud, 2026-12-30
+	var from: int = Time.get_ticks_usec()
+	for k: int in range(TURNS):
+		var turn: Quaternion = Quaternion(Vector3.UP, float(k) * 0.01)
+		for i: int in range(plain.get_bone_count()):
+			plain.set_bone_pose_rotation(i, turn)
+		plain.get_bone_global_pose(plain.get_bone_count() - 1)
+	return maxf(float(Time.get_ticks_usec() - from) / 1000.0 / QUIET_MS, 1.0)
+
+
+func _plain_skeleton() -> Skeleton3D:
+	var plain: Skeleton3D = Skeleton3D.new()
+	for i: int in range(65):
+		plain.add_bone("b%d" % i)
+		if i > 0:
+			plain.set_bone_parent(i, i - 1)
+	_root.add_child(plain)
+	return plain
+
+
+## The quickest of several rounds, each over whole strides and a whole turn: what the code costs, not what else the machine does. A
+## slow machine is allowed for by what a plain skeleton takes right before and after the round.
 func test_cost() -> void:
 	await _setup()
 	_hold_still()
+	var plain: Skeleton3D = _plain_skeleton()
 	var speed: float = _p.tuning.walk_speed
 	var travel: Vector3 = Vector3(1.0, 0.0, -1.0).normalized()          # two clips and the walk's neighbour
 	_pose(0.0, travel * speed, 30)
 	var n: int = 126                                                    # 0.05 rad a frame: once round
 	var ms: float = INF
+	var turning: float = INF
+	var slow: PackedFloat32Array = [_slowness(plain)]
 	for lap: int in range(6):
 		var from: int = Time.get_ticks_usec()
 		for i: int in range(n):
 			_pose(float(lap * n + i) * 0.035, travel * speed)
 			_b.skeleton.get_bone_global_pose(0)
 			_b.shade_skeleton.get_bone_global_pose(0)
-		ms = minf(ms, float(Time.get_ticks_usec() - from) / 1000.0 / float(n))
+		var took: float = float(Time.get_ticks_usec() - from) / 1000.0 / float(n)
+		slow.append(_slowness(plain))
+		ms = minf(ms, took / minf(slow[-2], slow[-1]))
 	_pose(0.0, Vector3.ZERO, 30)
-	var turning: float = INF
 	for lap: int in range(6):
 		var from: int = Time.get_ticks_usec()
 		for i: int in range(n):
@@ -246,6 +275,8 @@ func test_cost() -> void:
 			_p.reset_physics_interpolation()
 			_pose(0.0, Vector3.ZERO)
 			_b.shade_skeleton.get_bone_global_pose(0)
-		turning = minf(turning, float(Time.get_ticks_usec() - from) / 1000.0 / float(n))
-	print("[own_body] cost a frame: walking %.3f ms, turning %.3f ms" % [ms, turning])
-	assert_true(ms < 0.15 and turning < 0.15, "under 0.15 ms: walking %.3f, turning %.3f" % [ms, turning])
+		var took: float = float(Time.get_ticks_usec() - from) / 1000.0 / float(n)
+		slow.append(_slowness(plain))
+		turning = minf(turning, took / minf(slow[-2], slow[-1]))
+	print("[own_body] cost a frame: walking %.3f ms, turning %.3f ms, the machine slower by %s" % [ms, turning, slow])
+	assert_true(ms < 0.15 and turning < 0.15, "under 0.15 ms: walking %.3f, turning %.3f, slower by %s" % [ms, turning, slow])

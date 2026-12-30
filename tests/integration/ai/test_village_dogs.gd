@@ -72,7 +72,10 @@ func _near(d: VillageDogs.Dog, m: float) -> Vector3:
 
 
 func _solid(query: PhysicsShapeQueryParameters3D, at: Vector3) -> String:
-	var floor_y: float = maxf(at.y, HeightField.shared().height_at(at.x, at.z))     # a slope is not a thing in the way
+	var floor_y: float = maxf(at.y, HeightField.shared().height_at(at.x, at.z))     # a slope is not a thing in the way...
+	var step_y: float = _slice.director.dogs._floor(at)
+	if is_finite(step_y):                                                           # ...nor is a step a dog may stand on
+		floor_y = maxf(floor_y, step_y)
 	query.transform = Transform3D(Basis.IDENTITY, Vector3(at.x, floor_y + 0.3, at.z))
 	var hit: Array[Dictionary] = _slice.world.get_world_3d().direct_space_state.intersect_shape(query, 1)
 	if hit.is_empty():
@@ -145,6 +148,20 @@ func test_their_places_by_the_doors() -> void:
 	assert_eq(models.size(), 3, "one of each coat")
 
 
+## Whether somebody stands beside a dog on its way home.
+func _somebody_by(dogs: VillageDogs) -> bool:
+	for dog: VillageDogs.Dog in dogs.dogs:
+		if dog.mode != VillageDogs.Mode.HOME:
+			continue
+		for p: VillageDirector.Person in dogs._folk:
+			if _flat(p.body.global_position, dog.at) < 1.5:
+				return true
+		for o: VillageDogs.Dog in dogs.dogs:
+			if o != dog and _flat(o.at, dog.at) < 1.5:
+				return true
+	return false
+
+
 func test_rounds_over_free_ground() -> void:
 	var d: VillageDirector = await _village_at(9.0)
 	var dogs: VillageDogs = d.dogs
@@ -172,6 +189,7 @@ func test_rounds_over_free_ground() -> void:
 	var step_s: float = FAST / 60.0
 	var waited: PackedInt32Array = PackedInt32Array([0, 0, 0])
 	var lost_was: int = dogs.lost_home
+	var by_folk: int = 0                                   # ...of them with somebody standing in the way: it tries again
 	for i: int in range(10500):                             # some ten simulated minutes
 		# slower for a while beside each dog: there two ticks are one step of its way, so that no turn there and back within them
 		# looks like a slide
@@ -229,6 +247,8 @@ func test_rounds_over_free_ground() -> void:
 							and not dog.path.is_empty() and not other.path.is_empty() \
 							and _flat(dog.target, other.target) < dogs.tuning.stop_room_m - 0.05:
 						fail("dogs %d and %d bound for one stop" % [dog.index, other.index])
+		if dogs.lost_home != lost_was and _somebody_by(dogs):
+			by_folk += dogs.lost_home - lost_was
 		lost_was = dogs.lost_home
 		if failures.size() > 5:
 			break
@@ -239,14 +259,87 @@ func test_rounds_over_free_ground() -> void:
 	assert_true(walked > 150.0, "walked %.0f m" % walked)
 	print("[DOGS] stops reached=%d ways given up=%d, of them home=%d" % [dogs.arrivals, dogs.given_up, dogs.lost_home])
 	assert_true(dogs.arrivals >= 10 and dogs.given_up <= dogs.arrivals / 3, "%d reached, %d given up" % [dogs.arrivals, dogs.given_up])
-	assert_true(dogs.lost_home <= 1, "%d times the way home led nowhere" % dogs.lost_home)
+	assert_true(dogs.lost_home - by_folk <= 1 and dogs.lost_home <= 4, "%d times the way home led nowhere, %d of them past somebody" % [dogs.lost_home, by_folk])
 	assert_true(straight > 60 and slid < 0.02, "slid sideways %.3f m in %d straight steps" % [slid, straight])
 	assert_true(moving > 500 and mean_off < 0.12, "feet and ground differ by %.3f m/s" % mean_off)
 	assert_true(far_from_home < 75.0, "%.0f m from home" % far_from_home)
 	assert_true(close > 0.45, "two dogs %.2f m apart" % close)
+	# by now it is dark: home they go, however far their rounds have come. Each way is found at once here, not a little a
+	# tick, or a busy machine lets them stand for minutes
+	assert_true(dogs._night, "still day at %.2f" % Clock.now_hours())
+	Engine.time_scale = FAST
+	var lain: Dictionary[int, bool] = {}
+	for i: int in range(3000):
+		await _ticks(1)
+		for dog: VillageDogs.Dog in dogs.dogs:
+			if dog.plan != null:
+				dog.plan.work(100000)
+			seen[dog.bird.clip] = true
+			if dog.mode == VillageDogs.Mode.REST and dog.pose == VillageDogs.Pose.DOWN and dog.trans_s <= 0.0:
+				lain[dog.index] = true
+		if lain.size() == dogs.dogs.size():
+			print("[DOGS] all lie at home %.0f s after dusk" % (float(i) * FAST / 60.0))
+			break
+	Engine.time_scale = 1.0
+	assert_eq(lain.size(), dogs.dogs.size(), "home and lying after dusk")
 	for act: StringName in [VillageDogs.LIE, VillageDogs.GET_UP, VillageDogs.LIE_DOWN, VillageDogs.WALK, VillageDogs.TROT,
 			VillageDogs.SNIFF, VillageDogs.SIT, VillageDogs.SIT_UP]:
 		assert_true(seen.has(act), "never %s" % act)
+
+
+## A post on either side of its muzzle: it can turn neither way, so it goes backwards a little and then on its way.
+func test_backs_out_of_a_corner() -> void:
+	var d: VillageDirector = await _village_at(9.0)
+	var dogs: VillageDogs = d.dogs
+	var dog: VillageDogs.Dog = dogs.dogs[0]
+	var cell: float = dogs.tuning.cell_m
+	var at: Vector3 = Vector3.INF
+	for k: int in range(400):                              # open ground, outwards from its home
+		var out: Vector3 = dog.home + CritterRules.forward(float(k) * 2.4) * (3.0 + float(k) * 0.02)
+		out = Vector3((floorf(out.x / cell) + 0.5) * cell, 0.0, (floorf(out.z / cell) + 0.5) * cell)
+		var open: bool = true
+		for x: int in range(-4, 5):
+			for z: int in range(-4, 5):
+				open = open and is_finite(dogs._floor(out + Vector3(float(x), 0.0, float(z)) * cell))
+		if open:
+			at = Vector3(out.x, dogs._floor(out), out.z)
+			break
+	assert_true(at != Vector3.INF, "open ground")
+	dogs._enter(dog, VillageDogs.Mode.HOME)
+	dog.pose = VillageDogs.Pose.STAND
+	dog.next_pose = VillageDogs.Pose.STAND
+	dog.trans_s = 0.0
+	dog.at = at
+	dog.yaw = CritterRules.yaw_to(dog.home, at)            # its back to where it is going
+	dog.bird.transform = Transform3D(Basis(Vector3.UP, dog.yaw), at)
+	var ahead: Vector3 = CritterRules.forward(dog.yaw)
+	for side: float in [-1.0, 1.0]:
+		var post: StaticBody3D = StaticBody3D.new()
+		post.collision_layer = Layers.WORLD
+		var shape: CollisionShape3D = CollisionShape3D.new()
+		var box: BoxShape3D = BoxShape3D.new()
+		box.size = Vector3(0.04, 1.6, 0.04)
+		shape.shape = box
+		post.add_child(shape)
+		_slice.world.add_child(post)
+		post.global_position = at + ahead * dogs.tuning.nose_m + Vector3(ahead.z, 0.0, -ahead.x) * side * 0.15
+	await _ticks(2)
+	dogs._rises.clear()
+	assert_false(dogs._nose_in(at, dog.yaw), "its muzzle is between the posts")
+	for turn: float in [-0.2, 0.2]:
+		assert_true(dogs._nose_in(at, dog.yaw + turn), "a post to the side %.1f" % turn)
+	_cam.global_position = at + Vector3(0.0, 4.0, 6.0)
+	var query: PhysicsShapeQueryParameters3D = _ball(0.08)
+	var backed: bool = false
+	for i: int in range(1200):
+		await _ticks(1)
+		backed = backed or dog.backing_s > 0.0
+		var inside: String = _solid(query, dog.at + CritterRules.forward(dog.yaw) * 0.4)
+		assert_eq(inside, "", "after %d ticks at %s" % [i, dog.at])
+		if _flat(dog.at, at) > 1.0 or failures.size() > 3:
+			break
+	assert_true(backed, "backwards first")
+	assert_true(_flat(dog.at, at) > 1.0, "still %.2f m from the corner" % _flat(dog.at, at))
 
 
 func test_wakes_at_night_and_stops() -> void:

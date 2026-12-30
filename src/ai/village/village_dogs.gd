@@ -41,23 +41,31 @@ const STEP_S: float = 0.07                   # going is worked in steps no longe
 const EYE_UP_M: float = 0.55
 const ARRIVE_M: float = 0.12
 const NOSE_R: float = 0.1
+const NOSE_UP_M: float = 0.3                 # a muzzle carried low
+const BACK_OUT_S: float = 0.5                # backwards, where it can turn neither way
+const FACING: float = 0.12
 const AIM_M: float = 1.4                     # it steers for its way this far ahead, as far as it can see open ground
 const AVOID_M: float = 0.3                   # a new way keeps this much farther from who stands about than a step must
 const AIM_STEPS: int = 4
-const PLAN_USEC: int = 80                   # of one dog's way, a tick...
-const FLEE_USEC: int = 600                   # ...and more for one that is running off
+const PLAN_USEC: int = 120                  # of one dog's way, a tick...
+const PLAN_STEPS: int = 10                   # ...or this much of it, on a slow computer...
+const PLAN_MOST_USEC: int = 400              # ...but no longer than this...
+const FLEE_USEC: int = 600                   # ...more for one that is running off
 const FLEE_TRIES: int = 3
 const GUIDE_FROM_M: float = 3.0              # a longer way is guided by the walking mesh...
 const GUIDE_REACH_M: float = 1.0             # ...when that leads this near the place
+const PASS: float = 0.75                     # of the distance kept to somebody, for a step that leads past their side
 const HEADWAY_M: float = 0.4
 const HEADWAY_S: float = 3.0
 const HELD_S: float = 1.0
 const DEFLECT: Array[float] = [0.0, 0.4, -0.4, 0.9, -0.9, 1.5, -1.5]
 const ASIDE_TURN: Array[float] = [0.0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4]
 const STEP_UP_M: float = 0.25
+const STEEP: float = 1.0                           # ground that rises more than this for each metre is a wall to them (people: the same 45 degrees)
+const BANK: float = 0.43                           # and on ground steeper than this they go, but do not stand about
 const ROOF_M: float = 3.5
 const FEET_M: float = 0.26                   # from its middle to its fore and hind feet
-const LEAN_MOST: float = 0.35
+const LEAN_MOST: float = 0.75                 # up the steepest bank they climb
 const LEAN_RATE: float = 10.0
 
 
@@ -91,6 +99,7 @@ class Dog:
 	var plan: DogWay                         # the way still being found; `path` is then only its end
 	var flee_tries: int = 0
 	var spin: float = 0.0                    # turning on the spot the long way round: which way
+	var backing_s: float = 0.0               # out of a corner
 	var target: Vector3 = Vector3.ZERO
 	var gait: DogRules.Gait = DogRules.Gait.WALK
 	var top: float = 0.0                     # the speed of this leg
@@ -137,7 +146,7 @@ var lost_home: int = 0                       # of those, the way home
 var claims: PackedVector3Array = PackedVector3Array()     # where each is bound or lies; INF: none
 
 var _body: PhysicsShapeQueryParameters3D
-var _floors: Dictionary[Vector2i, float] = {}   # by cell of the ground, what _floor found
+var _rises: Dictionary[Vector2i, float] = {}   # by cell of the ground, what _rise found
 var _doorways: PackedVector3Array = PackedVector3Array()
 var _spots_of: Array[Vector3] = []           # carcass frames, middens and the well: what is sniffed at
 var _kinds_of: Array[Kind] = []
@@ -275,7 +284,7 @@ func _arrange() -> bool:
 	_find_spots()
 	ready_to_go = true
 	_find_doors()
-	_floors.clear()
+	_rises.clear()
 	_find_eye()
 	claims.fill(Vector3.INF)
 	_armed_seen = false
@@ -407,13 +416,19 @@ func _by_door(at: Vector3, reach: float) -> bool:
 	return false
 
 
-## The floor where a dog may be, INF where not, NAN where the world is not there yet. Each cell of the ground is asked once,
-## when a dog first thinks of it: one ray down (what it meets well above the terrain is the top of something), whether anything
-## solid is at its body, and one ray up for a roof.
+## The floor where a dog may be, INF where not, NAN where the world is not there yet.
 func _floor(at: Vector3) -> float:
+	var rise: float = _rise(at)
+	return rise + HeightField.shared().height_at(at.x, at.z) if is_finite(rise) else rise
+
+
+## How far that floor lies above the land. Each cell of the ground is asked once, when a dog first thinks of it: one ray down
+## (what it meets well above the terrain is the top of something), whether anything solid is at its body, and one ray up for
+## a roof. The land itself is no obstacle, however it slopes, until it is too steep to climb.
+func _rise(at: Vector3) -> float:
 	var cell: Vector2i = Vector2i(floori(at.x / tuning.cell_m), floori(at.z / tuning.cell_m))
-	if _floors.has(cell):
-		return _floors[cell]
+	if _rises.has(cell):
+		return _rises[cell]
 	var x: float = (float(cell.x) + 0.5) * tuning.cell_m
 	var z: float = (float(cell.y) + 0.5) * tuning.cell_m
 	var terrain: float = HeightField.shared().height_at(x, z)
@@ -424,32 +439,58 @@ func _floor(at: Vector3) -> float:
 	if hit.is_empty():
 		return NAN
 	var point: Vector3 = hit["position"]
-	var y: float = point.y
-	if y - terrain > STEP_UP_M or _by_door(point, tuning.sill_m):
-		y = INF
+	var rise: float = point.y - terrain
+	if rise > STEP_UP_M or _slope(Vector3(x, 0.0, z)) > STEEP or _by_door(point, tuning.sill_m):
+		rise = INF
 	else:
 		_body.transform = Transform3D(Basis.IDENTITY, point + Vector3.UP * tuning.body_up_m)
 		_near_ray.from = point + Vector3.UP * tuning.body_up_m
 		_near_ray.to = point + Vector3.UP * ROOF_M          # indoors is no place for them, open door or not
-		if not space.intersect_shape(_body, 1).is_empty() or not space.intersect_ray(_near_ray).is_empty():
-			y = INF
-	_floors[cell] = y
-	return y
+		if _in_something(space) or not space.intersect_ray(_near_ray).is_empty():
+			rise = INF
+	_rises[cell] = rise
+	return rise
+
+
+## Whether the drum of its body, where it was put, is in anything but the land.
+func _in_something(space: PhysicsDirectSpaceState3D) -> bool:
+	for hit: Dictionary in space.intersect_shape(_body, 16):
+		var body: RID = hit["rid"]
+		var shape: int = hit["shape"]
+		if PhysicsServer3D.shape_get_type(PhysicsServer3D.body_get_shape(body, shape)) != PhysicsServer3D.SHAPE_HEIGHTMAP:
+			return true
+	return false
+
+
+## How steeply the land rises there, whichever way: 1 is 45 degrees.
+func _slope(at: Vector3) -> float:
+	var land: HeightField = HeightField.shared()
+	return Vector2(land.height_at(at.x + 0.2, at.z) - land.height_at(at.x - 0.2, at.z),
+			land.height_at(at.x, at.z + 0.2) - land.height_at(at.x, at.z - 0.2)).length() / 0.4
 
 
 ## Whether a dog heading `yaw` may stand at `at`: its middle and its nose.
 func _free(at: Vector3, yaw: float) -> bool:
 	var y: float = _floor(at)
-	return is_finite(y) and absf(_floor(at + CritterRules.forward(yaw) * tuning.nose_m) - y) < STEP_UP_M and not _nose_in(at, yaw)     # not nose first into a bank
+	return is_finite(y) and _slope(at) < BANK and absf(_floor(at + CritterRules.forward(yaw) * tuning.nose_m) - y) < STEP_UP_M \
+			and not _nose_in(at, yaw)                          # not nose first into a bank
 
 
-## Whether the nose of a dog at `at` heading `yaw` would be in something solid.
+## Whether the nose of a dog at `at` heading `yaw` would be in something solid, or beyond something thin like a fence.
 func _nose_in(at: Vector3, yaw: float) -> bool:
-	var nose: Vector3 = at + CritterRules.forward(yaw) * tuning.nose_m
-	if is_finite(_floor(nose)):
-		return false                               # nothing anywhere near
-	nose.y = maxf(at.y, HeightField.shared().height_at(nose.x, nose.z)) + tuning.body_up_m
-	_nose.transform = Transform3D(Basis.IDENTITY, nose)
+	for share: float in [1.0, 0.75]:
+		var nose: Vector3 = at + CritterRules.forward(yaw) * tuning.nose_m * share
+		if is_finite(_rise(nose)):
+			continue                               # nothing anywhere near
+		nose.y = at.y
+		if _touches(nose):
+			return true
+	return false
+
+
+## Whether something solid is at `at`, low above the ground there.
+func _touches(at: Vector3) -> bool:
+	_nose.transform = Transform3D(Basis.IDENTITY, Vector3(at.x, maxf(at.y, HeightField.shared().height_at(at.x, at.z)) + NOSE_UP_M, at.z))
 	return not get_world_3d().direct_space_state.intersect_shape(_nose, 1).is_empty()
 
 
@@ -468,12 +509,17 @@ func _crowded(d: Dog, from: Vector3, to: Vector3) -> bool:
 	return false
 
 
+## A step that leads past somebody's side may come a little nearer, else a dog among standing people could take none at all.
 func _in_way(who: Vector3, from: Vector3, to: Vector3, was: Vector3, fwd: Vector3) -> bool:
-	var near: float = _flat(to, who)
-	if near < tuning.person_m and near < _flat(from, who):
-		return true
-	var nose: float = _flat(fwd, who)
-	return nose < tuning.person_m * 0.7 and nose < _flat(was, who)
+	return _runs_into(_flat(from, who), _flat(to, who), _flat(from, to), tuning.person_m) \
+			or _runs_into(_flat(was, who), _flat(fwd, who), _flat(was, fwd), tuning.person_m * 0.7)
+
+
+static func _runs_into(before: float, after: float, step: float, keep: float) -> bool:
+	if after >= keep or after >= before:
+		return false
+	var towards: float = clampf((before - after) / maxf(step, 0.0001), 0.0, 1.0)
+	return before * before * (1.0 - towards * towards) < keep * keep * PASS * PASS     # how near it leads past them, going on
 
 
 # --- going ------------------------------------------------------------------------------------------------------------------
@@ -496,6 +542,7 @@ func _set_out(d: Dog, to: Vector3, speed: float) -> void:
 	d.best_m = INF
 	d.stall_s = 0.0
 	d.retries = 0
+	d.backing_s = 0.0
 	claims[d.index] = to
 
 
@@ -506,7 +553,7 @@ func _set_out_straight(d: Dog, to: Vector3, speed: float) -> void:
 
 
 func _walkable(at: Vector3) -> bool:
-	return is_finite(_floor(at))
+	return is_finite(_rise(at))
 
 
 func _standing_about(d: Dog) -> PackedVector3Array:
@@ -577,7 +624,7 @@ func _stand_clip(d: Dog, clip: StringName) -> void:
 ## where its nose would meet something.
 func _face(d: Dog, yaw: float, dt: float, idle: StringName) -> bool:
 	var off: float = angle_difference(d.yaw, yaw)
-	if absf(off) < 0.12:
+	if absf(off) < FACING:
 		d.spin = 0.0
 		_stand_clip(d, idle)
 		return true
@@ -598,11 +645,20 @@ func _face(d: Dog, yaw: float, dt: float, idle: StringName) -> bool:
 	return false
 
 
+## Turns on the spot towards its way; with its nose in a corner, where it can turn neither way, it goes backwards a little first.
+func _face_way(d: Dog, heading: float, dt: float) -> void:
+	if _face(d, heading, dt, IDLE) and absf(angle_difference(d.yaw, heading)) >= FACING:
+		d.backing_s = BACK_OUT_S
+
+
 ## Goes on along the way. Sets d.arrived at its end; returns false when it gets nowhere.
 func _go(d: Dog, dt: float) -> bool:
 	if d.plan != null:
 		_stand_clip(d, IDLE)
-		d.plan.work(FLEE_USEC if d.mode == Mode.FLEE else PLAN_USEC)
+		if d.mode == Mode.FLEE:
+			d.plan.work(FLEE_USEC)
+		else:
+			d.plan.work(PLAN_USEC, PLAN_STEPS, PLAN_MOST_USEC)
 		if not d.plan.done:
 			return true
 		d.path = d.plan.points
@@ -610,7 +666,7 @@ func _go(d: Dog, dt: float) -> bool:
 		d.path_i = 0
 		d.plan = null
 		return not d.path.is_empty()
-	while dt > 0.0 and not d.arrived:
+	while dt > 0.0 and not d.arrived and d.plan == null:      # (a new way may be begun on the way)
 		var step: float = minf(dt, STEP_S)
 		dt -= step
 		if not _go_step(d, step):
@@ -619,6 +675,12 @@ func _go(d: Dog, dt: float) -> bool:
 
 
 func _go_step(d: Dog, dt: float) -> bool:
+	if d.backing_s > 0.0:
+		d.backing_s -= dt
+		if d.backing_s > 0.0 and _back(d, dt):
+			return true
+		d.backing_s = 0.0
+		d.speed = 0.0
 	var n: int = d.path.size()
 	while d.path_i < n - 1 and (_flat(d.at, d.path[d.path_i]) < 0.3
 			or (_flat(d.at, d.path[d.path_i + 1]) <= _flat(d.at, d.path[d.path_i]) and _open(d.at, d.path[d.path_i + 1]))):
@@ -627,7 +689,8 @@ func _go_step(d: Dog, dt: float) -> bool:
 	if d.aim_wait <= 0 or d.aim_i < d.path_i or d.aim_i >= n or d.speed < 0.1:
 		d.aim_wait = AIM_STEPS
 		d.aim_i = d.path_i
-		while d.aim_i < n - 1 and _flat(d.at, d.path[d.aim_i + 1]) < AIM_M and _open(d.at, d.path[d.aim_i + 1]):
+		# held up, it keeps to the way itself, which leads round people where the straight line does not
+		while d.stall_s < HELD_S and d.aim_i < n - 1 and _flat(d.at, d.path[d.aim_i + 1]) < AIM_M and _open(d.at, d.path[d.aim_i + 1]):
 			d.aim_i += 1
 	var aim_i: int = d.aim_i
 	var aim: Vector3 = d.path[aim_i]
@@ -636,7 +699,7 @@ func _go_step(d: Dog, dt: float) -> bool:
 	var left: float = _flat(d.at, d.path[d.path_i]) + d.path_m[d.path_i]
 	var heading: float = CritterRules.yaw_to(d.at, aim)
 	var off: float = angle_difference(d.yaw, heading)
-	if _flat(d.at, d.target) < ARRIVE_M or (left < ARRIVE_M * 3.0 and absf(off) > 1.2):
+	if _flat(d.at, d.target) < ARRIVE_M or (left < ARRIVE_M * 3.0 and (absf(off) > 1.2 or d.stall_s > HELD_S)):
 		d.arrived = true
 		d.speed = 0.0
 		return true
@@ -654,31 +717,35 @@ func _go_step(d: Dog, dt: float) -> bool:
 		d.speed = 0.0
 		return true
 	if d.speed < 0.1 and absf(off) > deg_to_rad(tuning.spot_turn_off_deg):
-		_face(d, heading, dt, IDLE)
+		_face_way(d, heading, dt)
 		return true
 	var accel: float = d.top / tuning.start_s
 	var want: float = DogRules.approach_speed(d.top, left, off, accel, tuning.sniff_walk_mps * 0.5)
 	d.speed = move_toward(d.speed, want, accel * dt)
 	var radius: float = tuning.turn_radius_m * maxf(d.speed / tuning.trot_mps, 0.6)
 	var rate: float = DogRules.turn_rate(d.speed, radius, deg_to_rad(tuning.turn_least_deg_s)) * dt
-	var clear_here: bool = is_finite(_floor(d.at))
+	var clear_here: bool = is_finite(_rise(d.at))
 	var held: bool = d.stall_s > HELD_S * 2.0
 	for sharper: float in [1.0, 2.5]:                      # a tighter turn before stopping
 		var yaw: float = rotate_toward(d.yaw, heading, rate * sharper)
 		var next: Vector3 = d.at + CritterRules.forward(yaw) * d.speed * dt
 		var y: float = _floor(next)
 		# held up a while, it cuts the corner of a cell: its way is over free ground
-		if (not is_finite(y) and clear_here and not held) or _nose_in(next, yaw) or _crowded(d, d.at, next):
+		if not is_finite(y) and (clear_here and not held or _touches(next) and not _touches(d.at)) \
+				or _nose_in(next, yaw) or _crowded(d, d.at, next):
 			continue
 		d.yaw = yaw
-		next.y = move_toward(d.at.y, y if is_finite(y) else d.at.y, 2.0 * dt)
+		var land: HeightField = HeightField.shared()       # up and down with the land, over a shut cell too, and onto a step
+		next.y = d.at.y + land.height_at(next.x, next.z) - land.height_at(d.at.x, d.at.z)
+		if is_finite(y):
+			next.y = move_toward(next.y, y, 2.0 * dt)
 		d.at = next
 		d.bird.transform = Transform3D(Basis(Vector3.UP, yaw), next)
 		_gait_clip(d)
 		return true
 	# no step there: stand, and go on turning towards the way
 	d.speed = 0.0
-	_face(d, heading, dt, IDLE)
+	_face_way(d, heading, dt)
 	return true
 
 
@@ -696,7 +763,7 @@ func _measure(d: Dog) -> void:
 func _open(from: Vector3, to: Vector3) -> bool:
 	var steps: int = ceili(_flat(from, to) / tuning.cell_m)
 	for i: int in range(1, steps + 1):
-		if not is_finite(_floor(from.lerp(to, float(i) / float(steps)))):
+		if not is_finite(_rise(from.lerp(to, float(i) / float(steps)))):
 			return false
 	return true
 
@@ -727,7 +794,6 @@ func _back(d: Dog, dt: float) -> bool:
 	d.speed = tuning.back_mps
 	d.bird.position = next
 	d.bird.play(WALK, -DogRules.clip_rate(tuning.back_mps, tuning.walk_clip_mps), 0.2)
-	claims[d.index] = next
 	return true
 
 
@@ -994,6 +1060,8 @@ func _do_warn(d: Dog, dt: float) -> void:
 					_go_home(d)
 			else:
 				d.stage = Stage.NONE
+		else:
+			claims[d.index] = d.at
 		return
 	if _face(d, yaw, dt, GROWL):
 		if d.stage != Stage.GROWL:
@@ -1026,7 +1094,7 @@ func _flee_aim(d: Dog) -> void:
 		var at: Vector3 = d.at + CritterRules.forward(away + _rng.randf_range(-1.0, 1.0)) * tuning.flee_m * (1.0 - 0.07 * float(i))
 		at.y = HeightField.shared().height_at(at.x, at.z)
 		var y: float = _floor(at)
-		if not is_finite(y) or _by_door(at, tuning.stop_door_m) or not CritterRules.has_room(at, claims, d.index, tuning.stop_room_m):
+		if not is_finite(y) or _slope(at) > BANK or _by_door(at, tuning.stop_door_m) or not CritterRules.has_room(at, claims, d.index, tuning.stop_room_m):
 			continue
 		at.y = y
 		_set_out(d, at, tuning.run_mps)

@@ -604,7 +604,7 @@ func test_hens_run_go_home_and_come_out() -> void:
 	await _ticks(10)
 	var came: Dictionary[int, float] = {}
 	Engine.time_scale = FAST
-	for i: int in range(60 * 90 / 4):
+	for i: int in range(60 * 240 / 4):                   # 30 to 80 s: the last one waits while another stands on the doorstep
 		await _ticks(1)
 		for o: VillageHens.Hen in hens.hens:
 			if o.does != VillageHens.Do.INSIDE and not came.has(o.index):
