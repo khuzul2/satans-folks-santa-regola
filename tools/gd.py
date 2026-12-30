@@ -774,6 +774,11 @@ def cmd_check(a: argparse.Namespace) -> int:
     if ok and lock_test.exists() and os.environ.get("GD_CHECK_LOCKS") == "1":
         ok = step("locks", run_process("check-locks", [sys.executable, "-I", str(lock_test)], a.timeout or 180,
                                        patterns=["Traceback (most recent call last)", "NOT refused", "round "], quiet=True))
+    disk_test = ROOT / "tools/validate/test_disk_care.py"
+    if ok and disk_test.exists() and os.environ.get("GD_CHECK_LOCKS") == "1":
+        ok = step("disk care", run_process("check-disk-care", [sys.executable, "-I", str(disk_test)], a.timeout or 180,
+                                           patterns=["Traceback (most recent call last)", "[DISKCARE] fail"],
+                                           required=["[DISKCARE] done failed=0"], quiet=True))
     assets = ROOT / "tools/validate/assets.py"
     if ok and assets.exists():
         ok = step("assets", run_process("check-assets", [sys.executable, "-I", str(assets)], a.timeout or 180,
