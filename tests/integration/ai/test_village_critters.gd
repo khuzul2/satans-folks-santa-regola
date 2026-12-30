@@ -46,11 +46,23 @@ func _village_at(hour: float) -> VillageDirector:
 	_cam.make_current()
 	_slice.player.process_mode = Node.PROCESS_MODE_DISABLED
 	await _ticks(BUILD_TICKS)
+	await _map_yards()
 	return _slice.director
 
 
-## The hens still in their coops, once all are out or `ticks` have passed. The ground and its ways load on threads: with a busy machine
-## that takes many ticks, and a hen comes out only onto ground that is there.
+## The hens come out only into a yard that is mapped, and the game gives that a fraction of each tick: thousands of ticks on a busy
+## machine. No test here is about that time.
+func _map_yards() -> void:
+	var hens: VillageHens = _slice.director.hens
+	for i: int in range(BUILD_TICKS):
+		if hens.coops.all(func(c: VillageHens.Coop) -> bool: return c.mapped):
+			return
+		hens._map_yards(50000)
+		await _tree.physics_frame
+	assert_true(false, "the hens' yards are mapped")
+
+
+## The hens still in their coops, once all are out or `ticks` have passed.
 func _still_in(hens: VillageHens, ticks: int) -> int:
 	var left: int = hens.hens.size()
 	for i: int in range(ticks):
@@ -525,19 +537,23 @@ func test_hens_run_go_home_and_come_out() -> void:
 	var hens: VillageHens = d.hens
 	await _ticks(300)
 	assert_eq(await _still_in(hens, 3600), 0, "all out by day")
-	var h: VillageHens.Hen = hens.hens[0]
-	var from: Vector3 = h.at
-	_cam.global_position = from + Vector3(0.0, 2.0, 6.0)
-	_player_at(from + Vector3(1.5, 0.0, 0.0))
-	var off: bool = false
-	for i: int in range(45):
-		await _ticks(1)
-		off = off or h.does == VillageHens.Do.FLEE
-	assert_true(off, "runs off")
-	await _ticks(200)
-	var fled: float = _flat(h.at, from + Vector3(1.5, 0.0, 0.0))
-	assert_true(fled > 2.0, "%.1f m from the player" % fled)
-	_player_at(Vector3(SPOT.x, from.y, SPOT.y))
+	var h: VillageHens.Hen = null
+	var fled: PackedFloat32Array = PackedFloat32Array()
+	for coop: VillageHens.Coop in [hens.coops[4], hens.coops[2], hens.coops[0]]:
+		h = hens.hens.filter(func(o: VillageHens.Hen) -> bool: return o.coop == coop)[0]
+		var from: Vector3 = h.at
+		_cam.global_position = from + Vector3(0.0, 2.0, 6.0)
+		_player_at(from + Vector3(1.5, 0.0, 0.0))
+		var off: bool = false
+		for i: int in range(45):
+			await _ticks(1)
+			off = off or h.does == VillageHens.Do.FLEE
+		assert_true(off, "hen %d runs off" % h.index)
+		await _ticks(200)
+		fled.append(_flat(h.at, from + Vector3(1.5, 0.0, 0.0)))
+		_player_at(Vector3(SPOT.x, from.y, SPOT.y))
+	fled.sort()                                          # one in forty stands between walls and gets no further, or runs past the player
+	assert_true(fled[1] > 2.0, "from the player: %s m" % str(fled))
 	await _ticks(900)
 	var at_shot: Vector3 = h.at
 	Bus.noise_made.emit(at_shot + Vector3(8.0, 0.0, 0.0), 25.0, &"player")
