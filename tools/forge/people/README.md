@@ -69,6 +69,14 @@ Two more for bodies finished before 2026-12-29, once each, since the pictures lo
 rust on iron ragged rims instead of square cells, `scalp.py <id>` draws the roots of the hair on the scalp that shows between the cards of
 parted hair. `paint.py` does both itself since.
 
+## Teeth, chips and needles
+
+Draping, folding and painting go wrong in single corners now and then, and a close-up shows it. `make.py` mends that at the end of every body:
+`hem_tuck.py <id>` makes the folded edge of a cloth shallower where it would come out through the hood or cowl it lies in (grey teeth),
+`crumbs.py <id>` gives scraps of the atlas of up to four triangles, and triangles whose shade was baked wrong, the look of the cloth beside
+them (dark chips), and `needles.py <id>` takes back corners that stand out of the cloth alone, at rest or as soon as the body moves, because the
+file keeps only four of the bones they follow. All three say with `--dry` what they would do, and leave rags, straw, claws and nails alone.
+
 ## Skirts and the legs under them
 
 `bend.py` simulates a skirt once for every leg shape; in the game up to four of them mix, and every shape that is added later changes the
