@@ -100,6 +100,47 @@ func test_no_film_over_the_dream() -> void:
 	ctrl.free()
 
 
+## MOOD-21: a touch of green over the churchyard and the woods by day; the square, the lanes, rooms and the night have none.
+func test_the_green_air_of_churchyard_and_woods() -> void:
+	var t: MoodTuning = load(MoodTuning.PATH) as MoodTuning
+	var graves: Vector3 = Vector3(-4.6, 1.3, -40.0)
+	var woods: Vector3 = Vector3(9.9, 1.6, 288.8)
+	assert_almost(FilmPass.green_share(graves, 0.0, 0.0, t), 1.0, 0.0001, "churchyard")
+	assert_almost(FilmPass.green_share(woods, 0.0, 0.0, t), 0.6, 0.0001, "woods, less than the churchyard")
+	for lane: Vector3 in [Vector3.ZERO, Vector3(-28.0, 0.0, 19.0), Vector3(18.0, -7.8, 90.0)]:
+		assert_eq(FilmPass.green_share(lane, 0.0, 0.0, t), 0.0, "none at %s" % lane)
+	assert_eq(FilmPass.green_share(graves, 1.0, 0.0, t), 0.0, "none by night")
+	assert_eq(FilmPass.green_share(graves, 0.0, 1.0, t), 0.0, "none inside the church")
+	var air: Color = t.green_air
+	assert_true(air.g > air.b and air.b > air.r and air.r >= 0.9 and air.g <= 1.05, "a touch, and green: %s" % air)
+
+
+func test_the_green_air_shows_without_the_film_grain_too() -> void:
+	var was: int = Settings.film_grain
+	var ctrl: WorldEnvironmentController = (load("res://scenes/world/environment.tscn") as PackedScene).instantiate() as WorldEnvironmentController
+	ctrl.follow_clock = false
+	_tree().root.add_child(ctrl)
+	ctrl.apply_hour(12.0)
+	var camera: Camera3D = Camera3D.new()
+	_tree().root.add_child(camera)
+	camera.make_current()
+	var film: FilmPass = _make(ctrl)
+	Settings.film_grain = 0
+	camera.global_position = Vector3.ZERO
+	film.advance(0.0, false)
+	assert_false(film.visible, "nothing to draw on the square")
+	camera.global_position = Vector3(9.9, 1.6, 288.8)
+	film.advance(0.0, false)
+	assert_true(film.visible, "green air in the woods")
+	var air: Vector3 = film.material.get_shader_parameter(&"air")
+	assert_almost(air.x, lerpf(1.0, film.tuning.green_air.r, 0.6), 0.0001)
+	assert_almost(_param(film, &"grain_amp"), 0.0, 0.0001)
+	film.free()
+	camera.free()
+	ctrl.free()
+	Settings.film_grain = was
+
+
 func test_ires_red_edge_replaces_the_dark_corners() -> void:
 	# The autoloads outlive a test: a surge another one left running starts a new red edge at full (IreVignette._ready).
 	Game.new_game(1)

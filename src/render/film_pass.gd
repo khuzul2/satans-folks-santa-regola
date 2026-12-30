@@ -5,6 +5,7 @@ extends CanvasLayer
 ## running game. Settings.film_grain picks Off, Fine, Strong or the Custom sliders. The grain changes MoodTuning.grain_fps times a second of
 ## game time whatever the frame rate, and stands still while the tree is paused. Ire's red edge takes the place of the dark
 ## corners while it is up. Off while an environment override (the Dream) is shown: the Dream keeps its own look.
+## It also lays the touch of green over the churchyard and the woods by day (MOOD-21), with the film grain off too.
 
 const SHADER: String = "res://shaders/film.gdshader"
 const GROUP: StringName = &"film_pass"
@@ -72,13 +73,31 @@ func corner_share() -> float:
 	return 1.0
 
 
+## 0-1: how green the air is at `at`: the churchyard and the woods by day, neither the square nor any room.
+static func green_share(at: Vector3, night: float, inside: float, t: MoodTuning) -> float:
+	var yard: float = Vector2(at.x, at.z).distance_to(Vector2(t.green_yard.x, t.green_yard.y))
+	var woods: float = Vector2(at.x, at.z).length()
+	var there: float = maxf(1.0 - smoothstep(t.green_yard.z, t.green_yard.w, yard), t.green_woods.z * smoothstep(t.green_woods.x, t.green_woods.y, woods))
+	return there * (1.0 - night) * (1.0 - inside)
+
+
+func _air() -> Color:
+	var camera: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	if controller == null or camera == null:
+		return Color.WHITE
+	var night: float = MoodGrade.night_weight(controller.hour(), tuning)
+	return Color.WHITE.lerp(tuning.green_air, green_share(camera.global_position, night, controller.inside_weight, tuning))
+
+
 func advance(delta: float, paused: bool) -> void:
 	if not paused:
 		_clock_s += delta
 	var film: FilmValues = Settings.film_values(tuning)
-	visible = film.drawn() and (controller == null or controller.override_depth() == 0)
+	var air: Color = _air()
+	visible = (film.drawn() or air != Color.WHITE) and (controller == null or controller.override_depth() == 0)
 	if not visible:
 		return
+	material.set_shader_parameter(&"air", Vector3(air.r, air.g, air.b))
 	material.set_shader_parameter(&"grain_amp", film.grain_amp)
 	material.set_shader_parameter(&"grain_px", film.grain_px)
 	material.set_shader_parameter(&"grain_floor", tuning.grain_floor)

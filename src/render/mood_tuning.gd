@@ -77,6 +77,12 @@ const STRONG_PRESET: int = 2                       # the preset the Custom slide
 @export_range(0.0, 1.0) var glow_hi: float = 0.9   # ... and from here up all of itself
 @export var film_layer: int = 4                    # under the Dream (5), the wound flash (6) and the interface (10)
 
+@export_group("Green air")
+## MOOD-21: by day the air of the churchyard and the woods is a touch green, the square's is not.
+@export var green_air: Color = Color(0.94, 1.02, 1.01)
+@export var green_yard: Vector4 = Vector4(0.0, -42.0, 18.0, 30.0)    # middle x, z; all of it within, none beyond (m)
+@export var green_woods: Vector3 = Vector3(95.0, 125.0, 0.6)         # from the well: none within, the full share beyond (m); the share
+
 
 ## The values of one preset (0 Off, 1 Fine, 2 Strong); a number outside is clamped.
 func film_preset(level: int) -> FilmValues:

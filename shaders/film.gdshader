@@ -7,6 +7,7 @@ render_mode unshaded;
 
 uniform sampler2D screen_tex : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 uniform sampler2D noise_tex : repeat_enable, filter_linear;
+uniform vec3 air = vec3(1.0);                 // the churchyard's and the woods' touch of green by day (MOOD-21)
 uniform float grain_amp = 0.0;
 uniform float grain_px = 1.5;                 // at 1080 lines
 uniform float grain_floor = 0.3;
@@ -70,7 +71,7 @@ void fragment() {
 		}
 		col += halo * 0.2 * glow * (1.0 - col);    // the mean of the five mips
 	}
-	col *= 1.0 - corner * edge;
+	col *= air * (1.0 - corner * edge);
 	if (grain_amp > 0.0) {
 		float cell = max(grain_px * lines / 1080.0, 1.0);
 		float l = clamp(dot(col, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
