@@ -56,6 +56,7 @@ var curtain: RunCurtain                  # not null: the run has ended
 var loading: LoadingScreen               # covers the picture while the valley is built; null again once it has faded
 ## Set before entering the tree: show the loading screen also where it is left out (tests and tool runs).
 var force_loading_screen: bool = false
+var first_start_path: String = FirstStart.PATH      # a test gives its own
 ## The next run of a game whose file does not hold the end of the last one (it saves nothing, or the write failed):
 ## carried in memory across the reload of the scene.
 static var _heir: GameState = null
@@ -129,6 +130,8 @@ func _ready() -> void:
 			_stash_yaw = Game.state.player.yaw
 	if _wants_loading_screen():
 		_show_loading_screen(saves != null and saves.resumed)
+		if loading.first_start:
+			FirstStart.show_picture()
 	_build_valley(back)
 	SnowLine.make(self)                                  # LORE-4: the snow on the walls comes down with the Shadow
 	if back:
@@ -194,6 +197,7 @@ func _show_loading_screen(resumed: bool) -> void:
 	loading.name = "LoadingScreen"
 	loading.line_key = &"UI_LOADING_RESUME" if resumed else &"UI_LOADING_NEW"
 	loading.day = Game.state.time.day + 1 if resumed else 0      # the first day is 0
+	loading.first_start = FirstStart.is_first(first_start_path)
 	loading.tree_exited.connect(func() -> void: loading = null)
 	add_child(loading)
 	pause_menu.blocked = true            # a paused tree would stall the landing
@@ -364,6 +368,8 @@ func _settle() -> void:
 		_start_saving()
 	is_ready_to_play = true
 	if loading != null:
+		if loading.first_start:
+			FirstStart.is_over(first_start_path)
 		loading.finish()
 
 

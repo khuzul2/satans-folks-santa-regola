@@ -35,6 +35,17 @@
         "assets/ui/boot_splash.png"
       ],
       "purpose": "the engine's own start reads as one with the loading screen"
+    },
+    {
+      "id": "ui_boot_splash_first",
+      "script": "src/ui/loading_screen.gd",
+      "recipe": "as ui_boot_splash, with LoadingScreen.first_line under the title (text UI_LOADING_FIRST)",
+      "source_material": null,
+      "source_licence": "original (CC0)",
+      "paths": [
+        "assets/ui/boot_splash_first.png"
+      ],
+      "purpose": "FirstStart: the start picture while a new version is prepared for the graphics card"
     }
   ]
 }
