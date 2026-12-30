@@ -7,7 +7,8 @@ extends RefCounted
 
 const LIVING_LAYER: int = 1 << 3         # render layer 4: what moves by its bones or shapes, in place of layer 1
 const WORLD_LAYER: int = 1
-const FIELD_MASK: int = 0xFFFFF & ~(LIVING_LAYER | OwnBody.LAYER | OwnBody.SHADE_LAYER | FpArms.LAYER_MASK)
+# the arms stay in it: they share their layer with the outside of the inn (InnDressing), whose roof has to keep the rain off
+const FIELD_MASK: int = 0xFFFFF & ~(LIVING_LAYER | OwnBody.LAYER | OwnBody.SHADE_LAYER)
 
 
 ## Takes the meshes under `model` that have a skin or blend shapes out of the height field. Other layers they are on (a room's) stay.

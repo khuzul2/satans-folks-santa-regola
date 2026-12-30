@@ -383,7 +383,7 @@ Visual (render) layers. A lamp's `light_cull_mask` leaves a layer out; everythin
 | 7 (6) | `RoomFlames.ROOM_LAYER` | The inn's rented room: its shell faces, props and dressing; the hearth lamp leaves it out, and by day the window's spot (`DayWindow`) lights it alone |
 | 9 (8) | `RoomFlames.CEILING_LAYER` | The ceiling over the inn's fire |
 | 10 (9) | `RoomFlames.FIREPLACE_LAYER` | The inn's fireplace, coals and logs |
-| 12 (11) | `FpArms.LAYER_MASK` | First-person arms and the held lantern |
+| 12 (11) | `FpArms.LAYER_MASK`, `InnDressing.OUTSIDE_LAYER` | First-person arms and the held lantern; the inn from outside |
 | 13 (12) | `FpRig.WEAPON_LAYER` | First-person weapon |
 | 16 (15) | `DreamTown.NO_MIRROR_LAYER` | What the dream village's mirror water leaves out: the square's stalls, the far houses and the far sleepers |
 | 17 (16) | `PlayerLantern.PANE_LAYER` | The held lantern's horn panes; in the dream village, where no lantern is, `DreamTown.FAR_LAYER`: far sleepers, so that lamps still light them |

@@ -281,7 +281,7 @@ func test_no_body_keeps_the_rain_off() -> void:
 	var field: GPUParticlesCollisionHeightField3D = _weather.get_node("RainCeiling") as GPUParticlesCollisionHeightField3D
 	for layer: int in [1, InnDressing.OUTSIDE_LAYER, HouseRoom.RENDER_LAYER, RoomFlames.LOFT_LAYER, RoomFlames.ROOM_LAYER]:
 		assert_true(field.heightfield_mask & layer != 0, "layer %d keeps the rain off" % layer)
-	for layer: int in [RainCover.LIVING_LAYER, OwnBody.LAYER, OwnBody.SHADE_LAYER, FpArms.LAYER_MASK]:
+	for layer: int in [RainCover.LIVING_LAYER, OwnBody.LAYER, OwnBody.SHADE_LAYER]:
 		assert_eq(field.heightfield_mask & layer, 0, "layer %d does not" % layer)
 	for id: StringName in [&"npc_innkeeper", &"en_brigand"]:
 		var a: CombatActor = Content.actor(id).scene.instantiate() as CombatActor
