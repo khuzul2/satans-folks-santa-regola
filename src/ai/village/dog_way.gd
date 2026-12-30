@@ -12,6 +12,10 @@ const ENDS_NODES: int = 3                     # this near an end a narrow place 
 const MOST_NODES: int = 500                   # of one search round a stretch
 const GREED: float = 1.3
 const MOST_SKIPPED: int = 16                  # samples of the guide looked past at once
+const SHUT: int = 0
+const FREE: int = 1
+const ROOMY: int = 2
+const BY_FOLK: int = 4                        # added to FREE or ROOMY: somebody stands within the distance kept
 const STEPS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
 		Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]
 
@@ -35,6 +39,7 @@ var _heap: Array[Vector2i] = []
 var _avoid: PackedVector3Array
 var _avoid_m: float
 var _expanded: int = 0
+var _ground: Dictionary[Vector2i, int] = {}               # by node: SHUT, FREE or ROOMY, with BY_FOLK
 var _way: PackedVector3Array = PackedVector3Array()
 
 
@@ -58,10 +63,13 @@ func _init(from: Vector3, to: Vector3, guide: PackedVector3Array, free: Callable
 	_samples.append(to)
 
 
-## Works on for about `usec`.
-func work(usec: int) -> void:
-	var until: int = Time.get_ticks_usec() + usec
-	while not done and Time.get_ticks_usec() < until:
+## Works on for about `usec`, and on a slow computer for `least` steps, so that it does not keep a dog standing; but no step is
+## begun after `most_usec` (ground nobody asked about before takes long).
+func work(usec: int, least: int = 1, most_usec: int = 1000000) -> void:
+	var from: int = Time.get_ticks_usec()
+	var spent: int = 0
+	while not done and (spent < usec or (least > 0 and spent < most_usec)):
+		least -= 1
 		if _searching:
 			_search_step()
 		elif _next >= _samples.size() - 1:
@@ -74,6 +82,7 @@ func work(usec: int) -> void:
 			_next += 1
 		else:
 			_search_round()
+		spent = Time.get_ticks_usec() - from
 
 
 ## The stretch from here to the next place of the guide where there is room.
@@ -116,15 +125,17 @@ func _search_step() -> void:
 	if (n - _goal).length_squared() <= 2:
 		_finish(n)
 		return
+	var was: Vector3 = _flat_point(n)
 	for step: Vector2i in STEPS:
 		var next: Vector2i = n + step
 		var cost: float = _cost[n] + (1.4142 if step.x != 0 and step.y != 0 else 1.0)
 		if _cost.has(next) and _cost[next] <= cost:
 			continue
-		var at: Vector3 = _point(next)
-		var was: Vector3 = _point(n)
-		var by_end: bool = _near(next, _start) or _near(next, _goal)
-		if not _fits(at, was, (at + was) * 0.5) or (wide and not by_end and not _roomy(at)):
+		var ground: int = _ground_at(next)
+		if ground == SHUT or (wide and ground & ROOMY == 0 and not (_near(next, _start) or _near(next, _goal))):
+			continue
+		var at: Vector3 = _flat_point(next)
+		if (ground & BY_FOLK != 0 and not _clear_of_folk(at, was)) or not _free.call((at + was) * 0.5):
 			continue
 		_cost[next] = cost
 		_came[next] = n
@@ -138,8 +149,10 @@ static func _near(a: Vector2i, b: Vector2i) -> bool:
 
 ## Free ground at `at` and at `between`, and nobody standing there who is farther from `was`.
 func _fits(at: Vector3, was: Vector3, between: Vector3) -> bool:
-	if not _free.call(at) or not _free.call(between):
-		return false
+	return _free.call(at) and _free.call(between) and _clear_of_folk(at, was)
+
+
+func _clear_of_folk(at: Vector3, was: Vector3) -> bool:
 	for who: Vector3 in _avoid:
 		var d: float = Vector2(at.x - who.x, at.z - who.z).length()
 		if d < _avoid_m and d < Vector2(was.x - who.x, was.z - who.z).length():
@@ -154,8 +167,28 @@ func _roomy(at: Vector3) -> bool:
 	return true
 
 
+## What the ground is at a node: asked once, though the search comes by from eight sides.
+func _ground_at(n: Vector2i) -> int:
+	if _ground.has(n):
+		return _ground[n]
+	var at: Vector3 = _flat_point(n)
+	var ground: int = SHUT
+	if _free.call(at):
+		ground = ROOMY if _roomy(at) else FREE
+		for who: Vector3 in _avoid:
+			if absf(at.x - who.x) < _avoid_m and absf(at.z - who.z) < _avoid_m:
+				ground += BY_FOLK
+				break
+	_ground[n] = ground
+	return ground
+
+
 static func _node(at: Vector3) -> Vector2i:
 	return Vector2i(roundi((at.x - OFFSET_M) / CELL_M), roundi((at.z - OFFSET_M) / CELL_M))
+
+
+func _flat_point(n: Vector2i) -> Vector3:
+	return Vector3(float(n.x) * CELL_M + OFFSET_M, 0.0, float(n.y) * CELL_M + OFFSET_M)
 
 
 func _point(n: Vector2i) -> Vector3:

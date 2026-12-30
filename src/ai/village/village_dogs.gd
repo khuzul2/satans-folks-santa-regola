@@ -44,11 +44,14 @@ const NOSE_R: float = 0.1
 const AIM_M: float = 1.4                     # it steers for its way this far ahead, as far as it can see open ground
 const AVOID_M: float = 0.3                   # a new way keeps this much farther from who stands about than a step must
 const AIM_STEPS: int = 4
-const PLAN_USEC: int = 80                   # of one dog's way, a tick...
-const FLEE_USEC: int = 600                   # ...and more for one that is running off
+const PLAN_USEC: int = 120                  # of one dog's way, a tick...
+const PLAN_STEPS: int = 10                   # ...or this much of it, on a slow computer...
+const PLAN_MOST_USEC: int = 400              # ...but no longer than this...
+const FLEE_USEC: int = 600                   # ...more for one that is running off
 const FLEE_TRIES: int = 3
 const GUIDE_FROM_M: float = 3.0              # a longer way is guided by the walking mesh...
 const GUIDE_REACH_M: float = 1.0             # ...when that leads this near the place
+const PASS: float = 0.75                     # of the distance kept to somebody, for a step that leads past their side
 const HEADWAY_M: float = 0.4
 const HEADWAY_S: float = 3.0
 const HELD_S: float = 1.0
@@ -443,14 +446,17 @@ func _free(at: Vector3, yaw: float) -> bool:
 	return is_finite(y) and absf(_floor(at + CritterRules.forward(yaw) * tuning.nose_m) - y) < STEP_UP_M and not _nose_in(at, yaw)     # not nose first into a bank
 
 
-## Whether the nose of a dog at `at` heading `yaw` would be in something solid.
+## Whether the nose of a dog at `at` heading `yaw` would be in something solid, or beyond something thin like a fence.
 func _nose_in(at: Vector3, yaw: float) -> bool:
-	var nose: Vector3 = at + CritterRules.forward(yaw) * tuning.nose_m
-	if is_finite(_floor(nose)):
-		return false                               # nothing anywhere near
-	nose.y = maxf(at.y, HeightField.shared().height_at(nose.x, nose.z)) + tuning.body_up_m
-	_nose.transform = Transform3D(Basis.IDENTITY, nose)
-	return not get_world_3d().direct_space_state.intersect_shape(_nose, 1).is_empty()
+	for share: float in [1.0, 0.75]:
+		var nose: Vector3 = at + CritterRules.forward(yaw) * tuning.nose_m * share
+		if is_finite(_floor(nose)):
+			continue                               # nothing anywhere near
+		nose.y = maxf(at.y, HeightField.shared().height_at(nose.x, nose.z)) + tuning.body_up_m
+		_nose.transform = Transform3D(Basis.IDENTITY, nose)
+		if not get_world_3d().direct_space_state.intersect_shape(_nose, 1).is_empty():
+			return true
+	return false
 
 
 ## Whether somebody stands in the way of a step from `from` to `to`.
@@ -468,12 +474,17 @@ func _crowded(d: Dog, from: Vector3, to: Vector3) -> bool:
 	return false
 
 
+## A step that leads past somebody's side may come a little nearer, else a dog among standing people could take none at all.
 func _in_way(who: Vector3, from: Vector3, to: Vector3, was: Vector3, fwd: Vector3) -> bool:
-	var near: float = _flat(to, who)
-	if near < tuning.person_m and near < _flat(from, who):
-		return true
-	var nose: float = _flat(fwd, who)
-	return nose < tuning.person_m * 0.7 and nose < _flat(was, who)
+	return _runs_into(_flat(from, who), _flat(to, who), _flat(from, to), tuning.person_m) \
+			or _runs_into(_flat(was, who), _flat(fwd, who), _flat(was, fwd), tuning.person_m * 0.7)
+
+
+static func _runs_into(before: float, after: float, step: float, keep: float) -> bool:
+	if after >= keep or after >= before:
+		return false
+	var towards: float = clampf((before - after) / maxf(step, 0.0001), 0.0, 1.0)
+	return before * before * (1.0 - towards * towards) < keep * keep * PASS * PASS     # how near it leads past them, going on
 
 
 # --- going ------------------------------------------------------------------------------------------------------------------
@@ -602,7 +613,10 @@ func _face(d: Dog, yaw: float, dt: float, idle: StringName) -> bool:
 func _go(d: Dog, dt: float) -> bool:
 	if d.plan != null:
 		_stand_clip(d, IDLE)
-		d.plan.work(FLEE_USEC if d.mode == Mode.FLEE else PLAN_USEC)
+		if d.mode == Mode.FLEE:
+			d.plan.work(FLEE_USEC)
+		else:
+			d.plan.work(PLAN_USEC, PLAN_STEPS, PLAN_MOST_USEC)
 		if not d.plan.done:
 			return true
 		d.path = d.plan.points
@@ -627,7 +641,8 @@ func _go_step(d: Dog, dt: float) -> bool:
 	if d.aim_wait <= 0 or d.aim_i < d.path_i or d.aim_i >= n or d.speed < 0.1:
 		d.aim_wait = AIM_STEPS
 		d.aim_i = d.path_i
-		while d.aim_i < n - 1 and _flat(d.at, d.path[d.aim_i + 1]) < AIM_M and _open(d.at, d.path[d.aim_i + 1]):
+		# held up, it keeps to the way itself, which leads round people where the straight line does not
+		while d.stall_s < HELD_S and d.aim_i < n - 1 and _flat(d.at, d.path[d.aim_i + 1]) < AIM_M and _open(d.at, d.path[d.aim_i + 1]):
 			d.aim_i += 1
 	var aim_i: int = d.aim_i
 	var aim: Vector3 = d.path[aim_i]
@@ -636,7 +651,7 @@ func _go_step(d: Dog, dt: float) -> bool:
 	var left: float = _flat(d.at, d.path[d.path_i]) + d.path_m[d.path_i]
 	var heading: float = CritterRules.yaw_to(d.at, aim)
 	var off: float = angle_difference(d.yaw, heading)
-	if _flat(d.at, d.target) < ARRIVE_M or (left < ARRIVE_M * 3.0 and absf(off) > 1.2):
+	if _flat(d.at, d.target) < ARRIVE_M or (left < ARRIVE_M * 3.0 and (absf(off) > 1.2 or d.stall_s > HELD_S)):
 		d.arrived = true
 		d.speed = 0.0
 		return true

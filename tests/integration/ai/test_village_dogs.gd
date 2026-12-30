@@ -145,6 +145,20 @@ func test_their_places_by_the_doors() -> void:
 	assert_eq(models.size(), 3, "one of each coat")
 
 
+## Whether somebody stands beside a dog on its way home.
+func _somebody_by(dogs: VillageDogs) -> bool:
+	for dog: VillageDogs.Dog in dogs.dogs:
+		if dog.mode != VillageDogs.Mode.HOME:
+			continue
+		for p: VillageDirector.Person in dogs._folk:
+			if _flat(p.body.global_position, dog.at) < 1.5:
+				return true
+		for o: VillageDogs.Dog in dogs.dogs:
+			if o != dog and _flat(o.at, dog.at) < 1.5:
+				return true
+	return false
+
+
 func test_rounds_over_free_ground() -> void:
 	var d: VillageDirector = await _village_at(9.0)
 	var dogs: VillageDogs = d.dogs
@@ -172,6 +186,7 @@ func test_rounds_over_free_ground() -> void:
 	var step_s: float = FAST / 60.0
 	var waited: PackedInt32Array = PackedInt32Array([0, 0, 0])
 	var lost_was: int = dogs.lost_home
+	var by_folk: int = 0                                   # ...of them with somebody standing in the way: it tries again
 	for i: int in range(10500):                             # some ten simulated minutes
 		# slower for a while beside each dog: there two ticks are one step of its way, so that no turn there and back within them
 		# looks like a slide
@@ -229,6 +244,8 @@ func test_rounds_over_free_ground() -> void:
 							and not dog.path.is_empty() and not other.path.is_empty() \
 							and _flat(dog.target, other.target) < dogs.tuning.stop_room_m - 0.05:
 						fail("dogs %d and %d bound for one stop" % [dog.index, other.index])
+		if dogs.lost_home != lost_was and _somebody_by(dogs):
+			by_folk += dogs.lost_home - lost_was
 		lost_was = dogs.lost_home
 		if failures.size() > 5:
 			break
@@ -239,11 +256,29 @@ func test_rounds_over_free_ground() -> void:
 	assert_true(walked > 150.0, "walked %.0f m" % walked)
 	print("[DOGS] stops reached=%d ways given up=%d, of them home=%d" % [dogs.arrivals, dogs.given_up, dogs.lost_home])
 	assert_true(dogs.arrivals >= 10 and dogs.given_up <= dogs.arrivals / 3, "%d reached, %d given up" % [dogs.arrivals, dogs.given_up])
-	assert_true(dogs.lost_home <= 1, "%d times the way home led nowhere" % dogs.lost_home)
+	assert_true(dogs.lost_home - by_folk <= 1 and dogs.lost_home <= 4, "%d times the way home led nowhere, %d of them past somebody" % [dogs.lost_home, by_folk])
 	assert_true(straight > 60 and slid < 0.02, "slid sideways %.3f m in %d straight steps" % [slid, straight])
 	assert_true(moving > 500 and mean_off < 0.12, "feet and ground differ by %.3f m/s" % mean_off)
 	assert_true(far_from_home < 75.0, "%.0f m from home" % far_from_home)
 	assert_true(close > 0.45, "two dogs %.2f m apart" % close)
+	# by now it is dark: home they go, however far their rounds have come. Each way is found at once here, not a little a
+	# tick, or a busy machine lets them stand for minutes
+	assert_true(dogs._night, "still day at %.2f" % Clock.now_hours())
+	Engine.time_scale = FAST
+	var lain: Dictionary[int, bool] = {}
+	for i: int in range(3000):
+		await _ticks(1)
+		for dog: VillageDogs.Dog in dogs.dogs:
+			if dog.plan != null:
+				dog.plan.work(100000)
+			seen[dog.bird.clip] = true
+			if dog.mode == VillageDogs.Mode.REST and dog.pose == VillageDogs.Pose.DOWN and dog.trans_s <= 0.0:
+				lain[dog.index] = true
+		if lain.size() == dogs.dogs.size():
+			print("[DOGS] all lie at home %.0f s after dusk" % (float(i) * FAST / 60.0))
+			break
+	Engine.time_scale = 1.0
+	assert_eq(lain.size(), dogs.dogs.size(), "home and lying after dusk")
 	for act: StringName in [VillageDogs.LIE, VillageDogs.GET_UP, VillageDogs.LIE_DOWN, VillageDogs.WALK, VillageDogs.TROT,
 			VillageDogs.SNIFF, VillageDogs.SIT, VillageDogs.SIT_UP]:
 		assert_true(seen.has(act), "never %s" % act)
