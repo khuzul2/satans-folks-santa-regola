@@ -119,6 +119,9 @@ func _ready() -> void:
 	var last_words: LastWords = LastWords.new()
 	last_words.name = "LastWords"
 	add_child(last_words)
+	var journal: Journal = Journal.new()                 # last: at dawn the name and the confessional's lies are settled first
+	journal.name = "Journal"
+	add_child(journal)
 	_add_price_of_sin()
 	var back: bool = false
 	if saves != null:

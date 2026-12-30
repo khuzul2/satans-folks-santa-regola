@@ -50,6 +50,10 @@ var mass_heard_h: float = 0.0
 var mass_spoiled: bool = false
 var seen_deeds: Array[StringName] = []               # deeds done at least once before a witness
 var regola: Dictionary = {}                          # the Regola (studio/talk/plan.md step 7), written by Regola; {} = not yet
+# the journal (game-design.md 14), written by Journal
+var places_seen: Dictionary[StringName, int] = {}    # POI id -> the day the player first stood there
+var day_notes: Array[Dictionary] = []                # oldest first: {"day", "kind", "id"} (JournalRules)
+var truth_elder: Dictionary[StringName, StringName] = {}    # truth -> whom it was spoken to
 
 
 func to_dict() -> Dictionary:
@@ -123,7 +127,23 @@ func to_dict() -> Dictionary:
 		out["seen_deeds"] = JsonUtil.names_to_array(seen_deeds)
 	if not regola.is_empty():
 		out["regola"] = regola.duplicate(true)
+	_journal_to(out)
 	return out
+
+
+func _journal_to(out: Dictionary) -> void:
+	if not places_seen.is_empty():
+		out["places_seen"] = JsonUtil.int_dict_to_json(places_seen)
+	if not day_notes.is_empty():
+		var written: Array = []
+		for n: Dictionary in day_notes:
+			written.append(n.duplicate())
+		out["day_notes"] = written
+	if not truth_elder.is_empty():
+		var elders: Dictionary = {}
+		for id: StringName in truth_elder:
+			elders[String(id)] = String(truth_elder[id])
+		out["truth_elder"] = elders
 
 
 ## Each only when there is something: saves stay as they were.
@@ -223,4 +243,13 @@ static func from_dict(d: Dictionary) -> RunState:
 	out.mass_spoiled = JsonUtil.get_bool(d, "mass_spoiled")
 	out.seen_deeds = JsonUtil.names_from_array(JsonUtil.get_array(d, "seen_deeds"))
 	out.regola = JsonUtil.get_dict(d, "regola").duplicate(true)
+	out.places_seen = JsonUtil.int_dict_from_json(JsonUtil.get_dict(d, "places_seen"))
+	for v: Variant in JsonUtil.get_array(d, "day_notes"):
+		if v is Dictionary:
+			var n: Dictionary = v
+			out.day_notes.append({"day": JsonUtil.get_int(n, "day"), "kind": JsonUtil.get_string(n, "kind"),
+					"id": JsonUtil.get_string(n, "id")})
+	var elders: Dictionary = JsonUtil.get_dict(d, "truth_elder")
+	for k: Variant in elders:
+		out.truth_elder[StringName(str(k))] = StringName(str(elders[k]))
 	return out

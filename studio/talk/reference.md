@@ -208,7 +208,7 @@ giving in to a sin, so listening round the village is the second way in, without
 | Romedio | there are only stones up there | Sven | `heard_wax_foot` |
 | Sven | he doesn't read the letters | Gandolfo | `heard_carter_reads` |
 
-Not built: the journal noting both stories (the game has no journal page yet).
+The journal notes both stories of a lie once its flag is set (`content_src/journal.json`, `stories`); the page itself comes with the journal's UI.
 
 ## 16. Carried words, and things on the table
 
