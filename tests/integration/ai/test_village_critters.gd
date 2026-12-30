@@ -492,10 +492,13 @@ func test_hens_about_their_coops() -> void:
 
 ## A hen close behind the corner of its coop, from where the door can't be walked to straight, goes round it and home.
 func test_a_hen_behind_the_corner_finds_its_door() -> void:
-	var d: VillageDirector = await _village_at(18.1)
+	var d: VillageDirector = await _village_at(12.0)           # not close to dusk yet: it would fall before a busy machine has the ground in
 	var hens: VillageHens = d.hens
 	await _ticks(300)
 	assert_eq(await _still_in(hens, 3600), 0, "all out")
+	Clock.set_hour(18.1)
+	await _ticks(10)
+	assert_eq(await _still_in(hens, 600), 0, "set down again, the ground is there")
 	var h: VillageHens.Hen = hens.hens[0]
 	var behind: Vector3 = Vector3(-56.95, h.at.y, -15.38)
 	assert_true(hens.reaches(h.coop, behind) and not hens._clear(h.coop, behind, h.coop.door), "a corner lies between")
