@@ -67,13 +67,10 @@ static func mount(host: CombatActor) -> Gaze:
 		return null
 	out._rng.seed = hash([NODE_NAME, _made])
 	_made += 1
-	out._starer = out.tuning.starer_every > 0 and hash(String(host.actor_id)) % out.tuning.starer_every == 0
 	out._away_left_s = out._rng.randf_range(0.0, out.tuning.away_min_s)
 	out._moves = FaceMoves.of(host)
 	out._skin = out._moves.skin() if out._moves != null else null
-	out._light = out.tuning.light_of(host.actor_id)
-	if out._light != Vector2.ZERO:
-		out._show()
+	out.belongs_to(host.actor_id)
 	out.active = false
 	host.skeleton.add_child(out)
 	for n: Node in host.skeleton.get_children():
@@ -81,6 +78,15 @@ static func mount(host: CombatActor) -> Gaze:
 		if mount_of != null and (mount_of.bone_name == String(NECK) or mount_of.bone_name == String(HEAD)):
 			mount_of.gaze = out
 	return out
+
+
+## Whose body this is: who stares and whose irises are light goes by the id. A body built ahead has none before it wakes, and is told then.
+func belongs_to(id: StringName) -> void:
+	_starer = tuning.starer_every > 0 and hash(String(id)) % tuning.starer_every == 0
+	var light: Vector2 = tuning.light_of(id)
+	if light != _light:
+		_light = light
+		_show()
 
 
 ## Where the clip has the bone while a look turns it off that (world), else `now`. Blows are judged there: a look is seen, it moves nobody

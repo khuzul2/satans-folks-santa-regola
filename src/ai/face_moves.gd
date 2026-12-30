@@ -44,6 +44,7 @@ var _next_cry_s: float = 0.0
 var _dead: bool = false
 var _seen: bool = true
 var _look: PackedFloat32Array = []         # the resting look (FaceMovesTuning.looks); empty: none
+var _rests: bool = false                   # this face can wear one
 var _look_on: float = 0.0                  # how strong it is now ...
 var _look_to: float = 1.0                  # ... and is to become
 var _look_left_s: float = 0.0
@@ -69,7 +70,8 @@ static func mount(host: Node3D, model: Node) -> FaceMoves:
 		host.add_child(out)
 		var actor: CombatActor = host as CombatActor
 		if body.find_blend_shape_by_name(NAMES[Move.FEAR]) >= 0 and body.find_blend_shape_by_name(NAMES[Move.SNARL]) < 0:
-			out._take_look(actor.actor_id if actor != null else &"", actor != null and actor.actor_def != null and actor.actor_def.age_group != Enums.AgeGroup.ADULT)
+			out._rests = true
+			out.belongs_to(actor.actor_id if actor != null else &"")
 		if actor != null:
 			actor.damaged.connect(out._on_damaged)
 			actor.died.connect(out._on_died)
@@ -117,6 +119,13 @@ func weight(move: Move) -> float:
 	if move == Move.BLINK:
 		return _now[move] * (1.0 - LIDS_IN_PAIN * _now[Move.PAIN] * share)
 	return _now[move] * share
+
+
+## Whose face this is, for their resting look. A body built ahead has no id before it wakes, and is told then.
+func belongs_to(id: StringName) -> void:
+	if _rests:
+		var actor: CombatActor = _host as CombatActor
+		_take_look(id, actor != null and actor.actor_def != null and actor.actor_def.age_group != Enums.AgeGroup.ADULT)
 
 
 ## The resting look of a person: the one `look_of` names, else one that belongs to their id for good.

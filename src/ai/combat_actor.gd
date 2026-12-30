@@ -291,6 +291,7 @@ func wake() -> void:
 	dormant = false
 	apply_difficulty_health()                            # the level may have changed since it was built
 	_take_id()
+	_name_face()
 	process_mode = Node.PROCESS_MODE_INHERIT             # its capsule and hit zones are back in the physics space
 	visible = true
 	for z: HitZone in zones:
@@ -298,6 +299,16 @@ func wake() -> void:
 	if torch_light != null:
 		torch_light._ready()                             # the flame's flicker phase comes from the body's name
 	_join()
+
+
+## The face and the eyes of a body built ahead were made before it had a name: the resting look, a light iris, who stares.
+func _name_face() -> void:
+	var face: FaceMoves = FaceMoves.of(self)
+	if face != null:
+		face.belongs_to(actor_id)
+	var eyes: Gaze = Gaze.of(self)
+	if eyes != null:
+		eyes.belongs_to(actor_id)
 
 
 ## The stance loops of this body start at a point of its own (by its id, no random draw).
