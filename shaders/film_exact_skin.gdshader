@@ -142,6 +142,11 @@ uniform vec2 skin_grime_from = vec2(0.3, 0.85);
 uniform float skin_grime_rough : hint_range(0.0, 1.0) = 0.85;
 uniform float eye_rough : hint_range(0.0, 1.0) = 0.12;
 uniform float eye_spec : hint_range(0.0, 1.0) = 0.6;
+uniform float eye_iris : hint_range(0.0, 1.0) = 0.22;              // painted for the day sky, eyes were pale as skin under a lamp
+uniform float eye_white : hint_range(0.0, 1.0) = 0.75;
+uniform float eye_pupil : hint_range(0.0, 0.4) = 0.16;             // radians: wide, as in the dark
+uniform vec3 eye_glint = vec3(1.7, 900.0, 0.8);                    // strength, sharpness, how far it is drawn to the middle of the eye
+uniform vec3 by_fire = vec3(0.36, 0.48, 0.12);                     // share of the lamps' light and of its bounce that hair takes, that eyes take; grey in it
 uniform float eye_albedo : hint_range(0.0, 1.0) = 0.7;             // albedo factor: a wet eye is darker than its paint
 group_uniforms;
 
@@ -170,6 +175,7 @@ varying float v_blood_lamp;   // by day, on a stain: the share of a lamp's light
 varying float v_film_lamp;  // the lamps' share of it
 varying float v_skin_day;  // 0-1: bare skin by day
 varying vec4 v_hair;         // along the strands (view space); w: 0 off a hair card, else 1 and half the strand's tone
+varying float v_eye;         // 0-1: an eyeball
 varying float v_day_figure;  // 0-1: by day, not the player's own: lamps cast a paler light
 
 bool seg_hidden(int seg, int sev, int keep) {
@@ -318,6 +324,7 @@ void fragment() {
 	float hair_lod = textureQueryLod(albedo_tex, UV).x;
 	vec3 hair = vec3(0.0);
 	v_hair = vec4(0.0);
+	v_eye = 0.0;
 	if (hair_cards && hair_place.z >= 0.0 && !IN_SHADOW_PASS) {       // hair and beard: strands worked out here (inc/hair_strands), the paint gives colour and gaps
 		hair = hair_at(hair_place, hair_step, textureLod(albedo_tex, UV, max(hair_lod, 2.0)).a);
 		ALPHA = hair.x;
@@ -519,6 +526,15 @@ void fragment() {
 		rough = mix(rough, eye_rough, eye);
 		spec = mix(spec, eye_spec, eye);
 		albedo *= mix(1.0, eye_albedo, eye);
+		vec2 ball = (UV - EYE_AT) / EYE_R * 1.6;                           // radians from the middle of the pupil
+		float r = length(ball);
+		if (eye > 0.0 && r < 1.65) {     // an eye that sees, for the milky ones lie elsewhere: a wide pupil, a dark ring, the shadow of the upper lid
+			float ring = smoothstep(0.28, 0.41, r) * (1.0 - smoothstep(0.41, 0.50, r));
+			float tone = mix(eye_white * mix(1.0, 0.6, smoothstep(0.5, 0.95, r)), eye_iris, 1.0 - smoothstep(0.40, 0.46, r));
+			tone *= (1.0 - 0.55 * ring) * (1.0 - 0.97 * (1.0 - smoothstep(eye_pupil, eye_pupil + 0.045, r)));
+			albedo *= mix(1.0, tone * mix(1.0, 0.45, smoothstep(0.05, -0.5, ball.y)), eye);
+			v_eye = eye;
+		}
 	}
 
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
@@ -554,6 +570,9 @@ void fragment() {
 		vec2 nm = NORMAL_MAP.xy * 2.0 - 1.0;
 		vec3 bent = normalize((TANGENT * nm.x + BINORMAL * nm.y) * NORMAL_MAP_DEPTH + NORMAL * sqrt(max(1.0 - dot(nm, nm), 0.09)));
 		vec4 room = room_bounce((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, mat3(INV_VIEW_MATRIX) * bent);
+		if (v_hair.w + v_eye > 0.0) {
+			room.rgb = mix(room.rgb, vec3(luma3(room.rgb)), by_fire.z * min(v_hair.w, 1.0)) * (v_hair.w > 0.0 ? by_fire.x : mix(1.0, by_fire.y, v_eye));
+		}
 		if (room != vec4(0.0, 0.0, 0.0, 1.0)) {
 			EMISSION += ALBEDO * (1.0 - METALLIC) * ao_v * room.rgb;
 			AO_LIGHT_AFFECT = AO_LIGHT_AFFECT * (1.0 - AO) / max(1.0 - AO * room.w, 0.0001);
@@ -581,9 +600,20 @@ void light() {
 		light_color = mix(light_color, vec3(luma3(light_color)), v_day_figure * skin_day_lamp_grey) * v_blood_lamp;
 	}
 	if (v_hair.w > 0.0) {
+		if (!LIGHT_IS_DIRECTIONAL) {       // firelight dies among the strands: lit as skin is, hair glows orange
+			light_color = mix(light_color, vec3(luma3(light_color)), by_fire.z) * by_fire.x;
+		}
 		vec2 shine = hair_light(v_hair.xyz, NORMAL, LIGHT, VIEW, (v_hair.w - 1.0) * 2.0);
 		SPECULAR_LIGHT += light_color * ATTENUATION * SPECULAR_AMOUNT * (hair_shine * 0.06 * shine.x + hair_shine_deep * ALBEDO * shine.y);
 		light_spec *= 0.15;
+	}
+	if (v_eye > 0.0) {         // the light mirrored in a wet eye, drawn towards the middle, or the lids would hide most of it
+		vec3 near_light = normalize(LIGHT + VIEW * eye_glint.z);
+		float there = pow(max(dot(NORMAL, normalize(near_light + VIEW)), 0.0), eye_glint.y);
+		SPECULAR_LIGHT += light_color * ATTENUATION * SPECULAR_AMOUNT * v_eye * eye_glint.x * there * smoothstep(-0.2, 0.3, dot(NORMAL, LIGHT));
+	}
+	if (!LIGHT_IS_DIRECTIONAL) {
+		light_color *= mix(1.0, by_fire.y, v_eye);
 	}
 	woodcut_light(NORMAL, LIGHT, VIEW, light_color, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, light_spec * SPECULAR_AMOUNT,
 			LIGHT_IS_DIRECTIONAL, v_hatch, DIFFUSE_LIGHT, SPECULAR_LIGHT);

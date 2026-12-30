@@ -3,7 +3,8 @@ extends Node
 ## A face that moves: the blend shapes fear, pain, scream, blink and snarl of a film-quality body (tools/forge/people/face.py). It blinks, is
 ## afraid while its brain flees or cowers, screams now and then on the run, bares its teeth with a blow of its own, winces under another's,
 ## screams under a heavy one, and goes slack in death. Only the scream is in every face: the dead have no fear and never blink, and who has no
-## snarl shows a part of the pain instead, which draws the same muscles.
+## snarl shows a part of the pain instead, which draws the same muscles. A villager has a resting look of their own besides (stern, sad ...),
+## now stronger, now weaker, which gives way to every other move.
 ## Where the detailed mesh has the shapes of speech too, the lips move with what TalkVoice lets the body say (MouthTrack).
 ## A child of the actor, made only for a body with the shapes. Beyond `tuning.seen_under_m` from the camera the face is still and costs nothing
 ## on the graphics card. The mesh a wounded body wears keeps the shapes (MeshSlicer.with_rest); once a limb is cut off it stops for good.
@@ -17,6 +18,7 @@ const STRIKES: Array[Brain.S] = [Brain.S.WINDUP, Brain.S.ACTIVE]
 const FIGHTS: Array[Brain.S] = [Brain.S.APPROACH, Brain.S.CIRCLE, Brain.S.RECOVER, Brain.S.BLOCK, Brain.S.RETREAT, Brain.S.FEINT]
 const STEP: float = 0.004                  # a smaller change is not sent to the renderer
 const LIDS_IN_PAIN: float = 0.6            # share of a blink that pain has done already
+const LOOK: Array[Move] = [Move.FEAR, Move.PAIN, Move.BLINK]       # the first three shares of a resting look, the rest are SPEECH
 
 static var _made: int = 0
 
@@ -41,6 +43,11 @@ var _open_s: float = 0.0                   # seconds more without a blink
 var _next_cry_s: float = 0.0
 var _dead: bool = false
 var _seen: bool = true
+var _look: PackedFloat32Array = []         # the resting look (FaceMovesTuning.looks); empty: none
+var _look_on: float = 0.0                  # how strong it is now ...
+var _look_to: float = 1.0                  # ... and is to become
+var _look_left_s: float = 0.0
+var _talking: float = 0.0                  # 0-1: speaks, so the lips are the words' ...
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -61,6 +68,8 @@ static func mount(host: Node3D, model: Node) -> FaceMoves:
 		_made += 1
 		host.add_child(out)
 		var actor: CombatActor = host as CombatActor
+		if body.find_blend_shape_by_name(NAMES[Move.FEAR]) >= 0 and body.find_blend_shape_by_name(NAMES[Move.SNARL]) < 0:
+			out._take_look(actor.actor_id if actor != null else &"", actor != null and actor.actor_def != null and actor.actor_def.age_group != Enums.AgeGroup.ADULT)
 		if actor != null:
 			actor.damaged.connect(out._on_damaged)
 			actor.died.connect(out._on_died)
@@ -110,6 +119,34 @@ func weight(move: Move) -> float:
 	return _now[move] * share
 
 
+## The resting look of a person: the one `look_of` names, else one that belongs to their id for good.
+func _take_look(id: StringName, child: bool) -> void:
+	var names: Array[StringName] = tuning.looks.keys()
+	if names.is_empty():
+		return
+	var name_of: StringName = tuning.look_of.get(id, names[absi(String(id).hash()) % names.size()])
+	_look = tuning.looks[name_of].duplicate()
+	if child:
+		for i: int in range(_look.size()):
+			_look[i] *= tuning.child_look
+
+
+## How much of the resting look shows: all of it in peace, nothing under a scream or on a dead face.
+func look_share() -> float:
+	if _look.is_empty():
+		return 0.0
+	return _look_on * (1.0 - minf(_now[Move.FEAR] + _now[Move.PAIN] + _now[Move.SCREAM] + _now[Move.SNARL], 1.0))
+
+
+func _ebb(delta: float) -> void:
+	_look_left_s -= delta
+	if _look_left_s <= 0.0:
+		_look_left_s = _rng.randf_range(tuning.look_every_s.x, tuning.look_every_s.y)
+		_look_to = _rng.randf_range(tuning.look_ebb.x, tuning.look_ebb.y)
+	_talking = lerpf(_talking, float(_line != null), 1.0 - exp(-delta / maxf(tuning.rise_s, 0.001)))
+	_look_on = lerpf(_look_on, 0.0 if _dead else _look_to, 1.0 - exp(-delta / maxf(tuning.look_turn_s, 0.001)))
+
+
 func _made_as(serial: int) -> void:
 	_rng.seed = hash(serial)                   # its own: a blink never moves the dice of the game
 	_next_blink_s = _rng.randf_range(0.2, tuning.blink_every_max_s)
@@ -147,14 +184,19 @@ func advance(delta: float) -> void:
 		var time: float = tuning.rise_s if _want[m] > _now[m] else tuning.fall_s
 		_now[m] = lerpf(_now[m], _want[m], 1.0 - exp(-delta / maxf(time, 0.001)))
 	_now[Move.BLINK] = _blink(delta)
+	_ebb(delta)
+	var rest: float = look_share()
 	for m: int in range(NAMES.size()):
 		if _shapes[m] < 0:
 			continue
 		var on: float = weight(m as Move)
 		if m == Move.PAIN and _shapes[Move.SNARL] < 0:
 			on += weight(Move.SNARL) * tuning.snarl_as_pain
-		if absf(on - _sent[m]) > STEP or (on < STEP and _sent[m] != 0.0):
-			_sent[m] = on if on >= STEP else 0.0
+		if rest > 0.0 and m in LOOK:
+			var own: float = _look[LOOK.find(m)] * rest
+			on = lerpf(own, 1.0, on) if m == Move.BLINK else on + own      # a blink shuts lids that hang or stare all the way, and no farther
+		if absf(on - _sent[m]) > STEP or (absf(on) < STEP and _sent[m] != 0.0):
+			_sent[m] = on if absf(on) >= STEP else 0.0
 			_body.set_blend_shape_value(_shapes[m], _sent[m])
 	_speak()
 
@@ -164,9 +206,8 @@ func _speak() -> void:
 	var voice: TalkVoice = TalkVoice.current()
 	if _lips[0] < 0 or voice == null or voice.speaking == null or voice.speaker() != _host:
 		_line = null
-		if _mouth != Vector3.ZERO:
-			_mouth = Vector3.ZERO
-			_send_mouth()
+		_mouth = Vector3.ZERO
+		_send_mouth()
 		return
 	if _line != voice.speaking:
 		_line = voice.speaking
@@ -175,11 +216,14 @@ func _speak() -> void:
 	_send_mouth()
 
 
-func _send_mouth() -> void:
+## The words, and what the resting look does to the lips.
+func _send_mouth(still: bool = false) -> void:
+	var rest: float = 0.0 if still else look_share() * lerpf(1.0, tuning.look_in_talk, _talking)      # ... and no longer the look's
 	for i: int in range(SPEECH.size()):
-		if _lips[i] >= 0 and (absf(_mouth[i] - _mouth_sent[i]) > STEP or _mouth[i] == 0.0 and _mouth_sent[i] != 0.0):
-			_mouth_sent[i] = _mouth[i]
-			_body.set_blend_shape_value(_lips[i], _mouth[i])
+		var on: float = _mouth[i] + (_look[LOOK.size() + i] * rest if rest > 0.0 else 0.0)
+		if _lips[i] >= 0 and (absf(on - _mouth_sent[i]) > STEP or absf(on) < STEP and _mouth_sent[i] != 0.0):
+			_mouth_sent[i] = on if absf(on) >= STEP else 0.0
+			_body.set_blend_shape_value(_lips[i], _mouth_sent[i])
 
 
 ## What the face wants to show. The mouth is one: a scream takes the place of pain, pain that of fear.
@@ -279,4 +323,4 @@ func _still() -> void:
 			_body.set_blend_shape_value(_shapes[m], 0.0)
 	_line = null
 	_mouth = Vector3.ZERO
-	_send_mouth()
+	_send_mouth(true)

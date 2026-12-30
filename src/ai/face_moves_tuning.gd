@@ -23,6 +23,17 @@ const PATH: String = "res://content/rules/face_moves.tres"
 @export var dead_lids: float = 0.45
 @export var lips_ahead_s: float = 0.05          # the mouth is there before its sound
 
+@export_group("Resting looks")
+## What a villager's face shows while nothing happens: shares of the shapes, in the order fear, pain, blink, say_open, say_wide, say_round.
+## Fear lifts the brows, pain knits them, less than no blink opens the lids; the lips of both are held shut by less than no speech.
+@export var looks: Dictionary[StringName, PackedFloat32Array] = {}
+@export var look_of: Dictionary[StringName, StringName] = {}      # by person; the rest draw one of `looks`, always the same
+@export var look_ebb: Vector2 = Vector2(0.55, 1.0)                # a look is now weaker, now stronger ...
+@export var look_every_s: Vector2 = Vector2(5.0, 16.0)            # ... for so long
+@export var look_turn_s: float = 1.1                              # time constant of the change
+@export var look_in_talk: float = 0.25                            # share of it that the lips keep while they speak
+@export var child_look: float = 0.6                               # share of it on a child's face
+
 
 static func load_default() -> FaceMovesTuning:
 	return load(PATH) as FaceMovesTuning

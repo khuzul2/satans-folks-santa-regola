@@ -217,6 +217,7 @@ func test_a_windup_bares_the_teeth_and_they_are_covered_again() -> void:
 func test_a_face_without_a_snarl_shows_a_part_of_the_pain() -> void:
 	var host: Node3D = _host([&"fear", &"pain", &"scream", &"blink"])
 	var face: FaceMoves = FaceMoves.mount(host, host)
+	face._look.clear()
 	face.act(FaceMoves.Move.SNARL, 2.0)
 	_run(face, 0.5)
 	assert_almost(_value(host, &"pain"), face.tuning.snarl_as_pain, 0.01, "pain stands in")
@@ -268,3 +269,79 @@ func test_a_line_without_a_track_shuts_the_mouth() -> void:
 	voice.speaking = next
 	face._process(DT)
 	assert_eq(_value(host, &"say_open"), 0.0, "shut")
+
+
+func _villager() -> FaceMoves:
+	var names: Array[StringName] = [&"fear", &"pain", &"scream", &"blink"]
+	names.append_array(FaceMoves.SPEECH)
+	var host: Node3D = _host(names)
+	return FaceMoves.mount(host, host)
+
+
+func test_a_villager_keeps_a_look_of_their_own() -> void:
+	var t: FaceMovesTuning = FaceMovesTuning.load_default()
+	assert_true(t.looks.size() >= 4, "enough of them that neighbours differ")
+	for id: StringName in t.look_of:
+		assert_true(t.looks.has(t.look_of[id]) and Content.actor(id) != null, "%s: %s" % [id, t.look_of[id]])
+	for of: StringName in t.looks:
+		assert_eq(t.looks[of].size(), FaceMoves.LOOK.size() + FaceMoves.SPEECH.size(), String(of))
+	var drawn: Dictionary[StringName, bool] = {}
+	for i: int in range(40):
+		var id: StringName = StringName("amb_%02d" % (i + 1))
+		var face: FaceMoves = _villager()
+		face._take_look(id, false)
+		var again: FaceMoves = _villager()
+		again._take_look(id, false)
+		assert_eq(face._look, again._look, "the same on every day")
+		for of: StringName in t.looks:
+			if t.looks[of] == face._look:
+				drawn[of] = true
+	assert_eq(drawn.size(), t.looks.size(), "every look is worn")
+	var fighter: FaceMoves = FaceMoves.mount(_host(FaceMoves.NAMES), _hosts[_hosts.size() - 1])
+	assert_true(fighter._look.is_empty(), "who can snarl has the fight in their face instead")
+
+
+func test_the_resting_look_gives_way() -> void:
+	var face: FaceMoves = _villager()
+	face._take_look(&"npc_priest", false)
+	var t: FaceMovesTuning = face.tuning
+	_run(face, 6.0)
+	var share: float = face.look_share()
+	assert_true(share >= t.look_ebb.x - 0.01 and share <= t.look_ebb.y + 0.01, "shows: %.2f" % share)
+	assert_almost(_value(face._host, &"fear"), face._look[0] * share, 0.01, "in the shapes")
+	assert_almost(_value(face._host, &"say_wide"), face._look[4] * share, 0.01, "lips too")
+	face.act(FaceMoves.Move.BLINK, 0.3)
+	_run(face, 0.25)
+	assert_almost(_value(face._host, &"blink"), 1.0, 0.01, "a blink shuts the lids, whatever the look")
+	face.act(FaceMoves.Move.SCREAM, 1.0)
+	_run(face, 0.8)
+	assert_true(face.look_share() < 0.01, "nothing of it under a scream")
+	assert_almost(_value(face._host, &"fear"), 0.0, 0.01)
+	face._on_died(null, null)
+	_run(face, 8.0)
+	assert_true(face.look_share() < 0.01, "the dead have none")
+	var child: FaceMoves = _villager()
+	child._take_look(&"npc_priest", true)
+	assert_almost(child._look[0], face._look[0] * t.child_look, 0.0001, "a child's is milder")
+
+
+func test_the_lips_are_the_words_while_a_villager_speaks() -> void:
+	var face: FaceMoves = _villager()
+	face._take_look(&"npc_innkeeper", false)
+	var voice: TalkVoice = TalkVoice.new()
+	face._host.add_child(voice)
+	var said: TalkVoice.Said = TalkVoice.Said.new(&"nobody", AudioStreamWAV.new())       # without a recording: only the look moves the lips
+	said.who = &"nobody"
+	said.body = face._host
+	_run(face, 4.0)
+	assert_almost(_value(face._host, &"say_wide"), face._look[4] * face.look_share(), 0.01, "silent")
+	voice.speaking = said
+	var sound: AudioStreamWAV = AudioStreamWAV.new()
+	var silence: PackedByteArray = PackedByteArray()
+	silence.resize(44100)
+	sound.data = silence
+	voice._placed.stream = sound
+	voice._placed.play()
+	_run(face, 1.0)
+	assert_almost(_value(face._host, &"say_wide"), face._look[4] * face.look_share() * face.tuning.look_in_talk, 0.01, "speaking")
+	assert_almost(_value(face._host, &"fear"), face._look[0] * face.look_share(), 0.01, "the brows keep it")

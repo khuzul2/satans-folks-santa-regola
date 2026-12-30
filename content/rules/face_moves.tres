@@ -4,3 +4,23 @@
 
 [resource]
 script = ExtResource("1")
+looks = Dictionary[StringName, PackedFloat32Array]({
+&"grim": PackedFloat32Array(-0.35, 0.3, -0.25, -0.15, 0.4, 0),
+&"haunted": PackedFloat32Array(0.5, -0.15, -0.2, -0.5, 0.4, 0),
+&"sour": PackedFloat32Array(-0.15, -0.15, 0.15, -0.15, 0.55, 0),
+&"stern": PackedFloat32Array(-0.42, 0.45, -0.5, -0.06, -0.5, 0),
+&"weary": PackedFloat32Array(0.4, -0.2, 0.22, -0.1, -0.3, 0)
+})
+look_of = Dictionary[StringName, StringName]({
+&"npc_baker": &"weary",
+&"npc_blacksmith": &"grim",
+&"npc_captain": &"stern",
+&"npc_carter": &"weary",
+&"npc_herbalist": &"sour",
+&"npc_housekeeper": &"stern",
+&"npc_hunter": &"grim",
+&"npc_innkeeper": &"sour",
+&"npc_madman": &"haunted",
+&"npc_priest": &"grim",
+&"npc_sacristan": &"haunted"
+})
