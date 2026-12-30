@@ -10,7 +10,10 @@ const DRAWN_FRAMES: int = 3
 
 static var _held: Dictionary[String, Resource] = {}
 
+var reads_max: int = TerrainConsts.reads_at_once()
+
 var _paths: Array[String] = []
+var _asked: Dictionary[String, bool] = {}   # path -> true, being read: a few at a time (TerrainConsts.reads_at_once)
 var _to_draw: Array[String] = []          # body scenes still to be shown to the little viewport
 var _exact: Array[String] = []            # of those: worn by somebody who is cut exactly
 var _wounds: Array[ExactBody.Warm] = []   # their meshes, read ahead one after the other
@@ -84,15 +87,24 @@ func _want(path: String) -> void:
 	if _paths.has(path):
 		return
 	_paths.append(path)
-	if not _held.has(path):
-		ResourceLoader.load_threaded_request(path)
 
 
 func _process(_delta: float) -> void:
+	var reading: int = 0
 	for path: String in _paths:
-		if not _held.has(path) and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED:
+		if _held.has(path):
+			continue
+		if not _asked.has(path):
+			if reading >= reads_max:
+				break
+			ResourceLoader.load_threaded_request(path)
+			_asked[path] = true
+		var status: ResourceLoader.ThreadLoadStatus = ResourceLoader.load_threaded_get_status(path)
+		if status == ResourceLoader.THREAD_LOAD_LOADED:
 			_held[path] = ResourceLoader.load_threaded_get(path)
 			return                                  # one a frame
+		if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			reading += 1
 	if _view != null:
 		_frames_left -= 1
 		if _frames_left <= 0:

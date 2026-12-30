@@ -538,7 +538,7 @@ The map is 16 × 16 chunks of 64 m: `scenes/world/chunks/c_{ix}_{iz}.tscn`, wher
 
 Vegetation uses one `MultiMeshInstance3D` per 16 m cell, species and detail level, switched by `visibility_range`, because a MultiMesh has a single detail level for all its instances.
 
-`WorldStreamer` keeps chunks within 192 m loaded through `ResourceLoader.load_threaded_request`, adds at most 2 ms of nodes per frame, and unloads beyond 256 m. The 12 village chunks (`ix` 6–9, `iz` 7–9) always stay loaded. POI interiors load with their chunk.
+`WorldStreamer` keeps chunks within 192 m loaded through `ResourceLoader.load_threaded_request` (nearest first, at most `TerrainConsts.reads_at_once()` at a time where there is a display: each read keeps one of the engine's pool threads, and a mesh being read waits for shaders that only those threads compile, so a pool full of readers stands still for good at the first start of a build), adds at most 2 ms of nodes per frame, and unloads beyond 256 m. The 12 village chunks (`ix` 6–9, `iz` 7–9) always stay loaded. POI interiors load with their chunk.
 
 ### 8.2 Terrain
 

@@ -20,6 +20,8 @@ const SLICE_STATIC_PATH: String = "res://scenes/world/slice_world_static.tscn"  
 const STREAM_LOAD_RADIUS: float = 192.0
 const STREAM_UNLOAD_RADIUS: float = 256.0
 const STREAM_BUDGET_USEC: int = 2000  # node work per frame
+const READ_SHARE: int = 4             # of the engine's pool threads, one in so many may read meshes (see reads_at_once)
+const READS_UNLIMITED: int = 1 << 20
 const ARRIVAL_POINT: Vector3 = Vector3(0.0, 0.0, 470.0)
 ## Navigation: scale of the map's edge-merge rasterizer cell. The engine default (0.1 here) is so fine that the border
 ## polygons of the baked chunks report "Navigation region synchronization had N edge error(s)"; 1.0 cuts them by 5x.
@@ -57,3 +59,12 @@ static func tune_nav_map(world: World3D) -> void:
 	if world != null:
 		NavigationServer3D.map_set_merge_rasterizer_cell_scale(world.navigation_map, NAV_MERGE_CELL_SCALE)
 		NavigationServer3D.map_set_use_edge_connections(world.navigation_map, false)
+
+
+## How many files with meshes may be read at once by ResourceLoader.load_threaded_request, which keeps one of the engine's pool threads
+## for each. A mesh whose shaders were never drawn waits for them as it is read, and the same pool compiles them: at the first start of a
+## build, with a pool full of readers, nobody compiles and the game stands still for good. Without a display nothing is compiled: no limit.
+static func reads_at_once() -> int:
+	if DisplayServer.get_name() == "headless":
+		return READS_UNLIMITED
+	return maxi(1, OS.get_processor_count() / READ_SHARE)

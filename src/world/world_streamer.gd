@@ -1,7 +1,7 @@
 class_name WorldStreamer
 extends Node3D
 ## Streams terrain chunks around a tracked target (architecture.md 8.1).
-## Chunks within STREAM_LOAD_RADIUS are loaded with ResourceLoader.load_threaded_request and
+## Chunks within STREAM_LOAD_RADIUS are loaded with ResourceLoader.load_threaded_request, a few at a time, and
 ## instanced as children of this node, at most STREAM_BUDGET_USEC of node work per frame (nearest
 ## first); chunks beyond STREAM_UNLOAD_RADIUS are freed, one per frame. The village chunks never
 ## unload. Only chunk scenes that exist are considered.
@@ -20,6 +20,7 @@ var target: Node3D = null
 var load_radius: float = TerrainConsts.STREAM_LOAD_RADIUS
 var unload_radius: float = TerrainConsts.STREAM_UNLOAD_RADIUS
 var budget_usec: int = TerrainConsts.STREAM_BUDGET_USEC
+var reads_max: int = TerrainConsts.reads_at_once()
 
 var loads_total: int = 0
 var unloads_total: int = 0
@@ -139,8 +140,8 @@ func _should_keep(key: Vector2i, pos: Vector3) -> bool:
 
 func _process(_delta: float) -> void:
 	var pos: Vector3 = _target_position()
-	_request_chunks(pos)
 	_poll_loads()
+	_request_chunks(pos)
 	var started: int = Time.get_ticks_usec()
 	_instantiate_budgeted(pos, started)
 	_unload_one(pos)
@@ -150,14 +151,21 @@ func _process(_delta: float) -> void:
 		settled.emit()
 
 
+## Nearest first, and never more at once than leaves the engine threads to compile with. No sub-threads: they would each keep one, too.
 func _request_chunks(pos: Vector3) -> void:
+	var slots: int = reads_max - _requested.size()
+	if slots <= 0:
+		return
+	var wanted: Array[Vector2i] = []
 	for key: Vector2i in _existing:
 		if _loaded.has(key) or _requested.has(key) or _packed.has(key) or _failed.has(key):
 			continue
-		if not _should_load(key, pos):
-			continue
+		if _should_load(key, pos):
+			wanted.append(key)
+	wanted.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return _distance_to(a, pos) < _distance_to(b, pos))
+	for key: Vector2i in wanted.slice(0, slots):
 		var path: String = _existing[key]
-		if ResourceLoader.load_threaded_request(path, "PackedScene", true) == OK:
+		if ResourceLoader.load_threaded_request(path, "PackedScene") == OK:
 			_requested[key] = path
 		else:
 			_failed[key] = true
