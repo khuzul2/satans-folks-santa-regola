@@ -1,0 +1,41 @@
+{
+  "bounds": {
+    "max": [
+      0.1333,
+      0.1007,
+      0.1507
+    ],
+    "min": [
+      -0.1391,
+      -0.003,
+      -0.2283
+    ],
+    "size": [
+      0.2724,
+      0.1037,
+      0.379
+    ]
+  },
+  "budget_triangles": 24000,
+  "builder": "tools/forge/craft/root.py",
+  "bytes": 626304,
+  "markers": {
+    "Grip": [
+      0.0,
+      0.0222,
+      -0.051
+    ],
+    "lies": "on his back, face +Y, feet +Z, the middle of his body at the origin"
+  },
+  "materials": [
+    "craft_herbs",
+    "craft_mandrake"
+  ],
+  "name": "mandrake_root",
+  "source": "made: tools/forge/craft (CC0, no third-party geometry)",
+  "triangles": 13880,
+  "triangles_by_node": {
+    "Leaves": 2880,
+    "Root": 11000
+  }
+}

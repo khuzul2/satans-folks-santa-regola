@@ -1,0 +1,34 @@
+{
+  "bounds": {
+    "max": [
+      0.201,
+      0.3094,
+      0.1777
+    ],
+    "min": [
+      -0.2195,
+      -0.0063,
+      -0.2341
+    ],
+    "size": [
+      0.4205,
+      0.3157,
+      0.4119
+    ]
+  },
+  "budget_triangles": 30000,
+  "builder": "tools/forge/craft/herbs.py",
+  "bytes": 963176,
+  "markers": {},
+  "materials": [
+    "craft_dew",
+    "craft_herbs"
+  ],
+  "name": "plant_dew_herb",
+  "source": "made: tools/forge/craft (CC0, no third-party geometry)",
+  "triangles": 23520,
+  "triangles_by_node": {
+    "Cut": 1520,
+    "Whole": 22000
+  }
+}

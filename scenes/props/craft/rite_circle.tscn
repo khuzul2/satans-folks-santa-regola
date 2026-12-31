@@ -1,0 +1,25 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Shader" path="res://shaders/craft_ring.gdshader" id="1"]
+
+[sub_resource type="BoxMesh" id="Over"]
+size = Vector3(3.5, 0.9, 3.5)
+
+[sub_resource type="ShaderMaterial" id="RingOwn"]
+resource_local_to_scene = true
+render_priority = 2
+shader = ExtResource("1")
+shader_parameter/drawn = 1.0
+
+[node name="RiteCircle" type="Node3D"]
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("Over")
+material_override = SubResource("RingOwn")
+
+[node name="Seat1" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 0, 0)
+
+[node name="Seat2" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0, 0)

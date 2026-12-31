@@ -1,0 +1,33 @@
+{
+  "bounds": {
+    "max": [
+      0.3563,
+      1.09,
+      0.3147
+    ],
+    "min": [
+      -0.3724,
+      -0.0206,
+      -0.2535
+    ],
+    "size": [
+      0.7287,
+      1.1106,
+      0.5682
+    ]
+  },
+  "budget_triangles": 30000,
+  "builder": "tools/forge/craft/herbs.py",
+  "bytes": 423964,
+  "markers": {},
+  "materials": [
+    "craft_herbs"
+  ],
+  "name": "plant_hemlock",
+  "source": "made: tools/forge/craft (CC0, no third-party geometry)",
+  "triangles": 7072,
+  "triangles_by_node": {
+    "Cut": 1146,
+    "Whole": 5926
+  }
+}

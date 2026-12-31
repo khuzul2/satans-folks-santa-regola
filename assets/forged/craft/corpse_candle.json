@@ -1,0 +1,40 @@
+{
+  "bounds": {
+    "max": [
+      0.0305,
+      0.1973,
+      0.0375
+    ],
+    "min": [
+      -0.034,
+      0.0,
+      -0.0308
+    ],
+    "size": [
+      0.0645,
+      0.1973,
+      0.0682
+    ]
+  },
+  "budget_triangles": 24000,
+  "builder": "tools/forge/craft/craft.py",
+  "bytes": 237544,
+  "markers": {
+    "Wick": [
+      0.00298,
+      0.1935,
+      -0.00148
+    ]
+  },
+  "materials": [
+    "craft_candle",
+    "craft_thread"
+  ],
+  "name": "corpse_candle",
+  "source": "made: tools/forge/craft (CC0, no third-party geometry)",
+  "triangles": 7608,
+  "triangles_by_node": {
+    "Tallow": 7440,
+    "Thread": 168
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "bounds": {
+    "max": [
+      0.1359,
+      0.058,
+      0.0873
+    ],
+    "min": [
+      -0.0452,
+      -0.0003,
+      -0.0467
+    ],
+    "size": [
+      0.1811,
+      0.0583,
+      0.134
+    ]
+  },
+  "budget_triangles": 24000,
+  "builder": "tools/forge/craft/craft.py",
+  "bytes": 675028,
+  "markers": {
+    "Lid": "the linen lid thrown down beside it",
+    "LidOn": "the same tied over the mouth, hidden until it is shown",
+    "Mouth": [
+      0,
+      0.0555,
+      0
+    ]
+  },
+  "materials": [
+    "craft_pot_fill",
+    "craft_vessels"
+  ],
+  "name": "paste_pot",
+  "source": "made: tools/forge/craft (CC0, no third-party geometry)",
+  "triangles": 21652,
+  "triangles_by_node": {
+    "Fill": 1760,
+    "Lid": 6804,
+    "LidOn": 7368,
+    "Pot": 5720
+  }
+}

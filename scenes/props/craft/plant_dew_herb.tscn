@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/forged/craft/plant_dew_herb.glb" id="1"]
+
+[node name="PlantDewHerb" instance=ExtResource("1")]
+
+[node name="Cut" parent="."]
+visible = false

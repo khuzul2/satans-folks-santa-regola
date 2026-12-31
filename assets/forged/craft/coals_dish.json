@@ -1,0 +1,40 @@
+{
+  "bounds": {
+    "max": [
+      0.1071,
+      0.1085,
+      0.1076
+    ],
+    "min": [
+      -0.1116,
+      -0.001,
+      -0.1041
+    ],
+    "size": [
+      0.2188,
+      0.1095,
+      0.2117
+    ]
+  },
+  "budget_triangles": 24000,
+  "builder": "tools/forge/craft/craft.py",
+  "bytes": 516972,
+  "markers": {
+    "PanSeat": [
+      0,
+      0.1079,
+      0
+    ]
+  },
+  "materials": [
+    "craft_coals",
+    "craft_fire"
+  ],
+  "name": "coals_dish",
+  "source": "made: tools/forge/craft (CC0, no third-party geometry)",
+  "triangles": 17398,
+  "triangles_by_node": {
+    "Coals": 8176,
+    "Dish": 9222
+  }
+}

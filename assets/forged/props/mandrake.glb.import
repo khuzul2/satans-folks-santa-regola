@@ -39,7 +39,25 @@ import_script/path=""
 materials/extract=0
 materials/extract_format=0
 materials/extract_path=""
-_subresources={}
+_subresources={
+"materials": {
+"craft_earth": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/forged/materials/mat_grave_earth.tres",
+"use_external/path": "res://assets/forged/materials/mat_grave_earth.tres"
+},
+"craft_herbs": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/forged/materials/craft/mat_craft_herbs.tres",
+"use_external/path": "res://assets/forged/materials/craft/mat_craft_herbs.tres"
+},
+"craft_mandrake": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/forged/materials/craft/mat_craft_mandrake.tres",
+"use_external/path": "res://assets/forged/materials/craft/mat_craft_mandrake.tres"
+}
+}
+}
 gltf/naming_version=2
 gltf/embedded_image_handling=3
 gltf/texture_map_mode=1

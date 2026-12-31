@@ -1,0 +1,32 @@
+{
+  "bounds": {
+    "max": [
+      0.0644,
+      0.0229,
+      0.0865
+    ],
+    "min": [
+      -0.0641,
+      0.0011,
+      -0.0864
+    ],
+    "size": [
+      0.1284,
+      0.0218,
+      0.1729
+    ]
+  },
+  "budget_triangles": 6000,
+  "builder": "tools/forge/craft/craft.py",
+  "bytes": 113244,
+  "markers": {},
+  "materials": [
+    "craft_page"
+  ],
+  "name": "recipe_leaf",
+  "source": "made: tools/forge/craft (CC0, no third-party geometry)",
+  "triangles": 3536,
+  "triangles_by_node": {
+    "Leaf": 3536
+  }
+}

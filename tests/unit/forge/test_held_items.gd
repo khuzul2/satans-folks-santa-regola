@@ -13,7 +13,8 @@ const AD_LENGTH: Dictionary[String, float] = {
 }
 const TWO_HANDED: Array[String] = ["pitchfork", "crossbow"]
 const MADE_HELD: Array[String] = ["garlic_braid", "relic", "bandage_roll", "watchman_staff", "hand_bell"]
-const PROPS: Array[String] = ["washbasin", "pillory", "mandrake", "herb_rows", "hanging_bundles", "hanging_chains", "brazier"]
+const PROPS: Array[String] = ["washbasin", "pillory", "herb_rows",          # the mandrake was made anew: test_craft_things.gd
+		"hanging_bundles", "hanging_chains", "brazier"]
 
 var _holder: Node3D
 
@@ -173,7 +174,7 @@ func test_forged_props_are_under_600_triangles() -> void:
 
 
 func test_props_stand_on_the_ground() -> void:
-	for id: String in ["washbasin", "pillory", "mandrake", "herb_rows", "brazier"]:
+	for id: String in ["washbasin", "pillory", "herb_rows", "brazier"]:
 		var box: AABB = _mesh_aabb(_spawn(PROPS_DIR + id + ".tscn"))
 		assert_true(absf(box.position.y) < 0.02, "%s bottom at y=%f" % [id, box.position.y])
 
