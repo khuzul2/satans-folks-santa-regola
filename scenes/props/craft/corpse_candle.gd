@@ -19,7 +19,7 @@ const EDGE: Array[Color] = [Color(0.34, 0.07, 0.012), Color(0.02, 0.05, 0.34)]
 const LIGHT: Array[Color] = [Color(1.0, 0.60, 0.28), Color(0.30, 0.46, 1.0)]
 const WARMTH: Array[Color] = [Color(1.0, 0.44, 0.14), Color(0.16, 0.30, 1.0)]
 
-@export var light_energy: float = 0.55
+@export var light_energy: float = 0.42
 @export var light_range_m: float = 5.0
 
 ## Where the air pushes the flame, world space: 1 lays its tip over by its own height.
@@ -160,7 +160,7 @@ func _build() -> void:
 	_light = OmniLight3D.new()
 	_light.name = "FlameLight"
 	_light.omni_range = light_range_m
-	_light.omni_attenuation = 1.5
+	_light.omni_attenuation = 1.0
 	_light.shadow_enabled = false                       # the rite may give it one; the candle's own foot would only darken the ground
 	add_child(_light)
 

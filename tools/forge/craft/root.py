@@ -195,13 +195,17 @@ def bark(t) -> None:
         d, s = limb(Q, dense(pts))
         near = d < best
         best, along, own = np.where(near, d, best), np.where(near, s, along), np.where(near, k * 1.7, own)
-    way = np.stack([along * 1000 * (0.85 + 0.3 * value(Q, 30, 914)), own, 0 * own], 1).astype(np.float32) + 0.9 * (np.stack([fbm(Q, 150, 2, 915 + k) for k in range(3)], 1) - 0.5) * np.array([1.6, 0, 0], np.float32)
-    ring = value(way * np.array([0.42, 1, 1], np.float32), 1.0, 918)
-    small = value(way * np.array([1.25, 1, 1], np.float32), 1.0, 919)
-    crease = sm(0.20, 0.0, abs(ring - 0.5)) * sm(0.35, 0.6, value(Q, 75, 920))
-    line = sm(0.16, 0.0, abs(small - 0.5)) * sm(0.35, 0.65, value(Q, 110, 921))
-    t.h += -0.00075 * crease - 0.00026 * line + 0.00050 * (mid - 0.5) + 0.00010 * (fine - 0.5)
-    t.mix("#2a2018", 0.70 * crease + 0.30 * line)
+    way = np.stack([along * 1000 + 9.0 * (fbm(Q, 34, 2, 914) - 0.5), own, 0 * own], 1).astype(np.float32) + 0.9 * (np.stack([fbm(Q, 150, 2, 915 + k) for k in range(3)], 1) - 0.5) * np.array([1.6, 0, 0], np.float32)
+    def folds(step: float, wide: float, seed: int) -> np.ndarray:          # lines round the limb every `step` mm, no two as far apart
+        ph = way[:, 0] / step + 7.3 * way[:, 1]
+        c = np.floor(ph)
+        chance = lambda k: np.mod(np.sin(c * 12.9898 + own * 78.233 + seed + k) * 43758.5453, 1.0)                                          # noqa: E731
+        d = abs(ph - c - 0.5 - 0.42 * (chance(0) - 0.5)) * step
+        return sm(wide, 0.0, d) * (0.35 + 0.65 * chance(5))
+    crease = folds(2.7, 0.42, 918) * sm(0.38, 0.62, fbm(Q, 85, 2, 920))
+    line = folds(0.95, 0.20, 919) * sm(0.35, 0.65, value(Q, 110, 921))
+    t.h += -0.00095 * crease - 0.00030 * line + 0.00050 * (mid - 0.5) + 0.00010 * (fine - 0.5)
+    t.mix("#231a13", 0.85 * crease + 0.36 * line)
     # lenticels and the scars of threads torn off; the pale flesh where one broke just now
     d1, _ = cells(Q * np.array([1, 1.5, 1], np.float32), np.full(3, 165.0), 922)
     scar = sm(0.24, 0.12, d1) * sm(0.48, 0.60, value(Q, 60, 923))

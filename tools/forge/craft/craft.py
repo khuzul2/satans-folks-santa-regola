@@ -220,16 +220,22 @@ def build_fire() -> None:
     g.node("PanSeat", (0, sh.PAN_SEAT, 0))
     finish(g, "coals_dish", {**mat("fire"), "craft_coals": "res://assets/forged/materials/craft/mat_craft_coals.tres"}, 24000, {"PanSeat": [0, sh.PAN_SEAT, 0]})
     g = Glb("BrewPan")
-    g.mesh("Pan", [surface(pan, "craft_fire")])
+    turn = turned((0, 1, 0), sh.PAN_TURN)                                                  # it is built with its grip to +Z
+    body = surface(pan, "craft_fire")
+    body["v"], body["n"], body["t"] = body["v"] @ turn.T, body["n"] @ turn.T, np.concatenate([body["t"][:, :3] @ turn.T, body["t"][:, 3:]], 1)
+    g.mesh("Pan", [body])
     fluid(g, "Liquid", sh.PAN_IN, "craft_pan_liquid")
-    # the fist's frame (fp_pose_table): Y along the grip to the thumb (the pan's side), Z out of the back of the hand, which looks up and to the right
-    y = -lean
-    z = np.array([0.62, 0.78, 0]) - y * (np.array([0.62, 0.78, 0]) @ y)
+    # the fist's frame (fp_pose_table): Y along the grip to the thumb (the pan's side), Z out of the back of the hand, which looks up and a little to the right:
+    # so the wrist of a right hand that reaches from the player's side (+Z) stays straight
+    y = -turn @ lean
+    z = np.array([0, 0.966, 0]) + 0.259 * turn @ (1, 0, 0)
+    z -= y * (z @ y)
     z /= np.linalg.norm(z)
-    g.node("Handle", sh.PAN_GRIP, np.stack([np.cross(y, z), y, z], 1))
+    grip = turn @ sh.PAN_GRIP
+    g.node("Handle", grip, np.stack([np.cross(y, z), y, z], 1))
     p, a = sh.ring_of([(0.0660, 0.0485)], 72)
-    g.node("Lip", sh.pan_lip(p, a)[0, 54] + (0.0015, 0.0, 0))
-    finish(g, "brew_pan", {**mat("fire"), "craft_pan_liquid": "res://assets/forged/materials/craft/mat_craft_pan_liquid.tres"}, 24000, {"Handle": sh.PAN_GRIP.tolist(), "Lip": "at -X"})
+    g.node("Lip", turn @ min(sh.pan_lip(p, a)[0], key=lambda q: float((turn @ q)[0])) + (0.0015, 0.0, 0))
+    finish(g, "brew_pan", {**mat("fire"), "craft_pan_liquid": "res://assets/forged/materials/craft/mat_craft_pan_liquid.tres"}, 24000, {"Handle": grip.round(4).tolist(), "Lip": "at -X"})
 
 
 FLUIDS = {}

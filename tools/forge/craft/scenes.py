@@ -25,8 +25,8 @@ def materials() -> None:
     vessel = lambda k: {"profile": "PackedFloat32Array(%s)" % ", ".join(map(str, fluids[k]["profile"])), "foot": fluids[k]["foot"], "height": fluids[k]["height"]}        # noqa: E731
     shader_material("grist", "craft_grist", {"fineness": 0.0, "tint": "Color(0.42, 0.38, 0.22, 1)"})
     shader_material("coals", "craft_coals", {"glow": 0.25})
-    shader_material("pan_liquid", "craft_liquid", {"fill": 0.62, "simmer": 0.0, "tint": "Color(0.42, 0.34, 0.18, 1)", **vessel("craft_pan_liquid")})
-    shader_material("vial_liquid", "craft_liquid", {"fill": 0.0, "simmer": 0.0, "tint": "Color(0.42, 0.34, 0.18, 1)", "in_glass": 1.0, "value": 0.46, **vessel("craft_vial_liquid")})
+    shader_material("pan_liquid", "craft_liquid", {"fill": 0.62, "simmer": 0.0, "tint": "Color(0.42, 0.34, 0.18, 1)", "value": 0.25, **vessel("craft_pan_liquid")})
+    shader_material("vial_liquid", "craft_liquid", {"fill": 0.0, "simmer": 0.0, "tint": "Color(0.42, 0.34, 0.18, 1)", "in_glass": 1.0, "value": 0.30, **vessel("craft_vial_liquid")})
     shader_material("pot_fill", "craft_liquid", {"fill": 0.0, "simmer": 0.0, "tint": "Color(0.46, 0.42, 0.28, 1)", "paste": 1.0, "value": 0.55, **vessel("craft_pot_fill")})
     f = fluids["craft_vial_liquid"]
     shader_material("glass", "craft_glass", {"line_y": round(f["foot"] + f["height"] * sh.LINE, 5)})

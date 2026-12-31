@@ -18,7 +18,7 @@
   },
   "budget_triangles": 24000,
   "builder": "tools/forge/craft/craft.py",
-  "bytes": 516972,
+  "bytes": 537952,
   "markers": {
     "PanSeat": [
       0,
@@ -32,9 +32,9 @@
   ],
   "name": "coals_dish",
   "source": "made: tools/forge/craft (CC0, no third-party geometry)",
-  "triangles": 17398,
+  "triangles": 18094,
   "triangles_by_node": {
-    "Coals": 8176,
+    "Coals": 8872,
     "Dish": 9222
   }
 }

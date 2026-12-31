@@ -43,7 +43,7 @@ void fragment() {
 	float fine = around(p, v_up, 900.0);
 	// charcoal keeps the wood it was: fine lines along one way of every lump, cracks across
 	float along = nz_value(vec2(dot(p, normalize(vec3(own - 0.5, 0.25, 0.5 - fract(own * 7.0)))) * 1500.0, own * 40.0));
-	float crack = 1.0 - smoothstep(0.0, 0.07, abs(mid - 0.5));
+	float crack = 1.0 - smoothstep(0.0, 0.045, abs(around(p + 0.31, v_up, 120.0) - 0.5));      // where it split in the fire
 	vec3 coal = char_color * (0.45 + 0.75 * along + 0.5 * mid);
 	float ash = smoothstep(0.10, 0.75, v_up.y + 0.9 * (big - 0.5) + 0.5 * (fine - 0.5) + 0.25 * (fract(own * 5.3) - 0.5));
 	ash *= 1.0 - 0.30 * smoothstep(0.55, 1.0, glow);                       // blown off
@@ -54,13 +54,16 @@ void fragment() {
 	SPECULAR = 0.12;
 	// the heat: deep between the lumps, in the cracks, at their lower edges; every lump breathes in its own time
 	float slow = 0.80 + 0.20 * sin(TIME * pulse_speed * (0.7 + 0.6 * own) + own * 40.0) * (0.6 + 0.8 * nz_value(vec2(TIME * 0.7, own * 60.0)));
-	float reach = mix(0.80, 0.18, pow(clamp(glow, 0.0, 1.0), 0.8));        // how shut in a place must be to be red
-	float deep = smoothstep(reach, reach + 0.38, v_own.g + 0.30 * (mid - 0.5) + 0.12 * (own - 0.5));
-	float vein = crack * smoothstep(0.35, 0.9, glow) * smoothstep(0.25, 0.6, big + 0.25 * v_own.g);
-	float heat = clamp(deep * mix(0.75, 1.0, crack) + 0.6 * vein, 0.0, 1.0) * mix(1.0, 0.55, ash * (1.0 - deep)) * mix(1.0, 0.7, bed);
+	float reach = mix(0.88, 0.24, clamp(glow, 0.0, 1.0));        // how shut in a place must be to be red
+	float deep = smoothstep(reach, reach + 0.42, v_own.g + 0.45 * (big - 0.5) + 0.38 * (own - 0.5));
+	float vein = (1.0 - bed) * crack * smoothstep(0.35, 0.9, glow) * smoothstep(0.25, 0.6, big + 0.25 * v_own.g);
+	float heat = clamp(deep * mix(0.80, 1.0, crack) + 0.6 * vein, 0.0, 1.0) * mix(1.0, 0.45, ash * (1.0 - 0.6 * deep)) * mix(1.0, 0.55, bed);
+	heat *= mix(1.0, mix(0.35, 0.8, glow), (1.0 - bed) * smoothstep(0.25, 0.85, v_up.y));                 // a lump is dark on top, under its own ash
 	heat *= smoothstep(0.0, 0.10, glow) * slow;
 	float power = energy * mix(0.10, 1.0, pow(clamp(glow, 0.0, 1.0), 1.6));
-	EMISSION = mix(hot_color, core_color, smoothstep(0.55, 1.0, heat) * smoothstep(0.35, 1.0, glow)) * heat * heat * power;
+	vec3 fire = mix(hot_color * vec3(0.62, 0.42, 0.30), hot_color, smoothstep(0.20, 0.70, heat));                // dark red at its edge
+	fire = mix(fire, core_color, smoothstep(0.70, 1.0, heat) * smoothstep(0.35, 1.0, glow));
+	EMISSION = fire * heat * heat * power;
 	AO = 1.0 - 0.85 * v_own.g;
 	AO_LIGHT_AFFECT = 0.6;
 }

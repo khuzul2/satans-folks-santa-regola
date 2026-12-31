@@ -16,6 +16,7 @@ from wrought import oval  # noqa: E402
 DISH = 0.84                             # the dish and its coals are built at one size and made so much smaller
 PAN_SEAT = round(0.1285 * DISH, 4)                       # the coals dish: where the pan stands (0.1285 before DISH)
 PAN_GRIP = np.array([0.0, 0.0655, 0.215])   # the middle of the pan's wooden grip
+PAN_TURN = np.radians(60)                # and the grip is turned so far from +Z towards +X: a right hand holds it with a straight wrist
 PAN_RISE = 0.105                        # how the grip climbs, radians
 PESTLE_LONG, PESTLE_GRIP = 0.186, 0.118
 VIAL_HIGH, POT_HIGH = 0.0965, 0.0560
@@ -116,7 +117,7 @@ def sweep(o: Pieces, path, ring, kind: str, hint=(0, 1, 0), closed=False, caps=T
     # outwards: away from the path, whichever way it runs
     k = len(p) // 2
     mid = p[k - 1:k + 1].mean((0, 1))
-    face = np.cross(p[k, 1] - p[k - 1, 0], p[k - 1, 1] - p[k, 0])
+    face = np.cross(p[k, 1] - p[k - 1, 0], p[k, 0] - p[k - 1, 1])
     if face @ ((p[k, 1] + p[k - 1, 0]) / 2 - mid) < 0:
         p = p[:, ::-1]
     o.rows.append((p, kind, True))
@@ -151,8 +152,8 @@ def mortar() -> Pieces:
     outer = np.arange(len(prof))[:, None] > int(np.argmax(prof[:, 1]))
     d = np.stack([np.sin(a), 0 * a, np.cos(a)], 1)[None]
     for k, (at, wide) in enumerate(((0.62, 0.14), (2.50, 0.15), (3.80, 0.14), (5.62, 0.16))):
-        rib = np.exp(-(off(a, at) / wide) ** 4)[None] * outer * ss(0.022, 0.092, y) * ss(0.1135, 0.103, y)
-        p = p + (0.0125 * rib)[..., None] * d
+        rib = np.exp(-(off(a, at) / (wide * (0.52 + 0.30 * ss(0.05, 0.11, y)))) ** 2) * outer * ss(0.016, 0.045, y) * (0.42 + 0.58 * ss(0.045, 0.108, y)) * ss(0.1138, 0.1105, y)
+        p = p + (0.0098 * rib)[..., None] * d
     lip = np.exp(-(off(a, SPOUT) / 0.21) ** 2)[None] * ss(0.078, 0.110, y)
     p = p + (0.0105 * lip)[..., None] * d - (0.0065 * lip)[..., None] * np.array([0, 1, 0])
     # nobody cut it on a wheel: it is a little oval and leans
@@ -181,6 +182,11 @@ def pestle() -> Pieces:
 
 
 # ---------------------------------------------------------------------------------------------------------------- heating
+def sprung(wide, a):
+    """How far the dish stands off its round shape: sprung by heat, its rim bent where it fell."""
+    return 0.0030 * np.sin(a * 2 + 0.7) * ss(0.07, 0.12, wide) - 0.0045 * np.exp(-(off(a, 2.3) / 0.22) ** 2) * ss(0.09, 0.12, wide)
+
+
 def coals_dish() -> Pieces:
     """A shallow pan of beaten iron on three feet; three straps riveted to it are bent in over the coals to carry a pan."""
     o = Pieces()
@@ -189,8 +195,7 @@ def coals_dish() -> Pieces:
     p, a = ring_of(prof, 72)
     p = rough(p, 0.0016, 17.0, 31)
     p = rough(p, 0.0006, 70.0, 34)
-    wide = np.hypot(p[..., 0], p[..., 2])
-    p[..., 1] += 0.0030 * np.sin(a * 2 + 0.7) * ss(0.07, 0.12, wide) - 0.0045 * np.exp(-(off(a, 2.3) / 0.22) ** 2) * ss(0.09, 0.12, wide)        # sprung by heat, its rim bent where it fell
+    p[..., 1] += sprung(np.hypot(p[..., 0], p[..., 2]), a)
     o.add(shut(p), "iron", True, None)
     for k in range(3):
         w = TAU * k / 3 + 0.35
@@ -220,37 +225,37 @@ def coals() -> tuple:
         F.append(np.asarray(f) + sum(len(q) for q in P))
         P.append(p)
         C.append(np.stack([np.full(len(p), own), np.zeros(len(p)), np.full(len(p), ash)], 1))
-    a, r = np.linspace(0, TAU, 41)[:-1], np.linspace(0.004, 0.1085, 12)
+    a, r = np.linspace(0, TAU, 41)[:-1], np.linspace(0.004, 0.1035, 12)               # its edge ends inside the iron
     R, A = np.meshgrid(r, a, indexing="ij")
     bed = np.stack([R * np.sin(A), 0 * R, R * np.cos(A)], -1).reshape(-1, 3)
-    bed[:, 1] = 0.0690 + 0.0110 * (1 - (np.hypot(bed[:, 0], bed[:, 2]) / 0.1085) ** 2) + 0.007 * (fbm(bed.astype(np.float32), 55, 3, 5) - 0.5)
+    bed[:, 1] = 0.0688 + 0.0070 * (1 - (R.ravel() / 0.1035) ** 2) + 0.007 * (fbm(bed.astype(np.float32), 55, 3, 5) - 0.5) * ss(0.1035, 0.085, R.ravel()) + sprung(R.ravel(), A.ravel())
     i = np.arange(12 * 40).reshape(12, 40)
     j = np.roll(i, -1, 1)
     put(bed, np.concatenate([np.stack([i[:-1], i[1:], j[1:]], -1).reshape(-1, 3), np.stack([i[:-1], j[1:], j[:-1]], -1).reshape(-1, 3)]), 0.5, 1.0)
     lying = []
-    n = 5
+    n = 4
     line = np.linspace(-1, 1, n)
     u, v = (q.ravel() for q in np.meshgrid(line, line, indexing="ij"))
     sides = np.concatenate([np.insert(np.column_stack([u, v]), axis, sign, 1) for axis in range(3) for sign in (-1.0, 1.0)])
     cube, same = np.unique(np.round(sides, 6), axis=0, return_inverse=True)
     g = np.arange(n * n).reshape(n, n)
     quad = np.concatenate([np.stack([g[:-1, :-1], g[1:, :-1], g[1:, 1:]], -1).reshape(-1, 3), np.stack([g[:-1, :-1], g[1:, 1:], g[:-1, 1:]], -1).reshape(-1, 3)])
-    tri = same.ravel()[np.concatenate([quad + k * n * n for k in range(6)])]
-    for k in range(38):
-        big = rng.uniform(0.0085, 0.0150) * (1.0 if k < 26 else 0.72)
+    tri = same.ravel()[np.concatenate([(quad if k in (1, 2, 5) else quad[:, ::-1]) + k * n * n for k in range(6)])]              # every side looks out
+    for k in range(74):
+        big = rng.uniform(0.0085, 0.0150) * (1.0 if k < 34 else 0.62)
         half = big * np.array([rng.uniform(1.0, 1.75), rng.uniform(0.65, 0.95), rng.uniform(0.75, 1.05)])
         best = None
-        for _ in range(24):
-            w, far = rng.uniform(0, TAU), 0.092 * np.sqrt(rng.random())
+        for _ in range(16):
+            w, far = rng.uniform(0, TAU), 0.090 * rng.random() ** 0.62
             x, z = far * np.sin(w), far * np.cos(w)
-            y = 0.0700 + 0.010 * (1 - (far / 0.1085) ** 2) + 0.35 * big
+            y = 0.0700 + 0.007 * (1 - (far / 0.1085) ** 2) + 0.35 * big
             for q in lying:
                 gap = np.hypot(x - q[0], z - q[2])
                 if gap < 0.86 * (big + q[3]):
                     y = max(y, q[1] + np.sqrt((0.86 * (big + q[3])) ** 2 - gap * gap) * 0.80)
-            if best is None or y < best[1]:
-                best = (x, y, z, big)
-        if best[1] > 0.1080:
+            if best is None or y + 0.13 * far < best[4]:
+                best = (x, y, z, big, y + 0.13 * far)
+        if best[1] > 0.1090:
             continue
         lying.append(best)
         q = cube / (np.abs(cube) ** 5).sum(1, keepdims=True) ** (1 / 5)
@@ -277,14 +282,14 @@ PAN = PAN_IN + [(0.0655, 0.0465), (0.0672, 0.0490), (0.0692, 0.0486), (0.0696, 0
 
 
 def pan_lip(p, a) -> np.ndarray:
-    """The rim drawn out and down to a lip at -X."""
-    w = np.exp(-(off(a, -TAU / 4) / 0.24) ** 2)[None] * ss(0.022, 0.047, p[..., 1])
+    """The rim drawn out and down to a lip, which looks to -X once the pan is turned."""
+    w = np.exp(-(off(a, -TAU / 4 - PAN_TURN) / 0.24) ** 2)[None] * ss(0.022, 0.047, p[..., 1])
     d = np.stack([np.sin(a), 0 * a, np.cos(a)], 1)[None]
     return p + (0.0085 * w)[..., None] * d - (0.0040 * w)[..., None] * np.array([0, 1, 0])
 
 
 def brew_pan() -> Pieces:
-    """Beaten copper, black outside, its tin worn through inside; an iron strap riveted to it carries a wooden grip. The grip points to +Z, the lip to -X."""
+    """Beaten copper, black outside, its tin worn through inside; an iron strap riveted to it carries a wooden grip. Built with its grip to +Z; turned by PAN_TURN the lip points to -X."""
     o = Pieces()
     prof = smooth(PAN, 50)
     p, a = ring_of(prof, 72)
@@ -358,7 +363,7 @@ def paste_pot() -> Pieces:
 
 def lid(o: Pieces, lying: bool) -> None:
     """A round of old linen and its string: thrown down beside the pot, or tied over its mouth."""
-    a, r = np.linspace(0, TAU, 73), np.linspace(0.0005, 0.049, 22)
+    a, r = np.linspace(0, TAU, 57), np.linspace(0.0005, 0.049, 15)
     R, A = np.meshgrid(r * 1.0, a, indexing="ij")
     edge = 1 + (0.06 * np.sin(3 * A + 1) + 0.03 * np.sin(7 * A)) * ss(0.02, 0.049, R)
     if lying:
@@ -377,17 +382,13 @@ def lid(o: Pieces, lying: bool) -> None:
         p = np.stack([rr * np.sin(A), high - 0.0015 * np.sin(4 * A + 1) * ss(0.02, 0, R), rr * np.cos(A)], -1)
     p = shut(p)
     for face in (1, -1):
-        up = np.array([0, 1.0, 0]) if lying else None
         n = np.cross(np.gradient(p, axis=1), np.gradient(p, axis=0))
         n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-9)
         if (n[5] @ np.array([0, 1.0, 0])).mean() < 0:
             n = -n
         q = p + n * 0.00035 * face
-        o.rows.append((shut(q) if face == 1 else shut(q)[:, ::-1], "linen", True))
-        a0, b0 = q[2, 1] - q[1, 0], q[2, 0] - q[1, 1]
-        if np.cross(a0, b0) @ n[1, 0] * face * (1 if face == 1 else -1) < 0:
-            row = o.rows.pop()
-            o.rows.append((row[0][:, ::-1], "linen", True))
+        looks = np.cross(q[2, 1] - q[1, 0], q[2, 0] - q[1, 1]) @ n[1, 0] * face
+        o.rows.append((shut(q) if looks > 0 else shut(q)[:, ::-1], "linen", True))
     if lying:
         s = np.linspace(0, 1, 60)
         way = np.stack([0.030 * np.cos(7.5 * s) * (1.15 - 0.5 * s) + 0.012, 0.0014 + 0.0017 * (s > 0.55) + 0.0009 * np.sin(23 * s) ** 2, 0.052 + 0.016 * np.sin(7.5 * s) * (1.2 - 0.6 * s) - 0.004 * s], 1)
@@ -467,6 +468,11 @@ def recipe_leaf() -> Pieces:
     o = Pieces()
     u, v = np.meshgrid(np.linspace(-0.5, 0.5, 27), np.linspace(-0.5, 0.5, 35))
     x, z = u * LEAF_W, v * LEAF_H
+    s = (x + LEAF_W / 2) + 0.80 * (z + LEAF_H / 2)                       # the corner at the head on the left burnt away: what is left is drawn back behind the bite
+    way = np.arctan2(z + LEAF_H / 2, x + LEAF_W / 2)
+    bite = 0.0225 + 0.0050 * np.sin(5.1 * way + 0.6) + 0.0026 * np.sin(13 * way + 1.0) + 0.0012 * np.sin(29 * way)
+    push = np.clip(1 - s / 0.056, 0, 1) * bite
+    x, z = x + push * 0.61, z + push * 0.49
     edge = np.stack([0 * x, x * 60, z * 60], -1).reshape(-1, 3).astype(np.float32)
     x = x * (1 + 0.020 * (value(edge, 1.7, 211).reshape(x.shape) - 0.5) * (abs(u) > 0.49))
     z = z * (1 + 0.016 * (value(edge, 1.5, 212).reshape(x.shape) - 0.5) * (abs(v) > 0.49))

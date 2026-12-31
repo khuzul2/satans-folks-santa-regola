@@ -47,9 +47,9 @@ void fragment() {
 	cut *= FRONT_FACING ? 1.0 : 0.6;
 	vec3 c = mix(glass_color * (0.55 + 0.5 * big), dirt_color, dust);
 	c = mix(c, glass_color * 0.35, 0.5 * seed);
-	c = mix(c, vec3(0.62, 0.62, 0.55), 0.85 * clamp(cut, 0.0, 1.0));
+	c = mix(c, vec3(0.34, 0.34, 0.30), 0.80 * clamp(cut, 0.0, 1.0));
 	ALBEDO = c;
-	ALPHA = clamp(body + 0.72 * edge + 0.55 * dust + 0.35 * seed + 0.8 * cut, 0.0, 0.94);
+	ALPHA = clamp(body + 0.72 * edge + 0.55 * dust + 0.35 * seed + 0.60 * cut, 0.0, 0.94);
 	ROUGHNESS = mix(0.14 + 0.10 * fine, 0.75, clamp(dust * 1.3 + cut, 0.0, 1.0));
 	SPECULAR = 0.5;
 	// it was blown, not cast: its skin waves

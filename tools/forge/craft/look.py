@@ -404,9 +404,11 @@ def page(t, w: float, h: float, back: bool = False) -> None:
         t.mix("#9c9172", 0.70 * on)
         t.h += 0.0005 * np.clip(-d / 0.003, 0, 1) ** 0.5
         t.rough[:] = lerp(t.rough, 0.45, on)
-    burnt = spot(-0.002, 0.004, 0.017, 878, 0.6)
-    t.mix("#3b2510", 0.75 * sm(0.006, -0.002, burnt))
-    t.mix("#0d0906", 0.92 * sm(0.0012, -0.003, burnt))
+    s = x + 0.80 * z                                                      # the bite of shapes.recipe_leaf, as far as the fire got
+    way = np.arctan2(np.maximum(z, 0), np.maximum(x, 1e-6))
+    burnt = (s - (0.0225 + 0.0050 * np.sin(5.1 * way + 0.6) + 0.0026 * np.sin(13 * way + 1.0) + 0.0012 * np.sin(29 * way))) * 0.78 - 0.0016 + 0.0030 * (fbm(Q, 230, 3, 878) - 0.5)
+    t.mix("#3b2510", 0.75 * sm(0.0085, 0.0005, burnt))
+    t.mix("#0d0906", 0.94 * sm(0.0030, 0.0004, burnt))
     t.mul(0.70 + 0.30 * sm(0.1, 0.8, t.ao))
 
 

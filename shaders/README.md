@@ -25,6 +25,13 @@ One opaque world surface family (art-direction.md 3, architecture.md 11). Includ
 | `journal_map_marks.gdshader` | places and stones on that map, stroke by stroke; the vertex colour carries how far (r) and how strong (g) |
 | `journal_hand.gdshader` | words in the player's hand: paper tooth at the edges, ink that runs thin; for any `Label` on a page of the journal |
 | `inc/journal_ink.gdshaderinc` | the ink of those: fresh ink is pale and darkens as it dries; brown-black, never red |
+| `craft_grist.gdshader` | what is ground in the mortar (`tools/forge/craft`): lumps, crumbs, then powder by `fineness`, coloured by `tint` |
+| `craft_coals.gdshader` | the coals under the brewing pan: `glow` 0 dead and grey .. 1 blown bright; the red lies where the lumps shut each other in (vertex green) |
+| `craft_liquid.gdshader` | what stands in the pan, the vial and the pot: `fill`, `simmer`, `tint`, `paste`; keeps level when the vessel tips and meets the wall by its `profile` |
+| `craft_glass.gdshader` | the vial: greenish, seeded, smeared, with the line scratched at `line_y` |
+| `craft_tallow.gdshader` | the corpse candle: tallow that shines through near the flame (`lit`, `warmth`), soot, dirt |
+| `craft_plant.gdshader` | herbs and the mandrake's leaves: alpha cut, light through the leaf, sway by vertex colour, each piece its own tone; `craft_dew.gdshader`: the drops on them |
+| `craft_ring.gdshader` | the ring of the rite and its two marks scratched into the ground: a box laid on the depth picture; `drawn` 0..1 is how far the hand has come round |
 | `billboard_tree.gdshader` | far-LOD tree impostor, alpha scissor, turns around Y, procedural conifer if no texture |
 
 Global shader parameters read: `g_wetness` (0..1), `g_shadow_level` (1..6, desaturates from 4), `g_frost` (0..1, the autumn ground). Written only by `WorldEnvironmentController`.

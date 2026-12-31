@@ -1,7 +1,8 @@
 extends CaptureRunner
 ## Pictures of the brewing bench's things, the herbs and the first rite in the game's own light (tools/forge/craft). The game is not loaded: a bench top in the
 ## dark with one candle, the crossroads by day and by night, and the player's arms. Shots: `--shots=bench,mortar,fire,pan,vial,pot,leaf,ring,ring_near,root,
-## candle,herbs_1,herbs_10,mandrake_day,mandrake_night,pose_<name>`; `--frames-warmup=30` or more, else the film pass has not settled.
+## candle,herbs_1,herbs_10,mandrake_day,mandrake_night,pose_<name>`, each with settings of its own after colons (`candle:blue=1`); `--frames-warmup=30` or more,
+## else the film pass has not settled.
 ## `godot --path . res://tools/forge/craft/pictures.tscn -- --out=<dir> --size=1280x720 --shots=bench --hour=23`
 
 const THING: String = "res://scenes/props/craft/%s.tscn"
@@ -33,8 +34,14 @@ func _build_scene() -> void:
 
 
 func _run_shots() -> void:
-	for shot: String in arg("shots", "bench").split(","):
+	var said: Dictionary = args.duplicate()
+	for wish: String in arg("shots", "bench").split(","):
 		_clear()
+		args = said.duplicate()
+		var words: PackedStringArray = wish.split(":")
+		var shot: String = words[0]
+		for word: String in words.slice(1):                  # `candle:blue=1:gutter=0.5`: only for this one picture
+			args[word.get_slice("=", 0)] = word.get_slice("=", 1)
 		if NEAR.has(shot):
 			_bench(shot)
 		elif not has_method("_shot_" + shot):
@@ -42,7 +49,7 @@ func _run_shots() -> void:
 			continue
 		else:
 			call("_shot_" + shot)
-		await save_shot(shot + arg("suffix", ""))
+		await save_shot(wish.replace(":", "_").replace("=", ""))
 
 
 func _clear() -> void:
@@ -94,6 +101,9 @@ func _bench(shot: String) -> void:
 	_set_param("brew_pan", "Liquid", &"simmer", arg("simmer", "0.6").to_float())
 	_set_param("vial", "Liquid", &"fill", arg("fill", "0.7").to_float())
 	_set_param("paste_pot", "Fill", &"fill", arg("fill", "0.7").to_float())
+	if arg("tied", "0") == "1":
+		_part("paste_pot", "LidOn").visible = true
+		_part("paste_pot", "Lid").visible = false
 	if shot == "grist":
 		(_things["mortar"].get_node("Pestle") as Node3D).visible = false
 	_candle = OmniLight3D.new()
@@ -270,10 +280,10 @@ func _hands(wanted: Dictionary[StringName, Array]) -> void:
 		_arms.advance(5.0)
 		var pole: Vector3 = camera.global_basis * (_arms.feel.pole_right if s == &"r" else _arms.feel.pole_left)
 		var side: FpArms.ArmSide = _arms.aim_frame(s, frame, _arms.wrist_pole(s, frame, pole))
-		print("[CRAFT] %s %s gap %.1f mm, wrist out of its range %.0f deg" % [pose, s, side.grip_gap * 1000.0, _wrist_excess(s, frame, pole)])
+		print("[CRAFT] %s %s gap %.1f mm, elbow swung %.0f deg" % [pose, s, side.grip_gap * 1000.0, _elbow_swing(s, frame, pole)])
 
 
-func _wrist_excess(s: StringName, frame: Transform3D, pole: Vector3) -> float:
+func _elbow_swing(s: StringName, frame: Transform3D, pole: Vector3) -> float:
 	var side: FpArms.ArmSide = _arms.sides[s]
 	var inv: Transform3D = _arms.skeleton.global_transform.affine_inverse()
 	var want: Transform3D = Transform3D(inv.basis.orthonormalized() * frame.basis.orthonormalized(), inv * frame.origin) * side.socket.affine_inverse()
@@ -324,14 +334,15 @@ func _shot_pose_pan_handle() -> void:
 func _shot_pose_vial_hold() -> void:
 	_bench("bench")
 	var vial: Node3D = _things["vial"]
-	vial.position = Vector3(-0.09, 30.0, 0.07)
+	vial.position = Vector3(0.0, 30.0, 0.12)
 	var pan: Node3D = _things["brew_pan"]
 	pan.transform = Transform3D(Basis(Vector3.BACK, deg_to_rad(38.0)), Vector3(0.0, 30.0, 0.0))
 	pan.position += _part("vial", "Mouth").global_position + Vector3(0.0, 0.02, 0.0) - _part("brew_pan", "Lip").global_position
-	_part("coals_dish", "Coals").get_parent_node_3d().position.x += 0.14
-	_brewer(Vector3(-0.03, 0.08, 0.06))
+	_things["coals_dish"].position += Vector3(-0.10, 0.0, -0.09)
+	_things["mortar"].position += Vector3(0.36, 0.0, -0.10)
+	_brewer(Vector3(0.02, 0.08, 0.06))
 	_hands({&"r": [&"pan_handle", _part("brew_pan", "Handle").global_transform],
-			&"l": [&"vial_hold", _frame(vial.global_position + Vector3(0.0, 0.044, 0.0), Vector3.UP, Vector3(-1.0, 0.0, 0.5))]})
+			&"l": [&"vial_hold", _frame(vial.global_position + Vector3(0.0, 0.044, 0.0), Vector3.UP, Vector3(-1.0, 0.0, 0.35))]})
 
 
 func _shot_pose_pinch() -> void:

@@ -57,8 +57,11 @@ func test_the_skin_is_on_the_thing_and_not_in_it() -> void:
 
 func test_the_marks_of_the_things_are_where_the_poses_were_fitted() -> void:
 	var pan: Node3D = _spawn("brew_pan")
-	var along: Vector3 = (pan.get_node("Handle") as Node3D).basis.y
-	assert_true(along.dot(Vector3.FORWARD) > 0.98, "the thumb is towards the pan")
+	var handle: Node3D = pan.get_node("Handle") as Node3D
+	var to_pan: Vector3 = -Vector3(handle.position.x, 0.0, handle.position.z).normalized()
+	assert_true(handle.basis.y.dot(to_pan) > 0.98, "the thumb is towards the pan")
+	assert_true(to_pan.dot(Vector3(-0.866, 0.0, -0.5)) > 0.98, "the handle comes out to the right hand, 60 degrees from the front")
+	assert_true((pan.get_node("Lip") as Node3D).position.normalized().dot(Vector3.LEFT) > 0.7, "and the lip looks to the left")
 	pan.free()
 	var root: Node3D = _spawn("mandrake_root")
 	assert_true((root.get_node("Grip") as Node3D).basis.y.dot(Vector3.FORWARD) > 0.98, "the thumb is away from his crown")
