@@ -97,34 +97,79 @@ func _tell_of(type_id: StringName, wanted: PackedStringArray) -> void:
 	var view: Vector3 = _best_view()
 	_look_at(view)
 	await _until(func() -> bool: return _progress() >= (0.34 if type_id == WaveDirector.TYPE_STRAW else 0.45))
-	_look_at(_best_view())
-	view = _best_view()
+	var straw: bool = type_id == WaveDirector.TYPE_STRAW
+	var field: Vector3 = _bring_field() if straw else Vector3.ZERO
+	_look_at(field if straw else _best_view())
+	await _frames(2)
 	if "mid" in wanted:
 		await _shot("%s_1_mid" % tag)
-	var yaw: float = _p.rotation.y
-	if type_id == WaveDirector.TYPE_STRAW:
-		await _until(func() -> bool: return _progress() >= 0.44)
+	if straw:
+		await _until(func() -> bool: return _progress() >= 0.47)
+		_look_at(field + Vector3.UP * 3.0)
+		await _frames(2)
 		if "mid" in wanted:
 			await _shot("%s_1b_burst" % tag)
-		_p.set_look(yaw + PI, 0.0)            # he looks away: the straw men may be set
+		_look_at(_best_view())
+		_p.set_look(_p.rotation.y + PI, 0.0)            # he looks away: the straw men may be set
 	await _until(func() -> bool: return _progress() >= 0.72)
 	await _frames(20)
-	_look_at(_best_view())
+	_look_at(_set_post() if straw else _best_view())
 	await _frames(5)
+	for m: Vector3 in _dir.tell.marks:
+		print("[CAPTURE] mark ", m, " dist ", snappedf(m.distance_to(_p.global_position), 0.1))
 	if "late" in wanted:
 		await _shot("%s_2_late" % tag)
 	if "near" in wanted:
 		var pts: Array[Vector3] = _focus()
 		if not pts.is_empty():
-			var at: Vector3 = pts[0]
-			var back: Vector3 = _p.global_position - at
-			back.y = 0.0
-			if _dir.mist != null:
-				_dir.mist.set_strength(0.0)
-			_dir.process_mode = Node.PROCESS_MODE_DISABLED              # the wave stands still for the close look
-			_p.global_position = Vector3(at.x, _p.global_position.y, at.z) + back.normalized() * 3.6
-			_p.velocity = Vector3.ZERO
-			await _frames(3)
-			_dir.mist.set_strength(0.0)
-			_look_at(at + Vector3.UP * 0.1)
-			await _shot("%s_3_near" % tag)
+			await _close_look(_set_post() if straw else pts[0], "%s_3_near" % tag)
+
+
+## Capture only: the ravens' field lies 30 m out, beyond the yard's wall; it is brought 11 m from the player, to be judged.
+func _bring_field() -> Vector3:
+	var tell: AmbushTell = _dir.tell
+	var field: Vector3 = tell.get(&"_field")
+	var way: Vector3 = field - _p.global_position
+	way.y = 0.0
+	var shift: Vector3 = way.normalized() * 11.0 - way
+	for c: TellCrows.Crow in (tell as TellCrows).crows:
+		c.node.global_position += shift
+		c.set(&"at", c.node.global_position)
+	tell.set(&"_field", field + shift)
+	return field + shift + Vector3.UP * 0.3
+
+
+## The first straw man that stands (before the change: that has risen).
+func _set_post() -> Vector3:
+	for post: Node3D in (_dir.tell as TellCrows).posts:
+		if post.visible and post.scale.x > 0.5:
+			return post.global_position + Vector3.UP * 1.1
+	return _best_view()
+
+
+## From the capture's own camera 3 m off, the player and his lantern behind it, the wave standing still.
+func _close_look(at: Vector3, tag: String) -> void:
+	var back: Vector3 = _p.global_position - at
+	back.y = 0.0
+	back = back.normalized()
+	if _dir.mist != null:
+		_dir.mist.set_strength(0.0)
+	_dir.process_mode = Node.PROCESS_MODE_DISABLED
+	var space: PhysicsDirectSpaceState3D = _arena.get_world_3d().direct_space_state
+	for turn: float in [0.0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, PI]:          # a side from which no wall hides it
+		var from: Vector3 = at + back.rotated(Vector3.UP, turn) * 3.0 + Vector3.UP * 0.9
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(from, at, Layers.WORLD)).is_empty():
+			back = back.rotated(Vector3.UP, turn)
+			break
+	var was: Vector3 = _p.global_position
+	_p.global_position = Vector3(at.x, was.y, at.z) + back * 4.6
+	_p.velocity = Vector3.ZERO
+	_look_at(at)
+	await _frames(3)
+	_p.camera.current = false
+	camera.make_current()
+	point_camera(at + back * 3.0 + Vector3.UP * 0.9, at, 55.0)
+	await _shot(tag)
+	camera.current = false
+	_p.camera.make_current()
+	_p.global_position = was

@@ -9,8 +9,9 @@ const FLAME: Color = Color(1.0, 0.66, 0.34)
 const LIGHT_ENERGY: float = 0.55
 const LIGHT_RANGE_M: float = 3.4
 const WICK_M: float = 0.087              # the wax's top on the stub's model, unscaled: the flame covers the wick
-const CARD_K: float = 2.6                # a flame made to be seen from 25 m
+const CARD_K: float = 3.2                # a flame made to be seen from 25 m
 const RISE_S: float = 0.5
+const FLAME_INTENSITY: float = 4.0         # over the house candle's: a small flame must carry into the dark
 # offset from the place, height and girth of each of the three, as shares of the stub
 const CLUSTER: Array[Vector4] = [Vector4(0.0, 0.0, 4.6, 0.85), Vector4(0.17, 0.09, 2.7, 0.7), Vector4(-0.12, 0.14, 1.5, 0.8)]
 
@@ -41,13 +42,13 @@ func _begin() -> void:
 	_flames = load(LivingFlameTuning.PATH) as LivingFlameTuning
 	_material = ShaderMaterial.new()
 	_material.shader = load(LivingFlames.CANDLE_SHADER) as Shader
-	_material.set_shader_parameter(&"intensity", _flames.candle_intensity)
+	_material.set_shader_parameter(&"intensity", FLAME_INTENSITY)
 	_material.set_shader_parameter(&"card_height", _flames.candle_size.y * CARD_K)
 	marks.clear()
 	for i: int in range(n):
 		var off: float = (float(i) - float(n - 1) * 0.5) * SPACING_M
 		var p: Vector3 = TellGround.clamp_to(director, centre + perp * off)
-		var ground: Vector3 = TellKit.on_ground(director, p)
+		var ground: Vector3 = TellKit.open_ground(director, p)
 		var c: Candle = Candle.new()
 		c.node = Node3D.new()
 		director.add_child(c.node)

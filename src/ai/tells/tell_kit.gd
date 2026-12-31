@@ -12,6 +12,8 @@ const RAVEN_SCENE: String = "res://scenes/props/creatures/en_raven.tscn"
 const MOUNDS: Array[String] = ["res://assets/forged/props/grave_mound_a.glb", "res://assets/forged/props/grave_mound_b.glb"]
 const CANDLE_SCENE: String = "res://scenes/world/props/dressing/tallow_stub.tscn"
 const WISP_SHADER: String = "res://shaders/tell_wisp.gdshader"
+const OPEN_STEPS: int = 12
+const OPEN_STEP_M: float = 0.6
 const MAX_FIGURES: int = 4                   # walking men, and lights of any one tell
 
 
@@ -44,6 +46,18 @@ static func unseen(d: WaveDirector, at: Vector3) -> bool:
 static func on_ground(d: WaveDirector, p: Vector3) -> Vector3:
 	var g: Vector3 = TellGround.ground_at(d, d.arena.get_world_3d().direct_space_state, p)
 	return g if g != Vector3.INF else p
+
+
+## As `on_ground`, but where `p` has no ground (inside a wall, on a ledge) the nearest toward the player that has.
+static func open_ground(d: WaveDirector, p: Vector3) -> Vector3:
+	var space: PhysicsDirectSpaceState3D = d.arena.get_world_3d().direct_space_state
+	var toward: Vector3 = Vector3(d.player.global_position.x, p.y, d.player.global_position.z)
+	for i: int in range(OPEN_STEPS):
+		var g: Vector3 = TellGround.ground_at(d, space, p)
+		if g != Vector3.INF:
+			return g
+		p = p.move_toward(toward, OPEN_STEP_M)
+	return p
 
 
 ## The resource at `path` once the warm-up has read it; null until then. A wave without a warm-up (a tell on its own) reads it now.

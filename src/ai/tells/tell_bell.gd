@@ -96,7 +96,7 @@ func _spray(model: Node3D) -> CPUParticles3D:
 func _tick(delta: float, progress: float) -> void:
 	_time_s += delta
 	_dress()
-	var grow: float = smoothstep(0.1, 0.9, progress)
+	var grow: float = smoothstep(0.05, 0.6, progress)
 	for i: int in range(mounds.size()):
 		var h: Heave = _heaves[i]
 		if h.mound == null:
