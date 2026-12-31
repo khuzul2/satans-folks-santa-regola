@@ -52,6 +52,16 @@ func lit(p: Vector3) -> bool:
 	return false
 
 
+## The shades (ShadeBrain): in a lamp's light, or in the ring of the held flame.
+func shade_lit(tree: SceneTree, p: Vector3, player: Player, tuning: AmbushTuning, ignore_held: bool) -> bool:
+	return AmbushLight.lit(tree, p, player, tuning, ignore_held)
+
+
+## The shades: in a lamp's light alone.
+func lamp_shy(tree: SceneTree, p: Vector3, tuning: AmbushTuning) -> bool:
+	return AmbushLight.lamp_lit(tree, p, tuning.shade_lamp_margin_m)
+
+
 ## Open ground round `p` for a grave or the figure of a reveal: nothing within `radius_m`.
 func clear_round(_space: PhysicsDirectSpaceState3D, _p: Vector3, _radius_m: float) -> bool:
 	return true

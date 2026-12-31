@@ -27,6 +27,7 @@ signal cleared
 signal stage_started(kind: StringName)
 signal stage_finished(kind: StringName)
 signal dissolved(reason: StringName)
+signal came                                   # the first body of the first burst stands (a reveal's figure does not count)
 
 enum Phase { IDLE, TELL, BURSTS, FIGHT, DONE }
 
@@ -49,6 +50,7 @@ const NO_GROUND_S: float = 45.0              # ...and after this long of looking
 const FIRST_GRAVE_TRIES: int = 30            # on real ground: after this many the first grave is given up
 const ORIGIN_CONE_RAD: float = 0.6           # far gates lie within this of the bearing of `origin`
 const SIGHT_MAX_M: float = 45.0
+const REVEAL_SEARCH_MAX_S: float = 30.0       # a reveal stage that still looks for its spot (a few ticks in fact)
 const SPREAD_BUDGET_USEC: int = 3000       # a tick's share of a spread beginning's searches
 const BUILD_DEPTH_M: float = 40.0           # where it is built: under the yard (it is hidden and out of the physics space there too)
 const TYPE_STRUCK: StringName = &"struck"
@@ -77,6 +79,34 @@ class RingSearch:
 	var lost: int = 0
 
 
+## The search behind `_cluster`, a try at a time.
+class ClusterSearch:
+	var gate: Vector3
+	var count: int = 0
+	var out: Array[Vector3] = []
+	var t: int = 0                           # tries for the spot in hand
+
+
+## A burst being placed over several ticks (real ground): first its gate, then a spot for each body.
+class BurstJob:
+	var index: int = 0
+	var planned: bool = true
+	var ring: RingSearch                     # null once the gate is chosen
+	var cluster: ClusterSearch
+	var elites: int = 0
+	var fodder: int = 0
+
+
+## A stranded body's new gate, searched over several ticks.
+class RescueJob:
+	var actor: CombatActor
+	var ring: RingSearch                     # null while the far gate is searched
+
+
+var has_come: bool = false
+var _burst_job: BurstJob
+var _rescue_job: RescueJob
+var _reveal_search: AmbushReveal.SpotSearch
 var tuning: AmbushTuning
 var type: AmbushType
 var mist: AmbushMist
@@ -259,6 +289,8 @@ func _plan_next() -> void:
 				_spawn_gates = _ring.out
 				_ring = null
 				_plan_step = 3
+				if not ground.makes_do() and _spawn_gates.all(func(g: Vector3) -> bool: return g == Vector3.INF):
+					dissolve(&"no_ground")          # nothing shown yet: the caller tries again later
 		3:
 			_make_warmup()
 			_plan_step = 4
@@ -562,6 +594,7 @@ func _physics_process(delta: float) -> void:
 func _rescue_stranded(delta: float) -> void:
 	var space: PhysicsDirectSpaceState3D = arena.get_world_3d().direct_space_state
 	var every: int = ground.stranded_every_ticks()
+	_tick_rescue()
 	for a: CombatActor in actors:
 		if not is_instance_valid(a) or not a.is_alive() or a.is_routed():
 			continue
@@ -580,13 +613,41 @@ func _rescue_stranded(delta: float) -> void:
 		if _stranded[id] < tuning.stranded_s:
 			continue
 		if d > _stranded_from[id] - tuning.stranded_progress_m and ground.unseen(space, a.global_position):
-			var gates: Array[Vector3] = _pick_ring_gates(_pick_gates(1), ground.gates_stand())
-			if gates[0] != Vector3.INF:
-				a.global_position = gates[0]
-				a.velocity = Vector3.ZERO
-				stranded_moved += 1
+			if ground.gates_stand():
+				_bring_round(a, _pick_ring_gates(_pick_gates(1), true)[0])
+			elif _rescue_job == null:                  # on real ground the search takes several ticks; others wait their turn
+				_rescue_job = RescueJob.new()
+				_rescue_job.actor = a
 		_stranded[id] = 0.0
 		_stranded_from[id] = d
+
+
+func _bring_round(a: CombatActor, gate: Vector3) -> void:
+	if gate == Vector3.INF:
+		return
+	a.global_position = gate
+	a.velocity = Vector3.ZERO
+	stranded_moved += 1
+
+
+func _tick_rescue() -> void:
+	var j: RescueJob = _rescue_job
+	if j == null or _burst_job != null:         # one search a tick
+		return
+	if not is_instance_valid(j.actor) or not j.actor.is_alive() or j.actor.is_routed():
+		_rescue_job = null
+		_take_search()
+		return
+	if j.ring == null:
+		if _search(SPREAD_BUDGET_USEC):
+			j.ring = RingSearch.new()
+			j.ring.far_gates = _choose_gates(1, _take_search())
+			j.ring.may_grave = false
+		return
+	if _ring_search(j.ring, SPREAD_BUDGET_USEC):
+		if ground.unseen(arena.get_world_3d().direct_space_state, j.actor.global_position):
+			_bring_round(j.actor, j.ring.out[0])
+		_rescue_job = null
 
 
 func _tick_stages(delta: float) -> void:
@@ -885,7 +946,16 @@ func _reveal_enter(st: AmbushStage) -> void:
 	if runner == pre_runner:
 		_reveal_actor = type.fodder_actor
 	if runner == reveal_runner or (not _burst_fodder.is_empty() and _burst_fodder[0] > 0):
+		if not ground.gates_stand():               # on real ground the search takes several ticks (_reveal_tick), the dark already down
+			_reveal_search = AmbushReveal.SpotSearch.new()
+			runner.durations_s[runner.index] = REVEAL_SEARCH_MAX_S
+			return
 		spot = AmbushReveal.find_spot(self)
+	_reveal_show(st, runner, spot)
+
+
+## The figure at `spot` and its shaft; no spot, no stage.
+func _reveal_show(st: AmbushStage, runner: AmbushStageRunner, spot: Vector3) -> void:
 	var figure: CombatActor = null
 	if spot != Vector3.INF:
 		figure = _spawn(_reveal_actor, spot, false, true)
@@ -915,7 +985,15 @@ func _count_early(figure: CombatActor) -> void:
 		spawned_fodder += 1
 
 
-func _reveal_tick(_st: AmbushStage, _delta: float, progress: float) -> void:
+func _reveal_tick(st: AmbushStage, _delta: float, progress: float) -> void:
+	if _reveal_search != null:
+		if AmbushReveal.search(self, _reveal_search, SPREAD_BUDGET_USEC):
+			var found: Vector3 = _reveal_search.spot
+			_reveal_search = null
+			var runner: AmbushStageRunner = reveal_runner if _interlude() else pre_runner
+			runner.elapsed_s = 0.0                    # the shaft's time starts now
+			_reveal_show(st, runner, found)
+		return
 	if reveal == null or not is_instance_valid(reveal):
 		return
 	if reveal.interrupted():
@@ -926,6 +1004,7 @@ func _reveal_tick(_st: AmbushStage, _delta: float, progress: float) -> void:
 
 ## It has played: the type (and the leader, when it was he) is met.
 func _reveal_exit(_st: AmbushStage) -> void:
+	_reveal_search = null
 	if reveal != null and is_instance_valid(reveal):
 		AmbushReveal.mark_seen(type.id)
 		if _reveal_actor != type.fodder_actor:
@@ -957,10 +1036,14 @@ func _tick_bursts(delta: float) -> void:
 	if _gate_wait_s > 0.0:
 		_gate_wait_s -= delta
 		return
+	if _burst_job != null:
+		_tick_burst_job()
+		return
 	while _next_burst < bursts_planned and fight_time_s >= _burst_at_s[_next_burst]:
-		if not _spawn_burst(_next_burst):
-			_wait_for_ground()
+		if not ground.gates_stand():
+			_start_burst_job(_next_burst, true)
 			return
+		_spawn_burst(_next_burst)
 		_next_burst += 1
 	if _next_burst >= bursts_planned:
 		if not _queue.is_empty():
@@ -978,32 +1061,61 @@ func _wait_for_ground() -> void:
 		dissolve(&"no_ground")
 
 
-## The gate of burst `index` when the gates do not stand (the valley): the ring gate is chosen anew as the burst comes, from where the player
-## is now, on the bearing its far gate had (or toward `origin`). Vector3.INF: no good ground at the moment.
-func _burst_gate(index: int) -> Vector3:
+## The search for the gate of burst `index` when the gates do not stand (the valley): the ring gate is chosen anew as the burst comes, from
+## where the player is now, on the bearing its far gate had (or toward `origin`).
+func _burst_ring(index: int) -> RingSearch:
 	var far: Vector3 = _gates[mini(index, _gates.size() - 1)]
 	var centre: Vector3 = player.global_position
 	var moved: Vector3 = far + centre - _planned_at
 	if origin != Vector3.INF:
 		var to: Vector3 = Vector3(origin.x - centre.x, 0.0, origin.z - centre.z)
 		moved = centre + to.normalized() * Vector2(far.x - _planned_at.x, far.z - _planned_at.z).length()
-	var from: Array[Vector3] = [moved]
-	var gate: Vector3 = _pick_ring_gates(from, index == 0)[0]
-	if gate != Vector3.INF and index < _spawn_gates.size():
-		_spawn_gates[index] = gate
-	return gate
+	var r: RingSearch = RingSearch.new()
+	r.far_gates = [moved] as Array[Vector3]
+	r.may_grave = index == 0
+	return r
 
 
-## Fodder and elites of burst `index`; what the cap of `alive_max` does not allow waits for the next free places. False: no ground for it.
-func _spawn_burst(index: int, planned: bool = true) -> bool:
-	var gate: Vector3
-	if ground.gates_stand():
-		gate = _spawn_gates[index] if index < _spawn_gates.size() else _spawn_gates[_spawn_gates.size() - 1]
-	else:
-		gate = _burst_gate(index)
+## A burst on real ground: its gate and spots are searched over as many ticks as they take, then it is queued (M3-27: a whole burst's
+## path searches in one tick froze the game for 30 to 76 ms).
+func _start_burst_job(index: int, planned: bool) -> void:
+	_burst_job = BurstJob.new()
+	_burst_job.index = index
+	_burst_job.planned = planned
+	_burst_job.ring = _burst_ring(index)
+
+
+func _tick_burst_job() -> void:
+	var j: BurstJob = _burst_job
+	if j.ring != null:
+		if not _ring_search(j.ring, SPREAD_BUDGET_USEC):
+			return
+		var gate: Vector3 = j.ring.out[0]
 		if gate == Vector3.INF:
-			return false
+			_burst_job = null
+			_wait_for_ground()
+			return
 		_no_ground_s = 0.0
+		if j.index < _spawn_gates.size():
+			_spawn_gates[j.index] = gate
+		j.ring = null
+		var n: Vector2i = _burst_size(j.index, j.planned)
+		j.elites = n.x
+		j.fodder = n.y
+		j.cluster = ClusterSearch.new()
+		j.cluster.gate = gate
+		j.cluster.count = n.x + n.y
+		return
+	if not _cluster_search(j.cluster, SPREAD_BUDGET_USEC):
+		return
+	_burst_job = null
+	if j.planned:
+		_next_burst += 1
+	_queue_burst(j.index, j.planned, j.elites, j.fodder, j.cluster.out)
+
+
+## Elites (x) and fodder (y) that burst `index` brings now; what the cap of `alive_max` does not allow waits for the next free places.
+func _burst_size(index: int, planned: bool) -> Vector2i:
 	var want_f: int = (_burst_fodder[index] if planned else 0) + _backlog_fodder
 	var want_e: int = (_burst_elites[index] if planned else 0) + _backlog_elites
 	var room: int = alive_cap() - alive_count() - _queue.size()
@@ -1011,7 +1123,17 @@ func _spawn_burst(index: int, planned: bool = true) -> bool:
 	var n_f: int = mini(want_f, maxi(room - n_e, 0))
 	_backlog_fodder = want_f - n_f
 	_backlog_elites = want_e - n_e
-	var spots: Array[Vector3] = _cluster(gate, n_f + n_e)
+	return Vector2i(n_e, n_f)
+
+
+## A burst where the gates stand (the yard), all in one tick.
+func _spawn_burst(index: int, planned: bool = true) -> void:
+	var gate: Vector3 = _spawn_gates[index] if index < _spawn_gates.size() else _spawn_gates[_spawn_gates.size() - 1]
+	var n: Vector2i = _burst_size(index, planned)
+	_queue_burst(index, planned, n.x, n.y, _cluster(gate, n.x + n.y))
+
+
+func _queue_burst(index: int, planned: bool, n_e: int, n_f: int, spots: Array[Vector3]) -> void:
 	if type.rises and not spots.is_empty():
 		play_tell(&"ambush_dig", spots[0], tuning.rise_announce_db, 8.0)      # the spades are heard before the earth breaks
 	var made: Array[CombatActor] = []
@@ -1022,10 +1144,17 @@ func _spawn_burst(index: int, planned: bool = true) -> bool:
 	for i: int in range(n_e + n_f):
 		_queue.append([type.elite_actor if i < n_e else type.fodder_actor, spots[i], i == 0, i < n_e, index, made, i == n_e + n_f - 1])
 	if n_e + n_f == 0:
+		if not made.is_empty():
+			_mark_come()
 		burst_spawned.emit(index, made)
 	elif _queue.size() == n_e + n_f:
 		_spawn_next()                                          # the first of them this tick
-	return true
+
+
+func _mark_come() -> void:
+	if not has_come:
+		has_come = true
+		came.emit()
 
 
 ## P3-Z3: one body of the queued bursts a tick (a body takes some 20 ms to build: a whole burst in one frame froze the game).
@@ -1044,6 +1173,7 @@ func _spawn_next() -> void:
 			spawned_elites += 1
 		else:
 			spawned_fodder += 1
+		_mark_come()
 	if e[6]:
 		var index: int = e[4]
 		burst_spawned.emit(index, made)
@@ -1052,7 +1182,10 @@ func _spawn_next() -> void:
 func _spawn_backlog() -> void:
 	if alive_count() >= alive_cap():
 		return
-	_spawn_burst(bursts_planned - 1, false)
+	if ground.gates_stand():
+		_spawn_burst(bursts_planned - 1, false)
+	else:
+		_start_burst_job(bursts_planned - 1, false)
 
 
 ## `figure`: the body of a reveal; it stands there already (risen, if its kind rises) and is held until the shaft lets it go.
@@ -1065,6 +1198,7 @@ func _spawn(actor_id: StringName, where: Vector3, first_of_burst: bool = false, 
 		a = EnemySpawner.spawn(arena, actor_id, where, true, player.global_position)
 	if a != null:
 		a.in_wave = true
+		a.of_ambush = type.id
 		actors.append(a)
 		a.died.connect(func(who: CombatActor, _info: HitInfo) -> void:
 			kills += 1
@@ -1145,6 +1279,9 @@ func dissolve(reason: StringName, run_away: bool = false) -> void:
 	_dissolving = true
 	phase = Phase.DONE                        # for everyone else the fight is over now
 	_queue.clear()
+	_burst_job = null
+	_rescue_job = null
+	_reveal_search = null
 	_backlog_fodder = 0
 	_backlog_elites = 0
 	reveal_owed = &""
@@ -1397,14 +1534,30 @@ func _ring_search(r: RingSearch, budget_usec: int) -> bool:
 
 ## `count` spots round `gate`, on bare ground, `cluster_gap_m` apart, inside the yard.
 func _cluster(gate: Vector3, count: int) -> Array[Vector3]:
-	var out: Array[Vector3] = []
+	var c: ClusterSearch = ClusterSearch.new()
+	c.gate = gate
+	c.count = count
+	_cluster_search(c, 0)
+	return c.out
+
+
+## The search behind `_cluster`, one spot after the other. With a `budget_usec` it stops after that long and goes on at the next call;
+## false = not finished.
+func _cluster_search(c: ClusterSearch, budget_usec: int) -> bool:
 	var space: PhysicsDirectSpaceState3D = arena.get_world_3d().direct_space_state
-	for i: int in range(count):
+	var gate: Vector3 = c.gate
+	var began: int = Time.get_ticks_usec()
+	while c.out.size() < c.count:
+		var i: int = c.out.size()
 		var spot: Vector3 = Vector3.INF
-		if i == 0 and type.rises and ground.ground_at(space, gate) != Vector3.INF:
-			out.append(ground.ground_at(space, gate))         # the first grave is at the gate itself: in view, in the visible ring
+		if i == 0 and c.t == 0 and type.rises and ground.ground_at(space, gate) != Vector3.INF:
+			c.out.append(ground.ground_at(space, gate))         # the first grave is at the gate itself: in view, in the visible ring
 			continue
-		for t: int in range(SPOT_TRIES):
+		while c.t < SPOT_TRIES:
+			if budget_usec > 0 and Time.get_ticks_usec() - began >= budget_usec:
+				return false
+			var t: int = c.t
+			c.t += 1
 			var ang: float = _rng.randf() * TAU
 			var rad: float = tuning.cluster_radius_m * sqrt(_rng.randf()) * (1.0 + float(t) / float(SPOT_TRIES))
 			var p: Vector3 = gate + Vector3(cos(ang), 0.0, sin(ang)) * rad
@@ -1412,7 +1565,7 @@ func _cluster(gate: Vector3, count: int) -> Array[Vector3]:
 			if at == Vector3.INF or (type.rises and not ground.clear_round(space, at, tuning.rise_clearance_m)) or not ground.takes(space, at, gate):
 				continue
 			var ok: bool = true
-			for o: Vector3 in out:
+			for o: Vector3 in c.out:
 				if o.distance_to(at) < tuning.cluster_gap_m:
 					ok = false
 					break
@@ -1420,8 +1573,9 @@ func _cluster(gate: Vector3, count: int) -> Array[Vector3]:
 				spot = at
 				break
 		var huddle: Vector3 = gate + Vector3(float(i) * 0.4, 0.0, 0.0) if ground.makes_do() else gate
-		out.append(spot if spot != Vector3.INF else huddle)
-	return out
+		c.out.append(spot if spot != Vector3.INF else huddle)
+		c.t = 0
+	return true
 
 
 ## The yard's ground, kept for who does not yet ask `ground` (M3-27).

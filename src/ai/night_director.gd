@@ -41,6 +41,13 @@ var _since_end_s: float = INF             # real seconds since the last wave beg
 var _safe_s: float = 0.0
 var _far_s: float = 0.0
 var _by_hand: bool = false               # started by the console: no dawn ends it
+var _owed: bool = false                  # the wave's slot is not spent yet: nobody has come
+var _owed_type: StringName = &""
+var _owed_cause: StringName = &""        # the Mob's
+var _owed_added: bool = false            # past the night's last slot: the slot is made when it is spent
+var _owed_night: int = -1
+var _why: StringName = &""               # why the wave dissolved
+var _retry_s: float = 0.0                # a wave that found no ground: the slot waits this long
 
 
 static func current(tree: SceneTree) -> NightDirector:
@@ -96,6 +103,7 @@ func step(delta: float) -> void:
 	_since_end_s += delta
 	_noise_ago_s += delta
 	_cede_ago_s += delta
+	_retry_s = maxf(_retry_s - delta, 0.0)
 	_bind_packs()
 	if wave != null:
 		_tick_wave(delta)
@@ -156,7 +164,7 @@ func _run_slots(night: NightState, window: Vector2, now: float) -> void:
 		night.next += 1                              # its slice is over: it lapses
 	var due: bool = night.next < night.slots.size() and now >= night.slots[night.next]
 	var added: bool = night.next >= night.slots.size()
-	if not due and not added:
+	if not due and not added or _retry_s > 0.0:
 		return
 	if blocker() != &"":
 		return
@@ -171,18 +179,11 @@ func _run_slots(night: NightState, window: Vector2, now: float) -> void:
 			type_id = AmbushRules.pick_type(Soul.shadow(), ctx, Rng.stream(STREAM), tuning)
 		if type_id == &"":
 			return
-		night.slots.append(now)
-		night.count = maxi(night.count, night.slots.size())
 	else:
 		type_id = AmbushRules.MOB if cause != &"" else AmbushRules.pick_type(Soul.shadow(), ctx, Rng.stream(STREAM), tuning)
 		if type_id == &"":
 			return                                   # nothing comes here: it waits for him to move on, or lapses
-	if type_id == AmbushRules.MOB:
-		night.mob_key = cause
-		night.mob_night = night.key
-		night.mob_causes[cause] = night.key
-	night.next += 1
-	_open(type_id, night, now)
+	_open(type_id, cause if type_id == AmbushRules.MOB else &"", added, night)
 
 
 ## Waves keep coming: what is left of the night is cut again for the most it holds.
@@ -323,7 +324,7 @@ func _evidence_key(night: NightState) -> StringName:
 		if e.kind != Enums.EvidenceKind.BODY or e.points_to_player < POINTS_TO_PLAYER or e.created_at < newest:
 			continue
 		var cause: StringName = StringName(BODY_KEY + String(e.subject_id))
-		if night.mob_causes.has(cause) and night.key - night.mob_causes[cause] <= tuning.mob_rest_nights:
+		if night.mob_causes.has(cause) and (night.mob_causes[cause] == NightState.NEVER or night.key - night.mob_causes[cause] <= tuning.mob_rest_nights):
 			continue
 		best = cause
 		newest = e.created_at
@@ -368,8 +369,10 @@ func _on_ceded(sin_id: Enums.Sin, _level: int, _forced: bool) -> void:
 	if wave == null or not is_instance_valid(wave) or wave.is_done() or wave.type_id != AmbushRules.BRIGANDS:
 		return
 	if sin_id == Enums.Sin.AVARICE:
+		_spend()                                 # bought off: this one was paid for
 		wave.dissolve(&"bought")
 	elif sin_id == Enums.Sin.PRIDE:
+		_spend()
 		wave.dissolve(&"cowed", true)
 
 
@@ -385,10 +388,20 @@ func _on_deed(deed: Deed) -> void:
 
 
 func _on_actor_died(actor_id: StringName, killer_id: StringName, witnesses: int) -> void:
+	if _of_the_mob(actor_id):
+		Game.state.night.mob_causes[StringName(BODY_KEY + String(actor_id))] = NightState.NEVER     # its dead call no further Mob
 	var base: StringName = StringName(String(actor_id).get_slice("#", 0))
 	if killer_id != PLAYER_ID or witnesses <= 0 or not SEEN_AS_VIOLENCE.has(base):
 		return
 	Soul.commit_deed(DEED_VIOLENCE, player.global_position if player != null and player.is_inside_tree() else Vector3.ZERO, witnesses, base)
+
+
+func _of_the_mob(actor_id: StringName) -> bool:
+	for n: Node in get_tree().get_nodes_in_group(&"combat_actor"):
+		var a: CombatActor = n as CombatActor
+		if a != null and a.actor_id == actor_id:
+			return a.of_ambush == AmbushRules.MOB
+	return false
 
 
 # --- the wave ------------------------------------------------------------------------------------------------------
@@ -398,20 +411,45 @@ func start_now(type_id: StringName) -> bool:
 	if wave != null or player == null or not player.is_inside_tree() or not WaveDirector.TYPES.has(type_id):
 		return false
 	_by_hand = true
+	_owed = false
+	_owed_type = type_id
 	_start(type_id, Game.state.night, false)
 	return true
 
 
-## The slot's wave: spent from here on, also over a save and a load.
-func _open(type_id: StringName, night: NightState, now: float) -> void:
+## The slot's wave. The slot, the type's first meeting and the Mob's cause are spent only when a body comes (`_spend`): a tell that is
+## dissolved, or a wave that finds no ground, leaves them for later.
+func _open(type_id: StringName, cause: StringName, added: bool, night: NightState) -> void:
 	_by_hand = false
-	var first: bool = not night.met.has(type_id)
-	night.last_type = type_id
-	night.last_end_s = now
+	_owed = true
+	_owed_type = type_id
+	_owed_cause = cause
+	_owed_added = added
+	_owed_night = night.key
 	_since_end_s = 0.0
-	if first:
-		night.met.append(type_id)
-	_start(type_id, night, first)
+	_start(type_id, night, not night.met.has(type_id))
+
+
+func _spend() -> void:
+	if not _owed:
+		return
+	_owed = false
+	var night: NightState = Game.state.night
+	if night.key != _owed_night:
+		return
+	var now: float = now_s()
+	if _owed_added:
+		night.slots.append(now)
+		night.count = maxi(night.count, night.slots.size())
+	night.next += 1
+	night.last_type = _owed_type
+	night.last_end_s = now
+	if not night.met.has(_owed_type):
+		night.met.append(_owed_type)
+	if _owed_type == AmbushRules.MOB:
+		night.mob_key = _owed_cause
+		night.mob_night = night.key
+		night.mob_causes[_owed_cause] = night.key
 
 
 func _start(type_id: StringName, _night: NightState, first: bool) -> void:
@@ -425,12 +463,17 @@ func _start(type_id: StringName, _night: NightState, first: bool) -> void:
 	_far_s = 0.0
 	wave = WaveDirector.start(arena, player, tell_scale, type_id, _setup.bind(type_id, length * tell_scale, first))
 	wave.post_scale = post_scale
+	_why = &""
+	wave.came.connect(_spend)
+	wave.dissolved.connect(func(reason: StringName) -> void: _why = reason)
 	Log.info(&"ai", &"ambush", {"type": type_id, "tell_s": length, "first": first})
 	wave_started.emit(wave)
 
 
 func _setup(d: WaveDirector, type_id: StringName, length_s: float, first: bool) -> void:
-	d.ground = ValleyGround.new(func(xz: Vector2) -> bool: return AmbushRules.is_consecrated(xz, tuning))
+	var ground: ValleyGround = ValleyGround.new(func(xz: Vector2) -> bool: return AmbushRules.is_consecrated(xz, tuning))
+	ground.lamp_lit_min = tuning.lamp_lit_min
+	d.ground = ground
 	d.spread_begin = true
 	d.tell_length_s = length_s
 	d.size_scale = size_of(type_id, first)
@@ -502,12 +545,16 @@ func _all_far() -> bool:
 
 
 func _close(reason: StringName) -> void:
-	var type_id: StringName = Game.state.night.last_type
+	var type_id: StringName = _owed_type
 	if is_instance_valid(wave):
 		type_id = wave.type_id
+	var nowhere: bool = _owed and _why == &"no_ground"
+	_owed = false
 	wave = null
 	_since_end_s = 0.0
-	if not _by_hand:
+	if nowhere:
+		_retry_s = tuning.no_ground_retry_s         # nothing was heard or nobody came: no gap, the slot waits for better ground
+	elif not _by_hand:
 		var window: Vector2 = AmbushRules.window_s(Clock.tuning, tuning)
 		var now: float = now_s()
 		if now >= window.x and Game.state.night.key == AmbushRules.night_key(Game.state.valley.run_number, Game.state.time.day):

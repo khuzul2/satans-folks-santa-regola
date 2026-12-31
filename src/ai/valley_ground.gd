@@ -28,6 +28,7 @@ const VIEW_MARGIN_M: float = 0.5
 static var _plants: MicletGround            # read once: a second of parsing, on a worker
 
 var consecrated: Callable = Callable()      # (Vector2 xz) -> bool
+var lamp_lit_min: float                     # this much lamp light (0..1) and a spot is lit (NightTuning)
 var _shape: CapsuleShape3D
 var _asked_to: Vector3 = Vector3.INF
 var _asked_frame: int = -1
@@ -37,6 +38,7 @@ var _near_to: Vector3
 ## `p_consecrated`: (xz: Vector2) -> bool; without it, 30 m round the church and the rectory.
 func _init(p_consecrated: Callable = Callable()) -> void:
 	consecrated = p_consecrated
+	lamp_lit_min = (load(NightTuning.PATH) as NightTuning).lamp_lit_min
 	_shape = CapsuleShape3D.new()
 	_shape.radius = BODY_RADIUS_M
 	_shape.height = BODY_TO_M - BODY_FROM_M
@@ -189,6 +191,22 @@ func open_to(_space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> b
 	for i: int in range(1, path.size()):
 		length += path[i - 1].distance_to(path[i])
 	return length <= maxf(straight * DETOUR_MAX, straight + DETOUR_SLACK_M)
+
+
+## Lit by the light that really falls there (the sampler the village's eyes use): a lamp's whole range, through walls and at any
+## brightness, refused nearly every spot round the inn and the square.
+func lit(p: Vector3) -> bool:
+	return LightProbeSampler.lamps_at(p, director.arena) >= lamp_lit_min
+
+
+func shade_lit(_tree: SceneTree, p: Vector3, player: Player, tuning: AmbushTuning, ignore_held: bool) -> bool:
+	if lit(p):
+		return true
+	return not ignore_held and AmbushLight.near_held_flame(player, p, tuning.shade_flame_hold_m, tuning.shade_flame_cone_deg, tuning.shade_flame_back_m)
+
+
+func lamp_shy(_tree: SceneTree, p: Vector3, _tuning: AmbushTuning) -> bool:
+	return lit(p)
 
 
 ## Open ground that follows the slope: a horizontal ray would run into the hill itself.

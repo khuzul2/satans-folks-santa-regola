@@ -57,7 +57,7 @@ func test_a_night_joined_late_drops_the_slices_that_are_over() -> void:
 	night.step(0.25)
 	var state: NightState = Game.state.night
 	assert_true(state.count >= 1, "Shadow 5 brings at least one")
-	var spent: int = state.next - (1 if night.wave != null else 0)
+	var spent: int = state.next
 	for i: int in range(spent):
 		assert_true(AmbushRules.slice_end_s(state.slots[i], state.count, window) <= night.now_s(), "slot %d of %d is over" % [i, state.count])
 	assert_true(state.next >= state.count - 1, "only the last slice can be open at 04:30: %d of %d" % [state.next, state.count])
@@ -189,9 +189,8 @@ func test_quiet_tell_ambush_relax() -> void:
 	var state: NightState = Game.state.night
 	var d: WaveDirector = await _open()
 	assert_eq(d.type_id, AmbushRules.BRIGANDS, "the south road at Shadow 1")
-	assert_eq(state.next, 1, "spent from the tell on")
-	assert_eq(state.last_type, AmbushRules.BRIGANDS)
-	assert_true(state.met.has(AmbushRules.BRIGANDS), "met")
+	assert_eq(state.next, 0, "not spent while only the tell plays")
+	assert_true(state.met.is_empty(), "nor met")
 	assert_eq(d.size_scale, night.tuning.first_meeting_size, "the first meeting is smaller")
 	assert_almost(d.tell_length_s, night.tuning.tell_max_s * night.tell_scale, 0.001, "and as long as a tell gets")
 	assert_true(d.is_planning() and d.phase == WaveDirector.Phase.TELL, "planned over the next ticks")
@@ -201,6 +200,8 @@ func test_quiet_tell_ambush_relax() -> void:
 	assert_eq(night.arena.get_parent(), world)
 	assert_true(await _fight(), "the bursts come")
 	assert_true(d.actors.size() > 0)
+	assert_eq(state.last_type, AmbushRules.BRIGANDS)
+	assert_true(state.met.has(AmbushRules.BRIGANDS), "met")
 	_slots_keep()
 	assert_eq(night.blocker(), &"ambush", "never two at once")
 	for i: int in range(20):
@@ -239,10 +240,12 @@ func test_safety_in_the_tell_is_at_once_and_in_the_fight_after_a_while() -> void
 	assert_eq(d.actors.size(), 0)
 	assert_true(await _relax())
 	assert_eq(endings, [&"dissolved"] as Array[StringName])
-	assert_eq(Game.state.night.next, 1, "the slot is spent")
+	assert_eq(Game.state.night.next, 0, "nobody came: the slot is not spent")
+	assert_true(Game.state.night.met.is_empty(), "and the first meeting is still to come")
 	night.tell_scale = 0.05
 	Game.state.night.last_type = &""
 	d = await _open()
+	assert_eq(d.size_scale, night.tuning.first_meeting_size, "still the first meeting")
 	assert_true(await _fight())
 	zone._report(1)
 	await _frames(int(60.0 * night.tuning.safety_dissolve_s) - 60)
@@ -290,17 +293,91 @@ func test_save_and_load_in_the_middle_doubles_nothing() -> void:
 	_slots([now, now + 1.0, now + 2.0] as Array[float])
 	assert_true(await _wait(func() -> bool: return night.wave != null, 120))
 	await _frames(60)
+	_reload()
+	assert_eq(Game.state.night.next, 0, "saved in its tell, nobody had come: not spent")
+	assert_true(await _wait(func() -> bool: return night.wave != null and night.wave.has_come, 1800), "it comes after the load")
+	assert_eq(tree.get_nodes_in_group(WaveDirector.GROUP).size(), 1, "one, not two")
+	_reload()
+	await _frames(60)
+	assert_null(night.wave, "nothing is doubled")
+	assert_eq(Game.state.night.count, 3, "the count is kept")
+	assert_eq(Game.state.night.next, 1, "the one that came is spent")
+	assert_eq(night.blocker(), &"gap", "and the gap holds")
+
+
+## The night saved, the director gone with its wave, and both made again.
+func _reload() -> void:
 	var text: String = Game.state.to_json()
+	for a: CombatActor in night.wave.actors:
+		if is_instance_valid(a):
+			a.queue_free()
 	night.wave.dismiss()
 	world.remove_child(night)
 	night.free()
 	Game.state.night = GameState.from_json(text).night
 	_make()
+
+
+# --- no ground, the muster, ids and later runs --------------------------------------------------------------------
+
+func test_a_slot_with_no_ground_waits_and_tries_again() -> void:
+	await _world()
+	var good: NightTuning = night.tuning
+	night.tuning = good.duplicate() as NightTuning
+	night.tuning.lamp_lit_min = 0.0                      # every spot counts as lit: there is no gate
+	night.tuning.no_ground_retry_s = 2.0
+	var waves: Array[WaveDirector] = []
+	var silent: Array[bool] = []
+	night.wave_started.connect(func(w: WaveDirector) -> void:
+		waves.append(w)
+		w.dissolved.connect(func(_r: StringName) -> void: silent.append(w.tell == null)))
+	_now_slot()
+	assert_true(await _wait(func() -> bool: return endings.size() == 1, 900), "given up quietly")
+	assert_eq(Game.state.night.next, 0, "not spent")
+	assert_true(Game.state.night.met.is_empty(), "not met")
+	assert_eq(silent, [true] as Array[bool], "no tell was played")
 	await _frames(60)
-	assert_null(night.wave, "nothing is doubled")
-	assert_eq(Game.state.night.count, 3, "the count is kept")
-	assert_eq(Game.state.night.next, 1, "the one begun is spent")
-	assert_eq(night.blocker(), &"gap", "and the gap holds")
+	assert_eq(waves.size(), 1, "it waits")
+	assert_true(await _wait(func() -> bool: return waves.size() >= 2, 600), "and tries again")
+	night.tuning = good
+	assert_true(await _wait(func() -> bool: return night.wave != null and night.wave.has_come, 2400), "good ground: they come")
+	assert_eq(Game.state.night.next, 1, "spent now")
+
+
+func test_no_muster_starts_while_an_ambush_runs() -> void:
+	await _world(5, VILLAGE, 1)
+	_still()
+	var watch: VillageWatch = VillageWatch.make(world)
+	watch.set_physics_process(false)
+	var other: WaveDirector = WaveDirector.new()
+	other.phase = WaveDirector.Phase.FIGHT
+	other.process_mode = Node.PROCESS_MODE_DISABLED
+	world.add_child(other)
+	for i: int in range(watch.tuning.muster_deaths):
+		watch.muster.died(StringName("amb_%02d" % (i + 1)), _on_ground(VILLAGE), true)
+	assert_false(watch.muster.active, "not while the ambush runs")
+	other.phase = WaveDirector.Phase.DONE
+	watch.muster.check()
+	assert_true(watch.muster.active, "after it")
+	world.remove_child(other)
+	other.free()
+
+
+func test_a_new_body_after_a_load_takes_no_dead_ones_entry() -> void:
+	await _world()
+	_still()
+	Game.state.valley.dead_npcs[&"en_villager#412"] = 3
+	Game.state = GameState.from_json(Game.state.to_json())
+	CombatActor.reset_serial()                            # as GameMain does before a load
+	var a: CombatActor = EnemySpawner.spawn(world, &"en_villager", _on_ground(SOUTH) + Vector3(0.0, 0.05, 0.0))
+	assert_eq(a.actor_id, &"en_villager#413")
+
+
+func test_the_nameless_dead_stay_in_their_run() -> void:
+	var old: GameState = GameState.new()
+	old.valley.dead_npcs = {&"en_wolf_timber#3": 4, &"en_revived#9": 4, &"npc_baker": 4} as Dictionary[StringName, int]
+	var next: GameState = NextRun.make(old, 18.0)
+	assert_eq(next.valley.dead_npcs.keys(), [&"npc_baker"])
 
 
 # --- the Mob ---------------------------------------------------------------------------------------------------------
@@ -316,6 +393,14 @@ func test_the_mob_never_comes_without_a_cause_and_comes_once_a_night() -> void:
 	night.step(0.25)
 	assert_not_null(night.wave, "the village comes for him")
 	assert_eq(night.wave.type_id, AmbushRules.MOB)
+	night.wave.dissolve(&"safety")                       # a tell broken off: the cause is still to be answered
+	night.wave.dismiss()
+	night.wave = null
+	assert_true(Game.state.night.mob_causes.is_empty(), "not spent: nobody came")
+	Game.state.night.last_end_s = 0.0
+	night.step(0.25)
+	assert_not_null(night.wave, "they still come")
+	assert_true(await _wait(func() -> bool: return night.wave.has_come, 1800), "and stand there")
 	assert_eq(Game.state.night.mob_key, AmbushRules.CAUSE_STATUS)
 	assert_eq(Game.state.night.mob_night, Game.state.night.key)
 	assert_eq(night.wave.bell_at, Audio.tuning.bell_position, "the bell rings from the church")
@@ -372,11 +457,11 @@ func test_the_mobs_dead_are_murders_and_seen_the_brigands_are_not() -> void:
 	night._timer.start()
 	var d: WaveDirector = await _open()
 	assert_eq(d.type_id, AmbushRules.MOB)
-	assert_true(await _wait(func() -> bool: return d.actors.size() >= 2 and d.queued_bodies() == 0, 900), "villagers come")
+	assert_true(await _wait(func() -> bool: return d.actors.size() >= 3 and d.queued_bodies() == 0, 900), "villagers come")
 	for p: VillageWatch.Person in watch.persons():
 		assert_false(d.actors.has(p.body), "the Mob's own are not the village's people")
 	var victims: Array[CombatActor] = []
-	victims.assign(d.actors.slice(0, 2))
+	victims.assign(d.actors.slice(0, 3))
 	var murders: int = 0
 	var seen: Array[int] = []
 	var booked: Callable = func(deed: Deed) -> void:
@@ -398,12 +483,22 @@ func test_the_mobs_dead_are_murders_and_seen_the_brigands_are_not() -> void:
 	var bodies: int = Game.state.world.evidence.size()
 	assert_eq(bodies, murders, "the Mob's dead are evidence")
 	assert_false(Game.state.night.sins.is_empty(), "a place of sin")
+	assert_true(Game.state.valley.burial_days.is_empty(), "the ambush dead take no plot")
+	assert_false(watch.muster.active, "and call no watch out")
+	assert_true(watch.muster._died_h.is_empty(), "nor count towards it")
+	assert_true(Game.state.world.evidence.any(func(e: Evidence) -> bool: return e.points_to_player >= NightDirector.POINTS_TO_PLAYER), "seen: they point to him")
 	assert_true(night.context().sinned_here)
 	assert_true(real.is_alive() and not real.in_wave, "the valley's own villager stays one")
 	night.wave.dismiss()
 	night.wave = null
 	Game.state.night.last_end_s = 0.0
 	Game.state.run.standing_hundredths = 0
+	var nights: NightState = Game.state.night
+	var key: int = nights.key
+	for later: int in range(1, 8):
+		nights.key = key + later
+		assert_eq(AmbushRules.mob_cause(night.context(), nights, night.tuning), &"", "night %d: the Mob's own dead call no further Mob" % later)
+	nights.key = key
 	for a: CombatActor in d.actors:
 		if is_instance_valid(a):
 			a.queue_free()

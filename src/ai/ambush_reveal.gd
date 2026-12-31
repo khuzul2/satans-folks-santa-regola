@@ -94,18 +94,37 @@ static func due_actor(d: WaveDirector) -> StringName:
 	return d.type.elite_actor if leader else d.type.fodder_actor
 
 
+## The state of `search`.
+class SpotSearch:
+	var tries: int = 0
+	var base: float = INF                    # where he looked when it began
+	var spot: Vector3 = Vector3.INF
+
+
 ## A clear, walkable, unlit spot the player can see, `reveal_distance_*` away and within `reveal_half_angle_deg` of where he looks;
 ## Vector3.INF when there is none. Draws from the reveal's own random stream.
 static func find_spot(d: WaveDirector) -> Vector3:
+	var s: SpotSearch = SpotSearch.new()
+	search(d, s, 0)
+	return s.spot
+
+
+## The search behind `find_spot`. With a `budget_usec` it stops after that long and goes on at the next call; false = not finished.
+static func search(d: WaveDirector, s: SpotSearch, budget_usec: int) -> bool:
 	var t: AmbushTuning = d.tuning
 	var p: Player = d.player
 	var space: PhysicsDirectSpaceState3D = d.arena.get_world_3d().direct_space_state
 	var centre: Vector3 = p.global_position
 	var eye: Vector3 = p.camera.global_position if p.camera != null else centre + Vector3.UP * 1.65
-	var facing: Vector3 = -(p.camera.global_transform.basis.z if p.camera != null else p.global_transform.basis.z)
-	var base: float = atan2(facing.x, facing.z)
-	for i: int in range(t.reveal_tries):
-		var ang: float = base + Rng.stream(RNG_STREAM).randf_range(-1.0, 1.0) * deg_to_rad(t.reveal_half_angle_deg)
+	if s.base == INF:
+		var facing: Vector3 = -(p.camera.global_transform.basis.z if p.camera != null else p.global_transform.basis.z)
+		s.base = atan2(facing.x, facing.z)
+	var began: int = Time.get_ticks_usec()
+	while s.tries < t.reveal_tries:
+		if budget_usec > 0 and Time.get_ticks_usec() - began >= budget_usec:
+			return false
+		s.tries += 1
+		var ang: float = s.base + Rng.stream(RNG_STREAM).randf_range(-1.0, 1.0) * deg_to_rad(t.reveal_half_angle_deg)
 		var rad: float = Rng.stream(RNG_STREAM).randf_range(t.reveal_distance_min_m, t.reveal_distance_max_m)
 		var at: Vector3 = centre + Vector3(sin(ang), 0.0, cos(ang)) * rad
 		if not d.ground.holds(at):
@@ -121,8 +140,9 @@ static func find_spot(d: WaveDirector) -> Vector3:
 			if not _clear_line(space, eye, ground + Vector3.UP * h):
 				seen = false
 		if seen:
-			return ground
-	return Vector3.INF
+			s.spot = ground
+			return true
+	return true
 
 
 static func _crowded(d: WaveDirector, at: Vector3) -> bool:

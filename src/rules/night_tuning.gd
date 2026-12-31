@@ -47,6 +47,10 @@ const PATH: String = "res://content/rules/night.tres"
 @export var graveyard_xz: Vector2 = Vector2.ZERO             # the Revived's side
 @export var square_xz: Vector2 = Vector2.ZERO                # the Mob's side
 
+@export_group("Ground")
+@export var lamp_lit_min: float = 1.0                        # lamp light (0..1, LightProbeSampler) from which no body is set on a spot
+@export var no_ground_retry_s: float = 0.0                   # a slot whose wave found no ground is tried again after this long
+
 @export_group("Dissolve")
 @export var safety_dissolve_s: float = 0.0                   # this long safe during the fight
 @export var far_dissolve_s: float = 0.0                      # or this long with every enemy farther than far_dissolve_m

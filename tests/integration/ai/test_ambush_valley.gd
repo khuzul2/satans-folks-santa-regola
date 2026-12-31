@@ -87,10 +87,9 @@ func _fault(at: Vector3, to: Vector3) -> String:
 	for c: Vector2 in HOLY:
 		if Vector2(at.x, at.z).distance_to(c) <= HOLY_M:
 			return "consecrated"
-	for node: Node in tree.get_nodes_in_group(&"lamp"):
-		var l: OmniLight3D = node as OmniLight3D
-		if l != null and l.is_visible_in_tree() and FlameMotion.home_of(l).distance_to(at) < l.omni_range:
-			return "in the light of %s" % l.get_path()
+	var light: float = LightProbeSampler.lamps_at(at, world)
+	if light >= (load(NightTuning.PATH) as NightTuning).lamp_lit_min:
+		return "in bright lamp light %.2f" % light
 	for z: CollisionShape3D in zones:
 		var half: Vector3 = (z.shape as BoxShape3D).size * 0.5
 		var local: Vector3 = z.global_transform.affine_inverse() * (at + Vector3.UP)
