@@ -141,6 +141,7 @@ func test_a_whole_brew_takes_the_inputs_once_the_grinding_is_done_and_gives_the_
 	assert_eq(finished, [[&"rec_poultice", 0]])
 	assert_eq(taken.size(), 1)
 	assert_true(bench.session.line.is_showing(), "a line says what was made")
+	assert_true(bench.session.line.layer > (load(MotionBlurTuning.PATH) as MotionBlurTuning).layer, "and nothing that moves smears it")
 	await _assert_back(before, "done")
 
 

@@ -7,6 +7,7 @@ extends Node3D
 enum Phase { LIST, WORK, OVER }
 
 const LOOPS: Array[StringName] = [&"cue_brew_coals", &"cue_brew_blow", &"cue_brew_simmer", &"cue_brew_pour"]
+const LINE_LAYER: int = 10                       # as the HUD: over the film passes, so that nothing smears the words
 
 var bench: BrewBench
 var player: Player
@@ -43,6 +44,7 @@ func setup(p_bench: BrewBench, p_player: Player, p_view: BrewViewTuning) -> void
 	process_physics_priority = 10       # after the player: the eye is set last
 	_camera_home = player.camera.transform
 	line = BrewLine.new()
+	line.layer = LINE_LAYER
 	add_child(line)
 	list = BrewList.new()
 	add_child(list)
