@@ -66,6 +66,7 @@ const PATH: String = "res://content/rules/rites.tres"
 @export var look_stiff: float
 @export var leave_s: float                       # the hands go...
 @export var return_s: float                      # ...and the eyes come up again
+@export var near_light: float                    # of the light in his hand when he kneels with it
 @export var light_beside: Vector3                # where the light stands while both hands dig
 @export var kneel_m: float
 @export var dig_eye_m: float

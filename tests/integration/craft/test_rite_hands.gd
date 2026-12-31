@@ -212,12 +212,16 @@ func test_laid_by_hand_and_the_candle_is_lit_by_it() -> void:
 	Game.add_item(&"ing_mandrake", 1)
 	var circle: RiteCircle = _site.circle
 	circle.draw_ring()
+	var full: float = _p.lantern.flame.base_energy
 	await _look_at(circle.seats[0], 0.9)
 	await _hold(0.05)
 	await _frames(20)
 	_assert_aside("laying the root")
 	assert_eq(circle.laid, [&"ing_mandrake"] as Array[StringName], "laid is laid")
-	await _frames(130)
+	await _frames(30)
+	assert_true(_p.lantern.flame.base_energy < 0.6 * full, "the lantern in the hand does not burn the ground out")
+	await _frames(100)
+	assert_almost(_p.lantern.flame.base_energy, full, 0.0001, "and is as bright as before")
 	_assert_back(&"wpn_sword", OffHand.Kind.LANTERN, "the root is laid")
 	await _look_at(circle.seats[1], 0.9)
 	await _hold(0.05)

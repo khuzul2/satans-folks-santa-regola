@@ -9,6 +9,8 @@ var player: Player
 var on: bool = false
 var light: DroppedLight = null                    # where it stands meanwhile
 var _off_hand: bool = true
+var _near: PlayerLantern = null
+var _near_energy: float = 0.0
 
 
 ## `off_hand` false: only the weapon goes, the light stays in the left hand.
@@ -38,11 +40,27 @@ func tick() -> void:
 		light.visible = player.carries_lit_light()
 
 
+## The light that stayed in the left hand, brought down to the ground with him: so much of it, or the ground beside it burns out. 1: as it was.
+func near_light(share: float) -> void:
+	var held: PlayerLantern = player.off_hand.held_light() if on and is_instance_valid(player) else null
+	if held != _near or share >= 1.0:
+		if is_instance_valid(_near):
+			_near.flame.base_energy = _near_energy
+		_near = null
+	if held == null or share >= 1.0:
+		return
+	if _near == null:
+		_near = held
+		_near_energy = held.flame.base_energy
+	_near.flame.base_energy = _near_energy * share
+
+
 ## `animate`: raised as a drawn weapon is; false: at once, for a dead man.
 func give_back(animate: bool) -> void:
 	if is_instance_valid(light):
 		light.queue_free()
 	light = null
+	near_light(1.0)
 	if not on:
 		return
 	on = false

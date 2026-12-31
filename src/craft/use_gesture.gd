@@ -23,9 +23,9 @@ const LONG_M: float = 0.62                                    # a longer weapon 
 const SHOWN_AT: Vector3 = Vector3(-0.075, -0.165, -0.38)      # the vessel, before it is tipped
 const ARROW_GRIP: Vector3 = Vector3(0.165, -0.145, -0.40)     # the hand with an arrow under the dripping vial...
 const ARROW_ALONG: Vector3 = Vector3(-0.90, 0.24, -0.14)      # ...towards its point
-const POT_AT: Vector3 = Vector3(-0.115, -0.185, -0.41)        # the pot in the left hand, its mouth towards the right
-const POT_UP: Vector3 = Vector3(0.78, 0.60, 0.10)
-const DRESS_POT: Vector3 = Vector3(0.015, -0.145, -0.42)      # held across, his own forearm before him
+const POT_AT: Vector3 = Vector3(-0.155, -0.165, -0.42)        # the pot in the left hand, its mouth towards the right
+const POT_UP: Vector3 = Vector3(0.80, 0.58, 0.10)
+const DRESS_POT: Vector3 = Vector3(-0.030, -0.130, -0.50)      # held across, his own forearm before him
 const DRINK_FROM: Vector3 = Vector3(0.055, -0.120, -0.33)     # of the vial's mouth, before he drinks...
 const MOUTH_AT: Vector3 = Vector3(0.010, -0.105, -0.115)      # ...and when he does
 const COAT_SHADER: String = "res://shaders/craft_coat.gdshader"
@@ -241,7 +241,7 @@ func _carry() -> void:
 
 ## The fingers hold the shaft so far from its point.
 func _shot_grip_m() -> float:
-	return minf(_shot_m * 0.42, 0.24)
+	return minf(_shot_m * 0.42, 0.27 if _pot else 0.24)
 
 
 ## A hand at `at` with its fingers towards `fingers` and its back towards `back` (the frame of the look).
@@ -304,11 +304,12 @@ func _dip(delta: float, t: float) -> void:
 		_take(delta, R, &"shaft", held, &"pinch", 0.44)
 		_treat(delta, t, held, Vector2(_shot_grip_m() - 0.075, _shot_grip_m() - 0.012), _shot)
 		return
+	var tipped: float = smoothstep(0.18, 0.34, t)                             # upright first: he sees what it is
 	var up: Vector3 = POT_UP.normalized()
-	var stood: Transform3D = _stand_vessel(POT_AT, up)
+	var stood: Transform3D = _stand_vessel(SHOWN_AT.lerp(POT_AT, tipped), Vector3(0.2, 1.0, 0.2).lerp(up, tipped))
 	_take(delta, L, &"vessel", stood * _on_vessel(), _vessel_pose(), 0.42)
-	var mouth: Vector3 = stood * Vector3(0.0, 0.0555, 0.0)
-	var s: float = clampf((t - 0.24) / (OUT_AT - 0.24), 0.0, 1.0)
+	var mouth: Vector3 = _stand_vessel(POT_AT, up) * Vector3(0.0, 0.0555, 0.0)
+	var s: float = clampf((t - 0.28) / (OUT_AT - 0.28), 0.0, 1.0)
 	var deep: float = smoothstep(0.0, 0.18, s) * (1.0 - smoothstep(0.38, 0.52, s)) + smoothstep(0.52, 0.66, s) * (1.0 - smoothstep(0.84, 1.0, s))
 	var point: Vector3 = mouth + up * lerpf(0.055, -0.034, deep)
 	point += Vector3(0.0, cos(_clock * 11.0), sin(_clock * 11.0)) * 0.007 * deep
@@ -336,12 +337,12 @@ func _dress(delta: float, t: float) -> void:
 		var look: Transform3D = _eye()
 		var skin: Vector3 = look.basis * Vector3(0.10, 0.85, 0.50)
 		skin = (skin - arm.normalized() * arm.normalized().dot(skin)).normalized()
-		var way: float = lerpf(0.14, 0.52, smoothstep(0.15, 1.0, s))
+		var way: float = lerpf(0.0, 0.24, smoothstep(0.15, 1.0, s))
 		var on_it: Vector3 = look.affine_inverse() * (wrist + arm * way + skin * 0.045)
-		_take(delta, R, &"rub_again" if again else &"rub", _reaching(R, on_it, Vector3(-0.72, -0.42, -0.50), Vector3(-0.10, 0.85, -0.10)), &"pinch", 0.22, 0.03)
+		_take(delta, R, &"rub_again" if again else &"rub", _reaching(R, on_it, Vector3(-0.80, -0.40, -0.45), Vector3(-0.10, 0.85, -0.10)), &"pinch", 0.22, 0.03)
 		if s > 0.15:
 			_spread = maxf(_spread, arm.length() * way)
-		_coat_on(hands.arms, wrist, arm.normalized(), arm.normalized().cross(skin), arm.length() * 0.14, _spread, 0.075)
+		_coat_on(hands.arms, wrist, arm.normalized(), arm.normalized().cross(skin), 0.0, _spread, 0.075)
 	_carry()
 
 

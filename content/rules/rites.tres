@@ -53,6 +53,7 @@ eye_stiff = 45.0
 look_stiff = 60.0
 leave_s = 0.24
 return_s = 0.32
+near_light = 0.35
 light_beside = Vector3(-0.6, 0, -0.34)
 kneel_m = 0.31
 dig_eye_m = 0.47

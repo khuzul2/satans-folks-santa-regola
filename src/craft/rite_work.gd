@@ -268,6 +268,7 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	aside.tick()
+	aside.near_light(lerpf(1.0, _tuning.near_light, smoothstep(0.55, 0.95, -player.view_drop)))
 	if _leaving < 0.0:
 		return
 	_leaving += delta
