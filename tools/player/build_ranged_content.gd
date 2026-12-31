@@ -91,6 +91,7 @@ func _items() -> void:
 		var price: int = row[3]
 		item.id = item_id
 		item.name_key = key
+		item.desc_key = StringName("ITEM_%s_LINE" % String(item_id).trim_prefix("itm_").to_upper())
 		item.stack = stack
 		item.price = price
 		_save(item, "res://content/items/%s.tres" % item_id)

@@ -1,7 +1,7 @@
 class_name WeaponSpots
 extends Node3D
 ## The weapons lying in the valley (content_src/world/weapon_spots.json: place and pose local to a placed POI). A spot is there
-## while its weapon is not owned, so nothing is saved and a new run finds them all again. Also lets the player take the weapon
+## while its weapon is not owned (or put by in the player's chest), so nothing is saved and a new run finds them all again. Also lets the player take the weapon
 ## still in the hand of somebody who has died. A spot marked `theft` has an `owner` (meta, group &"valuable"). Brings the goods on
 ## the counters (CounterGoods) and the watch on thefts (TheftWatch) with it. A node of the valley; the yard has none.
 
@@ -68,7 +68,7 @@ func refresh() -> void:
 	for e: Dictionary in entries:
 		var id: String = JsonUtil.get_string(e, "id")
 		var weapon: StringName = StringName(JsonUtil.get_string(e, "weapon"))
-		if Arsenal.is_owned(weapon):
+		if Arsenal.is_owned(weapon) or ChestRules.stored_anywhere(weapon):
 			if spots.has(id):
 				_remove(id)
 			continue

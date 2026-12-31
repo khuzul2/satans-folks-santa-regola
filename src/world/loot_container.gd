@@ -3,6 +3,8 @@ extends StaticBody3D
 ## A chest or cabinet. Contents live in Game.state.world.containers[container_id] ({item id: count});
 ## taking them calls Game.add_item. An optional lock works like a door's (key at once, or picking);
 ## once opened it stays unlocked through the run flag `container_unlocked_<id>`.
+## One of the player's own (ChestRules.OWN) opens the two-sided page (ChestMenu) instead, holds only what was put in, and
+## can always be opened.
 
 @export var container_id: StringName = &""
 ## Items it holds the first time it is seen: {item id (String): count}.
@@ -24,7 +26,7 @@ func _ready() -> void:
 	collision_layer = Layers.WORLD
 	collision_mask = 0
 	_apply_size()
-	if not Game.state.world.containers.has(container_id):
+	if not is_own() and not Game.state.world.containers.has(container_id):
 		var seeded: Dictionary = {}
 		for k: String in contents:
 			seeded[k] = contents[k]
@@ -48,8 +50,13 @@ func is_locked() -> bool:
 	return locked and not Game.flag(_unlocked_flag())
 
 
+func is_own() -> bool:
+	return ChestRules.is_own(container_id)
+
+
 func is_empty() -> bool:
-	return Game.state.world.containers[container_id].is_empty()
+	var things: Dictionary = Game.state.world.containers.get(container_id, {})
+	return things.is_empty()
 
 
 func _unlocked_flag() -> StringName:
@@ -77,6 +84,10 @@ func _apply_size() -> void:
 func _on_interacted(_actor: Node) -> void:
 	if is_locked():
 		Game.set_flag(_unlocked_flag())   # key or finished pick; the contents come out right away
+	if is_own():
+		get_tree().call_group(ChestMenu.GROUP, &"open", container_id)
+		_refresh()
+		return
 	var held: Dictionary = Game.state.world.containers[container_id]
 	for k: String in held:
 		var n: int = held[k]
@@ -95,6 +106,9 @@ func _on_item_changed(_id: StringName, _count: int) -> void:
 
 
 func _refresh() -> void:
+	if is_own():
+		LockSupport.configure(interactable, is_locked(), key_id, strength, tuning, &"PROMPT_OPEN_CHEST")
+		return
 	if is_empty():
 		interactable.enabled = false
 		return

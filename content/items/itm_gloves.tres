@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"itm_gloves"
 name_key = &"ITEM_GLOVES_NAME"
+desc_key = &"ITEM_GLOVES_LINE"
 stack = 1
 price = 5
 worn_slot = &"hands"
