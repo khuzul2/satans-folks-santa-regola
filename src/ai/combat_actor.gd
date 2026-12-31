@@ -38,10 +38,24 @@ const REEL_UNDER_M: float = 0.36          # a knock-back up to this ends in cent
 const FRESH_BLOW_S: float = 0.05           # a stagger this soon after a hit is that blow's
 
 static var _serial: int = 0
+static var _serial_state: int = 0        # the instance id of the GameState the serial was last carried past
 
 
 static func reset_serial() -> void:
 	_serial = 0
+	_serial_state = 0
+
+
+## The serial goes past the highest "#N" the save knows, so that a fresh body never takes over a dead one's entry after a load.
+static func _carry_serial() -> void:
+	if _serial_state == Game.state.get_instance_id():
+		return
+	_serial_state = Game.state.get_instance_id()
+	for ids: Array in [Game.state.npcs.keys(), Game.state.valley.dead_npcs.keys()]:
+		for id: StringName in ids:
+			var s: String = String(id)
+			if s.contains("#"):
+				_serial = maxi(_serial, s.get_slice("#", 1).to_int())
 static var _corpses: Array[CombatActor] = []
 
 @export var actor_def_id: StringName = &""        # looked up in Content (ActorDef.scene points back here, so no direct reference)
@@ -260,6 +274,7 @@ func _take_id() -> void:
 		actor_id = fixed_id
 		name = String(fixed_id)
 		return                                          # whether this person lives is the save's word, not ours
+	_carry_serial()
 	_serial += 1
 	actor_id = StringName("%s#%d" % [actor_def.id, _serial])
 	name = String(actor_id).replace("#", "_")
@@ -388,6 +403,7 @@ var hit_ward: Callable = Callable()   # P3-J: () -> bool, no side effects; true 
 var hit_gate: Callable = Callable()   # P3-F: (info: HitInfo) -> bool; false = the blow does nothing (the Three Sisters die in order)
 
 var in_wave: bool = false        # a body of a night ambush (WaveDirector sets it): its blows share the pressure window of EnemyHit
+var of_ambush: StringName = &""  # the type of the ambush that brought this body, kept after it: such dead take no plot, the Mob's count for less
 
 
 ## Fodder of a night ambush (8.8): hit by up to 2 or 3 to a swing, knocked down in a line by a shove, tokens from its own pool.
@@ -1860,7 +1876,7 @@ func die(info: HitInfo, result: HitResult = null, by: StringName = KILLER_FIRE) 
 		Audio.play_cue(archetype.cue_death, global_position + Vector3.UP * 0.8)
 	Audio.play_cue(&"body_fall", global_position)
 	var killer: StringName = info.attacker_id if info != null else by
-	Game.kill_npc(actor_id, killer, WitnessService.count_kill(self, killer))                  # books the death and emits Bus.actor_died (architecture.md 5.2)
+	Game.kill_npc(actor_id, killer, WitnessService.count_kill(self, killer), of_ambush == &"")   # books the death and emits Bus.actor_died (architecture.md 5.2)
 	died.emit(self, info)
 	if archetype.ragdoll and skeleton != null and not lies_in_hole:
 		if model_root != null:
