@@ -183,9 +183,18 @@ func hold_book(on: bool, animate: bool = true) -> void:
 	book_in_hands = on
 	_ensure_rig()
 	if on:
+		if ranged != null:
+			ranged.set_down()              # before the model is freed: the string and the bolt hang on it
 		rig.unequip()
 	elif weapon != null and rig.weapon == null:
 		rig.equip(weapon, idle_pose(weapon), animate)
+		if ranged != null:
+			ranged.take_up()
+
+
+## The weapon others see in the player's hand: none while the journal has both hands (M3-17).
+func drawn_weapon() -> WeaponDef:
+	return null if book_in_hands else weapon
 
 
 ## Draws the weapon `id` of the loadout, or puts it away when it is the one in hand.
@@ -216,7 +225,8 @@ func equip_slot(index: int) -> void:
 	for id: StringName in weapon.move_ids:
 		_moves_by_id[id] = Content.get_def(id) as MoveDef
 	profile = MeleeProfile.for_weapon(weapon.id)
-	rig.equip(weapon, idle_pose(weapon))
+	if not book_in_hands:             # else it is taken up when the book is away
+		rig.equip(weapon, idle_pose(weapon))
 	phase = Phase.NONE
 	_blend_len = feel.return_idle_s
 	weapon_changed.emit(weapon)
@@ -330,7 +340,7 @@ func move_of(w: WeaponDef, index: int) -> MoveDef:
 
 ## True when a press may start an attack now.
 func can_start() -> bool:
-	return weapon != null and not weapon.move_ids.is_empty() and phase == Phase.NONE and player.stamina.can_spend() and arms_stagger_left <= 0.0
+	return drawn_weapon() != null and not weapon.move_ids.is_empty() and phase == Phase.NONE and player.stamina.can_spend() and arms_stagger_left <= 0.0
 
 
 func direction_of(move_axis: Vector2) -> Dir:
@@ -751,7 +761,7 @@ func end_scripted_pose() -> void:
 
 
 func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
-	if rig == null or weapon == null:
+	if rig == null or weapon == null or book_in_hands:
 		return
 	if scripted_pose_on:
 		var lv: Vector3 = player.global_transform.basis.inverse() * player.velocity

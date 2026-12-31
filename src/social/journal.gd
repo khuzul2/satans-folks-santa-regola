@@ -28,6 +28,7 @@ static var _spots: Dictionary[StringName, Vector3] = {}      # POI id -> (x, z, 
 var _wait_s: float = 0.0
 var _shown: Dictionary[StringName, bool] = {}     # "page:key" on the pages at the last look
 var _run: RunState = null                         # whose pages `_shown` holds
+var _stamp: int = 0                               # of what the run held at that look
 
 
 static func current() -> Journal:
@@ -80,10 +81,47 @@ func look() -> void:
 		see_place(main.player.global_position)
 		if main.player.camera != null:
 			see_bodies(main.player.camera)
+	var stamp: int = _stamp_of_run()
+	if stamp == _stamp and _run == Game.state.run:
+		return                                   # nothing has happened: the pages are not gone through again
+	_stamp = stamp
 	sync()
 	_tell()
 
 
+## A number that changes with anything that can change what is written: far cheaper than finding out what.
+static func _stamp_of_run() -> int:
+	var run: RunState = Game.state.run
+	var dead: int = Game.state.valley.dead_npcs.size()
+	for id: StringName in Game.state.npcs:
+		if not Game.state.npcs[id].alive:
+			dead += 1
+	return hash([run.flags.hash(), run.deed_counts.hash(), run.cap_totals.hash(), run.truths_found.size(), run.truths_spoken.size(),
+			run.places_seen.size(), run.day_notes.hash(), run.known_as, run.shadow_points, Soul.shadow(), Soul.status(),
+			Game.state.time.day, dead])
+
+
+## What the conditions of the journal may ask (flags, Truths, deeds and the dead), read in place and not copied. A death counts
+## once the journal knows of it, so that no page gives away one that happened out of sight; who died before this run is gone.
+static func _facts() -> TalkFacts:
+	var facts: TalkFacts = TalkFacts.new()
+	var run: RunState = Game.state.run
+	facts.flags = run.flags                  # read only
+	facts.truths_found.assign(run.truths_found)
+	facts.truths_spoken.assign(run.truths_spoken)
+	facts.status = Soul.status()
+	facts.shadow = Soul.shadow()
+	for key: String in run.deed_counts:      # "deed_id:subject_id"
+		if run.deed_counts[key] > 0:
+			facts.deeds[StringName(key.get_slice(":", 0))] = true
+	var start: int = run.flags.get(ValleyCalendar.RUN_START, 0)
+	for id: StringName in Game.state.valley.dead_npcs:
+		if Game.state.valley.dead_npcs[id] < start or knows_dead(id):
+			facts.dead[id] = true
+	for id: StringName in Game.state.npcs:
+		if not Game.state.npcs[id].alive and (_died_day(id) < start or knows_dead(id)):
+			facts.dead[id] = true
+	return facts
 ## Whether the journal is being written: in the valley, awake, alive.
 func is_writing() -> bool:
 	if Game.state.run.ending >= 0 or Game.state.run.flags.has(NextRun.RUN_OVER):
@@ -258,7 +296,7 @@ func _tell() -> void:
 ## [page, key] of everything that is derived from the run (the days say for themselves).
 static func _keys() -> Array[Array]:
 	var d: JournalDef = def()
-	var facts: TalkFacts = TalkFacts.gather(&"")
+	var facts: TalkFacts = _facts()
 	var out: Array[Array] = [[FIRST, JournalRules.status_key(d, facts.status)], [FIRST, JournalRules.suns_key(d, facts.shadow)],
 			[NEXT, JournalRules.lead_key(d, facts)]]
 	for key: StringName in _deed_keys(d):
@@ -293,7 +331,7 @@ static func _deed_keys(d: JournalDef) -> Array[StringName]:
 
 ## Every place of the map: {"id", "state": JournalRules.PlaceState, "name", "short"}.
 static func places() -> Array[Dictionary]:
-	var facts: TalkFacts = TalkFacts.gather(&"")
+	var facts: TalkFacts = _facts()
 	var out: Array[Dictionary] = []
 	for place: JournalPlace in def().places:
 		var name: String = _tr(place.name_key)
@@ -308,48 +346,56 @@ static func places() -> Array[Dictionary]:
 ## "truth" also holds "truth" = its id. The days go from the latest back.
 static func pages() -> Array[JournalPage]:
 	var d: JournalDef = def()
-	var facts: TalkFacts = TalkFacts.gather(&"")
+	var facts: TalkFacts = _facts()
 	var run: RunState = Game.state.run
 	var out: Array[JournalPage] = []
 	var first: JournalPage = JournalPage.new(FIRST, _key(d.head_keys, &"first"))
-	first.add(&"text", _tr(JournalRules.status_key(d, facts.status)))
-	first.add(&"suns", _tr(JournalRules.suns_key(d, facts.shadow)), {"count": facts.shadow})
+	_line(first, &"text", JournalRules.status_key(d, facts.status))
+	var suns: StringName = JournalRules.suns_key(d, facts.shadow)
+	first.add(&"suns", _tr(suns), {"count": facts.shadow, "id": suns})
 	var deeds: Array[StringName] = _deed_keys(d)
 	for key: StringName in deeds:
-		first.add(&"deed", _tr(key))
+		_line(first, &"deed", key)
 	if deeds.is_empty() and run.shadow_points == 0:
-		first.add(&"deed", _tr(d.deeds_none_key))
+		_line(first, &"deed", d.deeds_none_key)
 	out.append(first)
 	var next: JournalPage = JournalPage.new(NEXT, _key(d.head_keys, &"next"))
-	next.add(&"lead", _tr(JournalRules.lead_key(d, facts)))
+	_line(next, &"lead", JournalRules.lead_key(d, facts))
 	out.append(next)
 	var truths: JournalPage = JournalPage.new(TRUTHS, _key(d.head_keys, &"truths"))
 	for id: StringName in JournalRules.truth_ids(run.truths_found, run.truths_spoken):
-		truths.add(&"truth", _tr(Content.truth(id).journal_key), {"truth": id})
+		var words: StringName = Content.truth(id).journal_key
+		truths.add(&"truth", _tr(words), {"truth": id, "id": words})
 		if not run.truths_spoken.has(id):
-			truths.add(&"aside", _tr(_key(d.head_keys, &"unspoken")))
+			truths.add(&"aside", _tr(_key(d.head_keys, &"unspoken")), {"id": "unspoken|%s" % id})
 		elif run.truth_elder.has(id):
-			truths.add(&"aside", _named(_key(d.head_keys, &"spoken"), _called(run.truth_elder[id])))
+			var elder: StringName = run.truth_elder[id]
+			truths.add(&"aside", _named(_key(d.head_keys, &"spoken"), _called(elder)), {"id": "spoken|%s|%s" % [id, elder]})
 	_add_if_any(out, truths)
 	var stories: JournalPage = JournalPage.new(STORIES, _key(d.head_keys, &"stories"))
 	for story: JournalStory in JournalRules.stories(d, facts):
-		stories.add(&"name", _person_name(story.npc_id))
-		stories.add(&"story", _tr(story.one_key))
-		stories.add(&"story", _tr(story.two_key))
+		stories.add(&"name", _person_name(story.npc_id), {"id": story.npc_id})
+		_line(stories, &"story", story.one_key)
+		_line(stories, &"story", story.two_key)
 	_add_if_any(out, stories)
 	var notes: JournalPage = JournalPage.new(NOTES, _key(d.head_keys, &"notes"))
 	for key: StringName in JournalRules.note_keys(d, facts):
-		notes.add(&"note", _tr(key))
+		_line(notes, &"note", key)
 	_add_if_any(out, notes)
 	var people: JournalPage = JournalPage.new(PEOPLE, _key(d.head_keys, &"people"))
 	for person: JournalPerson in JournalRules.met_people(d, facts):
-		people.add(&"name", _person_name(person.npc_id))
-		people.add(&"person", _tr(person.met_key))
+		people.add(&"name", _person_name(person.npc_id), {"id": person.npc_id})
+		_line(people, &"person", person.met_key)
 		if knows_dead(person.npc_id):
-			people.add(&"dead", _tr(_key(d.head_keys, &"dead")))
+			people.add(&"dead", _tr(_key(d.head_keys, &"dead")), {"id": "dead|%s" % person.npc_id})
 	_add_if_any(out, people)
 	_add_if_any(out, _days_page(d))
 	return out
+
+
+## A line that is one text key: the key is what makes it the same line in any language (JournalSheet.sig_of).
+static func _line(page: JournalPage, style: StringName, key: StringName) -> void:
+	page.add(style, _tr(key), {"id": key})
 
 
 static func _days_page(d: JournalDef) -> JournalPage:
@@ -363,11 +409,11 @@ static func _days_page(d: JournalDef) -> JournalPage:
 		var day: int = ValleyCalendar.run_day(written, start)
 		var date: Vector2i = ValleyCalendar.month_day(day)
 		var month_key: StringName = d.date_keys.get(date.x, &"")
-		page.add(&"day", _tr(month_key).format({"day": date.y}), {"day": day, "date": date})
+		page.add(&"day", _tr(month_key).format({"day": date.y}), {"day": day, "date": date, "id": written})
 		for n: Dictionary in day_notes:
 			var line: String = _day_line(d, StringName(str(n["kind"])), StringName(str(n["id"])))
 			if not line.is_empty():
-				page.add(&"line", line)
+				page.add(&"line", line, {"id": "%s|%s" % [n["kind"], n["id"]]})
 	return page
 
 
@@ -388,9 +434,14 @@ static func _day_line(d: JournalDef, kind: StringName, id: StringName) -> String
 			for place: JournalPlace in d.places:
 				if place.id == id:
 					var name: String = _tr(place.name_key)
-					return _named(_key(d.day_keys, kind), name.left(1).to_lower() + name.substr(1))
+					return _named(_key(d.day_keys, kind), _in_a_sentence(name))
 			return ""
 	return _tr(_key(d.day_keys, kind))
+
+
+## A place's name within a sentence: only a leading "The " is written small, a name keeps its capital.
+static func _in_a_sentence(name: String) -> String:
+	return "the " + name.substr(4) if name.begins_with("The ") else name
 
 
 static func _key(table: Dictionary[StringName, StringName], name: StringName) -> StringName:

@@ -12,6 +12,13 @@ const SPREAD_FLAG: StringName = &"journal_spread"        # where it was last lef
 const READ_FLAG: String = "journal_read_%d"
 const INKED_FLAG: String = "journal_inked_%s"
 const PONTIROL_INKED: StringName = &"journal_pontirol_inked"   # the place of Pontirol that stands on the map, plus one
+## Read once and held, so that no opening waits for the disk: the hand's writing, the little pictures, the map.
+const KEPT: Array[String] = [HeldBook.SCENE, JournalSheet.TITLE_FONT, QuillHand.FONT_PATH, JournalPageView.HAND_SHADER, JournalMap.LAND_SHADER,
+		JournalMap.MARKS_SHADER, JournalMap.INK_PATH, JournalMap.REVEAL_PATH, JournalMap.PLACES_PATH]
+const MARKS: Array[StringName] = [&"cave", &"divider", &"cross", &"folded_page", &"chain", &"jug", &"bird_foot", &"open_mouth",
+		&"sun_1", &"sun_2", &"sun_3", &"sun_4", &"sun_5", &"sun_6"]
+## The opening's work, one part a tick while the hands move (0.9 s): the pictures, the pages, the left one, the right one.
+enum Stage { READY, PORTS, LAYOUT, LEFT, RIGHT }
 const KINDS: Array[StringName] = [Journal.FIRST, Journal.TRUTHS, Journal.STORIES, Journal.NOTES, Journal.PEOPLE, Journal.PLACES, Journal.DAYS]
 const YEAR_KEY: StringName = &"year"
 ## The map's rectangle on a page, as shares of it: nearly the whole page, the fold and the thumbs left some room.
@@ -37,7 +44,12 @@ var _target: int = -1                            # the spread the leaf in the ai
 var _queued: int = 0                             # a turn asked for while the book was not yet still
 var _out: bool = false                           # the book has the hands
 var _closing: bool = false
-var _dirty: bool = false                         # something new was written while the book is out
+var _stale: bool = true                          # something may have been written since `sheet` was set
+var _next_sheet: JournalSheet                    # being set, a kind of page a tick; `sheet` stays as it is meanwhile
+var _sheet_key: int = 0                          # of the words `sheet` was set from
+var _next_key: int = 0
+var _stage: Stage = Stage.READY
+var _kept: Array[Resource] = []
 var _map_on_open: bool = false
 
 
@@ -53,6 +65,9 @@ static func prewarm(host: Node) -> void:
 	while ResourceLoader.load_threaded_get_status(HeldBook.SCENE) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		await host.get_tree().process_frame
 	var scene: PackedScene = ResourceLoader.load_threaded_get(HeldBook.SCENE) as PackedScene
+	var reader: JournalReader = current()
+	if reader != null:
+		reader._keep()
 	HeldBook.move_length(&"open")
 	var port: SubViewport = SubViewport.new()
 	port.own_world_3d = true
@@ -72,6 +87,19 @@ static func prewarm(host: Node) -> void:
 	for i: int in range(3):
 		await host.get_tree().process_frame
 	port.queue_free()
+
+
+## Loads what every opening needs and holds it, and has the pages set before they are asked for.
+func _keep() -> void:
+	if not _kept.is_empty():
+		return
+	for path: String in KEPT:
+		_kept.append(load(path))
+	for mark: StringName in MARKS:
+		_kept.append(load(JournalSheet.MARKS_DIR + "mark_%s.png" % mark))
+	JournalMap.spots()
+	_stale = true
+	set_process(true)
 
 
 func _enter_tree() -> void:
@@ -113,7 +141,7 @@ func is_closing() -> bool:
 
 ## Whether the spread that lies open (or is being turned to) is the map.
 func shows_map() -> bool:
-	return sheet != null and _page(_target if _target >= 0 else spread, 0) != null \
+	return sheet != null and _stage == Stage.READY and _page(_target if _target >= 0 else spread, 0) != null \
 			and _page(_target if _target >= 0 else spread, 0).map != JournalSheet.Map.NONE
 
 
@@ -156,15 +184,12 @@ func open() -> void:
 	_closing = false
 	_target = -1
 	_queued = 0
-	_dirty = false
 	_map_on_open = wanted_map
-	_make_ports()
-	_lay_out()
+	_keep()
+	_stale = true                        # asked again: a loaded save or a new text size says nothing
+	_next_sheet = null
+	_stage = Stage.PORTS
 	_fresh.clear()
-	_gather_fresh()
-	spread = _spread_of(Journal.PLACES) if wanted_map else _spread_left_at()
-	_render(_front, spread)
-	book.set_page_textures(_ports[_front].get_texture(), _ports[_front + 1].get_texture())
 	book.set_lamp(_player.carries_lit_light())
 	book.open()
 	set_process(true)
@@ -177,7 +202,7 @@ func close(quick: bool = false) -> void:
 	_closing = true
 	_queued = 0
 	_finish_maps()
-	_remember_spread(_target if _target >= 0 else spread)
+	_remember_place()
 	book.close(quick)
 
 
@@ -186,7 +211,7 @@ func abort() -> void:
 	if not _out:
 		return
 	_finish_maps()
-	_remember_spread(_target if _target >= 0 else spread)
+	_remember_place()
 	if is_instance_valid(book):
 		book.drop()                       # emits `closed`, which gives the hands back
 	if _out:
@@ -226,9 +251,11 @@ func _give_back(animate: bool) -> void:
 	_out = false
 	_closing = false
 	_target = -1
-	set_process(false)
+	if _stage == Stage.READY:
+		_drop_old_read_flags()
+	_stage = Stage.READY
+	set_process(_stale or _next_sheet != null)
 	_free_ports()
-	sheet = null
 	if is_instance_valid(_player):
 		if not _player.boxed:
 			_player.off_hand.put_aside(false)
@@ -237,6 +264,8 @@ func _give_back(animate: bool) -> void:
 
 
 func _on_opened() -> void:
+	while _stage != Stage.READY:
+		_opening_step()
 	opened.emit()
 	_shown()
 	if _map_on_open:
@@ -316,6 +345,8 @@ func _shown() -> void:
 
 func _process(_delta: float) -> void:
 	if not _out:
+		if _advance_layout() and not _stale:           # written ahead, while the book is away
+			set_process(false)
 		return
 	var p: Player = _player
 	if not is_instance_valid(p) or p.wounds.dead or not _world_allows():
@@ -325,36 +356,86 @@ func _process(_delta: float) -> void:
 	for i: int in range(_ports.size()):
 		if _maps[i] != null and not _maps[i].is_inking() and _ports[i].render_target_update_mode == SubViewport.UPDATE_ALWAYS:
 			_ports[i].render_target_update_mode = SubViewport.UPDATE_ONCE
-	if book.state != HeldBook.State.OPEN or _closing:
+	if _closing:
+		return
+	if _stage != Stage.READY:
+		_opening_step()
+		return
+	if book.state != HeldBook.State.OPEN:
 		return
 	if _queued != 0:
 		var way: int = _queued
 		_queued = 0
 		turn(way)
-	elif _dirty and not _inking():
-		_dirty = false
-		_lay_out()
-		_gather_fresh()
-		spread = mini(spread, sheet.spreads() - 1)
-		_render(_front, spread)
-		book.set_page_textures(_ports[_front].get_texture(), _ports[_front + 1].get_texture())
-		_shown()
+	elif (_stale or _next_sheet != null) and not _inking():
+		_take_up_new_writing()
+
+
+func _opening_step() -> void:
+	match _stage:
+		Stage.PORTS:
+			_make_ports()
+			book.set_page_textures(_ports[_front].get_texture(), _ports[_front + 1].get_texture())
+			_stage = Stage.LAYOUT
+		Stage.LAYOUT:
+			if _advance_layout():
+				_gather_fresh()
+				spread = _spread_of(Journal.PLACES) if _map_on_open else _spread_left_at()
+				_stage = Stage.LEFT
+		Stage.LEFT:
+			_render_side(_front, spread, 0)
+			_stage = Stage.RIGHT
+		Stage.RIGHT:
+			_render_side(_front, spread, 1)
+			_stage = Stage.READY
+
+
+## One part of setting the pages anew; true when `sheet` holds them. Nothing is set where the words are the ones it has.
+func _advance_layout() -> bool:
+	if _next_sheet == null:
+		if not _stale:
+			return true
+		_stale = false
+		var def: JournalDef = Journal.def()
+		var year: String = String(TranslationServer.translate(def.head_keys[YEAR_KEY]))
+		var source: Array[JournalPage] = Journal.pages()
+		var words: Array = [year, UiTheme.user_scale]
+		for page: JournalPage in source:
+			words.append([page.kind, page.title_key, TranslationServer.translate(page.title_key), page.blocks])
+		var key: int = hash(words)
+		if sheet != null and key == _sheet_key:
+			return true
+		_next_sheet = JournalSheet.begin(source, year, UiTheme.user_scale)
+		_next_key = key
+		return false
+	if _next_sheet.step():
+		return false
+	sheet = _next_sheet
+	_sheet_key = _next_key
+	_next_sheet = null
+	return true
+
+
+## New writing under the reader's eyes: the pages are set anew and the book stays at the same kind of page, as far into it.
+func _take_up_new_writing() -> void:
+	var was: JournalSheet = sheet
+	_remember_spread(spread)
+	if not _advance_layout() or sheet == was:
+		return
+	_gather_fresh()
+	spread = _spread_left_at()
+	_render(_front, spread)
+	_shown()
 
 
 func _on_journal_changed(page: StringName) -> void:
-	if _out:
-		_dirty = true
-	elif notice != null:
+	_stale = true
+	set_process(true)
+	if not _out and notice != null:
 		notice.something_new(page)
 
 
 # --- the pages ----------------------------------------------------------------------------------------------------------------
-
-func _lay_out() -> void:
-	var def: JournalDef = Journal.def()
-	var year: String = String(TranslationServer.translate(def.head_keys[YEAR_KEY]))
-	sheet = JournalSheet.lay_out(Journal.pages(), year, UiTheme.user_scale)
-
 
 func _page(of_spread: int, side: int) -> JournalSheet.Page:
 	var at: int = of_spread * 2 + side
@@ -399,6 +480,26 @@ func _remember_spread(of_spread: int) -> void:
 		Game.state.run.flags[SPREAD_FLAG] = (number + 1) * 1000 + of_spread - _spread_of(kind)
 
 
+## Where the reader is, kept for the next time; nothing while the pages are not yet before them.
+func _remember_place() -> void:
+	if _stage == Stage.READY:
+		_remember_spread(_target if _target >= 0 else spread)
+
+
+## The marks of what was read and is no longer written anywhere go.
+func _drop_old_read_flags() -> void:
+	if sheet == null:
+		return
+	var written: Dictionary[StringName, bool] = {}
+	for page: JournalSheet.Page in sheet.pages:
+		for sig: int in page.sigs:
+			written[StringName(READ_FLAG % sig)] = true
+	var prefix: String = READ_FLAG.get_slice("%", 0)
+	for flag: StringName in Game.state.run.flags.keys():
+		if not written.has(flag) and String(flag).begins_with(prefix):
+			Game.state.run.flags.erase(flag)
+
+
 func _make_ports() -> void:
 	_front = 0
 	for i: int in range(4):
@@ -434,15 +535,19 @@ func _clear_port(i: int) -> void:
 ## Writes spread `of_spread` on the pictures `at` and `at + 1`.
 func _render(at: int, of_spread: int) -> void:
 	for side: int in range(2):
-		var i: int = at + side
-		_clear_port(i)
-		var page: JournalSheet.Page = _page(of_spread, side)
-		if page != null and page.map != JournalSheet.Map.NONE:
-			_maps[i] = _map_view(page.map)
-			_ports[i].add_child(_maps[i])
-		else:
-			_ports[i].add_child(JournalPageView.new(sheet, page, side == 0, _fresh))
-		_ports[i].render_target_update_mode = SubViewport.UPDATE_ONCE
+		_render_side(at, of_spread, side)
+
+
+func _render_side(at: int, of_spread: int, side: int) -> void:
+	var i: int = at + side
+	_clear_port(i)
+	var page: JournalSheet.Page = _page(of_spread, side)
+	if page != null and page.map != JournalSheet.Map.NONE:
+		_maps[i] = _map_view(page.map)
+		_ports[i].add_child(_maps[i])
+	else:
+		_ports[i].add_child(JournalPageView.new(sheet, page, side == 0, _fresh))
+	_ports[i].render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 ## The map as it stood when it was last looked at; what is new since is drawn in once the page lies open.

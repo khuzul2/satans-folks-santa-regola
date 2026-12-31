@@ -1706,9 +1706,10 @@ func apply_stagger(seconds: float, head: bool = false) -> void:
 ## How far a stagger drives it back: stagger_step_m, but never out of the reach of the weapon that struck (the next blow of a knife must land too).
 func _reel_room_m() -> float:
 	var p: Player = target() as Player
-	if p == null or p.combat.weapon == null or p.combat.weapon.reach <= 0.0:
+	var held: WeaponDef = p.combat.drawn_weapon() if p != null else null
+	if held == null or held.reach <= 0.0:
 		return archetype.stagger_step_m
-	return clampf(p.combat.weapon.reach + space.step_back_past_reach_m - distance_to_target(), 0.0, archetype.stagger_step_m)
+	return clampf(held.reach + space.step_back_past_reach_m - distance_to_target(), 0.0, archetype.stagger_step_m)
 
 
 ## The flat way of the blow that has just landed (a broken block budget comes with one), or zero when none has (a parry).

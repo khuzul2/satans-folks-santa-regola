@@ -45,7 +45,7 @@ func _lead_is_sound(facts: TalkFacts) -> bool:
 
 
 ## Every combination of dead key persons whom a lead may name, of the Truths (unknown, found, spoken) and of what was heard.
-func test_the_next_lead_never_points_to_the_dead_and_is_never_empty() -> void:
+func test_the_next_lead_never_points_to_somebody_known_to_be_dead_and_is_never_empty() -> void:
 	var named: Array[StringName] = []
 	for targets: Array in SENDS_TO.values():
 		for id: StringName in targets:
@@ -273,3 +273,74 @@ func test_the_pages_in_their_order_and_in_words() -> void:
 	assert_eq(_page(pages, &"first").blocks[1]["count"], Soul.shadow())
 	var inn: Array[Dictionary] = Journal.places().filter(func(p: Dictionary) -> bool: return p["id"] == &"poi_inn")
 	assert_eq(inn[0]["state"], JournalRules.PlaceState.VISITED)
+
+
+func _lead_said() -> String:
+	return _texts(_page(Journal.pages(), &"next"), &"lead")[0]
+
+
+func test_the_lead_and_the_quill_do_not_give_away_a_death_unseen() -> void:
+	var said: String = _lead_said()
+	assert_eq(said, tr(&"JOURNAL_LEAD_SLEEP"))
+	Game.kill_npc(&"npc_innkeeper", &"en_wolf_timber", 0)
+	Journal.sync()
+	assert_eq(_lead_said(), said, "nobody has told the player")
+	assert_false(Journal._keys().has([Journal.NEXT, &"JOURNAL_LEAD_NONE"]), "nor does the quill")
+	Game.state.time.day += 1
+	Journal.sync()
+	assert_ne(_lead_said(), said, "the next morning it is known")
+
+
+func test_who_died_before_this_run_is_not_pointed_to() -> void:
+	Game.state.valley.dead_npcs[&"npc_innkeeper"] = 3
+	Game.state.run.flags[ValleyCalendar.RUN_START] = 5
+	Game.state.time.day = 6
+	assert_ne(_lead_said(), tr(&"JOURNAL_LEAD_SLEEP"))
+
+
+func test_only_a_leading_the_of_a_place_is_written_small() -> void:
+	Journal.see_place(Vector3(-332.0, 0.0, -306.0))
+	Journal.see_place(Vector3(46.0, 0.0, 22.0))
+	var lines: Array[String] = _texts(_page(Journal.pages(), &"days"), &"line")
+	for place: JournalPlace in _def.places:
+		if place.id != &"poi_madman" and place.id != &"poi_smith":
+			continue
+		var name: String = tr(place.name_key)
+		assert_false(name.contains("Mestema"), "the player may not know the name yet")
+		var written: String = "the " + name.substr(4) if name.begins_with("The ") else name
+		assert_true(lines.any(func(l: String) -> bool: return l.contains(written)), "%s in %s" % [written, lines])
+	assert_eq(Journal._in_a_sentence("Saint Romedio's"), "Saint Romedio's")
+	assert_eq(Journal._in_a_sentence("The inn"), "the inn")
+
+
+func _sigs(source: Array[JournalPage]) -> Array[int]:
+	var sheet: JournalSheet = JournalSheet.lay_out(source, "1", 1.0)
+	var out: Array[int] = []
+	for page: JournalSheet.Page in sheet.pages:
+		out.append_array(page.sigs)
+	out.sort()
+	return out
+
+
+func test_a_block_is_the_same_block_in_other_words() -> void:
+	for flag: StringName in [&"met_priest", &"heard_page_swept", &"heard_of_silver"]:
+		Game.set_flag(flag)
+	Journal.sync()
+	var english: Array[int] = _sigs(Journal.pages())
+	var other: Array[JournalPage] = Journal.pages()
+	for page: JournalPage in other:
+		for block: Dictionary in page.blocks:
+			block["text"] = str(block["text"]) + " altrimenti"
+	assert_eq(_sigs(other), english)
+
+
+## Journal._facts() reads only what these ask.
+func test_the_journal_asks_only_flags_truths_deeds_and_the_dead() -> void:
+	var all: Array = []
+	for lead: JournalLead in _def.leads + _def.notes:
+		all.append_array(lead.conditions)
+	for place: JournalPlace in _def.places:
+		all.append_array(place.told)
+	assert_false(all.is_empty())
+	for c: Variant in all:
+		assert_true(c is CondFlag or c is CondTruth or c is CondDeed or c is CondNpcDead, str(c))

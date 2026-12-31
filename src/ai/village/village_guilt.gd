@@ -19,7 +19,7 @@ static func flags(player: Player, distance: float, light: float, church: bool, d
 		out |= DetectionRules.G_CHURCH_PRESENT
 	if Soul.status() <= -2 and after_dusk:
 		out |= DetectionRules.G_HUNTED
-	if after_dusk and player.combat != null and player.combat.has_weapon():
+	if after_dusk and player.combat != null and player.combat.drawn_weapon() != null:
 		out |= DetectionRules.G_DRAWN_WEAPON_NIGHT
 	if Game.state.player.blood > 0.0:
 		out |= DetectionRules.G_BLOODY

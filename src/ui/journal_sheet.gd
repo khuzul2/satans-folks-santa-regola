@@ -54,6 +54,10 @@ var scale: float = 1.0
 var _textures: Dictionary[StringName, Texture2D] = {}    # the little pictures, held while the pages are: a canvas holds none
 
 var _column: Vector2 = Vector2.ZERO
+var _source: Array[JournalPage] = []             # what is still to be set, from `_next`
+var _year: String = ""
+var _next: int = -1                              # -1: the first spread is not set yet
+var _map_done: bool = false
 
 
 func _init(text_scale: float = 1.0) -> void:
@@ -87,35 +91,57 @@ func spread_of(kind: StringName) -> int:
 	return -1
 
 
-## Which block a piece of writing is: the same words of the same kind are the same block, whatever page they land on.
-static func sig_of(kind: StringName, context: String, text: String) -> int:
-	return maxi(hash("%s|%s|%s" % [kind, context, text]), 1)
+## Which block a piece of writing is: `ident` (JournalPage block "id": the text key and what is put into it) of the same kind under
+## the same head, whatever page it lands on and in whatever language it is written.
+static func sig_of(kind: StringName, context: String, ident: String) -> int:
+	return maxi(hash("%s|%s|%s" % [kind, context, ident]), 1)
+
+
+static func _ident(block: Dictionary) -> String:
+	return str(block.get("id", block["text"]))
 
 
 ## `year`: the line under the title of the first page; it stands nowhere else.
 static func lay_out(source: Array[JournalPage], year: String, text_scale: float = 1.0) -> JournalSheet:
-	var sheet: JournalSheet = JournalSheet.new(text_scale)
-	sheet._build(source, year)
+	var sheet: JournalSheet = begin(source, year, text_scale)
+	while sheet.step():
+		pass
 	return sheet
 
 
-func _build(source: Array[JournalPage], year: String) -> void:
-	var by_kind: Dictionary[StringName, JournalPage] = {}
-	for page: JournalPage in source:
-		by_kind[page.kind] = page
-	_first_spread(by_kind[Journal.FIRST], by_kind[Journal.NEXT], year)
-	var map_done: bool = false
-	for page: JournalPage in source:
+## The same a part at a time: `step()` until it says false. JournalReader spreads it over ticks.
+static func begin(source: Array[JournalPage], year: String, text_scale: float = 1.0) -> JournalSheet:
+	var sheet: JournalSheet = JournalSheet.new(text_scale)
+	sheet._source = source
+	sheet._year = year
+	return sheet
+
+
+## Sets the first spread, or one more kind of page. False when the book is whole.
+func step() -> bool:
+	if _next < 0:
+		var by_kind: Dictionary[StringName, JournalPage] = {}
+		for page: JournalPage in _source:
+			by_kind[page.kind] = page
+		_first_spread(by_kind[Journal.FIRST], by_kind[Journal.NEXT], _year)
+		_next = 0
+		return true
+	while _next < _source.size():
+		var page: JournalPage = _source[_next]
+		_next += 1
 		if page.kind == Journal.FIRST or page.kind == Journal.NEXT:
 			continue
 		if page.kind == Journal.DAYS:
 			_add_map()
-			map_done = true
+			_map_done = true
 		_flow(page.kind, _rows_of(page), _new_page(page.kind))
-	if not map_done:
+		return true
+	if not _map_done:
 		_add_map()
+		_map_done = true
 	if pages.size() % 2 == 1:
 		_new_page(&"")
+	return false
 
 
 func _add_map() -> void:
@@ -163,7 +189,7 @@ func _first_rows(page: JournalPage, year: String, step: float, cave: float) -> A
 	for block: Dictionary in page.blocks:
 		var style: StringName = block["style"]
 		var text: String = block["text"]
-		var sig: int = sig_of(page.kind, "", text)
+		var sig: int = sig_of(page.kind, "", _ident(block))
 		_text(rows, text, BODY_PX * s, sig, {})
 		if style == &"suns":
 			var count: int = block["count"]
@@ -184,15 +210,15 @@ func _rows_of(page: JournalPage) -> Array[Row]:
 		var style: StringName = block["style"]
 		var text: String = block["text"]
 		var next: StringName = page.blocks[i + 1]["style"] if i + 1 < page.blocks.size() else &""
-		var sig: int = sig_of(page.kind, context, text)
+		var sig: int = sig_of(page.kind, context, _ident(block))
 		if style == &"day" or style == &"name":
-			context = text
+			context = _ident(block)
 			if entry > 0:
 				_gap(rows, fs * 0.2)
 				if (page.kind == Journal.STORIES or page.kind == Journal.DAYS):
 					_mark_row(rows, &"divider", DIVIDER_PX)
 			entry += 1
-			_text(rows, text, fs * (1.12 if style == &"name" else 1.0), sig_of(page.kind, "", text), {"keep": true, "centre": style == &"day"})
+			_text(rows, text, fs * (1.12 if style == &"name" else 1.0), sig_of(page.kind, "", _ident(block)), {"keep": true, "centre": style == &"day"})
 			continue
 		match style:
 			&"truth":

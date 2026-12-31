@@ -231,11 +231,7 @@ func _physics_process(delta: float) -> void:
 		attack_wanted = false
 	elif cmd.is_pressed(InputActions.ATTACK):
 		attack_wanted = true
-	var may_switch: bool = not ranged.locks_switch() and not talking # the crossbow is winding: no switching (PlayerRanged)
-	if cmd.slot > 0 and may_switch:
-		combat.switch_to(cmd.slot)
-	if cmd.cycle != 0 and may_switch:
-		combat.cycle(cmd.cycle)
+	_switch_weapons(cmd, talking)
 	_let_overlapped_step_out()
 	var next_id: int = _states[state_id].physics_update(delta, cmd)
 	if next_id != PlayerFsm.NO_CHANGE:
@@ -245,6 +241,31 @@ func _physics_process(delta: float) -> void:
 	combat.tick_camera(delta)
 	framing.tick(delta)
 	_sync_state()
+
+
+var _slot_owed: int = 0              # M3-17: a weapon key or the wheel pressed while the book was still leaving the hands
+var _cycle_owed: int = 0
+
+
+func _switch_weapons(cmd: PlayerCommand, talking: bool) -> void:
+	if talking:                           # the keys are the talk's or the book's: nothing is kept
+		_slot_owed = 0
+		_cycle_owed = 0
+		return
+	var slot: int = cmd.slot if cmd.slot > 0 else _slot_owed
+	var cycle: int = cmd.cycle if cmd.cycle != 0 else _cycle_owed
+	if combat.book_in_hands:
+		_slot_owed = slot
+		_cycle_owed = cycle
+		return
+	_slot_owed = 0
+	_cycle_owed = 0
+	if ranged.locks_switch():             # the crossbow is winding: no switching (PlayerRanged)
+		return
+	if slot > 0:
+		combat.switch_to(slot)
+	if cycle != 0:
+		combat.cycle(cycle)
 
 
 ## P3-W: an enemy that is already inside the player (put down there, up out of the ground, got up) is not solid until it has stepped out:

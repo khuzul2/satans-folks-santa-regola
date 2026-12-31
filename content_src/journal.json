@@ -86,7 +86,7 @@
     {"id": "poi_housekeeper", "name": "The housekeeper's"},
     {"id": "poi_hunter", "name": "The hunter's hut", "told": [{"flag": "met_hunter"}]},
     {"id": "poi_plague_cave", "name": "The cave", "told": [{"flag": "asked_blacksmith_chain"}, {"flag": "heard_of_the_chains"}, {"flag": "met_hunter"}]},
-    {"id": "poi_madman", "name": "Mestema's hut"},
+    {"id": "poi_madman", "name": "The lone hut"},
     {"id": "poi_manor", "name": "The Baron's manor", "told": [{"flag": "heard_of_the_altar"}, {"truth": "tru_letters"}]},
     {"id": "poi_barracks", "name": "The barracks", "told": [{"flag": "met_captain"}]},
     {"id": "poi_miclet_crypt", "name": "The Baron's crypt", "told": [{"flag": "heard_of_the_altar"}]},

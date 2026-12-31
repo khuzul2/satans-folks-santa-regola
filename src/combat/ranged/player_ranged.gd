@@ -965,6 +965,22 @@ func _restore_fov() -> void:
 
 # --- visuals on the held model ---------------------------------------------------------------------------------------
 
+## The journal takes the hands (PlayerCombat.hold_book): what hangs on the model goes before it does. What is loaded stays so.
+func set_down() -> void:
+	_restore_fov()
+	_clear_visuals()
+
+
+## The weapon is in the hands again, on a new model.
+func take_up() -> void:
+	if kind == Kind.NONE:
+		return
+	_clear_visuals()
+	_pose_cur = carried_transform()
+	_build_visuals()
+	if kind == Kind.KNIFE and phase == Phase.RECOVER:
+		_apply_knife_visible(false)          # the next knife is not in the hand yet
+
 func _build_visuals() -> void:
 	var rig: FpRig = player.combat.rig
 	if rig == null or rig.model == null:

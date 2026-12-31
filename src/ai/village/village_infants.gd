@@ -260,7 +260,7 @@ func _calm(p: VillageDirector.Person) -> bool:
 	if is_instance_valid(p.body) and p != director._making:
 		places.append(p.body.global_position)
 	var player: Player = director.player as Player
-	var armed: bool = player != null and player.combat != null and player.combat.has_weapon()
+	var armed: bool = player != null and player.combat != null and player.combat.drawn_weapon() != null
 	var witness: WitnessService = WitnessService.current()
 	var watch: VillageWatch = witness.watch if witness != null else null
 	if watch != null and watch.muster.active:

@@ -56,6 +56,7 @@ func physics_update(delta: float, cmd: PlayerCommand) -> int:
 		player.idle_motion(delta)
 		return PlayerFsm.Id.FREE                 # exit() drops the book
 	_wounds = Game.state.player.wound_points
+	player.set_crouched(cmd.is_held(InputActions.CROUCH))
 	var wish: Vector3 = player.global_transform.basis * Vector3(cmd.move.x, 0.0, -cmd.move.y)
 	wish.y = 0.0
 	player.accelerate_to(wish.limit_length(1.0) * Journal.tuning().read_walk_mps, delta)
