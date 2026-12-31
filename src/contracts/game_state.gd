@@ -11,6 +11,7 @@ var player: PlayerState = PlayerState.new()
 var time: TimeState = TimeState.new()
 var npcs: Dictionary[StringName, NpcState] = {}
 var miclet: MicletState = MicletState.new()
+var night: NightState = NightState.new()
 var church: ChurchState = ChurchState.new()
 var world: WorldState = WorldState.new()
 var dialogue: DialogueState = DialogueState.new()
@@ -38,7 +39,7 @@ func to_dict() -> Dictionary:
 	var rng_d: Dictionary = {}
 	for k: StringName in rng:
 		rng_d[String(k)] = JsonUtil.big_to_json(rng[k])   # 64-bit: a JSON number would lose bits
-	return {
+	var out: Dictionary = {
 		"version": version,
 		"valley": valley.to_dict(),
 		"run": run.to_dict(),
@@ -51,6 +52,11 @@ func to_dict() -> Dictionary:
 		"dialogue": dialogue.to_dict(),
 		"rng": rng_d,
 	}
+	# Written only once a night has been booked, so a save without ambushes reads back as it was (golden saves).
+	var night_d: Dictionary = night.to_dict()
+	if night_d != NightState.new().to_dict():
+		out["night"] = night_d
+	return out
 
 
 static func from_dict(d: Dictionary) -> GameState:
@@ -67,6 +73,7 @@ static func from_dict(d: Dictionary) -> GameState:
 			var nd: Dictionary = nv
 			out.npcs[StringName(str(k))] = NpcState.from_dict(nd)
 	out.miclet = MicletState.from_dict(JsonUtil.get_dict(d, "miclet"))
+	out.night = NightState.from_dict(JsonUtil.get_dict(d, "night"))
 	out.church = ChurchState.from_dict(JsonUtil.get_dict(d, "church"))
 	out.world = WorldState.from_dict(JsonUtil.get_dict(d, "world"))
 	out.dialogue = DialogueState.from_dict(JsonUtil.get_dict(d, "dialogue"))
