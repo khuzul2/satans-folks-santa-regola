@@ -155,7 +155,7 @@ func _blocked() -> bool:
 		var wave: WaveDirector = n as WaveDirector
 		if wave != null and not wave.is_queued_for_deletion() and not wave.is_done():
 			return true
-	return false
+	return WolfPacks.current(get_tree()) != null and WolfPacks.current(get_tree()).has_bodies()
 
 
 func _on_shot(_spec_id: StringName, _speed: float, _damage: float) -> void:
