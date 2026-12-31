@@ -4,6 +4,9 @@ extends TestCase
 ## on its lantern iron. On every scene's meshes, one slot holds one name and one name sits in one slot.
 
 const ROOT: String = "res://scenes"
+const SHADER_ROOTS: Array[String] = ["res://shaders", "res://src", "res://scenes", "res://content"]
+const VARYINGS_MAX: int = 32            # what graphics cards take (maxVertexOutputComponents 128, four to a varying) ...
+const VARYINGS_OF_GODOT: int = 15       # ... and what Godot 4.7's Forward+ keeps of them (scene_shader_forward_clustered, base_varying_index)
 
 
 func test_no_mesh_has_two_shaders_fighting_over_an_instance_slot() -> void:
@@ -37,6 +40,26 @@ func test_the_slots_are_read_from_the_shaders() -> void:
 	var glow: Dictionary[String, int] = _slots_of(_source((load("res://scenes/world/buildings/glow.gdshader") as Shader).code))
 	assert_true(world.has("blood_amount") and world.has("ground_y"), "includes are followed")
 	assert_true(glow.has("night_level"), "the pane uniform is seen")
+
+
+## Tests run without a graphics card and never compile a shader to the end, so one with a varying too many passed them all, and in the
+## game every wounded body was plain white (film_exact_skin, 30 December). Godot counts every varying declared, a float as much as a vec4.
+func test_no_shader_has_more_varyings_than_a_card_takes() -> void:
+	var files: Array[String] = []
+	for root: String in SHADER_ROOTS:
+		_collect(root, files, ".gdshader")
+	assert_true(files.size() >= 60, "shaders found: %d" % files.size())
+	var spatial: RegEx = RegEx.create_from_string("\\bshader_type\\s+spatial\\b")
+	for path: String in files:
+		var code: String = _source(FileAccess.get_file_as_string(path))
+		if spatial.search(code) != null:
+			var used: int = VARYINGS_OF_GODOT + _varyings_of(code)
+			assert_true(used <= VARYINGS_MAX, "%s: %d varyings of %d" % [path, used, VARYINGS_MAX])
+
+
+func test_the_varyings_are_counted_as_the_engine_does() -> void:
+	assert_eq(_varyings_of("varying float a;\n// varying float no;\nvarying flat ivec2 b;\nvarying mat3 c; varying vec4 d[3];\nvarying vec2[2] e;"), 10, "a, b, three rows, three and two")
+	assert_true(_varyings_of(_source((load("res://shaders/film_exact_skin.gdshader") as Shader).code)) > 14, "includes are followed")
 
 
 static func _clashes(shaders: Array[Shader], cache: Dictionary[Shader, Dictionary]) -> Array[String]:
@@ -109,12 +132,24 @@ static func _slots_of(code: String) -> Dictionary[String, int]:
 	return out
 
 
-static func _collect(dir_path: String, into: Array[String]) -> void:
+## How many places the varyings take: a matrix one a row, an array one an element, all others one.
+static func _varyings_of(code: String) -> int:
+	var comments: RegEx = RegEx.create_from_string("//[^\\n]*|/\\*[\\s\\S]*?\\*/")
+	var varying: RegEx = RegEx.create_from_string("\\bvarying\\s+(?:(?:flat|smooth|lowp|mediump|highp)\\s+)*(\\w+)\\s*(?:\\[\\s*(\\d+)\\s*\\])?\\s*\\w+\\s*(?:\\[\\s*(\\d+)\\s*\\])?\\s*;")
+	var rows: Dictionary[String, int] = {"mat2": 2, "mat3": 3, "mat4": 4}
+	var out: int = 0
+	for found: RegExMatch in varying.search_all(comments.sub(code, " ", true)):
+		var elements: int = maxi(found.get_string(2).to_int(), found.get_string(3).to_int())
+		out += rows.get(found.get_string(1), 1) * maxi(elements, 1)
+	return out
+
+
+static func _collect(dir_path: String, into: Array[String], ending: String = ".tscn") -> void:
 	var dir: DirAccess = DirAccess.open(dir_path)
 	if dir == null:
 		return
 	for sub: String in dir.get_directories():
-		_collect(dir_path.path_join(sub), into)
+		_collect(dir_path.path_join(sub), into, ending)
 	for file: String in dir.get_files():
-		if file.ends_with(".tscn"):
+		if file.ends_with(ending):
 			into.append(dir_path.path_join(file))
