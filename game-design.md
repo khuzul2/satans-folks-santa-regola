@@ -435,6 +435,7 @@ Nights bring **ambushes**: packs that come out of the dark and the mist for a sh
   - A villager of the Mob has at most 28 health: the crowd is dangerous by its number.
 - **Dissolving** ◆. Safety in the tell dissolves at once; in the fight, 10 s of safety, or 20 s with every enemy farther than 45 m. The bodies go back into the mist. At 05:00 what is left dissolves.
 - **The Mob rests** ◆: one a night at most, and after one the same cause calls no other for 2 nights; a new cause may.
+- **The Mob and the watch** ◆ (a choice open to change): no muster (§8.6) starts while an ambush runs, and the deaths of the Mob's own do not count towards it; nor do they call a further Mob or get a grave of their own, like all the nameless dead of an ambush.
 - **The Struck** (human, 2026-12-19) are the plague sick who were already in the woods, or crawled out through a fissure, when the cave was sealed. Thirty years on they live in the northern mist and moan the names struck from the register (T1). They are not the abominations, which are what changed inside the cave.
 - **Red Eyes in the Night** appear before Shadow 5 only where the player sinned, so §10's "lesser demons roam" at 5 still holds.
 - **Not murder** (human, 2026-12-19): the Struck, the Revived, the Straw Men, shades, Penitents (pilgrims from outside the valley), the Sisters' thralls, and Brigands. Killing a Penitent, thrall or Brigand in front of a villager still costs Standing as violence seen (§6). The Mob is villagers: every kill is murder.

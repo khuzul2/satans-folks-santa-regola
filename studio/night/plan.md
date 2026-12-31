@@ -8,7 +8,8 @@ Everything seen is of film quality from its first version (art-direction.md 1.1)
 - The main game runs the normal table (`shadow.tres`), not the slice's, so all eight types may come, each from its own Shadow. N9 (only
   Brigands and Mob, red eyes as a tell) belongs to the slice: `NightTuning.only_types` (empty = all) can narrow it later.
 - Night ambushes begin with the first night after the opening is over (`Game.state.miclet.opening_over` or `OpeningDirector.Stage.DONE`).
-- An ambush that has begun its tell counts as spent, also over a save and load. Nothing of a running wave is saved.
+- An ambush counts as spent once a body of it has come (or the Brigands are bought off or cowed). A tell broken off, or a save during it, leaves
+  the slot, the first meeting and the Mob's cause for later. Nothing of a running wave is saved.
 - Regions cover the whole valley (512 m half size); places that are not built yet (graveyard, north and north-west woods, hunter) still have
   their region, so they work when the ground is there. The part of the graveyard region that is built is the way north of the church.
 - Safe = indoors (`IndoorZone.player_is_indoors()` or the WeatherSystem's `is_indoors()`), consecrated ground (30 m round the church at
