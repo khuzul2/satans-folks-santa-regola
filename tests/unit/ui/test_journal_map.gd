@@ -151,9 +151,9 @@ func test_nothing_that_matters_lies_in_the_fold_or_leaves_the_page() -> void:
 		assert_false(fold.intersects(place), "%s stands in the fold" % spot.key)
 		var fs: int = 100
 		var cm: float = spot.name_cm / float(fs)
-		var lines: PackedStringArray = map._lines(map.name_of(spot), spot.name_wrap / cm, fs)
+		var lines: PackedStringArray = QuillHand.lines(map._font, map.name_of(spot), fs, PackedFloat32Array([spot.name_wrap / cm]))
 		for i: int in range(lines.size()):
-			var wide: float = map._wide(lines[i], fs) * cm
+			var wide: float = QuillHand.wide(map._font, lines[i], fs) * cm
 			var from: float = spot.foot.x + spot.name_at.x - (wide if spot.name_align == "r" else wide * 0.5 if spot.name_align == "c" else 0.0)
 			var y: float = spot.foot.y + spot.name_at.y + float(i) * spot.name_cm * JournalMap.LINE_STEP
 			var words: Rect2 = Rect2(from, y - spot.name_cm * 0.7, wide, spot.name_cm * 0.9)

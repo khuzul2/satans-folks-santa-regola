@@ -52,6 +52,7 @@ func test_what_is_not_there_is_refused() -> void:
 		[func(d: Dictionary) -> void: _sub(_sub(d, "days"), "truth_found").erase("tru_dose"), "has no words"],
 		[func(d: Dictionary) -> void: _sub(_sub(d, "days"), "truth_found")["tru_nothing"] = "x", "unknown key"],
 		[func(d: Dictionary) -> void: _sub(d, "status").erase("0"), "has no words"],
+		[func(d: Dictionary) -> void: _sub(d, "date").erase("11"), "has no words"],
 		[func(d: Dictionary) -> void: _sub(d, "headings")["last"] = "x", "unknown key"]]
 	for case: Array in cases:
 		var d: Dictionary = _source()

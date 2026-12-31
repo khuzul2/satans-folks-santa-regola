@@ -20,6 +20,7 @@ One opaque world surface family (art-direction.md 3, architecture.md 11). Includ
 | `flame.gdshader` | additive amber flame card, upright billboard; instance uniform `flame_phase` |
 | `fur.gdshader` | hides with their hair on (`tools/forge/furs`, `mat_fur`): a draped sheet of under-fur and locks as cards from one picture (`tex_fur`), light wrapped round the hair, a faint sheen across it; takes the room's bounced light |
 | `cold_breath.gdshader` | one puff of breath in cold air (`ColdBreath`, one MultiMesh for all): a soft card torn by noise, lit by the lamps near it, fading at surfaces and close to the eye |
+| `held_page.gdshader` | a written page of the journal in the hands (`HeldBook`): the ink picture of `JournalSheet` or `JournalMap` laid into rag paper; the leaf in the air shows the other side through |
 | `journal_map_land.gdshader` | the land on the journal's map (`JournalMap`): shows each stroke of `map_land_ink.png` whose region (`map_land_reveal.png`) is drawn, `shown[region]` from 0 to 1.3 (drawn, then dry) |
 | `journal_map_marks.gdshader` | places and stones on that map, stroke by stroke; the vertex colour carries how far (r) and how strong (g) |
 | `journal_hand.gdshader` | words in the player's hand: paper tooth at the edges, ink that runs thin; for any `Label` on a page of the journal |

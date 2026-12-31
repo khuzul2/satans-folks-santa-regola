@@ -136,6 +136,16 @@ static func note_body(npc_id: StringName) -> void:
 		_write(JournalRules.DEATH, npc_id)
 
 
+## The named stones that never move and have been near enough to (Pontirol is NamedStones' own to remember).
+static func stones_seen() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for spot: JournalMap.Spot in JournalMap.spots():
+		if spot.id != JournalMap.PONTIROL and spot.number < 0 and String(spot.id).begins_with("stone_") \
+				and Game.state.run.places_seen.has(spot.id):
+			out.append(spot.id)
+	return out
+
+
 ## The dead key persons before the player's eyes: near enough, on screen, nothing of the world in between.
 func see_bodies(camera: Camera3D) -> void:
 	if not camera.is_inside_tree():
@@ -164,6 +174,11 @@ static func see_place(at: Vector3) -> void:
 		seen[place.id] = Clock.day()
 		if place.id != ARRIVAL_PLACE:
 			_write(JournalRules.PLACE, place.id)
+	for spot: JournalMap.Spot in JournalMap.spots():
+		if spot.id == JournalMap.PONTIROL or not String(spot.id).begins_with("stone_") or seen.has(spot.id):
+			continue
+		if Vector2(at.x - spot.world.x, at.z - spot.world.y).length() <= tuning().stone_near_m:
+			seen[spot.id] = Clock.day()
 
 
 static func _spot(id: StringName) -> Vector3:
@@ -264,6 +279,8 @@ static func _keys() -> Array[Array]:
 		var state: JournalRules.PlaceState = JournalRules.place_state(place, Game.state.run.places_seen.has(place.id), facts)
 		if state != JournalRules.PlaceState.UNKNOWN:
 			out.append([PLACES, "%s_%d" % [place.id, state]])
+	for id: StringName in stones_seen():
+		out.append([PLACES, id])
 	return out
 
 
@@ -287,7 +304,8 @@ static func places() -> Array[Dictionary]:
 
 ## The pages in their order; "first" and "next" are always there, the others once they hold something.
 ## Styles: "text" (status), "suns" (with "count"), "deed", "lead", "truth" and "aside" (spoken or not), "name", "story",
-## "note", "person", "dead", "day" (no words: "day" = the run's day from 0, "date" = Vector2i(month, day)), "line".
+## "note", "person", "dead", "day" (the date; "day" = the run's day from 0, "date" = Vector2i(month, day)), "line";
+## "truth" also holds "truth" = its id. The days go from the latest back.
 static func pages() -> Array[JournalPage]:
 	var d: JournalDef = def()
 	var facts: TalkFacts = TalkFacts.gather(&"")
@@ -307,7 +325,7 @@ static func pages() -> Array[JournalPage]:
 	out.append(next)
 	var truths: JournalPage = JournalPage.new(TRUTHS, _key(d.head_keys, &"truths"))
 	for id: StringName in JournalRules.truth_ids(run.truths_found, run.truths_spoken):
-		truths.add(&"truth", _tr(Content.truth(id).journal_key))
+		truths.add(&"truth", _tr(Content.truth(id).journal_key), {"truth": id})
 		if not run.truths_spoken.has(id):
 			truths.add(&"aside", _tr(_key(d.head_keys, &"unspoken")))
 		elif run.truth_elder.has(id):
@@ -337,11 +355,15 @@ static func pages() -> Array[JournalPage]:
 static func _days_page(d: JournalDef) -> JournalPage:
 	var page: JournalPage = JournalPage.new(DAYS, _key(d.head_keys, &"days"))
 	var start: int = Game.state.run.flags.get(ValleyCalendar.RUN_START, 0)
-	for day_notes: Array in JournalRules.by_day(Game.state.run.day_notes):
+	var days: Array[Array] = JournalRules.by_day(Game.state.run.day_notes)
+	days.reverse()                          # the latest day first
+	for day_notes: Array in days:
 		var head: Dictionary = day_notes[0]
 		var written: int = head["day"]
 		var day: int = ValleyCalendar.run_day(written, start)
-		page.add(&"day", "", {"day": day, "date": ValleyCalendar.month_day(day)})
+		var date: Vector2i = ValleyCalendar.month_day(day)
+		var month_key: StringName = d.date_keys.get(date.x, &"")
+		page.add(&"day", _tr(month_key).format({"day": date.y}), {"day": day, "date": date})
 		for n: Dictionary in day_notes:
 			var line: String = _day_line(d, StringName(str(n["kind"])), StringName(str(n["id"])))
 			if not line.is_empty():

@@ -1,9 +1,20 @@
 keys,en
+JOURNAL_DATE_1,{day} January
+JOURNAL_DATE_10,{day} October
+JOURNAL_DATE_11,{day} November
+JOURNAL_DATE_12,{day} December
+JOURNAL_DATE_2,{day} February
+JOURNAL_DATE_3,{day} March
+JOURNAL_DATE_4,{day} April
+JOURNAL_DATE_5,{day} May
+JOURNAL_DATE_6,{day} June
+JOURNAL_DATE_7,{day} July
+JOURNAL_DATE_8,{day} August
+JOURNAL_DATE_9,{day} September
 JOURNAL_DAY_ARRIVED,"I came up the south road in the evening. There was one light, and it was the inn."
 JOURNAL_DAY_DEATH,{name} is dead.
 JOURNAL_DAY_DEATH_BY_ME,I killed {name}.
 JOURNAL_DAY_DEATH_FOLK_BY_ME,I killed somebody. I don't know the name.
-JOURNAL_DAY_ILL_NEWS,Somebody was carried to the graveyard today.
 JOURNAL_DAY_MET,Spoke for the first time with {name}.
 JOURNAL_DAY_NAMED,They have a name for me now. They call me {name}.
 JOURNAL_DAY_PLACE,Found the way to a new place: {name}.
@@ -36,6 +47,7 @@ JOURNAL_HEAD_SPOKEN,Said aloud to {name}.
 JOURNAL_HEAD_STORIES,Two stories
 JOURNAL_HEAD_TRUTHS,What they did
 JOURNAL_HEAD_UNSPOKEN,Not yet said aloud.
+JOURNAL_HEAD_YEAR,Anno 1564
 JOURNAL_LEAD_CHAIN,"There are chains on the cave in the north, and one smith in this village. I will ask him who forged them."
 JOURNAL_LEAD_CHAIN_ASK,The baker's father heard three chains hammered in one night. The smith says that he never asks what a chain holds. I will tell him who lay awake.
 JOURNAL_LEAD_DOSE,"Somebody gave the sick something to drink, thirty years ago. There is only one house here that smells of herbs."

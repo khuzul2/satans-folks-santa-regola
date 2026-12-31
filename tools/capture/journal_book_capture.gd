@@ -23,7 +23,7 @@ var _pages: Array[ViewportTexture] = []
 var _candle: OmniLight3D
 
 
-func _build_scene() -> void:
+func _build_place() -> HeightField:
 	var field: HeightField = HeightField.load_default()
 	for ix: int in [-1, 0] as Array[int]:
 		for iz: int in [-1, 0] as Array[int]:
@@ -41,6 +41,11 @@ func _build_scene() -> void:
 		if house != null:
 			house.position = Vector3(x, field.height_at(x, z), z)
 			house.rotation.y = deg_to_rad(yaw_deg)
+	return field
+
+
+func _build_scene() -> void:
+	var field: HeightField = _build_place()
 	camera.fov = FIELD_OF_VIEW
 	camera.global_position = Vector3(4.0, field.height_at(4.0, 13.0) + 1.62, 13.0)
 	camera.rotation = Vector3(deg_to_rad(-7.0), deg_to_rad(12.0), 0.0)

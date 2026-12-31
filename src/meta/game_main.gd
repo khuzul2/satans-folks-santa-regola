@@ -122,6 +122,10 @@ func _ready() -> void:
 	var journal: Journal = Journal.new()                 # last: at dawn the name and the confessional's lies are settled first
 	journal.name = "Journal"
 	add_child(journal)
+	var reader: JournalReader = JournalReader.new()       # after Journal: it hears what is written
+	reader.name = "JournalReader"
+	reader.main = self
+	add_child(reader)
 	_add_price_of_sin()
 	var back: bool = false
 	if saves != null:
@@ -362,6 +366,7 @@ func _settle() -> void:
 		await LivingFlames.prewarm(self)           # and the flames: candles, wax, forge sparks, the torch
 		await ColdBreath.prewarm(self)             # and the breath in the cold air
 		await HearthSmoke.prewarm(self)            # and the smoke over the roofs
+		await JournalReader.prewarm(self)          # and the journal in the hands
 		await DreamTown.prewarm(self, func(share: float) -> void: _load_progress(0.9 + 0.09 * share))   # and the dream village
 	Clock.hold(LOADING, false)
 	player.input.capture_mouse(true)
@@ -468,6 +473,7 @@ func _wire_menu() -> void:
 	if hud != null:
 		character_menu.opened.connect(func() -> void: hud.visible = false)
 		character_menu.closed.connect(func() -> void: hud.visible = true)
+	character_menu.opened.connect(_drop_journal)                # it draws and puts away what is in the hands
 	pause_menu.character_requested.connect(character_menu.open)
 	pause_menu.opened.connect(func() -> void: pause_menu.yard_button.disabled = _run_over() or visit.is_active())
 	pause_menu.yard_requested.connect(enter_yard)
@@ -475,6 +481,15 @@ func _wire_menu() -> void:
 	pause_menu.fights_requested.connect(_open_fights)
 	opening.stage_changed.connect(_on_stage)
 	pause_menu.new_valley_requested.connect(_on_new_valley)
+
+
+## The journal goes out of the hands at once: what follows takes them.
+func _drop_journal() -> void:
+	var reader: JournalReader = JournalReader.current()
+	if reader != null:
+		reader.abort()
+		if player != null and player.state_id == PlayerFsm.Id.READ:
+			player.request_state(PlayerFsm.Id.FREE)
 
 
 func _wire_opening() -> void:
@@ -532,6 +547,7 @@ func enter_yard() -> void:
 	_switching = true
 	pause_menu.blocked = true
 	talks.close(&"forced")
+	_drop_journal()
 	Game.state.dialogue = DialogueState.new()
 	await fade.fade_to(1.0, SWITCH_FADE_S)
 	if _run_over():                          # killed while the picture faded

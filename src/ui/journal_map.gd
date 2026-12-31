@@ -21,7 +21,6 @@ const PLACES_PATH: String = "res://assets/forged/journal/map_places.png"
 const LAND_SHADER: String = "res://shaders/journal_map_land.gdshader"
 const MARKS_SHADER: String = "res://shaders/journal_map_marks.gdshader"
 const HAND_SHADER: String = "res://shaders/journal_hand.gdshader"
-const FONT_PATH: String = "res://assets/ui/fonts/ebgaramond/EBGaramond-Italic[wght].ttf"
 const PONTIROL: StringName = &"stone_pontirol"
 const REGIONS: int = 128                        # as in the shader
 const INK_S: float = 1.5
@@ -32,11 +31,9 @@ const LAND_SPAN: Vector2 = Vector2(0.36, 1.0)
 const NAME_SPAN: Vector2 = Vector2(0.55, 0.92)
 const GUESS_GOES: Vector2 = Vector2(0.0, 0.40)
 const NAME_INK: Color = Color(0.133, 0.094, 0.071, 0.94)
-const TOLD_NAME: float = 0.50                   # how strong the name of a place is that he only knows from hearsay
+const TOLD_NAME: float = 0.68                   # how strong the name of a place is that he only knows from hearsay
 const LINE_STEP: float = 0.98                   # of the size of the letters
 const TILT_DEG: float = 1.3
-const LETTER_DEG: float = 2.4                   # how much a single letter leans out of its line
-const DRIES: float = 0.026                      # what one letter takes of the ink in the quill
 const QUILL_WEIGHT: int = 560                   # of the letters (400 = as printed): a quill cut for a pocket book writes broad
 
 
@@ -122,9 +119,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	_load_data()
-	_font = FontVariation.new()
-	_font.base_font = load(FONT_PATH)
-	_font.variation_opentype = {"wght": QUILL_WEIGHT}
+	_font = QuillHand.font(QUILL_WEIGHT)
 	_atlas = load(PLACES_PATH)
 	_land_ink = _ink_material(LAND_SHADER)
 	_land_ink.set_shader_parameter(&"ink_map", load(INK_PATH))
@@ -322,68 +317,28 @@ func _draw_names() -> void:
 func _name(spot: Spot, frame: Vector3, share: float, strong: float) -> void:
 	var fs: int = maxi(roundi(spot.name_cm * frame.z), 1)
 	var words: String = name_of(spot)
-	var letters: int = ceili(float(words.length()) * share)
-	var whim: int = hash(spot.key)
-	var full: float = 1.0                                              # what the quill still holds
+	var hand: QuillHand = QuillHand.new(hash(spot.key))
+	hand.letters = ceili(float(words.length()) * share)
+	var ink: Color = NAME_INK
+	ink.a *= strong
 	var y: float = 0.0
-	for line: String in _lines(words, spot.name_wrap * frame.z, fs):
+	for line: String in QuillHand.lines(_font, words, fs, PackedFloat32Array([spot.name_wrap * frame.z])):
 		var x: float = 0.0
 		if spot.name_align == "r":
-			x = -_wide(line, fs)
+			x = -QuillHand.wide(_font, line, fs)
 		elif spot.name_align == "c":
-			x = -_wide(line, fs) * 0.5
+			x = -QuillHand.wide(_font, line, fs) * 0.5
 		var at: Transform2D = Transform2D(deg_to_rad(spot.tilt), Vector2(frame.x, frame.y) + (spot.foot + spot.name_at) * frame.z)
-		for i: int in line.length():
-			if letters <= 0:
-				break
-			letters -= 1
-			whim += 1
-			var glyph: String = line[i]
-			if glyph == " " and full < 0.90:
-				full = 1.0
-			var ink: Color = NAME_INK
-			ink.a *= strong * full
-			full = maxf(full - DRIES, 0.70)
-			var lie: Vector2 = Vector2(x, y + (_whim(whim, 1) * 0.022 + _whim(floori(float(whim) / 5.0), 2) * 0.022) * float(fs))
-			_names.draw_set_transform_matrix(at * Transform2D(deg_to_rad(_whim(whim, 3) * LETTER_DEG), Vector2.ONE * (1.0 + _whim(whim, 4) * 0.035), 0.0, lie))
-			_names.draw_char(_font, Vector2.ZERO, glyph, fs, ink)
-			x += _font.get_char_size(line.unicode_at(i), fs).x + _whim(whim, 5) * 0.018 * float(fs)
-		letters -= 1
+		hand.write(_names, _font, line, at, x, y, fs, ink)
+		hand.letters -= 1
 		y += float(fs) * LINE_STEP
 	_names.draw_set_transform(Vector2.ZERO)
-
-
-## How wide a line stands on the page, written letter by letter.
-func _wide(line: String, fs: int) -> float:
-	var out: float = 0.0
-	for i: int in line.length():
-		out += _font.get_char_size(line.unicode_at(i), fs).x
-	return out
-
-
-## -1 to 1, always the same for the same letter of the same name: an unsteady hand, but not one that moves while he reads.
-static func _whim(letter: int, of_what: int) -> float:
-	return float(hash(Vector2i(letter, of_what)) & 0xFFFF) / 32767.5 - 1.0
 
 
 ## The place's name as it is written beside it.
 func name_of(spot: Spot) -> String:
 	var words: String = tr(spot.name_key)
 	return spot.name_text if words == spot.name_key else words
-
-
-func _lines(words: String, wide: float, fs: int) -> PackedStringArray:
-	var out: PackedStringArray = PackedStringArray()
-	var line: String = ""
-	for word: String in words.split(" ", false):
-		var longer: String = word if line.is_empty() else line + " " + word
-		if not line.is_empty() and _wide(longer, fs) > wide:
-			out.append(line)
-			line = word
-		else:
-			line = longer
-	out.append(line)
-	return out
 
 
 func _layer(ink: ShaderMaterial, drawing: Callable) -> Control:

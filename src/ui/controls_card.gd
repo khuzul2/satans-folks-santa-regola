@@ -24,6 +24,8 @@ const ROWS: Array[Dictionary] = [
 	{"label": &"CTRL_BANDAGE", "actions": [InputActions.BANDAGE], "tail": ""},
 	{"label": &"CTRL_CEDE", "actions": [InputActions.CEDE], "tail": ""},
 	{"label": &"CTRL_EXECUTE", "actions": [PlayerExecution.ACTION], "tail": ""},
+	{"label": &"CTRL_JOURNAL", "actions": [InputActions.JOURNAL], "tail": ""},
+	{"label": &"CTRL_MAP", "actions": [InputActions.MAP], "tail": ""},
 	{"label": &"CTRL_FIGHTS", "actions": [FightPanel.ACTION_FIGHTS], "tail": ""},
 	{"label": &"CTRL_TOGGLE", "actions": [FightPanel.ACTION_CONTROLS], "tail": ""},
 ]

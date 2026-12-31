@@ -18,4 +18,5 @@ const ID: StringName = &"journal"
 @export var places: Array[JournalPlace] = []
 @export var day_keys: Dictionary[StringName, StringName] = {}           # kind of line -> key
 @export var truth_found_keys: Dictionary[StringName, StringName] = {}   # truth id -> the line of the day it was found
+@export var date_keys: Dictionary[int, StringName] = {}                  # month -> "{day} October"
 @export var head_keys: Dictionary[StringName, StringName] = {}          # heading or standing word -> key

@@ -49,6 +49,7 @@ var last_solid_surface: StringName = &""
 var cue_log: Array[StringName] = []     # the last cues sent, for tests
 var last_hit_at_s: float = -1.0         # seconds from the press to the blow, for tests
 var guarding: bool = false             # BLOCK state: the guard is up
+var book_in_hands: bool = false        # M3-17: the journal is out; the weapon stays drawn by the rules and out of sight
 var riposte_left: float = 0.0          # seconds in which the next blow is a riposte (after a parry)
 var shove_phase: Phase = Phase.NONE    # the shove runs on its own small timeline
 var shove_t: float = 0.0
@@ -175,6 +176,16 @@ func put_away() -> bool:
 		return false
 	_unhand()
 	return true
+
+
+## The journal takes both hands (`on`), or gives them back with what was in them (`animate`: raised as a drawn weapon is).
+func hold_book(on: bool, animate: bool = true) -> void:
+	book_in_hands = on
+	_ensure_rig()
+	if on:
+		rig.unequip()
+	elif weapon != null and rig.weapon == null:
+		rig.equip(weapon, idle_pose(weapon), animate)
 
 
 ## Draws the weapon `id` of the loadout, or puts it away when it is the one in hand.
@@ -694,7 +705,7 @@ func idle_tick(delta: float, cmd: PlayerCommand) -> void:
 	riposte_left = maxf(riposte_left - delta, 0.0)
 	if chain_index >= 0 and _since_end > feel.chain_reset_s:
 		chain_index = -1
-	if weapon == null:
+	if weapon == null or book_in_hands:
 		_tick_bare(delta, cmd)
 		return
 	if phase != Phase.NONE:

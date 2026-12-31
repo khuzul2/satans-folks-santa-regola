@@ -192,6 +192,15 @@ func close(quick: bool = false) -> bool:
 	return true
 
 
+## Gone at once, with no move played (death, the yard, a dream): `closed` is emitted.
+func drop() -> void:
+	if state == State.AWAY:
+		return
+	if state == State.TURNING:
+		_finish_turn()
+	_put_away()
+
+
 ## Turns one leaf: 1 forward (from right to left), -1 back. The spread that lies open afterwards is the one of set_turn_textures(). False unless the book lies open.
 func turn(direction: int) -> bool:
 	if state != State.OPEN or direction == 0:

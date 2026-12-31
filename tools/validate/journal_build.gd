@@ -11,11 +11,12 @@ const TALKS_DIR: String = "res://content_src/dialogue"
 const RUMOURS_PATH: String = "res://content_src/rumours.json"
 const POIS_PATH: String = "res://content_src/world/pois.json"
 const SCRIPTS_DIR: String = "res://src"
-const HEADINGS: Array[String] = ["first", "next", "truths", "stories", "notes", "people", "days", "map", "spoken", "unspoken", "dead"]
+const HEADINGS: Array[String] = ["first", "next", "truths", "stories", "notes", "people", "days", "map", "spoken", "unspoken", "dead", "year"]
 const DAY_LINES: Array[String] = ["arrived", "met", "truth_spoken", "death_by_me", "death", "death_folk_by_me", "shadow", "named",
-		"place", "ill_news"]
+		"place"]
 const STATUSES: Array[String] = ["-2", "-1", "0", "1", "2"]
 const SUNS: Array[String] = ["1", "2", "3", "4", "5", "6"]
+const MONTHS: Array[String] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
 
 var tres: String = ""
 var journal_csv: String = ""
@@ -48,7 +49,7 @@ func build_journal(text: String) -> bool:
 	_dream = false
 	_box = false
 	_only(d, ["_comment", "status", "suns", "deeds_none", "deeds", "leads", "lead_none", "notes", "stories", "people", "places",
-			"days", "headings"], "the journal")
+			"days", "date", "headings"], "the journal")
 	var fields: Array[String] = []
 	fields.append("status_keys = %s" % _numbered(d, "status", STATUSES, "JOURNAL_STATUS"))
 	fields.append("suns_keys = %s" % _numbered(d, "suns", SUNS, "JOURNAL_SUNS"))
@@ -61,6 +62,7 @@ func build_journal(text: String) -> bool:
 	fields.append("people = %s" % _list("journal_person", _people(d)))
 	fields.append("places = %s" % _list("journal_place", _places(d)))
 	_days(d, fields)
+	fields.append("date_keys = %s" % _numbered(d, "date", MONTHS, "JOURNAL_DATE"))
 	var heads: Dictionary = d.get("headings", {}) if d.get("headings") is Dictionary else {}
 	_only(heads, HEADINGS, "`headings`")
 	var head_entries: Array[String] = []

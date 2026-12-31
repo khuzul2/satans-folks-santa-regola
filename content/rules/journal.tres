@@ -8,3 +8,6 @@ check_s = 0.25
 place_margin_m = 6.0
 body_seen_m = 20.0
 ordinary_kept = 40
+stone_near_m = 12.0
+read_walk_mps = 1.4
+read_fall_s = 0.35

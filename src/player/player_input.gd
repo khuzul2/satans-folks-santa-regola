@@ -10,6 +10,7 @@ const ACTIONS: Array[StringName] = [
 	InputActions.QUICK_NEXT, InputActions.QUICK_PREV,
 	InputActions.QUICK_1, InputActions.QUICK_2, InputActions.QUICK_3, InputActions.QUICK_4,
 	OffHand.ACTION_CYCLE, PlayerExecution.ACTION,
+	InputActions.JOURNAL, InputActions.MAP, InputActions.JOURNAL_NEXT, InputActions.JOURNAL_PREV,
 ]
 
 const SLOT_ACTIONS: Array[StringName] = [InputActions.QUICK_1, InputActions.QUICK_2, InputActions.QUICK_3, InputActions.QUICK_4]

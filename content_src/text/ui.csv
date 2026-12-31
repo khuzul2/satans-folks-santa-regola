@@ -103,6 +103,8 @@ CTRL_WHEEL,Next weapon
 CTRL_OFFHAND,Off hand: next item
 CTRL_DROP_LIGHT,Drop the light
 CTRL_BANDAGE,Bandage
+CTRL_JOURNAL,Journal
+CTRL_MAP,Map in the journal
 CTRL_CEDE,Cede
 CTRL_EXECUTE,Execute
 CTRL_FIGHTS,Choose a fight

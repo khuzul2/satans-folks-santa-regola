@@ -42,6 +42,14 @@ func physics_update(delta: float, cmd: PlayerCommand) -> int:
 			player.bandage_wanted = false
 			player.wounds.refuse_bandage()
 
+	# The journal (J) and the map in it (M): read in the world (M3-17).
+	if cmd.is_pressed(InputActions.JOURNAL) or cmd.is_pressed(InputActions.MAP):
+		var reader: JournalReader = JournalReader.current()
+		if reader != null:
+			reader.wanted_map = cmd.is_pressed(InputActions.MAP)
+			if player.request_state(PlayerFsm.Id.READ):
+				return PlayerFsm.NO_CHANGE
+
 	# A drawn bow, crossbow or throwing knife takes the attack press and the held block (M2-06).
 	if player.ranged.wants_aim(cmd, buffer) and player.request_state(PlayerFsm.Id.AIM):
 		return PlayerFsm.NO_CHANGE
@@ -52,7 +60,7 @@ func physics_update(delta: float, cmd: PlayerCommand) -> int:
 		return PlayerFsm.NO_CHANGE
 
 	# Block (held) and shove.
-	if cmd.is_held(InputActions.BLOCK) and player.request_state(PlayerFsm.Id.BLOCK):
+	if cmd.is_held(InputActions.BLOCK) and not player.guard_spent and player.request_state(PlayerFsm.Id.BLOCK):
 		return PlayerFsm.NO_CHANGE
 	if buffer.has(InputActions.SHOVE) and player.request_state(PlayerFsm.Id.SHOVE):
 		buffer.consume(InputActions.SHOVE)
