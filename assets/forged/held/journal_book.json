@@ -1,0 +1,73 @@
+{
+  "blend_shapes": [
+    "shut"
+  ],
+  "bones": 29,
+  "bounds": {
+    "max": [
+      0.1766,
+      0.0285,
+      0.1069
+    ],
+    "min": [
+      -0.1792,
+      -0.0132,
+      -0.1058
+    ],
+    "size": [
+      0.3558,
+      0.0417,
+      0.2126
+    ]
+  },
+  "budget_triangles": 12000,
+  "builder": "tools/forge/journal/journal.py",
+  "bytes": 629180,
+  "closed_m": [
+    0.1515,
+    0.2115,
+    0.0422
+  ],
+  "id": "journal_book",
+  "kind": "forged",
+  "leaf_at_m": [
+    0.0,
+    0.0055,
+    0.011,
+    0.017,
+    0.024,
+    0.033,
+    0.046,
+    0.065,
+    0.088,
+    0.113
+  ],
+  "leaf_slope_deg": [
+    60.301,
+    45.666,
+    31.824,
+    20.65,
+    12.651,
+    7.892,
+    5.93,
+    5.268,
+    4.706,
+    3.951
+  ],
+  "materials": [
+    "held_journal",
+    "page_right",
+    "page_left",
+    "leaf_front",
+    "leaf_back"
+  ],
+  "open_deg": 6.0,
+  "page_aspect": 0.7,
+  "page_m": [
+    0.14,
+    0.2
+  ],
+  "shut_deg": 90.0,
+  "source": "made: tools/forge/journal (CC0, no third-party geometry)",
+  "triangles": 9944
+}

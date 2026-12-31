@@ -317,6 +317,30 @@
         "assets/forged/textures/tex_held_buckler/normal.webp",
         "assets/forged/textures/tex_held_buckler/roughness.webp"
       ]
+    },
+    {
+      "id": "held_journal_book",
+      "source": "made",
+      "script": "tools/forge/journal/journal.py",
+      "builder": "tools/forge/journal/book.py, leather.py, paper.py, hands.py, leaf.py, moves.py, shade.py",
+      "recipe": "python3 tools/forge/journal/journal.py, paper.py, moves.py: boards, spine with four raised bands, gatherings, ties and a loose leaf on 2 x 10 joints built from measures of the time; dark calf with blind tooling, cut edges, rag paper from a wire mould, damp, foxing and creases painted by the script; both hands fitted to the book by least squares and baked as four moves at 60 rows a second; no third-party geometry or pictures",
+      "source_licence": "original (CC0)",
+      "purpose": "the player's journal, read in both hands (HeldBook, scenes/props/held/journal_book.tscn); its pages are drawn by shaders/held_page.gdshader",
+      "files": [
+        "assets/forged/held/journal_book.glb",
+        "assets/forged/held/journal_book.json",
+        "assets/forged/materials/held/mat_held_journal.tres",
+        "assets/forged/materials/held/mat_held_page.tres",
+        "assets/forged/textures/tex_held_journal/albedo.webp",
+        "assets/forged/textures/tex_held_journal/ao.webp",
+        "assets/forged/textures/tex_held_journal/normal.webp",
+        "assets/forged/textures/tex_held_journal/roughness.webp",
+        "assets/forged/textures/tex_held_page/albedo.webp",
+        "assets/forged/textures/tex_held_page/normal.webp",
+        "assets/forged/textures/tex_held_page/press.webp",
+        "assets/forged/textures/tex_held_page/surface.webp",
+        "assets/forged/fp_arms/fp_arms_journal.json"
+      ]
     }
   ]
 }
