@@ -33,5 +33,8 @@ by and gives them back. Look at them with `hands_film.tscn`: the real player in 
 top of `hands_film.gd`; without a graphics card about 1 min per run and 4 s per picture):
 `godot --fixed-fps 60 --path . res://tools/forge/craft/hands_film.tscn -- --out=DIR --size=640x360 --run=brew --place=inn --every=0.5`, or
 `--fixed-fps 30 ... --film=1` for `frame_####.jpg`.
+**Look at the wrists in numbers first**: `godot --headless --fixed-fps 60 ... --say=10 --from=1000 --to=1000` prints ten times a second how far each hand is from what it should
+hold and how many degrees its wrist is past its range (`FpWrist`); a picture hides a broken wrist, the number does not. A round thing (stick, vial, pot, arrow) is held by
+`CraftHands.round_hold`, which turns the hand round it to where the forearm comes from; what is left over the hand eases off by the `loose_deg` of `take`.
 
 **Pictures**: `godot --path . res://tools/forge/craft/pictures.tscn -- --out=DIR --size=1280x720 --frames-warmup=30 --shots=bench,...` (list at the top of `pictures.gd`).

@@ -180,6 +180,7 @@ func test_the_stick_writes_the_ring() -> void:
 	var worst: float = 0.0
 	var where: String = ""
 	var seen: int = 0
+	var bent: float = 0.0
 	var t: RiteTuning = Rites.tuning()
 	for i: int in range(roundi(t.scratch_s / DT) - 10):
 		await _tree.physics_frame
@@ -198,7 +199,9 @@ func test_the_stick_writes_the_ring() -> void:
 				worst = off
 				where = "%.2f drawn" % work.drawn
 			seen += 1
+			bent = maxf(bent, FpWrist.excess(work.hands.bend_of(&"r")))
 	assert_true(seen > 200, "the ring was drawn: %d" % seen)
+	assert_true(bent < 25.0, "and no wrist is broken: %.0f degrees past its range" % bent)
 	assert_true(worst < 0.06, "its point is where the furrow grows: %.3f m off at %s" % [worst, where])
 	await _frames(16)
 	_press(false)

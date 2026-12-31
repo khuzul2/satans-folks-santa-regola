@@ -192,7 +192,7 @@ func _hand(delta: float, side: StringName, key: StringName, grip: Transform3D, p
 	var pole: Vector3 = elbow if elbow != Vector3.ZERO else view.pole_right
 	if side == L:
 		pole.x = -pole.x
-	hands.take(delta, side, key, bench.global_transform * grip, pose, seconds / _rate, lift, pole)
+	hands.take(delta, side, key, bench.global_transform * grip, pose, seconds / _rate, lift, pole, view.pinch_loose_deg if pose == &"pinch" else CraftHands.HOLD_SLACK_DEG)
 
 
 func _once(what: StringName) -> bool:
@@ -263,7 +263,7 @@ func _bowl() -> Vector3:
 ## The herb in one hand, the wax or the honey in the other: over the bowl, into it, and the hands take mortar and pestle.
 func _gather(delta: float) -> void:
 	_move(delta, things.mortar, &"work", Transform3D(Basis.IDENTITY, view.mortar_at), 0.6)
-	_move(delta, things.pan, &"seat", Transform3D(Basis.IDENTITY, things.seat()), 0.5)
+	_move(delta, things.pan, &"seat", _seated(), 0.5)
 	var leaning: Transform3D = _at(things.mortar) * things.rest_of(things.pestle)
 	_drop_in(delta, R, 0.0)
 	_drop_in(delta, L, 0.38)
@@ -439,7 +439,12 @@ func _empty_mortar(delta: float) -> void:
 	things.crumbs(_c > 0.68 and _c < 1.24, _at(things.mortar) * Vector3(0.058, 0.108, 0.0), _ground_colour())
 	if _c > 0.7 and _once(&"meal"):
 		_sound(&"cue_brew_grind_fine", _pan_middle())
-	_move(delta, things.pan, &"seat", Transform3D(Basis.IDENTITY, things.seat()), 0.4)
+	_move(delta, things.pan, &"seat", _seated(), 0.4)
+
+
+## The pan on the coals, its handle where the wrist likes it.
+func _seated() -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, deg_to_rad(view.seat_yaw_deg)), things.seat())
 
 
 func _pan_middle() -> Vector3:
@@ -456,13 +461,13 @@ func _heat(delta: float) -> void:
 	var stirred: float = view.pan_swirl_m * (0.55 + 0.45 * sin(_time * 0.9)) * smoothstep(0.0, 1.0, _c)
 	_swirl += delta * 3.6
 	var way: Vector3 = Vector3(cos(_swirl), 0.0, sin(_swirl)) * stirred
-	_move(delta, things.pan, &"seat", Transform3D(_lean_to(way, way.length() * 3.0), things.seat() + way), 0.4)
+	_move(delta, things.pan, &"seat", Transform3D(_lean_to(way, way.length() * 3.0) * _seated().basis, things.seat() + way), 0.4)
 	_hand(delta, R, &"pan", _pan_grip(), &"pan_handle", 0.4)
 	_rest(delta, L)
 
 
 func _reach_vessel(delta: float) -> void:
-	_move(delta, things.pan, &"seat", Transform3D(Basis.IDENTITY, things.seat()), 0.3)
+	_move(delta, things.pan, &"seat", _seated(), 0.3)
 	_hand(delta, R, &"pan", _pan_grip(), &"pan_handle", 0.4)
 	_hand(delta, L, &"vessel", _vessel_grip(), _vessel_pose(), 0.48, 0.04)
 
@@ -491,9 +496,9 @@ func _bring(delta: float) -> void:
 	_move(delta, _vessel, &"fetch", _pour_place(), 0.62, 0.03)
 	_hand(delta, L, &"vessel", _vessel_grip(), _vessel_pose(), 0.3)
 	if _c < 0.28:
-		_move(delta, things.pan, &"seat", Transform3D(Basis.IDENTITY, things.seat()), 0.3)
+		_move(delta, things.pan, &"seat", _seated(), 0.3)
 	elif _c < 0.74:
-		_move(delta, things.pan, &"lift", Transform3D(Basis(Vector3.BACK, 0.04), things.seat() + Vector3(0.0, 0.075, 0.02)), 0.5)
+		_move(delta, things.pan, &"lift", Transform3D(Basis(Vector3.BACK, 0.04) * _seated().basis, things.seat() + Vector3(0.0, 0.075, 0.02)), 0.5)
 	else:
 		_move(delta, things.pan, &"over", _pan_over(deg_to_rad(view.pour_ready_deg)), 0.78, 0.02)
 	_hand(delta, R, &"pan", _pan_grip(), &"pan_handle", 0.4)
@@ -517,7 +522,7 @@ func _close(delta: float) -> void:
 	if _c < 0.34:
 		_move(delta, things.pan, &"over", _pan_over(deg_to_rad(lerpf(view.pour_ready_deg * 0.5, view.pour_tip_deg, _tipped))), 0.6)
 	else:
-		_move(delta, things.pan, &"seat_again", Transform3D(Basis.IDENTITY, things.seat()), 0.62, 0.05)
+		_move(delta, things.pan, &"seat_again", _seated(), 0.62, 0.05)
 	var pocket: bool = _c > 2.12
 	if pocket:
 		_move(delta, _vessel, &"pocket", Transform3D(Basis(Vector3.RIGHT, 0.25), view.pocket_at), 0.6, 0.05)
@@ -526,6 +531,7 @@ func _close(delta: float) -> void:
 	_hand(delta, L, &"vessel", _vessel_grip(), _vessel_pose(), 0.3)
 	var closed: Transform3D = _at(_vessel) * (_closed_at())
 	var closer: Transform3D = _at(_closer)
+	reaching = smoothstep(0.86, 1.30, _c) * (1.0 - smoothstep(1.44, 1.90, _c))
 	if _c > 1.90:
 		closer = _move(delta, _closer, &"press", closed, 0.13)
 		if _c > 1.99 and _once(&"cork"):
@@ -626,7 +632,7 @@ func leave(delta: float, seconds: float) -> void:
 		_hand(delta, side, &"gone", bench.global_transform.affine_inverse() * _out_of_sight(side), &"relaxed", seconds, 0.0)
 		if _brought.get(side) != null:
 			_brought[side].visible = false
-	_move(delta, things.pan, &"seat_left", Transform3D(Basis.IDENTITY, things.seat()), seconds * 1.2)
+	_move(delta, things.pan, &"seat_left", _seated(), seconds * 1.2)
 	_move(delta, things.mortar, &"left", Transform3D(Basis.IDENTITY, view.mortar_back_at if _mortar_back else view.mortar_at), seconds * 1.2)
 	if things.pestle != null and _ways[things.pestle].key != &"lay":
 		_move(delta, things.pestle, &"lean_left", _at(things.mortar) * things.rest_of(things.pestle), seconds * 1.2)

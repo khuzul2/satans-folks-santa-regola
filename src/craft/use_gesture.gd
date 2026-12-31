@@ -28,6 +28,9 @@ const POT_UP: Vector3 = Vector3(0.80, 0.58, 0.10)
 const DRESS_POT: Vector3 = Vector3(-0.030, -0.130, -0.50)      # held across, his own forearm before him
 const DRINK_FROM: Vector3 = Vector3(0.055, -0.120, -0.33)     # of the vial's mouth, before he drinks...
 const MOUTH_AT: Vector3 = Vector3(0.010, -0.105, -0.115)      # ...and when he does
+## How far a hand may turn off its hold for the wrist's sake (CraftHands.take), degrees; what is not named: HOLD_LOOSE_DEG.
+const LOOSE_DEG: Dictionary[StringName, float] = {&"dip": 70.0, &"dip_again": 70.0, &"rub": 60.0, &"rub_again": 60.0, &"down": 120.0}
+const HOLD_LOOSE_DEG: float = 16.0
 const COAT_SHADER: String = "res://shaders/craft_coat.gdshader"
 
 var kind: Kind = Kind.DRINK
@@ -41,6 +44,8 @@ var _length: float = 2.0
 var _clock: float = 0.0
 var _vessel: Node3D
 var _pot: bool = false
+var _rounded: StringName = &""                                 # the hand whose next hold is a round one: its elbow goes where that wants it
+var _on: Transform3D = Transform3D.IDENTITY                   # the hand's grip on the vessel, the vessel's frame
 var _weapon: Node3D
 var _fist: StringName = FIST
 var _stroke: Vector2 = Vector2(0.1, 0.4)
@@ -173,7 +178,10 @@ func _take(delta: float, side: StringName, key: StringName, at: Transform3D, pos
 	var pole: Vector3 = POLE
 	if side == L:
 		pole.x = -pole.x
-	hands.take(delta, side, key, _eye() * at, pose, seconds, lift, pole)
+	if _rounded == side:
+		pole = hands.pole_of(side)
+		_rounded = &""
+	hands.take(delta, side, key, _eye() * at, pose, seconds, lift, pole, LOOSE_DEG[key] if LOOSE_DEG.has(key) else HOLD_LOOSE_DEG)
 
 
 func _follow(delta: float) -> void:
@@ -195,14 +203,15 @@ func _follow(delta: float) -> void:
 func _go(delta: float) -> void:
 	for side: StringName in FpArms.SIDES:
 		var pose: StringName = _vessel_pose() if side == _vessel_side() else ((_fist if kind == Kind.BLADE else &"pinch") if side == R else &"relaxed")
-		hands.take(delta, side, &"down", _below(side), pose, _length * (1.0 - OUT_AT) + 0.06, 0.0, POLE * Vector3(1.0 if side == R else -1.0, 1.0, 1.0))
+		hands.take(delta, side, &"down", _below(side), pose, _length * (1.0 - OUT_AT) + 0.06, 0.0, POLE * Vector3(1.0 if side == R else -1.0, 1.0, 1.0),
+				LOOSE_DEG[&"down"])
 	if _stream != null:
 		_stream.run(delta, false, Vector3.ZERO, Vector3.ZERO)
 	_carry()
 	if _coat != null and kind != Kind.DRESS:
 		var at: Transform3D = hands.grip_of(R)
 		_coat.set_shader_parameter(&"fist", at.origin)
-		_coat.set_shader_parameter(&"axis", at.basis.y)
+		_coat.set_shader_parameter(&"axis", at.basis.y * (-1.0 if kind == Kind.SHOT and _pot else 1.0))
 		_coat.set_shader_parameter(&"across", at.basis.x)
 
 
@@ -216,12 +225,20 @@ func _vessel_pose() -> StringName:
 	return &"mortar_hold" if _pot else &"vial_hold"
 
 
-## The hand's grip on the vessel, the vessel's frame.
-func _on_vessel() -> Transform3D:
-	var out: float = 1.0 if _vessel_side() == R else -1.0
-	if _pot:
-		return Transform3D(Basis(Vector3(0.0, 0.0, -out), Vector3.UP, Vector3(out, 0.0, 0.0)), Vector3(_view.pot_radius * out, 0.030, 0.0))
-	return CraftHands.frame(_view.vial_grip_at, Vector3.UP, Vector3(out, 0.0, 0.35))
+## The hand's grip on the vessel that stands at `stood` (the frame of the look), the same frame: round it as the forearm comes.
+func _held_vessel(stood: Transform3D) -> Transform3D:
+	var side: StringName = _vessel_side()
+	var centre: Vector3 = stood * (Vector3(0.0, 0.030, 0.0) if _pot else _view.vial_grip_at)
+	var grip: Transform3D = _round(side, centre, stood.basis.y, _view.pot_radius if _pot else 0.0)
+	_on = stood.affine_inverse() * grip
+	return grip
+
+
+## Round a thing, the frame of the look.
+func _round(side: StringName, centre: Vector3, along: Vector3, radius: float = 0.0) -> Transform3D:
+	var eye: Transform3D = _eye()
+	_rounded = side
+	return eye.affine_inverse() * hands.round_hold(side, eye * centre, eye.basis * along, POLE * Vector3(1.0 if side == R else -1.0, 1.0, 1.0), radius)
 
 
 ## The vessel stands at `at` (the frame of the look) with its mouth towards `up`, turned about it by `yaw`.
@@ -231,12 +248,13 @@ func _stand_vessel(at: Vector3, up: Vector3, yaw: float = 0.0) -> Transform3D:
 
 ## What the hands hold goes with them.
 func _carry() -> void:
-	_vessel.global_transform = hands.grip_of(_vessel_side()) * _on_vessel().affine_inverse()
+	_vessel.global_transform = hands.grip_of(_vessel_side()) * _on.affine_inverse()
 	if _weapon != null:
 		_weapon.global_transform = hands.grip_of(R) * Transform3D(Basis.IDENTITY, Vector3(0.0, -_hold_up, 0.0))
 	if _shot != null:
-		# built with its point at the origin and its feathers to +Z; the thumb is on the side of the point
-		_shot.global_transform = hands.grip_of(R) * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.0, _shot_grip_m(), 0.0))
+		# built with its point at the origin and its feathers to +Z; the thumb is on the side of the point, or of the feathers when it is dipped from above
+		var to: float = -1.0 if _pot else 1.0
+		_shot.global_transform = hands.grip_of(R) * Transform3D(Basis(Vector3.RIGHT, PI * 0.5 * to), Vector3(0.0, _shot_grip_m() * to, 0.0))
 
 
 ## The fingers hold the shaft so far from its point.
@@ -262,24 +280,24 @@ func _blade(delta: float, t: float) -> void:
 ## The vessel in the left hand along `held`, from `stroke.x` to `stroke.y` of the hand's grip.
 func _treat(delta: float, t: float, held: Transform3D, stroke: Vector2, what: Node3D) -> void:
 	if t < 0.25:
-		_take(delta, L, &"shown", _stand_vessel(SHOWN_AT, Vector3(0.22, 1.0, 0.20)) * _on_vessel(), _vessel_pose(), 0.40, 0.03)
+		_take(delta, L, &"shown", _held_vessel(_stand_vessel(SHOWN_AT, Vector3(0.22, 1.0, 0.20))), _vessel_pose(), 0.40, 0.03)
 		_carry()
 		return
 	var s: float = clampf((t - 0.33) / (OUT_AT - 0.35), 0.0, 1.0)
-	var there: float = 0.5 - 0.5 * cos(TAU * s * (1.0 if _pot else 0.5))
+	var there: float = 0.5 - 0.5 * cos(TAU * s * (0.78 if _pot else 0.5))
 	var along: float = lerpf(stroke.x, stroke.y, there)
 	var on_it: Vector3 = held * Vector3(0.0, along, 0.0)
 	var flat: Vector3 = held.basis.z
 	var way: Vector3 = held.basis.y
 	var stood: Transform3D
 	if _pot:
-		# its mouth against the steel, the bottom away from it and towards the hand
-		var up: Vector3 = (-flat * 0.80 + way * 0.42 + held.basis.x * 0.42).normalized()
-		stood = _stand_vessel(on_it + flat * 0.012 - up * 0.058, up, 0.4)
+		# its mouth against the near edge of the steel, on its side: no wrist holds it upside down
+		var up: Vector3 = (-flat * 0.35 + way * 0.50 + held.basis.x * 0.70).normalized()
+		stood = _stand_vessel(on_it + flat * 0.022 - up * 0.058, up, 0.4)
 	else:
-		var tip: Vector3 = Vector3(0.62, -0.42 - 0.25 * s, 0.05)
+		var tip: Vector3 = Vector3(0.78, -0.12 - 0.20 * s, 0.05)
 		stood = _stand_vessel(on_it + flat * 0.070 - tip.normalized() * 0.096, tip)
-	_take(delta, L, &"vessel", stood * _on_vessel(), _vessel_pose(), 0.30, 0.02)
+	_take(delta, L, &"vessel", _held_vessel(stood), _vessel_pose(), 0.30, 0.02)
 	_carry()
 	if s > 0.0:
 		_spread = maxf(_spread, along)
@@ -300,30 +318,30 @@ func _treat(delta: float, t: float, held: Transform3D, stroke: Vector2, what: No
 ## The head of an arrow or a bolt in the pot, turned in it, out, and in again; or under the vial.
 func _dip(delta: float, t: float) -> void:
 	if not _pot:
-		var held: Transform3D = CraftHands.frame(ARROW_GRIP, ARROW_ALONG, Vector3(0.05, 1.0, 0.35))
+		var held: Transform3D = _round(R, ARROW_GRIP, ARROW_ALONG)
 		_take(delta, R, &"shaft", held, &"pinch", 0.44)
 		_treat(delta, t, held, Vector2(_shot_grip_m() - 0.075, _shot_grip_m() - 0.012), _shot)
 		return
 	var tipped: float = smoothstep(0.18, 0.34, t)                             # upright first: he sees what it is
 	var up: Vector3 = POT_UP.normalized()
 	var stood: Transform3D = _stand_vessel(SHOWN_AT.lerp(POT_AT, tipped), Vector3(0.2, 1.0, 0.2).lerp(up, tipped))
-	_take(delta, L, &"vessel", stood * _on_vessel(), _vessel_pose(), 0.42)
+	_take(delta, L, &"vessel", _held_vessel(stood), _vessel_pose(), 0.42)
 	var mouth: Vector3 = _stand_vessel(POT_AT, up) * Vector3(0.0, 0.0555, 0.0)
 	var s: float = clampf((t - 0.28) / (OUT_AT - 0.28), 0.0, 1.0)
 	var deep: float = smoothstep(0.0, 0.18, s) * (1.0 - smoothstep(0.38, 0.52, s)) + smoothstep(0.52, 0.66, s) * (1.0 - smoothstep(0.84, 1.0, s))
 	var point: Vector3 = mouth + up * lerpf(0.055, -0.034, deep)
 	point += Vector3(0.0, cos(_clock * 11.0), sin(_clock * 11.0)) * 0.007 * deep
-	_take(delta, R, &"shaft", CraftHands.frame(point + up * _shot_grip_m(), -up, Vector3(0.0, 1.0, 0.45)), &"pinch", 0.44)
+	_take(delta, R, &"shaft", _round(R, point + up * _shot_grip_m(), up), &"pinch", 0.44)
 	_carry()
 	if s > 0.12:
 		var at: Transform3D = hands.grip_of(R)
-		_coat_on(_shot, at.origin, at.basis.y, at.basis.x, _shot_grip_m() - 0.034, _shot_grip_m() + 0.02)
+		_coat_on(_shot, at.origin, -at.basis.y, at.basis.x, _shot_grip_m() - 0.034, _shot_grip_m() + 0.02)
 
 
 ## Two fingers take the paste out of the pot and draw it along the hurt arm, twice.
 func _dress(delta: float, t: float) -> void:
 	var stood: Transform3D = _stand_vessel(DRESS_POT, Vector3(0.28, 1.0, 0.24))
-	_take(delta, L, &"vessel", stood * _on_vessel(), _vessel_pose(), 0.40)
+	_take(delta, L, &"vessel", _held_vessel(stood), _vessel_pose(), 0.40)
 	var again: bool = t >= 0.52
 	var from: float = 0.64 if again else 0.32
 	if t < from:
@@ -351,7 +369,7 @@ func _drink(delta: float, t: float) -> void:
 	var s: float = smoothstep(0.34, 0.60, t)
 	var up: Vector3 = Vector3(-0.16, 1.0, 0.10).lerp(Vector3(-0.06, -0.40, 0.92), s)
 	var stood: Transform3D = _stand_vessel(DRINK_FROM.lerp(MOUTH_AT, smoothstep(0.28, 0.50, t)) - up.normalized() * 0.096, up)
-	_take(delta, R, &"vessel", stood * _on_vessel(), _vessel_pose(), 0.42)
+	_take(delta, R, &"vessel", _held_vessel(stood), _vessel_pose(), 0.42)
 	_level(lerpf(0.66, 0.02, smoothstep(0.42, 0.78, t)))
 	_carry()
 

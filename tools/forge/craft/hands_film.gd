@@ -91,16 +91,27 @@ func _words() -> String:
 	if _bench != null and _bench.session != null and is_instance_valid(_bench.session) and _bench.session.brew != null:
 		var b: Brew = _bench.session.brew
 		var hands: CraftHands = _bench.session.hands
-		var gaps: String = " ".join(FpArms.SIDES.map(func(s: StringName) -> String: return "%s %.3f %s" % [s, hands.arms.sides[s].grip_gap, hands.key_of(s)])) if hands != null else ""
+		var gaps: String = _arms(hands)
 		return "%s %s %.2f fine %.2f heat %.2f fill %.2f gaps %s" % [b.step_id(), Brew.Stage.keys()[b.stage], b.clock, b.fine, b.heat, b.fill, gaps]
 	var work: RiteWork = RiteWork.current()
 	if work != null and work.hands != null:
-		return "%s %s drawn %.2f %s gaps l %.3f r %.3f" % [_acts, RiteWork.Kind.keys()[work.kind], work.drawn, RiteRun.Flame.keys()[_site.circle.flame],
-				work.hands.arms.sides[&"l"].grip_gap, work.hands.arms.sides[&"r"].grip_gap]
+		return "%s %s drawn %.2f %s gaps %s" % [_acts, RiteWork.Kind.keys()[work.kind], work.drawn, RiteRun.Flame.keys()[_site.circle.flame], _arms(work.hands)]
 	var use: UseGesture = _player.get_parent().get_node_or_null(^"UseGesture") as UseGesture
 	if use != null and use.hands != null:
-		return "%s %s gaps l %.3f r %.3f" % [_acts, UseGesture.Kind.keys()[use.kind], use.hands.arms.sides[&"l"].grip_gap, use.hands.arms.sides[&"r"].grip_gap]
+		return "%s %s gaps %s" % [_acts, UseGesture.Kind.keys()[use.kind], _arms(use.hands)]
 	return "%s" % [_acts]
+
+
+## Each arm: how far its hand is from where it should be, what it is at, and how far its wrist is bent past what a wrist can (FpWrist, degrees).
+func _arms(hands: CraftHands) -> String:
+	var out: String = ""
+	if hands == null:
+		return out
+	for s: StringName in FpArms.SIDES:
+		var a: FpArms.ArmSide = hands.arms.sides[s]
+		var bend: Vector3 = hands.bend_of(s)
+		out += "%s %.3f %s bent %.0f (%.0f %.0f %.0f)  " % [s, a.grip_gap, hands.key_of(s), FpWrist.excess(bend), bend.x, bend.y, bend.z]
+	return out
 
 
 func _frames(n: int) -> void:

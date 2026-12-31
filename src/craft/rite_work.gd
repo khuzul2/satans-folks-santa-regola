@@ -13,6 +13,10 @@ const L: StringName = &"l"
 const ROOT: String = "res://scenes/props/craft/mandrake_root.tscn"
 const STICK: String = "res://scenes/props/craft/ring_stick.tscn"
 const SPILL: String = "res://scenes/props/craft/candle_spill.tscn"
+## How far each hold may turn for the wrist's sake (CraftHands.take), degrees; what is not named is a fist round something.
+const LOOSE_DEG: Dictionary[StringName, float] = {&"dig": 45.0, &"linger": 70.0, &"brace": 70.0, &"wait": 60.0, &"spill": 45.0, &"spill_away": 120.0,
+		&"stick": 30.0, &"gone": 120.0}
+const STICK_FLAT: float = 0.62                    # the stick is never flatter: so much of its length on the ground
 const SPILL_S: float = 1.42                       # the lighting of the candle, whole
 const SLEEVE_M: float = 0.075                     # half the width of the sleeve where it ends
 const SLEEVE_BACK_M: float = 0.16
@@ -27,6 +31,7 @@ var player: Player
 var kind: Kind = Kind.NONE
 var over: bool = false                            # nothing left to do: the state may go
 var hands: CraftHands
+var _rounded: bool = false                       # the next hold of the right hand is a round one: its elbow goes where that wants it
 var aside: HandsAside = HandsAside.new()
 var frame: Transform3D = Transform3D.IDENTITY     # the ground at the work's middle; -Z away from the player
 var drawn: float = 0.0                            # SCRATCH: how much of the ring is there
@@ -340,11 +345,21 @@ func _out_of_sight(side: StringName) -> Transform3D:
 	return _shoulders() * CraftHands.frame(Vector3(0.24 * out, -0.42, -0.10), Vector3(-0.4 * out, 0.2, -1.0), Vector3(out, 0.6, 0.0))
 
 
-func _hand(delta: float, side: StringName, key: StringName, grip: Transform3D, pose: StringName, seconds: float, lift: float = 0.04) -> void:
+func _hand(delta: float, side: StringName, key: StringName, grip: Transform3D, pose: StringName, seconds: float, lift: float = 0.04,
+		loose_deg: float = CraftHands.HOLD_SLACK_DEG) -> void:
 	var pole: Vector3 = _tuning.pole_right
 	if side == L:
 		pole.x = -pole.x
-	hands.take(delta, side, key, grip, pose, seconds, lift, pole)
+	elif _rounded:
+		pole = hands.pole_of(R)
+		_rounded = false
+	hands.take(delta, side, key, grip, pose, seconds, lift, pole, LOOSE_DEG[key] if LOOSE_DEG.has(key) else loose_deg)
+
+
+## The right hand round a stick, a spill, a candle, a root (CraftHands.round_hold), world.
+func _round(centre: Vector3, along: Vector3) -> Transform3D:
+	_rounded = true
+	return hands.round_hold(R, centre, along, _tuning.pole_right)
 
 
 func _once(what: StringName) -> bool:
@@ -576,19 +591,19 @@ func _scratch(delta: float) -> void:
 	var long: float = _tuning.stick_grip_m
 	var reach: float = minf(_tuning.stick_hand_m, away - 0.05)
 	var side: float = _tuning.stick_side_m
-	var most: float = reach + sqrt(maxf(pow(long * 0.86, 2.0) - side * side, 0.04))
+	var most: float = reach + sqrt(maxf(pow(long * STICK_FLAT, 2.0) - side * side, 0.04))
 	if away > most:                                                           # he is not there yet: the point waits in the air before him
 		tip_at -= out * (away - most)
 		tip_at.y += minf(away - most, 0.4) * 0.5
 	var gap: Vector3 = body + out * reach + beside * side - Vector3(tip_at.x, 0.0, tip_at.z)
-	var flat: float = minf(gap.length(), long * 0.86)
+	var flat: float = minf(gap.length(), long * STICK_FLAT)
 	var grip: Vector3 = tip_at + gap.normalized() * flat + Vector3.UP * sqrt(maxf(long * long - flat * flat, 0.01))
-	# held as a poker is: the thumb towards the point
-	var held: Transform3D = CraftHands.frame(grip, tip_at - grip, beside + Vector3(0.0, 0.35, 0.0))
+	# held as a walking stick is: the thumb away from the point
+	var held: Transform3D = _round(grip, grip - tip_at)
 	_hand(delta, R, &"stick", held, &"fist_23", 0.45, 0.0)
 	# the stick is in the fist; its point is where the furrow grows
 	var shown: Transform3D = hands.grip_of(R)
-	var axis: Vector3 = (shown.origin - tip_at).normalized() if hands.arrived(R) else -shown.basis.y
+	var axis: Vector3 = (shown.origin - tip_at).normalized() if hands.arrived(R) else shown.basis.y
 	_stick.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, axis)), shown.origin - axis * long)
 	_hand(delta, L, &"gone", _out_of_sight(L), &"relaxed", 0.4, 0.0)
 
@@ -609,15 +624,16 @@ func lay(what: Node3D, at: Transform3D) -> void:
 
 func _from_pocket() -> Transform3D:
 	var eye: Transform3D = CraftHands.shoulders_of(player.camera.get_global_transform_interpolated(), Vector3.ZERO)
-	return Transform3D(thing_at.basis, eye * Vector3(0.26, -0.62, -0.22))
+	return Transform3D(thing_at.basis, eye * Vector3(0.28, -0.46, 0.16))
 
 
 func _thing_grip() -> Transform3D:
 	if candle != null:
 		var up: Transform3D = _way.at
-		return CraftHands.frame(up * Vector3(0.0, _tuning.candle_grip_m, 0.0), up.basis.y, player.global_basis * Vector3(1.0, 0.0, 0.35))
+		return _round(up * Vector3(0.0, _tuning.candle_grip_m, 0.0), up.basis.y)
 	var mark: Node3D = thing.get_node_or_null(^"Grip") as Node3D
-	return _way.at * (mark.transform if mark != null else Transform3D.IDENTITY)
+	var stalks: Transform3D = _way.at * (mark.transform if mark != null else Transform3D.IDENTITY)
+	return _round(stalks.origin, stalks.basis.y)
 
 
 func _lay(delta: float) -> void:
@@ -634,7 +650,8 @@ func _lay(delta: float) -> void:
 	var set_at: float = _tuning.lay_wait_s + _tuning.lay_s
 	if _clock < set_at + 0.06:
 		if _told.has(&"held"):
-			_hand(delta, R, &"thing", _thing_grip(), pose, 0.05, 0.0)
+			# out of the pocket the hand has it as it can; when it lies, as it should
+			_hand(delta, R, &"thing", _thing_grip(), pose, 0.05, 0.0, lerpf(90.0, CraftHands.HOLD_SLACK_DEG, smoothstep(0.35, 0.85, _way.share)))
 		else:
 			_told[&"held"] = true
 			hands.place(R, _thing_grip(), pose)
@@ -702,7 +719,7 @@ func _light(delta: float, c: float) -> void:
 		key = &"spill_away"
 		seconds = 0.4
 		grip = _out_of_sight(R).origin
-	var held: Transform3D = CraftHands.frame(grip, up, turn * Vector3(0.75, 0.55, 0.35))
+	var held: Transform3D = _round(grip, up)
 	if not _spill.visible:
 		hands.place(R, Transform3D(held.basis, _out_of_sight(R).origin))
 	_hand(delta, R, key, held, &"pinch", seconds, 0.0)
@@ -800,7 +817,7 @@ func _carry_on(_delta: float) -> void:
 		_hold_root()
 	if _stick != null and _stick.visible:
 		var shown: Transform3D = hands.grip_of(R)
-		_stick.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, -shown.basis.y)), shown.origin + shown.basis.y * _tuning.stick_grip_m)
+		_stick.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, shown.basis.y)), shown.origin - shown.basis.y * _tuning.stick_grip_m)
 	if _spill != null and _spill.visible:
 		var held: Transform3D = hands.grip_of(R)
 		_spill.global_transform = Transform3D(held.basis, held.origin - held.basis.y * _tuning.spill_held_m)

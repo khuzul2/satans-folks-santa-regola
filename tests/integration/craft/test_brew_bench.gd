@@ -7,6 +7,9 @@ var taken: Array[StringName] = []
 var finished: Array = []
 var lack: Dictionary[StringName, int] = {}
 var recipes: Dictionary[StringName, RecipeDef] = {}
+var bent_for: Dictionary[StringName, int] = {&"l": 0, &"r": 0}
+var longest_bent: int = 0
+var bent_at: String = ""
 
 
 func _set_up() -> void:
@@ -104,7 +107,20 @@ func _work(until: Callable = Callable()) -> void:
 						cmd.held[InputActions.INTERACT] = true
 		player.feed(cmd)
 		await frames(1)
+		_watch_wrists(brew)
 	fail("the brew never ended")
+
+
+## How far past what a wrist can (FpWrist) one was bent for longest, on a hold or on its way, and where.
+func _watch_wrists(brew: Brew) -> void:
+	if bench.session == null or bench.session.hands == null:
+		return
+	for s: StringName in FpArms.SIDES:
+		var past: bool = FpWrist.excess(bench.session.hands.bend_of(s)) > 30.0
+		bent_for[s] = bent_for[s] + 1 if past else 0
+		if bent_for[s] > longest_bent:
+			longest_bent = bent_for[s]
+			bent_at = "%s, %s at %s" % [s, brew.step_id(), bench.session.hands.key_of(s)]
 
 
 func test_the_list_names_what_is_lacking_and_closes_without_a_thing_changed() -> void:
@@ -139,6 +155,7 @@ func test_a_whole_brew_takes_the_inputs_once_the_grinding_is_done_and_gives_the_
 	assert_eq(player.head.rotation.x, pitch)
 	await _work()
 	assert_eq(finished, [[&"rec_poultice", 0]])
+	assert_true(longest_bent < 15, "no wrist is broken: %d ticks, %s" % [longest_bent, bent_at])
 	assert_eq(taken.size(), 1)
 	assert_true(bench.session.line.is_showing(), "a line says what was made")
 	assert_true(bench.session.line.layer > (load(MotionBlurTuning.PATH) as MotionBlurTuning).layer, "and nothing that moves smears it")

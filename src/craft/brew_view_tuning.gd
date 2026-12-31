@@ -22,7 +22,7 @@ const PATH: String = "res://content/rules/brew_view.tres"
 @export var seat_height: float = 0.108                      ## the pan over the coals, if the dish names no PanSeat
 @export var vial_at: Vector3 = Vector3(-0.19, 0.0, -0.045)
 @export var pot_at: Vector3 = Vector3(-0.265, 0.0, -0.10)
-@export var lid_at: Vector3 = Vector3(-0.035, 0.0, -0.10)   ## the pot's lid beside it, from the pot
+@export var lid_at: Vector3 = Vector3(0.105, 0.0, 0.080)   ## the pot's lid before it, from the pot: where the right hand reaches it
 @export var pour_at: Vector3 = Vector3(-0.02, 0.0, 0.10)    ## where the left hand holds the vessel to pour into it...
 @export var pour_vial_up: float = 0.022                     ## ...the vial a little off the board, for the fingers under it
 @export var pocket_at: Vector3 = Vector3(0.02, -0.14, 0.46) ## and where it takes it when it is full: out of the picture, to the coat
@@ -72,10 +72,12 @@ const PATH: String = "res://content/rules/brew_view.tres"
 @export var empty_yaw_deg: float = 12.0
 @export var empty_tip_deg: float = 88.0
 @export var pan_swirl_m: float = 0.003
+@export var seat_yaw_deg: float = 16.0                       ## the pan on the coals: its handle turned to where the wrist is straight
+@export var pinch_loose_deg: float = 80.0                    ## a pinch may turn so far round what it holds
 @export var pour_ready_deg: float = 6.0                      ## the pan over the vessel before it runs
 @export var pour_from_deg: float = 21.0                      ## a full pan runs at this...
 @export var pour_tip_deg: float = 34.0                       ## ...and at this when the vessel is filled to its line
-@export var pour_yaw_deg: float = 26.0                       ## its handle goes a little away from him who pours
+@export var pour_yaw_deg: float = 40.0                       ## its handle goes a little away from him who pours
 @export var lip_over_mouth: Vector3 = Vector3(0.004, 0.030, 0.0)
 
 @export_group("Eye")
