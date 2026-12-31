@@ -132,6 +132,11 @@ func setup(c: CombatFeel) -> void:
 	place()
 
 
+## The middle between the shoulders at rest, skeleton space (whoever places the arms themself).
+func shoulder_mid_skel() -> Vector3:
+	return _shoulder_mid_skel
+
+
 ## Puts the shoulders at feel.shoulder_mid (camera space, this node's parent space).
 func place() -> void:
 	var rot: Basis = Basis(Vector3.UP, PI)

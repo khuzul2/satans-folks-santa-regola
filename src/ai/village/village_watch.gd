@@ -74,6 +74,7 @@ func _ready() -> void:
 	var places: PlaceLoader = PlaceLoader.current(get_tree())
 	if places != null:
 		WashSpot.place_all(places)
+		BrewBench.place_all(places)
 	Bus.actor_died.connect(_on_actor_died)
 	Bus.bell_rang.connect(_on_bell)
 	for key: StringName in Game.state.run.flags.keys():    # saved in the middle of a fright: it is over
