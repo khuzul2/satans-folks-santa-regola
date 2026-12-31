@@ -246,6 +246,10 @@ func ritual_end(success: bool) -> void:
 	triggers.ritual_end(success)
 
 
+func ritual_hush() -> void:
+	triggers.ritual_hush()
+
+
 func wolf_hunt(on: bool) -> void:
 	triggers.wolf_hunt(on)
 

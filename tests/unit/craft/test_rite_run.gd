@@ -102,15 +102,29 @@ func test_turning_from_the_candle_breaks_the_circle() -> void:
 
 func test_letting_the_chant_fall_adds_up() -> void:
 	var run: RiteRun = _run()
+	while run.chanted_s < _tuning.chant_grace_s:
+		run.tick(DT, true, false, 0.0)
+	var sung: float = run.chanted_s
 	for i: int in range(40):                  # 2 s of silence
 		run.tick(DT, false, false, 0.0)
 	assert_eq(run.outcome, RiteRun.Outcome.GOING)
-	assert_almost(run.chanted_s, 0.0, 0.001)
+	assert_almost(run.chanted_s, sung, 0.001)
 	run.tick(DT, true, false, 0.0)
 	for i: int in range(12):
 		run.tick(DT, false, false, 0.0)
 	assert_eq(run.outcome, RiteRun.Outcome.BOTCH)
 	assert_eq(run.cause, RiteRun.CAUSE_LET_GO)
+
+
+func test_the_first_seconds_are_forgiven() -> void:
+	assert_eq(_tuning.chant_grace_s, 4.0)
+	for sung_s: float in [0.0, 3.8]:
+		var run: RiteRun = _run()
+		while run.chanted_s < sung_s - 0.001:
+			run.tick(DT, true, false, 0.0)
+		run.tick(DT, false, false, 0.0)
+		assert_eq(run.outcome, RiteRun.Outcome.STOPPED, "let go at %s" % sung_s)
+		assert_eq(run.cause, &"")
 
 
 func test_a_blow_spoils_it() -> void:

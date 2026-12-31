@@ -8,6 +8,7 @@ const MOVED: float = 0.3                # of the stick: he wants to go
 
 var run_toggle: bool = false            # the chant goes on until the key is pressed again
 var _singing: bool = false
+var _released: bool = false             # hold or toggle: the press that began the chant has been let go
 var _hit: bool = false
 var _age_s: float = 0.0
 var _aside: HandsAside = HandsAside.new()      # while the house is chosen
@@ -26,7 +27,8 @@ func enter(_from_id: int) -> void:
 	_hit = false
 	_age_s = 0.0
 	_singing = true
-	run_toggle = chant_toggles()
+	_released = false
+	run_toggle = Settings.hold_toggle
 	var circle: RiteCircle = RiteCircle.current()
 	if circle != null and circle.choosing:
 		_aside.take(player, false)
@@ -53,12 +55,6 @@ func exit(to_id: int) -> void:
 	if work != null:
 		work.leave(HandsAside.at_once(player, to_id))
 	Soul.set_check_blocked(RiteSite.CHECK, false)
-
-
-## The game's "hold or toggle" setting, once it has one.
-static func chant_toggles() -> bool:
-	var v: Variant = Settings.get(&"hold_toggle")
-	return v == true
 
 
 func _on_struck(_info: HitInfo, _result: HitResult) -> void:
@@ -98,7 +94,9 @@ func _chant(delta: float, cmd: PlayerCommand, circle: RiteCircle, work: RiteWork
 	else:
 		player.idle_motion(delta)
 	if run_toggle:
-		if cmd.is_pressed(InputActions.INTERACT):
+		if not cmd.is_held(InputActions.INTERACT):
+			_released = true
+		if _released and cmd.is_pressed(InputActions.INTERACT):
 			_singing = not _singing
 	else:
 		_singing = cmd.is_held(InputActions.INTERACT)

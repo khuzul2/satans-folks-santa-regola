@@ -248,7 +248,8 @@ PROMPT_TAKE_LEAF,Take the stained leaf
 UI_BREW_TITLE,Formulas
 UI_BREW_NONE,"I know no formula yet."
 UI_BREW_LACKING,Lacking: %s
-UI_HOLD_TOGGLE,Brewing: press on and off instead of holding
+UI_BREW_FULL,I carry enough of it
+UI_HOLD_TOGGLE,Brewing and the chant: press on and off instead of holding
 BREW_GRIND,"[%s] as the pestle falls, or circle the mouse or right stick, until it is fine"
 BREW_GRIND_SINGLE,[%s] once when it is ground fine
 BREW_HEAT,"Hold [%s] to blow on the coals. Keep it just at the simmer"
@@ -274,7 +275,9 @@ PROMPT_RITE_LAY_CANDLE,Stand the candle
 PROMPT_RITE_TAKE_MANDRAKE,Take up the root
 PROMPT_RITE_TAKE_CANDLE,Take up the candle
 PROMPT_RITE_HOUSE,Name the house
-PROMPT_RITE_CHANT,Chant
+PROMPT_RITE_CHANT,Hold to chant
+PROMPT_RITE_CHANT_TOGGLE,"Chant (press again to fall silent)"
+RITE_SHELTER,[%s] to shelter the flame
 RITE_SAY_GIFTS,"In your fist, a cold candle and a leaf of writing that you did not have when you lay down."
 RITE_SAY_UNKNOWN,You do not know the words.
 RITE_SAY_NOT_YET,Nothing would answer you yet.

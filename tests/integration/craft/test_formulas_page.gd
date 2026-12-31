@@ -61,7 +61,10 @@ func test_a_recipe_learned_is_new_on_its_page_between_notes_and_people() -> void
 	for p: JournalPage in Journal.pages():
 		kinds.append(p.kind)
 	assert_true(kinds.find(Journal.FORMULAS) < kinds.find(Journal.PEOPLE))
-	assert_eq(JournalReader.KINDS.find(Journal.FORMULAS), JournalReader.KINDS.find(Journal.NOTES) + 1)
+	# a save keeps the open spread by a kind's number: what was there before the formulas keeps its own
+	assert_eq(JournalReader.KINDS.find(Journal.PEOPLE), 4)
+	assert_eq(JournalReader.KINDS.find(Journal.DAYS), 6)
+	assert_eq(JournalReader.KINDS.find(Journal.FORMULAS), 7)
 	var sheet: JournalSheet = JournalSheet.lay_out(Journal.pages(), "")
 	assert_true(sheet.spread_of(Journal.FORMULAS) >= 0)
 

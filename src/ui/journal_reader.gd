@@ -19,7 +19,8 @@ const MARKS: Array[StringName] = [&"cave", &"divider", &"cross", &"folded_page",
 		&"sun_1", &"sun_2", &"sun_3", &"sun_4", &"sun_5", &"sun_6"]
 ## The opening's work, one part a tick while the hands move (0.9 s): the pictures, the pages, the left one, the right one.
 enum Stage { READY, PORTS, LAYOUT, LEFT, RIGHT }
-const KINDS: Array[StringName] = [Journal.FIRST, Journal.TRUTHS, Journal.STORIES, Journal.NOTES, Journal.FORMULAS, Journal.PEOPLE, Journal.PLACES, Journal.DAYS]
+## The number a save keeps of the open spread is a kind's place here: a new one goes at the end. The book's order is Journal.pages().
+const KINDS: Array[StringName] = [Journal.FIRST, Journal.TRUTHS, Journal.STORIES, Journal.NOTES, Journal.PEOPLE, Journal.PLACES, Journal.DAYS, Journal.FORMULAS]
 const YEAR_KEY: StringName = &"year"
 ## The map's rectangle on a page, as shares of it: nearly the whole page, the fold and the thumbs left some room.
 const MAP_OUTER: float = 0.045

@@ -184,7 +184,7 @@ func tick(_delta: float, tick_n: int, now_s: float, resync: bool) -> void:
 		elif mother.held:
 			if at_home and not (going and mother.calm) and _unwatched(mother):
 				_put_down(mother, p)
-		elif at_home and going and mother.calm and not p.away and not director.player_in_house(director._places[p.home].door_id) \
+		elif at_home and going and mother.calm and not p.away and not director.under_candle(id) and not director.player_in_house(director._places[p.home].door_id) \
 				and _unwatched(mother):
 			_set_held(mother, p, true)
 

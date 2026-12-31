@@ -51,7 +51,10 @@ func open(recipes: Array[RecipeDef]) -> void:
 		var b: Button = CarryUi.button(box, _choose.bind(def))
 		b.text = row_text(def, lack)
 		CarryUi.picture(b, def.output_id)
-		b.disabled = not lack.is_empty()
+		var full: bool = not Craft.fits(def)
+		if full:
+			b.text += "\n" + tr(&"UI_BREW_FULL")
+		b.disabled = not lack.is_empty() or full
 		if b.disabled:
 			b.focus_mode = Control.FOCUS_NONE
 		else:
@@ -83,7 +86,7 @@ static func row_text(def: RecipeDef, lack: Dictionary[StringName, int]) -> Strin
 
 
 func _choose(def: RecipeDef) -> void:
-	if _open and BrewPantry.lacking(def).is_empty():
+	if _open and BrewPantry.lacking(def).is_empty() and Craft.fits(def):
 		_shut()
 		chosen.emit(def)
 

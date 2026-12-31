@@ -451,7 +451,28 @@ class_name MoveDef extends Resource
 
 ### 6.3 Player
 
-`CharacterBody3D`, capsule 1.8 m (crouched 1.1 m), step height 0.35 m, coyote time 120 ms, mantle up to 1.2 m. States: `FREE, ATTACK, BLOCK, STAGGER, DODGE, AIM, BANDAGE, INTERACT, DIALOGUE, RITUAL, DOWN`. One state machine, one file per state. Input is read in exactly one place, `PlayerInput`, which also does buffering; tests drive the player by feeding it commands.
+`CharacterBody3D`, capsule 1.8 m (crouched 1.1 m), step height 0.35 m, coyote time 120 ms, mantle up to 1.2 m. One state machine, one file per state (`src/player/states/`), one transition table (`PlayerFsm.TABLE`). Input is read in exactly one place, `PlayerInput`, which also does buffering; tests drive the player by feeding it commands.
+
+| State | What it is |
+|---|---|
+| `FREE` | Walk, sprint, crouch, jump, mantle |
+| `ATTACK` | A melee move in progress |
+| `BLOCK` | Guard up while the key is held |
+| `SHOVE` | Shove or kick with the off hand |
+| `DODGE` | A quick step |
+| `AIM` | Bow, crossbow or throwing knife |
+| `STAGGER` | Poise broken |
+| `DOWN` | Knocked down, getting up, or dead |
+| `BANDAGE` | Binding a wound |
+| `INTERACT` | Both hands using a potion chosen on the character page |
+| `DIALOGUE` | In a conversation |
+| `RITUAL` | At a rite: digging, scratching, laying, naming the house, chanting |
+| `EXECUTE` | An execution during Ire |
+| `CONFESS` | In the confessional box |
+| `READ` | The journal open in both hands |
+| `BREW` | At the alchemy bench; mouse and stick work the pestle and do not turn the head |
+
+Weapon keys do nothing in `INTERACT`, `DIALOGUE`, `RITUAL`, `CONFESS`, `READ` and `BREW`.
 
 ### 6.4 Dismemberment
 

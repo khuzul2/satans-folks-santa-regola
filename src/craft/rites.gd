@@ -12,8 +12,13 @@ const POI_PREFIX: String = "poi_"
 const DOOR_PREFIX: String = "door_"
 const DOOR_SUFFIX: String = "_front"
 const RNG_STREAM: StringName = &"rite"
+## The demon's place is looked for in this order: behind first, then round; at the set distance, then nearer and farther.
+const DEMON_TURNS_DEG: Array[float] = [0.0, 30.0, -30.0, 60.0, -60.0, 100.0, -100.0, 140.0, -140.0, 180.0]
+const DEMON_SHARES: Array[float] = [1.0, 0.75, 1.3]
 ## RunState.flags: the day after the one whose evening used a mandrake, so that it stands again from then on.
 const MANDRAKE_FLAG: StringName = &"mandrake_back_day"
+## RunState.flags: the day plus one of the last harvest: one root a night, wherever it has gone since.
+const HARVEST_FLAG: StringName = &"mandrake_pulled_day"
 
 static var _tuning: RiteTuning
 
@@ -22,6 +27,12 @@ static func tuning() -> RiteTuning:
 	if _tuning == null:
 		_tuning = load(RiteTuning.PATH) as RiteTuning
 	return _tuning
+
+
+## Whether the player is near enough that what stands at the crossroads is looked after at every tick.
+static func player_near(thing: Node3D) -> bool:
+	var player: Node3D = thing.get_tree().get_first_node_in_group(GroupNames.PLAYER) as Node3D
+	return player != null and player.global_position.distance_to(thing.global_position) <= tuning().refresh_near_m
 
 
 ## Whether the player has the whole formula.
@@ -170,12 +181,30 @@ static func spawn_demon(at: Vector3) -> CombatActor:
 	var player: Player = tree.get_first_node_in_group(GroupNames.PLAYER) as Player
 	if player == null:
 		return null
+	var where: Vector3 = demon_place(player, at)
+	return EnemySpawner.spawn(player.get_parent(), tuning().demon_actor, where, true, player.global_position)
+
+
+## Good ground of the valley (ValleyGround: not a roof, a wall, a thicket or holy ground), behind the chanter if there is
+## any there, else round them. Off the valley's ground (the practice yard), straight behind at their own height.
+static func demon_place(player: Player, at: Vector3) -> Vector3:
 	var back: Vector3 = player.global_transform.basis.z
 	back.y = 0.0
-	var where: Vector3 = at + back.normalized() * tuning().demon_distance_m
+	back = back.normalized()
+	var far_m: float = tuning().demon_distance_m
 	var field: HeightField = HeightField.shared()
-	where.y = field.height_at(where.x, where.z) + 0.05 if field != null and absf(at.y - field.height_at(at.x, at.z)) < 2.0 else at.y
-	return EnemySpawner.spawn(player.get_parent(), tuning().demon_actor, where, true, player.global_position)
+	if field != null and absf(at.y - field.height_at(at.x, at.z)) < 2.0:
+		var ground: ValleyGround = ValleyGround.new()
+		ground.stand_in = player
+		var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
+		for share: float in DEMON_SHARES:
+			for turn_deg: float in DEMON_TURNS_DEG:
+				var spot: Vector3 = ground.ground_at(space, at + back.rotated(Vector3.UP, deg_to_rad(turn_deg)) * far_m * share)
+				if spot != Vector3.INF:
+					return spot
+	var where: Vector3 = at + back * far_m
+	where.y = at.y
+	return where
 
 
 static func _same_door(a: StringName, b: StringName) -> bool:

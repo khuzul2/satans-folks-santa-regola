@@ -3,7 +3,7 @@ extends RefCounted
 ## The chant of a rite as it goes (studio/craft/plan.md 1, points 5 and 6): chant time, pauses, seeded disturbances, the
 ## cupped wind, the one behind, the outcome. Pure: whoever owns it feeds it each moment and shows what it says.
 
-enum Outcome { GOING, DONE, BOTCH }
+enum Outcome { GOING, DONE, BOTCH, STOPPED }    ## STOPPED: let go so soon that nothing came of it
 enum Flame { STEADY, LEANING, GUTTERING, OUT, BLUE }
 enum Event { NONE, WIND, BEHIND, CUPPED, MISSED }
 
@@ -59,6 +59,9 @@ func tick(delta: float, chanting: bool, cup: bool, turned_deg: float) -> Event:
 		turned_s = 0.0
 	if chanting:
 		chanted_s += delta
+	elif chanted_s < _tuning.chant_grace_s:
+		outcome = Outcome.STOPPED
+		return Event.NONE
 	else:
 		paused_s += delta
 		if paused_s > _tuning.pause_max_s:
