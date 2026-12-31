@@ -90,8 +90,8 @@ void fragment() {
 	vec3 c = mix(grey, tint, hue_keep) * value;
 	float big = nz_fbm2(v_at.xz * 60.0 + v_at.y * 40.0);
 	float lift = 0.0;
-	float rough = 0.16;
-	float spec = 0.45;
+	float rough = 0.20;
+	float spec = 0.38;
 	if (v_top > 0.5) {
 		float skin = smoothstep(0.52, 0.62, nz_fbm2(v_at.xz * 75.0 + 0.4 * vec2(sin(TIME * 0.21), cos(TIME * 0.17)))) * (1.0 - paste);       // fat and crumbs of the herb drift on it
 		float bits = smoothstep(0.80, 0.90, nz_value(v_at.xz * 900.0 + 3.0 * big)) * (1.0 - paste);

@@ -79,7 +79,7 @@ func tick(delta: float, stir: float, press: bool, held: bool) -> Array[StringNam
 	total += delta
 	match stage:
 		Stage.INTRO:
-			if clock >= tuning.step_intro_s:
+			if clock >= tuning.intro_of(step_id()):
 				stage = Stage.WORK
 				clock = 0.0
 				_armed = not held
@@ -95,7 +95,7 @@ func tick(delta: float, stir: float, press: bool, held: bool) -> Array[StringNam
 					_end_step()
 		Stage.OUTRO:
 			_rest(delta)
-			if clock >= tuning.step_outro_s:
+			if clock >= tuning.outro_of(step_id()):
 				index += 1
 				if index >= steps.size():
 					stage = Stage.DONE

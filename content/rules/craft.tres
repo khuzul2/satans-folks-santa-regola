@@ -17,6 +17,16 @@ hemlock_down_s = 4.0
 plant_regrow_days = 2
 plant_cut_s = 1.0
 plant_prompt_m = 0.45
+intro_s = Dictionary[StringName, float]({
+&"grind": 1.9,
+&"heat": 1.75,
+&"pour": 1.1
+})
+outro_s = Dictionary[StringName, float]({
+&"grind": 1.0,
+&"heat": 0.25,
+&"pour": 1.8
+})
 step_intro_s = 1.2
 step_outro_s = 1.0
 grind_s = 9.0

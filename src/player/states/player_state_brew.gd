@@ -35,13 +35,13 @@ func enter(_from_id: int) -> void:
 	session = _bench.begin(player)
 
 
-func exit(_to_id: int) -> void:
+func exit(to_id: int) -> void:
 	player.input.buffer.clear()
 	if player.struck.is_connected(_on_struck):
 		player.struck.disconnect(_on_struck)
 		player.blocked.disconnect(_on_struck)
 	if is_instance_valid(session):
-		session.end()
+		session.end(HandsAside.at_once(player, to_id))
 	if is_instance_valid(_bench):
 		_bench.left()
 

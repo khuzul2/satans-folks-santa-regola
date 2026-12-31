@@ -1,16 +1,11 @@
 class_name BrewSession
 extends Node3D
 ## One visit to a bench, from the list to the eye's way back: StateBrew makes it (BrewBench.begin), feeds it a command a tick
-## and ends it. It shows the list, takes the hands (weapon and light put aside), leans the camera over the bench, works the
-## things, sounds and words by Brew's state, and gives everything back however it ends. It lives on for the way back.
+## and ends it. It shows the list, takes the hands (weapon and light put aside), leans the camera over the bench, has BrewMotion move
+## hands and things by Brew's state, makes the sounds and the words, and gives everything back however it ends. It lives on for the way back.
 
 enum Phase { LIST, WORK, OVER }
 
-const HAND_R: StringName = &"r"
-const HAND_L: StringName = &"l"
-## Pose of the plan's table, and the one taken while the table has no such pose.
-const POSES: Dictionary[StringName, StringName] = {&"pestle": &"fist_30", &"pan_handle": &"fist_23", &"vial_hold": &"fist_30",
-		&"pinch": &"string_pinch", &"cup_flame": &"relaxed"}
 const LOOPS: Array[StringName] = [&"cue_brew_coals", &"cue_brew_blow", &"cue_brew_simmer", &"cue_brew_pour"]
 
 var bench: BrewBench
@@ -21,12 +16,13 @@ var brew: Brew
 var recipe: RecipeDef
 var list: BrewList
 var line: BrewLine
-var arms: FpArms
+var hands: CraftHands
+var motion: BrewMotion
+var aside: HandsAside = HandsAside.new()
 
 var _lean: float = 0.0                 # 0 the player's own eye .. 1 over the bench
 var _camera_home: Transform3D = Transform3D.IDENTITY
 var _camera_moved: bool = false
-var _hands_taken: bool = false
 var _use_free: bool = false            # the use key was up once since the bench was opened
 var _back_free: bool = false
 var _left: bool = false                # the list or the pad asked to leave
@@ -34,11 +30,10 @@ var _stir_angle: float = 0.0
 var _stir_way: float = 0.0
 var _stir_fresh: bool = false
 var _scraped: float = 0.0
-var _hand: Dictionary[StringName, Transform3D] = {}
+var _stir_now: float = 0.0             # turned since the last frame
+var _leaving: float = 0.0              # seconds until the hands are gone from the bench and hold their own again
 var _fill_light: OmniLight3D
 var _players: Dictionary[StringName, AudioStreamPlayer3D] = {}
-var _tipped: float = 0.0
-var _vessel: Vector3 = Vector3.ZERO      # where the vessel is, bench frame
 
 
 func setup(p_bench: BrewBench, p_player: Player, p_view: BrewViewTuning) -> void:
@@ -67,16 +62,16 @@ func begin(def: RecipeDef) -> void:
 	phase = Phase.WORK
 	recipe = def
 	brew = Brew.new(load(CraftTuning.PATH) as CraftTuning, def.steps, Settings.temptation_single_press, Settings.hold_toggle)
-	_hands_taken = true
-	player.combat.hold_book(true)
-	player.off_hand.put_aside(true)
+	var lamp: Transform3D = Transform3D(Basis(Vector3.UP, deg_to_rad(view.lamp_yaw_deg)), view.lamp_at)
+	var torch: bool = player.off_hand.kind == OffHand.Kind.TORCH
+	if torch:
+		lamp.origin = view.torch_at
+	aside.set_down_light(player, bench, bench.global_transform * lamp, not torch)
+	aside.take(player)
 	_use_free = false
 	_back_free = false
-	bench.things.reset()
-	var colour: Color = view.tints.get(def.output_id, Color(0.35, 0.3, 0.18))
-	bench.things.tint(colour)
-	_vessel = bench.things.vessel_at(def.output_id)
-	_make_arms()
+	bench.things.wake()
+	_make_hands()
 	_make_sounds()
 	_say_step()
 
@@ -112,13 +107,12 @@ func step(delta: float, cmd: PlayerCommand) -> bool:
 			Brew.E_BOIL:
 				_play(&"cue_brew_boil_over", view.coals_at)
 			Brew.E_SPILL:
-				_play(&"cue_brew_boil_over", _vessel)
-			Brew.E_SET:
-				_play(&"cue_brew_cork", bench.things.vessel_at(recipe.output_id))
+				_play(&"cue_brew_boil_over", view.pour_at)
 			Brew.E_END:
 				_finish()
 				return false
-	_work(delta, stir)
+	_stir_now += stir if brew.step_id() == Brew.GRIND and brew.stage == Brew.Stage.WORK else 0.0
+	_sounds(stir)
 	return true
 
 
@@ -139,12 +133,13 @@ func _finish() -> void:
 		text = tr(&"BREW_MADE_WEAK") % made
 	else:
 		text = tr(&"BREW_MADE") % [made, count]
-	_play(&"cue_brew_glass", bench.things.vessel_at(recipe.output_id))
+	_play(&"cue_brew_glass", view.pour_at)
+	motion.pocket()
 	line.say(text, view.made_s)
 
 
-## The state is left, whatever left it: the hands and what they held are back; the eye goes home, at once for a dead man.
-func end() -> void:
+## The state is left, whatever left it: the hands let go of the bench and hold their own again; the eye goes home. `at_once`: for a dead man.
+func end(at_once: bool = false) -> void:
 	if phase == Phase.OVER:
 		return
 	var finished: bool = brew != null and brew.is_done()
@@ -154,31 +149,38 @@ func end() -> void:
 		line.hush()
 	for p: AudioStreamPlayer3D in _players.values():
 		p.stop()
-	if is_instance_valid(bench) and bench.things != null:
-		bench.things.reset()
-	if arms != null:
-		arms.visible = false
-		_fill_light.visible = false
-	if _hands_taken:
-		_hands_taken = false
-		if not player.boxed:
-			player.off_hand.put_aside(false)
-		player.combat.hold_book(false, not player.wounds.dead)
-	if player.wounds.dead:
+	_leaving = view.leave_s if hands != null and not at_once else 0.0
+	if _leaving <= 0.0:
+		_give_back(not at_once)
+	if at_once:
 		_home()
+
+
+func _give_back(animate: bool) -> void:
+	_leaving = 0.0
+	if hands != null:
+		hands.visible = false
+		_fill_light.visible = false
+	if motion != null:
+		motion.drop()
+	aside.give_back(animate)
 
 
 ## Everything at once (another visit begins, the node goes).
 func close_now() -> void:
 	end()
+	_give_back(true)
 	_home()
 	queue_free()
 
 
 func _exit_tree() -> void:
-	if phase != Phase.OVER and is_instance_valid(player):
-		end()
+	if is_instance_valid(player):
+		end(true)
+		_give_back(false)
 		_home()
+	if is_instance_valid(bench) and bench.things != null and brew != null:
+		bench.things.sleep()
 
 
 func _home() -> void:
@@ -200,17 +202,35 @@ func _physics_process(delta: float) -> void:
 		_camera_moved = true
 	elif _camera_moved:
 		_home()
-	if arms != null and arms.visible:
-		_aim_hands(delta)
-	if phase == Phase.OVER and _lean <= 0.0 and not line.is_showing():
+	if _leaving > 0.0:
+		_leaving -= delta
+		if _leaving <= 0.0 or HandsAside.at_once(player, player.state_id):
+			_give_back(not HandsAside.at_once(player, player.state_id))
+	if phase == Phase.OVER and _lean <= 0.0 and _leaving <= 0.0 and not line.is_showing():
 		queue_free()
+
+
+## Hands and things move with the picture, not with the ticks: neither slips on the other.
+func _process(delta: float) -> void:
+	if motion == null or not is_instance_valid(bench) or not is_instance_valid(player):
+		return
+	if phase == Phase.WORK:
+		motion.tick(delta, brew, _stir_now)
+		_stir_now = 0.0
+	elif _leaving > 0.0 or _lean > 0.0:
+		motion.leave(delta, view.leave_s)
+	if hands.visible:
+		_stand_hands()
+		hands.pose_arms(delta)
 
 
 ## Where the eye is when it has leant over the work.
 func eye_over_bench() -> Transform3D:
 	var frame: Transform3D = bench.global_transform
-	var at: Vector3 = frame * view.eye_at
-	return Transform3D(Basis.looking_at(frame * view.eye_look_at - at, Vector3.UP), at)
+	var bent: Vector3 = motion.eye_shift if motion != null else Vector3.ZERO
+	var turned: Vector3 = motion.look_shift if motion != null else Vector3.ZERO
+	var at: Vector3 = frame * (view.eye_at + bent)
+	return Transform3D(Basis.looking_at(frame * (view.eye_look_at + turned) - at, Vector3.UP), at)
 
 
 ## Radians the mouse or the stick went round in this tick: the turn of the direction it moves in, one way at a time.
@@ -251,81 +271,34 @@ func _grind_cue() -> StringName:
 	return &"cue_brew_grind_fine" if brew.fine >= view.grind_fine_from else &"cue_brew_grind"
 
 
-## The things, the sounds and where the hands are wanted, for this tick.
-func _work(delta: float, stir: float) -> void:
-	var things: BrewThings = bench.things
+func _sounds(stir: float) -> void:
 	var id: StringName = brew.step_id()
 	var working: bool = brew.stage == Brew.Stage.WORK
-	var grinding: bool = id == Brew.GRIND and brew.stage != Brew.Stage.OUTRO
-	var phase_of: float = fposmod(brew.stroke_clock / brew.tuning.grind_beat_s, 1.0)
-	things.grind(delta, stir if grinding and working else 0.0, phase_of, brew.fine, grinding and working)
-	if grinding and working:
+	if id == Brew.GRIND and working:
 		_scraped += stir
 		if _scraped >= view.grind_sound_turn:
 			_scraped = 0.0
 			_play(_grind_cue(), view.mortar_at)
-	things.coals_glow(brew.glow)
 	var hot: float = 0.0
 	if id == Brew.HEAT or id == Brew.POUR:
-		var from: float = view.simmer_from
-		hot = clampf((brew.heat - from) / maxf(brew.tuning.heat_boil - from, 0.01), 0.0, 1.2)
-		if id == Brew.POUR:
-			hot *= 0.4
-	things.set_param(things.pan, "Liquid", &"simmer", clampf(hot, 0.0, 1.0))
-	things.steam(hot)
-	things.set_param(things.pan, "Liquid", &"fill", 0.0 if id == Brew.GRIND else 0.8 * (1.0 - brew.fill * 0.8))
-	var vessel: Node3D = things.vessel(recipe.output_id)
-	things.set_param(vessel, "Fill" if view.pot_outputs.has(recipe.output_id) else "Liquid", &"fill", brew.fill)
-	_tipped = move_toward(_tipped, 1.0 if brew.pouring else 0.0, delta / 0.35)
-	_place_vessel(delta, id)
-	_place_pan(delta)
+		hot = clampf((brew.heat - view.simmer_from) / maxf(brew.tuning.heat_boil - view.simmer_from, 0.01), 0.0, 1.0) * (1.0 if id == Brew.HEAT else 0.4)
 	_loop(&"cue_brew_coals", view.coals_at, 0.35 + 0.65 * brew.glow)
 	_loop(&"cue_brew_blow", view.coals_at, 1.0 if brew.blowing and id == Brew.HEAT and working else 0.0)
-	_loop(&"cue_brew_simmer", view.coals_at, clampf(hot, 0.0, 1.0))
-	_loop(&"cue_brew_pour", _vessel, 1.0 if brew.pouring else 0.0)
-
-
-## For the pouring the vessel is taken off the board to the middle, then set back.
-func _place_vessel(delta: float, id: StringName) -> void:
-	var up: bool = id == Brew.POUR and brew.stage != Brew.Stage.OUTRO
-	_vessel = _vessel.lerp(view.pour_at if up else bench.things.vessel_at(recipe.output_id), 1.0 - exp(-view.off_hand_follow * delta))
-	var vessel: Node3D = bench.things.vessel(recipe.output_id)
-	if vessel != null:
-		vessel.position = _vessel
-
-
-## The pan waits on the coals and goes over the vessel to pour, tipping to its left about its own handle.
-func _place_pan(delta: float) -> void:
-	var things: BrewThings = bench.things
-	if things.pan == null:
-		return
-	var at: Vector3 = things.seat()
-	var tip: float = 0.0
-	if brew.step_id() == Brew.POUR and brew.stage != Brew.Stage.OUTRO:
-		var mouth: Vector3 = things.point(things.vessel(recipe.output_id), "Mouth", _vessel, view.mouth_at)
-		var eased: float = smoothstep(0.0, 1.0, _tipped)
-		tip = deg_to_rad(view.pour_tip_deg) * (0.2 + 0.8 * eased)
-		var mark: Node3D = things.pan.find_child("Lip", true, false) as Node3D
-		var lip: Vector3 = mark.position if mark != null else view.lip_at
-		at = mouth + Vector3(0.0, 0.02, 0.0) - _pan_turn(tip) * lip
-	var w: float = 1.0 - exp(-view.off_hand_follow * delta)
-	things.pan.position = things.pan.position.lerp(at, w)
-	things.pan.quaternion = things.pan.quaternion.slerp(_pan_turn(tip), w)
-
-
-## The pan turned on the board, its handle to the right hand, and tipped about that handle.
-func _pan_turn(tip: float) -> Quaternion:
-	return Quaternion(Vector3.UP, deg_to_rad(view.pan_yaw_deg)) * Quaternion(Vector3.BACK, tip)
+	_loop(&"cue_brew_simmer", view.coals_at, hot)
+	_loop(&"cue_brew_pour", view.pour_at, 1.0 if brew.pouring else 0.0)
 
 
 # --- hands -------------------------------------------------------------------------------------------------------------------
 
-func _make_arms() -> void:
-	arms = FpArms.new()
-	arms.name = "BenchArms"
-	add_child(arms)
-	arms.setup(load(FpRig.FEEL_PATH) as CombatFeel)
-	arms.top_level = false
+func _make_hands() -> void:
+	hands = CraftHands.new()
+	add_child(hands)
+	hands.setup(view.arm_scale)
+	motion = BrewMotion.new()
+	motion.cue = _play
+	motion.setup(bench, bench.things, hands, recipe)
+	motion.enter()
+	_stand_hands()
 	_fill_light = OmniLight3D.new()
 	_fill_light.name = "BenchFill"
 	_fill_light.light_color = view.fill_color
@@ -333,68 +306,14 @@ func _make_arms() -> void:
 	_fill_light.omni_range = 1.6
 	_fill_light.position = view.fill_at
 	add_child(_fill_light)
-	_hand.clear()
 
 
-## The handle frame (bench space): the origin on the handle, `along` towards the thumb, `back` out of the back of the hand.
-static func grip_frame(at: Vector3, along: Vector3, back: Vector3) -> Transform3D:
-	var y: Vector3 = along.normalized()
-	var z: Vector3 = (back - y * back.dot(y)).normalized()
-	return Transform3D(Basis(y.cross(z), y, z), at)
-
-
-## {"r": [grip, pose], "l": [grip, pose]} for the step as it stands, bench space.
-func wanted_hands() -> Dictionary[StringName, Array]:
-	var things: BrewThings = bench.things
-	var out: Dictionary[StringName, Array] = {}
-	var rest_r: Array = [grip_frame(view.idle_hand_at, Vector3(-0.7, 0.0, -0.7), Vector3.UP), &"relaxed"]
-	var rest_l: Array = [grip_frame(view.rest_hand_at, Vector3(0.7, 0.0, -0.7), Vector3.UP), &"relaxed"]
-	out[HAND_R] = rest_r
-	out[HAND_L] = rest_l
-	if brew.stage == Brew.Stage.OUTRO or brew.is_done():
-		return out
-	match brew.step_id():
-		Brew.GRIND:
-			out[HAND_R] = [grip_frame(things.pestle_top, things.pestle_axis, Vector3(1.0, 0.2, 0.4)), &"pestle"]
-			out[HAND_L] = [grip_frame(view.mortar_at + view.rim_hand_at, Vector3(0.0, 0.3, -1.0), Vector3(-1.0, 0.4, 0.0)), &"vial_hold"]
-		Brew.HEAT, Brew.POUR:
-			var pan_at: Vector3 = things.pan.position if things.pan != null else things.seat()
-			var turned: Quaternion = things.pan.quaternion if things.pan != null else _pan_turn(0.0)
-			var handle: Vector3 = pan_at + turned * view.handle_at
-			var along: Vector3 = (pan_at + Vector3(0.0, view.handle_at.y, 0.0) - handle).normalized()
-			out[HAND_R] = [grip_frame(handle, along, Vector3(1.0, 0.6, 0.0)), &"pan_handle"]
-			if brew.step_id() == Brew.POUR:
-				out[HAND_L] = [grip_frame(_vessel + view.vial_grip_at, Vector3.UP, Vector3(-1.0, 0.0, 0.4)), &"vial_hold"]
-	return out
-
-
-## Each hand goes to where it is wanted, eased, the left a little behind the right.
-func _aim_hands(delta: float) -> void:
-	var camera: Transform3D = player.camera.global_transform
-	arms.top_level = true
-	var feel: CombatFeel = arms.feel
-	var turn: Basis = Basis(Vector3.UP, PI)
-	var size: float = feel.arms_scale * view.arm_scale
-	var own: Transform3D = Transform3D(turn.scaled(Vector3.ONE * size), feel.shoulder_mid - turn * (arms.shoulder_mid_skel() * size))
-	var over: Transform3D = bench.global_transform * Transform3D(own.basis, view.shoulders_at - turn * (arms.shoulder_mid_skel() * size))
-	arms.global_transform = (camera * own).interpolate_with(over, smoothstep(0.0, 1.0, _lean))
-	if brew == null or bench == null:
-		return
-	var wanted: Dictionary[StringName, Array] = wanted_hands()
-	for s: StringName in FpArms.SIDES:
-		var frame: Transform3D = wanted[s][0]
-		var name_of: StringName = wanted[s][1]
-		var pose: StringName = name_of if FpPoseTable.has_pose(name_of) else POSES.get(name_of, name_of)
-		var target: Transform3D = bench.global_transform * frame
-		if not _hand.has(s):
-			_hand[s] = camera * Transform3D(Basis.IDENTITY, Vector3(0.18 if s == HAND_R else -0.18, -0.4, -0.25))
-			_hand[s] = Transform3D(target.basis, _hand[s].origin)
-		var follow: float = view.hand_follow if s == HAND_R else view.off_hand_follow
-		_hand[s] = _hand[s].interpolate_with(target, 1.0 - exp(-follow * delta))
-		arms.set_pose(s, pose)
-		var pole: Vector3 = camera.basis * (feel.pole_right if s == HAND_R else feel.pole_left)
-		arms.aim_frame(s, _hand[s], arms.wrist_pole(s, _hand[s], pole))
-	arms.advance(delta)
+## The shoulders go from under the player's own eye to over the board, and give with the weight on the pestle.
+func _stand_hands() -> void:
+	var upright: Transform3D = CraftHands.shoulders_of(player.camera.global_transform, hands.arms.feel.shoulder_mid)
+	var give: Vector3 = Vector3(0.0, -0.006, -0.004) * motion.pushing + motion.eye_shift * 0.6 + view.reach_lean * motion.reaching
+	var over: Transform3D = bench.global_transform * Transform3D(Basis.IDENTITY, view.shoulders_at + give)
+	hands.stand(upright.interpolate_with(over, smoothstep(0.0, 1.0, _lean)))
 
 
 # --- sound -------------------------------------------------------------------------------------------------------------------

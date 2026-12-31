@@ -18,3 +18,16 @@ tints = Dictionary[StringName, Color]({
 &"alc_silver_wax": Color(0.46, 0.45, 0.4, 1),
 &"alc_tincture": Color(0.3, 0.07, 0.09, 1)
 })
+brought = Dictionary[StringName, String]({
+&"alc_wine": "res://scenes/props/craft/vial.tscn",
+&"ing_beeswax": "res://scenes/props/craft/wax_cake.tscn",
+&"ing_dew_herb": "res://scenes/props/craft/plant_dew_herb.tscn",
+&"ing_hemlock": "res://scenes/props/craft/plant_hemlock.tscn",
+&"ing_honey": "res://scenes/props/craft/honeycomb.tscn",
+&"ing_yarrow": "res://scenes/props/craft/plant_yarrow.tscn"
+})
+brought_scale = Dictionary[StringName, float]({
+&"ing_dew_herb": 0.42,
+&"ing_hemlock": 0.16,
+&"ing_yarrow": 0.3
+})

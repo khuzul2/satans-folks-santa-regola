@@ -21,8 +21,12 @@ const PATH: String = "res://content/rules/craft.tres"
 @export var plant_regrow_days: int = 2
 @export var plant_cut_s: float = 1.0                     # the key held
 @export var plant_prompt_m: float = 0.45                 # the sphere that is looked at
-@export_group("Every step")
-@export var step_intro_s: float = 1.2           ## the hands take up the thing and the line names the action; nothing is judged
+@export_group("Between the work of the steps")
+## Step -> seconds before its work: the hands bring what it needs (BrewMotion) and the line names the action; nothing is judged.
+@export var intro_s: Dictionary[StringName, float] = {}
+## ...and after it: they put away what they held.
+@export var outro_s: Dictionary[StringName, float] = {}
+@export var step_intro_s: float = 1.2           ## a step without a time of its own
 @export var step_outro_s: float = 1.0
 
 @export_group("Grind")
@@ -56,3 +60,11 @@ const PATH: String = "res://content/rules/craft.tres"
 @export var pour_per_s: float = 0.24
 @export var pour_limit_s: float = 8.0           ## nothing poured, or never let go, by then: missed
 @export var pour_single_delay_s: float = 0.4
+
+
+func intro_of(step: StringName) -> float:
+	return intro_s.get(step, step_intro_s)
+
+
+func outro_of(step: StringName) -> float:
+	return outro_s.get(step, step_outro_s)
