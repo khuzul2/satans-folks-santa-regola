@@ -7,6 +7,16 @@ const HOLY: Array[Vector2] = [Vector2(0.0, -38.0), Vector2(36.0, -44.0)]
 const HOLY_M: float = 30.0
 const SUB_STEP: int = 30
 
+
+## The valley's ground with eyes the test turns: `eye_on` is a spot the player looks at, `everywhere` that he sees it all.
+class Watched:
+	extends ValleyGround
+	var eye_on: Vector3 = Vector3.INF
+	var everywhere: bool = false
+
+	func unseen(_space: PhysicsDirectSpaceState3D, p: Vector3) -> bool:
+		return not everywhere and p.distance_to(eye_on) > 1.0
+
 var tree: SceneTree
 var world: Node3D
 var arena: Node3D
@@ -336,6 +346,42 @@ func test_dissolved_revived_go_into_the_earth() -> void:
 	var d: WaveDirector = await _wave(WaveDirector.TYPE_REVIVED, 0.05)
 	var took: int = await _dissolve_in_fight(d)
 	assert_true(took >= 0 and took < 60 * 8, "sunk in %d frames" % took)
+
+
+func test_no_body_is_set_where_the_player_has_turned_to_look() -> void:
+	await _set_up(5109)
+	AmbushReveal.mark_all_seen()
+	var at: Vector3 = _slope_among_trees(_planner(WaveDirector.TYPE_BRIGANDS).ground)
+	_put_player(at, 0.3)
+	await _frames(2)
+	var eyes: Watched = Watched.new()
+	var d: WaveDirector = WaveDirector.start(arena, player, 0.05, WaveDirector.TYPE_BRIGANDS, func(w: WaveDirector) -> void:
+		w.ground = eyes
+		w.subtitle_host = arena)
+	for i: int in range(60 * 20):
+		await tree.physics_frame
+		if d.queued_bodies() > 0:
+			break
+	assert_true(d.queued_bodies() > 0, "a burst is being set")
+	eyes.eye_on = d._queue[0][1]                        # he turns to the next one's spot
+	var before: int = d.actors.size()
+	for i: int in range(150):
+		await tree.physics_frame
+		if d.actors.size() > before:
+			break
+	assert_true(d.actors.size() > before, "it comes all the same")
+	assert_true(d.actors[before].global_position.distance_to(eyes.eye_on) > 0.9, "but not where he looks")
+	eyes.everywhere = true                              # he sees every spot: nothing appears, and the wave still ends
+	var shown: int = d.actors.size()
+	for i: int in range(60 * 90):
+		await tree.physics_frame
+		for a: CombatActor in d.actors:
+			if is_instance_valid(a) and a.is_alive():
+				a.die(null)
+		if d.is_done():
+			break
+	assert_eq(d.actors.size(), shown, "nobody popped into view")
+	assert_true(d.is_done(), "the wave ends")
 
 
 ## The weather a save written now would hold.

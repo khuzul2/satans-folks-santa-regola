@@ -50,6 +50,8 @@ const NO_GROUND_S: float = 45.0              # ...and after this long of looking
 const FIRST_GRAVE_TRIES: int = 30            # on real ground: after this many the first grave is given up
 const ORIGIN_CONE_RAD: float = 0.6           # far gates lie within this of the bearing of `origin`
 const SIGHT_MAX_M: float = 45.0
+const VIEW_WAIT_S: float = 2.0                # a body whose spot has come into view waits this long for an unseen one, then stays away
+const VIEW_TRIES: int = 16                    # other spots tried in a tick meanwhile
 const REVEAL_SEARCH_MAX_S: float = 30.0       # a reveal stage that still looks for its spot (a few ticks in fact)
 const SPREAD_BUDGET_USEC: int = 3000       # a tick's share of a spread beginning's searches
 const BUILD_DEPTH_M: float = 40.0           # where it is built: under the yard (it is hidden and out of the physics space there too)
@@ -104,6 +106,7 @@ class RescueJob:
 
 
 var has_come: bool = false
+var _view_wait_s: float = 0.0
 var _burst_job: BurstJob
 var _rescue_job: RescueJob
 var _reveal_search: AmbushReveal.SpotSearch
@@ -1161,12 +1164,33 @@ func _mark_come() -> void:
 func _spawn_next() -> void:
 	if _queue.is_empty() or is_queued_for_deletion():          # "Clear the yard" has freed it: nothing more is built
 		return
+	var keep_away: bool = false
+	if not ground.gates_stand() and not type.rises:        # the player may have turned since the spot was chosen
+		var space: PhysicsDirectSpaceState3D = arena.get_world_3d().direct_space_state
+		var spot: Vector3 = _queue[0][1]
+		if not ground.unseen(space, spot):
+			var other: Vector3 = _unseen_spot(space, spot)
+			if other != Vector3.INF:
+				_queue[0][1] = other
+			else:
+				_view_wait_s += get_physics_process_delta_time()
+				if _view_wait_s < VIEW_WAIT_S:
+					return
+				keep_away = true
+	_view_wait_s = 0.0
 	var e: Array = _queue.pop_front()
 	var id: StringName = e[0]
 	var where: Vector3 = e[1]
 	var first: bool = e[2]
 	var made: Array[CombatActor] = e[5]
-	var a: CombatActor = _spawn(id, where, first)
+	var a: CombatActor = null
+	if keep_away:                                           # the wave must end: one fewer
+		if e[3]:
+			elites_planned -= 1
+		else:
+			fodder_planned -= 1
+	else:
+		a = _spawn(id, where, first)
 	if a != null:
 		made.append(a)
 		if e[3]:
@@ -1177,6 +1201,23 @@ func _spawn_next() -> void:
 	if e[6]:
 		var index: int = e[4]
 		burst_spawned.emit(index, made)
+
+
+## A spot near `spot` that the player does not see, with a way to him and no lamp on it; Vector3.INF when this tick found none.
+func _unseen_spot(space: PhysicsDirectSpaceState3D, spot: Vector3) -> Vector3:
+	var began: int = Time.get_ticks_usec()
+	for i: int in range(VIEW_TRIES):
+		if Time.get_ticks_usec() - began >= SPREAD_BUDGET_USEC:
+			break
+		var ang: float = _rng.randf() * TAU
+		var rad: float = _rng.randf_range(1.0, tuning.cluster_radius_m * 3.0)
+		var at: Vector3 = ground.ground_at(space, ground.clamp_to(spot + Vector3(cos(ang), 0.0, sin(ang)) * rad))
+		if at == Vector3.INF or _lit(at) or not ground.unseen(space, at) or not _open_to(space, at, player.global_position):
+			continue
+		if actors.any(func(o: CombatActor) -> bool: return is_instance_valid(o) and o.global_position.distance_to(at) < tuning.cluster_gap_m):
+			continue
+		return at
+	return Vector3.INF
 
 
 func _spawn_backlog() -> void:
