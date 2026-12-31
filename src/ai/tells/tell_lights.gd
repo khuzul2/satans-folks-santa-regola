@@ -29,7 +29,7 @@ func _begin() -> void:
 		for k: int in range(3):
 			var ang: float = start + TAU * float(k) / 3.0
 			var p: Vector3 = centre + Vector3(sin(ang), 0.0, cos(ang)) * radius
-			var ground: Vector3 = TellGround.ground_at(director, space, p)
+			var ground: Vector3 = director.ground.ground_at(space, p)
 			if ground == Vector3.INF:
 				break
 			spots.append(ground)

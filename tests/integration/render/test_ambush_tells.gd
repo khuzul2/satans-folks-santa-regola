@@ -10,7 +10,7 @@ func _start(type_id: StringName, tell_scale: float) -> WaveDirector:
 
 
 func _off_ground(d: WaveDirector, at: Vector3) -> float:
-	var g: Vector3 = TellGround.ground_at(d, arena.get_world_3d().direct_space_state, at)
+	var g: Vector3 = d.ground.ground_at(arena.get_world_3d().direct_space_state, at)
 	return 0.0 if g == Vector3.INF else absf(at.y - g.y)
 
 

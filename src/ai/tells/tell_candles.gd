@@ -47,7 +47,7 @@ func _begin() -> void:
 	marks.clear()
 	for i: int in range(n):
 		var off: float = (float(i) - float(n - 1) * 0.5) * SPACING_M
-		var p: Vector3 = TellGround.clamp_to(director, centre + perp * off)
+		var p: Vector3 = director.ground.clamp_to(centre + perp * off)
 		var ground: Vector3 = TellKit.open_ground(director, p)
 		var c: Candle = Candle.new()
 		c.node = Node3D.new()
