@@ -1,6 +1,7 @@
 """Writes what the code loads: scenes/props/craft/*.tscn with the names of studio/craft/plan.md section 4 and the materials of the parts that code changes
 (assets/forged/materials/craft). Run it after craft.py: python3 tools/forge/craft/scenes.py"""
 import json
+import re
 from pathlib import Path
 
 import shapes as sh
@@ -35,6 +36,8 @@ def materials() -> None:
     herbs = {"leaf_tex": "res://assets/forged/textures/tex_craft_herbs/albedo.webp", "normal_tex": "res://assets/forged/textures/tex_craft_herbs/normal.webp"}
     shader_material("herbs", "craft_plant", {}, herbs)
     shader_material("dew", "craft_dew")
+    mud = "res://assets/forged/textures/tex_ground_mud/%s.webp"
+    shader_material("earth", "craft_earth", {}, {"albedo_tex": mud % "albedo", "normal_tex": mud % "normal", "relief_tex": mud % "relief"})
     shader_material("ring", "craft_ring", {"drawn": 1.0})
 
 
@@ -61,9 +64,7 @@ class Scene:
                 maps[r.split('id="')[1].split('"')[0]] = r.split('path="')[1].split('"')[0]
         body = [f'shader = ExtResource("{self.add("Shader", f"res://shaders/{shader}.gdshader")}")']
         for r in rows:
-            for i, p in maps.items():
-                r = r.replace(f'ExtResource("{i}")', f'ExtResource("{self.add("Texture2D", p)}")')
-            body.append(r)
+            body.append(re.sub(r'ExtResource\("(\w+)"\)', lambda m: f'ExtResource("{self.add("Texture2D", maps[m[1]])}")', r))
         self.sub.append(("ShaderMaterial", f"{node}Own", ["resource_local_to_scene = true"] + body))
         self.over(node, [f'material_override = SubResource("{node}Own")'])
 

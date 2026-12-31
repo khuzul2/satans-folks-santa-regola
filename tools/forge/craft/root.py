@@ -17,7 +17,7 @@ import craft  # noqa: E402
 from colour import cells, fbm, lerp, rgb, sm, value  # noqa: E402
 from craft import OUT, ROOT, Glb, finish, turned, write_sheet  # noqa: E402
 from glb import tangents  # noqa: E402
-from herbs import USE, Plant, crown, out_at, unit  # noqa: E402
+from herbs import ICO, USE, Plant, crown, out_at, unit  # noqa: E402
 from sheet import open_sky, raster, spread  # noqa: E402
 
 TAU = 2 * math.pi
@@ -369,21 +369,24 @@ def pulled(s: dict) -> None:
     finish(g, "mandrake_root", {**craft.mat("mandrake"), **USE}, 24000, {"Grip": at.round(4).tolist(), "lies": "on his back, face +Y, feet +Z, the middle of his body at the origin"}, "root.py")
 
 
-def mound(p: Plant, s_out: list, r: float, high: float, seed: int, hole: float = 0.0) -> None:
-    """The earth round its neck, heaved up; with `hole` it is thrown out in a ring."""
-    a, q = np.linspace(0, TAU, 49), np.linspace(0, 1, 15)
+def mound(s_out: list, r: float, high: float, seed: int, crumbs: int, hole: float = 0.0) -> None:
+    """The earth round its neck, heaved up; with `hole` it is thrown out in a ring. `crumbs` loose clods lie on it and round it. Colours: craft_earth.gdshader."""
+    a, q = (np.linspace(0, TAU, 57), np.linspace(0, 1, 22)) if hole else (np.linspace(0, TAU, 57), np.linspace(0, 1, 19))
+    fresh = 0.9 if hole else 0.15
+
+    def ground(S, A) -> np.ndarray:
+        R = S * r * (1 + 0.14 * np.sin(3 * A + seed) + 0.08 * np.sin(5 * A + 2 * seed))
+        at = np.stack([R * np.sin(A), 0 * R, R * np.cos(A)], -1)
+        flat = at.reshape(-1, 3).astype(np.float32) + seed
+        lump = (fbm(flat, 38, 3, 940) - 0.5).reshape(R.shape)
+        clods = np.clip(value(flat, 62, 941) - 0.45, 0, 1).reshape(R.shape) + 0.5 * np.clip(value(flat, 130, 942) - 0.5, 0, 1).reshape(R.shape)
+        y = high * (1 - S ** 2) + (0.020 * lump + 0.026 * clods) * np.clip(1.1 - S, 0, 1) ** 0.4
+        if hole:
+            ring = np.exp(-((S - 0.60) / 0.20) ** 2)
+            y = 0.012 + high * 1.35 * ring - hole * np.exp(-(S / 0.30) ** 2) + (0.024 * lump + 0.040 * clods) * (0.25 + ring)       # the ground itself stays: its hole is the dark in the ring
+        return at + (y - 0.014 * S ** 6)[..., None] * UP
     S, A = np.meshgrid(q, a, indexing="ij")
-    R = S * r * (1 + 0.14 * np.sin(3 * A + seed) + 0.08 * np.sin(5 * A + 2 * seed))
-    at = np.stack([R * np.sin(A), 0 * R, R * np.cos(A)], -1)
-    flat = at.reshape(-1, 3).astype(np.float32) + seed
-    lump = (fbm(flat, 38, 3, 940) - 0.5).reshape(R.shape)
-    clods = np.clip(fbm(flat, 75, 2, 941) - 0.52, 0, 1).reshape(R.shape)
-    y = high * (1 - S ** 2) + (0.020 * lump + 0.085 * clods) * np.sin(np.pi * np.clip(S * 1.05, 0, 1)) ** 0.5
-    if hole:
-        ring = np.exp(-((S - 0.62) / 0.20) ** 2)
-        y = high * 1.3 * ring - hole * np.exp(-(S / 0.30) ** 2) + (0.024 * lump + 0.13 * clods) * (0.3 + ring) * (S < 0.97)
-    y = y - 0.030 * S ** 6
-    g = at + y[..., None] * UP
+    g = ground(S, A)
     da, db = np.gradient(g, axis=0), np.gradient(g, axis=1)
     db[:, 0] = db[:, -1] = (g[:, 1] - g[:, -2]) / 2
     n = np.cross(da, db)
@@ -396,14 +399,39 @@ def mound(p: Plant, s_out: list, r: float, high: float, seed: int, hole: float =
     area = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
     f, area = f[np.linalg.norm(area, axis=1) > 1e-10], area[np.linalg.norm(area, axis=1) > 1e-10]
     f[area[:, 1] < 0] = f[area[:, 1] < 0][:, ::-1]
-    lift = np.zeros_like(y)
-    for d0, d1 in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+    y, lift = g[..., 1], np.zeros(g.shape[:2])
+    for d0, d1 in ((2, 0), (-2, 0), (0, 2), (0, -2)):
         lift += np.roll(np.roll(y, d0, 0), d1, 1) / 4
-    shade = np.clip(0.52 + 16 * (y - lift), 0.18, 0.85)
-    rgbs = np.repeat(shade.reshape(-1, 1), 3, 1)
-    uv = g[..., [0, 2]].reshape(-1, 2) / 0.6
-    nn = n.reshape(-1, 3)
-    s_out.append({"v": v, "n": nn, "t": tangents(v, nn, np.stack([uv[:, 0], 1 - uv[:, 1]], 1), f), "uv": uv, "colour": rgbs, "f": f, "material": "craft_earth"})
+    shade = np.clip(0.72 + 45 * (y - lift), 0.12, 1.0) * (0.10 + 0.90 * sm(0.20, 0.55, S) if hole else np.clip(0.4 + 2 * S, 0, 1))
+    colour = np.stack([shade, np.clip((1 - S) / 0.34, 0, 1), np.full_like(S, fresh)], -1).reshape(-1, 3)
+    parts = [(v, n.reshape(-1, 3), colour, f)]
+    # loose clods, larger ones where it was thrown out
+    from scipy.spatial import ConvexHull
+    ball = np.array(ICO, float)
+    ball /= np.linalg.norm(ball, axis=1)[:, None]
+    hull = ConvexHull(ball).simplices
+    if hole:                                                    # those are larger
+        mids = np.unique(np.round(np.concatenate([ball[hull[:, k]] + ball[hull[:, (k + 1) % 3]] for k in range(3)]), 6), axis=0)
+        ball = np.concatenate([ball, mids / np.linalg.norm(mids, axis=1)[:, None]])
+        hull = ConvexHull(ball).simplices
+    out = (np.cross(ball[hull[:, 1]] - ball[hull[:, 0]], ball[hull[:, 2]] - ball[hull[:, 0]]) * ball[hull].mean(1)).sum(1) > 0
+    hull = np.where(out[:, None], hull, hull[:, ::-1])
+    rng = np.random.default_rng(700 + seed + crumbs)
+    for k in range(crumbs):
+        where = np.array([[rng.uniform(0.40, 1.12) if hole else rng.uniform(0.25, 1.08)]]), np.array([[rng.uniform(0, TAU)]])
+        foot = ground(np.minimum(where[0], 1.0), where[1])[0, 0] * ([1.0, 1, 1.0] if where[0][0, 0] <= 1 else [where[0][0, 0], 1, where[0][0, 0]])
+        big = rng.uniform(0.0035, 0.0075) * (1.75 if hole and rng.random() < 0.28 else 1.0)
+        shape = ball * (1 + 0.55 * (fbm((ball * 1.3 + 7.1 * k).astype(np.float32), 1.0, 2, 950)[:, None] - 0.5)) * rng.uniform(0.75, 1.25, 3) * big
+        spin, _ = np.linalg.qr(rng.normal(size=(3, 3)))
+        spin[:, 0] *= np.sign(np.linalg.det(spin))
+        foot[1] = max(foot[1], 0.0) + 0.45 * big
+        c = np.stack([np.clip(0.62 + 0.38 * (ball @ spin.T)[:, 1], 0.15, 1), np.ones(len(ball)), np.full(len(ball), fresh)], 1)
+        parts.append((foot + shape @ spin.T, ball @ spin.T, c, hull))
+    first = np.cumsum([0] + [len(q[0]) for q in parts])
+    v, nn, colour = (np.concatenate([q[k] for q in parts]) for k in range(3))
+    f = np.concatenate([q[3] + first[k] for k, q in enumerate(parts)])
+    uv = v[:, [0, 2]] / 0.6
+    s_out.append({"v": v, "n": nn, "t": tangents(v, nn, np.stack([uv[:, 0], 1 - uv[:, 1]], 1), f), "uv": uv, "colour": colour, "f": f, "material": "craft_earth"})
 
 
 def planted(s: dict) -> None:
@@ -415,20 +443,20 @@ def planted(s: dict) -> None:
     # by night: broad, wet, dark, the neck of the root between them
     p, more = Plant(81, 0.30), []
     crown(p, (0, 0.026, 0), 17, 0.255, ["mandrake_b|mandrake_limp", "mandrake_a|mandrake_b", "mandrake_a", "mandrake_a"], 1.0)
-    mound(p, more, 0.20, 0.030, 1)
+    mound(more, 0.19, 0.026, 1, 16)
     shoulders = lambda depth: {**s, "v": s["v"] + (-0.002, depth - 0.256, 0), "f": s["f"][(s["v"][s["f"]][:, :, 1] > 0.256 - depth - 0.045).all(1)]}          # noqa: E731
     state("Whole", p, more + [pruned(shoulders(0.034))])
     # by day: nothing but a few brown rags flat on the ground
     p, more = Plant(82, 0.30), []
     crown(p, (0, 0.018, 0), 9, 0.185, ["mandrake_dry", "mandrake_dry", "mandrake_dry|mandrake_limp"], 0.55, bend=(0.9, 1.7), last=60.0)
-    mound(p, more, 0.19, 0.022, 1)
+    mound(more, 0.17, 0.018, 1, 12)
     state("Withered", p, more + [pruned(shoulders(0.022))])
     # dug: earth thrown out, his head and shoulders bare
     p, more = Plant(83, 0.30), []
     crown(p, (0.004, 0.052, 0), 13, 0.235, ["mandrake_limp|mandrake_b", "mandrake_b|mandrake_a", "mandrake_a"], 0.80, bend=(0.7, 1.3))
-    mound(p, more, 0.27, 0.034, 3, 0.075)
-    state("Dug", p, more + [pruned({**s, "v": s["v"] + (-0.002, 0.055 - 0.256, 0), "f": s["f"][(s["v"][s["f"]][:, :, 1] > 0.085).all(1)]})])
-    finish(g, "mandrake", {**craft.mat("mandrake"), **USE, "craft_earth": "res://assets/forged/materials/mat_grave_earth.tres"}, 30000, {"Whole": "in the small hours", "Withered": "by day", "Dug": "after the digging"}, "root.py",
+    mound(more, 0.27, 0.036, 3, 28, 0.006)
+    state("Dug", p, more + [pruned({**s, "v": s["v"] + (-0.002, 0.055 - 0.256, 0), "f": s["f"][(s["v"][s["f"]][:, :, 1] > 0.115).all(1)]})])
+    finish(g, "mandrake", {**craft.mat("mandrake"), **USE, "craft_earth": "res://assets/forged/materials/craft/mat_craft_earth.tres"}, 30000, {"Whole": "in the small hours", "Withered": "by day", "Dug": "after the digging"}, "root.py",
            ROOT / "assets/forged/props")
 
 

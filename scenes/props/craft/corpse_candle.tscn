@@ -11,9 +11,9 @@
 [sub_resource type="ShaderMaterial" id="TallowOwn"]
 resource_local_to_scene = true
 shader = ExtResource("2")
-shader_parameter/albedo_tex = ExtResource("6")
-shader_parameter/normal_tex = ExtResource("6")
-shader_parameter/roughness_tex = ExtResource("6")
+shader_parameter/albedo_tex = ExtResource("3")
+shader_parameter/normal_tex = ExtResource("4")
+shader_parameter/roughness_tex = ExtResource("5")
 shader_parameter/ao_tex = ExtResource("6")
 shader_parameter/lit = 0.0
 

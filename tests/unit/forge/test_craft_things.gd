@@ -131,6 +131,10 @@ func test_triangles_are_within_budget() -> void:
 func test_the_candle_burns_leans_turns_blue_and_goes_out() -> void:
 	var candle: CorpseCandle = _spawn("corpse_candle") as CorpseCandle
 	assert_null(candle.get_node_or_null("Flame"), "unlit it has no flame at all")
+	var tallow: ShaderMaterial = (candle.get_node("Tallow") as MeshInstance3D).material_override as ShaderMaterial
+	for sheet: String in ["albedo", "normal", "roughness", "ao"]:
+		var map: Texture2D = tallow.get_shader_parameter(sheet + "_tex")
+		assert_true(map != null and map.resource_path.get_file().get_basename() == sheet, "its %s sheet is the %s" % [sheet, sheet])
 	candle.light_up(true)
 	var flame: Node3D = candle.get_node("Flame") as Node3D
 	var light: OmniLight3D = candle.get_node("FlameLight") as OmniLight3D

@@ -151,7 +151,7 @@ def umbel(p: Plant, at, way, big: float, rays: int, broken: float = 0.12) -> Non
             p.tube([at, at + d * long * rng.uniform(0.3, 0.7)], [0.0008, 0.0006], "dry_stem", 3, rng.uniform(0.35, 0.6))
             continue
         path = np.array([at, at + d * long * 0.55 + way * long * 0.03, at + d * long + way * long * 0.10])
-        p.tube(path, [0.0009, 0.0007, 0.0006], "dry_stem", 3, rng.uniform(0.35, 0.65))
+        p.tube(path, [0.0009, 0.0007, 0.0006], "dry_stem", 3, rng.uniform(0.55, 0.95))
         e = unit(path[2] - path[1])
         name = rng.choice(["umbel_a", "umbel_b", "umbel_c", "umbel_bare"], p=[0.34, 0.30, 0.22, 0.14])
         tall = big * rng.uniform(0.52, 0.64)
@@ -159,7 +159,7 @@ def umbel(p: Plant, at, way, big: float, rays: int, broken: float = 0.12) -> Non
         u = unit(np.cross(e, (0.2, 0.9, 0.3)))
         for j in range(2):
             face = turned(e, spin + j * math.pi / 2) @ u
-            p.blade(name, path[2] - e * 0.0004, e, face, tall, tone=rng.uniform(0.38, 0.66), rows=2, across=2, inner=0.7)
+            p.blade(name, path[2] - e * 0.0004, e, face, tall, tone=rng.uniform(0.66, 1.0), rows=2, across=2, inner=0.7)
 
 
 def stalk(p: Plant, foot, tall: float, r: float, lean, seed: int, cut: float = None) -> None:
@@ -184,7 +184,7 @@ def stalk(p: Plant, foot, tall: float, r: float, lean, seed: int, cut: float = N
     top = path[-1]
     way = unit(path[-1] - path[-4])
     p.tube([top, top + way * tall * 0.07, top + way * tall * 0.13], [rad[-1], rad[-1] * 0.7, rad[-1] * 0.55], "dry_stem", 5, 0.5)
-    umbel(p, top + way * tall * 0.13, way, 0.050 * math.sqrt(tall), 13)
+    umbel(p, top + way * tall * 0.13, way, 0.063 * math.sqrt(tall), 15)
     w = rng.uniform(0, TAU)
     for k in range(1, n):
         w += 2.4 + rng.normal(0, 0.3)
@@ -196,7 +196,7 @@ def stalk(p: Plant, foot, tall: float, r: float, lean, seed: int, cut: float = N
                 long = tall * np.interp(k, [3, 6], [0.30, 0.17]) * rng.uniform(0.85, 1.1)
                 bow = np.array([at, at + (o * 0.55 + UP * 0.65) * long * 0.40, at + (o * 0.80 + UP * 1.35) * long * 0.62, at + (o * 0.92 + UP * 2.15) * long * 0.80])
                 p.tube(bow, np.array([0.52, 0.44, 0.34, 0.26]) * r * np.interp(k, [3, 6], [0.80, 0.55]), "hemlock_stem" if k < 5 else "dry_stem", 5, rng.uniform(0.42, 0.6))
-                umbel(p, bow[-1], unit(bow[-1] - bow[-2]), 0.042 * math.sqrt(tall) * rng.uniform(0.8, 1.1), int(rng.integers(8, 12)), 0.2)
+                umbel(p, bow[-1], unit(bow[-1] - bow[-2]), 0.053 * math.sqrt(tall) * rng.uniform(0.8, 1.1), int(rng.integers(9, 13)), 0.2)
                 # the sheath round the branch, a dead shred
                 p.blade("tooth", at + o * r * 0.4, unit(o * 0.5 + UP), o, 0.030, bend=0.3, tone=0.55, rows=3, across=2, inner=0.8)
         if k <= 4:                                                          # dead feathers

@@ -1,24 +1,24 @@
 {
   "bounds": {
     "max": [
-      0.3282,
+      0.3454,
       0.1495,
-      0.284
+      0.2882
     ],
     "min": [
       -0.2931,
-      -0.1158,
+      -0.086,
       -0.2707
     ],
     "size": [
-      0.6213,
-      0.2654,
-      0.5547
+      0.6386,
+      0.2355,
+      0.5589
     ]
   },
   "budget_triangles": 30000,
   "builder": "tools/forge/craft/root.py",
-  "bytes": 864456,
+  "bytes": 993860,
   "markers": {
     "Dug": "after the digging",
     "Whole": "in the small hours",
@@ -31,13 +31,13 @@
   ],
   "name": "mandrake",
   "source": "made: tools/forge/craft (CC0, no third-party geometry)",
-  "triangles": 19968,
+  "triangles": 23814,
   "triangles_by_node": {
     "Dug": 1040,
-    "DugGround": 8746,
+    "DugGround": 10704,
     "Whole": 1360,
-    "WholeGround": 4342,
+    "WholeGround": 5326,
     "Withered": 720,
-    "WitheredGround": 3760
+    "WitheredGround": 4664
   }
 }

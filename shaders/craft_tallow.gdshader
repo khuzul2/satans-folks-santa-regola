@@ -10,12 +10,12 @@ uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic;
 uniform sampler2D roughness_tex : hint_default_white, filter_linear_mipmap;
 uniform sampler2D ao_tex : hint_default_white, filter_linear_mipmap;
-uniform vec3 tint : source_color = vec3(0.80, 0.79, 0.76);
+uniform vec3 tint : source_color = vec3(0.84, 0.82, 0.78);
 uniform vec3 warmth : source_color = vec3(1.0, 0.44, 0.14);
-uniform float warmth_energy = 0.55;
+uniform float warmth_energy = 0.70;
 uniform float lit : hint_range(0.0, 1.5) = 0.0;                // the flame above: 1 burning .. 0 out
 uniform float top = 0.1846;                                    // where the tallow ends under the wick
-uniform float reach_m = 0.016;                                 // how far down the light comes through
+uniform float reach_m = 0.020;                                 // how far down the light comes through
 
 varying float v_depth;
 
@@ -28,12 +28,14 @@ void vertex() {
 
 void fragment() {
 	vec3 a = texture(albedo_tex, UV).rgb;
-	ALBEDO = a * tint;
+	float grey = dot(a, vec3(0.299, 0.587, 0.114));                  // 0.14 clean, 0.02 a hair or soot
+	ALBEDO = a * tint * mix(0.35, 1.05, smoothstep(0.03, 0.17, grey));
 	NORMAL_MAP = texture(normal_tex, UV).xyz;
 	ROUGHNESS = texture(roughness_tex, UV).r;
 	SPECULAR = 0.30;
 	AO = texture(ao_tex, UV).r;
 	AO_LIGHT_AFFECT = 0.3;
-	float grey = dot(a, vec3(0.299, 0.587, 0.114));
-	EMISSION = warmth * warmth_energy * lit * (0.006 + exp(-v_depth / reach_m)) * smoothstep(0.02, 0.35, grey);
+	// through the tallow, strongest under the wick and where it stands out thick; far down only what the ground gives back
+	float thick = 0.65 + 0.7 * smoothstep(0.08, 0.20, grey);
+	EMISSION = warmth * warmth_energy * lit * (a * 0.045 + thick * (exp(-v_depth / reach_m) + 0.07 * exp(-v_depth / (reach_m * 3.5)))) * smoothstep(0.02, 0.16, grey);
 }

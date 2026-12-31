@@ -12,6 +12,7 @@ const SMOKE_S: float = 3.0
 const TAKE_S: float = 0.8                                  # how long the wick takes to catch
 const FOLLOW: float = 9.0                                  # how fast the flame goes to what it is told, per second
 const PHASE: float = 71.0
+const OWN_LAYER: int = 1 << 4                              # render layer 5: the tallow. Its own flame, a finger above it, leaves it out (it would burn it white)
 const LEAN_MAX: float = 1.5                                # shares of the flame's height
 const CORE: Array[Color] = [Color(1.0, 0.80, 0.46), Color(0.62, 0.80, 1.0)]        # burning, and blue
 const AMBER: Array[Color] = [Color(0.86, 0.36, 0.06), Color(0.10, 0.26, 0.92)]
@@ -19,7 +20,7 @@ const EDGE: Array[Color] = [Color(0.34, 0.07, 0.012), Color(0.02, 0.05, 0.34)]
 const LIGHT: Array[Color] = [Color(1.0, 0.60, 0.28), Color(0.30, 0.46, 1.0)]
 const WARMTH: Array[Color] = [Color(1.0, 0.44, 0.14), Color(0.16, 0.30, 1.0)]
 
-@export var light_energy: float = 0.42
+@export var light_energy: float = 0.75
 @export var light_range_m: float = 5.0
 
 ## Where the air pushes the flame, world space: 1 lays its tip over by its own height.
@@ -48,7 +49,9 @@ var _tallow: ShaderMaterial
 
 
 func _ready() -> void:
-	_tallow = ($Tallow as MeshInstance3D).material_override as ShaderMaterial
+	var body: MeshInstance3D = $Tallow as MeshInstance3D
+	_tallow = body.material_override as ShaderMaterial
+	body.layers = OWN_LAYER
 	set_process(_flame != null)
 
 
@@ -161,6 +164,7 @@ func _build() -> void:
 	_light.name = "FlameLight"
 	_light.omni_range = light_range_m
 	_light.omni_attenuation = 1.0
+	_light.light_cull_mask = 0xFFFFF & ~OWN_LAYER
 	_light.shadow_enabled = false                       # the rite may give it one; the candle's own foot would only darken the ground
 	add_child(_light)
 

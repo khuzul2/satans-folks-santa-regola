@@ -28,7 +28,7 @@ var _arms: FpArms
 
 
 func _build_scene() -> void:
-	GraphicsQuality.apply_viewport(viewport, GraphicsQuality.tuning(), 1)
+	GraphicsQuality.apply_viewport(viewport, GraphicsQuality.tuning(), arg("quality", "1").to_int())
 	_field = HeightField.load_default()
 	camera.near = 0.02
 

@@ -158,13 +158,13 @@ def umbellet(c: Cell, bare: float) -> None:
         tip = np.array([math.sin(a), math.cos(a)]) * long
         tip = np.clip(tip * [0.60, 1.0], [-0.385, 0.05], [0.385, 0.84])
         ray = curve((0, 0.01), tip, -0.10 * math.sin(a), 8)
-        c.line(ray, 0.0085, value=0.35, also={"dry": rng.uniform(0.5, 0.95)})
+        c.line(ray, 0.0110, value=0.35, also={"dry": rng.uniform(0.5, 0.95)})
         if rng.random() < bare:
             continue
         d = ray[-1] - ray[-2]
         d /= np.linalg.norm(d)
         side = np.array([-d[1], d[0]])
-        long, wide = rng.uniform(0.105, 0.130), rng.uniform(0.036, 0.046)
+        long, wide = rng.uniform(0.105, 0.130), rng.uniform(0.046, 0.058)
         t = np.linspace(0, 2 * math.pi, 25)
         halves = (-1, 1) if rng.random() < 0.75 else (rng.choice([-1, 1]),)
         for e in halves:
@@ -325,7 +325,7 @@ def broad(c: Cell, dead: float, limp: bool = False) -> None:
 
 # ---------------------------------------------------------------------------------------------------------------------------- colour
 LEAF = {"hemlock": ("#2f3a22", "#4d5a35", "#6e6a44", "#4a3c28", "#8b8562"), "yarrow": ("#353c28", "#545c3e", "#665f42", "#43372a", "#77735a"), "mantle": ("#36402a", "#5a6442", "#77704a", "#54402c", "#8c8a64"),
-        "mandrake": ("#29331f", "#46502f", "#605836", "#3a2e20", "#85825c"), "fruit": ("#40362a", "#6d5e47", "#4c4030", "#33291f", "#8f7e62"), "heads": ("#5a5040", "#8f8976", "#6a5d47", "#33291f", "#4c4032")}
+        "mandrake": ("#29331f", "#46502f", "#605836", "#3a2e20", "#85825c"), "fruit": ("#665842", "#a08e6b", "#78684c", "#4a3e2e", "#b8a67e"), "heads": ("#5a5040", "#8f8976", "#6a5d47", "#33291f", "#4c4032")}
 
 
 def finish(c: Cell, kind: str, crinkle: float = 0.0) -> tuple:
@@ -395,7 +395,7 @@ def strip(name: str, seed: int) -> tuple:
         col += (rgb("#452a36") - col) * (0.75 * speck)[..., None]
         col += (rgb("#a49f86") - col) * (0.18 * rib * (1 - m) * sm(-0.5, 1, mid))[..., None]              # bloom
     else:
-        a, b = {"dry_stem": ("#40342a", "#85745a"), "yarrow_stem": ("#4a4434", "#7c7459"), "petiole": ("#4f4a34", "#7e7a56")}[name]
+        a, b = {"dry_stem": ("#5a4c3a", "#a08c6a"), "yarrow_stem": ("#4a4434", "#7c7459"), "petiole": ("#4f4a34", "#7e7a56")}[name]
         col = rgb(a) + (rgb(b) - rgb(a)) * k
         if name == "petiole":
             col += (rgb("#54352c") - col) * (0.55 * sm(0.2, 1.2, big))[..., None]

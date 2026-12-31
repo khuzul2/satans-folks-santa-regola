@@ -31,6 +31,7 @@ One opaque world surface family (art-direction.md 3, architecture.md 11). Includ
 | `craft_glass.gdshader` | the vial: greenish, seeded, smeared, with the line scratched at `line_y` |
 | `craft_tallow.gdshader` | the corpse candle: tallow that shines through near the flame (`lit`, `warmth`), soot, dirt |
 | `craft_plant.gdshader` | herbs and the mandrake's leaves: alpha cut, light through the leaf, sway by vertex colour, each piece its own tone; `craft_dew.gdshader`: the drops on them |
+| `craft_earth.gdshader` | the earth round the mandrake of the crossroads, heaved up or thrown out: the ground's mud at two sizes from three sides, its edge crumbling away by vertex green; `value` |
 | `craft_ring.gdshader` | the ring of the rite and its two marks scratched into the ground: a box laid on the depth picture; `drawn` 0..1 is how far the hand has come round |
 | `billboard_tree.gdshader` | far-LOD tree impostor, alpha scissor, turns around Y, procedural conifer if no texture |
 
