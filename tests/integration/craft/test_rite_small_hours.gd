@@ -79,6 +79,10 @@ func _close() -> void:
 ## Past the opening without the Dream (test_opening.gd has that), at the crossroads, in the given hour.
 func _at_the_crossroads(hour: float) -> void:
 	_main.opening.stage = OpeningDirector.Stage.DONE
+	# the valley's wolves come to a root's scream and bite into a long chant: they are another test's
+	var packs: WolfPacks = WolfPacks.current(_tree)
+	if packs != null:
+		packs.process_mode = Node.PROCESS_MODE_DISABLED
 	_stand(CROSSROADS + Vector3(0.0, 0.0, 3.0))
 	Clock.set_hour(hour)
 	await _frames(90)
@@ -139,6 +143,64 @@ func _sing(circle: RiteCircle) -> bool:
 		p.feed(PlayerCommand.make(Vector2.ZERO, use, block if gust else none))
 		await _tree.physics_frame
 	return false
+
+
+func _hold_the_chant() -> void:
+	var use: Array[StringName] = [InputActions.INTERACT]
+	_main.player.feed(PlayerCommand.make(Vector2.ZERO, [] as Array[StringName], use))
+
+
+## Let go in the first seconds it only stops; the prompt says it is held, and the first gust names the key.
+func test_the_first_seconds_of_the_chant_are_forgiven() -> void:
+	await _open()
+	await _at_the_crossroads(22.0)
+	var circle: RiteCircle = _site().circle
+	Rites.learn(Rites.SMALL_HOURS)
+	Game.add_item(&"ing_candle", 1)
+	Game.add_item(&"ing_mandrake", 1)
+	circle.draw_ring()
+	_lay_both(circle, [&"ing_mandrake", &"ing_candle"] as Array[StringName])
+	circle.house = &"plc_home_house_1"
+	await _face(circle.heart, 1.3)
+	assert_eq(circle.heart.prompt_key, &"PROMPT_RITE_CHANT")
+	for toggle: bool in [false, true]:
+		Settings.hold_toggle = toggle
+		await _face(circle.heart, 1.3)
+		assert_eq(circle.heart.prompt_key, &"PROMPT_RITE_CHANT_TOGGLE" if toggle else &"PROMPT_RITE_CHANT")
+		var p: Player = _main.player
+		var use: Array[StringName] = [InputActions.INTERACT]
+		var none: Array[StringName] = []
+		p.feed(PlayerCommand.make(Vector2.ZERO, use, use))
+		await _frames(60)
+		assert_true(circle.chanting, "begun, toggle %s" % toggle)
+		if toggle:
+			p.feed(PlayerCommand.new())
+			await _frames(30)
+			assert_true(circle.chanting, "it goes on by itself")
+			p.feed(PlayerCommand.make(Vector2.ZERO, use, use))
+		else:
+			p.feed(PlayerCommand.make(Vector2.ZERO, none, none))
+		await _frames(5)
+		p.feed(PlayerCommand.new())
+		await _frames(10)
+		assert_false(circle.chanting, "let go, toggle %s" % toggle)
+		assert_eq(p.state_id, PlayerFsm.Id.FREE)
+		assert_true(_rites.is_empty(), "no botch")
+		assert_eq(Game.state.run.marks.size(), 0, "no trait")
+		assert_eq(circle.house, &"plc_home_house_1")
+		assert_true(circle.heart.enabled, "it can be begun again")
+	Settings.hold_toggle = false
+	await _face(circle.heart, 1.3)
+	_hold_the_chant()
+	assert_true(circle.begin_chant())
+	var line: BrewLine = circle.get_node(^"RiteLine") as BrewLine
+	for i: int in range(900):
+		if circle.run == null or circle.run.gust_left_s > 0.0 or line.is_showing():
+			break
+		await _tree.physics_frame
+	assert_eq(line.label.text, tr(&"RITE_SHELTER") % KeyNames.of(InputActions.BLOCK))
+	assert_eq(KeyNames.of(InputActions.BLOCK), tr(&"KEY_MOUSE_RIGHT"))
+	assert_eq(KeyNames.of(InputActions.BLOCK, true), "LT")
 
 
 func _lay_both(circle: RiteCircle, order: Array[StringName]) -> void:
@@ -209,6 +271,7 @@ func test_gifts_harvest_order_and_the_finished_rite() -> void:
 	await _frames(3)
 	assert_eq(_main.player.state_id, PlayerFsm.Id.FREE)
 	_rites.clear()
+	_hold_the_chant()
 	assert_true(circle.begin_chant())
 	await _frames(3)
 	assert_eq(_main.player.state_id, PlayerFsm.Id.RITUAL, "at the rite")
@@ -281,15 +344,20 @@ func test_spoiled_at_shadow_three_something_stands_behind() -> void:
 	_lay_both(circle, [&"ing_mandrake", &"ing_candle"] as Array[StringName])
 	await _face(circle.heart, 1.3)
 	var demons: int = _demons()
-	assert_true(circle.begin_chant())
-	await _frames(60)
 	var p: Player = _main.player
+	_hold_the_chant()
+	assert_true(circle.begin_chant())
+	await _frames(330)
 	p.feed(PlayerCommand.make(Vector2.ZERO, [InputActions.INTERACT] as Array[StringName], [] as Array[StringName]))
 	p.set_look(p.rotation.y + PI, 0.0)
 	await _frames(100)
 	assert_false(circle.chanting, "turned from the candle")
 	assert_eq(p.state_id, PlayerFsm.Id.FREE)
 	assert_eq(_demons(), demons + 1)
+	var spot: Vector3 = Rites.demon_place(p, circle.global_position)
+	assert_false(ValleyGround.is_holy(Vector2(spot.x, spot.z)))
+	assert_almost(spot.y, _main.ground_y(spot.x, spot.z), 0.2, "on the land itself")
+	assert_true(spot.distance_to(circle.global_position) > 5.0, "not at his elbow: %s" % spot)
 	assert_eq(_count(&"ing_candle"), 1)
 	assert_eq(_count(&"ing_mandrake"), 1)
 	assert_eq(_rites, [false] as Array[bool])
@@ -312,8 +380,10 @@ func test_a_save_in_the_middle_of_a_rite_loads_outside_it() -> void:
 	circle.draw_ring()
 	_lay_both(circle, [&"ing_mandrake", &"ing_candle"] as Array[StringName])
 	await _face(circle.heart, 1.3)
+	_hold_the_chant()
 	assert_true(circle.begin_chant())
 	await _frames(30)
+	assert_true(circle.chanting)
 	assert_true(Saves.save_now())
 	await _close()
 	Game.new_game(99)

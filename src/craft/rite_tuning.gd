@@ -37,6 +37,8 @@ const PATH: String = "res://content/rules/rites.tres"
 @export var turn_max_deg: float
 @export var turn_max_s: float
 @export var pause_max_s: float                   # all pauses together
+@export var chant_grace_s: float                 # letting go before so much is sung only stops: no botch, and it can be begun again
+@export var shelter_line_s: float                # the line that names the key, at the first gust
 @export var moment_shares: Array[Vector2] = []   # a window (share of the chant) for each disturbance, in order
 @export var wind_count: int                      # how many of them are gusts; the rest is the one behind
 @export var wind_window_s: float
@@ -108,6 +110,8 @@ const PATH: String = "res://content/rules/rites.tres"
 
 @export_group("What follows")
 @export var botch_keeps_things: bool
+@export var refresh_near_m: float                # the mandrake and the circle look after themselves every tick within this...
+@export var refresh_far_s: float                 # ...and beyond it so often
 @export var demon_from_shadow: int
 @export var demon_actor: StringName
 @export var demon_distance_m: float

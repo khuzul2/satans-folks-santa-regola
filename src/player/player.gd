@@ -234,11 +234,15 @@ func _physics_process(delta: float) -> void:
 		attack_wanted = false
 	elif cmd.is_pressed(InputActions.ATTACK):
 		attack_wanted = true
-	_switch_weapons(cmd, talking or state_id == PlayerFsm.Id.INTERACT)
+	_switch_weapons(cmd, talking or state_id == PlayerFsm.Id.INTERACT or state_id == PlayerFsm.Id.RITUAL)
 	_let_overlapped_step_out()
 	var next_id: int = _states[state_id].physics_update(delta, cmd)
 	if next_id != PlayerFsm.NO_CHANGE:
 		request_state(next_id)
+	if _use_owed != &"" and not is_mantling():
+		var owed: StringName = _use_owed
+		_use_owed = &""
+		begin_use(owed)
 	if state_id != PlayerFsm.Id.ATTACK:
 		combat.idle_tick(delta, cmd)
 	combat.tick_camera(delta)
@@ -246,6 +250,7 @@ func _physics_process(delta: float) -> void:
 	_sync_state()
 
 
+var _use_owed: StringName = &""      # "Use" chosen in the middle of a climb
 var _slot_owed: int = 0              # M3-17: a weapon key or the wheel pressed while the book was still leaving the hands
 var _cycle_owed: int = 0
 
@@ -632,6 +637,9 @@ func current_surface() -> Enums.Surface:
 func begin_use(item_id: StringName) -> bool:
 	if state_id != PlayerFsm.Id.FREE or wounds.dead:
 		return false
+	if is_mantling():
+		_use_owed = item_id                  # the climb first: the hands are on the ledge
+		return true
 	var using: StateInteract = _states[PlayerFsm.Id.INTERACT] as StateInteract
 	using.item = item_id
 	if request_state(PlayerFsm.Id.INTERACT):

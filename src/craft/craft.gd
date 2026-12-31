@@ -44,15 +44,24 @@ static func take_inputs(recipe: RecipeDef) -> bool:
 	return true
 
 
+## Whether what one brew gives still fits into the pockets (the item's stack).
+static func fits(recipe: RecipeDef) -> bool:
+	if not Content.has_def(recipe.output_id):
+		return true
+	return ChestRules.room(recipe.output_id) >= recipe.yield_count
+
+
 ## The brew is done with `missed` missed steps: gives the product and returns how many.
 static func finish(recipe: RecipeDef, missed: int) -> int:
 	var id: StringName = recipe.output_id
 	var share: float = tuning().weak_share
 	var count: int = CraftRules.yield_of(recipe.yield_count, missed, share)
+	if Content.has_def(id):
+		count = mini(count, ChestRules.room(id))       # never over the stack
 	var weak: int = weak_count(id)
 	if CraftRules.is_weak(recipe.yield_count, missed, share):
 		weak += count
-	_set_weak(id, weak)                               # before the thing arrives: whoever hears of it reads it right
+	set_weak(id, weak)                               # before the thing arrives: whoever hears of it reads it right
 	Game.add_item(id, count)
 	return count
 
@@ -67,7 +76,8 @@ static func weak_count(item_id: StringName) -> int:
 	return CraftRules.weak_held(noted, held(item_id))
 
 
-static func _set_weak(item_id: StringName, count: int) -> void:
+## The note of how many carried are weak; none, no note.
+static func set_weak(item_id: StringName, count: int) -> void:
 	if count > 0:
 		Game.state.player.weak[item_id] = count
 	else:
@@ -113,7 +123,7 @@ static func use(item_id: StringName) -> bool:
 	var count: int = held(item_id)
 	var weak_n: int = weak_count(item_id)
 	var weak: bool = CraftRules.takes_weak(weak_n, count)
-	_set_weak(item_id, weak_n - 1 if weak else weak_n)
+	set_weak(item_id, weak_n - 1 if weak else weak_n)
 	match item.use_kind:
 		COAT:
 			var p: Player = _player()

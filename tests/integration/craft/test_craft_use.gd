@@ -113,6 +113,32 @@ func test_from_the_page_two_seconds_with_both_hands() -> void:
 	assert_eq(Craft.coating_tags(weapon), Enums.TAG_SILVER)
 
 
+func test_use_chosen_in_a_mantle_waits_for_the_climb_to_end() -> void:
+	await _setup()
+	Game.add_item(&"alc_silver_wax", 1)
+	var free_state: StateFree = _p._states[PlayerFsm.Id.FREE] as StateFree
+	var from: Vector3 = _p.global_position
+	free_state._mantle_from = from
+	free_state._mantle_to = from + Vector3(0.0, 0.6, -0.4)
+	free_state._mantle_t = 0.0
+	assert_true(_p.begin_use(&"alc_silver_wax"))
+	assert_true(_p.is_mantling(), "still climbing")
+	await _frames(roundi(_p.tuning.mantle_duration / DT) + 3)
+	assert_almost(_p.global_position.y, from.y + 0.6, 0.15, "up on the ledge")
+	assert_eq(_p.state_id, PlayerFsm.Id.INTERACT, "and then the hands go to it")
+
+
+func test_weapon_keys_do_nothing_at_the_rite() -> void:
+	await _setup()
+	var held: StringName = _p.combat.weapon.id
+	_p.debug_force_state(PlayerFsm.Id.RITUAL)
+	var key: PlayerCommand = PlayerCommand.new()
+	key.slot = 1
+	_p.feed(key)
+	await _frames(90)
+	assert_eq(_p.combat.weapon.id, held, "a key pressed in the rite does not act afterwards")
+
+
 func test_a_blow_stops_it_and_nothing_is_used_up() -> void:
 	await _setup()
 	Game.add_item(&"alc_hemlock", 1)

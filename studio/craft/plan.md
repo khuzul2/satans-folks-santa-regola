@@ -37,11 +37,11 @@ Hemlock on a living enemy: the first poisoned hit slows (as a hurt leg does), th
 2. The circle: in the middle of the crossing the ruts keep a bare ring. With candle and root on you, in those hours, hold use (9 s) and the hand scratches it into the mud with a stick, walking round inside it. It stays till dawn.
 3. Lay the things down in the order of the page (**mandrake, then candle**) by looking at them and pressing use: the page says the order in words. The wrong one first is a botch only when the chant begins; until then it can be picked up again.
 4. Choose whose house shall sleep: the homes the player has seen, in a short list.
-5. Hold use to chant, 30 s. Three disturbances, the same for everybody, at seeded moments:
+5. Hold use to chant, 30 s (or press on and off with the hold-or-toggle setting). Letting go before `chant_grace_s` (4 s) only stops it: no botch, no trait, and it can be begun again. The first gust names the block key on a line. Three disturbances, the same for everybody, at seeded moments:
    - **Wind** (twice): the flame lies down. Press block within 1.4 s to cup it with the other hand. Missed once it gutters, missed twice it is out: a botch.
    - **Someone behind you**: a step, a whisper. Turning more than 75 degrees from the candle for longer than 1 s breaks the circle. The whisper is a lie.
    Letting go of use pauses the chant; after 2.5 s in all it is broken. Any blow that lands is a botch.
-6. Done: the flame burns blue and small; the deed is booked; the household sleeps until dawn: nobody of it wakes, sees, hears or is mustered, and its door's lock is a simple one for the night. Who was still on their way home sleeps once inside.
+6. Done: the flame burns blue and small; the deed is booked; the household sleeps until dawn: whoever of it is at home while the candle burns stays in the house whatever their day says (kept in `RunState.flags`), wakes to nothing, sees, hears and is mustered by nothing, and its door's lock is a simple one for the night. Who is out goes on with their day and sleeps once it has brought them home.
 
 **A botch** costs no ingredient in the slice, gives a random trait (`Soul.grant_random_mark`) and from Shadow 3 a lesser demon (the ambush system's `en_demon`, one, unbound).
 

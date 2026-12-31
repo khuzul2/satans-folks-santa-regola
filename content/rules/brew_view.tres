@@ -31,3 +31,9 @@ brought_scale = Dictionary[StringName, float]({
 &"ing_hemlock": 0.16,
 &"ing_yarrow": 0.3
 })
+coals_hush = 0.35
+pour_simmer_level = 0.4
+loop_unit_m = 1.5
+fill_range = 1.6
+push_give = Vector3(0, -0.006, -0.004)
+eye_give = 0.6

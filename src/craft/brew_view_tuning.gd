@@ -122,6 +122,12 @@ const PATH: String = "res://content/rules/brew_view.tres"
 @export var grind_sound_turn: float = 2.6                   ## one scrape for so much of a circle
 @export var grind_fine_from: float = 0.55                   ## the grist sounds fine from here
 @export var simmer_from: float = 0.5                        ## the pan begins to be heard and to steam
+@export var coals_hush: float = 0.35                        ## the coals' loop with no glow, 0..1
+@export var pour_simmer_level: float = 0.4                  ## the simmer while the pan is poured, as a share
+@export var loop_unit_m: float = 1.5                        ## of the looping sounds
+@export var fill_range: float = 1.6                         ## of the light over the board
+@export var push_give: Vector3 = Vector3(0.0, -0.006, -0.004)   ## the shoulders with the weight on the pestle
+@export var eye_give: float = 0.6                           ## ...and their share of the eye's bending
 
 
 ## The pestle laid down on the board, bench frame.

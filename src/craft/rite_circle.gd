@@ -40,6 +40,10 @@ var _share: float = -1.0                         # of the ring that is scratched
 var _gust: Vector3 = Vector3.ZERO                # where the wind goes, world
 var _singing: bool = true
 var _by_hand: bool = false                       # what is laid now comes there in the hand, which lights the candle
+var _line: BrewLine
+var _wait_s: float = 0.0                         # until the next look, with the player far off
+var _shelter_said: bool = false
+var _pad: bool = false                           # the last thing pressed was on a pad
 
 
 static func current() -> RiteCircle:
@@ -72,6 +76,9 @@ func _ready() -> void:
 	menu.chosen.connect(_on_house)
 	menu.closed.connect(func() -> void: choosing = false)
 	add_child(menu)
+	_line = BrewLine.new()
+	_line.name = "RiteLine"
+	add_child(_line)
 	if ResourceLoader.exists(_tuning.chant_stream):
 		var song: AudioStreamOggVorbis = load(_tuning.chant_stream) as AudioStreamOggVorbis
 		song.loop = true
@@ -158,6 +165,7 @@ func begin_chant() -> bool:
 		return false
 	run = RiteRun.new(_tuning, _def.chant_s, Rng.stream(Rites.RNG_STREAM), Settings.temptation_single_press)
 	chanting = true
+	_shelter_said = false
 	flame = RiteRun.Flame.STEADY
 	_blue_left_s = 0.0
 	var candle: CorpseCandle = _candle()
@@ -188,6 +196,9 @@ func show_chant(delta: float, singing: bool, event: RiteRun.Event) -> void:
 		RiteRun.Event.WIND:
 			Audio.play_at(_tuning.gust_cue, candle_position())
 			_gust = player.global_basis * Vector3(0.95, 0.0, -0.30)          # from his left, where the free hand is
+			if not _shelter_said:
+				_shelter_said = true
+				_line.say(tr(&"RITE_SHELTER") % KeyNames.of(InputActions.BLOCK, _pad), _tuning.shelter_line_s)
 		RiteRun.Event.BEHIND:
 			var back: Vector3 = player.global_transform.basis.z
 			var at: Vector3 = player.global_position + Vector3(back.x, 0.0, back.z).normalized() * _tuning.behind_m
@@ -206,7 +217,13 @@ func finish_chant() -> void:
 	if _voice != null:
 		_voice.stop()
 		_voice.volume_db = -60.0
-	if done.outcome == RiteRun.Outcome.DONE:
+	_line.hush()
+	if done.outcome == RiteRun.Outcome.STOPPED:
+		flame = RiteRun.Flame.STEADY
+		if Audio.music != null:
+			Audio.music.ritual_hush()
+		refresh()
+	elif done.outcome == RiteRun.Outcome.DONE:
 		var chosen: StringName = house
 		house = &""
 		Rites.complete(rite_id, chosen, global_position)
@@ -264,7 +281,8 @@ func refresh() -> void:
 		heart.hold_time = _tuning.scratch_s if Rites.begin_refusal(rite_id) == &"" else 0.0
 	else:
 		heart.enabled = all_laid()
-		heart.prompt_key = &"PROMPT_RITE_HOUSE" if house == &"" else &"PROMPT_RITE_CHANT"
+		var chant: StringName = &"PROMPT_RITE_CHANT_TOGGLE" if Settings.hold_toggle else &"PROMPT_RITE_CHANT"
+		heart.prompt_key = &"PROMPT_RITE_HOUSE" if house == &"" else chant
 	for i: int in range(seats.size()):
 		var item: StringName = _def.lay_order[i]
 		var there: bool = laid.has(item)
@@ -273,9 +291,18 @@ func refresh() -> void:
 		seats[i].prompt_key = StringName(("PROMPT_RITE_TAKE_" if there else "PROMPT_RITE_LAY_") + thing)
 
 
-func _physics_process(_delta: float) -> void:
-	if not chanting:
+func _physics_process(delta: float) -> void:
+	_wait_s -= delta
+	if not chanting and (_wait_s <= 0.0 or Rites.player_near(self)):
+		_wait_s = _tuning.refresh_far_s
 		refresh()
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.5):
+		_pad = true
+	elif event is InputEventKey or event is InputEventMouseButton:
+		_pad = false
 
 
 func _process(delta: float) -> void:

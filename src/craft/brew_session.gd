@@ -283,8 +283,8 @@ func _sounds(stir: float) -> void:
 			_play(_grind_cue(), view.mortar_at)
 	var hot: float = 0.0
 	if id == Brew.HEAT or id == Brew.POUR:
-		hot = clampf((brew.heat - view.simmer_from) / maxf(brew.tuning.heat_boil - view.simmer_from, 0.01), 0.0, 1.0) * (1.0 if id == Brew.HEAT else 0.4)
-	_loop(&"cue_brew_coals", view.coals_at, 0.35 + 0.65 * brew.glow)
+		hot = clampf((brew.heat - view.simmer_from) / maxf(brew.tuning.heat_boil - view.simmer_from, 0.01), 0.0, 1.0) * (1.0 if id == Brew.HEAT else view.pour_simmer_level)
+	_loop(&"cue_brew_coals", view.coals_at, view.coals_hush + (1.0 - view.coals_hush) * brew.glow)
 	_loop(&"cue_brew_blow", view.coals_at, 1.0 if brew.blowing and id == Brew.HEAT and working else 0.0)
 	_loop(&"cue_brew_simmer", view.coals_at, hot)
 	_loop(&"cue_brew_pour", view.pour_at, 1.0 if brew.pouring else 0.0)
@@ -305,7 +305,7 @@ func _make_hands() -> void:
 	_fill_light.name = "BenchFill"
 	_fill_light.light_color = view.fill_color
 	_fill_light.light_energy = view.fill_energy
-	_fill_light.omni_range = 1.6
+	_fill_light.omni_range = view.fill_range
 	_fill_light.position = view.fill_at
 	add_child(_fill_light)
 
@@ -313,7 +313,7 @@ func _make_hands() -> void:
 ## The shoulders go from under the player's own eye to over the board, and give with the weight on the pestle.
 func _stand_hands() -> void:
 	var upright: Transform3D = CraftHands.shoulders_of(player.camera.global_transform, hands.arms.feel.shoulder_mid)
-	var give: Vector3 = Vector3(0.0, -0.006, -0.004) * motion.pushing + motion.eye_shift * 0.6 + view.reach_lean * motion.reaching
+	var give: Vector3 = view.push_give * motion.pushing + motion.eye_shift * view.eye_give + view.reach_lean * motion.reaching
 	var over: Transform3D = bench.global_transform * Transform3D(Basis.IDENTITY, view.shoulders_at + give)
 	hands.stand(upright.interpolate_with(over, smoothstep(0.0, 1.0, _lean)))
 
@@ -334,7 +334,7 @@ func _make_sounds() -> void:
 		p.stream = cue.streams[0]
 		p.bus = cue.bus
 		p.max_distance = cue.max_distance
-		p.unit_size = 1.5
+		p.unit_size = view.loop_unit_m
 		add_child(p)
 		_players[id] = p
 

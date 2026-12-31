@@ -21,6 +21,7 @@ var _look: int = -1                        # of the plant now: 0 gone, 1 withere
 var _opened: float = 0.0                   # how far it is dug, 0..1, as shown
 var _hole: Node3D                          # the earth of the empty place
 var _sound_s: float = 0.0
+var _wait_s: float = 0.0                     # until the next look, with the player far off
 var _who: Player                           # whose hands are at it
 
 
@@ -47,13 +48,19 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_sound_s -= delta
-	refresh()
+	_wait_s -= delta
+	if _wait_s <= 0.0 or Rites.player_near(self):
+		_wait_s = _tuning.refresh_far_s
+		refresh()
 
 
-## Whether it stands in the ground at all: not while the player carries one, nor until the day after it was used.
+## Whether it stands in the ground at all: not while the player has one (carried or in their chest), not again in the night
+## one was pulled, nor until the day after it was used.
 func is_grown() -> bool:
-	var back: int = Game.state.run.flags.get(Rites.MANDRAKE_FLAG, 0)
-	return not Game.has_item(_tuning.mandrake_item) and Clock.day() >= back
+	var flags: Dictionary[StringName, int] = Game.state.run.flags
+	if Game.has_item(_tuning.mandrake_item) or ChestRules.stored_anywhere(_tuning.mandrake_item):
+		return false
+	return flags.get(Rites.HARVEST_FLAG, 0) != Clock.day() + 1 and Clock.day() >= flags.get(Rites.MANDRAKE_FLAG, 0)
 
 
 func can_harvest() -> bool:
@@ -172,6 +179,7 @@ func _on_done(_actor: Node) -> void:
 		refresh()
 		return
 	dug = false
+	Game.state.run.flags[Rites.HARVEST_FLAG] = Clock.day() + 1
 	Game.add_item(_tuning.mandrake_item, 1)
 	Audio.play_at(_tuning.scream_cue, global_position + Vector3.UP * 0.3)
 	Bus.noise_made.emit(global_position, _tuning.scream_noise_m, &"player")
