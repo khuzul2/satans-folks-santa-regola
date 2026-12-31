@@ -112,11 +112,19 @@ def bench() -> None:
     Scene("recipe_leaf", "RecipeLeaf", "recipe_leaf").write()
 
 
+def brought() -> None:
+    for name, root in (("wax_cake", "WaxCake"), ("honeycomb", "Honeycomb"), ("ring_stick", "RingStick"), ("candle_spill", "CandleSpill")):
+        Scene(name, root, name).write()
+
+
 def plants() -> None:
     for herb in ("hemlock", "yarrow", "dew_herb"):
         s = Scene(f"plant_{herb}", "Plant" + herb.title().replace("_", ""), f"plant_{herb}")
         s.over("Cut", ["visible = false"])
         s.write()
+
+
+SEAT_X = 0.36                       # root and candle from the middle of the ring: both in one look, the root in the light of the candle
 
 
 def rite() -> None:
@@ -126,16 +134,17 @@ def rite() -> None:
     Scene("mandrake_root", "MandrakeRoot", "mandrake_root").write()
     s = Scene("rite_circle", "RiteCircle")
     s.sub.append(("BoxMesh", "Over", ["size = Vector3(3.5, 0.9, 3.5)"]))
-    s.sub.append(("ShaderMaterial", "RingOwn", ["resource_local_to_scene = true", "render_priority = 2", f'shader = ExtResource("{s.add("Shader", "res://shaders/craft_ring.gdshader")}")', "shader_parameter/drawn = 1.0"]))
+    s.sub.append(("ShaderMaterial", "RingOwn", ["resource_local_to_scene = true", "render_priority = 2", f'shader = ExtResource("{s.add("Shader", "res://shaders/craft_ring.gdshader")}")', "shader_parameter/drawn = 1.0", f"shader_parameter/seat_x = {SEAT_X}"]))
     s.node("Ring", "MeshInstance3D", ['cast_shadow = 0', 'mesh = SubResource("Over")', 'material_override = SubResource("RingOwn")'])
-    s.node("Seat1", "Marker3D", ["transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 0, 0)"])
-    s.node("Seat2", "Marker3D", ["transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0, 0)"])
+    s.node("Seat1", "Marker3D", [f"transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -{SEAT_X}, 0, 0)"])
+    s.node("Seat2", "Marker3D", [f"transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, {SEAT_X}, 0, 0)"])
     s.write()
 
 
 if __name__ == "__main__":
     materials()
     bench()
+    brought()
     plants()
     rite()
     print("scenes", sorted(p.name for p in SCENES.glob("*.tscn")))

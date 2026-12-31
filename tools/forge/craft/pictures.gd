@@ -1,7 +1,7 @@
 extends CaptureRunner
 ## Pictures of the brewing bench's things, the herbs and the first rite in the game's own light (tools/forge/craft). The game is not loaded: a bench top in the
 ## dark with one candle, the crossroads by day and by night, and the player's arms. Shots: `--shots=bench,mortar,fire,pan,vial,pot,leaf,ring,ring_near,root,
-## candle,herbs_1,herbs_10,mandrake_day,mandrake_night,pose_<name>`, each with settings of its own after colons (`candle:blue=1`); `--frames-warmup=30` or more,
+## candle,hand,herbs_1,herbs_10,mandrake_day,mandrake_night,pose_<name>`, each with settings of its own after colons (`candle:blue=1`); `--frames-warmup=30` or more,
 ## else the film pass has not settled.
 ## `godot --path . res://tools/forge/craft/pictures.tscn -- --out=<dir> --size=1280x720 --shots=bench --hour=23`
 
@@ -120,6 +120,23 @@ func _bench(shot: String) -> void:
 	var to: Vector3 = look[1]
 	var fov: float = look[2]
 	point_camera(up + from, up + to, fov)
+
+
+## Wax, honeycomb, stick and spill (craft.py hand) on the board.
+func _shot_hand() -> void:
+	_bench("vial")
+	for thing: String in BENCH_PLACES:
+		_things[thing].visible = false
+	_things["brew_pan"].visible = false
+	var up: Vector3 = Vector3(0.0, 30.0, 0.0)
+	_thing("wax_cake", up + Vector3(-0.05, 0.010, 0.02), 30.0)
+	_thing("honeycomb", up + Vector3(0.02, 0.011, 0.03), -20.0)
+	var spill: Node3D = _thing("candle_spill", up + Vector3(-0.09, 0.003, 0.09))
+	spill.rotation = Vector3(0.0, 0.2, -PI * 0.5)
+	var stick: Node3D = _thing("ring_stick", up + Vector3(-0.12, 0.012, -0.05))
+	stick.rotation = Vector3(0.0, 0.1, -PI * 0.5)
+	_candle.position = up + Vector3(-0.20, 0.25, 0.16)
+	point_camera(up + Vector3(-0.02, 0.17, 0.20), up + Vector3(-0.01, 0.0, 0.02), 50.0)
 
 
 ## The ground round a place of the valley with what stands there.

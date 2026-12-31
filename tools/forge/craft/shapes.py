@@ -459,6 +459,86 @@ def wick() -> Pieces:
 WICK_TOP = (float(candle_mid(0.1846)[0]) + 0.0016, CANDLE_HIGH + 0.0075, float(candle_mid(0.1846)[1]) + 0.0011)
 
 
+# ------------------------------------------------------------------------------------------------- what the fingers bring: wax, honey, a stick, a spill
+def broken(outline, high: float, seed: int, bite: float) -> np.ndarray:
+    """A flat piece broken out of something larger: `outline` its corners seen from above, its edges worn, its faces uneven. About the origin."""
+    a = np.linspace(0, TAU, 73)
+    way = np.stack([np.sin(a), np.cos(a)], 1)
+    q = np.asarray(outline, float)
+    r = np.full(len(a), 9.0)
+    for m, n in zip(q, np.roll(q, -1, 0)):                                      # how far it is to the edge in every direction
+        e = n - m
+        det = way[:, 0] * -e[1] + way[:, 1] * e[0]
+        t = (m[0] * -e[1] + m[1] * e[0]) / np.where(abs(det) < 1e-9, 1e-9, det)
+        u = (way[:, 0] * m[1] - way[:, 1] * m[0]) / np.where(abs(det) < 1e-9, 1e-9, det)
+        r = np.where((t > 0) & (u >= -1e-6) & (u <= 1 + 1e-6), np.minimum(r, t), r)
+    kern = np.exp(-(np.arange(-3, 4) / 1.4) ** 2)
+    r = np.convolve(np.r_[r[-4:-1], r, r[1:4]], kern / kern.sum(), "valid")
+    s = np.linspace(-1, 1, 15)
+    rows = [np.stack([r * way[:, 0] * k, np.full(73, -high / 2), r * way[:, 1] * k], 1) for k in (0.03, 0.35, 0.68)]
+    rows += [np.stack([r * way[:, 0] * k, np.full(73, y * high / 2), r * way[:, 1] * k], 1) for y, k in zip(s, 0.86 + 0.14 * (1 - abs(s) ** 4))]
+    rows += [np.stack([r * way[:, 0] * k, np.full(73, high / 2), r * way[:, 1] * k], 1) for k in (0.68, 0.35, 0.03)]
+    p = np.stack(rows)
+    g = (p * 60).reshape(-1, 3).astype(np.float32)
+    rug = np.stack([fbm(g + 31 * i, 1.0, 4, seed + i).reshape(p.shape[:2]) - 0.5 for i in range(3)], -1)
+    return shut(p + bite * rug)
+
+
+def wax_cake() -> Pieces:
+    """A corner broken from the round cake a chandler casts: two broken sides and a piece of the round."""
+    o = Pieces()
+    round_ = [(0.030 * np.sin(w) - 0.014, 0.030 * np.cos(w) - 0.013) for w in np.linspace(-0.10, 1.75, 7)]
+    o.add(broken([(-0.017, -0.015)] + round_, 0.0165, 610, 0.0042), "wax", True)
+    return o
+
+
+def honeycomb() -> Pieces:
+    """Cut out of the skep with a knife: a slab with cells on both faces."""
+    o = Pieces()
+    o.add(broken([(-0.022, -0.013), (-0.020, 0.015), (0.004, 0.018), (0.023, 0.010), (0.019, -0.016)], 0.019, 640, 0.0034), "comb", True)
+    return o
+
+
+STICK_LONG = 0.92
+
+
+def ring_stick() -> Pieces:
+    """A hazel rod broken off by the way and cut to a point: it leans in the fist, its point at the origin, its way up +Y."""
+    o = Pieces()
+    t = np.linspace(0, 1, 40)
+    y = STICK_LONG * t
+    way = np.stack([0.010 * np.sin(4.1 * t) + 0.004 * np.sin(13 * t), y, 0.012 * np.sin(3.0 * t + 0.8) - 0.012 * np.sin(0.8) + 0.003 * np.sin(17 * t)], 1)
+
+    def ring(s: float) -> np.ndarray:
+        r = 0.0088 - 0.0020 * s
+        r *= float(ss(-0.004, 0.055, s)) * 0.86 + 0.14                                          # the point
+        for knot in (0.21, 0.47, 0.70, 0.88):
+            r += 0.0017 * np.exp(-((s - knot) / 0.010) ** 2)
+        a = np.arange(12) / 12 * TAU
+        return np.stack([r * np.cos(a) * (1 + 0.05 * np.sin(3 * a + 9 * s)), r * np.sin(a)], 1)
+
+    sweep(o, way, ring, "bark", hint=(1, 0, 0))
+    return o
+
+
+SPILL_LONG = 0.17
+
+
+def spill() -> Pieces:
+    """A splinter of resinous pine to carry fire from one light to another, its end burnt."""
+    o = Pieces()
+    t = np.linspace(0, 1, 26)
+    way = np.stack([0.0016 * np.sin(5 * t), SPILL_LONG * t, 0.0022 * t ** 2], 1)
+
+    def ring(s: float) -> np.ndarray:
+        w = (0.0024 - 0.0006 * s) * (0.55 if s > 0.985 else 1.0)
+        d = 0.0014 - 0.0003 * s
+        return np.array([(-w, -d), (0, -d * 1.05), (w, -d * 0.9), (w, 0), (w * 0.95, d), (0, d * 0.9), (-w * 0.9, d), (-w, 0)])
+
+    sweep(o, way, ring, "split", hint=(1, 0, 0))
+    return o
+
+
 # ---------------------------------------------------------------------------------------------------------------- the page
 LEAF_W, LEAF_H = 0.128, 0.172
 

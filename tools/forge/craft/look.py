@@ -279,6 +279,79 @@ def wick(t) -> None:
     t.rough[:] = 0.95
 
 
+def wax(t) -> None:
+    """Old beeswax: brown yellow, a grey bloom on what stands out, the broken sides rough and lighter, finger grease and chaff."""
+    Q, e = t.Q, t.edge
+    big, mid, fine = fbm(Q, 60, 3, 850), fbm(Q, 230, 3, 851), fbm(Q, 900, 2, 852)
+    t.col[:] = lerp(rgb("#6b5226"), rgb("#957a42"), (0.6 * big + 0.4 * mid)[:, None])
+    side = sm(0.75, 0.45, abs(t.N[:, 1]))
+    t.mix("#a8905c", 0.35 * side * sm(0.4, 0.65, mid))
+    t.mix("#8f8a78", 0.50 * sm(0.15, 0.45, e + 0.4 * (mid - 0.5)) * sm(0.42, 0.6, big))
+    t.h += 0.00045 * (mid - 0.5) + 0.00022 * side * (fine - 0.5)
+    t.mix("#2c2213", 0.55 * sm(0.62, 0.74, fbm(Q, 120, 3, 853)))
+    t.mix("#1b140c", 0.7 * sm(0.80, 0.86, value(Q * np.array([1, 0.3, 1], np.float32), 700, 854)))
+    t.rough[:] = 0.50 + 0.25 * mid
+    shut_in(t, 0.55)
+
+
+def comb(t) -> None:
+    """Cells of five millimetres, capped, open or broken, honey standing in them and run over the rim."""
+    P, Q = t.P, t.Q
+    top = sm(0.45, 0.75, abs(t.N[:, 1]))
+    x, z = P[:, 0] / 0.0050 + 0.25 * (fbm(Q, 90, 2, 860) - 0.5), P[:, 2] / 0.0050
+    best, own = np.full(t.n, 9.0, np.float32), np.zeros(t.n, np.float32)
+    row = np.round(z / 0.866)
+    for k in (-1, 0, 1):
+        c = row + k
+        off = 0.5 * (c % 2)
+        cx = np.round(x - off) + off
+        for j in (-1, 0, 1):
+            d = np.hypot(x - cx - j, z - c * 0.866)
+            near = d < best
+            best = np.where(near, d, best)
+            own = np.where(near, np.modf(np.sin((cx + j) * 12.99 + c * 78.23) * 43758.5)[0] % 1.0, own)
+    wall = sm(0.34, 0.46, best) * top
+    open_ = sm(0.55, 0.60, own) * top * (1 - wall)
+    big = fbm(Q, 70, 3, 861)
+    t.col[:] = lerp(rgb("#7a5a26"), rgb("#a98949"), big[:, None])
+    t.mix("#3a2009", 0.88 * open_)
+    t.mix("#5a3410", 0.75 * (1 - top) * sm(0.35, 0.6, big))
+    t.mix("#b39a63", 0.45 * wall)
+    t.h += 0.0004 * wall - 0.0013 * open_ + 0.0003 * (fbm(Q, 300, 3, 862) - 0.5)
+    honey = np.clip(open_ + sm(0.52, 0.66, fbm(Q, 45, 3, 863)), 0, 1)
+    t.mix("#4f2c0b", 0.45 * honey * (1 - wall))
+    t.rough[:] = lerp(0.62, 0.16, honey)
+    shut_in(t, 0.5)
+
+
+def bark(t) -> None:
+    """Hazel: grey brown, freckled, scuffed; white wood where the knife made the point, muddy from the first scratch."""
+    P, Q = t.P, t.Q
+    y = P[:, 1]
+    grain = fbm(Q * np.array([1, 0.12, 1], np.float32), 420, 3, 870)
+    t.col[:] = lerp(rgb("#3a3026"), rgb("#6b5d4b"), (0.5 * grain + 0.5 * fbm(Q, 90, 3, 871))[:, None])
+    t.mix("#8b7e69", 0.6 * sm(0.72, 0.80, value(Q * np.array([1, 0.4, 1], np.float32), 380, 872)))
+    cut = sm(0.050, 0.042, y + 0.012 * (fbm(Q, 130, 2, 873) - 0.5))
+    t.mix("#9c8a68", 0.90 * cut * (0.6 + 0.4 * grain))
+    t.mix("#2a221a", 0.85 * sm(0.036, 0.012, y + 0.014 * (fbm(Q, 160, 3, 874) - 0.5)))
+    t.h += 0.00035 * (grain - 0.5) * (1 - 0.6 * cut)
+    t.rough[:] = 0.88
+    shut_in(t, 0.55)
+
+
+def split(t) -> None:
+    P, Q = t.P, t.Q
+    y = P[:, 1]
+    grain = fbm(Q * np.array([1, 0.05, 1], np.float32), 1600, 3, 880)
+    t.col[:] = lerp(rgb("#6e5535"), rgb("#a08358"), grain[:, None])
+    t.h += 0.00010 * (grain - 0.5)
+    burnt = sm(0.128, 0.150, y + 0.012 * (fbm(Q, 300, 2, 881) - 0.5))
+    t.mix("#35210f", 0.8 * sm(0.105, 0.140, y))
+    t.mix("#0d0b0a", 0.96 * burnt)
+    t.rough[:] = 0.85
+    shut_in(t, 0.6)
+
+
 # ---------------------------------------------------------------------------------------------------------------- the page
 def written(w: float, h: float, seed: int = 0):
     """The ink on the leaf as (picture, places per metre): lines in a quick hand that nobody has to read, a pestle in its mortar, a yarrow, a blade. Row 0 is the head."""

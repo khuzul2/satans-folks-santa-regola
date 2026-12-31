@@ -1,4 +1,4 @@
-"""Builds the things of the bench and of the first rite: python3 tools/forge/craft/craft.py [names]   (mortar fire vessels page candle; without names: all)
+"""Builds the things of the bench and of the first rite: python3 tools/forge/craft/craft.py [names]   (mortar fire vessels page candle hand; without names: all)
 Writes assets/forged/craft/<thing>.glb with a report beside it, its sheet in assets/forged/textures/tex_craft_<sheet> and its material in
 assets/forged/materials/craft. The scenes with the names the code knows are scenes/props/craft/*.tscn (scenes.py). Needs `pip install bpy scipy pillow`."""
 import json
@@ -297,7 +297,28 @@ def build_candle() -> None:
            {"Wick": [round(q, 5) for q in sh.WICK_TOP]})
 
 
-BUILD = {"mortar": build_mortar, "fire": build_fire, "vessels": build_vessels, "page": build_page, "candle": build_candle}
+def build_hand() -> None:
+    """What the fingers bring to the bench and to the ring: beeswax, comb honey, the stick that scratches, the spill that lights."""
+    of = {"wax_cake": (sh.wax_cake(), "Cake", "wax"), "honeycomb": (sh.honeycomb(), "Comb", "comb"), "ring_stick": (sh.ring_stick(), "Stick", "bark"), "candle_spill": (sh.spill(), "Spill", "split")}
+    rows = [r for o, _, _ in of.values() for r in o.rows]
+    parts = lay_out(rows, 2048)
+    groups, k = [], 0
+    for o, _, kind in of.values():
+        groups.append((parts[k:k + len(o.rows)], {kind: getattr(look, kind)}, 0.03))
+        k += len(o.rows)
+    write_sheet("hand", paint(groups, 2048), {"specular": 0.30})
+    marks = {"ring_stick": {"Grip": (0.0, 0.60, 0.0), "Tip": (0.0, 0.0, 0.0)}, "candle_spill": {"Grip": (0.0, 0.030, 0.0), "Tip": (0.0, sh.SPILL_LONG, 0.0022)}}
+    k = 0
+    for name, (o, node, _) in of.items():
+        g = Glb("".join(w.title() for w in name.split("_")))
+        g.mesh(node, [surface(parts[k:k + len(o.rows)], "craft_hand")])
+        k += len(o.rows)
+        for mark, at in marks.get(name, {}).items():
+            g.node(mark, at)
+        finish(g, name, mat("hand"), 6000, {m: list(at) for m, at in marks.get(name, {}).items()})
+
+
+BUILD = {"mortar": build_mortar, "fire": build_fire, "vessels": build_vessels, "page": build_page, "candle": build_candle, "hand": build_hand}
 
 if __name__ == "__main__":
     for which in sys.argv[1:] or list(BUILD):
