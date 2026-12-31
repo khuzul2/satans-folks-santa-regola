@@ -3,6 +3,8 @@ extends RefCounted
 ## Weapon and light out of both hands while they work (the bench, digging, the rite, a potion), and back in them as they were, whatever ended the work: as the
 ## journal does it (JournalReader, PlayerCombat.hold_book). The burning light is set down beside the work (LaidLight).
 
+const FADE_S: float = 0.45                        # what the laid light gave, while the one in the hand comes up
+
 static var _last: HandsAside = null              # who took the hands last: an earlier work that is still letting go leaves them to it
 
 var player: Player
@@ -58,6 +60,8 @@ func near_light(share: float) -> void:
 ## `animate`: raised as a drawn weapon is; false: at once, for a dead man.
 func give_back(animate: bool) -> void:
 	if is_instance_valid(light):
+		if animate:
+			LaidLight.fade(light, FADE_S)
 		light.queue_free()
 	light = null
 	near_light(1.0)

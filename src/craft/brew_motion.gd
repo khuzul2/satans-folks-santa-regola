@@ -6,6 +6,7 @@ extends RefCounted
 
 const R: StringName = &"r"
 const L: StringName = &"l"
+const EMPTIES_S: float = 1.45                    # the eye is on the mortar over the pan so long
 const STREAM_FROM: float = 0.55                  # the pan is tipped so far when it begins to run
 ## How long the ways before and after each step's work were made here; they are played in the time CraftTuning gives them.
 const INTRO_MADE_S: Dictionary[StringName, float] = {&"grind": 2.45, &"heat": 2.4, &"pour": 1.6}
@@ -187,8 +188,8 @@ func _at(thing: Node3D) -> Transform3D:
 
 
 ## Hand `side` holds `grip` (bench frame) or goes to it.
-func _hand(delta: float, side: StringName, key: StringName, grip: Transform3D, pose: StringName, seconds: float, lift: float = 0.03) -> void:
-	var pole: Vector3 = view.pole_right
+func _hand(delta: float, side: StringName, key: StringName, grip: Transform3D, pose: StringName, seconds: float, lift: float = 0.03, elbow: Vector3 = Vector3.ZERO) -> void:
+	var pole: Vector3 = elbow if elbow != Vector3.ZERO else view.pole_right
 	if side == L:
 		pole.x = -pole.x
 	hands.take(delta, side, key, bench.global_transform * grip, pose, seconds / _rate, lift, pole)
@@ -427,7 +428,7 @@ func _empty_mortar(delta: float) -> void:
 	else:
 		_move(delta, things.mortar, &"back", Transform3D(Basis.IDENTITY, view.mortar_back_at), 0.52, 0.04)
 		_mortar_back = true
-	reaching = smoothstep(0.0, 0.5, _c) * (1.0 - smoothstep(1.5, 2.1, _c))
+	reaching = smoothstep(0.0, 0.5, _c) * (1.0 - smoothstep(1.75, 2.35, _c))
 	if _c < 2.08:
 		_hand(delta, L, &"mortar", _mortar_grip(L, view.mortar_hold_yaw_deg), &"mortar_hold", 0.3)
 	else:
@@ -535,9 +536,9 @@ func _close(delta: float) -> void:
 	if _c < 0.98:
 		_hand(delta, R, &"pan", _pan_grip(), &"pan_handle", 0.4)
 	elif _c < 2.10:
-		_hand(delta, R, &"closer", _pinch(closer * view.lid_pinch_at if _is_pot else closer * Vector3(0.0, 0.004, 0.0), R), &"pinch", 0.44, 0.05)
+		_hand(delta, R, &"closer", _pinch(closer * view.lid_pinch_at if _is_pot else closer * Vector3(0.0, 0.004, 0.0), R), &"pinch", 0.44, 0.05, view.pole_close)
 	elif _is_pot:
-		_hand(delta, R, &"vessel", _vessel_grip(R), _vessel_pose(), 0.25, 0.02)
+		_hand(delta, R, &"vessel", _vessel_grip(R), _vessel_pose(), 0.25, 0.02, view.pole_close)
 	else:
 		_hand(delta, R, &"leave", bench.global_transform.affine_inverse() * _out_of_sight(R), &"relaxed", 0.55, 0.0)
 
@@ -598,8 +599,9 @@ func _eye(delta: float, brew: Brew, step: StringName) -> void:
 			look = view.look_grind
 			at = view.eye_grind
 		Brew.HEAT:
-			look = view.look_heat
-			at = view.eye_heat
+			var empties: bool = brew.stage == Brew.Stage.INTRO and _c < EMPTIES_S
+			look = view.look_empty if empties else view.look_heat
+			at = view.eye_empty if empties else view.eye_heat
 		Brew.POUR:
 			look = view.look_pour
 			at = view.eye_pour

@@ -48,7 +48,7 @@ func _tick() -> void:
 	if args.has("clock") and floori(_t) != floori(_t - TICK):
 		print("[CLOCK] %.1f %d ms loop %s process %.1f ms physics %.1f ms" % [_t, Time.get_ticks_msec(), RenderingServer.render_loop_enabled,
 				Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0])
-	if args.has("say") and _player != null and floori(_t * 4.0) != floori((_t - TICK) * 4.0):
+	if args.has("say") and _player != null and floori(_t * arg("say", "4").to_float()) != floori((_t - TICK) * arg("say", "4").to_float()):
 		print("[SAY] %.2f %s %s" % [_t, PlayerFsm.name_of(_player.state_id), _words()])
 	if _driver.is_valid():
 		_driver.call()
@@ -91,7 +91,7 @@ func _words() -> String:
 	if _bench != null and _bench.session != null and is_instance_valid(_bench.session) and _bench.session.brew != null:
 		var b: Brew = _bench.session.brew
 		var hands: CraftHands = _bench.session.hands
-		var gaps: String = " ".join(FpArms.SIDES.map(func(s: StringName) -> String: return "%s %.3f" % [s, hands.arms.sides[s].grip_gap])) if hands != null else ""
+		var gaps: String = " ".join(FpArms.SIDES.map(func(s: StringName) -> String: return "%s %.3f %s" % [s, hands.arms.sides[s].grip_gap, hands.key_of(s)])) if hands != null else ""
 		return "%s %s %.2f fine %.2f heat %.2f fill %.2f gaps %s" % [b.step_id(), Brew.Stage.keys()[b.stage], b.clock, b.fine, b.heat, b.fill, gaps]
 	var work: RiteWork = RiteWork.current()
 	if work != null and work.hands != null:

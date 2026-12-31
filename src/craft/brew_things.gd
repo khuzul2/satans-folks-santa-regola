@@ -53,6 +53,9 @@ func setup(p_view: BrewViewTuning) -> void:
 	set_param(vial, "Liquid", &"value", view.vial_value)
 	set_param(vial, "Liquid", &"hue_keep", view.vial_hue_keep)
 	set_param(pan, "Liquid", &"value", view.pan_value)
+	var broth: MeshInstance3D = part(pan, "Liquid") as MeshInstance3D
+	if broth != null:
+		broth.layers = STEAM_LAYER                       # the pan's iron is between it and the coals; tipped before them it would burn out
 	set_param(pan, "Liquid", &"hue_keep", view.pan_hue_keep)
 	reset()
 

@@ -38,6 +38,25 @@ static func set_down(player: Player, parent: Node, at: Transform3D, seen: bool =
 	return d
 
 
+## The light is lifted from where it stood: what it gave there fades while the one in the hand comes up, or the room goes dark for a blink.
+static func fade(light: DroppedLight, seconds: float) -> void:
+	if not light.is_inside_tree() or not light.is_visible_in_tree() or light.flame.light_energy <= 0.01:
+		return
+	var glow: OmniLight3D = OmniLight3D.new()
+	glow.name = "LaidGlow"
+	glow.light_color = light.flame.light_color
+	glow.light_energy = light.flame.light_energy
+	glow.omni_range = light.flame.omni_range
+	glow.omni_attenuation = light.flame.omni_attenuation
+	glow.shadow_enabled = light.flame.shadow_enabled
+	glow.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	light.get_parent().add_child(glow)
+	glow.global_position = light.flame.global_position
+	var tween: Tween = glow.create_tween()
+	tween.tween_property(glow, ^"light_energy", 0.0, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tween.tween_callback(glow.queue_free)
+
+
 ## How far its meshes reach below its origin.
 static func _depth(light: DroppedLight) -> float:
 	var low: float = 0.0
