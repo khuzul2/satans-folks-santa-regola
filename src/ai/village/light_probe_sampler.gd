@@ -25,6 +25,15 @@ static func sample(position: Vector3, within: Node3D) -> float:
 	return _value
 
 
+## The lamps' share alone at `position`, without the hour's sun or moon: where a night ambush may set a body (ValleyGround).
+static func lamps_at(position: Vector3, within: Node3D) -> float:
+	if _tuning == null:
+		_tuning = load(VillageTuning.PATH) as VillageTuning
+	if not within.is_inside_tree():
+		return 0.0
+	return _lamps(position + Vector3.UP * CHEST_M, within, _tuning)
+
+
 static func _ambient(t: VillageTuning) -> float:
 	match Clock.phase():
 		Enums.Phase.DAY:

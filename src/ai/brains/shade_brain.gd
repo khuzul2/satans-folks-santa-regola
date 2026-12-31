@@ -15,6 +15,7 @@ const PATH_SAMPLES: int = 4
 const BRAKE: float = 0.5
 const BLINK_TRIES: int = 24
 
+var ground: AmbushGround = YardGround.new()     # the wave hands in its own (WaveDirector)
 var blinks: int = 0
 var held_back_s: float = 0.0                 # time it was stopped by light, for tests
 var _tuning: AmbushTuning
@@ -56,13 +57,13 @@ func filter_wish(wished: Vector3, delta: float) -> Vector3:
 	var here: Vector3 = actor.global_position
 	var tree: SceneTree = actor.get_tree()
 	var brave: bool = brave_left_s > 0.0
-	if AmbushLight.lit(tree, here, player, _tuning, brave):
+	if ground.shade_lit(tree, here, player, _tuning, brave):
 		# Already in the light (the player walked it onto this one, or a lamp came on): back out of it, away from the flame.
 		var flame: Vector3 = AmbushLight.flame_position(player)
 		var away: Vector3 = here - (flame if flame != Vector3.INF else (player.global_position if player != null else here))
 		away.y = 0.0
 		held_back_s += delta
-		if not brave and not AmbushLight.lamp_lit(tree, here, _tuning.shade_lamp_margin_m):
+		if not brave and not ground.lamp_shy(tree, here, _tuning):
 			_build_nerve(delta)
 		return away.normalized() * maxf(wished.length(), arch.run_speed) if away.length() > 0.01 else Vector3.ZERO
 	if wished.length() < 0.01:
@@ -90,7 +91,7 @@ func filter_wish(wished: Vector3, delta: float) -> Vector3:
 ## starts and ends outside it and still cuts a corner).
 func _path_lit(tree: SceneTree, here: Vector3, dir: Vector3, look: float, player: Player, ignore_held: bool = false) -> bool:
 	for k: int in range(1, PATH_SAMPLES + 1):
-		if AmbushLight.lit(tree, here + dir * (look * float(k) / float(PATH_SAMPLES)), player, _tuning, ignore_held):
+		if ground.shade_lit(tree, here + dir * (look * float(k) / float(PATH_SAMPLES)), player, _tuning, ignore_held):
 			return true
 	return false
 
@@ -105,7 +106,7 @@ func _build_nerve(delta: float) -> void:
 
 func _path_lit_by_lamp(tree: SceneTree, here: Vector3, dir: Vector3, look: float) -> bool:
 	for k: int in range(1, PATH_SAMPLES + 1):
-		if AmbushLight.lamp_lit(tree, here + dir * (look * float(k) / float(PATH_SAMPLES)), _tuning.shade_lamp_margin_m):
+		if ground.lamp_shy(tree, here + dir * (look * float(k) / float(PATH_SAMPLES)), _tuning):
 			return true
 	return false
 
@@ -143,12 +144,12 @@ func blink_to_dark(min_m: float, max_m: float, off_light: bool) -> bool:
 			continue
 		var rad: float = lerpf(min_m, max_m, _rng.randf())
 		var p: Vector3 = player.global_position + Vector3(sin(ang), 0.0, cos(ang)) * rad
-		var ground: Vector3 = WaveDirector.ground_at(space, p)
-		if ground == Vector3.INF or AmbushLight.lit(actor.get_tree(), ground, player, _tuning):
+		var at: Vector3 = ground.ground_at(space, p)
+		if at == Vector3.INF or ground.shade_lit(actor.get_tree(), at, player, _tuning, false):
 			continue
-		if not _free_standing(space, ground):
+		if not _free_standing(space, at):
 			continue
-		_blink_to(ground)
+		_blink_to(at)
 		return true
 	_blink_cool_s = 0.5
 	return false

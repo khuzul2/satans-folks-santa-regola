@@ -97,6 +97,8 @@ func check() -> void:
 			known.append(id)
 	if active:
 		knows_culprit = knows_culprit or culprit     # told later who did it, with nobody new dead
+	elif _ambush_runs():
+		return                                       # none starts while an ambush runs: the dead call them after it
 	var dead: Array[StringName] = VillageRules.muster_dead(_died_h, known, _counted, now, watch.tuning)
 	if dead.is_empty():
 		return
@@ -109,6 +111,14 @@ func check() -> void:
 	if active:
 		return
 	_start(_died_at[latest], culprit)
+
+
+func _ambush_runs() -> bool:
+	for n: Node in watch.get_tree().get_nodes_in_group(WaveDirector.GROUP):
+		var w: WaveDirector = n as WaveDirector
+		if w != null and not w.is_queued_for_deletion() and not w.is_done():
+			return true
+	return false
 
 
 func _start(at: Vector3, culprit: bool) -> void:

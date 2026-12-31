@@ -38,10 +38,24 @@ const REEL_UNDER_M: float = 0.36          # a knock-back up to this ends in cent
 const FRESH_BLOW_S: float = 0.05           # a stagger this soon after a hit is that blow's
 
 static var _serial: int = 0
+static var _serial_state: int = 0        # the instance id of the GameState the serial was last carried past
 
 
 static func reset_serial() -> void:
 	_serial = 0
+	_serial_state = 0
+
+
+## The serial goes past the highest "#N" the save knows, so that a fresh body never takes over a dead one's entry after a load.
+static func _carry_serial() -> void:
+	if _serial_state == Game.state.get_instance_id():
+		return
+	_serial_state = Game.state.get_instance_id()
+	for ids: Array in [Game.state.npcs.keys(), Game.state.valley.dead_npcs.keys()]:
+		for id: StringName in ids:
+			var s: String = String(id)
+			if s.contains("#"):
+				_serial = maxi(_serial, s.get_slice("#", 1).to_int())
 static var _corpses: Array[CombatActor] = []
 
 @export var actor_def_id: StringName = &""        # looked up in Content (ActorDef.scene points back here, so no direct reference)
@@ -146,6 +160,7 @@ var _rise_sinks: bool = false
 var _rise_started: bool = true             # false while a delayed rise still waits under the ground
 var _rise_depth_m: float = RISE_DEPTH_M
 var _sunk: bool = false                    # a downed Revived being taken by the earth
+var _gone_mps: float = 0.0                 # ...one that goes for good (its wave dissolved) sinks this fast, and is freed
 var _rest_y: float = 0.0
 var _tuning_ambush: AmbushTuning
 
@@ -260,6 +275,7 @@ func _take_id() -> void:
 		actor_id = fixed_id
 		name = String(fixed_id)
 		return                                          # whether this person lives is the save's word, not ours
+	_carry_serial()
 	_serial += 1
 	actor_id = StringName("%s#%d" % [actor_def.id, _serial])
 	name = String(actor_id).replace("#", "_")
@@ -388,6 +404,7 @@ var hit_ward: Callable = Callable()   # P3-J: () -> bool, no side effects; true 
 var hit_gate: Callable = Callable()   # P3-F: (info: HitInfo) -> bool; false = the blow does nothing (the Three Sisters die in order)
 
 var in_wave: bool = false        # a body of a night ambush (WaveDirector sets it): its blows share the pressure window of EnemyHit
+var of_ambush: StringName = &""  # the type of the ambush that brought this body, kept after it: such dead take no plot, the Mob's count for less
 
 
 ## Fodder of a night ambush (8.8): hit by up to 2 or 3 to a swing, knocked down in a line by a shove, tokens from its own pool.
@@ -1757,7 +1774,55 @@ func knock_down(push_dir: Vector3) -> void:
 	reacted.emit(&"knockdown")
 
 
+## Its wave has dissolved: it breaks off and walks away from the player (the director frees it out of sight). No more blows, no tokens.
+func leave_fight() -> void:
+	if body == Body.DEAD:
+		return
+	_stir()
+	blocking = false
+	brain.on_disabled()                  # the token and the booked blow go back
+	brain = LeaveBrain.new()
+	brain.setup(self)
+	remove_from_group(GroupNames.HOSTILE)
+
+
+## Cowed, it breaks and runs (a HumanoidBrain): the token and the booked blow go back and nobody counts it a foe any more.
+func run_off() -> void:
+	var b: HumanoidBrain = brain as HumanoidBrain
+	if body == Body.DEAD or b == null:
+		return
+	_stir()
+	blocking = false
+	b.flee_now()
+	remove_from_group(GroupNames.HOSTILE)
+
+
+## A risen one whose wave has dissolved goes back into the earth over `seconds`, for good, and is freed.
+func sink_for_good(seconds: float) -> void:
+	if body == Body.DEAD or _gone_mps > 0.0:
+		return
+	_stir()
+	brain.on_disabled()
+	var lying: bool = body == Body.DOWNED
+	body = Body.DOWNED
+	body_left_s = maxf(seconds, 0.1)
+	_rise_depth_m = _ambush_tuning().rise_depth_m
+	_gone_mps = _rise_depth_m / body_left_s
+	blocking = false
+	collision_layer = 0
+	ActorZones.set_enabled(zones, false)
+	remove_from_group(GroupNames.HOSTILE)
+	if not lying:
+		play(&"idle", 1.0, true)
+	if not _sunk:
+		GraveBurst.make(get_parent(), global_position + Vector3(0.0, -0.04, 0.0), _ambush_tuning().grave_burst_keep, get_instance_id())
+		Audio.play_cue(&"ambush_dig", global_position)
+
+
 func _body_free() -> void:
+	if _gone_mps > 0.0 and body == Body.DOWNED:
+		queue_free()
+		return
 	if body == Body.RISING:
 		_finish_rise()
 		return
@@ -1830,7 +1895,7 @@ func die(info: HitInfo, result: HitResult = null, by: StringName = KILLER_FIRE) 
 		Audio.play_cue(archetype.cue_death, global_position + Vector3.UP * 0.8)
 	Audio.play_cue(&"body_fall", global_position)
 	var killer: StringName = info.attacker_id if info != null else by
-	Game.kill_npc(actor_id, killer, WitnessService.count_kill(self, killer))                  # books the death and emits Bus.actor_died (architecture.md 5.2)
+	Game.kill_npc(actor_id, killer, WitnessService.count_kill(self, killer), of_ambush == &"")   # books the death and emits Bus.actor_died (architecture.md 5.2)
 	died.emit(self, info)
 	if archetype.ragdoll and skeleton != null and not lies_in_hole:
 		if model_root != null:
@@ -1936,6 +2001,9 @@ func _tick_rise() -> void:
 
 ## A downed Revived is taken by the earth over the last `rise_sink_s` of its lying, to come up again out of it.
 func _tick_sink() -> void:
+	if _gone_mps > 0.0:
+		model_root.position.y = move_toward(model_root.position.y, _rest_y - _rise_depth_m, _gone_mps * get_physics_process_delta_time())
+		return
 	var sink_s: float = _ambush_tuning().rise_sink_s
 	_rise_depth_m = _ambush_tuning().rise_depth_m
 	if body_left_s > sink_s:

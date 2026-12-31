@@ -16,6 +16,9 @@ static func make(old: GameState, start_hour: float) -> GameState:
 	var out: GameState = GameState.new()
 	out.valley = ValleyState.from_dict(old.valley.to_dict())
 	out.valley.run_number += 1
+	for id: StringName in old.valley.dead_npcs:          # the nameless ("en_revived#7": a wolf, a wave's body) are nobody's dead next run
+		if String(id).contains("#"):
+			out.valley.dead_npcs.erase(id)
 	if not old.run.flags.has(RUN_OVER):                  # the process died between the last wound and Game.end_run
 		out.valley.deaths += 1
 		out.valley.ended_by = int(Enums.RunEnd.DEATH)
@@ -23,7 +26,7 @@ static func make(old: GameState, start_hour: float) -> GameState:
 	out.time.hour = start_hour
 	out.run.flags[ValleyCalendar.RUN_START] = out.time.day     # every run opens on 3 October (game-design.md 2)
 	for id: StringName in old.npcs:
-		if not old.npcs[id].alive:
+		if not old.npcs[id].alive and not String(id).contains("#"):
 			out.npcs[id] = NpcState.from_dict(old.npcs[id].to_dict())
 	var world: WorldState = WorldState.from_dict(old.world.to_dict())
 	out.world.doors = world.doors

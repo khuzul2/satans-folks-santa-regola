@@ -178,7 +178,7 @@ func persons() -> Array[Person]:
 	for n: Node in get_tree().get_nodes_in_group(&"combat_actor"):
 		var a: CombatActor = n as CombatActor
 		if not a.is_alive() or a.dormant or not (a.civil or a.is_in_group(BurialDirector.MOURNER_GROUP)
-				or (a.staged and a.actor_def.id == &"en_villager")):
+				or (a.staged and a.actor_def.id == &"en_villager" and not a.in_wave)):   # a Mob's own are nobody's witnesses
 			continue
 		var p: Person = Person.new()
 		p.id = a.actor_id
@@ -360,7 +360,8 @@ func _on_actor_died(actor_id: StringName, killer_id: StringName, witnesses: int)
 		_remember(seers, StringName(VillageRules.FACT_MURDER + String(actor_id)))
 		_remember(seers, VillageRules.SAW_KILLING)
 		_alarm(seers, e.position, actor_id)
-		muster.died(actor_id, e.position, not seers.is_empty())
+		if body.of_ambush != WaveDirector.TYPE_MOB:          # the Mob's dead call no watch out (game-design.md 8.8)
+			muster.died(actor_id, e.position, not seers.is_empty())
 
 
 func _corpse(id: StringName) -> CombatActor:

@@ -154,6 +154,12 @@ func _ray(from: Vector3, to: Vector3) -> bool:
 	return not world.direct_space_state.intersect_ray(q).is_empty()
 
 
+## True when a plant covers the spot `p` (on the ground) up to `height_m`: nothing can stand in it (an ambush, M3-27).
+func thick_at(p: Vector3, height_m: float) -> bool:
+	var at: Vector3 = p + Vector3.UP * height_m
+	return _covered(at, at, 0.0)
+
+
 ## True when a plant stands on the line and reaches up to it.
 func _covered(from: Vector3, to: Vector3, extra: float) -> bool:
 	var a: Vector2 = Vector2(from.x, from.z)

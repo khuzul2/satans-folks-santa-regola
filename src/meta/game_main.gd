@@ -436,6 +436,9 @@ func _build_player(back: bool = false) -> void:
 	VillageWatch.make(world)                              # M3-05: who sees, what follows, the bodies nobody has found yet
 	AllSoulsCandles.make(world)                           # LORE-5: the candles for the dead on the graves
 	SkyHunt.make(world, player, opening)                 # the hunt in the sky (game-design.md 8.7)
+	NightDirector.make(world, player, opening)            # M3-27: the night's ambushes (game-design.md 8.8)
+	var packs: WolfPacks = WolfPacks.make(world, player, opening)     # NIGHT-W: the wolves of the night
+	packs.state = Game.state.night.packs                  # as saved: a load or a new run has its own
 	Arsenal.arm(player)                                   # what is owned, nothing drawn
 	WeaponSpots.make(world, player)                       # the weapons still to be found
 	PlantSpot.plant_all(world)                            # the herbs that can be cut (M3-11)

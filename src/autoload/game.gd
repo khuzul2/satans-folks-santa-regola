@@ -104,7 +104,8 @@ func npc(id: StringName) -> NpcState:
 	return state.npcs[id]
 
 
-func kill_npc(id: StringName, killer_id: StringName, witnesses: int) -> void:
+## `buried` false: a nameless body of a night ambush; it takes no grave (and calls nobody to one).
+func kill_npc(id: StringName, killer_id: StringName, witnesses: int, buried: bool = true) -> void:
 	if Settings.protects(ChildRules.def_of(id)):
 		return                                       # whoever asks: a protected child does not die
 	var n: NpcState = npc(id)
@@ -113,7 +114,7 @@ func kill_npc(id: StringName, killer_id: StringName, witnesses: int) -> void:
 	n.alive = false
 	n.died_day = Clock.day()
 	state.valley.dead_npcs[id] = n.died_day
-	if killer_id == &"player":                           # LOOK-5: a burial the next morning
+	if killer_id == &"player" and buried:                # LOOK-5: a burial the next morning
 		var kind: BurialRules.Kind = BurialRules.kind_of(id)
 		BurialRules.count_death(state.valley.burial_days, state.valley.burial_counts, n.died_day, kind)
 		BurialRules.record(state.valley.burial_days, n.died_day, kind)

@@ -44,6 +44,8 @@ const PATH: String = "res://content/rules/ambush_tuning.tres"
 @export var tell_moan_db: float = 0.0
 @export var far_mark_rise_m: float = 2.5            # P3-L: marks beyond the yard walls stand this high (the eyes of Red Eyes loom over the wall tops)
 @export var mark_min_m: float = 12.0                 # the extra marks of a tell (eyes, torches, graves) stand at least this far from the player
+@export var mark_seen_min_m: float = 14.0            # in the valley the marks (graves, straw men, candles) come in to between these: 30 m off they are lost in the night
+@export var mark_seen_max_m: float = 19.0
 @export var tell_fog_in_s: float = 5.0               # the weather's fog rolls in over this long
 @export var subtitle_s: float = 3.2
 @export_group("Mist")
