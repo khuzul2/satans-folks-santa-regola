@@ -116,6 +116,8 @@ func blocker() -> StringName:
 	var miclet: MicletDirector = MicletDirector.current(get_tree())
 	if miclet != null and miclet.wolf != null:
 		return &"wolf"                           # a sighting, and the howl that goes before it
+	if WolfPacks.current(get_tree()) != null and WolfPacks.current(get_tree()).has_bodies():
+		return &"wolf"                           # a pack of them near
 	return &""
 
 
