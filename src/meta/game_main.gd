@@ -437,6 +437,7 @@ func _build_player(back: bool = false) -> void:
 	SkyHunt.make(world, player, opening)                 # the hunt in the sky (game-design.md 8.7)
 	Arsenal.arm(player)                                   # what is owned, nothing drawn
 	WeaponSpots.make(world, player)                       # the weapons still to be found
+	PlantSpot.plant_all(world)                            # the herbs that can be cut (M3-11)
 
 
 ## The bed of the inn (poi_inn, M1-09) is the opening bed; the temporary spot near the inn is the

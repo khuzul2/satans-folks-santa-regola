@@ -1356,6 +1356,8 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 	info.part = part
 	HitBuilder.apply_profile(info, profile)
 	HitBuilder.mark_avarice(info)
+	HitBuilder.mark_coating(info, weapon.id)
+	var corpse: bool = recv.has_method(&"is_dead") and recv.call(&"is_dead") == true
 	info.is_ire = in_ire
 	if _riposte_blow:
 		info.kind = Enums.MoveKind.RIPOSTE
@@ -1381,6 +1383,8 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 	if warded:
 		Audio.combat_ping()                          # P3-J: it did nothing: no hit-stop, no knock-back, no flinch, no hit count
 		return
+	if result.outcome == Enums.HitOutcome.HIT and not corpse and info.tags & (Enums.TAG_SILVER | Enums.TAG_HEMLOCK) != 0:
+		Craft.spend_coating(weapon.id)                # a blow that lands takes one of the coating; a silver weapon has none to take
 	hits_this_move += 1
 	last_hit_at_s = _press_age
 	match result.outcome:

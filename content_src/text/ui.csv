@@ -208,3 +208,40 @@ UI_CHEST_EMPTY,Nothing.
 UI_CHEST_HINT,Choose a thing to move one. All moves the whole lot.
 UI_ALL,All
 PROMPT_OPEN_CHEST,Open the chest
+ITEM_BEESWAX_LINE,"A yellow cake of it, from the herbalist's hives."
+ITEM_HONEY_LINE,"A small pot, stopped with a rag."
+ITEM_YARROW_LINE,White heads and feathered leaves. It is laid on cuts.
+ITEM_HEMLOCK_LINE,It grows where the ground is wet. Wash your hands after.
+ITEM_DEW_HERB_LINE,"Cut before the sun is up, still wet."
+ITEM_MANDRAKE_LINE,"A crooked little man of a root, earth still on him."
+ITEM_CANDLE_LINE,Yellow grey and soft. It is better not to ask of what.
+ITEM_SILVER_WAX_LINE,Spread on a blade or a bolt. What shuns silver will feel it.
+ITEM_HEMLOCK_OIL_LINE,"Spread on steel. The living grow slow, then they fall."
+ITEM_POULTICE_LINE,"Bound over a wound, it stops the dripping. It heals nothing."
+ITEM_TINCTURE_LINE,A bitter mouthful. For a while the hand is steadier against what pulls.
+UI_USE,Use
+UI_COUNT_WEAK,%d weak
+UI_COATED_SILVER,"silver, %d left"
+UI_COATED_HEMLOCK,"hemlock, %d left"
+USE_NOTHING,There is nothing to be done with it.
+USE_NO_WEAPON,Take a weapon in hand first.
+USE_UNHURT,There is no wound to bind it on.
+USE_TOO_DEEP,This wound is past what it can hold.
+USE_FIGHTING,Not while there is fighting.
+USE_DRESSED,The wound is bound already.
+USE_CALM,The last mouthful is still with you.
+USE_BUSY,Your hands are not free.
+PROMPT_CUT_HEMLOCK,Cut the hemlock
+PROMPT_CUT_YARROW,Cut the yarrow
+PROMPT_CUT_DEW_HERB,Cut the dew herbs
+FORMULA_REC_SILVER_WAX_IN,"Iron filings and beeswax, ground fine, warmed and potted. It makes two."
+FORMULA_REC_SILVER_WAX_DOES,"Spread on a blade it lasts twenty blows, on a bow or crossbow five shots. It bites as silver does."
+FORMULA_REC_POULTICE_IN,Yarrow and honey.
+FORMULA_REC_POULTICE_DOES,Bound on a light or a deep wound it stops the drops and the trail until I am hurt again. It heals nothing.
+FORMULA_REC_HEMLOCK_IN,Two stands of hemlock.
+FORMULA_REC_HEMLOCK_DOES,"On a blade for ten blows, on a bow or crossbow five shots. A living man grows slow at the first cut and falls at the third. Nothing on the dead."
+FORMULA_REC_TINCTURE_IN,"Dew herbs, cut at dawn, and a cup of wine."
+FORMULA_REC_TINCTURE_DOES,"Drunk before the pull comes, it makes me harder to move for a few minutes."
+FORMULA_RIT_SMALL_HOURS_DOES,"Chant over them, and one house of my choosing sleeps until dawn. Do not turn from the flame."
+FORMULA_RITE_ORDER,Laid on the circle in this order: {items}.
+FORMULA_RITE_THEN,", then "
