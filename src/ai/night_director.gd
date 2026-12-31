@@ -41,7 +41,8 @@ var _since_end_s: float = INF             # real seconds since the last wave beg
 var _safe_s: float = 0.0
 var _far_s: float = 0.0
 var _by_hand: bool = false               # started by the console: no dawn ends it
-var _owed: bool = false                  # the wave's slot is not spent yet: nobody has come
+var _owed: bool = false                  # a slot's wave runs (not the console's)
+var _booked: bool = false                # its tell has begun: the slot is spent
 var _owed_type: StringName = &""
 var _owed_cause: StringName = &""        # the Mob's
 var _owed_added: bool = false            # past the night's last slot: the slot is made when it is spent
@@ -369,10 +370,8 @@ func _on_ceded(sin_id: Enums.Sin, _level: int, _forced: bool) -> void:
 	if wave == null or not is_instance_valid(wave) or wave.is_done() or wave.type_id != AmbushRules.BRIGANDS:
 		return
 	if sin_id == Enums.Sin.AVARICE:
-		_spend()                                 # bought off: this one was paid for
 		wave.dissolve(&"bought")
 	elif sin_id == Enums.Sin.PRIDE:
-		_spend()
 		wave.dissolve(&"cowed", true)
 
 
@@ -417,11 +416,12 @@ func start_now(type_id: StringName) -> bool:
 	return true
 
 
-## The slot's wave. The slot, the type's first meeting and the Mob's cause are spent only when a body comes (`_spend`): a tell that is
-## dissolved, or a wave that finds no ground, leaves them for later.
+## The slot's wave. The slot is spent when its tell begins (`_book`), however it ends then (game-design.md 8.8); only a wave that found
+## no ground before any tell leaves it for later. The type's first meeting and the Mob's cause are spent when a body comes (`_met`).
 func _open(type_id: StringName, cause: StringName, added: bool, night: NightState) -> void:
 	_by_hand = false
 	_owed = true
+	_booked = false
 	_owed_type = type_id
 	_owed_cause = cause
 	_owed_added = added
@@ -430,13 +430,11 @@ func _open(type_id: StringName, cause: StringName, added: bool, night: NightStat
 	_start(type_id, night, not night.met.has(type_id))
 
 
-func _spend() -> void:
-	if not _owed:
-		return
-	_owed = false
+func _book() -> void:
 	var night: NightState = Game.state.night
-	if night.key != _owed_night:
+	if not _owed or _booked or night.key != _owed_night:
 		return
+	_booked = true
 	var now: float = now_s()
 	if _owed_added:
 		night.slots.append(now)
@@ -444,11 +442,19 @@ func _spend() -> void:
 	night.next += 1
 	night.last_type = _owed_type
 	night.last_end_s = now
+	if _owed_type == AmbushRules.MOB:
+		night.mob_night = night.key                  # one a night
+		night.mob_key = &""                          # its cause rests only if they come; an older one rests in mob_causes
+
+
+func _met() -> void:
+	var night: NightState = Game.state.night
+	if not _owed or night.key != _owed_night:
+		return
 	if not night.met.has(_owed_type):
 		night.met.append(_owed_type)
 	if _owed_type == AmbushRules.MOB:
 		night.mob_key = _owed_cause
-		night.mob_night = night.key
 		night.mob_causes[_owed_cause] = night.key
 
 
@@ -464,7 +470,8 @@ func _start(type_id: StringName, _night: NightState, first: bool) -> void:
 	wave = WaveDirector.start(arena, player, tell_scale, type_id, _setup.bind(type_id, length * tell_scale, first))
 	wave.post_scale = post_scale
 	_why = &""
-	wave.came.connect(_spend)
+	wave.tell_started.connect(_book)
+	wave.came.connect(_met)
 	wave.dissolved.connect(func(reason: StringName) -> void: _why = reason)
 	Log.info(&"ai", &"ambush", {"type": type_id, "tell_s": length, "first": first})
 	wave_started.emit(wave)
@@ -548,7 +555,7 @@ func _close(reason: StringName) -> void:
 	var type_id: StringName = _owed_type
 	if is_instance_valid(wave):
 		type_id = wave.type_id
-	var nowhere: bool = _owed and _why == &"no_ground"
+	var nowhere: bool = _owed and not _booked and _why == &"no_ground"      # no tell was heard: the slot tries again
 	_owed = false
 	wave = null
 	_since_end_s = 0.0

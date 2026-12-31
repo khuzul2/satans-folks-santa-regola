@@ -1,7 +1,7 @@
 class_name NightState
 extends RefCounted
 ## The night's ambushes and the wolf packs, as saved (studio/night/plan.md). Times are real seconds since 05:00.
-## A wave that is running is not saved: its slot is spent only once a body of it has come.
+## A wave that is running is not saved: from its tell on its slot counts as spent.
 
 const NEVER: int = -1                      # in mob_causes: a cause that calls no Mob ever (a body of the Mob's own)
 

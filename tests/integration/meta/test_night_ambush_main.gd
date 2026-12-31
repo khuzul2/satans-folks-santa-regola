@@ -126,7 +126,7 @@ func test_the_wave_comes_near_the_inn_and_the_gate() -> void:
 	player.set_lantern_lit(false)
 	var state: NightState = Game.state.night
 	for at: Vector2 in PLACES:
-		# the night's own slot first: it is spent only when somebody has come
+		# the night's own slot first
 		_stand(player, at)
 		for i: int in range(30):
 			await _tree.physics_frame
@@ -146,9 +146,9 @@ func test_the_wave_comes_near_the_inn_and_the_gate() -> void:
 				break
 		assert_not_null(night.wave, "a wave opens at %s: %s" % [at, night.blocker()])
 		if night.wave != null:
-			assert_eq(state.next, 0, "not spent in the tell")
+			assert_eq(state.next, 0, "not spent while it is planned")
 			await _watch(night, at, "slot " + String(night.wave.type_id))
-			assert_eq(state.next, 1, "spent when they come")
+			assert_eq(state.next, 1, "spent")
 		await _clear(night)
 		for type_id: StringName in TYPES:
 			assert_true(night.start_now(type_id))
