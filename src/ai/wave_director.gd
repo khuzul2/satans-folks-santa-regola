@@ -1200,6 +1200,9 @@ func _tick_dissolve(delta: float) -> void:
 			tell._tick(delta, clampf(pre_runner.elapsed_s / maxf(tell_total_s(), 0.01), 0.0, 1.0))      # the signs only: no more sounds
 	if type.rises or Engine.get_physics_frames() % LEAVE_CHECK_TICKS != 0:
 		return                                 # the risen go into the earth by themselves
+	for a: CombatActor in actors:               # a cowed one that ran and now crouches gets up and walks off
+		if is_instance_valid(a) and a.is_alive() and a.brain is HumanoidBrain and (a.brain as HumanoidBrain).state == Brain.S.COWER:
+			a.leave_fight()
 	var space: PhysicsDirectSpaceState3D = arena.get_world_3d().direct_space_state
 	var sight: float = mist.visibility_m() if mist != null and is_instance_valid(mist) else SIGHT_MAX_M
 	for a: CombatActor in actors:

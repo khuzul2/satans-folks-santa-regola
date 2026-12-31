@@ -433,14 +433,21 @@ func _setup(d: WaveDirector, type_id: StringName, length_s: float, first: bool) 
 	d.ground = ValleyGround.new(func(xz: Vector2) -> bool: return AmbushRules.is_consecrated(xz, tuning))
 	d.spread_begin = true
 	d.tell_length_s = length_s
-	if first:
-		d.size_scale = tuning.first_meeting_size
+	d.size_scale = size_of(type_id, first)
 	if type_id == AmbushRules.REVIVED:
 		d.origin = _at(tuning.graveyard_xz)
 	elif type_id == AmbushRules.MOB:
 		d.origin = _at(tuning.square_xz)
 	if type_id == AmbushRules.REVIVED or type_id == AmbushRules.MOB:
 		d.bell_at = Audio.tuning.bell_position
+
+
+## Share of the type's fodder that comes: fewer at a first meeting, more shades and Penitents the greater his total sin.
+func size_of(type_id: StringName, first: bool) -> float:
+	var size: float = tuning.first_meeting_size if first else 1.0
+	if type_id == AmbushRules.RED_EYES or type_id == AmbushRules.PENITENTS:
+		size *= minf(1.0 + float(Soul.total_sin()) * tuning.sin_size_per_point, tuning.sin_size_max)
+	return size
 
 
 func _at(xz: Vector2) -> Vector3:

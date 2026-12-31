@@ -206,7 +206,7 @@ func test_quiet_tell_ambush_relax() -> void:
 	for i: int in range(20):
 		_kill_all()
 		await _frames(30)
-		if d.is_done():
+		if not is_instance_valid(d) or d.is_done():
 			break
 	assert_true(await _relax(), "relax")
 	assert_eq(ended, [AmbushRules.BRIGANDS] as Array[StringName])
@@ -451,6 +451,17 @@ func test_a_cede_of_avarice_buys_the_brigands_off_and_of_pride_cows_them() -> vo
 			var left: bool = a.brain is LeaveBrain if sin_id == Enums.Sin.AVARICE else not a.brain is LeaveBrain and a.brain.fled
 			assert_true(left, "%s" % sin_id)
 		assert_true(await _relax(), "they are gone")
+
+
+func test_shades_and_penitents_grow_with_total_sin() -> void:
+	await _world()
+	assert_eq(night.size_of(AmbushRules.RED_EYES, false), 1.0)
+	Game.state.run.sins[Enums.Sin.IRE] = 5
+	assert_almost(night.size_of(AmbushRules.PENITENTS, false), 1.1, 0.001)
+	assert_almost(night.size_of(AmbushRules.RED_EYES, true), night.tuning.first_meeting_size * 1.1, 0.001)
+	assert_eq(night.size_of(AmbushRules.BRIGANDS, false), 1.0, "nobody else")
+	Game.state.run.sins[Enums.Sin.IRE] = 100
+	assert_eq(night.size_of(AmbushRules.RED_EYES, false), night.tuning.sin_size_max)
 
 
 # --- the console -----------------------------------------------------------------------------------------------------
