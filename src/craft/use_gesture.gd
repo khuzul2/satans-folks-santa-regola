@@ -227,6 +227,9 @@ func _vessel_pose() -> StringName:
 
 ## The hand's grip on the vessel that stands at `stood` (the frame of the look), the same frame: round it as the forearm comes.
 func _held_vessel(stood: Transform3D) -> Transform3D:
+	if kind == Kind.DRINK:                                                     # near the face the elbow hangs: the forearm from below, never into the sleeve's mouth
+		_on = CraftHands.frame(_view.vial_grip_at, Vector3.UP, Vector3(1.0, 0.0, 0.35))
+		return stood * _on
 	var side: StringName = _vessel_side()
 	var centre: Vector3 = stood * (Vector3(0.0, 0.030, 0.0) if _pot else _view.vial_grip_at)
 	var grip: Transform3D = _round(side, centre, stood.basis.y, _view.pot_radius if _pot else 0.0)
