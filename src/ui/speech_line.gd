@@ -55,7 +55,8 @@ func _on_line(npc_id: StringName, text_key: StringName) -> void:
 			or RumourRules.is_rumour(text_key)
 	var voice: bool = VoiceRules.is_voice(text_key)
 	var assembly: bool = RegolaRules.is_regola(text_key)
-	if not Settings.subtitles and not small and not last and not voice and not assembly:     # these have no other form: there is no voice
+	var rite: bool = String(text_key).begins_with("RITE_SAY_")        # what the rite itself tells: it has no other form
+	if not Settings.subtitles and not small and not last and not voice and not assembly and not rite:     # these have no other form: there is no voice
 		return
 	var words: String = tr(text_key)
 	if Content.has_def(npc_id):
