@@ -443,3 +443,34 @@ func test_first_meeting_size_tell_length_and_origin() -> void:
 		await tree.physics_frame
 		frames_taken += 1
 	assert_true(absi(frames_taken - 480) <= 12, "the tell took %d frames" % frames_taken)
+
+
+## The signs before an attack can be made out: near enough for the night, and the torch bearers go round the player, never past his nose.
+func test_the_signs_stand_where_they_are_seen() -> void:
+	await _set_up(5)
+	AmbushReveal.mark_all_seen()
+	_put_player(Vector3(0.0, HeightField.shared().height_at(0.0, 165.0) + 0.1, 165.0), 0.0)
+	await _frames(20)
+	var tuning: AmbushTuning = null
+	for type_id: StringName in [&"straw", &"brigands"] as Array[StringName]:
+		var d: WaveDirector = WaveDirector.start(arena, player, 0.5, type_id, _valley)
+		tuning = d.tuning
+		var centre: Vector3 = player.global_position
+		for i: int in range(600):
+			if d.tell != null and not d.tell.marks.is_empty():
+				break
+			await _frames(1)
+		assert_false(d.tell.marks.is_empty(), "%s: signs" % type_id)
+		if type_id == &"straw":
+			for m: Vector3 in d.tell.marks:
+				var far: float = m.distance_to(centre)
+				assert_true(far >= tuning.mark_min_m and far <= tuning.mark_seen_max_m + 2.0, "a straw man %.1f m off" % far)
+		else:
+			var nearest: float = INF
+			while d.phase == WaveDirector.Phase.TELL:
+				for t: TellTorches.Torch in (d.tell as TellTorches).torches:
+					nearest = minf(nearest, t.node.global_position.distance_to(centre))
+				await _frames(5)
+			assert_true(nearest > tuning.mark_min_m, "a torch bearer passed %.1f m from the player" % nearest)
+		d.queue_free()
+		await _frames(2)

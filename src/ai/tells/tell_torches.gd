@@ -12,6 +12,8 @@ const RANGE_M: float = 8.0
 const FLICKER: float = 0.35
 const RISE_S: float = 1.5                     # the flame comes up as it is lit: nothing snaps on
 const TURN_DEG_S: float = 140.0
+const WAY_M: Array[float] = [21.0, 15.0]      # on real ground: how far from the player its first two places lie
+const WAY_TURNS: Array[float] = [28.0, 14.0, 42.0, 56.0]    # degrees off the gate's bearing, the first that is ground
 const GRIP_FROM: StringName = &"en_brigand"   # the one fist that knows a torch (all the men share the rig)
 
 class Torch:
@@ -28,16 +30,22 @@ var torches: Array[Torch] = []
 var _leaver: TellLeaver
 var _grip: HandGripDef
 var _time_s: float = 0.0
+var _round: bool = false                      # on real ground they go round the player, never straight past him
+var _centre: Vector3 = Vector3.ZERO           # where he stood when the tell began
 
 
 func _begin() -> void:
 	var gates: Array[Vector3] = director.gates()
 	var spare: Array[Vector3] = director.mark_spots(maxi(type.tell_visuals, 0) * 2)
+	_round = not director.ground.makes_do()
+	_centre = director.player.global_position
 	var arch: ArchetypeDef = TellKit.archetype_of(GRIP_FROM)
 	_grip = arch.torch_grip if arch != null else null
 	for i: int in range(maxi(type.tell_visuals, 0)):
 		var t: Torch = Torch.new()
 		t.path = [spare[(i * 2) % spare.size()], spare[(i * 2 + 1) % spare.size()], gates[i % gates.size()]]
+		if _round:
+			t.path = _way_in(gates[i % gates.size()], i)
 		t.tries = i < TellKit.MAX_FIGURES and _grip != null
 		t.node = Node3D.new()
 		t.node.name = "TellTorch%d" % i
@@ -45,6 +53,38 @@ func _begin() -> void:
 		t.node.global_position = TellKit.on_ground(director, t.path[0])
 		torches.append(t)
 		marks.append(t.path[2])
+
+
+## The way of one torch on real ground: two places on the gate's side where a flame is well seen before the mist, then the gate.
+func _way_in(gate: Vector3, i: int) -> Array[Vector3]:
+	var side: float = 1.0 if i % 2 == 0 else -1.0
+	var out: Array[Vector3] = []
+	for k: int in range(WAY_M.size()):
+		var p: Vector3 = Vector3.INF
+		for turn: float in WAY_TURNS:
+			var ang: float = _bearing(gate) + side * deg_to_rad(turn) * (1.0 if k == 0 else -0.5)
+			var at: Vector3 = _centre + Vector3(sin(ang), 0.0, cos(ang)) * (WAY_M[k] + float(i % 3))
+			p = director.ground.ground_at(director.player.get_world_3d().direct_space_state, at)
+			if p.is_finite():
+				break
+		out.append(p if p.is_finite() else gate)
+	out.append(gate)
+	return out
+
+
+func _bearing(p: Vector3) -> float:
+	return atan2(p.x - _centre.x, p.z - _centre.z)
+
+
+## A point of the way from `a` to `b`: straight in the yard, round the centre on real ground, so never nearer than its ends.
+func _between(a: Vector3, b: Vector3, f: float) -> Vector3:
+	if not _round:
+		return a.lerp(b, f)
+	var ang: float = lerp_angle(_bearing(a), _bearing(b), f)
+	var ra: float = Vector2(a.x - _centre.x, a.z - _centre.z).length()
+	var rb: float = Vector2(b.x - _centre.x, b.z - _centre.z).length()
+	var r: float = lerpf(ra, rb, f)
+	return Vector3(_centre.x + sin(ang) * r, lerpf(a.y, b.y, f), _centre.z + cos(ang) * r)
 
 
 ## One man a tick, once the warm-up has his body; the torch alone for those beyond the four, or where no body is.
@@ -115,7 +155,7 @@ func _tick(delta: float, progress: float) -> void:
 		var u: float = clampf(progress, 0.0, 1.0) * 2.0           # two legs
 		var leg: int = mini(int(u), 1)
 		var f: float = smoothstep(0.0, 1.0, u - float(leg))
-		var at: Vector3 = TellKit.on_ground(director, t.path[leg].lerp(t.path[leg + 1], f))
+		var at: Vector3 = TellKit.on_ground(director, _between(t.path[leg], t.path[leg + 1], f))
 		var was: Vector3 = t.node.global_position
 		var step: Vector2 = Vector2(at.x - was.x, at.z - was.z)
 		var mps: float = step.length() / maxf(delta, 0.001)

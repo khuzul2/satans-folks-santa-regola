@@ -38,6 +38,7 @@ const SUBTITLE_COLOR: Color = Color(0.86, 0.82, 0.72, 0.95)
 const SPOT_TRIES: int = 80
 const GATE_TRIES: int = 120
 const GATE_MIN_SEPARATION_RAD: float = 0.7
+const MARK_TURNS: Array[float] = [0.0, 12.0, -12.0, 24.0, -24.0, 36.0, -36.0]    # degrees off its bearing, where a mark may come nearer
 const LAMP_MARGIN_M: float = 2.0
 const ROUTED_WAIT_S: float = 2.0            # everyone left has run: the wave is over after this long
 const BUILD_AFTER_TICKS: int = 4            # LOOK-11: the reveal's figure is begun this long after the dark begins to fall...
@@ -380,6 +381,39 @@ func alive_cap() -> int:
 ## Spots for the visual twins of the tell, far from the player and in the dark: the gates first, then more spots of the same kind,
 ## each at least `tell_visual_gap_m` from the others (a yard with few good places gives fewer spots rather than the same one twice).
 func mark_spots(count: int) -> Array[Vector3]:
+	var out: Array[Vector3] = _far_marks(count)
+	if ground.makes_do() or type.tell_mark_min_m > 0.0:
+		return out
+	for i: int in range(out.size()):
+		out[i] = _nearer(out, i)
+	return out
+
+
+## On real ground a dark shape 30 m off is lost in the night: the mark `i` comes in along its bearing to where it can be made out, on open
+## ground in the player's sight and apart from the others. It stays where it is when there is no such place.
+func _nearer(marks: Array[Vector3], i: int) -> Vector3:
+	var space: PhysicsDirectSpaceState3D = arena.get_world_3d().direct_space_state
+	var centre: Vector3 = player.global_position
+	var flat: Vector3 = Vector3(marks[i].x - centre.x, 0.0, marks[i].z - centre.z)
+	if flat.length() <= tuning.mark_seen_max_m:
+		return marks[i]
+	for k: int in range(MARK_TURNS.size()):
+		var way: Vector3 = flat.normalized().rotated(Vector3.UP, deg_to_rad(MARK_TURNS[k]))
+		var reach: float = lerpf(tuning.mark_seen_min_m, tuning.mark_seen_max_m, fposmod(float(i + k) * 0.618034, 1.0))
+		var at: Vector3 = ground.ground_at(space, centre + way * reach)
+		if at == Vector3.INF or _lit(at) or (type.rises and not ground.clear_round(space, at, tuning.rise_clearance_m)):
+			continue
+		var others: Array[Vector3] = marks.duplicate()
+		others.remove_at(i)
+		if not _apart(others, at, maxf(type.tell_visual_gap_m, 0.5)):
+			continue
+		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(player.camera.global_position, at + Vector3.UP * 0.8, Layers.WORLD)
+		if space.intersect_ray(q).is_empty():
+			return at
+	return marks[i]
+
+
+func _far_marks(count: int) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	if count <= 0:
 		return out
