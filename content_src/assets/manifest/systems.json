@@ -28,7 +28,18 @@
         "assets/ui/icons/wpn_bow.png",
         "assets/ui/icons/wpn_crossbow.png",
         "assets/ui/icons/wpn_throwing_knife.png",
-        "assets/ui/icons/shd_buckler.png"
+        "assets/ui/icons/shd_buckler.png",
+        "assets/ui/icons/ing_beeswax.png",
+        "assets/ui/icons/ing_honey.png",
+        "assets/ui/icons/ing_yarrow.png",
+        "assets/ui/icons/ing_hemlock.png",
+        "assets/ui/icons/ing_dew_herb.png",
+        "assets/ui/icons/ing_mandrake.png",
+        "assets/ui/icons/ing_candle.png",
+        "assets/ui/icons/alc_silver_wax.png",
+        "assets/ui/icons/alc_hemlock.png",
+        "assets/ui/icons/alc_poultice.png",
+        "assets/ui/icons/alc_tincture.png"
       ],
       "purpose": "the woodcut drawings of carried things on the character page and the chest (art-direction 12)"
     },
