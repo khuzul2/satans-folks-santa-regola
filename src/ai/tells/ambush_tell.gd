@@ -46,7 +46,10 @@ func tick(delta: float, progress: float) -> void:
 		_left_s[0] = _every(type.tell_every_s, director.tuning.tell_moan_every_s) * director.tell_scale
 		plays[0] += 1
 		var dist: float = lerpf(_dist(type.tell_start_m, director.tuning.tell_moan_start_m), _dist(type.tell_end_m, director.tuning.tell_moan_end_m), progress)
-		director.play_tell(type.tell_cue, _bearing_point(dist, 0.5), type.tell_cue_db + director.tuning.tell_moan_db, type.tell_unit_m)
+		var from: Vector3 = _bearing_point(dist, 0.5)
+		if director.bell_at != Vector3.INF and String(type.tell_cue).begins_with("bell"):
+			from = director.bell_at                  # a bell hangs where it hangs
+		director.play_tell(type.tell_cue, from, type.tell_cue_db + director.tuning.tell_moan_db, type.tell_unit_m)
 	_left_s[1] -= delta
 	if type.tell_cue2 != &"" and _left_s[1] <= 0.0:
 		_left_s[1] = maxf(type.tell_cue2_every_s, 0.2) * director.tell_scale

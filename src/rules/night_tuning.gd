@@ -17,6 +17,8 @@ const PATH: String = "res://content/rules/night.tres"
 @export var first_meeting_size: float = 0.0                  # share of the fodder the first time a type is met
 @export var gap_s: float = 0.0                               # end of one ambush to the tell of the next
 @export var miclet_gap_s: float = 0.0                        # clear of a Miclet ambush or an Inquisition fight
+@export var look_s: float = 0.0                              # the director looks this often
+@export var prewarm_hour: float = 0.0                        # from this hour the night's bodies are read ahead
 
 @export_group("Which wave")
 @export var from_shadow: Dictionary[StringName, int] = {}    # a type that is not here is never rolled (the Mob)
@@ -33,6 +35,7 @@ const PATH: String = "res://content/rules/night.tres"
 @export var noise_window_s: float = 0.0
 @export var cede_window_s: float = 0.0
 @export var sin_place_m: float = 0.0
+@export var sin_places_max: int = 0                          # places of sin remembered, the newest
 
 @export_group("Places")
 @export var village_centre: Vector2 = Vector2.ZERO           # the well

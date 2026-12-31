@@ -33,6 +33,9 @@ const HELP: Array[String] = [
 	"burial <now|off|auto> [hour] [count] [plot]  the churchyard burial: at once (read at that hour, with that many dead, at that grave 1-16; -1 = as it is), never, or by the deaths",
 	"kill [npc_id]       kill the player, or the named NPC",
 	"seed N              reseed the random streams",
+	"ambush TYPE         the night ambush of that type comes now (struck, red_eyes, brigands, revived, straw, penitents, mob, sisters)",
+	"night               tonight's ambushes: count, slots, the next one and what holds it back",
+	"wolves              put the nearest wolf pack behind the player",
 	"state               print the current state",
 	"dream               enter the Dream World for testing",
 	"dream_skip          leave it again",
@@ -92,6 +95,12 @@ func run(cmd: String) -> Array[String]:
 			return _weather(args)
 		"burial":
 			return _burial(args)
+		"ambush":
+			return _ambush(args)
+		"night":
+			return _night()
+		"wolves":
+			return _wolves()
 		"moon":
 			return _moon(args)
 		"kill":
@@ -313,6 +322,40 @@ func _burial(args: PackedStringArray) -> Array[String]:
 	if director != null:
 		director.refresh(false)
 	return ["burial = %s" % " ".join(args).to_lower()]
+
+
+func _ambush(args: PackedStringArray) -> Array[String]:
+	var director: NightDirector = NightDirector.current(tree) if tree != null else null
+	if director == null:
+		return _fail("no night here (the valley only)")
+	var type_id: StringName = StringName(args[0]) if not args.is_empty() else &""
+	if not WaveDirector.TYPES.has(type_id):
+		return _fail("usage: ambush <%s>" % "|".join(PackedStringArray(WaveDirector.TYPES)))
+	if not director.start_now(type_id):
+		return _fail("an ambush is running")
+	return ["ambush %s" % type_id]
+
+
+func _night() -> Array[String]:
+	var director: NightDirector = NightDirector.current(tree) if tree != null else null
+	if director == null:
+		return _fail("no night here (the valley only)")
+	var night: NightState = Game.state.night
+	var hours: PackedStringArray = []
+	for s: float in night.slots:
+		var h: float = ClockRules.hour_of_seconds(s, Clock.tuning)
+		hours.append("%02d:%02d" % [int(h), int(fmod(h, 1.0) * 60.0)])
+	var next: String = hours[night.next] if night.next < hours.size() else "-"
+	var held: String = String(director.blocker())
+	return ["night key=%d count=%d slots=[%s] spent=%d next=%s blocker=%s running=%s" % [night.key, night.count, ", ".join(hours), night.next,
+			next, held if held != "" else "-", String(director.wave.type_id) if director.wave != null else "-"]]
+
+
+func _wolves() -> Array[String]:
+	var packs: WolfPacks = WolfPacks.current(tree) if tree != null else null
+	if packs == null or not packs.bring_near():
+		return _fail("no wolf packs here (the valley only)")
+	return ["a pack is behind you"]
 
 
 func _kill(args: PackedStringArray) -> Array[String]:

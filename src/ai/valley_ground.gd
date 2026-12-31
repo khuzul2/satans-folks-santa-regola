@@ -51,6 +51,16 @@ static func prepare() -> void:
 		_plants.read_cover_async()
 
 
+func ready() -> bool:
+	return _plants != null and _plants.cover_ready()
+
+
+## Waits for the reading `prepare` started (the valley is being left).
+static func finish_reading() -> void:
+	if _plants != null:
+		_plants.finish()
+
+
 static func is_holy(xz: Vector2) -> bool:
 	for c: Vector2 in CONSECRATED:
 		if xz.distance_to(c) <= CONSECRATED_M:

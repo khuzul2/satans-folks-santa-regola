@@ -63,6 +63,8 @@ tell_max_s = 60.0
 first_meeting_size = 0.7
 gap_s = 60.0
 miclet_gap_s = 60.0
+look_s = 0.25
+prewarm_hour = 17.0
 from_shadow = Dictionary[StringName, int]({&"brigands": 1, &"revived": 2, &"straw": 2, &"struck": 3, &"red_eyes": 3, &"penitents": 3, &"sisters": 4})
 weights = Dictionary[StringName, Dictionary]({
 &"core": {&"penitents": 1.0, &"red_eyes": 1.0, &"struck": 0.5},
@@ -86,6 +88,7 @@ noise_loud_m = 18.0
 noise_window_s = 30.0
 cede_window_s = 120.0
 sin_place_m = 30.0
+sin_places_max = 12
 village_centre = Vector2(0, 2.2)
 village_radius_m = 125.0
 consecrated = Array[Vector3]([Vector3(0, -38, 30), Vector3(36, -44, 12)])

@@ -1751,6 +1751,17 @@ func leave_fight() -> void:
 	remove_from_group(GroupNames.HOSTILE)
 
 
+## Cowed, it breaks and runs (a HumanoidBrain): the token and the booked blow go back and nobody counts it a foe any more.
+func run_off() -> void:
+	var b: HumanoidBrain = brain as HumanoidBrain
+	if body == Body.DEAD or b == null:
+		return
+	_stir()
+	blocking = false
+	b.flee_now()
+	remove_from_group(GroupNames.HOSTILE)
+
+
 ## A risen one whose wave has dissolved goes back into the earth over `seconds`, for good, and is freed.
 func sink_for_good(seconds: float) -> void:
 	if body == Body.DEAD or _gone_mps > 0.0:

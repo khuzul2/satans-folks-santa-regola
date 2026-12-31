@@ -138,6 +138,25 @@ func send_away(reason: StringName) -> void:
 		_send(i, reason)
 
 
+## The console: the pack nearest the player stands `metres` behind them, whole, unheard and rested; false when the player is not there.
+func bring_near(metres: float = 60.0) -> bool:
+	if player == null or not player.is_inside_tree() or state.is_empty() and Game.state.night.packs.is_empty():
+		return false
+	_bind()
+	var best: int = 0
+	for i: int in range(packs.size()):
+		if where(i).distance_to(_player_xz()) < where(best).distance_to(_player_xz()):
+			best = i
+	var back: Vector3 = player.global_basis.z
+	var at: Vector2 = _player_xz() + Vector2(back.x, back.z).normalized() * metres
+	WolfPackRules.set_place(state[best], WolfPackRules.keep_out(at, tuning))
+	if WolfPackRules.wolves(state[best]) == 0:
+		state[best]["wolves"] = tuning.size_min
+	packs[best].howled = false
+	packs[best].rest_s = 0.0
+	return true
+
+
 ## One moment. The game calls it from the timer, and from the physics tick while a pack has bodies.
 func step(delta: float) -> void:
 	if player == null or not player.is_inside_tree():

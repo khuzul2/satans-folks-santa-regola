@@ -176,7 +176,7 @@ func persons() -> Array[Person]:
 	for n: Node in get_tree().get_nodes_in_group(&"combat_actor"):
 		var a: CombatActor = n as CombatActor
 		if not a.is_alive() or a.dormant or not (a.civil or a.is_in_group(BurialDirector.MOURNER_GROUP)
-				or (a.staged and a.actor_def.id == &"en_villager")):
+				or (a.staged and a.actor_def.id == &"en_villager" and not a.in_wave)):   # a Mob's own are nobody's witnesses
 			continue
 		var p: Person = Person.new()
 		p.id = a.actor_id

@@ -49,6 +49,7 @@ const NO_GROUND_S: float = 45.0              # ...and after this long of looking
 const FIRST_GRAVE_TRIES: int = 30            # on real ground: after this many the first grave is given up
 const ORIGIN_CONE_RAD: float = 0.6           # far gates lie within this of the bearing of `origin`
 const SIGHT_MAX_M: float = 45.0
+const SPREAD_BUDGET_USEC: int = 3000       # a tick's share of a spread beginning's searches
 const BUILD_DEPTH_M: float = 40.0           # where it is built: under the yard (it is hidden and out of the physics space there too)
 const TYPE_STRUCK: StringName = &"struck"
 const TYPE_RED_EYES: StringName = &"red_eyes"
@@ -59,6 +60,22 @@ const TYPE_PENITENTS: StringName = &"penitents"
 const TYPE_MOB: StringName = &"mob"
 const TYPE_SISTERS: StringName = &"sisters"
 const TYPES: Array[StringName] = [TYPE_STRUCK, TYPE_RED_EYES, TYPE_BRIGANDS, TYPE_REVIVED, TYPE_STRAW, TYPE_PENITENTS, TYPE_MOB, TYPE_SISTERS]
+
+## Where a search of the ring gates stands (`_ring_search`).
+class RingSearch:
+	var far_gates: Array[Vector3] = []
+	var may_grave: bool = true
+	var out: Array[Vector3] = []
+	var gi: int = 0                  # the gate under way
+	var t: int = -1                  # tries spent on it; -1 = not begun
+	var base: float = 0.0
+	var lo_m: float = 0.0
+	var hi_m: float = 0.0
+	var first_grave: bool = false
+	var best: Vector3 = Vector3.INF
+	var lit_pick: Vector3 = Vector3.INF
+	var lost: int = 0
+
 
 var tuning: AmbushTuning
 var type: AmbushType
@@ -83,6 +100,8 @@ var ground: AmbushGround = YardGround.new()
 var origin: Vector3 = Vector3.INF          # the side the wave comes from (the Revived's graves, the Mob's square): gates lie on its bearing
 var tell_length_s: float = -1.0            # the whole tell, stages included, played in this many real seconds (the reveal stays); -1 = as tuned
 var size_scale: float = 1.0                # share of the fodder (a first meeting): at least one to a burst, the elites unchanged
+var spread_begin: bool = false             # the planning is done a piece a tick (the valley: it costs 100 ms at once), with the same draws
+var bell_at: Vector3 = Vector3.INF         # where a tell's bell hangs (the church); INF = the sound comes from the wave's side
 var arena: Node3D
 var player: Player
 var phase: Phase = Phase.IDLE
@@ -111,6 +130,12 @@ var post_runner: AmbushStageRunner
 
 var type_id: StringName = TYPE_STRUCK
 var _dissolving: bool = false
+var _plan_step: int = 0                    # the next step of a spread beginning; 0 = none under way
+var _search_i: int = 0                     # candidates tried in the search under way
+var _search_cands: Array[Vector3] = []
+var _marks_ahead: bool = false             # `_mark_cands` holds the tell's mark candidates, found ahead (a spread beginning)
+var _mark_cands: Array[Vector3] = []
+var _ring: RingSearch
 var _signs_left_s: float = 0.0
 var _darkness_from: float = 1.0
 var _planned_at: Vector3                   # where the player stood when the gates were planned
@@ -191,7 +216,8 @@ func _exit_tree() -> void:
 		_subtitle_layer.queue_free()
 
 
-## Plans the wave from the random stream (counts, bursts, gates) and starts the tell.
+## Plans the wave from the random stream (counts, bursts, gates) and starts the tell. With `spread_begin` only the counts are drawn here and
+## the rest follows a piece a tick (`_plan_next`); the wave is in its tell from the first moment either way.
 func begin(p_arena: Node3D, p_player: Player) -> void:
 	arena = p_arena
 	player = p_player
@@ -203,14 +229,82 @@ func begin(p_arena: Node3D, p_player: Player) -> void:
 	elites_planned = _rng.randi_range(_i(type.elite_min, tuning.elite_min), _i(type.elite_max, tuning.elite_max))
 	bursts_planned = _rng.randi_range(_i(type.bursts_min, tuning.bursts_min), _i(type.bursts_max, tuning.bursts_max))
 	_plan_bursts()
+	if spread_begin:
+		phase = Phase.TELL
+		_plan_step = 1
+		return
 	_gates = _pick_gates(bursts_planned)
 	_spawn_gates = _pick_ring_gates(_gates)
-	reveal_owed = AmbushReveal.due_actor(self)
 	phase = Phase.TELL
+	_make_warmup()
+	_make_stages()
+
+
+## True while a spread beginning is still under way: no gates, mist or tell yet.
+func is_planning() -> bool:
+	return _plan_step > 0
+
+
+## One piece of a spread beginning, in the order `begin` does them.
+func _plan_next() -> void:
+	match _plan_step:
+		1:
+			if ground.ready() and _search(SPREAD_BUDGET_USEC):
+				_gates = _choose_gates(bursts_planned, _take_search())
+				_ring = RingSearch.new()
+				_ring.far_gates = _gates
+				_plan_step = 2
+		2:
+			if _ring_search(_ring, SPREAD_BUDGET_USEC):
+				_spawn_gates = _ring.out
+				_ring = null
+				_plan_step = 3
+		3:
+			_make_warmup()
+			_plan_step = 4
+		4:
+			var wanted: int = type.tell_visuals * (2 if type.tell == AmbushType.Tell.TORCHES else 1)
+			if wanted <= 0 or _marks_from_gates(wanted).size() >= wanted:
+				_plan_step = 5
+			elif _search(SPREAD_BUDGET_USEC):
+				_mark_cands = _take_search()
+				_marks_ahead = true
+				_plan_step = 5
+		5:
+			_make_tell()
+			_plan_step = 6
+		6:
+			if _opens_with_tell():
+				_begin_tell()                    # its figures and props, ahead of the first stage
+				_marks_ahead = false
+			_plan_step = 7
+		7:
+			if _opens_with_tell():
+				set_weather_fog(true)
+			_plan_step = 8
+		8:
+			_plan_step = 0
+			_run_stages()
+
+
+func _opens_with_tell() -> bool:
+	return type.pre_stages.is_empty() or type.pre_stages[0].kind == AmbushStage.TELL
+
+
+func _make_warmup() -> void:
+	reveal_owed = AmbushReveal.due_actor(self)
 	var extra: Array[String] = []
 	if reveal_owed != &"" or type.pre_stages.any(func(s: AmbushStage) -> bool: return s.kind == AmbushStage.REVEAL):
 		extra.append(AmbushReveal.RIM_SHADER)
 	warmup = AmbushWarmup.make(self, [type.fodder_actor, type.elite_actor], extra)
+
+
+func _make_stages() -> void:
+	_make_tell()
+	_run_stages()
+
+
+func _make_tell() -> void:
 	mist = AmbushMist.make(arena, player, tuning)
 	mist.color = type.mist_color
 	mist.density_scale = _f(type.mist_density, tuning.mist_density) / maxf(tuning.mist_density, 0.001)
@@ -218,6 +312,9 @@ func begin(p_arena: Node3D, p_player: Player) -> void:
 	tell = AmbushTell.create(type.tell)
 	controller = WaveController.create(type.controller)
 	controller.begin(self)
+
+
+func _run_stages() -> void:
 	_register_builtin_stages()
 	pre_runner = AmbushStageRunner.new(_handlers)
 	post_runner = AmbushStageRunner.new(_handlers)
@@ -253,25 +350,14 @@ func mark_spots(count: int) -> Array[Vector3]:
 		return out
 	var gap: float = maxf(type.tell_visual_gap_m, 0.5)
 	var mark_min: float = _f(type.tell_mark_min_m, tuning.mark_min_m)
-	for g: Vector3 in _gates:
-		if out.size() >= count:
-			break
-		if _apart(out, g, gap * 0.5) and Vector2(g.x - player.global_position.x, g.z - player.global_position.z).length() >= mark_min:
-			out.append(g)
+	out = _marks_from_gates(count)
 	if out.size() >= count:
 		return out
-	var space: PhysicsDirectSpaceState3D = arena.get_world_3d().direct_space_state
 	var centre: Vector3 = player.global_position
-	var cands: Array[Vector3] = []
-	for i: int in range(GATE_TRIES):
-		if cands.size() >= ground.enough_spots():
-			break
-		var at: Vector3 = ground.ground_at(space, ground.far_point(_rng.randf(), centre, _rng))
-		if at == Vector3.INF or _lit(at) or not _open_to(space, at, centre):
-			continue
-		if type.rises and not ground.clear_round(space, at, tuning.rise_clearance_m):
-			continue
-		cands.append(at)
+	var cands: Array[Vector3] = _mark_cands
+	if not _marks_ahead:
+		_search(0)
+		cands = _take_search()
 	var far_enough: Array[Vector3] = []
 	for c: Vector3 in cands:
 		if c.distance_to(centre) >= mark_min:
@@ -296,6 +382,45 @@ func mark_spots(count: int) -> Array[Vector3]:
 				out.append(p)
 	if out.is_empty() and not ground.makes_do() and not _gates.is_empty():
 		out.append(_gates[0])                     # a tell must have a mark to stand at
+	return out
+
+
+## The gates that serve as marks, up to `count`.
+func _marks_from_gates(count: int) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var gap: float = maxf(type.tell_visual_gap_m, 0.5)
+	var mark_min: float = _f(type.tell_mark_min_m, tuning.mark_min_m)
+	for g: Vector3 in _gates:
+		if out.size() >= count:
+			break
+		if _apart(out, g, gap * 0.5) and Vector2(g.x - player.global_position.x, g.z - player.global_position.z).length() >= mark_min:
+			out.append(g)
+	return out
+
+
+## Candidates far round the player (for the gates and for the tell's marks), into `_search_cands`. With a `budget_usec` it stops after that
+## long and goes on at the next call; false = not finished.
+func _search(budget_usec: int) -> bool:
+	var space: PhysicsDirectSpaceState3D = arena.get_world_3d().direct_space_state
+	var centre: Vector3 = player.global_position
+	var began: int = Time.get_ticks_usec()
+	while _search_i < GATE_TRIES and _search_cands.size() < ground.enough_spots():
+		if budget_usec > 0 and Time.get_ticks_usec() - began >= budget_usec:
+			return false
+		_search_i += 1
+		var at: Vector3 = ground.ground_at(space, ground.far_point(_rng.randf(), centre, _rng))
+		if at == Vector3.INF or _lit(at) or not _open_to(space, at, centre):
+			continue
+		if type.rises and not ground.clear_round(space, at, tuning.rise_clearance_m):
+			continue
+		_search_cands.append(at)
+	return true
+
+
+func _take_search() -> Array[Vector3]:
+	var out: Array[Vector3] = _search_cands
+	_search_cands = []
+	_search_i = 0
 	return out
 
 
@@ -394,6 +519,9 @@ func _plan_bursts() -> void:
 func _physics_process(delta: float) -> void:
 	time_s += delta
 	_tick_subtitle(delta)
+	if _plan_step > 0:
+		_plan_next()
+		return
 	if _reveal_veil and player.wounds != null and player.wounds.dead:
 		_abandon_reveal()
 	_tick_ahead()
@@ -809,6 +937,8 @@ func _reveal_exit(_st: AmbushStage) -> void:
 ## Real length of everything before the first burst, in seconds.
 func tell_total_s() -> float:
 	var t: float = 0.0
+	if pre_runner == null:
+		return maxf(tell_length_s, 0.0)
 	for d: float in pre_runner.durations_s:
 		t += d
 	if reveal_runner != null:
@@ -819,7 +949,7 @@ func tell_total_s() -> float:
 
 ## True while the staging of this wave still has a stage to run (before the fight or after it).
 func is_staging() -> bool:
-	return (not _dissolving and (not pre_runner.finished or _interlude())) or (post_runner != null and not post_runner.finished)
+	return (not _dissolving and (pre_runner == null or not pre_runner.finished or _interlude())) or (post_runner != null and not post_runner.finished)
 
 
 func _tick_bursts(delta: float) -> void:
@@ -998,10 +1128,20 @@ func _put_away() -> void:
 
 ## The wave ends without a win (the player reached safety, dawn). In the tell nothing comes and the signs fade; in the fight no more bodies
 ## come and the living break off. Nothing, or a second call, once it is over.
-func dissolve(reason: StringName) -> void:
+func dissolve(reason: StringName, run_away: bool = false) -> void:
 	if phase == Phase.IDLE or phase == Phase.DONE:
 		return
 	var in_tell: bool = phase == Phase.TELL
+	if _plan_step > 0:                        # not begun for anyone yet: what was made goes at once
+		_plan_step = 0
+		if tell != null:
+			tell.cleanup()
+		set_weather_fog(false)
+		post_runner = AmbushStageRunner.new(_handlers)
+		phase = Phase.DONE
+		_dissolving = true
+		dissolved.emit(reason)
+		return
 	_dissolving = true
 	phase = Phase.DONE                        # for everyone else the fight is over now
 	_queue.clear()
@@ -1026,10 +1166,17 @@ func dissolve(reason: StringName) -> void:
 		a.staged = false
 		if type.rises:
 			a.sink_for_good(tuning.rise_sink_s)
+		elif run_away and a.brain is HumanoidBrain:
+			a.run_off()                       # cowed (the Brigands' Pride): they run, not walk
 		else:
 			a.leave_fight()
 	_put_away()
 	dissolved.emit(reason)
+
+
+## It was broken off, not fought out.
+func is_dissolved() -> bool:
+	return _dissolving
 
 
 ## Done or dissolved, the mist and weather put away and nobody of it left walking.
@@ -1087,18 +1234,12 @@ func _stretch(list: Array[AmbushStage], lengths: Array[float], total_s: float) -
 ## Spots far from the player (in the yard its perimeter; 25 to 40 m when there is room), not under a lamp, spread round him, or on the
 ## bearing of `origin`.
 func _pick_gates(count: int) -> Array[Vector3]:
-	var cands: Array[Vector3] = []
-	var space: PhysicsDirectSpaceState3D = arena.get_world_3d().direct_space_state
+	_search(0)
+	return _choose_gates(count, _take_search())
+
+
+func _choose_gates(count: int, cands: Array[Vector3]) -> Array[Vector3]:
 	var centre: Vector3 = player.global_position
-	for i: int in range(GATE_TRIES):
-		if cands.size() >= ground.enough_spots():
-			break
-		var at: Vector3 = ground.ground_at(space, ground.far_point(_rng.randf(), centre, _rng))
-		if at == Vector3.INF or _lit(at) or not _open_to(space, at, centre):
-			continue
-		if type.rises and not ground.clear_round(space, at, tuning.rise_clearance_m):
-			continue
-		cands.append(at)
 	var wanted: Vector2 = ground.gate_range(type, tuning)
 	var far: Array[Vector3] = _within(cands, centre, wanted.x, wanted.y)
 	if far.size() < count:
@@ -1177,60 +1318,78 @@ func _within(cands: Array[Vector3], centre: Vector3, lo: float, hi: float) -> Ar
 ## (ground.makes_do false) gives Vector3.INF instead, and never a lit spot or one seen nearer than the mist. `may_grave`: the first of
 ## these gates may be the Revived's first grave, in the player's view.
 func _pick_ring_gates(far_gates: Array[Vector3], may_grave: bool = true) -> Array[Vector3]:
-	var out: Array[Vector3] = []
+	var r: RingSearch = RingSearch.new()
+	r.far_gates = far_gates
+	r.may_grave = may_grave
+	_ring_search(r, 0)
+	return r.out
+
+
+## The search behind `_pick_ring_gates`, one gate after the other. With a `budget_usec` it stops after that long and goes on at the next
+## call; false = not finished.
+func _ring_search(r: RingSearch, budget_usec: int) -> bool:
 	var space: PhysicsDirectSpaceState3D = arena.get_world_3d().direct_space_state
 	var centre: Vector3 = player.global_position
+	var began: int = Time.get_ticks_usec()
 	var ring_lo: float = _f(type.spawn_min_m, tuning.ring_min_m)
 	var ring_hi: float = _f(type.spawn_max_m, tuning.ring_max_m)
-	var facing: Vector3 = -player.camera.global_transform.basis.z if player.camera != null else -player.global_transform.basis.z
-	for gi: int in range(far_gates.size()):
-		var gate: Vector3 = far_gates[gi]
-		var base: float = atan2(gate.x - centre.x, gate.z - centre.z)
-		var first_grave: bool = type.rises and gi == 0 and may_grave and origin == Vector3.INF
-		var lo_m: float = ring_lo
-		var hi_m: float = ring_hi
-		if first_grave:
-			base = atan2(facing.x, facing.z)          # the first graves are dug where the player looks: at least one rise is seen
-			lo_m = tuning.rise_first_min_m            # P3-P: 4 to 6 m ahead, not in the far fog: the player's own eyes see the whole rise
-			hi_m = tuning.rise_first_max_m
-		var best: Vector3 = Vector3.INF
-		var lit_pick: Vector3 = Vector3.INF
-		var lost: int = 0
-		for t: int in range(GATE_TRIES):
-			if first_grave and not ground.makes_do() and t == FIRST_GRAVE_TRIES:
-				first_grave = false                  # a tree or a bank where he looks: the grave is dug in the ring like any other
-				base = atan2(gate.x - centre.x, gate.z - centre.z)
-				lo_m = ring_lo
-				hi_m = ring_hi
-				lost = 0
-			var spread: float = tuning.rise_first_spread_rad if first_grave else 0.15 + float(t) * 0.03
-			var ang: float = base + _rng.randf_range(-1.0, 1.0) * minf(spread, PI)
-			var rad: float = _rng.randf_range(lo_m, hi_m)
+	while r.gi < r.far_gates.size():
+		var gate: Vector3 = r.far_gates[r.gi]
+		if r.t < 0:
+			var facing: Vector3 = -player.camera.global_transform.basis.z if player.camera != null else -player.global_transform.basis.z
+			r.base = atan2(gate.x - centre.x, gate.z - centre.z)
+			r.first_grave = type.rises and r.gi == 0 and r.may_grave and origin == Vector3.INF
+			r.lo_m = ring_lo
+			r.hi_m = ring_hi
+			if r.first_grave:
+				r.base = atan2(facing.x, facing.z)          # the first graves are dug where the player looks: at least one rise is seen
+				r.lo_m = tuning.rise_first_min_m            # P3-P: 4 to 6 m ahead, not in the far fog: the player's own eyes see the whole rise
+				r.hi_m = tuning.rise_first_max_m
+			r.best = Vector3.INF
+			r.lit_pick = Vector3.INF
+			r.lost = 0
+			r.t = 0
+		while r.t < GATE_TRIES:
+			if budget_usec > 0 and Time.get_ticks_usec() - began >= budget_usec:
+				return false
+			var t: int = r.t
+			r.t += 1
+			if r.first_grave and not ground.makes_do() and t == FIRST_GRAVE_TRIES:
+				r.first_grave = false                  # a tree or a bank where he looks: the grave is dug in the ring like any other
+				r.base = atan2(gate.x - centre.x, gate.z - centre.z)
+				r.lo_m = ring_lo
+				r.hi_m = ring_hi
+				r.lost = 0
+			var spread: float = tuning.rise_first_spread_rad if r.first_grave else 0.15 + float(t) * 0.03
+			var ang: float = r.base + _rng.randf_range(-1.0, 1.0) * minf(spread, PI)
+			var rad: float = _rng.randf_range(r.lo_m, r.hi_m)
 			var p: Vector3 = centre + Vector3(sin(ang), 0.0, cos(ang)) * rad
 			if not ground.holds(p):
 				continue
 			var at: Vector3 = ground.ground_at(space, p)
-			if at == Vector3.INF or (not ground.lit_as_last_resort() and (_lit(at) or not (first_grave or ground.unseen(space, at)))):
+			if at == Vector3.INF or (not ground.lit_as_last_resort() and (_lit(at) or not (r.first_grave or ground.unseen(space, at)))):
 				continue
 			if not _open_to(space, at, centre):
-				lost += 1
-				if lost >= ground.lost_searches() and not first_grave:
+				r.lost += 1
+				if r.lost >= ground.lost_searches() and not r.first_grave:
 					break
 				continue
 			if type.rises and not ground.clear_round(space, at, tuning.rise_clearance_m):
 				continue
 			if _lit(at):
-				if lit_pick == Vector3.INF:
-					lit_pick = at
+				if r.lit_pick == Vector3.INF:
+					r.lit_pick = at
 				continue
-			best = at
+			r.best = at
 			break
-		if best == Vector3.INF and ground.makes_do():
-			best = lit_pick if lit_pick != Vector3.INF else gate
-		out.append(best)
-	if out.is_empty():
-		out.append(centre + Vector3(0.0, 0.05, -tuning.ring_min_m))
-	return out
+		if r.best == Vector3.INF and ground.makes_do():
+			r.best = r.lit_pick if r.lit_pick != Vector3.INF else gate
+		r.out.append(r.best)
+		r.gi += 1
+		r.t = -1
+	if r.out.is_empty():
+		r.out.append(centre + Vector3(0.0, 0.05, -tuning.ring_min_m))
+	return true
 
 
 ## `count` spots round `gate`, on bare ground, `cluster_gap_m` apart, inside the yard.

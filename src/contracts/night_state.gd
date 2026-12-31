@@ -11,6 +11,8 @@ var last_type: StringName = &""
 var last_end_s: float = 0.0
 var mob_key: StringName = &""              # the cause that called the last Mob
 var mob_night: int = -1                    # and its night; -1 = never
+var mob_causes: Dictionary[StringName, int] = {}   # every cause that has called one -> its night (A, B, A calls A only once it has rested)
+var sins: Array[Dictionary] = []           # places of sin, oldest first: {"x", "z"}; NightTuning.sin_places_max of them
 var met: Array[StringName] = []            # wave types met: the first meeting is longer and smaller
 var packs: Array[Dictionary] = []          # WolfPacks: wolves alive, refill night, place; JSON-safe values only
 
@@ -19,7 +21,15 @@ func to_dict() -> Dictionary:
 	var pk: Array = []
 	for p: Dictionary in packs:
 		pk.append(p.duplicate(true))
+	var causes: Dictionary = {}
+	for c: StringName in mob_causes:
+		causes[String(c)] = mob_causes[c]
+	var at: Array = []
+	for s: Dictionary in sins:
+		at.append(s.duplicate())
 	return {
+		"mob_causes": causes,
+		"sins": at,
 		"key": key,
 		"count": count,
 		"slots": slots.duplicate(),
@@ -44,6 +54,13 @@ static func from_dict(d: Dictionary) -> NightState:
 	out.last_end_s = JsonUtil.get_float(d, "last_end_s")
 	out.mob_key = JsonUtil.get_sname(d, "mob_key")
 	out.mob_night = JsonUtil.get_int(d, "mob_night", -1)
+	var causes: Dictionary = JsonUtil.get_dict(d, "mob_causes")
+	for c: Variant in causes:
+		out.mob_causes[StringName(str(c))] = JsonUtil.to_int(causes[c])
+	for v: Variant in JsonUtil.get_array(d, "sins"):
+		if v is Dictionary:
+			var sd: Dictionary = v
+			out.sins.append(sd.duplicate(true))
 	out.met = JsonUtil.names_from_array(JsonUtil.get_array(d, "met"))
 	for v: Variant in JsonUtil.get_array(d, "packs"):
 		if v is Dictionary:

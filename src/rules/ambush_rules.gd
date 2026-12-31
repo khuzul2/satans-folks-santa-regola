@@ -165,6 +165,8 @@ static func mob_cause(ctx: AmbushContext, night: NightState, t: NightTuning) -> 
 	for cause: StringName in causes:
 		if cause == night.mob_key and night.mob_night >= 0 and night.key - night.mob_night <= t.mob_rest_nights:
 			continue
+		if night.mob_causes.has(cause) and night.key - night.mob_causes[cause] <= t.mob_rest_nights:
+			continue
 		return cause
 	return &""
 

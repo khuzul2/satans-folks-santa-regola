@@ -12,6 +12,11 @@ func bind(d: WaveDirector) -> void:
 	director = d
 
 
+## False while the ground cannot answer yet (the valley's plants are still being read).
+func ready() -> bool:
+	return true
+
+
 ## Inside the place, on ground a wave may use (valley: not consecrated, not indoors).
 func holds(_p: Vector3) -> bool:
 	return true

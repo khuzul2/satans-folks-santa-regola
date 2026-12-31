@@ -174,6 +174,12 @@ func _check_morale() -> void:
 		_flee()
 
 
+## Breaks and runs at once, whatever it was doing.
+func flee_now() -> void:
+	_release_token()
+	_flee()
+
+
 func _flee() -> void:
 	if state == S.DISABLED:
 		_resume_state = S.FLEE
