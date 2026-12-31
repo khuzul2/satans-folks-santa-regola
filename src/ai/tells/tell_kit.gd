@@ -67,8 +67,13 @@ static func take(d: WaveDirector, path: String) -> Resource:
 	return load(path)
 
 
-## The archetype of an ambush actor id, or null.
+static var _archetypes: Dictionary[StringName, ArchetypeDef] = {}
+
+
+## The archetype of an ambush actor id, or null. Read once: asked every tick while a body is awaited.
 static func archetype_of(actor_id: StringName) -> ArchetypeDef:
+	if _archetypes.has(actor_id):
+		return _archetypes[actor_id]
 	var id: StringName = EnemySpawner.ALIASES[actor_id] if EnemySpawner.ALIASES.has(actor_id) else actor_id
 	var def: ActorDef = Content.actor(id)
 	if def == null or def.scene == null:
@@ -76,6 +81,7 @@ static func archetype_of(actor_id: StringName) -> ArchetypeDef:
 	var body: CombatActor = def.scene.instantiate() as CombatActor          # never enters the tree: only read
 	var out: ArchetypeDef = body.archetype if body.archetype != null else Content.get_def(body.archetype_id) as ArchetypeDef
 	body.free()
+	_archetypes[actor_id] = out
 	return out
 
 

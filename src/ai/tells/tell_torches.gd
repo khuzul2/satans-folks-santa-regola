@@ -53,10 +53,12 @@ func _dress() -> void:
 		var t: Torch = torches[i]
 		if t.light != null:
 			continue
+		if TellKit.take(director, PlayerLantern.TORCH_SCENE) == null:
+			return
 		if t.tries:
 			var f: TellFigure = TellFigure.make(director, type.fodder_actor, i)
 			if f == null:
-				return
+				continue                         # his body is still being read: the next one meanwhile
 			t.node.add_child(f)
 			var grip: ActorGrip = ActorGrip.hold_torch(f.skeleton, _grip, f, RANGE_M, ENERGY) if f.skeleton != null else null
 			if grip != null:
@@ -67,15 +69,14 @@ func _dress() -> void:
 				return
 			f.queue_free()
 			t.tries = false
-		if not _hold_alone(t, i < TellKit.MAX_FIGURES):
-			return
+		_hold_alone(t, i < TellKit.MAX_FIGURES)
 		return
 
 
-func _hold_alone(t: Torch, lamp: bool) -> bool:
+func _hold_alone(t: Torch, lamp: bool) -> void:
 	var scene: PackedScene = TellKit.take(director, PlayerLantern.TORCH_SCENE) as PackedScene
 	if scene == null:
-		return false
+		return
 	var src: Node = scene.instantiate()
 	var mesh: Node3D = src.get_node("Mesh") as Node3D
 	var light: HeldFlame = src.get_node("Light") as HeldFlame
@@ -97,7 +98,6 @@ func _hold_alone(t: Torch, lamp: bool) -> bool:
 	t.node.add_child(t.held)
 	t.light = light
 	_put_out(light)
-	return true
 
 
 ## Not yet lit: it comes up over RISE_S.

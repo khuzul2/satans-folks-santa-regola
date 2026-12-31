@@ -39,22 +39,29 @@ func _in_view(d: WaveDirector, at: Vector3) -> bool:
 
 
 func test_torches_are_carried_by_at_most_four_men_on_the_ground() -> void:
-	await make_world(31)
-	var d: WaveDirector = _start(WaveDirector.TYPE_BRIGANDS, 0.3)
-	var tell: TellTorches = d.tell as TellTorches
-	assert_true(d.warmup.paths().has(PlayerLantern.TORCH_SCENE), "the torch is read ahead")
-	await wait_for(func() -> bool: return d.pre_runner.progress() > 0.5, 1200)
-	var men: int = 0
-	for t: TellTorches.Torch in tell.torches:
-		assert_true(_off_ground(d, t.node.global_position) < 0.3, "he stands on the ground (%s)" % str(t.node.global_position))
-		assert_not_null(t.light, "a flame each")
-		if t.figure != null:
-			men += 1
-			assert_false(t.figure.is_in_group(&"combat_actor"))
-			assert_true(t.light.light_energy > 0.2 and not t.light.shadow_enabled, "lit, without shadow")
-	assert_eq(men, mini(tell.torches.size(), TellKit.MAX_FIGURES), "the men")
-	d.dismiss()
-	await frames(3)
+	for type_id: StringName in [WaveDirector.TYPE_BRIGANDS, WaveDirector.TYPE_MOB]:
+		await make_world(31)
+		var d: WaveDirector = _start(type_id, 1.0)
+		var tell: TellTorches = d.tell as TellTorches
+		assert_true(d.warmup.paths().has(PlayerLantern.TORCH_SCENE), "the torch is read ahead")
+		# the bodies are read on a thread while the frames here run as fast as they can: wait for them, not for a moment of the tell
+		await wait_for(func() -> bool: return tell.torches.all(func(t: TellTorches.Torch) -> bool: return t.light != null and t.light.light_energy > 0.2 or t.light != null and t.light.base_energy == 0.0), 3000)
+		var men: int = 0
+		var lamps: int = 0
+		for t: TellTorches.Torch in tell.torches:
+			assert_true(_off_ground(d, t.node.global_position) < 0.3, "%s: on the ground (%s)" % [type_id, str(t.node.global_position)])
+			assert_not_null(t.light, "%s: a flame each" % type_id)
+			if t.light != null and t.light.base_energy > 0.0:
+				lamps += 1
+				assert_false(t.light.shadow_enabled, "no shadow")
+			if t.figure != null:
+				men += 1
+				assert_false(t.figure.is_in_group(&"combat_actor"))
+				assert_true(t.light.light_energy > 0.2, "%s: lit" % type_id)
+		assert_eq(men, mini(tell.torches.size(), TellKit.MAX_FIGURES), "%s: the men" % type_id)
+		assert_true(lamps <= TellKit.MAX_FIGURES, "%s: %d lamps" % [type_id, lamps])
+		d.dismiss()
+		await frames(3)
 
 
 func test_straw_men_are_never_set_in_view_and_all_stand_in_the_end() -> void:
