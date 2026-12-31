@@ -7,6 +7,11 @@ extends Node
 ## and puts the weather back when it is over or when it is freed; the mist thins over 15 s after the last one. Seeded by the `ambush`
 ## random stream, so one seed is one wave.
 ##
+## Where it happens is `ground` (M3-27): the practice yard (YardGround) unless a setup callable hands in another (ValleyGround). A setup may
+## also set `origin`, `tell_length_s` and `size_scale`. `dissolve` ends a wave without a win: no more come, the signs fade, the living walk
+## off into the mist (the risen sink) and are freed out of sight; `is_over` then says when nothing is left (the node is the caller's to
+## `dismiss`).
+##
 ## Staging API (P3-B). Before the first burst the director runs the type's `pre_stages`, after the fight it runs `post_stages`
 ## (AmbushStage lists in the AmbushType; empty = one classic tell stage, then the mist thins out). Each stage is a `kind` with a
 ## length. To add a kind (or replace one), register a handler before the wave begins:
@@ -21,6 +26,7 @@ signal burst_spawned(index: int, actors: Array[CombatActor])
 signal cleared
 signal stage_started(kind: StringName)
 signal stage_finished(kind: StringName)
+signal dissolved(reason: StringName)
 
 enum Phase { IDLE, TELL, BURSTS, FIGHT, DONE }
 
@@ -31,13 +37,18 @@ const SUBTITLE_COLOR: Color = Color(0.86, 0.82, 0.72, 0.95)
 const SPOT_TRIES: int = 80
 const GATE_TRIES: int = 120
 const GATE_MIN_SEPARATION_RAD: float = 0.7
-const GROUND_TOP_M: float = 0.25
-const RAY_TOP_M: float = 6.0
-const RAY_BOTTOM_M: float = -1.0
 const LAMP_MARGIN_M: float = 2.0
 const ROUTED_WAIT_S: float = 2.0            # everyone left has run: the wave is over after this long
 const BUILD_AFTER_TICKS: int = 4            # LOOK-11: the reveal's figure is begun this long after the dark begins to fall...
 const BUILD_STEP_TICKS: int = 2             # ...and each further part of it (CombatActor.build_step, then the rim) this much later
+const DISSOLVE_SIGNS_S: float = 2.0          # a tell that is dissolved: its signs fade over this long
+const LEAVE_MIN_M: float = 4.0               # one that walks off is not taken away nearer than this, even behind the player's back
+const LEAVE_CHECK_TICKS: int = 10
+const GATE_RETRY_S: float = 0.5              # no good ground for a burst: it looks again after this long...
+const NO_GROUND_S: float = 45.0              # ...and after this long of looking the wave dissolves (it could never be finished)
+const FIRST_GRAVE_TRIES: int = 30            # on real ground: after this many the first grave is given up
+const ORIGIN_CONE_RAD: float = 0.6           # far gates lie within this of the bearing of `origin`
+const SIGHT_MAX_M: float = 45.0
 const BUILD_DEPTH_M: float = 40.0           # where it is built: under the yard (it is hidden and out of the physics space there too)
 const TYPE_STRUCK: StringName = &"struck"
 const TYPE_RED_EYES: StringName = &"red_eyes"
@@ -68,6 +79,10 @@ var _ahead_step: int = 0                       # parts of its body built
 var type_override: AmbushType                 # LOOK-8: a setup callable may hand in a type of its own (a trial), instead of the shipped `type_id`
 var tell: AmbushTell
 var controller: WaveController = WaveController.new()    # P3-F: the perk of the type (straw, penitents, mob, sisters)
+var ground: AmbushGround = YardGround.new()
+var origin: Vector3 = Vector3.INF          # the side the wave comes from (the Revived's graves, the Mob's square): gates lie on its bearing
+var tell_length_s: float = -1.0            # the whole tell, stages included, played in this many real seconds (the reveal stays); -1 = as tuned
+var size_scale: float = 1.0                # share of the fodder (a first meeting): at least one to a burst, the elites unchanged
 var arena: Node3D
 var player: Player
 var phase: Phase = Phase.IDLE
@@ -95,6 +110,14 @@ var pre_runner: AmbushStageRunner
 var post_runner: AmbushStageRunner
 
 var type_id: StringName = TYPE_STRUCK
+var _dissolving: bool = false
+var _signs_left_s: float = 0.0
+var _darkness_from: float = 1.0
+var _planned_at: Vector3                   # where the player stood when the gates were planned
+var _gate_wait_s: float = 0.0
+var _no_ground_s: float = 0.0
+var _fog_time: TimeState                   # the state whose weather the fog overrides
+var _putting_fog: bool = false
 var _rng: RandomNumberGenerator
 var _handlers: Dictionary[StringName, AmbushStageRunner.Handler] = {}
 var _tell_begun: bool = false
@@ -151,6 +174,12 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	_drop_ahead()
 	set_weather_fog(false)
+	if _dissolving:
+		for a: CombatActor in actors:            # who was still walking off goes with the wave
+			if is_instance_valid(a) and a.is_alive():
+				a.queue_free()
+		if mist != null and is_instance_valid(mist):
+			mist.queue_free()
 	if tell != null:
 		tell.cleanup()
 	controller.finish()
@@ -167,6 +196,8 @@ func begin(p_arena: Node3D, p_player: Player) -> void:
 	arena = p_arena
 	player = p_player
 	tuning = AmbushTuning.load_default()
+	ground.bind(self)
+	_planned_at = player.global_position
 	type = type_override if type_override != null else tuning.type_def(type_id)
 	_rng = Rng.stream(&"ambush")
 	elites_planned = _rng.randi_range(_i(type.elite_min, tuning.elite_min), _i(type.elite_max, tuning.elite_max))
@@ -191,7 +222,10 @@ func begin(p_arena: Node3D, p_player: Player) -> void:
 	pre_runner = AmbushStageRunner.new(_handlers)
 	post_runner = AmbushStageRunner.new(_handlers)
 	var list: Array[AmbushStage] = _stage_list(type.pre_stages, AmbushStage.TELL)
-	pre_runner.start(list, _durations(list, tell_scale))
+	var lengths: Array[float] = _durations(list, tell_scale)
+	if tell_length_s >= 0.0:
+		_stretch(list, lengths, tell_length_s)
+	pre_runner.start(list, lengths)
 	tell_started.emit()
 
 
@@ -230,12 +264,14 @@ func mark_spots(count: int) -> Array[Vector3]:
 	var centre: Vector3 = player.global_position
 	var cands: Array[Vector3] = []
 	for i: int in range(GATE_TRIES):
-		var ground: Vector3 = ground_at(space, _perimeter_point(_rng.randf()))
-		if ground == Vector3.INF or _lit(ground) or not _open_to(space, ground, centre):
+		if cands.size() >= ground.enough_spots():
+			break
+		var at: Vector3 = ground.ground_at(space, ground.far_point(_rng.randf(), centre, _rng))
+		if at == Vector3.INF or _lit(at) or not _open_to(space, at, centre):
 			continue
-		if type.rises and not has_clearance(space, ground, tuning.rise_clearance_m):
+		if type.rises and not ground.clear_round(space, at, tuning.rise_clearance_m):
 			continue
-		cands.append(ground)
+		cands.append(at)
 	var far_enough: Array[Vector3] = []
 	for c: Vector3 in cands:
 		if c.distance_to(centre) >= mark_min:
@@ -254,11 +290,12 @@ func mark_spots(count: int) -> Array[Vector3]:
 		while out.size() < count and k < GATE_TRIES:
 			var ang: float = TAU * fposmod(float(k) * 0.618034 + _rng.randf() * 0.05, 1.0)
 			var far_m: float = _rng.randf_range(maxf(type.tell_mark_min_m + 2.0, 22.0), 36.0)
-			var p: Vector3 = centre + Vector3(sin(ang), 0.0, cos(ang)) * far_m
-			p.y = centre.y + tuning.far_mark_rise_m
+			var p: Vector3 = ground.looming(centre + Vector3(sin(ang), 0.0, cos(ang)) * far_m, centre, tuning.far_mark_rise_m)
 			k += 1
 			if _apart(out, p, gap):
 				out.append(p)
+	if out.is_empty() and not ground.makes_do() and not _gates.is_empty():
+		out.append(_gates[0])                     # a tell must have a mark to stand at
 	return out
 
 
@@ -343,6 +380,8 @@ func _plan_bursts() -> void:
 			at += _rng.randf_range(_f(type.burst_gap_min_s, tuning.burst_gap_min_s), _f(type.burst_gap_max_s, tuning.burst_gap_max_s))
 		elif i >= 2:
 			at += _f(type.straggler_delay_s, tuning.straggler_delay_s)
+		if size_scale != 1.0:
+			n = maxi(roundi(float(n) * size_scale), 1)
 		_burst_fodder.append(n)
 		_burst_elites.append(0)
 		_burst_at_s.append(at)
@@ -365,7 +404,9 @@ func _physics_process(delta: float) -> void:
 			_tick_stages(delta)
 		Phase.BURSTS:
 			fight_time_s += delta
-			_tick_bursts()
+			_tick_bursts(delta)
+			if phase != Phase.BURSTS and phase != Phase.FIGHT:
+				return
 			controller.tick(delta)
 			_sample()
 			_rescue_stranded(delta)    # P3-J: bodies shut in the nook also count while a backlog waits for room (alive_max), or the wave never ends
@@ -382,16 +423,23 @@ func _physics_process(delta: float) -> void:
 					_finish()
 			else:
 				_routed_wait_s = 0.0
+	if _dissolving:
+		_tick_dissolve(delta)
+	if phase == Phase.DONE and is_in_group(GROUP) and (_dissolving or not ground.gates_stand()) and is_over():
+		remove_from_group(GROUP)               # nothing is left of it: no music, no talk or burial waits on it any more
 
 
 ## A body that has had a wall between it and the player for `stranded_s` without getting `stranded_progress_m` nearer (the yard's nook has a
 ## gap too narrow to walk through) comes in again from a gate that is open to the player: a wave must be finishable.
 func _rescue_stranded(delta: float) -> void:
 	var space: PhysicsDirectSpaceState3D = arena.get_world_3d().direct_space_state
+	var every: int = ground.stranded_every_ticks()
 	for a: CombatActor in actors:
 		if not is_instance_valid(a) or not a.is_alive() or a.is_routed():
 			continue
 		var id: int = a.get_instance_id()
+		if every > 1 and posmod(Engine.get_physics_frames() + id, every) != 0:
+			continue                             # a way over real ground is a path search: a few bodies a tick
 		var d: float = a.global_position.distance_to(player.global_position)
 		if _open_to(space, a.global_position, player.global_position):
 			_stranded.erase(id)
@@ -400,14 +448,15 @@ func _rescue_stranded(delta: float) -> void:
 		if not _stranded.has(id):
 			_stranded[id] = 0.0
 			_stranded_from[id] = d
-		_stranded[id] += delta
+		_stranded[id] += delta * float(every)
 		if _stranded[id] < tuning.stranded_s:
 			continue
-		if d > _stranded_from[id] - tuning.stranded_progress_m:
-			var gates: Array[Vector3] = _pick_ring_gates(_pick_gates(1))
-			a.global_position = gates[0]
-			a.velocity = Vector3.ZERO
-			stranded_moved += 1
+		if d > _stranded_from[id] - tuning.stranded_progress_m and ground.unseen(space, a.global_position):
+			var gates: Array[Vector3] = _pick_ring_gates(_pick_gates(1), ground.gates_stand())
+			if gates[0] != Vector3.INF:
+				a.global_position = gates[0]
+				a.velocity = Vector3.ZERO
+				stranded_moved += 1
 		_stranded[id] = 0.0
 		_stranded_from[id] = d
 
@@ -684,11 +733,12 @@ func _mist_out_enter(st: AmbushStage) -> void:
 
 func _darkness_out_enter(st: AmbushStage) -> void:
 	_stage_entered(st, true)
+	_darkness_from = darkness.amount if darkness != null and is_instance_valid(darkness) else 0.0
 
 
 func _darkness_out_tick(_st: AmbushStage, _delta: float, progress: float) -> void:
 	if darkness != null and is_instance_valid(darkness):
-		darkness.set_amount(1.0 - progress)
+		darkness.set_amount(_darkness_from * (1.0 - progress))
 
 
 func _darkness_out_exit(_st: AmbushStage) -> void:
@@ -769,13 +819,18 @@ func tell_total_s() -> float:
 
 ## True while the staging of this wave still has a stage to run (before the fight or after it).
 func is_staging() -> bool:
-	return not pre_runner.finished or _interlude() or (post_runner != null and not post_runner.finished)
+	return (not _dissolving and (not pre_runner.finished or _interlude())) or (post_runner != null and not post_runner.finished)
 
 
-func _tick_bursts() -> void:
+func _tick_bursts(delta: float) -> void:
 	_spawn_next()
+	if _gate_wait_s > 0.0:
+		_gate_wait_s -= delta
+		return
 	while _next_burst < bursts_planned and fight_time_s >= _burst_at_s[_next_burst]:
-		_spawn_burst(_next_burst)
+		if not _spawn_burst(_next_burst):
+			_wait_for_ground()
+			return
 		_next_burst += 1
 	if _next_burst >= bursts_planned:
 		if not _queue.is_empty():
@@ -786,9 +841,39 @@ func _tick_bursts() -> void:
 			phase = Phase.FIGHT
 
 
-## Fodder and elites of burst `index`; what the cap of `alive_max` does not allow waits for the next free places.
-func _spawn_burst(index: int, planned: bool = true) -> void:
-	var gate: Vector3 = _spawn_gates[index] if index < _spawn_gates.size() else _spawn_gates[_spawn_gates.size() - 1]
+func _wait_for_ground() -> void:
+	_gate_wait_s = GATE_RETRY_S
+	_no_ground_s += GATE_RETRY_S
+	if _no_ground_s >= NO_GROUND_S:
+		dissolve(&"no_ground")
+
+
+## The gate of burst `index` when the gates do not stand (the valley): the ring gate is chosen anew as the burst comes, from where the player
+## is now, on the bearing its far gate had (or toward `origin`). Vector3.INF: no good ground at the moment.
+func _burst_gate(index: int) -> Vector3:
+	var far: Vector3 = _gates[mini(index, _gates.size() - 1)]
+	var centre: Vector3 = player.global_position
+	var moved: Vector3 = far + centre - _planned_at
+	if origin != Vector3.INF:
+		var to: Vector3 = Vector3(origin.x - centre.x, 0.0, origin.z - centre.z)
+		moved = centre + to.normalized() * Vector2(far.x - _planned_at.x, far.z - _planned_at.z).length()
+	var from: Array[Vector3] = [moved]
+	var gate: Vector3 = _pick_ring_gates(from, index == 0)[0]
+	if gate != Vector3.INF and index < _spawn_gates.size():
+		_spawn_gates[index] = gate
+	return gate
+
+
+## Fodder and elites of burst `index`; what the cap of `alive_max` does not allow waits for the next free places. False: no ground for it.
+func _spawn_burst(index: int, planned: bool = true) -> bool:
+	var gate: Vector3
+	if ground.gates_stand():
+		gate = _spawn_gates[index] if index < _spawn_gates.size() else _spawn_gates[_spawn_gates.size() - 1]
+	else:
+		gate = _burst_gate(index)
+		if gate == Vector3.INF:
+			return false
+		_no_ground_s = 0.0
 	var want_f: int = (_burst_fodder[index] if planned else 0) + _backlog_fodder
 	var want_e: int = (_burst_elites[index] if planned else 0) + _backlog_elites
 	var room: int = alive_cap() - alive_count() - _queue.size()
@@ -810,6 +895,7 @@ func _spawn_burst(index: int, planned: bool = true) -> void:
 		burst_spawned.emit(index, made)
 	elif _queue.size() == n_e + n_f:
 		_spawn_next()                                          # the first of them this tick
+	return true
 
 
 ## P3-Z3: one body of the queued bursts a tick (a body takes some 20 ms to build: a whole burst in one frame froze the game).
@@ -852,11 +938,14 @@ func _spawn(actor_id: StringName, where: Vector3, first_of_burst: bool = false, 
 		actors.append(a)
 		a.died.connect(func(who: CombatActor, _info: HitInfo) -> void:
 			kills += 1
-			controller.on_died(who))
+			if not _dissolving:
+				controller.on_died(who))
 		a.reacted.connect(func(kind: StringName) -> void:
 			if kind == &"escaped":
 				escaped += 1)
 		a.staged = figure
+		if a.brain is ShadeBrain:
+			(a.brain as ShadeBrain).ground = ground
 		if type.rises and not figure:
 			a.begin_rise(tuning.rise_s, true, 0.0 if first_of_burst else _rng.randf() * tuning.rise_stagger_s)
 			if first_of_burst and mist != null and is_instance_valid(mist):
@@ -892,34 +981,139 @@ func _finish() -> void:
 	if tell != null:
 		tell.cleanup()
 	controller.finish()
-	var after: Array[AmbushStage] = _stage_list(type.post_stages, AmbushStage.MIST_OUT)
-	post_runner.start(after, _durations(after, post_scale))
+	_put_away()
 	cleared.emit()
+
+
+## The stages after a wave: the mist thins, the weather goes back, the dark lifts.
+func _put_away() -> void:
+	var after: Array[AmbushStage] = _stage_list(type.post_stages, AmbushStage.MIST_OUT)
+	if darkness != null and is_instance_valid(darkness) and not after.any(func(s: AmbushStage) -> bool: return s.kind == AmbushStage.DARKNESS_OUT):
+		after = after.duplicate()
+		after.append(AmbushStage.make(AmbushStage.DARKNESS_OUT))
+	post_runner.start(after, _durations(after, post_scale))
+
+
+# --- dissolving (M3-27) --------------------------------------------------------------------------------------------------
+
+## The wave ends without a win (the player reached safety, dawn). In the tell nothing comes and the signs fade; in the fight no more bodies
+## come and the living break off. Nothing, or a second call, once it is over.
+func dissolve(reason: StringName) -> void:
+	if phase == Phase.IDLE or phase == Phase.DONE:
+		return
+	var in_tell: bool = phase == Phase.TELL
+	_dissolving = true
+	phase = Phase.DONE                        # for everyone else the fight is over now
+	_queue.clear()
+	_backlog_fodder = 0
+	_backlog_elites = 0
+	reveal_owed = &""
+	if reveal != null and is_instance_valid(reveal):
+		reveal.dismiss()
+	reveal = null
+	reveal_runner = null
+	_reveal_veil = false
+	_drop_ahead()
+	controller.finish()
+	if in_tell and _tell_begun:
+		_signs_left_s = DISSOLVE_SIGNS_S
+	elif tell != null:
+		tell.cleanup()
+	for a: CombatActor in actors:
+		if not is_instance_valid(a) or not a.is_alive():
+			continue
+		a.in_wave = false
+		a.staged = false
+		if type.rises:
+			a.sink_for_good(tuning.rise_sink_s)
+		else:
+			a.leave_fight()
+	_put_away()
+	dissolved.emit(reason)
+
+
+## Done or dissolved, the mist and weather put away and nobody of it left walking.
+func is_over() -> bool:
+	if phase != Phase.DONE or post_runner == null or not post_runner.finished or _signs_left_s > 0.0:
+		return false
+	if _dissolving:
+		for a: CombatActor in actors:
+			if is_instance_valid(a) and a.is_alive() and not a.is_queued_for_deletion():
+				return false
+	return true
+
+
+func _tick_dissolve(delta: float) -> void:
+	if _signs_left_s > 0.0:
+		_signs_left_s -= delta
+		if _signs_left_s <= 0.0:
+			tell.cleanup()
+		else:
+			tell.set_shown(_signs_left_s / DISSOLVE_SIGNS_S)
+			tell._tick(delta, clampf(pre_runner.elapsed_s / maxf(tell_total_s(), 0.01), 0.0, 1.0))      # the signs only: no more sounds
+	if type.rises or Engine.get_physics_frames() % LEAVE_CHECK_TICKS != 0:
+		return                                 # the risen go into the earth by themselves
+	var space: PhysicsDirectSpaceState3D = arena.get_world_3d().direct_space_state
+	var sight: float = mist.visibility_m() if mist != null and is_instance_valid(mist) else SIGHT_MAX_M
+	for a: CombatActor in actors:
+		if not is_instance_valid(a) or not a.is_alive() or a.is_queued_for_deletion():
+			continue
+		var d: float = a.global_position.distance_to(player.global_position)
+		if d > sight or (d > LEAVE_MIN_M and ground.out_of_view(space, a.global_position)):
+			a.queue_free()
+
+
+## How far the player sees in this wave's mist once it is thick (AmbushMist.visibility_m at full strength).
+func mist_sight_m() -> float:
+	var sigma: float = tuning.mist_extinction_k * _f(type.mist_density, tuning.mist_density)
+	return SIGHT_MAX_M if sigma <= 0.0001 else minf(SIGHT_MAX_M, log(4.0) / sigma)
+
+
+## Every stage of the tell but the reveal, stretched or pressed so that they take `total_s` together.
+func _stretch(list: Array[AmbushStage], lengths: Array[float], total_s: float) -> void:
+	var sum: float = 0.0
+	for i: int in range(list.size()):
+		if list[i].kind != AmbushStage.REVEAL:
+			sum += lengths[i]
+	if sum <= 0.0:
+		return
+	for i: int in range(list.size()):
+		if list[i].kind != AmbushStage.REVEAL:
+			lengths[i] = maxf(lengths[i] * total_s / sum, 0.01)
 
 
 # --- where --------------------------------------------------------------------------------------------------------------
 
-## Spots on the yard's perimeter, as far from the player as the yard allows (25 to 40 m when it has room), not under a lamp,
-## spread round the player.
+## Spots far from the player (in the yard its perimeter; 25 to 40 m when there is room), not under a lamp, spread round him, or on the
+## bearing of `origin`.
 func _pick_gates(count: int) -> Array[Vector3]:
 	var cands: Array[Vector3] = []
 	var space: PhysicsDirectSpaceState3D = arena.get_world_3d().direct_space_state
 	var centre: Vector3 = player.global_position
 	for i: int in range(GATE_TRIES):
-		var p: Vector3 = _perimeter_point(_rng.randf())
-		var ground: Vector3 = ground_at(space, p)
-		if ground == Vector3.INF or _lit(ground) or not _open_to(space, ground, centre):
+		if cands.size() >= ground.enough_spots():
+			break
+		var at: Vector3 = ground.ground_at(space, ground.far_point(_rng.randf(), centre, _rng))
+		if at == Vector3.INF or _lit(at) or not _open_to(space, at, centre):
 			continue
-		if type.rises and not has_clearance(space, ground, tuning.rise_clearance_m):
+		if type.rises and not ground.clear_round(space, at, tuning.rise_clearance_m):
 			continue
-		cands.append(ground)
-	var far: Array[Vector3] = _within(cands, centre, _f(type.spawn_min_m, tuning.spawn_min_m), _f(type.spawn_max_m, tuning.spawn_max_m))
+		cands.append(at)
+	var wanted: Vector2 = ground.gate_range(type, tuning)
+	var far: Array[Vector3] = _within(cands, centre, wanted.x, wanted.y)
 	if far.size() < count:
 		far = _within(cands, centre, tuning.spawn_fallback_min_m, INF)
 	if far.is_empty():
 		far = cands
+	if origin != Vector3.INF:
+		far = _toward_origin(far if not far.is_empty() else cands, cands, centre)
 	if far.is_empty():
-		far.append(centre + Vector3(0.0, 0.05, -tuning.spawn_fallback_min_m))
+		var back: Vector3 = centre + Vector3(0.0, 0.05, -tuning.spawn_fallback_min_m)
+		if not ground.makes_do():                  # a bearing for the tell only: nothing is spawned on it unchecked
+			var side: Vector3 = origin if origin != Vector3.INF else back
+			var to: Vector3 = Vector3(side.x - centre.x, 0.0, side.z - centre.z).normalized()
+			back = ground.clamp_to(centre + to * wanted.x)
+		far.append(back)
 	var chosen: Array[Vector3] = []
 	for c: Vector3 in far:
 		if chosen.size() >= count:
@@ -940,10 +1134,32 @@ func _pick_gates(count: int) -> Array[Vector3]:
 	return chosen
 
 
-## No wall or crate between `from` and `to` at knee height: a gate in a walled nook, or behind the platform, would hold the horde in.
+## Those of `far` on the side of `origin`; else of all `cands`; else the one of them nearest its bearing.
+func _toward_origin(far: Array[Vector3], cands: Array[Vector3], centre: Vector3) -> Array[Vector3]:
+	for list: Array[Vector3] in [far, cands]:
+		var out: Array[Vector3] = []
+		for p: Vector3 in list:
+			if _off_origin(p, centre) <= ORIGIN_CONE_RAD:
+				out.append(p)
+		if not out.is_empty():
+			return out
+	var best: Array[Vector3] = []
+	for p: Vector3 in cands:
+		if best.is_empty():
+			best.append(p)
+		elif _off_origin(p, centre) < _off_origin(best[0], centre):
+			best[0] = p
+	return best
+
+
+## The angle between the bearings of `p` and of `origin`, seen from `centre`.
+func _off_origin(p: Vector3, centre: Vector3) -> float:
+	return absf(angle_difference(atan2(p.x - centre.x, p.z - centre.z), atan2(origin.x - centre.x, origin.z - centre.z)))
+
+
+## A way for a body at `from` to reach `to` (ground.open_to).
 func _open_to(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> bool:
-	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from + Vector3.UP * 0.5, Vector3(to.x, from.y + 0.5, to.z), Layers.WORLD)
-	return space.intersect_ray(q).is_empty()
+	return ground.open_to(space, from, to)
 
 
 func _within(cands: Array[Vector3], centre: Vector3, lo: float, hi: float) -> Array[Vector3]:
@@ -955,31 +1171,12 @@ func _within(cands: Array[Vector3], centre: Vector3, lo: float, hi: float) -> Ar
 	return out
 
 
-## A point of the yard's edge (inset), `u` 0..1 once round.
-func _perimeter_point(u: float) -> Vector3:
-	var x0: float = tuning.yard_min_x + tuning.edge_inset_m
-	var x1: float = tuning.yard_max_x - tuning.edge_inset_m
-	var z0: float = tuning.yard_min_z + tuning.edge_inset_m
-	var z1: float = tuning.yard_max_z - tuning.edge_inset_m
-	var w: float = x1 - x0
-	var h: float = z1 - z0
-	var s: float = u * 2.0 * (w + h)
-	if s < w:
-		return Vector3(x0 + s, 0.0, z0)
-	s -= w
-	if s < h:
-		return Vector3(x1, 0.0, z0 + s)
-	s -= h
-	if s < w:
-		return Vector3(x1 - s, 0.0, z1)
-	s -= w
-	return Vector3(x0, 0.0, z1 - s)
-
-
 ## P3-L: for each far gate, a spot `ring_min_m`..`ring_max_m` from the player on about the same bearing: the bodies stand just inside the
 ## thick mist, a grey shape that comes into sight as it comes, not a man standing at the yard's wall. Bare, open ground (and clear of
-## graves' neighbours for the Revived); out of a lamp's light when it can be; the far gate itself when the yard has nothing.
-func _pick_ring_gates(far_gates: Array[Vector3]) -> Array[Vector3]:
+## graves' neighbours for the Revived); out of a lamp's light when it can be; the far gate itself when the yard has nothing. Real ground
+## (ground.makes_do false) gives Vector3.INF instead, and never a lit spot or one seen nearer than the mist. `may_grave`: the first of
+## these gates may be the Revived's first grave, in the player's view.
+func _pick_ring_gates(far_gates: Array[Vector3], may_grave: bool = true) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	var space: PhysicsDirectSpaceState3D = arena.get_world_3d().direct_space_state
 	var centre: Vector3 = player.global_position
@@ -989,7 +1186,7 @@ func _pick_ring_gates(far_gates: Array[Vector3]) -> Array[Vector3]:
 	for gi: int in range(far_gates.size()):
 		var gate: Vector3 = far_gates[gi]
 		var base: float = atan2(gate.x - centre.x, gate.z - centre.z)
-		var first_grave: bool = type.rises and gi == 0
+		var first_grave: bool = type.rises and gi == 0 and may_grave and origin == Vector3.INF
 		var lo_m: float = ring_lo
 		var hi_m: float = ring_hi
 		if first_grave:
@@ -998,25 +1195,37 @@ func _pick_ring_gates(far_gates: Array[Vector3]) -> Array[Vector3]:
 			hi_m = tuning.rise_first_max_m
 		var best: Vector3 = Vector3.INF
 		var lit_pick: Vector3 = Vector3.INF
+		var lost: int = 0
 		for t: int in range(GATE_TRIES):
+			if first_grave and not ground.makes_do() and t == FIRST_GRAVE_TRIES:
+				first_grave = false                  # a tree or a bank where he looks: the grave is dug in the ring like any other
+				base = atan2(gate.x - centre.x, gate.z - centre.z)
+				lo_m = ring_lo
+				hi_m = ring_hi
+				lost = 0
 			var spread: float = tuning.rise_first_spread_rad if first_grave else 0.15 + float(t) * 0.03
 			var ang: float = base + _rng.randf_range(-1.0, 1.0) * minf(spread, PI)
 			var rad: float = _rng.randf_range(lo_m, hi_m)
 			var p: Vector3 = centre + Vector3(sin(ang), 0.0, cos(ang)) * rad
-			if p.x < tuning.yard_min_x + 1.0 or p.x > tuning.yard_max_x - 1.0 or p.z < tuning.yard_min_z + 1.0 or p.z > tuning.yard_max_z - 1.0:
+			if not ground.holds(p):
 				continue
-			var ground: Vector3 = ground_at(space, p)
-			if ground == Vector3.INF or not _open_to(space, ground, centre):
+			var at: Vector3 = ground.ground_at(space, p)
+			if at == Vector3.INF or (not ground.lit_as_last_resort() and (_lit(at) or not (first_grave or ground.unseen(space, at)))):
 				continue
-			if type.rises and not has_clearance(space, ground, tuning.rise_clearance_m):
+			if not _open_to(space, at, centre):
+				lost += 1
+				if lost >= ground.lost_searches() and not first_grave:
+					break
 				continue
-			if _lit(ground):
+			if type.rises and not ground.clear_round(space, at, tuning.rise_clearance_m):
+				continue
+			if _lit(at):
 				if lit_pick == Vector3.INF:
-					lit_pick = ground
+					lit_pick = at
 				continue
-			best = ground
+			best = at
 			break
-		if best == Vector3.INF:
+		if best == Vector3.INF and ground.makes_do():
 			best = lit_pick if lit_pick != Vector3.INF else gate
 		out.append(best)
 	if out.is_empty():
@@ -1030,60 +1239,41 @@ func _cluster(gate: Vector3, count: int) -> Array[Vector3]:
 	var space: PhysicsDirectSpaceState3D = arena.get_world_3d().direct_space_state
 	for i: int in range(count):
 		var spot: Vector3 = Vector3.INF
-		if i == 0 and type.rises and ground_at(space, gate) != Vector3.INF:
-			out.append(ground_at(space, gate))         # the first grave is at the gate itself: in view, in the visible ring
+		if i == 0 and type.rises and ground.ground_at(space, gate) != Vector3.INF:
+			out.append(ground.ground_at(space, gate))         # the first grave is at the gate itself: in view, in the visible ring
 			continue
 		for t: int in range(SPOT_TRIES):
 			var ang: float = _rng.randf() * TAU
 			var rad: float = tuning.cluster_radius_m * sqrt(_rng.randf()) * (1.0 + float(t) / float(SPOT_TRIES))
 			var p: Vector3 = gate + Vector3(cos(ang), 0.0, sin(ang)) * rad
-			p.x = clampf(p.x, tuning.yard_min_x + 1.0, tuning.yard_max_x - 1.0)
-			p.z = clampf(p.z, tuning.yard_min_z + 1.0, tuning.yard_max_z - 1.0)
-			var ground: Vector3 = ground_at(space, p)
-			if ground == Vector3.INF or (type.rises and not has_clearance(space, ground, tuning.rise_clearance_m)):
+			var at: Vector3 = ground.ground_at(space, ground.clamp_to(p))
+			if at == Vector3.INF or (type.rises and not ground.clear_round(space, at, tuning.rise_clearance_m)) or not ground.takes(space, at, gate):
 				continue
 			var ok: bool = true
 			for o: Vector3 in out:
-				if o.distance_to(ground) < tuning.cluster_gap_m:
+				if o.distance_to(at) < tuning.cluster_gap_m:
 					ok = false
 					break
 			if ok:
-				spot = ground
+				spot = at
 				break
-		out.append(spot if spot != Vector3.INF else gate + Vector3(float(i) * 0.4, 0.0, 0.0))
+		var huddle: Vector3 = gate + Vector3(float(i) * 0.4, 0.0, 0.0) if ground.makes_do() else gate
+		out.append(spot if spot != Vector3.INF else huddle)
 	return out
 
 
+## The yard's ground, kept for who does not yet ask `ground` (M3-27).
 static func ground_at(space: PhysicsDirectSpaceState3D, p: Vector3) -> Vector3:
-	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(Vector3(p.x, RAY_TOP_M, p.z), Vector3(p.x, RAY_BOTTOM_M, p.z), Layers.WORLD)
-	var hit: Dictionary = space.intersect_ray(q)
-	if hit.is_empty():
-		return Vector3.INF
-	var at: Vector3 = hit["position"]
-	var n: Vector3 = hit["normal"]
-	if at.y > GROUND_TOP_M or n.y < 0.9:
-		return Vector3.INF
-	return Vector3(at.x, at.y + 0.05, at.z)
+	return YardGround.probe(space, p)
 
 
-## Open ground round `p`: no wall, crate or post within `radius_m` at knee and chest height (a grave is dug in the open).
 static func has_clearance(space: PhysicsDirectSpaceState3D, p: Vector3, radius_m: float) -> bool:
-	for h: float in [0.4, 1.2]:
-		for i: int in range(8):
-			var a: float = TAU * float(i) / 8.0
-			var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(p + Vector3(0.0, h, 0.0), p + Vector3(cos(a) * radius_m, h, sin(a) * radius_m), Layers.WORLD)
-			if not space.intersect_ray(q).is_empty():
-				return false
-	return true
+	return YardGround.probe_clear(space, p, radius_m)
 
 
-## Inside the light of a lamp of the yard (a torch on a wall, a lantern)?
+## Inside the light of a lamp (ground.lit).
 func _lit(p: Vector3) -> bool:
-	for node: Node in arena.get_tree().get_nodes_in_group(&"lamp"):
-		var l: OmniLight3D = node as OmniLight3D
-		if l != null and l.is_visible_in_tree() and FlameMotion.home_of(l).distance_to(p) < l.omni_range + LAMP_MARGIN_M:
-			return true
-	return false
+	return ground.lit(p)
 
 
 # --- the tell ----------------------------------------------------------------------------------------------------------
@@ -1095,12 +1285,38 @@ func set_weather_fog(on: bool) -> void:
 	_fog_on = on
 	_fade_controllers(on)
 	if on:
-		_weather_before = Game.state.time.weather
-		Game.state.time.weather = Enums.Weather.FOG
-		Bus.weather_changed.emit(Enums.Weather.FOG)
+		_fog_time = Game.state.time
+		_weather_before = _fog_time.weather
+		_fog_time.saved_weather = _weather_before      # a save written now holds the weather under the fog
+		_put_fog()
+		Bus.weather_changed.connect(_on_weather_under_fog)
 	else:
-		Game.state.time.weather = _weather_before
+		if Bus.weather_changed.is_connected(_on_weather_under_fog):
+			Bus.weather_changed.disconnect(_on_weather_under_fog)
+		_fog_time.saved_weather = -1
+		if _fog_time != Game.state.time:
+			return                                     # another game was loaded meanwhile: its weather is its own
+		_fog_time.weather = _weather_before
 		Bus.weather_changed.emit(_weather_before)
+
+
+func _put_fog() -> void:
+	if not _fog_on or _fog_time != Game.state.time:
+		return
+	_putting_fog = true
+	_fog_time.weather = Enums.Weather.FOG
+	Bus.weather_changed.emit(Enums.Weather.FOG)
+	_putting_fog = false
+
+
+## The clock (or the console) has begun a new spell under the ambush's fog: that is what comes back afterwards, and the fog stays for now.
+func _on_weather_under_fog(w: Enums.Weather) -> void:
+	if _putting_fog or _fog_time != Game.state.time:
+		return
+	_weather_before = w
+	_fog_time.saved_weather = w
+	if w != Enums.Weather.FOG:
+		_put_fog.call_deferred()
 
 
 ## The weather cross-fade of the world's light takes 20 s: too slow for a tell of 12. While the ambush's fog is up the fade runs at

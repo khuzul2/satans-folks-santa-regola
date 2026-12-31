@@ -145,6 +145,7 @@ var _rise_sinks: bool = false
 var _rise_started: bool = true             # false while a delayed rise still waits under the ground
 var _rise_depth_m: float = RISE_DEPTH_M
 var _sunk: bool = false                    # a downed Revived being taken by the earth
+var _gone_mps: float = 0.0                 # ...one that goes for good (its wave dissolved) sinks this fast, and is freed
 var _rest_y: float = 0.0
 var _tuning_ambush: AmbushTuning
 
@@ -1738,7 +1739,44 @@ func knock_down(push_dir: Vector3) -> void:
 	reacted.emit(&"knockdown")
 
 
+## Its wave has dissolved: it breaks off and walks away from the player (the director frees it out of sight). No more blows, no tokens.
+func leave_fight() -> void:
+	if body == Body.DEAD:
+		return
+	_stir()
+	blocking = false
+	brain.on_disabled()                  # the token and the booked blow go back
+	brain = LeaveBrain.new()
+	brain.setup(self)
+	remove_from_group(GroupNames.HOSTILE)
+
+
+## A risen one whose wave has dissolved goes back into the earth over `seconds`, for good, and is freed.
+func sink_for_good(seconds: float) -> void:
+	if body == Body.DEAD or _gone_mps > 0.0:
+		return
+	_stir()
+	brain.on_disabled()
+	var lying: bool = body == Body.DOWNED
+	body = Body.DOWNED
+	body_left_s = maxf(seconds, 0.1)
+	_rise_depth_m = _ambush_tuning().rise_depth_m
+	_gone_mps = _rise_depth_m / body_left_s
+	blocking = false
+	collision_layer = 0
+	ActorZones.set_enabled(zones, false)
+	remove_from_group(GroupNames.HOSTILE)
+	if not lying:
+		play(&"idle", 1.0, true)
+	if not _sunk:
+		GraveBurst.make(get_parent(), global_position + Vector3(0.0, -0.04, 0.0), _ambush_tuning().grave_burst_keep, get_instance_id())
+		Audio.play_cue(&"ambush_dig", global_position)
+
+
 func _body_free() -> void:
+	if _gone_mps > 0.0 and body == Body.DOWNED:
+		queue_free()
+		return
 	if body == Body.RISING:
 		_finish_rise()
 		return
@@ -1917,6 +1955,9 @@ func _tick_rise() -> void:
 
 ## A downed Revived is taken by the earth over the last `rise_sink_s` of its lying, to come up again out of it.
 func _tick_sink() -> void:
+	if _gone_mps > 0.0:
+		model_root.position.y = move_toward(model_root.position.y, _rest_y - _rise_depth_m, _gone_mps * get_physics_process_delta_time())
+		return
 	var sink_s: float = _ambush_tuning().rise_sink_s
 	_rise_depth_m = _ambush_tuning().rise_depth_m
 	if body_left_s > sink_s:

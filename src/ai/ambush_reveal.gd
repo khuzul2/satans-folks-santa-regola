@@ -108,11 +108,11 @@ static func find_spot(d: WaveDirector) -> Vector3:
 		var ang: float = base + Rng.stream(RNG_STREAM).randf_range(-1.0, 1.0) * deg_to_rad(t.reveal_half_angle_deg)
 		var rad: float = Rng.stream(RNG_STREAM).randf_range(t.reveal_distance_min_m, t.reveal_distance_max_m)
 		var at: Vector3 = centre + Vector3(sin(ang), 0.0, cos(ang)) * rad
-		if at.x < t.yard_min_x + 1.0 or at.x > t.yard_max_x - 1.0 or at.z < t.yard_min_z + 1.0 or at.z > t.yard_max_z - 1.0:
+		if not d.ground.holds(at):
 			continue
-		var ground: Vector3 = WaveDirector.ground_at(space, at)
+		var ground: Vector3 = d.ground.ground_at(space, at)
 		if ground == Vector3.INF or d._lit(ground) or not d._open_to(space, ground, centre) \
-				or not WaveDirector.has_clearance(space, ground, t.reveal_clearance_m):
+				or not d.ground.clear_round(space, ground, t.reveal_clearance_m):
 			continue
 		if _crowded(d, ground):
 			continue
