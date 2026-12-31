@@ -20,6 +20,10 @@ One opaque world surface family (art-direction.md 3, architecture.md 11). Includ
 | `flame.gdshader` | additive amber flame card, upright billboard; instance uniform `flame_phase` |
 | `fur.gdshader` | hides with their hair on (`tools/forge/furs`, `mat_fur`): a draped sheet of under-fur and locks as cards from one picture (`tex_fur`), light wrapped round the hair, a faint sheen across it; takes the room's bounced light |
 | `cold_breath.gdshader` | one puff of breath in cold air (`ColdBreath`, one MultiMesh for all): a soft card torn by noise, lit by the lamps near it, fading at surfaces and close to the eye |
+| `journal_map_land.gdshader` | the land on the journal's map (`JournalMap`): shows each stroke of `map_land_ink.png` whose region (`map_land_reveal.png`) is drawn, `shown[region]` from 0 to 1.3 (drawn, then dry) |
+| `journal_map_marks.gdshader` | places and stones on that map, stroke by stroke; the vertex colour carries how far (r) and how strong (g) |
+| `journal_hand.gdshader` | words in the player's hand: paper tooth at the edges, ink that runs thin; for any `Label` on a page of the journal |
+| `inc/journal_ink.gdshaderinc` | the ink of those: fresh ink is pale and darkens as it dries; brown-black, never red |
 | `billboard_tree.gdshader` | far-LOD tree impostor, alpha scissor, turns around Y, procedural conifer if no texture |
 
 Global shader parameters read: `g_wetness` (0..1), `g_shadow_level` (1..6, desaturates from 4), `g_frost` (0..1, the autumn ground). Written only by `WorldEnvironmentController`.
