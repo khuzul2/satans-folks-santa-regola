@@ -1,5 +1,5 @@
 // craft_ring: the circle of the first rite scratched into the mud of the crossroads (scenes/props/craft/rite_circle.tscn). A box laid over the ground: the
-// shader finds the ground in the depth buffer and cuts the furrow into it, so it lies on ruts and slopes. `drawn` 0..1: the stick goes round from +Z
+// shader finds the ground in the depth buffer and cuts the furrow into it; the crossing is flat to a few millimetres. `drawn` 0..1: the stick goes round from +Z
 // (0 to 0.70), then the mark of the root (at -X, 0.85), then the mark of the candle (at +X, 1).
 shader_type spatial;
 render_mode blend_mix, cull_front, depth_draw_never, depth_test_disabled, shadows_disabled, fog_disabled;
@@ -16,7 +16,7 @@ uniform float furrow_w = 0.024;                               // half the furrow
 uniform float furrow_d = 0.026;                               // how deep it is cut
 uniform vec3 mud_color : source_color = vec3(0.205, 0.180, 0.150);
 uniform vec3 deep_color : source_color = vec3(0.085, 0.074, 0.062);
-uniform float reach_y = 0.45;                                 // ground further than this from the box's middle is not the ground
+uniform float reach_y = 0.022;                                // what stands higher than this over the ring's foot (hands, root, candle) is not the ground
 
 const float TURN = 6.2831853;
 
@@ -109,7 +109,7 @@ void fragment() {
 	vec3 c = mix(mud_color, deep_color, clamp(in_it * 1.1, 0.0, 1.0)) * (0.62 + 0.75 * grain);
 	c *= mix(1.0, 0.72, g_wetness);
 	ALBEDO = c;
-	ALPHA = much * 0.95 * (1.0 - smoothstep(reach_y * 0.7, reach_y, abs(p.y)));
+	ALPHA = much * 0.95 * (1.0 - smoothstep(reach_y * 0.5, reach_y, abs(p.y)));
 	ROUGHNESS = mix(0.92, 0.55, in_it * (0.35 + 0.65 * g_wetness));                 // water stands in the cut
 	SPECULAR = 0.25;
 	AO = mix(1.0, 0.45, in_it);

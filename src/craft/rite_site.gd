@@ -12,6 +12,8 @@ var player: Player
 var opening: OpeningDirector
 var mandrake: Mandrake
 var circle: RiteCircle
+var plant: Node3D                                 # the mandrake that grows there, and the middle of the crossing: from the place, unless they are given
+var at: Vector3 = Vector3.ZERO
 
 
 static func make(world: Node, p_player: Player, p_opening: OpeningDirector = null) -> RiteSite:
@@ -24,25 +26,29 @@ static func make(world: Node, p_player: Player, p_opening: OpeningDirector = nul
 
 
 func _ready() -> void:
-	var places: PlaceLoader = PlaceLoader.current(get_tree())
-	var place: Node3D = places.place(PLACE) if places != null else null
-	if place == null:
-		return
+	if plant == null:
+		var places: PlaceLoader = PlaceLoader.current(get_tree())
+		var place: Node3D = places.place(PLACE) if places != null else null
+		if place == null:
+			return
+		plant = place.get_node_or_null(PLANT_NODE) as Node3D
+		at = place.global_position
 	mandrake = Mandrake.new()
 	mandrake.name = "MandrakeHarvest"
-	mandrake.plant = place.get_node_or_null(PLANT_NODE) as Node3D
+	mandrake.plant = plant
 	add_child(mandrake)
-	mandrake.global_position = mandrake.plant.global_position if mandrake.plant != null else place.global_position
+	mandrake.global_position = plant.global_position if plant != null else at
 	circle = RiteCircle.new()
 	circle.name = "RiteCircle"
 	circle.player = player
 	add_child(circle)
 	var offset: Vector2 = Rites.tuning().circle_offset
-	var at: Vector3 = place.global_position + Vector3(offset.x, 0.0, offset.y)
+	var middle: Vector3 = at + Vector3(offset.x, 0.0, offset.y)
 	var field: HeightField = HeightField.shared()
 	if field != null:
-		at.y = field.height_at(at.x, at.z)
-	circle.global_position = at
+		middle.y = field.height_at(middle.x, middle.z)
+	circle.global_position = middle
+	CraftWarmup.run(self)
 
 
 func _exit_tree() -> void:

@@ -164,7 +164,7 @@ func test_gifts_harvest_order_and_the_finished_rite() -> void:
 	var circle: RiteCircle = site.circle
 	assert_not_null(root.plant, "the plant of the crossroads")
 	assert_false(root.interactable.enabled, "nothing to dig by day")
-	assert_true(root.plant.visible and root.plant.scale.y < 0.5, "only the withered top")
+	assert_true(root.plant.visible and root.shows(&"Withered") and not root.shows(&"Whole"), "only the withered top")
 	Clock.set_hour(22.0)
 	await _frames(5)
 	await _face(root.interactable)
@@ -182,7 +182,7 @@ func test_gifts_harvest_order_and_the_finished_rite() -> void:
 
 	await _face(circle.heart, 1.3)
 	assert_eq(_focused(), circle.heart, "the ground of the circle")
-	await _hold(3.0)
+	await _hold(Rites.tuning().scratch_s)
 	assert_true(circle.is_drawn(), "scratched")
 
 	_lay_both(circle, [&"ing_candle", &"ing_mandrake"] as Array[StringName])

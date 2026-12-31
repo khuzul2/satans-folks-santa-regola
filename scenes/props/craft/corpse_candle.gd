@@ -22,6 +22,7 @@ const WARMTH: Array[Color] = [Color(1.0, 0.44, 0.14), Color(0.16, 0.30, 1.0)]
 
 @export var light_energy: float = 0.75
 @export var light_range_m: float = 5.0
+@export var light_lift_m: float = 0.0                       # its light comes from so much over the flame: it reaches farther over the ground
 
 ## Where the air pushes the flame, world space: 1 lays its tip over by its own height.
 var wind: Vector3 = Vector3.ZERO
@@ -133,7 +134,7 @@ func _draw() -> void:
 	var power: float = lerpf(1.0, _sample.energy, calm) * low * _taken
 	_halo.position = _flame.position + Vector3(0.0, tall * 0.4, 0.0)
 	_halo_mat.set_shader_parameter(&"strength", lerpf(0.55, 0.40, _blue) * power)
-	_light.position = _flame.position + Vector3(0.0, tall * 0.55 + 0.012, 0.0) + (_sample.offset * calm + push * tall * 0.5)
+	_light.position = _flame.position + Vector3(0.0, tall * 0.55 + 0.012 + light_lift_m, 0.0) + (_sample.offset * calm + push * tall * 0.5)
 	_light.light_color = LIGHT[0].lerp(LIGHT[1], _blue)
 	_light.light_energy = light_energy * power * lerpf(1.0, 0.45, _blue)
 	_tallow.set_shader_parameter(&"lit", clampf(power, 0.0, 1.2) * lerpf(1.0, 0.7, _blue))

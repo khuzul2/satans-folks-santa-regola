@@ -76,4 +76,4 @@ func test_the_rite_with_its_order_once_the_half_is_held() -> void:
 	assert_true(_changed.has(Journal.FORMULAS), str(_changed))
 	var page: JournalPage = _formulas()
 	assert_eq(str(page.blocks[0]["text"]), tr(rite.name_key))
-	assert_eq(str(page.blocks[1]["text"]), tr(&"FORMULA_RITE_ORDER").format({"items": "mandrake, then corpse-tallow candle"}))
+	assert_eq(str(page.blocks[1]["text"]), tr(&"FORMULA_RITE_ORDER").format({"items": "mandrake root, then corpse-tallow candle"}))

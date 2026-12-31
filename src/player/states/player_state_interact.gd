@@ -2,11 +2,12 @@ class_name StateInteract
 extends PlayerStateBase
 ## Both hands on a thing of one's own, in the world (game-design.md 9.1): the use of a potion, chosen on the character page.
 ## The weapon is out of sight for CraftTuning.use_s, walking is slow, and a blow stops it: then nothing is used up. With nothing
-## to use it leaves for FREE on the first frame. The hands' own poses come with CR-4.
+## to use it leaves for FREE on the first frame. What the hands do with it is UseGesture's.
 
 var item: StringName = &""          # set by Player.begin_use
 var elapsed_s: float = 0.0
 var _struck: bool = false
+var _gesture: UseGesture
 
 
 func enter(_from_id: int) -> void:
@@ -16,13 +17,15 @@ func enter(_from_id: int) -> void:
 		return
 	player.set_sprinting(false)
 	player.struck.connect(_on_struck)
-	player.combat.hold_book(true)          # both hands are taken, as by the journal
+	_gesture = UseGesture.begin(player, item, Craft.tuning().use_s)          # both hands are taken, as by the journal
 
 
-func exit(_to_id: int) -> void:
+func exit(to_id: int) -> void:
 	if player.struck.is_connected(_on_struck):
 		player.struck.disconnect(_on_struck)
-		player.combat.hold_book(false, true)
+	if is_instance_valid(_gesture):
+		_gesture.end(HandsAside.at_once(player, to_id))
+	_gesture = null
 	item = &""
 
 

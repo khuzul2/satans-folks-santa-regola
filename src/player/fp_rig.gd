@@ -580,6 +580,31 @@ func near_eye(tf: Transform3D, slide: float) -> float:
 
 
 ## Transform of `node` relative to `ancestor`, without needing the tree.
+## A second weapon like `w`, dressed as the one in hand, its grip at the origin: for hands that are not the rig's (UseGesture).
+func copy_of(w: WeaponDef) -> Node3D:
+	var holder: Node3D = Node3D.new()
+	holder.name = "WeaponCopy"
+	var held: Node3D = w.model.instantiate() as Node3D
+	holder.add_child(held)
+	_place_model(held, w)
+	_dress(held)
+	_geometry_of(w, held, holder)
+	return holder
+
+
+## From the grip to the point of a weapon that was in hand or copied.
+func length_of(w: WeaponDef) -> float:
+	return _geometry[w.id].tip.y if _geometry.has(w.id) else 0.5
+
+
+## The pose of the fist on the handle of `w`.
+static func fist_of(w: WeaponDef) -> StringName:
+	var main: GripSpec = GripSpec.from_array(w.grip, 0)
+	if main == null:
+		return FpArms.POSE_REST
+	return FpPoseTable.carried(w.id).pose if main.pose == GripSpec.CARRIED else main.pose
+
+
 static func _relative(node: Node3D, ancestor: Node3D) -> Transform3D:
 	var tf: Transform3D = Transform3D.IDENTITY
 	var cur: Node3D = node

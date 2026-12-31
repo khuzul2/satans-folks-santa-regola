@@ -9,6 +9,8 @@ const L: StringName = &"l"
 const OPEN: StringName = &"relaxed"
 const POSE_S: float = 0.2                        # fingers open or close in this time: slower than on a weapon
 const CLOSE_FROM: float = 0.62                   # share of the way after which the fingers close
+const SOIL_SHADER: String = "res://shaders/craft_soil.gdshader"
+const SOIL_BONE: String = "middle_01"            # from the wrist to here the fingers go
 const COCK: float = 0.35                         # share of a reach's length the hand swings out over it at the most
 
 class Hand:
@@ -18,6 +20,8 @@ class Hand:
 
 var arms: FpArms
 var worst_gap: float = 0.0                       # skeleton metres the wrist was short of its grip at the worst (captures read it)
+var soil: float = 0.0                            # earth on the fingers, 0..1
+var _soil: ShaderMaterial
 var _hands: Dictionary[StringName, Hand] = {}
 var _size: float = 1.0
 
@@ -26,6 +30,12 @@ func _init() -> void:
 	name = "CraftHands"
 	top_level = true
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF        # hands and things move in the same frame
+
+
+func _exit_tree() -> void:
+	if _soil != null and is_instance_valid(arms.mesh):
+		arms.mesh.material_overlay = null
+	_soil = null
 
 
 func setup(size: float = 1.0) -> void:
@@ -83,6 +93,26 @@ func pose_arms(delta: float) -> void:
 		var pole: Vector3 = arms.global_transform.basis.orthonormalized() * Basis(Vector3.UP, PI) * hand.pole
 		var side: FpArms.ArmSide = arms.aim_frame(s, hand.glide.at, arms.wrist_pole(s, hand.glide.at, pole))
 		worst_gap = maxf(worst_gap, side.grip_gap)
+	_show_soil()
+
+
+func _show_soil() -> void:
+	if soil <= 0.0 or arms.mesh == null:
+		return
+	if _soil == null:
+		_soil = soil_material()
+		arms.mesh.material_overlay = _soil
+	_soil.set_shader_parameter(&"amount", soil)
+	for s: StringName in FpArms.SIDES:
+		var wrist: Vector3 = arms.wrist_world(s)
+		_soil.set_shader_parameter(StringName("wrist_" + s), wrist)
+		_soil.set_shader_parameter(StringName("fingers_" + s), (arms.bone_world(s, SOIL_BONE) - wrist).normalized())
+
+
+static func soil_material() -> ShaderMaterial:
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = load(SOIL_SHADER) as Shader
+	return m
 
 
 func grip_of(side: StringName) -> Transform3D:
