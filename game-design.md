@@ -409,7 +409,7 @@ Nights bring **ambushes**: packs that come out of the dark and the mist for a sh
 
 **Where** ◆
 
-- Never in the inn, in any interior, or on consecrated ground, until Shadow 6. A wave spawns 25–40 m away, out of sight and outside every lamp's light. The Revived come from the graveyard and the Mob from the square instead.
+- Never in the inn, in any interior, or on consecrated ground, until Shadow 6. A wave spawns 25–40 m away, out of sight and outside every lamp's light. "In a lamp's light" ◆ (a choice open to change) is judged by the lamp light that really falls on the spot, with the threshold `lamp_lit_min` in `content/rules/night.tres`. The Revived come from the graveyard and the Mob from the square instead.
 - The valley is split into regions (village core, village edge and fields, graveyard, south road and crossroads, south-east woods and manor, north woods and cave path, north-west woods and Mestema's hut, east and the hunter's hut). Each gives a weight per wave type in `ambush_tuning.tres`.
 
 **The tell** ◆ lasts 20–60 s in three steps: faint, clear, close. The first meeting with a wave type always gets the full 60 s and a smaller wave. During the tell the player can prepare, strike first and choose the ground, or reach safety: then the wave dissolves and its slot is spent. Every sound in a tell has a visual twin and a subtitle (§14).
