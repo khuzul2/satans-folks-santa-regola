@@ -14,10 +14,12 @@ static func def(shop_id: StringName) -> ShopDef:
 	return Content.get_def(shop_id) as ShopDef if Content.has_def(shop_id) else null
 
 
-## What names the good of a row: the item, else the weapon, else the service.
+## What names the good of a row: the item, else the weapon, else the page, else the service.
 static func good_of(offer: ShopOffer) -> StringName:
 	if offer.item_id != &"":
 		return offer.item_id
+	if offer.recipe_id != &"":
+		return offer.recipe_id
 	return offer.weapon_id if offer.weapon_id != &"" else offer.service
 
 
@@ -69,6 +71,8 @@ static func offered(shop: ShopDef, offer: ShopOffer) -> bool:
 	if offer.item_id != &"" and Content.has_def(offer.item_id) and Content.item(offer.item_id).worn_slot != &"" \
 			and Game.has_item(offer.item_id):
 		return false
+	if offer.recipe_id != &"" and Craft.known().has(offer.recipe_id):
+		return false
 	if offer.service == HEAL and Game.state.player.wound_points <= 0:
 		return false
 	return left(shop.id, offer) != 0
@@ -98,6 +102,8 @@ static func name_key(offer: ShopOffer) -> StringName:
 		return offer.name_key
 	if offer.item_id != &"":
 		return Content.item(offer.item_id).name_key
+	if offer.recipe_id != &"":
+		return Content.recipe(offer.recipe_id).name_key
 	return Content.weapon(offer.weapon_id).name_key
 
 
@@ -113,6 +119,9 @@ static func buy(shop: ShopDef, offer: ShopOffer, cost: int) -> bool:
 
 ## What a row gives, bought or taken. Worn things go straight on; weapons go to the Arsenal.
 static func grant(offer: ShopOffer) -> void:
+	if offer.recipe_id != &"":
+		Craft.learn(offer.recipe_id)
+		return
 	if offer.weapon_id != &"" and not Arsenal.is_owned(offer.weapon_id):
 		var extra: Dictionary = {}
 		if offer.item_id != &"":

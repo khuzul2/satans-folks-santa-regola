@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"alc_silver_wax"
+name_key = &"ITEM_SILVER_WAX_NAME"
+desc_key = &"ITEM_SILVER_WAX_LINE"
+stack = 6
+price = 0
+use_kind = &"coat"
+use_amount = 20

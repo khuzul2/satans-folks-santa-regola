@@ -112,7 +112,7 @@
   },
   "date": {"1": "{day} January", "2": "{day} February", "3": "{day} March", "4": "{day} April", "5": "{day} May", "6": "{day} June", "7": "{day} July", "8": "{day} August", "9": "{day} September", "10": "{day} October", "11": "{day} November", "12": "{day} December"},
   "headings": {
-    "first": "My book", "next": "What next", "truths": "What they did", "stories": "Two stories", "notes": "Worth keeping", "people": "The people here", "days": "The days", "map": "The valley",
+    "first": "My book", "next": "What next", "truths": "What they did", "stories": "Two stories", "notes": "Worth keeping", "formulas": "Formulas", "people": "The people here", "days": "The days", "map": "The valley",
     "spoken": "Said aloud to {name}.", "unspoken": "Not yet said aloud.", "dead": "Dead.", "year": "Anno 1564"
   }
 }

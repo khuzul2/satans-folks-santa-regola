@@ -3,7 +3,7 @@ extends CanvasLayer
 ## The character page (`character`, or the pause menu; on a gamepad, hold the pause button): on the left the village's name for
 ## the player, the blood on them, what is worn and the weapons found; on the right "What you carry", the purse and every thing
 ## with its drawing, its count and what it is for. A found weapon's row draws it or puts it away; a worn thing's row takes it
-## off or puts it on. It pauses the tree while open; not in the yard. Also makes the page of the player's chest (ChestMenu).
+## off or puts it on; a potion's button uses it (the page closes and the hands are busy in the world). It pauses the tree while open; not in the yard. Also makes the page of the player's chest (ChestMenu).
 
 signal opened
 signal closed
@@ -45,6 +45,7 @@ var worn_rows: Dictionary[StringName, Button] = {}  # item id of everything that
 var item_rows: Dictionary[StringName, Button] = {}  # item id of everything that can be carried
 var item_lines: Dictionary[StringName, Label] = {}
 var close_button: Button
+var refusal_label: Label                           # why the thing shown large cannot be used
 var _level: int = 0
 var _reveal: int = 0                               # frames until the chosen row is scrolled into view
 var _open: bool = false
@@ -153,7 +154,8 @@ func _build_bag(columns: HBoxContainer) -> void:
 	detail_name = CarryUi.label(words, "", 34, false)
 	detail_line = CarryUi.label(words, "", LINE_LARGE, false)
 	action_button = CarryUi.button(words, _act)
-
+	refusal_label = CarryUi.label(words, "", CarryUi.SMALL, false)
+	refusal_label.modulate = WoodcutDraw.BONE_DIM
 
 
 func is_open() -> bool:
@@ -228,6 +230,8 @@ func _refresh_bag() -> void:
 		if n > 0:
 			first = id if first == &"" else first
 			var text: String = tr(&"UI_COUNT") % [tr(Content.item(id).name_key), n]
+			if Craft.weak_count(id) > 0:
+				text += "  (%s)" % (tr(&"UI_COUNT_WEAK") % Craft.weak_count(id))
 			item_rows[id].text = text + ("  -  " + tr(&"UI_WORN") if ChestRules.is_worn(id) else "")
 	empty_label.visible = first == &""
 	if selected == &"" or ChestRules.held(selected) <= 0:
@@ -242,8 +246,9 @@ func _select(id: StringName) -> void:
 	_chain_focus()
 
 
-## The chosen thing, large; a button only for what can be done with it today (wearing).
+## The chosen thing, large; a button only for what can be done with it today (wearing, using).
 func _show_selected() -> void:
+	refusal_label.visible = false
 	detail.visible = selected != &""
 	detail_icon.visible = not CarryUi.is_large()      # the row chosen shows both already
 	detail_name.visible = not CarryUi.is_large()
@@ -254,8 +259,11 @@ func _show_selected() -> void:
 	detail_icon.texture = CarryUi.icon(selected)
 	detail_name.text = tr(item.name_key)
 	detail_line.text = tr(item.desc_key)
-	action_button.visible = item.worn_slot != &""
-	action_button.text = tr(&"UI_TAKE_OFF" if ChestRules.is_worn(selected) else &"UI_PUT_ON")
+	action_button.visible = item.worn_slot != &"" or item.use_kind != &""
+	if item.use_kind != &"":
+		action_button.text = tr(&"UI_USE")
+	else:
+		action_button.text = tr(&"UI_TAKE_OFF" if ChestRules.is_worn(selected) else &"UI_PUT_ON")
 
 
 ## A row of the bag pressed: on to what can be done with it.
@@ -266,8 +274,26 @@ func _use(id: StringName) -> void:
 
 
 func _act() -> void:
+	if Content.item(selected).use_kind != &"":
+		_use_selected()
+		return
 	_toggle_worn(selected)
 	action_button.grab_focus()
+
+
+## Refused: the line says why. Else the page closes and the player's hands take it up.
+func _use_selected() -> void:
+	var id: StringName = selected
+	var why: StringName = Craft.can_use(id)
+	if why == &"" and main.player.state_id != PlayerFsm.Id.FREE:
+		why = &"USE_BUSY"
+	if why != &"":
+		refusal_label.text = tr(why)
+		refusal_label.visible = true
+		action_button.grab_focus()
+		return
+	close()
+	main.player.begin_use(id)
 
 
 func _row_text(id: StringName) -> String:
@@ -283,6 +309,9 @@ func _row_text(id: StringName) -> String:
 		text += "  (%d)" % (items[def.ammo_item] if items.has(def.ammo_item) else 0)
 	if p.combat.weapon != null and p.combat.weapon.id == id:
 		text += "  -  " + tr(&"UI_IN_HAND")
+	if Craft.coating_left(id) > 0:
+		var silver: bool = (Craft.coating_tags(id) & Enums.TAG_SILVER) != 0
+		text += "  -  " + tr(&"UI_COATED_SILVER" if silver else &"UI_COATED_HEMLOCK") % Craft.coating_left(id)
 	return text
 
 

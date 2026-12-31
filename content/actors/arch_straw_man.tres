@@ -33,6 +33,7 @@ start_cue = &"ambush_dig"
 [resource]
 script = ExtResource("arch")
 id = &"arch_straw_man"
+not_flesh = true
 manners = Array[ExtResource("fm")]([ExtResource("m_horde_plain"), ExtResource("m_horde_hang"), ExtResource("m_horde_behind"), ExtResource("m_horde_pair"), ExtResource("m_horde_pair"), ExtResource("m_horde_early"), ExtResource("m_horde_late")])
 brain = 6
 clips = Dictionary[StringName, StringName]({&"idle": &"Straw_Idle", &"walk": &"Straw_Walk", &"run": &"Straw_Walk", &"stagger": &"Straw_Hit", &"stagger_head": &"Hit_Head", &"knockdown": &"Knocked_Down", &"cower": &"Cower", &"flinch": &"Straw_Hit", &"death": &"Straw_Death", &"flee": &"Jog_Fwd", &"rise": &"LayToIdle"})

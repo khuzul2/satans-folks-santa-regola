@@ -232,7 +232,7 @@ func _physics_process(delta: float) -> void:
 		attack_wanted = false
 	elif cmd.is_pressed(InputActions.ATTACK):
 		attack_wanted = true
-	_switch_weapons(cmd, talking)
+	_switch_weapons(cmd, talking or state_id == PlayerFsm.Id.INTERACT)
 	_let_overlapped_step_out()
 	var next_id: int = _states[state_id].physics_update(delta, cmd)
 	if next_id != PlayerFsm.NO_CHANGE:
@@ -624,6 +624,18 @@ func current_surface() -> Enums.Surface:
 			break
 		node = node.get_parent()
 	return Enums.Surface.MUD
+
+
+## Starts the 2 s use of a carried thing (studio/craft/plan.md). False when the hands are not free.
+func begin_use(item_id: StringName) -> bool:
+	if state_id != PlayerFsm.Id.FREE or wounds.dead:
+		return false
+	var using: StateInteract = _states[PlayerFsm.Id.INTERACT] as StateInteract
+	using.item = item_id
+	if request_state(PlayerFsm.Id.INTERACT):
+		return true
+	using.item = &""
+	return false
 
 
 # --- receiving blows (the receiver contract of HitZone: defender_state, apply_hit) ------------------------------------

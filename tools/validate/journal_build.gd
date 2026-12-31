@@ -11,7 +11,7 @@ const TALKS_DIR: String = "res://content_src/dialogue"
 const RUMOURS_PATH: String = "res://content_src/rumours.json"
 const POIS_PATH: String = "res://content_src/world/pois.json"
 const SCRIPTS_DIR: String = "res://src"
-const HEADINGS: Array[String] = ["first", "next", "truths", "stories", "notes", "people", "days", "map", "spoken", "unspoken", "dead", "year"]
+const HEADINGS: Array[String] = ["first", "next", "truths", "stories", "notes", "formulas", "people", "days", "map", "spoken", "unspoken", "dead", "year"]
 const DAY_LINES: Array[String] = ["arrived", "met", "truth_spoken", "death_by_me", "death", "death_folk_by_me", "shadow", "named",
 		"place"]
 const STATUSES: Array[String] = ["-2", "-1", "0", "1", "2"]

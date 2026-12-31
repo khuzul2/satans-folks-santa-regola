@@ -31,6 +31,7 @@ hit_cue = &"hit_flesh_blunt"
 [resource]
 script = ExtResource("arch")
 id = &"arch_revived"
+not_flesh = true
 loose_arm_l = 0.6
 manners = Array[ExtResource("fm")]([ExtResource("m_horde_plain"), ExtResource("m_horde_hang"), ExtResource("m_horde_behind"), ExtResource("m_horde_pair"), ExtResource("m_horde_pair"), ExtResource("m_horde_early"), ExtResource("m_horde_late")])
 brain = 3

@@ -6,7 +6,7 @@ extends RefCounted
 
 const SOURCE: String = "res://content_src/shops.json"
 const OUT_DIR: String = "res://content/shops"
-const IDS: Dictionary[String, String] = {"item": "item_id", "weapon": "weapon_id", "service": "service"}
+const IDS: Dictionary[String, String] = {"item": "item_id", "weapon": "weapon_id", "service": "service", "recipe": "recipe_id"}
 const NUMBERS: Array[String] = ["count", "price", "forced_price", "stock", "restock_cycles"]
 
 var errors: Array[String] = []

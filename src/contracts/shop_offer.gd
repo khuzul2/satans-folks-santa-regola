@@ -5,6 +5,7 @@ extends Resource
 @export var item_id: StringName = &""                # what goes into the pockets
 @export var weapon_id: StringName = &""              # given too if not yet owned; alone, the row goes once it is owned
 @export var service: StringName = &""                # &"heal", or empty
+@export var recipe_id: StringName = &""              # a formula's page: learned when bought, gone once it is known
 @export var name_key: StringName = &""               # empty = the name of the item or the weapon
 @export var count: int = 1
 @export var price: int = 0                           # pennies, list price
