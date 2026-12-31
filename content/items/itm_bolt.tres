@@ -6,5 +6,6 @@
 script = ExtResource("1_35dxt")
 id = &"itm_bolt"
 name_key = &"PROJ_BOLT_NAME"
+desc_key = &"ITEM_BOLT_LINE"
 stack = 15
 price = 8

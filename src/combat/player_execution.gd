@@ -72,7 +72,7 @@ static func _is_child(recv: Node) -> bool:
 
 
 func can_execute() -> bool:
-	return Soul.is_in_ire() and not wounds.dead and player.combat.has_weapon()
+	return Soul.is_in_ire() and not wounds.dead and player.combat.drawn_weapon() != null
 
 
 func scan() -> Node:

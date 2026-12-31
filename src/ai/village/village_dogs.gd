@@ -386,7 +386,7 @@ func _track_player(delta: float) -> void:
 		_player_vel = Vector3.ZERO                   # set somewhere else, not run
 	_player_was = at
 	var player: Player = _player()
-	var armed: bool = player != null and player.combat != null and player.combat.has_weapon()
+	var armed: bool = player != null and player.combat != null and player.combat.drawn_weapon() != null
 	if armed and not _armed_was and _armed_seen:
 		for d: Dog in dogs:
 			if _flat(at, d.at) < tuning.draw_m:

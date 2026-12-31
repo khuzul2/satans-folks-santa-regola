@@ -48,8 +48,11 @@ var last_command: PlayerCommand = PlayerCommand.new()
 var scripted: bool = false
 var dreaming: bool = false     # the dream village (DreamVisit): walk and look and touch only; the body's timers stand
 var held_still: bool = false   # ... and not even that while the picture is dark
+var guard_spent: bool = false  # block put the journal away: it must be let go before it guards
 var boxed: bool = false        # behind the curtain of the confessional: nobody outside sees the player (Perception)
 var visited: Dictionary[Vector2i, bool] = {}
+
+const BOOK_REFUSES: Array[int] = [PlayerFsm.Id.ATTACK, PlayerFsm.Id.AIM, PlayerFsm.Id.SHOVE, PlayerFsm.Id.EXECUTE, PlayerFsm.Id.BANDAGE]
 
 var _states: Dictionary[int, PlayerStateBase] = {}
 var _fed: PlayerCommand = PlayerCommand.new()
@@ -120,6 +123,7 @@ func _ready() -> void:
 	_states[PlayerFsm.Id.SHOVE] = StateShove.new(self)
 	_states[PlayerFsm.Id.EXECUTE] = StateExecute.new(self)
 	_states[PlayerFsm.Id.CONFESS] = StateConfess.new(self)
+	_states[PlayerFsm.Id.READ] = StateRead.new(self)
 	_states[state_id].enter(state_id)
 	own_body = OwnBody.new()
 	own_body.name = "OwnBody"
@@ -182,7 +186,8 @@ func _physics_process(delta: float) -> void:
 	if state_id == PlayerFsm.Id.DOWN or wounds.dead:
 		ire.withdraw()                                  # a downed or dead player is not offered the Cede
 		avarice.withdraw()
-	var talking: bool = state_id == PlayerFsm.Id.DIALOGUE or state_id == PlayerFsm.Id.CONFESS    # its keys are the talk's or the box's: no weapon, light, bandage or Ire
+	# its keys are the talk's, the box's or the book's: no weapon, light, bandage or Ire
+	var talking: bool = state_id == PlayerFsm.Id.DIALOGUE or state_id == PlayerFsm.Id.CONFESS or state_id == PlayerFsm.Id.READ
 	if state_id != PlayerFsm.Id.DOWN and not talking:
 		if cmd.is_pressed(InputActions.TOGGLE_LIGHT):
 			var held: PlayerLantern = off_hand.held_light()
@@ -219,16 +224,14 @@ func _physics_process(delta: float) -> void:
 		bandage_wanted = true
 	elif not cmd.is_held(InputActions.BANDAGE):
 		bandage_wanted = false
-	if state_id == PlayerFsm.Id.DIALOGUE or state_id == PlayerFsm.Id.CONFESS or state_id == PlayerFsm.Id.RITUAL \
+	if not cmd.is_held(InputActions.BLOCK):
+		guard_spent = false
+	if talking or state_id == PlayerFsm.Id.RITUAL \
 			or state_id == PlayerFsm.Id.INTERACT or not cmd.is_held(InputActions.ATTACK):
 		attack_wanted = false
 	elif cmd.is_pressed(InputActions.ATTACK):
 		attack_wanted = true
-	var may_switch: bool = not ranged.locks_switch() and not talking # the crossbow is winding: no switching (PlayerRanged)
-	if cmd.slot > 0 and may_switch:
-		combat.switch_to(cmd.slot)
-	if cmd.cycle != 0 and may_switch:
-		combat.cycle(cmd.cycle)
+	_switch_weapons(cmd, talking)
 	_let_overlapped_step_out()
 	var next_id: int = _states[state_id].physics_update(delta, cmd)
 	if next_id != PlayerFsm.NO_CHANGE:
@@ -238,6 +241,31 @@ func _physics_process(delta: float) -> void:
 	combat.tick_camera(delta)
 	framing.tick(delta)
 	_sync_state()
+
+
+var _slot_owed: int = 0              # M3-17: a weapon key or the wheel pressed while the book was still leaving the hands
+var _cycle_owed: int = 0
+
+
+func _switch_weapons(cmd: PlayerCommand, talking: bool) -> void:
+	if talking:                           # the keys are the talk's or the book's: nothing is kept
+		_slot_owed = 0
+		_cycle_owed = 0
+		return
+	var slot: int = cmd.slot if cmd.slot > 0 else _slot_owed
+	var cycle: int = cmd.cycle if cmd.cycle != 0 else _cycle_owed
+	if combat.book_in_hands:
+		_slot_owed = slot
+		_cycle_owed = cycle
+		return
+	_slot_owed = 0
+	_cycle_owed = 0
+	if ranged.locks_switch():             # the crossbow is winding: no switching (PlayerRanged)
+		return
+	if slot > 0:
+		combat.switch_to(slot)
+	if cycle != 0:
+		combat.cycle(cycle)
 
 
 ## P3-W: an enemy that is already inside the player (put down there, up out of the ground, got up) is not solid until it has stepped out:
@@ -278,6 +306,8 @@ func _set_walk_through(a: CombatActor, want: bool) -> void:
 ## Asks for a transition. False when the table forbids it or the target refuses.
 func request_state(to_id: int) -> bool:
 	if not PlayerFsm.allowed(state_id, to_id):
+		return false
+	if combat.book_in_hands and BOOK_REFUSES.has(to_id):     # the book is still on its way out of them
 		return false
 	var target: PlayerStateBase = _states[to_id]
 	if not target.can_enter():

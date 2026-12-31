@@ -1,0 +1,64 @@
+{
+ "_comment": "Where the hand put things on the double page. All lengths in cm from the page's left upper corner; north is up. x_knots and z_knots: world metres -> page cm, monotone between them, so east stays east and north stays north, but the village is drawn some four times too large, as everybody does who lives in one. place: size of the drawing, nudge: how far it stands off its true spot. label: where the name begins (align l), ends (r) or has its middle (c), seen from the drawing's foot, and the width at which it breaks. paths: ways the world has no road for yet, in world metres; they follow game-design.md 3 and are drawn as steps.",
+ "page_cm": [15.0, 21.0],
+ "ppc": 80,
+ "x_knots": [[-512, 0.15], [-332, 1.75], [-238, 2.75], [-120, 3.35], [-88, 4.2], [0, 8.6], [90, 13.0], [122, 14.2], [160, 16.6], [236, 18.9], [296, 21.4], [372, 24.6], [512, 29.6]],
+ "z_knots": [[-512, 0.3], [-432, 2.75], [-306, 4.25], [-268, 4.75], [-94, 6.75], [-60, 7.5], [-38, 8.3], [0, 9.95], [22, 11.1], [50, 12.25], [92, 13.85], [118, 14.95], [196, 16.5], [267, 17.85], [357, 18.75], [413, 19.3], [470, 20.0], [512, 20.9]],
+ "name_cm": 0.58,
+ "stone_name_cm": 0.50,
+ "places": {
+  "poi_arrival": {"size": 1.0, "nudge": [0.0, 0.0], "label": [1.50, 0.40, "l", 3.0]},
+  "poi_crossroads": {"size": 0.95, "nudge": [0.78, -0.02], "label": [1.0, -0.28, "l", 3.4]},
+  "poi_gate": {"size": 0.95, "nudge": [0.0, 0.0], "label": [-1.25, 0.05, "r", 2.4]},
+  "poi_inn": {"size": 0.92, "nudge": [0.85, -0.15], "label": [1.35, -0.25, "l", 2.4]},
+  "poi_square": {"size": 0.92, "nudge": [0.0, 0.05], "label": [0.95, 0.05, "l", 3.0]},
+  "poi_church": {"size": 0.95, "nudge": [-0.05, 0.0], "label": [0.18, -2.35, "l", 2.6]},
+  "poi_rectory": {"size": 0.88, "nudge": [0.55, 0.1], "label": [0.85, -0.62, "l", 3.0]},
+  "poi_priest_house": {"size": 0.90, "nudge": [-0.35, 0.1], "label": [-0.40, -2.18, "c", 2.5]},
+  "poi_smith": {"size": 0.93, "nudge": [0.28, 0.50], "label": [0.98, -0.35, "l", 3.0]},
+  "poi_baker": {"size": 0.90, "nudge": [0.12, 0.50], "label": [-0.12, 0.80, "c", 2.6]},
+  "poi_herbalist": {"size": 1.0, "nudge": [-0.05, 0.25], "label": [0.62, 1.0, "c", 3.2]},
+  "poi_housekeeper": {"size": 0.90, "nudge": [-0.25, 0.05], "label": [0.20, 0.62, "c", 2.5]},
+  "poi_hunter": {"size": 1.0, "nudge": [0.0, 0.0], "label": [0.1, 0.75, "c", 4.0]},
+  "poi_plague_cave": {"size": 1.0, "nudge": [0.0, 0.0], "label": [1.45, -0.5, "l", 2.4]},
+  "poi_madman": {"size": 0.95, "nudge": [0.1, 0.0], "label": [1.1, -0.45, "l", 2.4]},
+  "poi_manor": {"size": 1.0, "nudge": [0.80, -0.02], "label": [0.38, 0.80, "c", 5.0]},
+  "poi_barracks": {"size": 0.92, "nudge": [0.36, 0.30], "label": [0.0, 0.82, "c", 3.4]},
+  "poi_miclet_crypt": {"size": 1.0, "nudge": [0.95, 0.38], "label": [-0.35, 0.68, "c", 4.6]},
+  "poi_waterfall": {"size": 0.95, "nudge": [-0.25, 0.02], "label": [1.0, 1.08, "r", 3.4]}
+ },
+ "stones": {
+  "stone_zampa_da_gal": [{"nudge": [0.95, 0.14], "label": [0.80, -0.08, "l", 3.6]}],
+  "stone_manarot": [{"nudge": [-0.38, 0.18], "label": [-0.55, -0.15, "r", 3.4]}],
+  "stone_schena_da_mul": [{"nudge": [-1.05, 0.42], "label": [-0.80, -0.05, "r", 3.6]}],
+  "stone_calcarot": [{"nudge": [-0.05, 0.45], "label": [0.38, -1.14, "l", 2.4]}],
+  "stone_pontirol": [
+   {"nudge": [-0.10, -0.35], "label": [-1.00, 0.10, "r", 2.4]},
+   {"nudge": [0.55, 0.32], "label": [0.42, -0.05, "l", 2.4]},
+   {"nudge": [1.10, 0.30], "label": [0.42, 0.0, "l", 2.4]},
+   {"nudge": [2.15, -0.40], "label": [0.42, 0.0, "l", 2.4]}
+  ]
+ },
+ "rose": [27.55, 2.35, 0.95],
+ "marks": [
+  {"kind": "wrong_house", "at": [4.75, 15.45], "with": "poi_gate"},
+  {"kind": "wrong_way", "at": [12.2, 5.25], "with": "poi_hunter"},
+  {"kind": "graves", "at": [7.95, 5.75], "n": 4, "with": "way_north"},
+  {"kind": "blot", "at": [24.4, 12.3], "d": 0.42, "drops": 9, "wiped": true, "with": "poi_manor"},
+  {"kind": "blot", "at": [6.1, 19.9], "d": 0.16, "drops": 4, "with": "poi_arrival"},
+  {"kind": "blot", "at": [14.15, 19.2], "d": 0.20, "drops": 6, "tail": [28.0, 0.35], "with": "stone_zampa_da_gal"},
+  {"kind": "blot", "at": [2.9, 11.2], "d": 0.13, "drops": 3, "with": "poi_herbalist"},
+  {"kind": "blot", "at": [16.4, 3.5], "d": 0.18, "drops": 5, "with": "poi_hunter"},
+  {"kind": "ravens", "at": [21.6, 14.7], "n": 5, "with": "poi_manor"},
+  {"kind": "dark", "at": [7.95, 2.95], "size": [1.0, 0.55], "with": "poi_plague_cave"},
+  {"kind": "dark", "at": [11.95, 3.25], "size": [0.9, 0.45], "with": "poi_plague_cave"}
+ ],
+ "paths": [
+  {"id": "path_north", "points": [[-17, -50], [-19, -80], [-15, -112], [-22, -150], [-4, -215], [2, -270], [20, -345], [27, -415]]},
+  {"id": "path_hunter", "points": [[2, -270], [60, -248], [122, -262], [180, -236], [240, -262], [282, -264]]},
+  {"id": "path_madman", "points": [[-4, -215], [-50, -228], [-110, -212], [-185, -246], [-262, -248], [-318, -296]]},
+  {"id": "path_manor", "points": [[195, 214], [222, 226], [250, 250], [274, 256]]},
+  {"id": "path_barracks", "points": [[222, 226], [226, 262], [246, 318]]},
+  {"id": "path_crypt", "points": [[346, 258], [366, 280], [388, 318]]}
+ ]
+}

@@ -49,6 +49,7 @@ var last_solid_surface: StringName = &""
 var cue_log: Array[StringName] = []     # the last cues sent, for tests
 var last_hit_at_s: float = -1.0         # seconds from the press to the blow, for tests
 var guarding: bool = false             # BLOCK state: the guard is up
+var book_in_hands: bool = false        # M3-17: the journal is out; the weapon stays drawn by the rules and out of sight
 var riposte_left: float = 0.0          # seconds in which the next blow is a riposte (after a parry)
 var shove_phase: Phase = Phase.NONE    # the shove runs on its own small timeline
 var shove_t: float = 0.0
@@ -177,6 +178,25 @@ func put_away() -> bool:
 	return true
 
 
+## The journal takes both hands (`on`), or gives them back with what was in them (`animate`: raised as a drawn weapon is).
+func hold_book(on: bool, animate: bool = true) -> void:
+	book_in_hands = on
+	_ensure_rig()
+	if on:
+		if ranged != null:
+			ranged.set_down()              # before the model is freed: the string and the bolt hang on it
+		rig.unequip()
+	elif weapon != null and rig.weapon == null:
+		rig.equip(weapon, idle_pose(weapon), animate)
+		if ranged != null:
+			ranged.take_up()
+
+
+## The weapon others see in the player's hand: none while the journal has both hands (M3-17).
+func drawn_weapon() -> WeaponDef:
+	return null if book_in_hands else weapon
+
+
 ## Draws the weapon `id` of the loadout, or puts it away when it is the one in hand.
 func toggle(id: StringName) -> void:
 	if phase != Phase.NONE or scripted_pose_on or (ranged != null and ranged.locks_switch()):
@@ -205,7 +225,8 @@ func equip_slot(index: int) -> void:
 	for id: StringName in weapon.move_ids:
 		_moves_by_id[id] = Content.get_def(id) as MoveDef
 	profile = MeleeProfile.for_weapon(weapon.id)
-	rig.equip(weapon, idle_pose(weapon))
+	if not book_in_hands:             # else it is taken up when the book is away
+		rig.equip(weapon, idle_pose(weapon))
 	phase = Phase.NONE
 	_blend_len = feel.return_idle_s
 	weapon_changed.emit(weapon)
@@ -319,7 +340,7 @@ func move_of(w: WeaponDef, index: int) -> MoveDef:
 
 ## True when a press may start an attack now.
 func can_start() -> bool:
-	return weapon != null and not weapon.move_ids.is_empty() and phase == Phase.NONE and player.stamina.can_spend() and arms_stagger_left <= 0.0
+	return drawn_weapon() != null and not weapon.move_ids.is_empty() and phase == Phase.NONE and player.stamina.can_spend() and arms_stagger_left <= 0.0
 
 
 func direction_of(move_axis: Vector2) -> Dir:
@@ -694,7 +715,7 @@ func idle_tick(delta: float, cmd: PlayerCommand) -> void:
 	riposte_left = maxf(riposte_left - delta, 0.0)
 	if chain_index >= 0 and _since_end > feel.chain_reset_s:
 		chain_index = -1
-	if weapon == null:
+	if weapon == null or book_in_hands:
 		_tick_bare(delta, cmd)
 		return
 	if phase != Phase.NONE:
@@ -740,7 +761,7 @@ func end_scripted_pose() -> void:
 
 
 func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
-	if rig == null or weapon == null:
+	if rig == null or weapon == null or book_in_hands:
 		return
 	if scripted_pose_on:
 		var lv: Vector3 = player.global_transform.basis.inverse() * player.velocity

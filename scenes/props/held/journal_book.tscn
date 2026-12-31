@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/props/held/held_book.gd" id="1_book"]
+[ext_resource type="PackedScene" path="res://assets/forged/held/journal_book.glb" id="2_mesh"]
+[ext_resource type="Script" path="res://scenes/props/held/held_flame.gd" id="3_flame"]
+
+[node name="JournalBook" type="Node3D"]
+script = ExtResource("1_book")
+
+[node name="Book" parent="." instance=ExtResource("2_mesh")]
+
+[node name="Lamp" type="Node3D" parent="."]
+position = Vector3(-0.28, -0.12, -0.03)
+
+[node name="Flame" type="OmniLight3D" parent="Lamp"]
+light_color = Color(0.8509804, 0.5411765, 0.22745098, 1)
+light_energy = 6.0
+light_cull_mask = 4294895615
+shadow_enabled = true
+omni_range = 10.0
+omni_attenuation = 1.6
+script = ExtResource("3_flame")
+base_energy = 6.0
+flicker_hz = 0.0
+
+[node name="Page" type="OmniLight3D" parent="Lamp"]
+light_color = Color(0.9254902, 0.7019608, 0.47450981, 1)
+light_energy = 0.45
+light_cull_mask = 6144
+omni_range = 10.0
+omni_attenuation = 1.6

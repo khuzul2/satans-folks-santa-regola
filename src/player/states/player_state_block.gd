@@ -7,6 +7,10 @@ extends PlayerStateBase
 var age_s: float = 0.0
 
 
+func can_enter() -> bool:
+	return not player.combat.book_in_hands      # no guard with nothing to be seen: a held key brings it up once the hands are back
+
+
 func enter(_from_id: int) -> void:
 	age_s = 0.0
 	player.set_sprinting(false)

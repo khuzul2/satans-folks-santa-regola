@@ -581,7 +581,8 @@ GameState
   run: RunState          sins, last_ceded, marks {id: stage}, standing_hundredths, shadow_points, shadow_start,
                          deed_counts {"deed_id:subject_id": n}, deed_last {same key: absolute hours}, cap_totals {group: points}, murder_ire_day,
                          truths_found, truths_spoken, formula_halves, flags, village_fear, scapegoated,
-                         temptation_ready_at, temptations_today, effects [{id, ends_at}], ending
+                         temptation_ready_at, temptations_today, effects [{id, ends_at}], ending,
+                         places_seen {poi: day}, day_notes [{day, kind, id}], truth_elder {truth: npc}
   player: PlayerState    position, yaw, wound_points, bleed_out_left_s, infected, bandage_charge,
                          stamina, items, equipped, coatings, pennies, blood, rent_paid_until
   time: TimeState        day, hour, weather, weather_until, held_by
@@ -610,6 +611,8 @@ GameState
 **Rumours and the name (studio/talk/plan.md, step 5).** `Rumours` (a child of `GameMain`) brings deeds, bells and days to `RunState.rumours`, `known_as` and `rumour_told_day`; its statics serve a talk without a scene, `SmallTalk` (a rumour in place of a line, the name in a greeting, no greeting from a victim who knows), `Shop` (the victim's prices) and the character page. `RumourRules` (pure) decides growth, tracing, what is heard and the name. Words: `content_src/rumours.json`, compiled with the talks to `content/dialogue/rumours.tres` (`RumoursDef`) and `content_src/text/rumours.csv`; numbers in `content/rules/rumours.tres`. The new save fields are left out while empty.
 
 **Full talks and Truths (step 3).** Ten people have talks. `CondTruth.any` with `among` (the builder writes the Truths the talk speaks) opens the row that leads to a `hear` fork, whose lines carry `speak_truth`. A Truth's `second_source_id` may be a place of `pois.json`.
+
+**The journal (M3-17, game-design.md 14).** `Journal` (`src/social/`, the last such child of `GameMain`) looks a few times a second and hears `actor_died`, `truth_spoken` and `day_started`; it writes `RunState.places_seen`, `day_notes` and `truth_elder` (left out while empty), never in the yard or a dream. `JournalRules` (pure) decides what the pages hold; `Journal.pages()` and `Journal.places()` give it to the UI in words, `Journal.changed` says that something new was written. Words and conditions: `content_src/journal.json`, built by `tools/validate/build_journal.tscn` into `content/journal/journal.tres` (`JournalDef`) and `content_src/text/journal.csv`; numbers in `content/rules/journal.tres`. A key person's death that the player cannot know of is written once their body is seen, or the next day. Until then no page, lead or notice reads as if it had happened (`Journal._facts()`).
 
 **Small talk (step 5).** `SmallTalk` (a child of `GameMain`) speaks for who has no talk of their own, on a press or in greeting a passer-by: `SmallTalkRules` (pure) picks a `SmallTalkLine` of `SmallTalkDef` (`content/dialogue/small_talk.tres`), `Bus.line_said` shows it, `VillagerBrain.heed_left_s` stands the speaker still. Numbers in `content/rules/small_talk.tres`; nothing is saved.
 

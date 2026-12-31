@@ -39,3 +39,5 @@ python tools/gd.py capture filmstrip --out captures/x --scene=res://rig.tscn --a
 `window_look` (GLASS-1): single houses, the inn, the smithy and the church seen through their windows, near and far, by day and at night, without the rest of the game. Views in `window_look.json`; `--only=row1,baker_peek` keeps the shots whose name starts so.
 
 `face_film`: villagers whose faces move, close up in the combat arena: films (`--shot=calm,hit,flee,death`, with `--fov=18` the face alone) or held expressions (`--shot=stills --moves=rest,scream --yaw=0,40`), for one person or several (`--id=en_folk_priest,en_folk_smith`).
+
+`journal_pages_capture` (M3-17): the playable journal read by the real player at the square: `--shots=first,dark,truths,stories,notes,people,map,days,night`; `--film=1` (with `--fixed-fps 15`) writes frame_####.jpg of opening, reading, turning, the map inking and closing; `--cheap=1 --settle=N` for a software renderer.

@@ -63,7 +63,8 @@ func _on_wounded(_points: int, _tier: Enums.WoundTier) -> void:
 func _physics_process(delta: float) -> void:
 	if player == null or player.camera == null:
 		return
-	if player.state_id == PlayerFsm.Id.DIALOGUE or player.state_id == PlayerFsm.Id.CONFESS:      # in the box the use key leaves
+	if player.state_id == PlayerFsm.Id.DIALOGUE or player.state_id == PlayerFsm.Id.CONFESS \
+			or player.state_id == PlayerFsm.Id.READ:      # in the box the use key leaves, over the journal it turns a page
 		_talked = true
 		interrupt()
 		_set_focus(null)

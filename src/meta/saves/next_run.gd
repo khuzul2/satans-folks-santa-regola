@@ -33,6 +33,8 @@ static func make(old: GameState, start_hour: float) -> GameState:
 			out.world.doors[door] = Enums.DoorState.CLOSED
 	out.player.rent_paid_until += out.time.day           # as many nights paid ahead as in a first run
 	out.world.containers = world.containers
+	for own: StringName in ChestRules.OWN:               # what a player put by goes with them (game-design.md 11)
+		out.world.containers.erase(own)
 	out.world.seal_chains_left = world.seal_chains_left
 	out.world.next_evidence_id = world.next_evidence_id
 	out.miclet.dead = old.miclet.dead

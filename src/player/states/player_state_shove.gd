@@ -5,7 +5,7 @@ extends PlayerStateBase
 
 
 func can_enter() -> bool:
-	return player.stamina.can_spend()
+	return player.stamina.can_spend() and not player.combat.book_in_hands
 
 
 func enter(_from_id: int) -> void:

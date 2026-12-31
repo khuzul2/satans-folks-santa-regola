@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" load_steps=6 format=3]
+
+[ext_resource type="Shader" path="res://shaders/held_page.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_held_page/albedo.webp" id="2"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_held_page/normal.webp" id="3"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_held_page/surface.webp" id="4"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_held_page/press.webp" id="5"]
+
+[resource]
+resource_name = "held_page"
+shader = ExtResource("1")
+shader_parameter/paper_albedo = ExtResource("2")
+shader_parameter/paper_normal = ExtResource("3")
+shader_parameter/paper_surface = ExtResource("4")
+shader_parameter/press_tex = ExtResource("5")
