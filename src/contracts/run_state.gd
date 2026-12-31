@@ -54,6 +54,12 @@ var regola: Dictionary = {}                          # the Regola (studio/talk/p
 var places_seen: Dictionary[StringName, int] = {}    # POI id -> the day the player first stood there
 var day_notes: Array[Dictionary] = []                # oldest first: {"day", "kind", "id"} (JournalRules)
 var truth_elder: Dictionary[StringName, StringName] = {}    # truth -> whom it was spoken to
+# potions and rituals (studio/craft/plan.md), written by Craft and Rites
+var recipes: Array[StringName] = []                  # recipes known (rec_)
+var picked: Dictionary[StringName, int] = {}         # plant spot -> the day it was cut
+var last_rite: Dictionary = {}                       # {"id", "x", "y", "z", "at", "ok"}; {} = none yet
+var sleeping_house: StringName = &""                 # R1: the home (plc_home_...) that sleeps...
+var sleeping_until: float = -1.0                     # ...until this absolute in-game hour
 
 
 func to_dict() -> Dictionary:
@@ -128,7 +134,20 @@ func to_dict() -> Dictionary:
 	if not regola.is_empty():
 		out["regola"] = regola.duplicate(true)
 	_journal_to(out)
+	_craft_to(out)
 	return out
+
+
+func _craft_to(out: Dictionary) -> void:
+	if not recipes.is_empty():
+		out["recipes"] = JsonUtil.names_to_array(recipes)
+	if not picked.is_empty():
+		out["picked"] = JsonUtil.int_dict_to_json(picked)
+	if not last_rite.is_empty():
+		out["last_rite"] = last_rite.duplicate()
+	if sleeping_house != &"":
+		out["sleeping_house"] = String(sleeping_house)
+		out["sleeping_until"] = sleeping_until
 
 
 func _journal_to(out: Dictionary) -> void:
@@ -252,4 +271,12 @@ static func from_dict(d: Dictionary) -> RunState:
 	var elders: Dictionary = JsonUtil.get_dict(d, "truth_elder")
 	for k: Variant in elders:
 		out.truth_elder[StringName(str(k))] = StringName(str(elders[k]))
+	out.recipes = JsonUtil.names_from_array(JsonUtil.get_array(d, "recipes"))
+	out.picked = JsonUtil.int_dict_from_json(JsonUtil.get_dict(d, "picked"))
+	var rite: Dictionary = JsonUtil.get_dict(d, "last_rite")
+	if not rite.is_empty():
+		out.last_rite = {"id": JsonUtil.get_string(rite, "id"), "x": JsonUtil.get_float(rite, "x"), "y": JsonUtil.get_float(rite, "y"),
+				"z": JsonUtil.get_float(rite, "z"), "at": JsonUtil.get_float(rite, "at"), "ok": JsonUtil.get_bool(rite, "ok")}
+	out.sleeping_house = StringName(str(d.get("sleeping_house", "")))
+	out.sleeping_until = JsonUtil.get_float(d, "sleeping_until", -1.0)
 	return out

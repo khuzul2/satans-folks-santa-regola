@@ -2,13 +2,13 @@ class_name PlayerFsm
 extends RefCounted
 ## State ids and the one transition table of the player (architecture.md 6.3).
 
-enum Id { FREE, ATTACK, BLOCK, STAGGER, DODGE, AIM, BANDAGE, INTERACT, DIALOGUE, RITUAL, DOWN, SHOVE, EXECUTE, CONFESS, READ }
+enum Id { FREE, ATTACK, BLOCK, STAGGER, DODGE, AIM, BANDAGE, INTERACT, DIALOGUE, RITUAL, DOWN, SHOVE, EXECUTE, CONFESS, READ, BREW }
 
 const NO_CHANGE: int = -1
 
 ## from -> allowed targets. Entering a state that is not listed is refused.
 const TABLE: Dictionary = {
-	Id.FREE: [Id.SHOVE, Id.ATTACK, Id.BLOCK, Id.STAGGER, Id.DODGE, Id.AIM, Id.BANDAGE, Id.INTERACT, Id.DIALOGUE, Id.RITUAL, Id.DOWN, Id.EXECUTE, Id.CONFESS, Id.READ],
+	Id.FREE: [Id.SHOVE, Id.ATTACK, Id.BLOCK, Id.STAGGER, Id.DODGE, Id.AIM, Id.BANDAGE, Id.INTERACT, Id.DIALOGUE, Id.RITUAL, Id.DOWN, Id.EXECUTE, Id.CONFESS, Id.READ, Id.BREW],
 	Id.ATTACK: [Id.SHOVE, Id.FREE, Id.ATTACK, Id.BLOCK, Id.DODGE, Id.STAGGER, Id.DOWN, Id.EXECUTE],
 	Id.BLOCK: [Id.SHOVE, Id.FREE, Id.ATTACK, Id.DODGE, Id.STAGGER, Id.DOWN, Id.EXECUTE],
 	Id.STAGGER: [Id.FREE, Id.BLOCK, Id.DODGE, Id.DOWN],
@@ -23,6 +23,7 @@ const TABLE: Dictionary = {
 	Id.EXECUTE: [Id.FREE, Id.DOWN],
 	Id.CONFESS: [Id.FREE, Id.DIALOGUE, Id.DOWN],
 	Id.READ: [Id.FREE, Id.STAGGER, Id.DIALOGUE, Id.CONFESS, Id.DOWN],
+	Id.BREW: [Id.FREE, Id.STAGGER, Id.DOWN],
 }
 
 

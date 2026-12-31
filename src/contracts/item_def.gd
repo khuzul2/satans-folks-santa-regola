@@ -10,3 +10,5 @@ extends Resource
 @export var model: PackedScene
 @export var trades: Array[StringName] = []           # merchant trades that buy it, e.g. &"smith"
 @export var worn_slot: StringName = &""              # &"head", &"hands", &"feet" or empty
+@export var use_kind: StringName = &""               # &"coat", &"dress", &"drink" or empty: what "Use" on the character page does
+@export var use_amount: int = 0                      # coat: hits; drink: seconds

@@ -124,6 +124,7 @@ func _ready() -> void:
 	_states[PlayerFsm.Id.EXECUTE] = StateExecute.new(self)
 	_states[PlayerFsm.Id.CONFESS] = StateConfess.new(self)
 	_states[PlayerFsm.Id.READ] = StateRead.new(self)
+	_states[PlayerFsm.Id.BREW] = StateBrew.new(self)
 	_states[state_id].enter(state_id)
 	own_body = OwnBody.new()
 	own_body.name = "OwnBody"

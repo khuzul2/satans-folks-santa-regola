@@ -12,6 +12,9 @@ var stamina: float = 100.0                           # BALANCE (GD combat stamin
 var items: Dictionary[StringName, int] = {}          # item id -> count
 var equipped: Dictionary[StringName, StringName] = {}   # slot -> item id; slots: weapon, offhand, head, hands, feet
 var coatings: Dictionary[StringName, int] = {}       # weapon id -> charges of coating
+var coating_kind: Dictionary[StringName, StringName] = {}   # weapon id -> the item that coats it (its charges: coatings)
+var weak: Dictionary[StringName, int] = {}           # item id -> how many of those carried were brewed with a missed step
+var dressed: bool = false                            # a poultice stops the drips and the trail until the next wound
 var pennies: int = 12                               # BALANCE (GD 15 economy): Game.new_game sets it from economy.tres start_pennies
 var blood: float = 0.0                               # seconds of blood left on skin and steel
 var lantern_lit: bool = true                         # the left-hand lantern burns (PM1-02); a new game starts lit
@@ -22,7 +25,7 @@ func to_dict() -> Dictionary:
 	var eq: Dictionary = {}
 	for k: StringName in equipped:
 		eq[String(k)] = String(equipped[k])
-	return {
+	var out: Dictionary = {
 		"position": JsonUtil.from_vec3(position),
 		"yaw": yaw,
 		"wound_points": wound_points,
@@ -38,6 +41,16 @@ func to_dict() -> Dictionary:
 		"rent_paid_until": rent_paid_until,
 		"lantern_lit": lantern_lit,
 	}
+	if not coating_kind.is_empty():                   # each only when there is something: saves stay as they were
+		var kinds: Dictionary = {}
+		for k: StringName in coating_kind:
+			kinds[String(k)] = String(coating_kind[k])
+		out["coating_kind"] = kinds
+	if not weak.is_empty():
+		out["weak"] = JsonUtil.int_dict_to_json(weak)
+	if dressed:
+		out["dressed"] = true
+	return out
 
 
 static func from_dict(d: Dictionary) -> PlayerState:
@@ -54,6 +67,11 @@ static func from_dict(d: Dictionary) -> PlayerState:
 	for k: Variant in eq:
 		out.equipped[StringName(str(k))] = StringName(str(eq[k]))
 	out.coatings = JsonUtil.int_dict_from_json(JsonUtil.get_dict(d, "coatings"))
+	var kinds: Dictionary = JsonUtil.get_dict(d, "coating_kind")
+	for k: Variant in kinds:
+		out.coating_kind[StringName(str(k))] = StringName(str(kinds[k]))
+	out.weak = JsonUtil.int_dict_from_json(JsonUtil.get_dict(d, "weak"))
+	out.dressed = JsonUtil.get_bool(d, "dressed")
 	out.pennies = JsonUtil.get_int(d, "pennies", 12)
 	out.blood = JsonUtil.get_float(d, "blood")
 	out.rent_paid_until = JsonUtil.get_int(d, "rent_paid_until", 2)
