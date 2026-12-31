@@ -65,3 +65,23 @@ Hemlock on a living enemy: the first poisoned hit slows (as a hurt leg does), th
 | CR-3 | SYSTEMS | Gifts at waking, mandrake, circle, chant, botch, the sleeping house |
 | CR-4 | FORGE | Things on the bench and in the hands, the pulled mandrake, the scratched circle, plants, hand poses, woodcut pictures |
 | CR-5 | review | Code, look, one played evening |
+
+## 4. The things, by name (CR-4 makes them, CR-1 to CR-3 use them)
+
+Scenes in `scenes/props/craft/`, origin at the foot, +Y up, metres, front to +Z. Named child nodes are moved by code.
+
+| Scene | What | Named nodes |
+|---|---|---|
+| `mortar.tscn` | Stone mortar, wooden pestle | `Pestle` (origin at its foot, in the bowl), `Grist` (what is ground; its shader takes `fineness` 0..1 and `tint`) |
+| `coals_dish.tscn` | Iron dish of coals on three feet | `Coals` (shader `glow` 0..1), `PanSeat` |
+| `brew_pan.tscn` | Small copper pan with a long handle | `Handle` (grip frame), `Liquid` (shader `fill`, `simmer` 0..1, `tint`), `Lip` |
+| `vial.tscn` | Greenish glass vial with a scratched line, cork beside it | `Liquid` (shader `fill`, `tint`), `Mouth`, `Cork` |
+| `paste_pot.tscn` | Small clay pot for paste, linen lid | `Fill` (shader `fill`, `tint`), `Mouth` |
+| `recipe_leaf.tscn` | Stained leaf of paper on the bench | |
+| `plant_hemlock.tscn`, `plant_yarrow.tscn`, `plant_dew_herb.tscn` | A stand of each, about 0.4 to 1.1 m | `Whole`, `Cut` (what is left after cutting) |
+| `mandrake_root.tscn` | The pulled root, a small crooked man with earth on it, 0.28 m | `Grip` |
+| `corpse_candle.tscn` | The corpse-tallow candle that stands on the circle, yellow grey, 0.2 m | `Wick` |
+| `rite_circle.tscn` | Ring of 1.5 m radius scratched into mud with two inner marks | `Ring` (shader `drawn` 0..1), `Seat1`, `Seat2` |
+
+Hand poses in the first-person pose table: `pestle`, `pan_handle`, `vial_hold`, `pinch`, `cup_flame`, `dig`, `pull`. Pictures in `assets/ui/icons/`: `ing_beeswax`, `ing_honey`, `ing_yarrow`, `ing_hemlock`, `ing_dew_herb`, `ing_mandrake`, `ing_candle`, `alc_silver_wax`, `alc_hemlock`, `alc_poultice`, `alc_tincture`.
+Hemlock, honey and the like are the names on the page; nothing in the texts is a real instruction for making a poison.
