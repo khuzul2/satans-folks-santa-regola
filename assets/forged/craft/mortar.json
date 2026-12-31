@@ -18,8 +18,9 @@
   },
   "budget_triangles": 24000,
   "builder": "tools/forge/craft/craft.py",
-  "bytes": 585876,
+  "bytes": 585976,
   "markers": {
+    "Hold": "the other hand on the wall (pose mortar_hold)",
     "Pestle rests leaning": "0.60 rad towards (0.8, 0, -0.6); upright for the work: its own +Y up",
     "Pestle/Grip": "where the fist closes, on its own +Y"
   },

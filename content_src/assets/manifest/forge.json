@@ -4374,6 +4374,18 @@
       ]
     },
     {
+      "id": "craft_grips",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "How the first-person hands hold the bench's things, the root and the flame: the report of the fit; the poses themselves are rows of assets/forged/fp_arms/fp_arms_poses.json",
+      "script": "tools/forge/craft/grips.py",
+      "recipe": "python3 tools/forge/craft/grips.py, after craft.py and root.py",
+      "source_material": "Every shape and stroke built or drawn by the scripts; no third-party material",
+      "files": [
+        "assets/forged/craft/grips.json"
+      ]
+    },
+    {
       "id": "craft_mandrake",
       "source": "made",
       "source_licence": "CC0",

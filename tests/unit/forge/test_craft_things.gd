@@ -8,7 +8,7 @@ const BUDGET: int = 24000                         # a held thing of art-directio
 const HERBS: Array[String] = ["plant_hemlock", "plant_yarrow", "plant_dew_herb"]
 ## Scene: its nodes; behind a slash the shader values a node takes.
 const NODES: Dictionary[String, Array] = {
-	"mortar": ["Pestle", "Pestle/Grip", "Grist:fineness,tint"],
+	"mortar": ["Pestle", "Pestle/Grip", "Grist:fineness,tint", "Hold"],
 	"coals_dish": ["Coals:glow", "PanSeat"],
 	"brew_pan": ["Handle", "Liquid:fill,simmer,tint", "Lip"],
 	"vial": ["Liquid:fill,tint", "Mouth", "Cork"],

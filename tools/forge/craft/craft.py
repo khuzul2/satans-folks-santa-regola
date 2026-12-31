@@ -183,6 +183,7 @@ def build_mortar() -> None:
     at, basis = lean_of_pestle()
     g.mesh("Pestle", [surface(two, "craft_mortar")], at=at, basis=basis)
     g.node("Grip", (0, sh.PESTLE_GRIP, 0), parent="Pestle")
+    g.node("Hold", (-0.0738, 0.080, 0), np.stack([(0, 0, 1), (0, 1, 0), (-1, 0, 0)], 1))
     P, C, U, F = sh.grist()
     n = np.zeros_like(P)
     c = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])
@@ -191,7 +192,7 @@ def build_mortar() -> None:
     n /= np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
     g.mesh("Grist", [{"v": P, "n": n, "uv": U, "colour": C, "f": F, "material": "craft_grist"}])
     finish(g, "mortar", {**mat("mortar"), "craft_grist": "res://assets/forged/materials/craft/mat_craft_grist.tres"}, 24000,
-           {"Pestle/Grip": "where the fist closes, on its own +Y", "Pestle rests leaning": "0.60 rad towards (0.8, 0, -0.6); upright for the work: its own +Y up"})
+           {"Pestle/Grip": "where the fist closes, on its own +Y", "Hold": "the other hand on the wall (pose mortar_hold)", "Pestle rests leaning": "0.60 rad towards (0.8, 0, -0.6); upright for the work: its own +Y up"})
 
 
 def heat_of(P, N, F, parts) -> np.ndarray:

@@ -331,17 +331,22 @@ def make_root() -> dict:
 def pulled(s: dict) -> None:
     p = Plant(71, 9.0)                                                    # nothing of it moves in the wind
     threads(p, s["v"], s["n"], 90)
-    # his hair: the plant's leaves gone limp, falling back over his head
+    # his hair: the stalks of the leaves, crushed together where the fist pulled, and the leaves gone limp above it
     rng = p.rng
     w = 0.3
-    for k in range(9):
-        w += 2.4 + rng.normal(0, 0.2)
+    for k in range(12):
+        w += 2.4 + rng.normal(0, 0.15)
         o = out_at(w)
-        rise = math.radians(rng.uniform(25, 65))
+        r = 0.0098 * math.sqrt((k + 0.5) / 12)
+        lean = np.array([0.0006 * k - 0.003, 0, 0.002])
+        at = np.array([0.005, 0.0, -0.002])
+        path = [at + o * 0.0045 + UP * 0.249, at + o * r * 0.95 + UP * 0.263, at + o * r + UP * 0.300, at + o * r * 0.98 + lean * 0.6 + UP * 0.335, at + o * (r + 0.004) + lean + UP * rng.uniform(0.341, 0.352)]
+        p.tube(path, [0.0036, 0.0031, 0.0026, 0.0023, 0.0019], "petiole", 6, rng.uniform(0.30, 0.46), [0.30, 0.5, 0.7, 0.8, 0.9])
+        rise = math.radians(rng.uniform(8, 62))
+        d = unit(o * math.cos(rise) + UP * math.sin(rise) - np.array([0, 0, 0.18]))
         name = rng.choice(["mandrake_b", "mandrake_limp", "mandrake_limp", "mandrake_a"])
-        d = unit(o * math.cos(rise) + UP * math.sin(rise) - np.array([0, 0, 0.25]))
-        p.blade(name, np.array([0.005, 0.256, -0.002]) + o * 0.007, d, unit(UP * math.cos(rise) - o * math.sin(rise)), rng.uniform(0.095, 0.150), bend=rng.uniform(0.7, 1.5), cup=rng.uniform(0.3, 0.7),
-                twist=rng.normal(0, 0.8), wave=0.22, tone=rng.uniform(0.36, 0.56), rows=9, across=6, inner=0.30, wide=0.72, curl=0.3)
+        p.blade(name, np.array(path[-1]) - UP * 0.004, d, unit(UP * math.cos(rise) - o * math.sin(rise)), rng.uniform(0.085, 0.138), bend=rng.uniform(1.1, 2.1), cup=rng.uniform(0.3, 0.7),
+                twist=rng.normal(0, 0.8), wave=0.22, tone=rng.uniform(0.34, 0.54), rows=9, across=6, inner=0.45, wide=0.80, curl=0.2)
     more = p.surfaces()
     back = -min(s["v"][:, 2].min(), 0) - 0.0030                            # he lies a little in the mud
     g = Glb("MandrakeRoot")
@@ -352,11 +357,10 @@ def pulled(s: dict) -> None:
         leaves.append(q)
     g.mesh("Root", [laid(s, back, 0.125)])
     g.mesh("Leaves", leaves)
-    # the fist closes round his neck and chest, thumb to his head: Y along him to his crown, Z out of the back of the hand
-    at = np.array([0.0, 0.176, 0.002]) @ LIE.T + (0, back, 0.125)
+    # the fist closes round the stalks over his head, his face to whoever holds him in the right hand: Y along him, away from his crown, Z out of the back of the hand
+    at = np.array([0.005, 0.303, -0.002]) @ LIE.T + (0, back, 0.125)
     y = np.array([0, 0, -1.0])
-    z = np.array([0.35, 0.94, 0])
-    z = unit(z - y * (z @ y))
+    z = unit(np.array([0.97, -0.25, 0]))
     g.node("Grip", at, np.stack([np.cross(y, z), y, z], 1))
     finish(g, "mandrake_root", {**craft.mat("mandrake"), **USE}, 24000, {"Grip": at.round(4).tolist(), "lies": "on his back, face +Y, feet +Z, the middle of his body at the origin"}, "root.py")
 

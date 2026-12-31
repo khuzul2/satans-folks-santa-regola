@@ -23,6 +23,7 @@ const NEAR: Dictionary[String, Array] = {
 var _field: HeightField
 var _things: Dictionary[String, Node3D] = {}
 var _candle: OmniLight3D
+var _arms: FpArms
 
 
 func _build_scene() -> void:
@@ -45,6 +46,10 @@ func _run_shots() -> void:
 
 
 func _clear() -> void:
+	if _arms != null:
+		camera.remove_child(_arms)
+		_arms.queue_free()
+		_arms = null
 	for n: Node in world_root.get_children():
 		world_root.remove_child(n)
 		n.queue_free()
@@ -246,3 +251,122 @@ func _shot_mandrake_dug() -> void:
 func _shot_mandrake_noon() -> void:
 	apply_hour(12.0)
 	_mandrake("Whole", Vector3(0.2, 0.75, 0.85))
+
+
+# --- the hands ------------------------------------------------------------------------------------------------------------------
+
+## The player's arms before the camera; {side: [pose, the handle frame in the world]}. A side that is not named hangs out of the picture.
+func _hands(wanted: Dictionary[StringName, Array]) -> void:
+	_arms = FpArms.new()
+	camera.add_child(_arms)
+	_arms.setup(load(FpRig.FEEL_PATH) as CombatFeel)
+	for s: StringName in FpArms.SIDES:
+		if not wanted.has(s):
+			_arms.set_arm_shown(s, false)
+			continue
+		var pose: StringName = wanted[s][0]
+		var frame: Transform3D = wanted[s][1]
+		_arms.set_pose(s, pose)
+		_arms.advance(5.0)
+		var pole: Vector3 = camera.global_basis * (_arms.feel.pole_right if s == &"r" else _arms.feel.pole_left)
+		var side: FpArms.ArmSide = _arms.aim_frame(s, frame, _arms.wrist_pole(s, frame, pole))
+		print("[CRAFT] %s %s gap %.1f mm, wrist out of its range %.0f deg" % [pose, s, side.grip_gap * 1000.0, _wrist_excess(s, frame, pole)])
+
+
+func _wrist_excess(s: StringName, frame: Transform3D, pole: Vector3) -> float:
+	var side: FpArms.ArmSide = _arms.sides[s]
+	var inv: Transform3D = _arms.skeleton.global_transform.affine_inverse()
+	var want: Transform3D = Transform3D(inv.basis.orthonormalized() * frame.basis.orthonormalized(), inv * frame.origin) * side.socket.affine_inverse()
+	var up: Vector3 = (inv.basis * _arms.global_transform.basis.y).normalized()
+	var swung: float = FpWrist.best_swivel(side.rest_upper.origin, want.origin, side.upper_len, side.lower_len, inv.basis * pole, _arms.feel.reach_margin, want.basis, FpWrist.hand_axes(side), up)
+	return rad_to_deg(absf(swung))
+
+
+static func _frame(at: Vector3, along: Vector3, back: Vector3) -> Transform3D:
+	var y: Vector3 = along.normalized()
+	var z: Vector3 = (back - y * back.dot(y)).normalized()
+	return Transform3D(Basis(y.cross(z), y, z), at)
+
+
+func _part(thing: String, part: String) -> Node3D:
+	return _things[thing].find_child(part, true, false) as Node3D
+
+
+## Where the brewer's eye is over the bench.
+func _brewer(to: Vector3 = Vector3(0.0, 0.06, 0.0)) -> void:
+	var from: Vector3 = Vector3(0.0, 0.5, 0.42)
+	if arg("near", "0") == "1":
+		from = Vector3(-0.02, 0.30, 0.30)
+	point_camera(Vector3(0.0, 30.0, 0.0) + from, Vector3(0.0, 30.0, 0.0) + to, 62.0)
+
+
+func _shot_pose_pestle() -> void:
+	_bench("bench")
+	var mortar: Node3D = _things["mortar"]
+	mortar.position += Vector3(0.21, 0.0, 0.05)
+	mortar.rotation = Vector3.ZERO
+	var coals: Node3D = _things["coals_dish"]
+	coals.position += Vector3(0.24, 0.0, -0.08)
+	(_things["brew_pan"] as Node3D).position = Vector3(0.0, 0.0, 0.0)
+	var pestle: Node3D = _part("mortar", "Pestle")
+	pestle.transform = Transform3D(Basis(Vector3(0.3, 0.0, -1.0).normalized(), deg_to_rad(14.0)), Vector3(0.012, 0.045, 0.006))
+	_brewer(Vector3(0.02, 0.08, 0.04))
+	var grip: Transform3D = _part("mortar", "Grip").global_transform
+	_hands({&"r": [&"pestle", _frame(grip.origin, grip.basis.y, Vector3(1.0, 0.0, 0.45))], &"l": [&"mortar_hold", _part("mortar", "Hold").global_transform]})
+
+
+func _shot_pose_pan_handle() -> void:
+	_bench("bench")
+	_brewer(Vector3(0.05, 0.08, 0.04))
+	_hands({&"r": [&"pan_handle", _part("brew_pan", "Handle").global_transform]})
+
+
+func _shot_pose_vial_hold() -> void:
+	_bench("bench")
+	var vial: Node3D = _things["vial"]
+	vial.position = Vector3(-0.09, 30.0, 0.07)
+	var pan: Node3D = _things["brew_pan"]
+	pan.transform = Transform3D(Basis(Vector3.BACK, deg_to_rad(38.0)), Vector3(0.0, 30.0, 0.0))
+	pan.position += _part("vial", "Mouth").global_position + Vector3(0.0, 0.02, 0.0) - _part("brew_pan", "Lip").global_position
+	_part("coals_dish", "Coals").get_parent_node_3d().position.x += 0.14
+	_brewer(Vector3(-0.03, 0.08, 0.06))
+	_hands({&"r": [&"pan_handle", _part("brew_pan", "Handle").global_transform],
+			&"l": [&"vial_hold", _frame(vial.global_position + Vector3(0.0, 0.044, 0.0), Vector3.UP, Vector3(-1.0, 0.0, 0.5))]})
+
+
+func _shot_pose_pinch() -> void:
+	_bench("bench")
+	(_things["brew_pan"] as Node3D).position = Vector3.ZERO
+	(_things["mortar"] as Node3D).position += Vector3(0.21, 0.0, 0.05)
+	(_things["coals_dish"] as Node3D).position += Vector3(0.24, 0.0, -0.08)
+	_brewer(Vector3(0.02, 0.10, 0.04))
+	var at: Vector3 = Vector3(0.06, 30.20, 0.07)
+	var sprig: Node3D = _thing("plant_yarrow", at - Vector3(0.0, 0.10, 0.0))
+	sprig.scale = Vector3.ONE * 0.35
+	_hands({&"r": [&"pinch", _frame(at, Vector3(-0.2, 1.0, -0.1), Vector3(0.8, 0.5, 0.6))]})
+
+
+func _shot_pose_cup_flame() -> void:
+	_rite(1.0, true)
+	var candle: Node3D = _things["corpse_candle"]
+	var flame: Vector3 = _part("corpse_candle", "Wick").global_position + Vector3(0.0, 0.028, 0.0)
+	point_camera(candle.global_position + Vector3(0.02, 0.62, 0.42), candle.global_position + Vector3(0.0, 0.16, 0.0), 68.0)
+	_hands({&"l": [&"cup_flame", _frame(flame, Vector3(0.1, 1.0, 0.1), Vector3(-1.0, 0.15, -0.25))]})
+
+
+func _shot_pose_dig() -> void:
+	apply_hour(arg("hour", "23").to_float())
+	_mandrake("Whole", Vector3(0.0, 0.75, 0.42))
+	var at: Vector3 = (world_root.find_child("Mandrake", true, false) as Node3D).global_position
+	_hands({&"r": [&"dig", _frame(at + Vector3(0.085, 0.025, 0.05), Vector3(-0.8, -0.1, -0.6), Vector3(0.35, 0.75, 0.55))],
+			&"l": [&"dig", _frame(at + Vector3(-0.085, 0.030, 0.03), Vector3(0.8, -0.1, -0.6), Vector3(-0.35, 0.75, 0.55))]})
+
+
+func _shot_pose_pull() -> void:
+	apply_hour(arg("hour", "23").to_float())
+	var here: Vector3 = _valley(Vector2(0.0, 196.0), ["poi_crossroads"])
+	point_camera(here + Vector3(0.0, 1.55, 1.2), here + Vector3(0.0, 1.05, 0.0), 68.0)
+	var root: Node3D = _thing("mandrake_root", Vector3.ZERO)
+	var want: Transform3D = _frame(camera.global_transform * Vector3(0.08, 0.02, -0.44), Vector3(0.05, 1.0, 0.0), Vector3(1.0, 0.0, -0.3))
+	root.global_transform = want * _part("mandrake_root", "Grip").transform.affine_inverse()
+	_hands({&"r": [&"pull", want]})
