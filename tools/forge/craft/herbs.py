@@ -355,7 +355,7 @@ def round_leaf(p: Plant, name: str, foot, face, big: float, funnel: float, tone:
     for k in range(lobes):
         for j in range(3):
             w = -span / 2 + span * (k + (j + 0.5) / 3) / lobes + rng.normal(0, 0.02)
-            if rng.random() < 0.72:
+            if rng.random() < 0.45:
                 r = edge_of(name, w)
                 if r > 0.2:
                     size = rng.uniform(0.0007, 0.0014)

@@ -29,7 +29,7 @@ void vertex() {
 void fragment() {
 	vec3 a = texture(albedo_tex, UV).rgb;
 	float grey = dot(a, vec3(0.299, 0.587, 0.114));                  // 0.14 clean, 0.02 a hair or soot
-	ALBEDO = a * tint * mix(0.35, 1.05, smoothstep(0.03, 0.17, grey));
+	ALBEDO = a * tint * mix(0.50, 1.05, smoothstep(0.010, 0.11, grey));
 	NORMAL_MAP = texture(normal_tex, UV).xyz;
 	ROUGHNESS = texture(roughness_tex, UV).r;
 	SPECULAR = 0.30;
