@@ -35,6 +35,8 @@ var _time_s: float = 0.0
 func _begin() -> void:
 	var gates: Array[Vector3] = director.gates()
 	var centre: Vector3 = gates[0] if not gates.is_empty() else director.player.global_position + Vector3(0.0, 0.0, -20.0)
+	if not director.ground.makes_do() and not marks.is_empty():
+		centre = marks[0]                 # real ground: where the first mark is seen, not at a gate 35 m off among the trees
 	var to: Vector3 = centre - director.player.global_position
 	to.y = 0.0
 	var perp: Vector3 = Vector3(to.z, 0.0, -to.x).normalized() if to.length() > 0.1 else Vector3.RIGHT

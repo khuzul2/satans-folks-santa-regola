@@ -452,7 +452,7 @@ func test_the_signs_stand_where_they_are_seen() -> void:
 	_put_player(Vector3(0.0, HeightField.shared().height_at(0.0, 165.0) + 0.1, 165.0), 0.0)
 	await _frames(20)
 	var tuning: AmbushTuning = null
-	for type_id: StringName in [&"straw", &"brigands"] as Array[StringName]:
+	for type_id: StringName in [&"straw", &"penitents", &"brigands"] as Array[StringName]:
 		var d: WaveDirector = WaveDirector.start(arena, player, 0.5, type_id, _valley)
 		tuning = d.tuning
 		var centre: Vector3 = player.global_position
@@ -461,7 +461,12 @@ func test_the_signs_stand_where_they_are_seen() -> void:
 				break
 			await _frames(1)
 		assert_false(d.tell.marks.is_empty(), "%s: signs" % type_id)
-		if type_id == &"straw":
+		if type_id == &"penitents":
+			var line: float = 0.0
+			for m: Vector3 in d.tell.marks:
+				line += m.distance_to(centre) / float(d.tell.marks.size())
+			assert_true(line >= tuning.mark_min_m and line <= tuning.mark_seen_max_m + 4.0, "the candles stand %.1f m off" % line)
+		elif type_id == &"straw":
 			for m: Vector3 in d.tell.marks:
 				var far: float = m.distance_to(centre)
 				assert_true(far >= tuning.mark_min_m and far <= tuning.mark_seen_max_m + 2.0, "a straw man %.1f m off" % far)

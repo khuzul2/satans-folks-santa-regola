@@ -8,6 +8,8 @@ extends AmbushTell
 # their own baked textures.
 const CROW: Color = Color(0.03, 0.03, 0.035, 1.0)
 const STRAW: Color = Color(0.37, 0.37, 0.37, 1.0)
+const FIELD_M: float = 30.0
+const FIELD_NEAR_M: float = 18.0    # on real ground the night hides them farther off
 const BURST_AT: float = 0.4          # progress at which the ravens go up
 const POSTS_FROM: float = 0.7        # progress from which the straw men stand (all there once the mist has closed)
 const FLEE_M: Vector2 = Vector2(30.0, 48.0)
@@ -42,7 +44,7 @@ var _yaws: PackedFloat32Array = PackedFloat32Array()
 
 
 func _begin() -> void:
-	_field = _bearing_point(30.0, 0.2)
+	_field = _bearing_point(FIELD_M if director.ground.makes_do() else FIELD_NEAR_M, 0.2)
 	_own.seed = hash(_field.snappedf(0.1))
 	for i: int in range(director.tuning.straw_crows):
 		var c: Crow = Crow.new()
