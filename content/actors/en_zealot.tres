@@ -15,4 +15,4 @@ armour = 0.0
 severity = 1
 poise_max = 120.0
 weapon_id = &"wpn_club"
-faction = 5
+faction = 0

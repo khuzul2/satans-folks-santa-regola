@@ -1,0 +1,98 @@
+[gd_resource type="Resource" script_class="NightTuning" format=3]
+
+[ext_resource type="Script" path="res://src/rules/night_tuning.gd" id="1"]
+[ext_resource type="Script" path="res://src/rules/night_area.gd" id="2"]
+
+[sub_resource type="Resource" id="Area0"]
+script = ExtResource("2")
+region = &"edge"
+centre = Vector2(-72, 50)
+radius = 14.0
+
+[sub_resource type="Resource" id="Area1"]
+script = ExtResource("2")
+region = &"graveyard"
+rect = Rect2(-60, -190, 80, 105)
+
+[sub_resource type="Resource" id="Area2"]
+script = ExtResource("2")
+region = &"core"
+centre = Vector2(0, 2.2)
+radius = 100.0
+
+[sub_resource type="Resource" id="Area3"]
+script = ExtResource("2")
+region = &"south"
+rect = Rect2(-60, 125, 120, 475)
+
+[sub_resource type="Resource" id="Area4"]
+script = ExtResource("2")
+region = &"edge"
+centre = Vector2(0, 2.2)
+radius = 170.0
+
+[sub_resource type="Resource" id="Area5"]
+script = ExtResource("2")
+region = &"north_west"
+rect = Rect2(-600, -600, 500, 700)
+
+[sub_resource type="Resource" id="Area6"]
+script = ExtResource("2")
+region = &"south"
+rect = Rect2(-600, 100, 660, 500)
+
+[sub_resource type="Resource" id="Area7"]
+script = ExtResource("2")
+region = &"north"
+rect = Rect2(-100, -600, 250, 600)
+
+[sub_resource type="Resource" id="Area8"]
+script = ExtResource("2")
+region = &"south_east"
+rect = Rect2(60, 100, 540, 500)
+
+[resource]
+script = ExtResource("1")
+count_percent = Array[PackedInt32Array]([PackedInt32Array(55, 35, 10, 0, 0), PackedInt32Array(35, 40, 20, 5, 0), PackedInt32Array(15, 30, 35, 15, 5), PackedInt32Array(5, 15, 30, 35, 15), PackedInt32Array(0, 10, 20, 35, 35)])
+max_per_night = 4
+reckoning_shadow = 6
+window_start_hour = 18.0
+window_end_hour = 5.0
+tell_min_s = 20.0
+tell_max_s = 60.0
+first_meeting_size = 0.7
+gap_s = 60.0
+miclet_gap_s = 60.0
+from_shadow = Dictionary[StringName, int]({&"brigands": 1, &"revived": 2, &"straw": 2, &"struck": 3, &"red_eyes": 3, &"penitents": 3, &"sisters": 4})
+weights = Dictionary[StringName, Dictionary]({
+&"core": {&"penitents": 1.0, &"red_eyes": 1.0, &"struck": 0.5},
+&"edge": {&"straw": 3.0, &"penitents": 1.0, &"brigands": 1.0, &"revived": 1.0, &"red_eyes": 1.0, &"sisters": 0.5},
+&"graveyard": {&"revived": 4.0, &"penitents": 1.0, &"struck": 1.0, &"red_eyes": 1.0},
+&"south": {&"brigands": 4.0, &"penitents": 2.0, &"sisters": 1.5, &"red_eyes": 1.0},
+&"south_east": {&"brigands": 2.0, &"sisters": 1.0, &"red_eyes": 1.0},
+&"north": {&"struck": 4.0, &"revived": 1.5, &"brigands": 0.5, &"red_eyes": 1.0},
+&"north_west": {&"struck": 2.0, &"straw": 2.0, &"red_eyes": 1.0},
+&"east": {&"brigands": 1.5, &"struck": 0.5, &"red_eyes": 1.0}
+})
+areas = Array[ExtResource("2")]([SubResource("Area0"), SubResource("Area1"), SubResource("Area2"), SubResource("Area3"), SubResource("Area4"), SubResource("Area5"), SubResource("Area6"), SubResource("Area7"), SubResource("Area8")])
+fallback_region = &"east"
+red_eyes_anywhere_shadow = 5
+struck_core_shadow = 4
+bloody_weight = Dictionary[StringName, float]({&"struck": 1.5, &"revived": 1.5})
+loud_weight = Dictionary[StringName, float]({&"struck": 1.5})
+cede_weight = Dictionary[StringName, float]({&"red_eyes": 2.0, &"penitents": 2.0})
+lit_weight = Dictionary[StringName, float]({&"brigands": 1.3, &"straw": 0.7, &"red_eyes": 0.7})
+noise_loud_m = 18.0
+noise_window_s = 30.0
+cede_window_s = 120.0
+sin_place_m = 30.0
+village_centre = Vector2(0, 2.2)
+village_radius_m = 125.0
+consecrated = Array[Vector3]([Vector3(0, -38, 30), Vector3(36, -44, 12)])
+graveyard_xz = Vector2(-20, -150)
+square_xz = Vector2(0, 0)
+safety_dissolve_s = 10.0
+far_dissolve_s = 20.0
+far_dissolve_m = 45.0
+mob_rest_nights = 2
+mob_search_s = 60.0

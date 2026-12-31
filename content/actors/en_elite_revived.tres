@@ -15,4 +15,4 @@ armour = 0.1
 severity = 1
 poise_max = 110.0
 weapon_id = &"wpn_sword"
-faction = 1
+faction = 5
