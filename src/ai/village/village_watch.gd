@@ -26,6 +26,7 @@ class Person:
 	var body: CombatActor = null
 	var indoors: bool = false
 	var asleep: bool = false
+	var candled: bool = false          # asleep under the Candle of Small Hours: deaf as well
 
 
 var tuning: VillageTuning
@@ -195,6 +196,7 @@ func persons() -> Array[Person]:
 			p.position = director.position_of(id)
 			p.indoors = director.is_indoors(id)
 			p.asleep = director.is_asleep(id)
+			p.candled = director.under_candle(id)
 			out.append(p)
 	return out
 
@@ -582,7 +584,8 @@ func _wake_the_sleepers() -> void:
 	if place != &"" and director != null:
 		for id: StringName in director.people():
 			var home: PlaceDef = director.home_of(id)
-			if home != null and home.id == place and director.is_asleep(id) and ChildRules.counts_as_witness(def_of(id)):
+			if home != null and home.id == place and director.is_asleep(id) and ChildRules.counts_as_witness(def_of(id)) \
+					and not Rites.is_house_asleep(home.id):
 				sleeper = id
 				break
 	if sleeper == &"":

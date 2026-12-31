@@ -430,6 +430,7 @@ func _build_player(back: bool = false) -> void:
 	streamer.set_target(player)
 	PauseMenu.apply_fov(get_tree())
 	MicletDirector.make(world, player, opening)          # MOOD-14: the grey wolf of the night (game-design.md 8.7)
+	RiteSite.make(world, player, opening)                 # CR-3: the Dream's candle, the mandrake, the circle (game-design.md 9)
 	VillageDirector.make(world, player)                  # M3-06: the people of the village and their day
 	NamedStones.watch(player)                             # LORE-1: Pontirol may move and is remembered where seen
 	VillageWatch.make(world)                              # M3-05: who sees, what follows, the bodies nobody has found yet

@@ -51,6 +51,9 @@ var _lit_before: bool = false
 var _lit_for_s: float = -1.0
 var _shot: bool = false
 var _ranged: PlayerRanged
+var _asked_s: float = 0.0               # a rite has called: it looks now, near `_asked_at`, whatever the night had planned
+var _asked_at: Vector3 = Vector3.ZERO
+var _asked_weight: float = 0.0
 
 
 static func current(tree: SceneTree) -> MicletDirector:
@@ -173,9 +176,25 @@ func _notification(what: int) -> void:
 		_body.free()
 
 
+## A rite was held at `at` (CR-3): for `for_s` it looks for a place at once, the nearer the rite the better (by `near_weight`
+## per metre), not waiting for the night's own hour, chance or weather. The Baron must still be there to stand.
+func ask_to_stand(at: Vector3, for_s: float, near_weight: float) -> void:
+	_asked_at = at
+	_asked_s = for_s
+	_asked_weight = near_weight
+	_rest_s = 0.0
+	_stop_search()
+	_start_pass()
+
+
+func is_asked() -> bool:
+	return _asked_s > 0.0
+
+
 ## One moment of the haunting. The game calls it from the timer and, while the wolf stands, from the physics tick.
 func step(delta: float, view: MicletView) -> void:
 	_rest_s = maxf(_rest_s - delta, 0.0)
+	_asked_s = maxf(_asked_s - delta, 0.0)
 	if wolf == null:
 		_try_appear(view)
 	else:
@@ -187,7 +206,8 @@ func _weather_ok() -> bool:
 
 
 func _try_appear(view: MicletView) -> void:
-	if view.blocked or _rest_s > 0.0 or not _weather_ok() or SkyHunt.is_passing_in(get_tree()):     # no howl over the hunt in the sky
+	var asked: bool = _asked_s > 0.0
+	if view.blocked or _rest_s > 0.0 or (not asked and not _weather_ok()) or SkyHunt.is_passing_in(get_tree()):     # no howl over the hunt in the sky
 		_stop_search()
 		return
 	if opening != null and opening.stage == OpeningDirector.Stage.DONE:
@@ -196,7 +216,10 @@ func _try_appear(view: MicletView) -> void:
 	var seed_value: int = Game.state.valley.world_seed
 	var run: int = Game.state.valley.run_number
 	var day: int = Game.state.time.day
-	if not MicletRules.may_appear(Game.state.miclet, shadow, seed_value, run, day, Game.state.time.hour, tuning):
+	var state: MicletState = Game.state.miclet
+	var may: bool = state.opening_over and state.present and not state.dead and state.driven_off_until <= Clock.absolute_hours() \
+			if asked else MicletRules.may_appear(state, shadow, seed_value, run, day, Game.state.time.hour, tuning)
+	if not may:
 		_stop_search()
 		return
 	var slot: int = MicletRules.seen_tonight(Game.state.miclet, run, day)
@@ -317,6 +340,8 @@ func _judge(view: MicletView, s: Vector2, best: Array) -> bool:
 	if depth < tuning.backdrop_m:
 		return true
 	var score: float = depth + tuning.rise_weight * (feet.y - ground.ground_y(eye.x, eye.z))
+	if _asked_s > 0.0:
+		score -= _asked_weight * Vector2(s.x - _asked_at.x, s.y - _asked_at.z).length()
 	var best_score: float = best[1]
 	if score <= best_score or not ground.standable(feet, tuning.slope_max_deg):
 		return true
@@ -351,6 +376,7 @@ func place(feet: Vector3, view: MicletView, side: float = 1.0, patience_s: float
 		_howls += 1
 		Audio.play_at(tuning.howl_cue, feet - Vector3(to.x, 0.0, to.z).normalized() * tuning.howl_beyond_m + Vector3.UP)
 	spot_at = feet
+	_asked_s = 0.0
 	was_seen = false
 	last_reason = MicletRules.LEAVE_NONE
 	_patience_s = patience_s

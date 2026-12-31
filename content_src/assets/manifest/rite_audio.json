@@ -1,0 +1,135 @@
+{
+  "role": "gameplay",
+  "entries": [
+    {
+      "id": "rite_rite_chant",
+      "source": "made",
+      "script": "tools/audio/make_rite.py",
+      "purpose": "The wordless singing under the breath during a rite; loops",
+      "recipe": {
+        "target_lufs": -24.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/rite/rite_chant.ogg"
+      ]
+    },
+    {
+      "id": "rite_mandrake_scream_1",
+      "source": "made",
+      "script": "tools/audio/make_rite.py",
+      "purpose": "The mandrake screams as it leaves the ground",
+      "recipe": {
+        "cue": "cue_mandrake_scream",
+        "variant": 1,
+        "target_momentary_lufs": -10.0,
+        "shaped_from": "assets/audio/voices/scream_f_1..3.ogg",
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/rite/mandrake_scream_1.ogg"
+      ]
+    },
+    {
+      "id": "rite_rite_gust_1",
+      "source": "made",
+      "script": "tools/audio/make_rite.py",
+      "purpose": "A gust that comes for the flame",
+      "recipe": {
+        "cue": "cue_rite_gust",
+        "variant": 1,
+        "target_momentary_lufs": -15.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/rite/rite_gust_1.ogg"
+      ]
+    },
+    {
+      "id": "rite_rite_gust_2",
+      "source": "made",
+      "script": "tools/audio/make_rite.py",
+      "purpose": "A gust that comes for the flame",
+      "recipe": {
+        "cue": "cue_rite_gust",
+        "variant": 2,
+        "target_momentary_lufs": -15.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/rite/rite_gust_2.ogg"
+      ]
+    },
+    {
+      "id": "rite_rite_out_1",
+      "source": "made",
+      "script": "tools/audio/make_rite.py",
+      "purpose": "The flame drowns in its own fat",
+      "recipe": {
+        "cue": "cue_rite_out",
+        "variant": 1,
+        "target_momentary_lufs": -18.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/rite/rite_out_1.ogg"
+      ]
+    },
+    {
+      "id": "rite_dog_howl_1",
+      "source": "made",
+      "script": "tools/audio/make_rite.py",
+      "purpose": "A dog howls far off after a rite",
+      "recipe": {
+        "cue": "cue_dog_howl",
+        "variant": 1,
+        "target_momentary_lufs": -16.0,
+        "shaped_from": "assets/audio/voices/wolf_howl_1..3.ogg",
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/rite/dog_howl_1.ogg"
+      ]
+    },
+    {
+      "id": "rite_dog_howl_2",
+      "source": "made",
+      "script": "tools/audio/make_rite.py",
+      "purpose": "A dog howls far off after a rite",
+      "recipe": {
+        "cue": "cue_dog_howl",
+        "variant": 2,
+        "target_momentary_lufs": -16.0,
+        "shaped_from": "assets/audio/voices/wolf_howl_1..3.ogg",
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/rite/dog_howl_2.ogg"
+      ]
+    },
+    {
+      "id": "rite_dog_howl_3",
+      "source": "made",
+      "script": "tools/audio/make_rite.py",
+      "purpose": "A dog howls far off after a rite",
+      "recipe": {
+        "cue": "cue_dog_howl",
+        "variant": 3,
+        "target_momentary_lufs": -16.0,
+        "shaped_from": "assets/audio/voices/wolf_howl_1..3.ogg",
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/rite/dog_howl_3.ogg"
+      ]
+    }
+  ]
+}
