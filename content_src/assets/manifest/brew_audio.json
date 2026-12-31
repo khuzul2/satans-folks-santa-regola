@@ -1,0 +1,455 @@
+{
+  "role": "gameplay",
+  "entries": [
+    {
+      "id": "brew_grind_1",
+      "source": "made",
+      "script": "tools/audio/make_brew.py",
+      "purpose": "The pestle round the mortar, coarse grist",
+      "recipe": {
+        "cue": "cue_brew_grind",
+        "variant": 1,
+        "seed": 770925908,
+        "target_lufs": -21.0,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/brew/brew_grind_1.ogg"
+      ]
+    },
+    {
+      "id": "brew_grind_2",
+      "source": "made",
+      "script": "tools/audio/make_brew.py",
+      "purpose": "The pestle round the mortar, coarse grist",
+      "recipe": {
+        "cue": "cue_brew_grind",
+        "variant": 2,
+        "seed": 1525962178,
+        "target_lufs": -21.0,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/brew/brew_grind_2.ogg"
+      ]
+    },
+    {
+      "id": "brew_grind_3",
+      "source": "made",
+      "script": "tools/audio/make_brew.py",
+      "purpose": "The pestle round the mortar, coarse grist",
+      "recipe": {
+        "cue": "cue_brew_grind",
+        "variant": 3,
+        "seed": 1140655224,
+        "target_lufs": -21.0,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/brew/brew_grind_3.ogg"
+      ]
+    },
+    {
+      "id": "brew_grind_4",
+      "source": "made",
+      "script": "tools/audio/make_brew.py",
+      "purpose": "The pestle round the mortar, coarse grist",
+      "recipe": {
+        "cue": "cue_brew_grind",
+        "variant": 4,
+        "seed": 888812782,
+        "target_lufs": -21.0,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/brew/brew_grind_4.ogg"
+      ]
+    },
+    {
+      "id": "brew_grind_fine_1",
+      "source": "made",
+      "script": "tools/audio/make_brew.py",
+      "purpose": "The pestle round the mortar, nearly fine",
+      "recipe": {
+        "cue": "cue_brew_grind_fine",
+        "variant": 1,
+        "seed": 324837766,
+        "target_lufs": -23.0,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/brew/brew_grind_fine_1.ogg"
+      ]
+    },
+    {
+      "id": "brew_grind_fine_2",
+      "source": "made",
+      "script": "tools/audio/make_brew.py",
+      "purpose": "The pestle round the mortar, nearly fine",
+      "recipe": {
+        "cue": "cue_brew_grind_fine",
+        "variant": 2,
+        "seed": 1683722512,
+        "target_lufs": -23.0,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/brew/brew_grind_fine_2.ogg"
+      ]
+    },
+    {
+      "id": "brew_grind_fine_3",
+      "source": "made",
+      "script": "tools/audio/make_brew.py",
+      "purpose": "The pestle round the mortar, nearly fine",
+      "recipe": {
+        "cue": "cue_brew_grind_fine",
+        "variant": 3,
+        "seed": 2102575274,
+        "target_lufs": -23.0,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/brew/brew_grind_fine_3.ogg"
+      ]
+    },
+    {
+      "id": "brew_grind_fine_4",
+      "source": "made",
+      "script": "tools/audio/make_brew.py",
+      "purpose": "The pestle round the mortar, nearly fine",
+      "recipe": {
+        "cue": "cue_brew_grind_fine",
+        "variant": 4,
+        "seed": 173404220,
+        "target_lufs": -23.0,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/brew/brew_grind_fine_4.ogg"
+      ]
+    },
+    {
+      "id": "brew_knock_1",
+      "source": "made",
+      "script": "tools/audio/make_brew.py",
+      "purpose": "The pestle comes down",
+      "recipe": {
+        "cue": "cue_brew_knock",
+        "variant": 1,
+        "seed": 1748084608,
+        "target_lufs": -21.0,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/brew/brew_knock_1.ogg"
+      ]
+    },
+    {
+      "id": "brew_knock_2",
+      "source": "made",
+      "script": "tools/audio/make_brew.py",
+      "purpose": "The pestle comes down",
+      "recipe": {
+        "cue": "cue_brew_knock",
+        "variant": 2,
+        "seed": 523671318,
+        "target_lufs": -21.0,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/brew/brew_knock_2.ogg"
+      ]
+    },
+    {
+      "id": "brew_knock_3",
+      "source": "made",
+      "script": "tools/audio/make_brew.py",
+      "purpose": "The pestle comes down",
+      "recipe": {
+        "cue": "cue_brew_knock",
+        "variant": 3,
+        "seed": 104842924,
+        "target_lufs": -21.0,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/brew/brew_knock_3.ogg"
+      ]
+    },
+    {
+      "id": "brew_knock_4",
+      "source": "made",
+      "script": "tools/audio/make_brew.py",
+      "purpose": "The pestle comes down",
+      "recipe": {
+        "cue": "cue_brew_knock",
+        "variant": 4,
+        "seed": 1899558458,
+        "target_lufs": -21.0,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/brew/brew_knock_4.ogg"
+      ]
+    },
+    {
+      "id": "brew_boil_over_1",
+      "source": "made",
+      "script": "tools/audio/make_brew.py",
+      "purpose": "The pan boils over onto the coals",
+      "recipe": {
+        "cue": "cue_brew_boil_over",
+        "variant": 1,
+        "seed": 765256877,
+        "target_lufs": -19.0,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/brew/brew_boil_over_1.ogg"
+      ]
+    },
+    {
+      "id": "brew_boil_over_2",
+      "source": "made",
+      "script": "tools/audio/make_brew.py",
+      "purpose": "The pan boils over onto the coals",
+      "recipe": {
+        "cue": "cue_brew_boil_over",
+        "variant": 2,
+        "seed": 1520161851,
+        "target_lufs": -19.0,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/brew/brew_boil_over_2.ogg"
+      ]
+    },
+    {
+      "id": "brew_glass_1",
+      "source": "made",
+      "script": "tools/audio/make_brew.py",
+      "purpose": "A vial set down",
+      "recipe": {
+        "cue": "cue_brew_glass",
+        "variant": 1,
+        "seed": 524646345,
+        "target_lufs": -25.0,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/brew/brew_glass_1.ogg"
+      ]
+    },
+    {
+      "id": "brew_glass_2",
+      "source": "made",
+      "script": "tools/audio/make_brew.py",
+      "purpose": "A vial set down",
+      "recipe": {
+        "cue": "cue_brew_glass",
+        "variant": 2,
+        "seed": 1749174111,
+        "target_lufs": -25.0,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/brew/brew_glass_2.ogg"
+      ]
+    },
+    {
+      "id": "brew_glass_3",
+      "source": "made",
+      "script": "tools/audio/make_brew.py",
+      "purpose": "A vial set down",
+      "recipe": {
+        "cue": "cue_brew_glass",
+        "variant": 3,
+        "seed": 1900746469,
+        "target_lufs": -25.0,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/brew/brew_glass_3.ogg"
+      ]
+    },
+    {
+      "id": "brew_cork_1",
+      "source": "made",
+      "script": "tools/audio/make_brew.py",
+      "purpose": "A cork or a lid pressed home",
+      "recipe": {
+        "cue": "cue_brew_cork",
+        "variant": 1,
+        "seed": 1649881474,
+        "target_lufs": -23.0,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/brew/brew_cork_1.ogg"
+      ]
+    },
+    {
+      "id": "brew_cork_2",
+      "source": "made",
+      "script": "tools/audio/make_brew.py",
+      "purpose": "A cork or a lid pressed home",
+      "recipe": {
+        "cue": "cue_brew_cork",
+        "variant": 2,
+        "seed": 357564692,
+        "target_lufs": -23.0,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/brew/brew_cork_2.ogg"
+      ]
+    },
+    {
+      "id": "brew_leaf_1",
+      "source": "made",
+      "script": "tools/audio/make_brew.py",
+      "purpose": "A leaf of paper taken up",
+      "recipe": {
+        "cue": "cue_brew_leaf",
+        "variant": 1,
+        "seed": 331739348,
+        "target_lufs": -25.0,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/brew/brew_leaf_1.ogg"
+      ]
+    },
+    {
+      "id": "brew_leaf_2",
+      "source": "made",
+      "script": "tools/audio/make_brew.py",
+      "purpose": "A leaf of paper taken up",
+      "recipe": {
+        "cue": "cue_brew_leaf",
+        "variant": 2,
+        "seed": 1690484802,
+        "target_lufs": -25.0,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/brew/brew_leaf_2.ogg"
+      ]
+    },
+    {
+      "id": "brew_coals_1",
+      "source": "made",
+      "script": "tools/audio/make_brew.py",
+      "purpose": "Coals in the dish (loop)",
+      "recipe": {
+        "cue": "cue_brew_coals",
+        "variant": 1,
+        "seed": 1709467325,
+        "target_lufs": -32.0,
+        "loop": true,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/brew/brew_coals_1.ogg"
+      ]
+    },
+    {
+      "id": "brew_blow_1",
+      "source": "made",
+      "script": "tools/audio/make_brew.py",
+      "purpose": "Breath on the coals (loop)",
+      "recipe": {
+        "cue": "cue_brew_blow",
+        "variant": 1,
+        "seed": 1508134305,
+        "target_lufs": -28.0,
+        "loop": true,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/brew/brew_blow_1.ogg"
+      ]
+    },
+    {
+      "id": "brew_simmer_1",
+      "source": "made",
+      "script": "tools/audio/make_brew.py",
+      "purpose": "What is in the pan simmers (loop)",
+      "recipe": {
+        "cue": "cue_brew_simmer",
+        "variant": 1,
+        "seed": 1215013522,
+        "target_lufs": -27.0,
+        "loop": true,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/brew/brew_simmer_1.ogg"
+      ]
+    },
+    {
+      "id": "brew_pour_1",
+      "source": "made",
+      "script": "tools/audio/make_brew.py",
+      "purpose": "A thin stream into glass or clay (loop)",
+      "recipe": {
+        "cue": "cue_brew_pour",
+        "variant": 1,
+        "seed": 1765138929,
+        "target_lufs": -27.0,
+        "loop": true,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/brew/brew_pour_1.ogg"
+      ]
+    }
+  ]
+}

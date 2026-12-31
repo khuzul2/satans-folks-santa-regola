@@ -21,21 +21,38 @@ const PATH: String = "res://content/rules/craft.tres"
 @export var plant_regrow_days: int = 2
 @export var plant_cut_s: float = 1.0                     # the key held
 @export var plant_prompt_m: float = 0.45                 # the sphere that is looked at
-@export_group("Grind", "grind_")
-@export var grind_fine_s: float = 9.0                    # of good work until it is fine
-@export var grind_limit_s: float = 14.0                  # not fine by then: missed
-@export var grind_circles_per_s: float = 1.0             # turning this fast is good work
-@export var grind_beat_s: float = 0.8                    # or a press in the pestle's beat, one each this long
-@export var grind_beat_window_s: float = 0.25            # ...this far around the beat
-@export_group("Heat", "heat_")
-@export var heat_simmer_s: float = 10.0                  # kept at the simmer this long: done
-@export var heat_off_limit_s: float = 2.5                # boiled over or cold for more than this in all: missed
-@export var heat_start: float = 0.3                      # heat of the coals, 0..1
-@export var heat_rise_per_s: float = 0.35                # while blowing
-@export var heat_fall_per_s: float = 0.2                 # let go
-@export var heat_simmer_low: float = 0.45
-@export var heat_simmer_high: float = 0.75
-@export_group("Pour", "pour_")
-@export var pour_per_s: float = 0.3                      # share of the vial while tipped
-@export var pour_line: float = 0.75                      # the scratched line
-@export var pour_band: float = 0.08                      # let go this far either side of it
+@export_group("Every step")
+@export var step_intro_s: float = 1.2           ## the hands take up the thing and the line names the action; nothing is judged
+@export var step_outro_s: float = 1.0
+
+@export_group("Grind")
+@export var grind_s: float = 9.0                ## the single press: how long the pestle takes until it is fine
+@export var grind_limit_s: float = 14.0         ## not fine by then: missed
+@export var grind_rad_full: float = 80.0        ## circles with the mouse or the stick: this much turned grinds it fine
+@export var grind_rad_cap_per_s: float = 11.0   ## faster circling grinds no faster
+@export var grind_beat_s: float = 0.9           ## the pestle comes down once in this time
+@export var grind_beat_window_s: float = 0.2    ## a press this close to the stroke counts
+@export var grind_beat_gain: float = 0.1        ## what one good press grinds
+
+@export_group("Heat")
+@export var heat_s: float = 10.0
+@export var heat_warm_s: float = 2.0            ## a cold pan does not count against the brewer this long
+@export var heat_start: float = 0.5
+@export var heat_rise_per_s: float = 0.17       ## blowing on the coals
+@export var heat_fall_per_s: float = 0.11       ## letting them sink
+@export var heat_glow_rate: float = 3.0         ## how fast the coals answer the breath
+@export var heat_cold: float = 0.42
+@export var heat_simmer_lo: float = 0.55
+@export var heat_simmer_hi: float = 0.75
+@export var heat_boil: float = 0.86
+@export var heat_off_limit_s: float = 2.5       ## boiled over or cold for more than this in all: missed
+@export var heat_single_start: float = 0.2      ## the single press: the coals catch by themselves
+@export var heat_single_rise_per_s: float = 0.07
+
+@export_group("Pour")
+@export var pour_line: float = 0.7              ## the scratched line, as a share of the vial
+@export var pour_band: float = 0.07             ## let go this close to it
+@export var pour_spill: float = 0.97
+@export var pour_per_s: float = 0.24
+@export var pour_limit_s: float = 8.0           ## nothing poured, or never let go, by then: missed
+@export var pour_single_delay_s: float = 0.4

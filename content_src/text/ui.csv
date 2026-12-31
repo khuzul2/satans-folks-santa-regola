@@ -245,3 +245,20 @@ FORMULA_REC_TINCTURE_DOES,"Drunk before the pull comes, it makes me harder to mo
 FORMULA_RIT_SMALL_HOURS_DOES,"Chant over them, and one house of my choosing sleeps until dawn. Do not turn from the flame."
 FORMULA_RITE_ORDER,Laid on the circle in this order: {items}.
 FORMULA_RITE_THEN,", then "
+PROMPT_BREW,Brew
+PROMPT_TAKE_LEAF,Take the stained leaf
+UI_BREW_TITLE,Formulas
+UI_BREW_NONE,"I know no formula yet."
+UI_BREW_LACKING,Lacking: %s
+UI_HOLD_TOGGLE,Brewing: press on and off instead of holding
+BREW_GRIND,"[%s] as the pestle falls, or circle the mouse or right stick, until it is fine"
+BREW_GRIND_SINGLE,[%s] once when it is ground fine
+BREW_HEAT,"Hold [%s] to blow on the coals. Keep it just at the simmer"
+BREW_HEAT_TOGGLE,"[%s] to blow on the coals, again to let them sink. Keep it simmering"
+BREW_HEAT_SINGLE,[%s] once when it begins to simmer
+BREW_POUR,"Hold [%s] to pour. Let go at the scratched line"
+BREW_POUR_TOGGLE,"[%s] to pour, again to stop at the scratched line"
+BREW_POUR_SINGLE,[%s] once when it reaches the scratched line
+BREW_MADE,"%s: %d"
+BREW_MADE_WEAK,"%s, a weak one"
+BREW_NOTHING,Nothing that can be used

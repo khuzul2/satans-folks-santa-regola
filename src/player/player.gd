@@ -183,12 +183,14 @@ func _physics_process(delta: float) -> void:
 	temptation.tick(delta, cmd)                          # first: what steers the needle steers nothing else
 	input.ingest(cmd, delta)
 	last_command = cmd
-	_apply_look(cmd.look)
+	if state_id != PlayerFsm.Id.BREW:                   # at the bench mouse and stick move the pestle, not the head
+		_apply_look(cmd.look)
 	if state_id == PlayerFsm.Id.DOWN or wounds.dead:
 		ire.withdraw()                                  # a downed or dead player is not offered the Cede
 		avarice.withdraw()
-	# its keys are the talk's, the box's or the book's: no weapon, light, bandage or Ire
-	var talking: bool = state_id == PlayerFsm.Id.DIALOGUE or state_id == PlayerFsm.Id.CONFESS or state_id == PlayerFsm.Id.READ
+	# its keys are the talk's, the box's, the book's or the bench's: no weapon, light, bandage or Ire
+	var talking: bool = state_id == PlayerFsm.Id.DIALOGUE or state_id == PlayerFsm.Id.CONFESS or state_id == PlayerFsm.Id.READ \
+			or state_id == PlayerFsm.Id.BREW
 	if state_id != PlayerFsm.Id.DOWN and not talking:
 		if cmd.is_pressed(InputActions.TOGGLE_LIGHT):
 			var held: PlayerLantern = off_hand.held_light()

@@ -8,6 +8,7 @@ import sys
 
 import common as C
 import make_ambush
+import make_brew
 import make_weapon_hits
 import make_combat
 import make_voices
@@ -76,6 +77,8 @@ CUES: dict[str, tuple[list[str], str, float, float, float]] = {
     **make_ambush.cue_table(),
     # --- each melee weapon's own sound on a body (P3-D): table and files from make_weapon_hits.py
     **make_weapon_hits.cue_table(),
+    # --- the bench (CR-2): table and files from make_brew.py
+    **make_brew.cue_table(),
     # --- animals and voices from recordings: table and files from make_voices.py (last: its entries win)
     **make_voices.cue_table(),
 }
