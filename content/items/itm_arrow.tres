@@ -6,5 +6,6 @@
 script = ExtResource("1_xavrc")
 id = &"itm_arrow"
 name_key = &"PROJ_ARROW_NAME"
+desc_key = &"ITEM_ARROW_LINE"
 stack = 20
 price = 4

@@ -60,16 +60,16 @@
     {"id": "story_carter", "npc": "npc_carter", "flag": "heard_carter_reads", "one": "The carter doesn't read the letters. It is a matter of honour.", "two": "He congratulated the captain before the captain had broken the seal."}
   ],
   "people": [
-    {"npc": "npc_innkeeper", "met": "Hears me on the stairs at night. Moves the porridge towards me and looks at the ceiling."},
-    {"npc": "npc_blacksmith", "met": "Black hands, a good fire. Would rather talk about nails."},
-    {"npc": "npc_herbalist", "met": "They call her the witch, and they go to her by the back door."},
-    {"npc": "npc_housekeeper", "met": "Scrubs a clean floor. Listens for a door while she talks."},
-    {"npc": "npc_baker", "met": "Tells everybody everything, except where he goes with the basket."},
-    {"npc": "npc_priest", "met": "Looks at me as if I had come about a debt."},
-    {"npc": "npc_sacristan", "met": "Sees the whole village from the tower. Knew about my shoe."},
-    {"npc": "npc_hunter", "met": "Put a knife away when I came. Is blamed for every hen."},
-    {"npc": "npc_captain", "met": "Asks questions so that people see him ask."},
-    {"npc": "npc_carter", "met": "The only one who leaves, and he always comes back."}
+    {"npc": "npc_innkeeper", "called": "the innkeeper", "met": "Hears me on the stairs at night. Moves the porridge towards me and looks at the ceiling."},
+    {"npc": "npc_blacksmith", "called": "the smith", "met": "Black hands, a good fire. Would rather talk about nails."},
+    {"npc": "npc_herbalist", "called": "the herbalist", "met": "They call her the witch, and they go to her by the back door."},
+    {"npc": "npc_housekeeper", "called": "the housekeeper", "met": "Scrubs a clean floor. Listens for a door while she talks."},
+    {"npc": "npc_baker", "called": "the baker", "met": "Tells everybody everything, except where he goes with the basket."},
+    {"npc": "npc_priest", "called": "the priest", "met": "Looks at me as if I had come about a debt."},
+    {"npc": "npc_sacristan", "called": "the sacristan", "met": "Sees the whole village from the tower. Knew about my shoe."},
+    {"npc": "npc_hunter", "called": "the hunter", "met": "Put a knife away when I came. Is blamed for every hen."},
+    {"npc": "npc_captain", "called": "the captain", "met": "Asks questions so that people see him ask."},
+    {"npc": "npc_carter", "called": "the carter", "met": "The only one who leaves, and he always comes back."}
   ],
   "places": [
     {"id": "poi_arrival", "name": "The road I came by", "short": "South road"},
@@ -102,13 +102,13 @@
       "tru_letters": "I read the hunter his letter. He never learned to.",
       "tru_voices": "The priest turned the confession round and confessed to me."
     },
-    "truth_spoken": "I said it aloud. {name} had to sit down.",
+    "truth_spoken": "I said it aloud to {name}. Then neither of us said anything.",
     "death_by_me": "I killed {name}.",
-    "death": "{name} is dead.",
+    "death": "Dead: {name}.",
     "death_folk_by_me": "I killed somebody. I don't know the name.",
     "shadow": "A bell struck once, and nobody had rung it. There is another sun in this book.",
     "named": "They have a name for me now. They call me {name}.",
-    "place": "Found the way to a new place: {name}."
+    "place": "I know the way now: {name}."
   },
   "date": {"1": "{day} January", "2": "{day} February", "3": "{day} March", "4": "{day} April", "5": "{day} May", "6": "{day} June", "7": "{day} July", "8": "{day} August", "9": "{day} September", "10": "{day} October", "11": "{day} November", "12": "{day} December"},
   "headings": {

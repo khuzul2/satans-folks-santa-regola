@@ -329,7 +329,7 @@ static func pages() -> Array[JournalPage]:
 		if not run.truths_spoken.has(id):
 			truths.add(&"aside", _tr(_key(d.head_keys, &"unspoken")))
 		elif run.truth_elder.has(id):
-			truths.add(&"aside", _named(_key(d.head_keys, &"spoken"), _person_name(run.truth_elder[id])))
+			truths.add(&"aside", _named(_key(d.head_keys, &"spoken"), _called(run.truth_elder[id])))
 	_add_if_any(out, truths)
 	var stories: JournalPage = JournalPage.new(STORIES, _key(d.head_keys, &"stories"))
 	for story: JournalStory in JournalRules.stories(d, facts):
@@ -377,17 +377,18 @@ static func _day_line(d: JournalDef, kind: StringName, id: StringName) -> String
 		JournalRules.TRUTH_FOUND:
 			return _tr(_key(d.truth_found_keys, id))
 		JournalRules.MET, JournalRules.DEATH, JournalRules.DEATH_BY_ME:
-			return _named(_key(d.day_keys, kind), _person_name(id))
+			return _named(_key(d.day_keys, kind), _called(id))
 		JournalRules.TRUTH_SPOKEN:
 			var elder: StringName = _key(Game.state.run.truth_elder, id)
-			return "" if elder == &"" else _named(_key(d.day_keys, kind), _person_name(elder))
+			return "" if elder == &"" else _named(_key(d.day_keys, kind), _called(elder))
 		JournalRules.NAMED:
 			var rumour: RumourDef = Rumours.def_of(id)
 			return "" if rumour == null else _named(_key(d.day_keys, kind), _tr(rumour.name_key))
 		JournalRules.PLACE:
 			for place: JournalPlace in d.places:
 				if place.id == id:
-					return _named(_key(d.day_keys, kind), _tr(place.name_key))
+					var name: String = _tr(place.name_key)
+					return _named(_key(d.day_keys, kind), name.left(1).to_lower() + name.substr(1))
 			return ""
 	return _tr(_key(d.day_keys, kind))
 
@@ -411,3 +412,11 @@ static func _named(key: StringName, name: String) -> String:
 
 static func _person_name(npc_id: StringName) -> String:
 	return _tr(Content.actor(npc_id).name_key) if Content.has_def(npc_id) else ""
+
+
+## Within a sentence: "the smith". Somebody the book has no page for goes by the full name.
+static func _called(npc_id: StringName) -> String:
+	for person: JournalPerson in def().people:
+		if person.npc_id == npc_id and person.called_key != &"":
+			return _tr(person.called_key)
+	return _person_name(npc_id)

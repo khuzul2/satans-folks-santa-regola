@@ -431,51 +431,61 @@ two_key = &"JOURNAL_STORY_CARTER_TWO"
 script = ExtResource("journal_person")
 npc_id = &"npc_innkeeper"
 met_key = &"JOURNAL_PERSON_INNKEEPER"
+called_key = &"JOURNAL_PERSON_INNKEEPER_CALLED"
 
 [sub_resource type="Resource" id="journal_person_77"]
 script = ExtResource("journal_person")
 npc_id = &"npc_blacksmith"
 met_key = &"JOURNAL_PERSON_BLACKSMITH"
+called_key = &"JOURNAL_PERSON_BLACKSMITH_CALLED"
 
 [sub_resource type="Resource" id="journal_person_78"]
 script = ExtResource("journal_person")
 npc_id = &"npc_herbalist"
 met_key = &"JOURNAL_PERSON_HERBALIST"
+called_key = &"JOURNAL_PERSON_HERBALIST_CALLED"
 
 [sub_resource type="Resource" id="journal_person_79"]
 script = ExtResource("journal_person")
 npc_id = &"npc_housekeeper"
 met_key = &"JOURNAL_PERSON_HOUSEKEEPER"
+called_key = &"JOURNAL_PERSON_HOUSEKEEPER_CALLED"
 
 [sub_resource type="Resource" id="journal_person_80"]
 script = ExtResource("journal_person")
 npc_id = &"npc_baker"
 met_key = &"JOURNAL_PERSON_BAKER"
+called_key = &"JOURNAL_PERSON_BAKER_CALLED"
 
 [sub_resource type="Resource" id="journal_person_81"]
 script = ExtResource("journal_person")
 npc_id = &"npc_priest"
 met_key = &"JOURNAL_PERSON_PRIEST"
+called_key = &"JOURNAL_PERSON_PRIEST_CALLED"
 
 [sub_resource type="Resource" id="journal_person_82"]
 script = ExtResource("journal_person")
 npc_id = &"npc_sacristan"
 met_key = &"JOURNAL_PERSON_SACRISTAN"
+called_key = &"JOURNAL_PERSON_SACRISTAN_CALLED"
 
 [sub_resource type="Resource" id="journal_person_83"]
 script = ExtResource("journal_person")
 npc_id = &"npc_hunter"
 met_key = &"JOURNAL_PERSON_HUNTER"
+called_key = &"JOURNAL_PERSON_HUNTER_CALLED"
 
 [sub_resource type="Resource" id="journal_person_84"]
 script = ExtResource("journal_person")
 npc_id = &"npc_captain"
 met_key = &"JOURNAL_PERSON_CAPTAIN"
+called_key = &"JOURNAL_PERSON_CAPTAIN_CALLED"
 
 [sub_resource type="Resource" id="journal_person_85"]
 script = ExtResource("journal_person")
 npc_id = &"npc_carter"
 met_key = &"JOURNAL_PERSON_CARTER"
+called_key = &"JOURNAL_PERSON_CARTER_CALLED"
 
 [sub_resource type="Resource" id="journal_place_86"]
 script = ExtResource("journal_place")

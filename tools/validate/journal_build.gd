@@ -158,11 +158,12 @@ func _people(d: Dictionary) -> Array[String]:
 	for entry: Dictionary in _objects(d, "people"):
 		var npc: String = _person(entry.get("npc"), "`people`")
 		var what: String = "person `%s`" % npc
-		_only(entry, ["npc", "met"], what)
+		_only(entry, ["npc", "called", "met"], what)
 		_set_flag_name("met_" + npc.trim_prefix("npc_"), what)
 		var key: String = "JOURNAL_PERSON_" + npc.trim_prefix("npc_").to_upper()
 		refs.append(_sub("journal_person", ["npc_id = &\"%s\"" % npc,
-				"met_key = &\"%s\"" % _text(key, entry.get("met"), what)]))
+				"met_key = &\"%s\"" % _text(key, entry.get("met"), what),
+				"called_key = &\"%s\"" % _text(key + "_CALLED", entry.get("called"), what + " `called`")]))
 	return refs
 
 

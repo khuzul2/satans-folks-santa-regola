@@ -265,7 +265,7 @@ func test_the_pages_in_their_order_and_in_words() -> void:
 			assert_false(text.begins_with("JOURNAL_") or text.begins_with("TRU_") or text.contains("{"), "%s: %s" % [p.kind, text])
 			var style: StringName = block["style"]
 			assert_true(style == &"day" or not text.is_empty(), "%s has an empty %s" % [p.kind, style])
-	var priest: String = tr(Content.actor(&"npc_priest").name_key)
+	var priest: String = tr(&"JOURNAL_PERSON_PRIEST_CALLED")
 	assert_true(_texts(_page(pages, &"truths"), &"aside")[0].contains(priest), "said to him")
 	assert_eq(_texts(_page(pages, &"people"), &"dead").size(), 1)
 	var days: Array[String] = _texts(_page(pages, &"days"), &"line")

@@ -8,7 +8,7 @@ extends RefCounted
 const FIRST_PAGES: int = 2                       # the first page and the lead: they must be the first spread
 const TITLE_FONT: String = "res://assets/ui/fonts/unifrakturcook/UnifrakturCook-Bold.ttf"
 const MARKS_DIR: String = "res://assets/forged/journal/"
-const BODY_WEIGHT: int = 520
+const BODY_WEIGHT: int = 570
 const BODY_PX: float = 67.0                      # +15 % on the sample writing of the held book's pictures
 const HEAD_PX: float = 86.0
 const TITLE_PX: float = 118.0

@@ -221,6 +221,7 @@ func _film() -> void:
 	_inked_but([&"poi_plague_cave", &"poi_herbalist"] as Array[StringName])
 	_read_all()
 	_at(10.0, false)
+	Clock.hold(&"film", true)                 # one light from the first frame to the last
 	await _frames(10)
 	await _roll(0.4)
 	_player.feed(PlayerCommand.make(Vector2.ZERO, [] as Array[StringName], [InputActions.JOURNAL] as Array[StringName]))

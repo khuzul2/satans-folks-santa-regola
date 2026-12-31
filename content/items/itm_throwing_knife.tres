@@ -6,5 +6,6 @@
 script = ExtResource("1_g201g")
 id = &"itm_throwing_knife"
 name_key = &"PROJ_THROWING_KNIFE_NAME"
+desc_key = &"ITEM_THROWING_KNIFE_LINE"
 stack = 8
 price = 30

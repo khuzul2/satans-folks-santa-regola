@@ -3,6 +3,36 @@
   "entries": [],
   "made": [
     {
+      "id": "ui_item_icons",
+      "script": "tools/forge/ui/item_icons.py",
+      "recipe": "drawn by the script from polygons and carved grooves, seeded per drawing: bone ink on transparent, 256 x 256; no source pictures",
+      "source_material": null,
+      "source_licence": "original (CC0)",
+      "files": [
+        "assets/ui/icons/alc_wine.png",
+        "assets/ui/icons/itm_arrow.png",
+        "assets/ui/icons/itm_baron_letter.png",
+        "assets/ui/icons/itm_bolt.png",
+        "assets/ui/icons/itm_cloth.png",
+        "assets/ui/icons/itm_filings.png",
+        "assets/ui/icons/itm_garlic.png",
+        "assets/ui/icons/itm_gloves.png",
+        "assets/ui/icons/itm_hood.png",
+        "assets/ui/icons/itm_throwing_knife.png",
+        "assets/ui/icons/pennies.png",
+        "assets/ui/icons/wpn_knife.png",
+        "assets/ui/icons/wpn_pitchfork.png",
+        "assets/ui/icons/wpn_club.png",
+        "assets/ui/icons/wpn_handaxe.png",
+        "assets/ui/icons/wpn_sword.png",
+        "assets/ui/icons/wpn_bow.png",
+        "assets/ui/icons/wpn_crossbow.png",
+        "assets/ui/icons/wpn_throwing_knife.png",
+        "assets/ui/icons/shd_buckler.png"
+      ],
+      "purpose": "the woodcut drawings of carried things on the character page and the chest (art-direction 12)"
+    },
+    {
       "id": "ui_theme_main",
       "script": "src/ui/ui_theme.gd",
       "recipe": "hand-authored Theme resource: EB Garamond body 30 px, UnifrakturCook titles, flat dark parchment panels; no generated pixels",

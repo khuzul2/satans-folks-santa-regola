@@ -3,8 +3,8 @@ extends Control
 ## The ink of one written page of the journal (JournalSheet.Page), alone on nothing, for the picture the held book lays on its
 ## paper. What has not been read yet is written in fresher, darker ink.
 
-const INK: Color = Color(0.16, 0.085, 0.045, 0.92)
-const FRESH: Color = Color(0.07, 0.032, 0.02, 1.0)
+const INK: Color = Color(0.085, 0.042, 0.022, 1.0)
+const FRESH: Color = Color(0.035, 0.015, 0.01, 1.0)
 const HAND_SHADER: String = "res://shaders/journal_hand.gdshader"
 const INK_FLOOR: float = 0.82                    # the palest a letter gets: a page is read, a name on the map is only seen
 const MARK_TINT: Color = Color(1.0, 1.0, 1.0, 0.92)

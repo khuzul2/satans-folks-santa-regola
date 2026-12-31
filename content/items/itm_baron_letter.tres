@@ -6,5 +6,6 @@
 script = ExtResource("1")
 id = &"itm_baron_letter"
 name_key = &"ITEM_BARON_LETTER_NAME"
+desc_key = &"ITEM_BARON_LETTER_LINE"
 stack = 1
 price = 0

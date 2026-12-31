@@ -183,3 +183,28 @@ PROMPT_CONFESS,Enter the confessional
 UI_WORN,Worn
 UI_TAKEN_OFF,Taken off
 UI_VILLAGE_CALLS,The village calls you: %s
+ITEM_WINE_LINE,A cup from the inn. It keeps.
+ITEM_ARROW_LINE,For the bow. One that sticks can be pulled out and shot again.
+ITEM_BARON_LETTER_LINE,"The Baron to the priest, with a bird's foot in the wax. Some would give much to see it."
+ITEM_BOLT_LINE,For the crossbow. One that sticks can be pulled out and shot again.
+ITEM_CLOTH_LINE,"Clean linen, folded in four. Somebody may know whose it is."
+ITEM_FILINGS_LINE,"Iron from the smith's bench, as fine as sand."
+ITEM_GARLIC_LINE,"Hung against what walks at night, or so they say."
+ITEM_GLOVES_LINE,"Worn, they hide whatever marks your hands."
+ITEM_HOOD_LINE,"Worn, it hides whatever marks your face."
+ITEM_THROWING_KNIFE_LINE,To throw by hand. One that sticks can be pulled out again.
+UI_CARRY,What you carry
+UI_CARRY_NOTHING,There is nothing in your bag.
+UI_PURSE,Purse: %d pennies
+UI_PURSE_ONE,Purse: 1 penny
+UI_PENNIES,Pennies
+UI_COUNT,%s  x %d
+UI_PUT_ON,Put it on
+UI_TAKE_OFF,Take it off
+UI_CARRY_FULL,you can carry no more
+UI_CHEST,Your chest
+UI_IN_CHEST,In the chest
+UI_CHEST_EMPTY,Nothing.
+UI_CHEST_HINT,Choose a thing to move one. All moves the whole lot.
+UI_ALL,All
+PROMPT_OPEN_CHEST,Open the chest

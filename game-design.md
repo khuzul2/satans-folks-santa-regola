@@ -733,7 +733,9 @@ Beginning one sets Shadow 6. This is possible only between 20:00 and 04:00 ◆. 
   - When something new is written a small woodcut quill shows for 2 s, at most once in 10 s, never in a fight.
 - **Damnation is always readable** ◆. The mirror shows each sin as 0–6 cuts on your reflection. The journal's first page shows the Shadow as one to six black suns, your Status in one sentence, and the deeds that raised the Shadow. Every rise is announced by one bell stroke and a woodcut sun.
 - **Woodcut micro-indicators** fade in only when relevant: wound tier when hurt, stamina when below 100%, parry spark, Cede prompt, suspicion eye when someone is noticing you. Nothing is on screen while walking unhurt.
-- **Character page** (I, or the pause menu; human, 2026-12-26): how much blood is on you and how to be rid of it, and which weapons you have, with their keys; choosing one draws it or puts it away. What is not found yet is only counted.
+- **Character page** (I, the pause menu, or holding the gamepad's pause button; human, 2026-12-26): how much blood is on you and how to be rid of it, and which weapons you have, with their keys; choosing one draws it or puts it away. What is not found yet is only counted.
+- **What you carry** (on the character page): the purse and every thing, each with a woodcut drawing, its count and one line of what it is for. The only actions are those the rules have: wear and take off. No weight, grid or values.
+- **Your chest** (the inn room): the chest there takes things as well as giving them, pennies and weapons too, one or all at a time. What is worn or in the hand is taken off by putting it in. One carries at most an item's stack and one of each weapon; the chest has no limit. Its contents are saved with the run and lost with it (§11): the heir finds it empty. Other containers only give.
 - **No** minimap, quest markers, damage numbers or health bar. The journal states the next lead in plain words.
 - **Difficulty** (in the Gameplay settings): Easy, Medium or Hard (§8.9), with one line under it saying what it does.
 - **Display** (in the Settings): Windowed, Windowed full screen or Full screen.

@@ -30,8 +30,8 @@ const PLACE_SPAN: Vector2 = Vector2(0.18, 0.80)
 const LAND_SPAN: Vector2 = Vector2(0.36, 1.0)
 const NAME_SPAN: Vector2 = Vector2(0.55, 0.92)
 const GUESS_GOES: Vector2 = Vector2(0.0, 0.40)
-const NAME_INK: Color = Color(0.133, 0.094, 0.071, 0.94)
-const TOLD_NAME: float = 0.68                   # how strong the name of a place is that he only knows from hearsay
+const NAME_INK: Color = Color(0.085, 0.05, 0.035, 1.0)
+const TOLD_NAME: float = 0.80                   # how strong the name of a place is that he only knows from hearsay
 const LINE_STEP: float = 0.98                   # of the size of the letters
 const TILT_DEG: float = 1.3
 const QUILL_WEIGHT: int = 560                   # of the letters (400 = as printed): a quill cut for a pocket book writes broad

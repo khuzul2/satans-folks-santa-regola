@@ -6,5 +6,6 @@
 script = ExtResource("1")
 id = &"itm_filings"
 name_key = &"ITEM_FILINGS_NAME"
+desc_key = &"ITEM_FILINGS_LINE"
 stack = 10
 price = 4
