@@ -218,13 +218,9 @@ func _roll(seconds: float) -> void:
 
 func _film() -> void:
 	_dark_run(20)
-	Game.state.run.shadow_points = 0                  # a film to see the book by: plain light, no storm of that day
-	Game.state.time.weather = Enums.Weather.CLEAR
-	light.force_state(Enums.Weather.CLEAR, 0)
 	_inked_but([&"poi_plague_cave", &"poi_herbalist"] as Array[StringName])
 	_read_all()
-	_at(22.0, true)                                   # night by the lantern: the one hour a software renderer can film
-	light.follow_clock = false                        # the light stays there, whatever the clock does in a slow render
+	_at(10.0, false)
 	await _frames(10)
 	await _roll(0.4)
 	_player.feed(PlayerCommand.make(Vector2.ZERO, [] as Array[StringName], [InputActions.JOURNAL] as Array[StringName]))
