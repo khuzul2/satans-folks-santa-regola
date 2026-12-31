@@ -6,7 +6,7 @@ shape is built and every sheet drawn by these scripts, the same each time. Needs
 
 | Script | Makes | Time |
 |---|---|---|
-| `craft.py [mortar fire vessels page candle]` | the bench's things and the candle: `assets/forged/craft/*.glb` with a report each, sheets of 2048 (candle 1024) | 1 min |
+| `craft.py [mortar fire vessels page candle hand]` | the bench's things and the candle; `hand`: what the hands bring (`wax_cake`, `honeycomb`, `ring_stick`, `candle_spill`): `assets/forged/craft/*.glb` with a report each, sheets of 2048 (candle 1024) | 1 min |
 | `herb_sheet.py`, then `herbs.py [hemlock yarrow dew_herb]` | the drawn sheet of leaves, umbels and stalks; the three herbs of early October, each `Whole` and `Cut` | 30 s |
 | `root.py [plant]` | the pulled mandrake (a body of distances, meshed, unwrapped, painted) and the one that grows at the crossroads: `Whole` by night, `Withered` by day, `Dug`. `plant`: with the man of the last run | 6 min |
 | `scenes.py` | the special materials (`mat_craft_*.tres`) and all scenes; keeps their uids | 1 s |
@@ -24,6 +24,14 @@ After any of them: `--import`, `tests/unit/forge/test_craft_things.gd`, `test_cr
 - `Cork` lies beside the vial; in the neck its transform is that of `Mouth`. `LidOn` of the paste pot is the lid tied on (hidden), `Lid` lies beside it.
 - `mandrake_root` lies on his back, feet to +Z. `Grip` is on the stalks over his head: he hangs from the fist.
 - `CorpseCandle`: `light_up(at_once)`, `snuff()`, `wind` (world), `gutter` 0..1, `blue` 0..1; `prewarm()` once out of sight. It has its own light: put no second flame on `Wick`.
+- `ring_stick` has its point at the origin and stands up along +Y; `candle_spill` burns at `Tip`.
 - `rite_circle` is a box that draws on whatever ground is under it (`craft_ring`): it reads the depth picture.
+
+**The hands in motion** (code, `src/craft/`): `CraftHands` are the arms (`FpArms`) reaching for grip frames, each by a `Glide`, which never jumps when its target changes;
+`BrewMotion` is the choreography of the bench, `RiteWork` that of the rite (body, eyes and hands), `UseGesture` the two seconds of a potion, `HandsAside` puts weapon and light
+by and gives them back. Look at them with `hands_film.tscn`: the real player in the real places, a strip of small pictures or every frame of a film (runs and options at the
+top of `hands_film.gd`; without a graphics card about 1 min per run and 4 s per picture):
+`godot --fixed-fps 60 --path . res://tools/forge/craft/hands_film.tscn -- --out=DIR --size=640x360 --run=brew --place=inn --every=0.5`, or
+`--fixed-fps 30 ... --film=1` for `frame_####.jpg`.
 
 **Pictures**: `godot --path . res://tools/forge/craft/pictures.tscn -- --out=DIR --size=1280x720 --frames-warmup=30 --shots=bench,...` (list at the top of `pictures.gd`).

@@ -17,7 +17,7 @@ The herbalist sells beeswax 2, honey 1 and yarrow 1. Yarrow also grows wild; hem
 
 A half yield is rounded down, never under one of the thing. Where that would make a missed step free (yield 1), the thing is **weak** instead: half the hits, half the time (`alc_x` is counted in `PlayerState.weak`). One missed step or three: the same half.
 
-**Brewing.** Use the bench in the rented room, or the one at the herbalist's: a short list of the formulas known, with what is lacking; choosing one starts it. Real time, nothing pauses; a blow or a step back ends it, and what was in the mortar is lost only once the grinding is done.
+**Brewing.** Use the bench in the rented room, or the one at the herbalist's: a short list of the formulas known, with what is lacking; choosing one starts it. Real time, nothing pauses; the three steps with the hands' own ways between them take 20 to 40 s; a blow or a step back ends it, and what was in the mortar is lost only once the grinding is done.
 
 | Step | What the hands do | What the player does | Missed when |
 |---|---|---|---|
@@ -34,7 +34,7 @@ Hemlock on a living enemy: the first poisoned hit slows (as a hurt leg does), th
 **R1, the Candle of Small Hours.** The player wakes from the Dream with the corpse-tallow candle and the page.
 
 1. The mandrake stands at the crossroads. From 20:00 to 04:00 (slice): hold to dig (5 s, noise 12 m), then hold to pull (2 s, it screams: noise 45 m). By day there is only a withered top. After a rite that used it, it is back the next evening.
-2. The circle: in the middle of the crossing the ruts keep a bare ring. With candle and root on you, in those hours, hold use (3 s) and the hand scratches it into the mud. It stays till dawn.
+2. The circle: in the middle of the crossing the ruts keep a bare ring. With candle and root on you, in those hours, hold use (9 s) and the hand scratches it into the mud with a stick, walking round inside it. It stays till dawn.
 3. Lay the things down in the order of the page (**mandrake, then candle**) by looking at them and pressing use: the page says the order in words. The wrong one first is a botch only when the chant begins; until then it can be picked up again.
 4. Choose whose house shall sleep: the homes the player has seen, in a short list.
 5. Hold use to chant, 30 s. Three disturbances, the same for everybody, at seeded moments:
@@ -81,7 +81,8 @@ Scenes in `scenes/props/craft/`, origin at the foot, +Y up, metres, front to +Z.
 | `plant_hemlock.tscn`, `plant_yarrow.tscn`, `plant_dew_herb.tscn` | A stand of each, about 0.4 to 1.1 m | `Whole`, `Cut` (what is left after cutting) |
 | `mandrake_root.tscn` | The pulled root, a small crooked man with earth on it, 0.28 m | `Grip` |
 | `corpse_candle.tscn` | The corpse-tallow candle that stands on the circle, yellow grey, 0.2 m | `Wick` |
-| `rite_circle.tscn` | Ring of 1.5 m radius scratched into mud with two inner marks | `Ring` (shader `drawn` 0..1), `Seat1`, `Seat2` |
+| `rite_circle.tscn` | Ring of 1.5 m radius scratched into mud with two inner marks 0.36 m from its middle | `Ring` (shader `drawn` 0..1), `Seat1`, `Seat2` |
+| `wax_cake.tscn`, `honeycomb.tscn`, `ring_stick.tscn`, `candle_spill.tscn` | What the hands bring: beeswax, honey in its comb, the stick that scratches the ring, the burning spill that lights the candle | `Grip`, `Tip` (stick, spill) |
 
-Hand poses in the first-person pose table: `pestle`, `pan_handle`, `vial_hold`, `pinch`, `cup_flame`, `dig`, `pull`. Pictures in `assets/ui/icons/`: `ing_beeswax`, `ing_honey`, `ing_yarrow`, `ing_hemlock`, `ing_dew_herb`, `ing_mandrake`, `ing_candle`, `alc_silver_wax`, `alc_hemlock`, `alc_poultice`, `alc_tincture`.
+Hand poses in the first-person pose table: `pestle`, `pan_handle`, `vial_hold`, `pinch`, `cup_flame`, `dig`, `pull`, `mortar_hold`. Pictures in `assets/ui/icons/`: `ing_beeswax`, `ing_honey`, `ing_yarrow`, `ing_hemlock`, `ing_dew_herb`, `ing_mandrake`, `ing_candle`, `alc_silver_wax`, `alc_hemlock`, `alc_poultice`, `alc_tincture`.
 Hemlock, honey and the like are the names on the page; nothing in the texts is a real instruction for making a poison.
