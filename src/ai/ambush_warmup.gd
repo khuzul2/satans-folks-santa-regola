@@ -20,6 +20,7 @@ var _wounds: Array[ExactBody.Warm] = []   # their meshes, read ahead one after t
 var _worn: Array[Array] = []              # [mesh, skin, map only] of the body an actor scene comes in (see `_plan`)
 var _view: SubViewport
 var _frames_left: int = 0
+var _wisp: bool = false                   # the Sisters' light is still to be drawn once, in the next little viewport
 
 
 ## `extra`: further resources to load and hold (the reveal's rim shader).
@@ -30,6 +31,10 @@ static func make(parent: Node, actor_ids: Array[StringName], extra: Array[String
 		w._plan(id)
 	for path: String in extra:
 		w._want(path)
+	var director: WaveDirector = parent as WaveDirector
+	if director != null and director.type != null:
+		for path: String in TellKit.resources(director.type):
+			w._want_drawn(path)
 	parent.add_child(w)
 	return w
 
@@ -83,6 +88,16 @@ func _plan(actor_id: StringName) -> void:
 		_want(PlayerLantern.TORCH_SCENE)
 
 
+## A resource of the tell; a scene is also shown once to the little viewport.
+func _want_drawn(path: String) -> void:
+	_want(path)
+	if path.ends_with(".glb") or path.ends_with(".tscn"):
+		if not _to_draw.has(path):
+			_to_draw.append(path)
+	elif path == TellKit.WISP_SHADER:
+		_wisp = true
+
+
 func _want(path: String) -> void:
 	if _paths.has(path):
 		return
@@ -127,6 +142,19 @@ func _process(_delta: float) -> void:
 			_wounds.pop_front()
 
 
+func _draw_wisp() -> void:
+	if not _wisp or not AmbushWarmup.held(TellKit.WISP_SHADER):
+		return
+	_wisp = false
+	var card: MeshInstance3D = MeshInstance3D.new()
+	var quad: QuadMesh = QuadMesh.new()
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = _held[TellKit.WISP_SHADER] as Shader
+	quad.material = mat
+	card.mesh = quad
+	_view.add_child(card)
+
+
 ## Left or quit while still reading: no task is left running.
 func _exit_tree() -> void:
 	for job: ExactBody.Warm in _wounds:
@@ -154,6 +182,7 @@ func _draw_once(scene: PackedScene, exact: bool) -> void:
 	_view.add_child(sun)
 	var model: Node = scene.instantiate()
 	_view.add_child(model)
+	_draw_wisp()
 	var body: MeshInstance3D = Dismemberment.skinned_body(model) if exact else null
 	if body != null:
 		_queue(ExactBody.warm(body.mesh, body.skin))

@@ -4,6 +4,7 @@ extends AmbushTell
 ## voices, each from one light. The order they light in is the order the sisters will stand in, and the order they must be killed in.
 
 const PALE: Color = Color(0.78, 0.86, 1.0, 1.0)
+const CARD_M: float = 0.85
 
 class Wisp:
 	var node: Node3D
@@ -28,7 +29,7 @@ func _begin() -> void:
 		for k: int in range(3):
 			var ang: float = start + TAU * float(k) / 3.0
 			var p: Vector3 = centre + Vector3(sin(ang), 0.0, cos(ang)) * radius
-			var ground: Vector3 = WaveDirector.ground_at(space, p)
+			var ground: Vector3 = TellGround.ground_at(director, space, p)
 			if ground == Vector3.INF:
 				break
 			spots.append(ground)
@@ -40,19 +41,14 @@ func _begin() -> void:
 		var w: Wisp = Wisp.new()
 		w.node = Node3D.new()
 		w.glow = MeshInstance3D.new()
-		var ball: SphereMesh = SphereMesh.new()
-		ball.radius = 0.13
-		ball.height = 0.26
-		ball.radial_segments = 10
-		ball.rings = 5
-		var mat: StandardMaterial3D = StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.albedo_color = PALE
-		mat.emission_enabled = true
-		mat.emission = PALE
-		mat.emission_energy_multiplier = 3.5
-		ball.material = mat
-		w.glow.mesh = ball
+		var card: QuadMesh = QuadMesh.new()
+		card.size = Vector2(CARD_M, CARD_M * 1.4)
+		var mat: ShaderMaterial = ShaderMaterial.new()
+		mat.shader = load(TellKit.WISP_SHADER) as Shader
+		mat.set_shader_parameter(&"tint", PALE)
+		mat.set_shader_parameter(&"seed", float(k) * 2.7)
+		card.material = mat
+		w.glow.mesh = card
 		w.glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		w.node.add_child(w.glow)
 		w.light = OmniLight3D.new()
@@ -74,7 +70,7 @@ func _tick(delta: float, progress: float) -> void:
 		var w: Wisp = wisps[i]
 		var up: float = smoothstep(w.at, w.at + 0.12, progress)
 		w.glow.visible = up * shown > 0.01
-		w.glow.transparency = 1.0 - shown
+		(w.glow.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter(&"level", up * shown)
 		w.light.light_energy = 1.6 * up * shown * (0.9 + 0.1 * sin(_time_s * 5.0 + float(i)))
 		w.node.position.y += sin(_time_s * 1.7 + float(i)) * 0.002
 
