@@ -1,0 +1,130 @@
+class_name AmbushTellsCapture
+extends AmbushStagingCapture
+## The visual twins of the ambush tells in the yard by night, at their middle and late moments and from close by.
+##   <godot> --rendering-driver vulkan --fixed-fps 60 --path . res://tools/capture/ambush_tells_capture.tscn -- --out=<dir> --size=1280x720 --msaa=0
+##     [--mode=brigands,straw,revived,penitents,sisters] [--shots=mid,late,near]
+## The player looks toward the first mark. The view is drawn only for a picture, so that the tell runs at once.
+
+const TELL_DONE_FALLBACK_S: float = 60.0
+
+
+func _run_shots() -> void:
+	var modes: PackedStringArray = arg("mode", "brigands,straw,revived,penitents,sisters").split(",")
+	var wanted: PackedStringArray = arg("shots", "mid,late,near").split(",")
+	warmup_frames = 3
+	measure_frames = 1
+	_draw(false)
+	for m: String in modes:
+		await _tell_of(StringName(m), wanted)
+
+
+func _look_at(at: Vector3) -> void:
+	var to: Vector3 = at - _p.camera.global_position
+	_p.set_look(atan2(-to.x, -to.z), atan2(to.y, Vector2(to.x, to.z).length()))
+
+
+## Says how far it is, so that a slow run can be told from a stuck one.
+func _physics_process(delta: float) -> void:
+	super._physics_process(delta)
+	if Engine.get_physics_frames() % 20 == 0 and _dir != null and is_instance_valid(_dir):
+		print("[CAPTURE] at ", Time.get_ticks_msec(), " ms, tell ", snappedf(_dir.pre_runner.progress(), 0.01),
+				" process ", Performance.get_monitor(Performance.TIME_PROCESS), " physics ", Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS),
+				" drawn ", Engine.get_frames_drawn(), " loop ", RenderingServer.render_loop_enabled)
+
+
+func _progress() -> float:
+	return _dir.pre_runner.progress() if _dir.phase == WaveDirector.Phase.TELL else 1.0
+
+
+## Undrawn frames are very short (needs --fixed-fps 60, so that each is 1/60 s of game time); the flames are CPU particles and go on.
+func _draw(on: bool) -> void:
+	RenderingServer.render_loop_enabled = on
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
+
+
+func _shot(tag: String) -> void:
+	_draw(true)
+	await _frames(5)
+	print("[CAPTURE] drawing ", tag, " at ", Time.get_ticks_msec() / 1000, " s")
+	await save_shot(tag)
+	_draw(false)
+
+
+## The things the tell shows, to look at.
+func _focus() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	if _dir.tell is TellTorches:
+		for t: TellTorches.Torch in (_dir.tell as TellTorches).torches:
+			out.append(t.node.global_position + Vector3.UP * 1.0)
+	else:
+		for m: Vector3 in _dir.tell.marks:
+			out.append(m + Vector3.UP * 0.6)
+	return out
+
+
+## The middle of what is shown that lies nearest one way: the look that takes in the most.
+func _best_view() -> Vector3:
+	var pts: Array[Vector3] = _focus()
+	var best: Vector3 = _p.global_position + Vector3(0.0, 1.2, -10.0)
+	var most: int = -1
+	for c: Vector3 in pts:
+		var a: Vector3 = c - _p.global_position
+		var n: int = 0
+		for o: Vector3 in pts:
+			var b: Vector3 = o - _p.global_position
+			if Vector2(a.x, a.z).angle_to(Vector2(b.x, b.z)) < 0.7 and Vector2(a.x, a.z).angle_to(Vector2(b.x, b.z)) > -0.7:
+				n += 1
+		if n > most:
+			most = n
+			best = c
+	return best
+
+
+func _tell_of(type_id: StringName, wanted: PackedStringArray) -> void:
+	if _dir != null and is_instance_valid(_dir):
+		_dir.free()
+	Rng.configure(5, 1)
+	print("[CAPTURE] tell ", type_id, " at ", Time.get_ticks_msec() / 1000, " s")
+	_p.global_position = (_arena.get_node("PlayerSpawn") as Marker3D).global_position + Vector3(0.0, 0.05, 0.0)
+	_p.velocity = Vector3.ZERO
+	_p.set_look(0.0, 0.0)
+	AmbushReveal.mark_all_seen()
+	_dir = WaveDirector.start(_arena, _p, 1.0, type_id)
+	light.force_state(Enums.Weather.CLEAR, shadow_grade)
+	_draw(false)
+	await _frames(30)
+	var tag: String = String(type_id)
+	var view: Vector3 = _best_view()
+	_look_at(view)
+	await _until(func() -> bool: return _progress() >= (0.34 if type_id == WaveDirector.TYPE_STRAW else 0.45))
+	_look_at(_best_view())
+	view = _best_view()
+	if "mid" in wanted:
+		await _shot("%s_1_mid" % tag)
+	var yaw: float = _p.rotation.y
+	if type_id == WaveDirector.TYPE_STRAW:
+		await _until(func() -> bool: return _progress() >= 0.44)
+		if "mid" in wanted:
+			await _shot("%s_1b_burst" % tag)
+		_p.set_look(yaw + PI, 0.0)            # he looks away: the straw men may be set
+	await _until(func() -> bool: return _progress() >= 0.72)
+	await _frames(20)
+	_look_at(_best_view())
+	await _frames(5)
+	if "late" in wanted:
+		await _shot("%s_2_late" % tag)
+	if "near" in wanted:
+		var pts: Array[Vector3] = _focus()
+		if not pts.is_empty():
+			var at: Vector3 = pts[0]
+			var back: Vector3 = _p.global_position - at
+			back.y = 0.0
+			if _dir.mist != null:
+				_dir.mist.set_strength(0.0)
+			_dir.process_mode = Node.PROCESS_MODE_DISABLED              # the wave stands still for the close look
+			_p.global_position = Vector3(at.x, _p.global_position.y, at.z) + back.normalized() * 3.6
+			_p.velocity = Vector3.ZERO
+			await _frames(3)
+			_dir.mist.set_strength(0.0)
+			_look_at(at + Vector3.UP * 0.1)
+			await _shot("%s_3_near" % tag)
