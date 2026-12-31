@@ -20,6 +20,7 @@ const PATH: String = "res://content/rules/night.tres"
 @export var gap_s: float = 0.0                               # end of one ambush to the tell of the next
 @export var miclet_gap_s: float = 0.0                        # clear of a Miclet ambush or an Inquisition fight
 @export var look_s: float = 0.0                              # the director looks this often
+@export var prewarm_types_max: int = 0                        # kinds of wave read ahead at most; the rest are read in their tell
 @export var prewarm_hour: float = 0.0                        # from this hour the night's bodies are read ahead
 
 @export_group("Which wave")

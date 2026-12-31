@@ -517,8 +517,8 @@ func _close(reason: StringName) -> void:
 
 # --- reading ahead -----------------------------------------------------------------------------------------------
 
-## The bodies that may come tonight are read and drawn once before they are needed, one kind after the other: the wolves of the packs, then
-## the waves open where the player is now.
+## Bodies that may come tonight are read and drawn once before they are needed, one kind after the other: the wolves of the packs, then the
+## likeliest waves where the player is now (at most prewarm_types_max in a run of the game: what is read stays held, P3-33).
 func _prewarm() -> void:
 	if _warm != null and is_instance_valid(_warm):
 		if not _warm.is_done():
@@ -534,9 +534,19 @@ func _prewarm() -> void:
 		return
 	var ctx: AmbushContext = context()
 	ctx.last_type = &""
-	var coming: Array = AmbushRules.open_types(shadow, ctx, tuning).keys()
-	if AmbushRules.mob_cause(ctx, Game.state.night, tuning) != &"":
-		coming.append(AmbushRules.MOB)
+	var night: NightState = Game.state.night
+	var mob: bool = AmbushRules.mob_cause(ctx, night, tuning) != &""
+	if night.key == AmbushRules.night_key(Game.state.valley.run_number, Game.state.time.day) and night.next >= night.count and not mob:
+		return                                   # nothing more is to come tonight
+	# the likeliest here first, and only a few: each kind holds a great deal of memory, and a wave reads its own in its tell anyway
+	var weights: Dictionary[StringName, float] = AmbushRules.open_types(shadow, ctx, tuning)
+	var coming: Array = weights.keys()
+	coming.sort_custom(func(a: StringName, b: StringName) -> bool: return weights[a] > weights[b])
+	if mob:
+		coming.push_front(AmbushRules.MOB)
+	var types: int = _warmed.size() - (1 if _warmed.has(WolfPacks.WOLF) else 0)
+	if types >= tuning.prewarm_types_max:
+		return
 	var ambush: AmbushTuning = AmbushTuning.load_default()
 	for id: StringName in coming:
 		if _warmed.has(id):

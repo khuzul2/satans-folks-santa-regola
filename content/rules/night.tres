@@ -66,6 +66,7 @@ sin_size_max = 1.4
 gap_s = 60.0
 miclet_gap_s = 60.0
 look_s = 0.25
+prewarm_types_max = 2
 prewarm_hour = 17.0
 from_shadow = Dictionary[StringName, int]({&"brigands": 1, &"revived": 2, &"straw": 2, &"struck": 3, &"red_eyes": 3, &"penitents": 3, &"sisters": 4})
 weights = Dictionary[StringName, Dictionary]({
