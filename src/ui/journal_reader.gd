@@ -61,10 +61,7 @@ static func current() -> JournalReader:
 static func prewarm(host: Node) -> void:
 	if host == null or not host.is_inside_tree():
 		return
-	ResourceLoader.load_threaded_request(HeldBook.SCENE)
-	while ResourceLoader.load_threaded_get_status(HeldBook.SCENE) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-		await host.get_tree().process_frame
-	var scene: PackedScene = ResourceLoader.load_threaded_get(HeldBook.SCENE) as PackedScene
+	var scene: PackedScene = load(HeldBook.SCENE) as PackedScene      # about 20 ms behind the loading screen; not on the engine's pool (test_reads_at_once)
 	var reader: JournalReader = current()
 	if reader != null:
 		reader._keep()

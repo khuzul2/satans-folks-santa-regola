@@ -223,6 +223,7 @@ func _film() -> void:
 	_at(10.0, false)
 	Clock.hold(&"film", true)                 # one light from the first frame to the last
 	await _frames(10)
+	RenderingServer.render_loop_enabled = true      # every frame of the film is drawn
 	await _roll(0.4)
 	_player.feed(PlayerCommand.make(Vector2.ZERO, [] as Array[StringName], [InputActions.JOURNAL] as Array[StringName]))
 	await _roll(0.1)

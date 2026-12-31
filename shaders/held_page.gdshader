@@ -23,7 +23,7 @@ uniform float paper_gain : hint_range(0.0, 2.0) = 1.0;
 uniform sampler2D ink_tex : hint_default_transparent, filter_linear, repeat_disable;
 uniform sampler2D ink_behind : hint_default_transparent, filter_linear, repeat_disable;      // what is written on the other side of this leaf
 uniform bool ink_premultiplied = true;
-uniform float ink_density : hint_range(0.0, 1.5) = 1.0;
+uniform float ink_density : hint_range(0.0, 2.0) = 1.45;
 uniform float ink_bleed : hint_range(0.0, 1.0) = 0.16;              // the brown edge oak gall ink gets with the years
 uniform float ink_ghost : hint_range(0.0, 0.5) = 0.06;              // how much of the other side comes through
 
