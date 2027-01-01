@@ -98,6 +98,21 @@ func test_in_wait_talk_out() -> void:
 	assert_true(player.global_position.distance_to(_marker("Exit")) < 0.3)
 
 
+func test_the_avarice_plate_goes_in_the_box() -> void:
+	await _set_up(8.5)
+	var thing: Node3D = Node3D.new()
+	thing.add_to_group(PlayerAvarice.VALUABLE)
+	arena.add_child(thing)
+	thing.global_position = player.global_position + Vector3(0.0, 0.0, -2.0)
+	await frames(5)
+	assert_true(player.avarice.offered and Soul._offered, "Avarice on offer")
+	_enter()
+	await frames(3)
+	assert_eq(player.state_id, PlayerFsm.Id.CONFESS)
+	assert_false(player.avarice.offered)
+	assert_false(Soul._offered, "nothing on offer in the box")
+
+
 func test_nobody_at_mass_and_nothing_is_said() -> void:
 	await _set_up(8.5)
 	_enter()
