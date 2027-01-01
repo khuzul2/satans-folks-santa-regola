@@ -325,12 +325,26 @@ func test_every_transition_in_the_table_is_visited() -> void:
 	await _setup("Run")
 	var listed: Array[Vector2i] = PlayerFsm.all_transitions()
 	assert_true(listed.size() >= 30, "table has %d transitions" % listed.size())
+	var circle: RiteCircle = RiteCircle.new()          # the rite and the bench are only entered where there is one
+	circle.player = _p
+	_root.add_child(circle)
+	circle.global_position = _p.global_position
+	var bench: BrewBench = BrewBench.make(&"TestBench", false)
+	_root.add_child(bench)
+	bench.global_position = _p.global_position + Vector3(0.0, 0.9, -0.9)
 	for tr_pair: Vector2i in listed:
+		_p.feed(PlayerCommand.new())
 		_p.stamina.value = 100.0
 		_p.stamina.winded_left = 0.0
 		_p.stamina.since_spend = 999.0
 		_p.debug_force_state(tr_pair.x)
+		circle.choosing = tr_pair.y == PlayerFsm.Id.RITUAL
+		BrewBench.pending = bench if tr_pair.y == PlayerFsm.Id.BREW else null
 		var ok: bool = _p.request_state(tr_pair.y)
+		circle.choosing = false
+		BrewBench.pending = null
+		if tr_pair.y == PlayerFsm.Id.BREW:
+			_hold(-F)                                       # a step back leaves the bench
 		assert_true(ok, "%s -> %s accepted" % [PlayerFsm.name_of(tr_pair.x), PlayerFsm.name_of(tr_pair.y)])
 		assert_eq(_p.state_id, tr_pair.y, "now in %s" % PlayerFsm.name_of(tr_pair.y))
 		for i: int in range(90):
