@@ -13,6 +13,9 @@ const TITLE: int = 40
 
 var rows: Dictionary[StringName, Button] = {}
 var close_button: Button
+var pad: bool = false                  # the last thing pressed here was on a pad
+var scroll: ScrollContainer
+var _panel: PanelContainer
 var _previous_mouse_mode: Input.MouseMode = Input.MOUSE_MODE_CAPTURED
 var _open: bool = false
 
@@ -41,24 +44,26 @@ func open(recipes: Array[RecipeDef]) -> void:
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 8)
 	panel.add_child(box)
+	_panel = panel
 	CarryUi.label(box, tr(&"UI_BREW_TITLE"), TITLE).theme_type_variation = UiTheme.TITLE_VARIATION
 	box.add_child(HSeparator.new())
+	# the rows scroll where they do not all fit; the title and Close are always in view
+	var column: VBoxContainer = CarryUi.column(box)
+	column.add_theme_constant_override(&"separation", 8)
+	scroll = column.get_parent() as ScrollContainer
 	if recipes.is_empty():
-		CarryUi.label(box, tr(&"UI_BREW_NONE"))
+		CarryUi.label(column, tr(&"UI_BREW_NONE"))
 	var buttons: Array[Button] = []
 	for def: RecipeDef in recipes:
 		var lack: Dictionary[StringName, int] = BrewPantry.lacking(def)
-		var b: Button = CarryUi.button(box, _choose.bind(def))
+		var b: Button = CarryUi.button(column, _choose.bind(def))
 		b.text = row_text(def, lack)
 		CarryUi.picture(b, def.output_id)
 		var full: bool = not Craft.fits(def)
 		if full:
 			b.text += "\n" + tr(&"UI_BREW_FULL")
 		b.disabled = not lack.is_empty() or full
-		if b.disabled:
-			b.focus_mode = Control.FOCUS_NONE
-		else:
-			buttons.append(b)
+		buttons.append(b)                   # what cannot be chosen is still stepped over, so that the page follows to it
 		rows[def.id] = b
 	close_button = CarryUi.button(box, close, CarryUi.SMALL)
 	close_button.text = tr(&"UI_CLOSE")
@@ -68,7 +73,37 @@ func open(recipes: Array[RecipeDef]) -> void:
 	_previous_mouse_mode = Input.mouse_mode
 	if not BackgroundMode.active():
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	(buttons[0] if not buttons.is_empty() else close_button).grab_focus()
+	var first: Button = close_button
+	for b: Button in buttons:
+		if not b.disabled:
+			first = b
+			break
+	first.grab_focus()
+	_size_rows()
+	_show_focus.call_deferred(first)
+
+
+## The rows take the height they ask for, and no more than the screen leaves them beside the title and Close.
+func _size_rows() -> void:
+	if not _open or not is_instance_valid(scroll):
+		return
+	var column: Control = scroll.get_child(0) as Control
+	var chrome: float = _panel.get_combined_minimum_size().y - scroll.get_combined_minimum_size().y
+	var room: float = (_panel.get_parent() as Control).size.y - MARGIN * 2.0 - chrome
+	var want: float = floorf(clampf(column.get_combined_minimum_size().y, 0.0, maxf(room, 0.0)))
+	if not is_equal_approx(scroll.custom_minimum_size.y, want):
+		scroll.custom_minimum_size.y = want
+
+
+func _show_focus(b: Button) -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if _open and is_instance_valid(b) and scroll.is_ancestor_of(b):
+		scroll.ensure_control_visible(b)
+
+
+func _process(_delta: float) -> void:
+	_size_rows()
 
 
 ## The name, what goes in, and what of it is not carried.
@@ -114,6 +149,10 @@ func _shut() -> void:
 func _input(event: InputEvent) -> void:
 	if not _open:
 		return
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.5):
+		pad = true
+	elif event is InputEventKey or event is InputEventMouseButton:
+		pad = false
 	if CarryUi.pad(event, self):
 		close()
 	elif event.is_action_pressed(InputActions.PAUSE):

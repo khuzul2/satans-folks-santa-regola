@@ -27,6 +27,7 @@ var _camera_moved: bool = false
 var _use_free: bool = false            # the use key was up once since the bench was opened
 var _back_free: bool = false
 var _left: bool = false                # the list or the pad asked to leave
+var _pad: bool = false                 # the last thing pressed was on a pad: the lines name its buttons
 var _stir_angle: float = 0.0
 var _stir_way: float = 0.0
 var _stir_fresh: bool = false
@@ -62,6 +63,7 @@ func begin(def: RecipeDef) -> void:
 	if phase != Phase.LIST:
 		return
 	phase = Phase.WORK
+	_pad = list.pad
 	recipe = def
 	brew = Brew.new(load(CraftTuning.PATH) as CraftTuning, def.steps, Settings.temptation_single_press, Settings.hold_toggle)
 	var lamp: Transform3D = Transform3D(Basis(Vector3.UP, deg_to_rad(view.lamp_yaw_deg)), view.lamp_at)
@@ -118,8 +120,16 @@ func step(delta: float, cmd: PlayerCommand) -> bool:
 	return true
 
 
+func _note_device(event: InputEvent) -> void:
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.5):
+		_pad = true
+	elif event is InputEventKey or event is InputEventMouseButton:
+		_pad = false
+
+
 ## The pad's B: a step back, as the walking input is.
 func _input(event: InputEvent) -> void:
+	_note_device(event)
 	var press: InputEventJoypadButton = event as InputEventJoypadButton
 	if phase == Phase.WORK and press != null and press.pressed and press.button_index == JOY_BUTTON_B:
 		_left = true
@@ -252,7 +262,7 @@ func _stir(look: Vector2) -> float:
 
 
 func _say_step() -> void:
-	var key: String = InteractPrompt.key_for(InputActions.INTERACT)
+	var key: String = KeyNames.of(InputActions.INTERACT, _pad)
 	var words: StringName = step_words(brew.step_id(), brew.single, brew.toggle)
 	if words != &"":
 		line.say(tr(words) % (key if not key.is_empty() else "E"), view.hint_s)

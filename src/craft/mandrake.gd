@@ -146,6 +146,8 @@ func _work() -> RiteWork:
 func _on_started(actor: Node) -> void:
 	_sound_s = 0.0
 	_who = actor as Player
+	if not dug:
+		Rites.begin_hush()
 	RiteWork.begin(_who, self, RiteWork.Kind.PULL if dug else RiteWork.Kind.DIG, global_position)
 
 

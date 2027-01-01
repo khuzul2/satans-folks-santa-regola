@@ -53,7 +53,20 @@ func open(homes: Array[StringName], player: Player) -> void:
 	CarryUi.chain(buttons, close_button)
 	if player != null:
 		player.input.capture_mouse(false)
-	(buttons[0] if not buttons.is_empty() else close_button).grab_focus()
+	var first: Button = buttons[0] if not buttons.is_empty() else close_button
+	var scroll: ScrollContainer = _list.get_parent() as ScrollContainer
+	scroll.scroll_vertical = 0
+	first.grab_focus()
+	_show_first.call_deferred(scroll, first)
+
+
+## The rows have their places only after the page is laid out: then the focused one is brought into view.
+func _show_first(scroll: ScrollContainer, first: Button) -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if _open and is_instance_valid(first) and scroll.is_ancestor_of(first):
+		scroll.scroll_vertical = 0
+		scroll.ensure_control_visible(first)
 
 
 func close() -> void:

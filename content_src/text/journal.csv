@@ -18,6 +18,8 @@ JOURNAL_DAY_DEATH_FOLK_BY_ME,I killed somebody. I don't know the name.
 JOURNAL_DAY_MET,Spoke for the first time with {name}.
 JOURNAL_DAY_NAMED,They have a name for me now. They call me {name}.
 JOURNAL_DAY_PLACE,I know the way now: {name}.
+JOURNAL_DAY_RITE,I lit the candle at the crossing and gave it a name: {name}. Nobody there will wake before it is light.
+JOURNAL_DAY_RITE_SPOILED,"I tried it at the crossing with the candle and the root, and I spoiled it. Nobody sleeps who would not have."
 JOURNAL_DAY_SHADOW,"A bell struck once, and nobody had rung it. There is another sun in this book."
 JOURNAL_DAY_TRUTH_SPOKEN,I said it aloud to {name}. Then neither of us said anything.
 JOURNAL_DEEDS_NONE,Nothing I did has made it darker yet. It was dark when I came.
@@ -29,6 +31,12 @@ JOURNAL_DEED_MURDER_KEY_MORE,I have killed people whom the whole village knew by
 JOURNAL_DEED_MURDER_KEY_ONCE,I killed somebody whom the whole village knew by name.
 JOURNAL_DEED_MURDER_MORE,I have killed. More than one.
 JOURNAL_DEED_MURDER_ONCE,I killed somebody.
+JOURNAL_DEED_RITUAL_FIRST_MORE,I have begun more than once what should not be begun.
+JOURNAL_DEED_RITUAL_FIRST_ONCE,"I did what the page said, at the crossing, and something answered. It is darker since."
+JOURNAL_DEED_RITUAL_NEW_MORE,I keep trying the rites I have not tried yet.
+JOURNAL_DEED_RITUAL_NEW_ONCE,"I did another rite, one I had never done. I did not have to be told twice."
+JOURNAL_DEED_RITUAL_REPEAT_MORE,I do the same rite over and over. My hands know it without me.
+JOURNAL_DEED_RITUAL_REPEAT_ONCE,I did the same rite again. It came easier.
 JOURNAL_DEED_TRUTH_MORE,"I keep saying aloud what they have kept quiet for thirty years, and each time it gets darker."
 JOURNAL_DEED_TRUTH_ONCE,"I said aloud what they have kept quiet for thirty years. The sky went dark for it, not for them."
 JOURNAL_FOUND_TRU_CHAIN,The smith told me about the three chains.

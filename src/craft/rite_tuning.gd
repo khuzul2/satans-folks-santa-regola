@@ -7,6 +7,7 @@ const PATH: String = "res://content/rules/rites.tres"
 @export_group("Hours")
 @export var hours_from: float                    # the mandrake, the circle and the rite: from this hour of the evening...
 @export var hours_to: float                      # ...to this hour of the night
+@export var hush_s: float                        # real seconds the dark holds off once the rite has taken hold, at the most
 
 @export_group("Waking")
 @export var gift_item: StringName                # held on waking from the Dream, with the formula of `gift_rite`

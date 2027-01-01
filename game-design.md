@@ -401,6 +401,7 @@ Nights bring **ambushes**: packs that come out of the dark and the mist for a sh
 
 **When** ◆
 
+- During a rite's hush (§9.3) no new ambush begins, a running tell waits and wolves not yet biting stand off; who already fights goes on.
 - The window is cut into as many equal slices as the night's count; each ambush starts at a seeded moment in its slice. If the player is indoors or on safe ground when a slot opens, it waits for them and lapses at the end of its slice.
 - The wave type is chosen when the slot opens, from the player's region (below) and the types open at the current Shadow. The same type never comes twice in a row in one night.
 - At least 60 s between the end of one ambush and the tell of the next, and 60 s clear of a Miclet ambush or an Inquisition fight. While the player is at *Major* wounds or bandaging, the next slot holds, except at Shadow 6.
@@ -541,6 +542,8 @@ The GDD asks for rituals pieced together from the Rectory library and Miclet's l
 | R7 | The Baron's Unfinished Mass | 5 | All seven ingredients | Opens ending 1 |
 
 Performing one: lay the components on the circle in the written order, then hold the chant for 20–40 s while disturbances test you. **Botch** (wrong order, broken circle, or hit while chanting): the ingredients are lost, you gain a random trait you lack, and from Shadow 3 a lesser demon appears unbound. R7 is the exception: a hit only pauses it, nothing can botch it, and its ingredients are used up on completion.
+
+**The hush** (director, 2027-01-01) ◆: from the first digging of the mandrake (or the first scratching of the ring) until the rite is done or botched, 240 s at most and once a night, no new ambush begins, a running tell waits, and wolves not yet biting circle and howl 35–60 m off.
 
 **The slice's rules** ◆ differ: only R1; a botch costs neither ingredient (the trait and the demon stay), and letting go in the first 4 s of the chant only stops it. The chant is held (or pressed on and off, with that setting). R1's house: whoever of the household is at home while the candle burns sleeps until dawn, whatever their day says; whoever is out goes on and sleeps once home.
 

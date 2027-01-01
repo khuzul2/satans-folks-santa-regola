@@ -19,6 +19,11 @@ const DEMON_SHARES: Array[float] = [1.0, 0.75, 1.3]
 const MANDRAKE_FLAG: StringName = &"mandrake_back_day"
 ## RunState.flags: the day plus one of the last harvest: one root a night, wherever it has gone since.
 const HARVEST_FLAG: StringName = &"mandrake_pulled_day"
+## RunState.flags of the hush (game-design.md 9.3): the day plus one on which it began, at which real second since 05:00, and the day
+## plus one on which its rite was over.
+const HUSH_DAY_FLAG: StringName = &"rite_hush_day"
+const HUSH_FROM_FLAG: StringName = &"rite_hush_from"
+const HUSH_OVER_FLAG: StringName = &"rite_hush_over_day"
 
 static var _tuning: RiteTuning
 
@@ -98,6 +103,34 @@ static func deed_for(ritual_id: StringName) -> StringName:
 	return DEED_NEW
 
 
+## The rite has taken hold: the first digging of the mandrake, or the first scratching of the ring. Once a night; asked again it
+## changes nothing.
+static func begin_hush() -> void:
+	var flags: Dictionary[StringName, int] = Game.state.run.flags
+	if flags.get(HUSH_DAY_FLAG, 0) == Clock.day() + 1:
+		return
+	flags[HUSH_DAY_FLAG] = Clock.day() + 1
+	flags[HUSH_FROM_FLAG] = roundi(_night_s())
+
+
+## Something in the dark lets the rite be finished: no new ambush begins, a tell waits, and the wolves that are not yet biting
+## stand off and circle. Until the rite is done or spoiled, or `hush_s` have passed.
+static func is_hushed() -> bool:
+	var flags: Dictionary[StringName, int] = Game.state.run.flags
+	var today: int = Clock.day() + 1
+	var from_s: int = flags.get(HUSH_FROM_FLAG, 0)
+	return flags.get(HUSH_DAY_FLAG, 0) == today and flags.get(HUSH_OVER_FLAG, 0) != today and _night_s() - float(from_s) < tuning().hush_s
+
+
+## Real seconds since 05:00.
+static func _night_s() -> float:
+	return ClockRules.seconds_of_hour(Clock.now_hours(), Clock.tuning)
+
+
+static func _end_hush() -> void:
+	Game.state.run.flags[HUSH_OVER_FLAG] = Clock.day() + 1
+
+
 ## The rite is finished at `at`; `house` is the chosen home (R1).
 static func complete(ritual_id: StringName, house: StringName, at: Vector3) -> void:
 	var def: RitualDef = Content.ritual(ritual_id)
@@ -112,6 +145,8 @@ static func complete(ritual_id: StringName, house: StringName, at: Vector3) -> v
 	if ritual_id == SMALL_HOURS and house != &"":
 		run.sleeping_house = house
 		run.sleeping_until = float(Clock.day() + 1) * 24.0      # absolute hours count from 05:00: the next dawn
+	_end_hush()
+	Journal.note_rite(true, house)
 	_follows(ritual_id, true, at)
 
 
@@ -128,6 +163,8 @@ static func botch(ritual_id: StringName, at: Vector3) -> void:
 	Soul.grant_random_mark()
 	if demon:
 		spawn_demon(at)
+	_end_hush()
+	Journal.note_rite(false, ritual_id)
 	_follows(ritual_id, false, at)
 
 

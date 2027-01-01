@@ -6,6 +6,7 @@
 script = ExtResource("1")
 hours_from = 20.0
 hours_to = 4.0
+hush_s = 240.0
 gift_item = &"ing_candle"
 gift_rite = &"rit_small_hours"
 mandrake_item = &"ing_mandrake"

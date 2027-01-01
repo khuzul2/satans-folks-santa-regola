@@ -163,6 +163,11 @@ static func note_killing(actor_id: StringName) -> void:
 		_write(JournalRules.DEATH_FOLK, base)
 
 
+## A rite at the crossing is over: done (`id`: the home that sleeps) or spoiled (`id`: the ritual).
+static func note_rite(done: bool, id: StringName) -> void:
+	_write(JournalRules.RITE if done else JournalRules.RITE_SPOILED, id)
+
+
 ## A key person is known to be dead once their death is written.
 static func knows_dead(npc_id: StringName) -> bool:
 	var notes: Array[Dictionary] = Game.state.run.day_notes
@@ -470,6 +475,8 @@ static func _day_line(d: JournalDef, kind: StringName, id: StringName) -> String
 		JournalRules.NAMED:
 			var rumour: RumourDef = Rumours.def_of(id)
 			return "" if rumour == null else _named(_key(d.day_keys, kind), _tr(rumour.name_key))
+		JournalRules.RITE:
+			return _named(_key(d.day_keys, kind), _tr(Rites.home_name_key(id)))
 		JournalRules.PLACE:
 			for place: JournalPlace in d.places:
 				if place.id == id:

@@ -351,6 +351,7 @@ func _on_scratch_begun(actor: Node) -> void:
 	var who: Player = actor as Player
 	if is_drawn() or who == null or Rites.begin_refusal(rite_id) != &"":
 		return
+	Rites.begin_hush()
 	var work: RiteWork = RiteWork.begin(who, self, RiteWork.Kind.SCRATCH, global_position)
 	if work == null:
 		return

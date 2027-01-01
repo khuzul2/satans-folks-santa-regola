@@ -32,6 +32,8 @@ class Pack:
 	var sniff_in: Dictionary[CombatActor, float] = {}
 	var sniff_s: Dictionary[CombatActor, float] = {}
 	var reason: StringName = &""
+	var hushed: bool = false                  # held off by a rite: its wolves circle at the edge of sight
+	var ring_howl_s: float = 0.0
 
 var tuning: WolfPackTuning = load(WolfPackTuning.PATH) as WolfPackTuning
 var player: Player
@@ -107,6 +109,17 @@ func has_bodies() -> bool:
 	for p: Pack in packs:
 		if not p.bodies.is_empty():
 			return true
+	return false
+
+
+## Whether a wolf of a pack stands within `metres` of the player.
+func has_body_within(metres: float) -> bool:
+	if player == null or not player.is_inside_tree():
+		return false
+	for p: Pack in packs:
+		for w: CombatActor in p.bodies:
+			if is_instance_valid(w) and w.is_inside_tree() and w.global_position.distance_to(player.global_position) <= metres:
+				return true
 	return false
 
 
@@ -273,6 +286,12 @@ func _tick_pack(i: int, passed: float, why: StringName) -> void:
 		_move_off(i)
 		return
 	p.provoked_s = maxf(p.provoked_s - passed, 0.0)
+	var hushed: bool = Rites.is_hushed() and not _biting(p)
+	if p.hushed and not hushed:
+		_release(p)
+	if hushed:
+		_stand_off(i, passed)
+		return
 	var noticed: bool = false
 	for w: CombatActor in p.bodies:
 		noticed = noticed or w.brain.state != Brain.S.IDLE or w.perception.is_alerted()
@@ -310,6 +329,52 @@ func _tick_pack(i: int, passed: float, why: StringName) -> void:
 				_free_wolf(p, w)
 				p.howled = not p.bodies.is_empty()        # come near again, it is heard again first
 				break
+
+
+# --- held off by a rite (game-design.md 9.3) ---------------------------------------------------------------------
+
+## Already at him: struck, or one of a hunting pack within reach or in a blow.
+func _biting(p: Pack) -> bool:
+	if p.provoked_s > 0.0:
+		return true
+	if not p.hunting:
+		return false
+	for w: CombatActor in p.bodies:
+		if w.brain.state == Brain.S.WINDUP or w.brain.state == Brain.S.ACTIVE \
+				or w.global_position.distance_to(player.global_position) <= tuning.hush_bite_m:
+			return true
+	return false
+
+
+## Every wolf goes to the edge of sight, round him and on round, and now and then the pack howls.
+func _stand_off(i: int, passed: float) -> void:
+	var p: Pack = packs[i]
+	if not p.hushed:
+		p.hushed = true
+		p.hunting = false
+		p.calm_s = 0.0
+		p.ring_howl_s = _rng.randf_range(tuning.hush_howl_first_min_s, tuning.hush_howl_first_max_s)
+	p.ring_howl_s -= passed
+	if p.ring_howl_s <= 0.0:
+		p.ring_howl_s = tuning.hush_howl_every_s
+		_howl_from(i, where(i))
+	var map: RID = stage.get_world_3d().navigation_map
+	var me: Vector2 = _player_xz()
+	for w: CombatActor in p.bodies:
+		var b: PackWolfBrain = w.brain as PackWolfBrain
+		b.hold()
+		var out: Vector2 = Vector2(w.global_position.x, w.global_position.z) - me
+		var turn: float = deg_to_rad(tuning.hush_turn_deg) if out.length() < tuning.hush_ring_max_m else 0.0
+		var spot: Vector2 = WolfPackRules.keep_out(me + out.normalized().rotated(turn) * tuning.hush_ring_m, tuning)
+		b.goal = NavigationServer3D.map_get_closest_point(map, Vector3(spot.x, _ground_y(spot, w.global_position.y), spot.y))
+		b.goal_speed = tuning.catch_up_mps if out.length() < tuning.hush_ring_min_m or out.length() > tuning.hush_ring_max_m \
+				else w.archetype.walk_speed * p.pace[w]
+
+
+func _release(p: Pack) -> void:
+	p.hushed = false
+	for w: CombatActor in p.bodies:
+		(w.brain as PackWolfBrain).holding = false
 
 
 ## Why the pack's time with the player is over now, or &"".
@@ -383,7 +448,10 @@ func _howl(i: int) -> void:
 	var p: Pack = packs[i]
 	p.howled = true
 	p.howl_age_s = 0.0
-	var at: Vector2 = where(i)
+	_howl_from(i, where(i))
+
+
+func _howl_from(i: int, at: Vector2) -> void:
 	var from: Vector3 = Vector3(at.x, _ground_y(at, player.global_position.y) + 1.0, at.y)
 	Audio.play_at(tuning.howl_cue, from)
 	_say(tuning.howl_subtitle)
@@ -555,6 +623,7 @@ func _on_struck(info: HitInfo, _result: HitResult, i: int) -> void:
 		return
 	p.provoked_s = tuning.provoked_s
 	p.hunting = true
+	_release(p)
 	if p.leaving:
 		if _over(p) != &"":
 			return
@@ -594,6 +663,7 @@ func _send(i: int, reason: StringName) -> void:
 	_drop_making(p)
 	if p.bodies.is_empty() or p.leaving:
 		return
+	_release(p)
 	p.leaving = true
 	p.hunting = false
 	p.howled = false

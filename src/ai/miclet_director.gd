@@ -54,6 +54,10 @@ var _ranged: PlayerRanged
 var _asked_s: float = 0.0               # a rite has called: it looks now, near `_asked_at`, whatever the night had planned
 var _asked_at: Vector3 = Vector3.ZERO
 var _asked_weight: float = 0.0
+var _called: bool = false               # from the rite's call until the wolf it called has gone, or the call ran out
+var _called_places: PackedVector3Array = PackedVector3Array()    # x = degrees off his look, y = unused, z = metres
+var _called_i: int = 0
+var _called_view: Vector3 = Vector3.ZERO  # where he looked as the pass began, on the ground
 
 
 static func current(tree: SceneTree) -> MicletDirector:
@@ -156,9 +160,14 @@ func _blocked() -> bool:
 		return true
 	for n: Node in get_tree().get_nodes_in_group(WaveDirector.GROUP):
 		var wave: WaveDirector = n as WaveDirector
-		if wave != null and not wave.is_queued_for_deletion() and not wave.is_done():
+		# a wave still in its tell is no fight: it does not keep away what a rite has called
+		if wave != null and not wave.is_queued_for_deletion() and not wave.is_done() \
+				and not (_called and wave.phase == WaveDirector.Phase.TELL):
 			return true
-	return WolfPacks.current(get_tree()) != null and WolfPacks.current(get_tree()).has_bodies()
+	var packs: WolfPacks = WolfPacks.current(get_tree())
+	if packs == null:
+		return false
+	return packs.has_bodies() if not _called else packs.has_body_within(tuning.called_pack_near_m)
 
 
 func _on_shot(_spec_id: StringName, _speed: float, _damage: float) -> void:
@@ -182,6 +191,9 @@ func ask_to_stand(at: Vector3, for_s: float, near_weight: float) -> void:
 	_asked_at = at
 	_asked_s = for_s
 	_asked_weight = near_weight
+	_called = true
+	_called_places.clear()
+	_need_ground()
 	_rest_s = 0.0
 	_stop_search()
 	_start_pass()
@@ -195,6 +207,8 @@ func is_asked() -> bool:
 func step(delta: float, view: MicletView) -> void:
 	_rest_s = maxf(_rest_s - delta, 0.0)
 	_asked_s = maxf(_asked_s - delta, 0.0)
+	if wolf == null and _asked_s <= 0.0:
+		_called = false
 	if wolf == null:
 		_try_appear(view)
 	else:
@@ -222,6 +236,9 @@ func _try_appear(view: MicletView) -> void:
 	if not may:
 		_stop_search()
 		return
+	if asked:
+		_try_called(view)
+		return
 	var slot: int = MicletRules.seen_tonight(Game.state.miclet, run, day)
 	var key: Array[int] = [seed_value, run, day, slot]
 	if key != _spots_key:
@@ -231,6 +248,61 @@ func _try_appear(view: MicletView) -> void:
 	if spot != Vector3.INF:
 		var rng: RandomNumberGenerator = MicletRules.seeded(seed_value, run, day, slot, "manner")
 		place(spot, view, -1.0 if rng.randf() < 0.5 else 1.0, rng.randf_range(tuning.patience_min_s, tuning.patience_max_s))
+
+
+## What a rite calls stands at once at the tree line before him: once his head is up (the work's state is over), the places in
+## the sector he looks at are gone through, a few a tick, and the one with trees behind it and nearest his look takes it. A pass
+## that finds none begins again with where he looks then.
+func _try_called(view: MicletView) -> void:
+	if player.state_id == PlayerFsm.Id.RITUAL or not ground.cover_ready():
+		_stop_search()
+		return
+	_start_search()
+	if _called_places.is_empty():
+		var look: Vector3 = -view.eye.basis.z
+		_called_view = Vector3(look.x, 0.0, look.z).normalized()
+		var deg: float = -tuning.called_view_deg
+		while deg <= tuning.called_view_deg:
+			var far_m: float = tuning.called_min_m
+			while far_m <= tuning.called_max_m:
+				_called_places.append(Vector3(deg, 0.0, far_m))
+				far_m += tuning.called_step_m
+			deg += tuning.called_turn_step_deg
+		_called_i = 0
+		_best = [Vector3.INF, -INF]
+	var until: int = Time.get_ticks_usec() + int(tuning.search_budget_ms * 1000.0 * 4.0)
+	while _called_i < _called_places.size() and Time.get_ticks_usec() < until:
+		_judge_called(view, _called_places[_called_i])
+		_called_i += 1
+	if _called_i < _called_places.size():
+		return
+	var spot: Vector3 = _best[0]
+	_called_places.clear()
+	if spot == Vector3.INF or view.bearing_to(spot) > deg_to_rad(tuning.called_view_deg + tuning.called_turn_step_deg):
+		return
+	var slot: int = MicletRules.seen_tonight(Game.state.miclet, Game.state.valley.run_number, Game.state.time.day)
+	var rng: RandomNumberGenerator = MicletRules.seeded(Game.state.valley.world_seed, Game.state.valley.run_number, Game.state.time.day, slot, "manner")
+	place(spot, view, -1.0 if rng.randf() < 0.5 else 1.0, rng.randf_range(tuning.patience_min_s, tuning.patience_max_s))
+
+
+func _judge_called(view: MicletView, at: Vector3) -> void:
+	var eye: Vector3 = view.eye.origin
+	var dir: Vector3 = _called_view.rotated(Vector3.UP, deg_to_rad(at.x))
+	var feet: Vector3 = Vector3(eye.x + dir.x * at.z, 0.0, eye.z + dir.z * at.z)
+	if Vector2(feet.x, feet.z).length() < tuning.village_keepout_m:
+		return
+	feet.y = ground.ground_y(feet.x, feet.z)
+	if not ground.visible(eye, feet):
+		return
+	var depth: float = ground.depth_behind(eye, feet, tuning.backdrop_max_m)
+	# the tree line: something dark stands behind it, with room enough for its mist; open ground only if there is no other
+	var trees: bool = depth >= tuning.backdrop_m and depth < tuning.backdrop_max_m
+	var score: float = (tuning.backdrop_max_m if trees else minf(depth, tuning.backdrop_m)) - absf(at.x) * tuning.called_off_weight \
+			- _asked_weight * Vector2(feet.x - _asked_at.x, feet.z - _asked_at.z).length()
+	var best_score: float = _best[1]
+	if score > best_score and ground.standable(feet, tuning.slope_max_deg):
+		_best[0] = feet
+		_best[1] = score
 
 
 ## The two lists of places for one sighting are made a piece per tick: each is work enough for one.
@@ -480,6 +552,7 @@ func _leave_tracks(away: Vector3) -> void:
 ## The wolf is out of the world, and the haunting rests.
 func _end() -> void:
 	var was: bool = was_seen
+	_called = false
 	dismiss()
 	_rest_s = tuning.rest_after_s if was else tuning.retry_unseen_s
 	gone.emit()
