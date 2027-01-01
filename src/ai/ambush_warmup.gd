@@ -65,6 +65,7 @@ static func prewarm(host: Node) -> void:
 	_prewarmed = true
 	var w: AmbushWarmup = make(host, [PREWARM_ACTOR] as Array[StringName])
 	w.hold_s = 0.0
+	w.process_mode = Node.PROCESS_MODE_ALWAYS      # the loading waits for it, paused or not
 	w.set_process(false)
 	for path: String in w.paths():
 		if not _held.has(path):
