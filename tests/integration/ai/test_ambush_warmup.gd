@@ -286,3 +286,32 @@ func test_what_is_drawn_ahead_is_no_lamp_of_the_world() -> void:
 	assert_true(d.warmup.is_done(), "done before long")
 	assert_true(lamps.is_empty(), "a lamp: %s" % str(lamps.slice(0, 1)))
 	d.dismiss()
+
+
+## The hidden figure is drawn a mesh at a time, each for a few frames: the waits for what the card has to compile are spread out.
+func test_the_figure_is_drawn_a_mesh_at_a_time() -> void:
+	await make_world(33)
+	var w: AmbushWarmup = AmbushWarmup.make(arena, [&"en_brigand"])
+	var most: int = 0
+	var before: int = -1
+	var all: int = 0
+	for i: int in range(60 * 30):
+		if w._figure != null and w._figure.visible:
+			var shown: int = 0
+			var parts: int = 0
+			for n: Node in w._figure.find_children("*", "GeometryInstance3D", true, false):
+				parts += 1
+				shown += 1 if (n as GeometryInstance3D).visible else 0
+			if before >= 0:
+				most = maxi(most, shown - before)
+			before = shown
+			all = parts - shown if w._figure_parts.is_empty() else parts
+		if w.is_done():
+			break
+		OS.delay_usec(5000)
+		await frames(1)
+	assert_true(w.is_done(), "done before long")
+	assert_true(before >= 5, "the body, his weapon and the specks of his wounds were drawn: %d" % before)
+	assert_eq(most, 1, "one more at a time")
+	assert_true(all <= 1, "%d meshes never drawn" % all)
+	w.queue_free()

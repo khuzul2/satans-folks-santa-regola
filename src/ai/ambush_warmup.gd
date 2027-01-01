@@ -12,9 +12,13 @@ const VIEW: Vector2i = Vector2i(64, 36)
 const DRAWN_FRAMES: int = 3
 const FIGURE_STEP_FRAMES: int = 3         # between two parts of the hidden body
 const FIGURE_HOLD_S: float = 2.5          # it stands hidden this long before it is drawn
+const PREWARM_ACTOR: StringName = &"en_elite_brigand"     # one body, cut exactly
 
 static var _held: Dictionary[String, Resource] = {}
 
+static var _prewarmed: bool = false
+
+var hold_s: float = FIGURE_HOLD_S
 var reads_max: int = TerrainConsts.reads_at_once()
 
 var _paths: Array[String] = []
@@ -31,6 +35,7 @@ var _figure: CombatActor
 var _figure_wait: float = 0.0             # seconds to its next part, or to its end
 var _figure_whole: bool = false
 var _figure_frames: int = 0               # drawn frames left
+var _figure_parts: Array[GeometryInstance3D] = []          # its meshes that are not drawn yet
 var _stage: SubViewport                   # its own little viewport
 var _wisp: bool = false                   # the Sisters' light is still to be drawn once, in the next little viewport
 
@@ -49,6 +54,27 @@ static func make(parent: Node, actor_ids: Array[StringName], extra: Array[String
 			w._want_drawn(path)
 	parent.add_child(w)
 	return w
+
+
+## What every exactly cut body brings along (wound skin, cut faces, clots, flesh) is compiled behind the loading screen, with one of them as its
+## wearer: the first of a start stopped the picture for 0.8 to 1.1 s, in an ambush or as it was read ahead. His files are read here on
+## the main thread: read on the pool while shaders are compiled they can hang a first start.
+static func prewarm(host: Node) -> void:
+	if _prewarmed or host == null or not host.is_inside_tree() or DisplayServer.get_name() == "headless":
+		return
+	_prewarmed = true
+	var w: AmbushWarmup = make(host, [PREWARM_ACTOR] as Array[StringName])
+	w.hold_s = 0.0
+	w.set_process(false)
+	for path: String in w.paths():
+		if not _held.has(path):
+			_held[path] = load(path)
+			await host.get_tree().process_frame
+	w.set_process(true)
+	while is_instance_valid(w) and not w.is_done():
+		await host.get_tree().process_frame
+	if is_instance_valid(w):
+		w.queue_free()
 
 
 static func held(path: String) -> bool:
@@ -168,7 +194,12 @@ func _process(delta: float) -> void:
 func _tick_figure(delta: float) -> void:
 	if _figure != null and _figure.visible:
 		_figure_frames -= 1
-		if _figure_frames <= 0:
+		if _figure_frames > 0:
+			return
+		if not _figure_parts.is_empty():                 # one part after the other: several short waits instead of a long one
+			_figure_parts.pop_back().visible = true
+			_figure_frames = DRAWN_FRAMES
+		else:
 			_stage.free()                                # and the figure with it
 			_stage = null
 			_figure = null
@@ -186,11 +217,16 @@ func _tick_figure(delta: float) -> void:
 			_stage.free()
 			_stage = null
 	elif _figure_whole:
+		for node: Node in _figure.find_children("*", "GeometryInstance3D", true, false):
+			var part: GeometryInstance3D = node as GeometryInstance3D
+			if part.visible:
+				part.visible = false
+				_figure_parts.append(part)
 		_figure.visible = true
-		_figure_frames = DRAWN_FRAMES
+		_figure_frames = 1
 	elif not _figure.build_step():
 		_figure_whole = true
-		_figure_wait = FIGURE_HOLD_S if DisplayServer.get_name() != "headless" else 0.0
+		_figure_wait = hold_s if DisplayServer.get_name() != "headless" else 0.0
 
 
 func _draw_wisp() -> void:

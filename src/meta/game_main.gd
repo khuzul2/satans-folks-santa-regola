@@ -365,6 +365,7 @@ func _settle() -> void:
 		_load_progress(0.9)
 		await LivingFlames.prewarm(self)           # and the flames: candles, wax, forge sparks, the torch
 		await ColdBreath.prewarm(self)             # and the breath in the cold air
+		await AmbushWarmup.prewarm(self)           # and the wounds of the bodies that are cut exactly
 		await HearthSmoke.prewarm(self)            # and the smoke over the roofs
 		await JournalReader.prewarm(self)          # and the journal in the hands
 		await DreamTown.prewarm(self, func(share: float) -> void: _load_progress(0.9 + 0.09 * share))   # and the dream village
