@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://shaders/craft_liquid.gdshader" id="1"]
+
+[resource]
+resource_name = "mat_craft_pot_fill"
+shader = ExtResource("1")
+shader_parameter/fill = 0.0
+shader_parameter/simmer = 0.0
+shader_parameter/tint = Color(0.46, 0.42, 0.28, 1)
+shader_parameter/paste = 1.0
+shader_parameter/value = 0.55
+shader_parameter/profile = PackedFloat32Array(0.0004, 0.02323, 0.02664, 0.02858, 0.02975, 0.0305, 0.03098, 0.03122, 0.03126, 0.03114, 0.03091, 0.03058, 0.0301, 0.02943, 0.02855, 0.02766)
+shader_parameter/foot = 0.005
+shader_parameter/height = 0.04

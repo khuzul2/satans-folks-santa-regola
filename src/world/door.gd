@@ -49,6 +49,8 @@ func _ready() -> void:
 	Settings.test_doors_changed.connect(_refresh)
 	Soul.effect_started.connect(_on_effect)
 	Soul.effect_ended.connect(_on_effect)
+	Bus.ritual_finished.connect(_on_rite)
+	Bus.day_started.connect(_on_day)
 	_angle = _open_sign_angle() if state() == Enums.DoorState.OPEN else 0.0
 	_target = _angle
 	rotation.y = _base_yaw + _angle
@@ -63,6 +65,9 @@ func _exit_tree() -> void:
 	if Soul.effect_started.is_connected(_on_effect):
 		Soul.effect_started.disconnect(_on_effect)
 		Soul.effect_ended.disconnect(_on_effect)
+	if Bus.ritual_finished.is_connected(_on_rite):
+		Bus.ritual_finished.disconnect(_on_rite)
+		Bus.day_started.disconnect(_on_day)
 
 
 func state() -> Enums.DoorState:
@@ -168,6 +173,19 @@ func _on_effect(effect_id: StringName) -> void:
 		_refresh()
 
 
+## The Candle of Small Hours makes the lock of its house a simple one until dawn.
+func lock_strength() -> LockRules.Strength:
+	return LockRules.Strength.SIMPLE if Rites.door_asleep(door_id) else strength
+
+
+func _on_rite(_ritual_id: StringName, _success: bool) -> void:
+	_refresh()
+
+
+func _on_day(_day: int) -> void:
+	_refresh()
+
+
 func _on_item_changed(_id: StringName, _count: int) -> void:
 	_refresh()
 
@@ -175,10 +193,10 @@ func _on_item_changed(_id: StringName, _count: int) -> void:
 func _refresh() -> void:
 	match state():
 		Enums.DoorState.CLOSED:
-			LockSupport.configure(interactable, false, key_id, strength, tuning, &"PROMPT_DOOR_OPEN")
+			LockSupport.configure(interactable, false, key_id, lock_strength(), tuning, &"PROMPT_DOOR_OPEN")
 		Enums.DoorState.OPEN:
-			LockSupport.configure(interactable, false, key_id, strength, tuning, &"PROMPT_DOOR_CLOSE")
+			LockSupport.configure(interactable, false, key_id, lock_strength(), tuning, &"PROMPT_DOOR_CLOSE")
 		Enums.DoorState.LOCKED:
-			LockSupport.configure(interactable, not Settings.test_doors_unlocked, key_id, strength, tuning, &"PROMPT_DOOR_OPEN")
+			LockSupport.configure(interactable, not Settings.test_doors_unlocked, key_id, lock_strength(), tuning, &"PROMPT_DOOR_OPEN")
 		Enums.DoorState.BROKEN:
 			interactable.enabled = false

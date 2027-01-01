@@ -1,0 +1,44 @@
+{
+  "bounds": {
+    "max": [
+      0.0474,
+      0.0961,
+      0.0333
+    ],
+    "min": [
+      -0.0201,
+      -0.0003,
+      -0.0198
+    ],
+    "size": [
+      0.0674,
+      0.0964,
+      0.0531
+    ]
+  },
+  "budget_triangles": 9000,
+  "builder": "tools/forge/craft/craft.py",
+  "bytes": 218248,
+  "markers": {
+    "Cork": "its origin is the plane that sits flush in Mouth: Cork.transform = Mouth.transform stops the vial",
+    "Mouth": [
+      0.0011,
+      0.0962,
+      0
+    ],
+    "line": 0.7
+  },
+  "materials": [
+    "craft_glass",
+    "craft_vessels",
+    "craft_vial_liquid"
+  ],
+  "name": "vial",
+  "source": "made: tools/forge/craft (CC0, no third-party geometry)",
+  "triangles": 7340,
+  "triangles_by_node": {
+    "Cork": 540,
+    "Glass": 5040,
+    "Liquid": 1760
+  }
+}

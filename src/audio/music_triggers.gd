@@ -373,6 +373,14 @@ func ritual_end(success: bool) -> void:
 		director.overlay(&"10_circle_succeeds" if success else &"10_circle_breaks")
 
 
+## The chant was let go before it was a rite: the circle's music goes, with no sting.
+func ritual_hush() -> void:
+	if not _ritual:
+		return
+	_ritual = false
+	director.stop(&"circle", tuning.fight_end_fade_s)
+
+
 func _on_ritual_finished(_ritual_id: StringName, success: bool) -> void:
 	ritual_end(success)
 

@@ -154,3 +154,29 @@ func test_the_wave_comes_near_the_inn_and_the_gate() -> void:
 			assert_true(night.start_now(type_id))
 			await _watch(night, at, String(type_id))
 			await _clear(night)
+
+
+## Right after a load or a jump the chunks are not there yet: the wave waits for them instead of finding no ground.
+func test_a_wave_waits_for_the_chunks() -> void:
+	await _open()
+	Soul.debug_set_shadow(5)
+	Game.state.miclet.opening_over = true
+	Clock.set_hour(23.0)
+	var state: NightState = Game.state.night              # no wave of the night's own
+	state.key = AmbushRules.night_key(Game.state.valley.run_number, Game.state.time.day)
+	state.slots = [] as Array[float]
+	state.count = 0
+	_stand(_main.player, Vector2(0.0, 300.0))
+	for i: int in range(600):
+		await _tree.physics_frame
+	_stand(_main.player, Vector2(-20.0, -90.0))
+	var night: NightDirector = NightDirector.current(_tree)
+	assert_true(night.start_now(&"revived"), "started")
+	assert_false(_main.streamer.is_settled(), "the chunks are still on their way")
+	var reasons: Array[StringName] = []
+	night.wave.dissolved.connect(func(reason: StringName) -> void: reasons.append(reason))
+	for i: int in range(900):
+		if not reasons.is_empty() or night.wave == null or night.wave.phase == WaveDirector.Phase.TELL and night.wave.tell != null:
+			break
+		await _tree.physics_frame
+	assert_true(reasons.is_empty() and night.wave != null and night.wave.tell != null, "its tell begins: %s" % str(reasons))

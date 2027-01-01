@@ -9,6 +9,7 @@ var goal: Vector3 = Vector3.INF       # its place in the pack while calm; INF: i
 var goal_speed: float = 1.6
 var leaving: bool = false
 var off_to: Vector3 = Vector3.INF
+var holding: bool = false             # a rite holds the pack off: it goes to `goal` and takes no notice
 var answer_s: float = 0.0             # struck (it or one of its pack): this long it knows where the player is, however far
 
 
@@ -22,7 +23,25 @@ func leave(to: Vector3) -> void:
 		_enter(S.IDLE)
 
 
+## Lets go of him and goes where the pack says, until `holding` is taken back.
+func hold() -> void:
+	if not holding:
+		holding = true
+		answer_s = 0.0
+		_release_token()
+		if state != S.DEAD and state != S.DISABLED:
+			_enter(S.IDLE)
+
+
 func tick(delta: float) -> void:
+	if holding and state != S.DEAD:
+		actor.perception.suspicion = 0.0
+		if state == S.DISABLED:
+			return
+		if state != S.IDLE:
+			_enter(S.IDLE)
+		_walk_to(goal, goal_speed, delta)
+		return
 	if not leaving or state == S.DEAD:
 		if answer_s > 0.0 and state != S.DEAD:
 			answer_s -= delta

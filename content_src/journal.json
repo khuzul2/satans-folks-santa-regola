@@ -21,7 +21,10 @@
     {"id": "deed_murder_key", "once": "I killed somebody whom the whole village knew by name.", "more": "I have killed people whom the whole village knew by name."},
     {"id": "deed_murder_child", "once": "I killed a child. I write it down so that it stands somewhere.", "more": "I have killed children."},
     {"id": "deed_execution_ire", "once": "I killed a man who was already on the ground, and people saw it.", "more": "I kill them when they are already on the ground, and people see it."},
-    {"id": "deed_truth", "once": "I said aloud what they have kept quiet for thirty years. The sky went dark for it, not for them.", "more": "I keep saying aloud what they have kept quiet for thirty years, and each time it gets darker."}
+    {"id": "deed_truth", "once": "I said aloud what they have kept quiet for thirty years. The sky went dark for it, not for them.", "more": "I keep saying aloud what they have kept quiet for thirty years, and each time it gets darker."},
+    {"id": "deed_ritual_first", "once": "I did what the page said, at the crossing, and something answered. It is darker since.", "more": "I have begun more than once what should not be begun."},
+    {"id": "deed_ritual_new", "once": "I did another rite, one I had never done. I did not have to be told twice.", "more": "I keep trying the rites I have not tried yet."},
+    {"id": "deed_ritual_repeat", "once": "I did the same rite again. It came easier.", "more": "I do the same rite over and over. My hands know it without me."}
   ],
   "leads": [
     {"id": "lead_sleep", "if": [{"flag": "met_innkeeper", "not": true}, {"npc_dead": "npc_innkeeper", "not": true}], "say": "The innkeeper gave me the bed and asked nothing. I should say good day to him, and find out where I am."},
@@ -108,11 +111,13 @@
     "death_folk_by_me": "I killed somebody. I don't know the name.",
     "shadow": "A bell struck once, and nobody had rung it. There is another sun in this book.",
     "named": "They have a name for me now. They call me {name}.",
-    "place": "I know the way now: {name}."
+    "place": "I know the way now: {name}.",
+    "rite": "I lit the candle at the crossing and gave it a name: {name}. Nobody there will wake before it is light.",
+    "rite_spoiled": "I tried it at the crossing with the candle and the root, and I spoiled it. Nobody sleeps who would not have."
   },
   "date": {"1": "{day} January", "2": "{day} February", "3": "{day} March", "4": "{day} April", "5": "{day} May", "6": "{day} June", "7": "{day} July", "8": "{day} August", "9": "{day} September", "10": "{day} October", "11": "{day} November", "12": "{day} December"},
   "headings": {
-    "first": "My book", "next": "What next", "truths": "What they did", "stories": "Two stories", "notes": "Worth keeping", "people": "The people here", "days": "The days", "map": "The valley",
+    "first": "My book", "next": "What next", "truths": "What they did", "stories": "Two stories", "notes": "Worth keeping", "formulas": "Formulas", "people": "The people here", "days": "The days", "map": "The valley",
     "spoken": "Said aloud to {name}.", "unspoken": "Not yet said aloud.", "dead": "Dead.", "year": "Anno 1564"
   }
 }

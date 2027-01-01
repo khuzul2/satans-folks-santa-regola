@@ -559,6 +559,40 @@ func test_shades_and_penitents_grow_with_total_sin() -> void:
 	assert_eq(night.size_of(AmbushRules.RED_EYES, false), night.tuning.sin_size_max)
 
 
+# --- a rite's hush (game-design.md 9.3) ----------------------------------------------------------------------------
+
+func test_a_rites_hush_holds_back_what_has_not_begun() -> void:
+	await _world()
+	_still()
+	assert_false(Rites.is_hushed())
+	Rites.begin_hush()
+	assert_true(Rites.is_hushed())
+	_now_slot()
+	night.step(0.25)
+	assert_eq(night.blocker(), &"hush")
+	assert_null(night.wave, "no new ambush begins")
+	Clock.set_hour(ClockRules.hour_of_seconds(night.now_s() + Rites.tuning().hush_s + 1.0, Clock.tuning))
+	assert_false(Rites.is_hushed(), "not for ever")
+	Rites.begin_hush()
+	assert_false(Rites.is_hushed(), "once a night")
+
+
+func test_a_tell_that_runs_waits_out_the_hush() -> void:
+	await _world()
+	_still()
+	_now_slot()
+	night.step(0.25)
+	assert_not_null(night.wave, "the tell is on")
+	assert_true(await _wait(func() -> bool: return not night.wave.is_planning(), 600))
+	Rites.begin_hush()
+	await _frames(600)
+	assert_eq(night.wave.phase, WaveDirector.Phase.TELL, "it waits")
+	assert_true(night.wave.actors.is_empty(), "nobody comes")
+	Rites.botch(Rites.SMALL_HOURS, player.global_position)
+	assert_false(Rites.is_hushed(), "a spoiled rite ends it")
+	assert_true(await _wait(func() -> bool: return night.wave == null or night.wave.phase != WaveDirector.Phase.TELL, 3600), "then they come")
+
+
 # --- the console -----------------------------------------------------------------------------------------------------
 
 func test_the_console() -> void:

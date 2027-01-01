@@ -41,36 +41,39 @@ deed_id = &"deed_truth"
 once_key = &"JOURNAL_DEED_TRUTH_ONCE"
 more_key = &"JOURNAL_DEED_TRUTH_MORE"
 
-[sub_resource type="Resource" id="cond_flag_6"]
+[sub_resource type="Resource" id="journal_deed_6"]
+script = ExtResource("journal_deed")
+deed_id = &"deed_ritual_first"
+once_key = &"JOURNAL_DEED_RITUAL_FIRST_ONCE"
+more_key = &"JOURNAL_DEED_RITUAL_FIRST_MORE"
+
+[sub_resource type="Resource" id="journal_deed_7"]
+script = ExtResource("journal_deed")
+deed_id = &"deed_ritual_new"
+once_key = &"JOURNAL_DEED_RITUAL_NEW_ONCE"
+more_key = &"JOURNAL_DEED_RITUAL_NEW_MORE"
+
+[sub_resource type="Resource" id="journal_deed_8"]
+script = ExtResource("journal_deed")
+deed_id = &"deed_ritual_repeat"
+once_key = &"JOURNAL_DEED_RITUAL_REPEAT_ONCE"
+more_key = &"JOURNAL_DEED_RITUAL_REPEAT_MORE"
+
+[sub_resource type="Resource" id="cond_flag_9"]
 script = ExtResource("cond_flag")
 negate = true
 flag = &"met_innkeeper"
 
-[sub_resource type="Resource" id="cond_npc_dead_7"]
+[sub_resource type="Resource" id="cond_npc_dead_10"]
 script = ExtResource("cond_npc_dead")
 negate = true
 npc_id = &"npc_innkeeper"
 
-[sub_resource type="Resource" id="journal_lead_8"]
+[sub_resource type="Resource" id="journal_lead_11"]
 script = ExtResource("journal_lead")
 id = &"lead_sleep"
 say_key = &"JOURNAL_LEAD_SLEEP"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_6"), SubResource("cond_npc_dead_7")])
-
-[sub_resource type="Resource" id="cond_truth_9"]
-script = ExtResource("cond_truth")
-any = true
-
-[sub_resource type="Resource" id="cond_flag_10"]
-script = ExtResource("cond_flag")
-flag = &"heard_to_speak"
-
-[sub_resource type="Resource" id="journal_lead_11"]
-script = ExtResource("journal_lead")
-id = &"lead_speak"
-say_key = &"JOURNAL_LEAD_SPEAK"
-needs_elder = true
-conditions = Array[ExtResource("cond")]([SubResource("cond_truth_9"), SubResource("cond_flag_10")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_9"), SubResource("cond_npc_dead_10")])
 
 [sub_resource type="Resource" id="cond_truth_12"]
 script = ExtResource("cond_truth")
@@ -78,276 +81,291 @@ any = true
 
 [sub_resource type="Resource" id="cond_flag_13"]
 script = ExtResource("cond_flag")
-negate = true
 flag = &"heard_to_speak"
 
-[sub_resource type="Resource" id="cond_npc_dead_14"]
-script = ExtResource("cond_npc_dead")
-negate = true
-npc_id = &"npc_housekeeper"
-
-[sub_resource type="Resource" id="journal_lead_15"]
+[sub_resource type="Resource" id="journal_lead_14"]
 script = ExtResource("journal_lead")
-id = &"lead_speak_unsure"
-say_key = &"JOURNAL_LEAD_SPEAK_UNSURE"
-conditions = Array[ExtResource("cond")]([SubResource("cond_truth_12"), SubResource("cond_flag_13"), SubResource("cond_npc_dead_14")])
+id = &"lead_speak"
+say_key = &"JOURNAL_LEAD_SPEAK"
+needs_elder = true
+conditions = Array[ExtResource("cond")]([SubResource("cond_truth_12"), SubResource("cond_flag_13")])
 
-[sub_resource type="Resource" id="cond_truth_16"]
+[sub_resource type="Resource" id="cond_truth_15"]
 script = ExtResource("cond_truth")
 any = true
 
-[sub_resource type="Resource" id="cond_flag_17"]
+[sub_resource type="Resource" id="cond_flag_16"]
 script = ExtResource("cond_flag")
 negate = true
 flag = &"heard_to_speak"
 
-[sub_resource type="Resource" id="cond_npc_dead_18"]
+[sub_resource type="Resource" id="cond_npc_dead_17"]
+script = ExtResource("cond_npc_dead")
+negate = true
+npc_id = &"npc_housekeeper"
+
+[sub_resource type="Resource" id="journal_lead_18"]
+script = ExtResource("journal_lead")
+id = &"lead_speak_unsure"
+say_key = &"JOURNAL_LEAD_SPEAK_UNSURE"
+conditions = Array[ExtResource("cond")]([SubResource("cond_truth_15"), SubResource("cond_flag_16"), SubResource("cond_npc_dead_17")])
+
+[sub_resource type="Resource" id="cond_truth_19"]
+script = ExtResource("cond_truth")
+any = true
+
+[sub_resource type="Resource" id="cond_flag_20"]
+script = ExtResource("cond_flag")
+negate = true
+flag = &"heard_to_speak"
+
+[sub_resource type="Resource" id="cond_npc_dead_21"]
 script = ExtResource("cond_npc_dead")
 npc_id = &"npc_housekeeper"
 
-[sub_resource type="Resource" id="cond_npc_dead_19"]
+[sub_resource type="Resource" id="cond_npc_dead_22"]
 script = ExtResource("cond_npc_dead")
 negate = true
 npc_id = &"npc_herbalist"
 
-[sub_resource type="Resource" id="journal_lead_20"]
+[sub_resource type="Resource" id="journal_lead_23"]
 script = ExtResource("journal_lead")
 id = &"lead_speak_unsure_2"
 say_key = &"JOURNAL_LEAD_SPEAK_UNSURE_2"
-conditions = Array[ExtResource("cond")]([SubResource("cond_truth_16"), SubResource("cond_flag_17"), SubResource("cond_npc_dead_18"), SubResource("cond_npc_dead_19")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_truth_19"), SubResource("cond_flag_20"), SubResource("cond_npc_dead_21"), SubResource("cond_npc_dead_22")])
 
-[sub_resource type="Resource" id="cond_truth_21"]
+[sub_resource type="Resource" id="cond_truth_24"]
 script = ExtResource("cond_truth")
 any = true
 
-[sub_resource type="Resource" id="journal_lead_22"]
+[sub_resource type="Resource" id="journal_lead_25"]
 script = ExtResource("journal_lead")
 id = &"lead_speak_alone"
 say_key = &"JOURNAL_LEAD_SPEAK_ALONE"
 needs_elder = true
-conditions = Array[ExtResource("cond")]([SubResource("cond_truth_21")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_truth_24")])
 
-[sub_resource type="Resource" id="cond_truth_23"]
+[sub_resource type="Resource" id="cond_truth_26"]
 script = ExtResource("cond_truth")
 negate = true
 truth_id = &"tru_names"
 
-[sub_resource type="Resource" id="cond_npc_dead_24"]
+[sub_resource type="Resource" id="cond_npc_dead_27"]
 script = ExtResource("cond_npc_dead")
 negate = true
 npc_id = &"npc_housekeeper"
 
-[sub_resource type="Resource" id="cond_flag_25"]
+[sub_resource type="Resource" id="cond_flag_28"]
 script = ExtResource("cond_flag")
 flag = &"heard_she_reads"
 
-[sub_resource type="Resource" id="journal_lead_26"]
+[sub_resource type="Resource" id="journal_lead_29"]
 script = ExtResource("journal_lead")
 id = &"lead_names_ask"
 say_key = &"JOURNAL_LEAD_NAMES_ASK"
-conditions = Array[ExtResource("cond")]([SubResource("cond_truth_23"), SubResource("cond_npc_dead_24"), SubResource("cond_flag_25")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_truth_26"), SubResource("cond_npc_dead_27"), SubResource("cond_flag_28")])
 
-[sub_resource type="Resource" id="cond_truth_27"]
+[sub_resource type="Resource" id="cond_truth_30"]
 script = ExtResource("cond_truth")
 negate = true
 truth_id = &"tru_chain"
 
-[sub_resource type="Resource" id="cond_npc_dead_28"]
+[sub_resource type="Resource" id="cond_npc_dead_31"]
 script = ExtResource("cond_npc_dead")
 negate = true
 npc_id = &"npc_blacksmith"
 
-[sub_resource type="Resource" id="cond_flag_29"]
+[sub_resource type="Resource" id="cond_flag_32"]
 script = ExtResource("cond_flag")
 flag = &"heard_three_hammered"
 
-[sub_resource type="Resource" id="journal_lead_30"]
+[sub_resource type="Resource" id="journal_lead_33"]
 script = ExtResource("journal_lead")
 id = &"lead_chain_ask"
 say_key = &"JOURNAL_LEAD_CHAIN_ASK"
-conditions = Array[ExtResource("cond")]([SubResource("cond_truth_27"), SubResource("cond_npc_dead_28"), SubResource("cond_flag_29")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_truth_30"), SubResource("cond_npc_dead_31"), SubResource("cond_flag_32")])
 
-[sub_resource type="Resource" id="cond_truth_31"]
+[sub_resource type="Resource" id="cond_truth_34"]
 script = ExtResource("cond_truth")
 negate = true
 truth_id = &"tru_dose"
 
-[sub_resource type="Resource" id="cond_npc_dead_32"]
+[sub_resource type="Resource" id="cond_npc_dead_35"]
 script = ExtResource("cond_npc_dead")
 negate = true
 npc_id = &"npc_herbalist"
 
-[sub_resource type="Resource" id="cond_flag_33"]
+[sub_resource type="Resource" id="cond_flag_36"]
 script = ExtResource("cond_flag")
 flag = &"heard_of_the_jug"
 
-[sub_resource type="Resource" id="journal_lead_34"]
+[sub_resource type="Resource" id="journal_lead_37"]
 script = ExtResource("journal_lead")
 id = &"lead_dose_ask"
 say_key = &"JOURNAL_LEAD_DOSE_ASK"
-conditions = Array[ExtResource("cond")]([SubResource("cond_truth_31"), SubResource("cond_npc_dead_32"), SubResource("cond_flag_33")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_truth_34"), SubResource("cond_npc_dead_35"), SubResource("cond_flag_36")])
 
-[sub_resource type="Resource" id="cond_truth_35"]
+[sub_resource type="Resource" id="cond_truth_38"]
 script = ExtResource("cond_truth")
 negate = true
 truth_id = &"tru_letters"
 
-[sub_resource type="Resource" id="cond_npc_dead_36"]
+[sub_resource type="Resource" id="cond_npc_dead_39"]
 script = ExtResource("cond_npc_dead")
 negate = true
 npc_id = &"npc_hunter"
 
-[sub_resource type="Resource" id="cond_flag_37"]
+[sub_resource type="Resource" id="cond_flag_40"]
 script = ExtResource("cond_flag")
 flag = &"heard_wax_foot"
 
-[sub_resource type="Resource" id="journal_lead_38"]
+[sub_resource type="Resource" id="journal_lead_41"]
 script = ExtResource("journal_lead")
 id = &"lead_letters_ask"
 say_key = &"JOURNAL_LEAD_LETTERS_ASK"
-conditions = Array[ExtResource("cond")]([SubResource("cond_truth_35"), SubResource("cond_npc_dead_36"), SubResource("cond_flag_37")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_truth_38"), SubResource("cond_npc_dead_39"), SubResource("cond_flag_40")])
 
-[sub_resource type="Resource" id="cond_truth_39"]
+[sub_resource type="Resource" id="cond_truth_42"]
 script = ExtResource("cond_truth")
 negate = true
 truth_id = &"tru_voices"
 
-[sub_resource type="Resource" id="cond_npc_dead_40"]
+[sub_resource type="Resource" id="cond_npc_dead_43"]
 script = ExtResource("cond_npc_dead")
 negate = true
 npc_id = &"npc_priest"
 
-[sub_resource type="Resource" id="cond_flag_41"]
+[sub_resource type="Resource" id="cond_flag_44"]
 script = ExtResource("cond_flag")
 flag = &"heard_he_reads"
 
-[sub_resource type="Resource" id="journal_lead_42"]
+[sub_resource type="Resource" id="journal_lead_45"]
 script = ExtResource("journal_lead")
 id = &"lead_voices_ask"
 say_key = &"JOURNAL_LEAD_VOICES_ASK"
-conditions = Array[ExtResource("cond")]([SubResource("cond_truth_39"), SubResource("cond_npc_dead_40"), SubResource("cond_flag_41")])
-
-[sub_resource type="Resource" id="cond_truth_43"]
-script = ExtResource("cond_truth")
-negate = true
-truth_id = &"tru_names"
-
-[sub_resource type="Resource" id="cond_npc_dead_44"]
-script = ExtResource("cond_npc_dead")
-negate = true
-npc_id = &"npc_housekeeper"
-
-[sub_resource type="Resource" id="journal_lead_45"]
-script = ExtResource("journal_lead")
-id = &"lead_names"
-say_key = &"JOURNAL_LEAD_NAMES"
-conditions = Array[ExtResource("cond")]([SubResource("cond_truth_43"), SubResource("cond_npc_dead_44")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_truth_42"), SubResource("cond_npc_dead_43"), SubResource("cond_flag_44")])
 
 [sub_resource type="Resource" id="cond_truth_46"]
 script = ExtResource("cond_truth")
 negate = true
-truth_id = &"tru_chain"
+truth_id = &"tru_names"
 
 [sub_resource type="Resource" id="cond_npc_dead_47"]
 script = ExtResource("cond_npc_dead")
 negate = true
-npc_id = &"npc_blacksmith"
+npc_id = &"npc_housekeeper"
 
 [sub_resource type="Resource" id="journal_lead_48"]
 script = ExtResource("journal_lead")
-id = &"lead_chain"
-say_key = &"JOURNAL_LEAD_CHAIN"
+id = &"lead_names"
+say_key = &"JOURNAL_LEAD_NAMES"
 conditions = Array[ExtResource("cond")]([SubResource("cond_truth_46"), SubResource("cond_npc_dead_47")])
 
 [sub_resource type="Resource" id="cond_truth_49"]
 script = ExtResource("cond_truth")
 negate = true
-truth_id = &"tru_dose"
+truth_id = &"tru_chain"
 
 [sub_resource type="Resource" id="cond_npc_dead_50"]
 script = ExtResource("cond_npc_dead")
 negate = true
-npc_id = &"npc_herbalist"
+npc_id = &"npc_blacksmith"
 
 [sub_resource type="Resource" id="journal_lead_51"]
 script = ExtResource("journal_lead")
-id = &"lead_dose"
-say_key = &"JOURNAL_LEAD_DOSE"
+id = &"lead_chain"
+say_key = &"JOURNAL_LEAD_CHAIN"
 conditions = Array[ExtResource("cond")]([SubResource("cond_truth_49"), SubResource("cond_npc_dead_50")])
 
 [sub_resource type="Resource" id="cond_truth_52"]
 script = ExtResource("cond_truth")
 negate = true
-truth_id = &"tru_letters"
+truth_id = &"tru_dose"
 
 [sub_resource type="Resource" id="cond_npc_dead_53"]
 script = ExtResource("cond_npc_dead")
 negate = true
-npc_id = &"npc_hunter"
+npc_id = &"npc_herbalist"
 
 [sub_resource type="Resource" id="journal_lead_54"]
 script = ExtResource("journal_lead")
-id = &"lead_letters"
-say_key = &"JOURNAL_LEAD_LETTERS"
+id = &"lead_dose"
+say_key = &"JOURNAL_LEAD_DOSE"
 conditions = Array[ExtResource("cond")]([SubResource("cond_truth_52"), SubResource("cond_npc_dead_53")])
 
 [sub_resource type="Resource" id="cond_truth_55"]
 script = ExtResource("cond_truth")
 negate = true
-truth_id = &"tru_voices"
+truth_id = &"tru_letters"
 
 [sub_resource type="Resource" id="cond_npc_dead_56"]
 script = ExtResource("cond_npc_dead")
 negate = true
-npc_id = &"npc_priest"
+npc_id = &"npc_hunter"
 
 [sub_resource type="Resource" id="journal_lead_57"]
 script = ExtResource("journal_lead")
-id = &"lead_voices"
-say_key = &"JOURNAL_LEAD_VOICES"
+id = &"lead_letters"
+say_key = &"JOURNAL_LEAD_LETTERS"
 conditions = Array[ExtResource("cond")]([SubResource("cond_truth_55"), SubResource("cond_npc_dead_56")])
 
-[sub_resource type="Resource" id="cond_flag_58"]
+[sub_resource type="Resource" id="cond_truth_58"]
+script = ExtResource("cond_truth")
+negate = true
+truth_id = &"tru_voices"
+
+[sub_resource type="Resource" id="cond_npc_dead_59"]
+script = ExtResource("cond_npc_dead")
+negate = true
+npc_id = &"npc_priest"
+
+[sub_resource type="Resource" id="journal_lead_60"]
+script = ExtResource("journal_lead")
+id = &"lead_voices"
+say_key = &"JOURNAL_LEAD_VOICES"
+conditions = Array[ExtResource("cond")]([SubResource("cond_truth_58"), SubResource("cond_npc_dead_59")])
+
+[sub_resource type="Resource" id="cond_flag_61"]
 script = ExtResource("cond_flag")
 flag = &"heard_of_the_chains"
 
-[sub_resource type="Resource" id="journal_lead_59"]
+[sub_resource type="Resource" id="journal_lead_62"]
 script = ExtResource("journal_lead")
 id = &"note_chains"
 say_key = &"JOURNAL_NOTE_CHAINS"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_58")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_61")])
 
-[sub_resource type="Resource" id="cond_flag_60"]
+[sub_resource type="Resource" id="cond_flag_63"]
 script = ExtResource("cond_flag")
 flag = &"heard_of_silver"
 
-[sub_resource type="Resource" id="journal_lead_61"]
+[sub_resource type="Resource" id="journal_lead_64"]
 script = ExtResource("journal_lead")
 id = &"note_silver"
 say_key = &"JOURNAL_NOTE_SILVER"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_60")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_63")])
 
-[sub_resource type="Resource" id="cond_flag_62"]
+[sub_resource type="Resource" id="cond_flag_65"]
 script = ExtResource("cond_flag")
 flag = &"heard_of_the_altar"
 
-[sub_resource type="Resource" id="journal_lead_63"]
+[sub_resource type="Resource" id="journal_lead_66"]
 script = ExtResource("journal_lead")
 id = &"note_altar"
 say_key = &"JOURNAL_NOTE_ALTAR"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_62")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_65")])
 
-[sub_resource type="Resource" id="cond_flag_64"]
+[sub_resource type="Resource" id="cond_flag_67"]
 script = ExtResource("cond_flag")
 flag = &"heard_to_speak"
 
-[sub_resource type="Resource" id="journal_lead_65"]
+[sub_resource type="Resource" id="journal_lead_68"]
 script = ExtResource("journal_lead")
 id = &"note_speak"
 say_key = &"JOURNAL_NOTE_SPEAK"
-conditions = Array[ExtResource("cond")]([SubResource("cond_flag_64")])
+conditions = Array[ExtResource("cond")]([SubResource("cond_flag_67")])
 
-[sub_resource type="Resource" id="journal_story_66"]
+[sub_resource type="Resource" id="journal_story_69"]
 script = ExtResource("journal_story")
 id = &"story_innkeeper"
 npc_id = &"npc_innkeeper"
@@ -355,7 +373,7 @@ flag = &"heard_bed_for_nobody"
 one_key = &"JOURNAL_STORY_INNKEEPER_ONE"
 two_key = &"JOURNAL_STORY_INNKEEPER_TWO"
 
-[sub_resource type="Resource" id="journal_story_67"]
+[sub_resource type="Resource" id="journal_story_70"]
 script = ExtResource("journal_story")
 id = &"story_blacksmith"
 npc_id = &"npc_blacksmith"
@@ -363,7 +381,7 @@ flag = &"heard_three_hammered"
 one_key = &"JOURNAL_STORY_BLACKSMITH_ONE"
 two_key = &"JOURNAL_STORY_BLACKSMITH_TWO"
 
-[sub_resource type="Resource" id="journal_story_68"]
+[sub_resource type="Resource" id="journal_story_71"]
 script = ExtResource("journal_story")
 id = &"story_baker"
 npc_id = &"npc_baker"
@@ -371,7 +389,7 @@ flag = &"heard_cloth_folded"
 one_key = &"JOURNAL_STORY_BAKER_ONE"
 two_key = &"JOURNAL_STORY_BAKER_TWO"
 
-[sub_resource type="Resource" id="journal_story_69"]
+[sub_resource type="Resource" id="journal_story_72"]
 script = ExtResource("journal_story")
 id = &"story_housekeeper"
 npc_id = &"npc_housekeeper"
@@ -379,7 +397,7 @@ flag = &"heard_she_reads"
 one_key = &"JOURNAL_STORY_HOUSEKEEPER_ONE"
 two_key = &"JOURNAL_STORY_HOUSEKEEPER_TWO"
 
-[sub_resource type="Resource" id="journal_story_70"]
+[sub_resource type="Resource" id="journal_story_73"]
 script = ExtResource("journal_story")
 id = &"story_sacristan"
 npc_id = &"npc_sacristan"
@@ -387,7 +405,7 @@ flag = &"heard_robe_warm"
 one_key = &"JOURNAL_STORY_SACRISTAN_ONE"
 two_key = &"JOURNAL_STORY_SACRISTAN_TWO"
 
-[sub_resource type="Resource" id="journal_story_71"]
+[sub_resource type="Resource" id="journal_story_74"]
 script = ExtResource("journal_story")
 id = &"story_priest"
 npc_id = &"npc_priest"
@@ -395,7 +413,7 @@ flag = &"heard_page_swept"
 one_key = &"JOURNAL_STORY_PRIEST_ONE"
 two_key = &"JOURNAL_STORY_PRIEST_TWO"
 
-[sub_resource type="Resource" id="journal_story_72"]
+[sub_resource type="Resource" id="journal_story_75"]
 script = ExtResource("journal_story")
 id = &"story_herbalist"
 npc_id = &"npc_herbalist"
@@ -403,7 +421,7 @@ flag = &"heard_of_the_jug"
 one_key = &"JOURNAL_STORY_HERBALIST_ONE"
 two_key = &"JOURNAL_STORY_HERBALIST_TWO"
 
-[sub_resource type="Resource" id="journal_story_73"]
+[sub_resource type="Resource" id="journal_story_76"]
 script = ExtResource("journal_story")
 id = &"story_captain"
 npc_id = &"npc_captain"
@@ -411,7 +429,7 @@ flag = &"heard_of_the_boot"
 one_key = &"JOURNAL_STORY_CAPTAIN_ONE"
 two_key = &"JOURNAL_STORY_CAPTAIN_TWO"
 
-[sub_resource type="Resource" id="journal_story_74"]
+[sub_resource type="Resource" id="journal_story_77"]
 script = ExtResource("journal_story")
 id = &"story_hunter"
 npc_id = &"npc_hunter"
@@ -419,7 +437,7 @@ flag = &"heard_wax_foot"
 one_key = &"JOURNAL_STORY_HUNTER_ONE"
 two_key = &"JOURNAL_STORY_HUNTER_TWO"
 
-[sub_resource type="Resource" id="journal_story_75"]
+[sub_resource type="Resource" id="journal_story_78"]
 script = ExtResource("journal_story")
 id = &"story_carter"
 npc_id = &"npc_carter"
@@ -427,205 +445,205 @@ flag = &"heard_carter_reads"
 one_key = &"JOURNAL_STORY_CARTER_ONE"
 two_key = &"JOURNAL_STORY_CARTER_TWO"
 
-[sub_resource type="Resource" id="journal_person_76"]
+[sub_resource type="Resource" id="journal_person_79"]
 script = ExtResource("journal_person")
 npc_id = &"npc_innkeeper"
 met_key = &"JOURNAL_PERSON_INNKEEPER"
 called_key = &"JOURNAL_PERSON_INNKEEPER_CALLED"
 
-[sub_resource type="Resource" id="journal_person_77"]
+[sub_resource type="Resource" id="journal_person_80"]
 script = ExtResource("journal_person")
 npc_id = &"npc_blacksmith"
 met_key = &"JOURNAL_PERSON_BLACKSMITH"
 called_key = &"JOURNAL_PERSON_BLACKSMITH_CALLED"
 
-[sub_resource type="Resource" id="journal_person_78"]
+[sub_resource type="Resource" id="journal_person_81"]
 script = ExtResource("journal_person")
 npc_id = &"npc_herbalist"
 met_key = &"JOURNAL_PERSON_HERBALIST"
 called_key = &"JOURNAL_PERSON_HERBALIST_CALLED"
 
-[sub_resource type="Resource" id="journal_person_79"]
+[sub_resource type="Resource" id="journal_person_82"]
 script = ExtResource("journal_person")
 npc_id = &"npc_housekeeper"
 met_key = &"JOURNAL_PERSON_HOUSEKEEPER"
 called_key = &"JOURNAL_PERSON_HOUSEKEEPER_CALLED"
 
-[sub_resource type="Resource" id="journal_person_80"]
+[sub_resource type="Resource" id="journal_person_83"]
 script = ExtResource("journal_person")
 npc_id = &"npc_baker"
 met_key = &"JOURNAL_PERSON_BAKER"
 called_key = &"JOURNAL_PERSON_BAKER_CALLED"
 
-[sub_resource type="Resource" id="journal_person_81"]
+[sub_resource type="Resource" id="journal_person_84"]
 script = ExtResource("journal_person")
 npc_id = &"npc_priest"
 met_key = &"JOURNAL_PERSON_PRIEST"
 called_key = &"JOURNAL_PERSON_PRIEST_CALLED"
 
-[sub_resource type="Resource" id="journal_person_82"]
+[sub_resource type="Resource" id="journal_person_85"]
 script = ExtResource("journal_person")
 npc_id = &"npc_sacristan"
 met_key = &"JOURNAL_PERSON_SACRISTAN"
 called_key = &"JOURNAL_PERSON_SACRISTAN_CALLED"
 
-[sub_resource type="Resource" id="journal_person_83"]
+[sub_resource type="Resource" id="journal_person_86"]
 script = ExtResource("journal_person")
 npc_id = &"npc_hunter"
 met_key = &"JOURNAL_PERSON_HUNTER"
 called_key = &"JOURNAL_PERSON_HUNTER_CALLED"
 
-[sub_resource type="Resource" id="journal_person_84"]
+[sub_resource type="Resource" id="journal_person_87"]
 script = ExtResource("journal_person")
 npc_id = &"npc_captain"
 met_key = &"JOURNAL_PERSON_CAPTAIN"
 called_key = &"JOURNAL_PERSON_CAPTAIN_CALLED"
 
-[sub_resource type="Resource" id="journal_person_85"]
+[sub_resource type="Resource" id="journal_person_88"]
 script = ExtResource("journal_person")
 npc_id = &"npc_carter"
 met_key = &"JOURNAL_PERSON_CARTER"
 called_key = &"JOURNAL_PERSON_CARTER_CALLED"
 
-[sub_resource type="Resource" id="journal_place_86"]
+[sub_resource type="Resource" id="journal_place_89"]
 script = ExtResource("journal_place")
 id = &"poi_arrival"
 name_key = &"JOURNAL_PLACE_ARRIVAL"
 short_key = &"JOURNAL_PLACE_ARRIVAL_SHORT"
 
-[sub_resource type="Resource" id="journal_place_87"]
+[sub_resource type="Resource" id="journal_place_90"]
 script = ExtResource("journal_place")
 id = &"poi_crossroads"
 name_key = &"JOURNAL_PLACE_CROSSROADS"
 
-[sub_resource type="Resource" id="journal_place_88"]
+[sub_resource type="Resource" id="journal_place_91"]
 script = ExtResource("journal_place")
 id = &"poi_gate"
 name_key = &"JOURNAL_PLACE_GATE"
 
-[sub_resource type="Resource" id="journal_place_89"]
+[sub_resource type="Resource" id="journal_place_92"]
 script = ExtResource("journal_place")
 id = &"poi_inn"
 name_key = &"JOURNAL_PLACE_INN"
 
-[sub_resource type="Resource" id="journal_place_90"]
+[sub_resource type="Resource" id="journal_place_93"]
 script = ExtResource("journal_place")
 id = &"poi_square"
 name_key = &"JOURNAL_PLACE_SQUARE"
 
-[sub_resource type="Resource" id="journal_place_91"]
+[sub_resource type="Resource" id="journal_place_94"]
 script = ExtResource("journal_place")
 id = &"poi_church"
 name_key = &"JOURNAL_PLACE_CHURCH"
 
-[sub_resource type="Resource" id="journal_place_92"]
+[sub_resource type="Resource" id="journal_place_95"]
 script = ExtResource("journal_place")
 id = &"poi_rectory"
 name_key = &"JOURNAL_PLACE_RECTORY"
 
-[sub_resource type="Resource" id="journal_place_93"]
+[sub_resource type="Resource" id="journal_place_96"]
 script = ExtResource("journal_place")
 id = &"poi_priest_house"
 name_key = &"JOURNAL_PLACE_PRIEST_HOUSE"
 
-[sub_resource type="Resource" id="cond_flag_94"]
+[sub_resource type="Resource" id="cond_flag_97"]
 script = ExtResource("cond_flag")
 flag = &"heard_three_hammered"
 
-[sub_resource type="Resource" id="journal_place_95"]
+[sub_resource type="Resource" id="journal_place_98"]
 script = ExtResource("journal_place")
 id = &"poi_smith"
 name_key = &"JOURNAL_PLACE_SMITH"
-told = Array[ExtResource("cond")]([SubResource("cond_flag_94")])
-
-[sub_resource type="Resource" id="journal_place_96"]
-script = ExtResource("journal_place")
-id = &"poi_baker"
-name_key = &"JOURNAL_PLACE_BAKER"
-
-[sub_resource type="Resource" id="cond_flag_97"]
-script = ExtResource("cond_flag")
-flag = &"heard_of_the_jug"
-
-[sub_resource type="Resource" id="journal_place_98"]
-script = ExtResource("journal_place")
-id = &"poi_herbalist"
-name_key = &"JOURNAL_PLACE_HERBALIST"
 told = Array[ExtResource("cond")]([SubResource("cond_flag_97")])
 
 [sub_resource type="Resource" id="journal_place_99"]
 script = ExtResource("journal_place")
-id = &"poi_housekeeper"
-name_key = &"JOURNAL_PLACE_HOUSEKEEPER"
+id = &"poi_baker"
+name_key = &"JOURNAL_PLACE_BAKER"
 
 [sub_resource type="Resource" id="cond_flag_100"]
 script = ExtResource("cond_flag")
-flag = &"met_hunter"
+flag = &"heard_of_the_jug"
 
 [sub_resource type="Resource" id="journal_place_101"]
 script = ExtResource("journal_place")
-id = &"poi_hunter"
-name_key = &"JOURNAL_PLACE_HUNTER"
+id = &"poi_herbalist"
+name_key = &"JOURNAL_PLACE_HERBALIST"
 told = Array[ExtResource("cond")]([SubResource("cond_flag_100")])
 
-[sub_resource type="Resource" id="cond_flag_102"]
-script = ExtResource("cond_flag")
-flag = &"asked_blacksmith_chain"
+[sub_resource type="Resource" id="journal_place_102"]
+script = ExtResource("journal_place")
+id = &"poi_housekeeper"
+name_key = &"JOURNAL_PLACE_HOUSEKEEPER"
 
 [sub_resource type="Resource" id="cond_flag_103"]
 script = ExtResource("cond_flag")
+flag = &"met_hunter"
+
+[sub_resource type="Resource" id="journal_place_104"]
+script = ExtResource("journal_place")
+id = &"poi_hunter"
+name_key = &"JOURNAL_PLACE_HUNTER"
+told = Array[ExtResource("cond")]([SubResource("cond_flag_103")])
+
+[sub_resource type="Resource" id="cond_flag_105"]
+script = ExtResource("cond_flag")
+flag = &"asked_blacksmith_chain"
+
+[sub_resource type="Resource" id="cond_flag_106"]
+script = ExtResource("cond_flag")
 flag = &"heard_of_the_chains"
 
-[sub_resource type="Resource" id="cond_flag_104"]
+[sub_resource type="Resource" id="cond_flag_107"]
 script = ExtResource("cond_flag")
 flag = &"met_hunter"
 
-[sub_resource type="Resource" id="journal_place_105"]
+[sub_resource type="Resource" id="journal_place_108"]
 script = ExtResource("journal_place")
 id = &"poi_plague_cave"
 name_key = &"JOURNAL_PLACE_PLAGUE_CAVE"
-told = Array[ExtResource("cond")]([SubResource("cond_flag_102"), SubResource("cond_flag_103"), SubResource("cond_flag_104")])
+told = Array[ExtResource("cond")]([SubResource("cond_flag_105"), SubResource("cond_flag_106"), SubResource("cond_flag_107")])
 
-[sub_resource type="Resource" id="journal_place_106"]
+[sub_resource type="Resource" id="journal_place_109"]
 script = ExtResource("journal_place")
 id = &"poi_madman"
 name_key = &"JOURNAL_PLACE_MADMAN"
 
-[sub_resource type="Resource" id="cond_flag_107"]
+[sub_resource type="Resource" id="cond_flag_110"]
 script = ExtResource("cond_flag")
 flag = &"heard_of_the_altar"
 
-[sub_resource type="Resource" id="cond_truth_108"]
+[sub_resource type="Resource" id="cond_truth_111"]
 script = ExtResource("cond_truth")
 truth_id = &"tru_letters"
 
-[sub_resource type="Resource" id="journal_place_109"]
+[sub_resource type="Resource" id="journal_place_112"]
 script = ExtResource("journal_place")
 id = &"poi_manor"
 name_key = &"JOURNAL_PLACE_MANOR"
-told = Array[ExtResource("cond")]([SubResource("cond_flag_107"), SubResource("cond_truth_108")])
+told = Array[ExtResource("cond")]([SubResource("cond_flag_110"), SubResource("cond_truth_111")])
 
-[sub_resource type="Resource" id="cond_flag_110"]
+[sub_resource type="Resource" id="cond_flag_113"]
 script = ExtResource("cond_flag")
 flag = &"met_captain"
 
-[sub_resource type="Resource" id="journal_place_111"]
+[sub_resource type="Resource" id="journal_place_114"]
 script = ExtResource("journal_place")
 id = &"poi_barracks"
 name_key = &"JOURNAL_PLACE_BARRACKS"
-told = Array[ExtResource("cond")]([SubResource("cond_flag_110")])
+told = Array[ExtResource("cond")]([SubResource("cond_flag_113")])
 
-[sub_resource type="Resource" id="cond_flag_112"]
+[sub_resource type="Resource" id="cond_flag_115"]
 script = ExtResource("cond_flag")
 flag = &"heard_of_the_altar"
 
-[sub_resource type="Resource" id="journal_place_113"]
+[sub_resource type="Resource" id="journal_place_116"]
 script = ExtResource("journal_place")
 id = &"poi_miclet_crypt"
 name_key = &"JOURNAL_PLACE_MICLET_CRYPT"
-told = Array[ExtResource("cond")]([SubResource("cond_flag_112")])
+told = Array[ExtResource("cond")]([SubResource("cond_flag_115")])
 
-[sub_resource type="Resource" id="journal_place_114"]
+[sub_resource type="Resource" id="journal_place_117"]
 script = ExtResource("journal_place")
 id = &"poi_waterfall"
 name_key = &"JOURNAL_PLACE_WATERFALL"
@@ -636,14 +654,14 @@ id = &"journal"
 status_keys = Dictionary[int, StringName]({-2: &"JOURNAL_STATUS_M2", -1: &"JOURNAL_STATUS_M1", 0: &"JOURNAL_STATUS_0", 1: &"JOURNAL_STATUS_1", 2: &"JOURNAL_STATUS_2"})
 suns_keys = Dictionary[int, StringName]({1: &"JOURNAL_SUNS_1", 2: &"JOURNAL_SUNS_2", 3: &"JOURNAL_SUNS_3", 4: &"JOURNAL_SUNS_4", 5: &"JOURNAL_SUNS_5", 6: &"JOURNAL_SUNS_6"})
 deeds_none_key = &"JOURNAL_DEEDS_NONE"
-deeds = Array[ExtResource("journal_deed")]([SubResource("journal_deed_1"), SubResource("journal_deed_2"), SubResource("journal_deed_3"), SubResource("journal_deed_4"), SubResource("journal_deed_5")])
-leads = Array[ExtResource("journal_lead")]([SubResource("journal_lead_8"), SubResource("journal_lead_11"), SubResource("journal_lead_15"), SubResource("journal_lead_20"), SubResource("journal_lead_22"), SubResource("journal_lead_26"), SubResource("journal_lead_30"), SubResource("journal_lead_34"), SubResource("journal_lead_38"), SubResource("journal_lead_42"), SubResource("journal_lead_45"), SubResource("journal_lead_48"), SubResource("journal_lead_51"), SubResource("journal_lead_54"), SubResource("journal_lead_57")])
+deeds = Array[ExtResource("journal_deed")]([SubResource("journal_deed_1"), SubResource("journal_deed_2"), SubResource("journal_deed_3"), SubResource("journal_deed_4"), SubResource("journal_deed_5"), SubResource("journal_deed_6"), SubResource("journal_deed_7"), SubResource("journal_deed_8")])
+leads = Array[ExtResource("journal_lead")]([SubResource("journal_lead_11"), SubResource("journal_lead_14"), SubResource("journal_lead_18"), SubResource("journal_lead_23"), SubResource("journal_lead_25"), SubResource("journal_lead_29"), SubResource("journal_lead_33"), SubResource("journal_lead_37"), SubResource("journal_lead_41"), SubResource("journal_lead_45"), SubResource("journal_lead_48"), SubResource("journal_lead_51"), SubResource("journal_lead_54"), SubResource("journal_lead_57"), SubResource("journal_lead_60")])
 lead_none_key = &"JOURNAL_LEAD_NONE"
-notes = Array[ExtResource("journal_lead")]([SubResource("journal_lead_59"), SubResource("journal_lead_61"), SubResource("journal_lead_63"), SubResource("journal_lead_65")])
-stories = Array[ExtResource("journal_story")]([SubResource("journal_story_66"), SubResource("journal_story_67"), SubResource("journal_story_68"), SubResource("journal_story_69"), SubResource("journal_story_70"), SubResource("journal_story_71"), SubResource("journal_story_72"), SubResource("journal_story_73"), SubResource("journal_story_74"), SubResource("journal_story_75")])
-people = Array[ExtResource("journal_person")]([SubResource("journal_person_76"), SubResource("journal_person_77"), SubResource("journal_person_78"), SubResource("journal_person_79"), SubResource("journal_person_80"), SubResource("journal_person_81"), SubResource("journal_person_82"), SubResource("journal_person_83"), SubResource("journal_person_84"), SubResource("journal_person_85")])
-places = Array[ExtResource("journal_place")]([SubResource("journal_place_86"), SubResource("journal_place_87"), SubResource("journal_place_88"), SubResource("journal_place_89"), SubResource("journal_place_90"), SubResource("journal_place_91"), SubResource("journal_place_92"), SubResource("journal_place_93"), SubResource("journal_place_95"), SubResource("journal_place_96"), SubResource("journal_place_98"), SubResource("journal_place_99"), SubResource("journal_place_101"), SubResource("journal_place_105"), SubResource("journal_place_106"), SubResource("journal_place_109"), SubResource("journal_place_111"), SubResource("journal_place_113"), SubResource("journal_place_114")])
-day_keys = Dictionary[StringName, StringName]({&"arrived": &"JOURNAL_DAY_ARRIVED", &"met": &"JOURNAL_DAY_MET", &"truth_spoken": &"JOURNAL_DAY_TRUTH_SPOKEN", &"death_by_me": &"JOURNAL_DAY_DEATH_BY_ME", &"death": &"JOURNAL_DAY_DEATH", &"death_folk_by_me": &"JOURNAL_DAY_DEATH_FOLK_BY_ME", &"shadow": &"JOURNAL_DAY_SHADOW", &"named": &"JOURNAL_DAY_NAMED", &"place": &"JOURNAL_DAY_PLACE"})
+notes = Array[ExtResource("journal_lead")]([SubResource("journal_lead_62"), SubResource("journal_lead_64"), SubResource("journal_lead_66"), SubResource("journal_lead_68")])
+stories = Array[ExtResource("journal_story")]([SubResource("journal_story_69"), SubResource("journal_story_70"), SubResource("journal_story_71"), SubResource("journal_story_72"), SubResource("journal_story_73"), SubResource("journal_story_74"), SubResource("journal_story_75"), SubResource("journal_story_76"), SubResource("journal_story_77"), SubResource("journal_story_78")])
+people = Array[ExtResource("journal_person")]([SubResource("journal_person_79"), SubResource("journal_person_80"), SubResource("journal_person_81"), SubResource("journal_person_82"), SubResource("journal_person_83"), SubResource("journal_person_84"), SubResource("journal_person_85"), SubResource("journal_person_86"), SubResource("journal_person_87"), SubResource("journal_person_88")])
+places = Array[ExtResource("journal_place")]([SubResource("journal_place_89"), SubResource("journal_place_90"), SubResource("journal_place_91"), SubResource("journal_place_92"), SubResource("journal_place_93"), SubResource("journal_place_94"), SubResource("journal_place_95"), SubResource("journal_place_96"), SubResource("journal_place_98"), SubResource("journal_place_99"), SubResource("journal_place_101"), SubResource("journal_place_102"), SubResource("journal_place_104"), SubResource("journal_place_108"), SubResource("journal_place_109"), SubResource("journal_place_112"), SubResource("journal_place_114"), SubResource("journal_place_116"), SubResource("journal_place_117")])
+day_keys = Dictionary[StringName, StringName]({&"arrived": &"JOURNAL_DAY_ARRIVED", &"met": &"JOURNAL_DAY_MET", &"truth_spoken": &"JOURNAL_DAY_TRUTH_SPOKEN", &"death_by_me": &"JOURNAL_DAY_DEATH_BY_ME", &"death": &"JOURNAL_DAY_DEATH", &"death_folk_by_me": &"JOURNAL_DAY_DEATH_FOLK_BY_ME", &"shadow": &"JOURNAL_DAY_SHADOW", &"named": &"JOURNAL_DAY_NAMED", &"place": &"JOURNAL_DAY_PLACE", &"rite": &"JOURNAL_DAY_RITE", &"rite_spoiled": &"JOURNAL_DAY_RITE_SPOILED"})
 truth_found_keys = Dictionary[StringName, StringName]({&"tru_chain": &"JOURNAL_FOUND_TRU_CHAIN", &"tru_dose": &"JOURNAL_FOUND_TRU_DOSE", &"tru_letters": &"JOURNAL_FOUND_TRU_LETTERS", &"tru_names": &"JOURNAL_FOUND_TRU_NAMES", &"tru_voices": &"JOURNAL_FOUND_TRU_VOICES"})
 date_keys = Dictionary[int, StringName]({1: &"JOURNAL_DATE_1", 2: &"JOURNAL_DATE_2", 3: &"JOURNAL_DATE_3", 4: &"JOURNAL_DATE_4", 5: &"JOURNAL_DATE_5", 6: &"JOURNAL_DATE_6", 7: &"JOURNAL_DATE_7", 8: &"JOURNAL_DATE_8", 9: &"JOURNAL_DATE_9", 10: &"JOURNAL_DATE_10", 11: &"JOURNAL_DATE_11", 12: &"JOURNAL_DATE_12"})
-head_keys = Dictionary[StringName, StringName]({&"first": &"JOURNAL_HEAD_FIRST", &"next": &"JOURNAL_HEAD_NEXT", &"truths": &"JOURNAL_HEAD_TRUTHS", &"stories": &"JOURNAL_HEAD_STORIES", &"notes": &"JOURNAL_HEAD_NOTES", &"people": &"JOURNAL_HEAD_PEOPLE", &"days": &"JOURNAL_HEAD_DAYS", &"map": &"JOURNAL_HEAD_MAP", &"spoken": &"JOURNAL_HEAD_SPOKEN", &"unspoken": &"JOURNAL_HEAD_UNSPOKEN", &"dead": &"JOURNAL_HEAD_DEAD", &"year": &"JOURNAL_HEAD_YEAR"})
+head_keys = Dictionary[StringName, StringName]({&"first": &"JOURNAL_HEAD_FIRST", &"next": &"JOURNAL_HEAD_NEXT", &"truths": &"JOURNAL_HEAD_TRUTHS", &"stories": &"JOURNAL_HEAD_STORIES", &"notes": &"JOURNAL_HEAD_NOTES", &"formulas": &"JOURNAL_HEAD_FORMULAS", &"people": &"JOURNAL_HEAD_PEOPLE", &"days": &"JOURNAL_HEAD_DAYS", &"map": &"JOURNAL_HEAD_MAP", &"spoken": &"JOURNAL_HEAD_SPOKEN", &"unspoken": &"JOURNAL_HEAD_UNSPOKEN", &"dead": &"JOURNAL_HEAD_DEAD", &"year": &"JOURNAL_HEAD_YEAR"})

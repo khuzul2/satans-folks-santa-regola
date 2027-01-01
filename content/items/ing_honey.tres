@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ing_honey"
+name_key = &"ITEM_HONEY_NAME"
+desc_key = &"ITEM_HONEY_LINE"
+stack = 5
+price = 1

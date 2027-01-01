@@ -25,7 +25,7 @@ const SAVED: Dictionary = {
 	"input": ["mouse_sensitivity", "invert_y"],
 	"video": ["window_mode", "graphics_level", "fov", "gamma", "contrast", "film_grain", "film_base", "film_strength", "film_size_px", "film_corners", "film_edges", "motion_blur"],
 	"audio": ["master_volume", "music_volume", "sfx_volume", "voice_volume", "player_voice"],
-	"access": ["subtitles", "head_bob", "gore_level", "temptation_single_press"],
+	"access": ["subtitles", "head_bob", "gore_level", "temptation_single_press", "hold_toggle"],
 	"gameplay": ["difficulty", "children_can_be_harmed"],
 }
 ## With a preset these follow from `film_grain`: they are the player's own choice only while Custom.
@@ -44,6 +44,7 @@ var gamma: float = 1.0           # DisplayAdjust: 1 leaves the picture as made
 var contrast: float = 1.0
 var subtitles: bool = true
 var temptation_single_press: bool = false    # a temptation check is one timed press instead of a held needle
+var hold_toggle: bool = false        # at the bench a press starts a held action and the next one stops it
 var head_bob: int = 2            # 0 Off, 1 Reduced, 2 Full (accessibility: the walking camera motion)
 var motion_blur: bool = true     # MotionBlur: the film shutter's smear (never on Graphics Low)
 var film_grain: int = FILM_STRONG    # 0 Off, 1 Fine, 2 Strong, 3 Custom (the film texture, FilmPass)
@@ -126,6 +127,7 @@ func load_settings(path: String = PATH) -> bool:
 	motion_blur = _b(cfg.get_value("video", "motion_blur", motion_blur), motion_blur)
 	subtitles = _b(cfg.get_value("access", "subtitles", subtitles), subtitles)
 	temptation_single_press = _b(cfg.get_value("access", "temptation_single_press", temptation_single_press), temptation_single_press)
+	hold_toggle = _b(cfg.get_value("access", "hold_toggle", hold_toggle), hold_toggle)
 	head_bob = clampi(JsonUtil.to_int(cfg.get_value("access", "head_bob", head_bob)), 0, 2)
 	if ExactCuts.enabled and takes_gore_from(path):     # the gore choices come with the exact cuts for now
 		gore_level = roundi(clampf(_number(cfg, "gore_level", 0.0, "access"), 0.0, DismemberGuard.Gore.EXTREME))

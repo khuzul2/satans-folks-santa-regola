@@ -401,6 +401,7 @@ Nights bring **ambushes**: packs that come out of the dark and the mist for a sh
 
 **When** ◆
 
+- During a rite's hush (§9.3) no new ambush begins, a running tell waits and wolves not yet biting stand off; who already fights goes on.
 - The window is cut into as many equal slices as the night's count; each ambush starts at a seeded moment in its slice. If the player is indoors or on safe ground when a slot opens, it waits for them and lapses at the end of its slice.
 - The wave type is chosen when the slot opens, from the player's region (below) and the types open at the current Shadow. The same type never comes twice in a row in one night.
 - At least 60 s between the end of one ambush and the tell of the next, and 60 s clear of a Miclet ambush or an Inquisition fight. While the player is at *Major* wounds or bandaging, the next slot holds, except at Shadow 6.
@@ -481,7 +482,7 @@ Easy has today's numbers for the enemies; the surround, the manners and the Mob'
 
 ### 9.1 Alchemy ◆
 
-Brew at the inn bench or the herbalist's workshop. Three physical steps (grind, heat, pour) take 20–40 s in real time. A missed step gives half the yield, never nothing.
+Brew at the inn bench or the herbalist's workshop. Three physical steps (grind, heat, pour) take 20–40 s in real time. A missed step gives half the yield, never nothing. Where half would be nothing (a yield of one) the thing is **weak** instead: half the hits, half the time, and a weak poultice reaches only a lesser wound. Weak ones are used and put by last and come out of the chest last. One carries at most an item's stack: what would not fit is refused before the brew begins.
 
 | ID | Product | Ingredients and source | Effect |
 |---|---|---|---|
@@ -496,6 +497,17 @@ Brew at the inn bench or the herbalist's workshop. Three physical steps (grind, 
 | `itm_garlic` | Garlic braid | Herbalist, 5 pennies, one in stock every 2 cycles | Passive ward for one night. Withers after it has turned Miclet away 3 times |
 | `itm_relic` | Holy relic | Church or rectory: theft, or a gift at Status +2 | Held ward |
 | `itm_bear_trap` | Bear trap, snare | Hunter | Holds humans 6 s, beasts 4 s, Miclet 2 s |
+
+**The slice has four potions** ◆: silver-wax paste, hemlock oil, poultice and calming tincture. The table above is the whole game's; pitch, tallow and rye are not there yet. Recipes of the slice:
+
+| Recipe | Takes | Gives | Learned |
+|---|---|---|---|
+| Silver-wax paste | Filings, beeswax | 2 | The stained leaf on the bench of the rented room |
+| Poultice | Yarrow, honey | 1 | The same leaf |
+| Hemlock oil | 2 hemlock | 1 | The herbalist sells the page, 2 pennies |
+| Calming tincture | Dew herbs, wine | 1 | The herbalist sells the page, 2 pennies |
+
+A potion is used from the character page (§14): both hands for 2 s.
 
 ### 9.2 Harvesting ◆
 
@@ -513,6 +525,8 @@ Each ritual ingredient is a small set piece, never a pickup on the ground:
 
 "All seven" in R7 means exactly these seven.
 
+The hours above are the whole game's. In the slice the mandrake can be dug from 20:00 to 04:00 (§16), one root a night: not while one is carried or lies in your chest, and after a rite has used it not before the next evening. The corpse-tallow candle is given on waking (§16).
+
 ### 9.3 Rituals ◆
 
 The GDD asks for rituals pieced together from the Rectory library and Miclet's library but names none. These seven are the proposal. Each formula has two halves; the journal completes it only when both are read, except R1, which the Rectory holds whole. Miclet's half is in corrupt Latin: it stays unreadable until the madman's riddle about it is solved, or until you read the glossary in his hut.
@@ -528,6 +542,10 @@ The GDD asks for rituals pieced together from the Rectory library and Miclet's l
 | R7 | The Baron's Unfinished Mass | 5 | All seven ingredients | Opens ending 1 |
 
 Performing one: lay the components on the circle in the written order, then hold the chant for 20–40 s while disturbances test you. **Botch** (wrong order, broken circle, or hit while chanting): the ingredients are lost, you gain a random trait you lack, and from Shadow 3 a lesser demon appears unbound. R7 is the exception: a hit only pauses it, nothing can botch it, and its ingredients are used up on completion.
+
+**The hush** (director, 2027-01-01) ◆: from the first digging of the mandrake (or the first scratching of the ring) until the rite is done or botched, 240 s at most and once a night, no new ambush begins, a running tell waits, and wolves not yet biting circle and howl 35–60 m off.
+
+**The slice's rules** ◆ differ: only R1; a botch costs neither ingredient (the trait and the demon stay), and letting go in the first 4 s of the chant only stops it. The chant is held (or pressed on and off, with that setting). R1's house: whoever of the household is at home while the candle burns sleeps until dawn, whatever their day says; whoever is out goes on and sleeps once home.
 
 ## 10. Satan's Shadow
 
@@ -732,14 +750,15 @@ Beginning one sets Shadow 6. This is possible only between 20:00 and 04:00 ◆. 
 ## 14. Interface
 
 - **Diegetic:** journal (notes, formulas, hand-drawn map), alchemy bench, ritual circle, mirror (shows your traits), basin (shows your blood).
+- **Potions** are used from the character page: what you carry has **Use**, or says why it cannot.
 - **The journal** (M3-17) is a book held in both hands and read in the world: nothing pauses or dims. **J** (pad: Back) opens it where it was left and shuts it; **M** opens it at the map, turns to the map, or shuts it on the map. Leaves turn with the mouse wheel, the left and right arrows, Q and E, or the shoulder buttons. While reading the player stands or walks at 1.4 m/s and cannot sprint, dodge or strike; attack or block shuts the book and does nothing else; a blow, a fall or a talk drops it at once. It does not open in the yard, a dream, before the first morning, in a talk or the confessional box. A lit lantern or torch hangs at the shoulder and lights the page; afterwards the hands hold what they held.
-  - In order: the first page and the next lead (always the first spread; the year, 1564, stands only here), the Truths, two stories of each person, notes, the people (a cross at the dead), the map on a spread of its own, the days from the latest back. What has not been read yet is in darker, fresher ink.
+  - In order: the first page and the next lead (always the first spread; the year, 1564, stands only here), the Truths, two stories of each person, notes, the formulas (the recipes known and R1 once it is yours), the people (a cross at the dead), the map on a spread of its own, the days from the latest back. What has not been read yet is in darker, fresher ink.
   - The map shows the places seen, thin guesses of places told of, the named stones once the player has stood near them and Pontirol where last seen; new places are drawn in while the reader watches. No position or quest marker.
   - When something new is written a small woodcut quill shows for 2 s, at most once in 10 s, never in a fight.
 - **Damnation is always readable** ◆. The mirror shows each sin as 0–6 cuts on your reflection. The journal's first page shows the Shadow as one to six black suns, your Status in one sentence, and the deeds that raised the Shadow. Every rise is announced by one bell stroke and a woodcut sun.
 - **Woodcut micro-indicators** fade in only when relevant: wound tier when hurt, stamina when below 100%, parry spark, Cede prompt, suspicion eye when someone is noticing you. Nothing is on screen while walking unhurt.
 - **Character page** (I, the pause menu, or holding the gamepad's pause button; human, 2026-12-26): how much blood is on you and how to be rid of it, and which weapons you have, with their keys; choosing one draws it or puts it away. What is not found yet is only counted.
-- **What you carry** (on the character page): the purse and every thing, each with a woodcut drawing, its count and one line of what it is for. The only actions are those the rules have: wear and take off. No weight, grid or values.
+- **What you carry** (on the character page): the purse and every thing, each with a woodcut drawing, its count and one line of what it is for. The only actions are those the rules have: wear, take off and use. No weight, grid or values.
 - **Your chest** (the inn room): the chest there takes things as well as giving them, pennies and weapons too, one or all at a time. What is worn or in the hand is taken off by putting it in. One carries at most an item's stack and one of each weapon; the chest has no limit. Its contents are saved with the run and lost with it (§11): the heir finds it empty. Other containers only give.
 - **No** minimap, quest markers, damage numbers or health bar. The journal states the next lead in plain words.
 - **Difficulty** (in the Gameplay settings): Easy, Medium or Hard (§8.9), with one line under it saying what it does.
@@ -749,7 +768,7 @@ Beginning one sets Shadow 6. This is possible only between 20:00 and 04:00 ◆. 
 
 ## 15. Economy ◆
 
-Money is pennies. Start with 12. Inn rent is 2 per night with the first 3 nights paid. Prices: herbalist healing 6, garlic 5, gloves 5 (smith), hood 4 (innkeeper), wine 1, 5 bolts 3, 10 arrows 3, throwing knife 4, filings 4, crossbow 30, war hammer 35. Income: errands 3–6, hunted pelts 2–8, theft, forced bargains. Merchants buy only goods that fit their trade. **Errands:** every ambient villager and shopkeeper can offer one per day, of three kinds: bring an item, carry a parcel to a place, or find a lost animal. There is no level-up or experience: progression is gear, knowledge, allies and damnation.
+Money is pennies. Start with 12. Inn rent is 2 per night with the first 3 nights paid. Prices: herbalist healing 6, garlic 5, beeswax 2, honey 1, yarrow 1, the page of hemlock oil 2, the page of calming tincture 2, gloves 5 (smith), hood 4 (innkeeper), wine 1, 5 bolts 3, 10 arrows 3, throwing knife 4, filings 4, crossbow 30, war hammer 35. Income: errands 3–6, hunted pelts 2–8, theft, forced bargains. Merchants buy only goods that fit their trade. **Errands:** every ambient villager and shopkeeper can offer one per day, of three kinds: bring an item, carry a parcel to a place, or find a lost animal. There is no level-up or experience: progression is gear, knowledge, allies and damnation.
 
 ## 16. Vertical slice: "The Dream and the First Dawn"
 

@@ -3,13 +3,24 @@ extends AiTestBase
 ## one body a tick.
 
 
+## Ticks until all is in, -1 if it is not in after `most`. No faster than the clock: without a picture the ticks outrun the reading of files,
+## and on a busy machine the wave then stood before its bodies were in.
+func _read(w: AmbushWarmup, most: int) -> int:
+	for i: int in range(most):
+		if w.is_done():
+			return i
+		OS.delay_usec(15000)
+		await frames(1)
+	return -1
+
+
 func test_the_tell_holds_what_the_bodies_load_and_a_burst_is_built_a_body_a_tick() -> void:
 	await make_world(33)
 	player.global_position = (arena.get_node("PlayerSpawn") as Marker3D).global_position
 	var d: WaveDirector = WaveDirector.start(arena, player, 0.25)
 	var wanted: Array[String] = d.warmup.paths()
 	assert_true(wanted.size() >= 2, "bodies and clips are asked for: %s" % str(wanted))
-	var ready: int = await wait_for(func() -> bool: return d.warmup.is_done(), 60 * 10)
+	var ready: int = await _read(d.warmup, 60 * 10)
 	assert_true(ready >= 0, "all of it is in before long")
 	for path: String in wanted:
 		assert_true(AmbushWarmup.held(path) and ResourceLoader.has_cached(path), "%s is held" % path)
@@ -114,7 +125,7 @@ func test_the_warm_up_reads_the_exact_wounds_ahead_as_the_spawn_would() -> void:
 	ExactBody.stats.clear()
 	var w: AmbushWarmup = AmbushWarmup.make(arena, BANDITS)
 	var begun: int = Time.get_ticks_msec()
-	var ready: int = await wait_for(func() -> bool: return w.is_done(), 60 * 20)
+	var ready: int = await _read(w, 60 * 20)
 	assert_true(ready >= 0, "all of it is in before long")
 	print("[WARM] all read after %d ms" % (Time.get_ticks_msec() - begun))
 	var meshes: Dictionary[String, Array] = _bandit_meshes(w)
@@ -179,7 +190,7 @@ func test_a_burst_before_the_warm_up_is_done_reads_the_rest_once() -> void:
 		made.append(EnemySpawner.spawn(arena, &"en_elite_brigand", Vector3(3.0, 0.1, 0.0)))
 		for path: String in meshes:
 			assert_true(_cached(_mesh(meshes[path])), "after step %d: %s is read at the spawn" % [after, path.get_file()])
-		var ready: int = await wait_for(func() -> bool: return w.is_done(), 60 * 20)
+		var ready: int = await _read(w, 60 * 20)
 		assert_true(ready >= 0, "after step %d: the warm-up ends" % after)
 		# (at step 0 only the first body's job is sure to be there; from then on all four are)
 		var bound: int = most if after == 0 else needed
@@ -200,10 +211,58 @@ func test_bodies_without_candidates_are_read_ahead_too() -> void:
 	await make_world(33)
 	var ids: Array[StringName] = [&"en_villager", &"en_zealot", &"en_watchman"]
 	var w: AmbushWarmup = AmbushWarmup.make(arena, ids)
-	var ready: int = await wait_for(func() -> bool: return w.is_done(), 60 * 30)
+	var ready: int = await _read(w, 60 * 30)
 	assert_true(ready >= 0, "all of it is in before long")
 	var before: int = MeshSlicer.readbacks
 	for id: StringName in ids:
 		for variant: int in range(5):
 			EnemySpawner.spawn(arena, id, Vector3(float(variant), 0.1, 0.0), false, Vector3.INF, variant).free()
 	assert_eq(MeshSlicer.readbacks, before, "a spawn after it reads nothing back")
+
+
+## One of each kind stands whole in the little viewport before the wave, and goes again; the specks of its wound materials wait to be drawn.
+func test_a_whole_figure_stands_hidden_before_the_wave() -> void:
+	await make_world(33)
+	var w: AmbushWarmup = AmbushWarmup.make(arena, [&"en_brigand", &"en_shade"])
+	var whole: Dictionary[StringName, bool] = {}
+	var hidden_first: bool = true
+	for i: int in range(60 * 20):
+		OS.delay_usec(5000)
+		await frames(1)
+		if w._figure != null and w._figure_whole:
+			if not whole.has(w._figure.actor_def.id):
+				hidden_first = hidden_first and not w._figure.visible
+			whole[w._figure.actor_def.id] = w._figure.skeleton != null
+		if w.is_done():
+			break
+	assert_true(w.is_done(), "done before long")
+	assert_eq(whole.size(), 2, "both kinds stood: %s" % str(whole))
+	assert_true(hidden_first and not whole.values().has(false), "whole, and hidden at first")
+	assert_eq(w.get_child_count(), 0, "nothing of it is left behind")
+	w.queue_free()
+
+
+func test_bodies_not_cut_exactly_have_their_maps_read_ahead() -> void:
+	await make_world(33)
+	SegmentMap.clear_cache()
+	var w: AmbushWarmup = AmbushWarmup.make(arena, [&"en_shade", &"en_straw_man"])
+	assert_true(await _read(w, 60 * 20) >= 0, "done before long")
+	var kept: int = SegmentMap._cache.size()
+	for id: StringName in [&"en_shade", &"en_straw_man"]:
+		for variant: int in range(4):
+			EnemySpawner.spawn(arena, id, Vector3(float(variant), 0.1, 0.0), false, Vector3.INF, variant).queue_free()
+	assert_eq(SegmentMap._cache.size(), kept, "a spawn after it reads no map")
+	w.queue_free()
+
+
+func test_specks_stay_until_the_body_has_been_seen() -> void:
+	await make_world(33)
+	var a: CombatActor = EnemySpawner.prepare(arena, &"en_brigand")
+	a.finish_build()
+	var name_is: String = "%s*" % ExactBody.WARM_NAME
+	await frames(ceili(ExactBody.WARM_S * 60.0) * 3)
+	assert_eq(a.find_children(name_is, "", true, false).size(), 1, "kept while the body is hidden")
+	EnemySpawner.place(a, Vector3(0.0, 0.1, 0.0))
+	await frames(ceili(ExactBody.WARM_S * 60.0) * 2)
+	assert_eq(a.find_children(name_is, "", true, false).size(), 0, "gone once it has been seen")
+	a.queue_free()

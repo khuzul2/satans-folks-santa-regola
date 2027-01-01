@@ -1,0 +1,24 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/forged/craft/corpse_candle.glb" id="1"]
+[ext_resource type="Shader" path="res://shaders/craft_tallow.gdshader" id="2"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_craft_candle/albedo.webp" id="3"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_craft_candle/normal.webp" id="4"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_craft_candle/roughness.webp" id="5"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_craft_candle/ao.webp" id="6"]
+[ext_resource type="Script" path="res://scenes/props/craft/corpse_candle.gd" id="7"]
+
+[sub_resource type="ShaderMaterial" id="TallowOwn"]
+resource_local_to_scene = true
+shader = ExtResource("2")
+shader_parameter/albedo_tex = ExtResource("3")
+shader_parameter/normal_tex = ExtResource("4")
+shader_parameter/roughness_tex = ExtResource("5")
+shader_parameter/ao_tex = ExtResource("6")
+shader_parameter/lit = 0.0
+
+[node name="CorpseCandle" instance=ExtResource("1")]
+script = ExtResource("7")
+
+[node name="Tallow" parent="."]
+material_override = SubResource("TallowOwn")

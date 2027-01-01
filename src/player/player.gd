@@ -124,6 +124,7 @@ func _ready() -> void:
 	_states[PlayerFsm.Id.EXECUTE] = StateExecute.new(self)
 	_states[PlayerFsm.Id.CONFESS] = StateConfess.new(self)
 	_states[PlayerFsm.Id.READ] = StateRead.new(self)
+	_states[PlayerFsm.Id.BREW] = StateBrew.new(self)
 	_states[state_id].enter(state_id)
 	own_body = OwnBody.new()
 	own_body.name = "OwnBody"
@@ -182,12 +183,14 @@ func _physics_process(delta: float) -> void:
 	temptation.tick(delta, cmd)                          # first: what steers the needle steers nothing else
 	input.ingest(cmd, delta)
 	last_command = cmd
-	_apply_look(cmd.look)
+	if state_id != PlayerFsm.Id.BREW:                   # at the bench mouse and stick move the pestle, not the head
+		_apply_look(cmd.look)
 	if state_id == PlayerFsm.Id.DOWN or wounds.dead:
 		ire.withdraw()                                  # a downed or dead player is not offered the Cede
 		avarice.withdraw()
-	# its keys are the talk's, the box's or the book's: no weapon, light, bandage or Ire
-	var talking: bool = state_id == PlayerFsm.Id.DIALOGUE or state_id == PlayerFsm.Id.CONFESS or state_id == PlayerFsm.Id.READ
+	# its keys are the talk's, the box's, the book's or the bench's: no weapon, light, bandage or Ire
+	var talking: bool = state_id == PlayerFsm.Id.DIALOGUE or state_id == PlayerFsm.Id.CONFESS or state_id == PlayerFsm.Id.READ \
+			or state_id == PlayerFsm.Id.BREW
 	if state_id != PlayerFsm.Id.DOWN and not talking:
 		if cmd.is_pressed(InputActions.TOGGLE_LIGHT):
 			var held: PlayerLantern = off_hand.held_light()
@@ -236,11 +239,15 @@ func _physics_process(delta: float) -> void:
 		attack_wanted = false
 	elif cmd.is_pressed(InputActions.ATTACK):
 		attack_wanted = true
-	_switch_weapons(cmd, talking)
+	_switch_weapons(cmd, talking or state_id == PlayerFsm.Id.INTERACT or state_id == PlayerFsm.Id.RITUAL)
 	_let_overlapped_step_out()
 	var next_id: int = _states[state_id].physics_update(delta, cmd)
 	if next_id != PlayerFsm.NO_CHANGE:
 		request_state(next_id)
+	if _use_owed != &"" and not is_mantling():
+		var owed: StringName = _use_owed
+		_use_owed = &""
+		begin_use(owed)
 	if state_id != PlayerFsm.Id.ATTACK:
 		combat.idle_tick(delta, cmd)
 	combat.tick_camera(delta)
@@ -248,6 +255,7 @@ func _physics_process(delta: float) -> void:
 	_sync_state()
 
 
+var _use_owed: StringName = &""      # "Use" chosen in the middle of a climb
 var _slot_owed: int = 0              # M3-17: a weapon key or the wheel pressed while the book was still leaving the hands
 var _cycle_owed: int = 0
 
@@ -628,6 +636,21 @@ func current_surface() -> Enums.Surface:
 			break
 		node = node.get_parent()
 	return Enums.Surface.MUD
+
+
+## Starts the 2 s use of a carried thing (studio/craft/plan.md). False when the hands are not free.
+func begin_use(item_id: StringName) -> bool:
+	if state_id != PlayerFsm.Id.FREE or wounds.dead:
+		return false
+	if is_mantling():
+		_use_owed = item_id                  # the climb first: the hands are on the ledge
+		return true
+	var using: StateInteract = _states[PlayerFsm.Id.INTERACT] as StateInteract
+	using.item = item_id
+	if request_state(PlayerFsm.Id.INTERACT):
+		return true
+	using.item = &""
+	return false
 
 
 # --- receiving blows (the receiver contract of HitZone: defender_state, apply_hit) ------------------------------------

@@ -423,11 +423,253 @@ def buckler(c):
     c.slit(bez((425, 470), (440, 420), (500, 400)), 26)
 
 
+# --- herbs, brews and what the rite wants (studio/craft/plan.md 4) ----------------------------------------------------------
+
+def _leaf(c, foot, tip, wide, base=0.1, sag=0.0, pitch=34, gap=9, rib=13):
+    """A plain leaf from its foot to its tip, its rib cut out; `sag` bows it."""
+    dx, dy = tip[0] - foot[0], tip[1] - foot[1]
+    n = math.hypot(dx, dy)
+    px, py = -dy / n, dx / n
+    bow = lambda t, w: (foot[0] + dx * t + px * (w + sag * math.sin(math.pi * t)), foot[1] + dy * t + py * (w + sag * math.sin(math.pi * t)))      # noqa: E731
+    half = [math.sin(math.pi * min(t * 1.02, 1.0) ** 0.8) ** 0.8 * wide for t in np.linspace(0, 1, 18)]
+    ts = np.linspace(0, 1, 18)
+    c.block([[bow(t, w) for t, w in zip(ts, half)] + [bow(t, -w) for t, w in zip(ts, half)][::-1]], lie=math.degrees(math.atan2(dy, dx)) + 52, depth=wide * 1.3, base=base, pitch=pitch, gap=gap)
+    if rib:
+        c.slit([bow(t, 0) for t in np.linspace(0.04, 0.9, 12)], rib)
+
+
+def _stem(c, path, w0, w1, gap=10):
+    c.block([thick(path, w0, w1)], lie=80, depth=min(w0, w1) * 0.5 + 6, pitch=26, gap=gap)
+
+
+def _umbel(c, at, turn, big, rays, dot, gap=9):
+    """An umbrella of rays on `at`, its middle ray `turn` degrees from upright."""
+    for i in range(rays):
+        f = i / (rays - 1) - 0.5
+        a = math.radians(turn + 128 * f)
+        long = big * (1.0 - 0.22 * abs(f) * 2)
+        end = (at[0] + long * math.sin(a), at[1] - long * math.cos(a))
+        mid = (at[0] + long * 0.5 * math.sin(a * 0.72), at[1] - long * 0.5 * math.cos(a * 0.72))
+        c.stroke(bez(at, mid, end), 13, 9, gap=4)
+        for k in range(5):
+            b = a + math.radians(-52 + 26 * k)
+            q = (end[0] + dot * 2.1 * math.sin(b), end[1] - dot * 2.1 * math.cos(b))
+            c.stroke([end, q], 8, 6, gap=0)
+            c.block([ellipse(*q, dot, dot * 0.86)], shade=0.0, gap=5, edge=False)
+
+
+def beeswax(c):
+    # a slab broken out of the comb: the cells on its face, the wax thick at its broken side
+    top = [(120, 430), (215, 300), (380, 245), (470, 270), (640, 170), (830, 250), (905, 400), (800, 520), (640, 560), (560, 640), (330, 640), (170, 560)]
+    side = [(120, 430), (170, 560), (330, 640), (560, 640), (640, 560), (800, 520), (905, 400), (900, 590), (812, 716), (668, 742), (560, 838), (345, 842), (182, 742), (128, 600)]
+    c.block([side], lie=84, depth=110, base=0.24)
+    c.block([top], lie=-10, depth=110, shade=0.5, gap=13)
+    r = 80.0
+    for row in range(-3, 4):
+        for col in range(-4, 5):
+            x, y = 505 + (col + 0.5 * (row % 2)) * r * 1.72 + row * 14, 420 + row * r * 0.98
+            if (x - 510) ** 2 / 335 ** 2 + (y - 412 + 0.10 * (x - 510)) ** 2 / 172 ** 2 > 1.0:
+                continue
+            cell = [(x + r * 0.80 * math.cos(math.radians(60 * k + 30)), y + r * 0.56 * math.sin(math.radians(60 * k + 30))) for k in range(7)]
+            c.block([cell], shade=0.0, gap=0, edge=False)
+            c.slit(cell, 14, False)
+            c.block([[(q[0] * 0.60 + x * 0.40, q[1] * 0.60 + y * 0.40 + 6) for q in cell]], base=0.93, gap=0, edge=False)
+    for path in (bez((240, 610), (250, 700), (236, 770)), bez((455, 650), (470, 740), (452, 820)), bez((735, 545), (745, 620), (730, 700))):
+        c.slit(path, 20)
+
+
+def honey(c):
+    # a crock with a rag tied over it pushed back, honey running from the lip
+    body = bez((300, 330), (170, 420), (160, 720), (300, 870)) + bez((300, 870), (500, 915), (700, 870)) + bez((700, 870), (840, 720), (830, 420), (700, 330))
+    c.block([body], round_at=(500, -120), depth=170)
+    c.block([[(268, 232), (732, 232), (742, 318), (715, 352), (285, 352), (258, 318)]], lie=0, depth=70, base=0.1)
+    c.block([ellipse(500, 235, 236, 62)], shade=0.0, gap=9)
+    c.block([ellipse(500, 238, 192, 42)], lie=0, base=0.74, gap=0, edge=False)
+    run = bez((560, 262), (590, 330), (560, 420), (575, 560)) + ellipse(577, 590, 40, 46, 0, 180, 0)[1:] + bez((615, 575), (625, 430), (665, 340), (690, 268))
+    c.block([run], lie=84, depth=36, pitch=34, gap=20, shade=0.7)
+    c.block([thick(line((430, 262), (240, 60)), 40, 34)], lie=45, depth=22, pitch=28)            # the wooden spoon standing in it
+    c.slit(bez((205, 520), (500, 590), (505, 588)), 13, False)
+    c.slit(bez((655, 578), (740, 560), (800, 520)), 13, False)
+
+
+def yarrow(c):
+    _stem(c, bez((455, 950), (480, 700), (500, 480), (505, 330)), 40, 30)
+    for y, side, long in ((800, -1, 230), (720, 1, 250), (610, -1, 210), (520, 1, 170)):              # leaves like feathers
+        x = 505 - (950 - y) * 0.0 - (y - 330) * 0.08
+        tip = (x + side * long, y - long * 0.62)
+        c.stroke(bez((x, y), (x + side * long * 0.45, y - 20), tip), 17, 7, gap=8)
+        for k in range(1, 9):
+            t = k / 9.0
+            bx, by = x + side * long * (0.9 * t * (1 - t) + t * t), y - 40 * t * (1 - t) - long * 0.62 * t * t
+            size = 58 * math.sin(math.pi * (0.18 + 0.72 * t))
+            for up in (-1, 1):
+                c.stroke([(bx, by), (bx + side * size * 0.45, by + up * size)], 14, 5, gap=0)
+    tops = [(505, 330, 0, 0)]
+    for x, y in ((250, 250), (370, 205), (505, 185), (640, 205), (760, 255)):
+        c.stroke(bez((503, 420), (503, 330), (x, y + 30)), 19, 14, gap=6)
+    r = np.random.RandomState(3)
+    for x, y, w in ((250, 235, 100), (760, 240, 100), (375, 190, 108), (637, 190, 108), (505, 165, 118)):
+        c.block([ellipse(x, y + 12, w, w * 0.42)], lie=0, base=0.35, depth=34, gap=10)
+        for k in range(8):
+            c.block([ellipse(x + w * r.uniform(-0.82, 0.82), y + r.uniform(-24, 14), 25, 18)], shade=0.0, gap=7, edge=False)
+
+
+def hemlock(c):
+    path = bez((470, 960), (520, 720), (470, 520), (500, 330))
+    _stem(c, bez((500, 640), (610, 540), (690, 520)), 30, 20)
+    _stem(c, bez((492, 760), (380, 660), (300, 640)), 30, 20)
+    _stem(c, path, 60, 34)
+    r = np.random.RandomState(11)
+    for i in range(13):                                             # the blotches on its stalk
+        q = path[1 + i]
+        c.slit([(q[0] + r.uniform(-18, 14), q[1] - 12), (q[0] + r.uniform(-14, 18), q[1] + r.uniform(10, 26))], r.uniform(16, 26))
+    _umbel(c, (500, 330), 0, 225, 9, 19)
+    _umbel(c, (690, 520), 38, 165, 7, 16)
+    _umbel(c, (300, 640), -36, 160, 7, 16)
+
+
+def _mantle(c, at, r, turn, base, lobes=9):
+    """A round pleated leaf, its rim in lobes, open towards its stalk (`turn` degrees: where the stalk comes in, from below)."""
+    rim = []
+    for i in range(121):
+        t = i / 120.0
+        a = math.radians(turn + 90 + 22 + 316 * t)
+        q = r * (0.90 + 0.12 * abs(math.sin(math.pi * lobes * t)) ** 0.7)
+        rim.append((at[0] + q * math.cos(a), at[1] + q * 0.82 * math.sin(a)))
+    c.block([[at] + rim], round_at=at, depth=r * 0.55, base=base, pitch=44, gap=16)
+    for k in range(lobes):                                            # the pleats
+        a = math.radians(turn + 90 + 22 + 316 * (k + 0.5) / lobes)
+        c.slit([(at[0] + r * 0.10 * math.cos(a), at[1] + r * 0.08 * math.sin(a)), (at[0] + r * 0.88 * math.cos(a), at[1] + r * 0.72 * math.sin(a))], 17)
+
+
+def dew_herb(c):
+    # wet leaves of one stock, dew standing on them
+    for path in (bez((520, 950), (420, 860), (250, 700)), bez((545, 950), (430, 700), (300, 260)), bez((560, 950), (640, 800), (640, 480)), bez((575, 950), (720, 900), (800, 810))):
+        _stem(c, path, 32, 22)
+    _mantle(c, (285, 235), 172, -24, 0.20)
+    _mantle(c, (800, 800), 140, 62, 0.20, 7)
+    _mantle(c, (215, 660), 178, -48, 0.10)
+    _mantle(c, (630, 430), 318, 6, 0.0, 11)
+    for x, y, q in ((632, 420, 50), (450, 330, 40), (790, 540, 40), (720, 262, 34), (520, 590, 28), (262, 205, 32), (180, 640, 34), (820, 790, 28)):
+        c.block([ellipse(x, y, q, q)], shade=0.0, gap=22)
+        c.slit(ellipse(x, y, q * 0.55, q * 0.55, 0, 10, 110), 14)
+
+
+def mandrake(c):
+    # the little crooked man: a root that forks into legs, his leaves for hair
+    for a, long, sag in ((-96, 330, -50), (92, 340, 50), (-62, 350, -40), (58, 345, 42), (-30, 300, -20), (26, 305, 20), (0, 270, 8)):
+        t = math.radians(a)
+        _leaf(c, (508 + 30 * math.sin(t), 262), (508 + long * math.sin(t), 262 - long * 0.62 * math.cos(t) + 0.10 * abs(a)), 74, base=0.10 + 0.10 * (abs(a) > 60), sag=sag, pitch=36, gap=12)
+    body = [thick(bez((455, 480), (330, 440), (240, 590), (300, 690)), 86, 26), thick(bez((570, 470), (730, 430), (790, 560), (720, 700)), 84, 24),
+            thick(bez((470, 640), (400, 790), (470, 860), (330, 965)), 150, 22), thick(bez((560, 640), (640, 740), (560, 840), (668, 960)), 150, 20),
+            bez((455, 400), (380, 470), (420, 580), (398, 690)) + bez((398, 690), (510, 740), (632, 680)) + bez((632, 680), (590, 580), (650, 470), (570, 400))]
+    c.block(body, round_at=(470, -260), depth=105, pitch=40)
+    head = bez((505, 240), (392, 235), (372, 380), (440, 430)) + bez((440, 430), (508, 470), (582, 428)) + bez((582, 428), (642, 370), (622, 235), (505, 240))
+    c.block([head], lie=84, depth=58, pitch=30, shade=0.8, gap=14)
+    c.block([ellipse(462, 338, 30, 23, 12)], base=0.93, gap=0, edge=False)
+    c.block([ellipse(556, 334, 30, 23, -12)], base=0.93, gap=0, edge=False)
+    c.slit(bez((452, 402), (510, 372), (566, 406)), 22, False)
+    c.slit(line((509, 338), (504, 372)), 13)
+    for y, w, d in ((520, 52, 12), (580, 60, -8), (640, 66, 14)):
+        c.slit(bez((506 - w, y), (505, y + d), (508 + w, y - 6)), 15)
+    c.slit(bez((512, 690), (520, 760), (512, 800)), 20)
+    for x0, y0, x1, y1 in ((300, 690, 262, 760), (302, 690, 318, 770), (720, 700, 690, 772), (720, 700, 756, 768), (332, 962, 272, 975), (666, 958, 735, 962), (250, 560, 190, 548), (450, 860, 392, 872)):
+        c.stroke([(x0, y0), (x1, y1)], 17, 4, gap=0)
+
+
+def rite_candle(c):
+    # tallow, crooked, run down one side; it burns small
+    body = [(405, 390)] + bez((405, 390), (380, 560), (420, 700), (395, 880))[1:] + [(610, 880)] + bez((610, 880), (630, 700), (585, 560), (605, 380))[1:]
+    c.block([ellipse(500, 895, 250, 58)], lie=0, depth=40, base=0.2)
+    c.block([body], lie=86, depth=110)
+    c.block([ellipse(505, 386, 101, 34)], shade=0.0, gap=9)
+    for x, y0, y1, w in ((420, 400, 660, 58), (478, 410, 540, 44), (596, 400, 760, 62), (640, 610, 850, 40)):
+        c.block([thick(line((x, y0), (x + 6, y1)), w * 0.8, w), ellipse(x + 6, y1, w * 0.52, w * 0.62)], lie=90, depth=24, pitch=28, gap=11)
+    c.stroke(bez((505, 385), (498, 340), (520, 305)), 20, 14, gap=6)
+    flame = bez((515, 60), (470, 170), (430, 225), (470, 300)) + bez((470, 300), (520, 340), (565, 295)) + bez((565, 295), (590, 210), (540, 165), (515, 60))
+    c.block([flame], shade=0.0, gap=10)
+    c.slit(bez((520, 190), (496, 240), (512, 290)), 26)
+
+
+def _pot(c, y0, y1, half, lip):
+    body = bez((500 - half * 0.86, y0), (500 - half * 1.25, (y0 + y1) * 0.5), (500 - half * 1.05, y1 - 50), (500 - half * 0.72, y1)) + bez((500 - half * 0.72, y1), (500, y1 + 36), (500 + half * 0.72, y1)) \
+        + bez((500 + half * 0.72, y1), (500 + half * 1.05, y1 - 50), (500 + half * 1.25, (y0 + y1) * 0.5), (500 + half * 0.86, y0))
+    c.block([body], round_at=(500, y0 - 420), depth=140)
+    c.block([ellipse(500, y0, half * 1.02, lip)], shade=0.0, gap=11)
+
+
+def silver_wax(c):
+    _pot(c, 480, 850, 300, 92)
+    c.block([ellipse(500, 486, 252, 62)], lie=0, base=0.70, gap=0, edge=False)
+    c.block([thick(line((560, 470), (800, 95)), 46, 74), ellipse(800, 95, 40, 30, -58)], lie=-58, depth=34, pitch=30, base=0.1)      # the stick that stirred it
+    heap = bez((300, 500), (360, 400), (430, 330), (520, 350)) + bez((520, 350), (610, 370), (660, 440), (705, 500)) + bez((705, 500), (500, 560), (300, 500))
+    c.block([heap], round_at=(420, 260), depth=90, pitch=40, gap=12)
+    for x, y, r in ((420, 440, 16), (520, 420, 20), (600, 470, 15), (480, 495, 14)):               # the filings shine in it
+        c.slit(line((x - r * 1.6, y), (x + r * 1.6, y)), 12)
+        c.slit(line((x, y - r * 1.6), (x, y + r * 1.6)), 12)
+    c.slit(bez((235, 650), (500, 730), (765, 650)), 14, False)
+
+
+def _bottle(c, body, neck, cork, level):
+    c.block([body], round_at=(500, 40), depth=120, shade=0.9)
+    c.block([neck], lie=86, depth=36)
+    c.block([cork], lie=70, depth=36, base=0.25, pitch=32)
+    c.slit(level, 15, False)
+
+
+def hemlock_vial(c):
+    body = bez((440, 380), (330, 440), (320, 520), (322, 820)) + bez((322, 820), (330, 890), (670, 890), (678, 820)) + bez((678, 820), (680, 520), (670, 440), (560, 380))
+    c.block([body], lie=90, depth=90, shade=0.7)
+    inside = [(362, 600), (638, 600), (640, 810)] + bez((640, 810), (620, 852), (380, 852), (360, 810))[1:]
+    c.block([inside], lie=0, base=0.62, gap=10, edge=False)
+    c.block([[(445, 235), (555, 235), (562, 385), (438, 385)]], lie=90, depth=30)
+    c.block([ellipse(500, 236, 84, 26)], shade=0.0, gap=9)
+    c.block([[(452, 110), (548, 104), (540, 232), (460, 232)]], lie=76, depth=36, base=0.28, pitch=32)
+    c.stroke(bez((420, 330), (500, 362), (585, 326)), 24)
+    c.stroke(bez((585, 326), (660, 350), (690, 420)), 13, 7, gap=8)
+    _umbel(c, (772, 560), 24, 150, 7, 15)                             # what is in it, tied to the neck
+    c.stroke(bez((585, 332), (690, 400), (772, 560)), 17, 12, gap=8)
+    c.slit(line((372, 470), (372, 570)), 20)
+
+
+def poultice(c):
+    # herbs in a folded rag, bound crosswise
+    for foot, tip, w in (((330, 420), (150, 170), 62), ((430, 380), (370, 90), 66), ((560, 380), (640, 110), 66), ((660, 430), (850, 210), 60)):
+        _leaf(c, foot, tip, w, base=0.12, gap=12)
+    pad = [(185, 440), (500, 365), (820, 430), (860, 760), (520, 860), (150, 770)]
+    c.block([pad], lie=8, depth=150)
+    c.slit(bez((205, 470), (400, 560), (520, 850)), 13)
+    c.slit(bez((800, 460), (700, 600), (690, 800)), 13)
+    c.block([thick(bez((165, 610), (500, 660), (850, 590)), 92)], lie=80, depth=34, pitch=34, gap=18, shade=0.8)
+    c.block([thick(bez((470, 375), (520, 600), (500, 858)), 88)], lie=4, depth=34, pitch=34, gap=18, shade=0.8)
+    c.block([ellipse(508, 632, 62, 52)], round_at=(480, 600), depth=34, pitch=26, gap=14)
+    for end in ((640, 735), (425, 760)):
+        c.block([thick(bez((508, 640), ((508 + end[0]) / 2 + 20, 680), end), 40, 54)], lie=40, depth=20, pitch=28, gap=10)
+
+
+def tincture(c):
+    # round, with a long neck; the light stands in it
+    neck = [(446, 190), (554, 190), (552, 430), (448, 430)]
+    c.block([ellipse(500, 640, 270, 255)], round_at=(330, 460), depth=150, shade=0.8)
+    c.block([ellipse(500, 668, 214, 176, 0, 0, 180) + [(286, 668)]], lie=0, base=0.58, gap=8, edge=False)
+    c.block([ellipse(500, 668, 214, 34)], shade=0.0, gap=5, edge=False)
+    c.block([neck], lie=90, depth=36, gap=12)
+    c.block([ellipse(500, 192, 82, 25)], shade=0.0, gap=9)
+    c.block([[(456, 78), (546, 70), (538, 188), (462, 188)]], lie=74, depth=36, base=0.28, pitch=32)
+    for y in (262, 292, 322):
+        c.stroke(bez((430, y), (500, y + 22), (570, y)), 19, gap=6)
+    c.stroke(bez((566, 292), (640, 320), (655, 400)), 13, 7, gap=8)
+    c.slit(ellipse(500, 640, 205, 190, 0, 190, 245), 26)
+
+
 THINGS = {
     "alc_wine": wine, "itm_arrow": arrow, "itm_baron_letter": baron_letter, "itm_bolt": bolt, "itm_cloth": cloth,
     "itm_filings": filings, "itm_garlic": garlic, "itm_gloves": gloves, "itm_hood": hood, "itm_throwing_knife": throwing_knife,
     "pennies": pennies, "wpn_knife": knife, "wpn_pitchfork": pitchfork, "wpn_club": club, "wpn_handaxe": handaxe,
     "wpn_sword": sword, "wpn_bow": bow, "wpn_crossbow": crossbow, "wpn_throwing_knife": one_throwing_knife, "shd_buckler": buckler,
+    "ing_beeswax": beeswax, "ing_honey": honey, "ing_yarrow": yarrow, "ing_hemlock": hemlock, "ing_dew_herb": dew_herb,
+    "ing_mandrake": mandrake, "ing_candle": rite_candle, "alc_silver_wax": silver_wax, "alc_hemlock": hemlock_vial,
+    "alc_poultice": poultice, "alc_tincture": tincture,
 }
 
 

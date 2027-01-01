@@ -16,8 +16,35 @@ price = 5
 stock = 1
 restock_cycles = 2
 
+[sub_resource type="Resource" id="offer_3"]
+script = ExtResource("shop_offer")
+item_id = &"ing_beeswax"
+price = 2
+
+[sub_resource type="Resource" id="offer_4"]
+script = ExtResource("shop_offer")
+item_id = &"ing_honey"
+price = 1
+
+[sub_resource type="Resource" id="offer_5"]
+script = ExtResource("shop_offer")
+item_id = &"ing_yarrow"
+price = 1
+
+[sub_resource type="Resource" id="offer_6"]
+script = ExtResource("shop_offer")
+recipe_id = &"rec_hemlock"
+name_key = &"SHOP_PAGE_HEMLOCK"
+price = 2
+
+[sub_resource type="Resource" id="offer_7"]
+script = ExtResource("shop_offer")
+recipe_id = &"rec_tincture"
+name_key = &"SHOP_PAGE_TINCTURE"
+price = 2
+
 [resource]
 script = ExtResource("shop_def")
 id = &"shop_herbalist"
 npc_id = &"npc_herbalist"
-offers = Array[ExtResource("shop_offer")]([SubResource("offer_1"), SubResource("offer_2")])
+offers = Array[ExtResource("shop_offer")]([SubResource("offer_1"), SubResource("offer_2"), SubResource("offer_3"), SubResource("offer_4"), SubResource("offer_5"), SubResource("offer_6"), SubResource("offer_7")])

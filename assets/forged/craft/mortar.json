@@ -1,0 +1,39 @@
+{
+  "bounds": {
+    "max": [
+      0.08,
+      0.2011,
+      0.0786
+    ],
+    "min": [
+      -0.0893,
+      -0.0011,
+      -0.0781
+    ],
+    "size": [
+      0.1693,
+      0.2022,
+      0.1567
+    ]
+  },
+  "budget_triangles": 24000,
+  "builder": "tools/forge/craft/craft.py",
+  "bytes": 585976,
+  "markers": {
+    "Hold": "the other hand on the wall (pose mortar_hold)",
+    "Pestle rests leaning": "0.60 rad towards (0.8, 0, -0.6); upright for the work: its own +Y up",
+    "Pestle/Grip": "where the fist closes, on its own +Y"
+  },
+  "materials": [
+    "craft_grist",
+    "craft_mortar"
+  ],
+  "name": "mortar",
+  "source": "made: tools/forge/craft (CC0, no third-party geometry)",
+  "triangles": 19156,
+  "triangles_by_node": {
+    "Grist": 4320,
+    "Mortar": 12496,
+    "Pestle": 2340
+  }
+}

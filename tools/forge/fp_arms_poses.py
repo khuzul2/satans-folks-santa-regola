@@ -656,11 +656,13 @@ def solve_json(hand: Hand, name: str, log=print) -> tuple[dict, dict | None]:
 def write_all(hands: dict[str, Hand], out: Path, log=print) -> dict:
     """Every pose for both hands, written to `out` (fp_arms_poses.json) in Godot's skeleton axes (see the module doc)."""
     table = {"version": 1, "arms_scale": ARMS_SCALE, "poses": {}}
+    kept = json.loads(out.read_text())["poses"] if out.exists() else {}               # rows of other scripts (tools/forge/craft/grips.py) stay
     for name in POSE_NAMES:
         table["poses"][name] = {}
         for side, hand in hands.items():
             j, _sol = solve_json(hand, name, log)
             j.pop("reports", None)
             table["poses"][name][side] = j
+    table["poses"].update({name: row for name, row in kept.items() if name not in table["poses"]})
     out.write_text(json.dumps(table, indent=1))
     return table

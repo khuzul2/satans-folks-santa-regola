@@ -50,7 +50,7 @@ func noticers(position: Vector3, kind: Enums.WitnessKind, without: StringName = 
 	var night: bool = Clock.phase() == Enums.Phase.NIGHT or Clock.phase() == Enums.Phase.DUSK
 	var sight: float = DetectionRules.sight_range(night, LightProbeSampler.sample(position, watch), false, watch.detection)
 	for p: VillageWatch.Person in watch.persons():
-		if p.id == without:
+		if p.id == without or p.candled:
 			continue
 		var d: float = p.position.distance_to(position)
 		if kind == Enums.WitnessKind.SIGHT:

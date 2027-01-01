@@ -25,6 +25,11 @@ static func mark_avarice(h: HitInfo) -> void:
 		h.tags |= CombatRules.TAG_AVARICE
 
 
+## A coated blade or point (game-design.md 9.1): silver or hemlock adds its tag. The hit is used up only if it lands (Craft).
+static func mark_coating(h: HitInfo, weapon_id: StringName) -> void:
+	h.tags |= Craft.coating_tags(weapon_id)
+
+
 ## P3-98: how strong a held heavy is `press_age` seconds after the press: 0 at `hold_s`, 1 from `full_s` on.
 static func charge_at(press_age: float, hold_s: float, full_s: float) -> float:
 	if press_age >= full_s - 0.0001:          # ticks of 1/60 s add up a hair short

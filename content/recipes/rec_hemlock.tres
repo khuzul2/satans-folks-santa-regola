@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="RecipeDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/recipe_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rec_hemlock"
+name_key = &"ITEM_HEMLOCK_OIL_NAME"
+inputs = Dictionary[StringName, int]({&"ing_hemlock": 2})
+steps = Array[StringName]([&"grind", &"heat", &"pour"])
+output_id = &"alc_hemlock"
+yield_count = 1
