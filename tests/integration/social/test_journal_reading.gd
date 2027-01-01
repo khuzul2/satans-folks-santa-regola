@@ -529,3 +529,15 @@ func test_a_q_held_since_the_book_does_not_cede_ire() -> void:
 	await _let_go()
 	await _hold_q()
 	assert_eq(Soul.sin_value(Enums.Sin.IRE), 1, "a fresh hold does")
+
+
+func test_prewarming_leaves_nothing_behind() -> void:
+	await _set_up()
+	var tree: SceneTree = root.get_tree()
+	var nodes: int = tree.get_node_count()
+	var flags: Dictionary = Game.state.run.flags.duplicate()
+	await JournalReader.prewarm(root)
+	await frames(2)
+	assert_eq(tree.get_node_count(), nodes, "its book, its pages and its viewports are gone")
+	assert_eq(Game.state.run.flags, flags, "nothing counts as read or drawn")
+	assert_false(reader.is_out())

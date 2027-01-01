@@ -25,6 +25,7 @@ const YEAR_KEY: StringName = &"year"
 const MAP_OUTER: float = 0.045
 const MAP_INNER: float = 0.035
 const MAP_TOP: float = 0.035
+const WARM_HEIGHT: float = 100.0                 # prewarm's book hangs this far over the eye, out of the game's view
 
 static var _current: JournalReader = null
 
@@ -57,7 +58,8 @@ static func current() -> JournalReader:
 	return _current if is_instance_valid(_current) else null
 
 
-## Reads the book and its moves beside the loading, so that the first opening does not stutter. No picture is kept.
+## Reads the book and its moves beside the loading and draws it and its ink once, so that the first opening does not
+## stutter: nothing is left to compile. No picture is kept.
 static func prewarm(host: Node) -> void:
 	if host == null or not host.is_inside_tree():
 		return
@@ -67,23 +69,64 @@ static func prewarm(host: Node) -> void:
 		reader._keep()
 	HeldBook.move_length(&"open")
 	var port: SubViewport = SubViewport.new()
-	port.own_world_3d = true
 	port.size = Vector2i(96, 64)
 	GraphicsQuality.match_view(port, host.get_tree().root)
 	port.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	# In the game's own world, under its sky and sun: in a bare one the book's last two pipelines are left for the first opening.
+	var eye: Camera3D = host.get_viewport().get_camera_3d()
+	var at: Vector3 = Vector3.ZERO
+	if eye != null:
+		port.world_3d = host.get_viewport().find_world_3d()
+		at = eye.global_position + Vector3(0.0, WARM_HEIGHT, 0.0)
+	else:
+		port.own_world_3d = true
 	host.add_child(port)
 	var camera: Camera3D = Camera3D.new()
-	camera.position = Vector3(0.0, 0.25, 0.45)
-	camera.rotation.x = -0.45
 	port.add_child(camera)
+	camera.global_position = at + Vector3(0.0, 0.25, 0.45)
+	camera.rotation.x = -0.45
 	camera.current = true
-	port.add_child(DirectionalLight3D.new())
+	if eye == null:
+		port.add_child(DirectionalLight3D.new())
 	var sample: HeldBook = scene.instantiate() as HeldBook
 	port.add_child(sample)
+	sample.global_position = at
 	sample.visible = true
+	sample.set_lamp(true)
+	var ink: SubViewport = _warm_ink(port)
+	sample.set_page_textures(ink.get_texture(), ink.get_texture())
 	for i: int in range(3):
 		await host.get_tree().process_frame
 	port.queue_free()
+
+
+## A page of writing with a little picture, and the map with all it can show, on a picture made like the book's own
+## (_make_ports): so the hand's and the map's shaders are compiled too. It goes with `parent`.
+static func _warm_ink(parent: Node) -> SubViewport:
+	var ink: SubViewport = _ink_port()
+	ink.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var page: JournalSheet.Page = JournalSheet.Page.new()
+	page.items.append({"text": "Santa Regola", "x": 0.0, "y": 0.0, "fs": 48, "font": &"body"})
+	page.items.append({"mark": MARKS[0], "x": 0.0, "y": 90.0, "size": Vector2(240.0, 120.0)})
+	ink.add_child(JournalPageView.new(JournalSheet.new(), page))
+	var map: JournalMap = JournalMap.new()
+	map.size = Vector2(HeldBook.INK_SIZE)
+	var places: Array[StringName] = []
+	for spot: JournalMap.Spot in JournalMap.spots():
+		places.append(spot.id)
+	map.seen = places
+	map.told = places
+	ink.add_child(map)
+	parent.add_child(ink)
+	return ink
+
+
+static func _ink_port() -> SubViewport:
+	var port: SubViewport = SubViewport.new()
+	port.size = HeldBook.INK_SIZE
+	port.transparent_bg = true
+	port.disable_3d = true
+	return port
 
 
 ## Loads what every opening needs and holds it, and has the pages set before they are asked for.
@@ -500,11 +543,8 @@ func _drop_old_read_flags() -> void:
 func _make_ports() -> void:
 	_front = 0
 	for i: int in range(4):
-		var port: SubViewport = SubViewport.new()
+		var port: SubViewport = _ink_port()
 		port.name = "InkPage%d" % i
-		port.size = HeldBook.INK_SIZE
-		port.transparent_bg = true
-		port.disable_3d = true
 		port.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		add_child(port)
 		_ports.append(port)
