@@ -221,6 +221,8 @@ func _queue(job: ExactBody.Warm) -> void:
 func _draw_once(scene: PackedScene, exact: bool, mapped: bool) -> void:
 	_view = _little_view()
 	var model: Node = scene.instantiate()
+	for light: Node in model.find_children("*", "Light3D", true, false) + [model]:
+		light.remove_from_group(GroupNames.LAMP)       # no lamp of the world: the torch burnt at its origin, and a whole yard counted as lit
 	_view.add_child(model)
 	_draw_wisp()
 	var body: MeshInstance3D = Dismemberment.skinned_body(model) if exact or mapped else null

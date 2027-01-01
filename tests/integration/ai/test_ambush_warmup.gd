@@ -266,3 +266,23 @@ func test_specks_stay_until_the_body_has_been_seen() -> void:
 	await frames(ceili(ExactBody.WARM_S * 60.0) * 2)
 	assert_eq(a.find_children(name_is, "", true, false).size(), 0, "gone once it has been seen")
 	a.queue_free()
+
+
+## The torch of the tell is drawn once in the little viewport: it is no lamp there, or places near the world's middle count as lit (and a
+## leader then found no spot for his shaft of moonlight).
+func test_what_is_drawn_ahead_is_no_lamp_of_the_world() -> void:
+	await make_world(33)
+	var d: WaveDirector = WaveDirector.start(arena, player, 1.0, &"mob")
+	assert_true(d.warmup.paths().any(func(p: String) -> bool: return p.ends_with(".tscn")), "a scene with a light is drawn")
+	var lamps: Array[String] = []
+	for i: int in range(60 * 20):
+		for n: Node in d.get_tree().get_nodes_in_group(GroupNames.LAMP):
+			if d.warmup.is_ancestor_of(n):
+				lamps.append(str(n.get_path()))
+		if d.warmup.is_done():
+			break
+		OS.delay_usec(5000)
+		await frames(1)
+	assert_true(d.warmup.is_done(), "done before long")
+	assert_true(lamps.is_empty(), "a lamp: %s" % str(lamps.slice(0, 1)))
+	d.dismiss()
