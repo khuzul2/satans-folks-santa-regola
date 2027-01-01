@@ -479,3 +479,18 @@ func test_the_signs_stand_where_they_are_seen() -> void:
 			assert_true(nearest > tuning.mark_min_m, "a torch bearer passed %.1f m from the player" % nearest)
 		d.queue_free()
 		await _frames(2)
+
+
+## The south road beyond the old limit (z 316), on which the player arrives at z 470: every kind finds its gates there.
+func test_the_arrival_road_has_ground() -> void:
+	await _set_up(5)
+	for z: float in [340.0, 400.0, 470.0] as Array[float]:
+		_put_player(Vector3(0.0, HeightField.shared().height_at(0.0, z) + 0.1, z), 0.0)
+		await _frames(3)
+		for type_id: StringName in [&"brigands", &"penitents", &"sisters"] as Array[StringName]:
+			var d: WaveDirector = _planner(type_id)
+			var found: Array[Vector3] = d._spawn_gates.filter(func(g: Vector3) -> bool: return g != Vector3.INF)
+			assert_false(found.is_empty(), "%s at z %.0f: gates" % [type_id, z])
+			for g: Vector3 in found:
+				assert_eq(_fault(g, player.global_position), "", "%s at z %.0f" % [type_id, z])
+			d.dismiss()

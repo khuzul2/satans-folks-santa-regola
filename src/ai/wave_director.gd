@@ -47,6 +47,8 @@ const DISSOLVE_SIGNS_S: float = 2.0          # a tell that is dissolved: its sig
 const LEAVE_MIN_M: float = 4.0               # one that walks off is not taken away nearer than this, even behind the player's back
 const LEAVE_CHECK_TICKS: int = 10
 const GATE_RETRY_S: float = 0.5              # no good ground for a burst: it looks again after this long...
+const PLAN_TRIES: int = 8                    # before the tell: no gates, it looks again this many times...
+const PLAN_PAUSE_TICKS: int = 30             # ...so many ticks apart
 const NO_GROUND_S: float = 45.0              # ...and after this long of looking the wave dissolves (it could never be finished)
 const FIRST_GRAVE_TRIES: int = 30            # on real ground: after this many the first grave is given up
 const ORIGIN_CONE_RAD: float = 0.6           # far gates lie within this of the bearing of `origin`
@@ -175,6 +177,8 @@ var _darkness_from: float = 1.0
 var _planned_at: Vector3                   # where the player stood when the gates were planned
 var _gate_wait_s: float = 0.0
 var _no_ground_s: float = 0.0
+var _plan_tries: int = 0
+var _plan_pause: int = 0
 var _fog_time: TimeState                   # the state whose weather the fog overrides
 var _putting_fog: bool = false
 var _rng: RandomNumberGenerator
@@ -281,6 +285,9 @@ func is_planning() -> bool:
 
 ## One piece of a spread beginning, in the order `begin` does them.
 func _plan_next() -> void:
+	if _plan_pause > 0:
+		_plan_pause -= 1
+		return
 	match _plan_step:
 		1:
 			if ground.ready() and _search(SPREAD_BUDGET_USEC):
@@ -294,7 +301,13 @@ func _plan_next() -> void:
 				_ring = null
 				_plan_step = 3
 				if not ground.makes_do() and _spawn_gates.all(func(g: Vector3) -> bool: return g == Vector3.INF):
-					dissolve(&"no_ground")          # nothing shown yet: the caller tries again later
+					if _plan_tries < PLAN_TRIES:    # chunks just streamed in: their mesh joins the map a little later
+						_plan_tries += 1
+						_plan_pause = PLAN_PAUSE_TICKS
+						_planned_at = player.global_position
+						_plan_step = 1
+					else:
+						dissolve(&"no_ground")      # nothing shown yet: the caller tries again later
 		3:
 			_make_warmup()
 			_plan_step = 4
