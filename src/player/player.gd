@@ -206,7 +206,12 @@ func _physics_process(delta: float) -> void:
 		blood_on.tick(delta)
 	if talking:
 		ire.withdraw()
-		avarice.drop()
+		if cmd.is_held(InputActions.CEDE):
+			ire.needs_release = true                    # Q is also page back: a hold begun here must not cede after
+		if state_id == PlayerFsm.Id.DIALOGUE:
+			avarice.drop()                              # the talk takes the plate over
+		else:
+			avarice.withdraw()                          # over the book or in the box nobody does
 	elif state_id != PlayerFsm.Id.DOWN and not dreaming:
 		ire.tick(delta, cmd.is_held(InputActions.CEDE))
 		avarice.tick(delta, cmd.is_held(InputActions.CEDE))     # after Ire: a fight always wins
