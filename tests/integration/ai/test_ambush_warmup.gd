@@ -207,3 +207,50 @@ func test_bodies_without_candidates_are_read_ahead_too() -> void:
 		for variant: int in range(5):
 			EnemySpawner.spawn(arena, id, Vector3(float(variant), 0.1, 0.0), false, Vector3.INF, variant).free()
 	assert_eq(MeshSlicer.readbacks, before, "a spawn after it reads nothing back")
+
+
+## One of each kind stands whole in the little viewport before the wave, and goes again; the specks of its wound materials wait to be drawn.
+func test_a_whole_figure_stands_hidden_before_the_wave() -> void:
+	await make_world(33)
+	var w: AmbushWarmup = AmbushWarmup.make(arena, [&"en_brigand", &"en_shade"])
+	var whole: Dictionary[StringName, bool] = {}
+	var hidden_first: bool = true
+	for i: int in range(60 * 20):
+		await frames(1)
+		if w._figure != null and w._figure_whole:
+			if not whole.has(w._figure.actor_def.id):
+				hidden_first = hidden_first and not w._figure.visible
+			whole[w._figure.actor_def.id] = w._figure.skeleton != null
+		if w.is_done():
+			break
+	assert_true(w.is_done(), "done before long")
+	assert_eq(whole.size(), 2, "both kinds stood: %s" % str(whole))
+	assert_true(hidden_first and not whole.values().has(false), "whole, and hidden at first")
+	assert_eq(w.get_child_count(), 0, "nothing of it is left behind")
+	w.queue_free()
+
+
+func test_bodies_not_cut_exactly_have_their_maps_read_ahead() -> void:
+	await make_world(33)
+	SegmentMap.clear_cache()
+	var w: AmbushWarmup = AmbushWarmup.make(arena, [&"en_shade", &"en_straw_man"])
+	assert_true(await wait_for(func() -> bool: return w.is_done(), 60 * 20) >= 0, "done before long")
+	var kept: int = SegmentMap._cache.size()
+	for id: StringName in [&"en_shade", &"en_straw_man"]:
+		for variant: int in range(4):
+			EnemySpawner.spawn(arena, id, Vector3(float(variant), 0.1, 0.0), false, Vector3.INF, variant).queue_free()
+	assert_eq(SegmentMap._cache.size(), kept, "a spawn after it reads no map")
+	w.queue_free()
+
+
+func test_specks_stay_until_the_body_has_been_seen() -> void:
+	await make_world(33)
+	var a: CombatActor = EnemySpawner.prepare(arena, &"en_brigand")
+	a.finish_build()
+	var name_is: String = "%s*" % ExactBody.WARM_NAME
+	await frames(ceili(ExactBody.WARM_S * 60.0) * 3)
+	assert_eq(a.find_children(name_is, "", true, false).size(), 1, "kept while the body is hidden")
+	EnemySpawner.place(a, Vector3(0.0, 0.1, 0.0))
+	await frames(ceili(ExactBody.WARM_S * 60.0) * 2)
+	assert_eq(a.find_children(name_is, "", true, false).size(), 0, "gone once it has been seen")
+	a.queue_free()

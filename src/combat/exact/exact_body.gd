@@ -458,9 +458,14 @@ static func _warm_pipelines(cutter: Dismemberment, mesh: ArrayMesh) -> void:
 		piece.material_override = FleshPieces.material()
 		holder.add_child(piece)
 	var actor: Node = cutter.get_parent()
+	# its clock stands still while the body is made out of sight (not processing): the specks are there to be drawn
+	var clock: Timer = Timer.new()
+	clock.wait_time = WARM_S
+	clock.one_shot = true
+	clock.autostart = true
+	clock.timeout.connect(holder.queue_free)
+	holder.add_child(clock)
 	actor.add_child(holder)
-	if holder.is_inside_tree():
-		holder.get_tree().create_timer(WARM_S).timeout.connect(holder.queue_free)
 
 
 func _prepare() -> void:

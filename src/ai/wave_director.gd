@@ -1728,10 +1728,8 @@ func _on_weather_under_fog(w: Enums.Weather) -> void:
 func _fade_controllers(fast: bool) -> void:
 	if not is_inside_tree():
 		return
-	for node: Node in get_tree().root.find_children("*", "WorldEnvironmentController", true, false):
-		var ctl: WorldEnvironmentController = node as WorldEnvironmentController
-		if ctl == null or ctl.tuning == null:
-			continue
+	var ctl: WorldEnvironmentController = WorldEnvironmentController.current()      # (looking through the whole valley for it took a long frame)
+	if ctl != null and ctl.tuning != null:
 		if fast:
 			if _fade_saved_s < 0.0:
 				_fade_saved_s = ctl.tuning.weather_fade_s
