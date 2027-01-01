@@ -310,3 +310,42 @@ func test_the_bench_is_offered_again_only_after_it_is_left_and_not_while_brewing
 	_feed()
 	await frames(5)
 	assert_true(bench.is_available(player))
+
+
+## Text at its largest: the page stays on the screen, its title and Close in view, and the rows scroll to what has the focus.
+func test_the_list_at_the_largest_text_stays_on_the_screen() -> void:
+	await _set_up()
+	var before: float = UiTheme.user_scale
+	UiTheme.user_scale = 2.0
+	for i: int in range(6):
+		var def: RecipeDef = recipes[&"rec_poultice"].duplicate() as RecipeDef
+		def.id = StringName("rec_more_%d" % i)
+		recipes[def.id] = def
+		Craft.learn(def.id)
+	var port: SubViewport = SubViewport.new()           # the headless window is 64 px wide
+	port.size = Vector2i(1920, 1080)
+	root.add_child(port)
+	var list: BrewList = BrewList.new()
+	port.add_child(list)
+	list.open(BrewPantry.known())
+	await frames(8)
+	var screen: Rect2 = list.close_button.get_viewport_rect()
+	var panel: Control = list.scroll.get_parent().get_parent() as Control
+	assert_true(screen.encloses(panel.get_global_rect()), "%s in %s" % [panel.get_global_rect(), screen])
+	assert_true(screen.encloses(list.close_button.get_global_rect()), "Close in view")
+	assert_true((list.scroll.get_child(0) as Control).size.y > list.scroll.size.y, "the rows scroll")
+	var last: Button = list.rows.values().back()
+	last.grab_focus()
+	await frames(3)
+	assert_true(list.scroll.get_global_rect().grow(1.0).encloses(last.get_global_rect()), "the last row is followed to")
+	UiTheme.user_scale = before
+
+
+func test_the_benchs_lines_name_the_pads_own_button() -> void:
+	await _set_up()
+	await _open()
+	_pad(JOY_BUTTON_A)
+	await frames(10)
+	var word: String = bench.session.line.label.text
+	assert_true(word.contains("[%s]" % KeyNames.of(InputActions.INTERACT, true)), word)
+	assert_ne(KeyNames.of(InputActions.INTERACT, true), KeyNames.of(InputActions.INTERACT, false))

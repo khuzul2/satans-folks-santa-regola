@@ -254,7 +254,7 @@ func _try_appear(view: MicletView) -> void:
 ## the sector he looks at are gone through, a few a tick, and the one with trees behind it and nearest his look takes it. A pass
 ## that finds none begins again with where he looks then.
 func _try_called(view: MicletView) -> void:
-	if player.state_id == PlayerFsm.Id.RITUAL or not ground.cover_ready():
+	if (player != null and player.state_id == PlayerFsm.Id.RITUAL) or not ground.cover_ready():
 		_stop_search()
 		return
 	_start_search()

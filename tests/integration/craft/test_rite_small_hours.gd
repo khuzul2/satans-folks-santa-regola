@@ -397,3 +397,32 @@ func test_a_save_in_the_middle_of_a_rite_loads_outside_it() -> void:
 	assert_true(Rites.knows(Rites.SMALL_HOURS))
 	assert_true(site.circle.is_drawn(), "the scratched ring is still there")
 	assert_eq(_count(&"ing_candle"), 1, "no second gift")
+
+
+func test_the_house_list_opens_at_its_first_name() -> void:
+	var before: float = UiTheme.user_scale
+	UiTheme.user_scale = 2.0
+	var port: SubViewport = SubViewport.new()           # the headless window is 64 px wide
+	port.size = Vector2i(1920, 1080)
+	_tree.root.add_child(port)
+	var menu: RiteMenu = RiteMenu.new()
+	port.add_child(menu)
+	await _frames(2)
+	var homes: Array[StringName] = []
+	for i: int in range(8):
+		homes.append(StringName("plc_home_house_%d" % (i + 1)))
+	for i: int in range(5):
+		homes.append(StringName("plc_home_square_row_%d" % (i + 1)))
+	homes.append(&"plc_home_smith")
+	for again: int in range(2):
+		menu.open(homes, null)
+		await _frames(6)
+		var first: Button = menu.rows[homes[0]]
+		var scroll: ScrollContainer = first.get_parent().get_parent() as ScrollContainer
+		assert_true(first.has_focus(), "the first name is chosen")
+		assert_true(scroll.get_global_rect().grow(1.0).encloses(first.get_global_rect()), "and seen (%d)" % again)
+		menu.rows[homes[13]].grab_focus()
+		await _frames(3)
+		menu.close()
+	port.queue_free()
+	UiTheme.user_scale = before
