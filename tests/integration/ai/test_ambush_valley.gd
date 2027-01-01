@@ -9,6 +9,14 @@ const SUB_STEP: int = 30
 
 
 ## The valley's ground with eyes the test turns: `eye_on` is a spot the player looks at, `everywhere` that he sees it all.
+## Ground that answers only once it is opened, as while the chunks stream in.
+class LateGround extends ValleyGround:
+	var open: bool = false
+
+	func ready() -> bool:
+		return open and super.ready()
+
+
 class Watched:
 	extends ValleyGround
 	var eye_on: Vector3 = Vector3.INF
@@ -494,3 +502,25 @@ func test_the_arrival_road_has_ground() -> void:
 			for g: Vector3 in found:
 				assert_eq(_fault(g, player.global_position), "", "%s at z %.0f" % [type_id, z])
 			d.dismiss()
+
+
+## The player walks on while the chunks are read: the bursts come from where the gates were planned, not from a side turned by his way.
+func test_a_wave_is_planned_from_where_he_stands_once_the_ground_is_ready() -> void:
+	await _set_up(5)
+	_put_player(Vector3(0.0, HeightField.shared().height_at(0.0, 400.0) + 0.1, 400.0), 0.0)
+	await _frames(3)
+	var late: LateGround = LateGround.new()
+	var d: WaveDirector = WaveDirector.start(arena, player, 1.0, &"brigands", func(w: WaveDirector) -> void:
+		w.ground = late
+		w.spread_begin = true)
+	await _frames(5)
+	assert_true(d.is_planning(), "it waits for the ground")
+	_put_player(Vector3(0.0, HeightField.shared().height_at(0.0, 360.0) + 0.1, 360.0), 0.0)
+	late.open = true
+	for i: int in range(600):
+		if not d.is_planning():
+			break
+		await _frames(1)
+	assert_false(d.is_planning(), "planned")
+	assert_true(d._planned_at.distance_to(player.global_position) < 2.0, "planned at %s, he stands at %s" % [d._planned_at, player.global_position])
+	d.dismiss()

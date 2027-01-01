@@ -290,7 +290,11 @@ func _plan_next() -> void:
 		return
 	match _plan_step:
 		1:
-			if ground.ready() and _search(SPREAD_BUDGET_USEC):
+			if not ground.ready():
+				return
+			if _search_i == 0:
+				_planned_at = player.global_position      # he may have walked on while the ground was read
+			if _search(SPREAD_BUDGET_USEC):
 				_gates = _choose_gates(bursts_planned, _take_search())
 				_ring = RingSearch.new()
 				_ring.far_gates = _gates
@@ -304,7 +308,6 @@ func _plan_next() -> void:
 					if _plan_tries < PLAN_TRIES:    # chunks just streamed in: their mesh joins the map a little later
 						_plan_tries += 1
 						_plan_pause = PLAN_PAUSE_TICKS
-						_planned_at = player.global_position
 						_plan_step = 1
 					else:
 						dissolve(&"no_ground")      # nothing shown yet: the caller tries again later
