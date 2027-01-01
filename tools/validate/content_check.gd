@@ -383,9 +383,11 @@ func _check_shop(s: ShopDef) -> void:
 	for i: int in range(s.offers.size()):
 		var o: ShopOffer = s.offers[i]
 		var at: String = "%s offer %d" % [s.id, i + 1]
-		var thing: bool = o.item_id != &"" or o.weapon_id != &""
+		var thing: bool = o.item_id != &"" or o.weapon_id != &"" or o.recipe_id != &""
 		if thing == (o.service != &"") or (o.service != &"" and (not SERVICES.has(o.service) or o.name_key == &"")):
-			fail("shop_offer", "%s must be an item or weapon, or a known service with a name" % at)
+			fail("shop_offer", "%s must be an item, weapon or recipe, or a known service with a name" % at)
+		if o.recipe_id != &"" and (o.name_key == &"" or o.item_id != &"" or o.weapon_id != &"" or not Content.has_def(o.recipe_id)):
+			fail("shop_offer", "%s sells a page: a known recipe with a name, and nothing else" % at)
 		if o.price < 1 or o.count < 1 or o.forced_price < 0 or o.forced_price > o.price:
 			fail("shop_offer", "%s has price %d, forced %d, count %d" % [at, o.price, o.forced_price, o.count])
 		if o.stock < 0 or (o.stock > 0 and o.restock_cycles < 1):

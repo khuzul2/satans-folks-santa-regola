@@ -19,8 +19,10 @@ const DEATH_FOLK: StringName = &"death_folk_by_me"
 const SHADOW: StringName = &"shadow"
 const NAMED: StringName = &"named"
 const PLACE: StringName = &"place"
+const RITE: StringName = &"rite"                   # done: the id is the home that was named
+const RITE_SPOILED: StringName = &"rite_spoiled"   # the id is the ritual
 ## The kinds that can come again and again; the others are written once for what there is only so much of.
-const ORDINARY: Array[StringName] = [DEATH_FOLK, NAMED]
+const ORDINARY: Array[StringName] = [DEATH_FOLK, NAMED, RITE_SPOILED]
 
 
 static func status_key(def: JournalDef, status: int) -> StringName:

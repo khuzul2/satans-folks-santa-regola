@@ -32,6 +32,7 @@ static var _plants: MicletGround            # read once: a second of parsing, on
 
 var consecrated: Callable = Callable()      # (Vector2 xz) -> bool
 var lamp_lit_min: float                     # this much lamp light (0..1) and a spot is lit (NightTuning)
+var stand_in: Node3D                        # whose world is asked when no wave's director is bound (a single spot: Rites' demon)
 var _shape: CapsuleShape3D
 var _asked_to: Vector3 = Vector3.INF
 var _asked_frame: int = -1
@@ -152,7 +153,8 @@ func ground_at(space: PhysicsDirectSpaceState3D, p: Vector3) -> Vector3:
 
 
 func _map() -> RID:
-	return director.arena.get_world_3d().navigation_map
+	var world: Node3D = director.arena if director != null else stand_in
+	return world.get_world_3d().navigation_map
 
 
 ## Asked of the regions over the spot alone: the map's own closest point goes through every polygon of the valley (2 ms).

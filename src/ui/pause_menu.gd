@@ -394,6 +394,7 @@ func _gameplay_page(parent: Control) -> void:
 	if not Settings.children_locked():
 		_toggle(gameplay_page, &"UI_CHILDREN_HARM", Settings.children_can_be_harmed, _on_children_harm)
 	_toggle(gameplay_page, &"UI_SINGLE_PRESS", Settings.temptation_single_press, _on_single_press)
+	_toggle(gameplay_page, &"UI_HOLD_TOGGLE", Settings.hold_toggle, _on_hold_toggle)
 	_toggle(gameplay_page, &"UI_TEST_DOORS", Settings.test_doors_unlocked, _on_test_doors)
 	gameplay_back_button = _button(gameplay_page, &"UI_BACK", _leave_gameplay)
 	_chain_focus(gameplay_page)
@@ -612,6 +613,10 @@ func _on_children_harm(v: bool) -> void:
 
 func _on_single_press(v: bool) -> void:
 	Settings.temptation_single_press = v
+
+
+func _on_hold_toggle(v: bool) -> void:
+	Settings.hold_toggle = v
 
 
 func _on_test_doors(v: bool) -> void:

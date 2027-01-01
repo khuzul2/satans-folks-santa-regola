@@ -85,6 +85,7 @@ var block_age_s: float = 99.0
 var guard: float = 0.0
 var guard_broken_left_s: float = 0.0
 var slowed: bool = false
+var poisoned_hits: int = 0            # blows with hemlock on them that bit (CraftTuning: the first slows, the third puts it down)
 var legs_lost: int = 0               # severed legs: the body never runs again, whatever it recovers from
 var arms_lost: int = 0
 var _arms_cut: Dictionary[bool, bool] = {}   # by side: a hand, then the arm above it, is one arm
@@ -1545,12 +1546,28 @@ func apply_hit(info: HitInfo, result: HitResult) -> void:
 			disarm(info.direction)
 		Enums.Reaction.GUARD_BREAK:
 			_shield_break()
+	if (info.tags & Enums.TAG_HEMLOCK) != 0 and result.damage_dealt > 0.0:
+		_take_hemlock(info.direction)
 	if result.damage_dealt >= MIN_FLINCH_DAMAGE:
 		_react_to_blow(info, result)
 	if body == Body.LIVE and result.damage_dealt >= MIN_FLINCH_DAMAGE:
 		_pain_cue()
 		brain.on_flinch(info, result)
 	damaged.emit(info, result)
+
+
+## Hemlock in a living body (studio/craft/plan.md): slow as with a hurt leg, later down for a while, once each.
+func _take_hemlock(push_dir: Vector3) -> void:
+	if archetype.not_flesh or body == Body.DEAD:
+		return
+	poisoned_hits += 1
+	var t: CraftTuning = Craft.tuning()
+	if poisoned_hits == t.hemlock_slow_hits:
+		slowed = true
+	if poisoned_hits == t.hemlock_down_hits:
+		knock_down(push_dir)
+		if body == Body.KNOCKDOWN:
+			body_left_s = maxf(body_left_s, t.hemlock_down_s)
 
 
 ## The body takes the blow (AN-5, art-direction.md 5.6): it leans away from it, by its weight and the part hit (the lean also rides on a
@@ -1740,11 +1757,13 @@ func knock_down(push_dir: Vector3) -> void:
 	_stir()
 	if body == Body.DEAD or body == Body.RISING or body == Body.DOWNED or is_protected():
 		return
+	var lying_s: float = body_left_s if body == Body.KNOCKDOWN else 0.0    # hemlock holds longer than a blow does
 	body = Body.KNOCKDOWN
 	_reel_t = -1.0
-	body_left_s = archetype.knockdown_s
+	body_left_s = maxf(archetype.knockdown_s, lying_s)
 	blocking = false
-	if legs_lost == 0 and part_damage.get(Enums.BodyPart.LEG_L, 0.0) + part_damage.get(Enums.BodyPart.LEG_R, 0.0) < rules.leg_knockdown_damage:
+	var poisoned: bool = poisoned_hits >= Craft.tuning().hemlock_slow_hits
+	if legs_lost == 0 and not poisoned and part_damage.get(Enums.BodyPart.LEG_L, 0.0) + part_damage.get(Enums.BodyPart.LEG_R, 0.0) < rules.leg_knockdown_damage:
 		slowed = false
 	var flat: Vector3 = Vector3(push_dir.x, 0.0, push_dir.z)
 	if flat.length() > 0.01:

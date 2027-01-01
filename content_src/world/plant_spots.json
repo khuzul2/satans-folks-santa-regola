@@ -1,0 +1,9 @@
+[
+	{"id": "plant_dew_herb_1", "item": "ing_dew_herb", "x": -66.7, "z": 49.6, "hours": [5, 7], "owner": "npc_herbalist"},
+	{"id": "plant_dew_herb_2", "item": "ing_dew_herb", "x": -69.6, "z": 45.0, "hours": [5, 7], "owner": "npc_herbalist"},
+	{"id": "plant_hemlock_garden", "item": "ing_hemlock", "x": -79.8, "z": 46.8, "hours": [0, 0], "owner": "npc_herbalist"},
+	{"id": "plant_hemlock_rim_1", "item": "ing_hemlock", "x": -38.0, "z": 110.0, "hours": [0, 0], "owner": ""},
+	{"id": "plant_hemlock_rim_2", "item": "ing_hemlock", "x": -72.0, "z": 106.0, "hours": [0, 0], "owner": ""},
+	{"id": "plant_yarrow_1", "item": "ing_yarrow", "x": 6.0, "z": 160.0, "hours": [0, 0], "owner": ""},
+	{"id": "plant_yarrow_2", "item": "ing_yarrow", "x": -78.0, "z": -22.0, "hours": [0, 0], "owner": ""}
+]

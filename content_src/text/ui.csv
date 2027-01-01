@@ -208,3 +208,107 @@ UI_CHEST_EMPTY,Nothing.
 UI_CHEST_HINT,Choose a thing to move one. All moves the whole lot.
 UI_ALL,All
 PROMPT_OPEN_CHEST,Open the chest
+ITEM_BEESWAX_LINE,"A yellow cake of it, from the herbalist's hives."
+ITEM_HONEY_LINE,"A small pot, stopped with a rag."
+ITEM_YARROW_LINE,White heads and feathered leaves. It is laid on cuts.
+ITEM_HEMLOCK_LINE,It grows where the ground is wet. Wash your hands after.
+ITEM_DEW_HERB_LINE,"Cut before the sun is up, still wet."
+ITEM_SILVER_WAX_LINE,Spread on a blade or a bolt. What shuns silver will feel it.
+ITEM_HEMLOCK_OIL_LINE,"Spread on steel. The living grow slow, then they fall."
+ITEM_POULTICE_LINE,"Bound over a wound, it stops the dripping. It heals nothing."
+ITEM_TINCTURE_LINE,A bitter mouthful. For a while the hand is steadier against what pulls.
+UI_USE,Use
+UI_COUNT_WEAK,%d weak
+UI_COATED_SILVER,"silver, %d left"
+UI_COATED_HEMLOCK,"hemlock, %d left"
+USE_NOTHING,There is nothing to be done with it.
+USE_NO_WEAPON,Take a weapon in hand first.
+USE_UNHURT,There is no wound to bind it on.
+USE_TOO_DEEP,This wound is past what it can hold.
+USE_FIGHTING,Not while there is fighting.
+USE_DRESSED,The wound is bound already.
+USE_CALM,The last mouthful is still with you.
+USE_BUSY,Your hands are not free.
+PROMPT_CUT_HEMLOCK,Cut the hemlock
+PROMPT_CUT_YARROW,Cut the yarrow
+PROMPT_CUT_DEW_HERB,Cut the dew herbs
+FORMULA_REC_SILVER_WAX_IN,"Iron filings and beeswax, ground fine, warmed and potted. It makes two."
+FORMULA_REC_SILVER_WAX_DOES,"Spread on a blade it lasts twenty blows, on a bow or crossbow five shots. It bites as silver does."
+FORMULA_REC_POULTICE_IN,Yarrow and honey.
+FORMULA_REC_POULTICE_DOES,Bound on a light or a deep wound it stops the drops and the trail until I am hurt again. It heals nothing.
+FORMULA_REC_HEMLOCK_IN,Two stands of hemlock.
+FORMULA_REC_HEMLOCK_DOES,"On a blade for ten blows, on a bow or crossbow five shots. A living man grows slow at the first cut and falls at the third. Nothing on the dead."
+FORMULA_REC_TINCTURE_IN,"Dew herbs, cut at dawn, and a cup of wine."
+FORMULA_REC_TINCTURE_DOES,"Drunk before the pull comes, it makes me harder to move for a few minutes."
+FORMULA_RIT_SMALL_HOURS_DOES,"Chant over them, and one house of my choosing sleeps until dawn. Do not turn from the flame."
+FORMULA_RITE_ORDER,Laid on the circle in this order: {items}.
+FORMULA_RITE_THEN,", then "
+PROMPT_BREW,Brew
+PROMPT_TAKE_LEAF,Take the stained leaf
+UI_BREW_TITLE,Formulas
+UI_BREW_NONE,"I know no formula yet."
+UI_BREW_LACKING,Lacking: %s
+UI_BREW_FULL,I carry enough of it
+UI_HOLD_TOGGLE,Brewing and the chant: press on and off instead of holding
+BREW_GRIND,"[%s] as the pestle falls, or circle the mouse or right stick, until it is fine"
+BREW_GRIND_SINGLE,[%s] once when it is ground fine
+BREW_HEAT,"Hold [%s] to blow on the coals. Keep it just at the simmer"
+BREW_HEAT_TOGGLE,"[%s] to blow on the coals, again to let them sink. Keep it simmering"
+BREW_HEAT_SINGLE,[%s] once when it begins to simmer
+BREW_POUR,"Hold [%s] to pour. Let go at the scratched line"
+BREW_POUR_TOGGLE,"[%s] to pour, again to stop at the scratched line"
+BREW_POUR_SINGLE,[%s] once when it reaches the scratched line
+BREW_MADE,"%s: %d"
+BREW_MADE_WEAK,"%s, a weak one"
+BREW_NOTHING,Nothing that can be used
+ITEM_CANDLE_NAME,Corpse-tallow candle
+ITEM_CANDLE_LINE,"Yellow-grey and greasy to the touch. It was not made from any beast."
+ITEM_MANDRAKE_NAME,Mandrake root
+ITEM_MANDRAKE_LINE,"A small crooked man with earth on him. He is quiet now."
+RIT_SMALL_HOURS_NAME,The Candle of Small Hours
+RIT_SMALL_HOURS_PAGE,"That a whole house may sleep till cockcrow. Between the last light and the small hours, where two ways cross, scratch a ring in the mud. Lay down first the root that screamed, and after it the candle of dead men's fat; never the candle first. Name the house. Then sing low, and do not leave off. The wind will want the flame: cover it with your hand, for twice unguarded it is lost. One will stand behind you and speak. Do not turn to him."
+PROMPT_MANDRAKE_DIG,Dig round the root
+PROMPT_MANDRAKE_PULL,Pull it out
+PROMPT_RITE_SCRATCH,Scratch the ring
+PROMPT_RITE_LAY_MANDRAKE,Lay down the root
+PROMPT_RITE_LAY_CANDLE,Stand the candle
+PROMPT_RITE_TAKE_MANDRAKE,Take up the root
+PROMPT_RITE_TAKE_CANDLE,Take up the candle
+PROMPT_RITE_HOUSE,Name the house
+PROMPT_RITE_CHANT,Hold to chant
+PROMPT_RITE_CHANT_TOGGLE,"Chant (press again to fall silent)"
+RITE_SHELTER,[%s] to shelter the flame
+RITE_SAY_GIFTS,"In your fist, a cold candle and a leaf of writing that you did not have when you lay down."
+RITE_SAY_UNKNOWN,You do not know the words.
+RITE_SAY_NOT_YET,Nothing would answer you yet.
+RITE_SAY_DAY,By day the ground keeps no mark.
+RITE_SAY_LACKING,Something that the page asks for is not with you.
+RITE_SAY_SCREAM,The root screams as it leaves the ground.
+RITE_SAY_DONE,"The flame shrinks, and burns blue."
+RITE_SAY_BOTCH_WIND,The flame is out.
+RITE_SAY_BOTCH_TURNED,You turned from it. The ring is broken.
+RITE_SAY_BOTCH_LET_GO,The song broke off.
+RITE_SAY_BOTCH_BLOW,The blow drives the words out of you.
+RITE_SAY_BOTCH_ORDER,"The flame will not take. Something lies in the wrong order."
+RITE_WHOSE_HOUSE,Whose house shall sleep?
+RITE_NO_HOUSE,You know no house where anybody sleeps.
+RITE_NOT_NOW,Not yet
+RITE_HOUSE_BAKER,The bakery
+RITE_HOUSE_HERBALIST,The herbalist's house
+RITE_HOUSE_HOUSEKEEPER,The housekeeper's house
+RITE_HOUSE_PRIEST_HOUSE,The priest's house
+RITE_HOUSE_RECTORY,The rectory
+RITE_HOUSE_SMITH,The smithy
+RITE_HOUSE_HOUSE_1,The house above the church
+RITE_HOUSE_HOUSE_2,The house east of the square
+RITE_HOUSE_HOUSE_3,The house on the south-eastern slope
+RITE_HOUSE_HOUSE_4,The house below the square
+RITE_HOUSE_HOUSE_5,The low house by the south-western field
+RITE_HOUSE_HOUSE_6,The house beyond the inn
+RITE_HOUSE_HOUSE_7,The far house in the west
+RITE_HOUSE_HOUSE_8,The far house in the east
+RITE_HOUSE_SQUARE_ROW_1,"On the square, the eastern house"
+RITE_HOUSE_SQUARE_ROW_2,"On the square, the southern house"
+RITE_HOUSE_SQUARE_ROW_3,"On the square, the south-western house"
+RITE_HOUSE_SQUARE_ROW_4,"On the square, the north-western house"
+RITE_HOUSE_SQUARE_ROW_5,"On the square, the north-eastern house"

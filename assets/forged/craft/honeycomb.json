@@ -1,0 +1,32 @@
+{
+  "bounds": {
+    "max": [
+      0.0224,
+      0.0105,
+      0.0189
+    ],
+    "min": [
+      -0.0218,
+      -0.0101,
+      -0.0158
+    ],
+    "size": [
+      0.0442,
+      0.0206,
+      0.0347
+    ]
+  },
+  "budget_triangles": 6000,
+  "builder": "tools/forge/craft/craft.py",
+  "bytes": 92172,
+  "markers": {},
+  "materials": [
+    "craft_hand"
+  ],
+  "name": "honeycomb",
+  "source": "made: tools/forge/craft (CC0, no third-party geometry)",
+  "triangles": 2880,
+  "triangles_by_node": {
+    "Comb": 2880
+  }
+}

@@ -379,6 +379,7 @@ func _loose_bow() -> void:
 	var speed: float = bow_speed_at(f, t)
 	var damage: float = bow_damage_at(f, t, weapon)
 	var info: HitInfo = _info(weapon, Enums.MoveKind.SHOT, damage, t.bow_stagger)
+	_take_coating(info)
 	var zero: float = lerpf(t.bow_zero_min_m, t.zero_range_m, ProjectileRules.draw_curve(f, t.bow_speed_curve))
 	_shoot(SPEC_ARROW, _arrow_muzzle(), speed, info, 1.0, t.bow_noise_m, zero)
 	Game.take_item(weapon.ammo_item, 1)
@@ -440,6 +441,7 @@ func _loose_crossbow() -> void:
 	var rules: CombatTuning = Projectile.combat_rules()
 	var stagger: float = CombatRules.stagger_for(Enums.MoveKind.SHOT, 0, rules) * t.crossbow_stagger_mult
 	var info: HitInfo = _info(weapon, Enums.MoveKind.SHOT, weapon.damage_light, stagger)
+	_take_coating(info)
 	var muzzle: Vector3 = _shot_from(bolt_vis)
 	_shoot(SPEC_BOLT, muzzle, t.crossbow_speed, info, spread, t.crossbow_noise_m)
 	loaded = false
@@ -467,6 +469,7 @@ func _step_knife(buffer: InputBuffer) -> void:
 
 func _throw_knife() -> void:
 	var info: HitInfo = _info(weapon, Enums.MoveKind.THROW, weapon.damage_light, t.knife_stagger)
+	_take_coating(info)
 	var muzzle: Vector3 = player.combat.rig.hit_frame() * Vector3(0.0, 0.12, 0.0)
 	_shoot(SPEC_KNIFE, muzzle, t.knife_speed, info, 1.0, 0.0)
 	Game.take_item(weapon.ammo_item, weapon.throw_count)
@@ -640,6 +643,12 @@ func _info(w: WeaponDef, k: Enums.MoveKind, damage: float, stagger: float) -> Hi
 	h.tags = w.tags
 	HitBuilder.mark_avarice(h)
 	return h
+
+
+## What leaves takes the coating on the weapon with it: one of its shots is gone, hit or miss.
+func _take_coating(info: HitInfo) -> void:
+	HitBuilder.mark_coating(info, weapon.id)
+	Craft.spend_coating(weapon.id)
 
 
 ## The shot: aim point from the eye (sway included), arc solved for the muzzle, projectile fired.

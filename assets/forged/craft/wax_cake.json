@@ -1,0 +1,32 @@
+{
+  "bounds": {
+    "max": [
+      0.0164,
+      0.0097,
+      0.0175
+    ],
+    "min": [
+      -0.0175,
+      -0.0093,
+      -0.0187
+    ],
+    "size": [
+      0.0339,
+      0.0189,
+      0.0362
+    ]
+  },
+  "budget_triangles": 6000,
+  "builder": "tools/forge/craft/craft.py",
+  "bytes": 92168,
+  "markers": {},
+  "materials": [
+    "craft_hand"
+  ],
+  "name": "wax_cake",
+  "source": "made: tools/forge/craft (CC0, no third-party geometry)",
+  "triangles": 2880,
+  "triangles_by_node": {
+    "Cake": 2880
+  }
+}

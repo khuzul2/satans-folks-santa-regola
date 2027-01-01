@@ -48,6 +48,11 @@ func take_item(id: StringName, count: int) -> bool:
 		state.player.items.erase(id)
 	else:
 		state.player.items[id] = left
+	if state.player.weak.get(id, 0) > left:        # no note of a weak potion outlives the potion (ChestRules carries its own)
+		if left > 0:
+			state.player.weak[id] = left
+		else:
+			state.player.weak.erase(id)
 	Bus.item_changed.emit(id, left)
 	return true
 

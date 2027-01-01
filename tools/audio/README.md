@@ -41,6 +41,13 @@ Sources: recorded CC0 layers from `kenney-impact-sounds` (hits), `kenney-rpg-aud
 (whooshes, bow and crossbow, blood, heartbeat, Ire surge, wolf and villager voices as formant placeholders). The cue list and the playback
 API (`Audio.play_cue`, `set_combat`, `combat_ping`, `set_heartbeat`) are in `content/audio/COMBAT_CUES.md`; the logic is in `src/audio/combat_audio.gd`.
 
+## The bench (CR-2)
+
+```
+python tools/audio/make_brew.py   # assets/audio/brew/<cue>_<n>.ogg, manifest brew_audio.json, content/audio/cue_brew_*.tres (deterministic)
+```
+Stone, coals, breath, liquid and glass, all synthesised. The four loops (coals, blow, simmer, pour) need `loop=true` in their `.import`.
+
 ## Spoken talks
 
 ```

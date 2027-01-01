@@ -56,6 +56,7 @@ enum BrainKind { DUMMY, HUMANOID, WOLF, FODDER, SHADE, BRIGAND, STRAW, PENITENT 
 @export var pack_aggression_on_blood: float = 0.5
 # Reactions
 @export var immortal: bool = false                   # the dummy: health refills when it would die
+@export var not_flesh: bool = false                  # shades, demons, straw and the dead: no poison takes hold (hemlock)
 @export var ragdoll: bool = true
 @export var knockdown_s: float = 2.2
 @export var stagger_clip_by_part: bool = true

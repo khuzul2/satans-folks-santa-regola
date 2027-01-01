@@ -1,0 +1,43 @@
+{
+  "bounds": {
+    "max": [
+      0.019,
+      0.9204,
+      0.0133
+    ],
+    "min": [
+      -0.0159,
+      -0.0002,
+      -0.0258
+    ],
+    "size": [
+      0.0349,
+      0.9206,
+      0.0391
+    ]
+  },
+  "budget_triangles": 6000,
+  "builder": "tools/forge/craft/craft.py",
+  "bytes": 35012,
+  "markers": {
+    "Grip": [
+      0.0,
+      0.6,
+      0.0
+    ],
+    "Tip": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "materials": [
+    "craft_hand"
+  ],
+  "name": "ring_stick",
+  "source": "made: tools/forge/craft (CC0, no third-party geometry)",
+  "triangles": 1032,
+  "triangles_by_node": {
+    "Stick": 1032
+  }
+}

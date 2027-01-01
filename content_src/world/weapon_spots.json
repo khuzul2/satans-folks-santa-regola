@@ -1,5 +1,5 @@
 [
-	{"id": "spot_knife", "weapon": "wpn_knife", "poi": "poi_inn", "position": [2.05, 3.95, -1.02], "rotation_deg": [90, 0, 62], "items": {}, "theft": false},
+	{"id": "spot_knife", "weapon": "wpn_knife", "poi": "poi_inn", "position": [1.4, 3.95, -1.0], "rotation_deg": [90, 0, 62], "items": {}, "theft": false},
 	{"id": "spot_pitchfork", "weapon": "wpn_pitchfork", "poi": "poi_house_6", "owner": "amb_23", "position": [-4.53, 1.38, -0.02], "rotation_deg": [200, 25, 0], "items": {}, "theft": true},
 	{"id": "spot_handaxe", "weapon": "wpn_handaxe", "poi": "poi_house_4", "owner": "amb_13", "position": [-2.88, 1.07, -0.4], "rotation_deg": [0, 0, -110], "items": {}, "theft": true},
 	{"id": "spot_club", "weapon": "wpn_club", "poi": "poi_house_7", "owner": "amb_26", "position": [1.55, 0.68, -8.7], "rotation_deg": [166, 0, 0], "items": {}, "theft": true},

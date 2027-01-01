@@ -6,6 +6,8 @@ extends RefCounted
 ## makes or loses a thing. Nothing in game-design.md 11 keeps a chest past its owner: the next run finds it empty (NextRun).
 
 const PENNIES: StringName = &"pennies"
+## Before an item's id: how many of those in the chest were brewed with a missed step. Kept only while there are any.
+const WEAK_PREFIX: String = "weak:"
 ## The containers that are the player's own: they also take things. All others are looted as before.
 const OWN: Array[StringName] = [&"container_inn_chest"]
 
@@ -71,6 +73,8 @@ static func put(chest: StringName, id: StringName, count: int) -> int:
 	if moved <= 0:
 		return 0
 	var left: int = held(id) - moved
+	var weak: int = Craft.weak_count(id)
+	var weak_moved: int = maxi(moved - (held(id) - weak), 0)     # the weak ones go in last
 	_set_stored(chest, id, stored(chest, id) + moved)     # first: whoever hears the player lose it finds it here
 	if id == PENNIES:
 		Game.change_pennies(-moved)
@@ -80,6 +84,8 @@ static func put(chest: StringName, id: StringName, count: int) -> int:
 		for slot: StringName in equipped.keys():
 			if equipped[slot] == id:
 				equipped.erase(slot)
+	Craft.set_weak(id, weak - weak_moved)
+	_set_weak_stored(chest, id, weak_stored(chest, id) + weak_moved)
 	Game.state.player.items[id] = left + moved            # a thing only worn was not counted among the items
 	Game.take_item(id, moved)
 	return moved
@@ -97,9 +103,24 @@ static func take(chest: StringName, id: StringName, count: int) -> int:
 		_set_stored(chest, id, stored(chest, id) - moved)
 		return moved
 	var left: int = stored(chest, id) - moved
+	var weak: int = weak_stored(chest, id)
+	var weak_moved: int = maxi(moved - (stored(chest, id) - weak), 0)     # the weak ones come out last
+	Craft.set_weak(id, Craft.weak_count(id) + weak_moved)
+	_set_weak_stored(chest, id, weak - weak_moved)
 	Game.add_item(id, moved)                              # first, as in put: it is never nowhere
 	_set_stored(chest, id, left)
 	return moved
+
+
+## How many of those a chest holds are weak.
+static func weak_stored(chest: StringName, id: StringName) -> int:
+	var things: Dictionary = Game.state.world.containers.get(chest, {})
+	var n: int = things.get(WEAK_PREFIX + String(id), 0)
+	return n
+
+
+static func _set_weak_stored(chest: StringName, id: StringName, count: int) -> void:
+	_set_stored(chest, StringName(WEAK_PREFIX + String(id)), count)
 
 
 static func _set_stored(chest: StringName, id: StringName, count: int) -> void:

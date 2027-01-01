@@ -107,12 +107,17 @@ func test_status_suns_and_the_deeds_that_darkened_it() -> void:
 		defs[line.deed_id] = Content.deed(line.deed_id)
 	var counts: Dictionary[String, int] = {"deed_murder:amb_01": 1, "deed_execution_ire:amb_01": 2, "deed_ritual_first:x": 1}
 	var totals: Dictionary[StringName, int] = {}
-	assert_eq(JournalRules.deed_keys(_def, defs, counts, totals), [&"JOURNAL_DEED_MURDER_ONCE"] as Array[StringName],
+	assert_eq(JournalRules.deed_keys(_def, defs, counts, totals),
+			[&"JOURNAL_DEED_MURDER_ONCE", &"JOURNAL_DEED_RITUAL_FIRST_ONCE"] as Array[StringName],
 			"an execution nobody saw gave nothing")
 	counts["deed_murder:amb_02"] = 1
 	totals[&"execution_ire"] = 4
 	assert_eq(JournalRules.deed_keys(_def, defs, counts, totals),
-			[&"JOURNAL_DEED_MURDER_MORE", &"JOURNAL_DEED_EXECUTION_IRE_ONCE"] as Array[StringName])
+			[&"JOURNAL_DEED_MURDER_MORE", &"JOURNAL_DEED_EXECUTION_IRE_ONCE", &"JOURNAL_DEED_RITUAL_FIRST_ONCE"] as Array[StringName])
+	counts["deed_ritual_new:y"] = 1
+	counts["deed_ritual_repeat:x"] = 2
+	var keys: Array[StringName] = JournalRules.deed_keys(_def, defs, counts, totals)
+	assert_true(keys.has(&"JOURNAL_DEED_RITUAL_NEW_ONCE") and keys.has(&"JOURNAL_DEED_RITUAL_REPEAT_MORE"), str(keys))
 
 
 func test_notes_stories_people_and_places() -> void:
@@ -150,6 +155,20 @@ func _kinds() -> Array[String]:
 	for n: Dictionary in Game.state.run.day_notes:
 		out.append("%d %s %s" % [n["day"], n["kind"], n["id"]])
 	return out
+
+
+func test_a_rite_done_and_a_rite_spoiled_are_named_in_the_days() -> void:
+	Journal.note_rite(false, Rites.SMALL_HOURS)
+	Journal.note_rite(true, &"plc_home_smith")
+	var lines: Array[String] = []
+	for page: JournalPage in Journal.pages():
+		if page.kind == Journal.DAYS:
+			for block: Dictionary in page.blocks:
+				lines.append(str(block["text"]))
+	var all: String = " / ".join(lines)
+	assert_true(all.contains(tr(&"JOURNAL_DAY_RITE_SPOILED")), all)
+	assert_true(all.contains(tr(&"JOURNAL_DAY_RITE").format({"name": tr(&"RITE_HOUSE_SMITH")})), all)
+	assert_ne(tr(&"JOURNAL_DAY_RITE"), "JOURNAL_DAY_RITE")
 
 
 func test_the_statics_write_each_thing_once() -> void:

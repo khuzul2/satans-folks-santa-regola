@@ -338,3 +338,25 @@ func test_it_is_not_an_enemy() -> void:
 	await frames(150)
 	assert_null(d.wolf, "and it is not there")
 	wave.queue_free()
+
+
+## game-design.md 9.3: after a rite it stands before him, within seconds, whatever the night had planned.
+func test_called_by_a_rite_it_stands_where_he_looks() -> void:
+	for heading: float in [0.0, 1.9, -2.4] as Array[float]:
+		_haunt(5, 2)
+		Game.state.time.weather = Enums.Weather.STORM
+		var eye: Vector2 = Vector2(0.0, 196.0)
+		var view: MicletView = _view(eye, eye + Vector2.from_angle(heading) * 10.0)
+		director.ask_to_stand(Vector3(0.0, 0.0, 196.0), 60.0, 0.5)
+		var waited: float = 0.0
+		while director.wolf == null and waited < 6.0:
+			director.step(1.0 / 60.0, view)
+			waited += 1.0 / 60.0
+		assert_not_null(director.wolf, "within 6 s, looking %.1f" % heading)
+		if director.wolf == null:
+			return
+		director.set_physics_process(false)
+		var d: float = _flat(director.wolf.global_position).distance_to(eye)
+		assert_true(d >= 35.0 and d <= 60.0, "%.0f m" % d)
+		assert_true(view.bearing_to(director.wolf.global_position) <= deg_to_rad(50.0),
+				"%.0f degrees off" % rad_to_deg(view.bearing_to(director.wolf.global_position)))

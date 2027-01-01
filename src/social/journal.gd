@@ -13,6 +13,7 @@ const NEXT: StringName = &"next"
 const TRUTHS: StringName = &"truths"
 const STORIES: StringName = &"stories"
 const NOTES: StringName = &"notes"
+const FORMULAS: StringName = &"formulas"
 const PEOPLE: StringName = &"people"
 const DAYS: StringName = &"days"
 const PLACES: StringName = &"places"
@@ -98,7 +99,7 @@ static func _stamp_of_run() -> int:
 			dead += 1
 	return hash([run.flags.hash(), run.deed_counts.hash(), run.cap_totals.hash(), run.truths_found.size(), run.truths_spoken.size(),
 			run.places_seen.size(), run.day_notes.hash(), run.known_as, run.shadow_points, Soul.shadow(), Soul.status(),
-			Game.state.time.day, dead])
+			Game.state.time.day, dead, run.recipes.hash(), run.formula_halves.hash()])
 
 
 ## What the conditions of the journal may ask (flags, Truths, deeds and the dead), read in place and not copied. A death counts
@@ -160,6 +161,11 @@ static func note_killing(actor_id: StringName) -> void:
 			_write(JournalRules.DEATH_BY_ME, base)
 	else:
 		_write(JournalRules.DEATH_FOLK, base)
+
+
+## A rite at the crossing is over: done (`id`: the home that sleeps) or spoiled (`id`: the ritual).
+static func note_rite(done: bool, id: StringName) -> void:
+	_write(JournalRules.RITE if done else JournalRules.RITE_SPOILED, id)
 
 
 ## A key person is known to be dead once their death is written.
@@ -309,6 +315,10 @@ static func _keys() -> Array[Array]:
 		out.append([STORIES, story.id])
 	for key: StringName in JournalRules.note_keys(d, facts):
 		out.append([NOTES, key])
+	for id: StringName in Game.state.run.recipes:
+		out.append([FORMULAS, id])
+	if _rite_known() != null:
+		out.append([FORMULAS, Rites.SMALL_HOURS])
 	for person: JournalPerson in JournalRules.met_people(d, facts):
 		out.append([PEOPLE, person.npc_id])
 		if knows_dead(person.npc_id):
@@ -382,6 +392,7 @@ static func pages() -> Array[JournalPage]:
 	for key: StringName in JournalRules.note_keys(d, facts):
 		_line(notes, &"note", key)
 	_add_if_any(out, notes)
+	_add_if_any(out, _formulas_page(d))
 	var people: JournalPage = JournalPage.new(PEOPLE, _key(d.head_keys, &"people"))
 	for person: JournalPerson in JournalRules.met_people(d, facts):
 		people.add(&"name", _person_name(person.npc_id), {"id": person.npc_id})
@@ -391,6 +402,40 @@ static func pages() -> Array[JournalPage]:
 	_add_if_any(out, people)
 	_add_if_any(out, _days_page(d))
 	return out
+
+
+## The potions known, in the player's words, and R1's rite once its page is held (studio/craft/plan.md).
+static func _formulas_page(d: JournalDef) -> JournalPage:
+	var page: JournalPage = JournalPage.new(FORMULAS, _key(d.head_keys, &"formulas"))
+	for id: StringName in Game.state.run.recipes:
+		var recipe: RecipeDef = Content.recipe(id)
+		if recipe == null:
+			continue
+		page.add(&"name", _tr(recipe.name_key), {"id": id})
+		var upper: String = String(id).to_upper()
+		_line(page, &"note", StringName("FORMULA_%s_IN" % upper))
+		_line(page, &"note", StringName("FORMULA_%s_DOES" % upper))
+	var rite: RitualDef = _rite_known()
+	if rite != null:
+		page.add(&"name", _tr(rite.name_key), {"id": rite.id})
+		var names: PackedStringArray = PackedStringArray()
+		for item: StringName in rite.lay_order:
+			names.append(_tr(Content.item(item).name_key).to_lower())
+		var order: String = _tr(&"FORMULA_RITE_ORDER").format({"items": _tr(&"FORMULA_RITE_THEN").join(names)})
+		page.add(&"note", order, {"id": "order|%s" % rite.id})
+		_line(page, &"note", StringName("FORMULA_%s_DOES" % String(rite.id).to_upper()))
+	return page
+
+
+## R1's formula when the run holds its half (CR-3 makes the RitualDef).
+static func _rite_known() -> RitualDef:
+	if not Content.has_def(Rites.SMALL_HOURS):
+		return null
+	var rite: RitualDef = Content.ritual(Rites.SMALL_HOURS)
+	for half: StringName in rite.formula_halves:
+		if Game.state.run.formula_halves.has(half):
+			return rite
+	return null
 
 
 ## A line that is one text key: the key is what makes it the same line in any language (JournalSheet.sig_of).
@@ -430,6 +475,8 @@ static func _day_line(d: JournalDef, kind: StringName, id: StringName) -> String
 		JournalRules.NAMED:
 			var rumour: RumourDef = Rumours.def_of(id)
 			return "" if rumour == null else _named(_key(d.day_keys, kind), _tr(rumour.name_key))
+		JournalRules.RITE:
+			return _named(_key(d.day_keys, kind), _tr(Rites.home_name_key(id)))
 		JournalRules.PLACE:
 			for place: JournalPlace in d.places:
 				if place.id == id:

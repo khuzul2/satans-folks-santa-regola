@@ -122,6 +122,8 @@ func _set_points(value: int) -> void:
 	var p: int = clampi(value, 0, rules.wound_points_max)
 	if p != Game.state.player.wound_points:
 		blood = 1.0
+	if p > Game.state.player.wound_points:
+		Game.state.player.dressed = false           # the poultice holds until the next wound
 	Game.state.player.wound_points = p
 	_seen_points = p
 	var t: Enums.WoundTier = WoundTrack.tier(p, rules)
@@ -187,6 +189,8 @@ func tick(delta: float) -> void:
 	if dead:
 		return
 	if points() != _seen_points:
+		if points() > _seen_points:              # a new wound undoes the poultice, wherever it came from
+			Game.state.player.dressed = false
 		_seen_points = -1            # changed from outside: run it through the same path
 		_set_points(points())
 		if dead:
@@ -228,6 +232,8 @@ func _tick_fade(delta: float) -> void:
 
 func _tick_drips(delta: float) -> void:
 	var interval: float = _pick(tuning.drip_interval_s, tier_index())
+	if Game.state.player.dressed and tier_index() <= Craft.tuning().dress_max_tier:
+		return                                     # bound with a poultice: no drops, no trail
 	if interval <= 0.0 or not player.is_on_floor():
 		return
 	_drip_t += delta * Soul.modifier(&"bleed_rate")

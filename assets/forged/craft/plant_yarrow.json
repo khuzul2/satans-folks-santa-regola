@@ -1,0 +1,33 @@
+{
+  "bounds": {
+    "max": [
+      0.2721,
+      0.5429,
+      0.2495
+    ],
+    "min": [
+      -0.3039,
+      -0.0103,
+      -0.2133
+    ],
+    "size": [
+      0.576,
+      0.5532,
+      0.4628
+    ]
+  },
+  "budget_triangles": 30000,
+  "builder": "tools/forge/craft/herbs.py",
+  "bytes": 271844,
+  "markers": {},
+  "materials": [
+    "craft_herbs"
+  ],
+  "name": "plant_yarrow",
+  "source": "made: tools/forge/craft (CC0, no third-party geometry)",
+  "triangles": 4968,
+  "triangles_by_node": {
+    "Cut": 1176,
+    "Whole": 3792
+  }
+}

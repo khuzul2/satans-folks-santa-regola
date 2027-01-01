@@ -130,7 +130,8 @@ func test_the_page_with_nothing_and_with_everything() -> void:
 		row.grab_focus()
 		assert_eq(_menu.selected, item.id)
 		assert_eq(_menu.detail_line.text, tr(item.desc_key))
-		assert_eq(_menu.action_button.visible, item.worn_slot != &"", "only worn things have a button: %s" % item.id)
+		assert_eq(_menu.action_button.visible, item.worn_slot != &"" or item.use_kind != &"",
+				"only worn and usable things have a button: %s" % item.id)
 	_assert_fits(_menu, "everything")
 	for id: StringName in ChestRules.kinds():
 		assert_not_null(CarryUi.icon(id), "a drawing of %s" % id)

@@ -75,35 +75,6 @@ def build_pillory(p: dict) -> tuple[fc.Builder, dict]:
     return b, {}
 
 
-def build_mandrake(p: dict) -> tuple[fc.Builder, dict]:
-    b = fc.Builder()
-    b.cylinder("soil", 0.17, 0.07, 0.05, (0, 0, 0.025), segments=8)                 # mound it sits on
-    b.lathe("root", [(0.0, 0.04), (0.055, 0.06), (0.07, 0.12), (0.06, 0.19), (0.04, 0.24), (0.0, 0.245)], segments=7)  # torso
-    b.sphere("root", 0.05, (0, 0, 0.285), segments=7, rings=4)                        # head
-    for sx in (-1, 1):
-        b.cylinder("root", 0.028, 0.012, 0.13, (sx * 0.05, 0.015, 0.075), segments=5, caps=False)   # legs forking from the base
-        b.cylinder("root", 0.02, 0.008, 0.12, (sx * 0.095, 0.0, 0.17), segments=4, caps=False, axis="x")  # arms
-        b.box("ink", (0.014, 0.008, 0.01), (sx * 0.02, 0.046, 0.295))                 # eye pits
-        for t in range(2):                                                            # hair-root tendrils into the soil
-            b.cylinder("root", 0.006, 0.002, 0.08, (sx * (0.08 + t * 0.04), 0.06 * (t - 0.5), 0.03), segments=3, caps=False)
-    b.box("ink", (0.02, 0.008, 0.008), (0, 0.047, 0.268))                              # mouth
-    rng = random.Random(p["seed"])
-    n = p["leaves"]
-    for i in range(n):
-        a = math.tau * i / n + rng.uniform(-0.2, 0.2)
-        L = rng.uniform(0.17, 0.25)
-        w = 0.035
-        base = Vector((0.02 * math.cos(a), 0.02 * math.sin(a), 0.325))
-        dirv = Vector((math.cos(a), math.sin(a), 0.0))
-        up = Vector((0, 0, 1))
-        side = Vector((-math.sin(a), math.cos(a), 0.0))
-        mid = base + dirv * L * 0.55 + up * L * 0.45
-        tip = base + dirv * L + up * L * 0.05
-        b.quad("herb", base - side * 0.008, base + side * 0.008, mid + side * w, mid - side * w)
-        b.tri("herb", mid - side * w, mid + side * w, tip)
-    return b, {}
-
-
 def build_herb_rows(p: dict) -> tuple[fc.Builder, dict]:
     b = fc.Builder()
     rng = random.Random(p["seed"])
@@ -201,7 +172,7 @@ def build_brazier(p: dict) -> tuple[fc.Builder, dict]:
     return b, {}
 
 
-BUILDERS = {"washbasin": build_washbasin, "pillory": build_pillory, "mandrake": build_mandrake,
+BUILDERS = {"washbasin": build_washbasin, "pillory": build_pillory,
             "herb_rows": build_herb_rows, "hanging_bundles": build_hanging_bundles,
             "hanging_chains": build_hanging_chains, "brazier": build_brazier}
 

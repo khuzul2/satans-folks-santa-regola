@@ -43,6 +43,15 @@ const PATH: String = "res://content/rules/miclet_tuning.tres"
 @export var flank_m: float = 1.6                   # head and tail must be in sight too
 @export var slope_max_deg: float = 16.0
 
+@export_group("Called by a rite")
+@export var called_min_m: float = 40.0            # outside floor_m and near_m, so that it stands
+@export var called_max_m: float = 58.0
+@export var called_step_m: float = 2.0
+@export var called_view_deg: float = 45.0         # of where the chanter looks when his head is up
+@export var called_turn_step_deg: float = 5.0
+@export var called_off_weight: float = 0.3        # metres of backdrop one degree off his look is worth
+@export var called_pack_near_m: float = 30.0      # a pack's wolf within this keeps it away; those farther off do not
+
 @export_group("Watching and leaving")
 @export var floor_m: float = 36.0                  # closer than this it is gone in vanish_s, turning or not
 @export var never_under_m: float = 35.0            # closer than this (a jump, a rush) it is out of the world at once

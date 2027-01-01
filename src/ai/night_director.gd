@@ -205,6 +205,8 @@ func blocker() -> StringName:
 	var safe: StringName = _safe()
 	if safe != &"":
 		return safe
+	if Rites.is_hushed():
+		return &"hush"
 	for n: Node in get_tree().get_nodes_in_group(WaveDirector.GROUP):
 		var other: WaveDirector = n as WaveDirector
 		if other != null and not other.is_queued_for_deletion() and not other.is_done():

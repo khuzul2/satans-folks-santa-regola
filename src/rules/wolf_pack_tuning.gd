@@ -61,6 +61,16 @@ const PATH: String = "res://content/rules/wolf_packs.tres"
 @export var leave_m: float = 80.0               # to a place this far away
 @export var rest_s: float = 90.0                # no bodies again this long after a pack was sent away
 
+@export_group("Held off by a rite")
+@export var hush_ring_min_m: float = 35.0       # the edge of sight: nearer than this or farther than the most, a wolf hurries
+@export var hush_ring_max_m: float = 60.0
+@export var hush_ring_m: float = 44.0           # where they circle
+@export var hush_turn_deg: float = 20.0         # the place ahead on the ring that each makes for
+@export var hush_bite_m: float = 8.0            # a hunting wolf within this is already at him, and goes on
+@export var hush_howl_first_min_s: float = 2.0
+@export var hush_howl_first_max_s: float = 8.0
+@export var hush_howl_every_s: float = 18.0
+
 @export_group("Cost")
 @export var idle_s: float = 0.5                 # how often the packs are looked at while they have no bodies
 @export var control_s: float = 0.25             # how often the places of bodies are set

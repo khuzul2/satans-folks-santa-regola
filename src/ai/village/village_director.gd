@@ -39,6 +39,7 @@ const SET_APART_M: float = 0.8
 const SET_APART: Array[float] = [0.0, -0.9, 0.9, -1.8, 1.8, -2.7, 2.7]
 const SPOT_R_MIN: float = 0.75
 const SPOT_R_MAX: float = 1.6
+const UNDER_CANDLE_FLAG: String = "under_candle:"  # RunState.flags: the dawn day of the candle that took this person
 const DOOR_LEAD_S: float = 4.0              # somebody indoors gets up this long before the hour, so as to be on the way at it
 const JUMP_HOURS: float = 0.1               # the clock moved more than this in one tick: set, not passed
 const LATE_EVERY: int = 15                  # whether anybody still looks at who was left where they were then (Person.late)
@@ -527,7 +528,7 @@ func in_village(id: StringName) -> bool:
 ## body gets one however far they are. Never in view. They then stand until something else takes them.
 func turn_out(id: StringName) -> void:
 	var p: Person = _person(id)
-	if p != null and not p.dead:
+	if p != null and not p.dead and not under_candle(id):
 		p.turned_out = true
 
 
@@ -1191,6 +1192,7 @@ func _physics_process(delta: float) -> void:
 func _read_rule(p: Person, now_s: float) -> void:
 	p.read_tick = _tick_n
 	var was: PlaceSlot = p.slot
+	var was_inside: bool = _still_in_the_house(p)
 	if p.errand != null:
 		var one: Array[ScheduleRules.Leg] = [p.errand]
 		p.slot = ScheduleRules.slot_at(one, now_s, Clock.tuning.cycle_real_s)
@@ -1217,6 +1219,8 @@ func _read_rule(p: Person, now_s: float) -> void:
 					or (not p.with_parent and p.age < _village.child_alone_age and Soul.shadow() >= _village.child_shadow):
 				p.slot = _kept_home(p)
 				p.with_parent = false
+	if Rites.is_house_asleep(p.home):
+		_under_the_candle(p, was_inside)
 	p.pace = p.runs.get(StringName("%s>%s" % [p.slot.from_place, p.slot.to_place]), p.speed)
 	var walking: bool = p.slot.from_place != p.slot.to_place
 	if walking:
@@ -1239,6 +1243,43 @@ func _read_rule(p: Person, now_s: float) -> void:
 		p.in_m = 0.0
 		p.walked_m = 0.0
 		p.spot = _free_spot(p)
+
+
+## R1 (studio/craft/plan.md): whoever of the sleeping house is at home while the candle burns sleeps there until dawn, whatever
+## their day says. Who is out goes on with it, and sleeps once it has brought them home.
+func _under_the_candle(p: Person, was_inside: bool) -> void:
+	var key: StringName = StringName(UNDER_CANDLE_FLAG + String(p.id))
+	if not _caught(p):
+		var due_home: bool = p.slot.from_place == p.home and p.slot.to_place == p.home
+		if not due_home and not was_inside:
+			return
+		Game.state.run.flags[key] = _candle_dawn()        # in the save: a load finds them asleep, whatever the hour of their day
+	p.slot = _kept_home(p)
+	p.slot.activity = ScheduleRules.ACTIVITY_SLEEP
+	p.with_parent = false
+	p.turned_out = false
+
+
+## In the house with no body to be seen: at home, or setting out and not yet through the door. Asked of the slot in hand.
+func _still_in_the_house(p: Person) -> bool:
+	if p.slot == null or p.slot.from_place != p.home or (p.body != null and p != _making):
+		return false
+	return p.slot.to_place == p.home or p.slot.progress * p.way_m < p.out_m
+
+
+func _caught(p: Person) -> bool:
+	return Game.state.run.flags.get(StringName(UNDER_CANDLE_FLAG + String(p.id)), -1) == _candle_dawn()
+
+
+## The day whose dawn ends the candle that burns: a mark of an earlier one says nothing.
+func _candle_dawn() -> int:
+	return int(Game.state.run.sleeping_until / 24.0)
+
+
+## Asleep under the Candle of Small Hours, indoors: they wake to nothing, see and hear nothing and cannot be called out.
+func under_candle(id: StringName) -> bool:
+	var p: Person = _person(id)
+	return p != null and Rites.is_house_asleep(p.home) and _caught(p) and is_indoors(id)
 
 
 func _kept_home(p: Person) -> PlaceSlot:

@@ -95,15 +95,19 @@ func test_the_garlic_is_one_in_stock_every_two_days() -> void:
 	Game.state.player.pennies = 100
 	Game.state.time.day = 3
 	var t: Talk = _talk(&"dlg_test_herbalist")
-	assert_eq(t.line.choice_keys, [&"ITEM_GARLIC_NAME", &"SHOP_LEAVE"] as Array[StringName], "unhurt: no healing to sell")
+	var rest: Array[StringName] = [&"ITEM_BEESWAX_NAME", &"ITEM_HONEY_NAME", &"ITEM_YARROW_NAME", &"SHOP_PAGE_HEMLOCK",
+			&"SHOP_PAGE_TINCTURE", &"SHOP_LEAVE"]                      # what she has without end, and the two pages
+	var all: Array[StringName] = [&"ITEM_GARLIC_NAME"]
+	all.append_array(rest)
+	assert_eq(t.line.choice_keys, all, "unhurt: no healing to sell")
 	t.choose(0)
 	assert_eq(Game.state.player.items.get(&"itm_garlic"), 1)
-	assert_eq(t.line.choice_keys, [&"SHOP_LEAVE"] as Array[StringName], "sold out")
+	assert_eq(t.line.choice_keys, rest, "sold out")
 	var saved: Dictionary = JSON.parse_string(Game.state.to_json())
 	Game.state = GameState.from_dict(saved)
 	for day: int in [3, 4]:
 		Game.state.time.day = day
-		assert_eq(_talk(&"dlg_test_herbalist").line.choice_keys.size(), 1, "still sold out after a load, day %d" % day)
+		assert_eq(_talk(&"dlg_test_herbalist").line.choice_keys, rest, "still sold out after a load, day %d" % day)
 	Game.state.time.day = 5
 	assert_eq(_talk(&"dlg_test_herbalist").line.choice_keys[0], &"ITEM_GARLIC_NAME", "back")
 

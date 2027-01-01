@@ -614,7 +614,8 @@ func _physics_process(delta: float) -> void:
 		post_runner.tick(delta)
 	match phase:
 		Phase.TELL:
-			_tick_stages(delta)
+			if not Rites.is_hushed():         # a rite is under way: the tell waits (game-design.md 9.3)
+				_tick_stages(delta)
 		Phase.BURSTS:
 			fight_time_s += delta
 			_tick_bursts(delta)

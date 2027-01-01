@@ -595,7 +595,7 @@ func temptation_band_width() -> float:
 	if _check.is_empty():
 		return 0.0
 	var sin_id: int = _check["sin"]
-	return SinRules.band_width(_run().sins[sin_id], shadow(), sin_tuning)
+	return SinRules.band_width(_run().sins[sin_id], shadow(), sin_tuning) + Craft.band_bonus()
 
 
 ## The check's clock: call each frame with the time passed and whether the needle is inside the band.

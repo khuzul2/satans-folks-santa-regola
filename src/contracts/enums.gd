@@ -31,3 +31,4 @@ const TAG_BLUNT: int = 2
 const TAG_PIERCE: int = 4
 const TAG_SILVER: int = 8
 const TAG_FIRE: int = 16
+const TAG_HEMLOCK: int = 256                         # 32, 64 and 128 belong to CombatRules

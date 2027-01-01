@@ -347,3 +347,45 @@ func test_the_ways_are_on_the_navigation_mesh() -> void:
 			assert_true(path.size() > 1 and path[path.size() - 1].distance_to(b) < 3.0, "no way %s to %s" % [loop[i], loop[(i + 1) % loop.size()]])
 			for p: Vector3 in path:
 				assert_true(Vector2(p.x, p.z).length() >= t.never_near_m, "the way %s passes %.1f m from the well" % [loop[i], Vector2(p.x, p.z).length()])
+
+
+func test_a_rites_hush_holds_the_pack_at_the_edge_of_sight() -> void:
+	await _world()
+	await _frames(900, _full_pack)
+	var w: CombatActor = placed[0]
+	var at: Vector2 = Vector2(w.global_position.x, w.global_position.z)
+	_put_player(at + Vector2(-14.0, 0.0), at)
+	var howled_before: int = howls.size()
+	Rites.begin_hush()
+	await _frames(60 * 25)
+	assert_false(packs.is_hunting(), "nobody hunts")
+	for o: CombatActor in packs.packs[1].bodies:
+		var d: float = o.global_position.distance_to(player.global_position)
+		assert_true(d > 30.0 and d < 65.0, "%.0f m off" % d)
+		assert_eq(o.attacks_landed, 0)
+	assert_true(howls.size() > howled_before, "and it howls")
+	var miclet: MicletDirector = MicletDirector.make(world, player)
+	miclet.ask_to_stand(player.global_position, 30.0, 0.5)
+	assert_false(miclet.player_view().blocked, "far wolves do not keep the grey wolf away")
+	var near: CombatActor = packs.packs[1].bodies[0]
+	near.global_position = _on_ground(Vector2(player.global_position.x + 10.0, player.global_position.z))
+	assert_true(miclet.player_view().blocked, "a near one does")
+	miclet.queue_free()
+	Rites.botch(Rites.SMALL_HOURS, player.global_position)
+	await _frames(30)
+	for o: CombatActor in packs.packs[1].bodies:
+		assert_false((o.brain as PackWolfBrain).holding, "let go when the rite is over")
+
+
+func test_a_wolf_already_at_him_goes_on_through_a_hush() -> void:
+	await _world()
+	await _frames(900, _full_pack)
+	var w: CombatActor = placed[0]
+	var at: Vector2 = Vector2(w.global_position.x, w.global_position.z)
+	_put_player(at + Vector2(-5.0, 0.0), at)
+	for o: CombatActor in placed:
+		o.aggro()
+	assert_true(await _frames(120, packs.is_hunting), "hunting")
+	Rites.begin_hush()
+	await _frames(60)
+	assert_true(packs.is_hunting(), "who already fights him goes on")

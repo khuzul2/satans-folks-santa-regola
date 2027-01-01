@@ -1,0 +1,43 @@
+{
+  "bounds": {
+    "max": [
+      0.0029,
+      0.17,
+      0.0039
+    ],
+    "min": [
+      -0.0028,
+      -0.0001,
+      -0.0024
+    ],
+    "size": [
+      0.0057,
+      0.1701,
+      0.0063
+    ]
+  },
+  "budget_triangles": 6000,
+  "builder": "tools/forge/craft/craft.py",
+  "bytes": 17144,
+  "markers": {
+    "Grip": [
+      0.0,
+      0.03,
+      0.0
+    ],
+    "Tip": [
+      0.0,
+      0.17,
+      0.0022
+    ]
+  },
+  "materials": [
+    "craft_hand"
+  ],
+  "name": "candle_spill",
+  "source": "made: tools/forge/craft (CC0, no third-party geometry)",
+  "triangles": 464,
+  "triangles_by_node": {
+    "Spill": 464
+  }
+}

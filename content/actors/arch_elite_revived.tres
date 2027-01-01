@@ -58,6 +58,7 @@ start_cue = &"swing_club_light"
 [resource]
 script = ExtResource("arch")
 id = &"arch_elite_revived"
+not_flesh = true
 loose_arm_l = 0.6
 blow_keep_m = 1.3
 brain = 1

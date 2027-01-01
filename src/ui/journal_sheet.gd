@@ -158,7 +158,8 @@ func _new_page(kind: StringName) -> Page:
 	return page
 
 
-## The first page and the lead. What does not fit on the first page even written small goes under the lead, never before it.
+## The first page and the lead. What does not fit on the first page even written small goes under the lead, never before it, and
+## whole: a sentence is not broken off for the lead to stand in the middle of it.
 func _first_spread(first: JournalPage, next: JournalPage, year: String) -> void:
 	var rows: Array[Row] = []
 	for fit: Vector2 in FITS:
@@ -166,12 +167,20 @@ func _first_spread(first: JournalPage, next: JournalPage, year: String) -> void:
 		if _height(rows) <= _column.y:
 			break
 	var left: Page = _new_page(Journal.FIRST)
-	var over: Array[Row] = []
-	for row: Row in rows:
-		if over.is_empty() and left.height + row.height <= _column.y:
-			_put(left, row)
-		else:
-			over.append(row)
+	var fits: int = 0
+	var height: float = 0.0
+	while fits < rows.size() and height + rows[fits].height <= _column.y:
+		height += rows[fits].height
+		fits += 1
+	if fits < rows.size() and rows[fits].sig != 0:
+		var start: int = fits
+		while start > 0 and rows[start - 1].sig == rows[fits].sig:
+			start -= 1
+		if start > 0 and rows.slice(0, start).any(func(r: Row) -> bool: return r.sig != 0):      # (a first page with nothing on it is worse)
+			fits = start
+	for row: Row in rows.slice(0, fits):
+		_put(left, row)
+	var over: Array[Row] = rows.slice(fits)
 	var right: Page = _new_page(Journal.NEXT)
 	var lead: Array[Row] = _rows_of(next)
 	lead.append_array(over)

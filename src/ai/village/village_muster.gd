@@ -142,7 +142,7 @@ func _call_the_watch() -> void:
 	var t: VillageTuning = watch.tuning
 	var director: VillageDirector = VillageDirector.current()
 	for id: StringName in _watchmen():
-		if members.has(id) or (director != null and director.people().has(id) and not director.in_village(id)):
+		if members.has(id) or (director != null and director.people().has(id) and (not director.in_village(id) or director.under_candle(id))):
 			continue
 		var m: Member = Member.new()
 		m.delay_s = t.muster_duty_s

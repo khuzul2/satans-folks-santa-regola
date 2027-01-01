@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="RitualDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/ritual_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rit_small_hours"
+name_key = &"RIT_SMALL_HOURS_NAME"
+order = 1
+min_shadow = 1
+chant_s = 30.0
+ingredients = Dictionary[StringName, int]({
+&"ing_candle": 1,
+&"ing_mandrake": 1
+})
+lay_order = Array[StringName]([&"ing_mandrake", &"ing_candle"])
+effect_id = &"eff_small_hours"
+botch_id = &"botch_rite"
+formula_halves = Array[StringName]([&"frm_small_hours"])

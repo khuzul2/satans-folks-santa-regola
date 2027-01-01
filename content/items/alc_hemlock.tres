@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"alc_hemlock"
+name_key = &"ITEM_HEMLOCK_OIL_NAME"
+desc_key = &"ITEM_HEMLOCK_OIL_LINE"
+stack = 4
+price = 0
+use_kind = &"coat"
+use_amount = 10

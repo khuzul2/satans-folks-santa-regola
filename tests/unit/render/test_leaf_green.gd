@@ -3,7 +3,7 @@ extends TestCase
 
 const DIR: String = "res://assets/forged/materials/"
 const VEGETATION_MATERIALS: Array[String] = ["mat_pine", "mat_needles_tall", "mat_needles_fir", "mat_billboard_tree", "mat_billboard_tall", "mat_leaves", "mat_leaves_tree", "mat_moss"]
-const VEGETATION_SHADERS: PackedStringArray = ["far_tree.gdshader", "grass.gdshader",
+const VEGETATION_SHADERS: PackedStringArray = ["craft_plant.gdshader", "far_tree.gdshader", "grass.gdshader",
 		"grass_cover.gdshader", "grass_fern.gdshader", "ivy.gdshader", "weed.gdshader"]
 ## Engine materials with a leaf texture (or none): its path, to judge the colour the albedo makes of it.
 const TEXTURES: Dictionary = {

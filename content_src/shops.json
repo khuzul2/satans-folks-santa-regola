@@ -10,5 +10,10 @@
 		{"item": "itm_filings", "price": 4}]},
 	{"id": "shop_herbalist", "npc": "npc_herbalist", "offers": [
 		{"service": "heal", "name": "SHOP_HEALING", "price": 6},
-		{"item": "itm_garlic", "price": 5, "stock": 1, "restock_cycles": 2}]}
+		{"item": "itm_garlic", "price": 5, "stock": 1, "restock_cycles": 2},
+		{"item": "ing_beeswax", "price": 2},
+		{"item": "ing_honey", "price": 1},
+		{"item": "ing_yarrow", "price": 1},
+		{"recipe": "rec_hemlock", "name": "SHOP_PAGE_HEMLOCK", "price": 2},
+		{"recipe": "rec_tincture", "name": "SHOP_PAGE_TINCTURE", "price": 2}]}
 ]

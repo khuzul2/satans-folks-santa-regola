@@ -1221,6 +1221,20 @@ func _alarm_bout(d: Dog) -> void:
 		Bus.noise_made.emit(d.at, noise, SOURCE)
 
 
+## A rite at `at` (CR-3): every dog within `within_m` howls; one that lay stands up and barks at it. Returns how many.
+func howl(at: Vector3, within_m: float, cue: StringName) -> int:
+	var n: int = 0
+	for d: Dog in dogs:
+		if _flat(at, d.at) > within_m:
+			continue
+		n += 1
+		Audio.play_at(cue, d.at + Vector3.UP * EYE_UP_M)
+		if d.mode == Mode.REST and d.trans_s <= 0.0:
+			_enter(d, Mode.WOODS)
+			d.bouts_left = _rng.randi_range(tuning.woods_barks.x, tuning.woods_barks.y)
+	return n
+
+
 ## Once in a long while, one dog of the village stands up and barks at the woods.
 func _mind_woods(delta: float) -> void:
 	if not _night:

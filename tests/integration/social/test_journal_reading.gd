@@ -2,6 +2,7 @@ extends AiTestBase
 ## The journal read in the world (JournalReader, StateRead), on the arena floor: every way in and out, and the hands given back.
 
 var reader: JournalReader
+var _withdrawn: int = 0
 
 
 func _set_up(off_hand: bool = true) -> void:
@@ -17,6 +18,9 @@ func _set_up(off_hand: bool = true) -> void:
 
 
 func after_each() -> void:
+	if Bus.cede_withdrawn.is_connected(_on_withdrawn):
+		Bus.cede_withdrawn.disconnect(_on_withdrawn)
+	Soul.withdraw_cede()
 	Saves.service.end()
 	super.after_each()
 	await (Engine.get_main_loop() as SceneTree).physics_frame
@@ -451,3 +455,77 @@ func test_the_pages_are_kept_and_laid_out_ahead() -> void:
 	await _open()
 	assert_eq(reader.sheet, sheet)
 	assert_true(sheet.spread_of(Journal.PEOPLE) >= 0)
+
+
+func _on_withdrawn() -> void:
+	_withdrawn += 1
+
+
+func _valuable() -> void:
+	var thing: Node3D = Node3D.new()
+	thing.add_to_group(PlayerAvarice.VALUABLE)
+	arena.add_child(thing)
+	thing.global_position = player.global_position + Vector3(0.0, 0.0, -2.0)
+
+
+## Q held from now on, for three times as long as the longer hold needs.
+func _hold_q() -> void:
+	player.feed(PlayerCommand.make(Vector2.ZERO, [InputActions.CEDE, InputActions.JOURNAL_PREV] as Array[StringName]))
+	await frames(ceili(maxf(Soul.sin_tuning.hold_s, player.ire.tuning.ire_cede_hold_s) * 3.0 * 60.0))
+
+
+func _let_go() -> void:
+	player.feed(PlayerCommand.new())
+	await frames(3)
+
+
+func test_the_avarice_plate_goes_when_the_book_comes_out() -> void:
+	await _set_up()
+	_valuable()
+	await frames(5)
+	assert_true(player.avarice.offered and Soul._offered, "Avarice on offer")
+	_withdrawn = 0
+	Bus.cede_withdrawn.connect(_on_withdrawn)
+	await _open()
+	assert_eq(_withdrawn, 1, "the plate is taken down")
+	assert_false(player.avarice.offered)
+	assert_false(Soul._offered, "nothing on offer over the book")
+	await _hold_q()
+	assert_eq(Soul.sin_value(Enums.Sin.AVARICE), 0, "Q over the book cedes nothing")
+	await _let_go()
+	await _press(InputActions.JOURNAL)
+	assert_true(await wait_for(func() -> bool: return not reader.is_out(), 90) >= 0, "the book is away")
+	await frames(5)
+	assert_true(player.avarice.offered and Soul._offered, "on offer again")
+
+
+func test_a_q_held_since_the_book_does_not_cede_avarice() -> void:
+	await _set_up()
+	_valuable()
+	await frames(5)
+	await _open()
+	await _hold_q()
+	player.struck.emit(null, null)
+	await _hold_q()
+	assert_eq(player.state_id, PlayerFsm.Id.FREE)
+	assert_true(player.avarice.offered, "on offer again")
+	assert_eq(Soul.sin_value(Enums.Sin.AVARICE), 0, "the key has to come up first")
+	await _let_go()
+	await _hold_q()
+	assert_eq(Soul.sin_value(Enums.Sin.AVARICE), 1, "a fresh hold does")
+
+
+func test_a_q_held_since_the_book_does_not_cede_ire() -> void:
+	await _set_up()
+	await _open()
+	await _hold_q()
+	Game.state.player.wound_points = player.wounds.tuning.ire_offer_from_points
+	player.wounds.since_combat_s = 0.0
+	player.struck.emit(null, null)
+	await _hold_q()
+	assert_eq(player.state_id, PlayerFsm.Id.FREE)
+	assert_true(player.ire.offered, "Ire on offer")
+	assert_eq(Soul.sin_value(Enums.Sin.IRE), 0, "the key has to come up first")
+	await _let_go()
+	await _hold_q()
+	assert_eq(Soul.sin_value(Enums.Sin.IRE), 1, "a fresh hold does")

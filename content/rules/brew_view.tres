@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="BrewViewTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/craft/brew_view_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+inn_at = Vector3(1.97, 3.885, -1.08)
+inn_yaw_deg = 180.0
+herbalist_at = Vector3(-2.01, 0.89, -8.88)
+herbalist_yaw_deg = 90.0
+reach_size = Vector3(0.66, 0.34, 0.34)
+leaf_at = Vector3(-0.44, 0.0, 0.02)
+leaf_yaw_deg = 12.0
+pot_outputs = Array[StringName]([&"alc_silver_wax", &"alc_poultice"])
+tints = Dictionary[StringName, Color]({
+&"alc_hemlock": Color(0.23, 0.3, 0.14, 1),
+&"alc_poultice": Color(0.45, 0.42, 0.2, 1),
+&"alc_silver_wax": Color(0.46, 0.45, 0.4, 1),
+&"alc_tincture": Color(0.3, 0.07, 0.09, 1)
+})
+brought = Dictionary[StringName, String]({
+&"alc_wine": "res://scenes/props/craft/vial.tscn",
+&"ing_beeswax": "res://scenes/props/craft/wax_cake.tscn",
+&"ing_dew_herb": "res://scenes/props/craft/plant_dew_herb.tscn",
+&"ing_hemlock": "res://scenes/props/craft/plant_hemlock.tscn",
+&"ing_honey": "res://scenes/props/craft/honeycomb.tscn",
+&"ing_yarrow": "res://scenes/props/craft/plant_yarrow.tscn"
+})
+brought_scale = Dictionary[StringName, float]({
+&"ing_dew_herb": 0.42,
+&"ing_hemlock": 0.16,
+&"ing_yarrow": 0.3
+})
+coals_hush = 0.35
+pour_simmer_level = 0.4
+loop_unit_m = 1.5
+fill_range = 1.6
+push_give = Vector3(0, -0.006, -0.004)
+eye_give = 0.6
